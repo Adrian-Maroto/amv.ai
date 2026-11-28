@@ -16508,3 +16508,15 @@ the country is evidence. Visits were deliberately not used to excuse an
 entry: the audit's own point is that visits do not prove availability.
 Rule: before a negative label ships, list who it lands on in five countries
 and read them.
+
+## 683
+**Nov 28 - a timing tripwire set on this machine is tighter on CI's.**
+`typing-in-crew-never-freezes` allowed 250ms per letter because a letter
+cost 0-100ms here at 4x CPU, which looked like "several times" the cost. On
+GitHub's runner the same 4x throttle cost 93-122ms per letter, and one
+letter hit 267ms, so `main`'s tests went red on a change that made nothing
+slower. The margin was 2.5x on CI, not the 5x+ it looked like here. The
+fix was to make the work smaller rather than raise the number: each letter
+now searches only what the previous letter found. Rule: set a tripwire
+against the slowest machine that runs it. Read CI's own measurement (a
+failing run prints every value) before calling a budget generous.
