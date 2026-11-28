@@ -18398,3 +18398,8 @@ body.light #anav{ background:var(--bg); }
   :is(#vc,#set-modal) .ho-page .ho-flow-arrow{display:none}
   :is(#vc,#set-modal) .ho-page .ho-flow-step::before{counter-increment:hf;content:counter(hf) ". ";color:var(--dim)}
 }
+/* Tablet: Crew's country and Browse buttons wrapped under the heading but
+   stayed pushed right (margin-left:auto), 90px from the left edge. The row
+   already spreads with space-between, so without the margin they sit right
+   beside the heading and start at the left once wrapped. */
+:root:not(#_a):not(#_b) .cj .cj-jobs-top>.cj-tools{margin-left:0}
