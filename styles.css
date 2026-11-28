@@ -18384,3 +18384,20 @@ body.light #anav{ background:var(--bg); }
    needs 252px). Below 341px the wordmark gives way to the "A" mark, and the
    theme switch goes - Settings > Appearance has the same three choices. */
 @media (max-width:340px){ #anav .nav-r #theme-btn,#anav #app-brand .logo-wm{display:none} }
+/* LAYER A427 - desktop polish (Nov 28).
+   A category row cut "Learning" and "Goi" at its right edge with nothing to
+   say it scrolls, and with the scrollbar hidden a mouse could not scroll it at
+   all. The row now fades out at its right edge (the padding keeps the last
+   chip clear of the fade once it is reached), and a mouse gets a thin
+   scrollbar under it that the fade leaves alone. Touch keeps a bare swipe. */
+:root:not(#_a):not(#_b) .cj-cats{padding-right:56px;mask:linear-gradient(90deg,#000 calc(100% - 56px),#0000) 0 0/100% 100% no-repeat,linear-gradient(#000 0 0) 0 100%/100% 10px no-repeat}
+@media (pointer:fine){
+  :root:not(#_a):not(#_b) .cj-cats{scrollbar-width:thin;scrollbar-color:var(--bd) transparent;padding-bottom:var(--sp-2)}
+  :root:not(#_a):not(#_b) .cj-cats::-webkit-scrollbar{display:block;height:6px}
+  :root:not(#_a):not(#_b) .cj-cats::-webkit-scrollbar-thumb{background:var(--bd);border-radius:var(--r-pill)}
+}
+/* Tasks: "See all 14" sat on the line that opens the next category. */
+.tk2-cat{padding-bottom:var(--sp-3)}
+/* Crew: the country button stood 32px beside a 44px "Browse more examples"
+   in the same row. One height and one size of words for the pair. */
+:root:not(#_a):not(#_b) .cj-tools .cj-country{min-height:44px!important;font-size:var(--t-base)!important;padding:0 var(--sp-4)!important}
