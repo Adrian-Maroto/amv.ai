@@ -707,7 +707,12 @@ function _ccCrewTier(kind, title, j){
 function _ccByUse(d, TPL, make, tierOf){
   const ents = _ccByPop(d).filter(x => TPL[x.kind] && TPL[x.kind].length);
   const cc = String((d && d.cc) || '').toUpperCase();
-  const rows = [];
+  /* A template's tier depends on its kind and place alone, so it is worked
+     out once per kind - not once per service (21,000 tests for the United
+     States, on the tap that switched country). */
+  const tiers = {};
+  const tierList = kind => tiers[kind] || (tiers[kind] = TPL[kind].map((t, j) => tierOf(kind, t[0], j)));
+  const keys = [], refs = [];
   ents.forEach((x, r) => {
     /* A job site leads from the country's 5,000 most visited (Integrations'
        line, _ccJobsOrder); one less visited follows the section's own kinds,
@@ -716,15 +721,20 @@ function _ccByUse(d, TPL, make, tierOf){
        not worth more than an interview at a company they do. */
     const abroad = _ccAbroad(x.e, cc);
     const kw = abroad ? 4 : x.kind === 'jobsite' ? ((+x.e.r > 0 && +x.e.r <= 5000) ? 0 : 3) : _ccSide(x) ? 2 : 1;
-    const byT = new Map();
-    /* A complaint is last whatever else drops a tier. */
-    TPL[x.kind].forEach((t, j) => { const base = tierOf(x.kind, t[0], j), k = base >= 4 ? 9 : base + (kw >= 3 ? 1 : 0); if(!byT.has(k)) byT.set(k, []); byT.get(k).push(j); });
-    /* Each service's tasks of one tier in their written order - the first
-       is the one the kind is for ("Find jobs on", "Open an account at"). */
-    for(const [k, js] of byT) js.forEach((j, p) => rows.push([k, kw, p, r, x, j]));
+    /* A complaint is last whatever else drops a tier. Each service's tasks
+       of one tier keep their written order (p) - the first is the one the
+       kind is for ("Find jobs on", "Open an account at"). */
+    const seen = {};
+    tierList(x.kind).forEach((base, j) => { const k = base >= 4 ? 9 : base + (kw >= 3 ? 1 : 0), p = seen[k] = (seen[k] === undefined ? 0 : seen[k] + 1);
+      /* tier, then where the service is, then place in its tier, then visits:
+         one number, so the sort compares numbers and makes no arrays. */
+      keys.push(((k * 8 + kw) * 1024 + p) * 1048576 + r); refs.push(x, j); });
   });
-  rows.sort((a, b) => (a[0] - b[0]) || (a[1] - b[1]) || (a[2] - b[2]) || (a[3] - b[3]));
-  return rows.map(z => make(z[4].kind, z[4].e, z[5]));
+  const idx = new Uint32Array(keys.length); for(let n = 0; n < idx.length; n++) idx[n] = n;
+  idx.sort((a, b) => keys[a] - keys[b]);
+  const out = new Array(idx.length);
+  for(let n = 0; n < idx.length; n++){ const x = refs[idx[n] * 2]; out[n] = make(x.kind, x.e, refs[idx[n] * 2 + 1]); }
+  return out;
 }
 /* A task opens chat with the service's name and the site the row shows under
    it - so AMV starts where the person was told it would. Half the task
@@ -990,10 +1000,14 @@ async function ccCrewLoad(cc){
   _ccCrewMade[cc] = made;
   made.busy = (async () => {
     /* In the order of what each job is for, the same as ccJobs (Nov 27). */
-    const order = _ccByUse(d, CC_CREW, (kind, e, i) => [kind, e, i], _ccCrewTier), out = [];
+    const order = _ccByUse(d, CC_CREW, (kind, e, i) => [kind, e, i], _ccCrewTier), out = [], ids = new Set();
+    /* Each id once (the first wins), checked here in slices - so Crew's list
+       can take the country's jobs as they are instead of asking 23,000 ids
+       whether it has seen them, on the tap that switched country. */
     for(let k = 0; k < order.length; k++){
-      const [kind, e, i] = order[k]; out.push(ccCrewJob(kind, e, i, d.cc));
-      if(k % 1500 === 1499){ await new Promise(r => setTimeout(r, 0)); if(_ccCrewMade[cc] !== made) return _ccCrewJobs[cc] || out; }
+      const [kind, e, i] = order[k], j = ccCrewJob(kind, e, i, d.cc);
+      if(!ids.has(j.id)){ ids.add(j.id); out.push(j); }
+      if(k % 600 === 599){ await new Promise(r => setTimeout(r, 0)); if(_ccCrewMade[cc] !== made) return _ccCrewJobs[cc] || out; }
     }
     _ccCrewJobs[cc] = out; made.busy = null;
     return out;
@@ -1027,9 +1041,10 @@ const CC_KIND_CONNECTS = { bank:'Bank connection', insurer:'Email', university:'
   museum:'Calendar', ecommerce:'Email', retail:'Email' };
 function ccCrewJob(kind, e, i, cc){
   const t = CC_CREW[kind][i], prompt = _ccFill(t[1], e, true, cc);
+  const id = _ccJobId(kind, e, i, cc);
   return {
     asks: _ccAsks(prompt),
-    id: _ccJobId(kind, e, i, cc), icon: (CC_KINDS[kind] || ['\u2022'])[0], title: _ccTitle(t[0], e, cc),
+    id, icon: (CC_KINDS[kind] || ['\u2022'])[0], title: _ccTitle(t[0], e, cc),
     desc: prompt.replace(/\[([^\]]*)\]/g, '$1'), prompt, every: t[2], ...(_ccEvening(t[1]) ? { hour: 18 } : {}),
     needs: 'Web research', cat: (CC_KINDS[kind] || ['', ''])[1], kind: 'research', ccKind: kind, site: e.s, src: e.q,
     ...(CC_KIND_CONNECTS[kind] ? { boost: CC_KIND_CONNECTS[kind] } : {}),

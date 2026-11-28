@@ -76,6 +76,30 @@ section('At 4x CPU, Crew paints without a long freeze');
   ok(best.longest < 600, 'and no single freeze over 600ms (measured ~170ms)', runs);
 }
 
+section('At 4x CPU, switching country does not freeze Crew');
+{
+  /* Build 19 audit B19-P-04: switching to a country Crew had not made yet
+     was a 150-290 ms task. Its order is worked out as numbers once per kind,
+     each id is checked once inside the sliced build, and the list takes the
+     country's jobs as they are (Nov 28; measured ~110 ms on a quiet CPU). */
+  const cdp = await page.context().newCDPSession(page);
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+  const r = await page.evaluate(async () => {
+    const to = _cwCountryGuess() === 'GB' ? 'FR' : 'GB';
+    const lt = []; const po = new PerformanceObserver(l => { for (const e of l.getEntries()) lt.push(e.duration); });
+    po.observe({ type: 'longtask' });
+    _cwSetCountry(to); renderCrewView();
+    await _ccReady(); await ccCrewLoad(to); await new Promise(x => setTimeout(x, 1500)); po.disconnect();
+    const jobs = (window._ccCrewJobs || {})[to] || [];
+    return { to, n: jobs.length, unique: new Set(jobs.map(j => j.id)).size === jobs.length, longest: Math.round(Math.max(0, ...lt)),
+      drawn: document.querySelectorAll('#cj-grid .cj-card').length };
+  });
+  await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 });
+  ok(r.n > 1000 && r.unique, 'the new country’s jobs are made, each id once', r);
+  ok(r.drawn > 0, 'and drawn', r);
+  ok(r.longest < 450, 'with no single freeze over 450ms (measured ~110ms)', r);
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('opening-crew-does-not-freeze') > 0) process.exitCode = 1;

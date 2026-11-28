@@ -50,7 +50,7 @@ owner decision and declined, with the reason.
 | B19-P-01 | Done (M) | Typing froze the page 420-484ms per letter (4x CPU); now 0ms after the first letter. Suite `typing-in-crew-never-freezes`. |
 | B19-P-02 | Partly | Cross-country search is already capped and cancellable (`_ccSearchTok`). A compressed index is not built. |
 | B19-P-03 | Partly | Non-chat screens are fetched files. The page is held under a 597KB gzipped ceiling by the gate. |
-| B19-P-04 | Partly | Measured at 4x CPU: Crew opens with a 170-250ms task. A country switch still blocks 170-280ms once while the 25,000-job list is rebuilt. Not fixed. |
+| B19-P-04 | Done (M) | Measured at 4x CPU, US to GB: the longest task on a country switch went from 150-290ms to about 85-115ms. The order is sorted as one number per job, a template's tier is worked out once per kind, each id is checked once inside the sliced build, the list takes the country's jobs without re-checking 23,000 ids, chip counts are kept per list, and the search items are built at idle. Held by `opening-crew-does-not-freeze` (a tripwire at 450ms). A ~100ms task is still there; splitting the first draw across frames would cost layout shift. |
 | B19-P-05 | Done | The country order computes each entry's keys once, not on every one of about 400,000 comparisons. |
 | B19-P-06 | Done (M) | A late answer for a country somebody left changes nothing (Tasks ids per country; Integrations checks it is still wanted). |
 | B19-P-07 | Done (before) | Content-hashed app file with SRI; the last 3 builds are kept (`app-files.json`). |
@@ -94,7 +94,7 @@ owner decision and declined, with the reason.
 | NEW-12 | Done (M) | See R-09. |
 | NEW-13 | Done | See R-13. Each file carries its source and month (`source`, `generated`, `popular`). |
 | NEW-14 | Done | Every new sentence this round has all 17 languages, written by hand (Suggested, the Popular notes, Not confirmed in {0}, the freshness notes). |
-| NEW-15 | Done (M) | See P-01. Country switch still open (P-04). |
+| NEW-15 | Done (M) | See P-01 and P-04. |
 | NEW-16 | Done (M) | See D-01. |
 | NEW-17 | Done here | The full gate is green before shipping (see the commit). |
 | NEW-18 | Live | Postgres authority, purchases and receipts, erasure and restore on real infrastructure. |

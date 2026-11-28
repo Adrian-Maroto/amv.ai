@@ -1440,7 +1440,9 @@ function _cjList(noOnFirst){
   const ownHol = out.some(j => /^cc_[a-z]{2}_holidays$/.test(j.id || ''));
   safe(() => _cjInboxCal(cc)).filter(j => !(ownHol && /_holidays$/.test(j.id))).forEach(push);
   home.map((j, i) => [j, _cwStrength(j), i]).sort((a, b) => (b[1] - a[1]) || (a[2] - b[2])).forEach(x => push(x[0]));
-  cat.forEach(push);
+  /* The catalogue's ids are already each once (ccCrewLoad), so only the few
+     hundred jobs above can repeat one of them. */
+  for(let k = 0; k < cat.length; k++){ const j = cat[k]; if(j && j.id && !seen.has(j.id)) out.push(j); }
   if(_cjRankOnly){ _cjRankCache = out; _cjRankKey = ckey; } else { _cjCache = out; _cjCacheKey = ckey; }
   return out;
 }
@@ -1501,6 +1503,9 @@ function _cjFiltered(){
   /* A search from Popular searches every job, so typing never hides a job
      because of which chip happened to be on. */
   if(_cjC === 'popular' && !words.length) return _cjPopular();
+  /* All, with nothing typed, is the list itself - not a copy made by asking
+     each of 23,000 jobs whether it belongs. */
+  if(_cjC === 'all' && !words.length) return _cjList();
   const got = _cjList().filter(j => (_cjC === 'all' || _cjC === 'popular' || _cjCat(j) === _cjC) && _cjMatch(j, words));
   return (!words.length && _cjC !== 'all') ? _cjEvidenceFirst(got, _cjUsage(_cwCountryGuess())) : got;
 }
@@ -1564,6 +1569,7 @@ function _cjEnsure(cc){
   const fin = () => { _cjTried[cc] = true; try{ if(_cwCountryGuess() === cc && document.getElementById('cj-grid')) _cjRepaint(); }catch(e){} };
   try{ _ccReady().then(ok => ok ? ccCrewLoad(cc) : null).then(fin, fin); }catch(e){ fin(); }
 }
+let _cjChipSrc = null, _cjChipN = {}, _cjChipOrder = [];
 function _cjChipsHTML(){
   try{
     const cc = _cwCountryGuess();
@@ -1573,12 +1579,14 @@ function _cjChipsHTML(){
     }
   }catch(e){}
   const all = _cjList();
-  const n = {}; all.forEach(j => { const c = _cjCat(j); n[c] = (n[c] || 0) + 1; });
+  /* Counted once per list: a chip click or "Show more" redraws the chips. */
+  if(_cjChipSrc !== all){ _cjChipSrc = all; _cjChipN = {}; _cjChipOrder = _cjCatsByFirst(all, _cjCat); all.forEach(j => { const c = _cjCat(j); _cjChipN[c] = (_cjChipN[c] || 0) + 1; }); }
+  const n = _cjChipN;
   /* No counts on the chips: "All 23,102" told nobody anything they could
      act on, and the owner asked for no big totals. */
   const chip = (k, label) => `<button class="cj-chip${_cjC === k ? ' on' : ''}" data-dact="cjCat" data-darg="${escH(k)}" aria-pressed="${_cjC === k}">${escH(label)}</button>`;
   return chip('all', T('All')) + chip('popular', T(_cjUsage(_cwCountryGuess()) ? 'Popular' : 'Suggested'))
-    + _cjCatsByFirst(all, _cjCat).filter(c => n[c]).map(c => chip(c, T(c))).join('');
+    + _cjChipOrder.filter(c => n[c]).map(c => chip(c, T(c))).join('');
 }
 /* The categories in the order their first job appears in the list - the list
    is most used first, so the categories are too. */
@@ -1960,18 +1968,22 @@ function _cjAskHTML(extra){
    the list they came from, and their words are worked out in idle moments,
    a few hundred at a time, once Crew has drawn. */
 let _cjTaSrc = null, _cjTaList = [], _cjTaAt = 0;
-function _cjTaItems(){
+/* Built up to `upto` items (all when asked from a keystroke); the warm-up
+   asks for a slice at a time, so making 22,000 items is never one task. */
+function _cjTaItems(upto){
   const l = _cjList();
-  if(l !== _cjTaSrc){ _cjTaSrc = l; _cjTaAt = 0; _cjTaList = l.map(j => ({ label: j.title, sub: j.desc || '', id: j.id })); }
+  if(l !== _cjTaSrc){ _cjTaSrc = l; _cjTaAt = 0; _cjTaList = []; }
+  const end = Math.min(l.length, upto == null ? l.length : upto);
+  for(let i = _cjTaList.length; i < end; i++){ const j = l[i]; _cjTaList.push({ label: j.title, sub: j.desc || '', id: j.id }); }
   return _cjTaList;
 }
 function _cjTaWarm(){
   const idle = (f) => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 3000 }) : setTimeout(f, 30));
   const step = () => {
     if(!document.getElementById('cx-q')) return;
-    const items = _cjTaItems(), end = Math.min(items.length, _cjTaAt + 300);
+    const items = _cjTaItems(_cjTaAt + 300), end = Math.min(items.length, _cjTaAt + 300);
     for(; _cjTaAt < end; _cjTaAt++){ const it = items[_cjTaAt]; if(!it._taL) it._taL = _taWords(it.label); if(!it._taS) it._taS = _taWords(it.sub); }
-    if(_cjTaAt < items.length) idle(step);
+    if(_cjTaAt < _cjList().length) idle(step);
   };
   idle(step);
 }
@@ -1980,7 +1992,7 @@ function _cjWire(vc){
   if(q){
     let t = 0;
     /* The matching jobs under the box as you type; picking one opens it. */
-    amvTypeahead(q, { items: _cjTaItems,
+    amvTypeahead(q, { items: () => _cjTaItems(),
       onPick: (it) => { try{ q.blur(); }catch(e){} cwPeek(it.id); } });
     on(q, 'input', function(){ const v = this.value; clearTimeout(t); t = setTimeout(() => { _cjQ = v.trim(); _cjN = 24; const g = document.getElementById('cj-grid'); if(g) g.innerHTML = _cjGridHTML(); }, 120); });
     on(q, 'keydown', function(e){ if(e.key === 'Enter'){ e.preventDefault(); clearTimeout(t); _cjQ = this.value.trim(); _cjN = 24; const g = document.getElementById('cj-grid'); if(g) g.innerHTML = _cjGridHTML(); } });
