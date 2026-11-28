@@ -18392,9 +18392,7 @@ body.light #anav{ background:var(--bg); }
    scrollbar under it that the fade leaves alone. Touch keeps a bare swipe. */
 :root:not(#_a):not(#_b) .cj-cats{padding-right:56px;mask:linear-gradient(90deg,#000 calc(100% - 56px),#0000) 0 0/100% 100% no-repeat,linear-gradient(#000 0 0) 0 100%/100% 10px no-repeat}
 @media (pointer:fine){
-  :root:not(#_a):not(#_b) .cj-cats{scrollbar-width:thin;scrollbar-color:var(--bd) transparent;padding-bottom:var(--sp-2)}
-  :root:not(#_a):not(#_b) .cj-cats::-webkit-scrollbar{display:block;height:6px}
-  :root:not(#_a):not(#_b) .cj-cats::-webkit-scrollbar-thumb{background:var(--bd);border-radius:var(--r-pill)}
+  :root:not(#_a):not(#_b) .cj-cats{scrollbar-width:thin;scrollbar-color:var(--bd) #0000;padding-bottom:var(--sp-2)}
 }
 /* Tasks: "See all 14" sat on the line that opens the next category. */
 .tk2-cat{padding-bottom:var(--sp-3)}
@@ -18409,3 +18407,9 @@ body.light #anav{ background:var(--bg); }
    bottom margin on the box (!important), so the icon centred on box + margin. */
 :root:not(#_a):not(#_b) .vi-help.hc2 #faq-search{margin:0!important}
 :root:not(#_a):not(#_b) .vi-help .hc2-search{margin:var(--sp-5) auto var(--sp-5)}
+/* Phones: every page starts its words at the same distance from the edge.
+   At 390px they began 34px in on Handoff, Usage and Help, 36px on Crew and
+   Tasks and 44px on Integrations - the eye catches an 8px jump between tabs. */
+@media (max-width:640px){
+  :root:not(#_a):not(#_b) #vc .sv>:is(.vi,.cj){padding-inline:var(--sp-4)!important}
+}
