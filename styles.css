@@ -18401,3 +18401,7 @@ body.light #anav{ background:var(--bg); }
 /* Crew: the country button stood 32px beside a 44px "Browse more examples"
    in the same row. One height and one size of words for the pair. */
 :root:not(#_a):not(#_b) .cj-tools .cj-country{min-height:44px!important;font-size:var(--t-base)!important;padding:0 var(--sp-4)!important}
+/* Integrations: two lines cut most descriptions mid-sentence beside the
+   Connect button ("Connects with a..." - an app password, the one thing
+   somebody needs to know before pressing it). Three lines hold them. */
+#app .vi-conn .int-desc{-webkit-line-clamp:3}
