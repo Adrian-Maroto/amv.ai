@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="amv-build" content="db0e0157420c0559">
+<meta name="amv-build" content="e6338aadc059d082">
 <!-- shell note 1: THE BACKEND THIS COPY OF THE APP TALKS TO - docs/THE-PAGE-SHELL.md -->
 <meta name="amv-api-base" content="https://amv.homes/api"><!-- BUILD:APIBASE -->
 <!-- shell note 2: SECURITY HEADERS - docs/THE-PAGE-SHELL.md -->
@@ -1291,7 +1291,6 @@ font-size:var(--t-base)!important;color:var(--mu)!important;
 .mp-foot{font-size:var(--t-xs);color:var(--mu);line-height:1.5;padding:9px 12px 7px;margin-top:4px;border-top:1px solid var(--hair)}
 .mp-foot b{color:var(--tx);font-weight:600}
 .inp-model-sel{display:inline-flex;align-items:center;gap:7px;background:transparent!important;border:none!important;color:var(--mu)!important;font-size:var(--t-sm);font-weight:500;padding:6px 10px!important;border-radius:var(--r-pill)!important;cursor:pointer;font-family:var(--fn);transition:color .14s,background .14s}
-.inp-model-sel:hover{background:var(--surface-2)!important;color:var(--tx)!important}
 .inp-model-sel:hover{color:var(--tx)!important;background:var(--surface-2)!important}
 .inp-model-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
 .inp-model-sel svg{opacity:.6}
@@ -7343,8 +7342,6 @@ margin-top:var(--sp-1);
 #vc > .vc-repaint .auto-ev,
 #vc > .vc-repaint .chome-recent{ animation:none!important; }
 @media(min-width:761px){
-.lab-shell.lab-blank .lab-entry-grid,
-.lab-shell.lab-blank .lab-entry-do{ max-width:660px; }
 }
 .lab-shell.lab-blank{ overflow-y:auto; overflow-x:hidden; }
 .lab-shell.lab-blank > *{ flex:0 0 auto; }
@@ -7454,7 +7451,6 @@ flex-wrap:wrap; margin-top:var(--sp-4);
 @media (max-width:600px){
 .bill-fact{ grid-template-columns:1fr; gap:2px; }
 .bill-sum-top{ flex-direction:column; align-items:flex-start; }
-.vi-bill .bill-acts .btn{ width:100%; }
 }
 .vi-help{ gap:var(--sp-4)!important; }
 .vi-help .ss2 + .ss2{ margin-top:0!important; }
@@ -10816,6 +10812,7 @@ body.pay-full #abody #cv{transform:none!important;margin-left:0!important}
 :is(#vc,#set-modal) .ho-page .ho-flow-step::before{counter-increment:hf;content:counter(hf) ". ";color:var(--dim)}
 }
 :root:not(#_a):not(#_b) .cj .cj-jobs-top>.cj-tools{margin-left:0}
+@media (min-width:641px) and (max-width:1023px){.vhero:has(>:nth-child(4):last-child){grid-template-columns:repeat(2,1fr)}}
 </style>
 <!-- BUILD:CSS:END -->
 <script>

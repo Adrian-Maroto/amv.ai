@@ -1713,7 +1713,15 @@ step('Page weight is under control', () => {
      functions nothing called (_cwAnyCard, _cwNextLocal, _cwNeedHow), a second
      copy of the need icons, and the old requirement-row styles. What is left,
      about 1KB, is the change itself. */
-  const CEILING = 597 * 1024;   // gzipped, which is what actually crosses the network
+  /* 597 -> 598, 2026-11-28, UP on purpose: a day of desktop, tablet and
+     phone fixes found by screenshot (cut-off category rows, mismatched header
+     buttons, three different phone margins, Handoff's steps, the 3+1 figure
+     row, Help's icon) and a search that narrows from the last letter (CI
+     measured a letter at 267ms). Trimmed first, and measured unchanged in
+     every element's computed style on 12 screens: 22 top-level rules written
+     twice (1.3KB raw), the overridden Handoff step styles and two more
+     duplicates. What is left is about 1KB gzipped. */
+  const CEILING = 598 * 1024;   // gzipped, which is what actually crosses the network
   if (wire > CEILING)
     throw new Error(`index.html and its code file are ${KB(wire)} gzipped (${KB(buf.length)} raw) - over the ${KB(CEILING)} ceiling. `
       + 'Trim it, or raise the ceiling deliberately and say why.');

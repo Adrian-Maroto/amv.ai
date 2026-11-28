@@ -1678,7 +1678,6 @@ hr,.mb hr,.plndiv{border-color:var(--hair)!important;background:none!important}
 
 /* ---- Composer model selector button (kill the white) ---- */
 .inp-model-sel{display:inline-flex;align-items:center;gap:7px;background:transparent!important;border:none!important;color:var(--mu)!important;font-size:var(--t-sm);font-weight:500;padding:6px 10px!important;border-radius:var(--r-pill)!important;cursor:pointer;font-family:var(--fn);transition:color .14s,background .14s}
-.inp-model-sel:hover{background:var(--surface-2)!important;color:var(--tx)!important}
 .inp-model-sel:hover{color:var(--tx)!important;background:var(--surface-2)!important}
 .inp-model-dot{width:7px;height:7px;border-radius:50%;flex-shrink:0}
 .inp-model-sel svg{opacity:.6}
@@ -12038,8 +12037,6 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
 
 /* One measure, shared with the head above it. */
 @media(min-width:761px){
-  .lab-shell.lab-blank .lab-entry-grid,
-  .lab-shell.lab-blank .lab-entry-do{ max-width:660px; }
 }
 
 /* ALL THREE ENTRIES SIT THE SAME WAY, AND CENTRING WAS THE WRONG INSTINCT.
@@ -12307,7 +12304,6 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
 @media (max-width:600px){
   .bill-fact{ grid-template-columns:1fr; gap:2px; }
   .bill-sum-top{ flex-direction:column; align-items:flex-start; }
-  .vi-bill .bill-acts .btn{ width:100%; }
 }
 
 /* ── LAYER A201 · the Help Center, on one column with one rhythm ────────────
@@ -18403,3 +18399,5 @@ body.light #anav{ background:var(--bg); }
    already spreads with space-between, so without the margin they sit right
    beside the heading and start at the left once wrapped. */
 :root:not(#_a):not(#_b) .cj .cj-jobs-top>.cj-tools{margin-left:0}
+/* Tablet: four figures (Usage, Earnings) fell 3 + 1, the last alone on a row. */
+@media (min-width:641px) and (max-width:1023px){.vhero:has(>:nth-child(4):last-child){grid-template-columns:repeat(2,1fr)}}
