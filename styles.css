@@ -18405,3 +18405,7 @@ body.light #anav{ background:var(--bg); }
    Connect button ("Connects with a..." - an app password, the one thing
    somebody needs to know before pressing it). Three lines hold them. */
 #app .vi-conn .int-desc{-webkit-line-clamp:3}
+/* Help: the search icon sat 8px under its text - an older rule kept a
+   bottom margin on the box (!important), so the icon centred on box + margin. */
+:root:not(#_a):not(#_b) .vi-help.hc2 #faq-search{margin:0!important}
+:root:not(#_a):not(#_b) .vi-help .hc2-search{margin:var(--sp-5) auto var(--sp-5)}
