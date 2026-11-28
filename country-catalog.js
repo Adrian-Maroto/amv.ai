@@ -517,6 +517,29 @@ function _ccGood(e){
     && !/[\u0000-\u001f\u007f<>{}\[\]`]|https?:|www\./i.test(e.n)
     && typeof e.s === 'string' && e.s.length <= 80 && /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/.test(e.s);
 }
+/* A country file's entries as the page uses them - the one place that says
+   so, run by ccLoad and by the build's search index (build.mjs, service-find)
+   alike, so the two can never disagree about what a country lists. */
+function _ccClean(raw, cc){
+  /* A site blocked nationwide in this country is no use to anybody there,
+     however popular it is elsewhere - China lists Google as an employer and
+     a Hong Kong club whose site is facebook.com. */
+  const blocked = CC_BLOCKED[cc];
+  const good = e => _ccGood(e) && !(blocked && blocked.test(String(e.s || '')));
+  const kinds = {};
+  for(const [k, list] of Object.entries(raw || {})) if(CC_KINDS[k] && Array.isArray(list)){ const ok = list.filter(good); if(ok.length) kinds[k] = ok; }
+  /* A chain filed under the wrong kind is moved to the one it is (Nov 27):
+     Wikidata's retail chains include Pizza Hut and AMC Theatres, so Shopping
+     offered "Best price at Pizza Hut". Moved, in their order, to the end of
+     the kind that fits, where its tasks are about a menu or a show. */
+  for(const [to, re] of CC_REFILE){
+    const from = kinds.retail; if(!from) break;
+    const moved = from.filter(e => re.test(e.n)); if(!moved.length) continue;
+    kinds.retail = from.filter(e => !re.test(e.n)); kinds[to] = (kinds[to] || []).concat(moved);
+    if(!kinds.retail.length) delete kinds.retail;
+  }
+  return kinds;
+}
 /* One country's file, fetched once. */
 const _ccCache = {};
 async function ccLoad(cc){
@@ -533,25 +556,7 @@ async function ccLoad(cc){
          checked again here: a real ID, a plain one-line name, and a site that
          is a bare host name. One that is not is dropped, never repaired - its
          name goes into instructions and its address is where somebody signs in. */
-      /* A site blocked nationwide in this country is no use to anybody there,
-         however popular it is elsewhere - China lists Google as an employer
-         and a Hong Kong club whose site is facebook.com. */
-      const blocked = CC_BLOCKED[cc];
-      const good = e => _ccGood(e) && !(blocked && blocked.test(String(e.s || '')));
-      const kinds = {};
-      for(const [k, list] of Object.entries(d.kinds)) if(CC_KINDS[k] && Array.isArray(list)){ const ok = list.filter(good); if(ok.length) kinds[k] = ok; }
-      /* A chain filed under the wrong kind is moved to the one it is (Nov 27):
-         Wikidata's retail chains include Pizza Hut and AMC Theatres, so
-         Shopping offered "Best price at Pizza Hut". Moved, in their order, to
-         the end of the kind that fits, where its tasks are about a menu or a
-         show. */
-      for(const [to, re] of CC_REFILE){
-        const from = kinds.retail; if(!from) break;
-        const moved = from.filter(e => re.test(e.n)); if(!moved.length) continue;
-        kinds.retail = from.filter(e => !re.test(e.n)); kinds[to] = (kinds[to] || []).concat(moved);
-        if(!kinds.retail.length) delete kinds.retail;
-      }
-      d.kinds = kinds;
+      d.kinds = _ccClean(d.kinds, cc);
       return d;
     }catch(e){ return null; }
   })();
@@ -1659,41 +1664,77 @@ function _ccFillDraw(root, by){
 /* A topic's first screen: its apps, then the country's services, nine cards. */
 const CC_INT_SHOWN = 9;
 /* EVERY COUNTRY'S SERVICES, SEARCHED (Nov 17). The Integrations search box
-   finds a service whatever country is chosen: every country's file is read
-   (each is cached after the first time), every entry whose name or address
-   holds every word is kept once, with the countries that list it, most
-   visited first - the best Chrome UX Report bucket in any of them, then how
-   many countries list it. Sixty are drawn; Show more draws sixty more. */
+   finds a service whatever country is chosen, once, with the countries that
+   list it, most visited first; the services used worldwide after them.
+
+   FROM AN INDEX, NOT 104 FILES (Build 19 audit B19-P-02). It used to read
+   every country's file to answer one search - 8.9MB, 2.6MB compressed, the
+   first time a phone searched. The build now writes an index of the same
+   files (scripts/service-find.mjs, service-find/): a word file per first
+   letter (40-85KB compressed) says which services hold a word starting with
+   what was typed, and the services themselves are in files of two hundred,
+   most visited first, so the first results are mostly in the first file.
+   Words are matched from their start, as every search box in AMV is. */
 let _ccSearchTok = 0;
+/* Kept in step with FIND_STOP in scripts/service-find.mjs (a suite compares). */
+const _ccFindStop = new Set(['www', 'com', 'org', 'net', 'co', 'gov', 'gob', 'edu', 'ac', 'int', 'info', 'biz', 'of', 'the', 'and', 'de', 'la', 'le',
+  'les', 'el', 'los', 'las', 'du', 'des', 'del', 'der', 'die', 'den', 'van', 'von', 'et', 'und']);
+const _ccFindToks = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+  .split(/[^\p{L}\p{N}]+/u).filter(t => t.length >= 2 && !_ccFindStop.has(t));
+const _ccFindSiteToks = (h) => { const p = String(h || '').toLowerCase().split('.'); p.pop(); return _ccFindToks(p.join(' ')); };
+const _ccFindKey = (t) => /^[a-z0-9]/.test(t) ? t[0] : 'u' + (t.codePointAt(0) % 16).toString(16);
+const _CC_FIND_CHUNK = 200;
+const _ccFindFiles = {};
+function _ccFindGet(name){
+  if(!_ccFindFiles[name]) _ccFindFiles[name] = fetch('service-find/' + name, { cache: 'force-cache' })
+    .then(r => r.ok ? r.json() : null).catch(() => null).then(d => { if(!d) delete _ccFindFiles[name]; return d; });
+  return _ccFindFiles[name];
+}
+/* The numbers of the services holding a word that starts with each word
+   typed - all of them - smallest (most visited) first; null if the index
+   could not be read. */
+async function _ccFindIds(words){
+  let ids = null;
+  for(const w of words.slice().sort((a, b) => b.length - a.length)){
+    const f = await _ccFindGet('w-' + _ccFindKey(w) + '.json'); if(!f || typeof f !== 'object') return null;
+    const got = new Set();
+    for(const t of Object.keys(f)) if(t.startsWith(w) && Array.isArray(f[t])) for(const id of f[t]) if(!ids || ids.has(id)) got.add(id);
+    ids = got; if(!ids.size) break;
+  }
+  return [...(ids || [])].sort((a, b) => a - b);
+}
+/* Those services, as rows the list draws: each checked like a country file's
+   entry, its countries, and the name and site it has in the first of them in
+   the world list's order. */
+async function _ccFindRows(ids){
+  const need = [...new Set(ids.map(i => Math.floor(i / _CC_FIND_CHUNK)))];
+  const files = await Promise.all(need.map(c => _ccFindGet('r-' + c + '.json')));
+  const at = {}; need.forEach((c, k) => { at[c] = Array.isArray(files[k]) ? files[k] : null; });
+  const ord = {}; try{ (CW_WORLD_COUNTRIES || []).forEach((c, k) => { ord[c[0]] = k; }); }catch(e){}
+  const first = (ccs) => Math.min(1e9, ...ccs.map(c => (c in ord ? ord[c] : 1e9)));
+  const out = [];
+  for(const i of ids){
+    const ch = at[Math.floor(i / _CC_FIND_CHUNK)]; const g = ch && ch[i % _CC_FIND_CHUNK];
+    if(!Array.isArray(g) || !Array.isArray(g[3])) continue;
+    const vs = g[3].map(v => ({ e: { q: g[1], n: v[0], s: v[1] }, cc: String(v[2] || '').split(',').filter(c => /^[A-Z]{2}$/.test(c)) }))
+      .filter(v => _ccGood(v.e));
+    if(!vs.length) continue;
+    const pick = vs.slice().sort((a, b) => first(a.cc) - first(b.cc))[0];
+    const cc = [...new Set(vs.flatMap(v => v.cc))].sort((a, b) => ((a in ord ? ord[a] : 1e9) - (b in ord ? ord[b] : 1e9)));
+    out.push(g[0] === 'global' ? { kind: 'global', topic: String(g[4] || ''), e: pick.e, cc: [], r: 1e9 } : { kind: g[0], e: pick.e, cc, r: +g[2] > 0 ? +g[2] : 1e9 });
+  }
+  return out;
+}
 async function ccSearchServices(q){
   const box = document.getElementById('cdir-cc'); if(!box) return;
   const tok = ++_ccSearchTok;
-  const words = String(q || '').toLowerCase().split(/\s+/).filter(Boolean); if(!words.length){ box.innerHTML = ''; return; }
-  box.innerHTML = '<div class="ss2"><h3>' + escH(T('Services in every country')) + '</h3><p class="int-none" role="status">' + escH(T('Searching every country…')) + '</p></div>';
-  const codes = (typeof CW_WORLD_COUNTRIES !== 'undefined' ? CW_WORLD_COUNTRIES : []).map(c => c[0]);
-  const by = new Map();
-  let i = 0;
-  const one = async () => { while(i < codes.length){ const cc = codes[i++]; const d = await ccLoad(cc).catch(() => null); if(!d) continue;
-    for(const [kind, list] of Object.entries(d.kinds || {})) for(const e of (list || [])){
-      const h = (e.n + ' ' + e.s).toLowerCase(); if(!words.every(w => h.indexOf(w) >= 0)) continue;
-      const k = kind + '|' + e.q; let x = by.get(k);
-      if(!x){ x = { kind, e, cc: [], r: 1e9 }; by.set(k, x); }
-      x.cc.push(cc); if(+e.r > 0) x.r = Math.min(x.r, +e.r);
-    } } };
-  await Promise.all(Array.from({ length: 8 }, one));
-  /* And the worldwide ones, after every country's: each site once. */
-  const g = await ccGlobalLoad();
-  if(g){
-    const hosts = new Set([...by.values()].map(x => x.e.s));
-    for(const rows of Object.values(g)) for(const x of rows){
-      if(hosts.has(x.e.s)) continue;
-      const h = (x.e.n + ' ' + x.e.s).toLowerCase(); if(!words.every(w => h.indexOf(w) >= 0)) continue;
-      hosts.add(x.e.s); by.set('global|' + x.e.q, { kind: 'global', topic: x.topic, e: x.e, cc: [], r: 1e9 });
-    }
-  }
+  const words = _ccFindToks(q);
+  if(!String(q || '').trim()){ box.innerHTML = ''; return; }
+  const head = '<div class="ss2"><h3>' + escH(T('Services in every country')) + '</h3>';
+  box.innerHTML = head + '<p class="int-none" role="status">' + escH(T('Searching every country…')) + '</p></div>';
+  const ids = words.length ? await _ccFindIds(words) : [];
   if(tok !== _ccSearchTok || !box.isConnected) return;
-  const all = [...by.values()].sort((a, b) => (a.r - b.r) || (b.cc.length - a.cc.length) || (a.e.n < b.e.n ? -1 : 1));
-
+  if(ids === null){ box.innerHTML = head + '<p class="int-none" role="status">' + escH(T('Could not search every country. Try again.')) + '</p></div>'; return; }
   const flag = (cc) => { const r = (typeof _cwCountryRow === 'function') ? _cwCountryRow(cc) : null; return r ? r[2] : cc; };
   const where = (x) => x.cc.slice(0, 4).map(flag).join(' ') + (x.cc.length > 4 ? ' +' + (x.cc.length - 4) : '');
   const row = (x) => `<div class="int-card cc-svc" data-cc="${escH(x.kind)}">
@@ -1701,19 +1742,23 @@ async function ccSearchServices(q){
       <div class="int-body"><div class="int-top"><span class="int-name" data-no-i18n>${escH(x.e.n)}</span></div>
         <div class="int-desc" data-no-i18n>${escH(x.e.s)}${x.cc.length ? ` <span class="cc-where" aria-label="${escH(x.cc.join(', '))}">${where(x)}</span>` : ''}</div></div>
       <div class="int-act">${_ccAct(x)}</div></div>`;
-  let n = 60;
-  const paint = () => {
-    if(!all.length){ box.innerHTML = '<div class="ss2"><h3>' + escH(T('Services in every country')) + '</h3><p class="int-none">' + escH(T('No country’s services match that.')) + '</p></div>'; return; }
-    const countries = new Set(all.flatMap(x => x.cc)).size;
-    box.innerHTML = '<div class="ss2"><h3>' + escH(T('Services in every country')) + '</h3>'
-      + '<p class="int-sub" role="status">' + escH(T('{0} services in {1} countries').replace('{0}', all.length.toLocaleString()).replace('{1}', countries.toLocaleString())) + '</p>'
-      + '<div class="int-list">' + all.slice(0, n).map(row).join('') + '</div>'
-      + (all.length > n ? '<div class="int-more"><button class="int-seemore" type="button" id="cdir-cc-more">' + escH(T('See the remaining {0}').replace('{0}', (all.length - n).toLocaleString())) + '</button></div>' : '')
+  /* Sixty drawn; See the remaining reads the next sixty's rows. */
+  let n = 60, read = 0, shown = [];
+  const paint = async () => {
+    if(!ids.length){ box.innerHTML = head + '<p class="int-none">' + escH(T('No country’s services match that.')) + '</p></div>'; return; }
+    const next = ids.slice(read, n); read = Math.max(read, Math.min(n, ids.length));
+    if(next.length) shown = shown.concat(await _ccFindRows(next));
+    if(tok !== _ccSearchTok || !box.isConnected) return;
+    box.innerHTML = head
+      + '<p class="int-sub" role="status">' + escH(T('{0} services').replace('{0}', ids.length.toLocaleString())) + '</p>'
+      + '<div class="int-list">' + shown.map(row).join('') + '</div>'
+      + (ids.length > n ? '<div class="int-more"><button class="int-seemore" type="button" id="cdir-cc-more">' + escH(T('See the remaining {0}').replace('{0}', (ids.length - n).toLocaleString())) + '</button></div>' : '')
       + '</div>';
     const m = document.getElementById('cdir-cc-more'); if(m) on(m, 'click', () => { n += 60; paint(); });
   };
-  paint();
+  await paint();
 }
+try{ window._ccFindIds = _ccFindIds; window._ccFindRows = _ccFindRows; window._ccFindToks = _ccFindToks; }catch(e){}
 /* A SERVICE NAMED ANYWHERE, FOUND IN EVERY COUNTRY (owner, Nov 25).
 
    "I could be in Spain and say a job for an English bank - it should

@@ -21,6 +21,7 @@ import { pathToFileURL } from 'url';
 import { assetLinks } from './apps/android/assetlinks.mjs';
 import { renderCapabilities } from './tools/capabilities-doc.mjs';
 import { buildGlobalServices } from './scripts/global-services.mjs';
+import { buildServiceFind } from './scripts/service-find.mjs';
 import vm from 'vm';
 
 const args = process.argv.slice(2);
@@ -99,6 +100,7 @@ function assembleWorker() {
    copy is byte-identical to the file the bridge tests drive, because a
    shipped copy that has drifted from the tested one is worse than no copy. */
 let GLOBAL_REACH = {};
+let SERVICE_FIND = {};
 const BRIDGE_SRC = 'bridge/amv-bridge.mjs';
 const BRIDGE_OUT = 'amv-bridge.mjs';
 function emitBridge() {
@@ -135,6 +137,11 @@ function emitBridge() {
     const out = {}; for (const k of Object.keys(names).sort()) out[k] = names[k].join(',');
     writeFileSync('service-names.json', JSON.stringify({ about: 'Service name -> the countries whose catalogue lists it (most visited only). Built by build.mjs from data/countries.', names: out }));
   }
+  /* The search index of every country's services (scripts/service-find.mjs,
+     Build 19 audit B19-P-02): a search reads a few small files instead of all
+     104 country files. Built after the country catalogue's source, whose
+     _ccClean decides what each country lists. */
+  SERVICE_FIND = buildServiceFind('.');
   /* The readable list of what AMV can do, from the checked one. */
   writeFileSync('docs/CAPABILITIES.md', renderCapabilities(JSON.parse(readFileSync('docs/capabilities.json', 'utf8')), (f) => readFileSync(f, 'utf8')));
   /* The command-line tool, downloaded from Settings -> API keys - the page
@@ -1348,6 +1355,13 @@ function emitPublishDir() {
   for (const cc of Object.keys(GLOBAL_REACH)) writeFileSync(`${pubGR}/${cc}.json`, GLOBAL_REACH[cc]);
   for (const f of readdirSync(pubGR)) if (!grFiles.includes(f)) { unlinkSync(`${pubGR}/${f}`); console.warn(`  - removed ${pubGR}/${f} (no longer built)`); }
 
+  /* The search index (service-find/), kept in step the same way. */
+  const pubSF = `${PUBLISH_DIR}/service-find`;
+  if (!existsSync(pubSF)) mkdirSync(pubSF, { recursive: true });
+  const sfFiles = Object.keys(SERVICE_FIND);
+  for (const f of sfFiles) writeFileSync(`${pubSF}/${f}`, SERVICE_FIND[f]);
+  for (const f of readdirSync(pubSF)) if (!sfFiles.includes(f)) { unlinkSync(`${pubSF}/${f}`); console.warn(`  - removed ${pubSF}/${f} (no longer built)`); }
+
   /* The language packs: the one directory the build owns inside public/, kept
      exactly in step with i18n/ - a pack that is no longer built leaves. */
   const pubI18n = `${PUBLISH_DIR}/${I18N_DIR}`;
@@ -1362,7 +1376,7 @@ function emitPublishDir() {
      delete a tree is a build one typo away from deleting the wrong one. */
   const keep = new Set(PUBLISH.concat(appKept));
   for (const name of readdirSync(PUBLISH_DIR)) {
-    if (keep.has(name) || name === I18N_DIR || name === 'countries' || name === 'global-reach') continue;
+    if (keep.has(name) || name === I18N_DIR || name === 'countries' || name === 'global-reach' || name === 'service-find') continue;
     const path = `${PUBLISH_DIR}/${name}`;
     if (statSync(path).isDirectory()) {
       console.warn(`  ! ${path} is a directory this build did not create - leaving it alone`);

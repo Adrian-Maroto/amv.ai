@@ -112,6 +112,17 @@ for (const f of ccBuilt) if (ccPub.includes(f))
   ok(readFileSync(R('global-services.json'), 'utf8') === g.services, 'global-services.json is what the build derives from data/global');
 }
 
+/* The search index of every country's services (scripts/service-find.mjs):
+   exactly what the build derives from the country files. */
+{
+  const { buildServiceFind } = await import('../../scripts/service-find.mjs');
+  const f = buildServiceFind(R('.'));
+  const sfBuilt = Object.keys(f).sort();
+  const sfPub = existsSync(R(DIR, 'service-find')) ? readdirSync(R(DIR, 'service-find')).sort() : [];
+  ok(JSON.stringify(sfPub) === JSON.stringify(sfBuilt), `${DIR}/service-find holds exactly the index files the build derives, and nothing else`, { built: sfBuilt.length, published: sfPub.length });
+  ok(sfBuilt.every(n => sfPub.includes(n) && readFileSync(R(DIR, 'service-find', n), 'utf8') === f[n]), 'and each is what the build derives');
+}
+
 section('The app code files: the current build and the few before it');
 /* The page loads its code from a file named by its content (build.mjs, step
    3). The last few builds' files stay published, so a tab opened before a
@@ -133,7 +144,7 @@ ok(!!kept[0] && readFileSync(R(DIR, 'index.html'), 'utf8').includes('src="/' + k
 ok(!existsSync(R(DIR, 'app-files.json')), 'the list itself is not published');
 
 section('Nothing else is in it');
-const extra = present.filter(n => !PUBLISH.includes(n) && n !== I18N_DIR && n !== 'countries' && n !== 'global-reach' && !codeFiles.includes(n));
+const extra = present.filter(n => !PUBLISH.includes(n) && n !== I18N_DIR && n !== 'countries' && n !== 'global-reach' && n !== 'service-find' && !codeFiles.includes(n));
 ok(extra.length === 0,
    `${DIR}/ holds only what a visitor needs`, extra);
 

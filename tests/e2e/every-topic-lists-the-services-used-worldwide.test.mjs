@@ -19,6 +19,7 @@ import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, cpSync } from 'nod
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { buildGlobalServices, sameAsApp } from '../../scripts/global-services.mjs';
+import { buildServiceFind, FIND_STOP, FIND_CHUNK, findToks } from '../../scripts/service-find.mjs';
 
 const ROOT = new URL('../..', import.meta.url).pathname;
 
@@ -75,8 +76,19 @@ const HERE = { month: '2026-10', codes: '02000',
      payment app and a job site, plus one bad entry. */
   crew: [['Q921', 'Bank Uno', 'bankuno.example.org', 'money', 'banks'], ['Q922', 'PayFast', 'payfast.example.org', 'money', 'pay'],
          ['Q923', 'JobsNow', 'jobsnow.example.org', 'jobs', 'jobs'], ['Q924', 'Bad <b>', 'bad2.example.org', 'jobs', 'jobs']] };
+/* The search reads the index the build makes (scripts/service-find.mjs,
+   Build 19 audit B19-P-02), so the same small file is indexed by the same
+   builder and served in its place. */
+const sfDir = mkdtempSync(join(tmpdir(), 'amv-find-'));
+mkdirSync(join(sfDir, 'src', 'country'), { recursive: true });
+mkdirSync(join(sfDir, 'data', 'countries'), { recursive: true });
+cpSync(join(ROOT, 'src', 'country', 'country-catalog.js'), join(sfDir, 'src', 'country', 'country-catalog.js'));
+writeFileSync(join(sfDir, 'global-services.json'), JSON.stringify(FIX));
+const SF = buildServiceFind(sfDir);
 const app = await bootApp({ tab: 'chat', blockServiceWorkers: true });
 const { page } = app;
+await page.route('**/service-find/*', r => { const f = r.request().url().split('?')[0].split('/').pop();
+  return SF[f] ? r.fulfill({ status: 200, contentType: 'application/json', body: SF[f] }) : r.fulfill({ status: 404, body: '' }); });
 let served = 0, failFirst = true;
 await page.route('**/global-services.json', r => {
   served++;
@@ -160,6 +172,11 @@ section('Search finds them');
   await page.waitForFunction(() => /Mailbox Dos/.test((document.getElementById('cdir-cc') || {}).textContent || ''), null, { timeout: 20000 }).catch(() => {});
   const t = await page.evaluate(() => (document.getElementById('cdir-cc') || {}).textContent || '');
   ok(/Mailbox Dos/.test(t) && !/Mailbox Uno/.test(t), 'a search for a worldwide service finds it, and only it', t.slice(0, 120));
+  ok(!/Bad|Tres/.test(t), 'an entry that is not a plain name or a bare site is not indexed', t.slice(0, 160));
+  /* The page reads the query with the words the build indexed by. */
+  const same = await page.evaluate(([stop, chunk]) => JSON.stringify([..._ccFindStop]) === JSON.stringify(stop) && _CC_FIND_CHUNK === chunk
+    && _ccFindToks('Société Générale of the North') .join() === 'societe,generale,north', [FIND_STOP, FIND_CHUNK]);
+  ok(same && findToks('Société Générale of the North').join() === 'societe,generale,north', 'the page and the build split words, leave out the same small words and pack the same number of rows to a file');
 }
 
 await app.close();
