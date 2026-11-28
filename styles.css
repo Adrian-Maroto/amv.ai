@@ -18389,12 +18389,12 @@ body.light #anav{ background:var(--bg); }
    At 390px they began 34px in on Handoff, Usage and Help, 36px on Crew and
    Tasks and 44px on Integrations - the eye catches an 8px jump between tabs. */
 @media (max-width:640px){
-  :root:not(#_a):not(#_b) #vc .sv>:is(.vi,.cj){padding-inline:var(--sp-4)!important}
+  :root:not(#_a):not(#_b) :is(#vc,#set-modal) .sv>:is(.vi,.cj){padding-inline:var(--sp-4)!important}
 }
 /* Handoff's three steps wrapped on a phone so a line began with an arrow
    ("-> Handed back"). Below 641px they stand as a numbered list instead. */
 @media (max-width:640px){
-  :root:not(#_a):not(#_b) #vc .ho-page .ho-flow{flex-direction:column;align-items:flex-start;gap:var(--sp-1)!important;counter-reset:hf}
-  #vc .ho-page .ho-flow-arrow{display:none}
-  #vc .ho-page .ho-flow-step::before{counter-increment:hf;content:counter(hf) ". ";color:var(--dim)}
+  :root:not(#_a):not(#_b) :is(#vc,#set-modal) .ho-page .ho-flow{flex-direction:column;align-items:flex-start;gap:var(--sp-1)!important;counter-reset:hf}
+  :is(#vc,#set-modal) .ho-page .ho-flow-arrow{display:none}
+  :is(#vc,#set-modal) .ho-page .ho-flow-step::before{counter-increment:hf;content:counter(hf) ". ";color:var(--dim)}
 }
