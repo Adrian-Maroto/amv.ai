@@ -18401,3 +18401,7 @@ body.light #anav{ background:var(--bg); }
 :root:not(#_a):not(#_b) .cj .cj-jobs-top>.cj-tools{margin-left:0}
 /* Tablet: four figures (Usage, Earnings) fell 3 + 1, the last alone on a row. */
 @media (min-width:641px) and (max-width:1023px){.vhero:has(>:nth-child(4):last-child){grid-template-columns:repeat(2,1fr)}}
+/* 320px: Usage's four figures stood one per row (a 150px floor needs 314px
+   for two); and a search box's example text stopped mid-word. */
+.vhero{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+input{text-overflow:ellipsis}

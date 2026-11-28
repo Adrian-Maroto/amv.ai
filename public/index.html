@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="amv-build" content="e6338aadc059d082">
+<meta name="amv-build" content="ccbf252c53c91556">
 <!-- shell note 1: THE BACKEND THIS COPY OF THE APP TALKS TO - docs/THE-PAGE-SHELL.md -->
 <meta name="amv-api-base" content="https://amv.homes/api"><!-- BUILD:APIBASE -->
 <!-- shell note 2: SECURITY HEADERS - docs/THE-PAGE-SHELL.md -->
@@ -10813,6 +10813,8 @@ body.pay-full #abody #cv{transform:none!important;margin-left:0!important}
 }
 :root:not(#_a):not(#_b) .cj .cj-jobs-top>.cj-tools{margin-left:0}
 @media (min-width:641px) and (max-width:1023px){.vhero:has(>:nth-child(4):last-child){grid-template-columns:repeat(2,1fr)}}
+.vhero{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
+input{text-overflow:ellipsis}
 </style>
 <!-- BUILD:CSS:END -->
 <script>
