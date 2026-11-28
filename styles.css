@@ -2472,9 +2472,10 @@ body.light .dev-add-menu{background:#fff}
 .mkt-head .eyebrow{margin-bottom:0!important}
 
 /* Handoff - subtle baton-flow cue */
-.ho-flow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 18px;border:1px solid var(--ds-hair);border-radius:var(--r-xl);background:linear-gradient(180deg,rgba(255,255,255,.028),rgba(255,255,255,.008));margin-bottom:4px}
-.ho-flow-step{font-size:var(--t-sm);color:var(--tx);font-weight:500;padding:5px 12px;border-radius:var(--r-pill);background:var(--glass-soft);border:1px solid var(--ds-hair)}
-.ho-flow-arrow{color:var(--accent-txt);font-size:var(--t-prose);opacity:.75}
+/* (Its box, pill steps and accent arrow were all overridden by the later
+   Handoff layer; what is left is what still applies.) */
+.ho-flow{display:flex;align-items:center}
+.ho-flow-arrow{font-size:var(--t-prose);opacity:.75}
 
 /* Team - clean feature rows */
 
@@ -18412,4 +18413,11 @@ body.light #anav{ background:var(--bg); }
    Tasks and 44px on Integrations - the eye catches an 8px jump between tabs. */
 @media (max-width:640px){
   :root:not(#_a):not(#_b) #vc .sv>:is(.vi,.cj){padding-inline:var(--sp-4)!important}
+}
+/* Handoff's three steps wrapped on a phone so a line began with an arrow
+   ("-> Handed back"). Below 641px they stand as a numbered list instead. */
+@media (max-width:640px){
+  :root:not(#_a):not(#_b) #vc .ho-page .ho-flow{flex-direction:column;align-items:flex-start;gap:var(--sp-1)!important;counter-reset:hf}
+  #vc .ho-page .ho-flow-arrow{display:none}
+  #vc .ho-page .ho-flow-step::before{counter-increment:hf;content:counter(hf) ". ";color:var(--dim)}
 }

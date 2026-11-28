@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="amv-build" content="bdfe6da7cd67be55">
+<meta name="amv-build" content="fbad87c5988dfe1f">
 <!-- shell note 1: THE BACKEND THIS COPY OF THE APP TALKS TO - docs/THE-PAGE-SHELL.md -->
 <meta name="amv-api-base" content="https://amv.homes/api"><!-- BUILD:APIBASE -->
 <!-- shell note 2: SECURITY HEADERS - docs/THE-PAGE-SHELL.md -->
@@ -1841,9 +1841,8 @@ body.light .dev-add-menu{background:#fff}
 .mkt-head{align-items:flex-start!important;gap:24px!important;margin-bottom:4px}
 .mkt-head h2{margin-bottom:0!important;margin-top:12px!important}
 .mkt-head .eyebrow{margin-bottom:0!important}
-.ho-flow{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:14px 18px;border:1px solid var(--ds-hair);border-radius:var(--r-xl);background:linear-gradient(180deg,rgba(255,255,255,.028),rgba(255,255,255,.008));margin-bottom:4px}
-.ho-flow-step{font-size:var(--t-sm);color:var(--tx);font-weight:500;padding:5px 12px;border-radius:var(--r-pill);background:var(--glass-soft);border:1px solid var(--ds-hair)}
-.ho-flow-arrow{color:var(--accent-txt);font-size:var(--t-prose);opacity:.75}
+.ho-flow{display:flex;align-items:center}
+.ho-flow-arrow{font-size:var(--t-prose);opacity:.75}
 .es-icon svg{color:var(--mu)}
 .ai-snag{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border:1px solid var(--ds-hair2);border-radius:var(--r-xl);background:var(--glass-soft);max-width:520px}
 .ai-snag-row{display:flex;align-items:flex-start;gap:10px}
@@ -10832,6 +10831,11 @@ body.pay-full #abody #cv{transform:none!important;margin-left:0!important}
 :root:not(#_a):not(#_b) .vi-help .hc2-search{margin:var(--sp-5) auto var(--sp-5)}
 @media (max-width:640px){
 :root:not(#_a):not(#_b) #vc .sv>:is(.vi,.cj){padding-inline:var(--sp-4)!important}
+}
+@media (max-width:640px){
+:root:not(#_a):not(#_b) #vc .ho-page .ho-flow{flex-direction:column;align-items:flex-start;gap:var(--sp-1)!important;counter-reset:hf}
+#vc .ho-page .ho-flow-arrow{display:none}
+#vc .ho-page .ho-flow-step::before{counter-increment:hf;content:counter(hf) ". ";color:var(--dim)}
 }
 </style>
 <!-- BUILD:CSS:END -->
