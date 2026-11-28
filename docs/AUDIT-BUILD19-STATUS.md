@@ -45,7 +45,7 @@ owner decision and declined, with the reason.
 | B19-D-08 | Done (before) | Country and language are separate settings (the Spanish note test runs in country ES with language es; the Bangladesh tests run in English). |
 | B19-D-09 | Live | Authenticated Team and Help end to end. |
 | B19-D-10 | Partly | Keyboard check: every Crew and Integrations control shows a focus ring (the composer through its box). A screen reader matrix is manual. |
-| B19-D-11 | Partly (M) | At 320px the header ran off screen on every tab and the country was cut to "Pak": both fixed, suite. Every state at 320-1920 is not swept. |
+| B19-D-11 | Done (M) | At 320px the header ran off screen on every tab and the country was cut to "Pak": both fixed, suite. The states after a screen opens are swept at 320, 390, 768, 1440 and 1920 by `every-state-fits-on-every-width` (95 checks): a search that finds nothing in Crew and Tasks, a job's panel, the country picker, the list of every job, Integrations with a search typed, the bell's list, offline and a plan's checkout. In each, the page must not scroll sideways, no box but a row made to scroll may scroll sideways, and nothing may sit past an edge. A job panel forced 500px wide fails it at 320 and 390. The screenshot sweep fixed: phone margins, Handoff's steps, the 3 + 1 figure rows, the tablet country button, cut-off chip rows and placeholder text, and the Help icon. |
 | B19-D-12 | Partly | Crew opens on the country's ten plus search; the rest sits behind chips and Show more. Usability test pending. |
 | B19-P-01 | Done (M) | Typing froze the page 420-484ms per letter (4x CPU); now 0ms after the first letter. Suite `typing-in-crew-never-freezes`. |
 | B19-P-02 | Partly | Cross-country search is already capped and cancellable (`_ccSearchTok`). A compressed index is not built. |
@@ -101,7 +101,7 @@ owner decision and declined, with the reason.
 | NEW-19 | Done | Unplaced local services are never first (NEW-05). Ask AMV acts on nothing without asking. |
 | NEW-20 | Done | Every ranked list names its source and month, and each order rule has a dated row in `docs/RESEARCH.md`. |
 | NEW-21 | Live | Sandbox accounts. |
-| NEW-22 | Partly | See D-10/D-11. |
+| NEW-22 | Partly | D-11 done (see it). D-10's screen reader matrix is manual. |
 | NEW-23 | Live | See S-18. |
 | NEW-24 | Done (before) | SRI and content hash are checked by `the-page-may-only-run-the-script-we-shipped`. |
 | NEW-25 | Done / not adopted in part | The fault (a US mailbox first for Pakistan) is fixed in All's own order. Crew still opens on All, led by the country's researched ten (the owner's Nov 15 design), not on Suggested as the audit proposed: opening on the fifty would hide that ten. |
