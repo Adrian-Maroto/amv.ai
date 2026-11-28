@@ -1442,7 +1442,9 @@ function _cjList(noOnFirst){
   home.map((j, i) => [j, _cwStrength(j), i]).sort((a, b) => (b[1] - a[1]) || (a[2] - b[2])).forEach(x => push(x[0]));
   /* The catalogue's ids are already each once (ccCrewLoad), so only the few
      hundred jobs above can repeat one of them. */
-  for(let k = 0; k < cat.length; k++){ const j = cat[k]; if(j && j.id && !seen.has(j.id)) out.push(j); }
+  /* A job for a row that repeats another's site (_ccDups) stays defined but
+     is not listed - unless it is on. */
+  for(let k = 0; k < cat.length; k++){ const j = cat[k]; if(j && j.id && !seen.has(j.id) && (!j.dup || j.on)) out.push(j); }
   if(_cjRankOnly){ _cjRankCache = out; _cjRankKey = ckey; } else { _cjCache = out; _cjCacheKey = ckey; }
   return out;
 }

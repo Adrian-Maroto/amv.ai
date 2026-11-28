@@ -36,14 +36,41 @@ const kindOf = (kind, e) => { if (kind !== 'retail') return kind; const m = REFI
 let CC = '';
 const good = e => e && !(BLOCKED[CC] && BLOCKED[CC].test(String(e.s || ''))) && /^Q\d{1,12}$/.test(e.q) && typeof e.n === 'string' && e.n.length >= 2 && e.n.length <= 90
   && !/[\u0000-\u001f\u007f<>{}\[\]`]|https?:|www\./i.test(e.n);
+/* And one row per site (Build 19 audit B19-R-18), worked out again here:
+   the country's rows as the page loads them (known kinds, the good ones, the
+   chains refiled), in the page's order (visits, then how widely known, the
+   unconfirmed local ones last), a site listed once per section, and a row
+   on a site another row is named for left out. */
+const KINDS = (0, eval)('(' + src.match(/const CC_KINDS = (\{[\s\S]*?\n\});/)[1] + ')');
+const TOPIC = (0, eval)('(' + src.match(/const CC_KIND_TOPIC = (\{[\s\S]*?\});/)[1] + ')');
+const LOCAL = new Set(['bank', 'insurer', 'telecom', 'isp', 'utility', 'supermarket', 'mall', 'rail', 'bus', 'hospital', 'school', 'agency', 'ministry']);
+const notHere = (kind, e, cc) => { if (!LOCAL.has(kind)) return 0; const tld = String(e.s || '').toLowerCase().split('.').pop(), own = cc === 'GB' ? 'uk' : cc.toLowerCase();
+  if (tld === own || e.l === 1 || !(+e.x > 1)) return 0; return (e.l === 0 || (tld.length === 2 && !['co', 'io', 'tv', 'me', 'ai'].includes(tld))) ? 1 : 0; };
+const siteName = h => { const p = String(h || '').replace(/^www\./, '').split('.'); if (p.length < 2) return p[0] || ''; return p[p.length - ((p.length > 2 && p[p.length - 1].length === 2 && p[p.length - 2].length <= 3) ? 3 : 2)]; };
+const plain = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, '');
+function repeats(d) {
+  const kinds = {};
+  for (const [k, l] of Object.entries(d.kinds || {})) if (KINDS[k] && Array.isArray(l)) { const okl = l.filter(good); if (okl.length) kinds[k] = okl; }
+  for (const [to, re] of REFILE) { const from = kinds.retail; if (!from) break; const moved = from.filter(e => re.test(e.n)); if (!moved.length) continue;
+    kinds.retail = from.filter(e => !re.test(e.n)); kinds[to] = (kinds[to] || []).concat(moved); if (!kinds.retail.length) delete kinds.retail; }
+  const rows = []; for (const [kind, l] of Object.entries(kinds)) l.forEach((e, i) => rows.push({ kind, e, i, n: notHere(kind, e, d.cc), r: +e.r > 0 ? +e.r : 1e9, k: (+e.w || 0) / Math.pow(Math.max(1, +e.x || 1), 0.25) }));
+  rows.sort((a, b) => (a.n - b.n) || (a.r - b.r) || (b.k - a.k) || (a.i - b.i) || (a.kind < b.kind ? -1 : a.kind > b.kind ? 1 : 0));
+  const named = x => { const L = siteName(x.e.s); return L.length >= 3 && plain(x.e.n).includes(L); };
+  const owned = new Set(rows.filter(x => x.e.s && named(x)).map(x => x.e.s)), once = new Set(), out = new Set();
+  for (const x of rows) { if (!x.e.s) continue; const key = (TOPIC[x.kind] || 'home') + '|' + x.e.s;
+    if (once.has(key) || (owned.has(x.e.s) && !named(x))) { out.add(x.e); continue; } once.add(key); }
+  return out;
+}
 const seen = new Set();
-let expect = 0;
+let expect = 0, repeated = 0;
 for (const f of readdirSync(join(ROOT, 'data/countries')).filter(f => /^[A-Z]{2}\.json$/.test(f)).sort()) {
   const d = JSON.parse(readFileSync(join(ROOT, 'data/countries', f), 'utf8'));
   CC = d.cc;
+  const rep = repeats(d);
   for (const [kind0, list] of Object.entries(d.kinds || {})) {
     for (const e of list) {
       if (!good(e)) continue;
+      if (rep.has(e)) { repeated++; continue; }
       const kind = kindOf(kind0, e), tpl = CREW[kind]; if (!tpl) continue;
       const sc = tpl.filter(t => t[3] === 'c').length, own = tpl.length - sc;
       expect += sc;

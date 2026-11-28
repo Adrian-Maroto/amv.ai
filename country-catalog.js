@@ -952,8 +952,40 @@ function ccJobs(d){
   return _ccByUse(d, CC_CREW, (kind, e, i) => { const t = CC_CREW[kind][i];
     return { id:_ccJobId(kind, e, i, d.cc), kind, e, i, title:_ccTitle(t[0], e, d.cc), prompt:_ccFill(t[1], e, true, d.cc), every:t[2], ...(_ccEvening(t[1]) ? { hour: 18 } : {}) }; }, _ccCrewTier);
 }
+/* ONE ROW PER SITE (Build 19 audit B19-R-18). The data lists some sites
+   more than once: sibling channels (Fox Sports 1 and 2), one bus company per
+   region on one site, and organisations whose only "site" is someone else's
+   (four Colombian libraries on facebook.com, in the lists of the United
+   States, Britain and Spain - a row that opens facebook.com). In a section
+   a site is listed once, the best-ranked row; and a row is left out
+   everywhere when its site belongs to another entry by name (facebook.com
+   is Facebook's). Reuters stays in News and in Jobs: both rows are Reuters.
+   The rows stay in the data and the jobs stay defined, so nothing somebody
+   switched on loses its definition; they are only not drawn. 1.06% of rows
+   across 104 countries. */
+const _ccDupMemo = new WeakMap();
+const _ccLabel = h => { const p = String(h || '').replace(/^www\./, '').split('.'); if(p.length < 2) return p[0] || '';
+  const two = p.length > 2 && p[p.length - 1].length === 2 && p[p.length - 2].length <= 3; return p[p.length - (two ? 3 : 2)]; };
+const _ccNm = s => String(s || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]/g, '');
+function _ccDups(d){
+  if(!d) return new Set();
+  let dup = _ccDupMemo.get(d); if(dup) return dup;
+  dup = new Set();
+  const order = _ccByPop(d), mine = x => { const L = _ccLabel(x.e.s); return L.length >= 3 && _ccNm(x.e.n).includes(L); };
+  const owned = new Set(); for(const x of order) if(x.e.s && mine(x)) owned.add(x.e.s);
+  const seen = new Set();
+  for(const x of order){
+    const h = x.e.s; if(!h) continue;
+    const k = (CC_KIND_TOPIC[x.kind] || 'home') + '|' + h;
+    if(seen.has(k) || (owned.has(h) && !mine(x))){ dup.add(x.e); continue; }
+    seen.add(k);
+  }
+  _ccDupMemo.set(d, dup);
+  return dup;
+}
 function ccServices(d){
-  return _ccByPop(d).map(x => ({ kind: x.kind, e: x.e }));
+  const dup = _ccDups(d);
+  return _ccByPop(d).filter(x => !dup.has(x.e)).map(x => ({ kind: x.kind, e: x.e }));
 }
 /* The sentence under a Popular list. Tasks are the country's services in
    visit order and nothing else; Crew puts the jobs picked for the country
@@ -971,7 +1003,7 @@ function ccPopularNote(cc, crew){
     : m.stale ? ' ' + T('That measurement is over six months old, so the order may have changed.') : '';
   return t.split('{0}').join(place).replace('{1}', m.month) + age;
 }
-try{ window.ccPopularNote = ccPopularNote; window.ccMeasure = ccMeasure; window.ccLoad = ccLoad; window.ccTasks = ccTasks; window.ccLeads = ccLeads; window.ccJobs = ccJobs; window.ccServices = ccServices; }catch(e){}
+try{ window.ccPopularNote = ccPopularNote; window.ccMeasure = ccMeasure; window.ccLoad = ccLoad; window.ccTasks = ccTasks; window.ccLeads = ccLeads; window.ccJobs = ccJobs; window.ccServices = ccServices; window._ccDups = _ccDups; }catch(e){}
 
 /* CREW: the catalogue's jobs as ordinary Crew jobs, so the panel, the "when"
    picker and the switch treat them exactly like the rest. They run on AMV's
@@ -1000,12 +1032,13 @@ async function ccCrewLoad(cc){
   _ccCrewMade[cc] = made;
   made.busy = (async () => {
     /* In the order of what each job is for, the same as ccJobs (Nov 27). */
-    const order = _ccByUse(d, CC_CREW, (kind, e, i) => [kind, e, i], _ccCrewTier), out = [], ids = new Set();
+    const order = _ccByUse(d, CC_CREW, (kind, e, i) => [kind, e, i], _ccCrewTier), out = [], ids = new Set(), dup = _ccDups(d);
     /* Each id once (the first wins), checked here in slices - so Crew's list
        can take the country's jobs as they are instead of asking 23,000 ids
        whether it has seen them, on the tap that switched country. */
     for(let k = 0; k < order.length; k++){
       const [kind, e, i] = order[k], j = ccCrewJob(kind, e, i, d.cc);
+      if(dup.has(e)) j.dup = 1;
       if(!ids.has(j.id)){ ids.add(j.id); out.push(j); }
       if(k % 600 === 599){ await new Promise(r => setTimeout(r, 0)); if(_ccCrewMade[cc] !== made) return _ccCrewJobs[cc] || out; }
     }
@@ -1074,14 +1107,14 @@ const _ccDir = {};   // cc -> [{ kind, list, tpl, hay:[template text], eh:[entry
 async function ccDirLoad(cc){
   if(_ccDir[cc]) return _ccDir[cc];
   const d = await ccLoad(cc); if(!d) return null;
-  const groups = [];
+  const groups = [], hd = _ccDups(d);
   for(const [kind, list] of Object.entries(d.kinds || {})){
     const tpl = CC_CREW[kind]; if(!tpl || !list.length) continue;
     const cat = (CC_KINDS[kind] || ['', ''])[1];
     const here = [_ccPlace(cc, true), _ccPlace(cc, false)].join(' ');
     groups.push({ kind, list, tpl, sc: Uint8Array.from(tpl, t => t[3] === 'c' ? 1 : 0),
       hay: tpl.map(t => [t[0], T(t[0]), t[1], cat, T(cat), t[3] === 'c' ? here : ''].join(' ').toLowerCase()),
-      eh: list.map(e => (e.n + ' ' + e.s).toLowerCase()) });
+      eh: list.map(e => (e.n + ' ' + e.s).toLowerCase()), hd: Uint8Array.from(list, e => hd.has(e) ? 1 : 0) });
   }
   return (_ccDir[cc] = groups);
 }
@@ -1094,9 +1127,11 @@ function _ccDirDups(codes){
   _ccDirDupKey = key;
   const seen = new Set();
   for(const cc of codes) for(const g of (_ccDir[cc] || [])){
+    /* 1: listed in an earlier country, so only the jobs about it IN this
+       country; 2: a row repeating another row's site here, so none. */
     g.dup = new Uint8Array(g.list.length);
-    g.live = 0;
-    g.list.forEach((e, r) => { const k = g.kind + '|' + e.q; if(seen.has(k)) g.dup[r] = 1; else { seen.add(k); g.live++; } });
+    g.live = 0; g.gone = 0;
+    g.list.forEach((e, r) => { const k = g.kind + '|' + e.q; if(g.hd[r]){ g.dup[r] = 2; g.gone++; } else if(seen.has(k)) g.dup[r] = 1; else { seen.add(k); g.live++; } });
   }
 }
 /* How many jobs match, and the first `want` of them as jobs, in the
@@ -1113,11 +1148,11 @@ function ccDirFind(codes, words, want){
   for(const cc of codes){
     const groups = _ccDir[cc]; if(!groups) continue;
     if(!W){
-      for(const g of groups){ let sc = 0; for(const x of g.sc) sc += x; n += g.live * (g.tpl.length - sc) + g.list.length * sc; }
+      for(const g of groups){ let sc = 0; for(const x of g.sc) sc += x; n += g.live * (g.tpl.length - sc) + (g.list.length - g.gone) * sc; }
       if(rows.length >= want) continue;
       const rounds = Math.max(0, ...groups.map(g => g.tpl.length)), ranks = Math.max(0, ...groups.map(g => g.list.length));
       out: for(let t = 0; t < rounds; t++) for(let r = 0; r < ranks; r++) for(const g of groups){
-        if(t >= g.tpl.length || r >= g.list.length || (g.dup[r] && !g.sc[t])) continue;
+        if(t >= g.tpl.length || r >= g.list.length || g.dup[r] === 2 || (g.dup[r] && !g.sc[t])) continue;
         take(g, r, t, cc); if(rows.length >= want) break out;
       }
       continue;
@@ -1133,7 +1168,7 @@ function ccDirFind(codes, words, want){
       let any = 0; for(const m of all.keys()) any |= m;
       for(let r = 0; r < g.list.length; r++){
         const dup = g.dup[r];
-        if(dup && !own.size) continue;
+        if(dup === 2 || (dup && !own.size)) continue;
         const em = bits(g.eh[r]);
         if(((em | any) & full) !== full) continue;
         for(const [m, c] of (dup ? own : all)) if((m | em) === full) n += c;

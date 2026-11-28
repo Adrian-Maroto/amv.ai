@@ -257,6 +257,34 @@ section('Nobody is told to install a package AMV does not own');
   ok(!/no AMV extension for VS Code|No editor extension yet|Notify me about the extension/i.test(bundle), 'and nothing in AMV still says there is no extension', true);
 }
 
+section('One row per site in a country (Build 19 audit B19-R-18)');
+{
+  /* The data lists some sites twice: sibling channels on one site, and
+     organisations whose "site" is somebody else's (Colombian libraries on
+     facebook.com in the United States' list). A section lists a site once,
+     and a row on a site that belongs to another entry by name is left out.
+     The rows' jobs stay defined, so anything switched on still opens. */
+  const r = await page.evaluate(async () => {
+    await _ccReady();
+    const d = await ccLoad('US');
+    const rows = ccServices(d), topic = x => CC_KIND_TOPIC[x.kind] || 'home';
+    const seen = new Set(), twice = [];
+    for(const x of rows){ const k = topic(x) + '|' + x.e.s; if(seen.has(k)) twice.push(k); seen.add(k); }
+    const fb = rows.filter(x => x.e.s === 'facebook.com').map(x => x.e.n);
+    const reuters = [...new Set(rows.filter(x => x.e.s === 'reuters.com').map(topic))];
+    const all = Object.values(d.kinds).reduce((n, l) => n + l.length, 0);
+    const jobs = await ccCrewLoad('US'), dupJob = jobs.find(j => j.dup);
+    return { twice: twice.slice(0, 5), fb, reuters, cut: all - rows.length, all,
+      dupListed: dupJob ? _cjList().some(j => j.id === dupJob.id) : null,
+      dupFound: dupJob ? !!_cwFindJob(dupJob.id) : null, dupTitle: dupJob && dupJob.title };
+  });
+  ok(r.twice.length === 0, 'no section lists the same site twice', r.twice);
+  ok(r.fb.length === 1 && /facebook/i.test(r.fb[0]), 'facebook.com is Facebook, not four libraries', r.fb);
+  ok(r.reuters.includes('news') && r.reuters.length >= 2, 'and Reuters is still in News and in Jobs - both rows are Reuters', r.reuters);
+  ok(r.cut > 0 && r.cut < r.all * 0.03, 'a small share of rows is left out (' + r.cut + ' of ' + r.all + ')', r);
+  ok(r.dupListed === false && r.dupFound === true, 'a left-out row\'s job is not listed, but still opens by its id', r);
+}
+
 section('Nothing threw');
 ok(errors.length === 0, 'zero uncaught page errors', JSON.stringify(errors.slice(0, 3)));
 

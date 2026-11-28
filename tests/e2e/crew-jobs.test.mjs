@@ -74,7 +74,10 @@ section('There is a lot of it, and every one is reachable');
   const reach = await page.evaluate(async () => {
     const list = new Set(_cjList().map(j => j.id));
     const all = _cwAllJobs();
-    const missing = all.filter(j => !list.has(j.id)).map(j => j.id);
+    /* Except a job for a row that repeats another row's site (Build 19
+       audit B19-R-18, _ccDups): still defined and opens by id, not listed. */
+    const missing = all.filter(j => !j.dup && !list.has(j.id)).map(j => j.id);
+    const dups = all.filter(j => j.dup).length;
     const drawn = document.querySelectorAll('#cj-grid .cj-card').length;
     /* One that is genuinely not drawn, found by searching for it. */
     const shown = new Set([...document.querySelectorAll('#cj-grid .cj-card-b')].map(b => b.dataset.darg));
@@ -85,11 +88,12 @@ section('There is a lot of it, and every one is reachable');
     const found = [...document.querySelectorAll('#cj-grid .cj-card-b')].some(b => b.dataset.darg === target.id);
     q.value = ''; q.dispatchEvent(new Event('input', { bubbles: true }));
     await new Promise(r => setTimeout(r, 300));
-    return { all: all.length, list: list.size, missing: missing.slice(0, 3), drawn, title: target.title, found,
+    return { all: all.length, list: list.size, missing: missing.slice(0, 3), dups, drawn, title: target.title, found,
              cats: document.querySelectorAll('#cj-cats .cj-chip').length };
   });
   shelf = reach;
   ok(reach.missing.length === 0, 'every job AMV can run is in the one list', reach);
+  ok(reach.dups < reach.all * 0.02, 'apart from the few whose row repeats another\'s site', reach);
   ok(reach.drawn > 0 && reach.drawn <= 48 && reach.drawn < reach.list, 'only the first rows are drawn - a shelf, not a wall', reach);
   ok(reach.found === true, 'and one that is not drawn is reachable by searching for it', reach);
   ok(reach.cats >= 6, 'with categories to narrow it', reach.cats);
