@@ -23,11 +23,22 @@
 const _TA_MAX = 8;
 let _taSeq = 0;
 function _taWords(s){ return String(s || '').toLowerCase().normalize('NFKD').replace(/[̀-ͯ]/g, '').split(/[^\p{L}\p{N}]+/u).filter(Boolean); }
+/* A letter added to the last search can only narrow it: a word that starts
+   with "bank" starts with "ban". So when the last search on the same list
+   was looked at in full and each of its words begins the new one at the same
+   place, only what it found is looked at again - 22,000 jobs on the first
+   letters, a few hundred after (Build 19 audit B19-P-01). */
+const _taLast = new WeakMap();
+const _taNarrows = (a, b) => a.length <= b.length && a.every((w, k) => b[k].startsWith(w));
 function _taMatch(items, q){
   const qs = _taWords(q); if(!qs.length) return [];
   const full = String(q).trim().toLowerCase();
-  const out = [];
-  for(let i = 0; i < items.length && out.length < 400; i++){
+  const out = [], seenAt = [];
+  const last = _taLast.get(items);
+  const from = (last && last.n === items.length && last.all && _taNarrows(last.qs, qs)) ? last.at : null;
+  const n = from ? from.length : items.length;
+  for(let k = 0; k < n && out.length < 400; k++){
+    const i = from ? from[k] : k;
     const it = items[i]; if(!it || !it.label) continue;
     const lw = it._taL || (it._taL = _taWords(it.label));
     const inLabel = qs.every(w => lw.some(x => x.startsWith(w)));
@@ -37,8 +48,9 @@ function _taMatch(items, q){
       const sw = it._taS || (it._taS = _taWords(it.sub));
       if(qs.every(w => lw.some(x => x.startsWith(w)) || sw.some(x => x.startsWith(w)))) score = 1;
     }
-    if(score) out.push({ it, score, i });
+    if(score){ out.push({ it, score, i }); seenAt.push(i); }
   }
+  _taLast.set(items, { qs, n: items.length, all: out.length < 400, at: seenAt });
   out.sort((a, b) => b.score - a.score || a.i - b.i);
   const seen = new Set();
   return out.filter(x => { const k = String(x.it.label).toLowerCase(); if(seen.has(k)) return false; seen.add(k); return true; })

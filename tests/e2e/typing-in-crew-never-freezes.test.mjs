@@ -38,6 +38,20 @@ section('The United States: 22,000 jobs, four letters, a 4x-slowed phone');
   const sug = await page.evaluate(() => [...document.querySelectorAll('.ta-list .ta-opt .ta-l')].map(o => o.textContent));
   ok(sug.length > 0, 'and the suggestions are there', sug.slice(0, 3));
   ok(await page.evaluate(() => _cjTaItems() === _cjTaItems()), 'the same items each time, so each job\'s words are worked out once');
+  /* Each letter looks only at what the last search found (a word starting
+     "bank" starts "ban"). The narrowed answer must be the full one: the same
+     queries against a copy of the list, which has no last search to lean on. */
+  const same = await page.evaluate(() => {
+    const items = _cjTaItems(), bad = [];
+    for (const q of ['b', 'ba', 'ban', 'bank', 'bank s', 'bank st', 'ba', 'in', 'inb', 'inbox', 'inbox m']) {
+      const a = _taMatch(items, q).map(x => x.id).join(), b = _taMatch(items.slice(), q).map(x => x.id).join();
+      if(a !== b) bad.push(q);
+    }
+    _cjQ = 'ban'; const g1 = _cjFiltered().length; _cjQ = 'bank'; const g2 = _cjFiltered(); _cjFiltLast = null; const g3 = _cjFiltered(); _cjQ = '';
+    return { bad, grid: g2.length === g3.length && g2.every((j, i) => j === g3[i]), g1, n: g3.length };
+  });
+  ok(!same.bad.length, 'a narrowed search finds exactly what a full one does', same.bad);
+  ok(same.grid && same.n > 0 && same.n <= same.g1, 'and the job grid narrowed from the last search is the full answer', same);
 }
 
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));

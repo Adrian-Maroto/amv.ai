@@ -1498,6 +1498,7 @@ function _cjMatch(j, words){
   const hay = (j._cjHay || (j._cjHay = [j.title, j.desc, j.cat, _cjCat(j), j.needs, j.site].filter(Boolean).join(' ').toLowerCase()));
   return words.every(w => hay.indexOf(w) >= 0);
 }
+let _cjFiltLast = null;
 function _cjFiltered(){
   const words = _cjQ.toLowerCase().split(/\s+/).filter(Boolean);
   /* A search from Popular searches every job, so typing never hides a job
@@ -1506,7 +1507,12 @@ function _cjFiltered(){
   /* All, with nothing typed, is the list itself - not a copy made by asking
      each of 23,000 jobs whether it belongs. */
   if(_cjC === 'all' && !words.length) return _cjList();
-  const got = _cjList().filter(j => (_cjC === 'all' || _cjC === 'popular' || _cjCat(j) === _cjC) && _cjMatch(j, words));
+  /* A letter added to the last search narrows it (a job holding "bank"
+     holds "ban"), so only what the last search found is asked again. */
+  const src = _cjList(), L = _cjFiltLast;
+  const base = (L && L.src === src && L.c === _cjC && L.words.length <= words.length && L.words.every((w, k) => words[k].indexOf(w) >= 0)) ? L.got : src;
+  const got = base.filter(j => (_cjC === 'all' || _cjC === 'popular' || _cjCat(j) === _cjC) && _cjMatch(j, words));
+  _cjFiltLast = words.length ? { src, c: _cjC, words, got } : null;
   return (!words.length && _cjC !== 'all') ? _cjEvidenceFirst(got, _cjUsage(_cwCountryGuess())) : got;
 }
 /* A card: icon, title, one line of what it does, when it runs. */
