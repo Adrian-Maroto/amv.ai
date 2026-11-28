@@ -17,7 +17,7 @@ Every function in these areas that no Worker suite ever calls, by name. This lis
 
 ### Sign-in, passkeys, two-step, sessions
 
-Functions 139/139 (100.0%), code 91.7%.
+Functions 139/139 (100.0%), code 91.6%.
 
 
 ### Company sign-in and SCIM
@@ -55,7 +55,7 @@ Functions 52/52 (100.0%), code 93.3%.
 | File | Functions called | Code |
 |---|---|---|
 | `01-config.js` | 3/3 | 97.4% |
-| `02-partner-engines.js` | 27/27 | 95.3% |
+| `02-partner-engines.js` | 27/27 | 95.2% |
 | `03-routing-and-cache.js` | 2/2 | 98.8% |
 | `04-data-layer.js` | 33/33 | 95.5% |
 | `04a-control-plane.js` | 18/18 | 92.6% |
@@ -137,7 +137,7 @@ Functions 52/52 (100.0%), code 93.3%.
 | `70-hooks.js` | 22/22 | 94.7% |
 | `71-scim.js` | 15/15 | 84.0% |
 | `72-web-takeover.js` | 10/10 | 80.3% |
-| `73-passkeys-and-mfa.js` | 43/43 | 89.5% |
+| `73-passkeys-and-mfa.js` | 43/43 | 89.4% |
 | `74-site-icons.js` | 6/6 | 94.1% |
 | `75-source-previews.js` | 3/3 | 97.7% |
 | `76-email-words.js` | 2/2 | 99.8% |
