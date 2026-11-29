@@ -85,8 +85,10 @@ section('When the turn ends, the queue goes');
   const r = await page.evaluate(async () => {
     let sentWith = null;
     const real = window._devSend;
-    window._devSend = async function () {
-      sentWith = document.getElementById('dev-msg').value; _DEV.busy = false;
+    /* The waiting message is handed to _devSend itself (Build 20 audit
+       B20-C07), not through the composer box, which may not be on screen. */
+    window._devSend = async function (m) {
+      sentWith = m; _DEV.busy = false;
     };
     _devIdle();
     await new Promise(x => setTimeout(x, 200));

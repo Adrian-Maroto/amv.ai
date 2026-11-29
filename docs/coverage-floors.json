@@ -11,7 +11,7 @@
   "04d-pg-read.js": 90,
   "05-audit-log.js": 95,
   "06-input-validation.js": 88,
-  "07-atomic-counters.js": 92,
+  "07-atomic-counters.js": 93,
   "08-automations.js": 95,
   "09-connected-accounts.js": 86,
   "09a-action-protocol.js": 88,
@@ -101,6 +101,7 @@
   "87-file-index.js": 91,
   "88-security-notices.js": 97,
   "89-mail-prefs.js": 94,
-  "90-task-use.js": 90
+  "90-task-use.js": 92,
+  "90a-task-slugs.js": 98
  }
 }
