@@ -16540,3 +16540,21 @@ mutation survived and the test written to kill it failed on the real code.
 Rules: an event log the attacker can read is not a notification; count
 characters with `[...s].length`; and when a mutation survives, write the
 test first and run it unmutated - it may be the bug.
+
+## 685
+**Nov 29 - a guard that checks one way of calling a thing does not check the thing.**
+`a-limiter-that-is-down-does-not-blame-you` made every caller of
+`limitAction` say what it does when the counter is unreachable, because three
+of them had answered an outage with "too many". The paid chat path and the
+SMS agent do not call `limitAction`: they call the counter's `rateCheck`
+directly, so the guard never looked at them, and both still said "Rate limit
+reached. Slow down" / "You're sending messages too fast" to somebody who had
+sent one message while storage was down. It was found only because a new
+test for the rate-limit headers drove `/v1/messages` with the counter
+failing and printed the answer. Both now refuse as AMV's fault (503
+`limit_unavailable`, nothing sent or booked; the SMS agent says it cannot
+take messages for a moment), and the guard covers direct `rateCheck` calls
+too.
+Rule: when a guard is written for a mistake, list every way the code can
+make that mistake, not the way it was made the first time - here, every
+place a limit is read, not every call to the helper that reads one.

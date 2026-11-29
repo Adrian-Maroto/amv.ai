@@ -66,6 +66,7 @@ the same commit.
 |---|---|---|
 | API keys, streaming, batches, resumable streams | In code | `57-public-api.js`, `35-batches.js`, `39-resumable-streams.js` |
 | Rate limits that say when to retry (`Retry-After`) | In code | Every 429 |
+| The limit, what is left and when it resets on every answer (`X-RateLimit-*`), and an outage of the limiter never answered as "slow down" | In code | `aiProxy` (35-batches.js); `a-caller-is-told-its-limit-before-it-hits-it`, `a-limiter-that-is-down-does-not-blame-you` |
 | Signed webhooks | In code | `70-hooks.js`; `webhook-signature` |
 | SDK, CLI, VS Code, JetBrains, Chrome | In code | `sdk/`, `cli/`, `vscode/`, `jetbrains/`, `chrome/` |
 

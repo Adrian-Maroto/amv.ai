@@ -251,6 +251,9 @@ async function smsIncoming(request, env, ctx) {
   // rate-limit SMS per number (cheap abuse guard) - atomic test-and-increment
   const smsRlName = `sms:rl:${from}:${Math.floor(Date.now() / 60000)}`;
   const smsRl = await counter(env, smsRlName, { op: 'rateCheck', limit: 8, windowMs: 60000 });
+  /* A counter that cannot be reached is not the sender going too fast: say
+     so, and send nothing on, since what it would cost cannot be bounded. */
+  if (smsRl.unavailable) return twiml('AMV can\u2019t take messages for a moment. Please try again in a few minutes.');
   if (!smsRl.allowed) return twiml('You\u2019re sending messages too fast. Give it a minute.');
   // Daily cap per number - SMS costs real money (Twilio). Even at 8/min the
   // per-minute limit alone would allow thousands/day; this bounds the bill.

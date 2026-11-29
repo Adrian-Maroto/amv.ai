@@ -183,6 +183,9 @@ function _apiDocsHTML(){
     '<p class="ak-doc">'+t('Engines: {0} (fastest), {1} (balanced), {2} (a top engine at its fastest), {3} (deep work), {4} (hardest problems), or {5} to let AMV choose.',
         ['amv-pulse', 'amv-core', 'amv-swift', 'amv-forge', 'amv-apex', 'auto'])+'</p>'+
     '<p class="ak-doc">'+escH(T('Usage counts against this account\u2019s plan, so the limits in {0} are the limits your integration has.')).replace('{0}', () => '<b>' + escH(T('Settings -> Plan & billing')) + '</b>')+'</p>'+
+    '<p class="ak-doc"><b>'+t('Rate limits.')+'</b> '+
+      t('Every answer carries {0}, {1} and {2}: how many requests a minute your plan allows, how many are left in this minute, and when the minute ends, in seconds since 1970. A request over the limit is answered {3} with {4}, the seconds to wait.',
+        ['X-RateLimit-Limit', 'X-RateLimit-Remaining', 'X-RateLimit-Reset', '429', 'Retry-After'])+'</p>'+
     '<p class="ak-doc"><b>'+t('Counting before sending.')+'</b> '+
       t('{0} takes the same {1}, {2}, {3} and {4} and answers {5} - counted on what AMV would really send, its own instructions included, so it matches what is billed. Free: nothing is generated and nothing counts against the plan.',
         ['POST /v1/messages/count_tokens', 'model', 'system', 'messages', 'tools', '{"input_tokens": n}'])+'</p>'+

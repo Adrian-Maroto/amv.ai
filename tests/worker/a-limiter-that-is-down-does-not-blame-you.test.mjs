@@ -68,5 +68,27 @@ section('Every direct caller that answers a person handles the outage first');
   ok(offenders.length === 0, 'each says what it does when the counter is down', offenders);
 }
 
+section('And so does every direct rate check that answers a person');
+/* The paid chat path and the SMS agent call the counter's rateCheck directly,
+   not limitAction, so the check above never looked at them - and both told
+   a person they were going too fast when the counter was down (Nov 29). */
+{
+  const lines = src.split('\n');
+  const offenders = [];
+  lines.forEach((l, i) => {
+    const m = l.match(/const (\w+) = await counter\(env, [^,]+, \{ op: 'rateCheck'/);
+    if (!m) return;
+    const v = m[1];
+    const win = lines.slice(i, i + 24).join('\n');
+    const refusal = win.search(new RegExp('if \\(!' + v + '\\.allowed'));
+    if (refusal < 0) return;
+    /* A branch on it, not a mention: the paid path also reads .unavailable
+       to leave its rate-limit headers off, and a mention there passed this
+       check with the branch itself switched off. */
+    if (!new RegExp('if \\(\\s*' + v + '\\.unavailable\\s*\\)').test(win.slice(0, refusal))) offenders.push((i + 1) + ': ' + l.trim().slice(0, 90));
+  });
+  ok(offenders.length === 0, 'each handles the counter being down before saying "too fast"', offenders);
+}
+
 if (report('a-limiter-that-is-down-does-not-blame-you') > 0) process.exitCode = 1;
 done();

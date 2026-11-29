@@ -95,7 +95,7 @@ const CORS = {
   'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-AMV-Request-Id, AMV-API-Version',
   // The browser cannot read a custom response header cross-origin unless it is
   // exposed. Without this the routed-engine name is invisible to the app.
-  'Access-Control-Expose-Headers': 'X-AMV-Engine, X-AMV-Effort, X-AMV-Speed, X-AMV-Engine-Why, X-AMV-Answer-Cap',
+  'Access-Control-Expose-Headers': 'X-AMV-Engine, X-AMV-Effort, X-AMV-Speed, X-AMV-Engine-Why, X-AMV-Answer-Cap, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset, Retry-After',
 };
 // Security headers applied to every response. Protects users against clickjacking,
 // MIME-sniffing, protocol downgrade, and referrer leakage. CSP here is API-appropriate
@@ -27491,6 +27491,26 @@ async function aiProxy(request, env, ctx, principal) {
   //    throttling each other for typing at the same time (AMV-100).
   const rlName = `rl:${user.email}:${Math.floor(Date.now() / 60000)}`;
   const rlRes = await counter(env, rlName, { op: 'rateCheck', limit: limits.rpm, windowMs: 60000 });
+  /* THE LIMIT, SAID ON EVERY ANSWER - not only on the refusal. A program
+     calling AMV can then pace itself before it is refused rather than learn
+     the limit by hitting it, as the large APIs let it. The window is the
+     calendar minute (the counter's name carries it), so the reset is exact:
+     the start of the next minute, in seconds since 1970. Left off when the
+     counter could not be reached - a count it does not have is not sent. */
+  const _rlHead = rlRes.unavailable ? {} : {
+    'X-RateLimit-Limit': String(limits.rpm),
+    'X-RateLimit-Remaining': String(Math.max(0, Number(limits.rpm) - (Number(rlRes.count) || 0))),
+    'X-RateLimit-Reset': String(Math.floor(Date.now() / 60000) * 60 + 60) };
+  /* THE COUNTER COULD NOT BE REACHED. Still refused - this path spends real
+     money and its limit cannot be checked - but as AMV's fault, which it is:
+     "Rate limit reached. Slow down" sent a person who had sent one message to
+     wait out a limit they never hit (Nov 29; the same mistake LESSONS 685 names
+     for the other limiters). Nothing has been sent or booked yet. */
+  if (rlRes.unavailable) {
+    audit(env, 'rate_limit_unavailable', { email: user.email });
+    return json({ error: 'AMV cannot check your limits right now, so nothing was sent and nothing was charged. Try again in a minute.',
+                  code: 'limit_unavailable' }, 503, { 'Retry-After': '30' });
+  }
   if (!rlRes.allowed) {
     audit(env,'rate_block',{email:user.email});
     /* The burst limit on the hottest route in the product. Without the header
@@ -27498,7 +27518,7 @@ async function aiProxy(request, env, ctx, principal) {
        refusal becomes three, each spending a counter op. */
     const ra = _retryAfterWindow();
     return json({ error: 'Rate limit reached. Slow down a moment.', code: 'rate_limited', retryAfter: ra },
-                429, { 'Retry-After': String(ra) });
+                429, { 'Retry-After': String(ra), ..._rlHead });
   }
 
   // 3) QUOTA CHECK (per account, day + month)
@@ -28101,7 +28121,7 @@ async function aiProxy(request, env, ctx, principal) {
       'X-AMV-Effort': _effort || '',
       'X-AMV-Speed': _speed,
       'X-AMV-Engine-Why': routed ? routed.why : '',
-      'X-AMV-Answer-Cap': _capByAllowance ? 'allowance' : '' },
+      'X-AMV-Answer-Cap': _capByAllowance ? 'allowance' : '', ..._rlHead },
   });
 }
 
@@ -31417,6 +31437,9 @@ async function smsIncoming(request, env, ctx) {
   // rate-limit SMS per number (cheap abuse guard) - atomic test-and-increment
   const smsRlName = `sms:rl:${from}:${Math.floor(Date.now() / 60000)}`;
   const smsRl = await counter(env, smsRlName, { op: 'rateCheck', limit: 8, windowMs: 60000 });
+  /* A counter that cannot be reached is not the sender going too fast: say
+     so, and send nothing on, since what it would cost cannot be bounded. */
+  if (smsRl.unavailable) return twiml('AMV can\u2019t take messages for a moment. Please try again in a few minutes.');
   if (!smsRl.allowed) return twiml('You\u2019re sending messages too fast. Give it a minute.');
   // Daily cap per number - SMS costs real money (Twilio). Even at 8/min the
   // per-minute limit alone would allow thousands/day; this bounds the bill.

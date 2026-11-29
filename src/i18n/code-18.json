@@ -9251,5 +9251,43 @@
   "it": "Informativa sui cookie",
   "ko": "쿠키 정책",
   "ta": "குக்கீ கொள்கை"
+ },
+ "Rate limits.": {
+  "es": "Límites de frecuencia.",
+  "zh": "速率限制。",
+  "hi": "दर सीमाएँ।",
+  "ar": "حدود المعدل.",
+  "pt": "Limites de taxa.",
+  "fr": "Limites de débit.",
+  "de": "Ratenlimits.",
+  "ja": "レート制限。",
+  "ru": "Ограничения частоты.",
+  "id": "Batas laju.",
+  "bn": "হার সীমা।",
+  "ur": "شرح کی حدیں۔",
+  "tr": "Hız sınırları.",
+  "vi": "Giới hạn tốc độ.",
+  "it": "Limiti di frequenza.",
+  "ko": "요청 한도.",
+  "ta": "வீத வரம்புகள்."
+ },
+ "Every answer carries {0}, {1} and {2}: how many requests a minute your plan allows, how many are left in this minute, and when the minute ends, in seconds since 1970. A request over the limit is answered {3} with {4}, the seconds to wait.": {
+  "es": "Cada respuesta incluye {0}, {1} y {2}: cuántas solicitudes por minuto permite tu plan, cuántas quedan en este minuto y cuándo termina el minuto, en segundos desde 1970. Una solicitud que supera el límite recibe {3} con {4}, los segundos que hay que esperar.",
+  "zh": "每个响应都带有 {0}、{1} 和 {2}：你的套餐每分钟允许多少个请求、本分钟还剩多少个，以及本分钟何时结束（自 1970 年起的秒数）。超出限制的请求会收到 {3}，并附带 {4}，即需要等待的秒数。",
+  "hi": "हर उत्तर में {0}, {1} और {2} होते हैं: आपकी योजना एक मिनट में कितने अनुरोधों की अनुमति देती है, इस मिनट में कितने बचे हैं, और यह मिनट कब खत्म होता है, 1970 से सेकंड में। सीमा से अधिक अनुरोध का उत्तर {3} होता है, साथ में {4}, यानी कितने सेकंड प्रतीक्षा करनी है।",
+  "ar": "يحمل كل رد {0} و{1} و{2}: كم طلبًا في الدقيقة تسمح به خطتك، وكم تبقى في هذه الدقيقة، ومتى تنتهي الدقيقة، بالثواني منذ عام 1970. يُجاب الطلب الذي يتجاوز الحد بـ {3} مع {4}، أي عدد الثواني التي يجب انتظارها.",
+  "pt": "Cada resposta traz {0}, {1} e {2}: quantas solicitações por minuto seu plano permite, quantas restam neste minuto e quando o minuto termina, em segundos desde 1970. Uma solicitação acima do limite recebe {3} com {4}, os segundos de espera.",
+  "fr": "Chaque réponse contient {0}, {1} et {2} : le nombre de requêtes par minute autorisé par votre forfait, le nombre restant pour cette minute et la fin de la minute, en secondes depuis 1970. Une requête au-delà de la limite reçoit {3} avec {4}, le nombre de secondes à attendre.",
+  "de": "Jede Antwort enthält {0}, {1} und {2}: wie viele Anfragen pro Minute dein Tarif erlaubt, wie viele in dieser Minute noch übrig sind und wann die Minute endet, in Sekunden seit 1970. Eine Anfrage über dem Limit wird mit {3} und {4} beantwortet, den Sekunden, die zu warten sind.",
+  "ja": "すべての応答には {0}、{1}、{2} が含まれます。プランで1分間に許可されるリクエスト数、この1分間の残り数、そしてこの1分間が終わる時刻（1970年からの秒数）です。上限を超えたリクエストには {3} と、待つべき秒数を示す {4} が返されます。",
+  "ru": "Каждый ответ содержит {0}, {1} и {2}: сколько запросов в минуту разрешает ваш тариф, сколько осталось в текущей минуте и когда она закончится, в секундах с 1970 года. На запрос сверх лимита приходит ответ {3} с {4} — сколько секунд нужно подождать.",
+  "id": "Setiap jawaban menyertakan {0}, {1}, dan {2}: berapa permintaan per menit yang diizinkan paket Anda, berapa yang tersisa di menit ini, dan kapan menit ini berakhir, dalam detik sejak 1970. Permintaan yang melebihi batas dijawab {3} dengan {4}, jumlah detik untuk menunggu.",
+  "bn": "প্রতিটি উত্তরে থাকে {0}, {1} এবং {2}: আপনার প্ল্যান মিনিটে কতগুলি অনুরোধের অনুমতি দেয়, এই মিনিটে কতগুলি বাকি আছে, এবং মিনিটটি কখন শেষ হয়, ১৯৭০ থেকে সেকেন্ডে। সীমা ছাড়ানো অনুরোধের উত্তর হয় {3}, সঙ্গে {4}, অর্থাৎ কত সেকেন্ড অপেক্ষা করতে হবে।",
+  "ur": "ہر جواب میں {0}، {1} اور {2} ہوتے ہیں: آپ کا پلان ایک منٹ میں کتنی درخواستوں کی اجازت دیتا ہے، اس منٹ میں کتنی باقی ہیں، اور یہ منٹ کب ختم ہوتا ہے، 1970 سے سیکنڈوں میں۔ حد سے زیادہ درخواست کا جواب {3} ہوتا ہے، ساتھ {4}، یعنی کتنے سیکنڈ انتظار کرنا ہے۔",
+  "tr": "Her yanıtta {0}, {1} ve {2} bulunur: planınızın dakikada kaç isteğe izin verdiği, bu dakikada kaç tane kaldığı ve dakikanın ne zaman bittiği (1970'ten bu yana saniye olarak). Sınırı aşan bir istek {3} ile yanıtlanır ve {4} beklenecek saniyeyi verir.",
+  "vi": "Mỗi phản hồi đều có {0}, {1} và {2}: gói của bạn cho phép bao nhiêu yêu cầu mỗi phút, còn lại bao nhiêu trong phút này và khi nào phút này kết thúc, tính bằng giây kể từ năm 1970. Yêu cầu vượt giới hạn sẽ nhận {3} kèm {4}, số giây cần chờ.",
+  "it": "Ogni risposta contiene {0}, {1} e {2}: quante richieste al minuto consente il tuo piano, quante ne restano in questo minuto e quando finisce il minuto, in secondi dal 1970. Una richiesta oltre il limite riceve {3} con {4}, i secondi da attendere.",
+  "ko": "모든 응답에는 {0}, {1}, {2}가 포함됩니다. 요금제에서 1분에 허용되는 요청 수, 이번 1분 동안 남은 수, 그리고 이번 1분이 끝나는 시각(1970년 이후 초)입니다. 한도를 넘은 요청에는 {3}과 함께 기다려야 할 초를 알려 주는 {4}가 반환됩니다.",
+  "ta": "ஒவ்வொரு பதிலிலும் {0}, {1}, {2} இருக்கும்: உங்கள் திட்டம் நிமிடத்திற்கு எத்தனை கோரிக்கைகளை அனுமதிக்கிறது, இந்த நிமிடத்தில் எத்தனை மீதம் உள்ளன, இந்த நிமிடம் எப்போது முடிகிறது (1970 முதல் விநாடிகளில்). வரம்பை மீறிய கோரிக்கைக்கு {3} உடன் {4} பதிலாக வரும் - காத்திருக்க வேண்டிய விநாடிகள்."
  }
 }
