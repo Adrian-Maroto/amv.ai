@@ -18429,3 +18429,9 @@ input{text-overflow:ellipsis}
 :is(#vc,#set-modal) .hc-st-problem .hc-st-dot{ background:var(--red); }
 :is(#vc,#set-modal) .hc-st-problem b{ color:var(--red); }
 :is(#vc,#set-modal) .hc-st-at{ margin:var(--sp-2) 0 0; font-size:var(--t-xs); color:var(--mu); }
+
+/* LAYER A430 - lists inside a legal document (Nov 29). The accessibility
+   statement lists what is checked; a run-on sentence of eight clauses was
+   harder to scan than eight short lines. Spacing from the type scale. */
+.ts ul{ margin:var(--sp-1) 0 var(--sp-2); padding-left:var(--sp-5); }
+.ts li{ margin:2px 0; }

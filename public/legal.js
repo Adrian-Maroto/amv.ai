@@ -120,15 +120,15 @@ function openAccessibility(){
       '<div class="ts">'+
         '<h4>What AMV aims for</h4>AMV is built to meet the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA, on phones, tablets and computers, in light and dark mode and in all 18 languages it speaks.'+
         '<h4>What is checked, every time AMV changes</h4>'+
-          'These are tested automatically in a real browser before any change reaches you: '+
-          'everything can be reached and used with a keyboard alone, with a visible focus; '+
-          'every button and field has a name a screen reader can say; '+
-          'every screen has a title and a main heading, and changes are announced; '+
-          'text has enough contrast in both light and dark mode; '+
-          'every control is at least 44 by 44 pixels on a phone (WCAG asks for 24); '+
-          'every screen fits from 320 pixels wide without scrolling sideways; '+
-          'no field zooms the page when you tap it; '+
-          'and motion is reduced when your device asks for it.'+
+          'These are tested automatically in a real browser before any change reaches you:'+
+          '<ul><li>everything can be reached and used with a keyboard alone, with a visible focus</li>'+
+          '<li>every button and field has a name a screen reader can say</li>'+
+          '<li>every screen has a title and a main heading, and changes are announced</li>'+
+          '<li>text has enough contrast in both light and dark mode</li>'+
+          '<li>every control is at least 44 by 44 pixels on a phone (WCAG asks for 24)</li>'+
+          '<li>every screen fits from 320 pixels wide without scrolling sideways</li>'+
+          '<li>no field zooms the page when you tap it</li>'+
+          '<li>motion is reduced when your device asks for it</li></ul>'+
         '<h4>What is not measured yet</h4>'+
           'AMV has not yet been tested by hand with every screen reader on every system (for example VoiceOver on a Mac and an iPhone, NVDA and JAWS on Windows, TalkBack on Android). Automated checks find most problems but not all of them. '+
           'Answers written by AMV are formatted with headings and lists, but their content comes from the model and is not checked for accessibility before you see it. '+
