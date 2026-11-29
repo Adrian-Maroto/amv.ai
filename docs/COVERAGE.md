@@ -2,7 +2,7 @@
 
 Measured by `node scripts/coverage.mjs` - V8's own block coverage over every
 Worker suite (tests/worker), mapped back onto `src/worker/`. Generated on
-2026-11-29 from 439 suites.
+2026-11-29 from 440 suites.
 
 "Functions" is how many top-level functions any suite called at all. "Code" is the share of
 code inside blocks that ran - an `if` whose branch never ran is a block that did not run, so
@@ -37,7 +37,7 @@ Functions 77/77 (100.0%), code 93.9%.
 
 ### Spending limits and usage
 
-Functions 50/50 (100.0%), code 93.3%.
+Functions 50/50 (100.0%), code 93.4%.
 
 
 ### Action protocol (writes on connected accounts)
@@ -74,7 +74,7 @@ Functions 52/52 (100.0%), code 93.3%.
 | `12-app-connectors.js` | 36/36 | 91.4% |
 | `13-schedules-and-approvals.js` | 30/30 | 92.7% |
 | `14-renewal-finder.js` | 25/25 | 98.4% |
-| `15-run-context-and-execution.js` | 36/36 | 93.3% |
+| `15-run-context-and-execution.js` | 36/36 | 93.4% |
 | `15a-job-queue.js` | 12/12 | 92.8% |
 | `16-site-deploys.js` | 6/6 | 92.9% |
 | `17-error-reporting.js` | 2/2 | 99.5% |
@@ -97,7 +97,7 @@ Functions 52/52 (100.0%), code 93.3%.
 | `33-team-roles.js` | 34/34 | 86.8% |
 | `34-chat-sync.js` | 16/16 | 95.9% |
 | `34a-retention.js` | 8/8 | 97.1% |
-| `35-batches.js` | 19/19 | 92.1% |
+| `35-batches.js` | 19/19 | 92.3% |
 | `36-share-pages.js` | 12/12 | 93.6% |
 | `37-connector-directory.js` | 3/3 | 97.7% |
 | `38-connector-logos.js` | 10/10 | 96.0% |
@@ -105,9 +105,9 @@ Functions 52/52 (100.0%), code 93.3%.
 | `40-widget.js` | 12/12 | 93.1% |
 | `41-signed-tokens.js` | 31/31 | 93.4% |
 | `42-deploy-routes.js` | 0/0 | 100.0% |
-| `43-sms-agent.js` | 9/9 | 90.0% |
+| `43-sms-agent.js` | 9/9 | 89.7% |
 | `44-payments.js` | 2/2 | 99.4% |
-| `45-abuse-and-activity.js` | 6/6 | 96.6% |
+| `45-abuse-and-activity.js` | 6/6 | 97.6% |
 | `46-referrals.js` | 27/27 | 96.3% |
 | `47-renewal-sweep.js` | 7/7 | 94.2% |
 | `48-other-calendars.js` | 10/10 | 80.1% |
@@ -123,7 +123,7 @@ Functions 52/52 (100.0%), code 93.3%.
 | `58-public-config-and-funnel.js` | 3/3 | 98.9% |
 | `59-support.js` | 3/3 | 97.9% |
 | `60-readiness.js` | 9/9 | 96.6% |
-| `61-owner-digest.js` | 35/35 | 87.9% |
+| `61-owner-digest.js` | 35/35 | 88.0% |
 | `62-global-mail.js` | 28/28 | 89.8% |
 | `63-run-needs.js` | 3/3 | 99.4% |
 | `64-job-boards.js` | 2/2 | 95.6% |
@@ -137,7 +137,7 @@ Functions 52/52 (100.0%), code 93.3%.
 | `70-hooks.js` | 22/22 | 94.7% |
 | `71-scim.js` | 15/15 | 84.0% |
 | `72-web-takeover.js` | 10/10 | 80.3% |
-| `73-passkeys-and-mfa.js` | 43/43 | 89.4% |
+| `73-passkeys-and-mfa.js` | 43/43 | 89.6% |
 | `74-site-icons.js` | 6/6 | 94.1% |
 | `75-source-previews.js` | 3/3 | 97.7% |
 | `76-email-words.js` | 2/2 | 99.8% |
@@ -152,7 +152,7 @@ Functions 52/52 (100.0%), code 93.3%.
 | `85-synthetics.js` | 6/6 | 86.9% |
 | `86-invite-beta.js` | 6/6 | 93.2% |
 | `87-file-index.js` | 8/8 | 93.1% |
-| `88-security-notices.js` | 3/3 | 99.3% |
+| `88-security-notices.js` | 3/3 | 99.5% |
 
 ## Never called, outside the trust areas
 
