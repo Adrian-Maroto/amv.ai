@@ -2,7 +2,7 @@
 
 Measured by `node scripts/coverage.mjs` - V8's own block coverage over every
 Worker suite (tests/worker), mapped back onto `src/worker/`. Generated on
-2026-11-29 from 447 suites (1 exited non-zero: every-worker-file-has-a-coverage-floor.test.mjs).
+2026-11-29 from 447 suites.
 
 "Functions" is how many top-level functions any suite called at all. "Code" is the share of
 code inside blocks that ran - an `if` whose branch never ran is a block that did not run, so
@@ -55,7 +55,7 @@ Functions 52/52 (100.0%), code 93.3%.
 | File | Functions called | Code |
 |---|---|---|
 | `01-config.js` | 3/3 | 97.4% |
-| `02-partner-engines.js` | 27/27 | 95.3% |
+| `02-partner-engines.js` | 27/27 | 95.2% |
 | `03-routing-and-cache.js` | 2/2 | 98.8% |
 | `04-data-layer.js` | 33/33 | 95.5% |
 | `04a-control-plane.js` | 18/18 | 92.6% |
@@ -118,7 +118,7 @@ Functions 52/52 (100.0%), code 93.3%.
 | `53-marketplace-economy.js` | 43/43 | 94.8% |
 | `54-payouts.js` | 8/8 | 93.7% |
 | `55-listing-reports.js` | 14/14 | 88.3% |
-| `56-admin.js` | 21/21 | 97.3% |
+| `56-admin.js` | 21/21 | 97.4% |
 | `57-public-api.js` | 7/7 | 94.9% |
 | `58-public-config-and-funnel.js` | 3/3 | 98.9% |
 | `59-support.js` | 3/3 | 97.9% |
