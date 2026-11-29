@@ -144,9 +144,14 @@ ok(!!kept[0] && readFileSync(R(DIR, 'index.html'), 'utf8').includes('src="/' + k
 ok(!existsSync(R(DIR, 'app-files.json')), 'the list itself is not published');
 
 section('Nothing else is in it');
-const extra = present.filter(n => !PUBLISH.includes(n) && n !== I18N_DIR && n !== 'countries' && n !== 'global-reach' && n !== 'service-find' && !codeFiles.includes(n));
+const extra = present.filter(n => !PUBLISH.includes(n) && n !== I18N_DIR && n !== 'countries' && n !== 'global-reach' && n !== 'service-find' && n !== '.well-known' && !codeFiles.includes(n));
 ok(extra.length === 0,
    `${DIR}/ holds only what a visitor needs`, extra);
+/* .well-known holds the two files that belong there and nothing else: the
+   Android app's link proof and security.txt, each published only once the
+   owner has configured it (build.mjs, emitWellKnown and emitSecurityTxt). */
+const wk = existsSync(R(DIR, '.well-known')) ? readdirSync(R(DIR, '.well-known')) : [];
+ok(wk.every(n => n === 'assetlinks.json' || n === 'security.txt'), `${DIR}/.well-known holds only assetlinks.json and security.txt`, wk);
 
 /* Named one at a time, so a failure says which file is being handed out
    rather than "something unexpected is in the folder". These are the files

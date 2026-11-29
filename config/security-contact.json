@@ -1,0 +1,6 @@
+{
+  "about": "Where somebody who finds a security problem in AMV reports it. When `contact` holds at least one address, build.mjs publishes public/.well-known/security.txt (RFC 9116) with it; while it is empty, no file is published - a security.txt naming nobody is worse than none. Each entry is a mailto: or https: address, for example mailto:security@your-domain or https://your-domain/security. `policy`, if set, is the https address of the page that says what may be tested and how reports are handled.",
+  "contact": [],
+  "policy": "",
+  "languages": "en, es"
+}

@@ -719,3 +719,10 @@ the repository.
     for ever is what a stolen laptop or a copied cookie keeps using, and at a
     billion accounts that is a steady stream of sessions nobody is behind.
     Not done without the owner's word: it changes when every person signs in.
+25. **Open - where a security problem is reported (Nov 29)**. Every large
+    service publishes /.well-known/security.txt (RFC 9116): the one place a
+    researcher who finds a hole looks for who to tell. AMV now builds it from
+    `config/security-contact.json` and publishes nothing until an address is
+    there - put `mailto:security@<your domain>` (and, if you have one, a page
+    saying what may be tested) in `contact` and rebuild. Its expiry date is
+    renewed by every build. A bug bounty, if any, is a money decision.

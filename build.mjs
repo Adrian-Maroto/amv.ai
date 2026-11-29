@@ -703,6 +703,7 @@ async function rebuild() {
   writePWA(html);
   emitPublishDir();
   emitWellKnown();
+  emitSecurityTxt();
   console.log(`Built index.html - deferred non-blocking script${MINIFY ? ', minified' : ''}, validated OK.`);
 }
 
@@ -1325,6 +1326,34 @@ function emitWellKnown() {
   }
   mkdirSync(`${PUBLISH_DIR}/.well-known`, { recursive: true });
   writeFileSync(path, links);
+}
+/* WHERE A SECURITY PROBLEM IS REPORTED (RFC 9116, security.txt). Published
+   only when the owner has named an address in config/security-contact.json -
+   a file naming nobody would send a researcher nowhere. `Expires` is required
+   and must be less than a year away; it is set from the build, 180 days out,
+   so a site that keeps deploying never serves an expired file. */
+export function securityTxt(cfg, now = Date.now()) {
+  const ok = (u) => typeof u === 'string' && /^(mailto:[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}|https:\/\/[^\s<>"]+)$/i.test(u.trim());
+  const contact = (Array.isArray(cfg && cfg.contact) ? cfg.contact : []).filter(ok).map(u => u.trim());
+  if (!contact.length) return null;
+  const lines = contact.map(u => 'Contact: ' + u);
+  lines.push('Expires: ' + new Date(now + 180 * 864e5).toISOString().replace(/\.\d{3}Z$/, '.000Z'));
+  if (ok(cfg.policy) && /^https:/i.test(cfg.policy)) lines.push('Policy: ' + cfg.policy.trim());
+  const langs = String((cfg && cfg.languages) || '').split(',').map(x => x.trim().toLowerCase()).filter(x => /^[a-z]{2,3}(-[a-z0-9]{2,8})?$/.test(x));
+  if (langs.length) lines.push('Preferred-Languages: ' + langs.join(', '));
+  return lines.join('\n') + '\n';
+}
+function emitSecurityTxt() {
+  const path = `${PUBLISH_DIR}/.well-known/security.txt`;
+  let cfg = {};
+  try { cfg = JSON.parse(readFileSync('config/security-contact.json', 'utf8')); } catch (e) { throw new Error('config/security-contact.json is not valid JSON: ' + e.message); }
+  const txt = securityTxt(cfg);
+  if (!txt) {
+    if (existsSync(path)) { unlinkSync(path); console.warn(`  - removed ${path} (no security contact configured)`); }
+    return;
+  }
+  mkdirSync(`${PUBLISH_DIR}/.well-known`, { recursive: true });
+  writeFileSync(path, txt);
 }
 function emitPublishDir() {
   if (!existsSync(PUBLISH_DIR)) mkdirSync(PUBLISH_DIR, { recursive: true });
