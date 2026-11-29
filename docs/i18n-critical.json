@@ -1046,6 +1046,25 @@
    "ko": "7627cf4406f3",
    "ta": "aa8a27d96792"
   },
+  "Hide password": {
+   "es": "20d93396e534",
+   "zh": "dd1d07bd9ceb",
+   "hi": "94e561e0ff42",
+   "ar": "b53728d6c3bd",
+   "pt": "cc92e25d5427",
+   "fr": "4daad7c751ca",
+   "de": "680d43e0eca7",
+   "ja": "23eb7c91cb50",
+   "ru": "6ea8f406d34f",
+   "id": "4f3810d0c2f6",
+   "bn": "a52b2bb6936e",
+   "ur": "5bf5b98e9dff",
+   "tr": "7320279cca24",
+   "vi": "edd2eb31fe94",
+   "it": "d44075f1b9fa",
+   "ko": "52dc26ff40f5",
+   "ta": "c7eed18171d0"
+  },
   "Invoices come from the payment processor, and this deployment is not connected to one - so there is nothing to show and nothing has been charged. Connect a backend and every real invoice appears here, with its number, amount and a PDF.": {
    "es": "e45e4050aa11",
    "zh": "6fedc973877c",
@@ -2299,6 +2318,25 @@
    "it": "5e6f64199cca",
    "ko": "cdc267828690",
    "ta": "bfe07afee530"
+  },
+  "Show password": {
+   "es": "5fe3b78d0838",
+   "zh": "ffe21a671190",
+   "hi": "a75d74bb307b",
+   "ar": "d794fa009da5",
+   "pt": "1f16e9e90444",
+   "fr": "dad5ded70076",
+   "de": "dccd381767f2",
+   "ja": "532f28eb76f2",
+   "ru": "4aa1465f1f84",
+   "id": "fb33e381c05e",
+   "bn": "b782494b1466",
+   "ur": "ec1e6766b989",
+   "tr": "8102f4f7ff35",
+   "vi": "acfb0b778cef",
+   "it": "a3e5c26ef9ff",
+   "ko": "ad78e4b8e1d3",
+   "ta": "b00541f491f0"
   },
   "Sign in with a passkey": {
    "es": "4636572442d6",
