@@ -67,6 +67,7 @@ function _deviceLabel(request) {
    list and that recent is moved to now instead of a second being added - one
    notice for a burst of the same change (spending limits, Nov 28). */
 async function _userEvent(env, request, email, kind, detail, opts) {
+  let newPlace = null;
   try {
     const em = String(email || '').toLowerCase();
     if (!em || !kind) return;
@@ -83,6 +84,20 @@ async function _userEvent(env, request, email, kind, detail, opts) {
     const key = `alog:${em}`;
     let list = [];
     try { list = JSON.parse(await env.AMV_KV.get(key) || '[]') || []; } catch (e) { list = []; }
+    /* A SIGN-IN FROM A DEVICE AND COUNTRY THIS ACCOUNT HAS NOT SIGNED IN FROM
+       is mailed to its owner, as every large service does (88-security-notices.js).
+       Judged from this list, before this sign-in joins it: a browser and system
+       ("Chrome on Mac") plus the country, the same two facts the Activity screen
+       shows. That is coarse - a second Chrome on Mac in the same country is not
+       "new" - and it is said so in the policy rather than hidden. With no earlier
+       sign-in to compare against (a log that could not be read, or one older
+       than its 400 days), nothing is sent: "new" cannot be told from unknown,
+       and a false alarm in every inbox teaches people to ignore the true one. */
+    if (kind === 'signed_in') {
+      const had = list.filter(e => e && (e.kind === 'signed_in' || e.kind === 'account_created' || e.kind === 'email_verified'));
+      if (had.length && !had.some(e => String(e.dev || '') === String(ev.dev || '') && String(e.country || '') === String(ev.country || '')))
+        newPlace = { at: ev.at, kind: 'new_sign_in', dev: ev.dev || '', country: ev.country || '' };
+    }
     const last = list[list.length - 1], merge = +((opts && opts.mergeWithinMs) || 0);
     if (merge > 0 && last && last.kind === kind && ev.at - (+last.at || 0) <= merge) list[list.length - 1] = ev;
     else list.push(ev);
@@ -99,6 +114,7 @@ async function _userEvent(env, request, email, kind, detail, opts) {
     if (detail && detail.count != null) ev.count = String(detail.count).slice(0, 4);
     if (em) await _securityNotice(env, request, em, ev);
   }
+  if (newPlace) await _securityNotice(env, request, String(email || '').toLowerCase(), newPlace);
 }
 
 /* GET /v1/activity -> the account's own security history, newest first. */

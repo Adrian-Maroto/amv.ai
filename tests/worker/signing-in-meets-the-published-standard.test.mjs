@@ -174,6 +174,55 @@ section('4.6 - a change to how the account is protected is mailed to its owner')
   globalThis.fetch = realFetch; void acct;
 }
 
+section('A sign-in from a device and country the account has not used is mailed to its owner');
+{
+  const sent = [];
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, opts) => {
+    if (/api\.resend\.com/.test(String(url))) { sent.push(JSON.parse(String(opts.body))); return new Response('{"id":"em"}', { status: 200 }); }
+    return realFetch(url, opts);
+  };
+  env.EMAIL_API_KEY = 'em-key'; env.RESET_EMAIL_FROM = 'AMV <no-reply@amv.test>';
+  const em = 'travel@example.com', pw = 'a phrase for the road 31';
+  const WIN = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36';
+  const FF = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 14.1; rv:133.0) Gecko/20100101 Firefox/133.0';
+  const login = (h) => call('/auth/login', { email: em, password: pw }, null, h);
+  const news = () => sent.filter(x => (x.to || []).includes(em) && /New sign-in/.test(x.subject));
+  await signup(em, pw);
+  sent.length = 0;
+  let r = await login();
+  ok(r.status === 200 && news().length === 0, 'signing in where the account was made: no mail', [r.status, sent.map(x => x.subject)]);
+  r = await login();
+  ok(news().length === 0, 'nor again from the same browser and system', sent.map(x => x.subject));
+  /* request.cf is not settable from a Request in node, so the country part is
+     driven through a stored log below; here the browser and system change. */
+  r = await login({ 'User-Agent': WIN });
+  const n1 = news();
+  ok(r.status === 200 && n1.length === 1, 'from Chrome on Windows for the first time: one mail', [r.status, sent.map(x => x.subject)]);
+  ok(n1[0] && /Chrome on Windows/.test(n1[0].text) && /Forgot password\?/.test(n1[0].text) && /Sign out everywhere/.test(n1[0].text),
+     'saying which device, and what to press if it was not them', n1[0] && n1[0].text);
+  r = await login({ 'User-Agent': WIN });
+  ok(news().length === 1, 'and not a second time from the same one', news().length);
+  r = await login({ 'User-Agent': FF });
+  ok(news().length === 2, 'a different browser is new again', news().length);
+  /* The same device from another country is new: written as the log holds it. */
+  const log = JSON.parse(m.get('alog:' + em) || '[]');
+  m.set('alog:' + em, JSON.stringify(log.map(e => ({ ...e, country: 'FR' }))));
+  sent.length = 0;
+  await login();
+  ok(news().length === 1, 'and so is the same device from a country it has not been signed into from', sent.map(x => x.subject));
+  /* With no earlier sign-in to compare against, new cannot be told from
+     unknown: nothing is sent rather than a false alarm. */
+  m.delete('alog:' + em); sent.length = 0;
+  await login({ 'User-Agent': WIN });
+  ok(news().length === 0, 'with no history to compare against, no mail', sent.map(x => x.subject));
+  /* A wrong password is not a sign-in: no mail. */
+  sent.length = 0;
+  await call('/auth/login', { email: em, password: 'not the phrase at all 99' }, null, { 'User-Agent': FF.replace('Macintosh; Intel Mac OS X 14.1', 'X11; Linux x86_64') });
+  ok(news().length === 0, 'a wrong password sends nothing', sent.map(x => x.subject));
+  globalThis.fetch = realFetch;
+}
+
 section('4.6 - every kind, in every language, reads as a whole sentence');
 {
   const bad = [];
@@ -190,7 +239,8 @@ section('4.6 - every kind, in every language, reads as a whole sentence');
   ok(/dir="rtl"/.test(ar.html), 'Arabic is laid out right to left', true);
   /* Every kind that is mailed is also named on the activity screen. */
   const app = readFileSync(join(ROOT, 'app.js'), 'utf8');
-  const missing = [...W.SECURITY_NOTICE_KINDS].filter(k => !new RegExp('\\b' + k + ':\\s*\\[').test(app));
+  /* new_sign_in is not an event of its own: it is a signed_in, which has its label. */
+  const missing = [...W.SECURITY_NOTICE_KINDS].map(k => k === 'new_sign_in' ? 'signed_in' : k).filter(k => !new RegExp('\\b' + k + ':\\s*\\[').test(app));
   ok(missing.length === 0, 'and each has a label on the activity screen', missing);
 }
 

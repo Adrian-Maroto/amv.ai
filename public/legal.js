@@ -4,9 +4,16 @@
    they are long, everyone may read them and few people do on a given visit.
    Loaded by the stand-ins openTerms / openPrivacy in 12d-app-setup.js, which
    these replace; _legalEffective and the dates stay in the page. */
-function openTerms(){
+/* The one writer of all three documents: each is a fixed text in this file,
+   and every value it carries from elsewhere (the support address, the dates)
+   is escaped where it is put in. */
+function _legalShow(html, id){
   const r=document.getElementById('ovr'); if(!r) return;
-  r.innerHTML=
+  r.innerHTML=html;
+  onBackdrop($(id),closeOvr);
+}
+function openTerms(){
+  _legalShow(
     '<div class="ov" id="terms-bg"><div class="ob wide tall">'+
       '<button class="oc" data-dact="closeOvr">&#215;</button>'+
       '<h2>Terms of Service</h2>'+
@@ -40,8 +47,7 @@ function openTerms(){
         '<h4>9. Contact</h4>'+(_supportEmail()?escH(_supportEmail()):'Contact support from the Help Center in the app.')+
       '</div>'+
       '<div style="display:flex;gap:9px"><button class="btn bp" data-dact="_acceptCookies" style="flex:1">I Accept</button><button class="btn bs" data-dact="closeOvr">Close</button></div>'+
-    '</div></div>';
-  onBackdrop($('terms-bg'),closeOvr);
+    '</div></div>', 'terms-bg');
 }
 
 /* Real, SEPARATE privacy policy - required to take payments (Stripe) and to
@@ -49,9 +55,8 @@ function openTerms(){
    server-side storage in Cloudflare, PBKDF2-hashed passwords, and the specific
    third parties that receive data. Keep this in sync if the stack changes. */
 function openPrivacy(){
-  const r=document.getElementById('ovr'); if(!r) return;
   const contact=_supportEmail()?escH(_supportEmail()):'the Help Center in the app';
-  r.innerHTML=
+  _legalShow(
     '<div class="ov" id="priv-bg"><div class="ob wide tall">'+
       '<button class="oc" data-dact="closeOvr">&#215;</button>'+
       '<h2>Privacy Policy</h2>'+
@@ -90,15 +95,14 @@ function openPrivacy(){
         /* GDPR Art. 13(2)(b)-(d): every right, the withdrawal of consent and a
            complaint to a supervisory authority - the last two were missing. */
         '<h4>5. Your rights</h4>You can access, export, correct or delete your data, ask us to restrict or stop a use of it, and withdraw any consent you gave. Deleting your account removes your account record, content, and automations from our storage. To exercise these rights, use the controls in Settings or contact us at '+contact+'; we answer within one month. You also have the right to complain to the data protection authority where you live.'+
-        '<h4>Security notices</h4>We email you whenever your password, two-step sign-in, passkeys, recovery codes or phone number change, saying what changed, when and from what kind of device, and what to do if it was not you. These emails cannot be turned off.'+
+        '<h4>Security notices</h4>We email you whenever your password, two-step sign-in, passkeys, recovery codes or phone number change, saying what changed, when and from what kind of device, and what to do if it was not you. We also email you when your account is signed into from a kind of device (a browser and system, such as Chrome on a Mac) and country it has not been signed into from before; we tell these apart only by those two things, so a second device of the same kind in the same country is not reported. These emails cannot be turned off.'+
         '<h4>6. Data retention</h4>We keep your data while your account is active. Usage counters expire automatically. When you delete your account, your data is removed from active storage; residual copies in routine backups age out on their normal cycle. One exception: when a charge is refunded automatically, we keep a one-way code made from your email and one made from the card used (not the card number) for 12 months, even if the account is deleted, only so the once-a-year automatic refund applies once per person and card. The codes cannot be turned back into your email or card, and they expire on their own.'+
         '<h4>7. Cookies &amp; local storage</h4>We use essential storage to keep you signed in and remember your preferences, and optional analytics only if you consent. You can change this any time in Settings.'+
         '<h4>8. Children</h4>AMV.AI is not directed to children under 13 (or the minimum age in your region), and we do not knowingly collect their data.'+
         '<h4>9. Changes &amp; contact</h4>We may update this policy; material changes will be noted with a new effective date. Questions: '+contact+'.'+
       '</div>'+
       '<div style="display:flex;gap:9px"><button class="btn bp" data-dact="closeOvr" style="flex:1">Got it</button></div>'+
-    '</div></div>';
-  onBackdrop($('priv-bg'),closeOvr);
+    '</div></div>', 'priv-bg');
 }
 try{ window.openPrivacy=openPrivacy; }catch(e){}
 /* THE ACCESSIBILITY STATEMENT (Nov 29; European Accessibility Act,
@@ -107,9 +111,8 @@ try{ window.openPrivacy=openPrivacy; }catch(e){}
    is measured and how, and - as plainly - what is not measured yet. Every
    claim below is a suite in tests/e2e; nothing here is a hope. */
 function openAccessibility(){
-  const r=document.getElementById('ovr'); if(!r) return;
   const contact=_supportEmail()?escH(_supportEmail()):'the Help Center in the app';
-  r.innerHTML=
+  _legalShow(
     '<div class="ov" id="a11y-bg"><div class="ob wide tall">'+
       '<button class="oc" data-dact="closeOvr" aria-label="Close">&#215;</button>'+
       '<h2>Accessibility</h2>'+
@@ -133,8 +136,7 @@ function openAccessibility(){
         '<h4>Tell us when something does not work</h4>If anything in AMV is hard or impossible for you to use, tell us at '+contact+', and say what you were trying to do and what you use (for example a screen reader or switch access). We aim to answer within five working days, and to tell you how and when it will be fixed.'+
       '</div>'+
       '<div style="display:flex;gap:9px"><button class="btn bp" data-dact="closeOvr" style="flex:1">Got it</button></div>'+
-    '</div></div>';
-  onBackdrop($('a11y-bg'),closeOvr);
+    '</div></div>', 'a11y-bg');
 }
 try{ window.openAccessibility=openAccessibility; }catch(e){}
 try{ window.openTerms=openTerms; window.__amvLegal=true; }catch(e){}

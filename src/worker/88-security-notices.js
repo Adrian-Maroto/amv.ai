@@ -22,7 +22,7 @@
    the change itself has already happened and must not be undone by mail.
    ════════════════════════════════════════════════════════════════════════ */
 const SECURITY_NOTICE_KINDS = new Set(['password_changed', 'password_reset_admin', 'mfa_on', 'mfa_off',
-  'passkey_added', 'passkey_removed', 'recovery_codes_new', 'recovery_code_used', 'phone_changed']);
+  'passkey_added', 'passkey_removed', 'recovery_codes_new', 'recovery_code_used', 'phone_changed', 'new_sign_in']);
 const SECURITY_WORDS = {
  "sec.subject": {
   "en": "AMV security alert: {title}",
@@ -223,6 +223,26 @@ const SECURITY_WORDS = {
   "it": "Il tuo numero di telefono è stato cambiato",
   "ko": "전화번호가 변경되었습니다",
   "ta": "உங்கள் தொலைபேசி எண் மாற்றப்பட்டது"
+ },
+ "sec.new_sign_in": {
+  "en": "New sign-in to your account",
+  "es": "Nuevo inicio de sesión en tu cuenta",
+  "zh": "你的账户有新的登录",
+  "hi": "आपके खाते में नया साइन-इन",
+  "ar": "تسجيل دخول جديد إلى حسابك",
+  "pt": "Novo acesso à sua conta",
+  "fr": "Nouvelle connexion à votre compte",
+  "de": "Neue Anmeldung bei deinem Konto",
+  "ja": "アカウントへの新しいログイン",
+  "ru": "Новый вход в ваш аккаунт",
+  "id": "Login baru ke akun Anda",
+  "bn": "আপনার অ্যাকাউন্টে নতুন সাইন-ইন",
+  "ur": "آپ کے اکاؤنٹ میں نیا سائن اِن",
+  "tr": "Hesabınızda yeni oturum açma",
+  "vi": "Có lượt đăng nhập mới vào tài khoản của bạn",
+  "it": "Nuovo accesso al tuo account",
+  "ko": "계정에 새로운 로그인",
+  "ta": "உங்கள் கணக்கில் புதிய உள்நுழைவு"
  },
  "sec.old_codes": {
   "en": "Your old recovery codes no longer work.",

@@ -85,10 +85,13 @@ section('The files fetched on demand are held to the same account');
   const all = files.map(f => readFileSync(join(dir, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')).join('\n');
   const n = (re) => (all.match(re) || []).length;
   ok(files.length >= 25, 'there are files to read - an empty folder would pass everything below', files.length);
-  const LAZY = { 'innerHTML assignments': [CEILING['innerHTML assignments'][0], 240], 'insertAdjacentHTML calls': [CEILING['insertAdjacentHTML calls'][0], 3], 'outerHTML assignments': [CEILING['outerHTML assignments'][0], 3] };
+  const LAZY = { 'innerHTML assignments': [CEILING['innerHTML assignments'][0], 239], 'insertAdjacentHTML calls': [CEILING['insertAdjacentHTML calls'][0], 3], 'outerHTML assignments': [CEILING['outerHTML assignments'][0], 3] };
   /* insertAdjacentHTML 3 (Nov 25): Jobs & careers puts the employers after
      the app cards (country-catalog.js), so the job sites lead - the same
      row markup as the other two, every name and site through escH.
+     innerHTML 239 (Nov 29, later): down one - legal.js gained the
+     Accessibility statement and its three documents now share one writer,
+     _legalShow, so the file holds one assignment where it held two.
      innerHTML 240 (Nov 29): three - the Terms and the Privacy Policy moved
      out of the page into legal.js (two, fixed text; the page's ceiling falls
      from 395 to 392 with them), and the Help center's System status card
