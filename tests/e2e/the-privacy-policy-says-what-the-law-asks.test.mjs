@@ -59,8 +59,10 @@ section('Its own date, and the Terms keep theirs');
   const own = await page.evaluate(() => (document.querySelector('#priv-bg .ob-sub') || {}).textContent || '');
   const want = await page.evaluate(() => _legalEffective(PRIVACY_EFFECTIVE));
   ok(own.includes(want), 'the policy shows the date it changed', [own, want]);
-  const terms = await page.evaluate(() => _legalEffective());
-  ok(terms !== want, 'which is not the Terms\' date - they did not change', [terms, want]);
+  /* Each document carries its own date (both changed on Nov 29, so they now
+     agree - which is a fact about that day, not one shared constant). */
+  const own2 = await page.evaluate(() => [typeof LEGAL_EFFECTIVE !== 'undefined' && LEGAL_EFFECTIVE, PRIVACY_EFFECTIVE]);
+  ok(own2.every(d => /^\d{4}-\d\d-\d\d$/.test(String(d))), 'the Terms and the Policy each keep a date of their own', own2);
 }
 
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));

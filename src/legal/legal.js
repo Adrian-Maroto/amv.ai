@@ -38,7 +38,7 @@ function openTerms(){
            that person can buy or withdraw. Terms that ignored it would be
            terms this product breaks on its own feature. */
         '<h4>2. Who may use AMV</h4>You must be at least 13 to use AMV.AI, and at least 16 where your country sets a higher minimum for online services. You must be 18 or older to buy a subscription, purchase anything in the marketplace, withdraw money, or let AMV spend on your behalf - a minor cannot enter a binding contract. If you are under 18 you may use AMV through a family manager who is over 18, has accepted these terms, pays, and controls what may be spent. We may suspend an account we believe is held by somebody below these ages.'+
-        '<h4>3. Content Policy</h4>Prohibited: explicit sexual/pornographic content; child sexual abuse material (CSAM - all violations reported to NCMEC and law enforcement); content intended to harass or harm; impersonation for fraud; attempts to generate malware or facilitate illegal activity. We may suspend accounts that violate this policy.'+
+        '<h4>3. Content Policy</h4>Prohibited: explicit sexual/pornographic content; child sexual abuse material (CSAM - all violations reported to NCMEC and law enforcement); content intended to harass or harm; impersonation for fraud; attempts to generate malware or facilitate illegal activity. We may suspend accounts that violate this policy. The full rules - including what a job AMV runs in your name may not do, and how to ask us to look again at a decision - are in our <button class="lnk-inline" data-dact="_closeThenUsage">Usage Policy</button>.'+
         '<h4>4. Automation &amp; Connected Tools</h4>By enabling automation or connected features you grant AMV.AI permission to access the accounts and files you configure (e.g. browser, email, calendar), used solely for tasks you request. Revoke access in Settings at any time.'+
         '<h4>5. AI Disclaimer</h4>AI outputs may be inaccurate. Do not rely on AMV.AI for medical, legal, or financial decisions without independent professional verification. AMV.AI does not provide financial advice; scheduled research reports information only.'+
         '<h4>6. Payments &amp; Refunds</h4>Subscriptions are billed monthly or yearly, as you choose at checkout, by our payment processor, and can be cancelled any time; access continues to the end of the paid period. Within 14 days of a plan charge, if less than 20% of what your plan includes has been used since that charge, you can refund that charge yourself from Billing, once in any 12 months; the plan then ends straight away. Anything else can be asked for from Billing, and nothing here limits a right to withdraw or a refund that the law where you live gives you. Chargeback or refund abuse may result in account suspension.'+
@@ -139,4 +139,39 @@ function openAccessibility(){
     '</div></div>', 'a11y-bg');
 }
 try{ window.openAccessibility=openAccessibility; }catch(e){}
+/* THE USAGE POLICY (Nov 29; owner decision 27, approved). What AMV may not
+   be used for - including by jobs that act in someone's name, which an
+   assistant that only answers does not need to say - and what happens when
+   a rule is broken, with a way to ask for a second look. The Terms' section 3
+   points here; the rules in it were already the Terms' own, said in full. */
+function openUsage(){
+  _legalShow(
+    '<div class="ov" id="usage-bg"><div class="ob wide tall">'+
+      '<button class="oc" data-dact="closeOvr" aria-label="Close">&#215;</button>'+
+      '<h2>Usage Policy</h2>'+
+      '<p class="ob-sub">Effective '+escH(_legalEffective())+' - what AMV may not be used for.</p>'+
+      '<div class="ts">'+
+        'AMV does real work: it writes, builds and researches, and with your permission it acts on your accounts and spends your money. These rules apply to everything you do with it - in chat, in Build, in jobs that run while you are away, through the API, and in anything you share or sell on the marketplace.'+
+        '<h4>Never</h4><ul>'+
+          '<li>Sexual content involving anyone under 18, or anything that sexualises children. Reported to NCMEC and law enforcement.</li>'+
+          '<li>Help making or using weapons that can kill many people - biological, chemical, nuclear or radiological - or explosives meant to hurt people.</li>'+
+          '<li>Malware, or breaking into systems, accounts or devices you are not authorised to test.</li>'+
+          '<li>Threats, harassment, stalking, or tracking a person without their consent.</li>'+
+          '<li>Fraud and scams: phishing, fake reviews, impersonating a person or a company, forged documents, or deceiving people out of money.</li>'+
+          '<li>Content meant to incite violence against people for who they are.</li>'+
+          '<li>Encouraging suicide or self-harm.</li></ul>'+
+        '<h4>Not with AMV acting for you</h4>Jobs and connected accounts act in the world under your name. They may not:<ul>'+
+          '<li>send bulk messages to people who did not ask for them;</li>'+
+          '<li>sign up for, buy or book things for someone else without their permission;</li>'+
+          '<li>collect personal data about people from sites or accounts to build profiles of them;</li>'+
+          '<li>get around a site’s rate limits, captchas or terms, or AMV’s own limits.</li></ul>'+
+        '<h4>With care</h4>Medical, legal and financial answers are information, not professional advice: check what matters. Anything AMV writes that you publish is yours to stand behind.'+
+        '<h4>What happens</h4>The engines AMV uses may refuse a request. Breaking these rules can lead to a warning, a feature switched off, a suspended account, or - for the first list - a closed account and a report to the authorities. If you think we got it wrong, tell us through the Help Center and we will look at it again.'+
+        '<h4>Report misuse</h4>Use the Report button on a shared page or a marketplace listing, or write to us through the Help Center.'+
+      '</div>'+
+      '<div style="display:flex;gap:9px"><button class="btn bp" data-dact="closeOvr" style="flex:1">Got it</button></div>'+
+    '</div></div>', 'usage-bg');
+}
+function _closeThenUsage(){ closeOvr(); openUsage(); }
+try{ window.openUsage=openUsage; window._closeThenUsage=_closeThenUsage; }catch(e){}
 try{ window.openTerms=openTerms; window.__amvLegal=true; }catch(e){}

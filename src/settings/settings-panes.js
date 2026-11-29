@@ -1076,6 +1076,7 @@ function _renderSetPaneInner(only, into){
         '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
           '<button class="btn bs" style="font-size:var(--t-sm)" data-dact="openTerms">Terms of Service</button>'+
           '<button class="btn bs" style="font-size:var(--t-sm)" data-dact="openPrivacy">Privacy Policy</button>'+
+          '<button class="btn bs" style="font-size:var(--t-sm)" data-dact="openUsage">Usage Policy</button>'+
           '<button class="btn bs" style="font-size:var(--t-sm)" data-dact="openAccessibility">Accessibility</button>'+
           supportButton({label:'Contact Support',cls:'btn bs',subject:'AMV Support request'})+
         '</div>'+

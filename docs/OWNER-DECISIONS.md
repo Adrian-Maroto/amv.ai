@@ -741,7 +741,7 @@ the repository.
     "reminds" members: a reminder is not a control, and the account a takeover
     reaches is the one that ignored it.
     Not done without the owner's word: it changes who can sign in.
-27. **Open - publish a usage policy (Nov 29)**. The Terms' only rule on use is
+27. **Decided Nov 29 (owner: "do it") - publish a usage policy**. Published as `openUsage` (legal.js), linked from the Terms' section 3, the footer and Settings; the Terms' date moved to Nov 29 as notice, without forcing everyone to accept again (that would switch off every money feature until they did). The CSAM report was already promised in the Terms. Original note: The Terms' only rule on use is
     one sentence (no scraping, reselling, or getting around limits). Every
     leading AI company publishes a usage policy saying what its service may
     not be used for, and AMV acts on accounts and spends money, so its policy

@@ -82,7 +82,7 @@ the same commit.
 | Strict content security policy, hashed scripts, sandboxed code | In code | `index.html`, `sandbox.html` |
 | Guards measured by breaking them | In code | `docs/TRUST-AUDIT.md` |
 | Anyone can report a public shared page; three reporters hide it pending review | In code | `shareReport` (55-listing-reports.js); `a-shared-page-can-be-reported-by-anyone` |
-| A published usage policy (what AMV may not be used for, including by jobs acting in your name) | **Owner** | Decision #27; draft in `docs/USAGE-POLICY-DRAFT.md` |
+| A published usage policy (what AMV may not be used for, including by jobs acting in your name) | In code | `openUsage` (legal.js); `the-usage-policy-says-what-amv-may-not-do` |
 | An outside penetration test | **Owner** | A paid engagement |
 | SOC 2 / ISO 27001 report | **Owner** | An audit firm; months of evidence |
 | Bug bounty | **Owner** | A money decision |

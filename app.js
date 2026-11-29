@@ -31179,6 +31179,7 @@ function setupLanding(){
   on($('ft-btn'),'click',openTerms);
   on($('fc-btn'),'click',openPrivacy);
   on($('fa-btn'),'click',openAccessibility);
+  on($('fu-btn'),'click',openUsage);
   // Fill landing pricing
   /* The landing page is where most pricing decisions actually get made, so
      Teams belongs here too - it was only on a tab you have to sign in to
@@ -31494,7 +31495,8 @@ function renderCk(){
 
    A constant, bumped by hand when the text below materially changes - which is
    the only thing an effective date can honestly mean. */
-const LEGAL_EFFECTIVE = '2026-11-24';
+/* Nov 29: the Terms' section 3 now points to the Usage Policy. */
+const LEGAL_EFFECTIVE = '2026-11-29';
 /* The Privacy Policy's own date, since Nov 29: it changed (legal bases, the
    full list of rights, security data and security email, and a corrected
    statement about how passwords are hashed) while the Terms did not, and one
@@ -31533,7 +31535,8 @@ function _legalOpen(name, title){
 function openTerms(){ _legalOpen('openTerms', 'Terms of Service'); }
 function openPrivacy(){ _legalOpen('openPrivacy', 'Privacy Policy'); }
 function openAccessibility(){ _legalOpen('openAccessibility', 'Accessibility'); }
-try{ window.openTerms=openTerms; window.openPrivacy=openPrivacy; window.openAccessibility=openAccessibility; }catch(e){}
+function openUsage(){ _legalOpen('openUsage', 'Usage Policy'); }
+try{ window.openTerms=openTerms; window.openPrivacy=openPrivacy; window.openAccessibility=openAccessibility; window.openUsage=openUsage; }catch(e){}
 
 /* -- Auth modal -- */
 function openAuth(mode){
