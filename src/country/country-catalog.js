@@ -1731,10 +1731,12 @@ async function ccSearchServices(q){
   const words = _ccFindToks(q);
   if(!String(q || '').trim()){ box.innerHTML = ''; return; }
   const head = '<div class="ss2"><h3>' + escH(T('Services in every country')) + '</h3>';
-  box.innerHTML = head + '<p class="int-none" role="status">' + escH(T('Searching every country…')) + '</p></div>';
+  /* One line in place of the list: searching, could not, or nothing found. */
+  const note = (msg) => { box.innerHTML = head + '<p class="int-none" role="status">' + escH(msg) + '</p></div>'; };
+  note(T('Searching every country…'));
   const ids = words.length ? await _ccFindIds(words) : [];
   if(tok !== _ccSearchTok || !box.isConnected) return;
-  if(ids === null){ box.innerHTML = head + '<p class="int-none" role="status">' + escH(T('Could not search every country. Try again.')) + '</p></div>'; return; }
+  if(ids === null){ note(T('Could not search every country. Try again.')); return; }
   const flag = (cc) => { const r = (typeof _cwCountryRow === 'function') ? _cwCountryRow(cc) : null; return r ? r[2] : cc; };
   const where = (x) => x.cc.slice(0, 4).map(flag).join(' ') + (x.cc.length > 4 ? ' +' + (x.cc.length - 4) : '');
   const row = (x) => `<div class="int-card cc-svc" data-cc="${escH(x.kind)}">
@@ -1745,7 +1747,7 @@ async function ccSearchServices(q){
   /* Sixty drawn; See the remaining reads the next sixty's rows. */
   let n = 60, read = 0, shown = [];
   const paint = async () => {
-    if(!ids.length){ box.innerHTML = head + '<p class="int-none">' + escH(T('No country’s services match that.')) + '</p></div>'; return; }
+    if(!ids.length){ note(T('No country’s services match that.')); return; }
     const next = ids.slice(read, n); read = Math.max(read, Math.min(n, ids.length));
     if(next.length) shown = shown.concat(await _ccFindRows(next));
     if(tok !== _ccSearchTok || !box.isConnected) return;

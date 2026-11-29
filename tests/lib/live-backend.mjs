@@ -296,6 +296,11 @@ export async function bootLive(opts = {}) {
      with nothing to say where it went. Every later navigation of the main
      frame is printed, so the next one names itself. */
   page.on('framenavigated', (f) => { if (f === page.mainFrame()) console.error('[navigated] ' + f.url()); });
+  /* A third time (Nov 28), with no line printed: the evaluate that lost its
+     page threw, the suite exited, and the navigation event never got its
+     turn. The REQUEST for a new document arrives first, so it is printed
+     too - with the frame's address it is leaving. */
+  page.on('request', (r) => { try { if (r.isNavigationRequest() && r.frame() === page.mainFrame()) console.error('[navigating] ' + r.url() + ' (from ' + page.url() + ')'); } catch (e) {} });
   await page.waitForTimeout(700);
   /* The cookie banner covers the sign-up button on a narrow viewport, and
      every case here is about somebody getting to that button. */
