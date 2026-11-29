@@ -726,3 +726,18 @@ the repository.
     there - put `mailto:security@<your domain>` (and, if you have one, a page
     saying what may be tested) in `contact` and rebuild. Its expiry date is
     renewed by every build. A bug bounty, if any, is a money decision.
+26. **Open - let a team require two-step sign-in (Nov 29)**. The business plans
+    of the leading AI companies let a workspace owner require every member to
+    use a second step (an authenticator app or a passkey) or company sign-in.
+    AMV's Team has roles, an audit log and its export, company sign-in (OIDC)
+    and directory provisioning (SCIM), but no such rule: a team owner who
+    requires company sign-in covers their domain, and anyone invited from
+    another address can still sign in with a password alone.
+    Recommendation: a team policy "Require two-step sign-in", enforced on the
+    SERVER at every sign-in and token renewal for a member (not only in the
+    page); a member without a second step is let in only to the screen that
+    sets one up, and the owner sees who has not. Off by default, the owner of
+    the team exempt from nothing. Not the middle option of a banner that
+    "reminds" members: a reminder is not a control, and the account a takeover
+    reaches is the one that ignored it.
+    Not done without the owner's word: it changes who can sign in.
