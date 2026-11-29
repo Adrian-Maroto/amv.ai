@@ -72,8 +72,12 @@ const _COMMON_BASES = new Set([
 
 /* Rows of a keyboard, forwards. Reversed and case-folded where they are used,
    so `mnbvcxz` and `POIUYTREWQ` are the same walk as `zxcvbnm` and `qwerty`. */
+/* And row after row: "qwertyuiopasdfgh" runs off the end of the top row into
+   the next, and is no less a walk for it (found Nov 29, by trying it). */
 const _KEY_WALKS = ['qwertyuiop','asdfghjkl','zxcvbnm','azertyuiop','qwertzuiop',
-                    '1234567890','1qaz2wsx','2wsx3edc','qazwsxedc','1q2w3e4r5t'];
+                    '1234567890','1qaz2wsx','2wsx3edc','qazwsxedc','1q2w3e4r5t',
+                    'qwertyuiopasdfghjklzxcvbnm','azertyuiopqsdfghjklmwxcvbn','qwertzuiopasdfghjklyxcvbnm',
+                    '1234567890qwertyuiop','qazwsxedcrfvtgbyhnujmikolp'];
 
 function _isCommonPassword(pw){
   const p = String(pw||'').toLowerCase();
@@ -167,6 +171,15 @@ function _passwordIsPersonal(password, email, name){
    passphrase and far short of a weapon. */
 const PASSWORD_MAX = 512;
 const PASSWORD_MIN = 8;
+function _pwChars(password){ return [...String(password == null ? '' : password)].length; }
+/* ONE SPELLING OF EACH LETTER (NIST SP 800-63B-4 sec. 3.1.1.2: "the verifier
+   SHOULD apply the normalization process for stabilized strings using ...
+   NFC"). "é" can arrive as one code point or as "e" plus an accent, depending
+   on the keyboard and the system - the same password typed on a Mac and on a
+   phone could hash differently and simply not work. New passwords are hashed
+   in NFC and the record says so (pwNfc); a record from before is checked as it
+   was typed, then in NFC, and rewritten in NFC at its next sign-in. */
+function _pwNorm(password){ try{ return String(password == null ? '' : password).normalize('NFC'); }catch(e){ return String(password == null ? '' : password); } }
 function _passwordTooLong(password){
   if(String(password == null ? '' : password).length <= PASSWORD_MAX) return null;
   return { error:'That password is longer than ' + PASSWORD_MAX + ' characters, which AMV does not accept. Use a shorter one - length past this point adds nothing.',
@@ -223,7 +236,11 @@ function _passwordProblem(password, acct){
     return { error:'That password is one of the most commonly guessed ones, so it would not protect the account. Please choose another.',
              code:'password_too_common' };
   const min = _passwordMinFor(acct);
-  if(String(password == null ? '' : password).length < min)
+  /* Counted in characters, not in the UTF-16 units a JavaScript length counts:
+     NIST SP 800-63B-4 sec. 3.1.1.2, "each Unicode code point SHALL be counted
+     as a single character". By .length, eight emoji were sixteen and passed a
+     fifteen-character minimum with half of it. */
+  if(_pwChars(password) < min)
     return { error: 'Use at least ' + min + ' characters - a short phrase you will remember works well.', code:'password_too_short', min };
   return null;
 }
@@ -294,17 +311,30 @@ async function _pepperFor(env, fp){
    _pwApply, which also REMOVES a stale pwPep when no pepper is set, so a
    record can never claim a key its hash was not made with. */
 async function _pwRecord(env, password, salt){
-  const h = await _hashPassword(password, salt, PBKDF2_ITERATIONS);
+  const h = await _hashPassword(_pwNorm(password), salt, PBKDF2_ITERATIONS);
   const pep = String((env && env.PASSWORD_PEPPER) || '');
-  if(!pep) return { pwHash: h, pwIter: PBKDF2_ITERATIONS, pwAlgo: 'pbkdf2-sha256' };
-  return { pwHash: await _pepperWrap(pep, h), pwIter: PBKDF2_ITERATIONS, pwAlgo: 'pbkdf2-sha256+hmac', pwPep: await _pepperFp(pep) };
+  if(!pep) return { pwHash: h, pwIter: PBKDF2_ITERATIONS, pwAlgo: 'pbkdf2-sha256', pwNfc: 1 };
+  return { pwHash: await _pepperWrap(pep, h), pwIter: PBKDF2_ITERATIONS, pwAlgo: 'pbkdf2-sha256+hmac', pwPep: await _pepperFp(pep), pwNfc: 1 };
 }
 function _pwApply(rec, r){
   rec.pwHash = r.pwHash; rec.pwIter = r.pwIter; rec.pwAlgo = r.pwAlgo;
   if(r.pwPep) rec.pwPep = r.pwPep; else delete rec.pwPep;
+  if(r.pwNfc) rec.pwNfc = 1; else delete rec.pwNfc;
   return rec;
 }
 async function _pwMatches(env, acct, password){
+  if(acct && acct.pwNfc) return _pwMatchesAs(env, acct, _pwNorm(password));
+  /* A record from before NFC was hashed as it was typed, which could have been
+     either spelling. So: as typed now, then each of the two forms that differs
+     from it - at most three tries, and only for a password with an accented
+     letter on a record not yet rewritten. */
+  const raw = String(password == null ? '' : password);
+  const tries = [raw];
+  for(const f of ['NFC', 'NFD']){ let v = raw; try{ v = raw.normalize(f); }catch(e){ /* a runtime without normalize: the raw form is tried */ } if(!tries.includes(v)) tries.push(v); }
+  for(const t of tries) if(await _pwMatchesAs(env, acct, t)) return true;
+  return false;
+}
+async function _pwMatchesAs(env, acct, password){
   const h = await _hashPassword(password, acct.salt, acct.pwIter || 100000);
   let cand = h;
   if(acct.pwPep){
@@ -320,6 +350,7 @@ async function _pwMatches(env, acct, password){
 }
 async function _pwNeedsUpgrade(env, acct){
   if((acct.pwIter || 100000) < PBKDF2_ITERATIONS) return true;
+  if(!acct.pwNfc) return true;
   const pep = String((env && env.PASSWORD_PEPPER) || '');
   return !!pep && acct.pwPep !== await _pepperFp(pep);
 }

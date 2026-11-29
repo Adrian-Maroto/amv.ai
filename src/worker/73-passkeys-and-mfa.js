@@ -383,7 +383,7 @@ async function _stepUp(env, request, user, proof){
   } else if(typeof p.totp === 'string' && f.totp){
     if(await _totpSpend(env, em, p.totp)) return null;
   } else if(typeof p.recovery === 'string' && f.recoveryLeft){
-    if(await _recoverySpend(env, em, p.recovery)) return null;
+    if(await _recoverySpend(env, em, p.recovery, request)) return null;
   } else if(p.passkey && f.passkeys){
     const site = _pkSite(env);
     if(site){
@@ -729,15 +729,21 @@ async function _totpSpend(env, email, code){
   });
   return !(r && r.error);
 }
-async function _recoverySpend(env, email, code){
+async function _recoverySpend(env, email, code, request){
   const h = await _recoveryHash(code);
-  let hit = false;
+  let hit = false, left = 0;
   const r = await _withAcct(env, email, (a) => {
     const list = a && Array.isArray(a.recovery) ? a.recovery : [];
     if(!list.includes(h)) return { error: 'no', status: 403 };
-    a.recovery = list.filter(x => x !== h); hit = true;
+    a.recovery = list.filter(x => x !== h); hit = true; left = a.recovery.length;
   });
-  if(hit && !(r && r.error)){ audit(env, 'recovery_code_used', { email }); return true; }
+  if(hit && !(r && r.error)){
+    audit(env, 'recovery_code_used', { email });
+    /* NIST 800-63B-4 sec. 4.2.1.1: a used recovery code is spent, and its use
+       is an account recovery the owner is told about. */
+    await _userEvent(env, request || null, email, 'recovery_code_used', { count: left });
+    return true;
+  }
   return false;
 }
 
@@ -873,7 +879,7 @@ async function authLoginMfa(request, env){
   if(r && r.error) return json(r.error === 'too_many' ? { error: 'Too many tries. Sign in again.', code: 'mfa_locked' }
                                                     : { error: 'That sign-in has expired. Sign in again.', code: 'mfa_expired' }, r.status);
   const em = rec.email;
-  const ok = typeof body.recovery === 'string' ? await _recoverySpend(env, em, body.recovery)
+  const ok = typeof body.recovery === 'string' ? await _recoverySpend(env, em, body.recovery, request)
            : await _totpSpend(env, em, String(body.code || ''));
   if(!ok){ audit(env, 'auth_fail', { email: em, reason: 'mfa_wrong' }); return json(FAIL, 401); }
   try{ await env.AMV_KV.delete('mfachal:' + id); }catch(e){ /* cleanup of a record already spent or fenced; it expires or is retried on its own */ }

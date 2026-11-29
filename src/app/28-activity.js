@@ -33,6 +33,10 @@ const ACT_LABEL = {
   mfa_on:                 ['Two-step sign-in was turned on', ''],
   mfa_off:                ['Two-step sign-in was turned off', 'warn'],
   recovery_codes_new:     ['New recovery codes were made', 'warn'],
+  /* Toned: a recovery code is how somebody gets in without the authenticator,
+     and a reset somebody else made is a change the owner did not make. */
+  recovery_code_used:     ['A recovery code was used to sign in', 'warn'],
+  password_reset_admin:   ['AMV support reset your password', 'warn'],
   plan_changed:           ['Plan changed', ''],
   /* Toned, because on a compromised account this is how somebody quietly ends
      a subscription - and the person it belongs to finds out when their plan
@@ -148,7 +152,7 @@ function _actPaint(host, d){
     (rows ? '<div class="act-rows">'+rows+'</div>'
           : '<div class="act-off">Nothing recorded yet. Sign-ins, password changes and plan changes will appear here.</div>')+
     '<div class="act-actions">'+
-      '<button class="btn bd2" id="act-signout-all" type="button">Sign out of all devices</button>'+
+      '<button class="btn bd2" id="act-signout-all" type="button">Sign out everywhere</button>'+
       '<button class="btn bs" id="act-export" type="button">Download this log</button>'+
     '</div>'+
     '<div class="act-say" id="act-say" role="status" aria-live="polite"></div>'+

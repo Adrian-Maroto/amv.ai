@@ -89,6 +89,16 @@ async function _userEvent(env, request, email, kind, detail, opts) {
     if (list.length > ACTIVITY_MAX_EVENTS) list = list.slice(-ACTIVITY_MAX_EVENTS);
     await env.AMV_KV.put(key, JSON.stringify(list), { expirationTtl: ACTIVITY_TTL_S });
   } catch (e) { /* never let logging break the thing being logged */ }
+  /* A change to how the account is protected is also mailed to its owner
+     (88-security-notices.js) - after the record, and whether or not the
+     record could be written, since the list is not where an owner finds out. */
+  if (SECURITY_NOTICE_KINDS.has(kind)) {
+    const em = String(email || '').toLowerCase();
+    const cf = (request && request.cf) || {};
+    const ev = { at: Date.now(), kind, dev: _deviceLabel(request) || '', country: cf.country ? String(cf.country).slice(0, 2) : '' };
+    if (detail && detail.count != null) ev.count = String(detail.count).slice(0, 4);
+    if (em) await _securityNotice(env, request, em, ev);
+  }
 }
 
 /* GET /v1/activity -> the account's own security history, newest first. */

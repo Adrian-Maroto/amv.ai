@@ -16520,3 +16520,23 @@ fix was to make the work smaller rather than raise the number: each letter
 now searches only what the previous letter found. Rule: set a tripwire
 against the slowest machine that runs it. Read CI's own measurement (a
 failing run prints every value) before calling a budget generous.
+
+## 684
+**Nov 29 - the activity list was not a notice, and two rules hid inside "it counts characters".**
+Read against NIST SP 800-63B-4 (final, July 2025) clause by clause, signing
+in met nearly every rule, and broke three. A password change, two-step
+turned off, a passkey added, new recovery codes, a recovery code used, and
+an operator's reset of somebody's password were recorded only on the
+account's own activity list - which, after a takeover, is read by whoever
+took it. The standard says these are mailed (sec. 4.6), with what to do if
+it was not you and how to reach the service; now they are, from
+`_userEvent`, the one place they are all recorded, and the operator's reset
+is recorded at all. The minimum length was `.length`, so eight emoji passed
+fifteen; it is counted in code points now. And nothing normalised, so "é"
+typed as one character on one keyboard and as two on another were two
+passwords: NFC now, with an older record tried as typed, in NFC and in NFD,
+and rewritten at its next sign-in. The NFD case was found only because a
+mutation survived and the test written to kill it failed on the real code.
+Rules: an event log the attacker can read is not a notification; count
+characters with `[...s].length`; and when a mutation survives, write the
+test first and run it unmutated - it may be the bug.

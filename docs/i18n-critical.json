@@ -343,6 +343,25 @@
    "ko": "0c9ccf43048a",
    "ta": "25d286526296"
   },
+  "A recovery code was used to sign in": {
+   "es": "7e92d46e8cfe",
+   "zh": "c43b2cf92e5c",
+   "hi": "15c82f52ff70",
+   "ar": "f4df4fa60d08",
+   "pt": "06624b0f3990",
+   "fr": "e867dfa446a9",
+   "de": "8259da86e122",
+   "ja": "428c44d73e9c",
+   "ru": "ba2539ddb444",
+   "id": "362950c7f2c1",
+   "bn": "e06a1fd4fc9e",
+   "ur": "97a34281e528",
+   "tr": "22b7e01fceac",
+   "vi": "7441308a13a1",
+   "it": "a9e6c06df628",
+   "ko": "2d46ba12b0f5",
+   "ta": "f4b2cec4daae"
+  },
   "A single button, card or form": {
    "es": "6a80b13a75b7",
    "zh": "6dcc5ee5d34c",
@@ -380,6 +399,25 @@
    "it": "ed15dd022ae1",
    "ko": "0cb04cc8fb2c",
    "ta": "65c72741498b"
+  },
+  "AMV support reset your password": {
+   "es": "be8eebf248d3",
+   "zh": "bccbe9dc89a4",
+   "hi": "c4f36b537d8b",
+   "ar": "b02563b0fea0",
+   "pt": "9574d1d15564",
+   "fr": "7b4c8bdc68f0",
+   "de": "8a608a5a8879",
+   "ja": "0ffeea9e06ac",
+   "ru": "bddb8dd0d670",
+   "id": "f647254968b1",
+   "bn": "3323ac0f934c",
+   "ur": "474baedb4b44",
+   "tr": "2e897f23761c",
+   "vi": "b3cb070ad317",
+   "it": "77d289451351",
+   "ko": "d69ccca1e75b",
+   "ta": "011658d4a87b"
   },
   "AMV works with the mail providers of {0}+ countries over IMAP. Your password is encrypted on AMV’s server and never sent back to this browser.": {
    "es": "f33020797622",

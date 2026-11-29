@@ -5385,7 +5385,7 @@ async function doSignupForm() {
   /* 15, as the server checks (owner decision #43): a password with nothing
      else guarding the account. The server is the one that decides; this
      only saves a round trip. */
-  if(!pw||pw.length<15){showAuthErr(T('Use at least 15 characters - a short phrase you will remember works well.'));return;}
+  if(!pw||[...pw].length<15){showAuthErr(T('Use at least 15 characters - a short phrase you will remember works well.'));return;}
   const existing=findAccount(em);
   if(existing){
     const how = existing.provider==='google' ? 'Google' : 'email';
@@ -5862,7 +5862,7 @@ async function _forgotSave(){
   /* The server decides the rest (8, with the most-guessed passwords
      refused) and says which. */
   const _min = +(_RESET && _RESET.min) || 8;
-  if(pw.length < _min){ _forgotMsg(T('Use at least {0} characters - a short phrase you will remember works well.').replace('{0}', _min)); return; }
+  if([...pw].length < _min){ _forgotMsg(T('Use at least {0} characters - a short phrase you will remember works well.').replace('{0}', _min)); return; }
   if(pw !== pw2){ _forgotMsg('Those passwords don\u2019t match.'); return; }
 
   const btn = $('fp-save');
@@ -43042,6 +43042,10 @@ const ACT_LABEL = {
   mfa_on:                 ['Two-step sign-in was turned on', ''],
   mfa_off:                ['Two-step sign-in was turned off', 'warn'],
   recovery_codes_new:     ['New recovery codes were made', 'warn'],
+  /* Toned: a recovery code is how somebody gets in without the authenticator,
+     and a reset somebody else made is a change the owner did not make. */
+  recovery_code_used:     ['A recovery code was used to sign in', 'warn'],
+  password_reset_admin:   ['AMV support reset your password', 'warn'],
   plan_changed:           ['Plan changed', ''],
   /* Toned, because on a compromised account this is how somebody quietly ends
      a subscription - and the person it belongs to finds out when their plan
@@ -43157,7 +43161,7 @@ function _actPaint(host, d){
     (rows ? '<div class="act-rows">'+rows+'</div>'
           : '<div class="act-off">Nothing recorded yet. Sign-ins, password changes and plan changes will appear here.</div>')+
     '<div class="act-actions">'+
-      '<button class="btn bd2" id="act-signout-all" type="button">Sign out of all devices</button>'+
+      '<button class="btn bd2" id="act-signout-all" type="button">Sign out everywhere</button>'+
       '<button class="btn bs" id="act-export" type="button">Download this log</button>'+
     '</div>'+
     '<div class="act-say" id="act-say" role="status" aria-live="polite"></div>'+

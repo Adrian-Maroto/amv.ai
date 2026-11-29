@@ -8814,5 +8814,43 @@
   "bn": "সব দেশে খোঁজা যায়নি। আবার চেষ্টা করুন।",
   "ur": "تمام ممالک میں تلاش نہیں ہو سکی۔ دوبارہ کوشش کریں۔",
   "ta": "எல்லா நாடுகளிலும் தேட முடியவில்லை. மீண்டும் முயலவும்."
+ },
+ "AMV support reset your password": {
+  "es": "El soporte de AMV restableció tu contraseña",
+  "zh": "AMV 支持团队重置了你的密码",
+  "hi": "AMV सहायता टीम ने आपका पासवर्ड रीसेट किया",
+  "ar": "قام دعم AMV بإعادة تعيين كلمة المرور الخاصة بك",
+  "pt": "O suporte do AMV redefiniu sua senha",
+  "fr": "L’assistance AMV a réinitialisé votre mot de passe",
+  "de": "Der AMV-Support hat dein Passwort zurückgesetzt",
+  "ja": "AMV サポートがパスワードをリセットしました",
+  "ru": "Служба поддержки AMV сбросила ваш пароль",
+  "id": "Dukungan AMV mengatur ulang kata sandi Anda",
+  "bn": "AMV সহায়তা দল আপনার পাসওয়ার্ড রিসেট করেছে",
+  "ur": "AMV سپورٹ نے آپ کا پاس ورڈ ری سیٹ کر دیا",
+  "tr": "AMV destek ekibi şifrenizi sıfırladı",
+  "vi": "Bộ phận hỗ trợ AMV đã đặt lại mật khẩu của bạn",
+  "it": "L’assistenza AMV ha reimpostato la tua password",
+  "ko": "AMV 지원팀이 비밀번호를 재설정했습니다",
+  "ta": "AMV ஆதரவுக் குழு உங்கள் கடவுச்சொல்லை மீட்டமைத்தது"
+ },
+ "A recovery code was used to sign in": {
+  "es": "Se usó un código de recuperación para iniciar sesión",
+  "zh": "有人使用恢复码登录了",
+  "hi": "साइन इन करने के लिए एक रिकवरी कोड इस्तेमाल किया गया",
+  "ar": "تم استخدام رمز استرداد لتسجيل الدخول",
+  "pt": "Um código de recuperação foi usado para entrar",
+  "fr": "Un code de récupération a été utilisé pour se connecter",
+  "de": "Ein Wiederherstellungscode wurde zur Anmeldung verwendet",
+  "ja": "サインインに復旧コードが使われました",
+  "ru": "Для входа использован код восстановления",
+  "id": "Kode pemulihan digunakan untuk masuk",
+  "bn": "সাইন ইন করতে একটি রিকভারি কোড ব্যবহার করা হয়েছে",
+  "ur": "سائن اِن کے لیے ایک ریکوری کوڈ استعمال کیا گیا",
+  "tr": "Giriş yapmak için bir kurtarma kodu kullanıldı",
+  "vi": "Một mã khôi phục đã được dùng để đăng nhập",
+  "it": "È stato usato un codice di recupero per accedere",
+  "ko": "로그인에 복구 코드가 사용되었습니다",
+  "ta": "உள்நுழைய ஒரு மீட்புக் குறியீடு பயன்படுத்தப்பட்டது"
  }
 }

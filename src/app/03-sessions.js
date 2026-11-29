@@ -663,7 +663,7 @@ async function doSignupForm() {
   /* 15, as the server checks (owner decision #43): a password with nothing
      else guarding the account. The server is the one that decides; this
      only saves a round trip. */
-  if(!pw||pw.length<15){showAuthErr(T('Use at least 15 characters - a short phrase you will remember works well.'));return;}
+  if(!pw||[...pw].length<15){showAuthErr(T('Use at least 15 characters - a short phrase you will remember works well.'));return;}
   const existing=findAccount(em);
   if(existing){
     const how = existing.provider==='google' ? 'Google' : 'email';
@@ -1140,7 +1140,7 @@ async function _forgotSave(){
   /* The server decides the rest (8, with the most-guessed passwords
      refused) and says which. */
   const _min = +(_RESET && _RESET.min) || 8;
-  if(pw.length < _min){ _forgotMsg(T('Use at least {0} characters - a short phrase you will remember works well.').replace('{0}', _min)); return; }
+  if([...pw].length < _min){ _forgotMsg(T('Use at least {0} characters - a short phrase you will remember works well.').replace('{0}', _min)); return; }
   if(pw !== pw2){ _forgotMsg('Those passwords don\u2019t match.'); return; }
 
   const btn = $('fp-save');

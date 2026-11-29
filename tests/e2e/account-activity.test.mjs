@@ -63,7 +63,7 @@ section('Signing out of this device says it leaves the others alone');
   const txt = await paneText();
   ok(/Sign out of this device/.test(txt), 'the per-device sign-out is still there');
   ok(/other devices signed in/i.test(txt), 'and now states its real scope, which it did not honour before');
-  ok(/Sign out of all devices/.test(txt), 'and the everywhere button exists for when it is needed');
+  ok(/Sign out everywhere/.test(txt), 'and the everywhere button exists for when it is needed');
 }
 
 section('Signing out everywhere is confirmed, and honest about failing');

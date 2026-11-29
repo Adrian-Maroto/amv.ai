@@ -287,6 +287,9 @@ async function authAdminReset(request, env){
   }
   const _revoked = await _revokeOrSay(env, email, 'password_reset_admin');
   audit(env, 'password_reset_admin', { email, sessionsRevoked: _revoked });
+  /* The person whose password it was is told - by their own activity list and
+     by mail. A reset somebody else made is the one they most need to hear of. */
+  await _userEvent(env, request, email, 'password_reset_admin');
   return json({ ok:true, sessionsRevoked: _revoked,
     note: _revoked ? undefined : 'The password was changed, but existing sessions could not be signed out. Sign out everywhere again once storage recovers.' });
 }
