@@ -223,6 +223,55 @@ section('A sign-in from a device and country the account has not used is mailed 
   globalThis.fetch = realFetch;
 }
 
+section('Deleting the account sends one last email, and it leaves nothing behind');
+{
+  const sent = [];
+  let down = false;
+  const realFetch = globalThis.fetch;
+  globalThis.fetch = async (url, opts) => {
+    if (/api\.resend\.com/.test(String(url))) {
+      if (down) return new Response('{"message":"busy"}', { status: 503 });
+      sent.push(JSON.parse(String(opts.body))); return new Response('{"id":"em"}', { status: 200 });
+    }
+    return realFetch(url, opts);
+  };
+  env.EMAIL_API_KEY = 'em-key'; env.RESET_EMAIL_FROM = 'AMV <no-reply@amv.test>';
+  const leave = async (em, pw) => {
+    const s1 = await signup(em, pw);
+    const tok = s1.d.token;
+    sent.length = 0;
+    return call('/auth/delete', { password: pw }, tok);
+  };
+  const em = 'leaving@example.com';
+  const r = await leave(em, 'a phrase for leaving 77');
+  const bye = sent.filter(x => (x.to || []).includes(em));
+  ok(r.status === 200 && bye.length === 1 && /account was deleted/i.test(bye[0].subject), 'the account goes, and its owner is told', [r.status, sent.map(x => x.subject)]);
+  ok(bye[0] && /cannot be restored/.test(bye[0].text) && /change the password of this email address/.test(bye[0].text),
+     'saying what to do if it was not them - not a password reset an account that is gone cannot use', bye[0] && bye[0].text);
+  ok(bye[0] && !/Forgot password\?|Sign out everywhere/.test(bye[0].text) && !/href="https:\/\/amv\.test/.test(bye[0].html || ''),
+     'and no button into an account that no longer exists', true);
+  /* tokepoch: stays on purpose (erasure-covers-every-key): a bare revocation
+     number that keeps every token issued before the deletion dead. */
+  const left = (e) => [...m.keys()].filter(k => k.includes(e) && !k.startsWith('tokepoch:'));
+  ok(left(em).length === 0, 'nothing in the store names them afterwards - no new activity record', left(em));
+  /* The provider is down: the farewell is not queued, because a queued copy
+     would be a stored record naming somebody just erased. */
+  down = true;
+  const em2 = 'leaving.too@example.com';
+  const s2 = await signup(em2, 'another phrase for leaving 78');
+  const r2 = await call('/auth/delete', { password: 'another phrase for leaving 78' }, s2.d.token);
+  down = false;
+  ok(r2.status === 200, 'with the mail provider down, the deletion still completes', r2.status);
+  ok(left(em2).length === 0 && ![...m.keys()].some(k => k.startsWith('outbox:')), 'and no queued email is left holding their address', left(em2));
+  /* A wrong password deletes nothing and mails nothing. */
+  const em3 = 'staying@example.com';
+  const s3 = await signup(em3, 'a phrase for staying 79');
+  sent.length = 0;
+  const r3 = await call('/auth/delete', { password: 'not the phrase 00000' }, s3.d.token);
+  ok(r3.status !== 200 && !sent.some(x => /deleted/i.test(x.subject)), 'a refused deletion sends no farewell', [r3.status, sent.map(x => x.subject)]);
+  globalThis.fetch = realFetch;
+}
+
 section('4.6 - every kind, in every language, reads as a whole sentence');
 {
   const bad = [];
@@ -240,7 +289,8 @@ section('4.6 - every kind, in every language, reads as a whole sentence');
   /* Every kind that is mailed is also named on the activity screen. */
   const app = readFileSync(join(ROOT, 'app.js'), 'utf8');
   /* new_sign_in is not an event of its own: it is a signed_in, which has its label. */
-  const missing = [...W.SECURITY_NOTICE_KINDS].map(k => k === 'new_sign_in' ? 'signed_in' : k).filter(k => !new RegExp('\\b' + k + ':\\s*\\[').test(app));
+  /* account_deleted is mailed after the account - and its activity screen - are gone. */
+  const missing = [...W.SECURITY_NOTICE_KINDS].filter(k => k !== 'account_deleted').map(k => k === 'new_sign_in' ? 'signed_in' : k).filter(k => !new RegExp('\\b' + k + ':\\s*\\[').test(app));
   ok(missing.length === 0, 'and each has a label on the activity screen', missing);
 }
 

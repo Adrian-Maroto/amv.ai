@@ -1370,7 +1370,21 @@ async function authDeleteAccount(request, env) {
       code: 'payout_pending', count: held.length, amountUSD: total,
     }, 409);
   }
-  return _eraseAccount(env, email);
+  const res = await _eraseAccount(env, email);
+  /* ONE LAST EMAIL, AFTER THE ACCOUNT IS GONE: "your account was deleted".
+     A takeover that ends in deletion otherwise leaves the owner to find out
+     by trying to sign in. Only when the erasure finished (an incomplete one
+     already says so on screen and is finished by the cron), only here where
+     the person asked for it, and through a class that is never queued, so
+     the mail itself leaves nothing behind that names them. Sent directly,
+     not through _userEvent, which would write a new activity record for an
+     account that has just been erased. */
+  if (res && res.status === 200) {
+    const cf = request.cf || {};
+    try { await _securityNotice(env, request, email, { at: Date.now(), kind: 'account_deleted', dev: _deviceLabel(request) || '', country: cf.country ? String(cf.country).slice(0, 2) : '' }); }
+    catch (e) { audit(env, 'farewell_failed', { error: String((e && e.message) || e).slice(0, 120) }); }
+  }
+  return res;
 }
 
 /* AN ERASURE THAT DID NOT FINISH IS FINISHED BY AMV, NOT BY HAND (Nov 3 audit

@@ -914,6 +914,11 @@ const EMAIL_DAY_CAP = {
      budget, and leave the owner unable to receive a reset code - and every
      notice after that would be the one that never arrives. */
   notice:   20,
+  /* The one mail sent after an account is deleted: "your account was deleted".
+     Never queued (it is not in EMAIL_OUTBOX_CLASSES), because a queued copy
+     is a stored record naming somebody who has just been erased - if the
+     provider cannot take it now, it is not sent, and that is audited. */
+  farewell:  2,
   owner:    14,   // the operator's own digests
   message:  25,   // somebody messaged you on the marketplace
   task:     25,   // work landed on you in a team
@@ -923,7 +928,7 @@ const EMAIL_DAY_CAP = {
   signin:   10,   // sign-in and sign-up codes: a person needs a few, a stranger's inbox none
   other:    25,
 };
-const EMAIL_SENDS_WITHOUT_A_COUNTER = { security: true, notice: true, owner: true };
+const EMAIL_SENDS_WITHOUT_A_COUNTER = { security: true, notice: true, owner: true, farewell: true };
 
 async function _emailBudgetOk(env, cls, to) {
   const cap = EMAIL_DAY_CAP[cls] || EMAIL_DAY_CAP.other;
@@ -953,6 +958,7 @@ async function _emailBudgetOk(env, cls, to) {
    wrong. */
 const _sendEmail_security = (env, ...a) => _sendEmailAs(env, 'security', a);
 const _sendEmail_notice   = (env, ...a) => _sendEmailAs(env, 'notice',   a);
+const _sendEmail_farewell = (env, ...a) => _sendEmailAs(env, 'farewell', a);
 const _sendEmail_message  = (env, ...a) => _sendEmailAs(env, 'message',  a);
 const _sendEmail_task     = (env, ...a) => _sendEmailAs(env, 'task',     a);
 function _sendEmailAs(env, cls, [to, subject, html, text]) {

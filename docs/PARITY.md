@@ -21,6 +21,7 @@ the same commit.
 | Passkeys, authenticator app (no code accepted twice), recovery codes | In code | `73-passkeys-and-mfa.js`; `a-passkey-or-a-second-step-guards-the-account` |
 | Security emails when protection changes, in the reader's language | In code | `88-security-notices.js`; same standard suite |
 | An email when the account is signed into from a device and country it has not used (judged from the activity log; no history, no mail) | In code | `_userEvent` (45-abuse-and-activity.js); `signing-in-meets-the-published-standard` |
+| One last email when the account is deleted, never queued so it leaves no record naming the person | In code | `authDeleteAccount` (31-sign-in-codes.js), class `farewell`; `signing-in-meets-the-published-standard` |
 | Every signed-in device listed; sign out one or all | In code | `41-signed-tokens.js`; `where-you-are-signed-in` |
 | Company sign-in (OpenID Connect, domain proved by DNS) | In code | `11-company-sign-in.js` |
 | Provisioning from a company directory (SCIM) | In code | `71-scim.js` |

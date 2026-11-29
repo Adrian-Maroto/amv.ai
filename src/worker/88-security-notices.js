@@ -22,7 +22,8 @@
    the change itself has already happened and must not be undone by mail.
    ════════════════════════════════════════════════════════════════════════ */
 const SECURITY_NOTICE_KINDS = new Set(['password_changed', 'password_reset_admin', 'mfa_on', 'mfa_off',
-  'passkey_added', 'passkey_removed', 'recovery_codes_new', 'recovery_code_used', 'phone_changed', 'new_sign_in']);
+  'passkey_added', 'passkey_removed', 'recovery_codes_new', 'recovery_code_used', 'phone_changed', 'new_sign_in',
+  'account_deleted']);
 const SECURITY_WORDS = {
  "sec.subject": {
   "en": "AMV security alert: {title}",
@@ -243,6 +244,66 @@ const SECURITY_WORDS = {
   "it": "Nuovo accesso al tuo account",
   "ko": "계정에 새로운 로그인",
   "ta": "உங்கள் கணக்கில் புதிய உள்நுழைவு"
+ },
+ "sec.account_deleted": {
+  "en": "Your AMV account was deleted",
+  "es": "Se eliminó tu cuenta de AMV",
+  "zh": "你的 AMV 账户已被删除",
+  "hi": "आपका AMV खाता हटा दिया गया",
+  "ar": "تم حذف حسابك في AMV",
+  "pt": "Sua conta do AMV foi excluída",
+  "fr": "Votre compte AMV a été supprimé",
+  "de": "Dein AMV-Konto wurde gelöscht",
+  "ja": "AMV アカウントが削除されました",
+  "ru": "Ваш аккаунт AMV удалён",
+  "id": "Akun AMV Anda telah dihapus",
+  "bn": "আপনার AMV অ্যাকাউন্ট মুছে ফেলা হয়েছে",
+  "ur": "آپ کا AMV اکاؤنٹ حذف کر دیا گیا",
+  "tr": "AMV hesabınız silindi",
+  "vi": "Tài khoản AMV của bạn đã bị xóa",
+  "it": "Il tuo account AMV è stato eliminato",
+  "ko": "AMV 계정이 삭제되었습니다",
+  "ta": "உங்கள் AMV கணக்கு நீக்கப்பட்டது"
+ },
+ "sec.notyou.deleted": {
+  "en": "If it was not you, someone had access to your account. A deleted account cannot be restored, so tell us at once - and change the password of this email address, because that may be how they got in.",
+  "es": "Si no fuiste tú, alguien tenía acceso a tu cuenta. Una cuenta eliminada no se puede restaurar, así que avísanos de inmediato y cambia la contraseña de esta dirección de correo, porque puede ser por donde entraron.",
+  "zh": "如果不是你本人操作，说明有人能访问你的账户。已删除的账户无法恢复，请立即告诉我们，并更改此邮箱地址的密码，因为对方可能是通过它进入的。",
+  "hi": "अगर यह आप नहीं थे, तो किसी के पास आपके खाते की पहुँच थी। हटाया गया खाता वापस नहीं लाया जा सकता, इसलिए हमें तुरंत बताएँ - और इस ईमेल पते का पासवर्ड बदलें, क्योंकि हो सकता है वे इसी से अंदर आए हों।",
+  "ar": "إذا لم تكن أنت، فقد كان لدى أحدهم وصول إلى حسابك. لا يمكن استعادة حساب محذوف، لذا أخبرنا فورًا - وغيّر كلمة مرور عنوان البريد الإلكتروني هذا، فقد يكون هو طريق دخولهم.",
+  "pt": "Se não foi você, alguém tinha acesso à sua conta. Uma conta excluída não pode ser restaurada, então avise-nos imediatamente - e altere a senha deste endereço de e-mail, porque pode ter sido por ele que entraram.",
+  "fr": "Si ce n’était pas vous, quelqu’un avait accès à votre compte. Un compte supprimé ne peut pas être restauré : prévenez-nous immédiatement, et changez le mot de passe de cette adresse e-mail, car c’est peut-être par là qu’on est entré.",
+  "de": "Wenn du das nicht warst, hatte jemand Zugriff auf dein Konto. Ein gelöschtes Konto lässt sich nicht wiederherstellen – sag uns also sofort Bescheid und ändere das Passwort dieser E-Mail-Adresse, denn vielleicht ist jemand darüber hineingekommen.",
+  "ja": "心当たりがない場合、誰かがあなたのアカウントにアクセスしていました。削除されたアカウントは復元できないため、すぐにお知らせください。また、このメールアドレスのパスワードも変更してください。そこから侵入された可能性があります。",
+  "ru": "Если это были не вы, у кого-то был доступ к вашему аккаунту. Удалённый аккаунт нельзя восстановить, поэтому сразу сообщите нам — и смените пароль этого адреса электронной почты: возможно, вход был через него.",
+  "id": "Jika bukan Anda, seseorang memiliki akses ke akun Anda. Akun yang dihapus tidak dapat dipulihkan, jadi segera beri tahu kami - dan ubah kata sandi alamat email ini, karena mungkin dari situ mereka masuk.",
+  "bn": "যদি এটি আপনি না হন, তবে কেউ আপনার অ্যাকাউন্টে প্রবেশাধিকার পেয়েছিল। মুছে ফেলা অ্যাকাউন্ট ফিরিয়ে আনা যায় না, তাই এখনই আমাদের জানান - এবং এই ইমেল ঠিকানার পাসওয়ার্ড বদলান, কারণ হয়তো এর মাধ্যমেই তারা ঢুকেছে।",
+  "ur": "اگر یہ آپ نہیں تھے تو کسی کو آپ کے اکاؤنٹ تک رسائی حاصل تھی۔ حذف شدہ اکاؤنٹ بحال نہیں ہو سکتا، اس لیے ہمیں فوراً بتائیں - اور اس ای میل پتے کا پاس ورڈ بدلیں، کیونکہ ہو سکتا ہے وہ اسی راستے سے داخل ہوئے ہوں۔",
+  "tr": "Bu siz değilseniz, biri hesabınıza erişmişti. Silinen bir hesap geri getirilemez; bu yüzden bize hemen haber verin ve bu e-posta adresinin parolasını değiştirin, çünkü içeri buradan girmiş olabilirler.",
+  "vi": "Nếu không phải bạn, ai đó đã có quyền truy cập vào tài khoản của bạn. Tài khoản đã xóa không thể khôi phục, vì vậy hãy báo cho chúng tôi ngay - và đổi mật khẩu của địa chỉ email này, vì có thể họ đã vào qua đó.",
+  "it": "Se non sei stato tu, qualcuno aveva accesso al tuo account. Un account eliminato non può essere ripristinato: avvisaci subito e cambia la password di questo indirizzo email, perché potrebbe essere da lì che sono entrati.",
+  "ko": "본인이 아니라면 누군가 계정에 접근할 수 있었던 것입니다. 삭제된 계정은 복원할 수 없으니 즉시 알려 주세요. 그리고 이 이메일 주소의 비밀번호도 변경하세요. 이를 통해 들어왔을 수 있습니다.",
+  "ta": "இது நீங்கள் இல்லையென்றால், யாரோ உங்கள் கணக்கை அணுகியிருந்தார்கள். நீக்கப்பட்ட கணக்கை மீட்டெடுக்க முடியாது, எனவே உடனே எங்களிடம் தெரிவியுங்கள் - மேலும் இந்த மின்னஞ்சல் முகவரியின் கடவுச்சொல்லை மாற்றுங்கள், ஏனெனில் அவர்கள் அதன் வழியாக நுழைந்திருக்கலாம்."
+ },
+ "sec.foot.deleted": {
+  "en": "This is the last email AMV sends to this address, unless you make a new account with it.",
+  "es": "Este es el último correo que AMV envía a esta dirección, salvo que crees una cuenta nueva con ella.",
+  "zh": "这是 AMV 发送到此地址的最后一封邮件，除非你用它创建新账户。",
+  "hi": "यह AMV द्वारा इस पते पर भेजा गया अंतिम ईमेल है, जब तक कि आप इससे नया खाता न बनाएँ।",
+  "ar": "هذه آخر رسالة يرسلها AMV إلى هذا العنوان، ما لم تنشئ به حسابًا جديدًا.",
+  "pt": "Este é o último e-mail que o AMV envia para este endereço, a menos que você crie uma nova conta com ele.",
+  "fr": "C’est le dernier e-mail qu’AMV envoie à cette adresse, sauf si vous créez un nouveau compte avec elle.",
+  "de": "Dies ist die letzte E-Mail, die AMV an diese Adresse sendet – es sei denn, du erstellst damit ein neues Konto.",
+  "ja": "このアドレスで新しいアカウントを作成しない限り、これが AMV からこのアドレスへの最後のメールです。",
+  "ru": "Это последнее письмо от AMV на этот адрес, если только вы не создадите с ним новый аккаунт.",
+  "id": "Ini email terakhir yang dikirim AMV ke alamat ini, kecuali Anda membuat akun baru dengannya.",
+  "bn": "এটি এই ঠিকানায় AMV-এর পাঠানো শেষ ইমেল, যদি না আপনি এটি দিয়ে নতুন অ্যাকাউন্ট খোলেন।",
+  "ur": "یہ AMV کی اس پتے پر بھیجی گئی آخری ای میل ہے، جب تک آپ اس سے نیا اکاؤنٹ نہ بنائیں۔",
+  "tr": "Bu adresle yeni bir hesap açmadığınız sürece bu, AMV'nin bu adrese gönderdiği son e-postadır.",
+  "vi": "Đây là email cuối cùng AMV gửi tới địa chỉ này, trừ khi bạn tạo tài khoản mới bằng nó.",
+  "it": "Questa è l’ultima email che AMV invia a questo indirizzo, a meno che tu non crei un nuovo account con esso.",
+  "ko": "이 주소로 새 계정을 만들지 않는 한, 이것이 AMV가 이 주소로 보내는 마지막 이메일입니다.",
+  "ta": "இந்த முகவரியில் புதிய கணக்கு உருவாக்காத வரை, AMV இந்த முகவரிக்கு அனுப்பும் கடைசி மின்னஞ்சல் இது."
  },
  "sec.old_codes": {
   "en": "Your old recovery codes no longer work.",
@@ -563,7 +624,12 @@ function _securityNoticeMail(env, kind, ev, lang) {
   const extra = [];
   if (kind === 'recovery_codes_new') extra.push(_sw(L, 'sec.old_codes'));
   if (kind === 'recovery_code_used' && ev.count != null && /^\d+$/.test(String(ev.count))) extra.push(_sw(L, 'sec.codes_left', { n: ev.count }));
-  const notyou = _sw(L, 'sec.notyou', { forgot: _sw(L, 'app.forgot'), settings: _sw(L, 'app.settings'), signout: _sw(L, 'app.signout') });
+  /* A deleted account has no password to reset and no Settings to open, so
+     its "if it was not you" says what can still be done; and it offers no
+     button into an account that is gone. */
+  const gone = kind === 'account_deleted';
+  const notyou = gone ? _sw(L, 'sec.notyou.deleted')
+    : _sw(L, 'sec.notyou', { forgot: _sw(L, 'app.forgot'), settings: _sw(L, 'app.settings'), signout: _sw(L, 'app.signout') });
   const support = String(env.SUPPORT_EMAIL || '').trim();
   const help = /^[^\s@<>"]+@[^\s@<>"]+\.[a-z]{2,}$/i.test(support) ? _sw(L, 'sec.help.mail', { support }) : _sw(L, 'sec.help.app', { help: _sw(L, 'app.help') });
   const subject = _sw(L, 'sec.subject', { title });
@@ -571,17 +637,19 @@ function _securityNoticeMail(env, kind, ev, lang) {
   const table = '<table role="presentation" cellpadding="0" cellspacing="0" style="margin:0 0 18px;font-size:13px;color:#333">'
     + facts.map(([k, v]) => '<tr><td style="padding:2px 14px 2px 0;color:#777">' + _escHtml(k) + '</td><td dir="auto">' + _escHtml(v) + '</td></tr>').join('') + '</table>';
   const base = String(env.APP_URL || '').replace(/\/$/, '');
-  const cta = /^https:\/\//.test(base) ? { url: base, label: _sw(L, 'sec.cta') } : null;
+  const cta = !gone && /^https:\/\//.test(base) ? { url: base, label: _sw(L, 'sec.cta') } : null;
+  const foot = _sw(L, gone ? 'sec.foot.deleted' : 'sec.foot');
   const html = _emailShell(title, table + extra.map(t => p(t)).join('') + p(_sw(L, 'sec.you')) + p(notyou, '#15131f') + p(help, '#777'),
-    cta, null, _sw(L, 'sec.foot'), L);
-  const text = [title, '', ...facts.map(([k, v]) => k + ': ' + v), '', ...extra, _sw(L, 'sec.you'), '', notyou, '', help, '', _sw(L, 'sec.foot')].join('\n');
+    cta, null, foot, L);
+  const text = [title, '', ...facts.map(([k, v]) => k + ': ' + v), '', ...extra, _sw(L, 'sec.you'), '', notyou, '', help, '', foot].join('\n');
   return { subject, html, text };
 }
 async function _securityNotice(env, request, email, ev) {
   if (!ev || !SECURITY_NOTICE_KINDS.has(ev.kind)) return false;
   try {
     const m = _securityNoticeMail(env, ev.kind, ev, _emailLang(request, null));
-    const sent = await _sendEmail_notice(env, email, m.subject, m.html, m.text);
+    const sent = ev.kind === 'account_deleted' ? await _sendEmail_farewell(env, email, m.subject, m.html, m.text)
+                                               : await _sendEmail_notice(env, email, m.subject, m.html, m.text);
     if (!sent) audit(env, 'security_notice_not_sent', { email, kind: ev.kind, configured: !!env.EMAIL_API_KEY });
     return !!sent;
   } catch (e) {

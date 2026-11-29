@@ -39,6 +39,7 @@ section('Each item of Article 13 is there');
     ['an answer within a month', /within one month/i],
     ['what is collected for security', /kind of device/i, /country your connection comes from/i, /address of your connection/i],
     ['the security emails', /We email you whenever your password/i],
+    ['the email when the account is deleted', /one last email saying it was deleted/i],
     ['the new sign-in emails, and what they cannot tell apart', /signed into from a kind of device/i, /a second device of the same kind in the same country is not reported/i],
   ];
   for (const [what, ...res] of need) {
