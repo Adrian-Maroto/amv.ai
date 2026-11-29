@@ -67,6 +67,7 @@ the same commit.
 | security.txt (RFC 9116) | In code, **owner** gives the address | `config/security-contact.json`; decision #25 |
 | Strict content security policy, hashed scripts, sandboxed code | In code | `index.html`, `sandbox.html` |
 | Guards measured by breaking them | In code | `docs/TRUST-AUDIT.md` |
+| Anyone can report a public shared page; three reporters hide it pending review | In code | `shareReport` (55-listing-reports.js); `a-shared-page-can-be-reported-by-anyone` |
 | An outside penetration test | **Owner** | A paid engagement |
 | SOC 2 / ISO 27001 report | **Owner** | An audit firm; months of evidence |
 | Bug bounty | **Owner** | A money decision |

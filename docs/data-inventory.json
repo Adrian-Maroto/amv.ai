@@ -1015,6 +1015,13 @@
    "kept": "account lifetime",
    "backup": true,
    "authority": "kv"
+  },
+  "sharereport": {
+   "class": "operational",
+   "holds": "reports about a shared conversation page: reasons, optional notes, one-way hashes of where each came from",
+   "kept": "as abuse handling requires",
+   "backup": true,
+   "authority": "kv"
   }
  },
  "elsewhere": {

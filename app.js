@@ -29777,7 +29777,48 @@ function _reportsPaint(host, d){
     '<div class="rp-total'+(list.length?' hot':'')+'">'+(d.openCount||0)+' open'+
       '<span class="rp-sub2">hidden automatically at '+(d.autoHideAt||3)+' reports from different people</span></div>'+
     (rows||'<div class="fd-empty">Nothing has been reported.</div>')+
-    (d.truncated?'<div class="rp-fine">More reports exist than this screen reads, so this is the busiest part of a longer list.</div>':'');
+    (d.truncated?'<div class="rp-fine">More reports exist than this screen reads, so this is the busiest part of a longer list.</div>':'')+
+    _shareReportsHTML(d);
+  _shareReportsWire(host);
+}
+/* Reported shared conversations (/c/<id>, Nov 29): each with the decision -
+   restore the link, or remove the shared copy. The sharer's own chat is never
+   touched by either. */
+function _shareReportsHTML(d){
+  const list=d.shares||[];
+  const when=(t)=>t?new Date(t).toLocaleDateString():'';
+  return '<h3 style="margin-top:18px">Reported shared pages</h3>'+
+    (list.length?list.map(r=>
+      '<div class="rp-row" data-share="'+escH(r.shareId)+'">'+
+        '<div class="rp-main">'+
+          '<div class="rp-title">'+escH(r.title||r.shareId)+'</div>'+
+          '<div class="rp-sub">/c/'+escH(r.shareId)+' \u00b7 '+escH((r.reasons||[]).join(', '))+' \u00b7 '+escH(when(r.lastAt))+'</div>'+
+          ((r.notes||[]).length?'<div class="rp-note">'+escH(String(r.notes[0]).slice(0,220))+'</div>':'')+
+          '<div style="display:flex;gap:8px;margin-top:6px">'+
+            '<button class="btn bs" type="button" data-share-act="restore">Restore</button>'+
+            '<button class="btn bd2" type="button" data-share-act="remove">Remove</button>'+
+          '</div>'+
+        '</div>'+
+        '<div class="rp-count'+((r.count||0)>=(d.shareHideAt||3)?' hot':'')+'">'+(r.count||0)+'</div>'+
+      '</div>').join(''):'<div class="fd-empty">No shared page has been reported.</div>');
+}
+function _shareReportsWire(host){
+  host.querySelectorAll('[data-share-act]').forEach(b=>on(b,'click',()=>{
+    const row=b.closest('[data-share]'); const id=row&&row.dataset.share; const action=b.dataset.shareAct;
+    const go=async()=>{
+      const base=apiBase()||'';
+      const tok=($('fd-token')&&$('fd-token').value||'').trim()||((typeof _adminToken==='function')?_adminToken():'');
+      b.disabled=true;
+      try{
+        const r=await fetchDeadline(base.replace(/\/$/,'')+'/admin/share-review',{method:'POST',headers:{'Authorization':'Bearer '+tok,'Content-Type':'application/json'},body:JSON.stringify({id,action})},15000);
+        if(!r.ok){ b.disabled=false; toast(r.status===403?'That admin token was rejected.':'That did not go through. Nothing was changed.','error'); return; }
+        toast(action==='remove'?'The shared copy was removed.':'The link works again.','success');
+        _loadReports();
+      }catch(e){ b.disabled=false; toast('Could not reach the backend. Nothing was changed.','error'); }
+    };
+    if(action==='remove') confirmDestructive('Remove this shared page?','The public copy at /c/'+id+' is deleted and its link stops working. The person\u2019s own conversation is not touched.',go,{confirm:'Remove'});
+    else go();
+  }));
 }
 try{ window._loadReports=_loadReports; }catch(e){}
 

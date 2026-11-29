@@ -738,6 +738,11 @@ async function _route(request, env, ctx) {
   if (request.method === 'GET' && path.startsWith('/c/')) {
     return sharePage(request, env, path.slice(3));
   }
+  /* Reporting a shared conversation: a plain form post from that page, no
+     account needed (shareReport, 55-listing-reports.js). */
+  if (request.method === 'POST' && /^\/c\/[a-z0-9]{6,32}\/report$/.test(path)) {
+    return shareReport(request, env, path.slice(3, -'/report'.length));
+  }
 
   /* A game is a public page by design: somebody opens it from a group chat
      with no account and no app. Same treatment as a shared conversation. */
@@ -1106,6 +1111,7 @@ async function _route(request, env, ctx) {
     case '/errors/list':     return errorsList(request, env);
     case '/errors/resolve':  return errorsResolve(request, env);
     case '/admin/reports':     return adminReports(request, env);
+    case '/admin/share-review': return adminShareReview(request, env);
     case '/admin/abuse/list':  return abuseList(request, env);
     case '/admin/abuse/clear': return abuseClear(request, env);
     case '/admin/payouts':       return adminPayouts(request, env);

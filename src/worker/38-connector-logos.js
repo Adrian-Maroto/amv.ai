@@ -389,6 +389,8 @@ async function sharePage(request, env, id){
   if(!SHARE_ID_RE.test(String(id||''))) return notFound('That link is not valid');
   const rec = await DB.get(env, 'share', id);
   if(!rec) return notFound('This conversation is no longer shared');
+  /* Hidden after reports (55-listing-reports.js), until the operator decides. */
+  if(rec.hidden) return notFound('This conversation is being reviewed after reports');
   /* Anything created before this choice existed was created under a promise of
      "not indexed". It keeps that promise: only an explicit true opts in. */
   const listed = rec.listed === true;
@@ -445,6 +447,9 @@ async function sharePage(request, env, id){
     '.t{white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere}' +
     '.foot{margin-top:34px;padding-top:20px;border-top:1px solid #26262b;font-size:13.5px;color:#8a8a92}' +
     '.foot a{color:#5784da}' +
+    '.rep{margin-top:14px}.rep summary{cursor:pointer;color:#5784da;min-height:44px;display:flex;align-items:center}' +
+    '.rep form{display:grid;gap:8px;margin-top:8px;max-width:460px}.rep select,.rep textarea{font:inherit;padding:10px;border-radius:8px;border:1px solid #3a3a40;background:transparent;color:inherit;min-height:44px}' +
+    '.rep button{justify-self:start;min-height:44px;padding:0 18px;border-radius:999px;border:0;background:#5784da;color:#fff;font:inherit;cursor:pointer}' +
     '</style></head><body><div class="wrap">' +
     '<div class="top"><span class="brand">AMV.AI</span>' +
     '<a class="cta" href="' + _shareEsc(base) + '">Try AMV free</a></div>' +
@@ -457,7 +462,20 @@ async function sharePage(request, env, id){
     '<div class="foot">Shared by an AMV user. AMV.AI hosts this page but does not verify or endorse its contents. ' +
     '<a href="' + _shareEsc(base) + '">Try AMV free</a>' +
     (reportTo ? ' &middot; <a href="mailto:' + _shareEsc(reportTo) +
-      '?subject=' + encodeURIComponent('Report shared page ' + id) + '">Report this page</a>' : '') +
+      '?subject=' + encodeURIComponent('Report shared page ' + id) + '">Email AMV</a>' : '') +
+    /* A report needs neither an account nor a script: a plain form that posts
+       to /c/<id>/report (shareReport). */
+    '<details class="rep"><summary>Report this page</summary>' +
+      '<form method="post" action="/c/' + _shareEsc(id) + '/report">' +
+        '<label for="rr">What is wrong with it?</label>' +
+        '<select id="rr" name="reason" required><option value="">Choose one</option>' +
+          '<option value="illegal">Illegal content</option><option value="sexual">Sexual content</option>' +
+          '<option value="harassment">Harassment or hate</option><option value="private">Someone\u2019s private information</option>' +
+          '<option value="scam">A scam or fraud</option><option value="other">Something else</option></select>' +
+        '<label for="rn">Anything else AMV should know (optional)</label>' +
+        '<textarea id="rn" name="note" maxlength="1000" rows="3"></textarea>' +
+        '<button type="submit">Send report</button>' +
+      '</form></details>' +
     '</div>' +
     '</div></body></html>';
 

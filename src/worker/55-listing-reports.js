@@ -147,6 +147,15 @@ async function adminReports(request, env) {
     total: rows.length,
     truncated,
     autoHideAt: REPORT_AUTOHIDE,
+    /* Reported shared conversations, beside the listings (Nov 29). */
+    shares: await (async () => {
+      const sh = await scan(env, 'sharereport', 2000, 'shared page reports');
+      return sh.rows.map(r => r.value || {}).filter(r => (r.status || 'open') === 'open')
+        .sort((a, b) => (b.count || 0) - (a.count || 0) || (b.lastAt || 0) - (a.lastAt || 0)).slice(0, 200)
+        .map(r => ({ shareId: r.shareId, title: r.title, count: r.count || 0, lastAt: r.lastAt || 0,
+          reasons: [...new Set((r.reports || []).map(x => x.reason))], notes: (r.reports || []).map(x => x.note).filter(Boolean).slice(0, 5) }));
+    })(),
+    shareHideAt: SHARE_REPORT_HIDE,
   });
 }
 
@@ -511,3 +520,97 @@ async function marketThreads(request, env) {
                 unreadTotal: withUnread.reduce((n, t) => n + (t.unread ? 1 : 0), 0) });
 }
 
+
+/* ════════════════════════════════════════════════════════════════════════
+   REPORTING A SHARED CONVERSATION (Nov 29).
+
+   A shared page (/c/<id>) is public, and most people who open one are not
+   AMV users - so a report link that needs an account, or that only exists
+   when SUPPORT_EMAIL happens to be set, is no way to report it at all. The
+   page now carries a plain form (no script, no account) that posts here.
+
+   The same rules as a listing report: one per reporter (a one-way hash of the
+   address the report came from, never the address), the operator told, and
+   three different reporters hide the page pending review - hidden, not
+   deleted, so the owner's link comes back with one operator action if the
+   reports were wrong. Answered as a page, because a form post is answered by
+   what the browser shows next. */
+const SHARE_REPORT_REASONS = new Set(['illegal', 'sexual', 'harassment', 'private', 'scam', 'other']);
+const SHARE_REPORT_HIDE = 3;
+function _shareReportPage(status, heading, line) {
+  return new Response('<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">'
+    + '<meta name="robots" content="noindex,nofollow"><title>' + _shareEsc(heading) + ' - AMV.AI</title>'
+    + '<div style="font:15px/1.6 system-ui;padding:60px 24px;max-width:600px;margin:auto;text-align:center">'
+    + '<h1 style="font-size:20px">' + _shareEsc(heading) + '</h1><p style="color:#666">' + _shareEsc(line) + '</p></div>',
+    { status, headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'Cache-Control': 'no-store' } });
+}
+async function shareReport(request, env, id) {
+  if (!SHARE_ID_RE.test(String(id || ''))) return _shareReportPage(404, 'That link is not valid', 'There is nothing at this address to report.');
+  const ip = request.headers.get('CF-Connecting-IP') || 'anon';
+  const lim = await limitAction(env, 'sharereport:' + ip, 5, 30);
+  if (!lim.ok && lim.unavailable) return _shareReportPage(503, 'The report could not be sent', 'AMV could not take reports just now. Please try again in a few minutes.');
+  if (!lim.ok) return _shareReportPage(429, 'Too many reports from here', 'Please wait a little before sending another.');
+  let form = {};
+  const type = String(request.headers.get('Content-Type') || '');
+  try {
+    if (/json/.test(type)) form = await request.json();
+    else { const p = new URLSearchParams(await request.text()); form = { reason: p.get('reason'), note: p.get('note') }; }
+  } catch (e) { form = {}; }
+  const reason = String(form.reason || '');
+  const note = String(form.note || '').slice(0, 1000);
+  if (!SHARE_REPORT_REASONS.has(reason)) return _shareReportPage(400, 'Choose a reason', 'Go back and choose what is wrong with the page, then send it again.');
+  const share = await DB.get(env, 'share', id);
+  if (!share) return _shareReportPage(404, 'This conversation is no longer shared', 'It has already been taken down.');
+  const by = await _errHash('sharerep:' + ip);
+  let rec;
+  try {
+    rec = await _withKind(env, 'sharereport', id, (r) => {
+      r.shareId = id;
+      r.title = String(share.title || '').slice(0, 140);
+      r.reports = Array.isArray(r.reports) ? r.reports : [];
+      const prior = r.reports.find(x => x.by === by);
+      if (prior) { prior.reason = reason; prior.note = note; prior.ts = Date.now(); }
+      else r.reports.push({ by, reason, note, ts: Date.now() });
+      if (r.reports.length > 500) r.reports = r.reports.slice(-500);
+      r.count = r.reports.length;
+      r.lastAt = Date.now();
+      if (!r.status) r.status = 'open';
+      return r;
+    }, { shareId: id, reports: [], status: 'open' });
+  } catch (e) {
+    if (_isBusy(e)) return _shareReportPage(503, 'The report could not be sent', 'Others are reporting this page at the same moment. Please try again in a few seconds.');
+    throw e;
+  }
+  audit(env, 'share_reported', { shareId: id, reason, count: rec.count });
+  let hidden = false;
+  if (rec.count >= SHARE_REPORT_HIDE && !share.hidden) {
+    try {
+      await _withKind(env, 'share', id, (s) => { if (!s) return; s.hidden = 'reported'; s.hiddenAt = Date.now(); }, null);
+      hidden = true;
+      audit(env, 'share_autohidden', { shareId: id, count: rec.count });
+    } catch (e) { if (!_isBusy(e)) throw e; }
+  }
+  try { await notify(env, `Shared page reported (${rec.count}x): /c/${id} "${rec.title}" - reason: ${reason}.` + (hidden ? ' Hidden automatically pending review.' : '')); }
+  catch (e) { /* the report is stored and audited; the alert is a courtesy on top */ }
+  return _shareReportPage(200, 'Thank you - your report was sent',
+    hidden ? 'Enough people have reported this page that it is now hidden while AMV reviews it.' : 'AMV will review this page.');
+}
+
+/* POST /v1/admin/share-review {id, action: 'restore' | 'remove'} - the
+   operator's decision on a reported page. Restore brings the link back;
+   remove deletes the shared copy (the owner's own chat is untouched). */
+async function adminShareReview(request, env) {
+  { const g = await _adminGate(request, env, 'moderate', 30, 500); if (g) return g; }
+  const body = await request.json().catch(() => ({}));
+  const id = String(body.id || '');
+  const action = String(body.action || '');
+  if (!SHARE_ID_RE.test(id) || !['restore', 'remove'].includes(action)) return json({ error: 'id and action (restore or remove) are needed' }, 400);
+  const share = await DB.get(env, 'share', id);
+  if (!share) return json({ error: 'That shared page does not exist.' }, 404);
+  if (action === 'remove') await DB.del(env, 'share', id);
+  else await _withKind(env, 'share', id, (s) => { if (s) { delete s.hidden; delete s.hiddenAt; } }, null);
+  try { await _withKind(env, 'sharereport', id, (r) => { r.status = action === 'remove' ? 'removed' : 'restored'; r.decidedAt = Date.now(); return r; }, { shareId: id, reports: [], status: 'open' }); }
+  catch (e) { if (!_isBusy(e)) throw e; }
+  audit(env, 'share_reviewed', { shareId: id, action });
+  return json({ ok: true, id, action });
+}
