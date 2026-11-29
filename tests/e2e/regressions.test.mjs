@@ -325,7 +325,7 @@ ok(/current list of the specific companies/i.test(legal.privText),
 ok(!/Anthropic|OpenAI|Gemini/.test(legal.privText),
    'without naming an AI company in user-facing copy',
    (legal.privText.match(/Anthropic|OpenAI|Gemini/) || [])[0]);
-ok(/access, export, or delete/i.test(legal.privText) && /do not sell/i.test(legal.privText),
+ok(/access, export, correct or delete/i.test(legal.privText) && /restrict/i.test(legal.privText) && /do not sell/i.test(legal.privText),
    'it includes the required rights + "do not sell" language');
 ok(!/hashed with SHA-256/.test(legal.termsText) && !/data stored locally in your browser/.test(legal.termsText),
    'Terms no longer contains the old FALSE security claims');

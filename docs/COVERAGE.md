@@ -2,14 +2,14 @@
 
 Measured by `node scripts/coverage.mjs` - V8's own block coverage over every
 Worker suite (tests/worker), mapped back onto `src/worker/`. Generated on
-2026-11-29 from 435 suites.
+2026-11-29 from 436 suites (1 exited non-zero: every-worker-file-has-a-coverage-floor.test.mjs).
 
 "Functions" is how many top-level functions any suite called at all. "Code" is the share of
 code inside blocks that ran - an `if` whose branch never ran is a block that did not run, so
 this is branch coverage in bytes. Browser suites (tests/e2e) are not counted here: they drive
 the Worker too, so these numbers are a floor.
 
-**Whole Worker:** functions 1317/1317 (100.0%), code 92.9%.
+**Whole Worker:** functions 1323/1323 (100.0%), code 93.0%.
 
 ## The trust areas
 
@@ -17,7 +17,7 @@ Every function in these areas that no Worker suite ever calls, by name. This lis
 
 ### Sign-in, passkeys, two-step, sessions
 
-Functions 139/139 (100.0%), code 91.6%.
+Functions 142/142 (100.0%), code 91.8%.
 
 
 ### Company sign-in and SCIM
@@ -91,7 +91,7 @@ Functions 52/52 (100.0%), code 93.3%.
 | `27a-nightly-backup.js` | 23/23 | 86.4% |
 | `28-password-reset.js` | 7/7 | 92.6% |
 | `29-router.js` | 14/14 | 93.0% |
-| `30-accounts-and-sync.js` | 20/20 | 97.1% |
+| `30-accounts-and-sync.js` | 23/23 | 97.3% |
 | `31-sign-in-codes.js` | 38/38 | 90.0% |
 | `32-teams.js` | 13/13 | 95.3% |
 | `33-team-roles.js` | 34/34 | 86.8% |
@@ -107,7 +107,7 @@ Functions 52/52 (100.0%), code 93.3%.
 | `42-deploy-routes.js` | 0/0 | 100.0% |
 | `43-sms-agent.js` | 9/9 | 90.0% |
 | `44-payments.js` | 2/2 | 99.4% |
-| `45-abuse-and-activity.js` | 6/6 | 96.8% |
+| `45-abuse-and-activity.js` | 6/6 | 96.6% |
 | `46-referrals.js` | 27/27 | 96.3% |
 | `47-renewal-sweep.js` | 7/7 | 94.2% |
 | `48-other-calendars.js` | 10/10 | 80.1% |
@@ -118,12 +118,12 @@ Functions 52/52 (100.0%), code 93.3%.
 | `53-marketplace-economy.js` | 43/43 | 94.8% |
 | `54-payouts.js` | 8/8 | 93.7% |
 | `55-listing-reports.js` | 11/11 | 89.8% |
-| `56-admin.js` | 21/21 | 97.4% |
+| `56-admin.js` | 21/21 | 97.3% |
 | `57-public-api.js` | 7/7 | 94.9% |
 | `58-public-config-and-funnel.js` | 3/3 | 98.9% |
 | `59-support.js` | 3/3 | 97.9% |
 | `60-readiness.js` | 9/9 | 96.6% |
-| `61-owner-digest.js` | 35/35 | 87.8% |
+| `61-owner-digest.js` | 35/35 | 87.9% |
 | `62-global-mail.js` | 28/28 | 89.8% |
 | `63-run-needs.js` | 3/3 | 99.4% |
 | `64-job-boards.js` | 2/2 | 95.6% |
@@ -137,7 +137,7 @@ Functions 52/52 (100.0%), code 93.3%.
 | `70-hooks.js` | 22/22 | 94.7% |
 | `71-scim.js` | 15/15 | 84.0% |
 | `72-web-takeover.js` | 10/10 | 80.3% |
-| `73-passkeys-and-mfa.js` | 43/43 | 89.4% |
+| `73-passkeys-and-mfa.js` | 43/43 | 89.6% |
 | `74-site-icons.js` | 6/6 | 94.1% |
 | `75-source-previews.js` | 3/3 | 97.7% |
 | `76-email-words.js` | 2/2 | 99.8% |
@@ -145,13 +145,14 @@ Functions 52/52 (100.0%), code 93.3%.
 | `77a-agent-signins.js` | 25/25 | 88.2% |
 | `78-teach-replay.js` | 5/5 | 87.0% |
 | `79-meaning.js` | 3/3 | 98.1% |
-| `80-switches.js` | 10/10 | 91.0% |
+| `80-switches.js` | 10/10 | 92.8% |
 | `81-web-push.js` | 15/15 | 94.7% |
 | `82-tasks.js` | 4/4 | 94.4% |
 | `83-support.js` | 4/4 | 84.6% |
 | `85-synthetics.js` | 5/5 | 84.4% |
 | `86-invite-beta.js` | 6/6 | 93.2% |
 | `87-file-index.js` | 8/8 | 93.1% |
+| `88-security-notices.js` | 3/3 | 99.3% |
 
 ## Never called, outside the trust areas
 
