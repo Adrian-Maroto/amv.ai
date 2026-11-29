@@ -25,7 +25,7 @@ const press = (id) => page.evaluate(async (bid) => {
   b.click();
   await new Promise(r => setTimeout(r, 400));
   const h = o.querySelector('h2');
-  return { heading: h ? h.textContent.trim() : '', text: (o.innerText || '').slice(0, 4000) };
+  return { heading: h ? h.textContent.trim() : '', text: (o.innerText || '').slice(0, 20000) };
 }, id);
 
 section('Privacy Policy opens the Privacy Policy');

@@ -282,10 +282,16 @@ function renderCk(){
    A constant, bumped by hand when the text below materially changes - which is
    the only thing an effective date can honestly mean. */
 const LEGAL_EFFECTIVE = '2026-11-24';
-function _legalEffective(){
-  try{ return new Date(LEGAL_EFFECTIVE + 'T00:00:00').toLocaleDateString(undefined,
+/* The Privacy Policy's own date, since Nov 29: it changed (legal bases, the
+   full list of rights, security data and security email, and a corrected
+   statement about how passwords are hashed) while the Terms did not, and one
+   shared date would have told everybody the Terms had changed too. */
+const PRIVACY_EFFECTIVE = '2026-11-29';
+function _legalEffective(d){
+  const at = d || LEGAL_EFFECTIVE;
+  try{ return new Date(at + 'T00:00:00').toLocaleDateString(undefined,
         { year:'numeric', month:'long', day:'numeric' }); }
-  catch(e){ return LEGAL_EFFECTIVE; }
+  catch(e){ return at; }
 }
 try{ window._legalEffective=_legalEffective; }catch(e){}
 
@@ -341,14 +347,21 @@ function openPrivacy(){
     '<div class="ov" id="priv-bg"><div class="ob wide tall">'+
       '<button class="oc" data-dact="closeOvr">&#215;</button>'+
       '<h2>Privacy Policy</h2>'+
-      '<p class="ob-sub">Effective '+escH(_legalEffective())+' - how AMV.AI handles your data.</p>'+
+      '<p class="ob-sub">Effective '+escH(_legalEffective(PRIVACY_EFFECTIVE))+' - how AMV.AI handles your data.</p>'+
       '<div class="ts">'+
         '<h4>1. What we collect</h4>'+
           '<b>Account:</b> your name and email. '+
           '<b>Content:</b> the chats, projects, memory, and automations you create. '+
           '<b>Usage:</b> counts and timestamps of requests, for limits, billing, and abuse prevention. '+
-          '<b>Payment:</b> handled entirely by our payment processor - we never see or store your full card number.'+
-        '<h4>2. How we store it</h4>Your account and content are stored on Cloudflare\u2019s infrastructure (its key-value store, file storage and Durable Objects), encrypted in transit and at rest. Passwords are never stored in plain text - they are salted and hashed with PBKDF2-SHA256 at current OWASP-recommended strength. Access tokens are short-lived and can be revoked.'+
+          '<b>Payment:</b> handled entirely by our payment processor - we never see or store your full card number. '+
+          /* GDPR Art. 13 asks what is collected; these were collected and not said:
+             the activity list records device, country and time (45-abuse-and-
+             activity.js), limits key on the connection's address, the Terms
+             acceptance keeps it as evidence (23-consent.js), and the rest is
+             what somebody chooses to hand over. */
+          '<b>Security:</b> when you sign in or change how your account is protected, the time, the kind of device (browser and system) and the country your connection comes from - shown to you in Account activity. The address of your connection is used to limit repeated attempts, and is recorded once with your acceptance of the Terms, as a record of when and where you accepted them. '+
+          '<b>What you choose to add:</b> files you upload, what you say in a voice conversation, a phone number if you turn on text messaging, your location if you allow it, and data from accounts you connect - read only to do what you ask.'+
+        '<h4>2. How we store it</h4>Your account and content are stored on Cloudflare\u2019s infrastructure (its key-value store, file storage and Durable Objects), encrypted in transit and at rest. Passwords are never stored in plain text: each is salted and hashed with PBKDF2-SHA256, so it cannot be read back by anyone, us included. Access tokens are short-lived and can be revoked. AMV runs on a global network, so your data may be processed in countries other than your own.'+
         /* CATEGORIES, not the vendor's name. AMV is branded as AMV throughout,
            and naming the model provider in copy every visitor can open is the
            one place that leaked. GDPR Art. 13(1)(e) asks for "the recipients or
@@ -363,8 +376,13 @@ function openPrivacy(){
           '<b>Twilio</b> (only if you enable text messaging), and an <b>analytics provider</b> only if you accept analytics. '+
           'If you sign in with Google, Google authenticates you. When you connect an account - for example Google, Microsoft, Slack, GitHub, or your bank through Plaid - AMV exchanges data with that service only to do what you ask, and you can disconnect it in Settings at any time. Each provider handles data under its own privacy terms. '+
           'For the current list of the specific companies in each category, contact us at '+contact+'.'+
+        /* GDPR Art. 13(1)(c): the purposes AND the legal basis for each. */
+        '<h4>Why we use it</h4>To provide the service you signed up for (performing our contract with you); to keep accounts and payments secure and to prevent fraud and abuse (our legitimate interest in a safe service); for analytics and optional features only with your consent, which you can withdraw in Settings at any time; and to keep payment and tax records as the law requires.'+
         '<h4>4. What we do NOT do</h4>We do not sell or rent your data, do not show third-party ads, and do not use your private chats to train models.'+
-        '<h4>5. Your rights</h4>You can access, export, or delete your data. Deleting your account removes your account record, content, and automations from our storage. To exercise these rights, use the controls in Settings or contact us at '+contact+'.'+
+        /* GDPR Art. 13(2)(b)-(d): every right, the withdrawal of consent and a
+           complaint to a supervisory authority - the last two were missing. */
+        '<h4>5. Your rights</h4>You can access, export, correct or delete your data, ask us to restrict or stop a use of it, and withdraw any consent you gave. Deleting your account removes your account record, content, and automations from our storage. To exercise these rights, use the controls in Settings or contact us at '+contact+'; we answer within one month. You also have the right to complain to the data protection authority where you live.'+
+        '<h4>Security notices</h4>We email you whenever your password, two-step sign-in, passkeys, recovery codes or phone number change, saying what changed, when and from what kind of device, and what to do if it was not you. These emails cannot be turned off.'+
         '<h4>6. Data retention</h4>We keep your data while your account is active. Usage counters expire automatically. When you delete your account, your data is removed from active storage; residual copies in routine backups age out on their normal cycle. One exception: when a charge is refunded automatically, we keep a one-way code made from your email and one made from the card used (not the card number) for 12 months, even if the account is deleted, only so the once-a-year automatic refund applies once per person and card. The codes cannot be turned back into your email or card, and they expire on their own.'+
         '<h4>7. Cookies &amp; local storage</h4>We use essential storage to keep you signed in and remember your preferences, and optional analytics only if you consent. You can change this any time in Settings.'+
         '<h4>8. Children</h4>AMV.AI is not directed to children under 13 (or the minimum age in your region), and we do not knowingly collect their data.'+

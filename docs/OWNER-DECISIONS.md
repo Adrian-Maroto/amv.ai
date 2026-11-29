@@ -692,3 +692,17 @@ the repository.
     month (from 325,000) and 45,000 a day (from 20,000; a day at the cap
     still cannot use the month up in under a fortnight). A day of long conversations can still reach the daily budget
     before the 125th message.
+23. **Open - the Privacy Policy needs three facts only the owner has (Nov 29)**.
+    Checked against GDPR Art. 13, the policy now states the legal basis for
+    each use, every right (correct, restrict, object, withdraw consent,
+    complain to a data protection authority), what is collected for security,
+    that data may be processed outside the reader's country, and the security
+    emails. It no longer claims "OWASP-recommended strength" for password
+    hashing (OWASP asks 600,000 PBKDF2 rounds; the platform allows 100,000).
+    Still missing, and not inventable: (a) the legal name and postal address of
+    the company that controls the data (Art. 13(1)(a)); (b) a data protection
+    officer's contact, if the company has to have one (Art. 13(1)(b)); (c) the
+    safeguard for transfers outside the EEA - normally the Standard Contractual
+    Clauses in each provider's data processing agreement - once each agreement
+    is confirmed as signed (Art. 13(1)(f)). Set SUPPORT_EMAIL too: the policy
+    and the new security emails print it where it exists.
