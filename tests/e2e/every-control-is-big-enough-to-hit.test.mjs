@@ -323,7 +323,9 @@ section('And the floor does not stop at the edge of a dialog');
      'and none of them is pushed off the right edge', wide.slice(0, 6));
   /* Reported, never failed. If this list grows it is a design question, not a
      regression - but it should never be a surprise. */
-  ok(inline.length <= 4,
+  /* 5 since Nov 29: the Terms' section 3 links to the Usage Policy inside its
+     sentence, beside the Privacy Policy link that was already there. */
+  ok(inline.length <= 5,
      'and the ones left small are inline in a sentence, where WCAG exempts them',
      inline);
 
