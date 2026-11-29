@@ -415,13 +415,24 @@ function _bgAdmitEnd(){ const c = _bgScope(); if (c) _bgAdmitted.delete(c); }
    same object. A restore is started by a person after switching writes off,
    which is longer than this. */
 let _bgWritesSeen = null;
+let _bgWritesAsking = null;
 const BG_WRITES_FRESH_MS = 1000;
 async function _bgWriteGuard(env){
   const c = _bgScope();
   if (!c || !_bgAdmitted.has(c)) return;
   const now = Date.now();
   let st = _bgWritesSeen && _bgWritesSeen.env === env && now - _bgWritesSeen.at < BG_WRITES_FRESH_MS ? _bgWritesSeen.st : null;
-  if (!st) { st = await _writesState(env); _bgWritesSeen = { env, at: now, st }; }
+  /* One question in flight per server, as _switchesStrong does: writes that
+     arrive while it is being asked wait for that answer instead of each
+     asking the one object themselves. */
+  if (!st) {
+    if (!_bgWritesAsking || _bgWritesAsking.env !== env) {
+      const mine = { env, p: _writesState(env) };
+      _bgWritesAsking = mine;
+      mine.p.then(s => { _bgWritesSeen = { env, at: now, st: s }; }, () => {}).finally(() => { if (_bgWritesAsking === mine) _bgWritesAsking = null; });
+    }
+    st = await _bgWritesAsking.p;
+  }
   if (st.paused || st.gen !== _bgAdmitted.get(c)) {
     const e = new Error('writes are paused for a restore'); e.code = 'writes_paused'; throw e;
   }

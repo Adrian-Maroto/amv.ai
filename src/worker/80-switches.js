@@ -84,14 +84,29 @@ let _swStrong = { at: 0, map: null };
    seconds, never one per request. A throw is not cached (the next request
    asks again, and a write meanwhile is refused). */
 let _swStrongAsked = 0;
+/* ONE QUESTION IN FLIGHT PER SERVER (scale review, Nov 29). The answer was
+   held for five seconds, but only once it had ARRIVED: every request that
+   came in while the first one was still asking asked too. The thousand-person
+   load run (scripts/load-1000.mjs) measured a hundred requests queued on this
+   one object at the moment the hold ran out - the stampede the hold exists to
+   prevent, at exactly the moment it lapses. Requests that arrive while it is
+   being asked now wait for that same answer, and a failure reaches every one
+   of them, as it would have reached each on its own. */
+let _swStrongPending = null;
 async function _switchesStrong(env) {
   const now = Date.now();
   if (now - _swStrongAsked < SWITCH_STRONG_TTL_MS) return _swStrong.map;
-  const r = await counter(env, SWITCHBOARD, { op: 'swGet', strict: true });   // throws when unreachable
-  const map = (r && r.map && typeof r.map === 'object') ? r.map : null;
-  _swStrong = { at: now, map };
-  _swStrongAsked = now;
-  return map;
+  if (_swStrongPending && _swStrongPending.env === env) return _swStrongPending.p;
+  const p = (async () => {
+    const r = await counter(env, SWITCHBOARD, { op: 'swGet', strict: true });   // throws when unreachable
+    const map = (r && r.map && typeof r.map === 'object') ? r.map : null;
+    _swStrong = { at: now, map };
+    _swStrongAsked = now;
+    return map;
+  })();
+  const mine = { env, p };
+  _swStrongPending = mine;
+  try { return await p; } finally { if (_swStrongPending === mine) _swStrongPending = null; }
 }
 /* The first of `names` that is switched off, with why; null when none is. */
 async function _switchedOff(env, ...names) {

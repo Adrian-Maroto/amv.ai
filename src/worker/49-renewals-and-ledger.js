@@ -562,6 +562,14 @@ async function _releaseClaim(env, kind, id, ownerIn){
             + 'lease is too short for what it is guarding.', 60); }catch(_){ /* logging: it never decides anything */ }
         }
       }catch(e) { /* a lock that expires on its own if this fails */ }
+      /* Nothing else to give back (scale review, Nov 29). With the object
+         bound, _claimOnceDetail takes a claim there or not at all - never in
+         D1, never in KV - so the delete that followed removed a key nobody
+         had written. It was still a billed KV write on every lock release,
+         on the same key each time for a busy record: the thousand-person load
+         run counted 168 inside one second on one due-work bucket, past the
+         store's one write a second per key. */
+      return;
     }
     if(DB._hasD1(env)){
       await env.DB.prepare('DELETE FROM kv WHERE kind=? AND id=?').bind(kind, String(id)).run();

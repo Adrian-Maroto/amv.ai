@@ -19864,13 +19864,24 @@ function _bgAdmitEnd(){ const c = _bgScope(); if (c) _bgAdmitted.delete(c); }
    same object. A restore is started by a person after switching writes off,
    which is longer than this. */
 let _bgWritesSeen = null;
+let _bgWritesAsking = null;
 const BG_WRITES_FRESH_MS = 1000;
 async function _bgWriteGuard(env){
   const c = _bgScope();
   if (!c || !_bgAdmitted.has(c)) return;
   const now = Date.now();
   let st = _bgWritesSeen && _bgWritesSeen.env === env && now - _bgWritesSeen.at < BG_WRITES_FRESH_MS ? _bgWritesSeen.st : null;
-  if (!st) { st = await _writesState(env); _bgWritesSeen = { env, at: now, st }; }
+  /* One question in flight per server, as _switchesStrong does: writes that
+     arrive while it is being asked wait for that answer instead of each
+     asking the one object themselves. */
+  if (!st) {
+    if (!_bgWritesAsking || _bgWritesAsking.env !== env) {
+      const mine = { env, p: _writesState(env) };
+      _bgWritesAsking = mine;
+      mine.p.then(s => { _bgWritesSeen = { env, at: now, st: s }; }, () => {}).finally(() => { if (_bgWritesAsking === mine) _bgWritesAsking = null; });
+    }
+    st = await _bgWritesAsking.p;
+  }
   if (st.paused || st.gen !== _bgAdmitted.get(c)) {
     const e = new Error('writes are paused for a restore'); e.code = 'writes_paused'; throw e;
   }
@@ -22125,6 +22136,37 @@ async function _pwNeedsUpgrade(env, acct){
    was not on the screen and could not be. It reads as a user problem and is
    entirely a configuration one, so it is allowed through and shouted about
    instead: a silent security downgrade is its own failure. */
+/* HOW MANY ACCOUNTS ONE ADDRESS MAY MAKE (scale review, Nov 29).
+
+   Five a minute and forty a day, per network address, was the only ceiling.
+   That address is shared far more often than it looks: a school or an office
+   reaches the internet through one, and a phone carrier puts thousands of
+   customers behind each of its own (carrier-grade NAT). The thousand-person
+   load run (scripts/load-1000.mjs) measured it - 300 students arriving over a
+   morning from one school's address, 40 accounts made, 260 told to try
+   tomorrow.
+
+   The ceiling is there because nothing else proved a person was asking. The
+   verification (Turnstile) is the thing that does, so when it is switched on
+   and passed, the address is a weak signal and the ceiling is the one a large
+   school needs: thirty a minute, a thousand a day. Without it, nothing has
+   changed - five and forty - because then the address is the only signal
+   there is. The verification is checked after the ceiling either way, so a
+   flood of attempts costs a counter call, never a call to the verifier. */
+const SIGNUP_PER_ADDR = { verified: [30, 1000], unverified: [5, 40] };
+async function _signupGate(env, request, body){
+  const sIp = (await _ipHash(env, request)) || _rlIp(request);
+  /* Both halves: with only the secret set, _verifyCaptcha lets everybody
+     through unverified (no browser can make a token), so that is not a
+     verification and does not earn the higher ceiling. */
+  const verified = !!(env.TURNSTILE_SECRET && env.TURNSTILE_SITE_KEY);
+  const [perMin, perDay] = verified ? SIGNUP_PER_ADDR.verified : SIGNUP_PER_ADDR.unverified;
+  const sBlock = await guardAction(env, (verified ? 'signupv:' : 'signup:') + sIp, perMin, perDay, 'sign-ups');
+  if (sBlock) return sBlock;
+  if (!(await _verifyCaptcha(env, body && body.captchaToken, request)))
+    return json({ error:'Please complete the verification and try again.', code:'captcha_required' }, 400);
+  return null;
+}
 async function _verifyCaptcha(env, token, request){
   if (!env.TURNSTILE_SECRET) {
     /* NOT SET UP. Allowed - demanding a token when no widget exists would
@@ -22196,11 +22238,7 @@ async function authSignup(request, env){
      unidentifiable caller would share one bucket - five sign-ups a minute for
      the whole internet, a denial of service written by the person adding the
      rate limit. So it falls back to the address, then to a named bucket. */
-  const sIp = (await _ipHash(env, request)) || _rlIp(request);
-  const sBlock = await guardAction(env, `signup:${sIp}`, 5, 40, 'sign-ups');
-  if (sBlock) return sBlock;
-  const capOk = await _verifyCaptcha(env, body.captchaToken, request);
-  if (!capOk) return json({ error:'Please complete the verification and try again.', code:'captcha_required' }, 400);
+  { const g = await _signupGate(env, request, body); if (g) return g; }
   const em = String(email||'').toLowerCase().trim();
   // Strict format: exactly one @, no whitespace/colons/control chars, sane length.
   // Emails go into KV key structures and audit logs - keep them clean by construction.
@@ -22362,6 +22400,49 @@ async function _signinFailsClear(env, em) {
   try { await counter(env, _signinFailName(em), { op: 'clear', strict: true }); } catch(e) { /* the run of wrong guesses ages out on its own */ }
 }
 
+/* SIGN-IN FROM ONE ADDRESS (scale review, Nov 29).
+
+   Every attempt from one network address counted against thirty a minute and
+   six hundred a day, right or wrong. A school, an office or a phone carrier
+   puts hundreds of people behind one address, and a morning's sign-ins are
+   mostly RIGHT: the thousand-person load run (scripts/load-1000.mjs) has a
+   school's first ten minutes at well over thirty a minute.
+
+   What the address limit is for is two things, and they are now two limits:
+     - the password hashing is the most expensive thing AMV does on purpose,
+       so attempts of any kind are still capped - 120 a minute, 5,000 a day,
+       which is at most ten CPU-seconds a minute from one address;
+     - guessing is what the address tells us about, and guessing is WRONG
+       answers. Those are capped at 100 an hour and 300 a day from one
+       address, whichever accounts they were for. 300 is half the 600
+       attempts of any kind that used to be allowed, so an attacker working
+       from one address gets fewer guesses than before, not more.
+   The per-account limits are unchanged: eight wrong from one address locks
+   that pair for fifteen minutes, and six wrong anywhere asks for a code. */
+const LOGIN_PER_ADDR = { perMin: 120, perDay: 5000 };
+const LOGIN_FAILS_PER_ADDR = { perHour: 100, perDay: 300 };
+const _loginFailNames = (ip) => {
+  const now = Date.now();
+  return ['loginfailip:' + ip + ':h' + Math.floor(now / 3600000), 'loginfailip:' + ip + ':d' + todayKey()];
+};
+/* Over either limit. Unreadable is NOT over: the attempt limit above still
+   holds, and refusing every sign-in from an address because a count could not
+   be read would lock a whole school out over a storage blip. */
+async function _loginFailsAtAddrOver(env, ip) {
+  const [h, d] = _loginFailNames(ip);
+  try {
+    const [a, b] = await Promise.all([counter(env, h, { op: 'get', strict: true }), counter(env, d, { op: 'get', strict: true })]);
+    return ((a && a.value) || 0) >= LOGIN_FAILS_PER_ADDR.perHour || ((b && b.value) || 0) >= LOGIN_FAILS_PER_ADDR.perDay;
+  } catch (e) { audit(env, 'login_fail_count_unread', {}); return false; }
+}
+async function _loginFailAtAddr(env, ip) {
+  const [h, d] = _loginFailNames(ip);
+  try {
+    await Promise.all([counter(env, h, { op: 'incr', amount: 1, ttlMs: 3600000 * 2, strict: true }),
+                       counter(env, d, { op: 'incr', amount: 1, ttlMs: 86400000 * 2, strict: true })]);
+  } catch (e) { audit(env, 'login_fail_uncounted', {}); }
+}
+
 async function authLogin(request, env) {
   const body = await request.json().catch(()=>({}));
   const { email, name, password, provider } = body;
@@ -22397,15 +22478,15 @@ async function authLogin(request, env) {
      "anything at all".
 
      So the ceiling is on ATTEMPTS from one source, not on failures against one
-     address. Thirty a minute is nowhere near a person signing in and nowhere
-     near enough to be worth doing.
+     address - LOGIN_PER_ADDR above, sized for a school behind one address
+     (Nov 29); wrong answers have their own, tighter limit below.
 
      Unavailable does not refuse, for the reason the Google limiter does not:
      turning a storage blip into "nobody can sign in" is a worse outcome than a
      brief window of unbounded hashing, and nothing irreversible happens on the
      other side of this one. */
   {
-    const lim = await limitAction(env, `loginip:${ip}`, 30, 600);
+    const lim = await limitAction(env, `loginip:${ip}`, LOGIN_PER_ADDR.perMin, LOGIN_PER_ADDR.perDay);
     /* Undecided admits a few from this address on this instance, then
        refuses (Build 17 audit D17-008): the window of unbounded hashing the
        note above accepted is now a bounded one. */
@@ -22417,6 +22498,13 @@ async function authLogin(request, env) {
                       code: 'rate_limited' }, 429, { 'Retry-After': '60' });
       }
     }
+  }
+
+  /* Wrong passwords from this address, whichever accounts they were for. */
+  if (await _loginFailsAtAddrOver(env, ip)) {
+    audit(env, 'auth_fail', { email: em, reason: 'ip_fail_throttled' });
+    return json({ error: 'Too many sign-in attempts from here. Give it a moment and try again.',
+                  code: 'rate_limited' }, 429, { 'Retry-After': '600' });
   }
 
   // brute-force throttle: cap failed password attempts per email+IP
@@ -22446,7 +22534,7 @@ async function authLogin(request, env) {
   const SAME_ANSWER = { error:'That email and password do not match an account.', code:'bad_credentials' };
   const acct0 = await DB.get(env, 'acct', em);
   if(!acct0){
-    await _noteAuthFail(env, rlKey);
+    await _noteAuthFail(env, rlKey); await _loginFailAtAddr(env, ip);
     audit(env,'auth_fail',{email:em,reason:'no_account'});
     /* The same work, so the CLOCK does not answer the question the status code
        no longer does. Without this a missing account returns in a millisecond
@@ -22462,7 +22550,7 @@ async function authLogin(request, env) {
   // to issueTokens. This closes both the provider-impersonation bypass and the
   // "any password logs in a federated account" bypass.
   if(acct.provider !== 'email' || !acct.pwHash){
-    await _noteAuthFail(env, rlKey);
+    await _noteAuthFail(env, rlKey); await _loginFailAtAddr(env, ip);
     audit(env,'auth_fail',{email:em,reason:'wrong_method'});
     /* Same reason as above: this branch skipped the hashing entirely, so a
        Google account and a password account were a stopwatch apart. */
@@ -22474,7 +22562,7 @@ async function authLogin(request, env) {
   // and with the pepper it names, if any; compared in constant time
   const ok = await _pwMatches(env, acct, password);
   if(!ok){
-    await _noteAuthFail(env, rlKey);
+    await _noteAuthFail(env, rlKey); await _loginFailAtAddr(env, ip);
     await _signinFailAdd(env, em);
     audit(env,'auth_fail',{email:em,reason:'bad_password'});
     /* Shown to the account owner: a run of these is how someone finds out their
@@ -34167,6 +34255,14 @@ async function _releaseClaim(env, kind, id, ownerIn){
             + 'lease is too short for what it is guarding.', 60); }catch(_){ /* logging: it never decides anything */ }
         }
       }catch(e) { /* a lock that expires on its own if this fails */ }
+      /* Nothing else to give back (scale review, Nov 29). With the object
+         bound, _claimOnceDetail takes a claim there or not at all - never in
+         D1, never in KV - so the delete that followed removed a key nobody
+         had written. It was still a billed KV write on every lock release,
+         on the same key each time for a busy record: the thousand-person load
+         run counted 168 inside one second on one due-work bucket, past the
+         store's one write a second per key. */
+      return;
     }
     if(DB._hasD1(env)){
       await env.DB.prepare('DELETE FROM kv WHERE kind=? AND id=?').bind(kind, String(id)).run();
@@ -48541,9 +48637,7 @@ async function passkeyOptions(request, env){
      the address check, company sign-in. */
   if(body.purpose === 'signup'){
     if(body.company || body.website){ audit(env, 'bot_blocked', { where: 'passkey_signup_honeypot' }); return json({ error: 'signup failed' }, 400); }
-    const sIp = (await _ipHash(env, request)) || _rlIp(request);
-    const sBlock = await guardAction(env, `signup:${sIp}`, 5, 40, 'sign-ups'); if(sBlock) return sBlock;
-    if(!(await _verifyCaptcha(env, body.captchaToken, request))) return json({ error: 'Please complete the verification and try again.', code: 'captcha_required' }, 400);
+    { const g = await _signupGate(env, request, body); if(g) return g; }
     const em = String(body.email || '').toLowerCase().trim();
     if(!em || em.length > 254 || !/^[^\s@:]{1,64}@[^\s@:]+\.[^\s@:]{2,}$/.test(em)) return json({ error: 'valid email required' }, 400);
     { const sso = await _ssoRequiredFor(env, em); if(sso) return _ssoRequiredJson(sso); }
@@ -50955,14 +51049,29 @@ let _swStrong = { at: 0, map: null };
    seconds, never one per request. A throw is not cached (the next request
    asks again, and a write meanwhile is refused). */
 let _swStrongAsked = 0;
+/* ONE QUESTION IN FLIGHT PER SERVER (scale review, Nov 29). The answer was
+   held for five seconds, but only once it had ARRIVED: every request that
+   came in while the first one was still asking asked too. The thousand-person
+   load run (scripts/load-1000.mjs) measured a hundred requests queued on this
+   one object at the moment the hold ran out - the stampede the hold exists to
+   prevent, at exactly the moment it lapses. Requests that arrive while it is
+   being asked now wait for that same answer, and a failure reaches every one
+   of them, as it would have reached each on its own. */
+let _swStrongPending = null;
 async function _switchesStrong(env) {
   const now = Date.now();
   if (now - _swStrongAsked < SWITCH_STRONG_TTL_MS) return _swStrong.map;
-  const r = await counter(env, SWITCHBOARD, { op: 'swGet', strict: true });   // throws when unreachable
-  const map = (r && r.map && typeof r.map === 'object') ? r.map : null;
-  _swStrong = { at: now, map };
-  _swStrongAsked = now;
-  return map;
+  if (_swStrongPending && _swStrongPending.env === env) return _swStrongPending.p;
+  const p = (async () => {
+    const r = await counter(env, SWITCHBOARD, { op: 'swGet', strict: true });   // throws when unreachable
+    const map = (r && r.map && typeof r.map === 'object') ? r.map : null;
+    _swStrong = { at: now, map };
+    _swStrongAsked = now;
+    return map;
+  })();
+  const mine = { env, p };
+  _swStrongPending = mine;
+  try { return await p; } finally { if (_swStrongPending === mine) _swStrongPending = null; }
 }
 /* The first of `names` that is switched off, with why; null when none is. */
 async function _switchedOff(env, ...names) {

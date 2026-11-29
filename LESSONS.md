@@ -16558,3 +16558,26 @@ too.
 Rule: when a guard is written for a mistake, list every way the code can
 make that mistake, not the way it was made the first time - here, every
 place a limit is read, not every call to the helper that reads one.
+
+## 686
+**Nov 29 - a cache that is filled only when its answer arrives is not a cache at the moment it matters.**
+The owner asked what happens with a thousand people. Running them
+(`scripts/load-1000.mjs`: the real Worker, the real counter object, a store
+that counts writes faster than once a second per key) found three things no
+suite had: the switchboard's answer was held for five seconds per server, but
+every request already in flight when the hold ran out asked the one object
+again - 100 to 200 queued on it at once, exactly when the hold lapsed; every
+lock release deleted a KV key the counter-object path never writes, a billed
+write each time and 168 a second on one busy key; and the per-address limits
+were sized for a household - 40 sign-ups a day, and 600 sign-in attempts a day,
+right or wrong - when a school, an office or a phone carrier puts hundreds of
+people behind one address. Requests now share the question in flight; the
+release writes nothing when the object holds the lock; sign-up gets a school's
+ceiling only with the verification fully switched on (both keys, since one key
+alone lets everybody through unverified); and sign-in caps attempts loosely
+and WRONG answers tightly (300 a day, half the old 600 of any kind).
+Rules: a hold on an answer must hold the question while it is being asked, or
+it fails at the moment it expires; a limit keyed on an address must say what
+the address is evidence of - guessing is wrong answers, not attempts; and
+scale is measured by running the people, not by reading the code that serves
+them.

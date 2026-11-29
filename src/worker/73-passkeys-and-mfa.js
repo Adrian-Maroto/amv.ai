@@ -471,9 +471,7 @@ async function passkeyOptions(request, env){
      the address check, company sign-in. */
   if(body.purpose === 'signup'){
     if(body.company || body.website){ audit(env, 'bot_blocked', { where: 'passkey_signup_honeypot' }); return json({ error: 'signup failed' }, 400); }
-    const sIp = (await _ipHash(env, request)) || _rlIp(request);
-    const sBlock = await guardAction(env, `signup:${sIp}`, 5, 40, 'sign-ups'); if(sBlock) return sBlock;
-    if(!(await _verifyCaptcha(env, body.captchaToken, request))) return json({ error: 'Please complete the verification and try again.', code: 'captcha_required' }, 400);
+    { const g = await _signupGate(env, request, body); if(g) return g; }
     const em = String(body.email || '').toLowerCase().trim();
     if(!em || em.length > 254 || !/^[^\s@:]{1,64}@[^\s@:]+\.[^\s@:]{2,}$/.test(em)) return json({ error: 'valid email required' }, 400);
     { const sso = await _ssoRequiredFor(env, em); if(sso) return _ssoRequiredJson(sso); }
