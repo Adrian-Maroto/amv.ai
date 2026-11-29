@@ -29079,7 +29079,10 @@ async function shareCreate(request, env){
   if(JSON.stringify(rec).length > SHARE_MAX_BYTES)
     return json({ error:'This conversation is too large to share.', code:'share_too_large' }, 413);
   const id = _shareId();
-  await DB.put(env, 'share', id, rec);
+  /* Through the lock like every other writer of a shared page (reports hide
+     one under it), though the id is new and nobody else can know it yet. */
+  try { await _withKind(env, 'share', id, (r) => { Object.assign(r, rec); }, {}); }
+  catch (e) { if (_isBusy(e)) return _busyJson('share'); throw e; }
   /* The sharer's referral code exists from the moment they share, so the page
      can credit them without writing anything when a stranger opens it. */
   try { await _referralEnsure(env, user.email); } catch (e) { /* the page links plainly; the share itself is made */ }
@@ -29116,11 +29119,18 @@ async function shareVisibility(request, env){
   const body = await request.json().catch(()=>({}));
   const id = String(body.id||'');
   if(!SHARE_ID_RE.test(id)) return json({ error:'bad id' }, 400);
-  const rec = await DB.get(env, 'share', id);
-  if(!rec || rec.owner !== user.email.toLowerCase()) return json({ error:'not found' }, 404);
   const listed = body.listed === true;
-  rec.listed = listed;
-  await DB.put(env, 'share', id, rec);
+  /* Under the record's lock: reports (55-listing-reports.js) set `hidden` on
+     this same record, and a visibility change written from an older read
+     would quietly un-hide a page that three people had just reported. */
+  let mine = false;
+  try {
+    await _withKind(env, 'share', id, (rec) => {
+      if(!rec || rec.owner !== user.email.toLowerCase()) return;
+      rec.listed = listed; mine = true;
+    }, null);
+  } catch (e) { if (_isBusy(e)) return _busyJson('share'); throw e; }
+  if(!mine) return json({ error:'not found' }, 404);
   /* Same lock, same reason: this rewrote the whole index to change one flag,
      so a share created or revoked in between was undone by it. */
   await _withKind(env, 'shares', user.email.toLowerCase(), (mine) => {
