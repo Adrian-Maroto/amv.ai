@@ -514,7 +514,7 @@ function _readinessReport(env, seen) {
     stripePriceFamily: 'Taking money',
     teamSeats: 'Taking money', paypal: 'Taking money', paypalPlans: 'Taking money',
     paypalHook: 'Taking money', paypalLive: 'Taking money',
-    email: 'Reaching people', emailSender: 'Reaching people', sms: 'Reaching people', push: 'Reaching people',
+    email: 'Reaching people', emailSender: 'Reaching people', publicApiUrl: 'Reaching people', sms: 'Reaching people', push: 'Reaching people',
     support: 'Reaching people', alerts: 'Reaching people', auditHook: 'Reaching people',
     googleAuth: 'Signing in', captcha: 'Signing in', pepper: 'Signing in', pepperPrev: 'Signing in', apiOrigin: 'Signing in',
     connectKey: 'Connected accounts', connectKeyPrev: 'Connected accounts', mailCredKeyPrev: 'Connected accounts',
@@ -541,6 +541,8 @@ function _readinessReport(env, seen) {
      a secret, but a screen that prints one env var's value is a screen that
      will print the next one's. */
   const tuning = [
+    { id: 'publicApiUrl', name: 'Unsubscribe links: this Worker\u2019s public address', env: 'PUBLIC_API_URL', set: _has(env, 'PUBLIC_API_URL'),
+      effect: 'The https address this Worker answers at, used for the one-click unsubscribe link in job results, \u201cAMV is done\u201d and other optional mail. Unset, the address the last request came in on is used; until the first request after a restart, such mail goes without the link rather than with a wrong one.' },
     { id: 'pepperPrev', name: 'Passwords: the previous pepper', env: 'PASSWORD_PEPPER_PREVIOUS', set: _has(env, 'PASSWORD_PEPPER_PREVIOUS'),
       effect: 'Only while rotating PASSWORD_PEPPER: the old value, so passwords made with it still verify and move to the new one at their next sign-in. Remove it once nobody signs in with the old one.' },
     { id: 'partnerCap', name: 'Partner models: daily ceiling', env: 'PARTNER_DAILY_USD_CAP', set: _has(env, 'PARTNER_DAILY_USD_CAP'),

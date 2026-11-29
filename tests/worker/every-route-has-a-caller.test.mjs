@@ -40,6 +40,7 @@ const client = ['app.js', ...pageScriptFiles().map(f => f.source), 'cli/amv-cli.
 /* Not called by the app, on purpose, each with the reason. */
 const EXEMPT = {
   '/v1/stripe/webhook':  'Stripe calls this, not a browser',
+  '/v1/email/unsubscribe': 'the unsubscribe link in an email, and the inbox\u2019s own one-click button, call this, not the app',
   '/v1/paypal/webhook':  'PayPal calls this, not a browser',
   '/sms/incoming':       'Twilio calls this, not a browser',
   '/auth/admin-reset':   'operator recovery, admin token, run by hand',

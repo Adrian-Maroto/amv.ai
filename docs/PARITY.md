@@ -40,7 +40,7 @@ the same commit.
 | Legal entity, address, DPO, transfer safeguards in the policy | **Owner** | Decision #23 |
 | Data processing agreements signed with each provider; a public subprocessor list | **Owner** | Contracts |
 | Data kept in one region (EU, US) | **Owner** | Infrastructure choice |
-| One-click unsubscribe (RFC 8058 `List-Unsubscribe`) on job and notification mail | **Owner** | Needs a mail-preference store, a new kind of stored record; today a job's mail stops by turning the job off |
+| Each optional kind of email switched off on its own, in Settings or with one click from the email (RFC 8058) | In code | `89-mail-prefs.js`, enforced in `_sendEmail` and the outbox; `a-person-can-stop-any-email-they-asked-for`, `email-choices-in-settings` |
 | Signing up with a registered address does not reveal that it is registered | **Owner** | Changes the sign-up flow; today it answers "account exists", behind rate limits, as most large consumer services do |
 
 ## Accessibility

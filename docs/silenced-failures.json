@@ -1,7 +1,7 @@
 {
  "note": "Silenced failures in src/worker, per function, as last read by a person. check.mjs fails when a function gains one. Read the new one: if it turns a failure into an answer that grants, sends, spends or skips a check, fix it; if it is cleanup, logging or the strict answer, run node scripts/silenced-failures.mjs --write.",
  "read": "2026-11-29",
- "total": 291,
+ "total": 292,
  "sites": {
   "01-config.js:_mountRequest": 1,
   "02-partner-engines.js:_partnerEngineDefs": 1,
@@ -146,7 +146,7 @@
   "61-owner-digest.js:adminWaitlistNotify": 2,
   "61-owner-digest.js:paypalWebhook": 3,
   "61-owner-digest.js:_emailPost": 2,
-  "61-owner-digest.js:_outboxSendOne": 3,
+  "61-owner-digest.js:_outboxSendOne": 4,
   "61-owner-digest.js:_outboxConsume": 1,
   "61-owner-digest.js:_emailSenderRefused": 1,
   "62-global-mail.js:_mailDecryptEx": 1,

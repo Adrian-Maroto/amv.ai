@@ -9,6 +9,8 @@ async function _serveRequest(request, env, ctx, rid) {
     _liveCtx = ctx;
     const mounted = _mountRequest(request, env);
     if (mounted) request = mounted;
+    /* Where this Worker answers, for links in mail sent later (89-mail-prefs.js). */
+    try { const o = _publicOrigin(request); if (/^https:\/\//.test(o)) _selfOrigin = o; } catch (e) { /* a link is then left out of mail, never wrong */ }
     /* AMV's cookies count only when AMV's own page sent them (owner yes, Oct 26). */
     /* A guard that could not be applied is a refusal, not a pass (failure
        sweep, Nov 22): both of these used to hand back the request untouched
@@ -810,6 +812,7 @@ async function _route(request, env, ctx) {
     p === '/v1/health'                 // an outage must stay distinguishable from a pause
     || p === '/v1/health/ready'        //   and so must "cannot reach its store"
     || p === '/v1/status'              // what is working: most needed during exactly that
+    || p === '/v1/email/unsubscribe'   // stopping mail is never paused: the law and the inbox providers require it
     || p === '/v1/admin/kill'          // the switch itself, or it can only be lifted with wrangler
     || p === '/v1/stripe/webhook'      // billing truth: these report money already spent,
     || p === '/v1/paypal/webhook'      //   and a 503 for long enough loses paid subscriptions
@@ -854,6 +857,9 @@ async function _route(request, env, ctx) {
     '/v1/health',               // liveness, reads nothing
     '/v1/health/ready',         // readiness: probes the stores, booleans only, held 10s
     '/v1/status',               // the public status page: working / problem / unchecked per part
+    /* The unsubscribe link in an email. A GET only shows the question with a
+       button - link scanners open every link - and the POST does it. */
+    '/v1/email/unsubscribe',
     /* Two booleans about the deployment - is an email provider set, and is it
        still on the default sender - and nothing about any account. A GET so the
        owner can open it in a browser to check their email setup; as POST-only
@@ -963,6 +969,8 @@ async function _route(request, env, ctx) {
     case '/v1/health':       return json({ ok: true, ts: Date.now() });
     case '/v1/health/ready': return healthReady(request, env);
     case '/v1/status':       return publicStatus(request, env);
+    case '/v1/email/unsubscribe': return mailUnsubscribe(request, env);
+    case '/v1/email/prefs':  return mailPrefs(request, env);
     case '/v1/public-config': return publicConfig(request, env);
     case '/v1/visit':        return recordVisit(request, env);
     case '/auth/signup':     return authSignup(request, env);

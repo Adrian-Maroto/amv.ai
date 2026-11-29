@@ -984,12 +984,12 @@ async function _emailReachesNow(env) { return _emailReaches(env) && !(await _ema
    would get the same answer. The idempotency key makes a retry after an
    unknown outcome (a timeout after the provider accepted it) one email, not
    two. */
-async function _emailPost(env, from, to, subject, html, text, idem) {
+async function _emailPost(env, from, to, subject, html, text, idem, extraHeaders) {
   try {
     const resp = await fetchDeadline('https://api.resend.com/emails', {
       method: 'POST',
       headers: { 'Authorization': 'Bearer ' + env.EMAIL_API_KEY, 'Content-Type': 'application/json', 'Idempotency-Key': idem },
-      body: JSON.stringify({ from, to: [to], subject, html, text }),
+      body: JSON.stringify(Object.assign({ from, to: [to], subject, html, text }, extraHeaders ? { headers: extraHeaders } : {})),
     });
     /* A refusal of the SENDER (an unverified domain) is remembered, because it
        is the same answer for everybody until the operator fixes it - see
@@ -1017,18 +1017,29 @@ const EMAIL_OUTBOX_CLASSES = new Set(['auto', 'done', 'message', 'task', 'owner'
 const EMAIL_OUTBOX_BACKOFF_MS = [5, 15, 60, 180, 360].map(m => m * 60000);
 async function _sendEmail(env, to, subject, html, text, cls) {
   if (!env.EMAIL_API_KEY) return false;
+  /* SWITCHED OFF BY ITS READER (89-mail-prefs.js). Checked here, where every
+     email passes, so no sender can forget it; a preference that cannot be
+     read stops an optional email rather than sending it. */
+  try { if (await _mailOff(env, to, cls || 'other')) { audit(env, 'email_opted_out', { cls, to }); return false; } }
+  catch (e) { audit(env, 'email_pref_unreadable', { cls, to }); return false; }
   if (!(await _emailBudgetOk(env, cls || 'other', to))) return false;
+  /* And the way out, on every optional email: the one-click headers the inbox
+     shows as its own Unsubscribe, and a link at the foot for everything else. */
+  let unsub = null;
+  try { unsub = await _mailUnsubHeaders(env, to, cls || 'other'); } catch (e) { unsub = null; }
+  if (unsub) { const f = _mailUnsubFoot(html, text, unsub.url, cls); html = f.html; text = f.text; }
   const from = env.RESET_EMAIL_FROM || RESET_FROM_DEFAULT;
   const idem = 'amv-' + crypto.randomUUID();
-  let got = await _emailPost(env, from, to, subject, html, text, idem);
+  const xh = unsub ? unsub.headers : null;
+  let got = await _emailPost(env, from, to, subject, html, text, idem, xh);
   /* One quick second try, with the same key, before anybody is told no. */
-  if (got === 'transient') { await new Promise(r => setTimeout(r, 600)); got = await _emailPost(env, from, to, subject, html, text, idem); }
+  if (got === 'transient') { await new Promise(r => setTimeout(r, 600)); got = await _emailPost(env, from, to, subject, html, text, idem, xh); }
   if (got === 'ok') return true;
   if (got === 'transient' && EMAIL_OUTBOX_CLASSES.has(cls || 'other')) {
     try {
       const id = idem.slice(4);
       const key = 'outbox:' + String(to).toLowerCase().trim() + ':' + id;
-      await env.AMV_KV.put(key, JSON.stringify({ id, idem, to, subject, html, text, cls: cls || 'other', from,
+      await env.AMV_KV.put(key, JSON.stringify({ id, idem, to, subject, html, text, cls: cls || 'other', from, xh,
         attempts: 2, next: Date.now() + EMAIL_OUTBOX_BACKOFF_MS[0], at: Date.now() }),
         { expirationTtl: 3 * 86400, metadata: { next: Date.now() + EMAIL_OUTBOX_BACKOFF_MS[0] } });
       audit(env, 'email_queued', { cls, to });
@@ -1085,7 +1096,12 @@ async function _outboxSendOne(env, key, now) {
   try { it = JSON.parse((await env.AMV_KV.get(key)) || 'null'); } catch (e) {}
   if (!it) { try { await env.AMV_KV.delete(key); } catch (e) {} return 'gone'; }
   if (it.next > t) return 'notyet';
-  const got = await _emailPost(env, it.from || env.RESET_EMAIL_FROM || RESET_FROM_DEFAULT, it.to, it.subject, it.html, it.text, it.idem);
+  /* Switched off while it waited: not sent, and the item goes. */
+  let offNow = false;
+  /* Unreadable: neither sent nor dropped - it waits for the next tick. */
+  try { offNow = await _mailOff(env, it.to, it.cls || 'other'); } catch (e) { return 'notyet'; }
+  if (offNow) { try { await env.AMV_KV.delete(key); } catch (e) { /* expires with its record in three days */ } audit(env, 'email_opted_out', { cls: it.cls, to: it.to }); return 'gone'; }
+  const got = await _emailPost(env, it.from || env.RESET_EMAIL_FROM || RESET_FROM_DEFAULT, it.to, it.subject, it.html, it.text, it.idem, it.xh || null);
   if (got === 'ok') { await env.AMV_KV.delete(key); audit(env, 'email_outbox_sent', { cls: it.cls, attempts: it.attempts + 1 }); return 'sent'; }
   const step = it.attempts - 1;                     // attempts 2 -> the first backoff already used
   if (got === 'permanent' || step >= EMAIL_OUTBOX_BACKOFF_MS.length) {

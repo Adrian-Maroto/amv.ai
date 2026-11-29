@@ -37,11 +37,11 @@
   "27-backup-restore.js": 94,
   "27a-nightly-backup.js": 84,
   "28-password-reset.js": 90,
-  "29-router.js": 90,
+  "29-router.js": 91,
   "30-accounts-and-sync.js": 95,
   "31-sign-in-codes.js": 88,
   "32-teams.js": 93,
-  "33-team-roles.js": 84,
+  "33-team-roles.js": 85,
   "34-chat-sync.js": 94,
   "34a-retention.js": 95,
   "35-batches.js": 90,
@@ -54,7 +54,7 @@
   "42-deploy-routes.js": 98,
   "43-sms-agent.js": 88,
   "44-payments.js": 97,
-  "45-abuse-and-activity.js": 94,
+  "45-abuse-and-activity.js": 95,
   "46-referrals.js": 94,
   "47-renewal-sweep.js": 92,
   "48-other-calendars.js": 78,
@@ -99,6 +99,7 @@
   "85-synthetics.js": 84,
   "86-invite-beta.js": 91,
   "87-file-index.js": 91,
-  "88-security-notices.js": 97
+  "88-security-notices.js": 97,
+  "89-mail-prefs.js": 94
  }
 }

@@ -296,16 +296,24 @@ function _renderSetPaneInner(only, into){
           '<div class="prv-pref-s">'+escH(T('When a background job has a result or is waiting for your OK, this phone or computer shows a notification - even with AMV closed. It names the job, never what it found.'))+'</div></div>'+
           '<label class="sw"><input type="checkbox" id="acct-push" aria-label="'+escH(T('Notify this device'))+'" disabled><span class="sw-sl"></span></label></div>'+
         '<div class="set-sub" id="acct-push-msg" role="status" aria-live="polite" style="margin:6px 0 0"></div>' : '')+
+        ((window.AMV_API && AMV_API.live && AMV_API.hasSession) ?
+        '<div class="prv-pref-t" style="margin-top:18px">'+escH(T('Email me about'))+'</div>'+
+        '<div id="acct-mail-kinds" aria-live="polite"><div class="set-sub">'+escH(T('Loading…'))+'</div></div>'+
+        '<div class="set-sub" style="margin:6px 0 0">'+escH(T('Emails about your account\u2019s security always come - they are how you find out it changed.'))+'</div>' : '')+
       '</div>'+
       ((window.AMV_API && AMV_API.live && AMV_API.hasSession) ? '<div id="sec-mfa" aria-live="polite"><div class="ss2"><h3>'+escH(T('Passkeys'))+'</h3><div class="set-sub">'+escH(T('Loading…'))+'</div></div></div>' : '')+
       _activeSessionsHTML();
     _pushPrefInit();
+    _mailKindsLoad();
     on($('acct-done-mail'),'change',async function(){
       const box=this, msg=$('acct-done-msg'), want=box.checked;
       box.disabled=true;
       const r=await _doneMailSet(want);
       box.disabled=false;
       if(!r.ok){ box.checked=false; if(msg) msg.textContent=r.why; return; }
+      /* Switching it on here also takes back an earlier "unsubscribe" from one
+         of these emails, which the server holds for every device. */
+      if(want) _mailKindSet('done', true).catch(()=>{});
       if(msg) msg.textContent=want?'On. AMV will email you when long work finishes while you are away.':'Off. AMV will not email you about finished answers.';
     });
     on($('pfp-c'),'click',()=>$('pfp-fi')?.click());
@@ -2119,3 +2127,31 @@ function _teamSetupPage(vc){
   return true;
 }
 window._teamSetupPage = _teamSetupPage;
+
+/* WHICH OPTIONAL EMAILS COME (89-mail-prefs.js). The server holds the choice,
+   so an unsubscribe from an email shows here, and one made here holds on every
+   device. "AMV is done" has its own switch above, per device. */
+const _MAIL_KINDS = [['auto','Results from your jobs'], ['message','Messages from people'], ['task','Team tasks'], ['waitlist','Launch notices']];
+async function _mailKindSet(kind, on){
+  const r = await AMV_API._fetch('/v1/email/prefs', { method:'POST', body: JSON.stringify({ kind, on: !!on }) });
+  const d = await r.json().catch(() => ({}));
+  if(!r.ok || d.error) throw new Error(_refusalText(d, T('Could not save that. Try again in a moment.')));
+  return d;
+}
+async function _mailKindsLoad(){
+  const box = $('acct-mail-kinds'); if(!box) return;
+  let d = null;
+  try{ const r = await AMV_API._fetch('/v1/email/prefs', { method:'POST', body:'{}' }); d = await r.json().catch(() => ({})); if(!r.ok || d.error) d = null; }
+  catch(e){ d = null; }
+  const off = new Set((d && d.off) || []);
+  /* One write, for the list or for the reason there is none. */
+  box.innerHTML = !d ? '<div class="set-sub">'+escH(T('Your email choices could not be loaded. Open this page again in a moment.'))+'</div>' : _MAIL_KINDS.map(([k, l]) =>
+    '<div class="prv-pref"><div><div class="prv-pref-s">'+escH(T(l))+'</div></div>'+
+    '<label class="sw"><input type="checkbox" data-mail-kind="'+k+'" aria-label="'+escH(T(l))+'"'+(off.has(k)?'':' checked')+'><span class="sw-sl"></span></label></div>').join('');
+  box.querySelectorAll('input[data-mail-kind]').forEach(inp => on(inp, 'change', async () => {
+    const want = inp.checked; inp.disabled = true;
+    try{ await _mailKindSet(inp.getAttribute('data-mail-kind'), want); }
+    catch(e){ inp.checked = !want; toast((e && e.message) || T('Could not save that. Try again in a moment.'), 'error', 5000); }
+    inp.disabled = false;
+  }));
+}
