@@ -51518,7 +51518,9 @@ const STATUS_PARTS = [['chat', 'model'], ['email', 'email'], ['payments', 'payme
 async function publicStatus(request, env) {
   const ip = request.headers.get('CF-Connecting-IP') || 'anon';
   const lim = await limitAction(env, 'status:' + ip, 30, 2000);
-  if (!lim.ok) return json({ error: 'rate_limited', message: 'Too many status checks from here. Try again in a minute.' }, 429, { 'Retry-After': '60' });
+  /* A limiter that is down does not stop the status page: an outage is when it
+     is needed most, and it reads one record. Only a real "too many" waits. */
+  if (!lim.ok && !lim.unavailable) return json({ error: 'rate_limited', message: 'Too many status checks from here. Try again in a minute.' }, 429, { 'Retry-After': '60' });
   const now = Date.now();
   const p = await _synthProved(env, now);
   const fresh = p.state === 'ok' || p.state === 'failing';

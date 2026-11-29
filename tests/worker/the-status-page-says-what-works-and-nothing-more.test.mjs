@@ -77,5 +77,14 @@ section('Limited per address');
   ok(limited && n <= 31, 'one address asking again and again is told to wait (after ' + n + ')', n);
 }
 
+section('With the limiter down, the status page still answers');
+{
+  const real = env.AMV_COUNTER;
+  env.AMV_COUNTER = { idFromName: (n) => n, get: () => ({ async fetch() { throw new Error('counter down'); } }) };
+  const r = await get('10.88.0.1');
+  env.AMV_COUNTER = real;
+  ok(r.status === 200 && Array.isArray(r.d.parts), 'an outage of the limiter is not a reason to hide the status', [r.status, r.d]);
+}
+
 report();
 done();
