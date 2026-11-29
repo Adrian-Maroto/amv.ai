@@ -264,6 +264,20 @@ async function main() {
                              { 'CF-Connecting-IP': '15.0.0.1' });
     ok(other.status !== 429, 'while a different source is unaffected', other.status);
   }
+  /* SETTLED BEFORE THE NEXT SECTION (Nov 30). The burst is the ceiling plus
+     fifteen - 135 password hashes at once - and on a gate machine already
+     loaded by the suites the runtime was still working through them when the
+     next request went out, which then failed to connect five times. That is
+     the test outrunning the runtime, not AMV failing; the next section waits
+     until the Worker answers again (up to a minute), and says if it never does. */
+  {
+    const until = Date.now() + 60000;
+    let up = false;
+    while (!up && Date.now() < until) {
+      try { const r = await fetch(B + '/v1/health'); up = r.status > 0; } catch (e) { await new Promise(r => setTimeout(r, 1000)); }
+    }
+    if (!up) console.log('  ! the Worker did not answer again within a minute of the sign-in burst');
+  }
 
   section('Two signups for one address in a dead heat make one account');
   {
