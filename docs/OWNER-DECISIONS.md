@@ -741,3 +741,16 @@ the repository.
     "reminds" members: a reminder is not a control, and the account a takeover
     reaches is the one that ignored it.
     Not done without the owner's word: it changes who can sign in.
+27. **Open - publish a usage policy (Nov 29)**. The Terms' only rule on use is
+    one sentence (no scraping, reselling, or getting around limits). Every
+    leading AI company publishes a usage policy saying what its service may
+    not be used for, and AMV acts on accounts and spends money, so its policy
+    has to cover what a job may do in someone's name too. A draft written for
+    AMV's real surfaces is in `docs/USAGE-POLICY-DRAFT.md`, with the two
+    promises in it that only the owner can make marked (reporting to the
+    authorities, and a human reviewing an appeal). Approving it changes the
+    contract with every user: the Terms point to it and their date changes.
+    Recommendation: publish it as written once those two promises are kept or
+    cut. Not the middle option of a vaguer "use AMV responsibly": a rule that
+    names nothing cannot be enforced, and the first suspension made under it
+    is the one somebody wins an argument about.
