@@ -47,7 +47,10 @@ const env = {
     return r({ allowed: true, value: cur, count: 1 });
   } }) }),
 };
-const ctx = { waitUntil(){}, passThroughOnException(){} };
+/* Work handed to waitUntil (the new-sign-in mail goes out after the answer)
+   is collected and finished before a call returns, as the platform would. */
+const ctx = { _p: [], waitUntil(p){ if (p) this._p.push(Promise.resolve(p).catch(() => {})); }, passThroughOnException(){},
+              async settle(){ while (this._p.length) await Promise.all(this._p.splice(0)); } };
 let ip = 1;
 const call = async (path, body, tok, headers, fixedIp) => {
   const r = await W.default.fetch(new Request('https://api.amv.test' + path, { method: 'POST',
@@ -55,7 +58,9 @@ const call = async (path, body, tok, headers, fixedIp) => {
       'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36',
       ...(tok ? { Authorization: 'Bearer ' + tok } : {}), ...(headers || {}) },
     body: JSON.stringify(body || {}) }), env, ctx);
-  return { status: r.status, d: await r.json().catch(() => ({})) };
+  const out = { status: r.status, d: await r.json().catch(() => ({})) };
+  await ctx.settle();
+  return out;
 };
 const signup = (email, password) => call('/auth/signup', { email, name: 'Sam', password });
 
@@ -216,6 +221,27 @@ section('A sign-in from a device and country the account has not used is mailed 
   m.delete('alog:' + em); sent.length = 0;
   await login({ 'User-Agent': WIN });
   ok(news().length === 0, 'with no history to compare against, no mail', sent.map(x => x.subject));
+  /* The mail goes out after the answer: with the provider hanging, the
+     sign-in still answers, and the mail is sent once it lets go. */
+  {
+    let release; const gate = new Promise(r => { release = r; });
+    const before = globalThis.fetch;
+    globalThis.fetch = async (url, opts) => { if (/api\.resend\.com/.test(String(url))) { await gate; } return before(url, opts); };
+    m.set('alog:' + em, JSON.stringify([{ at: Date.now() - 1000, kind: 'signed_in', dev: 'Safari on iPhone/iPad', country: '' }]));
+    sent.length = 0;
+    const t0 = Date.now();
+    const pending = W.default.fetch(new Request('https://api.amv.test/auth/login', { method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '10.7.9.9', 'User-Agent': WIN },
+      body: JSON.stringify({ email: em, password: pw }) }), env, ctx);
+    /* Raced against a timer, so a sign-in that waits on the mail fails here
+       with a reason instead of hanging the suite. */
+    const r = await Promise.race([pending, new Promise(res => setTimeout(() => res(null), 3000))]);
+    const took = Date.now() - t0;
+    ok(r && r.status === 200 && news().length === 0, 'with the mail provider hanging, the sign-in answers without waiting for it', [r && r.status, took]);
+    release(); await pending; await ctx.settle();
+    ok(news().length === 1, 'and the mail is sent once the provider answers', news().length);
+    globalThis.fetch = before;
+  }
   /* A wrong password is not a sign-in: no mail. */
   sent.length = 0;
   await call('/auth/login', { email: em, password: 'not the phrase at all 99' }, null, { 'User-Agent': FF.replace('Macintosh; Intel Mac OS X 14.1', 'X11; Linux x86_64') });

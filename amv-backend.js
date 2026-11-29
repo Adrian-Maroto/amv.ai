@@ -31911,7 +31911,11 @@ async function _userEvent(env, request, email, kind, detail, opts) {
     if (detail && detail.count != null) ev.count = String(detail.count).slice(0, 4);
     if (em) await _securityNotice(env, request, em, ev);
   }
-  if (newPlace) await _securityNotice(env, request, String(email || '').toLowerCase(), newPlace);
+  /* After the answer, not before it: this runs inside every sign-in, and a
+     mail provider that is slow or down (a 15-second deadline, tried twice)
+     would otherwise hold the person at the sign-in screen for it. _bg hands
+     it to this request's waitUntil, so it is still sent. */
+  if (newPlace) _bg(_securityNotice(env, request, String(email || '').toLowerCase(), newPlace));
 }
 
 /* GET /v1/activity -> the account's own security history, newest first. */
