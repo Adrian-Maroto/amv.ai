@@ -133,7 +133,11 @@ function startWorker(withSecrets) {
    answer and is passed straight through. If it still cannot connect after
    three tries the throw NAMES the request, so the next person reads "POST
    /auth/signup did not reach the Worker" instead of "fetch failed". */
-const TRANSPORT_TRIES = 3;
+/* Five, over about four seconds (Nov 29): after the sign-in burst - now the
+   ceiling plus fifteen, 135 hashes at once - a busy gate machine once lost the
+   very next request three times inside a second while the runtime caught up;
+   the same run alone passes every time. Still a transport failure only. */
+const TRANSPORT_TRIES = 5;
 const send = async (label, url, init) => {
   let last;
   for (let i = 0; i < TRANSPORT_TRIES; i++) {
@@ -146,7 +150,7 @@ const send = async (label, url, init) => {
       last = e;
       /* Backing off rather than hammering: the cause is the runtime being
          busy, and an immediate retry is the same request into the same jam. */
-      await new Promise(r => setTimeout(r, 150 * (i + 1)));
+      await new Promise(r => setTimeout(r, 250 * (i + 1)));
     }
   }
   throw new Error(`${label} never reached the Worker after ${TRANSPORT_TRIES} tries `
