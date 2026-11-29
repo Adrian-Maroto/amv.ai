@@ -2,14 +2,14 @@
 
 Measured by `node scripts/coverage.mjs` - V8's own block coverage over every
 Worker suite (tests/worker), mapped back onto `src/worker/`. Generated on
-2026-11-29 from 436 suites.
+2026-11-29 from 438 suites.
 
 "Functions" is how many top-level functions any suite called at all. "Code" is the share of
 code inside blocks that ran - an `if` whose branch never ran is a block that did not run, so
 this is branch coverage in bytes. Browser suites (tests/e2e) are not counted here: they drive
 the Worker too, so these numbers are a floor.
 
-**Whole Worker:** functions 1323/1323 (100.0%), code 93.0%.
+**Whole Worker:** functions 1324/1324 (100.0%), code 93.0%.
 
 ## The trust areas
 
@@ -17,7 +17,7 @@ Every function in these areas that no Worker suite ever calls, by name. This lis
 
 ### Sign-in, passkeys, two-step, sessions
 
-Functions 142/142 (100.0%), code 91.8%.
+Functions 142/142 (100.0%), code 91.7%.
 
 
 ### Company sign-in and SCIM
@@ -137,7 +137,7 @@ Functions 52/52 (100.0%), code 93.3%.
 | `70-hooks.js` | 22/22 | 94.7% |
 | `71-scim.js` | 15/15 | 84.0% |
 | `72-web-takeover.js` | 10/10 | 80.3% |
-| `73-passkeys-and-mfa.js` | 43/43 | 89.6% |
+| `73-passkeys-and-mfa.js` | 43/43 | 89.3% |
 | `74-site-icons.js` | 6/6 | 94.1% |
 | `75-source-previews.js` | 3/3 | 97.7% |
 | `76-email-words.js` | 2/2 | 99.8% |
@@ -149,7 +149,7 @@ Functions 52/52 (100.0%), code 93.3%.
 | `81-web-push.js` | 15/15 | 94.7% |
 | `82-tasks.js` | 4/4 | 94.4% |
 | `83-support.js` | 4/4 | 84.6% |
-| `85-synthetics.js` | 5/5 | 84.4% |
+| `85-synthetics.js` | 6/6 | 86.9% |
 | `86-invite-beta.js` | 6/6 | 93.2% |
 | `87-file-index.js` | 8/8 | 93.1% |
 | `88-security-notices.js` | 3/3 | 99.3% |
