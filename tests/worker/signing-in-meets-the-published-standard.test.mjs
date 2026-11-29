@@ -41,6 +41,9 @@ const env = {
     if (b.op === 'release'){ vals.delete(n); return r({ ok: true }); }
     if (b.op === 'incr'){ vals.set(n, cur + Number(b.amount || 0)); return r({ value: vals.get(n) }); }
     if (b.op === 'get') return r({ value: cur });
+    /* A reserve with a cap is the email budget: refused past the cap, as the
+       Durable Object does. */
+    if (b.op === 'reserve' && b.cap != null){ if (cur + (b.amount || 0) > b.cap) return r({ allowed: false, value: cur }); vals.set(n, cur + (b.amount || 0)); return r({ allowed: true, value: vals.get(n) }); }
     return r({ allowed: true, value: cur, count: 1 });
   } }) }),
 };
@@ -160,6 +163,14 @@ section('4.6 - a change to how the account is protected is mailed to its owner')
   env.SUPPORT_EMAIL = 'help@amv.test'; sent.length = 0;
   await call('/auth/admin-reset', { email: 'plain@example.com', password: 'and another new phrase' }, null, adm);
   ok(sent[0] && /help@amv\.test/.test(sent[0].text), 'a support address, where one is set, is in the mail', sent[0] && sent[0].text);
+  /* Notices have their own budget: a burst of them - somebody with a stolen
+     session adding and removing passkeys - cannot spend the budget a reset
+     code needs, so the owner can still get back in that day. */
+  for (let i = 0; i < 14; i++) await call('/auth/admin-reset', { email: 'plain@example.com', password: 'yet another new phrase ' + i }, null, adm);
+  sent.length = 0;
+  const rr = await call('/auth/reset', { email: 'plain@example.com' });
+  ok(rr.status === 200 && sent.some(x => (x.to || []).includes('plain@example.com') && !/security alert/i.test(x.subject)),
+     'after sixteen security notices in a day, a reset email still goes out', [rr.status, sent.map(x => x.subject)]);
   globalThis.fetch = realFetch; void acct;
 }
 

@@ -561,7 +561,7 @@ async function _securityNotice(env, request, email, ev) {
   if (!ev || !SECURITY_NOTICE_KINDS.has(ev.kind)) return false;
   try {
     const m = _securityNoticeMail(env, ev.kind, ev, _emailLang(request, null));
-    const sent = await _sendEmail_security(env, email, m.subject, m.html, m.text);
+    const sent = await _sendEmail_notice(env, email, m.subject, m.html, m.text);
     if (!sent) audit(env, 'security_notice_not_sent', { email, kind: ev.kind, configured: !!env.EMAIL_API_KEY });
     return !!sent;
   } catch (e) {

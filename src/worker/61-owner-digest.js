@@ -908,6 +908,12 @@ const RESET_FROM_DEFAULT = 'AMV <onboarding@resend.dev>';
    is alerted either way. */
 const EMAIL_DAY_CAP = {
   security: 10,   // reset codes and account security mail
+  /* The mail that says "your password was changed" (88-security-notices.js).
+     Its own budget, not security's: somebody holding a stolen session could
+     otherwise add and remove a passkey ten times, spend the day's security
+     budget, and leave the owner unable to receive a reset code - and every
+     notice after that would be the one that never arrives. */
+  notice:   20,
   owner:    14,   // the operator's own digests
   message:  25,   // somebody messaged you on the marketplace
   task:     25,   // work landed on you in a team
@@ -917,7 +923,7 @@ const EMAIL_DAY_CAP = {
   signin:   10,   // sign-in and sign-up codes: a person needs a few, a stranger's inbox none
   other:    25,
 };
-const EMAIL_SENDS_WITHOUT_A_COUNTER = { security: true, owner: true };
+const EMAIL_SENDS_WITHOUT_A_COUNTER = { security: true, notice: true, owner: true };
 
 async function _emailBudgetOk(env, cls, to) {
   const cap = EMAIL_DAY_CAP[cls] || EMAIL_DAY_CAP.other;
@@ -946,6 +952,7 @@ async function _emailBudgetOk(env, cls, to) {
    template-literal body twenty lines down, which is where a class gets pasted
    wrong. */
 const _sendEmail_security = (env, ...a) => _sendEmailAs(env, 'security', a);
+const _sendEmail_notice   = (env, ...a) => _sendEmailAs(env, 'notice',   a);
 const _sendEmail_message  = (env, ...a) => _sendEmailAs(env, 'message',  a);
 const _sendEmail_task     = (env, ...a) => _sendEmailAs(env, 'task',     a);
 function _sendEmailAs(env, cls, [to, subject, html, text]) {
@@ -998,7 +1005,9 @@ async function _emailPost(env, from, to, subject, html, text, idem) {
    somebody, a task, the owner's own digest. A sign-in code or a password
    reset does not: it expires in minutes, the person asks for a fresh one,
    and a late copy of an old code is confusion, not help. */
-const EMAIL_OUTBOX_CLASSES = new Set(['auto', 'done', 'message', 'task', 'owner', 'waitlist', 'other']);
+/* A security notice arriving late is still the owner hearing of it, so it
+   waits in the outbox too; a code that expires in minutes does not. */
+const EMAIL_OUTBOX_CLASSES = new Set(['auto', 'done', 'message', 'task', 'owner', 'waitlist', 'notice', 'other']);
 const EMAIL_OUTBOX_BACKOFF_MS = [5, 15, 60, 180, 360].map(m => m * 60000);
 async function _sendEmail(env, to, subject, html, text, cls) {
   if (!env.EMAIL_API_KEY) return false;
