@@ -42,7 +42,7 @@ const src = readFileSync(join(ROOT, 'amv-backend.js'), 'utf8');
 mkdirSync(join(__dir, '.build'), { recursive: true });
 const harness = join(__dir, '.build', 'enumeration.harness.mjs');
 writeFileSync(harness, src +
-  '\nexport { authLogin, authSignup, authGoogle, authResetCode, _passwordTooLong,' +
+  '\nexport { LOGIN_PER_ADDR, authLogin, authSignup, authGoogle, authResetCode, _passwordTooLong,' +
   ' _passwordProblem, PASSWORD_MAX, PASSWORD_MIN, DB };\n');
 const W = await import(harness + '?t=' + Date.now());
 
@@ -340,14 +340,16 @@ section('And the cost of that equal treatment is bounded');
   Date.now = () => _frozen;
   const burst = [];
   try {
-    for (let i = 0; i < 45; i++) {
+    /* The attempt ceiling is LOGIN_PER_ADDR.perMin (Nov 29: 120, sized for a
+       school behind one address); fifteen past it must be cut off. */
+    for (let i = 0; i < W.LOGIN_PER_ADDR.perMin + 15; i++) {
       burst.push(await read(await W.authLogin(
         post('/auth/login', { email: 'ghost' + i + '@example.com', password: 'Not-the-Passw0rd!' }, '4.4.4.4'), env)));
     }
   } finally { Date.now = _realNow; }
   const stopped = burst.filter(r => r.status === 429).length;
   ok(stopped > 0, 'a burst of sign-in attempts from one source is cut off', stopped);
-  ok(burst.filter(r => r.status === 401).length <= 30,
+  ok(burst.filter(r => r.status === 401).length <= W.LOGIN_PER_ADDR.perMin,
      'so the number of password hashes one source can buy is bounded',
      burst.filter(r => r.status === 401).length);
   ok(/Too many sign-in attempts/.test(burst[burst.length - 1].body.error || ''),
