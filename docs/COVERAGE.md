@@ -2,14 +2,14 @@
 
 Measured by `node scripts/coverage.mjs` - V8's own block coverage over every
 Worker suite (tests/worker), mapped back onto `src/worker/`. Generated on
-2026-11-29 from 438 suites.
+2026-11-29 from 439 suites.
 
 "Functions" is how many top-level functions any suite called at all. "Code" is the share of
 code inside blocks that ran - an `if` whose branch never ran is a block that did not run, so
 this is branch coverage in bytes. Browser suites (tests/e2e) are not counted here: they drive
 the Worker too, so these numbers are a floor.
 
-**Whole Worker:** functions 1324/1324 (100.0%), code 93.0%.
+**Whole Worker:** functions 1327/1327 (100.0%), code 93.0%.
 
 ## The trust areas
 
@@ -90,7 +90,7 @@ Functions 52/52 (100.0%), code 93.3%.
 | `27-backup-restore.js` | 14/14 | 94.7% |
 | `27a-nightly-backup.js` | 23/23 | 86.4% |
 | `28-password-reset.js` | 7/7 | 92.7% |
-| `29-router.js` | 14/14 | 93.0% |
+| `29-router.js` | 14/14 | 93.1% |
 | `30-accounts-and-sync.js` | 23/23 | 97.3% |
 | `31-sign-in-codes.js` | 38/38 | 90.0% |
 | `32-teams.js` | 13/13 | 95.3% |
@@ -100,7 +100,7 @@ Functions 52/52 (100.0%), code 93.3%.
 | `35-batches.js` | 19/19 | 92.1% |
 | `36-share-pages.js` | 12/12 | 93.6% |
 | `37-connector-directory.js` | 3/3 | 97.7% |
-| `38-connector-logos.js` | 10/10 | 96.1% |
+| `38-connector-logos.js` | 10/10 | 96.0% |
 | `39-resumable-streams.js` | 17/17 | 94.8% |
 | `40-widget.js` | 12/12 | 93.1% |
 | `41-signed-tokens.js` | 31/31 | 93.4% |
@@ -117,7 +117,7 @@ Functions 52/52 (100.0%), code 93.3%.
 | `52-marketplace-trust.js` | 11/11 | 92.9% |
 | `53-marketplace-economy.js` | 43/43 | 94.8% |
 | `54-payouts.js` | 8/8 | 93.7% |
-| `55-listing-reports.js` | 11/11 | 89.8% |
+| `55-listing-reports.js` | 14/14 | 88.3% |
 | `56-admin.js` | 21/21 | 97.4% |
 | `57-public-api.js` | 7/7 | 94.9% |
 | `58-public-config-and-funnel.js` | 3/3 | 98.9% |
@@ -137,7 +137,7 @@ Functions 52/52 (100.0%), code 93.3%.
 | `70-hooks.js` | 22/22 | 94.7% |
 | `71-scim.js` | 15/15 | 84.0% |
 | `72-web-takeover.js` | 10/10 | 80.3% |
-| `73-passkeys-and-mfa.js` | 43/43 | 89.3% |
+| `73-passkeys-and-mfa.js` | 43/43 | 89.4% |
 | `74-site-icons.js` | 6/6 | 94.1% |
 | `75-source-previews.js` | 3/3 | 97.7% |
 | `76-email-words.js` | 2/2 | 99.8% |
