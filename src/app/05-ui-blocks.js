@@ -1351,7 +1351,7 @@ async function _callAITurn(msgs, _opts) {
            that default is the safe one, because the cost of not retrying a
            transient error is one manual retry, and the cost of retrying a
            settled one is silence followed by the wrong message. */
-        const _transient=/^(provider_error|rate_limited|not_ready|acct_busy)$/;
+        const _transient=/^(provider_error|rate_limited|not_ready|acct_busy|limit_unavailable)$/;
         const _settled=fromAMV && !_transient.test(srvCode);
         if(!_settled && (res.status===429||res.status>=500) && _attempt<_maxRetries){
           _attempt++;

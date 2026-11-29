@@ -138,6 +138,17 @@ section('With the counter unreachable, no numbers it does not have');
   ok(upstreamCalls === 0, 'nothing reached the model', upstreamCalls);
 }
 
+section('The app retries it, as it retried the 429 it replaced');
+/* limit_unavailable is a passing fault, like the rate_limited it replaces on
+   this path - and the app retries only codes on its list. Left off, a counter
+   blip would end the turn at once where it used to be retried. Read from the
+   source: the list is a literal in both places a chat turn is sent. */
+{
+  const app = readFileSync(join(ROOT, 'app.js'), 'utf8');
+  const lists = app.match(/\^\(provider_error\|[a-z_|]+\)\$/g) || [];
+  ok(lists.length >= 2 && lists.every(l => /limit_unavailable/.test(l)), 'every retry list in the app includes it', lists);
+}
+
 section('The page a key holder reads says so');
 {
   const docs = readFileSync(join(ROOT, 'src', 'api', 'api-keys.js'), 'utf8');

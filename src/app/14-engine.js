@@ -541,7 +541,7 @@ async function _aiAgentLoopRun(opts){
       link.end();
       const err = await _aiError(res);
       const code = String(err.code || '');
-      const transient = /^(provider_error|rate_limited|not_ready|acct_busy)$/.test(code)
+      const transient = /^(provider_error|rate_limited|not_ready|acct_busy|limit_unavailable)$/.test(code)
                      || (!code && (res.status === 429 || res.status >= 500));
       if(!transient || attempt >= 2 || stopped()) throw err;
       attempt++;
