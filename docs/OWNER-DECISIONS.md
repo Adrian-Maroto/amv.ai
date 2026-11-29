@@ -706,3 +706,16 @@ the repository.
     Clauses in each provider's data processing agreement - once each agreement
     is confirmed as signed (Art. 13(1)(f)). Set SUPPORT_EMAIL too: the policy
     and the new security emails print it where it exists.
+24. **Open - how long a sign-in lasts (Nov 29)**. NIST SP 800-63B-4 sec. 2.1.3
+    says a session SHALL have a definite overall timeout, which SHOULD be no
+    more than 30 days for a password-only account. AMV's refresh token lasts
+    30 days but every renewal issues a new one, so a person who opens AMV once
+    a month is never asked to sign in again - there is no overall limit.
+    Recommendation: end every session 30 days after its last real sign-in
+    (password, passkey or company sign-in), keeping renewal inside that window
+    as it is now. A passkey makes signing in again one touch, and the sensitive
+    changes already ask again (the step-up in 73-passkeys-and-mfa.js). Not the
+    middle option of a longer window "for convenience": a token that renews
+    for ever is what a stolen laptop or a copied cookie keeps using, and at a
+    billion accounts that is a steady stream of sessions nobody is behind.
+    Not done without the owner's word: it changes when every person signs in.
