@@ -54,7 +54,8 @@ the next architectural step.
 | Row | Status |
 |---|---|
 | A01 run registry, A02 replace global busy/stop/queue, A03 worktrees, A12 parallel scheduling, A26 workspace isolation | **Open.** Contained by the refusals and turn checks above; not built. |
-| A06 repository-aware context, A07 audit ledger and safe editing, A08 bound every Lab mode | **Partly:** C03/C04/C10 bound Analyze and Ask; other Lab modes not yet re-checked. |
+| A08 bound every Lab mode | **Done (Nov 30):** Analyze and Ask (C03/C04/C10), and Debug and Run Agents through one rule (`_labReplaceWhole`): a whole-file result replaces the editor only if the editor still holds what was sent, it was sent whole, and it is not a reply that ran out. Tested in a-run-keeps-what-it-started-in. |
+| A06 repository-aware context, A07 audit ledger and safe editing | **Partly:** large files are edited by exact find-and-replace (C10); no repository index or edit ledger. |
 | A11 long answer and interruption UX | **Partly:** L20-04/05 say when a recovered answer is partial; resume-from-offset not built. |
 | A28 broad quality suite | **Partly:** Q01 fixed; 14 cases remain a smoke test, not a benchmark. |
 | A14 Integrations list length, A15 navigation long tasks, A16 Crew above the fold, A17 scroll/focus/keyboard | **Open** (measured by the audit; not changed here). |

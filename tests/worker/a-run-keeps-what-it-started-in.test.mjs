@@ -182,6 +182,23 @@ section('Lab changes a large file by exact edits, never by a whole-file rewrite 
   ok(editor.value === code && /could not place/.test(c._LAB.chat[c._LAB.chat.length - 1].text), 'an edit that matches more than once changes nothing, and says so', c._LAB.chat.slice(-1));
 }
 
+section('Debug and Run Agents replace the editor only with a whole, current file (B20-A08)');
+{
+  const el = { value: '', dispatchEvent() {} };
+  const c = ctx({ $: () => el, _LAB: {}, Event: class {} });
+  run(c, fns('_labReplaceWhole'));
+  const orig = 'a\n'.repeat(1000);
+  el.value = orig;
+  ok(run(c, '_labReplaceWhole')(orig, orig + 'b', { verified: true }) === '' && el.value === orig + 'b', 'a whole result for the code that was sent replaces it');
+  el.value = orig + 'typed';
+  ok(/changed while AMV was working/.test(run(c, '_labReplaceWhole')(orig, 'new', { verified: true })) && el.value === orig + 'typed', 'not over code typed meanwhile');
+  el.value = orig;
+  ok(/larger than this mode/.test(run(c, '_labReplaceWhole')(orig, orig + 'x', { sentWhole: false })) && el.value === orig, 'not when only part of the file was sent');
+  ok(/larger than this mode/.test(run(c, '_labReplaceWhole')(orig, orig.slice(0, 300), {})) && el.value === orig, 'and not a far shorter result that never ran - a reply that ran out');
+  const src = readFileSync(join(ROOT, 'src/app/14-engine.js'), 'utf8');
+  ok(/_labReplaceWhole\(code, res\.code, \{ verified: !!res\.success \}\)/.test(src) && /_labReplaceWhole\(code, res\.code, \{ sentWhole: code\.length <= LAB_AGENT_CODE_MAX/.test(src), 'Debug and Run Agents both go through it');
+}
+
 /* ── Build ────────────────────────────────────────────────────────────── */
 section('A queued instruction leaves the queue only when it is sent (B20-C07)');
 {

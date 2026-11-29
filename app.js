@@ -37677,6 +37677,26 @@ async function _labAnalyze(kind){
 try{ window._labAnalyze=_labAnalyze; }catch(e){}
 
 /* Auto-Debug: run it, fix what breaks, re-run - then explain the fix. */
+/* ONE RULE FOR EVERY LAB MODE THAT HANDS BACK A WHOLE FILE (Build 20 audit
+   B20-A08, after B20-C10 fixed Ask). Debug and Run Agents both replaced the
+   editor with what came back. Agents saw only the first 40,000 characters, so
+   a larger file lost everything after them; and either could paste over code
+   typed while it worked. A result replaces the editor only when the editor
+   still holds what was sent, what was sent was the whole file, and the result
+   is not a reply that ran out (a Debug result that did not run, and is far
+   shorter than the original, is treated as cut off). Otherwise nothing is
+   applied and the person is told why. Returns a note, or '' when applied. */
+function _labReplaceWhole(orig, next, opts){
+  const o = opts || {};
+  const el = $('lab-code');
+  if(!el || !next || next === orig) return '';
+  if(el.value !== orig) return T('Your code changed while AMV was working, so the suggested version was not applied.');
+  if(o.sentWhole === false) return T('This file is larger than this mode can rewrite whole, so its version was not applied. Use Ask for exact edits.');
+  if(!o.verified && next.length < orig.length * 0.6) return T('This file is larger than this mode can rewrite whole, so its version was not applied. Use Ask for exact edits.');
+  el.value = next; _LAB.code = next; el.dispatchEvent(new Event('input',{bubbles:true}));
+  return '';
+}
+const LAB_AGENT_CODE_MAX = 40000;
 async function _labDebug(){
   if(_LAB.busy) return; _labBusy(true);
   const code=$('lab-code').value;
@@ -37689,10 +37709,8 @@ async function _labDebug(){
         '<div class="lab-prog"><div class="lab-prog-b" style="width:'+Math.min(100,((st&&st.iter)||1)*33)+'%"></div></div></div>');
     }, _sectionModel('debug'));
     const out = _debugOutcome(res);
-    if(res && res.code && res.code!==code){
-      const el=$('lab-code');
-      if(el){ el.value=res.code; _LAB.code=res.code; el.dispatchEvent(new Event('input',{bubbles:true})); }
-    }
+    const _note = (res && res.code) ? _labReplaceWhole(code, res.code, { verified: !!res.success }) : '';
+    if(_note) try{ toast(_note, 'info', 6000); }catch(e){}
     /* Read through `_debugOutcome`, which is the whole fix: this used to test
        `res.ok!==false` on a result that has no `ok`, so every run - including
        ones that failed, ran out of budget, or never re-ran the last patch -
@@ -37726,7 +37744,7 @@ async function _labAgents(){
   if(_LAB.busy) return; _labBusy(true);
   const code=$('lab-code').value;
   const task = code.trim()
-    ? 'Improve and harden this code. Explain what you changed and why.\n\n```'+_LAB.lang+'\n'+code.slice(0,40000)+'\n```'
+    ? 'Improve and harden this code. Explain what you changed and why.\n\n```'+_LAB.lang+'\n'+code.slice(0,LAB_AGENT_CODE_MAX)+'\n```'
     : 'Ask the user what they want built.';
   _labStat('Agents working\u2026');
   _labOut('<div class="lab-running">Agents are planning, writing, and verifying\u2026</div>');
@@ -37734,12 +37752,9 @@ async function _labAgents(){
     const res=await runAgents(task, _LAB.lang, (st)=>{
       _labOut('<div class="lab-running">'+escH((st&&(st.note||st.msg||st.agent))||'Working\u2026')+'</div>');
     });
-    if(res && res.code){
-      const el=$('lab-code');
-      if(el){ el.value=res.code; _LAB.code=res.code; el.dispatchEvent(new Event('input',{bubbles:true})); }
-    }
+    const _note = (res && res.code) ? _labReplaceWhole(code, res.code, { sentWhole: code.length <= LAB_AGENT_CODE_MAX, verified: !!res.verified }) : '';
     _labStat('\u2713 done','ok');
-    const body = (res && (res.explanation||res.summary||res.report)) || 'The agents finished. Any updated code is in the editor.';
+    const body = ((res && (res.explanation||res.summary||res.report)) || 'The agents finished. Any updated code is in the editor.') + (_note ? '\n\n' + _note : '');
     _labOut('<div class="lab-sec"><div class="lab-sec-h">Agents finished</div>'+
       '<div class="lab-md">'+(typeof md==='function'?md(body):escH(String(body)))+'</div></div>');
   }catch(e){

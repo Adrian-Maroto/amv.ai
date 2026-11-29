@@ -9821,5 +9821,24 @@
   "it": "Ha raggiunto il limite di lunghezza prima di finire, quindi sono stati modificati solo i file completati. Chiedi il resto.",
   "ko": "끝나기 전에 길이 제한에 도달하여 완성된 파일만 변경했습니다. 나머지를 요청하세요.",
   "ta": "முடிவதற்கு முன் நீள வரம்பை அடைந்ததால் முடிக்கப்பட்ட கோப்புகள் மட்டுமே மாற்றப்பட்டன. மீதியைக் கேளுங்கள்."
+ },
+ "This file is larger than this mode can rewrite whole, so its version was not applied. Use Ask for exact edits.": {
+  "es": "Este archivo es demasiado grande para que este modo lo reescriba entero, así que no se aplicó su versión. Usa Preguntar para hacer cambios exactos.",
+  "zh": "此文件太大，此模式无法整体重写，因此未应用其版本。请使用“提问”进行精确修改。",
+  "hi": "यह फ़ाइल इतनी बड़ी है कि यह मोड इसे पूरा दोबारा नहीं लिख सकता, इसलिए इसका संस्करण लागू नहीं किया गया। सटीक बदलावों के लिए पूछें का उपयोग करें।",
+  "ar": "هذا الملف أكبر من أن يعيد هذا الوضع كتابته كاملًا، لذا لم تُطبَّق نسخته. استخدم اسأل لإجراء تعديلات دقيقة.",
+  "pt": "Este arquivo é grande demais para este modo reescrevê-lo inteiro, então a versão dele não foi aplicada. Use Perguntar para alterações exatas.",
+  "fr": "Ce fichier est trop volumineux pour que ce mode le réécrive en entier, sa version n'a donc pas été appliquée. Utilisez Demander pour des modifications exactes.",
+  "de": "Diese Datei ist zu groß, als dass dieser Modus sie ganz neu schreiben könnte, daher wurde seine Version nicht übernommen. Nutzen Sie Fragen für genaue Änderungen.",
+  "ja": "このファイルは大きすぎてこのモードでは全体を書き直せないため、そのバージョンは適用されませんでした。正確な変更には「質問」を使ってください。",
+  "ru": "Этот файл слишком велик, чтобы этот режим переписал его целиком, поэтому его версия не была применена. Используйте «Спросить» для точных правок.",
+  "id": "File ini terlalu besar untuk ditulis ulang seluruhnya oleh mode ini, jadi versinya tidak diterapkan. Gunakan Tanya untuk perubahan yang tepat.",
+  "bn": "এই ফাইলটি এত বড় যে এই মোড এটি পুরোটা আবার লিখতে পারে না, তাই এর সংস্করণ প্রয়োগ করা হয়নি। সঠিক পরিবর্তনের জন্য জিজ্ঞাসা ব্যবহার করুন।",
+  "ur": "یہ فائل اتنی بڑی ہے کہ یہ موڈ اسے پوری دوبارہ نہیں لکھ سکتا، اس لیے اس کا ورژن لاگو نہیں کیا گیا۔ درست تبدیلیوں کے لیے پوچھیں استعمال کریں۔",
+  "tr": "Bu dosya bu modun tamamen yeniden yazamayacağı kadar büyük, bu yüzden onun sürümü uygulanmadı. Tam değişiklikler için Sor'u kullanın.",
+  "vi": "Tệp này quá lớn để chế độ này viết lại toàn bộ, nên phiên bản của nó không được áp dụng. Hãy dùng Hỏi để sửa chính xác.",
+  "it": "Questo file è troppo grande perché questa modalità lo riscriva per intero, quindi la sua versione non è stata applicata. Usa Chiedi per modifiche esatte.",
+  "ko": "이 파일은 이 모드가 전체를 다시 쓰기에는 너무 커서 해당 버전을 적용하지 않았습니다. 정확한 수정에는 질문하기를 사용하세요.",
+  "ta": "இந்தக் கோப்பு இந்த முறை முழுவதுமாக மீண்டும் எழுத முடியாத அளவுக்குப் பெரியது, எனவே அதன் பதிப்பு பயன்படுத்தப்படவில்லை. துல்லியமான மாற்றங்களுக்கு கேள் என்பதைப் பயன்படுத்துங்கள்."
  }
 }
