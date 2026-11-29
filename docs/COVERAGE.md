@@ -2,7 +2,7 @@
 
 Measured by `node scripts/coverage.mjs` - V8's own block coverage over every
 Worker suite (tests/worker), mapped back onto `src/worker/`. Generated on
-2026-11-28 from 434 suites.
+2026-11-29 from 435 suites.
 
 "Functions" is how many top-level functions any suite called at all. "Code" is the share of
 code inside blocks that ran - an `if` whose branch never ran is a block that did not run, so
@@ -55,7 +55,7 @@ Functions 52/52 (100.0%), code 93.3%.
 | File | Functions called | Code |
 |---|---|---|
 | `01-config.js` | 3/3 | 97.4% |
-| `02-partner-engines.js` | 27/27 | 95.2% |
+| `02-partner-engines.js` | 27/27 | 95.3% |
 | `03-routing-and-cache.js` | 2/2 | 98.8% |
 | `04-data-layer.js` | 33/33 | 95.5% |
 | `04a-control-plane.js` | 18/18 | 92.6% |
@@ -89,7 +89,7 @@ Functions 52/52 (100.0%), code 93.3%.
 | `26-crew-sync.js` | 10/10 | 88.7% |
 | `27-backup-restore.js` | 14/14 | 94.7% |
 | `27a-nightly-backup.js` | 23/23 | 86.4% |
-| `28-password-reset.js` | 7/7 | 92.7% |
+| `28-password-reset.js` | 7/7 | 92.6% |
 | `29-router.js` | 14/14 | 93.0% |
 | `30-accounts-and-sync.js` | 20/20 | 97.1% |
 | `31-sign-in-codes.js` | 38/38 | 90.0% |
