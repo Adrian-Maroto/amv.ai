@@ -5378,7 +5378,31 @@ function _resetTurnstile(){
   }catch(e){ try{ console.error('AMV: the verification could not be reset', e); }catch(_){} }
 }
 
+/* SEE WHAT YOU TYPED (NIST SP 800-63B-4 sec. 3.1.1.2: "the verifier SHOULD
+   offer an option to display the password ... while it is entered and until
+   it is submitted"; WCAG 2.2 SC 3.3.8). A fifteen-character phrase typed on a
+   phone, unseen, is the password that goes wrong - and then a reset, which is
+   the most attacked thing there is. One button per field, hidden again before
+   the form is sent, so the browser still sees a password field and offers to
+   save it. */
+function _pwEyeHTML(id){
+  return '<button type="button" class="pw-eye" data-dact="pwShow" data-darg="'+escH(id)+'" aria-controls="'+escH(id)+'" aria-pressed="false" aria-label="'+escH(T('Show password'))+'">'+escH(T('Show'))+'</button>';
+}
+function pwShow(id){
+  const i = document.getElementById(String(id||'')); if(!i || i.tagName !== 'INPUT') return;
+  const show = i.type === 'password';
+  i.type = show ? 'text' : 'password';
+  const b = document.querySelector('.pw-eye[data-darg="'+CSS.escape(String(id))+'"]');
+  if(b){ b.setAttribute('aria-pressed', show ? 'true' : 'false'); b.textContent = T(show ? 'Hide' : 'Show'); b.setAttribute('aria-label', T(show ? 'Hide password' : 'Show password')); }
+  try{ i.focus(); const n = i.value.length; i.setSelectionRange(n, n); }catch(e){ /* a field that cannot take a caret still shows its text */ }
+}
+function _pwHideAll(){
+  for(const b of document.querySelectorAll('.pw-eye[aria-pressed="true"]')) pwShow(b.dataset.darg);
+}
+try{ window.pwShow = pwShow; window._pwEyeHTML = _pwEyeHTML; }catch(e){}
+
 async function doSignupForm() {
+  _pwHideAll();
   const nm=$('a-name')?.value.trim(), em=$('a-email')?.value.trim().toLowerCase(), pw=$('a-pass')?.value;
   if(!nm){showAuthErr('Please enter your full name.');return;}
   if(!em||!em.includes('@')||!em.includes('.')){showAuthErr('Please enter a valid email.');return;}
@@ -5464,7 +5488,7 @@ function _askForCode(d, email, kind){
         '<p class="fp-sub cv-to" data-no-i18n><b><bdi>'+escH(d.to || email)+'</bdi></b></p>'+
         '<div id="cv-msg" class="fp-msg" role="status" aria-live="polite"></div>'+
         '<label class="fp-lbl" for="cv-code">Verification code</label>'+
-        '<input id="cv-code" class="fp-in fp-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">'+
+        '<input id="cv-code" class="fp-in fp-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="000000">'+
         '<button class="btn bp fp-go" id="cv-go">'+(signup ? 'Create account' : 'Sign in')+'</button>'+
         '<div class="fp-alt"><button id="cv-resend">Didn\u2019t get it? Send again</button>'+
         '<button id="cv-back">Use a different email</button></div>'+
@@ -5523,7 +5547,7 @@ function _askForMfa(d, email){
         '<p class="fp-sub" id="mf-sub">'+escH(T('Enter the 6-digit code from your authenticator app.'))+'</p>'+
         '<div id="mf-msg" class="fp-msg" role="status" aria-live="polite"></div>'+
         '<label class="fp-lbl" for="mf-code" id="mf-lbl">'+escH(T('Code'))+'</label>'+
-        '<input id="mf-code" class="fp-in fp-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">'+
+        '<input id="mf-code" class="fp-in fp-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="000000">'+
         '<button class="btn bp fp-go" id="mf-go">'+escH(T('Sign in'))+'</button>'+
         '<div class="fp-alt"><button id="mf-rec">'+escH(T('Use a recovery code instead'))+'</button></div>'+
       '</div>';
@@ -5550,7 +5574,7 @@ function _askForMfa(d, email){
     on(ci, 'input', () => { if(!rec){ ci.value = ci.value.replace(/\D/g, '').slice(0, 6); if(ci.value.length === 6) go(); } });
     on($('mf-rec'), 'click', () => {
       rec = !rec;
-      ci.value = ''; ci.maxLength = rec ? 20 : 6; ci.inputMode = rec ? 'text' : 'numeric'; ci.placeholder = rec ? 'XXXX-XXXX-XXXX' : '000000';
+      ci.value = ''; ci.maxLength = rec ? 20 : 12; ci.inputMode = rec ? 'text' : 'numeric'; ci.placeholder = rec ? 'XXXX-XXXX-XXXX' : '000000';
       $('mf-sub').textContent = rec ? T('Enter one of the recovery codes you saved. Each works once.') : T('Enter the 6-digit code from your authenticator app.');
       $('mf-rec').textContent = rec ? T('Use the authenticator app instead') : T('Use a recovery code instead');
       ci.focus();
@@ -5705,16 +5729,16 @@ function _renderForgot(){
     ) : step === 2 ? (
       '<p class="fp-sub">We sent a 6-digit code to <b>'+escH(_RESET.email)+'</b>. It expires in 15 minutes.</p>'+
       '<label class="fp-lbl" for="fp-code">Verification code</label>'+
-      '<input id="fp-code" class="fp-in fp-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">'+
+      '<input id="fp-code" class="fp-in fp-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="000000">'+
       '<button class="btn bp fp-go" id="fp-verify">Verify code</button>'+
       '<div class="fp-alt"><button id="fp-resend">Didn\u2019t get it? Send again</button>'+
       '<button id="fp-back">Use a different email</button></div>'
     ) : (
       '<p class="fp-sub">Code confirmed. Choose a new password for <b>'+escH(_RESET.email)+'</b>.</p>'+
       '<label class="fp-lbl" for="fp-pw">New password</label>'+
-      '<input id="fp-pw" class="fp-in" type="password" autocomplete="new-password" placeholder="'+escH(T('At least {0} characters').replace('{0}', _RESET.min || 8))+'">'+
+      '<div class="pw-field"><input id="fp-pw" class="fp-in" type="password" autocomplete="new-password" placeholder="'+escH(T('At least {0} characters').replace('{0}', _RESET.min || 8))+'">'+_pwEyeHTML('fp-pw')+'</div>'+
       '<label class="fp-lbl" for="fp-pw2">Confirm password</label>'+
-      '<input id="fp-pw2" class="fp-in" type="password" autocomplete="new-password" placeholder="Type it again">'+
+      '<div class="pw-field"><input id="fp-pw2" class="fp-in" type="password" autocomplete="new-password" placeholder="Type it again">'+_pwEyeHTML('fp-pw2')+'</div>'+
       '<button class="btn bp fp-go" id="fp-save">Set new password</button>'
     );
 
@@ -5857,6 +5881,7 @@ async function _forgotVerify(){
 }
 
 async function _forgotSave(){
+  _pwHideAll();
   const pw  = ($('fp-pw')?.value)||'';
   const pw2 = ($('fp-pw2')?.value)||'';
   /* The server decides the rest (8, with the most-guessed passwords
@@ -5924,6 +5949,7 @@ try{ window.openForgot=openForgot; }catch(e){}
    It produced "Couldn't send the reset email" and emailed a magic link. */
 
 async function doLoginForm() {
+  _pwHideAll();
   const em=$('a-email')?.value.trim().toLowerCase(), pw=$('a-pass')?.value;
   if(!em||!em.includes('@')){showAuthErr('Please enter a valid email.');return;}
   if(!pw){showAuthErr('Please enter your password.');return;}
@@ -31440,104 +31466,31 @@ function _legalEffective(d){
 }
 try{ window._legalEffective=_legalEffective; }catch(e){}
 
-/* -- Terms & Privacy modal -- */
-function openTerms(){
+/* -- Terms & Privacy -- the documents themselves are in legal.js (Nov 29),
+   fetched the first time one is opened. Until then these stand in: they show
+   the dialog saying it is loading, fetch the file - whose openTerms and
+   openPrivacy replace these - and open the one asked for. A fetch that fails
+   says so, with a way to try again, instead of a dead link. Bound by
+   reference in places (the footer), so each one keeps working after the
+   real one has replaced it: it simply finds the file already here. */
+function _legalOpen(name, title){
   const r=document.getElementById('ovr'); if(!r) return;
-  r.innerHTML=
-    '<div class="ov" id="terms-bg"><div class="ob wide tall">'+
-      '<button class="oc" data-dact="closeOvr">&#215;</button>'+
-      '<h2>Terms of Service</h2>'+
-      '<p class="ob-sub">Effective '+escH(_legalEffective())+' - please read carefully.</p>'+
-      '<div class="ts">'+
-        '<h4>1. Acceptance</h4>By using AMV.AI you agree to these terms. If you disagree, stop using the platform.'+
-        /* ELIGIBILITY, WHICH THESE TERMS DID NOT STATE AT ALL.
-
-           The Privacy Policy already says AMV is not directed to under-13s, so
-           the product had a position on age in the document that explains data
-           handling and none in the one that forms the agreement. Stated here
-           to match it rather than inventing a second number.
-
-           The payment line is not decoration. A minor cannot form a binding
-           contract, which is the reason the compliance module gives for gating
-           money at all - "which is exactly why a teenager's purchases come
-           straight back as chargebacks" - and it is what _moneyAgeGate
-           enforces on spending, buying and withdrawing.
-
-           The family sentence is there because AMV actually supports it: a
-           family manager pays, sets what may be spent, and decides whether
-           that person can buy or withdraw. Terms that ignored it would be
-           terms this product breaks on its own feature. */
-        '<h4>2. Who may use AMV</h4>You must be at least 13 to use AMV.AI, and at least 16 where your country sets a higher minimum for online services. You must be 18 or older to buy a subscription, purchase anything in the marketplace, withdraw money, or let AMV spend on your behalf - a minor cannot enter a binding contract. If you are under 18 you may use AMV through a family manager who is over 18, has accepted these terms, pays, and controls what may be spent. We may suspend an account we believe is held by somebody below these ages.'+
-        '<h4>3. Content Policy</h4>Prohibited: explicit sexual/pornographic content; child sexual abuse material (CSAM - all violations reported to NCMEC and law enforcement); content intended to harass or harm; impersonation for fraud; attempts to generate malware or facilitate illegal activity. We may suspend accounts that violate this policy.'+
-        '<h4>4. Automation &amp; Connected Tools</h4>By enabling automation or connected features you grant AMV.AI permission to access the accounts and files you configure (e.g. browser, email, calendar), used solely for tasks you request. Revoke access in Settings at any time.'+
-        '<h4>5. AI Disclaimer</h4>AI outputs may be inaccurate. Do not rely on AMV.AI for medical, legal, or financial decisions without independent professional verification. AMV.AI does not provide financial advice; scheduled research reports information only.'+
-        '<h4>6. Payments &amp; Refunds</h4>Subscriptions are billed monthly or yearly, as you choose at checkout, by our payment processor, and can be cancelled any time; access continues to the end of the paid period. Within 14 days of a plan charge, if less than 20% of what your plan includes has been used since that charge, you can refund that charge yourself from Billing, once in any 12 months; the plan then ends straight away. Anything else can be asked for from Billing, and nothing here limits a right to withdraw or a refund that the law where you live gives you. Chargeback or refund abuse may result in account suspension.'+
-        '<h4>7. Acceptable Use &amp; Limits</h4>Each plan includes usage limits. Automated scraping of the service, reselling access, or circumventing limits is prohibited.'+
-        '<h4>8. Privacy</h4>Your use of AMV.AI is also governed by our <button class="lnk-inline" data-dact="_closeThenPrivacy">Privacy Policy</button>, which explains what we collect and how it is handled.'+
-        '<h4>9. Contact</h4>'+(_supportEmail()?escH(_supportEmail()):'Contact support from the Help Center in the app.')+
-      '</div>'+
-      '<div style="display:flex;gap:9px"><button class="btn bp" data-dact="_acceptCookies" style="flex:1">I Accept</button><button class="btn bs" data-dact="closeOvr">Close</button></div>'+
-    '</div></div>';
-  onBackdrop($('terms-bg'),closeOvr);
+  const load=()=>_lazyLoad('legal.js', ()=>window.__amvLegal===true).then(ok=>{
+    if(ok){ window[name](); return; }
+    const box=document.getElementById('legal-wait'); if(!box) return;
+    box.innerHTML='<p>'+escH(T('That could not be loaded. Check your connection and try again.'))+'</p>'+
+      '<div style="display:flex;gap:9px"><button class="btn bp" type="button" id="legal-retry" style="flex:1">'+escH(T('Try again'))+'</button></div>';
+    on(document.getElementById('legal-retry'),'click',()=>_legalOpen(name, title));
+  });
+  if(window.__amvLegal===true){ load(); return; }
+  r.innerHTML='<div class="ov" id="legal-bg"><div class="ob wide"><button class="oc" data-dact="closeOvr" aria-label="'+escH(T('Close'))+'">&#215;</button>'+
+    '<h2>'+escH(T(title))+'</h2><div id="legal-wait" role="status" aria-live="polite">'+escH(T('Loading\u2026'))+'</div></div></div>';
+  onBackdrop($('legal-bg'),closeOvr);
+  load();
 }
-
-/* Real, SEPARATE privacy policy - required to take payments (Stripe) and to
-   comply with GDPR/CCPA. Written to be ACCURATE to how AMV actually works:
-   server-side storage in Cloudflare, PBKDF2-hashed passwords, and the specific
-   third parties that receive data. Keep this in sync if the stack changes. */
-function openPrivacy(){
-  const r=document.getElementById('ovr'); if(!r) return;
-  const contact=_supportEmail()?escH(_supportEmail()):'the Help Center in the app';
-  r.innerHTML=
-    '<div class="ov" id="priv-bg"><div class="ob wide tall">'+
-      '<button class="oc" data-dact="closeOvr">&#215;</button>'+
-      '<h2>Privacy Policy</h2>'+
-      '<p class="ob-sub">Effective '+escH(_legalEffective(PRIVACY_EFFECTIVE))+' - how AMV.AI handles your data.</p>'+
-      '<div class="ts">'+
-        '<h4>1. What we collect</h4>'+
-          '<b>Account:</b> your name and email. '+
-          '<b>Content:</b> the chats, projects, memory, and automations you create. '+
-          '<b>Usage:</b> counts and timestamps of requests, for limits, billing, and abuse prevention. '+
-          '<b>Payment:</b> handled entirely by our payment processor - we never see or store your full card number. '+
-          /* GDPR Art. 13 asks what is collected; these were collected and not said:
-             the activity list records device, country and time (45-abuse-and-
-             activity.js), limits key on the connection's address, the Terms
-             acceptance keeps it as evidence (23-consent.js), and the rest is
-             what somebody chooses to hand over. */
-          '<b>Security:</b> when you sign in or change how your account is protected, the time, the kind of device (browser and system) and the country your connection comes from - shown to you in Account activity. The address of your connection is used to limit repeated attempts, and is recorded once with your acceptance of the Terms, as a record of when and where you accepted them. '+
-          '<b>What you choose to add:</b> files you upload, what you say in a voice conversation, a phone number if you turn on text messaging, your location if you allow it, and data from accounts you connect - read only to do what you ask.'+
-        '<h4>2. How we store it</h4>Your account and content are stored on Cloudflare\u2019s infrastructure (its key-value store, file storage and Durable Objects), encrypted in transit and at rest. Passwords are never stored in plain text: each is salted and hashed with PBKDF2-SHA256, so it cannot be read back by anyone, us included. Access tokens are short-lived and can be revoked. AMV runs on a global network, so your data may be processed in countries other than your own.'+
-        /* CATEGORIES, not the vendor's name. AMV is branded as AMV throughout,
-           and naming the model provider in copy every visitor can open is the
-           one place that leaked. GDPR Art. 13(1)(e) asks for "the recipients or
-           categories of recipients" - categories are sufficient on their own,
-           and the current list is offered on request, which is how a
-           subprocessor list is normally maintained. Nothing is hidden: what
-           leaves, why, and to what kind of company is all still stated. */
-        '<h4>3. Who we share it with</h4>We do <b>not</b> sell your data. We share the minimum necessary with the providers that make the service work: '+
-          'our <b>AI model provider</b> (processes your prompts to generate AI responses), '+
-          '<b>Stripe</b> (payments), '+
-          '<b>Resend</b> (transactional email such as password resets), '+
-          '<b>Twilio</b> (only if you enable text messaging), and an <b>analytics provider</b> only if you accept analytics. '+
-          'If you sign in with Google, Google authenticates you. When you connect an account - for example Google, Microsoft, Slack, GitHub, or your bank through Plaid - AMV exchanges data with that service only to do what you ask, and you can disconnect it in Settings at any time. Each provider handles data under its own privacy terms. '+
-          'For the current list of the specific companies in each category, contact us at '+contact+'.'+
-        /* GDPR Art. 13(1)(c): the purposes AND the legal basis for each. */
-        '<h4>Why we use it</h4>To provide the service you signed up for (performing our contract with you); to keep accounts and payments secure and to prevent fraud and abuse (our legitimate interest in a safe service); for analytics and optional features only with your consent, which you can withdraw in Settings at any time; and to keep payment and tax records as the law requires.'+
-        '<h4>4. What we do NOT do</h4>We do not sell or rent your data, do not show third-party ads, and do not use your private chats to train models.'+
-        /* GDPR Art. 13(2)(b)-(d): every right, the withdrawal of consent and a
-           complaint to a supervisory authority - the last two were missing. */
-        '<h4>5. Your rights</h4>You can access, export, correct or delete your data, ask us to restrict or stop a use of it, and withdraw any consent you gave. Deleting your account removes your account record, content, and automations from our storage. To exercise these rights, use the controls in Settings or contact us at '+contact+'; we answer within one month. You also have the right to complain to the data protection authority where you live.'+
-        '<h4>Security notices</h4>We email you whenever your password, two-step sign-in, passkeys, recovery codes or phone number change, saying what changed, when and from what kind of device, and what to do if it was not you. These emails cannot be turned off.'+
-        '<h4>6. Data retention</h4>We keep your data while your account is active. Usage counters expire automatically. When you delete your account, your data is removed from active storage; residual copies in routine backups age out on their normal cycle. One exception: when a charge is refunded automatically, we keep a one-way code made from your email and one made from the card used (not the card number) for 12 months, even if the account is deleted, only so the once-a-year automatic refund applies once per person and card. The codes cannot be turned back into your email or card, and they expire on their own.'+
-        '<h4>7. Cookies &amp; local storage</h4>We use essential storage to keep you signed in and remember your preferences, and optional analytics only if you consent. You can change this any time in Settings.'+
-        '<h4>8. Children</h4>AMV.AI is not directed to children under 13 (or the minimum age in your region), and we do not knowingly collect their data.'+
-        '<h4>9. Changes &amp; contact</h4>We may update this policy; material changes will be noted with a new effective date. Questions: '+contact+'.'+
-      '</div>'+
-      '<div style="display:flex;gap:9px"><button class="btn bp" data-dact="closeOvr" style="flex:1">Got it</button></div>'+
-    '</div></div>';
-  onBackdrop($('priv-bg'),closeOvr);
-}
-try{ window.openPrivacy=openPrivacy; }catch(e){}
+function openTerms(){ _legalOpen('openTerms', 'Terms of Service'); }
+function openPrivacy(){ _legalOpen('openPrivacy', 'Privacy Policy'); }
+try{ window.openTerms=openTerms; window.openPrivacy=openPrivacy; }catch(e){}
 
 /* -- Auth modal -- */
 function openAuth(mode){
@@ -31558,13 +31511,13 @@ function openAuth(mode){
         (isL && window.PublicKeyCredential ? '<button class="gbtn" id="pk-btn" type="button">'+escH(T('Sign in with a passkey'))+'</button>' : '')+
         '<div class="ord"><span>or</span></div>'+
         (!isL?'<div><label class="lbl">Full Name</label><input type="text" id="a-name" placeholder="Alex Johnson" autocomplete="name"></div>':'')+
-        '<div><label class="lbl">Email</label><input type="email" id="a-email" placeholder="you@example.com" autocomplete="email"></div>'+
+        '<div><label class="lbl">Email</label><input type="email" id="a-email" placeholder="you@example.com" autocomplete="username"></div>'+
         /* PASSKEY FIRST (owner decision #43): where the browser can make one,
            sign-up's main button makes a passkey; a password is the other way,
            one tap away, and asks for 15 characters. */
         (!isL && window.PublicKeyCredential ? '<button class="btn bp" id="pk-signup" type="button" style="width:100%;padding:11px;font-size:var(--t-md)">'+escH(T('Create account with a passkey'))+'</button>'+
           '<div class="asw" style="margin:6px 0 2px"><button id="a-use-pw" type="button">'+escH(T('Use a password instead'))+'</button></div>' : '')+
-        '<div id="a-pw-wrap"'+(!isL && window.PublicKeyCredential ? ' hidden' : '')+'><label class="lbl">Password</label><input type="password" id="a-pass" placeholder="'+escH(isL?T('Your password'):T('At least 15 characters'))+'" autocomplete="'+(isL?'current-password':'new-password')+'"></div>'+
+        '<div id="a-pw-wrap"'+(!isL && window.PublicKeyCredential ? ' hidden' : '')+'><label class="lbl">Password</label><div class="pw-field"><input type="password" id="a-pass" placeholder="'+escH(isL?T('Your password'):T('At least 15 characters'))+'" autocomplete="'+(isL?'current-password':'new-password')+'">'+_pwEyeHTML('a-pass')+'</div></div>'+
         // Honeypot: hidden from humans, bots fill it → server rejects. Not display:none
         // (some bots skip those); off-screen + aria-hidden + tab-skipped instead.
         '<div aria-hidden="true" style="position:absolute;left:-9999px;top:-9999px;height:0;overflow:hidden"><label>Company<input type="text" id="a-company" name="company" tabindex="-1" autocomplete="off"></label></div>'+

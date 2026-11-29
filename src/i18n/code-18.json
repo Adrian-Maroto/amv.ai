@@ -8852,5 +8852,43 @@
   "it": "È stato usato un codice di recupero per accedere",
   "ko": "로그인에 복구 코드가 사용되었습니다",
   "ta": "உள்நுழைய ஒரு மீட்புக் குறியீடு பயன்படுத்தப்பட்டது"
+ },
+ "Show password": {
+  "es": "Mostrar contraseña",
+  "zh": "显示密码",
+  "hi": "पासवर्ड दिखाएँ",
+  "ar": "إظهار كلمة المرور",
+  "pt": "Mostrar senha",
+  "fr": "Afficher le mot de passe",
+  "de": "Passwort anzeigen",
+  "ja": "パスワードを表示",
+  "ru": "Показать пароль",
+  "id": "Tampilkan kata sandi",
+  "bn": "পাসওয়ার্ড দেখান",
+  "ur": "پاس ورڈ دکھائیں",
+  "tr": "Şifreyi göster",
+  "vi": "Hiện mật khẩu",
+  "it": "Mostra password",
+  "ko": "비밀번호 표시",
+  "ta": "கடவுச்சொல்லைக் காட்டு"
+ },
+ "Hide password": {
+  "es": "Ocultar contraseña",
+  "zh": "隐藏密码",
+  "hi": "पासवर्ड छिपाएँ",
+  "ar": "إخفاء كلمة المرور",
+  "pt": "Ocultar senha",
+  "fr": "Masquer le mot de passe",
+  "de": "Passwort verbergen",
+  "ja": "パスワードを非表示",
+  "ru": "Скрыть пароль",
+  "id": "Sembunyikan kata sandi",
+  "bn": "পাসওয়ার্ড লুকান",
+  "ur": "پاس ورڈ چھپائیں",
+  "tr": "Şifreyi gizle",
+  "vi": "Ẩn mật khẩu",
+  "it": "Nascondi password",
+  "ko": "비밀번호 숨기기",
+  "ta": "கடவுச்சொல்லை மறை"
  }
 }

@@ -292,6 +292,9 @@ ok(adm.hasSparkline, 'the 30-day signup sparkline is drawn');
    stack, has the required rights language, and Terms no longer lies. */
 section('Privacy policy is separate, accurate, and legally adequate');
 
+/* The two documents are fetched the first time one is opened (legal.js,
+   Nov 29); this reads what they say, so it lets the file arrive first. */
+ok(await page.evaluate(() => _lazyLoad('legal.js', () => window.__amvLegal === true)), 'the documents load when asked for');
 const legal = await page.evaluate(() => {
   openPrivacy();
   const priv = document.querySelector('#priv-bg');

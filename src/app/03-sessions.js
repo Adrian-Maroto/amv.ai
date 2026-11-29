@@ -656,7 +656,31 @@ function _resetTurnstile(){
   }catch(e){ try{ console.error('AMV: the verification could not be reset', e); }catch(_){} }
 }
 
+/* SEE WHAT YOU TYPED (NIST SP 800-63B-4 sec. 3.1.1.2: "the verifier SHOULD
+   offer an option to display the password ... while it is entered and until
+   it is submitted"; WCAG 2.2 SC 3.3.8). A fifteen-character phrase typed on a
+   phone, unseen, is the password that goes wrong - and then a reset, which is
+   the most attacked thing there is. One button per field, hidden again before
+   the form is sent, so the browser still sees a password field and offers to
+   save it. */
+function _pwEyeHTML(id){
+  return '<button type="button" class="pw-eye" data-dact="pwShow" data-darg="'+escH(id)+'" aria-controls="'+escH(id)+'" aria-pressed="false" aria-label="'+escH(T('Show password'))+'">'+escH(T('Show'))+'</button>';
+}
+function pwShow(id){
+  const i = document.getElementById(String(id||'')); if(!i || i.tagName !== 'INPUT') return;
+  const show = i.type === 'password';
+  i.type = show ? 'text' : 'password';
+  const b = document.querySelector('.pw-eye[data-darg="'+CSS.escape(String(id))+'"]');
+  if(b){ b.setAttribute('aria-pressed', show ? 'true' : 'false'); b.textContent = T(show ? 'Hide' : 'Show'); b.setAttribute('aria-label', T(show ? 'Hide password' : 'Show password')); }
+  try{ i.focus(); const n = i.value.length; i.setSelectionRange(n, n); }catch(e){ /* a field that cannot take a caret still shows its text */ }
+}
+function _pwHideAll(){
+  for(const b of document.querySelectorAll('.pw-eye[aria-pressed="true"]')) pwShow(b.dataset.darg);
+}
+try{ window.pwShow = pwShow; window._pwEyeHTML = _pwEyeHTML; }catch(e){}
+
 async function doSignupForm() {
+  _pwHideAll();
   const nm=$('a-name')?.value.trim(), em=$('a-email')?.value.trim().toLowerCase(), pw=$('a-pass')?.value;
   if(!nm){showAuthErr('Please enter your full name.');return;}
   if(!em||!em.includes('@')||!em.includes('.')){showAuthErr('Please enter a valid email.');return;}
@@ -742,7 +766,7 @@ function _askForCode(d, email, kind){
         '<p class="fp-sub cv-to" data-no-i18n><b><bdi>'+escH(d.to || email)+'</bdi></b></p>'+
         '<div id="cv-msg" class="fp-msg" role="status" aria-live="polite"></div>'+
         '<label class="fp-lbl" for="cv-code">Verification code</label>'+
-        '<input id="cv-code" class="fp-in fp-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">'+
+        '<input id="cv-code" class="fp-in fp-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="000000">'+
         '<button class="btn bp fp-go" id="cv-go">'+(signup ? 'Create account' : 'Sign in')+'</button>'+
         '<div class="fp-alt"><button id="cv-resend">Didn\u2019t get it? Send again</button>'+
         '<button id="cv-back">Use a different email</button></div>'+
@@ -801,7 +825,7 @@ function _askForMfa(d, email){
         '<p class="fp-sub" id="mf-sub">'+escH(T('Enter the 6-digit code from your authenticator app.'))+'</p>'+
         '<div id="mf-msg" class="fp-msg" role="status" aria-live="polite"></div>'+
         '<label class="fp-lbl" for="mf-code" id="mf-lbl">'+escH(T('Code'))+'</label>'+
-        '<input id="mf-code" class="fp-in fp-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">'+
+        '<input id="mf-code" class="fp-in fp-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="000000">'+
         '<button class="btn bp fp-go" id="mf-go">'+escH(T('Sign in'))+'</button>'+
         '<div class="fp-alt"><button id="mf-rec">'+escH(T('Use a recovery code instead'))+'</button></div>'+
       '</div>';
@@ -828,7 +852,7 @@ function _askForMfa(d, email){
     on(ci, 'input', () => { if(!rec){ ci.value = ci.value.replace(/\D/g, '').slice(0, 6); if(ci.value.length === 6) go(); } });
     on($('mf-rec'), 'click', () => {
       rec = !rec;
-      ci.value = ''; ci.maxLength = rec ? 20 : 6; ci.inputMode = rec ? 'text' : 'numeric'; ci.placeholder = rec ? 'XXXX-XXXX-XXXX' : '000000';
+      ci.value = ''; ci.maxLength = rec ? 20 : 12; ci.inputMode = rec ? 'text' : 'numeric'; ci.placeholder = rec ? 'XXXX-XXXX-XXXX' : '000000';
       $('mf-sub').textContent = rec ? T('Enter one of the recovery codes you saved. Each works once.') : T('Enter the 6-digit code from your authenticator app.');
       $('mf-rec').textContent = rec ? T('Use the authenticator app instead') : T('Use a recovery code instead');
       ci.focus();
@@ -983,16 +1007,16 @@ function _renderForgot(){
     ) : step === 2 ? (
       '<p class="fp-sub">We sent a 6-digit code to <b>'+escH(_RESET.email)+'</b>. It expires in 15 minutes.</p>'+
       '<label class="fp-lbl" for="fp-code">Verification code</label>'+
-      '<input id="fp-code" class="fp-in fp-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000">'+
+      '<input id="fp-code" class="fp-in fp-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="000000">'+
       '<button class="btn bp fp-go" id="fp-verify">Verify code</button>'+
       '<div class="fp-alt"><button id="fp-resend">Didn\u2019t get it? Send again</button>'+
       '<button id="fp-back">Use a different email</button></div>'
     ) : (
       '<p class="fp-sub">Code confirmed. Choose a new password for <b>'+escH(_RESET.email)+'</b>.</p>'+
       '<label class="fp-lbl" for="fp-pw">New password</label>'+
-      '<input id="fp-pw" class="fp-in" type="password" autocomplete="new-password" placeholder="'+escH(T('At least {0} characters').replace('{0}', _RESET.min || 8))+'">'+
+      '<div class="pw-field"><input id="fp-pw" class="fp-in" type="password" autocomplete="new-password" placeholder="'+escH(T('At least {0} characters').replace('{0}', _RESET.min || 8))+'">'+_pwEyeHTML('fp-pw')+'</div>'+
       '<label class="fp-lbl" for="fp-pw2">Confirm password</label>'+
-      '<input id="fp-pw2" class="fp-in" type="password" autocomplete="new-password" placeholder="Type it again">'+
+      '<div class="pw-field"><input id="fp-pw2" class="fp-in" type="password" autocomplete="new-password" placeholder="Type it again">'+_pwEyeHTML('fp-pw2')+'</div>'+
       '<button class="btn bp fp-go" id="fp-save">Set new password</button>'
     );
 
@@ -1135,6 +1159,7 @@ async function _forgotVerify(){
 }
 
 async function _forgotSave(){
+  _pwHideAll();
   const pw  = ($('fp-pw')?.value)||'';
   const pw2 = ($('fp-pw2')?.value)||'';
   /* The server decides the rest (8, with the most-guessed passwords
@@ -1202,6 +1227,7 @@ try{ window.openForgot=openForgot; }catch(e){}
    It produced "Couldn't send the reset email" and emailed a magic link. */
 
 async function doLoginForm() {
+  _pwHideAll();
   const em=$('a-email')?.value.trim().toLowerCase(), pw=$('a-pass')?.value;
   if(!em||!em.includes('@')){showAuthErr('Please enter a valid email.');return;}
   if(!pw){showAuthErr('Please enter your password.');return;}

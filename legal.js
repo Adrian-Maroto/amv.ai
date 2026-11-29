@@ -1,0 +1,104 @@
+/* AMV - THE TERMS OF SERVICE AND THE PRIVACY POLICY.
+
+   Fetched when one of them is opened (legal.js), not sent with every page:
+   they are long, everyone may read them and few people do on a given visit.
+   Loaded by the stand-ins openTerms / openPrivacy in 12d-app-setup.js, which
+   these replace; _legalEffective and the dates stay in the page. */
+function openTerms(){
+  const r=document.getElementById('ovr'); if(!r) return;
+  r.innerHTML=
+    '<div class="ov" id="terms-bg"><div class="ob wide tall">'+
+      '<button class="oc" data-dact="closeOvr">&#215;</button>'+
+      '<h2>Terms of Service</h2>'+
+      '<p class="ob-sub">Effective '+escH(_legalEffective())+' - please read carefully.</p>'+
+      '<div class="ts">'+
+        '<h4>1. Acceptance</h4>By using AMV.AI you agree to these terms. If you disagree, stop using the platform.'+
+        /* ELIGIBILITY, WHICH THESE TERMS DID NOT STATE AT ALL.
+
+           The Privacy Policy already says AMV is not directed to under-13s, so
+           the product had a position on age in the document that explains data
+           handling and none in the one that forms the agreement. Stated here
+           to match it rather than inventing a second number.
+
+           The payment line is not decoration. A minor cannot form a binding
+           contract, which is the reason the compliance module gives for gating
+           money at all - "which is exactly why a teenager's purchases come
+           straight back as chargebacks" - and it is what _moneyAgeGate
+           enforces on spending, buying and withdrawing.
+
+           The family sentence is there because AMV actually supports it: a
+           family manager pays, sets what may be spent, and decides whether
+           that person can buy or withdraw. Terms that ignored it would be
+           terms this product breaks on its own feature. */
+        '<h4>2. Who may use AMV</h4>You must be at least 13 to use AMV.AI, and at least 16 where your country sets a higher minimum for online services. You must be 18 or older to buy a subscription, purchase anything in the marketplace, withdraw money, or let AMV spend on your behalf - a minor cannot enter a binding contract. If you are under 18 you may use AMV through a family manager who is over 18, has accepted these terms, pays, and controls what may be spent. We may suspend an account we believe is held by somebody below these ages.'+
+        '<h4>3. Content Policy</h4>Prohibited: explicit sexual/pornographic content; child sexual abuse material (CSAM - all violations reported to NCMEC and law enforcement); content intended to harass or harm; impersonation for fraud; attempts to generate malware or facilitate illegal activity. We may suspend accounts that violate this policy.'+
+        '<h4>4. Automation &amp; Connected Tools</h4>By enabling automation or connected features you grant AMV.AI permission to access the accounts and files you configure (e.g. browser, email, calendar), used solely for tasks you request. Revoke access in Settings at any time.'+
+        '<h4>5. AI Disclaimer</h4>AI outputs may be inaccurate. Do not rely on AMV.AI for medical, legal, or financial decisions without independent professional verification. AMV.AI does not provide financial advice; scheduled research reports information only.'+
+        '<h4>6. Payments &amp; Refunds</h4>Subscriptions are billed monthly or yearly, as you choose at checkout, by our payment processor, and can be cancelled any time; access continues to the end of the paid period. Within 14 days of a plan charge, if less than 20% of what your plan includes has been used since that charge, you can refund that charge yourself from Billing, once in any 12 months; the plan then ends straight away. Anything else can be asked for from Billing, and nothing here limits a right to withdraw or a refund that the law where you live gives you. Chargeback or refund abuse may result in account suspension.'+
+        '<h4>7. Acceptable Use &amp; Limits</h4>Each plan includes usage limits. Automated scraping of the service, reselling access, or circumventing limits is prohibited.'+
+        '<h4>8. Privacy</h4>Your use of AMV.AI is also governed by our <button class="lnk-inline" data-dact="_closeThenPrivacy">Privacy Policy</button>, which explains what we collect and how it is handled.'+
+        '<h4>9. Contact</h4>'+(_supportEmail()?escH(_supportEmail()):'Contact support from the Help Center in the app.')+
+      '</div>'+
+      '<div style="display:flex;gap:9px"><button class="btn bp" data-dact="_acceptCookies" style="flex:1">I Accept</button><button class="btn bs" data-dact="closeOvr">Close</button></div>'+
+    '</div></div>';
+  onBackdrop($('terms-bg'),closeOvr);
+}
+
+/* Real, SEPARATE privacy policy - required to take payments (Stripe) and to
+   comply with GDPR/CCPA. Written to be ACCURATE to how AMV actually works:
+   server-side storage in Cloudflare, PBKDF2-hashed passwords, and the specific
+   third parties that receive data. Keep this in sync if the stack changes. */
+function openPrivacy(){
+  const r=document.getElementById('ovr'); if(!r) return;
+  const contact=_supportEmail()?escH(_supportEmail()):'the Help Center in the app';
+  r.innerHTML=
+    '<div class="ov" id="priv-bg"><div class="ob wide tall">'+
+      '<button class="oc" data-dact="closeOvr">&#215;</button>'+
+      '<h2>Privacy Policy</h2>'+
+      '<p class="ob-sub">Effective '+escH(_legalEffective(PRIVACY_EFFECTIVE))+' - how AMV.AI handles your data.</p>'+
+      '<div class="ts">'+
+        '<h4>1. What we collect</h4>'+
+          '<b>Account:</b> your name and email. '+
+          '<b>Content:</b> the chats, projects, memory, and automations you create. '+
+          '<b>Usage:</b> counts and timestamps of requests, for limits, billing, and abuse prevention. '+
+          '<b>Payment:</b> handled entirely by our payment processor - we never see or store your full card number. '+
+          /* GDPR Art. 13 asks what is collected; these were collected and not said:
+             the activity list records device, country and time (45-abuse-and-
+             activity.js), limits key on the connection's address, the Terms
+             acceptance keeps it as evidence (23-consent.js), and the rest is
+             what somebody chooses to hand over. */
+          '<b>Security:</b> when you sign in or change how your account is protected, the time, the kind of device (browser and system) and the country your connection comes from - shown to you in Account activity. The address of your connection is used to limit repeated attempts, and is recorded once with your acceptance of the Terms, as a record of when and where you accepted them. '+
+          '<b>What you choose to add:</b> files you upload, what you say in a voice conversation, a phone number if you turn on text messaging, your location if you allow it, and data from accounts you connect - read only to do what you ask.'+
+        '<h4>2. How we store it</h4>Your account and content are stored on Cloudflare\u2019s infrastructure (its key-value store, file storage and Durable Objects), encrypted in transit and at rest. Passwords are never stored in plain text: each is salted and hashed with PBKDF2-SHA256, so it cannot be read back by anyone, us included. Access tokens are short-lived and can be revoked. AMV runs on a global network, so your data may be processed in countries other than your own.'+
+        /* CATEGORIES, not the vendor's name. AMV is branded as AMV throughout,
+           and naming the model provider in copy every visitor can open is the
+           one place that leaked. GDPR Art. 13(1)(e) asks for "the recipients or
+           categories of recipients" - categories are sufficient on their own,
+           and the current list is offered on request, which is how a
+           subprocessor list is normally maintained. Nothing is hidden: what
+           leaves, why, and to what kind of company is all still stated. */
+        '<h4>3. Who we share it with</h4>We do <b>not</b> sell your data. We share the minimum necessary with the providers that make the service work: '+
+          'our <b>AI model provider</b> (processes your prompts to generate AI responses), '+
+          '<b>Stripe</b> (payments), '+
+          '<b>Resend</b> (transactional email such as password resets), '+
+          '<b>Twilio</b> (only if you enable text messaging), and an <b>analytics provider</b> only if you accept analytics. '+
+          'If you sign in with Google, Google authenticates you. When you connect an account - for example Google, Microsoft, Slack, GitHub, or your bank through Plaid - AMV exchanges data with that service only to do what you ask, and you can disconnect it in Settings at any time. Each provider handles data under its own privacy terms. '+
+          'For the current list of the specific companies in each category, contact us at '+contact+'.'+
+        /* GDPR Art. 13(1)(c): the purposes AND the legal basis for each. */
+        '<h4>Why we use it</h4>To provide the service you signed up for (performing our contract with you); to keep accounts and payments secure and to prevent fraud and abuse (our legitimate interest in a safe service); for analytics and optional features only with your consent, which you can withdraw in Settings at any time; and to keep payment and tax records as the law requires.'+
+        '<h4>4. What we do NOT do</h4>We do not sell or rent your data, do not show third-party ads, and do not use your private chats to train models.'+
+        /* GDPR Art. 13(2)(b)-(d): every right, the withdrawal of consent and a
+           complaint to a supervisory authority - the last two were missing. */
+        '<h4>5. Your rights</h4>You can access, export, correct or delete your data, ask us to restrict or stop a use of it, and withdraw any consent you gave. Deleting your account removes your account record, content, and automations from our storage. To exercise these rights, use the controls in Settings or contact us at '+contact+'; we answer within one month. You also have the right to complain to the data protection authority where you live.'+
+        '<h4>Security notices</h4>We email you whenever your password, two-step sign-in, passkeys, recovery codes or phone number change, saying what changed, when and from what kind of device, and what to do if it was not you. These emails cannot be turned off.'+
+        '<h4>6. Data retention</h4>We keep your data while your account is active. Usage counters expire automatically. When you delete your account, your data is removed from active storage; residual copies in routine backups age out on their normal cycle. One exception: when a charge is refunded automatically, we keep a one-way code made from your email and one made from the card used (not the card number) for 12 months, even if the account is deleted, only so the once-a-year automatic refund applies once per person and card. The codes cannot be turned back into your email or card, and they expire on their own.'+
+        '<h4>7. Cookies &amp; local storage</h4>We use essential storage to keep you signed in and remember your preferences, and optional analytics only if you consent. You can change this any time in Settings.'+
+        '<h4>8. Children</h4>AMV.AI is not directed to children under 13 (or the minimum age in your region), and we do not knowingly collect their data.'+
+        '<h4>9. Changes &amp; contact</h4>We may update this policy; material changes will be noted with a new effective date. Questions: '+contact+'.'+
+      '</div>'+
+      '<div style="display:flex;gap:9px"><button class="btn bp" data-dact="closeOvr" style="flex:1">Got it</button></div>'+
+    '</div></div>';
+  onBackdrop($('priv-bg'),closeOvr);
+}
+try{ window.openPrivacy=openPrivacy; }catch(e){}
+try{ window.openTerms=openTerms; window.__amvLegal=true; }catch(e){}

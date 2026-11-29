@@ -239,6 +239,8 @@ function emitSandbox() {
   writeFileSync('usage.js', readFileSync('src/usage/usage.js'));
   /* The Help center's questions, fetched when Help is opened. */
   writeFileSync('help-faqs.js', readFileSync('src/help/faqs.js'));
+  /* The Terms of Service and the Privacy Policy, fetched when one is opened. */
+  writeFileSync('legal.js', readFileSync('src/legal/legal.js'));
   writeFileSync('widget-form.js', readFileSync('src/settings/widget-form.js'));
   writeFileSync('live-voice.js', readFileSync('src/voice/live-voice.js'));
   writeFileSync('web-live.js', readFileSync('src/web/web-live.js'));
@@ -1297,6 +1299,7 @@ const PUBLISH = [
   'library.js',            // the file library screen, fetched when it is opened
   'usage.js',              // the usage screen, fetched when it is opened
   'help-faqs.js',          // the Help center's questions, fetched when Help is opened
+  'legal.js',              // the Terms of Service and the Privacy Policy, fetched when one is opened
   'widget-form.js',        // the website widget's settings form, fetched when that pane is opened
   'live-voice.js',         // the live voice conversation, fetched when voice mode starts with server speech
   'web-live.js',           // the panel that shows a web run as it happens, fetched when one starts

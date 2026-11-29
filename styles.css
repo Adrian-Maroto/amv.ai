@@ -18405,3 +18405,15 @@ body.light #anav{ background:var(--bg); }
    for two); and a search box's example text stopped mid-word. */
 .vhero{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
 input{text-overflow:ellipsis}
+
+/* LAYER A428 - see the password you typed (Nov 29, NIST SP 800-63B-4
+   sec. 3.1.1.2; WCAG 2.2 SC 3.3.8). The Show button sits inside the field's
+   right edge, the full height of the field and at least 44px wide, so it is a
+   real target on a phone; the field keeps room for it so text never runs
+   under it. Logical properties, so it moves to the left in Arabic and Urdu. */
+.pw-field{ position:relative; }
+.pw-field>input{ width:100%; padding-inline-end:72px !important; }
+.pw-eye{ position:absolute; inset-block:0; inset-inline-end:0; min-width:44px; min-height:44px; padding:0 var(--sp-3);
+  background:none; border:0; border-radius:var(--r-sm); color:var(--accent); font:600 var(--t-sm)/1 var(--fn); cursor:pointer; }
+.pw-eye:hover{ color:var(--tx); }
+.pw-eye:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }

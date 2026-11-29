@@ -1350,7 +1350,7 @@ step('No screen loaded later replaces a function the page already has', () => {
      The view stubs are the one deliberate case: the page defines
      render<X>View to fetch its screen, and the screen's own render<X>View
      replaces the stub on purpose. */
-  const ALLOWED = new Set(['renderCodeView', 'renderCrewView', 'renderTasksView', 'renderIntegrationsView', 'renderAutomationView', 'renderHandoffView', 'renderBillingView', 'openPlanCompare', 'openCustomPlan', 'renderHelpView']);
+  const ALLOWED = new Set(['renderCodeView', 'renderCrewView', 'renderTasksView', 'renderIntegrationsView', 'renderAutomationView', 'renderHandoffView', 'renderBillingView', 'openPlanCompare', 'openCustomPlan', 'renderHelpView', 'openTerms', 'openPrivacy']);
   const top = (t) => new Set([...codeOnly(t, { blankStrings: true }).matchAll(/^(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)\s*\(/gm)].map(m => m[1]));
   const page = top(readFileSync(R('app.js'), 'utf8'));
   const build = readFileSync(R('build.mjs'), 'utf8');
@@ -1721,7 +1721,11 @@ step('Page weight is under control', () => {
      every element's computed style on 12 screens: 22 top-level rules written
      twice (1.3KB raw), the overridden Handoff step styles and two more
      duplicates. What is left is about 1KB gzipped. */
-  const CEILING = 598 * 1024;   // gzipped, which is what actually crosses the network
+  /* 598 -> 596, 2026-11-29, DOWN: the Terms of Service and the Privacy
+     Policy moved into legal.js, fetched when one is opened (~3KB gzipped off
+     every first visit) - after the Privacy Policy grew with what GDPR Art. 13
+     asks of it and sign-in gained Show password. The ceiling follows it down. */
+  const CEILING = 596 * 1024;   // gzipped, which is what actually crosses the network
   if (wire > CEILING)
     throw new Error(`index.html and its code file are ${KB(wire)} gzipped (${KB(buf.length)} raw) - over the ${KB(CEILING)} ceiling. `
       + 'Trim it, or raise the ceiling deliberately and say why.');
