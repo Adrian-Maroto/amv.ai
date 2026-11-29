@@ -1029,6 +1029,13 @@
    "kept": "while the account exists; erased and exported with it",
    "backup": true,
    "authority": "kv"
+  },
+  "taskuse": {
+   "class": "account",
+   "holds": "which tasks somebody has started, as country:task pairs, so each counts once in the per-country totals (90-task-use.js)",
+   "kept": "while the account exists; erased and exported with it",
+   "backup": true,
+   "authority": "kv"
   }
  },
  "elsewhere": {

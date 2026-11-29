@@ -63,7 +63,7 @@ const BACKUP_PREFIXES = [
      would leave jobs whose agent no longer exists, and they would stop. */
   'agents:',
   'teamtasks:', 'sites:', 'site:', 'abuse:', 'seller:', 'widget:', 'market:',
-  'wallet:', 'purchases:', 'stripecust:', 'tokepoch:', 'sms:', 'mktreport:', 'sharereport:', 'mailpref:',
+  'wallet:', 'purchases:', 'stripecust:', 'tokepoch:', 'sms:', 'mktreport:', 'sharereport:', 'mailpref:', 'taskuse:',
   'erased:',   // which accounts were erased (a hash): a rebuilt store must still refuse to bring them back
   'consent:', 'apikeys:', 'billing:', 'fam:', 'links:', 'approvals:',
   'game:', 'gameown:',

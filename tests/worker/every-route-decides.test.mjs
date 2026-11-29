@@ -114,6 +114,7 @@ const PUBLIC = {
      It only READS, and it is bounded per IP because an endpoint anybody can
      reach without a credential is the one worth hammering. */
   '/crew/popular':       'a ranking of a public catalogue, read by people deciding what to try',
+  '/v1/tasks/popular':   'the same kind of ranking for Tasks: aggregate counts behind floors, rate-limited per IP (90-task-use.js)',
   /* THE CONNECTOR DIRECTORY, AND WHY A LOGIN WOULD PROTECT NOTHING.
 
      It reads the open MCP registry - a list anybody can fetch from the registry

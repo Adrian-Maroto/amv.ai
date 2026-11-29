@@ -349,9 +349,40 @@ const TASK_EXTRA=[
 /* Prompts for every task that is not in TASKS - the sixty, and the country's. */
 const _TASK_PROMPTS={};
 TASK_EXTRA.forEach(t=>{ _TASK_PROMPTS[t[0]]=t[4]; });
+/* A task's name for counting (90-task-use.js): its English title as a slug,
+   so inserting a task never hands one task's count to the next. */
+function _tkSlug(t){
+  return String((t && (t.tpl || t.title)) || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-')
+    .replace(/^-+/, '').split('-').filter(Boolean).slice(0, 16).join('-').slice(0, 80).replace(/-+$/, '');
+}
+/* Counted when a signed-in person starts it - once per task per country,
+   decided by the server. Fire and forget: a count is never in the way. */
+function _tkCountStart(key){
+  try{
+    if(!(window.AMV_API && AMV_API.live && AMV_API.hasSession)) return;
+    const t = _tkList.find(x => x.id === key); const cc = String(_tkCc).split('|')[0];
+    if(!t || !t.lead || !cc) return;
+    AMV_API._fetch('/v1/tasks/used', { method:'POST', body: JSON.stringify({ task: _tkSlug(t), country: cc }) }).catch(() => {});
+  }catch(e){ /* a count, never a reason to stop a task */ }
+}
+/* WHAT PEOPLE HERE START MOST, once enough people are behind it (the server's
+   floors). Measured tasks lead each section and Popular, most-started first;
+   the rest keep their order. Until then nothing moves. */
+let _tkMeasured = false;
+async function _tkMeasure(cc, key){
+  let d = null;
+  try{ const r = await AMV_API._fetch('/v1/tasks/popular?country=' + encodeURIComponent(cc)); d = await r.json().catch(() => null); }catch(e){ d = null; }
+  if(key !== _tkCc || !d || !d.enough || !d.counts) return;
+  const n = (t) => (d.counts[_tkSlug(t)] | 0);
+  const lead = (list) => list.map((t, i) => [t, i]).sort((a, b) => (n(b[0]) - n(a[0])) || (a[1] - b[1])).map(z => z[0]);
+  _tkList = lead(_tkList); _tkPop = lead(_tkPop.length ? _tkPop : _tkList.slice(0, TK_POPULAR_N));
+  _tkMeasured = true;
+  _tkPaint();
+}
 function launchTask(key){
   const prompt=TASKS[key]||_TASK_PROMPTS[key];
   if(!prompt){ toast('Task not found','error'); return; }
+  _tkCountStart(key);
   /* A NEW CHAT, every time (Nov 28, the owner: "when I click on something it
      should start a new chat, not go to the most recent one"). setTab('chat')
      reopened whatever conversation was last open and dropped the task into
@@ -403,7 +434,7 @@ function _tkListHTML(){
   if(words.length || _tkC !== 'all'){
     const rows = (_tkC === 'popular' ? (_tkPop.length ? _tkPop : _tkList.slice(0, TK_POPULAR_N)) : _tkList).filter(t => (_tkC === 'all' || _tkC === 'popular' || _tkCatOf(t) === _tkC) && hit(t));
     if(!rows.length) return `<div class="cj-empty">${escH(T('No ready-made task for that. Ask AMV in your own words instead.'))} <button class="cj-link" id="tk-none-go">${escH(T('Ask in chat'))} →</button></div>`;
-    const note = _tkC === 'popular' ? (() => { try{ return window.ccPopularNote(String(_tkCc).split('|')[0]); }catch(e){ return ''; } })() : '';
+    const note = _tkC === 'popular' ? (_tkMeasured ? T('First, what people here start most on AMV; then what they visit most.') : (() => { try{ return window.ccPopularNote(String(_tkCc).split('|')[0]); }catch(e){ return ''; } })()) : '';
     return (note ? `<p class="cc-measure">${escH(note)}</p>` : '') + `<div class="tk2-list">${rows.slice(0, _tkN).map(_tkRow).join('')}</div>`
       + (rows.length > _tkN ? `<div class="cj-more-w"><button class="btn bs" id="tk-more">${escH(T('Show more'))} <span class="cj-n">${(rows.length - _tkN).toLocaleString()}</span></button></div>` : '');
   }
@@ -456,11 +487,11 @@ function renderTasksView(){
      country's tasks again in the new one. */
   let lang = ''; try{ lang = typeof _lang === 'function' ? _lang() : ''; }catch(e){}
   const cc = cc0, key = cc0 + '|' + lang;
-  if(key !== _tkCc){ _tkList = []; _tkPop = []; _tkCc = key; _tkAnswered = '';
+  if(key !== _tkCc){ _tkList = []; _tkPop = []; _tkCc = key; _tkAnswered = ''; _tkMeasured = false;
     /* The country's file already here (read while the app was idle): the
        list is built now and drawn with the screen, not after a Loading line. */
     try{ const d = cc && window.ccLoadedNow ? window.ccLoadedNow(cc) : null;
-      if(d){ const list = window.ccTasks(d); list.forEach(t => { _TASK_PROMPTS[t.id] = t.prompt; }); _tkList = list; _tkAnswered = key; _tkPop = window.ccTasksPopular ? window.ccTasksPopular(d, list) : []; } }catch(e){} }
+      if(d){ const list = window.ccTasks(d); list.forEach(t => { _TASK_PROMPTS[t.id] = t.prompt; }); _tkList = list; _tkAnswered = key; _tkPop = window.ccTasksPopular ? window.ccTasksPopular(d, list) : []; if(list.length) _tkMeasure(cc, key); } }catch(e){} }
   const head = row ? _cwSayPlace('For {country}', row[1], _cwThe(row[1])) : T('Tasks');
   vc.innerHTML = `<div class="sv fi"><div class="cj tk2">
     <div class="tk2-top">
@@ -501,6 +532,7 @@ async function _tkLoad(cc, key){
     list.forEach(t => { _TASK_PROMPTS[t.id] = t.prompt; });
     _tkList = list; _tkAnswered = key;
     _tkPop = (d && window.ccTasksPopular) ? window.ccTasksPopular(d, list) : [];
+    if(list.length && !_tkMeasured) _tkMeasure(cc, key);
     const sub = $('tk2-sub');
     /* No grand total (the owner: "don't write 5000"): the line is only for
        the two things worth saying - still loading, or nothing here. */

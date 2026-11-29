@@ -860,6 +860,9 @@ async function _route(request, env, ctx) {
     /* The unsubscribe link in an email. A GET only shows the question with a
        button - link scanners open every link - and the POST does it. */
     '/v1/email/unsubscribe',
+    /* What people in a country start most from Tasks: aggregate counts behind
+       the floors in 90-task-use.js, the same kind of answer as /crew/popular. */
+    '/v1/tasks/popular',
     /* Two booleans about the deployment - is an email provider set, and is it
        still on the default sender - and nothing about any account. A GET so the
        owner can open it in a browser to check their email setup; as POST-only
@@ -971,6 +974,8 @@ async function _route(request, env, ctx) {
     case '/v1/status':       return publicStatus(request, env);
     case '/v1/email/unsubscribe': return mailUnsubscribe(request, env);
     case '/v1/email/prefs':  return mailPrefs(request, env);
+    case '/v1/tasks/used':   return taskUsed(request, env);
+    case '/v1/tasks/popular': return tasksPopular(request, env);
     case '/v1/public-config': return publicConfig(request, env);
     case '/v1/visit':        return recordVisit(request, env);
     case '/auth/signup':     return authSignup(request, env);

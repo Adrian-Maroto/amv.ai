@@ -31,7 +31,7 @@ owner decision and declined, with the reason.
 | B19-R-14 | Done (before) | The country's own before the world's within a bucket (`x`, country-reach). |
 | B19-R-15 | Done | Visits are deliberately NOT treated as evidence of availability. Evidence is Wikidata placement, the country's own domain, or a listing no other country has. |
 | B19-R-16 | Done (M) | One account counts once per job per country (`_jobuseFirst`, in its own job record, capped at 400 pairs). People are counted separately. Suite: 30 creations by one account are 1. |
-| B19-R-17 | Partly | Tasks no longer rank by site visits. Measured task demand needs use data (NEW-09). |
+| B19-R-17 | Done (M, Nov 29) | Task starts are counted per country like Crew's (`90-task-use.js`): one person once per task per country, published only behind 25 people and 3 per task, and measured tasks then lead each section and Popular (`_tkMeasure`). Suite `tasks-are-ordered-by-what-people-start`. Until a country reaches the floor its order stays editorial, and says so. |
 | B19-R-18 | Done (M) | One row per site per country (`_ccDups`). A section lists a site once, keeping the best-ranked row. A row is left out everywhere when its site belongs to another entry by name: four Colombian libraries whose only site was facebook.com no longer open facebook.com from the US, UK and Spanish lists. Reuters stays in News and in Jobs, since both rows are Reuters. 1.06% of rows across 104 countries. The rows' jobs stay defined, so anything switched on still opens by id. Integrations, Crew's list and the all-jobs directory all apply it, and the directory's count matches an independent count from the data. Held by `the-apps-people-use-connect-first`, `crew-jobs` and `every-job-in-the-world-is-one-search-away`. Merging one company's different brands (two names, two sites) needs a brand registry; that is not built. |
 | B19-R-19 | Done | Directory rows never claim to be connected (R-07); the connectable apps are separate cards. |
 | B19-R-20 | Live | Needs a user experiment. |
@@ -88,7 +88,7 @@ owner decision and declined, with the reason.
 | NEW-06 | Done (M) | See R-02. |
 | NEW-07 | Done (M) | See P-06. |
 | NEW-08 | Done | See R-07. |
-| NEW-09 | Partly | Crew now counts deduplicated, floored starts per country (R-16). Tasks demand is not measured. Real use is needed either way. |
+| NEW-09 | Done in code (Nov 29) | Crew and Tasks both count deduplicated, floored starts per country (R-16, R-17). The rankings themselves need real use, which only time and users give. |
 | NEW-10 | Live | A capability registry needs live providers. |
 | NEW-11 | Partly | See R-06. |
 | NEW-12 | Done (M) | See R-09. |

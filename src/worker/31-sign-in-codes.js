@@ -857,7 +857,7 @@ async function sessionsEnd(request, env) {
    left out of this list, so a deleted account kept its verification row for
    ever with nothing able to reach it. The erasure check caught it, which is
    exactly what that check is for. */
-const PER_USER_KINDS = ['acct', 'ent', 'entitleitem', 'data', 'auto', 'crewjobs', 'mailcfg', 'mailpref', 'telegram', 'school', 'kyc',
+const PER_USER_KINDS = ['acct', 'ent', 'entitleitem', 'data', 'auto', 'crewjobs', 'mailcfg', 'mailpref', 'taskuse', 'telegram', 'school', 'kyc',
   /* The list of their files kept in the account. The files themselves are in
      object storage and are erased by their own phase in authDeleteAccount. */
   'lib',
