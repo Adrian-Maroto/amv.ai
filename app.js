@@ -31178,6 +31178,7 @@ function setupLanding(){
   on($('fp-btn'),'click',openPrivacy);
   on($('ft-btn'),'click',openTerms);
   on($('fc-btn'),'click',openPrivacy);
+  on($('fa-btn'),'click',openAccessibility);
   // Fill landing pricing
   /* The landing page is where most pricing decisions actually get made, so
      Teams belongs here too - it was only on a tab you have to sign in to
@@ -31531,7 +31532,8 @@ function _legalOpen(name, title){
 }
 function openTerms(){ _legalOpen('openTerms', 'Terms of Service'); }
 function openPrivacy(){ _legalOpen('openPrivacy', 'Privacy Policy'); }
-try{ window.openTerms=openTerms; window.openPrivacy=openPrivacy; }catch(e){}
+function openAccessibility(){ _legalOpen('openAccessibility', 'Accessibility'); }
+try{ window.openTerms=openTerms; window.openPrivacy=openPrivacy; window.openAccessibility=openAccessibility; }catch(e){}
 
 /* -- Auth modal -- */
 function openAuth(mode){

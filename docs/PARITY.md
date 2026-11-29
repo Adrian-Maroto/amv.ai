@@ -37,6 +37,14 @@ the same commit.
 | Data processing agreements signed with each provider; a public subprocessor list | **Owner** | Contracts |
 | Data kept in one region (EU, US) | **Owner** | Infrastructure choice |
 
+## Accessibility
+
+| Item | State | Where |
+|---|---|---|
+| A published accessibility statement (European Accessibility Act, since 28 June 2025): the standard aimed for, what is measured, what is not, where to report a barrier | In code | `openAccessibility` (legal.js), footer and Settings > About; `the-accessibility-statement-says-what-is-measured` |
+| Keyboard, names, headings, announcements, contrast, 44px targets, 320px reflow, no zoom on focus, reduced motion | In code | The nine suites the statement names, each checked to exist |
+| Hand testing with VoiceOver, NVDA, JAWS and TalkBack | **Owner** | People and devices; the statement says it has not been done |
+
 ## Reliability and operations
 
 | Item | State | Where |

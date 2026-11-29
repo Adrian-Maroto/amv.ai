@@ -9213,5 +9213,43 @@
   "it": "Verificato {0} min fa",
   "ko": "{0}분 전에 확인함",
   "ta": "{0} நிமிடங்களுக்கு முன் சரிபார்க்கப்பட்டது"
+ },
+ "Accessibility": {
+  "es": "Accesibilidad",
+  "zh": "无障碍",
+  "hi": "सुलभता",
+  "ar": "إمكانية الوصول",
+  "pt": "Acessibilidade",
+  "fr": "Accessibilité",
+  "de": "Barrierefreiheit",
+  "ja": "アクセシビリティ",
+  "ru": "Доступность",
+  "id": "Aksesibilitas",
+  "bn": "অ্যাক্সেসিবিলিটি",
+  "ur": "رسائی",
+  "tr": "Erişilebilirlik",
+  "vi": "Khả năng tiếp cận",
+  "it": "Accessibilità",
+  "ko": "접근성",
+  "ta": "அணுகல்தன்மை"
+ },
+ "Cookie Policy": {
+  "es": "Política de cookies",
+  "zh": "Cookie 政策",
+  "hi": "कुकी नीति",
+  "ar": "سياسة ملفات تعريف الارتباط",
+  "pt": "Política de cookies",
+  "fr": "Politique relative aux cookies",
+  "de": "Cookie-Richtlinie",
+  "ja": "Cookie ポリシー",
+  "ru": "Политика использования файлов cookie",
+  "id": "Kebijakan Cookie",
+  "bn": "কুকি নীতি",
+  "ur": "کوکی پالیسی",
+  "tr": "Çerez Politikası",
+  "vi": "Chính sách cookie",
+  "it": "Informativa sui cookie",
+  "ko": "쿠키 정책",
+  "ta": "குக்கீ கொள்கை"
  }
 }

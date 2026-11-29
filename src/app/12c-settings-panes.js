@@ -769,6 +769,7 @@ function setupLanding(){
   on($('fp-btn'),'click',openPrivacy);
   on($('ft-btn'),'click',openTerms);
   on($('fc-btn'),'click',openPrivacy);
+  on($('fa-btn'),'click',openAccessibility);
   // Fill landing pricing
   /* The landing page is where most pricing decisions actually get made, so
      Teams belongs here too - it was only on a tab you have to sign in to

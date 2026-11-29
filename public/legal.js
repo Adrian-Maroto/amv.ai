@@ -101,4 +101,40 @@ function openPrivacy(){
   onBackdrop($('priv-bg'),closeOvr);
 }
 try{ window.openPrivacy=openPrivacy; }catch(e){}
+/* THE ACCESSIBILITY STATEMENT (Nov 29; European Accessibility Act,
+   Directive (EU) 2019/882, applying since 28 June 2025 to services sold to
+   consumers online, which a subscription is). It says what AMV aims for, what
+   is measured and how, and - as plainly - what is not measured yet. Every
+   claim below is a suite in tests/e2e; nothing here is a hope. */
+function openAccessibility(){
+  const r=document.getElementById('ovr'); if(!r) return;
+  const contact=_supportEmail()?escH(_supportEmail()):'the Help Center in the app';
+  r.innerHTML=
+    '<div class="ov" id="a11y-bg"><div class="ob wide tall">'+
+      '<button class="oc" data-dact="closeOvr" aria-label="Close">&#215;</button>'+
+      '<h2>Accessibility</h2>'+
+      '<p class="ob-sub">Updated '+escH(_legalEffective(PRIVACY_EFFECTIVE))+' - how AMV.AI works for everyone, and where it does not yet.</p>'+
+      '<div class="ts">'+
+        '<h4>What AMV aims for</h4>AMV is built to meet the Web Content Accessibility Guidelines (WCAG) 2.2 at level AA, on phones, tablets and computers, in light and dark mode and in all 18 languages it speaks.'+
+        '<h4>What is checked, every time AMV changes</h4>'+
+          'These are tested automatically in a real browser before any change reaches you: '+
+          'everything can be reached and used with a keyboard alone, with a visible focus; '+
+          'every button and field has a name a screen reader can say; '+
+          'every screen has a title and a main heading, and changes are announced; '+
+          'text has enough contrast in both light and dark mode; '+
+          'every control is at least 44 by 44 pixels on a phone (WCAG asks for 24); '+
+          'every screen fits from 320 pixels wide without scrolling sideways; '+
+          'no field zooms the page when you tap it; '+
+          'and motion is reduced when your device asks for it.'+
+        '<h4>What is not measured yet</h4>'+
+          'AMV has not yet been tested by hand with every screen reader on every system (for example VoiceOver on a Mac and an iPhone, NVDA and JAWS on Windows, TalkBack on Android). Automated checks find most problems but not all of them. '+
+          'Answers written by AMV are formatted with headings and lists, but their content comes from the model and is not checked for accessibility before you see it. '+
+          'A site you ask AMV to open or a file you upload is shown as it is.'+
+        '<h4>Tell us when something does not work</h4>If anything in AMV is hard or impossible for you to use, tell us at '+contact+', and say what you were trying to do and what you use (for example a screen reader or switch access). We aim to answer within five working days, and to tell you how and when it will be fixed.'+
+      '</div>'+
+      '<div style="display:flex;gap:9px"><button class="btn bp" data-dact="closeOvr" style="flex:1">Got it</button></div>'+
+    '</div></div>';
+  onBackdrop($('a11y-bg'),closeOvr);
+}
+try{ window.openAccessibility=openAccessibility; }catch(e){}
 try{ window.openTerms=openTerms; window.__amvLegal=true; }catch(e){}

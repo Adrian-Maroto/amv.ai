@@ -319,7 +319,8 @@ function _legalOpen(name, title){
 }
 function openTerms(){ _legalOpen('openTerms', 'Terms of Service'); }
 function openPrivacy(){ _legalOpen('openPrivacy', 'Privacy Policy'); }
-try{ window.openTerms=openTerms; window.openPrivacy=openPrivacy; }catch(e){}
+function openAccessibility(){ _legalOpen('openAccessibility', 'Accessibility'); }
+try{ window.openTerms=openTerms; window.openPrivacy=openPrivacy; window.openAccessibility=openAccessibility; }catch(e){}
 
 /* -- Auth modal -- */
 function openAuth(mode){
