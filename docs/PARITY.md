@@ -25,6 +25,7 @@ the same commit.
 | Every signed-in device listed; sign out one or all | In code | `41-signed-tokens.js`; `where-you-are-signed-in` |
 | Company sign-in (OpenID Connect, domain proved by DNS) | In code | `11-company-sign-in.js` |
 | Provisioning from a company directory (SCIM) | In code | `71-scim.js` |
+| A team can require two-step sign-in for every member | **Owner** | Decision #26 (changes who can sign in) |
 | A sign-in that ends after a fixed time | **Owner** | Decision #24 in OWNER-DECISIONS.md |
 | Changing the account's email address | **Owner** | Needs a data migration (accounts are keyed by address) |
 
