@@ -18,13 +18,21 @@
 const RESUME_TTL_S = 900;                 // 15 minutes
 const RESUME_MIN_CHARS = 200;             // not worth a KV write below this
 const RESUME_MAX_CHARS = 120000;
-async function _parkAnswer(env, email, reqId, text) {
+/* WHAT WAS PARKED, SAID WITH IT (Build 20 audit L20-04, L20-05). A recovered
+   answer came back as bare text, so an answer whose stream died half-way and
+   one cut at RESUME_MAX_CHARS both read as finished. `complete` is whether the
+   provider's own end of message arrived; `chars` is how long the answer really
+   was; `truncated` is whether more was written than is kept here. */
+async function _parkAnswer(env, email, reqId, text, meta) {
   try {
     if (!env || !env.AMV_KV || !reqId || !email) return;
     const body = String(text || '');
     if (body.length < RESUME_MIN_CHARS) return;
+    const m = meta || {};
+    const chars = Math.max(body.length, +m.chars || 0);
     await env.AMV_KV.put('resume:' + email.toLowerCase() + ':' + reqId,
-      JSON.stringify({ text: body.slice(0, RESUME_MAX_CHARS), at: Date.now() }),
+      JSON.stringify({ text: body.slice(0, RESUME_MAX_CHARS), at: Date.now(),
+        complete: m.complete === true, chars, truncated: chars > RESUME_MAX_CHARS }),
       { expirationTtl: RESUME_TTL_S });
   } catch (e) { /* recovery is best-effort; never break the response for it */ }
 }
@@ -38,7 +46,11 @@ async function resumeAnswer(request, env) {
   const raw = await env.AMV_KV.get('resume:' + user.email.toLowerCase() + ':' + id);
   if (!raw) return json({ ok: false, code: 'not_ready' });
   let d = null; try { d = JSON.parse(raw); } catch (_) { return json({ ok: false, code: 'not_ready' }); }
-  return json({ ok: true, text: d.text || '', at: d.at || 0 });
+  /* A record from before `complete` existed says nothing either way, and
+     nothing is claimed for it: unknown, never "finished". */
+  return json({ ok: true, text: d.text || '', at: d.at || 0,
+    complete: d.complete === true ? true : (d.complete === false ? false : null),
+    truncated: d.truncated === true, chars: +d.chars || String(d.text || '').length });
 }
 
 /* STOP MEANS STOP - AND A DROPPED CONNECTION STILL DOES NOT COST THE ANSWER.
@@ -81,6 +93,14 @@ const AI_STOP_TTL_S = 300;
 const AI_KEEPALIVE_MS = 10000;
 const _KEEPALIVE = new TextEncoder().encode(': keepalive\n\n');
 function _aiStopKey(email, reqId) { return 'aistop:' + String(email || '').toLowerCase() + ':' + reqId; }
+/* Was a Stop asked for this answer? The object first (strong), then KV. */
+async function _aiStopAsked(env, email, reqId) {
+  if (env.AMV_COUNTER) {
+    try { const r = await counter(env, _aiStopKey(email, reqId), { op: 'get', strict: true }); if (r && r.value > 0) return true; }
+    catch (e) { /* asked of KV below */ }
+  }
+  try { return !!(await env.AMV_KV.get(_aiStopKey(email, reqId))); } catch (e) { return false; }
+}
 /* AN ERROR INSIDE A STREAM IS SAID IN AMV'S WORDS TOO.
 
    _modelErrorShown translates a refusal that arrives before the stream. One
@@ -139,7 +159,7 @@ function _stopAwareStream(source, env, email, reqId, ctx) {
       state.clientGone = true;
       if (!reqId || !email || !env || !env.AMV_KV) return;
       let flag = null;
-      try { flag = await env.AMV_KV.get(_aiStopKey(email, reqId)); } catch (e) { flag = null; }
+      flag = await _aiStopAsked(env, email, reqId);
       if (!flag) return;
       state.stopped = true;
       try { await reader.cancel('stopped by the person'); } catch (e) {}
@@ -184,12 +204,21 @@ async function aiStop(request, env) {
   if (!/^[A-Za-z0-9_-]{6,64}$/.test(id)) return json({ error: 'That is not an answer AMV knows about.', code: 'bad_id' }, 400);
   const g = await guardAction(env, `aistop:${user.email}`, 60, 3000, 'stopping answers');
   if (g) return g;
-  try {
-    await env.AMV_KV.put(_aiStopKey(user.email, id), '1', { expirationTtl: AI_STOP_TTL_S });
-  } catch (e) {
-    return json({ ok: false, error: 'AMV could not record the stop, so the answer may finish in the background.' }, 503);
+  /* Recorded in the counter object first (Build 20 audit L20-06): the cancel
+     reads it from a different server a moment later, and a KV copy there can
+     be a minute old - an acknowledged Stop then let the model run on. The
+     object answers one request at a time from one place, so a Stop it took is
+     a Stop the cancel sees. KV is written too, for a deployment without the
+     object. Acknowledged only when one of them took it. */
+  let took = false;
+  if (env.AMV_COUNTER) {
+    try { await counter(env, _aiStopKey(user.email, id), { op: 'incr', amount: 1, ttlMs: AI_STOP_TTL_S * 1000, strict: true }); took = true; }
+    catch (e) { audit(env, 'ai_stop_unrecorded', { where: 'object' }); }
   }
-  return json({ ok: true });
+  try { await env.AMV_KV.put(_aiStopKey(user.email, id), '1', { expirationTtl: AI_STOP_TTL_S }); took = true; }
+  catch (e) { /* the object may have it */ }
+  if (!took) return json({ ok: false, error: 'AMV could not record the stop, so the answer may finish in the background.' }, 503);
+  return json({ ok: true, recorded: env.AMV_COUNTER ? 'strong' : 'eventual' });
 }
 
 async function meterStream(stream, eng, { dName, mName, gName, costName, acctCostName = '', user, env, limits, reqMessages, reserved = 0, tokWeight = 1, reservedUSD = 0, reservedGlobalUSD = 0, reservedAcctUSD = 0, reqId = '', feature = 'chat', project = '', stopped = null, creditName = '', reservedCreditUSD = 0, partnerName = '', reservedPartnerUSD = 0 }) {
@@ -204,7 +233,7 @@ async function meterStream(stream, eng, { dName, mName, gName, costName, acctCos
   const reader = stream.getReader();
   const dec = new TextDecoder();
   let buf = '';
-  let inTok = 0, cacheRead = 0, cacheWrite = 0, outTok = 0;
+  let inTok = 0, cacheRead = 0, cacheWrite = 0, outTok = 0, answerChars = 0;
   let webSearches = 0;   // AMV-021: separately-billed web-search tool calls
   let sawUsage = false, sawAnyEvent = false;
   let answer = '';       // assembled so a client that dropped can get it back
@@ -233,6 +262,7 @@ async function meterStream(stream, eng, { dName, mName, gName, costName, acctCos
         // Text as it streams. Free to collect - the bytes are already here.
         if (ev.type === 'content_block_delta' && ev.delta && typeof ev.delta.text === 'string') {
           if (!_firstByteAt) _firstByteAt = Date.now();
+          answerChars += ev.delta.text.length;
           if (answer.length < RESUME_MAX_CHARS) answer += ev.delta.text;
         }
         // input + cache token counts arrive in message_start
@@ -264,7 +294,7 @@ async function meterStream(stream, eng, { dName, mName, gName, costName, acctCos
 
   /* Park whatever was produced. This runs whether the client is still there or
      not, which is the entire point: the answer the user lost is waiting. */
-  if (reqId) await _parkAnswer(env, user && user.email, reqId, answer);
+  if (reqId) await _parkAnswer(env, user && user.email, reqId, answer, { complete: finished, chars: answerChars });
 
   /* STOPPED BY THE PERSON: charged for what was generated, not for the whole
      answer and not for nothing. The provider reports output tokens at the END
@@ -280,6 +310,13 @@ async function meterStream(stream, eng, { dName, mName, gName, costName, acctCos
     outTok = Math.max(outTok, Math.ceil(genChars / 4));
     sawUsage = true;
   }
+  /* ENDED WITHOUT ITS END (Build 20 audit L20-07): message_start reports
+     input and a placeholder output of zero, and the real output count comes
+     only at the end. A stream that died in between was booked as input only -
+     4,000 characters generated, none of them charged. Whatever streamed is at
+     least what was produced. Unchanged: a stream with no usage at all still
+     falls to the half-the-cap estimate below. */
+  if (!finished && !_wasStopped && sawUsage) outTok = Math.max(outTok, Math.ceil(genChars / 4));
 
   // Fallback: if we never got usage (parse failure / hard interruption), estimate
   // conservatively from the request so a request is NEVER completely free.

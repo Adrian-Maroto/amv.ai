@@ -850,33 +850,47 @@ try{ window._devIdle=_devIdle; }catch(e){}
 function _devDrainQueue(){
   const q=_devQueue();
   if(!q.length || _DEV.busy) return;
-  const next=q.shift();
-  _devRenderQueue();
-  const ta=$('dev-msg');
-  if(ta){ ta.value=next; }
-  /* A tick later, so the log and the composer have finished the render that
-     ended the turn before the next one starts changing them. */
-  setTimeout(()=>{ try{ _devSend(); }catch(e){} }, 0);
+  /* TAKEN OFF THE QUEUE ONLY WHEN IT IS SENT (Build 20 audit B20-C07). It
+     used to be shifted off first and handed over through the composer box -
+     so with the composer not on screen (another tab, the home view) the
+     instruction was removed and never run. Now it is passed to _devSend
+     directly, a tick later, and leaves the queue in the same step it starts. */
+  setTimeout(()=>{
+    try{
+      if(_DEV.busy || !q.length) return;
+      const next=q.shift();
+      _devRenderQueue();
+      _devSend(next);
+    }catch(e){}
+  }, 0);
 }
 try{ window._devDrainQueue=_devDrainQueue; }catch(e){}
 
-async function _devSend(){
+async function _devSend(given){
   const ta=$('dev-msg');
+  const fromQueue = typeof given === 'string';
   if(_DEV.busy){
     /* Queued, not dropped. See _devQueue above. */
-    const q=ta?ta.value.trim():'';
+    const q=fromQueue ? given.trim() : (ta?ta.value.trim():'');
     if(!q) return;
     _devQueue().push(q);
-    ta.value=''; ta.style.height='auto';
+    if(!fromQueue && ta){ ta.value=''; ta.style.height='auto'; }
     _devRenderQueue();
     return;
   }
-  const msg=ta?ta.value.trim():''; if(!msg) return;
-  ta.value=''; ta.style.height='auto';
+  const msg=fromQueue ? given.trim() : (ta?ta.value.trim():''); if(!msg) return;
+  if(!fromQueue && ta){ ta.value=''; ta.style.height='auto'; }
   /* Cleared at the START of a turn, not the end: a Stop pressed during the
      previous one must not silently cancel this one. */
   _DEV.stop=false;
   _DEV.ctrl=(typeof AbortController!=='undefined') ? new AbortController() : null;
+  /* THIS TURN'S IDENTITY (Build 20 audit B20-C08, L20-01). Every write after
+     an await checks it is still the turn in this workspace: a session that
+     was deleted, or a workspace reset, replaces the controller, and a late
+     answer for it then writes nothing here. */
+  const _myTurn=_DEV.ctrl || {};
+  if(!_DEV.ctrl) _DEV.ctrl=_myTurn;
+  const _gone=()=>_DEV.ctrl!==_myTurn;
   /* Asking for something is leaving home, the same way opening a design is in
      Studio - otherwise the hero would stay up over the answer. */
   _DEV.atHome=false;
@@ -920,6 +934,7 @@ async function _devSend(){
       if(!html.trim()) throw new Error('nothing to publish yet');
       const title=(_DEV.activePath?_DEV.activePath.split('/').pop().replace(/\.\w+$/,''):'My app')||'My app';
       const d=await _deployApi('/deploy',{ html, title, slug:_DEV.deploySlug||undefined });
+      if(_gone()) return;
       _DEV.deploySlug=d.slug;
       _DEV.log.push({role:'ai',text:'Published it. It\u2019s live at **'+d.url+'** - anyone with the link can open it. Deploying again updates this same URL.'});
       _devRenderLog();
@@ -957,13 +972,16 @@ async function _devSend(){
          heard of. */
       const _hist=await _ctxDevHistory();
       const prompt=(_isUI?dnaPromptBlock()+'\n\nApply the DESIGN DNA above to any UI.\n\n':'')+_hist+_devProjectContext()+'\n\nCHANGE REQUEST: '+msg;
+      let _howM='complete';
       const resp=await aiCompleteLong(prompt, sys+_handoffContext('dev'), {max_tokens:16000, model:_sectionModel('code'),
         effort:_devEffort(),
+        onOutcome:(o)=>{ _howM=o; },
         /* Stop is real on this path too: a long completion is a run of
            continuations, so this is asked between them. See aiCompleteLong. */
         shouldStop:()=>_DEV.stop===true,
         signal:_DEV.ctrl ? _DEV.ctrl.signal : undefined,
         onProgress:(p)=>_devProgress(p)});
+      if(_gone()) return;
       /* THE WRITES ARE PARSED ONCE, AND THE PATH IS SETTLED THERE.
 
          Both the card and the apply step have to agree about which file a
@@ -989,7 +1007,10 @@ async function _devSend(){
       const proposed=Object.assign({}, before);
       for(const w of writes) proposed[w.path]=w.body;
       const rows=_devChangeSet(before, proposed);
-      const entry={role:'ai',text:(summary||'Updated the project.')};
+      const entry={role:'ai',text:(summary||'Updated the project.')
+        /* A file block left open when the run ran out is not written (the
+           pattern needs its closing fence); the log says the turn is partial. */
+        + (_howM==='incomplete' ? '\n\n'+T('It reached the length limit before it finished, so only the files it completed were changed. Ask for the rest.') : '')};
       /* ASK BEFORE CHANGES MEANS NOTHING HAS MOVED YET.
 
          Not a confirmation on top of a change that already happened - the
@@ -1026,16 +1047,20 @@ async function _devSend(){
     const _isUI=/\b(html|css|ui|page|site|landing|component|button|form|card|layout|design|style|frontend|web ?app|dashboard)\b/i.test(msg)||/html/i.test(_DEV.curLang||'');
     const prompt=(_isUI?dnaPromptBlock()+'\n\nApply the DESIGN DNA above to any UI/visual output.\n\n':'')+
       (hasCurrent?('Current '+(_DEV.curLang||_DEV.lang)+' code:\n```\n'+_DEV.curCode+'\n```\n\nChange request: '+msg+'\n\nReturn the full updated program.'):msg);
+    let _how='complete';
     let resp=await aiCompleteLong(prompt, sys+_handoffContext('dev'), {max_tokens:16000, model:_sectionModel('code'),
       effort:_devEffort(),
+      onOutcome:(o)=>{ _how=o; },
       shouldStop:()=>_DEV.stop===true,
       signal:_DEV.ctrl ? _DEV.ctrl.signal : undefined,
       onProgress:(p)=>_devProgress(p)});
+    if(_gone()) return;
     /* Stopped part way: a program cut off mid-block is not a program, so it is
        neither run nor shown as code - the log says it was stopped instead. */
-    if(_DEV.stop===true){
+    /* Ran out of room the same way (B20-C09): neither run nor saved as code. */
+    if(_DEV.stop===true || _how==='incomplete'){
       if(((resp.match(/```/g)||[]).length % 2) === 1) resp=resp.slice(0, resp.lastIndexOf('```')).trim();
-      resp=(resp ? resp+'\n\n' : '')+'Stopped before it finished.';
+      resp=(resp ? resp+'\n\n' : '')+(_how==='incomplete' ? T('It reached the length limit before it finished, so nothing was run. Ask for a smaller change, or for the rest.') : 'Stopped before it finished.');
     }
     const code=extractCode(resp,_DEV.lang)||extractCode(resp);
     const txt=resp.replace(/```[\s\S]*?```/g,'').trim();
@@ -1048,7 +1073,8 @@ async function _devSend(){
       if(stat) stat.textContent=run.ok?'✓ ran ('+run.ms+'ms)':'✗ error';
     } else { if(stat) stat.textContent=''; }
     _DEV.log.push(entry); _devRenderLog();
-  }catch(err){ _DEV.log.push({role:'ai',text:'',_snag:_errText(err),_snagRoute:(typeof _refusalRoute==='function'?_refusalRoute(err&&err.code):'')}); _devRenderLog(); if(stat) stat.textContent=''; }
+  }catch(err){ if(_gone()) return; _DEV.log.push({role:'ai',text:'',_snag:_errText(err),_snagRoute:(typeof _refusalRoute==='function'?_refusalRoute(err&&err.code):'')}); _devRenderLog(); if(stat) stat.textContent=''; }
+  if(_gone()) return;
   _devIdle();
 }
 

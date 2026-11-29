@@ -837,6 +837,13 @@ async function sendMsg(_opts) {
      message does not wait on the shelf. */
   if(att){ _libKeep(att).catch(()=>{}); }
 
+  /* THE CHAT THIS WAS SENT IN, FIXED BEFORE ANYTHING IS AWAITED (Build 20
+     audit B20-C06). Routing and reading a long message both wait; a person
+     who switched chats meanwhile had their message - and the answer - land in
+     the chat they switched TO. Everything below writes to this one. */
+  const _sentIn = S.cur;
+  const _ownConv = () => (_sentIn && (S.convs||[]).find(c => c && c.id === _sentIn)) || getCurConv();
+  const _ownMsgs = () => { const c = _ownConv(); if(!c) return getMsgs(); if(!Array.isArray(c.msgs)) c.msgs = []; return c.msgs; };
   // ── Unified intent router: do ANYTHING from chat ──
   // Only routes on a confident match with no attachment; otherwise normal chat.
   if(!att){
@@ -849,23 +856,23 @@ async function sendMsg(_opts) {
     if(att.kind==='imgs') {
       /* Several photos in one message: each its own picture for the engine,
          in the order they were chosen, and one line for the chat. */
-      const msgs2=getMsgs();
+      const msgs2=_ownMsgs();
       const n=att.items.length;
       msgs2.push({r:'u',c:att.items.map(p=>({type:'image',source:{type:'base64',media_type:p.mime,data:p.b64}})).concat([{type:'text',text:txt||'Look at these photos together and tell me what matters.'}]),
         d:(txt?txt+' ':'')+'['+T('{0} photos').replace('{0}',n)+']', dtxt:txt});
-      const cv=getCurConv(); if(cv&&cv.title==='New Conversation'&&txt) cv.title=txt.slice(0,44)+(txt.length>44?'…':'');
+      const cv=_ownConv(); if(cv&&cv.title==='New Conversation'&&txt) cv.title=txt.slice(0,44)+(txt.length>44?'…':'');
       setMsgs(msgs2); S.busy=true; renderChatMsgs(); renderHist();
       await _callAI(msgs2); return;
     } else if(att.kind==='img') {
-      const msgs2=getMsgs();
+      const msgs2=_ownMsgs();
       msgs2.push({r:'u',c:[{type:'image',source:{type:'base64',media_type:att.mime,data:att.b64}},{type:'text',text:txt||'Analyze this image in detail.'}],d:(txt?txt+' ':'')+'[Image: '+att.name+']', dtxt:txt});
-      const cv=getCurConv(); if(cv&&cv.title==='New Conversation'&&txt) cv.title=txt.slice(0,44)+(txt.length>44?'…':'');
+      const cv=_ownConv(); if(cv&&cv.title==='New Conversation'&&txt) cv.title=txt.slice(0,44)+(txt.length>44?'…':'');
       setMsgs(msgs2); S.busy=true; renderChatMsgs(); renderHist();
       await _callAI(msgs2); return;
     } else if(att.kind==='pdf') {
-      const msgs2=getMsgs();
+      const msgs2=_ownMsgs();
       msgs2.push({r:'u',c:[{type:'document',source:{type:'base64',media_type:'application/pdf',data:att.b64}},{type:'text',text:txt||'Analyze this PDF thoroughly.'}],d:(txt?txt+' ':'')+'[PDF: '+att.name+']'});
-      const cv=getCurConv(); if(cv&&cv.title==='New Conversation'&&txt) cv.title=txt.slice(0,44)+(txt.length>44?'…':'');
+      const cv=_ownConv(); if(cv&&cv.title==='New Conversation'&&txt) cv.title=txt.slice(0,44)+(txt.length>44?'…':'');
       setMsgs(msgs2); S.busy=true; renderChatMsgs(); renderHist();
       await _callAI(msgs2); return;
     } else {
@@ -902,9 +909,9 @@ async function sendMsg(_opts) {
       display=display.slice(0,LONG_MSG_SHOWN)+'\n\n… ['+(display.length-LONG_MSG_SHOWN).toLocaleString()+' more characters - read in '+read.parts+' parts]';
   }
 
-  const msgs=getMsgs();
+  const msgs=_ownMsgs();
   if(!_opts._continueTools) msgs.push({r:'u',c:apiContent,d:display});
-  const cv=getCurConv();
+  const cv=_ownConv();
   if(cv&&cv.title==='New Conversation'&&txt) cv.title=txt.slice(0,44)+(txt.length>44?'…':'');
   setMsgs(msgs); S.busy=true; renderChatMsgs(); renderHist();
   await _callAI(msgs, _opts);
@@ -1869,7 +1876,14 @@ async function _recoverAnswer(turnId){
     for(let attempt=0; attempt<3; attempt++){
       const r = await AMV_API._fetch('/v1/resume?id='+encodeURIComponent(turnId), { method:'GET', timeout:8000 });
       const d = await r.json().catch(()=>null);
-      if(d && d.ok && d.text) return d.text;
+      /* Said when it is not the whole answer (Build 20 audit L20-04/05): a
+         stream that died half-way, or one longer than the server keeps, used
+         to come back looking finished. Unknown (an older record) says nothing. */
+      if(d && d.ok && d.text){
+        const note = d.truncated ? T('Only the first part of this long answer could be recovered. Press Continue to get the rest.')
+          : d.complete === false ? T('This answer was cut off before it finished. Press Continue to get the rest.') : '';
+        return note ? d.text + '\n\n_' + note + '_' : d.text;
+      }
       // not finished yet - give it a moment, but do not make the user wait long
       await new Promise(res=>setTimeout(res, 900));
     }

@@ -604,7 +604,13 @@ async function _jobuseTally(env, name, payload){
   const stub = env.AMV_COUNTER.get(env.AMV_COUNTER.idFromName(name));
   const r = await stub.fetch('https://do/counter', { method: 'POST',
     headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-  return await r.json();
+  /* A refusal is not an answer (Build 20 audit L20-09): a 503 carrying JSON
+     used to come back as if it were the tally, so the caller recorded a
+     count that never happened. Anything but a 2xx record throws. */
+  if (!r || !r.ok) throw new Error('tally answered ' + (r ? r.status : 'nothing'));
+  const out = await r.json();
+  if (!out || typeof out !== 'object' || Array.isArray(out)) throw new Error('tally answered something that is not a record');
+  return out;
 }
 /* Which counts a creation adds, decided against the account's own record
    inside its lock: the job in this country, the job in the world, and the

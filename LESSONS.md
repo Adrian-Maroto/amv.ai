@@ -16581,3 +16581,22 @@ it fails at the moment it expires; a limit keyed on an address must say what
 the address is evidence of - guessing is wrong answers, not attempts; and
 scale is measured by running the people, not by reading the code that serves
 them.
+
+## 687
+**Nov 30 - "the one on screen" is not an address.**
+An outside audit took the real functions out of the app and let each answer
+arrive after the person had moved on. Twenty-four times the work landed in the
+wrong place, and every one had the same shape: a write that named its target
+by asking what is selected NOW - the open chat, the active design, the current
+session's workspace, the composer box, the shared screen container - instead
+of holding the thing it started for. A turn's message list, a design object, a
+session id, a controller, a placeholder element: each run now keeps its own
+and writes to that. The same audit found three answers that claimed more than
+they had - a recovered answer with no "unfinished", a cut answer with no
+"truncated", a refused tally reported as counted - and a grader that passed
+"The answer is not 391."
+Rules: capture the target before the first await and write only to it; a
+reply that is not the whole thing says so in a field, not in silence; a
+refusal from a store is an error, never a record; and when the honest fix is
+architecture (one workspace cannot run two builds), refuse the unsafe case
+plainly until it is built.

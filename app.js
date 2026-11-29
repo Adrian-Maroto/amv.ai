@@ -4782,8 +4782,11 @@ function _sessTitleFor(kind, state){
 }
 function _sessSnapshot(kind){
   try{
-    if(kind==='dev')    return { log:(_DEV.log||[]).slice(-40), lang:_DEV.lang, project:_DEV.project, activePath:_DEV.activePath, curCode:_DEV.curCode, curLang:_DEV.curLang };
-    if(kind==='lab')    return { lang:_LAB.lang, code:_LAB.code, files:_LAB.files||[], chat:(_LAB.chat||[]).slice(-30) };
+    /* deploySlug is saved WITH the session (Build 20 audit L20-01): it is
+       which site this build publishes to, and it belongs to this build only. */
+    if(kind==='dev')    return { log:(_DEV.log||[]).slice(-40), lang:_DEV.lang, project:_DEV.project, activePath:_DEV.activePath, curCode:_DEV.curCode, curLang:_DEV.curLang,
+                                 deploySlug:_DEV.deploySlug||'', deployedOnce:!!_DEV.deployedOnce, name:_DEV.name||'' };
+    if(kind==='lab')    return { lang:_LAB.lang, code:_LAB.code, files:_LAB.files||[], chat:(_LAB.chat||[]).slice(-30), deploySlug:_LAB.deploySlug||'' };
     if(kind==='studio') return { artifacts:_STUDIO.artifacts, activeId:_STUDIO.activeId, prompt:_STUDIO.prompt };
   }catch(e){}
   return {};
@@ -4989,6 +4992,19 @@ function _sessResume(id){
   /* Handed-over work: bring in what the other person did since (12-handoff.js). */
   if(rec.ho){ try{ _hoPullInto(id); }catch(e){ try{ console.error('AMV: handed-over work could not be refreshed', e); }catch(_){} } }
   const k=rec.kind, st=rec.state||{};
+  /* ONE RUNNING TURN PER WORKSPACE (Build 20 audit B20-C08). A build, a Lab
+     turn or a design still being written belongs to the session it started
+     in; opening another session of the same kind under it let the late
+     result land in the one now open. Until each run carries its own state,
+     the switch is refused while one runs, and the person is told why. */
+  const _st0 = _toolStateObj(k);
+  if(_activeSession[k] !== id && _st0 && (_st0.busy || (k==='studio' && _st0.generating))){
+    try{ toast(T('A build is still running here. Stop it, or wait for it to finish, before opening another.'), 'info', 4500); }catch(e){}
+    return;
+  }
+  /* The session being replaced is written down first, even within one kind
+     (L20-02): the 700ms save had not run yet, so its last edit was lost. */
+  if(_activeSession[k] && _activeSession[k] !== id){ try{ _sessFlush(k); }catch(e){} }
   // If we're currently in a different workspace tool, save & reset it first so
   // its work isn't lost when we jump away to resume this session.
   try{
@@ -5000,15 +5016,20 @@ function _sessResume(id){
   }catch(e){}
   _resumingSession=true;   // prevent setTab's leave-hook from wiping what we restore
   _activeSession[k]=id;
+  /* EVERYTHING ELSE STARTS EMPTY (L20-01). Only some fields were restored,
+     so the rest - the site the last build published to, its name, its
+     problems - carried into this one, and publishing B updated A's site. */
+  _resetToolState(k);
   try{
     if(k==='dev'){
+      _DEV.deploySlug = st.deploySlug||''; _DEV.deployedOnce = !!st.deployedOnce; _DEV.name = st.name||'';
       _DEV.log = Array.isArray(st.log)?st.log:[];
       _DEV.lang = st.lang||'js';
       _DEV.project = st.project||{};
       _DEV.activePath = st.activePath||'';
       _DEV.curCode = st.curCode||''; _DEV.curLang = st.curLang||'';
     } else if(k==='lab'){
-      _LAB.lang = st.lang||'js';
+      _LAB.lang = st.lang||'js'; _LAB.deploySlug = st.deploySlug||'';
       if(st.code!=null) _LAB.code = st.code;
       _LAB.files = Array.isArray(st.files)?st.files:[];
       _LAB.chat  = Array.isArray(st.chat)?st.chat:[];
@@ -5041,7 +5062,22 @@ function _sessDelete(id){
   /* Remembered as deleted, so another device's copy cannot bring it back. */
   try{ _tombAdd('sessions', [id]); }catch(e){ _logErr('sessions.forget', e); }
   _SESSIONS = _SESSIONS.filter(s=>s.id!==id);
-  Object.keys(_activeSession).forEach(k=>{ if(_activeSession[k]===id) _activeSession[k]=''; });
+  /* DELETED MEANS GONE FROM THE SCREEN TOO (Build 20 audit L20-03). The open
+     workspace still held the deleted session's work, so the next save - the
+     700ms one, or leaving the tab - wrote it straight back under a new id.
+     Its pending save is cancelled, a running turn is told to stop, and the
+     workspace is emptied, so there is nothing left to write. */
+  Object.keys(_activeSession).forEach(k=>{
+    if(_activeSession[k]!==id) return;
+    _activeSession[k]='';
+    try{ clearTimeout(_sessSaveTimers[k]); }catch(e){}
+    const o = _toolStateObj(k);
+    try{ if(o && o.busy){ o.stop = true; if(o.ctrl && o.ctrl.abort) o.ctrl.abort(); } }catch(e){}
+    _resetToolState(k);
+    /* Redrawn, so an editor still showing the deleted work cannot be typed
+       into and saved back. Same tab: no leave step runs. */
+    try{ if(S.tab && SESSION_KINDS[k] && SESSION_KINDS[k].tab === S.tab) setTab(S.tab); }catch(e){}
+  });
   _persistSessions();
   try{ renderHist(); }catch(e){}
 }
@@ -7235,9 +7271,21 @@ function _autoTitle(c){
     if(t){ c.title = t.length>42 ? t.slice(0,42).trim()+'\u2026' : t; }
   }
 }
+/* THE CHAT A LIST BELONGS TO, NOT THE ONE ON SCREEN (Build 20 audit B20-C05).
+   A turn keeps the message list it started with and calls setMsgs(msgs) as
+   the answer streams; both of these wrote it into whichever chat was OPEN at
+   that moment, so switching chats mid-answer replaced the other chat's
+   messages with this one's. The list is looked up by identity first: the chat
+   that holds this very array is the one being written. Only a list no chat
+   holds yet (a new turn's first write) goes to the open chat. */
+function _convOwning(msgs){
+  if(Array.isArray(msgs)){ const own = (S.convs||[]).find(c => c && c.msgs === msgs); if(own) return own; }
+  return _ensureConv();
+}
 function setMsgs(msgs){
-  if(_streamSaveT){ clearTimeout(_streamSaveT); _streamSaveT=0; _streamSaveConv=null; }
-  const c=_ensureConv();
+  const c=_convOwning(msgs);
+  if(_streamSaveT && _streamSaveConv === c){ clearTimeout(_streamSaveT); _streamSaveT=0; _streamSaveConv=null; }
+  else if(_streamSaveT && _streamSaveConv){ _streamSaveFlush(); }
   c.msgs=msgs;
   /* Stamp every write. Without it the sync merge can only fall back to
      `created`, so an old chat you just added to would look older than a new
@@ -7255,7 +7303,8 @@ function setMsgs(msgs){
    and closing the page flushes, so nothing is saved less - only less often. */
 let _streamSaveT=0, _streamSaveConv=null;
 function _setMsgsStreaming(msgs){
-  const c=_ensureConv();
+  const c=_convOwning(msgs);
+  if(_streamSaveConv && _streamSaveConv !== c) _streamSaveFlush();
   c.msgs=msgs; c.updated=Date.now();
   _streamSaveConv=c;
   if(!_streamSaveT) _streamSaveT=setTimeout(_streamSaveFlush, 2000);
@@ -9385,6 +9434,13 @@ async function sendMsg(_opts) {
      message does not wait on the shelf. */
   if(att){ _libKeep(att).catch(()=>{}); }
 
+  /* THE CHAT THIS WAS SENT IN, FIXED BEFORE ANYTHING IS AWAITED (Build 20
+     audit B20-C06). Routing and reading a long message both wait; a person
+     who switched chats meanwhile had their message - and the answer - land in
+     the chat they switched TO. Everything below writes to this one. */
+  const _sentIn = S.cur;
+  const _ownConv = () => (_sentIn && (S.convs||[]).find(c => c && c.id === _sentIn)) || getCurConv();
+  const _ownMsgs = () => { const c = _ownConv(); if(!c) return getMsgs(); if(!Array.isArray(c.msgs)) c.msgs = []; return c.msgs; };
   // ── Unified intent router: do ANYTHING from chat ──
   // Only routes on a confident match with no attachment; otherwise normal chat.
   if(!att){
@@ -9397,23 +9453,23 @@ async function sendMsg(_opts) {
     if(att.kind==='imgs') {
       /* Several photos in one message: each its own picture for the engine,
          in the order they were chosen, and one line for the chat. */
-      const msgs2=getMsgs();
+      const msgs2=_ownMsgs();
       const n=att.items.length;
       msgs2.push({r:'u',c:att.items.map(p=>({type:'image',source:{type:'base64',media_type:p.mime,data:p.b64}})).concat([{type:'text',text:txt||'Look at these photos together and tell me what matters.'}]),
         d:(txt?txt+' ':'')+'['+T('{0} photos').replace('{0}',n)+']', dtxt:txt});
-      const cv=getCurConv(); if(cv&&cv.title==='New Conversation'&&txt) cv.title=txt.slice(0,44)+(txt.length>44?'…':'');
+      const cv=_ownConv(); if(cv&&cv.title==='New Conversation'&&txt) cv.title=txt.slice(0,44)+(txt.length>44?'…':'');
       setMsgs(msgs2); S.busy=true; renderChatMsgs(); renderHist();
       await _callAI(msgs2); return;
     } else if(att.kind==='img') {
-      const msgs2=getMsgs();
+      const msgs2=_ownMsgs();
       msgs2.push({r:'u',c:[{type:'image',source:{type:'base64',media_type:att.mime,data:att.b64}},{type:'text',text:txt||'Analyze this image in detail.'}],d:(txt?txt+' ':'')+'[Image: '+att.name+']', dtxt:txt});
-      const cv=getCurConv(); if(cv&&cv.title==='New Conversation'&&txt) cv.title=txt.slice(0,44)+(txt.length>44?'…':'');
+      const cv=_ownConv(); if(cv&&cv.title==='New Conversation'&&txt) cv.title=txt.slice(0,44)+(txt.length>44?'…':'');
       setMsgs(msgs2); S.busy=true; renderChatMsgs(); renderHist();
       await _callAI(msgs2); return;
     } else if(att.kind==='pdf') {
-      const msgs2=getMsgs();
+      const msgs2=_ownMsgs();
       msgs2.push({r:'u',c:[{type:'document',source:{type:'base64',media_type:'application/pdf',data:att.b64}},{type:'text',text:txt||'Analyze this PDF thoroughly.'}],d:(txt?txt+' ':'')+'[PDF: '+att.name+']'});
-      const cv=getCurConv(); if(cv&&cv.title==='New Conversation'&&txt) cv.title=txt.slice(0,44)+(txt.length>44?'…':'');
+      const cv=_ownConv(); if(cv&&cv.title==='New Conversation'&&txt) cv.title=txt.slice(0,44)+(txt.length>44?'…':'');
       setMsgs(msgs2); S.busy=true; renderChatMsgs(); renderHist();
       await _callAI(msgs2); return;
     } else {
@@ -9450,9 +9506,9 @@ async function sendMsg(_opts) {
       display=display.slice(0,LONG_MSG_SHOWN)+'\n\n… ['+(display.length-LONG_MSG_SHOWN).toLocaleString()+' more characters - read in '+read.parts+' parts]';
   }
 
-  const msgs=getMsgs();
+  const msgs=_ownMsgs();
   if(!_opts._continueTools) msgs.push({r:'u',c:apiContent,d:display});
-  const cv=getCurConv();
+  const cv=_ownConv();
   if(cv&&cv.title==='New Conversation'&&txt) cv.title=txt.slice(0,44)+(txt.length>44?'…':'');
   setMsgs(msgs); S.busy=true; renderChatMsgs(); renderHist();
   await _callAI(msgs, _opts);
@@ -10417,7 +10473,14 @@ async function _recoverAnswer(turnId){
     for(let attempt=0; attempt<3; attempt++){
       const r = await AMV_API._fetch('/v1/resume?id='+encodeURIComponent(turnId), { method:'GET', timeout:8000 });
       const d = await r.json().catch(()=>null);
-      if(d && d.ok && d.text) return d.text;
+      /* Said when it is not the whole answer (Build 20 audit L20-04/05): a
+         stream that died half-way, or one longer than the server keeps, used
+         to come back looking finished. Unknown (an older record) says nothing. */
+      if(d && d.ok && d.text){
+        const note = d.truncated ? T('Only the first part of this long answer could be recovered. Press Continue to get the rest.')
+          : d.complete === false ? T('This answer was cut off before it finished. Press Continue to get the rest.') : '';
+        return note ? d.text + '\n\n_' + note + '_' : d.text;
+      }
       // not finished yet - give it a moment, but do not make the user wait long
       await new Promise(res=>setTimeout(res, 900));
     }
@@ -15144,9 +15207,15 @@ function _renderTeamCreate(vc){
    somebody on a team opens it. Nobody outside a team ever downloads it. */
 function _renderTeamManage(vc, team){
   if(typeof window._renderTeamManageNow === 'function') return window._renderTeamManageNow(vc, team);
-  vc.innerHTML = '<div class="lab-placeholder">' + escH(T('Loading your team\u2026')) + '</div>';
+  vc.innerHTML = '<div class="lab-placeholder" data-team-wait="1">' + escH(T('Loading your team\u2026')) + '</div>';
+  /* ONLY ONTO ITS OWN PLACEHOLDER (Build 20 audit L20-13). vc is the one
+     container every screen draws into, so "still connected" was always true:
+     a person who opened Team and moved to Chat before the module arrived had
+     Chat replaced by the team. The placeholder is this load's mark; if
+     anything replaced it, somebody has moved on and nothing is drawn. */
+  const mark = vc.firstElementChild;
   _teamProjLoad().then(ok => {
-    if(!vc.isConnected) return;
+    if(!vc.isConnected || !mark || !vc.contains(mark)) return;
     if(ok && typeof window._renderTeamManageNow === 'function') window._renderTeamManageNow(vc, team);
     else vc.innerHTML = '<div class="wb">' + escH(T('Your team could not be loaded. Check your connection and try again.')) + '</div>';
   });
@@ -25641,14 +25710,24 @@ function _studioNewArtifact(name, type, brief){
   try{ _sessTouch('studio'); }catch(e){}
   return a;
 }
-function _studioSetHTML(html, brief){
-  const a=_studioActive(); if(!a) return;
+/* WRITTEN TO THE DESIGN IT WAS ASKED FOR (Build 20 audit B20-C01, B20-C02).
+   This wrote to whichever design was selected when the answer came back, so
+   two designs started together both landed in the second, and a refine of A
+   finished while looking at B replaced B. Create and refine now pass the
+   design they started for. If that design is no longer in the open project
+   (another project was opened meanwhile), it is still the object the old
+   project's saved session holds, so the write lands there and is saved. */
+function _studioSetHTML(html, brief, target){
+  const a=target || _studioActive(); if(!a) return;
   a.html=html; if(brief) a.brief=brief;
-  try{ _sessTouch('studio'); }catch(e){}
+  const here = _STUDIO.artifacts.indexOf(a) >= 0;
+  try{ if(here) _sessTouch('studio'); else _persistSessions(); }catch(e){}
   a.history.push({brief:brief||'', html, ts:Date.now()});
   if(a.history.length>30) a.history=a.history.slice(-30);
-  _STUDIO.html=html; // keep legacy field in sync
+  if(a === _studioActive()) _STUDIO.html=html; // keep legacy field in sync
 }
+/* Is this design the one on screen? Only then is the preview redrawn. */
+function _studioIsShown(a){ return !!a && a === _studioActive(); }
 /* THE QUALITY BAR, WRITTEN ONCE (owner, Nov 25: "design, build and code have
    to be billion-dollar quality"). What the published guidance on assistant-
    built interfaces and coding agents agrees on - name the defaults to avoid,
@@ -25662,7 +25741,7 @@ async function _studioCreate(brief){
   // detect the kind of deliverable
   const type=/\b(slide|deck|presentation|pitch)\b/i.test(brief)?'slides':/\b(component|button|card|form|widget)\b/i.test(brief)?'component':/\b(poster|graphic|banner|flyer|social)\b/i.test(brief)?'graphic':'page';
   const name=brief.slice(0,40)+(brief.length>40?'…':'');
-  _studioNewArtifact(name, type, brief);
+  const mine=_studioNewArtifact(name, type, brief);
   _studioShowCanvas(brief);
   const typeGuide = type==='slides'
     ? 'Build a self-contained HTML slide deck: each slide is a full-viewport section (100vh) with keyboard arrow navigation between slides, a subtle slide counter, and a cohesive template applied across all slides. 6-10 slides with real, convincing content.'
@@ -25674,8 +25753,9 @@ async function _studioCreate(brief){
     _studioStatus('Designing…');
     const resp=await aiComplete(dnaPromptBlock()+'\n\nDesign this, obeying the DESIGN DNA exactly. Make it breathtaking - award-tier, finished:\n'+brief, sys, {max_tokens:16000, model:_sectionModel('design')});
     const html=extractCode(resp,'html')||extractCode(resp)||resp;
-    _studioSetHTML(html, brief);
-    _studioRenderPreview(html); _studioRenderArtifacts();
+    _studioSetHTML(html, brief, mine);
+    if(_studioIsShown(mine)) _studioRenderPreview(html);
+    _studioRenderArtifacts();
     _studioStatus('');
   }catch(err){ _studioStatus(_errText(err)); }
 }
@@ -25688,8 +25768,9 @@ async function _studioRefine(){
   try{
     const resp=await aiComplete(dnaPromptBlock()+'\n\nCurrent design HTML:\n```html\n'+a.html+'\n```\n\nChange request: '+msg+'\n\nReturn the full updated HTML, staying true to the DESIGN DNA.', sys, {max_tokens:16000, model:_sectionModel('design')});
     const html=extractCode(resp,'html')||extractCode(resp)||resp;
-    _studioSetHTML(html, msg);
-    _studioRenderPreview(html); _studioRenderArtifacts(); _studioStatus('');
+    _studioSetHTML(html, msg, a);
+    if(_studioIsShown(a)) _studioRenderPreview(html);
+    _studioRenderArtifacts(); _studioStatus('');
   }catch(err){ _studioStatus(_errText(err)); }
 }
 function _studioShowCanvas(brief){
@@ -26834,33 +26915,47 @@ try{ window._devIdle=_devIdle; }catch(e){}
 function _devDrainQueue(){
   const q=_devQueue();
   if(!q.length || _DEV.busy) return;
-  const next=q.shift();
-  _devRenderQueue();
-  const ta=$('dev-msg');
-  if(ta){ ta.value=next; }
-  /* A tick later, so the log and the composer have finished the render that
-     ended the turn before the next one starts changing them. */
-  setTimeout(()=>{ try{ _devSend(); }catch(e){} }, 0);
+  /* TAKEN OFF THE QUEUE ONLY WHEN IT IS SENT (Build 20 audit B20-C07). It
+     used to be shifted off first and handed over through the composer box -
+     so with the composer not on screen (another tab, the home view) the
+     instruction was removed and never run. Now it is passed to _devSend
+     directly, a tick later, and leaves the queue in the same step it starts. */
+  setTimeout(()=>{
+    try{
+      if(_DEV.busy || !q.length) return;
+      const next=q.shift();
+      _devRenderQueue();
+      _devSend(next);
+    }catch(e){}
+  }, 0);
 }
 try{ window._devDrainQueue=_devDrainQueue; }catch(e){}
 
-async function _devSend(){
+async function _devSend(given){
   const ta=$('dev-msg');
+  const fromQueue = typeof given === 'string';
   if(_DEV.busy){
     /* Queued, not dropped. See _devQueue above. */
-    const q=ta?ta.value.trim():'';
+    const q=fromQueue ? given.trim() : (ta?ta.value.trim():'');
     if(!q) return;
     _devQueue().push(q);
-    ta.value=''; ta.style.height='auto';
+    if(!fromQueue && ta){ ta.value=''; ta.style.height='auto'; }
     _devRenderQueue();
     return;
   }
-  const msg=ta?ta.value.trim():''; if(!msg) return;
-  ta.value=''; ta.style.height='auto';
+  const msg=fromQueue ? given.trim() : (ta?ta.value.trim():''); if(!msg) return;
+  if(!fromQueue && ta){ ta.value=''; ta.style.height='auto'; }
   /* Cleared at the START of a turn, not the end: a Stop pressed during the
      previous one must not silently cancel this one. */
   _DEV.stop=false;
   _DEV.ctrl=(typeof AbortController!=='undefined') ? new AbortController() : null;
+  /* THIS TURN'S IDENTITY (Build 20 audit B20-C08, L20-01). Every write after
+     an await checks it is still the turn in this workspace: a session that
+     was deleted, or a workspace reset, replaces the controller, and a late
+     answer for it then writes nothing here. */
+  const _myTurn=_DEV.ctrl || {};
+  if(!_DEV.ctrl) _DEV.ctrl=_myTurn;
+  const _gone=()=>_DEV.ctrl!==_myTurn;
   /* Asking for something is leaving home, the same way opening a design is in
      Studio - otherwise the hero would stay up over the answer. */
   _DEV.atHome=false;
@@ -26904,6 +26999,7 @@ async function _devSend(){
       if(!html.trim()) throw new Error('nothing to publish yet');
       const title=(_DEV.activePath?_DEV.activePath.split('/').pop().replace(/\.\w+$/,''):'My app')||'My app';
       const d=await _deployApi('/deploy',{ html, title, slug:_DEV.deploySlug||undefined });
+      if(_gone()) return;
       _DEV.deploySlug=d.slug;
       _DEV.log.push({role:'ai',text:'Published it. It\u2019s live at **'+d.url+'** - anyone with the link can open it. Deploying again updates this same URL.'});
       _devRenderLog();
@@ -26941,13 +27037,16 @@ async function _devSend(){
          heard of. */
       const _hist=await _ctxDevHistory();
       const prompt=(_isUI?dnaPromptBlock()+'\n\nApply the DESIGN DNA above to any UI.\n\n':'')+_hist+_devProjectContext()+'\n\nCHANGE REQUEST: '+msg;
+      let _howM='complete';
       const resp=await aiCompleteLong(prompt, sys+_handoffContext('dev'), {max_tokens:16000, model:_sectionModel('code'),
         effort:_devEffort(),
+        onOutcome:(o)=>{ _howM=o; },
         /* Stop is real on this path too: a long completion is a run of
            continuations, so this is asked between them. See aiCompleteLong. */
         shouldStop:()=>_DEV.stop===true,
         signal:_DEV.ctrl ? _DEV.ctrl.signal : undefined,
         onProgress:(p)=>_devProgress(p)});
+      if(_gone()) return;
       /* THE WRITES ARE PARSED ONCE, AND THE PATH IS SETTLED THERE.
 
          Both the card and the apply step have to agree about which file a
@@ -26973,7 +27072,10 @@ async function _devSend(){
       const proposed=Object.assign({}, before);
       for(const w of writes) proposed[w.path]=w.body;
       const rows=_devChangeSet(before, proposed);
-      const entry={role:'ai',text:(summary||'Updated the project.')};
+      const entry={role:'ai',text:(summary||'Updated the project.')
+        /* A file block left open when the run ran out is not written (the
+           pattern needs its closing fence); the log says the turn is partial. */
+        + (_howM==='incomplete' ? '\n\n'+T('It reached the length limit before it finished, so only the files it completed were changed. Ask for the rest.') : '')};
       /* ASK BEFORE CHANGES MEANS NOTHING HAS MOVED YET.
 
          Not a confirmation on top of a change that already happened - the
@@ -27010,16 +27112,20 @@ async function _devSend(){
     const _isUI=/\b(html|css|ui|page|site|landing|component|button|form|card|layout|design|style|frontend|web ?app|dashboard)\b/i.test(msg)||/html/i.test(_DEV.curLang||'');
     const prompt=(_isUI?dnaPromptBlock()+'\n\nApply the DESIGN DNA above to any UI/visual output.\n\n':'')+
       (hasCurrent?('Current '+(_DEV.curLang||_DEV.lang)+' code:\n```\n'+_DEV.curCode+'\n```\n\nChange request: '+msg+'\n\nReturn the full updated program.'):msg);
+    let _how='complete';
     let resp=await aiCompleteLong(prompt, sys+_handoffContext('dev'), {max_tokens:16000, model:_sectionModel('code'),
       effort:_devEffort(),
+      onOutcome:(o)=>{ _how=o; },
       shouldStop:()=>_DEV.stop===true,
       signal:_DEV.ctrl ? _DEV.ctrl.signal : undefined,
       onProgress:(p)=>_devProgress(p)});
+    if(_gone()) return;
     /* Stopped part way: a program cut off mid-block is not a program, so it is
        neither run nor shown as code - the log says it was stopped instead. */
-    if(_DEV.stop===true){
+    /* Ran out of room the same way (B20-C09): neither run nor saved as code. */
+    if(_DEV.stop===true || _how==='incomplete'){
       if(((resp.match(/```/g)||[]).length % 2) === 1) resp=resp.slice(0, resp.lastIndexOf('```')).trim();
-      resp=(resp ? resp+'\n\n' : '')+'Stopped before it finished.';
+      resp=(resp ? resp+'\n\n' : '')+(_how==='incomplete' ? T('It reached the length limit before it finished, so nothing was run. Ask for a smaller change, or for the rest.') : 'Stopped before it finished.');
     }
     const code=extractCode(resp,_DEV.lang)||extractCode(resp);
     const txt=resp.replace(/```[\s\S]*?```/g,'').trim();
@@ -27032,7 +27138,8 @@ async function _devSend(){
       if(stat) stat.textContent=run.ok?'✓ ran ('+run.ms+'ms)':'✗ error';
     } else { if(stat) stat.textContent=''; }
     _DEV.log.push(entry); _devRenderLog();
-  }catch(err){ _DEV.log.push({role:'ai',text:'',_snag:_errText(err),_snagRoute:(typeof _refusalRoute==='function'?_refusalRoute(err&&err.code):'')}); _devRenderLog(); if(stat) stat.textContent=''; }
+  }catch(err){ if(_gone()) return; _DEV.log.push({role:'ai',text:'',_snag:_errText(err),_snagRoute:(typeof _refusalRoute==='function'?_refusalRoute(err&&err.code):'')}); _devRenderLog(); if(stat) stat.textContent=''; }
+  if(_gone()) return;
   _devIdle();
 }
 
@@ -28807,6 +28914,14 @@ async function _ctxBuildHandoff(kind){
     title = (c && c.title) || 'Conversation';
     convo = ((typeof getMsgs==='function'?getMsgs():[])||[]).map(m=>(m.r==='u'?'User: ':'AMV: ')+(m.c||'')).join('\n');
   }
+  /* TAKEN NOW, BEFORE THE MODEL IS ASKED (Build 20 audit L20-12). The files
+     and memory used to be read after the summary came back, so switching
+     project while it was written gave project A's brief with project B's
+     files and memory. Everything in the handoff is from the moment it was
+     asked for. */
+  const files = kind==='dev' ? Object.keys(_DEV.project||{}) : [];
+  const memory = (S.memory||[]).slice(0, 40).map(m => (m && typeof m === 'object') ? Object.assign({}, m) : m);
+  const covered = convo.length <= 60000 ? 'all' : 'last-60000-chars';
   // Ask the model to compress it. If that's unavailable, fall back to a trim.
   let summary = '';
   try{
@@ -28825,8 +28940,10 @@ async function _ctxBuildHandoff(kind){
     createdAt: Date.now(),
     summary,
     manifest: projectManifest,
-    files: kind==='dev' ? Object.keys(_DEV.project||{}) : [],
-    memory: (S.memory||[]).slice(0, 40),
+    files,
+    memory,
+    /* Said, not hidden: a long conversation is briefed from its end. */
+    covered,
   };
 }
 
@@ -36277,6 +36394,12 @@ async function aiCompleteLong(prompt, system, opts){
   let round = 0;
   const link = _aiStopLink(opts.signal);
 
+  /* HOW IT ENDED, SAID TO THE CALLER (Build 20 audit B20-C09). A run that hit
+     maxRounds with the model still mid-output returned its text exactly like
+     a finished one, so a program cut off part-way was run and saved as the
+     answer. The text is still returned - callers want a string - and how it
+     ended is reported beside it: 'complete', 'stopped', or 'incomplete'. */
+  let outcome = 'complete', lastReason = '';
   while(round < maxRounds){
     /* ASKED BEFORE EACH ROUND, WHICH IS WHAT MAKES STOP REAL HERE.
 
@@ -36289,8 +36412,8 @@ async function aiCompleteLong(prompt, system, opts){
 
        Whatever has been written so far is returned, not discarded: the point
        of stopping is usually that enough has happened already. */
-    try{ if(round > 0 && opts.shouldStop && opts.shouldStop()) break; }catch(e){}
-    if(opts.signal && opts.signal.aborted) break;
+    try{ if(round > 0 && opts.shouldStop && opts.shouldStop()){ outcome = 'stopped'; break; } }catch(e){}
+    if(opts.signal && opts.signal.aborted){ outcome = 'stopped'; break; }
     round++;
     const body = { model: modelStr, max_tokens: maxTok, messages: messages.slice() };
     if(system) body.system = system + (opts.noLang?'':_langInstruction());
@@ -36312,7 +36435,7 @@ async function aiCompleteLong(prompt, system, opts){
       data = await _aiReadStream(res, t => { partial += t; });
     }catch(e){
       link.end();
-      if(_isAbort(e) || (opts.signal && opts.signal.aborted)){ full += partial; break; }
+      if(_isAbort(e) || (opts.signal && opts.signal.aborted)){ full += partial; outcome = 'stopped'; break; }
       throw e;
     }
     link.end();
@@ -36331,6 +36454,7 @@ async function aiCompleteLong(prompt, system, opts){
     onProgress && onProgress({ round, lines: full.split('\n').length, chars: full.length,
                                truncated: data.stop_reason === 'max_tokens' });
 
+    lastReason = data.stop_reason || '';
     // Finished naturally? done.
     if(data.stop_reason !== 'max_tokens') break;
 
@@ -36339,6 +36463,9 @@ async function aiCompleteLong(prompt, system, opts){
     messages.push({ role:'user', content:
       'Continue exactly where you left off. Do not repeat any code you already wrote, do not re-open a fenced block you already opened, and do not add commentary - just continue the output from the exact character you stopped at.' });
   }
+  if(outcome === 'complete' && lastReason === 'max_tokens') outcome = 'incomplete';
+  try{ _AI_LAST.longOutcome = outcome; }catch(e){}
+  try{ if(typeof opts.onOutcome === 'function') opts.onOutcome(outcome, { rounds: round }); }catch(e){}
   return full.trim();
 }
 try{ window.aiCompleteLong=aiCompleteLong; }catch(e){}
@@ -37029,6 +37156,17 @@ function _labChunks(code, maxChars){
       chunks.push({ start, end: i, text: cur.join('\n') });
       cur = []; curLen = 0; start = i + 1;
     }
+    /* A LINE LONGER THAN A SECTION IS SPLIT, NOT SENT WHOLE (Build 20 audit
+       B20-C04). One minified line of 250,000 characters became one "section"
+       of 250,000 - six times the bound every caller relies on. It is cut into
+       pieces that fit, each saying which part of which line it is. */
+    if(l.length + 1 > maxChars){
+      const parts = Math.ceil(l.length / maxChars);
+      for(let p=0; p<parts; p++)
+        chunks.push({ start: i + 1, end: i + 1, part: p + 1, parts, text: l.slice(p * maxChars, (p + 1) * maxChars) });
+      start = i + 2;
+      continue;
+    }
     cur.push(l); curLen += l.length + 1;
   }
   if(cur.length) chunks.push({ start, end: lines.length, text: cur.join('\n') });
@@ -37048,20 +37186,50 @@ async function analyzeCodeLarge(code, lang, kind, onProgress){
   for(let i=0;i<chunks.length;i++){
     onProgress && onProgress(i+1, chunks.length);
     const c = chunks[i];
+    const where = c.parts ? 'part '+c.part+' of '+c.parts+' of line '+c.start : 'lines '+c.start+'-'+c.end;
     const framed =
-      '(Section '+(i+1)+' of '+chunks.length+' of a larger file. These are lines '+c.start+'-'+c.end+
+      '(Section '+(i+1)+' of '+chunks.length+' of a larger file. This is '+where+
       ' of the original file - cite these ABSOLUTE line numbers in every finding.)\n\n' + c.text;
     const out = await analyzeCode(framed, lang, kind);
-    parts.push('--- Lines '+c.start+'-'+c.end+' ---\n' + out);
+    parts.push('--- '+(c.parts ? 'Line '+c.start+' (part '+c.part+' of '+c.parts+')' : 'Lines '+c.start+'-'+c.end)+' ---\n' + out);
   }
   onProgress && onProgress(chunks.length, chunks.length, true);
-  // Merge the per-section reports into one clean result.
-  const merged = parts.join('\n\n').slice(0, 120000);
-  return await aiComplete(
-    'Merge these per-section findings into ONE clean report for the whole file. Deduplicate repeated issues, keep the exact line numbers, and order by severity (most serious first). Do not invent anything that is not in the findings.\n\n' + merged,
+  /* EVERY SECTION REACHES THE REPORT (Build 20 audit B20-C03). The section
+     reports were joined and cut at 120,000 characters, so on a large file
+     the findings from the later sections were silently left out of the
+     "report for the whole file". Now reports that do not fit together are
+     merged in rounds - each round a set that fits - until one is left. A
+     single section's report longer than a round is shortened, and says so. */
+  const BUDGET = 110000;
+  const mergeOnce = async (text) => aiComplete(
+    'Merge these per-section findings into ONE clean report for the whole file. Deduplicate repeated issues, keep the exact line numbers, and order by severity (most serious first). Do not invent anything that is not in the findings.\n\n' + text,
     'You merge multiple code-analysis reports into a single precise, well-organized report.',
     { model: _sectionModel('debug'), max_tokens: 14000 }
   );
+  let reports = parts.map(p => p.length > BUDGET ? p.slice(0, BUDGET) + '\n[This section\u2019s report was cut at '+BUDGET.toLocaleString()+' characters.]' : p);
+  while(reports.length > 1 && reports.join('\n\n').length > BUDGET){
+    const groups = []; let g = [], len = 0;
+    for(const r of reports){
+      if(g.length && len + r.length + 2 > BUDGET){ groups.push(g); g = []; len = 0; }
+      g.push(r); len += r.length + 2;
+    }
+    if(g.length) groups.push(g);
+    /* Every report is nearly a round on its own, so pairing cannot shrink
+       the list. Cutting each in half would cut off its last findings, so
+       each long one is condensed by the same merge - which keeps every
+       finding and drops the repetition - and then they are paired. */
+    if(groups.length >= reports.length){
+      const half = Math.floor(BUDGET / 2) - 200;
+      const next = [];
+      for(const r of reports) next.push(r.length > half ? await mergeOnce(r) : r);
+      if(next.every((r, k) => r.length >= reports[k].length)) break;   // nothing condensed: merge what there is
+      reports = next;
+      continue;
+    }
+    reports = [];
+    for(const grp of groups) reports.push(grp.length === 1 ? grp[0] : await mergeOnce(grp.join('\n\n')));
+  }
+  return await mergeOnce(reports.join('\n\n'));
 }
 try{ window.analyzeCodeLarge=analyzeCodeLarge; }catch(e){}
 
@@ -37654,6 +37822,28 @@ function _labChatRender(){
   log.scrollTop = log.scrollHeight;
 }
 
+const LAB_WHOLE_FILE_MAX = 24000;     // about 6,000 tokens: fits back inside the 8,000-token reply
+const LAB_PROMPT_CODE_MAX = 120000;
+/* What the reply changes the code to, or why it changes nothing.
+   Whole-file mode: one complete fenced block (an unclosed fence is a reply
+   that ran out, and is not applied). Edit mode: every FIND must occur
+   exactly once in the code as it was, or no edit is applied at all. */
+function _labProposed(out, code, whole){
+  if(whole){
+    const m = out.match(/```[a-z]*\n([\s\S]*?)```/i);
+    return { code: m && m[1] ? m[1].trim() : null };
+  }
+  const edits = [...out.matchAll(/<<<<<<< FIND\n([\s\S]*?)\n=======\n([\s\S]*?)\n?>>>>>>> REPLACE/g)];
+  if(!edits.length) return { code: null };
+  let next = code;
+  for(const e of edits){
+    const find = e[1];
+    const at = code.indexOf(find);
+    if(!find || at < 0 || code.indexOf(find, at + 1) >= 0) return { error: T('AMV could not place one of the changes exactly, so your code was left as it was.') };
+  }
+  for(const e of edits) next = next.replace(e[1], () => e[2]);
+  return { code: next };
+}
 async function _labAsk(){
   const ta=$('lab-ask'); if(!ta) return;
   const q=ta.value.trim(); if(!q) return;
@@ -37670,29 +37860,48 @@ async function _labAsk(){
 
   try{
     const lastOut = ($('lab-out-body')||{}).textContent || '';
+    /* WHOLE FILE ONLY WHEN THE WHOLE FILE FITS (Build 20 audit B20-C10). Lab
+       sent the first 120,000 characters, asked for "the COMPLETE updated
+       file" in a reply of at most 8,000 tokens, and pasted whatever came back
+       over the editor - so everything after the cut, or after the reply ran
+       out, was deleted. A file small enough to come back whole still does;
+       anything larger is changed by exact find-and-replace edits, applied only
+       when each one matches exactly once. */
+    const whole = code.length <= LAB_WHOLE_FILE_MAX;
     const sys = 'You are AMV Lab, working on the user\u2019s code with them. You can SEE their code and the last output.\n'+
-      'If the answer requires changing the code, return the COMPLETE updated file inside one fenced code block, then a short plain-English explanation of what you changed and why.\n'+
-      'If no code change is needed, just answer clearly. Never return fragments or diffs - always the whole file when you change it.';
+      (whole
+        ? 'If the answer requires changing the code, return the COMPLETE updated file inside one fenced code block, then a short plain-English explanation of what you changed and why.\n'+
+          'If no code change is needed, just answer clearly. Never return fragments or diffs - always the whole file when you change it.'
+        : 'This file is too large to return whole. If the answer requires changing the code, give each change as an exact edit:\n'+
+          '<<<<<<< FIND\n(the exact existing lines, copied character for character, enough to occur only once)\n=======\n(the lines that replace them)\n>>>>>>> REPLACE\n'+
+          'then a short plain-English explanation. Never rewrite the whole file. If no code change is needed, just answer clearly.');
+    const shown = code.slice(0, LAB_PROMPT_CODE_MAX);
     const prompt =
       'LANGUAGE: '+_LAB.lang+'\n\n'+
-      'CURRENT CODE:\n```'+_LAB.lang+'\n'+code.slice(0,120000)+'\n```\n\n'+
+      'CURRENT CODE'+(shown.length < code.length ? ' (the first '+shown.length.toLocaleString()+' of '+code.length.toLocaleString()+' characters; change only what is shown)' : '')+':\n```'+_LAB.lang+'\n'+shown+'\n```\n\n'+
       (lastOut.trim() ? 'LAST OUTPUT / RESULT:\n'+lastOut.slice(0,3000)+'\n\n' : '')+
       (_LAB.chat.slice(-6,-1).map(m=>(m.role==='user'?'User: ':'You: ')+String(m.text).slice(0,600)).join('\n')||'')+
       '\n\nUSER: '+q;
 
     const out = await aiComplete(prompt, sys, { max_tokens:8000, model:_sectionModel('debug') });
 
-    // If Lab returned new code, apply it straight into the editor.
-    const m = String(out||'').match(/```[a-z]*\n([\s\S]*?)```/i);
-    let applied=false;
-    if(m && m[1] && m[1].trim() && m[1].trim() !== code.trim()){
-      codeEl.value = m[1].trim();
-      _LAB.code = codeEl.value;
-      codeEl.dispatchEvent(new Event('input',{bubbles:true}));
-      applied=true;
-      try{ _sessTouch('lab'); }catch(e){}
+    let applied=false, note='';
+    const next = _labProposed(String(out||''), code, whole);
+    if(next.error) note = next.error;
+    else if(next.code != null && next.code.trim() && next.code !== code){
+      /* Not over somebody's typing: the editor is applied to only if it still
+         holds the code that was asked about. */
+      if(codeEl.value !== code) note = T('Your code changed while AMV was working, so the suggested version was not applied.');
+      else {
+        codeEl.value = next.code;
+        _LAB.code = codeEl.value;
+        codeEl.dispatchEvent(new Event('input',{bubbles:true}));
+        applied=true;
+        try{ _sessTouch('lab'); }catch(e){}
+      }
     }
-    const explanation = String(out||'').replace(/```[a-z]*\n[\s\S]*?```/i,'').trim() || (applied?'Updated the code.':'Done.');
+    const explanation = (String(out||'').replace(/```[a-z]*\n[\s\S]*?```/i,'').replace(/<<<<<<< FIND\n[\s\S]*?>>>>>>> REPLACE\n?/g,'').trim() || (applied?'Updated the code.':'Done.'))
+      + (note ? '\n\n' + note : '');
     _LAB.chat.push({role:'ai', text:explanation, applied});
     _labChatRender();
     _labStat(applied?'\u2713 code updated':'\u2713 done','ok');

@@ -779,14 +779,24 @@ function _studioNewArtifact(name, type, brief){
   try{ _sessTouch('studio'); }catch(e){}
   return a;
 }
-function _studioSetHTML(html, brief){
-  const a=_studioActive(); if(!a) return;
+/* WRITTEN TO THE DESIGN IT WAS ASKED FOR (Build 20 audit B20-C01, B20-C02).
+   This wrote to whichever design was selected when the answer came back, so
+   two designs started together both landed in the second, and a refine of A
+   finished while looking at B replaced B. Create and refine now pass the
+   design they started for. If that design is no longer in the open project
+   (another project was opened meanwhile), it is still the object the old
+   project's saved session holds, so the write lands there and is saved. */
+function _studioSetHTML(html, brief, target){
+  const a=target || _studioActive(); if(!a) return;
   a.html=html; if(brief) a.brief=brief;
-  try{ _sessTouch('studio'); }catch(e){}
+  const here = _STUDIO.artifacts.indexOf(a) >= 0;
+  try{ if(here) _sessTouch('studio'); else _persistSessions(); }catch(e){}
   a.history.push({brief:brief||'', html, ts:Date.now()});
   if(a.history.length>30) a.history=a.history.slice(-30);
-  _STUDIO.html=html; // keep legacy field in sync
+  if(a === _studioActive()) _STUDIO.html=html; // keep legacy field in sync
 }
+/* Is this design the one on screen? Only then is the preview redrawn. */
+function _studioIsShown(a){ return !!a && a === _studioActive(); }
 /* THE QUALITY BAR, WRITTEN ONCE (owner, Nov 25: "design, build and code have
    to be billion-dollar quality"). What the published guidance on assistant-
    built interfaces and coding agents agrees on - name the defaults to avoid,
@@ -800,7 +810,7 @@ async function _studioCreate(brief){
   // detect the kind of deliverable
   const type=/\b(slide|deck|presentation|pitch)\b/i.test(brief)?'slides':/\b(component|button|card|form|widget)\b/i.test(brief)?'component':/\b(poster|graphic|banner|flyer|social)\b/i.test(brief)?'graphic':'page';
   const name=brief.slice(0,40)+(brief.length>40?'…':'');
-  _studioNewArtifact(name, type, brief);
+  const mine=_studioNewArtifact(name, type, brief);
   _studioShowCanvas(brief);
   const typeGuide = type==='slides'
     ? 'Build a self-contained HTML slide deck: each slide is a full-viewport section (100vh) with keyboard arrow navigation between slides, a subtle slide counter, and a cohesive template applied across all slides. 6-10 slides with real, convincing content.'
@@ -812,8 +822,9 @@ async function _studioCreate(brief){
     _studioStatus('Designing…');
     const resp=await aiComplete(dnaPromptBlock()+'\n\nDesign this, obeying the DESIGN DNA exactly. Make it breathtaking - award-tier, finished:\n'+brief, sys, {max_tokens:16000, model:_sectionModel('design')});
     const html=extractCode(resp,'html')||extractCode(resp)||resp;
-    _studioSetHTML(html, brief);
-    _studioRenderPreview(html); _studioRenderArtifacts();
+    _studioSetHTML(html, brief, mine);
+    if(_studioIsShown(mine)) _studioRenderPreview(html);
+    _studioRenderArtifacts();
     _studioStatus('');
   }catch(err){ _studioStatus(_errText(err)); }
 }
@@ -826,8 +837,9 @@ async function _studioRefine(){
   try{
     const resp=await aiComplete(dnaPromptBlock()+'\n\nCurrent design HTML:\n```html\n'+a.html+'\n```\n\nChange request: '+msg+'\n\nReturn the full updated HTML, staying true to the DESIGN DNA.', sys, {max_tokens:16000, model:_sectionModel('design')});
     const html=extractCode(resp,'html')||extractCode(resp)||resp;
-    _studioSetHTML(html, msg);
-    _studioRenderPreview(html); _studioRenderArtifacts(); _studioStatus('');
+    _studioSetHTML(html, msg, a);
+    if(_studioIsShown(a)) _studioRenderPreview(html);
+    _studioRenderArtifacts(); _studioStatus('');
   }catch(err){ _studioStatus(_errText(err)); }
 }
 function _studioShowCanvas(brief){

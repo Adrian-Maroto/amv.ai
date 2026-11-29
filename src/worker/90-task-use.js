@@ -21,6 +21,30 @@ const TASKUSE_MIN_EACH = 3;
 const TASKUSE_MAX_IDS_COUNTRY = 400;
 const TASKUSE_MAX_PER_ACCOUNT = 400;
 const TASKUSE_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+){0,15}$/;
+/* WHO HAS ALREADY BEEN COUNTED IS DECIDED BY THE COUNTER OBJECT (Build 20
+   audit L20-08, L20-09, L20-10; Nov 30).
+
+   The first version decided "is this the person's first start of this task"
+   from their KV record, inside its lock - but the lock serialises writers, it
+   does not make a regional KV copy current, so a stale read let one person be
+   counted twice (reproduced: two starts, two people). And the record was
+   written BEFORE the tally, while _jobuseTally took a 503 with a JSON body as
+   an answer, so a refused tally was reported as counted and the marker made
+   every later start a "repeat": the count could never be repaired.
+
+   Now:
+     - the task must be one of the catalogue's (TASKUSE_SLUGS, generated from
+       CC_LEADS), so a made-up name cannot take one of a country's places;
+     - "first time" is a claim in the counter object - one request at a time,
+       strongly consistent - named with a hash of the account, never the
+       address itself; the KV record is kept only so the person's export and
+       erasure still see what was counted for them;
+     - the tallies must both be acknowledged (_jobuseTally now refuses a
+       non-2xx answer). If either is not, the claims are given back and the
+       answer is counted:false, so the next start counts. One that answered
+       before the other failed is not undone - a count may be one high after a
+       half-failure, never stuck low and never reported as done. */
+const TASKUSE_CLAIM_TTL_S = 400 * 86400;
 /* POST /v1/tasks/used { task, country } - a signed-in person pressed a task. */
 async function taskUsed(request, env) {
   const user = await requireUser(request, env);
@@ -29,32 +53,42 @@ async function taskUsed(request, env) {
   /* Checked whole, never trimmed first: a name cut to fit is a different name. */
   const task = String((body && body.task) || '');
   const cc = String((body && body.country) || '').trim().toUpperCase().slice(0, 2);
-  if (!TASKUSE_SLUG_RE.test(task) || task.length > 80) return json({ error: 'That is not a task.', code: 'bad_task' }, 400);
+  if (!TASKUSE_SLUG_RE.test(task) || task.length > 80 || !TASKUSE_SLUGS.has(task)) return json({ error: 'That is not a task.', code: 'bad_task' }, 400);
   if (!/^[A-Z]{2}$/.test(cc) || !Object.prototype.hasOwnProperty.call(COUNTRY_NAME, cc)) return json({ error: 'That is not a country AMV lists.', code: 'bad_country' }, 400);
   const blocked = await guardAction(env, 'taskuse:' + user.email, 30, 600, 'this');
   if (blocked) return blocked;
-  let first = null;
+  if (!env.AMV_COUNTER) return json({ ok: true, counted: false });
+  const who = (await _sha256Hex('taskuse|' + String(user.email).toLowerCase())).slice(0, 32);
+  const pairName = who + '|' + cc + ':' + task, personName = who + '|' + cc;
+  const pair = await _claimOnceDetail(env, 'taskuse1', pairName, TASKUSE_CLAIM_TTL_S);
+  if (!pair.claimed) return json({ ok: true, counted: false });
+  const person = await _claimOnceDetail(env, 'taskperson1', personName, TASKUSE_CLAIM_TTL_S);
+  const newPerson = !!person.claimed;
+  if (!newPerson && person.unavailable) {
+    await _releaseClaim(env, 'taskuse1', pairName, pair.owner || null);
+    return json({ ok: true, counted: false });
+  }
+  try {
+    await Promise.all([
+      _jobuseTally(env, 'taskuse:' + cc, { op: 'tally', id: task, cap: TASKUSE_MAX_IDS_COUNTRY }),
+      newPerson ? _jobuseTally(env, 'taskpeople:' + cc, { op: 'tally', id: '' }) : null,
+    ]);
+  } catch (e) {
+    audit(env, 'taskuse_tally_failed', { cc });
+    await _releaseClaim(env, 'taskuse1', pairName, pair.owner || null);
+    if (newPerson) await _releaseClaim(env, 'taskperson1', personName, person.owner || null);
+    return json({ ok: true, counted: false });
+  }
+  /* The person's own copy, for export and erasure. Not what decides: a
+     failure here is noted and does not undo a count that was made. */
   try {
     await _withKind(env, 'taskuse', user.email, (rec) => {
       const done = Array.isArray(rec.counted) ? rec.counted : [];
-      const pair = cc + ':' + task;
-      if (done.indexOf(pair) >= 0 || done.length >= TASKUSE_MAX_PER_ACCOUNT) return;
-      first = { person: !done.some(x => x.slice(0, 2) === cc) };
-      rec.counted = done.concat(pair);
+      const p = cc + ':' + task;
+      if (done.indexOf(p) < 0 && done.length < TASKUSE_MAX_PER_ACCOUNT) rec.counted = done.concat(p);
     }, { counted: [] });
-  } catch (e) {
-    /* Not counted, and said: a count is never worth an error in somebody's way. */
-    return json({ ok: true, counted: false });
-  }
-  if (first && env.AMV_COUNTER) {
-    try {
-      await Promise.all([
-        _jobuseTally(env, 'taskuse:' + cc, { op: 'tally', id: task, cap: TASKUSE_MAX_IDS_COUNTRY }),
-        first.person ? _jobuseTally(env, 'taskpeople:' + cc, { op: 'tally', id: '' }) : null,
-      ]);
-    } catch (e) { audit(env, 'taskuse_tally_failed', { cc }); }
-  }
-  return json({ ok: true, counted: !!first });
+  } catch (e) { audit(env, 'taskuse_record_unsaved', { cc }); }
+  return json({ ok: true, counted: true });
 }
 /* What may leave the server for one country: nothing below the floors. */
 async function _taskusePublic(env, cc) {

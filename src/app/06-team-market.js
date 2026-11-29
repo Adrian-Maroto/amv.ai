@@ -382,9 +382,15 @@ function _renderTeamCreate(vc){
    somebody on a team opens it. Nobody outside a team ever downloads it. */
 function _renderTeamManage(vc, team){
   if(typeof window._renderTeamManageNow === 'function') return window._renderTeamManageNow(vc, team);
-  vc.innerHTML = '<div class="lab-placeholder">' + escH(T('Loading your team\u2026')) + '</div>';
+  vc.innerHTML = '<div class="lab-placeholder" data-team-wait="1">' + escH(T('Loading your team\u2026')) + '</div>';
+  /* ONLY ONTO ITS OWN PLACEHOLDER (Build 20 audit L20-13). vc is the one
+     container every screen draws into, so "still connected" was always true:
+     a person who opened Team and moved to Chat before the module arrived had
+     Chat replaced by the team. The placeholder is this load's mark; if
+     anything replaced it, somebody has moved on and nothing is drawn. */
+  const mark = vc.firstElementChild;
   _teamProjLoad().then(ok => {
-    if(!vc.isConnected) return;
+    if(!vc.isConnected || !mark || !vc.contains(mark)) return;
     if(ok && typeof window._renderTeamManageNow === 'function') window._renderTeamManageNow(vc, team);
     else vc.innerHTML = '<div class="wb">' + escH(T('Your team could not be loaded. Check your connection and try again.')) + '</div>';
   });

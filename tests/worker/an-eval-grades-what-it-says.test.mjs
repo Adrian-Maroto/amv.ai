@@ -13,7 +13,7 @@ import { spawn } from 'child_process';
 import { createServer } from 'http';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
-import { writeFileSync, mkdirSync } from 'fs';
+import { writeFileSync, mkdirSync, readFileSync } from 'fs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 
 const __dir = dirname(fileURLToPath(import.meta.url));
@@ -30,6 +30,17 @@ section('Each kind of check passes a right answer and names what a wrong one mis
   ok(grade({ bullets: 3 }, '- red\n- green\n- blue').length === 0, 'three bullets');
   ok(/2 bullets/.test(grade({ bullets: 3 }, '- red\n- green')[0] || ''), 'two is not three');
   ok(/6 words/.test(grade({ maxWords: 5 }, 'the answer is three hundred ninety-one')[0] || ''), 'a word limit');
+}
+
+section('A bare answer must BE the answer (Build 20 audit B20-Q01)');
+{
+  const c = { mustMatch: ['\\b391\\b'], answerOnly: '391' };
+  ok(grade(c, '391').length === 0 && grade(c, '**391.**').length === 0, 'the number, plain or bold with a full stop, passes');
+  ok(grade(c, 'The answer is not 391.').length > 0, 'a sentence that says it is NOT the number fails', grade(c, 'The answer is not 391.'));
+  ok(grade(c, '392').length > 0 && grade(c, '391 or 392').length > 0, 'a wrong number, or a hedge, fails');
+  const cases = JSON.parse(readFileSync(join(ROOT, 'evals', 'cases.json'), 'utf8')).cases;
+  const bare = cases.filter(x => /number only/i.test(x.ask));
+  ok(bare.length >= 2 && bare.every(x => x.answerOnly != null), 'every case that asks for the value alone checks it alone', bare.map(x => x.id));
 }
 
 section('The outcome, not only the format (Build 16 audit AG-13)');

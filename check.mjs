@@ -1725,7 +1725,14 @@ step('Page weight is under control', () => {
      Policy moved into legal.js, fetched when one is opened (~3KB gzipped off
      every first visit) - after the Privacy Policy grew with what GDPR Art. 13
      asks of it and sign-in gained Show password. The ceiling follows it down. */
-  const CEILING = 596 * 1024;   // gzipped, which is what actually crosses the network
+  /* 596 -> 599, 2026-11-30, UP: the Build 20 audit's data-integrity fixes
+     (B20-C01..C10, L20-01..03, L20-12, L20-13) - each run keeps the chat,
+     design, session and turn it started in, a deleted session leaves the
+     screen, Lab edits a large file by exact find-and-replace instead of a
+     whole-file rewrite, and a long generation says how it ended. These run on
+     every save and every answer, so they belong in the page, not in a file
+     fetched later. About 2KB gzipped. */
+  const CEILING = 599 * 1024;   // gzipped, which is what actually crosses the network
   if (wire > CEILING)
     throw new Error(`index.html and its code file are ${KB(wire)} gzipped (${KB(buf.length)} raw) - over the ${KB(CEILING)} ceiling. `
       + 'Trim it, or raise the ceiling deliberately and say why.');

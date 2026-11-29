@@ -305,6 +305,12 @@ async function aiCompleteLong(prompt, system, opts){
   let round = 0;
   const link = _aiStopLink(opts.signal);
 
+  /* HOW IT ENDED, SAID TO THE CALLER (Build 20 audit B20-C09). A run that hit
+     maxRounds with the model still mid-output returned its text exactly like
+     a finished one, so a program cut off part-way was run and saved as the
+     answer. The text is still returned - callers want a string - and how it
+     ended is reported beside it: 'complete', 'stopped', or 'incomplete'. */
+  let outcome = 'complete', lastReason = '';
   while(round < maxRounds){
     /* ASKED BEFORE EACH ROUND, WHICH IS WHAT MAKES STOP REAL HERE.
 
@@ -317,8 +323,8 @@ async function aiCompleteLong(prompt, system, opts){
 
        Whatever has been written so far is returned, not discarded: the point
        of stopping is usually that enough has happened already. */
-    try{ if(round > 0 && opts.shouldStop && opts.shouldStop()) break; }catch(e){}
-    if(opts.signal && opts.signal.aborted) break;
+    try{ if(round > 0 && opts.shouldStop && opts.shouldStop()){ outcome = 'stopped'; break; } }catch(e){}
+    if(opts.signal && opts.signal.aborted){ outcome = 'stopped'; break; }
     round++;
     const body = { model: modelStr, max_tokens: maxTok, messages: messages.slice() };
     if(system) body.system = system + (opts.noLang?'':_langInstruction());
@@ -340,7 +346,7 @@ async function aiCompleteLong(prompt, system, opts){
       data = await _aiReadStream(res, t => { partial += t; });
     }catch(e){
       link.end();
-      if(_isAbort(e) || (opts.signal && opts.signal.aborted)){ full += partial; break; }
+      if(_isAbort(e) || (opts.signal && opts.signal.aborted)){ full += partial; outcome = 'stopped'; break; }
       throw e;
     }
     link.end();
@@ -359,6 +365,7 @@ async function aiCompleteLong(prompt, system, opts){
     onProgress && onProgress({ round, lines: full.split('\n').length, chars: full.length,
                                truncated: data.stop_reason === 'max_tokens' });
 
+    lastReason = data.stop_reason || '';
     // Finished naturally? done.
     if(data.stop_reason !== 'max_tokens') break;
 
@@ -367,6 +374,9 @@ async function aiCompleteLong(prompt, system, opts){
     messages.push({ role:'user', content:
       'Continue exactly where you left off. Do not repeat any code you already wrote, do not re-open a fenced block you already opened, and do not add commentary - just continue the output from the exact character you stopped at.' });
   }
+  if(outcome === 'complete' && lastReason === 'max_tokens') outcome = 'incomplete';
+  try{ _AI_LAST.longOutcome = outcome; }catch(e){}
+  try{ if(typeof opts.onOutcome === 'function') opts.onOutcome(outcome, { rounds: round }); }catch(e){}
   return full.trim();
 }
 try{ window.aiCompleteLong=aiCompleteLong; }catch(e){}
@@ -1057,6 +1067,17 @@ function _labChunks(code, maxChars){
       chunks.push({ start, end: i, text: cur.join('\n') });
       cur = []; curLen = 0; start = i + 1;
     }
+    /* A LINE LONGER THAN A SECTION IS SPLIT, NOT SENT WHOLE (Build 20 audit
+       B20-C04). One minified line of 250,000 characters became one "section"
+       of 250,000 - six times the bound every caller relies on. It is cut into
+       pieces that fit, each saying which part of which line it is. */
+    if(l.length + 1 > maxChars){
+      const parts = Math.ceil(l.length / maxChars);
+      for(let p=0; p<parts; p++)
+        chunks.push({ start: i + 1, end: i + 1, part: p + 1, parts, text: l.slice(p * maxChars, (p + 1) * maxChars) });
+      start = i + 2;
+      continue;
+    }
     cur.push(l); curLen += l.length + 1;
   }
   if(cur.length) chunks.push({ start, end: lines.length, text: cur.join('\n') });
@@ -1076,20 +1097,50 @@ async function analyzeCodeLarge(code, lang, kind, onProgress){
   for(let i=0;i<chunks.length;i++){
     onProgress && onProgress(i+1, chunks.length);
     const c = chunks[i];
+    const where = c.parts ? 'part '+c.part+' of '+c.parts+' of line '+c.start : 'lines '+c.start+'-'+c.end;
     const framed =
-      '(Section '+(i+1)+' of '+chunks.length+' of a larger file. These are lines '+c.start+'-'+c.end+
+      '(Section '+(i+1)+' of '+chunks.length+' of a larger file. This is '+where+
       ' of the original file - cite these ABSOLUTE line numbers in every finding.)\n\n' + c.text;
     const out = await analyzeCode(framed, lang, kind);
-    parts.push('--- Lines '+c.start+'-'+c.end+' ---\n' + out);
+    parts.push('--- '+(c.parts ? 'Line '+c.start+' (part '+c.part+' of '+c.parts+')' : 'Lines '+c.start+'-'+c.end)+' ---\n' + out);
   }
   onProgress && onProgress(chunks.length, chunks.length, true);
-  // Merge the per-section reports into one clean result.
-  const merged = parts.join('\n\n').slice(0, 120000);
-  return await aiComplete(
-    'Merge these per-section findings into ONE clean report for the whole file. Deduplicate repeated issues, keep the exact line numbers, and order by severity (most serious first). Do not invent anything that is not in the findings.\n\n' + merged,
+  /* EVERY SECTION REACHES THE REPORT (Build 20 audit B20-C03). The section
+     reports were joined and cut at 120,000 characters, so on a large file
+     the findings from the later sections were silently left out of the
+     "report for the whole file". Now reports that do not fit together are
+     merged in rounds - each round a set that fits - until one is left. A
+     single section's report longer than a round is shortened, and says so. */
+  const BUDGET = 110000;
+  const mergeOnce = async (text) => aiComplete(
+    'Merge these per-section findings into ONE clean report for the whole file. Deduplicate repeated issues, keep the exact line numbers, and order by severity (most serious first). Do not invent anything that is not in the findings.\n\n' + text,
     'You merge multiple code-analysis reports into a single precise, well-organized report.',
     { model: _sectionModel('debug'), max_tokens: 14000 }
   );
+  let reports = parts.map(p => p.length > BUDGET ? p.slice(0, BUDGET) + '\n[This section\u2019s report was cut at '+BUDGET.toLocaleString()+' characters.]' : p);
+  while(reports.length > 1 && reports.join('\n\n').length > BUDGET){
+    const groups = []; let g = [], len = 0;
+    for(const r of reports){
+      if(g.length && len + r.length + 2 > BUDGET){ groups.push(g); g = []; len = 0; }
+      g.push(r); len += r.length + 2;
+    }
+    if(g.length) groups.push(g);
+    /* Every report is nearly a round on its own, so pairing cannot shrink
+       the list. Cutting each in half would cut off its last findings, so
+       each long one is condensed by the same merge - which keeps every
+       finding and drops the repetition - and then they are paired. */
+    if(groups.length >= reports.length){
+      const half = Math.floor(BUDGET / 2) - 200;
+      const next = [];
+      for(const r of reports) next.push(r.length > half ? await mergeOnce(r) : r);
+      if(next.every((r, k) => r.length >= reports[k].length)) break;   // nothing condensed: merge what there is
+      reports = next;
+      continue;
+    }
+    reports = [];
+    for(const grp of groups) reports.push(grp.length === 1 ? grp[0] : await mergeOnce(grp.join('\n\n')));
+  }
+  return await mergeOnce(reports.join('\n\n'));
 }
 try{ window.analyzeCodeLarge=analyzeCodeLarge; }catch(e){}
 
@@ -1682,6 +1733,28 @@ function _labChatRender(){
   log.scrollTop = log.scrollHeight;
 }
 
+const LAB_WHOLE_FILE_MAX = 24000;     // about 6,000 tokens: fits back inside the 8,000-token reply
+const LAB_PROMPT_CODE_MAX = 120000;
+/* What the reply changes the code to, or why it changes nothing.
+   Whole-file mode: one complete fenced block (an unclosed fence is a reply
+   that ran out, and is not applied). Edit mode: every FIND must occur
+   exactly once in the code as it was, or no edit is applied at all. */
+function _labProposed(out, code, whole){
+  if(whole){
+    const m = out.match(/```[a-z]*\n([\s\S]*?)```/i);
+    return { code: m && m[1] ? m[1].trim() : null };
+  }
+  const edits = [...out.matchAll(/<<<<<<< FIND\n([\s\S]*?)\n=======\n([\s\S]*?)\n?>>>>>>> REPLACE/g)];
+  if(!edits.length) return { code: null };
+  let next = code;
+  for(const e of edits){
+    const find = e[1];
+    const at = code.indexOf(find);
+    if(!find || at < 0 || code.indexOf(find, at + 1) >= 0) return { error: T('AMV could not place one of the changes exactly, so your code was left as it was.') };
+  }
+  for(const e of edits) next = next.replace(e[1], () => e[2]);
+  return { code: next };
+}
 async function _labAsk(){
   const ta=$('lab-ask'); if(!ta) return;
   const q=ta.value.trim(); if(!q) return;
@@ -1698,29 +1771,48 @@ async function _labAsk(){
 
   try{
     const lastOut = ($('lab-out-body')||{}).textContent || '';
+    /* WHOLE FILE ONLY WHEN THE WHOLE FILE FITS (Build 20 audit B20-C10). Lab
+       sent the first 120,000 characters, asked for "the COMPLETE updated
+       file" in a reply of at most 8,000 tokens, and pasted whatever came back
+       over the editor - so everything after the cut, or after the reply ran
+       out, was deleted. A file small enough to come back whole still does;
+       anything larger is changed by exact find-and-replace edits, applied only
+       when each one matches exactly once. */
+    const whole = code.length <= LAB_WHOLE_FILE_MAX;
     const sys = 'You are AMV Lab, working on the user\u2019s code with them. You can SEE their code and the last output.\n'+
-      'If the answer requires changing the code, return the COMPLETE updated file inside one fenced code block, then a short plain-English explanation of what you changed and why.\n'+
-      'If no code change is needed, just answer clearly. Never return fragments or diffs - always the whole file when you change it.';
+      (whole
+        ? 'If the answer requires changing the code, return the COMPLETE updated file inside one fenced code block, then a short plain-English explanation of what you changed and why.\n'+
+          'If no code change is needed, just answer clearly. Never return fragments or diffs - always the whole file when you change it.'
+        : 'This file is too large to return whole. If the answer requires changing the code, give each change as an exact edit:\n'+
+          '<<<<<<< FIND\n(the exact existing lines, copied character for character, enough to occur only once)\n=======\n(the lines that replace them)\n>>>>>>> REPLACE\n'+
+          'then a short plain-English explanation. Never rewrite the whole file. If no code change is needed, just answer clearly.');
+    const shown = code.slice(0, LAB_PROMPT_CODE_MAX);
     const prompt =
       'LANGUAGE: '+_LAB.lang+'\n\n'+
-      'CURRENT CODE:\n```'+_LAB.lang+'\n'+code.slice(0,120000)+'\n```\n\n'+
+      'CURRENT CODE'+(shown.length < code.length ? ' (the first '+shown.length.toLocaleString()+' of '+code.length.toLocaleString()+' characters; change only what is shown)' : '')+':\n```'+_LAB.lang+'\n'+shown+'\n```\n\n'+
       (lastOut.trim() ? 'LAST OUTPUT / RESULT:\n'+lastOut.slice(0,3000)+'\n\n' : '')+
       (_LAB.chat.slice(-6,-1).map(m=>(m.role==='user'?'User: ':'You: ')+String(m.text).slice(0,600)).join('\n')||'')+
       '\n\nUSER: '+q;
 
     const out = await aiComplete(prompt, sys, { max_tokens:8000, model:_sectionModel('debug') });
 
-    // If Lab returned new code, apply it straight into the editor.
-    const m = String(out||'').match(/```[a-z]*\n([\s\S]*?)```/i);
-    let applied=false;
-    if(m && m[1] && m[1].trim() && m[1].trim() !== code.trim()){
-      codeEl.value = m[1].trim();
-      _LAB.code = codeEl.value;
-      codeEl.dispatchEvent(new Event('input',{bubbles:true}));
-      applied=true;
-      try{ _sessTouch('lab'); }catch(e){}
+    let applied=false, note='';
+    const next = _labProposed(String(out||''), code, whole);
+    if(next.error) note = next.error;
+    else if(next.code != null && next.code.trim() && next.code !== code){
+      /* Not over somebody's typing: the editor is applied to only if it still
+         holds the code that was asked about. */
+      if(codeEl.value !== code) note = T('Your code changed while AMV was working, so the suggested version was not applied.');
+      else {
+        codeEl.value = next.code;
+        _LAB.code = codeEl.value;
+        codeEl.dispatchEvent(new Event('input',{bubbles:true}));
+        applied=true;
+        try{ _sessTouch('lab'); }catch(e){}
+      }
     }
-    const explanation = String(out||'').replace(/```[a-z]*\n[\s\S]*?```/i,'').trim() || (applied?'Updated the code.':'Done.');
+    const explanation = (String(out||'').replace(/```[a-z]*\n[\s\S]*?```/i,'').replace(/<<<<<<< FIND\n[\s\S]*?>>>>>>> REPLACE\n?/g,'').trim() || (applied?'Updated the code.':'Done.'))
+      + (note ? '\n\n' + note : '');
     _LAB.chat.push({role:'ai', text:explanation, applied});
     _labChatRender();
     _labStat(applied?'\u2713 code updated':'\u2713 done','ok');

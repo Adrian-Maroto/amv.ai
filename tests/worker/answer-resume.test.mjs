@@ -103,7 +103,7 @@ section('Parking never breaks the response');
 
 section('It is wired into the real request path');
 {
-  ok(/if \(reqId\) await _parkAnswer\(env, user && user\.email, reqId, answer\)/.test(src),
+  ok(/if \(reqId\) await _parkAnswer\(env, user && user\.email, reqId, answer, \{ complete: finished, chars: answerChars \}\)/.test(src),
      'the meter parks the answer when the stream ends, however it ended');
   ok(/reqId: _reqId/.test(src), 'the proxy passes the id through');
   ok(/X-AMV-Request-Id/.test(src), 'which it reads from a header');

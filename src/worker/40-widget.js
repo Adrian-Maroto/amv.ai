@@ -342,7 +342,11 @@ async function widgetChat(request, env, ctx) {
       /* A stranger on somebody else's website is told nothing about that
          person's billing - only that the assistant is not available. */
       return new Response(JSON.stringify({ error: 'This assistant is unavailable right now. Please try again later.' }),
-        { status: 503, headers: { 'Content-Type': 'application/json', ...corsHeaders(request, env) } });
+        /* wcors, the widget's own origin-checked headers (Build 20 audit
+           L20-11): this called corsHeaders, which does not exist, so the
+           refusal threw a ReferenceError after the refund instead of
+           answering. */
+        { status: 503, headers: { 'Content-Type': 'application/json', ...wcors } });
     }
   }
 

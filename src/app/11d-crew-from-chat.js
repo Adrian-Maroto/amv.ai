@@ -668,6 +668,14 @@ async function _ctxBuildHandoff(kind){
     title = (c && c.title) || 'Conversation';
     convo = ((typeof getMsgs==='function'?getMsgs():[])||[]).map(m=>(m.r==='u'?'User: ':'AMV: ')+(m.c||'')).join('\n');
   }
+  /* TAKEN NOW, BEFORE THE MODEL IS ASKED (Build 20 audit L20-12). The files
+     and memory used to be read after the summary came back, so switching
+     project while it was written gave project A's brief with project B's
+     files and memory. Everything in the handoff is from the moment it was
+     asked for. */
+  const files = kind==='dev' ? Object.keys(_DEV.project||{}) : [];
+  const memory = (S.memory||[]).slice(0, 40).map(m => (m && typeof m === 'object') ? Object.assign({}, m) : m);
+  const covered = convo.length <= 60000 ? 'all' : 'last-60000-chars';
   // Ask the model to compress it. If that's unavailable, fall back to a trim.
   let summary = '';
   try{
@@ -686,8 +694,10 @@ async function _ctxBuildHandoff(kind){
     createdAt: Date.now(),
     summary,
     manifest: projectManifest,
-    files: kind==='dev' ? Object.keys(_DEV.project||{}) : [],
-    memory: (S.memory||[]).slice(0, 40),
+    files,
+    memory,
+    /* Said, not hidden: a long conversation is briefed from its end. */
+    covered,
   };
 }
 

@@ -9079,7 +9079,13 @@ async function _jobuseTally(env, name, payload){
   const stub = env.AMV_COUNTER.get(env.AMV_COUNTER.idFromName(name));
   const r = await stub.fetch('https://do/counter', { method: 'POST',
     headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-  return await r.json();
+  /* A refusal is not an answer (Build 20 audit L20-09): a 503 carrying JSON
+     used to come back as if it were the tally, so the caller recorded a
+     count that never happened. Anything but a 2xx record throws. */
+  if (!r || !r.ok) throw new Error('tally answered ' + (r ? r.status : 'nothing'));
+  const out = await r.json();
+  if (!out || typeof out !== 'object' || Array.isArray(out)) throw new Error('tally answered something that is not a record');
+  return out;
 }
 /* Which counts a creation adds, decided against the account's own record
    inside its lock: the job in this country, the job in the world, and the
@@ -29482,13 +29488,21 @@ async function sharePage(request, env, id){
 const RESUME_TTL_S = 900;                 // 15 minutes
 const RESUME_MIN_CHARS = 200;             // not worth a KV write below this
 const RESUME_MAX_CHARS = 120000;
-async function _parkAnswer(env, email, reqId, text) {
+/* WHAT WAS PARKED, SAID WITH IT (Build 20 audit L20-04, L20-05). A recovered
+   answer came back as bare text, so an answer whose stream died half-way and
+   one cut at RESUME_MAX_CHARS both read as finished. `complete` is whether the
+   provider's own end of message arrived; `chars` is how long the answer really
+   was; `truncated` is whether more was written than is kept here. */
+async function _parkAnswer(env, email, reqId, text, meta) {
   try {
     if (!env || !env.AMV_KV || !reqId || !email) return;
     const body = String(text || '');
     if (body.length < RESUME_MIN_CHARS) return;
+    const m = meta || {};
+    const chars = Math.max(body.length, +m.chars || 0);
     await env.AMV_KV.put('resume:' + email.toLowerCase() + ':' + reqId,
-      JSON.stringify({ text: body.slice(0, RESUME_MAX_CHARS), at: Date.now() }),
+      JSON.stringify({ text: body.slice(0, RESUME_MAX_CHARS), at: Date.now(),
+        complete: m.complete === true, chars, truncated: chars > RESUME_MAX_CHARS }),
       { expirationTtl: RESUME_TTL_S });
   } catch (e) { /* recovery is best-effort; never break the response for it */ }
 }
@@ -29502,7 +29516,11 @@ async function resumeAnswer(request, env) {
   const raw = await env.AMV_KV.get('resume:' + user.email.toLowerCase() + ':' + id);
   if (!raw) return json({ ok: false, code: 'not_ready' });
   let d = null; try { d = JSON.parse(raw); } catch (_) { return json({ ok: false, code: 'not_ready' }); }
-  return json({ ok: true, text: d.text || '', at: d.at || 0 });
+  /* A record from before `complete` existed says nothing either way, and
+     nothing is claimed for it: unknown, never "finished". */
+  return json({ ok: true, text: d.text || '', at: d.at || 0,
+    complete: d.complete === true ? true : (d.complete === false ? false : null),
+    truncated: d.truncated === true, chars: +d.chars || String(d.text || '').length });
 }
 
 /* STOP MEANS STOP - AND A DROPPED CONNECTION STILL DOES NOT COST THE ANSWER.
@@ -29545,6 +29563,14 @@ const AI_STOP_TTL_S = 300;
 const AI_KEEPALIVE_MS = 10000;
 const _KEEPALIVE = new TextEncoder().encode(': keepalive\n\n');
 function _aiStopKey(email, reqId) { return 'aistop:' + String(email || '').toLowerCase() + ':' + reqId; }
+/* Was a Stop asked for this answer? The object first (strong), then KV. */
+async function _aiStopAsked(env, email, reqId) {
+  if (env.AMV_COUNTER) {
+    try { const r = await counter(env, _aiStopKey(email, reqId), { op: 'get', strict: true }); if (r && r.value > 0) return true; }
+    catch (e) { /* asked of KV below */ }
+  }
+  try { return !!(await env.AMV_KV.get(_aiStopKey(email, reqId))); } catch (e) { return false; }
+}
 /* AN ERROR INSIDE A STREAM IS SAID IN AMV'S WORDS TOO.
 
    _modelErrorShown translates a refusal that arrives before the stream. One
@@ -29603,7 +29629,7 @@ function _stopAwareStream(source, env, email, reqId, ctx) {
       state.clientGone = true;
       if (!reqId || !email || !env || !env.AMV_KV) return;
       let flag = null;
-      try { flag = await env.AMV_KV.get(_aiStopKey(email, reqId)); } catch (e) { flag = null; }
+      flag = await _aiStopAsked(env, email, reqId);
       if (!flag) return;
       state.stopped = true;
       try { await reader.cancel('stopped by the person'); } catch (e) {}
@@ -29648,12 +29674,21 @@ async function aiStop(request, env) {
   if (!/^[A-Za-z0-9_-]{6,64}$/.test(id)) return json({ error: 'That is not an answer AMV knows about.', code: 'bad_id' }, 400);
   const g = await guardAction(env, `aistop:${user.email}`, 60, 3000, 'stopping answers');
   if (g) return g;
-  try {
-    await env.AMV_KV.put(_aiStopKey(user.email, id), '1', { expirationTtl: AI_STOP_TTL_S });
-  } catch (e) {
-    return json({ ok: false, error: 'AMV could not record the stop, so the answer may finish in the background.' }, 503);
+  /* Recorded in the counter object first (Build 20 audit L20-06): the cancel
+     reads it from a different server a moment later, and a KV copy there can
+     be a minute old - an acknowledged Stop then let the model run on. The
+     object answers one request at a time from one place, so a Stop it took is
+     a Stop the cancel sees. KV is written too, for a deployment without the
+     object. Acknowledged only when one of them took it. */
+  let took = false;
+  if (env.AMV_COUNTER) {
+    try { await counter(env, _aiStopKey(user.email, id), { op: 'incr', amount: 1, ttlMs: AI_STOP_TTL_S * 1000, strict: true }); took = true; }
+    catch (e) { audit(env, 'ai_stop_unrecorded', { where: 'object' }); }
   }
-  return json({ ok: true });
+  try { await env.AMV_KV.put(_aiStopKey(user.email, id), '1', { expirationTtl: AI_STOP_TTL_S }); took = true; }
+  catch (e) { /* the object may have it */ }
+  if (!took) return json({ ok: false, error: 'AMV could not record the stop, so the answer may finish in the background.' }, 503);
+  return json({ ok: true, recorded: env.AMV_COUNTER ? 'strong' : 'eventual' });
 }
 
 async function meterStream(stream, eng, { dName, mName, gName, costName, acctCostName = '', user, env, limits, reqMessages, reserved = 0, tokWeight = 1, reservedUSD = 0, reservedGlobalUSD = 0, reservedAcctUSD = 0, reqId = '', feature = 'chat', project = '', stopped = null, creditName = '', reservedCreditUSD = 0, partnerName = '', reservedPartnerUSD = 0 }) {
@@ -29668,7 +29703,7 @@ async function meterStream(stream, eng, { dName, mName, gName, costName, acctCos
   const reader = stream.getReader();
   const dec = new TextDecoder();
   let buf = '';
-  let inTok = 0, cacheRead = 0, cacheWrite = 0, outTok = 0;
+  let inTok = 0, cacheRead = 0, cacheWrite = 0, outTok = 0, answerChars = 0;
   let webSearches = 0;   // AMV-021: separately-billed web-search tool calls
   let sawUsage = false, sawAnyEvent = false;
   let answer = '';       // assembled so a client that dropped can get it back
@@ -29697,6 +29732,7 @@ async function meterStream(stream, eng, { dName, mName, gName, costName, acctCos
         // Text as it streams. Free to collect - the bytes are already here.
         if (ev.type === 'content_block_delta' && ev.delta && typeof ev.delta.text === 'string') {
           if (!_firstByteAt) _firstByteAt = Date.now();
+          answerChars += ev.delta.text.length;
           if (answer.length < RESUME_MAX_CHARS) answer += ev.delta.text;
         }
         // input + cache token counts arrive in message_start
@@ -29728,7 +29764,7 @@ async function meterStream(stream, eng, { dName, mName, gName, costName, acctCos
 
   /* Park whatever was produced. This runs whether the client is still there or
      not, which is the entire point: the answer the user lost is waiting. */
-  if (reqId) await _parkAnswer(env, user && user.email, reqId, answer);
+  if (reqId) await _parkAnswer(env, user && user.email, reqId, answer, { complete: finished, chars: answerChars });
 
   /* STOPPED BY THE PERSON: charged for what was generated, not for the whole
      answer and not for nothing. The provider reports output tokens at the END
@@ -29744,6 +29780,13 @@ async function meterStream(stream, eng, { dName, mName, gName, costName, acctCos
     outTok = Math.max(outTok, Math.ceil(genChars / 4));
     sawUsage = true;
   }
+  /* ENDED WITHOUT ITS END (Build 20 audit L20-07): message_start reports
+     input and a placeholder output of zero, and the real output count comes
+     only at the end. A stream that died in between was booked as input only -
+     4,000 characters generated, none of them charged. Whatever streamed is at
+     least what was produced. Unchanged: a stream with no usage at all still
+     falls to the half-the-cap estimate below. */
+  if (!finished && !_wasStopped && sawUsage) outTok = Math.max(outTok, Math.ceil(genChars / 4));
 
   // Fallback: if we never got usage (parse failure / hard interruption), estimate
   // conservatively from the request so a request is NEVER completely free.
@@ -30473,7 +30516,11 @@ async function widgetChat(request, env, ctx) {
       /* A stranger on somebody else's website is told nothing about that
          person's billing - only that the assistant is not available. */
       return new Response(JSON.stringify({ error: 'This assistant is unavailable right now. Please try again later.' }),
-        { status: 503, headers: { 'Content-Type': 'application/json', ...corsHeaders(request, env) } });
+        /* wcors, the widget's own origin-checked headers (Build 20 audit
+           L20-11): this called corsHeaders, which does not exist, so the
+           refusal threw a ReferenceError after the refund instead of
+           answering. */
+        { status: 503, headers: { 'Content-Type': 'application/json', ...wcors } });
     }
   }
 
@@ -53016,6 +53063,30 @@ const TASKUSE_MIN_EACH = 3;
 const TASKUSE_MAX_IDS_COUNTRY = 400;
 const TASKUSE_MAX_PER_ACCOUNT = 400;
 const TASKUSE_SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+){0,15}$/;
+/* WHO HAS ALREADY BEEN COUNTED IS DECIDED BY THE COUNTER OBJECT (Build 20
+   audit L20-08, L20-09, L20-10; Nov 30).
+
+   The first version decided "is this the person's first start of this task"
+   from their KV record, inside its lock - but the lock serialises writers, it
+   does not make a regional KV copy current, so a stale read let one person be
+   counted twice (reproduced: two starts, two people). And the record was
+   written BEFORE the tally, while _jobuseTally took a 503 with a JSON body as
+   an answer, so a refused tally was reported as counted and the marker made
+   every later start a "repeat": the count could never be repaired.
+
+   Now:
+     - the task must be one of the catalogue's (TASKUSE_SLUGS, generated from
+       CC_LEADS), so a made-up name cannot take one of a country's places;
+     - "first time" is a claim in the counter object - one request at a time,
+       strongly consistent - named with a hash of the account, never the
+       address itself; the KV record is kept only so the person's export and
+       erasure still see what was counted for them;
+     - the tallies must both be acknowledged (_jobuseTally now refuses a
+       non-2xx answer). If either is not, the claims are given back and the
+       answer is counted:false, so the next start counts. One that answered
+       before the other failed is not undone - a count may be one high after a
+       half-failure, never stuck low and never reported as done. */
+const TASKUSE_CLAIM_TTL_S = 400 * 86400;
 /* POST /v1/tasks/used { task, country } - a signed-in person pressed a task. */
 async function taskUsed(request, env) {
   const user = await requireUser(request, env);
@@ -53024,32 +53095,42 @@ async function taskUsed(request, env) {
   /* Checked whole, never trimmed first: a name cut to fit is a different name. */
   const task = String((body && body.task) || '');
   const cc = String((body && body.country) || '').trim().toUpperCase().slice(0, 2);
-  if (!TASKUSE_SLUG_RE.test(task) || task.length > 80) return json({ error: 'That is not a task.', code: 'bad_task' }, 400);
+  if (!TASKUSE_SLUG_RE.test(task) || task.length > 80 || !TASKUSE_SLUGS.has(task)) return json({ error: 'That is not a task.', code: 'bad_task' }, 400);
   if (!/^[A-Z]{2}$/.test(cc) || !Object.prototype.hasOwnProperty.call(COUNTRY_NAME, cc)) return json({ error: 'That is not a country AMV lists.', code: 'bad_country' }, 400);
   const blocked = await guardAction(env, 'taskuse:' + user.email, 30, 600, 'this');
   if (blocked) return blocked;
-  let first = null;
+  if (!env.AMV_COUNTER) return json({ ok: true, counted: false });
+  const who = (await _sha256Hex('taskuse|' + String(user.email).toLowerCase())).slice(0, 32);
+  const pairName = who + '|' + cc + ':' + task, personName = who + '|' + cc;
+  const pair = await _claimOnceDetail(env, 'taskuse1', pairName, TASKUSE_CLAIM_TTL_S);
+  if (!pair.claimed) return json({ ok: true, counted: false });
+  const person = await _claimOnceDetail(env, 'taskperson1', personName, TASKUSE_CLAIM_TTL_S);
+  const newPerson = !!person.claimed;
+  if (!newPerson && person.unavailable) {
+    await _releaseClaim(env, 'taskuse1', pairName, pair.owner || null);
+    return json({ ok: true, counted: false });
+  }
+  try {
+    await Promise.all([
+      _jobuseTally(env, 'taskuse:' + cc, { op: 'tally', id: task, cap: TASKUSE_MAX_IDS_COUNTRY }),
+      newPerson ? _jobuseTally(env, 'taskpeople:' + cc, { op: 'tally', id: '' }) : null,
+    ]);
+  } catch (e) {
+    audit(env, 'taskuse_tally_failed', { cc });
+    await _releaseClaim(env, 'taskuse1', pairName, pair.owner || null);
+    if (newPerson) await _releaseClaim(env, 'taskperson1', personName, person.owner || null);
+    return json({ ok: true, counted: false });
+  }
+  /* The person's own copy, for export and erasure. Not what decides: a
+     failure here is noted and does not undo a count that was made. */
   try {
     await _withKind(env, 'taskuse', user.email, (rec) => {
       const done = Array.isArray(rec.counted) ? rec.counted : [];
-      const pair = cc + ':' + task;
-      if (done.indexOf(pair) >= 0 || done.length >= TASKUSE_MAX_PER_ACCOUNT) return;
-      first = { person: !done.some(x => x.slice(0, 2) === cc) };
-      rec.counted = done.concat(pair);
+      const p = cc + ':' + task;
+      if (done.indexOf(p) < 0 && done.length < TASKUSE_MAX_PER_ACCOUNT) rec.counted = done.concat(p);
     }, { counted: [] });
-  } catch (e) {
-    /* Not counted, and said: a count is never worth an error in somebody's way. */
-    return json({ ok: true, counted: false });
-  }
-  if (first && env.AMV_COUNTER) {
-    try {
-      await Promise.all([
-        _jobuseTally(env, 'taskuse:' + cc, { op: 'tally', id: task, cap: TASKUSE_MAX_IDS_COUNTRY }),
-        first.person ? _jobuseTally(env, 'taskpeople:' + cc, { op: 'tally', id: '' }) : null,
-      ]);
-    } catch (e) { audit(env, 'taskuse_tally_failed', { cc }); }
-  }
-  return json({ ok: true, counted: !!first });
+  } catch (e) { audit(env, 'taskuse_record_unsaved', { cc }); }
+  return json({ ok: true, counted: true });
 }
 /* What may leave the server for one country: nothing below the floors. */
 async function _taskusePublic(env, cc) {
@@ -53072,3 +53153,6 @@ async function tasksPopular(request, env) {
     return json({ enough: false, need: TASKUSE_MIN, counts: {} }, 200, { 'Cache-Control': 'public, max-age=300' });
   return json(Object.assign({ country: cc }, await _taskusePublic(env, cc)), 200, { 'Cache-Control': 'public, max-age=300' });
 }
+/* GENERATED by scripts/task-slugs.mjs from CC_LEADS (src/country/country-catalog.js).
+   The only task names /v1/tasks/used counts (Build 20 audit L20-10). Do not edit by hand. */
+const TASKUSE_SLUGS = new Set(["apply-to-a-university-in-c","ask-for-a-raise","avoid-bank-fees","baggage-rules-for-my-flight","benefits-i-may-be-able-to-get","best-mobile-coverage-where-i-live","book-an-embassy-appointment","borrow-books-and-e-books-free","cancel-a-booking-for-free","cancel-an-insurance-policy","cancel-or-switch-a-contract","car-service-when-and-how-much","check-a-medicine","check-a-menu-for-allergens","check-and-raise-my-credit-score","check-in-for-a-flight","check-my-car-for-recalls","choose-a-car","compare-internet-plans","compare-savings-rates","complain-about-a-company","contact-a-government-office","cut-my-energy-bill","dispute-a-card-charge","donate-to-a-good-charity","enrol-my-child-in-a-school","entry-rules-for-another-country","explain-a-story-simply","explain-a-topic-simply","explain-my-bank-statement","explain-my-test-results","fact-check-a-claim","festivals-coming-up","file-my-taxes","fill-in-an-official-form","find-a-gift","find-a-hotel-within-my-budget","find-a-museum-or-exhibition","find-a-podcast-or-radio-show","find-a-restaurant","find-a-scholarship","find-cheap-flights","find-cheaper-insurance","find-jobs-near-me","find-the-best-price-for-something","find-tickets-for-a-show","fix-a-phone-or-internet-problem","fix-something-at-home","follow-a-topic","get-a-visa","get-from-the-airport-to-the-city","get-help-with-an-app","get-or-renew-a-driving-licence","get-to-a-stadium-or-venue","help-me-choose-what-to-buy","help-me-study-for-an-exam","improve-my-cv","is-my-flight-on-time","is-this-deal-real","know-my-rights-at-work","learn-a-language","lower-my-phone-bill","make-a-packing-list","make-an-insurance-claim","make-me-a-monthly-budget","make-me-a-workout-plan","make-my-job-profile-stand-out","my-flight-was-delayed-or-cancelled","open-a-bank-account","outline-my-essay","pay-less-interest-on-a-loan-or-card","pay-off-my-debt-faster","plan-a-day-out","plan-a-trip-day-by-day","plan-a-visit-to-a-zoo-or-park","plan-healthy-meals","plan-my-weekly-groceries","prepare-for-a-job-interview","rail-passes-and-discounts","refund-for-a-delayed-train-or-bus","renew-my-passport","report-a-power-or-water-cut","research-a-company-before-applying","return-an-order-and-get-a-refund","school-term-dates-and-holidays","see-a-doctor-in-c","send-money-abroad-for-less","this-week-in-the-news","this-week-s-best-offers","today-s-top-news-in-c","track-an-order","train-or-bus-between-two-cities","understand-my-energy-bill","university-application-deadlines","university-entry-requirements","volunteer-near-me","what-could-my-symptoms-mean","what-is-on-tv-tonight","what-my-insurance-covers","what-to-do-this-weekend","when-my-team-plays-next","write-a-cover-letter","write-a-professional-email"]);

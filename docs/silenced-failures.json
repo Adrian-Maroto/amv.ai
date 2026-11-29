@@ -1,7 +1,7 @@
 {
  "note": "Silenced failures in src/worker, per function, as last read by a person. check.mjs fails when a function gains one. Read the new one: if it turns a failure into an answer that grants, sends, spends or skips a check, fix it; if it is cleanup, logging or the strict answer, run node scripts/silenced-failures.mjs --write.",
  "read": "2026-11-29",
- "total": 294,
+ "total": 295,
  "sites": {
   "01-config.js:_mountRequest": 1,
   "02-partner-engines.js:_partnerEngineDefs": 1,
@@ -98,6 +98,7 @@
   "36-share-pages.js:gamePage": 2,
   "38-connector-logos.js:connectorLogo": 2,
   "38-connector-logos.js:connectorDirectory": 2,
+  "39-resumable-streams.js:_aiStopAsked": 1,
   "39-resumable-streams.js:_sseErrorScrubber": 1,
   "39-resumable-streams.js:_stopAwareStream": 4,
   "39-resumable-streams.js:meterStream": 2,

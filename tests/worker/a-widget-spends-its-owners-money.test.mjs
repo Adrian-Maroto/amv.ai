@@ -153,6 +153,25 @@ section('An owner who has spent their allowance stops, however their caps are se
      'without telling a stranger anything about the owner’s billing', body.error);
 }
 
+section('An owner whose month of spend is used up is refused cleanly (Build 20 audit L20-11)');
+{
+  /* The money ceiling, not the token one: this refusal called corsHeaders,
+     which does not exist, and threw after refunding the message. */
+  const env = mkEnv();
+  await seedWidget(env, { dailyMsgCap: 0, dailySpendCapUSD: 0 });
+  await setPlan(env, 'pro');
+  for (const k of [...env._vals.keys()]) if (/^cost:/.test(k)) env._vals.delete(k);
+  const month = new Date().toISOString().slice(0, 7);
+  /* Every month key the owner's cost could be filed under, set past any plan's ceiling. */
+  for (const per of [month, 'm' + month, month.replace('-', '')]) env._vals.set('cost:' + OWNER + ':' + per, 1e9);
+  let r, threw = '';
+  try { r = await ask(env); } catch (e) { threw = String(e); }
+  ok(!threw, 'the refusal does not throw', threw);
+  ok(r && (r.status === 503 || r.status === 429), 'the visitor is turned away with an answer', r && r.status);
+  ok(r && r.headers.get('Access-Control-Allow-Origin') !== null, 'that the site\'s page can read (CORS)', r && r.headers.get('Access-Control-Allow-Origin'));
+  ok(calls.length === 0, 'and the model is never called', calls.length);
+}
+
 section('A cancelled subscription bounds the widget the same day it lapses');
 {
   /* The failure this file is named for. pastDueSince past the grace window is

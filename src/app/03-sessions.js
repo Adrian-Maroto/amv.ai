@@ -53,8 +53,11 @@ function _sessTitleFor(kind, state){
 }
 function _sessSnapshot(kind){
   try{
-    if(kind==='dev')    return { log:(_DEV.log||[]).slice(-40), lang:_DEV.lang, project:_DEV.project, activePath:_DEV.activePath, curCode:_DEV.curCode, curLang:_DEV.curLang };
-    if(kind==='lab')    return { lang:_LAB.lang, code:_LAB.code, files:_LAB.files||[], chat:(_LAB.chat||[]).slice(-30) };
+    /* deploySlug is saved WITH the session (Build 20 audit L20-01): it is
+       which site this build publishes to, and it belongs to this build only. */
+    if(kind==='dev')    return { log:(_DEV.log||[]).slice(-40), lang:_DEV.lang, project:_DEV.project, activePath:_DEV.activePath, curCode:_DEV.curCode, curLang:_DEV.curLang,
+                                 deploySlug:_DEV.deploySlug||'', deployedOnce:!!_DEV.deployedOnce, name:_DEV.name||'' };
+    if(kind==='lab')    return { lang:_LAB.lang, code:_LAB.code, files:_LAB.files||[], chat:(_LAB.chat||[]).slice(-30), deploySlug:_LAB.deploySlug||'' };
     if(kind==='studio') return { artifacts:_STUDIO.artifacts, activeId:_STUDIO.activeId, prompt:_STUDIO.prompt };
   }catch(e){}
   return {};
@@ -260,6 +263,19 @@ function _sessResume(id){
   /* Handed-over work: bring in what the other person did since (12-handoff.js). */
   if(rec.ho){ try{ _hoPullInto(id); }catch(e){ try{ console.error('AMV: handed-over work could not be refreshed', e); }catch(_){} } }
   const k=rec.kind, st=rec.state||{};
+  /* ONE RUNNING TURN PER WORKSPACE (Build 20 audit B20-C08). A build, a Lab
+     turn or a design still being written belongs to the session it started
+     in; opening another session of the same kind under it let the late
+     result land in the one now open. Until each run carries its own state,
+     the switch is refused while one runs, and the person is told why. */
+  const _st0 = _toolStateObj(k);
+  if(_activeSession[k] !== id && _st0 && (_st0.busy || (k==='studio' && _st0.generating))){
+    try{ toast(T('A build is still running here. Stop it, or wait for it to finish, before opening another.'), 'info', 4500); }catch(e){}
+    return;
+  }
+  /* The session being replaced is written down first, even within one kind
+     (L20-02): the 700ms save had not run yet, so its last edit was lost. */
+  if(_activeSession[k] && _activeSession[k] !== id){ try{ _sessFlush(k); }catch(e){} }
   // If we're currently in a different workspace tool, save & reset it first so
   // its work isn't lost when we jump away to resume this session.
   try{
@@ -271,15 +287,20 @@ function _sessResume(id){
   }catch(e){}
   _resumingSession=true;   // prevent setTab's leave-hook from wiping what we restore
   _activeSession[k]=id;
+  /* EVERYTHING ELSE STARTS EMPTY (L20-01). Only some fields were restored,
+     so the rest - the site the last build published to, its name, its
+     problems - carried into this one, and publishing B updated A's site. */
+  _resetToolState(k);
   try{
     if(k==='dev'){
+      _DEV.deploySlug = st.deploySlug||''; _DEV.deployedOnce = !!st.deployedOnce; _DEV.name = st.name||'';
       _DEV.log = Array.isArray(st.log)?st.log:[];
       _DEV.lang = st.lang||'js';
       _DEV.project = st.project||{};
       _DEV.activePath = st.activePath||'';
       _DEV.curCode = st.curCode||''; _DEV.curLang = st.curLang||'';
     } else if(k==='lab'){
-      _LAB.lang = st.lang||'js';
+      _LAB.lang = st.lang||'js'; _LAB.deploySlug = st.deploySlug||'';
       if(st.code!=null) _LAB.code = st.code;
       _LAB.files = Array.isArray(st.files)?st.files:[];
       _LAB.chat  = Array.isArray(st.chat)?st.chat:[];
@@ -312,7 +333,22 @@ function _sessDelete(id){
   /* Remembered as deleted, so another device's copy cannot bring it back. */
   try{ _tombAdd('sessions', [id]); }catch(e){ _logErr('sessions.forget', e); }
   _SESSIONS = _SESSIONS.filter(s=>s.id!==id);
-  Object.keys(_activeSession).forEach(k=>{ if(_activeSession[k]===id) _activeSession[k]=''; });
+  /* DELETED MEANS GONE FROM THE SCREEN TOO (Build 20 audit L20-03). The open
+     workspace still held the deleted session's work, so the next save - the
+     700ms one, or leaving the tab - wrote it straight back under a new id.
+     Its pending save is cancelled, a running turn is told to stop, and the
+     workspace is emptied, so there is nothing left to write. */
+  Object.keys(_activeSession).forEach(k=>{
+    if(_activeSession[k]!==id) return;
+    _activeSession[k]='';
+    try{ clearTimeout(_sessSaveTimers[k]); }catch(e){}
+    const o = _toolStateObj(k);
+    try{ if(o && o.busy){ o.stop = true; if(o.ctrl && o.ctrl.abort) o.ctrl.abort(); } }catch(e){}
+    _resetToolState(k);
+    /* Redrawn, so an editor still showing the deleted work cannot be typed
+       into and saved back. Same tab: no leave step runs. */
+    try{ if(S.tab && SESSION_KINDS[k] && SESSION_KINDS[k].tab === S.tab) setTab(S.tab); }catch(e){}
+  });
   _persistSessions();
   try{ renderHist(); }catch(e){}
 }
@@ -2506,9 +2542,21 @@ function _autoTitle(c){
     if(t){ c.title = t.length>42 ? t.slice(0,42).trim()+'\u2026' : t; }
   }
 }
+/* THE CHAT A LIST BELONGS TO, NOT THE ONE ON SCREEN (Build 20 audit B20-C05).
+   A turn keeps the message list it started with and calls setMsgs(msgs) as
+   the answer streams; both of these wrote it into whichever chat was OPEN at
+   that moment, so switching chats mid-answer replaced the other chat's
+   messages with this one's. The list is looked up by identity first: the chat
+   that holds this very array is the one being written. Only a list no chat
+   holds yet (a new turn's first write) goes to the open chat. */
+function _convOwning(msgs){
+  if(Array.isArray(msgs)){ const own = (S.convs||[]).find(c => c && c.msgs === msgs); if(own) return own; }
+  return _ensureConv();
+}
 function setMsgs(msgs){
-  if(_streamSaveT){ clearTimeout(_streamSaveT); _streamSaveT=0; _streamSaveConv=null; }
-  const c=_ensureConv();
+  const c=_convOwning(msgs);
+  if(_streamSaveT && _streamSaveConv === c){ clearTimeout(_streamSaveT); _streamSaveT=0; _streamSaveConv=null; }
+  else if(_streamSaveT && _streamSaveConv){ _streamSaveFlush(); }
   c.msgs=msgs;
   /* Stamp every write. Without it the sync merge can only fall back to
      `created`, so an old chat you just added to would look older than a new
@@ -2526,7 +2574,8 @@ function setMsgs(msgs){
    and closing the page flushes, so nothing is saved less - only less often. */
 let _streamSaveT=0, _streamSaveConv=null;
 function _setMsgsStreaming(msgs){
-  const c=_ensureConv();
+  const c=_convOwning(msgs);
+  if(_streamSaveConv && _streamSaveConv !== c) _streamSaveFlush();
   c.msgs=msgs; c.updated=Date.now();
   _streamSaveConv=c;
   if(!_streamSaveT) _streamSaveT=setTimeout(_streamSaveFlush, 2000);

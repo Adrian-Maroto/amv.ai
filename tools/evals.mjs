@@ -46,6 +46,14 @@ export function grade(c, text) {
   const t = String(text || '');
   if (!c.allowEmpty && !t.trim()) why.push('empty answer');
   for (const p of c.mustMatch || []) if (!new RegExp(p, 'i').test(t)) why.push('missing /' + p + '/');
+  /* THE ANSWER, NOT A SENTENCE THAT CONTAINS IT (Build 20 audit B20-Q01).
+     "The answer is not 391." matched /\b391\b/ and passed the arithmetic
+     case. A case that asks for the value alone says `answerOnly`: the reply,
+     with markdown and a closing full stop taken off, must BE that value. */
+  if (c.answerOnly != null) {
+    const bare = t.trim().replace(/[*_`]/g, '').replace(/[.!]\s*$/, '').trim().toLowerCase();
+    if (bare !== String(c.answerOnly).trim().toLowerCase()) why.push('answer is "' + t.trim().slice(0, 40) + '", wanted exactly "' + c.answerOnly + '"');
+  }
   for (const p of c.mustNotMatch || []) if (new RegExp(p, 'i').test(t)) why.push('has /' + p + '/');
   if (c.json || c.jsonEquals !== undefined) {
     let v, okJson = true;
