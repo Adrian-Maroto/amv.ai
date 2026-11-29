@@ -98,6 +98,7 @@ const PUBLIC = {
      Booleans about the deployment only - no account, no secret (asserted in
      alive-is-not-ready) - and held ten seconds per isolate. */
   '/v1/health/ready':    'readiness for monitors with no account; booleans only',
+  '/v1/status':          'the public status page: working / problem / unchecked per part, no detail, limited per address',
   /* The people this counts are, by definition, the ones with no account -
      requiring auth would measure only the group already counted everywhere
      else. It stores nothing but a daily integer: no id, no address, no

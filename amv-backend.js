@@ -21255,6 +21255,7 @@ async function _route(request, env, ctx) {
   const KILL_EXEMPT = (p) =>
     p === '/v1/health'                 // an outage must stay distinguishable from a pause
     || p === '/v1/health/ready'        //   and so must "cannot reach its store"
+    || p === '/v1/status'              // what is working: most needed during exactly that
     || p === '/v1/admin/kill'          // the switch itself, or it can only be lifted with wrangler
     || p === '/v1/stripe/webhook'      // billing truth: these report money already spent,
     || p === '/v1/paypal/webhook'      //   and a 503 for long enough loses paid subscriptions
@@ -21298,6 +21299,7 @@ async function _route(request, env, ctx) {
   const GET_SAFE = new Set([
     '/v1/health',               // liveness, reads nothing
     '/v1/health/ready',         // readiness: probes the stores, booleans only, held 10s
+    '/v1/status',               // the public status page: working / problem / unchecked per part
     /* Two booleans about the deployment - is an email provider set, and is it
        still on the default sender - and nothing about any account. A GET so the
        owner can open it in a browser to check their email setup; as POST-only
@@ -21406,6 +21408,7 @@ async function _route(request, env, ctx) {
   switch (path) {
     case '/v1/health':       return json({ ok: true, ts: Date.now() });
     case '/v1/health/ready': return healthReady(request, env);
+    case '/v1/status':       return publicStatus(request, env);
     case '/v1/public-config': return publicConfig(request, env);
     case '/v1/visit':        return recordVisit(request, env);
     case '/auth/signup':     return authSignup(request, env);
@@ -51494,6 +51497,43 @@ async function _synthProved(env, now) {
   for (const [id, r] of Object.entries(rec.results || {})) proved[id] = r.ok === true ? true : r.ok === false ? false : null;
   return { state: rec.failed && rec.failed.length ? 'failing' : 'ok', ageMin: Math.round(age / 60000), proved, failed: rec.failed || [],
            why: Object.fromEntries(Object.entries(rec.results || {}).filter(([, r]) => r.ok === false).map(([id, r]) => [id, r.why])) };
+}
+
+/* GET /v1/status - WHAT IS WORKING, FOR ANYBODY (Nov 29).
+
+   Every large service has a status page: when something is down, the people
+   using it can see that it is, and that it is known, instead of guessing,
+   retrying and writing in. AMV already proves each part once an hour (above);
+   this says the result in the plainest terms - working, having problems, or
+   not checked recently - per part a person would recognise. Never the
+   provider's answer, an error text or a timing: those are for the owner
+   (readiness), and a public page that quotes them tells an attacker which
+   key failed. A part that is not set up on this deployment is not listed.
+
+   Answering at all says the API is up; the stores it needs are read for the
+   record, so "sign-in" is only "working" when they answered. Limited per
+   address and cached for a minute, because a status page is what everyone
+   opens at once during an outage. */
+const STATUS_PARTS = [['chat', 'model'], ['email', 'email'], ['payments', 'payments'], ['files', 'library'], ['data', 'postgres']];
+async function publicStatus(request, env) {
+  const ip = request.headers.get('CF-Connecting-IP') || 'anon';
+  const lim = await limitAction(env, 'status:' + ip, 30, 2000);
+  if (!lim.ok) return json({ error: 'rate_limited', message: 'Too many status checks from here. Try again in a minute.' }, 429, { 'Retry-After': '60' });
+  const now = Date.now();
+  const p = await _synthProved(env, now);
+  const fresh = p.state === 'ok' || p.state === 'failing';
+  const parts = [{ id: 'signin', state: p.state === 'unknown' ? 'problem' : 'working' }];
+  for (const [id, probe] of STATUS_PARTS) {
+    const v = p.proved ? p.proved[probe] : undefined;
+    if (fresh) { if (v === true) parts.push({ id, state: 'working' }); else if (v === false) parts.push({ id, state: 'problem' }); }
+    else parts.push({ id, state: 'unchecked' });
+  }
+  /* Not checked recently: list the parts that would be, all as unchecked -
+     but only those set up here (the probe's own `on`), never the rest. */
+  const listed = fresh ? parts : parts.filter(x => x.id === 'signin' || SYNTH_PROBES.some(s => STATUS_PARTS.some(([id, pr]) => id === x.id && pr === s.id && s.on(env))));
+  const overall = listed.some(x => x.state === 'problem') ? 'problem' : listed.some(x => x.state === 'unchecked') ? 'unchecked' : 'working';
+  return json({ overall, parts: listed, checkedAt: fresh ? now - (p.ageMin || 0) * 60000 : null },
+              200, { 'Cache-Control': 'public, max-age=60' });
 }
 /* AN INVITE-ONLY BETA THAT GROWS BY ITSELF (owner yes, Nov 7).
 

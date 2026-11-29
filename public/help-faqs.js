@@ -110,10 +110,13 @@ function _renderHelpViewReal(){
             '<button class="btn bs" data-dact="openFeedback" data-darg="idea">Suggest a feature</button>'+
           '</div>'+
         '</div>'+
+        /* What is working right now (GET /v1/status, Nov 29), filled in below. */
+        ((window.AMV_API && AMV_API.live) ? '<div class="hc2-card" id="hc-status"><h3>'+escH(T('System status'))+'</h3><p class="hc-st-say" role="status">'+escH(T('Checking\u2026'))+'</p></div>' : '')+
       '</div>'+
       _appsCardHTML()+
     '</div></div>';
   _appsCardWire();
+  _hcStatusLoad();
   vc.querySelectorAll('.faq-q').forEach(q=>{
     q.addEventListener('click',()=>{
       document.getElementById('fi-'+q.dataset.fi)?.classList.toggle('open');
@@ -147,5 +150,28 @@ function _renderHelpViewReal(){
     apply();
   }));
   on($('faq-search'),'input',apply);
+}
+/* THE STATUS CARD. Each part a person would recognise, with what the hourly
+   check found; never the provider's answer or an error text (the server
+   leaves them out). Unreachable is said as unreachable - during a full
+   outage that is the answer somebody opened this to find. */
+const _HC_PART = { chat: 'Chat and answers', signin: 'Sign-in and accounts', email: 'Email (codes and alerts)', payments: 'Payments', files: 'Files', data: 'Saved data' };
+const _HC_STATE = { working: 'Working', problem: 'Having problems', unchecked: 'Not checked recently' };
+async function _hcStatusLoad(){
+  const box = document.getElementById('hc-status'); if(!box || !(window.AMV_API && AMV_API.base)) return;
+  const say = (t) => { const p = box.querySelector('.hc-st-say'); if(p) p.textContent = t; };
+  let d = null;
+  try{
+    const r = await fetchDeadline(AMV_API.base.replace(/\/$/, '') + '/v1/status', { method: 'GET' }, 8000);
+    d = r.ok ? await r.json() : null;
+  }catch(e){ d = null; }
+  if(!box.isConnected) return;
+  if(!d || !Array.isArray(d.parts)){ say(T('AMV’s servers could not be reached just now. If this keeps happening, AMV may be down.')); return; }
+  const head = d.overall === 'working' ? T('Everything is working.') : d.overall === 'problem' ? T('Some parts are having problems. AMV’s team has been alerted.') : T('Some parts have not been checked in the last two hours.');
+  const ago = d.checkedAt ? Math.max(0, Math.round((Date.now() - d.checkedAt) / 60000)) : null;
+  box.innerHTML = '<h3>' + escH(T('System status')) + '</h3><p class="hc-st-say" role="status">' + escH(head) + '</p>'
+    + '<ul class="hc-st">' + d.parts.filter(x => _HC_PART[x.id] && _HC_STATE[x.state]).map(x =>
+        '<li class="hc-st-' + escH(x.state) + '"><span class="hc-st-dot" aria-hidden="true"></span><span>' + escH(T(_HC_PART[x.id])) + '</span><b>' + escH(T(_HC_STATE[x.state])) + '</b></li>').join('') + '</ul>'
+    + (ago == null ? '' : '<p class="hc-st-at">' + escH(ago < 1 ? T('Checked just now') : T('Checked {0} min ago').replace('{0}', String(ago))) + '</p>');
 }
 try{ window.renderHelpView = _renderHelpViewReal; }catch(e){}
