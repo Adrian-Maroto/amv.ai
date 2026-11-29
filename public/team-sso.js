@@ -24,10 +24,22 @@ function _teamSsoFormHTML(cur, redirectUri){
     '<button class="btn bp" id="sso-save" type="button">Save</button>'+
   '</div>';
 }
+/* HOW LONG A MEMBER STAYS SIGNED IN (Nov 29; owner decisions 24 and 26).
+   A sign-in rule, so it sits with company sign-in, which is the other one -
+   and here rather than in the page, which only owners would ever use. The
+   server enforces it where a session renews (_teamSessionOver). */
+let _teamSsoTeam = null;
+function _teamSessHTML(){
+  const cur = (_teamSsoTeam && _teamSsoTeam.policy && +_teamSsoTeam.policy.sessionDays) || 0;
+  const o = (v, l) => '<option value="'+v+'"'+(cur===v ? ' selected' : '')+'>'+escH(T(l))+'</option>';
+  return '<div class="team-sso-step"><label class="lbl" for="team-sess"><b>'+escH(T('Members sign in again every'))+'</b></label> '+
+    '<select class="inp" id="team-sess" style="width:auto">'+o(0,'No limit')+o(28,'28 days')+o(14,'14 days')+o(7,'7 days')+o(1,'1 day')+'</select>'+
+    '<p class="team-sso-say">'+escH(T('Counted from each sign-in, for every member including you. A sign-in older than this ends and asks for a new one.'))+'</p></div>';
+}
 function _teamSsoRender(d){
   const body = $('team-sso-body'); if(!body) return;
   const s = d && d.sso;
-  if(!s){ body.innerHTML = _teamSsoFormHTML(null, d && d.redirectUri) + '<p class="team-sso-say" id="sso-say" role="status" aria-live="polite"></p>'; return; }
+  if(!s){ body.innerHTML = _teamSsoFormHTML(null, d && d.redirectUri) + '<p class="team-sso-say" id="sso-say" role="status" aria-live="polite"></p>' + _teamSessHTML(); return; }
   const step = !s.verified
     ? '<div class="team-sso-step"><b>Prove you own '+escH(s.domain)+'.</b> Add this record where your domain’s DNS is managed, then check it. '+
         'Until then nobody signs in this way.'+
@@ -42,7 +54,7 @@ function _teamSsoRender(d){
   body.innerHTML = step +
     '<details class="team-sso-edit"><summary>Change settings</summary>'+_teamSsoFormHTML(s, d.redirectUri)+'</details>'+
     '<button class="btn bs" id="sso-remove" type="button">Turn off company sign-in</button>'+
-    '<p class="team-sso-say" id="sso-say" role="status" aria-live="polite"></p>';
+    '<p class="team-sso-say" id="sso-say" role="status" aria-live="polite"></p>' + _teamSessHTML();
 }
 /* DIRECTORY SYNC (SCIM, 71-scim.js). When somebody leaves the company, its
    identity provider removes them here and ends their sign-ins. Offered only
@@ -66,7 +78,8 @@ function _teamScimShowToken(token){
   const c = $('scim-copy');
   if(c) on(c, 'click', async () => { try{ await _copyText(token); toast(T('Token copied.'), 'success', 3000); }catch(e){ toast(T('Select it and copy it instead.'), 'info', 4000); } });
 }
-async function _teamSsoStart(vc){
+async function _teamSsoStart(vc, team){
+  if(team) _teamSsoTeam = team;
   if(!$('team-sso-body')) return;
   let d;
   try{ d = await AMVTeam.sso({ action:'get' }); }
@@ -112,6 +125,19 @@ function _teamSsoWire(vc){
   const sOff = $('scim-off');
   if(sOff) on(sOff, 'click', () => confirmModal(T('Turn off directory sync?'), T('Your identity provider stops adding and removing people here. Nobody already in the team is removed.'),
     () => scimRun(sOff, false), { confirm: T('Turn off') }));
+  const sess = $('team-sess');
+  if(sess) on(sess, 'change', async () => {
+    sess.disabled = true; const before = (_teamSsoTeam && _teamSsoTeam.policy && _teamSsoTeam.policy.sessionDays) || 0;
+    try{
+      const r = await AMV_API._fetch('/team/policy', { method:'POST', body: JSON.stringify({ sessionDays: +sess.value || null }) });
+      const d = await r.json().catch(() => ({}));
+      if(!r.ok || d.error) throw new Error(_refusalText(d, T('Could not save how often members sign in again.')));
+      const v = d.sessionDays || null;
+      if(_teamSsoTeam) _teamSsoTeam.policy = Object.assign({}, _teamSsoTeam.policy || {}, { sessionDays: v });
+      toast(v ? T('Saved. Members sign in again every {n} days.').replace('{n}', v) : T('Saved. Sign-ins no longer end on a schedule.'), 'success', 4000);
+    }catch(e){ sess.value = String(before || 0); toast((e && e.message) || T('Could not save how often members sign in again.'), 'error', 5000); }
+    sess.disabled = false;
+  });
   const rm = $('sso-remove');
   if(rm) on(rm,'click',()=>confirmModal('Turn off company sign-in?',
     'Your people go back to signing in with a password or Google. Anybody who never set a password will need to reset it.',

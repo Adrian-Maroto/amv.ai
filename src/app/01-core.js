@@ -1065,7 +1065,14 @@ const AMV_API = {
            "sign out and back in". A network failure never sets this, so an
            outage cannot put a sign-in sheet in front of anybody. */
         if((r.status === 400 || r.status === 401) && !this.refreshTok && await this._carryOver(_gen)) return true;
-        if(!r.ok){ this._refreshDenied = (r.status === 400 || r.status === 401 || r.status === 403); return false; }
+        if(!r.ok){
+          this._refreshDenied = (r.status === 400 || r.status === 401 || r.status === 403);
+          /* Ended by the team's rule, not by anything going wrong: say so, so
+             the sign-in sheet that follows is not a mystery. */
+          if(r.status === 401){ try{ const d = await r.clone().json(); if(d && d.code === 'session_expired' && typeof toast === 'function')
+            toast(T('Your team asks everyone to sign in again every {n} days. Sign in to carry on.').replace('{n}', String(+d.days || '')), 'info', 8000); }catch(e){} }
+          return false;
+        }
         const d = await r.json().catch(()=>({}));
         /* Signed out while this was in flight: the answer is real, and it is
            for a session that no longer exists. Dropped rather than applied. */

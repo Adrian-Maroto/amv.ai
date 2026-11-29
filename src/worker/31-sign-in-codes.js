@@ -674,6 +674,21 @@ async function authRefresh(request, env) {
   /* The session continues under the same id; a token from before sessions were
      recorded starts one now, so it appears in the device list from here on. */
   let sid = data.sid || '';
+  /* A TEAM THAT ASKS ITS MEMBERS TO SIGN IN AGAIN EVERY N DAYS (Team >
+     sign-in). Counted from when this session signed in, which the session
+     record holds; a session older than the team allows is ended here, where
+     it would otherwise renew. A team that cannot be read does not end it -
+     the rule is the team's, and an outage is nobody's decision. */
+  if (sid) {
+    let created = 0;
+    try { const rec = JSON.parse(await env.AMV_KV.get(_sessKey(data.email, sid)) || 'null'); created = rec && +rec.created || 0; } catch (e) { created = 0; }
+    const over = await _teamSessionOver(env, data.email, created);
+    if (over) {
+      try { await _sessEnd(env, data.email, sid); } catch (e) { /* the refusal below is what ends it; the record expires on its own */ }
+      audit(env, 'team_session_expired', { email: data.email, days: over });
+      return json({ error: 'Your team asks everyone to sign in again every ' + over + (over === 1 ? ' day' : ' days') + '. Sign in to carry on.', code: 'session_expired', days: over }, 401, _clearRefreshCookie(env));
+    }
+  }
   if (sid) {
     let kept = false;
     try { kept = await _sessTouch(env, request, data.email, sid); } catch (e) { kept = true; }

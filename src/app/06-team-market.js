@@ -456,7 +456,7 @@ async function _loadTeamTasks(team, role, myEmail){
     if(btn){btn.disabled=false;btn.textContent='Assign';}
   });
   _teamEnginesWire(vc, team);
-  _teamSsoLoad(vc).catch(()=>{});
+  _teamSsoLoad(vc, team).catch(()=>{});
   _teamProjLoad().then(ok=>{ const el=$('team-projects'); if(!el) return; if(ok) window._tpTeamList(el); else el.innerHTML='<div style="color:var(--mu);font-size:var(--t-sm)">Shared projects could not be loaded. Check your connection and open this page again.</div>'; });
   // load the audit log (managers only)
   if(role==='owner'||role==='admin'){
@@ -617,7 +617,7 @@ function _teamSsoHTML(isOwner){
 /* The rest of the panel lives in team-sso.js, fetched the first time an owner
    opens the team page: only owners ever see it, so nobody else downloads it. */
 let _teamSsoP = null;
-function _teamSsoLoad(vc){
+function _teamSsoLoad(vc, team){
   if(!$('team-sso-body')) return Promise.resolve(false);
   if(!_teamSsoP) _teamSsoP = new Promise(res => {
     const s = document.createElement('script');
@@ -627,7 +627,7 @@ function _teamSsoLoad(vc){
     document.head.appendChild(s);
   });
   return _teamSsoP.then(ok => {
-    if(ok) return window._teamSsoStart(vc);
+    if(ok) return window._teamSsoStart(vc, team);
     const b = $('team-sso-body');
     if(b) b.innerHTML = '<p class="team-sso-say">'+escH(T('Company sign-in could not be loaded. Check your connection and open this page again.'))+'</p>';
     return false;

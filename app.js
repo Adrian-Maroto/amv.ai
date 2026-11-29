@@ -1065,7 +1065,14 @@ const AMV_API = {
            "sign out and back in". A network failure never sets this, so an
            outage cannot put a sign-in sheet in front of anybody. */
         if((r.status === 400 || r.status === 401) && !this.refreshTok && await this._carryOver(_gen)) return true;
-        if(!r.ok){ this._refreshDenied = (r.status === 400 || r.status === 401 || r.status === 403); return false; }
+        if(!r.ok){
+          this._refreshDenied = (r.status === 400 || r.status === 401 || r.status === 403);
+          /* Ended by the team's rule, not by anything going wrong: say so, so
+             the sign-in sheet that follows is not a mystery. */
+          if(r.status === 401){ try{ const d = await r.clone().json(); if(d && d.code === 'session_expired' && typeof toast === 'function')
+            toast(T('Your team asks everyone to sign in again every {n} days. Sign in to carry on.').replace('{n}', String(+d.days || '')), 'info', 8000); }catch(e){} }
+          return false;
+        }
         const d = await r.json().catch(()=>({}));
         /* Signed out while this was in flight: the answer is real, and it is
            for a session that no longer exists. Dropped rather than applied. */
@@ -15211,7 +15218,7 @@ async function _loadTeamTasks(team, role, myEmail){
     if(btn){btn.disabled=false;btn.textContent='Assign';}
   });
   _teamEnginesWire(vc, team);
-  _teamSsoLoad(vc).catch(()=>{});
+  _teamSsoLoad(vc, team).catch(()=>{});
   _teamProjLoad().then(ok=>{ const el=$('team-projects'); if(!el) return; if(ok) window._tpTeamList(el); else el.innerHTML='<div style="color:var(--mu);font-size:var(--t-sm)">Shared projects could not be loaded. Check your connection and open this page again.</div>'; });
   // load the audit log (managers only)
   if(role==='owner'||role==='admin'){
@@ -15372,7 +15379,7 @@ function _teamSsoHTML(isOwner){
 /* The rest of the panel lives in team-sso.js, fetched the first time an owner
    opens the team page: only owners ever see it, so nobody else downloads it. */
 let _teamSsoP = null;
-function _teamSsoLoad(vc){
+function _teamSsoLoad(vc, team){
   if(!$('team-sso-body')) return Promise.resolve(false);
   if(!_teamSsoP) _teamSsoP = new Promise(res => {
     const s = document.createElement('script');
@@ -15382,7 +15389,7 @@ function _teamSsoLoad(vc){
     document.head.appendChild(s);
   });
   return _teamSsoP.then(ok => {
-    if(ok) return window._teamSsoStart(vc);
+    if(ok) return window._teamSsoStart(vc, team);
     const b = $('team-sso-body');
     if(b) b.innerHTML = '<p class="team-sso-say">'+escH(T('Company sign-in could not be loaded. Check your connection and open this page again.'))+'</p>';
     return false;

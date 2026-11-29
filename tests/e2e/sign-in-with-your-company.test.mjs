@@ -25,7 +25,7 @@ const { page, errors } = app;
 const appUrl = page.url().split('?')[0];
 
 const seen = [];
-let finishAnswer = null, loginAnswer = null, ssoState = null, scimState = null, scimN = 0;
+let finishAnswer = null, loginAnswer = null, ssoState = null, scimState = null, scimN = 0, policyRefuse = false;
 const jwt = (o) => ['e30', Buffer.from(JSON.stringify(Object.assign({ exp: Math.floor(Date.now() / 1000) + 3600 }, o))).toString('base64url'), 'sig'].join('.');
 await page.route(API + '/**', async (route) => {
   const req = route.request();
@@ -51,6 +51,10 @@ await page.route(API + '/**', async (route) => {
       return reply(200, { ok: true, scim: scimState, token, baseUrl: API + '/scim/v2' });
     }
     return reply(200, { ok: true, sso: ssoState, scim: scimState, redirectUri: appUrl });
+  }
+  if (path === '/team/policy' && 'sessionDays' in body) {
+    if (policyRefuse) return reply(403, { error: 'Only the team\u2019s owner or an admin can set the team\u2019s rules.', code: 'forbidden' });
+    return reply(200, { ok: true, sessionDays: body.sessionDays == null ? null : body.sessionDays });
   }
   return reply(200, { ok: true });
 });
@@ -179,6 +183,24 @@ section('Directory sync: on with a token shown once, a new one on request, off a
   await page.evaluate(() => document.getElementById('cfm-yes').click());   // the test's host sits above the overlay
   await page.waitForSelector('#scim-on');
   ok(seen.filter(x => x.path === '/team/sso' && x.body.action === 'scim').map(x => x.body.on).join() === 'true,true,false', 'on, new, off - each sent as such', seen.filter(x => x.body.action === 'scim').map(x => x.body.on));
+}
+
+section('How long a member stays signed in: chosen here, sent as chosen, put back when refused');
+{
+  await page.evaluate(() => _teamSsoStart(document.getElementById('sso-host'), { policy: { sessionDays: 14 } }));
+  await page.waitForSelector('#team-sess');
+  const r0 = await page.evaluate(() => ({ v: document.getElementById('team-sess').value, opts: [...document.querySelectorAll('#team-sess option')].map(o => o.value).join(','),
+    label: !!document.querySelector('label[for="team-sess"]') }));
+  ok(r0.v === '14' && r0.opts === '0,28,14,7,1' && r0.label, 'it shows the team\'s current rule among the four choices, with a label', r0);
+  await page.selectOption('#team-sess', '7');
+  await page.waitForTimeout(400);
+  const sent = seen.filter(x => x.path === '/team/policy').pop();
+  ok(sent && sent.body.sessionDays === 7, 'seven days is sent as seven', sent && sent.body);
+  policyRefuse = true;
+  await page.selectOption('#team-sess', '1');
+  await page.waitForTimeout(400);
+  ok(await page.evaluate(() => document.getElementById('team-sess').value) === '7', 'refused, the choice goes back to what the server holds');
+  policyRefuse = false;
 }
 
 section('No JavaScript errors');

@@ -706,7 +706,7 @@ the repository.
     Clauses in each provider's data processing agreement - once each agreement
     is confirmed as signed (Art. 13(1)(f)). Set SUPPORT_EMAIL too: the policy
     and the new security emails print it where it exists.
-24. **Open - how long a sign-in lasts (Nov 29)**. NIST SP 800-63B-4 sec. 2.1.3
+24. **Decided Nov 29 (owner: "do it", after research) - how long a sign-in lasts**. Neither leading assistant forces a fixed limit on a personal account, so neither does AMV - my recommendation below was more than the leaders do, and it is withdrawn. What they do have is an organisation setting that shortens sessions for everyone (1, 7, 14 or 28 days): that is built, as decision 26. Original note: NIST SP 800-63B-4 sec. 2.1.3
     says a session SHALL have a definite overall timeout, which SHOULD be no
     more than 30 days for a password-only account. AMV's refresh token lasts
     30 days but every renewal issues a new one, so a person who opens AMV once
@@ -726,7 +726,7 @@ the repository.
     there - put `mailto:security@<your domain>` (and, if you have one, a page
     saying what may be tested) in `contact` and rebuild. Its expiry date is
     renewed by every build. A bug bounty, if any, is a money decision.
-26. **Open - let a team require two-step sign-in (Nov 29)**. The business plans
+26. **Decided Nov 29 (owner: "do it", after research) - a team's sign-in rules**. Neither leading assistant lets a workspace require a second step; both leave it to company sign-in, which AMV has (and can require). Built instead: "Members sign in again every 1/7/14/28 days", in the owner's company sign-in panel, enforced by the server where a session renews, counted from each session's own sign-in, owner included (`_teamSessionOver`; `a-team-decides-how-long-a-sign-in-lasts`). Original note: The business plans
     of the leading AI companies let a workspace owner require every member to
     use a second step (an authenticator app or a passkey) or company sign-in.
     AMV's Team has roles, an audit log and its export, company sign-in (OIDC)
@@ -746,7 +746,7 @@ the repository.
     leading AI company publishes a usage policy saying what its service may
     not be used for, and AMV acts on accounts and spends money, so its policy
     has to cover what a job may do in someone's name too. A draft written for
-    AMV's real surfaces is in `docs/USAGE-POLICY-DRAFT.md`, with the two
+    AMV's real surfaces (since published, see above), with the two
     promises in it that only the owner can make marked (reporting to the
     authorities, and a human reviewing an appeal). Approving it changes the
     contract with every user: the Terms point to it and their date changes.

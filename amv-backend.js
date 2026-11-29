@@ -23207,6 +23207,21 @@ async function authRefresh(request, env) {
   /* The session continues under the same id; a token from before sessions were
      recorded starts one now, so it appears in the device list from here on. */
   let sid = data.sid || '';
+  /* A TEAM THAT ASKS ITS MEMBERS TO SIGN IN AGAIN EVERY N DAYS (Team >
+     sign-in). Counted from when this session signed in, which the session
+     record holds; a session older than the team allows is ended here, where
+     it would otherwise renew. A team that cannot be read does not end it -
+     the rule is the team's, and an outage is nobody's decision. */
+  if (sid) {
+    let created = 0;
+    try { const rec = JSON.parse(await env.AMV_KV.get(_sessKey(data.email, sid)) || 'null'); created = rec && +rec.created || 0; } catch (e) { created = 0; }
+    const over = await _teamSessionOver(env, data.email, created);
+    if (over) {
+      try { await _sessEnd(env, data.email, sid); } catch (e) { /* the refusal below is what ends it; the record expires on its own */ }
+      audit(env, 'team_session_expired', { email: data.email, days: over });
+      return json({ error: 'Your team asks everyone to sign in again every ' + over + (over === 1 ? ' day' : ' days') + '. Sign in to carry on.', code: 'session_expired', days: over }, 401, _clearRefreshCookie(env));
+    }
+  }
   if (sid) {
     let kept = false;
     try { kept = await _sessTouch(env, request, data.email, sid); } catch (e) { kept = true; }
@@ -25360,6 +25375,22 @@ function _agentRulesClean(o){
   }
   return { rules: out };
 }
+/* HOW LONG A MEMBER STAYS SIGNED IN (Nov 29; owner decisions 24 and 26). The
+   business plans of the leading assistants let an administrator shorten
+   sessions for everyone in the organisation - 1, 7, 14 or 28 days - and
+   neither lets a workspace require a second step, leaving that to company
+   sign-in, which AMV has. So this is the control: counted from each
+   session's own sign-in, enforced where a session renews (_teamSessionOver,
+   authRefresh), the owner included. Off by default. */
+const TEAM_SESSION_CHOICES = new Set([1, 7, 14, 28]);
+async function _teamSessionOver(env, email, createdAt){
+  if(!(createdAt > 0)) return null;
+  let team = null;
+  try { team = await _teamOf(env, email); } catch(e) { return null; }
+  const days = team && team.policy && +team.policy.sessionDays;
+  if(!days || !TEAM_SESSION_CHOICES.has(days)) return null;
+  return (Date.now() - createdAt > days * 86400000) ? days : null;
+}
 async function teamSetPolicy(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);
@@ -25369,7 +25400,11 @@ async function teamSetPolicy(request, env){
   const setRules = Object.prototype.hasOwnProperty.call(body, 'agentRules');
   const setDlp = Object.prototype.hasOwnProperty.call(body, 'dlp');
   const setRet = Object.prototype.hasOwnProperty.call(body, 'retentionDays');
-  const setEngines = (!setRules && !setDlp && !setRet) || Object.prototype.hasOwnProperty.call(body, 'engines');
+  const setSess = Object.prototype.hasOwnProperty.call(body, 'sessionDays');
+  const setEngines = (!setRules && !setDlp && !setRet && !setSess) || Object.prototype.hasOwnProperty.call(body, 'engines');
+  const sessDays = setSess && body.sessionDays != null ? +body.sessionDays : null;
+  if(setSess && sessDays !== null && !TEAM_SESSION_CHOICES.has(sessDays))
+    return json({ error:'Choose 1, 7, 14 or 28 days, or no limit.', code:'bad_request' }, 400);
   if(setDlp && body.dlp !== 'block' && body.dlp !== null)
     return json({ error:'The data rule is "block" or null.', code:'bad_request' }, 400);
   const retDays = setRet && body.retentionDays != null ? +body.retentionDays : null;
@@ -25399,12 +25434,16 @@ async function teamSetPolicy(request, env){
       const prev = _teamEngineList(fresh);
       /* Only what was sent changes: saving the rules leaves the engines as
          they were, and the other way round. */
-      fresh.policy = Object.assign({}, fresh.policy || {}, setEngines ? { engines } : {}, setRules ? { agentRules } : {}, setDlp ? { dlp: body.dlp || null } : {}, setRet ? { retentionDays: retDays } : {});
+      fresh.policy = Object.assign({}, fresh.policy || {}, setEngines ? { engines } : {}, setRules ? { agentRules } : {}, setDlp ? { dlp: body.dlp || null } : {}, setRet ? { retentionDays: retDays } : {}, setSess ? { sessionDays: sessDays } : {});
       team = fresh;
       return { prev };
     });
   }catch(e){ if(!_isBusy(e)) throw e; return _busyJson('team'); }
   if(r && r.error) return json({ error: r.error }, r.status || 400);
+  if(setSess){
+    await _teamAudit(env, team, user.email, 'session_length_changed', { days: sessDays || 'none' });
+    if(!setEngines && !setRules && !setDlp && !setRet) return json({ ok:true, sessionDays: sessDays });
+  }
   if(setRet){
     /* The nightly sweep finds the team through this; members who never come
        back are trimmed too (34a-retention.js). */

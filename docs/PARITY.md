@@ -25,8 +25,9 @@ the same commit.
 | Every signed-in device listed; sign out one or all | In code | `41-signed-tokens.js`; `where-you-are-signed-in` |
 | Company sign-in (OpenID Connect, domain proved by DNS) | In code | `11-company-sign-in.js` |
 | Provisioning from a company directory (SCIM) | In code | `71-scim.js` |
-| A team can require two-step sign-in for every member | **Owner** | Decision #26 (changes who can sign in) |
-| A sign-in that ends after a fixed time | **Owner** | Decision #24 in OWNER-DECISIONS.md |
+| A team decides how long its members stay signed in (1, 7, 14 or 28 days) | In code | `_teamSessionOver` (33-team-roles.js), `authRefresh`; `a-team-decides-how-long-a-sign-in-lasts` |
+| A team can require two-step sign-in for every member | Not built, on purpose | Neither leading assistant offers it; both rely on company sign-in, which AMV can require (decision #26) |
+| A sign-in that ends after a fixed time | For teams, in code | Personal accounts renew as the leaders' do (decision #24); a team sets a limit (row above) |
 | Changing the account's email address | **Owner** | Needs a data migration (accounts are keyed by address) |
 
 ## Data and privacy
