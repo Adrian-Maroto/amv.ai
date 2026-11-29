@@ -233,13 +233,18 @@ async function main() {
        where in one it lands. */
     const intoMinute = Date.now() % 60000;
     if (intoMinute > 40000) await new Promise(r => setTimeout(r, 60000 - intoMinute + 1000));
-    const burst = await Promise.all(Array.from({ length: 45 }, (_, i) =>
+    /* The ceiling is read from the Worker's own source (LOGIN_PER_ADDR,
+       sized Nov 29 for a school behind one address), so this check cannot
+       drift from it again; fifteen past it must be refused. */
+    const capM = /const LOGIN_PER_ADDR = \{ perMin: (\d+)/.exec(readFileSync(new URL('./amv-backend.js', import.meta.url), 'utf8'));
+    const CAP = capM ? +capM[1] : 30;
+    const burst = await Promise.all(Array.from({ length: CAP + 15 }, (_, i) =>
       post('/auth/login', { email: `ghost${i}@smoke.test`, password: 'Not-the-Passw0rd!' },
            { 'CF-Connecting-IP': '14.0.0.1' })));
     const hashed = burst.filter(r => r.status === 401).length;
     const refused = burst.filter(r => r.status === 429).length;
     if (counterWorks) {
-      ok(hashed <= 30, 'no more sign-in attempts reach the hashing than the cap allows', hashed);
+      ok(capM && hashed <= CAP, 'no more sign-in attempts reach the hashing than the cap allows', { hashed, cap: CAP });
       ok(refused > 0, 'and the rest are refused', refused);
     } else {
       /* Not passed off as a success. The one thing that CAN be asserted with a
