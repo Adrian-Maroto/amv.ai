@@ -16613,3 +16613,16 @@ question (`_busyHere()`); a control that changes meaning is never disabled to
 mean "not now"; and the test for a control is a real click on it, not a call to
 the function behind it - every Stop suite called `stopGenerating()` directly,
 which is why none of them saw this.
+
+## 689
+**A wait that does not name the cause is a guess.** The real-runtime stage failed
+twice in four gates after the 135-hash sign-in burst, and the first two fixes
+were waits: more tries, then a minute for /v1/health to answer. Health answered
+and the next requests still failed. Printing what the runtime itself said showed
+the cause - wrangler's local proxy throws an ERROR with no message after the
+burst and drops every new connection for forty seconds and more, one run in four
+on an idle machine. No amount of waiting fixes a broken proxy; restarting it
+does, and the later sections needed nothing from the burst. Rules: when a stage
+fails on transport, capture the far side's own output before changing anything;
+and isolate a section that is designed to overwhelm the system from the
+sections that measure normal behaviour.
