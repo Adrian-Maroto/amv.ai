@@ -193,15 +193,16 @@ function _attachMenu(anchor){
   menu.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 240)) + 'px';
   const above = r.top - menu.offsetHeight - 6;
   menu.style.top = (above > 8 ? above : Math.min(r.bottom + 4, window.innerHeight - menu.offsetHeight - 8)) + 'px';
-  const close = () => { menu.remove(); document.removeEventListener('click', away); document.removeEventListener('keydown', esc, true); };
+  let keysOff = null;
+  const close = () => { menu.remove(); document.removeEventListener('click', away); if(keysOff) keysOff(); };
   const away = e => { if(!menu.contains(e.target)) close(); };
-  const esc = e => { if(e.key === 'Escape'){ close(); try{ anchor.focus(); }catch(_){} } };
   menu.querySelector('[data-att="upload"]').addEventListener('click', () => { close(); const fi = $('fi'); if(fi) fi.click(); });
   const rs = menu.querySelector('[data-att="research"]');
   if(rs) rs.addEventListener('click', (e) => { e.stopPropagation(); close(); if(typeof _toggleResearch === 'function') _toggleResearch(); });
-  document.addEventListener('keydown', esc, true);
   setTimeout(() => document.addEventListener('click', away), 30);
-  try{ menu.querySelector('.ctxi').focus(); }catch(e){}
+  /* Focus inside, arrows between the two, Escape back to the button - and
+     not on to the message box (_menuKeys, 05-ui-blocks.js). */
+  keysOff = _menuKeys(menu, anchor, '.ctxi', close);
 }
 
 /* The library screen lives in library.js, fetched the first time it is

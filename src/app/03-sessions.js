@@ -1950,7 +1950,27 @@ try{
 }catch(e){}
 try{ window.navBack = navBack; window._NAV = _NAV; window._navRecord = _navRecord; }catch(e){}
 
+/* WHERE THE KEYBOARD LANDS ON A NEW SCREEN (Nov 30, Build 20 audit A17).
+   Upgrade, and every button that opens a screen from inside the one it
+   replaces, took its focus away with it: a keyboard or screen-reader user was
+   left on the page itself, with Tab starting again from the top. When - and
+   only when - focus has fallen to nothing, it goes to the new screen's
+   heading, which is read out and is where Tab carries on from. Focus that is
+   still on something (a menu item, the sidebar) is left exactly where it is. */
+function _focusLandsOnView(){
+  const lost = () => { const a = document.activeElement; return !a || a === document.body || a === document.documentElement || !a.isConnected; };
+  const go = () => {
+    if(!lost()) return;
+    if(document.querySelector('#ovr.on, #ovr > *')) return;
+    const h = document.querySelector('#vc h1, #vc h2, #app main h1, #app main h2');
+    if(!h || !h.getClientRects().length) return;
+    if(!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '-1');
+    try{ h.focus({ preventScroll:true }); }catch(e){}
+  };
+  requestAnimationFrame(() => requestAnimationFrame(go));
+}
 function setTab(t){
+  try{ _focusLandsOnView(); }catch(e){}
   try{ if(t==='settings' && S.tab && S.tab!=='settings') S._preSettingsTab=S.tab; }catch(e){}
   /* Remembered before anything changes, and only when the move is really
      happening - the sign-in gate below can still refuse it, so the record is

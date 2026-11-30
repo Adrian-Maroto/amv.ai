@@ -6691,7 +6691,27 @@ try{
 }catch(e){}
 try{ window.navBack = navBack; window._NAV = _NAV; window._navRecord = _navRecord; }catch(e){}
 
+/* WHERE THE KEYBOARD LANDS ON A NEW SCREEN (Nov 30, Build 20 audit A17).
+   Upgrade, and every button that opens a screen from inside the one it
+   replaces, took its focus away with it: a keyboard or screen-reader user was
+   left on the page itself, with Tab starting again from the top. When - and
+   only when - focus has fallen to nothing, it goes to the new screen's
+   heading, which is read out and is where Tab carries on from. Focus that is
+   still on something (a menu item, the sidebar) is left exactly where it is. */
+function _focusLandsOnView(){
+  const lost = () => { const a = document.activeElement; return !a || a === document.body || a === document.documentElement || !a.isConnected; };
+  const go = () => {
+    if(!lost()) return;
+    if(document.querySelector('#ovr.on, #ovr > *')) return;
+    const h = document.querySelector('#vc h1, #vc h2, #app main h1, #app main h2');
+    if(!h || !h.getClientRects().length) return;
+    if(!h.hasAttribute('tabindex')) h.setAttribute('tabindex', '-1');
+    try{ h.focus({ preventScroll:true }); }catch(e){}
+  };
+  requestAnimationFrame(() => requestAnimationFrame(go));
+}
 function setTab(t){
+  try{ _focusLandsOnView(); }catch(e){}
   try{ if(t==='settings' && S.tab && S.tab!=='settings') S._preSettingsTab=S.tab; }catch(e){}
   /* Remembered before anything changes, and only when the move is really
      happening - the sign-in gate below can still refuse it, so the record is
@@ -10737,6 +10757,36 @@ function renderChatView() {
    Deliberately not a bottom sheet on small screens. That is a different control
    with different dismissal behaviour, and this list is short enough to fit once
    it is allowed to scroll. */
+/* A SMALL MENU OWNS ITS KEYS (Nov 30, Build 20 audit A17). Opening one puts
+   focus inside it - on the chosen item if there is one; Up and Down move
+   between its items; Escape closes it and puts focus back on the button that
+   opened it. Escape is taken in the CAPTURE phase and stopped there, because
+   the page-wide Escape sends focus to the message box, which is where a
+   keyboard user ended up after closing any of these. Removed with the menu. */
+function _menuKeys(menu, anchor, items, onClose){
+  const list = () => [...menu.querySelectorAll(items)].filter(b => !b.disabled && b.offsetParent !== null);
+  const done = () => { document.removeEventListener('keydown', key, true); };
+  const key = (e) => {
+    if(!menu.isConnected){ done(); return; }
+    if(e.key === 'Escape'){
+      e.stopPropagation(); e.preventDefault();
+      done(); try{ if(onClose) onClose(); else menu.remove(); }catch(x){}
+      try{ if(anchor && anchor.isConnected) anchor.focus(); }catch(x){}
+      return;
+    }
+    if(e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End'){
+      const l = list(); if(!l.length) return;
+      const i = l.indexOf(document.activeElement);
+      const n = e.key === 'Home' ? 0 : e.key === 'End' ? l.length - 1
+        : e.key === 'ArrowDown' ? (i + 1) % l.length : (i - 1 + l.length) % l.length;
+      e.preventDefault(); l[n].focus();
+    }
+  };
+  document.addEventListener('keydown', key, true);
+  const l = list(); const first = menu.querySelector(items + '.sel') || l[0];
+  if(first){ try{ first.focus({ preventScroll:true }); }catch(x){} }
+  return done;
+}
 function showModelPicker(){
   const btn=$('inp-mdl-btn'); if(!btn) return;
   const rect=btn.getBoundingClientRect();
@@ -10870,6 +10920,7 @@ function showModelPicker(){
   });
   const close=e=>{if(!menu.contains(e.target)){menu.remove();document.removeEventListener('click',close);}};
   setTimeout(()=>document.addEventListener('click',close),50);
+  _menuKeys(menu, btn, '[data-mk]');
 }
 
 /* ── WHAT SOMEBODY HAS TYPED AND NOT SENT ───────────────────────────────────
@@ -11091,9 +11142,9 @@ function _openReactPicker(idx, anchorBtn){
     b.addEventListener('click',(ev)=>{ ev.stopPropagation(); _toggleReaction(parseInt(b.dataset.idx), b.dataset.emoji); pick.remove(); });
   });
   // close on outside click / escape
-  const close=(ev)=>{ if(!pick.contains(ev.target)){ pick.remove(); document.removeEventListener('mousedown',close); document.removeEventListener('keydown',esc); } };
-  const esc=(ev)=>{ if(ev.key==='Escape'){ pick.remove(); document.removeEventListener('mousedown',close); document.removeEventListener('keydown',esc); } };
-  setTimeout(()=>{ document.addEventListener('mousedown',close); document.addEventListener('keydown',esc); },0);
+  const close=(ev)=>{ if(!pick.contains(ev.target)){ pick.remove(); document.removeEventListener('mousedown',close); } };
+  setTimeout(()=>{ document.addEventListener('mousedown',close); },0);
+  _menuKeys(pick, anchorBtn, '.react-opt', ()=>{ pick.remove(); document.removeEventListener('mousedown',close); });
 }
 /* AMV-095: a thumb on an answer is the only quality signal AMV has, and it was
    only ever stored on the message. Report the SIGNAL to the server - engine,
@@ -14147,15 +14198,16 @@ function _attachMenu(anchor){
   menu.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 240)) + 'px';
   const above = r.top - menu.offsetHeight - 6;
   menu.style.top = (above > 8 ? above : Math.min(r.bottom + 4, window.innerHeight - menu.offsetHeight - 8)) + 'px';
-  const close = () => { menu.remove(); document.removeEventListener('click', away); document.removeEventListener('keydown', esc, true); };
+  let keysOff = null;
+  const close = () => { menu.remove(); document.removeEventListener('click', away); if(keysOff) keysOff(); };
   const away = e => { if(!menu.contains(e.target)) close(); };
-  const esc = e => { if(e.key === 'Escape'){ close(); try{ anchor.focus(); }catch(_){} } };
   menu.querySelector('[data-att="upload"]').addEventListener('click', () => { close(); const fi = $('fi'); if(fi) fi.click(); });
   const rs = menu.querySelector('[data-att="research"]');
   if(rs) rs.addEventListener('click', (e) => { e.stopPropagation(); close(); if(typeof _toggleResearch === 'function') _toggleResearch(); });
-  document.addEventListener('keydown', esc, true);
   setTimeout(() => document.addEventListener('click', away), 30);
-  try{ menu.querySelector('.ctxi').focus(); }catch(e){}
+  /* Focus inside, arrows between the two, Escape back to the button - and
+     not on to the message box (_menuKeys, 05-ui-blocks.js). */
+  keysOff = _menuKeys(menu, anchor, '.ctxi', close);
 }
 
 /* The library screen lives in library.js, fetched the first time it is

@@ -2128,6 +2128,36 @@ function renderChatView() {
    Deliberately not a bottom sheet on small screens. That is a different control
    with different dismissal behaviour, and this list is short enough to fit once
    it is allowed to scroll. */
+/* A SMALL MENU OWNS ITS KEYS (Nov 30, Build 20 audit A17). Opening one puts
+   focus inside it - on the chosen item if there is one; Up and Down move
+   between its items; Escape closes it and puts focus back on the button that
+   opened it. Escape is taken in the CAPTURE phase and stopped there, because
+   the page-wide Escape sends focus to the message box, which is where a
+   keyboard user ended up after closing any of these. Removed with the menu. */
+function _menuKeys(menu, anchor, items, onClose){
+  const list = () => [...menu.querySelectorAll(items)].filter(b => !b.disabled && b.offsetParent !== null);
+  const done = () => { document.removeEventListener('keydown', key, true); };
+  const key = (e) => {
+    if(!menu.isConnected){ done(); return; }
+    if(e.key === 'Escape'){
+      e.stopPropagation(); e.preventDefault();
+      done(); try{ if(onClose) onClose(); else menu.remove(); }catch(x){}
+      try{ if(anchor && anchor.isConnected) anchor.focus(); }catch(x){}
+      return;
+    }
+    if(e.key === 'ArrowDown' || e.key === 'ArrowUp' || e.key === 'Home' || e.key === 'End'){
+      const l = list(); if(!l.length) return;
+      const i = l.indexOf(document.activeElement);
+      const n = e.key === 'Home' ? 0 : e.key === 'End' ? l.length - 1
+        : e.key === 'ArrowDown' ? (i + 1) % l.length : (i - 1 + l.length) % l.length;
+      e.preventDefault(); l[n].focus();
+    }
+  };
+  document.addEventListener('keydown', key, true);
+  const l = list(); const first = menu.querySelector(items + '.sel') || l[0];
+  if(first){ try{ first.focus({ preventScroll:true }); }catch(x){} }
+  return done;
+}
 function showModelPicker(){
   const btn=$('inp-mdl-btn'); if(!btn) return;
   const rect=btn.getBoundingClientRect();
@@ -2261,6 +2291,7 @@ function showModelPicker(){
   });
   const close=e=>{if(!menu.contains(e.target)){menu.remove();document.removeEventListener('click',close);}};
   setTimeout(()=>document.addEventListener('click',close),50);
+  _menuKeys(menu, btn, '[data-mk]');
 }
 
 /* ── WHAT SOMEBODY HAS TYPED AND NOT SENT ───────────────────────────────────
@@ -2482,9 +2513,9 @@ function _openReactPicker(idx, anchorBtn){
     b.addEventListener('click',(ev)=>{ ev.stopPropagation(); _toggleReaction(parseInt(b.dataset.idx), b.dataset.emoji); pick.remove(); });
   });
   // close on outside click / escape
-  const close=(ev)=>{ if(!pick.contains(ev.target)){ pick.remove(); document.removeEventListener('mousedown',close); document.removeEventListener('keydown',esc); } };
-  const esc=(ev)=>{ if(ev.key==='Escape'){ pick.remove(); document.removeEventListener('mousedown',close); document.removeEventListener('keydown',esc); } };
-  setTimeout(()=>{ document.addEventListener('mousedown',close); document.addEventListener('keydown',esc); },0);
+  const close=(ev)=>{ if(!pick.contains(ev.target)){ pick.remove(); document.removeEventListener('mousedown',close); } };
+  setTimeout(()=>{ document.addEventListener('mousedown',close); },0);
+  _menuKeys(pick, anchorBtn, '.react-opt', ()=>{ pick.remove(); document.removeEventListener('mousedown',close); });
 }
 /* AMV-095: a thumb on an answer is the only quality signal AMV has, and it was
    only ever stored on the message. Report the SIGNAL to the server - engine,
