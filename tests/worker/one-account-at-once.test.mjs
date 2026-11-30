@@ -71,10 +71,16 @@ const call = async (path, body, tok, ip) => {
 let n = 0;
 async function burst(size, plan){
   n++; shift += 3 * 3600e3;
+  /* The minute limit counts by calendar minute (the counter's name carries
+     it), so a burst that straddles a minute is two windows - which is how a
+     fixed window works, not a fault. Each burst starts one second into a
+     minute, so a slow machine cannot turn 'exactly the limit' into 'twice'. */
+  { const t = Date.now(); shift += (60000 - (t % 60000)) + 1000; }
   const ip = '10.9.' + n + '.1', email = 'burst' + n + '@example.com';
   const tok = (await call('/auth/signup', { email, name: 'B', password: 'a long pass phrase ' + n }, null, ip)).d.token;
   if (plan) await W.DB.put(env, 'ent', email, { plan, updatedAt: Date.now(), renewedAt: Date.now(), source: 'stripe' });
   await settle();
+  { const t = Date.now(); if (t % 60000 > 30000) shift += (60000 - (t % 60000)) + 1000; }
   const before = modelCalls;
   const res = await Promise.all(Array.from({ length: size }, (_, i) =>
     call('/v1/messages', { model: 'amv-core', max_tokens: 256, stream: true, messages: [{ role: 'user', content: 'burst ' + i }] }, tok, ip)));
