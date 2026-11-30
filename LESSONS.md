@@ -16600,3 +16600,16 @@ reply that is not the whole thing says so in a field, not in silence; a
 refusal from a store is an error, never a record; and when the honest fix is
 architecture (one workspace cannot run two builds), refuse the unsafe case
 plainly until it is built.
+
+## 688
+**A Stop button that is drawn is not a Stop button that works.** Driving the
+composer during an answer found it disabled: `renderChatMsgs` still set
+`snd.disabled = S.busy`, a rule from before Send became Stop, so the square was
+drawn and a click did nothing (only Escape worked). In another chat the same
+button was drawn as Send but its handler asked "is anything busy?", so pressing
+Send there stopped an answer the person could not see, and Enter did nothing
+with no word why. Rules: a control's handler and its drawing ask the SAME
+question (`_busyHere()`); a control that changes meaning is never disabled to
+mean "not now"; and the test for a control is a real click on it, not a call to
+the function behind it - every Stop suite called `stopGenerating()` directly,
+which is why none of them saw this.

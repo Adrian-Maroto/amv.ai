@@ -3247,6 +3247,11 @@ const S = new Proxy(_raw, {
     target[key]=val;
     _persist(key, val);
     _AMVState._notify(key, val);
+    /* Which chat the running answer belongs to. It starts as the chat that is
+       open when the turn begins (the turn names its own chat a moment later),
+       and is forgotten when the turn ends, so a stale name never makes one
+       chat think another is busy. */
+    if(key==='busy' && prev!==val){ target.busyIn = val ? target.cur : null; }
     if(key==='busy' && prev!==val){ try{ _onBusyChange(!!val, !!prev); }catch(e){} }
     return true;
   },
@@ -3259,15 +3264,22 @@ const S = new Proxy(_raw, {
    (Web Audio, no assets) and respectful - muteable, and silent on quick
    foreground replies so it never nags. */
 let _busyStartedAt=0;
+/* Is the answer being written in the chat on screen? The Send button is a Stop
+   button only there. In any other chat it stays Send, so Stop is never pressed
+   for an answer the person cannot see. */
+function _busyHere(){ return !!S.busy && (!S.busyIn || S.busyIn === S.cur); }
+function _syncSendButton(){
+  const snd=document.getElementById('snd');
+  if(!snd) return;
+  /* Never disabled: while the answer runs here it is the Stop button, and a
+     disabled Stop is a Stop nobody can press. */
+  snd.disabled=false;
+  if(_busyHere()){ snd.classList.add('stop'); snd.title=T('Stop generating'); snd.setAttribute('aria-label',T('Stop generating')); snd.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>'; }
+  else { snd.classList.remove('stop'); snd.title=T('Send'); snd.setAttribute('aria-label',T('Send message')); snd.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>'; }
+}
 function _onBusyChange(now, was){
   // swap the send button to a Stop control while generating
-  try{
-    const snd=document.getElementById('snd');
-    if(snd){
-      if(now){ snd.classList.add('stop'); snd.title=T('Stop generating'); snd.setAttribute('aria-label',T('Stop generating')); snd.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>'; }
-      else { snd.classList.remove('stop'); snd.title=T('Send'); snd.setAttribute('aria-label',T('Send message')); snd.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>'; }
-    }
-  }catch(e){}
+  try{ _syncSendButton(); }catch(e){}
   if(now && !was){ _busyStartedAt=Date.now(); _showWorkingPill(true); }
   else if(!now && was){
     const took=Date.now()-_busyStartedAt;
@@ -9392,7 +9404,15 @@ async function sendMsg(_opts) {
   _opts = _opts || {};
   const ta=$('mta');
   if(!ta) return;
-  if(S.busy && !_opts._continueTools) return;
+  if(S.busy && !_opts._continueTools){
+    /* An answer is being written in another chat. What was typed here stays in
+       the box, and the person is told why it did not go and where to look. */
+    if(!_busyHere() && S.busyIn){
+      const there=S.busyIn;
+      try{ toastAction(T('AMV is still answering in another chat. Your message is kept here - send it when that answer is done.'), T('Go to it'), ()=>{ try{ loadConv(there); }catch(e){} }); }catch(e){}
+    }
+    return;
+  }
   const txt = _opts._continueTools ? '' : ta.value.trim();
   const att = _opts._continueTools ? null : S.att;
   /* A new request: a shopping trip approved for the last one ends here
@@ -9621,7 +9641,7 @@ async function _callAITurn(msgs, _opts) {
      dots showed in every chat. Both now follow the turn's chat. */
   const _turnConv = (typeof _convOwning === 'function' ? _convOwning(msgs) : null);
   const _turnConvId = _turnConv ? _turnConv.id : S.cur;
-  S.busyIn = _turnConvId;
+  S.busyIn = _turnConvId; try{ _syncSendButton(); }catch(e){}
   /* The tool budget resets here rather than in sendMsg, because Regenerate,
      Retry, and editing a message all call _callAI directly. Resetting only in
      sendMsg meant a turn that had spent its four rounds carried the spent
@@ -10672,7 +10692,7 @@ function renderChatView() {
                 '<span>'+mdl.label+'</span>'+
                 '<svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>'+
               '</button>'+
-              '<button id="snd" type="button" aria-label="'+escH(T(S.busy?'Stop generating':'Send message'))+'">'+
+              '<button id="snd" type="button" aria-label="'+escH(T(_busyHere()?'Stop generating':'Send message'))+'">'+
                 '<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>'+
               '</button>'+
             '</div>'+
@@ -10966,7 +10986,7 @@ function bindChatEvents() {
     _draftTimer = setTimeout(()=>{ _draftSave(ta.value); }, 400);
   });
   _draftRestore();
-  on($('snd'),'click',()=>{ if(S.busy) stopGenerating(); else sendMsg(); });
+  on($('snd'),'click',()=>{ if(_busyHere()) stopGenerating(); else sendMsg(); });
   // All message action buttons via delegation (avoids inline onclick quote escaping)
   on($('cm'),'click',e=>{
     const btn=e.target.closest('[data-action]');
@@ -11787,7 +11807,7 @@ function renderChatMsgs() {
       '<div class="mwrap">'+(mdlLabel?mdlLabel:'')+
       '<div class="mb '+(isU?'u':'ai')+(m.streaming&&typeof m.c==='string'&&m.c.length?' mb-streaming':'')+'">'+content+'</div>'+actions+'</div></div>';
   }).join('')+
-  ((S.busy && (!S.busyIn || S.busyIn === S.cur))?'<div class="mr"><div class="mav ai">A</div><div class="mwrap"><div class="mb ai"><div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div></div></div>':'')+
+  (_busyHere()?'<div class="mr"><div class="mav ai">A</div><div class="mwrap"><div class="mb ai"><div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div></div></div>':'')+
   // One earned next step after a complete answer (AMV-073). Usually nothing.
   (typeof _nextStepHTML==='function'? _nextStepHTML(msgs) : '');
 
@@ -11848,7 +11868,7 @@ function renderChatMsgs() {
   try{ if(typeof _wireAwayCard==='function') _wireAwayCard(cm); }catch(e){}
 
   cm.scrollTop=cm.scrollHeight;
-  const snd=$('snd'); if(snd) snd.disabled=S.busy;
+  try{ _syncSendButton(); }catch(e){}
 }
 
 
@@ -31870,7 +31890,7 @@ function setupKeyboard(){
       // In settings, Esc closes it and returns you to your work.
       if(S.tab==='settings' && !document.querySelector('.ovr.on, #ovr.on')){ e.preventDefault(); try{ closeSettings(); }catch(err){} return; }
       // While the AI is generating, Esc stops it (as chat apps do).
-      if(S.busy){ e.preventDefault(); try{ stopGenerating(); }catch(err){} return; }
+      if(_busyHere()){ e.preventDefault(); try{ stopGenerating(); }catch(err){} return; }
       if(!inInput){ const ta=document.getElementById('mta'); if(ta)ta.focus(); return; }
     }
     if(_mod(e)&&e.shiftKey&&(e.key==='O'||e.key==='o')){e.preventDefault();newChat();return;}

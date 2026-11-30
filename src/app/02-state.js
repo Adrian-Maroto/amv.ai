@@ -66,6 +66,11 @@ const S = new Proxy(_raw, {
     target[key]=val;
     _persist(key, val);
     _AMVState._notify(key, val);
+    /* Which chat the running answer belongs to. It starts as the chat that is
+       open when the turn begins (the turn names its own chat a moment later),
+       and is forgotten when the turn ends, so a stale name never makes one
+       chat think another is busy. */
+    if(key==='busy' && prev!==val){ target.busyIn = val ? target.cur : null; }
     if(key==='busy' && prev!==val){ try{ _onBusyChange(!!val, !!prev); }catch(e){} }
     return true;
   },
@@ -78,15 +83,22 @@ const S = new Proxy(_raw, {
    (Web Audio, no assets) and respectful - muteable, and silent on quick
    foreground replies so it never nags. */
 let _busyStartedAt=0;
+/* Is the answer being written in the chat on screen? The Send button is a Stop
+   button only there. In any other chat it stays Send, so Stop is never pressed
+   for an answer the person cannot see. */
+function _busyHere(){ return !!S.busy && (!S.busyIn || S.busyIn === S.cur); }
+function _syncSendButton(){
+  const snd=document.getElementById('snd');
+  if(!snd) return;
+  /* Never disabled: while the answer runs here it is the Stop button, and a
+     disabled Stop is a Stop nobody can press. */
+  snd.disabled=false;
+  if(_busyHere()){ snd.classList.add('stop'); snd.title=T('Stop generating'); snd.setAttribute('aria-label',T('Stop generating')); snd.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>'; }
+  else { snd.classList.remove('stop'); snd.title=T('Send'); snd.setAttribute('aria-label',T('Send message')); snd.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>'; }
+}
 function _onBusyChange(now, was){
   // swap the send button to a Stop control while generating
-  try{
-    const snd=document.getElementById('snd');
-    if(snd){
-      if(now){ snd.classList.add('stop'); snd.title=T('Stop generating'); snd.setAttribute('aria-label',T('Stop generating')); snd.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>'; }
-      else { snd.classList.remove('stop'); snd.title=T('Send'); snd.setAttribute('aria-label',T('Send message')); snd.innerHTML='<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>'; }
-    }
-  }catch(e){}
+  try{ _syncSendButton(); }catch(e){}
   if(now && !was){ _busyStartedAt=Date.now(); _showWorkingPill(true); }
   else if(!now && was){
     const took=Date.now()-_busyStartedAt;

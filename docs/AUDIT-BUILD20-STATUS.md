@@ -53,7 +53,7 @@ the next architectural step.
 
 | Row | Status |
 |---|---|
-| A01 run registry, A02 replace global busy/stop/queue, A03 worktrees, A12 parallel scheduling, A26 workspace isolation | **Open.** Contained by the refusals and turn checks above; not built. |
+| A01 run registry, A02 replace global busy/stop/queue, A03 worktrees, A12 parallel scheduling, A26 workspace isolation | **Open, contained.** Chat now knows which chat an answer belongs to (`S.busyIn`): tokens and typing dots are drawn only there, Stop appears and works only there (it had been disabled - LESSONS 688), and sending from another chat keeps the text and says where the answer is running (stop-is-pressable-and-only-where-it-runs). Two answers at once and the build registry are not built. |
 | A08 bound every Lab mode | **Done (Nov 30):** Analyze and Ask (C03/C04/C10), and Debug and Run Agents through one rule (`_labReplaceWhole`): a whole-file result replaces the editor only if the editor still holds what was sent, it was sent whole, and it is not a reply that ran out. Tested in a-run-keeps-what-it-started-in. |
 | A06 repository-aware context, A07 audit ledger and safe editing | **Partly:** large files are edited by exact find-and-replace (C10); no repository index or edit ledger. |
 | A11 long answer and interruption UX | **Partly:** L20-04/05 say when a recovered answer is partial; resume-from-offset not built. |

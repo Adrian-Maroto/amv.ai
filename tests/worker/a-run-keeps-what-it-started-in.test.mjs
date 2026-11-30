@@ -96,7 +96,12 @@ section('A streaming answer is drawn only in its own chat');
 {
   const ui = readFileSync(join(ROOT, 'src/app/05-ui-blocks.js'), 'utf8');
   ok(/if\(S\.cur !== _turnConvId\)\{\s*_setMsgsStreaming\(msgs\);/.test(ui), 'tokens for a chat that is not on screen are saved, not painted into the open chat');
-  ok(/\(S\.busy && \(!S\.busyIn \|\| S\.busyIn === S\.cur\)\)\?'<div class="mr">/.test(ui), 'and the typing dots show only in the chat that is answering');
+  ok(/\(_busyHere\(\)\?'<div class="mr">/.test(ui), 'and the typing dots show only in the chat that is answering');
+  const st = readFileSync(join(ROOT, 'src/app/02-state.js'), 'utf8');
+  const def = (st.match(/function _busyHere\(\)\{[^\n]*\}/) || [''])[0];
+  const here = (busy, busyIn, cur) => new Function('S', def + '; return _busyHere();')({ busy, busyIn, cur });
+  ok(here(true, 'A', 'A') && !here(true, 'A', 'B') && !here(false, 'A', 'A') && here(true, null, 'B'),
+     'busy "here" means busy in the chat on screen', def);
 }
 
 section('A message sent while routing is in flight stays in its chat (B20-C06)');
