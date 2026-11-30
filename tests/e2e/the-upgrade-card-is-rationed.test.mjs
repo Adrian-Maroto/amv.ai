@@ -105,10 +105,10 @@ section('A real chat answer is what counts');
     saveStr('amv_upn_answers', '0'); saveStr('amv_upn_shown', '0'); saveStr('amv_upn_next', '0');
     const orig = window._callAITurn;
     window._callAITurn = async () => { const m = getMsgs(); m.push({ r: 'a', c: 'ok' }); setMsgs(m); };
-    try { await _callAI([], {}); } finally { window._callAITurn = orig; }
+    try { await _callAI(getMsgs(), {}); } finally { window._callAITurn = orig; }
     const n = +loadStr('amv_upn_answers');
     window._callAITurn = async () => { const m = getMsgs(); m.push({ r: 'a', c: '', _error: 'x' }); setMsgs(m); };
-    try { await _callAI([], {}); } finally { window._callAITurn = orig; }
+    try { await _callAI(getMsgs(), {}); } finally { window._callAITurn = orig; }
     return { afterGood: n, afterError: +loadStr('amv_upn_answers') };
   });
   ok(r.afterGood === 1 && r.afterError === 1, 'an answer counts; a failed one does not', r);

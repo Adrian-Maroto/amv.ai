@@ -1732,7 +1732,13 @@ step('Page weight is under control', () => {
      whole-file rewrite, and a long generation says how it ended. These run on
      every save and every answer, so they belong in the page, not in a file
      fetched later. About 2KB gzipped. */
-  const CEILING = 599 * 1024;   // gzipped, which is what actually crosses the network
+  /* 599 -> 602, 2026-11-30, UP: one answer per chat, any number of chats
+     (Build 20 audit A01/A02) - each chat's turn its own record, Stop for the
+     chat on screen, a permission question waiting for its own chat - and a
+     message sent mid-answer held and sent when the answer finishes, as the
+     leading assistant's web chat does. Both run on every send in chat, so they
+     belong in the page. About 2KB gzipped. */
+  const CEILING = 602 * 1024;   // gzipped, which is what actually crosses the network
   if (wire > CEILING)
     throw new Error(`index.html and its code file are ${KB(wire)} gzipped (${KB(buf.length)} raw) - over the ${KB(CEILING)} ceiling. `
       + 'Trim it, or raise the ceiling deliberately and say why.');

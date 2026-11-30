@@ -63,9 +63,13 @@ section('Stop in chat does the same');
 {
   const r = await page.evaluate(async () => {
     window.__bridge.execs = []; window.__bridge.cancels = [];
+    /* A command in chat runs inside the turn of the chat on screen; Stop acts
+       on that chat's turn (one answer per chat, Build 20 audit A01/A02). */
+    _turnBegin(S.cur);
     const running = runBridgeTool('run_command', { command: 'npm test' });
     await new Promise(res => setTimeout(res, 200));
     stopGenerating();
+    _turnEnd(S.cur);
     const out = await Promise.race([running, new Promise(res => setTimeout(() => res('HUNG'), 5000))]);
     return { out, execs: window.__bridge.execs.slice(), cancels: window.__bridge.cancels.slice() };
   });

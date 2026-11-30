@@ -99,5 +99,50 @@ section('A question for permission waits for its own chat');
   ok(r.second === false, 'and a Stop of that chat ends the wait without asking', r);
 }
 
+section('A message sent while the chat answers waits its turn, and goes even from another chat');
+{
+  const r = await page.evaluate(async () => {
+    try { AEGIS._lastSend = 0; AEGIS._times = []; } catch (e) {}
+    newChat(); const A = S.cur;
+    document.getElementById('mta').value = 'alpha first'; sendMsg();
+    await new Promise(r => setTimeout(r, 150));
+    const before = window.__calls;
+    document.getElementById('mta').value = 'alpha second';
+    await sendMsg();
+    const queued = { box: document.getElementById('mta').value, shown: !document.getElementById('chat-q').hidden,
+      text: document.getElementById('chat-q').innerText, calls: window.__calls - before };
+    newChat(); const B = S.cur;            // go elsewhere while A finishes
+    await new Promise(r => setTimeout(r, 2600));
+    await new Promise(r => { const t = setInterval(() => { if (!S.busy) { clearInterval(t); r(); } }, 100); setTimeout(r, 8000); });
+    const a = S.convs.find(c => c.id === A).msgs, b = (S.convs.find(c => c.id === B) || { msgs: [] }).msgs;
+    return { queued, users: a.filter(m => m.r === 'u').map(m => m.d || m.c), answers: a.filter(m => m.r === 'a').length, bLen: b.length, left: (_chatQ.get(A) || []).length };
+  });
+  ok(r.queued.box === '' && r.queued.shown && /Sends when this answer finishes/.test(r.queued.text) && /alpha second/.test(r.queued.text),
+     'it leaves the box and shows as waiting', r.queued);
+  ok(r.queued.calls === 0, 'nothing is sent while the answer is still being written', r.queued.calls);
+  ok(r.users.length === 2 && /alpha second/.test(String(r.users[1])), 'once the answer finished it went, in its own chat', r.users);
+  ok(r.answers === 2 && r.bLen === 0 && r.left === 0, 'and was answered there, with the chat on screen untouched', r);
+}
+
+section('After a Stop, a waiting message is not sent - it comes back to the box');
+{
+  const r = await page.evaluate(async () => {
+    try { AEGIS._lastSend = 0; AEGIS._times = []; } catch (e) {}
+    newChat(); const A = S.cur;
+    document.getElementById('mta').value = 'alpha one'; sendMsg();
+    await new Promise(r => setTimeout(r, 150));
+    document.getElementById('mta').value = 'alpha changed my mind';
+    await sendMsg();
+    const calls = window.__calls;
+    stopGenerating();
+    await new Promise(r => { const t = setInterval(() => { if (!S.busy) { clearInterval(t); r(); } }, 100); setTimeout(r, 6000); });
+    await new Promise(r => setTimeout(r, 300));
+    const a = S.convs.find(c => c.id === A).msgs;
+    return { box: document.getElementById('mta').value, extra: window.__calls - calls, users: a.filter(m => m.r === 'u').length, hidden: document.getElementById('chat-q').hidden };
+  });
+  ok(r.extra === 0 && r.users === 1, 'nothing more was sent', r);
+  ok(/alpha changed my mind/.test(r.box) && r.hidden, 'and the words are back in the box', r);
+}
+
 ok(errors.length === 0, 'no console errors', errors.slice(0, 3).join(' | '));
 report(); await app.close(); done();

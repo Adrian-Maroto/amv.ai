@@ -3284,7 +3284,12 @@ function _turnsSync(){
   try{ _syncSendButton(); }catch(e){}
 }
 function _turnBegin(cid){ const t = _turnOf(cid); _turnsSync(); return t; }
-function _turnEnd(cid){ _TURNS.delete(_turnKey(cid)); _turnsSync(); }
+function _turnEnd(cid){
+  const k = _turnKey(cid), t = _TURNS.get(k);
+  _TURNS.delete(k); _turnsSync();
+  /* A message sent while it answered goes now (_chatQDrain, 05-ui-blocks.js). */
+  if(t){ const stopped = !!t.stopped; setTimeout(() => { try{ if(typeof _chatQDrain === 'function') _chatQDrain(cid, stopped); }catch(e){ console.warn('[AMV] a queued message could not be sent', e); } }, 0); }
+}
 /* Every turn, stopped: signing out, or anything else that must leave nothing
    running. Each is named to the server like a Stop, then cut. */
 function _turnsStopAll(){
@@ -9453,15 +9458,70 @@ async function _readLongMessage(text){
 }
 try{ window._readLongMessage=_readLongMessage; window._longParts=_longParts; }catch(e){}
 
+/* A MESSAGE SENT WHILE THE CHAT IS ANSWERING WAITS ITS TURN (Nov 30).
+
+   The leading assistant's web chat takes a message sent mid-answer and holds
+   it for when the answer finishes (its "queue"), rather than ignoring it; AMV
+   ignored it, leaving the words in the box as if they had gone. Now it is
+   held per chat, shown above the box with a way to take it back, and sent the
+   moment that chat's answer finishes - even if the person has gone to another
+   chat meanwhile. A Stop is a change of course, so after one nothing queued is
+   sent: it goes back into the box, to be sent or changed. A message with an
+   attachment is not queued; it stays in the box, as before. */
+const _chatQ = new Map();   // chat id -> [text, ...]
+function _chatQOf(cid){ const k = _turnKey(cid); if(!_chatQ.has(k)) _chatQ.set(k, []); return _chatQ.get(k); }
+function _chatQRender(){
+  const host = $('chat-q'); if(!host) return;
+  const q = _chatQ.get(_turnKey(S.cur)) || [];
+  if(!q.length){ host.hidden = true; host.innerHTML = ''; return; }
+  host.hidden = false;
+  host.innerHTML = '<div class="dvq-head"><span class="dvq-w">' + escH(T('Sends when this answer finishes')) + '</span></div>'
+    + q.map((t, i) => '<div class="dvq-item"><span class="dvq-t">' + escH(t) + '</span>'
+      + '<button class="dvq-x" data-chq="' + i + '" type="button" aria-label="' + escH(T('Remove this queued message')) + '">\u2715</button></div>').join('');
+  host.querySelectorAll('[data-chq]').forEach(b => on(b, 'click', () => {
+    const list = _chatQ.get(_turnKey(S.cur)) || []; const i = +b.dataset.chq;
+    if(i >= 0 && i < list.length){ list.splice(i, 1); _chatQRender(); }
+  }));
+}
+/* Called when a chat's turn ends (_turnEnd, 02-state.js). */
+function _chatQDrain(cid, stopped){
+  const k = _turnKey(cid), q = _chatQ.get(k);
+  if(!q || !q.length || _TURNS.has(k)) return;
+  if(stopped){
+    if(S.cur === cid){
+      const ta = $('mta');
+      if(ta){ ta.value = q.join('\n\n') + (ta.value.trim() ? '\n\n' + ta.value : ''); try{ fitChatComposer(ta); }catch(e){} }
+      _chatQ.delete(k); _chatQRender();
+    }
+    return;
+  }
+  const next = q.shift(); if(!q.length) _chatQ.delete(k);
+  _chatQRender();
+  sendMsg({ _queued: { text: next, conv: cid } });
+}
 async function sendMsg(_opts) {
   _opts = _opts || {};
-  const ta=$('mta');
+  const _qd = _opts._queued || null;
+  /* A queued message is sent into its own chat, which may not be on screen -
+     so it does not read or clear the box. */
+  const ta = _qd ? { value: _qd.text, style: {} } : $('mta');
   if(!ta) return;
+  if(_qd && (_TURNS.has(_turnKey(_qd.conv)) || !(S.convs||[]).some(c => c && c.id === _qd.conv))) return;
   /* One answer at a time in a chat; another chat answers alongside it
-     (_TURNS, 02-state.js). What was typed stays in the box. */
-  if(_busyHere() && !_opts._continueTools) return;
+     (_TURNS, 02-state.js). Sent here meanwhile, it waits its turn. */
+  if(!_qd && _busyHere() && !_opts._continueTools){
+    const t = ta.value.trim();
+    if(t && !S.att){
+      _chatQOf(S.cur).push(t);
+      ta.value = ''; try{ fitChatComposer(ta); }catch(e){}
+      try{ clearTimeout(_draftTimer); }catch(e){}
+      try{ _draftClear(); }catch(e){}
+      _chatQRender();
+    }
+    return;
+  }
   const txt = _opts._continueTools ? '' : ta.value.trim();
-  const att = _opts._continueTools ? null : S.att;
+  const att = (_opts._continueTools || _qd) ? null : S.att;
   /* A new request: a shopping trip approved for the last one ends here
      (shopping.js, build 16 audit AG-04). Continuing a tool round is the same
      request. */
@@ -9493,10 +9553,12 @@ async function sendMsg(_opts) {
   /* Sent, so there is nothing left to recover. Cleared before the box is, so a
      failure between the two cannot leave a draft of a message that already
      went. */
-  try{ clearTimeout(_draftTimer); }catch(e){}
-  _draftClear();
-  ta.value=''; ta.style.height='auto'; S.att=null;
-  const ab2=$('ab2'); if(ab2) ab2.style.display='none';
+  if(!_qd){
+    try{ clearTimeout(_draftTimer); }catch(e){}
+    _draftClear();
+    ta.value=''; ta.style.height='auto'; S.att=null;
+    const ab2=$('ab2'); if(ab2) ab2.style.display='none';
+  }
   /* Kept for next time, unless this chat is temporary. Not awaited: the
      message does not wait on the shelf. */
   if(att){ _libKeep(att).catch(()=>{}); }
@@ -9505,7 +9567,7 @@ async function sendMsg(_opts) {
      audit B20-C06). Routing and reading a long message both wait; a person
      who switched chats meanwhile had their message - and the answer - land in
      the chat they switched TO. Everything below writes to this one. */
-  const _sentIn = S.cur;
+  const _sentIn = _qd ? _qd.conv : S.cur;
   const _ownConv = () => (_sentIn && (S.convs||[]).find(c => c && c.id === _sentIn)) || getCurConv();
   const _ownMsgs = () => { const c = _ownConv(); if(!c) return getMsgs(); if(!Array.isArray(c.msgs)) c.msgs = []; return c.msgs; };
   // ── Unified intent router: do ANYTHING from chat ──
@@ -10744,6 +10806,8 @@ function renderChatView() {
         '<button type="button" class="cv-plan-up" data-stab="plans">'+escH(T('Upgrade'))+'</button></div>'+
       '<div id="cm" data-no-i18n></div>'+
       '<div id="cia">'+
+        /* What was sent while this chat was answering (_chatQ). */
+        '<div id="chat-q" class="dvq" hidden aria-live="polite"></div>'+
         '<div id="cib">'+
           '<div id="ab2"><div id="ac"></div></div>'+
           '<textarea id="mta" data-i18n-ph placeholder="Ask anything" aria-label="'+escH(T('Message AMV'))+'" rows="1"></textarea>'+
@@ -11978,6 +12042,7 @@ function renderChatMsgs() {
 
   cm.scrollTop=cm.scrollHeight;
   try{ _syncSendButton(); }catch(e){}
+  try{ _chatQRender(); }catch(e){}
 }
 
 

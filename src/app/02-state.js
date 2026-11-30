@@ -103,7 +103,12 @@ function _turnsSync(){
   try{ _syncSendButton(); }catch(e){}
 }
 function _turnBegin(cid){ const t = _turnOf(cid); _turnsSync(); return t; }
-function _turnEnd(cid){ _TURNS.delete(_turnKey(cid)); _turnsSync(); }
+function _turnEnd(cid){
+  const k = _turnKey(cid), t = _TURNS.get(k);
+  _TURNS.delete(k); _turnsSync();
+  /* A message sent while it answered goes now (_chatQDrain, 05-ui-blocks.js). */
+  if(t){ const stopped = !!t.stopped; setTimeout(() => { try{ if(typeof _chatQDrain === 'function') _chatQDrain(cid, stopped); }catch(e){ console.warn('[AMV] a queued message could not be sent', e); } }, 0); }
+}
 /* Every turn, stopped: signing out, or anything else that must leave nothing
    running. Each is named to the server like a Stop, then cut. */
 function _turnsStopAll(){
