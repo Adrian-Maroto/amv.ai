@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="amv-build" content="3cb18a58c76f9502">
+<meta name="amv-build" content="9f5cbedb66069c27">
 <!-- shell note 1: THE BACKEND THIS COPY OF THE APP TALKS TO - docs/THE-PAGE-SHELL.md -->
 <meta name="amv-api-base" content="https://amv.homes/api"><!-- BUILD:APIBASE -->
 <!-- shell note 2: SECURITY HEADERS - docs/THE-PAGE-SHELL.md -->
@@ -10831,6 +10831,11 @@ background:none; border:0; border-radius:var(--r-sm); color:var(--accent); font:
 :is(#vc,#set-modal) .hc-st-at{ margin:var(--sp-2) 0 0; font-size:var(--t-xs); color:var(--mu); }
 .ts ul{ margin:var(--sp-1) 0 var(--sp-2); padding-left:var(--sp-5); }
 .ts li{ margin:2px 0; }
+@media (max-width:640px){
+#app .cj .cj-card-d{ -webkit-line-clamp:2; min-height:calc(2em * 1.55); }
+#app .cj .cj-jobs{ row-gap:var(--sp-3); }
+#app .cj .cj-jobs-top{ margin-top:0; row-gap:var(--sp-2); }
+}
 </style>
 <!-- BUILD:CSS:END -->
 <script>

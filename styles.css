@@ -18435,3 +18435,18 @@ input{text-overflow:ellipsis}
    harder to scan than eight short lines. Spacing from the type scale. */
 .ts ul{ margin:var(--sp-1) 0 var(--sp-2); padding-left:var(--sp-5); }
 .ts li{ margin:2px 0; }
+
+/* LAYER A431 - Crew above the fold on a phone (Nov 30, Build 20 audit A16).
+   At 390x844 the first job started at 644px and ended at 826, under the bottom
+   bar at 793, so a phone showed no complete job before scrolling. Each card's
+   description is held to two lines, and the gaps between the heading, the
+   country, the note, the search and the categories come down to one step of
+   the spacing scale. Every control keeps its own row and its 44px - the
+   country button's row is what stops the jobs moving when its name arrives,
+   and a link folded into the sentence would have had to be 44px tall anyway.
+   Desktop unchanged. */
+@media (max-width:640px){
+  #app .cj .cj-card-d{ -webkit-line-clamp:2; min-height:calc(2em * 1.55); }
+  #app .cj .cj-jobs{ row-gap:var(--sp-3); }
+  #app .cj .cj-jobs-top{ margin-top:0; row-gap:var(--sp-2); }
+}

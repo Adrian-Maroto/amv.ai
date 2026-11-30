@@ -58,7 +58,8 @@ the next architectural step.
 | A06 repository-aware context, A07 audit ledger and safe editing | **Partly:** large files are edited by exact find-and-replace (C10); no repository index or edit ledger. |
 | A11 long answer and interruption UX | **Partly:** L20-04/05 say when a recovered answer is partial; resume-from-offset not built. |
 | A28 broad quality suite | **Partly:** Q01 fixed; 14 cases remain a smoke test, not a benchmark. |
-| A14 Integrations list length, A15 navigation long tasks, A16 Crew above the fold, A17 scroll/focus/keyboard | **Open** (measured by the audit; not changed here). |
+| A16 Crew above the fold | **Done (Nov 30):** at 390x844 the first job ran from 644 to 826px, under the bottom bar at 793; card descriptions now hold to two lines on a phone and the gaps above the list are one spacing step, so the first job is whole on screen (608-768) with every control still 44px. crew-shows-a-job-before-you-scroll measures it at 390x844 and 412x915, and fails without the change. |
+| A14 Integrations list length, A15 navigation long tasks, A17 scroll/focus/keyboard | **Open** (measured by the audit; not changed here). |
 | A22 dependency-complete release tests | **Done in CI:** the auditor's 8 unsuccessful suites needed PostgreSQL, bubblewrap and the release toolchain; the gate here runs all of them (`npm run check` SHIPPABLE). |
 | A30 five production bindings, A31 connected services, A32 budgeted model key, A33 observability, A18 real devices, A24/A25 real capacity | **Owner / environment:** need accounts, keys or devices. |
 | A34 prior 324-item closure | Tracked in AUDIT-BUILD16..19-STATUS.md; the 324 rows were "not individually re-certified" by the audit and are not re-certified here either. |
