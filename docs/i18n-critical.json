@@ -856,6 +856,25 @@
    "ko": "f80a03890a3d",
    "ta": "1a73543a8ca4"
   },
+  "Download your data from the assistant you used before (it is under its settings, usually Data controls or Privacy). Then choose the .zip it sends you, or the conversations.json inside it. The file is read on this device.": {
+   "es": "34577b2d0dba",
+   "zh": "1d34804c9f2c",
+   "hi": "6f08fdfbbb07",
+   "ar": "209541a07c24",
+   "pt": "59e0ebf715fd",
+   "fr": "698c34615e12",
+   "de": "504cd98c3ab6",
+   "ja": "7fe83839d82c",
+   "ru": "6c8a2daa82e0",
+   "id": "2912f5481d60",
+   "bn": "ab04959ed2ed",
+   "ur": "fa0adc9967d7",
+   "tr": "6445d67388a9",
+   "vi": "9e94056bd09d",
+   "it": "b8b990a4ab35",
+   "ko": "1b5010db1779",
+   "ta": "7180c87b2435"
+  },
   "Draft a refund request": {
    "es": "489c984dd90e",
    "zh": "fd924d10f5d1",
@@ -2547,6 +2566,25 @@
    "ko": "7db97c82fed4",
    "ta": "e8c1d62f39ef"
   },
+  "That file is password-protected. Unzip it on your device and choose conversations.json.": {
+   "es": "55987c2a3f6b",
+   "zh": "20677adb6b9e",
+   "hi": "1d7df9a536f5",
+   "ar": "823c39c053c6",
+   "pt": "9b7d8ea592a9",
+   "fr": "f648b2955f65",
+   "de": "b8c79cf6b122",
+   "ja": "57a65726878d",
+   "ru": "21c6adcc59d5",
+   "id": "3e5833af170b",
+   "bn": "39eb742d0968",
+   "ur": "d89b4c139392",
+   "tr": "e283002067b5",
+   "vi": "8440385e9616",
+   "it": "87e8922bf688",
+   "ko": "5d671a12184c",
+   "ta": "b0c7702165dc"
+  },
   "That passkey did not create an account.": {
    "es": "7ddacbba09ce",
    "zh": "c1a8df1e600b",
@@ -2584,6 +2622,25 @@
    "it": "e3f9792b1938",
    "ko": "e6781741f0a4",
    "ta": "959aea5f2d0d"
+  },
+  "The instructions contain something that looks like a key, password or card number. Take it out first: instructions are sent with every message.": {
+   "es": "92033fb03ba3",
+   "zh": "3071a5541eb8",
+   "hi": "3869e9fc6f87",
+   "ar": "bd895d3ebcf6",
+   "pt": "314e3427c55b",
+   "fr": "7cb17f3cbed4",
+   "de": "834f25ed4161",
+   "ja": "ff693a43b02c",
+   "ru": "51217995a919",
+   "id": "d73b38ba22c4",
+   "bn": "e2fa9b588103",
+   "ur": "33214c23dbc4",
+   "tr": "ce3400472d7a",
+   "vi": "d1a279f88f00",
+   "it": "4dcda5fc6585",
+   "ko": "fc2bacff47ba",
+   "ta": "de0ac7b262bf"
   },
   "The last charge was more than 14 days ago.": {
    "es": "dcb52a2e50a7",

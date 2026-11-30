@@ -85,8 +85,15 @@ section('The files fetched on demand are held to the same account');
   const all = files.map(f => readFileSync(join(dir, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')).join('\n');
   const n = (re) => (all.match(re) || []).length;
   ok(files.length >= 25, 'there are files to read - an empty folder would pass everything below', files.length);
-  const LAZY = { 'innerHTML assignments': [CEILING['innerHTML assignments'][0], 240], 'insertAdjacentHTML calls': [CEILING['insertAdjacentHTML calls'][0], 3], 'outerHTML assignments': [CEILING['outerHTML assignments'][0], 3] };
-  /* insertAdjacentHTML 3 (Nov 25): Jobs & careers puts the employers after
+  const LAZY = { 'innerHTML assignments': [CEILING['innerHTML assignments'][0], 244], 'insertAdjacentHTML calls': [CEILING['insertAdjacentHTML calls'][0], 3], 'outerHTML assignments': [CEILING['outerHTML assignments'][0], 3] };
+  /* innerHTML 244 (Nov 30): up four - the two import dialogs, an assistant
+     from another app (assistant-import.js) and chats from another
+     assistant's export (history-import.js), each one write for its dialog
+     shell and one for its review step. Every label goes through escH; what
+     came from the paste or the file (names, instructions, titles, notes) is
+     set as .value or .textContent after the write, never as markup - the
+     suites for both drive a hostile name through and count the elements.
+     insertAdjacentHTML 3 (Nov 25): Jobs & careers puts the employers after
      the app cards (country-catalog.js), so the job sites lead - the same
      row markup as the other two, every name and site through escH.
      innerHTML 240 (Nov 29, last): up one - Settings' list of which emails
