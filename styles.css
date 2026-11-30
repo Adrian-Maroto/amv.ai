@@ -18450,3 +18450,13 @@ input{text-overflow:ellipsis}
   #app .cj .cj-jobs{ row-gap:var(--sp-3); }
   #app .cj .cj-jobs-top{ margin-top:0; row-gap:var(--sp-2); }
 }
+
+/* LAYER A432 - bringing an assistant from another app (Nov 30). The link in
+   New project sits on the left like the sentence above it; the form reuses the
+   dialog's fields; an error is in the danger colour and a list of files is a
+   plain list. */
+.ws-import-link{ margin-left:0; padding:0; min-height:44px; }
+.ai-err{ margin:0; color:var(--red); font-size:var(--t-sm); }
+.ai-err[hidden]{ display:none; }
+.ai-files ul{ margin:var(--sp-1) 0 0; padding-left:var(--sp-5); font-size:var(--t-sm); color:var(--mu); }
+#ai-bg .af[hidden]{ display:none; }

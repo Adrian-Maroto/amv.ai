@@ -17281,6 +17281,22 @@ function _memIOLoad(){
   return _memIOP;
 }
 try{ window._memIOLoad = _memIOLoad; }catch(e){}
+/* Bringing an assistant from another app lives in assistant-import.js,
+   fetched when first opened. */
+let _asstImportP = null;
+function _asstImportLoad(){
+  if(typeof window._asstImportOpen === 'function') return Promise.resolve(true);
+  if(!_asstImportP) _asstImportP = new Promise(res => {
+    const sc = document.createElement('script');
+    sc.src = 'assistant-import.js';
+    sc.onload = () => res(typeof window._asstImportOpen === 'function');
+    sc.onerror = () => { _asstImportP = null; sc.remove(); res(false); };
+    document.head.appendChild(sc);
+  }).then(ok => { if(!ok) toast(T('That could not be loaded. Check your connection and try again.'), 'error', 6000); return ok; });
+  return _asstImportP;
+}
+function openAssistantImport(){ _asstImportLoad().then(ok => { if(ok) window._asstImportOpen(); }); }
+try{ window.openAssistantImport = openAssistantImport; }catch(e){}
 /* The API keys pane lives in api-keys.js, fetched when it is first opened. */
 let _apiKeysP = null;
 function _apiKeysLoad(){
@@ -17842,6 +17858,8 @@ function createWorkspaceModal(){
       '<button class="oc" data-dact="closeOvr" aria-label="Close">×</button>'+
       '<h2 style="margin-bottom:4px">New project</h2>'+
       '<p class="ob-sub">Chats in a project share its instructions, files and memory.</p>'+
+      /* A custom assistant made somewhere else comes in from here. */
+      '<p class="ob-sub"><button type="button" class="mc-sec-link ws-import-link" id="ws-import">'+escH(T('Bring an assistant from another app'))+'</button></p>'+
       '<div class="af">'+
         '<div><label class="lbl">Name</label><input type="text" id="ws-name" placeholder="e.g. Research Project"></div>'+
         '<div><label class="lbl">Description</label><input type="text" id="ws-desc" placeholder="What is this project for?"></div>'+
@@ -17855,6 +17873,7 @@ function createWorkspaceModal(){
     on(b,'click',()=>{ selIcon=b.dataset.ic; document.querySelectorAll('.ws-ic-btn').forEach(x=>x.style.borderColor=x===b?'var(--indigo)':''); });
   });
   onBackdrop($('ws-bg'),closeOvr);
+  on($('ws-import'),'click',()=>openAssistantImport());
   on($('ws-create'),'click',()=>{
     const n=$('ws-name')?.value.trim(),d=$('ws-desc')?.value.trim();
     if(!n){toast('Name required','error');return;}

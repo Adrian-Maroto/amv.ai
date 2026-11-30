@@ -227,6 +227,8 @@ function emitSandbox() {
   writeFileSync('credit.js', readFileSync('src/billing/credit.js'));
   /* Memory import and export, fetched when somebody opens either. */
   writeFileSync('memory-io.js', readFileSync('src/memory/memory-io.js'));
+  /* Bringing an assistant from another app, fetched when somebody opens it. */
+  writeFileSync('assistant-import.js', readFileSync('src/assistant/assistant-import.js'));
   /* The skill editor and plugins, fetched when Skills is drawn or a plugin is installed. */
   writeFileSync('skills.js', readFileSync('src/skills/skills.js'));
   /* Editing a project together, fetched when a team member opens a project or the team page. */
@@ -1294,6 +1296,7 @@ const PUBLISH = [
   'market-sell.js',        // the marketplace sell form, fetched when somebody opens Sell
   'credit.js',             // extra usage packs, fetched at a limit or from Billing
   'memory-io.js',          // memory import and export, fetched when either is opened
+  'assistant-import.js',   // bringing an assistant from another app, fetched when it is opened
   'skills.js',             // skill editor + plugins: fetched when Skills is drawn or a plugin is installed
   'team-projects.js',      // projects a team edits together: fetched by team members
   'api-keys.js',           // the API keys pane and its docs, fetched when it is opened
