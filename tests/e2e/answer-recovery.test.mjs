@@ -14,7 +14,7 @@ section('A stalled stream recovers the finished answer instead of failing');
 const recovered = await page.evaluate(async (full) => {
   window.__amvStreamIdleMs = 250;
   AMV_API.base = 'https://amv-stub.workers.dev'; AMV_API.token = 'tok';
-  S.busy = false;
+  (_TURNS.clear(), S.busy = false);
   let askedResume = 0;
   window.fetch = async (u) => {
     if (String(u).includes('/v1/resume')) {
@@ -45,7 +45,7 @@ section('The turn carries an id the server can park the answer under');
 const sentId = await page.evaluate(async () => {
   let seen = null;
   window.__amvStreamIdleMs = 250;
-  S.busy = false; newChat();
+  (_TURNS.clear(), S.busy = false); newChat();
   window.fetch = async (u, o) => {
     if (String(u).includes('/v1/resume')) return { ok: true, status: 200, headers: new Headers(), json: async () => ({ ok: false }) };
     seen = (o && o.headers && o.headers['X-AMV-Request-Id']) || null;
@@ -74,7 +74,7 @@ ok(partial.recovered === false, 'not claimed as recovered when nothing was');
 section('Recovery failing never becomes the error the user sees');
 const resilient = await page.evaluate(async () => {
   window.__amvStreamIdleMs = 250;
-  S.busy = false; newChat();
+  (_TURNS.clear(), S.busy = false); newChat();
   window.fetch = async (u) => {
     if (String(u).includes('/v1/resume')) throw new TypeError('Failed to fetch');
     return { ok: true, status: 200, headers: new Headers({ 'content-type': 'text/event-stream' }),
@@ -113,7 +113,7 @@ section('A stream that is cut and closed says so, instead of looking finished');
   const run = (body) => page.evaluate(async (b) => {
     window.__amvStreamIdleMs = 8000;            // long, so nothing here is a stall
     AMV_API.base = 'https://amv-stub.workers.dev'; AMV_API.token = 'tok';
-    S.busy = false; setMsgs([]);
+    (_TURNS.clear(), S.busy = false); setMsgs([]);
     /* Three sends in a row from one page trips AMV's own send-rate guard, and
        "Slow down a moment before sending again" is not the stream under test.
        Cleared between cases so each one measures the stream it was given. */

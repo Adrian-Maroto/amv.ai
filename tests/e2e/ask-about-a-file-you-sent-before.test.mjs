@@ -114,7 +114,7 @@ section('Through the real send path, the passage reaches the model');
   const r = await page.evaluate(async () => {
     window.__amvStreamIdleMs = 250;
     AMV_API.base = 'https://amv-stub.workers.dev'; AMV_API.token = 'tok';
-    S.busy = false; newChat();
+    (_TURNS.clear(), S.busy = false); newChat();
     const bodies = [];
     const sse = (evs) => ({ ok: true, status: 200, headers: new Headers({ 'content-type': 'text/event-stream' }),
       body: new ReadableStream({ start(c) { for (const e of evs) c.enqueue(new TextEncoder().encode('event: ' + e.type + '\ndata: ' + JSON.stringify(e) + '\n\n')); c.close(); } }) });

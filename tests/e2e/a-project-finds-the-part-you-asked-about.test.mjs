@@ -148,7 +148,7 @@ section('The real send path carries the passages to the model');
   const sys = await page.evaluate(async () => {
     window.__amvStreamIdleMs = 250;
     AMV_API.base = 'https://amv-stub.workers.dev'; AMV_API.token = 'tok';
-    S.busy = false;
+    (_TURNS.clear(), S.busy = false);
     const bodies = [];
     window.fetch = async (u, o) => {
       if (o && typeof o.body === 'string') bodies.push(o.body);

@@ -47,8 +47,9 @@ section('In the chat that is answering, Stop is a button that works');
   ok(await page.evaluate(a => S.cur === a, A), 'and the chat stays where it was', '');
 }
 
-section('In another chat, the button is Send and never stops the hidden answer');
+section('Another chat answers at the same time, and Stop stops only its own');
 {
+  /* Build 20 audit A01/A02: one answer per chat, any number of chats. */
   await hang();
   const A = await page.evaluate(async () => { newChat(); document.getElementById('mta').value = 'first'; sendMsg(); await new Promise(r => setTimeout(r, 300)); return S.cur; });
   await page.evaluate(async () => { newChat(); await new Promise(r => setTimeout(r, 200)); });
@@ -58,28 +59,30 @@ section('In another chat, the button is Send and never stops the hidden answer')
   await page.fill('#mta', 'second');
   await page.click('#snd', { timeout: 3000 });
   await page.waitForTimeout(400);
-  const r = await page.evaluate(a => ({
-    busy: S.busy, busyIn: S.busyIn === a, typed: document.getElementById('mta').value,
-    msgs: (getMsgs() || []).length, calls: window.__calls,
-    toast: [...document.querySelectorAll('#toast-wrap .toast')].map(t => t.textContent).join(' | '),
-  }), A);
-  ok(r.busy === true && r.busyIn, 'the answer in the first chat is still running', JSON.stringify(r));
-  ok(r.calls === 1, 'nothing new was sent', r.calls);
-  ok(r.typed === 'second' && r.msgs === 0, 'what was typed stays in the box', r.typed);
-  ok(/still answering in another chat/.test(r.toast), 'and the person is told why', r.toast);
-
-  await page.click('#toast-wrap .toast-btn', { timeout: 3000 });
-  await page.waitForTimeout(200);
-  ok(await page.evaluate(a => S.cur === a, A), 'Go to it opens the chat that is answering', '');
+  const r = await page.evaluate(a => ({ B: S.cur, turns: [..._TURNS.keys()], hasA: _TURNS.has(a), hasB: _TURNS.has(S.cur),
+    calls: window.__calls, typed: document.getElementById('mta').value, msgs: (getMsgs() || []).length }), A);
+  ok(r.calls === 2, 'the second chat sends its own request', r.calls);
+  ok(r.hasA && r.hasB && r.turns.length === 2, 'and both chats are answering at once', JSON.stringify(r));
+  ok(r.typed === '' && r.msgs >= 1, 'the message left the box and is in the second chat', r.typed);
   const b2 = await button();
-  ok(b2.stop, 'where the button is Stop again', JSON.stringify(b2));
-  await page.evaluate(() => stopGenerating());
+  ok(b2.stop, 'here the button is now Stop, for this chat', JSON.stringify(b2));
+
+  await page.click('#snd', { timeout: 3000 });
+  await page.waitForFunction(a => !_TURNS.has(S.cur), A, { timeout: 5000 }).catch(() => {});
+  const s2 = await page.evaluate(a => ({ hasA: _TURNS.has(a), hasB: _TURNS.has(S.cur), busy: S.busy }), A);
+  ok(!s2.hasB, 'Stop ends the answer in this chat', JSON.stringify(s2));
+  ok(s2.hasA && s2.busy === true, 'and the first chat is still answering', JSON.stringify(s2));
+
+  await page.evaluate(a => loadConv(a), A);
+  await page.waitForTimeout(200);
+  ok((await button()).stop, 'in the first chat the button is Stop', '');
+  await page.click('#snd', { timeout: 3000 });
   await page.waitForFunction(() => !S.busy, null, { timeout: 5000 }).catch(() => {});
 }
 
 section('When the answer ends, it no longer belongs to any chat');
 {
-  ok(await page.evaluate(() => S.busy === false && S.busyIn == null), 'busy and its chat are cleared together', '');
+  ok(await page.evaluate(() => S.busy === false && _TURNS.size === 0), 'no chat is answering, and nothing says otherwise', '');
   ok((await button()).stop === false, 'and the button is Send', '');
 }
 

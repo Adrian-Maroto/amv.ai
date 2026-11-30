@@ -2211,6 +2211,9 @@ const _S_SIGNOUT_KEEP = [
 try{ window._S_SIGNOUT_KEEP=_S_SIGNOUT_KEEP; }catch(e){}
 function _wipeAccountState(){
   try{ _SESSIONS.length = 0; }catch(e){ try{ _SESSIONS=[]; }catch(e2){} }
+  /* An answer still being written for the account that is leaving stops
+     now - named to the server like a Stop - and none is left in the map. */
+  try{ _turnsStopAll(); }catch(e){ console.warn('[AMV] could not stop running answers', e); }
   /* The Python sandbox: the job running for the account that is leaving, the
      ones queued behind it, and the interpreter warmed for its next one.
      (AMV-AUD-016) */
@@ -2224,7 +2227,7 @@ function _wipeAccountState(){
     _resetToolState('studio'); _STUDIO.sessId=null;
   }catch(e){}
   try{
-    S.memory=[]; S.convs=[]; S.cur=null; S.busyIn=null; S.att=null; _CONV_SHELF=[];
+    S.memory=[]; S.convs=[]; S.cur=null; S.att=null; _CONV_SHELF=[];
     /* A shopping trip approved by the account that is leaving is not this one's. */
     try{ if(window.amvShop) window.amvShop.reset(); }catch(e){}
     try{ _libForget(); }catch(e){}

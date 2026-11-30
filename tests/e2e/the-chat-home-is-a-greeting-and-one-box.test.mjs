@@ -133,9 +133,9 @@ for (const [vw, vh, label] of [[1440, 900, 'desktop'], [390, 844, 'phone']]) {
     await page.fill('#mta', '');
     await page.evaluate(() => fitChatComposer(document.getElementById('mta')));
     ok(await page.evaluate(() => !document.getElementById('cib').classList.contains('cib-tall')), 'emptied: back to one line');
-    await page.evaluate(() => { S.busy = true; document.getElementById('snd').classList.add('stop'); });
+    await page.evaluate(() => { _turnBegin(S.cur); document.getElementById('snd').classList.add('stop'); });
     ok(!!(await visible('#snd')) && !(await visible('#voicemode-btn')), 'while AMV answers, the round button is stop');
-    await page.evaluate(() => { S.busy = false; document.getElementById('snd').classList.remove('stop'); });
+    await page.evaluate(() => { (_TURNS.clear(), S.busy = false); document.getElementById('snd').classList.remove('stop'); });
   }
 
   section(label + ': the "+" opens upload and Research');

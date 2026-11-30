@@ -31,8 +31,8 @@ await page.evaluate(() => {
 
 const turn = (o) => page.evaluate(async (o) => {
   window.__calls = []; window.__shift = 0; window.__away = false;
-  S.busy = true; _doneMailStart('chat');
-  window.__shift = o.ms; window.__away = !!o.away; S.busy = false;
+  _turnBegin(S.cur); _doneMailStart('chat');
+  window.__shift = o.ms; window.__away = !!o.away; (_TURNS.clear(), S.busy = false);
   _doneMailFinish({ stopped: !!o.stopped, failed: !!o.failed });
   return window.__calls.filter(c => !c.probe);
 }, o);
@@ -42,7 +42,7 @@ section('It asks once, while a long answer is still running');
   /* A conversation on screen, so the message box is docked at the bottom -
      where a prompt pinned near the bottom used to cover it. */
   await page.evaluate(() => { const m = getMsgs(); for (let i = 0; i < 4; i++) { m.push({ r: 'u', c: 'Q' + i }); m.push({ r: 'a', c: 'A long answer. '.repeat(40) }); } setMsgs(m); renderChatMsgs(); });
-  await page.evaluate(() => { S.busy = true; _doneMailStart('chat'); });
+  await page.evaluate(() => { _turnBegin(S.cur); _doneMailStart('chat'); });
   const early = await page.evaluate(() => !!document.getElementById('done-ask'));
   ok(!early, 'not the moment something starts', early);
   await page.waitForSelector('#done-ask', { timeout: 16000 });
@@ -61,7 +61,7 @@ section('Yes is checked with the server before it is promised');
     window.__calls = [];
     document.getElementById('done-ask-yes').click();
     await new Promise(r => setTimeout(r, 150));
-    S.busy = false; _doneMailFinish({});
+    (_TURNS.clear(), S.busy = false); _doneMailFinish({});
     return { probe: window.__calls.some(c => c.probe), pref: loadStr('amv_done_mail'), gone: !document.getElementById('done-ask') };
   });
   ok(r.probe && r.pref === '1' && r.gone, 'asked the server, saved the yes, and closed', r);
@@ -130,7 +130,7 @@ section('No is final until Settings says otherwise, and Settings works both ways
   ok(r.present && r.checked === false, 'Settings -> Account has the switch, off after a No', r);
   ok(r.onPref === '1' && r.probed && r.offPref === '0', 'on (after asking the server) and off again', r);
   ok(r.refusedPref === '0' && r.refusedChecked === false && /cannot send email/i.test(r.say), 'and where this AMV cannot send email, it stays off and says why', r);
-  const asked = await page.evaluate(async () => { saveStr('amv_done_mail', '0'); S.busy = true; _doneMailStart('chat'); await new Promise(r => setTimeout(r, 13000)); const a = !!document.getElementById('done-ask'); S.busy = false; _doneMailFinish({}); return a; });
+  const asked = await page.evaluate(async () => { saveStr('amv_done_mail', '0'); _turnBegin(S.cur); _doneMailStart('chat'); await new Promise(r => setTimeout(r, 13000)); const a = !!document.getElementById('done-ask'); (_TURNS.clear(), S.busy = false); _doneMailFinish({}); return a; });
   ok(!asked, 'after a No it does not ask again', asked);
 }
 

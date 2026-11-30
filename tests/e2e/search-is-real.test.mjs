@@ -75,7 +75,7 @@ async function turn(text, setup) {
     /* Each case is a fresh turn: a previous one still marked busy, or a rate
        gate tripped by sending several in a row, would silently return before
        building a request at all. */
-    S.busy = false;
+    (_TURNS.clear(), S.busy = false);
     if (typeof quotaUnlock === 'function') quotaUnlock();
     try { AEGIS.check = () => ({ ok: true }); } catch (e) {}
     S.convs = []; S.cur = null;

@@ -527,7 +527,7 @@ function _delegatePlan(tasks){
     return { error: 'these parts wait for each other in a loop, so none of them could start: ' + tasks.filter((_, i) => order.indexOf(i) < 0).map(t => '"' + t.title + '"').join(', ') };
   return { needs };
 }
-async function _delegateRun(input, onStatus){
+async function _delegateRun(input, onStatus, ctx){
   const tasks = (Array.isArray(input && input.tasks) ? input.tasks : [])
     .map(t => ({ title: String((t && t.title) || '').trim().slice(0, 80), brief: String((t && t.brief) || '').trim(),
                  after: (Array.isArray(t && t.after) ? t.after : []).slice(0, 5).map(a => String(a || '').trim()).filter(Boolean),
@@ -540,7 +540,8 @@ async function _delegateRun(input, onStatus){
   const plan = _delegatePlan(tasks);
   if(plan.error) return { text: 'Not delegated: ' + plan.error + '. Fix the order and try again.', render: null };
 
-  const signal = (typeof _activeStreamCtrl !== 'undefined' && _activeStreamCtrl) ? _activeStreamCtrl.signal : undefined;
+  /* The signal of the turn that asked - its chat's Stop, not another chat's. */
+  const signal = (ctx && ctx.signal) || undefined;
   const webOn = loadStr('amv_cap_websearch') !== '0';
   const sysFor = (t) => 'You are one of several AMV workers, each given one part of a larger task; another AMV combines the parts. '
     + 'Do ONLY the part in your brief, completely, as the brief asks. Do not refer to other workers or the larger task. '
@@ -865,7 +866,7 @@ async function _confirmModelTool(name, input){
   });
   return ok===true;
 }
-async function _amvRunTool(name, input, onStatus){
+async function _amvRunTool(name, input, onStatus, ctx){
   try{
     /* THE BRIDGE'S TOOLS. Handled first because they are the ones that touch
        somebody's real machine, and a name collision with an AMV tool must
@@ -936,7 +937,7 @@ async function _amvRunTool(name, input, onStatus){
       if(!(await _projSearchReady())) return { ok:false, text:'The tool search could not be loaded (the connection dropped). Nothing was switched on - try again.', render:null };
       return window.amvToolSearch(input);
     }
-    if(name==='delegate') return await _delegateRun(input, onStatus);
+    if(name==='delegate') return await _delegateRun(input, onStatus, ctx);
     if(name==='office_edit'){ onStatus && onStatus('Changing the file\u2026'); return await _officeEditTool(input); }
     if(name==='chat_search' || name==='chat_read'){
       onStatus && onStatus(name==='chat_search' ? 'Searching your past chats\u2026' : 'Reading an earlier chat\u2026');

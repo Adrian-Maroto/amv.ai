@@ -9841,25 +9841,6 @@
   "ko": "이 파일은 이 모드가 전체를 다시 쓰기에는 너무 커서 해당 버전을 적용하지 않았습니다. 정확한 수정에는 질문하기를 사용하세요.",
   "ta": "இந்தக் கோப்பு இந்த முறை முழுவதுமாக மீண்டும் எழுத முடியாத அளவுக்குப் பெரியது, எனவே அதன் பதிப்பு பயன்படுத்தப்படவில்லை. துல்லியமான மாற்றங்களுக்கு கேள் என்பதைப் பயன்படுத்துங்கள்."
  },
- "AMV is still answering in another chat. Your message is kept here - send it when that answer is done.": {
-  "es": "AMV todavía está respondiendo en otro chat. Tu mensaje se queda aquí: envíalo cuando termine esa respuesta.",
-  "zh": "AMV 仍在另一个聊天中回答。你的消息保留在这里，等那个回答完成后再发送。",
-  "hi": "AMV अभी दूसरी चैट में जवाब दे रहा है। आपका संदेश यहीं रखा है - वह जवाब पूरा होने पर इसे भेजें।",
-  "ar": "لا يزال AMV يجيب في محادثة أخرى. رسالتك محفوظة هنا - أرسلها عند انتهاء تلك الإجابة.",
-  "pt": "O AMV ainda está respondendo em outro chat. Sua mensagem fica aqui - envie quando essa resposta terminar.",
-  "fr": "AMV répond encore dans une autre discussion. Votre message reste ici - envoyez-le quand cette réponse sera terminée.",
-  "de": "AMV antwortet noch in einem anderen Chat. Deine Nachricht bleibt hier - sende sie, wenn diese Antwort fertig ist.",
-  "ja": "AMV は別のチャットでまだ回答中です。メッセージはここに残してあります。その回答が終わったら送信してください。",
-  "ru": "AMV ещё отвечает в другом чате. Ваше сообщение осталось здесь - отправьте его, когда тот ответ будет готов.",
-  "id": "AMV masih menjawab di obrolan lain. Pesan Anda tetap di sini - kirim setelah jawaban itu selesai.",
-  "bn": "AMV এখনও অন্য একটি চ্যাটে উত্তর দিচ্ছে। আপনার বার্তা এখানেই রাখা আছে - সেই উত্তর শেষ হলে পাঠান।",
-  "ur": "AMV ابھی دوسری چیٹ میں جواب دے رہا ہے۔ آپ کا پیغام یہیں رکھا ہے - وہ جواب مکمل ہونے پر اسے بھیجیں۔",
-  "tr": "AMV hâlâ başka bir sohbette yanıt veriyor. Mesajınız burada duruyor - o yanıt bitince gönderin.",
-  "vi": "AMV vẫn đang trả lời trong một cuộc trò chuyện khác. Tin nhắn của bạn được giữ ở đây - hãy gửi khi câu trả lời đó xong.",
-  "it": "AMV sta ancora rispondendo in un'altra chat. Il tuo messaggio resta qui: invialo quando quella risposta è terminata.",
-  "ko": "AMV가 아직 다른 채팅에서 답하고 있습니다. 메시지는 여기 그대로 있으니 그 답이 끝나면 보내세요.",
-  "ta": "AMV இன்னும் வேறொரு அரட்டையில் பதிலளித்துக் கொண்டிருக்கிறது. உங்கள் செய்தி இங்கேயே உள்ளது - அந்தப் பதில் முடிந்ததும் அனுப்புங்கள்."
- },
  "Go to it": {
   "es": "Ir allí",
   "zh": "前往",
@@ -9878,5 +9859,24 @@
   "it": "Vai lì",
   "ko": "이동",
   "ta": "அங்கே செல்"
+ },
+ "AMV is waiting for your OK in another chat.": {
+  "es": "AMV espera tu aprobación en otro chat.",
+  "zh": "AMV 正在另一个聊天中等待你的确认。",
+  "hi": "AMV दूसरी चैट में आपकी मंज़ूरी का इंतज़ार कर रहा है।",
+  "ar": "ينتظر AMV موافقتك في محادثة أخرى.",
+  "pt": "O AMV está esperando sua aprovação em outro chat.",
+  "fr": "AMV attend votre accord dans une autre discussion.",
+  "de": "AMV wartet in einem anderen Chat auf deine Zustimmung.",
+  "ja": "AMV は別のチャットであなたの許可を待っています。",
+  "ru": "AMV ждёт вашего разрешения в другом чате.",
+  "id": "AMV menunggu persetujuan Anda di obrolan lain.",
+  "bn": "AMV অন্য একটি চ্যাটে আপনার অনুমতির অপেক্ষায় আছে।",
+  "ur": "AMV دوسری چیٹ میں آپ کی منظوری کا انتظار کر رہا ہے۔",
+  "tr": "AMV başka bir sohbette onayınızı bekliyor.",
+  "vi": "AMV đang chờ bạn đồng ý trong một cuộc trò chuyện khác.",
+  "it": "AMV attende il tuo consenso in un'altra chat.",
+  "ko": "AMV가 다른 채팅에서 승인을 기다리고 있습니다.",
+  "ta": "AMV வேறொரு அரட்டையில் உங்கள் ஒப்புதலுக்காகக் காத்திருக்கிறது."
  }
 }

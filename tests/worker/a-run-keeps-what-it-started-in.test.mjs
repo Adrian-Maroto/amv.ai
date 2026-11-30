@@ -99,9 +99,9 @@ section('A streaming answer is drawn only in its own chat');
   ok(/\(_busyHere\(\)\?'<div class="mr">/.test(ui), 'and the typing dots show only in the chat that is answering');
   const st = readFileSync(join(ROOT, 'src/app/02-state.js'), 'utf8');
   const def = (st.match(/function _busyHere\(\)\{[^\n]*\}/) || [''])[0];
-  const here = (busy, busyIn, cur) => new Function('S', def + '; return _busyHere();')({ busy, busyIn, cur });
-  ok(here(true, 'A', 'A') && !here(true, 'A', 'B') && !here(false, 'A', 'A') && here(true, null, 'B'),
-     'busy "here" means busy in the chat on screen', def);
+  const here = (turns, cur) => new Function('S', '_TURNS', '_turnKey', def + '; return _busyHere();')({ cur }, new Map(turns.map(k => [k, {}])), c => c || '_');
+  ok(here(['A'], 'A') && !here(['A'], 'B') && !here([], 'A') && here(['A', 'B'], 'B'),
+     'busy "here" means a turn is running in the chat on screen', def);
 }
 
 section('A message sent while routing is in flight stays in its chat (B20-C06)');
@@ -109,7 +109,7 @@ section('A message sent while routing is in flight stays in its chat (B20-C06)')
   const ta = { value: 'A request', style: {} };
   const c = ctx({ S: { cur: 'A', convs: [{ id: 'A', msgs: [] }, { id: 'B', msgs: [{ r: 'u', c: 'B original' }] }], user: { email: 'u@example.invalid' }, busy: false, att: null },
     $: (x) => x === 'mta' ? ta : null, _draftClear: () => {}, quotaLocked: () => false, _tokScript: () => 1, LONG_MSG_DIRECT_TOKENS: 1e6,
-    renderChatMsgs: () => {}, renderHist: () => {}, _draftTimer: 0, _libKeep: async () => {}, AMVUsage: undefined });
+    renderChatMsgs: () => {}, renderHist: () => {}, _draftTimer: 0, _libKeep: async () => {}, AMVUsage: undefined, _busyHere: () => false, _turnBegin: () => ({}) });
   run(c, "const getCurConv=()=>S.convs.find(x=>x.id===S.cur); const getMsgs=()=>getCurConv().msgs; let _sent=null; const setMsgs=m=>{_sent=m;}; async function _callAI(m){ _called=m; } let _called=null; const _routeChatIntent=()=>new Promise(r=>{ globalThis.__unblock=r; });");
   run(c, fns('sendMsg'));
   const p = run(c, 'sendMsg()'); c.S.cur = 'B'; c.__unblock(false); await p;

@@ -106,7 +106,7 @@ section('Memories are not read into it, and nothing is extracted from it');
     window.__fetched = 0; window.fetch = async () => { window.__fetched++; throw new Error('offline for the test'); };
     try { await _callAITurn(getMsgs().concat([{ r: 'u', c: 'What city do I live in?' }])); } catch (e) {}
     window.fetch = realFetch;
-    S.busy = false;
+    (_TURNS.clear(), S.busy = false);
     return { read: window.__memRead, extracted: window.__extracted, net: window.__reachedNet() };
   });
   ok(r.net, 'the turn really went as far as sending', r.net);
@@ -133,7 +133,7 @@ section('An ordinary chat still reads memory, so the rule is the temporary one')
     window.__fetched = 0; window.fetch = async () => { window.__fetched++; throw new Error('offline for the test'); };
     try { await _callAITurn(getMsgs()); } catch (e) {}
     window.fetch = realFetch;
-    S.busy = false;
+    (_TURNS.clear(), S.busy = false);
     return { read: window.__memRead, net: window.__reachedNet() };
   });
   ok(r.net && r.read > 0, 'a normal chat, sent the same way, does read memories', r);

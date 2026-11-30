@@ -795,15 +795,9 @@ async function sendMsg(_opts) {
   _opts = _opts || {};
   const ta=$('mta');
   if(!ta) return;
-  if(S.busy && !_opts._continueTools){
-    /* An answer is being written in another chat. What was typed here stays in
-       the box, and the person is told why it did not go and where to look. */
-    if(!_busyHere() && S.busyIn){
-      const there=S.busyIn;
-      try{ toastAction(T('AMV is still answering in another chat. Your message is kept here - send it when that answer is done.'), T('Go to it'), ()=>{ try{ loadConv(there); }catch(e){} }); }catch(e){}
-    }
-    return;
-  }
+  /* One answer at a time in a chat; another chat answers alongside it
+     (_TURNS, 02-state.js). What was typed stays in the box. */
+  if(_busyHere() && !_opts._continueTools) return;
   const txt = _opts._continueTools ? '' : ta.value.trim();
   const att = _opts._continueTools ? null : S.att;
   /* A new request: a shopping trip approved for the last one ends here
@@ -869,19 +863,19 @@ async function sendMsg(_opts) {
       msgs2.push({r:'u',c:att.items.map(p=>({type:'image',source:{type:'base64',media_type:p.mime,data:p.b64}})).concat([{type:'text',text:txt||'Look at these photos together and tell me what matters.'}]),
         d:(txt?txt+' ':'')+'['+T('{0} photos').replace('{0}',n)+']', dtxt:txt});
       const cv=_ownConv(); if(cv&&cv.title==='New Conversation'&&txt) cv.title=txt.slice(0,44)+(txt.length>44?'…':'');
-      setMsgs(msgs2); S.busy=true; renderChatMsgs(); renderHist();
+      setMsgs(msgs2); _turnBegin((_ownConv()||{}).id || _sentIn); renderChatMsgs(); renderHist();
       await _callAI(msgs2); return;
     } else if(att.kind==='img') {
       const msgs2=_ownMsgs();
       msgs2.push({r:'u',c:[{type:'image',source:{type:'base64',media_type:att.mime,data:att.b64}},{type:'text',text:txt||'Analyze this image in detail.'}],d:(txt?txt+' ':'')+'[Image: '+att.name+']', dtxt:txt});
       const cv=_ownConv(); if(cv&&cv.title==='New Conversation'&&txt) cv.title=txt.slice(0,44)+(txt.length>44?'…':'');
-      setMsgs(msgs2); S.busy=true; renderChatMsgs(); renderHist();
+      setMsgs(msgs2); _turnBegin((_ownConv()||{}).id || _sentIn); renderChatMsgs(); renderHist();
       await _callAI(msgs2); return;
     } else if(att.kind==='pdf') {
       const msgs2=_ownMsgs();
       msgs2.push({r:'u',c:[{type:'document',source:{type:'base64',media_type:'application/pdf',data:att.b64}},{type:'text',text:txt||'Analyze this PDF thoroughly.'}],d:(txt?txt+' ':'')+'[PDF: '+att.name+']'});
       const cv=_ownConv(); if(cv&&cv.title==='New Conversation'&&txt) cv.title=txt.slice(0,44)+(txt.length>44?'…':'');
-      setMsgs(msgs2); S.busy=true; renderChatMsgs(); renderHist();
+      setMsgs(msgs2); _turnBegin((_ownConv()||{}).id || _sentIn); renderChatMsgs(); renderHist();
       await _callAI(msgs2); return;
     } else {
       /* The whole file, not its first 20,000 characters. That cut was silent
@@ -921,13 +915,13 @@ async function sendMsg(_opts) {
   if(!_opts._continueTools) msgs.push({r:'u',c:apiContent,d:display});
   const cv=_ownConv();
   if(cv&&cv.title==='New Conversation'&&txt) cv.title=txt.slice(0,44)+(txt.length>44?'…':'');
-  setMsgs(msgs); S.busy=true; renderChatMsgs(); renderHist();
+  setMsgs(msgs); _turnBegin((_ownConv()||{}).id || _sentIn); renderChatMsgs(); renderHist();
   await _callAI(msgs, _opts);
 }
 
 /* Stop generating - lets the user halt a streaming response mid-way. Keeps
    whatever text arrived so far, cleanly, and never leaves the UI stuck busy. */
-let _activeStreamCtrl=null, _userStopped=false, _activeTurnId='';
+let _userStopped=false;   // the long-message reader's Stop; a turn's own is in _TURNS (02-state.js)
 /* STOP TELLS THE SERVER FIRST, THEN LETS GO.
 
    Cutting the connection alone looks, from the server, exactly like a phone
@@ -956,11 +950,30 @@ function _stopTurnThenCut(turn, cut){
       .then(once, once);
   }catch(e){ once(); }
 }
+/* Wait, without blocking anything else, until the chat a question belongs to
+   is the one on screen. True when it is; false if that chat's turn was
+   stopped (or signed out of) while waiting. */
+function _askInItsChat(convId, turn){
+  if(!convId || S.cur === convId) return Promise.resolve(true);
+  try{ toastAction(T('AMV is waiting for your OK in another chat.'), T('Go to it'), () => { try{ loadConv(convId); }catch(e){} }, 12000); }catch(e){}
+  return new Promise(resolve => {
+    const iv = setInterval(() => {
+      if(turn && turn.stopped){ clearInterval(iv); resolve(false); return; }
+      if(!_TURNS.has(_turnKey(convId))){ clearInterval(iv); resolve(false); return; }
+      if(S.cur === convId && S.tab === 'chat'){ clearInterval(iv); resolve(true); }
+    }, 250);
+  });
+}
 function stopGenerating(){
+  /* A long message being read in parts, before any turn exists. */
   _userStopped=true;
+  /* The answer in the chat on screen - not one running in another chat. */
+  const t = _TURNS.get(_turnKey(S.cur));
+  if(!t) return;
+  t.stopped = true;
   /* A command AMV started on the computer for this turn stops too. */
   try{ if(typeof bridgeCancelRunning === 'function') bridgeCancelRunning(); }catch(e){}
-  const ctrl = _activeStreamCtrl, turn = _activeTurnId;
+  const ctrl = t.ctrl, turn = t.id;
   if(!ctrl) return;
   _stopTurnThenCut(turn, () => { try{ ctrl.abort('user-stop'); }catch(e){} });
 }
@@ -1013,13 +1026,17 @@ try{ window._refusalRoute = _refusalRoute; }catch(e){}
    wrapper is what "email me when AMV is done" hangs off (41-done-mail.js). */
 async function _callAI(msgs, _opts) {
   const nested = !!(_opts && _opts._continueTools);
+  /* This chat's turn record, held for the end: by then the turn has left the
+     map, and whether it was stopped is a fact about this chat alone. */
+  const _cv = (typeof _convOwning === 'function' ? _convOwning(msgs) : null);
+  const _T = _turnOf(_cv ? _cv.id : S.cur);
   if(!nested){ try{ _doneMailStart('chat'); }catch(e){} }
   try{ return await _callAITurn(msgs, _opts); }
   finally{
     if(!nested){ try{
-      const last = (getMsgs()||[]).slice(-1)[0];
-      _doneMailFinish({ stopped: !!_userStopped, failed: !!(last && last._error) });
-      if(!_userStopped && last && last.r === 'a' && !last._error) _upnAnswered();
+      const last = (msgs||[]).slice(-1)[0];
+      _doneMailFinish({ stopped: !!_T.stopped, failed: !!(last && last._error) });
+      if(!_T.stopped && last && last.r === 'a' && !last._error) _upnAnswered();
     }catch(e){} }
   }
 }
@@ -1032,26 +1049,26 @@ async function _callAITurn(msgs, _opts) {
      dots showed in every chat. Both now follow the turn's chat. */
   const _turnConv = (typeof _convOwning === 'function' ? _convOwning(msgs) : null);
   const _turnConvId = _turnConv ? _turnConv.id : S.cur;
-  S.busyIn = _turnConvId; try{ _syncSendButton(); }catch(e){}
+  const _T = _turnBegin(_turnConvId);
   /* The tool budget resets here rather than in sendMsg, because Regenerate,
      Retry, and editing a message all call _callAI directly. Resetting only in
      sendMsg meant a turn that had spent its four rounds carried the spent
      counter into the next one, so regenerating it could not use tools at all. */
   if(!_opts._continueTools) _toolRound = 0;
-  _userStopped=false; _activeStreamCtrl=null; _activeTurnId='';
+  _T.stopped=false; _T.ctrl=null; _T.id='';
   try{
     if(!loadStr('amv_first_msg_sent')){ saveStr('amv_first_msg_sent','1'); AEGIS.log('first_message',{}); }
   }catch(e){}
   if(!_aiBackendReady()) {
     msgs.push({r:'a',c:'**AMV isn\u2019t connected yet.** The AMV engine needs to be switched on before I can respond. If you\u2019re the workspace owner, enable it in Settings; otherwise reach out to your administrator.'});
-    setMsgs(msgs); S.busy=false; renderChatMsgs(); return;
+    setMsgs(msgs); _turnEnd(_turnConvId); renderChatMsgs(); return;
   }
   // A tool-continuation is not a new user send - it must not trip the rate gate.
   const _gate = _opts._continueTools ? {ok:true} : AEGIS.check();
   if(!_gate.ok){
     AEGIS.log('ratelimit_block',{reason:_gate.reason});
     msgs.push({r:'a',c:'**Hold on.** '+_gate.reason});
-    setMsgs(msgs); S.busy=false; renderChatMsgs();
+    setMsgs(msgs); _turnEnd(_turnConvId); renderChatMsgs();
     if(typeof toast==='function') toast(_gate.reason,'error',4000);
     return;
   }
@@ -1059,11 +1076,11 @@ async function _callAITurn(msgs, _opts) {
   // Out-of-usage: the chat stops. Show one quota card with a
   // live reset countdown, lock the composer, and never stack duplicates.
   try{
-    if(quotaLocked()){ S.busy=false; _renderQuotaNotice(); return; }
+    if(quotaLocked()){ _turnEnd(_turnConvId); _renderQuotaNotice(); return; }
     if(typeof AMVUsage!=='undefined' && !_usageServerOwned()){
       const st=AMVUsage.status();
       if(st.remaining <= 0){
-        S.busy=false;
+        _turnEnd(_turnConvId);
         quotaLock(st.resetsAt);
         if(!msgs.some(m=>m._quota)){                     // one card only
           msgs.push({r:'a',c:'',_quota:true,_resetAt:st.resetsAt});
@@ -1295,8 +1312,8 @@ async function _callAITurn(msgs, _opts) {
     let res, _attempt=0, _maxRetries=2;
     while(true){
       const _ctrl=new AbortController();
-      _activeStreamCtrl=_ctrl;               // expose so the user can Stop
-      _activeTurnId=_turnId;                  // and which turn Stop is about
+      _T.ctrl=_ctrl;               // expose so the user can Stop
+      _T.id=_turnId;                  // and which turn Stop is about
       const _to=setTimeout(()=>_ctrl.abort('timeout'), 45000); // 45s timeout
       try{
         res=await fetch(_endpoint,{method:'POST',headers:_headers,body:_payload,signal:_ctrl.signal});
@@ -1359,11 +1376,11 @@ async function _callAITurn(msgs, _opts) {
           msgs[streamIdx]={r:'a',c:'',_quota:true,_resetAt:resetAt,
                            _quotaCode:srvCode,_quotaMsg:srvMsg,_creditShort:!!(err.credit&&err.credit.short),
                            _creditHeld:(err.credit&&err.credit.held)||''};
-          setMsgs(msgs); S.busy=false; renderChatMsgs();
+          setMsgs(msgs); _turnEnd(_turnConvId); renderChatMsgs();
           _recordUsageOnce();
           return;
         }
-        if(_userStopped) break;          // Stop means stop, not "try again"
+        if(_T.stopped) break;          // Stop means stop, not "try again"
         /* A DECISION DOES NOT CHANGE IN 700ms.
 
            Retrying a refusal AMV meant makes the person wait through two more
@@ -1409,7 +1426,7 @@ async function _callAITurn(msgs, _opts) {
            retrying" and issued the request again, up to the retry limit,
            spending tokens on answers nobody was waiting for. Checked first,
            because a Stop that does not stop is worse than no Stop button. */
-        if(_userStopped || fe === 'user-stop' || String((fe && fe.message) || fe).includes('user-stop')) throw fe;
+        if(_T.stopped || fe === 'user-stop' || String((fe && fe.message) || fe).includes('user-stop')) throw fe;
         // network drop / timeout → retry a couple times
         const transient = fe.name==='AbortError' || /network|failed to fetch|load failed/i.test(fe.message||'');
         if(transient && _attempt<_maxRetries){
@@ -1492,13 +1509,13 @@ async function _callAITurn(msgs, _opts) {
          the server, which then saw a dropped connection and finished the answer
          in the background at the person's expense. stopGenerating cuts it once
          the server has been told. */
-      if(_userStopped){ break; }
+      if(_T.stopped){ break; }
       let _chunk;
       try{ _chunk=await _readOnce(); }
       catch(re){
         if(!(re&&re._stall)) throw re;
         try{ reader.cancel(); }catch(e){}
-        try{ _activeStreamCtrl&&_activeStreamCtrl.abort(); }catch(e){}
+        try{ _T.ctrl&&_T.ctrl.abort(); }catch(e){}
         /* Before treating this as a loss: the model may have finished on the
            server after our connection died. Those tokens are already paid for,
            so recovering them costs nothing and saves the user a regeneration. */
@@ -1671,7 +1688,7 @@ async function _callAITurn(msgs, _opts) {
       if(msgs[streamIdx]) msgs[streamIdx]={...msgs[streamIdx], _research:_finishedPanel};
     }
     if(_cites.length && msgs[streamIdx]) msgs[streamIdx]={...msgs[streamIdx], cites:_cites};
-    if(_userStopped){
+    if(_T.stopped){
       /* Spread rather than replace: the frozen research panel was just written
          onto this message and a wholesale replacement threw away the sources
          AMV had already found and shown. streaming/_status are cleared
@@ -1679,12 +1696,12 @@ async function _callAITurn(msgs, _opts) {
       msgs[streamIdx]={...msgs[streamIdx],r:'a',c:(fullText||'')+ (fullText?' _(stopped)_':'_(stopped)_'),
                        model:S.model,streaming:false,_status:null,_retrying:null,_stopped:true};
       _recordUsageOnce();
-      setMsgs(msgs); S.busy=false; renderChatMsgs();
+      setMsgs(msgs); _turnEnd(_turnConvId); renderChatMsgs();
       return;
     }
     // ── The model asked AMV to DO something. Run it, then let the model continue. ──
     const _pending = Object.values(_toolBlocks).filter(t=>t && t.name && !String(t.name).startsWith('web_search'));
-    if(_pending.length && !_userStopped && _toolRound < _TOOL_ROUND_MAX){
+    if(_pending.length && !_T.stopped && _toolRound < _TOOL_ROUND_MAX){
       const assistantContent=[];
       if(fullText) assistantContent.push({type:'text', text:fullText});
       const results=[];
@@ -1719,6 +1736,14 @@ async function _callAITurn(msgs, _opts) {
         if(!out){ const nr = neverRunRefusal(t.name, input); if(nr) out = { ok:false, text: nr, render:null }; }
         /* THE SCREEN. Its own refusals and its own question: seeing is asked
            once per request, every action one by one with the place marked. */
+        /* PERMISSION IS ASKED IN ITS OWN CHAT (Build 20 audit A01/A02). With
+           several chats answering, a turn in a chat that is not on screen would
+           put its question over another conversation. It waits instead - says
+           so, with a way there - and asks once its chat is open; a Stop of that
+           chat ends the wait. */
+        if(!out && (isComputerTool(t.name) || _toolNeedsConsent(t.name)) && !(await _askInItsChat(_turnConvId, _T))){
+          out = { ok:false, text:'Stopped by the user before "'+t.name+'" was asked about. Do not run it.', render:null };
+        }
         if(!out && isComputerTool(t.name)){
           const cr = computerRefusal(t.name, input);
           if(cr) out = { ok:false, text: cr, render:null };
@@ -1737,7 +1762,7 @@ async function _callAITurn(msgs, _opts) {
         if(!out) out = await _amvRunTool(t.name, input, (msg)=>{
           msgs[streamIdx]={...msgs[streamIdx], c:fullText, _status:msg};
           setMsgs(msgs); renderChatMsgs();
-        });
+        }, { signal: _T.ctrl ? _T.ctrl.signal : undefined });
         /* A screenshot's picture stays in this tab (see computerWireResults);
            what is saved with the chat says one was taken. */
         if(out.image){ _CU.shots.set(t.id, out.image); results.push({type:'tool_result', tool_use_id:t.id, content:String(out.text||'').slice(0,8000), is_error:out.ok===false, _shot:true}); }
@@ -1749,7 +1774,7 @@ async function _callAITurn(msgs, _opts) {
                         _toolContent:assistantContent, _toolResults:results, _rendered:renderedExtras };
       setMsgs(msgs); renderChatMsgs();
       _recordUsageOnce();
-      S.busy=false;
+      _turnEnd(_turnConvId);
       // Continue the conversation with the tool results in hand.
       _toolRound++;
       return sendMsg({ _continueTools:true });
@@ -1759,7 +1784,7 @@ async function _callAITurn(msgs, _opts) {
        whatever text preceded it, or "(no response)", with nothing to say a
        limit had been reached. Silently doing less than was asked is the failure
        this codebase keeps finding; say it instead. */
-    if(_pending.length && !_userStopped && _toolRound >= _TOOL_ROUND_MAX){
+    if(_pending.length && !_T.stopped && _toolRound >= _TOOL_ROUND_MAX){
       fullText = (fullText ? fullText + '\n\n' : '') +
         '_I stopped here after '+_TOOL_ROUND_MAX+' rounds of tool use on this message, so it could not loop. Say "keep going" if there is more to do._';
     }
@@ -1768,7 +1793,7 @@ async function _callAITurn(msgs, _opts) {
        the text on screen is the whole of what there is to say. */
     /* An engine that failed mid-stream: with nothing written, an error with a
        Retry; with part of an answer, the part, marked as cut off by the engine. */
-    if(_engineErr && !_userStopped && !_recovered){
+    if(_engineErr && !_T.stopped && !_recovered){
       if(!fullText) throw _saidPlainly(new Error(_engineErr.type==='overloaded_error'
         ? T('AMV’s engines are very busy right now, so this one stopped before answering. Retry in a moment.')
         : T('The engine stopped with an error before answering. Retry - and if it keeps happening, pick another engine.')));
@@ -1779,7 +1804,7 @@ async function _callAITurn(msgs, _opts) {
        reply ended mid-sentence looking finished, a request the engine
        declined read "(no response)", and research the engine paused partway
        ended silently. Each now says so; the first and last offer Continue. */
-    if(!_userStopped && !_recovered && !_engineErr){
+    if(!_T.stopped && !_recovered && !_engineErr){
       if(_stopReason==='refusal'){
         if(!fullText) throw _saidPlainly(new Error(T('AMV can’t help with that request.')));
         fullText += '\n\n_' + T('AMV stopped here - it can’t go on with this request.') + '_';
@@ -1788,9 +1813,9 @@ async function _callAITurn(msgs, _opts) {
     /* Cut at a length the server lowered to fit what is left of today's
        allowance is a different thing from the most one reply holds, and says
        so - Continue would only spend the rest of it. */
-    const _more = (!_userStopped && !_recovered && fullText && (_stopReason==='max_tokens' || _stopReason==='pause_turn'))
+    const _more = (!_T.stopped && !_recovered && fullText && (_stopReason==='max_tokens' || _stopReason==='pause_turn'))
       ? (_stopReason==='max_tokens' && _capWhy==='allowance' ? 'allowance' : _stopReason) : '';
-    if(!_sawEnd && fullText && !_userStopped && !_recovered) _stalled=true;
+    if(!_sawEnd && fullText && !_T.stopped && !_recovered) _stalled=true;
     if(!fullText) fullText='(no response)';
     const _base={r:'a',c:fullText,model:S.model};
     /* The finished answer is built fresh, so what the stream gathered has to
@@ -1813,7 +1838,7 @@ async function _callAITurn(msgs, _opts) {
   } catch(e) {
     _clearStatus();
     // a user-initiated stop is not an error - keep whatever streamed
-    if(_userStopped || (e && (e.name==='AbortError' || String(e.message||e).includes('user-stop')))){
+    if(_T.stopped || (e && (e.name==='AbortError' || String(e.message||e).includes('user-stop')))){
       /* Stop lands here, not on the clean path above, whenever the connection
          was idle at the moment it was pressed: the abort rejects the read that
          was waiting and throws instead of letting the loop break. This branch
@@ -1825,7 +1850,7 @@ async function _callAITurn(msgs, _opts) {
       const _m=msgs[streamIdx];
       if(_m && _m.streaming){
         const _t=typeof _m.c==='string'?_m.c:'';
-        msgs[streamIdx]= _userStopped
+        msgs[streamIdx]= _T.stopped
           ? {..._m, r:'a', c:_t+(_t?' _(stopped)_':'_(stopped)_'), model:S.model,
              streaming:false, _status:null, _retrying:null, _stopped:true}
           /* Aborted without anybody pressing Stop: say the connection went, and
@@ -1834,7 +1859,7 @@ async function _callAITurn(msgs, _opts) {
              _retrying:null, _interrupted:true};
       }
       _recordUsageOnce();
-      setMsgs(msgs); S.busy=false; renderChatMsgs(); _userStopped=false; return;
+      setMsgs(msgs); _turnEnd(_turnConvId); renderChatMsgs(); _T.stopped=false; return;
     }
     /* A message that was ALREADY written for a human is used as it stands.
 
@@ -1879,7 +1904,7 @@ async function _callAITurn(msgs, _opts) {
   }
   _recordUsageOnce();   // final safety net - never lose usage accounting
 
-  setMsgs(msgs); S.busy=false; renderChatMsgs();
+  setMsgs(msgs); _turnEnd(_turnConvId); renderChatMsgs();
   // learn durable facts from this exchange (best-effort, runs in background)
   try{ if(!msgs[streamIdx]||!msgs[streamIdx]._error){ if(!_isTempChat() && _memOn()) setTimeout(()=>_maybeExtractMemory(msgs),300); AMVValue.record('message'); if(!loadStr('amv_activated')){ saveStr('amv_activated','1'); track('activated_first_message'); } track('message_sent'); } }catch(e){}
 }
@@ -1914,7 +1939,7 @@ try{ window._recoverAnswer=_recoverAnswer; }catch(e){}
 /* Continue an answer that stopped at the length of one reply: a new turn
    asking for the rest, in the person's language, sent the ordinary way. */
 function continueLastAI(){
-  if(S.busy) return;
+  if(_busyHere()) return;
   const ta=$('mta'); if(!ta) return;
   ta.value=T('Continue exactly where you stopped, without repeating anything.');
   sendMsg();
@@ -1924,7 +1949,7 @@ function retryLastAI(){
   const msgs=getMsgs();
   while(msgs.length && msgs[msgs.length-1].r==='a') msgs.pop();
   if(!msgs.length) return;
-  setMsgs(msgs); S.busy=true; renderChatMsgs();
+  setMsgs(msgs); _turnBegin(((typeof _convOwning==='function' && _convOwning(msgs))||{}).id || S.cur); renderChatMsgs();
   _callAI(msgs);
 }
 window.retryLastAI=retryLastAI;
@@ -1960,7 +1985,7 @@ function _verKeep(msgs, idx){
   m.alts = alts; m.altCur = alts.length - 1;
 }
 function switchVersion(idx, dir){
-  if(S.busy) return;
+  if(_busyHere()) return;
   const msgs = getMsgs(); const m = msgs[idx];
   if(!m || !Array.isArray(m.alts)) return;
   const to = m.altCur + dir;
@@ -1990,7 +2015,7 @@ async function regenerateMsg() {
   // Remove last AI message
   while(msgs.length&&msgs[msgs.length-1].r==='a') msgs.pop();
   if(!msgs.length) return;
-  setMsgs(msgs); S.busy=true; renderChatMsgs();
+  setMsgs(msgs); _turnBegin(((typeof _convOwning==='function' && _convOwning(msgs))||{}).id || S.cur); renderChatMsgs();
   await _callAI(msgs);
 }
 
@@ -2005,7 +2030,7 @@ async function editMsg(idx) {
   msgs[idx]={...msgs[idx], c:text.trim(), d:text.trim()};
   // Remove all messages after this
   msgs.splice(idx+1);
-  setMsgs(msgs); S.busy=true; renderChatMsgs();
+  setMsgs(msgs); _turnBegin(((typeof _convOwning==='function' && _convOwning(msgs))||{}).id || S.cur); renderChatMsgs();
   _callAI(msgs);
 }
 

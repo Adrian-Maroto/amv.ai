@@ -70,7 +70,7 @@ section('A chat answer cut off halfway keeps what arrived');
 const cut = await page.evaluate(async () => {
   window.__amvStreamIdleMs = 300;
   AMV_API.base = 'https://amv-stub.workers.dev'; AMV_API.token = 'tok';
-  S.busy = false;
+  (_TURNS.clear(), S.busy = false);
   window.fetch = async (u) => {
     const sse = 'data: {"type":"content_block_delta","delta":{"type":"text_delta","text":"The first half of the answer"}}\n\n';
     const body = new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode(sse)); /* then silence, forever */ } });
@@ -99,7 +99,7 @@ ok(cut.retry === true, 'with a Retry right there');
 section('A stall before any text gives a real error, not an empty bubble');
 const dead = await page.evaluate(async () => {
   window.__amvStreamIdleMs = 300;
-  S.busy = false;
+  (_TURNS.clear(), S.busy = false);
   window.fetch = async () => ({ ok: true, status: 200, headers: new Headers({ 'content-type': 'text/event-stream' }),
     body: new ReadableStream({ start() {} }) });   // opens, then nothing at all
   newChat();
@@ -119,7 +119,7 @@ const pre = await page.evaluate(async () => {
   Object.defineProperty(navigator, 'onLine', { configurable: true, get: () => false });
   let called = 0;
   window.fetch = async () => { called++; throw new TypeError('Failed to fetch'); };
-  S.busy = false; newChat();
+  (_TURNS.clear(), S.busy = false); newChat();
   document.getElementById('mta').value = 'offline question';
   sendMsg();
   await new Promise(r => setTimeout(r, 600));

@@ -59,7 +59,7 @@ await page.evaluate((sse) => {
 }, STREAM);
 
 await page.evaluate(async () => {
-  S.busy = false; newChat();
+  (_TURNS.clear(), S.busy = false); newChat();
   saveStr('amv_cap_websearch', '1');
   document.getElementById('mta').value = 'Did the ECB change rates?';
   await sendMsg();

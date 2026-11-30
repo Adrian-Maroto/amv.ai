@@ -71,7 +71,7 @@ section('Never over their work, and never above its offer');
   const r = await page.evaluate(async () => {
     const out = {};
     const tryIt = async () => { saveStr('amv_upn_next', '0'); _upnAnswered(); await new Promise(r => setTimeout(r, 1700)); const s = !!document.getElementById('upn-bg'); closeOvr(); return s; };
-    S.busy = true; out.busy = await tryIt(); S.busy = false;
+    _turnBegin(S.cur); out.busy = await tryIt(); (_TURNS.clear(), S.busy = false);
     setTab('crew'); out.otherTab = await tryIt(); setTab('chat');
     S.settingsPane = 'account'; setTab('settings'); await new Promise(r => setTimeout(r, 200)); out.settings = await tryIt(); closeSettings();
     _setPlan('elite'); out.elite = await tryIt();

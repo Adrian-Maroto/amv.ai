@@ -105,7 +105,7 @@ section('Through the real send path, the model is offered both');
       return real(u, o);
     };
     try { AEGIS.check = () => ({ ok: true }); } catch (e) {}
-    S.busy = false; const ta = document.getElementById('mta'); ta.value = 'what did we decide about pricing?'; await sendMsg();
+    (_TURNS.clear(), S.busy = false); const ta = document.getElementById('mta'); ta.value = 'what did we decide about pricing?'; await sendMsg();
     await new Promise(r => setTimeout(r, 500)); window.fetch = real;
     return body ? (body.tools || []).map(t => t.name) : null;
   });

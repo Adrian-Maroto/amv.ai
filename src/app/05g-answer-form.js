@@ -133,7 +133,7 @@ function _formSubmit(form){
   const err = form.querySelector('.gui-form-err');
   if(!spec){ if(err) err.textContent = T('This form is from an earlier visit. Ask again to get a fresh one.'); return false; }
   if(form.getAttribute('data-sent') === '1') return false;
-  if(typeof S !== 'undefined' && S.busy){ if(err) err.textContent = T('AMV is still answering. Send this when it has finished.'); return false; }
+  if(typeof _busyHere === 'function' && _busyHere()){ if(err) err.textContent = T('AMV is still answering. Send this when it has finished.'); return false; }
   const r = _formRead(form, spec);
   if(r.error){ if(err) err.textContent = r.error; try{ r.at && r.at.focus(); }catch(e){} return false; }
   const ta = $('mta'); if(!ta) return false;

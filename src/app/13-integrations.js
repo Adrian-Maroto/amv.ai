@@ -498,7 +498,7 @@ async function runAutonomousTask(instruction){
            'once the above is connected too, I can run the whole task.';
     }
     msgs.push({r:'a',c:out,model:S.model});
-    setMsgs(msgs); S.busy=false; renderChatMsgs();
+    setMsgs(msgs); renderChatMsgs();
     return;
   }
 
@@ -526,7 +526,7 @@ async function runAutonomousTask(instruction){
   }catch(e){
     delete msgs[idx]._retrying; msgs[idx]={r:'a',c:'',model:S.model,_error:e.message||'Could not run that task.'};
   }
-  setMsgs(msgs); S.busy=false; renderChatMsgs();
+  setMsgs(msgs); renderChatMsgs();
 }
 window.runAutonomousTask=runAutonomousTask;
 

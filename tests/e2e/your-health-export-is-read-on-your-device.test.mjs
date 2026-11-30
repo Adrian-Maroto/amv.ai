@@ -83,7 +83,7 @@ function zip64(files) {
 const app = await bootApp({ tab: 'chat', user: { name: 'Kim', email: 'kim@example.com', ini: 'K' } });
 const { page, errors } = app;
 await page.evaluate(() => {
-  window._callAI = async (msgs) => { window.__sent = msgs[msgs.length - 1]; S.busy = false; };
+  window._callAI = async (msgs) => { window.__sent = msgs[msgs.length - 1]; (_TURNS.clear(), S.busy = false); };
   try { AMVUsage.status = () => ({ remaining: 9999, resetsAt: Date.now() + 3600e3 }); } catch (e) {}
   window.__toasts = [];
   const real = window.toast;

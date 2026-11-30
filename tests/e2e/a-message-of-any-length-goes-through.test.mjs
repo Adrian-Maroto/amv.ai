@@ -34,7 +34,7 @@ await page.evaluate(() => {
     window.__parts.push({ k: m ? +m[1] : 0, n: m ? +m[2] : 0, len: String(prompt).length });
     return 'NOTES ' + (m ? m[1] : '?');
   };
-  window._callAI = async (msgs) => { window.__sent = msgs[msgs.length - 1]; S.busy = false; };
+  window._callAI = async (msgs) => { window.__sent = msgs[msgs.length - 1]; (_TURNS.clear(), S.busy = false); };
   try { AMVUsage.status = () => ({ remaining: 9999, resetsAt: Date.now() + 3600e3 }); } catch (e) {}
 });
 
@@ -46,7 +46,7 @@ const longText = (chars, ask) => {
 const send = async (text) => page.evaluate((t) => {
   const ta = document.getElementById('mta'); ta.value = t; return sendMsg();
 }, text);
-const reset = () => page.evaluate(() => { window.__parts = []; window.__sent = null; S.busy = false;
+const reset = () => page.evaluate(() => { window.__parts = []; window.__sent = null; (_TURNS.clear(), S.busy = false);
   try { closeOvr(); } catch (e) {} });
 /* The async confirm, answered through its real buttons. */
 /* No dialog is an answer too - it is reported by the assertions that expected

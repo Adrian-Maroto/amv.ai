@@ -70,7 +70,7 @@ ok(/up to 20 photos/.test(await toasts()), 'and it says why', await toasts());
 section('Sending carries every photo, and the message shows them');
 const sent = await page.evaluate(async () => {
   let seen = null;
-  _callAI = async (msgs) => { seen = msgs[msgs.length - 1]; S.busy = false; };
+  _callAI = async (msgs) => { seen = msgs[msgs.length - 1]; (_TURNS.clear(), S.busy = false); };
   document.getElementById('mta').value = 'Which of these is the sharpest?';
   await sendMsg();
   await new Promise(r => setTimeout(r, 200));

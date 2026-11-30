@@ -17,7 +17,7 @@ const { page, errors } = app;
 await app.connect();
 await page.evaluate(() => {
   window.__sent = [];
-  window._callAI = async (msgs) => { window.__sent.push(msgs[msgs.length - 1]); S.busy = false; };
+  window._callAI = async (msgs) => { window.__sent.push(msgs[msgs.length - 1]); (_TURNS.clear(), S.busy = false); };
   try { AMVUsage.status = () => ({ remaining: 9999, resetsAt: Date.now() + 3600e3 }); } catch (e) {}
   try { AEGIS.check = () => ({ ok: true }); } catch (e) {}
 });

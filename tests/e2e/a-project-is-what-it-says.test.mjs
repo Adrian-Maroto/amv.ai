@@ -27,7 +27,7 @@ const send = (text) => page.evaluate(async (t) => {
   window.__bodies.length = 0;
   setMsgs(getMsgs().concat([{ r: 'u', c: t }]));
   try { await _callAITurn(getMsgs()); } catch (e) {}
-  S.busy = false;
+  (_TURNS.clear(), S.busy = false);
   return { sent: window.__bodies.length, sys: window.__sysOf() };
 }, text);
 

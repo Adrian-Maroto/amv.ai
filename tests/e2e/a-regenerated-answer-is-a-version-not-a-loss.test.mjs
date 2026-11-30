@@ -21,7 +21,7 @@ const { page, errors } = app;
 await page.evaluate(() => {
   window.__n = 0;
   /* The engine: answers "Answer N", one more each time it is asked. */
-  window._callAI = async (msgs) => { window.__n++; msgs.push({ r: 'a', c: 'Answer ' + window.__n }); setMsgs(msgs); S.busy = false; renderChatMsgs(); };
+  window._callAI = async (msgs) => { window.__n++; msgs.push({ r: 'a', c: 'Answer ' + window.__n }); setMsgs(msgs); (_TURNS.clear(), S.busy = false); renderChatMsgs(); };
   window.showTextPromptAsync = async () => window.__edit;
   const c = newConvObj('t'); S.convs.unshift(c); S.cur = c.id;
   setMsgs([{ r: 'u', c: 'What is a lease?', d: 'What is a lease?' }, { r: 'a', c: 'Answer 0' }]);
@@ -85,7 +85,7 @@ section('Versions are bounded');
   const r = await page.evaluate(async () => {
     const c = newConvObj('b'); S.convs.unshift(c); S.cur = c.id;
     setMsgs([{ r: 'u', c: 'Write a poem' }, { r: 'a', c: 'x'.repeat(9000) }]);
-    window._callAI = async (msgs) => { msgs.push({ r: 'a', c: 'y'.repeat(9000) }); setMsgs(msgs); S.busy = false; renderChatMsgs(); };
+    window._callAI = async (msgs) => { msgs.push({ r: 'a', c: 'y'.repeat(9000) }); setMsgs(msgs); (_TURNS.clear(), S.busy = false); renderChatMsgs(); };
     for (let i = 0; i < 12; i++) await regenerateMsg();
     const m = getMsgs()[0];
     return { n: m.alts.length, size: JSON.stringify(m.alts).length };

@@ -66,11 +66,6 @@ const S = new Proxy(_raw, {
     target[key]=val;
     _persist(key, val);
     _AMVState._notify(key, val);
-    /* Which chat the running answer belongs to. It starts as the chat that is
-       open when the turn begins (the turn names its own chat a moment later),
-       and is forgotten when the turn ends, so a stale name never makes one
-       chat think another is busy. */
-    if(key==='busy' && prev!==val){ target.busyIn = val ? target.cur : null; }
     if(key==='busy' && prev!==val){ try{ _onBusyChange(!!val, !!prev); }catch(e){} }
     return true;
   },
@@ -83,10 +78,45 @@ const S = new Proxy(_raw, {
    (Web Audio, no assets) and respectful - muteable, and silent on quick
    foreground replies so it never nags. */
 let _busyStartedAt=0;
-/* Is the answer being written in the chat on screen? The Send button is a Stop
-   button only there. In any other chat it stays Send, so Stop is never pressed
-   for an answer the person cannot see. */
-function _busyHere(){ return !!S.busy && (!S.busyIn || S.busyIn === S.cur); }
+/* ONE ANSWER PER CHAT, ANY NUMBER OF CHATS (Nov 30, Build 20 audit A01/A02).
+
+   A turn was one set of globals - the stream's controller, the Stop flag, the
+   turn's id, and S.busy - so a second chat could not answer while the first
+   did, and everything that ended a turn cleared all of it. Each chat's turn now
+   has its own record here, keyed by the chat. Stop acts on the record of the
+   chat on screen; a turn reads only its own record; and S.busy is no longer
+   written by a turn - it is whether ANY chat is answering, recomputed from this
+   map, which is what the working pill and the finished chime are about. A chat
+   still answers one message at a time: sending in a chat that is answering is
+   refused, sending in another one starts its own turn. */
+const _TURNS = new Map();
+function _turnKey(cid){ return cid || '_'; }
+function _turnOf(cid){
+  const k = _turnKey(cid);
+  let t = _TURNS.get(k);
+  if(!t){ t = { conv: k, stopped: false, ctrl: null, id: '' }; _TURNS.set(k, t); }
+  return t;
+}
+function _turnsSync(){
+  const any = _TURNS.size > 0;
+  if(!!S.busy !== any) S.busy = any;
+  try{ _syncSendButton(); }catch(e){}
+}
+function _turnBegin(cid){ const t = _turnOf(cid); _turnsSync(); return t; }
+function _turnEnd(cid){ _TURNS.delete(_turnKey(cid)); _turnsSync(); }
+/* Every turn, stopped: signing out, or anything else that must leave nothing
+   running. Each is named to the server like a Stop, then cut. */
+function _turnsStopAll(){
+  for(const t of _TURNS.values()){
+    t.stopped = true;
+    const ctrl = t.ctrl, id = t.id;
+    if(ctrl){ try{ (typeof _stopTurnThenCut === 'function' ? _stopTurnThenCut : ((x, cut) => cut()))(id, () => { try{ ctrl.abort('user-stop'); }catch(e){} }); }catch(e){} }
+  }
+  _TURNS.clear(); _turnsSync();
+}
+/* Is an answer being written in the chat on screen? The Send button is a Stop
+   button only there; in any other chat it is Send, and sends. */
+function _busyHere(){ return _TURNS.has(_turnKey(S.cur)); }
 function _syncSendButton(){
   const snd=document.getElementById('snd');
   if(!snd) return;
