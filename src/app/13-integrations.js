@@ -853,9 +853,25 @@ function _appToggleInPlace(id, sec){
   if(!now){ try{ _ccReady().then(ok => { if(ok && window.ccFillIntegrations) window.ccFillIntegrations(); }); }catch(e){} }
   return true;
 }
+/* WHERE THE KEYBOARD GOES (Nov 30, Build 20 audit A17). The section is
+   drawn again, so the button that was pressed no longer exists and focus fell
+   to the top of the page - a keyboard user was sent back to the start. Opening
+   puts focus on the first service that was not on screen before, so the next
+   Tab walks through what just appeared; closing puts it back on the button.
+   Neither moves the page. Only when the press came from inside the topic. */
+function _appRefocus(sel, opened){
+  try{
+    const now = document.querySelector(sel); if(!now) return;
+    const cards = now.querySelectorAll('.int-list > .int-card');
+    const first = opened && cards[APP_ROWS_SHOWN] ? cards[APP_ROWS_SHOWN].querySelector('button, a[href], [tabindex]') : null;
+    const target = first || now.querySelector('.int-more button');
+    if(target) target.focus({ preventScroll:true });
+  }catch(e){}
+}
 function _appToggle(id){
   const sel = '.ss2[data-topic="' + String(id).replace(/["\\]/g, '') + '"]';
   const sec = document.querySelector(sel), sc = sec ? _appScroller(sec) : null;
+  const hadFocus = !!(sec && document.activeElement && sec.contains(document.activeElement));
   if(sec){
     const top0 = sec.getBoundingClientRect().top;
     /* The browser keeps whatever is in view in place when content is
@@ -868,6 +884,7 @@ function _appToggle(id){
          still pull the page up, so the heading is put back once. */
       const now = document.querySelector(sel);
       if(now && sc){ const d = now.getBoundingClientRect().top - top0; if(Math.abs(d) > 1) sc.scrollTop += d; }
+      if(hadFocus) _appRefocus(sel, _appOpen.has(id));
       return;
     }
     if(_appOpen.has(id)) _appOpen.delete(id); else _appOpen.add(id);   // undo, the page path toggles
@@ -878,6 +895,7 @@ function _appToggle(id){
      offset back after this one; the place is kept here instead. */
   if(sc){ try{ _vcForgetScroll(); }catch(e){} }
   _paintIntegrations();
+  if(hadFocus) _appRefocus(sel, _appOpen.has(id));
   if(!sc) return;
   /* The view may be drawn into a new scrolling box, and the country's
      services are filled into the open topics ABOVE this one a moment later -
