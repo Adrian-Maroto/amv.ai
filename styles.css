@@ -18460,3 +18460,16 @@ input{text-overflow:ellipsis}
 .ai-err[hidden]{ display:none; }
 .ai-files ul{ margin:var(--sp-1) 0 0; padding-left:var(--sp-5); font-size:var(--t-sm); color:var(--mu); }
 #ai-bg .af[hidden]{ display:none; }
+
+/* LAYER A433 - importing chats from another assistant (Nov 30). The file
+   field is the native one, visually hidden behind a button-styled label so it
+   stays reachable by keyboard and screen reader; the result is one large line,
+   plain notes, and the first few titles as a quiet list. */
+.hi-file{ position:absolute; width:1px; height:1px; opacity:0; overflow:hidden; }
+.hi-pick{ align-self:flex-start; cursor:pointer; }
+.hi-file:focus-visible + .hi-pick{ outline:2px solid var(--accent); outline-offset:2px; }
+.hi-status{ margin:0; color:var(--mu); font-size:var(--t-sm); min-height:1.4em; }
+.hi-big{ margin:0; font-size:var(--t-lg); font-weight:600; color:var(--tx); }
+.hi-notes, .hi-list{ margin:0; padding-left:var(--sp-5); font-size:var(--t-sm); color:var(--mu); }
+.hi-list li{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+#hi-bg .af[hidden]{ display:none; }

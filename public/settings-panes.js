@@ -457,6 +457,7 @@ function _renderSetPaneInner(only, into){
       // Your data
       '<div class="ss2"><h3>Your data</h3>'+
         '<div class="prv-data-row"><div><div class="prv-pref-t">Export data</div><div class="prv-pref-s">Download everything AMV has for you as a JSON file.</div></div><button class="btn bs" id="prv-export" style="font-size:var(--t-sm)">Export data</button></div>'+
+        '<div class="prv-data-row"><div><div class="prv-pref-t">Import chats</div><div class="prv-pref-s">Bring your chats from another assistant, using the data export it gives you.</div></div><button class="btn bs" id="prv-import" style="font-size:var(--t-sm)">Import</button></div>'+
         '<div class="prv-data-row"><div><div class="prv-pref-t">Shared chats</div><div class="prv-pref-s">Manage conversations you\u2019ve shared with a public link.</div></div><button class="btn bs" id="prv-shared" style="font-size:var(--t-sm)">Manage</button></div>'+
         '<div class="prv-data-row"><div><div class="prv-pref-t">Memory preferences</div><div class="prv-pref-s">Control what AMV remembers about you across chats.</div></div><button class="btn bs" id="prv-memory" style="font-size:var(--t-sm)">Open memory</button></div>'+
         (AMV_API.hasSession?'<div class="prv-data-row"><div><div class="prv-pref-t">Keep conversations</div><div class="prv-pref-s" id="prv-ret-s">Older ones are deleted from AMV and from this device. Anything you are still using is never old.</div></div>'+
@@ -501,6 +502,7 @@ function _renderSetPaneInner(only, into){
       S.convs=[newConvObj()];S.cur=S.convs[0].id;_autoSave();renderHist();btn.textContent='Done!';btn.style.color='var(--green)';setTimeout(()=>renderSetPane(),1200);
     });
     on($('prv-export'),'click',()=>_exportUserData());
+    on($('prv-import'),'click',()=>openHistoryImport());
     /* How long conversations are kept (the server enforces it; 34a-retention.js). */
     if($('prv-ret')){
       const sel=$('prv-ret'), sub=$('prv-ret-s');

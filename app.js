@@ -31216,6 +31216,22 @@ async function _exportUserData(){
   }catch(e){ _logErr('exportData',e); if(typeof toast==='function') toast('Couldn\u2019t export right now. Please try again.','error'); }
 }
 try{ window._exportUserData=_exportUserData; }catch(e){}
+/* Importing chats from another assistant lives in history-import.js, fetched
+   the first time somebody opens it. */
+let _histImportP = null;
+function _histImportLoad(){
+  if(typeof window._histImportOpen === 'function') return Promise.resolve(true);
+  if(!_histImportP) _histImportP = new Promise(res => {
+    const sc = document.createElement('script');
+    sc.src = 'history-import.js';
+    sc.onload = () => res(typeof window._histImportOpen === 'function');
+    sc.onerror = () => { _histImportP = null; sc.remove(); res(false); };
+    document.head.appendChild(sc);
+  }).then(ok => { if(!ok) toast(T('That could not be loaded. Check your connection and try again.'), 'error', 6000); return ok; });
+  return _histImportP;
+}
+function openHistoryImport(){ _histImportLoad().then(ok => { if(ok) window._histImportOpen(); }); }
+try{ window.openHistoryImport = openHistoryImport; }catch(e){}
 /* EACH SECTION OPENS AT ITS TOP. The sections share one scrolling panel, so
    scrolling down Account and then opening Privacy landed half way down
    Privacy. Reset when the section CHANGES - a redraw of the same section
