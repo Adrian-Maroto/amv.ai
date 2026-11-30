@@ -92,6 +92,13 @@ section('A streaming answer is saved into its own chat (B20-C05)');
   ok(A.msgs.length === 2 && A.msgs[1].c === 'A-answer', 'and the answer is in the chat it was asked in', A.msgs);
 }
 
+section('A streaming answer is drawn only in its own chat');
+{
+  const ui = readFileSync(join(ROOT, 'src/app/05-ui-blocks.js'), 'utf8');
+  ok(/if\(S\.cur !== _turnConvId\)\{\s*_setMsgsStreaming\(msgs\);/.test(ui), 'tokens for a chat that is not on screen are saved, not painted into the open chat');
+  ok(/\(S\.busy && \(!S\.busyIn \|\| S\.busyIn === S\.cur\)\)\?'<div class="mr">/.test(ui), 'and the typing dots show only in the chat that is answering');
+}
+
 section('A message sent while routing is in flight stays in its chat (B20-C06)');
 {
   const ta = { value: 'A request', style: {} };

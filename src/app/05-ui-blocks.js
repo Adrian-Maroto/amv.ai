@@ -1017,6 +1017,14 @@ async function _callAI(msgs, _opts) {
 }
 async function _callAITurn(msgs, _opts) {
   _opts = _opts || {};
+  /* THE CHAT THIS ANSWER BELONGS TO, for what is drawn (after Build 20 audit
+     B20-C05). Saving already follows the turn's own message list; the screen
+     did not. The fast path painted tokens into the last answer bubble on
+     screen - in another chat, if the person had switched - and the typing
+     dots showed in every chat. Both now follow the turn's chat. */
+  const _turnConv = (typeof _convOwning === 'function' ? _convOwning(msgs) : null);
+  const _turnConvId = _turnConv ? _turnConv.id : S.cur;
+  S.busyIn = _turnConvId;
   /* The tool budget resets here rather than in sendMsg, because Regenerate,
      Retry, and editing a message all call _callAI directly. Resetting only in
      sendMsg meant a turn that had spent its four rounds carried the spent
@@ -1632,7 +1640,9 @@ async function _callAITurn(msgs, _opts) {
             // re-rendering the whole conversation on every token. This keeps the
             // reveal buttery-smooth even on long, fast responses. We fall back to
             // a full render if the bubble isn't found (e.g. first token).
-            if(!_streamBubbleUpdate(streamIdx, fullText)){
+            if(S.cur !== _turnConvId){
+              _setMsgsStreaming(msgs);   // its own chat, not on screen: nothing to paint
+            } else if(!_streamBubbleUpdate(streamIdx, fullText)){
               setMsgs(msgs); renderChatMsgs();
             } else {
               _setMsgsStreaming(msgs);   // in memory now, saved every two seconds
@@ -3180,7 +3190,7 @@ function renderChatMsgs() {
       '<div class="mwrap">'+(mdlLabel?mdlLabel:'')+
       '<div class="mb '+(isU?'u':'ai')+(m.streaming&&typeof m.c==='string'&&m.c.length?' mb-streaming':'')+'">'+content+'</div>'+actions+'</div></div>';
   }).join('')+
-  (S.busy?'<div class="mr"><div class="mav ai">A</div><div class="mwrap"><div class="mb ai"><div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div></div></div>':'')+
+  ((S.busy && (!S.busyIn || S.busyIn === S.cur))?'<div class="mr"><div class="mav ai">A</div><div class="mwrap"><div class="mb ai"><div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div></div></div>':'')+
   // One earned next step after a complete answer (AMV-073). Usually nothing.
   (typeof _nextStepHTML==='function'? _nextStepHTML(msgs) : '');
 
