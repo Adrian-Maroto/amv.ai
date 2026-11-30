@@ -2204,7 +2204,7 @@ function _wipeAccountState(){
     _resetToolState('studio'); _STUDIO.sessId=null;
   }catch(e){}
   try{
-    S.memory=[]; S.convs=[]; S.cur=null; S.att=null; _CONV_SHELF=[];
+    S.memory=[]; S.convs=[]; S.cur=null; S.busyIn=null; S.att=null; _CONV_SHELF=[];
     /* A shopping trip approved by the account that is leaving is not this one's. */
     try{ if(window.amvShop) window.amvShop.reset(); }catch(e){}
     try{ _libForget(); }catch(e){}
