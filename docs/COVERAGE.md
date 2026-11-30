@@ -118,7 +118,7 @@ Functions 52/52 (100.0%), code 93.3%.
 | `53-marketplace-economy.js` | 43/43 | 94.8% |
 | `54-payouts.js` | 8/8 | 93.7% |
 | `55-listing-reports.js` | 14/14 | 88.3% |
-| `56-admin.js` | 21/21 | 97.3% |
+| `56-admin.js` | 21/21 | 97.4% |
 | `57-public-api.js` | 7/7 | 94.9% |
 | `58-public-config-and-funnel.js` | 3/3 | 98.9% |
 | `59-support.js` | 3/3 | 97.9% |
@@ -137,7 +137,7 @@ Functions 52/52 (100.0%), code 93.3%.
 | `70-hooks.js` | 22/22 | 94.7% |
 | `71-scim.js` | 15/15 | 84.0% |
 | `72-web-takeover.js` | 10/10 | 80.3% |
-| `73-passkeys-and-mfa.js` | 43/43 | 89.8% |
+| `73-passkeys-and-mfa.js` | 43/43 | 89.7% |
 | `74-site-icons.js` | 6/6 | 94.1% |
 | `75-source-previews.js` | 3/3 | 97.7% |
 | `76-email-words.js` | 2/2 | 99.8% |
