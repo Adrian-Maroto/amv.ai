@@ -194,6 +194,33 @@ section('A refusal is "nothing changed"; a lost answer is "AMV does not know" (N
   ok(lost.d.error === 'outcome_unknown' && !/Nothing was changed/.test(lost.d.message), 'and the same when the answer never arrived', lost.d);
 }
 
+section('The account did it and the answer was lost; the retry does not do it again (Build 20 audit A13)');
+{
+  /* The worst case for a write: the provider made the event, then the answer
+     never reached AMV. The person (or the page) tries again with the same key.
+     The account must be asked ONCE, the retry must be told the same "AMV does
+     not know - look first", and only a new key - a new decision - asks again. */
+  const { env, tok } = await signedInWithGoogle();
+  const real = globalThis.fetch;
+  let made = 0;
+  globalThis.fetch = async (url, init) => {
+    if (/calendar\/v3\/calendars\/primary\/events$/.test(String(url)) && (init && init.method) === 'POST') { made++; throw new TypeError('connection reset after the event was created'); }
+    return real(url, init);
+  };
+  const key = 'a13-' + Math.random().toString(36).slice(2).padEnd(16, '0');
+  const first = await req(env, '/v1/connect/act', { action: 'calendar.create', args: ARGS['calendar.create'], idempotencyKey: key }, tok);
+  const d1 = await jsonOf(first);
+  const again = await req(env, '/v1/connect/act', { action: 'calendar.create', args: ARGS['calendar.create'], idempotencyKey: key }, tok);
+  const d2 = await jsonOf(again);
+  const other = await req(env, '/v1/connect/act', { action: 'calendar.create', args: Object.assign({}, ARGS['calendar.create'], { summary: 'something else' }), idempotencyKey: key }, tok);
+  const d3 = await jsonOf(other);
+  globalThis.fetch = real;
+  ok(d1.error === 'outcome_unknown', 'the first answer says AMV does not know', d1);
+  ok(made === 1, 'the retry with the same key does not reach the account again', made);
+  ok(d2.error === 'outcome_unknown' && d2.replayed === true && again.status === first.status, 'it is told the same thing, marked as a replay', [again.status, d2]);
+  ok(other.status === 409 && d3.error === 'idempotency_conflict', 'the same key for a different change is refused, not run', [other.status, d3.error]);
+}
+
 section('A change with no idempotency key is not made (Nov 7 audit CONN-031)');
 {
   const { env, tok } = await signedInWithGoogle();
