@@ -91,6 +91,9 @@ function stopWorker() {
 
 /* Start wrangler and wait for it to say it is listening. Resolves false if it
    never gets there, so the caller can skip instead of hanging. */
+/* What wrangler and workerd last said - printed when the run cannot finish,
+   because a dropped connection has a cause only the runtime can name. */
+let _wlog = '';
 function startWorker(withSecrets) {
   return new Promise((resolve) => {
     if (withSecrets) writeFileSync(DEV_VARS, THROWAWAY);
@@ -104,7 +107,7 @@ function startWorker(withSecrets) {
     const done = (v) => { clearTimeout(timer); resolve(v); };
     const timer = setTimeout(() => done(false), 90000);
     const watch = (buf) => {
-      out += String(buf);
+      out += String(buf); _wlog = (_wlog + String(buf)).slice(-20000);
       if (/Ready on http/.test(out)) done(true);
     };
     child.stdout.on('data', watch);
@@ -422,6 +425,7 @@ try {
   code = await main();
 } catch (e) {
   console.log(`\n\x1b[31mThe real-runtime smoke test could not complete:\x1b[0m ${e.message}`);
+  if (_wlog) console.log("\nThe runtime last said:\n" + _wlog.split("\n").filter(l => l.trim()).slice(-25).join("\n"));
   code = 1;
 } finally {
   stopWorker();
