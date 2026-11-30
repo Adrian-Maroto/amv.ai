@@ -425,7 +425,13 @@ try {
   code = await main();
 } catch (e) {
   console.log(`\n\x1b[31mThe real-runtime smoke test could not complete:\x1b[0m ${e.message}`);
-  if (_wlog) console.log("\nThe runtime last said:\n" + _wlog.split("\n").filter(l => l.trim()).slice(-25).join("\n"));
+  if (_wlog) {
+    /* The error wrangler prints spans many lines and comes BEFORE the requests
+       it then logs, so the block around it is shown, not only the tail. */
+    const L = _wlog.split("\n").filter(l => l.trim() && !/POST \/auth\/login 401/.test(l));
+    const at = L.findIndex(l => /ERROR/.test(l));
+    console.log("\nThe runtime last said:\n" + (at >= 0 ? L.slice(Math.max(0, at - 5), at + 40) : L.slice(-25)).join("\n"));
+  }
   code = 1;
 } finally {
   stopWorker();
