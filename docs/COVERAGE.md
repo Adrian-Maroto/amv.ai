@@ -62,7 +62,7 @@ Functions 52/52 (100.0%), code 93.3%.
 | `04b-pg-backfill.js` | 18/18 | 90.7% |
 | `04c-pg-shadow.js` | 6/6 | 90.3% |
 | `04d-pg-read.js` | 17/17 | 92.5% |
-| `05-audit-log.js` | 13/13 | 97.9% |
+| `05-audit-log.js` | 13/13 | 98.0% |
 | `06-input-validation.js` | 2/2 | 90.7% |
 | `07-atomic-counters.js` | 19/19 | 95.2% |
 | `08-automations.js` | 7/7 | 97.8% |
@@ -118,7 +118,7 @@ Functions 52/52 (100.0%), code 93.3%.
 | `53-marketplace-economy.js` | 43/43 | 94.8% |
 | `54-payouts.js` | 8/8 | 93.7% |
 | `55-listing-reports.js` | 14/14 | 88.3% |
-| `56-admin.js` | 21/21 | 97.4% |
+| `56-admin.js` | 21/21 | 97.3% |
 | `57-public-api.js` | 7/7 | 94.9% |
 | `58-public-config-and-funnel.js` | 3/3 | 98.9% |
 | `59-support.js` | 3/3 | 97.9% |
