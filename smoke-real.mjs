@@ -137,7 +137,14 @@ function startWorker(withSecrets) {
    ceiling plus fifteen, 135 hashes at once - a busy gate machine once lost the
    very next request three times inside a second while the runtime caught up;
    the same run alone passes every time. Still a transport failure only. */
-const TRANSPORT_TRIES = 5;
+/* Eight, backing off to about forty seconds in all (Nov 30): twice in four gate
+   runs the health check answered after the burst and then eight sign-ups at
+   once - eight more hashes behind the 135 - all failed to connect inside the
+   old second and a half. The run alone never does. Still only a request that
+   got NO answer is sent again; any status, refusals included, is the verdict.
+   A retried sign-up whose first try did land is answered "exists", so the
+   dead-heat count of one winner still holds. */
+const TRANSPORT_TRIES = 8;
 const send = async (label, url, init) => {
   let last;
   for (let i = 0; i < TRANSPORT_TRIES; i++) {
@@ -147,10 +154,10 @@ const send = async (label, url, init) => {
       try { j = await r.json(); } catch (e) {}
       return { status: r.status, body: j, headers: r.headers };
     } catch (e) {
-      last = e;
+      last = e; if (process.env.SMOKE_DEBUG) console.log("  transport:", label, e && e.cause && (e.cause.code || e.cause.message));
       /* Backing off rather than hammering: the cause is the runtime being
          busy, and an immediate retry is the same request into the same jam. */
-      await new Promise(r => setTimeout(r, 250 * (i + 1)));
+      await new Promise(r => setTimeout(r, Math.min(10000, 500 * 2 ** i)));
     }
   }
   throw new Error(`${label} never reached the Worker after ${TRANSPORT_TRIES} tries `
