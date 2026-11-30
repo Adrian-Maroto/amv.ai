@@ -9473,15 +9473,19 @@ function _chatQOf(cid){ const k = _turnKey(cid); if(!_chatQ.has(k)) _chatQ.set(k
 function _chatQRender(){
   const host = $('chat-q'); if(!host) return;
   const q = _chatQ.get(_turnKey(S.cur)) || [];
-  if(!q.length){ host.hidden = true; host.innerHTML = ''; return; }
-  host.hidden = false;
-  host.innerHTML = '<div class="dvq-head"><span class="dvq-w">' + escH(T('Sends when this answer finishes')) + '</span></div>'
-    + q.map((t, i) => '<div class="dvq-item"><span class="dvq-t">' + escH(t) + '</span>'
-      + '<button class="dvq-x" data-chq="' + i + '" type="button" aria-label="' + escH(T('Remove this queued message')) + '">\u2715</button></div>').join('');
-  host.querySelectorAll('[data-chq]').forEach(b => on(b, 'click', () => {
-    const list = _chatQ.get(_turnKey(S.cur)) || []; const i = +b.dataset.chq;
-    if(i >= 0 && i < list.length){ list.splice(i, 1); _chatQRender(); }
-  }));
+  host.replaceChildren();
+  host.hidden = !q.length;
+  if(!q.length) return;
+  /* Built from nodes, not markup: what is shown is what somebody typed. */
+  const el = (tag, cls, text) => { const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; };
+  const head = el('div', 'dvq-head'); head.appendChild(el('span', 'dvq-w', T('Sends when this answer finishes')));
+  host.appendChild(head);
+  q.forEach((t, i) => {
+    const row = el('div', 'dvq-item'); row.appendChild(el('span', 'dvq-t', t));
+    const x = el('button', 'dvq-x', '\u2715'); x.type = 'button'; x.setAttribute('aria-label', T('Remove this queued message'));
+    on(x, 'click', () => { const list = _chatQ.get(_turnKey(S.cur)) || []; if(i < list.length){ list.splice(i, 1); _chatQRender(); } });
+    row.appendChild(x); host.appendChild(row);
+  });
 }
 /* Called when a chat's turn ends (_turnEnd, 02-state.js). */
 function _chatQDrain(cid, stopped){

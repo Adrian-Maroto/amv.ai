@@ -151,12 +151,12 @@ section('A part searches the web only if it asks to, and only if the person allo
 section('Stop stops the workers');
 {
   const r = await page.evaluate(async () => {
-    const ctrl = new AbortController(); _activeStreamCtrl = ctrl;
+    /* The turn hands the tool its own signal (one answer per chat, Build 20 audit A01/A02). */
+    const ctrl = new AbortController();
     let started = 0;
     window.aiComplete = async (p, s, o) => { started++; if (started === 2) ctrl.abort('user-stop'); await new Promise(r => setTimeout(r, 30)); if (o.signal && o.signal.aborted) throw new Error('aborted'); return 'ok'; };
     const tasks = ['1', '2', '3', '4', '5'].map(n => ({ title: 'P' + n, brief: 'part ' + n }));
-    const out = await _amvRunTool('delegate', { tasks }, () => {});
-    _activeStreamCtrl = null;
+    const out = await _amvRunTool('delegate', { tasks }, () => {}, { signal: ctrl.signal });
     return { started, text: out.text };
   });
   ok(r.started <= 3, 'no new worker starts after Stop', r.started);
