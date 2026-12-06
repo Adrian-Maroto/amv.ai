@@ -18571,3 +18571,6 @@ button.ait-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
    the very item (Build 21 audit AMV21-86, AMV21-87). */
 .ntf-act{display:block;margin-top:var(--sp-1);font-size:var(--t-xs);font-weight:600;color:var(--accent)}
 .ntf-target{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-md)}
+
+/* LAYER A450 - the bell says when older updates are left out (Build 21 audit AMV21-88). */
+.ntf-more{margin:var(--sp-2) var(--sp-3);font-size:var(--t-xs);color:var(--mu)}

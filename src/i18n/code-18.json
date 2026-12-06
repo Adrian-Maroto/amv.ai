@@ -12842,5 +12842,24 @@
   "ko": "해당 항목이 더 이상 여기에 없습니다. 완료되었거나 삭제 또는 이동되었을 수 있습니다.",
   "it": "Quell’elemento non è più qui: potrebbe essere stato completato, rimosso o spostato.",
   "ta": "அந்த உருப்படி இப்போது இங்கே இல்லை - முடிக்கப்பட்டிருக்கலாம், நீக்கப்பட்டிருக்கலாம் அல்லது நகர்த்தப்பட்டிருக்கலாம்."
+ },
+ "{0} older updates are not shown here.": {
+  "es": "{0} actualizaciones más antiguas no se muestran aquí.",
+  "zh": "此处未显示 {0} 条较早的更新。",
+  "hi": "{0} पुराने अपडेट यहाँ नहीं दिखाए गए।",
+  "ar": "لا تُعرض هنا {0} تحديثات أقدم.",
+  "pt": "{0} atualizações mais antigas não são mostradas aqui.",
+  "fr": "{0} mises à jour plus anciennes ne sont pas affichées ici.",
+  "de": "{0} ältere Meldungen werden hier nicht angezeigt.",
+  "ja": "古い更新 {0} 件はここに表示されていません。",
+  "ru": "{0} более старых обновлений здесь не показаны.",
+  "id": "{0} pembaruan lama tidak ditampilkan di sini.",
+  "bn": "{0}টি পুরনো আপডেট এখানে দেখানো হয়নি।",
+  "ur": "{0} پرانی اپ ڈیٹس یہاں نہیں دکھائی گئیں۔",
+  "tr": "{0} eski güncelleme burada gösterilmiyor.",
+  "vi": "{0} cập nhật cũ hơn không hiển thị ở đây.",
+  "ko": "이전 업데이트 {0}개는 여기에 표시되지 않습니다.",
+  "it": "{0} aggiornamenti meno recenti non sono mostrati qui.",
+  "ta": "{0} பழைய புதுப்பிப்புகள் இங்கே காட்டப்படவில்லை."
  }
 }

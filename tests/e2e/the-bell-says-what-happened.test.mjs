@@ -112,6 +112,28 @@ section('Each Crew result says what happened, and opens its own item (Build 21 a
   ok(/no longer here/.test(r.gone), 'and one that is gone says so', r.gone);
 }
 
+section('A backlog of approvals never hides a security notice (Build 21 audit AMV21-88)');
+{
+  const r = await page.evaluate(async () => {
+    const keep = load('amv_cw_approvals');
+    const now = Date.now();
+    store('amv_cw_approvals', Array.from({ length: 40 }, (_, i) => ({ id: 'bk' + i, title: 'Approval ' + i, at: now - i * 1000 })));
+    const keepRes = _AUTO_RESULTS;
+    _AUTO_RESULTS = Array.from({ length: 50 }, (_, i) => ({ id: 'o' + i, autoId: 'z', at: now - 3600e3 - i * 1000, outcome: 'in-app', read: true, detail: 'Old ' + i }));
+    document.getElementById('notif-btn').click();
+    await new Promise(x => setTimeout(x, 300));
+    const txt = [...document.querySelectorAll('.ntf-row')].map(b => b.textContent);
+    const more = (document.querySelector('.ntf-more') || {}).textContent || '';
+    const badge = document.querySelector('#notif-btn .notif-n').textContent;
+    document.getElementById('notif-btn').click();
+    store('amv_cw_approvals', keep); _AUTO_RESULTS = keepRes;
+    return { n: txt.length, sec: txt.some(t => /Password changed/.test(t)), approvals: txt.filter(t => /Approval \d+/.test(t)).length, more, badge };
+  });
+  ok(r.sec, 'the security notice is still listed', r);
+  ok(r.approvals === 40, 'beside all forty approvals', r.approvals);
+  ok(/11 older updates are not shown/.test(r.more), 'and what was left out is said (50 old results and the handoff, 40 drawn)', r.more);
+}
+
 section('The list shows each kind, waiting-on-you first');
 await page.click('#notif-btn');
 await page.waitForSelector('.ntf-row');

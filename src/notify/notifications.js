@@ -80,16 +80,27 @@
     (typeof _cwApprovals === 'function' ? _cwApprovals() : []).forEach(a => {
       if(!a || !a.id) return;
       /* Waiting on you sorts first: it is the only kind that stops work. */
-      out.push({ at: Infinity, id: a.id, unread: !ids.has(a.id), kind: 'approval', icon: 'wait',
+      out.push({ at: +(a.at || a.readyAt || a.created) || 0, pri: 2, id: a.id, unread: !ids.has(a.id), kind: 'approval', icon: 'wait',
         title: T('A job is waiting for your OK'), action: T('Review'), sub: String(a.title || a.preview || ''), go: 'crew', obj: { kind: 'approval', id: a.id } });
     });
     (cache.activity || []).forEach(ev => {
       if(!ev || typeof _actLabel !== 'function') return;
       const l = _actLabel(ev); if(l.tone !== 'warn') return;
-      out.push({ at: +ev.at || 0, unread: (+ev.at || 0) > seen, kind: 'security', icon: 'shield',
+      out.push({ at: +ev.at || 0, pri: 1, unread: (+ev.at || 0) > seen, kind: 'security', icon: 'shield',
         title: T(l.text), sub: T('Not you? End every session from Security.'), go: 'security' });
     });
-    return out.sort((a, b) => b.at - a.at).slice(0, 40);
+    /* WHAT NEEDS YOU IS NEVER CROWDED OUT (Build 21 audit AMV21-88). Approvals
+       sorted as "infinitely new" and the list was cut at 40, so a backlog of
+       approvals pushed a security notice off the end. Every item keeps its real
+       time; security notices and approvals are a group shown whole, newest
+       first, what stops work (approvals) on top; the rest are cut, and the cut is said. Unread
+       counts come from everything, not the drawn part. */
+    return out.sort((a, b) => ((b.pri || 0) - (a.pri || 0)) || (b.at - a.at));
+  }
+  const NTF_REST_MAX = 40;
+  function shown(all){
+    const pri = all.filter(r => r.pri), rest = all.filter(r => !r.pri);
+    return { list: pri.concat(rest.slice(0, NTF_REST_MAX)), hidden: Math.max(0, rest.length - NTF_REST_MAX) };
   }
 
   function count(){
@@ -108,7 +119,7 @@
   const svg = k => '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + (ICON[k] || '') + '</svg>';
 
   function paint(panel, loading){
-    const list = rows(), unread = list.filter(r => r.unread).length;
+    const allRows = rows(), sh = shown(allRows), list = sh.list, unread = allRows.filter(r => r.unread).length;
     const body = loading && !list.length
       ? '<div class="ntf-empty" role="status">' + escH(T('Loading…')) + '</div>'
       : list.length
@@ -117,10 +128,11 @@
               '<span class="ntf-ic ' + r.kind + '">' + svg(r.icon) + '</span>' +
               '<span class="ntf-tx"><span class="ntf-t">' + escH(r.title) + '</span>' +
               (r.sub ? '<span class="ntf-s">' + escH(r.sub) + '</span>' : '') +
-              (r.at && r.at !== Infinity ? '<span class="ntf-w">' + escH(amvAgo(r.at, 'long')) + '</span>' : '') +
+              (r.at ? '<span class="ntf-w">' + escH(amvAgo(r.at, 'long')) + '</span>' : '') +
               (r.action ? '<span class="ntf-act">' + escH(r.action) + '</span>' : '') + '</span>' +
               (r.unread ? '<span class="ntf-dot" aria-label="' + escH(T('Unread')) + '"></span>' : '') +
-            '</button></li>').join('') + '</ul>'
+            '</button></li>').join('') + '</ul>' +
+          (sh.hidden ? '<p class="ntf-more">' + escH(T('{0} older updates are not shown here.').replace('{0}', sh.hidden)) + '</p>' : '')
         : '';
     const caught = !loading && !unread && !failed.length;
     panel.innerHTML =
@@ -140,7 +152,7 @@
     if(all) all.addEventListener('click', async () => {
       all.disabled = true;
       saveStr(SEEN, String(Date.now()));
-      store(SEEN_IDS, list.filter(r => r.id).map(r => r.id).concat([...seenIds()]).slice(0, 300));
+      store(SEEN_IDS, allRows.filter(r => r.id).map(r => r.id).concat([...seenIds()]).slice(0, 300));
       if((Array.isArray(_AUTO_RESULTS) ? _AUTO_RESULTS : []).some(r => r && !r.read) && typeof _autoMarkRead === 'function') await _autoMarkRead();
       count(); paint(panel, false);
     });
