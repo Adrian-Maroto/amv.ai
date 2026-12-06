@@ -26612,12 +26612,30 @@ function _studioNewArtifact(name, type, brief){
    project's saved session holds, so the write lands there and is saved. */
 function _studioSetHTML(html, brief, target){
   const a=target || _studioActive(); if(!a) return;
+  /* THE WHOLE REVISION, THEN ONE SAVE (Build 21 audit AMV21-63). The save
+     used to run between the new markup and its history entry, so a design in
+     another project was written with its new HTML and without the revision
+     that undoes it; a reload right after lost the undo. */
   a.html=html; if(brief) a.brief=brief;
-  const here = _STUDIO.artifacts.indexOf(a) >= 0;
-  try{ if(here) _sessTouch('studio'); else _persistSessions(); }catch(e){}
+  if(!Array.isArray(a.history)) a.history=[];
   a.history.push({brief:brief||'', html, ts:Date.now()});
   if(a.history.length>30) a.history=a.history.slice(-30);
   if(a === _studioActive()) _STUDIO.html=html; // keep legacy field in sync
+  const here = _STUDIO.artifacts.indexOf(a) >= 0;
+  try{ if(here) _sessTouch('studio'); else _studioSaveAway(a); }catch(e){}
+}
+/* A design no longer open is saved into the project it came from, found by
+   the design's id - not by whichever project happens to be open. If that
+   project's record holds a different copy (it was reloaded), the copy is
+   brought up to date. */
+function _studioSaveAway(a){
+  const rec=(_SESSIONS||[]).find(s=>s && s.kind==='studio' && s.state && Array.isArray(s.state.artifacts) && s.state.artifacts.some(x=>x && x.id===a.id));
+  if(rec){
+    const i=rec.state.artifacts.findIndex(x=>x && x.id===a.id);
+    if(rec.state.artifacts[i]!==a) rec.state.artifacts[i]=Object.assign({}, rec.state.artifacts[i], { html:a.html, brief:a.brief, history:a.history.slice() });
+    rec.updated=Date.now();
+  }
+  _persistSessions();
 }
 /* Is this design the one on screen? Only then is the preview redrawn. */
 function _studioIsShown(a){ return !!a && a === _studioActive(); }
