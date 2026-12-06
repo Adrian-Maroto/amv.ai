@@ -590,8 +590,18 @@ const AMVValue = {
   _key(){ return 'amv_value'; },
   _load(){ try{ return load(this._key())||{events:[]}; }catch(e){ return {events:[]}; } },
   _save(v){ try{ store(this._key(), v); }catch(e){} },
+  /* LIFETIME, KEPT APART FROM THE WINDOW (Build 21 audit AMV21-60). The
+     event list keeps the latest 2,000 for the charts; "all time" used to be
+     summed from that list, so past 2,000 it quietly became "the latest
+     2,000". `life` counts every recorded event and its estimated minutes
+     from `since`, and is never trimmed. Only answers that finished without an
+     error are recorded (05-ui-blocks.js), so a failed or cancelled request
+     adds nothing. The minutes are an ESTIMATE per kind of request, and the
+     screen says so. */
   record(type, meta){
     const v=this._load();
+    if(!v.life) v.life = { since: (v.events[0] && v.events[0].ts) || Date.now(), total: v.events.length, minutes: v.events.reduce((n, e) => n + (e.min || 0), 0) };
+    v.life.total++; v.life.minutes += this._MIN[type]||3;
     v.events.push({ t:type, ts:Date.now(), min:this._MIN[type]||3, meta:meta||null });
     // keep last ~2000 events
     if(v.events.length>2000) v.events=v.events.slice(-2000);
@@ -601,6 +611,10 @@ const AMVValue = {
   // aggregate over a window (days). null = all time
   stats(days){
     const v=this._load();
+    if(!days && v.life){
+      const byType={}; v.events.forEach(e=>{ byType[e.t]=(byType[e.t]||0)+1; });
+      return { total:v.life.total, byType, minutesSaved:v.life.minutes, hoursSaved:+(v.life.minutes/60).toFixed(1), since:v.life.since, estimate:true };
+    }
     const since = days? Date.now()-days*864e5 : 0;
     const ev=v.events.filter(e=>e.ts>=since);
     const byType={}; let minutes=0;
