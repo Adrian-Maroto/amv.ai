@@ -503,8 +503,13 @@ function md(text) {  if(!text) return '';
 
 
   // Tables
-  t = t.replace(/(\|.+\|\n)((?:[\s\S]*?\|.+\|(?:\n|$))+)/g, (match) => {
-    const rows=match.trim().split('\n').filter(r=>r.trim()&&!r.match(/^\|[-: |]+\|$/));
+  /* ONE TABLE IS ITS OWN LINES (found with Build 21 audit AMV21-139). The
+     rows were matched with [\s\S]*?, which let a table run on across a blank
+     line and a paragraph into the next table: two tables and the sentence
+     between them became one grid. A table is now a run of consecutive lines
+     that each start and end with a pipe. */
+  t = t.replace(/(^|\n)([ \t]*\|.+\|[ \t]*\n(?:[ \t]*\|.*\|[ \t]*(?:\n|$))+)/g, (_m, _pre, match) => _pre + (() => {
+    const rows=match.trim().split('\n').map(r=>r.trim()).filter(r=>r&&!r.match(/^\|[-: |]+\|$/));
     /* An answer's table can be sorted by its headers, copied straight into a
        spreadsheet, or opened in the spreadsheet editor (_answerTables). Wide
        ones scroll sideways rather than squeezing every column on a phone. */
@@ -514,7 +519,7 @@ function md(text) {  if(!text) return '';
       const tag=i===0?'th':'td';
       return '<tr>'+cells.map(c=>'<'+tag+(i===0?' tabindex="0" aria-sort="none"':'')+'>'+c.trim()+'</'+tag+'>').join('')+'</tr>';
     }).join('')+'</table></div></div>';
-  });
+  })());
 
   t = t.replace(/\*\*\*(.+?)\*\*\*/g,'<strong><em>$1</em></strong>');
   t = t.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');

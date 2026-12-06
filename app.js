@@ -9326,8 +9326,13 @@ function md(text) {  if(!text) return '';
 
 
   // Tables
-  t = t.replace(/(\|.+\|\n)((?:[\s\S]*?\|.+\|(?:\n|$))+)/g, (match) => {
-    const rows=match.trim().split('\n').filter(r=>r.trim()&&!r.match(/^\|[-: |]+\|$/));
+  /* ONE TABLE IS ITS OWN LINES (found with Build 21 audit AMV21-139). The
+     rows were matched with [\s\S]*?, which let a table run on across a blank
+     line and a paragraph into the next table: two tables and the sentence
+     between them became one grid. A table is now a run of consecutive lines
+     that each start and end with a pipe. */
+  t = t.replace(/(^|\n)([ \t]*\|.+\|[ \t]*\n(?:[ \t]*\|.*\|[ \t]*(?:\n|$))+)/g, (_m, _pre, match) => _pre + (() => {
+    const rows=match.trim().split('\n').map(r=>r.trim()).filter(r=>r&&!r.match(/^\|[-: |]+\|$/));
     /* An answer's table can be sorted by its headers, copied straight into a
        spreadsheet, or opened in the spreadsheet editor (_answerTables). Wide
        ones scroll sideways rather than squeezing every column on a phone. */
@@ -9337,7 +9342,7 @@ function md(text) {  if(!text) return '';
       const tag=i===0?'th':'td';
       return '<tr>'+cells.map(c=>'<'+tag+(i===0?' tabindex="0" aria-sort="none"':'')+'>'+c.trim()+'</'+tag+'>').join('')+'</tr>';
     }).join('')+'</table></div></div>';
-  });
+  })());
 
   t = t.replace(/\*\*\*(.+?)\*\*\*/g,'<strong><em>$1</em></strong>');
   t = t.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
@@ -15009,8 +15014,40 @@ try{ Object.assign(window, { openFileLibrary }); }catch(e){}
 function _mtblRows(t){
   return [...t.querySelectorAll('tr')].map(tr => [...tr.children].map(c => c.textContent.replace(/\s+/g, ' ').trim()));
 }
-function _mtblNum(s){
-  const v = String(s).replace(/[\s$€£¥₹%,]/g, '').replace(/^\((.*)\)$/, '-$1');
+/* WHICH MARK IS THE DECIMAL POINT, DECIDED PER COLUMN (Build 21 audit
+   AMV21-139). Every comma used to be dropped before comparing, so in a column
+   written with decimal commas 1,2 became 12 and 0,8 became 8 - and the header
+   still announced a correct ascending order. A column is read as a whole:
+   "0,8", "1,25" or "1.234,5" say the comma is the decimal mark; "1.5" or
+   "1,234.5" say the point is. A column that says both is not sorted as
+   numbers at all (it is ordered as text, which changes nothing it shows); a
+   column that says neither ("1,234" only) follows the language AMV is shown
+   in. What is shown is never rewritten - only the order changes. */
+const _MTBL_STRIP = /[\s  $€£¥₹%]/g;
+function _mtblDec(values){
+  let comma = 0, point = 0;
+  for(const raw of values){
+    const v = String(raw).replace(_MTBL_STRIP, '').replace(/^\((.*)\)$/, '$1').replace(/^[-+]/, '');
+    if(!/^[\d.,]+$/.test(v) || !/\d/.test(v)) continue;
+    const c = v.lastIndexOf(','), d = v.lastIndexOf('.');
+    if(c >= 0 && d >= 0){ if(c > d) comma++; else point++; continue; }
+    if(c >= 0){ if((v.match(/,/g) || []).length === 1 && !/^\d{1,3},\d{3}$/.test(v)) comma++; else if(!/^\d{1,3}(,\d{3})+$/.test(v)) comma++; continue; }
+    if(d >= 0){ if((v.match(/\./g) || []).length > 1){ if(/^\d{1,3}(\.\d{3})+$/.test(v)) comma++; } else if(!/^\d{1,3}\.\d{3}$/.test(v)) point++; }
+  }
+  if(comma && point) return null;
+  if(comma) return ',';
+  if(point) return '.';
+  /* Nothing tells them apart: the language the person reads AMV in. */
+  try{ const l = String((typeof S !== 'undefined' && S.lang) || document.documentElement.lang || navigator.language || 'en').slice(0, 2).toLowerCase();
+       return ['de','es','fr','it','pt','ru','tr','id','nl','pl','sv','da','fi','nb','cs','vi','uk','ro','hu','el','bn'].includes(l) ? ',' : '.'; }
+  catch(e){ return '.'; }
+}
+function _mtblNum(s, dec){
+  if(dec === null) return null;
+  let v = String(s).replace(_MTBL_STRIP, '').replace(/^\((.*)\)$/, '-$1');
+  const group = dec === ',' ? '.' : ',';
+  v = v.split(group).join('');
+  if(dec === ',') v = v.replace(',', '.');
   return /^[-+]?\d*\.?\d+$/.test(v) ? parseFloat(v) : null;
 }
 function _mtblSort(th){
@@ -15022,10 +15059,13 @@ function _mtblSort(th){
   const body = [...table.querySelectorAll('tr')].slice(1);
   const coll = (() => { try{ return new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' }); }catch(e){ return null; } })();
   const key = r => (r.children[col] ? r.children[col].textContent.trim() : '');
+  const dec = _mtblDec(body.map(key));
+  /* Read once, so a comparison never re-reads a cell differently. */
+  const num = new Map(body.map(r => [r, _mtblNum(key(r), dec)]));
   body.sort((a, b) => {
-    const x = key(a), y = key(b), nx = _mtblNum(x), ny = _mtblNum(y);
+    const x = key(a), y = key(b), nx = num.get(a), ny = num.get(b);
     if(!x !== !y) return x ? -1 : 1;                 /* empty cells last either way */
-    if(nx !== null && ny !== null) return (nx - ny) * dir;
+    if(nx !== null && ny !== null && nx !== ny) return (nx - ny) * dir;
     return (coll ? coll.compare(x, y) : x.localeCompare(y)) * dir;
   });
   const parent = body.length ? body[0].parentNode : null;

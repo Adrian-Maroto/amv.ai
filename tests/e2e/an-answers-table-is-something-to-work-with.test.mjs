@@ -81,6 +81,57 @@ section('Open as table opens the spreadsheet editor with these rows');
   ok(heads.join('|') === 'Plan|Price|Seats|Notes', 'the editor has the table’s columns', heads);
 }
 
+section('A column written with decimal commas sorts by its value (AMV21-139)');
+{
+  const DIST = `Distances (decimal comma).
+
+| Route | Km |
+|---|---|
+| Parque | 9 |
+| Centro | 1,2 |
+| Playa | 0,8 |
+| Puerto | 12,25 |
+
+Weights, written the English way.
+
+| Item | Weight |
+|---|---|
+| Crate | 1,200 |
+| Box | 950 |
+| Pallet | 12,000.5 |
+
+A column that mixes both.
+
+| Mixed | Value |
+|---|---|
+| A | 1,5 |
+| B | 2.5 |
+| C | 10 |`;
+  await page.evaluate((a) => { newChat(); setMsgs([{ r: 'u', c: 'Distances' }, { r: 'a', c: a }]); renderChatMsgs(); }, DIST);
+  const t = (n) => '#cm .mtbl:nth-of-type(' + n + ') .mtbl-t';
+  const colOf = (n, i) => page.evaluate(([sel, i]) => { const tb = [...document.querySelectorAll('#cm .mtbl-t')][sel]; return [...tb.querySelectorAll('tr')].slice(1).map(tr => tr.children[i].textContent.trim()); }, [n, i]);
+  const head = (n, i) => page.evaluate(([n, i]) => [...document.querySelectorAll('#cm .mtbl-t')][n].querySelectorAll('th')[i], [n, i]);
+  const click = (n, i) => page.evaluate(([n, i]) => [...document.querySelectorAll('#cm .mtbl-t')][n].querySelectorAll('th')[i].click(), [n, i]);
+  const shape = await page.evaluate(() => ({ n: document.querySelectorAll('#cm .mtbl-t').length, prose: [...document.querySelectorAll('#cm p')].some(p => /Weights, written the English way/.test(p.textContent) && !p.closest('table')) }));
+  ok(shape.n === 3 && shape.prose, 'three tables with a sentence between each are three tables, and the sentences stay sentences', shape);
+  const before = await colOf(0, 1);
+  await click(0, 1);
+  ok((await colOf(0, 1)).join(' ') === '0,8 1,2 9 12,25', 'ascending: 0,8 then 1,2 then 9 then 12,25', await colOf(0, 1));
+  await click(0, 1);
+  ok((await colOf(0, 1)).join(' ') === '12,25 9 1,2 0,8', 'descending reverses it', await colOf(0, 1));
+  ok([...before].sort().join() === [...(await colOf(0, 1))].sort().join(), 'sorting never changes the values shown', await colOf(0, 1));
+  /* The same by keyboard. */
+  await page.evaluate(() => { const th = [...document.querySelectorAll('#cm .mtbl-t')][0].querySelectorAll('th')[1]; th.setAttribute('aria-sort', 'none'); th.setAttribute('tabindex', th.getAttribute('tabindex') || '0'); th.focus(); });
+  await page.keyboard.press('Enter');
+  ok((await colOf(0, 1)).join(' ') === '0,8 1,2 9 12,25', 'Enter on the header gives the same order as a click', await colOf(0, 1));
+  await click(1, 1);
+  ok((await colOf(1, 1)).join(' ') === '950 1,200 12,000.5', 'English grouped numbers still sort by value: 950, 1,200, 12,000.5', await colOf(1, 1));
+  const mixed = await page.evaluate(() => _mtblDec(['1,5', '2.5', '10']));
+  await click(2, 1);
+  const asText = await page.evaluate(() => { const c = new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' }); return ['1,5', '2.5', '10'].sort((x, y) => c.compare(x, y)); });
+  ok(mixed === null && (await colOf(2, 1)).join(' ') === asText.join(' '), 'a column mixing both marks is not guessed at: it is ordered as text, not as numbers', { mixed, got: await colOf(2, 1) });
+}
+
 section('No JavaScript errors');
 ok(errors.length === 0, 'zero uncaught page errors', errors.slice(0, 3));
 
