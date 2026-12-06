@@ -18601,3 +18601,11 @@ button.ait-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 /* LAYER A455 - a long form says how many questions it holds, and how many
    were left out (Build 21 audit AMV21-111). */
 .gui-form-count{margin:0 0 var(--sp-2);font-size:var(--t-sm);color:var(--mu)}
+
+/* LAYER A456 - a file found by what it says opens the passages that matched,
+   the matched part marked (Build 21 audit AMV21-127). */
+.lib-why-wrap{margin-top:var(--sp-1)}
+.lib-why{margin-top:var(--sp-2);display:flex;flex-direction:column;gap:var(--sp-2);max-height:320px;overflow:auto}
+.lib-why-p{border:1px solid var(--bd);border-radius:var(--r-sm);padding:var(--sp-2) var(--sp-3);background:var(--s2)}
+.lib-why-t{margin:var(--sp-1) 0 0;font-size:var(--t-sm);line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--tx)}
+.lib-why-t mark{background:var(--accent-soft);color:var(--tx);border-radius:2px;padding:0 1px}

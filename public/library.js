@@ -73,13 +73,47 @@ function _libInsideAsk(q, seq){
     try{
       const d = await AMV_API.librarySearch(q);
       if(d && d.failed) failed = d.status === 402 || d.code === 'plan_required' ? 'plan' : d.status === 429 ? 'busy' : 'down';
-      for(const r of ((d && d.results) || [])) if(!hits.has(r.id)) hits.set(r.id, String(r.passage || ''));
+      /* Every passage that matched, per file, best first (AMV21-127): the
+         shelf showed the first and dropped the rest. */
+      for(const r of ((d && d.results) || [])){
+        if(!hits.has(r.id)) hits.set(r.id, []);
+        const l = hits.get(r.id);
+        if(l.length < 5) l.push({ passage: String(r.passage || ''), full: String(r.full || r.passage || ''), at: Math.max(0, +r.at || 0), part: Number.isFinite(+r.part) && r.part !== null ? +r.part : null });
+      }
     }
     catch(e){ hits = new Map(); failed = 'down'; }
     if(String(($('lib-q') || {}).value || '').trim().toLowerCase() !== q) return;
     _libInside = { q, hits, failed };
     _renderFileLibrary();
   }, 400);
+}
+/* WHY A FILE MATCHED, IN ITS OWN WORDS (Build 21 audit AMV21-127). The
+   shelf line shows the middle of the best excerpt - the part that matched -
+   and "Show passages" opens each matching passage whole, the matched part
+   marked, so the reader can check the original rather than trust a snippet. */
+function _libGist(h){
+  if(!h || !h.passage) return '';
+  const t = h.passage;
+  if(t.length <= 200) return '\u201C' + t + '\u201D';
+  const mid = Math.floor(t.length / 2);
+  let a = Math.max(0, mid - 100), b = Math.min(t.length, mid + 100);
+  const sa = t.indexOf(' ', a); if(sa !== -1 && sa - a < 30) a = sa + 1;
+  const sb = t.lastIndexOf(' ', b); if(sb > b - 30) b = sb;
+  return '\u201C\u2026' + t.slice(a, b) + '\u2026\u201D';
+}
+function _libWhyHTML(f, list){
+  if(!list || !list.length) return '';
+  const id = 'lib-why-' + String(f.id).replace(/[^A-Za-z0-9_-]/g, '_');
+  const one = h => {
+    const full = h.full || h.passage, at = Math.min(h.at || 0, full.length), end = Math.min(full.length, at + h.passage.length);
+    const exact = full.slice(at, end) === h.passage;
+    return '<div class="lib-why-p">'
+      + '<div class="pj-note">' + escH(h.part != null ? T('Passage {0}').replace('{0}', h.part + 1) : T('Passage')) + '</div>'
+      + '<p class="lib-why-t">' + (exact ? escH(full.slice(0, at)) + '<mark>' + escH(full.slice(at, end)) + '</mark>' + escH(full.slice(end)) : escH(full)) + '</p></div>';
+  };
+  return '<div class="lib-why-wrap"><button type="button" class="btn mc-mini ghost" data-lib-why="1" aria-expanded="false" aria-controls="' + escH(id) + '">'
+    + escH(list.length === 1 ? T('Show the passage') : T('Show {0} passages').replace('{0}', list.length)) + '</button>'
+    + '<div class="lib-why" id="' + escH(id) + '" hidden>' + list.map(one).join('') + '</div></div>';
 }
 async function _renderFileLibrary(){
   const seq = ++_libRenderSeq;
@@ -136,10 +170,11 @@ async function _renderFileLibrary(){
     f.kind === 'office' ? T('Can be edited') : '',
     folderOf(f) ? '\u{1F4C1} ' + folderOf(f) : '', f.summary || '', f.size ? fmtSize(f.size) : '', T('Used') + ' ' + day(f.used),
     cloud && cloud.configured ? (f.remote ? T('In your account') : cloudBySig.has(f.sig) ? '' : T('This device only')) : '',
-    inside && inside.has(cloudIdOf(f)) ? '\u201C' + inside.get(cloudIdOf(f)).slice(0, 160) + '\u2026\u201D' : ''].filter(Boolean).join(' · ');
+    inside && inside.has(cloudIdOf(f)) ? _libGist(inside.get(cloudIdOf(f))[0]) : ''].filter(Boolean).join(' · ');
   body.innerHTML = (list.length
     ? list.map(f => '<div class="shelf-row"><div class="shelf-t"><div class="shelf-name">' + escH(f.name) + '</div>'
-        + '<div class="shelf-meta">' + escH(label(f)) + '</div></div>'
+        + '<div class="shelf-meta">' + escH(label(f)) + '</div>'
+        + _libWhyHTML(f, inside && inside.get(cloudIdOf(f))) + '</div>'
         + '<div class="shelf-acts"><button type="button" class="btn mc-mini" data-lib-use="' + escH(f.id) + '">' + escH(_libOpts.pick ? T('Add') : T('Attach')) + '</button>'
         + '<button type="button" class="btn mc-mini ghost" data-lib-mv="' + escH(f.id) + '" aria-label="' + escH(T('Move') + ' ' + f.name) + '">' + escH(T('Move')) + '</button>'
         + '<button type="button" class="btn mc-mini ghost" data-lib-rm="' + escH(f.id) + '" aria-label="' + escH(T('Delete') + ' ' + f.name) + '">' + escH(T('Delete')) + '</button></div></div>').join('')
@@ -157,6 +192,10 @@ async function _renderFileLibrary(){
         + (_insideRec.failed !== 'plan' ? ' <button type="button" class="btn mc-mini ghost" id="lib-retry-inside">' + escH(T('Try again')) + '</button>' : '') + '</p>' : '')
     + (cloud && cloud.error ? '<p class="pj-note" role="status">' + escH(cloud.error) + '</p>' : '');
   { const rb = $('lib-retry-inside'); if(rb) on(rb, 'click', () => { _libInside = null; _libInsideAsk(q, seq); }); }
+  body.querySelectorAll('[data-lib-why]').forEach(b => on(b, 'click', () => {
+    const box = $(b.getAttribute('aria-controls')); if(!box) return;
+    const open = box.hidden; box.hidden = !open; b.setAttribute('aria-expanded', String(open));
+  }));
   body.querySelectorAll('[data-lib-use]').forEach(b => on(b, 'click', async () => {
     let f = all.find(x => x.id === b.dataset.libUse); if(!f) return;
     if(f.remote){
