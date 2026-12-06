@@ -32,11 +32,29 @@ function _hoIn(){ return load('amv_handoffs_in') || []; }
 function _hoSaveOut(a){ store('amv_handoffs_out', a); }
 function _hoSaveIn(a){ store('amv_handoffs_in', a); }
 
+/* ONE TRANSFER, THE SAME IN BOTH DIRECTIONS (Build 21 audit AMV21-89). The
+   refresh rebuilt each card from a few server fields: a sent card lost its
+   note, and both lost their time. The server's record is mapped whole -
+   note, original time, status, the work - and what only this device knows
+   (the manifest, the link to the local work) is kept by transfer id. A
+   failed refresh leaves the last snapshot as it was. */
+function _hoFromServer(h, dir, prev){
+  prev = prev || {};
+  const at = +h.at || +prev.at || 0;
+  const base = { id: h.id, title: h.title, context: h.context != null ? String(h.context) : (prev.context || ''), status: h.status || prev.status || '',
+    at, when: at ? new Date(at).toLocaleDateString() : (prev.when || ''), item: h.item || prev.item || null };
+  if(dir === 'in') base.from = h.from_email || prev.from || '';
+  else base.to = h.to_email || prev.to || '';
+  if(prev.manifest) base.manifest = prev.manifest;
+  if(prev.work) base.work = prev.work;
+  return base;
+}
 async function _hoSyncNow(){
   if(!(window.AMV_API && AMV_API.live)) return;
   const before = JSON.stringify([load('amv_handoffs_in') || [], load('amv_handoffs_out') || []]);
   try{ const d=await AMV_API.listHandoff();
-    if(d.incoming) store('amv_handoffs_in', d.incoming.map(h=>({id:h.id,from:h.from_email,title:h.title,context:h.context,when:'',item:h.item||null})));
+    if(d.incoming){ const prevIn={}; _hoIn().forEach(h=>{ if(h&&h.id) prevIn[h.id]=h; });
+      store('amv_handoffs_in', d.incoming.map(h=>_hoFromServer(h,'in',prevIn[h.id]))); }
     if(d.sent){
       /* Merged, not replaced. A handoff that never reached the server is not IN
          the server's list, so overwriting wholesale deleted the undelivered
@@ -44,8 +62,8 @@ async function _hoSyncNow(){
          and no sign anything had been lost. Those are kept; everything the
          server knows about is its version. */
       const keep=_hoOut().filter(h=>h && (_HO_UNSENT.indexOf(h.status)>=0 || h.status==='crew'));
-      const mine={}; _hoOut().forEach(h=>{ if(h&&h.id&&h.manifest) mine[h.id]=h.manifest; });
-      const fromServer=d.sent.map(h=>({id:h.id,to:h.to_email,title:h.title,status:h.status,when:'',item:h.item||null,...(mine[h.id]?{manifest:mine[h.id]}:{})}));
+      const prevOut={}; _hoOut().forEach(h=>{ if(h&&h.id) prevOut[h.id]=h; });
+      const fromServer=d.sent.map(h=>_hoFromServer(h,'out',prevOut[h.id]));
       const seen=new Set(fromServer.map(h=>h.id));
       store('amv_handoffs_out', fromServer.concat(keep.filter(h=>!seen.has(h.id))));
     }
