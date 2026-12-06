@@ -30592,7 +30592,10 @@ function renderView(){
        server's answer updates it when it arrives - blocking the screen on a
        network round trip to show something already on disk would be a slower
        product for a fresher one nobody was waiting for. */
-    case 'extensions': renderCrewView(); _crewSyncLive(); break;
+    /* ONE NAME FOR ONE SCREEN (Build 21 audit AMV21-93). Opened as
+       "extensions", Crew's own refresh checked for "crew", stopped on its
+       first tick and never came back. The alias is resolved here, once. */
+    case 'extensions': S.tab='crew'; renderCrewView(); _crewSyncLive(); break;
     case 'crew': renderCrewView(); _crewSyncLive();
       /* A job may have sent somebody off to connect something. Arriving back
          on Crew is what "go back" means for the two routes that are tab

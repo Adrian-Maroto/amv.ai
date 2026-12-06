@@ -1792,7 +1792,7 @@ function _crewNowHTML(){
   const busy = rows.some(r => r.k === 'run');
   const row = (r) => `<li class="crew-now-row ${r.k}"${r.id ? ` data-auto-id="${escH(String(r.id))}"` : ''}>
       <span class="crew-now-dot" aria-hidden="true"></span>
-      <span class="crew-now-b"><span class="crew-now-t">${escH(String(r.t))}</span><span class="crew-now-s">${escH(r.s)}</span>
+      <span class="crew-now-b">${r.id ? `<button type="button" class="crew-now-t crew-now-open" data-dact="crewOpenAuto" data-darg="${escH(String(r.id))}">${escH(String(r.t))}</button>` : `<span class="crew-now-t">${escH(String(r.t))}</span>`}<span class="crew-now-s">${escH(r.s)}</span>
         ${r.p != null ? `<span class="crew-now-bar${r.p ? '' : ' indet'}" aria-hidden="true"><span style="width:${Math.max(6, Math.min(100, r.p || 30))}%"></span></span>` : ''}</span></li>`;
   return `<div class="crew-now-head">
       <h2 id="crew-now-h">${busy ? '<span class="crew-now-live" aria-hidden="true"></span>' : ''}${escH(T('Running now'))}</h2>
@@ -1803,6 +1803,40 @@ function _crewNowHTML(){
       : `<p class="crew-now-empty">${escH(T('Nothing is running right now.'))} ${escH(on ? (nextJob ? T('The next job runs {0}.').replace('{0}', _crewAgo(nextJob.next, true)) : '') : T('Turn on a job below, or tell AMV what to do above.'))}</p>`}
     ${note ? `<p class="crew-now-note">${escH(note)}</p>` : ''}`;
 }
+/* THE ROW OPENS ITS OWN JOB (Build 21 audit AMV21-91). The running summary
+   named a job with nothing to press. Its name now opens that job - the
+   catalogue card it came from when there is one, otherwise what it does and
+   when - and closing returns focus to the row it was opened from. */
+function crewOpenAuto(id){
+  id = String(id || '');
+  const x = (Array.isArray(_AUTOS) ? _AUTOS : []).find(a => a && a.id === id);
+  if(!x){ toast(T('That job is no longer here - it may have been removed.'), 'info', 5000); return; }
+  let j = null; try{ j = _cwJobs().find(m => m && m.autoId === id) || null; }catch(e){}
+  if(j && typeof cwPeek === 'function') cwPeek(j.id);
+  else {
+    const r = $('ovr'); if(!r) return;
+    const nx = x.next ? T('next {0}').replace('{0}', _crewAgo(x.next, true)) : '';
+    r.innerHTML = '<div class="ov on" id="crew-auto-bg"><div class="ob" role="dialog" aria-modal="true" aria-labelledby="crew-auto-h" style="max-width:520px">'
+      + '<button class="oc" data-dact="closeOvr" aria-label="' + escH(T('Close')) + '">×</button>'
+      + '<h2 id="crew-auto-h">' + escH(T('What this job does')) + '</h2>'
+      + '<p class="crew-auto-d">' + escH(String(x.detail || '').slice(0, 1200)) + '</p>'
+      + '<p class="crew-auto-m">' + escH([_CREW_EVERY_UI[String(x.repeat || '')] || '', nx].filter(Boolean).join(' · ')) + '</p>'
+      + '<button class="btn bs" type="button" data-dact="openSchedManager">' + escH(T('Manage running jobs')) + '</button>'
+      + '</div></div>';
+    r.classList.add('on');
+    try{ onBackdrop($('crew-auto-bg'), closeOvr); }catch(e){}
+    try{ r.querySelector('.oc').focus(); }catch(e){}
+  }
+  /* Back to the row it came from once the dialog is gone. */
+  const back = () => [...document.querySelectorAll('.crew-now-open')].find(b => b.getAttribute('data-darg') === id);
+  let n = 0;
+  const iv = setInterval(() => {
+    const o = $('ovr'), open = o && (o.classList.contains('on') || o.innerHTML.trim());
+    if(!open){ clearInterval(iv); const b = back(); if(b) try{ b.focus(); }catch(e){} }
+    else if(++n > 3000) clearInterval(iv);
+  }, 200);
+}
+try{ window.crewOpenAuto = crewOpenAuto; }catch(e){}
 function crewNowAll(){
   const el = document.getElementById('mc-sched');
   if(el){ try{ el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }catch(e){ el.scrollIntoView(); } }
