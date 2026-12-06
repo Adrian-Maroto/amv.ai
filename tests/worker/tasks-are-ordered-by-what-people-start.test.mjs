@@ -21,13 +21,14 @@ writeFileSync(harness, readFileSync(join(ROOT, 'amv-backend.js'), 'utf8') + '\ne
 const W = await import(harness + '?t=' + Date.now());
 
 const m = new Map(), vals = new Map(), tallies = new Map();
-const fault = { tally: false, staleRecord: false };
+const fault = { tally: false, staleRecord: false, only: null };
 const env = {
   JWT_SECRET: 'j'.repeat(40), APP_URL: 'https://amv.test',
   AMV_KV: { async get(k){ if (fault.staleRecord && k.startsWith('taskuse:')) return null; return m.has(k) ? m.get(k) : null; }, async put(k, v){ m.set(k, v); }, async delete(k){ m.delete(k); },
     async list({ prefix } = {}){ return { keys: [...m.keys()].filter(k => !prefix || k.startsWith(prefix)).map(name => ({ name })), list_complete: true }; } },
   AMV_COUNTER: withAuthOps({ idFromName: n => n, get: n => ({ async fetch(_u, init){
     const b = JSON.parse(init.body || '{}'); const cur = vals.get(n) || 0; const r = (o) => new Response(JSON.stringify(o));
+    if (b.op === 'tally' && fault.only && n.startsWith(fault.only)) return new Response(JSON.stringify({ error: 'unavailable' }), { status: 503 });
     if (b.op === 'tally' && fault.tally) return new Response(JSON.stringify({ error: 'unavailable' }), { status: 503 });
     if (b.op === 'tally'){ const t = tallies.get(n) || { counts: {}, total: 0 }; if (b.id && (b.id in t.counts || Object.keys(t.counts).length < (b.cap || 1000))) t.counts[b.id] = (t.counts[b.id] || 0) + 1; t.total++; tallies.set(n, t); return r({ total: t.total }); }
     if (b.op === 'tallyGet') return r(tallies.get(n) || { counts: {}, total: 0 });
@@ -120,6 +121,28 @@ section('A refused tally is not reported as counted, and the next start repairs 
   const b = await used(toks[7], 'write-a-professional-email', 'IT');
   ok(b.d.counted === true && tallies.get('taskuse:IT').counts['write-a-professional-email'] === 1, 'the next start counts it, once', [b.d, tallies.get('taskuse:IT')]);
   ok(tallies.get('taskpeople:IT').total === 1, 'with the person counted once too', tallies.get('taskpeople:IT'));
+}
+
+section('One tally failing alone is repaired exactly once (Build 21 audit AMV21-22)');
+{
+  /* The people tally fails, the task tally succeeds. */
+  fault.only = 'taskpeople:';
+  const a = await used(toks[8], 'write-a-professional-email', 'PT');
+  fault.only = null;
+  ok(a.d.counted === false, 'not reported as counted', a.d);
+  ok((tallies.get('taskuse:PT') || { counts: {} }).counts['write-a-professional-email'] === 1 && !(tallies.get('taskpeople:PT') || {}).total, 'the task counted, the person did not', [tallies.get('taskuse:PT'), tallies.get('taskpeople:PT')]);
+  await used(toks[8], 'write-a-professional-email', 'PT');
+  ok(tallies.get('taskuse:PT').counts['write-a-professional-email'] === 1, 'the retry does not add to the task again', tallies.get('taskuse:PT'));
+  ok(tallies.get('taskpeople:PT').total === 1, 'and does add the person, once', tallies.get('taskpeople:PT'));
+
+  /* The task tally fails, the people tally succeeds. */
+  fault.only = 'taskuse:';
+  const b = await used(toks[9], 'improve-my-cv', 'NL');
+  fault.only = null;
+  ok(b.d.counted === false && (tallies.get('taskpeople:NL') || {}).total === 1 && !((tallies.get('taskuse:NL') || { counts: {} }).counts['improve-my-cv']), 'the person counted, the task did not', [tallies.get('taskuse:NL'), tallies.get('taskpeople:NL')]);
+  const c = await used(toks[9], 'improve-my-cv', 'NL');
+  ok(c.d.counted === true && tallies.get('taskuse:NL').counts['improve-my-cv'] === 1, 'the retry counts the task once', [c.d, tallies.get('taskuse:NL')]);
+  ok(tallies.get('taskpeople:NL').total === 1, 'and the person stays at one', tallies.get('taskpeople:NL'));
 }
 
 section('The pairs are the person\'s own record');

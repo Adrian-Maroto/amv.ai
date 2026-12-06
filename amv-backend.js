@@ -53547,25 +53547,29 @@ async function taskUsed(request, env) {
   if (!env.AMV_COUNTER) return json({ ok: true, counted: false });
   const who = (await _sha256Hex('taskuse|' + String(user.email).toLowerCase())).slice(0, 32);
   const pairName = who + '|' + cc + ':' + task, personName = who + '|' + cc;
+  /* EACH TALLY ONCE, EACH ON ITS OWN (Build 21 audit AMV21-22). The two
+     claims are the record of what has been counted: the pair claim for the
+     country's task tally, the person claim for its distinct-people tally.
+     A failure used to give BOTH back, so the retry added again to the tally
+     that had already counted; and a pair already counted returned before the
+     person's tally was tried again, so that one stayed low. Now each claim is
+     given back only when its own tally failed, and the person's is tried on
+     every start, so a retry adds exactly what is still missing. */
   const pair = await _claimOnceDetail(env, 'taskuse1', pairName, TASKUSE_CLAIM_TTL_S);
-  if (!pair.claimed) return json({ ok: true, counted: false });
   const person = await _claimOnceDetail(env, 'taskperson1', personName, TASKUSE_CLAIM_TTL_S);
-  const newPerson = !!person.claimed;
-  if (!newPerson && person.unavailable) {
-    await _releaseClaim(env, 'taskuse1', pairName, pair.owner || null);
+  if (!pair.claimed && !person.claimed) return json({ ok: true, counted: false });
+  const tally = async (name, payload) => { try { await _jobuseTally(env, name, payload); return true; } catch (e) { return false; } };
+  const [taskOk, personOk] = await Promise.all([
+    pair.claimed ? tally('taskuse:' + cc, { op: 'tally', id: task, cap: TASKUSE_MAX_IDS_COUNTRY }) : null,
+    person.claimed ? tally('taskpeople:' + cc, { op: 'tally', id: '' }) : null,
+  ]);
+  if (taskOk === false) await _releaseClaim(env, 'taskuse1', pairName, pair.owner || null);
+  if (personOk === false) await _releaseClaim(env, 'taskperson1', personName, person.owner || null);
+  if (taskOk === false || personOk === false) {
+    audit(env, 'taskuse_tally_failed', { cc, task: taskOk === false, person: personOk === false });
     return json({ ok: true, counted: false });
   }
-  try {
-    await Promise.all([
-      _jobuseTally(env, 'taskuse:' + cc, { op: 'tally', id: task, cap: TASKUSE_MAX_IDS_COUNTRY }),
-      newPerson ? _jobuseTally(env, 'taskpeople:' + cc, { op: 'tally', id: '' }) : null,
-    ]);
-  } catch (e) {
-    audit(env, 'taskuse_tally_failed', { cc });
-    await _releaseClaim(env, 'taskuse1', pairName, pair.owner || null);
-    if (newPerson) await _releaseClaim(env, 'taskperson1', personName, person.owner || null);
-    return json({ ok: true, counted: false });
-  }
+  if (!taskOk) return json({ ok: true, counted: false });
   /* The person's own copy, for export and erasure. Not what decides: a
      failure here is noted and does not undo a count that was made. */
   try {

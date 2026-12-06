@@ -2405,8 +2405,13 @@ function _initA11y(){
       b.setAttribute('aria-selected', b.classList.contains('on')?'true':'false');
       if(!b.getAttribute('aria-label')&&b.dataset.tab) b.setAttribute('aria-label',_TAB_LABELS[b.dataset.tab]||b.dataset.tab);
     });
-    // inputs without labels get aria-label from placeholder
-    document.querySelectorAll('input:not([aria-label]),textarea:not([aria-label])').forEach(i=>{
+    /* Inputs WITHOUT labels get a name from their placeholder - and only
+       those (Build 21 audit AMV21-26). This ran on every field, and an
+       aria-label outranks a <label>, so a field with a visible label was
+       announced by its placeholder ("teammate@email.com - or type: crew")
+       instead of "Hand off to". */
+    document.querySelectorAll('input:not([aria-label]):not([aria-labelledby]),textarea:not([aria-label]):not([aria-labelledby])').forEach(i=>{
+      if(i.labels && i.labels.length) return;
       const ph=i.getAttribute('placeholder'); if(ph) i.setAttribute('aria-label',ph);
     });
     // overlay, when populated, is a dialog

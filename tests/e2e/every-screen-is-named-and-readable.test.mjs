@@ -28,6 +28,19 @@ const TABS = ['chat', 'dashboard', 'workspaces', 'memory', 'usage', 'billing', '
   'integrations', 'crew', 'market', 'team', 'build:design', 'build:code', 'build:lab'];
 const MODALS = ['openCommandPalette', 'openSharedChatsManager', 'openHandoffManager', 'openSchedManager', 'openTaskPanel',
   'openStatusPanel', 'openShortcuts', 'openMySites', 'openFeedback', 'openPlanCompare', 'openWhatsNew', 'openErrors', 'openResearchWatch'];
+/* WHERE EACH NAMED ROW MUST LAND (Build 21 audit AMV21-25). A green run used
+   to prove nothing about a row whose navigation threw (swallowed) or whose
+   dialog never opened (skipped), and the measurements of the screen before it
+   counted instead. Each row now names the screen it must reach; four are
+   aliases of a current screen and say so here, rather than passing as
+   screens of their own. */
+const LANDS = { chat: 'chat', dashboard: 'dashboard', memory: 'memory', usage: 'usage', billing: 'billing', plans: 'plans',
+  help: 'help', tasks: 'tasks', integrations: 'integrations', crew: 'crew', team: 'team',
+  workspaces: 'settings', /* alias: Workspaces lives in Settings */
+  settings: 'settings',
+  apps: 'integrations',   /* alias: Apps became Integrations */
+  market: 'tasks',        /* alias: the Market tab opens Tasks */
+  'build:design': 'build', 'build:code': 'build', 'build:lab': 'build' };
 const CONTROLS = new Set(['button', 'link', 'textbox', 'combobox', 'checkbox', 'radio', 'switch', 'slider', 'menuitem',
   'menuitemcheckbox', 'menuitemradio', 'tab', 'searchbox', 'spinbutton', 'listbox']);
 
@@ -93,36 +106,52 @@ for (const theme of ['dark', 'light']) {
   const isLight = await page.evaluate(() => document.body.classList.contains('light'));
   section(`Every screen, ${theme}`);
   ok(isLight === (theme === 'light'), `the ${theme} theme is the one measured`);
-  const noName = [], dim = [], dark = []; let measured = 0;
+  const noName = [], dim = [], dark = [], missed = []; let measured = 0;
   for (const tab of TABS) {
-    await page.evaluate(t => { try { if (t.startsWith('build:')) { setTab('build'); setBuildMode(t.slice(6)); } else setTab(t); } catch (e) {} }, tab);
-    await page.waitForTimeout(350);
+    /* Nothing from the screen before: any open dialog or Settings sheet is
+       closed first, so its text is not measured again under this row. */
+    await page.evaluate(() => { try { closeOvr(); } catch (e) {} try { const m = document.getElementById('set-modal'); if (m && typeof closeSettings === 'function') closeSettings(); else if (m) m.remove(); } catch (e) {} });
+    await page.waitForTimeout(150);
+    const went = await page.evaluate(async t => {
+      let err = null;
+      try { if (t.startsWith('build:')) { setTab('build'); setBuildMode(t.slice(6)); } else setTab(t); } catch (e) { err = String(e && e.message || e); }
+      await new Promise(x => setTimeout(x, 350));
+      return { err, tab: S.tab, settings: !!document.getElementById('set-modal'), mode: (typeof _buildMode !== 'undefined' ? _buildMode : null) };
+    }, tab);
+    const want = LANDS[tab];
+    const reached = !went.err && went.tab === want && (tab !== 'settings' && tab !== 'workspaces' || went.settings)
+      && (!tab.startsWith('build:') || went.mode == null || went.mode === tab.slice(6));
+    if (!reached) { missed.push(tab + ' -> ' + JSON.stringify(went)); continue; }
     const n = await names(); const c = await contrast();
     measured += c.measured;
     if (n.unnamed) noName.push(tab + ' (' + n.unnamed + '): ' + n.shown.join(' | '));
     if (c.low.length) dim.push(tab + ': ' + c.low.slice(0, 3).join(' | '));
   }
+  ok(missed.length === 0, 'every named screen was really reached (its own row fails, not hidden by the screen before)', missed);
   ok(measured > 500, 'a real amount of text was measured', measured);
   ok(noName.length === 0, 'no control on any screen is announced without a name', noName);
   ok(dim.length === 0, 'all text meets WCAG AA contrast against what is behind it', dim);
 
   section(`Every dialog, ${theme}`);
-  const badM = [], unnamedD = [], dimM = [];
+  const badM = [], unnamedD = [], dimM = [], notOpened = [];
   for (const fn of MODALS) {
     const opened = await page.evaluate(async (name) => {
       const o = document.getElementById('ovr'); if (o) { o.innerHTML = ''; o.className = ''; }
-      if (typeof window[name] !== 'function') return false;
-      try { window[name](); } catch (e) { return false; }
+      if (typeof window[name] !== 'function') return 'missing';
+      try { window[name](); } catch (e) { return 'threw: ' + String(e && e.message || e).slice(0, 80); }
       await new Promise(x => setTimeout(x, 450));
-      return true;
+      const ov = document.getElementById('ovr');
+      return (ov && ov.children.length) || document.querySelector('[role=dialog], dialog[open]') ? true : 'nothing opened';
     }, fn);
-    if (!opened) continue;
+    /* A listed dialog that does not open fails its own row (AMV21-25). */
+    if (opened !== true) { notOpened.push(fn + ': ' + opened); continue; }
     const n = await names(); const c = await contrast();
     if (n.unnamed) badM.push(fn + ' (' + n.unnamed + '): ' + n.shown.join(' | '));
     for (const d of n.dialogs) if (!d.name) unnamedD.push(fn + ': ' + await describe(d.id));
     if (c.low.length) dimM.push(fn + ': ' + c.low.slice(0, 3).join(' | '));
     await page.evaluate(() => { try { closeOvr(); } catch (e) {} });
   }
+  ok(notOpened.length === 0, 'every listed dialog really opened', notOpened);
   ok(badM.length === 0, 'no control in any dialog is announced without a name', badM);
   ok(unnamedD.length === 0, 'every dialog says what it is when it opens', unnamedD);
   ok(dimM.length === 0, 'and the text in every dialog is readable', dimM);
