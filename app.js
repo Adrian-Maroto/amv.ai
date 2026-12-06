@@ -8622,24 +8622,90 @@ async function _autoTranslateDOM(code, root){
   if(!need.size || _i18nBusy) return;
   // translate the unknowns with AMV (one batched call), cache, re-apply
   if(!_aiBackendReady()) return; // needs a key; dictionary still covered the common chrome
+  if(Date.now() < (_i18nCool[code]||0)) return;
   _i18nBusy=true;
+  let again=false;
   try{
-    const list=[...need].slice(0,80); // batch cap
+    /* ONLY AMV'S OWN WORDS LEAVE THE PAGE (Build 21 audit AMV21-03). The walk
+       collects every text node, so a handoff's title, a teammate's address or
+       an excerpt of somebody's draft could be sent to the model and kept in
+       this cache just because a screen was open in Spanish. A string is sent
+       only when it appears, word for word, in the code AMV shipped - which a
+       person's typed content, a name or an address never does - and when that
+       code cannot be read, nothing is sent at all. */
+    const catalog=await _i18nCatalogText();
+    if(!catalog){ _i18nBusy=false; return; }
+    _i18nPurgeCache(catalog);
+    const tries=_i18nTries[code]||(_i18nTries[code]={});
+    const list=[...need].filter(s=>_i18nDeclared(catalog,s) && (tries[s]||0)<I18N_MAX_TRIES).slice(0,80); // batch cap
+    if(!list.length){ _i18nBusy=false; return; }
+    list.forEach(s=>{ tries[s]=(tries[s]||0)+1; });
     const sys='You are a UI localizer. Translate each numbered interface string into '+_langName(code)+'. Keep it short and natural for a button/label. Return ONLY a JSON array of translations in the same order, no keys, no commentary.';
     const prompt=list.map((s,i)=>(i+1)+'. '+s).join('\n');
     const resp=await aiComplete(prompt, sys, {noLang:true, max_tokens:2000, model:'amv-pulse'});
-    let arr=null; try{ arr=JSON.parse(resp.slice(resp.indexOf('['), resp.lastIndexOf(']')+1)); }catch(e){}
-    if(Array.isArray(arr)){
+    let arr=null; try{ const t=String(resp||''); arr=JSON.parse(t.slice(t.indexOf('['), t.lastIndexOf(']')+1)); }catch(e){}
+    /* A REPLY IS USED ONLY WHEN IT IS ONE (AMV21-09). A valid empty array
+       stored nothing and the next pass asked again, and again - a paid call
+       each time. Now the reply must hold one string per line asked; each one
+       is kept only when it is a plausible label; and a reply that moved
+       nothing forward starts a cooldown for this language instead of a loop.
+       Each string is asked for at most twice in a page's life. */
+    let stored=0;
+    if(Array.isArray(arr) && arr.length===list.length){
       const c=_i18nCache();
-      list.forEach((s,i)=>{ if(arr[i]) c[_i18nKey(code,s)]=String(arr[i]); });
-      _i18nSaveCache(c);
-      _i18nBusy=false;
-      _autoTranslateDOM(code, base); // re-apply now that cache is filled
-      return;
+      list.forEach((s,i)=>{
+        const v=arr[i];
+        if(typeof v!=='string') return;
+        const t=v.trim();
+        if(!t || t.length>s.length*4+40) return;
+        c[_i18nKey(code,s)]=t; stored++;
+      });
+      if(stored) _i18nSaveCache(c);
     }
-  }catch(e){}
+    if(!stored) _i18nCool[code]=Date.now()+I18N_COOL_MS;
+    again=stored>0;
+  }catch(e){ _i18nCool[code]=Date.now()+I18N_COOL_MS; }
   _i18nBusy=false;
+  if(again) _autoTranslateDOM(code, base); // re-apply now that cache is filled
 }
+const I18N_MAX_TRIES=2, I18N_COOL_MS=10*60*1000;
+const _i18nTries={}, _i18nCool={};
+/* The shipped code: the page's own bundle and every file of AMV's it has
+   fetched since (Handoff's screen, the Settings panes...), each read once from
+   the cache the browser already holds it in. Only same-origin scripts count:
+   another site's code is not AMV's catalogue. Without the bundle, null. */
+const _i18nSrcText=new Map();
+async function _i18nCatalogText(){
+  const own=[...document.querySelectorAll('script[src]')].map(x=>x.src).filter(u=>{ try{ return new URL(u).origin===location.origin; }catch(e){ return false; } });
+  if(!own.some(u=>/\/app\.[0-9a-f]{6,}\.js(\?|$)/.test(u))) return null;
+  await Promise.all(own.filter(u=>!_i18nSrcText.has(u)).map(u=>{
+    const p=fetch(u,{cache:'force-cache',credentials:'same-origin'}).then(r=>r.ok?r.text():null).catch(()=>null);
+    _i18nSrcText.set(u,p);
+    return p.then(t=>{ if(t==null) _i18nSrcText.delete(u); });
+  }));
+  const parts=await Promise.all(own.map(u=>_i18nSrcText.get(u)||null));
+  const bundle=parts[own.findIndex(u=>/\/app\.[0-9a-f]{6,}\.js(\?|$)/.test(u))];
+  if(!bundle || bundle.length<1000) return null;
+  return parts.filter(Boolean).join('\n');
+}
+function _i18nDeclared(catalog, s){
+  if(!catalog || !s || s.length>200) return false;
+  if(/@|https?:\/\/|\bwww\./i.test(s)) return false;
+  return catalog.indexOf(s)>=0;
+}
+/* Entries cached before this rule - possibly somebody's typed words - are
+   dropped once, on the first pass that can tell them apart. */
+let _i18nPurged=false;
+function _i18nPurgeCache(catalog){
+  if(_i18nPurged || !catalog) return;
+  _i18nPurged=true;
+  try{
+    const c=_i18nCache(); let gone=0;
+    for(const k of Object.keys(c)){ const src=k.slice(k.indexOf('\u0001')+1); if(!_i18nDeclared(catalog, src)){ delete c[k]; gone++; } }
+    if(gone) _i18nSaveCache(c);
+  }catch(e){}
+}
+try{ window._i18nDeclared=_i18nDeclared; window._i18nCatalogText=_i18nCatalogText; }catch(e){}
 function _applyI18n(it,val){
   try{
     if(it.type==='text'){

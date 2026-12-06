@@ -53,12 +53,12 @@ function renderHandoffView(){
   const card=(h,dir)=>`<div class="ho-card">
       <div class="ho-h">
         <span class="ho-dir ${dir}">${dir==='in'?'Incoming':'Sent'}</span>
-        <span class="ho-to">${dir==='in'?('from '+escH(h.from||'someone')):('to '+escH(h.to))}</span>
-        <span class="ho-when">${escH(h.when||'')}</span>
+        <span class="ho-to">${dir==='in'?(escH(T('from'))+' <span data-no-i18n>'+(h.from?escH(h.from):escH(T('someone')))+'</span>'):(escH(T('to'))+' <span data-no-i18n>'+escH(h.to)+'</span>')}</span>
+        <span class="ho-when" data-no-i18n>${escH(h.when||'')}</span>
       </div>
-      <div class="ho-t">${escH(h.title)}</div>
+      <div class="ho-t" data-no-i18n>${escH(h.title)}</div>
       ${h.item?_hoWorkCardHTML(h.item, h.id):''}
-      <div class="ho-ctx">${escH(h.context||'').slice(0,180)}${(h.context||'').length>180?'…':''}</div>
+      <div class="ho-ctx" data-no-i18n>${escH((h.context||'').slice(0,180))}${(h.context||'').length>180?'…':''}</div>
       <div class="ho-act">
         ${dir==='in'
           ? `<button class="btn bp" data-dact="hoOpen" data-darg="${escH(h.id)}">${h.item?escH(T(_HO_OPEN[h.item.kind]||'Open')):'Open & continue'}</button><button class="btn bs" data-dact="hoDone" data-darg="${escH(h.id)}">Mark done</button>`
@@ -391,7 +391,7 @@ function _hoWorkCardHTML(item, hid, removable){
   return '<div class="ho-work">'+
     '<span class="ho-work-ic" aria-hidden="true">'+ic+'</span>'+
     '<span class="ho-work-b"><span class="ho-work-k">'+escH(T(_HO_KIND[k]||'Work'))+'</span>'+
-    '<span class="ho-work-t">'+escH((item && item.title) || 'Untitled')+'</span></span>'+
+    ((item && item.title) ? '<span class="ho-work-t" data-no-i18n>'+escH(item.title)+'</span></span>' : '<span class="ho-work-t">'+escH(T('Untitled'))+'</span></span>')+
     (removable ? '<button type="button" class="ho-work-x" data-dact="hoUnpull" aria-label="'+escH(T('Remove the attached work'))+'">×</button>' : '')+
   '</div>';
 }
