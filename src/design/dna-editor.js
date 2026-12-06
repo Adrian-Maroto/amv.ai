@@ -33,6 +33,17 @@ function _hexLum(hex){ const h=hex.replace('#',''); const r=parseInt(h.slice(0,2
 /* ---- Auto-assign pasted colors to roles intelligently ---- */
 function applyPalette(hexes){
   if(!hexes||!hexes.length) return;
+  /* FEWER THAN THREE COLORS ARE A BRAND, NOT A PALETTE (AMV21-132): they
+     become the primary and accent, and the background, surface, text and
+     muted come from the theme's readable neutrals. */
+  if(hexes.length<3){
+    const n=DNA_NEUTRAL[_DNA.theme==='light'?'light':'dark'];
+    _DNA.colors=[ {role:'primary',hex:hexes[0]}, {role:'accent',hex:hexes[1]||hexes[0]},
+      {role:'background',hex:n.background}, {role:'surface',hex:n.surface}, {role:'text',hex:n.text}, {role:'muted',hex:n.muted} ];
+    _saveDNA();
+    try{ toast(T('Used as your brand color, with a background and text chosen so everything stays readable.'),'success',4500); }catch(e){}
+    return;
+  }
   const sorted=hexes.slice().sort((a,b)=>_hexLum(a)-_hexLum(b)); // dark -> light
   const darkest=sorted[0], lightest=sorted[sorted.length-1];
   const mids=sorted.slice(1,-1);
@@ -51,6 +62,8 @@ function applyPalette(hexes){
   // keep any extras as accent_2, accent_3...
   let ai=2;
   bySat.slice(2,5).forEach(h=>{ if(!_DNA.colors.some(c=>c.hex===h)){ _DNA.colors.push({role:'accent_'+(ai++),hex:h}); } });
+  /* And text that reads on its background, whatever the colors were. */
+  _DNA.colors=_dnaReadable(_DNA.colors, _DNA.theme).map(c=>{ const o=Object.assign({}, c); delete o._adjusted; return o; });
   _saveDNA();
 }
 
