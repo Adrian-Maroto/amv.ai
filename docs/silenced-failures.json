@@ -46,7 +46,7 @@
   "15-run-context-and-execution.js:_autoSweep": 1,
   "15-run-context-and-execution.js:runDueAutomations": 3,
   "15-run-context-and-execution.js:_autoRunAccount": 2,
-  "15a-job-queue.js:_qOpen": 1,
+  "15a-job-queue.js:_qOpenWith": 1,
   "15a-job-queue.js:_autoEnqueue": 1,
   "15a-job-queue.js:_autoStopNow": 2,
   "15a-job-queue.js:_autoQueueConsume": 1,

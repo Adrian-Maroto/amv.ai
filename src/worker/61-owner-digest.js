@@ -1157,6 +1157,9 @@ async function _outboxPoint(env, key, delayMs) {
    due yet (the queue was early) is sent again for the time left. */
 async function _outboxConsume(env, msg) {
   const key = (msg.body && msg.body.ref) ? await _qOpen(env, msg.body.ref) : String((msg.body && msg.body.key) || '');
+  /* An unreadable pointer is recorded (AMV21-11); the email itself is still
+     in the outbox, and the tick sends it. */
+  if (!key && msg.body && msg.body.ref) { await _qUnreadable(env, msg, 'outbox'); msg.ack(); return; }
   if (!key.startsWith('outbox:') || !env.EMAIL_API_KEY) { msg.ack(); return; }
   const r = await _outboxSendOne(env, key);
   if (r === 'notyet') {

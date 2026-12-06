@@ -448,6 +448,8 @@ key to seal what comes back, and an OAuth app per provider.
 |---|---|
 | `CONNECT_KEY` | **Connected accounts at all.** Every credential AMV stores for somebody is sealed with AES-GCM under this key. Without it, connecting is refused outright with a message naming the missing secret - it does not store a token in the clear and call that degraded. Any long random value, 32+ characters. |
 | `CONNECT_KEY_PREV` | One retired key, kept readable so a rotation drains itself. Set it to the old `CONNECT_KEY` when you rotate; drop it once everyone has reconnected. |
+| `AMV_QUEUE_KEY` | Optional. The background queue's own key for the sealed account reference in each message. Without it the queue uses `JWT_SECRET`, so rotating sign-in would strand queued work unless `JWT_SECRET_PREV` is set. |
+| `AMV_QUEUE_KEY_PREV` / `JWT_SECRET_PREV` | Read only, never sealed with: the previous value during a rotation, so messages already on the queue still reach their account. Remove after a day (a queued message lives at most the queue's retention). A message no key opens is reported in the error register as `queue.unreadable_ref`. |
 | `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` | Gmail, Calendar, Drive and read-only school work. Both halves, or the token exchange fails at the last step with everything up to the redirect working - the hardest misconfiguration to diagnose. |
 | `MS_CLIENT_ID` + `MS_CLIENT_SECRET` | Microsoft: Outlook mail and calendar, OneDrive |
 | `GH_CLIENT_ID` + `GH_CLIENT_SECRET` | GitHub |
