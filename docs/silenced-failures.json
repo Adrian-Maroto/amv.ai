@@ -91,7 +91,7 @@
   "35-batches.js:batchCreate": 1,
   "35-batches.js:_apiKeyIdOf": 1,
   "35-batches.js:batchResults": 1,
-  "35-batches.js:_sseMessage": 1,
+  "35-batches.js:_sseRead": 1,
   "35-batches.js:_batchRun": 1,
   "35-batches.js:_batchItem": 2,
   "35-batches.js:runBatches": 2,

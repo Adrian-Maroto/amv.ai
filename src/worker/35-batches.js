@@ -162,8 +162,10 @@ async function batchResults(request, env) {
 
 /* An answer, read off the stream aiProxy returned: the same message shape a
    non-streamed reply would have had. */
-function _sseMessage(text, engine) {
+function _sseMessage(text, engine) { return _sseRead(text, engine).message; }
+function _sseRead(text, engine) {
   const content = []; let stop = null; const usage = { input_tokens: 0, output_tokens: 0 };
+  let ended = false, streamError = null;
   for (const raw of String(text).split('\n\n')) {
     const line = raw.split('\n').find(l => l.startsWith('data:'));
     if (!line) continue;
@@ -175,9 +177,13 @@ function _sseMessage(text, engine) {
       if (ev.delta && ev.delta.type === 'text_delta') content[ev.index].text += ev.delta.text || '';
       else if (ev.delta && ev.delta.type === 'input_json_delta') content[ev.index]._json += ev.delta.partial_json || '';
     } else if (ev.type === 'message_delta') { if (ev.delta && ev.delta.stop_reason) stop = ev.delta.stop_reason; if (ev.usage && ev.usage.output_tokens != null) usage.output_tokens = ev.usage.output_tokens; }
+    else if (ev.type === 'message_stop') ended = true;
+    else if (ev.type === 'error') streamError = (ev.error && typeof ev.error === 'object') ? { type: String(ev.error.type || 'error'), message: String(ev.error.message || '').slice(0, 300) } : { type: 'error', message: '' };
   }
-  return { type: 'message', role: 'assistant', engine, stop_reason: stop, usage,
-           content: content.filter(Boolean).map(b => { if (b.type !== 'tool_use') return b; let input = {}; try { input = b._json ? JSON.parse(b._json) : {}; } catch (e) {} return { type: 'tool_use', id: b.id, name: b.name, input }; }) };
+  /* Beside the message, not in it: whether the stream really finished
+     (Build 21 audit AMV21-138). */
+  return { ended, streamError, stop, message: { type: 'message', role: 'assistant', engine, stop_reason: stop, usage,
+           content: content.filter(Boolean).map(b => { if (b.type !== 'tool_use') return b; let input = {}; try { input = b._json ? JSON.parse(b._json) : {}; } catch (e) {} return { type: 'tool_use', id: b.id, name: b.name, input }; }) } };
 }
 
 /* Work through one batch for up to `budgetMs`. One worker at a time per batch
@@ -261,7 +267,22 @@ async function _batchItem(env, ctx, rec, i) {
     return fail(code || 'error_' + res.status, String(said || 'The request was refused.').slice(0, 500));
   }
   const text = await res.text();
-  const msg = _sseMessage(text, res.headers.get('X-AMV-Engine') || String(params.model || ''));
+  const st = _sseRead(text, res.headers.get('X-AMV-Engine') || String(params.model || ''));
+  const msg = st.message;
+  /* FINISHED MEANS THE STREAM SAID SO (Build 21 audit AMV21-138). A provider
+     error after a paragraph, or a stream that just ended, was saved as
+     succeeded with a null stop reason - an incomplete report delivered as a
+     finished task. Succeeded now needs a stop reason and the stream's end;
+     anything else is errored, with what did arrive kept beside the error.
+     Not run again: it may already have been charged (see _batchRun). */
+  if (st.streamError || !st.stop || !st.ended) {
+    const code = st.streamError ? 'stream_error' : 'stream_incomplete';
+    const message = st.streamError
+      ? 'The engine reported an error partway through this answer' + (st.streamError.message ? ': ' + st.streamError.message : '.')
+      : 'The answer stopped before the engine said it was finished, so it may be incomplete.';
+    await env.AMV_KV.put(`batchres:${rec.id}:${i}`, JSON.stringify({ type: 'errored', error: { code, message }, partial: msg }), { expirationTtl: BATCH_KEEP_S });
+    return { result: 'errored', code };
+  }
   await env.AMV_KV.put(`batchres:${rec.id}:${i}`, JSON.stringify({ type: 'succeeded', message: msg }), { expirationTtl: BATCH_KEEP_S });
   return { result: 'succeeded' };
 }
