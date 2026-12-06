@@ -108,13 +108,33 @@ async function readyOn(version, baseline) {
 export function notVisibleYet(out) {
   return /code:\s*100146\b/.test(String(out || '')) || /version could not be found/i.test(String(out || ''));
 }
-export function nothingServing(json) {
-  if (!json || typeof json !== 'object') return false;
-  let any = false;
-  (function walk(v) { if (any || !v || typeof v !== 'object') return; if (Array.isArray(v)) { if (v.length) any = true; return; }
-    for (const [k, x] of Object.entries(v)) { if (/^(versions|deployments)$/.test(k) && Array.isArray(x) && x.length) any = true; else walk(x); } })(json);
-  return !any;
+/* EMPTY ONLY WHEN WRANGLER SAYS EMPTY (Build 21 audit AMV21-07). This used
+   to walk any object and call it empty when no non-empty "versions" or
+   "deployments" array turned up - so {"note":1}, or a response whose shape
+   had changed, sent everybody to the new version at once. Wrangler 4's
+   `deployments status --json` prints the latest deployment (an object with a
+   `versions` array of {version_id, percentage}) and, for a Worker with no
+   deployment at all, FAILS with "The Worker <name> has no deployments."
+   (wrangler-dist/cli.js, versions deployments status). That sentence is the
+   one documented empty answer; anything else is a version or not knowing. */
+export function deployStatus(st) {
+  const out = String((st && st.out) || '');
+  if (st && !st.ok) {
+    return /The Worker \S+ has no deployments\./.test(out) ? { kind: 'empty' } : { kind: 'unknown', why: 'the status command failed' };
+  }
+  let json = null;
+  try { const i = out.indexOf('{'), j = out.lastIndexOf('}'); json = i < 0 || j < i ? null : JSON.parse(out.slice(i, j + 1)); } catch (e) { json = null; }
+  if (!json || typeof json !== 'object' || Array.isArray(json)) return { kind: 'unknown', why: 'the status was not a deployment record' };
+  const vs = json.versions;
+  if (!Array.isArray(vs) || !vs.length) return { kind: 'unknown', why: 'the deployment record names no versions' };
+  const valid = vs.filter(v => v && typeof v.version_id === 'string' && /^[0-9a-f-]{36}$/i.test(v.version_id) && Number.isFinite(Number(v.percentage)));
+  if (valid.length !== vs.length) return { kind: 'unknown', why: 'a version in the record is not in the documented shape' };
+  const best = valid.reduce((a, v) => (!a || Number(v.percentage) > Number(a.percentage) ? v : a), null);
+  return { kind: 'serving', version: best.version_id };
 }
+/* Kept for callers that still ask the old question: true only for the
+   documented empty answer. */
+export function nothingServing(st) { return deployStatus(st).kind === 'empty'; }
 
 function plainDeploy(reason) {
   say('Deploying the ordinary way: ' + reason);
@@ -124,13 +144,13 @@ function plainDeploy(reason) {
 
 async function main() {
   const st = wrangler(['deployments', 'status', '--json'], { show: false });
-  let old = '', parsed = null;
-  if (st.ok) { try { parsed = JSON.parse(st.out.slice(st.out.indexOf('{'))); old = servingVersion(parsed); } catch (e) { parsed = null; } }
-  if (!old) {
-    if (st.ok && parsed && nothingServing(parsed)) return plainDeploy('no version is serving yet, so there is nothing to fall back to.');
-    say('::error title=Serving version unknown::The version serving now could not be read, so there is nothing proved to fall back to. Nothing was deployed. Check `npx wrangler deployments status` and run again.');
+  const status = deployStatus(st);
+  if (status.kind === 'empty') return plainDeploy('Cloudflare says this Worker has no deployment yet, so there is nothing to fall back to.');
+  if (status.kind !== 'serving') {
+    say('::error title=Serving version unknown::The version serving now could not be read (' + status.why + '), so there is nothing proved to fall back to. Nothing was deployed. Check `npx wrangler deployments status` and run again.');
     return 1;
   }
+  const old = status.version;
   say('Serving now: ' + old);
   const base = await readyOn(old);
   const baseline = base.ready ? base.caps : null;

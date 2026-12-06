@@ -26,7 +26,7 @@ import { ok, section, report, done } from '../lib/assert.mjs';
 const __dir = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dir, '..', '..');
 const SCRIPT = join(ROOT, 'scripts', 'canary-deploy.mjs');
-const { servingVersion, uploadedVersion } = await import(SCRIPT);
+const { servingVersion, uploadedVersion, deployStatus } = await import(SCRIPT);
 
 const OLD = '11111111-1111-4111-8111-111111111111';
 const NEW = '22222222-2222-4222-8222-222222222222';
@@ -66,7 +66,12 @@ const a = process.argv.slice(2);
 appendFileSync(${JSON.stringify(log)}, a.join(' ') + '\\n');
 const mode = process.env.FAKE_MODE || '';
 if (a[0] === 'deployments') {
-  if (mode === 'first') { console.log('{}'); process.exit(0); }
+  /* What wrangler 4 really does for a Worker with no deployment: it fails
+     with this sentence (AMV21-07). */
+  if (mode === 'first') { console.error('✘ [ERROR] The Worker amv-ai has no deployments.'); process.exit(1); }
+  if (mode === 'oddempty') { console.log('{}'); process.exit(0); }
+  if (mode === 'oddscalar') { console.log(JSON.stringify({ note: 1 })); process.exit(0); }
+  if (mode === 'oddnone') { console.log(JSON.stringify({ id: 'dep', versions: [] })); process.exit(0); }
   if (mode === 'statusfail') { console.error('Authentication error'); process.exit(1); }
   if (mode === 'statusodd') { console.log(JSON.stringify({ id: 'dep', versions: [{ version_id: 'not-an-id', percentage: 100 }] })); process.exit(0); }
   console.log(JSON.stringify({ id: 'dep', versions: [{ version_id: '${OLD}', percentage: 100 }] }));
@@ -144,6 +149,24 @@ section('A Durable Object migration is a deliberate full deploy; nothing serving
   ok(/Durable Object migration/.test(m.summary), 'and the summary says why');
   const f = await run('first', {});
   ok(f.code === 0 && f.calls.includes('deploy') && !f.calls.some(c => c.startsWith('versions')), 'the first deploy has nothing to fall back to and deploys plainly');
+  /* Build 21 audit AMV21-07: only that documented answer authorizes it. An
+     empty object, an unrelated field or a record naming no versions is not
+     knowing, and nothing is uploaded or moved. */
+  for (const mode of ['oddempty', 'oddscalar', 'oddnone']) {
+    const o = await run(mode, {});
+    ok(o.code === 1 && !o.calls.includes('deploy') && !o.calls.some(c => c.startsWith('versions')), mode + ': an unrecognized status stops before any upload or traffic change', o.calls);
+  }
+}
+section('The status is read only in its documented shapes (AMV21-07)');
+{
+  const V = '11111111-2222-3333-4444-555555555555';
+  ok(deployStatus({ ok: false, out: 'The Worker amv-ai has no deployments.' }).kind === 'empty', 'the documented sentence is empty');
+  ok(deployStatus({ ok: false, out: 'Authentication error' }).kind === 'unknown', 'any other failure is not knowing');
+  ok(deployStatus({ ok: true, out: '{"note":1}' }).kind === 'unknown', 'an unrelated scalar is not knowing');
+  ok(deployStatus({ ok: true, out: '{"id":"d","versions":[]}' }).kind === 'unknown', 'a record with no versions is not knowing');
+  ok(deployStatus({ ok: true, out: JSON.stringify({ versions: [{ version_id: V, percentage: 100 }, { version_id: 'x', percentage: 0 }] }) }).kind === 'unknown', 'one malformed version makes the whole record unknown');
+  const s = deployStatus({ ok: true, out: 'warning: update available\n' + JSON.stringify({ id: 'd', versions: [{ version_id: V, percentage: 100 }] }) + '\nnote after' });
+  ok(s.kind === 'serving' && s.version === V, 'a real record is read, with text before and after it', s);
 }
 
 section('Not knowing what serves is not the same as nothing serving (OPS-03)');
