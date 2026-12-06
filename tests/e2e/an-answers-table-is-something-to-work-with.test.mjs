@@ -112,7 +112,7 @@ A column that mixes both.
   const colOf = (n, i) => page.evaluate(([sel, i]) => { const tb = [...document.querySelectorAll('#cm .mtbl-t')][sel]; return [...tb.querySelectorAll('tr')].slice(1).map(tr => tr.children[i].textContent.trim()); }, [n, i]);
   const head = (n, i) => page.evaluate(([n, i]) => [...document.querySelectorAll('#cm .mtbl-t')][n].querySelectorAll('th')[i], [n, i]);
   const click = (n, i) => page.evaluate(([n, i]) => [...document.querySelectorAll('#cm .mtbl-t')][n].querySelectorAll('th')[i].click(), [n, i]);
-  const shape = await page.evaluate(() => ({ n: document.querySelectorAll('#cm .mtbl-t').length, prose: [...document.querySelectorAll('#cm p')].some(p => /Weights, written the English way/.test(p.textContent) && !p.closest('table')) }));
+  const shape = await page.evaluate(() => ({ n: document.querySelectorAll('#cm .mtbl-t').length, prose: (() => { const mb = [...document.querySelectorAll('#cm .mb')].pop(); const c = mb.cloneNode(true); c.querySelectorAll('.mtbl').forEach(x => x.remove()); return /Weights, written the English way/.test(c.textContent) && ![...mb.querySelectorAll('table')].some(t => /Weights, written/.test(t.textContent)); })() }));
   ok(shape.n === 3 && shape.prose, 'three tables with a sentence between each are three tables, and the sentences stay sentences', shape);
   const before = await colOf(0, 1);
   await click(0, 1);
