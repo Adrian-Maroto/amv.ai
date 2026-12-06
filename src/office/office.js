@@ -734,10 +734,13 @@ function _officeSays(a){
   if(a.kind === 'insert') return 'new paragraph after "' + a.after.slice(0, 60) + '": "' + a.insert.slice(0, 120) + '"';
   return '"' + a.find.slice(0, 80) + '" -> "' + a.with.slice(0, 80) + '"' + (a.count > 1 ? ' (' + a.count + ' places)' : '') + (a.blocked ? ' (' + a.blocked + ' more left alone: they run across a tab, line break or field)' : '');
 }
-async function amvOfficeEditTool(input){
-  const held = _officeHeld(String((input && input.file) || ''));
+async function amvOfficeEditTool(input, conv){
+  /* Only a file attached in THIS chat, found by its own id or label - never
+     another chat's file that happens to share the name (AMV21-47). */
+  const held = _officeHeld(String((input && input.file) || ''), conv);
   if(!held){
-    const open = [..._OFFICE_FILES.values()].map(h => '"' + h.name + '"');
+    const list = _officeFilesIn(conv);
+    const open = list.map(h => '"' + _officeLabel(h, list) + '"');
     return { text:'No file called "' + String((input && input.file) || '').slice(0, 80) + '" is open in this tab. ' + (open.length ? 'Open: ' + open.join(', ') + '.' : 'Ask the person to attach the file itself again, from their device or from their files - a library copy can be edited only if it was saved with "Save to my files" on an edited file.') + ' Nothing was changed.', render:null };
   }
   const cur = held.versions[held.versions.length - 1];
@@ -747,7 +750,7 @@ async function amvOfficeEditTool(input){
     return { text:'NOTHING was changed in ' + held.name + '. ' + (r.why || '') + (refusedText ? '\nRefused:\n' + refusedText : '') + '\nTell the person what was refused and why; do not say the file was edited.',
       render:'<div class="chat-run bad"><div class="chat-run-h">' + escH(T('{0} was not changed').replace('{0}', held.name)) + '</div><pre>' + escH([r.why || ''].concat(r.refused.map(x => x.why)).filter(Boolean).join('\n')) + '</pre></div>' };
   }
-  const v = _officeKeep(held.name, r.buf, held.format);
+  const v = _officeKeep(held.name, r.buf, held.format, '', held.id);
   v.file = _officeEditName(held.name, held.versions.length - 1);
   const said = r.applied.map(_officeSays);
   /* WHAT THE PERSON KEEPS IS THEIRS TO CHOOSE (docs/OWNER-DECISIONS.md #11).

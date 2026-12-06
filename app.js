@@ -10076,7 +10076,7 @@ async function _callAITurn(msgs, _opts) {
     /* The screen, when the bridge was started to allow it (36b-computer.js). */
     try{ tools = tools.concat(computerToolsOffered()); }catch(e){}
     /* An Office file somebody attached, while this tab holds it (office_edit). */
-    try{ tools = tools.concat(officeToolsOffered()); }catch(e){}
+    try{ tools = tools.concat(officeToolsOffered(_turnConvId)); }catch(e){}
     /* Their file library, while they are signed in to have one. */
     try{ tools = tools.concat(libraryToolsOffered()); }catch(e){}
     /* The open project's files, when they are too large to send whole. */
@@ -10613,7 +10613,7 @@ async function _callAITurn(msgs, _opts) {
         if(!out) out = await _amvRunTool(t.name, input, (msg)=>{
           msgs[streamIdx]={...msgs[streamIdx], c:fullText, _status:msg};
           setMsgs(msgs); renderChatMsgs();
-        }, { signal: _T.ctrl ? _T.ctrl.signal : undefined });
+        }, { signal: _T.ctrl ? _T.ctrl.signal : undefined, conv: _turnConvId });
         /* A screenshot's picture stays in this tab (see computerWireResults);
            what is saved with the chat says one was taken. */
         if(out.image){ _CU.shots.set(t.id, out.image); results.push({type:'tool_result', tool_use_id:t.id, content:String(out.text||'').slice(0,8000), is_error:out.ok===false, _shot:true}); }
@@ -14053,23 +14053,51 @@ async function _readOoxml(buf, name){
    bytes are held here, by name, for this tab only: never in the saved chat,
    never in the library, never sent anywhere. Each edit is a new version on
    top of the last, so a second change builds on the first. Bounded, oldest
-   file out first. */
-const _OFFICE_FILES = new Map();
+   file out first.
+
+   A FILE IS ITS OWN, NOT ITS NAME (Build 21 audit AMV21-47). Files were held
+   by name, so two different "Report.docx" - from two chats, or two people's
+   copies - were one file with one history, and an edit asked for on one was
+   made on top of the other. Each upload is now its own record with an opaque
+   id and the chat it was attached in; an edit continues THAT record (`into`),
+   and a chat is offered only its own files. */
+const _OFFICE_FILES = new Map();   // file id -> { id, name, format, conv, versions }
 const _OFFICE_KEEP_FILES = 8, _OFFICE_KEEP_BYTES = 120 * 1024 * 1024;
-function _officeKeep(name, buf, format, note){
+function _officeKeep(name, buf, format, note, into){
   if(!/^(docx|xlsx|pptx)$/.test(format || '')) return null;
-  const key = String(name || '').toLowerCase();
-  const held = _OFFICE_FILES.get(key) || { name: String(name || 'file'), format, versions: [] };
-  held.versions.push({ id: 'of' + Date.now().toString(36) + _rid(5), buf, note: note || '', at: Date.now() });
-  _OFFICE_FILES.delete(key); _OFFICE_FILES.set(key, held);
+  let held = (into && _OFFICE_FILES.get(into)) || null;
+  if(!held){
+    let conv = null; try{ conv = S.cur || null; }catch(e){}
+    held = { id: 'of' + Date.now().toString(36) + _rid(6), name: String(name || 'file'), format, conv, versions: [] };
+  }
+  held.versions.push({ id: 'ov' + Date.now().toString(36) + _rid(5), buf, note: note || '', at: Date.now() });
+  _OFFICE_FILES.delete(held.id); _OFFICE_FILES.set(held.id, held);
   const size = () => { let n = 0; for(const h of _OFFICE_FILES.values()) for(const v of h.versions) n += v.buf.byteLength; return n; };
   while(_OFFICE_FILES.size > 1 && (_OFFICE_FILES.size > _OFFICE_KEEP_FILES || size() > _OFFICE_KEEP_BYTES)) _OFFICE_FILES.delete(_OFFICE_FILES.keys().next().value);
   while(held.versions.length > 2 && size() > _OFFICE_KEEP_BYTES) held.versions.splice(1, 1);   /* the original and the newest stay */
-  return held.versions[held.versions.length - 1];
+  const v = held.versions[held.versions.length - 1];
+  v.fileId = held.id;
+  return v;
 }
-function _officeHeld(name){
-  if(name == null) return _OFFICE_FILES.size > 0;
-  return _OFFICE_FILES.get(String(name).toLowerCase()) || null;
+/* The files a chat may use: those attached in it (and any attached with no
+   chat open). */
+function _officeFilesIn(conv){
+  return [..._OFFICE_FILES.values()].filter(h => !conv || !h.conv || h.conv === conv);
+}
+/* How a file is named to the model: its name, or - when the chat holds two
+   with the same name - its name and a short tag that tells them apart. */
+function _officeLabel(h, list){
+  const same = (list || _officeFilesIn(h.conv)).filter(x => x.name.toLowerCase() === h.name.toLowerCase());
+  return same.length > 1 ? h.name + ' [' + h.id.slice(-6) + ']' : h.name;
+}
+function _officeHeld(ref, conv){
+  const list = _officeFilesIn(conv);
+  if(ref == null) return list.length > 0;
+  const r = String(ref), low = r.toLowerCase();
+  return list.find(h => h.id === r)
+    || list.find(h => _officeLabel(h, list).toLowerCase() === low)
+    || list.filter(h => h.name.toLowerCase() === low).slice(-1)[0]
+    || null;
 }
 
 /* ── Plain text, in whatever encoding it arrived ───────────────────────── */
@@ -14226,8 +14254,8 @@ async function amvReadFile(file){
     if(ext === 'pdf' || mime === 'application/pdf') return refuse('not_pdf');
     if(sig === 'zip'){
       const r = await _readOoxml(buf, name);
-      _officeKeep(name, buf, r.format);
-      return { kind: 'text', name, size, data: r.text, format: r.format, summary: r.summary };
+      const kept = _officeKeep(name, buf, r.format);
+      return { kind: 'text', name, size, data: r.text, format: r.format, summary: r.summary, officeId: kept ? kept.fileId : undefined };
     }
     if(sig === 'ole'){
       /* A password-protected .docx/.xlsx/.pptx is stored in the older container,
@@ -27760,9 +27788,10 @@ const OFFICE_TOOLS = [
     }, required:['file'] }
   }
 ];
-function officeToolsOffered(){
-  if(!_officeHeld()) return [];
-  const names = [..._OFFICE_FILES.values()].map(h => h.name);
+function officeToolsOffered(conv){
+  if(!_officeHeld(null, conv)) return [];
+  const list = _officeFilesIn(conv);
+  const names = list.map(h => _officeLabel(h, list));
   return OFFICE_TOOLS.map(t => Object.assign({}, t, { input_schema: Object.assign({}, t.input_schema, {
     properties: Object.assign({}, t.input_schema.properties, { file: { type:'string', enum: names, description:'The attached file, by its name.' } }) }) }));
 }
@@ -27873,10 +27902,10 @@ try{ window._toolsArrange = _toolsArrange; }catch(e){}
 
 /* The handler itself is in office.js (amvOfficeEditTool), which an edit
    needs anyway: loaded on the first one. */
-async function _officeEditTool(input){
+async function _officeEditTool(input, conv){
   if(!(await _loadOffice()) || typeof window.amvOfficeEditTool !== 'function')
     return { text:'The file editor could not be loaded (the connection dropped). Nothing was changed - tell the person to try again.', render:null };
-  return window.amvOfficeEditTool(input);
+  return window.amvOfficeEditTool(input, conv);
 }
 /* The download, from the version kept in this tab. A card from an earlier
    visit has nothing behind it any more, and says so. */
@@ -28449,7 +28478,7 @@ async function _amvRunTool(name, input, onStatus, ctx){
       return window.amvToolSearch(input);
     }
     if(name==='delegate') return await _delegateRun(input, onStatus, ctx);
-    if(name==='office_edit'){ onStatus && onStatus('Changing the file\u2026'); return await _officeEditTool(input); }
+    if(name==='office_edit'){ onStatus && onStatus('Changing the file\u2026'); return await _officeEditTool(input, ctx && ctx.conv); }
     if(name==='chat_search' || name==='chat_read'){
       onStatus && onStatus(name==='chat_search' ? 'Searching your past chats\u2026' : 'Reading an earlier chat\u2026');
       if(!(await _projSearchReady())) return { ok:false, text:'The search could not be loaded (the connection dropped). Nothing was searched - tell them to try again.', render:null };

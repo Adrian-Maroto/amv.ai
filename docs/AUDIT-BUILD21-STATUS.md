@@ -9,7 +9,7 @@ byte-identical to the supplied Build21-source except docs/COVERAGE.md.
 ## Checkpoint
 
 - Working revision: the latest commit on the review branch.
-- Next action: AMV21-47 (two files with one name share an edit history), then 48 onward.
+- Next action: AMV21-48 onward (Main Chat), then the original-audit findings 01-34.
 - Gate note: new dependency advisories (ws, terser) appeared after 5265c30; fixed by pinning forward (package.json //overrides-2026-12).
 
 ## Findings
@@ -62,7 +62,7 @@ byte-identical to the supplied Build21-source except docs/COVERAGE.md.
 | AMV21-44 | P1 | Main Chat · long readings | Empty part summaries still count as a completed long reading | Partly fixed | same suite: each part has a character range and status; an empty note is read once more, then NAMED to the person and the engine (never counted); all parts empty sends nothing. Open: reopening the original span for an exact quotation is not built |
 | AMV21-45 | P1 | Main Chat · exact text | Markdown rendering changes copied code and verbatim punctuation | Fixed and verified | tests/e2e/an-answer-keeps-exact-code-and-real-paragraphs (9/9): code and inline code set aside before any prose rule; dashes, x-sign and asterisks kept on screen and byte-exact in the copy buffer |
 | AMV21-46 | P2 | Main Chat · readability | A two-paragraph answer has no paragraph elements | Fixed and verified | same suite: two paragraphs are two <p>, a single break inside stays <br>; numbered lists keep their start value. Renderer suites (numbered lists, links, regressions 94, security 44) still pass |
-| AMV21-47 | P1 | Office · attachment identity | Two unrelated files named Report.docx share one edit history | Open |  |
+| AMV21-47 | P1 | Office · attachment identity | Two unrelated files named Report.docx share one edit history | Fixed and verified | tests/e2e/two-files-with-one-name-stay-two-files (11/11) with a real .docx: two uploads named Report.docx get two ids, each chat is offered only its own, an edit in B leaves A untouched, B cannot reach A even by id, two same-named files in one chat get distinct labels. Sharing files across chats fails 5 checks. Office suites (51/18/17/19) still pass |
 | AMV21-48 | P2 | Reliability · verification | An inconclusive second opinion can be labeled Double-checked | Open |  |
 | AMV21-49 | P2 | Research · sources | The research panel’s additional sources cannot be opened from its overflow count | Open |  |
 | AMV21-50 | P1 | Quality · evaluation | The model canary bypasses the Main Chat experience people are judging | Open |  |

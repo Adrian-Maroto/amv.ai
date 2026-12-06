@@ -249,9 +249,10 @@ const OFFICE_TOOLS = [
     }, required:['file'] }
   }
 ];
-function officeToolsOffered(){
-  if(!_officeHeld()) return [];
-  const names = [..._OFFICE_FILES.values()].map(h => h.name);
+function officeToolsOffered(conv){
+  if(!_officeHeld(null, conv)) return [];
+  const list = _officeFilesIn(conv);
+  const names = list.map(h => _officeLabel(h, list));
   return OFFICE_TOOLS.map(t => Object.assign({}, t, { input_schema: Object.assign({}, t.input_schema, {
     properties: Object.assign({}, t.input_schema.properties, { file: { type:'string', enum: names, description:'The attached file, by its name.' } }) }) }));
 }
@@ -362,10 +363,10 @@ try{ window._toolsArrange = _toolsArrange; }catch(e){}
 
 /* The handler itself is in office.js (amvOfficeEditTool), which an edit
    needs anyway: loaded on the first one. */
-async function _officeEditTool(input){
+async function _officeEditTool(input, conv){
   if(!(await _loadOffice()) || typeof window.amvOfficeEditTool !== 'function')
     return { text:'The file editor could not be loaded (the connection dropped). Nothing was changed - tell the person to try again.', render:null };
-  return window.amvOfficeEditTool(input);
+  return window.amvOfficeEditTool(input, conv);
 }
 /* The download, from the version kept in this tab. A card from an earlier
    visit has nothing behind it any more, and says so. */
@@ -938,7 +939,7 @@ async function _amvRunTool(name, input, onStatus, ctx){
       return window.amvToolSearch(input);
     }
     if(name==='delegate') return await _delegateRun(input, onStatus, ctx);
-    if(name==='office_edit'){ onStatus && onStatus('Changing the file\u2026'); return await _officeEditTool(input); }
+    if(name==='office_edit'){ onStatus && onStatus('Changing the file\u2026'); return await _officeEditTool(input, ctx && ctx.conv); }
     if(name==='chat_search' || name==='chat_read'){
       onStatus && onStatus(name==='chat_search' ? 'Searching your past chats\u2026' : 'Reading an earlier chat\u2026');
       if(!(await _projSearchReady())) return { ok:false, text:'The search could not be loaded (the connection dropped). Nothing was searched - tell them to try again.', render:null };

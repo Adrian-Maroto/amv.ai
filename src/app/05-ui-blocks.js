@@ -1385,7 +1385,7 @@ async function _callAITurn(msgs, _opts) {
     /* The screen, when the bridge was started to allow it (36b-computer.js). */
     try{ tools = tools.concat(computerToolsOffered()); }catch(e){}
     /* An Office file somebody attached, while this tab holds it (office_edit). */
-    try{ tools = tools.concat(officeToolsOffered()); }catch(e){}
+    try{ tools = tools.concat(officeToolsOffered(_turnConvId)); }catch(e){}
     /* Their file library, while they are signed in to have one. */
     try{ tools = tools.concat(libraryToolsOffered()); }catch(e){}
     /* The open project's files, when they are too large to send whole. */
@@ -1922,7 +1922,7 @@ async function _callAITurn(msgs, _opts) {
         if(!out) out = await _amvRunTool(t.name, input, (msg)=>{
           msgs[streamIdx]={...msgs[streamIdx], c:fullText, _status:msg};
           setMsgs(msgs); renderChatMsgs();
-        }, { signal: _T.ctrl ? _T.ctrl.signal : undefined });
+        }, { signal: _T.ctrl ? _T.ctrl.signal : undefined, conv: _turnConvId });
         /* A screenshot's picture stays in this tab (see computerWireResults);
            what is saved with the chat says one was taken. */
         if(out.image){ _CU.shots.set(t.id, out.image); results.push({type:'tool_result', tool_use_id:t.id, content:String(out.text||'').slice(0,8000), is_error:out.ok===false, _shot:true}); }
