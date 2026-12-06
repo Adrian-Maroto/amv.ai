@@ -11,13 +11,14 @@ byte-identical to the supplied Build21-source except docs/COVERAGE.md.
 - Working revision: the latest commit on the review branch.
 - Next action: AMV21-48 onward (Main Chat), then the original-audit findings 01-34.
 - Gate note: new dependency advisories (ws, terser) appeared after 5265c30; fixed by pinning forward (package.json //overrides-2026-12).
+- Gate note: four Worker suites fail in December on main too - that is AMV21-31 (date-dependent fixtures) over AMV21-05/06 (December cost readers). Being fixed next.
 
 ## Findings
 
 | ID | P | Area | Title | Status | Evidence |
 |---|---|---|---|---|---|
-| AMV21-01 | P1 | Account security | Password reset does not atomically consume its one-use credential | Open |  |
-| AMV21-02 | P1 | Account security | A cleanup failure can leave the password changed and old sessions unreconciled | Open |  |
+| AMV21-01 | P1 | Account security | Password reset does not atomically consume its one-use credential | Fixed and verified | tests/worker/reset (57/57): the one-use decision is made inside the locked account write (a link is spent once any reset happened after it was issued); two overlapping submissions give exactly one change and one reset_used; old-format records are refused as expired. Old code fails these |
+| AMV21-02 | P1 | Account security | A cleanup failure can leave the password changed and old sessions unreconciled | Partly fixed | same suite: tidying the link away can no longer skip signing other sessions out (it runs first; the delete is guarded); a storage outage during cleanup still returns done with sessions revoked. Open: if the revocation store itself is down, there is no durable retry - the reply says so and an alert fires, as before |
 | AMV21-03 | P1 | Data privacy | The localization fallback can send handoff content to the model | Open |  |
 | AMV21-04 | P1 | Data privacy | Crew queue logging writes the account email directly | Open |  |
 | AMV21-05 | P1 | Financial reporting | December owner totals omit expenses from several working features | Open |  |

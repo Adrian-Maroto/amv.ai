@@ -41273,6 +41273,13 @@ async function authResetConfirm(request, env) {
   try { const p = JSON.parse(stored); email = String(p.email || ''); issuedAt = +p.at || 0; }
   catch { email = String(stored || ''); }
   if (!email) return json({ error: 'This reset link is invalid or has expired. Please request a new one.' }, 400);
+  /* A record with no issue time is the old format (a bare address). It is
+     refused as expired rather than honoured without the one-use check below,
+     which needs to know when the link was issued (Build 21 audit AMV21-01). */
+  if (!issuedAt) {
+    try { await env.AMV_KV.delete(`reset:${token}`); } catch (e) { /* the link expires on its own within the hour */ }
+    return json({ error: 'This reset link is invalid or has expired. Please request a new one.' }, 400);
+  }
   const acct = await DB.get(env, 'acct', email);
   if (!acct) return json({ error: 'account not found' }, 404);
   /* HERE, AND NOT WITH THE OTHER PASSWORD RULES ABOVE.
@@ -41299,9 +41306,18 @@ async function authResetConfirm(request, env) {
      the OLD credential back after this said the reset worked. */
   const salt = crypto.randomUUID().replace(/-/g, '');
   const pw = await _pwRecord(env, password, salt);
+  /* ONE LINK, ONE PASSWORD CHANGE - DECIDED UNDER THE ACCOUNT'S LOCK (Build 21
+     audit AMV21-01). The link was checked by reading it from storage and
+     deleted afterwards, outside the lock, so two submissions overlapping (or a
+     stale read) could each change the password, and the last one won. The
+     decision now sits in the same locked write as the password itself: a link
+     is spent once ANY reset has happened since it was issued, so the second
+     submission finds the first one's mark and changes nothing. */
+  let spent = false;
   try {
     await _withAcct(env, email, (a) => {
       if (!a) return;
+      if (a.pwResetAt && a.pwResetAt >= issuedAt) { spent = true; return; }
       _pwApply(a, pw); a.salt = salt;
       a.pwResetAt = Date.now();
     });
@@ -41312,9 +41328,18 @@ async function authResetConfirm(request, env) {
     audit(env, 'password_reset_blocked', { email });
     return json({ error: 'Something else was changing this account just now, so the password was not changed. Please try again in a moment.', code: 'acct_busy' }, 503);
   }
-  // consume the token (single-use) and revoke existing sessions for safety
-  await env.AMV_KV.delete(`reset:${token}`);
+  if (spent) {
+    try { await env.AMV_KV.delete(`reset:${token}`); } catch (e) { /* already spent: the lock above is what refuses it */ }
+    audit(env, 'reset_token_reused', { email });
+    return json({ error: 'This reset link has already been used. If you just changed your password, sign in with the new one; otherwise request a new link.', code: 'reset_used' }, 409);
+  }
+  /* Tidying the link away comes AFTER signing other sessions out, and cannot
+     stop it (Build 21 audit AMV21-02): a storage error here used to leave the
+     function with the password changed and every old session still signed
+     in. The link is already spent by the locked write above either way. */
   const _revoked = await _revokeOrSay(env, email, 'password_reset');
+  try { await env.AMV_KV.delete(`reset:${token}`); }
+  catch (e) { audit(env, 'reset_token_cleanup_failed', { email }); }
   audit(env, 'password_reset', { email, sessionsRevoked: _revoked });
   await _userEvent(env, request, email, 'password_changed');
   /* The code that got them here was sent to the address, so this device has

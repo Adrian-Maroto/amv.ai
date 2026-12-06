@@ -9141,7 +9141,13 @@ function md(text) {  if(!text) return '';
      copy text untouched) before any prose rule runs, and put back at the end. */
   const _keep = [];
   const _hold = (html, block) => { _keep.push(html); return (block ? '\u0000B' : '\u0000I') + (_keep.length - 1) + '\u0000'; };
-  let t = String(text).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  /* The house rule on dashes runs first, as it always did, over everything
+     EXCEPT code: fenced blocks and inline spans are masked for it and put back
+     untouched. (Running it later reached the interactive blocks' own markup.) */
+  const _masked = [];
+  let t = String(text).replace(/```[\s\S]*?```|`[^`\n]+`/g, m => { _masked.push(m); return '\u0001' + (_masked.length - 1) + '\u0001'; });
+  t = _noDash(t).replace(/\u0001(\d+)\u0001/g, (_, i) => _masked[+i]);
+  t = t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 
   // Full HTML pages become an artifact (opens in the side panel with a live
   // Preview + Code tabs), instead of a cramped inline iframe.
@@ -9183,8 +9189,7 @@ function md(text) {  if(!text) return '';
   });
   /* Inline code too, before bold and italic can reach inside it. */
   t = t.replace(/`([^`\n]+)`/g, (_, c) => _hold('<code>'+c+'</code>', false));
-  /* The house rule on dashes is for AMV's own prose - never for code. */
-  t = _noDash(t);
+
 
   // Tables
   t = t.replace(/(\|.+\|\n)((?:[\s\S]*?\|.+\|(?:\n|$))+)/g, (match) => {

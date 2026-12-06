@@ -153,6 +153,44 @@ ok(!!(await r.json()).error, 'a forged token is rejected');
 r = await W.authResetConfirm(post('/auth/reset/confirm', { token, password: 'short' }), env);
 ok(!!(await r.json()).error, 'a weak password is rejected');
 
+section('Build 21 audit AMV21-01: one link, one password change - even when two submissions overlap');
+{
+  store.set('reset:race-token-1', JSON.stringify({ email: 'amarotovaleria@gmail.com', at: Date.now() }));
+  const [a, b] = await Promise.all([
+    W.authResetConfirm(post('/auth/reset/confirm', { token: 'race-token-1', password: 'raceWinnerPass-111' }), env),
+    W.authResetConfirm(post('/auth/reset/confirm', { token: 'race-token-1', password: 'raceOtherPass-222' }), env),
+  ]);
+  const da = await a.json(), db = await b.json();
+  const oks = [da, db].filter(x => x.ok).length, used = [da, db].filter(x => x.code === 'reset_used').length;
+  ok(oks === 1 && used === 1, 'exactly one submission changes the password; the other is told the link was already used', { da, db });
+  const winner = da.ok ? 'raceWinnerPass-111' : 'raceOtherPass-222', loser = da.ok ? 'raceOtherPass-222' : 'raceWinnerPass-111';
+  const lw = await (await W.authLogin(post('/auth/login', { email: 'amarotovaleria@gmail.com', password: winner, deviceToken: (da.ok ? da : db).deviceToken }), env)).json();
+  const ll = await (await W.authLogin(post('/auth/login', { email: 'amarotovaleria@gmail.com', password: loser }), env)).json();
+  ok(lw.token && !ll.token, 'the password that took is the one that was confirmed - not whichever came last', { winner: !!lw.token, loser: !!ll.token });
+  const again = await (await W.authResetConfirm(post('/auth/reset/confirm', { token: 'race-token-1', password: 'thirdTryPass-333' }), env)).json();
+  ok(!again.ok, 'and the spent link stays spent on a later retry', again);
+}
+
+section('Build 21 audit AMV21-01: a link in the old format is refused, not honoured unchecked');
+{
+  store.set('reset:old-format-token', 'amarotovaleria@gmail.com');
+  const d0 = await (await W.authResetConfirm(post('/auth/reset/confirm', { token: 'old-format-token', password: 'oldFormatPass-444' }), env)).json();
+  ok(!d0.ok && /invalid or has expired/.test(d0.error || ''), 'an old-format record is treated as expired', d0);
+}
+
+section('Build 21 audit AMV21-02: a failure tidying up after the change still signs other sessions out');
+{
+  store.set('reset:cleanup-token', JSON.stringify({ email: 'amarotovaleria@gmail.com', at: Date.now() + 1000 }));
+  const flaky = Object.assign({}, env, { AMV_KV: Object.assign({}, env.AMV_KV, {
+    async delete(k) { if (String(k).startsWith('reset:')) throw new Error('storage down'); return env.AMV_KV.delete(k); },
+  }) });
+  const r1 = await W.authResetConfirm(post('/auth/reset/confirm', { token: 'cleanup-token', password: 'afterCleanupPass-555' }), flaky);
+  const d1 = await r1.json();
+  ok(r1.status === 200 && d1.ok === true && d1.sessionsRevoked === true, 'the change is reported as done, with other sessions signed out', { status: r1.status, d1 });
+  const d2 = await (await W.authResetConfirm(post('/auth/reset/confirm', { token: 'cleanup-token', password: 'sneakyPass-666' }), env)).json();
+  ok(!d2.ok, 'and the link it could not delete is still spent', d2);
+}
+
 /* ── Owner escape hatch ────────────────────────────────────────────────── */
 section('Owner escape hatch: you can never be permanently locked out');
 
