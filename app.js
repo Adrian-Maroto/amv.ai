@@ -29837,9 +29837,13 @@ async function _ctxBuildHandoff(kind){
       ? '\n\nPROJECT FILES ('+paths.length+'):\n'+paths.map(p=>'- '+p+' ('+((proj[p].content||'').split('\n').length)+' lines)').join('\n')
       : '';
   } else {
-    const c = (S.convs||[]).find(c=>c.id===S.cid);
+    /* The open conversation is S.cur (Build 21 audit AMV21-64): S.cid does
+       not exist, so every brief was titled "Conversation". Each message goes
+       through the typed serializer, so a message with an attachment is its
+       text and its caption, never "[object Object]". */
+    const c = (S.convs||[]).find(c=>c.id===S.cur);
     title = (c && c.title) || 'Conversation';
-    convo = ((typeof getMsgs==='function'?getMsgs():[])||[]).map(m=>(m.r==='u'?'User: ':'AMV: ')+(m.c||'')).join('\n');
+    convo = ((typeof getMsgs==='function'?getMsgs():[])||[]).map(m=>(m.r==='u'?'User: ':'AMV: ')+(m.d && typeof m.c !== 'string' ? String(m.d) : _ctxMsgText(m))).join('\n');
   }
   /* TAKEN NOW, BEFORE THE MODEL IS ASKED (Build 20 audit L20-12). The files
      and memory used to be read after the summary came back, so switching
@@ -29848,7 +29852,12 @@ async function _ctxBuildHandoff(kind){
      asked for. */
   const files = kind==='dev' ? Object.keys(_DEV.project||{}) : [];
   const memory = (S.memory||[]).slice(0, 40).map(m => (m && typeof m === 'object') ? Object.assign({}, m) : m);
-  const covered = convo.length <= 60000 ? 'all' : 'last-60000-chars';
+  /* WHAT WAS ACTUALLY DELIVERED, ON EVERY BRANCH (AMV21-64). The offline
+     fallback kept the last 8,000 characters and still said "all". `covered`
+     is computed from what each branch really passes on, with the exact range
+     (`from`..`to` of `of` characters). */
+  const span = (n) => ({ covered: convo.length <= n ? 'all' : 'last-' + n + '-chars', range: { from: Math.max(0, convo.length - n), to: convo.length, of: convo.length } });
+  let cover = span(60000);
   // Ask the model to compress it. If that's unavailable, fall back to a trim.
   let summary = '';
   try{
@@ -29859,6 +29868,7 @@ async function _ctxBuildHandoff(kind){
     );
   }catch(e){
     summary = convo.slice(-8000);   // offline fallback: keep the tail
+    cover = span(8000);
   }
   return {
     v: 1,
@@ -29870,7 +29880,9 @@ async function _ctxBuildHandoff(kind){
     files,
     memory,
     /* Said, not hidden: a long conversation is briefed from its end. */
-    covered,
+    covered: cover.covered,
+    range: cover.range,
+    convId: kind === 'chat' ? (S.cur || null) : null,
   };
 }
 
@@ -29986,7 +29998,10 @@ function _ctxResume(h, kind, token){
     setTab('chat');
     try{
       const msgs=getMsgs();
-      msgs.push({r:'a', c:'**Picked up where we left off.** I have a compressed handoff of the previous chat - the goal, every decision, the current state, and the next steps.\n\nTell me what you want next, or just say "continue".\n\n*You can download this handoff or reuse it later from Handoffs (\u2318K \u2192 "handoff").*', _t:Date.now()});
+      const whole = !h || !h.covered || h.covered === 'all';
+      msgs.push({r:'a', c:(whole
+        ? '**Picked up where we left off.** I have a compressed handoff of the previous chat - the goal, every decision, the current state, and the next steps.'
+        : '**Picked up where we left off.** The previous chat was long, so this handoff covers only its most recent part - earlier decisions may be missing. Tell me anything from the start that still matters.')+'\n\nTell me what you want next, or just say "continue".\n\n*You can download this handoff or reuse it later from Handoffs (\u2318K \u2192 "handoff").*', _t:Date.now()});
       /* _autoSave, not saveConvs - which is defined nowhere. It threw a
          ReferenceError into the empty catch below, so this message was drawn
          and never persisted: reload and the handoff you just carried over had
@@ -30077,7 +30092,12 @@ function _handoffContext(kind){
   try{
     const h = kind==='dev' ? _DEV.handoff : S._chatHandoff;
     if(!h) return '';
-    return '\n\n[Handoff from the previous '+(kind==='dev'?'session':'chat')+' - continue seamlessly]\n'+
+    /* A brief made from the end of a long conversation says so (AMV21-64),
+       so the engine does not treat a tail as the whole history. */
+    const part = (h.covered && h.covered !== 'all' && h.range)
+      ? '\n[This brief covers only the last '+(h.range.to-h.range.from)+' of '+h.range.of+' characters of that conversation; earlier details may be missing - ask rather than assume.]'
+      : '';
+    return '\n\n[Handoff from the previous '+(kind==='dev'?'session':'chat')+' - continue seamlessly]'+part+'\n'+
            (h.summary||'') + (h.manifest||'');
   }catch(e){ return ''; }
 }
