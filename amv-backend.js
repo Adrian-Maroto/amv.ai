@@ -13284,6 +13284,10 @@ async function _autoBucketAdd(env, email, nextMs) {
    own was two operations an account on top of reading it, three times the
    cost of the sweep itself (Build 16 audit OPS-07). */
 async function _autoBucketAddMany(env, list) {
+  /* Returns how many bookings could not be written, so a caller whose only
+     record of the work IS this booking (the dead-letter queue, AMV21-10)
+     can keep it to be tried again rather than report it rebooked. */
+  let unbooked = 0;
   const groups = new Map();
   for (const x of (list || [])) {
     const em = String((x && x.email) || '').toLowerCase();
@@ -13319,9 +13323,11 @@ async function _autoBucketAddMany(env, list) {
           + 'docs/DUE-WORK.md has the plan.', 6 * 60);
       }
     } catch (e) {
+      unbooked += g.emails.length;
       audit(env, 'auto_bucket_write_failed', { count: g.emails.length, hour, shard, error: String((e && e.message) || e) });
     }
   }
+  return { unbooked };
 }
 
 /* EVERY WRITE OF AN AUTOMATION RECORD GOES THROUGH HERE.
@@ -14638,28 +14644,55 @@ async function autoQuarantineRelease(request, env){
   audit(env, 'auto_quarantine_released', { email });
   return json({ ok: true, released: email });
 }
+/* NOTHING IS ACKNOWLEDGED BEFORE ITS OUTCOME IS STORED (Build 21 audit
+   AMV21-10). Every write here was best-effort and the message was
+   acknowledged whatever happened - so the operator could be told an account
+   was rebooked or quarantined when neither had been written, and the
+   provider had already forgotten the message. Now:
+     - quarantine counts when at least one of its two marks is stored (either
+       one holds the run, _autoQuarantined); with neither, the message is
+       given back to be tried again and the operator is told it is NOT held;
+     - a second chance counts when the due-work booking is stored. The
+       "already had one" mark is written only AFTER the booking, so a retry
+       of a message whose booking failed is a second chance again, never a
+       quarantine the work did not earn.
+   Both writes are idempotent, so a message tried twice books or holds once. */
 async function _autoQueueDead(batch, env){
-  const emails = [], quarantined = [];
+  const emails = [], quarantined = [], unstored = [];
   for(const msg of (batch.messages || [])){
     /* A dead email pointer: the record is still in the outbox, and the tick
        sends it - nothing more to do here. */
     if(msg.body && msg.body.kind === 'outbox'){ audit(env, 'outbox_queue_dead', {}); msg.ack(); continue; }
     const email = await _qWho(env, msg.body);
-    if(email){
-      audit(env, 'auto_queue_dead', { email, attempts: Number(msg.attempts) || 0 });
-      let before = null; try{ before = await env.AMV_KV.get(_autoDeadKey(email)); }catch(e){ before = null; }
-      if(before){
-        try{ if(env.AMV_COUNTER) await counter(env, _autoQuarName(email), { op: 'incr', amount: 1, keep: true }); }catch(e){ audit(env, 'auto_quarantine_mark_failed', { email }); }
-        try{ await env.AMV_KV.put(_autoQuarKey(email), JSON.stringify({ at: Date.now(), attempts: Number(msg.attempts) || 0 })); }catch(e){}
-        audit(env, 'auto_quarantined', { email });
-        quarantined.push(email);
-      } else {
-        emails.push(email);
-        try{ await env.AMV_KV.put(_autoDeadKey(email), String(Date.now()), { expirationTtl: 86400 }); }catch(e){}
-        try{ await _autoBucketAdd(env, email, Date.now()); }catch(e){}
-      }
+    if(!email){ msg.ack(); continue; }
+    audit(env, 'auto_queue_dead', { email, attempts: Number(msg.attempts) || 0 });
+    let before = null, unknown = false;
+    try{ before = await env.AMV_KV.get(_autoDeadKey(email)); }catch(e){ unknown = true; }
+    if(unknown){
+      /* Whether this is the first or the second dead letter cannot be told:
+         neither outcome is chosen on a guess. */
+      audit(env, 'auto_dead_unknown', { email });
+      unstored.push(email); msg.retry({ delaySeconds: 300 }); continue;
     }
-    msg.ack();
+    if(before){
+      let marked = 0;
+      try{ if(env.AMV_COUNTER){ const r = await counter(env, _autoQuarName(email), { op: 'incr', amount: 1, keep: true, strict: true }); if(r && !r.unavailable && Number.isFinite(r.value) && r.value > 0) marked++; } }
+      catch(e){ audit(env, 'auto_quarantine_mark_failed', { email }); }
+      try{ await env.AMV_KV.put(_autoQuarKey(email), JSON.stringify({ at: Date.now(), attempts: Number(msg.attempts) || 0 })); marked++; }
+      catch(e){ audit(env, 'auto_quarantine_record_failed', { email }); }
+      if(!marked){ audit(env, 'auto_quarantine_not_stored', { email }); unstored.push(email); msg.retry({ delaySeconds: 300 }); continue; }
+      audit(env, 'auto_quarantined', { email, marks: marked });
+      quarantined.push(email);
+      msg.ack();
+    } else {
+      let booked = false;
+      try{ const r = await _autoBucketAdd(env, email, Date.now()); booked = !(r && r.unbooked > 0); }catch(e){ booked = false; }
+      if(!booked){ audit(env, 'auto_rebook_not_stored', { email }); unstored.push(email); msg.retry({ delaySeconds: 300 }); continue; }
+      try{ await env.AMV_KV.put(_autoDeadKey(email), String(Date.now()), { expirationTtl: 86400 }); }
+      catch(e){ audit(env, 'auto_dead_mark_failed', { email }); }
+      emails.push(email);
+      msg.ack();
+    }
   }
   if(quarantined.length){
     try{ await alertOnce(env, 'auto_quarantined',
@@ -14670,6 +14703,12 @@ async function _autoQueueDead(batch, env){
     try{ await alertOnce(env, 'auto_queue_dead',
       'Background work for ' + emails.length + ' account(s) failed every retry and reached the dead-letter queue. '
       + 'Each is booked to be tried once more; a second failure within a day puts it in quarantine. The errors are in the audit log as auto_queue_run_failed.', 60); }catch(e){}
+  }
+  if(unstored.length){
+    try{ await alertOnce(env, 'auto_dead_unstored',
+      'Background work for ' + unstored.length + ' account(s) reached the dead-letter queue, and neither booking it again nor holding it could be stored - '
+      + 'the store did not answer. Nothing was dropped: each message was given back to the queue to be handled again in five minutes. '
+      + 'The audit log has auto_rebook_not_stored / auto_quarantine_not_stored.', 30); }catch(e){}
   }
 }
 
