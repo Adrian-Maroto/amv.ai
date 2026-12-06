@@ -73,14 +73,14 @@ byte-identical to the supplied Build21-source except docs/COVERAGE.md.
 | AMV21-55 | P2 | Tasks · country rankings | The measured country leader can be excluded from Popular | Open |  |
 | AMV21-56 | P2 | Tasks · measurement | Selecting a task draft is counted before a person submits or completes it | Open |  |
 | AMV21-57 | P2 | Memory · preferences | A correction that reverses a preference can be discarded as a duplicate | Open |  |
-| AMV21-58 | P1 | Crew · approval rejection | Reject and Undo announce success even when the backend declines both | Open |  |
+| AMV21-58 | P1 | Crew · approval rejection | Reject and Undo announce success even when the backend declines both | Fixed and verified | tests/e2e/approved-is-not-the-same-word-as-sent (25/25): a refused reject keeps the item and says it was not removed; Return re-adds only after the server restored it, and says so when it did not |
 | AMV21-59 | P2 | Dashboard · accessibility | Recent conversations are pointer-only controls | Open |  |
 | AMV21-60 | P2 | Usage · impact claims | “Time saved (all time)” is an estimate based on the latest 2,000 events | Open |  |
 | AMV21-61 | P2 | Billing · prepaid credit | A missing balance is displayed as $0.00 | Open |  |
 | AMV21-62 | P2 | Spending · accessibility | The accessible name of the spending meter can retain old amounts | Open |  |
 | AMV21-63 | P2 | Build · Studio history | An offscreen Studio revision is persisted before it enters version history | Open |  |
 | AMV21-64 | P2 | Handoff · portable brief | A truncated fallback can claim full coverage and drop a rich message’s text | Open |  |
-| AMV21-65 | P1 | Crew · delivery receipt | A partial approval response can clear a draft and display Sent | Open |  |
+| AMV21-65 | P1 | Crew · delivery receipt | A partial approval response can clear a draft and display Sent | Fixed and verified | same suite: a bare {ok:true} keeps the draft and reports unconfirmed; held-but-not-confirmed says exactly that; only delivered:true says Sent. crew-jobs (97) and claims-need-witnesses (12) still pass |
 | AMV21-66 | P2 | Main Chat · consent presentation | An action confirmation can open on an unrelated tab | Open |  |
 | AMV21-67 | P1 | Files · version accuracy | A revised long document can reopen with its older contents | Open |  |
 | AMV21-68 | P2 | Files · photos | Multiple photos can reach Chat while none enters the file shelf | Open |  |

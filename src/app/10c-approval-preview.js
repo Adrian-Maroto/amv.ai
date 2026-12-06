@@ -257,6 +257,17 @@ async function _apvDoApprove(a){
     renderCrewView();
     return { ok:false, code:'not_on_server', delivered:false };
   }
+  /* AN ANSWER THAT DOES NOT SAY WHAT HAPPENED IS NOT A SEND (Build 21 audit
+     AMV21-65). A reply of just {ok:true} - no `found`, no `delivered` - fell
+     through to removing the draft and "Sent". For a send, the draft is now
+     removed only when the server says it holds the item; an answer that says
+     neither keeps the draft and says delivery is not confirmed (a second
+     press is safe: the server refuses to send one item twice). */
+  if(a.actionType === 'send' && !(d && d.found === true) && !(d && d.duplicate)){
+    toast(T('AMV could not confirm that this was sent. It is still in your approvals - check Activity before approving it again.'), 'error', 9000);
+    renderCrewView();
+    return { ok:false, code:'unconfirmed', delivered:null };
+  }
   _cwSaveApprovals(_cwApprovals().filter(x=>x.id!==a.id));
   /* Somebody else is already delivering this one - a double press, a retry, a
      second tab. The server now refuses to send it twice, so this request made
@@ -271,6 +282,10 @@ async function _apvDoApprove(a){
      has no email provider behind it is APPROVED, which is a different word. */
   if(d && d.delivered === false){
     toast('Approved, but not emailed - no email provider is connected to this deployment, so nothing left AMV.','info',7000);
+  } else if(a.actionType === 'send' && !(d && d.delivered === true)){
+    /* Held by the server and approved, but the send itself not confirmed:
+       "Sent" is said only for a confirmed delivery. */
+    toast(T('Approved. AMV has not confirmed it was delivered yet - it shows in Activity once it goes out.'), 'info', 8000);
   } else {
     toast(past,'success');
   }

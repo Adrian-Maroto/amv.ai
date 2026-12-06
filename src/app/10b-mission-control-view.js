@@ -1361,12 +1361,34 @@ async function _cwToggleReal(jobs, j){
    superseded by apvApprove in the approval panel below and referenced by
    nothing, which made the lie dormant rather than harmless. One approval path,
    and it is the one that talks to the server. */
-function cwReject(id){
+/* REMOVED ONLY WHEN THE SERVER SAYS SO (Build 21 audit AMV21-58). Reject and
+   its Return used to fire the request, ignore its answer, and say "Removed -
+   it won't be sent" and "Brought back" either way - so a refusal or a dropped
+   connection left an item that could still be sent while the screen said it
+   could not. Each now waits for the answer: the list changes and the notice
+   is shown only when the server did it; otherwise it says it did not. */
+async function cwReject(id){
   const all=_cwApprovals(); const removed=all.find(x=>x.id===id); const idx=all.findIndex(x=>x.id===id);
-  if(window.AMV_API && AMV_API.live){ AMV_API.actApproval(id,'reject').catch(()=>{}); }
-  _cwSaveApprovals(all.filter(x=>x.id!==id)); renderCrewView();
-  if(removed){ toastAction('Removed - it won’t be sent.','Return',()=>{ const list=_cwApprovals(); if(!list.some(x=>x.id===removed.id)){ list.splice(Math.min(idx,list.length),0,removed); _cwSaveApprovals(list); if(window.AMV_API && AMV_API.live){ AMV_API.actApproval(id,'restore').catch(()=>{}); } toast('Brought back','success'); renderCrewView(); } }); }
-  else toast('Removed','info');
+  const live = !!(window.AMV_API && AMV_API.live);
+  if(live){
+    try{ await AMV_API.actApproval(id,'reject'); }
+    catch(e){
+      toast(T('That was not removed - AMV could not reach the server, so it may still be sent. Try again.') + (e && e.message ? ' (' + String(e.message).slice(0, 120) + ')' : ''), 'error', 8000);
+      return false;
+    }
+  }
+  _cwSaveApprovals(_cwApprovals().filter(x=>x.id!==id)); renderCrewView();
+  if(removed){ toastAction(T('Removed - it won\u2019t be sent.'),T('Return'),async ()=>{
+    const list=_cwApprovals(); if(list.some(x=>x.id===removed.id)) return;
+    if(live){
+      try{ await AMV_API.actApproval(id,'restore'); }
+      catch(e){ toast(T('It could not be brought back - the server did not restore it, so it stays removed.'), 'error', 8000); return; }
+    }
+    const now=_cwApprovals(); now.splice(Math.min(idx,now.length),0,removed); _cwSaveApprovals(now);
+    toast(T('Brought back'),'success'); renderCrewView();
+  }); }
+  else toast(T('Removed'),'info');
+  return true;
 }
 
 /* ── THE SCREEN ITSELF ARRIVES WITH THE CATALOGUE ─────────────────────────
