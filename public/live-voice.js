@@ -34,7 +34,29 @@ const LV_PREFETCH = 2;            // sentences fetched ahead of the one playing
 
 const LV = { on: false, state: 'idle', stream: null, ctx: null, an: null, buf: null, timer: null,
              rec: null, chunks: [], mime: '', turnAt: 0, vad: null,
-             queue: [], playing: null, follow: null, spokenUpto: 0, spokenChars: 0, capped: false, replyIdx: -1, replyDone: false };
+             queue: [], playing: null, follow: null, spokenUpto: 0, spokenChars: 0, capped: false, replyIdx: -1, replyDone: false,
+             origin: null, turn: 0 };
+
+/* WHOSE ANSWER THIS IS (Build 21 audit AMV21-144). The follower used to read
+   the last message of whatever conversation was ON SCREEN, so switching from
+   chat A to chat B while A's answer was coming queued B's answer for speech -
+   another conversation read aloud, and sent to the speech service. Each turn
+   now records the account, the conversation and a turn number when it ends,
+   and every later step - the send, each sentence, each clip about to play -
+   checks it still holds. Leaving the conversation or the account stops voice
+   outright: what was queued is dropped and nothing from the new screen is
+   picked up. Starting voice again in the other chat reads that chat. */
+function _lvAcct(){ try{ return (S.user && S.user.email) || ''; }catch(e){ return ''; } }
+function _lvOriginHolds(o){
+  if(!o || !LV.on || o.turn !== LV.turn) return false;
+  try{ return S.cur === o.cid && _lvAcct() === o.acct; }catch(e){ return false; }
+}
+function _lvOriginConv(o){ try{ return (S.convs || []).find(c => c && c.id === o.cid) || null; }catch(e){ return null; } }
+function _lvLeft(){
+  if(!LV.on) return;
+  _liveVoiceStop();
+  try{ toast(T('Voice stopped because you left that conversation.'), 'info', 5000); }catch(e){}
+}
 
 /* THE DETECTOR. Given where it was and how loud this moment is, where it is
    now and whether something happened. Loud means well above the room's own
@@ -135,6 +157,7 @@ function _lvEndTurn(){
      over a short turn's sound in one piece at stop. A real turn lost is far
      worse than an empty one billed as half a second. */
   const rec = LV.rec; LV.rec = null;
+  const origin = { acct: _lvAcct(), cid: (typeof S !== 'undefined' && S.cur) || null, turn: ++LV.turn };
   const done = async () => {
     const blob = new Blob(LV.chunks, { type: (LV.mime || 'audio/webm').split(';')[0] });
     LV.chunks = [];
@@ -153,10 +176,19 @@ function _lvEndTurn(){
     const text = String((d && d.text) || '').trim();
     if(!text || !LV.on){ _lvListen(); return; }
     _voiceSetState('thinking', text);
+    /* The conversation left while the words were being heard: nothing is sent
+       anywhere - not into the chat now on screen. */
+    if(!_lvOriginHolds(origin)){ _lvLeft(); return; }
     const ta = $('mta'); if(ta) ta.value = text;
-    LV.replyIdx = getMsgs().length + 1; LV.spokenUpto = 0; LV.spokenChars = 0; LV.capped = false; LV.replyDone = false;
-    try{ await sendMsg(); }catch(e){}
+    const conv = _lvOriginConv(origin);
+    LV.origin = origin;
+    LV.replyIdx = ((conv && conv.msgs) || []).length + 1; LV.spokenUpto = 0; LV.spokenChars = 0; LV.capped = false; LV.replyDone = false;
+    /* FOLLOWED AS IT IS WRITTEN (AMV21-145). The send resolves when the whole
+       answer is in, so following after it meant silence until the end. The
+       follower starts with the send and reads each sentence as it completes. */
+    const sent = sendMsg();
     _lvFollow();
+    try{ await sent; }catch(e){}
   };
   if(rec && rec.state !== 'inactive'){ rec.onstop = done; try{ rec.stop(); }catch(e){ done(); } }
   else done();
@@ -166,11 +198,16 @@ function _lvEndTurn(){
 const _LV_SENTENCE = /[^.!?。！？\n]+[.!?。！？]+["')\]]*\s+|[^\n]+\n+/g;
 function _lvFollow(){
   clearInterval(LV.follow);
+  const origin = LV.origin;
   LV.follow = setInterval(() => {
     if(!LV.on){ clearInterval(LV.follow); return; }
-    const msgs = getMsgs();
-    const m = msgs[msgs.length - 1];
-    if(!m || m.r !== 'a' || msgs.length < LV.replyIdx) return;
+    if(!_lvOriginHolds(origin)){ clearInterval(LV.follow); _lvLeft(); return; }
+    const conv = _lvOriginConv(origin);
+    const msgs = (conv && conv.msgs) || [];
+    /* The reply to THIS turn, in THIS conversation - never "the last message
+       of whatever is on screen". */
+    const m = msgs[LV.replyIdx];
+    if(!m || m.r !== 'a') return;
     const full = AMVSpeech._clean(typeof m.c === 'string' ? m.c : '');
     const finished = !m.streaming;
     const rest = full.slice(LV.spokenUpto);
@@ -196,7 +233,8 @@ function _lvSay(text){
     LV.capped = true;
     text = T('The rest is on screen.');
   } else LV.spokenChars += text.length;
-  const item = { text, audio: null, ctrl: null };
+  if(!_lvOriginHolds(LV.origin)) return;
+  const item = { text, audio: null, ctrl: null, origin: LV.origin };
   LV.queue.push(item);
   _lvPrefetch();
   _lvPump();
@@ -214,6 +252,8 @@ function _lvPrefetch(){
 async function _lvPump(){
   if(!LV.on || LV.playing || !LV.queue.length){ _lvMaybeListen(); return; }
   const it = LV.queue.shift();
+  /* A clip queued for a turn that no longer holds is never played. */
+  if(!_lvOriginHolds(it.origin)){ _lvLeft(); return; }
   LV.state = 'speaking'; LV.vad = null;
   _voiceSetState('speaking', '');
   LV.playing = it;
@@ -222,6 +262,7 @@ async function _lvPump(){
     _lvPrefetch();
     const b = await it.audio;
     if(LV.playing !== it) return;
+    if(!_lvOriginHolds(it.origin)){ _lvLeft(); return; }
     if(!b || b.error || !(b instanceof Blob)){
       const e = b && b.error;
       if(e && (e.status === 402 || e.status === 429)){ toast(String(e.message || ''), 'error', 7000); _liveVoiceStop(); return; }
@@ -265,7 +306,7 @@ function _liveVoiceStop(){
     try{ it.ctrl && it.ctrl.abort(); }catch(e){}
     try{ it.el && it.el.pause(); }catch(e){}
   }
-  LV.queue = []; LV.playing = null;
+  LV.queue = []; LV.playing = null; LV.origin = null; LV.turn++;
   try{ AMVSpeech.stop(); }catch(e){}
   try{ LV.rec && LV.rec.state !== 'inactive' && LV.rec.stop(); }catch(e){}
   LV.rec = null; LV.chunks = [];
@@ -283,5 +324,6 @@ try{
   window._lvVad = _lvVad;
   /* For the suite: the turn and the interruption, driven directly, and the
      state to read back - the detector itself is tested through _lvVad. */
-  window._lvDrive = { endTurn: _lvEndTurn, bargeIn: _lvBargeIn, state: () => LV.state, queued: () => LV.queue.length };
+  window._lvDrive = { endTurn: _lvEndTurn, bargeIn: _lvBargeIn, state: () => LV.state, queued: () => LV.queue.length,
+    queuedText: () => LV.queue.map(it => it.text).concat(LV.playing ? [LV.playing.text] : []), origin: () => LV.origin };
 }catch(e){}

@@ -2214,6 +2214,10 @@ function _wipeAccountState(){
   /* An answer still being written for the account that is leaving stops
      now - named to the server like a Stop - and none is left in the map. */
   try{ _turnsStopAll(); }catch(e){ console.warn('[AMV] could not stop running answers', e); }
+  /* Live voice belongs to the account that started it: the microphone, the
+     answer it was reading and anything queued to be spoken stop here, before
+     anyone else's chats are on screen (Build 21 audit AMV21-144). */
+  try{ if(typeof window._liveVoiceOn === 'function' && window._liveVoiceOn()) window._liveVoiceStop(); }catch(e){ console.warn('[AMV] could not stop live voice', e); }
   /* The Python sandbox: the job running for the account that is leaving, the
      ones queued behind it, and the interpreter warmed for its next one.
      (AMV-AUD-016) */

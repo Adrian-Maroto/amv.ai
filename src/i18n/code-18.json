@@ -10714,5 +10714,24 @@
   "it": "Porta le tue chat da un altro assistente usando l’esportazione dei dati che ti fornisce.",
   "ko": "다른 어시스턴트가 제공하는 데이터 내보내기로 채팅을 가져오세요.",
   "ta": "மற்றொரு உதவியாளர் தரும் தரவு ஏற்றுமதியைப் பயன்படுத்தி உங்கள் அரட்டைகளைக் கொண்டுவருக."
+ },
+ "Voice stopped because you left that conversation.": {
+  "es": "La voz se detuvo porque saliste de esa conversación.",
+  "zh": "你离开了该对话，语音已停止。",
+  "hi": "आपने वह बातचीत छोड़ दी, इसलिए आवाज़ बंद हो गई।",
+  "ar": "توقف الصوت لأنك غادرت تلك المحادثة.",
+  "pt": "A voz parou porque você saiu daquela conversa.",
+  "fr": "La voix s’est arrêtée parce que vous avez quitté cette conversation.",
+  "de": "Die Sprachausgabe wurde beendet, weil Sie diese Unterhaltung verlassen haben.",
+  "ja": "その会話から移動したため、音声を停止しました。",
+  "ru": "Голос остановлен, потому что вы вышли из этого разговора.",
+  "id": "Suara berhenti karena Anda meninggalkan percakapan itu.",
+  "bn": "আপনি ওই কথোপকথন ছেড়ে যাওয়ায় ভয়েস বন্ধ হয়েছে।",
+  "ur": "آپ نے وہ گفتگو چھوڑ دی، اس لیے آواز رک گئی۔",
+  "tr": "O sohbetten ayrıldığınız için sesli mod durdu.",
+  "vi": "Giọng nói đã dừng vì bạn rời khỏi cuộc trò chuyện đó.",
+  "it": "La voce si è interrotta perché hai lasciato quella conversazione.",
+  "ko": "그 대화에서 나가서 음성이 중지되었습니다.",
+  "ta": "அந்த உரையாடலை விட்டு வெளியேறியதால் குரல் நிறுத்தப்பட்டது."
  }
 }
