@@ -88,6 +88,22 @@ section('Nothing that is not arithmetic runs, and labels are text');
   ok(r.bold === 0 && /<b>People<\/b>/.test(r.label), 'markup in a label is shown as text', r.label);
 }
 
+section('A slider starts where it can be, and every figure agrees with it (AMV21-140)');
+{
+  const R = (value, extra) => block({ title: 'Double', inputs: [Object.assign({ id: 'x', label: 'X', type: 'range', min: 0, max: 100, unit: 'kg', value }, extra || {})], outputs: [{ label: 'Twice', formula: 'x*2', format: 'number' }] });
+  await page.evaluate((blocks) => { newChat(); setMsgs([{ r: 'u', c: 'Sliders' }, { r: 'a', c: blocks.join('\n\nNext:\n\n') }]); renderChatMsgs(); },
+    [R(120), R(-5), R(33, { step: 10 }), R(97, { step: 10 })]);
+  const state = () => page.evaluate(() => [...document.querySelectorAll('#cm .gui-calc')].map(b => { const r = b.querySelector('input[type=range]');
+    return { thumb: r.value, aria: r.getAttribute('aria-valuetext'), shown: b.querySelector('.gui-calc-rv').textContent, out: b.querySelector('.gui-calc-ov').textContent }; }));
+  const first = await state();
+  const want = [['100', '200'], ['0', '0'], ['30', '60'], ['100', '200']];
+  ok(first.length === 4 && first.every((s, i) => s.thumb === want[i][0] && s.shown === want[i][0] && s.aria === want[i][0] + ' kg' && s.out === want[i][1]),
+     'above the top, below the bottom and between steps: the thumb, the spoken value, the readout and the result all start at the same accepted value', first);
+  await page.evaluate(() => document.querySelectorAll('#cm .gui-calc input[type=range]').forEach(r => r.dispatchEvent(new Event('input', { bubbles: true }))));
+  const again = await state();
+  ok(JSON.stringify(again) === JSON.stringify(first), 'and an input event that moves nothing changes nothing', again);
+}
+
 section('No JavaScript errors');
 ok(errors.length === 0, 'zero uncaught page errors', errors.slice(0, 3));
 

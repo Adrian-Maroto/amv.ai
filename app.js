@@ -15213,6 +15213,14 @@ function _calcSpec(raw){
       o.step = x.step != null ? num(x.step, undefined) : undefined;
       if(type === 'range' && (o.min === undefined || o.max === undefined || !(o.max > o.min))) o.type = 'number';
       o.value = num(x.value, o.min !== undefined ? o.min : 0);
+      /* THE VALUE THE SLIDER CAN HOLD (Build 21 audit AMV21-140). A suggested
+         120 on a 0-100 slider drew the thumb at 100 - the browser's own
+         correction - while the readout said 120 and every result was worked
+         out from 120, until the slider was touched. The value is settled here
+         the way the browser settles it (inside min..max, on a step counted
+         from min), and the thumb, the readout, the spoken value and every
+         result are drawn from that one number. */
+      if(o.type === 'range') o.value = _calcRangeValue(o.value, o.min, o.max, o.step);
     }
     ins.push(o);
   }
@@ -15229,6 +15237,18 @@ function _calcSpec(raw){
   return { title: String(raw.title || '').slice(0, 80), currency: cur, ins, outs, note: String(raw.note || '').slice(0, 200) };
 }
 
+function _calcRangeValue(v, min, max, step){
+  if(!isFinite(v)) v = min + (max - min) / 2;
+  v = Math.min(max, Math.max(min, v));
+  if(step !== undefined && step > 0){
+    const dp = (String(step).split('.')[1] || '').length;
+    let n = Math.round((v - min) / step);
+    let r = min + n * step;
+    if(r > max + 1e-9) r = min + (n - 1) * step;
+    v = +r.toFixed(Math.min(10, dp + ((String(min).split('.')[1] || '').length)));
+  }
+  return v;
+}
 function _calcFormat(v, o, cur){
   if(typeof v !== 'number' || !isFinite(v)) return '—';
   try{
@@ -15270,7 +15290,7 @@ function _guiCalc(raw){
       x.options.map(p => '<option value="' + p.value + '"' + (p.value === x.value ? ' selected' : '') + '>' + escH(p.label) + '</option>').join('') + '</select></div>';
     if(x.type === 'toggle') return '<div class="gui-calc-in gui-calc-tg"><input type="checkbox" id="' + id + '" data-calc-in="' + escH(x.id) + '"' + (x.value ? ' checked' : '') + '>' + lab + '</div>';
     const attrs = (x.min !== undefined ? ' min="' + x.min + '"' : '') + (x.max !== undefined ? ' max="' + x.max + '"' : '') + (x.step !== undefined ? ' step="' + x.step + '"' : ' step="any"');
-    if(x.type === 'range') return '<div class="gui-calc-in">' + lab + '<div class="gui-calc-rg"><input type="range" id="' + id + '" data-calc-in="' + escH(x.id) + '" value="' + x.value + '"' + attrs + '><output class="gui-calc-rv" for="' + id + '">' + escH(String(x.value)) + '</output></div></div>';
+    if(x.type === 'range') return '<div class="gui-calc-in">' + lab + '<div class="gui-calc-rg"><input type="range" id="' + id + '" data-calc-in="' + escH(x.id) + '" value="' + x.value + '"' + attrs + ' aria-valuetext="' + escH(String(x.value) + (x.unit ? ' ' + x.unit : '')) + '"><output class="gui-calc-rv" for="' + id + '">' + escH(String(x.value)) + '</output></div></div>';
     return '<div class="gui-calc-in">' + lab + '<input type="number" inputmode="decimal" id="' + id + '" data-calc-in="' + escH(x.id) + '" value="' + x.value + '"' + attrs + '></div>';
   }).join('');
   const outHTML = spec.outs.map((o, i) =>
@@ -15286,7 +15306,7 @@ function _calcRun(box){
     const el = box.querySelector('[data-calc-in="' + x.id + '"]');
     if(!el){ env[x.id] = x.value; return; }
     env[x.id] = x.type === 'toggle' ? (el.checked ? 1 : 0) : (el.value === '' ? NaN : +el.value);
-    if(x.type === 'range'){ const rv = el.parentNode.querySelector('.gui-calc-rv'); if(rv) rv.textContent = el.value; }
+    if(x.type === 'range'){ const rv = el.parentNode.querySelector('.gui-calc-rv'); if(rv) rv.textContent = el.value; el.setAttribute('aria-valuetext', el.value + (x.unit ? ' ' + x.unit : '')); }
   });
   const vals = _calcCompute(spec, env);
   box.querySelectorAll('[data-calc-out]').forEach(el => { const i = +el.getAttribute('data-calc-out'); el.textContent = _calcFormat(vals[i], spec.outs[i], spec.currency); });
