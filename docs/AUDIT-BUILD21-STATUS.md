@@ -9,7 +9,7 @@ byte-identical to the supplied Build21-source except docs/COVERAGE.md.
 ## Checkpoint
 
 - Working revision: the latest commit on the review branch.
-- Next action: AMV21-39 / 40 / 41 / 42 (Main Chat conversation ownership), then the rest of Main Chat (35-38, 43-47 and on).
+- Next action: Main Chat AMV21-35/36 (Build shortcut), 37 (routing with attachments), 43-47 (file recovery, long readings, exact text, paragraphs, attachment identity), then 48 onward.
 - Gate note: new dependency advisories (ws, terser) appeared after 5265c30; fixed by pinning forward (package.json //overrides-2026-12).
 
 ## Findings
@@ -54,10 +54,10 @@ byte-identical to the supplied Build21-source except docs/COVERAGE.md.
 | AMV21-36 | P1 | Main Chat · Build | A cold Build transfer acknowledges work without starting it | Open |  |
 | AMV21-37 | P2 | Main Chat · routing | Auto loses instructions embedded in an attachment turn | Open |  |
 | AMV21-38 | P1 | Models · reading and sources | Partner translation can discard a PDF and the native web tools | Open |  |
-| AMV21-39 | P1 | Main Chat · conversation ownership | A tool continuation can resume the conversation currently on screen | Open |  |
-| AMV21-40 | P1 | Main Chat · project and temporary context | The payload combines an originating transcript with context from the active conversation | Open |  |
-| AMV21-41 | P1 | Main Chat · drafts | A send can move to a different thread after its origin disappears | Open |  |
-| AMV21-42 | P2 | Main Chat · parallel work | Concurrent conversations share their tool-round counter | Open |  |
+| AMV21-39 | P1 | Main Chat · conversation ownership | A tool continuation can resume the conversation currently on screen | Fixed and verified | tests/e2e/a-turn-keeps-its-own-conversation (17/17); mutation: follow-up without its chat fails 4 checks |
+| AMV21-40 | P1 | Main Chat · project and temporary context | The payload combines an originating transcript with context from the active conversation | Fixed and verified | same suite: project instructions and tone from the origin chat with another on screen; mutation fails it. Temporary flag, study mode, tools and context brief follow the same _turnConv |
+| AMV21-41 | P1 | Main Chat · drafts | A send can move to a different thread after its origin disappears | Fixed and verified | same suite: origin closed while routing - nothing sent, draft back in the box, said why; mutation fails 4 checks |
+| AMV21-42 | P2 | Main Chat · parallel work | Concurrent conversations share their tool-round counter | Fixed and verified | same suite: two chats each make exactly 1+4 requests and stop at their own limit |
 | AMV21-43 | P2 | Main Chat · file recovery | Canceling a long attached reading clears the file and the instruction | Open |  |
 | AMV21-44 | P1 | Main Chat · long readings | Empty part summaries still count as a completed long reading | Open |  |
 | AMV21-45 | P1 | Main Chat · exact text | Markdown rendering changes copied code and verbatim punctuation | Open |  |

@@ -68,15 +68,18 @@ function _projSaveFiles(id, list){
   return Array.isArray(back) && back.length === want.length;
 }
 
-function _curProject(){
-  try{ const c = getCurConv(); return c && c.wsId ? _wsById(c.wsId) : null; }catch(e){ return null; }
+/* `conv` names the chat whose project is meant - a turn passes its own, so an
+   answer prepared while another chat is on screen uses the project it was
+   asked in (Build 21 audit AMV21-40). Without it: the chat on screen. */
+function _curProject(conv){
+  try{ const c = conv || getCurConv(); return c && c.wsId ? _wsById(c.wsId) : null; }catch(e){ return null; }
 }
 
 /* What a chat inside a project is told. Empty outside one. `found` is the
    files as project-search.js wrote them for this message, when they are
    larger than one message holds; without it they go whole, newest first. */
-function _projectContext(found){
-  const ws = _curProject();
+function _projectContext(found, conv){
+  const ws = _curProject(conv);
   if(!ws) return '';
   let out = '\n\nPROJECT: ' + String(ws.name || 'Project').slice(0, 80)
     + '. This conversation belongs to it, and everything below applies to it.';
@@ -125,17 +128,17 @@ function _projSearchReady(){
   });
   return _projSearchP;
 }
-async function _projectContextFor(msgs){
-  const ws = _curProject();
+async function _projectContextFor(msgs, conv){
+  const ws = _curProject(conv);
   if(!ws) return '';
   const files = _projFiles(ws.id);
-  if(files.reduce((n, f) => n + String(f.text || '').length, 0) <= PROJ_CTX_CHARS || !(await _projSearchReady())) return _projectContext();
+  if(files.reduce((n, f) => n + String(f.text || '').length, 0) <= PROJ_CTX_CHARS || !(await _projSearchReady())) return _projectContext(undefined, conv);
   /* What was just asked, and the question before it at half weight - "and
      the second one?" means nothing on its own. */
   const said = (msgs || []).filter(m => m && m.r === 'u').slice(-2).reverse()
     .map((m, i) => ({ text: typeof m.c === 'string' ? m.c : String(m.d || ''), weight: i ? 0.5 : 1 }));
-  try{ return _projectContext(window.amvProjectSearch(files, said, PROJ_CTX_CHARS).said || ''); }
-  catch(e){ console.warn('[AMV] project search', e); return _projectContext(); }
+  try{ return _projectContext(window.amvProjectSearch(files, said, PROJ_CTX_CHARS).said || '', conv); }
+  catch(e){ console.warn('[AMV] project search', e); return _projectContext(undefined, conv); }
 }
 
 /* Memory learned in a project chat goes to the project. */
@@ -273,8 +276,8 @@ try{ Object.assign(window, { _teamProjLoad }); }catch(e){}
    plan and the team decide, as they do in the picker; one that is not allowed
    is passed over and the banner says so, rather than sending a request the
    server will refuse. */
-function _projectEngine(){
-  const ws = _curProject();
+function _projectEngine(conv){
+  const ws = _curProject(conv);
   const k = ws && ws.engine;
   if(!k || !MODELS[k]) return '';
   return (_planAllowsModel(k) && _teamAllowsModel(k)) ? k : '';

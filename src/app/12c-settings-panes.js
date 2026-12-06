@@ -565,9 +565,9 @@ try{ window._profileContext=_profileContext; }catch(e){}
    field gives, and why it lives on the conversation rather than in storage. The
    Personalization page is the persistent half; this is the temporary one, and
    the temporary one wins where both apply, because it was said more recently. */
-function _chatTone(){
+function _chatTone(conv){
   try{
-    const c=(S.convs||[]).find(x=>x.id===S.cur);
+    const c=conv||(S.convs||[]).find(x=>x.id===S.cur);
     return (c && typeof c.tone==='string') ? c.tone.trim() : '';
   }catch(e){ return ''; }
 }
@@ -614,9 +614,9 @@ function _detectChatTone(text){
   }
   return '';
 }
-function _setChatTone(t){
+function _setChatTone(t, conv){
   try{
-    const c=(S.convs||[]).find(x=>x.id===S.cur);
+    const c=conv||(S.convs||[]).find(x=>x.id===S.cur);
     if(!c) return false;
     c.tone=String(t||'').slice(0,400);
     try{ if(S.user&&S.user.email&&typeof saveUserConvs==='function') saveUserConvs(S.user.email,S.convs); }catch(_e){}
@@ -634,8 +634,8 @@ function _userStyle(){
     return bits.length ? ('\n\nHow this user wants you to work: '+bits.join(' ')) : '';
   }catch(e){ return ''; }
 }
-function _chatToneContext(){
-  const t=_chatTone();
+function _chatToneContext(conv){
+  const t=_chatTone(conv);
   return t ? ('\n\n[For this conversation only]\n'+t) : '';
 }
 try{ window._userStyle=_userStyle; window._chatTone=_chatTone; window._setChatTone=_setChatTone; window._detectChatTone=_detectChatTone;

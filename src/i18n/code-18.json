@@ -10733,5 +10733,24 @@
   "it": "La voce si è interrotta perché hai lasciato quella conversazione.",
   "ko": "그 대화에서 나가서 음성이 중지되었습니다.",
   "ta": "அந்த உரையாடலை விட்டு வெளியேறியதால் குரல் நிறுத்தப்பட்டது."
+ },
+ "The chat you sent that in was closed, so it was not sent.": {
+  "es": "El chat en el que lo enviaste se cerró, así que no se envió.",
+  "zh": "你发送消息的那个聊天已关闭，因此未发送。",
+  "hi": "आपने जिस चैट में भेजा था वह बंद हो गई, इसलिए संदेश नहीं भेजा गया।",
+  "ar": "أُغلقت المحادثة التي أرسلت فيها ذلك، لذا لم يُرسَل.",
+  "pt": "A conversa em que você enviou isso foi fechada, então não foi enviado.",
+  "fr": "La conversation dans laquelle vous l’avez envoyé a été fermée, il n’a donc pas été envoyé.",
+  "de": "Der Chat, in dem Sie das gesendet haben, wurde geschlossen, daher wurde es nicht gesendet.",
+  "ja": "送信したチャットが閉じられたため、送信されませんでした。",
+  "ru": "Чат, в котором вы это отправили, был закрыт, поэтому сообщение не отправлено.",
+  "id": "Obrolan tempat Anda mengirimnya sudah ditutup, jadi pesan tidak terkirim.",
+  "bn": "আপনি যে চ্যাটে পাঠিয়েছিলেন সেটি বন্ধ হয়ে গেছে, তাই পাঠানো হয়নি।",
+  "ur": "جس چیٹ میں آپ نے بھیجا تھا وہ بند ہو گئی، اس لیے نہیں بھیجا گیا۔",
+  "tr": "Gönderdiğiniz sohbet kapatıldı, bu yüzden gönderilmedi.",
+  "vi": "Cuộc trò chuyện bạn gửi tin nhắn đã bị đóng, nên tin nhắn chưa được gửi.",
+  "it": "La chat in cui l’hai inviato è stata chiusa, quindi non è stato inviato.",
+  "ko": "보낸 채팅이 닫혀서 전송되지 않았습니다.",
+  "ta": "நீங்கள் அனுப்பிய அரட்டை மூடப்பட்டதால், அது அனுப்பப்படவில்லை."
  }
 }

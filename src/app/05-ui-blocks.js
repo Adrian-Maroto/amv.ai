@@ -656,7 +656,10 @@ try{ window._sendPendingMessage=_sendPendingMessage; }catch(e){}
    within one user message. Named so the limit and the sentence that explains
    hitting it cannot drift apart. */
 const _TOOL_ROUND_MAX = 4;
-let _toolRound = 0;
+/* The rounds used so far belong to the RUN, not to the page (Build 21 audit
+   AMV21-42): one shared counter meant two chats answering at once reset and
+   spent each other's allowance. Each run carries its own count in _opts._round,
+   passed from round to round; a new message, Regenerate or Retry starts at 0. */
 /* THE FILES IN A CONVERSATION, WITHIN WHAT ONE REQUEST CARRIES.
 
    Every turn sends the whole conversation, pictures and PDFs included, and
@@ -904,14 +907,32 @@ async function sendMsg(_opts) {
      audit B20-C06). Routing and reading a long message both wait; a person
      who switched chats meanwhile had their message - and the answer - land in
      the chat they switched TO. Everything below writes to this one. */
-  const _sentIn = _qd ? _qd.conv : S.cur;
-  const _ownConv = () => (_sentIn && (S.convs||[]).find(c => c && c.id === _sentIn)) || getCurConv();
-  const _ownMsgs = () => { const c = _ownConv(); if(!c) return getMsgs(); if(!Array.isArray(c.msgs)) c.msgs = []; return c.msgs; };
+  const _sentIn = _qd ? _qd.conv : (_opts._conv || S.cur);
+  /* NEVER ANOTHER CHAT (Build 21 audit AMV21-41). This fell back to whichever
+     chat was on screen when the one it was sent in had gone - deleted, or a
+     temporary chat left - while routing or reading waited, so a private
+     message moved into a different conversation and went to the model there.
+     The fallback is only for a send that never had a chat (a fresh start). */
+  const _ownConv = () => _sentIn ? ((S.convs||[]).find(c => c && c.id === _sentIn) || null) : getCurConv();
+  const _ownMsgs = () => { const c = _ownConv(); if(!c) return null; if(!Array.isArray(c.msgs)) c.msgs = []; return c.msgs; };
+  /* Its chat went while it waited: not sent anywhere. Typed text comes back
+     to the box if the box is empty, so nothing is lost and nothing moves. */
+  const _originGone = () => {
+    if(!_sentIn || _ownConv()) return false;
+    if(!_opts._continueTools && txt){
+      const box = $('mta');
+      if(box && !box.value.trim() && !_qd){ box.value = txt; try{ box.dispatchEvent(new Event('input')); }catch(e){} }
+      try{ toast(T('The chat you sent that in was closed, so it was not sent.'), 'info', 6000); }catch(e){}
+    }
+    return true;
+  };
+  if(_originGone()) return;
   // ── Unified intent router: do ANYTHING from chat ──
   // Only routes on a confident match with no attachment; otherwise normal chat.
   if(!att){
     const routed=await _routeChatIntent(txt);
     if(routed) return;
+    if(_originGone()) return;
   }
 
   let display=txt, apiContent=txt;
@@ -919,7 +940,7 @@ async function sendMsg(_opts) {
     if(att.kind==='imgs') {
       /* Several photos in one message: each its own picture for the engine,
          in the order they were chosen, and one line for the chat. */
-      const msgs2=_ownMsgs();
+      const msgs2=_ownMsgs(); if(!msgs2){ _originGone(); return; }
       const n=att.items.length;
       msgs2.push({r:'u',c:att.items.map(p=>({type:'image',source:{type:'base64',media_type:p.mime,data:p.b64}})).concat([{type:'text',text:txt||'Look at these photos together and tell me what matters.'}]),
         d:(txt?txt+' ':'')+'['+T('{0} photos').replace('{0}',n)+']', dtxt:txt});
@@ -927,13 +948,13 @@ async function sendMsg(_opts) {
       setMsgs(msgs2); _turnBegin((_ownConv()||{}).id || _sentIn); renderChatMsgs(); renderHist();
       await _callAI(msgs2); return;
     } else if(att.kind==='img') {
-      const msgs2=_ownMsgs();
+      const msgs2=_ownMsgs(); if(!msgs2){ _originGone(); return; }
       msgs2.push({r:'u',c:[{type:'image',source:{type:'base64',media_type:att.mime,data:att.b64}},{type:'text',text:txt||'Analyze this image in detail.'}],d:(txt?txt+' ':'')+'[Image: '+att.name+']', dtxt:txt});
       const cv=_ownConv(); if(cv&&cv.title==='New Conversation'&&txt) cv.title=txt.slice(0,44)+(txt.length>44?'…':'');
       setMsgs(msgs2); _turnBegin((_ownConv()||{}).id || _sentIn); renderChatMsgs(); renderHist();
       await _callAI(msgs2); return;
     } else if(att.kind==='pdf') {
-      const msgs2=_ownMsgs();
+      const msgs2=_ownMsgs(); if(!msgs2){ _originGone(); return; }
       msgs2.push({r:'u',c:[{type:'document',source:{type:'base64',media_type:'application/pdf',data:att.b64}},{type:'text',text:txt||'Analyze this PDF thoroughly.'}],d:(txt?txt+' ':'')+'[PDF: '+att.name+']'});
       const cv=_ownConv(); if(cv&&cv.title==='New Conversation'&&txt) cv.title=txt.slice(0,44)+(txt.length>44?'…':'');
       setMsgs(msgs2); _turnBegin((_ownConv()||{}).id || _sentIn); renderChatMsgs(); renderHist();
@@ -972,7 +993,9 @@ async function sendMsg(_opts) {
       display=display.slice(0,LONG_MSG_SHOWN)+'\n\n… ['+(display.length-LONG_MSG_SHOWN).toLocaleString()+' more characters - read in '+read.parts+' parts]';
   }
 
+  if(_originGone()) return;
   const msgs=_ownMsgs();
+  if(!msgs) return;
   if(!_opts._continueTools) msgs.push({r:'u',c:apiContent,d:display});
   const cv=_ownConv();
   if(cv&&cv.title==='New Conversation'&&txt) cv.title=txt.slice(0,44)+(txt.length>44?'…':'');
@@ -1115,7 +1138,7 @@ async function _callAITurn(msgs, _opts) {
      Retry, and editing a message all call _callAI directly. Resetting only in
      sendMsg meant a turn that had spent its four rounds carried the spent
      counter into the next one, so regenerating it could not use tools at all. */
-  if(!_opts._continueTools) _toolRound = 0;
+  const _round = _opts._continueTools ? (+_opts._round || 0) : 0;
   _T.stopped=false; _T.ctrl=null; _T.id='';
   try{
     if(!loadStr('amv_first_msg_sent')){ saveStr('amv_first_msg_sent','1'); AEGIS.log('first_message',{}); }
@@ -1154,7 +1177,7 @@ async function _callAITurn(msgs, _opts) {
   // RULE 7+8: route to the cheapest capable model when on Auto (saves ~5-20x on simple tasks)
   /* A project set to an engine of its own (an assistant) uses it, when the
      plan and team allow it - _projectEngine answers '' otherwise. */
-  const _pinned=_projectEngine();
+  const _pinned=_projectEngine(_turnConv);
   let _routeKey=_pinned||S.model;
   if(_routeKey==='auto'){ _routeKey=_routeModel(msgs); }
   AEGIS.log('request',{model:(MODELS[_routeKey]||MODELS.core).model, msgCount:msgs.length, routed:S.model==='auto'});
@@ -1175,7 +1198,7 @@ async function _callAITurn(msgs, _opts) {
   };
   const mdl=MODELS[_routeKey]||MODELS.core;
   /* A temporary chat starts from nothing it was not told in this conversation. */
-  const _mems=(loadStr('amv_cap_memory')!=='0' && !_isTempChat())?_relevantMemories(msgs):[];
+  const _mems=(loadStr('amv_cap_memory')!=='0' && !_isTempChat(_turnConv))?_relevantMemories(msgs):[];
   const _agenticSys = '\n\nYOU CAN ACTUALLY DO THINGS - you are not limited to describing them. You have real tools:\n'+
     '\u2022 run_code - when code should be executed, tested, or verified, RUN it and report the real output. Use it to check your own work too.\n'+
     '\u2022 fix_code - when their code is broken, actually run it, fix it, and re-run until it passes.\n'+
@@ -1204,13 +1227,13 @@ async function _callAITurn(msgs, _opts) {
          they wrote it. */
       const _said=(msgs.filter(m=>m.r==='u').slice(-1)[0]||{});
       const _tone=_detectChatTone(typeof _said.c==='string'?_said.c:(_said.d||''));
-      if(_tone && typeof _setChatTone==='function' && _setChatTone(_tone)){
+      if(_tone && typeof _setChatTone==='function' && _setChatTone(_tone, _turnConv)){
         toast('This chat will stay '+_tone+'. A new chat starts fresh.','success',4000);
       }
     }
   }catch(e){}
-  const _projCtx=await _projectContextFor(msgs);
-  const sysPrompt=(MODEL_SYSTEMS[_routeKey]||SYS)+_agenticSys+_profileContext()+_chatToneContext()+_projCtx+_studyContext()+_skillsContext()+_pluginContext()+_localeContext()+_handoffContext('chat')+_langInstruction()+(_mems&&_mems.length?' Memory about you: '+_mems.join('; '):'')+_integrationStatusPrompt()+(_dnaShouldApply(msgs)?('\n\n'+dnaPromptBlock()+'\nApply this DESIGN DNA to any website, app, UI, HTML, or visual output you produce.'):'');
+  const _projCtx=await _projectContextFor(msgs, _turnConv);
+  const sysPrompt=(MODEL_SYSTEMS[_routeKey]||SYS)+_agenticSys+_profileContext()+_chatToneContext(_turnConv)+_projCtx+_studyContext(_turnConv)+_skillsContext()+_pluginContext()+_localeContext()+_handoffContext('chat')+_langInstruction()+(_mems&&_mems.length?' Memory about you: '+_mems.join('; '):'')+_integrationStatusPrompt()+(_dnaShouldApply(msgs)?('\n\n'+dnaPromptBlock()+'\nApply this DESIGN DNA to any website, app, UI, HTML, or visual output you produce.'):'');
 
   // Add streaming placeholder message
   _streamBubbleReset();
@@ -1319,7 +1342,7 @@ async function _callAITurn(msgs, _opts) {
        Built from the array actually sent, and never from the reply. See the
        same guard in `aiAgentLoop`, which is the other loop that dispatches. */
     /* Only what is used all the time, plus tool_search for the rest (_toolsArrange). */
-    try{ tools = _toolsArrange(tools, (typeof getCurConv === 'function') ? getCurConv() : null); }catch(e){}
+    try{ tools = _toolsArrange(tools, _turnConv); }catch(e){}
     const _offeredTools = new Set(tools.map(t => String((t && t.name) || '')).filter(Boolean));
     if(!tools.length) tools = undefined;
 
@@ -1337,7 +1360,9 @@ async function _callAITurn(msgs, _opts) {
        tokens, and the turns that fall outside it are compressed into a
        brief that travels in the system prompt - so a long chat keeps going
        in place instead of being declared full. */
-    const _conv = (typeof getCurConv === 'function') ? getCurConv() : null;
+    /* The turn's own chat, not the one on screen (AMV21-40): the brief of
+       older turns and the usage record belong to the conversation asked in. */
+    const _conv = _turnConv;
     const _ctx = _conv ? await _ctxPrepare(_conv, streamIdx, { mdl, system: sysPrompt, tools }) : { from: 0, brief: '' };
     let _payload = JSON.stringify({
         model:mdl.model,
@@ -1762,7 +1787,7 @@ async function _callAITurn(msgs, _opts) {
     }
     // ── The model asked AMV to DO something. Run it, then let the model continue. ──
     const _pending = Object.values(_toolBlocks).filter(t=>t && t.name && !String(t.name).startsWith('web_search'));
-    if(_pending.length && !_T.stopped && _toolRound < _TOOL_ROUND_MAX){
+    if(_pending.length && !_T.stopped && _round < _TOOL_ROUND_MAX){
       const assistantContent=[];
       if(fullText) assistantContent.push({type:'text', text:fullText});
       const results=[];
@@ -1836,16 +1861,18 @@ async function _callAITurn(msgs, _opts) {
       setMsgs(msgs); renderChatMsgs();
       _recordUsageOnce();
       _turnEnd(_turnConvId);
-      // Continue the conversation with the tool results in hand.
-      _toolRound++;
-      return sendMsg({ _continueTools:true });
+      /* Continue THIS conversation with the tool results in hand (Build 21
+         audit AMV21-39). The continuation named no chat, so it resolved the
+         one on screen: switching chats while a tool ran sent the follow-up
+         with the other chat's history. It now carries its own. */
+      return sendMsg({ _continueTools:true, _conv:_turnConvId, _round:_round + 1 });
     }
     /* The model asked for another tool and the per-turn budget is spent. The
        branch above simply did not run, so the request vanished: the person got
        whatever text preceded it, or "(no response)", with nothing to say a
        limit had been reached. Silently doing less than was asked is the failure
        this codebase keeps finding; say it instead. */
-    if(_pending.length && !_T.stopped && _toolRound >= _TOOL_ROUND_MAX){
+    if(_pending.length && !_T.stopped && _round >= _TOOL_ROUND_MAX){
       fullText = (fullText ? fullText + '\n\n' : '') +
         '_I stopped here after '+_TOOL_ROUND_MAX+' rounds of tool use on this message, so it could not loop. Say "keep going" if there is more to do._';
     }
@@ -1889,8 +1916,8 @@ async function _callAITurn(msgs, _opts) {
     if(_more) _base._more=_more;
     msgs[streamIdx]=_stalled ? Object.assign(_base,{_interrupted:_engineErr ? 'engine' : true}) : _base;
     _recordUsageOnce();
-    // Auto-title chat
-    const cv=getCurConv();
+    // Auto-title the chat this answer belongs to, not the one on screen.
+    const cv=_turnConv||getCurConv();
     if(cv&&cv.title==='New Conversation'&&fullText.length>20){
       cv.title=fullText.slice(0,44).replace(/[#*`]/g,'').trim()+(fullText.length>44?'…':'');
       renderHist();

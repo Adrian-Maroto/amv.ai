@@ -119,7 +119,7 @@ try{ Object.assign(window, { archiveConv, restoreConv, purgeConv, emptyTrash, op
    from what the person says and nothing else. It goes when they open another
    chat or reload. Their custom instructions still apply: those are how they
    asked AMV to talk, not something it learned about them. */
-function _isTempChat(){ try{ const c = getCurConv(); return !!(c && c.temp); }catch(e){ return false; } }
+function _isTempChat(conv){ try{ const c = conv || getCurConv(); return !!(c && c.temp); }catch(e){ return false; } }
 function startTempChat(){
   const c = newConvObj(T('Temporary chat'));
   c.temp = true;

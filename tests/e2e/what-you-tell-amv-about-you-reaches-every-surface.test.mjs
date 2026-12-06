@@ -84,7 +84,8 @@ section('Every surface that calls a model carries it');
   ok(forgePrompts.every(p => p.includes('_userStyle()')), 'Build sends it');
   ok(labPrompts.length >= 1, 'Lab prompt found to check', labPrompts.length);
   ok(labPrompts.every(p => p.includes('_userStyle()')), 'Lab sends it');
-  ok(/_profileContext\(\)\+_chatToneContext\(\)/.test(chat),
+  /* The tone is the chat the message was sent in (Build 21 audit AMV21-40). */
+  ok(/_profileContext\(\)\+_chatToneContext\(_turnConv\)/.test(chat),
      'and chat sends both the standing instruction and this chat’s tone');
 }
 
