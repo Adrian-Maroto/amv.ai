@@ -9,7 +9,7 @@ byte-identical to the supplied Build21-source except docs/COVERAGE.md.
 ## Checkpoint
 
 - Working revision: the latest commit on the review branch.
-- Next action: Main Chat AMV21-35/36 (Build shortcut), 37 (routing with attachments), 43-47 (file recovery, long readings, exact text, paragraphs, attachment identity), then 48 onward.
+- Next action: Main Chat AMV21-43 (cancel keeps the file and question), 44 (empty part summaries), 47 (two files with one name), then 48 onward.
 - Gate note: new dependency advisories (ws, terser) appeared after 5265c30; fixed by pinning forward (package.json //overrides-2026-12).
 
 ## Findings
@@ -52,7 +52,7 @@ byte-identical to the supplied Build21-source except docs/COVERAGE.md.
 | AMV21-34 | P2 | Responsive layout | The incoming Handoff action row spills past a 320-pixel viewport | Open |  |
 | AMV21-35 | P1 | Main Chat · intent | A question or an explicit refusal can trigger Build | Fixed and verified | tests/e2e/a-question-about-building-is-answered (10/10): both prompts answered in the thread; a build request reaches the model with build_app (preview in thread, Open in Dev on the card). Old router fails 8 checks. The same question/prohibition guard now protects the actions-across-apps shortcut |
 | AMV21-36 | P1 | Main Chat · Build | A cold Build transfer acknowledges work without starting it | Fixed and verified | The Chat-to-Build transfer that dropped the brief is removed; building happens through build_app in the thread and the artifact card opens Build with the file passed directly (no dependence on the editor having mounted). Same suite |
-| AMV21-37 | P2 | Main Chat · routing | Auto loses instructions embedded in an attachment turn | Open |  |
+| AMV21-37 | P2 | Main Chat · routing | Auto loses instructions embedded in an attachment turn | Fixed and verified | tests/e2e/the-engine-choice-reads-the-words-not-the-wrapping (7/7): text, PDF and photo versions of one request pick the same engine; Analyze/Comparing count; a reading never goes to the lightest engine. The server router already read block text |
 | AMV21-38 | P1 | Models · reading and sources | Partner translation can discard a PDF and the native web tools | Open |  |
 | AMV21-39 | P1 | Main Chat · conversation ownership | A tool continuation can resume the conversation currently on screen | Fixed and verified | tests/e2e/a-turn-keeps-its-own-conversation (17/17); mutation: follow-up without its chat fails 4 checks |
 | AMV21-40 | P1 | Main Chat · project and temporary context | The payload combines an originating transcript with context from the active conversation | Fixed and verified | same suite: project instructions and tone from the origin chat with another on screen; mutation fails it. Temporary flag, study mode, tools and context brief follow the same _turnConv |
@@ -60,8 +60,8 @@ byte-identical to the supplied Build21-source except docs/COVERAGE.md.
 | AMV21-42 | P2 | Main Chat · parallel work | Concurrent conversations share their tool-round counter | Fixed and verified | same suite: two chats each make exactly 1+4 requests and stop at their own limit |
 | AMV21-43 | P2 | Main Chat · file recovery | Canceling a long attached reading clears the file and the instruction | Open |  |
 | AMV21-44 | P1 | Main Chat · long readings | Empty part summaries still count as a completed long reading | Open |  |
-| AMV21-45 | P1 | Main Chat · exact text | Markdown rendering changes copied code and verbatim punctuation | Open |  |
-| AMV21-46 | P2 | Main Chat · readability | A two-paragraph answer has no paragraph elements | Open |  |
+| AMV21-45 | P1 | Main Chat · exact text | Markdown rendering changes copied code and verbatim punctuation | Fixed and verified | tests/e2e/an-answer-keeps-exact-code-and-real-paragraphs (9/9): code and inline code set aside before any prose rule; dashes, x-sign and asterisks kept on screen and byte-exact in the copy buffer |
+| AMV21-46 | P2 | Main Chat · readability | A two-paragraph answer has no paragraph elements | Fixed and verified | same suite: two paragraphs are two <p>, a single break inside stays <br>; numbered lists keep their start value. Renderer suites (numbered lists, links, regressions 94, security 44) still pass |
 | AMV21-47 | P1 | Office · attachment identity | Two unrelated files named Report.docx share one edit history | Open |  |
 | AMV21-48 | P2 | Reliability · verification | An inconclusive second opinion can be labeled Double-checked | Open |  |
 | AMV21-49 | P2 | Research · sources | The research panel’s additional sources cannot be opened from its overflow count | Open |  |

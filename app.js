@@ -4321,9 +4321,24 @@ function _sectionModelSelect(section, id){
 /* RULE 7+8 - cost-aware router. Picks the cheapest model that can do the job.
    Saves money: a trivial question on Pulse costs ~20x less than Apex.
    Respects the user's plan (won't route to a model they can't use). */
+/* WHAT THE PERSON SAID, WHATEVER IT ARRIVED IN (Build 21 audit AMV21-37). A
+   turn with a PDF or a photo is a list of blocks, and String() of a list is
+   "[object Object],..." - so "Compare these legal readings in depth" picked
+   the top engine as text and the everyday one beside the PDF it was about.
+   The words come from the text blocks; what was attached is noted apart. */
+function _routeText(c){
+  if(typeof c === 'string') return { text: c, media: false };
+  if(Array.isArray(c)){
+    const text = c.filter(b => b && b.type === 'text' && typeof b.text === 'string').map(b => b.text).join('\n');
+    const media = c.some(b => b && (b.type === 'document' || b.type === 'image'));
+    return { text, media };
+  }
+  return { text: '', media: false };
+}
 function _routeModel(msgs){
-  const last=(msgs.filter(m=>m.r==='u').slice(-1)[0]||{}).c||'';
-  const text=String(last); const len=text.length; const low=text.toLowerCase();
+  const lastMsg=(msgs.filter(m=>m.r==='u').slice(-1)[0]||{});
+  const said=_routeText(lastMsg.c);
+  const text=said.text; const len=text.length; const low=text.toLowerCase();
   const plan=loadStr('amv_plan')||'free';
   const tier=PLAN_TIERS[plan]||PLAN_TIERS.free;
   const can=(k)=> plan==='custom' || tier.models.indexOf(k)>=0;
@@ -4332,14 +4347,19 @@ function _routeModel(msgs){
   if(/\b(code|debug|function|api|build|app|website|component|algorithm|refactor|sql|regex|compile|deploy)\b/.test(low) || /```/.test(text))
     return pick(['coding','smart','core','fast']);
   // deep reasoning / research / long → high-tier
-  if(len>900 || /\b(analy|research|compare|strateg|prove|explain in detail|comprehensive|write an essay|in depth)\b/.test(low))
+  /* Word stems, so "Analyze", "comparing" and "researched" count - "analy"
+     followed by a word boundary matched none of them. */
+  if(len>900 || /\b(analy\w*|research\w*|compar\w*|strateg\w*|prove|explain in detail|comprehensive\w*|write an essay|in depth|in-depth)/.test(low))
     return pick(['smart','core','coding','fast']);
+  /* A reading or a photo to look at is never the lightest engine's job. */
+  if(said.media) return pick(['core','smart','fast']);
   // short factual / quick → cheapest
   if(len<160 && !/\?.*\?/.test(text) && /\b(what|who|when|where|define|convert|translate|spell|how many|list)\b/.test(low))
     return pick(['fast','core']);
   // default everyday → balanced
   return pick(['core','fast']);
 }
+try{ window._routeModel=_routeModel; window._routeText=_routeText; }catch(e){}
 const COST_LABEL={0:'Smart - varies',1:'Lowest usage',2:'Low usage',3:'More usage',4:'Most usage'};
 const PLAN_REC={free:'Free',pro:'Pro',elite:'Elite'};
 
@@ -9113,7 +9133,15 @@ function _mdShowImg(id){
 }
 try{ window._mdShowImg = _mdShowImg; }catch(e){}
 function md(text) {  if(!text) return '';
-  let t = _noDash(text).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  /* CODE IS KEPT EXACTLY AS WRITTEN (Build 21 audit AMV21-45). The house rule
+     that turns long dashes into hyphens, and the bold/italic rules, ran over
+     the whole answer - code included - so a string literal "A\u2014B" copied
+     as "A-B" and a **literal** inside a code comment came out bold. Every
+     code block and inline code span is set aside (as finished HTML, with its
+     copy text untouched) before any prose rule runs, and put back at the end. */
+  const _keep = [];
+  const _hold = (html, block) => { _keep.push(html); return (block ? '\u0000B' : '\u0000I') + (_keep.length - 1) + '\u0000'; };
+  let t = String(text).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 
   // Full HTML pages become an artifact (opens in the side panel with a live
   // Preview + Code tabs), instead of a cramped inline iframe.
@@ -9121,7 +9149,7 @@ function md(text) {  if(!text) return '';
     const html=code.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
     if(typeof _artifactStore==='function'){
       const art=_artifactStore(html, 'html', true);
-      return _artifactCardHTML(art);
+      return _hold(_artifactCardHTML(art), true);
     }
     return match;
   });
@@ -9145,14 +9173,18 @@ function md(text) {  if(!text) return '';
     const worthy = isFullHtml || ((lines>=14 || raw.length>600) && lang && lang!=='text' && lang!=='');
     if(worthy && typeof _artifactStore==='function'){
       const art=_artifactStore(raw, lang, isFullHtml);
-      return _artifactCardHTML(art);
+      return _hold(_artifactCardHTML(art), true);
     }
     const id='cc'+_rid(6);
     const lb=lang?'<span>'+escH(lang.toUpperCase())+'</span>':'';
     window._codeBlocks=window._codeBlocks||{};
     window._codeBlocks[id]=raw;
-    return '<pre><div class="chdr">'+lb+'<button class="ccopy" data-cid="'+id+'">Copy</button></div><code>'+code+'</code></pre>';
+    return _hold('<pre><div class="chdr">'+lb+'<button class="ccopy" data-cid="'+id+'">Copy</button></div><code>'+code+'</code></pre>', true);
   });
+  /* Inline code too, before bold and italic can reach inside it. */
+  t = t.replace(/`([^`\n]+)`/g, (_, c) => _hold('<code>'+c+'</code>', false));
+  /* The house rule on dashes is for AMV's own prose - never for code. */
+  t = _noDash(t);
 
   // Tables
   t = t.replace(/(\|.+\|\n)((?:[\s\S]*?\|.+\|(?:\n|$))+)/g, (match) => {
@@ -9205,18 +9237,35 @@ function md(text) {  if(!text) return '';
      A run is ordered if its FIRST item is, which is how markdown behaves when
      the two are mixed without a blank line between them. */
   t = t.replace(/^[\-\*] (.+)$/gm,'<li>$1</li>');
-  t = t.replace(/^\d+\. (.+)$/gm,'<li data-o>$1</li>');
-  t = t.replace(/(?:<li(?: data-o)?>.*<\/li>\n?)+/g, m => {
-    const ordered = m.slice(0, 11) === '<li data-o>';
-    const items = m.replace(/<li data-o>/g, '<li>');
-    return ordered ? '<ol>'+items+'</ol>' : '<ul>'+items+'</ul>';
+  t = t.replace(/^(\d+)\. (.+)$/gm,'<li data-o="$1">$2</li>');
+  t = t.replace(/(?:<li(?: data-o="\d+")?>.*<\/li>\n?)+/g, m => {
+    const first = m.match(/^<li data-o="(\d+)">/);
+    const items = m.replace(/<li data-o="\d+">/g, '<li>');
+    /* A list that starts at 3 keeps its 3 (Build 21 audit: numbered-list
+       starting values) - "continue from step 3" read as step 1 before. */
+    const start = first && +first[1] > 1 ? ' start="'+(+first[1])+'"' : '';
+    return first ? '<ol'+start+'>'+items+'</ol>' : '<ul>'+items+'</ul>';
   });
-  t = t.replace(/`([^`\n]+)`/g,'<code>$1</code>');
   t = t.replace(/!\[([^\]]*)\]\((https?:\/\/[^)]+)\)/g, (m,alt,url)=>_mdRemoteImg(url, alt));
   // Link TEXT ($1) is intentionally left as already-rendered inline HTML (bold/
   // italic/code were applied above); only the href URL is attribute-escaped.
   t = t.replace(/\[(.+?)\]\((https?:\/\/[^)]+)\)/g, (m,txt,url)=>'<a href="'+_mdAttr(url)+'" target="_blank" rel="noopener noreferrer" style="color:var(--accent-txt)">'+txt+'</a>');
-  t = t.replace(/\n\n/g,'<br><br>').replace(/\n/g,'<br>');
+  /* PARAGRAPHS ARE PARAGRAPHS (Build 21 audit AMV21-46). Two paragraphs came
+     out as text and a pair of <br>s, so spacing, a screen reader's paragraph
+     navigation and copying could not tell them apart. A run of plain prose
+     between blank lines is now a <p>; a single line break inside it stays a
+     line break (an address, a poem). Anything holding a block - a heading, a
+     list, code, a table - keeps the old treatment, so nothing ends up nested
+     where it may not be. */
+  const _BLOCK = /<(h[1-6]|ul|ol|li|pre|blockquote|hr|div|table|iframe|section|figure|details|p)\b|\u0000B/i;
+  t = t.split(/\n{2,}/).map(ch => {
+    if(!ch.trim()) return '';
+    if(_BLOCK.test(ch)) return ch.replace(/\n/g,'<br>');
+    return '<p>'+ch.replace(/^\n+|\n+$/g,'').replace(/\n/g,'<br>')+'</p>';
+  }).join('<br><br>');
+  t = t.replace(/\n/g,'<br>');
+  /* No gap is added between paragraphs: a <p>'s own margin is the gap. */
+  t = t.replace(/<\/p><br><br>/g,'</p>').replace(/<br><br><p>/g,'<p>');
   // Newline->\<br\> is fine for prose, but it also injects stray breaks INSIDE
   // block elements (between list items, around headings, around code blocks),
   // which is invalid HTML and produces huge dead gaps. Strip those.
@@ -9233,6 +9282,10 @@ function md(text) {  if(!text) return '';
     .replace(/(<\/blockquote>)\s*(?:<br>\s*)+/g, '$1')
     .replace(/(<\/table>)\s*(?:<br>\s*)+/g, '$1')
     .replace(/(?:<br>\s*)+(<table)/g, '$1');
+  /* What was set aside comes back exactly as it was made. Block pieces lose
+     the line breaks that were only there to separate them. */
+  t = t.replace(/(?:<br>\s*)*\u0000B(\d+)\u0000(?:\s*<br>)*/g, (_, i) => _keep[+i])
+       .replace(/\u0000I(\d+)\u0000/g, (_, i) => _keep[+i]);
   return t;
 }
 function copyCode(id){

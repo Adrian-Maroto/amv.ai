@@ -18473,3 +18473,9 @@ input{text-overflow:ellipsis}
 .hi-notes, .hi-list{ margin:0; padding-left:var(--sp-5); font-size:var(--t-sm); color:var(--mu); }
 .hi-list li{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
 #hi-bg .af[hidden]{ display:none; }
+
+/* LAYER A434 - an answer's paragraphs are real paragraphs (Build 21 audit
+   AMV21-46). The gap between two is the paragraph's own margin, about what
+   the blank line between them used to be; the last one adds nothing below. */
+.mb p{ margin:0 0 .85em; }
+.mb p:last-child{ margin-bottom:0; }

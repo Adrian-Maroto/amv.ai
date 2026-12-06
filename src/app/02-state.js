@@ -1140,9 +1140,24 @@ function _sectionModelSelect(section, id){
 /* RULE 7+8 - cost-aware router. Picks the cheapest model that can do the job.
    Saves money: a trivial question on Pulse costs ~20x less than Apex.
    Respects the user's plan (won't route to a model they can't use). */
+/* WHAT THE PERSON SAID, WHATEVER IT ARRIVED IN (Build 21 audit AMV21-37). A
+   turn with a PDF or a photo is a list of blocks, and String() of a list is
+   "[object Object],..." - so "Compare these legal readings in depth" picked
+   the top engine as text and the everyday one beside the PDF it was about.
+   The words come from the text blocks; what was attached is noted apart. */
+function _routeText(c){
+  if(typeof c === 'string') return { text: c, media: false };
+  if(Array.isArray(c)){
+    const text = c.filter(b => b && b.type === 'text' && typeof b.text === 'string').map(b => b.text).join('\n');
+    const media = c.some(b => b && (b.type === 'document' || b.type === 'image'));
+    return { text, media };
+  }
+  return { text: '', media: false };
+}
 function _routeModel(msgs){
-  const last=(msgs.filter(m=>m.r==='u').slice(-1)[0]||{}).c||'';
-  const text=String(last); const len=text.length; const low=text.toLowerCase();
+  const lastMsg=(msgs.filter(m=>m.r==='u').slice(-1)[0]||{});
+  const said=_routeText(lastMsg.c);
+  const text=said.text; const len=text.length; const low=text.toLowerCase();
   const plan=loadStr('amv_plan')||'free';
   const tier=PLAN_TIERS[plan]||PLAN_TIERS.free;
   const can=(k)=> plan==='custom' || tier.models.indexOf(k)>=0;
@@ -1151,14 +1166,19 @@ function _routeModel(msgs){
   if(/\b(code|debug|function|api|build|app|website|component|algorithm|refactor|sql|regex|compile|deploy)\b/.test(low) || /```/.test(text))
     return pick(['coding','smart','core','fast']);
   // deep reasoning / research / long → high-tier
-  if(len>900 || /\b(analy|research|compare|strateg|prove|explain in detail|comprehensive|write an essay|in depth)\b/.test(low))
+  /* Word stems, so "Analyze", "comparing" and "researched" count - "analy"
+     followed by a word boundary matched none of them. */
+  if(len>900 || /\b(analy\w*|research\w*|compar\w*|strateg\w*|prove|explain in detail|comprehensive\w*|write an essay|in depth|in-depth)/.test(low))
     return pick(['smart','core','coding','fast']);
+  /* A reading or a photo to look at is never the lightest engine's job. */
+  if(said.media) return pick(['core','smart','fast']);
   // short factual / quick → cheapest
   if(len<160 && !/\?.*\?/.test(text) && /\b(what|who|when|where|define|convert|translate|spell|how many|list)\b/.test(low))
     return pick(['fast','core']);
   // default everyday → balanced
   return pick(['core','fast']);
 }
+try{ window._routeModel=_routeModel; window._routeText=_routeText; }catch(e){}
 const COST_LABEL={0:'Smart - varies',1:'Lowest usage',2:'Low usage',3:'More usage',4:'Most usage'};
 const PLAN_REC={free:'Free',pro:'Pro',elite:'Elite'};
 
