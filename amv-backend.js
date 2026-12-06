@@ -14572,7 +14572,10 @@ async function _autoQueueConsume(batch, env){
       if(!rec || rec.paused || !Array.isArray(rec.items) || !rec.items.length){ msg.ack(); continue; }
       const now = Date.now();
       const r = await _autoRunAccount(env, email, rec, now, now + AUTO_QUEUE_RUN_MS);
-      if(r.ran || r.failed) console.log('[queue] automations', JSON.stringify({ email, ...r }));
+      /* Through the scrubbed logger, counts only (Build 21 audit AMV21-04):
+         this line wrote the account's address to the logs as it was. */
+      if(r.ran || r.failed) audit(env, 'auto_queue_ran', { email, scanned: +r.scanned || 0, ran: +r.ran || 0, failed: +r.failed || 0,
+        quarantined: !!r.quarantined, platformStop: !!r.platformStop, attempt: Number(msg.attempts) || 1 });
       msg.ack();
     }catch(e){
       /* Held by a restore that began while it ran: not the job's failure. */
