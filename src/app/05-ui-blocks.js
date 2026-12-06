@@ -1695,10 +1695,11 @@ async function _callAITurn(msgs, _opts) {
     /* When the model is AMV Auto the server decides which engine runs, and says
        which one in a response header. Show THAT, not "Auto" - a label that
        names no engine tells the user nothing about what answered them. */
-    let _ranEngine='', _ranWhy='', _capWhy='';
+    let _ranEngine='', _ranWhy='', _capWhy='', _capScope='';
     try{
       _ranEngine=res.headers.get('X-AMV-Engine')||'';
       _capWhy=res.headers.get('X-AMV-Answer-Cap')||'';
+      _capScope=res.headers.get('X-AMV-Answer-Cap-Scope')||'';
       _ranWhy=res.headers.get('X-AMV-Engine-Why')||'';
     }catch(e){}
 
@@ -2122,7 +2123,7 @@ async function _callAITurn(msgs, _opts) {
        press; it is shown as paused, with Continue, whatever was written. */
     const _paused = !_T.stopped && !_recovered && _stopReason==='pause_turn';
     const _more = (!_T.stopped && !_recovered && (fullText || _paused) && (_stopReason==='max_tokens' || _stopReason==='pause_turn'))
-      ? (_stopReason==='max_tokens' && _capWhy==='allowance' ? 'allowance' : _stopReason) : '';
+      ? (_stopReason==='max_tokens' && _capWhy==='allowance' ? (_capScope==='month' ? 'allowance-month' : 'allowance') : _stopReason) : '';
     if(!_sawEnd && fullText && !_T.stopped && !_recovered) _stalled=true;
     if(!fullText && !_paused) fullText='(no response)';
     const _base={r:'a',c:fullText,model:S.model};
@@ -3626,7 +3627,8 @@ function renderChatMsgs() {
       content=isU?((ph=>ph?ph+((t=>t?'<div class="msg-ph-txt">'+escH(t).replace(/\n/g,'<br>')+'</div>':'')(typeof m.dtxt==='string'?m.dtxt:rawText)):escH(rawText).replace(/\n/g,'<br>'))(_msgPhotosHTML(m))):((m._research?m._research:'')+md(typeof m.c==='string'?m.c:rawText)+(m._rendered?('<div class="chat-tool-out">'+m._rendered+'</div>'):'')+(m.streaming?_activityHTML(m._activity)+'<span class="stream-cursor"></span>':_citesHTML(m))+
         // The answer above is real but incomplete - say so rather than letting it
         // look like AMV simply stopped mid-sentence on purpose.
-        (m._more && !m._interrupted && i===msgs.length-1?'<div class="ai-cut"><span>'+escH(m._more==='allowance' ? T('This answer was kept short because today’s usage is almost used up.') : m._more==='pause_turn' ? T('AMV paused partway through this one.') : T('This answer reached the most AMV writes in one reply.'))+'</span>'+(m._more==='allowance' ? '<button class="ai-snag-retry" data-action="quota-upgrade" type="button">'+escH(T('See plans'))+'</button>' : '<button class="ai-snag-retry" data-action="continue-ai" type="button">'+escH(T('Continue'))+'</button>')+'</div>':'')+
+        /* WHICH ALLOWANCE (Build 21 audit AMV21-115): a monthly cut is not "today". */
+        (m._more && !m._interrupted && i===msgs.length-1?'<div class="ai-cut"><span>'+escH(m._more==='allowance' ? T('This answer was kept short because today’s usage is almost used up.') : m._more==='allowance-month' ? T('This answer was kept short because this month’s usage is almost used up. It resets with your next billing period.') : m._more==='pause_turn' ? T('AMV paused partway through this one.') : T('This answer reached the most AMV writes in one reply.'))+'</span>'+((m._more==='allowance' || m._more==='allowance-month') ? '<button class="ai-snag-retry" data-action="quota-upgrade" type="button">'+escH(T('See plans'))+'</button>' : '<button class="ai-snag-retry" data-action="continue-ai" type="button">'+escH(T('Continue'))+'</button>')+'</div>':'')+
         (m._interrupted?'<div class="ai-cut"><span>'+escH(m._interrupted==='engine' ? T('The engine stopped partway through. What you see above is what it wrote.') : T('The connection dropped partway through. What you see above is what arrived.'))+'</span>'+
           /* CONTINUE, NOT ONLY RETRY (Nov 1 audit MODEL-004). A stream that
              broke after words arrived cannot be failed over invisibly, so the

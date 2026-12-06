@@ -13165,5 +13165,24 @@
   "ko": "{0}개 질문",
   "it": "{0} domande",
   "ta": "{0} கேள்விகள்"
+ },
+ "This answer was kept short because this month’s usage is almost used up. It resets with your next billing period.": {
+  "es": "Esta respuesta se acortó porque el uso de este mes casi se ha agotado. Se renueva con tu próximo periodo de facturación.",
+  "zh": "由于本月用量即将用完，这个回答被缩短了。用量会在下一个计费周期重置。",
+  "hi": "इस महीने का उपयोग लगभग खत्म होने से यह जवाब छोटा रखा गया। यह आपकी अगली बिलिंग अवधि में रीसेट होगा।",
+  "ar": "جاءت هذه الإجابة قصيرة لأن استخدام هذا الشهر يكاد ينفد. يتجدد مع فترة الفوترة القادمة.",
+  "pt": "Esta resposta ficou curta porque o uso deste mês está quase no fim. Ele é renovado no próximo período de cobrança.",
+  "fr": "Cette réponse a été raccourcie car l’usage de ce mois est presque épuisé. Il se renouvelle à votre prochaine période de facturation.",
+  "de": "Diese Antwort wurde gekürzt, weil das Kontingent dieses Monats fast aufgebraucht ist. Es erneuert sich mit dem nächsten Abrechnungszeitraum.",
+  "ja": "今月の利用量がほぼ上限のため、この回答は短くなりました。次の請求期間にリセットされます。",
+  "ru": "Ответ сокращён: лимит этого месяца почти исчерпан. Он обновится в следующем расчётном периоде.",
+  "id": "Jawaban ini dipersingkat karena penggunaan bulan ini hampir habis. Akan diatur ulang pada periode tagihan berikutnya.",
+  "bn": "এই মাসের ব্যবহার প্রায় শেষ, তাই উত্তরটি ছোট রাখা হয়েছে। পরের বিলিং সময়ে এটি রিসেট হবে।",
+  "ur": "اس مہینے کا استعمال تقریباً ختم ہونے کی وجہ سے یہ جواب مختصر رکھا گیا۔ یہ اگلی بلنگ مدت میں ری سیٹ ہوگا۔",
+  "tr": "Bu ayki kullanım neredeyse bittiği için bu yanıt kısa tutuldu. Bir sonraki fatura döneminde sıfırlanır.",
+  "vi": "Câu trả lời này bị rút ngắn vì mức dùng tháng này sắp hết. Sẽ đặt lại ở kỳ thanh toán tiếp theo.",
+  "ko": "이번 달 사용량이 거의 소진되어 답변을 짧게 했습니다. 다음 결제 주기에 초기화됩니다.",
+  "it": "Questa risposta è stata accorciata perché l’uso di questo mese è quasi esaurito. Si rinnova con il prossimo periodo di fatturazione.",
+  "ta": "இந்த மாதப் பயன்பாடு கிட்டத்தட்ட முடிந்ததால் இந்தப் பதில் சுருக்கப்பட்டது. அடுத்த பில்லிங் காலத்தில் மீட்டமைக்கப்படும்."
  }
 }

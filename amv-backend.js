@@ -95,7 +95,7 @@ const CORS = {
   'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-AMV-Request-Id, AMV-API-Version',
   // The browser cannot read a custom response header cross-origin unless it is
   // exposed. Without this the routed-engine name is invisible to the app.
-  'Access-Control-Expose-Headers': 'X-AMV-Engine, X-AMV-Effort, X-AMV-Speed, X-AMV-Engine-Why, X-AMV-Answer-Cap, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset, Retry-After',
+  'Access-Control-Expose-Headers': 'X-AMV-Engine, X-AMV-Effort, X-AMV-Speed, X-AMV-Engine-Why, X-AMV-Answer-Cap, X-AMV-Answer-Cap-Scope, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset, Retry-After',
 };
 // Security headers applied to every response. Protects users against clickjacking,
 // MIME-sniffing, protocol downgrade, and referrer leakage. CSP here is API-appropriate
@@ -28140,7 +28140,10 @@ async function aiProxy(request, env, ctx, principal) {
   /* Set when the answer's length was lowered to fit what is left of the
      allowance, and said to the page (X-AMV-Answer-Cap): an answer cut short
      for that reason must not read as one that reached the most AMV writes. */
-  let _capByAllowance = false;
+  /* Which allowance lowered it, 'day' or 'month' (Build 21 audit AMV21-115):
+     both used to say "today", and a monthly cut sent people to wait for a
+     reset that was weeks away. */
+  let _capByAllowance = '';
 
   /* FIT THE ANSWER TO WHAT IS LEFT, RATHER THAN REFUSE THE QUESTION.
 
@@ -28155,17 +28158,17 @@ async function aiProxy(request, env, ctx, principal) {
      for a real answer) and that smaller amount is booked. The cap holds just
      as tightly - max_tokens below is set to the same number - it only stops
      refusing questions it has room to answer. */
-  const tryFit = async (name, cap, ttlMs) => {
+  const tryFit = async (name, cap, ttlMs, scope) => {
     let res = await counter(env, name, { op: 'reserve', amount: reserve, cap, ttlMs });
     if (res.allowed) return res;
     const used = (await counter(env, name, { op: 'get' })).value || 0;
     const fit = Math.floor((cap - used) / tokW - estIn);
     if (fit < ANSWER_FLOOR_TOKENS || fit >= estOut) return res;
-    estOut = fit; reserve = Math.ceil((estIn + estOut) * tokW); body.max_tokens = estOut; _capByAllowance = true;
+    estOut = fit; reserve = Math.ceil((estIn + estOut) * tokW); body.max_tokens = estOut; _capByAllowance = scope || 'day';
     return await counter(env, name, { op: 'reserve', amount: reserve, cap, ttlMs });
   };
 
-  const dRes = await tryFit(dName, limits.dayTokens, 86400000 * 35);
+  const dRes = await tryFit(dName, limits.dayTokens, 86400000 * 35, 'day');
   if (!dRes.allowed) {
     const now = new Date();
     const resetAt = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
@@ -28180,7 +28183,7 @@ async function aiProxy(request, env, ctx, principal) {
      day was booked at the larger amount, so the difference is given back to
      the day at once rather than at reconciliation. */
   const dayBooked = reserve;
-  const mRes = await tryFit(mName, limits.monthTokens, 86400000 * 70);
+  const mRes = await tryFit(mName, limits.monthTokens, 86400000 * 70, 'month');
   if (mRes.allowed && reserve < dayBooked) await counter(env, dName, { op: 'incr', amount: reserve - dayBooked, ttlMs: 86400000 * 35 });
   if (!mRes.allowed) {
     /* The BILLING period, not the calendar month - `mName` above is keyed on
@@ -28684,7 +28687,7 @@ async function aiProxy(request, env, ctx, principal) {
       'X-AMV-Effort': _effort || '',
       'X-AMV-Speed': _speed,
       'X-AMV-Engine-Why': routed ? routed.why : '',
-      'X-AMV-Answer-Cap': _capByAllowance ? 'allowance' : '', ..._rlHead },
+      'X-AMV-Answer-Cap': _capByAllowance ? 'allowance' : '', 'X-AMV-Answer-Cap-Scope': _capByAllowance || '', ..._rlHead },
   });
 }
 
