@@ -13279,5 +13279,43 @@
   "ko": "이 기기의 일일 토큰 한도에 도달했습니다. UTC 자정에 초기화됩니다.",
   "it": "Raggiunto il limite giornaliero di token per questo dispositivo. Si azzera a mezzanotte UTC.",
   "ta": "இந்தச் சாதனத்தின் தினசரி டோக்கன் வரம்பு எட்டப்பட்டது. UTC நள்ளிரவில் மீட்டமைக்கப்படும்."
+ },
+ "Code copied": {
+  "es": "Código copiado",
+  "zh": "代码已复制",
+  "hi": "कोड कॉपी किया गया",
+  "ar": "تم نسخ الكود",
+  "pt": "Código copiado",
+  "fr": "Code copié",
+  "de": "Code kopiert",
+  "ja": "コードをコピーしました",
+  "ru": "Код скопирован",
+  "id": "Kode disalin",
+  "bn": "কোড কপি হয়েছে",
+  "ur": "کوڈ کاپی ہو گیا",
+  "tr": "Kod kopyalandı",
+  "vi": "Đã sao chép mã",
+  "ko": "코드를 복사했습니다",
+  "it": "Codice copiato",
+  "ta": "குறியீடு நகலெடுக்கப்பட்டது"
+ },
+ "Copy failed": {
+  "es": "No se pudo copiar",
+  "zh": "复制失败",
+  "hi": "कॉपी नहीं हो सका",
+  "ar": "تعذّر النسخ",
+  "pt": "Não foi possível copiar",
+  "fr": "La copie a échoué",
+  "de": "Kopieren fehlgeschlagen",
+  "ja": "コピーできませんでした",
+  "ru": "Не удалось скопировать",
+  "id": "Gagal menyalin",
+  "bn": "কপি করা যায়নি",
+  "ur": "کاپی نہیں ہو سکا",
+  "tr": "Kopyalanamadı",
+  "vi": "Không thể sao chép",
+  "ko": "복사하지 못했습니다",
+  "it": "Copia non riuscita",
+  "ta": "நகலெடுக்க முடியவில்லை"
  }
 }

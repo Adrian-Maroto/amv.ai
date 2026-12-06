@@ -9313,11 +9313,13 @@ function md(text) {  if(!text) return '';
       const art=_artifactStore(raw, lang, isFullHtml);
       return _hold(_artifactCardHTML(art), true);
     }
-    const id='cc'+_rid(6);
+    /* NOTHING KEPT ASIDE (Build 21 audit AMV21-122). Every render filed the
+       snippet in a page-wide map under a fresh random id - and a streaming
+       answer re-renders on every chunk, so one snippet was kept dozens of
+       times for as long as the tab lived, any chat's. Copy reads the code
+       node it sits next to, which is the snippet as shown and nothing else. */
     const lb=lang?'<span>'+escH(lang.toUpperCase())+'</span>':'';
-    window._codeBlocks=window._codeBlocks||{};
-    window._codeBlocks[id]=raw;
-    return _hold('<pre><div class="chdr">'+lb+'<button class="ccopy" data-cid="'+id+'">Copy</button></div><code>'+code+'</code></pre>', true);
+    return _hold('<pre><div class="chdr">'+lb+'<button class="ccopy" type="button">'+escH(T('Copy'))+'</button></div><code>'+code+'</code></pre>', true);
   });
   /* Inline code too, before bold and italic can reach inside it. */
   t = t.replace(/`([^`\n]+)`/g, (_, c) => _hold('<code>'+c+'</code>', false));
@@ -9425,9 +9427,13 @@ function md(text) {  if(!text) return '';
        .replace(/\u0000I(\d+)\u0000/g, (_, i) => _keep[+i]);
   return t;
 }
-function copyCode(id){
-  const raw=window._codeBlocks?.[id];
-  if(raw) navigator.clipboard?.writeText(raw).then(()=>toast('Code copied','success')).catch(()=>toast('Copy failed','error'));
+function copyCode(btn){
+  const pre = btn && btn.closest ? btn.closest('pre') : null;
+  const node = pre ? pre.querySelector(':scope > code') : null;
+  if(!node) return;
+  const raw = node.textContent;
+  if(!navigator.clipboard){ toast(T('Copy failed'),'error'); return; }
+  navigator.clipboard.writeText(raw).then(()=>toast(T('Code copied'),'success')).catch(()=>toast(T('Copy failed'),'error'));
 }
 
 
@@ -11647,7 +11653,7 @@ function bindChatEvents() {
       const artBtn=e.target.closest('[data-artopen]');
       if(artBtn){ openArtifact(artBtn.dataset.artopen); return; }
       const cpbtn=e.target.closest('.ccopy');
-      if(cpbtn&&cpbtn.dataset.cid) copyCode(cpbtn.dataset.cid);
+      if(cpbtn) copyCode(cpbtn);
       return;
     }
     const action=btn.dataset.action, idx=parseInt(btn.dataset.idx);
