@@ -1800,11 +1800,10 @@ async function _callAITurn(msgs, _opts) {
             _toolBlocks[evt.index]={ id:evt.content_block.id, name:evt.content_block.name, json:'' };
             const t=_toolBlocks[evt.index];
             if(t.name && !String(t.name).startsWith('web_search')){
-              const _lbl=({run_code:'Running the code\u2026',fix_code:'Debugging\u2026',build_app:'Building it\u2026',
-                           crew_list:'Checking your background jobs\u2026',crew_add:'Setting up the job\u2026',crew_update:'Updating the job\u2026',
-                           crew_pause:'Pausing it\u2026',crew_resume:'Starting it again\u2026',crew_remove:'Removing it\u2026',
-                           crew_standing:'Updating your crew instructions\u2026'})[t.name] || 'Working\u2026';
-              msgs[streamIdx]={...msgs[streamIdx], _status:_lbl};
+              /* PROPOSED, NOT STARTED (Build 21 audit AMV21-79): the engine has
+                 only asked for it. "Running the code…" appears when it runs. */
+              const _lbl=_toolStage(t.name, 'propose');
+              msgs[streamIdx]={...msgs[streamIdx], _status:_lbl, _activity:_lbl};
               setMsgs(msgs); renderChatMsgs();
             }
           }
@@ -1820,7 +1819,8 @@ async function _callAITurn(msgs, _opts) {
             _research.trail.push(_s);
             _srvSearch[evt.index]=_s;
             _clearStatus();
-            msgs[streamIdx]={...msgs[streamIdx], _status:_s.q ? T('Searching “{0}”…').replace('{0}', _s.q.slice(0,80)) : T('Searching the web…')};
+            { const _sl=_s.q ? T('Searching “{0}”…').replace('{0}', _s.q.slice(0,80)) : T('Searching the web…');
+              msgs[streamIdx]={...msgs[streamIdx], _status:_sl, _activity:_sl}; }
             _renderResearch(msgs, streamIdx, _research);
           }
           /* The query arrives in pieces; it is named once it is whole. */
@@ -1830,7 +1830,7 @@ async function _callAITurn(msgs, _opts) {
           if(evt.type==='content_block_stop' && _srvSearch[evt.index]){
             const _s=_srvSearch[evt.index]; delete _srvSearch[evt.index];
             try{ const q=JSON.parse(_s.json||'{}').query; if(q) _s.q=String(q).slice(0,200); }catch(e){}
-            if(_s.q && !(msgs[streamIdx]&&msgs[streamIdx].c)){ msgs[streamIdx]={...msgs[streamIdx], _status:T('Searching “{0}”…').replace('{0}', _s.q.slice(0,80))}; }
+            if(_s.q){ const _sl=T('Searching “{0}”…').replace('{0}', _s.q.slice(0,80)); msgs[streamIdx]={...msgs[streamIdx], _activity:_sl, ...(msgs[streamIdx]&&msgs[streamIdx].c ? {} : { _status:_sl })}; }
             _renderResearch(msgs, streamIdx, _research);
           }
           /* ── Opening a page (web_fetch): the step between FOUND and CITED.
@@ -1841,7 +1841,7 @@ async function _callAITurn(msgs, _opts) {
             _research.active=true;
             _srvFetch[evt.index]={ id:String(evt.content_block.id||''), json:'', url:String((evt.content_block.input&&evt.content_block.input.url)||'') };
             _clearStatus();
-            msgs[streamIdx]={...msgs[streamIdx], _status:T('Opening a page…')};
+            msgs[streamIdx]={...msgs[streamIdx], _status:T('Opening a page…'), _activity:T('Opening a page…')};
             _renderResearch(msgs, streamIdx, _research);
           }
           if(evt.type==='content_block_delta' && evt.delta?.type==='input_json_delta' && _srvFetch[evt.index]){
@@ -1852,9 +1852,10 @@ async function _callAITurn(msgs, _opts) {
             try{ const u=JSON.parse(_f.json||'{}').url; if(u) _f.url=String(u).slice(0,2000); }catch(e){}
             if(_f.id) _fetchUrl[_f.id]=_f.url;
             const _h=_rsHost(_f.url);
-            if(_h && !(msgs[streamIdx]&&msgs[streamIdx].c)) msgs[streamIdx]={...msgs[streamIdx], _status:T('Reading {0}…').replace('{0}', _h)};
+            if(_h){ const _rl=T('Reading {0}…').replace('{0}', _h); msgs[streamIdx]={...msgs[streamIdx], _activity:_rl, ...(msgs[streamIdx]&&msgs[streamIdx].c ? {} : { _status:_rl })}; }
             _renderResearch(msgs, streamIdx, _research);
           }
+          if(evt.type==='content_block_start' && evt.content_block?.type==='web_fetch_tool_result' && msgs[streamIdx]) msgs[streamIdx]={...msgs[streamIdx], _activity:null};
           if(evt.type==='content_block_start' && evt.content_block?.type==='web_fetch_tool_result'){
             const c = evt.content_block.content || {};
             const url = String(c.url || _fetchUrl[evt.content_block.tool_use_id] || '').slice(0, 2000);
@@ -1868,6 +1869,7 @@ async function _callAITurn(msgs, _opts) {
             }
             _renderResearch(msgs, streamIdx, _research);
           }
+          if(evt.type==='content_block_start' && evt.content_block?.type==='web_search_tool_result' && msgs[streamIdx]) msgs[streamIdx]={...msgs[streamIdx], _activity:null};
           if(evt.type==='content_block_start' && evt.content_block?.type==='web_search_tool_result'){
             const results = evt.content_block.content;
             /* THE RESULTS BELONG TO THE SEARCH THAT ASKED FOR THEM (Build 21
@@ -1944,7 +1946,7 @@ async function _callAITurn(msgs, _opts) {
             // a full render if the bubble isn't found (e.g. first token).
             if(S.cur !== _turnConvId){
               _setMsgsStreaming(msgs);   // its own chat, not on screen: nothing to paint
-            } else if(!_streamBubbleUpdate(streamIdx, fullText)){
+            } else if(!_streamBubbleUpdate(streamIdx, fullText, msgs[streamIdx] && msgs[streamIdx]._activity)){
               setMsgs(msgs); renderChatMsgs();
             } else {
               _setMsgsStreaming(msgs);   // in memory now, saved every two seconds
@@ -1981,7 +1983,7 @@ async function _callAITurn(msgs, _opts) {
          AMV had already found and shown. streaming/_status are cleared
          explicitly, since spreading would otherwise keep the bubble spinning. */
       msgs[streamIdx]={...msgs[streamIdx],r:'a',c:(fullText||'')+ (fullText?' _(stopped)_':'_(stopped)_'),
-                       model:S.model,streaming:false,_status:null,_retrying:null,_stopped:true};
+                       model:S.model,streaming:false,_status:null,_activity:null,_retrying:null,_stopped:true};
       _recordUsageOnce();
       setMsgs(msgs); _turnEnd(_turnConvId); renderChatMsgs();
       return;
@@ -2040,14 +2042,16 @@ async function _callAITurn(msgs, _opts) {
           } else out = await runComputerTool(t.name, input);
         }
         if(!out && _toolNeedsConsent(t.name)){
+          { const _al=_toolStage(t.name, 'ask'); msgs[streamIdx]={...msgs[streamIdx], c:fullText, _status:_al, _activity:_al}; setMsgs(msgs); renderChatMsgs(); }
           const allowed = await _confirmModelTool(t.name, input, { convId:_turnConvId });
           if(!allowed){
             out = { ok:false, text:'The user DENIED permission to run "'+t.name+'". Do not attempt it again unless they explicitly ask for it. Continue helping without it.', render:null };
             try{ if(typeof AEGIS!=='undefined') AEGIS.log('tool_denied',{tool:t.name}); }catch(e){}
           }
         }
+        if(!out){ const _rl=_toolStage(t.name, 'run'); msgs[streamIdx]={...msgs[streamIdx], c:fullText, _status:_rl, _activity:_rl}; setMsgs(msgs); renderChatMsgs(); }
         if(!out) out = await _amvRunTool(t.name, input, (msg)=>{
-          msgs[streamIdx]={...msgs[streamIdx], c:fullText, _status:msg};
+          msgs[streamIdx]={...msgs[streamIdx], c:fullText, _status:msg, _activity:msg};
           setMsgs(msgs); renderChatMsgs();
         }, { signal: _T.ctrl ? _T.ctrl.signal : undefined, conv: _turnConvId });
         /* A screenshot's picture stays in this tab (see computerWireResults);
@@ -2177,10 +2181,10 @@ async function _callAITurn(msgs, _opts) {
         const _t=typeof _m.c==='string'?_m.c:'';
         msgs[streamIdx]= _T.stopped
           ? {..._m, r:'a', c:_t+(_t?' _(stopped)_':'_(stopped)_'), model:S.model,
-             streaming:false, _status:null, _retrying:null, _stopped:true}
+             streaming:false, _status:null, _activity:null, _retrying:null, _stopped:true}
           /* Aborted without anybody pressing Stop: say the connection went, and
              do not put words in their mouth about having stopped it. */
-          : {..._m, r:'a', c:_t, model:S.model, streaming:false, _status:null,
+          : {..._m, r:'a', c:_t, model:S.model, streaming:false, _status:null, _activity:null,
              _retrying:null, _interrupted:true};
       }
       _recordUsageOnce();
@@ -3333,7 +3337,7 @@ function _rsWirePreviewFallback(){
   }catch(e){}
 }
 
-function _streamBubbleUpdate(streamIdx, text){
+function _streamBubbleUpdate(streamIdx, text, activity){
   const cm=$('cm'); if(!cm) return false;
   // locate (and cache) the streaming bubble - last assistant bubble in the list
   if(!_streamBubbleEl || !_streamBubbleEl.isConnected){
@@ -3341,7 +3345,7 @@ function _streamBubbleUpdate(streamIdx, text){
     _streamBubbleEl=bubbles.length?bubbles[bubbles.length-1]:null;
   }
   if(!_streamBubbleEl) return false;
-  _streamPending=text;
+  _streamPending=text; _streamActivity=activity||'';
   // coalesce rapid tokens into one paint per frame
   if(_streamRAF) return true;
   _streamRAF=requestAnimationFrame(()=>{
@@ -3349,14 +3353,52 @@ function _streamBubbleUpdate(streamIdx, text){
     const el=_streamBubbleEl;
     if(!el || !el.isConnected){ _streamBubbleEl=null; return; }
     if(!el.classList.contains('mb-streaming')) el.classList.add('mb-streaming');
-    el.innerHTML = md(_streamPending) + '<span class="stream-cursor"></span>';
+    el.innerHTML = md(_streamPending) + _activityHTML(_streamActivity) + '<span class="stream-cursor"></span>';
     // keep pinned to bottom only if the user is already near the bottom
     const nearBottom = cm.scrollHeight - cm.scrollTop - cm.clientHeight < 120;
     if(nearBottom) cm.scrollTop=cm.scrollHeight;
   });
   return true;
 }
-function _streamBubbleReset(){ _streamBubbleEl=null; if(_streamRAF){cancelAnimationFrame(_streamRAF);_streamRAF=null;} _streamPending=null; }
+function _streamBubbleReset(){ _streamBubbleEl=null; if(_streamRAF){cancelAnimationFrame(_streamRAF);_streamRAF=null;} _streamPending=null; _streamActivity=''; }
+/* THE WORK STAYS IN SIGHT WHILE THE ANSWER IS WRITTEN (Build 21 audit
+   AMV21-78). The indicator lived only in the "no text yet" branch, so the
+   first words of an answer hid a search or a tool that was still running.
+   The answer and what AMV is doing are drawn separately: the activity line
+   shows under the text until that step reports back or the turn ends. */
+let _streamActivity='';
+function _activityHTML(a){
+  return a ? '<div class="ai-working ai-working-inline" role="status"><span class="ai-think-orb"></span><span class="ai-working-shimmer">'+escH(a)+'</span></div>' : '';
+}
+/* WHAT STAGE A TOOL IS AT (Build 21 audit AMV21-79), said only when it is
+   true: proposed by the engine, waiting for the person's OK, or running.
+   Named from the registry of AMV's own tools; a connector by its service;
+   anything else is honestly "Working…". */
+const _TOOL_DOING = { run_code:'run the code', fix_code:'debug the code', build_app:'build it', deploy_site:'publish the page',
+  crew_list:'check your background jobs', crew_add:'set up the job', crew_steps:'start the steps', crew_watch:'set up the watch',
+  crew_update:'update the job', crew_pause:'pause the job', crew_resume:'start the job again', crew_remove:'remove the job',
+  crew_standing:'update your crew instructions', crew_ceiling:'change what your jobs may do', memory_list:'check what it remembers',
+  memory_add:'remember this', memory_forget:'forget this', approvals_list:'check your approvals', approval_act:'act on an approval',
+  account_status:'check your account', library_search:'search your files', chat_search:'search your chats', chat_read:'read an earlier chat',
+  project_search:'search the project', office_edit:'edit your file', read_file:'read a file', list_dir:'list a folder',
+  write_file:'write a file', run_command:'run a command', delegate:'split the work', tool_search:'find the right tool', connect_account:'connect an account' };
+function _toolDoing(name){
+  name = String(name || '');
+  if(_TOOL_DOING[name]) return T(_TOOL_DOING[name]);
+  try{
+    if(typeof isMcpTool === 'function' && isMcpTool(name)){
+      const who = (typeof mcpToolIdentity === 'function') ? mcpToolIdentity(name) : null;
+      if(who && (who.name || who.id)) return T('use {0}').replace('{0}', String(who.name || who.id).slice(0, 40));
+    }
+  }catch(e){}
+  return '';
+}
+function _toolStage(name, stage){
+  const d = _toolDoing(name);
+  if(stage === 'ask') return d ? T('Waiting for your OK to {0}').replace('{0}', d) : T('Waiting for your OK…');
+  if(!d) return T('Working…');
+  return (stage === 'propose' ? T('About to {0}…') : T('Now: {0}…')).replace('{0}', d);
+}
 
 /* An answer arriving is the single most important thing that happens in AMV, and
    it was the least announced. The stream cannot be a live region itself - that
@@ -3577,7 +3619,7 @@ function renderChatMsgs() {
         content=(m._research?m._research:'')+'<div class="ai-working"><span class="ai-think-orb"></span><span class="ai-working-shimmer">'+escH(m._status||'Working…')+'</span></div>';
       }
     } else {
-      content=isU?((ph=>ph?ph+((t=>t?'<div class="msg-ph-txt">'+escH(t).replace(/\n/g,'<br>')+'</div>':'')(typeof m.dtxt==='string'?m.dtxt:rawText)):escH(rawText).replace(/\n/g,'<br>'))(_msgPhotosHTML(m))):((m._research?m._research:'')+md(typeof m.c==='string'?m.c:rawText)+(m._rendered?('<div class="chat-tool-out">'+m._rendered+'</div>'):'')+(m.streaming?'<span class="stream-cursor"></span>':_citesHTML(m))+
+      content=isU?((ph=>ph?ph+((t=>t?'<div class="msg-ph-txt">'+escH(t).replace(/\n/g,'<br>')+'</div>':'')(typeof m.dtxt==='string'?m.dtxt:rawText)):escH(rawText).replace(/\n/g,'<br>'))(_msgPhotosHTML(m))):((m._research?m._research:'')+md(typeof m.c==='string'?m.c:rawText)+(m._rendered?('<div class="chat-tool-out">'+m._rendered+'</div>'):'')+(m.streaming?_activityHTML(m._activity)+'<span class="stream-cursor"></span>':_citesHTML(m))+
         // The answer above is real but incomplete - say so rather than letting it
         // look like AMV simply stopped mid-sentence on purpose.
         (m._more && !m._interrupted && i===msgs.length-1?'<div class="ai-cut"><span>'+escH(m._more==='allowance' ? T('This answer was kept short because today’s usage is almost used up.') : m._more==='pause_turn' ? T('AMV paused partway through this one.') : T('This answer reached the most AMV writes in one reply.'))+'</span>'+(m._more==='allowance' ? '<button class="ai-snag-retry" data-action="quota-upgrade" type="button">'+escH(T('See plans'))+'</button>' : '<button class="ai-snag-retry" data-action="continue-ai" type="button">'+escH(T('Continue'))+'</button>')+'</div>':'')+
