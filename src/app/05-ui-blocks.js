@@ -3787,9 +3787,21 @@ try{ window.addEventListener('resize', () => fitChatComposer($('mta')), { passiv
 /* Share THIS answer's text - the device's own share sheet where there is one,
    the clipboard where there is not. No link is made: a public link to a chat
    is a publishing decision, and it is not taken on a tap. */
+/* THE SOURCES GO WHERE THE CLAIM GOES (Build 21 audit AMV21-120). A sourced
+   answer exported to Word, or shared, carried the claim and none of its
+   sources - the address was in no part of the file. Every way an answer
+   leaves AMV as text now ends with the sources it was built on, once each. */
+function _withSources(m, text){
+  const cites = Array.isArray(m && m.cites) ? m.cites.filter(c => c && /^https?:\/\//i.test(String(c.url || ''))) : [];
+  if(!cites.length) return text;
+  const seen = new Set(), lines = [];
+  for(const c of cites){ if(seen.has(c.url)) continue; seen.add(c.url); lines.push((lines.length + 1) + '. ' + (c.title ? c.title + ' - ' : '') + c.url); }
+  return String(text).replace(/\s+$/, '') + '\n\n## ' + T('Sources') + '\n\n' + lines.join('\n');
+}
+try{ window._withSources = _withSources; }catch(e){}
 async function shareAnswer(idx){
   const m = getMsgs()[idx]; if(!m) return;
-  const text = String(m.d || (typeof m.c === 'string' ? m.c : '')); if(!text) return;
+  const text = _withSources(m, String(m.d || (typeof m.c === 'string' ? m.c : ''))); if(!text) return;
   try{
     if(navigator.share) await navigator.share({ title:'AMV', text });
     else { await navigator.clipboard.writeText(text); toast(T('Answer copied.'), 'success'); }

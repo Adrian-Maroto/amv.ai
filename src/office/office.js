@@ -823,8 +823,10 @@ function _exportName(text, ext){
 /* The download itself is _saveBlob (13-integrations.js), shared with every other export. */
 function exportMsgAs(idx, kind){
   const m = getMsgs()[Number(idx)]; if(!m) return;
-  const text = m.d || (typeof m.c === 'string' ? m.c : '');
-  if(!text.trim()) return;
+  const said = m.d || (typeof m.c === 'string' ? m.c : '');
+  if(!said.trim()) return;
+  /* With its sources (AMV21-120); a spreadsheet takes the table only. */
+  const text = kind === 'xlsx' ? said : (typeof _withSources === 'function' ? _withSources(m, said) : said);
   let blob = null, ext = kind;
   if(kind === 'docx') blob = amvDocx(text);
   else if(kind === 'pptx') blob = amvPptx(text);
