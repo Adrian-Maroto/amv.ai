@@ -54,7 +54,7 @@ section('Each real state, in its own words');
   /* Build 21 audit AMV21-81: due is not started. Without a reported run, it
      is listed as due, never in the running style. */
   ok(row('Trump').k === 'wait' && /not started yet/.test(row('Trump').s) && !/Starting/.test(row('Trump').s), 'a job the server has due is shown due, not started', row('Trump'));
-  ok(row('Daily inbox').k === 'done' && /sent to your email/.test(row('Daily inbox').s) && /40 minutes ago/.test(row('Daily inbox').s), 'a result says what happened and when', row('Daily inbox'));
+  ok(row('Daily inbox').k === 'done' && /Report emailed to you/.test(row('Daily inbox').s) && /40 minutes ago/.test(row('Daily inbox').s), 'a result says what happened and when', row('Daily inbox'));
   ok(row('Price watch').k === 'fail' && /Failed/.test(row('Price watch').s), 'and a failure says so', row('Price watch'));
   ok(!p.rows.some(r => /Paused one|Two days old/.test(r.t)), 'a paused job is not starting, and a result from two days ago is not "now"', p.rows.map(r => r.t));
   ok(/2 switched on/.test(p.text) && /next in 3 hours/.test(p.text), 'what is switched on is counted, with the next run', p.text.slice(0, 90));
@@ -72,7 +72,7 @@ section('It keeps itself current');
   await page.evaluate(async () => { await window._autoRefresh(); const el = document.getElementById('crew-now'); el.innerHTML = _crewNowHTML(); });
   const p = await panel();
   const t = p.rows.find(x => /Trump/.test(x.t) && x.k === 'done');
-  ok(r && t && /Done/.test(t.s), 'a result the server wrote later appears as done', p.rows);
+  ok(r && t && /Report waiting in AMV/.test(t.s), 'a result the server wrote later appears as done (its report waiting here, AMV21-84)', p.rows);
   const tick = await page.evaluate(() => typeof window._crewNowTick === 'function');
   ok(tick, 'and the panel keeps a timer of its own while Crew is open');
 }

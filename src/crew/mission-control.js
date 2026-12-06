@@ -385,8 +385,10 @@ function _mcStandingHTML(){
    record to drift from the first. */
 const MC_ACT_SHOWN = 12;
 const _MC_OUTCOME = {
-  emailed:   ['sent',      'Emailed to you'],
-  'in-app':  ['done',      'Waiting in AMV'],
+  /* Delivery to the OWNER, said as that (Build 21 audit AMV21-84): the
+     report was emailed to you, or is waiting for you here. */
+  emailed:   ['sent',      'Report emailed to you'],
+  'in-app':  ['done',      'Report waiting in AMV'],
   waiting:   ['wait',      'Waiting for your approval'],
   suggested: ['idle',      'Not run - suggest only'],
   failed:    ['err',       'Did not complete'],
@@ -396,6 +398,19 @@ const _MC_OUTCOME = {
   needs_access: ['need',   'Needs your permission'],
 };
 
+/* ONE READING OF A RUN'S OUTCOME, FOR BOTH VIEWS (Build 21 audit AMV21-82).
+   An outcome this page does not know fell through to "Completed" in the
+   history and "Done" in Running now, so a new server state read as success.
+   Known outcomes are named; an unknown one is "Outcome unconfirmed" with its
+   reference, never success. */
+function _mcOutcomeOf(r){
+  const k = String((r && r.outcome) || '');
+  if(_MC_OUTCOME[k]) return { key: k, cls: _MC_OUTCOME[k][0], label: T(_MC_OUTCOME[k][1]) };
+  if(r && r.kind === 'failed') return { key: 'failed', cls: 'err', label: T(_MC_OUTCOME.failed[1]) };
+  if(r && r.kind === 'done' && !k) return { key: 'in-app', cls: 'done', label: T(_MC_OUTCOME['in-app'][1]) };
+  return { key: 'unknown', cls: 'unk', label: T('Outcome unconfirmed') + ' · ' + T('ref {0}').replace('{0}', String((r && r.id) || k || '?').slice(0, 24)) };
+}
+try{ window._mcOutcomeOf = _mcOutcomeOf; }catch(e){}
 function _mcNeeds(r){
   const list = Array.isArray(r && r.needs) ? r.needs : [];
   if(!list.length) return '';
@@ -417,12 +432,18 @@ function _mcAgo(ts){
   const days = Math.round(m/1440);
   return days === 1 ? 'yesterday' : days + ' days ago';
 }
+/* A COST NOBODY REPORTED IS NOT ZERO (Build 21 audit AMV21-83). Missing and
+   free printed the same word, and the total counted missing as nothing.
+   Missing reads as not reported yet; a confirmed zero as no charge. */
+function _mcCostKnown(n){ return n !== null && n !== undefined && n !== '' && isFinite(Number(n)); }
 function _mcMoney(n){
-  const v = Number(n)||0;
-  if(v <= 0) return 'nothing';
-  if(v < 0.01) return 'under a cent';
+  if(!_mcCostKnown(n)) return T('cost not reported yet');
+  const v = Number(n);
+  if(v <= 0) return T('no charge');
+  if(v < 0.01) return T('under a cent');
   return '$' + v.toFixed(2);
 }
+try{ window._mcMoney = _mcMoney; }catch(e){}
 /* ── A LETTER YOU CAN ACTUALLY SEND ────────────────────────────────────────
    The end of option (a), and the reason it is worth anything.
 
@@ -489,7 +510,8 @@ try{ window.mcCopyDraft = mcCopyDraft; }catch(e){}
 function _mcActivityHTML(){
   const all = (typeof _AUTO_RESULTS!=='undefined' && Array.isArray(_AUTO_RESULTS)) ? _AUTO_RESULTS : [];
   const rows = all.slice().sort((a,b)=>(b.at||0)-(a.at||0)).slice(0, MC_ACT_SHOWN);
-  const spent = all.reduce((t,r)=>t + (Number(r.costUSD)||0), 0);
+  const spent = all.reduce((t,r)=>t + (_mcCostKnown(r.costUSD) ? Number(r.costUSD) : 0), 0);
+  const uncosted = all.filter(r => !_mcCostKnown(r.costUSD)).length;
 
   if(!rows.length){
     /* An empty timeline and a timeline that could not be loaded are different
@@ -507,10 +529,10 @@ function _mcActivityHTML(){
   return `<section id="mc-activity" class="mc-sec">
     <div class="sec-head">
       <h3>What AMV did on its own</h3>
-      <span class="sec-sub">Every unattended run, what it cost, and what happened to it. Nothing here was sent, bought or posted - background work can only produce text.</span>
+      <span class="sec-sub">${escH(T('Every unattended run, what it cost, and where its report went.'))}</span>
     </div>
     <div class="mc-act">${rows.map(r=>{
-      const o = _MC_OUTCOME[String(r.outcome||'')] || (r.kind==='failed' ? _MC_OUTCOME.failed : ['done','Completed']);
+      const oc = _mcOutcomeOf(r), o = [oc.cls, oc.label];
       return `<div class="mc-act-row ${o[0]}">
         <span class="mc-act-when">${escH(_mcAgo(r.at))}</span>
         <span class="mc-act-b">
@@ -527,7 +549,9 @@ function _mcActivityHTML(){
     }).join('')}</div>
     <div class="mc-act-foot">
       ${all.length > rows.length ? 'Showing the last ' + rows.length + ' of ' + all.length + ' runs. ' : ''}
-      Total spent on background work in this record: <b>${escH(_mcMoney(spent))}</b>.
+      ${uncosted
+        ? escH(T('Spent on background work in this record: at least {0} - {1} not reported yet.').replace('{0}', spent > 0 ? _mcMoney(spent) : '$0.00').replace('{1}', uncosted === 1 ? T('1 run') : T('{0} runs').replace('{0}', uncosted)))
+        : escH(T('Total spent on background work in this record:')) + ' <b>' + escH(_mcMoney(spent)) + '</b>.'}
     </div>
   </section>`;
 }
@@ -1722,11 +1746,12 @@ function _crewNowHTML(){
      waiting style, until a run is actually reported (the results below). */
   st.server.filter(x => live(x) && !x.waiting && x.next && x.next <= now + 60e3)
     .forEach(x => rows.push({ id: x.id, k: 'wait', t: goal(x), s: T('Due {0} · not started yet').replace('{0}', _crewAgo(x.next, true)) }));
-  const OUT = { emailed: ['done', 'Done · sent to your email'], 'in-app': ['done', 'Done'], waiting: ['wait', 'Ready for your approval'],
+  const OUT = { emailed: ['done', 'Report emailed to you'], 'in-app': ['done', 'Report waiting in AMV'], waiting: ['wait', 'Ready for your approval'],
     failed: ['fail', 'Failed'], needs_access: ['fail', 'Needs a connection'], suggested: ['done', 'Suggestion ready'] };
   res.filter(r => r && +r.at > now - 864e5).sort((a, b) => b.at - a.at).slice(0, 3).forEach(r => {
-    const o = OUT[r.outcome] || (r.kind === 'failed' ? OUT.failed : OUT['in-app']);
-    rows.push({ k: o[0], t: r.detail || goal(st.server.find(x => x.id === r.autoId)), s: T(o[1]) + ' · ' + _crewAgo(r.at) });
+    const oc = _mcOutcomeOf(r);
+    const o = OUT[oc.key] || ['wait', oc.label];
+    rows.push({ k: o[0], t: r.detail || goal(st.server.find(x => x.id === r.autoId)), s: (OUT[oc.key] ? T(o[1]) : oc.label) + ' · ' + _crewAgo(r.at) });
   });
   /* EVERY JOB THAT IS SWITCHED ON, WITH WHEN IT RUNS (Nov 22). The owner:
      "they see it at their Crew as running - every day, or every morning at

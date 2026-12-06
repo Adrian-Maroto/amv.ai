@@ -18562,3 +18562,7 @@ button.ait-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 /* LAYER A447 - a watch just started from a report is shown where it lives
    (Build 21 audit AMV21-80). */
 :is(.mc-sched-row,.crew-now-row).mc-sched-new{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-md)}
+
+/* LAYER A448 - a run whose outcome this page does not know is said as
+   unconfirmed, in the waiting colour, never as success (Build 21 audit AMV21-82). */
+.mc-act-row.unk .mc-act-st{color:var(--gold-txt)}

@@ -223,7 +223,9 @@ section('The record shows what really happened, including what it cost');
   ok(/Not run - suggest only/i.test(r.states.join('|')), 'a suggested run says it was not run', r.states);
   ok(/Waiting for your approval/i.test(r.states.join('|')), 'and an earlier one says it is waiting', r.states);
   ok(/Total spent/i.test(r.text), 'with the total spent on unattended work', true);
-  ok(/nothing|\$0/i.test(r.text), 'and a run that cost nothing says nothing, not a blank', r.text.slice(0, 200));
+  /* Build 21 audit AMV21-83: a confirmed zero is "no charge" and a cost not
+     yet reported says so - either way a word, never a blank. */
+  ok(/no charge|not reported yet|\$0/i.test(r.text), 'and a run that cost nothing says so, not a blank', r.text.slice(0, 200));
   ok(!/undefined|NaN|\[object/i.test(r.text), 'with no placeholder leaking through', (r.text.match(/undefined|NaN/) || [])[0]);
 }
 
