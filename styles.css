@@ -18588,3 +18588,12 @@ button.ait-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 /* LAYER A453 - an email preview with no sender says so (Build 21 audit AMV21-97). */
 .pvw-mail-none{color:var(--gold-txt);font-style:italic}
+
+/* LAYER A454 - the Show password button stays inside its field on engines
+   without logical inset/padding (Chromium before 87, older embedded web
+   views) (Build 21 audit AMV21-100). Physical first, logical after, so a
+   current engine still uses the logical values; right-to-left mirrored. */
+.pw-field>input{ padding-right:72px !important; padding-inline-end:72px !important; }
+.pw-eye{ top:0; bottom:0; right:0; inset-block:0; inset-inline-end:0; }
+[dir="rtl"] .pw-field>input{ padding-right:12px !important; padding-left:72px !important; padding-inline-end:72px !important; }
+[dir="rtl"] .pw-eye{ right:auto; left:0; inset-inline-end:0; }
