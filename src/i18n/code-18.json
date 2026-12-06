@@ -11379,5 +11379,24 @@
   "it": "Rispondi con AMV Core",
   "ko": "AMV Core로 답변",
   "ta": "AMV Core மூலம் பதிலளி"
+ },
+ "Views could not be counted just now": {
+  "es": "No se pudieron contar las visitas ahora",
+  "zh": "暂时无法统计浏览量",
+  "hi": "अभी व्यूज़ गिने नहीं जा सके",
+  "ar": "تعذّر عدّ المشاهدات الآن",
+  "pt": "Não foi possível contar as visualizações agora",
+  "fr": "Les vues n’ont pas pu être comptées pour le moment",
+  "de": "Aufrufe konnten gerade nicht gezählt werden",
+  "ja": "現在、閲覧数を数えられませんでした",
+  "ru": "Сейчас не удалось подсчитать просмотры",
+  "id": "Jumlah tayangan tidak dapat dihitung saat ini",
+  "bn": "এখন ভিউ গোনা যায়নি",
+  "ur": "ابھی ویوز گنے نہیں جا سکے",
+  "tr": "Görüntülemeler şu an sayılamadı",
+  "vi": "Hiện chưa đếm được lượt xem",
+  "it": "Al momento non è stato possibile contare le visualizzazioni",
+  "ko": "지금은 조회수를 셀 수 없습니다",
+  "ta": "இப்போது பார்வைகளை எண்ண முடியவில்லை"
  }
 }

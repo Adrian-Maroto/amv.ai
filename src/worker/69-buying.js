@@ -62,7 +62,14 @@ const _buyHost = (s) => {
   return /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/.test(h) && h.length <= 120 ? h : '';
 };
 const _buyText = (s, n) => String(s || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
-const _buyMoney = (n) => { const v = +n; return Number.isFinite(v) ? Math.round(v * 100) / 100 : NaN; };
+/* A NUMBER, NOT WHATEVER CASTS TO ONE (Build 21 audit AMV21-17). `+n` reads
+   null, "", " " and false as 0, so a receipt with no total was settled as
+   $0.00. Only a real number, or a string that is one, is money. */
+const _buyMoney = (n) => {
+  if (typeof n === 'number') return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN;
+  if (typeof n === 'string' && /^\s*-?\d+(\.\d+)?\s*$/.test(n)) return Math.round(parseFloat(n) * 100) / 100;
+  return NaN;
+};
 
 async function spendHold(request, env){
   const user = await requireUser(request, env);

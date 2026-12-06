@@ -13,7 +13,7 @@ const ROOT = join(__dir, '..', '..');
 mkdirSync(join(__dir, '.build'), { recursive: true });
 const harness = join(__dir, '.build', 'slugopen.' + process.pid + '.harness.mjs');
 writeFileSync(harness, readFileSync(join(ROOT, 'amv-backend.js'), 'utf8') + `
-export { DB, deploySite, serveSite, SLUG_RE };
+export { DB, deploySite, serveSite, deployList, SLUG_RE };
 export function __setRequireUser(fn){ requireUser = fn; }
 `);
 const W = await import(harness + '?t=' + Date.now());
@@ -43,6 +43,24 @@ section('A clash with somebody else\'s name still gives an address that opens');
   const second = await publish(long);
   ok(second.status === 200 && second.body.slug !== first.body.slug, 'the second account gets its own name', [first.body.slug, second.body.slug]);
   ok(W.SLUG_RE.test(second.body.slug) && await open(second.body.slug) === 200, 'within the length the public address takes, and it opens', second.body.slug);
+}
+
+section('My sites shows how often a page was opened and what it really weighs (AMV21-142, 143)');
+{
+  who = 'd@test.com';
+  const title = '日本語のページ — café';
+  const p = await publish(title);
+  for (let i = 0; i < 3; i++) await open(p.body.slug);
+  const list = async () => (await (await W.deployList(new Request('https://x/v1/deploy/list'), env)).json()).sites || [];
+  const row = (await list()).find(s => s.slug === p.body.slug);
+  const html = '<h1>' + title + '</h1>';
+  ok(row && row.views === 3, 'three public opens are three views', row);
+  ok(row && row.bytes === new TextEncoder().encode(html).length && row.bytes > html.length, 'its size is counted in bytes, not characters', row);
+  const realGet = env.AMV_KV.get;
+  env.AMV_KV.get = async (k, o) => { if (String(k).startsWith('ctr:siteviews:')) throw new Error('429 Too Many Requests'); return realGet(k, o); };
+  const row2 = (await list()).find(s => s.slug === p.body.slug);
+  env.AMV_KV.get = realGet;
+  ok(row2 && row2.views === null, 'a count that cannot be read is said to be unread, never shown as zero', row2);
 }
 
 if (report('a-published-address-is-one-that-opens') > 0) process.exitCode = 1;

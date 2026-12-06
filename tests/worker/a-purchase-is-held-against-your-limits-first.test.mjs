@@ -165,5 +165,19 @@ section('The money is closed even when the record write is refused (Build 17 aud
   ok(r.d.buys.length === 1 && r.d.buys[0].order === 'P-1', 'and the receipt is there', r.d.buys);
 }
 
+section('A receipt with no total is not settled as $0 (Build 21 audit AMV21-17)');
+{
+  store.clear(); await limits({});
+  const h = (await hold({ amount: 40 })).d.hold;
+  for (const total of [null, '', ' ', false, [], '12abc']) {
+    const s = await call(W.spendSettle, '/v1/spend/settle', { hold: h.id, total, order: 'Z-1', seenOnPage: true });
+    ok(s.status === 400 && s.d.code === 'bad_amount', 'a total of ' + JSON.stringify(total) + ' is refused', [s.status, s.d]);
+  }
+  const r = await call(W.spendBuys, '/v1/spend/buys');
+  ok(!(r.d.buys || []).length, 'and nothing was booked', r.d.buys);
+  const s = await call(W.spendSettle, '/v1/spend/settle', { hold: h.id, total: '39.99', order: 'Z-1', seenOnPage: true });
+  ok(s.d.ok && s.d.receipt.total === 39.99, 'a total sent as a numeric string still settles', s.d);
+}
+
 report();
 done();

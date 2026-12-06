@@ -178,8 +178,16 @@ async function deployList(request, env){
   for(const slug of (idx.slugs||[])){
     const rec = await DB.get(env, 'site', slug);
     if(rec && rec.owner === owner){
+      /* What it weighs and how often it was opened, measured the way they
+         really are (Build 21 audit AMV21-142, 143): bytes as UTF-8, the same
+         measure the size limit uses, and views from the counter every public
+         read adds to - the record's own field stopped being written to. A
+         counter that cannot be read says so (null), not zero. */
+      let counted = null;
+      try { const r = await counter(env, `siteviews:${slug}`, { op:'get', strict:true }); if(r && !r.unavailable && Number.isFinite(+r.value)) counted = +r.value; } catch (e) { counted = null; }
       sites.push({ slug, title:rec.title, url:_siteUrl(request,slug),
-                   updated:rec.updated, views:rec.views||0, bytes:(rec.html||'').length });
+                   updated:rec.updated, views: counted == null ? null : counted + (+rec.views || 0),
+                   bytes: new TextEncoder().encode(String(rec.html||'')).length });
     }
   }
   sites.sort((a,b)=>(b.updated||0)-(a.updated||0));
