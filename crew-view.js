@@ -946,7 +946,7 @@ function _mcServerSchedRow(x){
     : x.done ? ('Ran once' + (x.doneAt ? ', ' + _dayLabel(x.doneAt) : '') + ' · finished')
     : x.repeat === 'once' ? ('Runs once' + (x.next ? ', ' + _onceWhen(x.next) + ' (' + _mcWhen(x.next) + ')' : ''))
     : paused ? 'Paused' : ('Runs ' + every + (x.next ? ' · next ' + _mcWhen(x.next) : '')));
-  return `<div class="mc-sched-row${paused?' paused':''}">
+  return `<div class="mc-sched-row${paused?' paused':''}" data-auto-id="${escH(String(x.id||''))}">
     <div class="mc-sched-b">
       <div class="mc-sched-goal">${escH((()=>{ try{ const j = _cwJobs().find(m => m && m.autoId === x.id); if(j && j.title) return j.title; }catch(e){} return String(x.detail||'Background job').slice(0,180); })())}</div>
       <div class="mc-sched-meta">${x.agent && _mcAgentName(x.agent) ? escH(T('Agent: {0}').replace('{0}', _mcAgentName(x.agent))) + ' · ' : ''}${escH(when)} · Runs on AMV's servers, whether or not this is open</div>
@@ -1721,7 +1721,7 @@ function _crewNowHTML(){
      it up - the schedule was the only evidence. It is listed as due, in the
      waiting style, until a run is actually reported (the results below). */
   st.server.filter(x => live(x) && !x.waiting && x.next && x.next <= now + 60e3)
-    .forEach(x => rows.push({ k: 'wait', t: goal(x), s: T('Due {0} · not started yet').replace('{0}', _crewAgo(x.next, true)) }));
+    .forEach(x => rows.push({ id: x.id, k: 'wait', t: goal(x), s: T('Due {0} · not started yet').replace('{0}', _crewAgo(x.next, true)) }));
   const OUT = { emailed: ['done', 'Done · sent to your email'], 'in-app': ['done', 'Done'], waiting: ['wait', 'Ready for your approval'],
     failed: ['fail', 'Failed'], needs_access: ['fail', 'Needs a connection'], suggested: ['done', 'Suggestion ready'] };
   res.filter(r => r && +r.at > now - 864e5).sort((a, b) => b.at - a.at).slice(0, 3).forEach(r => {
@@ -1747,7 +1747,7 @@ function _crewNowHTML(){
   st.server.filter(x => live(x) && !shownIds.has(x.id)).sort((a, b) => (a.next || 9e15) - (b.next || 9e15)).slice(0, 8).forEach(x => {
     const w = schedOf(x);
     const nx = x.next && x.next > now ? T('next {0}').replace('{0}', _crewAgo(x.next, true)) : '';
-    rows.push({ k: x.waiting ? 'wait' : 'on', t: w.title, s: [w.when, x.waiting ? T('Ready for your approval') : nx].filter(Boolean).join(' \u00b7 ') });
+    rows.push({ id: x.id, k: x.waiting ? 'wait' : 'on', t: w.title, s: [w.when, x.waiting ? T('Ready for your approval') : nx].filter(Boolean).join(' \u00b7 ') });
   });
   const on = st.server.filter(live).length + st.auton.length;
   const nextJob = st.server.filter(x => live(x) && !x.waiting && x.next > now + 60e3).sort((a, b) => a.next - b.next)[0];
@@ -1756,7 +1756,7 @@ function _crewNowHTML(){
     : st.serverError ? T('AMV’s servers could not be reached just now. Your jobs have not stopped.')
     : !st.serverLoaded ? T('Checking AMV’s servers…') : '';
   const busy = rows.some(r => r.k === 'run');
-  const row = (r) => `<li class="crew-now-row ${r.k}">
+  const row = (r) => `<li class="crew-now-row ${r.k}"${r.id ? ` data-auto-id="${escH(String(r.id))}"` : ''}>
       <span class="crew-now-dot" aria-hidden="true"></span>
       <span class="crew-now-b"><span class="crew-now-t">${escH(String(r.t))}</span><span class="crew-now-s">${escH(r.s)}</span>
         ${r.p != null ? `<span class="crew-now-bar${r.p ? '' : ' indet'}" aria-hidden="true"><span style="width:${Math.max(6, Math.min(100, r.p || 30))}%"></span></span>` : ''}</span></li>`;

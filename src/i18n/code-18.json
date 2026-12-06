@@ -12310,5 +12310,24 @@
   "ko": "진행 중: {0}…",
   "it": "Ora: {0}…",
   "ta": "இப்போது: {0}…"
+ },
+ "Watching. First run {0}.": {
+  "es": "Vigilando. Primera ejecución: {0}.",
+  "zh": "正在关注。首次运行：{0}。",
+  "hi": "निगरानी शुरू। पहली बार: {0}।",
+  "ar": "قيد المتابعة. أول تشغيل: {0}.",
+  "pt": "Acompanhando. Primeira execução: {0}.",
+  "fr": "Surveillance lancée. Premier passage : {0}.",
+  "de": "Wird beobachtet. Erster Lauf: {0}.",
+  "ja": "見守り中。初回実行: {0}。",
+  "ru": "Отслеживается. Первый запуск: {0}.",
+  "id": "Dipantau. Jalankan pertama: {0}.",
+  "bn": "নজর রাখা হচ্ছে। প্রথমবার: {0}।",
+  "ur": "نگرانی جاری۔ پہلی بار: {0}۔",
+  "tr": "İzleniyor. İlk çalışma: {0}.",
+  "vi": "Đang theo dõi. Lần chạy đầu: {0}.",
+  "ko": "지켜보는 중. 첫 실행: {0}.",
+  "it": "In osservazione. Prima esecuzione: {0}.",
+  "ta": "கண்காணிக்கப்படுகிறது. முதல் இயக்கம்: {0}."
  }
 }

@@ -10536,7 +10536,9 @@ async function _callAITurn(msgs, _opts) {
 
     const _toolBlocks={}; let _stopReason='';
     // Live research tracking - real searches and real sources, surfaced as they happen.
-    const _research={ active:false, searches:0, sources:new Map(), done:false, trail:[], read:new Set(), depth:S._researchDepth||'' };
+    /* The question it is researching, so "Keep watching this" opens on it (AMV21-80). */
+    const _rq=(()=>{ for(let i=msgs.length-1;i>=0;i--){ const u=msgs[i]; if(u&&u.r==='u') return String(u.dtxt||(typeof u.c==='string'?u.c:'')||u.d||'').replace(/\s+/g,' ').trim().slice(0,400); } return ''; })();
+    const _research={ active:false, searches:0, sources:new Map(), done:false, trail:[], read:new Set(), depth:S._researchDepth||'', q:_rq };
     const _srvSearch={};   // stream index -> the search being started there, until its query is complete
     const _srvFetch={};    // stream index -> a page being opened there, until its address is complete
     const _fetchUrl={};    // tool_use id -> the address it opened: a failed result does not repeat it
@@ -12132,7 +12134,7 @@ function _buildResearchPanel(state, finished, ended){
     (cards?'<div class="rsrc-cards">'+cards+'</div>':'')+
     /* A finished answer can become a standing one: Research Watch runs the
        same question on a schedule and reports what changed. */
-    (finished?'<div class="rsrc-foot"><button class="rsrc-watch" type="button" data-dact="openResearchWatch">'+escH(T('Keep watching this'))+'</button></div>'
+    (finished?'<div class="rsrc-foot"><button class="rsrc-watch" type="button" data-dact="openResearchWatch" data-darg="'+escH(String(state.q||''))+'">'+escH(T('Keep watching this'))+'</button></div>'
       /* Partial: what was found stays, and it can go on with the same depth. */
       : ended && ended!=='paused' ? '<div class="rsrc-foot"><button class="rsrc-watch" type="button" data-dact="researchResume" data-darg="'+escH(String(state.depth||''))+'">'+escH(T('Continue researching'))+'</button></div>' : '')+
   '</div>';
@@ -39391,7 +39393,12 @@ async function _autoApi(path, body){
    Let the user set up an autonomous, recurring research job: watch a subject on
    a schedule and report what's happening. It delivers in-app always, and by
    email if they choose. Framed as monitoring/analysis - never trade advice. */
-function openResearchWatch(){
+/* OPENED FROM A REPORT, IT KEEPS THE REPORT'S QUESTION (Build 21 audit
+   AMV21-80). The topic field opened empty, and a saved watch went to Tasks,
+   where it is not listed. The question the report answered arrives as an
+   editable draft; after saving, Crew opens with the new watch in view and
+   its first run named. */
+function openResearchWatch(topic){
   const ovr=$('ovr'); if(!ovr) return;
   ovr.innerHTML=
     '<div class="rw-modal">'+
@@ -39419,6 +39426,7 @@ function openResearchWatch(){
       '<div class="rw-actions"><button class="btn bs" id="rw-cancel">Cancel</button><button class="btn bp" id="rw-start">Start watching</button></div>'+
     '</div>';
   ovr.classList.add('on');
+  try{ const t=String(topic||'').trim(); if(t && $('rw-subject')){ $('rw-subject').value=t.slice(0,400); } }catch(e){}
 
   let repeat='hourly', notify='app';
   ovr.querySelectorAll('#rw-repeat [data-repeat]').forEach(b=>on(b,'click',()=>{
@@ -39444,13 +39452,28 @@ function openResearchWatch(){
     });
     if(item){
       closeOvr();
-      setTab('tasks');
+      _showNewWatch(item);
     } else if(btn){
       btn.disabled=false; btn.textContent='Start watching';
     }
   });
 }
-try{ window.openResearchWatch=openResearchWatch; }catch(e){}
+/* Crew lists background work; open it there with the new one in view and
+   say when it first runs - from the server's own `next`, never a guess. */
+function _showNewWatch(item){
+  try{
+    S._focusAuto = item && item.id ? String(item.id) : '';
+    setTab('crew');
+    if(item && +item.next > 0) toast(T('Watching. First run {0}.').replace('{0}', new Date(+item.next).toLocaleString([], { weekday:'short', hour:'numeric', minute:'2-digit' })), 'success', 6000);
+    let n = 0;
+    const iv = setInterval(() => {
+      const el = S._focusAuto ? [...document.querySelectorAll('[data-auto-id]')].find(x => x.getAttribute('data-auto-id') === S._focusAuto && x.getClientRects().length) : null;
+      if(el){ clearInterval(iv); el.classList.add('mc-sched-new'); el.setAttribute('tabindex', '-1'); try{ el.scrollIntoView({ block:'center' }); el.focus({ preventScroll:true }); }catch(e){} S._focusAuto=''; }
+      else if(++n > 60){ clearInterval(iv); S._focusAuto=''; }
+    }, 100);
+  }catch(e){ console.warn('[AMV] could not open the new watch', e); }
+}
+try{ window.openResearchWatch=openResearchWatch; window._showNewWatch=_showNewWatch; }catch(e){}
 // Create an automation that genuinely runs in the background.
 /* Whether background work can reach an inbox on this deployment, and whether
    this account's plan can run it at all. Both come from the server - the app

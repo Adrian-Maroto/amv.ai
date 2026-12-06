@@ -1713,7 +1713,9 @@ async function _callAITurn(msgs, _opts) {
 
     const _toolBlocks={}; let _stopReason='';
     // Live research tracking - real searches and real sources, surfaced as they happen.
-    const _research={ active:false, searches:0, sources:new Map(), done:false, trail:[], read:new Set(), depth:S._researchDepth||'' };
+    /* The question it is researching, so "Keep watching this" opens on it (AMV21-80). */
+    const _rq=(()=>{ for(let i=msgs.length-1;i>=0;i--){ const u=msgs[i]; if(u&&u.r==='u') return String(u.dtxt||(typeof u.c==='string'?u.c:'')||u.d||'').replace(/\s+/g,' ').trim().slice(0,400); } return ''; })();
+    const _research={ active:false, searches:0, sources:new Map(), done:false, trail:[], read:new Set(), depth:S._researchDepth||'', q:_rq };
     const _srvSearch={};   // stream index -> the search being started there, until its query is complete
     const _srvFetch={};    // stream index -> a page being opened there, until its address is complete
     const _fetchUrl={};    // tool_use id -> the address it opened: a failed result does not repeat it
@@ -3309,7 +3311,7 @@ function _buildResearchPanel(state, finished, ended){
     (cards?'<div class="rsrc-cards">'+cards+'</div>':'')+
     /* A finished answer can become a standing one: Research Watch runs the
        same question on a schedule and reports what changed. */
-    (finished?'<div class="rsrc-foot"><button class="rsrc-watch" type="button" data-dact="openResearchWatch">'+escH(T('Keep watching this'))+'</button></div>'
+    (finished?'<div class="rsrc-foot"><button class="rsrc-watch" type="button" data-dact="openResearchWatch" data-darg="'+escH(String(state.q||''))+'">'+escH(T('Keep watching this'))+'</button></div>'
       /* Partial: what was found stays, and it can go on with the same depth. */
       : ended && ended!=='paused' ? '<div class="rsrc-foot"><button class="rsrc-watch" type="button" data-dact="researchResume" data-darg="'+escH(String(state.depth||''))+'">'+escH(T('Continue researching'))+'</button></div>' : '')+
   '</div>';

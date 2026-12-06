@@ -2190,7 +2190,12 @@ async function _autoApi(path, body){
    Let the user set up an autonomous, recurring research job: watch a subject on
    a schedule and report what's happening. It delivers in-app always, and by
    email if they choose. Framed as monitoring/analysis - never trade advice. */
-function openResearchWatch(){
+/* OPENED FROM A REPORT, IT KEEPS THE REPORT'S QUESTION (Build 21 audit
+   AMV21-80). The topic field opened empty, and a saved watch went to Tasks,
+   where it is not listed. The question the report answered arrives as an
+   editable draft; after saving, Crew opens with the new watch in view and
+   its first run named. */
+function openResearchWatch(topic){
   const ovr=$('ovr'); if(!ovr) return;
   ovr.innerHTML=
     '<div class="rw-modal">'+
@@ -2218,6 +2223,7 @@ function openResearchWatch(){
       '<div class="rw-actions"><button class="btn bs" id="rw-cancel">Cancel</button><button class="btn bp" id="rw-start">Start watching</button></div>'+
     '</div>';
   ovr.classList.add('on');
+  try{ const t=String(topic||'').trim(); if(t && $('rw-subject')){ $('rw-subject').value=t.slice(0,400); } }catch(e){}
 
   let repeat='hourly', notify='app';
   ovr.querySelectorAll('#rw-repeat [data-repeat]').forEach(b=>on(b,'click',()=>{
@@ -2243,13 +2249,28 @@ function openResearchWatch(){
     });
     if(item){
       closeOvr();
-      setTab('tasks');
+      _showNewWatch(item);
     } else if(btn){
       btn.disabled=false; btn.textContent='Start watching';
     }
   });
 }
-try{ window.openResearchWatch=openResearchWatch; }catch(e){}
+/* Crew lists background work; open it there with the new one in view and
+   say when it first runs - from the server's own `next`, never a guess. */
+function _showNewWatch(item){
+  try{
+    S._focusAuto = item && item.id ? String(item.id) : '';
+    setTab('crew');
+    if(item && +item.next > 0) toast(T('Watching. First run {0}.').replace('{0}', new Date(+item.next).toLocaleString([], { weekday:'short', hour:'numeric', minute:'2-digit' })), 'success', 6000);
+    let n = 0;
+    const iv = setInterval(() => {
+      const el = S._focusAuto ? [...document.querySelectorAll('[data-auto-id]')].find(x => x.getAttribute('data-auto-id') === S._focusAuto && x.getClientRects().length) : null;
+      if(el){ clearInterval(iv); el.classList.add('mc-sched-new'); el.setAttribute('tabindex', '-1'); try{ el.scrollIntoView({ block:'center' }); el.focus({ preventScroll:true }); }catch(e){} S._focusAuto=''; }
+      else if(++n > 60){ clearInterval(iv); S._focusAuto=''; }
+    }, 100);
+  }catch(e){ console.warn('[AMV] could not open the new watch', e); }
+}
+try{ window.openResearchWatch=openResearchWatch; window._showNewWatch=_showNewWatch; }catch(e){}
 // Create an automation that genuinely runs in the background.
 /* Whether background work can reach an inbox on this deployment, and whether
    this account's plan can run it at all. Both come from the server - the app
