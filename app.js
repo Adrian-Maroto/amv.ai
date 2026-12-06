@@ -14359,13 +14359,19 @@ async function _libAll(){
   });
 }
 function _libBody(a){ return String(a.kind === 'text' ? (a.data || '') : (a.b64 || '')); }
-/* Same file sent twice is one entry: name, kind and content, not the moment. */
+/* Same file sent twice is one entry: name, kind and content, not the moment.
+
+   EVERY CHARACTER COUNTS (Build 21 audit AMV21-67). The signature sampled one
+   character in every few thousand, so a corrected version of the same length
+   - one figure changed in the middle - had the same signature, the old bytes
+   were kept, and Chat answered from the obsolete version. It now covers the
+   whole content, and reuse below also requires the stored content to be
+   exactly the same, so even a hash collision cannot hand back the wrong file. */
 function _libSig(a){
   const b = _libBody(a);
-  let h = 2166136261;
-  const step = Math.max(1, Math.floor(b.length / 4096));
-  for(let i = 0; i < b.length; i += step){ h ^= b.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
-  return [a.kind, a.name, b.length, h.toString(36)].join('|');
+  let h = 2166136261, h2 = 5381;
+  for(let i = 0; i < b.length; i++){ const c = b.charCodeAt(i); h ^= c; h = Math.imul(h, 16777619) >>> 0; h2 = (Math.imul(h2, 33) + c) >>> 0; }
+  return [a.kind, a.name, b.length, h.toString(36) + h2.toString(36)].join('|');
 }
 
 /* Keep what was just sent. A combined attachment keeps each file separately,
@@ -14376,12 +14382,18 @@ async function _libKeep(att, opts){
   const parts = Array.isArray(att.parts) && att.parts.length ? att.parts : [att];
   const db = await _libDb(); if(!db) return false;
   const all = await _libAll() || [];
-  const bySig = new Map(all.map(f => [f.sig, f]));
   const now = Date.now();
   const put = [];
+  /* The same file is the same name, kind and EXACT content. An entry saved
+     under the old sampled signature is found the same way and given the
+     whole-content one. */
+  const same = (f, a, body) => f && f.kind === a.kind && f.name === String(a.name).slice(0, 240) && _libBody(f) === body;
+  const bySig = new Set(all.map(f => f.sig));
   for(const a of parts){
     if(!a || !a.name || !_libBody(a)) continue;
-    const sig = _libSig(a), old = bySig.get(sig);
+    const body = _libBody(a), sig = _libSig(a);
+    const old = all.find(f => (f.chars === body.length || _libBody(f).length === body.length) && same(f, a, body)) || null;
+    if(old && old.sig !== sig) old.sig = sig;
     put.push(old ? Object.assign({}, old, { used: now })
       : { id: 'lf' + now + _rid(5), sig, kind: a.kind, name: String(a.name).slice(0, 240),
           size: a.size || 0, format: a.format || '', summary: a.summary || '', mime: a.mime || '',
@@ -18137,12 +18149,15 @@ function _wsTouch(ws){ ws.updated = Date.now(); _saveWorkspaces(S.workspaces); }
 function _projFilesKey(id){ return 'amv_projfiles_' + id; }
 function _projFiles(id){ try{ const l = load(_projFilesKey(id)); return Array.isArray(l) ? l : []; }catch(e){ return []; } }
 /* store() reports a full device itself and does not throw, so whether the
-   files were kept is read back rather than assumed. */
+   files were kept is read back rather than assumed - and read back WHOLE
+   (Build 21 audit AMV21-54). Comparing only how many files came back let a
+   replaced file pass while the old one was still what was stored: same count,
+   different bytes, and "saved". */
 function _projSaveFiles(id, list){
   const want = (list || []).slice(0, PROJ_FILES_MAX);
   store(_projFilesKey(id), want);
   const back = load(_projFilesKey(id));
-  return Array.isArray(back) && back.length === want.length;
+  try{ return Array.isArray(back) && JSON.stringify(back) === JSON.stringify(want); }catch(e){ return false; }
 }
 
 /* `conv` names the chat whose project is meant - a turn passes its own, so an

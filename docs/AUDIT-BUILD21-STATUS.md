@@ -69,7 +69,7 @@ byte-identical to the supplied Build21-source except docs/COVERAGE.md.
 | AMV21-51 | P1 | Handoff · revisions | Shared conversation edits can be missed even when message IDs match | Open |  |
 | AMV21-52 | P1 | Handoff · synchronization | A reply written during a save can be marked synchronized before it is uploaded | Open |  |
 | AMV21-53 | P2 | Handoff · files and Crew | Human and Crew handoffs transmit different portions of attached work | Open |  |
-| AMV21-54 | P1 | Projects · files | Saving a replacement file can report success when the old bytes remain | Open |  |
+| AMV21-54 | P1 | Projects · files | Saving a replacement file can report success when the old bytes remain | Fixed and verified | tests/e2e/a-saved-file-is-the-file-you-saved (7/7): the project file read-back compares the whole stored list; a store that kept the old file is reported not saved. Team projects use the same helper (team-projects suite 16/16) |
 | AMV21-55 | P2 | Tasks · country rankings | The measured country leader can be excluded from Popular | Open |  |
 | AMV21-56 | P2 | Tasks · measurement | Selecting a task draft is counted before a person submits or completes it | Open |  |
 | AMV21-57 | P2 | Memory · preferences | A correction that reverses a preference can be discarded as a duplicate | Open |  |
@@ -82,7 +82,7 @@ byte-identical to the supplied Build21-source except docs/COVERAGE.md.
 | AMV21-64 | P2 | Handoff · portable brief | A truncated fallback can claim full coverage and drop a rich message’s text | Open |  |
 | AMV21-65 | P1 | Crew · delivery receipt | A partial approval response can clear a draft and display Sent | Fixed and verified | same suite: a bare {ok:true} keeps the draft and reports unconfirmed; held-but-not-confirmed says exactly that; only delivered:true says Sent. crew-jobs (97) and claims-need-witnesses (12) still pass |
 | AMV21-66 | P2 | Main Chat · consent presentation | An action confirmation can open on an unrelated tab | Open |  |
-| AMV21-67 | P1 | Files · version accuracy | A revised long document can reopen with its older contents | Open |  |
+| AMV21-67 | P1 | Files · version accuracy | A revised long document can reopen with its older contents | Partly fixed | same suite: library identity now covers every character and reuse requires identical content; a same-length correction is its own file, identical re-sends still dedupe; legacy entries are matched by content and upgraded. Open: cloud-side identity and search/citation resolution not re-verified against the server |
 | AMV21-68 | P2 | Files · photos | Multiple photos can reach Chat while none enters the file shelf | Open |  |
 | AMV21-69 | P2 | Main Chat · Swift web search | Regular Chat assigns AMV Swift zero searches despite the server declaring web support | Open |  |
 | AMV21-70 | P1 | Models · provider transparency | The system prompt forbids truthful disclosure of the model supplier shown by the picker | Open |  |

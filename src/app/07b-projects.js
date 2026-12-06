@@ -60,12 +60,15 @@ function _wsTouch(ws){ ws.updated = Date.now(); _saveWorkspaces(S.workspaces); }
 function _projFilesKey(id){ return 'amv_projfiles_' + id; }
 function _projFiles(id){ try{ const l = load(_projFilesKey(id)); return Array.isArray(l) ? l : []; }catch(e){ return []; } }
 /* store() reports a full device itself and does not throw, so whether the
-   files were kept is read back rather than assumed. */
+   files were kept is read back rather than assumed - and read back WHOLE
+   (Build 21 audit AMV21-54). Comparing only how many files came back let a
+   replaced file pass while the old one was still what was stored: same count,
+   different bytes, and "saved". */
 function _projSaveFiles(id, list){
   const want = (list || []).slice(0, PROJ_FILES_MAX);
   store(_projFilesKey(id), want);
   const back = load(_projFilesKey(id));
-  return Array.isArray(back) && back.length === want.length;
+  try{ return Array.isArray(back) && JSON.stringify(back) === JSON.stringify(want); }catch(e){ return false; }
 }
 
 /* `conv` names the chat whose project is meant - a turn passes its own, so an
