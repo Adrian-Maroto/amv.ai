@@ -93,7 +93,7 @@ byte-identical to the supplied Build21-source except docs/COVERAGE.md.
 | AMV21-74 | P2 | Chat · web search | A provider search error appears as an empty search | Fixed and verified | same suite: an error object from the supplier reads "could not run", never "nothing found"; the live status line says the same |
 | AMV21-75 | P2 | Chat · cited claims | A second claim can lose its link to the evidence | Open |  |
 | AMV21-76 | P2 | Chat · interrupted research | One stopped research path still presents a finished report | Open |  |
-| AMV21-77 | P1 | Chat · tool continuation | Continuing with a local tool can overwrite research evidence | Open |  |
+| AMV21-77 | P1 | Chat · tool continuation | Continuing with a local tool can overwrite research evidence | Fixed and verified | The message saved before a local tool runs now carries the round's research trail, citations and served engine, as the normal finish does. `tests/e2e/a-tool-round-keeps-its-sources` (4): a round that searched, cited and then called a local tool keeps `_research` and the citation URL. Old code: 2 fail. |
 | AMV21-78 | P2 | Chat · progress and prose | Starting the answer hides the active tool indicator | Open |  |
 | AMV21-79 | P2 | Chat · tool progress | Chat announces execution at the proposal stage | Open |  |
 | AMV21-80 | P2 | Chat to Crew · research watch | The watch opened from a report loses its topic | Open |  |

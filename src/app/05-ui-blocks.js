@@ -2023,8 +2023,17 @@ async function _callAITurn(msgs, _opts) {
         if(out.render) renderedExtras += out.render;
       }
       // Record what actually happened so it survives re-render and reload.
-      msgs[streamIdx]={ r:'a', c:fullText, model:S.model, _status:null,
+      /* WHAT THIS ROUND FOUND STAYS WITH IT (Build 21 audit AMV21-77). The
+         message was rebuilt from the tool fields alone, so a round that had
+         searched the web lost its research trail and its citations the
+         moment a local tool ran: the answer kept the claims and dropped the
+         sources. They are carried over, as the normal finish does. */
+      const _keep={ r:'a', c:fullText, model:S.model, _status:null,
                         _toolContent:assistantContent, _toolResults:results, _rendered:renderedExtras };
+      if(msgs[streamIdx] && msgs[streamIdx]._research) _keep._research=msgs[streamIdx]._research;
+      if(_cites.length) _keep.cites=_cites.slice();
+      if(_ranEngine && S.model==='auto'){ _keep._engine=_ranEngine; _keep._engineWhy=_ranWhy; }
+      msgs[streamIdx]=_keep;
       setMsgs(msgs); renderChatMsgs();
       _recordUsageOnce();
       _turnEnd(_turnConvId);
