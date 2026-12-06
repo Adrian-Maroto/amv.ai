@@ -928,7 +928,7 @@ async function sendMsg(_opts) {
   const txt = _opts._continueTools ? '' : ta.value.trim();
   /* A task picked on the Tasks screen is counted when it is sent (AMV21-56). */
   try{ if(txt && window._tkOnSend) window._tkOnSend(txt); }catch(e){}
-  const att = (_opts._continueTools || _qd) ? null : S.att;
+  const att = (_opts._continueTools || _qd || _opts._noAtt) ? null : S.att;
   /* A new request: a shopping trip approved for the last one ends here
      (shopping.js, build 16 audit AG-04). Continuing a tool round is the same
      request. */
@@ -2277,9 +2277,11 @@ function continueLastAI(){
     _callAI(_m, { _resume:true });
     return;
   }
-  const ta=$('mta'); if(!ta) return;
-  ta.value=T('Continue exactly where you stopped, without repeating anything.');
-  sendMsg();
+  /* THE BOX IS THE PERSON'S (Build 21 audit AMV21-107). Continue wrote its
+     prompt into the composer and sent it, so an unsent question there was
+     replaced and lost. The continuation goes as its own message; the box,
+     its attachment and its cursor are left exactly as they were. */
+  sendMsg({ _text: T('Continue exactly where you stopped, without repeating anything.'), _noAtt: true });
 }
 window.continueLastAI=continueLastAI;
 /* The person chose an engine that can read what they sent: Core, for this chat. */
