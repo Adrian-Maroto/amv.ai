@@ -342,9 +342,10 @@ async function resetPage(request, env){
   input{width:100%;padding:12px 14px;border-radius:9px;border:1px solid #30363d;
         background:#0d1117;color:#e6edf3;font-size:15px;outline:none;margin-bottom:16px}
   input:focus{border-color:#4c8dff;box-shadow:0 0 0 3px rgba(76,141,255,.15)}
-  button{width:100%;padding:12px;border:none;border-radius:9px;background:#4c8dff;
+  button{width:100%;padding:12px;border:none;border-radius:9px;background:#2f5fd0;
          color:#fff;font-size:15px;font-weight:600;cursor:pointer}
-  button:hover{filter:brightness(1.08)}
+  button:hover{background:#2a55bb}
+  button:focus-visible{outline:2px solid #7aa2f0;outline-offset:2px}
   button:disabled{opacity:.6;cursor:default}
   .msg{padding:11px 13px;border-radius:9px;font-size:13.5px;line-height:1.5;
        margin-bottom:16px;display:none}

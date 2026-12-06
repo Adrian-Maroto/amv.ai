@@ -163,25 +163,40 @@ async function batchResults(request, env) {
 /* An answer, read off the stream aiProxy returned: the same message shape a
    non-streamed reply would have had. */
 function _sseMessage(text, engine) { return _sseRead(text, engine).message; }
+/* THE PROVIDER'S LAST WORD ON WHAT A TURN USED (Build 21 audit AMV21-136).
+   Input was read only from the opening frame and output only from the delta,
+   so an engine that reports its counts at the end - a partner engine - came
+   back as 0 input. Every frame that carries a count is read; a later one
+   replaces an earlier one (counts are running totals, never added); a count
+   no frame gave is null, not 0. */
+function _usageTake(usage, seen, u) {
+  if (!u || typeof u !== 'object') return;
+  for (const k of ['input_tokens', 'output_tokens']) {
+    const v = Number(u[k]);
+    if (u[k] != null && Number.isFinite(v) && v >= 0) { usage[k] = v; seen[k] = true; }
+  }
+}
+function _usageDone(usage, seen) { for (const k of ['input_tokens', 'output_tokens']) if (!seen[k]) usage[k] = null; return usage; }
 function _sseRead(text, engine) {
-  const content = []; let stop = null; const usage = { input_tokens: 0, output_tokens: 0 };
+  const content = []; let stop = null; const usage = { input_tokens: 0, output_tokens: 0 }, seenU = {};
   let ended = false, streamError = null;
   for (const raw of String(text).split('\n\n')) {
     const line = raw.split('\n').find(l => l.startsWith('data:'));
     if (!line) continue;
     let ev; try { ev = JSON.parse(line.slice(5).trim()); } catch (e) { continue; }
-    if (ev.type === 'message_start' && ev.message && ev.message.usage) usage.input_tokens = ev.message.usage.input_tokens || 0;
+    if (ev.type === 'message_start' && ev.message && ev.message.usage) _usageTake(usage, seenU, ev.message.usage);
     else if (ev.type === 'content_block_start') content[ev.index] = ev.content_block && ev.content_block.type === 'tool_use'
       ? { type: 'tool_use', id: ev.content_block.id, name: ev.content_block.name, _json: '' } : { type: 'text', text: '' };
     else if (ev.type === 'content_block_delta' && content[ev.index]) {
       if (ev.delta && ev.delta.type === 'text_delta') content[ev.index].text += ev.delta.text || '';
       else if (ev.delta && ev.delta.type === 'input_json_delta') content[ev.index]._json += ev.delta.partial_json || '';
-    } else if (ev.type === 'message_delta') { if (ev.delta && ev.delta.stop_reason) stop = ev.delta.stop_reason; if (ev.usage && ev.usage.output_tokens != null) usage.output_tokens = ev.usage.output_tokens; }
-    else if (ev.type === 'message_stop') ended = true;
+    } else if (ev.type === 'message_delta') { if (ev.delta && ev.delta.stop_reason) stop = ev.delta.stop_reason; _usageTake(usage, seenU, ev.usage); }
+    else if (ev.type === 'message_stop') { ended = true; _usageTake(usage, seenU, ev.usage); }
     else if (ev.type === 'error') streamError = (ev.error && typeof ev.error === 'object') ? { type: String(ev.error.type || 'error'), message: String(ev.error.message || '').slice(0, 300) } : { type: 'error', message: '' };
   }
   /* Beside the message, not in it: whether the stream really finished
      (Build 21 audit AMV21-138). */
+  _usageDone(usage, seenU);
   return { ended, streamError, stop, message: { type: 'message', role: 'assistant', engine, stop_reason: stop, usage,
            content: content.filter(Boolean).map(b => { if (b.type !== 'tool_use') return b; let input = {}; try { input = b._json ? JSON.parse(b._json) : {}; } catch (e) {} return { type: 'tool_use', id: b.id, name: b.name, input }; }) } };
 }

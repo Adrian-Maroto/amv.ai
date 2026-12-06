@@ -10123,7 +10123,20 @@ async function _callAITurn(msgs, _opts) {
     setMsgs(msgs); _turnEnd(_turnConvId); renderChatMsgs(); return;
   }
   // A tool-continuation is not a new user send - it must not trip the rate gate.
-  /* The pace check ran before the box was cleared (AMV21-119, above). */
+  /* The pace check ran before the box was cleared for a typed message
+     (AMV21-119, in sendMsg). Regenerate and retry come straight here, so it
+     is asked again - check() changes nothing - and a refusal is a notice,
+     never a reply in the chat. */
+  if(!_opts._continueTools){
+    const _gate = AEGIS.check();
+    if(!_gate.ok){
+      AEGIS.log('ratelimit_block',{reason:_gate.reason});
+      _turnEnd(_turnConvId); renderChatMsgs();
+      const _s = (_gate.retryMs != null && _gate.retryMs > 0) ? Math.max(1, Math.ceil(_gate.retryMs/1000)) : null;
+      if(typeof toast==='function') toast(_s != null ? T('Sending too fast on this device.')+' '+T('Try again in')+' '+_s+' s.' : T(_gate.reason), 'info', 4000);
+      return;
+    }
+  }
   AEGIS.noteSend();
   // Out-of-usage: the chat stops. Show one quota card with a
   // live reset countdown, lock the composer, and never stack duplicates.
@@ -10650,8 +10663,13 @@ async function _callAITurn(msgs, _opts) {
         if(data==='[DONE]'){ _sawEnd=true; continue; }
         try{
           const evt=JSON.parse(data);
-          if(evt.type==='message_start'&&evt.message?.usage){ _inTok=evt.message.usage.input_tokens||0; }
-          if(evt.type==='message_delta'&&evt.usage){ _outTok=evt.usage.output_tokens||_outTok; }
+          /* Whichever frame carries the counts - the opening one, the delta
+             or the last - the latest stands (AMV21-136): a partner engine
+             reports its input at the end. */
+          { const _u = evt.type==='message_start' ? (evt.message && evt.message.usage) : (evt.type==='message_delta'||evt.type==='message_stop') ? evt.usage : null;
+            if(_u){ const _i=Number(_u.input_tokens), _o=Number(_u.output_tokens);
+              if(_u.input_tokens!=null && Number.isFinite(_i) && _i>=0) _inTok=_i;
+              if(_u.output_tokens!=null && Number.isFinite(_o) && _o>=0) _outTok=_o; } }
           // ── Tool use: the model is asking AMV to actually DO something ──
           if(evt.type==='content_block_start' && evt.content_block?.type==='tool_use'){
             _toolBlocks[evt.index]={ id:evt.content_block.id, name:evt.content_block.name, json:'' };
@@ -37482,7 +37500,7 @@ async function _aiReadStream(res, onText){
   const dec = new TextDecoder();
   const blocks = [];
   let buffer = '', stopReason = null, model = '', ended = false, events = 0;
-  const usage = { input_tokens:0, output_tokens:0 };
+  const usage = { input_tokens:0, output_tokens:0 }, _seenU = {};
 
   /* SILENCE ENDS A STREAM; LENGTH DOES NOT.
 
@@ -37518,14 +37536,17 @@ async function _aiReadStream(res, onText){
       events++;
       if(evt.type === 'message_stop') ended = true;
 
+      /* Every frame's counts, the last one standing - an engine that reports
+         at the end is not 0 input (Build 21 audit AMV21-136). */
       if(evt.type === 'message_start' && evt.message){
         model = evt.message.model || model;
-        if(evt.message.usage) usage.input_tokens = evt.message.usage.input_tokens || 0;
+        _usageTakeC(usage, _seenU, evt.message.usage);
       }
       if(evt.type === 'message_delta'){
-        if(evt.usage && evt.usage.output_tokens != null) usage.output_tokens = evt.usage.output_tokens;
+        _usageTakeC(usage, _seenU, evt.usage);
         if(evt.delta && evt.delta.stop_reason) stopReason = evt.delta.stop_reason;
       }
+      if(evt.type === 'message_stop') _usageTakeC(usage, _seenU, evt.usage);
       if(evt.type === 'content_block_start'){
         const b = evt.content_block || {};
         /* A tool call arrives as a header and then its arguments, one JSON
@@ -37593,9 +37614,21 @@ async function _aiReadStream(res, onText){
     try{ e._saidPlainly = true; e.code = 'provider_error'; }catch(x){}
     throw e;
   }
+  /* A count no frame gave is unknown, not 0. */
+  for(const k of ['input_tokens','output_tokens']) if(!_seenU[k]) usage[k] = null;
   return { content, stop_reason:stopReason, usage, model };
 }
 try{ window._aiReadStream = _aiReadStream; }catch(e){}
+/* A frame's token counts, taken over the ones before: counts are running
+   totals, so the latest replaces and nothing is added twice. A missing,
+   negative or non-numeric count is not a count. */
+function _usageTakeC(usage, seen, u){
+  if(!u || typeof u !== 'object') return;
+  for(const k of ['input_tokens','output_tokens']){
+    const v = Number(u[k]);
+    if(u[k] != null && Number.isFinite(v) && v >= 0){ usage[k] = v; seen[k] = true; }
+  }
+}
 
 /* WHAT THE LAST CALL ACTUALLY RAN AT.
 

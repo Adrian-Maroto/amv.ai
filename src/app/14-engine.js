@@ -161,7 +161,7 @@ async function _aiReadStream(res, onText){
   const dec = new TextDecoder();
   const blocks = [];
   let buffer = '', stopReason = null, model = '', ended = false, events = 0;
-  const usage = { input_tokens:0, output_tokens:0 };
+  const usage = { input_tokens:0, output_tokens:0 }, _seenU = {};
 
   /* SILENCE ENDS A STREAM; LENGTH DOES NOT.
 
@@ -197,14 +197,17 @@ async function _aiReadStream(res, onText){
       events++;
       if(evt.type === 'message_stop') ended = true;
 
+      /* Every frame's counts, the last one standing - an engine that reports
+         at the end is not 0 input (Build 21 audit AMV21-136). */
       if(evt.type === 'message_start' && evt.message){
         model = evt.message.model || model;
-        if(evt.message.usage) usage.input_tokens = evt.message.usage.input_tokens || 0;
+        _usageTakeC(usage, _seenU, evt.message.usage);
       }
       if(evt.type === 'message_delta'){
-        if(evt.usage && evt.usage.output_tokens != null) usage.output_tokens = evt.usage.output_tokens;
+        _usageTakeC(usage, _seenU, evt.usage);
         if(evt.delta && evt.delta.stop_reason) stopReason = evt.delta.stop_reason;
       }
+      if(evt.type === 'message_stop') _usageTakeC(usage, _seenU, evt.usage);
       if(evt.type === 'content_block_start'){
         const b = evt.content_block || {};
         /* A tool call arrives as a header and then its arguments, one JSON
@@ -272,9 +275,21 @@ async function _aiReadStream(res, onText){
     try{ e._saidPlainly = true; e.code = 'provider_error'; }catch(x){}
     throw e;
   }
+  /* A count no frame gave is unknown, not 0. */
+  for(const k of ['input_tokens','output_tokens']) if(!_seenU[k]) usage[k] = null;
   return { content, stop_reason:stopReason, usage, model };
 }
 try{ window._aiReadStream = _aiReadStream; }catch(e){}
+/* A frame's token counts, taken over the ones before: counts are running
+   totals, so the latest replaces and nothing is added twice. A missing,
+   negative or non-numeric count is not a count. */
+function _usageTakeC(usage, seen, u){
+  if(!u || typeof u !== 'object') return;
+  for(const k of ['input_tokens','output_tokens']){
+    const v = Number(u[k]);
+    if(u[k] != null && Number.isFinite(v) && v >= 0){ usage[k] = v; seen[k] = true; }
+  }
+}
 
 /* WHAT THE LAST CALL ACTUALLY RAN AT.
 

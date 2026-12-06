@@ -209,11 +209,14 @@ async function say(text, { approve = true } = {}) {
      does the turn is answered with "too many requests" and never reaches the
      model, which looks exactly like a tool that does not work. Back off and
      send it again, once, the way a person would. */
-  const limited = await page.evaluate(() => {
+  /* Held back by the device's own pace check the message is still in the
+     box (AMV21-119); refused by the server, the reply says so. */
+  const limited = await page.evaluate((t) => {
     const m = getMsgs();
     const last = m[m.length - 1];
-    return !!(last && last.r === 'a' && /too many requests/i.test(String(last.c || '')));
-  });
+    return ((document.getElementById('mta') || {}).value || '').trim() === t
+      || !!(last && last.r === 'a' && /too many requests/i.test(String(last.c || '')));
+  }, text);
   if (limited) {
     await page.waitForTimeout(9000);
     await page.evaluate(async (t) => {

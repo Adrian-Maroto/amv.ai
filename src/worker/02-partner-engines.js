@@ -224,13 +224,13 @@ function _partnerStream(upstream, eng){
   const enc = new TextEncoder(), dec = new TextDecoder();
   const sse = (type, data) => enc.encode('event: ' + type + '\ndata: ' + JSON.stringify(Object.assign({ type }, data)) + '\n\n');
   const STOP = { stop: 'end_turn', length: 'max_tokens', tool_calls: 'tool_use', function_call: 'tool_use', content_filter: 'refusal' };
-  let buf = '', idx = -1, open = null, openKind = '', usage = { input_tokens: 0, output_tokens: 0 }, stop = null, started = false;
+  let buf = '', idx = -1, open = null, openKind = '', usage = { input_tokens: 0, output_tokens: 0 }, usageSeen = false, stop = null, started = false;
   const tools = new Map();   // partner tool index -> our block index
   return new ReadableStream({
     async start(ctrl){
       const reader = upstream.body.getReader();
       const begin = () => { if(started) return; started = true;
-        ctrl.enqueue(sse('message_start', { message: { id: 'msg_' + crypto.randomUUID().replace(/-/g, '').slice(0, 24), type: 'message', role: 'assistant', model: eng.key, content: [], usage: { input_tokens: 0, output_tokens: 0 } } })); };
+        ctrl.enqueue(sse('message_start', { message: { id: 'msg_' + crypto.randomUUID().replace(/-/g, '').slice(0, 24), type: 'message', role: 'assistant', model: eng.key, content: [], usage: {} } })); };   /* no counts yet: a 0 here would read as a count (AMV21-136) */
       const close = () => { if(open !== null){ ctrl.enqueue(sse('content_block_stop', { index: open })); open = null; openKind = ''; } };
       /* One line of the partner's stream. */
       const line1 = (raw) => {
@@ -240,7 +240,7 @@ function _partnerStream(upstream, eng){
         if(!data || data === '[DONE]') return;
         let ch; try{ ch = JSON.parse(data); }catch(e){ return; }
         begin();
-        if(ch.usage){ usage = { input_tokens: ch.usage.prompt_tokens || 0, output_tokens: ch.usage.completion_tokens || 0 }; }
+        if(ch.usage){ usage = { input_tokens: ch.usage.prompt_tokens || 0, output_tokens: ch.usage.completion_tokens || 0 }; usageSeen = true; }
         if(ch.error){ throw new Error(String((ch.error && ch.error.message) || 'partner error')); }
         const c = ch.choices && ch.choices[0];
         if(!c) return;
@@ -287,8 +287,11 @@ function _partnerStream(upstream, eng){
           ctrl.close();
           return;
         }
-        ctrl.enqueue(sse('message_delta', { delta: { stop_reason: stop }, usage: { output_tokens: usage.output_tokens } }));
-        ctrl.enqueue(sse('message_stop', { usage }));
+        /* Both counts when the partner gave them, none when it did not - so no
+           reader keeps a 0 it never said (AMV21-136). */
+        const finalUsage = usageSeen ? { input_tokens: usage.input_tokens, output_tokens: usage.output_tokens } : {};
+        ctrl.enqueue(sse('message_delta', { delta: { stop_reason: stop }, usage: finalUsage }));
+        ctrl.enqueue(sse('message_stop', { usage: finalUsage }));
         ctrl.close();
       }catch(e){
         try{ ctrl.enqueue(sse('error', { error: { type: 'api_error', message: 'The engine stopped partway: ' + String(e && e.message || e).slice(0, 200) } })); }catch(_){}

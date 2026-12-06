@@ -27,7 +27,7 @@ const __dir = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dir, '..', '..');
 mkdirSync(join(__dir, '.build'), { recursive: true });
 const harness = join(__dir, '.build', 'partner.harness.mjs');
-writeFileSync(harness, readFileSync(join(ROOT, 'amv-backend.js'), 'utf8') + '\nexport { DB, _partnerEngineDefs, _partnerRequest };\n');
+writeFileSync(harness, readFileSync(join(ROOT, 'amv-backend.js'), 'utf8') + '\nexport { DB, _partnerEngineDefs, _partnerRequest, _sseRead };\n');
 const W = await import(harness + '?t=' + Date.now());
 
 const PARTNER = 'https://partner.example/v1';
@@ -161,6 +161,25 @@ section('A turn is translated there and back, and settled at the engine’s pric
   ok(/"stop_reason":"tool_use"/.test(body), 'and the stop reason says a tool was asked for');
   const usd = [...env._vals.entries()].filter(([k]) => k.startsWith('cost:')).reduce((n, [, v]) => n + v, 0);
   ok(Math.abs(usd - (2000 * 3 + 500 * 12) / 1e6) < 0.002, 'settled at Vega’s own prices: 2k in at $3/M + 500 out at $12/M = $0.012', usd);
+  /* What the answer itself says it used agrees with what was charged
+     (AMV21-136): the partner reports its counts at the end. */
+  const read = W._sseRead(body, 'amv-vega').message.usage;
+  ok(read.input_tokens === 2000 && read.output_tokens === 500, 'the stream reader reads 2,000 in and 500 out - the partner’s own counts, the ones settled', read);
+}
+
+section('Token counts: the last report stands, nothing is added twice, nothing is invented (AMV21-136)');
+{
+  const ev = (o) => 'event: ' + o.type + '\ndata: ' + JSON.stringify(o) + '\n\n';
+  const text = [ev({ type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } }), ev({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'Hi' } })].join('');
+  const u = (frames) => W._sseRead(frames.join('') + text, 'x').message.usage;
+  const at = (frames) => JSON.stringify(u(frames));
+  ok(at([ev({ type: 'message_start', message: { usage: { input_tokens: 1250, output_tokens: 1 } } }), ev({ type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 32 } })]) === '{"input_tokens":1250,"output_tokens":32}', 'given at the start: 1,250 in, 32 out');
+  ok(at([ev({ type: 'message_start', message: { usage: {} } }), ev({ type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { input_tokens: 1250, output_tokens: 32 } })]) === '{"input_tokens":1250,"output_tokens":32}', 'given only in the delta: 1,250 in, not 0');
+  ok(at([ev({ type: 'message_start', message: { usage: {} } }), ev({ type: 'message_delta', delta: { stop_reason: 'end_turn' } }), ev({ type: 'message_stop', usage: { input_tokens: 1250, output_tokens: 32 } })]) === '{"input_tokens":1250,"output_tokens":32}', 'given only at the very end: 1,250 in');
+  ok(at([ev({ type: 'message_start', message: { usage: { input_tokens: 1250 } } }), ev({ type: 'message_delta', usage: { output_tokens: 10 } }), ev({ type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 32 } }), ev({ type: 'message_stop', usage: { output_tokens: 32 } })]) === '{"input_tokens":1250,"output_tokens":32}', 'running totals repeated: 32 out, not 10 + 32 + 32');
+  const none = u([ev({ type: 'message_start', message: {} }), ev({ type: 'message_delta', delta: { stop_reason: 'end_turn' } })]);
+  ok(none.input_tokens === null && none.output_tokens === null, 'no count given: unknown, not 0', none);
+  ok(at([ev({ type: 'message_start', message: { usage: { input_tokens: 1250 } } }), ev({ type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { input_tokens: -5, output_tokens: 'x' } })]) === '{"input_tokens":1250,"output_tokens":null}', 'a negative or non-numeric count is not a count');
 }
 
 section('The partner engines have a daily ceiling of their own: reached, refused by name, nothing kept');

@@ -1300,7 +1300,20 @@ async function _callAITurn(msgs, _opts) {
     setMsgs(msgs); _turnEnd(_turnConvId); renderChatMsgs(); return;
   }
   // A tool-continuation is not a new user send - it must not trip the rate gate.
-  /* The pace check ran before the box was cleared (AMV21-119, above). */
+  /* The pace check ran before the box was cleared for a typed message
+     (AMV21-119, in sendMsg). Regenerate and retry come straight here, so it
+     is asked again - check() changes nothing - and a refusal is a notice,
+     never a reply in the chat. */
+  if(!_opts._continueTools){
+    const _gate = AEGIS.check();
+    if(!_gate.ok){
+      AEGIS.log('ratelimit_block',{reason:_gate.reason});
+      _turnEnd(_turnConvId); renderChatMsgs();
+      const _s = (_gate.retryMs != null && _gate.retryMs > 0) ? Math.max(1, Math.ceil(_gate.retryMs/1000)) : null;
+      if(typeof toast==='function') toast(_s != null ? T('Sending too fast on this device.')+' '+T('Try again in')+' '+_s+' s.' : T(_gate.reason), 'info', 4000);
+      return;
+    }
+  }
   AEGIS.noteSend();
   // Out-of-usage: the chat stops. Show one quota card with a
   // live reset countdown, lock the composer, and never stack duplicates.
@@ -1827,8 +1840,13 @@ async function _callAITurn(msgs, _opts) {
         if(data==='[DONE]'){ _sawEnd=true; continue; }
         try{
           const evt=JSON.parse(data);
-          if(evt.type==='message_start'&&evt.message?.usage){ _inTok=evt.message.usage.input_tokens||0; }
-          if(evt.type==='message_delta'&&evt.usage){ _outTok=evt.usage.output_tokens||_outTok; }
+          /* Whichever frame carries the counts - the opening one, the delta
+             or the last - the latest stands (AMV21-136): a partner engine
+             reports its input at the end. */
+          { const _u = evt.type==='message_start' ? (evt.message && evt.message.usage) : (evt.type==='message_delta'||evt.type==='message_stop') ? evt.usage : null;
+            if(_u){ const _i=Number(_u.input_tokens), _o=Number(_u.output_tokens);
+              if(_u.input_tokens!=null && Number.isFinite(_i) && _i>=0) _inTok=_i;
+              if(_u.output_tokens!=null && Number.isFinite(_o) && _o>=0) _outTok=_o; } }
           // ── Tool use: the model is asking AMV to actually DO something ──
           if(evt.type==='content_block_start' && evt.content_block?.type==='tool_use'){
             _toolBlocks[evt.index]={ id:evt.content_block.id, name:evt.content_block.name, json:'' };

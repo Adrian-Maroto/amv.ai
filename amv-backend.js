@@ -451,13 +451,13 @@ function _partnerStream(upstream, eng){
   const enc = new TextEncoder(), dec = new TextDecoder();
   const sse = (type, data) => enc.encode('event: ' + type + '\ndata: ' + JSON.stringify(Object.assign({ type }, data)) + '\n\n');
   const STOP = { stop: 'end_turn', length: 'max_tokens', tool_calls: 'tool_use', function_call: 'tool_use', content_filter: 'refusal' };
-  let buf = '', idx = -1, open = null, openKind = '', usage = { input_tokens: 0, output_tokens: 0 }, stop = null, started = false;
+  let buf = '', idx = -1, open = null, openKind = '', usage = { input_tokens: 0, output_tokens: 0 }, usageSeen = false, stop = null, started = false;
   const tools = new Map();   // partner tool index -> our block index
   return new ReadableStream({
     async start(ctrl){
       const reader = upstream.body.getReader();
       const begin = () => { if(started) return; started = true;
-        ctrl.enqueue(sse('message_start', { message: { id: 'msg_' + crypto.randomUUID().replace(/-/g, '').slice(0, 24), type: 'message', role: 'assistant', model: eng.key, content: [], usage: { input_tokens: 0, output_tokens: 0 } } })); };
+        ctrl.enqueue(sse('message_start', { message: { id: 'msg_' + crypto.randomUUID().replace(/-/g, '').slice(0, 24), type: 'message', role: 'assistant', model: eng.key, content: [], usage: {} } })); };   /* no counts yet: a 0 here would read as a count (AMV21-136) */
       const close = () => { if(open !== null){ ctrl.enqueue(sse('content_block_stop', { index: open })); open = null; openKind = ''; } };
       /* One line of the partner's stream. */
       const line1 = (raw) => {
@@ -467,7 +467,7 @@ function _partnerStream(upstream, eng){
         if(!data || data === '[DONE]') return;
         let ch; try{ ch = JSON.parse(data); }catch(e){ return; }
         begin();
-        if(ch.usage){ usage = { input_tokens: ch.usage.prompt_tokens || 0, output_tokens: ch.usage.completion_tokens || 0 }; }
+        if(ch.usage){ usage = { input_tokens: ch.usage.prompt_tokens || 0, output_tokens: ch.usage.completion_tokens || 0 }; usageSeen = true; }
         if(ch.error){ throw new Error(String((ch.error && ch.error.message) || 'partner error')); }
         const c = ch.choices && ch.choices[0];
         if(!c) return;
@@ -514,8 +514,11 @@ function _partnerStream(upstream, eng){
           ctrl.close();
           return;
         }
-        ctrl.enqueue(sse('message_delta', { delta: { stop_reason: stop }, usage: { output_tokens: usage.output_tokens } }));
-        ctrl.enqueue(sse('message_stop', { usage }));
+        /* Both counts when the partner gave them, none when it did not - so no
+           reader keeps a 0 it never said (AMV21-136). */
+        const finalUsage = usageSeen ? { input_tokens: usage.input_tokens, output_tokens: usage.output_tokens } : {};
+        ctrl.enqueue(sse('message_delta', { delta: { stop_reason: stop }, usage: finalUsage }));
+        ctrl.enqueue(sse('message_stop', { usage: finalUsage }));
         ctrl.close();
       }catch(e){
         try{ ctrl.enqueue(sse('error', { error: { type: 'api_error', message: 'The engine stopped partway: ' + String(e && e.message || e).slice(0, 200) } })); }catch(_){}
@@ -20665,9 +20668,10 @@ async function resetPage(request, env){
   input{width:100%;padding:12px 14px;border-radius:9px;border:1px solid #30363d;
         background:#0d1117;color:#e6edf3;font-size:15px;outline:none;margin-bottom:16px}
   input:focus{border-color:#4c8dff;box-shadow:0 0 0 3px rgba(76,141,255,.15)}
-  button{width:100%;padding:12px;border:none;border-radius:9px;background:#4c8dff;
+  button{width:100%;padding:12px;border:none;border-radius:9px;background:#2f5fd0;
          color:#fff;font-size:15px;font-weight:600;cursor:pointer}
-  button:hover{filter:brightness(1.08)}
+  button:hover{background:#2a55bb}
+  button:focus-visible{outline:2px solid #7aa2f0;outline-offset:2px}
   button:disabled{opacity:.6;cursor:default}
   .msg{padding:11px 13px;border-radius:9px;font-size:13.5px;line-height:1.5;
        margin-bottom:16px;display:none}
@@ -27583,25 +27587,40 @@ async function batchResults(request, env) {
 /* An answer, read off the stream aiProxy returned: the same message shape a
    non-streamed reply would have had. */
 function _sseMessage(text, engine) { return _sseRead(text, engine).message; }
+/* THE PROVIDER'S LAST WORD ON WHAT A TURN USED (Build 21 audit AMV21-136).
+   Input was read only from the opening frame and output only from the delta,
+   so an engine that reports its counts at the end - a partner engine - came
+   back as 0 input. Every frame that carries a count is read; a later one
+   replaces an earlier one (counts are running totals, never added); a count
+   no frame gave is null, not 0. */
+function _usageTake(usage, seen, u) {
+  if (!u || typeof u !== 'object') return;
+  for (const k of ['input_tokens', 'output_tokens']) {
+    const v = Number(u[k]);
+    if (u[k] != null && Number.isFinite(v) && v >= 0) { usage[k] = v; seen[k] = true; }
+  }
+}
+function _usageDone(usage, seen) { for (const k of ['input_tokens', 'output_tokens']) if (!seen[k]) usage[k] = null; return usage; }
 function _sseRead(text, engine) {
-  const content = []; let stop = null; const usage = { input_tokens: 0, output_tokens: 0 };
+  const content = []; let stop = null; const usage = { input_tokens: 0, output_tokens: 0 }, seenU = {};
   let ended = false, streamError = null;
   for (const raw of String(text).split('\n\n')) {
     const line = raw.split('\n').find(l => l.startsWith('data:'));
     if (!line) continue;
     let ev; try { ev = JSON.parse(line.slice(5).trim()); } catch (e) { continue; }
-    if (ev.type === 'message_start' && ev.message && ev.message.usage) usage.input_tokens = ev.message.usage.input_tokens || 0;
+    if (ev.type === 'message_start' && ev.message && ev.message.usage) _usageTake(usage, seenU, ev.message.usage);
     else if (ev.type === 'content_block_start') content[ev.index] = ev.content_block && ev.content_block.type === 'tool_use'
       ? { type: 'tool_use', id: ev.content_block.id, name: ev.content_block.name, _json: '' } : { type: 'text', text: '' };
     else if (ev.type === 'content_block_delta' && content[ev.index]) {
       if (ev.delta && ev.delta.type === 'text_delta') content[ev.index].text += ev.delta.text || '';
       else if (ev.delta && ev.delta.type === 'input_json_delta') content[ev.index]._json += ev.delta.partial_json || '';
-    } else if (ev.type === 'message_delta') { if (ev.delta && ev.delta.stop_reason) stop = ev.delta.stop_reason; if (ev.usage && ev.usage.output_tokens != null) usage.output_tokens = ev.usage.output_tokens; }
-    else if (ev.type === 'message_stop') ended = true;
+    } else if (ev.type === 'message_delta') { if (ev.delta && ev.delta.stop_reason) stop = ev.delta.stop_reason; _usageTake(usage, seenU, ev.usage); }
+    else if (ev.type === 'message_stop') { ended = true; _usageTake(usage, seenU, ev.usage); }
     else if (ev.type === 'error') streamError = (ev.error && typeof ev.error === 'object') ? { type: String(ev.error.type || 'error'), message: String(ev.error.message || '').slice(0, 300) } : { type: 'error', message: '' };
   }
   /* Beside the message, not in it: whether the stream really finished
      (Build 21 audit AMV21-138). */
+  _usageDone(usage, seenU);
   return { ended, streamError, stop, message: { type: 'message', role: 'assistant', engine, stop_reason: stop, usage,
            content: content.filter(Boolean).map(b => { if (b.type !== 'tool_use') return b; let input = {}; try { input = b._json ? JSON.parse(b._json) : {}; } catch (e) {} return { type: 'tool_use', id: b.id, name: b.name, input }; }) } };
 }
@@ -29111,14 +29130,14 @@ async function gamePage(request, env, id) {
     '.ans,.nick{width:100%;box-sizing:border-box;background:#0f1014;border:1px solid #2d313d;border-radius:10px;padding:12px;color:#f2f3f5;font:inherit}' +
     '.opts{display:flex;flex-wrap:wrap;gap:8px}' +
     '.opt{background:#0f1014;border:1px solid #2d313d;border-radius:999px;padding:9px 14px;color:#f2f3f5;font:inherit;cursor:pointer}' +
-    '.opt[aria-pressed="true"]{background:#2b6fff;border-color:#2b6fff}' +
-    '.go{width:100%;margin-top:8px;background:#2b6fff;border:0;border-radius:12px;padding:14px;color:#fff;font:600 16px inherit;cursor:pointer}' +
+    '.opt[aria-pressed="true"]{background:#2f5fd0;border-color:#2f5fd0}' +
+    '.go{width:100%;margin-top:8px;background:#2f5fd0;border:0;border-radius:12px;padding:14px;color:#fff;font:600 16px inherit;cursor:pointer}' +
     '.go[disabled]{opacity:.5;cursor:default}' +
     '.msg{margin-top:14px;color:#9aa0aa;font-size:14px;min-height:20px}' +
     '.res{background:#181a20;border:1px solid #252833;border-radius:14px;padding:14px;margin:0 0 12px}' +
     '.row{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid #23262f}' +
     '.row:last-child{border-bottom:0}.win{color:#7dd88f;font-weight:600}' +
-    '.foot{margin-top:28px;color:#6b7280;font-size:12px;text-align:center}' +
+    '.foot{margin-top:28px;color:#9aa0aa;font-size:12px;text-align:center}' +
     '</style></head><body><div class="wrap">' +
     '<h1>' + title + '</h1>' +
     '<p class="sub" id="sub">Join to play. No account needed.</p>' +
@@ -29827,11 +29846,11 @@ async function sharePage(request, env, id){
     '<style>' +
     ':root{color-scheme:light dark}' +
     'body{font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;margin:0;background:#0d0d0f;color:#e8e8ea}' +
-    '@media(prefers-color-scheme:light){body{background:#fbfbfc;color:#18181b}.m.a{background:#fff;border-color:#e6e6ea}.m .who{color:#666}}' +
+    '@media(prefers-color-scheme:light){body{background:#fbfbfc;color:#18181b}.m.a{background:#fff;border-color:#e6e6ea}.m .who{color:#666}body .foot{color:#5c5c66;border-top-color:#e2e2e7}body .foot a,body .rep summary{color:#2f5fd0}body .m{border-color:#d9d9df}body .m.a{border-color:#e6e6ea}}'   /* after the base rules in strength, so light mode wins (AMV21-137) */ +
     '.wrap{max-width:720px;margin:0 auto;padding:28px 20px 64px}' +
     '.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:28px;flex-wrap:wrap}' +
     '.brand{font-weight:700;letter-spacing:-.02em}' +
-    '.cta{display:inline-block;padding:8px 18px;border-radius:999px;background:#5784da;color:#fff;text-decoration:none;font-size:14px;font-weight:500}' +
+    '.cta{display:inline-block;padding:8px 18px;border-radius:999px;background:#2f5fd0;color:#fff;text-decoration:none;font-size:14px;font-weight:500}.cta:hover,.rep button:hover{background:#2a55bb}.cta:focus-visible,.rep button:focus-visible,.foot a:focus-visible,.rep summary:focus-visible{outline:2px solid #7aa2f0;outline-offset:2px}' +
     'h1{font-size:23px;line-height:1.3;margin:0 0 22px}' +
     '.m{margin:0 0 14px;padding:13px 16px;border:1px solid #26262b;border-radius:12px;background:#141418}' +
     '.m.u{background:none;border-style:dashed}' +
@@ -29841,7 +29860,7 @@ async function sharePage(request, env, id){
     '.foot a{color:#5784da}' +
     '.rep{margin-top:14px}.rep summary{cursor:pointer;color:#5784da;min-height:44px;display:flex;align-items:center}' +
     '.rep form{display:grid;gap:8px;margin-top:8px;max-width:460px}.rep select,.rep textarea{font:inherit;padding:10px;border-radius:8px;border:1px solid #3a3a40;background:transparent;color:inherit;min-height:44px}' +
-    '.rep button{justify-self:start;min-height:44px;padding:0 18px;border-radius:999px;border:0;background:#5784da;color:#fff;font:inherit;cursor:pointer}' +
+    '.rep button{justify-self:start;min-height:44px;padding:0 18px;border-radius:999px;border:0;background:#2f5fd0;color:#fff;font:inherit;cursor:pointer}' +
     '</style></head><body><div class="wrap">' +
     '<div class="top"><span class="brand">AMV.AI</span>' +
     '<a class="cta" href="' + _shareEsc(base) + '">Try AMV free</a></div>' +

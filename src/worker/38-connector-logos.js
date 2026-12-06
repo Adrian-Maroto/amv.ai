@@ -445,11 +445,11 @@ async function sharePage(request, env, id){
     '<style>' +
     ':root{color-scheme:light dark}' +
     'body{font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;margin:0;background:#0d0d0f;color:#e8e8ea}' +
-    '@media(prefers-color-scheme:light){body{background:#fbfbfc;color:#18181b}.m.a{background:#fff;border-color:#e6e6ea}.m .who{color:#666}}' +
+    '@media(prefers-color-scheme:light){body{background:#fbfbfc;color:#18181b}.m.a{background:#fff;border-color:#e6e6ea}.m .who{color:#666}body .foot{color:#5c5c66;border-top-color:#e2e2e7}body .foot a,body .rep summary{color:#2f5fd0}body .m{border-color:#d9d9df}body .m.a{border-color:#e6e6ea}}'   /* after the base rules in strength, so light mode wins (AMV21-137) */ +
     '.wrap{max-width:720px;margin:0 auto;padding:28px 20px 64px}' +
     '.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:28px;flex-wrap:wrap}' +
     '.brand{font-weight:700;letter-spacing:-.02em}' +
-    '.cta{display:inline-block;padding:8px 18px;border-radius:999px;background:#5784da;color:#fff;text-decoration:none;font-size:14px;font-weight:500}' +
+    '.cta{display:inline-block;padding:8px 18px;border-radius:999px;background:#2f5fd0;color:#fff;text-decoration:none;font-size:14px;font-weight:500}.cta:hover,.rep button:hover{background:#2a55bb}.cta:focus-visible,.rep button:focus-visible,.foot a:focus-visible,.rep summary:focus-visible{outline:2px solid #7aa2f0;outline-offset:2px}' +
     'h1{font-size:23px;line-height:1.3;margin:0 0 22px}' +
     '.m{margin:0 0 14px;padding:13px 16px;border:1px solid #26262b;border-radius:12px;background:#141418}' +
     '.m.u{background:none;border-style:dashed}' +
@@ -459,7 +459,7 @@ async function sharePage(request, env, id){
     '.foot a{color:#5784da}' +
     '.rep{margin-top:14px}.rep summary{cursor:pointer;color:#5784da;min-height:44px;display:flex;align-items:center}' +
     '.rep form{display:grid;gap:8px;margin-top:8px;max-width:460px}.rep select,.rep textarea{font:inherit;padding:10px;border-radius:8px;border:1px solid #3a3a40;background:transparent;color:inherit;min-height:44px}' +
-    '.rep button{justify-self:start;min-height:44px;padding:0 18px;border-radius:999px;border:0;background:#5784da;color:#fff;font:inherit;cursor:pointer}' +
+    '.rep button{justify-self:start;min-height:44px;padding:0 18px;border-radius:999px;border:0;background:#2f5fd0;color:#fff;font:inherit;cursor:pointer}' +
     '</style></head><body><div class="wrap">' +
     '<div class="top"><span class="brand">AMV.AI</span>' +
     '<a class="cta" href="' + _shareEsc(base) + '">Try AMV free</a></div>' +
