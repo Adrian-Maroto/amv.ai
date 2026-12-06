@@ -78,12 +78,23 @@ function _libSig(a){
   return [a.kind, a.name, b.length, h.toString(36) + h2.toString(36)].join('|');
 }
 
+/* ONE READING OF WHAT AN ATTACHMENT HOLDS (Build 21 audit AMV21-68).
+   Chat sends several photos as { kind:'imgs', items:[...] }, a combined
+   upload as { parts:[...] }, anything else as itself. The shelf read only
+   `parts`, so two photos together became one wrapper with no content and
+   nothing was kept. Every reader goes through this, in the order chosen. */
+function _attFiles(att){
+  if(!att || att.kind === 'refused') return [];
+  if(Array.isArray(att.parts) && att.parts.length) return att.parts.filter(Boolean);
+  if(att.kind === 'imgs' && Array.isArray(att.items)) return att.items.filter(Boolean).map(p => Object.assign({ kind:'img' }, p));
+  return [att];
+}
 /* Keep what was just sent. A combined attachment keeps each file separately,
    because that is how somebody will look for it again. */
 async function _libKeep(att, opts){
   if(!att || att.kind === 'refused') return false;
   try{ if(typeof _isTempChat === 'function' && _isTempChat()) return false; }catch(e){}
-  const parts = Array.isArray(att.parts) && att.parts.length ? att.parts : [att];
+  const parts = _attFiles(att);
   const db = await _libDb(); if(!db) return false;
   const all = await _libAll() || [];
   const now = Date.now();

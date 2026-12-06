@@ -4039,7 +4039,7 @@ const PHOTO_MAX = 20;
 const PHOTO_WIRE_CHARS = 6500000;
 const _isPhotoFile = f => /^image\//.test(String(f && f.type || '')) && !/svg/.test(String(f.type))
   || /\.(jpe?g|png|gif|webp|heic|heif|avif|bmp|tiff?)$/i.test(String(f && f.name || ''));
-function _photosOn(){ return !S.att ? [] : S.att.kind === 'img' ? [S.att] : S.att.kind === 'imgs' ? S.att.items.slice() : []; }
+function _photosOn(){ return !S.att ? [] : S.att.kind === 'img' ? [S.att] : S.att.kind === 'imgs' ? _attFiles(S.att) : []; }
 async function _photosFit(items){
   const total = () => items.reduce((n, p) => n + String(p.b64 || '').length, 0);
   for(const side of [1280, 1024, 768]){
