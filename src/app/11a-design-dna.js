@@ -105,6 +105,23 @@ function _dnaReadable(colors, theme){
 }
 try{ window._dnaReadable=_dnaReadable; window._dnaContrast=_dnaContrast; }catch(e){}
 
+/* EVERY CREATIVE CONTROL ON THE SCREEN REACHES THE REQUEST (Build 21 audit
+   AMV21-131). Predictability, Experimentation and Allow experiments - and,
+   the same way, Geometric vs organic, Noise and Image realism - were saved
+   and shown but never written into this block, so moving them changed
+   nothing a design was made from. Each now says what it means. */
+function _dnaN(v){ const n=+v; return Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : 50; }
+function _dnaLatitude(d){
+  const p=_dnaN(d.predictability), e=_dnaN(d.experimentation);
+  const how = d.allowExperiments
+    ? (e >= 60 ? 'try at least one unconventional idea (layout, interaction or visual treatment) and keep it usable'
+       : e <= 30 ? 'experiments are allowed but keep them small and secondary'
+       : 'one measured experiment is welcome where it serves the content')
+    : 'experiments are OFF: use proven, conventional patterns only - no novel layouts, interactions or visual tricks';
+  return "CREATIVE LATITUDE - predictability "+p+"/100 ("+(p >= 65 ? 'familiar, expected patterns' : p <= 35 ? 'surprising, less expected choices' : 'a balance of familiar and fresh')+"), experimentation "+e+"/100; "+how+".";
+}
+try{ window._dnaLatitude=_dnaLatitude; }catch(e){}
+
 /* ---- Serialize DNA into a generation directive ---- */
 function dnaPromptBlock(){
   const d=_DNA;
@@ -122,13 +139,14 @@ d.audience?("Audience: "+d.audience):"",
 "COLORS - "+cols+". Saturation "+d.saturation+"/100, contrast "+d.contrast+"/100, "+d.temperature+" temperature.",
 "TYPOGRAPHY - Headings: "+d.headingFont+" "+d.headingWeight+"; Body: "+d.bodyFont+"; scale "+d.fontScale+", "+d.lineHeight+" line-height, "+d.letterSpacing+" tracking. Load via Google Fonts.",
 "LAYOUT - max-width "+d.maxWidth+", "+d.whitespace+" whitespace, "+d.density+" density, "+d.navigation+" nav, "+d.hero+" hero, "+d.sections+" section pattern.",
-"SHAPE - "+d.borderRadius+" radius, "+d.borderWidth+" borders, "+d.shadowStyle+" shadows (depth "+d.shadowDepth+"/100).",
-"EFFECTS - background "+d.bgStyle+"; surface effects: "+fx+"; glow "+d.glow+"/100.",
-"COMPONENTS - "+d.buttonStyle+" buttons, "+d.cardStyle+" cards, "+d.formStyle+" forms, "+d.iconStyle+" icons. Imagery: "+d.imageStyle+".",
+"SHAPE - "+d.borderRadius+" radius, "+d.borderWidth+" borders, "+d.shadowStyle+" shadows (depth "+d.shadowDepth+"/100); forms "+_dnaN(d.geometricness)+"/100 geometric (0 organic and flowing, 100 strictly geometric).",
+"EFFECTS - background "+d.bgStyle+"; surface effects: "+fx+"; glow "+d.glow+"/100; noise texture "+_dnaN(d.noise)+"/100 (0 none).",
+"COMPONENTS - "+d.buttonStyle+" buttons, "+d.cardStyle+" cards, "+d.formStyle+" forms, "+d.iconStyle+" icons. Imagery: "+d.imageStyle+", realism "+_dnaN(d.imageRealism)+"/100 (0 illustrated or abstract, 100 photographic).",
 "MOTION - "+d.motionLevel+" level, "+d.motionStyle+" feel, "+d.easing+" easing.",
 persona?("PERSONALITY - "+persona+"."):"",
 psych?("EVOKE - "+psych+"."):"",
 "VOICE - "+d.tone+" tone, "+d.emojiUsage+" emoji. Creativity "+d.creativity+"/100, originality "+d.originality+"/100.",
+_dnaLatitude(d),
 lock?("CONSTRAINTS - "+lock+"."):"",
 "Output must look like a top-tier agency built it. Never generic. Perfect consistency across the whole design.",
 "=== END DESIGN DNA ==="
