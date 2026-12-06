@@ -1436,7 +1436,11 @@ async function _maybeExtractMemory(msgs){
       const made=fresh.map(f=>{ const old=_memCorrects(f, S.memory); const m={id:'m'+Date.now()+_rid(3),text:f.trim().slice(0,_MEM_MAX_AUTO),added:Date.now(),auto:true};
         if(old){ m.replaces=old.text.slice(0,_MEM_MAX_AUTO); S.memory=S.memory.filter(x=>x!==old); try{ if(old.id) _tombAdd('memory', [old.id]); }catch(e){ _logErr('memory.correct', e); } }
         return m; });
-      S.memory=[...made, ...S.memory].slice(0,200);
+      /* Never by pushing the oldest off the end (AMV21-128): a memory the
+         person kept is not lost to one AMV noticed. What does not fit waits
+         for room; a correction replaced its own and always fits. */
+      const room=Math.max(0, 200 - S.memory.length);
+      S.memory=[...made.filter(m=>m.replaces).concat(made.filter(m=>!m.replaces).slice(0, Math.max(0, room - made.filter(m=>m.replaces).length))), ...S.memory];
       if(typeof renderMemList==='function' && S.tab==='memory') renderMemList();
     }
   }catch(e){ /* extraction is best-effort */ }

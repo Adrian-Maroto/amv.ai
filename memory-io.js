@@ -67,11 +67,30 @@ function _memImportPlan(cands){
   return out;
 }
 
-function _memImportCommit(texts){
-  const now = Date.now();
-  const fresh = texts.map((t, i) => ({ id: 'm' + now + '_' + i + _rid(3), text: t, added: now, imported: true }));
-  S.memory = [...fresh, ...(S.memory || [])].slice(0, MEM_TOTAL_MAX);
-  return fresh.length;
+/* CHECKED AGAIN AT THE MOMENT OF ADDING (Build 21 audit AMV21-128). The
+   review was planned against the memory as it was then; a save in between
+   (typed, or learned from a chat) could fill the last places, and this then
+   added everything chosen and cut the oldest memories off the end to stay
+   under the limit - a preference the person never chose to lose, gone with
+   "Added 1 memory". Now the account, duplicates, secrets and room are read
+   again here; nothing already kept is ever removed, and whatever no longer
+   fits comes back as still to decide. */
+function _memImportCommit(texts, who){
+  const out = { added: 0, dup: 0, secret: 0, left: [], account: false };
+  if(who !== undefined && who !== _memWho()){ out.account = true; out.left = texts.slice(); return out; }
+  const known = new Set((S.memory || []).map(m => String(m.text || '').toLowerCase().trim()));
+  let room = Math.max(0, MEM_TOTAL_MAX - (S.memory || []).length);
+  const now = Date.now(), fresh = [];
+  texts.forEach((t, i) => {
+    if(_memLooksSecret(t)){ out.secret++; return; }
+    if(_memDuplicate(t, known)){ out.dup++; return; }
+    if(room <= 0){ out.left.push(t); return; }
+    fresh.push({ id: 'm' + now + '_' + i + _rid(3), text: t, added: now, imported: true });
+    known.add(t.toLowerCase()); room--;
+  });
+  S.memory = [...fresh, ...(S.memory || [])];
+  out.added = fresh.length;
+  return out;
 }
 
 function _memExport(){
@@ -138,12 +157,34 @@ function _memImportReview(text){
   list.querySelectorAll('[data-memimp]').forEach(b => on(b, 'change', () => {
     const n = count(); btn.textContent = 'Add ' + n + ' memor' + (n === 1 ? 'y' : 'ies'); btn.disabled = !n;
   }));
+  const who = _memWho();
   on(btn, 'click', () => {
     const chosen = [...list.querySelectorAll('[data-memimp]:checked')].map(b => plan.add[+b.dataset.memimp]).filter(Boolean);
     if(!chosen.length) return;
-    const n = _memImportCommit(chosen);
-    toast('Added ' + n + ' memor' + (n === 1 ? 'y' : 'ies') + '.', 'success', 3500);
+    const r = _memImportCommit(chosen, who);
+    if(r.account){
+      list.innerHTML = '<p class="memio-say" role="alert">' + escH(T('You are signed in to a different account than when this list was reviewed, so nothing was added. Review it again to add it here.')) + '</p>';
+      return;
+    }
+    const n = r.added;
+    if(n) toast('Added ' + n + ' memor' + (n === 1 ? 'y' : 'ies') + '.', 'success', 3500);
     renderMemoryView();
+    if(r.left.length){
+      /* Memory filled up since the review: what did not fit stays on screen,
+         ticked, with why - nothing already kept was removed to make room. */
+      const host = $('mem-imp');
+      if(host){ host.hidden = false; if(!$('mem-imp-list')) host.innerHTML = '<div class="memio-h">' + escH(T('Import memories')) + '</div><div id="mem-imp-list"></div>'; }
+      const l2 = $('mem-imp-list');
+      if(l2){
+        l2.innerHTML = '<p class="memio-say" role="alert">' + escH(T('Memory filled up while you were reviewing, so {0} of your choices did not fit. Nothing you already had was removed. Delete memories you no longer need, then add these.').replace('{0}', r.left.length)) + '</p>'
+          + '<div class="memio-list">' + r.left.map((t, i) => '<label class="memio-row"><input type="checkbox" data-memleft="' + i + '" checked><span>' + escH(t) + '</span></label>').join('') + '</div>'
+          + '<div class="memio-acts"><button class="btn bp" id="mem-imp-again" type="button">' + escH(T('Try adding these again')) + '</button></div>';
+        on($('mem-imp-again'), 'click', () => {
+          const again = [...l2.querySelectorAll('[data-memleft]:checked')].map(b => r.left[+b.dataset.memleft]).filter(Boolean);
+          _memImportReview(again.join('\n'));
+        });
+      }
+    }
   });
 }
 try{ window._memParse = _memParse; window._memImportPlan = _memImportPlan; window._memExport = _memExport;
