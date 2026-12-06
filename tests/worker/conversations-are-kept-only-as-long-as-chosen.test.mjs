@@ -173,5 +173,61 @@ section('One retention sweep at a time (Nov 1 audit STATE-003)');
   ok(!ran.busy && !vals.get('c:lease:retention-sweep'), 'with the lease free it runs, and gives the lease back', ran);
 }
 
+section('A busy account is not counted as done: it waits, then only what is old goes (Build 21 audit AMV21-12)');
+{
+  const day = now + 20 * DAY;
+  const di = await account('di@example.com');
+  await call('/account/retention', { days: 30 }, di);
+  plant('di@example.com', { _rev: 70, convs: [conv('a2-gone', 100), conv('a2-stays', 3)] });
+  const realPut = W.DB.putIfRev;
+  W.DB.putIfRev = async (e, kind, id, ...rest) => (kind === 'data' && id === 'di@example.com') ? { ok: false, conflict: true } : realPut.call(W.DB, e, kind, id, ...rest);
+  let r;
+  try { r = await W.runRetentionSweep(env, day); } finally { W.DB.putIfRev = realPut; }
+  ok(r.ran && r.done === false && r.deferred >= 1, 'two lost races leave the sweep not done, with the account deferred', r);
+  const st = JSON.parse(m.get('retainrun:' + new Date(day).toISOString().slice(0, 10)));
+  ok(st.retry.some(x => x.e === 'di@example.com'), 'the deferral is stored with the sweep before it moves on', st.retry);
+  const counted = r.accounts;
+  ok(ids(stored('di@example.com').convs) === 'a2-gone,a2-stays', 'nothing was removed while busy');
+  /* Something new lands before the next try. */
+  const cur = stored('di@example.com'); cur.convs.push(conv('a2-fresh', 0)); plant('di@example.com', cur);
+  const r2 = await W.runRetentionSweep(env, day);
+  ok(r2.done === true && r2.deferred === 0, 'the next slice finishes it', r2);
+  ok(ids(stored('di@example.com').convs) === 'a2-fresh,a2-stays', 'only the old conversation went; what arrived meanwhile stayed', ids(stored('di@example.com').convs));
+  ok(r2.accounts === counted + 1, 'and the account is counted once, when it was resolved', [counted, r2.accounts]);
+}
+
+section('A team rule is never dropped because a lookup failed (Build 21 audit AMV21-13)');
+{
+  const day = now + 40 * DAY;
+  /* bo chose 365 days; the team says 90. */
+  plant('bo@example.com', { _rev: 80, convs: [conv('b3-120', 120), conv('b3-5', 5)] });
+  const realGet = env.AMV_KV.get;
+  env.AMV_KV.get = async (k) => { if (k === 'userteam:bo@example.com') throw new Error('KV GET failed: 503'); return realGet(k); };
+  let r;
+  try { r = await W.runRetentionSweep(env, day); } finally { env.AMV_KV.get = realGet; }
+  ok(ids(stored('bo@example.com').convs) === 'b3-120,b3-5', 'with the team unreadable, the longer personal period is NOT applied as if there were no team rule', ids(stored('bo@example.com').convs));
+  ok(r.done === false && r.deferred >= 1, 'the member is deferred and the sweep is not complete', r);
+  const r2 = await W.runRetentionSweep(env, day);
+  ok(r2.done === true && ids(stored('bo@example.com').convs) === 'b3-5', 'once it can be read, the team\'s 90 days apply', [r2, ids(stored('bo@example.com').convs)]);
+}
+
+section('The team pass judges a member by the team record it just read (AMV21-13)');
+{
+  const day = now + 60 * DAY;
+  /* cy has no choice of their own: reached only through the team pass. */
+  const owner2 = await account('owner-t@example.com', 'elite');
+  const cy = await account('cy@example.com');
+  await call('/team/create', { name: 'Beta' }, owner2);
+  const inv = (await call('/team/invite', { email: 'cy@example.com', role: 'member' }, owner2)).d;
+  await call('/team/join', { token: inv.inviteToken }, cy);
+  await call('/team/policy', { retentionDays: 30 }, owner2);
+  plant('cy@example.com', { _rev: 5, convs: [conv('c-60', 60), conv('c-2', 2)] });
+  const realGet = env.AMV_KV.get;
+  env.AMV_KV.get = async (k) => { if (k === 'userteam:cy@example.com') throw new Error('KV GET failed: 503'); return realGet(k); };
+  let r;
+  try { r = await W.runRetentionSweep(env, day); } finally { env.AMV_KV.get = realGet; }
+  ok(ids(stored('cy@example.com').convs) === 'c-2', 'a failing membership lookup does not matter: the team\'s 30 days apply', [r, ids(stored('cy@example.com').convs)]);
+}
+
 report();
 done();
