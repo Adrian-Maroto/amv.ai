@@ -2841,9 +2841,22 @@ async function _pgLedger(env, row){
    decimal string - never a float the database would have to round. Seller
    money is whole cents. The database refuses the same things on its own
    (migrations/postgres/0002_money_constraints.sql). */
+/* ONE ZERO, AND IT SAYS WHICH (Build 21 audit AMV21-72). The schema lets a
+   correction be zero so the opening row - "this balance was measured" - can
+   be written when there was nothing to move. Any other zero correction is a
+   row that records nothing, and a writer error could add them without end.
+   Here a zero is accepted only from the opening itself: marked `opening`,
+   reason correction, keyed `opening:<ledger>:` - the key that makes it the
+   only one per balance. The matching database constraint is a schema change
+   and waits for the owner (docs/proposals/0003_one_opening_zero.sql). */
+function _pgIsOpening(row){
+  return !!row && row.opening === true && row.reason === 'correction'
+    && String(row.key || '').indexOf('opening:' + (row.table === 'seller' ? 'seller' : 'credit') + ':') === 0;
+}
 function _pgMoneyAmount(row){
   const a = Number(row.amount);
   if (!Number.isFinite(a) || Math.abs(a) >= 1e9) throw new Error('money_amount_invalid');
+  if (a === 0 && !_pgIsOpening(row)) throw new Error('money_zero_not_opening');
   const cur = String(row.currency || 'USD').toUpperCase();
   if (!/^[A-Z]{3}$/.test(cur)) throw new Error('money_currency_invalid');
   /* Seller money is whole minor units OF ITS CURRENCY (Nov 7 audit DATA-033):
@@ -3214,8 +3227,8 @@ async function _pgBackfillOne(env, sql, phase, keyName, t){
     /* Written even when it is zero: the row is the record that this balance
        was measured, and its key makes it the only one. */
     await _pgLedgerInsert(sql, kind === 'credit'
-      ? { table: 'credit', email: w.email, currency: 'USD', amount, reason: 'correction', key, note: 'subject:' + w.who + ' opening' }
-      : { table: 'seller', email: w.email, currency: 'USD', amount, reason: 'correction', key });
+      ? { table: 'credit', email: w.email, currency: 'USD', amount, reason: 'correction', key, opening: true, note: 'subject:' + w.who + ' opening' }
+      : { table: 'seller', email: w.email, currency: 'USD', amount, reason: 'correction', key, opening: true });
     try { audit(env, 'pg_money_opening', { kind, id: w.who, amount }); } catch(e) { /* logging: it never decides anything */ }
     return 'copied';
   }

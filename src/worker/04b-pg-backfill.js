@@ -293,8 +293,8 @@ async function _pgBackfillOne(env, sql, phase, keyName, t){
     /* Written even when it is zero: the row is the record that this balance
        was measured, and its key makes it the only one. */
     await _pgLedgerInsert(sql, kind === 'credit'
-      ? { table: 'credit', email: w.email, currency: 'USD', amount, reason: 'correction', key, note: 'subject:' + w.who + ' opening' }
-      : { table: 'seller', email: w.email, currency: 'USD', amount, reason: 'correction', key });
+      ? { table: 'credit', email: w.email, currency: 'USD', amount, reason: 'correction', key, opening: true, note: 'subject:' + w.who + ' opening' }
+      : { table: 'seller', email: w.email, currency: 'USD', amount, reason: 'correction', key, opening: true });
     try { audit(env, 'pg_money_opening', { kind, id: w.who, amount }); } catch(e) { /* logging: it never decides anything */ }
     return 'copied';
   }
