@@ -9723,6 +9723,12 @@ function _chatQDrain(cid, stopped){
   _chatQRender();
   sendMsg({ _queued: { text: next, conv: cid } });
 }
+/* The reprimand the local pace check used to write into a chat as an answer
+   (before AMV21-119). Saved chats still hold some; they are not the
+   assistant's words, so they reach neither the model nor a rating. */
+function _isPaceNotice(m){
+  return !!(m && m.r === 'a' && typeof m.c === 'string' && /^\*\*Hold on\.\*\* (Slow down a moment|Too many requests in a few seconds|Hit the per-minute request limit|Daily token cap reached)/.test(m.c));
+}
 async function sendMsg(_opts) {
   _opts = _opts || {};
   const _qd = _opts._queued || null;
@@ -9780,6 +9786,26 @@ async function sendMsg(_opts) {
       }
     }
   }catch(e){}
+  /* THE LOCAL PACE CHECK IS A STATUS, NOT A REPLY (Build 21 audit AMV21-119).
+     It used to run after the box was cleared and wrote "Hold on." into the
+     chat as an assistant answer - so the model read its own reprimand next
+     turn and the typed message was gone. It runs here, before anything is
+     consumed: the text stays in the box (a queued or form message is tried
+     again when the wait is over), the notice says how long, and nothing
+     enters the conversation. */
+  if(!_opts._continueTools){
+    const _g0 = AEGIS.check();
+    if(!_g0.ok){
+      AEGIS.log('ratelimit_block',{reason:_g0.reason});
+      const _secs = (_g0.retryMs != null && _g0.retryMs > 0) ? Math.max(1, Math.ceil(_g0.retryMs/1000)) : null;
+      const _msg = _secs != null
+        ? T('Sending too fast on this device.')+' '+T('Try again in')+' '+_secs+' s. '+((_qd||_given) ? T('It will be sent then.') : T('Your message is still in the box.'))
+        : T(_g0.reason)+' '+T('Your message is still in the box.');
+      if(typeof toast==='function') toast(_msg,'info',Math.min(8000, Math.max(3500, (_g0.retryMs||0)+500)));
+      if((_qd || _given) && _secs != null){ setTimeout(() => { try{ sendMsg(_opts); }catch(e){} }, _g0.retryMs + 50); }
+      return;
+    }
+  }
   /* Sent, so there is nothing left to recover. Cleared before the box is, so a
      failure between the two cannot leave a draft of a message that already
      went. */
@@ -10091,14 +10117,7 @@ async function _callAITurn(msgs, _opts) {
     setMsgs(msgs); _turnEnd(_turnConvId); renderChatMsgs(); return;
   }
   // A tool-continuation is not a new user send - it must not trip the rate gate.
-  const _gate = _opts._continueTools ? {ok:true} : AEGIS.check();
-  if(!_gate.ok){
-    AEGIS.log('ratelimit_block',{reason:_gate.reason});
-    msgs.push({r:'a',c:'**Hold on.** '+_gate.reason});
-    setMsgs(msgs); _turnEnd(_turnConvId); renderChatMsgs();
-    if(typeof toast==='function') toast(_gate.reason,'error',4000);
-    return;
-  }
+  /* The pace check ran before the box was cleared (AMV21-119, above). */
   AEGIS.noteSend();
   // Out-of-usage: the chat stops. Show one quota card with a
   // live reset countdown, lock the composer, and never stack duplicates.
@@ -10350,7 +10369,13 @@ async function _callAITurn(msgs, _opts) {
             if(m.r==='a' && m._toolContent && m._toolResults){
               out.push({ role:'assistant', content:m._toolContent });
               out.push({ role:'user', content:computerWireResults(m._toolResults) });
+            } else if(_isPaceNotice(m)){
+              /* An old "Hold on." written by the local pace check is not
+                 something the assistant said (AMV21-119): it stays out. */
+              return;
             } else {
+              const _prev = out[out.length-1];
+              if(m.r==='u' && _prev && _prev.role==='user' && typeof _prev.content==='string' && typeof m.c==='string'){ _prev.content += '\n\n' + m.c; return; }
               out.push({ role:m.r==='u'?'user':'assistant', content:m.c });
             }
           });
@@ -12484,7 +12509,7 @@ function renderChatMsgs() {
        the reply is unchanged and nothing pretends to identify it. */
     const mdlLabel=!isU&&m.model&&_engLabel?'<span class="msg-engine" title="'+escH(m._engineWhy||'')+'">'+escH(_engLabel)+' Model'+
       (m._engineWhy?'<span class="msg-engine-why">'+escH(m._engineWhy)+'</span>':'')+'</span>':'';
-        const actions=(!isU && (m._error||m._retrying||m._quota))? '' : (isU?
+        const actions=(!isU && (m._error||m._retrying||m._quota||_isPaceNotice(m)))? '' : (isU?
       '<div class="macts mact-bar">'+
         '<button class="mact" data-action="edit" data-idx="'+i+'" title="Edit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>'+
         '<button class="mact" data-action="copy-u" data-idx="'+i+'" title="Copy"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>'+
