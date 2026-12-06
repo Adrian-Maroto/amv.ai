@@ -18,7 +18,13 @@
 
    It costs model credit (one short answer per case per engine), which is why
    it is a command and not a stage of the gate. The key is read from the
-   environment only - a key on a command line is in the shell's history. */
+   environment only - a key on a command line is in the shell's history.
+
+     AMV_API_KEY=... node tools/evals.mjs --through-chat
+
+   --through-chat (Build 21 audit AMV21-50) runs the same cases through the
+   real chat page - its instructions, tools, continuation and renderer - and
+   grades the raw answer and what was drawn. See tools/evals-chat.mjs. */
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
@@ -108,6 +114,17 @@ async function main() {
   const cases = JSON.parse(readFileSync(CASES, 'utf8')).cases || [];
   if (!cases.length) { console.error('No cases in ' + CASES); process.exit(2); }
   console.log('AMV evals - ' + cases.length + ' cases against ' + API);
+  if (args.includes('--through-chat')) {
+    const { runThroughChat } = await import('./evals-chat.mjs');
+    const { bootApp } = await import('../tests/lib/harness.mjs');
+    const app = await bootApp({ tab: 'chat', user: { name: 'Evals', email: 'evals@amv.local', ini: 'E' } });
+    await app.page.evaluate(([base, key]) => { AMV_API.base = base; AMV_API.token = key; }, [API, KEY]);
+    const r = await runThroughChat(app.page, cases, grade, (l) => console.log(l));
+    await app.close();
+    const ok = r.filter(x => x.pass).length;
+    console.log('\nthrough the chat: ' + ok + ' of ' + r.length);
+    process.exit(ok / r.length < MIN ? 1 : 0);
+  }
   const a = await run(ENGINE, cases);
   const rate = a.filter(r => r.pass).length / a.length;
   console.log('\n' + ENGINE + ': ' + a.filter(r => r.pass).length + ' of ' + a.length + ' (' + Math.round(rate * 100) + '%)');
