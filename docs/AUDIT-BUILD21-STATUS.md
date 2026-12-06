@@ -50,8 +50,8 @@ byte-identical to the supplied Build21-source except docs/COVERAGE.md.
 | AMV21-32 | P3 | Tasks interface | A late exception can paint an error for a country the person has left | Open |  |
 | AMV21-33 | P3 | Localization | Eight published language packs omit the same 14 interface strings | Open |  |
 | AMV21-34 | P2 | Responsive layout | The incoming Handoff action row spills past a 320-pixel viewport | Open |  |
-| AMV21-35 | P1 | Main Chat · intent | A question or an explicit refusal can trigger Build | Open |  |
-| AMV21-36 | P1 | Main Chat · Build | A cold Build transfer acknowledges work without starting it | Open |  |
+| AMV21-35 | P1 | Main Chat · intent | A question or an explicit refusal can trigger Build | Fixed and verified | tests/e2e/a-question-about-building-is-answered (10/10): both prompts answered in the thread; a build request reaches the model with build_app (preview in thread, Open in Dev on the card). Old router fails 8 checks. The same question/prohibition guard now protects the actions-across-apps shortcut |
+| AMV21-36 | P1 | Main Chat · Build | A cold Build transfer acknowledges work without starting it | Fixed and verified | The Chat-to-Build transfer that dropped the brief is removed; building happens through build_app in the thread and the artifact card opens Build with the file passed directly (no dependence on the editor having mounted). Same suite |
 | AMV21-37 | P2 | Main Chat · routing | Auto loses instructions embedded in an attachment turn | Open |  |
 | AMV21-38 | P1 | Models · reading and sources | Partner translation can discard a PDF and the native web tools | Open |  |
 | AMV21-39 | P1 | Main Chat · conversation ownership | A tool continuation can resume the conversation currently on screen | Fixed and verified | tests/e2e/a-turn-keeps-its-own-conversation (17/17); mutation: follow-up without its chat fails 4 checks |

@@ -9256,15 +9256,13 @@ async function _routeChatIntent(txt){
      AMV is chat, Crew and Build now. A router that offered to make a picture
      and then had nowhere to send anybody would be worse than not offering. */
 
-  // 1) APP / CODE / WEBSITE - build it in the Dev sandbox
-  if(/\b(build|make|create|code|develop|write)\b[^.!?]{0,40}\b(app|application|website|web ?app|web ?site|landing page|game|tool|component|dashboard|calculator|clone|script|program|api|bot)\b/i.test(txt)){
-    const m=pushUser();
-    m.push({r:'a',c:'This is a build - taking you to **Dev**, where I\u2019ll write it, run it in a live sandbox, and show you the result and the code. You can keep iterating there in plain English.',model:S.model});
-    setMsgs(m); renderChatMsgs(); renderHist();
-    setTab('dev');
-    try{ const dm=$('dev-msg'); if(dm){ dm.value=txt; if(typeof _devSend==='function') _devSend(); } }catch(e){}
-    return true;
-  }
+  /* 1) APP / CODE / WEBSITE - deliberately NOT handled here any more (Build 21
+     audit AMV21-35, AMV21-36). A phrase match sent "How do I build a website?"
+     and "Do not build an app. Explain the tradeoffs." to Build with a promise
+     of a live result - before the model ever saw the question - and the
+     brief was then dropped if Build's editor had not mounted yet. Chat has
+     build_app: the model builds in the thread when it is asked to build, and
+     answers when it is asked a question. Build stays one tap away. */
 
   /* 4) SCHEDULED / RECURRING / BACKGROUND
      Deliberately NOT handled here any more - it falls through to the model,
@@ -9291,7 +9289,13 @@ async function _routeChatIntent(txt){
   const multiStep = /\b(and then|then|after that|,)\b/i.test(txt) &&
     /\b(email|send|save|download|write|create|analyz|research|summariz|compile|export|publish|post|schedule)\b/i.test(txt);
   const clearlyAgentic = /\b(analyze|research|compile|gather|organize|plan)\b[^.!?]{0,60}\b(and|then)\b[^.!?]{0,40}\b(email|send|save|report|summary|write|export)\b/i.test(txt);
-  if((multiStep && txt.length>40) || clearlyAgentic){
+  /* A question, or an instruction NOT to do something, is answered - never
+     run. The same phrase match that sent questions to Build would otherwise
+     start actions across someone's apps because they asked about them. */
+  const asking = /\?\s*$/.test(txt.trim())
+    || /^\s*(how|what|why|when|where|who|which|can|could|should|would|is|are|do|does|did|will)\b/i.test(txt)
+    || /\b(don'?t|do not|never|without|no need to|not)\b/i.test(txt);
+  if(!asking && ((multiStep && txt.length>40) || clearlyAgentic)){
     if(typeof runAutonomousTask==='function'){ await runAutonomousTask(txt); return true; }
   }
 
