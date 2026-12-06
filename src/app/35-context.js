@@ -318,7 +318,6 @@ function _ctxBriefBlock(conv){
   const v = _ctxVerified(conv, (conv && conv.msgs) || []);
   return _ctxBriefText(v.summary);
 }
-try{ window._ctxBriefBlock=_ctxBriefBlock; }catch(e){}
 
 /* TURNS THAT MUST LEAVE THE REQUEST BEFORE THEY COULD BE SUMMARISED
    (AMV21-101). They are not dropped without a word: the start of each goes

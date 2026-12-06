@@ -535,8 +535,22 @@ async function _tkLoad(cc, key){
     if(list.length && !_tkMeasured) _tkMeasure(cc, key);
     const sub = $('tk2-sub');
     /* No grand total (the owner: "don't write 5000"): the line is only for
-       the two things worth saying - still loading, or nothing here. */
-    if(sub){ sub.hidden = !!list.length; sub.innerHTML = list.length ? '' : escH(cc ? T('AMV has no tasks for this country yet.') : T('Choose your country to see its tasks.')); }
+       the things worth saying. A download that failed is NOT "no tasks for
+       this country" (Build 21 audit AMV21-21): it says so and offers to try
+       again, for this country, in the language on screen. A country AMV has
+       no catalogue for says that, plainly (AMV21-20). */
+    const why = (!d && cc && window.ccLoadFailure) ? window.ccLoadFailure(cc) : null;
+    if(sub){
+      sub.hidden = !!list.length;
+      if(list.length) sub.innerHTML = '';
+      else if(why === 'unavailable'){
+        sub.innerHTML = escH(T('The tasks for this country could not load just now. This is not the same as no tasks.'))
+          + ' <button type="button" class="btn bs" id="tk2-retry">' + escH(T('Try again')) + '</button>';
+        on($('tk2-retry'), 'click', () => { _tkAnswered = ''; sub.textContent = T('Loading…'); _tkLoad(cc, key); });
+      }
+      else if(why === 'missing') sub.innerHTML = escH(T('AMV does not have a task catalogue for this country yet. You can still type any task in chat.'));
+      else sub.innerHTML = escH(cc ? T('AMV has no tasks for this country yet.') : T('Choose your country to see its tasks.'));
+    }
     _tkPaint();
   }catch(e){
     _tkAnswered = key; try{ _tkPaint(); }catch(_){}

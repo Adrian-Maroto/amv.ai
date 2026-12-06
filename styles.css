@@ -18486,3 +18486,19 @@ input{text-overflow:ellipsis}
 .pvw-data-scroll{max-height:min(60vh,520px);overflow:auto;border-radius:var(--r-sm)}
 .pvw-data-scroll:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .pvw-data-count{margin-top:var(--sp-2);font-size:var(--t-sm);color:var(--mu)}
+
+/* LAYER A436 - old sessions a password reset could not end (Build 21 audit
+   AMV21-14): a notice that stays, with its one action, until it succeeds. */
+.amv-sop{position:fixed;left:50%;bottom:var(--sp-5);transform:translateX(-50%);z-index:9000;
+  width:min(560px,calc(100vw - 32px));display:flex;flex-direction:column;gap:var(--sp-3);
+  padding:var(--sp-4);border-radius:var(--r-lg);background:var(--s2);color:var(--tx);
+  border:1px solid color-mix(in srgb,var(--gold) 45%,var(--bd));box-shadow:var(--sh-lg);font-size:var(--t-base);line-height:1.5}
+.amv-sop-t b{display:block;margin-bottom:var(--sp-1);color:var(--gold)}
+.amv-sop-a{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap}
+.amv-sop-say{color:var(--mu);font-size:var(--t-sm)}
+
+/* LAYER A437 - a country's own list that could not load, or that AMV does not
+   have, is said above the rest (Build 21 audit AMV21-20, 21). */
+.int-cc-note{margin:0 0 var(--sp-4);padding:var(--sp-3) var(--sp-4);border-radius:var(--r-md);
+  background:var(--s2);border:1px solid var(--bd);color:var(--mu);font-size:var(--t-sm);
+  display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap}

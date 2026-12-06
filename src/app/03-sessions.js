@@ -1214,6 +1214,10 @@ async function _forgotSave(){
     /* The reset code proved this device; it is trusted, so the sign-in below
        needs the new password only. */
     try{ if(cd && cd.deviceToken) _devTokSet(_RESET.email, cd.deviceToken); }catch(e){}
+    /* Old sessions the server could not end (Build 21 audit AMV21-14): kept
+       as a notice that stays until Sign out everywhere succeeds. */
+    const _sopPending = !!(cd && cd.sessionsRevoked === false);
+    if(_sopPending){ try{ _signoutPendingSet(_RESET.email); }catch(e){} }
     // Straight into the account - don't make them retype what they just set.
     //
     // NOTE: AMV_API._fetch returns the raw Response, NOT parsed JSON. This code
@@ -1245,13 +1249,16 @@ async function _forgotSave(){
         closeOvr();
         _completeIntroLogin({ name:nm, email:_RESET.email,
                               ini:String(nm)[0].toUpperCase(), provider:'email' });
-        if(typeof toast==='function') toast('Password updated - you\u2019re signed in.','success',4000);
+        if(_sopPending){ try{ _signoutPendingShow(); }catch(e){} }
+        else if(typeof toast==='function') toast(T('Password updated - you\u2019re signed in. Every other device was signed out.'),'success',4000);
         return;
       }
     }catch(e){ /* fall through to the sign-in screen below */ }
     closeOvr();
     try{ openAuth('login'); }catch(e){}
-    showAuthErr('Password updated. Sign in with your new password.','ok');
+    showAuthErr(_sopPending
+      ? T('Password updated, but devices that were already signed in could not be signed out yet. Sign in, and AMV will offer Sign out everywhere.')
+      : T('Password updated. Sign in with your new password.'), _sopPending ? 'err' : 'ok');
   }catch(e){
     if(btn){ btn.disabled=false; btn.textContent='Set new password'; }
     _forgotMsg(e.message, 'err');

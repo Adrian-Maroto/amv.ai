@@ -1648,6 +1648,12 @@ function _cjCountryBtnHTML(){
 function _cjNoteText(){
   try{
     const cc = _cwCountryGuess(), row = _cwCountryRow(cc);
+    /* The country's own catalogue (Build 21 audit AMV21-20, 21): a file that
+       could not load is said, and is asked for again the next time Crew
+       draws; a country AMV has no file for is said as that. */
+    const why = (cc && _cjTried[cc] && window.ccLoadFailure) ? window.ccLoadFailure(cc) : null;
+    if(row && why === 'unavailable'){ delete _cjAsked[cc]; return _cwSayPlace('The jobs written for {country} could not load just now - everything else is below. Open Crew again to retry.', row[1]); }
+    if(row && why === 'missing') return _cwSayPlace('AMV does not have a list of jobs written for {country} yet - everything else is below, and you can type any job in the box.', row[1]);
     if(!row || _cwLocalState[cc] !== 'offline' || !(window.AMV_API && AMV_API.live)) return '';
     return _cwSayPlace('The jobs written for {country} are on AMV’s servers, which cannot be reached right now - everything else is below.', row[1]);
   }catch(e){ return ''; }

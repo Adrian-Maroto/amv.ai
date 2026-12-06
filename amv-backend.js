@@ -18836,6 +18836,11 @@ const BACKUP_PREFIXES = [
      does not, and a restore that dropped it would silently reset the ranking
      to "not enough data yet" with no way back. */
   'stats:',     // aggregate counts only, and unrecoverable if lost
+  /* A month whose figures were partly kept on the older path because the
+     atomic counter could not take them (07-atomic-counters.js, Build 21 audit
+     AMV21-05). One flag per month, no person in it. Restored without it, a
+     month that is missing costs would read as complete. */
+  'econlegacy:',
   /* SEVENTEEN MORE, FOUND THE SAME WAY AND MISSED FOR ONE REASON.
 
      The check that produced the four above derives the record kinds from
@@ -20645,6 +20650,8 @@ async function resetPage(request, env){
            border:1px solid rgba(248,81,73,.3)}
   .msg.ok{display:block;background:rgba(63,185,80,.12);color:#3fb950;
           border:1px solid rgba(63,185,80,.3)}
+  .msg.warn{display:block;background:rgba(210,153,34,.12);color:#e3b341;
+          border:1px solid rgba(210,153,34,.35)}
   a{color:#4c8dff;text-decoration:none;font-size:13.5px}
   .foot{text-align:center;margin-top:18px}
 </style></head>
@@ -20691,8 +20698,20 @@ async function resetPage(request, env){
       var d = await r.json();
       if (!r.ok || d.error) throw new Error(d.error || 'Could not reset the password.');
       form.style.display = 'none';
-      show('Password updated. You can sign in with your new password now.', 'ok');
-      if (APP) setTimeout(function(){ location.href = APP; }, 2200);
+      /* THREE OUTCOMES, SAID AS THREE (Build 21 audit AMV21-14). The server
+         says whether sessions that were already signed in were ended. When
+         they were not, that is the thing this person most needs to know, so
+         the message stays on screen - no automatic redirect past it - and the
+         app is opened with the follow-up waiting for them there. */
+      if (d.sessionsRevoked === false) {
+        show((d.note || 'Your password was changed, but devices that were already signed in could not be signed out yet.')
+          + ' Sign in to AMV with your new password and choose "Sign out everywhere" - AMV will remind you there.', 'warn');
+        var foot = document.querySelector('.foot a');
+        if (foot && APP) { foot.href = APP + '#signout-pending'; foot.textContent = 'Continue to AMV'; }
+      } else {
+        show('Password updated. Every device that was signed in has been signed out. You can sign in with your new password now.', 'ok');
+        if (APP) setTimeout(function(){ location.href = APP; }, 2200);
+      }
     } catch (e) {
       show(e.message, 'err');
       btn.disabled = false; btn.textContent = 'Set new password';

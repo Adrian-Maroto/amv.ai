@@ -124,6 +124,11 @@ const BACKUP_PREFIXES = [
      does not, and a restore that dropped it would silently reset the ranking
      to "not enough data yet" with no way back. */
   'stats:',     // aggregate counts only, and unrecoverable if lost
+  /* A month whose figures were partly kept on the older path because the
+     atomic counter could not take them (07-atomic-counters.js, Build 21 audit
+     AMV21-05). One flag per month, no person in it. Restored without it, a
+     month that is missing costs would read as complete. */
+  'econlegacy:',
   /* SEVENTEEN MORE, FOUND THE SAME WAY AND MISSED FOR ONE REASON.
 
      The check that produced the four above derives the record kinds from

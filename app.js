@@ -6012,6 +6012,10 @@ async function _forgotSave(){
     /* The reset code proved this device; it is trusted, so the sign-in below
        needs the new password only. */
     try{ if(cd && cd.deviceToken) _devTokSet(_RESET.email, cd.deviceToken); }catch(e){}
+    /* Old sessions the server could not end (Build 21 audit AMV21-14): kept
+       as a notice that stays until Sign out everywhere succeeds. */
+    const _sopPending = !!(cd && cd.sessionsRevoked === false);
+    if(_sopPending){ try{ _signoutPendingSet(_RESET.email); }catch(e){} }
     // Straight into the account - don't make them retype what they just set.
     //
     // NOTE: AMV_API._fetch returns the raw Response, NOT parsed JSON. This code
@@ -6043,13 +6047,16 @@ async function _forgotSave(){
         closeOvr();
         _completeIntroLogin({ name:nm, email:_RESET.email,
                               ini:String(nm)[0].toUpperCase(), provider:'email' });
-        if(typeof toast==='function') toast('Password updated - you\u2019re signed in.','success',4000);
+        if(_sopPending){ try{ _signoutPendingShow(); }catch(e){} }
+        else if(typeof toast==='function') toast(T('Password updated - you\u2019re signed in. Every other device was signed out.'),'success',4000);
         return;
       }
     }catch(e){ /* fall through to the sign-in screen below */ }
     closeOvr();
     try{ openAuth('login'); }catch(e){}
-    showAuthErr('Password updated. Sign in with your new password.','ok');
+    showAuthErr(_sopPending
+      ? T('Password updated, but devices that were already signed in could not be signed out yet. Sign in, and AMV will offer Sign out everywhere.')
+      : T('Password updated. Sign in with your new password.'), _sopPending ? 'err' : 'ok');
   }catch(e){
     if(btn){ btn.disabled=false; btn.textContent='Set new password'; }
     _forgotMsg(e.message, 'err');
@@ -32653,6 +32660,7 @@ function _completeIntroLogin(acct){
   try{ _loadSessions(); }catch(e){}
   try{ S.memory = load('amv_memory') || []; }catch(e){ S.memory=[]; }
   accCk();
+  try{ _signoutPendingShow(); }catch(e){}
   const ck=document.getElementById('ck'); if(ck)ck.remove();
   const uc=loadUserConvs(acct.email);
   if(uc&&uc.length){S.convs=uc;S.cur=_openingChatId(S.convs);}
@@ -44319,6 +44327,7 @@ function _actSignOutEverywhere(sayId){
       return;
     }
     try{ toast('Signed out of all devices','success',3000); }catch(e){}
+    _signoutPendingClear();
     signOut();
   };
   /* Same correction as the other two: the return value decides, and the
@@ -44334,6 +44343,56 @@ function _actSignOutEverywhere(sayId){
   }catch(e){}
 }
 try{ window._renderActivityBlock = _renderActivityBlock; window._actSignOutEverywhere = _actSignOutEverywhere; }catch(e){}
+
+/* OLD SESSIONS THAT A PASSWORD RESET COULD NOT END (Build 21 audit
+   AMV21-14). The server answers a reset with `sessionsRevoked`; when it is
+   false, devices that were signed in before may still be. Both reset paths
+   used to show their own "Password updated" and move on. Now the fact is
+   kept on this device (`amv_signout_pending`, for that address) and shown as
+   a notice with a working Sign out everywhere until that succeeds - it
+   survives navigation and reloads, because a toast is gone before somebody
+   securing their account has read it. The hosted reset page hands it over
+   with #signout-pending. */
+const _SOP_KEY = 'amv_signout_pending';
+function _signoutPendingSet(email){
+  try{ localStorage.setItem(_SOP_KEY, JSON.stringify({ email: String(email||'').toLowerCase(), at: Date.now() })); }catch(e){}
+  _signoutPendingShow();
+}
+function _signoutPendingClear(){
+  try{ localStorage.removeItem(_SOP_KEY); }catch(e){}
+  const n = document.getElementById('amv-sop'); if(n) n.remove();
+}
+function _signoutPendingFor(){
+  let rec = null; try{ rec = JSON.parse(localStorage.getItem(_SOP_KEY) || 'null'); }catch(e){ rec = null; }
+  if(!rec) return null;
+  const me = (typeof S!=='undefined' && S && S.user && String(S.user.email||'').toLowerCase()) || '';
+  if(!me) return null;
+  /* Handed over from the hosted page, the address is not known: it belongs
+     to whoever signs in next on this device. */
+  if(!rec.email){ rec.email = me; try{ localStorage.setItem(_SOP_KEY, JSON.stringify(rec)); }catch(e){} }
+  return rec.email === me ? rec : null;
+}
+function _signoutPendingShow(){
+  const rec = _signoutPendingFor();
+  const old = document.getElementById('amv-sop');
+  if(!rec){ if(old) old.remove(); return; }
+  if(old) return;
+  const n = document.createElement('div');
+  n.id = 'amv-sop'; n.className = 'amv-sop'; n.setAttribute('role','alert');
+  n.innerHTML = '<div class="amv-sop-t"><b>'+escH(T('Your password was changed, but devices that were already signed in may still be signed in.'))+'</b> '
+    + escH(T('AMV could not sign them out at the time. Sign out everywhere to end them - this device will be signed out too.'))+'</div>'
+    + '<div class="amv-sop-a"><button type="button" class="btn bp" id="amv-sop-go">'+escH(T('Sign out everywhere'))+'</button>'
+    + '<span id="amv-sop-say" class="amv-sop-say" aria-live="polite"></span></div>';
+  document.body.appendChild(n);
+  const go = document.getElementById('amv-sop-go');
+  if(go) go.addEventListener('click', ()=>{
+    if(!(window.AMV_API && AMV_API.live)){ const say = document.getElementById('amv-sop-say'); if(say) say.textContent = T('Not connected to the AMV backend just now, so nothing was signed out. Try again when you are back online.'); return; }
+    _actSignOutEverywhere('amv-sop-say');
+  });
+}
+try{ if(/^#signout-pending$/.test(location.hash||'')){ _signoutPendingSet(''); history.replaceState(null, '', location.pathname + location.search); } }catch(e){}
+try{ setTimeout(_signoutPendingShow, 0); }catch(e){}
+try{ window._signoutPendingSet = _signoutPendingSet; window._signoutPendingShow = _signoutPendingShow; }catch(e){}
 /* ============================================================
    AMV-083  WHILE YOU WERE AWAY.
 
@@ -46692,7 +46751,6 @@ function _ctxBriefBlock(conv){
   const v = _ctxVerified(conv, (conv && conv.msgs) || []);
   return _ctxBriefText(v.summary);
 }
-try{ window._ctxBriefBlock=_ctxBriefBlock; }catch(e){}
 
 /* TURNS THAT MUST LEAVE THE REQUEST BEFORE THEY COULD BE SUMMARISED
    (AMV21-101). They are not dropped without a word: the start of each goes

@@ -188,6 +188,12 @@ section('Translating twice does not translate twice');
     _translateUI(); await settle(400, 4000);
 
     const nodes = _collectI18nNodes((document.getElementById('set-modal') || document.getElementById('vc')));
+    /* English LEFT ON SCREEN is a string AMV's code ships (Build 21 audit
+       AMV21-03: only those are AMV's words) shown as it was written. A node
+       already rendered in Spanish through the dictionary is not English just
+       because the pipeline never had to touch it - counting it as such is what
+       made the old pass re-send Spanish text to the model to be "translated". */
+    const catalog = await _i18nCatalogText();
     let eng = 0, tot = 0; const left = [];
     for (const it of nodes) {
       if (it.type !== 'text') continue;
@@ -202,7 +208,9 @@ section('Translating twice does not translate twice');
          replacement remembered, so a node carrying one that differs from what
          is on screen has genuinely been translated. */
       const src = it.node._i18nSrc;
-      if (src == null || String(src).trim() === v) { eng++; if (left.length < 12) left.push(v.slice(0, 60)); }
+      const replaced = src != null && String(src).trim() !== v;
+      const shippedEnglish = !!catalog && catalog.indexOf(v) >= 0;
+      if (!replaced && shippedEnglish) { eng++; if (left.length < 12) left.push(v.slice(0, 60)); }
     }
     return { first, total: batches, tot, eng, left, settled };
   });
