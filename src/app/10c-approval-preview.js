@@ -96,6 +96,19 @@ function _apvTimeline(a){
       <div class="pvw-tl-txt">${escH(e.text||'')}</div></div></li>`).join('')}</ol></div>`;
 }
 
+/* NO STATUS IS NOT "WORKING" (Build 21 audit AMV21-90). An agent with no
+   reported status was drawn as working, in the active style. Only a status
+   that says work is under way earns that; a missing one is "Status
+   unavailable", neutral, with the time of its last event when there is one. */
+function _apvAgentStatus(c){
+  const st = String((c && c.status) || '').toLowerCase();
+  const last = c && (c.lastAt || c.at) ? ' · ' + T('last seen {0}').replace('{0}', _apvAgo(c.lastAt || c.at)) : '';
+  if(st === 'done') return '<span class="pvw-agent-st done">' + escH(T('Done')) + '</span>';
+  if(st === 'blocked') return '<span class="pvw-agent-st blocked">' + escH(T('Blocked')) + '</span>';
+  if(st === 'working' || st === 'running' || st === 'active') return '<span class="pvw-agent-st active">' + escH(T('Working')) + escH(last) + '</span>';
+  if(st) return '<span class="pvw-agent-st unknown">' + escH(String(c.status).slice(0, 40)) + escH(last) + '</span>';
+  return '<span class="pvw-agent-st unknown">' + escH(T('Status unavailable')) + escH(last) + '</span>';
+}
 /* ---- the Crew: restrained identity (initials + role + status dot) ---- */
 function _apvCrew(a){
   const crew=a.crew||[];
@@ -106,7 +119,7 @@ function _apvCrew(a){
       <span class="pvw-agent-mk m${i%5}">${escH(ini(c.name||c.role))}</span>
       <div class="pvw-agent-b"><div class="pvw-agent-role">${escH(c.role||c.name||'Agent')}</div>
         <div class="pvw-agent-resp">${escH(c.resp||'')}</div></div>
-      <span class="pvw-agent-st ${c.status==='done'?'done':c.status==='blocked'?'blocked':'active'}">${escH(c.status==='done'?'Done':c.status==='blocked'?'Blocked':c.status||'Working')}</span>
+      ${_apvAgentStatus(c)}
     </div>`).join('')}</div></div>`;
 }
 

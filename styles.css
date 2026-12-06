@@ -18574,3 +18574,7 @@ button.ait-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 /* LAYER A450 - the bell says when older updates are left out (Build 21 audit AMV21-88). */
 .ntf-more{margin:var(--sp-2) var(--sp-3);font-size:var(--t-xs);color:var(--mu)}
+
+/* LAYER A451 - an agent with no reported status is neutral, not "working"
+   (Build 21 audit AMV21-90). */
+.pvw-agent-st.unknown{color:var(--mu);background:var(--s3)}
