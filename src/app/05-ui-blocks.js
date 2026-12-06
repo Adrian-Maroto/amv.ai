@@ -926,6 +926,8 @@ async function sendMsg(_opts) {
     return;
   }
   const txt = _opts._continueTools ? '' : ta.value.trim();
+  /* A task picked on the Tasks screen is counted when it is sent (AMV21-56). */
+  try{ if(txt && window._tkOnSend) window._tkOnSend(txt); }catch(e){}
   const att = (_opts._continueTools || _qd) ? null : S.att;
   /* A new request: a shopping trip approved for the last one ends here
      (shopping.js, build 16 audit AG-04). Continuing a tool round is the same

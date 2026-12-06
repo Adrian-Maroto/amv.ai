@@ -357,14 +357,31 @@ function _tkSlug(t){
 }
 /* Counted when a signed-in person starts it - once per task per country,
    decided by the server. Fire and forget: a count is never in the way. */
+/* COUNTED WHEN IT IS SENT, NOT WHEN IT IS PICKED (Build 21 audit AMV21-56).
+   Pressing a task only fills the composer of a fresh chat; somebody can read
+   it and leave. The press is remembered (`_tkPending`: which task, which
+   country, which chat); the count is made only when a message is actually
+   sent from that chat (`_tkOnSend`, called by sendMsg). So the ranking is
+   "tasks people here sent", and says so. */
+let _tkPending = null;
 function _tkCountStart(key){
   try{
     if(!(window.AMV_API && AMV_API.live && AMV_API.hasSession)) return;
     const t = _tkList.find(x => x.id === key); const cc = String(_tkCc).split('|')[0];
     if(!t || !t.lead || !cc) return;
-    AMV_API._fetch('/v1/tasks/used', { method:'POST', body: JSON.stringify({ task: _tkSlug(t), country: cc }) }).catch(() => {});
+    _tkPending = { slug: _tkSlug(t), cc, conv: null, at: Date.now() };
   }catch(e){ /* a count, never a reason to stop a task */ }
 }
+function _tkOnSend(text){
+  try{
+    const p = _tkPending; if(!p || !String(text || '').trim()) return;
+    _tkPending = null;
+    if(p.conv && typeof S !== 'undefined' && S.cur !== p.conv) return;     // sent somewhere else
+    if(Date.now() - p.at > 6 * 3600 * 1000) return;                         // picked long ago
+    AMV_API._fetch('/v1/tasks/used', { method:'POST', body: JSON.stringify({ task: p.slug, country: p.cc }) }).catch(() => {});
+  }catch(e){ /* a count, never a reason to stop a send */ }
+}
+try{ window._tkOnSend = _tkOnSend; }catch(e){}
 /* WHAT PEOPLE HERE START MOST, once enough people are behind it (the server's
    floors). Measured tasks lead each section and Popular, most-started first;
    the rest keep their order. Until then nothing moves. */
@@ -375,7 +392,15 @@ async function _tkMeasure(cc, key){
   if(key !== _tkCc || !d || !d.enough || !d.counts) return;
   const n = (t) => (d.counts[_tkSlug(t)] | 0);
   const lead = (list) => list.map((t, i) => [t, i]).sort((a, b) => (n(b[0]) - n(a[0])) || (a[1] - b[1])).map(z => z[0]);
-  _tkList = lead(_tkList); _tkPop = lead(_tkPop.length ? _tkPop : _tkList.slice(0, TK_POPULAR_N));
+  /* THE POOL FIRST, THEN THE TOP (Build 21 audit AMV21-55). Popular used to
+     re-sort only its own seed list, so a task people here send most could
+     never enter it. Now the pool is the seed plus every measured task in the
+     country's list; it is ranked by the measurement (seed order, then list
+     order, break ties) and the first N are Popular. */
+  const seed = _tkPop.length ? _tkPop : _tkList.slice(0, TK_POPULAR_N);
+  const seen = new Set(seed.map(t => t.id));
+  const pool = seed.concat(_tkList.filter(t => !seen.has(t.id) && n(t) > 0));
+  _tkList = lead(_tkList); _tkPop = lead(pool).slice(0, seed.length || TK_POPULAR_N);
   _tkMeasured = true;
   _tkPaint();
 }
@@ -389,6 +414,7 @@ function launchTask(key){
      the middle of it. openFreshChat is the sidebar's New chat: it starts one,
      or uses the empty one already open rather than stacking blanks. */
   openFreshChat();
+  try{ if(_tkPending && !_tkPending.conv) _tkPending.conv = S.cur; }catch(e){}
   setTimeout(()=>{
     const ta=$('mta');
     if(ta){
@@ -434,7 +460,7 @@ function _tkListHTML(){
   if(words.length || _tkC !== 'all'){
     const rows = (_tkC === 'popular' ? (_tkPop.length ? _tkPop : _tkList.slice(0, TK_POPULAR_N)) : _tkList).filter(t => (_tkC === 'all' || _tkC === 'popular' || _tkCatOf(t) === _tkC) && hit(t));
     if(!rows.length) return `<div class="cj-empty">${escH(T('No ready-made task for that. Ask AMV in your own words instead.'))} <button class="cj-link" id="tk-none-go">${escH(T('Ask in chat'))} →</button></div>`;
-    const note = _tkC === 'popular' ? (_tkMeasured ? T('First, what people here start most on AMV; then what they visit most.') : (() => { try{ return window.ccPopularNote(String(_tkCc).split('|')[0]); }catch(e){ return ''; } })()) : '';
+    const note = _tkC === 'popular' ? (_tkMeasured ? T('First, the tasks people here sent most on AMV; then what they visit most.') : (() => { try{ return window.ccPopularNote(String(_tkCc).split('|')[0]); }catch(e){ return ''; } })()) : '';
     return (note ? `<p class="cc-measure">${escH(note)}</p>` : '') + `<div class="tk2-list">${rows.slice(0, _tkN).map(_tkRow).join('')}</div>`
       + (rows.length > _tkN ? `<div class="cj-more-w"><button class="btn bs" id="tk-more">${escH(T('Show more'))} <span class="cj-n">${(rows.length - _tkN).toLocaleString()}</span></button></div>` : '');
   }
