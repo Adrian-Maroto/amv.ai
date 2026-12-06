@@ -1710,8 +1710,12 @@ function _crewNowHTML(){
   const rows = [];
   st.active.forEach(t => rows.push({ k: t.status === 'running' ? 'run' : 'wait', t: t.title || t.type || T('Task'),
     s: t.status === 'running' ? T('Running') : T('Queued'), p: t.status === 'running' ? (+t.progress || 0) : null }));
+  /* DUE IS NOT STARTED (Build 21 audit AMV21-81). A job due within the
+     minute was drawn as running, with "Starting", though nothing had picked
+     it up - the schedule was the only evidence. It is listed as due, in the
+     waiting style, until a run is actually reported (the results below). */
   st.server.filter(x => live(x) && !x.waiting && x.next && x.next <= now + 60e3)
-    .forEach(x => rows.push({ k: 'run', t: goal(x), s: T('Starting - AMV’s servers pick it up within a minute'), p: 0 }));
+    .forEach(x => rows.push({ k: 'wait', t: goal(x), s: T('Due {0} · not started yet').replace('{0}', _crewAgo(x.next, true)) }));
   const OUT = { emailed: ['done', 'Done · sent to your email'], 'in-app': ['done', 'Done'], waiting: ['wait', 'Ready for your approval'],
     failed: ['fail', 'Failed'], needs_access: ['fail', 'Needs a connection'], suggested: ['done', 'Suggestion ready'] };
   res.filter(r => r && +r.at > now - 864e5).sort((a, b) => b.at - a.at).slice(0, 3).forEach(r => {

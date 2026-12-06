@@ -97,7 +97,7 @@ byte-identical to the supplied Build21-source except docs/COVERAGE.md.
 | AMV21-78 | P2 | Chat · progress and prose | Starting the answer hides the active tool indicator | Open |  |
 | AMV21-79 | P2 | Chat · tool progress | Chat announces execution at the proposal stage | Open |  |
 | AMV21-80 | P2 | Chat to Crew · research watch | The watch opened from a report loses its topic | Open |  |
-| AMV21-81 | P1 | Crew · running now | A due time can make an unclaimed job look started | Open |  |
+| AMV21-81 | P1 | Crew · running now | A due time can make an unclaimed job look started | Fixed and verified | A server job due within the minute is listed as "Due {when} · not started yet" in the waiting style (17 languages), never as running; only reported runs and the page's own running tasks use the running style. `tests/e2e/crew-shows-what-is-running` (12): the assertion that encoded the old behaviour now asserts due, not started. Old code: fails. The server has no claimed-run field to show "started" from; when it does, that is the evidence to use. |
 | AMV21-82 | P2 | Crew · outcomes | Both Crew views default an unfamiliar outcome to success | Open |  |
 | AMV21-83 | P2 | Crew · run cost | Unknown run cost displays as “nothing” | Open |  |
 | AMV21-84 | P2 | Crew · delivery wording | Crew history contradicts its own email receipt | Open |  |
@@ -110,7 +110,7 @@ byte-identical to the supplied Build21-source except docs/COVERAGE.md.
 | AMV21-91 | P2 | Crew · running detail | The current job has no direct control for opening its work | Open |  |
 | AMV21-92 | P2 | Handoff · failed sends | An undelivered Handoff carries a “Sent” heading | Open |  |
 | AMV21-93 | P2 | Crew · legacy navigation | The Crew alias stops refreshing on its first timer tick | Open |  |
-| AMV21-94 | P1 | Operator · security telemetry | An offline security panel can report live all-clear | Open |  |
+| AMV21-94 | P1 | Operator · security telemetry | An offline security panel can report live all-clear | Fixed and verified | The Security alerts card states it covers this browser's own events. With platform data not loaded it shows no all-clear and no "live" label, and says it is not a check of the service and why (backend not connected / not loaded yet). `tests/e2e/a-security-panel-never-gives-an-all-clear-it-did-not-check` (4). Old code: 3 fail. `admin-token` 18/18. |
 | AMV21-95 | P2 | Notifications · offline state | An unchecked offline inbox can declare the user caught up | Open |  |
 | AMV21-96 | P1 | Approvals · data changes | A reviewer cannot inspect every proposed change in the data preview | Open |  |
 | AMV21-97 | P2 | Approvals · sender identity | An email preview can invent a sender address | Open |  |

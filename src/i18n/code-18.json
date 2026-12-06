@@ -11265,5 +11265,24 @@
   "it": "La ricerca nei tuoi file non è disponibile al momento, quindi queste sono corrispondenze solo per nome.",
   "ko": "지금은 파일 내용 검색을 사용할 수 없어 파일 이름으로만 찾은 결과입니다.",
   "ta": "உங்கள் கோப்புகளுக்குள் தேடல் இப்போது கிடைக்கவில்லை, எனவே இவை கோப்புப் பெயர் மட்டும் பொருந்தியவை."
+ },
+ "Due {0} · not started yet": {
+  "es": "Vence {0} · aún no ha empezado",
+  "zh": "{0}到期 · 尚未开始",
+  "hi": "{0} देय · अभी शुरू नहीं हुआ",
+  "ar": "موعده {0} · لم يبدأ بعد",
+  "pt": "Previsto {0} · ainda não começou",
+  "fr": "Prévu {0} · pas encore commencé",
+  "de": "Fällig {0} · noch nicht gestartet",
+  "ja": "{0}に予定 · まだ開始していません",
+  "ru": "Запланировано {0} · ещё не началось",
+  "id": "Jatuh tempo {0} · belum dimulai",
+  "bn": "{0} নির্ধারিত · এখনও শুরু হয়নি",
+  "ur": "{0} مقرر · ابھی شروع نہیں ہوا",
+  "tr": "{0} zamanı · henüz başlamadı",
+  "vi": "Đến hạn {0} · chưa bắt đầu",
+  "it": "Previsto {0} · non ancora iniziato",
+  "ko": "{0} 예정 · 아직 시작되지 않음",
+  "ta": "{0} நிலுவை · இன்னும் தொடங்கவில்லை"
  }
 }

@@ -51,7 +51,9 @@ section('Each real state, in its own words');
   const p = await panel();
   const row = (t) => p.rows.find(r => r.t.indexOf(t) >= 0) || {};
   ok(row('Research flight').k === 'run' && /Running/.test(row('Research flight').s) && row('Research flight').bar, 'work running here, with its progress', row('Research flight'));
-  ok(row('Trump').k === 'run' && /Starting/.test(row('Trump').s), 'a job the server has due is starting', row('Trump'));
+  /* Build 21 audit AMV21-81: due is not started. Without a reported run, it
+     is listed as due, never in the running style. */
+  ok(row('Trump').k === 'wait' && /not started yet/.test(row('Trump').s) && !/Starting/.test(row('Trump').s), 'a job the server has due is shown due, not started', row('Trump'));
   ok(row('Daily inbox').k === 'done' && /sent to your email/.test(row('Daily inbox').s) && /40 minutes ago/.test(row('Daily inbox').s), 'a result says what happened and when', row('Daily inbox'));
   ok(row('Price watch').k === 'fail' && /Failed/.test(row('Price watch').s), 'and a failure says so', row('Price watch'));
   ok(!p.rows.some(r => /Paused one|Two days old/.test(r.t)), 'a paused job is not starting, and a result from two days ago is not "now"', p.rows.map(r => r.t));
