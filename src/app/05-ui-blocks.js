@@ -796,17 +796,20 @@ async function _readLongMessage(text){
   }
   const yes = await showConfirmAsync('This message is ' + chars + ' characters - more than an engine reads at once. '
     + 'AMV will read it in ' + n + ' parts, take faithful notes on each, and answer from those notes and the exact end of your message. '
-    + 'It uses ' + (n + 1) + ' messages of your allowance. Read it?');
+    + 'It uses ' + (n + 1) + ' messages of your allowance (one more for any part that has to be read again). Read it?');
   if(!yes) return null;
 
   const head = text.slice(0, 1500), tail = text.slice(-1500);
   const notes = [];
-  _userStopped = false;
-  for(let k = 0; k < n; k++){
-    if(_userStopped){ toast('Stopped. Nothing was sent.', 'info', 4000); return null; }
-    toast('Reading your message: part ' + (k + 1) + ' of ' + n + '…', 'info', 4000);
-    try{
-      const out = await aiComplete(
+  /* WHICH PARTS WERE ACTUALLY READ (Build 21 audit AMV21-44). An empty note
+     was accepted as a part read, so the answer claimed the whole message while
+     a part in the middle had produced nothing. Each part now carries its
+     character range and a status; an empty note is read once
+     more, and a part that still comes back empty is NAMED - to the person and
+     to the engine - rather than counted. */
+  const ranges = []; { let at = 0; for(const p of parts){ ranges.push([at + 1, at + p.length]); at += p.length; } }
+  const missed = [];
+  const ask = (k) => aiComplete(
         'PART ' + (k + 1) + ' OF ' + n + ' of one very long message.\n\n'
         + 'The message begins:\n"""' + head + '"""\n\nIt ends:\n"""' + tail + '"""\n\n'
         + 'Take faithful notes on THIS part only, for someone who will answer the message and cannot see it:\n'
@@ -817,17 +820,33 @@ async function _readLongMessage(text){
         + 'No commentary and no answer - notes only.\n\nPART ' + (k + 1) + ':\n"""\n' + parts[k] + '\n"""',
         'You read one part of a long message and write precise, complete notes on it. You never invent anything that is not in the text.',
         { max_tokens: 4000 });
-      notes.push('### Part ' + (k + 1) + ' of ' + n + '\n' + String(out || '').trim());
+  const usable = (o) => String(o || '').trim().length > 0;
+  _userStopped = false;
+  for(let k = 0; k < n; k++){
+    if(_userStopped){ toast('Stopped. Nothing was sent.', 'info', 4000); return null; }
+    toast('Reading your message: part ' + (k + 1) + ' of ' + n + '…', 'info', 4000);
+    try{
+      let out = await ask(k);
+      if(!usable(out) && !_userStopped){ toast('Part ' + (k + 1) + ' came back empty - reading it again…', 'info', 4000); out = await ask(k); }
+      if(usable(out)) notes.push('### Part ' + (k + 1) + ' of ' + n + ' (characters ' + ranges[k][0].toLocaleString() + '-' + ranges[k][1].toLocaleString() + ')\n' + String(out).trim());
+      else { missed.push(k); notes.push('### Part ' + (k + 1) + ' of ' + n + ' (characters ' + ranges[k][0].toLocaleString() + '-' + ranges[k][1].toLocaleString() + ')\n[NOT READ: no notes came back for this part. Nothing in it is known.]'); }
     }catch(e){
       toast('Part ' + (k + 1) + ' could not be read (' + String((e && e.message) || 'error').slice(0, 120) + '). Nothing was sent.', 'error', 9000);
       return null;
     }
   }
+  if(missed.length === n){ toast('No part of the message could be read, so nothing was sent.', 'error', 9000); return null; }
+  const gap = missed.length
+    ? (missed.length === 1 ? 'Part ' : 'Parts ') + missed.map(k => (k + 1) + ' (characters ' + ranges[k][0].toLocaleString() + '-' + ranges[k][1].toLocaleString() + ')').join(', ')
+      + ' could not be read; the answer is based on the rest.'
+    : '';
+  if(gap) toast(gap, 'error', 10000);
   const content = '[This message was ' + chars + ' characters long - more than fits in one request - so AMV read it in ' + n
     + ' parts. The notes on each part follow, and then the exact end of the message, which is usually where the request is. '
-    + 'Answer the message. If the answer depends on wording the notes may not have kept, say so.]\n\n'
+    + 'Answer the message. If the answer depends on wording the notes may not have kept, say so.'
+    + (gap ? ' IMPORTANT: ' + gap + ' Say plainly in the answer which parts were not read, and do not claim anything about them.' : '') + ']\n\n'
     + notes.join('\n\n') + '\n\n--- The message ended with, word for word ---\n' + text.slice(-6000);
-  return { content, parts: n };
+  return { content, parts: n, missed: missed.map(k => ({ part: k + 1, from: ranges[k][0], to: ranges[k][1] })) };
 }
 try{ window._readLongMessage=_readLongMessage; window._longParts=_longParts; }catch(e){}
 
@@ -952,13 +971,24 @@ async function sendMsg(_opts) {
      The fallback is only for a send that never had a chat (a fresh start). */
   const _ownConv = () => _sentIn ? ((S.convs||[]).find(c => c && c.id === _sentIn) || null) : getCurConv();
   const _ownMsgs = () => { const c = _ownConv(); if(!c) return null; if(!Array.isArray(c.msgs)) c.msgs = []; return c.msgs; };
-  /* Its chat went while it waited: not sent anywhere. Typed text comes back
-     to the box if the box is empty, so nothing is lost and nothing moves. */
+  /* WHAT WAS TYPED AND ATTACHED COMES BACK WHEN IT IS NOT SENT (Build 21
+     audit AMV21-43). The box and the attachment are cleared as the send
+     starts; a long reading that was declined, failed or was cut short gave
+     back the typed text only when there was no file, so cancelling a long
+     attached reading lost the question AND the file. Both return - never over
+     something typed since. */
+  const _restoreDraft = () => {
+    if(_qd || _opts._continueTools) return;
+    const box = $('mta');
+    if(box && txt && !box.value.trim()){ box.value = txt; try{ box.dispatchEvent(new Event('input')); }catch(e){} }
+    if(att && !S.att){ S.att = att; try{ const ab = $('ab2'); if(ab) ab.style.display = ''; showAttChip(); }catch(e){} }
+  };
+  /* Its chat went while it waited: not sent anywhere. What was typed and
+     attached comes back, so nothing is lost and nothing moves. */
   const _originGone = () => {
     if(!_sentIn || _ownConv()) return false;
-    if(!_opts._continueTools && txt){
-      const box = $('mta');
-      if(box && !box.value.trim() && !_qd){ box.value = txt; try{ box.dispatchEvent(new Event('input')); }catch(e){} }
+    if(!_opts._continueTools && (txt || att)){
+      _restoreDraft();
       try{ toast(T('The chat you sent that in was closed, so it was not sent.'), 'info', 6000); }catch(e){}
     }
     return true;
@@ -1016,10 +1046,17 @@ async function sendMsg(_opts) {
   }
 
   if(!_opts._continueTools && typeof apiContent==='string' && _tokScript(apiContent)>LONG_MSG_DIRECT_TOKENS){
-    const read=await _readLongMessage(apiContent);
+    let read=null;
+    try{ read=await _readLongMessage(apiContent); }
+    catch(e){
+      _restoreDraft();
+      _logErr('longRead', e);
+      try{ toast(T('That could not be read just now, so nothing was sent. Your message and file are back in the box.'), 'error', 7000); }catch(_){}
+      return;
+    }
     if(!read){
-      /* Not sent: nothing was read, so what they typed goes back in the box. */
-      if(!att){ ta.value=txt; try{ ta.dispatchEvent(new Event('input')); }catch(e){} }
+      /* Not sent: nothing was read, so what they typed - and the file - go back. */
+      _restoreDraft();
       return;
     }
     apiContent=read.content;

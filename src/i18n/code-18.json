@@ -10752,5 +10752,24 @@
   "it": "La chat in cui l’hai inviato è stata chiusa, quindi non è stato inviato.",
   "ko": "보낸 채팅이 닫혀서 전송되지 않았습니다.",
   "ta": "நீங்கள் அனுப்பிய அரட்டை மூடப்பட்டதால், அது அனுப்பப்படவில்லை."
+ },
+ "That could not be read just now, so nothing was sent. Your message and file are back in the box.": {
+  "es": "No se pudo leer en este momento, así que no se envió nada. Tu mensaje y tu archivo vuelven a estar en el cuadro.",
+  "zh": "暂时无法读取，因此未发送任何内容。你的消息和文件已放回输入框。",
+  "hi": "अभी इसे पढ़ा नहीं जा सका, इसलिए कुछ भी नहीं भेजा गया। आपका संदेश और फ़ाइल वापस बॉक्स में हैं।",
+  "ar": "تعذّرت قراءته الآن، لذا لم يُرسَل شيء. رسالتك وملفك عادا إلى المربع.",
+  "pt": "Não foi possível ler agora, então nada foi enviado. Sua mensagem e seu arquivo estão de volta na caixa.",
+  "fr": "Impossible de le lire pour l’instant, rien n’a donc été envoyé. Votre message et votre fichier sont de retour dans la zone de saisie.",
+  "de": "Das konnte gerade nicht gelesen werden, daher wurde nichts gesendet. Ihre Nachricht und Ihre Datei sind wieder im Eingabefeld.",
+  "ja": "今は読み込めなかったため、何も送信されませんでした。メッセージとファイルは入力欄に戻っています。",
+  "ru": "Сейчас прочитать не удалось, поэтому ничего не отправлено. Ваше сообщение и файл снова в поле ввода.",
+  "id": "Itu tidak bisa dibaca sekarang, jadi tidak ada yang dikirim. Pesan dan file Anda kembali ke kotak.",
+  "bn": "এখন এটি পড়া যায়নি, তাই কিছুই পাঠানো হয়নি। আপনার বার্তা ও ফাইল আবার বক্সে ফিরে এসেছে।",
+  "ur": "ابھی اسے پڑھا نہیں جا سکا، اس لیے کچھ نہیں بھیجا گیا۔ آپ کا پیغام اور فائل واپس باکس میں ہیں۔",
+  "tr": "Şu anda okunamadı, bu yüzden hiçbir şey gönderilmedi. Mesajınız ve dosyanız kutuya geri döndü.",
+  "vi": "Hiện không thể đọc được, nên chưa gửi gì. Tin nhắn và tệp của bạn đã trở lại ô nhập.",
+  "it": "Non è stato possibile leggerlo ora, quindi non è stato inviato nulla. Il tuo messaggio e il file sono di nuovo nella casella.",
+  "ko": "지금은 읽을 수 없어 아무것도 보내지 않았습니다. 메시지와 파일이 입력창에 다시 들어 있습니다.",
+  "ta": "இப்போது அதைப் படிக்க முடியவில்லை, எனவே எதுவும் அனுப்பப்படவில்லை. உங்கள் செய்தியும் கோப்பும் பெட்டிக்குத் திரும்பியுள்ளன."
  }
 }
