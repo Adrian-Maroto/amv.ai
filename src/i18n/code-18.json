@@ -11284,5 +11284,43 @@
   "it": "Previsto {0} · non ancora iniziato",
   "ko": "{0} 예정 · 아직 시작되지 않음",
   "ta": "{0} நிலுவை · இன்னும் தொடங்கவில்லை"
+ },
+ "Every proposed change": {
+  "es": "Todos los cambios propuestos",
+  "zh": "所有拟议的更改",
+  "hi": "हर प्रस्तावित बदलाव",
+  "ar": "كل التغييرات المقترحة",
+  "pt": "Todas as alterações propostas",
+  "fr": "Toutes les modifications proposées",
+  "de": "Alle vorgeschlagenen Änderungen",
+  "ja": "提案されたすべての変更",
+  "ru": "Все предлагаемые изменения",
+  "id": "Semua perubahan yang diusulkan",
+  "bn": "প্রতিটি প্রস্তাবিত পরিবর্তন",
+  "ur": "ہر مجوزہ تبدیلی",
+  "tr": "Önerilen tüm değişiklikler",
+  "vi": "Mọi thay đổi được đề xuất",
+  "it": "Tutte le modifiche proposte",
+  "ko": "제안된 모든 변경 사항",
+  "ta": "முன்மொழியப்பட்ட ஒவ்வொரு மாற்றமும்"
+ },
+ "All {0} changes are listed above - scroll to read every one.": {
+  "es": "Los {0} cambios aparecen arriba: desplázate para leerlos todos.",
+  "zh": "上方列出了全部 {0} 项更改——滚动即可逐一查看。",
+  "hi": "सभी {0} बदलाव ऊपर दिए गए हैं - हर एक पढ़ने के लिए स्क्रॉल करें।",
+  "ar": "جميع التغييرات الـ {0} مدرجة أعلاه - مرّر لقراءتها كلها.",
+  "pt": "Todas as {0} alterações estão acima - role para ler cada uma.",
+  "fr": "Les {0} modifications sont listées ci-dessus : faites défiler pour toutes les lire.",
+  "de": "Alle {0} Änderungen stehen oben – scrolle, um jede zu lesen.",
+  "ja": "{0} 件の変更すべてが上に表示されています。スクロールしてすべて確認してください。",
+  "ru": "Все {0} изменений перечислены выше — прокрутите, чтобы прочитать каждое.",
+  "id": "Semua {0} perubahan tercantum di atas - gulir untuk membaca semuanya.",
+  "bn": "সব {0}টি পরিবর্তন ওপরে আছে - প্রতিটি পড়তে স্ক্রল করুন।",
+  "ur": "تمام {0} تبدیلیاں اوپر درج ہیں - ہر ایک پڑھنے کے لیے اسکرول کریں۔",
+  "tr": "{0} değişikliğin tümü yukarıda - hepsini okumak için kaydır.",
+  "vi": "Tất cả {0} thay đổi được liệt kê ở trên - cuộn để đọc từng mục.",
+  "it": "Tutte le {0} modifiche sono elencate sopra: scorri per leggerle tutte.",
+  "ko": "{0}개의 변경 사항이 모두 위에 있습니다. 스크롤해 하나하나 확인하세요.",
+  "ta": "அனைத்து {0} மாற்றங்களும் மேலே உள்ளன - ஒவ்வொன்றையும் படிக்க உருட்டவும்."
  }
 }

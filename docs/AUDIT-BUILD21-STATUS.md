@@ -112,7 +112,7 @@ byte-identical to the supplied Build21-source except docs/COVERAGE.md.
 | AMV21-93 | P2 | Crew · legacy navigation | The Crew alias stops refreshing on its first timer tick | Open |  |
 | AMV21-94 | P1 | Operator · security telemetry | An offline security panel can report live all-clear | Fixed and verified | The Security alerts card states it covers this browser's own events. With platform data not loaded it shows no all-clear and no "live" label, and says it is not a check of the service and why (backend not connected / not loaded yet). `tests/e2e/a-security-panel-never-gives-an-all-clear-it-did-not-check` (4). Old code: 3 fail. `admin-token` 18/18. |
 | AMV21-95 | P2 | Notifications · offline state | An unchecked offline inbox can declare the user caught up | Open |  |
-| AMV21-96 | P1 | Approvals · data changes | A reviewer cannot inspect every proposed change in the data preview | Open |  |
+| AMV21-96 | P1 | Approvals · data changes | A reviewer cannot inspect every proposed change in the data preview | Fixed and verified | The data preview draws every proposed change (no 60-row cut) in a scrolling, keyboard-focusable region, with "All N changes are listed above" under it (17 languages); styles in LAYER A435. `tests/e2e/an-approval-shows-every-change-it-covers` (5): 61 edits draw 61 rows including the last, scrollable and focusable, with the count. Old code: 4 fail. |
 | AMV21-97 | P2 | Approvals · sender identity | An email preview can invent a sender address | Open |  |
 | AMV21-98 | P2 | Approvals · draft persistence | A rejected remote edit still appears saved | Open |  |
 | AMV21-99 | P2 | Settings · accessible names | Eight switches have visible descriptions that are disconnected from the controls | Open |  |

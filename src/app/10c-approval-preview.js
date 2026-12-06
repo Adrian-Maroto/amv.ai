@@ -70,8 +70,11 @@ function _apvFrame(a){
   if(type==='data'){
     const rows=(r.rows||[]);
     return `<div class="pvw-frame data"><div class="pvw-data-lead">${escH(r.summary||((rows.length||a.recipients||0)+' record'+((rows.length||a.recipients)===1?'':'s')+' will change'))}</div>
-      <table class="pvw-data-tbl"><thead><tr><th>Field</th><th>Current</th><th>New</th></tr></thead>
-      <tbody>${rows.slice(0,60).map(x=>`<tr><td>${escH(x.field||'')}</td><td class="old">${escH(x.old==null?'-':x.old)}</td><td class="new">${escH(x.new==null?'-':x.new)}</td></tr>`).join('')||`<tr><td colspan="3" class="pvw-empty-cell">Change details appear here.</td></tr>`}</tbody></table></div>`;
+      <div class="pvw-data-scroll" tabindex="0" role="region" aria-label="${escH(T('Every proposed change'))}"><table class="pvw-data-tbl"><thead><tr><th>Field</th><th>Current</th><th>New</th></tr></thead>
+      <tbody>${/* EVERY CHANGE, NOT THE FIRST SIXTY (Build 21 audit AMV21-96): an
+        approval covers all of them, so all of them can be read - in a box
+        that scrolls rather than a page that grows without end. */ ''}${rows.map(x=>`<tr><td>${escH(x.field||'')}</td><td class="old">${escH(x.old==null?'-':x.old)}</td><td class="new">${escH(x.new==null?'-':x.new)}</td></tr>`).join('')||`<tr><td colspan="3" class="pvw-empty-cell">Change details appear here.</td></tr>`}</tbody></table></div>
+      ${rows.length>12?`<div class="pvw-data-count">${escH(T('All {0} changes are listed above - scroll to read every one.').replace('{0}', rows.length.toLocaleString()))}</div>`:''}</div>`;
   }
   // report / doc / generic
   return `<div class="pvw-frame doc"><div class="pvw-doc">${r.title?`<h1>${escH(r.title)}</h1>`:''}<div class="pvw-doc-body">${par(r.body||a.preview)}</div></div></div>`;
