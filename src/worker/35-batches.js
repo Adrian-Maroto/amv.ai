@@ -1106,8 +1106,10 @@ async function aiProxy(request, env, ctx, principal) {
      is ours and goes first (AMV-077). Cached, so repeat turns are ~90% cheaper
      on it - the preamble is constant, which makes it an ideal prefix. */
   /* (tool forwarding: see _safeTools) */
+  const _reviewOnly = _reviewOnlyAsk(body.messages);
   upstreamBody.system = [{ type: 'text', text: _systemWithIdentity(body.system),
                            cache_control: { type: 'ephemeral' } }];
+  if (_reviewOnly) upstreamBody.system.push({ type: 'text', text: REVIEW_ONLY_RULE });
   // Only forward tools we explicitly support - never pass arbitrary client
   // tool definitions straight upstream (auditor #4: bounds attack + cost surface).
   /* Thinking and effort, only for engines that accept them. Sending `effort`
@@ -1122,7 +1124,8 @@ async function aiProxy(request, env, ctx, principal) {
   if (_effort) upstreamBody.output_config = { effort: _effort };
   if (eng.speed) upstreamBody.speed = eng.speed;
   if (body.tools && Array.isArray(body.tools)) {
-    const safe = _safeTools(body.tools, { callerTools: user.via === 'apikey' });
+    let safe = _safeTools(body.tools, { callerTools: user.via === 'apikey' });
+    if (_reviewOnly) safe = safe.filter(t => _REVIEW_READ_TOOLS.has(String(t.name || '')));
     if (safe.length) upstreamBody.tools = safe;
   }
 
@@ -1134,7 +1137,7 @@ async function aiProxy(request, env, ctx, principal) {
   const _callUpstream = eng.provider === 'partner'
     /* A partner engine: the same turn, translated for the partner, answered
        in AMV's own event stream (see PARTNER ENGINES). */
-    ? (payload) => _partnerCall(env, eng, { system: _systemWithIdentity(body.system), messages: body.messages || [],
+    ? (payload) => _partnerCall(env, eng, { system: _systemWithIdentity(body.system) + (_reviewOnly ? REVIEW_ONLY_RULE : ''), messages: body.messages || [],
                                              tools: payload.tools, max_tokens: payload.max_tokens, effort: body.effort })
     : (payload) => _modelFetch(env, payload, payload.speed
     ? { stream: true, headers: { [MODEL_BETA_HEADER]: FAST_MODE_BETA } } : { stream: true });

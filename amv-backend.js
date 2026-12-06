@@ -26828,6 +26828,40 @@ const TOOL_SCHEMA_MAX    = 4000;    // a schema, not a payload
    so the cost surface is the same. The app's own requests keep the name list,
    where a name AMV does not know means one of AMV's features is unwired. */
 const CALLER_TOOL_NAME = /^[A-Za-z0-9_-]{1,64}$/;
+/* A REVIEW IS A REVIEW (Build 21 audit AMV21-71). The coding rules said to
+   fix a flawed approach and the quality rules to deliver "the better
+   version", so somebody who asked only for a review could be handed a
+   rewrite - or, with a computer connected, a changed file. When the latest
+   request says it is review-only, that is decided HERE, at the service:
+   only tools that read are passed on, and the engine is told the request's
+   scope in the system text, which no client can drop. */
+const _REVIEW_READ_TOOLS = new Set(['web_search', 'web_fetch', 'read_file', 'list_dir', 'library_search',
+  'chat_search', 'chat_read', 'project_search', 'memory_list', 'crew_list', 'approvals_list', 'account_status', 'tool_search']);
+const REVIEW_ONLY_RULE = '\n\nSCOPE OF THIS REQUEST: the person asked for a review or explanation ONLY. Do not rewrite, implement, fix or produce a new version of their work, and do not change anything. Report what you found - each issue with where it is, why it matters and how sure you are - and suggest fixes in words. Offer to make the changes if they want them.';
+function _lastUserText(messages){
+  const list = Array.isArray(messages) ? messages : [];
+  for (let i = list.length - 1; i >= 0; i--) {
+    const m = list[i];
+    if (!m || m.role !== 'user') continue;
+    const c = m.content;
+    if (typeof c === 'string') return c;
+    if (Array.isArray(c)) { const t = c.filter(b => b && b.type === 'text').map(b => String(b.text || '')).join(' '); if (t.trim()) return t; }
+  }
+  return '';
+}
+/* Said in words, not guessed from a topic: a review verb AND a restriction
+   ("only", "don't change", "read-only"). "Don't change the API, add a
+   feature" has no review verb and is not caught. */
+function _reviewOnlyAsk(messages){
+  const t = _lastUserText(messages).toLowerCase().slice(0, 4000);
+  if (!t) return false;
+  if (/\bread[- ]only\b/.test(t)) return true;
+  if (/\b(just|only)\s+(review|explain|audit|check|assess|critique|look over|read through)\b/.test(t)) return true;
+  const verb = /\b(review|explain|audit|check|assess|critique|evaluate|look over|read through|feedback)\b/.test(t);
+  const hold = /\b(do not|don'?t|without|no)\s+(change|changing|modify|modifying|edit|editing|rewrite|rewriting|fix|fixing|touch|touching|implement|implementing|write|writing)\b/.test(t)
+            || /\b(review|audit|feedback)\s+only\b/.test(t);
+  return verb && hold;
+}
 function _safeTools(list, { callerTools = false } = {}) {
   const out = [];
   let total = 0;
@@ -28467,8 +28501,10 @@ async function aiProxy(request, env, ctx, principal) {
      is ours and goes first (AMV-077). Cached, so repeat turns are ~90% cheaper
      on it - the preamble is constant, which makes it an ideal prefix. */
   /* (tool forwarding: see _safeTools) */
+  const _reviewOnly = _reviewOnlyAsk(body.messages);
   upstreamBody.system = [{ type: 'text', text: _systemWithIdentity(body.system),
                            cache_control: { type: 'ephemeral' } }];
+  if (_reviewOnly) upstreamBody.system.push({ type: 'text', text: REVIEW_ONLY_RULE });
   // Only forward tools we explicitly support - never pass arbitrary client
   // tool definitions straight upstream (auditor #4: bounds attack + cost surface).
   /* Thinking and effort, only for engines that accept them. Sending `effort`
@@ -28483,7 +28519,8 @@ async function aiProxy(request, env, ctx, principal) {
   if (_effort) upstreamBody.output_config = { effort: _effort };
   if (eng.speed) upstreamBody.speed = eng.speed;
   if (body.tools && Array.isArray(body.tools)) {
-    const safe = _safeTools(body.tools, { callerTools: user.via === 'apikey' });
+    let safe = _safeTools(body.tools, { callerTools: user.via === 'apikey' });
+    if (_reviewOnly) safe = safe.filter(t => _REVIEW_READ_TOOLS.has(String(t.name || '')));
     if (safe.length) upstreamBody.tools = safe;
   }
 
@@ -28495,7 +28532,7 @@ async function aiProxy(request, env, ctx, principal) {
   const _callUpstream = eng.provider === 'partner'
     /* A partner engine: the same turn, translated for the partner, answered
        in AMV's own event stream (see PARTNER ENGINES). */
-    ? (payload) => _partnerCall(env, eng, { system: _systemWithIdentity(body.system), messages: body.messages || [],
+    ? (payload) => _partnerCall(env, eng, { system: _systemWithIdentity(body.system) + (_reviewOnly ? REVIEW_ONLY_RULE : ''), messages: body.messages || [],
                                              tools: payload.tools, max_tokens: payload.max_tokens, effort: body.effort })
     : (payload) => _modelFetch(env, payload, payload.speed
     ? { stream: true, headers: { [MODEL_BETA_HEADER]: FAST_MODE_BETA } } : { stream: true });
