@@ -220,42 +220,62 @@ function _partnerStream(upstream, eng){
       const begin = () => { if(started) return; started = true;
         ctrl.enqueue(sse('message_start', { message: { id: 'msg_' + crypto.randomUUID().replace(/-/g, '').slice(0, 24), type: 'message', role: 'assistant', model: eng.key, content: [], usage: { input_tokens: 0, output_tokens: 0 } } })); };
       const close = () => { if(open !== null){ ctrl.enqueue(sse('content_block_stop', { index: open })); open = null; openKind = ''; } };
+      /* One line of the partner's stream. */
+      const line1 = (raw) => {
+        const line = raw.replace(/\r$/, '');
+        if(!line.startsWith('data:')) return;
+        const data = line.slice(5).trim();
+        if(!data || data === '[DONE]') return;
+        let ch; try{ ch = JSON.parse(data); }catch(e){ return; }
+        begin();
+        if(ch.usage){ usage = { input_tokens: ch.usage.prompt_tokens || 0, output_tokens: ch.usage.completion_tokens || 0 }; }
+        if(ch.error){ throw new Error(String((ch.error && ch.error.message) || 'partner error')); }
+        const c = ch.choices && ch.choices[0];
+        if(!c) return;
+        const d = c.delta || {};
+        if(typeof d.content === 'string' && d.content){
+          if(openKind !== 'text'){ close(); idx++; open = idx; openKind = 'text'; ctrl.enqueue(sse('content_block_start', { index: idx, content_block: { type: 'text', text: '' } })); }
+          ctrl.enqueue(sse('content_block_delta', { index: open, delta: { type: 'text_delta', text: d.content } }));
+        }
+        for(const tc of (Array.isArray(d.tool_calls) ? d.tool_calls : [])){
+          const k = tc.index != null ? tc.index : 0;
+          if(!tools.has(k)){
+            close(); idx++; open = idx; openKind = 'tool'; tools.set(k, idx);
+            ctrl.enqueue(sse('content_block_start', { index: idx, content_block: { type: 'tool_use', id: String(tc.id || ('call_' + idx)), name: String((tc.function && tc.function.name) || ''), input: {} } }));
+          }
+          const args = tc.function && tc.function.arguments;
+          if(args) ctrl.enqueue(sse('content_block_delta', { index: tools.get(k), delta: { type: 'input_json_delta', partial_json: args } }));
+        }
+        if(c.finish_reason){ stop = STOP[c.finish_reason] || null; rawStop = String(c.finish_reason); }
+      };
+      let rawStop = '';
       try{
         for(;;){
           const { value, done } = await reader.read();
           if(done) break;
           buf += dec.decode(value, { stream: true });
           let nl;
-          while((nl = buf.indexOf('\n')) >= 0){
-            const line = buf.slice(0, nl).replace(/\r$/, ''); buf = buf.slice(nl + 1);
-            if(!line.startsWith('data:')) continue;
-            const data = line.slice(5).trim();
-            if(!data || data === '[DONE]') continue;
-            let ch; try{ ch = JSON.parse(data); }catch(e){ continue; }
-            begin();
-            if(ch.usage){ usage = { input_tokens: ch.usage.prompt_tokens || 0, output_tokens: ch.usage.completion_tokens || 0 }; }
-            if(ch.error){ throw new Error(String((ch.error && ch.error.message) || 'partner error')); }
-            const c = ch.choices && ch.choices[0];
-            if(!c) continue;
-            const d = c.delta || {};
-            if(typeof d.content === 'string' && d.content){
-              if(openKind !== 'text'){ close(); idx++; open = idx; openKind = 'text'; ctrl.enqueue(sse('content_block_start', { index: idx, content_block: { type: 'text', text: '' } })); }
-              ctrl.enqueue(sse('content_block_delta', { index: open, delta: { type: 'text_delta', text: d.content } }));
-            }
-            for(const tc of (Array.isArray(d.tool_calls) ? d.tool_calls : [])){
-              const k = tc.index != null ? tc.index : 0;
-              if(!tools.has(k)){
-                close(); idx++; open = idx; openKind = 'tool'; tools.set(k, idx);
-                ctrl.enqueue(sse('content_block_start', { index: idx, content_block: { type: 'tool_use', id: String(tc.id || ('call_' + idx)), name: String((tc.function && tc.function.name) || ''), input: {} } }));
-              }
-              const args = tc.function && tc.function.arguments;
-              if(args) ctrl.enqueue(sse('content_block_delta', { index: tools.get(k), delta: { type: 'input_json_delta', partial_json: args } }));
-            }
-            if(c.finish_reason) stop = STOP[c.finish_reason] || 'end_turn';
-          }
+          while((nl = buf.indexOf('\n')) >= 0){ const l = buf.slice(0, nl); buf = buf.slice(nl + 1); line1(l); }
         }
+        /* THE LAST FRAME COUNTS, AND SO DOES ITS ABSENCE (Build 21 audit
+           AMV21-108). A final frame with no line break after it was left in
+           the buffer and lost - "length" among them - and a stream that just
+           ended, with no finish reason at all, was reported as a normal end.
+           The decoder is flushed and the last line read; an answer is
+           complete only when the partner said why it stopped, in a way AMV
+           knows. Anything else is an interruption, and says so. */
+        buf += dec.decode();
+        if(buf.trim()) line1(buf);
+        buf = '';
         begin(); close();
-        ctrl.enqueue(sse('message_delta', { delta: { stop_reason: stop || 'end_turn' }, usage: { output_tokens: usage.output_tokens } }));
+        if(!stop){
+          ctrl.enqueue(sse('error', { error: { type: 'api_error', message: rawStop
+            ? 'The engine stopped for a reason AMV does not recognise (' + rawStop.slice(0, 40) + '), so this answer may be incomplete.'
+            : 'The engine stopped partway, without finishing this answer.' } }));
+          ctrl.close();
+          return;
+        }
+        ctrl.enqueue(sse('message_delta', { delta: { stop_reason: stop }, usage: { output_tokens: usage.output_tokens } }));
         ctrl.enqueue(sse('message_stop', { usage }));
         ctrl.close();
       }catch(e){
