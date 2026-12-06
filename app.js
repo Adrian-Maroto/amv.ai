@@ -46796,7 +46796,13 @@ async function _ctxDevHistory(){
       await _ctxCompact(holder, split.from);
       _DEV.compact = holder.compact;
     }
-    brief = _ctxBriefText(_ctxVerified(holder, turns).summary);
+    const v = _ctxVerified(holder, turns);
+    /* NOTHING LEAVES WITHOUT A WORD (Build 21 audit AMV21-124). Past 190
+       short entries the oldest fell out of a Build request with no brief -
+       too few tokens to be worth a summary - so the first decision of the
+       session was simply gone. Whatever the brief does not cover goes along
+       as a quoted note, as in chat. */
+    brief = _ctxBriefText(v.summary) + (v.upto < split.from ? _ctxLocalNote(turns, v.upto, split.from) : '');
   }
   const recent = turns.slice(split.from)
     .map(t => (t.r === 'u' ? 'User: ' : 'AMV: ') + t.c).join('\n\n');
