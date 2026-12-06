@@ -4127,11 +4127,11 @@ try{ window.OWNER_EMAIL=OWNER_EMAIL; window._isOwnerEmail=_isOwnerEmail; }catch(
    picks. */
 const MODELS = {
   auto:   { label:'AMV Auto', desc:'Automatically picks the right model for each task', color:'#5784da', model:'auto', ctx:1000000, tokens:32000, cost:0, rec:'free' },
-  fast:   { label:'AMV Pulse', desc:'Fast and efficient for everyday tasks', color:'#5bb37f', model:'amv-pulse', ctx:1000000, tokens:16000, cost:1, rec:'free' },
-  core:   { label:'AMV Core',  desc:'Balanced performance for most work', color:'#5784da', model:'amv-core', ctx:1000000, tokens:16000, cost:2, rec:'free' },
-  swift:  { label:'AMV Swift', desc:'A top engine at its fastest', color:'#22c3e6', model:'amv-swift', ctx:1000000, tokens:32000, cost:3, rec:'pro' },
-  coding: { label:'AMV Forge', desc:'Built for complex coding and engineering', color:'#e06464', model:'amv-forge', ctx:1000000, tokens:32000, cost:3, rec:'pro' },
-  smart:  { label:'AMV Apex',  desc:'The most capable model, for the hardest problems', color:'var(--indigo)', model:'amv-apex', ctx:1000000, tokens:32000, cost:4, rec:'elite' },
+  fast:   { label:'AMV Pulse', desc:'Fast and efficient for everyday tasks', color:'#5bb37f', model:'amv-pulse', ctx:1000000, tokens:16000, cost:1, rec:'free', search:2 },
+  core:   { label:'AMV Core',  desc:'Balanced performance for most work', color:'#5784da', model:'amv-core', ctx:1000000, tokens:16000, cost:2, rec:'free', search:3 },
+  swift:  { label:'AMV Swift', desc:'A top engine at its fastest', color:'#22c3e6', model:'amv-swift', ctx:1000000, tokens:32000, cost:3, rec:'pro', search:3 },
+  coding: { label:'AMV Forge', desc:'Built for complex coding and engineering', color:'#e06464', model:'amv-forge', ctx:1000000, tokens:32000, cost:3, rec:'pro', search:5 },
+  smart:  { label:'AMV Apex',  desc:'The most capable model, for the hardest problems', color:'var(--indigo)', model:'amv-apex', ctx:1000000, tokens:32000, cost:4, rec:'elite', search:5 },
   /* "AMV Vision - Image generation" lived here behind hidden:true, which kept
      it out of the picker and kept it in the product's own idea of what it can
      do. Nothing reads it: MODEL_ORDER never listed it, and the only other
@@ -4139,6 +4139,19 @@ const MODELS = {
      uploads, which is a real feature and stays. */
 };
 const MODEL_ORDER=['auto','fast','core','swift','coding','smart'];
+/* EVERY ENGINE DECLARES ITS SEARCHES (Build 21 audit AMV21-69). The budget
+   was a separate table that named four engines, so Swift - web-capable by the
+   server's own registry - got none in ordinary Chat. Each engine above now
+   carries `search` (its ordinary-chat budget); Research depth sets its own.
+   An engine with none (a partner engine) gets a reason, said under the answer. */
+const RESEARCH_BUDGET = { normal:5, deep:30, max:60 };
+function _webBudgetFor(key, depth){
+  if(loadStr('amv_cap_websearch') === '0') return { uses:0, why:'' };   // the person's own switch; Settings says so
+  if(depth) return { uses: RESEARCH_BUDGET[depth] || 5, why:'' };
+  const m = MODELS[key];
+  if(m && m.search > 0) return { uses: m.search, why:'' };
+  return { uses:0, why: T('This engine does not search the web, so this answer is from what it already knows.') };
+}
 /* The server's engine keys, in AMV's own names. Used to label a turn that AMV
    Auto routed, so the user can always see which engine answered them. */
 const ENGINE_LABEL={ 'amv-pulse':'AMV Pulse', 'amv-core':'AMV Core', 'amv-forge':'AMV Forge', 'amv-apex':'AMV Apex', 'amv-swift':'AMV Swift' };
@@ -10220,14 +10233,12 @@ async function _callAITurn(msgs, _opts) {
      so that half was permanently true and looked like a second control that
      somebody might go and switch. Settings -> Capabilities -> Web search is
      the switch, and it writes amv_cap_websearch. */
-  const _webAllowed = (loadStr('amv_cap_websearch')!=='0');
-  const _searchBudget = { fast:2, core:3, coding:5, smart:5 };
-  const _researchBudget = { normal:5, deep:30, max:60 };
   /* Research mode is an explicit request for depth, so its budget comes from the
-     tier the person chose rather than from whichever engine got routed. */
-  const _webMaxUses = S._researchDepth ? (_researchBudget[S._researchDepth] || 5)
-                                       : (_searchBudget[_routeKey] || 0);
-  const _webSearchOn = _webAllowed && _webMaxUses > 0;
+     tier the person chose rather than from whichever engine got routed; an
+     ordinary turn uses the budget the engine declares (_webBudgetFor). */
+  const _webBudget = _webBudgetFor(_routeKey, S._researchDepth);
+  const _webMaxUses = _webBudget.uses;
+  const _webSearchOn = _webMaxUses > 0;
 
   /* ONLY WHAT IS TRUE WHATEVER HAPPENS NEXT.
 
@@ -10950,6 +10961,7 @@ async function _callAITurn(msgs, _opts) {
         if(_asked) _base._asked=_asked;
       }
     }
+    if(_webBudget.why) _base._noWeb=_webBudget.why;
     if(_recovered) _base._recovered=true;   // complete, just not delivered live
     if(_more) _base._more=_more;
     msgs[streamIdx]=_stalled ? Object.assign(_base,{_interrupted:_engineErr ? 'engine' : true}) : _base;
@@ -12417,7 +12429,7 @@ function renderChatMsgs() {
           '</div></span>'+
       '</div>'+
       _reactionsHTML(m,i));    return '<div class="mr '+(isU?'u':'')+(_quiet?' mq':'')+'"><div class="mav '+(isU?'u':'ai')+'">'+(isU?ini:'A')+'</div>'+
-      '<div class="mwrap">'+(mdlLabel?mdlLabel:'')+
+      '<div class="mwrap">'+(mdlLabel?mdlLabel:'')+(!isU&&m._noWeb?'<p class="msg-noweb">'+escH(m._noWeb)+'</p>':'')+
       '<div class="mb '+(isU?'u':'ai')+(m.streaming&&typeof m.c==='string'&&m.c.length?' mb-streaming':'')+'">'+content+'</div>'+actions+'</div></div>';
   }).join('')+
   (_busyHere()?'<div class="mr"><div class="mav ai">A</div><div class="mwrap"><div class="mb ai"><div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div></div></div>':'')+

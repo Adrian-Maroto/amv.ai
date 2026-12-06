@@ -1410,14 +1410,12 @@ async function _callAITurn(msgs, _opts) {
      so that half was permanently true and looked like a second control that
      somebody might go and switch. Settings -> Capabilities -> Web search is
      the switch, and it writes amv_cap_websearch. */
-  const _webAllowed = (loadStr('amv_cap_websearch')!=='0');
-  const _searchBudget = { fast:2, core:3, coding:5, smart:5 };
-  const _researchBudget = { normal:5, deep:30, max:60 };
   /* Research mode is an explicit request for depth, so its budget comes from the
-     tier the person chose rather than from whichever engine got routed. */
-  const _webMaxUses = S._researchDepth ? (_researchBudget[S._researchDepth] || 5)
-                                       : (_searchBudget[_routeKey] || 0);
-  const _webSearchOn = _webAllowed && _webMaxUses > 0;
+     tier the person chose rather than from whichever engine got routed; an
+     ordinary turn uses the budget the engine declares (_webBudgetFor). */
+  const _webBudget = _webBudgetFor(_routeKey, S._researchDepth);
+  const _webMaxUses = _webBudget.uses;
+  const _webSearchOn = _webMaxUses > 0;
 
   /* ONLY WHAT IS TRUE WHATEVER HAPPENS NEXT.
 
@@ -2140,6 +2138,7 @@ async function _callAITurn(msgs, _opts) {
         if(_asked) _base._asked=_asked;
       }
     }
+    if(_webBudget.why) _base._noWeb=_webBudget.why;
     if(_recovered) _base._recovered=true;   // complete, just not delivered live
     if(_more) _base._more=_more;
     msgs[streamIdx]=_stalled ? Object.assign(_base,{_interrupted:_engineErr ? 'engine' : true}) : _base;
@@ -3607,7 +3606,7 @@ function renderChatMsgs() {
           '</div></span>'+
       '</div>'+
       _reactionsHTML(m,i));    return '<div class="mr '+(isU?'u':'')+(_quiet?' mq':'')+'"><div class="mav '+(isU?'u':'ai')+'">'+(isU?ini:'A')+'</div>'+
-      '<div class="mwrap">'+(mdlLabel?mdlLabel:'')+
+      '<div class="mwrap">'+(mdlLabel?mdlLabel:'')+(!isU&&m._noWeb?'<p class="msg-noweb">'+escH(m._noWeb)+'</p>':'')+
       '<div class="mb '+(isU?'u':'ai')+(m.streaming&&typeof m.c==='string'&&m.c.length?' mb-streaming':'')+'">'+content+'</div>'+actions+'</div></div>';
   }).join('')+
   (_busyHere()?'<div class="mr"><div class="mav ai">A</div><div class="mwrap"><div class="mb ai"><div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div></div></div>':'')+

@@ -138,6 +138,33 @@ section('The number of searches is bounded, and scales with the tier');
   ok(smart <= 10, 'and no ordinary turn is allowed to search like a research run', smart);
 }
 
+section('Every engine that ships declares its searches (Build 21 audit AMV21-69)');
+{
+  /* Swift was selectable and web-capable on the server, and got zero in
+     ordinary Chat because the budget table did not name it. */
+  const keys = await page.evaluate(() => MODEL_ORDER.filter(k => k !== 'auto'));
+  for (const k of keys) {
+    const sent = await turn('what changed in the news today', { model: k });
+    const ws = (sent.tools || []).find(t => t.name === 'web_search');
+    ok(ws && ws.max_uses > 0, k + ' searches in ordinary chat', ws && ws.max_uses);
+  }
+  const p = await page.evaluate(() => {
+    MODELS['amv-partnertest'] = { label: 'Partner', model: 'amv-partnertest', partner: true, tokens: 8000, ctx: 200000, rec: 'pro' };
+    const b = _webBudgetFor('amv-partnertest', null);
+    delete MODELS['amv-partnertest'];
+    return { uses: b.uses, why: b.why };
+  });
+  ok(p.uses === 0 && /does not search the web/.test(p.why), 'an engine with no searches says why', p);
+  const shown = await page.evaluate(() => {
+    newChat();
+    const m = getMsgs(); m.push({ r: 'u', c: 'hi' }, { r: 'a', c: 'hello', model: 'amv-core', _noWeb: _webBudgetFor('nope', null).why });
+    setMsgs(m); renderChatMsgs();
+    const el = document.querySelector('#cm .msg-noweb');
+    return el ? el.textContent : '';
+  });
+  ok(/does not search the web/.test(shown), 'and the reason is shown under the answer', shown);
+}
+
 section('Research mode gets its own budget, from the tier the person chose');
 {
   const deep = await turn('research the history of the transistor', { model: 'auto', depth: 'deep' });

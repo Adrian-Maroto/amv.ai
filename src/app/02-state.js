@@ -939,11 +939,11 @@ try{ window.OWNER_EMAIL=OWNER_EMAIL; window._isOwnerEmail=_isOwnerEmail; }catch(
    picks. */
 const MODELS = {
   auto:   { label:'AMV Auto', desc:'Automatically picks the right model for each task', color:'#5784da', model:'auto', ctx:1000000, tokens:32000, cost:0, rec:'free' },
-  fast:   { label:'AMV Pulse', desc:'Fast and efficient for everyday tasks', color:'#5bb37f', model:'amv-pulse', ctx:1000000, tokens:16000, cost:1, rec:'free' },
-  core:   { label:'AMV Core',  desc:'Balanced performance for most work', color:'#5784da', model:'amv-core', ctx:1000000, tokens:16000, cost:2, rec:'free' },
-  swift:  { label:'AMV Swift', desc:'A top engine at its fastest', color:'#22c3e6', model:'amv-swift', ctx:1000000, tokens:32000, cost:3, rec:'pro' },
-  coding: { label:'AMV Forge', desc:'Built for complex coding and engineering', color:'#e06464', model:'amv-forge', ctx:1000000, tokens:32000, cost:3, rec:'pro' },
-  smart:  { label:'AMV Apex',  desc:'The most capable model, for the hardest problems', color:'var(--indigo)', model:'amv-apex', ctx:1000000, tokens:32000, cost:4, rec:'elite' },
+  fast:   { label:'AMV Pulse', desc:'Fast and efficient for everyday tasks', color:'#5bb37f', model:'amv-pulse', ctx:1000000, tokens:16000, cost:1, rec:'free', search:2 },
+  core:   { label:'AMV Core',  desc:'Balanced performance for most work', color:'#5784da', model:'amv-core', ctx:1000000, tokens:16000, cost:2, rec:'free', search:3 },
+  swift:  { label:'AMV Swift', desc:'A top engine at its fastest', color:'#22c3e6', model:'amv-swift', ctx:1000000, tokens:32000, cost:3, rec:'pro', search:3 },
+  coding: { label:'AMV Forge', desc:'Built for complex coding and engineering', color:'#e06464', model:'amv-forge', ctx:1000000, tokens:32000, cost:3, rec:'pro', search:5 },
+  smart:  { label:'AMV Apex',  desc:'The most capable model, for the hardest problems', color:'var(--indigo)', model:'amv-apex', ctx:1000000, tokens:32000, cost:4, rec:'elite', search:5 },
   /* "AMV Vision - Image generation" lived here behind hidden:true, which kept
      it out of the picker and kept it in the product's own idea of what it can
      do. Nothing reads it: MODEL_ORDER never listed it, and the only other
@@ -951,6 +951,19 @@ const MODELS = {
      uploads, which is a real feature and stays. */
 };
 const MODEL_ORDER=['auto','fast','core','swift','coding','smart'];
+/* EVERY ENGINE DECLARES ITS SEARCHES (Build 21 audit AMV21-69). The budget
+   was a separate table that named four engines, so Swift - web-capable by the
+   server's own registry - got none in ordinary Chat. Each engine above now
+   carries `search` (its ordinary-chat budget); Research depth sets its own.
+   An engine with none (a partner engine) gets a reason, said under the answer. */
+const RESEARCH_BUDGET = { normal:5, deep:30, max:60 };
+function _webBudgetFor(key, depth){
+  if(loadStr('amv_cap_websearch') === '0') return { uses:0, why:'' };   // the person's own switch; Settings says so
+  if(depth) return { uses: RESEARCH_BUDGET[depth] || 5, why:'' };
+  const m = MODELS[key];
+  if(m && m.search > 0) return { uses: m.search, why:'' };
+  return { uses:0, why: T('This engine does not search the web, so this answer is from what it already knows.') };
+}
 /* The server's engine keys, in AMV's own names. Used to label a turn that AMV
    Auto routed, so the user can always see which engine answered them. */
 const ENGINE_LABEL={ 'amv-pulse':'AMV Pulse', 'amv-core':'AMV Core', 'amv-forge':'AMV Forge', 'amv-apex':'AMV Apex', 'amv-swift':'AMV Swift' };

@@ -12063,5 +12063,24 @@
   "ko": "AMV가 “{0}”에서 승인을 기다리고 있습니다.",
   "it": "AMV attende il tuo consenso in “{0}”.",
   "ta": "AMV “{0}” இல் உங்கள் ஒப்புதலுக்காகக் காத்திருக்கிறது."
+ },
+ "This engine does not search the web, so this answer is from what it already knows.": {
+  "es": "Este motor no busca en la web, así que esta respuesta se basa en lo que ya sabe.",
+  "zh": "此引擎不会搜索网络，因此这个回答基于它已有的知识。",
+  "hi": "यह इंजन वेब पर नहीं खोजता, इसलिए यह जवाब उसकी पहले से मौजूद जानकारी पर आधारित है।",
+  "ar": "هذا المحرك لا يبحث في الويب، لذا هذه الإجابة مبنية على ما يعرفه مسبقًا.",
+  "pt": "Este mecanismo não pesquisa na web, então esta resposta vem do que ele já sabe.",
+  "fr": "Ce moteur ne fait pas de recherche sur le web : cette réponse repose sur ce qu’il sait déjà.",
+  "de": "Diese Engine sucht nicht im Web – diese Antwort beruht auf dem, was sie bereits weiß.",
+  "ja": "このエンジンはウェブ検索をしないため、この回答は既存の知識に基づいています。",
+  "ru": "Этот движок не ищет в интернете, поэтому ответ основан на том, что он уже знает.",
+  "id": "Mesin ini tidak mencari di web, jadi jawaban ini berasal dari yang sudah diketahuinya.",
+  "bn": "এই ইঞ্জিন ওয়েবে খোঁজে না, তাই এই উত্তর তার আগে থেকে জানা তথ্যের ভিত্তিতে।",
+  "ur": "یہ انجن ویب پر تلاش نہیں کرتا، اس لیے یہ جواب اس کی پہلے سے موجود معلومات پر مبنی ہے۔",
+  "tr": "Bu motor web'de arama yapmaz; bu yanıt zaten bildiklerine dayanır.",
+  "vi": "Công cụ này không tìm kiếm trên web, nên câu trả lời dựa trên những gì nó đã biết.",
+  "ko": "이 엔진은 웹을 검색하지 않으므로 이 답변은 이미 알고 있는 내용에 기반합니다.",
+  "it": "Questo motore non cerca sul web, quindi questa risposta si basa su ciò che sa già.",
+  "ta": "இந்த இயந்திரம் இணையத்தில் தேடாது, எனவே இந்தப் பதில் அது ஏற்கனவே அறிந்தவற்றை அடிப்படையாகக் கொண்டது."
  }
 }
