@@ -57,7 +57,10 @@ function _renderSpendingPaneNow(pane, redraw){
     '<div class="spx-card spx-month" id="spv-money-facts">'+
       '<h3 class="spx-l">'+escH(T('Spent this month'))+'</h3>'+
       '<div class="spx-big"><b id="spx-spent">'+escH(money(spent))+'</b> <span id="spx-of">/ '+escH(money(cap))+'</span></div>'+
-      '<div class="mf-bar" role="img" aria-label="'+escH(money(spent)+' / '+money(cap))+'"><span id="spx-bar" style="width:'+pct+'%"></span></div>'+
+      /* A meter that says what it shows, now and after every refresh (Build
+         21 audit AMV21-62): it was an image whose name was written once, so
+         a screen reader kept the amounts from when the screen was drawn. */
+      '<div class="mf-bar" id="spx-meter" role="meter" aria-label="'+escH(T('Spent this month'))+'" aria-valuemin="0" aria-valuemax="'+escH(String(+cap || 0))+'" aria-valuenow="'+escH(String(Math.min(+spent || 0, +cap || 0)))+'" aria-valuetext="'+escH(money(spent)+' / '+money(cap))+'"><span id="spx-bar" style="width:'+pct+'%"></span></div>'+
       '<div class="spx-s"><span>'+escH(T('Monthly maximum'))+': <b id="spx-cap">'+escH(money(cap))+'</b></span><span>'+escH(T('Left this month'))+': <b id="spx-left">'+escH(money(AMVSpend.remaining()))+'</b></span></div>'+
     '</div>'+
     /* The switch. */
@@ -149,6 +152,7 @@ function _renderSpendingPaneNow(pane, redraw){
     const set = (id, v) => { const el = $(id); if(el) el.textContent = v; };
     set('spx-spent', money(sp)); set('spx-of', '/ ' + money(cp)); set('spx-cap', money(cp)); set('spx-left', money(AMVSpend.remaining()));
     const bar = $('spx-bar'); if(bar) bar.style.width = (cp ? Math.min(100, Math.round(sp / cp * 100)) : 0) + '%';
+    const mt = $('spx-meter'); if(mt){ mt.setAttribute('aria-valuemax', String(cp)); mt.setAttribute('aria-valuenow', String(Math.min(sp, cp))); mt.setAttribute('aria-valuetext', money(sp) + ' / ' + money(cp)); }
     const sw = $('mf-enabled'); if(sw && !sw.disabled && !sw.dataset.busy) sw.checked = !!cc.enabled;
     const st = $('spx-auto-s'); if(st && !minor) st.textContent = stateLine(!!(sw ? sw.checked : cc.enabled));
   };

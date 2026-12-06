@@ -11778,5 +11778,43 @@
   "it": "Prima le attività che le persone qui hanno inviato di più su AMV; poi ciò che visitano di più.",
   "ko": "먼저 이 지역 사람들이 AMV에서 가장 많이 보낸 작업, 그다음 가장 많이 방문하는 곳입니다.",
   "ta": "முதலில், இங்குள்ளவர்கள் AMV-யில் அதிகம் அனுப்பிய பணிகள்; பின்னர் அவர்கள் அதிகம் பார்வையிடுபவை."
+ },
+ "Balance:": {
+  "es": "Saldo:",
+  "zh": "余额：",
+  "hi": "बैलेंस:",
+  "ar": "الرصيد:",
+  "pt": "Saldo:",
+  "fr": "Solde :",
+  "de": "Guthaben:",
+  "ja": "残高:",
+  "ru": "Баланс:",
+  "id": "Saldo:",
+  "bn": "ব্যালেন্স:",
+  "ur": "بیلنس:",
+  "tr": "Bakiye:",
+  "vi": "Số dư:",
+  "it": "Saldo:",
+  "ko": "잔액:",
+  "ta": "இருப்பு:"
+ },
+ "Your balance could not be read just now - it has not changed.": {
+  "es": "Tu saldo no se pudo leer ahora; no ha cambiado.",
+  "zh": "暂时无法读取你的余额——余额并未变化。",
+  "hi": "आपका बैलेंस अभी पढ़ा नहीं जा सका - इसमें कोई बदलाव नहीं हुआ है।",
+  "ar": "تعذّرت قراءة رصيدك الآن، ولم يتغيّر.",
+  "pt": "Não foi possível ler seu saldo agora; ele não mudou.",
+  "fr": "Votre solde n’a pas pu être lu pour le moment ; il n’a pas changé.",
+  "de": "Dein Guthaben konnte gerade nicht gelesen werden – es hat sich nicht geändert.",
+  "ja": "現在、残高を読み取れませんでした。残高は変わっていません。",
+  "ru": "Сейчас не удалось прочитать баланс — он не изменился.",
+  "id": "Saldo Anda tidak dapat dibaca saat ini - saldonya tidak berubah.",
+  "bn": "আপনার ব্যালেন্স এখন পড়া যায়নি - এটি বদলায়নি।",
+  "ur": "آپ کا بیلنس ابھی پڑھا نہیں جا سکا - اس میں کوئی تبدیلی نہیں ہوئی۔",
+  "tr": "Bakiyeniz şu anda okunamadı; değişmedi.",
+  "vi": "Hiện không đọc được số dư của bạn - số dư không thay đổi.",
+  "it": "Non è stato possibile leggere il saldo ora: non è cambiato.",
+  "ko": "지금은 잔액을 읽을 수 없습니다. 잔액은 변하지 않았습니다.",
+  "ta": "உங்கள் இருப்பை இப்போது படிக்க முடியவில்லை - அது மாறவில்லை."
  }
 }
