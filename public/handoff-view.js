@@ -44,7 +44,8 @@ async function _hoSyncNow(){
          and no sign anything had been lost. Those are kept; everything the
          server knows about is its version. */
       const keep=_hoOut().filter(h=>h && (_HO_UNSENT.indexOf(h.status)>=0 || h.status==='crew'));
-      const fromServer=d.sent.map(h=>({id:h.id,to:h.to_email,title:h.title,status:h.status,when:'',item:h.item||null}));
+      const mine={}; _hoOut().forEach(h=>{ if(h&&h.id&&h.manifest) mine[h.id]=h.manifest; });
+      const fromServer=d.sent.map(h=>({id:h.id,to:h.to_email,title:h.title,status:h.status,when:'',item:h.item||null,...(mine[h.id]?{manifest:mine[h.id]}:{})}));
       const seen=new Set(fromServer.map(h=>h.id));
       store('amv_handoffs_out', fromServer.concat(keep.filter(h=>!seen.has(h.id))));
     }
@@ -67,6 +68,7 @@ function renderHandoffView(){
       </div>
       <div class="ho-t" data-no-i18n>${escH(h.title)}</div>
       ${h.item?_hoWorkCardHTML(h.item, h.id):''}
+      ${dir==='out'&&h.manifest?`<p class="ho-manifest">${escH(h.manifest)}</p>`:''}
       <div class="ho-ctx" data-no-i18n>${escH(_hoExcerpt(h.context))}</div>
       <div class="ho-act">
         ${dir==='in'
@@ -90,6 +92,7 @@ function renderHandoffView(){
             <input id="ho-title" placeholder="e.g. Finish the Q3 report intro" style="width:100%;background:var(--glass);border:1px solid var(--glass-bd);border-radius:var(--r-md);padding:12px;color:var(--tx);font-family:var(--fn);font-size:var(--t-md)"></div>
           <div><label class="lbl" for="ho-ctx" style="font-size:var(--t-xs);color:var(--mu)">${escH(T('The work'))}</label>
             <div id="ho-work">${S._hoPulled?_hoWorkCardHTML(S._hoPulled, '', true):''}</div>
+            <p id="ho-manifest" class="ho-manifest" aria-live="polite" hidden></p>
             <textarea id="ho-ctx" aria-describedby="ho-ctx-help" placeholder="${escH(T('Notes for them - or paste the draft, code, data or thread'))}" style="width:100%;min-height:220px;background:var(--glass);border:1px solid var(--glass-bd);border-radius:var(--r-md);padding:12px;color:var(--tx);font-family:var(--mn,ui-monospace,monospace);font-size:var(--t-base);line-height:1.6;resize:vertical;tab-size:2"></textarea>
             <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
               <button class="btn bs" data-dact="_hoPickChat" style="font-size:var(--t-sm)">Pull in your work…</button>
@@ -123,13 +126,72 @@ function renderHandoffView(){
         ${out.length?out.map(h=>card(h,'out')).join(''):'<div class="cw-empty">You haven\u2019t handed anything off yet.</div>'}
       </div>
     </div></div>`;
+  try{ on($('ho-to'),'input',_hoShowManifest); _hoShowManifest(); }catch(e){}
 }
 /* Pick ANY of your chats to hand off (not just the last one). Selecting one
    pulls its content into the handoff and remembers which conversation it is, so
    whoever opens the handoff continues on that same chat. */
+/* ONE ACCOUNT OF WHAT GOES, FOR EVERY DESTINATION (Build 21 audit AMV21-53).
+   A person was sent every message with each file replaced by a marker; Crew
+   was sent the last 20 as text with the file silently gone. Both now take the
+   same messages (_hoChatMsgs) with the same named markers, and the manifest
+   below - which messages, which files stay behind, where to resume - is shown
+   before sending, saved on the sent record, and heads the text Crew reads. */
+const _HO_CREW_CHARS = 60000;
+function _hoFileName(b, m){
+  const n = b && (b.title || b.name || (b.source && b.source.filename));
+  if(n) return String(n).slice(0, 120);
+  const d = m && typeof m.d === 'string' ? m.d.match(/\[(?:PDF|File|Image|Picture)[^:\]]*:\s*([^\]]+)\]/i) : null;
+  return d ? d[1].trim().slice(0, 120) : '';
+}
+function _hoMsgFiles(m){
+  return Array.isArray(m && m.c) ? m.c.filter(b => b && (b.type === 'image' || b.type === 'document'))
+    .map(b => ({ kind: b.type === 'image' ? 'picture' : 'file', name: _hoFileName(b, m) })) : [];
+}
+function _hoMarker(f){ return '[' + f.kind + (f.name ? ' "' + f.name + '"' : '') + ' not handed over]'; }
+function _hoMsgPlain(m){
+  if(typeof m.c === 'string') return m.c;
+  if(!Array.isArray(m.c)) return typeof m.d === 'string' ? m.d : '';
+  return m.c.map(b => !b ? '' : (b.type === 'image' || b.type === 'document') ? _hoMarker({ kind: b.type === 'image' ? 'picture' : 'file', name: _hoFileName(b, m) }) : (b.text || '')).filter(Boolean).join(' ');
+}
+/* What a destination receives from a chat. A person gets every message (the
+   server refuses, and says so, past its size limit); Crew reads text, so it
+   gets whole messages from the end up to _HO_CREW_CHARS and is told where
+   that starts. */
+function _hoConvPack(conv, dest){
+  const msgs = _hoChatMsgs(conv);
+  const lines = msgs.map((m, i) => '#' + (i + 1) + ' ' + (m.r === 'u' ? 'You: ' : 'AMV: ') + _hoMsgPlain(m));
+  let from = 0;
+  if(dest === 'crew'){ let n = 0; from = lines.length; while(from > 0 && n + lines[from - 1].length + 2 <= _HO_CREW_CHARS){ n += lines[from - 1].length + 2; from--; } if(from === lines.length && from > 0) from--; }
+  const files = []; msgs.forEach((m, i) => _hoMsgFiles(m).forEach(f => files.push(Object.assign({ msg: i + 1 }, f))));
+  return { total: msgs.length, from: from + 1, to: msgs.length, files, lines: lines.slice(from) };
+}
+function _hoManifestText(p, dest){
+  if(!p || !p.total) return '';
+  const who = dest === 'crew' ? T('Crew reads') : T('They get');
+  const range = p.from === 1 ? T('all {0} messages').replace('{0}', p.total) : T('messages {0}-{1} of {2} (the earliest left out to fit)').replace('{0}', p.from).replace('{1}', p.to).replace('{2}', p.total);
+  const left = p.files.length ? ' ' + T('Not handed over: {0} - files stay on your device; paste what matters into the notes.').replace('{0}', p.files.map(f => (f.name ? '"' + f.name + '"' : (f.kind === 'picture' ? T('a picture') : T('a file'))) + ' (#' + f.msg + ')').join(', ')) : '';
+  return who + ' ' + range + '.' + left;
+}
 function _hoConvText(conv){
-  const txt=m=>typeof m.c==='string'?m.c:(Array.isArray(m.c)?(m.c.map(x=>x&&x.text?x.text:'').join(' ')):'');
-  return conv.msgs.slice(-20).map(m=>(m.r==='u'?'You: ':'AMV: ')+txt(m)).join('\n\n');
+  const p = _hoConvPack(conv, 'crew');
+  if(!p.total) return '';
+  const last = p.lines[p.lines.length - 1] || '';
+  return '[Handoff manifest] ' + _hoManifestText(p, 'crew') + '\n' +
+    '[Resume point] Continue from message #' + p.to + ': ' + last.replace(/^#\d+ /, '').slice(0, 300) + '\n\n' +
+    p.lines.join('\n\n');
+}
+/* The manifest for whatever is pulled in, for whoever is typed in "Hand off to". */
+function _hoManifestFor(work, to){
+  if(!work || work.kind !== 'chat') return '';
+  const conv = _hoLocalByRef('chat', work.ref); if(!conv) return '';
+  const dest = String(to || '').trim().toLowerCase() === 'crew' ? 'crew' : 'person';
+  return _hoManifestText(_hoConvPack(conv, dest), dest);
+}
+function _hoShowManifest(){
+  const el = $('ho-manifest'); if(!el) return;
+  const t = S._hoPulled ? _hoManifestFor(S._hoPulled, ($('ho-to') || {}).value) : '';
+  el.textContent = t; el.hidden = !t;
 }
 /* ============================================================
    AMV-103  HAND OFF THE ACTUAL WORK.
@@ -241,6 +303,7 @@ function _hoPullConv(convId){
 function _hoShowPulled(){
   const w=$('ho-work'); if(!w) return;
   w.innerHTML=S._hoPulled?_hoWorkCardHTML(S._hoPulled,'',true):'';
+  _hoShowManifest();
 }
 function hoUnpull(){ S._hoPulled=null; _hoShowPulled(); }
 window.hoUnpull=hoUnpull;
@@ -285,6 +348,7 @@ async function hoSend(){
   const rec={ id:'h'+Date.now(), title:t.trim(), context:(ctx||'').trim(), to:to.trim(),
     from:(S.user&&S.user.email)||'you', when:new Date().toLocaleDateString(), status:'sending',
     ...(work ? { work:{ kind:work.kind, ref:work.ref, title:work.title }, item:{ kind:work.kind, title:work.title } } : {}) };
+  if(work){ const mf=_hoManifestFor(work, to); if(mf) rec.manifest=mf; }
   try{ S._hoPulled=null; }catch(e){}
 
   // Handing to Crew is local by design - it lands in your OWN approvals queue,
@@ -424,7 +488,7 @@ function _hoMsgId(m){ if(m && !m.id) m.id = 'm' + Date.now().toString(36) + _rid
 function _hoMsgOut(m){
   _hoMsgId(m);
   let c = m.c;
-  if(Array.isArray(c)) c = c.map(b => (b && (b.type === 'image' || b.type === 'document') ? { type:'text', text:'[' + (b.type === 'image' ? 'picture' : 'file') + ' not handed over]' } : b));
+  if(Array.isArray(c)) c = c.map(b => (b && (b.type === 'image' || b.type === 'document') ? { type:'text', text:_hoMarker({ kind: b.type === 'image' ? 'picture' : 'file', name: _hoFileName(b, m) }) } : b));
   const o = { id:m.id, r:m.r, c };
   if(m.d != null && typeof m.d === 'string') o.d = m.d;
   if(m.by) o.by = m.by;
