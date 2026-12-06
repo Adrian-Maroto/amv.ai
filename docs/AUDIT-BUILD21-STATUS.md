@@ -134,7 +134,7 @@ byte-identical to the supplied Build21-source except docs/COVERAGE.md.
 | AMV21-115 | P2 | Why a report ended early | Monthly and daily reductions receive the same today warning | Open |  |
 | AMV21-116 | P1 | Research paused before prose | A search paused before writing appears as an empty answer | Open |  |
 | AMV21-117 | P1 | Resuming paused provider tools | Continue drops the provider state needed to resume a paused search | Open |  |
-| AMV21-118 | P1 | Recovery from provider rate limits | Main Chat retries before the provider’s stated retry time | Open |  |
+| AMV21-118 | P1 | Recovery from provider rate limits | Main Chat retries before the provider’s stated retry time | Fixed and verified | `_retryAfterMs` reads the Retry-After header (seconds or a date) or the body's `retryAfter`. That time is the floor of every retry, plus up to 400 ms jitter, and the wait is shown with its length. A wait over 20 s is not sat through: the turn ends with "Busy right now - you can try again in N." (17 languages). Stop ends a wait at once. `tests/e2e/a-busy-answer-waits-the-time-it-was-given` (9): no retry before a stated 3 s, which then succeeds; with 60 s, exactly one request and it says when; Stop sends no further request. Old code: 6 fail. Long waits are not handed to the job scheduler. |
 | AMV21-119 | P2 | Tone during fast follow-ups | A local rate gate writes a reprimand into assistant history | Open |  |
 | AMV21-120 | P1 | Evidence in exported and shared reports | Word export and native sharing can strip claim sources | Open |  |
 | AMV21-121 | P1 | Evidence in Handoff | Handoff drops the evidence attached to a sourced answer | Open |  |

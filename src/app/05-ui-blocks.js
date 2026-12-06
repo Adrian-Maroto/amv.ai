@@ -1153,6 +1153,30 @@ try{ window.stopGenerating=stopGenerating; }catch(e){}
 /* Mark an Error whose message was written for a person to read, so nothing
    downstream tries to improve it. */
 function _saidPlainly(err){ try{ err._saidPlainly = true; }catch(e){} return err; }
+/* How long a refusal said to wait: the Retry-After header (seconds, or a
+   date), else the body's retryAfter (seconds). 0 when it said nothing. */
+const RETRY_INLINE_MAX_MS = 20000;
+function _retryAfterMs(res, body){
+  let ms = 0;
+  try{
+    const h = res && res.headers && res.headers.get && res.headers.get('Retry-After');
+    if(h != null && String(h).trim() !== ''){
+      const n = Number(h);
+      if(isFinite(n)) ms = n * 1000;
+      else { const d = Date.parse(h); if(isFinite(d)) ms = d - Date.now(); }
+    }
+  }catch(e){}
+  if(!(ms > 0) && body && isFinite(+body.retryAfter)) ms = +body.retryAfter * 1000;
+  return Math.max(0, Math.min(ms || 0, 86400000));
+}
+function _retryWords(ms){
+  const s = Math.ceil(ms / 1000);
+  if(s < 90) return T('{0} seconds').replace('{0}', s);
+  const m = Math.ceil(s / 60);
+  if(m < 90) return T('{0} minutes').replace('{0}', m);
+  return T('{0} hours').replace('{0}', Math.ceil(m / 60));
+}
+try{ window._retryAfterMs = _retryAfterMs; }catch(e){}
 
 /* WHICH REFUSALS A PLAN ACTUALLY LIFTS, AND WHERE THAT IS DONE.
 
@@ -1566,13 +1590,29 @@ async function _callAITurn(msgs, _opts) {
            settled one is silence followed by the wrong message. */
         const _transient=/^(provider_error|rate_limited|not_ready|acct_busy|limit_unavailable)$/;
         const _settled=fromAMV && !_transient.test(srvCode);
-        if(!_settled && (res.status===429||res.status>=500) && _attempt<_maxRetries){
+        /* NOT BEFORE THE TIME IT WAS GIVEN (Build 21 audit AMV21-118). A
+           refusal that said "try again in 60 seconds" was asked again three
+           times in about four seconds - more load on a service that had just
+           said it was full, and a wait the person was never shown. The stated
+           time is the floor of every retry now, with a little jitter so many
+           tabs do not return at once; a wait longer than a page should sit
+           through is not waited for here, and the answer says when. Stop ends
+           a wait at once. */
+        const _ra=_retryAfterMs(res, err);
+        if(!_settled && (res.status===429||res.status>=500) && _attempt<_maxRetries && !(_ra>RETRY_INLINE_MAX_MS)){
           _attempt++;
-          const wait=Math.min(8000, 700*Math.pow(2,_attempt));
-          msgs[streamIdx]={...msgs[streamIdx],c:'',streaming:true,_retrying:'Busy right now - retrying ('+_attempt+'/'+_maxRetries+')…'};
+          const wait=Math.max(Math.min(8000, 700*Math.pow(2,_attempt)), _ra||0) + Math.floor(Math.random()*400);
+          msgs[streamIdx]={...msgs[streamIdx],c:'',streaming:true,_retrying:T('Busy right now - trying again in {0}s').replace('{0}', String(Math.ceil(wait/1000)))+' ('+_attempt+'/'+_maxRetries+')…'};
           setMsgs(msgs); renderChatMsgs();
-          await new Promise(r=>setTimeout(r,wait));
+          const _until=Date.now()+wait;
+          while(Date.now()<_until && !_T.stopped) await new Promise(r=>setTimeout(r,Math.min(250,_until-Date.now())));
+          if(_T.stopped) break;
           continue;
+        }
+        if(!_settled && _ra>RETRY_INLINE_MAX_MS && (res.status===429||res.status>=500)){
+          const _w = _saidPlainly(new Error(T('Busy right now - you can try again in {0}.').replace('{0}', _retryWords(_ra))));
+          try{ _w.code = srvCode || 'rate_limited'; _w.retryAt = Date.now() + _ra; }catch(e){}
+          throw _w;
         }
         const raw=srvMsg;
         AEGIS.log('api_error',{status:res.status,raw:raw.slice(0,200)}); AEGIS.recordError();
