@@ -1713,7 +1713,7 @@ async function _callAITurn(msgs, _opts) {
 
     const _toolBlocks={}; let _stopReason='';
     // Live research tracking - real searches and real sources, surfaced as they happen.
-    const _research={ active:false, searches:0, sources:new Map(), done:false, trail:[], read:new Set() };
+    const _research={ active:false, searches:0, sources:new Map(), done:false, trail:[], read:new Set(), depth:S._researchDepth||'' };
     const _srvSearch={};   // stream index -> the search being started there, until its query is complete
     const _srvFetch={};    // stream index -> a page being opened there, until its address is complete
     const _fetchUrl={};    // tool_use id -> the address it opened: a failed result does not repeat it
@@ -1958,10 +1958,20 @@ async function _callAITurn(msgs, _opts) {
     _clearStatus();
     _streamBubbleReset();
     // Freeze the research panel into its "done" state so it persists with the answer.
+    /* HOW IT ENDED, DECIDED FIRST (Build 21 audit AMV21-76). The panel was
+       frozen as "Researched", with "Keep watching this", before anything
+       looked at whether the person had pressed Stop or the stream had been
+       cut - so a partial investigation read as a finished report. The end is
+       chosen here, and only a run that ended on its own is called finished;
+       a stopped or interrupted one keeps what it found and offers to go on. */
+    const _rsEnd = _T.stopped ? 'stopped'
+      : _recovered ? ''
+      : (_engineErr || !_sawEnd || _stalled) ? 'interrupted'
+      : _stopReason==='pause_turn' ? 'paused' : '';
     if(_research.active){
       _research.done=true;
       _research.cited=new Set(_cites.map(c=>c.url));
-      const _finishedPanel=_buildResearchPanel(_research, true);
+      const _finishedPanel=_buildResearchPanel(_research, !_rsEnd, _rsEnd);
       if(msgs[streamIdx]) msgs[streamIdx]={...msgs[streamIdx], _research:_finishedPanel};
     }
     if(_cites.length && msgs[streamIdx]) msgs[streamIdx]={...msgs[streamIdx], cites:_cites};
@@ -3226,7 +3236,7 @@ function _rsKind(h){
   return '';
 }
 const _RS_KIND_LABEL = { official:'Official', academic:'Academic', docs:'Documentation', reference:'Reference', community:'Community', news:'News' };
-function _buildResearchPanel(state, finished){
+function _buildResearchPanel(state, finished, ended){
   const n = state.sources.size;
   const searches = state.searches;
   const cited = state.cited || new Set();
@@ -3284,18 +3294,32 @@ function _buildResearchPanel(state, finished){
   const _cnt = escH((n===1 ? T('1 source') : T('{0} sources').replace('{0}', n)) + ' \u00b7 ' + (searches===1 ? T('1 search') : T('{0} searches').replace('{0}', searches)));
   const head = finished
     ? '<span class="rsrc-check">\u2713</span> '+escH(T('Researched'))+' \u00b7 '+_cnt
+    : ended
+    ? '<span class="rsrc-halt" aria-hidden="true"></span> '+escH(ended==='stopped' ? T('Stopped before it finished') : ended==='paused' ? T('Paused before it finished') : T('Cut off before it finished'))+' \u00b7 '+_cnt
     : '<span class="rsrc-spin"></span> '+escH(T('Researching…'))+' \u00b7 '+_cnt;
 
-  return '<div class="rsrc-panel'+(finished?' done':'')+'">'+
+  return '<div class="rsrc-panel'+(finished?' done':ended?' done rsrc-ended':'')+'">'+
     '<div class="rsrc-head">'+head+(read.size?' · '+escH(T('{0} read').replace('{0}', read.size)):'')+(finished&&cited.size?' · '+escH(T('{0} cited').replace('{0}', cited.size)):'')+'</div>'+
     (trail?'<ol class="rsrc-trail">'+trail+'</ol>':'')+
     (chips?'<div class="rsrc-chips">'+chips+'</div>'+moreHTML:'')+
     (cards?'<div class="rsrc-cards">'+cards+'</div>':'')+
     /* A finished answer can become a standing one: Research Watch runs the
        same question on a schedule and reports what changed. */
-    (finished?'<div class="rsrc-foot"><button class="rsrc-watch" type="button" data-dact="openResearchWatch">'+escH(T('Keep watching this'))+'</button></div>':'')+
+    (finished?'<div class="rsrc-foot"><button class="rsrc-watch" type="button" data-dact="openResearchWatch">'+escH(T('Keep watching this'))+'</button></div>'
+      /* Partial: what was found stays, and it can go on with the same depth. */
+      : ended && ended!=='paused' ? '<div class="rsrc-foot"><button class="rsrc-watch" type="button" data-dact="researchResume" data-darg="'+escH(String(state.depth||''))+'">'+escH(T('Continue researching'))+'</button></div>' : '')+
   '</div>';
 }
+/* Continue a stopped or cut-off investigation with the same depth it had
+   (AMV21-76). The question and what was already found are in the chat, so
+   the next turn reads them; only the depth has to be carried. */
+function researchResume(depth){
+  if(_busyHere()){ toast(T('Wait for the current answer to finish.'), 'info'); return; }
+  const d = ['normal','deep','max'].indexOf(String(depth||'')) >= 0 ? String(depth) : '';
+  if(d) S._researchDepth = d;
+  sendMsg({ _text: T('Continue the research that stopped: keep the sources already found, check what is still missing, and finish the report.') });
+}
+try{ window.researchResume=researchResume; }catch(e){}
 const RS_PREVIEWS = 4;
 let _rsPreviewWired = false;
 function _rsWirePreviewFallback(){

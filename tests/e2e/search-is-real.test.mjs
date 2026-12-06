@@ -261,6 +261,49 @@ section('A search that really runs is shown as it runs: its own query, then what
      'each source\u2019s icon is asked of AMV\u2019s server, never of the site itself', (r.research.match(/<img[^>]*>/) || [''])[0]);
 }
 
+section('A research run that did not finish is never called finished (Build 21 audit AMV21-76)');
+{
+  const urls = ['https://www.example.org/a', 'https://www.example.org/b'];
+  const searchSteps = [
+    [0, START],
+    [200, { type: 'content_block_start', index: 0, content_block: { type: 'server_tool_use', id: 'srv9', name: 'web_search', input: {} } }],
+    [0, { type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json: '{"query":"tariff history"}' } }],
+    [0, { type: 'content_block_stop', index: 0 }],
+    [200, { type: 'content_block_start', index: 1, content_block: { type: 'web_search_tool_result', tool_use_id: 'srv9',
+      content: urls.map((u, i) => ({ type: 'web_search_result', url: u, title: 'Source ' + i })) } }],
+    [0, { type: 'content_block_stop', index: 1 }],
+    [0, { type: 'content_block_start', index: 2, content_block: { type: 'text', text: '', citations: [] } }],
+    [0, { type: 'content_block_delta', index: 2, delta: { type: 'text_delta', text: 'So far, the first source says' } }],
+  ];
+  /* Cut: the stream simply ends - no message_stop. */
+  const cut = await streamed('research tariff history', searchSteps.concat([[0, { type: 'content_block_stop', index: 2 }]]));
+  ok(!/Researched/.test(cut.research) && /Cut off before it finished/.test(cut.research), 'a stream that ended early is not "Researched"', cut.research.slice(0, 300));
+  ok(!/Keep watching this/.test(cut.research) && /Continue researching/.test(cut.research), 'and offers to continue, not to keep watching', cut.research.slice(-300));
+  ok(/2 sources/.test(cut.research), 'what it found is kept', cut.research.slice(0, 300));
+
+  /* Stopped: the person presses Stop while it is still writing; the stream then ends cleanly. */
+  await page.evaluate((st) => { window.__statuses = []; window.__stream = st; }, searchSteps.concat([[1500, { type: 'content_block_stop', index: 2 }], [0, { type: 'message_stop' }]]));
+  /* turn() waits for the whole turn, so Stop is pressed from a timer, while it is still writing. */
+  await page.evaluate(() => { window.__pressed = null; setTimeout(() => { const t = _TURNS.get(_turnKey(S.cur)); if (t) t.stopped = true; window.__pressed = !!t; }, 900); });
+  await turn('research tariff history', { model: 'smart' });
+  const pressed = await page.evaluate(() => window.__pressed);
+  ok(pressed, 'Stop is pressed while it is still writing', pressed);
+  await page.waitForFunction(() => S.busy === false, null, { timeout: 20000 }).catch(() => {});
+  await page.waitForTimeout(300);
+  const st = await page.evaluate(() => { const m = getMsgs(); const l = m[m.length - 1] || {}; return l._research || ''; });
+  ok(!/Researched/.test(st) && /Stopped before it finished/.test(st), 'a stopped run says it was stopped', st.slice(0, 300));
+  ok(/data-dact="researchResume"/.test(st) && !/Keep watching this/.test(st), 'and offers to continue', (st.match(/<button[^>]*researchResume[^>]*>/) || [''])[0]);
+  const deep = await page.evaluate(() => _buildResearchPanel({ searches: 1, sources: new Map([['https://x.org', { url: 'https://x.org', title: 'X' }]]), trail: [], read: new Set(), cited: new Set(), depth: 'deep' }, false, 'stopped'));
+  ok(/data-dact="researchResume" data-darg="deep"/.test(deep), 'continuing keeps the depth the run had', (deep.match(/<button[^>]*researchResume[^>]*>/) || [''])[0]);
+  const done1 = await page.evaluate(() => _buildResearchPanel({ searches: 1, sources: new Map(), trail: [], read: new Set(), cited: new Set() }, true, ''));
+  ok(/Researched/.test(done1) && /Keep watching this/.test(done1), 'a run that finished on its own is still "Researched"', done1.slice(0, 120));
+
+  /* Continue sends a new turn at the same depth. */
+  await page.evaluate((st) => { window.__stream = st; }, [[0, START]].concat([[0, { type: 'message_stop' }]]));
+  const again = await page.evaluate(async () => { S._researchDepth = null; researchResume('deep'); await new Promise(r => setTimeout(r, 500)); return { depth: S._researchDepth, sent: window.__sent && (window.__sent.tools || []).find(t => t.name === 'web_search') }; });
+  ok(again.sent && again.sent.max_uses === 30, 'Continue researching runs again at deep depth', again);
+}
+
 section('The words on screen come from the same decision as the tool');
 {
   /* Read it from the bundle too: the label branch and the tools branch must be

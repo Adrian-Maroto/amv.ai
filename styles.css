@@ -18550,3 +18550,7 @@ button.ait-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
 /* LAYER A444 - why an answer did not search the web (Build 21 audit AMV21-69). */
 .msg-noweb{margin:0 0 var(--sp-1);font-size:var(--t-xs);color:var(--mu)}
+
+/* LAYER A445 - a research run that did not finish says so (Build 21 audit
+   AMV21-76): a still square instead of the tick. */
+.rsrc-halt{display:inline-block;width:8px;height:8px;border-radius:2px;background:var(--gold);vertical-align:middle}
