@@ -279,5 +279,65 @@ section('Several companies, each contracted directly, each by its own name (Nov 
   globalThis.fetch = realFetch;
 }
 
+section('Two accounts on one address keep their own model lists (AMV21-134)');
+{
+  /* Two supplier accounts at the SAME base address, each entitled to
+     different models. The list is told apart by whose key asked. */
+  const realFetch = globalThis.fetch;
+  const lists = { 'Bearer pk-test': ['vendor-large-2'], 'Bearer key-same-host': ['other-model-7'], 'Bearer key-rotated': ['other-model-7', 'vendor-large-2'] };
+  let asked = [];
+  globalThis.fetch = async (url, init) => {
+    const u = String(url);
+    if (u === PARTNER + '/models') { const a = (init.headers || {}).Authorization; asked.push(a); return new Response(JSON.stringify({ data: (lists[a] || []).map(id => ({ id })) }), { status: 200 }); }
+    return realFetch(url, init);
+  };
+  const env = mkEnv(true);
+  Object.assign(env, { AMV_PARTNER_URL_2: PARTNER, AMV_PARTNER_KEY_2: 'key-same-host', AMV_PARTNER_ENGINES: JSON.stringify([
+    { key: 'amv-vega', model: 'vendor-large-2', supplier: 1, label: 'AMV Vega', minPlan: 'pro', inCost: 3, outCost: 12, maxOut: 16000 },
+    { key: 'amv-orion', model: 'other-model-7', supplier: 2, label: 'AMV Orion', minPlan: 'pro', inCost: 3, outCost: 12, maxOut: 16000 },
+    { key: 'amv-cross', model: 'vendor-large-2', supplier: 2, label: 'AMV Cross', minPlan: 'pro', inCost: 3, outCost: 12, maxOut: 16000 },
+  ]) });
+  const a = await account(env, 'pro');
+  const keys = async () => (await (await req(env, '/v1/engines', null, a.tok, 'GET')).json()).engines.map(e => e.key).filter(k => /^amv-(vega|orion|cross)$/.test(k)).sort();
+  const cold = await keys();
+  ok(cold.join(',') === 'amv-orion,amv-vega', 'cold: each account’s engine is offered, and the one only the other account has is not', cold);
+  ok(asked.includes('Bearer pk-test') && asked.includes('Bearer key-same-host'), 'both accounts were asked, each with its own key', asked);
+  asked = [];
+  const warm = await keys();
+  ok(warm.join(',') === 'amv-orion,amv-vega' && asked.length === 0, 'warm: the same answer from the cache, without asking again', { warm, asked });
+  ok(![...(await env.AMV_KV.list({ prefix: 'partner:models:' })).keys].some(k => /pk-test|key-same-host/.test(k.name)), 'no key is written into the cache’s names');
+  env.AMV_PARTNER_KEY_2 = 'key-rotated';
+  asked = [];
+  const rotated = await keys();
+  ok(rotated.join(',') === 'amv-cross,amv-orion,amv-vega' && asked.length === 1 && asked[0] === 'Bearer key-rotated', 'a replaced key brings its own list - only that account is asked again', { rotated, asked });
+  globalThis.fetch = realFetch;
+}
+
+section('A storage fault does not hide a working engine (AMV21-135)');
+{
+  const realFetch = globalThis.fetch;
+  let healthy = true;
+  globalThis.fetch = async (url, init) => {
+    if (String(url) === PARTNER + '/models') return healthy ? new Response(JSON.stringify({ data: [{ id: 'vendor-large-2' }] }), { status: 200 }) : new Response('down', { status: 503 });
+    return realFetch(url, init);
+  };
+  const env = mkEnv(true);
+  const a = await account(env, 'pro');
+  const kv = env.AMV_KV, put0 = kv.put.bind(kv), get0 = kv.get.bind(kv);
+  kv.put = async (k, v, o) => { if (String(k).startsWith('partner:models:')) throw new Error('KV write failed'); return put0(k, v, o); };
+  const logs = []; const log0 = console.log; console.log = (...x) => { logs.push(x.join(' ')); };
+  const w = (await (await req(env, '/v1/engines', null, a.tok, 'GET')).json()).engines.map(e => e.key);
+  console.log = log0;
+  ok(w.includes('amv-vega'), 'the supplier answered, so its engine is offered although keeping the list failed', w);
+  ok(logs.some(l => /partner_models_cache_write_failed/.test(l)) && !logs.some(l => /pk-test/.test(l)), 'the failed write is recorded, without the key', logs.filter(l => /partner_models/.test(l)));
+  kv.get = async (k) => { if (String(k).startsWith('partner:models:')) throw new Error('KV read failed'); return get0(k); };
+  const r2 = (await (await req(env, '/v1/engines', null, a.tok, 'GET')).json()).engines.map(e => e.key);
+  ok(r2.includes('amv-vega'), 'and when reading the cache fails too, the live answer is used', r2);
+  healthy = false;
+  const r3 = (await (await req(env, '/v1/engines', null, a.tok, 'GET')).json()).engines.map(e => e.key);
+  ok(!r3.includes('amv-vega'), 'but when the supplier itself cannot be asked, a configured engine is not offered on trust', r3);
+  globalThis.fetch = realFetch;
+}
+
 if (report('partner-engines') > 0) process.exitCode = 1;
 done();

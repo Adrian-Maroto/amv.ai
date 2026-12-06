@@ -352,19 +352,31 @@ function _partnerEngineDefs(env){
 async function _partnerModelIds(env, n){
   const base = _partnerBase(env, n), key = _partnerKeyOf(env, n);
   if(!base || !key) return null;
-  const ck = 'partner:models:' + base;
+  /* WHOSE LIST, NOT ONLY WHERE FROM (Build 21 audit AMV21-134). Keyed by the
+     base address alone, two supplier accounts on the same host shared one
+     cached list - the first one asked - so a model the second account has
+     vanished and one it lacks was offered. The key now names the supplier
+     slot and a fingerprint of its credential: never the credential itself,
+     and a replaced key is a new list. */
+  const ck = 'partner:models:' + base + ':s' + n + ':' + (await _sha256Hex('amv-partner-models|' + key)).slice(0, 16);
   try{
     const hit = env.AMV_KV ? await env.AMV_KV.get(ck) : null;
     if(hit){ const arr = JSON.parse(hit); if(Array.isArray(arr)) return new Set(arr); }
-  }catch(e){}
+  }catch(e){ audit(env, 'partner_models_cache_read_failed', { supplier: n }); }
+  let ids;
   try{
     const r = await fetchDeadline(base + '/models', { headers: { 'Authorization': 'Bearer ' + key } }, 8000);
     if(!r.ok) return null;
     const d = await r.json();
-    const ids = (Array.isArray(d && d.data) ? d.data : []).map(m => m && m.id).filter(x => typeof x === 'string').slice(0, 5000);
-    if(env.AMV_KV) await env.AMV_KV.put(ck, JSON.stringify(ids), { expirationTtl: PARTNER_MODELS_TTL_S });
-    return new Set(ids);
+    ids = (Array.isArray(d && d.data) ? d.data : []).map(m => m && m.id).filter(x => typeof x === 'string').slice(0, 5000);
   }catch(e){ return null; }
+  /* THE ANSWER STANDS WHEN KEEPING IT FAILS (AMV21-135). The cache write
+     shared the try with the live read, so a storage fault threw away a
+     healthy supplier's answer and took its engines out of the picker and the
+     router. Keeping a copy is optional; what the supplier said is not. */
+  try{ if(env.AMV_KV) await env.AMV_KV.put(ck, JSON.stringify(ids), { expirationTtl: PARTNER_MODELS_TTL_S }); }
+  catch(e){ audit(env, 'partner_models_cache_write_failed', { supplier: n }); }
+  return new Set(ids);
 }
 /* The engines that are really live right now. */
 async function _partnerEngines(env){
