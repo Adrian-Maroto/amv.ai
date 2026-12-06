@@ -1,2 +1,2 @@
-# Empty = every country AMV lists. Run 8: job sites (employment websites) only.
-# kinds: jobsite
+# Build 21 audit AMV21-20: Côte d'Ivoire (CI) is in the picker with no file. Every kind, CI only.
+CI
