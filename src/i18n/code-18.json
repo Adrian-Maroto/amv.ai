@@ -12044,5 +12044,24 @@
   "ko": "사진",
   "it": "un’immagine",
   "ta": "ஒரு படம்"
+ },
+ "AMV is waiting for your OK in “{0}”.": {
+  "es": "AMV espera tu aprobación en “{0}”.",
+  "zh": "AMV 正在“{0}”中等待你的确认。",
+  "hi": "AMV “{0}” में आपकी मंज़ूरी का इंतज़ार कर रहा है।",
+  "ar": "ينتظر AMV موافقتك في “{0}”.",
+  "pt": "O AMV está esperando sua aprovação em “{0}”.",
+  "fr": "AMV attend votre accord dans « {0} ».",
+  "de": "AMV wartet in „{0}“ auf Ihre Zustimmung.",
+  "ja": "AMV は「{0}」であなたの許可を待っています。",
+  "ru": "AMV ждёт вашего разрешения в «{0}».",
+  "id": "AMV menunggu persetujuan Anda di “{0}”.",
+  "bn": "AMV “{0}”-এ আপনার অনুমতির অপেক্ষায় আছে।",
+  "ur": "AMV “{0}” میں آپ کی منظوری کا منتظر ہے۔",
+  "tr": "AMV, “{0}” sohbetinde onayınızı bekliyor.",
+  "vi": "AMV đang chờ bạn đồng ý trong “{0}”.",
+  "ko": "AMV가 “{0}”에서 승인을 기다리고 있습니다.",
+  "it": "AMV attende il tuo consenso in “{0}”.",
+  "ta": "AMV “{0}” இல் உங்கள் ஒப்புதலுக்காகக் காத்திருக்கிறது."
  }
 }

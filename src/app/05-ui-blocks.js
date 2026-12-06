@@ -1126,9 +1126,16 @@ function _stopTurnThenCut(turn, cut){
 /* Wait, without blocking anything else, until the chat a question belongs to
    is the one on screen. True when it is; false if that chat's turn was
    stopped (or signed out of) while waiting. */
+/* ITS CHAT, ON SCREEN (Build 21 audit AMV21-66). The fast path checked only
+   that the chat was current, so a question could open over Spending or any
+   other screen while that chat stayed current underneath. It now waits for
+   the chat to be both current and visible, as the waiting path always did,
+   and the notice names the chat it is waiting in. */
 function _askInItsChat(convId, turn){
-  if(!convId || S.cur === convId) return Promise.resolve(true);
-  try{ toastAction(T('AMV is waiting for your OK in another chat.'), T('Go to it'), () => { try{ loadConv(convId); }catch(e){} }, 12000); }catch(e){}
+  if(!convId || (S.cur === convId && S.tab === 'chat')) return Promise.resolve(true);
+  const _c = (S.convs || []).find(c => c && c.id === convId);
+  const _named = _c && _c.title && _c.title !== 'New Conversation' ? T('AMV is waiting for your OK in “{0}”.').replace('{0}', String(_c.title).slice(0, 60)) : T('AMV is waiting for your OK in another chat.');
+  try{ toastAction(_named, T('Go to it'), () => { try{ if(S.cur !== convId) loadConv(convId); setTab('chat'); }catch(e){} }, 12000); }catch(e){}
   return new Promise(resolve => {
     const iv = setInterval(() => {
       if(turn && turn.stopped){ clearInterval(iv); resolve(false); return; }
@@ -2025,7 +2032,7 @@ async function _callAITurn(msgs, _opts) {
           } else out = await runComputerTool(t.name, input);
         }
         if(!out && _toolNeedsConsent(t.name)){
-          const allowed = await _confirmModelTool(t.name, input);
+          const allowed = await _confirmModelTool(t.name, input, { convId:_turnConvId });
           if(!allowed){
             out = { ok:false, text:'The user DENIED permission to run "'+t.name+'". Do not attempt it again unless they explicitly ask for it. Continue helping without it.', render:null };
             try{ if(typeof AEGIS!=='undefined') AEGIS.log('tool_denied',{tool:t.name}); }catch(e){}

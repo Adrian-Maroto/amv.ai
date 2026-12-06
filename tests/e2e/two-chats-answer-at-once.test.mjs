@@ -94,7 +94,7 @@ section('A question for permission waits for its own chat');
     return { waited, toast, afterOpen, second };
   }, ids);
   ok(r.waited, 'it does not ask while another chat is on screen', r);
-  ok(/waiting for your OK in another chat/.test(r.toast), 'and says it is waiting, with a way there', r.toast);
+  ok(/waiting for your OK in (another chat|“)/.test(r.toast), 'and says it is waiting, with a way there', r.toast);
   ok(r.afterOpen === true, 'it asks once its chat is opened', r);
   ok(r.second === false, 'and a Stop of that chat ends the wait without asking', r);
 }

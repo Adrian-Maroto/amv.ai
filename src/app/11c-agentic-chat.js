@@ -749,7 +749,7 @@ function _crewOnceAt(input){
   const at = when.getTime();
   return (at > Date.now() + 60e3 && at < Date.now() + 365*864e5) ? at : 0;
 }
-async function _confirmModelTool(name, input){
+async function _confirmModelTool(name, input, origin){
   input = input || {};
   /* AMV's own browser asks once per shopping trip (shopping.js). */
   if(window.amvShop && window.amvShop.mine(name)) return window.amvShop.consent(name, input);
@@ -860,9 +860,18 @@ async function _confirmModelTool(name, input){
     detail = String(input.standing||'').trim()
       ? 'Every background job will follow this from now on:\n\n' + String(input.standing).slice(0,600)
       : 'Your standing instructions will be cleared, and jobs go back to running the standard way.';
+  /* WHICH REQUEST ASKED (AMV21-66): the chat and the words it was answering,
+     so a question met after switching screens is never a stranger's. */
+  let asked = '';
+  try{
+    const c = origin && origin.convId ? (S.convs||[]).find(x => x && x.id === origin.convId) : null;
+    const u = c ? (c.msgs||[]).slice().reverse().find(m => m && m.r === 'u') : null;
+    const said = u ? String(u.dtxt || (typeof u.c === 'string' ? u.c : '') || u.d || '').replace(/\s+/g, ' ').trim() : '';
+    if(c) asked = 'In "' + String(c.title || 'this chat').slice(0, 60) + '"' + (said ? ', for your request: "' + said.slice(0, 160) + (said.length > 160 ? '…' : '') + '"' : '') + '\n\n';
+  }catch(e){}
   const ok = await _showModalAsync({
     title:'Allow the assistant to '+what+'?',
-    body:'The assistant wants to '+what+' while answering you. This can be triggered by content it read, so allow it only if you actually want this to happen.'+(detail?'\n\n'+detail:''),
+    body:asked+'The assistant wants to '+what+' while answering you. This can be triggered by content it read, so allow it only if you actually want this to happen.'+(detail?'\n\n'+detail:''),
     okText:'Allow once', cancelText:'Deny'
   });
   return ok===true;

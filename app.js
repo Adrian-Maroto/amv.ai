@@ -9936,9 +9936,16 @@ function _stopTurnThenCut(turn, cut){
 /* Wait, without blocking anything else, until the chat a question belongs to
    is the one on screen. True when it is; false if that chat's turn was
    stopped (or signed out of) while waiting. */
+/* ITS CHAT, ON SCREEN (Build 21 audit AMV21-66). The fast path checked only
+   that the chat was current, so a question could open over Spending or any
+   other screen while that chat stayed current underneath. It now waits for
+   the chat to be both current and visible, as the waiting path always did,
+   and the notice names the chat it is waiting in. */
 function _askInItsChat(convId, turn){
-  if(!convId || S.cur === convId) return Promise.resolve(true);
-  try{ toastAction(T('AMV is waiting for your OK in another chat.'), T('Go to it'), () => { try{ loadConv(convId); }catch(e){} }, 12000); }catch(e){}
+  if(!convId || (S.cur === convId && S.tab === 'chat')) return Promise.resolve(true);
+  const _c = (S.convs || []).find(c => c && c.id === convId);
+  const _named = _c && _c.title && _c.title !== 'New Conversation' ? T('AMV is waiting for your OK in “{0}”.').replace('{0}', String(_c.title).slice(0, 60)) : T('AMV is waiting for your OK in another chat.');
+  try{ toastAction(_named, T('Go to it'), () => { try{ if(S.cur !== convId) loadConv(convId); setTab('chat'); }catch(e){} }, 12000); }catch(e){}
   return new Promise(resolve => {
     const iv = setInterval(() => {
       if(turn && turn.stopped){ clearInterval(iv); resolve(false); return; }
@@ -10835,7 +10842,7 @@ async function _callAITurn(msgs, _opts) {
           } else out = await runComputerTool(t.name, input);
         }
         if(!out && _toolNeedsConsent(t.name)){
-          const allowed = await _confirmModelTool(t.name, input);
+          const allowed = await _confirmModelTool(t.name, input, { convId:_turnConvId });
           if(!allowed){
             out = { ok:false, text:'The user DENIED permission to run "'+t.name+'". Do not attempt it again unless they explicitly ask for it. Continue helping without it.', render:null };
             try{ if(typeof AEGIS!=='undefined') AEGIS.log('tool_denied',{tool:t.name}); }catch(e){}
@@ -28847,7 +28854,7 @@ function _crewOnceAt(input){
   const at = when.getTime();
   return (at > Date.now() + 60e3 && at < Date.now() + 365*864e5) ? at : 0;
 }
-async function _confirmModelTool(name, input){
+async function _confirmModelTool(name, input, origin){
   input = input || {};
   /* AMV's own browser asks once per shopping trip (shopping.js). */
   if(window.amvShop && window.amvShop.mine(name)) return window.amvShop.consent(name, input);
@@ -28958,9 +28965,18 @@ async function _confirmModelTool(name, input){
     detail = String(input.standing||'').trim()
       ? 'Every background job will follow this from now on:\n\n' + String(input.standing).slice(0,600)
       : 'Your standing instructions will be cleared, and jobs go back to running the standard way.';
+  /* WHICH REQUEST ASKED (AMV21-66): the chat and the words it was answering,
+     so a question met after switching screens is never a stranger's. */
+  let asked = '';
+  try{
+    const c = origin && origin.convId ? (S.convs||[]).find(x => x && x.id === origin.convId) : null;
+    const u = c ? (c.msgs||[]).slice().reverse().find(m => m && m.r === 'u') : null;
+    const said = u ? String(u.dtxt || (typeof u.c === 'string' ? u.c : '') || u.d || '').replace(/\s+/g, ' ').trim() : '';
+    if(c) asked = 'In "' + String(c.title || 'this chat').slice(0, 60) + '"' + (said ? ', for your request: "' + said.slice(0, 160) + (said.length > 160 ? '…' : '') + '"' : '') + '\n\n';
+  }catch(e){}
   const ok = await _showModalAsync({
     title:'Allow the assistant to '+what+'?',
-    body:'The assistant wants to '+what+' while answering you. This can be triggered by content it read, so allow it only if you actually want this to happen.'+(detail?'\n\n'+detail:''),
+    body:asked+'The assistant wants to '+what+' while answering you. This can be triggered by content it read, so allow it only if you actually want this to happen.'+(detail?'\n\n'+detail:''),
     okText:'Allow once', cancelText:'Deny'
   });
   return ok===true;
