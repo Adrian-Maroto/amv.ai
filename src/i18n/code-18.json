@@ -11740,5 +11740,24 @@
   "it": "Segna come fatto",
   "ko": "완료로 표시",
   "ta": "முடிந்ததாகக் குறி"
+ },
+ "found, but AMV could not open it": {
+  "es": "encontrada, pero AMV no pudo abrirla",
+  "zh": "已找到，但 AMV 无法打开",
+  "hi": "मिला, पर AMV इसे खोल नहीं सका",
+  "ar": "تم العثور عليها، لكن تعذّر على AMV فتحها",
+  "pt": "encontrada, mas o AMV não conseguiu abri-la",
+  "fr": "trouvée, mais AMV n’a pas pu l’ouvrir",
+  "de": "gefunden, aber AMV konnte sie nicht öffnen",
+  "ja": "見つかりましたが、AMV は開けませんでした",
+  "ru": "найдено, но AMV не удалось открыть",
+  "id": "ditemukan, tetapi AMV tidak bisa membukanya",
+  "bn": "পাওয়া গেছে, কিন্তু AMV এটি খুলতে পারেনি",
+  "ur": "ملا، لیکن AMV اسے کھول نہیں سکا",
+  "tr": "bulundu ama AMV açamadı",
+  "vi": "đã tìm thấy nhưng AMV không mở được",
+  "it": "trovata, ma AMV non è riuscito ad aprirla",
+  "ko": "찾았지만 AMV가 열 수 없었습니다",
+  "ta": "கண்டறியப்பட்டது, ஆனால் AMV-ஆல் திறக்க முடியவில்லை"
  }
 }

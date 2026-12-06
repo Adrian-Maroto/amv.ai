@@ -3230,12 +3230,23 @@ function _buildResearchPanel(state, finished){
     const h = _rsHost(u); const src = base && h ? safeMediaSrc(base + '/v1/site-icon?host=' + encodeURIComponent(h)) : '';
     return src ? '<img class="cdir-logo" alt="" aria-hidden="true" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="'+escH(src)+'">' : '';
   };
-  const chips = shown.map(s=>
-    (k => '<a class="rsrc-chip'+(cited.has(s.url)?' cited':'')+(read.has(s.url)?' read':'')+'" href="'+escH(safeUrl(s.url))+'" target="_blank" rel="noopener noreferrer" title="'+escH(s.title)+(read.has(s.url)?' · '+escH(T('opened and read by AMV')):' · '+escH(T('found in search results')))+(cited.has(s.url)?' · '+escH(T('cited in the answer')):'')+(k?' · '+escH(T(_RS_KIND_LABEL[k]))+' ('+escH(T('the kind of site, by its address'))+')':'')+'">'+
+  /* Pages AMV tried to open and could not (from the trail), so a source
+     found but unreadable is said as that, not as merely found (AMV21-49). */
+  const failedRead = new Set((state.trail||[]).filter(t => t.read != null && t.failed).map(t => t.read));
+  const chipOf = s=>
+    (k => '<a class="rsrc-chip'+(cited.has(s.url)?' cited':'')+(read.has(s.url)?' read':'')+(failedRead.has(s.url)?' failed':'')+'" href="'+escH(safeUrl(s.url))+'" target="_blank" rel="noopener noreferrer" title="'+escH(s.title)+(read.has(s.url)?' · '+escH(T('opened and read by AMV')):failedRead.has(s.url)?' · '+escH(T('found, but AMV could not open it')):' · '+escH(T('found in search results')))+(cited.has(s.url)?' · '+escH(T('cited in the answer')):'')+(k?' · '+escH(T(_RS_KIND_LABEL[k]))+' ('+escH(T('the kind of site, by its address'))+')':'')+'">'+
       '<span class="rsrc-fav">'+escH((host(s.url)[0]||'').toUpperCase())+icon(s.url)+'</span>'+escH(host(s.url))+
       (k?'<span class="rsrc-kind rsrc-kind-'+k+'">'+escH(T(_RS_KIND_LABEL[k]))+'</span>':'')+
-    '</a>')(_rsKind(_rsHost(s.url)))
-  ).join('');
+    '</a>')(_rsKind(_rsHost(s.url)));
+  const chips = shown.map(chipOf).join('');
+  /* EVERY SOURCE CAN BE OPENED (Build 21 audit AMV21-49). Past the first
+     twelve this was "+3 more" in plain text, and those sources could not be
+     reached from the result at all. It is a disclosure now - a native one,
+     so keyboard, touch and screen readers all open it - holding the rest as
+     the same chips. */
+  const rest = sources.slice(12);
+  const moreHTML = rest.length ? '<details class="rsrc-more"><summary>'+escH(T('{0} more').replace('{0}', rest.length))+'</summary>'
+    + '<div class="rsrc-chips rsrc-rest">'+rest.map(chipOf).join('')+'</div></details>' : '';
   /* The picture each CITED page chose for itself (og:image), fetched by AMV's
      server (/v1/source-preview) for the same reason as the icons. Only once
      the answer is finished and only for what it stands on; a page with no
@@ -3263,7 +3274,7 @@ function _buildResearchPanel(state, finished){
   return '<div class="rsrc-panel'+(finished?' done':'')+'">'+
     '<div class="rsrc-head">'+head+(read.size?' · '+escH(T('{0} read').replace('{0}', read.size)):'')+(finished&&cited.size?' · '+escH(T('{0} cited').replace('{0}', cited.size)):'')+'</div>'+
     (trail?'<ol class="rsrc-trail">'+trail+'</ol>':'')+
-    (chips?'<div class="rsrc-chips">'+chips+(sources.length>12?'<span class="rsrc-more">+'+escH(T('{0} more').replace('{0}', sources.length-12))+'</span>':'')+'</div>':'')+
+    (chips?'<div class="rsrc-chips">'+chips+'</div>'+moreHTML:'')+
     (cards?'<div class="rsrc-cards">'+cards+'</div>':'')+
     /* A finished answer can become a standing one: Research Watch runs the
        same question on a schedule and reports what changed. */

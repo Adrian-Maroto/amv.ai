@@ -55,10 +55,26 @@ const AMVVerify = {
     if(String(x) === String(y)) return true;
     const a = parseFloat(x), b = parseFloat(y);
     if(!isFinite(a) || !isFinite(b)) return false;
+    /* Whole numbers - years, counts, days - match exactly (AMV21-48): 1998
+       and 2001 are 0.15% apart and are different answers. The tolerance is
+       for rounded decimals. */
+    if(/^-?\d+$/.test(String(x).trim()) && /^-?\d+$/.test(String(y).trim())) return a === b;
     const scale = Math.max(Math.abs(a), Math.abs(b), 1);
     return Math.abs(a - b) / scale < 0.005;   // within 0.5%
   },
 
+  /* The unit written right after a figure, normalised ("km", "usd", "%"),
+     or '' when none is written. */
+  _unitOf(text, fig){
+    try{
+      const t = String(text || ''), f = String(fig).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const m = t.match(new RegExp('(?:^|[^\\d.])' + f + '\\s*(%|[A-Za-z$€£¥]{1,12})', 'g'));
+      if(!m) return '';
+      const u = m[m.length - 1].match(/(%|[A-Za-z$€£¥]{1,12})$/)[1].toLowerCase();
+      const SAME = { '$':'usd', 'dollars':'usd', 'dollar':'usd', '€':'eur', 'euros':'eur', 'euro':'eur', '£':'gbp', 'kilometers':'km', 'kilometres':'km', 'miles':'mi', 'mile':'mi', 'percent':'%' };
+      return SAME[u] || u;
+    }catch(e){ return ''; }
+  },
   /* Do two independent solves agree on the answer that matters? */
   agree(a, b){
     const A = this._conclusion(a), B = this._conclusion(b);
@@ -66,7 +82,13 @@ const AMVVerify = {
     if(B.uncertain) return { agree:true, inconclusive:true, reason:'the second opinion declined to guess' };
     if(A.final == null && B.final == null) return { agree:true, reason:'no numeric claim to compare' };
     if(A.final == null || B.final == null) return { agree:true, inconclusive:true, reason:'only one solve stated a number' };
-    if(this._same(A.final, B.final)) return { agree:true, ratio:1, reason:'independent solve reached the same result' };
+    if(this._same(A.final, B.final)){
+      /* The same number in different units is not agreement (AMV21-48):
+         "5 km" and "5 miles", "20 USD" and "20 EUR". */
+      const ua = this._unitOf(a, A.final), ub = this._unitOf(b, B.final);
+      if(ua && ub && ua !== ub) return { agree:false, ratio:0, reason:'the same figure in different units (' + ua + ' vs ' + ub + ')' };
+      return { agree:true, ratio:1, reason:'independent solve reached the same result' };
+    }
     /* Conclusions differ. Before calling that a conflict, check BOTH ways.
 
        The primary answer has no "ANSWER:" line, so its conclusion is taken as
@@ -128,6 +150,17 @@ const AMVVerify = {
     const second = await this.recheck(question);
     if(!second) return { status:'unverified', why, note:'Could not verify independently.' };
     const cmp = this.agree(answer, second);
+    /* FOUR OUTCOMES, ONE OF THEM GREEN (Build 21 audit AMV21-48). `agree`
+       says "no disagreement" for a second opinion that declined to guess, for
+       a number stated on only one side, and when neither side stated one -
+       and that used to become "Double-checked". Only a second solve that
+       reached the same figure earns the badge (`ratio` is set only then);
+       everything else is `insufficient`, which says plainly that nothing was
+       confirmed. */
+    if(cmp.agree && (cmp.inconclusive || !(cmp.ratio > 0))){
+      return { status:'insufficient', why, second, reason: cmp.reason,
+        note:'A second engine looked at ' + why + ' but could not confirm it (' + cmp.reason + '). Nothing here was double-checked.' };
+    }
     return {
       status: cmp.agree ? 'agreed' : 'conflict',
       why, ratio: cmp.ratio, second,
@@ -139,7 +172,9 @@ const AMVVerify = {
   },
 
   /* The chip shown under an answer. Honest states only:
-     agreed / conflict / unverified. Never a green tick we did not earn. */
+     agreed / conflict / insufficient / unverified. Never a green tick we did
+     not earn: anything but `agreed` gets the plain "Not independently
+     verified" chip, with the reason in its title. */
   chipHTML(v){
     if(!v) return '';
     if(v.status === 'agreed')  return '<div class="vfy-chip ok" title="' + escH(v.note) + '">Double-checked</div>';

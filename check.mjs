@@ -1749,7 +1749,13 @@ step('Page weight is under control', () => {
      (AMV21-109/110/125), the stated retry wait (118), a paused search resumed
      with its own blocks (116/117), the engine that really answered (114) and
      readable brand colors in the design instructions (132). About 2KB. */
-  const CEILING = 608 * 1024;   // gzipped, which is what actually crosses the network
+  /* 608 -> 612, 2026-12-06, UP: Build 21 findings 11-49 on the page - the
+     password-reset notice that stays until old sessions are ended (AMV21-14),
+     the country-file states with Retry (20, 21), per-panel receipt loading
+     (15, 16), Stop-and-open for a running build (19), the verification
+     outcomes (48) and every research source reachable (49), each with the
+     sentences in 17 languages. Each is a correctness fix a visitor sees. */
+  const CEILING = 612 * 1024;   // gzipped, which is what actually crosses the network
   if (wire > CEILING)
     throw new Error(`index.html and its code file are ${KB(wire)} gzipped (${KB(buf.length)} raw) - over the ${KB(CEILING)} ceiling. `
       + 'Trim it, or raise the ceiling deliberately and say why.');

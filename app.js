@@ -12026,12 +12026,23 @@ function _buildResearchPanel(state, finished){
     const h = _rsHost(u); const src = base && h ? safeMediaSrc(base + '/v1/site-icon?host=' + encodeURIComponent(h)) : '';
     return src ? '<img class="cdir-logo" alt="" aria-hidden="true" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="'+escH(src)+'">' : '';
   };
-  const chips = shown.map(s=>
-    (k => '<a class="rsrc-chip'+(cited.has(s.url)?' cited':'')+(read.has(s.url)?' read':'')+'" href="'+escH(safeUrl(s.url))+'" target="_blank" rel="noopener noreferrer" title="'+escH(s.title)+(read.has(s.url)?' · '+escH(T('opened and read by AMV')):' · '+escH(T('found in search results')))+(cited.has(s.url)?' · '+escH(T('cited in the answer')):'')+(k?' · '+escH(T(_RS_KIND_LABEL[k]))+' ('+escH(T('the kind of site, by its address'))+')':'')+'">'+
+  /* Pages AMV tried to open and could not (from the trail), so a source
+     found but unreadable is said as that, not as merely found (AMV21-49). */
+  const failedRead = new Set((state.trail||[]).filter(t => t.read != null && t.failed).map(t => t.read));
+  const chipOf = s=>
+    (k => '<a class="rsrc-chip'+(cited.has(s.url)?' cited':'')+(read.has(s.url)?' read':'')+(failedRead.has(s.url)?' failed':'')+'" href="'+escH(safeUrl(s.url))+'" target="_blank" rel="noopener noreferrer" title="'+escH(s.title)+(read.has(s.url)?' · '+escH(T('opened and read by AMV')):failedRead.has(s.url)?' · '+escH(T('found, but AMV could not open it')):' · '+escH(T('found in search results')))+(cited.has(s.url)?' · '+escH(T('cited in the answer')):'')+(k?' · '+escH(T(_RS_KIND_LABEL[k]))+' ('+escH(T('the kind of site, by its address'))+')':'')+'">'+
       '<span class="rsrc-fav">'+escH((host(s.url)[0]||'').toUpperCase())+icon(s.url)+'</span>'+escH(host(s.url))+
       (k?'<span class="rsrc-kind rsrc-kind-'+k+'">'+escH(T(_RS_KIND_LABEL[k]))+'</span>':'')+
-    '</a>')(_rsKind(_rsHost(s.url)))
-  ).join('');
+    '</a>')(_rsKind(_rsHost(s.url)));
+  const chips = shown.map(chipOf).join('');
+  /* EVERY SOURCE CAN BE OPENED (Build 21 audit AMV21-49). Past the first
+     twelve this was "+3 more" in plain text, and those sources could not be
+     reached from the result at all. It is a disclosure now - a native one,
+     so keyboard, touch and screen readers all open it - holding the rest as
+     the same chips. */
+  const rest = sources.slice(12);
+  const moreHTML = rest.length ? '<details class="rsrc-more"><summary>'+escH(T('{0} more').replace('{0}', rest.length))+'</summary>'
+    + '<div class="rsrc-chips rsrc-rest">'+rest.map(chipOf).join('')+'</div></details>' : '';
   /* The picture each CITED page chose for itself (og:image), fetched by AMV's
      server (/v1/source-preview) for the same reason as the icons. Only once
      the answer is finished and only for what it stands on; a page with no
@@ -12059,7 +12070,7 @@ function _buildResearchPanel(state, finished){
   return '<div class="rsrc-panel'+(finished?' done':'')+'">'+
     '<div class="rsrc-head">'+head+(read.size?' · '+escH(T('{0} read').replace('{0}', read.size)):'')+(finished&&cited.size?' · '+escH(T('{0} cited').replace('{0}', cited.size)):'')+'</div>'+
     (trail?'<ol class="rsrc-trail">'+trail+'</ol>':'')+
-    (chips?'<div class="rsrc-chips">'+chips+(sources.length>12?'<span class="rsrc-more">+'+escH(T('{0} more').replace('{0}', sources.length-12))+'</span>':'')+'</div>':'')+
+    (chips?'<div class="rsrc-chips">'+chips+'</div>'+moreHTML:'')+
     (cards?'<div class="rsrc-cards">'+cards+'</div>':'')+
     /* A finished answer can become a standing one: Research Watch runs the
        same question on a schedule and reports what changed. */
@@ -42227,10 +42238,26 @@ const AMVVerify = {
     if(String(x) === String(y)) return true;
     const a = parseFloat(x), b = parseFloat(y);
     if(!isFinite(a) || !isFinite(b)) return false;
+    /* Whole numbers - years, counts, days - match exactly (AMV21-48): 1998
+       and 2001 are 0.15% apart and are different answers. The tolerance is
+       for rounded decimals. */
+    if(/^-?\d+$/.test(String(x).trim()) && /^-?\d+$/.test(String(y).trim())) return a === b;
     const scale = Math.max(Math.abs(a), Math.abs(b), 1);
     return Math.abs(a - b) / scale < 0.005;   // within 0.5%
   },
 
+  /* The unit written right after a figure, normalised ("km", "usd", "%"),
+     or '' when none is written. */
+  _unitOf(text, fig){
+    try{
+      const t = String(text || ''), f = String(fig).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const m = t.match(new RegExp('(?:^|[^\\d.])' + f + '\\s*(%|[A-Za-z$€£¥]{1,12})', 'g'));
+      if(!m) return '';
+      const u = m[m.length - 1].match(/(%|[A-Za-z$€£¥]{1,12})$/)[1].toLowerCase();
+      const SAME = { '$':'usd', 'dollars':'usd', 'dollar':'usd', '€':'eur', 'euros':'eur', 'euro':'eur', '£':'gbp', 'kilometers':'km', 'kilometres':'km', 'miles':'mi', 'mile':'mi', 'percent':'%' };
+      return SAME[u] || u;
+    }catch(e){ return ''; }
+  },
   /* Do two independent solves agree on the answer that matters? */
   agree(a, b){
     const A = this._conclusion(a), B = this._conclusion(b);
@@ -42238,7 +42265,13 @@ const AMVVerify = {
     if(B.uncertain) return { agree:true, inconclusive:true, reason:'the second opinion declined to guess' };
     if(A.final == null && B.final == null) return { agree:true, reason:'no numeric claim to compare' };
     if(A.final == null || B.final == null) return { agree:true, inconclusive:true, reason:'only one solve stated a number' };
-    if(this._same(A.final, B.final)) return { agree:true, ratio:1, reason:'independent solve reached the same result' };
+    if(this._same(A.final, B.final)){
+      /* The same number in different units is not agreement (AMV21-48):
+         "5 km" and "5 miles", "20 USD" and "20 EUR". */
+      const ua = this._unitOf(a, A.final), ub = this._unitOf(b, B.final);
+      if(ua && ub && ua !== ub) return { agree:false, ratio:0, reason:'the same figure in different units (' + ua + ' vs ' + ub + ')' };
+      return { agree:true, ratio:1, reason:'independent solve reached the same result' };
+    }
     /* Conclusions differ. Before calling that a conflict, check BOTH ways.
 
        The primary answer has no "ANSWER:" line, so its conclusion is taken as
@@ -42300,6 +42333,17 @@ const AMVVerify = {
     const second = await this.recheck(question);
     if(!second) return { status:'unverified', why, note:'Could not verify independently.' };
     const cmp = this.agree(answer, second);
+    /* FOUR OUTCOMES, ONE OF THEM GREEN (Build 21 audit AMV21-48). `agree`
+       says "no disagreement" for a second opinion that declined to guess, for
+       a number stated on only one side, and when neither side stated one -
+       and that used to become "Double-checked". Only a second solve that
+       reached the same figure earns the badge (`ratio` is set only then);
+       everything else is `insufficient`, which says plainly that nothing was
+       confirmed. */
+    if(cmp.agree && (cmp.inconclusive || !(cmp.ratio > 0))){
+      return { status:'insufficient', why, second, reason: cmp.reason,
+        note:'A second engine looked at ' + why + ' but could not confirm it (' + cmp.reason + '). Nothing here was double-checked.' };
+    }
     return {
       status: cmp.agree ? 'agreed' : 'conflict',
       why, ratio: cmp.ratio, second,
@@ -42311,7 +42355,9 @@ const AMVVerify = {
   },
 
   /* The chip shown under an answer. Honest states only:
-     agreed / conflict / unverified. Never a green tick we did not earn. */
+     agreed / conflict / insufficient / unverified. Never a green tick we did
+     not earn: anything but `agreed` gets the plain "Not independently
+     verified" chip, with the reason in its title. */
   chipHTML(v){
     if(!v) return '';
     if(v.status === 'agreed')  return '<div class="vfy-chip ok" title="' + escH(v.note) + '">Double-checked</div>';
