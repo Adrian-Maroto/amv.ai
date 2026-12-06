@@ -10961,5 +10961,24 @@
   "it": "non eseguita",
   "ko": "실행할 수 없음",
   "ta": "இயக்க முடியவில்லை"
+ },
+ "Their version:": {
+  "es": "Su versión:",
+  "zh": "对方的版本：",
+  "hi": "उनका संस्करण:",
+  "ar": "نسختهم:",
+  "pt": "Versão da outra pessoa:",
+  "fr": "Leur version :",
+  "de": "Deren Version:",
+  "ja": "相手のバージョン:",
+  "ru": "Их версия:",
+  "id": "Versi mereka:",
+  "bn": "তাদের সংস্করণ:",
+  "ur": "ان کا ورژن:",
+  "tr": "Onların sürümü:",
+  "vi": "Phiên bản của họ:",
+  "it": "La loro versione:",
+  "ko": "상대방 버전:",
+  "ta": "அவர்களின் பதிப்பு:"
  }
 }

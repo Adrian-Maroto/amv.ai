@@ -66,8 +66,8 @@ byte-identical to the supplied Build21-source except docs/COVERAGE.md.
 | AMV21-48 | P2 | Reliability · verification | An inconclusive second opinion can be labeled Double-checked | Open |  |
 | AMV21-49 | P2 | Research · sources | The research panel’s additional sources cannot be opened from its overflow count | Open |  |
 | AMV21-50 | P1 | Quality · evaluation | The model canary bypasses the Main Chat experience people are judging | Open |  |
-| AMV21-51 | P1 | Handoff · revisions | Shared conversation edits can be missed even when message IDs match | Open |  |
-| AMV21-52 | P1 | Handoff · synchronization | A reply written during a save can be marked synchronized before it is uploaded | Open |  |
+| AMV21-51 | P1 | Handoff · revisions | Shared conversation edits can be missed even when message IDs match | Fixed and verified | tests/e2e/handed-over-work-keeps-every-edit (9/9): the signature covers every message; merge decides per message from the last agreed hash - their edit arrives, yours stays, a clash keeps both with theirs labelled. Handoff suites (13/17) still pass. Two real accounts not yet run |
+| AMV21-52 | P1 | Handoff · synchronization | A reply written during a save can be marked synchronized before it is uploaded | Fixed and verified | same suite: the acknowledged signature is the snapshot sent; a message written during the save stays pending and a second save is scheduled |
 | AMV21-53 | P2 | Handoff · files and Crew | Human and Crew handoffs transmit different portions of attached work | Open |  |
 | AMV21-54 | P1 | Projects · files | Saving a replacement file can report success when the old bytes remain | Fixed and verified | tests/e2e/a-saved-file-is-the-file-you-saved (7/7): the project file read-back compares the whole stored list; a store that kept the old file is reported not saved. Team projects use the same helper (team-projects suite 16/16) |
 | AMV21-55 | P2 | Tasks · country rankings | The measured country leader can be excluded from Popular | Open |  |

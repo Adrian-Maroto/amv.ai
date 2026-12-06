@@ -432,14 +432,26 @@ function _hoWorkText(work){
   const r = _hoLocalByRef(work.kind, work.ref); if(!r) return '';
   return work.kind === 'chat' ? _hoConvText(r) : _hoSessText(r);
 }
-/* What the copy looks like now, to tell whether it changed since it was saved. */
+/* What the copy looks like now, to tell whether it changed since it was saved.
+
+   EVERY MESSAGE, EVERY CHARACTER (Build 21 audit AMV21-51). The signature was
+   the count, the last message's id and the last message's LENGTH - so
+   correcting an earlier message, or a same-length change to the last one,
+   looked like no change at all and was never sent. It now covers each
+   message's content, and each message keeps the hash it had when the two
+   copies last agreed (ho.mh), which is what the merge below decides from. */
+function _hoHash(str){ let h = 2166136261; for(let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36) + ':' + str.length; }
+function _hoMH(m){ try{ return _hoHash(JSON.stringify([m.r, m.c, m.d == null ? null : m.d])); }catch(e){ return ''; } }
 function _hoSig(kind, rec){
   if(kind === 'chat'){
-    const m = _hoChatMsgs(rec); const last = m[m.length-1];
-    const lc = last ? (typeof last.c === 'string' ? last.c.length : JSON.stringify(last.c||'').length) : 0;
-    return m.length + ':' + (last ? (last.id||'') : '') + ':' + lc;
+    const m = _hoChatMsgs(rec);
+    return m.length + ':' + _hoHash(m.map(x => (x.id || '') + '=' + _hoMH(x)).join('|'));
   }
   return String(rec.updated || 0);
+}
+function _hoAgreed(rec){
+  const mh = {}; _hoChatMsgs(rec).forEach(m => { if(m.id) mh[m.id] = _hoMH(m); });
+  return mh;
 }
 function _hoSave(kind){ if(kind === 'chat'){ try{ _autoSave(); }catch(e){} } else { try{ _persistSessions(); }catch(e){} } }
 function _hoLink(work, hid, v, role){
@@ -447,6 +459,7 @@ function _hoLink(work, hid, v, role){
   if(work.kind === 'chat') _hoChatMsgs(rec).forEach(_hoMsgId);
   rec.ho = { id:hid, v, role, sig:'' };
   rec.ho.sig = _hoSig(work.kind, rec);
+  if(work.kind === 'chat') rec.ho.mh = _hoAgreed(rec);
   _hoSave(work.kind);
 }
 /* Bring the shared copy into a local one. Returns { changed, ahead } - ahead
@@ -458,11 +471,29 @@ function _hoApply(kind, rec, item){
     const theirs = (item.data && item.data.msgs) || [];
     const ids = new Set(theirs.map(m => m.id));
     const byId = new Map(mine.map(m => [m.id, m]));
-    const merged = theirs.map(m => byId.get(m.id) || Object.assign({}, m)).concat(mine.filter(m => !ids.has(m.id)));
-    const ahead = mine.some(m => !ids.has(m.id));
+    /* The same message on both sides: whoever changed it since the copies
+       last agreed wins; if both did, yours stays and theirs is kept beside it,
+       labelled, so neither edit is lost silently. (Mine always won before.) */
+    const base = ho.mh || {};
+    let ahead = mine.some(m => !ids.has(m.id));
+    const merged = [];
+    for(const t of theirs){
+      const m = byId.get(t.id);
+      if(!m){ merged.push(Object.assign({}, t)); continue; }
+      const hm = _hoMH(m), ht = _hoMH(t), hb = base[t.id];
+      if(hm === ht || ht === hb){ merged.push(m); if(hm !== ht) ahead = true; continue; }
+      if(hm === hb || !hb){ merged.push(Object.assign({}, m, { r:t.r, c:t.c, d:t.d })); continue; }
+      const lbl = T('Their version:');
+      merged.push(m, Object.assign({}, t, { id:t.id + '~' + _rid(4), _conflict:true,
+        c: typeof t.c === 'string' ? lbl + '\n\n' + t.c : t.c, d: lbl + ' ' + (typeof t.c === 'string' ? t.c : (t.d || '')) }));
+      ahead = true;
+    }
+    merged.push(...mine.filter(m => !ids.has(m.id)));
     const changed = merged.length !== mine.length || merged.some((m, i) => m !== mine[i]);
     if(changed){ const extra = (rec.msgs||[]).filter(m => m && (m.streaming || m._quota)); rec.msgs = merged.concat(extra); }
     rec.ho = Object.assign({}, ho, { v:item.v });
+    /* What both copies now share is the server's version. */
+    const agreed = {}; theirs.forEach(t => { agreed[t.id] = _hoMH(t); }); rec.ho.mh = agreed;
     if(!ahead) rec.ho.sig = _hoSig('chat', rec);
     return { changed, ahead };
   }
@@ -573,6 +604,12 @@ async function _hoPushAll(){
 }
 async function _hoPushOne(kind, rec, depth){
   const data = _hoDataOf(kind, rec); if(!data) return;
+  /* THE SNAPSHOT THAT WAS SENT is what the server acknowledges (Build 21
+     audit AMV21-52). The signature used to be taken when the answer came
+     back - by then a message written meanwhile was in it, so that message was
+     marked synchronised without ever having been uploaded. */
+  const sentSig = _hoSig(kind, rec);
+  const sentMH = kind === 'chat' ? _hoAgreed(rec) : null;
   let r;
   try{ r = await AMV_API.handoffItemSave(rec.ho.id, rec.ho.v, data); }
   catch(e){ try{ console.warn('AMV: handed-over work was not saved back yet - it will be tried again', e); }catch(_){} return; }
@@ -583,7 +620,10 @@ async function _hoPushOne(kind, rec, depth){
     return;
   }
   rec.ho = Object.assign({}, rec.ho, { v:r.v });
-  rec.ho.sig = _hoSig(kind, rec);
+  rec.ho.sig = sentSig;
+  if(sentMH) rec.ho.mh = sentMH;
   _hoSave(kind);
+  /* Written while that save was out: still to go, as its own save. */
+  if(sentSig !== _hoSig(kind, rec)) _hoPushSoon();
 }
 window._hoPushSoon = _hoPushSoon; window._hoSyncNow = _hoSyncNow;
