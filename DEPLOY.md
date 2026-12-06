@@ -160,6 +160,20 @@ Verify it registered:
 npx wrangler deployments list
 ```
 
+**Releasing through the canary (`AMV_CANARY=on`)** stops, changing nothing, when
+it cannot prove what it is replacing:
+- the serving version is unknown - only wrangler's own "The Worker <name> has no
+  deployments." counts as nothing serving, and then it deploys the ordinary way;
+- the serving version's `/v1/health/ready` has no whole report (schema 1, the
+  `kv` and `counter` checks, a capability map) - the new version is held to what
+  the old one can do, so without that report there is nothing to hold it to.
+
+Two operator overrides, each for one run from your own terminal, never a
+standing repository variable: `AMV_FULL_DEPLOY=1 node scripts/canary-deploy.mjs`
+for a reviewed Durable Object migration, and `AMV_NO_BASELINE=1 node
+scripts/canary-deploy.mjs` when the serving version is too broken to report
+(the run summary records that it was used).
+
 ## 4. Connect the app to the Worker
 
 Open AMV → **Settings → AMV engine** → paste the Worker URL from step 3.

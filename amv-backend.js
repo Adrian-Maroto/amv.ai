@@ -40565,6 +40565,9 @@ async function healthReady(request, env) {
   let synth = { state: 'unknown' };
   try { synth = await _synthProved(env, now); } catch (e) { synth = { state: 'unknown', why: 'could not be read' }; }
   const body = {
+    /* The report's version: the release script holds a candidate to exactly
+       this shape (scripts/canary-deploy.mjs readReport, AMV21-08). */
+    schema: 1,
     ready, ts: now, checks,
     capabilities: {
       model: _has(env, 'AMV_MODEL_KEY'),
