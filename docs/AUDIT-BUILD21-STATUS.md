@@ -75,7 +75,7 @@ byte-identical to the supplied Build21-source except docs/COVERAGE.md.
 | AMV21-56 | P2 | Tasks · measurement | Selecting a task draft is counted before a person submits or completes it | Open |  |
 | AMV21-57 | P2 | Memory · preferences | A correction that reverses a preference can be discarded as a duplicate | Open |  |
 | AMV21-58 | P1 | Crew · approval rejection | Reject and Undo announce success even when the backend declines both | Fixed and verified | tests/e2e/approved-is-not-the-same-word-as-sent (25/25): a refused reject keeps the item and says it was not removed; Return re-adds only after the server restored it, and says so when it did not |
-| AMV21-59 | P2 | Dashboard · accessibility | Recent conversations are pointer-only controls | Open |  |
+| AMV21-59 | P2 | Dashboard · accessibility | Recent conversations are pointer-only controls | Fixed and verified | `src/app/05-ui-blocks.js` `renderDashboard`: each recent conversation is a `<button>` (id escaped), drawn as before with a visible focus ring (LAYER A441); the one opened is remembered and gets focus again when the dashboard is redrawn. `tests/e2e/recent-conversations-open-from-the-keyboard` (10), at 1280x800 and 390x844: buttons, Tab to the second, Enter opens exactly it, focus returns to it. Old code: fails. |
 | AMV21-60 | P2 | Usage · impact claims | “Time saved (all time)” is an estimate based on the latest 2,000 events | Open |  |
 | AMV21-61 | P2 | Billing · prepaid credit | A missing balance is displayed as $0.00 | Open |  |
 | AMV21-62 | P2 | Spending · accessibility | The accessible name of the spending meter can retain old amounts | Open |  |

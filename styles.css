@@ -18533,3 +18533,8 @@ details.rsrc-more > summary:focus-visible{outline:2px solid var(--accent);outlin
 details.rsrc-more[open] > summary{color:var(--tx)}
 .rsrc-rest{margin-top:var(--sp-2)}
 .rsrc-chip.failed{opacity:.7;text-decoration:line-through;text-decoration-color:var(--mu)}
+
+/* LAYER A441 - the dashboard's recent conversations are buttons (Build 21
+   audit AMV21-59): drawn exactly as the rows were, with a visible focus. */
+button.ait-btn{display:flex;width:100%;text-align:left;background:none;border:0;font:inherit;color:inherit;cursor:pointer;border-radius:var(--r-md)}
+button.ait-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}

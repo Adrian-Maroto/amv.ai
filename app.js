@@ -13573,10 +13573,10 @@ function renderDashboard(){
       (recent.length?
         '<div class="ss2"><h3>Recent Conversations</h3>'+
           '<div style="display:flex;flex-direction:column">'+
-                        recent.map(c=>'<div class="ait" style="cursor:pointer" data-lcid="'+c.id+'">'+
+                        recent.map(c=>'<button type="button" class="ait ait-btn" data-lcid="'+escH(c.id)+'">'+
               '<div class="aiic" style="background:rgba(87, 132, 218,.1)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--indigo)" stroke-width="2" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>'+
               '<div><div class="aiit">'+escH(c.title||'New Conversation')+'</div><div class="aitm">'+c.msgs.length+' messages · '+(c.starred?'⭐ Starred · ':'')+new Date(c.created).toLocaleDateString()+'</div></div>'+
-            '</div>').join('')+
+            '</button>').join('')+
           '</div>'+
         '</div>':'')+ 
       (isAdmin()?'<div class="ss2"><h3>Platform Status</h3>'+
@@ -13599,8 +13599,13 @@ function renderDashboard(){
     '</div></div>';
   vc.querySelectorAll('.qab[data-qa]').forEach(b=>on(b,'click',()=>{ if(b.dataset.qa==='chat')newChat(); else setTab(b.dataset.qa); }));
   // Recent conv clicks
-  vc.querySelectorAll('[data-lcid]').forEach(el=>on(el,'click',()=>loadConv(el.dataset.lcid)));
+  /* Real buttons (Build 21 audit AMV21-59): Tab reaches each, Enter and
+     Space open it. The one opened is remembered so coming back to the
+     dashboard puts focus where the person left. */
+  vc.querySelectorAll('[data-lcid]').forEach(el=>on(el,'click',()=>{ _dashLastLcid = el.dataset.lcid; loadConv(el.dataset.lcid); }));
+  if(_dashLastLcid){ const back = [...vc.querySelectorAll('[data-lcid]')].find(x => x.dataset.lcid === _dashLastLcid); if(back) try{ back.focus({ preventScroll:false }); }catch(e){} }
 }
+let _dashLastLcid = '';
 function greeting(){ const h=new Date().getHours(); return h<12?'morning':h<17?'afternoon':'evening'; }
 /* "Good evening, Kim" as one translated sentence with the name in its slot;
    without a name, the greeting on its own. Returns HTML. */
