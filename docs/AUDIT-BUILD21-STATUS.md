@@ -157,7 +157,7 @@ byte-identical to the supplied Build21-source except docs/COVERAGE.md.
 | AMV21-138 | P1 | Tasks, Runs and batch completion | Batch results mark provider errors and truncated answers succeeded | Open |  |
 | AMV21-139 | P2 | Main Chat report table sorting | Report tables misorder numbers written with a decimal comma | Open |  |
 | AMV21-140 | P2 | Main Chat interactive calculator | The first calculator result can disagree with the visible slider | Open |  |
-| AMV21-141 | P1 | Build publish and public site receipt | A two-letter site title can return a verified address that gives 404 | Open |  |
+| AMV21-141 | P1 | Build publish and public site receipt | A two-letter site title can return a verified address that gives 404 | Fixed and verified | One name rule for making and serving an address: `_slugify` always returns a name `SLUG_RE` accepts (short names become e.g. `ai-site`; the base is capped at 28 so a clash suffix stays within 40), and publishing refuses any name the public handler would refuse. `tests/worker/a-published-address-is-one-that-opens` (16): titles "AI", "X", empty, symbols, 80 characters and Japanese each publish as done and answer 200; a clash on a long name opens too. Old code: 3 fail. |
 | AMV21-142 | P2 | Build and My sites size display | My sites understates the size of non-ASCII pages | Open |  |
 | AMV21-143 | P2 | Build public views and My sites analytics | My sites can show zero views after the site received visitors | Open |  |
 | AMV21-144 | P1 | Voice Chat conversation privacy | Voice can read an answer from a different conversation | Fixed and verified | tests/e2e/voice-reads-only-its-own-conversation.test.mjs (15/15, twice); mutation: removing the origin check fails it |

@@ -16,9 +16,18 @@ const SITE_MAX_BYTES     = 2 * 1024 * 1024;   // 2MB per site
 const SITE_MAX_PER_USER  = 25;
 const SLUG_RE            = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
 
+/* ONE NAME RULE, FOR MAKING AN ADDRESS AND FOR SERVING IT (Build 21 audit
+   AMV21-141). A page titled "AI" became "ai", which the public handler
+   (SLUG_RE: 3 to 40 characters) refused with 404 - after the publish had
+   said done. A suffix added on a clash could also run past 40. A made name
+   is now always one SLUG_RE accepts: short names are lengthened, long ones
+   leave room for the suffix, and the name is checked before it is used. */
+const SLUG_BASE_MAX = 28;   // 28 + '-' + 10 random = 39, inside the 40 SLUG_RE allows
 function _slugify(t){
-  return String(t||'app').toLowerCase()
-    .replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,32) || 'app';
+  let b = String(t||'app').toLowerCase()
+    .replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0, SLUG_BASE_MAX).replace(/-+$/g,'') || 'app';
+  if(!SLUG_RE.test(b)) b = (b + '-site').slice(0, SLUG_BASE_MAX).replace(/-+$/g,'');
+  return SLUG_RE.test(b) ? b : 'app-site';
 }
 function _siteUrl(request, slug){
   return _publicOrigin(request) + '/s/' + slug;
@@ -94,9 +103,11 @@ async function deploySite(request, env){
     for(let i=0; i<40; i++){
       const taken = await DB.get(env, 'site', slug);
       if(!taken || taken.owner === owner) break;
-      slug = base + '-' + _randId(10);
+      slug = base + '-' + _randId(10).toLowerCase().replace(/[^a-z0-9]/g, 'x');
     }
   }
+  /* What the public address will accept, or nothing is published under it. */
+  if(!SLUG_RE.test(slug)) return json({ error:'That name cannot be used for a public address. Pick another title.', code:'invalid_name' }, 400);
 
   /* AMV-209: THE NAME IS CLAIMED IN THE SAME BREATH AS IT IS CHECKED.
 
