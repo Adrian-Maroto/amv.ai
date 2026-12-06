@@ -4824,7 +4824,13 @@ function _loadSessions(){
 function _persistSessions(){
   try{
     _SESSIONS.sort((a,b)=>(b.updated||0)-(a.updated||0));
-    if(_SESSIONS.length>60) _SESSIONS.length=60;
+    /* EVERY SESSION IS KEPT (Build 21 audit AMV21-18). This cut the list to
+       60, and a session is the work itself - a Dev project's files, a Lab's
+       code - not an entry in a recents index, so the 61st save deleted the
+       oldest project from this device without a word. Lists that show them
+       limit what they DRAW; storage keeps them all. When the device is out of
+       room, the save fails loudly (_notifyStorageFull) instead of choosing
+       what to throw away. */
     store(_sessKey(), _SESSIONS);
     // Recents/Dev/Lab aren't AMVState keys, so tell the sync layer explicitly.
     try{ window.dispatchEvent(new Event("amv:sessions-changed")); }catch(e){}
@@ -5056,6 +5062,14 @@ function _resetToolState(kind){
   }catch(e){}
 }
 try{ window._TOOL_DEFAULTS=_TOOL_DEFAULTS; window._TOOL_KEEP=_TOOL_KEEP; }catch(e){}
+async function _sessStopThenResume(k, id){
+  const st = _toolStateObj(k); if(!st) return;
+  try{ st.stop = true; }catch(e){}
+  try{ if(typeof _agentStop === 'function') _agentStop(); }catch(e){}
+  for(let i = 0; i < 100 && (st.busy || (typeof _AGENT !== 'undefined' && _AGENT && _AGENT.running)); i++) await new Promise(r => setTimeout(r, 100));
+  if(st.busy){ try{ toast(T('The build has not stopped yet. Try again in a moment.'), 'error', 5000); }catch(e){} return; }
+  _sessResume(id);
+}
 function _sessResume(id){
   const rec=_SESSIONS.find(s=>s.id===id); if(!rec) return;
   /* Handed-over work: bring in what the other person did since (12-handoff.js). */
@@ -5068,6 +5082,17 @@ function _sessResume(id){
      the switch is refused while one runs, and the person is told why. */
   const _st0 = _toolStateObj(k);
   if(_activeSession[k] !== id && _st0 && (_st0.busy || (k==='studio' && _st0.generating))){
+    /* A way through, not a dead end (Build 21 audit AMV21-19, partly): a
+       build that can be stopped is offered "Stop it and open this one" - the
+       running turn is stopped, its session written down when it has settled,
+       and then the other opens. Running two at once needs each run to carry
+       its own state; until then this is the honest choice. */
+    if(k === 'dev' && typeof confirmDestructive === 'function'){
+      confirmDestructive(T('Stop the build that is running?'),
+        T('A build is still running in the project that is open. Stop it to open this one - what it has done so far is kept.'),
+        () => _sessStopThenResume(k, id), { confirm: T('Stop and open') });
+      return;
+    }
     try{ toast(T('A build is still running here. Stop it, or wait for it to finish, before opening another.'), 'info', 4500); }catch(e){}
     return;
   }
