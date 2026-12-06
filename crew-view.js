@@ -509,7 +509,11 @@ try{ window.mcCopyDraft = mcCopyDraft; }catch(e){}
 
 function _mcActivityHTML(){
   const all = (typeof _AUTO_RESULTS!=='undefined' && Array.isArray(_AUTO_RESULTS)) ? _AUTO_RESULTS : [];
-  const rows = all.slice().sort((a,b)=>(b.at||0)-(a.at||0)).slice(0, MC_ACT_SHOWN);
+  /* EVERY RUN THE TOTAL COUNTS CAN BE OPENED (Build 21 audit AMV21-85). It
+     drew the newest twelve and totalled all of them, with no way to the
+     rest. The newest stay first; "Show all" draws the others, and the total
+     says how many runs it covers. */
+  const rows = all.slice().sort((a,b)=>(b.at||0)-(a.at||0)).slice(0, (typeof S !== 'undefined' && S._mcActAll) ? all.length : MC_ACT_SHOWN);
   const spent = all.reduce((t,r)=>t + (_mcCostKnown(r.costUSD) ? Number(r.costUSD) : 0), 0);
   const uncosted = all.filter(r => !_mcCostKnown(r.costUSD)).length;
 
@@ -548,7 +552,8 @@ function _mcActivityHTML(){
       </div>`;
     }).join('')}</div>
     <div class="mc-act-foot">
-      ${all.length > rows.length ? 'Showing the last ' + rows.length + ' of ' + all.length + ' runs. ' : ''}
+      ${all.length > rows.length ? escH(T('Showing the newest {0} of {1} runs.').replace('{0}', rows.length).replace('{1}', all.length)) + ' <button class="mc-sec-link" type="button" data-dact="mcActAll">' + escH(T('Show all {0}').replace('{0}', all.length)) + '</button> ' : ''}
+      ${all.length > 1 ? escH(T('Across all {0} runs:').replace('{0}', all.length)) + ' ' : ''}
       ${uncosted
         ? escH(T('Spent on background work in this record: at least {0} - {1} not reported yet.').replace('{0}', spent > 0 ? _mcMoney(spent) : '$0.00').replace('{1}', uncosted === 1 ? T('1 run') : T('{0} runs').replace('{0}', uncosted)))
         : escH(T('Total spent on background work in this record:')) + ' <b>' + escH(_mcMoney(spent)) + '</b>.'}
@@ -556,6 +561,10 @@ function _mcActivityHTML(){
   </section>`;
 }
 
+function mcActAll(){
+  try{ S._mcActAll = true; const sec = document.getElementById('mc-activity'); if(sec){ const tmp = document.createElement('div'); tmp.innerHTML = _mcActivityHTML(); const n = tmp.firstElementChild; if(n) sec.replaceWith(n); } }catch(e){ console.warn('[AMV] could not show every run', e); }
+}
+try{ window.mcActAll = mcActAll; }catch(e){}
 async function mcSaveStanding(){
   const box = $('mc-standing-box'), btn = $('mc-standing-save');
   if(!box) return;

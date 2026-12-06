@@ -54,6 +54,27 @@ section('Delivery (AMV21-84)');
 ok(!/Nothing here was sent/.test(v.sub), 'no universal "nothing was sent" over a history that emailed something', v.sub);
 ok(/Report emailed to you/.test(row('Morning inbox digest').m) && /Report waiting in AMV/.test(row('Flight watch').m), 'delivery said as a report to you, emailed or waiting here', [row('Morning inbox digest').m, row('Flight watch').m]);
 
+section('Every run the total counts can be opened (AMV21-85)');
+{
+  const r = await page.evaluate(async () => {
+    const now = Date.now();
+    const results = Array.from({ length: 13 }, (_, i) => ({ id: 'h' + i, at: now - (i + 1) * 60e3, detail: 'Job ' + (i + 1), outcome: 'in-app', costUSD: 0.01 }));
+    window._autoApi = _autoApi = async (path) => (path === '/auto/list' ? { ok: true, items: [], results, emailReady: true, canSchedule: true, plan: 'pro' } : { ok: true });
+    S._mcActAll = false;
+    await _autoRefresh(); setTab('chat'); setTab('crew');
+    for (let i = 0; i < 60 && !document.getElementById('mc-activity'); i++) await new Promise(x => setTimeout(x, 100));
+    const sec = () => document.getElementById('mc-activity');
+    const before = { n: sec().querySelectorAll('.mc-act-row').length, foot: sec().querySelector('.mc-act-foot').textContent.replace(/\s+/g, ' ').trim() };
+    const b = sec().querySelector('[data-dact="mcActAll"]'); if (b) b.click();
+    await new Promise(x => setTimeout(x, 200));
+    const after = { n: sec().querySelectorAll('.mc-act-row').length, oldest: [...sec().querySelectorAll('.mc-act-t')].map(x => x.textContent).pop(), foot: sec().querySelector('.mc-act-foot').textContent.replace(/\s+/g, ' ').trim() };
+    return { before, hasButton: !!b, after };
+  });
+  ok(r.before.n === 12 && r.hasButton && /newest 12 of 13/.test(r.before.foot), 'twelve newest shown, and a way to the thirteenth', r.before);
+  ok(/Across all 13 runs/.test(r.before.foot) && /\$0\.13/.test(r.before.foot), 'the total says which runs it covers', r.before.foot);
+  ok(r.after.n === 13 && r.after.oldest === 'Job 13', 'Show all opens every run the total counts', r.after);
+}
+
 report(app.errors);
 await app.close();
 done();
