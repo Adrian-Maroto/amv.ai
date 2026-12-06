@@ -26,6 +26,20 @@ for (const [label, id] of [['What are you handing off?', 'ho-title'], ['Hand off
   ok(f === id, 'pressing "' + label + '" focuses #' + id, f);
 }
 
+section('A note\'s preview is cut on its own text, never on escaped markup (AMV21-29)');
+{
+  const r = await page.evaluate(() => {
+    const short = 'Q3 & Q4 <draft> - R&D notes & tasks & more & more & more & x';
+    const long = '日本語のメモ 😀 '.repeat(40);
+    const box = document.createElement('div'); box.innerHTML = escH(_hoExcerpt(short));
+    const box2 = document.createElement('div'); box2.innerHTML = escH(_hoExcerpt(long));
+    return { short, shortOut: box.textContent, longOut: box2.textContent, longLen: Array.from(box2.textContent).length, lone: /[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(^|[^\uD800-\uDBFF])[\uDC00-\uDFFF]/.test(box2.textContent) };
+  });
+  ok(r.shortOut === r.short, 'a short note with & and < comes back whole', r.shortOut);
+  ok(r.longOut.endsWith('…') && r.longLen <= 181, 'a long multilingual note is cut at the documented 180 characters, with an ellipsis', r.longLen);
+  ok(!r.lone, 'and no emoji is split in half');
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('handoff-fields-carry-their-labels') > 0) process.exitCode = 1;

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="amv-build" content="32d193fc6932c232">
+<meta name="amv-build" content="e02120e92a4ce6c8">
 <!-- shell note 1: THE BACKEND THIS COPY OF THE APP TALKS TO - docs/THE-PAGE-SHELL.md -->
 <meta name="amv-api-base" content="https://amv.homes/api"><!-- BUILD:APIBASE -->
 <!-- shell note 2: SECURITY HEADERS - docs/THE-PAGE-SHELL.md -->
@@ -10864,6 +10864,11 @@ border:1px solid color-mix(in srgb,var(--gold) 45%,var(--bd));box-shadow:var(--s
 .int-cc-note{margin:0 0 var(--sp-4);padding:var(--sp-3) var(--sp-4);border-radius:var(--r-md);
 background:var(--s2);border:1px solid var(--bd);color:var(--mu);font-size:var(--t-sm);
 display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap}
+.cj-hero .cj-ask-top,
+.cj-hero .cj-ask-top:is(*){flex-direction:column;align-items:center!important;text-align:center;gap:var(--sp-2);flex-wrap:nowrap}
+.cj-hero .cj-ask-hd{flex:0 1 auto;max-width:100%;text-align:center}
+:is(#vc,#set-modal) .cj-hero .cj-ask-hd .cj-promise{margin-left:auto!important;margin-right:auto!important}
+:is(h1,h2,h3)[tabindex="-1"]:focus,:is(h1,h2,h3)[tabindex="-1"]:focus-visible{outline:none!important;box-shadow:none!important}
 </style>
 <!-- BUILD:CSS:END -->
 <script>

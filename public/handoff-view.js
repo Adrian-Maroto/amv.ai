@@ -18,6 +18,15 @@ const _HO_STATUS = {
 /* The states where the work is still sitting here, and a retry is meaningful. */
 const _HO_UNSENT = ['not_sent','failed'];
 
+/* A handed-over note's preview (Build 21 audit AMV21-29): cut on the ORIGINAL
+   text, by characters rather than UTF-16 units (an emoji or an accented
+   letter is never split), marked with an ellipsis when cut, and only then
+   escaped - so "&" and "<" cost one character each, like any other. */
+const HO_EXCERPT_MAX = 180;
+function _hoExcerpt(text){
+  const cs = Array.from(String(text || ''));
+  return cs.length > HO_EXCERPT_MAX ? cs.slice(0, HO_EXCERPT_MAX).join('').replace(/\s+$/, '') + '…' : cs.join('');
+}
 function _hoOut(){ return load('amv_handoffs_out') || []; }
 function _hoIn(){ return load('amv_handoffs_in') || []; }
 function _hoSaveOut(a){ store('amv_handoffs_out', a); }
@@ -58,7 +67,7 @@ function renderHandoffView(){
       </div>
       <div class="ho-t" data-no-i18n>${escH(h.title)}</div>
       ${h.item?_hoWorkCardHTML(h.item, h.id):''}
-      <div class="ho-ctx" data-no-i18n>${escH((h.context||'').slice(0,180))}${(h.context||'').length>180?'…':''}</div>
+      <div class="ho-ctx" data-no-i18n>${escH(_hoExcerpt(h.context))}</div>
       <div class="ho-act">
         ${dir==='in'
           ? `<button class="btn bp" data-dact="hoOpen" data-darg="${escH(h.id)}">${h.item?escH(T(_HO_OPEN[h.item.kind]||'Open')):'Open & continue'}</button><button class="btn bs" data-dact="hoDone" data-darg="${escH(h.id)}">Mark done</button>`

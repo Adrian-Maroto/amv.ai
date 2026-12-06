@@ -18502,3 +18502,16 @@ input{text-overflow:ellipsis}
 .int-cc-note{margin:0 0 var(--sp-4);padding:var(--sp-3) var(--sp-4);border-radius:var(--r-md);
   background:var(--s2);border:1px solid var(--bd);color:var(--mu);font-size:var(--t-sm);
   display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap}
+
+/* LAYER A438 - Crew's heading sits on the composer's centre line (Build 21
+   audit AMV21-28). The composer was centred and the heading above it was
+   left-aligned in the same column; both now share one axis, and any control
+   beside the heading moves under it, centred, instead of pushing it left. */
+.cj-hero .cj-ask-top,
+.cj-hero .cj-ask-top:is(*){flex-direction:column;align-items:center!important;text-align:center;gap:var(--sp-2);flex-wrap:nowrap}
+.cj-hero .cj-ask-hd{flex:0 1 auto;max-width:100%;text-align:center}
+:is(#vc,#set-modal) .cj-hero .cj-ask-hd .cj-promise{margin-left:auto!important;margin-right:auto!important}
+/* A heading focused only so a screen reader announces the new screen is not
+   a control: no ring on it (it cannot be tabbed to, tabindex=-1). Every real
+   control keeps its focus-visible ring. */
+:is(h1,h2,h3)[tabindex="-1"]:focus,:is(h1,h2,h3)[tabindex="-1"]:focus-visible{outline:none!important;box-shadow:none!important}
