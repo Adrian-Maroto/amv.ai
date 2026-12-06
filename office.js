@@ -79,8 +79,11 @@ function _mdBlocks(md){
     }
     if((m = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/.exec(l))){
       const ordered = /\d/.test(m[2]), items = [];
+      /* The list's own first number is kept (Build 21 audit AMV21-113): a
+         passage numbered 4, 5 came out of Word as 1, 2. */
+      const start = ordered ? (parseInt(m[2], 10) || 1) : 1;
       while(i < lines.length && (m = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/.exec(lines[i]))){ items.push({ level: Math.min(2, Math.floor(m[1].length / 2)), text: m[3] }); i++; }
-      out.push({ t: ordered ? 'ol' : 'ul', items }); continue;
+      out.push({ t: ordered ? 'ol' : 'ul', items, start }); continue;
     }
     if(!l.trim()){ i++; continue; }
     const buf = [l.trim()]; i++;
@@ -121,14 +124,21 @@ function _wRuns(s){
 const _wP = (inner, style, extra) => '<w:p>' + (style || extra ? '<w:pPr>' + (style ? '<w:pStyle w:val="' + style + '"/>' : '') + (extra || '') + '</w:pPr>' : '') + inner + '</w:p>';
 function amvDocx(md, title){
   const body = [];
+  /* Each numbered list is its own numbering, starting where it starts, so
+     two lists never run on into each other and "4, 5" stays 4, 5. */
+  const olNums = [];
   if(title) body.push(_wP(_wRuns(title), 'Title'));
   for(const b of _mdBlocks(md)){
     if(b.t === 'h') body.push(_wP(_wRuns(b.text), 'Heading' + Math.min(3, b.level)));
     else if(b.t === 'p') body.push(_wP(_wRuns(b.text)));
     else if(b.t === 'hr') body.push(_wP('', null, '<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="AAAAAA"/></w:pBdr>'));
     else if(b.t === 'code') body.push(...b.text.split('\n').map(l => _wP('<w:r><w:t xml:space="preserve">' + _x(l) + '</w:t></w:r>', 'Code')));
-    else if(b.t === 'ul' || b.t === 'ol') body.push(...b.items.map(it => _wP(_wRuns(it.text), 'ListParagraph',
-      '<w:numPr><w:ilvl w:val="' + it.level + '"/><w:numId w:val="' + (b.t === 'ul' ? 1 : 2) + '"/></w:numPr>')));
+    else if(b.t === 'ul' || b.t === 'ol'){
+      let nid = 1;
+      if(b.t === 'ol'){ nid = 3 + olNums.length; olNums.push({ id: nid, start: b.start || 1 }); }
+      body.push(...b.items.map(it => _wP(_wRuns(it.text), 'ListParagraph',
+        '<w:numPr><w:ilvl w:val="' + it.level + '"/><w:numId w:val="' + nid + '"/></w:numPr>')));
+    }
     else if(b.t === 'table'){
       const w = Math.max(...b.rows.map(r => r.length));
       body.push('<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="0" w:type="auto"/></w:tblPr><w:tblGrid>'
@@ -157,7 +167,9 @@ function amvDocx(md, title){
   const numbering = _XH + '<w:numbering ' + W + '>'
     + '<w:abstractNum w:abstractNumId="0">' + [0, 1, 2].map(i => lvl(i, 'bullet', ['•', '◦', '▪'][i])).join('') + '</w:abstractNum>'
     + '<w:abstractNum w:abstractNumId="1">' + [0, 1, 2].map(i => lvl(i, ['decimal', 'lowerLetter', 'lowerRoman'][i], '%' + (i + 1) + '.')).join('') + '</w:abstractNum>'
-    + '<w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num><w:num w:numId="2"><w:abstractNumId w:val="1"/></w:num></w:numbering>';
+    + '<w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num><w:num w:numId="2"><w:abstractNumId w:val="1"/></w:num>'
+    + olNums.map(n => '<w:num w:numId="' + n.id + '"><w:abstractNumId w:val="1"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="' + n.start + '"/></w:lvlOverride></w:num>').join('')
+    + '</w:numbering>';
   const doc = _XH + '<w:document ' + W + ' xmlns:r="' + _R + '"><w:body>' + (body.join('') || _wP(''))
     + '<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>';
   return _zipStore([
