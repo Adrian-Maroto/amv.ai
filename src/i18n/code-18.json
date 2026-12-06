@@ -13127,5 +13127,43 @@
   "ko": "보내지 않음 - AMV 서버가 수정을 받지 않아 이전 버전이 나갈 뻔했습니다. 다시 시도하세요.",
   "it": "Non inviato: i server di AMV non hanno accettato la modifica, sarebbe partita la versione precedente. Riprova.",
   "ta": "அனுப்பப்படவில்லை - AMV சேவையகங்கள் உங்கள் திருத்தத்தை ஏற்கவில்லை, பழைய பதிப்பு போயிருக்கும். மீண்டும் முயலவும்."
+ },
+ "Showing {0} of {1} questions - {2} were left out. Ask AMV for the rest.": {
+  "es": "Se muestran {0} de {1} preguntas; faltan {2}. Pide a AMV el resto.",
+  "zh": "显示 {1} 道题中的 {0} 道，另有 {2} 道未显示。请向 AMV 索取其余部分。",
+  "hi": "{1} में से {0} प्रश्न दिखाए गए - {2} छूट गए। बाकी के लिए AMV से पूछें।",
+  "ar": "عرض {0} من {1} سؤالًا - تُرك {2}. اطلب من AMV البقية.",
+  "pt": "Mostrando {0} de {1} perguntas - {2} ficaram de fora. Peça o resto ao AMV.",
+  "fr": "{0} questions sur {1} affichées - {2} ont été laissées de côté. Demandez la suite à AMV.",
+  "de": "{0} von {1} Fragen angezeigt - {2} fehlen. Bitten Sie AMV um den Rest.",
+  "ja": "{1} 問中 {0} 問を表示（{2} 問は省略）。残りは AMV に頼んでください。",
+  "ru": "Показано {0} из {1} вопросов - {2} пропущено. Попросите у AMV остальные.",
+  "id": "Menampilkan {0} dari {1} pertanyaan - {2} tidak ditampilkan. Minta sisanya ke AMV.",
+  "bn": "{1}টির মধ্যে {0}টি প্রশ্ন দেখানো হয়েছে - {2}টি বাদ গেছে। বাকিগুলো AMV-এর কাছে চান।",
+  "ur": "{1} میں سے {0} سوالات دکھائے گئے - {2} رہ گئے۔ باقی AMV سے مانگیں۔",
+  "tr": "{1} sorudan {0} tanesi gösteriliyor - {2} tanesi dışarıda kaldı. Kalanını AMV'den isteyin.",
+  "vi": "Hiển thị {0}/{1} câu hỏi - còn {2} câu bị bỏ. Hãy hỏi AMV phần còn lại.",
+  "ko": "{1}개 중 {0}개 질문 표시 - {2}개 빠짐. 나머지는 AMV에 요청하세요.",
+  "it": "Mostrate {0} di {1} domande - {2} sono state escluse. Chiedi ad AMV il resto.",
+  "ta": "{1} இல் {0} கேள்விகள் காட்டப்படுகின்றன - {2} விடுபட்டன. மீதியை AMV-யிடம் கேளுங்கள்."
+ },
+ "{0} questions": {
+  "es": "{0} preguntas",
+  "zh": "{0} 道题",
+  "hi": "{0} प्रश्न",
+  "ar": "{0} سؤالًا",
+  "pt": "{0} perguntas",
+  "fr": "{0} questions",
+  "de": "{0} Fragen",
+  "ja": "{0} 問",
+  "ru": "{0} вопросов",
+  "id": "{0} pertanyaan",
+  "bn": "{0}টি প্রশ্ন",
+  "ur": "{0} سوالات",
+  "tr": "{0} soru",
+  "vi": "{0} câu hỏi",
+  "ko": "{0}개 질문",
+  "it": "{0} domande",
+  "ta": "{0} கேள்விகள்"
  }
 }

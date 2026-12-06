@@ -18597,3 +18597,7 @@ button.ait-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .pw-eye{ top:0; bottom:0; right:0; inset-block:0; inset-inline-end:0; }
 [dir="rtl"] .pw-field>input{ padding-right:12px !important; padding-left:72px !important; padding-inline-end:72px !important; }
 [dir="rtl"] .pw-eye{ right:auto; left:0; inset-inline-end:0; }
+
+/* LAYER A455 - a long form says how many questions it holds, and how many
+   were left out (Build 21 audit AMV21-111). */
+.gui-form-count{margin:0 0 var(--sp-2);font-size:var(--t-sm);color:var(--mu)}

@@ -20,6 +20,7 @@
    ══════════════════════════════════════════════════════════════════════ */
 const FORM_TYPES = new Set(['text', 'longtext', 'number', 'select', 'multi', 'range', 'toggle', 'date']);
 const FORM_ID = /^[A-Za-z][A-Za-z0-9_]{0,23}$/;
+const FORM_MAX = 40;
 /* A form in a chat is no place for a secret. The model is told never to ask
    for one, and this holds when it does: a field that reads like a password, a
    card, a bank account or an identity number means the block is not drawn. */
@@ -32,7 +33,11 @@ function _formSpec(raw){
   const num = (v) => { const n = +v; return v !== '' && v != null && isFinite(n) ? n : undefined; };
   const ids = new Set();
   const fields = [];
-  for(const f of raw.fields.slice(0, 12)){
+  /* EVERY QUESTION, OR SAID OTHERWISE (Build 21 audit AMV21-111). The cap was
+     twelve and the rest vanished with Send still offered, so a twenty-question
+     set looked complete with eight missing. Up to FORM_MAX are drawn, the form
+     counts them, and past that it says how many were left out. */
+  for(const f of raw.fields.slice(0, FORM_MAX)){
     if(!f || !FORM_ID.test(String(f.id || '')) || ids.has(f.id)) return null;
     const type = f.type == null ? 'text' : String(f.type);
     if(!FORM_TYPES.has(type)) return null;
@@ -62,7 +67,8 @@ function _formSpec(raw){
     fields.push(o);
   }
   if(!fields.length) return null;
-  return { title: s(raw.title, 80), intro: s(raw.intro, 200), submit: s(raw.submit, 30) || T('Send'), fields };
+  return { title: s(raw.title, 80), intro: s(raw.intro, 200), submit: s(raw.submit, 30) || T('Send'), fields,
+    total: raw.fields.length, left: Math.max(0, raw.fields.length - fields.length) };
 }
 
 /* Set by the chat renderer for each answer: which chat and message this
@@ -159,6 +165,9 @@ function _guiForm(raw){
   }).join('');
   return '<form class="gui-calc gui-form" data-form="' + key + '"' + (fid ? ' data-fid="' + escH(fid) + '"' : '') + ' novalidate' + (done ? ' data-sent="1" inert' : '') + '>' + (spec.title ? '<div class="gui-calc-t">' + escH(spec.title) + '</div>' : '')
     + (spec.intro ? '<p class="gui-calc-n">' + escH(spec.intro) + '</p>' : '')
+    + (spec.fields.length > 12 || spec.left ? '<p class="gui-form-count">' + escH(spec.left
+        ? T('Showing {0} of {1} questions - {2} were left out. Ask AMV for the rest.').replace('{0}', spec.fields.length).replace('{1}', spec.total).replace('{2}', spec.left)
+        : T('{0} questions').replace('{0}', spec.fields.length)) + '</p>' : '')
     + '<div class="gui-calc-ins">' + body + '</div>'
     + '<p class="gui-form-err" role="alert" aria-live="assertive"></p>'
     + '<div class="gui-form-act"><button type="submit" class="btn bp gui-form-send"' + (done ? ' disabled' : '') + '>' + escH(done ? T('Answered') : spec.submit) + '</button></div></form>';
