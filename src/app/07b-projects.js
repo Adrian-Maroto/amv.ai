@@ -150,8 +150,11 @@ function _projAddMemory(ws, facts){
   /* The same screening as every other memory door (Build 16 audit AG-09). */
   const fresh = facts.filter(f => typeof f === 'string' && f.trim() && !_memLooksSecret(f) && !_memDuplicate(f, known)).slice(0, 5);
   if(!fresh.length) return 0;
-  ws.memory = fresh.map(f => ({ id: 'pm' + Date.now() + _rid(3), text: f.trim().slice(0, 300), added: Date.now(), auto: true }))
-    .concat(ws.memory || []).slice(0, PROJ_MEM_MAX);
+  /* A correction replaces the project memory it corrects (Build 21 audit AMV21-57). */
+  const made = fresh.map(f => { const old = _memCorrects(f, ws.memory || []); const m = { id: 'pm' + Date.now() + _rid(3), text: f.trim().slice(0, 300), added: Date.now(), auto: true };
+    if(old){ m.replaces = String(old.text || '').slice(0, 300); ws.memory = (ws.memory || []).filter(x => x !== old); }
+    return m; });
+  ws.memory = made.concat(ws.memory || []).slice(0, PROJ_MEM_MAX);
   _wsTouch(ws);
   return fresh.length;
 }
