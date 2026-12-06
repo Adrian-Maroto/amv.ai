@@ -10067,6 +10067,23 @@ async function _callAITurn(msgs, _opts) {
     try{ _srvUsageRefresh(); }catch(e){}
   };
   const mdl=MODELS[_routeKey]||MODELS.core;
+  /* WHAT THE ENGINE CAN READ, CHECKED BEFORE IT IS ASKED (Build 21 audit
+     AMV21-38). A partner engine that cannot read a PDF was sent one anyway:
+     the adapter swapped it for a note, and the answer was written without
+     the document. The engine's own capability record (MODELS[].caps, from the
+     server) decides first; when the message carries what it cannot read,
+     nothing is sent and the answer offers an AMV engine that can. */
+  if(mdl.partner && mdl.caps && !(_opts && _opts._capOk)){
+    const _lastU = [...msgs].reverse().find(m => m && m.r === 'u');
+    const _blocks = (_lastU && Array.isArray(_lastU.c)) ? _lastU.c : [];
+    const _miss = (!mdl.caps.pdf && _blocks.some(b => b && b.type === 'document')) ? 'pdf'
+                : (!mdl.caps.vision && _blocks.some(b => b && b.type === 'image')) ? 'picture' : '';
+    if(_miss){
+      msgs.push({ r:'a', c:'', _capMiss:{ need:_miss, engine:mdl.label || mdl.model } });
+      setMsgs(msgs); _turnEnd(_turnConvId); renderChatMsgs();
+      return;
+    }
+  }
   /* A temporary chat starts from nothing it was not told in this conversation. */
   const _mems=(loadStr('amv_cap_memory')!=='0' && !_isTempChat(_turnConv))?_relevantMemories(msgs):[];
   const _agenticSys = '\n\nYOU CAN ACTUALLY DO THINGS - you are not limited to describing them. You have real tools:\n'+
@@ -11000,6 +11017,20 @@ function continueLastAI(){
   sendMsg();
 }
 window.continueLastAI=continueLastAI;
+/* The person chose an engine that can read what they sent: Core, for this chat. */
+function _answerWithCapable(){
+  if(_busyHere()) return;
+  const ms = getMsgs();
+  while(ms.length && ms[ms.length-1].r === 'a' && ms[ms.length-1]._capMiss) ms.pop();
+  S.model = 'core';
+  /* The picker shows the engine now in use, as choosing it there would. */
+  const mdlBtn = $('inp-mdl-btn');
+  if(mdlBtn && MODELS.core){
+    const lab = mdlBtn.querySelector('span:last-of-type'); if(lab) lab.textContent = MODELS.core.label;
+    const dot = mdlBtn.querySelector('.inp-model-dot'); if(dot) dot.style.background = MODELS.core.color;
+  }
+  setMsgs(ms); retryLastAI();
+}
 function retryLastAI(){
   const msgs=getMsgs();
   while(msgs.length && msgs[msgs.length-1].r==='a') msgs.pop();
@@ -11524,6 +11555,7 @@ function bindChatEvents() {
     else if(action==='export') _exportOpen(idx, anchor);
     else if(action==='retry-ai') retryLastAI();
     else if(action==='continue-ai') continueLastAI();
+    else if(action==='engine-capable') _answerWithCapable();
     else if(action==='speak') speakMessage(idx);
     else if(action==='share-answer') shareAnswer(idx);
     else if(action==='answer-more') _answerMoreToggle(btn);
@@ -12220,6 +12252,12 @@ function renderChatMsgs() {
               :paidPlan?'<button class="quota-upgrade quota-credit" data-action="credit-buy" data-idx="'+i+'">'+escH(T('Add extra usage'))+'</button>':'')+
             '<button class="quota-later" data-action="quota-later" data-idx="'+i+'">'+escH(T(when>Date.now()?'I’ll wait':'Got it'))+'</button></div>')+
         '</div></div>';
+    } else if(!isU && m._capMiss){
+      /* The engine picked cannot read what was attached (AMV21-38): said,
+         with the choice of one that can - nothing was sent. */
+      content='<div class="ai-snag"><span>'+escH((m._capMiss.need==='pdf'
+          ? T('{0} can’t read PDFs, so this was not sent to it.') : T('{0} can’t see pictures, so this was not sent to it.')).replace('{0}', m._capMiss.engine))+'</span>'+
+        (i===msgs.length-1 ? '<button class="ai-snag-retry" data-action="engine-capable" type="button">'+escH(T('Answer with AMV Core'))+'</button>' : '')+'</div>';
     } else if(!isU && m._error){
       /* Retry is the right offer for a hiccup and the wrong one for a
          decision. A refusal a plan lifts gets the plan instead. */
