@@ -183,7 +183,31 @@ try{ window._setAppendSection=_setAppendSection; }catch(e){}
    branches lifted into functions is five chances to change behaviour while
    claiming to move it, on the surface that holds someone's password, their
    card and their spending limits. */
+/* EVERY SWITCH IS NAMED BY ITS VISIBLE TITLE (Build 21 audit AMV21-99).
+   Eight switches sat in an empty label beside their title, so a screen
+   reader announced "checkbox" and nothing else - on location, analytics,
+   memory and web search among them. Each is now labelled by the title on
+   screen and described by the sentence under it. */
+function _setLinkSwitches(root){
+  try{
+    (root || document).querySelectorAll('label.sw > input[type="checkbox"]').forEach((inp, i) => {
+      if(inp.getAttribute('aria-label') || inp.getAttribute('aria-labelledby')) return;
+      const row = inp.closest('.prv-pref, .br2, .set-row, .ss2-row') || inp.parentElement && inp.parentElement.parentElement;
+      if(!row) return;
+      const t = row.querySelector('.prv-pref-t, .opt-name'), d = row.querySelector('.prv-pref-s, .opt-desc');
+      const base = (inp.id || ('sw' + i)) + '-';
+      if(t){ if(!t.id) t.id = base + 't'; inp.setAttribute('aria-labelledby', t.id); }
+      if(d){ if(!d.id) d.id = base + 'd'; inp.setAttribute('aria-describedby', d.id); }
+    });
+  }catch(e){ console.warn('[AMV] could not name a switch', e); }
+}
+try{ window._setLinkSwitches = _setLinkSwitches; }catch(e){}
 function _renderSetPaneInner(only, into){
+  const r = _renderSetPaneInner0(only, into);
+  _setLinkSwitches(into || $('set-pane'));
+  return r;
+}
+function _renderSetPaneInner0(only, into){
   const pane=into||$('set-pane'); if(!pane) return;
   /* A retired id renders the pane it was merged into, and the pane scrolls to
      the half that was asked for. Resolved HERE rather than by rewriting
