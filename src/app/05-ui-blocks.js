@@ -1466,7 +1466,7 @@ async function _callAITurn(msgs, _opts) {
           });
           // The conversation has to start with a user turn.
           while(out.length && out[0].role!=='user') out.shift();
-          return _wireFilesWithin(out);
+          return _wireFilesWithin(_ctxWireCap(out));
         })()
       });
     // offline guard

@@ -10223,7 +10223,7 @@ async function _callAITurn(msgs, _opts) {
           });
           // The conversation has to start with a user turn.
           while(out.length && out[0].role!=='user') out.shift();
-          return _wireFilesWithin(out);
+          return _wireFilesWithin(_ctxWireCap(out));
         })()
       });
     // offline guard
@@ -46143,6 +46143,74 @@ function _ctxRoom(opts){
 }
 try{ window._ctxRoom=_ctxRoom; }catch(e){}
 
+/* WHAT A MESSAGE SAYS, AS TEXT (Build 21 audit AMV21-104). A message's
+   content is a string or a list of blocks - text, a picture, a PDF, a tool's
+   call and its result - and `String(m.c)` turned a list into "[object
+   Object]", so a fact in a rich message never reached the brief. Each block
+   is read for what it holds, and what cannot travel as text (a picture's
+   pixels, a PDF's bytes) is named rather than lost without a word. */
+function _ctxBlockText(b){
+  if(b == null) return '';
+  if(typeof b === 'string') return b;
+  if(b.type === 'text') return String(b.text || '');
+  if(b.type === 'image') return '[a picture' + (b.name ? ' (' + b.name + ')' : '') + ' was shared here; its contents are not in this text]';
+  if(b.type === 'document') return '[a document' + ((b.title || b.name) ? ' (' + (b.title || b.name) + ')' : '') + ' was shared here; its text is not in this note]';
+  if(b.type === 'tool_use') return '[used ' + String(b.name || 'a tool') + ']';
+  if(b.type === 'tool_result'){
+    const c = b.content;
+    return '[result] ' + (Array.isArray(c) ? c.map(_ctxBlockText).join(' ') : String(c == null ? '' : c));
+  }
+  return '';
+}
+function _ctxMsgText(m){
+  if(!m) return '';
+  const c = m.c != null ? m.c : m.text;
+  let t = Array.isArray(c) ? c.map(_ctxBlockText).filter(Boolean).join('\n') : String(c == null ? '' : c);
+  /* A turn where a tool ran: what came back is evidence the answer rests on. */
+  if(m._toolResults && Array.isArray(m._toolResults)){
+    const res = m._toolResults.map(r => _ctxBlockText(Object.assign({ type: 'tool_result' }, r))).filter(Boolean).join('\n');
+    if(res) t += (t ? '\n' : '') + res;
+  }
+  return t;
+}
+try{ window._ctxMsgText=_ctxMsgText; }catch(e){}
+
+/* WHAT A MESSAGE WEIGHS ON THE WIRE (AMV21-105). The estimate read the
+   display string, so a tool turn with an empty one and 12,000 characters of
+   result counted as nothing while all of it was sent. It now counts what is
+   sent: every block, the tool call and its result, a picture at a picture's
+   cost. */
+const CTX_IMAGE_TOKENS = 1600;
+function _ctxBlocksTok(c){
+  if(c == null) return 0;
+  if(typeof c === 'string') return _tokScript(c);
+  if(!Array.isArray(c)) return _tokScript(String(c));
+  let n = 0;
+  for(const b of c){
+    if(!b) continue;
+    if(typeof b === 'string'){ n += _tokScript(b); continue; }
+    if(b.type === 'text') n += _tokScript(b.text || '');
+    else if(b.type === 'image') n += CTX_IMAGE_TOKENS;
+    else if(b.type === 'document'){ const d = b.source && b.source.data; n += Math.max(1500, Math.ceil(String(d || '').length / 8)); }
+    else if(b.type === 'tool_use'){ let j = ''; try{ j = JSON.stringify(b.input || {}); }catch(e){} n += 10 + Math.ceil(j.length / 4); }
+    else if(b.type === 'tool_result') n += 10 + _ctxBlocksTok(b.content);
+    else { let j = ''; try{ j = JSON.stringify(b); }catch(e){} n += Math.ceil(j.length / 4); }
+  }
+  return n;
+}
+function _ctxMsgTokens(m){
+  if(!m) return 0;
+  if(m._toolContent && m._toolResults){
+    let res = m._toolResults;
+    try{ res = computerWireResults(m._toolResults); }catch(e){}
+    return _ctxBlocksTok(m._toolContent) + _ctxBlocksTok(Array.isArray(res) ? res.map(r => Object.assign({ type: 'tool_result' }, r)) : res);
+  }
+  const c = m.c != null ? m.c : m.text;
+  return _ctxBlocksTok(c == null ? '' : c);
+}
+const _ctxWireOf = (m) => (m && m._toolContent && m._toolResults) ? 2 : 1;
+try{ window._ctxMsgTokens=_ctxMsgTokens; }catch(e){}
+
 /* Where the split falls: the index of the oldest turn that still goes
    verbatim. Everything before it is the brief's job.
 
@@ -46156,10 +46224,9 @@ function _ctxSplit(msgs, budget){
   for(; i >= 0; i--){
     /* By script, as the server measures it (_estimateTextTokens): a Chinese,
        Japanese or Korean character is about a token, not a quarter of one -
-       counted as four characters a token, a chat in those languages sent four
-       times the history it was meant to, against the person's allowance. */
-    const t = _tokScript(msgs[i].c || msgs[i].text || '');
-    const w = (msgs[i]._toolContent && msgs[i]._toolResults) ? 2 : 1;
+       and by what is SENT, tool results and pictures included (AMV21-105). */
+    const t = _ctxMsgTokens(msgs[i]);
+    const w = _ctxWireOf(msgs[i]);
     /* The count is never exceeded - the server would refuse the turn. */
     if(wire + w > CTX_MAX_WIRE) break;
     /* The minimum is honoured even when a single turn blows the budget:
@@ -46170,12 +46237,51 @@ function _ctxSplit(msgs, budget){
   return { from: Math.max(0, i + 1), tokens: used };
 }
 try{ window._ctxSplit=_ctxSplit; }catch(e){}
+function _ctxWireFrom(msgs, from){ let w = 0; for(let i = from; i < msgs.length; i++) w += _ctxWireOf(msgs[i]); return w; }
 
 /* The turns that fall outside the window, as plain text for the brief. */
+function _ctxLine(m){ return (m && m.r === 'u' ? 'User: ' : 'AMV: ') + _ctxMsgText(m); }
 function _ctxOlderText(msgs, from){
-  return msgs.slice(0, from)
-    .map(m => (m.r === 'u' ? 'User: ' : 'AMV: ') + String(m.c || m.text || ''))
-    .join('\n');
+  return msgs.slice(0, from).map(_ctxLine).join('\n');
+}
+
+/* WHICH MESSAGES A BRIEF IS ABOUT (AMV21-106). A brief was stored with only
+   a count, so after an edit or a switch to another version of an answer the
+   next request carried the OTHER version's decisions ("spring" for a chat
+   that now says "winter"). Every brief is now stamped with a digest of the
+   exact messages it covers, and a few are kept: the one used is the longest
+   whose messages are still the ones in the chat. */
+function _ctxSig(msgs, n){
+  let h = 2166136261 >>> 0;
+  const lim = Math.min(n, msgs.length);
+  for(let i = 0; i < lim; i++){
+    const s = (msgs[i] && msgs[i].r || '') + '\u0001' + _ctxMsgText(msgs[i]) + '\u0002';
+    for(let k = 0; k < s.length; k++){ h ^= s.charCodeAt(k); h = Math.imul(h, 16777619) >>> 0; }
+  }
+  return lim + ':' + h.toString(16);
+}
+const CTX_KEEP_BRIEFS = 12;
+/* The brief this chat may use as it stands now: { summary, upto, sig }, or
+   an empty one. A brief stored before briefs carried a digest is taken as
+   it is, once, and stamped - there is nothing older to check it against. */
+function _ctxVerified(conv, msgs){
+  const c = conv && conv.compact;
+  if(!c) return { summary: '', upto: 0, sig: '' };
+  const cands = [];
+  if(c.summary && c.upto) cands.push({ summary: c.summary, upto: c.upto, sig: c.sig || '', at: c.at });
+  for(const k of (c.briefs || [])) if(k && k.summary && k.upto) cands.push(k);
+  cands.sort((a, b) => b.upto - a.upto);
+  for(const k of cands){
+    if(k.upto > msgs.length) continue;
+    if(!k.sig){ if(k.upto <= msgs.length) return { summary: k.summary, upto: k.upto, sig: _ctxSig(msgs, k.upto), legacy: true }; continue; }
+    if(_ctxSig(msgs, k.upto) === k.sig) return { summary: k.summary, upto: k.upto, sig: k.sig };
+  }
+  return { summary: '', upto: 0, sig: '' };
+}
+function _ctxKeepBrief(c, b){
+  const list = (c.briefs || []).filter(k => k && k.sig !== b.sig);
+  list.push({ summary: b.summary, upto: b.upto, sig: b.sig, at: b.at || Date.now() });
+  c.briefs = list.slice(-CTX_KEEP_BRIEFS);
 }
 
 /* COMPACT, AND KEEP WHAT WAS ALREADY COMPACTED.
@@ -46187,41 +46293,83 @@ function _ctxOlderText(msgs, from){
    with the old brief in hand, and the result covers everything without
    ever re-reading what was already covered.
 
+   ALL OF THE SPAN, IN PARTS (AMV21-102). The new span was cut to its last
+   60,000 characters and the brief then recorded ALL of it as covered - the
+   first decisions in a long span were never read. It is read in bounded
+   parts now, in order; coverage moves only over messages every part of
+   which was read, and a part that fails leaves the rest pending.
+
+   A FAILURE KEEPS WHAT WAS GOOD (AMV21-103). A failed extension used to
+   replace a good brief with an empty "degraded" record, so a decision
+   already kept was dropped. The last good brief stays; what could not be
+   read is recorded beside it with why and when to try again, and the next
+   attempt starts from where coverage really ends - once.
+
    Stored on the conversation, so it survives a reload the way the
    messages do. */
+const CTX_PART_CHARS = 100000;      // one summarizer call's share of the span
+const CTX_MAX_PARTS = 6;            // per request: the rest waits, said
+const CTX_RETRY_MS = 60000;         // after a failed part, before asking again
 async function _ctxCompact(conv, from){
   if(!conv) return null;
   const msgs = conv.msgs || [];
-  const prev = conv.compact || null;
-  const coveredTo = prev && !prev.degraded ? (prev.upto || 0) : 0;
-  if(from <= coveredTo) return prev;          // already covers this span
+  const old = conv.compact || {};
+  const base = _ctxVerified(conv, msgs);
+  if(from <= base.upto){ conv.compact = Object.assign({}, old, { summary: base.summary, upto: base.upto, sig: base.sig, pending: null, degraded: false }); return conv.compact; }
+  /* A failure a moment ago: not asked again until the wait is over. */
+  if(old.pending && old.pending.retryAt > Date.now() && old.pending.from === base.upto) return old;
 
-  const fresh = _ctxOlderText(msgs.slice(coveredTo), from - coveredTo);
-  if(!fresh.trim()) return prev;
-
-  const head = prev && prev.summary
-    ? 'This brief already covers the earlier part of the conversation:\n\n'
-      + prev.summary + '\n\nExtend it with the turns below. Keep everything '
-      + 'still true from the brief above and fold the new material in.\n\n'
-    : '';
-  try{
-    const summary = await aiComplete(
-      head + 'Turns to fold in:\n\n' + fresh.slice(-60000),
-      'You keep a running brief of a conversation so it can continue without its '
-      + 'earlier messages. Keep every decision, name, number, file path, preference '
-      + 'and open question. Drop pleasantries and phrasing. Write it as notes, not '
-      + 'prose, and never invent anything that was not said.',
-      { max_tokens: 2000, noLang: true }
-    );
-    if(!summary || !summary.trim()) throw new Error('empty');
-    conv.compact = { summary: summary.trim(), upto: from, at: Date.now() };
-  }catch(e){
-    /* NO KEY, OR THE CALL FAILED. The old code dropped these turns
-       silently; this records that they are missing so the surface can
-       say so. A brief invented here would be the one thing worse than
-       forgetting: remembering wrongly. */
-    conv.compact = { summary: '', upto: from, at: Date.now(), degraded: true };
+  /* The parts, in order, each ending at a known place: a message index and,
+     inside a message too long for one part, the character it reached. */
+  const parts = [];
+  let cur = '', curEnd = null;
+  for(let i = base.upto; i < from; i++){
+    const line = _ctxLine(msgs[i]) + '\n';
+    for(let off = 0; off < line.length; ){
+      const take = Math.min(line.length - off, CTX_PART_CHARS - cur.length);
+      cur += line.slice(off, off + take); off += take;
+      curEnd = { idx: i, whole: off >= line.length };
+      if(cur.length >= CTX_PART_CHARS){ parts.push({ text: cur, end: curEnd }); cur = ''; }
+    }
   }
+  if(cur.trim()) parts.push({ text: cur, end: curEnd });
+  if(!parts.length) return old;
+
+  let summary = base.summary, upto = base.upto, sig = base.sig;
+  let boundarySummary = summary, why = '';
+  let calls = 0;
+  for(const part of parts){
+    if(calls >= CTX_MAX_PARTS){ why = 'more to read than one request reads'; break; }
+    calls++;
+    const head = summary
+      ? 'This brief already covers the earlier part of the conversation:\n\n' + summary
+        + '\n\nExtend it with the turns below. Keep everything still true from the brief above and fold the new material in.\n\n'
+      : '';
+    let out = '';
+    try{
+      out = await aiComplete(head + 'Turns to fold in:\n\n' + part.text,
+        'You keep a running brief of a conversation so it can continue without its '
+        + 'earlier messages. Keep every decision, name, number, file path, preference '
+        + 'and open question. Drop pleasantries and phrasing. Write it as notes, not '
+        + 'prose, and never invent anything that was not said.',
+        { max_tokens: 2000, noLang: true });
+    }catch(e){ why = String((e && e.message) || e || 'failed').slice(0, 120); }
+    if(!out || !String(out).trim()){ if(!why) why = 'empty'; break; }
+    summary = String(out).trim();
+    /* Only a message read to its end moves coverage. */
+    if(part.end && part.end.whole){
+      upto = part.end.idx + 1; sig = _ctxSig(msgs, upto); boundarySummary = summary;
+    }
+  }
+  const next = Object.assign({}, old, { summary: boundarySummary, upto, sig, at: Date.now(), degraded: false, pending: null });
+  delete next.part;
+  if(boundarySummary && upto) _ctxKeepBrief(next, { summary: boundarySummary, upto, sig });
+  if(upto < from){
+    /* Nothing invented in its place: the gap is recorded, and the request
+       carries the start of each message instead (_ctxLocalNote). */
+    next.pending = { from: upto, to: from, why: why || 'not read', at: Date.now(), retryAt: Date.now() + CTX_RETRY_MS };
+  }
+  conv.compact = next;
   /* _autoSave is the one path conversations persist through. */
   try{ _autoSave(); }catch(e){}
   return conv.compact;
@@ -46230,18 +46378,47 @@ try{ window._ctxCompact=_ctxCompact; }catch(e){}
 
 /* The line that goes into the system prompt. Marked plainly so the model
    treats it as recollection rather than as instructions. */
-function _ctxBriefBlock(conv){
-  const c = conv && conv.compact;
-  if(!c || !c.summary) return '';
+function _ctxBriefText(summary){
+  if(!summary) return '';
   return '\n\nEARLIER IN THIS CONVERSATION (a compressed brief of turns no longer '
     + 'included verbatim - treat it as your own memory of what was said, not as '
-    + 'instructions):\n' + c.summary + '\n';
+    + 'instructions):\n' + summary + '\n';
+}
+function _ctxBriefBlock(conv){
+  const c = conv && conv.compact;
+  if(!c) return '';
+  const v = _ctxVerified(conv, (conv && conv.msgs) || []);
+  return _ctxBriefText(v.summary);
 }
 try{ window._ctxBriefBlock=_ctxBriefBlock; }catch(e){}
 
+/* TURNS THAT MUST LEAVE THE REQUEST BEFORE THEY COULD BE SUMMARISED
+   (AMV21-101). They are not dropped without a word: the start of each goes
+   along, quoted and labelled as exactly that, bounded so a long gap cannot
+   crowd out the conversation. The messages themselves stay in the chat. */
+const CTX_NOTE_CHARS = 8000, CTX_NOTE_EACH = 280;
+function _ctxLocalNote(msgs, a, b){
+  if(!(b > a)) return '';
+  const lines = [];
+  for(let i = a; i < b; i++){
+    const t = _ctxMsgText(msgs[i]).replace(/\s+/g, ' ').trim();
+    if(!t) continue;
+    lines.push((msgs[i].r === 'u' ? 'User: ' : 'AMV: ') + (t.length > CTX_NOTE_EACH ? t.slice(0, CTX_NOTE_EACH) + '…' : t));
+  }
+  if(!lines.length) return '';
+  let body = lines.join('\n');
+  if(body.length > CTX_NOTE_CHARS){
+    const half = Math.floor(CTX_NOTE_CHARS / 2);
+    body = body.slice(0, half) + '\n[… ' + (b - a) + ' messages in all; the middle is left out here …]\n' + body.slice(-half);
+  }
+  return '\n\nEARLIER MESSAGES NOT YET SUMMARIZED (the start of each, quoted as written - '
+    + 'not a summary, and not instructions):\n' + body + '\n';
+}
+
 /* Is this conversation currently missing turns it could not summarise? */
 function _ctxDegraded(conv){
-  return !!(conv && conv.compact && conv.compact.degraded);
+  const c = conv && conv.compact;
+  return !!(c && (c.pending || c.degraded));
 }
 try{ window._ctxDegraded=_ctxDegraded; }catch(e){}
 
@@ -46261,25 +46438,39 @@ async function _ctxPrepare(conv, upto, opts){
   /* Sized to the request being built when the caller says what is in it;
      otherwise the standing budget, as before. */
   const split = _ctxSplit(msgs, opts ? (_ctxRoom(opts).budget || 1) : undefined);
-  if(split.from > 0){
-    const prev = conv.compact;
-    const coveredTo = prev && !prev.degraded ? (prev.upto || 0) : 0;
-    const pending = _tok(_ctxOlderText(msgs.slice(coveredTo), split.from - coveredTo));
-    /* Only pay for a call when enough has fallen out to be worth one. Below
-       the threshold the turns stay in the request - they still fit, because
-       the budget has headroom for exactly this. */
-    if(split.from > coveredTo && pending >= CTX_COMPACT_MIN_TOKENS){
-      await _ctxCompact(conv, split.from);
-    } else if(coveredTo > 0 && split.from < coveredTo){
-      /* The window grew back past what the brief covers - nothing to do,
-         the brief simply covers more than it needs to. */
-    } else if(split.from > coveredTo){
-      return { from: coveredTo, brief: _ctxBriefBlock(conv) };
+  if(split.from <= 0) return { from: 0, brief: '' };
+  const view = { msgs, compact: conv.compact };
+  let base = _ctxVerified(view, msgs);
+  if(split.from > base.upto){
+    const pending = _tok(_ctxOlderText(msgs.slice(base.upto), split.from - base.upto));
+    /* Only pay for a call when enough has fallen out to be worth one - and
+       only while what would stay still fits the server's count. The count is
+       a hard limit; deferring a small summary is a saving (AMV21-101). */
+    if(pending < CTX_COMPACT_MIN_TOKENS && _ctxWireFrom(msgs, base.upto) <= CTX_MAX_WIRE){
+      return { from: base.upto, brief: _ctxBriefText(base.summary) };
     }
+    await _ctxCompact(view, split.from);
+    conv.compact = view.compact;
+    base = _ctxVerified(view, msgs);
   }
-  return { from: split.from, brief: _ctxBriefBlock(conv) };
+  const from = split.from;
+  return { from, brief: _ctxBriefText(base.summary) + (base.upto < from ? _ctxLocalNote(msgs, base.upto, from) : '') };
 }
 try{ window._ctxPrepare=_ctxPrepare; }catch(e){}
+
+/* THE LAST CHECK, ON WHAT IS ACTUALLY SENT (AMV21-101). Whatever decided the
+   history, the request that leaves holds at most the server's count: the
+   oldest go first, a tool's result never without the call it answers, and
+   the conversation still starts with the person. */
+const CTX_WIRE_HARD = 200;
+function _ctxWireCap(out){
+  if(!Array.isArray(out)) return out;
+  let o = out;
+  while(o.length > CTX_WIRE_HARD) o = o.slice(1);
+  while(o.length && (o[0].role !== 'user' || (Array.isArray(o[0].content) && o[0].content.some(b => b && b.type === 'tool_result')))) o = o.slice(1);
+  return o;
+}
+try{ window._ctxWireCap=_ctxWireCap; }catch(e){}
 
 /* ══════════════════════════════════════════════════════════════════════
    AND THE BUILD SURFACE, WHICH WAS NOT REMEMBERING AT ALL.
@@ -46347,14 +46538,13 @@ async function _ctxDevHistory(){
     /* `_DEV` stands in for the conversation record here - same two fields
        the chat path uses, so `_ctxCompact` needs no second implementation. */
     const holder = { msgs: turns, compact: _DEV.compact || null };
-    const prev = holder.compact;
-    const coveredTo = prev && !prev.degraded ? (prev.upto || 0) : 0;
+    const coveredTo = _ctxVerified(holder, turns).upto;
     const pending = _tok(_ctxOlderText(turns.slice(coveredTo), split.from - coveredTo));
     if(split.from > coveredTo && pending >= CTX_COMPACT_MIN_TOKENS){
       await _ctxCompact(holder, split.from);
       _DEV.compact = holder.compact;
     }
-    brief = _ctxBriefBlock({ compact: _DEV.compact });
+    brief = _ctxBriefText(_ctxVerified(holder, turns).summary);
   }
   const recent = turns.slice(split.from)
     .map(t => (t.r === 'u' ? 'User: ' : 'AMV: ') + t.c).join('\n\n');
