@@ -905,12 +905,16 @@ async function sendMsg(_opts) {
   const _qd = _opts._queued || null;
   /* A queued message is sent into its own chat, which may not be on screen -
      so it does not read or clear the box. */
-  const ta = _qd ? { value: _qd.text, style: {} } : $('mta');
+  /* A form in an answer sends its own text, never through the box: the
+     person's unfinished message there is theirs and stays (AMV21-125). */
+  const _given = !_qd && _opts._text != null;
+  const ta = _qd ? { value: _qd.text, style: {} } : _given ? { value: String(_opts._text), style: {} } : $('mta');
   if(!ta) return;
   if(_qd && (_TURNS.has(_turnKey(_qd.conv)) || !(S.convs||[]).some(c => c && c.id === _qd.conv))) return;
   /* One answer at a time in a chat; another chat answers alongside it
      (_TURNS, 02-state.js). Sent here meanwhile, it waits its turn. */
   if(!_qd && _busyHere() && !_opts._continueTools){
+    if(_given) return;
     const t = ta.value.trim();
     if(t && !S.att){
       _chatQOf(S.cur).push(t);
@@ -954,7 +958,7 @@ async function sendMsg(_opts) {
   /* Sent, so there is nothing left to recover. Cleared before the box is, so a
      failure between the two cannot leave a draft of a message that already
      went. */
-  if(!_qd){
+  if(!_qd && !_given){
     try{ clearTimeout(_draftTimer); }catch(e){}
     _draftClear();
     ta.value=''; ta.style.height='auto'; S.att=null;
@@ -983,7 +987,7 @@ async function sendMsg(_opts) {
      attached reading lost the question AND the file. Both return - never over
      something typed since. */
   const _restoreDraft = () => {
-    if(_qd || _opts._continueTools) return;
+    if(_qd || _given || _opts._continueTools) return;
     const box = $('mta');
     if(box && txt && !box.value.trim()){ box.value = txt; try{ box.dispatchEvent(new Event('input')); }catch(e){} }
     if(att && !S.att){ S.att = att; try{ const ab = $('ab2'); if(ab) ab.style.display = ''; showAttChip(); }catch(e){} }
@@ -1001,7 +1005,7 @@ async function sendMsg(_opts) {
   if(_originGone()) return;
   // ── Unified intent router: do ANYTHING from chat ──
   // Only routes on a confident match with no attachment; otherwise normal chat.
-  if(!att){
+  if(!att && !_given){
     const routed=await _routeChatIntent(txt);
     if(routed) return;
     if(_originGone()) return;
@@ -1075,7 +1079,11 @@ async function sendMsg(_opts) {
   if(_originGone()) return;
   const msgs=_ownMsgs();
   if(!msgs) return;
-  if(!_opts._continueTools) msgs.push({r:'u',c:apiContent,d:display});
+  if(!_opts._continueTools){
+    msgs.push({r:'u',c:apiContent,d:display});
+    /* The turn exists now: what asked for it may say it was sent. */
+    if(typeof _opts._onAccept === 'function'){ try{ _opts._onAccept(_ownConv(), msgs.length - 1); }catch(e){} }
+  }
   const cv=_ownConv();
   if(cv&&cv.title==='New Conversation'&&txt) cv.title=txt.slice(0,44)+(txt.length>44?'…':'');
   setMsgs(msgs); _turnBegin((_ownConv()||{}).id || _sentIn); renderChatMsgs(); renderHist();
@@ -3301,7 +3309,7 @@ function renderChatMsgs() {
     const isU=m.r==='u';
     /* A form in an answer the person has already replied to is history:
        drawn answered and locked, so a redraw cannot offer it to send again. */
-    _formAnswered = !isU && msgs.slice(i+1).some(x => x && x.r==='u');
+    _formCtx = isU ? null : { cv: S.cur, mi: i, m, ord: 0, later: msgs.slice(i+1).filter(x => x && x.r==='u').map(x => typeof x.c==='string' ? x.c : (x.d || '')).join('\n') };
     const rawText=m.d||(typeof m.c==='string'?m.c:'');
     let content;
     if(!isU && m._quota){

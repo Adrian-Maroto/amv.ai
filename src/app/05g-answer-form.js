@@ -65,14 +65,75 @@ function _formSpec(raw){
   return { title: s(raw.title, 80), intro: s(raw.intro, 200), submit: s(raw.submit, 30) || T('Send'), fields };
 }
 
-/* Set by the chat renderer for each answer: true when the person has replied
-   since, so this answer's forms are drawn already answered. */
-let _formAnswered = false;
+/* Set by the chat renderer for each answer: which chat and message this
+   form belongs to, and what the person has sent since. */
+let _formCtx = null;
 const _FORM_SPECS = new Map();
 let _formSeq = 0;
+/* A FORM KEEPS ITS OWN IDENTITY, ITS DRAFT AND ITS STATE (Build 21 audit
+   AMV21-109, 110, 125).
+   - Its id is its chat, its answer, its place in that answer and what it asks
+     - so a redraw, a resize or a reload finds the same form, and a different
+     version of the answer is a different form.
+   - What is chosen or typed is kept as it changes (per account, by store())
+     and put back whenever it is drawn again, until it is sent.
+   - It reads Answered only when THIS form was sent - recorded on the answer
+     the moment the turn it sent existed. Asking for a hint, or anything else,
+     leaves it open. (A chat from before this record: a later message carrying
+     the form's own "- Label: value" lines counts as its answer.) */
+function _formHash(s){ let h = 2166136261 >>> 0; for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); }
+const FORM_DRAFTS = 'amv_form_drafts', FORM_DRAFTS_MAX = 200;
+function _formDrafts(){ try{ return load(FORM_DRAFTS) || {}; }catch(e){ return {}; } }
+function _formDraftSave(fid, values){
+  try{
+    const d = _formDrafts();
+    delete d[fid];
+    d[fid] = { v: values, at: Date.now() };
+    const keys = Object.keys(d);
+    for(let i = 0; i < keys.length - FORM_DRAFTS_MAX; i++) delete d[keys[i]];
+    store(FORM_DRAFTS, d);
+  }catch(e){}
+}
+function _formDraftDrop(fid){ try{ const d = _formDrafts(); if(d[fid]){ delete d[fid]; store(FORM_DRAFTS, d); } }catch(e){} }
+function _formValues(form){
+  const out = {};
+  form.querySelectorAll('input,select,textarea').forEach(el => {
+    const n = el.name; if(!n) return;
+    if(el.type === 'checkbox' && el.closest('.gui-form-multi')){ (out[n] = out[n] || []); if(el.checked) out[n].push(el.value); }
+    else if(el.type === 'checkbox') out[n] = !!el.checked;
+    else out[n] = el.value;
+  });
+  return out;
+}
+function _formSentRecord(fid){
+  const c = _formCtx, m = c && c.m;
+  return !!(m && m._forms && m._forms[fid] && m._forms[fid].sent);
+}
 function _guiForm(raw){
-  const spec = _formSpec(raw);
-  if(!spec) return '';
+  const spec0 = _formSpec(raw);
+  if(!spec0) return '';
+  const ctx = _formCtx;
+  const fid = ctx ? (String(ctx.cv || '') + ':' + ctx.mi + ':' + (ctx.ord++) + ':' + _formHash(JSON.stringify(raw))) : '';
+  /* Sent before: by its record, or - for a chat from before the record - by
+     a later message that carries this form's own answer lines. */
+  let done = !!(fid && _formSentRecord(fid));
+  if(!done && ctx && ctx.later && !(ctx.m && ctx.m._forms && ctx.m._forms[fid])){
+    done = spec0.fields.some(f => ctx.later.indexOf('- ' + f.label + ': ') >= 0);
+  }
+  /* The draft, put back over the defaults - or, once sent, what was sent. */
+  const rec = (fid && ctx && ctx.m && ctx.m._forms && ctx.m._forms[fid]) || null;
+  const draft = done ? (rec && rec.v ? { v: rec.v } : null) : (fid ? (_formDrafts()[fid] || null) : null);
+  const spec = draft ? Object.assign({}, spec0, { fields: spec0.fields.map(f => {
+    if(!(f.id in draft.v)) return f;
+    const v = draft.v[f.id];
+    const g = Object.assign({}, f);
+    if(f.type === 'multi') g.value = (Array.isArray(v) ? v : []).filter(x => f.options.includes(x));
+    else if(f.type === 'select') g.value = f.options.includes(String(v)) ? [String(v)] : [];
+    else if(f.type === 'toggle') g.value = !!v;
+    else if(f.type === 'number' || f.type === 'range'){ const n = v === '' ? undefined : +v; g.value = (n !== undefined && isFinite(n)) ? n : (f.type === 'range' ? f.value : undefined); }
+    else g.value = String(v == null ? '' : v);
+    return g;
+  }) }) : spec0;
   const key = 'f' + (++_formSeq);
   _FORM_SPECS.set(key, spec);
   if(_FORM_SPECS.size > 200) _FORM_SPECS.delete(_FORM_SPECS.keys().next().value);
@@ -96,8 +157,7 @@ function _guiForm(raw){
     if(f.type === 'longtext') return '<div class="gui-calc-in gui-form-wide">' + lab + '<textarea id="' + id + '" name="' + f.id + '" rows="3" maxlength="2000" placeholder="' + escH(f.placeholder) + '"' + need + desc + '>' + escH(f.value) + '</textarea>' + help + '</div>';
     return '<div class="gui-calc-in">' + lab + '<input type="text" id="' + id + '" name="' + f.id + '" maxlength="200" value="' + escH(f.value) + '" placeholder="' + escH(f.placeholder) + '"' + need + desc + '>' + help + '</div>';
   }).join('');
-  const done = _formAnswered;
-  return '<form class="gui-calc gui-form" data-form="' + key + '" novalidate' + (done ? ' data-sent="1" inert' : '') + '>' + (spec.title ? '<div class="gui-calc-t">' + escH(spec.title) + '</div>' : '')
+  return '<form class="gui-calc gui-form" data-form="' + key + '"' + (fid ? ' data-fid="' + escH(fid) + '"' : '') + ' novalidate' + (done ? ' data-sent="1" inert' : '') + '>' + (spec.title ? '<div class="gui-calc-t">' + escH(spec.title) + '</div>' : '')
     + (spec.intro ? '<p class="gui-calc-n">' + escH(spec.intro) + '</p>' : '')
     + '<div class="gui-calc-ins">' + body + '</div>'
     + '<p class="gui-form-err" role="alert" aria-live="assertive"></p>'
@@ -128,22 +188,53 @@ function _formRead(form, spec){
   return { text: (spec.title ? spec.title + '\n' : '') + lines.join('\n') };
 }
 
-function _formSubmit(form){
+/* SENT MEANS A TURN EXISTS (AMV21-125). Submit used to put the answers into
+   the composer - over whatever the person had typed there - lock the form and
+   say "Sent", and only then ask the send, which a spent allowance could
+   refuse: no turn, a "Sent" label, and the other draft gone. The form now
+   sends its own text, says "Sending…", and becomes Sent only when the turn
+   is in the chat; refused, it opens again with every answer as it was. One
+   attempt at a time. */
+async function _formSubmit(form){
   const spec = _FORM_SPECS.get(form.getAttribute('data-form'));
   const err = form.querySelector('.gui-form-err');
   if(!spec){ if(err) err.textContent = T('This form is from an earlier visit. Ask again to get a fresh one.'); return false; }
-  if(form.getAttribute('data-sent') === '1') return false;
+  if(form.getAttribute('data-sent') === '1' || form.getAttribute('data-sending') === '1') return false;
   if(typeof _busyHere === 'function' && _busyHere()){ if(err) err.textContent = T('AMV is still answering. Send this when it has finished.'); return false; }
   const r = _formRead(form, spec);
   if(r.error){ if(err) err.textContent = r.error; try{ r.at && r.at.focus(); }catch(e){} return false; }
-  const ta = $('mta'); if(!ta) return false;
-  ta.value = r.text;
-  form.setAttribute('data-sent', '1');
-  form.querySelectorAll('input,select,textarea,button').forEach(x => { x.disabled = true; });
-  const b = form.querySelector('.gui-form-send'); if(b) b.textContent = T('Sent');
+  const fid = form.getAttribute('data-fid') || '';
+  const b = form.querySelector('.gui-form-send');
+  const label = b ? b.textContent : '';
+  form.setAttribute('data-sending', '1');
+  if(b){ b.disabled = true; b.textContent = T('Sending…'); }
   if(err) err.textContent = '';
-  sendMsg();
-  return true;
+  let accepted = false;
+  const sentValues = _formValues(form);
+  const onAccept = (conv) => {
+    accepted = true;
+    /* Recorded on the answer the form belongs to, so every redraw - and the
+       other devices this chat syncs to - draws it answered. */
+    try{
+      const parts = fid.split(':');
+      const mi = +parts[1];
+      const owner = (S.convs || []).find(c => c && c.id === parts[0]) || conv;
+      const m = owner && owner.msgs && owner.msgs[mi];
+      if(m && m.r === 'a'){ m._forms = m._forms || {}; m._forms[fid] = { sent: Date.now(), v: sentValues }; }
+    }catch(e){}
+    _formDraftDrop(fid);
+    form.setAttribute('data-sent', '1');
+    form.querySelectorAll('input,select,textarea,button').forEach(x => { x.disabled = true; });
+    if(b) b.textContent = T('Sent');
+    try{ _autoSave(); }catch(e){}
+  };
+  try{ await sendMsg({ _text: r.text, _onAccept: onAccept }); }catch(e){}
+  form.removeAttribute('data-sending');
+  if(!accepted && form.isConnected){
+    if(b){ b.disabled = false; b.textContent = label; }
+    if(err) err.textContent = T('Not sent - your answers are still here. Try again when you can send messages.');
+  }
+  return accepted;
 }
 try{
   document.addEventListener('submit', (e) => {
@@ -152,9 +243,15 @@ try{
     e.preventDefault();
     _formSubmit(f);
   });
-  document.addEventListener('input', (e) => {
+  const _keep = (e) => {
     const t = e.target;
-    if(t && t.type === 'range' && t.closest && t.closest('form.gui-form')){ const o = t.parentNode.querySelector('.gui-calc-rv'); if(o) o.textContent = t.value; }
-  });
+    const f = t && t.closest && t.closest('form.gui-form');
+    if(!f) return;
+    if(t.type === 'range'){ const o = t.parentNode.querySelector('.gui-calc-rv'); if(o) o.textContent = t.value; }
+    const fid = f.getAttribute('data-fid');
+    if(fid && f.getAttribute('data-sent') !== '1') _formDraftSave(fid, _formValues(f));
+  };
+  document.addEventListener('input', _keep);
+  document.addEventListener('change', _keep);
 }catch(e){}
-try{ window._guiForm = _guiForm; window._formSpec = _formSpec; }catch(e){}
+try{ window._guiForm = _guiForm; window._formSpec = _formSpec; window._formSubmit = _formSubmit; }catch(e){}
