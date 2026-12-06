@@ -2092,7 +2092,19 @@ async function _callAITurn(msgs, _opts) {
        every normal finish - it only survived a Stop) and the citations. */
     if(msgs[streamIdx] && msgs[streamIdx]._research) _base._research=msgs[streamIdx]._research;
     if(_cites.length) _base.cites=_cites;
-    if(_ranEngine && S.model==='auto'){ _base._engine=_ranEngine; _base._engineWhy=_ranWhy; }
+    /* THE ENGINE THAT ANSWERED, NOT THE ONE ASKED FOR (Build 21 audit
+       AMV21-114). Only Auto recorded the served engine, so a turn where
+       somebody picked Core and the server answered with Pulse was labelled,
+       rated and exported as Core. What was asked for and what answered are
+       both kept whenever they differ, with why. */
+    if(_ranEngine){
+      const _asked = S.model==='auto' ? '' : String((MODELS[S.model] && MODELS[S.model].model) || '');
+      if(S.model==='auto' || (_asked && _ranEngine!==_asked)){
+        _base._engine=_ranEngine;
+        _base._engineWhy=_ranWhy || (_asked ? T('The engine you picked was not available for this answer, so another one answered.') : '');
+        if(_asked) _base._asked=_asked;
+      }
+    }
     if(_recovered) _base._recovered=true;   // complete, just not delivered live
     if(_more) _base._more=_more;
     msgs[streamIdx]=_stalled ? Object.assign(_base,{_interrupted:_engineErr ? 'engine' : true}) : _base;

@@ -11151,5 +11151,24 @@
   "it": "Occupato al momento: puoi riprovare tra {0}.",
   "ko": "지금은 혼잡합니다 - {0} 후 다시 시도할 수 있습니다.",
   "ta": "இப்போது பரபரப்பு - {0} கழித்து மீண்டும் முயலலாம்."
+ },
+ "The engine you picked was not available for this answer, so another one answered.": {
+  "es": "El motor que elegiste no estaba disponible para esta respuesta, así que respondió otro.",
+  "zh": "你选择的引擎这次无法使用，因此由另一个引擎作答。",
+  "hi": "आपके चुने हुए इंजन से यह उत्तर नहीं मिल सका, इसलिए किसी दूसरे इंजन ने उत्तर दिया।",
+  "ar": "لم يكن المحرك الذي اخترته متاحًا لهذه الإجابة، لذا أجاب محرك آخر.",
+  "pt": "O motor que você escolheu não estava disponível para esta resposta, então outro respondeu.",
+  "fr": "Le moteur choisi n’était pas disponible pour cette réponse ; un autre a répondu.",
+  "de": "Die gewählte Engine war für diese Antwort nicht verfügbar, daher hat eine andere geantwortet.",
+  "ja": "選んだエンジンはこの回答に使えなかったため、別のエンジンが回答しました。",
+  "ru": "Выбранный движок был недоступен для этого ответа, поэтому ответил другой.",
+  "id": "Mesin yang Anda pilih tidak tersedia untuk jawaban ini, jadi mesin lain yang menjawab.",
+  "bn": "আপনার বাছাই করা ইঞ্জিন এই উত্তরের জন্য পাওয়া যায়নি, তাই অন্য একটি উত্তর দিয়েছে।",
+  "ur": "آپ کا منتخب کردہ انجن اس جواب کے لیے دستیاب نہیں تھا، اس لیے دوسرے نے جواب دیا۔",
+  "tr": "Seçtiğin motor bu yanıt için kullanılamadı, bu yüzden başka bir motor yanıtladı.",
+  "vi": "Công cụ bạn chọn không khả dụng cho câu trả lời này nên một công cụ khác đã trả lời.",
+  "it": "Il motore scelto non era disponibile per questa risposta, quindi ne ha risposto un altro.",
+  "ko": "선택한 엔진을 이 답변에 사용할 수 없어 다른 엔진이 답했습니다.",
+  "ta": "நீங்கள் தேர்ந்த எஞ்சின் இந்தப் பதிலுக்குக் கிடைக்கவில்லை, எனவே வேறொன்று பதிலளித்தது."
  }
 }
