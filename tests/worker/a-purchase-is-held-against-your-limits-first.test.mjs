@@ -179,5 +179,38 @@ section('A receipt with no total is not settled as $0 (Build 21 audit AMV21-17)'
   ok(s.d.ok && s.d.receipt.total === 39.99, 'a total sent as a numeric string still settles', s.d);
 }
 
+section('Mixed old and new history: every receipt exactly once, across every page (Build 21 audit AMV21-16)');
+{
+  store.clear(); await limits({});
+  const ids = [];
+  for (const [amt, ord] of [[11, 'M-1'], [13, 'M-2']]) {
+    const h = (await hold({ amount: amt })).d.hold; ids.push(h.id);
+    await call(W.spendSettle, '/v1/spend/settle', { hold: h.id, total: amt, order: ord, seenOnPage: true });
+  }
+  /* The same two holds also sit in the old lists written before the index. */
+  await W.DB.put(env, 'buyholds', USER.email, ids.slice());
+  const legacyOnly = 'bh_' + 'd'.repeat(24);
+  await W.DB.put(env, 'buys', USER.email, [{ id: ids[0], store: 'shop.example.com', item: 'A kettle', total: 11, currency: 'USD', at: 2 },
+    { id: legacyOnly, store: 'old.example.com', item: 'Old thing', total: 5, currency: 'USD', at: 1 }]);
+  /* One index entry per page. */
+  const realList = env.AMV_KV.list;
+  env.AMV_KV.list = async ({ prefix, cursor } = {}) => {
+    const all = [...store.keys()].filter(k => k.startsWith(prefix || '')).sort();
+    const at = cursor ? +cursor : 0; const end = at + 1 >= all.length;
+    return { keys: all.slice(at, at + 1).map(name => ({ name })), list_complete: end, cursor: end ? undefined : String(at + 1) };
+  };
+  const seen = []; let cur = null, pages = 0;
+  try {
+    do {
+      const r = await call(W.spendBuys, '/v1/spend/buys' + (cur ? '?cursor=' + encodeURIComponent(cur) : ''));
+      ok(r.d.ok === true, 'page ' + (pages + 1) + ' reads', r.d);
+      seen.push(...r.d.buys.map(b => b.id)); cur = r.d.next; pages++;
+    } while (cur && pages < 10);
+  } finally { env.AMV_KV.list = realList; }
+  ok(pages >= 2, 'the history really came in more than one page', pages);
+  ok(seen.length === 3 && new Set(seen).size === 3, 'three receipts, each exactly once', seen);
+  ok(seen.includes(legacyOnly), 'and the receipt only in the old list is kept', seen);
+}
+
 report();
 done();

@@ -47127,14 +47127,24 @@ async function _buyHoldIds(env, email, cursor, limit){
   if (!cursor || !String(cursor).startsWith('legacy')) {
     const page = await env.AMV_KV.list({ prefix: _buyIxPrefix(email), cursor: cursor || undefined, limit: Math.max(1, Math.min(1000, limit || 100)) });
     for (const k of (page.keys || [])) { const id = String(k.name).split(':').pop(); if (/^bh_[a-f0-9]{24}$/.test(id) && !ids.includes(id)) ids.push(id); }
-    if (!page.list_complete) return { ids, next: page.cursor || null };
+    if (!page.list_complete) return { ids, indexIds: ids.slice(), legacyIds: [], next: page.cursor || null };
   }
   /* Purchases made before the index existed, from the old list. */
   /* A read that fails throws to the caller, which says so; it is never an
      empty history. */
   const l = await DB.get(env, 'buyholds', email);
   const legacy = Array.isArray(l) ? l.filter(x => /^bh_[a-f0-9]{24}$/.test(String(x))) : [];
-  return { ids: ids.concat(legacy.filter(x => !ids.includes(x))), next: null, legacy: legacy.length };
+  /* `ids` is every id (export and erasure walk it); the receipts list uses
+     the two halves apart. */
+  const legacyIds = legacy.filter(x => !ids.includes(x));
+  return { ids: ids.concat(legacyIds), indexIds: ids, legacyIds, next: null, legacy: legacy.length };
+}
+/* Whether a hold is in the newer index - and so served on ITS page, which
+   may be an earlier one than this (Build 21 audit AMV21-16). The index key
+   is written with the hold's own time, which is its record's `at`. */
+async function _buyIndexed(env, email, rec){
+  if (!rec || !rec.id || !(+rec.at > 0)) return false;
+  return (await env.AMV_KV.get(_buyIxKey(email, +rec.at, rec.id))) != null;
 }
 
 const _buyHost = (s) => {
@@ -47391,16 +47401,35 @@ async function spendBuys(request, env){
   } catch (e) {
     return json({ ok:false, code:'receipts_unavailable', error:'AMV could not read your purchases just now.' }, 503, { 'Retry-After':'5' });
   }
+  /* EACH RECEIPT ON EXACTLY ONE PAGE (Build 21 audit AMV21-16). A hold in
+     both the index and an old list was listed on its index page AND again on
+     the last page, because the last page only checked against itself. An
+     id from an old list is shown here only when the index does not serve it
+     elsewhere. */
   const buys = [];
-  for (const id of page.ids) {
-    let rec;
-    try { rec = await DB.get(env, 'buyhold', id); }
-    catch (e) { return json({ ok:false, code:'receipts_unavailable', error:'AMV could not read your purchases just now.' }, 503, { 'Retry-After':'5' }); }
-    if (rec && rec.email === user.email && rec.status === 'settled') buys.push(_buyReceiptOf(rec));
-  }
-  /* Receipts written to the old list before the index existed. */
-  for (const r of legacyList) if (r && r.id && !buys.some(b => b.id === r.id))
-    buys.push(Object.assign({}, r, { seenOnPage: r.seenOnPage === true || r.verified === true, verified: false, source: 'reported' }));
+  const seen = new Set();
+  const unavailable = () => json({ ok:false, code:'receipts_unavailable', error:'AMV could not read your purchases just now.' }, 503, { 'Retry-After':'5' });
+  try {
+    for (const id of page.indexIds) {
+      const rec = await DB.get(env, 'buyhold', id);
+      if (rec && rec.email === user.email && rec.status === 'settled' && !seen.has(id)) { seen.add(id); buys.push(_buyReceiptOf(rec)); }
+    }
+    for (const id of (page.legacyIds || [])) {
+      if (seen.has(id)) continue;
+      const rec = await DB.get(env, 'buyhold', id);
+      if (!rec || rec.email !== user.email || rec.status !== 'settled') continue;
+      if (await _buyIndexed(env, user.email, rec)) continue;
+      seen.add(id); buys.push(_buyReceiptOf(rec));
+    }
+    /* Receipts written to the old list before the index existed. */
+    for (const r of legacyList) {
+      if (!r || !r.id || seen.has(r.id)) continue;
+      const rec = /^bh_[a-f0-9]{24}$/.test(String(r.id)) ? await DB.get(env, 'buyhold', r.id) : null;
+      if (rec && rec.email === user.email && await _buyIndexed(env, user.email, rec)) continue;
+      seen.add(r.id);
+      buys.push(Object.assign({}, r, { seenOnPage: r.seenOnPage === true || r.verified === true, verified: false, source: 'reported' }));
+    }
+  } catch (e) { return unavailable(); }
   buys.sort((a, b) => (+b.at || 0) - (+a.at || 0));
   return json({ ok:true, buys, next: page.next || null });
 }
