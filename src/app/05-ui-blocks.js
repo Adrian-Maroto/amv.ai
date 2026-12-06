@@ -1348,7 +1348,18 @@ async function _callAITurn(msgs, _opts) {
 
   // Add streaming placeholder message
   _streamBubbleReset();
-  msgs.push({r:'a',c:'',streaming:true,model:S.model,_status:'Thinking…'});
+  /* RESUMING A PAUSED ANSWER (Build 21 audit AMV21-117). The answer the
+     engine paused carries its own blocks - its searches, what they found and
+     what it had written - and is continued in place: those go back as the
+     answer so far, and what comes next is added to it. Not a new instruction
+     and a text-only history, which lost every result and made it search
+     again. */
+  const _resumeOf = (_opts && _opts._resume && msgs.length && msgs[msgs.length-1].r==='a' && msgs[msgs.length-1]._paused && Array.isArray(msgs[msgs.length-1]._paused.blocks)) ? msgs[msgs.length-1] : null;
+  if(_resumeOf){
+    msgs[msgs.length-1]=Object.assign({}, _resumeOf, { streaming:true, _status:'Thinking…', _more:'' });
+  } else {
+    msgs.push({r:'a',c:'',streaming:true,model:S.model,_status:'Thinking…'});
+  }
   setMsgs(msgs); renderChatMsgs();
   const streamIdx=msgs.length-1;
 
@@ -1496,6 +1507,8 @@ async function _callAITurn(msgs, _opts) {
               out.push({ role:m.r==='u'?'user':'assistant', content:m.c });
             }
           });
+          /* The paused answer, as the engine left it: continued, not restarted. */
+          if(_resumeOf) out.push({ role:'assistant', content:_resumeOf._paused.blocks });
           // The conversation has to start with a user turn.
           while(out.length && out[0].role!=='user') out.shift();
           return _wireFilesWithin(_ctxWireCap(out));
@@ -1668,8 +1681,11 @@ async function _callAITurn(msgs, _opts) {
     // Read the SSE stream
     const reader=res.body.getReader();
     const decoder=new TextDecoder();
-    let fullText='';
+    let fullText=_resumeOf ? String(_resumeOf._paused.text != null ? _resumeOf._paused.text : (typeof _resumeOf.c==='string' ? _resumeOf.c : '')) : '';
     let buffer='';
+    /* Every block of this answer as the engine sent it, in order - kept only
+       so a pause can be resumed with them (AMV21-116/117). */
+    const _wire=[];
 
     const _toolBlocks={}; let _stopReason='';
     // Live research tracking - real searches and real sources, surfaced as they happen.
@@ -1680,7 +1696,7 @@ async function _callAITurn(msgs, _opts) {
     /* Which sentence each source backs: the engine attaches the passage it
        relied on to the text block that uses it. Kept, and shown under the
        answer (_citesHTML), so a claim can be checked against its source. */
-    const _citeBlocks={}, _cites=[];
+    const _citeBlocks={}, _cites=(_resumeOf && Array.isArray(_resumeOf.cites)) ? _resumeOf.cites.slice() : [];
 
     /* AMV-062: a stream can stall without ever ending. The 45s timeout above
        covers getting the response; once it arrives, reader.read() has no
@@ -1875,6 +1891,19 @@ async function _callAITurn(msgs, _opts) {
             const t=_toolBlocks[evt.index];
             if(t) t.json += (evt.delta.partial_json||'');
           }
+          if(evt.type==='content_block_start' && evt.content_block && /^(text|server_tool_use|web_search_tool_result|web_fetch_tool_result)$/.test(String(evt.content_block.type))){
+            const b=Object.assign({}, evt.content_block);
+            if(b.type==='text'){ b.text=String(b.text||''); delete b.citations; }
+            if(b.type==='server_tool_use') b._json='';
+            _wire[evt.index]=b;
+          }
+          if(evt.type==='content_block_delta' && _wire[evt.index]){
+            if(evt.delta?.type==='text_delta') _wire[evt.index].text+=String(evt.delta.text||'');
+            else if(evt.delta?.type==='input_json_delta' && _wire[evt.index]._json!=null) _wire[evt.index]._json+=String(evt.delta.partial_json||'');
+          }
+          if(evt.type==='content_block_stop' && _wire[evt.index] && _wire[evt.index]._json!=null){
+            const b=_wire[evt.index]; try{ if(b._json) b.input=JSON.parse(b._json); }catch(e){} delete b._json;
+          }
           if(evt.type==='message_delta' && evt.delta?.stop_reason){ _stopReason=evt.delta.stop_reason; _sawEnd=true; }
           if(evt.type==='message_stop'){ _sawEnd=true; }
           /* The engine saying it failed - most often overloaded - inside a
@@ -2039,11 +2068,25 @@ async function _callAITurn(msgs, _opts) {
     /* Cut at a length the server lowered to fit what is left of today's
        allowance is a different thing from the most one reply holds, and says
        so - Continue would only spend the rest of it. */
-    const _more = (!_T.stopped && !_recovered && fullText && (_stopReason==='max_tokens' || _stopReason==='pause_turn'))
+    /* A PAUSE BEFORE ANY PROSE IS STILL A PAUSE (AMV21-116). A search the
+       engine paused before writing read "(no response)" with nothing to
+       press; it is shown as paused, with Continue, whatever was written. */
+    const _paused = !_T.stopped && !_recovered && _stopReason==='pause_turn';
+    const _more = (!_T.stopped && !_recovered && (fullText || _paused) && (_stopReason==='max_tokens' || _stopReason==='pause_turn'))
       ? (_stopReason==='max_tokens' && _capWhy==='allowance' ? 'allowance' : _stopReason) : '';
     if(!_sawEnd && fullText && !_T.stopped && !_recovered) _stalled=true;
-    if(!fullText) fullText='(no response)';
+    if(!fullText && !_paused) fullText='(no response)';
     const _base={r:'a',c:fullText,model:S.model};
+    if(_paused){
+      /* What resuming needs: this answer's blocks in order - the earlier part
+         too, when this was itself a resumption - bounded so a chat never
+         carries megabytes of search results. Over the bound, Continue still
+         works, from the words alone, and says less. */
+      const prior = (_resumeOf && _resumeOf._paused && Array.isArray(_resumeOf._paused.blocks)) ? _resumeOf._paused.blocks : [];
+      const blocks = prior.concat(_wire.filter(Boolean));
+      let size = 0; try{ size = JSON.stringify(blocks).length; }catch(e){ size = Infinity; }
+      if(blocks.length && size <= 400000) _base._paused = { blocks, text: fullText, at: Date.now() };
+    }
     /* The finished answer is built fresh, so what the stream gathered has to
        be carried in: the frozen research panel (which this used to drop on
        every normal finish - it only survived a Stop) and the citations. */
@@ -2166,6 +2209,12 @@ try{ window._recoverAnswer=_recoverAnswer; }catch(e){}
    asking for the rest, in the person's language, sent the ordinary way. */
 function continueLastAI(){
   if(_busyHere()) return;
+  const _m=getMsgs(), _last=_m[_m.length-1];
+  if(_last && _last.r==='a' && _last._paused && Array.isArray(_last._paused.blocks)){
+    _turnBegin(((typeof _convOwning==='function' && _convOwning(_m))||{}).id || S.cur);
+    _callAI(_m, { _resume:true });
+    return;
+  }
   const ta=$('mta'); if(!ta) return;
   ta.value=T('Continue exactly where you stopped, without repeating anything.');
   sendMsg();
