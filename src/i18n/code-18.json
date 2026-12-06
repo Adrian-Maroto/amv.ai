@@ -12937,5 +12937,24 @@
   "ko": "차단됨",
   "it": "Bloccato",
   "ta": "தடுக்கப்பட்டது"
+ },
+ "Outgoing": {
+  "es": "Saliente",
+  "zh": "待发送",
+  "hi": "भेजा जाना है",
+  "ar": "صادر",
+  "pt": "Saída",
+  "fr": "Sortant",
+  "de": "Ausgehend",
+  "ja": "送信待ち",
+  "ru": "Исходящее",
+  "id": "Keluar",
+  "bn": "বহির্গামী",
+  "ur": "روانگی",
+  "tr": "Giden",
+  "vi": "Đang gửi đi",
+  "ko": "보낼 항목",
+  "it": "In uscita",
+  "ta": "வெளிச்செல்லும்"
  }
 }

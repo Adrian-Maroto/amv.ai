@@ -38,6 +38,20 @@ ok(r.inn.context === 'Check row 12' && r.inn.when === r.expectWhen && r.inn.from
 ok(r.cards.length === 2 && r.cards.every(c => c.when === r.expectWhen) && r.cards.some(c => c.ctx === 'Finish the intro'), 'both cards show them', r.cards);
 ok(r.after && r.after.context === 'Finish the intro' && r.after.when === r.expectWhen, 'a refresh that fails leaves the last snapshot', r.after);
 
+section('An undelivered transfer is not headed "Sent" (Build 21 audit AMV21-92)');
+{
+  const h = await page.evaluate(async () => {
+    try { Object.defineProperty(AMV_API, 'live', { configurable: true, get: () => false }); } catch (e) {}
+    store('amv_handoffs_out', [{ id: 'hf1', to: 'alex@x.com', title: 'Draft', context: 'x', status: 'failed' }, { id: 'hf2', to: 'sam@x.com', title: 'Done one', context: 'y', status: 'waiting' }]);
+    store('amv_handoffs_in', []);
+    renderHandoffView();
+    const head = (id) => { const c = document.querySelector('.ho-card[data-ho-id="' + id + '"]'); return c ? c.querySelector('.ho-dir').textContent + ' | ' + c.textContent.replace(/\s+/g, ' ') : ''; };
+    return { failed: head('hf1'), ok: head('hf2') };
+  });
+  ok(/^Outgoing \|/.test(h.failed) && /Not delivered|NOT delivered|Send again/.test(h.failed), 'a failed one reads Outgoing beside Send again', h.failed.slice(0, 160));
+  ok(/^Sent \|/.test(h.ok), 'one the server has is Sent', h.ok.slice(0, 80));
+}
+
 report(app.errors);
 await app.close();
 done();

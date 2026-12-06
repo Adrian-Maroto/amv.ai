@@ -17,6 +17,14 @@ const _HO_STATUS = {
 };
 /* The states where the work is still sitting here, and a retry is meaningful. */
 const _HO_UNSENT = ['not_sent','failed'];
+/* "SENT" ONLY WITH A RECEIPT (Build 21 audit AMV21-92). An undelivered card
+   was headed "Sent" over "Not delivered" and "Send again". The heading now
+   follows the receipt: Sent once the server has it, otherwise Outgoing. */
+function _hoDirLabel(h, dir){
+  if(dir === 'in') return 'Incoming';
+  if(h && h.status === 'crew') return 'Sent';
+  return (h && (h.status === 'sending' || _HO_UNSENT.indexOf(h.status) >= 0)) ? 'Outgoing' : 'Sent';
+}
 
 /* A handed-over note's preview (Build 21 audit AMV21-29): cut on the ORIGINAL
    text, by characters rather than UTF-16 units (an emoji or an accented
@@ -80,7 +88,7 @@ function renderHandoffView(){
   const out=_hoOut(), inb=_hoIn();
   const card=(h,dir)=>`<div class="ho-card" data-ho-id="${escH(String(h.id||''))}">
       <div class="ho-h">
-        <span class="ho-dir ${dir}">${escH(T(dir==='in'?'Incoming':'Sent'))}</span>
+        <span class="ho-dir ${dir}">${escH(T(_hoDirLabel(h,dir)))}</span>
         <span class="ho-to">${dir==='in'?(escH(T('from'))+' <span data-no-i18n>'+(h.from?escH(h.from):escH(T('someone')))+'</span>'):(escH(T('to'))+' <span data-no-i18n>'+escH(h.to)+'</span>')}</span>
         <span class="ho-when" data-no-i18n>${escH(h.when||'')}</span>
       </div>
