@@ -69,11 +69,15 @@ let _libInside = null, _libInsideTimer = 0;
 function _libInsideAsk(q, seq){
   clearTimeout(_libInsideTimer);
   _libInsideTimer = setTimeout(async () => {
-    let hits = new Map();
-    try{ const d = await AMV_API.librarySearch(q); for(const r of ((d && d.results) || [])) if(!hits.has(r.id)) hits.set(r.id, String(r.passage || '')); }
-    catch(e){ hits = new Map(); }
+    let hits = new Map(), failed = '';
+    try{
+      const d = await AMV_API.librarySearch(q);
+      if(d && d.failed) failed = d.status === 402 || d.code === 'plan_required' ? 'plan' : d.status === 429 ? 'busy' : 'down';
+      for(const r of ((d && d.results) || [])) if(!hits.has(r.id)) hits.set(r.id, String(r.passage || ''));
+    }
+    catch(e){ hits = new Map(); failed = 'down'; }
     if(String(($('lib-q') || {}).value || '').trim().toLowerCase() !== q) return;
-    _libInside = { q, hits };
+    _libInside = { q, hits, failed };
     _renderFileLibrary();
   }, 400);
 }
@@ -111,7 +115,10 @@ async function _renderFileLibrary(){
      files say, and a file found that way is listed with the passage that
      matched. Asked once the typing pauses; a later search replaces it. */
   const cloudIdOf = f => f.remote ? f.id : ((cloudBySig.get(f.sig) || {}).id || '');
-  const inside = (_libInside && _libInside.q === q) ? _libInside.hits : null;
+  const _insideRec = (_libInside && _libInside.q === q) ? _libInside : null;
+  const inside = _insideRec ? _insideRec.hits : null;
+  /* AMV21-126: the inside search did not run, so a name match is all there is - said, with a retry. */
+  const insideFailed = !!(_insideRec && _insideRec.failed);
   if(cloud && cloud.searchInside && q.length >= 3 && !inside) _libInsideAsk(q, seq);
   const list = kinds.filter(f => inCur(f) && (!q || String(f.name).toLowerCase().includes(q) || !!(inside && inside.has(cloudIdOf(f)))));
   const fbox = $('lib-folders');
@@ -136,7 +143,7 @@ async function _renderFileLibrary(){
         + '<div class="shelf-acts"><button type="button" class="btn mc-mini" data-lib-use="' + escH(f.id) + '">' + escH(_libOpts.pick ? T('Add') : T('Attach')) + '</button>'
         + '<button type="button" class="btn mc-mini ghost" data-lib-mv="' + escH(f.id) + '" aria-label="' + escH(T('Move') + ' ' + f.name) + '">' + escH(T('Move')) + '</button>'
         + '<button type="button" class="btn mc-mini ghost" data-lib-rm="' + escH(f.id) + '" aria-label="' + escH(T('Delete') + ' ' + f.name) + '">' + escH(T('Delete')) + '</button></div></div>').join('')
-    : '<p class="shelf-empty">' + escH(q ? T('No file matches that.')
+    : '<p class="shelf-empty">' + escH(q ? (insideFailed ? T('No file name matches that, and what your files say could not be searched just now.') : T('No file matches that.'))
         : only === 'text' ? T('No documents yet. Files you send in a chat appear here.')
         : T('Nothing yet. Files you send in a chat appear here, ready to use again.')) + '</p>')
     + (all.length && !q ? '<div class="lib-foot"><span class="pj-note">' + all.length + ' ' + escH(all.length === 1 ? T('file') : T('files')) + ' · '
@@ -144,7 +151,12 @@ async function _renderFileLibrary(){
         + (cloud && cloud.configured && deviceOnly.length
             ? '<button type="button" class="btn mc-mini" id="lib-up">' + escH(T('Keep {0} in your account too').replace('{0}', deviceOnly.length)) + '</button>' : '')
         + '<button type="button" class="btn mc-mini ghost" id="lib-clear">' + escH(T('Delete all')) + '</button></div>' : '')
+    + (q && insideFailed ? '<p class="pj-note" role="status">' + escH(_insideRec.failed === 'plan' ? T('Searching inside files is not on your plan, so these are matches by file name only.')
+        : _insideRec.failed === 'busy' ? T('Searching inside your files is busy right now, so these are matches by file name only.')
+        : T('Searching inside your files is unavailable right now, so these are matches by file name only.'))
+        + (_insideRec.failed !== 'plan' ? ' <button type="button" class="btn mc-mini ghost" id="lib-retry-inside">' + escH(T('Try again')) + '</button>' : '') + '</p>' : '')
     + (cloud && cloud.error ? '<p class="pj-note" role="status">' + escH(cloud.error) + '</p>' : '');
+  { const rb = $('lib-retry-inside'); if(rb) on(rb, 'click', () => { _libInside = null; _libInsideAsk(q, seq); }); }
   body.querySelectorAll('[data-lib-use]').forEach(b => on(b, 'click', async () => {
     let f = all.find(x => x.id === b.dataset.libUse); if(!f) return;
     if(f.remote){

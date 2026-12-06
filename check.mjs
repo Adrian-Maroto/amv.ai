@@ -1744,7 +1744,12 @@ step('Page weight is under control', () => {
      sending only AMV's own words and stopping on a useless reply (03, 09), and
      long-chat history counted by what is sent, summarised in parts and tied
      to the exact messages it covers (101-106). About 4KB gzipped. */
-  const CEILING = 606 * 1024;   // gzipped, which is what actually crosses the network
+  /* 606 -> 608, 2026-12-06, UP: the rest of the Build 21 chat fixes, also on
+     every send or render - a practice form's draft and its sent record
+     (AMV21-109/110/125), the stated retry wait (118), a paused search resumed
+     with its own blocks (116/117), the engine that really answered (114) and
+     readable brand colors in the design instructions (132). About 2KB. */
+  const CEILING = 608 * 1024;   // gzipped, which is what actually crosses the network
   if (wire > CEILING)
     throw new Error(`index.html and its code file are ${KB(wire)} gzipped (${KB(buf.length)} raw) - over the ${KB(CEILING)} ceiling. `
       + 'Trim it, or raise the ceiling deliberately and say why.');
