@@ -25484,7 +25484,7 @@ function _apvFrame(a){
   if(type==='email'){
     return `<div class="pvw-frame email"><div class="pvw-mail">
       <div class="pvw-mail-hd">
-        <div class="pvw-mail-row"><span class="pvw-mail-k">From</span><span>${escH(r.from||'you@amv.dev')}</span></div>
+        <div class="pvw-mail-row"><span class="pvw-mail-k">From</span>${r.from ? `<span>${escH(r.from)}</span>` : `<span class="pvw-mail-none">${escH(T('Sender not selected'))}</span>`}</div>
         <div class="pvw-mail-row"><span class="pvw-mail-k">To</span><span>${escH(r.to||a.destination||'')}</span></div>
         <div class="pvw-mail-row subj"><span class="pvw-mail-k">Subject</span><span>${escH(r.subject||a.title||'')}</span></div>
       </div>
@@ -25874,12 +25874,27 @@ function _apvCollectEdit(id){
   }
   // Emails always go FROM the signed-in account - never a placeholder.
   if((a.result&&a.result.type)==='email'){ a.result.from=(S.user&&S.user.email)||a.result.from||''; a.account=a.result.from; }
+  /* SAVED HERE IS NOT SAVED THERE (Build 21 audit AMV21-98). The edit was
+     announced as saved before the server answered, and a refusal changed
+     nothing on screen. The draft is kept on this device and marked pending;
+     _apvPushEdit awaits the server, and a refusal leaves the draft here,
+     marked, to try again. */
+  a._editSync = (window.AMV_API && AMV_API.live) ? 'pending' : 'local';
   _cwSaveApprovals(list);
-  // Persist the edit to the backend when connected, so the real send uses it.
-  if(window.AMV_API && AMV_API.live && typeof AMV_API._fetch==='function'){
-    try{ AMV_API._fetch('/api/approvals/edit',{method:'POST',body:JSON.stringify({id:a.id,patch:{title:a.title,destination:a.destination,recipients:a.recipients,scheduledAt:a.scheduledAt,recurrence:a._recur,from:a.account,result:a.result}})}).catch(()=>{}); }catch(e){}
-  }
   return a;
+}
+/* Send the edit; resolve to 'saved' (the server confirmed), 'local' (no
+   server connected - it lives on this device only) or 'failed'. */
+async function _apvPushEdit(a){
+  if(!(window.AMV_API && AMV_API.live && typeof AMV_API._fetch==='function')) return 'local';
+  let st = 'failed';
+  try{
+    const res = await AMV_API._fetch('/api/approvals/edit',{method:'POST',body:JSON.stringify({id:a.id,patch:{title:a.title,destination:a.destination,recipients:a.recipients,scheduledAt:a.scheduledAt,recurrence:a._recur,from:a.account,result:a.result}})});
+    st = (res && res.ok !== false) ? 'saved' : 'failed';
+  }catch(e){ st = 'failed'; }
+  const list=_cwApprovals(); const me=list.find(x=>x.id===a.id);
+  if(me){ me._editSync = st === 'saved' ? 'saved' : 'failed'; _cwSaveApprovals(list); }
+  return st;
 }
 /* If the edit set a recurring "when", register it as scheduled work so it shows
    in Scheduled and actually recurs (backend when connected). Returns true if it
@@ -25914,7 +25929,12 @@ async function _apvEditSave(id){
     toast('Scheduled - '+(a.scheduledAt||'recurring')+_mcWhereItRuns(res),
           res.ok?'success':'info', res.ok?3500:7000);
   }
-  else toast('Changes saved','success');
+  else {
+    const st = await _apvPushEdit(a);
+    if(st === 'saved') toast(T('Changes saved'),'success');
+    else if(st === 'local') toast(T('Saved on this device. It is not on AMV’s servers, so other devices will not see it.'),'info',6000);
+    else toast(T('Saved on this device only - AMV’s servers did not accept the change. Edit it again to retry before it is sent.'),'error',7000);
+  }
   if(S.tab==='crew') renderCrewView();
 }
 async function _apvEditSend(id){
@@ -25927,6 +25947,8 @@ async function _apvEditSend(id){
     if(S.tab==='crew') renderCrewView();
     return;
   }
+  /* What goes out is the edited version or nothing (AMV21-98). */
+  if(await _apvPushEdit(a) === 'failed'){ toast(T('Not sent - AMV’s servers did not accept your edit, so the older version would have gone out. Try again.'),'error',8000); if(S.tab==='crew') renderCrewView(); return; }
   await _apvDoApprove(a);
 }
 async function _apvEditDelete(id){ if(!await showConfirmAsync('Delete this draft?\n\nIt will not be sent, and it is not kept anywhere.')) return; apvClose(); cwReject(id); }

@@ -174,6 +174,23 @@ ok(/Could not check: Security/.test(f.warn), 'it names what it could not check',
 ok(!f.caught, 'and never says "all caught up" over a gap', f);
 await page.keyboard.press('Escape');
 
+section('With AMV unreachable, nothing is called caught up (Build 21 audit AMV21-95)');
+{
+  const off = await page.evaluate(async () => {
+    try { Object.defineProperty(AMV_API, 'live', { configurable: true, get: () => false }); } catch (e) {}
+    store('amv_cw_approvals', []); _AUTO_RESULTS = []; saveStr('amv_notif_seen', String(Date.now()));
+    await window._notifRefresh();
+    document.getElementById('notif-btn').click();
+    await new Promise(x => setTimeout(x, 300));
+    const r = { warn: (document.querySelector('.ntf-warn') || {}).textContent || '', caught: !!document.querySelector('.ntf-caught') };
+    document.getElementById('notif-btn').click();
+    try { Object.defineProperty(AMV_API, 'live', { configurable: true, get: () => true }); } catch (e) {}
+    return r;
+  });
+  ok(/Could not check/.test(off.warn) && /Handed to you/.test(off.warn), 'it says which sources it could not check', off.warn);
+  ok(!off.caught, 'and does not say "all caught up"', off);
+}
+
 section('On a phone the list fits the screen');
 await page.setViewportSize({ width: 390, height: 844 });
 await page.click('#notif-btn');

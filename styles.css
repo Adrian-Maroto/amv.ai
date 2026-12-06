@@ -18585,3 +18585,6 @@ button.ait-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .crew-now-open:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-xs)}
 .crew-auto-d{white-space:pre-wrap;color:var(--tx)}
 .crew-auto-m{font-size:var(--t-sm);color:var(--mu)}
+
+/* LAYER A453 - an email preview with no sender says so (Build 21 audit AMV21-97). */
+.pvw-mail-none{color:var(--gold-txt);font-style:italic}

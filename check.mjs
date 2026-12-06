@@ -1755,7 +1755,13 @@ step('Page weight is under control', () => {
      (15, 16), Stop-and-open for a running build (19), the verification
      outcomes (48) and every research source reachable (49), each with the
      sentences in 17 languages. Each is a correctness fix a visitor sees. */
-  const CEILING = 612 * 1024;   // gzipped, which is what actually crosses the network
+  /* 612 -> 616, 2026-12-06, UP: Build 21 findings 53-98 on the page - stage
+     labels for every tool, the activity line under answers, research end
+     states and resume, the review-only boundary's copy, outcome-true
+     notifications and Crew rows. Each is behaviour, not decoration; the
+     larger screens (Handoff, Crew history, notifications) stayed in their
+     own fetched files. */
+  const CEILING = 616 * 1024;   // gzipped, which is what actually crosses the network
   if (wire > CEILING)
     throw new Error(`index.html and its code file are ${KB(wire)} gzipped (${KB(buf.length)} raw) - over the ${KB(CEILING)} ceiling. `
       + 'Trim it, or raise the ceiling deliberately and say why.');

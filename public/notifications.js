@@ -23,13 +23,19 @@
 
   async function readServer(){
     failed = [];
-    if(!(window.AMV_API && AMV_API.live && AMV_API.hasSession)) return;
+    /* NOT CHECKED IS NOT EMPTY (Build 21 audit AMV21-95). With AMV's servers
+       unreachable nothing was read, the failure list was cleared, and an
+       empty panel said "You're all caught up". Every server source is now
+       named as unchecked; what was last read is kept and still shown. */
+    if(!(window.AMV_API && AMV_API.live && AMV_API.hasSession)){ failed = [T('Handed to you'), T('Security'), T('Crew results')]; return; }
     const jobs = [];
     jobs.push(AMV_API.listHandoff().then(d => { cache.handoffs = (d && d.incoming) || []; })
       .catch(() => { failed.push(T('Handed to you')); }));
     jobs.push(AMV_API.activity().then(d => { if(!d || !Array.isArray(d.events)) throw new Error('no log'); cache.activity = d.events; })
       .catch(() => { failed.push(T('Security')); }));
-    if(typeof _autoRefresh === 'function' && !_AUTO_LOADED) jobs.push(_autoRefresh());
+    if(typeof _autoRefresh === 'function' && !_AUTO_LOADED) jobs.push(Promise.resolve(_autoRefresh()).then(() => {
+      try{ const st = typeof window._autoLoadState === 'function' ? window._autoLoadState() : null; if(st && st.error) failed.push(T('Crew results')); }catch(e){}
+    }, () => { failed.push(T('Crew results')); }));
     await Promise.all(jobs);
     cache.at = Date.now();
   }
