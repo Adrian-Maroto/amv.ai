@@ -419,6 +419,14 @@ function _hoMsgOut(m){
   const o = { id:m.id, r:m.r, c };
   if(m.d != null && typeof m.d === 'string') o.d = m.d;
   if(m.by) o.by = m.by;
+  /* THE SOURCES GO WITH THE CLAIM (Build 21 audit AMV21-121): a sourced
+     answer handed over kept its words and lost its citations, so the
+     teammate could not check it. Only the citation fields themselves. */
+  if(Array.isArray(m.cites) && m.cites.length){
+    o.cites = m.cites.filter(c => c && /^https?:\/\//i.test(String(c.url || ''))).slice(0, 40)
+      .map(c => ({ url: String(c.url).slice(0, 2000), title: String(c.title || '').slice(0, 160), quote: String(c.quote || '').slice(0, 300), claim: String(c.claim || '').slice(0, 240) }));
+    if(!o.cites.length) delete o.cites;
+  }
   return o;
 }
 function _hoChatMsgs(conv){ return (conv.msgs||[]).filter(m => m && (m.r === 'u' || m.r === 'a') && !m.streaming && !m._quota); }
@@ -482,7 +490,7 @@ function _hoApply(kind, rec, item){
       if(!m){ merged.push(Object.assign({}, t)); continue; }
       const hm = _hoMH(m), ht = _hoMH(t), hb = base[t.id];
       if(hm === ht || ht === hb){ merged.push(m); if(hm !== ht) ahead = true; continue; }
-      if(hm === hb || !hb){ merged.push(Object.assign({}, m, { r:t.r, c:t.c, d:t.d })); continue; }
+      if(hm === hb || !hb){ const u = Object.assign({}, m, { r:t.r, c:t.c, d:t.d }); if(t.cites) u.cites = t.cites; merged.push(u); continue; }
       const lbl = T('Their version:');
       merged.push(m, Object.assign({}, t, { id:t.id + '~' + _rid(4), _conflict:true,
         c: typeof t.c === 'string' ? lbl + '\n\n' + t.c : t.c, d: lbl + ' ' + (typeof t.c === 'string' ? t.c : (t.d || '')) }));

@@ -327,7 +327,12 @@ function _hoItemCheck(kind, data){
   if(kind === 'chat'){
     if(!Array.isArray(data.msgs) || !data.msgs.length) return { error:'bad_item', message:'That chat has no messages.' };
     clean = { msgs: data.msgs.slice(-400).filter(m => m && typeof m === 'object' && (m.r === 'u' || m.r === 'a'))
-      .map(m => ({ id: String(m.id || '').slice(0, 40), r: m.r, c: m.c, ...(m.d != null ? { d: m.d } : {}), ...(m.by ? { by: String(m.by).slice(0, 254) } : {}) })) };
+      .map(m => ({ id: String(m.id || '').slice(0, 40), r: m.r, c: m.c, ...(m.d != null ? { d: m.d } : {}), ...(m.by ? { by: String(m.by).slice(0, 254) } : {}),
+        /* Its sources travel with it (Build 21 audit AMV21-121), checked:
+           web addresses only, bounded in number and length. */
+        ...(Array.isArray(m.cites) ? (() => { const cs = m.cites.filter(c => c && typeof c === 'object' && /^https?:\/\//i.test(String(c.url || ''))).slice(0, 40)
+          .map(c => ({ url: String(c.url).slice(0, 2000), title: String(c.title || '').slice(0, 160), quote: String(c.quote || '').slice(0, 300), claim: String(c.claim || '').slice(0, 240) }));
+          return cs.length ? { cites: cs } : {}; })() : {}) })) };
     if(!clean.msgs.length) return { error:'bad_item', message:'That chat has no messages.' };
   } else {
     if(!data.state || typeof data.state !== 'object') return { error:'bad_item', message:'There was no work to hand over.' };

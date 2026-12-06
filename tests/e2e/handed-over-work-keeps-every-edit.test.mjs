@@ -70,5 +70,17 @@ section('AMV21-52: a message written while a save is out is not marked saved');
   ok(r.marked === false, 'the second message is still pending - not marked saved', r);
 }
 
+section('AMV21-121: a sourced answer is handed over with its sources, and they arrive');
+{
+  const r = await page.evaluate(() => {
+    const out = _hoMsgOut({ id: 'm2', r: 'a', c: 'High tide is at 6am.', cites: [{ url: 'https://tides.example.org/a', title: 'Tides', quote: 'High tide 06:00', claim: 'High tide is at 6am.' }, { url: 'ftp://nope' }] });
+    const rec = { id: 'cX', msgs: [{ id: 'm1', r: 'u', c: 'When?' }], ho: { id: 'h1', mh: {} } };
+    _hoApply('chat', rec, { data: { msgs: [{ id: 'm1', r: 'u', c: 'When?' }, out] } });
+    return { sent: out.cites, arrived: (rec.msgs.find(m => m.id === 'm2') || {}).cites };
+  });
+  ok(r.sent && r.sent.length === 1 && r.sent[0].url === 'https://tides.example.org/a', 'what is sent carries the citation, web addresses only', r.sent);
+  ok(r.arrived && r.arrived[0] && r.arrived[0].quote === 'High tide 06:00', 'and the teammate\'s copy has it', r.arrived);
+}
+
 ok(errors.length === 0, 'no console errors', errors.slice(0, 3).join(' | '));
 report(); await app.close(); done();
