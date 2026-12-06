@@ -181,7 +181,14 @@ function _openDNANow(){
 function closeDNA(){ const r=$('ovr'); if(r) r.innerHTML=''; }
 function _dnaFoot(){ const el=$('dna-foot-l'); if(el) el.textContent=(_DNA.colors.length)+' colors · '+_DNA.themeFamily+' · '+_DNA.theme+' theme'; }
 
-function _sld(label,obj,key){ const v=obj[key]; return `<div class="dna-slider"><div class="dna-slider-h"><span>${label}</span><span>${v}</span></div><input type="range" min="0" max="100" value="${v}" data-sld="${key}" aria-label="${escH(label)}" aria-valuetext="${v}"></div>`; }
+/* THE STORED VALUE, UNDER ITS OWN NAME (Build 21 audit AMV21-130). The
+   control's id ("p:trust", "y:trust") was also used to look the value up, so
+   the 22 personality and psychology sliders read obj["p:trust"] - undefined -
+   and opened at the middle, saying "undefined", whatever was saved. The
+   stored trait is the part after the prefix; the prefix only says which set
+   it belongs to. */
+function _sldVal(obj,key){ const k=/^[py]:/.test(key) ? key.slice(2) : key; const v=+obj[k]; return Number.isFinite(v) ? Math.max(0, Math.min(100, Math.round(v))) : 50; }
+function _sld(label,obj,key){ const v=_sldVal(obj,key); return `<div class="dna-slider"><div class="dna-slider-h"><span>${escH(label)}</span><span>${v}</span></div><input type="range" min="0" max="100" value="${v}" data-sld="${escH(key)}" aria-label="${escH(label)}" aria-valuetext="${v}"></div>`; }
 function _opt(key,current){ return (DNA_OPTS[key]||[]).map(o=>`<button class="dna-pill ${o===current?'on':''}" data-pill="${key}" data-val="${o}">${String(o).replace(/_/g,' ')}</button>`).join(''); }
 
 function _dnaRenderSection(sec){
@@ -328,7 +335,7 @@ or paste a whole CSS / Tailwind / GitHub palette - AMV finds the colors"></texta
   // wire common controls
   c.querySelectorAll('[data-txt]').forEach(inp=>on(inp,'input',()=>{ _DNA[inp.dataset.txt]=inp.value; _saveDNA(); }));
   c.querySelectorAll('[data-sel]').forEach(sel=>on(sel,'change',()=>{ _DNA[sel.dataset.sel]=sel.value; _saveDNA(); }));
-  c.querySelectorAll('[data-sld]').forEach(sl=>on(sl,'input',()=>{ const k=sl.dataset.sld; if(k.startsWith('p:'))_DNA.personality[k.slice(2)]=+sl.value; else if(k.startsWith('y:'))_DNA.psychology[k.slice(2)]=+sl.value; else _DNA[k]=+sl.value; const h=sl.closest('.dna-slider')?.querySelector('.dna-slider-h span:last-child'); if(h)h.textContent=sl.value; _saveDNA(); }));
+  c.querySelectorAll('[data-sld]').forEach(sl=>on(sl,'input',()=>{ const k=sl.dataset.sld; if(k.startsWith('p:'))_DNA.personality[k.slice(2)]=+sl.value; else if(k.startsWith('y:'))_DNA.psychology[k.slice(2)]=+sl.value; else _DNA[k]=+sl.value; const h=sl.closest('.dna-slider')?.querySelector('.dna-slider-h span:last-child'); if(h)h.textContent=sl.value; sl.setAttribute('aria-valuetext', sl.value); _saveDNA(); }));
   c.querySelectorAll('[data-pill]').forEach(p=>on(p,'click',()=>{ const k=p.dataset.pill; _DNA[k]=p.dataset.val; c.querySelectorAll(`[data-pill="${k}"]`).forEach(x=>x.classList.toggle('on',x===p)); _saveDNA(); _dnaFoot(); }));
   c.querySelectorAll('[data-bool]').forEach(b=>on(b,'click',()=>{ const k=b.dataset.bool; _DNA[k]=!_DNA[k]; b.classList.toggle('on',_DNA[k]); _saveDNA(); }));
 }
