@@ -135,11 +135,25 @@ lock?("CONSTRAINTS - "+lock+"."):"",
 ].filter(Boolean).join("\n");
 }
 window.openDNA=openDNA;
+/* ONLY WHEN SOMETHING VISUAL IS ASKED FOR (Build 21 audit AMV21-123). This
+   matched any message with "page", "create a", "make me", "form", "card" or
+   "design" in it - "Summarize page 2 of the reading", "Make me a practice
+   test", "Create a list of key dates" - and each gained a long website style
+   guide in its system prompt. Now a word that can only mean an interface is
+   enough on its own; a word that can mean either (a site, an app, a
+   dashboard, a logo) counts only after a word that makes something. */
+const _DNA_ONLY_VISUAL = /\b(html|css|tailwind|stylesheet|ui|ux|user interface|front[- ]?end|mock-?up|wireframe|landing ?page|home ?page|web ?page|navbar|nav bar|hero section|ui component|design system)\b/i;
+const _DNA_MAKE_VISUAL = /\b(build|make|create|design|redesign|restyle|style|code|prototype|mock up|generate|draw up)\b(?:\W+[\w'-]+){0,6}?\W+(website|web ?site|site|web ?app|app|dashboard|portfolio|component|button|layout|screen|logo|poster|flyer|banner|page design|interface|theme|3d scene)s?\b/i;
+function _dnaVisualAsk(t){
+  t = String(t || '');
+  return _DNA_ONLY_VISUAL.test(t) || _DNA_MAKE_VISUAL.test(t);
+}
+try{ window._dnaVisualAsk = _dnaVisualAsk; }catch(e){}
 function _dnaShouldApply(msgs){
   try{
     const last=[...msgs].reverse().find(m=>m.r==='u');
     const t=last?(typeof last.c==='string'?last.c:(last.d||'')):'';
-    return /\b(website|web ?app|landing|page|site|ui|interface|html|css|design|component|button|form|card|dashboard|portfolio|hero|layout|build me|make me|create a|3d|mockup|frontend)\b/i.test(t);
+    return _dnaVisualAsk(t);
   }catch(e){ return false; }
 }
 window._dnaShouldApply=_dnaShouldApply;
