@@ -2243,7 +2243,7 @@ function renderCrewView(){
       a.scheduledAt?['Scheduled',a.scheduledAt]:null,
       a.readyAt?['Ready',_apvAgo(a.readyAt)]:null
     ].filter(Boolean);
-    return `<div class="apv-card">
+    return `<div class="apv-card" data-apv-id="${escH(String(a.id||''))}">
       <div class="apv-card-top">
         <span class="apv-ic">${_safeIcon(a.icon||'\u2709\uFE0F')}</span>
         <div class="apv-card-hd">

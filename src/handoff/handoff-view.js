@@ -60,7 +60,7 @@ async function _hoSyncNow(){
 function renderHandoffView(){
   const vc=$('vc'); if(!vc) return;
   const out=_hoOut(), inb=_hoIn();
-  const card=(h,dir)=>`<div class="ho-card">
+  const card=(h,dir)=>`<div class="ho-card" data-ho-id="${escH(String(h.id||''))}">
       <div class="ho-h">
         <span class="ho-dir ${dir}">${escH(T(dir==='in'?'Incoming':'Sent'))}</span>
         <span class="ho-to">${dir==='in'?(escH(T('from'))+' <span data-no-i18n>'+(h.from?escH(h.from):escH(T('someone')))+'</span>'):(escH(T('to'))+' <span data-no-i18n>'+escH(h.to)+'</span>')}</span>

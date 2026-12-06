@@ -29,8 +29,8 @@ const setup = async (failActivity) => page.evaluate(async (failActivity) => {
   saveStr('amv_notif_seen', String(now - 3600e3)); store('amv_notif_seen_ids', []);
   _AUTO_LOADED = true;
   /* The server's side of Crew results: a list, and a read flag it keeps. */
-  window.__results = [{ id: 'r1', at: now - 60e3, read: false, detail: 'Three emails need you today: the landlord, the dentist and the bank.' },
-                      { id: 'r0', at: now - 86400e3, read: true, detail: 'Inbox clear.' }];
+  window.__results = [{ id: 'r1', autoId: 'a1', at: now - 60e3, read: false, outcome: 'in-app', detail: 'Three emails need you today: the landlord, the dentist and the bank.' },
+                      { id: 'r0', autoId: 'a1', at: now - 86400e3, read: true, outcome: 'emailed', detail: 'Inbox clear.' }];
   _AUTO_RESULTS = window.__results.map(r => ({ ...r }));
   window.__readCalls = 0;
   _autoApi = async (path) => {
@@ -57,6 +57,61 @@ ok(b1.left < 400, 'in the top left', b1.left);
 ok(b1.n === '4', 'it counts the Crew result, the handoff, the approval and the security event', b1);
 ok(/4 unread/.test(b1.label), 'and a screen reader hears the number', b1.label);
 
+section('Each Crew result says what happened, and opens its own item (Build 21 audit AMV21-86, 87)');
+{
+  const r = await page.evaluate(async () => {
+    const now = Date.now();
+    const keep = _AUTO_RESULTS;
+    _AUTO_RESULTS = [
+      { id: 'x1', autoId: 'a1', at: now - 10e3, outcome: 'failed', detail: 'Rent reminder' },
+      { id: 'x2', autoId: 'a2', at: now - 20e3, outcome: 'waiting', detail: 'Bank summary' },
+      { id: 'x3', autoId: 'a3', at: now - 30e3, outcome: 'brand-new-state', detail: 'Price watch' },
+      { id: 'x4', autoId: 'a4', at: now - 40e3, outcome: 'emailed', detail: 'Morning digest' },
+    ];
+    document.getElementById('notif-btn').click();
+    await new Promise(x => setTimeout(x, 300));
+    const rows = [...document.querySelectorAll('.ntf-row')].map(b => ({ t: b.querySelector('.ntf-t').textContent, act: (b.querySelector('.ntf-act') || {}).textContent || '', label: b.getAttribute('aria-label') || '', sub: (b.querySelector('.ntf-s') || {}).textContent || '' }));
+    document.getElementById('notif-btn').click();
+    _AUTO_RESULTS = keep;
+    return rows;
+  });
+  const by = (d) => r.find(x => x.sub.indexOf(d) === 0) || { t: '', act: '', label: '' };
+  ok(/did not complete/.test(by('Rent reminder').t) && /See what happened/.test(by('Rent reminder').act), 'a failed run is not "finished"', by('Rent reminder'));
+  ok(/waiting for your OK/.test(by('Bank summary').t) && /Review/.test(by('Bank summary').act), 'a waiting run asks for review', by('Bank summary'));
+  ok(/outcome unconfirmed/.test(by('Price watch').t), 'an unknown outcome is said as unconfirmed', by('Price watch'));
+  ok(/emailed to you/.test(by('Morning digest').t) && /View result/.test(by('Morning digest').act), 'a delivered report says where it went', by('Morning digest'));
+  ok(!r.some(x => /Crew finished a job/.test(x.t)), 'no row says the generic "finished"', r.map(x => x.t));
+  ok(/did not complete.*Rent reminder.*See what happened/.test(by('Rent reminder').label), 'and a screen reader hears the outcome, the job and the action', by('Rent reminder').label);
+}
+{
+  /* Opening an approval lands on that approval; one that is gone says so. */
+  const r = await page.evaluate(async () => {
+    const box = document.createElement('div'); box.innerHTML = '<div class="apv-card" data-apv-id="ap1">x</div><div class="apv-card" data-apv-id="ap2">y</div>';
+    const keepTab = window.setTab; let went = '';
+    setTab = window.setTab = (t) => { went = t; document.body.appendChild(box); };
+    document.getElementById('notif-btn').click();
+    await new Promise(x => setTimeout(x, 300));
+    const b = [...document.querySelectorAll('.ntf-row')].find(x => /waiting for your OK/.test(x.textContent) && /rent reminder to Sam/.test(x.textContent));
+    b.click();
+    await new Promise(x => setTimeout(x, 500));
+    const tgt = box.querySelector('[data-apv-id="ap1"]');
+    const res = { went, focused: document.activeElement === tgt, marked: tgt.classList.contains('ntf-target') };
+    box.remove();
+    store('amv_cw_approvals', [{ id: 'gone', title: 'Something removed' }]);
+    document.getElementById('notif-btn').click();
+    await new Promise(x => setTimeout(x, 300));
+    const g = [...document.querySelectorAll('.ntf-row')].find(x => /Something removed/.test(x.textContent));
+    g.click();
+    await new Promise(x => setTimeout(x, 5600));
+    res.gone = (document.body.innerText.match(/no longer here[^\n]*/) || [''])[0];
+    setTab = window.setTab = keepTab;
+    store('amv_cw_approvals', [{ id: 'ap1', title: 'Send the rent reminder to Sam' }]);
+    return res;
+  });
+  ok(r.went === 'crew' && r.focused && r.marked, 'opening an approval lands on that approval, not just the screen', r);
+  ok(/no longer here/.test(r.gone), 'and one that is gone says so', r.gone);
+}
+
 section('The list shows each kind, waiting-on-you first');
 await page.click('#notif-btn');
 await page.waitForSelector('.ntf-row');
@@ -64,7 +119,7 @@ await page.waitForTimeout(200);
 const l1 = await page.evaluate(() => [...document.querySelectorAll('.ntf-row')].map(r => ({ t: r.querySelector('.ntf-t').textContent, unread: r.classList.contains('unread') })));
 ok(l1.length === 5, 'five rows: four unread and one Crew result already read', l1);
 ok(/waiting for your OK/.test(l1[0].t), 'the approval is first', l1[0]);
-ok(l1.some(r => /Crew finished/.test(r.t) && r.unread) && l1.some(r => /sam@x\.com handed you work/.test(r.t)) && l1.some(r => /Password changed/.test(r.t)), 'each kind is there', l1);
+ok(l1.some(r => /Crew report is ready/.test(r.t) && r.unread) && l1.some(r => /sam@x\.com handed you work/.test(r.t)) && l1.some(r => /Password changed/.test(r.t)), 'each kind is there', l1);
 ok(!l1.some(r => /^Signed in/.test(r.t)), 'an ordinary sign-in is not a notification', l1);
 ok(!(await page.evaluate(() => !!document.querySelector('.ntf-caught'))), 'and it does not claim to be caught up');
 
