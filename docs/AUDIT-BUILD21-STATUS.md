@@ -88,8 +88,8 @@ byte-identical to the supplied Build21-source except docs/COVERAGE.md.
 | AMV21-70 | P1 | Models · provider transparency | The system prompt forbids truthful disclosure of the model supplier shown by the picker | Open |  |
 | AMV21-71 | P2 | Main Chat · instruction fidelity | Coding instructions push implementation even when someone explicitly asks for review only | Open |  |
 | AMV21-72 | P2 | Financial records · opening balances | The ledger accepts a zero correction without identifying it as the one opening entry | Open |  |
-| AMV21-73 | P1 | Chat · web search | Parallel searches can display each other’s sources | Open |  |
-| AMV21-74 | P2 | Chat · web search | A provider search error appears as an empty search | Open |  |
+| AMV21-73 | P1 | Chat · web search | Parallel searches can display each other’s sources | Fixed and verified | tests/e2e/each-search-keeps-its-own-results (4/4): results matched by tool_use_id; two searches answered out of order each show their own count and sites. Old code fails 3. Search suites (8/13/29/14) still pass |
+| AMV21-74 | P2 | Chat · web search | A provider search error appears as an empty search | Fixed and verified | same suite: an error object from the supplier reads "could not run", never "nothing found"; the live status line says the same |
 | AMV21-75 | P2 | Chat · cited claims | A second claim can lose its link to the evidence | Open |  |
 | AMV21-76 | P2 | Chat · interrupted research | One stopped research path still presents a finished report | Open |  |
 | AMV21-77 | P1 | Chat · tool continuation | Continuing with a local tool can overwrite research evidence | Open |  |

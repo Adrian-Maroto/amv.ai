@@ -10923,5 +10923,43 @@
   "it": "Non è stato rimosso: AMV non ha raggiunto il server, quindi potrebbe ancora essere inviato. Riprova.",
   "ko": "삭제되지 않았습니다. AMV가 서버에 연결하지 못해 아직 전송될 수 있습니다. 다시 시도하세요.",
   "ta": "நீக்கப்படவில்லை - AMV சேவையகத்தை அடைய முடியவில்லை, எனவே இது இன்னும் அனுப்பப்படலாம். மீண்டும் முயலவும்."
+ },
+ "That search could not run": {
+  "es": "Esa búsqueda no se pudo realizar",
+  "zh": "该搜索无法执行",
+  "hi": "वह खोज नहीं चल सकी",
+  "ar": "تعذّر تنفيذ هذا البحث",
+  "pt": "Essa pesquisa não pôde ser feita",
+  "fr": "Cette recherche n’a pas pu s’exécuter",
+  "de": "Diese Suche konnte nicht ausgeführt werden",
+  "ja": "その検索は実行できませんでした",
+  "ru": "Этот поиск не удалось выполнить",
+  "id": "Pencarian itu tidak dapat dijalankan",
+  "bn": "ওই অনুসন্ধানটি চালানো যায়নি",
+  "ur": "وہ تلاش نہیں چل سکی",
+  "tr": "Bu arama yapılamadı",
+  "vi": "Không thể thực hiện tìm kiếm đó",
+  "it": "Quella ricerca non è stata eseguita",
+  "ko": "해당 검색을 실행할 수 없었습니다",
+  "ta": "அந்தத் தேடலை இயக்க முடியவில்லை"
+ },
+ "could not run": {
+  "es": "no se pudo realizar",
+  "zh": "无法执行",
+  "hi": "नहीं चल सकी",
+  "ar": "تعذّر التنفيذ",
+  "pt": "não pôde ser feita",
+  "fr": "n’a pas pu s’exécuter",
+  "de": "konnte nicht ausgeführt werden",
+  "ja": "実行できませんでした",
+  "ru": "не удалось выполнить",
+  "id": "tidak dapat dijalankan",
+  "bn": "চালানো যায়নি",
+  "ur": "نہیں چل سکی",
+  "tr": "yapılamadı",
+  "vi": "không thể thực hiện",
+  "it": "non eseguita",
+  "ko": "실행할 수 없음",
+  "ta": "இயக்க முடியவில்லை"
  }
 }

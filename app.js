@@ -10414,7 +10414,7 @@ async function _callAITurn(msgs, _opts) {
              && String(evt.content_block.name||'').startsWith('web_search')){
             _research.active=true;
             _research.searches++;
-            const _s={ q:String((evt.content_block.input&&evt.content_block.input.query)||''), n:null, hosts:[], json:'' };
+            const _s={ id:String(evt.content_block.id||''), q:String((evt.content_block.input&&evt.content_block.input.query)||''), n:null, hosts:[], json:'' };
             _research.trail.push(_s);
             _srvSearch[evt.index]=_s;
             _clearStatus();
@@ -10468,9 +10468,20 @@ async function _callAITurn(msgs, _opts) {
           }
           if(evt.type==='content_block_start' && evt.content_block?.type==='web_search_tool_result'){
             const results = evt.content_block.content;
-            /* The results belong to the oldest search still waiting for them. */
-            const _s=_research.trail.find(x=>x.n===null);
+            /* THE RESULTS BELONG TO THE SEARCH THAT ASKED FOR THEM (Build 21
+               audit AMV21-73). They were given to the oldest search still
+               waiting, so two searches answered out of order swapped results:
+               each query showed the other's count and sites. A result names its
+               search (tool_use_id); the oldest-waiting rule is only for a
+               result that names none. */
+            const _tuid=String(evt.content_block.tool_use_id||'');
+            const _s=(_tuid && _research.trail.find(x=>x.id===_tuid && x.n===null)) || (!_tuid ? _research.trail.find(x=>x.n===null) : null);
             if(_s) _s.n=0;
+            /* A SEARCH THAT FAILED IS NOT A SEARCH THAT FOUND NOTHING (AMV21-74).
+               The supplier answers a failed search with an error object, not a
+               list; it was shown as "nothing found". */
+            const _err = results && !Array.isArray(results) && /error/i.test(String(results.type||'')) ? String(results.error_code||'unavailable') : '';
+            if(_s && _err) _s.failed=_err;
             if(Array.isArray(results)){
               for(const r of results){
                 const url = r && (r.url || r.page_url);
@@ -10482,7 +10493,7 @@ async function _callAITurn(msgs, _opts) {
               }
             }
             if(_s && !(msgs[streamIdx]&&msgs[streamIdx].c)){
-              msgs[streamIdx]={...msgs[streamIdx], _status:(_s.n ? T('Found {0} results').replace('{0}', _s.n) : T('That search found nothing'))};
+              msgs[streamIdx]={...msgs[streamIdx], _status:(_s.failed ? T('That search could not run') : _s.n ? T('Found {0} results').replace('{0}', _s.n) : T('That search found nothing'))};
             }
             _renderResearch(msgs, streamIdx, _research);
           }
@@ -11777,7 +11788,7 @@ function _buildResearchPanel(state, finished){
     '<li class="rsrc-q rsrc-read'+(t.failed?' rsrc-read-failed':'')+'"><span class="rsrc-qt">'+escH(t.failed ? T('Could not open') : T('Read'))+'</span> '
       +'<span class="rsrc-qn">'+escH(_rsHost(t.read) || T('a page'))+'</span></li>' :
     '<li class="rsrc-q"><span class="rsrc-qt">'+(t.q ? '“'+escH(t.q)+'”' : escH(T('A search')))+'</span> '+
-    '<span class="rsrc-qn">'+escH(t.n==null ? T('searching…') : t.n ? T('{0} results').replace('{0}', t.n)+(t.hosts.length?' · '+t.hosts.slice(0,3).join(', '):'') : T('nothing found'))+'</span></li>'
+    '<span class="rsrc-qn">'+escH(t.failed ? T('could not run') : t.n==null ? T('searching…') : t.n ? T('{0} results').replace('{0}', t.n)+(t.hosts.length?' · '+t.hosts.slice(0,3).join(', '):'') : T('nothing found'))+'</span></li>'
   ).join('');
 
   const _cnt = escH((n===1 ? T('1 source') : T('{0} sources').replace('{0}', n)) + ' \u00b7 ' + (searches===1 ? T('1 search') : T('{0} searches').replace('{0}', searches)));
