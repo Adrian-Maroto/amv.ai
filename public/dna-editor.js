@@ -33,6 +33,7 @@ function _hexLum(hex){ const h=hex.replace('#',''); const r=parseInt(h.slice(0,2
 /* ---- Auto-assign pasted colors to roles intelligently ---- */
 function applyPalette(hexes){
   if(!hexes||!hexes.length) return;
+  _DNA.paletteName='';   /* no preset is in use until one is chosen (AMV21-133) */
   /* FEWER THAN THREE COLORS ARE A BRAND, NOT A PALETTE (AMV21-132): they
      become the primary and accent, and the background, surface, text and
      muted come from the theme's readable neutrals. */
@@ -224,7 +225,7 @@ or paste a whole CSS / Tailwind / GitHub palette - AMV finds the colors"></texta
         <button class="dna-add-btn" id="dna-add-color">+ Add color</button>
       </div>
       <div class="dna-field"><label>Preset palettes</label>
-        <div class="dna-pal-grid">${DNA_PALETTES.map((p,i)=>`<div class="dna-pal-card" data-pal="${i}"><div class="dna-pal-name">${p.name}</div><div class="dna-pal-row">${p.colors.map(h=>`<span style="background:${h}"></span>`).join('')}</div></div>`).join('')}</div>
+        <div class="dna-pal-grid" role="group" aria-label="Palette presets">${DNA_PALETTES.map((p,i)=>`<button type="button" class="dna-pal-card" data-pal="${i}" aria-pressed="${_DNA.paletteName===p.name}"><span class="dna-pal-name">${escH(p.name)}</span><span class="dna-pal-row" aria-hidden="true">${p.colors.map(h=>`<span style="background:${h}"></span>`).join('')}</span></button>`).join('')}</div>
       </div>
       <div class="dna-grid3">
         ${_sld('Saturation',_DNA,'saturation')}
@@ -235,8 +236,13 @@ or paste a whole CSS / Tailwind / GitHub palette - AMV finds the colors"></texta
     on($('dna-extract-add'),'click',()=>{ const t=$('dna-paste').value; const hx=parseColorsFromText(t); if(!hx.length){ toast('No colors found','error'); return; } let ai=_DNA.colors.filter(c2=>c2.role.startsWith('accent')).length+1; hx.forEach(h=>{ if(!_DNA.colors.some(c2=>c2.hex===h)) _DNA.colors.push({role:'accent_'+(ai++),hex:h}); }); _saveDNA(); _dnaRenderSection('colors'); toast('Added '+hx.length+' accent colors','success'); });
     on($('dna-paste'),'input',()=>{ const hx=parseColorsFromText($('dna-paste').value); const e=$('dna-extracted'); if(e) e.innerHTML=hx.slice(0,40).map(h=>`<span class="dna-extracted-c"><i style="background:${h}"></i>${h}</span>`).join(''); });
     on($('dna-add-color'),'click',()=>{ _DNA.colors.push({role:'accent_'+(_DNA.colors.length),hex:'#888888'}); _saveDNA(); _dnaRenderSection('colors'); });
-    c.querySelectorAll('[data-cidx]').forEach(inp=>on(inp,'input',()=>{ _DNA.colors[+inp.dataset.cidx].hex=inp.value; _saveDNA(); _dnaRenderSection('colors'); _dnaFoot(); }));
-    c.querySelectorAll('[data-pal]').forEach(card=>on(card,'click',()=>{ applyPalette(DNA_PALETTES[+card.dataset.pal].colors); _DNA.themeFamily=DNA_PALETTES[+card.dataset.pal].name.toLowerCase().split(' ')[0]||_DNA.themeFamily; _dnaRenderSection('colors'); _dnaFoot(); toast('Applied '+DNA_PALETTES[+card.dataset.pal].name,'success'); }));
+    c.querySelectorAll('[data-cidx]').forEach(inp=>on(inp,'input',()=>{ _DNA.colors[+inp.dataset.cidx].hex=inp.value; _DNA.paletteName=''; _saveDNA(); _dnaRenderSection('colors'); _dnaFoot(); }));
+    /* A PRESET IS A BUTTON (Build 21 audit AMV21-133). They were divs: no
+       focus, no role, Enter and Space did nothing, so a keyboard could not
+       reach the one route a pointer had. Native buttons now - Tab reaches
+       each, Enter and Space press it, the name is read out and the one in use
+       says it is pressed; focus comes back to it after the section redraws. */
+    c.querySelectorAll('[data-pal]').forEach(card=>on(card,'click',()=>{ const i=+card.dataset.pal, pal=DNA_PALETTES[i]; applyPalette(pal.colors); _DNA.paletteName=pal.name; _DNA.themeFamily=pal.name.toLowerCase().split(' ')[0]||_DNA.themeFamily; _saveDNA(); _dnaRenderSection('colors'); _dnaFoot(); try{ const again=c.querySelector('[data-pal="'+i+'"]'); if(again) again.focus({preventScroll:true}); }catch(e){} toast('Applied '+pal.name,'success'); }));
   }
   else if(sec==='theme'){
     c.innerHTML=`<div class="dna-sec-t">Theme & family</div><div class="dna-sec-d">Choose the overall aesthetic. AMV follows the design language of these systems.</div>
