@@ -89,15 +89,20 @@ function _mdBlocks(md){
   }
   return out;
 }
-/* Inline runs: **bold**, *italic*, `code`, [text](link) -> text (link). */
+/* Inline runs: ***both***, **bold**, *italic*, `code`, [text](link) -> text (link).
+   THE SAME EMPHASIS AS THE CHAT (Build 21 audit AMV21-112). Word also read
+   __x__ and _x_ as emphasis while the chat shows them as written - so a
+   snake_case name or an underlined phrase was bold in one and literal in the
+   other. Both now read asterisks only. */
 function _mdRuns(s){
-  const runs = [], re = /(\*\*[^*]+\*\*|__[^_]+__|\*[^*\s][^*]*\*|_[^_\s][^_]*_|`[^`]+`|\[[^\]]+\]\([^)]+\))/g;
+  const runs = [], re = /(\*\*\*[^*]+\*\*\*|\*\*[^*]+\*\*|\*[^*\s][^*\n]*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g;
   let last = 0, m;
   s = String(s || '');
   while((m = re.exec(s))){
     if(m.index > last) runs.push({ text: s.slice(last, m.index) });
     const t = m[0];
-    if(/^(\*\*|__)/.test(t)) runs.push({ text: t.slice(2, -2), b: true });
+    if(/^\*\*\*/.test(t)) runs.push({ text: t.slice(3, -3), b: true, i: true });
+    else if(/^\*\*/.test(t)) runs.push({ text: t.slice(2, -2), b: true });
     else if(t[0] === '`') runs.push({ text: t.slice(1, -1), code: true });
     else if(t[0] === '['){ const k = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(t); runs.push({ text: k[1] + ' (' + k[2] + ')' }); }
     else runs.push({ text: t.slice(1, -1), i: true });
