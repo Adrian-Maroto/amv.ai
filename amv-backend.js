@@ -52078,7 +52078,13 @@ function _taskOfJob(it, rec, now, spent){
 function _taskOfBatch(rec){
   const v = _batchView(rec);
   const c = v.request_counts || {};
-  return { id: 'batch:' + rec.id, kind: 'batch', title: (c.processing || 0) + (c.succeeded || 0) + (c.errored || 0) + (c.canceled || 0) + ' requests',
+  /* EVERY REQUEST SUBMITTED (Build 21 audit AMV21-129). The total added up
+     four of the five outcomes and left out "expired", so a batch whose two
+     requests expired read "0 requests" and a success plus an expiry "1
+     requests". It is the number submitted, whatever became of each - the
+     outcomes, expired included, are in the evidence. */
+  const n = Array.isArray(rec.items) ? rec.items.length : Object.values(c).reduce((a, x) => a + (+x || 0), 0);
+  return { id: 'batch:' + rec.id, kind: 'batch', title: n + (n === 1 ? ' request' : ' requests'), count: n,
     status: v.processing_status === 'ended' ? 'done' : v.processing_status === 'canceling' ? 'canceling' : 'running',
     next: null, why: null, budget: null,
     evidence: { at: rec.endedAt || rec.created, outcome: v.processing_status, counts: c },
