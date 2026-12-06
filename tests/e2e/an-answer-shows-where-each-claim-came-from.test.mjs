@@ -109,6 +109,24 @@ section('It survives a reload of the conversation');
   ok(again === 2, 'the cards are drawn from what was stored, not from the stream', again);
 }
 
+section('Two claims on one passage both keep their link (Build 21 audit AMV21-75)');
+{
+  const r = await page.evaluate(() => {
+    const list = [];
+    const c = { url: 'https://example.org/report', title: 'Annual report', cited_text: 'Revenue rose 12% to $4.1bn while costs fell.' };
+    _collectCites(list, [c], 'Revenue rose 12%.', { from: 0, to: 17 });
+    _collectCites(list, [c], 'Costs fell over the year.', { from: 18, to: 43 });
+    _collectCites(list, [c], 'Revenue rose 12%.', { from: 0, to: 17 });       // the same edge again
+    setMsgs([{ r: 'u', c: 'q' }, { r: 'a', c: 'Revenue rose 12%. Costs fell over the year.', cites: list }]); renderChatMsgs();
+    const card = [...document.querySelectorAll('#cm .cite-card')].pop();
+    return { n: list.length, claims: list.map(x => x.claim), at: list.map(x => x.at), quotes: card ? card.querySelectorAll('.cite-q').length : -1,
+      fors: card ? [...card.querySelectorAll('.cite-for')].map(x => x.textContent) : [] };
+  });
+  ok(r.n === 2 && r.claims[1] === 'Costs fell over the year.', 'the second claim is kept, the repeat is not', r.claims);
+  ok(r.at[0] && r.at[0].from === 0 && r.at[1] && r.at[1].from === 18 && r.at[1].to === 43, 'each with where it sits in the answer', r.at);
+  ok(r.quotes === 1 && r.fors.length === 2 && /Costs fell/.test(r.fors[1]), 'drawn as one passage supporting both claims', r);
+}
+
 section('An answer that used no sources has no box');
 {
   const n = await page.evaluate(() => { setMsgs([{ r: 'u', c: 'hi' }, { r: 'a', c: 'Hello!' }]); renderChatMsgs(); return document.querySelectorAll('#cm .cite-box').length; });

@@ -10730,7 +10730,7 @@ async function _callAITurn(msgs, _opts) {
           }
           if(evt.type==='content_block_stop' && _citeBlocks[evt.index] && _citeBlocks[evt.index].cites.length){
             const b=_citeBlocks[evt.index];
-            _collectCites(_cites, b.cites, fullText.slice(b.start));
+            _collectCites(_cites, b.cites, fullText.slice(b.start), { from: b.start, to: fullText.length });
             b.cites=[];
           }
           // capture the query text as it streams, to show what's being searched
@@ -11997,13 +11997,20 @@ function _renderResearch(msgs, streamIdx, state){
    sentence of the answer that passage supports. Closed by default under the
    answer, with the sites named on the summary line. */
 const CITES_MAX = 30;
-function _collectCites(list, cites, claim){
+/* EVERY CLAIM KEEPS ITS LINK (Build 21 audit AMV21-75). Two claims resting
+   on the same passage were collapsed into the first, so the second asserted
+   fact had no traceable support. A source and its passage are one card; each
+   claim on it is its own edge - deduplicated by url, passage AND claim - and
+   carries where it sits in the answer (`at`: from..to characters), saved
+   with that answer. */
+function _collectCites(list, cites, claim, span){
   const c0 = String(claim || '').replace(/[*_`#>]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 240);
+  const at = span && isFinite(span.from) && isFinite(span.to) ? { from: span.from | 0, to: span.to | 0 } : null;
   for(const c of cites){
     if(!c || !c.url || list.length >= CITES_MAX) continue;
     const quote = String(c.cited_text || '').replace(/\s+/g, ' ').trim().slice(0, 300);
-    if(list.some(x => x.url === c.url && x.quote === quote)) continue;
-    list.push({ url: String(c.url).slice(0, 2000), title: String(c.title || '').slice(0, 160), quote, claim: c0 });
+    if(list.some(x => x.url === c.url && x.quote === quote && x.claim === c0)) continue;
+    list.push(Object.assign({ url: String(c.url).slice(0, 2000), title: String(c.title || '').slice(0, 160), quote, claim: c0 }, at ? { at } : {}));
   }
 }
 function _citesHTML(m){
@@ -12017,7 +12024,7 @@ function _citesHTML(m){
   return '<details class="cite-box"><summary>' + escH(T('Sources')) + ' · ' + by.size + ' <span class="cite-hosts">' + escH(named) + '</span></summary><ol class="cite-list">'
     + [...by.entries()].map(([url, cs]) => '<li class="cite-card"><a class="cite-t" href="' + escH(safeUrl(url)) + '" target="_blank" rel="noopener noreferrer">'
       + escH(cs[0].title || host(url)) + '</a> <span class="cite-host">' + escH(host(url)) + '</span>'
-      + cs.map(c => (c.quote ? '<blockquote class="cite-q">“' + escH(c.quote) + '”</blockquote>' : '')
+      + cs.map((c, k) => ((c.quote && !cs.slice(0, k).some(p => p.quote === c.quote)) ? '<blockquote class="cite-q">“' + escH(c.quote) + '”</blockquote>' : '')
         + (c.claim ? '<div class="cite-for">' + escH(T('Supports:')) + ' ' + escH(c.claim) + '</div>' : '')).join('')
       + '</li>').join('') + '</ol></details>';
 }
