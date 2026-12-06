@@ -5066,6 +5066,16 @@ function _tallyShardOf(who) {
   return (h >>> 0) % TALLY_SHARDS;
 }
 async function _tallyAdd(env, name, who, amount, ttlMs) {
+  /* A month figure goes where the month figures are read (Build 21 audit
+     AMV21-05). Spend booked by speech, web work, texts and indexing
+     (_recordSpend) still wrote costtotal and featcost the old way, one
+     counter each - and from December the reader no longer looked there, so
+     the owner's cost and every margin built on it came out short. */
+  const month = ECON_RE.test(name) && (String(name).match(/\d{4}-\d{2}/) || [])[0];
+  if (month) return _econAddTo(env, month, who, [[name, amount]]);
+  return _tallyAddOne(env, name, who, amount, ttlMs);
+}
+function _tallyAddOne(env, name, who, amount, ttlMs) {
   return counter(env, name + ':s' + _tallyShardOf(who), ttlMs ? { op: 'incr', amount, ttlMs } : { op: 'incr', amount });
 }
 /* GOOD AND BAD OUTCOMES, per kind of work, per month (Nov 1 audit
@@ -5099,51 +5109,128 @@ const ECON_RE = /^(costtotal|featcost|outcome|cachesave|ttfb|ttfbsum|ttfbn):/;
 const ECON_TTL_MS = 86400000 * 400;
 function _econName(month, shard){ return 'econ:' + month + ':s' + shard; }
 async function _econAdd(env, who, entries) {
+  return _econAddTo(env, monthKey(), who, entries);
+}
+async function _econAddTo(env, month, who, entries) {
   const list = (entries || []).filter(e => e && e[0] && Number.isFinite(+e[1]) && +e[1] !== 0);
   if (!list.length) return;
-  const month = monthKey();
   let r = null;
   try { r = await counter(env, _econName(month, _tallyShardOf(who)), { op: 'tallyMany', fields: Object.fromEntries(list.map(e => [e[0], +e[1]])), ttlMs: ECON_TTL_MS }); }
   catch (e) { r = null; }
   /* No object that knows the op (no binding, or the KV fallback): the same
-     numbers, one call each, as before. Nothing is lost either way. */
+     numbers, one call each, as before - and the month is marked, so the
+     reader knows to look there too. Nothing is lost either way. */
+  /* This server's own snapshot is out of date the moment it writes. */
+  _econSnaps.delete(month);
   if (r && r.many === true) return;
-  for (const [n, v] of list) await _tallyAdd(env, n, who, +v, ECON_TTL_MS);
+  await _econMarkLegacy(env, month);
+  for (const [n, v] of list) await _tallyAddOne(env, n, who, +v, ECON_TTL_MS);
+}
+/* WHERE A MONTH'S FIGURES MAY ALSO BE (AMV21-05). Up to and including the
+   month this changed (December 2026), costtotal and featcost were written
+   one counter each by _recordSpend, so those months are always read both
+   ways. After it, the old place holds something only when the field write
+   could not be made - and that writer marks the month, here in memory and in
+   KV, so the reader adds them in without paying 17 calls a figure for every
+   month that never needed it. Each write lands in exactly one place, so
+   reading both never counts anything twice. */
+const ECON_SINCE = '2026-12';
+const _econLegacyMarked = new Set();
+async function _econMarkLegacy(env, month) {
+  if (_econLegacyMarked.has(month)) return;
+  _econLegacyMarked.add(month);
+  try { if (env.AMV_KV) await env.AMV_KV.put('econlegacy:' + month, '1', { expirationTtl: Math.floor(ECON_TTL_MS / 1000) }); }
+  catch (e) { audit(env, 'econ_legacy_mark_failed', { month, error: String((e && e.message) || e).slice(0, 160) }); }
+}
+const _econLegacySeen = new Map();
+async function _econHasLegacy(env, month) {
+  if (month <= ECON_SINCE || _econLegacyMarked.has(month)) return true;
+  const hit = _econLegacySeen.get(month);
+  if (hit && Date.now() - hit.at < ECON_SNAP_MS) return hit.yes;
+  let yes = false;
+  /* Not knowing is not "no": an unanswered KV read looks in the old place
+     too, which costs calls and never loses money from the total. */
+  try { yes = !!(env.AMV_KV && await env.AMV_KV.get('econlegacy:' + month)); } catch (e) { yes = true; }
+  _econLegacySeen.set(month, { at: Date.now(), yes });
+  if (_econLegacySeen.size > 12) _econLegacySeen.delete(_econLegacySeen.keys().next().value);
+  return yes;
 }
 /* A MONTH'S FIGURES ARE SIXTEEN CALLS, NOT SIXTEEN PER FIGURE. Reading them
    field by field cost 33 object calls a figure, and the hourly objective check
    reads about forty figures - over a thousand calls in one cron run, which
    took the local runtime down and would have run into the platform's per-run
    call limit (Nov 2). Each shard's whole field map comes back in one call and
-   is reused for half a minute. */
+   is reused for half a minute.
+
+   AND IT SAYS WHEN IT IS NOT ALL OF THEM (AMV21-06). A shard that did not
+   answer used to become an empty map, summed in and reused for thirty
+   seconds - a lower cost or a better objective, with nothing to say so. Now
+   the snapshot carries how many shards answered and when; only a complete
+   one is kept for reuse, and the last complete one is held so a partial read
+   can be shown beside the total it is missing from. */
 const ECON_SNAP_MS = 30000;
 const _econSnaps = new Map();
-async function _econMonth(env, month) {
+const _econLastFull = new Map();
+function _econSnapshot(env, month) {
   const hit = _econSnaps.get(month);
   if (hit && hit.env === env && Date.now() - hit.at < ECON_SNAP_MS) return hit.p;
   const p = Promise.all(Array.from({ length: TALLY_SHARDS }, (_, k) =>
-    counter(env, _econName(month, k), { op: 'tallyFields' }).then(r => (r && r.fields) || {}).catch(() => ({}))))
-    .then(maps => { const sum = {}; for (const m of maps) for (const [k, v] of Object.entries(m)) sum[k] = (sum[k] || 0) + (+v || 0); return sum; });
+    counter(env, _econName(month, k), { op: 'tallyFields' })
+      .then(r => (r && r.fields && typeof r.fields === 'object' && !Array.isArray(r.fields)) ? r.fields : null)
+      .catch(() => null)))
+    .then(maps => {
+      const sum = {}; let answered = 0;
+      for (const m of maps) { if (!m) continue; answered++; for (const [k, v] of Object.entries(m)) sum[k] = (sum[k] || 0) + (+v || 0); }
+      const snap = { sum, answered, of: TALLY_SHARDS, complete: answered === TALLY_SHARDS, at: Date.now() };
+      if (snap.complete) _econLastFull.set(month, snap);
+      else _econSnaps.delete(month);
+      if (_econLastFull.size > 6) _econLastFull.delete(_econLastFull.keys().next().value);
+      return snap;
+    });
   _econSnaps.set(month, { env, at: Date.now(), p });
   if (_econSnaps.size > 4) _econSnaps.delete(_econSnaps.keys().next().value);
   return p;
 }
-/* Figures written before they became fields (the per-figure counters) are
-   still added in, for the month the switch happened in only - 17 calls a
-   figure - and never by the cron (opt.legacy === false). From December there
-   is nothing left to add. */
-const ECON_SINCE = '2026-11';
-async function _tallyGet(env, name, opt) {
+/* The plain map, for the callers that only want a number (mau). */
+async function _econMonth(env, month) { return (await _econSnapshot(env, month)).sum; }
+/* One figure, with whether every place it lives answered. `opt.legacy ===
+   false` (the cron) never pays for the old place - and says so when that
+   month has one. `opt.track`, when given, collects the gaps of every read
+   made with it, so a screen built from many figures can say it is partial. */
+async function _tallyRead(env, name, opt) {
   const month = ECON_RE.test(name) && (String(name).match(/\d{4}-\d{2}/) || [])[0];
-  let sum = 0;
-  if (!month || (month <= ECON_SINCE && !(opt && opt.legacy === false))) {
+  let sum = 0, complete = true, missing = 0, skipped = false;
+  const legacy = !month || await _econHasLegacy(env, month);
+  if (legacy && month && opt && opt.legacy === false) { skipped = true; complete = false; }
+  else if (legacy) {
     const names = [name];
     for (let k = 0; k < TALLY_SHARDS; k++) names.push(name + ':s' + k);
-    const vals = await Promise.all(names.map(n => counter(env, n, { op: 'get' }).then(r => +(r && r.value) || 0).catch(() => 0)));
-    sum += vals.reduce((a, b) => a + b, 0);
+    const vals = await Promise.all(names.map(n => counter(env, n, { op: 'get' })
+      .then(r => (r && !r.unavailable && Number.isFinite(+r.value)) ? +r.value : null).catch(() => null)));
+    for (const v of vals) { if (v === null) { missing++; complete = false; } else sum += v; }
   }
-  if (month) sum += +((await _econMonth(env, month))[name]) || 0;
-  return sum;
+  let at = Date.now();
+  if (month) {
+    const snap = await _econSnapshot(env, month);
+    sum += +snap.sum[name] || 0;
+    at = snap.at;
+    if (!snap.complete) { complete = false; missing += snap.of - snap.answered; }
+  }
+  const out = { value: sum, complete, missing, at };
+  if (skipped) out.skippedOld = true;
+  if (!complete && month && _econLastFull.has(month)) {
+    const full = _econLastFull.get(month);
+    out.lastComplete = { value: +full.sum[name] || 0, at: full.at };
+  }
+  if (opt && opt.track && !complete) {
+    opt.track.partial = true;
+    opt.track.missing = (opt.track.missing || 0) + missing;
+    (opt.track.names || (opt.track.names = [])).push(String(name).slice(0, 80));
+  }
+  return out;
+}
+async function _tallyGet(env, name, opt) {
+  return (await _tallyRead(env, name, opt)).value;
 }
 /* ONE OBJECT FOR THE WHOLE DEPLOYMENT, SO A "NO" IS REMEMBERED. The budget
    is one counter a day for everybody - 150 writes - and once it is spent every
@@ -38856,17 +38943,19 @@ async function _sloReport(env, month, opt) {
    the owner with the runbook to open. */
 async function runSloCheck(env) {
   const month = monthKey();
-  const slo = await _sloReport(env, month, { legacy: false });
+  const track = {};
+  const slo = await _sloReport(env, month, { legacy: false, track });
   let told = 0;
   for (const o of slo) {
     if (o.status !== 'broken') continue;
     const flag = 'slo:' + o.id + ':' + todayKey();
     if (await env.AMV_KV.get(flag)) continue;
     await env.AMV_KV.put(flag, '1', { expirationTtl: 2 * 86400 });
-    await notify(env, 'Objective broken: ' + o.what + ' - ' + o.actualPct + '% this month against ' + o.objective + '%, ' + o.budgetUsedPct + '% of the error budget spent. See docs/INCIDENT-RUNBOOK.md, "An objective is broken".');
+    await notify(env, 'Objective broken: ' + o.what + ' - ' + o.actualPct + '% this month against ' + o.objective + '%, ' + o.budgetUsedPct + '% of the error budget spent. See docs/INCIDENT-RUNBOOK.md, "An objective is broken".' +
+      (track.partial ? ' Some counters did not answer this read, so these figures are partial.' : ''));
     told++;
   }
-  return { checked: slo.length, told };
+  return { checked: slo.length, told, partial: !!track.partial };
 }
 async function adminStats(request, env) {
   /* AMV-052: through the SAME gate as every other admin route. This was a bare
@@ -38946,15 +39035,19 @@ async function adminStats(request, env) {
   // Where the money went this month, and what caching saved.
   const features = ['chat', 'crew', 'build', 'code', 'voice', 'automation', 'background', 'agent', 'api', 'batch', 'other', 'sms', 'widget'];
   const featureCost = {};
+  /* Whether every place these figures live answered (AMV21-06): collected by
+     every read below and said in the response, so a store fault reads as
+     "partial", not as a cheaper month. */
+  const econTrack = {};
   for (const feat of features) {
-    const v = await _tallyGet(env, `featcost:${feat}:${month}`);
+    const v = await _tallyGet(env, `featcost:${feat}:${month}`, { track: econTrack });
     if (v > 0) featureCost[feat] = +v.toFixed(2);
   }
-  const cacheSaved = +(await _tallyGet(env, `cachesave:${month}`)).toFixed(2);
+  const cacheSaved = +(await _tallyGet(env, `cachesave:${month}`, { track: econTrack })).toFixed(2);
   /* Cost per GOOD outcome, by kind of work (Nov 1 audit USAGE-005): an answer
      delivered whole, a background or agent run that produced its result in
      the form promised, an action AMV read back as done. */
-  const outcomes = await _outcomes(env, month).catch(() => ({}));
+  const outcomes = await _outcomes(env, month, { track: econTrack }).catch(() => ({}));
   try { const a = await _actOutcomes(env, month); outcomes.actions = { runs: a.verified + a.unchecked + a.not_confirmed + a.unverifiable + a.failed, good: a.verified, goodPct: a.verifiedRatePct, costUSD: 0, costPerGoodUSD: null }; } catch (e) {}
 
   // top spenders (who costs us most this month) - abuse / margin watch
@@ -38970,8 +39063,8 @@ async function adminStats(request, env) {
      are what tell you whether it is one bad engine or all of them. */
   const speed = await (async () => {
     /* Read together, not one after another: each is a sum of shares. */
-    const [sum, n] = await Promise.all([_tallyGet(env, `ttfbsum:${month}`), _tallyGet(env, `ttfbn:${month}`)]);
-    const buckets = await _ttfbBuckets(env, month);
+    const [sum, n] = await Promise.all([_tallyGet(env, `ttfbsum:${month}`, { track: econTrack }), _tallyGet(env, `ttfbn:${month}`, { track: econTrack })]);
+    const buckets = await _ttfbBuckets(env, month, { track: econTrack });
     const fast = buckets.p500 + buckets.p1000;
     const pc = _ttfbPercentiles(buckets);
     return { samples: n, avgFirstTokenMs: n ? Math.round(sum / n) : null, buckets,
@@ -38990,7 +39083,7 @@ async function adminStats(request, env) {
     if (plan === 'team' || plan === 'custom') continue;
     popMrr += _planPriceUSD(plan) * n;
   }
-  const totalCost0 = await _tallyGet(env, `costtotal:${month}`);
+  const totalCost0 = await _tallyGet(env, `costtotal:${month}`, { track: econTrack });
 
   if (truncated) {
     // The scan is a sample; take population and revenue from the counters.
@@ -39053,7 +39146,12 @@ async function adminStats(request, env) {
     appRequests,
     spend: { today: +gSpend.toFixed(2), cap: gCap, pctOfCap: +(gSpend / gCap * 100).toFixed(1), killed },
     outcomes,
-    slo: await _sloReport(env, month).catch(() => []),
+    slo: await _sloReport(env, month, { track: econTrack }).catch(() => []),
+    /* Whether the month's figures above are all of them. */
+    figures: econTrack.partial
+      ? { complete: false, missing: econTrack.missing || 0, readAt: Date.now(),
+          note: 'Some of the counters these figures are summed from did not answer, so cost, outcomes and speed may be low. Reload to read them again.' }
+      : { complete: true, readAt: Date.now() },
     users: { total: truncated ? popTotal : users.length, paying, byPlan: plans,
              conversionPct, conversionBasis, accounts: countedAccounts, activeToday },
     /* Say plainly whether the per-account lists below are everything or a

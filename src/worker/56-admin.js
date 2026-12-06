@@ -452,17 +452,19 @@ async function _sloReport(env, month, opt) {
    the owner with the runbook to open. */
 async function runSloCheck(env) {
   const month = monthKey();
-  const slo = await _sloReport(env, month, { legacy: false });
+  const track = {};
+  const slo = await _sloReport(env, month, { legacy: false, track });
   let told = 0;
   for (const o of slo) {
     if (o.status !== 'broken') continue;
     const flag = 'slo:' + o.id + ':' + todayKey();
     if (await env.AMV_KV.get(flag)) continue;
     await env.AMV_KV.put(flag, '1', { expirationTtl: 2 * 86400 });
-    await notify(env, 'Objective broken: ' + o.what + ' - ' + o.actualPct + '% this month against ' + o.objective + '%, ' + o.budgetUsedPct + '% of the error budget spent. See docs/INCIDENT-RUNBOOK.md, "An objective is broken".');
+    await notify(env, 'Objective broken: ' + o.what + ' - ' + o.actualPct + '% this month against ' + o.objective + '%, ' + o.budgetUsedPct + '% of the error budget spent. See docs/INCIDENT-RUNBOOK.md, "An objective is broken".' +
+      (track.partial ? ' Some counters did not answer this read, so these figures are partial.' : ''));
     told++;
   }
-  return { checked: slo.length, told };
+  return { checked: slo.length, told, partial: !!track.partial };
 }
 async function adminStats(request, env) {
   /* AMV-052: through the SAME gate as every other admin route. This was a bare
@@ -542,15 +544,19 @@ async function adminStats(request, env) {
   // Where the money went this month, and what caching saved.
   const features = ['chat', 'crew', 'build', 'code', 'voice', 'automation', 'background', 'agent', 'api', 'batch', 'other', 'sms', 'widget'];
   const featureCost = {};
+  /* Whether every place these figures live answered (AMV21-06): collected by
+     every read below and said in the response, so a store fault reads as
+     "partial", not as a cheaper month. */
+  const econTrack = {};
   for (const feat of features) {
-    const v = await _tallyGet(env, `featcost:${feat}:${month}`);
+    const v = await _tallyGet(env, `featcost:${feat}:${month}`, { track: econTrack });
     if (v > 0) featureCost[feat] = +v.toFixed(2);
   }
-  const cacheSaved = +(await _tallyGet(env, `cachesave:${month}`)).toFixed(2);
+  const cacheSaved = +(await _tallyGet(env, `cachesave:${month}`, { track: econTrack })).toFixed(2);
   /* Cost per GOOD outcome, by kind of work (Nov 1 audit USAGE-005): an answer
      delivered whole, a background or agent run that produced its result in
      the form promised, an action AMV read back as done. */
-  const outcomes = await _outcomes(env, month).catch(() => ({}));
+  const outcomes = await _outcomes(env, month, { track: econTrack }).catch(() => ({}));
   try { const a = await _actOutcomes(env, month); outcomes.actions = { runs: a.verified + a.unchecked + a.not_confirmed + a.unverifiable + a.failed, good: a.verified, goodPct: a.verifiedRatePct, costUSD: 0, costPerGoodUSD: null }; } catch (e) {}
 
   // top spenders (who costs us most this month) - abuse / margin watch
@@ -566,8 +572,8 @@ async function adminStats(request, env) {
      are what tell you whether it is one bad engine or all of them. */
   const speed = await (async () => {
     /* Read together, not one after another: each is a sum of shares. */
-    const [sum, n] = await Promise.all([_tallyGet(env, `ttfbsum:${month}`), _tallyGet(env, `ttfbn:${month}`)]);
-    const buckets = await _ttfbBuckets(env, month);
+    const [sum, n] = await Promise.all([_tallyGet(env, `ttfbsum:${month}`, { track: econTrack }), _tallyGet(env, `ttfbn:${month}`, { track: econTrack })]);
+    const buckets = await _ttfbBuckets(env, month, { track: econTrack });
     const fast = buckets.p500 + buckets.p1000;
     const pc = _ttfbPercentiles(buckets);
     return { samples: n, avgFirstTokenMs: n ? Math.round(sum / n) : null, buckets,
@@ -586,7 +592,7 @@ async function adminStats(request, env) {
     if (plan === 'team' || plan === 'custom') continue;
     popMrr += _planPriceUSD(plan) * n;
   }
-  const totalCost0 = await _tallyGet(env, `costtotal:${month}`);
+  const totalCost0 = await _tallyGet(env, `costtotal:${month}`, { track: econTrack });
 
   if (truncated) {
     // The scan is a sample; take population and revenue from the counters.
@@ -649,7 +655,12 @@ async function adminStats(request, env) {
     appRequests,
     spend: { today: +gSpend.toFixed(2), cap: gCap, pctOfCap: +(gSpend / gCap * 100).toFixed(1), killed },
     outcomes,
-    slo: await _sloReport(env, month).catch(() => []),
+    slo: await _sloReport(env, month, { track: econTrack }).catch(() => []),
+    /* Whether the month's figures above are all of them. */
+    figures: econTrack.partial
+      ? { complete: false, missing: econTrack.missing || 0, readAt: Date.now(),
+          note: 'Some of the counters these figures are summed from did not answer, so cost, outcomes and speed may be low. Reload to read them again.' }
+      : { complete: true, readAt: Date.now() },
     users: { total: truncated ? popTotal : users.length, paying, byPlan: plans,
              conversionPct, conversionBasis, accounts: countedAccounts, activeToday },
     /* Say plainly whether the per-account lists below are everything or a

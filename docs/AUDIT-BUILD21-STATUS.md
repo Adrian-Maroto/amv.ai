@@ -11,7 +11,7 @@ byte-identical to the supplied Build21-source except docs/COVERAGE.md.
 - Working revision: the latest commit on the review branch.
 - Next action: AMV21-48 onward (Main Chat), then the original-audit findings 01-34.
 - Gate note: new dependency advisories (ws, terser) appeared after 5265c30; fixed by pinning forward (package.json //overrides-2026-12).
-- Gate note: four Worker suites fail in December on main too - that is AMV21-31 (date-dependent fixtures) over AMV21-05/06 (December cost readers). Being fixed next.
+- Gate note: the four Worker suites that failed in December (AMV21-31) pass again after the AMV21-05/06 fix.
 
 ## Findings
 
@@ -21,8 +21,8 @@ byte-identical to the supplied Build21-source except docs/COVERAGE.md.
 | AMV21-02 | P1 | Account security | A cleanup failure can leave the password changed and old sessions unreconciled | Partly fixed | same suite: tidying the link away can no longer skip signing other sessions out (it runs first; the delete is guarded); a storage outage during cleanup still returns done with sessions revoked. Open: if the revocation store itself is down, there is no durable retry - the reply says so and an alert fires, as before |
 | AMV21-03 | P1 | Data privacy | The localization fallback can send handoff content to the model | Open |  |
 | AMV21-04 | P1 | Data privacy | Crew queue logging writes the account email directly | Open |  |
-| AMV21-05 | P1 | Financial reporting | December owner totals omit expenses from several working features | Open |  |
-| AMV21-06 | P1 | Operations and accounting | Incomplete counter reads can appear as complete financial and reliability data | Open |  |
+| AMV21-05 | P1 | Financial reporting | December owner totals omit expenses from several working features | Fixed and verified | `_tallyAdd` sends month figures to the field store (`_econAddTo`). A failed field write falls back to the old counters AND marks the month (`econlegacy:<month>`, memory + KV), so the reader adds them. Months up to 2026-12 are always read both ways. Each write lands in one place, so nothing is counted twice, and existing December counters are read where they are (no migration). `tests/worker/every-month-counts-every-cost` (19): $1.25 reads back in Nov and Dec, old+new add once, January via `_recordSpend`, fallback month. Old code: 7 fail. |
+| AMV21-06 | P1 | Operations and accounting | Incomplete counter reads can appear as complete financial and reliability data | Fixed and verified | `_tallyRead` returns `{value, complete, missing, at, lastComplete}`. An unanswered shard or old counter counts as missing, not zero; only complete snapshots are reused; the last complete one is kept. Owner stats carry `figures.complete/missing`; the hourly objective check says when its read was partial. Same suite: 1 of 16 down gives partial, missing 1, and the last complete total; the next read after recovery is whole. |
 | AMV21-07 | P1 | Release engineering | An unrecognized deployment-status object permits a full release | Open |  |
 | AMV21-08 | P1 | Release engineering | A readiness response can lose its capability report and still pass | Open |  |
 | AMV21-09 | P1 | Provider spend | An empty localization response can keep scheduling paid calls | Open |  |
@@ -47,7 +47,7 @@ byte-identical to the supplied Build21-source except docs/COVERAGE.md.
 | AMV21-28 | P3 | Design | Crew’s introductory heading is left-aligned above a centered composer | Open |  |
 | AMV21-29 | P3 | Handoff interface | Handoff excerpts truncate escaped markup instead of the original text | Open |  |
 | AMV21-30 | P3 | Security operations | The shipped build has no published security contact | Open |  |
-| AMV21-31 | P2 | Observability tests | Four operational suites lose eleven passing assertions after the November cutover | Open |  |
+| AMV21-31 | P2 | Observability tests | Four operational suites lose eleven passing assertions after the November cutover | Fixed and verified | The cause was AMV21-05 in the product, not only the fixtures. All four pass on today's December clock (20/20, 12/12, 7/7, 48/48). The new suite writes its months out (2026-11, 2026-12, 2027-01..04), so it does not depend on the calendar. |
 | AMV21-32 | P3 | Tasks interface | A late exception can paint an error for a country the person has left | Open |  |
 | AMV21-33 | P3 | Localization | Eight published language packs omit the same 14 interface strings | Open |  |
 | AMV21-34 | P2 | Responsive layout | The incoming Handoff action row spills past a 320-pixel viewport | Open |  |
