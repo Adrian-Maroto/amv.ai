@@ -40,6 +40,20 @@ section('A note\'s preview is cut on its own text, never on escaped markup (AMV2
   ok(!r.lone, 'and no emoji is split in half');
 }
 
+section('An incoming handoff\'s buttons fit a 320-pixel screen (AMV21-34)');
+{
+  await page.setViewportSize({ width: 320, height: 640 });
+  const r = await page.evaluate(async () => {
+    store('amv_handoffs_in', [{ id: 'ho-w', title: 'Finish the quarterly report introduction', context: 'The draft is below.', from: 'teammate.with.a.long.address@example.com', when: 'now', status: 'open' }]);
+    setTab('chat'); setTab('handoff'); await new Promise(x => setTimeout(x, 500));
+    const acts = [...document.querySelectorAll('.ho-act')];
+    const over = acts.flatMap(a => [...a.querySelectorAll('button')]).filter(b => b.getBoundingClientRect().right > innerWidth + 1).map(b => b.textContent.trim());
+    return { rows: acts.length, over, scroll: document.documentElement.scrollWidth > innerWidth };
+  });
+  ok(r.rows > 0 && r.over.length === 0 && !r.scroll, 'every button stays on the screen, and nothing scrolls sideways', r);
+  await page.setViewportSize({ width: 1280, height: 800 });
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('handoff-fields-carry-their-labels') > 0) process.exitCode = 1;

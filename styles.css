@@ -18515,3 +18515,9 @@ input{text-overflow:ellipsis}
    a control: no ring on it (it cannot be tabbed to, tabindex=-1). Every real
    control keeps its focus-visible ring. */
 :is(h1,h2,h3)[tabindex="-1"]:focus,:is(h1,h2,h3)[tabindex="-1"]:focus-visible{outline:none!important;box-shadow:none!important}
+
+/* LAYER A439 - Handoff's action row wraps instead of spilling past a
+   320-pixel screen (Build 21 audit AMV21-34). */
+.ho-act{flex-wrap:wrap;min-width:0}
+.ho-act > .btn{max-width:100%;white-space:normal;text-align:center}
+.ho-card{min-width:0}

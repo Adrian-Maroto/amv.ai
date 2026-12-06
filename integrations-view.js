@@ -553,6 +553,9 @@ async function _tkLoad(cc, key){
     }
     _tkPaint();
   }catch(e){
+    /* A failure for a country somebody has already left paints nothing
+       (Build 21 audit AMV21-32), the same rule as the answer above. */
+    if(key !== _tkCc) return;
     _tkAnswered = key; try{ _tkPaint(); }catch(_){}
     const sub = $('tk2-sub'); if(sub){ sub.hidden = false; sub.textContent = T('The tasks could not load. Check your connection and try again.'); }
   }

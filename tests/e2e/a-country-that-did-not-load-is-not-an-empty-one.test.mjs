@@ -81,6 +81,25 @@ section('Crew says it too');
   ok(/does not have a list of jobs written for/.test(r.text), 'Crew: no list for this country yet, everything else below', r.text);
 }
 
+section('A late failure for a country somebody left paints nothing (AMV21-32)');
+{
+  const r = await page.evaluate(async () => {
+    const real = window.ccTasks;
+    /* Building Japan's list throws, 1.2 s late; by then the person is in Spain. */
+    window.ccTasks = (d) => { if (d && /JP/.test(JSON.stringify(Object.keys(d)).slice(0, 0) + (d.cc || d.country || ''))) throw new Error('boom'); return real(d); };
+    const realLoad = window.ccLoad;
+    window.ccLoad = async (cc) => { if (String(cc).toUpperCase() === 'JP') { await new Promise(x => setTimeout(x, 1200)); throw new Error('late failure'); } return realLoad(cc); };
+    try {
+      _cwSetCountry('JP'); setTab('tasks'); await new Promise(x => setTimeout(x, 150));
+      _cwSetCountry('ES'); renderTasksView(); await new Promise(x => setTimeout(x, 2200));
+    } finally { window.ccTasks = real; window.ccLoad = realLoad; }
+    const sub = document.getElementById('tk2-sub');
+    return { h: (document.querySelector('.tk2-h h1') || {}).textContent || '', err: sub && !sub.hidden ? sub.textContent : '', rows: document.querySelectorAll('#tk2-body .tk-row').length };
+  });
+  ok(/Spain/.test(r.h) && r.rows > 0, 'Spain\'s tasks are on screen', r);
+  ok(!/could not load/.test(r.err), 'and Japan\'s late failure did not paint an error over them', r.err);
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('a-country-that-did-not-load-is-not-an-empty-one') > 0) process.exitCode = 1;

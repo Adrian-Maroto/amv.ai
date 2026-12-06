@@ -11702,5 +11702,43 @@
   "it": "Ferma e apri",
   "ko": "중지하고 열기",
   "ta": "நிறுத்தித் திற"
+ },
+ "Open & continue": {
+  "es": "Abrir y continuar",
+  "zh": "打开并继续",
+  "hi": "खोलें और जारी रखें",
+  "ar": "افتح وتابع",
+  "pt": "Abrir e continuar",
+  "fr": "Ouvrir et continuer",
+  "de": "Öffnen und weitermachen",
+  "ja": "開いて続ける",
+  "ru": "Открыть и продолжить",
+  "id": "Buka & lanjutkan",
+  "bn": "খুলুন ও চালিয়ে যান",
+  "ur": "کھولیں اور جاری رکھیں",
+  "tr": "Aç ve devam et",
+  "vi": "Mở và tiếp tục",
+  "it": "Apri e continua",
+  "ko": "열고 계속하기",
+  "ta": "திறந்து தொடரவும்"
+ },
+ "Mark done": {
+  "es": "Marcar como hecho",
+  "zh": "标记为完成",
+  "hi": "पूरा चिह्नित करें",
+  "ar": "وضع علامة تم",
+  "pt": "Marcar como concluído",
+  "fr": "Marquer comme terminé",
+  "de": "Als erledigt markieren",
+  "ja": "完了にする",
+  "ru": "Отметить выполненным",
+  "id": "Tandai selesai",
+  "bn": "সম্পন্ন চিহ্নিত করুন",
+  "ur": "مکمل نشان زد کریں",
+  "tr": "Tamamlandı olarak işaretle",
+  "vi": "Đánh dấu hoàn tất",
+  "it": "Segna come fatto",
+  "ko": "완료로 표시",
+  "ta": "முடிந்ததாகக் குறி"
  }
 }

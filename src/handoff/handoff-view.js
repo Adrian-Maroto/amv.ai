@@ -61,7 +61,7 @@ function renderHandoffView(){
   const out=_hoOut(), inb=_hoIn();
   const card=(h,dir)=>`<div class="ho-card">
       <div class="ho-h">
-        <span class="ho-dir ${dir}">${dir==='in'?'Incoming':'Sent'}</span>
+        <span class="ho-dir ${dir}">${escH(T(dir==='in'?'Incoming':'Sent'))}</span>
         <span class="ho-to">${dir==='in'?(escH(T('from'))+' <span data-no-i18n>'+(h.from?escH(h.from):escH(T('someone')))+'</span>'):(escH(T('to'))+' <span data-no-i18n>'+escH(h.to)+'</span>')}</span>
         <span class="ho-when" data-no-i18n>${escH(h.when||'')}</span>
       </div>
@@ -70,7 +70,7 @@ function renderHandoffView(){
       <div class="ho-ctx" data-no-i18n>${escH(_hoExcerpt(h.context))}</div>
       <div class="ho-act">
         ${dir==='in'
-          ? `<button class="btn bp" data-dact="hoOpen" data-darg="${escH(h.id)}">${h.item?escH(T(_HO_OPEN[h.item.kind]||'Open')):'Open & continue'}</button><button class="btn bs" data-dact="hoDone" data-darg="${escH(h.id)}">Mark done</button>`
+          ? `<button class="btn bp" data-dact="hoOpen" data-darg="${escH(h.id)}">${h.item?escH(T(_HO_OPEN[h.item.kind]||'Open')):escH(T('Open & continue'))}</button><button class="btn bs" data-dact="hoDone" data-darg="${escH(h.id)}">${escH(T('Mark done'))}</button>`
           : (h.item?`<button class="btn bs" data-dact="hoOpen" data-darg="${escH(h.id)}">${escH(T(_HO_OPEN[h.item.kind]||'Open'))}</button>`:'')+
             `<span class="ho-status ho-status-${escH(h.status||'waiting')}">${escH(_HO_STATUS[h.status]||_HO_STATUS.waiting)}</span>`+
             (_HO_UNSENT.indexOf(h.status)>=0
