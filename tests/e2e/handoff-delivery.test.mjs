@@ -97,6 +97,28 @@ section('When it really is delivered, it says so');
   ok(r.said.some(m => /sent to mate@x\.com/i.test(m)), 'and the sender is told', r.said);
 }
 
+section('Send again carries the same key as the first try, so the server can tell it is one handoff (AMV21-92)');
+{
+  await fill('mate@x.com');
+  const r = await page.evaluate(async () => {
+    const realToast = window.toast; window.toast = () => {};
+    const realBase = AMV_API.base, realTok = AMV_API.token, realFetch = AMV_API._fetch;
+    const keys = [];
+    AMV_API.base = 'https://amv-stub.workers.dev'; AMV_API.token = 't';
+    /* The first try's answer is lost on the way back. */
+    AMV_API._fetch = async (path, opts) => { keys.push(JSON.parse((opts && opts.body) || '{}').key); throw new Error('connection reset'); };
+    await hoSend();
+    const rec = (load('amv_handoffs_out') || [])[0];
+    AMV_API._fetch = async (path, opts) => { keys.push(JSON.parse((opts && opts.body) || '{}').key); return { ok: true, json: async () => ({ ok: true, id: 'hserver1', duplicate: true }) }; };
+    await hoResend(rec.id);
+    AMV_API.base = realBase; AMV_API.token = realTok; AMV_API._fetch = realFetch; window.toast = realToast;
+    const after = (load('amv_handoffs_out') || [])[0];
+    return { keys, status: after.status, id: after.id };
+  });
+  ok(r.keys.length === 2 && r.keys[0] && r.keys[0] === r.keys[1] && /^[A-Za-z0-9_-]{6,64}$/.test(r.keys[0]), 'both tries carry one key', r.keys);
+  ok(r.status === 'waiting' && r.id === 'hserver1', 'and the card is linked to the handoff the server kept', r);
+}
+
 section('A sync does not quietly delete what was never delivered');
 {
   const r = await page.evaluate(async () => {

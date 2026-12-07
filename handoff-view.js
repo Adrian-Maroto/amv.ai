@@ -353,7 +353,9 @@ async function _hoDeliver(rec){
   const work = rec.work ? _hoWorkData(rec.work) : null;
   if(rec.work && !work) return { status:'failed', error:'The attached work is no longer on this device.' };
   try{
-    const d = await AMV_API.createHandoff({ title:rec.title, context:rec.context, to:rec.to,
+    /* The same key on every try of this send, so a retry after a lost answer
+       is the same handoff on the server, never a second one (AMV21-92). */
+    const d = await AMV_API.createHandoff({ title:rec.title, context:rec.context, to:rec.to, key: rec.key || String(rec.id).replace(/[^A-Za-z0-9_-]/g,'').slice(0,64),
       ...(work ? { item:{ kind:rec.work.kind, title:rec.work.title, data:work } } : {}) });
     /* Your own copy is now linked to the shared one: what they do comes back
        to it, and what you do goes to them. */
@@ -371,7 +373,8 @@ async function hoSend(){
   if(!t||!t.trim()){ toast('Add a title for the handoff','error'); return; }
   if(!to||!to.trim()){ toast('Who are you handing off to?','error'); return; }
   const work=S._hoPulled||null;
-  const rec={ id:'h'+Date.now(), title:t.trim(), context:(ctx||'').trim(), to:to.trim(),
+  const _k='h'+Date.now().toString(36)+_rid(8);
+  const rec={ id:_k, key:_k, title:t.trim(), context:(ctx||'').trim(), to:to.trim(),
     from:(S.user&&S.user.email)||'you', when:new Date().toLocaleDateString(), status:'sending',
     ...(work ? { work:{ kind:work.kind, ref:work.ref, title:work.title }, item:{ kind:work.kind, title:work.title } } : {}) };
   if(work){ const mf=_hoManifestFor(work, to); if(mf) rec.manifest=mf; }
@@ -418,7 +421,10 @@ async function hoResend(id){
   const rec=_hoOut().find(x=>x.id===id); if(!rec) return;
   _hoSetStatus(id,'sending'); renderHandoffView();
   const r=await _hoDeliver(rec);
-  _hoSetStatus(id, r.status); renderHandoffView();
+  _hoSetStatus(id, r.status);
+  /* Linked to the server's copy once it arrives, as a first send is. */
+  if(r.id){ const o=_hoOut(); const x=o.find(y=>y.id===id); if(x){ x.id=r.id; _hoSaveOut(o); } }
+  renderHandoffView();
   if(r.status==='waiting') toast('Handoff sent to '+rec.to,'success');
   else if(r.code==='needs_service') toast('Still not connected to the AMV backend, so nothing was sent.','info',5000);
   else toast((r.error?r.error+' ':'')+'Still not delivered.','error',5000);
