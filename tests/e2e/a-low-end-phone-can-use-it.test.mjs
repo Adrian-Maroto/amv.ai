@@ -82,7 +82,7 @@ await page.addInitScript(() => {
 await page.addInitScript(() => {
   window.__lcp = 0; window.__ev = [];
   try { new PerformanceObserver(l => { for (const e of l.getEntries()) window.__lcp = Math.round(e.startTime); }).observe({ type: 'largest-contentful-paint', buffered: true }); } catch (e) {}
-  try { new PerformanceObserver(l => { for (const e of l.getEntries()) window.__ev.push({ n: e.name, d: Math.round(e.duration) }); }).observe({ type: 'event', durationThreshold: 16, buffered: true }); } catch (e) {}
+  try { new PerformanceObserver(l => { for (const e of l.getEntries()) window.__ev.push({ n: e.name, d: Math.round(e.duration), i: e.interactionId || 0 }); }).observe({ type: 'event', durationThreshold: 16, buffered: true }); } catch (e) {}
 });
 
 const got = {};
@@ -106,10 +106,18 @@ section('It answers a tap and a keystroke');
   await box.tap({ timeout: 30000 }).catch(() => {});
   await page.keyboard.type('What is the weather like in Lisbon this weekend', { delay: 60 });
   await page.waitForTimeout(800);
-  const ev = await page.evaluate(() => window.__ev.slice());
+  /* Only events that are part of an interaction (a tap, a click, a key) -
+     the ones with an interactionId, which is exactly the set INP is computed
+     from. Pointer hovers (pointerover/enter) are Event Timing entries too but
+     have no interactionId and are not interactions; a newer browser began
+     reporting a 776ms hover on a throttled CPU and failed this check for
+     something INP never counts. An interaction faster than the observer's
+     16ms threshold is not recorded at all, which is a pass, not a gap. */
+  const all = await page.evaluate(() => window.__ev.slice());
+  const ev = all.filter(e => e.i > 0);
   got.input = ev.length ? Math.max(...ev.map(e => e.d)) : 0;
   got.inputWorst = ev.sort((a, b) => b.d - a.d).slice(0, 3);
-  ok(true, 'events observed while typing', ev.length);
+  ok(true, 'interactions observed while typing (of all events)', ev.length + ' of ' + all.length);
   ok(got.input < B.input, `the slowest input waits under ${B.input}ms (Event Timing, what INP reports)`, got.input + 'ms ' + JSON.stringify(got.inputWorst));
 }
 

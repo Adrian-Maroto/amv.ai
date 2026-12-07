@@ -48,7 +48,11 @@ section('One-time codes have no favourite numbers');
   const _sixDigitCode = new Function('_randBelow', functionSource(be, '_sixDigitCode') + '; return _sixDigitCode;')(_randBelow);
   let okRange = true; const seen = new Set();
   for (let i = 0; i < 2000; i++) { const c = _sixDigitCode(); if (!/^[1-9]\d{5}$/.test(c)) okRange = false; seen.add(c); }
-  ok(okRange && seen.size > 1990, 'six digits, never starting with 0, and no repeats to speak of in 2,000 draws', seen.size);
+  /* 2,000 draws from 900,000 values repeat about 2.2 times by chance (the
+     birthday bound); 10 or more happens about once in 20,000 runs, and once
+     did in CI. 25 is beyond chance (Poisson tail ~1e-17) and still far below
+     what any broken generator produces. */
+  ok(okRange && seen.size >= 1975, 'six digits, never starting with 0, and no repeats beyond chance in 2,000 draws', seen.size);
   const counts = [0, 0, 0]; for (let i = 0; i < 30000; i++) counts[_randBelow(3)]++;
   ok(counts.every(n => n > 9400 && n < 10600), 'and draws below n are even across every value', counts);
   ok(!/% 900000/.test(be) && !/x % ALPHA\.length/.test(be), 'no code is drawn with a bare modulo any more', true);
