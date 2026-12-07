@@ -22,7 +22,7 @@ const __dir = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dir, '..', '..');
 mkdirSync(join(__dir, '.build'), { recursive: true });
 const harness = join(__dir, '.build', 'retention.harness.mjs');
-writeFileSync(harness, readFileSync(join(ROOT, 'amv-backend.js'), 'utf8') + '\nexport { DB, runRetentionSweep };\n');
+writeFileSync(harness, readFileSync(join(ROOT, 'amv-backend.js'), 'utf8') + '\nexport { DB, runRetentionSweep, _retentionDefer };\n');
 const W = await import(harness + '?t=' + Date.now());
 globalThis.fetch = async () => new Response('{}', { status: 200 });
 
@@ -227,6 +227,54 @@ section('The team pass judges a member by the team record it just read (AMV21-13
   let r;
   try { r = await W.runRetentionSweep(env, day); } finally { env.AMV_KV.get = realGet; }
   ok(ids(stored('cy@example.com').convs) === 'c-2', 'a failing membership lookup does not matter: the team\'s 30 days apply', [r, ids(stored('cy@example.com').convs)]);
+}
+
+section('A read or write that throws defers the account; it never reads as nothing to remove (AMV21-12)');
+{
+  const day = now + 80 * DAY;
+  plant('di@example.com', { _rev: 90, convs: [conv('d-old', 200), conv('d-new', 1)] });
+  const realGet = W.DB.get;
+  W.DB.get = async (e, kind, id, ...rest) => (kind === 'data' && id === 'di@example.com') ? Promise.reject(new Error('KV GET failed: 503')) : realGet.call(W.DB, e, kind, id, ...rest);
+  let r;
+  try { r = await W.runRetentionSweep(env, day); } finally { W.DB.get = realGet; }
+  ok(r.done === false && r.deferred >= 1 && ids(stored('di@example.com').convs) === 'd-new,d-old', 'an unreadable record is deferred, untouched', r);
+  const realPut = W.DB.putIfRev;
+  W.DB.putIfRev = async (e, kind, id, ...rest) => (kind === 'data' && id === 'di@example.com') ? Promise.reject(new Error('KV PUT failed: 503')) : realPut.call(W.DB, e, kind, id, ...rest);
+  try { r = await W.runRetentionSweep(env, day); } finally { W.DB.putIfRev = realPut; }
+  ok(r.done === false && r.deferred >= 1, 'a write that throws is deferred too, not counted as done', r);
+  r = await W.runRetentionSweep(env, day);
+  ok(r.done === true && ids(stored('di@example.com').convs) === 'd-new', 'and the next slice trims it', [r, ids(stored('di@example.com').convs)]);
+}
+
+section('A team member deferred in the team pass is retried under the team rule it was read with (AMV21-13)');
+{
+  const day = now + 100 * DAY;
+  plant('cy@example.com', { _rev: 9, convs: [conv('c2-60', 60), conv('c2-1', 1)] });
+  const realPut = W.DB.putIfRev, realGet = env.AMV_KV.get;
+  /* The membership index cannot be read either: the member is handled with the team's rule. */
+  env.AMV_KV.get = async (k) => { if (k === 'retainidx:cy@example.com' || k === 'userteam:cy@example.com') throw new Error('KV GET failed: 503'); return realGet(k); };
+  W.DB.putIfRev = async (e, kind, id, ...rest) => (kind === 'data' && id === 'cy@example.com') ? { ok: false, conflict: true } : realPut.call(W.DB, e, kind, id, ...rest);
+  let r;
+  try { r = await W.runRetentionSweep(env, day); } finally { W.DB.putIfRev = realPut; }
+  const st = JSON.parse(m.get('retainrun:' + new Date(day).toISOString().slice(0, 10)));
+  ok(r.done === false && st.retry.some(x => x.e === 'cy@example.com' && x.t === 30), 'the deferral carries the team period it was judged by', st.retry);
+  /* Still no membership lookup: the retry works from the stored period alone. */
+  try { r = await W.runRetentionSweep(env, day); } finally { env.AMV_KV.get = realGet; }
+  ok(r.done === true && ids(stored('cy@example.com').convs) === 'c2-1', 'the retry applies the team\'s 30 days with no second lookup', [r, ids(stored('cy@example.com').convs)]);
+}
+
+section('A stored sweep state without a retry list, and a retry list that is full');
+{
+  const day = now + 120 * DAY, key = 'retainrun:' + new Date(day).toISOString().slice(0, 10);
+  m.set(key, JSON.stringify({ people: null, teams: null, done: false, trimmed: 0, accounts: 0 }));
+  const r = await W.runRetentionSweep(env, day);
+  ok(r.ran === true && r.done === true && r.deferred === 0, 'an older state with no retry list still runs to the end', r);
+  const st = { retry: [] };
+  W._retentionDefer(st, 'a@example.com', { teamDays: 30 }); W._retentionDefer(st, 'a@example.com', null);
+  ok(st.retry.length === 1 && st.retry[0].t === 30, 'an account is listed once', st.retry);
+  st.retry = Array.from({ length: 2000 }, (_, i) => ({ e: 'x' + i }));
+  W._retentionDefer(st, 'late@example.com', null);
+  ok(st.retry.length === 2000 && st.overflow === 1, 'past the cap it is counted as overflow, never grown without bound', [st.retry.length, st.overflow]);
 }
 
 report();

@@ -160,9 +160,6 @@ async function batchResults(request, env) {
   return new Response(lines.join('\n') + (lines.length ? '\n' : ''), { status: 200, headers: { 'Content-Type': 'application/x-ndjson; charset=utf-8' } });
 }
 
-/* An answer, read off the stream aiProxy returned: the same message shape a
-   non-streamed reply would have had. */
-function _sseMessage(text, engine) { return _sseRead(text, engine).message; }
 /* THE PROVIDER'S LAST WORD ON WHAT A TURN USED (Build 21 audit AMV21-136).
    Input was read only from the opening frame and output only from the delta,
    so an engine that reports its counts at the end - a partner engine - came

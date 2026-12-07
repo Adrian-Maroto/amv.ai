@@ -114,7 +114,10 @@ const linkBody = fnBody('linkInvite');
 ok(linkBody.includes('api.resend.com'), 'the slice actually reaches the send itself', linkBody.length);
 ok(/to:\[owner\]/.test(linkBody), 'the confirmation email is addressed to the OWNER');
 ok(!/to:\[user\.email\]/.test(linkBody), 'never to the person requesting access');
-ok(/crypto\.getRandomValues/.test(linkBody), 'the code uses a real CSPRNG, not Math.random');
+/* The code is drawn by _randBelow (unbiased rejection sampling over
+   crypto.getRandomValues) since the code-scanner round; follow it there. */
+ok(/crypto\.getRandomValues/.test(linkBody) || (/_randBelow\(/.test(linkBody) && /function _randBelow\(n\) \{[^}]*crypto\.getRandomValues/.test(src)), 'the code uses a real CSPRNG, not Math.random');
+ok(!/Math\.random/.test(linkBody), 'and Math.random is nowhere in it');
 ok(/expiresAt/.test(linkBody), 'and it expires');
 
 report();
