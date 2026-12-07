@@ -299,7 +299,7 @@ function _docxCell(tc){
     else if(c.localName === 'tbl'){ bits.push(_docxTable(c).replace(/\n/g, ' ')); }
     else if(c.localName === 'sdt'){ bits.push(_docxCell(_xKid(c, 'sdtContent') || c)); }
   }
-  return bits.join(' ').replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ');
+  return bits.join(' ').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ');
 }
 function _docxTable(tbl){
   const rows = _xKids(tbl, 'tr').map(tr => _xKids(tr, 'tc').map(_docxCell));

@@ -219,7 +219,10 @@ section('The code is unguessable, not merely random-looking');
   ok(!/Math\.random/.test(gen), 'the verification code does not come from Math.random', true);
   ok(/_sixDigitCode\(\)/.test(gen), 'it comes from the same source the reset codes use', true);
   const six = codeOnly(functionBody(src, '_sixDigitCode') || '');
-  ok(/crypto\.getRandomValues/.test(six), 'and that source is the cryptographic one', true);
+  /* Drawn through _randBelow (no modulo bias, PR #14), which is where the
+     cryptographic call now is. */
+  const below = codeOnly(functionBody(src, '_randBelow') || '');
+  ok(/_randBelow\(900000\)/.test(six) && /crypto\.getRandomValues/.test(below) && !/Math\.random/.test(below), 'and that source is the cryptographic one', true);
 
   const env = mkEnv();
   const seen = new Set();

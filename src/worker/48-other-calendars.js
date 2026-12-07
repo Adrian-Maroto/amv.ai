@@ -66,7 +66,7 @@ function _icsUnfold(text) {
 }
 function _icsValue(v) {
   return String(v || '').replace(/\\n/gi, ' ').replace(/\\,/g, ',')
-                        .replace(/\;/g, ';').replace(/\\\\/g, '\\').trim();
+                        .replace(/\\;/g, ';').replace(/\\\\/g, '\\').trim();
 }
 /* ICS times come as 20260115T090000Z, as a floating local time, or as a bare
    date for an all-day event. Anything unparseable returns null and the event

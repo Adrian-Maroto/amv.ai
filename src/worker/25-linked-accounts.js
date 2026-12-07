@@ -280,7 +280,7 @@ async function linkInvite(request, env){
   if(blocked) return blocked;
 
   // the code is generated HERE and stored server-side - the requester never sees it
-  const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+  const code = String(100000 + _randBelow(900000));
   /* The id is made here. A caller-chosen one let two invitations share a key,
      the second overwriting the first. */
   const rec = { id:'fi_' + crypto.randomUUID().replace(/-/g,'').slice(0, 20), grantee:user.email, owner, scopes,

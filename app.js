@@ -14367,7 +14367,7 @@ function _docxCell(tc){
     else if(c.localName === 'tbl'){ bits.push(_docxTable(c).replace(/\n/g, ' ')); }
     else if(c.localName === 'sdt'){ bits.push(_docxCell(_xKid(c, 'sdtContent') || c)); }
   }
-  return bits.join(' ').replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ');
+  return bits.join(' ').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ');
 }
 function _docxTable(tbl){
   const rows = _xKids(tbl, 'tr').map(tr => _xKids(tr, 'tc').map(_docxCell));
@@ -39342,7 +39342,9 @@ try{ window._labAsk=_labAsk; }catch(e){}
 
 function _labStat(t,cls){ const s=$('lab-out-stat'); if(s){ s.textContent=t||''; s.className=cls||''; } }
 function _labBusy(b){ _LAB.busy=b; ['lab-run','lab-debug','lab-agents'].forEach(id=>{const el=$(id); if(el) el.disabled=b;}); }
-function _esc(s){ return (s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+/* Quotes too: this is used inside attributes (data-fd-name="..."), where an
+   unescaped " ends the attribute and starts markup of the text's choosing. */
+function _esc(s){ return (s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 
 async function _labRun(){
   if(_LAB.busy) return; _labBusy(true);
@@ -39634,7 +39636,7 @@ async function _taskRun(mode){
     $('tp-status').style.display='none';
     $('tp-result').innerHTML=(typeof md==='function'?md(out):escH(out));
     let acts='<button class="btn" id="tp-again">New task</button><button class="btn" id="tp-save">Save to a chat</button>';
-    if(repeat!=='none'){ _scheduleTask({mode, detail, repeat, fileName:_PENDING_FILE?_PENDING_FILE.name:null}); acts='<span class="tp-sched">✓ Scheduled '+repeat+'</span>'+acts; }
+    if(repeat!=='none'){ _scheduleTask({mode, detail, repeat, fileName:_PENDING_FILE?_PENDING_FILE.name:null}); acts='<span class="tp-sched">✓ Scheduled '+escH(repeat)+'</span>'+acts; }
     $('tp-actions').innerHTML=acts;
     on($('tp-again'),'click',()=>openTaskPanel(mode));
     on($('tp-save'),'click',()=>{ try{ S.cur=null; setMsgs([{r:'u',c:detail},{r:'a',c:out,model:S.model,ts:Date.now()}]); closeTaskPanel(); setTab('chat'); toast('Saved','success'); }catch(e){} });
@@ -45478,7 +45480,11 @@ function _nextTierModel(task){
    placeholder; it matched redactions, hashes and ordinary content. */
 const _Q_PLACEHOLDER = /(lorem ipsum|\bTODO\b|\bFIXME\b|\[insert[^\]]*\]|\[your [^\]]*\]|\[[a-z ]{2,20}here\]|<placeholder>|\bTBD\b)/i;
 const _Q_REFUSAL = /\b(I(?:'m| am) (?:sorry|unable|not able)|I cannot (?:help|assist|do that)|As an AI(?: language)? model)\b/i;
-const _Q_HEDGE_ONLY = /^(?:\s*(?:it depends|there are many|that varies)[^.]*\.\s*)+$/i;
+/* Every sentence a hedge, and nothing else. Checked sentence by sentence:
+   the single pattern it replaced backtracked exponentially on a long run of
+   "it depends." with no match at the end, which could freeze the tab. */
+const _Q_HEDGE_ONLY = { test(t){ const s = String(t || '').trim(); if(!s || !s.endsWith('.')) return false;
+  return s.slice(0, -1).split('.').every(x => /^\s*(?:it depends|there are many|that varies)/i.test(x)); } };
 
 function qBad(text, opts){
   const o = opts || {};

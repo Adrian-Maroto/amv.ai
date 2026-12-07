@@ -25,7 +25,7 @@ for (const f of files) {
     for (const part of m[1].split(',')) { const n = part.trim().split(/\s+as\s+/).pop(); if (n) names.add(n); }
   for (const m of src.matchAll(/import\s+([A-Za-z_$][\w$]*)\s*(?:,|from)/g)) names.add(m[1]);
   for (const n of names) {
-    const re = new RegExp('(?:\\b(?:const|let|var)\\s+|\\bfunction\\s+)' + n.replace(/\$/g, '\\$') + '\\b');
+    const re = new RegExp('(?:\\b(?:const|let|var)\\s+|\\bfunction\\s+)' + n.replace(/[\\$]/g, '\\$&') + '\\b');
     if (re.test(src)) hidden.push(f + ': ' + n);
   }
 }

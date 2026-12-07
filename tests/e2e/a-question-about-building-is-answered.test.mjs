@@ -49,7 +49,7 @@ async function ask(text) {
     const c = S.convs.find(x => x.id === id);
     const said = (c.msgs || []).map(m => m.r + ':' + (typeof m.c === 'string' ? m.c : '')).join(' | ');
     const req = window.__bodies.slice(before).find(b => b.tools.length);
-    return { tab: S.tab, said, asked: !!(req && req.messages.includes(t.replace(/"/g, '\\"').slice(0, 20))), tools: req ? req.tools : [], auto: window.__auto };
+    return { tab: S.tab, said, asked: !!(req && req.messages.includes(t.replace(/\\/g, '\\\\').replace(/"/g, '\\"').slice(0, 20))), tools: req ? req.tools : [], auto: window.__auto };
   }, text);
 }
 

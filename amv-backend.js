@@ -10118,7 +10118,7 @@ function _pageText(html){
   return String(html || '').slice(0, 1000000)
     .replace(/<(script|style|noscript|template)[^>]*>[\s\S]*?<\/\1>/gi, ' ')
     .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/&quot;/gi, '"').replace(/&#0?39;|&apos;/gi, "'").replace(/&lt;/gi, '<').replace(/&gt;/gi, '>')
+    .replace(/&nbsp;/gi, ' ').replace(/&quot;/gi, '"').replace(/&#0?39;|&apos;/gi, "'").replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&amp;/gi, '&')
     .replace(/\s+/g, ' ').trim();
 }
 /* Look at the page once. Which watched words are on it now, against which
@@ -17355,7 +17355,7 @@ async function linkInvite(request, env){
   if(blocked) return blocked;
 
   // the code is generated HERE and stored server-side - the requester never sees it
-  const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+  const code = String(100000 + _randBelow(900000));
   /* The id is made here. A caller-chosen one let two invitations share a key,
      the second overwriting the first. */
   const rec = { id:'fi_' + crypto.randomUUID().replace(/-/g,'').slice(0, 20), grantee:user.email, owner, scopes,
@@ -20397,10 +20397,16 @@ const RESET_RL_MAX        = 5;         // reset codes per email...
 const RESET_RL_WINDOW_MS  = 60 * 60e3; // ...per hour
 const RESET_CODE_ATTEMPTS = 5;         // wrong guesses before the code dies
 
+/* A random whole number below n, with every value equally likely. A plain
+   `random % n` favours the low values whenever n does not divide 2^32 -
+   slightly, but a one-time code is the one number that should have no
+   favourites. Values in the uneven top slice are drawn again. */
+function _randBelow(n) {
+  const lim = Math.floor(4294967296 / n) * n, a = new Uint32Array(1);
+  for (;;) { crypto.getRandomValues(a); if (a[0] < lim) return a[0] % n; }
+}
 function _sixDigitCode() {
-  const a = new Uint32Array(1);
-  crypto.getRandomValues(a);
-  return String(100000 + (a[0] % 900000));
+  return String(100000 + _randBelow(900000));
 }
 
 /* STEP 1 - send the code. */
@@ -34108,7 +34114,7 @@ function _icsUnfold(text) {
 }
 function _icsValue(v) {
   return String(v || '').replace(/\\n/gi, ' ').replace(/\\,/g, ',')
-                        .replace(/\;/g, ';').replace(/\\\\/g, '\\').trim();
+                        .replace(/\\;/g, ';').replace(/\\\\/g, '\\').trim();
 }
 /* ICS times come as 20260115T090000Z, as a floating local time, or as a bare
    date for an all-day event. Anything unparseable returns null and the event
@@ -52672,8 +52678,7 @@ async function adminInvitesCreate(request, env){
   const ALPHA = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
   const codes = [];
   for(let i = 0; i < count; i++){
-    const b = crypto.getRandomValues(new Uint8Array(9));
-    const code = 'B' + [...b].map(x => ALPHA[x % ALPHA.length]).join('');
+    const code = 'B' + Array.from({ length: 9 }, () => ALPHA[_randBelow(ALPHA.length)]).join('');
     await env.AMV_KV.put('betainv:' + code, JSON.stringify({ uses, at: Date.now(), exp }));
     codes.push(code);
   }
