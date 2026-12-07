@@ -83,6 +83,35 @@ section('A finished answer shows the picture each cited page chose, fetched thro
   ok(r.left === 0, 'a card whose picture does not arrive is removed, not left as an empty frame', r.left);
 }
 
+section('One picture missing: the source keeps its name and its link (eval CHAT-E26)');
+{
+  /* One preview arrives (a real 1x1 PNG), one does not, and no site icon
+     arrives at all. */
+  const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNkYAAAAAYAAjCB0C8AAAAASUVORK5CYII=', 'base64');
+  await page.route('**/api-e26/v1/source-preview?*', r => /good\.example\.com/.test(decodeURIComponent(r.request().url()))
+    ? r.fulfill({ status: 200, contentType: 'image/png', body: PNG }) : r.fulfill({ status: 404, body: '' }));
+  await page.route('**/api-e26/v1/site-icon?*', r => r.fulfill({ status: 404, body: '' }));
+  const r = await page.evaluate(async () => {
+    const was = AMV_API.base; AMV_API.base = location.origin + '/api-e26';
+    const st = { searches: 1, trail: [], cited: new Set(['https://good.example.com/a', 'https://gone.example.com/b']), sources: new Map([
+      ['https://good.example.com/a', { url: 'https://good.example.com/a', title: 'Good page' }],
+      ['https://gone.example.com/b', { url: 'https://gone.example.com/b', title: 'Page whose picture fails' }]]) };
+    const d = document.createElement('div'); d.innerHTML = _buildResearchPanel(st, true); document.body.appendChild(d);
+    for (let i = 0; i < 60 && d.querySelectorAll('.rsrc-card').length > 1; i++) await new Promise(res => setTimeout(res, 100));
+    await new Promise(res => setTimeout(res, 300));
+    const cards = [...d.querySelectorAll('.rsrc-card')].map(a => ({ href: a.getAttribute('href'), alt: a.querySelector('img').getAttribute('alt'), text: a.textContent }));
+    const chips = [...d.querySelectorAll('.rsrc-chip')].map(a => ({ href: a.getAttribute('href'), text: a.textContent.trim(), letter: (a.querySelector('.rsrc-fav') || {}).textContent || '' }));
+    d.remove(); AMV_API.base = was;
+    return { cards, chips };
+  });
+  ok(r.cards.length === 1 && r.cards[0].href === 'https://good.example.com/a', 'the picture that arrived keeps its card; the one that failed is gone', r.cards);
+  ok(r.cards.length === 1 && /Good page/.test(r.cards[0].text) && /good\.example\.com/.test(r.cards[0].text) && r.cards[0].alt === '',
+     'the card names its page and site in words; the picture is the page’s own, not presented as something else', r.cards);
+  const gone = r.chips.find(c => c.href === 'https://gone.example.com/b');
+  ok(gone && /gone\.example\.com/.test(gone.text), 'the source whose picture failed is still listed, with its address and link', r.chips);
+  ok(r.chips.length === 2 && r.chips.every(c => /^[A-Z]/.test(c.letter)), 'with no site icons at all, each source shows its initial instead', r.chips);
+}
+
 ok(app.errors.length === 0, 'no JavaScript errors', app.errors.slice(0, 3));
 await app.close();
 if (report('a-source-says-what-kind-of-site-it-is') > 0) process.exitCode = 1;

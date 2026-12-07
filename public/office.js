@@ -98,13 +98,15 @@ function _mdBlocks(md){
    snake_case name or an underlined phrase was bold in one and literal in the
    other. Both now read asterisks only. */
 function _mdRuns(s){
-  const runs = [], re = /(\*\*\*[^*]+\*\*\*|\*\*[^*]+\*\*|\*[^*\s][^*\n]*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g;
+  /* ==text== is a highlight, read the same way as the chat (CHAT-E13). */
+  const runs = [], re = /((?<![\w=])==[^\s=](?:[^=\n]{0,400}?[^\s=])?==(?![\w=])|\*\*\*[^*]+\*\*\*|\*\*[^*]+\*\*|\*[^*\s][^*\n]*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g;
   let last = 0, m;
   s = String(s || '');
   while((m = re.exec(s))){
     if(m.index > last) runs.push({ text: s.slice(last, m.index) });
     const t = m[0];
-    if(/^\*\*\*/.test(t)) runs.push({ text: t.slice(3, -3), b: true, i: true });
+    if(/^==/.test(t)){ for(const r of _mdRuns(t.slice(2, -2))) runs.push(Object.assign(r, { hl: true })); }
+    else if(/^\*\*\*/.test(t)) runs.push({ text: t.slice(3, -3), b: true, i: true });
     else if(/^\*\*/.test(t)) runs.push({ text: t.slice(2, -2), b: true });
     else if(t[0] === '`') runs.push({ text: t.slice(1, -1), code: true });
     else if(t[0] === '['){ const k = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(t); runs.push({ text: k[1] + ' (' + k[2] + ')' }); }
@@ -118,7 +120,7 @@ const _plain = s => _mdRuns(s).map(r => r.text).join('');
 
 /* ── Word ───────────────────────────────────────────────────────────────── */
 function _wRuns(s){
-  return _mdRuns(s).map(r => '<w:r>' + (r.b || r.i || r.code ? '<w:rPr>' + (r.b ? '<w:b/>' : '') + (r.i ? '<w:i/>' : '')
+  return _mdRuns(s).map(r => '<w:r>' + (r.b || r.i || r.code || r.hl ? '<w:rPr>' + (r.b ? '<w:b/>' : '') + (r.i ? '<w:i/>' : '') + (r.hl ? '<w:highlight w:val="yellow"/>' : '')
     + (r.code ? '<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/>' : '') + '</w:rPr>' : '') + '<w:t xml:space="preserve">' + _x(r.text) + '</w:t></w:r>').join('');
 }
 const _wP = (inner, style, extra) => '<w:p>' + (style || extra ? '<w:pPr>' + (style ? '<w:pStyle w:val="' + style + '"/>' : '') + (extra || '') + '</w:pPr>' : '') + inner + '</w:p>';

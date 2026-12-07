@@ -8239,6 +8239,7 @@ const SYS = [
   "- HEADINGS only when an answer is long enough to need navigation (roughly three or more distinct parts, or several hundred words). Use ## for main sections and ### for sub-sections; keep them short and specific (\"How the two differ\", not \"Overview\"). Never put a heading on a short answer, and never use # for anything but a document title the person asked for.",
   "- LISTS for things that really are lists: steps done in order (numbered), several parallel options or items (bullets), or a checklist. Each item is a complete thought - never a run of two-word fragments. One level of nesting at most. Do not turn an explanation into bullets.",
   "- BOLD sparingly: the bottom line, a key term the first time it matters, or a warning - a few times in an answer at most, a phrase rather than a whole sentence. A list item may start with a short bold label followed by its explanation.",
+  "- HIGHLIGHT with ==text== only when the person asks for something to be highlighted or marked (\"highlight the conclusion\") - exactly the passage they named, once. Never as decoration, and never in place of bold.",
   "- TABLES when comparing several things across the same attributes (three or more rows, or two or more attributes). Keep cells short.",
   "- CODE, commands, file names and exact values in `code`; programs in fenced blocks with the language named.",
   "- SPELLING AND GRAMMAR must be flawless: correct spelling, capitalization, punctuation and agreement in every sentence, in the language the person wrote in (and their regional spelling when it is clear). Names, titles, products and places are spelled exactly. Proofread before sending.",
@@ -9349,6 +9350,13 @@ function md(text) {  if(!text) return '';
   t = t.replace(/\*\*\*(.+?)\*\*\*/g,'<strong><em>$1</em></strong>');
   t = t.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
   t = t.replace(/\*([^*\n]+?)\*/g,'<em>$1</em>');
+  /* ONE MARKED PASSAGE (Main Chat eval CHAT-E13). "Highlight only the
+     conclusion" had nothing to land on: ==text== is a highlight, drawn as a
+     <mark> (announced as highlighted, and kept in the system's own colours
+     when forced colours are on) with an underline, so it is found without
+     colour. Only as a word of its own - a==b and x == y in prose stay as
+     written - and never inside code, which is held aside above. */
+  t = t.replace(/(^|[^\w=])==([^\s=](?:[^=\n]{0,400}?[^\s=])?)==(?![\w=])/gm, '$1<mark class="ans-hl">$2</mark>');
   t = t.replace(/^#### (.+)$/gm,'<h4>$1</h4>');
   t = t.replace(/^### (.+)$/gm,'<h3>$1</h3>');
   t = t.replace(/^## (.+)$/gm,'<h2>$1</h2>');

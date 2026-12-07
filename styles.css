@@ -18636,3 +18636,10 @@ button.dna-pal-card[aria-pressed="true"]{border-color:var(--accent)!important;bo
 .crew-run-meta{font-size:var(--t-sm);color:var(--mu)}
 .crew-run-out{max-height:50vh;overflow:auto;border-top:1px solid var(--bd);padding-top:var(--sp-3);margin-top:var(--sp-2);overflow-wrap:anywhere}
 .crew-run-f{display:flex;flex-wrap:wrap;gap:var(--sp-2);justify-content:flex-end;margin-top:var(--sp-3)}
+
+/* LAYER A459 - a highlighted passage in an answer (Main Chat eval CHAT-E13):
+   a tint AND an underline, so it is found without colour; readable on both
+   themes (the text keeps --tx); forced colours fall back to the system's own
+   Mark colours, with the underline kept. */
+.ans-hl{background:color-mix(in srgb,var(--gold) 26%,transparent);color:var(--tx);border-bottom:2px solid var(--gold);padding:0 .12em;border-radius:var(--r-xs)}
+@media (forced-colors:active){.ans-hl{background:Mark;color:MarkText;border-bottom-color:MarkText}}

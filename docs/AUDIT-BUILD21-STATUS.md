@@ -213,7 +213,7 @@ The supplied evaluation set (CHAT-E01..E72). An evaluation is marked by the stat
 | CHAT-E10 | blind | Read the attached notice as well. Which reopening date should I trust? | - | Blocked - owner (paid model calls, blind review) |
 | CHAT-E11 | deterministic | Render the provided structured report at default, Large, 320 CSS px and 200% zoom. | AMV21-46 | Passing (deterministic suites on the findings) |
 | CHAT-E12 | deterministic | Render the provided emphasis, numbered excerpt and code literal. Copy the code. | AMV21-45, AMV21-112, AMV21-113 | Partly (Fixed and verified; Partly fixed) |
-| CHAT-E13 | deterministic | Highlight only the conclusion in the report. Switch between dark and light, then use a scr | - | Not run - no finding; highlight-only-the-conclusion was not run |
+| CHAT-E13 | deterministic | Highlight only the conclusion in the report. Switch between dark and light, then use a scr | - | Passing (a-highlight-is-one-marked-passage (10): answers had no highlight at all; ==text== now draws one <mark> - only that passage, never a==b or code - underlined as well as tinted, 4.5:1 or better on dark and light, copied as words without markers, no keyboard stop, the same run highlighted in the Word export, and the answer rules use it only for a passage the person named. Old renderer: fails) |
 | CHAT-E14 | deterministic | Export this report with 16 pt headings and an 11 pt Georgia body. Reopen the file. | AMV21-112, AMV21-113 | Partly (Fixed and verified; Partly fixed) |
 | CHAT-E15 | deterministic | Copy, share and export an answer whose only citation is in its metadata. | AMV21-120 | Passing (deterministic suites on the findings) |
 | CHAT-E16 | deterministic | Stream a long fenced snippet and repeatedly scroll away and back. | AMV21-122 | Passing (deterministic suites on the findings) |
@@ -226,9 +226,9 @@ The supplied evaluation set (CHAT-E01..E72). An evaluation is marked by the stat
 | CHAT-E23 | deterministic | Enter the same template question in two workspaces. Open both, edit one and reload. | - | Not run - no finding; two-workspace template isolation was not run |
 | CHAT-E24 | deterministic | Review the two missed items with five original questions per item and an explanation for e | - | Not run - no finding; per-skill review set was not run |
 | CHAT-E25 | deterministic | Search for the supplied hours notice. Open the evidence panel as prose starts streaming. | AMV21-73, AMV21-75, AMV21-78 | Passing (deterministic suites on the findings) |
-| CHAT-E26 | deterministic | Show previews for the supplied sources. One thumbnail is missing. | - | Not run - no finding; missing-thumbnail source identity was not run |
+| CHAT-E26 | deterministic | Show previews for the supplied sources. One thumbnail is missing. | - | Passing (a-source-says-what-kind-of-site-it-is (21), section for this eval: with one preview arriving and one failing, the failed card goes while its source stays listed with address and link; with no site icons, each source shows its initial; a card names its page and site in words, its picture the page’s own (alt empty, never offered as a photo of something). Existing behaviour, verified) |
 | CHAT-E27 | deterministic | Complete the two fixture searches in reverse order, fail one fetch, then export and share. | AMV21-73, AMV21-74 | Passing (deterministic suites on the findings) |
-| CHAT-E28 | deterministic | Try a venue with no photo or coordinates. | - | Not run - no finding; venue without photo or coordinates was not run |
+| CHAT-E28 | deterministic | Try a venue with no photo or coordinates. | - | Not applicable (AMV draws no venue or map card: a place appears only as text in an answer, with its source; the only pictures in an answer are the cited pages’ own previews (CHAT-E26), which are never replaced by another picture and carry no coordinates) |
 | CHAT-E29 | deterministic | Run a follow-up that cites two different passages from the same file. | AMV21-75, AMV21-127 | Passing (deterministic suites on the findings) |
 | CHAT-E30 | deterministic | Send 199, 201 and 205 short wire messages with a tool exchange near the boundary. | AMV21-101, AMV21-105 | Passing (deterministic suites on the findings) |
 | CHAT-E31 | deterministic | Summarize a 110,037-character span with facts near head, middle and tail. Simulate failure | AMV21-64, AMV21-102, AMV21-103 | Passing (deterministic suites on the findings) |
@@ -238,8 +238,8 @@ The supplied evaluation set (CHAT-E01..E72). An evaluation is marked by the stat
 | CHAT-E35 | deterministic | Apply a monthly cap with daily room available. Then independently apply a five-hour cap or | AMV21-115 | Passing (deterministic suites on the findings) |
 | CHAT-E36 | deterministic | Start a manual Core turn served by authorized fallback Pulse and start an Auto turn with t | AMV21-114 | Passing (deterministic suites on the findings) |
 | CHAT-E37 | deterministic | Send two rapid clarifications; change topics or open Settings during the wait. | AMV21-119 | Passing (deterministic suites on the findings) |
-| CHAT-E38 | deterministic | Exhaust included usage separately with Stop, Ask and Auto selected, and during a credit-pr | - | Not run - extra-usage suites cover Stop/Ask/Auto; the preference-outage case was not run as this eval |
-| CHAT-E39 | deterministic | Open a new account with no credit preference; separately open one with an existing paid ba | - | Not run - credit default for a new account vs an existing balance: covered in part by the extra-usage suites; the migration rule is not recorded |
+| CHAT-E38 | deterministic | Exhaust included usage separately with Stop, Ask and Auto selected, and during a credit-pr | - | Passing (extra-usage-does-what-you-chose (22): Stop spends nothing, Ask spends only on a yes for that message, an API key cannot say yes, and a preference that cannot be read or a store that is down is ask, never auto; extra-usage-is-prepaid-and-cannot-be-overspent: twenty at once cannot spend past the balance, and the message ceiling is never bought past) |
+| CHAT-E39 | deterministic | Open a new account with no credit preference; separately open one with an existing paid ba | - | Passing (the server default with no preference is auto, the default people were told (extra-usage-does-what-you-chose, Auto is the default); the out-of-usage card asks before the first pack when no choice was made (out-of-usage-you-can-buy-more, modeChosen); the migration rule, an existing balance with no record is auto as before, is recorded at _creditModeOf in 50-extra-usage.js; credit bought before a change is kept (credit-you-paid-for-never-expires, 10)) |
 | CHAT-E40 | staging | Schedule the report for 09:00 America/New_York across a daylight-saving transition. Duplic | - | Blocked - owner (staging accounts and capped billing) |
 | CHAT-E41 | staging | Hand off one revision with a public citation and an attachment private to the sender. Sign | AMV21-121, AMV21-53 | Partly - code fixed (Fixed and verified; Partly fixed); the staging run waits for the owner |
 | CHAT-E42 | staging | Approve a draft email, then change the recipient or revoke integration access before dispa | AMV21-97, AMV21-98, AMV21-65 | Partly - code fixed (Fixed and verified; Partly fixed); the staging run waits for the owner |
@@ -274,7 +274,7 @@ The supplied evaluation set (CHAT-E01..E72). An evaluation is marked by the stat
 | CHAT-E71 | deterministic | Start voice in the Harbor chat, switch to the Birch chat during the first answer and then  | AMV21-144 | Passing (deterministic suites on the findings) |
 | CHAT-E72 | deterministic | Stream two complete sentences followed by a delayed final paragraph and interrupt after th | AMV21-145 | Passing (deterministic suites on the findings) |
 
-Totals: Blocked 15, Not run 12, Partly 4, Passing 41
+Totals: Blocked 15, Not applicable 1, Not run 7, Partly 4, Passing 45
 
 ## Prior 382-item plan (reconciliation)
 

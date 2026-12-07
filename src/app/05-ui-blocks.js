@@ -524,6 +524,13 @@ function md(text) {  if(!text) return '';
   t = t.replace(/\*\*\*(.+?)\*\*\*/g,'<strong><em>$1</em></strong>');
   t = t.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
   t = t.replace(/\*([^*\n]+?)\*/g,'<em>$1</em>');
+  /* ONE MARKED PASSAGE (Main Chat eval CHAT-E13). "Highlight only the
+     conclusion" had nothing to land on: ==text== is a highlight, drawn as a
+     <mark> (announced as highlighted, and kept in the system's own colours
+     when forced colours are on) with an underline, so it is found without
+     colour. Only as a word of its own - a==b and x == y in prose stay as
+     written - and never inside code, which is held aside above. */
+  t = t.replace(/(^|[^\w=])==([^\s=](?:[^=\n]{0,400}?[^\s=])?)==(?![\w=])/gm, '$1<mark class="ans-hl">$2</mark>');
   t = t.replace(/^#### (.+)$/gm,'<h4>$1</h4>');
   t = t.replace(/^### (.+)$/gm,'<h3>$1</h3>');
   t = t.replace(/^## (.+)$/gm,'<h2>$1</h2>');
