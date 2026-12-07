@@ -185,5 +185,27 @@ section('A result shows the part that matched, and where it is (AMV21-127)');
   ok(mine.every(x => typeof x.rev === 'string' && x.rev.length > 0), 'and the version of the file it was read from', mine.map(x => x.rev));
 }
 
+section('A corrected file the same length as the old one is its own file, everywhere (AMV21-67)');
+{
+  /* The page samples characters for its signature, so two versions of the
+     same length with one change inside share it. The server must not. */
+  const v1 = 'The lease rent is 900 euros a month, due on the first day.';
+  const v2 = 'The lease rent is 950 euros a month, due on the first day.';
+  const sig = 'text|lease-v.txt|' + v1.length;
+  ok(v1.length === v2.length && v1 !== v2, 'two versions, the same length, one change inside');
+  const a = await req(env, '/v1/library/put', { sig, kind: 'text', name: 'lease-v.txt', size: v1.length, body: v1 }, ana);
+  const b = await req(env, '/v1/library/put', { sig, kind: 'text', name: 'lease-v.txt', size: v2.length, body: v2 }, ana);
+  ok(a.status === 200 && b.status === 200 && a.d.file.id !== b.d.file.id && !b.d.existed, 'the corrected version is kept as a new file, not matched to the old one', [a.d.file && a.d.file.id, b.d.file && b.d.file.id, b.d.existed]);
+  const ga = await req(env, '/v1/library/get?id=' + a.d.file.id, undefined, ana);
+  const gb = await req(env, '/v1/library/get?id=' + b.d.file.id, undefined, ana);
+  ok(ga.d.body === v1 && gb.d.body === v2, 'and each downloads as exactly its own text', [ga.d.body, gb.d.body]);
+  const again = await req(env, '/v1/library/put', { sig, kind: 'text', name: 'lease-v.txt', size: v2.length, body: v2 }, ana);
+  ok(again.d.existed === true && again.d.file.id === b.d.file.id, 'an identical upload still finds the one already kept', again.d);
+  const found = await req(env, '/v1/library/search', { query: 'lease rent euros' }, ana);
+  const hits = (found.d.results || []).filter(x => x.name === 'lease-v.txt');
+  const byId = Object.fromEntries(hits.map(h => [h.id, h.full]));
+  ok(byId[a.d.file.id] === v1 && byId[b.d.file.id] === v2, 'and a search cites each version with its own words, by its own id', hits.map(h => [h.id, h.full]));
+}
+
 report();
 done();
