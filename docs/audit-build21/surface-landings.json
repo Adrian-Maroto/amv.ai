@@ -10,9 +10,10 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good evening, DeeGood evening, Dee",
-   "drew": 274,
-   "overlayOpen": false
+   "heading": "Good to see you, Dee.Good to see you, Dee.",
+   "drew": 282,
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/dashboard",
@@ -23,9 +24,10 @@
    "tab": "dashboard",
    "pane": "account",
    "dialog": false,
-   "heading": "Good evening, Dee",
+   "heading": "Good morning, Dee",
    "drew": 407,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/prompts",
@@ -38,7 +40,8 @@
    "dialog": false,
    "heading": "Prompt Library",
    "drew": 2717,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/workspaces",
@@ -51,7 +54,8 @@
    "dialog": true,
    "heading": "Account",
    "drew": 1981,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/memory",
@@ -64,7 +68,8 @@
    "dialog": false,
    "heading": "AI Memory",
    "drew": 947,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/team",
@@ -77,7 +82,8 @@
    "dialog": false,
    "heading": "AMV for your team",
    "drew": 2696,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/usage",
@@ -89,8 +95,9 @@
    "pane": "projects",
    "dialog": false,
    "heading": "What AMV has done for you",
-   "drew": 833,
-   "overlayOpen": false
+   "drew": 832,
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/billing",
@@ -103,7 +110,8 @@
    "dialog": false,
    "heading": "Billing",
    "drew": 580,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/upgrade",
@@ -116,7 +124,8 @@
    "dialog": false,
    "heading": "Pro",
    "drew": 830,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/spend",
@@ -129,7 +138,8 @@
    "dialog": false,
    "heading": "Spending",
    "drew": 930,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/plans",
@@ -142,7 +152,8 @@
    "dialog": false,
    "heading": "Upgrade your plan",
    "drew": 1911,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/settings",
@@ -155,7 +166,8 @@
    "dialog": true,
    "heading": "Account",
    "drew": 1981,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/help",
@@ -168,7 +180,8 @@
    "dialog": false,
    "heading": "How can we help?",
    "drew": 1896,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/apps",
@@ -181,7 +194,8 @@
    "dialog": false,
    "heading": "Integrations",
    "drew": 1299,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/tasks",
@@ -194,7 +208,8 @@
    "dialog": false,
    "heading": "For the United States",
    "drew": 2459,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/integrations",
@@ -207,7 +222,8 @@
    "dialog": false,
    "heading": "Integrations",
    "drew": 1299,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/extensions",
@@ -220,7 +236,8 @@
    "dialog": false,
    "heading": "Tell AMV what to do",
    "drew": 3453,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/crew",
@@ -233,7 +250,8 @@
    "dialog": false,
    "heading": "Tell AMV what to do",
    "drew": 3447,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/build",
@@ -246,7 +264,8 @@
    "dialog": false,
    "heading": "What should we create?",
    "drew": 305,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/studio",
@@ -259,7 +278,8 @@
    "dialog": false,
    "heading": "What should we design?",
    "drew": 430,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/dev",
@@ -272,7 +292,8 @@
    "dialog": false,
    "heading": "What should we create?",
    "drew": 309,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/lab",
@@ -285,7 +306,8 @@
    "dialog": false,
    "heading": "What code should we revise?",
    "drew": 461,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/handoff",
@@ -298,7 +320,8 @@
    "dialog": false,
    "heading": "Handoff",
    "drew": 853,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/market",
@@ -311,7 +334,8 @@
    "dialog": false,
    "heading": "For the United States",
    "drew": 2459,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/admin",
@@ -324,7 +348,8 @@
    "dialog": false,
    "heading": "Admin",
    "drew": 134,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/notfound",
@@ -337,7 +362,8 @@
    "dialog": false,
    "heading": "Page not found",
    "drew": 183,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/about",
@@ -350,7 +376,8 @@
    "dialog": true,
    "heading": "Account",
    "drew": 2158,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/account",
@@ -363,7 +390,8 @@
    "dialog": true,
    "heading": "Account",
    "drew": 1437,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/api",
@@ -376,7 +404,8 @@
    "dialog": true,
    "heading": "Connectors",
    "drew": 5499,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/apikeys",
@@ -389,7 +418,8 @@
    "dialog": true,
    "heading": "Account",
    "drew": 1437,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/appearance",
@@ -402,7 +432,8 @@
    "dialog": true,
    "heading": "Appearance",
    "drew": 1442,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/backend",
@@ -415,7 +446,8 @@
    "dialog": true,
    "heading": "Account",
    "drew": 1437,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/billing",
@@ -428,7 +460,8 @@
    "dialog": true,
    "heading": "Billing",
    "drew": 550,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/capabilities",
@@ -441,7 +474,8 @@
    "dialog": true,
    "heading": "Privacy",
    "drew": 1596,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/dashboard",
@@ -454,7 +488,8 @@
    "dialog": true,
    "heading": "Account",
    "drew": 1437,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/family",
@@ -467,7 +502,8 @@
    "dialog": true,
    "heading": "Family",
    "drew": 819,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/integrations",
@@ -480,7 +516,8 @@
    "dialog": true,
    "heading": "Connectors",
    "drew": 326,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/investing",
@@ -493,7 +530,8 @@
    "dialog": true,
    "heading": "Link a bank",
    "drew": 471,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "settings/invite",
@@ -506,7 +544,8 @@
    "dialog": true,
    "heading": "Account",
    "drew": 3006,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/language",
@@ -519,7 +558,8 @@
    "dialog": true,
    "heading": "Appearance",
    "drew": 1442,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/platform",
@@ -532,7 +572,8 @@
    "dialog": true,
    "heading": "Account",
    "drew": 1437,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/privacy",
@@ -545,7 +586,8 @@
    "dialog": true,
    "heading": "Privacy",
    "drew": 1596,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/projects",
@@ -558,7 +600,8 @@
    "dialog": true,
    "heading": "Account",
    "drew": 1981,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/security",
@@ -571,7 +614,8 @@
    "dialog": true,
    "heading": "Privacy",
    "drew": 2211,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/skills",
@@ -584,7 +628,8 @@
    "dialog": true,
    "heading": "Connectors",
    "drew": 1935,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/spending",
@@ -597,7 +642,8 @@
    "dialog": false,
    "heading": "Spending",
    "drew": 930,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/teamset",
@@ -610,7 +656,8 @@
    "dialog": true,
    "heading": "Account",
    "drew": 3006,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/usage",
@@ -623,7 +670,8 @@
    "dialog": true,
    "heading": "Billing",
    "drew": 550,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/widget",
@@ -636,7 +684,8 @@
    "dialog": true,
    "heading": "Account",
    "drew": 1437,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "overlay/new-chat",
@@ -647,9 +696,10 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good to see you, Dee.Good to see you, Dee.",
-   "drew": 282,
-   "overlayOpen": false
+   "heading": "Good morning, DeeGood morning, Dee",
+   "drew": 274,
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "overlay/model-picker",
@@ -660,9 +710,10 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good to see you, Dee.Good to see you, Dee.",
-   "drew": 282,
-   "overlayOpen": false
+   "heading": "Good morning, DeeGood morning, Dee",
+   "drew": 274,
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "overlay/command-palette",
@@ -675,7 +726,8 @@
    "dialog": true,
    "heading": "",
    "drew": 769,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/shortcuts",
@@ -688,7 +740,8 @@
    "dialog": true,
    "heading": "",
    "drew": 468,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/schedules",
@@ -701,7 +754,8 @@
    "dialog": true,
    "heading": "Running jobs",
    "drew": 474,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/crew-settings",
@@ -714,7 +768,8 @@
    "dialog": true,
    "heading": "Crew settings",
    "drew": 1525,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/crew-directory",
@@ -727,7 +782,8 @@
    "dialog": true,
    "heading": "All jobs",
    "drew": 4578,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/handoff-picker",
@@ -740,7 +796,8 @@
    "dialog": true,
    "heading": "",
    "drew": 360,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/files",
@@ -753,7 +810,8 @@
    "dialog": true,
    "heading": "Your files",
    "drew": 187,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/history",
@@ -766,7 +824,8 @@
    "dialog": true,
    "heading": "Archived & Trash",
    "drew": 168,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/history-import",
@@ -779,7 +838,8 @@
    "dialog": true,
    "heading": "Bring your chats from another assistant",
    "drew": 280,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/whats-new",
@@ -792,7 +852,8 @@
    "dialog": true,
    "heading": "",
    "drew": 1377,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/feedback",
@@ -805,7 +866,8 @@
    "dialog": true,
    "heading": "",
    "drew": 108,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/terms",
@@ -818,7 +880,8 @@
    "dialog": true,
    "heading": "Terms of Service",
    "drew": 2645,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/privacy-notice",
@@ -831,7 +894,8 @@
    "dialog": true,
    "heading": "Privacy Policy",
    "drew": 5140,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/accessibility",
@@ -844,7 +908,8 @@
    "dialog": true,
    "heading": "Accessibility",
    "drew": 1711,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/research-watch",
@@ -857,7 +922,8 @@
    "dialog": true,
    "heading": "",
    "drew": 487,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/cowork",
@@ -870,7 +936,8 @@
    "dialog": true,
    "heading": "Give AMV an outcome",
    "drew": 818,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/bank-link",
@@ -883,7 +950,8 @@
    "dialog": true,
    "heading": "Link a bank",
    "drew": 471,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/checkout",
@@ -896,7 +964,8 @@
    "dialog": false,
    "heading": "Pro",
    "drew": 921,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "overlay/status",
@@ -909,7 +978,8 @@
    "dialog": true,
    "heading": "",
    "drew": 485,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/signup",
@@ -922,7 +992,8 @@
    "dialog": true,
    "heading": "Create your account",
    "drew": 270,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/signin",
@@ -935,7 +1006,8 @@
    "dialog": true,
    "heading": "Create your account",
    "drew": 270,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/forgot",
@@ -948,7 +1020,50 @@
    "dialog": true,
    "heading": "",
    "drew": 110,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
+  },
+  {
+   "key": "overlay/shared-links",
+   "viewport": "desktop",
+   "how": "openSharedChatsManager()",
+   "threw": "",
+   "errors": [],
+   "tab": "upgrade",
+   "pane": "account",
+   "dialog": true,
+   "heading": "Shared conversations",
+   "drew": 240,
+   "overlayOpen": true,
+   "menu": ""
+  },
+  {
+   "key": "overlay/usage-policy",
+   "viewport": "desktop",
+   "how": "openUsage()",
+   "threw": "",
+   "errors": [],
+   "tab": "upgrade",
+   "pane": "account",
+   "dialog": true,
+   "heading": "Usage Policy",
+   "drew": 2038,
+   "overlayOpen": true,
+   "menu": ""
+  },
+  {
+   "key": "overlay/research-depth",
+   "viewport": "desktop",
+   "how": "(setTab('chat'), _openResearchMenu())",
+   "threw": "",
+   "errors": [],
+   "tab": "chat",
+   "pane": "account",
+   "dialog": false,
+   "heading": "Good morning, DeeGood morning, Dee",
+   "drew": 274,
+   "overlayOpen": false,
+   "menu": "Research mode AMV searches many sources and writes a report with citations. Quick research ~10-20 sources, under a minute Deep research 50+ sources, a few minutes Exhaustive Hundreds of sources, several minutes"
   },
   {
    "key": "route/chat",
@@ -961,7 +1076,8 @@
    "dialog": false,
    "heading": "Good to see you, Dee.Good to see you, Dee.",
    "drew": 300,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/dashboard",
@@ -972,9 +1088,10 @@
    "tab": "dashboard",
    "pane": "account",
    "dialog": false,
-   "heading": "Good evening, Dee",
+   "heading": "Good morning, Dee",
    "drew": 415,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/prompts",
@@ -987,7 +1104,8 @@
    "dialog": false,
    "heading": "Prompt Library",
    "drew": 2720,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/workspaces",
@@ -1000,7 +1118,8 @@
    "dialog": true,
    "heading": "Account",
    "drew": 1923,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/memory",
@@ -1013,7 +1132,8 @@
    "dialog": false,
    "heading": "AI Memory",
    "drew": 958,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/team",
@@ -1026,7 +1146,8 @@
    "dialog": false,
    "heading": "AMV for your team",
    "drew": 2714,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/usage",
@@ -1038,8 +1159,9 @@
    "pane": "projects",
    "dialog": false,
    "heading": "What AMV has done for you",
-   "drew": 845,
-   "overlayOpen": false
+   "drew": 844,
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/billing",
@@ -1052,7 +1174,8 @@
    "dialog": false,
    "heading": "Billing",
    "drew": 590,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/upgrade",
@@ -1065,7 +1188,8 @@
    "dialog": false,
    "heading": "Pro",
    "drew": 917,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/spend",
@@ -1078,7 +1202,8 @@
    "dialog": false,
    "heading": "Spending",
    "drew": 939,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/plans",
@@ -1091,7 +1216,8 @@
    "dialog": false,
    "heading": "Upgrade your plan",
    "drew": 2000,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/settings",
@@ -1104,7 +1230,8 @@
    "dialog": true,
    "heading": "Account",
    "drew": 1923,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/help",
@@ -1117,7 +1244,8 @@
    "dialog": false,
    "heading": "How can we help?",
    "drew": 1902,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/apps",
@@ -1130,7 +1258,8 @@
    "dialog": false,
    "heading": "Integrations",
    "drew": 1265,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/tasks",
@@ -1143,7 +1272,8 @@
    "dialog": false,
    "heading": "For the United States",
    "drew": 2471,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/integrations",
@@ -1156,7 +1286,8 @@
    "dialog": false,
    "heading": "Integrations",
    "drew": 1265,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/extensions",
@@ -1169,7 +1300,8 @@
    "dialog": false,
    "heading": "Tell AMV what to do",
    "drew": 3456,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/crew",
@@ -1182,7 +1314,8 @@
    "dialog": false,
    "heading": "Tell AMV what to do",
    "drew": 3456,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/build",
@@ -1195,7 +1328,8 @@
    "dialog": false,
    "heading": "What should we create?",
    "drew": 290,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/studio",
@@ -1208,7 +1342,8 @@
    "dialog": false,
    "heading": "What should we design?",
    "drew": 441,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/dev",
@@ -1221,7 +1356,8 @@
    "dialog": false,
    "heading": "What should we create?",
    "drew": 290,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/lab",
@@ -1234,7 +1370,8 @@
    "dialog": false,
    "heading": "What code should we revise?",
    "drew": 475,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/handoff",
@@ -1247,7 +1384,8 @@
    "dialog": false,
    "heading": "Handoff",
    "drew": 859,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/market",
@@ -1260,7 +1398,8 @@
    "dialog": false,
    "heading": "For the United States",
    "drew": 2471,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/admin",
@@ -1273,7 +1412,8 @@
    "dialog": false,
    "heading": "Admin",
    "drew": 152,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "route/notfound",
@@ -1286,7 +1426,8 @@
    "dialog": false,
    "heading": "Page not found",
    "drew": 201,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/about",
@@ -1299,7 +1440,8 @@
    "dialog": true,
    "heading": "Account",
    "drew": 2100,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/account",
@@ -1312,7 +1454,8 @@
    "dialog": true,
    "heading": "Account",
    "drew": 1379,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/api",
@@ -1325,7 +1468,8 @@
    "dialog": true,
    "heading": "Connectors",
    "drew": 5444,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/apikeys",
@@ -1338,7 +1482,8 @@
    "dialog": true,
    "heading": "Account",
    "drew": 1379,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/appearance",
@@ -1351,7 +1496,8 @@
    "dialog": true,
    "heading": "Appearance",
    "drew": 1387,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/backend",
@@ -1364,7 +1510,8 @@
    "dialog": true,
    "heading": "Account",
    "drew": 1379,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/billing",
@@ -1377,7 +1524,8 @@
    "dialog": true,
    "heading": "Billing",
    "drew": 499,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/capabilities",
@@ -1390,7 +1538,8 @@
    "dialog": true,
    "heading": "Privacy",
    "drew": 1538,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/dashboard",
@@ -1403,7 +1552,8 @@
    "dialog": true,
    "heading": "Account",
    "drew": 1379,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/family",
@@ -1416,7 +1566,8 @@
    "dialog": true,
    "heading": "Family",
    "drew": 760,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/integrations",
@@ -1429,7 +1580,8 @@
    "dialog": true,
    "heading": "Connectors",
    "drew": 271,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/investing",
@@ -1442,7 +1594,8 @@
    "dialog": true,
    "heading": "Link a bank",
    "drew": 471,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "settings/invite",
@@ -1455,7 +1608,8 @@
    "dialog": true,
    "heading": "Account",
    "drew": 2948,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/language",
@@ -1468,7 +1622,8 @@
    "dialog": true,
    "heading": "Appearance",
    "drew": 1387,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/platform",
@@ -1481,7 +1636,8 @@
    "dialog": true,
    "heading": "Account",
    "drew": 1379,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/privacy",
@@ -1494,7 +1650,8 @@
    "dialog": true,
    "heading": "Privacy",
    "drew": 1538,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/projects",
@@ -1507,7 +1664,8 @@
    "dialog": true,
    "heading": "Account",
    "drew": 1923,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/security",
@@ -1520,7 +1678,8 @@
    "dialog": true,
    "heading": "Privacy",
    "drew": 2153,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/skills",
@@ -1533,7 +1692,8 @@
    "dialog": true,
    "heading": "Connectors",
    "drew": 1880,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/spending",
@@ -1546,7 +1706,8 @@
    "dialog": false,
    "heading": "Spending",
    "drew": 939,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/teamset",
@@ -1559,7 +1720,8 @@
    "dialog": true,
    "heading": "Account",
    "drew": 2948,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/usage",
@@ -1572,7 +1734,8 @@
    "dialog": true,
    "heading": "Billing",
    "drew": 499,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "settings/widget",
@@ -1585,7 +1748,8 @@
    "dialog": true,
    "heading": "Account",
    "drew": 1379,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "overlay/new-chat",
@@ -1596,9 +1760,10 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good evening, DeeGood evening, Dee",
-   "drew": 292,
-   "overlayOpen": false
+   "heading": "Good to see you, Dee.Good to see you, Dee.",
+   "drew": 300,
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "overlay/model-picker",
@@ -1609,9 +1774,10 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good evening, DeeGood evening, Dee",
-   "drew": 292,
-   "overlayOpen": false
+   "heading": "Good to see you, Dee.Good to see you, Dee.",
+   "drew": 300,
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "overlay/command-palette",
@@ -1624,7 +1790,8 @@
    "dialog": true,
    "heading": "",
    "drew": 769,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/shortcuts",
@@ -1637,7 +1804,8 @@
    "dialog": true,
    "heading": "",
    "drew": 468,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/schedules",
@@ -1650,7 +1818,8 @@
    "dialog": true,
    "heading": "Running jobs",
    "drew": 474,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/crew-settings",
@@ -1663,7 +1832,8 @@
    "dialog": true,
    "heading": "Crew settings",
    "drew": 1525,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/crew-directory",
@@ -1676,7 +1846,8 @@
    "dialog": true,
    "heading": "All jobs",
    "drew": 4578,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/handoff-picker",
@@ -1689,7 +1860,8 @@
    "dialog": true,
    "heading": "",
    "drew": 360,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/files",
@@ -1702,7 +1874,8 @@
    "dialog": true,
    "heading": "Your files",
    "drew": 187,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/history",
@@ -1715,7 +1888,8 @@
    "dialog": true,
    "heading": "Archived & Trash",
    "drew": 168,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/history-import",
@@ -1728,7 +1902,8 @@
    "dialog": true,
    "heading": "Bring your chats from another assistant",
    "drew": 280,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/whats-new",
@@ -1741,7 +1916,8 @@
    "dialog": true,
    "heading": "",
    "drew": 1377,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/feedback",
@@ -1754,7 +1930,8 @@
    "dialog": true,
    "heading": "",
    "drew": 108,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/terms",
@@ -1767,7 +1944,8 @@
    "dialog": true,
    "heading": "Terms of Service",
    "drew": 2645,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/privacy-notice",
@@ -1780,7 +1958,8 @@
    "dialog": true,
    "heading": "Privacy Policy",
    "drew": 5140,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/accessibility",
@@ -1793,7 +1972,8 @@
    "dialog": true,
    "heading": "Accessibility",
    "drew": 1711,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/research-watch",
@@ -1806,7 +1986,8 @@
    "dialog": true,
    "heading": "",
    "drew": 487,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/cowork",
@@ -1819,7 +2000,8 @@
    "dialog": true,
    "heading": "Give AMV an outcome",
    "drew": 818,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/bank-link",
@@ -1832,7 +2014,8 @@
    "dialog": true,
    "heading": "Link a bank",
    "drew": 471,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/checkout",
@@ -1845,7 +2028,8 @@
    "dialog": false,
    "heading": "Pro",
    "drew": 1008,
-   "overlayOpen": false
+   "overlayOpen": false,
+   "menu": ""
   },
   {
    "key": "overlay/status",
@@ -1858,7 +2042,8 @@
    "dialog": true,
    "heading": "",
    "drew": 485,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/signup",
@@ -1871,7 +2056,8 @@
    "dialog": true,
    "heading": "Create your account",
    "drew": 270,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/signin",
@@ -1884,7 +2070,8 @@
    "dialog": true,
    "heading": "Create your account",
    "drew": 270,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
   },
   {
    "key": "overlay/forgot",
@@ -1897,7 +2084,362 @@
    "dialog": true,
    "heading": "",
    "drew": 110,
-   "overlayOpen": true
+   "overlayOpen": true,
+   "menu": ""
+  },
+  {
+   "key": "overlay/shared-links",
+   "viewport": "phone",
+   "how": "openSharedChatsManager()",
+   "threw": "",
+   "errors": [],
+   "tab": "upgrade",
+   "pane": "account",
+   "dialog": true,
+   "heading": "Shared conversations",
+   "drew": 240,
+   "overlayOpen": true,
+   "menu": ""
+  },
+  {
+   "key": "overlay/usage-policy",
+   "viewport": "phone",
+   "how": "openUsage()",
+   "threw": "",
+   "errors": [],
+   "tab": "upgrade",
+   "pane": "account",
+   "dialog": true,
+   "heading": "Usage Policy",
+   "drew": 2038,
+   "overlayOpen": true,
+   "menu": ""
+  },
+  {
+   "key": "overlay/research-depth",
+   "viewport": "phone",
+   "how": "(setTab('chat'), _openResearchMenu())",
+   "threw": "",
+   "errors": [],
+   "tab": "chat",
+   "pane": "account",
+   "dialog": false,
+   "heading": "Good to see you, Dee.Good to see you, Dee.",
+   "drew": 300,
+   "overlayOpen": false,
+   "menu": "Research mode AMV searches many sources and writes a report with citations. Quick research ~10-20 sources, under a minute Deep research 50+ sources, a few minutes Exhaustive Hundreds of sources, several minutes"
+  },
+  {
+   "key": "operator/overview",
+   "viewport": "desktop",
+   "how": "setTab('admin') + tab overview",
+   "threw": "",
+   "errors": [],
+   "tab": "admin",
+   "pane": "overview",
+   "dialog": false,
+   "heading": "Overview",
+   "drew": 514,
+   "wide": false
+  },
+  {
+   "key": "operator/business",
+   "viewport": "desktop",
+   "how": "setTab('admin') + tab business",
+   "threw": "",
+   "errors": [],
+   "tab": "admin",
+   "pane": "business",
+   "dialog": false,
+   "heading": "Business",
+   "drew": 379,
+   "wide": false
+  },
+  {
+   "key": "operator/users",
+   "viewport": "desktop",
+   "how": "setTab('admin') + tab users",
+   "threw": "",
+   "errors": [],
+   "tab": "admin",
+   "pane": "users",
+   "dialog": false,
+   "heading": "Users",
+   "drew": 350,
+   "wide": false
+  },
+  {
+   "key": "operator/finance",
+   "viewport": "desktop",
+   "how": "setTab('admin') + tab finance",
+   "threw": "",
+   "errors": [],
+   "tab": "admin",
+   "pane": "finance",
+   "dialog": false,
+   "heading": "Finance",
+   "drew": 136,
+   "wide": false
+  },
+  {
+   "key": "operator/refunds",
+   "viewport": "desktop",
+   "how": "setTab('admin') + tab refunds",
+   "threw": "",
+   "errors": [],
+   "tab": "admin",
+   "pane": "refunds",
+   "dialog": false,
+   "heading": "Refunds",
+   "drew": 352,
+   "wide": false
+  },
+  {
+   "key": "operator/revenue",
+   "viewport": "desktop",
+   "how": "setTab('admin') + tab revenue",
+   "threw": "",
+   "errors": [],
+   "tab": "admin",
+   "pane": "revenue",
+   "dialog": false,
+   "heading": "Revenue",
+   "drew": 1173,
+   "wide": false
+  },
+  {
+   "key": "operator/ai",
+   "viewport": "desktop",
+   "how": "setTab('admin') + tab ai",
+   "threw": "",
+   "errors": [],
+   "tab": "admin",
+   "pane": "ai",
+   "dialog": false,
+   "heading": "AI & Usage",
+   "drew": 347,
+   "wide": false
+  },
+  {
+   "key": "operator/infra",
+   "viewport": "desktop",
+   "how": "setTab('admin') + tab infra",
+   "threw": "",
+   "errors": [],
+   "tab": "admin",
+   "pane": "infra",
+   "dialog": false,
+   "heading": "Infrastructure",
+   "drew": 556,
+   "wide": false
+  },
+  {
+   "key": "operator/security",
+   "viewport": "desktop",
+   "how": "setTab('admin') + tab security",
+   "threw": "",
+   "errors": [],
+   "tab": "admin",
+   "pane": "security",
+   "dialog": false,
+   "heading": "Security",
+   "drew": 543,
+   "wide": false
+  },
+  {
+   "key": "operator/fraud",
+   "viewport": "desktop",
+   "how": "setTab('admin') + tab fraud",
+   "threw": "",
+   "errors": [],
+   "tab": "admin",
+   "pane": "fraud",
+   "dialog": false,
+   "heading": "Fraud Monitor",
+   "drew": 2550,
+   "wide": false
+  },
+  {
+   "key": "operator/product",
+   "viewport": "desktop",
+   "how": "setTab('admin') + tab product",
+   "threw": "",
+   "errors": [],
+   "tab": "admin",
+   "pane": "product",
+   "dialog": false,
+   "heading": "Product",
+   "drew": 416,
+   "wide": false
+  },
+  {
+   "key": "operator/growth",
+   "viewport": "desktop",
+   "how": "setTab('admin') + tab growth",
+   "threw": "",
+   "errors": [],
+   "tab": "admin",
+   "pane": "growth",
+   "dialog": false,
+   "heading": "Growth",
+   "drew": 941,
+   "wide": false
+  },
+  {
+   "key": "operator/overview",
+   "viewport": "phone",
+   "how": "setTab('admin') + tab overview",
+   "threw": "",
+   "errors": [],
+   "tab": "admin",
+   "pane": "overview",
+   "dialog": false,
+   "heading": "Overview",
+   "drew": 514,
+   "wide": false
+  },
+  {
+   "key": "operator/business",
+   "viewport": "phone",
+   "how": "setTab('admin') + tab business",
+   "threw": "",
+   "errors": [],
+   "tab": "admin",
+   "pane": "business",
+   "dialog": false,
+   "heading": "Business",
+   "drew": 379,
+   "wide": false
+  },
+  {
+   "key": "operator/users",
+   "viewport": "phone",
+   "how": "setTab('admin') + tab users",
+   "threw": "",
+   "errors": [],
+   "tab": "admin",
+   "pane": "users",
+   "dialog": false,
+   "heading": "Users",
+   "drew": 350,
+   "wide": false
+  },
+  {
+   "key": "operator/finance",
+   "viewport": "phone",
+   "how": "setTab('admin') + tab finance",
+   "threw": "",
+   "errors": [],
+   "tab": "admin",
+   "pane": "finance",
+   "dialog": false,
+   "heading": "Finance",
+   "drew": 136,
+   "wide": false
+  },
+  {
+   "key": "operator/refunds",
+   "viewport": "phone",
+   "how": "setTab('admin') + tab refunds",
+   "threw": "",
+   "errors": [],
+   "tab": "admin",
+   "pane": "refunds",
+   "dialog": false,
+   "heading": "Refunds",
+   "drew": 352,
+   "wide": false
+  },
+  {
+   "key": "operator/revenue",
+   "viewport": "phone",
+   "how": "setTab('admin') + tab revenue",
+   "threw": "",
+   "errors": [],
+   "tab": "admin",
+   "pane": "revenue",
+   "dialog": false,
+   "heading": "Revenue",
+   "drew": 1173,
+   "wide": false
+  },
+  {
+   "key": "operator/ai",
+   "viewport": "phone",
+   "how": "setTab('admin') + tab ai",
+   "threw": "",
+   "errors": [],
+   "tab": "admin",
+   "pane": "ai",
+   "dialog": false,
+   "heading": "AI & Usage",
+   "drew": 347,
+   "wide": false
+  },
+  {
+   "key": "operator/infra",
+   "viewport": "phone",
+   "how": "setTab('admin') + tab infra",
+   "threw": "",
+   "errors": [],
+   "tab": "admin",
+   "pane": "infra",
+   "dialog": false,
+   "heading": "Infrastructure",
+   "drew": 556,
+   "wide": false
+  },
+  {
+   "key": "operator/security",
+   "viewport": "phone",
+   "how": "setTab('admin') + tab security",
+   "threw": "",
+   "errors": [],
+   "tab": "admin",
+   "pane": "security",
+   "dialog": false,
+   "heading": "Security",
+   "drew": 543,
+   "wide": false
+  },
+  {
+   "key": "operator/fraud",
+   "viewport": "phone",
+   "how": "setTab('admin') + tab fraud",
+   "threw": "",
+   "errors": [],
+   "tab": "admin",
+   "pane": "fraud",
+   "dialog": false,
+   "heading": "Fraud Monitor",
+   "drew": 2550,
+   "wide": false
+  },
+  {
+   "key": "operator/product",
+   "viewport": "phone",
+   "how": "setTab('admin') + tab product",
+   "threw": "",
+   "errors": [],
+   "tab": "admin",
+   "pane": "product",
+   "dialog": false,
+   "heading": "Product",
+   "drew": 416,
+   "wide": false
+  },
+  {
+   "key": "operator/growth",
+   "viewport": "phone",
+   "how": "setTab('admin') + tab growth",
+   "threw": "",
+   "errors": [],
+   "tab": "admin",
+   "pane": "growth",
+   "dialog": false,
+   "heading": "Growth",
+   "drew": 941,
+   "wide": false
   }
  ]
 }

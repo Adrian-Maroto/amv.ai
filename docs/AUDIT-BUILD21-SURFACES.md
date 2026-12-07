@@ -81,18 +81,18 @@ Redirects recorded as intended: `workspaces` -> Settings/Projects, `apps` -> Int
 | overlay/files | File library | crew dialog / crew dialog | - | partly (opens; acceptance script not run) |
 | overlay/history | Archived and deleted conversations | crew dialog / crew dialog | - | partly (opens; acceptance script not run) |
 | overlay/history-import | Import previous chats | crew dialog / crew dialog | - | partly (opens; acceptance script not run) |
-| overlay/shared-links | Shared links manager | not a single screen | - | not exercised |
+| overlay/shared-links | Shared links manager | openSharedChatsManager() / dialog "Shared conversations" | `every-registered-surface-opens` | partly (opens on desktop and phone, no page error; acceptance script not run) |
 | overlay/whats-new | What’s New | crew dialog / crew dialog | - | partly (opens; acceptance script not run) |
 | overlay/feedback | Feedback and support | crew dialog / crew dialog | - | partly (opens; acceptance script not run) |
 | overlay/terms | Terms of service | crew dialog / crew dialog | - | partly (opens; acceptance script not run) |
 | overlay/privacy-notice | Privacy notice | crew dialog / crew dialog | - | partly (opens; acceptance script not run) |
 | overlay/accessibility | Accessibility information | crew dialog / crew dialog | - | partly (opens; acceptance script not run) |
-| overlay/usage-policy | Usage policy | not a single screen | - | not exercised |
+| overlay/usage-policy | Usage policy | openUsage() / dialog "Usage Policy" | `every-registered-surface-opens` | partly (opens on desktop and phone, no page error; acceptance script not run) |
 | overlay/research-watch | Turn an answer into a recurring watch | crew dialog / crew dialog | - | partly (opens; acceptance script not run) |
 | overlay/cowork | Multi-step work composer | crew dialog / crew dialog | - | partly (opens; acceptance script not run) |
 | overlay/bank-link | Read-only bank-link dialog | crew dialog / crew dialog | - | partly (opens; acceptance script not run) |
 | overlay/checkout | Checkout sheet | upgrade / upgrade | - | partly (opens; acceptance script not run) |
-| overlay/research-depth | Research effort menu | not a single screen | - | not exercised |
+| overlay/research-depth | Research effort menu | chat menu, with its choices (Deep research ...) | `every-registered-surface-opens` | partly (opens on desktop and phone, no page error; acceptance script not run) |
 | overlay/status | Service status | upgrade dialog / upgrade dialog | - | partly (opens; acceptance script not run) |
 | overlay/signup | Sign up | upgrade dialog / upgrade dialog | - | partly (opens; acceptance script not run) |
 | overlay/signin | Sign in | upgrade dialog / upgrade dialog | - | partly (opens; acceptance script not run) |
@@ -114,18 +114,18 @@ Redirects recorded as intended: `workspaces` -> Settings/Projects, `apps` -> Int
 | journey/mfa | Passkeys, verification and second factor | not a single screen | `sign-in-with-a-passkey`, `a-passkey-or-a-second-step-guards-the-account` | partly |
 | journey/first-run | First-run setup and landing | not a single screen | `firstrun`, `the-first-session` | partly |
 | journey/service-identity | Connector and website logos | not a single screen | `a-connector-logo-is-only-ever-an-image`, `a-source-says-what-kind-of-site-it-is` | partly |
-| operator/overview | Operator overview | not a single screen | - | not exercised (operator console needs an owner session) |
-| operator/business | Operator business and go-live | not a single screen | - | not exercised (operator console needs an owner session) |
-| operator/users | Operator user management | not a single screen | - | not exercised (operator console needs an owner session) |
-| operator/finance | Operator finance | not a single screen | `finance` | partly |
-| operator/refunds | Operator refunds | not a single screen | `a-refund-is-one-press-and-says-what-happens` | partly |
-| operator/revenue | Operator revenue | not a single screen | - | not exercised (operator console needs an owner session) |
-| operator/ai | Operator AI and usage | not a single screen | - | not exercised (operator console needs an owner session) |
-| operator/infra | Operator infrastructure | not a single screen | - | not exercised (operator console needs an owner session) |
-| operator/security | Operator security | not a single screen | - | not exercised (operator console needs an owner session) |
-| operator/fraud | Operator fraud review | not a single screen | `fraud-monitor` | partly |
-| operator/product | Operator product metrics | not a single screen | - | not exercised (operator console needs an owner session) |
-| operator/growth | Operator growth and invitations | not a single screen | - | not exercised (operator console needs an owner session) |
+| operator/overview | Operator overview | admin tab overview / same | `every-registered-surface-opens` | partly (opens as itself on desktop and phone, as a local test owner, no page error, no sideways scroll; acceptance script not run) |
+| operator/business | Operator business and go-live | admin tab business / same | `every-registered-surface-opens` | partly (opens as itself on desktop and phone, as a local test owner, no page error, no sideways scroll; acceptance script not run) |
+| operator/users | Operator user management | admin tab users / same | `every-registered-surface-opens` | partly (opens as itself on desktop and phone, as a local test owner, no page error, no sideways scroll; acceptance script not run) |
+| operator/finance | Operator finance | admin tab finance / same | `finance`, `every-registered-surface-opens` | partly (opens as itself on desktop and phone, as a local test owner, no page error, no sideways scroll; acceptance script not run) |
+| operator/refunds | Operator refunds | admin tab refunds / same | `a-refund-is-one-press-and-says-what-happens`, `every-registered-surface-opens` | partly (opens as itself on desktop and phone, as a local test owner, no page error, no sideways scroll; acceptance script not run) |
+| operator/revenue | Operator revenue | admin tab revenue / same | `every-registered-surface-opens` | partly (opens as itself on desktop and phone, as a local test owner, no page error, no sideways scroll; acceptance script not run) |
+| operator/ai | Operator AI and usage | admin tab ai / same | `every-registered-surface-opens` | partly (opens as itself on desktop and phone, as a local test owner, no page error, no sideways scroll; acceptance script not run) |
+| operator/infra | Operator infrastructure | admin tab infra / same | `every-registered-surface-opens` | partly (opens as itself on desktop and phone, as a local test owner, no page error, no sideways scroll; acceptance script not run) |
+| operator/security | Operator security | admin tab security / same | `every-registered-surface-opens` | partly (opens as itself on desktop and phone, as a local test owner, no page error, no sideways scroll; acceptance script not run) |
+| operator/fraud | Operator fraud review | admin tab fraud / same | `fraud-monitor`, `every-registered-surface-opens` | partly (opens as itself on desktop and phone, as a local test owner, no page error, no sideways scroll; acceptance script not run) |
+| operator/product | Operator product metrics | admin tab product / same | `every-registered-surface-opens` | partly (opens as itself on desktop and phone, as a local test owner, no page error, no sideways scroll; acceptance script not run) |
+| operator/growth | Operator growth and invitations | admin tab growth / same | `every-registered-surface-opens` | partly (opens as itself on desktop and phone, as a local test owner, no page error, no sideways scroll; acceptance script not run) |
 | journey/crew-job-setup | Crew job setup and prerequisites | not a single screen | `crew-jobs`, `the-crew-box-is-a-conversation` | partly |
 | journey/crew-run-detail | Crew run inspector and previous runs | not a single screen | `crew-history-says-only-what-it-knows`, `crew-shows-what-is-running` | partly |
 | journey/crew-agents | Crew agent settings and standing instructions | not a single screen | `no-status-is-not-working` | partly |
@@ -135,6 +135,6 @@ Redirects recorded as intended: `workspaces` -> Settings/Projects, `apps` -> Int
 | journey/local-runner | Terminal or computer action and task logs | not a single screen | `stop-reaches-the-command-on-the-computer`, `the-computer-card-says-what-commands-can-see` | partly |
 | journey/voice-chat | Voice, microphone and turn control | not a single screen | `voice-reads-only-its-own-conversation` | partly |
 
-Totals: not exercised 14, partly 114
+Totals: not exercised 2, partly 126
 
 No entry is claimed as fully accepted: each register acceptance names a multi-step script (two jobs with similar names, offline refresh, keyboard and touch, reopen after reload...) and this pass ran the landing check plus the listed suites, not those scripts. Paid external flows (checkout, bank link) and physical devices were not exercised.
