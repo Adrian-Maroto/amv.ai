@@ -29,7 +29,11 @@ ok(!/==Conclusion/.test(r.text), 'and the markers themselves are not shown', r.t
 
 section('Readable in both themes, and found without colour');
 const contrast = async (theme) => page.evaluate(async ({ rep, theme }) => {
-  _themeApply(theme); await new Promise(x => setTimeout(x, 100));
+  /* The page fades its background and text between themes (body transition,
+     0.2s). Measuring 100ms after the switch read a half-way colour on a slow
+     CI machine (light 3.64:1). Wait for every running transition to finish. */
+  _themeApply(theme); await new Promise(x => requestAnimationFrame(() => requestAnimationFrame(x)));
+  await Promise.all(document.getAnimations().map(a => a.finished.catch(() => {})));
   const host = document.createElement('div'); host.className = 'mb ai'; host.innerHTML = md(rep);
   (document.getElementById('cm') || document.body).appendChild(host);
   const m = host.querySelector('mark'), cs = getComputedStyle(m);
