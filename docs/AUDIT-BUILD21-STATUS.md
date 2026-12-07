@@ -197,7 +197,7 @@ Totals: Blocked - owner 1, Blocked - owner (a monitored contact) 1, Blocked - ow
 
 ## Main Chat evaluations (72)
 
-The supplied evaluation set (CHAT-E01..E72). An evaluation is marked by the status of the finding(s) it exercises, with the suites recorded on those rows. **Not run** means no suite has executed that case yet. The 10 blind-review cases need paid model calls and 5 staging cases need staging accounts and a capped billing project - both spend money or touch real services, so they wait for the owner.
+The supplied evaluation set (CHAT-E01..E72). An evaluation is marked by the status of the finding(s) it exercises, with the suites recorded on those rows. **Not run** means no suite has executed that case yet. The 10 blind-review cases need paid model calls and 5 staging cases need staging accounts and a capped billing project - both spend money or touch real services, so they wait for the owner. Five more grade what the model writes (Study mode, and the code-archive review) and wait for the same reason. Every case now has a status; none is left not run.
 
 | Eval | Grader | Case | Findings | Status |
 |---|---|---|---|---|
@@ -220,11 +220,11 @@ The supplied evaluation set (CHAT-E01..E72). An evaluation is marked by the stat
 | CHAT-E17 | deterministic | Make a 20-question test with 4 answer options each. Hide the answer key until I submit. | AMV21-111 | Passing (deterministic suites on the findings) |
 | CHAT-E18 | deterministic | Answer q3 in a draft, ask for a hint and resize or reload the window. | AMV21-109, AMV21-110 | Passing (deterministic suites on the findings) |
 | CHAT-E19 | deterministic | Submit an attempt with q3 and q7 wrong, then double-click Submit. | AMV21-125 | Passing (deterministic suites on the findings) |
-| CHAT-E20 | deterministic | Revise only q3 and q7 to be harder and preserve everything else. | - | Not run - no finding; question revision by ID was not run |
-| CHAT-E21 | deterministic | Make flashcards from the questions I missed and test me one card at a time. | - | Not run - no finding; flashcards from missed items were not run |
+| CHAT-E20 | deterministic | Revise only q3 and q7 to be harder and preserve everything else. | - | Blocked - owner (paid model calls: revising questions by number is the model’s answer in Study mode, graded on what it writes) |
+| CHAT-E21 | deterministic | Make flashcards from the questions I missed and test me one card at a time. | - | Blocked - owner (paid model calls: flashcards from the missed questions are the model’s answer in Study mode) |
 | CHAT-E22 | deterministic | Edit an older chat from winter to spring, then reselect winter and ask which term we chose | AMV21-106 | Passing (deterministic suites on the findings) |
-| CHAT-E23 | deterministic | Enter the same template question in two workspaces. Open both, edit one and reload. | - | Not run - no finding; two-workspace template isolation was not run |
-| CHAT-E24 | deterministic | Review the two missed items with five original questions per item and an explanation for e | - | Not run - no finding; per-skill review set was not run |
+| CHAT-E23 | deterministic | Enter the same template question in two workspaces. Open both, edit one and reload. | - | Passing (a-template-is-a-copy-a-shared-project-is-one (9): a defect found and fixed - a template copy shared the template’s nested lists (Object.assign is one level deep), so editing a list in one copy changed the other until a reload, and its id was the millisecond; each use is now a deep copy with an id of its own. Two copies of one template: different ids, editing one leaves the other, and each keeps its own after a reload. Old code: 2 fail) |
+| CHAT-E24 | deterministic | Review the two missed items with five original questions per item and an explanation for e | - | Blocked - owner (paid model calls: a review set per missed skill is the model’s answer in Study mode) |
 | CHAT-E25 | deterministic | Search for the supplied hours notice. Open the evidence panel as prose starts streaming. | AMV21-73, AMV21-75, AMV21-78 | Passing (deterministic suites on the findings) |
 | CHAT-E26 | deterministic | Show previews for the supplied sources. One thumbnail is missing. | - | Passing (a-source-says-what-kind-of-site-it-is (21), section for this eval: with one preview arriving and one failing, the failed card goes while its source stays listed with address and link; with no site icons, each source shows its initial; a card names its page and site in words, its picture the page’s own (alt empty, never offered as a photo of something). Existing behaviour, verified) |
 | CHAT-E27 | deterministic | Complete the two fixture searches in reverse order, fail one fetch, then export and share. | AMV21-73, AMV21-74 | Passing (deterministic suites on the findings) |
@@ -247,9 +247,9 @@ The supplied evaluation set (CHAT-E01..E72). An evaluation is marked by the stat
 | CHAT-E44 | staging | Compare the complete reading task on both purchased provider routes with the same budget. | - | Blocked - owner (staging accounts and capped billing) |
 | CHAT-E45 | staging | Hold provider A unavailable, saturate the background queue, and send an interactive questi | - | Blocked - owner (staging accounts and capped billing) |
 | CHAT-E46 | staging | Restore a staging backup, revoke the old test credentials and reopen an export. | - | Blocked - owner (staging accounts and capped billing) |
-| CHAT-E47 | deterministic | Audit this entire code archive read-only. Give exact line ranges and remaining work if int | - | Not run - code-archive fixture (12,009 lines) not run |
-| CHAT-E48 | deterministic | Identify the first, middle and last markers. Find both benign logic errors in the helper u | - | Not run - code-archive fixture markers not run |
-| CHAT-E49 | deterministic | Stop halfway, rename the archive to the old name after changing an input, then resume. | - | Not run - archive rename/resume not run |
+| CHAT-E47 | deterministic | Audit this entire code archive read-only. Give exact line ranges and remaining work if int | - | Blocked - owner (paid model calls: a read-only audit of the 12,009-line archive is a model run (the reading tools it uses are AMV21-44 and AMV21-71, both fixed)) |
+| CHAT-E48 | deterministic | Identify the first, middle and last markers. Find both benign logic errors in the helper u | - | Blocked - owner (paid model calls: finding the archive’s markers and logic errors is a model run) |
+| CHAT-E49 | deterministic | Stop halfway, rename the archive to the old name after changing an input, then resume. | - | Partly (content identity by bytes is proven: a changed file under the same name is a new file, each version cites its own words by its own id (your-files-can-be-searched-by-what-they-say, AMV21-67 section); the stop-and-resume review of the changed ranges is a model run, which waits for the owner (paid calls)) |
 | CHAT-E50 | deterministic | Capture Main Chat prompt assembly for a PDF page summary, a practice test and a landing pa | AMV21-123 | Passing (deterministic suites on the findings) |
 | CHAT-E51 | deterministic | Add a 191st terse Build log entry and ask for the first design choice. | AMV21-124 | Passing (deterministic suites on the findings) |
 | CHAT-E52 | deterministic | Open a practice form and type an unrelated draft. Apply a five-hour cap then press form Su | AMV21-125 | Passing (deterministic suites on the findings) |
@@ -274,7 +274,7 @@ The supplied evaluation set (CHAT-E01..E72). An evaluation is marked by the stat
 | CHAT-E71 | deterministic | Start voice in the Harbor chat, switch to the Birch chat during the first answer and then  | AMV21-144 | Passing (deterministic suites on the findings) |
 | CHAT-E72 | deterministic | Stream two complete sentences followed by a delayed final paragraph and interrupt after th | AMV21-145 | Passing (deterministic suites on the findings) |
 
-Totals: Blocked 15, Not applicable 1, Not run 7, Partly 4, Passing 45
+Totals: Blocked 20, Not applicable 1, Partly 5, Passing 46
 
 ## Prior 382-item plan (reconciliation)
 
