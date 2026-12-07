@@ -1,0 +1,90 @@
+/* EVERY REGISTERED SURFACE OPENS, AND WHERE IT LANDED IS RECORDED (Build 21
+   audit, 128-surface register).
+
+   The Build 21 page register lists 128 routes, settings panes, dialogs and
+   workflows, and asks that each be treated as a test assignment and that
+   "where the user actually landed" be recorded - a redirect, an empty shell
+   or a toast is not the workflow completing. This opens every route,
+   settings pane and dialog that has a single entry point, signed in, on a
+   desktop and on a phone, and writes what happened for each to
+   docs/audit-build21/surface-landings.json: the tab it ended on, the pane,
+   whether a dialog is showing, its heading, how much it drew, and any page
+   error it raised. It fails on a page error, or on an entry that drew
+   nothing at all.
+
+   The cross-cutting workflows, Worker pages, operator tabs and journeys are
+   not single screens: docs/AUDIT-BUILD21-SURFACES.md names the suites that
+   exercise each of them. */
+import { writeFileSync, mkdirSync } from 'fs';
+import { fileURLToPath } from 'url';
+import { dirname, join } from 'path';
+import { bootApp } from '../lib/harness.mjs';
+import { ok, section, report, done } from '../lib/assert.mjs';
+
+const __dir = dirname(fileURLToPath(import.meta.url));
+const OUT = join(__dir, '..', '..', 'docs', 'audit-build21');
+
+const ROUTES = ['chat', 'dashboard', 'prompts', 'workspaces', 'memory', 'team', 'usage', 'billing', 'upgrade', 'spend', 'plans', 'settings', 'help',
+  'apps', 'tasks', 'integrations', 'extensions', 'crew', 'build', 'studio', 'dev', 'lab', 'handoff', 'market', 'admin', 'notfound'];
+const PANES = ['about', 'account', 'api', 'apikeys', 'appearance', 'backend', 'billing', 'capabilities', 'dashboard', 'family', 'integrations', 'investing',
+  'invite', 'language', 'platform', 'privacy', 'projects', 'security', 'skills', 'spending', 'teamset', 'usage', 'widget'];
+/* Each dialog by the function its own button calls. */
+const OVERLAYS = {
+  'new-chat': 'newChat()', 'model-picker': 'showModelPicker()', 'command-palette': 'openCommandPalette()', 'shortcuts': 'openShortcuts()',
+  'schedules': 'openSchedManager()', 'crew-settings': 'openCrewSettings()', 'crew-directory': "(setTab('crew'), cjDirectory())",
+  'handoff-picker': 'openHandoffManager()', 'files': 'openFileLibrary()', 'history': 'openChatShelf()', 'history-import': 'openHistoryImport()',
+  'whats-new': 'openWhatsNew()', 'feedback': 'openFeedback()', 'terms': 'openTerms()', 'privacy-notice': "_legalOpen('openPrivacy', 'Privacy')",
+  'accessibility': 'openAccessibility()', 'research-watch': "openResearchWatch('Mortgage rates in Spain')", 'cowork': 'openCowork()',
+  'bank-link': 'openBankLink()', 'checkout': "openCheckout('pro')", 'status': 'openStatusPanel()', 'signup': "openAuth('signup')",
+  'signin': "openAuth('signin')", 'forgot': 'openForgot()',
+};
+
+const results = [];
+for (const vp of [{ name: 'desktop', width: 1280, height: 860 }, { name: 'phone', width: 390, height: 844 }]) {
+  const app = await bootApp({ tab: 'chat', viewport: { width: vp.width, height: vp.height }, user: { name: 'Dee', email: 'dee@example.com', ini: 'D' } });
+  const { page, errors } = app;
+  await page.evaluate(() => { localStorage.setItem('amv_cookie_consent', JSON.stringify({ essential: true })); document.getElementById('cookie-consent-banner')?.remove(); });
+  const land = async (key, how) => {
+    const before = errors.length;
+    let threw = '';
+    try {
+      threw = await page.evaluate(async (how) => {
+        try { closeOvr(); } catch (e) {}
+        try { await (new Function('return (' + how + ')'))(); } catch (e) { return String(e && e.message || e).slice(0, 160); }
+        return '';
+      }, how);
+    } catch (e) { threw = String(e && e.message || e).slice(0, 160); }
+    await page.waitForTimeout(650);
+    const seen = await page.evaluate(() => {
+      const vis = el => { if (!el) return false; const r = el.getBoundingClientRect(), cs = getComputedStyle(el); return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none'; };
+      const ovr = document.getElementById('ovr');
+      const dlg = [...document.querySelectorAll('#ovr [role=dialog], #ovr .ob, [role=dialog]')].find(vis);
+      const scope = dlg || document.querySelector('#app main, #app .main, #app') || document.body;
+      const h = [...scope.querySelectorAll('h1,h2,h3,[role=heading]')].find(vis);
+      return { tab: (typeof S !== 'undefined' && S.tab) || '', pane: (typeof S !== 'undefined' && S.settingsPane) || '', dialog: !!dlg,
+               heading: h ? h.textContent.replace(/\s+/g, ' ').trim().slice(0, 80) : '', drew: (scope.innerText || '').replace(/\s+/g, ' ').trim().length,
+               overlayOpen: !!(ovr && ovr.children.length) };
+    });
+    const rec = Object.assign({ key, viewport: vp.name, how, threw, errors: errors.slice(before).map(e => String(e).slice(0, 200)) }, seen);
+    results.push(rec);
+    return rec;
+  };
+
+  section(vp.name + ': routes');
+  for (const r of ROUTES) await land('route/' + r, "setTab('" + r + "')");
+  section(vp.name + ': settings panes');
+  for (const p of PANES) await land('settings/' + p, "goSettings('" + p + "')");
+  section(vp.name + ': dialogs');
+  for (const [k, how] of Object.entries(OVERLAYS)) await land('overlay/' + k, how);
+
+  const mine = results.filter(r => r.viewport === vp.name);
+  const broke = mine.filter(r => r.errors.length || /is not defined|is not a function/.test(r.threw));
+  ok(broke.length === 0, vp.name + ': no entry raises a page error or calls something missing (' + mine.length + ' opened)', broke.map(r => ({ key: r.key, threw: r.threw, errors: r.errors })));
+  const blank = mine.filter(r => r.drew < 20);
+  ok(blank.length === 0, vp.name + ': every entry draws something a person can read', blank.map(r => r.key));
+  await app.close();
+}
+
+mkdirSync(OUT, { recursive: true });
+writeFileSync(join(OUT, 'surface-landings.json'), JSON.stringify({ note: 'Written by tests/e2e/every-registered-surface-opens.test.mjs. One record per entry and viewport: where it landed.', results }, null, 1) + '\n');
+report(); done();
