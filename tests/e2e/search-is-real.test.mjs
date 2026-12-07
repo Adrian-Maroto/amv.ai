@@ -138,6 +138,33 @@ section('The number of searches is bounded, and scales with the tier');
   ok(smart <= 10, 'and no ordinary turn is allowed to search like a research run', smart);
 }
 
+section('Every engine that ships declares its searches (Build 21 audit AMV21-69)');
+{
+  /* Swift was selectable and web-capable on the server, and got zero in
+     ordinary Chat because the budget table did not name it. */
+  const keys = await page.evaluate(() => MODEL_ORDER.filter(k => k !== 'auto'));
+  for (const k of keys) {
+    const sent = await turn('what changed in the news today', { model: k });
+    const ws = (sent.tools || []).find(t => t.name === 'web_search');
+    ok(ws && ws.max_uses > 0, k + ' searches in ordinary chat', ws && ws.max_uses);
+  }
+  const p = await page.evaluate(() => {
+    MODELS['amv-partnertest'] = { label: 'Partner', model: 'amv-partnertest', partner: true, tokens: 8000, ctx: 200000, rec: 'pro' };
+    const b = _webBudgetFor('amv-partnertest', null);
+    delete MODELS['amv-partnertest'];
+    return { uses: b.uses, why: b.why };
+  });
+  ok(p.uses === 0 && /does not search the web/.test(p.why), 'an engine with no searches says why', p);
+  const shown = await page.evaluate(() => {
+    newChat();
+    const m = getMsgs(); m.push({ r: 'u', c: 'hi' }, { r: 'a', c: 'hello', model: 'amv-core', _noWeb: _webBudgetFor('nope', null).why });
+    setMsgs(m); renderChatMsgs();
+    const el = document.querySelector('#cm .msg-noweb');
+    return el ? el.textContent : '';
+  });
+  ok(/does not search the web/.test(shown), 'and the reason is shown under the answer', shown);
+}
+
 section('Research mode gets its own budget, from the tier the person chose');
 {
   const deep = await turn('research the history of the transistor', { model: 'auto', depth: 'deep' });
@@ -232,6 +259,110 @@ section('A search that really runs is shown as it runs: its own query, then what
      'and marks the one source the answer cited as cited', r.research.slice(0, 600));
   ok(/src="https:\/\/engine\.test\/v1\/site-icon\?host=japan-guide\.com"/.test(r.research) && !/src="https:\/\/[^"]*japan-guide\.com\/favicon/.test(r.research),
      'each source\u2019s icon is asked of AMV\u2019s server, never of the site itself', (r.research.match(/<img[^>]*>/) || [''])[0]);
+}
+
+section('A research run that did not finish is never called finished (Build 21 audit AMV21-76)');
+{
+  const urls = ['https://www.example.org/a', 'https://www.example.org/b'];
+  const searchSteps = [
+    [0, START],
+    [200, { type: 'content_block_start', index: 0, content_block: { type: 'server_tool_use', id: 'srv9', name: 'web_search', input: {} } }],
+    [0, { type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json: '{"query":"tariff history"}' } }],
+    [0, { type: 'content_block_stop', index: 0 }],
+    [200, { type: 'content_block_start', index: 1, content_block: { type: 'web_search_tool_result', tool_use_id: 'srv9',
+      content: urls.map((u, i) => ({ type: 'web_search_result', url: u, title: 'Source ' + i })) } }],
+    [0, { type: 'content_block_stop', index: 1 }],
+    [0, { type: 'content_block_start', index: 2, content_block: { type: 'text', text: '', citations: [] } }],
+    [0, { type: 'content_block_delta', index: 2, delta: { type: 'text_delta', text: 'So far, the first source says' } }],
+  ];
+  /* Cut: the stream simply ends - no message_stop. */
+  const cut = await streamed('research tariff history', searchSteps.concat([[0, { type: 'content_block_stop', index: 2 }]]));
+  ok(!/Researched/.test(cut.research) && /Cut off before it finished/.test(cut.research), 'a stream that ended early is not "Researched"', cut.research.slice(0, 300));
+  ok(!/Keep watching this/.test(cut.research) && /Continue researching/.test(cut.research), 'and offers to continue, not to keep watching', cut.research.slice(-300));
+  ok(/2 sources/.test(cut.research), 'what it found is kept', cut.research.slice(0, 300));
+
+  /* Stopped: the person presses Stop while it is still writing; the stream then ends cleanly. */
+  await page.evaluate((st) => { window.__statuses = []; window.__stream = st; }, searchSteps.concat([[1500, { type: 'content_block_stop', index: 2 }], [0, { type: 'message_stop' }]]));
+  /* turn() waits for the whole turn, so Stop is pressed from a timer, while it is still writing. */
+  await page.evaluate(() => { window.__pressed = null; setTimeout(() => { const t = _TURNS.get(_turnKey(S.cur)); if (t) t.stopped = true; window.__pressed = !!t; }, 900); });
+  await turn('research tariff history', { model: 'smart' });
+  const pressed = await page.evaluate(() => window.__pressed);
+  ok(pressed, 'Stop is pressed while it is still writing', pressed);
+  await page.waitForFunction(() => S.busy === false, null, { timeout: 20000 }).catch(() => {});
+  await page.waitForTimeout(300);
+  const st = await page.evaluate(() => { const m = getMsgs(); const l = m[m.length - 1] || {}; return l._research || ''; });
+  ok(!/Researched/.test(st) && /Stopped before it finished/.test(st), 'a stopped run says it was stopped', st.slice(0, 300));
+  ok(/data-dact="researchResume"/.test(st) && !/Keep watching this/.test(st), 'and offers to continue', (st.match(/<button[^>]*researchResume[^>]*>/) || [''])[0]);
+  const deep = await page.evaluate(() => _buildResearchPanel({ searches: 1, sources: new Map([['https://x.org', { url: 'https://x.org', title: 'X' }]]), trail: [], read: new Set(), cited: new Set(), depth: 'deep' }, false, 'stopped'));
+  ok(/data-dact="researchResume" data-darg="deep"/.test(deep), 'continuing keeps the depth the run had', (deep.match(/<button[^>]*researchResume[^>]*>/) || [''])[0]);
+  const done1 = await page.evaluate(() => _buildResearchPanel({ searches: 1, sources: new Map(), trail: [], read: new Set(), cited: new Set() }, true, ''));
+  ok(/Researched/.test(done1) && /Keep watching this/.test(done1), 'a run that finished on its own is still "Researched"', done1.slice(0, 120));
+
+  /* Continue sends a new turn at the same depth. */
+  await page.evaluate((st) => { window.__stream = st; }, [[0, START]].concat([[0, { type: 'message_stop' }]]));
+  const again = await page.evaluate(async () => { S._researchDepth = null; researchResume('deep'); await new Promise(r => setTimeout(r, 500)); return { depth: S._researchDepth, sent: window.__sent && (window.__sent.tools || []).find(t => t.name === 'web_search') }; });
+  ok(again.sent && again.sent.max_uses === 30, 'Continue researching runs again at deep depth', again);
+}
+
+section('The work stays in sight once the answer starts (Build 21 audit AMV21-78)');
+{
+  /* What the stream hands the chat: every write while the search runs, after words have arrived. */
+  await page.evaluate(() => { window.__sm = []; const prev = setMsgs; window.__smPrev = prev;
+    window.setMsgs = setMsgs = function (m) { try { const l = m[m.length - 1] || {}; window.__sm.push({ c: String(l.c || ''), act: l._activity || null, streaming: !!l.streaming }); } catch (e) {} return prev.apply(this, arguments); }; });
+  await streamed('compare two reading reports', [
+    [0, START],
+    [0, { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '', citations: [] } }],
+    [0, { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'Let me look that up. ' } }],
+    [0, { type: 'content_block_stop', index: 0 }],
+    [200, { type: 'content_block_start', index: 1, content_block: { type: 'server_tool_use', id: 'srvA', name: 'web_search', input: { query: 'reading report 2026' } } }],
+    [0, { type: 'content_block_stop', index: 1 }],
+    [600, { type: 'content_block_start', index: 2, content_block: { type: 'web_search_tool_result', tool_use_id: 'srvA', content: [{ type: 'web_search_result', url: 'https://example.org/r', title: 'R' }] } }],
+    [0, { type: 'content_block_stop', index: 2 }],
+  ].concat(textAt(3, 'Here is what they say.'), [[0, { type: 'message_stop' }]]));
+  const writes = await page.evaluate(() => { window.setMsgs = setMsgs = window.__smPrev; return window.__sm; });
+  const during = writes.find(w => w.streaming && /Let me look that up/.test(w.c) && /Searching “reading report 2026”/.test(w.act || ''));
+  ok(!!during, 'with words already written, the running search is still carried on the answer', writes.slice(0, 6));
+  const last = writes[writes.length - 1] || {};
+  ok(!last.act, 'and it is gone once the turn has finished', last);
+
+  /* And drawn: both the full render and the token-by-token path put it under the words. */
+  const drawn = await page.evaluate(async () => {
+    newChat();
+    const m = getMsgs(); m.push({ r: 'u', c: 'q' }, { r: 'a', c: 'Let me look that up.', streaming: true, _activity: 'Searching “x”…' });
+    setMsgs(m); renderChatMsgs();
+    const bs = document.querySelectorAll('#cm .mr:not(.u) .mb.ai'); const b = bs[bs.length - 1];
+    const full = b ? { text: b.textContent, act: (b.querySelector('.ai-working-inline') || {}).textContent || '' } : null;
+    _streamBubbleReset();
+    _streamBubbleUpdate(m.length - 1, 'Let me look that up. More words', 'Reading example.org…');
+    await new Promise(r => requestAnimationFrame(() => setTimeout(r, 30)));
+    const b2 = [...document.querySelectorAll('#cm .mr:not(.u) .mb.ai')].pop();
+    const fast = { text: b2.textContent, act: (b2.querySelector('.ai-working-inline') || {}).textContent || '' };
+    _streamBubbleReset();
+    return { full, fast };
+  });
+  ok(drawn.full && /Let me look that up/.test(drawn.full.text) && /Searching “x”/.test(drawn.full.act), 'the full render shows the words and, under them, what is running', drawn.full);
+  ok(/More words/.test(drawn.fast.text) && /Reading example\.org/.test(drawn.fast.act), 'and so does each token as it arrives', drawn.fast);
+}
+
+section('A tool is named for the stage it is really at (Build 21 audit AMV21-79)');
+{
+  const toolTurn = (name, input) => [[0, START],
+    [0, { type: 'content_block_start', index: 0, content_block: { type: 'tool_use', id: 'tu1', name, input: {} } }],
+    [0, { type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json: JSON.stringify(input) } }],
+    [0, { type: 'content_block_stop', index: 0 }],
+    [0, { type: 'message_delta', delta: { stop_reason: 'tool_use' }, usage: { output_tokens: 1 } }],
+    [0, { type: 'message_stop' }]];
+  /* Denied: it was proposed and asked about, and never said to be running. */
+  await page.evaluate(() => { window.__realConfirm = _confirmModelTool; _confirmModelTool = async () => false; });
+  const denied = await streamed('run this python: print(1)', toolTurn('run_code', { lang: 'python', code: 'print(1)' }));
+  await page.evaluate(() => { _confirmModelTool = window.__realConfirm; });
+  ok(denied.statuses.includes('About to run the code…'), 'proposed: "About to run the code…"', denied.statuses);
+  ok(denied.statuses.includes('Waiting for your OK to run the code'), 'then it waits for the OK', denied.statuses);
+  ok(!denied.statuses.some(x => /^Running the code|^Now: run the code/.test(x)), 'and is never called running when it was denied', denied.statuses);
+  /* No consent needed: proposed, then running, named for what it uses. */
+  const lib = await streamed('find my lease in my files', toolTurn('library_search', { query: 'lease' }));
+  ok(lib.statuses.includes('About to search your files…') && lib.statuses.includes('Now: search your files…'), 'a library search says what it searches, at each stage', lib.statuses);
+  ok(!lib.statuses.includes('Working…'), 'not the generic "Working…"', lib.statuses);
 }
 
 section('The words on screen come from the same decision as the tool');

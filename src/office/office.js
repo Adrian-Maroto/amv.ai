@@ -79,8 +79,11 @@ function _mdBlocks(md){
     }
     if((m = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/.exec(l))){
       const ordered = /\d/.test(m[2]), items = [];
+      /* The list's own first number is kept (Build 21 audit AMV21-113): a
+         passage numbered 4, 5 came out of Word as 1, 2. */
+      const start = ordered ? (parseInt(m[2], 10) || 1) : 1;
       while(i < lines.length && (m = /^(\s*)([-*+]|\d+[.)])\s+(.*)$/.exec(lines[i]))){ items.push({ level: Math.min(2, Math.floor(m[1].length / 2)), text: m[3] }); i++; }
-      out.push({ t: ordered ? 'ol' : 'ul', items }); continue;
+      out.push({ t: ordered ? 'ol' : 'ul', items, start }); continue;
     }
     if(!l.trim()){ i++; continue; }
     const buf = [l.trim()]; i++;
@@ -89,15 +92,22 @@ function _mdBlocks(md){
   }
   return out;
 }
-/* Inline runs: **bold**, *italic*, `code`, [text](link) -> text (link). */
+/* Inline runs: ***both***, **bold**, *italic*, `code`, [text](link) -> text (link).
+   THE SAME EMPHASIS AS THE CHAT (Build 21 audit AMV21-112). Word also read
+   __x__ and _x_ as emphasis while the chat shows them as written - so a
+   snake_case name or an underlined phrase was bold in one and literal in the
+   other. Both now read asterisks only. */
 function _mdRuns(s){
-  const runs = [], re = /(\*\*[^*]+\*\*|__[^_]+__|\*[^*\s][^*]*\*|_[^_\s][^_]*_|`[^`]+`|\[[^\]]+\]\([^)]+\))/g;
+  /* ==text== is a highlight, read the same way as the chat (CHAT-E13). */
+  const runs = [], re = /((?<![\w=])==[^\s=](?:[^=\n]{0,400}?[^\s=])?==(?![\w=])|\*\*\*[^*]+\*\*\*|\*\*[^*]+\*\*|\*[^*\s][^*\n]*\*|`[^`]+`|\[[^\]]+\]\([^)]+\))/g;
   let last = 0, m;
   s = String(s || '');
   while((m = re.exec(s))){
     if(m.index > last) runs.push({ text: s.slice(last, m.index) });
     const t = m[0];
-    if(/^(\*\*|__)/.test(t)) runs.push({ text: t.slice(2, -2), b: true });
+    if(/^==/.test(t)){ for(const r of _mdRuns(t.slice(2, -2))) runs.push(Object.assign(r, { hl: true })); }
+    else if(/^\*\*\*/.test(t)) runs.push({ text: t.slice(3, -3), b: true, i: true });
+    else if(/^\*\*/.test(t)) runs.push({ text: t.slice(2, -2), b: true });
     else if(t[0] === '`') runs.push({ text: t.slice(1, -1), code: true });
     else if(t[0] === '['){ const k = /^\[([^\]]+)\]\(([^)]+)\)$/.exec(t); runs.push({ text: k[1] + ' (' + k[2] + ')' }); }
     else runs.push({ text: t.slice(1, -1), i: true });
@@ -110,20 +120,27 @@ const _plain = s => _mdRuns(s).map(r => r.text).join('');
 
 /* ── Word ───────────────────────────────────────────────────────────────── */
 function _wRuns(s){
-  return _mdRuns(s).map(r => '<w:r>' + (r.b || r.i || r.code ? '<w:rPr>' + (r.b ? '<w:b/>' : '') + (r.i ? '<w:i/>' : '')
+  return _mdRuns(s).map(r => '<w:r>' + (r.b || r.i || r.code || r.hl ? '<w:rPr>' + (r.b ? '<w:b/>' : '') + (r.i ? '<w:i/>' : '') + (r.hl ? '<w:highlight w:val="yellow"/>' : '')
     + (r.code ? '<w:rFonts w:ascii="Consolas" w:hAnsi="Consolas"/>' : '') + '</w:rPr>' : '') + '<w:t xml:space="preserve">' + _x(r.text) + '</w:t></w:r>').join('');
 }
 const _wP = (inner, style, extra) => '<w:p>' + (style || extra ? '<w:pPr>' + (style ? '<w:pStyle w:val="' + style + '"/>' : '') + (extra || '') + '</w:pPr>' : '') + inner + '</w:p>';
 function amvDocx(md, title){
   const body = [];
+  /* Each numbered list is its own numbering, starting where it starts, so
+     two lists never run on into each other and "4, 5" stays 4, 5. */
+  const olNums = [];
   if(title) body.push(_wP(_wRuns(title), 'Title'));
   for(const b of _mdBlocks(md)){
     if(b.t === 'h') body.push(_wP(_wRuns(b.text), 'Heading' + Math.min(3, b.level)));
     else if(b.t === 'p') body.push(_wP(_wRuns(b.text)));
     else if(b.t === 'hr') body.push(_wP('', null, '<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="1" w:color="AAAAAA"/></w:pBdr>'));
     else if(b.t === 'code') body.push(...b.text.split('\n').map(l => _wP('<w:r><w:t xml:space="preserve">' + _x(l) + '</w:t></w:r>', 'Code')));
-    else if(b.t === 'ul' || b.t === 'ol') body.push(...b.items.map(it => _wP(_wRuns(it.text), 'ListParagraph',
-      '<w:numPr><w:ilvl w:val="' + it.level + '"/><w:numId w:val="' + (b.t === 'ul' ? 1 : 2) + '"/></w:numPr>')));
+    else if(b.t === 'ul' || b.t === 'ol'){
+      let nid = 1;
+      if(b.t === 'ol'){ nid = 3 + olNums.length; olNums.push({ id: nid, start: b.start || 1 }); }
+      body.push(...b.items.map(it => _wP(_wRuns(it.text), 'ListParagraph',
+        '<w:numPr><w:ilvl w:val="' + it.level + '"/><w:numId w:val="' + nid + '"/></w:numPr>')));
+    }
     else if(b.t === 'table'){
       const w = Math.max(...b.rows.map(r => r.length));
       body.push('<w:tbl><w:tblPr><w:tblStyle w:val="TableGrid"/><w:tblW w:w="0" w:type="auto"/></w:tblPr><w:tblGrid>'
@@ -152,7 +169,9 @@ function amvDocx(md, title){
   const numbering = _XH + '<w:numbering ' + W + '>'
     + '<w:abstractNum w:abstractNumId="0">' + [0, 1, 2].map(i => lvl(i, 'bullet', ['•', '◦', '▪'][i])).join('') + '</w:abstractNum>'
     + '<w:abstractNum w:abstractNumId="1">' + [0, 1, 2].map(i => lvl(i, ['decimal', 'lowerLetter', 'lowerRoman'][i], '%' + (i + 1) + '.')).join('') + '</w:abstractNum>'
-    + '<w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num><w:num w:numId="2"><w:abstractNumId w:val="1"/></w:num></w:numbering>';
+    + '<w:num w:numId="1"><w:abstractNumId w:val="0"/></w:num><w:num w:numId="2"><w:abstractNumId w:val="1"/></w:num>'
+    + olNums.map(n => '<w:num w:numId="' + n.id + '"><w:abstractNumId w:val="1"/><w:lvlOverride w:ilvl="0"><w:startOverride w:val="' + n.start + '"/></w:lvlOverride></w:num>').join('')
+    + '</w:numbering>';
   const doc = _XH + '<w:document ' + W + ' xmlns:r="' + _R + '"><w:body>' + (body.join('') || _wP(''))
     + '<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1440" w:bottom="1440" w:left="1440" w:header="720" w:footer="720" w:gutter="0"/></w:sectPr></w:body></w:document>';
   return _zipStore([
@@ -734,10 +753,13 @@ function _officeSays(a){
   if(a.kind === 'insert') return 'new paragraph after "' + a.after.slice(0, 60) + '": "' + a.insert.slice(0, 120) + '"';
   return '"' + a.find.slice(0, 80) + '" -> "' + a.with.slice(0, 80) + '"' + (a.count > 1 ? ' (' + a.count + ' places)' : '') + (a.blocked ? ' (' + a.blocked + ' more left alone: they run across a tab, line break or field)' : '');
 }
-async function amvOfficeEditTool(input){
-  const held = _officeHeld(String((input && input.file) || ''));
+async function amvOfficeEditTool(input, conv){
+  /* Only a file attached in THIS chat, found by its own id or label - never
+     another chat's file that happens to share the name (AMV21-47). */
+  const held = _officeHeld(String((input && input.file) || ''), conv);
   if(!held){
-    const open = [..._OFFICE_FILES.values()].map(h => '"' + h.name + '"');
+    const list = _officeFilesIn(conv);
+    const open = list.map(h => '"' + _officeLabel(h, list) + '"');
     return { text:'No file called "' + String((input && input.file) || '').slice(0, 80) + '" is open in this tab. ' + (open.length ? 'Open: ' + open.join(', ') + '.' : 'Ask the person to attach the file itself again, from their device or from their files - a library copy can be edited only if it was saved with "Save to my files" on an edited file.') + ' Nothing was changed.', render:null };
   }
   const cur = held.versions[held.versions.length - 1];
@@ -747,7 +769,7 @@ async function amvOfficeEditTool(input){
     return { text:'NOTHING was changed in ' + held.name + '. ' + (r.why || '') + (refusedText ? '\nRefused:\n' + refusedText : '') + '\nTell the person what was refused and why; do not say the file was edited.',
       render:'<div class="chat-run bad"><div class="chat-run-h">' + escH(T('{0} was not changed').replace('{0}', held.name)) + '</div><pre>' + escH([r.why || ''].concat(r.refused.map(x => x.why)).filter(Boolean).join('\n')) + '</pre></div>' };
   }
-  const v = _officeKeep(held.name, r.buf, held.format);
+  const v = _officeKeep(held.name, r.buf, held.format, '', held.id);
   v.file = _officeEditName(held.name, held.versions.length - 1);
   const said = r.applied.map(_officeSays);
   /* WHAT THE PERSON KEEPS IS THEIRS TO CHOOSE (docs/OWNER-DECISIONS.md #11).
@@ -820,8 +842,10 @@ function _exportName(text, ext){
 /* The download itself is _saveBlob (13-integrations.js), shared with every other export. */
 function exportMsgAs(idx, kind){
   const m = getMsgs()[Number(idx)]; if(!m) return;
-  const text = m.d || (typeof m.c === 'string' ? m.c : '');
-  if(!text.trim()) return;
+  const said = m.d || (typeof m.c === 'string' ? m.c : '');
+  if(!said.trim()) return;
+  /* With its sources (AMV21-120); a spreadsheet takes the table only. */
+  const text = kind === 'xlsx' ? said : (typeof _withSources === 'function' ? _withSources(m, said) : said);
   let blob = null, ext = kind;
   if(kind === 'docx') blob = amvDocx(text);
   else if(kind === 'pptx') blob = amvPptx(text);

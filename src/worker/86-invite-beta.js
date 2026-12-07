@@ -74,8 +74,7 @@ async function adminInvitesCreate(request, env){
   const ALPHA = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
   const codes = [];
   for(let i = 0; i < count; i++){
-    const b = crypto.getRandomValues(new Uint8Array(9));
-    const code = 'B' + [...b].map(x => ALPHA[x % ALPHA.length]).join('');
+    const code = 'B' + Array.from({ length: 9 }, () => ALPHA[_randBelow(ALPHA.length)]).join('');
     await env.AMV_KV.put('betainv:' + code, JSON.stringify({ uses, at: Date.now(), exp }));
     codes.push(code);
   }

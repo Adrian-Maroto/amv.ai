@@ -442,7 +442,21 @@ function _mdShowImg(id){
 }
 try{ window._mdShowImg = _mdShowImg; }catch(e){}
 function md(text) {  if(!text) return '';
-  let t = _noDash(text).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+  /* CODE IS KEPT EXACTLY AS WRITTEN (Build 21 audit AMV21-45). The house rule
+     that turns long dashes into hyphens, and the bold/italic rules, ran over
+     the whole answer - code included - so a string literal "A\u2014B" copied
+     as "A-B" and a **literal** inside a code comment came out bold. Every
+     code block and inline code span is set aside (as finished HTML, with its
+     copy text untouched) before any prose rule runs, and put back at the end. */
+  const _keep = [];
+  const _hold = (html, block) => { _keep.push(html); return (block ? '\u0000B' : '\u0000I') + (_keep.length - 1) + '\u0000'; };
+  /* The house rule on dashes runs first, as it always did, over everything
+     EXCEPT code: fenced blocks and inline spans are masked for it and put back
+     untouched. (Running it later reached the interactive blocks' own markup.) */
+  const _masked = [];
+  let t = String(text).replace(/```[\s\S]*?```|`[^`\n]+`/g, m => { _masked.push(m); return '\u0001' + (_masked.length - 1) + '\u0001'; });
+  t = _noDash(t).replace(/\u0001(\d+)\u0001/g, (_, i) => _masked[+i]);
+  t = t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 
   // Full HTML pages become an artifact (opens in the side panel with a live
   // Preview + Code tabs), instead of a cramped inline iframe.
@@ -450,7 +464,7 @@ function md(text) {  if(!text) return '';
     const html=code.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
     if(typeof _artifactStore==='function'){
       const art=_artifactStore(html, 'html', true);
-      return _artifactCardHTML(art);
+      return _hold(_artifactCardHTML(art), true);
     }
     return match;
   });
@@ -474,18 +488,28 @@ function md(text) {  if(!text) return '';
     const worthy = isFullHtml || ((lines>=14 || raw.length>600) && lang && lang!=='text' && lang!=='');
     if(worthy && typeof _artifactStore==='function'){
       const art=_artifactStore(raw, lang, isFullHtml);
-      return _artifactCardHTML(art);
+      return _hold(_artifactCardHTML(art), true);
     }
-    const id='cc'+_rid(6);
+    /* NOTHING KEPT ASIDE (Build 21 audit AMV21-122). Every render filed the
+       snippet in a page-wide map under a fresh random id - and a streaming
+       answer re-renders on every chunk, so one snippet was kept dozens of
+       times for as long as the tab lived, any chat's. Copy reads the code
+       node it sits next to, which is the snippet as shown and nothing else. */
     const lb=lang?'<span>'+escH(lang.toUpperCase())+'</span>':'';
-    window._codeBlocks=window._codeBlocks||{};
-    window._codeBlocks[id]=raw;
-    return '<pre><div class="chdr">'+lb+'<button class="ccopy" data-cid="'+id+'">Copy</button></div><code>'+code+'</code></pre>';
+    return _hold('<pre><div class="chdr">'+lb+'<button class="ccopy" type="button">'+escH(T('Copy'))+'</button></div><code>'+code+'</code></pre>', true);
   });
+  /* Inline code too, before bold and italic can reach inside it. */
+  t = t.replace(/`([^`\n]+)`/g, (_, c) => _hold('<code>'+c+'</code>', false));
+
 
   // Tables
-  t = t.replace(/(\|.+\|\n)((?:[\s\S]*?\|.+\|(?:\n|$))+)/g, (match) => {
-    const rows=match.trim().split('\n').filter(r=>r.trim()&&!r.match(/^\|[-: |]+\|$/));
+  /* ONE TABLE IS ITS OWN LINES (found with Build 21 audit AMV21-139). The
+     rows were matched with [\s\S]*?, which let a table run on across a blank
+     line and a paragraph into the next table: two tables and the sentence
+     between them became one grid. A table is now a run of consecutive lines
+     that each start and end with a pipe. */
+  t = t.replace(/(^|\n)([ \t]*\|.+\|[ \t]*\n(?:[ \t]*\|.*\|[ \t]*(?:\n|$))+)/g, (_m, _pre, match) => _pre + (() => {
+    const rows=match.trim().split('\n').map(r=>r.trim()).filter(r=>r&&!r.match(/^\|[-: |]+\|$/));
     /* An answer's table can be sorted by its headers, copied straight into a
        spreadsheet, or opened in the spreadsheet editor (_answerTables). Wide
        ones scroll sideways rather than squeezing every column on a phone. */
@@ -495,11 +519,18 @@ function md(text) {  if(!text) return '';
       const tag=i===0?'th':'td';
       return '<tr>'+cells.map(c=>'<'+tag+(i===0?' tabindex="0" aria-sort="none"':'')+'>'+c.trim()+'</'+tag+'>').join('')+'</tr>';
     }).join('')+'</table></div></div>';
-  });
+  })());
 
   t = t.replace(/\*\*\*(.+?)\*\*\*/g,'<strong><em>$1</em></strong>');
   t = t.replace(/\*\*(.+?)\*\*/g,'<strong>$1</strong>');
   t = t.replace(/\*([^*\n]+?)\*/g,'<em>$1</em>');
+  /* ONE MARKED PASSAGE (Main Chat eval CHAT-E13). "Highlight only the
+     conclusion" had nothing to land on: ==text== is a highlight, drawn as a
+     <mark> (announced as highlighted, and kept in the system's own colours
+     when forced colours are on) with an underline, so it is found without
+     colour. Only as a word of its own - a==b and x == y in prose stay as
+     written - and never inside code, which is held aside above. */
+  t = t.replace(/(^|[^\w=])==([^\s=](?:[^=\n]{0,400}?[^\s=])?)==(?![\w=])/gm, '$1<mark class="ans-hl">$2</mark>');
   t = t.replace(/^#### (.+)$/gm,'<h4>$1</h4>');
   t = t.replace(/^### (.+)$/gm,'<h3>$1</h3>');
   t = t.replace(/^## (.+)$/gm,'<h2>$1</h2>');
@@ -534,18 +565,35 @@ function md(text) {  if(!text) return '';
      A run is ordered if its FIRST item is, which is how markdown behaves when
      the two are mixed without a blank line between them. */
   t = t.replace(/^[\-\*] (.+)$/gm,'<li>$1</li>');
-  t = t.replace(/^\d+\. (.+)$/gm,'<li data-o>$1</li>');
-  t = t.replace(/(?:<li(?: data-o)?>.*<\/li>\n?)+/g, m => {
-    const ordered = m.slice(0, 11) === '<li data-o>';
-    const items = m.replace(/<li data-o>/g, '<li>');
-    return ordered ? '<ol>'+items+'</ol>' : '<ul>'+items+'</ul>';
+  t = t.replace(/^(\d+)\. (.+)$/gm,'<li data-o="$1">$2</li>');
+  t = t.replace(/(?:<li(?: data-o="\d+")?>.*<\/li>\n?)+/g, m => {
+    const first = m.match(/^<li data-o="(\d+)">/);
+    const items = m.replace(/<li data-o="\d+">/g, '<li>');
+    /* A list that starts at 3 keeps its 3 (Build 21 audit: numbered-list
+       starting values) - "continue from step 3" read as step 1 before. */
+    const start = first && +first[1] > 1 ? ' start="'+(+first[1])+'"' : '';
+    return first ? '<ol'+start+'>'+items+'</ol>' : '<ul>'+items+'</ul>';
   });
-  t = t.replace(/`([^`\n]+)`/g,'<code>$1</code>');
   t = t.replace(/!\[([^\]]*)\]\((https?:\/\/[^)]+)\)/g, (m,alt,url)=>_mdRemoteImg(url, alt));
   // Link TEXT ($1) is intentionally left as already-rendered inline HTML (bold/
   // italic/code were applied above); only the href URL is attribute-escaped.
   t = t.replace(/\[(.+?)\]\((https?:\/\/[^)]+)\)/g, (m,txt,url)=>'<a href="'+_mdAttr(url)+'" target="_blank" rel="noopener noreferrer" style="color:var(--accent-txt)">'+txt+'</a>');
-  t = t.replace(/\n\n/g,'<br><br>').replace(/\n/g,'<br>');
+  /* PARAGRAPHS ARE PARAGRAPHS (Build 21 audit AMV21-46). Two paragraphs came
+     out as text and a pair of <br>s, so spacing, a screen reader's paragraph
+     navigation and copying could not tell them apart. A run of plain prose
+     between blank lines is now a <p>; a single line break inside it stays a
+     line break (an address, a poem). Anything holding a block - a heading, a
+     list, code, a table - keeps the old treatment, so nothing ends up nested
+     where it may not be. */
+  const _BLOCK = /<(h[1-6]|ul|ol|li|pre|blockquote|hr|div|table|iframe|section|figure|details|p)\b|\u0000B/i;
+  t = t.split(/\n{2,}/).map(ch => {
+    if(!ch.trim()) return '';
+    if(_BLOCK.test(ch)) return ch.replace(/\n/g,'<br>');
+    return '<p>'+ch.replace(/^\n+|\n+$/g,'').replace(/\n/g,'<br>')+'</p>';
+  }).join('<br><br>');
+  t = t.replace(/\n/g,'<br>');
+  /* No gap is added between paragraphs: a <p>'s own margin is the gap. */
+  t = t.replace(/<\/p><br><br>/g,'</p>').replace(/<br><br><p>/g,'<p>');
   // Newline->\<br\> is fine for prose, but it also injects stray breaks INSIDE
   // block elements (between list items, around headings, around code blocks),
   // which is invalid HTML and produces huge dead gaps. Strip those.
@@ -562,11 +610,19 @@ function md(text) {  if(!text) return '';
     .replace(/(<\/blockquote>)\s*(?:<br>\s*)+/g, '$1')
     .replace(/(<\/table>)\s*(?:<br>\s*)+/g, '$1')
     .replace(/(?:<br>\s*)+(<table)/g, '$1');
+  /* What was set aside comes back exactly as it was made. Block pieces lose
+     the line breaks that were only there to separate them. */
+  t = t.replace(/(?:<br>\s*)*\u0000B(\d+)\u0000(?:\s*<br>)*/g, (_, i) => _keep[+i])
+       .replace(/\u0000I(\d+)\u0000/g, (_, i) => _keep[+i]);
   return t;
 }
-function copyCode(id){
-  const raw=window._codeBlocks?.[id];
-  if(raw) navigator.clipboard?.writeText(raw).then(()=>toast('Code copied','success')).catch(()=>toast('Copy failed','error'));
+function copyCode(btn){
+  const pre = btn && btn.closest ? btn.closest('pre') : null;
+  const node = pre ? pre.querySelector(':scope > code') : null;
+  if(!node) return;
+  const raw = node.textContent;
+  if(!navigator.clipboard){ toast(T('Copy failed'),'error'); return; }
+  navigator.clipboard.writeText(raw).then(()=>toast(T('Code copied'),'success')).catch(()=>toast(T('Copy failed'),'error'));
 }
 
 
@@ -585,15 +641,13 @@ async function _routeChatIntent(txt){
      AMV is chat, Crew and Build now. A router that offered to make a picture
      and then had nowhere to send anybody would be worse than not offering. */
 
-  // 1) APP / CODE / WEBSITE - build it in the Dev sandbox
-  if(/\b(build|make|create|code|develop|write)\b[^.!?]{0,40}\b(app|application|website|web ?app|web ?site|landing page|game|tool|component|dashboard|calculator|clone|script|program|api|bot)\b/i.test(txt)){
-    const m=pushUser();
-    m.push({r:'a',c:'This is a build - taking you to **Dev**, where I\u2019ll write it, run it in a live sandbox, and show you the result and the code. You can keep iterating there in plain English.',model:S.model});
-    setMsgs(m); renderChatMsgs(); renderHist();
-    setTab('dev');
-    try{ const dm=$('dev-msg'); if(dm){ dm.value=txt; if(typeof _devSend==='function') _devSend(); } }catch(e){}
-    return true;
-  }
+  /* 1) APP / CODE / WEBSITE - deliberately NOT handled here any more (Build 21
+     audit AMV21-35, AMV21-36). A phrase match sent "How do I build a website?"
+     and "Do not build an app. Explain the tradeoffs." to Build with a promise
+     of a live result - before the model ever saw the question - and the
+     brief was then dropped if Build's editor had not mounted yet. Chat has
+     build_app: the model builds in the thread when it is asked to build, and
+     answers when it is asked a question. Build stays one tap away. */
 
   /* 4) SCHEDULED / RECURRING / BACKGROUND
      Deliberately NOT handled here any more - it falls through to the model,
@@ -620,7 +674,13 @@ async function _routeChatIntent(txt){
   const multiStep = /\b(and then|then|after that|,)\b/i.test(txt) &&
     /\b(email|send|save|download|write|create|analyz|research|summariz|compile|export|publish|post|schedule)\b/i.test(txt);
   const clearlyAgentic = /\b(analyze|research|compile|gather|organize|plan)\b[^.!?]{0,60}\b(and|then)\b[^.!?]{0,40}\b(email|send|save|report|summary|write|export)\b/i.test(txt);
-  if((multiStep && txt.length>40) || clearlyAgentic){
+  /* A question, or an instruction NOT to do something, is answered - never
+     run. The same phrase match that sent questions to Build would otherwise
+     start actions across someone's apps because they asked about them. */
+  const asking = /\?\s*$/.test(txt.trim())
+    || /^\s*(how|what|why|when|where|who|which|can|could|should|would|is|are|do|does|did|will)\b/i.test(txt)
+    || /\b(don'?t|do not|never|without|no need to|not)\b/i.test(txt);
+  if(!asking && ((multiStep && txt.length>40) || clearlyAgentic)){
     if(typeof runAutonomousTask==='function'){ await runAutonomousTask(txt); return true; }
   }
 
@@ -656,7 +716,10 @@ try{ window._sendPendingMessage=_sendPendingMessage; }catch(e){}
    within one user message. Named so the limit and the sentence that explains
    hitting it cannot drift apart. */
 const _TOOL_ROUND_MAX = 4;
-let _toolRound = 0;
+/* The rounds used so far belong to the RUN, not to the page (Build 21 audit
+   AMV21-42): one shared counter meant two chats answering at once reset and
+   spent each other's allowance. Each run carries its own count in _opts._round,
+   passed from round to round; a new message, Regenerate or Retry starts at 0. */
 /* THE FILES IN A CONVERSATION, WITHIN WHAT ONE REQUEST CARRIES.
 
    Every turn sends the whole conversation, pictures and PDFs included, and
@@ -756,17 +819,20 @@ async function _readLongMessage(text){
   }
   const yes = await showConfirmAsync('This message is ' + chars + ' characters - more than an engine reads at once. '
     + 'AMV will read it in ' + n + ' parts, take faithful notes on each, and answer from those notes and the exact end of your message. '
-    + 'It uses ' + (n + 1) + ' messages of your allowance. Read it?');
+    + 'It uses ' + (n + 1) + ' messages of your allowance (one more for any part that has to be read again). Read it?');
   if(!yes) return null;
 
   const head = text.slice(0, 1500), tail = text.slice(-1500);
   const notes = [];
-  _userStopped = false;
-  for(let k = 0; k < n; k++){
-    if(_userStopped){ toast('Stopped. Nothing was sent.', 'info', 4000); return null; }
-    toast('Reading your message: part ' + (k + 1) + ' of ' + n + '…', 'info', 4000);
-    try{
-      const out = await aiComplete(
+  /* WHICH PARTS WERE ACTUALLY READ (Build 21 audit AMV21-44). An empty note
+     was accepted as a part read, so the answer claimed the whole message while
+     a part in the middle had produced nothing. Each part now carries its
+     character range and a status; an empty note is read once
+     more, and a part that still comes back empty is NAMED - to the person and
+     to the engine - rather than counted. */
+  const ranges = []; { let at = 0; for(const p of parts){ ranges.push([at + 1, at + p.length]); at += p.length; } }
+  const missed = [];
+  const ask = (k) => aiComplete(
         'PART ' + (k + 1) + ' OF ' + n + ' of one very long message.\n\n'
         + 'The message begins:\n"""' + head + '"""\n\nIt ends:\n"""' + tail + '"""\n\n'
         + 'Take faithful notes on THIS part only, for someone who will answer the message and cannot see it:\n'
@@ -777,19 +843,86 @@ async function _readLongMessage(text){
         + 'No commentary and no answer - notes only.\n\nPART ' + (k + 1) + ':\n"""\n' + parts[k] + '\n"""',
         'You read one part of a long message and write precise, complete notes on it. You never invent anything that is not in the text.',
         { max_tokens: 4000 });
-      notes.push('### Part ' + (k + 1) + ' of ' + n + '\n' + String(out || '').trim());
+  const usable = (o) => String(o || '').trim().length > 0;
+  _userStopped = false;
+  for(let k = 0; k < n; k++){
+    if(_userStopped){ toast('Stopped. Nothing was sent.', 'info', 4000); return null; }
+    toast('Reading your message: part ' + (k + 1) + ' of ' + n + '…', 'info', 4000);
+    try{
+      let out = await ask(k);
+      if(!usable(out) && !_userStopped){ toast('Part ' + (k + 1) + ' came back empty - reading it again…', 'info', 4000); out = await ask(k); }
+      if(usable(out)) notes.push('### Part ' + (k + 1) + ' of ' + n + ' (characters ' + ranges[k][0].toLocaleString() + '-' + ranges[k][1].toLocaleString() + ')\n' + String(out).trim());
+      else { missed.push(k); notes.push('### Part ' + (k + 1) + ' of ' + n + ' (characters ' + ranges[k][0].toLocaleString() + '-' + ranges[k][1].toLocaleString() + ')\n[NOT READ: no notes came back for this part. Nothing in it is known.]'); }
     }catch(e){
       toast('Part ' + (k + 1) + ' could not be read (' + String((e && e.message) || 'error').slice(0, 120) + '). Nothing was sent.', 'error', 9000);
       return null;
     }
   }
+  if(missed.length === n){ toast('No part of the message could be read, so nothing was sent.', 'error', 9000); return null; }
+  const gap = missed.length
+    ? (missed.length === 1 ? 'Part ' : 'Parts ') + missed.map(k => (k + 1) + ' (characters ' + ranges[k][0].toLocaleString() + '-' + ranges[k][1].toLocaleString() + ')').join(', ')
+      + ' could not be read; the answer is based on the rest.'
+    : '';
+  if(gap) toast(gap, 'error', 10000);
   const content = '[This message was ' + chars + ' characters long - more than fits in one request - so AMV read it in ' + n
     + ' parts. The notes on each part follow, and then the exact end of the message, which is usually where the request is. '
-    + 'Answer the message. If the answer depends on wording the notes may not have kept, say so.]\n\n'
+    + 'Answer the message. If the answer depends on wording the notes may not have kept, say so.'
+    + (gap ? ' IMPORTANT: ' + gap + ' Say plainly in the answer which parts were not read, and do not claim anything about them.' : '') + ']\n\n'
+    + 'The original is held for this chat: call long_source with a character range or a phrase whenever you need its exact words.\n\n'
     + notes.join('\n\n') + '\n\n--- The message ended with, word for word ---\n' + text.slice(-6000);
-  return { content, parts: n };
+  return { content, parts: n, ranges, missed: missed.map(k => ({ part: k + 1, from: ranges[k][0], to: ranges[k][1] })) };
 }
 try{ window._readLongMessage=_readLongMessage; window._longParts=_longParts; }catch(e){}
+
+/* THE ORIGINAL, KEPT FOR THE TAB, SO THE NOTES CAN BE CHECKED AGAINST IT
+   (Build 21 audit AMV21-44). A long message reaches the engine as notes on
+   each part plus its exact end, so "quote the sentence about X" could only be
+   answered from a summary. The original stays in this tab, for the chat it was
+   sent in - never saved, never sent whole - and while it is held the engine
+   gets one read-only tool: long_source, an exact character range or a phrase
+   found in it, word for word. Gone on reload, like an attached Office file. */
+const _LONG_KEEP = new Map();
+const LONG_SOURCE_MAX = 8000;
+function _longKeep(conv, text, ranges){
+  if(!conv || !text) return;
+  _LONG_KEEP.delete(conv);
+  _LONG_KEEP.set(conv, { text: String(text), ranges: ranges || [], at: Date.now() });
+  while(_LONG_KEEP.size > 4) _LONG_KEEP.delete(_LONG_KEEP.keys().next().value);
+}
+const LONG_SOURCE_TOOLS = [{
+  name: 'long_source',
+  description: 'Read the EXACT words of the long message the person sent in this chat, which you otherwise see only as notes. Use it whenever the answer needs exact wording, a quotation, a figure or code from that message, or something the notes do not cover. Give "from" and "to" (character positions, 1-based, as the notes name them; at most 8,000 characters at a time), or "find" (a word or phrase, case-insensitive) to get where it occurs with the words around it. Quote only what it returns.',
+  input_schema: { type: 'object', properties: {
+    from: { type: 'integer', minimum: 1 }, to: { type: 'integer', minimum: 1 },
+    find: { type: 'string', maxLength: 300 } } }
+}];
+function longSourceToolsOffered(conv){ return _LONG_KEEP.has(conv) ? LONG_SOURCE_TOOLS : []; }
+function _longSourceTool(input, conv){
+  const k = _LONG_KEEP.get(conv);
+  const Q = '"' + '"' + '"';
+  if(!k) return { ok: false, text: 'The original of that long message is not held any more (the page was reloaded, or it was sent in another chat). Answer from the notes and say that exact wording could not be checked.', render: null };
+  const t = k.text, n = t.length, inp = input || {};
+  if(inp.find){
+    const q = String(inp.find).trim().toLowerCase();
+    if(!q) return { ok: false, text: 'Say what to find.', render: null };
+    const low = t.toLowerCase(), hits = [];
+    for(let i = low.indexOf(q); i !== -1 && hits.length < 5; i = low.indexOf(q, i + q.length)){
+      const a = Math.max(0, i - 300), b = Math.min(n, i + q.length + 300);
+      hits.push('Characters ' + (a + 1) + '-' + b + ' (the phrase starts at ' + (i + 1) + '):\n' + Q + '\n' + t.slice(a, b) + '\n' + Q);
+    }
+    return { ok: true, text: hits.length
+      ? 'Found ' + hits.length + (hits.length === 5 ? ' or more' : '') + ' place(s) in the original (' + n.toLocaleString() + ' characters):\n\n' + hits.join('\n\n')
+      : 'Not found anywhere in the original (' + n.toLocaleString() + ' characters). Do not claim it is there.', render: null };
+  }
+  const from = Math.max(1, Math.floor(+inp.from || 1));
+  let to = Math.floor(+inp.to || (from + LONG_SOURCE_MAX - 1));
+  if(!(to >= from)) return { ok: false, text: '"to" must come after "from".', render: null };
+  if(from > n) return { ok: false, text: 'The original is ' + n.toLocaleString() + ' characters long; position ' + from + ' is past its end.', render: null };
+  to = Math.min(n, to, from + LONG_SOURCE_MAX - 1);
+  return { ok: true, text: 'Characters ' + from + '-' + to + ' of ' + n.toLocaleString() + ', exactly as sent:\n' + Q + '\n' + t.slice(from - 1, to) + '\n' + Q
+    + (to < n ? '\n(Ask again from ' + (to + 1) + ' for more.)' : '\n(This is the end of the message.)'), render: null };
+}
+try{ window._longSourceTool = _longSourceTool; window._longKeep = _longKeep; window._LONG_KEEP = _LONG_KEEP; }catch(e){}
 
 /* A MESSAGE SENT WHILE THE CHAT IS ANSWERING WAITS ITS TURN (Nov 30).
 
@@ -836,17 +969,27 @@ function _chatQDrain(cid, stopped){
   _chatQRender();
   sendMsg({ _queued: { text: next, conv: cid } });
 }
+/* The reprimand the local pace check used to write into a chat as an answer
+   (before AMV21-119). Saved chats still hold some; they are not the
+   assistant's words, so they reach neither the model nor a rating. */
+function _isPaceNotice(m){
+  return !!(m && m.r === 'a' && typeof m.c === 'string' && /^\*\*Hold on\.\*\* (Slow down a moment|Too many requests in a few seconds|Hit the per-minute request limit|Daily token cap reached)/.test(m.c));
+}
 async function sendMsg(_opts) {
   _opts = _opts || {};
   const _qd = _opts._queued || null;
   /* A queued message is sent into its own chat, which may not be on screen -
      so it does not read or clear the box. */
-  const ta = _qd ? { value: _qd.text, style: {} } : $('mta');
+  /* A form in an answer sends its own text, never through the box: the
+     person's unfinished message there is theirs and stays (AMV21-125). */
+  const _given = !_qd && _opts._text != null;
+  const ta = _qd ? { value: _qd.text, style: {} } : _given ? { value: String(_opts._text), style: {} } : $('mta');
   if(!ta) return;
   if(_qd && (_TURNS.has(_turnKey(_qd.conv)) || !(S.convs||[]).some(c => c && c.id === _qd.conv))) return;
   /* One answer at a time in a chat; another chat answers alongside it
      (_TURNS, 02-state.js). Sent here meanwhile, it waits its turn. */
   if(!_qd && _busyHere() && !_opts._continueTools){
+    if(_given) return;
     const t = ta.value.trim();
     if(t && !S.att){
       _chatQOf(S.cur).push(t);
@@ -858,7 +1001,9 @@ async function sendMsg(_opts) {
     return;
   }
   const txt = _opts._continueTools ? '' : ta.value.trim();
-  const att = (_opts._continueTools || _qd) ? null : S.att;
+  /* A task picked on the Tasks screen is counted when it is sent (AMV21-56). */
+  try{ if(txt && window._tkOnSend) window._tkOnSend(txt); }catch(e){}
+  const att = (_opts._continueTools || _qd || _opts._noAtt) ? null : S.att;
   /* A new request: a shopping trip approved for the last one ends here
      (shopping.js, build 16 audit AG-04). Continuing a tool round is the same
      request. */
@@ -887,10 +1032,30 @@ async function sendMsg(_opts) {
       }
     }
   }catch(e){}
+  /* THE LOCAL PACE CHECK IS A STATUS, NOT A REPLY (Build 21 audit AMV21-119).
+     It used to run after the box was cleared and wrote "Hold on." into the
+     chat as an assistant answer - so the model read its own reprimand next
+     turn and the typed message was gone. It runs here, before anything is
+     consumed: the text stays in the box (a queued or form message is tried
+     again when the wait is over), the notice says how long, and nothing
+     enters the conversation. */
+  if(!_opts._continueTools){
+    const _g0 = AEGIS.check();
+    if(!_g0.ok){
+      AEGIS.log('ratelimit_block',{reason:_g0.reason});
+      const _secs = (_g0.retryMs != null && _g0.retryMs > 0) ? Math.max(1, Math.ceil(_g0.retryMs/1000)) : null;
+      const _msg = _secs != null
+        ? T('Sending too fast on this device.')+' '+T('Try again in')+' '+_secs+' s. '+((_qd||_given) ? T('It will be sent then.') : T('Your message is still in the box.'))
+        : T(_g0.reason)+' '+T('Your message is still in the box.');
+      if(typeof toast==='function') toast(_msg,'info',Math.min(8000, Math.max(3500, (_g0.retryMs||0)+500)));
+      if((_qd || _given) && _secs != null){ setTimeout(() => { try{ sendMsg(_opts); }catch(e){} }, _g0.retryMs + 50); }
+      return;
+    }
+  }
   /* Sent, so there is nothing left to recover. Cleared before the box is, so a
      failure between the two cannot leave a draft of a message that already
      went. */
-  if(!_qd){
+  if(!_qd && !_given){
     try{ clearTimeout(_draftTimer); }catch(e){}
     _draftClear();
     ta.value=''; ta.style.height='auto'; S.att=null;
@@ -904,14 +1069,43 @@ async function sendMsg(_opts) {
      audit B20-C06). Routing and reading a long message both wait; a person
      who switched chats meanwhile had their message - and the answer - land in
      the chat they switched TO. Everything below writes to this one. */
-  const _sentIn = _qd ? _qd.conv : S.cur;
-  const _ownConv = () => (_sentIn && (S.convs||[]).find(c => c && c.id === _sentIn)) || getCurConv();
-  const _ownMsgs = () => { const c = _ownConv(); if(!c) return getMsgs(); if(!Array.isArray(c.msgs)) c.msgs = []; return c.msgs; };
+  const _sentIn = _qd ? _qd.conv : (_opts._conv || S.cur);
+  /* NEVER ANOTHER CHAT (Build 21 audit AMV21-41). This fell back to whichever
+     chat was on screen when the one it was sent in had gone - deleted, or a
+     temporary chat left - while routing or reading waited, so a private
+     message moved into a different conversation and went to the model there.
+     The fallback is only for a send that never had a chat (a fresh start). */
+  const _ownConv = () => _sentIn ? ((S.convs||[]).find(c => c && c.id === _sentIn) || null) : getCurConv();
+  const _ownMsgs = () => { const c = _ownConv(); if(!c) return null; if(!Array.isArray(c.msgs)) c.msgs = []; return c.msgs; };
+  /* WHAT WAS TYPED AND ATTACHED COMES BACK WHEN IT IS NOT SENT (Build 21
+     audit AMV21-43). The box and the attachment are cleared as the send
+     starts; a long reading that was declined, failed or was cut short gave
+     back the typed text only when there was no file, so cancelling a long
+     attached reading lost the question AND the file. Both return - never over
+     something typed since. */
+  const _restoreDraft = () => {
+    if(_qd || _given || _opts._continueTools) return;
+    const box = $('mta');
+    if(box && txt && !box.value.trim()){ box.value = txt; try{ box.dispatchEvent(new Event('input')); }catch(e){} }
+    if(att && !S.att){ S.att = att; try{ const ab = $('ab2'); if(ab) ab.style.display = ''; showAttChip(); }catch(e){} }
+  };
+  /* Its chat went while it waited: not sent anywhere. What was typed and
+     attached comes back, so nothing is lost and nothing moves. */
+  const _originGone = () => {
+    if(!_sentIn || _ownConv()) return false;
+    if(!_opts._continueTools && (txt || att)){
+      _restoreDraft();
+      try{ toast(T('The chat you sent that in was closed, so it was not sent.'), 'info', 6000); }catch(e){}
+    }
+    return true;
+  };
+  if(_originGone()) return;
   // ── Unified intent router: do ANYTHING from chat ──
   // Only routes on a confident match with no attachment; otherwise normal chat.
-  if(!att){
+  if(!att && !_given){
     const routed=await _routeChatIntent(txt);
     if(routed) return;
+    if(_originGone()) return;
   }
 
   let display=txt, apiContent=txt;
@@ -919,7 +1113,7 @@ async function sendMsg(_opts) {
     if(att.kind==='imgs') {
       /* Several photos in one message: each its own picture for the engine,
          in the order they were chosen, and one line for the chat. */
-      const msgs2=_ownMsgs();
+      const msgs2=_ownMsgs(); if(!msgs2){ _originGone(); return; }
       const n=att.items.length;
       msgs2.push({r:'u',c:att.items.map(p=>({type:'image',source:{type:'base64',media_type:p.mime,data:p.b64}})).concat([{type:'text',text:txt||'Look at these photos together and tell me what matters.'}]),
         d:(txt?txt+' ':'')+'['+T('{0} photos').replace('{0}',n)+']', dtxt:txt});
@@ -927,13 +1121,13 @@ async function sendMsg(_opts) {
       setMsgs(msgs2); _turnBegin((_ownConv()||{}).id || _sentIn); renderChatMsgs(); renderHist();
       await _callAI(msgs2); return;
     } else if(att.kind==='img') {
-      const msgs2=_ownMsgs();
+      const msgs2=_ownMsgs(); if(!msgs2){ _originGone(); return; }
       msgs2.push({r:'u',c:[{type:'image',source:{type:'base64',media_type:att.mime,data:att.b64}},{type:'text',text:txt||'Analyze this image in detail.'}],d:(txt?txt+' ':'')+'[Image: '+att.name+']', dtxt:txt});
       const cv=_ownConv(); if(cv&&cv.title==='New Conversation'&&txt) cv.title=txt.slice(0,44)+(txt.length>44?'…':'');
       setMsgs(msgs2); _turnBegin((_ownConv()||{}).id || _sentIn); renderChatMsgs(); renderHist();
       await _callAI(msgs2); return;
     } else if(att.kind==='pdf') {
-      const msgs2=_ownMsgs();
+      const msgs2=_ownMsgs(); if(!msgs2){ _originGone(); return; }
       msgs2.push({r:'u',c:[{type:'document',source:{type:'base64',media_type:'application/pdf',data:att.b64}},{type:'text',text:txt||'Analyze this PDF thoroughly.'}],d:(txt?txt+' ':'')+'[PDF: '+att.name+']'});
       const cv=_ownConv(); if(cv&&cv.title==='New Conversation'&&txt) cv.title=txt.slice(0,44)+(txt.length>44?'…':'');
       setMsgs(msgs2); _turnBegin((_ownConv()||{}).id || _sentIn); renderChatMsgs(); renderHist();
@@ -958,12 +1152,21 @@ async function sendMsg(_opts) {
   }
 
   if(!_opts._continueTools && typeof apiContent==='string' && _tokScript(apiContent)>LONG_MSG_DIRECT_TOKENS){
-    const read=await _readLongMessage(apiContent);
-    if(!read){
-      /* Not sent: nothing was read, so what they typed goes back in the box. */
-      if(!att){ ta.value=txt; try{ ta.dispatchEvent(new Event('input')); }catch(e){} }
+    let read=null;
+    const _longOriginal = apiContent;
+    try{ read=await _readLongMessage(apiContent); }
+    catch(e){
+      _restoreDraft();
+      _logErr('longRead', e);
+      try{ toast(T('That could not be read just now, so nothing was sent. Your message and file are back in the box.'), 'error', 7000); }catch(_){}
       return;
     }
+    if(!read){
+      /* Not sent: nothing was read, so what they typed - and the file - go back. */
+      _restoreDraft();
+      return;
+    }
+    _longKeep(_sentIn || S.cur, _longOriginal, read.ranges);
     apiContent=read.content;
     /* What is kept in the conversation is a readable head and a count, not
        megabytes: conversations are saved on this device, and one pasted book
@@ -972,8 +1175,14 @@ async function sendMsg(_opts) {
       display=display.slice(0,LONG_MSG_SHOWN)+'\n\n… ['+(display.length-LONG_MSG_SHOWN).toLocaleString()+' more characters - read in '+read.parts+' parts]';
   }
 
+  if(_originGone()) return;
   const msgs=_ownMsgs();
-  if(!_opts._continueTools) msgs.push({r:'u',c:apiContent,d:display});
+  if(!msgs) return;
+  if(!_opts._continueTools){
+    msgs.push({r:'u',c:apiContent,d:display});
+    /* The turn exists now: what asked for it may say it was sent. */
+    if(typeof _opts._onAccept === 'function'){ try{ _opts._onAccept(_ownConv(), msgs.length - 1); }catch(e){} }
+  }
   const cv=_ownConv();
   if(cv&&cv.title==='New Conversation'&&txt) cv.title=txt.slice(0,44)+(txt.length>44?'…':'');
   setMsgs(msgs); _turnBegin((_ownConv()||{}).id || _sentIn); renderChatMsgs(); renderHist();
@@ -1014,9 +1223,16 @@ function _stopTurnThenCut(turn, cut){
 /* Wait, without blocking anything else, until the chat a question belongs to
    is the one on screen. True when it is; false if that chat's turn was
    stopped (or signed out of) while waiting. */
+/* ITS CHAT, ON SCREEN (Build 21 audit AMV21-66). The fast path checked only
+   that the chat was current, so a question could open over Spending or any
+   other screen while that chat stayed current underneath. It now waits for
+   the chat to be both current and visible, as the waiting path always did,
+   and the notice names the chat it is waiting in. */
 function _askInItsChat(convId, turn){
-  if(!convId || S.cur === convId) return Promise.resolve(true);
-  try{ toastAction(T('AMV is waiting for your OK in another chat.'), T('Go to it'), () => { try{ loadConv(convId); }catch(e){} }, 12000); }catch(e){}
+  if(!convId || (S.cur === convId && S.tab === 'chat')) return Promise.resolve(true);
+  const _c = (S.convs || []).find(c => c && c.id === convId);
+  const _named = _c && _c.title && _c.title !== 'New Conversation' ? T('AMV is waiting for your OK in “{0}”.').replace('{0}', String(_c.title).slice(0, 60)) : T('AMV is waiting for your OK in another chat.');
+  try{ toastAction(_named, T('Go to it'), () => { try{ if(S.cur !== convId) loadConv(convId); setTab('chat'); }catch(e){} }, 12000); }catch(e){}
   return new Promise(resolve => {
     const iv = setInterval(() => {
       if(turn && turn.stopped){ clearInterval(iv); resolve(false); return; }
@@ -1043,6 +1259,30 @@ try{ window.stopGenerating=stopGenerating; }catch(e){}
 /* Mark an Error whose message was written for a person to read, so nothing
    downstream tries to improve it. */
 function _saidPlainly(err){ try{ err._saidPlainly = true; }catch(e){} return err; }
+/* How long a refusal said to wait: the Retry-After header (seconds, or a
+   date), else the body's retryAfter (seconds). 0 when it said nothing. */
+const RETRY_INLINE_MAX_MS = 20000;
+function _retryAfterMs(res, body){
+  let ms = 0;
+  try{
+    const h = res && res.headers && res.headers.get && res.headers.get('Retry-After');
+    if(h != null && String(h).trim() !== ''){
+      const n = Number(h);
+      if(isFinite(n)) ms = n * 1000;
+      else { const d = Date.parse(h); if(isFinite(d)) ms = d - Date.now(); }
+    }
+  }catch(e){}
+  if(!(ms > 0) && body && isFinite(+body.retryAfter)) ms = +body.retryAfter * 1000;
+  return Math.max(0, Math.min(ms || 0, 86400000));
+}
+function _retryWords(ms){
+  const s = Math.ceil(ms / 1000);
+  if(s < 90) return T('{0} seconds').replace('{0}', s);
+  const m = Math.ceil(s / 60);
+  if(m < 90) return T('{0} minutes').replace('{0}', m);
+  return T('{0} hours').replace('{0}', Math.ceil(m / 60));
+}
+try{ window._retryAfterMs = _retryAfterMs; }catch(e){}
 
 /* WHICH REFUSALS A PLAN ACTUALLY LIFTS, AND WHERE THAT IS DONE.
 
@@ -1115,7 +1355,7 @@ async function _callAITurn(msgs, _opts) {
      Retry, and editing a message all call _callAI directly. Resetting only in
      sendMsg meant a turn that had spent its four rounds carried the spent
      counter into the next one, so regenerating it could not use tools at all. */
-  if(!_opts._continueTools) _toolRound = 0;
+  const _round = _opts._continueTools ? (+_opts._round || 0) : 0;
   _T.stopped=false; _T.ctrl=null; _T.id='';
   try{
     if(!loadStr('amv_first_msg_sent')){ saveStr('amv_first_msg_sent','1'); AEGIS.log('first_message',{}); }
@@ -1125,13 +1365,19 @@ async function _callAITurn(msgs, _opts) {
     setMsgs(msgs); _turnEnd(_turnConvId); renderChatMsgs(); return;
   }
   // A tool-continuation is not a new user send - it must not trip the rate gate.
-  const _gate = _opts._continueTools ? {ok:true} : AEGIS.check();
-  if(!_gate.ok){
-    AEGIS.log('ratelimit_block',{reason:_gate.reason});
-    msgs.push({r:'a',c:'**Hold on.** '+_gate.reason});
-    setMsgs(msgs); _turnEnd(_turnConvId); renderChatMsgs();
-    if(typeof toast==='function') toast(_gate.reason,'error',4000);
-    return;
+  /* The pace check ran before the box was cleared for a typed message
+     (AMV21-119, in sendMsg). Regenerate and retry come straight here, so it
+     is asked again - check() changes nothing - and a refusal is a notice,
+     never a reply in the chat. */
+  if(!_opts._continueTools){
+    const _gate = AEGIS.check();
+    if(!_gate.ok){
+      AEGIS.log('ratelimit_block',{reason:_gate.reason});
+      _turnEnd(_turnConvId); renderChatMsgs();
+      const _s = (_gate.retryMs != null && _gate.retryMs > 0) ? Math.max(1, Math.ceil(_gate.retryMs/1000)) : null;
+      if(typeof toast==='function') toast(_s != null ? T('Sending too fast on this device.')+' '+T('Try again in')+' '+_s+' s.' : T(_gate.reason), 'info', 4000);
+      return;
+    }
   }
   AEGIS.noteSend();
   // Out-of-usage: the chat stops. Show one quota card with a
@@ -1154,7 +1400,7 @@ async function _callAITurn(msgs, _opts) {
   // RULE 7+8: route to the cheapest capable model when on Auto (saves ~5-20x on simple tasks)
   /* A project set to an engine of its own (an assistant) uses it, when the
      plan and team allow it - _projectEngine answers '' otherwise. */
-  const _pinned=_projectEngine();
+  const _pinned=_projectEngine(_turnConv);
   let _routeKey=_pinned||S.model;
   if(_routeKey==='auto'){ _routeKey=_routeModel(msgs); }
   AEGIS.log('request',{model:(MODELS[_routeKey]||MODELS.core).model, msgCount:msgs.length, routed:S.model==='auto'});
@@ -1174,8 +1420,28 @@ async function _callAITurn(msgs, _opts) {
     try{ _srvUsageRefresh(); }catch(e){}
   };
   const mdl=MODELS[_routeKey]||MODELS.core;
+  /* WHAT THE ENGINE CAN READ, CHECKED BEFORE IT IS ASKED (Build 21 audit
+     AMV21-38). A partner engine that cannot read a PDF was sent one anyway:
+     the adapter swapped it for a note, and the answer was written without
+     the document. The engine's own capability record (MODELS[].caps, from the
+     server) decides first; when the message carries what it cannot read,
+     nothing is sent and the answer offers an AMV engine that can. */
+  if(mdl.partner && mdl.caps && !(_opts && _opts._capOk)){
+    const _lastU = [...msgs].reverse().find(m => m && m.r === 'u');
+    const _blocks = (_lastU && Array.isArray(_lastU.c)) ? _lastU.c : [];
+    const _miss = (!mdl.caps.pdf && _blocks.some(b => b && b.type === 'document')) ? 'pdf'
+                : (!mdl.caps.vision && _blocks.some(b => b && b.type === 'image')) ? 'picture'
+                /* Research asked for, from an engine that cannot search: the
+                   same choice, rather than a report written from memory. */
+                : (!mdl.caps.webSearch && S._researchDepth) ? 'research' : '';
+    if(_miss){
+      msgs.push({ r:'a', c:'', _capMiss:{ need:_miss, engine:mdl.label || mdl.model } });
+      setMsgs(msgs); _turnEnd(_turnConvId); renderChatMsgs();
+      return;
+    }
+  }
   /* A temporary chat starts from nothing it was not told in this conversation. */
-  const _mems=(loadStr('amv_cap_memory')!=='0' && !_isTempChat())?_relevantMemories(msgs):[];
+  const _mems=(loadStr('amv_cap_memory')!=='0' && !_isTempChat(_turnConv))?_relevantMemories(msgs):[];
   const _agenticSys = '\n\nYOU CAN ACTUALLY DO THINGS - you are not limited to describing them. You have real tools:\n'+
     '\u2022 run_code - when code should be executed, tested, or verified, RUN it and report the real output. Use it to check your own work too.\n'+
     '\u2022 fix_code - when their code is broken, actually run it, fix it, and re-run until it passes.\n'+
@@ -1204,17 +1470,28 @@ async function _callAITurn(msgs, _opts) {
          they wrote it. */
       const _said=(msgs.filter(m=>m.r==='u').slice(-1)[0]||{});
       const _tone=_detectChatTone(typeof _said.c==='string'?_said.c:(_said.d||''));
-      if(_tone && typeof _setChatTone==='function' && _setChatTone(_tone)){
+      if(_tone && typeof _setChatTone==='function' && _setChatTone(_tone, _turnConv)){
         toast('This chat will stay '+_tone+'. A new chat starts fresh.','success',4000);
       }
     }
   }catch(e){}
-  const _projCtx=await _projectContextFor(msgs);
-  const sysPrompt=(MODEL_SYSTEMS[_routeKey]||SYS)+_agenticSys+_profileContext()+_chatToneContext()+_projCtx+_studyContext()+_skillsContext()+_pluginContext()+_localeContext()+_handoffContext('chat')+_langInstruction()+(_mems&&_mems.length?' Memory about you: '+_mems.join('; '):'')+_integrationStatusPrompt()+(_dnaShouldApply(msgs)?('\n\n'+dnaPromptBlock()+'\nApply this DESIGN DNA to any website, app, UI, HTML, or visual output you produce.'):'');
+  const _projCtx=await _projectContextFor(msgs, _turnConv);
+  const sysPrompt=(MODEL_SYSTEMS[_routeKey]||SYS)+_agenticSys+_profileContext()+_chatToneContext(_turnConv)+_projCtx+_studyContext(_turnConv)+_skillsContext()+_pluginContext()+_localeContext()+_handoffContext('chat')+_langInstruction()+(_mems&&_mems.length?' Memory about you: '+_mems.join('; '):'')+_integrationStatusPrompt()+(_dnaShouldApply(msgs)?('\n\n'+dnaPromptBlock()+'\nApply this DESIGN DNA to any website, app, UI, HTML, or visual output you produce.'):'');
 
   // Add streaming placeholder message
   _streamBubbleReset();
-  msgs.push({r:'a',c:'',streaming:true,model:S.model,_status:'Thinking…'});
+  /* RESUMING A PAUSED ANSWER (Build 21 audit AMV21-117). The answer the
+     engine paused carries its own blocks - its searches, what they found and
+     what it had written - and is continued in place: those go back as the
+     answer so far, and what comes next is added to it. Not a new instruction
+     and a text-only history, which lost every result and made it search
+     again. */
+  const _resumeOf = (_opts && _opts._resume && msgs.length && msgs[msgs.length-1].r==='a' && msgs[msgs.length-1]._paused && Array.isArray(msgs[msgs.length-1]._paused.blocks)) ? msgs[msgs.length-1] : null;
+  if(_resumeOf){
+    msgs[msgs.length-1]=Object.assign({}, _resumeOf, { streaming:true, _status:'Thinking…', _more:'' });
+  } else {
+    msgs.push({r:'a',c:'',streaming:true,model:S.model,_status:'Thinking…'});
+  }
   setMsgs(msgs); renderChatMsgs();
   const streamIdx=msgs.length-1;
 
@@ -1239,14 +1516,12 @@ async function _callAITurn(msgs, _opts) {
      so that half was permanently true and looked like a second control that
      somebody might go and switch. Settings -> Capabilities -> Web search is
      the switch, and it writes amv_cap_websearch. */
-  const _webAllowed = (loadStr('amv_cap_websearch')!=='0');
-  const _searchBudget = { fast:2, core:3, coding:5, smart:5 };
-  const _researchBudget = { normal:5, deep:30, max:60 };
   /* Research mode is an explicit request for depth, so its budget comes from the
-     tier the person chose rather than from whichever engine got routed. */
-  const _webMaxUses = S._researchDepth ? (_researchBudget[S._researchDepth] || 5)
-                                       : (_searchBudget[_routeKey] || 0);
-  const _webSearchOn = _webAllowed && _webMaxUses > 0;
+     tier the person chose rather than from whichever engine got routed; an
+     ordinary turn uses the budget the engine declares (_webBudgetFor). */
+  const _webBudget = _webBudgetFor(_routeKey, S._researchDepth);
+  const _webMaxUses = _webBudget.uses;
+  const _webSearchOn = _webMaxUses > 0;
 
   /* ONLY WHAT IS TRUE WHATEVER HAPPENS NEXT.
 
@@ -1288,7 +1563,9 @@ async function _callAITurn(msgs, _opts) {
     /* The screen, when the bridge was started to allow it (36b-computer.js). */
     try{ tools = tools.concat(computerToolsOffered()); }catch(e){}
     /* An Office file somebody attached, while this tab holds it (office_edit). */
-    try{ tools = tools.concat(officeToolsOffered()); }catch(e){}
+    try{ tools = tools.concat(officeToolsOffered(_turnConvId)); }catch(e){}
+    /* The original of a long message sent here, while this tab holds it (long_source). */
+    try{ tools = tools.concat(longSourceToolsOffered(_turnConvId)); }catch(e){}
     /* Their file library, while they are signed in to have one. */
     try{ tools = tools.concat(libraryToolsOffered()); }catch(e){}
     /* The open project's files, when they are too large to send whole. */
@@ -1319,7 +1596,7 @@ async function _callAITurn(msgs, _opts) {
        Built from the array actually sent, and never from the reply. See the
        same guard in `aiAgentLoop`, which is the other loop that dispatches. */
     /* Only what is used all the time, plus tool_search for the rest (_toolsArrange). */
-    try{ tools = _toolsArrange(tools, (typeof getCurConv === 'function') ? getCurConv() : null); }catch(e){}
+    try{ tools = _toolsArrange(tools, _turnConv); }catch(e){}
     const _offeredTools = new Set(tools.map(t => String((t && t.name) || '')).filter(Boolean));
     if(!tools.length) tools = undefined;
 
@@ -1337,7 +1614,9 @@ async function _callAITurn(msgs, _opts) {
        tokens, and the turns that fall outside it are compressed into a
        brief that travels in the system prompt - so a long chat keeps going
        in place instead of being declared full. */
-    const _conv = (typeof getCurConv === 'function') ? getCurConv() : null;
+    /* The turn's own chat, not the one on screen (AMV21-40): the brief of
+       older turns and the usage record belong to the conversation asked in. */
+    const _conv = _turnConv;
     const _ctx = _conv ? await _ctxPrepare(_conv, streamIdx, { mdl, system: sysPrompt, tools }) : { from: 0, brief: '' };
     let _payload = JSON.stringify({
         model:mdl.model,
@@ -1356,13 +1635,21 @@ async function _callAITurn(msgs, _opts) {
             if(m.r==='a' && m._toolContent && m._toolResults){
               out.push({ role:'assistant', content:m._toolContent });
               out.push({ role:'user', content:computerWireResults(m._toolResults) });
+            } else if(_isPaceNotice(m)){
+              /* An old "Hold on." written by the local pace check is not
+                 something the assistant said (AMV21-119): it stays out. */
+              return;
             } else {
+              const _prev = out[out.length-1];
+              if(m.r==='u' && _prev && _prev.role==='user' && typeof _prev.content==='string' && typeof m.c==='string'){ _prev.content += '\n\n' + m.c; return; }
               out.push({ role:m.r==='u'?'user':'assistant', content:m.c });
             }
           });
+          /* The paused answer, as the engine left it: continued, not restarted. */
+          if(_resumeOf) out.push({ role:'assistant', content:_resumeOf._paused.blocks });
           // The conversation has to start with a user turn.
           while(out.length && out[0].role!=='user') out.shift();
-          return _wireFilesWithin(out);
+          return _wireFilesWithin(_ctxWireCap(out));
         })()
       });
     // offline guard
@@ -1454,13 +1741,29 @@ async function _callAITurn(msgs, _opts) {
            settled one is silence followed by the wrong message. */
         const _transient=/^(provider_error|rate_limited|not_ready|acct_busy|limit_unavailable)$/;
         const _settled=fromAMV && !_transient.test(srvCode);
-        if(!_settled && (res.status===429||res.status>=500) && _attempt<_maxRetries){
+        /* NOT BEFORE THE TIME IT WAS GIVEN (Build 21 audit AMV21-118). A
+           refusal that said "try again in 60 seconds" was asked again three
+           times in about four seconds - more load on a service that had just
+           said it was full, and a wait the person was never shown. The stated
+           time is the floor of every retry now, with a little jitter so many
+           tabs do not return at once; a wait longer than a page should sit
+           through is not waited for here, and the answer says when. Stop ends
+           a wait at once. */
+        const _ra=_retryAfterMs(res, err);
+        if(!_settled && (res.status===429||res.status>=500) && _attempt<_maxRetries && !(_ra>RETRY_INLINE_MAX_MS)){
           _attempt++;
-          const wait=Math.min(8000, 700*Math.pow(2,_attempt));
-          msgs[streamIdx]={...msgs[streamIdx],c:'',streaming:true,_retrying:'Busy right now - retrying ('+_attempt+'/'+_maxRetries+')…'};
+          const wait=Math.max(Math.min(8000, 700*Math.pow(2,_attempt)), _ra||0) + Math.floor(Math.random()*400);
+          msgs[streamIdx]={...msgs[streamIdx],c:'',streaming:true,_retrying:T('Busy right now - trying again in {0}s').replace('{0}', String(Math.ceil(wait/1000)))+' ('+_attempt+'/'+_maxRetries+')…'};
           setMsgs(msgs); renderChatMsgs();
-          await new Promise(r=>setTimeout(r,wait));
+          const _until=Date.now()+wait;
+          while(Date.now()<_until && !_T.stopped) await new Promise(r=>setTimeout(r,Math.min(250,_until-Date.now())));
+          if(_T.stopped) break;
           continue;
+        }
+        if(!_settled && _ra>RETRY_INLINE_MAX_MS && (res.status===429||res.status>=500)){
+          const _w = _saidPlainly(new Error(T('Busy right now - you can try again in {0}.').replace('{0}', _retryWords(_ra))));
+          try{ _w.code = srvCode || 'rate_limited'; _w.retryAt = Date.now() + _ra; }catch(e){}
+          throw _w;
         }
         const raw=srvMsg;
         AEGIS.log('api_error',{status:res.status,raw:raw.slice(0,200)}); AEGIS.recordError();
@@ -1506,29 +1809,35 @@ async function _callAITurn(msgs, _opts) {
     /* When the model is AMV Auto the server decides which engine runs, and says
        which one in a response header. Show THAT, not "Auto" - a label that
        names no engine tells the user nothing about what answered them. */
-    let _ranEngine='', _ranWhy='', _capWhy='';
+    let _ranEngine='', _ranWhy='', _capWhy='', _capScope='';
     try{
       _ranEngine=res.headers.get('X-AMV-Engine')||'';
       _capWhy=res.headers.get('X-AMV-Answer-Cap')||'';
+      _capScope=res.headers.get('X-AMV-Answer-Cap-Scope')||'';
       _ranWhy=res.headers.get('X-AMV-Engine-Why')||'';
     }catch(e){}
 
     // Read the SSE stream
     const reader=res.body.getReader();
     const decoder=new TextDecoder();
-    let fullText='';
+    let fullText=_resumeOf ? String(_resumeOf._paused.text != null ? _resumeOf._paused.text : (typeof _resumeOf.c==='string' ? _resumeOf.c : '')) : '';
     let buffer='';
+    /* Every block of this answer as the engine sent it, in order - kept only
+       so a pause can be resumed with them (AMV21-116/117). */
+    const _wire=[];
 
     const _toolBlocks={}; let _stopReason='';
     // Live research tracking - real searches and real sources, surfaced as they happen.
-    const _research={ active:false, searches:0, sources:new Map(), done:false, trail:[], read:new Set() };
+    /* The question it is researching, so "Keep watching this" opens on it (AMV21-80). */
+    const _rq=(()=>{ for(let i=msgs.length-1;i>=0;i--){ const u=msgs[i]; if(u&&u.r==='u') return String(u.dtxt||(typeof u.c==='string'?u.c:'')||u.d||'').replace(/\s+/g,' ').trim().slice(0,400); } return ''; })();
+    const _research={ active:false, searches:0, sources:new Map(), done:false, trail:[], read:new Set(), depth:S._researchDepth||'', q:_rq };
     const _srvSearch={};   // stream index -> the search being started there, until its query is complete
     const _srvFetch={};    // stream index -> a page being opened there, until its address is complete
     const _fetchUrl={};    // tool_use id -> the address it opened: a failed result does not repeat it
     /* Which sentence each source backs: the engine attaches the passage it
        relied on to the text block that uses it. Kept, and shown under the
        answer (_citesHTML), so a claim can be checked against its source. */
-    const _citeBlocks={}, _cites=[];
+    const _citeBlocks={}, _cites=(_resumeOf && Array.isArray(_resumeOf.cites)) ? _resumeOf.cites.slice() : [];
 
     /* AMV-062: a stream can stall without ever ending. The 45s timeout above
        covers getting the response; once it arrives, reader.read() has no
@@ -1601,18 +1910,22 @@ async function _callAITurn(msgs, _opts) {
         if(data==='[DONE]'){ _sawEnd=true; continue; }
         try{
           const evt=JSON.parse(data);
-          if(evt.type==='message_start'&&evt.message?.usage){ _inTok=evt.message.usage.input_tokens||0; }
-          if(evt.type==='message_delta'&&evt.usage){ _outTok=evt.usage.output_tokens||_outTok; }
+          /* Whichever frame carries the counts - the opening one, the delta
+             or the last - the latest stands (AMV21-136): a partner engine
+             reports its input at the end. */
+          { const _u = evt.type==='message_start' ? (evt.message && evt.message.usage) : (evt.type==='message_delta'||evt.type==='message_stop') ? evt.usage : null;
+            if(_u){ const _i=Number(_u.input_tokens), _o=Number(_u.output_tokens);
+              if(_u.input_tokens!=null && Number.isFinite(_i) && _i>=0) _inTok=_i;
+              if(_u.output_tokens!=null && Number.isFinite(_o) && _o>=0) _outTok=_o; } }
           // ── Tool use: the model is asking AMV to actually DO something ──
           if(evt.type==='content_block_start' && evt.content_block?.type==='tool_use'){
             _toolBlocks[evt.index]={ id:evt.content_block.id, name:evt.content_block.name, json:'' };
             const t=_toolBlocks[evt.index];
             if(t.name && !String(t.name).startsWith('web_search')){
-              const _lbl=({run_code:'Running the code\u2026',fix_code:'Debugging\u2026',build_app:'Building it\u2026',
-                           crew_list:'Checking your background jobs\u2026',crew_add:'Setting up the job\u2026',crew_update:'Updating the job\u2026',
-                           crew_pause:'Pausing it\u2026',crew_resume:'Starting it again\u2026',crew_remove:'Removing it\u2026',
-                           crew_standing:'Updating your crew instructions\u2026'})[t.name] || 'Working\u2026';
-              msgs[streamIdx]={...msgs[streamIdx], _status:_lbl};
+              /* PROPOSED, NOT STARTED (Build 21 audit AMV21-79): the engine has
+                 only asked for it. "Running the code…" appears when it runs. */
+              const _lbl=_toolStage(t.name, 'propose');
+              msgs[streamIdx]={...msgs[streamIdx], _status:_lbl, _activity:_lbl};
               setMsgs(msgs); renderChatMsgs();
             }
           }
@@ -1624,11 +1937,12 @@ async function _callAITurn(msgs, _opts) {
              && String(evt.content_block.name||'').startsWith('web_search')){
             _research.active=true;
             _research.searches++;
-            const _s={ q:String((evt.content_block.input&&evt.content_block.input.query)||''), n:null, hosts:[], json:'' };
+            const _s={ id:String(evt.content_block.id||''), q:String((evt.content_block.input&&evt.content_block.input.query)||''), n:null, hosts:[], json:'' };
             _research.trail.push(_s);
             _srvSearch[evt.index]=_s;
             _clearStatus();
-            msgs[streamIdx]={...msgs[streamIdx], _status:_s.q ? T('Searching “{0}”…').replace('{0}', _s.q.slice(0,80)) : T('Searching the web…')};
+            { const _sl=_s.q ? T('Searching “{0}”…').replace('{0}', _s.q.slice(0,80)) : T('Searching the web…');
+              msgs[streamIdx]={...msgs[streamIdx], _status:_sl, _activity:_sl}; }
             _renderResearch(msgs, streamIdx, _research);
           }
           /* The query arrives in pieces; it is named once it is whole. */
@@ -1638,7 +1952,7 @@ async function _callAITurn(msgs, _opts) {
           if(evt.type==='content_block_stop' && _srvSearch[evt.index]){
             const _s=_srvSearch[evt.index]; delete _srvSearch[evt.index];
             try{ const q=JSON.parse(_s.json||'{}').query; if(q) _s.q=String(q).slice(0,200); }catch(e){}
-            if(_s.q && !(msgs[streamIdx]&&msgs[streamIdx].c)){ msgs[streamIdx]={...msgs[streamIdx], _status:T('Searching “{0}”…').replace('{0}', _s.q.slice(0,80))}; }
+            if(_s.q){ const _sl=T('Searching “{0}”…').replace('{0}', _s.q.slice(0,80)); msgs[streamIdx]={...msgs[streamIdx], _activity:_sl, ...(msgs[streamIdx]&&msgs[streamIdx].c ? {} : { _status:_sl })}; }
             _renderResearch(msgs, streamIdx, _research);
           }
           /* ── Opening a page (web_fetch): the step between FOUND and CITED.
@@ -1649,7 +1963,7 @@ async function _callAITurn(msgs, _opts) {
             _research.active=true;
             _srvFetch[evt.index]={ id:String(evt.content_block.id||''), json:'', url:String((evt.content_block.input&&evt.content_block.input.url)||'') };
             _clearStatus();
-            msgs[streamIdx]={...msgs[streamIdx], _status:T('Opening a page…')};
+            msgs[streamIdx]={...msgs[streamIdx], _status:T('Opening a page…'), _activity:T('Opening a page…')};
             _renderResearch(msgs, streamIdx, _research);
           }
           if(evt.type==='content_block_delta' && evt.delta?.type==='input_json_delta' && _srvFetch[evt.index]){
@@ -1660,9 +1974,10 @@ async function _callAITurn(msgs, _opts) {
             try{ const u=JSON.parse(_f.json||'{}').url; if(u) _f.url=String(u).slice(0,2000); }catch(e){}
             if(_f.id) _fetchUrl[_f.id]=_f.url;
             const _h=_rsHost(_f.url);
-            if(_h && !(msgs[streamIdx]&&msgs[streamIdx].c)) msgs[streamIdx]={...msgs[streamIdx], _status:T('Reading {0}…').replace('{0}', _h)};
+            if(_h){ const _rl=T('Reading {0}…').replace('{0}', _h); msgs[streamIdx]={...msgs[streamIdx], _activity:_rl, ...(msgs[streamIdx]&&msgs[streamIdx].c ? {} : { _status:_rl })}; }
             _renderResearch(msgs, streamIdx, _research);
           }
+          if(evt.type==='content_block_start' && evt.content_block?.type==='web_fetch_tool_result' && msgs[streamIdx]) msgs[streamIdx]={...msgs[streamIdx], _activity:null};
           if(evt.type==='content_block_start' && evt.content_block?.type==='web_fetch_tool_result'){
             const c = evt.content_block.content || {};
             const url = String(c.url || _fetchUrl[evt.content_block.tool_use_id] || '').slice(0, 2000);
@@ -1676,11 +1991,23 @@ async function _callAITurn(msgs, _opts) {
             }
             _renderResearch(msgs, streamIdx, _research);
           }
+          if(evt.type==='content_block_start' && evt.content_block?.type==='web_search_tool_result' && msgs[streamIdx]) msgs[streamIdx]={...msgs[streamIdx], _activity:null};
           if(evt.type==='content_block_start' && evt.content_block?.type==='web_search_tool_result'){
             const results = evt.content_block.content;
-            /* The results belong to the oldest search still waiting for them. */
-            const _s=_research.trail.find(x=>x.n===null);
+            /* THE RESULTS BELONG TO THE SEARCH THAT ASKED FOR THEM (Build 21
+               audit AMV21-73). They were given to the oldest search still
+               waiting, so two searches answered out of order swapped results:
+               each query showed the other's count and sites. A result names its
+               search (tool_use_id); the oldest-waiting rule is only for a
+               result that names none. */
+            const _tuid=String(evt.content_block.tool_use_id||'');
+            const _s=(_tuid && _research.trail.find(x=>x.id===_tuid && x.n===null)) || (!_tuid ? _research.trail.find(x=>x.n===null) : null);
             if(_s) _s.n=0;
+            /* A SEARCH THAT FAILED IS NOT A SEARCH THAT FOUND NOTHING (AMV21-74).
+               The supplier answers a failed search with an error object, not a
+               list; it was shown as "nothing found". */
+            const _err = results && !Array.isArray(results) && /error/i.test(String(results.type||'')) ? String(results.error_code||'unavailable') : '';
+            if(_s && _err) _s.failed=_err;
             if(Array.isArray(results)){
               for(const r of results){
                 const url = r && (r.url || r.page_url);
@@ -1692,7 +2019,7 @@ async function _callAITurn(msgs, _opts) {
               }
             }
             if(_s && !(msgs[streamIdx]&&msgs[streamIdx].c)){
-              msgs[streamIdx]={...msgs[streamIdx], _status:(_s.n ? T('Found {0} results').replace('{0}', _s.n) : T('That search found nothing'))};
+              msgs[streamIdx]={...msgs[streamIdx], _status:(_s.failed ? T('That search could not run') : _s.n ? T('Found {0} results').replace('{0}', _s.n) : T('That search found nothing'))};
             }
             _renderResearch(msgs, streamIdx, _research);
           }
@@ -1704,13 +2031,26 @@ async function _callAITurn(msgs, _opts) {
           }
           if(evt.type==='content_block_stop' && _citeBlocks[evt.index] && _citeBlocks[evt.index].cites.length){
             const b=_citeBlocks[evt.index];
-            _collectCites(_cites, b.cites, fullText.slice(b.start));
+            _collectCites(_cites, b.cites, fullText.slice(b.start), { from: b.start, to: fullText.length });
             b.cites=[];
           }
           // capture the query text as it streams, to show what's being searched
           if(evt.type==='content_block_delta' && evt.delta?.type==='input_json_delta'){
             const t=_toolBlocks[evt.index];
             if(t) t.json += (evt.delta.partial_json||'');
+          }
+          if(evt.type==='content_block_start' && evt.content_block && /^(text|server_tool_use|web_search_tool_result|web_fetch_tool_result)$/.test(String(evt.content_block.type))){
+            const b=Object.assign({}, evt.content_block);
+            if(b.type==='text'){ b.text=String(b.text||''); delete b.citations; }
+            if(b.type==='server_tool_use') b._json='';
+            _wire[evt.index]=b;
+          }
+          if(evt.type==='content_block_delta' && _wire[evt.index]){
+            if(evt.delta?.type==='text_delta') _wire[evt.index].text+=String(evt.delta.text||'');
+            else if(evt.delta?.type==='input_json_delta' && _wire[evt.index]._json!=null) _wire[evt.index]._json+=String(evt.delta.partial_json||'');
+          }
+          if(evt.type==='content_block_stop' && _wire[evt.index] && _wire[evt.index]._json!=null){
+            const b=_wire[evt.index]; try{ if(b._json) b.input=JSON.parse(b._json); }catch(e){} delete b._json;
           }
           if(evt.type==='message_delta' && evt.delta?.stop_reason){ _stopReason=evt.delta.stop_reason; _sawEnd=true; }
           if(evt.type==='message_stop'){ _sawEnd=true; }
@@ -1728,7 +2068,7 @@ async function _callAITurn(msgs, _opts) {
             // a full render if the bubble isn't found (e.g. first token).
             if(S.cur !== _turnConvId){
               _setMsgsStreaming(msgs);   // its own chat, not on screen: nothing to paint
-            } else if(!_streamBubbleUpdate(streamIdx, fullText)){
+            } else if(!_streamBubbleUpdate(streamIdx, fullText, msgs[streamIdx] && msgs[streamIdx]._activity)){
               setMsgs(msgs); renderChatMsgs();
             } else {
               _setMsgsStreaming(msgs);   // in memory now, saved every two seconds
@@ -1742,10 +2082,20 @@ async function _callAITurn(msgs, _opts) {
     _clearStatus();
     _streamBubbleReset();
     // Freeze the research panel into its "done" state so it persists with the answer.
+    /* HOW IT ENDED, DECIDED FIRST (Build 21 audit AMV21-76). The panel was
+       frozen as "Researched", with "Keep watching this", before anything
+       looked at whether the person had pressed Stop or the stream had been
+       cut - so a partial investigation read as a finished report. The end is
+       chosen here, and only a run that ended on its own is called finished;
+       a stopped or interrupted one keeps what it found and offers to go on. */
+    const _rsEnd = _T.stopped ? 'stopped'
+      : _recovered ? ''
+      : (_engineErr || !_sawEnd || _stalled) ? 'interrupted'
+      : _stopReason==='pause_turn' ? 'paused' : '';
     if(_research.active){
       _research.done=true;
       _research.cited=new Set(_cites.map(c=>c.url));
-      const _finishedPanel=_buildResearchPanel(_research, true);
+      const _finishedPanel=_buildResearchPanel(_research, !_rsEnd, _rsEnd);
       if(msgs[streamIdx]) msgs[streamIdx]={...msgs[streamIdx], _research:_finishedPanel};
     }
     if(_cites.length && msgs[streamIdx]) msgs[streamIdx]={...msgs[streamIdx], cites:_cites};
@@ -1755,14 +2105,14 @@ async function _callAITurn(msgs, _opts) {
          AMV had already found and shown. streaming/_status are cleared
          explicitly, since spreading would otherwise keep the bubble spinning. */
       msgs[streamIdx]={...msgs[streamIdx],r:'a',c:(fullText||'')+ (fullText?' _(stopped)_':'_(stopped)_'),
-                       model:S.model,streaming:false,_status:null,_retrying:null,_stopped:true};
+                       model:S.model,streaming:false,_status:null,_activity:null,_retrying:null,_stopped:true};
       _recordUsageOnce();
       setMsgs(msgs); _turnEnd(_turnConvId); renderChatMsgs();
       return;
     }
     // ── The model asked AMV to DO something. Run it, then let the model continue. ──
     const _pending = Object.values(_toolBlocks).filter(t=>t && t.name && !String(t.name).startsWith('web_search'));
-    if(_pending.length && !_T.stopped && _toolRound < _TOOL_ROUND_MAX){
+    if(_pending.length && !_T.stopped && _round < _TOOL_ROUND_MAX){
       const assistantContent=[];
       if(fullText) assistantContent.push({type:'text', text:fullText});
       const results=[];
@@ -1814,16 +2164,18 @@ async function _callAITurn(msgs, _opts) {
           } else out = await runComputerTool(t.name, input);
         }
         if(!out && _toolNeedsConsent(t.name)){
-          const allowed = await _confirmModelTool(t.name, input);
+          { const _al=_toolStage(t.name, 'ask'); msgs[streamIdx]={...msgs[streamIdx], c:fullText, _status:_al, _activity:_al}; setMsgs(msgs); renderChatMsgs(); }
+          const allowed = await _confirmModelTool(t.name, input, { convId:_turnConvId });
           if(!allowed){
             out = { ok:false, text:'The user DENIED permission to run "'+t.name+'". Do not attempt it again unless they explicitly ask for it. Continue helping without it.', render:null };
             try{ if(typeof AEGIS!=='undefined') AEGIS.log('tool_denied',{tool:t.name}); }catch(e){}
           }
         }
+        if(!out){ const _rl=_toolStage(t.name, 'run'); msgs[streamIdx]={...msgs[streamIdx], c:fullText, _status:_rl, _activity:_rl}; setMsgs(msgs); renderChatMsgs(); }
         if(!out) out = await _amvRunTool(t.name, input, (msg)=>{
-          msgs[streamIdx]={...msgs[streamIdx], c:fullText, _status:msg};
+          msgs[streamIdx]={...msgs[streamIdx], c:fullText, _status:msg, _activity:msg};
           setMsgs(msgs); renderChatMsgs();
-        }, { signal: _T.ctrl ? _T.ctrl.signal : undefined });
+        }, { signal: _T.ctrl ? _T.ctrl.signal : undefined, conv: _turnConvId });
         /* A screenshot's picture stays in this tab (see computerWireResults);
            what is saved with the chat says one was taken. */
         if(out.image){ _CU.shots.set(t.id, out.image); results.push({type:'tool_result', tool_use_id:t.id, content:String(out.text||'').slice(0,8000), is_error:out.ok===false, _shot:true}); }
@@ -1831,21 +2183,32 @@ async function _callAITurn(msgs, _opts) {
         if(out.render) renderedExtras += out.render;
       }
       // Record what actually happened so it survives re-render and reload.
-      msgs[streamIdx]={ r:'a', c:fullText, model:S.model, _status:null,
+      /* WHAT THIS ROUND FOUND STAYS WITH IT (Build 21 audit AMV21-77). The
+         message was rebuilt from the tool fields alone, so a round that had
+         searched the web lost its research trail and its citations the
+         moment a local tool ran: the answer kept the claims and dropped the
+         sources. They are carried over, as the normal finish does. */
+      const _keep={ r:'a', c:fullText, model:S.model, _status:null,
                         _toolContent:assistantContent, _toolResults:results, _rendered:renderedExtras };
+      if(msgs[streamIdx] && msgs[streamIdx]._research) _keep._research=msgs[streamIdx]._research;
+      if(_cites.length) _keep.cites=_cites.slice();
+      if(_ranEngine && S.model==='auto'){ _keep._engine=_ranEngine; _keep._engineWhy=_ranWhy; }
+      msgs[streamIdx]=_keep;
       setMsgs(msgs); renderChatMsgs();
       _recordUsageOnce();
       _turnEnd(_turnConvId);
-      // Continue the conversation with the tool results in hand.
-      _toolRound++;
-      return sendMsg({ _continueTools:true });
+      /* Continue THIS conversation with the tool results in hand (Build 21
+         audit AMV21-39). The continuation named no chat, so it resolved the
+         one on screen: switching chats while a tool ran sent the follow-up
+         with the other chat's history. It now carries its own. */
+      return sendMsg({ _continueTools:true, _conv:_turnConvId, _round:_round + 1 });
     }
     /* The model asked for another tool and the per-turn budget is spent. The
        branch above simply did not run, so the request vanished: the person got
        whatever text preceded it, or "(no response)", with nothing to say a
        limit had been reached. Silently doing less than was asked is the failure
        this codebase keeps finding; say it instead. */
-    if(_pending.length && !_T.stopped && _toolRound >= _TOOL_ROUND_MAX){
+    if(_pending.length && !_T.stopped && _round >= _TOOL_ROUND_MAX){
       fullText = (fullText ? fullText + '\n\n' : '') +
         '_I stopped here after '+_TOOL_ROUND_MAX+' rounds of tool use on this message, so it could not loop. Say "keep going" if there is more to do._';
     }
@@ -1874,23 +2237,58 @@ async function _callAITurn(msgs, _opts) {
     /* Cut at a length the server lowered to fit what is left of today's
        allowance is a different thing from the most one reply holds, and says
        so - Continue would only spend the rest of it. */
-    const _more = (!_T.stopped && !_recovered && fullText && (_stopReason==='max_tokens' || _stopReason==='pause_turn'))
-      ? (_stopReason==='max_tokens' && _capWhy==='allowance' ? 'allowance' : _stopReason) : '';
+    /* A PAUSE BEFORE ANY PROSE IS STILL A PAUSE (AMV21-116). A search the
+       engine paused before writing read "(no response)" with nothing to
+       press; it is shown as paused, with Continue, whatever was written. */
+    const _paused = !_T.stopped && !_recovered && _stopReason==='pause_turn';
+    const _more = (!_T.stopped && !_recovered && (fullText || _paused) && (_stopReason==='max_tokens' || _stopReason==='pause_turn'))
+      ? (_stopReason==='max_tokens' && _capWhy==='allowance' ? (_capScope==='month' ? 'allowance-month' : 'allowance') : _stopReason) : '';
     if(!_sawEnd && fullText && !_T.stopped && !_recovered) _stalled=true;
-    if(!fullText) fullText='(no response)';
+    /* NOTHING WRITTEN IS NOT AN ANSWER (found with Build 21 audit AMV21-56).
+       A stream that ended cleanly with no text - no error, no stop, no pause -
+       was saved as an answer reading "(no response)": shown as if AMV had
+       said it, sent back to the engine as its own words next turn, and taken
+       for a finished task. It is the failure it is, with Retry. A turn the
+       person stopped keeps the old marker: there, nothing more was asked for. */
+    if(!fullText && !_paused && !_T.stopped && !_recovered)
+      throw _saidPlainly(new Error(T('The engine finished without writing an answer. Retry - and if it keeps happening, pick another engine.')));
+    if(!fullText && !_paused) fullText='(no response)';
     const _base={r:'a',c:fullText,model:S.model};
+    if(_paused){
+      /* What resuming needs: this answer's blocks in order - the earlier part
+         too, when this was itself a resumption - bounded so a chat never
+         carries megabytes of search results. Over the bound, Continue still
+         works, from the words alone, and says less. */
+      const prior = (_resumeOf && _resumeOf._paused && Array.isArray(_resumeOf._paused.blocks)) ? _resumeOf._paused.blocks : [];
+      const blocks = prior.concat(_wire.filter(Boolean));
+      let size = 0; try{ size = JSON.stringify(blocks).length; }catch(e){ size = Infinity; }
+      if(blocks.length && size <= 400000) _base._paused = { blocks, text: fullText, at: Date.now() };
+    }
     /* The finished answer is built fresh, so what the stream gathered has to
        be carried in: the frozen research panel (which this used to drop on
        every normal finish - it only survived a Stop) and the citations. */
     if(msgs[streamIdx] && msgs[streamIdx]._research) _base._research=msgs[streamIdx]._research;
     if(_cites.length) _base.cites=_cites;
-    if(_ranEngine && S.model==='auto'){ _base._engine=_ranEngine; _base._engineWhy=_ranWhy; }
+    /* THE ENGINE THAT ANSWERED, NOT THE ONE ASKED FOR (Build 21 audit
+       AMV21-114). Only Auto recorded the served engine, so a turn where
+       somebody picked Core and the server answered with Pulse was labelled,
+       rated and exported as Core. What was asked for and what answered are
+       both kept whenever they differ, with why. */
+    if(_ranEngine){
+      const _asked = S.model==='auto' ? '' : String((MODELS[S.model] && MODELS[S.model].model) || '');
+      if(S.model==='auto' || (_asked && _ranEngine!==_asked)){
+        _base._engine=_ranEngine;
+        _base._engineWhy=_ranWhy || (_asked ? T('The engine you picked was not available for this answer, so another one answered.') : '');
+        if(_asked) _base._asked=_asked;
+      }
+    }
+    if(_webBudget.why) _base._noWeb=_webBudget.why;
     if(_recovered) _base._recovered=true;   // complete, just not delivered live
     if(_more) _base._more=_more;
     msgs[streamIdx]=_stalled ? Object.assign(_base,{_interrupted:_engineErr ? 'engine' : true}) : _base;
     _recordUsageOnce();
-    // Auto-title chat
-    const cv=getCurConv();
+    // Auto-title the chat this answer belongs to, not the one on screen.
+    const cv=_turnConv||getCurConv();
     if(cv&&cv.title==='New Conversation'&&fullText.length>20){
       cv.title=fullText.slice(0,44).replace(/[#*`]/g,'').trim()+(fullText.length>44?'…':'');
       renderHist();
@@ -1913,10 +2311,10 @@ async function _callAITurn(msgs, _opts) {
         const _t=typeof _m.c==='string'?_m.c:'';
         msgs[streamIdx]= _T.stopped
           ? {..._m, r:'a', c:_t+(_t?' _(stopped)_':'_(stopped)_'), model:S.model,
-             streaming:false, _status:null, _retrying:null, _stopped:true}
+             streaming:false, _status:null, _activity:null, _retrying:null, _stopped:true}
           /* Aborted without anybody pressing Stop: say the connection went, and
              do not put words in their mouth about having stopped it. */
-          : {..._m, r:'a', c:_t, model:S.model, streaming:false, _status:null,
+          : {..._m, r:'a', c:_t, model:S.model, streaming:false, _status:null, _activity:null,
              _retrying:null, _interrupted:true};
       }
       _recordUsageOnce();
@@ -2001,11 +2399,33 @@ try{ window._recoverAnswer=_recoverAnswer; }catch(e){}
    asking for the rest, in the person's language, sent the ordinary way. */
 function continueLastAI(){
   if(_busyHere()) return;
-  const ta=$('mta'); if(!ta) return;
-  ta.value=T('Continue exactly where you stopped, without repeating anything.');
-  sendMsg();
+  const _m=getMsgs(), _last=_m[_m.length-1];
+  if(_last && _last.r==='a' && _last._paused && Array.isArray(_last._paused.blocks)){
+    _turnBegin(((typeof _convOwning==='function' && _convOwning(_m))||{}).id || S.cur);
+    _callAI(_m, { _resume:true });
+    return;
+  }
+  /* THE BOX IS THE PERSON'S (Build 21 audit AMV21-107). Continue wrote its
+     prompt into the composer and sent it, so an unsent question there was
+     replaced and lost. The continuation goes as its own message; the box,
+     its attachment and its cursor are left exactly as they were. */
+  sendMsg({ _text: T('Continue exactly where you stopped, without repeating anything.'), _noAtt: true });
 }
 window.continueLastAI=continueLastAI;
+/* The person chose an engine that can read what they sent: Core, for this chat. */
+function _answerWithCapable(){
+  if(_busyHere()) return;
+  const ms = getMsgs();
+  while(ms.length && ms[ms.length-1].r === 'a' && ms[ms.length-1]._capMiss) ms.pop();
+  S.model = 'core';
+  /* The picker shows the engine now in use, as choosing it there would. */
+  const mdlBtn = $('inp-mdl-btn');
+  if(mdlBtn && MODELS.core){
+    const lab = mdlBtn.querySelector('span:last-of-type'); if(lab) lab.textContent = MODELS.core.label;
+    const dot = mdlBtn.querySelector('.inp-model-dot'); if(dot) dot.style.background = MODELS.core.color;
+  }
+  setMsgs(ms); retryLastAI();
+}
 function retryLastAI(){
   const msgs=getMsgs();
   while(msgs.length && msgs[msgs.length-1].r==='a') msgs.pop();
@@ -2506,7 +2926,7 @@ function bindChatEvents() {
       const artBtn=e.target.closest('[data-artopen]');
       if(artBtn){ openArtifact(artBtn.dataset.artopen); return; }
       const cpbtn=e.target.closest('.ccopy');
-      if(cpbtn&&cpbtn.dataset.cid) copyCode(cpbtn.dataset.cid);
+      if(cpbtn) copyCode(cpbtn);
       return;
     }
     const action=btn.dataset.action, idx=parseInt(btn.dataset.idx);
@@ -2530,6 +2950,7 @@ function bindChatEvents() {
     else if(action==='export') _exportOpen(idx, anchor);
     else if(action==='retry-ai') retryLastAI();
     else if(action==='continue-ai') continueLastAI();
+    else if(action==='engine-capable') _answerWithCapable();
     else if(action==='speak') speakMessage(idx);
     else if(action==='share-answer') shareAnswer(idx);
     else if(action==='answer-more') _answerMoreToggle(btn);
@@ -2899,13 +3320,20 @@ function _renderResearch(msgs, streamIdx, state){
    sentence of the answer that passage supports. Closed by default under the
    answer, with the sites named on the summary line. */
 const CITES_MAX = 30;
-function _collectCites(list, cites, claim){
+/* EVERY CLAIM KEEPS ITS LINK (Build 21 audit AMV21-75). Two claims resting
+   on the same passage were collapsed into the first, so the second asserted
+   fact had no traceable support. A source and its passage are one card; each
+   claim on it is its own edge - deduplicated by url, passage AND claim - and
+   carries where it sits in the answer (`at`: from..to characters), saved
+   with that answer. */
+function _collectCites(list, cites, claim, span){
   const c0 = String(claim || '').replace(/[*_`#>]+/g, '').replace(/\s+/g, ' ').trim().slice(0, 240);
+  const at = span && isFinite(span.from) && isFinite(span.to) ? { from: span.from | 0, to: span.to | 0 } : null;
   for(const c of cites){
     if(!c || !c.url || list.length >= CITES_MAX) continue;
     const quote = String(c.cited_text || '').replace(/\s+/g, ' ').trim().slice(0, 300);
-    if(list.some(x => x.url === c.url && x.quote === quote)) continue;
-    list.push({ url: String(c.url).slice(0, 2000), title: String(c.title || '').slice(0, 160), quote, claim: c0 });
+    if(list.some(x => x.url === c.url && x.quote === quote && x.claim === c0)) continue;
+    list.push(Object.assign({ url: String(c.url).slice(0, 2000), title: String(c.title || '').slice(0, 160), quote, claim: c0 }, at ? { at } : {}));
   }
 }
 function _citesHTML(m){
@@ -2919,7 +3347,7 @@ function _citesHTML(m){
   return '<details class="cite-box"><summary>' + escH(T('Sources')) + ' · ' + by.size + ' <span class="cite-hosts">' + escH(named) + '</span></summary><ol class="cite-list">'
     + [...by.entries()].map(([url, cs]) => '<li class="cite-card"><a class="cite-t" href="' + escH(safeUrl(url)) + '" target="_blank" rel="noopener noreferrer">'
       + escH(cs[0].title || host(url)) + '</a> <span class="cite-host">' + escH(host(url)) + '</span>'
-      + cs.map(c => (c.quote ? '<blockquote class="cite-q">“' + escH(c.quote) + '”</blockquote>' : '')
+      + cs.map((c, k) => ((c.quote && !cs.slice(0, k).some(p => p.quote === c.quote)) ? '<blockquote class="cite-q">“' + escH(c.quote) + '”</blockquote>' : '')
         + (c.claim ? '<div class="cite-for">' + escH(T('Supports:')) + ' ' + escH(c.claim) + '</div>' : '')).join('')
       + '</li>').join('') + '</ol></details>';
 }
@@ -2944,7 +3372,7 @@ function _rsKind(h){
   return '';
 }
 const _RS_KIND_LABEL = { official:'Official', academic:'Academic', docs:'Documentation', reference:'Reference', community:'Community', news:'News' };
-function _buildResearchPanel(state, finished){
+function _buildResearchPanel(state, finished, ended){
   const n = state.sources.size;
   const searches = state.searches;
   const cited = state.cited || new Set();
@@ -2963,12 +3391,23 @@ function _buildResearchPanel(state, finished){
     const h = _rsHost(u); const src = base && h ? safeMediaSrc(base + '/v1/site-icon?host=' + encodeURIComponent(h)) : '';
     return src ? '<img class="cdir-logo" alt="" aria-hidden="true" loading="lazy" decoding="async" referrerpolicy="no-referrer" src="'+escH(src)+'">' : '';
   };
-  const chips = shown.map(s=>
-    (k => '<a class="rsrc-chip'+(cited.has(s.url)?' cited':'')+(read.has(s.url)?' read':'')+'" href="'+escH(safeUrl(s.url))+'" target="_blank" rel="noopener noreferrer" title="'+escH(s.title)+(read.has(s.url)?' · '+escH(T('opened and read by AMV')):' · '+escH(T('found in search results')))+(cited.has(s.url)?' · '+escH(T('cited in the answer')):'')+(k?' · '+escH(T(_RS_KIND_LABEL[k]))+' ('+escH(T('the kind of site, by its address'))+')':'')+'">'+
+  /* Pages AMV tried to open and could not (from the trail), so a source
+     found but unreadable is said as that, not as merely found (AMV21-49). */
+  const failedRead = new Set((state.trail||[]).filter(t => t.read != null && t.failed).map(t => t.read));
+  const chipOf = s=>
+    (k => '<a class="rsrc-chip'+(cited.has(s.url)?' cited':'')+(read.has(s.url)?' read':'')+(failedRead.has(s.url)?' failed':'')+'" href="'+escH(safeUrl(s.url))+'" target="_blank" rel="noopener noreferrer" title="'+escH(s.title)+(read.has(s.url)?' · '+escH(T('opened and read by AMV')):failedRead.has(s.url)?' · '+escH(T('found, but AMV could not open it')):' · '+escH(T('found in search results')))+(cited.has(s.url)?' · '+escH(T('cited in the answer')):'')+(k?' · '+escH(T(_RS_KIND_LABEL[k]))+' ('+escH(T('the kind of site, by its address'))+')':'')+'">'+
       '<span class="rsrc-fav">'+escH((host(s.url)[0]||'').toUpperCase())+icon(s.url)+'</span>'+escH(host(s.url))+
       (k?'<span class="rsrc-kind rsrc-kind-'+k+'">'+escH(T(_RS_KIND_LABEL[k]))+'</span>':'')+
-    '</a>')(_rsKind(_rsHost(s.url)))
-  ).join('');
+    '</a>')(_rsKind(_rsHost(s.url)));
+  const chips = shown.map(chipOf).join('');
+  /* EVERY SOURCE CAN BE OPENED (Build 21 audit AMV21-49). Past the first
+     twelve this was "+3 more" in plain text, and those sources could not be
+     reached from the result at all. It is a disclosure now - a native one,
+     so keyboard, touch and screen readers all open it - holding the rest as
+     the same chips. */
+  const rest = sources.slice(12);
+  const moreHTML = rest.length ? '<details class="rsrc-more"><summary>'+escH(T('{0} more').replace('{0}', rest.length))+'</summary>'
+    + '<div class="rsrc-chips rsrc-rest">'+rest.map(chipOf).join('')+'</div></details>' : '';
   /* The picture each CITED page chose for itself (og:image), fetched by AMV's
      server (/v1/source-preview) for the same reason as the icons. Only once
      the answer is finished and only for what it stands on; a page with no
@@ -2985,24 +3424,38 @@ function _buildResearchPanel(state, finished){
     '<li class="rsrc-q rsrc-read'+(t.failed?' rsrc-read-failed':'')+'"><span class="rsrc-qt">'+escH(t.failed ? T('Could not open') : T('Read'))+'</span> '
       +'<span class="rsrc-qn">'+escH(_rsHost(t.read) || T('a page'))+'</span></li>' :
     '<li class="rsrc-q"><span class="rsrc-qt">'+(t.q ? '“'+escH(t.q)+'”' : escH(T('A search')))+'</span> '+
-    '<span class="rsrc-qn">'+escH(t.n==null ? T('searching…') : t.n ? T('{0} results').replace('{0}', t.n)+(t.hosts.length?' · '+t.hosts.slice(0,3).join(', '):'') : T('nothing found'))+'</span></li>'
+    '<span class="rsrc-qn">'+escH(t.failed ? T('could not run') : t.n==null ? T('searching…') : t.n ? T('{0} results').replace('{0}', t.n)+(t.hosts.length?' · '+t.hosts.slice(0,3).join(', '):'') : T('nothing found'))+'</span></li>'
   ).join('');
 
   const _cnt = escH((n===1 ? T('1 source') : T('{0} sources').replace('{0}', n)) + ' \u00b7 ' + (searches===1 ? T('1 search') : T('{0} searches').replace('{0}', searches)));
   const head = finished
     ? '<span class="rsrc-check">\u2713</span> '+escH(T('Researched'))+' \u00b7 '+_cnt
+    : ended
+    ? '<span class="rsrc-halt" aria-hidden="true"></span> '+escH(ended==='stopped' ? T('Stopped before it finished') : ended==='paused' ? T('Paused before it finished') : T('Cut off before it finished'))+' \u00b7 '+_cnt
     : '<span class="rsrc-spin"></span> '+escH(T('Researching…'))+' \u00b7 '+_cnt;
 
-  return '<div class="rsrc-panel'+(finished?' done':'')+'">'+
+  return '<div class="rsrc-panel'+(finished?' done':ended?' done rsrc-ended':'')+'">'+
     '<div class="rsrc-head">'+head+(read.size?' · '+escH(T('{0} read').replace('{0}', read.size)):'')+(finished&&cited.size?' · '+escH(T('{0} cited').replace('{0}', cited.size)):'')+'</div>'+
     (trail?'<ol class="rsrc-trail">'+trail+'</ol>':'')+
-    (chips?'<div class="rsrc-chips">'+chips+(sources.length>12?'<span class="rsrc-more">+'+escH(T('{0} more').replace('{0}', sources.length-12))+'</span>':'')+'</div>':'')+
+    (chips?'<div class="rsrc-chips">'+chips+'</div>'+moreHTML:'')+
     (cards?'<div class="rsrc-cards">'+cards+'</div>':'')+
     /* A finished answer can become a standing one: Research Watch runs the
        same question on a schedule and reports what changed. */
-    (finished?'<div class="rsrc-foot"><button class="rsrc-watch" type="button" data-dact="openResearchWatch">'+escH(T('Keep watching this'))+'</button></div>':'')+
+    (finished?'<div class="rsrc-foot"><button class="rsrc-watch" type="button" data-dact="openResearchWatch" data-darg="'+escH(String(state.q||''))+'">'+escH(T('Keep watching this'))+'</button></div>'
+      /* Partial: what was found stays, and it can go on with the same depth. */
+      : ended && ended!=='paused' ? '<div class="rsrc-foot"><button class="rsrc-watch" type="button" data-dact="researchResume" data-darg="'+escH(String(state.depth||''))+'">'+escH(T('Continue researching'))+'</button></div>' : '')+
   '</div>';
 }
+/* Continue a stopped or cut-off investigation with the same depth it had
+   (AMV21-76). The question and what was already found are in the chat, so
+   the next turn reads them; only the depth has to be carried. */
+function researchResume(depth){
+  if(_busyHere()){ toast(T('Wait for the current answer to finish.'), 'info'); return; }
+  const d = ['normal','deep','max'].indexOf(String(depth||'')) >= 0 ? String(depth) : '';
+  if(d) S._researchDepth = d;
+  sendMsg({ _text: T('Continue the research that stopped: keep the sources already found, check what is still missing, and finish the report.') });
+}
+try{ window.researchResume=researchResume; }catch(e){}
 const RS_PREVIEWS = 4;
 let _rsPreviewWired = false;
 function _rsWirePreviewFallback(){
@@ -3016,7 +3469,7 @@ function _rsWirePreviewFallback(){
   }catch(e){}
 }
 
-function _streamBubbleUpdate(streamIdx, text){
+function _streamBubbleUpdate(streamIdx, text, activity){
   const cm=$('cm'); if(!cm) return false;
   // locate (and cache) the streaming bubble - last assistant bubble in the list
   if(!_streamBubbleEl || !_streamBubbleEl.isConnected){
@@ -3024,7 +3477,7 @@ function _streamBubbleUpdate(streamIdx, text){
     _streamBubbleEl=bubbles.length?bubbles[bubbles.length-1]:null;
   }
   if(!_streamBubbleEl) return false;
-  _streamPending=text;
+  _streamPending=text; _streamActivity=activity||'';
   // coalesce rapid tokens into one paint per frame
   if(_streamRAF) return true;
   _streamRAF=requestAnimationFrame(()=>{
@@ -3032,14 +3485,52 @@ function _streamBubbleUpdate(streamIdx, text){
     const el=_streamBubbleEl;
     if(!el || !el.isConnected){ _streamBubbleEl=null; return; }
     if(!el.classList.contains('mb-streaming')) el.classList.add('mb-streaming');
-    el.innerHTML = md(_streamPending) + '<span class="stream-cursor"></span>';
+    el.innerHTML = md(_streamPending) + _activityHTML(_streamActivity) + '<span class="stream-cursor"></span>';
     // keep pinned to bottom only if the user is already near the bottom
     const nearBottom = cm.scrollHeight - cm.scrollTop - cm.clientHeight < 120;
     if(nearBottom) cm.scrollTop=cm.scrollHeight;
   });
   return true;
 }
-function _streamBubbleReset(){ _streamBubbleEl=null; if(_streamRAF){cancelAnimationFrame(_streamRAF);_streamRAF=null;} _streamPending=null; }
+function _streamBubbleReset(){ _streamBubbleEl=null; if(_streamRAF){cancelAnimationFrame(_streamRAF);_streamRAF=null;} _streamPending=null; _streamActivity=''; }
+/* THE WORK STAYS IN SIGHT WHILE THE ANSWER IS WRITTEN (Build 21 audit
+   AMV21-78). The indicator lived only in the "no text yet" branch, so the
+   first words of an answer hid a search or a tool that was still running.
+   The answer and what AMV is doing are drawn separately: the activity line
+   shows under the text until that step reports back or the turn ends. */
+let _streamActivity='';
+function _activityHTML(a){
+  return a ? '<div class="ai-working ai-working-inline" role="status"><span class="ai-think-orb"></span><span class="ai-working-shimmer">'+escH(a)+'</span></div>' : '';
+}
+/* WHAT STAGE A TOOL IS AT (Build 21 audit AMV21-79), said only when it is
+   true: proposed by the engine, waiting for the person's OK, or running.
+   Named from the registry of AMV's own tools; a connector by its service;
+   anything else is honestly "Working…". */
+const _TOOL_DOING = { run_code:'run the code', fix_code:'debug the code', build_app:'build it', deploy_site:'publish the page',
+  crew_list:'check your background jobs', crew_add:'set up the job', crew_steps:'start the steps', crew_watch:'set up the watch',
+  crew_update:'update the job', crew_pause:'pause the job', crew_resume:'start the job again', crew_remove:'remove the job',
+  crew_standing:'update your crew instructions', crew_ceiling:'change what your jobs may do', memory_list:'check what it remembers',
+  memory_add:'remember this', memory_forget:'forget this', approvals_list:'check your approvals', approval_act:'act on an approval',
+  account_status:'check your account', library_search:'search your files', chat_search:'search your chats', chat_read:'read an earlier chat',
+  project_search:'search the project', office_edit:'edit your file', long_source:'read your message again', read_file:'read a file', list_dir:'list a folder',
+  write_file:'write a file', run_command:'run a command', delegate:'split the work', tool_search:'find the right tool', connect_account:'connect an account' };
+function _toolDoing(name){
+  name = String(name || '');
+  if(_TOOL_DOING[name]) return T(_TOOL_DOING[name]);
+  try{
+    if(typeof isMcpTool === 'function' && isMcpTool(name)){
+      const who = (typeof mcpToolIdentity === 'function') ? mcpToolIdentity(name) : null;
+      if(who && (who.name || who.id)) return T('use {0}').replace('{0}', String(who.name || who.id).slice(0, 40));
+    }
+  }catch(e){}
+  return '';
+}
+function _toolStage(name, stage){
+  const d = _toolDoing(name);
+  if(stage === 'ask') return d ? T('Waiting for your OK to {0}').replace('{0}', d) : T('Waiting for your OK…');
+  if(!d) return T('Working…');
+  return (stage === 'propose' ? T('About to {0}…') : T('Now: {0}…')).replace('{0}', d);
+}
 
 /* An answer arriving is the single most important thing that happens in AMV, and
    it was the least announced. The stream cannot be a live region itself - that
@@ -3184,7 +3675,7 @@ function renderChatMsgs() {
     const isU=m.r==='u';
     /* A form in an answer the person has already replied to is history:
        drawn answered and locked, so a redraw cannot offer it to send again. */
-    _formAnswered = !isU && msgs.slice(i+1).some(x => x && x.r==='u');
+    _formCtx = isU ? null : { cv: S.cur, mi: i, m, ord: 0, later: msgs.slice(i+1).filter(x => x && x.r==='u').map(x => typeof x.c==='string' ? x.c : (x.d || '')).join('\n') };
     const rawText=m.d||(typeof m.c==='string'?m.c:'');
     let content;
     if(!isU && m._quota){
@@ -3226,6 +3717,13 @@ function renderChatMsgs() {
               :paidPlan?'<button class="quota-upgrade quota-credit" data-action="credit-buy" data-idx="'+i+'">'+escH(T('Add extra usage'))+'</button>':'')+
             '<button class="quota-later" data-action="quota-later" data-idx="'+i+'">'+escH(T(when>Date.now()?'I’ll wait':'Got it'))+'</button></div>')+
         '</div></div>';
+    } else if(!isU && m._capMiss){
+      /* The engine picked cannot read what was attached (AMV21-38): said,
+         with the choice of one that can - nothing was sent. */
+      content='<div class="ai-snag"><span>'+escH((m._capMiss.need==='pdf'
+          ? T('{0} can’t read PDFs, so this was not sent to it.') : m._capMiss.need==='research'
+          ? T('{0} can’t search the web, so this research was not sent to it.') : T('{0} can’t see pictures, so this was not sent to it.')).replace('{0}', m._capMiss.engine))+'</span>'+
+        (i===msgs.length-1 ? '<button class="ai-snag-retry" data-action="engine-capable" type="button">'+escH(T('Answer with AMV Core'))+'</button>' : '')+'</div>';
     } else if(!isU && m._error){
       /* Retry is the right offer for a hiccup and the wrong one for a
          decision. A refusal a plan lifts gets the plan instead. */
@@ -3254,10 +3752,11 @@ function renderChatMsgs() {
         content=(m._research?m._research:'')+'<div class="ai-working"><span class="ai-think-orb"></span><span class="ai-working-shimmer">'+escH(m._status||'Working…')+'</span></div>';
       }
     } else {
-      content=isU?((ph=>ph?ph+((t=>t?'<div class="msg-ph-txt">'+escH(t).replace(/\n/g,'<br>')+'</div>':'')(typeof m.dtxt==='string'?m.dtxt:rawText)):escH(rawText).replace(/\n/g,'<br>'))(_msgPhotosHTML(m))):((m._research?m._research:'')+md(typeof m.c==='string'?m.c:rawText)+(m._rendered?('<div class="chat-tool-out">'+m._rendered+'</div>'):'')+(m.streaming?'<span class="stream-cursor"></span>':_citesHTML(m))+
+      content=isU?((ph=>ph?ph+((t=>t?'<div class="msg-ph-txt">'+escH(t).replace(/\n/g,'<br>')+'</div>':'')(typeof m.dtxt==='string'?m.dtxt:rawText)):escH(rawText).replace(/\n/g,'<br>'))(_msgPhotosHTML(m))):((m._research?m._research:'')+md(typeof m.c==='string'?m.c:rawText)+(m._rendered?('<div class="chat-tool-out">'+m._rendered+'</div>'):'')+(m.streaming?_activityHTML(m._activity)+'<span class="stream-cursor"></span>':_citesHTML(m))+
         // The answer above is real but incomplete - say so rather than letting it
         // look like AMV simply stopped mid-sentence on purpose.
-        (m._more && !m._interrupted && i===msgs.length-1?'<div class="ai-cut"><span>'+escH(m._more==='allowance' ? T('This answer was kept short because today’s usage is almost used up.') : m._more==='pause_turn' ? T('AMV paused partway through this one.') : T('This answer reached the most AMV writes in one reply.'))+'</span>'+(m._more==='allowance' ? '<button class="ai-snag-retry" data-action="quota-upgrade" type="button">'+escH(T('See plans'))+'</button>' : '<button class="ai-snag-retry" data-action="continue-ai" type="button">'+escH(T('Continue'))+'</button>')+'</div>':'')+
+        /* WHICH ALLOWANCE (Build 21 audit AMV21-115): a monthly cut is not "today". */
+        (m._more && !m._interrupted && i===msgs.length-1?'<div class="ai-cut"><span>'+escH(m._more==='allowance' ? T('This answer was kept short because today’s usage is almost used up.') : m._more==='allowance-month' ? T('This answer was kept short because this month’s usage is almost used up. It resets with your next billing period.') : m._more==='pause_turn' ? T('AMV paused partway through this one.') : T('This answer reached the most AMV writes in one reply.'))+'</span>'+((m._more==='allowance' || m._more==='allowance-month') ? '<button class="ai-snag-retry" data-action="quota-upgrade" type="button">'+escH(T('See plans'))+'</button>' : '<button class="ai-snag-retry" data-action="continue-ai" type="button">'+escH(T('Continue'))+'</button>')+'</div>':'')+
         (m._interrupted?'<div class="ai-cut"><span>'+escH(m._interrupted==='engine' ? T('The engine stopped partway through. What you see above is what it wrote.') : T('The connection dropped partway through. What you see above is what arrived.'))+'</span>'+
           /* CONTINUE, NOT ONLY RETRY (Nov 1 audit MODEL-004). A stream that
              broke after words arrived cannot be failed over invisibly, so the
@@ -3290,7 +3789,7 @@ function renderChatMsgs() {
        the reply is unchanged and nothing pretends to identify it. */
     const mdlLabel=!isU&&m.model&&_engLabel?'<span class="msg-engine" title="'+escH(m._engineWhy||'')+'">'+escH(_engLabel)+' Model'+
       (m._engineWhy?'<span class="msg-engine-why">'+escH(m._engineWhy)+'</span>':'')+'</span>':'';
-        const actions=(!isU && (m._error||m._retrying||m._quota))? '' : (isU?
+        const actions=(!isU && (m._error||m._retrying||m._quota||_isPaceNotice(m)))? '' : (isU?
       '<div class="macts mact-bar">'+
         '<button class="mact" data-action="edit" data-idx="'+i+'" title="Edit"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg></button>'+
         '<button class="mact" data-action="copy-u" data-idx="'+i+'" title="Copy"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg></button>'+
@@ -3314,7 +3813,7 @@ function renderChatMsgs() {
           '</div></span>'+
       '</div>'+
       _reactionsHTML(m,i));    return '<div class="mr '+(isU?'u':'')+(_quiet?' mq':'')+'"><div class="mav '+(isU?'u':'ai')+'">'+(isU?ini:'A')+'</div>'+
-      '<div class="mwrap">'+(mdlLabel?mdlLabel:'')+
+      '<div class="mwrap">'+(mdlLabel?mdlLabel:'')+(!isU&&m._noWeb?'<p class="msg-noweb">'+escH(m._noWeb)+'</p>':'')+
       '<div class="mb '+(isU?'u':'ai')+(m.streaming&&typeof m.c==='string'&&m.c.length?' mb-streaming':'')+'">'+content+'</div>'+actions+'</div></div>';
   }).join('')+
   (_busyHere()?'<div class="mr"><div class="mav ai">A</div><div class="mwrap"><div class="mb ai"><div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div></div></div>':'')+
@@ -3552,9 +4051,21 @@ try{ window.addEventListener('resize', () => fitChatComposer($('mta')), { passiv
 /* Share THIS answer's text - the device's own share sheet where there is one,
    the clipboard where there is not. No link is made: a public link to a chat
    is a publishing decision, and it is not taken on a tap. */
+/* THE SOURCES GO WHERE THE CLAIM GOES (Build 21 audit AMV21-120). A sourced
+   answer exported to Word, or shared, carried the claim and none of its
+   sources - the address was in no part of the file. Every way an answer
+   leaves AMV as text now ends with the sources it was built on, once each. */
+function _withSources(m, text){
+  const cites = Array.isArray(m && m.cites) ? m.cites.filter(c => c && /^https?:\/\//i.test(String(c.url || ''))) : [];
+  if(!cites.length) return text;
+  const seen = new Set(), lines = [];
+  for(const c of cites){ if(seen.has(c.url)) continue; seen.add(c.url); lines.push((lines.length + 1) + '. ' + (c.title ? c.title + ' - ' : '') + c.url); }
+  return String(text).replace(/\s+$/, '') + '\n\n## ' + T('Sources') + '\n\n' + lines.join('\n');
+}
+try{ window._withSources = _withSources; }catch(e){}
 async function shareAnswer(idx){
   const m = getMsgs()[idx]; if(!m) return;
-  const text = String(m.d || (typeof m.c === 'string' ? m.c : '')); if(!text) return;
+  const text = _withSources(m, String(m.d || (typeof m.c === 'string' ? m.c : ''))); if(!text) return;
   try{
     if(navigator.share) await navigator.share({ title:'AMV', text });
     else { await navigator.clipboard.writeText(text); toast(T('Answer copied.'), 'success'); }
@@ -3734,7 +4245,7 @@ const PHOTO_MAX = 20;
 const PHOTO_WIRE_CHARS = 6500000;
 const _isPhotoFile = f => /^image\//.test(String(f && f.type || '')) && !/svg/.test(String(f.type))
   || /\.(jpe?g|png|gif|webp|heic|heif|avif|bmp|tiff?)$/i.test(String(f && f.name || ''));
-function _photosOn(){ return !S.att ? [] : S.att.kind === 'img' ? [S.att] : S.att.kind === 'imgs' ? S.att.items.slice() : []; }
+function _photosOn(){ return !S.att ? [] : S.att.kind === 'img' ? [S.att] : S.att.kind === 'imgs' ? _attFiles(S.att) : []; }
 async function _photosFit(items){
   const total = () => items.reduce((n, p) => n + String(p.b64 || '').length, 0);
   for(const side of [1280, 1024, 768]){
@@ -4481,10 +4992,10 @@ function renderDashboard(){
       (recent.length?
         '<div class="ss2"><h3>Recent Conversations</h3>'+
           '<div style="display:flex;flex-direction:column">'+
-                        recent.map(c=>'<div class="ait" style="cursor:pointer" data-lcid="'+c.id+'">'+
+                        recent.map(c=>'<button type="button" class="ait ait-btn" data-lcid="'+escH(c.id)+'">'+
               '<div class="aiic" style="background:rgba(87, 132, 218,.1)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--indigo)" stroke-width="2" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>'+
               '<div><div class="aiit">'+escH(c.title||'New Conversation')+'</div><div class="aitm">'+c.msgs.length+' messages · '+(c.starred?'⭐ Starred · ':'')+new Date(c.created).toLocaleDateString()+'</div></div>'+
-            '</div>').join('')+
+            '</button>').join('')+
           '</div>'+
         '</div>':'')+ 
       (isAdmin()?'<div class="ss2"><h3>Platform Status</h3>'+
@@ -4507,8 +5018,13 @@ function renderDashboard(){
     '</div></div>';
   vc.querySelectorAll('.qab[data-qa]').forEach(b=>on(b,'click',()=>{ if(b.dataset.qa==='chat')newChat(); else setTab(b.dataset.qa); }));
   // Recent conv clicks
-  vc.querySelectorAll('[data-lcid]').forEach(el=>on(el,'click',()=>loadConv(el.dataset.lcid)));
+  /* Real buttons (Build 21 audit AMV21-59): Tab reaches each, Enter and
+     Space open it. The one opened is remembered so coming back to the
+     dashboard puts focus where the person left. */
+  vc.querySelectorAll('[data-lcid]').forEach(el=>on(el,'click',()=>{ _dashLastLcid = el.dataset.lcid; loadConv(el.dataset.lcid); }));
+  if(_dashLastLcid){ const back = [...vc.querySelectorAll('[data-lcid]')].find(x => x.dataset.lcid === _dashLastLcid); if(back) try{ back.focus({ preventScroll:false }); }catch(e){} }
 }
+let _dashLastLcid = '';
 function greeting(){ const h=new Date().getHours(); return h<12?'morning':h<17?'afternoon':'evening'; }
 /* "Good evening, Kim" as one translated sentence with the name in its slot;
    without a name, the greeting on its own. Returns HTML. */

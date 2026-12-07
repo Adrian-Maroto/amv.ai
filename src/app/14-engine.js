@@ -161,7 +161,7 @@ async function _aiReadStream(res, onText){
   const dec = new TextDecoder();
   const blocks = [];
   let buffer = '', stopReason = null, model = '', ended = false, events = 0;
-  const usage = { input_tokens:0, output_tokens:0 };
+  const usage = { input_tokens:0, output_tokens:0 }, _seenU = {};
 
   /* SILENCE ENDS A STREAM; LENGTH DOES NOT.
 
@@ -197,14 +197,17 @@ async function _aiReadStream(res, onText){
       events++;
       if(evt.type === 'message_stop') ended = true;
 
+      /* Every frame's counts, the last one standing - an engine that reports
+         at the end is not 0 input (Build 21 audit AMV21-136). */
       if(evt.type === 'message_start' && evt.message){
         model = evt.message.model || model;
-        if(evt.message.usage) usage.input_tokens = evt.message.usage.input_tokens || 0;
+        _usageTakeC(usage, _seenU, evt.message.usage);
       }
       if(evt.type === 'message_delta'){
-        if(evt.usage && evt.usage.output_tokens != null) usage.output_tokens = evt.usage.output_tokens;
+        _usageTakeC(usage, _seenU, evt.usage);
         if(evt.delta && evt.delta.stop_reason) stopReason = evt.delta.stop_reason;
       }
+      if(evt.type === 'message_stop') _usageTakeC(usage, _seenU, evt.usage);
       if(evt.type === 'content_block_start'){
         const b = evt.content_block || {};
         /* A tool call arrives as a header and then its arguments, one JSON
@@ -272,9 +275,21 @@ async function _aiReadStream(res, onText){
     try{ e._saidPlainly = true; e.code = 'provider_error'; }catch(x){}
     throw e;
   }
+  /* A count no frame gave is unknown, not 0. */
+  for(const k of ['input_tokens','output_tokens']) if(!_seenU[k]) usage[k] = null;
   return { content, stop_reason:stopReason, usage, model };
 }
 try{ window._aiReadStream = _aiReadStream; }catch(e){}
+/* A frame's token counts, taken over the ones before: counts are running
+   totals, so the latest replaces and nothing is added twice. A missing,
+   negative or non-numeric count is not a count. */
+function _usageTakeC(usage, seen, u){
+  if(!u || typeof u !== 'object') return;
+  for(const k of ['input_tokens','output_tokens']){
+    const v = Number(u[k]);
+    if(u[k] != null && Number.isFinite(v) && v >= 0){ usage[k] = v; seen[k] = true; }
+  }
+}
 
 /* WHAT THE LAST CALL ACTUALLY RAN AT.
 
@@ -1842,7 +1857,9 @@ try{ window._labAsk=_labAsk; }catch(e){}
 
 function _labStat(t,cls){ const s=$('lab-out-stat'); if(s){ s.textContent=t||''; s.className=cls||''; } }
 function _labBusy(b){ _LAB.busy=b; ['lab-run','lab-debug','lab-agents'].forEach(id=>{const el=$(id); if(el) el.disabled=b;}); }
-function _esc(s){ return (s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+/* Quotes too: this is used inside attributes (data-fd-name="..."), where an
+   unescaped " ends the attribute and starts markup of the text's choosing. */
+function _esc(s){ return (s==null?'':String(s)).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
 
 async function _labRun(){
   if(_LAB.busy) return; _labBusy(true);
@@ -2134,7 +2151,7 @@ async function _taskRun(mode){
     $('tp-status').style.display='none';
     $('tp-result').innerHTML=(typeof md==='function'?md(out):escH(out));
     let acts='<button class="btn" id="tp-again">New task</button><button class="btn" id="tp-save">Save to a chat</button>';
-    if(repeat!=='none'){ _scheduleTask({mode, detail, repeat, fileName:_PENDING_FILE?_PENDING_FILE.name:null}); acts='<span class="tp-sched">✓ Scheduled '+repeat+'</span>'+acts; }
+    if(repeat!=='none'){ _scheduleTask({mode, detail, repeat, fileName:_PENDING_FILE?_PENDING_FILE.name:null}); acts='<span class="tp-sched">✓ Scheduled '+escH(repeat)+'</span>'+acts; }
     $('tp-actions').innerHTML=acts;
     on($('tp-again'),'click',()=>openTaskPanel(mode));
     on($('tp-save'),'click',()=>{ try{ S.cur=null; setMsgs([{r:'u',c:detail},{r:'a',c:out,model:S.model,ts:Date.now()}]); closeTaskPanel(); setTab('chat'); toast('Saved','success'); }catch(e){} });
@@ -2190,7 +2207,12 @@ async function _autoApi(path, body){
    Let the user set up an autonomous, recurring research job: watch a subject on
    a schedule and report what's happening. It delivers in-app always, and by
    email if they choose. Framed as monitoring/analysis - never trade advice. */
-function openResearchWatch(){
+/* OPENED FROM A REPORT, IT KEEPS THE REPORT'S QUESTION (Build 21 audit
+   AMV21-80). The topic field opened empty, and a saved watch went to Tasks,
+   where it is not listed. The question the report answered arrives as an
+   editable draft; after saving, Crew opens with the new watch in view and
+   its first run named. */
+function openResearchWatch(topic){
   const ovr=$('ovr'); if(!ovr) return;
   ovr.innerHTML=
     '<div class="rw-modal">'+
@@ -2218,6 +2240,7 @@ function openResearchWatch(){
       '<div class="rw-actions"><button class="btn bs" id="rw-cancel">Cancel</button><button class="btn bp" id="rw-start">Start watching</button></div>'+
     '</div>';
   ovr.classList.add('on');
+  try{ const t=String(topic||'').trim(); if(t && $('rw-subject')){ $('rw-subject').value=t.slice(0,400); } }catch(e){}
 
   let repeat='hourly', notify='app';
   ovr.querySelectorAll('#rw-repeat [data-repeat]').forEach(b=>on(b,'click',()=>{
@@ -2243,13 +2266,28 @@ function openResearchWatch(){
     });
     if(item){
       closeOvr();
-      setTab('tasks');
+      _showNewWatch(item);
     } else if(btn){
       btn.disabled=false; btn.textContent='Start watching';
     }
   });
 }
-try{ window.openResearchWatch=openResearchWatch; }catch(e){}
+/* Crew lists background work; open it there with the new one in view and
+   say when it first runs - from the server's own `next`, never a guess. */
+function _showNewWatch(item){
+  try{
+    S._focusAuto = item && item.id ? String(item.id) : '';
+    setTab('crew');
+    if(item && +item.next > 0) toast(T('Watching. First run {0}.').replace('{0}', new Date(+item.next).toLocaleString([], { weekday:'short', hour:'numeric', minute:'2-digit' })), 'success', 6000);
+    let n = 0;
+    const iv = setInterval(() => {
+      const el = S._focusAuto ? [...document.querySelectorAll('[data-auto-id]')].find(x => x.getAttribute('data-auto-id') === S._focusAuto && x.getClientRects().length) : null;
+      if(el){ clearInterval(iv); el.classList.add('mc-sched-new'); el.setAttribute('tabindex', '-1'); try{ el.scrollIntoView({ block:'center' }); el.focus({ preventScroll:true }); }catch(e){} S._focusAuto=''; }
+      else if(++n > 60){ clearInterval(iv); S._focusAuto=''; }
+    }, 100);
+  }catch(e){ console.warn('[AMV] could not open the new watch', e); }
+}
+try{ window.openResearchWatch=openResearchWatch; window._showNewWatch=_showNewWatch; }catch(e){}
 // Create an automation that genuinely runs in the background.
 /* Whether background work can reach an inbox on this deployment, and whether
    this account's plan can run it at all. Both come from the server - the app

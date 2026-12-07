@@ -96,5 +96,28 @@ section('Batches of API requests are in the same list, and Stop works on them');
   ok(theirs.status === 404 && (await W.DB.get(env, 'batch', other)).status === 'in_progress', 'somebody else’s batch is not found, and keeps running', theirs.status);
 }
 
+section('A finished batch counts every request it was given, expired ones too (AMV21-129)');
+{
+  const now = Date.now();
+  const mk = (id, owner, status, items) => ({ id, owner, status, created: now - 60000, expiresAt: now + 864e5, items, ...(status === 'ended' ? { endedAt: now - 1000 } : {}) });
+  const ids = ['d', 'e', 'f', 'g'].map(ch => 'batch_' + ch.repeat(24));
+  const shapes = {
+    [ids[0]]: [{ state: 'done', result: 'succeeded' }, { state: 'done', result: 'succeeded' }],
+    [ids[1]]: [{ state: 'done', result: 'expired' }, { state: 'done', result: 'expired' }],
+    [ids[2]]: [{ state: 'done', result: 'succeeded' }, { state: 'done', result: 'expired' }],
+    [ids[3]]: [{ state: 'done', result: 'succeeded' }],
+  };
+  for (const id of ids) await W.DB.put(env, 'batch', id, mk(id, ME, 'ended', shapes[id]));
+  await W.DB.put(env, 'batchidx', ME, ids.map(id => ({ id })));
+  const list = (await call('/v1/tasks')).d.tasks.filter(t => t.kind === 'batch');
+  const by = id => list.find(t => t.id === 'batch:' + id) || {};
+  ok(by(ids[0]).title === '2 requests' && by(ids[0]).count === 2, 'two that succeeded: 2 requests', by(ids[0]).title);
+  ok(by(ids[1]).title === '2 requests' && by(ids[1]).count === 2, 'two that expired: still 2 requests, not 0', by(ids[1]).title);
+  ok(by(ids[2]).title === '2 requests' && by(ids[2]).count === 2, 'one of each: 2 requests, not 1', by(ids[2]).title);
+  ok(by(ids[3]).title === '1 request', 'a batch of one says "1 request"', by(ids[3]).title);
+  const c = by(ids[2]).evidence && by(ids[2]).evidence.counts;
+  ok(c && c.succeeded === 1 && c.expired === 1 && 'errored' in c && 'canceled' in c, 'and the evidence names each outcome, expired included', c);
+}
+
 if (report('all-background-work-is-one-list') > 0) process.exitCode = 1;
 done();

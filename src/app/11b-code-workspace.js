@@ -294,7 +294,7 @@ async function openMySites(){
     ? sites.map(s=>'<div class="site-row">'+
         '<div class="site-l"><div class="site-t">'+escH(s.title||s.slug)+'</div>'+
           '<a class="site-u" href="'+escH(safeUrl(s.url))+'" target="_blank" rel="noopener noreferrer">'+escH(String(s.url||'').replace(/^https?:\/\//,''))+'</a>'+
-          '<div class="site-m">'+(s.views||0)+' view'+((s.views||0)===1?'':'s')+' \u00b7 '+Math.max(1,Math.round((s.bytes||0)/1024))+'KB</div></div>'+
+          '<div class="site-m">'+(s.views==null ? escH(T('Views could not be counted just now')) : (s.views+' view'+(s.views===1?'':'s')))+' \u00b7 '+fmtSize(s.bytes||0)+'</div></div>'+
         '<div class="site-r">'+
           '<button class="btn bs" data-open="'+escH(s.url)+'">Open</button>'+
           '<button class="btn bs site-del" data-del="'+escH(s.slug)+'">Delete</button>'+

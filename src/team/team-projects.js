@@ -396,8 +396,13 @@ function _renderTeamManageNow(vc, team){
       '<button class="team-x" data-tsr-del="'+s.id+'" title="Remove">\u00d7</button></div>').join('')+'</div>';
     el.querySelectorAll('[data-tsr-use]').forEach(b=>on(b,'click',()=>{
       const s=shared.find(x=>x.id===b.dataset.tsrUse); if(!s) return;
-      if(s.kind==='prompt' && s.item){ S.prompts=S.prompts||[]; S.prompts.unshift({id:'p'+Date.now(),title:s.item.title||s.title,cat:'Shared',text:s.item.body||s.item.text||'',custom:true,ts:Date.now()}); store('amv_pl',S.prompts); toast('Added to your prompts','success'); }
-      else if(s.kind==='project' && s.item){ _saveWorkspaces([Object.assign({id:'w'+Date.now()},s.item)].concat(S.workspaces||[])); toast(T('A copy is in your projects. What you change in it is yours alone.'),'success',5000); }
+      /* A COPY IS A COPY ALL THE WAY DOWN (Main Chat eval CHAT-E23). The copy
+         took the template's own nested lists (Object.assign is one level
+         deep), so a file added to one copy appeared in the other until the
+         next reload; and its id was the millisecond, which two quick uses can
+         share. Each use is now a deep copy with an id of its own. */
+      if(s.kind==='prompt' && s.item){ S.prompts=S.prompts||[]; S.prompts.unshift({id:'p'+Date.now().toString(36)+_rid(6),title:s.item.title||s.title,cat:'Shared',text:s.item.body||s.item.text||'',custom:true,ts:Date.now()}); store('amv_pl',S.prompts); toast('Added to your prompts','success'); }
+      else if(s.kind==='project' && s.item){ _saveWorkspaces([Object.assign(JSON.parse(JSON.stringify(s.item)),{id:'w'+Date.now().toString(36)+_rid(6)})].concat(S.workspaces||[])); toast(T('A copy is in your projects. What you change in it is yours alone.'),'success',5000); }
     }));
     el.querySelectorAll('[data-tsr-del]').forEach(b=>on(b,'click',async()=>{
       try{ const ns=await AMVTeam.unshare(b.dataset.tsrDel); drawShared(ns); toast('Removed','info'); }catch(e){ toast(e.message||'Could not remove','error'); }

@@ -160,24 +160,42 @@ async function batchResults(request, env) {
   return new Response(lines.join('\n') + (lines.length ? '\n' : ''), { status: 200, headers: { 'Content-Type': 'application/x-ndjson; charset=utf-8' } });
 }
 
-/* An answer, read off the stream aiProxy returned: the same message shape a
-   non-streamed reply would have had. */
-function _sseMessage(text, engine) {
-  const content = []; let stop = null; const usage = { input_tokens: 0, output_tokens: 0 };
+/* THE PROVIDER'S LAST WORD ON WHAT A TURN USED (Build 21 audit AMV21-136).
+   Input was read only from the opening frame and output only from the delta,
+   so an engine that reports its counts at the end - a partner engine - came
+   back as 0 input. Every frame that carries a count is read; a later one
+   replaces an earlier one (counts are running totals, never added); a count
+   no frame gave is null, not 0. */
+function _usageTake(usage, seen, u) {
+  if (!u || typeof u !== 'object') return;
+  for (const k of ['input_tokens', 'output_tokens']) {
+    const v = Number(u[k]);
+    if (u[k] != null && Number.isFinite(v) && v >= 0) { usage[k] = v; seen[k] = true; }
+  }
+}
+function _usageDone(usage, seen) { for (const k of ['input_tokens', 'output_tokens']) if (!seen[k]) usage[k] = null; return usage; }
+function _sseRead(text, engine) {
+  const content = []; let stop = null; const usage = { input_tokens: 0, output_tokens: 0 }, seenU = {};
+  let ended = false, streamError = null;
   for (const raw of String(text).split('\n\n')) {
     const line = raw.split('\n').find(l => l.startsWith('data:'));
     if (!line) continue;
     let ev; try { ev = JSON.parse(line.slice(5).trim()); } catch (e) { continue; }
-    if (ev.type === 'message_start' && ev.message && ev.message.usage) usage.input_tokens = ev.message.usage.input_tokens || 0;
+    if (ev.type === 'message_start' && ev.message && ev.message.usage) _usageTake(usage, seenU, ev.message.usage);
     else if (ev.type === 'content_block_start') content[ev.index] = ev.content_block && ev.content_block.type === 'tool_use'
       ? { type: 'tool_use', id: ev.content_block.id, name: ev.content_block.name, _json: '' } : { type: 'text', text: '' };
     else if (ev.type === 'content_block_delta' && content[ev.index]) {
       if (ev.delta && ev.delta.type === 'text_delta') content[ev.index].text += ev.delta.text || '';
       else if (ev.delta && ev.delta.type === 'input_json_delta') content[ev.index]._json += ev.delta.partial_json || '';
-    } else if (ev.type === 'message_delta') { if (ev.delta && ev.delta.stop_reason) stop = ev.delta.stop_reason; if (ev.usage && ev.usage.output_tokens != null) usage.output_tokens = ev.usage.output_tokens; }
+    } else if (ev.type === 'message_delta') { if (ev.delta && ev.delta.stop_reason) stop = ev.delta.stop_reason; _usageTake(usage, seenU, ev.usage); }
+    else if (ev.type === 'message_stop') { ended = true; _usageTake(usage, seenU, ev.usage); }
+    else if (ev.type === 'error') streamError = (ev.error && typeof ev.error === 'object') ? { type: String(ev.error.type || 'error'), message: String(ev.error.message || '').slice(0, 300) } : { type: 'error', message: '' };
   }
-  return { type: 'message', role: 'assistant', engine, stop_reason: stop, usage,
-           content: content.filter(Boolean).map(b => { if (b.type !== 'tool_use') return b; let input = {}; try { input = b._json ? JSON.parse(b._json) : {}; } catch (e) {} return { type: 'tool_use', id: b.id, name: b.name, input }; }) };
+  /* Beside the message, not in it: whether the stream really finished
+     (Build 21 audit AMV21-138). */
+  _usageDone(usage, seenU);
+  return { ended, streamError, stop, message: { type: 'message', role: 'assistant', engine, stop_reason: stop, usage,
+           content: content.filter(Boolean).map(b => { if (b.type !== 'tool_use') return b; let input = {}; try { input = b._json ? JSON.parse(b._json) : {}; } catch (e) {} return { type: 'tool_use', id: b.id, name: b.name, input }; }) } };
 }
 
 /* Work through one batch for up to `budgetMs`. One worker at a time per batch
@@ -261,7 +279,22 @@ async function _batchItem(env, ctx, rec, i) {
     return fail(code || 'error_' + res.status, String(said || 'The request was refused.').slice(0, 500));
   }
   const text = await res.text();
-  const msg = _sseMessage(text, res.headers.get('X-AMV-Engine') || String(params.model || ''));
+  const st = _sseRead(text, res.headers.get('X-AMV-Engine') || String(params.model || ''));
+  const msg = st.message;
+  /* FINISHED MEANS THE STREAM SAID SO (Build 21 audit AMV21-138). A provider
+     error after a paragraph, or a stream that just ended, was saved as
+     succeeded with a null stop reason - an incomplete report delivered as a
+     finished task. Succeeded now needs a stop reason and the stream's end;
+     anything else is errored, with what did arrive kept beside the error.
+     Not run again: it may already have been charged (see _batchRun). */
+  if (st.streamError || !st.stop || !st.ended) {
+    const code = st.streamError ? 'stream_error' : 'stream_incomplete';
+    const message = st.streamError
+      ? 'The engine reported an error partway through this answer' + (st.streamError.message ? ': ' + st.streamError.message : '.')
+      : 'The answer stopped before the engine said it was finished, so it may be incomplete.';
+    await env.AMV_KV.put(`batchres:${rec.id}:${i}`, JSON.stringify({ type: 'errored', error: { code, message }, partial: msg }), { expirationTtl: BATCH_KEEP_S });
+    return { result: 'errored', code };
+  }
   await env.AMV_KV.put(`batchres:${rec.id}:${i}`, JSON.stringify({ type: 'succeeded', message: msg }), { expirationTtl: BATCH_KEEP_S });
   return { result: 'succeeded' };
 }
@@ -711,7 +744,10 @@ async function aiProxy(request, env, ctx, principal) {
   /* Set when the answer's length was lowered to fit what is left of the
      allowance, and said to the page (X-AMV-Answer-Cap): an answer cut short
      for that reason must not read as one that reached the most AMV writes. */
-  let _capByAllowance = false;
+  /* Which allowance lowered it, 'day' or 'month' (Build 21 audit AMV21-115):
+     both used to say "today", and a monthly cut sent people to wait for a
+     reset that was weeks away. */
+  let _capByAllowance = '';
 
   /* FIT THE ANSWER TO WHAT IS LEFT, RATHER THAN REFUSE THE QUESTION.
 
@@ -726,17 +762,17 @@ async function aiProxy(request, env, ctx, principal) {
      for a real answer) and that smaller amount is booked. The cap holds just
      as tightly - max_tokens below is set to the same number - it only stops
      refusing questions it has room to answer. */
-  const tryFit = async (name, cap, ttlMs) => {
+  const tryFit = async (name, cap, ttlMs, scope) => {
     let res = await counter(env, name, { op: 'reserve', amount: reserve, cap, ttlMs });
     if (res.allowed) return res;
     const used = (await counter(env, name, { op: 'get' })).value || 0;
     const fit = Math.floor((cap - used) / tokW - estIn);
     if (fit < ANSWER_FLOOR_TOKENS || fit >= estOut) return res;
-    estOut = fit; reserve = Math.ceil((estIn + estOut) * tokW); body.max_tokens = estOut; _capByAllowance = true;
+    estOut = fit; reserve = Math.ceil((estIn + estOut) * tokW); body.max_tokens = estOut; _capByAllowance = scope || 'day';
     return await counter(env, name, { op: 'reserve', amount: reserve, cap, ttlMs });
   };
 
-  const dRes = await tryFit(dName, limits.dayTokens, 86400000 * 35);
+  const dRes = await tryFit(dName, limits.dayTokens, 86400000 * 35, 'day');
   if (!dRes.allowed) {
     const now = new Date();
     const resetAt = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
@@ -751,7 +787,7 @@ async function aiProxy(request, env, ctx, principal) {
      day was booked at the larger amount, so the difference is given back to
      the day at once rather than at reconciliation. */
   const dayBooked = reserve;
-  const mRes = await tryFit(mName, limits.monthTokens, 86400000 * 70);
+  const mRes = await tryFit(mName, limits.monthTokens, 86400000 * 70, 'month');
   if (mRes.allowed && reserve < dayBooked) await counter(env, dName, { op: 'incr', amount: reserve - dayBooked, ttlMs: 86400000 * 35 });
   if (!mRes.allowed) {
     /* The BILLING period, not the calendar month - `mName` above is keyed on
@@ -1085,8 +1121,10 @@ async function aiProxy(request, env, ctx, principal) {
      is ours and goes first (AMV-077). Cached, so repeat turns are ~90% cheaper
      on it - the preamble is constant, which makes it an ideal prefix. */
   /* (tool forwarding: see _safeTools) */
+  const _reviewOnly = _reviewOnlyAsk(body.messages);
   upstreamBody.system = [{ type: 'text', text: _systemWithIdentity(body.system),
                            cache_control: { type: 'ephemeral' } }];
+  if (_reviewOnly) upstreamBody.system.push({ type: 'text', text: REVIEW_ONLY_RULE });
   // Only forward tools we explicitly support - never pass arbitrary client
   // tool definitions straight upstream (auditor #4: bounds attack + cost surface).
   /* Thinking and effort, only for engines that accept them. Sending `effort`
@@ -1101,7 +1139,8 @@ async function aiProxy(request, env, ctx, principal) {
   if (_effort) upstreamBody.output_config = { effort: _effort };
   if (eng.speed) upstreamBody.speed = eng.speed;
   if (body.tools && Array.isArray(body.tools)) {
-    const safe = _safeTools(body.tools, { callerTools: user.via === 'apikey' });
+    let safe = _safeTools(body.tools, { callerTools: user.via === 'apikey' });
+    if (_reviewOnly) safe = safe.filter(t => _REVIEW_READ_TOOLS.has(String(t.name || '')));
     if (safe.length) upstreamBody.tools = safe;
   }
 
@@ -1113,7 +1152,7 @@ async function aiProxy(request, env, ctx, principal) {
   const _callUpstream = eng.provider === 'partner'
     /* A partner engine: the same turn, translated for the partner, answered
        in AMV's own event stream (see PARTNER ENGINES). */
-    ? (payload) => _partnerCall(env, eng, { system: _systemWithIdentity(body.system), messages: body.messages || [],
+    ? (payload) => _partnerCall(env, eng, { system: _systemWithIdentity(body.system) + (_reviewOnly ? REVIEW_ONLY_RULE : '') + _shownIdentity(eng), messages: body.messages || [],
                                              tools: payload.tools, max_tokens: payload.max_tokens, effort: body.effort })
     : (payload) => _modelFetch(env, payload, payload.speed
     ? { stream: true, headers: { [MODEL_BETA_HEADER]: FAST_MODE_BETA } } : { stream: true });
@@ -1252,7 +1291,7 @@ async function aiProxy(request, env, ctx, principal) {
       'X-AMV-Effort': _effort || '',
       'X-AMV-Speed': _speed,
       'X-AMV-Engine-Why': routed ? routed.why : '',
-      'X-AMV-Answer-Cap': _capByAllowance ? 'allowance' : '', ..._rlHead },
+      'X-AMV-Answer-Cap': _capByAllowance ? 'allowance' : '', 'X-AMV-Answer-Cap-Scope': _capByAllowance || '', ..._rlHead },
   });
 }
 

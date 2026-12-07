@@ -60,25 +60,55 @@ async function taskUsed(request, env) {
   if (!env.AMV_COUNTER) return json({ ok: true, counted: false });
   const who = (await _sha256Hex('taskuse|' + String(user.email).toLowerCase())).slice(0, 32);
   const pairName = who + '|' + cc + ':' + task, personName = who + '|' + cc;
+  /* THE SECOND STEP: THE ANSWER CAME (Build 21 audit AMV21-56, approved
+     Dec 7). A send says somebody asked; it does not say they got anything.
+     The page reports `stage:'done'` when the answer to a task's message
+     finished - not stopped, not an error, not a limit notice - and it is
+     counted the same way as a send: once per person per task per country,
+     decided by a claim in the counter object, tallied per country, and
+     published only above the same floors. */
+  if (body && body.stage === 'done') {
+    const doneName = who + '|' + cc + ':' + task;
+    const c = await _claimOnceDetail(env, 'taskdone1', doneName, TASKUSE_CLAIM_TTL_S);
+    if (!c.claimed) return json({ ok: true, counted: false, stage: 'done' });
+    try { await _jobuseTally(env, 'taskdone:' + cc, { op: 'tally', id: task, cap: TASKUSE_MAX_IDS_COUNTRY }); }
+    catch (e) {
+      await _releaseClaim(env, 'taskdone1', doneName, c.owner || null);
+      audit(env, 'taskdone_tally_failed', { cc });
+      return json({ ok: true, counted: false, stage: 'done' });
+    }
+    try {
+      await _withKind(env, 'taskuse', user.email, (rec) => {
+        const done = Array.isArray(rec.done) ? rec.done : [];
+        const p = cc + ':' + task;
+        if (done.indexOf(p) < 0 && done.length < TASKUSE_MAX_PER_ACCOUNT) rec.done = done.concat(p);
+      }, { counted: [], done: [] });
+    } catch (e) { audit(env, 'taskuse_record_unsaved', { cc, stage: 'done' }); }
+    return json({ ok: true, counted: true, stage: 'done' });
+  }
+  /* EACH TALLY ONCE, EACH ON ITS OWN (Build 21 audit AMV21-22). The two
+     claims are the record of what has been counted: the pair claim for the
+     country's task tally, the person claim for its distinct-people tally.
+     A failure used to give BOTH back, so the retry added again to the tally
+     that had already counted; and a pair already counted returned before the
+     person's tally was tried again, so that one stayed low. Now each claim is
+     given back only when its own tally failed, and the person's is tried on
+     every start, so a retry adds exactly what is still missing. */
   const pair = await _claimOnceDetail(env, 'taskuse1', pairName, TASKUSE_CLAIM_TTL_S);
-  if (!pair.claimed) return json({ ok: true, counted: false });
   const person = await _claimOnceDetail(env, 'taskperson1', personName, TASKUSE_CLAIM_TTL_S);
-  const newPerson = !!person.claimed;
-  if (!newPerson && person.unavailable) {
-    await _releaseClaim(env, 'taskuse1', pairName, pair.owner || null);
+  if (!pair.claimed && !person.claimed) return json({ ok: true, counted: false });
+  const tally = async (name, payload) => { try { await _jobuseTally(env, name, payload); return true; } catch (e) { return false; } };
+  const [taskOk, personOk] = await Promise.all([
+    pair.claimed ? tally('taskuse:' + cc, { op: 'tally', id: task, cap: TASKUSE_MAX_IDS_COUNTRY }) : null,
+    person.claimed ? tally('taskpeople:' + cc, { op: 'tally', id: '' }) : null,
+  ]);
+  if (taskOk === false) await _releaseClaim(env, 'taskuse1', pairName, pair.owner || null);
+  if (personOk === false) await _releaseClaim(env, 'taskperson1', personName, person.owner || null);
+  if (taskOk === false || personOk === false) {
+    audit(env, 'taskuse_tally_failed', { cc, task: taskOk === false, person: personOk === false });
     return json({ ok: true, counted: false });
   }
-  try {
-    await Promise.all([
-      _jobuseTally(env, 'taskuse:' + cc, { op: 'tally', id: task, cap: TASKUSE_MAX_IDS_COUNTRY }),
-      newPerson ? _jobuseTally(env, 'taskpeople:' + cc, { op: 'tally', id: '' }) : null,
-    ]);
-  } catch (e) {
-    audit(env, 'taskuse_tally_failed', { cc });
-    await _releaseClaim(env, 'taskuse1', pairName, pair.owner || null);
-    if (newPerson) await _releaseClaim(env, 'taskperson1', personName, person.owner || null);
-    return json({ ok: true, counted: false });
-  }
+  if (!taskOk) return json({ ok: true, counted: false });
   /* The person's own copy, for export and erasure. Not what decides: a
      failure here is noted and does not undo a count that was made. */
   try {
@@ -100,7 +130,12 @@ async function _taskusePublic(env, cc) {
   try { raw = await _jobuseTally(env, 'taskuse:' + cc, { op: 'tallyGet' }); } catch (e) { return none; }
   const counts = {};
   for (const k of Object.keys((raw && raw.counts) || {})) if ((raw.counts[k] | 0) >= TASKUSE_MIN_EACH) counts[k] = raw.counts[k] | 0;
-  return { enough: true, people, need: TASKUSE_MIN, each: TASKUSE_MIN_EACH, counts };
+  /* How many got an answer, per task, under the same floor. A read that
+     fails leaves it out rather than saying zero. */
+  let doneRaw = null, done = null;
+  try { doneRaw = await _jobuseTally(env, 'taskdone:' + cc, { op: 'tallyGet' }); } catch (e) { doneRaw = null; }
+  if (doneRaw) { done = {}; for (const k of Object.keys(doneRaw.counts || {})) if ((doneRaw.counts[k] | 0) >= TASKUSE_MIN_EACH) done[k] = doneRaw.counts[k] | 0; }
+  return { enough: true, people, need: TASKUSE_MIN, each: TASKUSE_MIN_EACH, counts, ...(done ? { done } : {}) };
 }
 /* GET /v1/tasks/popular?country=CC - public, aggregate, rate-limited, cached. */
 async function tasksPopular(request, env) {

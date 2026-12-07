@@ -96,8 +96,11 @@ async function say(t) {
     await page.waitForFunction(() => typeof S !== 'undefined' && S.busy === true, null, { timeout: 8000 }).catch(() => {});
     await page.waitForFunction(() => typeof S !== 'undefined' && S.busy === false, null, { timeout: 30000 }).catch(() => {});
     await page.waitForTimeout(400); await L.settle();
-    const limited = await page.evaluate(() => { const m = getMsgs(); const l = m[m.length - 1];
-      return !!(l && l.r === 'a' && /too many requests/i.test(String(l.c || ''))); });
+    /* Held back by the device's own pace check, the message is still in the
+       box (AMV21-119); refused by the server, the reply says so. */
+    const limited = await page.evaluate((t) => { const m = getMsgs(); const l = m[m.length - 1];
+      return ((document.getElementById('mta') || {}).value || '').trim() === t
+        || !!(l && l.r === 'a' && /too many requests/i.test(String(l.c || ''))); }, t);
     if (!limited) return;
   }
 }

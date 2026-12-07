@@ -33,6 +33,18 @@ function _hexLum(hex){ const h=hex.replace('#',''); const r=parseInt(h.slice(0,2
 /* ---- Auto-assign pasted colors to roles intelligently ---- */
 function applyPalette(hexes){
   if(!hexes||!hexes.length) return;
+  _DNA.paletteName='';   /* no preset is in use until one is chosen (AMV21-133) */
+  /* FEWER THAN THREE COLORS ARE A BRAND, NOT A PALETTE (AMV21-132): they
+     become the primary and accent, and the background, surface, text and
+     muted come from the theme's readable neutrals. */
+  if(hexes.length<3){
+    const n=DNA_NEUTRAL[_DNA.theme==='light'?'light':'dark'];
+    _DNA.colors=[ {role:'primary',hex:hexes[0]}, {role:'accent',hex:hexes[1]||hexes[0]},
+      {role:'background',hex:n.background}, {role:'surface',hex:n.surface}, {role:'text',hex:n.text}, {role:'muted',hex:n.muted} ];
+    _saveDNA();
+    try{ toast(T('Used as your brand color, with a background and text chosen so everything stays readable.'),'success',4500); }catch(e){}
+    return;
+  }
   const sorted=hexes.slice().sort((a,b)=>_hexLum(a)-_hexLum(b)); // dark -> light
   const darkest=sorted[0], lightest=sorted[sorted.length-1];
   const mids=sorted.slice(1,-1);
@@ -51,6 +63,8 @@ function applyPalette(hexes){
   // keep any extras as accent_2, accent_3...
   let ai=2;
   bySat.slice(2,5).forEach(h=>{ if(!_DNA.colors.some(c=>c.hex===h)){ _DNA.colors.push({role:'accent_'+(ai++),hex:h}); } });
+  /* And text that reads on its background, whatever the colors were. */
+  _DNA.colors=_dnaReadable(_DNA.colors, _DNA.theme).map(c=>{ const o=Object.assign({}, c); delete o._adjusted; return o; });
   _saveDNA();
 }
 
@@ -168,7 +182,14 @@ function _openDNANow(){
 function closeDNA(){ const r=$('ovr'); if(r) r.innerHTML=''; }
 function _dnaFoot(){ const el=$('dna-foot-l'); if(el) el.textContent=(_DNA.colors.length)+' colors · '+_DNA.themeFamily+' · '+_DNA.theme+' theme'; }
 
-function _sld(label,obj,key){ const v=obj[key]; return `<div class="dna-slider"><div class="dna-slider-h"><span>${label}</span><span>${v}</span></div><input type="range" min="0" max="100" value="${v}" data-sld="${key}" aria-label="${escH(label)}" aria-valuetext="${v}"></div>`; }
+/* THE STORED VALUE, UNDER ITS OWN NAME (Build 21 audit AMV21-130). The
+   control's id ("p:trust", "y:trust") was also used to look the value up, so
+   the 22 personality and psychology sliders read obj["p:trust"] - undefined -
+   and opened at the middle, saying "undefined", whatever was saved. The
+   stored trait is the part after the prefix; the prefix only says which set
+   it belongs to. */
+function _sldVal(obj,key){ const k=/^[py]:/.test(key) ? key.slice(2) : key; const v=+obj[k]; return Number.isFinite(v) ? Math.max(0, Math.min(100, Math.round(v))) : 50; }
+function _sld(label,obj,key){ const v=_sldVal(obj,key); return `<div class="dna-slider"><div class="dna-slider-h"><span>${escH(label)}</span><span>${v}</span></div><input type="range" min="0" max="100" value="${v}" data-sld="${escH(key)}" aria-label="${escH(label)}" aria-valuetext="${v}"></div>`; }
 function _opt(key,current){ return (DNA_OPTS[key]||[]).map(o=>`<button class="dna-pill ${o===current?'on':''}" data-pill="${key}" data-val="${o}">${String(o).replace(/_/g,' ')}</button>`).join(''); }
 
 function _dnaRenderSection(sec){
@@ -204,7 +225,7 @@ or paste a whole CSS / Tailwind / GitHub palette - AMV finds the colors"></texta
         <button class="dna-add-btn" id="dna-add-color">+ Add color</button>
       </div>
       <div class="dna-field"><label>Preset palettes</label>
-        <div class="dna-pal-grid">${DNA_PALETTES.map((p,i)=>`<div class="dna-pal-card" data-pal="${i}"><div class="dna-pal-name">${p.name}</div><div class="dna-pal-row">${p.colors.map(h=>`<span style="background:${h}"></span>`).join('')}</div></div>`).join('')}</div>
+        <div class="dna-pal-grid" role="group" aria-label="Palette presets">${DNA_PALETTES.map((p,i)=>`<button type="button" class="dna-pal-card" data-pal="${i}" aria-pressed="${_DNA.paletteName===p.name}"><span class="dna-pal-name">${escH(p.name)}</span><span class="dna-pal-row" aria-hidden="true">${p.colors.map(h=>`<span style="background:${h}"></span>`).join('')}</span></button>`).join('')}</div>
       </div>
       <div class="dna-grid3">
         ${_sld('Saturation',_DNA,'saturation')}
@@ -215,8 +236,13 @@ or paste a whole CSS / Tailwind / GitHub palette - AMV finds the colors"></texta
     on($('dna-extract-add'),'click',()=>{ const t=$('dna-paste').value; const hx=parseColorsFromText(t); if(!hx.length){ toast('No colors found','error'); return; } let ai=_DNA.colors.filter(c2=>c2.role.startsWith('accent')).length+1; hx.forEach(h=>{ if(!_DNA.colors.some(c2=>c2.hex===h)) _DNA.colors.push({role:'accent_'+(ai++),hex:h}); }); _saveDNA(); _dnaRenderSection('colors'); toast('Added '+hx.length+' accent colors','success'); });
     on($('dna-paste'),'input',()=>{ const hx=parseColorsFromText($('dna-paste').value); const e=$('dna-extracted'); if(e) e.innerHTML=hx.slice(0,40).map(h=>`<span class="dna-extracted-c"><i style="background:${h}"></i>${h}</span>`).join(''); });
     on($('dna-add-color'),'click',()=>{ _DNA.colors.push({role:'accent_'+(_DNA.colors.length),hex:'#888888'}); _saveDNA(); _dnaRenderSection('colors'); });
-    c.querySelectorAll('[data-cidx]').forEach(inp=>on(inp,'input',()=>{ _DNA.colors[+inp.dataset.cidx].hex=inp.value; _saveDNA(); _dnaRenderSection('colors'); _dnaFoot(); }));
-    c.querySelectorAll('[data-pal]').forEach(card=>on(card,'click',()=>{ applyPalette(DNA_PALETTES[+card.dataset.pal].colors); _DNA.themeFamily=DNA_PALETTES[+card.dataset.pal].name.toLowerCase().split(' ')[0]||_DNA.themeFamily; _dnaRenderSection('colors'); _dnaFoot(); toast('Applied '+DNA_PALETTES[+card.dataset.pal].name,'success'); }));
+    c.querySelectorAll('[data-cidx]').forEach(inp=>on(inp,'input',()=>{ _DNA.colors[+inp.dataset.cidx].hex=inp.value; _DNA.paletteName=''; _saveDNA(); _dnaRenderSection('colors'); _dnaFoot(); }));
+    /* A PRESET IS A BUTTON (Build 21 audit AMV21-133). They were divs: no
+       focus, no role, Enter and Space did nothing, so a keyboard could not
+       reach the one route a pointer had. Native buttons now - Tab reaches
+       each, Enter and Space press it, the name is read out and the one in use
+       says it is pressed; focus comes back to it after the section redraws. */
+    c.querySelectorAll('[data-pal]').forEach(card=>on(card,'click',()=>{ const i=+card.dataset.pal, pal=DNA_PALETTES[i]; applyPalette(pal.colors); _DNA.paletteName=pal.name; _DNA.themeFamily=pal.name.toLowerCase().split(' ')[0]||_DNA.themeFamily; _saveDNA(); _dnaRenderSection('colors'); _dnaFoot(); try{ const again=c.querySelector('[data-pal="'+i+'"]'); if(again) again.focus({preventScroll:true}); }catch(e){} toast('Applied '+pal.name,'success'); }));
   }
   else if(sec==='theme'){
     c.innerHTML=`<div class="dna-sec-t">Theme & family</div><div class="dna-sec-d">Choose the overall aesthetic. AMV follows the design language of these systems.</div>
@@ -315,7 +341,7 @@ or paste a whole CSS / Tailwind / GitHub palette - AMV finds the colors"></texta
   // wire common controls
   c.querySelectorAll('[data-txt]').forEach(inp=>on(inp,'input',()=>{ _DNA[inp.dataset.txt]=inp.value; _saveDNA(); }));
   c.querySelectorAll('[data-sel]').forEach(sel=>on(sel,'change',()=>{ _DNA[sel.dataset.sel]=sel.value; _saveDNA(); }));
-  c.querySelectorAll('[data-sld]').forEach(sl=>on(sl,'input',()=>{ const k=sl.dataset.sld; if(k.startsWith('p:'))_DNA.personality[k.slice(2)]=+sl.value; else if(k.startsWith('y:'))_DNA.psychology[k.slice(2)]=+sl.value; else _DNA[k]=+sl.value; const h=sl.closest('.dna-slider')?.querySelector('.dna-slider-h span:last-child'); if(h)h.textContent=sl.value; _saveDNA(); }));
+  c.querySelectorAll('[data-sld]').forEach(sl=>on(sl,'input',()=>{ const k=sl.dataset.sld; if(k.startsWith('p:'))_DNA.personality[k.slice(2)]=+sl.value; else if(k.startsWith('y:'))_DNA.psychology[k.slice(2)]=+sl.value; else _DNA[k]=+sl.value; const h=sl.closest('.dna-slider')?.querySelector('.dna-slider-h span:last-child'); if(h)h.textContent=sl.value; sl.setAttribute('aria-valuetext', sl.value); _saveDNA(); }));
   c.querySelectorAll('[data-pill]').forEach(p=>on(p,'click',()=>{ const k=p.dataset.pill; _DNA[k]=p.dataset.val; c.querySelectorAll(`[data-pill="${k}"]`).forEach(x=>x.classList.toggle('on',x===p)); _saveDNA(); _dnaFoot(); }));
   c.querySelectorAll('[data-bool]').forEach(b=>on(b,'click',()=>{ const k=b.dataset.bool; _DNA[k]=!_DNA[k]; b.classList.toggle('on',_DNA[k]); _saveDNA(); }));
 }

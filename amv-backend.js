@@ -95,7 +95,7 @@ const CORS = {
   'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-AMV-Request-Id, AMV-API-Version',
   // The browser cannot read a custom response header cross-origin unless it is
   // exposed. Without this the routed-engine name is invisible to the app.
-  'Access-Control-Expose-Headers': 'X-AMV-Engine, X-AMV-Effort, X-AMV-Speed, X-AMV-Engine-Why, X-AMV-Answer-Cap, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset, Retry-After',
+  'Access-Control-Expose-Headers': 'X-AMV-Engine, X-AMV-Effort, X-AMV-Speed, X-AMV-Engine-Why, X-AMV-Answer-Cap, X-AMV-Answer-Cap-Scope, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset, Retry-After',
 };
 // Security headers applied to every response. Protects users against clickjacking,
 // MIME-sniffing, protocol downgrade, and referrer leakage. CSP here is API-appropriate
@@ -352,19 +352,31 @@ function _partnerEngineDefs(env){
 async function _partnerModelIds(env, n){
   const base = _partnerBase(env, n), key = _partnerKeyOf(env, n);
   if(!base || !key) return null;
-  const ck = 'partner:models:' + base;
+  /* WHOSE LIST, NOT ONLY WHERE FROM (Build 21 audit AMV21-134). Keyed by the
+     base address alone, two supplier accounts on the same host shared one
+     cached list - the first one asked - so a model the second account has
+     vanished and one it lacks was offered. The key now names the supplier
+     slot and a fingerprint of its credential: never the credential itself,
+     and a replaced key is a new list. */
+  const ck = 'partner:models:' + base + ':s' + n + ':' + (await _sha256Hex('amv-partner-models|' + key)).slice(0, 16);
   try{
     const hit = env.AMV_KV ? await env.AMV_KV.get(ck) : null;
     if(hit){ const arr = JSON.parse(hit); if(Array.isArray(arr)) return new Set(arr); }
-  }catch(e){}
+  }catch(e){ audit(env, 'partner_models_cache_read_failed', { supplier: n }); }
+  let ids;
   try{
     const r = await fetchDeadline(base + '/models', { headers: { 'Authorization': 'Bearer ' + key } }, 8000);
     if(!r.ok) return null;
     const d = await r.json();
-    const ids = (Array.isArray(d && d.data) ? d.data : []).map(m => m && m.id).filter(x => typeof x === 'string').slice(0, 5000);
-    if(env.AMV_KV) await env.AMV_KV.put(ck, JSON.stringify(ids), { expirationTtl: PARTNER_MODELS_TTL_S });
-    return new Set(ids);
+    ids = (Array.isArray(d && d.data) ? d.data : []).map(m => m && m.id).filter(x => typeof x === 'string').slice(0, 5000);
   }catch(e){ return null; }
+  /* THE ANSWER STANDS WHEN KEEPING IT FAILS (AMV21-135). The cache write
+     shared the try with the live read, so a storage fault threw away a
+     healthy supplier's answer and took its engines out of the picker and the
+     router. Keeping a copy is optional; what the supplier said is not. */
+  try{ if(env.AMV_KV) await env.AMV_KV.put(ck, JSON.stringify(ids), { expirationTtl: PARTNER_MODELS_TTL_S }); }
+  catch(e){ audit(env, 'partner_models_cache_write_failed', { supplier: n }); }
+  return new Set(ids);
 }
 /* The engines that are really live right now. */
 async function _partnerEngines(env){
@@ -439,51 +451,74 @@ function _partnerStream(upstream, eng){
   const enc = new TextEncoder(), dec = new TextDecoder();
   const sse = (type, data) => enc.encode('event: ' + type + '\ndata: ' + JSON.stringify(Object.assign({ type }, data)) + '\n\n');
   const STOP = { stop: 'end_turn', length: 'max_tokens', tool_calls: 'tool_use', function_call: 'tool_use', content_filter: 'refusal' };
-  let buf = '', idx = -1, open = null, openKind = '', usage = { input_tokens: 0, output_tokens: 0 }, stop = null, started = false;
+  let buf = '', idx = -1, open = null, openKind = '', usage = { input_tokens: 0, output_tokens: 0 }, usageSeen = false, stop = null, started = false;
   const tools = new Map();   // partner tool index -> our block index
   return new ReadableStream({
     async start(ctrl){
       const reader = upstream.body.getReader();
       const begin = () => { if(started) return; started = true;
-        ctrl.enqueue(sse('message_start', { message: { id: 'msg_' + crypto.randomUUID().replace(/-/g, '').slice(0, 24), type: 'message', role: 'assistant', model: eng.key, content: [], usage: { input_tokens: 0, output_tokens: 0 } } })); };
+        ctrl.enqueue(sse('message_start', { message: { id: 'msg_' + crypto.randomUUID().replace(/-/g, '').slice(0, 24), type: 'message', role: 'assistant', model: eng.key, content: [], usage: {} } })); };   /* no counts yet: a 0 here would read as a count (AMV21-136) */
       const close = () => { if(open !== null){ ctrl.enqueue(sse('content_block_stop', { index: open })); open = null; openKind = ''; } };
+      /* One line of the partner's stream. */
+      const line1 = (raw) => {
+        const line = raw.replace(/\r$/, '');
+        if(!line.startsWith('data:')) return;
+        const data = line.slice(5).trim();
+        if(!data || data === '[DONE]') return;
+        let ch; try{ ch = JSON.parse(data); }catch(e){ return; }
+        begin();
+        if(ch.usage){ usage = { input_tokens: ch.usage.prompt_tokens || 0, output_tokens: ch.usage.completion_tokens || 0 }; usageSeen = true; }
+        if(ch.error){ throw new Error(String((ch.error && ch.error.message) || 'partner error')); }
+        const c = ch.choices && ch.choices[0];
+        if(!c) return;
+        const d = c.delta || {};
+        if(typeof d.content === 'string' && d.content){
+          if(openKind !== 'text'){ close(); idx++; open = idx; openKind = 'text'; ctrl.enqueue(sse('content_block_start', { index: idx, content_block: { type: 'text', text: '' } })); }
+          ctrl.enqueue(sse('content_block_delta', { index: open, delta: { type: 'text_delta', text: d.content } }));
+        }
+        for(const tc of (Array.isArray(d.tool_calls) ? d.tool_calls : [])){
+          const k = tc.index != null ? tc.index : 0;
+          if(!tools.has(k)){
+            close(); idx++; open = idx; openKind = 'tool'; tools.set(k, idx);
+            ctrl.enqueue(sse('content_block_start', { index: idx, content_block: { type: 'tool_use', id: String(tc.id || ('call_' + idx)), name: String((tc.function && tc.function.name) || ''), input: {} } }));
+          }
+          const args = tc.function && tc.function.arguments;
+          if(args) ctrl.enqueue(sse('content_block_delta', { index: tools.get(k), delta: { type: 'input_json_delta', partial_json: args } }));
+        }
+        if(c.finish_reason){ stop = STOP[c.finish_reason] || null; rawStop = String(c.finish_reason); }
+      };
+      let rawStop = '';
       try{
         for(;;){
           const { value, done } = await reader.read();
           if(done) break;
           buf += dec.decode(value, { stream: true });
           let nl;
-          while((nl = buf.indexOf('\n')) >= 0){
-            const line = buf.slice(0, nl).replace(/\r$/, ''); buf = buf.slice(nl + 1);
-            if(!line.startsWith('data:')) continue;
-            const data = line.slice(5).trim();
-            if(!data || data === '[DONE]') continue;
-            let ch; try{ ch = JSON.parse(data); }catch(e){ continue; }
-            begin();
-            if(ch.usage){ usage = { input_tokens: ch.usage.prompt_tokens || 0, output_tokens: ch.usage.completion_tokens || 0 }; }
-            if(ch.error){ throw new Error(String((ch.error && ch.error.message) || 'partner error')); }
-            const c = ch.choices && ch.choices[0];
-            if(!c) continue;
-            const d = c.delta || {};
-            if(typeof d.content === 'string' && d.content){
-              if(openKind !== 'text'){ close(); idx++; open = idx; openKind = 'text'; ctrl.enqueue(sse('content_block_start', { index: idx, content_block: { type: 'text', text: '' } })); }
-              ctrl.enqueue(sse('content_block_delta', { index: open, delta: { type: 'text_delta', text: d.content } }));
-            }
-            for(const tc of (Array.isArray(d.tool_calls) ? d.tool_calls : [])){
-              const k = tc.index != null ? tc.index : 0;
-              if(!tools.has(k)){
-                close(); idx++; open = idx; openKind = 'tool'; tools.set(k, idx);
-                ctrl.enqueue(sse('content_block_start', { index: idx, content_block: { type: 'tool_use', id: String(tc.id || ('call_' + idx)), name: String((tc.function && tc.function.name) || ''), input: {} } }));
-              }
-              const args = tc.function && tc.function.arguments;
-              if(args) ctrl.enqueue(sse('content_block_delta', { index: tools.get(k), delta: { type: 'input_json_delta', partial_json: args } }));
-            }
-            if(c.finish_reason) stop = STOP[c.finish_reason] || 'end_turn';
-          }
+          while((nl = buf.indexOf('\n')) >= 0){ const l = buf.slice(0, nl); buf = buf.slice(nl + 1); line1(l); }
         }
+        /* THE LAST FRAME COUNTS, AND SO DOES ITS ABSENCE (Build 21 audit
+           AMV21-108). A final frame with no line break after it was left in
+           the buffer and lost - "length" among them - and a stream that just
+           ended, with no finish reason at all, was reported as a normal end.
+           The decoder is flushed and the last line read; an answer is
+           complete only when the partner said why it stopped, in a way AMV
+           knows. Anything else is an interruption, and says so. */
+        buf += dec.decode();
+        if(buf.trim()) line1(buf);
+        buf = '';
         begin(); close();
-        ctrl.enqueue(sse('message_delta', { delta: { stop_reason: stop || 'end_turn' }, usage: { output_tokens: usage.output_tokens } }));
-        ctrl.enqueue(sse('message_stop', { usage }));
+        if(!stop){
+          ctrl.enqueue(sse('error', { error: { type: 'api_error', message: rawStop
+            ? 'The engine stopped for a reason AMV does not recognise (' + rawStop.slice(0, 40) + '), so this answer may be incomplete.'
+            : 'The engine stopped partway, without finishing this answer.' } }));
+          ctrl.close();
+          return;
+        }
+        /* Both counts when the partner gave them, none when it did not - so no
+           reader keeps a 0 it never said (AMV21-136). */
+        const finalUsage = usageSeen ? { input_tokens: usage.input_tokens, output_tokens: usage.output_tokens } : {};
+        ctrl.enqueue(sse('message_delta', { delta: { stop_reason: stop }, usage: finalUsage }));
+        ctrl.enqueue(sse('message_stop', { usage: finalUsage }));
         ctrl.close();
       }catch(e){
         try{ ctrl.enqueue(sse('error', { error: { type: 'api_error', message: 'The engine stopped partway: ' + String(e && e.message || e).slice(0, 200) } })); }catch(_){}
@@ -2821,9 +2856,22 @@ async function _pgLedger(env, row){
    decimal string - never a float the database would have to round. Seller
    money is whole cents. The database refuses the same things on its own
    (migrations/postgres/0002_money_constraints.sql). */
+/* ONE ZERO, AND IT SAYS WHICH (Build 21 audit AMV21-72). The schema lets a
+   correction be zero so the opening row - "this balance was measured" - can
+   be written when there was nothing to move. Any other zero correction is a
+   row that records nothing, and a writer error could add them without end.
+   Here a zero is accepted only from the opening itself: marked `opening`,
+   reason correction, keyed `opening:<ledger>:` - the key that makes it the
+   only one per balance. The matching database constraint is a schema change
+   and waits for the owner (docs/proposals/0003_one_opening_zero.sql). */
+function _pgIsOpening(row){
+  return !!row && row.opening === true && row.reason === 'correction'
+    && String(row.key || '').indexOf('opening:' + (row.table === 'seller' ? 'seller' : 'credit') + ':') === 0;
+}
 function _pgMoneyAmount(row){
   const a = Number(row.amount);
   if (!Number.isFinite(a) || Math.abs(a) >= 1e9) throw new Error('money_amount_invalid');
+  if (a === 0 && !_pgIsOpening(row)) throw new Error('money_zero_not_opening');
   const cur = String(row.currency || 'USD').toUpperCase();
   if (!/^[A-Z]{3}$/.test(cur)) throw new Error('money_currency_invalid');
   /* Seller money is whole minor units OF ITS CURRENCY (Nov 7 audit DATA-033):
@@ -3194,8 +3242,8 @@ async function _pgBackfillOne(env, sql, phase, keyName, t){
     /* Written even when it is zero: the row is the record that this balance
        was measured, and its key makes it the only one. */
     await _pgLedgerInsert(sql, kind === 'credit'
-      ? { table: 'credit', email: w.email, currency: 'USD', amount, reason: 'correction', key, note: 'subject:' + w.who + ' opening' }
-      : { table: 'seller', email: w.email, currency: 'USD', amount, reason: 'correction', key });
+      ? { table: 'credit', email: w.email, currency: 'USD', amount, reason: 'correction', key, opening: true, note: 'subject:' + w.who + ' opening' }
+      : { table: 'seller', email: w.email, currency: 'USD', amount, reason: 'correction', key, opening: true });
     try { audit(env, 'pg_money_opening', { kind, id: w.who, amount }); } catch(e) { /* logging: it never decides anything */ }
     return 'copied';
   }
@@ -4226,6 +4274,22 @@ const AMV_IDENTITY_PREAMBLE = [
   AMV_PITFALL_RULE,
 ].join(' ');
 
+/* WHAT THE PICKER SHOWS, THE ANSWER MAY SAY (Build 21 audit AMV21-70; owner
+   approved Dec 7). A partner engine is listed in the picker under its maker's
+   own name - and was then told to deny that any other company was involved,
+   so asking "which model is this?" got a denial of what the screen showed.
+   For a turn on an engine the picker names by maker, the engine is told that
+   name and that maker, to say exactly that when asked, and nothing more:
+   no other company, no other model. Last in the instructions, so it is the
+   rule that holds for that one question. An engine shown only by its AMV
+   name gets nothing - there is nothing on screen to be true to. */
+function _shownIdentity(eng) {
+  const maker = String((eng && eng.maker) || '').trim(), name = String((eng && eng.label) || '').trim();
+  if (!eng || eng.provider !== 'partner' || !maker || !name) return '';
+  return '\n\nTHIS TURN: you are ' + name + ', a model made by ' + maker + ', offered in AMV\u2019s model picker under that name. '
+    + 'If the person asks which model or which company is answering, say exactly that - ' + name + ', made by ' + maker + ', offered through AMV - '
+    + 'and name no other company or model. For that question only, this replaces any instruction above that says otherwise.';
+}
 function _systemWithIdentity(clientSystem) {
   const s = String(clientSystem || '').trim();
   return s ? AMV_IDENTITY_PREAMBLE + '\n\n' + s : AMV_IDENTITY_PREAMBLE;
@@ -4265,6 +4329,7 @@ const MAX_BLOCKS_PER_MSG = 64;
 const BROWSER_PAGE_USD = 0.002;
 const WEB_SEARCH_COST_USD = 0.01;   // ~$10 / 1000 provider web-search requests (AMV-021)
 const VALID_BLOCK_TYPES = new Set(['text', 'image', 'tool_use', 'tool_result', 'document', 'thinking', 'redacted_thinking']);
+const SERVER_TOOL_BLOCKS = new Set(['server_tool_use', 'web_search_tool_result', 'web_fetch_tool_result']);
 
 function validateMessagesPayload(body) {
   const msgs = body.messages;
@@ -4284,6 +4349,15 @@ function validateMessagesPayload(body) {
       for (const block of m.content) {
         if (!block || typeof block !== 'object') return 'invalid content block';
         // reject unknown block types instead of forwarding them unbounded
+        /* A paused answer resumed (Build 21 audit AMV21-117): its own
+           searches and what they returned go back as the answer so far.
+           Only on the assistant's side, and counted toward the bound. */
+        if (block.type && SERVER_TOOL_BLOCKS.has(block.type)) {
+          if (m.role !== 'assistant') return `content block type ${block.type} belongs to the assistant`;
+          let j = ''; try { j = JSON.stringify(block); } catch (e) { return 'invalid content block'; }
+          totalChars += j.length;
+          continue;
+        }
         if (block.type && !VALID_BLOCK_TYPES.has(block.type)) return `unknown content block type: ${String(block.type).slice(0, 24)}`;
         if (typeof block.text === 'string') totalChars += block.text.length;
         // count embedded binary (base64 image/document data) and nested
@@ -5066,6 +5140,16 @@ function _tallyShardOf(who) {
   return (h >>> 0) % TALLY_SHARDS;
 }
 async function _tallyAdd(env, name, who, amount, ttlMs) {
+  /* A month figure goes where the month figures are read (Build 21 audit
+     AMV21-05). Spend booked by speech, web work, texts and indexing
+     (_recordSpend) still wrote costtotal and featcost the old way, one
+     counter each - and from December the reader no longer looked there, so
+     the owner's cost and every margin built on it came out short. */
+  const month = ECON_RE.test(name) && (String(name).match(/\d{4}-\d{2}/) || [])[0];
+  if (month) return _econAddTo(env, month, who, [[name, amount]]);
+  return _tallyAddOne(env, name, who, amount, ttlMs);
+}
+function _tallyAddOne(env, name, who, amount, ttlMs) {
   return counter(env, name + ':s' + _tallyShardOf(who), ttlMs ? { op: 'incr', amount, ttlMs } : { op: 'incr', amount });
 }
 /* GOOD AND BAD OUTCOMES, per kind of work, per month (Nov 1 audit
@@ -5099,51 +5183,128 @@ const ECON_RE = /^(costtotal|featcost|outcome|cachesave|ttfb|ttfbsum|ttfbn):/;
 const ECON_TTL_MS = 86400000 * 400;
 function _econName(month, shard){ return 'econ:' + month + ':s' + shard; }
 async function _econAdd(env, who, entries) {
+  return _econAddTo(env, monthKey(), who, entries);
+}
+async function _econAddTo(env, month, who, entries) {
   const list = (entries || []).filter(e => e && e[0] && Number.isFinite(+e[1]) && +e[1] !== 0);
   if (!list.length) return;
-  const month = monthKey();
   let r = null;
   try { r = await counter(env, _econName(month, _tallyShardOf(who)), { op: 'tallyMany', fields: Object.fromEntries(list.map(e => [e[0], +e[1]])), ttlMs: ECON_TTL_MS }); }
   catch (e) { r = null; }
   /* No object that knows the op (no binding, or the KV fallback): the same
-     numbers, one call each, as before. Nothing is lost either way. */
+     numbers, one call each, as before - and the month is marked, so the
+     reader knows to look there too. Nothing is lost either way. */
+  /* This server's own snapshot is out of date the moment it writes. */
+  _econSnaps.delete(month);
   if (r && r.many === true) return;
-  for (const [n, v] of list) await _tallyAdd(env, n, who, +v, ECON_TTL_MS);
+  await _econMarkLegacy(env, month);
+  for (const [n, v] of list) await _tallyAddOne(env, n, who, +v, ECON_TTL_MS);
+}
+/* WHERE A MONTH'S FIGURES MAY ALSO BE (AMV21-05). Up to and including the
+   month this changed (December 2026), costtotal and featcost were written
+   one counter each by _recordSpend, so those months are always read both
+   ways. After it, the old place holds something only when the field write
+   could not be made - and that writer marks the month, here in memory and in
+   KV, so the reader adds them in without paying 17 calls a figure for every
+   month that never needed it. Each write lands in exactly one place, so
+   reading both never counts anything twice. */
+const ECON_SINCE = '2026-12';
+const _econLegacyMarked = new Set();
+async function _econMarkLegacy(env, month) {
+  if (_econLegacyMarked.has(month)) return;
+  _econLegacyMarked.add(month);
+  try { if (env.AMV_KV) await env.AMV_KV.put('econlegacy:' + month, '1', { expirationTtl: Math.floor(ECON_TTL_MS / 1000) }); }
+  catch (e) { audit(env, 'econ_legacy_mark_failed', { month, error: String((e && e.message) || e).slice(0, 160) }); }
+}
+const _econLegacySeen = new Map();
+async function _econHasLegacy(env, month) {
+  if (month <= ECON_SINCE || _econLegacyMarked.has(month)) return true;
+  const hit = _econLegacySeen.get(month);
+  if (hit && Date.now() - hit.at < ECON_SNAP_MS) return hit.yes;
+  let yes = false;
+  /* Not knowing is not "no": an unanswered KV read looks in the old place
+     too, which costs calls and never loses money from the total. */
+  try { yes = !!(env.AMV_KV && await env.AMV_KV.get('econlegacy:' + month)); } catch (e) { yes = true; }
+  _econLegacySeen.set(month, { at: Date.now(), yes });
+  if (_econLegacySeen.size > 12) _econLegacySeen.delete(_econLegacySeen.keys().next().value);
+  return yes;
 }
 /* A MONTH'S FIGURES ARE SIXTEEN CALLS, NOT SIXTEEN PER FIGURE. Reading them
    field by field cost 33 object calls a figure, and the hourly objective check
    reads about forty figures - over a thousand calls in one cron run, which
    took the local runtime down and would have run into the platform's per-run
    call limit (Nov 2). Each shard's whole field map comes back in one call and
-   is reused for half a minute. */
+   is reused for half a minute.
+
+   AND IT SAYS WHEN IT IS NOT ALL OF THEM (AMV21-06). A shard that did not
+   answer used to become an empty map, summed in and reused for thirty
+   seconds - a lower cost or a better objective, with nothing to say so. Now
+   the snapshot carries how many shards answered and when; only a complete
+   one is kept for reuse, and the last complete one is held so a partial read
+   can be shown beside the total it is missing from. */
 const ECON_SNAP_MS = 30000;
 const _econSnaps = new Map();
-async function _econMonth(env, month) {
+const _econLastFull = new Map();
+function _econSnapshot(env, month) {
   const hit = _econSnaps.get(month);
   if (hit && hit.env === env && Date.now() - hit.at < ECON_SNAP_MS) return hit.p;
   const p = Promise.all(Array.from({ length: TALLY_SHARDS }, (_, k) =>
-    counter(env, _econName(month, k), { op: 'tallyFields' }).then(r => (r && r.fields) || {}).catch(() => ({}))))
-    .then(maps => { const sum = {}; for (const m of maps) for (const [k, v] of Object.entries(m)) sum[k] = (sum[k] || 0) + (+v || 0); return sum; });
+    counter(env, _econName(month, k), { op: 'tallyFields' })
+      .then(r => (r && r.fields && typeof r.fields === 'object' && !Array.isArray(r.fields)) ? r.fields : null)
+      .catch(() => null)))
+    .then(maps => {
+      const sum = {}; let answered = 0;
+      for (const m of maps) { if (!m) continue; answered++; for (const [k, v] of Object.entries(m)) sum[k] = (sum[k] || 0) + (+v || 0); }
+      const snap = { sum, answered, of: TALLY_SHARDS, complete: answered === TALLY_SHARDS, at: Date.now() };
+      if (snap.complete) _econLastFull.set(month, snap);
+      else _econSnaps.delete(month);
+      if (_econLastFull.size > 6) _econLastFull.delete(_econLastFull.keys().next().value);
+      return snap;
+    });
   _econSnaps.set(month, { env, at: Date.now(), p });
   if (_econSnaps.size > 4) _econSnaps.delete(_econSnaps.keys().next().value);
   return p;
 }
-/* Figures written before they became fields (the per-figure counters) are
-   still added in, for the month the switch happened in only - 17 calls a
-   figure - and never by the cron (opt.legacy === false). From December there
-   is nothing left to add. */
-const ECON_SINCE = '2026-11';
-async function _tallyGet(env, name, opt) {
+/* The plain map, for the callers that only want a number (mau). */
+async function _econMonth(env, month) { return (await _econSnapshot(env, month)).sum; }
+/* One figure, with whether every place it lives answered. `opt.legacy ===
+   false` (the cron) never pays for the old place - and says so when that
+   month has one. `opt.track`, when given, collects the gaps of every read
+   made with it, so a screen built from many figures can say it is partial. */
+async function _tallyRead(env, name, opt) {
   const month = ECON_RE.test(name) && (String(name).match(/\d{4}-\d{2}/) || [])[0];
-  let sum = 0;
-  if (!month || (month <= ECON_SINCE && !(opt && opt.legacy === false))) {
+  let sum = 0, complete = true, missing = 0, skipped = false;
+  const legacy = !month || await _econHasLegacy(env, month);
+  if (legacy && month && opt && opt.legacy === false) { skipped = true; complete = false; }
+  else if (legacy) {
     const names = [name];
     for (let k = 0; k < TALLY_SHARDS; k++) names.push(name + ':s' + k);
-    const vals = await Promise.all(names.map(n => counter(env, n, { op: 'get' }).then(r => +(r && r.value) || 0).catch(() => 0)));
-    sum += vals.reduce((a, b) => a + b, 0);
+    const vals = await Promise.all(names.map(n => counter(env, n, { op: 'get' })
+      .then(r => (r && !r.unavailable && Number.isFinite(+r.value)) ? +r.value : null).catch(() => null)));
+    for (const v of vals) { if (v === null) { missing++; complete = false; } else sum += v; }
   }
-  if (month) sum += +((await _econMonth(env, month))[name]) || 0;
-  return sum;
+  let at = Date.now();
+  if (month) {
+    const snap = await _econSnapshot(env, month);
+    sum += +snap.sum[name] || 0;
+    at = snap.at;
+    if (!snap.complete) { complete = false; missing += snap.of - snap.answered; }
+  }
+  const out = { value: sum, complete, missing, at };
+  if (skipped) out.skippedOld = true;
+  if (!complete && month && _econLastFull.has(month)) {
+    const full = _econLastFull.get(month);
+    out.lastComplete = { value: +full.sum[name] || 0, at: full.at };
+  }
+  if (opt && opt.track && !complete) {
+    opt.track.partial = true;
+    opt.track.missing = (opt.track.missing || 0) + missing;
+    (opt.track.names || (opt.track.names = [])).push(String(name).slice(0, 80));
+  }
+  return out;
+}
+async function _tallyGet(env, name, opt) {
+  return (await _tallyRead(env, name, opt)).value;
 }
 /* ONE OBJECT FOR THE WHOLE DEPLOYMENT, SO A "NO" IS REMEMBERED. The budget
    is one counter a day for everybody - 150 writes - and once it is spent every
@@ -9957,7 +10118,7 @@ function _pageText(html){
   return String(html || '').slice(0, 1000000)
     .replace(/<(script|style|noscript|template)[^>]*>[\s\S]*?<\/\1>/gi, ' ')
     .replace(/<[^>]+>/g, ' ')
-    .replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/&quot;/gi, '"').replace(/&#0?39;|&apos;/gi, "'").replace(/&lt;/gi, '<').replace(/&gt;/gi, '>')
+    .replace(/&nbsp;/gi, ' ').replace(/&quot;/gi, '"').replace(/&#0?39;|&apos;/gi, "'").replace(/&lt;/gi, '<').replace(/&gt;/gi, '>').replace(/&amp;/gi, '&')
     .replace(/\s+/g, ' ').trim();
 }
 /* Look at the page once. Which watched words are on it now, against which
@@ -13197,6 +13358,10 @@ async function _autoBucketAdd(env, email, nextMs) {
    own was two operations an account on top of reading it, three times the
    cost of the sweep itself (Build 16 audit OPS-07). */
 async function _autoBucketAddMany(env, list) {
+  /* Returns how many bookings could not be written, so a caller whose only
+     record of the work IS this booking (the dead-letter queue, AMV21-10)
+     can keep it to be tried again rather than report it rebooked. */
+  let unbooked = 0;
   const groups = new Map();
   for (const x of (list || [])) {
     const em = String((x && x.email) || '').toLowerCase();
@@ -13232,9 +13397,11 @@ async function _autoBucketAddMany(env, list) {
           + 'docs/DUE-WORK.md has the plan.', 6 * 60);
       }
     } catch (e) {
+      unbooked += g.emails.length;
       audit(env, 'auto_bucket_write_failed', { count: g.emails.length, hour, shard, error: String((e && e.message) || e) });
     }
   }
+  return { unbooked };
 }
 
 /* EVERY WRITE OF AN AUTOMATION RECORD GOES THROUGH HERE.
@@ -14351,29 +14518,86 @@ async function _autoRunAccount(env, email, rec, now, deadline){
    a plain address are still read. */
 /* Kept with the secret it was made from (Nov 8 audit QUEUE-013): a warm
    isolate that cached the key went on using it after the secret rotated. */
-let _qKeyP = null, _qKeyFor = null;
-function _qKey(env){
-  if(!env || !env.JWT_SECRET) return null;
-  if(!_qKeyP || _qKeyFor !== env.JWT_SECRET){
-    _qKeyFor = env.JWT_SECRET;
-    _qKeyP = crypto.subtle.digest('SHA-256', new TextEncoder().encode('amv-queue-ref\n' + env.JWT_SECRET))
-      .then(h => crypto.subtle.importKey('raw', h, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']));
+/* A KEY OF ITS OWN, NAMED IN EVERY MESSAGE, WITH A RETIRED ONE STILL READ
+   (Build 21 audit AMV21-11). The key used to be derived from JWT_SECRET alone
+   and messages did not say which key sealed them, so rotating the sign-in
+   secret turned every message already on the queue into an empty identity
+   that the consumer acknowledged without a word - the work simply did not
+   happen that dispatch.
+     - AMV_QUEUE_KEY, when set, is the queue's own secret, so rotating sign-in
+       no longer touches the queue at all (JWT_SECRET is used without it);
+     - a message is sealed as q2.<key id>.<iv>.<ct>, so the reader knows which
+       key to use instead of guessing;
+     - AMV_QUEUE_KEY_PREV / JWT_SECRET_PREV are READ, never written with:
+       messages sealed before a rotation are still opened while the overlap
+       lasts (a message lives at most the queue's retention), and the old
+       value can be removed afterwards;
+     - a reference no key opens is not acknowledged as nothing: it is raised
+       to the operator with the id of the key that sealed it and no address
+       (_qUnreadable), so a lost dispatch is visible. */
+const _qKeys = new Map();
+function _qKeyOf(material){
+  if(!material) return null;
+  let k = _qKeys.get(material);
+  if(!k){
+    k = (async () => {
+      const enc = new TextEncoder();
+      const h = await crypto.subtle.digest('SHA-256', enc.encode('amv-queue-ref\n' + material));
+      const idh = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode('amv-queue-kid\n' + material)));
+      const kid = Array.from(idh.slice(0, 4), b => b.toString(16).padStart(2, '0')).join('');
+      return { kid, key: await crypto.subtle.importKey('raw', h, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']) };
+    })();
+    if(_qKeys.size > 8) _qKeys.clear();
+    _qKeys.set(material, k);
   }
-  return _qKeyP;
+  return k;
+}
+function _qPrimary(env){ return env ? String(env.AMV_QUEUE_KEY || env.JWT_SECRET || '') : ''; }
+function _qReaders(env){
+  if(!env) return [];
+  const all = [_qPrimary(env), env.AMV_QUEUE_KEY_PREV, env.AMV_QUEUE_KEY ? env.JWT_SECRET : '', env.JWT_SECRET_PREV]
+    .map(v => String(v || '')).filter(Boolean);
+  return [...new Set(all)];
 }
 async function _qSeal(env, text){
-  const kp = _qKey(env); if(!kp) return null;
+  const kp = _qKeyOf(_qPrimary(env)); if(!kp) return null;
+  const { kid, key } = await kp;
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await kp, new TextEncoder().encode(String(text)));
-  return 'q1.' + _b64(iv) + '.' + _b64(ct);
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(String(text)));
+  return 'q2.' + kid + '.' + _b64(iv) + '.' + _b64(ct);
+}
+async function _qOpenWith(key, iv, ct){
+  try{ return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: _unb64(iv) }, key, _unb64(ct))); }catch(e){ return ''; }
 }
 async function _qOpen(env, ref){
   const p = String(ref || '').split('.');
-  const kp = _qKey(env); if(!kp || p.length !== 3 || p[0] !== 'q1') return '';
-  try{ return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: _unb64(p[1]) }, await kp, _unb64(p[2]))); }catch(e){ return ''; }
+  const readers = _qReaders(env);
+  if(!readers.length) return '';
+  if(p[0] === 'q2' && p.length === 4){
+    for(const m of readers){ const k = await _qKeyOf(m); if(k.kid === p[1]) return _qOpenWith(k.key, p[2], p[3]); }
+    return '';
+  }
+  if(p[0] === 'q1' && p.length === 3){
+    for(const m of readers){ const out = await _qOpenWith((await _qKeyOf(m)).key, p[1], p[2]); if(out) return out; }
+  }
+  return '';
 }
 /* What a message is for: its sealed reference, or (older messages) the address. */
 async function _qWho(env, body){ return String((body && body.ref) ? await _qOpen(env, body.ref) : (body && body.email) || '').toLowerCase(); }
+/* A reference no key in hand opens. Raised and kept, never acknowledged as
+   if it named nobody: it goes to the server error register (_workerError -
+   counted, sampled, the operator paged the first time and as it recurs), with
+   which key sealed it and where it was found. No address: the address is
+   what could not be read. Retrying cannot help - only a restored key can -
+   so the message is then acknowledged. */
+async function _qUnreadable(env, msg, where){
+  const ref = String((msg && msg.body && msg.body.ref) || '');
+  const kid = ref.startsWith('q2.') ? ref.split('.')[1] : (ref.startsWith('q1.') ? 'q1' : 'unknown');
+  audit(env, 'queue_ref_unreadable', { where, kid, attempts: Number(msg && msg.attempts) || 0 });
+  await _workerError(env, 'queue.unreadable_ref', new Error('Queued work could not be read: its reference was sealed with key ' + kid
+    + ', which this deployment does not hold. If AMV_QUEUE_KEY or JWT_SECRET was changed, set the previous value as AMV_QUEUE_KEY_PREV or JWT_SECRET_PREV.'),
+    { where: 'queue.unreadable_ref:' + where, kid, kind: String((msg && msg.body && msg.body.kind) || 'auto').slice(0, 20) });
+}
 
 const AUTO_QUEUE_BATCH = 100;          // the provider's sendBatch ceiling
 const AUTO_QUEUE_CLAIM_S = 5 * 60;     // one message per account per five minutes
@@ -14475,7 +14699,10 @@ async function _autoQueueConsume(batch, env){
       continue;
     }
     const email = await _qWho(env, body);
-    if(!email){ msg.ack(); continue; }
+    if(!email){
+      if(body.ref) await _qUnreadable(env, msg, 'consumer');
+      msg.ack(); continue;
+    }
     /* Stopped on purpose: acknowledged, not retried. The job keeps its place
        and its next run, and the first tick after the switch is back on sends
        it again - the same as the tick does when it is stopped. */
@@ -14485,7 +14712,10 @@ async function _autoQueueConsume(batch, env){
       if(!rec || rec.paused || !Array.isArray(rec.items) || !rec.items.length){ msg.ack(); continue; }
       const now = Date.now();
       const r = await _autoRunAccount(env, email, rec, now, now + AUTO_QUEUE_RUN_MS);
-      if(r.ran || r.failed) console.log('[queue] automations', JSON.stringify({ email, ...r }));
+      /* Through the scrubbed logger, counts only (Build 21 audit AMV21-04):
+         this line wrote the account's address to the logs as it was. */
+      if(r.ran || r.failed) audit(env, 'auto_queue_ran', { email, scanned: +r.scanned || 0, ran: +r.ran || 0, failed: +r.failed || 0,
+        quarantined: !!r.quarantined, platformStop: !!r.platformStop, attempt: Number(msg.attempts) || 1 });
       msg.ack();
     }catch(e){
       /* Held by a restore that began while it ran: not the job's failure. */
@@ -14548,28 +14778,58 @@ async function autoQuarantineRelease(request, env){
   audit(env, 'auto_quarantine_released', { email });
   return json({ ok: true, released: email });
 }
+/* NOTHING IS ACKNOWLEDGED BEFORE ITS OUTCOME IS STORED (Build 21 audit
+   AMV21-10). Every write here was best-effort and the message was
+   acknowledged whatever happened - so the operator could be told an account
+   was rebooked or quarantined when neither had been written, and the
+   provider had already forgotten the message. Now:
+     - quarantine counts when at least one of its two marks is stored (either
+       one holds the run, _autoQuarantined); with neither, the message is
+       given back to be tried again and the operator is told it is NOT held;
+     - a second chance counts when the due-work booking is stored. The
+       "already had one" mark is written only AFTER the booking, so a retry
+       of a message whose booking failed is a second chance again, never a
+       quarantine the work did not earn.
+   Both writes are idempotent, so a message tried twice books or holds once. */
 async function _autoQueueDead(batch, env){
-  const emails = [], quarantined = [];
+  const emails = [], quarantined = [], unstored = [];
   for(const msg of (batch.messages || [])){
     /* A dead email pointer: the record is still in the outbox, and the tick
        sends it - nothing more to do here. */
     if(msg.body && msg.body.kind === 'outbox'){ audit(env, 'outbox_queue_dead', {}); msg.ack(); continue; }
     const email = await _qWho(env, msg.body);
-    if(email){
-      audit(env, 'auto_queue_dead', { email, attempts: Number(msg.attempts) || 0 });
-      let before = null; try{ before = await env.AMV_KV.get(_autoDeadKey(email)); }catch(e){ before = null; }
-      if(before){
-        try{ if(env.AMV_COUNTER) await counter(env, _autoQuarName(email), { op: 'incr', amount: 1, keep: true }); }catch(e){ audit(env, 'auto_quarantine_mark_failed', { email }); }
-        try{ await env.AMV_KV.put(_autoQuarKey(email), JSON.stringify({ at: Date.now(), attempts: Number(msg.attempts) || 0 })); }catch(e){}
-        audit(env, 'auto_quarantined', { email });
-        quarantined.push(email);
-      } else {
-        emails.push(email);
-        try{ await env.AMV_KV.put(_autoDeadKey(email), String(Date.now()), { expirationTtl: 86400 }); }catch(e){}
-        try{ await _autoBucketAdd(env, email, Date.now()); }catch(e){}
-      }
+    if(!email){
+      if(msg.body && msg.body.ref) await _qUnreadable(env, msg, 'dead_letter');
+      msg.ack(); continue;
     }
-    msg.ack();
+    audit(env, 'auto_queue_dead', { email, attempts: Number(msg.attempts) || 0 });
+    let before = null, unknown = false;
+    try{ before = await env.AMV_KV.get(_autoDeadKey(email)); }catch(e){ unknown = true; }
+    if(unknown){
+      /* Whether this is the first or the second dead letter cannot be told:
+         neither outcome is chosen on a guess. */
+      audit(env, 'auto_dead_unknown', { email });
+      unstored.push(email); msg.retry({ delaySeconds: 300 }); continue;
+    }
+    if(before){
+      let marked = 0;
+      try{ if(env.AMV_COUNTER){ const r = await counter(env, _autoQuarName(email), { op: 'incr', amount: 1, keep: true, strict: true }); if(r && !r.unavailable && Number.isFinite(r.value) && r.value > 0) marked++; } }
+      catch(e){ audit(env, 'auto_quarantine_mark_failed', { email }); }
+      try{ await env.AMV_KV.put(_autoQuarKey(email), JSON.stringify({ at: Date.now(), attempts: Number(msg.attempts) || 0 })); marked++; }
+      catch(e){ audit(env, 'auto_quarantine_record_failed', { email }); }
+      if(!marked){ audit(env, 'auto_quarantine_not_stored', { email }); unstored.push(email); msg.retry({ delaySeconds: 300 }); continue; }
+      audit(env, 'auto_quarantined', { email, marks: marked });
+      quarantined.push(email);
+      msg.ack();
+    } else {
+      let booked = false;
+      try{ const r = await _autoBucketAdd(env, email, Date.now()); booked = !(r && r.unbooked > 0); }catch(e){ booked = false; }
+      if(!booked){ audit(env, 'auto_rebook_not_stored', { email }); unstored.push(email); msg.retry({ delaySeconds: 300 }); continue; }
+      try{ await env.AMV_KV.put(_autoDeadKey(email), String(Date.now()), { expirationTtl: 86400 }); }
+      catch(e){ audit(env, 'auto_dead_mark_failed', { email }); }
+      emails.push(email);
+      msg.ack();
+    }
   }
   if(quarantined.length){
     try{ await alertOnce(env, 'auto_quarantined',
@@ -14580,6 +14840,12 @@ async function _autoQueueDead(batch, env){
     try{ await alertOnce(env, 'auto_queue_dead',
       'Background work for ' + emails.length + ' account(s) failed every retry and reached the dead-letter queue. '
       + 'Each is booked to be tried once more; a second failure within a day puts it in quarantine. The errors are in the audit log as auto_queue_run_failed.', 60); }catch(e){}
+  }
+  if(unstored.length){
+    try{ await alertOnce(env, 'auto_dead_unstored',
+      'Background work for ' + unstored.length + ' account(s) reached the dead-letter queue, and neither booking it again nor holding it could be stored - '
+      + 'the store did not answer. Nothing was dropped: each message was given back to the queue to be handled again in five minutes. '
+      + 'The audit log has auto_rebook_not_stored / auto_quarantine_not_stored.', 30); }catch(e){}
   }
 }
 
@@ -14608,9 +14874,18 @@ const SITE_MAX_BYTES     = 2 * 1024 * 1024;   // 2MB per site
 const SITE_MAX_PER_USER  = 25;
 const SLUG_RE            = /^[a-z0-9][a-z0-9-]{1,38}[a-z0-9]$/;
 
+/* ONE NAME RULE, FOR MAKING AN ADDRESS AND FOR SERVING IT (Build 21 audit
+   AMV21-141). A page titled "AI" became "ai", which the public handler
+   (SLUG_RE: 3 to 40 characters) refused with 404 - after the publish had
+   said done. A suffix added on a clash could also run past 40. A made name
+   is now always one SLUG_RE accepts: short names are lengthened, long ones
+   leave room for the suffix, and the name is checked before it is used. */
+const SLUG_BASE_MAX = 28;   // 28 + '-' + 10 random = 39, inside the 40 SLUG_RE allows
 function _slugify(t){
-  return String(t||'app').toLowerCase()
-    .replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0,32) || 'app';
+  let b = String(t||'app').toLowerCase()
+    .replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,'').slice(0, SLUG_BASE_MAX).replace(/-+$/g,'') || 'app';
+  if(!SLUG_RE.test(b)) b = (b + '-site').slice(0, SLUG_BASE_MAX).replace(/-+$/g,'');
+  return SLUG_RE.test(b) ? b : 'app-site';
 }
 function _siteUrl(request, slug){
   return _publicOrigin(request) + '/s/' + slug;
@@ -14686,9 +14961,11 @@ async function deploySite(request, env){
     for(let i=0; i<40; i++){
       const taken = await DB.get(env, 'site', slug);
       if(!taken || taken.owner === owner) break;
-      slug = base + '-' + _randId(10);
+      slug = base + '-' + _randId(10).toLowerCase().replace(/[^a-z0-9]/g, 'x');
     }
   }
+  /* What the public address will accept, or nothing is published under it. */
+  if(!SLUG_RE.test(slug)) return json({ error:'That name cannot be used for a public address. Pick another title.', code:'invalid_name' }, 400);
 
   /* AMV-209: THE NAME IS CLAIMED IN THE SAME BREATH AS IT IS CHECKED.
 
@@ -14759,8 +15036,16 @@ async function deployList(request, env){
   for(const slug of (idx.slugs||[])){
     const rec = await DB.get(env, 'site', slug);
     if(rec && rec.owner === owner){
+      /* What it weighs and how often it was opened, measured the way they
+         really are (Build 21 audit AMV21-142, 143): bytes as UTF-8, the same
+         measure the size limit uses, and views from the counter every public
+         read adds to - the record's own field stopped being written to. A
+         counter that cannot be read says so (null), not zero. */
+      let counted = null;
+      try { const r = await counter(env, `siteviews:${slug}`, { op:'get', strict:true }); if(r && !r.unavailable && Number.isFinite(+r.value)) counted = +r.value; } catch (e) { counted = null; }
       sites.push({ slug, title:rec.title, url:_siteUrl(request,slug),
-                   updated:rec.updated, views:rec.views||0, bytes:(rec.html||'').length });
+                   updated:rec.updated, views: counted == null ? null : counted + (+rec.views || 0),
+                   bytes: new TextEncoder().encode(String(rec.html||'')).length });
     }
   }
   sites.sort((a,b)=>(b.updated||0)-(a.updated||0));
@@ -17070,7 +17355,7 @@ async function linkInvite(request, env){
   if(blocked) return blocked;
 
   // the code is generated HERE and stored server-side - the requester never sees it
-  const code = String(100000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 900000));
+  const code = String(100000 + _randBelow(900000));
   /* The id is made here. A caller-chosen one let two invitations share a key,
      the second overwriting the first. */
   const rec = { id:'fi_' + crypto.randomUUID().replace(/-/g,'').slice(0, 20), grantee:user.email, owner, scopes,
@@ -18244,9 +18529,24 @@ async function handoffCreate(request, env){
   // Cross-user write - guard against spamming another user's inbox.
   const blocked = await guardAction(env, `handoff:${user.email}`, 10, 100, 'handoffs');
   if(blocked) return blocked;
-  const { title, context, to, item } = await request.json().catch(()=>({}));
+  const { title, context, to, item, key } = await request.json().catch(()=>({}));
   if(!title || !to) return json({ error:'title and recipient required' }, 400);
   const toEmail = String(to).toLowerCase().trim();
+  /* ONE HANDOFF PER SEND, HOWEVER MANY TIMES IT IS TRIED (Build 21 audit
+     AMV21-92). "Send again" after a lost response sent a second copy: the
+     server had no way to know it was the same handoff. The sender's page now
+     sends a key that stays the same across every retry of one send; a key
+     this sender already used with this recipient returns the handoff that
+     arrived, and writes nothing. Checked again inside the inbox's lock, so
+     two retries racing each other still make one. */
+  const sendKey = (typeof key === 'string' && /^[A-Za-z0-9_-]{6,64}$/.test(key)) ? key : '';
+  const _sameSend = (list) => sendKey ? (list || []).find(e => e && e.key === sendKey && e.from_email === user.email) : null;
+  if(sendKey){
+    let theirs0 = null;
+    try { theirs0 = await DB.get(env, 'handoff', toEmail); } catch (e) { theirs0 = null; /* decided again under the lock below */ }
+    const was = _sameSend(theirs0 && theirs0.incoming);
+    if(was) return json({ ok:true, id: was.id, recorded:true, duplicate:true });
+  }
   /* The work itself, when there is one (see HANDOFF CARRIES THE WORK below).
      Checked before anything is written, so a refused item delivers nothing. */
   let work = null;
@@ -18254,8 +18554,8 @@ async function handoffCreate(request, env){
     work = _hoItemCheck(item && item.kind, item && item.data);
     if(work.error) return json({ error: work.error, message: work.message }, work.status || 400);
   }
-  const id = 'h' + Date.now().toString(36) + _randId(10);
-  const entry = { id, from_email: user.email, to_email: toEmail,
+  let id = 'h' + Date.now().toString(36) + _randId(10);
+  const entry = { id, ...(sendKey ? { key: sendKey } : {}), from_email: user.email, to_email: toEmail,
                   title: String(title).slice(0,300), context: String(context||'').slice(0,5000),
                   status: 'pending', at: Date.now(),
                   ...(work ? { item: { kind: work.kind, title: String((item && item.title) || title).slice(0,300) } } : {}) };
@@ -18291,9 +18591,18 @@ async function handoffCreate(request, env){
 
      Delivery first. A failure there means nothing was written anywhere and the
      error is true. */
+  let dupOf = null;
   await _withKind(env, 'handoff', toEmail, (theirs) => {
+    const was = _sameSend(theirs.incoming);
+    if(was){ dupOf = was.id; return; }
     theirs.incoming = (theirs.incoming || []).concat(entry).slice(-100);
   }, { incoming:[], sent:[] });
+  if(dupOf){
+    /* Another try of this same send landed first. Its work copy is the one
+       both sides open; the one written above for this try goes. */
+    if(work){ try { await DB.del(env, 'hoitem', id); } catch (e) { audit(env, 'handoff_dup_item_left', { by: user.email, id }); } }
+    return json({ ok:true, id: dupOf, recorded:true, duplicate:true });
+  }
 
   /* And the sender's own copy after, where a failure is survivable: the handoff
      HAS arrived, and the only thing missing is a line in the sender's history.
@@ -18347,7 +18656,12 @@ function _hoItemCheck(kind, data){
   if(kind === 'chat'){
     if(!Array.isArray(data.msgs) || !data.msgs.length) return { error:'bad_item', message:'That chat has no messages.' };
     clean = { msgs: data.msgs.slice(-400).filter(m => m && typeof m === 'object' && (m.r === 'u' || m.r === 'a'))
-      .map(m => ({ id: String(m.id || '').slice(0, 40), r: m.r, c: m.c, ...(m.d != null ? { d: m.d } : {}), ...(m.by ? { by: String(m.by).slice(0, 254) } : {}) })) };
+      .map(m => ({ id: String(m.id || '').slice(0, 40), r: m.r, c: m.c, ...(m.d != null ? { d: m.d } : {}), ...(m.by ? { by: String(m.by).slice(0, 254) } : {}),
+        /* Its sources travel with it (Build 21 audit AMV21-121), checked:
+           web addresses only, bounded in number and length. */
+        ...(Array.isArray(m.cites) ? (() => { const cs = m.cites.filter(c => c && typeof c === 'object' && /^https?:\/\//i.test(String(c.url || ''))).slice(0, 40)
+          .map(c => ({ url: String(c.url).slice(0, 2000), title: String(c.title || '').slice(0, 160), quote: String(c.quote || '').slice(0, 300), claim: String(c.claim || '').slice(0, 240) }));
+          return cs.length ? { cites: cs } : {}; })() : {}) })) };
     if(!clean.msgs.length) return { error:'bad_item', message:'That chat has no messages.' };
   } else {
     if(!data.state || typeof data.state !== 'object') return { error:'bad_item', message:'There was no work to hand over.' };
@@ -18590,6 +18904,11 @@ const BACKUP_PREFIXES = [
      does not, and a restore that dropped it would silently reset the ranking
      to "not enough data yet" with no way back. */
   'stats:',     // aggregate counts only, and unrecoverable if lost
+  /* A month whose figures were partly kept on the older path because the
+     atomic counter could not take them (07-atomic-counters.js, Build 21 audit
+     AMV21-05). One flag per month, no person in it. Restored without it, a
+     month that is missing costs would read as complete. */
+  'econlegacy:',
   /* SEVENTEEN MORE, FOUND THE SAME WAY AND MISSED FOR ONE REASON.
 
      The check that produced the four above derives the record kinds from
@@ -20078,10 +20397,16 @@ const RESET_RL_MAX        = 5;         // reset codes per email...
 const RESET_RL_WINDOW_MS  = 60 * 60e3; // ...per hour
 const RESET_CODE_ATTEMPTS = 5;         // wrong guesses before the code dies
 
+/* A random whole number below n, with every value equally likely. A plain
+   `random % n` favours the low values whenever n does not divide 2^32 -
+   slightly, but a one-time code is the one number that should have no
+   favourites. Values in the uneven top slice are drawn again. */
+function _randBelow(n) {
+  const lim = Math.floor(4294967296 / n) * n, a = new Uint32Array(1);
+  for (;;) { crypto.getRandomValues(a); if (a[0] < lim) return a[0] % n; }
+}
 function _sixDigitCode() {
-  const a = new Uint32Array(1);
-  crypto.getRandomValues(a);
-  return String(100000 + (a[0] % 900000));
+  return String(100000 + _randBelow(900000));
 }
 
 /* STEP 1 - send the code. */
@@ -20389,9 +20714,10 @@ async function resetPage(request, env){
   input{width:100%;padding:12px 14px;border-radius:9px;border:1px solid #30363d;
         background:#0d1117;color:#e6edf3;font-size:15px;outline:none;margin-bottom:16px}
   input:focus{border-color:#4c8dff;box-shadow:0 0 0 3px rgba(76,141,255,.15)}
-  button{width:100%;padding:12px;border:none;border-radius:9px;background:#4c8dff;
+  button{width:100%;padding:12px;border:none;border-radius:9px;background:#2f5fd0;
          color:#fff;font-size:15px;font-weight:600;cursor:pointer}
-  button:hover{filter:brightness(1.08)}
+  button:hover{background:#2a55bb}
+  button:focus-visible{outline:2px solid #7aa2f0;outline-offset:2px}
   button:disabled{opacity:.6;cursor:default}
   .msg{padding:11px 13px;border-radius:9px;font-size:13.5px;line-height:1.5;
        margin-bottom:16px;display:none}
@@ -20399,6 +20725,8 @@ async function resetPage(request, env){
            border:1px solid rgba(248,81,73,.3)}
   .msg.ok{display:block;background:rgba(63,185,80,.12);color:#3fb950;
           border:1px solid rgba(63,185,80,.3)}
+  .msg.warn{display:block;background:rgba(210,153,34,.12);color:#e3b341;
+          border:1px solid rgba(210,153,34,.35)}
   a{color:#4c8dff;text-decoration:none;font-size:13.5px}
   .foot{text-align:center;margin-top:18px}
 </style></head>
@@ -20445,8 +20773,20 @@ async function resetPage(request, env){
       var d = await r.json();
       if (!r.ok || d.error) throw new Error(d.error || 'Could not reset the password.');
       form.style.display = 'none';
-      show('Password updated. You can sign in with your new password now.', 'ok');
-      if (APP) setTimeout(function(){ location.href = APP; }, 2200);
+      /* THREE OUTCOMES, SAID AS THREE (Build 21 audit AMV21-14). The server
+         says whether sessions that were already signed in were ended. When
+         they were not, that is the thing this person most needs to know, so
+         the message stays on screen - no automatic redirect past it - and the
+         app is opened with the follow-up waiting for them there. */
+      if (d.sessionsRevoked === false) {
+        show((d.note || 'Your password was changed, but devices that were already signed in could not be signed out yet.')
+          + ' Sign in to AMV with your new password and choose "Sign out everywhere" - AMV will remind you there.', 'warn');
+        var foot = document.querySelector('.foot a');
+        if (foot && APP) { foot.href = APP + '#signout-pending'; foot.textContent = 'Continue to AMV'; }
+      } else {
+        show('Password updated. Every device that was signed in has been signed out. You can sign in with your new password now.', 'ok');
+        if (APP) setTimeout(function(){ location.href = APP; }, 2200);
+      }
     } catch (e) {
       show(e.message, 'err');
       btn.disabled = false; btn.textContent = 'Set new password';
@@ -23308,6 +23648,19 @@ async function authRefresh(request, env) {
         return json({ error: 'refresh token already used' }, 401);
       }
       audit(env, 'refresh_overlap', { email: data.email });
+    }
+  }
+  /* A session from before the password last changed ends here, whether or
+     not the revocation at the reset reached the token stores (AMV21-02). Not
+     knowing is a short wait, not a renewal: the account could not be read. */
+  {
+    let acct = null;
+    try { acct = await DB.get(env, 'acct', String(data.email).toLowerCase()); }
+    catch (e) { return json({ error: 'AMV could not renew your sign-in just now. Try again in a moment.', code: 'auth_busy' }, 503, { 'Retry-After': '5' }); }
+    if (_issuedBeforeReset(data, acct)) {
+      try { if (data.sid) await _sessEnd(env, data.email, data.sid); } catch (e) { /* the refusal below is what ends it */ }
+      audit(env, 'renewal_after_reset_refused', { email: data.email });
+      return json({ error: 'Your password was changed, so this sign-in has ended. Sign in with the new password.', code: 'password_changed' }, 401, _clearRefreshCookie(env));
     }
   }
   try{ await _markActive(env, data.email); }catch(e){ /* a count for the owner's figures: never decides access or money */ }
@@ -26505,6 +26858,9 @@ const AMV_CLIENT_TOOLS = new Set([
   /* An attached Word, Excel or PowerPoint file changed in place, in the
      browser, and offered back as the same file (office.js, amvOfficeEdit). */
   'office_edit',
+  /* The exact words of a long message the person sent, read back from what
+     the tab holds (05-ui-blocks.js, AMV21-44). Read-only. */
+  'long_source',
   /* Their file library searched for passages (project-search.js), in the
      browser, from what this device and their account already hold. */
   'library_search',
@@ -26563,6 +26919,63 @@ const TOOL_SCHEMA_MAX    = 4000;    // a schema, not a payload
    so the cost surface is the same. The app's own requests keep the name list,
    where a name AMV does not know means one of AMV's features is unwired. */
 const CALLER_TOOL_NAME = /^[A-Za-z0-9_-]{1,64}$/;
+/* A REVIEW IS A REVIEW (Build 21 audit AMV21-71). The coding rules said to
+   fix a flawed approach and the quality rules to deliver "the better
+   version", so somebody who asked only for a review could be handed a
+   rewrite - or, with a computer connected, a changed file. When the latest
+   request says it is review-only, that is decided HERE, at the service:
+   only tools that read are passed on, and the engine is told the request's
+   scope in the system text, which no client can drop. */
+const _REVIEW_READ_TOOLS = new Set(['web_search', 'web_fetch', 'read_file', 'list_dir', 'library_search',
+  'chat_search', 'chat_read', 'project_search', 'long_source', 'memory_list', 'crew_list', 'approvals_list', 'account_status', 'tool_search']);
+const REVIEW_ONLY_RULE = '\n\nSCOPE OF THIS REQUEST: the person asked for a review or explanation ONLY. Do not rewrite, implement, fix or produce a new version of their work, and do not change anything. Report what you found - each issue with where it is, why it matters and how sure you are - and suggest fixes in words. Offer to make the changes if they want them.';
+function _lastUserText(messages){
+  const list = Array.isArray(messages) ? messages : [];
+  for (let i = list.length - 1; i >= 0; i--) {
+    const m = list[i];
+    if (!m || m.role !== 'user') continue;
+    const c = m.content;
+    if (typeof c === 'string') return c;
+    if (Array.isArray(c)) { const t = c.filter(b => b && b.type === 'text').map(b => String(b.text || '')).join(' '); if (t.trim()) return t; }
+  }
+  return '';
+}
+/* Said in words, not guessed from a topic: a review verb AND a restriction
+   ("only", "don't change", "read-only"). "Don't change the API, add a
+   feature" has no review verb and is not caught. */
+function _reviewOnlyAsk(messages){
+  const t = _lastUserText(messages).toLowerCase().slice(0, 4000);
+  if (!t) return false;
+  if (/\bread[- ]only\b/.test(t)) return true;
+  if (/\b(just|only)\s+(review|explain|audit|check|assess|critique|look over|read through)\b/.test(t)) return true;
+  const verb = /\b(review|explain|audit|check|assess|critique|evaluate|look over|read through|feedback)\b/.test(t);
+  const hold = /\b(do not|don'?t|without|no)\s+(change|changing|modify|modifying|edit|editing|rewrite|rewriting|fix|fixing|touch|touching|implement|implementing|write|writing)\b/.test(t)
+            || /\b(review|audit|feedback)\s+only\b/.test(t);
+  if (verb && hold) return true;
+  /* The same rule in each language AMV is offered in: a review verb AND a
+     stated restriction, both required, so a topic alone never narrows a
+     turn. Substrings, not \b, which only knows ASCII letters. */
+  return _REVIEW_ONLY_WORDS.some(([v, h]) => v.test(t) && h.test(t));
+}
+const _REVIEW_ONLY_WORDS = [
+  /* es */ [/(revis|explic|audit|evalu|evalú|comprueb|critic|analiz)/, /(no (lo |la |los |las )?(cambies|modifiques|edites|reescribas|toques|arregles|corrijas|implementes)|sin (cambiar|modificar|editar|tocar|reescribir|corregir)|solo lectura)/],
+  /* fr */ [/(relis|relire|révis|revois|revoir|expliqu|audit|évalu|vérifi|critiqu|analys)/, /(ne (le |la |les |rien )?(change|modifie|touche|réécri|corrige|édite)|n'y touche|sans (rien )?(changer|modifier|toucher|réécrire|corriger)|lecture seule)/],
+  /* de */ [/(überprüf|prüf|erklär|review|begutacht|bewert|kritisier|durchseh|analysier)/, /(nicht (ändern|bearbeiten|umschreiben|anfassen|korrigieren|reparieren)|ohne (zu )?(ändern|bearbeiten|umschreiben|anzufassen|änderung)|ändere nichts|nichts ändern|keine änderungen|nur lesen|schreibgeschützt)/],
+  /* it */ [/(rivedi|revision|spiega|controlla|verific|valut|critica|analizz)/, /(non (cambiare|modificare|toccare|riscrivere|correggere)|senza (cambiare|modificare|toccare|riscrivere|correggere)|nessuna modifica|sola lettura)/],
+  /* pt */ [/(revis|expliq|explic|audit|avali|verifiq|critiq|analis)/, /(não (mude|altere|modifique|edite|reescreva|toque|corrija|mexa)|sem (mudar|alterar|modificar|editar|reescrever|mexer|corrigir)|nenhuma alteração|somente leitura|apenas leitura)/],
+  /* tr */ [/(incele|gözden geçir|açıkla|denetle|değerlendir|kontrol et|eleştir)/, /(değiştirme|düzenleme|dokunma|yeniden yazma|değiştirmeden|dokunmadan|düzenlemeden|salt okunur|değişiklik yapma)/],
+  /* ru */ [/(проверь|просмотри|объясни|оцени|проанализируй|ревью|аудит|покритикуй)/, /(не (меняй|изменяй|трогай|переписывай|исправляй|редактируй|правь)|ничего не (меняй|меняя|изменяй|трогай)|без изменени|только (для )?чтени)/],
+  /* ar */ [/(راجع|مراجعة|اشرح|قيّم|قيم|افحص|دقق|حلل)/, /(لا (تغير|تغيّر|تعدل|تعدّل|تلمس|تعيد كتابة|تصلح)|(دون|بدون) (تغيير|تعديل)|للقراءة فقط)/],
+  /* hi */ [/(समीक्षा|रिव्यू|समझाओ|समझाइए|समझाएं|जांच|जाँच|ऑडिट|मूल्यांकन)/, /(बदलना मत|मत बदल|न बदल|बदले बिना|बिना बदले|कोई बदलाव (मत|न)|संपादित मत|केवल पढ़|सिर्फ पढ़)/],
+  /* bn */ [/(পর্যালোচনা|রিভিউ|ব্যাখ্যা|যাচাই|মূল্যায়ন|অডিট)/, /(পরিবর্তন কর(ো|বেন|বে) না|বদলা(বে|বেন|স|ও) না|পরিবর্তন না করে|না বদলে|শুধু পড়)/],
+  /* ur */ [/(جائزہ|ریویو|وضاحت|سمجھاؤ|سمجھائیں|جانچ|آڈٹ)/, /(تبدیل (نہ|مت)|تبدیلی (نہ|مت)|بدلے بغیر|تبدیل کیے بغیر|نہ بدل|مت بدل|صرف پڑھ)/],
+  /* ta */ [/(மதிப்பாய்வு|ரிவ்யூ|விளக்க|சரிபார்|ஆய்வு)/, /(மாற்ற வேண்டாம்|மாற்றாமல்|திருத்த வேண்டாம்|தொட வேண்டாம்|படிக்க மட்டும்)/],
+  /* id */ [/(tinjau|jelaskan|periksa|audit|evaluasi|kritik)/, /(jangan (ubah|mengubah|diubah|edit|sentuh|tulis ulang|perbaiki|memperbaiki)|tanpa (mengubah|mengedit|menyentuh|diubah)|hanya baca|baca saja)/],
+  /* vi */ [/(xem xét|đánh giá|giải thích|kiểm tra|rà soát|phân tích)/, /(đừng (sửa|thay đổi|chỉnh|viết lại|đụng)|không (được )?(sửa|thay đổi|chỉnh sửa|viết lại)|chỉ đọc)/],
+  /* ja */ [/(レビュー|確認|説明|見て|チェック|評価|監査)/, /(変更しないで|変えないで|修正しないで|書き換えないで|触らないで|編集しないで|変更せず|変えずに|修正せず|読み取り専用)/],
+  /* ko */ [/(리뷰|검토|설명|확인|평가|감사)/, /(바꾸지 ?마|변경하지 ?마|수정하지 ?마|고치지 ?마|건드리지 ?마|다시 쓰지 ?마|바꾸지 ?말고|수정하지 ?말고|변경하지 ?말고|고치지 ?말고|읽기 전용)/],
+  /* zh */ [/(审查|审阅|审核|检查|解释|评估|评审|審查|審閱|檢查|解釋|評估)/, /(不要(修改|改动|更改|改|重写|动)|别(改|动|修改)|不(修改|改动|更改)|只读|唯读|唯讀|不需要修改|不用改)/],
+];
 function _safeTools(list, { callerTools = false } = {}) {
   const out = [];
   let total = 0;
@@ -26924,13 +27337,23 @@ function _retentionPrune(data, days, now){
 /* The period that applies to one person, and whose rule it is. `user` is the
    principal requireUser returned (it carries the team's policy); the
    personal choice is on the account record. */
-async function _retentionFor(env, email, user){
+/* `known` (nightly sweep only) carries a team policy already read from the
+   team record, so a member is never judged on a second lookup that might fail
+   (Build 21 audit AMV21-13). Without a principal or a known policy, a team
+   lookup that FAILS throws a deferral instead of reading as "no team rule":
+   that reading let a transient failure apply a longer personal period. */
+async function _retentionFor(env, email, user, known){
   const acct = await DB.get(env, 'acct', String(email || '').toLowerCase());
   const mine = acct && RETENTION_CHOICES.has(+acct.retentionDays) ? +acct.retentionDays : 0;
   let team = user && RETENTION_CHOICES.has(+user.teamRetention) ? +user.teamRetention : 0;
   if (!user) {
-    const t = await _teamOf(env, email).catch(() => null);
-    team = t && t.policy && RETENTION_CHOICES.has(+t.policy.retentionDays) ? +t.policy.retentionDays : 0;
+    if (known && RETENTION_CHOICES.has(+known.teamDays)) team = +known.teamDays;
+    else {
+      let t;
+      try { t = await _teamOf(env, email); }
+      catch (e) { const d = new Error('team policy could not be read'); d.code = 'retention_deferred'; throw d; }
+      team = t && t.policy && RETENTION_CHOICES.has(+t.policy.retentionDays) ? +t.policy.retentionDays : 0;
+    }
   }
   if (!mine && !team) return { days: 0, by: null, mine: 0, team: 0 };
   const days = mine && team ? Math.min(mine, team) : (mine || team);
@@ -26963,21 +27386,39 @@ async function accountRetention(request, env){
 
 /* The nightly part: everybody who chose a period, and every member of a team
    that set one. Bounded per run and resumable (`retainrun:<day>` holds the
-   cursors), like the backup it runs beside. */
+   cursors), like the backup it runs beside.
+
+   THREE ANSWERS, NOT TWO (Build 21 audit AMV21-12). A trim that lost its
+   revision race twice used to return 0 - the same as an account with nothing
+   to remove - and the sweep counted the account as processed and moved past
+   it. Now an account is `clean` (nothing old), `trimmed`, or `deferred`
+   (busy, or its policy could not be read); a deferred account is written to
+   the sweep's own state (`retry`) before the cursor moves on, tried again
+   at the end of every slice, and the day's sweep is not done while any is
+   left. Each try re-reads the record, so data written meanwhile is never
+   removed unless it is itself past the period. `accounts` counts resolved
+   accounts only. */
+const RETENTION_RETRY_MAX = 2000;
 async function _retentionTrimOne(env, email, days){
-  let removed = 0;
   for (let attempt = 0; attempt < 2; attempt++) {
-    const cur = await DB.get(env, 'data', email);
-    if (!cur) return 0;
+    let cur;
+    try { cur = await DB.get(env, 'data', email); }
+    catch (e) { return { state: 'deferred', removed: 0 }; }
+    if (!cur) return { state: 'clean', removed: 0 };
     const rev = +(cur._rev || 0);
     const r = _retentionPrune(cur, days);
-    if (!r.removed) return 0;
+    if (!r.removed) return { state: 'clean', removed: 0 };
     cur._rev = rev + 1; cur._updatedAt = Date.now();
-    const res = await DB.putIfRev(env, 'data', email, cur, rev);
-    if (res.ok) { removed = r.removed; break; }
+    let res;
+    try { res = await DB.putIfRev(env, 'data', email, cur, rev); }
+    catch (e) { return { state: 'deferred', removed: 0 }; }
+    if (res && res.ok) {
+      audit(env, 'retention_trimmed', { email, removed: r.removed, days, how: 'nightly' });
+      return { state: 'trimmed', removed: r.removed };
+    }
   }
-  if (removed) audit(env, 'retention_trimmed', { email, removed, days, how: 'nightly' });
-  return removed;
+  audit(env, 'retention_deferred', { email, why: 'busy' });
+  return { state: 'deferred', removed: 0 };
 }
 async function runRetentionSweep(env, atMs){
   /* One sweep at a time (STATE-003). */
@@ -26986,12 +27427,36 @@ async function runRetentionSweep(env, atMs){
   try { return await _retentionSweepSlice(env, atMs); }
   finally { await _runAloneEnd(env, 'retention-sweep', lease); }
 }
+/* One account through the sweep. `known` is a team policy already read.
+   Returns the trim's state; a deferral is added to st.retry by the caller. */
+async function _retentionSweepOne(env, st, email, known){
+  let r;
+  try { r = await _retentionFor(env, email, null, known); }
+  catch (e) {
+    if (e && e.code === 'retention_deferred') { audit(env, 'retention_deferred', { email, why: 'policy_unreadable' }); return 'deferred'; }
+    throw e;
+  }
+  if (!r.days) return 'clean';
+  const t = await _retentionTrimOne(env, email, r.days);
+  if (t.state !== 'deferred') { st.trimmed += t.removed; st.accounts++; }
+  return t.state;
+}
+function _retentionDefer(st, email, known){
+  st.retry = Array.isArray(st.retry) ? st.retry : [];
+  if (st.retry.some(x => x.e === email)) return;
+  if (st.retry.length >= RETENTION_RETRY_MAX) { st.overflow = (st.overflow || 0) + 1; return; }
+  st.retry.push(known && known.teamDays ? { e: email, t: +known.teamDays } : { e: email });
+}
+async function _retentionSave(env, stateKey, st){
+  await env.AMV_KV.put(stateKey, JSON.stringify(st), { expirationTtl: 3 * 86400 });
+}
 async function _retentionSweepSlice(env, atMs){
   const now = atMs || Date.now();
   const day = new Date(now).toISOString().slice(0, 10);
   const stateKey = 'retainrun:' + day;
   let st = null; try { st = JSON.parse((await env.AMV_KV.get(stateKey)) || 'null'); } catch (e) { st = null; }
-  st = st || { people: null, teams: null, done: false, trimmed: 0, accounts: 0 };
+  st = st || { people: null, teams: null, done: false, trimmed: 0, accounts: 0, retry: [] };
+  if (!Array.isArray(st.retry)) st.retry = [];
   if (st.done) return { ran: false, done: true };
   const until = Date.now() + RETENTION_SWEEP_MS;
   /* People who chose a period themselves. */
@@ -27001,31 +27466,46 @@ async function _retentionSweepSlice(env, atMs){
       const email = k.name.slice('retainidx:'.length);
       /* An erased account leaves no address behind in an index either. */
       if (!(await DB.get(env, 'acct', email))) { await env.AMV_KV.delete(k.name); continue; }
-      const r = await _retentionFor(env, email, null);
-      if (r.days) { st.trimmed += await _retentionTrimOne(env, email, r.days); st.accounts++; }
+      if (await _retentionSweepOne(env, st, email, null) === 'deferred') _retentionDefer(st, email, null);
     }
     st.people = page.list_complete ? 'end' : page.cursor;
+    /* The retry list is stored before the cursor that skips past it. */
+    await _retentionSave(env, stateKey, st);
   }
-  /* Every member of a team that set one. */
+  /* Every member of a team that set one - judged by the policy on the team
+     record just read, never by a second lookup (AMV21-13). */
   while (st.people === 'end' && st.teams !== 'end' && Date.now() < until) {
     const page = await env.AMV_KV.list({ prefix: 'retainteam:', cursor: st.teams || undefined, limit: 50 });
     for (const k of page.keys) {
       const team = await DB.get(env, 'team', k.name.slice('retainteam:'.length));
       if (!team || !(team.policy && RETENTION_CHOICES.has(+team.policy.retentionDays))) continue;
+      const known = { teamDays: +team.policy.retentionDays };
       for (const m of team.members || []) {
         /* Already reached in the first pass, with the shorter of the two
-           periods (STATE-004): not counted, or read, twice. */
+           periods (STATE-004): not counted, or read, twice. If that cannot
+           be told, the member is handled here with the team's rule - the
+           shorter period still wins, so doing it twice changes nothing. */
         const email = String(m.email || '').toLowerCase();
-        try { if (await env.AMV_KV.get(`retainidx:${email}`)) continue; } catch (e) {}
-        const r = await _retentionFor(env, m.email, null);
-        if (r.days) { st.trimmed += await _retentionTrimOne(env, m.email, r.days); st.accounts++; }
+        try { if (await env.AMV_KV.get(`retainidx:${email}`)) continue; } catch (e) { /* handled below with the team's rule */ }
+        if (await _retentionSweepOne(env, st, email, known) === 'deferred') _retentionDefer(st, email, known);
       }
     }
     st.teams = page.list_complete ? 'end' : page.cursor;
+    await _retentionSave(env, stateKey, st);
   }
-  st.done = st.people === 'end' && st.teams === 'end';
-  await env.AMV_KV.put(stateKey, JSON.stringify(st), { expirationTtl: 3 * 86400 });
-  return { ran: true, done: st.done, trimmed: st.trimmed, accounts: st.accounts };
+  /* Deferred accounts, once per slice, after both passes. */
+  if (st.people === 'end' && st.teams === 'end' && st.retry.length && Date.now() < until) {
+    const left = [];
+    for (const x of st.retry) {
+      if (Date.now() >= until) { left.push(x); continue; }
+      const known = x.t ? { teamDays: x.t } : null;
+      if (await _retentionSweepOne(env, st, x.e, known) === 'deferred') left.push(x);
+    }
+    st.retry = left;
+  }
+  st.done = st.people === 'end' && st.teams === 'end' && !st.retry.length;
+  await _retentionSave(env, stateKey, st);
+  return { ran: true, done: st.done, trimmed: st.trimmed, accounts: st.accounts, deferred: st.retry.length, overflow: st.overflow || 0 };
 }
 /* ══ BATCHES: MANY REQUESTS, ANSWERED IN THE BACKGROUND ══════════════════════
 
@@ -27189,24 +27669,42 @@ async function batchResults(request, env) {
   return new Response(lines.join('\n') + (lines.length ? '\n' : ''), { status: 200, headers: { 'Content-Type': 'application/x-ndjson; charset=utf-8' } });
 }
 
-/* An answer, read off the stream aiProxy returned: the same message shape a
-   non-streamed reply would have had. */
-function _sseMessage(text, engine) {
-  const content = []; let stop = null; const usage = { input_tokens: 0, output_tokens: 0 };
+/* THE PROVIDER'S LAST WORD ON WHAT A TURN USED (Build 21 audit AMV21-136).
+   Input was read only from the opening frame and output only from the delta,
+   so an engine that reports its counts at the end - a partner engine - came
+   back as 0 input. Every frame that carries a count is read; a later one
+   replaces an earlier one (counts are running totals, never added); a count
+   no frame gave is null, not 0. */
+function _usageTake(usage, seen, u) {
+  if (!u || typeof u !== 'object') return;
+  for (const k of ['input_tokens', 'output_tokens']) {
+    const v = Number(u[k]);
+    if (u[k] != null && Number.isFinite(v) && v >= 0) { usage[k] = v; seen[k] = true; }
+  }
+}
+function _usageDone(usage, seen) { for (const k of ['input_tokens', 'output_tokens']) if (!seen[k]) usage[k] = null; return usage; }
+function _sseRead(text, engine) {
+  const content = []; let stop = null; const usage = { input_tokens: 0, output_tokens: 0 }, seenU = {};
+  let ended = false, streamError = null;
   for (const raw of String(text).split('\n\n')) {
     const line = raw.split('\n').find(l => l.startsWith('data:'));
     if (!line) continue;
     let ev; try { ev = JSON.parse(line.slice(5).trim()); } catch (e) { continue; }
-    if (ev.type === 'message_start' && ev.message && ev.message.usage) usage.input_tokens = ev.message.usage.input_tokens || 0;
+    if (ev.type === 'message_start' && ev.message && ev.message.usage) _usageTake(usage, seenU, ev.message.usage);
     else if (ev.type === 'content_block_start') content[ev.index] = ev.content_block && ev.content_block.type === 'tool_use'
       ? { type: 'tool_use', id: ev.content_block.id, name: ev.content_block.name, _json: '' } : { type: 'text', text: '' };
     else if (ev.type === 'content_block_delta' && content[ev.index]) {
       if (ev.delta && ev.delta.type === 'text_delta') content[ev.index].text += ev.delta.text || '';
       else if (ev.delta && ev.delta.type === 'input_json_delta') content[ev.index]._json += ev.delta.partial_json || '';
-    } else if (ev.type === 'message_delta') { if (ev.delta && ev.delta.stop_reason) stop = ev.delta.stop_reason; if (ev.usage && ev.usage.output_tokens != null) usage.output_tokens = ev.usage.output_tokens; }
+    } else if (ev.type === 'message_delta') { if (ev.delta && ev.delta.stop_reason) stop = ev.delta.stop_reason; _usageTake(usage, seenU, ev.usage); }
+    else if (ev.type === 'message_stop') { ended = true; _usageTake(usage, seenU, ev.usage); }
+    else if (ev.type === 'error') streamError = (ev.error && typeof ev.error === 'object') ? { type: String(ev.error.type || 'error'), message: String(ev.error.message || '').slice(0, 300) } : { type: 'error', message: '' };
   }
-  return { type: 'message', role: 'assistant', engine, stop_reason: stop, usage,
-           content: content.filter(Boolean).map(b => { if (b.type !== 'tool_use') return b; let input = {}; try { input = b._json ? JSON.parse(b._json) : {}; } catch (e) {} return { type: 'tool_use', id: b.id, name: b.name, input }; }) };
+  /* Beside the message, not in it: whether the stream really finished
+     (Build 21 audit AMV21-138). */
+  _usageDone(usage, seenU);
+  return { ended, streamError, stop, message: { type: 'message', role: 'assistant', engine, stop_reason: stop, usage,
+           content: content.filter(Boolean).map(b => { if (b.type !== 'tool_use') return b; let input = {}; try { input = b._json ? JSON.parse(b._json) : {}; } catch (e) {} return { type: 'tool_use', id: b.id, name: b.name, input }; }) } };
 }
 
 /* Work through one batch for up to `budgetMs`. One worker at a time per batch
@@ -27290,7 +27788,22 @@ async function _batchItem(env, ctx, rec, i) {
     return fail(code || 'error_' + res.status, String(said || 'The request was refused.').slice(0, 500));
   }
   const text = await res.text();
-  const msg = _sseMessage(text, res.headers.get('X-AMV-Engine') || String(params.model || ''));
+  const st = _sseRead(text, res.headers.get('X-AMV-Engine') || String(params.model || ''));
+  const msg = st.message;
+  /* FINISHED MEANS THE STREAM SAID SO (Build 21 audit AMV21-138). A provider
+     error after a paragraph, or a stream that just ended, was saved as
+     succeeded with a null stop reason - an incomplete report delivered as a
+     finished task. Succeeded now needs a stop reason and the stream's end;
+     anything else is errored, with what did arrive kept beside the error.
+     Not run again: it may already have been charged (see _batchRun). */
+  if (st.streamError || !st.stop || !st.ended) {
+    const code = st.streamError ? 'stream_error' : 'stream_incomplete';
+    const message = st.streamError
+      ? 'The engine reported an error partway through this answer' + (st.streamError.message ? ': ' + st.streamError.message : '.')
+      : 'The answer stopped before the engine said it was finished, so it may be incomplete.';
+    await env.AMV_KV.put(`batchres:${rec.id}:${i}`, JSON.stringify({ type: 'errored', error: { code, message }, partial: msg }), { expirationTtl: BATCH_KEEP_S });
+    return { result: 'errored', code };
+  }
   await env.AMV_KV.put(`batchres:${rec.id}:${i}`, JSON.stringify({ type: 'succeeded', message: msg }), { expirationTtl: BATCH_KEEP_S });
   return { result: 'succeeded' };
 }
@@ -27740,7 +28253,10 @@ async function aiProxy(request, env, ctx, principal) {
   /* Set when the answer's length was lowered to fit what is left of the
      allowance, and said to the page (X-AMV-Answer-Cap): an answer cut short
      for that reason must not read as one that reached the most AMV writes. */
-  let _capByAllowance = false;
+  /* Which allowance lowered it, 'day' or 'month' (Build 21 audit AMV21-115):
+     both used to say "today", and a monthly cut sent people to wait for a
+     reset that was weeks away. */
+  let _capByAllowance = '';
 
   /* FIT THE ANSWER TO WHAT IS LEFT, RATHER THAN REFUSE THE QUESTION.
 
@@ -27755,17 +28271,17 @@ async function aiProxy(request, env, ctx, principal) {
      for a real answer) and that smaller amount is booked. The cap holds just
      as tightly - max_tokens below is set to the same number - it only stops
      refusing questions it has room to answer. */
-  const tryFit = async (name, cap, ttlMs) => {
+  const tryFit = async (name, cap, ttlMs, scope) => {
     let res = await counter(env, name, { op: 'reserve', amount: reserve, cap, ttlMs });
     if (res.allowed) return res;
     const used = (await counter(env, name, { op: 'get' })).value || 0;
     const fit = Math.floor((cap - used) / tokW - estIn);
     if (fit < ANSWER_FLOOR_TOKENS || fit >= estOut) return res;
-    estOut = fit; reserve = Math.ceil((estIn + estOut) * tokW); body.max_tokens = estOut; _capByAllowance = true;
+    estOut = fit; reserve = Math.ceil((estIn + estOut) * tokW); body.max_tokens = estOut; _capByAllowance = scope || 'day';
     return await counter(env, name, { op: 'reserve', amount: reserve, cap, ttlMs });
   };
 
-  const dRes = await tryFit(dName, limits.dayTokens, 86400000 * 35);
+  const dRes = await tryFit(dName, limits.dayTokens, 86400000 * 35, 'day');
   if (!dRes.allowed) {
     const now = new Date();
     const resetAt = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate() + 1);
@@ -27780,7 +28296,7 @@ async function aiProxy(request, env, ctx, principal) {
      day was booked at the larger amount, so the difference is given back to
      the day at once rather than at reconciliation. */
   const dayBooked = reserve;
-  const mRes = await tryFit(mName, limits.monthTokens, 86400000 * 70);
+  const mRes = await tryFit(mName, limits.monthTokens, 86400000 * 70, 'month');
   if (mRes.allowed && reserve < dayBooked) await counter(env, dName, { op: 'incr', amount: reserve - dayBooked, ttlMs: 86400000 * 35 });
   if (!mRes.allowed) {
     /* The BILLING period, not the calendar month - `mName` above is keyed on
@@ -28114,8 +28630,10 @@ async function aiProxy(request, env, ctx, principal) {
      is ours and goes first (AMV-077). Cached, so repeat turns are ~90% cheaper
      on it - the preamble is constant, which makes it an ideal prefix. */
   /* (tool forwarding: see _safeTools) */
+  const _reviewOnly = _reviewOnlyAsk(body.messages);
   upstreamBody.system = [{ type: 'text', text: _systemWithIdentity(body.system),
                            cache_control: { type: 'ephemeral' } }];
+  if (_reviewOnly) upstreamBody.system.push({ type: 'text', text: REVIEW_ONLY_RULE });
   // Only forward tools we explicitly support - never pass arbitrary client
   // tool definitions straight upstream (auditor #4: bounds attack + cost surface).
   /* Thinking and effort, only for engines that accept them. Sending `effort`
@@ -28130,7 +28648,8 @@ async function aiProxy(request, env, ctx, principal) {
   if (_effort) upstreamBody.output_config = { effort: _effort };
   if (eng.speed) upstreamBody.speed = eng.speed;
   if (body.tools && Array.isArray(body.tools)) {
-    const safe = _safeTools(body.tools, { callerTools: user.via === 'apikey' });
+    let safe = _safeTools(body.tools, { callerTools: user.via === 'apikey' });
+    if (_reviewOnly) safe = safe.filter(t => _REVIEW_READ_TOOLS.has(String(t.name || '')));
     if (safe.length) upstreamBody.tools = safe;
   }
 
@@ -28142,7 +28661,7 @@ async function aiProxy(request, env, ctx, principal) {
   const _callUpstream = eng.provider === 'partner'
     /* A partner engine: the same turn, translated for the partner, answered
        in AMV's own event stream (see PARTNER ENGINES). */
-    ? (payload) => _partnerCall(env, eng, { system: _systemWithIdentity(body.system), messages: body.messages || [],
+    ? (payload) => _partnerCall(env, eng, { system: _systemWithIdentity(body.system) + (_reviewOnly ? REVIEW_ONLY_RULE : '') + _shownIdentity(eng), messages: body.messages || [],
                                              tools: payload.tools, max_tokens: payload.max_tokens, effort: body.effort })
     : (payload) => _modelFetch(env, payload, payload.speed
     ? { stream: true, headers: { [MODEL_BETA_HEADER]: FAST_MODE_BETA } } : { stream: true });
@@ -28281,7 +28800,7 @@ async function aiProxy(request, env, ctx, principal) {
       'X-AMV-Effort': _effort || '',
       'X-AMV-Speed': _speed,
       'X-AMV-Engine-Why': routed ? routed.why : '',
-      'X-AMV-Answer-Cap': _capByAllowance ? 'allowance' : '', ..._rlHead },
+      'X-AMV-Answer-Cap': _capByAllowance ? 'allowance' : '', 'X-AMV-Answer-Cap-Scope': _capByAllowance || '', ..._rlHead },
   });
 }
 
@@ -28693,14 +29212,14 @@ async function gamePage(request, env, id) {
     '.ans,.nick{width:100%;box-sizing:border-box;background:#0f1014;border:1px solid #2d313d;border-radius:10px;padding:12px;color:#f2f3f5;font:inherit}' +
     '.opts{display:flex;flex-wrap:wrap;gap:8px}' +
     '.opt{background:#0f1014;border:1px solid #2d313d;border-radius:999px;padding:9px 14px;color:#f2f3f5;font:inherit;cursor:pointer}' +
-    '.opt[aria-pressed="true"]{background:#2b6fff;border-color:#2b6fff}' +
-    '.go{width:100%;margin-top:8px;background:#2b6fff;border:0;border-radius:12px;padding:14px;color:#fff;font:600 16px inherit;cursor:pointer}' +
+    '.opt[aria-pressed="true"]{background:#2f5fd0;border-color:#2f5fd0}' +
+    '.go{width:100%;margin-top:8px;background:#2f5fd0;border:0;border-radius:12px;padding:14px;color:#fff;font:600 16px inherit;cursor:pointer}' +
     '.go[disabled]{opacity:.5;cursor:default}' +
     '.msg{margin-top:14px;color:#9aa0aa;font-size:14px;min-height:20px}' +
     '.res{background:#181a20;border:1px solid #252833;border-radius:14px;padding:14px;margin:0 0 12px}' +
     '.row{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid #23262f}' +
     '.row:last-child{border-bottom:0}.win{color:#7dd88f;font-weight:600}' +
-    '.foot{margin-top:28px;color:#6b7280;font-size:12px;text-align:center}' +
+    '.foot{margin-top:28px;color:#9aa0aa;font-size:12px;text-align:center}' +
     '</style></head><body><div class="wrap">' +
     '<h1>' + title + '</h1>' +
     '<p class="sub" id="sub">Join to play. No account needed.</p>' +
@@ -29409,11 +29928,11 @@ async function sharePage(request, env, id){
     '<style>' +
     ':root{color-scheme:light dark}' +
     'body{font:15px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;margin:0;background:#0d0d0f;color:#e8e8ea}' +
-    '@media(prefers-color-scheme:light){body{background:#fbfbfc;color:#18181b}.m.a{background:#fff;border-color:#e6e6ea}.m .who{color:#666}}' +
+    '@media(prefers-color-scheme:light){body{background:#fbfbfc;color:#18181b}.m.a{background:#fff;border-color:#e6e6ea}.m .who{color:#666}body .foot{color:#5c5c66;border-top-color:#e2e2e7}body .foot a,body .rep summary{color:#2f5fd0}body .m{border-color:#d9d9df}body .m.a{border-color:#e6e6ea}}'   /* after the base rules in strength, so light mode wins (AMV21-137) */ +
     '.wrap{max-width:720px;margin:0 auto;padding:28px 20px 64px}' +
     '.top{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:28px;flex-wrap:wrap}' +
     '.brand{font-weight:700;letter-spacing:-.02em}' +
-    '.cta{display:inline-block;padding:8px 18px;border-radius:999px;background:#5784da;color:#fff;text-decoration:none;font-size:14px;font-weight:500}' +
+    '.cta{display:inline-block;padding:8px 18px;border-radius:999px;background:#2f5fd0;color:#fff;text-decoration:none;font-size:14px;font-weight:500}.cta:hover,.rep button:hover{background:#2a55bb}.cta:focus-visible,.rep button:focus-visible,.foot a:focus-visible,.rep summary:focus-visible{outline:2px solid #7aa2f0;outline-offset:2px}' +
     'h1{font-size:23px;line-height:1.3;margin:0 0 22px}' +
     '.m{margin:0 0 14px;padding:13px 16px;border:1px solid #26262b;border-radius:12px;background:#141418}' +
     '.m.u{background:none;border-style:dashed}' +
@@ -29423,7 +29942,7 @@ async function sharePage(request, env, id){
     '.foot a{color:#5784da}' +
     '.rep{margin-top:14px}.rep summary{cursor:pointer;color:#5784da;min-height:44px;display:flex;align-items:center}' +
     '.rep form{display:grid;gap:8px;margin-top:8px;max-width:460px}.rep select,.rep textarea{font:inherit;padding:10px;border-radius:8px;border:1px solid #3a3a40;background:transparent;color:inherit;min-height:44px}' +
-    '.rep button{justify-self:start;min-height:44px;padding:0 18px;border-radius:999px;border:0;background:#5784da;color:#fff;font:inherit;cursor:pointer}' +
+    '.rep button{justify-self:start;min-height:44px;padding:0 18px;border-radius:999px;border:0;background:#2f5fd0;color:#fff;font:inherit;cursor:pointer}' +
     '</style></head><body><div class="wrap">' +
     '<div class="top"><span class="brand">AMV.AI</span>' +
     '<a class="cta" href="' + _shareEsc(base) + '">Try AMV free</a></div>' +
@@ -30959,6 +31478,22 @@ async function _revokeOrSay(env, email, where) {
   }
 }
 
+/* ISSUED BEFORE THE PASSWORD CHANGED (Build 21 audit AMV21-02). A password
+   reset raises the token epoch in the revocation object and in KV; with both
+   down, every session from before the reset stayed signed in, and nothing
+   tried again. The reset's own locked write - which DID happen, or the reset
+   would have said so - stamps the account with `pwResetAt`. Renewal reads it:
+   a refresh token issued before that moment is refused, so a session that
+   outlived a failed revocation ends at its next renewal (an access token
+   lives one hour) with no retry queue to lose. The stamp is the record. A
+   token that carries only whole seconds is judged by the end of its second,
+   so one issued just after the reset, in the same second, is never refused. */
+function _issuedBeforeReset(data, acct) {
+  const at = acct && +acct.pwResetAt || 0;
+  if (!at || !data) return false;
+  const ms = Number.isFinite(data.iam) ? data.iam : ((data.iat || 0) + 1) * 1000;
+  return ms < at;
+}
 async function revokeUserTokens(env, email) {
   /* Whether the revocation object took it (Build 17 audit D17-003): the KV
      epoch below is raised either way, but only the object's word is
@@ -31072,6 +31607,9 @@ async function signToken(payload, secret, opts = {}) {
     ver: TOKEN_VER,
     epoch: opts.epoch || 0,
     iat: Math.floor(now / 1000),
+    /* The issue time to the millisecond, so a renewal can tell a token from
+       before a password change from one issued just after it (AMV21-02). */
+    iam: now,
     nbf: Math.floor(now / 1000),
     exp: Math.floor((now + ttl) / 1000),
     jti: crypto.randomUUID(),
@@ -33573,7 +34111,7 @@ function _icsUnfold(text) {
 }
 function _icsValue(v) {
   return String(v || '').replace(/\\n/gi, ' ').replace(/\\,/g, ',')
-                        .replace(/\;/g, ';').replace(/\\\\/g, '\\').trim();
+                        .replace(/\\;/g, ';').replace(/\\\\/g, '\\').trim();
 }
 /* ICS times come as 20260115T090000Z, as a floating local time, or as a bare
    date for an all-day event. Anything unparseable returns null and the event
@@ -38856,17 +39394,19 @@ async function _sloReport(env, month, opt) {
    the owner with the runbook to open. */
 async function runSloCheck(env) {
   const month = monthKey();
-  const slo = await _sloReport(env, month, { legacy: false });
+  const track = {};
+  const slo = await _sloReport(env, month, { legacy: false, track });
   let told = 0;
   for (const o of slo) {
     if (o.status !== 'broken') continue;
     const flag = 'slo:' + o.id + ':' + todayKey();
     if (await env.AMV_KV.get(flag)) continue;
     await env.AMV_KV.put(flag, '1', { expirationTtl: 2 * 86400 });
-    await notify(env, 'Objective broken: ' + o.what + ' - ' + o.actualPct + '% this month against ' + o.objective + '%, ' + o.budgetUsedPct + '% of the error budget spent. See docs/INCIDENT-RUNBOOK.md, "An objective is broken".');
+    await notify(env, 'Objective broken: ' + o.what + ' - ' + o.actualPct + '% this month against ' + o.objective + '%, ' + o.budgetUsedPct + '% of the error budget spent. See docs/INCIDENT-RUNBOOK.md, "An objective is broken".' +
+      (track.partial ? ' Some counters did not answer this read, so these figures are partial.' : ''));
     told++;
   }
-  return { checked: slo.length, told };
+  return { checked: slo.length, told, partial: !!track.partial };
 }
 async function adminStats(request, env) {
   /* AMV-052: through the SAME gate as every other admin route. This was a bare
@@ -38946,15 +39486,19 @@ async function adminStats(request, env) {
   // Where the money went this month, and what caching saved.
   const features = ['chat', 'crew', 'build', 'code', 'voice', 'automation', 'background', 'agent', 'api', 'batch', 'other', 'sms', 'widget'];
   const featureCost = {};
+  /* Whether every place these figures live answered (AMV21-06): collected by
+     every read below and said in the response, so a store fault reads as
+     "partial", not as a cheaper month. */
+  const econTrack = {};
   for (const feat of features) {
-    const v = await _tallyGet(env, `featcost:${feat}:${month}`);
+    const v = await _tallyGet(env, `featcost:${feat}:${month}`, { track: econTrack });
     if (v > 0) featureCost[feat] = +v.toFixed(2);
   }
-  const cacheSaved = +(await _tallyGet(env, `cachesave:${month}`)).toFixed(2);
+  const cacheSaved = +(await _tallyGet(env, `cachesave:${month}`, { track: econTrack })).toFixed(2);
   /* Cost per GOOD outcome, by kind of work (Nov 1 audit USAGE-005): an answer
      delivered whole, a background or agent run that produced its result in
      the form promised, an action AMV read back as done. */
-  const outcomes = await _outcomes(env, month).catch(() => ({}));
+  const outcomes = await _outcomes(env, month, { track: econTrack }).catch(() => ({}));
   try { const a = await _actOutcomes(env, month); outcomes.actions = { runs: a.verified + a.unchecked + a.not_confirmed + a.unverifiable + a.failed, good: a.verified, goodPct: a.verifiedRatePct, costUSD: 0, costPerGoodUSD: null }; } catch (e) {}
 
   // top spenders (who costs us most this month) - abuse / margin watch
@@ -38970,8 +39514,8 @@ async function adminStats(request, env) {
      are what tell you whether it is one bad engine or all of them. */
   const speed = await (async () => {
     /* Read together, not one after another: each is a sum of shares. */
-    const [sum, n] = await Promise.all([_tallyGet(env, `ttfbsum:${month}`), _tallyGet(env, `ttfbn:${month}`)]);
-    const buckets = await _ttfbBuckets(env, month);
+    const [sum, n] = await Promise.all([_tallyGet(env, `ttfbsum:${month}`, { track: econTrack }), _tallyGet(env, `ttfbn:${month}`, { track: econTrack })]);
+    const buckets = await _ttfbBuckets(env, month, { track: econTrack });
     const fast = buckets.p500 + buckets.p1000;
     const pc = _ttfbPercentiles(buckets);
     return { samples: n, avgFirstTokenMs: n ? Math.round(sum / n) : null, buckets,
@@ -38990,7 +39534,7 @@ async function adminStats(request, env) {
     if (plan === 'team' || plan === 'custom') continue;
     popMrr += _planPriceUSD(plan) * n;
   }
-  const totalCost0 = await _tallyGet(env, `costtotal:${month}`);
+  const totalCost0 = await _tallyGet(env, `costtotal:${month}`, { track: econTrack });
 
   if (truncated) {
     // The scan is a sample; take population and revenue from the counters.
@@ -39053,7 +39597,12 @@ async function adminStats(request, env) {
     appRequests,
     spend: { today: +gSpend.toFixed(2), cap: gCap, pctOfCap: +(gSpend / gCap * 100).toFixed(1), killed },
     outcomes,
-    slo: await _sloReport(env, month).catch(() => []),
+    slo: await _sloReport(env, month, { track: econTrack }).catch(() => []),
+    /* Whether the month's figures above are all of them. */
+    figures: econTrack.partial
+      ? { complete: false, missing: econTrack.missing || 0, readAt: Date.now(),
+          note: 'Some of the counters these figures are summed from did not answer, so cost, outcomes and speed may be low. Reload to read them again.' }
+      : { complete: true, readAt: Date.now() },
     users: { total: truncated ? popTotal : users.length, paying, byPlan: plans,
              conversionPct, conversionBasis, accounts: countedAccounts, activeToday },
     /* Say plainly whether the per-account lists below are everything or a
@@ -39804,6 +40353,20 @@ function _readinessReport(env, seen) {
         ? 'A ROTATION IS IN PROGRESS. CONNECT_KEY_PREV is set, so records sealed under the previous key can still be read; each one re-seals under the current key the next time it is used. Remove CONNECT_KEY_PREV once every connection has been used, and check the audit log for conn_resealed before you do.'
         : 'Nothing to do - no rotation is in progress. To rotate: put the new value in CONNECT_KEY and the old one in CONNECT_KEY_PREV, leave it a while, then remove CONNECT_KEY_PREV. Rotating without it makes every stored connection unreadable and every customer reconnect every account.',
       how: 'Only during a rotation: ' + put('CONNECT_KEY_PREV') },
+    /* The queue's own key and its rotation (Build 21 audit AMV21-11). A queue
+       message names its account by a sealed reference; without a key of its
+       own the queue uses JWT_SECRET, and a rotation with no previous value
+       kept strands every message already queued. */
+    { id: 'queueKey', name: 'Background queue (its own key)', blocking: false,
+      on: _has(env, 'AMV_QUEUE_KEY'),
+      turnsOn: 'Gives queued background work a key of its own for the sealed account reference in each message, so rotating the sign-in secret does not touch the queue. Without it the queue uses JWT_SECRET, which works - but then rotating JWT_SECRET needs JWT_SECRET_PREV kept for a day.',
+      how: put('AMV_QUEUE_KEY') },
+    { id: 'queueKeyPrev', name: 'Background queue (key rotation)', blocking: false,
+      on: !_has(env, 'AMV_QUEUE_KEY_PREV') && !_has(env, 'JWT_SECRET_PREV'),
+      turnsOn: (_has(env, 'AMV_QUEUE_KEY_PREV') || _has(env, 'JWT_SECRET_PREV'))
+        ? 'A ROTATION IS IN PROGRESS. A previous queue key is set, so messages sealed before the change still reach their account. New messages use the current key; remove the previous value after a day, once the queue has drained.'
+        : 'Nothing to do - no rotation is in progress. To rotate the queue key (AMV_QUEUE_KEY, or JWT_SECRET when the queue has no key of its own): put the old value in AMV_QUEUE_KEY_PREV or JWT_SECRET_PREV, leave it a day, then remove it. A message no key opens is reported as queue.unreadable_ref.',
+      how: 'Only during a rotation: ' + put('AMV_QUEUE_KEY_PREV') + ' or ' + put('JWT_SECRET_PREV') },
     /* The same state for the key that seals mailbox passwords, school and
        Telegram tokens and calendar links (Build 18 audit B18-029). */
     { id: 'mailCredKeyPrev', name: 'Stored credentials (key rotation)', blocking: false,
@@ -40174,7 +40737,7 @@ function _readinessReport(env, seen) {
     support: 'Reaching people', alerts: 'Reaching people', auditHook: 'Reaching people',
     googleAuth: 'Signing in', captcha: 'Signing in', pepper: 'Signing in', pepperPrev: 'Signing in', apiOrigin: 'Signing in',
     connectKey: 'Connected accounts', connectKeyPrev: 'Connected accounts', mailCredKeyPrev: 'Connected accounts',
-    connectGoogle: 'Connected accounts', googlePicker: 'Connected accounts', cloudComputer: 'Core', cloudLibrary: 'Core', jobQueue: 'Core', opsPerRun: 'Core', nightlyBackup: 'Core', backupSign: 'Core', auditIdKey: 'Core', inviteOnly: 'Core', controlPlane: 'Core', pgShadow: 'Core', pgRead: 'Core', partnerCap: 'Core', meaning: 'Core', fileIndex: 'Core', connectMicrosoft: 'Connected accounts',
+    connectGoogle: 'Connected accounts', googlePicker: 'Connected accounts', cloudComputer: 'Core', cloudLibrary: 'Core', jobQueue: 'Core', queueKey: 'Core', queueKeyPrev: 'Core', opsPerRun: 'Core', nightlyBackup: 'Core', backupSign: 'Core', auditIdKey: 'Core', inviteOnly: 'Core', controlPlane: 'Core', pgShadow: 'Core', pgRead: 'Core', partnerCap: 'Core', meaning: 'Core', fileIndex: 'Core', connectMicrosoft: 'Connected accounts',
     connectGithub: 'Connected accounts', mailCredKey: 'Connected accounts',
     connect_slack: 'Connected accounts', connect_discord: 'Connected accounts', connect_spotify: 'Connected accounts', connect_dropbox: 'Connected accounts', connect_hubspot: 'Connected accounts', connect_asana: 'Connected accounts', connect_zoom: 'Connected accounts', connect_box: 'Connected accounts', connect_strava: 'Connected accounts', connect_reddit: 'Connected accounts', connect_pinterest: 'Connected accounts', connect_calendly: 'Connected accounts',
     finance: 'Connected accounts',
@@ -40464,6 +41027,9 @@ async function healthReady(request, env) {
   let synth = { state: 'unknown' };
   try { synth = await _synthProved(env, now); } catch (e) { synth = { state: 'unknown', why: 'could not be read' }; }
   const body = {
+    /* The report's version: the release script holds a candidate to exactly
+       this shape (scripts/canary-deploy.mjs readReport, AMV21-08). */
+    schema: 1,
     ready, ts: now, checks,
     capabilities: {
       model: _has(env, 'AMV_MODEL_KEY'),
@@ -41273,6 +41839,13 @@ async function authResetConfirm(request, env) {
   try { const p = JSON.parse(stored); email = String(p.email || ''); issuedAt = +p.at || 0; }
   catch { email = String(stored || ''); }
   if (!email) return json({ error: 'This reset link is invalid or has expired. Please request a new one.' }, 400);
+  /* A record with no issue time is the old format (a bare address). It is
+     refused as expired rather than honoured without the one-use check below,
+     which needs to know when the link was issued (Build 21 audit AMV21-01). */
+  if (!issuedAt) {
+    try { await env.AMV_KV.delete(`reset:${token}`); } catch (e) { /* the link expires on its own within the hour */ }
+    return json({ error: 'This reset link is invalid or has expired. Please request a new one.' }, 400);
+  }
   const acct = await DB.get(env, 'acct', email);
   if (!acct) return json({ error: 'account not found' }, 404);
   /* HERE, AND NOT WITH THE OTHER PASSWORD RULES ABOVE.
@@ -41299,9 +41872,18 @@ async function authResetConfirm(request, env) {
      the OLD credential back after this said the reset worked. */
   const salt = crypto.randomUUID().replace(/-/g, '');
   const pw = await _pwRecord(env, password, salt);
+  /* ONE LINK, ONE PASSWORD CHANGE - DECIDED UNDER THE ACCOUNT'S LOCK (Build 21
+     audit AMV21-01). The link was checked by reading it from storage and
+     deleted afterwards, outside the lock, so two submissions overlapping (or a
+     stale read) could each change the password, and the last one won. The
+     decision now sits in the same locked write as the password itself: a link
+     is spent once ANY reset has happened since it was issued, so the second
+     submission finds the first one's mark and changes nothing. */
+  let spent = false;
   try {
     await _withAcct(env, email, (a) => {
       if (!a) return;
+      if (a.pwResetAt && a.pwResetAt >= issuedAt) { spent = true; return; }
       _pwApply(a, pw); a.salt = salt;
       a.pwResetAt = Date.now();
     });
@@ -41312,9 +41894,18 @@ async function authResetConfirm(request, env) {
     audit(env, 'password_reset_blocked', { email });
     return json({ error: 'Something else was changing this account just now, so the password was not changed. Please try again in a moment.', code: 'acct_busy' }, 503);
   }
-  // consume the token (single-use) and revoke existing sessions for safety
-  await env.AMV_KV.delete(`reset:${token}`);
+  if (spent) {
+    try { await env.AMV_KV.delete(`reset:${token}`); } catch (e) { /* already spent: the lock above is what refuses it */ }
+    audit(env, 'reset_token_reused', { email });
+    return json({ error: 'This reset link has already been used. If you just changed your password, sign in with the new one; otherwise request a new link.', code: 'reset_used' }, 409);
+  }
+  /* Tidying the link away comes AFTER signing other sessions out, and cannot
+     stop it (Build 21 audit AMV21-02): a storage error here used to leave the
+     function with the password changed and every old session still signed
+     in. The link is already spent by the locked write above either way. */
   const _revoked = await _revokeOrSay(env, email, 'password_reset');
+  try { await env.AMV_KV.delete(`reset:${token}`); }
+  catch (e) { audit(env, 'reset_token_cleanup_failed', { email }); }
   audit(env, 'password_reset', { email, sessionsRevoked: _revoked });
   await _userEvent(env, request, email, 'password_changed');
   /* The code that got them here was sent to the address, so this device has
@@ -41631,6 +42222,9 @@ async function _outboxPoint(env, key, delayMs) {
    due yet (the queue was early) is sent again for the time left. */
 async function _outboxConsume(env, msg) {
   const key = (msg.body && msg.body.ref) ? await _qOpen(env, msg.body.ref) : String((msg.body && msg.body.key) || '');
+  /* An unreadable pointer is recorded (AMV21-11); the email itself is still
+     in the outbox, and the tick sends it. */
+  if (!key && msg.body && msg.body.ref) { await _qUnreadable(env, msg, 'outbox'); msg.ack(); return; }
   if (!key.startsWith('outbox:') || !env.EMAIL_API_KEY) { msg.ack(); return; }
   const r = await _outboxSendOne(env, key);
   if (r === 'notyet') {
@@ -46737,14 +47331,24 @@ async function _buyHoldIds(env, email, cursor, limit){
   if (!cursor || !String(cursor).startsWith('legacy')) {
     const page = await env.AMV_KV.list({ prefix: _buyIxPrefix(email), cursor: cursor || undefined, limit: Math.max(1, Math.min(1000, limit || 100)) });
     for (const k of (page.keys || [])) { const id = String(k.name).split(':').pop(); if (/^bh_[a-f0-9]{24}$/.test(id) && !ids.includes(id)) ids.push(id); }
-    if (!page.list_complete) return { ids, next: page.cursor || null };
+    if (!page.list_complete) return { ids, indexIds: ids.slice(), legacyIds: [], next: page.cursor || null };
   }
   /* Purchases made before the index existed, from the old list. */
   /* A read that fails throws to the caller, which says so; it is never an
      empty history. */
   const l = await DB.get(env, 'buyholds', email);
   const legacy = Array.isArray(l) ? l.filter(x => /^bh_[a-f0-9]{24}$/.test(String(x))) : [];
-  return { ids: ids.concat(legacy.filter(x => !ids.includes(x))), next: null, legacy: legacy.length };
+  /* `ids` is every id (export and erasure walk it); the receipts list uses
+     the two halves apart. */
+  const legacyIds = legacy.filter(x => !ids.includes(x));
+  return { ids: ids.concat(legacyIds), indexIds: ids, legacyIds, next: null, legacy: legacy.length };
+}
+/* Whether a hold is in the newer index - and so served on ITS page, which
+   may be an earlier one than this (Build 21 audit AMV21-16). The index key
+   is written with the hold's own time, which is its record's `at`. */
+async function _buyIndexed(env, email, rec){
+  if (!rec || !rec.id || !(+rec.at > 0)) return false;
+  return (await env.AMV_KV.get(_buyIxKey(email, +rec.at, rec.id))) != null;
 }
 
 const _buyHost = (s) => {
@@ -46752,7 +47356,14 @@ const _buyHost = (s) => {
   return /^(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,24}$/.test(h) && h.length <= 120 ? h : '';
 };
 const _buyText = (s, n) => String(s || '').replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, n);
-const _buyMoney = (n) => { const v = +n; return Number.isFinite(v) ? Math.round(v * 100) / 100 : NaN; };
+/* A NUMBER, NOT WHATEVER CASTS TO ONE (Build 21 audit AMV21-17). `+n` reads
+   null, "", " " and false as 0, so a receipt with no total was settled as
+   $0.00. Only a real number, or a string that is one, is money. */
+const _buyMoney = (n) => {
+  if (typeof n === 'number') return Number.isFinite(n) ? Math.round(n * 100) / 100 : NaN;
+  if (typeof n === 'string' && /^\s*-?\d+(\.\d+)?\s*$/.test(n)) return Math.round(parseFloat(n) * 100) / 100;
+  return NaN;
+};
 
 async function spendHold(request, env){
   const user = await requireUser(request, env);
@@ -46994,16 +47605,35 @@ async function spendBuys(request, env){
   } catch (e) {
     return json({ ok:false, code:'receipts_unavailable', error:'AMV could not read your purchases just now.' }, 503, { 'Retry-After':'5' });
   }
+  /* EACH RECEIPT ON EXACTLY ONE PAGE (Build 21 audit AMV21-16). A hold in
+     both the index and an old list was listed on its index page AND again on
+     the last page, because the last page only checked against itself. An
+     id from an old list is shown here only when the index does not serve it
+     elsewhere. */
   const buys = [];
-  for (const id of page.ids) {
-    let rec;
-    try { rec = await DB.get(env, 'buyhold', id); }
-    catch (e) { return json({ ok:false, code:'receipts_unavailable', error:'AMV could not read your purchases just now.' }, 503, { 'Retry-After':'5' }); }
-    if (rec && rec.email === user.email && rec.status === 'settled') buys.push(_buyReceiptOf(rec));
-  }
-  /* Receipts written to the old list before the index existed. */
-  for (const r of legacyList) if (r && r.id && !buys.some(b => b.id === r.id))
-    buys.push(Object.assign({}, r, { seenOnPage: r.seenOnPage === true || r.verified === true, verified: false, source: 'reported' }));
+  const seen = new Set();
+  const unavailable = () => json({ ok:false, code:'receipts_unavailable', error:'AMV could not read your purchases just now.' }, 503, { 'Retry-After':'5' });
+  try {
+    for (const id of page.indexIds) {
+      const rec = await DB.get(env, 'buyhold', id);
+      if (rec && rec.email === user.email && rec.status === 'settled' && !seen.has(id)) { seen.add(id); buys.push(_buyReceiptOf(rec)); }
+    }
+    for (const id of (page.legacyIds || [])) {
+      if (seen.has(id)) continue;
+      const rec = await DB.get(env, 'buyhold', id);
+      if (!rec || rec.email !== user.email || rec.status !== 'settled') continue;
+      if (await _buyIndexed(env, user.email, rec)) continue;
+      seen.add(id); buys.push(_buyReceiptOf(rec));
+    }
+    /* Receipts written to the old list before the index existed. */
+    for (const r of legacyList) {
+      if (!r || !r.id || seen.has(r.id)) continue;
+      const rec = /^bh_[a-f0-9]{24}$/.test(String(r.id)) ? await DB.get(env, 'buyhold', r.id) : null;
+      if (rec && rec.email === user.email && await _buyIndexed(env, user.email, rec)) continue;
+      seen.add(r.id);
+      buys.push(Object.assign({}, r, { seenOnPage: r.seenOnPage === true || r.verified === true, verified: false, source: 'reported' }));
+    }
+  } catch (e) { return unavailable(); }
   buys.sort((a, b) => (+b.at || 0) - (+a.at || 0));
   return json({ ok:true, buys, next: page.next || null });
 }
@@ -51580,7 +52210,13 @@ function _taskOfJob(it, rec, now, spent){
 function _taskOfBatch(rec){
   const v = _batchView(rec);
   const c = v.request_counts || {};
-  return { id: 'batch:' + rec.id, kind: 'batch', title: (c.processing || 0) + (c.succeeded || 0) + (c.errored || 0) + (c.canceled || 0) + ' requests',
+  /* EVERY REQUEST SUBMITTED (Build 21 audit AMV21-129). The total added up
+     four of the five outcomes and left out "expired", so a batch whose two
+     requests expired read "0 requests" and a success plus an expiry "1
+     requests". It is the number submitted, whatever became of each - the
+     outcomes, expired included, are in the evidence. */
+  const n = Array.isArray(rec.items) ? rec.items.length : Object.values(c).reduce((a, x) => a + (+x || 0), 0);
+  return { id: 'batch:' + rec.id, kind: 'batch', title: n + (n === 1 ? ' request' : ' requests'), count: n,
     status: v.processing_status === 'ended' ? 'done' : v.processing_status === 'canceling' ? 'canceling' : 'running',
     next: null, why: null, budget: null,
     evidence: { at: rec.endedAt || rec.created, outcome: v.processing_status, counts: c },
@@ -52039,8 +52675,7 @@ async function adminInvitesCreate(request, env){
   const ALPHA = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
   const codes = [];
   for(let i = 0; i < count; i++){
-    const b = crypto.getRandomValues(new Uint8Array(9));
-    const code = 'B' + [...b].map(x => ALPHA[x % ALPHA.length]).join('');
+    const code = 'B' + Array.from({ length: 9 }, () => ALPHA[_randBelow(ALPHA.length)]).join('');
     await env.AMV_KV.put('betainv:' + code, JSON.stringify({ uses, at: Date.now(), exp }));
     codes.push(code);
   }
@@ -52208,7 +52843,41 @@ async function _fileIndexRemove(env, email, files){
   catch (e) { audit(env, 'file_index_remove_failed', { email, n: ids.length }); return false; }
 }
 
-/* POST /v1/library/search { query } -> { results: [{ id, name, passage, score }] } */
+/* The window of a passage that holds the most of the query's words - the
+   whole passage when it fits, its start when no word appears literally (a
+   match by meaning). Cut at word boundaries. */
+function _fidxExcerpt(text, query, max){
+  text = String(text || ''); max = max || 600;
+  if (text.length <= max) return { text, at: 0 };
+  const low = text.toLowerCase();
+  const words = [...new Set(String(query || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w.length >= 3))].slice(0, 12);
+  const hits = [];
+  for (const w of words) { let i = low.indexOf(w); while (i !== -1 && hits.length < 400) { hits.push([i, w]); i = low.indexOf(w, i + w.length); } }
+  if (!hits.length) { let end = max; const sp = text.lastIndexOf(' ', end); if (sp > max * 0.7) end = sp; return { text: text.slice(0, end), at: 0 }; }
+  hits.sort((a, b) => a[0] - b[0]);
+  /* A word that appears once says more than one on every line: each counts
+     by how rare it is in this passage. */
+  const freq = {}; for (const [, w] of hits) freq[w] = (freq[w] || 0) + 1;
+  let bestFrom = hits[0][0], bestScore = -1, bestIn = [];
+  for (let k = 0; k < hits.length; k++) {
+    const from = hits[k][0], seen = new Set(), inside = [];
+    for (let j = k; j < hits.length && hits[j][0] + hits[j][1].length <= from + max; j++) { seen.add(hits[j][1]); inside.push(hits[j]); }
+    let score = 0; for (const w of seen) score += 1 / freq[w];
+    if (score > bestScore + 1e-9) { bestScore = score; bestFrom = from; bestIn = inside; }
+  }
+  /* Centred on the rarest words in that window, so they sit in the middle
+     of the excerpt rather than at its edge. */
+  const rarest = Math.min(...bestIn.map(h => freq[h[1]]));
+  const key = bestIn.filter(h => freq[h[1]] === rarest);
+  const mid = key.length ? (key[0][0] + key[key.length - 1][0] + key[key.length - 1][1].length) / 2 : bestFrom;
+  let start = Math.max(0, Math.min(Math.round(mid - max / 2), text.length - max));
+  if (start > 0) { const sp = text.indexOf(' ', start); if (sp !== -1 && sp - start < 40) start = sp + 1; }
+  let end = Math.min(text.length, start + max);
+  if (end < text.length) { const sp = text.lastIndexOf(' ', end); if (sp > end - 40) end = sp; }
+  return { text: text.slice(start, end), at: start };
+}
+
+/* POST /v1/library/search { query } -> { results: [{ id, name, passage, part, at, full, rev, score }] } */
 async function libSearch(request, env){
   if (!libConfigured(env)) return _libOff();
   const { user, res } = await _libUser(request, env, false); if (res) return res;
@@ -52237,7 +52906,16 @@ async function libSearch(request, env){
       const f = live.get(String(md.f || ''));
       if (!f || seen.has(f.id + ':' + md.i)) continue;
       seen.add(f.id + ':' + md.i);
-      results.push({ id: f.id, name: f.name, passage: String(md.t || '').slice(0, 600), score: Math.round((+mt.score || 0) * 1000) / 1000 });
+      /* THE PART THAT MATCHED, AND WHERE (Build 21 audit AMV21-127). This
+         sent the first 600 characters of the passage, so a term further in
+         was cut off and the reader found the file but not the reason. The
+         excerpt is now the window holding the most of what was asked, with
+         its offset, the passage's number in the file and the whole passage,
+         so the original can be opened and checked. */
+      const full = String(md.t || '');
+      const ex = _fidxExcerpt(full, query, 600);
+      results.push({ id: f.id, name: f.name, passage: ex.text, part: Number.isFinite(+md.i) ? +md.i : null, at: ex.at, full,
+        rev: String(f.sig || f.updated || ''), score: Math.round((+mt.score || 0) * 1000) / 1000 });
       if (results.length >= FIDX_TOP) break;
     }
     return json({ ok: true, results });
@@ -53102,25 +53780,55 @@ async function taskUsed(request, env) {
   if (!env.AMV_COUNTER) return json({ ok: true, counted: false });
   const who = (await _sha256Hex('taskuse|' + String(user.email).toLowerCase())).slice(0, 32);
   const pairName = who + '|' + cc + ':' + task, personName = who + '|' + cc;
+  /* THE SECOND STEP: THE ANSWER CAME (Build 21 audit AMV21-56, approved
+     Dec 7). A send says somebody asked; it does not say they got anything.
+     The page reports `stage:'done'` when the answer to a task's message
+     finished - not stopped, not an error, not a limit notice - and it is
+     counted the same way as a send: once per person per task per country,
+     decided by a claim in the counter object, tallied per country, and
+     published only above the same floors. */
+  if (body && body.stage === 'done') {
+    const doneName = who + '|' + cc + ':' + task;
+    const c = await _claimOnceDetail(env, 'taskdone1', doneName, TASKUSE_CLAIM_TTL_S);
+    if (!c.claimed) return json({ ok: true, counted: false, stage: 'done' });
+    try { await _jobuseTally(env, 'taskdone:' + cc, { op: 'tally', id: task, cap: TASKUSE_MAX_IDS_COUNTRY }); }
+    catch (e) {
+      await _releaseClaim(env, 'taskdone1', doneName, c.owner || null);
+      audit(env, 'taskdone_tally_failed', { cc });
+      return json({ ok: true, counted: false, stage: 'done' });
+    }
+    try {
+      await _withKind(env, 'taskuse', user.email, (rec) => {
+        const done = Array.isArray(rec.done) ? rec.done : [];
+        const p = cc + ':' + task;
+        if (done.indexOf(p) < 0 && done.length < TASKUSE_MAX_PER_ACCOUNT) rec.done = done.concat(p);
+      }, { counted: [], done: [] });
+    } catch (e) { audit(env, 'taskuse_record_unsaved', { cc, stage: 'done' }); }
+    return json({ ok: true, counted: true, stage: 'done' });
+  }
+  /* EACH TALLY ONCE, EACH ON ITS OWN (Build 21 audit AMV21-22). The two
+     claims are the record of what has been counted: the pair claim for the
+     country's task tally, the person claim for its distinct-people tally.
+     A failure used to give BOTH back, so the retry added again to the tally
+     that had already counted; and a pair already counted returned before the
+     person's tally was tried again, so that one stayed low. Now each claim is
+     given back only when its own tally failed, and the person's is tried on
+     every start, so a retry adds exactly what is still missing. */
   const pair = await _claimOnceDetail(env, 'taskuse1', pairName, TASKUSE_CLAIM_TTL_S);
-  if (!pair.claimed) return json({ ok: true, counted: false });
   const person = await _claimOnceDetail(env, 'taskperson1', personName, TASKUSE_CLAIM_TTL_S);
-  const newPerson = !!person.claimed;
-  if (!newPerson && person.unavailable) {
-    await _releaseClaim(env, 'taskuse1', pairName, pair.owner || null);
+  if (!pair.claimed && !person.claimed) return json({ ok: true, counted: false });
+  const tally = async (name, payload) => { try { await _jobuseTally(env, name, payload); return true; } catch (e) { return false; } };
+  const [taskOk, personOk] = await Promise.all([
+    pair.claimed ? tally('taskuse:' + cc, { op: 'tally', id: task, cap: TASKUSE_MAX_IDS_COUNTRY }) : null,
+    person.claimed ? tally('taskpeople:' + cc, { op: 'tally', id: '' }) : null,
+  ]);
+  if (taskOk === false) await _releaseClaim(env, 'taskuse1', pairName, pair.owner || null);
+  if (personOk === false) await _releaseClaim(env, 'taskperson1', personName, person.owner || null);
+  if (taskOk === false || personOk === false) {
+    audit(env, 'taskuse_tally_failed', { cc, task: taskOk === false, person: personOk === false });
     return json({ ok: true, counted: false });
   }
-  try {
-    await Promise.all([
-      _jobuseTally(env, 'taskuse:' + cc, { op: 'tally', id: task, cap: TASKUSE_MAX_IDS_COUNTRY }),
-      newPerson ? _jobuseTally(env, 'taskpeople:' + cc, { op: 'tally', id: '' }) : null,
-    ]);
-  } catch (e) {
-    audit(env, 'taskuse_tally_failed', { cc });
-    await _releaseClaim(env, 'taskuse1', pairName, pair.owner || null);
-    if (newPerson) await _releaseClaim(env, 'taskperson1', personName, person.owner || null);
-    return json({ ok: true, counted: false });
-  }
+  if (!taskOk) return json({ ok: true, counted: false });
   /* The person's own copy, for export and erasure. Not what decides: a
      failure here is noted and does not undo a count that was made. */
   try {
@@ -53142,7 +53850,12 @@ async function _taskusePublic(env, cc) {
   try { raw = await _jobuseTally(env, 'taskuse:' + cc, { op: 'tallyGet' }); } catch (e) { return none; }
   const counts = {};
   for (const k of Object.keys((raw && raw.counts) || {})) if ((raw.counts[k] | 0) >= TASKUSE_MIN_EACH) counts[k] = raw.counts[k] | 0;
-  return { enough: true, people, need: TASKUSE_MIN, each: TASKUSE_MIN_EACH, counts };
+  /* How many got an answer, per task, under the same floor. A read that
+     fails leaves it out rather than saying zero. */
+  let doneRaw = null, done = null;
+  try { doneRaw = await _jobuseTally(env, 'taskdone:' + cc, { op: 'tallyGet' }); } catch (e) { doneRaw = null; }
+  if (doneRaw) { done = {}; for (const k of Object.keys(doneRaw.counts || {})) if ((doneRaw.counts[k] | 0) >= TASKUSE_MIN_EACH) done[k] = doneRaw.counts[k] | 0; }
+  return { enough: true, people, need: TASKUSE_MIN, each: TASKUSE_MIN_EACH, counts, ...(done ? { done } : {}) };
 }
 /* GET /v1/tasks/popular?country=CC - public, aggregate, rate-limited, cached. */
 async function tasksPopular(request, env) {

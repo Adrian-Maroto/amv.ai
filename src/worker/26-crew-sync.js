@@ -224,9 +224,24 @@ async function handoffCreate(request, env){
   // Cross-user write - guard against spamming another user's inbox.
   const blocked = await guardAction(env, `handoff:${user.email}`, 10, 100, 'handoffs');
   if(blocked) return blocked;
-  const { title, context, to, item } = await request.json().catch(()=>({}));
+  const { title, context, to, item, key } = await request.json().catch(()=>({}));
   if(!title || !to) return json({ error:'title and recipient required' }, 400);
   const toEmail = String(to).toLowerCase().trim();
+  /* ONE HANDOFF PER SEND, HOWEVER MANY TIMES IT IS TRIED (Build 21 audit
+     AMV21-92). "Send again" after a lost response sent a second copy: the
+     server had no way to know it was the same handoff. The sender's page now
+     sends a key that stays the same across every retry of one send; a key
+     this sender already used with this recipient returns the handoff that
+     arrived, and writes nothing. Checked again inside the inbox's lock, so
+     two retries racing each other still make one. */
+  const sendKey = (typeof key === 'string' && /^[A-Za-z0-9_-]{6,64}$/.test(key)) ? key : '';
+  const _sameSend = (list) => sendKey ? (list || []).find(e => e && e.key === sendKey && e.from_email === user.email) : null;
+  if(sendKey){
+    let theirs0 = null;
+    try { theirs0 = await DB.get(env, 'handoff', toEmail); } catch (e) { theirs0 = null; /* decided again under the lock below */ }
+    const was = _sameSend(theirs0 && theirs0.incoming);
+    if(was) return json({ ok:true, id: was.id, recorded:true, duplicate:true });
+  }
   /* The work itself, when there is one (see HANDOFF CARRIES THE WORK below).
      Checked before anything is written, so a refused item delivers nothing. */
   let work = null;
@@ -234,8 +249,8 @@ async function handoffCreate(request, env){
     work = _hoItemCheck(item && item.kind, item && item.data);
     if(work.error) return json({ error: work.error, message: work.message }, work.status || 400);
   }
-  const id = 'h' + Date.now().toString(36) + _randId(10);
-  const entry = { id, from_email: user.email, to_email: toEmail,
+  let id = 'h' + Date.now().toString(36) + _randId(10);
+  const entry = { id, ...(sendKey ? { key: sendKey } : {}), from_email: user.email, to_email: toEmail,
                   title: String(title).slice(0,300), context: String(context||'').slice(0,5000),
                   status: 'pending', at: Date.now(),
                   ...(work ? { item: { kind: work.kind, title: String((item && item.title) || title).slice(0,300) } } : {}) };
@@ -271,9 +286,18 @@ async function handoffCreate(request, env){
 
      Delivery first. A failure there means nothing was written anywhere and the
      error is true. */
+  let dupOf = null;
   await _withKind(env, 'handoff', toEmail, (theirs) => {
+    const was = _sameSend(theirs.incoming);
+    if(was){ dupOf = was.id; return; }
     theirs.incoming = (theirs.incoming || []).concat(entry).slice(-100);
   }, { incoming:[], sent:[] });
+  if(dupOf){
+    /* Another try of this same send landed first. Its work copy is the one
+       both sides open; the one written above for this try goes. */
+    if(work){ try { await DB.del(env, 'hoitem', id); } catch (e) { audit(env, 'handoff_dup_item_left', { by: user.email, id }); } }
+    return json({ ok:true, id: dupOf, recorded:true, duplicate:true });
+  }
 
   /* And the sender's own copy after, where a failure is survivable: the handoff
      HAS arrived, and the only thing missing is a line in the sender's history.
@@ -327,7 +351,12 @@ function _hoItemCheck(kind, data){
   if(kind === 'chat'){
     if(!Array.isArray(data.msgs) || !data.msgs.length) return { error:'bad_item', message:'That chat has no messages.' };
     clean = { msgs: data.msgs.slice(-400).filter(m => m && typeof m === 'object' && (m.r === 'u' || m.r === 'a'))
-      .map(m => ({ id: String(m.id || '').slice(0, 40), r: m.r, c: m.c, ...(m.d != null ? { d: m.d } : {}), ...(m.by ? { by: String(m.by).slice(0, 254) } : {}) })) };
+      .map(m => ({ id: String(m.id || '').slice(0, 40), r: m.r, c: m.c, ...(m.d != null ? { d: m.d } : {}), ...(m.by ? { by: String(m.by).slice(0, 254) } : {}),
+        /* Its sources travel with it (Build 21 audit AMV21-121), checked:
+           web addresses only, bounded in number and length. */
+        ...(Array.isArray(m.cites) ? (() => { const cs = m.cites.filter(c => c && typeof c === 'object' && /^https?:\/\//i.test(String(c.url || ''))).slice(0, 40)
+          .map(c => ({ url: String(c.url).slice(0, 2000), title: String(c.title || '').slice(0, 160), quote: String(c.quote || '').slice(0, 300), claim: String(c.claim || '').slice(0, 240) }));
+          return cs.length ? { cites: cs } : {}; })() : {}) })) };
     if(!clean.msgs.length) return { error:'bad_item', message:'That chat has no messages.' };
   } else {
     if(!data.state || typeof data.state !== 'object') return { error:'bad_item', message:'There was no work to hand over.' };

@@ -16,6 +16,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { ok, section, report, done } from '../lib/assert.mjs';
+import { withAuthOps } from '../lib/auth-object.mjs';
 
 const __dir = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dir, '..', '..');
@@ -111,6 +112,50 @@ ok(/'handoff:', 'hoitem:'/.test(src), 'it is in the backup', '');
 const erase = src.slice(src.indexOf('async function _eraseAccount'));
 ok(/DB\.get\(env, 'handoff', email\)[\s\S]{0,400}DB\.del\(env, 'hoitem', hid\)/.test(erase), 'erasure walks the person’s handoffs and deletes each shared item', '');
 ok(/records\.hoitem = items/.test(src), 'and the data export includes them', '');
+
+section('Send again after a lost answer is the same handoff, never a second (Build 21 audit AMV21-92)');
+{
+  asUser = 'carol@test.com';
+  const body = { title:'Quarterly numbers', to:'dan@test.com', key:'hk92retry0001', item:{ kind:'chat', title:'Numbers', data:CHAT } };
+  const first = await call(W.handoffCreate, body);
+  /* The answer to the first try never reached the page; it tries again. */
+  const again = await call(W.handoffCreate, body);
+  const inbox = (await W.DB.get(env, 'handoff', 'dan@test.com')).incoming.filter(e => e.title === 'Quarterly numbers');
+  ok(first.d.ok && again.d.ok && again.d.duplicate === true && again.d.id === first.d.id, 'the retry is told the handoff that arrived, by its id', { first: first.d, again: again.d });
+  ok(inbox.length === 1, 'dan has it once', inbox.length);
+  /* Two retries racing each other - against a store whose record lock is
+     real (a claim one holder at a time, as the lock object gives). */
+  {
+    const m2 = new Map(); let q = Promise.resolve();
+    const serial = (fn) => { const p = q.then(fn); q = p.catch(() => {}); return p; };
+    const slow = () => new Promise(r => setTimeout(r, 2));
+    const env2 = { AMV_KV: {
+        async get(k){ await slow(); return m2.has(k) ? m2.get(k) : null; }, async put(k, v){ await slow(); m2.set(k, v); },
+        async delete(k){ await slow(); m2.delete(k); },
+        async list({ prefix }){ return { keys:[...m2.keys()].filter(k => k.startsWith(prefix)).map(name => ({ name })), list_complete:true }; } },
+      AMV_COUNTER: withAuthOps({ idFromName: (n) => n, get: (n) => ({ fetch(_u, init){ return serial(async () => {
+        const b = JSON.parse(init.body);
+        if (b.op === 'claim') { if (m2.has('lk:' + n)) return new Response(JSON.stringify({ claimed:false })); m2.set('lk:' + n, 1); return new Response(JSON.stringify({ claimed:true, owner:'o' + Math.random() })); }
+        if (b.op === 'release') { m2.delete('lk:' + n); return new Response(JSON.stringify({ released:true })); }
+        return new Response(JSON.stringify({ allowed:true, value:0 }));
+      }); } }) }) };
+    const call2 = async (b) => { const r = await W.handoffCreate(new Request('https://api.amv.dev/x', { method:'POST', headers:{ 'Content-Type':'application/json' }, body: JSON.stringify(b) }), env2); return { status: r.status, d: await r.json() }; };
+    const race = { ...body, title:'Board pack', key:'hk92race00001' };
+    const [a, b] = await Promise.all([call2(race), call2(race)]);
+    const inbox2 = ((await W.DB.get(env2, 'handoff', 'dan@test.com')) || { incoming: [] }).incoming.filter(e => e.title === 'Board pack');
+    ok(a.d.ok && b.d.ok && a.d.id === b.d.id && inbox2.length === 1 && (a.d.duplicate || b.d.duplicate), 'two tries at once still make one handoff, and both are told its id', { a: a.d, b: b.d, n: inbox2.length });
+    const items = [];
+    for (const k of m2.keys()) { if (/hoitem/.test(k)) { const v = await W.DB.get(env2, 'hoitem', k.split(':').pop()).catch(() => null); if (v && v.title === 'Numbers') items.push(k); } }
+    ok(items.length === 1, 'and one copy of its work is kept', [...m2.keys()].filter(k => /hoitem/.test(k)));
+  }
+  /* A new send with a new key is a new handoff; the same key from somebody else is theirs. */
+  const other = await call(W.handoffCreate, { ...body, key:'hk92another01' });
+  asUser = 'erin@test.com';
+  const erin = await call(W.handoffCreate, { ...body, title:'Erin numbers' });
+  const inbox3 = (await W.DB.get(env, 'handoff', 'dan@test.com')).incoming;
+  ok(other.d.id !== first.d.id && !other.d.duplicate && erin.d.id !== first.d.id && !erin.d.duplicate && inbox3.filter(e => e.title === 'Quarterly numbers').length === 2,
+     'a different send is its own handoff, and another sender’s key is never matched to carol’s', { other: other.d, erin: erin.d });
+}
 
 report();
 done();

@@ -116,5 +116,41 @@ section('Every answer was distinguishable from every other');
      'three different things that happened are described three different ways', words);
 }
 
+section('A reply that does not say what happened is not "Sent" (Build 21 audit AMV21-65)');
+{
+  const bare = await approve({ ok: true });
+  ok(!bare.msgs.some(m => /^Sent$/i.test(m.m)) && bare.left === 1, 'a bare {ok:true} keeps the draft and does not say Sent', bare);
+  ok(bare.out && bare.out.ok === false && bare.out.code === 'unconfirmed', 'and reports itself unconfirmed', bare.out);
+  const pending = await approve({ ok: true, found: true, delivered: null });
+  ok(!pending.msgs.some(m => /^Sent$/i.test(m.m)) && pending.msgs.some(m => /not confirmed it was delivered/.test(m.m)), 'held and approved but not confirmed delivered: says exactly that', pending.msgs);
+  const sent = await approve({ ok: true, found: true, delivered: true });
+  ok(sent.msgs.some(m => /^Sent$/i.test(m.m)) && sent.left === 0, 'only a confirmed delivery says Sent', sent.msgs);
+}
+
+section('Reject changes the list only when the server did it (Build 21 audit AMV21-58)');
+{
+  const run = (mode) => page.evaluate(async (m) => {
+    AMV_API.base = 'https://backend.test'; AMV_API.token = 't';
+    const msgs = []; let action = null;
+    window.toast = (t, kind) => msgs.push({ m: String(t), kind });
+    window.toastAction = (t, label, fn) => { msgs.push({ m: String(t), kind: 'action' }); action = fn; };
+    const calls = [];
+    AMV_API.actApproval = async (id, act) => { calls.push(act); if (m[act] === 'fail') throw new Error('network down'); return { ok: true, found: true }; };
+    store('amv_cw_approvals', [{ id: 'r1', title: 'Weekly note', actionType: 'send', result: { type: 'email', body: 'hi' } }]);
+    const r = await cwReject('r1');
+    const afterReject = (load('amv_cw_approvals') || []).length;
+    if (action) await action();
+    return { r, msgs, calls, afterReject, afterReturn: (load('amv_cw_approvals') || []).length };
+  }, mode);
+  const fail = await run({ reject: 'fail' });
+  ok(fail.r === false && fail.afterReject === 1, 'a refused reject leaves the item where it was', fail);
+  ok(fail.msgs.some(m => m.kind === 'error' && /not removed/.test(m.m)) && !fail.msgs.some(m => /won.t be sent/.test(m.m)), 'and says it was not removed, never "it won\'t be sent"', fail.msgs);
+  const good = await run({});
+  ok(good.r === true && good.afterReject === 0 && good.msgs.some(m => /won.t be sent/.test(m.m)), 'a reject the server did removes it and says so', good.msgs);
+  ok(good.afterReturn === 1 && good.calls.join() === 'reject,restore', 'and Return brings it back once the server restored it', good);
+  const noReturn = await run({ restore: 'fail' });
+  ok(noReturn.afterReturn === 0 && noReturn.msgs.some(m => m.kind === 'error' && /could not be brought back/.test(m.m)), 'a refused Return leaves it removed and says so', noReturn.msgs);
+}
+
 ok(errors.length === 0, 'and none of it threw', errors);
 report(); done(app);

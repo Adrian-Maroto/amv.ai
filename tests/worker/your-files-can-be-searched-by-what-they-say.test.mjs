@@ -165,5 +165,47 @@ section('A long file is cut into passages on its paragraphs, bounded');
 }
 
 console.log = quiet;
+section('A result shows the part that matched, and where it is (AMV21-127)');
+{
+  /* One file, two passages about the rent. In the first, the word asked about
+     is past character 1,000; the second says it too. */
+  const filler = 'The landlord wrote about the flat and the rent for next year. '.repeat(17);
+  const p1 = filler + 'The deposit of 1,200 euros is returned within thirty days of the keys.';
+  const p2 = 'A separate note on the lease: '.padEnd(500, '.') + ' The deposit can be held back for damage.';
+  const body = p1 + '\n\n' + p2;
+  await req(env, '/v1/library/put', file('lease-terms.txt', body), ana);
+  const r = await req(env, '/v1/library/search', { query: 'rent deposit returned' }, ana);
+  const mine = (r.d.results || []).filter(x => x.name === 'lease-terms.txt');
+  ok(p1.indexOf('deposit') > 1000, 'the fixture puts the supporting words past character 1,000', p1.indexOf('deposit'));
+  ok(mine.length === 2 && new Set(mine.map(x => x.part)).size === 2, 'both passages of the file come back, each with its number in the file', mine.map(x => x.part));
+  const first = mine.find(x => x.full && x.full.startsWith('The landlord'));
+  ok(first && /deposit of 1,200 euros is returned/.test(first.passage), 'the excerpt of the long passage holds the words that matched, not just its opening', first && first.passage.slice(0, 120));
+  ok(first && first.at > 0 && first.full.slice(first.at, first.at + first.passage.length) === first.passage, 'and says where in the passage it starts, so the original can be opened at that point', first && first.at);
+  ok(mine.every(x => body.includes(x.full)), 'each result carries its whole original passage, word for word', mine.map(x => (x.full || '').length));
+  ok(mine.every(x => typeof x.rev === 'string' && x.rev.length > 0), 'and the version of the file it was read from', mine.map(x => x.rev));
+}
+
+section('A corrected file the same length as the old one is its own file, everywhere (AMV21-67)');
+{
+  /* The page samples characters for its signature, so two versions of the
+     same length with one change inside share it. The server must not. */
+  const v1 = 'The lease rent is 900 euros a month, due on the first day.';
+  const v2 = 'The lease rent is 950 euros a month, due on the first day.';
+  const sig = 'text|lease-v.txt|' + v1.length;
+  ok(v1.length === v2.length && v1 !== v2, 'two versions, the same length, one change inside');
+  const a = await req(env, '/v1/library/put', { sig, kind: 'text', name: 'lease-v.txt', size: v1.length, body: v1 }, ana);
+  const b = await req(env, '/v1/library/put', { sig, kind: 'text', name: 'lease-v.txt', size: v2.length, body: v2 }, ana);
+  ok(a.status === 200 && b.status === 200 && a.d.file.id !== b.d.file.id && !b.d.existed, 'the corrected version is kept as a new file, not matched to the old one', [a.d.file && a.d.file.id, b.d.file && b.d.file.id, b.d.existed]);
+  const ga = await req(env, '/v1/library/get?id=' + a.d.file.id, undefined, ana);
+  const gb = await req(env, '/v1/library/get?id=' + b.d.file.id, undefined, ana);
+  ok(ga.d.body === v1 && gb.d.body === v2, 'and each downloads as exactly its own text', [ga.d.body, gb.d.body]);
+  const again = await req(env, '/v1/library/put', { sig, kind: 'text', name: 'lease-v.txt', size: v2.length, body: v2 }, ana);
+  ok(again.d.existed === true && again.d.file.id === b.d.file.id, 'an identical upload still finds the one already kept', again.d);
+  const found = await req(env, '/v1/library/search', { query: 'lease rent euros' }, ana);
+  const hits = (found.d.results || []).filter(x => x.name === 'lease-v.txt');
+  const byId = Object.fromEntries(hits.map(h => [h.id, h.full]));
+  ok(byId[a.d.file.id] === v1 && byId[b.d.file.id] === v2, 'and a search cites each version with its own words, by its own id', hits.map(h => [h.id, h.full]));
+}
+
 report();
 done();

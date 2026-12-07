@@ -380,6 +380,9 @@ const AMV_CLIENT_TOOLS = new Set([
   /* An attached Word, Excel or PowerPoint file changed in place, in the
      browser, and offered back as the same file (office.js, amvOfficeEdit). */
   'office_edit',
+  /* The exact words of a long message the person sent, read back from what
+     the tab holds (05-ui-blocks.js, AMV21-44). Read-only. */
+  'long_source',
   /* Their file library searched for passages (project-search.js), in the
      browser, from what this device and their account already hold. */
   'library_search',
@@ -438,6 +441,63 @@ const TOOL_SCHEMA_MAX    = 4000;    // a schema, not a payload
    so the cost surface is the same. The app's own requests keep the name list,
    where a name AMV does not know means one of AMV's features is unwired. */
 const CALLER_TOOL_NAME = /^[A-Za-z0-9_-]{1,64}$/;
+/* A REVIEW IS A REVIEW (Build 21 audit AMV21-71). The coding rules said to
+   fix a flawed approach and the quality rules to deliver "the better
+   version", so somebody who asked only for a review could be handed a
+   rewrite - or, with a computer connected, a changed file. When the latest
+   request says it is review-only, that is decided HERE, at the service:
+   only tools that read are passed on, and the engine is told the request's
+   scope in the system text, which no client can drop. */
+const _REVIEW_READ_TOOLS = new Set(['web_search', 'web_fetch', 'read_file', 'list_dir', 'library_search',
+  'chat_search', 'chat_read', 'project_search', 'long_source', 'memory_list', 'crew_list', 'approvals_list', 'account_status', 'tool_search']);
+const REVIEW_ONLY_RULE = '\n\nSCOPE OF THIS REQUEST: the person asked for a review or explanation ONLY. Do not rewrite, implement, fix or produce a new version of their work, and do not change anything. Report what you found - each issue with where it is, why it matters and how sure you are - and suggest fixes in words. Offer to make the changes if they want them.';
+function _lastUserText(messages){
+  const list = Array.isArray(messages) ? messages : [];
+  for (let i = list.length - 1; i >= 0; i--) {
+    const m = list[i];
+    if (!m || m.role !== 'user') continue;
+    const c = m.content;
+    if (typeof c === 'string') return c;
+    if (Array.isArray(c)) { const t = c.filter(b => b && b.type === 'text').map(b => String(b.text || '')).join(' '); if (t.trim()) return t; }
+  }
+  return '';
+}
+/* Said in words, not guessed from a topic: a review verb AND a restriction
+   ("only", "don't change", "read-only"). "Don't change the API, add a
+   feature" has no review verb and is not caught. */
+function _reviewOnlyAsk(messages){
+  const t = _lastUserText(messages).toLowerCase().slice(0, 4000);
+  if (!t) return false;
+  if (/\bread[- ]only\b/.test(t)) return true;
+  if (/\b(just|only)\s+(review|explain|audit|check|assess|critique|look over|read through)\b/.test(t)) return true;
+  const verb = /\b(review|explain|audit|check|assess|critique|evaluate|look over|read through|feedback)\b/.test(t);
+  const hold = /\b(do not|don'?t|without|no)\s+(change|changing|modify|modifying|edit|editing|rewrite|rewriting|fix|fixing|touch|touching|implement|implementing|write|writing)\b/.test(t)
+            || /\b(review|audit|feedback)\s+only\b/.test(t);
+  if (verb && hold) return true;
+  /* The same rule in each language AMV is offered in: a review verb AND a
+     stated restriction, both required, so a topic alone never narrows a
+     turn. Substrings, not \b, which only knows ASCII letters. */
+  return _REVIEW_ONLY_WORDS.some(([v, h]) => v.test(t) && h.test(t));
+}
+const _REVIEW_ONLY_WORDS = [
+  /* es */ [/(revis|explic|audit|evalu|evalú|comprueb|critic|analiz)/, /(no (lo |la |los |las )?(cambies|modifiques|edites|reescribas|toques|arregles|corrijas|implementes)|sin (cambiar|modificar|editar|tocar|reescribir|corregir)|solo lectura)/],
+  /* fr */ [/(relis|relire|révis|revois|revoir|expliqu|audit|évalu|vérifi|critiqu|analys)/, /(ne (le |la |les |rien )?(change|modifie|touche|réécri|corrige|édite)|n'y touche|sans (rien )?(changer|modifier|toucher|réécrire|corriger)|lecture seule)/],
+  /* de */ [/(überprüf|prüf|erklär|review|begutacht|bewert|kritisier|durchseh|analysier)/, /(nicht (ändern|bearbeiten|umschreiben|anfassen|korrigieren|reparieren)|ohne (zu )?(ändern|bearbeiten|umschreiben|anzufassen|änderung)|ändere nichts|nichts ändern|keine änderungen|nur lesen|schreibgeschützt)/],
+  /* it */ [/(rivedi|revision|spiega|controlla|verific|valut|critica|analizz)/, /(non (cambiare|modificare|toccare|riscrivere|correggere)|senza (cambiare|modificare|toccare|riscrivere|correggere)|nessuna modifica|sola lettura)/],
+  /* pt */ [/(revis|expliq|explic|audit|avali|verifiq|critiq|analis)/, /(não (mude|altere|modifique|edite|reescreva|toque|corrija|mexa)|sem (mudar|alterar|modificar|editar|reescrever|mexer|corrigir)|nenhuma alteração|somente leitura|apenas leitura)/],
+  /* tr */ [/(incele|gözden geçir|açıkla|denetle|değerlendir|kontrol et|eleştir)/, /(değiştirme|düzenleme|dokunma|yeniden yazma|değiştirmeden|dokunmadan|düzenlemeden|salt okunur|değişiklik yapma)/],
+  /* ru */ [/(проверь|просмотри|объясни|оцени|проанализируй|ревью|аудит|покритикуй)/, /(не (меняй|изменяй|трогай|переписывай|исправляй|редактируй|правь)|ничего не (меняй|меняя|изменяй|трогай)|без изменени|только (для )?чтени)/],
+  /* ar */ [/(راجع|مراجعة|اشرح|قيّم|قيم|افحص|دقق|حلل)/, /(لا (تغير|تغيّر|تعدل|تعدّل|تلمس|تعيد كتابة|تصلح)|(دون|بدون) (تغيير|تعديل)|للقراءة فقط)/],
+  /* hi */ [/(समीक्षा|रिव्यू|समझाओ|समझाइए|समझाएं|जांच|जाँच|ऑडिट|मूल्यांकन)/, /(बदलना मत|मत बदल|न बदल|बदले बिना|बिना बदले|कोई बदलाव (मत|न)|संपादित मत|केवल पढ़|सिर्फ पढ़)/],
+  /* bn */ [/(পর্যালোচনা|রিভিউ|ব্যাখ্যা|যাচাই|মূল্যায়ন|অডিট)/, /(পরিবর্তন কর(ো|বেন|বে) না|বদলা(বে|বেন|স|ও) না|পরিবর্তন না করে|না বদলে|শুধু পড়)/],
+  /* ur */ [/(جائزہ|ریویو|وضاحت|سمجھاؤ|سمجھائیں|جانچ|آڈٹ)/, /(تبدیل (نہ|مت)|تبدیلی (نہ|مت)|بدلے بغیر|تبدیل کیے بغیر|نہ بدل|مت بدل|صرف پڑھ)/],
+  /* ta */ [/(மதிப்பாய்வு|ரிவ்யூ|விளக்க|சரிபார்|ஆய்வு)/, /(மாற்ற வேண்டாம்|மாற்றாமல்|திருத்த வேண்டாம்|தொட வேண்டாம்|படிக்க மட்டும்)/],
+  /* id */ [/(tinjau|jelaskan|periksa|audit|evaluasi|kritik)/, /(jangan (ubah|mengubah|diubah|edit|sentuh|tulis ulang|perbaiki|memperbaiki)|tanpa (mengubah|mengedit|menyentuh|diubah)|hanya baca|baca saja)/],
+  /* vi */ [/(xem xét|đánh giá|giải thích|kiểm tra|rà soát|phân tích)/, /(đừng (sửa|thay đổi|chỉnh|viết lại|đụng)|không (được )?(sửa|thay đổi|chỉnh sửa|viết lại)|chỉ đọc)/],
+  /* ja */ [/(レビュー|確認|説明|見て|チェック|評価|監査)/, /(変更しないで|変えないで|修正しないで|書き換えないで|触らないで|編集しないで|変更せず|変えずに|修正せず|読み取り専用)/],
+  /* ko */ [/(리뷰|검토|설명|확인|평가|감사)/, /(바꾸지 ?마|변경하지 ?마|수정하지 ?마|고치지 ?마|건드리지 ?마|다시 쓰지 ?마|바꾸지 ?말고|수정하지 ?말고|변경하지 ?말고|고치지 ?말고|읽기 전용)/],
+  /* zh */ [/(审查|审阅|审核|检查|解释|评估|评审|審查|審閱|檢查|解釋|評估)/, /(不要(修改|改动|更改|改|重写|动)|别(改|动|修改)|不(修改|改动|更改)|只读|唯读|唯讀|不需要修改|不用改)/],
+];
 function _safeTools(list, { callerTools = false } = {}) {
   const out = [];
   let total = 0;

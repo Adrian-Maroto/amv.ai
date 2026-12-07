@@ -122,7 +122,41 @@ async function _fileIndexRemove(env, email, files){
   catch (e) { audit(env, 'file_index_remove_failed', { email, n: ids.length }); return false; }
 }
 
-/* POST /v1/library/search { query } -> { results: [{ id, name, passage, score }] } */
+/* The window of a passage that holds the most of the query's words - the
+   whole passage when it fits, its start when no word appears literally (a
+   match by meaning). Cut at word boundaries. */
+function _fidxExcerpt(text, query, max){
+  text = String(text || ''); max = max || 600;
+  if (text.length <= max) return { text, at: 0 };
+  const low = text.toLowerCase();
+  const words = [...new Set(String(query || '').toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(w => w.length >= 3))].slice(0, 12);
+  const hits = [];
+  for (const w of words) { let i = low.indexOf(w); while (i !== -1 && hits.length < 400) { hits.push([i, w]); i = low.indexOf(w, i + w.length); } }
+  if (!hits.length) { let end = max; const sp = text.lastIndexOf(' ', end); if (sp > max * 0.7) end = sp; return { text: text.slice(0, end), at: 0 }; }
+  hits.sort((a, b) => a[0] - b[0]);
+  /* A word that appears once says more than one on every line: each counts
+     by how rare it is in this passage. */
+  const freq = {}; for (const [, w] of hits) freq[w] = (freq[w] || 0) + 1;
+  let bestFrom = hits[0][0], bestScore = -1, bestIn = [];
+  for (let k = 0; k < hits.length; k++) {
+    const from = hits[k][0], seen = new Set(), inside = [];
+    for (let j = k; j < hits.length && hits[j][0] + hits[j][1].length <= from + max; j++) { seen.add(hits[j][1]); inside.push(hits[j]); }
+    let score = 0; for (const w of seen) score += 1 / freq[w];
+    if (score > bestScore + 1e-9) { bestScore = score; bestFrom = from; bestIn = inside; }
+  }
+  /* Centred on the rarest words in that window, so they sit in the middle
+     of the excerpt rather than at its edge. */
+  const rarest = Math.min(...bestIn.map(h => freq[h[1]]));
+  const key = bestIn.filter(h => freq[h[1]] === rarest);
+  const mid = key.length ? (key[0][0] + key[key.length - 1][0] + key[key.length - 1][1].length) / 2 : bestFrom;
+  let start = Math.max(0, Math.min(Math.round(mid - max / 2), text.length - max));
+  if (start > 0) { const sp = text.indexOf(' ', start); if (sp !== -1 && sp - start < 40) start = sp + 1; }
+  let end = Math.min(text.length, start + max);
+  if (end < text.length) { const sp = text.lastIndexOf(' ', end); if (sp > end - 40) end = sp; }
+  return { text: text.slice(start, end), at: start };
+}
+
+/* POST /v1/library/search { query } -> { results: [{ id, name, passage, part, at, full, rev, score }] } */
 async function libSearch(request, env){
   if (!libConfigured(env)) return _libOff();
   const { user, res } = await _libUser(request, env, false); if (res) return res;
@@ -151,7 +185,16 @@ async function libSearch(request, env){
       const f = live.get(String(md.f || ''));
       if (!f || seen.has(f.id + ':' + md.i)) continue;
       seen.add(f.id + ':' + md.i);
-      results.push({ id: f.id, name: f.name, passage: String(md.t || '').slice(0, 600), score: Math.round((+mt.score || 0) * 1000) / 1000 });
+      /* THE PART THAT MATCHED, AND WHERE (Build 21 audit AMV21-127). This
+         sent the first 600 characters of the passage, so a term further in
+         was cut off and the reader found the file but not the reason. The
+         excerpt is now the window holding the most of what was asked, with
+         its offset, the passage's number in the file and the whole passage,
+         so the original can be opened and checked. */
+      const full = String(md.t || '');
+      const ex = _fidxExcerpt(full, query, 600);
+      results.push({ id: f.id, name: f.name, passage: ex.text, part: Number.isFinite(+md.i) ? +md.i : null, at: ex.at, full,
+        rev: String(f.sig || f.updated || ''), score: Math.round((+mt.score || 0) * 1000) / 1000 });
       if (results.length >= FIDX_TOP) break;
     }
     return json({ ok: true, results });

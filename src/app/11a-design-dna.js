@@ -74,10 +74,59 @@ async function openDNA(){
   return window._openDNANow();
 }
 
+/* TEXT THAT CAN BE READ (Build 21 audit AMV21-132). One brand color was
+   assigned to text, background and surface alike - 1:1 contrast - and the
+   generation prompt then told the model, under strict colors, to use exactly
+   that. A palette whose text does not stand out from its background (WCAG AA,
+   4.5:1) gets a readable neutral for whichever of the two is not the brand's,
+   here and when a palette is applied (dna-editor.js applyPalette). */
+const DNA_NEUTRAL = { dark: { background:'#0f1115', surface:'#181b21', text:'#f3f4f6', muted:'#9aa1ab' },
+                      light:{ background:'#ffffff', surface:'#f4f5f7', text:'#14171c', muted:'#5f6670' } };
+function _dnaLum(hex){
+  const h=String(hex||'').replace('#','');
+  if(!/^[0-9a-fA-F]{6}$/.test(h)) return null;
+  const a=[0,2,4].map(i=>parseInt(h.slice(i,i+2),16)/255).map(v=>v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4));
+  return .2126*a[0]+.7152*a[1]+.0722*a[2];
+}
+function _dnaContrast(a,b){ const x=_dnaLum(a), y=_dnaLum(b); if(x==null||y==null) return 21; return (Math.max(x,y)+.05)/(Math.min(x,y)+.05); }
+function _dnaReadable(colors, theme){
+  const list=(colors||[]).map(c=>Object.assign({}, c));
+  const get=r=>list.find(c=>c.role===r);
+  const n=DNA_NEUTRAL[theme==='light'?'light':'dark'];
+  const bg=get('background'), tx=get('text');
+  if(bg && tx && _dnaContrast(bg.hex, tx.hex) < 4.5){
+    /* Keep the brand's background if it can carry the neutral text; else both neutral. */
+    if(_dnaContrast(bg.hex, n.text) >= 4.5) tx.hex=n.text;
+    else if(_dnaContrast(bg.hex, DNA_NEUTRAL[theme==='light'?'dark':'light'].text) >= 4.5) tx.hex=DNA_NEUTRAL[theme==='light'?'dark':'light'].text;
+    else { bg.hex=n.background; tx.hex=n.text; const sf=get('surface'); if(sf) sf.hex=n.surface; }
+    tx._adjusted=true;
+  }
+  return list;
+}
+try{ window._dnaReadable=_dnaReadable; window._dnaContrast=_dnaContrast; }catch(e){}
+
+/* EVERY CREATIVE CONTROL ON THE SCREEN REACHES THE REQUEST (Build 21 audit
+   AMV21-131). Predictability, Experimentation and Allow experiments - and,
+   the same way, Geometric vs organic, Noise and Image realism - were saved
+   and shown but never written into this block, so moving them changed
+   nothing a design was made from. Each now says what it means. */
+function _dnaN(v){ const n=+v; return Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : 50; }
+function _dnaLatitude(d){
+  const p=_dnaN(d.predictability), e=_dnaN(d.experimentation);
+  const how = d.allowExperiments
+    ? (e >= 60 ? 'try at least one unconventional idea (layout, interaction or visual treatment) and keep it usable'
+       : e <= 30 ? 'experiments are allowed but keep them small and secondary'
+       : 'one measured experiment is welcome where it serves the content')
+    : 'experiments are OFF: use proven, conventional patterns only - no novel layouts, interactions or visual tricks';
+  return "CREATIVE LATITUDE - predictability "+p+"/100 ("+(p >= 65 ? 'familiar, expected patterns' : p <= 35 ? 'surprising, less expected choices' : 'a balance of familiar and fresh')+"), experimentation "+e+"/100; "+how+".";
+}
+try{ window._dnaLatitude=_dnaLatitude; }catch(e){}
+
 /* ---- Serialize DNA into a generation directive ---- */
 function dnaPromptBlock(){
   const d=_DNA;
-  const cols=d.colors.map(c=>c.role+': '+c.hex).join(', ');
+  const _cols=_dnaReadable(d.colors, d.theme);
+  const cols=_cols.map(c=>c.role+': '+c.hex+(c._adjusted?' (chosen for readable contrast)':'')).join(', ');
   const persona=Object.entries(d.personality).filter(([k,v])=>v>=65||v<=25).map(([k,v])=>k+' '+v).join(', ');
   const psych=Object.entries(d.psychology).filter(([k,v])=>v>=65).map(([k])=>k).join(', ');
   const fx=[d.glassmorphism&&'glassmorphism',d.brutalism&&'brutalism',d.grain&&'film grain'].filter(Boolean).join(', ')||'none';
@@ -90,24 +139,39 @@ d.audience?("Audience: "+d.audience):"",
 "COLORS - "+cols+". Saturation "+d.saturation+"/100, contrast "+d.contrast+"/100, "+d.temperature+" temperature.",
 "TYPOGRAPHY - Headings: "+d.headingFont+" "+d.headingWeight+"; Body: "+d.bodyFont+"; scale "+d.fontScale+", "+d.lineHeight+" line-height, "+d.letterSpacing+" tracking. Load via Google Fonts.",
 "LAYOUT - max-width "+d.maxWidth+", "+d.whitespace+" whitespace, "+d.density+" density, "+d.navigation+" nav, "+d.hero+" hero, "+d.sections+" section pattern.",
-"SHAPE - "+d.borderRadius+" radius, "+d.borderWidth+" borders, "+d.shadowStyle+" shadows (depth "+d.shadowDepth+"/100).",
-"EFFECTS - background "+d.bgStyle+"; surface effects: "+fx+"; glow "+d.glow+"/100.",
-"COMPONENTS - "+d.buttonStyle+" buttons, "+d.cardStyle+" cards, "+d.formStyle+" forms, "+d.iconStyle+" icons. Imagery: "+d.imageStyle+".",
+"SHAPE - "+d.borderRadius+" radius, "+d.borderWidth+" borders, "+d.shadowStyle+" shadows (depth "+d.shadowDepth+"/100); forms "+_dnaN(d.geometricness)+"/100 geometric (0 organic and flowing, 100 strictly geometric).",
+"EFFECTS - background "+d.bgStyle+"; surface effects: "+fx+"; glow "+d.glow+"/100; noise texture "+_dnaN(d.noise)+"/100 (0 none).",
+"COMPONENTS - "+d.buttonStyle+" buttons, "+d.cardStyle+" cards, "+d.formStyle+" forms, "+d.iconStyle+" icons. Imagery: "+d.imageStyle+", realism "+_dnaN(d.imageRealism)+"/100 (0 illustrated or abstract, 100 photographic).",
 "MOTION - "+d.motionLevel+" level, "+d.motionStyle+" feel, "+d.easing+" easing.",
 persona?("PERSONALITY - "+persona+"."):"",
 psych?("EVOKE - "+psych+"."):"",
 "VOICE - "+d.tone+" tone, "+d.emojiUsage+" emoji. Creativity "+d.creativity+"/100, originality "+d.originality+"/100.",
+_dnaLatitude(d),
 lock?("CONSTRAINTS - "+lock+"."):"",
 "Output must look like a top-tier agency built it. Never generic. Perfect consistency across the whole design.",
 "=== END DESIGN DNA ==="
 ].filter(Boolean).join("\n");
 }
 window.openDNA=openDNA;
+/* ONLY WHEN SOMETHING VISUAL IS ASKED FOR (Build 21 audit AMV21-123). This
+   matched any message with "page", "create a", "make me", "form", "card" or
+   "design" in it - "Summarize page 2 of the reading", "Make me a practice
+   test", "Create a list of key dates" - and each gained a long website style
+   guide in its system prompt. Now a word that can only mean an interface is
+   enough on its own; a word that can mean either (a site, an app, a
+   dashboard, a logo) counts only after a word that makes something. */
+const _DNA_ONLY_VISUAL = /\b(html|css|tailwind|stylesheet|ui|ux|user interface|front[- ]?end|mock-?up|wireframe|landing ?page|home ?page|web ?page|navbar|nav bar|hero section|ui component|design system)\b/i;
+const _DNA_MAKE_VISUAL = /\b(build|make|create|design|redesign|restyle|style|code|prototype|mock up|generate|draw up)\b(?:\W+[\w'-]+){0,6}?\W+(website|web ?site|site|web ?app|app|dashboard|portfolio|component|button|layout|screen|logo|poster|flyer|banner|page design|interface|theme|3d scene)s?\b/i;
+function _dnaVisualAsk(t){
+  t = String(t || '');
+  return _DNA_ONLY_VISUAL.test(t) || _DNA_MAKE_VISUAL.test(t);
+}
+try{ window._dnaVisualAsk = _dnaVisualAsk; }catch(e){}
 function _dnaShouldApply(msgs){
   try{
     const last=[...msgs].reverse().find(m=>m.r==='u');
     const t=last?(typeof last.c==='string'?last.c:(last.d||'')):'';
-    return /\b(website|web ?app|landing|page|site|ui|interface|html|css|design|component|button|form|card|dashboard|portfolio|hero|layout|build me|make me|create a|3d|mockup|frontend)\b/i.test(t);
+    return _dnaVisualAsk(t);
   }catch(e){ return false; }
 }
 window._dnaShouldApply=_dnaShouldApply;

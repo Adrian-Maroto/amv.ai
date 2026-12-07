@@ -148,6 +148,20 @@ function _readinessReport(env, seen) {
         ? 'A ROTATION IS IN PROGRESS. CONNECT_KEY_PREV is set, so records sealed under the previous key can still be read; each one re-seals under the current key the next time it is used. Remove CONNECT_KEY_PREV once every connection has been used, and check the audit log for conn_resealed before you do.'
         : 'Nothing to do - no rotation is in progress. To rotate: put the new value in CONNECT_KEY and the old one in CONNECT_KEY_PREV, leave it a while, then remove CONNECT_KEY_PREV. Rotating without it makes every stored connection unreadable and every customer reconnect every account.',
       how: 'Only during a rotation: ' + put('CONNECT_KEY_PREV') },
+    /* The queue's own key and its rotation (Build 21 audit AMV21-11). A queue
+       message names its account by a sealed reference; without a key of its
+       own the queue uses JWT_SECRET, and a rotation with no previous value
+       kept strands every message already queued. */
+    { id: 'queueKey', name: 'Background queue (its own key)', blocking: false,
+      on: _has(env, 'AMV_QUEUE_KEY'),
+      turnsOn: 'Gives queued background work a key of its own for the sealed account reference in each message, so rotating the sign-in secret does not touch the queue. Without it the queue uses JWT_SECRET, which works - but then rotating JWT_SECRET needs JWT_SECRET_PREV kept for a day.',
+      how: put('AMV_QUEUE_KEY') },
+    { id: 'queueKeyPrev', name: 'Background queue (key rotation)', blocking: false,
+      on: !_has(env, 'AMV_QUEUE_KEY_PREV') && !_has(env, 'JWT_SECRET_PREV'),
+      turnsOn: (_has(env, 'AMV_QUEUE_KEY_PREV') || _has(env, 'JWT_SECRET_PREV'))
+        ? 'A ROTATION IS IN PROGRESS. A previous queue key is set, so messages sealed before the change still reach their account. New messages use the current key; remove the previous value after a day, once the queue has drained.'
+        : 'Nothing to do - no rotation is in progress. To rotate the queue key (AMV_QUEUE_KEY, or JWT_SECRET when the queue has no key of its own): put the old value in AMV_QUEUE_KEY_PREV or JWT_SECRET_PREV, leave it a day, then remove it. A message no key opens is reported as queue.unreadable_ref.',
+      how: 'Only during a rotation: ' + put('AMV_QUEUE_KEY_PREV') + ' or ' + put('JWT_SECRET_PREV') },
     /* The same state for the key that seals mailbox passwords, school and
        Telegram tokens and calendar links (Build 18 audit B18-029). */
     { id: 'mailCredKeyPrev', name: 'Stored credentials (key rotation)', blocking: false,
@@ -518,7 +532,7 @@ function _readinessReport(env, seen) {
     support: 'Reaching people', alerts: 'Reaching people', auditHook: 'Reaching people',
     googleAuth: 'Signing in', captcha: 'Signing in', pepper: 'Signing in', pepperPrev: 'Signing in', apiOrigin: 'Signing in',
     connectKey: 'Connected accounts', connectKeyPrev: 'Connected accounts', mailCredKeyPrev: 'Connected accounts',
-    connectGoogle: 'Connected accounts', googlePicker: 'Connected accounts', cloudComputer: 'Core', cloudLibrary: 'Core', jobQueue: 'Core', opsPerRun: 'Core', nightlyBackup: 'Core', backupSign: 'Core', auditIdKey: 'Core', inviteOnly: 'Core', controlPlane: 'Core', pgShadow: 'Core', pgRead: 'Core', partnerCap: 'Core', meaning: 'Core', fileIndex: 'Core', connectMicrosoft: 'Connected accounts',
+    connectGoogle: 'Connected accounts', googlePicker: 'Connected accounts', cloudComputer: 'Core', cloudLibrary: 'Core', jobQueue: 'Core', queueKey: 'Core', queueKeyPrev: 'Core', opsPerRun: 'Core', nightlyBackup: 'Core', backupSign: 'Core', auditIdKey: 'Core', inviteOnly: 'Core', controlPlane: 'Core', pgShadow: 'Core', pgRead: 'Core', partnerCap: 'Core', meaning: 'Core', fileIndex: 'Core', connectMicrosoft: 'Connected accounts',
     connectGithub: 'Connected accounts', mailCredKey: 'Connected accounts',
     connect_slack: 'Connected accounts', connect_discord: 'Connected accounts', connect_spotify: 'Connected accounts', connect_dropbox: 'Connected accounts', connect_hubspot: 'Connected accounts', connect_asana: 'Connected accounts', connect_zoom: 'Connected accounts', connect_box: 'Connected accounts', connect_strava: 'Connected accounts', connect_reddit: 'Connected accounts', connect_pinterest: 'Connected accounts', connect_calendly: 'Connected accounts',
     finance: 'Connected accounts',
@@ -808,6 +822,9 @@ async function healthReady(request, env) {
   let synth = { state: 'unknown' };
   try { synth = await _synthProved(env, now); } catch (e) { synth = { state: 'unknown', why: 'could not be read' }; }
   const body = {
+    /* The report's version: the release script holds a candidate to exactly
+       this shape (scripts/canary-deploy.mjs readReport, AMV21-08). */
+    schema: 1,
     ready, ts: now, checks,
     capabilities: {
       model: _has(env, 'AMV_MODEL_KEY'),

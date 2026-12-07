@@ -477,6 +477,7 @@ function _completeIntroLogin(acct){
   try{ _loadSessions(); }catch(e){}
   try{ S.memory = load('amv_memory') || []; }catch(e){ S.memory=[]; }
   accCk();
+  try{ _signoutPendingShow(); }catch(e){}
   const ck=document.getElementById('ck'); if(ck)ck.remove();
   const uc=loadUserConvs(acct.email);
   if(uc&&uc.length){S.convs=uc;S.cur=_openingChatId(S.convs);}

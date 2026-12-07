@@ -178,6 +178,14 @@ section('A request the engine declines says so, instead of "(no response)"');
   ok(/can’t help with that request/.test(r.m.err || '') && r.m.c !== '(no response)', 'it says AMV can’t help', r.m);
 }
 
+section('A turn that ends with nothing written is a failure with Retry, not an answer (found with AMV21-56)');
+{
+  nextTurns = [ended('', 'end_turn')];
+  await say('Tell me something.');
+  const r = await last();
+  ok(/finished without writing an answer/.test(r.m.err || '') && r.m.c !== '(no response)', 'it says the engine wrote nothing, and saves no "(no response)" as an answer', r.m);
+}
+
 section('A turn the engine paused partway says so, with Continue');
 {
   nextTurns = [ended('I searched three sources so far and', 'pause_turn')];

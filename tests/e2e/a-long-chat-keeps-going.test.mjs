@@ -105,18 +105,25 @@ section('It is not re-summarised from scratch every time');
     await _ctxPrepare(conv, conv.msgs.length);
     const afterNoChange = window.__summaries.length;
     /* Now push it well past the boundary again. */
+    const coveredBefore = conv.compact.upto;
     for (let i = 0; i < 30; i++) conv.msgs.push({ r: i % 2 ? 'a' : 'u', c: 'more '.repeat(2000) });
     await _ctxPrepare(conv, conv.msgs.length);
-    return { first, afterNoChange, afterGrowth: window.__summaries.length,
-             carried: /BRIEF v1/.test(window.__summaries[window.__summaries.length - 1] || '') };
+    const newly = window.__summaries.slice(first);
+    /* Build 21 audit AMV21-102: the newly dropped span is read in full, in
+       parts of a bounded size - not cut to its last 60,000 characters. */
+    const spanChars = conv.msgs.slice(coveredBefore, conv.compact.upto).map(m => (m.r === 'u' ? 'User: ' : 'AMV: ') + m.c + '\n').join('').length;
+    return { first, afterNoChange, newly: newly.length, parts: Math.ceil(spanChars / 100000),
+             carried: /BRIEF v1/.test(newly[0] || ''),
+             read: newly.map(p => p.slice(p.indexOf('Turns to fold in:\n\n') + 'Turns to fold in:\n\n'.length).length).reduce((a, b) => a + b, 0), spanChars };
   });
   ok(r.first === 1, 'the first crossing costs one call', r.first);
   ok(r.afterNoChange === 1,
      'sending again with nothing newly dropped costs nothing', r.afterNoChange);
-  ok(r.afterGrowth === 2, 'and growing past it again costs one more', r.afterGrowth);
+  ok(r.newly === r.parts && r.newly >= 1, 'growing past it again reads only the newly dropped turns, once each, in as many bounded parts as they need', r);
   ok(r.carried,
-     'the second call is handed the first brief, so it never re-reads what is already covered',
+     'the first new part is handed the existing brief',
      r.carried);
+  ok(r.read === r.spanChars, 'exactly the newly dropped span is read - nothing already covered, nothing skipped', { read: r.read, span: r.spanChars });
 }
 
 section('With no engine it says so, rather than dropping turns in silence');

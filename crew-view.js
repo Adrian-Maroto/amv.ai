@@ -385,8 +385,10 @@ function _mcStandingHTML(){
    record to drift from the first. */
 const MC_ACT_SHOWN = 12;
 const _MC_OUTCOME = {
-  emailed:   ['sent',      'Emailed to you'],
-  'in-app':  ['done',      'Waiting in AMV'],
+  /* Delivery to the OWNER, said as that (Build 21 audit AMV21-84): the
+     report was emailed to you, or is waiting for you here. */
+  emailed:   ['sent',      'Report emailed to you'],
+  'in-app':  ['done',      'Report waiting in AMV'],
   waiting:   ['wait',      'Waiting for your approval'],
   suggested: ['idle',      'Not run - suggest only'],
   failed:    ['err',       'Did not complete'],
@@ -396,6 +398,19 @@ const _MC_OUTCOME = {
   needs_access: ['need',   'Needs your permission'],
 };
 
+/* ONE READING OF A RUN'S OUTCOME, FOR BOTH VIEWS (Build 21 audit AMV21-82).
+   An outcome this page does not know fell through to "Completed" in the
+   history and "Done" in Running now, so a new server state read as success.
+   Known outcomes are named; an unknown one is "Outcome unconfirmed" with its
+   reference, never success. */
+function _mcOutcomeOf(r){
+  const k = String((r && r.outcome) || '');
+  if(_MC_OUTCOME[k]) return { key: k, cls: _MC_OUTCOME[k][0], label: T(_MC_OUTCOME[k][1]) };
+  if(r && r.kind === 'failed') return { key: 'failed', cls: 'err', label: T(_MC_OUTCOME.failed[1]) };
+  if(r && r.kind === 'done' && !k) return { key: 'in-app', cls: 'done', label: T(_MC_OUTCOME['in-app'][1]) };
+  return { key: 'unknown', cls: 'unk', label: T('Outcome unconfirmed') + ' · ' + T('ref {0}').replace('{0}', String((r && r.id) || k || '?').slice(0, 24)) };
+}
+try{ window._mcOutcomeOf = _mcOutcomeOf; }catch(e){}
 function _mcNeeds(r){
   const list = Array.isArray(r && r.needs) ? r.needs : [];
   if(!list.length) return '';
@@ -417,12 +432,18 @@ function _mcAgo(ts){
   const days = Math.round(m/1440);
   return days === 1 ? 'yesterday' : days + ' days ago';
 }
+/* A COST NOBODY REPORTED IS NOT ZERO (Build 21 audit AMV21-83). Missing and
+   free printed the same word, and the total counted missing as nothing.
+   Missing reads as not reported yet; a confirmed zero as no charge. */
+function _mcCostKnown(n){ return n !== null && n !== undefined && n !== '' && isFinite(Number(n)); }
 function _mcMoney(n){
-  const v = Number(n)||0;
-  if(v <= 0) return 'nothing';
-  if(v < 0.01) return 'under a cent';
+  if(!_mcCostKnown(n)) return T('cost not reported yet');
+  const v = Number(n);
+  if(v <= 0) return T('no charge');
+  if(v < 0.01) return T('under a cent');
   return '$' + v.toFixed(2);
 }
+try{ window._mcMoney = _mcMoney; }catch(e){}
 /* ── A LETTER YOU CAN ACTUALLY SEND ────────────────────────────────────────
    The end of option (a), and the reason it is worth anything.
 
@@ -488,8 +509,13 @@ try{ window.mcCopyDraft = mcCopyDraft; }catch(e){}
 
 function _mcActivityHTML(){
   const all = (typeof _AUTO_RESULTS!=='undefined' && Array.isArray(_AUTO_RESULTS)) ? _AUTO_RESULTS : [];
-  const rows = all.slice().sort((a,b)=>(b.at||0)-(a.at||0)).slice(0, MC_ACT_SHOWN);
-  const spent = all.reduce((t,r)=>t + (Number(r.costUSD)||0), 0);
+  /* EVERY RUN THE TOTAL COUNTS CAN BE OPENED (Build 21 audit AMV21-85). It
+     drew the newest twelve and totalled all of them, with no way to the
+     rest. The newest stay first; "Show all" draws the others, and the total
+     says how many runs it covers. */
+  const rows = all.slice().sort((a,b)=>(b.at||0)-(a.at||0)).slice(0, (typeof S !== 'undefined' && S._mcActAll) ? all.length : MC_ACT_SHOWN);
+  const spent = all.reduce((t,r)=>t + (_mcCostKnown(r.costUSD) ? Number(r.costUSD) : 0), 0);
+  const uncosted = all.filter(r => !_mcCostKnown(r.costUSD)).length;
 
   if(!rows.length){
     /* An empty timeline and a timeline that could not be loaded are different
@@ -507,14 +533,14 @@ function _mcActivityHTML(){
   return `<section id="mc-activity" class="mc-sec">
     <div class="sec-head">
       <h3>What AMV did on its own</h3>
-      <span class="sec-sub">Every unattended run, what it cost, and what happened to it. Nothing here was sent, bought or posted - background work can only produce text.</span>
+      <span class="sec-sub">${escH(T('Every unattended run, what it cost, and where its report went.'))}</span>
     </div>
     <div class="mc-act">${rows.map(r=>{
-      const o = _MC_OUTCOME[String(r.outcome||'')] || (r.kind==='failed' ? _MC_OUTCOME.failed : ['done','Completed']);
+      const oc = _mcOutcomeOf(r), o = [oc.cls, oc.label];
       return `<div class="mc-act-row ${o[0]}">
         <span class="mc-act-when">${escH(_mcAgo(r.at))}</span>
         <span class="mc-act-b">
-          <span class="mc-act-t">${escH(String(r.detail||'Background job').slice(0,120))}</span>
+          ${r.id ? `<button type="button" class="mc-act-t mc-act-open" data-dact="crewOpenRun" data-darg="${escH(String(r.id))}">${escH(String(r.detail||'Background job').slice(0,120))}</button>` : `<span class="mc-act-t">${escH(String(r.detail||'Background job').slice(0,120))}</span>`}
           <span class="mc-act-m">
             <span class="mc-act-st">${escH(o[1])}</span>
             <span class="mc-act-sep">·</span>${escH(_mcMoney(r.costUSD))}
@@ -526,12 +552,19 @@ function _mcActivityHTML(){
       </div>`;
     }).join('')}</div>
     <div class="mc-act-foot">
-      ${all.length > rows.length ? 'Showing the last ' + rows.length + ' of ' + all.length + ' runs. ' : ''}
-      Total spent on background work in this record: <b>${escH(_mcMoney(spent))}</b>.
+      ${all.length > rows.length ? escH(T('Showing the newest {0} of {1} runs.').replace('{0}', rows.length).replace('{1}', all.length)) + ' <button class="mc-sec-link" type="button" data-dact="mcActAll">' + escH(T('Show all {0}').replace('{0}', all.length)) + '</button> ' : ''}
+      ${all.length > 1 ? escH(T('Across all {0} runs:').replace('{0}', all.length)) + ' ' : ''}
+      ${uncosted
+        ? escH(T('Spent on background work in this record: at least {0} - {1} not reported yet.').replace('{0}', spent > 0 ? _mcMoney(spent) : '$0.00').replace('{1}', uncosted === 1 ? T('1 run') : T('{0} runs').replace('{0}', uncosted)))
+        : escH(T('Total spent on background work in this record:')) + ' <b>' + escH(_mcMoney(spent)) + '</b>.'}
     </div>
   </section>`;
 }
 
+function mcActAll(){
+  try{ S._mcActAll = true; const sec = document.getElementById('mc-activity'); if(sec){ const tmp = document.createElement('div'); tmp.innerHTML = _mcActivityHTML(); const n = tmp.firstElementChild; if(n) sec.replaceWith(n); } }catch(e){ console.warn('[AMV] could not show every run', e); }
+}
+try{ window.mcActAll = mcActAll; }catch(e){}
 async function mcSaveStanding(){
   const box = $('mc-standing-box'), btn = $('mc-standing-save');
   if(!box) return;
@@ -946,7 +979,7 @@ function _mcServerSchedRow(x){
     : x.done ? ('Ran once' + (x.doneAt ? ', ' + _dayLabel(x.doneAt) : '') + ' · finished')
     : x.repeat === 'once' ? ('Runs once' + (x.next ? ', ' + _onceWhen(x.next) + ' (' + _mcWhen(x.next) + ')' : ''))
     : paused ? 'Paused' : ('Runs ' + every + (x.next ? ' · next ' + _mcWhen(x.next) : '')));
-  return `<div class="mc-sched-row${paused?' paused':''}">
+  return `<div class="mc-sched-row${paused?' paused':''}" data-auto-id="${escH(String(x.id||''))}">
     <div class="mc-sched-b">
       <div class="mc-sched-goal">${escH((()=>{ try{ const j = _cwJobs().find(m => m && m.autoId === x.id); if(j && j.title) return j.title; }catch(e){} return String(x.detail||'Background job').slice(0,180); })())}</div>
       <div class="mc-sched-meta">${x.agent && _mcAgentName(x.agent) ? escH(T('Agent: {0}').replace('{0}', _mcAgentName(x.agent))) + ' · ' : ''}${escH(when)} · Runs on AMV's servers, whether or not this is open</div>
@@ -1648,6 +1681,12 @@ function _cjCountryBtnHTML(){
 function _cjNoteText(){
   try{
     const cc = _cwCountryGuess(), row = _cwCountryRow(cc);
+    /* The country's own catalogue (Build 21 audit AMV21-20, 21): a file that
+       could not load is said, and is asked for again the next time Crew
+       draws; a country AMV has no file for is said as that. */
+    const why = (cc && _cjTried[cc] && window.ccLoadFailure) ? window.ccLoadFailure(cc) : null;
+    if(row && why === 'unavailable'){ delete _cjAsked[cc]; return _cwSayPlace('The jobs written for {country} could not load just now - everything else is below. Open Crew again to retry.', row[1]); }
+    if(row && why === 'missing') return _cwSayPlace('AMV does not have a list of jobs written for {country} yet - everything else is below, and you can type any job in the box.', row[1]);
     if(!row || _cwLocalState[cc] !== 'offline' || !(window.AMV_API && AMV_API.live)) return '';
     return _cwSayPlace('The jobs written for {country} are on AMV’s servers, which cannot be reached right now - everything else is below.', row[1]);
   }catch(e){ return ''; }
@@ -1710,13 +1749,18 @@ function _crewNowHTML(){
   const rows = [];
   st.active.forEach(t => rows.push({ k: t.status === 'running' ? 'run' : 'wait', t: t.title || t.type || T('Task'),
     s: t.status === 'running' ? T('Running') : T('Queued'), p: t.status === 'running' ? (+t.progress || 0) : null }));
+  /* DUE IS NOT STARTED (Build 21 audit AMV21-81). A job due within the
+     minute was drawn as running, with "Starting", though nothing had picked
+     it up - the schedule was the only evidence. It is listed as due, in the
+     waiting style, until a run is actually reported (the results below). */
   st.server.filter(x => live(x) && !x.waiting && x.next && x.next <= now + 60e3)
-    .forEach(x => rows.push({ k: 'run', t: goal(x), s: T('Starting - AMV’s servers pick it up within a minute'), p: 0 }));
-  const OUT = { emailed: ['done', 'Done · sent to your email'], 'in-app': ['done', 'Done'], waiting: ['wait', 'Ready for your approval'],
+    .forEach(x => rows.push({ id: x.id, k: 'wait', t: goal(x), s: T('Due {0} · not started yet').replace('{0}', _crewAgo(x.next, true)) }));
+  const OUT = { emailed: ['done', 'Report emailed to you'], 'in-app': ['done', 'Report waiting in AMV'], waiting: ['wait', 'Ready for your approval'],
     failed: ['fail', 'Failed'], needs_access: ['fail', 'Needs a connection'], suggested: ['done', 'Suggestion ready'] };
   res.filter(r => r && +r.at > now - 864e5).sort((a, b) => b.at - a.at).slice(0, 3).forEach(r => {
-    const o = OUT[r.outcome] || (r.kind === 'failed' ? OUT.failed : OUT['in-app']);
-    rows.push({ k: o[0], t: r.detail || goal(st.server.find(x => x.id === r.autoId)), s: T(o[1]) + ' · ' + _crewAgo(r.at) });
+    const oc = _mcOutcomeOf(r);
+    const o = OUT[oc.key] || ['wait', oc.label];
+    rows.push({ k: o[0], t: r.detail || goal(st.server.find(x => x.id === r.autoId)), s: (OUT[oc.key] ? T(o[1]) : oc.label) + ' · ' + _crewAgo(r.at) });
   });
   /* EVERY JOB THAT IS SWITCHED ON, WITH WHEN IT RUNS (Nov 22). The owner:
      "they see it at their Crew as running - every day, or every morning at
@@ -1737,7 +1781,7 @@ function _crewNowHTML(){
   st.server.filter(x => live(x) && !shownIds.has(x.id)).sort((a, b) => (a.next || 9e15) - (b.next || 9e15)).slice(0, 8).forEach(x => {
     const w = schedOf(x);
     const nx = x.next && x.next > now ? T('next {0}').replace('{0}', _crewAgo(x.next, true)) : '';
-    rows.push({ k: x.waiting ? 'wait' : 'on', t: w.title, s: [w.when, x.waiting ? T('Ready for your approval') : nx].filter(Boolean).join(' \u00b7 ') });
+    rows.push({ id: x.id, k: x.waiting ? 'wait' : 'on', t: w.title, s: [w.when, x.waiting ? T('Ready for your approval') : nx].filter(Boolean).join(' \u00b7 ') });
   });
   const on = st.server.filter(live).length + st.auton.length;
   const nextJob = st.server.filter(x => live(x) && !x.waiting && x.next > now + 60e3).sort((a, b) => a.next - b.next)[0];
@@ -1746,9 +1790,9 @@ function _crewNowHTML(){
     : st.serverError ? T('AMV’s servers could not be reached just now. Your jobs have not stopped.')
     : !st.serverLoaded ? T('Checking AMV’s servers…') : '';
   const busy = rows.some(r => r.k === 'run');
-  const row = (r) => `<li class="crew-now-row ${r.k}">
+  const row = (r) => `<li class="crew-now-row ${r.k}"${r.id ? ` data-auto-id="${escH(String(r.id))}"` : ''}>
       <span class="crew-now-dot" aria-hidden="true"></span>
-      <span class="crew-now-b"><span class="crew-now-t">${escH(String(r.t))}</span><span class="crew-now-s">${escH(r.s)}</span>
+      <span class="crew-now-b">${r.id ? `<button type="button" class="crew-now-t crew-now-open" data-dact="crewOpenAuto" data-darg="${escH(String(r.id))}">${escH(String(r.t))}</button>` : `<span class="crew-now-t">${escH(String(r.t))}</span>`}<span class="crew-now-s">${escH(r.s)}</span>
         ${r.p != null ? `<span class="crew-now-bar${r.p ? '' : ' indet'}" aria-hidden="true"><span style="width:${Math.max(6, Math.min(100, r.p || 30))}%"></span></span>` : ''}</span></li>`;
   return `<div class="crew-now-head">
       <h2 id="crew-now-h">${busy ? '<span class="crew-now-live" aria-hidden="true"></span>' : ''}${escH(T('Running now'))}</h2>
@@ -1759,6 +1803,97 @@ function _crewNowHTML(){
       : `<p class="crew-now-empty">${escH(T('Nothing is running right now.'))} ${escH(on ? (nextJob ? T('The next job runs {0}.').replace('{0}', _crewAgo(nextJob.next, true)) : '') : T('Turn on a job below, or tell AMV what to do above.'))}</p>`}
     ${note ? `<p class="crew-now-note">${escH(note)}</p>` : ''}`;
 }
+/* THE ROW OPENS ITS OWN JOB (Build 21 audit AMV21-91). The running summary
+   named a job with nothing to press. Its name now opens that job - the
+   catalogue card it came from when there is one, otherwise what it does and
+   when - and closing returns focus to the row it was opened from. */
+function crewOpenAuto(id){
+  id = String(id || '');
+  const x = (Array.isArray(_AUTOS) ? _AUTOS : []).find(a => a && a.id === id);
+  if(!x){ toast(T('That job is no longer here - it may have been removed.'), 'info', 5000); return; }
+  let j = null; try{ j = _cwJobs().find(m => m && m.autoId === id) || null; }catch(e){}
+  if(j && typeof cwPeek === 'function') cwPeek(j.id);
+  else {
+    const r = $('ovr'); if(!r) return;
+    const nx = x.next ? T('next {0}').replace('{0}', _crewAgo(x.next, true)) : '';
+    r.innerHTML = '<div class="ov on" id="crew-auto-bg"><div class="ob" role="dialog" aria-modal="true" aria-labelledby="crew-auto-h" style="max-width:520px">'
+      + '<button class="oc" data-dact="closeOvr" aria-label="' + escH(T('Close')) + '">×</button>'
+      + '<h2 id="crew-auto-h">' + escH(T('What this job does')) + '</h2>'
+      + '<p class="crew-auto-d">' + escH(String(x.detail || '').slice(0, 1200)) + '</p>'
+      + '<p class="crew-auto-m">' + escH([_CREW_EVERY_UI[String(x.repeat || '')] || '', nx].filter(Boolean).join(' · ')) + '</p>'
+      + _crewRunsHTML(id)
+      + '<button class="btn bs" type="button" data-dact="openSchedManager">' + escH(T('Manage running jobs')) + '</button>'
+      + '</div></div>';
+    r.classList.add('on');
+    try{ onBackdrop($('crew-auto-bg'), closeOvr); }catch(e){}
+    try{ r.querySelector('.oc').focus(); }catch(e){}
+  }
+  /* Back to the row it came from once the dialog is gone. */
+  const back = () => [...document.querySelectorAll('.crew-now-open')].find(b => b.getAttribute('data-darg') === id);
+  let n = 0;
+  const iv = setInterval(() => {
+    const o = $('ovr'), open = o && (o.classList.contains('on') || o.innerHTML.trim());
+    if(!open){ clearInterval(iv); const b = back(); if(b) try{ b.focus(); }catch(e){} }
+    else if(++n > 3000) clearInterval(iv);
+  }, 200);
+}
+try{ window.crewOpenAuto = crewOpenAuto; }catch(e){}
+/* ONE RUN, BY ITS OWN ID (Build 21 audit AMV21-91). A job's runs were a
+   timeline with nothing to open: a result could be read only from the card
+   that greets you after time away. Every run the server records has a stable
+   id (`results[].id`, with the job's `autoId`); the activity row and the
+   job's own panel now open that run - what was asked, when, how it ended,
+   what it cost and its full report, rendered like a chat answer. */
+const CREW_RUNS_SHOWN = 5;
+function _crewRunsOf(autoId){
+  const all = (typeof _AUTO_RESULTS !== 'undefined' && Array.isArray(_AUTO_RESULTS)) ? _AUTO_RESULTS : [];
+  return all.filter(r => r && r.id && String(r.autoId || '') === String(autoId || '')).sort((a, b) => (b.at || 0) - (a.at || 0));
+}
+function _crewRunsHTML(autoId){
+  const runs = _crewRunsOf(autoId);
+  if(!runs.length) return '<p class="crew-runs-none">' + escH(T('This job has not run yet.')) + '</p>';
+  return '<div class="crew-runs"><h3 class="crew-runs-h">' + escH(T('Recent runs')) + '</h3><ul class="crew-runs-l">'
+    + runs.slice(0, CREW_RUNS_SHOWN).map(r => {
+        const oc = _mcOutcomeOf(r);
+        return '<li><button type="button" class="crew-run-open" data-dact="crewOpenRun" data-darg="' + escH(String(r.id)) + '">'
+          + '<span class="crew-run-when">' + escH(_mcAgo(r.at)) + '</span><span class="crew-run-st ' + escH(oc.cls) + '">' + escH(oc.label) + '</span></button></li>';
+      }).join('')
+    + '</ul>' + (runs.length > CREW_RUNS_SHOWN ? '<p class="crew-runs-more">' + escH(T('Showing the newest {0} of {1} runs.').replace('{0}', CREW_RUNS_SHOWN).replace('{1}', runs.length)) + '</p>' : '')
+    + '</div>';
+}
+function crewOpenRun(id){
+  id = String(id || '');
+  const all = (typeof _AUTO_RESULTS !== 'undefined' && Array.isArray(_AUTO_RESULTS)) ? _AUTO_RESULTS : [];
+  const r = all.find(x => x && String(x.id) === id);
+  if(!r){ toast(T('That run is no longer in this record.'), 'info', 5000); return; }
+  const from = document.activeElement;
+  const oc = _mcOutcomeOf(r), out = String(r.out || '');
+  let when = '';
+  if(r.at){ let c; try{ c = _lang(); }catch(e){} try{ when = new Date(r.at).toLocaleString(c && c !== 'en' && c !== 'auto' ? c : undefined, { dateStyle: 'medium', timeStyle: 'short' }); }catch(e){ when = new Date(r.at).toLocaleString(); } }
+  const o = $('ovr'); if(!o) return;
+  o.innerHTML = '<div class="ov on" id="crew-run-bg"><div class="ob crew-run" role="dialog" aria-modal="true" aria-labelledby="crew-run-h" data-run="' + escH(id) + '">'
+    + '<button class="oc" data-dact="closeOvr" aria-label="' + escH(T('Close')) + '">×</button>'
+    + '<h2 id="crew-run-h">' + escH(T('One run')) + '</h2>'
+    + '<p class="crew-run-ask">' + escH(String(r.detail || T('Background job')).slice(0, 600)) + '</p>'
+    + '<p class="crew-run-meta"><span class="crew-run-st ' + escH(oc.cls) + '">' + escH(oc.label) + '</span> · <time datetime="' + escH(r.at ? new Date(r.at).toISOString() : '') + '">' + escH(when) + '</time> · ' + escH(_mcMoney(r.costUSD)) + '</p>'
+    + _mcNeeds(r)
+    + '<div class="crew-run-out" data-no-i18n>' + (out ? (typeof md === 'function' ? md(out) : '<p>' + escH(out) + '</p>') : '<p class="away-empty">' + escH(T('This run produced no output.')) + '</p>') + '</div>'
+    + _mcDraftsHTML(r)
+    + '<div class="crew-run-f">' + (r.autoId ? '<button class="btn bs" type="button" data-dact="crewOpenAuto" data-darg="' + escH(String(r.autoId)) + '">' + escH(T('The job')) + '</button>' : '')
+    + (out ? '<button class="btn bs" type="button" data-dact="awayShare" data-darg="' + escH(id) + '">' + escH(T('Share')) + '</button>' : '') + '</div>'
+    + '</div></div>';
+  o.classList.add('on');
+  try{ onBackdrop($('crew-run-bg'), closeOvr); }catch(e){}
+  try{ o.querySelector('.oc').focus(); }catch(e){}
+  let n = 0;
+  const iv = setInterval(() => {
+    const ov = $('ovr'), open = ov && ov.querySelector('#crew-run-bg');
+    if(!open){ clearInterval(iv); if(from && from.isConnected) try{ from.focus(); }catch(e){} }
+    else if(++n > 3000) clearInterval(iv);
+  }, 200);
+}
+try{ window.crewOpenRun = crewOpenRun; window._crewRunsHTML = _crewRunsHTML; }catch(e){}
+
 function crewNowAll(){
   const el = document.getElementById('mc-sched');
   if(el){ try{ el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }catch(e){ el.scrollIntoView(); } }
@@ -2199,7 +2334,7 @@ function renderCrewView(){
       a.scheduledAt?['Scheduled',a.scheduledAt]:null,
       a.readyAt?['Ready',_apvAgo(a.readyAt)]:null
     ].filter(Boolean);
-    return `<div class="apv-card">
+    return `<div class="apv-card" data-apv-id="${escH(String(a.id||''))}">
       <div class="apv-card-top">
         <span class="apv-ic">${_safeIcon(a.icon||'\u2709\uFE0F')}</span>
         <div class="apv-card-hd">

@@ -197,6 +197,10 @@ bucket_name = "amv-backups"
 # [[queues.consumers]]
 # queue = "amv-jobs-dead"
 # max_batch_size = 10
+# # A dead letter whose rebooking or quarantine could not be stored is given
+# # back (AMV21-10), so this queue retries too - for about an hour at the
+# # five-minute delay the handler asks for.
+# max_retries = 12
 
 # ── Searching by meaning (Workers AI) ──
 # Lets a search over somebody's files and projects find a passage that says

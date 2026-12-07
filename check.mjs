@@ -1738,7 +1738,30 @@ step('Page weight is under control', () => {
      message sent mid-answer held and sent when the answer finishes, as the
      leading assistant's web chat does. Both run on every send in chat, so they
      belong in the page. About 2KB gzipped. */
-  const CEILING = 602 * 1024;   // gzipped, which is what actually crosses the network
+  /* 602 -> 606, 2026-12-06, UP: the Build 21 audit's chat fixes, which run on
+     every send - a turn's request built from its own chat (AMV21-39..42), the
+     long-reading record (44), each search's own results (46), the translator
+     sending only AMV's own words and stopping on a useless reply (03, 09), and
+     long-chat history counted by what is sent, summarised in parts and tied
+     to the exact messages it covers (101-106). About 4KB gzipped. */
+  /* 606 -> 608, 2026-12-06, UP: the rest of the Build 21 chat fixes, also on
+     every send or render - a practice form's draft and its sent record
+     (AMV21-109/110/125), the stated retry wait (118), a paused search resumed
+     with its own blocks (116/117), the engine that really answered (114) and
+     readable brand colors in the design instructions (132). About 2KB. */
+  /* 608 -> 612, 2026-12-06, UP: Build 21 findings 11-49 on the page - the
+     password-reset notice that stays until old sessions are ended (AMV21-14),
+     the country-file states with Retry (20, 21), per-panel receipt loading
+     (15, 16), Stop-and-open for a running build (19), the verification
+     outcomes (48) and every research source reachable (49), each with the
+     sentences in 17 languages. Each is a correctness fix a visitor sees. */
+  /* 612 -> 616, 2026-12-06, UP: Build 21 findings 53-98 on the page - stage
+     labels for every tool, the activity line under answers, research end
+     states and resume, the review-only boundary's copy, outcome-true
+     notifications and Crew rows. Each is behaviour, not decoration; the
+     larger screens (Handoff, Crew history, notifications) stayed in their
+     own fetched files. */
+  const CEILING = 616 * 1024;   // gzipped, which is what actually crosses the network
   if (wire > CEILING)
     throw new Error(`index.html and its code file are ${KB(wire)} gzipped (${KB(buf.length)} raw) - over the ${KB(CEILING)} ceiling. `
       + 'Trim it, or raise the ceiling deliberately and say why.');

@@ -27,29 +27,86 @@
    a plain address are still read. */
 /* Kept with the secret it was made from (Nov 8 audit QUEUE-013): a warm
    isolate that cached the key went on using it after the secret rotated. */
-let _qKeyP = null, _qKeyFor = null;
-function _qKey(env){
-  if(!env || !env.JWT_SECRET) return null;
-  if(!_qKeyP || _qKeyFor !== env.JWT_SECRET){
-    _qKeyFor = env.JWT_SECRET;
-    _qKeyP = crypto.subtle.digest('SHA-256', new TextEncoder().encode('amv-queue-ref\n' + env.JWT_SECRET))
-      .then(h => crypto.subtle.importKey('raw', h, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']));
+/* A KEY OF ITS OWN, NAMED IN EVERY MESSAGE, WITH A RETIRED ONE STILL READ
+   (Build 21 audit AMV21-11). The key used to be derived from JWT_SECRET alone
+   and messages did not say which key sealed them, so rotating the sign-in
+   secret turned every message already on the queue into an empty identity
+   that the consumer acknowledged without a word - the work simply did not
+   happen that dispatch.
+     - AMV_QUEUE_KEY, when set, is the queue's own secret, so rotating sign-in
+       no longer touches the queue at all (JWT_SECRET is used without it);
+     - a message is sealed as q2.<key id>.<iv>.<ct>, so the reader knows which
+       key to use instead of guessing;
+     - AMV_QUEUE_KEY_PREV / JWT_SECRET_PREV are READ, never written with:
+       messages sealed before a rotation are still opened while the overlap
+       lasts (a message lives at most the queue's retention), and the old
+       value can be removed afterwards;
+     - a reference no key opens is not acknowledged as nothing: it is raised
+       to the operator with the id of the key that sealed it and no address
+       (_qUnreadable), so a lost dispatch is visible. */
+const _qKeys = new Map();
+function _qKeyOf(material){
+  if(!material) return null;
+  let k = _qKeys.get(material);
+  if(!k){
+    k = (async () => {
+      const enc = new TextEncoder();
+      const h = await crypto.subtle.digest('SHA-256', enc.encode('amv-queue-ref\n' + material));
+      const idh = new Uint8Array(await crypto.subtle.digest('SHA-256', enc.encode('amv-queue-kid\n' + material)));
+      const kid = Array.from(idh.slice(0, 4), b => b.toString(16).padStart(2, '0')).join('');
+      return { kid, key: await crypto.subtle.importKey('raw', h, { name: 'AES-GCM' }, false, ['encrypt', 'decrypt']) };
+    })();
+    if(_qKeys.size > 8) _qKeys.clear();
+    _qKeys.set(material, k);
   }
-  return _qKeyP;
+  return k;
+}
+function _qPrimary(env){ return env ? String(env.AMV_QUEUE_KEY || env.JWT_SECRET || '') : ''; }
+function _qReaders(env){
+  if(!env) return [];
+  const all = [_qPrimary(env), env.AMV_QUEUE_KEY_PREV, env.AMV_QUEUE_KEY ? env.JWT_SECRET : '', env.JWT_SECRET_PREV]
+    .map(v => String(v || '')).filter(Boolean);
+  return [...new Set(all)];
 }
 async function _qSeal(env, text){
-  const kp = _qKey(env); if(!kp) return null;
+  const kp = _qKeyOf(_qPrimary(env)); if(!kp) return null;
+  const { kid, key } = await kp;
   const iv = crypto.getRandomValues(new Uint8Array(12));
-  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, await kp, new TextEncoder().encode(String(text)));
-  return 'q1.' + _b64(iv) + '.' + _b64(ct);
+  const ct = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, key, new TextEncoder().encode(String(text)));
+  return 'q2.' + kid + '.' + _b64(iv) + '.' + _b64(ct);
+}
+async function _qOpenWith(key, iv, ct){
+  try{ return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: _unb64(iv) }, key, _unb64(ct))); }catch(e){ return ''; }
 }
 async function _qOpen(env, ref){
   const p = String(ref || '').split('.');
-  const kp = _qKey(env); if(!kp || p.length !== 3 || p[0] !== 'q1') return '';
-  try{ return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: _unb64(p[1]) }, await kp, _unb64(p[2]))); }catch(e){ return ''; }
+  const readers = _qReaders(env);
+  if(!readers.length) return '';
+  if(p[0] === 'q2' && p.length === 4){
+    for(const m of readers){ const k = await _qKeyOf(m); if(k.kid === p[1]) return _qOpenWith(k.key, p[2], p[3]); }
+    return '';
+  }
+  if(p[0] === 'q1' && p.length === 3){
+    for(const m of readers){ const out = await _qOpenWith((await _qKeyOf(m)).key, p[1], p[2]); if(out) return out; }
+  }
+  return '';
 }
 /* What a message is for: its sealed reference, or (older messages) the address. */
 async function _qWho(env, body){ return String((body && body.ref) ? await _qOpen(env, body.ref) : (body && body.email) || '').toLowerCase(); }
+/* A reference no key in hand opens. Raised and kept, never acknowledged as
+   if it named nobody: it goes to the server error register (_workerError -
+   counted, sampled, the operator paged the first time and as it recurs), with
+   which key sealed it and where it was found. No address: the address is
+   what could not be read. Retrying cannot help - only a restored key can -
+   so the message is then acknowledged. */
+async function _qUnreadable(env, msg, where){
+  const ref = String((msg && msg.body && msg.body.ref) || '');
+  const kid = ref.startsWith('q2.') ? ref.split('.')[1] : (ref.startsWith('q1.') ? 'q1' : 'unknown');
+  audit(env, 'queue_ref_unreadable', { where, kid, attempts: Number(msg && msg.attempts) || 0 });
+  await _workerError(env, 'queue.unreadable_ref', new Error('Queued work could not be read: its reference was sealed with key ' + kid
+    + ', which this deployment does not hold. If AMV_QUEUE_KEY or JWT_SECRET was changed, set the previous value as AMV_QUEUE_KEY_PREV or JWT_SECRET_PREV.'),
+    { where: 'queue.unreadable_ref:' + where, kid, kind: String((msg && msg.body && msg.body.kind) || 'auto').slice(0, 20) });
+}
 
 const AUTO_QUEUE_BATCH = 100;          // the provider's sendBatch ceiling
 const AUTO_QUEUE_CLAIM_S = 5 * 60;     // one message per account per five minutes
@@ -151,7 +208,10 @@ async function _autoQueueConsume(batch, env){
       continue;
     }
     const email = await _qWho(env, body);
-    if(!email){ msg.ack(); continue; }
+    if(!email){
+      if(body.ref) await _qUnreadable(env, msg, 'consumer');
+      msg.ack(); continue;
+    }
     /* Stopped on purpose: acknowledged, not retried. The job keeps its place
        and its next run, and the first tick after the switch is back on sends
        it again - the same as the tick does when it is stopped. */
@@ -161,7 +221,10 @@ async function _autoQueueConsume(batch, env){
       if(!rec || rec.paused || !Array.isArray(rec.items) || !rec.items.length){ msg.ack(); continue; }
       const now = Date.now();
       const r = await _autoRunAccount(env, email, rec, now, now + AUTO_QUEUE_RUN_MS);
-      if(r.ran || r.failed) console.log('[queue] automations', JSON.stringify({ email, ...r }));
+      /* Through the scrubbed logger, counts only (Build 21 audit AMV21-04):
+         this line wrote the account's address to the logs as it was. */
+      if(r.ran || r.failed) audit(env, 'auto_queue_ran', { email, scanned: +r.scanned || 0, ran: +r.ran || 0, failed: +r.failed || 0,
+        quarantined: !!r.quarantined, platformStop: !!r.platformStop, attempt: Number(msg.attempts) || 1 });
       msg.ack();
     }catch(e){
       /* Held by a restore that began while it ran: not the job's failure. */
@@ -224,28 +287,58 @@ async function autoQuarantineRelease(request, env){
   audit(env, 'auto_quarantine_released', { email });
   return json({ ok: true, released: email });
 }
+/* NOTHING IS ACKNOWLEDGED BEFORE ITS OUTCOME IS STORED (Build 21 audit
+   AMV21-10). Every write here was best-effort and the message was
+   acknowledged whatever happened - so the operator could be told an account
+   was rebooked or quarantined when neither had been written, and the
+   provider had already forgotten the message. Now:
+     - quarantine counts when at least one of its two marks is stored (either
+       one holds the run, _autoQuarantined); with neither, the message is
+       given back to be tried again and the operator is told it is NOT held;
+     - a second chance counts when the due-work booking is stored. The
+       "already had one" mark is written only AFTER the booking, so a retry
+       of a message whose booking failed is a second chance again, never a
+       quarantine the work did not earn.
+   Both writes are idempotent, so a message tried twice books or holds once. */
 async function _autoQueueDead(batch, env){
-  const emails = [], quarantined = [];
+  const emails = [], quarantined = [], unstored = [];
   for(const msg of (batch.messages || [])){
     /* A dead email pointer: the record is still in the outbox, and the tick
        sends it - nothing more to do here. */
     if(msg.body && msg.body.kind === 'outbox'){ audit(env, 'outbox_queue_dead', {}); msg.ack(); continue; }
     const email = await _qWho(env, msg.body);
-    if(email){
-      audit(env, 'auto_queue_dead', { email, attempts: Number(msg.attempts) || 0 });
-      let before = null; try{ before = await env.AMV_KV.get(_autoDeadKey(email)); }catch(e){ before = null; }
-      if(before){
-        try{ if(env.AMV_COUNTER) await counter(env, _autoQuarName(email), { op: 'incr', amount: 1, keep: true }); }catch(e){ audit(env, 'auto_quarantine_mark_failed', { email }); }
-        try{ await env.AMV_KV.put(_autoQuarKey(email), JSON.stringify({ at: Date.now(), attempts: Number(msg.attempts) || 0 })); }catch(e){}
-        audit(env, 'auto_quarantined', { email });
-        quarantined.push(email);
-      } else {
-        emails.push(email);
-        try{ await env.AMV_KV.put(_autoDeadKey(email), String(Date.now()), { expirationTtl: 86400 }); }catch(e){}
-        try{ await _autoBucketAdd(env, email, Date.now()); }catch(e){}
-      }
+    if(!email){
+      if(msg.body && msg.body.ref) await _qUnreadable(env, msg, 'dead_letter');
+      msg.ack(); continue;
     }
-    msg.ack();
+    audit(env, 'auto_queue_dead', { email, attempts: Number(msg.attempts) || 0 });
+    let before = null, unknown = false;
+    try{ before = await env.AMV_KV.get(_autoDeadKey(email)); }catch(e){ unknown = true; }
+    if(unknown){
+      /* Whether this is the first or the second dead letter cannot be told:
+         neither outcome is chosen on a guess. */
+      audit(env, 'auto_dead_unknown', { email });
+      unstored.push(email); msg.retry({ delaySeconds: 300 }); continue;
+    }
+    if(before){
+      let marked = 0;
+      try{ if(env.AMV_COUNTER){ const r = await counter(env, _autoQuarName(email), { op: 'incr', amount: 1, keep: true, strict: true }); if(r && !r.unavailable && Number.isFinite(r.value) && r.value > 0) marked++; } }
+      catch(e){ audit(env, 'auto_quarantine_mark_failed', { email }); }
+      try{ await env.AMV_KV.put(_autoQuarKey(email), JSON.stringify({ at: Date.now(), attempts: Number(msg.attempts) || 0 })); marked++; }
+      catch(e){ audit(env, 'auto_quarantine_record_failed', { email }); }
+      if(!marked){ audit(env, 'auto_quarantine_not_stored', { email }); unstored.push(email); msg.retry({ delaySeconds: 300 }); continue; }
+      audit(env, 'auto_quarantined', { email, marks: marked });
+      quarantined.push(email);
+      msg.ack();
+    } else {
+      let booked = false;
+      try{ const r = await _autoBucketAdd(env, email, Date.now()); booked = !(r && r.unbooked > 0); }catch(e){ booked = false; }
+      if(!booked){ audit(env, 'auto_rebook_not_stored', { email }); unstored.push(email); msg.retry({ delaySeconds: 300 }); continue; }
+      try{ await env.AMV_KV.put(_autoDeadKey(email), String(Date.now()), { expirationTtl: 86400 }); }
+      catch(e){ audit(env, 'auto_dead_mark_failed', { email }); }
+      emails.push(email);
+      msg.ack();
+    }
   }
   if(quarantined.length){
     try{ await alertOnce(env, 'auto_quarantined',
@@ -256,6 +349,12 @@ async function _autoQueueDead(batch, env){
     try{ await alertOnce(env, 'auto_queue_dead',
       'Background work for ' + emails.length + ' account(s) failed every retry and reached the dead-letter queue. '
       + 'Each is booked to be tried once more; a second failure within a day puts it in quarantine. The errors are in the audit log as auto_queue_run_failed.', 60); }catch(e){}
+  }
+  if(unstored.length){
+    try{ await alertOnce(env, 'auto_dead_unstored',
+      'Background work for ' + unstored.length + ' account(s) reached the dead-letter queue, and neither booking it again nor holding it could be stored - '
+      + 'the store did not answer. Nothing was dropped: each message was given back to the queue to be handled again in five minutes. '
+      + 'The audit log has auto_rebook_not_stored / auto_quarantine_not_stored.', 30); }catch(e){}
   }
 }
 

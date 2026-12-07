@@ -18,7 +18,16 @@ async function _creditPicker(){
   try{ const res = await AMV_API._fetch('/v1/credit', { method: 'GET', timeout: 10000 }); d = await res.json(); }catch(e){}
   const body = $('cr-body'); if(!body) return;
   if(!d || d.ok !== true){ body.innerHTML = '<p class="cr-say">Extra usage could not be loaded. Check your connection and try again.</p>'; return; }
-  const bal = '<p class="cr-bal">Balance: <b>$' + escH((+d.balance || 0).toFixed(2)) + '</b></p>';
+  /* ZERO ONLY WHEN THE SERVER SAID ZERO (Build 21 audit AMV21-61). A
+     missing, null or malformed balance read as $0.00 - prepaid money shown as
+     gone. Only a finite, non-negative number is a balance; anything else says
+     the balance could not be read, with a way to try again. */
+  const _b = d.balance;
+  const _ok = typeof _b === 'number' ? Number.isFinite(_b) && _b >= 0 : (typeof _b === 'string' && /^\s*\d+(\.\d+)?\s*$/.test(_b));
+  const bal = _ok
+    ? '<p class="cr-bal">' + escH(T('Balance:')) + ' <b>$' + escH((+_b).toFixed(2)) + '</b></p>'
+    : '<p class="cr-bal cr-bal-unknown" role="status">' + escH(T('Your balance could not be read just now - it has not changed.')) + ' <button type="button" class="btn bs" id="cr-retry">' + escH(T('Try again')) + '</button></p>';
+  setTimeout(() => { const rb = $('cr-retry'); if(rb) on(rb, 'click', () => { try{ _creditPicker(); }catch(e){} }); }, 0);
   if(!d.available){ body.innerHTML = bal + '<p class="cr-say">Card payments are not switched on here yet, so extra usage cannot be bought.</p>'; return; }
   if(!d.eligible){
     body.innerHTML = bal + '<p class="cr-say">Extra usage comes with a paid plan. Upgrade first, then add more whenever you run out.</p>'

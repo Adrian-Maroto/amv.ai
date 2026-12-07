@@ -80,26 +80,58 @@ export function uploadedVersion(text) {
    capability the serving version had was gone. Ready is now: HTTP 200, the
    body says ready, every check in it passed, and - once the serving
    version's answer is known - nothing it can do is missing from the new one. */
+/* THE REPORT MUST BE WHOLE (Build 21 audit AMV21-08). A 200 carrying only
+   {ready:true} passed, because a missing capability report skipped the
+   comparison. The readiness answer has a shape (60-readiness.js healthReady):
+   `schema` 1 when present, `checks` naming at least kv and counter, each with
+   a boolean ok, and `capabilities` as a map of booleans. Missing, empty or
+   malformed sections are not ready. */
+export const READY_SCHEMA = 1;
+export const REQUIRED_CHECKS = ['kv', 'counter'];
+export function readReport(body) {
+  let j = null; try { j = JSON.parse(body); } catch (e) { return { ok: false, why: 'the answer was not JSON' }; }
+  if (!j || typeof j !== 'object' || Array.isArray(j)) return { ok: false, why: 'the answer was not a readiness report' };
+  if (j.schema !== undefined && j.schema !== READY_SCHEMA) return { ok: false, why: 'unknown readiness schema ' + JSON.stringify(j.schema) };
+  if (typeof j.ready !== 'boolean') return { ok: false, why: 'the answer did not say ready or not' };
+  const checks = j.checks;
+  if (!checks || typeof checks !== 'object' || Array.isArray(checks) || !Object.keys(checks).length) return { ok: false, why: 'the report has no checks' };
+  const absent = REQUIRED_CHECKS.filter(k => !checks[k] || typeof checks[k] !== 'object' || typeof checks[k].ok !== 'boolean');
+  if (absent.length) return { ok: false, why: 'required checks missing or malformed: ' + absent.join(', ') };
+  if (Object.values(checks).some(c => !c || typeof c !== 'object' || typeof c.ok !== 'boolean')) return { ok: false, why: 'a check is malformed' };
+  const caps = j.capabilities;
+  if (!caps || typeof caps !== 'object' || Array.isArray(caps) || !Object.keys(caps).length) return { ok: false, why: 'the report has no capability report' };
+  if (Object.values(caps).some(v => typeof v !== 'boolean')) return { ok: false, why: 'a capability is not a yes or no' };
+  return { ok: true, report: j };
+}
 export function judgeReady(status, body, baseline) {
-  let j = null; try { j = JSON.parse(body); } catch (e) { j = null; }
   if (status !== 200) return { ready: false, why: 'HTTP ' + status };
-  if (!j || j.ready !== true) return { ready: false, why: 'the answer did not say ready' };
-  const failed = Object.entries((j && j.checks) || {}).filter(([, c]) => !(c && c.ok)).map(([k]) => k);
+  const r = readReport(body);
+  if (!r.ok) return { ready: false, why: r.why };
+  const j = r.report;
+  if (j.ready !== true) return { ready: false, why: 'the answer did not say ready' };
+  const failed = Object.entries(j.checks).filter(([, c]) => !c.ok).map(([k]) => k);
   if (failed.length) return { ready: false, why: 'checks failed: ' + failed.join(', ') };
-  const caps = (j && j.capabilities) || null;
-  if (baseline && caps) {
+  const caps = j.capabilities;
+  if (baseline) {
     const lost = Object.entries(baseline).filter(([k, v]) => v === true && caps[k] !== true).map(([k]) => k);
     if (lost.length) return { ready: false, why: 'can no longer do what the serving version does: ' + lost.join(', ') };
   }
   return { ready: true, why: '', caps };
+}
+/* What the SERVING version can do, read from its report whether or not it is
+   ready now: a serving version that is failing a check still says what it
+   could do, and that is what the new one must not lose. */
+export function baselineFrom(status, body) {
+  const r = readReport(body);
+  return r.ok ? { caps: r.report.capabilities } : { caps: null, why: (status ? 'HTTP ' + status + ', ' : '') + r.why };
 }
 async function readyOn(version, baseline) {
   try {
     const res = await fetch(READY_URL, { headers: { 'Cloudflare-Workers-Version-Overrides': WORKER + '="' + version + '"', 'Cache-Control': 'no-cache' }, signal: AbortSignal.timeout(15000) });
     const body = await res.text();
     const v = judgeReady(res.status, body, baseline);
-    return { ready: v.ready, why: v.why, caps: v.caps, status: res.status, body: body.slice(0, 300) };
-  } catch (e) { return { ready: false, why: e.message, status: 0, body: e.message }; }
+    return { ready: v.ready, why: v.why, caps: v.caps, status: res.status, body: body.slice(0, 300), base: baselineFrom(res.status, body) };
+  } catch (e) { return { ready: false, why: e.message, status: 0, body: e.message, base: { caps: null, why: e.message } }; }
 }
 /* NOTHING SERVING, PROVED (Build 16 audit OPS-03): a status that could not be
    read, or read but not understood, is not "nothing to fall back to" - it is
@@ -108,13 +140,33 @@ async function readyOn(version, baseline) {
 export function notVisibleYet(out) {
   return /code:\s*100146\b/.test(String(out || '')) || /version could not be found/i.test(String(out || ''));
 }
-export function nothingServing(json) {
-  if (!json || typeof json !== 'object') return false;
-  let any = false;
-  (function walk(v) { if (any || !v || typeof v !== 'object') return; if (Array.isArray(v)) { if (v.length) any = true; return; }
-    for (const [k, x] of Object.entries(v)) { if (/^(versions|deployments)$/.test(k) && Array.isArray(x) && x.length) any = true; else walk(x); } })(json);
-  return !any;
+/* EMPTY ONLY WHEN WRANGLER SAYS EMPTY (Build 21 audit AMV21-07). This used
+   to walk any object and call it empty when no non-empty "versions" or
+   "deployments" array turned up - so {"note":1}, or a response whose shape
+   had changed, sent everybody to the new version at once. Wrangler 4's
+   `deployments status --json` prints the latest deployment (an object with a
+   `versions` array of {version_id, percentage}) and, for a Worker with no
+   deployment at all, FAILS with "The Worker <name> has no deployments."
+   (wrangler-dist/cli.js, versions deployments status). That sentence is the
+   one documented empty answer; anything else is a version or not knowing. */
+export function deployStatus(st) {
+  const out = String((st && st.out) || '');
+  if (st && !st.ok) {
+    return /The Worker \S+ has no deployments\./.test(out) ? { kind: 'empty' } : { kind: 'unknown', why: 'the status command failed' };
+  }
+  let json = null;
+  try { const i = out.indexOf('{'), j = out.lastIndexOf('}'); json = i < 0 || j < i ? null : JSON.parse(out.slice(i, j + 1)); } catch (e) { json = null; }
+  if (!json || typeof json !== 'object' || Array.isArray(json)) return { kind: 'unknown', why: 'the status was not a deployment record' };
+  const vs = json.versions;
+  if (!Array.isArray(vs) || !vs.length) return { kind: 'unknown', why: 'the deployment record names no versions' };
+  const valid = vs.filter(v => v && typeof v.version_id === 'string' && /^[0-9a-f-]{36}$/i.test(v.version_id) && Number.isFinite(Number(v.percentage)));
+  if (valid.length !== vs.length) return { kind: 'unknown', why: 'a version in the record is not in the documented shape' };
+  const best = valid.reduce((a, v) => (!a || Number(v.percentage) > Number(a.percentage) ? v : a), null);
+  return { kind: 'serving', version: best.version_id };
 }
+/* Kept for callers that still ask the old question: true only for the
+   documented empty answer. */
+export function nothingServing(st) { return deployStatus(st).kind === 'empty'; }
 
 function plainDeploy(reason) {
   say('Deploying the ordinary way: ' + reason);
@@ -124,16 +176,28 @@ function plainDeploy(reason) {
 
 async function main() {
   const st = wrangler(['deployments', 'status', '--json'], { show: false });
-  let old = '', parsed = null;
-  if (st.ok) { try { parsed = JSON.parse(st.out.slice(st.out.indexOf('{'))); old = servingVersion(parsed); } catch (e) { parsed = null; } }
-  if (!old) {
-    if (st.ok && parsed && nothingServing(parsed)) return plainDeploy('no version is serving yet, so there is nothing to fall back to.');
-    say('::error title=Serving version unknown::The version serving now could not be read, so there is nothing proved to fall back to. Nothing was deployed. Check `npx wrangler deployments status` and run again.');
+  const status = deployStatus(st);
+  if (status.kind === 'empty') return plainDeploy('Cloudflare says this Worker has no deployment yet, so there is nothing to fall back to.');
+  if (status.kind !== 'serving') {
+    say('::error title=Serving version unknown::The version serving now could not be read (' + status.why + '), so there is nothing proved to fall back to. Nothing was deployed. Check `npx wrangler deployments status` and run again.');
     return 1;
   }
+  const old = status.version;
   say('Serving now: ' + old);
+  /* The serving version's capabilities are the floor the new one is held to
+     (AMV21-08). Not readable is not "no floor": it stops here, and only the
+     operator says otherwise (AMV_NO_BASELINE=1, for a serving version so
+     broken it cannot report - the run summary records that it was used). */
   const base = await readyOn(old);
-  const baseline = base.ready ? base.caps : null;
+  let baseline = base.base.caps;
+  if (!baseline) {
+    if (process.env.AMV_NO_BASELINE !== '1') {
+      say('::error title=Serving version unreadable::What ' + old + ' can do could not be read (' + base.base.why + '), so there is nothing to hold the new version to. Nothing was deployed. If the serving version is too broken to report, run again with AMV_NO_BASELINE=1.');
+      return 1;
+    }
+    say('AMV_NO_BASELINE=1: the serving version could not report (' + base.base.why + '); the new version is checked on its own report only.');
+    summary(['### Canary without a baseline', '', 'The serving version could not report what it can do (' + base.base.why + '). AMV_NO_BASELINE=1 was set, so the new version was held only to its own report.']);
+  }
 
   const up = wrangler(['versions', 'upload', '--message', 'canary ' + SHA, '--tag', SHA]);
   if (!up.ok) {

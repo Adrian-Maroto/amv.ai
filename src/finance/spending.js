@@ -57,7 +57,10 @@ function _renderSpendingPaneNow(pane, redraw){
     '<div class="spx-card spx-month" id="spv-money-facts">'+
       '<h3 class="spx-l">'+escH(T('Spent this month'))+'</h3>'+
       '<div class="spx-big"><b id="spx-spent">'+escH(money(spent))+'</b> <span id="spx-of">/ '+escH(money(cap))+'</span></div>'+
-      '<div class="mf-bar" role="img" aria-label="'+escH(money(spent)+' / '+money(cap))+'"><span id="spx-bar" style="width:'+pct+'%"></span></div>'+
+      /* A meter that says what it shows, now and after every refresh (Build
+         21 audit AMV21-62): it was an image whose name was written once, so
+         a screen reader kept the amounts from when the screen was drawn. */
+      '<div class="mf-bar" id="spx-meter" role="meter" aria-label="'+escH(T('Spent this month'))+'" aria-valuemin="0" aria-valuemax="'+escH(String(+cap || 0))+'" aria-valuenow="'+escH(String(Math.min(+spent || 0, +cap || 0)))+'" aria-valuetext="'+escH(money(spent)+' / '+money(cap))+'"><span id="spx-bar" style="width:'+pct+'%"></span></div>'+
       '<div class="spx-s"><span>'+escH(T('Monthly maximum'))+': <b id="spx-cap">'+escH(money(cap))+'</b></span><span>'+escH(T('Left this month'))+': <b id="spx-left">'+escH(money(AMVSpend.remaining()))+'</b></span></div>'+
     '</div>'+
     /* The switch. */
@@ -149,6 +152,7 @@ function _renderSpendingPaneNow(pane, redraw){
     const set = (id, v) => { const el = $(id); if(el) el.textContent = v; };
     set('spx-spent', money(sp)); set('spx-of', '/ ' + money(cp)); set('spx-cap', money(cp)); set('spx-left', money(AMVSpend.remaining()));
     const bar = $('spx-bar'); if(bar) bar.style.width = (cp ? Math.min(100, Math.round(sp / cp * 100)) : 0) + '%';
+    const mt = $('spx-meter'); if(mt){ mt.setAttribute('aria-valuemax', String(cp)); mt.setAttribute('aria-valuenow', String(Math.min(sp, cp))); mt.setAttribute('aria-valuetext', money(sp) + ' / ' + money(cp)); }
     const sw = $('mf-enabled'); if(sw && !sw.disabled && !sw.dataset.busy) sw.checked = !!cc.enabled;
     const st = $('spx-auto-s'); if(st && !minor) st.textContent = stateLine(!!(sw ? sw.checked : cc.enabled));
   };
@@ -162,8 +166,22 @@ function _renderSpendingPaneNow(pane, redraw){
      next page fetched only when somebody asks for more. Each says whether
      the person's computer saw the order on the store's page - reported, not
      verified: AMV has no line to the store (B17-006). */
+  /* BOUND TO THE PANEL, THE ACCOUNT AND THE DRAW THAT ASKED (Build 21 audit
+     AMV21-15). A response looked the container up by id after it arrived,
+     so a late answer could fill a panel drawn since - after a refresh of the
+     list, a reopened screen, or a different account. Each load now keeps the
+     element it was started for, the account, and a generation number; an
+     answer whose panel was replaced, whose account changed or which is not the
+     newest load is dropped, for the first page, every later page and every
+     failure alike.
+     EACH RECEIPT ONCE (AMV21-16): pages are merged by receipt id, so a
+     receipt the server lists on two pages is shown once. */
+  let _mfBuysGen = 0;
+  const _mfWho = () => { try{ return (typeof S!=='undefined' && S && S.user && String(S.user.email||'').toLowerCase()) || ''; }catch(e){ return ''; } };
   const _mfBuys = () => {
     const b = $('mf-buys-b'); if(!b) return;
+    const gen = ++_mfBuysGen, who = _mfWho();
+    const live = () => gen === _mfBuysGen && b.isConnected && $('mf-buys-b') === b && _mfWho() === who;
     b.innerHTML = '<p class="mf-empty">'+escH(T('Loading what AMV bought…'))+'</p>';
     const fetchPage = (cursor) => AMV_API._fetch('/v1/spend/buys' + (cursor ? '?cursor=' + encodeURIComponent(cursor) : ''),{method:'GET'}).then(async r => {
       const d = await r.json().catch(() => null);
@@ -171,31 +189,40 @@ function _renderSpendingPaneNow(pane, redraw){
       return d;
     });
     const fail = (e) => {
+      if(!live()) return;
       try{ console.error('AMV: could not load the purchase receipts', e); }catch(_){}
-      const box = $('mf-buys-b'); if(!box) return;
-      box.innerHTML = '<p class="mf-empty">'+escH(T('AMV could not load what it bought just now. This is not the same as nothing bought.'))+'</p>'
+      b.innerHTML = '<p class="mf-empty">'+escH(T('AMV could not load what it bought just now. This is not the same as nothing bought.'))+'</p>'
         + '<button type="button" class="btn bs" id="mf-buys-retry">'+escH(T('Try again'))+'</button>';
-      on($('mf-buys-retry'),'click',_mfBuys);
+      on(b.querySelector('#mf-buys-retry'),'click',_mfBuys);
     };
     fetchPage(null).then(d => {
-      const box = $('mf-buys-b'); if(!box) return;
-      const list = d.buys.slice(); let next = d.next || null;
+      if(!live()) return;
+      const box = b;
+      const list = [], ids = new Set();
+      const add = (rows) => { for(const x of rows){ const k = x && x.id ? String(x.id) : null; if(k && ids.has(k)) continue; if(k) ids.add(k); list.push(x); } };
+      add(d.buys); let next = d.next || null;
       if(!list.length && !next){ box.innerHTML = '<p class="mf-empty">'+escH(T('Nothing has been bought in AMV’s browser yet.'))+'</p>'; return; }
       const fmt=(n,c)=>{ try{ return new Intl.NumberFormat(undefined,{style:'currency',currency:c}).format(+n||0); }catch(e){ return c+' '+n; } };
       let shown = 25;
       const draw = () => {
+        if(!live()) return;
         const more = list.length > shown || !!next;
         box.innerHTML='<table class="mf-tbl"><thead><tr><th scope="col">When</th><th scope="col">Item</th><th scope="col">Store</th><th scope="col">Total</th><th scope="col">Order</th></tr></thead><tbody>'+
           list.slice(0,shown).map(x=>'<tr><td>'+escH(_mfWhen(x.at))+'</td><td>'+escH(x.item||'-')+'</td><td>'+escH(x.store||'-')+'</td><td>'+escH(fmt(x.total,x.currency))
             +(x.over>0?' <span class="mf-over">'+escH('+'+fmt(x.over,x.currency)+' over approved')+'</span>':'')+'</td><td>'+escH(x.order||'-')
             +' <span class="'+(x.seenOnPage?'mf-seen':'mf-over')+'">'+escH(x.seenOnPage?T('seen on the store’s page'):T('not seen on the page'))+'</span></td></tr>').join('')+'</tbody></table>'
           + (more ? '<button type="button" class="btn bs" id="mf-buys-more">'+escH(T('Show more'))+'</button>' : '');
-        on($('mf-buys-more'),'click',async()=>{
+        on(box.querySelector('#mf-buys-more'),'click',async()=>{
           shown += 25;
-          if(list.length < shown && next){
-            const btn = $('mf-buys-more'); if(btn) btn.disabled = true;
-            try{ const d2 = await fetchPage(next); list.push(...d2.buys); next = d2.next || null; }
+          /* Fetch until the page is full or the history ends: a page that was
+             all duplicates must not leave the list short. */
+          while(list.length < shown && next){
+            const btn = box.querySelector('#mf-buys-more'); if(btn) btn.disabled = true;
+            let d2;
+            try{ d2 = await fetchPage(next); }
             catch(e){ return fail(e); }
+            if(!live()) return;
+            add(d2.buys); next = d2.next || null;
           }
           draw();
         });

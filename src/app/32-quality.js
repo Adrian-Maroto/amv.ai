@@ -87,7 +87,11 @@ function _nextTierModel(task){
    placeholder; it matched redactions, hashes and ordinary content. */
 const _Q_PLACEHOLDER = /(lorem ipsum|\bTODO\b|\bFIXME\b|\[insert[^\]]*\]|\[your [^\]]*\]|\[[a-z ]{2,20}here\]|<placeholder>|\bTBD\b)/i;
 const _Q_REFUSAL = /\b(I(?:'m| am) (?:sorry|unable|not able)|I cannot (?:help|assist|do that)|As an AI(?: language)? model)\b/i;
-const _Q_HEDGE_ONLY = /^(?:\s*(?:it depends|there are many|that varies)[^.]*\.\s*)+$/i;
+/* Every sentence a hedge, and nothing else. Checked sentence by sentence:
+   the single pattern it replaced backtracked exponentially on a long run of
+   "it depends." with no match at the end, which could freeze the tab. */
+const _Q_HEDGE_ONLY = { test(t){ const s = String(t || '').trim(); if(!s || !s.endsWith('.')) return false;
+  return s.slice(0, -1).split('.').every(x => /^\s*(?:it depends|there are many|that varies)/i.test(x)); } };
 
 function qBad(text, opts){
   const o = opts || {};

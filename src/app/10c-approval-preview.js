@@ -42,7 +42,7 @@ function _apvFrame(a){
   if(type==='email'){
     return `<div class="pvw-frame email"><div class="pvw-mail">
       <div class="pvw-mail-hd">
-        <div class="pvw-mail-row"><span class="pvw-mail-k">From</span><span>${escH(r.from||'you@amv.dev')}</span></div>
+        <div class="pvw-mail-row"><span class="pvw-mail-k">From</span>${r.from ? `<span>${escH(r.from)}</span>` : `<span class="pvw-mail-none">${escH(T('Sender not selected'))}</span>`}</div>
         <div class="pvw-mail-row"><span class="pvw-mail-k">To</span><span>${escH(r.to||a.destination||'')}</span></div>
         <div class="pvw-mail-row subj"><span class="pvw-mail-k">Subject</span><span>${escH(r.subject||a.title||'')}</span></div>
       </div>
@@ -70,8 +70,11 @@ function _apvFrame(a){
   if(type==='data'){
     const rows=(r.rows||[]);
     return `<div class="pvw-frame data"><div class="pvw-data-lead">${escH(r.summary||((rows.length||a.recipients||0)+' record'+((rows.length||a.recipients)===1?'':'s')+' will change'))}</div>
-      <table class="pvw-data-tbl"><thead><tr><th>Field</th><th>Current</th><th>New</th></tr></thead>
-      <tbody>${rows.slice(0,60).map(x=>`<tr><td>${escH(x.field||'')}</td><td class="old">${escH(x.old==null?'-':x.old)}</td><td class="new">${escH(x.new==null?'-':x.new)}</td></tr>`).join('')||`<tr><td colspan="3" class="pvw-empty-cell">Change details appear here.</td></tr>`}</tbody></table></div>`;
+      <div class="pvw-data-scroll" tabindex="0" role="region" aria-label="${escH(T('Every proposed change'))}"><table class="pvw-data-tbl"><thead><tr><th>Field</th><th>Current</th><th>New</th></tr></thead>
+      <tbody>${/* EVERY CHANGE, NOT THE FIRST SIXTY (Build 21 audit AMV21-96): an
+        approval covers all of them, so all of them can be read - in a box
+        that scrolls rather than a page that grows without end. */ ''}${rows.map(x=>`<tr><td>${escH(x.field||'')}</td><td class="old">${escH(x.old==null?'-':x.old)}</td><td class="new">${escH(x.new==null?'-':x.new)}</td></tr>`).join('')||`<tr><td colspan="3" class="pvw-empty-cell">Change details appear here.</td></tr>`}</tbody></table></div>
+      ${rows.length>12?`<div class="pvw-data-count">${escH(T('All {0} changes are listed above - scroll to read every one.').replace('{0}', rows.length.toLocaleString()))}</div>`:''}</div>`;
   }
   // report / doc / generic
   return `<div class="pvw-frame doc"><div class="pvw-doc">${r.title?`<h1>${escH(r.title)}</h1>`:''}<div class="pvw-doc-body">${par(r.body||a.preview)}</div></div></div>`;
@@ -93,6 +96,19 @@ function _apvTimeline(a){
       <div class="pvw-tl-txt">${escH(e.text||'')}</div></div></li>`).join('')}</ol></div>`;
 }
 
+/* NO STATUS IS NOT "WORKING" (Build 21 audit AMV21-90). An agent with no
+   reported status was drawn as working, in the active style. Only a status
+   that says work is under way earns that; a missing one is "Status
+   unavailable", neutral, with the time of its last event when there is one. */
+function _apvAgentStatus(c){
+  const st = String((c && c.status) || '').toLowerCase();
+  const last = c && (c.lastAt || c.at) ? ' · ' + T('last seen {0}').replace('{0}', _apvAgo(c.lastAt || c.at)) : '';
+  if(st === 'done') return '<span class="pvw-agent-st done">' + escH(T('Done')) + '</span>';
+  if(st === 'blocked') return '<span class="pvw-agent-st blocked">' + escH(T('Blocked')) + '</span>';
+  if(st === 'working' || st === 'running' || st === 'active') return '<span class="pvw-agent-st active">' + escH(T('Working')) + escH(last) + '</span>';
+  if(st) return '<span class="pvw-agent-st unknown">' + escH(String(c.status).slice(0, 40)) + escH(last) + '</span>';
+  return '<span class="pvw-agent-st unknown">' + escH(T('Status unavailable')) + escH(last) + '</span>';
+}
 /* ---- the Crew: restrained identity (initials + role + status dot) ---- */
 function _apvCrew(a){
   const crew=a.crew||[];
@@ -103,7 +119,7 @@ function _apvCrew(a){
       <span class="pvw-agent-mk m${i%5}">${escH(ini(c.name||c.role))}</span>
       <div class="pvw-agent-b"><div class="pvw-agent-role">${escH(c.role||c.name||'Agent')}</div>
         <div class="pvw-agent-resp">${escH(c.resp||'')}</div></div>
-      <span class="pvw-agent-st ${c.status==='done'?'done':c.status==='blocked'?'blocked':'active'}">${escH(c.status==='done'?'Done':c.status==='blocked'?'Blocked':c.status||'Working')}</span>
+      ${_apvAgentStatus(c)}
     </div>`).join('')}</div></div>`;
 }
 
@@ -257,6 +273,17 @@ async function _apvDoApprove(a){
     renderCrewView();
     return { ok:false, code:'not_on_server', delivered:false };
   }
+  /* AN ANSWER THAT DOES NOT SAY WHAT HAPPENED IS NOT A SEND (Build 21 audit
+     AMV21-65). A reply of just {ok:true} - no `found`, no `delivered` - fell
+     through to removing the draft and "Sent". For a send, the draft is now
+     removed only when the server says it holds the item; an answer that says
+     neither keeps the draft and says delivery is not confirmed (a second
+     press is safe: the server refuses to send one item twice). */
+  if(a.actionType === 'send' && !(d && d.found === true) && !(d && d.duplicate)){
+    toast(T('AMV could not confirm that this was sent. It is still in your approvals - check Activity before approving it again.'), 'error', 9000);
+    renderCrewView();
+    return { ok:false, code:'unconfirmed', delivered:null };
+  }
   _cwSaveApprovals(_cwApprovals().filter(x=>x.id!==a.id));
   /* Somebody else is already delivering this one - a double press, a retry, a
      second tab. The server now refuses to send it twice, so this request made
@@ -271,6 +298,10 @@ async function _apvDoApprove(a){
      has no email provider behind it is APPROVED, which is a different word. */
   if(d && d.delivered === false){
     toast('Approved, but not emailed - no email provider is connected to this deployment, so nothing left AMV.','info',7000);
+  } else if(a.actionType === 'send' && !(d && d.delivered === true)){
+    /* Held by the server and approved, but the send itself not confirmed:
+       "Sent" is said only for a confirmed delivery. */
+    toast(T('Approved. AMV has not confirmed it was delivered yet - it shows in Activity once it goes out.'), 'info', 8000);
   } else {
     toast(past,'success');
   }
@@ -401,12 +432,27 @@ function _apvCollectEdit(id){
   }
   // Emails always go FROM the signed-in account - never a placeholder.
   if((a.result&&a.result.type)==='email'){ a.result.from=(S.user&&S.user.email)||a.result.from||''; a.account=a.result.from; }
+  /* SAVED HERE IS NOT SAVED THERE (Build 21 audit AMV21-98). The edit was
+     announced as saved before the server answered, and a refusal changed
+     nothing on screen. The draft is kept on this device and marked pending;
+     _apvPushEdit awaits the server, and a refusal leaves the draft here,
+     marked, to try again. */
+  a._editSync = (window.AMV_API && AMV_API.live) ? 'pending' : 'local';
   _cwSaveApprovals(list);
-  // Persist the edit to the backend when connected, so the real send uses it.
-  if(window.AMV_API && AMV_API.live && typeof AMV_API._fetch==='function'){
-    try{ AMV_API._fetch('/api/approvals/edit',{method:'POST',body:JSON.stringify({id:a.id,patch:{title:a.title,destination:a.destination,recipients:a.recipients,scheduledAt:a.scheduledAt,recurrence:a._recur,from:a.account,result:a.result}})}).catch(()=>{}); }catch(e){}
-  }
   return a;
+}
+/* Send the edit; resolve to 'saved' (the server confirmed), 'local' (no
+   server connected - it lives on this device only) or 'failed'. */
+async function _apvPushEdit(a){
+  if(!(window.AMV_API && AMV_API.live && typeof AMV_API._fetch==='function')) return 'local';
+  let st = 'failed';
+  try{
+    const res = await AMV_API._fetch('/api/approvals/edit',{method:'POST',body:JSON.stringify({id:a.id,patch:{title:a.title,destination:a.destination,recipients:a.recipients,scheduledAt:a.scheduledAt,recurrence:a._recur,from:a.account,result:a.result}})});
+    st = (res && res.ok !== false) ? 'saved' : 'failed';
+  }catch(e){ st = 'failed'; }
+  const list=_cwApprovals(); const me=list.find(x=>x.id===a.id);
+  if(me){ me._editSync = st === 'saved' ? 'saved' : 'failed'; _cwSaveApprovals(list); }
+  return st;
 }
 /* If the edit set a recurring "when", register it as scheduled work so it shows
    in Scheduled and actually recurs (backend when connected). Returns true if it
@@ -441,7 +487,12 @@ async function _apvEditSave(id){
     toast('Scheduled - '+(a.scheduledAt||'recurring')+_mcWhereItRuns(res),
           res.ok?'success':'info', res.ok?3500:7000);
   }
-  else toast('Changes saved','success');
+  else {
+    const st = await _apvPushEdit(a);
+    if(st === 'saved') toast(T('Changes saved'),'success');
+    else if(st === 'local') toast(T('Saved on this device. It is not on AMV’s servers, so other devices will not see it.'),'info',6000);
+    else toast(T('Saved on this device only - AMV’s servers did not accept the change. Edit it again to retry before it is sent.'),'error',7000);
+  }
   if(S.tab==='crew') renderCrewView();
 }
 async function _apvEditSend(id){
@@ -454,6 +505,8 @@ async function _apvEditSend(id){
     if(S.tab==='crew') renderCrewView();
     return;
   }
+  /* What goes out is the edited version or nothing (AMV21-98). */
+  if(await _apvPushEdit(a) === 'failed'){ toast(T('Not sent - AMV’s servers did not accept your edit, so the older version would have gone out. Try again.'),'error',8000); if(S.tab==='crew') renderCrewView(); return; }
   await _apvDoApprove(a);
 }
 async function _apvEditDelete(id){ if(!await showConfirmAsync('Delete this draft?\n\nIt will not be sent, and it is not kept anywhere.')) return; apvClose(); cwReject(id); }

@@ -44,7 +44,14 @@ globalThis.fetch = async (url, init) => {
   modelCalls++;
   const b = JSON.parse(init.body);
   const last = b.messages[b.messages.length - 1];
-  return new Response(sse('Answer to: ' + (typeof last.content === 'string' ? last.content : 'x')), { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+  const said = 'Answer to: ' + (typeof last.content === 'string' ? last.content : 'x');
+  /* AMV21-138: a provider error after a paragraph, and a stream that just ends. */
+  const head = 'data: {"type":"message_start","message":{"model":"m","usage":{"input_tokens":40,"output_tokens":0}}}\n\n'
+    + 'data: ' + JSON.stringify({ type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } }) + '\n\n'
+    + 'data: ' + JSON.stringify({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'A partial paragraph.' } }) + '\n\n';
+  if (/^cut-error/.test(String(last.content))) return new Response(head + 'data: ' + JSON.stringify({ type: 'error', error: { type: 'overloaded_error', message: 'stopped' } }) + '\n\n', { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+  if (/^cut-eof/.test(String(last.content))) return new Response(head, { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
+  return new Response(sse(said), { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
 };
 
 const m = new Map(), vals = new Map();
@@ -269,6 +276,20 @@ section('A batch that falls off the list is deleted with it - nothing outlives t
   ok(r.status === 200, 'a new batch is accepted', r.body);
   ok(!(await W.DB.get(env, 'batch', oldest)), 'the one that fell off the list is gone', oldest);
   ok(!!(await W.DB.get(env, 'batch', old[0].id)), 'and the ones still listed are not');
+}
+
+section('AMV21-138: an answer the engine did not finish is not succeeded');
+{
+  const r = await call('/v1/messages/batches', { requests: [req('err', 'cut-error please'), req('eof', 'cut-eof please'), req('ok', 'whole please')] }, A.key);
+  await settle(); await tick();
+  const g = await call('/v1/messages/batches/get', { id: r.body.id }, A.key);
+  const lines = (await call('/v1/messages/batches/results', { id: r.body.id }, A.key)).text.trim().split('\n').map(l => JSON.parse(l));
+  const by = Object.fromEntries(lines.map(l => [l.custom_id, l.result]));
+  ok(by.err.type === 'errored' && by.err.error.code === 'stream_error', 'a provider error partway is errored, not succeeded', by.err);
+  ok(by.eof.type === 'errored' && by.eof.error.code === 'stream_incomplete', 'a stream that just ended is errored as incomplete', by.eof);
+  ok(by.err.partial && by.err.partial.content[0].text === 'A partial paragraph.', 'what did arrive is kept beside the error', by.err.partial);
+  ok(by.ok.type === 'succeeded' && by.ok.message.stop_reason === 'end_turn', 'a finished answer is still succeeded', by.ok.type);
+  ok(g.body.request_counts.succeeded === 1 && g.body.request_counts.errored === 2, 'and the counts say so', g.body.request_counts);
 }
 
 report('a-batch-is-charged-like-the-messages-it-holds');

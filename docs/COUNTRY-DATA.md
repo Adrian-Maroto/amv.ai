@@ -1,15 +1,15 @@
 # Country data: what each country really has
 
-Written by `node scripts/country-report.mjs` from `data/countries/` (data of 2026-11-25).
+Written by `node scripts/country-report.mjs` from `data/countries/` (data of 2026-12-07).
 A service is an organisation Wikidata files under that country, with an official
 website, not closed, ranked by how many Wikipedia editions cover it. Tasks and Crew
 jobs are what the page builds from those services, counted with the page's own
 tables. Nothing is padded: a country with few entries on Wikidata shows few.
 
-- Countries: **104**. Services: **109393**. Tasks: **10674**. Crew jobs, added up country by country: **1688868**.
-- Distinct Crew jobs across all countries - what "See all jobs" holds, a service listed in several countries counted once: **1024361**.
-- 500 or more services (Integrations): **104** countries. 200 or more: **104**. Under 200: **0**.
-- Tasks are the everyday tasks, each once and naming no company (since Nov 28), so a country has about a hundred: **102** countries have 100 or more. 500 or more Crew jobs: **104** countries.
+- Countries: **105**. Services: **109592**. Tasks: **10765**. Crew jobs, added up country by country: **1691770**.
+- Distinct Crew jobs across all countries - what "See all jobs" holds, a service listed in several countries counted once: **1027183**.
+- 500 or more services (Integrations): **104** countries. 200 or more: **104**. Under 200: **1**.
+- Tasks are the everyday tasks, each once and naming no company (since Nov 28), so a country has about a hundred: **102** countries have 100 or more. 500 or more Crew jobs: **105** countries.
 
 | Country | Services | Tasks | Crew jobs | Kinds |
 |---|---:|---:|---:|---:|
@@ -117,3 +117,4 @@ tables. Nothing is padded: a country with few entries on Wikidata shows few.
 | Cambodia (KH) | 638 | 103 | 11428 | 35 |
 | Paraguay (PY) | 594 | 103 | 9850 | 32 |
 | Myanmar (MM) | 536 | 77 | 9931 | 29 |
+| Cote d'Ivoire (CI) | 199 | 91 | 2902 | 26 |

@@ -540,8 +540,17 @@ function _ccClean(raw, cc){
   }
   return kinds;
 }
-/* One country's file, fetched once. */
+/* One country's file, fetched once.
+   WHY THERE IS NO FILE, SAID (Build 21 audit AMV21-20, 21). A null used to
+   mean both "AMV has no catalogue for this country" and "the download failed
+   just now", and the screens said "no tasks for this country" either way -
+   an outage read as missing coverage, with no retry. `ccLoadFailure(cc)`
+   says which: 'missing' (the host answered 404 - there is no file),
+   'unavailable' (offline, any other HTTP error, or a file that did not
+   parse - worth trying again). A loaded file clears it. */
 const _ccCache = {};
+const _ccFail = {};
+function ccLoadFailure(cc){ return _ccFail[String(cc || '').toUpperCase()] || null; }
 async function ccLoad(cc){
   cc = String(cc || '').toUpperCase();
   if(!/^[A-Z]{2}$/.test(cc)) return null;
@@ -549,16 +558,22 @@ async function ccLoad(cc){
   _ccCache[cc] = (async () => {
     try{
       const r = await fetch('countries/' + cc + '.json', { cache: 'force-cache' });
-      if(!r.ok) return null;
-      const d = await r.json();
-      if(!(d && d.kinds && typeof d.kinds === 'object')) return null;
+      if(!r.ok){ _ccFail[cc] = (r.status === 404 || r.status === 410) ? 'missing' : 'unavailable'; return null; }
+      /* A host that answers every unknown path with the app's own page (a
+         single-page fallback) sends HTML with 200 for a file that does not
+         exist: that is "no file", not an outage. */
+      if(/text\/html/i.test(r.headers.get('content-type') || '')){ _ccFail[cc] = 'missing'; return null; }
+      let d;
+      try{ d = await r.json(); }catch(e){ _ccFail[cc] = 'unavailable'; return null; }
+      if(!(d && d.kinds && typeof d.kinds === 'object')){ _ccFail[cc] = 'unavailable'; return null; }
+      delete _ccFail[cc];
       /* The entries come from a public database anybody can edit, so each is
          checked again here: a real ID, a plain one-line name, and a site that
          is a bare host name. One that is not is dropped, never repaired - its
          name goes into instructions and its address is where somebody signs in. */
       d.kinds = _ccClean(d.kinds, cc);
       return d;
-    }catch(e){ return null; }
+    }catch(e){ _ccFail[cc] = 'unavailable'; return null; }
   })();
   const d = await _ccCache[cc];
   if(!d) delete _ccCache[cc];   // a failed fetch is tried again next time
@@ -1008,7 +1023,7 @@ function ccPopularNote(cc, crew){
     : m.stale ? ' ' + T('That measurement is over six months old, so the order may have changed.') : '';
   return t.split('{0}').join(place).replace('{1}', m.month) + age;
 }
-try{ window.ccPopularNote = ccPopularNote; window.ccMeasure = ccMeasure; window.ccLoad = ccLoad; window.ccTasks = ccTasks; window.ccLeads = ccLeads; window.ccJobs = ccJobs; window.ccServices = ccServices; window._ccDups = _ccDups; }catch(e){}
+try{ window.ccPopularNote = ccPopularNote; window.ccMeasure = ccMeasure; window.ccLoad = ccLoad; window.ccLoadFailure = ccLoadFailure; window.ccTasks = ccTasks; window.ccLeads = ccLeads; window.ccJobs = ccJobs; window.ccServices = ccServices; window._ccDups = _ccDups; }catch(e){}
 
 /* CREW: the catalogue's jobs as ordinary Crew jobs, so the panel, the "when"
    picker and the switch treat them exactly like the rest. They run on AMV's
@@ -1340,6 +1355,10 @@ async function ccFillIntegrations(){
   const still = () => root.isConnected && cc === ((typeof _cwCountryGuess === 'function') ? _cwCountryGuess() : '');
   const d = await ccLoad(cc).catch(() => null);
   if(!still()) return;
+  /* The country's own services could not be drawn: said above the
+     worldwide ones, with a retry when it was a failure rather than a country
+     AMV has no file for (Build 21 audit AMV21-20, 21). */
+  _ccIntNote(root, d ? null : (cc ? ccLoadFailure(cc) : null));
   /* ONE DRAW, WHEN BOTH ARE HERE (Nov 27). The country's rows and then the
      worldwide ones a moment later was two changes to the same grid; the
      worldwide file is given a moment to arrive so they are drawn together,
@@ -1350,6 +1369,19 @@ async function ccFillIntegrations(){
   draw(d, null, null);
   const [g, here] = await gp;
   if(g && still()) _ccFillWith(root, d, g, here);
+}
+function _ccIntNote(root, why){
+  let n = root.querySelector('.int-cc-note');
+  if(!why){ if(n) n.remove(); return; }
+  if(!n){ n = document.createElement('p'); n.className = 'int-cc-note'; n.setAttribute('role', 'status'); root.prepend(n); }
+  if(why === 'unavailable'){
+    n.innerHTML = escH(T('This country’s own services could not load just now - the worldwide ones are below.'))
+      + ' <button type="button" class="btn bs int-cc-retry">' + escH(T('Try again')) + '</button>';
+    const b = n.querySelector('.int-cc-retry');
+    if(b) b.addEventListener('click', () => { n.textContent = T('Loading…'); ccFillIntegrations(); });
+  } else {
+    n.textContent = T('AMV does not have a list of this country’s own services yet - the worldwide ones are below.');
+  }
 }
 /* Built once per country and reused (Nov 23, "Integrations still has some
    lag"): every See the remaining and every repaint used to rebuild and sort

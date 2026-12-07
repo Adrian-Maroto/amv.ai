@@ -1446,6 +1446,10 @@ async function _autoBucketAdd(env, email, nextMs) {
    own was two operations an account on top of reading it, three times the
    cost of the sweep itself (Build 16 audit OPS-07). */
 async function _autoBucketAddMany(env, list) {
+  /* Returns how many bookings could not be written, so a caller whose only
+     record of the work IS this booking (the dead-letter queue, AMV21-10)
+     can keep it to be tried again rather than report it rebooked. */
+  let unbooked = 0;
   const groups = new Map();
   for (const x of (list || [])) {
     const em = String((x && x.email) || '').toLowerCase();
@@ -1481,9 +1485,11 @@ async function _autoBucketAddMany(env, list) {
           + 'docs/DUE-WORK.md has the plan.', 6 * 60);
       }
     } catch (e) {
+      unbooked += g.emails.length;
       audit(env, 'auto_bucket_write_failed', { count: g.emails.length, hour, shard, error: String((e && e.message) || e) });
     }
   }
+  return { unbooked };
 }
 
 /* EVERY WRITE OF AN AUTOMATION RECORD GOES THROUGH HERE.

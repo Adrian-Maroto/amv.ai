@@ -17,7 +17,8 @@ const jn = readFileSync(join(ROOT, 'src/app/10a-job-needs.js'), 'utf8');
 const KC = new Function('return ' + jn.slice(jn.indexOf('{', jn.indexOf('const CJ_KIND_CAT = {')), jn.indexOf('};', jn.indexOf('const CJ_KIND_CAT = {')) + 1))();
 const cap = readFileSync(join(ROOT, 'src/worker/65-country-capabilities.js'), 'utf8');
 const blk = cap.slice(cap.indexOf('const COUNTRY_NAME = {'), cap.indexOf('};', cap.indexOf('const COUNTRY_NAME = {')));
-const names = Object.fromEntries([...blk.matchAll(/\b([A-Z]{2}):\s*'([^']+)'/g)].map(m => [m[1], m[2]]));
+/* Either quote mark (Côte d'Ivoire is in double quotes for its apostrophe). */
+const names = Object.fromEntries([...blk.matchAll(/\b([A-Z]{2}):\s*(['"])((?:(?!\2).)+)\2/g)].map(m => [m[1], m[3]]));
 const rows = []; let made = '';
 /* The directory of every job ("See all jobs") counts a job about a service
    alone once, however many countries list the service, and a job about the

@@ -249,9 +249,10 @@ const OFFICE_TOOLS = [
     }, required:['file'] }
   }
 ];
-function officeToolsOffered(){
-  if(!_officeHeld()) return [];
-  const names = [..._OFFICE_FILES.values()].map(h => h.name);
+function officeToolsOffered(conv){
+  if(!_officeHeld(null, conv)) return [];
+  const list = _officeFilesIn(conv);
+  const names = list.map(h => _officeLabel(h, list));
   return OFFICE_TOOLS.map(t => Object.assign({}, t, { input_schema: Object.assign({}, t.input_schema, {
     properties: Object.assign({}, t.input_schema.properties, { file: { type:'string', enum: names, description:'The attached file, by its name.' } }) }) }));
 }
@@ -362,10 +363,10 @@ try{ window._toolsArrange = _toolsArrange; }catch(e){}
 
 /* The handler itself is in office.js (amvOfficeEditTool), which an edit
    needs anyway: loaded on the first one. */
-async function _officeEditTool(input){
+async function _officeEditTool(input, conv){
   if(!(await _loadOffice()) || typeof window.amvOfficeEditTool !== 'function')
     return { text:'The file editor could not be loaded (the connection dropped). Nothing was changed - tell the person to try again.', render:null };
-  return window.amvOfficeEditTool(input);
+  return window.amvOfficeEditTool(input, conv);
 }
 /* The download, from the version kept in this tab. A card from an earlier
    visit has nothing behind it any more, and says so. */
@@ -748,7 +749,7 @@ function _crewOnceAt(input){
   const at = when.getTime();
   return (at > Date.now() + 60e3 && at < Date.now() + 365*864e5) ? at : 0;
 }
-async function _confirmModelTool(name, input){
+async function _confirmModelTool(name, input, origin){
   input = input || {};
   /* AMV's own browser asks once per shopping trip (shopping.js). */
   if(window.amvShop && window.amvShop.mine(name)) return window.amvShop.consent(name, input);
@@ -859,9 +860,18 @@ async function _confirmModelTool(name, input){
     detail = String(input.standing||'').trim()
       ? 'Every background job will follow this from now on:\n\n' + String(input.standing).slice(0,600)
       : 'Your standing instructions will be cleared, and jobs go back to running the standard way.';
+  /* WHICH REQUEST ASKED (AMV21-66): the chat and the words it was answering,
+     so a question met after switching screens is never a stranger's. */
+  let asked = '';
+  try{
+    const c = origin && origin.convId ? (S.convs||[]).find(x => x && x.id === origin.convId) : null;
+    const u = c ? (c.msgs||[]).slice().reverse().find(m => m && m.r === 'u') : null;
+    const said = u ? String(u.dtxt || (typeof u.c === 'string' ? u.c : '') || u.d || '').replace(/\s+/g, ' ').trim() : '';
+    if(c) asked = 'In "' + String(c.title || 'this chat').slice(0, 60) + '"' + (said ? ', for your request: "' + said.slice(0, 160) + (said.length > 160 ? '…' : '') + '"' : '') + '\n\n';
+  }catch(e){}
   const ok = await _showModalAsync({
     title:'Allow the assistant to '+what+'?',
-    body:'The assistant wants to '+what+' while answering you. This can be triggered by content it read, so allow it only if you actually want this to happen.'+(detail?'\n\n'+detail:''),
+    body:asked+'The assistant wants to '+what+' while answering you. This can be triggered by content it read, so allow it only if you actually want this to happen.'+(detail?'\n\n'+detail:''),
     okText:'Allow once', cancelText:'Deny'
   });
   return ok===true;
@@ -938,7 +948,8 @@ async function _amvRunTool(name, input, onStatus, ctx){
       return window.amvToolSearch(input);
     }
     if(name==='delegate') return await _delegateRun(input, onStatus, ctx);
-    if(name==='office_edit'){ onStatus && onStatus('Changing the file\u2026'); return await _officeEditTool(input); }
+    if(name==='long_source'){ onStatus && onStatus('Reading your message again\u2026'); return _longSourceTool(input, ctx && ctx.conv); }
+    if(name==='office_edit'){ onStatus && onStatus('Changing the file\u2026'); return await _officeEditTool(input, ctx && ctx.conv); }
     if(name==='chat_search' || name==='chat_read'){
       onStatus && onStatus(name==='chat_search' ? 'Searching your past chats\u2026' : 'Reading an earlier chat\u2026');
       if(!(await _projSearchReady())) return { ok:false, text:'The search could not be loaded (the connection dropped). Nothing was searched - tell them to try again.', render:null };

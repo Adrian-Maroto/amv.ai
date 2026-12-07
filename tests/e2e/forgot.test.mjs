@@ -256,6 +256,70 @@ section('Paused after too many requests: said, not hidden behind "check your inb
   ok(r.codeStep, 'and still opens the code step, for a code already received', r);
 }
 
+section('Old sessions a reset could not end: said, kept, and fixable (Build 21 audit AMV21-14)');
+{
+  const r = await page.evaluate(async (stub) => {
+    AMV_API.base = 'https://amv-stub.workers.dev';
+    eval(stub);
+    /* The server changed the password but could not sign out the sessions
+       that were already open. */
+    const base = window.fetch;
+    window.fetch = async (u, o) => String(u).includes('/auth/reset/confirm')
+      ? ({ ok: true, status: 200, headers: new Headers({ 'content-type': 'application/json' }),
+           json: async () => ({ ok: true, sessionsRevoked: false, note: 'Your password was changed, but AMV could not sign out sessions that were already open.' }) })
+      : base(u, o);
+    openForgot('v@test.com');
+    await new Promise(r => setTimeout(r, 200));
+    document.getElementById('fp-send').click();
+    await new Promise(r => setTimeout(r, 400));
+    const c = document.getElementById('fp-code'); c.value = '123456'; c.dispatchEvent(new Event('input', { bubbles: true }));
+    await new Promise(r => setTimeout(r, 500));
+    document.getElementById('fp-pw').value = 'newStr0ngPass!88';
+    document.getElementById('fp-pw2').value = 'newStr0ngPass!88';
+    document.getElementById('fp-save').click();
+    await new Promise(r => setTimeout(r, 1200));
+    const n = document.getElementById('amv-sop');
+    return { notice: n ? n.textContent : null, button: !!document.getElementById('amv-sop-go'), signedIn: !!(S.user && S.user.email) };
+  }, STUB);
+  ok(r.signedIn, 'the password is changed and the person is signed in', r);
+  ok(r.notice && /may still be signed in/.test(r.notice), 'they are told devices already signed in may still be', r.notice);
+  ok(r.button, 'with Sign out everywhere right there');
+
+  await page.reload();
+  await page.waitForTimeout(800);
+  const after = await page.evaluate(async () => {
+    /* Signed in again to the same account after the reload. */
+    _completeIntroLogin({ name: 'Valeria', email: 'v@test.com', ini: 'V', provider: 'email' });
+    await new Promise(r => setTimeout(r, 200));
+    const forMe = !!document.getElementById('amv-sop');
+    /* Somebody else on this device is not shown another account's notice. */
+    _completeIntroLogin({ name: 'Ola', email: 'other@test.com', ini: 'O', provider: 'email' });
+    await new Promise(r => setTimeout(r, 200));
+    const forOther = !!document.getElementById('amv-sop');
+    _completeIntroLogin({ name: 'Valeria', email: 'v@test.com', ini: 'V', provider: 'email' });
+    await new Promise(r => setTimeout(r, 200));
+    return { forMe, forOther, back: !!document.getElementById('amv-sop') };
+  });
+  ok(after.forMe && after.back, 'after a reload and signing in again, the notice is still there - not a toast that is gone before it is read', after);
+  ok(!after.forOther, 'and it is never shown to another account on the same device', after);
+
+  const done = await page.evaluate(async () => {
+    Object.defineProperty(AMV_API, 'live', { configurable: true, get: () => true });
+    window.__out = [];
+    const real = AMV_API._fetch.bind(AMV_API);
+    AMV_API._fetch = async (path, o) => {
+      if (/\/auth\/logout/.test(path)) { window.__out.push(JSON.parse((o && o.body) || '{}')); return new Response(JSON.stringify({ ok: true }), { status: 200, headers: { 'Content-Type': 'application/json' } }); }
+      return real(path, o);
+    };
+    window.confirmDestructive = (t, b, fn) => { fn(); return true; };
+    document.getElementById('amv-sop-go').click();
+    await new Promise(r => setTimeout(r, 800));
+    return { calls: window.__out, notice: !!document.getElementById('amv-sop'), kept: localStorage.getItem('amv_signout_pending') };
+  });
+  ok(done.calls.some(b => b.everywhere === true), 'Sign out everywhere really asks the server to end every session', done.calls);
+  ok(!done.notice && done.kept == null, 'and once it has, the notice is gone for good', done);
+}
+
 section('No JavaScript errors');
 ok(errors.length === 0, 'zero uncaught page errors', errors.slice(0, 3));
 

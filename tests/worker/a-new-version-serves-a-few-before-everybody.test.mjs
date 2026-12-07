@@ -26,7 +26,7 @@ import { ok, section, report, done } from '../lib/assert.mjs';
 const __dir = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dir, '..', '..');
 const SCRIPT = join(ROOT, 'scripts', 'canary-deploy.mjs');
-const { servingVersion, uploadedVersion } = await import(SCRIPT);
+const { servingVersion, uploadedVersion, deployStatus, judgeReady } = await import(SCRIPT);
 
 const OLD = '11111111-1111-4111-8111-111111111111';
 const NEW = '22222222-2222-4222-8222-222222222222';
@@ -42,6 +42,7 @@ section('The serving version and the uploaded one are read from what wrangler pr
 
 /* The stand-in readiness endpoint: ready per pinned version. */
 let readyFor = {}, blips = 0, shape = {};
+const full = (ready, caps = { model: true }, checks) => ({ schema: 1, ready, checks: checks || { kv: { ok: ready }, counter: { ok: true } }, capabilities: caps });
 const pins = [];
 const server = createServer((req, res) => {
   const pin = String(req.headers['cloudflare-workers-version-overrides'] || '');
@@ -52,7 +53,8 @@ const server = createServer((req, res) => {
   const sh = m && shape[m[1]];
   if (sh) { res.writeHead(sh.status, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(sh.body)); return; }
   res.writeHead(ready ? 200 : 503, { 'Content-Type': 'application/json' });
-  res.end(JSON.stringify({ ready, failed: ready ? [] : ['kv'] }));
+  /* The real report's shape (60-readiness.js): schema, named checks, capabilities. */
+  res.end(JSON.stringify(full(ready)));
 });
 await new Promise(r => server.listen(0, '127.0.0.1', r));
 const READY_URL = 'http://127.0.0.1:' + server.address().port + '/v1/health/ready';
@@ -66,7 +68,12 @@ const a = process.argv.slice(2);
 appendFileSync(${JSON.stringify(log)}, a.join(' ') + '\\n');
 const mode = process.env.FAKE_MODE || '';
 if (a[0] === 'deployments') {
-  if (mode === 'first') { console.log('{}'); process.exit(0); }
+  /* What wrangler 4 really does for a Worker with no deployment: it fails
+     with this sentence (AMV21-07). */
+  if (mode === 'first') { console.error('✘ [ERROR] The Worker amv-ai has no deployments.'); process.exit(1); }
+  if (mode === 'oddempty') { console.log('{}'); process.exit(0); }
+  if (mode === 'oddscalar') { console.log(JSON.stringify({ note: 1 })); process.exit(0); }
+  if (mode === 'oddnone') { console.log(JSON.stringify({ id: 'dep', versions: [] })); process.exit(0); }
   if (mode === 'statusfail') { console.error('Authentication error'); process.exit(1); }
   if (mode === 'statusodd') { console.log(JSON.stringify({ id: 'dep', versions: [{ version_id: 'not-an-id', percentage: 100 }] })); process.exit(0); }
   console.log(JSON.stringify({ id: 'dep', versions: [{ version_id: '${OLD}', percentage: 100 }] }));
@@ -144,6 +151,24 @@ section('A Durable Object migration is a deliberate full deploy; nothing serving
   ok(/Durable Object migration/.test(m.summary), 'and the summary says why');
   const f = await run('first', {});
   ok(f.code === 0 && f.calls.includes('deploy') && !f.calls.some(c => c.startsWith('versions')), 'the first deploy has nothing to fall back to and deploys plainly');
+  /* Build 21 audit AMV21-07: only that documented answer authorizes it. An
+     empty object, an unrelated field or a record naming no versions is not
+     knowing, and nothing is uploaded or moved. */
+  for (const mode of ['oddempty', 'oddscalar', 'oddnone']) {
+    const o = await run(mode, {});
+    ok(o.code === 1 && !o.calls.includes('deploy') && !o.calls.some(c => c.startsWith('versions')), mode + ': an unrecognized status stops before any upload or traffic change', o.calls);
+  }
+}
+section('The status is read only in its documented shapes (AMV21-07)');
+{
+  const V = '11111111-2222-3333-4444-555555555555';
+  ok(deployStatus({ ok: false, out: 'The Worker amv-ai has no deployments.' }).kind === 'empty', 'the documented sentence is empty');
+  ok(deployStatus({ ok: false, out: 'Authentication error' }).kind === 'unknown', 'any other failure is not knowing');
+  ok(deployStatus({ ok: true, out: '{"note":1}' }).kind === 'unknown', 'an unrelated scalar is not knowing');
+  ok(deployStatus({ ok: true, out: '{"id":"d","versions":[]}' }).kind === 'unknown', 'a record with no versions is not knowing');
+  ok(deployStatus({ ok: true, out: JSON.stringify({ versions: [{ version_id: V, percentage: 100 }, { version_id: 'x', percentage: 0 }] }) }).kind === 'unknown', 'one malformed version makes the whole record unknown');
+  const s = deployStatus({ ok: true, out: 'warning: update available\n' + JSON.stringify({ id: 'd', versions: [{ version_id: V, percentage: 100 }] }) + '\nnote after' });
+  ok(s.kind === 'serving' && s.version === V, 'a real record is read, with text before and after it', s);
 }
 
 section('Not knowing what serves is not the same as nothing serving (OPS-03)');
@@ -158,16 +183,48 @@ section('Ready means all of it (OPS-04)');
 {
   const r503 = await run('', {}, 0, {}, { [NEW]: { status: 503, body: { ready: true } } });
   ok(r503.code === 1 && !r503.calls.some(c => c.startsWith('versions deploy ' + NEW + '@100%')), 'a 503 that says ready is not promoted', r503.calls.slice(-2));
-  const chk = await run('', {}, 0, {}, { [NEW]: { status: 200, body: { ready: true, checks: { kv: { ok: true }, model: { ok: false } } } } });
+  const chk = await run('', {}, 0, {}, { [NEW]: { status: 200, body: full(true, { model: true }, { kv: { ok: true }, counter: { ok: true }, model: { ok: false } }) } });
   ok(chk.code === 1 && !chk.calls.some(c => c.startsWith('versions deploy ' + NEW + '@100%')), 'nor one with a failing check', chk.calls.slice(-2));
   const lost = await run('', {}, 0, {}, {
-    [OLD]: { status: 200, body: { ready: true, checks: {}, capabilities: { model: true, email: true } } },
-    [NEW]: { status: 200, body: { ready: true, checks: {}, capabilities: { model: true, email: false } } } });
+    [OLD]: { status: 200, body: full(true, { model: true, email: true }) },
+    [NEW]: { status: 200, body: full(true, { model: true, email: false }) } });
   ok(lost.code === 1 && /email/.test(lost.out) && !lost.calls.some(c => c.startsWith('versions deploy ' + NEW + '@100%')), 'nor one that lost something the serving version can do', lost.out.slice(-200));
   const fine = await run('', {}, 0, {}, {
-    [OLD]: { status: 200, body: { ready: true, checks: {}, capabilities: { model: true } } },
-    [NEW]: { status: 200, body: { ready: true, checks: { kv: { ok: true } }, capabilities: { model: true, email: true } } } });
+    [OLD]: { status: 200, body: full(true, { model: true }) },
+    [NEW]: { status: 200, body: full(true, { model: true, email: true }) } });
   ok(fine.code === 0 && fine.calls.some(c => c.startsWith('versions deploy ' + NEW + '@100%')), 'while a healthy one that can do as much is promoted', fine.calls.slice(-3));
+}
+
+section('A report missing a section is not ready, and a serving version that cannot report stops the release (AMV21-08)');
+{
+  const base = { model: true };
+  const bad = {
+    'only ready:true': { ready: true },
+    'no capability report': { schema: 1, ready: true, checks: { kv: { ok: true }, counter: { ok: true } } },
+    'empty capabilities': { schema: 1, ready: true, checks: { kv: { ok: true }, counter: { ok: true } }, capabilities: {} },
+    'empty checks': { schema: 1, ready: true, checks: {}, capabilities: base },
+    'counter check missing': { schema: 1, ready: true, checks: { kv: { ok: true } }, capabilities: base },
+    'a check without ok': { schema: 1, ready: true, checks: { kv: { ok: true }, counter: {} }, capabilities: base },
+    'a capability that is not yes or no': { schema: 1, ready: true, checks: { kv: { ok: true }, counter: { ok: true } }, capabilities: { model: 'yes' } },
+    'an unknown schema': { schema: 2, ready: true, checks: { kv: { ok: true }, counter: { ok: true } }, capabilities: base },
+  };
+  for (const [name, body] of Object.entries(bad)) {
+    const v = judgeReady(200, JSON.stringify(body), base);
+    ok(v.ready === false, name + ': not ready', v.why);
+  }
+  ok(judgeReady(200, JSON.stringify(full(true, { model: true, email: true })), base).ready === true, 'a whole report that keeps everything is ready');
+  ok(judgeReady(200, JSON.stringify(full(true, { model: false })), base).ready === false, 'and model:false against a serving model:true is not');
+  /* End to end: the candidate answers 200 ready:true and nothing else. */
+  const thin = await run('', {}, 0, {}, { [OLD]: { status: 200, body: full(true, { model: true }) }, [NEW]: { status: 200, body: { ready: true } } });
+  ok(thin.code === 1 && !thin.calls.some(c => c.startsWith('versions deploy ' + NEW + '@100%')), 'a candidate answering only ready:true is never promoted', thin.out.slice(-200));
+  /* The serving version fails a check but still reports what it can do: that is the floor. */
+  const sick = await run('', {}, 0, {}, { [OLD]: { status: 503, body: full(false, { model: true, email: true }) }, [NEW]: { status: 200, body: full(true, { model: true }) } });
+  ok(sick.code === 1 && /email/.test(sick.out), 'a serving version that is failing still sets the floor from what it reports', sick.out.slice(-200));
+  /* The serving version cannot report at all. */
+  const mute = await run('', { [NEW]: true }, 0, {}, { [OLD]: { status: 500, body: 'oops' } });
+  ok(mute.code === 1 && !mute.calls.some(c => c.startsWith('versions')), 'a serving version that cannot report stops everything before upload', mute.out.slice(-240));
+  const boot = await run('', { [NEW]: true }, 0, { AMV_NO_BASELINE: '1' }, { [OLD]: { status: 500, body: 'oops' } });
+  ok(boot.code === 0 && /without a baseline/.test(boot.summary), 'the operator can say go with AMV_NO_BASELINE=1, and the run summary records it', boot.summary.slice(0, 200));
 }
 
 section('A version Cloudflare cannot see yet is asked for again; any other refusal stops (Nov 22)');

@@ -47,6 +47,11 @@ section('Healthy stores: ready');
   ok(d.capabilities.model === true && d.capabilities.payments === true && d.capabilities.email === true && d.capabilities.browser === false && d.capabilities.library === false,
      'says what is switched on, as booleans', d.capabilities);
   ok(!JSON.stringify(d).includes(SECRET) && !JSON.stringify(d).includes('whsec'), 'and no secret appears anywhere in it');
+  /* The release script holds a candidate to this exact shape (AMV21-08):
+     the real answer must pass it, or every release would stop. */
+  const { judgeReady } = await import(join(ROOT, 'scripts', 'canary-deploy.mjs'));
+  const v = judgeReady(200, JSON.stringify(d), { model: true, payments: true });
+  ok(d.schema === 1 && v.ready === true, 'and the real answer is the shape the release script accepts', v.why);
 }
 
 section('Notifications read as on only when both keys have the right shape - never the keys themselves');

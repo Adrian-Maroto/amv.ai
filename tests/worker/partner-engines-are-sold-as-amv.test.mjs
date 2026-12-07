@@ -27,7 +27,7 @@ const __dir = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dir, '..', '..');
 mkdirSync(join(__dir, '.build'), { recursive: true });
 const harness = join(__dir, '.build', 'partner.harness.mjs');
-writeFileSync(harness, readFileSync(join(ROOT, 'amv-backend.js'), 'utf8') + '\nexport { DB, _partnerEngineDefs, _partnerRequest };\n');
+writeFileSync(harness, readFileSync(join(ROOT, 'amv-backend.js'), 'utf8') + '\nexport { DB, _partnerEngineDefs, _partnerRequest, _sseRead, _shownIdentity };\n');
 const W = await import(harness + '?t=' + Date.now());
 
 const PARTNER = 'https://partner.example/v1';
@@ -161,6 +161,25 @@ section('A turn is translated there and back, and settled at the engine’s pric
   ok(/"stop_reason":"tool_use"/.test(body), 'and the stop reason says a tool was asked for');
   const usd = [...env._vals.entries()].filter(([k]) => k.startsWith('cost:')).reduce((n, [, v]) => n + v, 0);
   ok(Math.abs(usd - (2000 * 3 + 500 * 12) / 1e6) < 0.002, 'settled at Vega’s own prices: 2k in at $3/M + 500 out at $12/M = $0.012', usd);
+  /* What the answer itself says it used agrees with what was charged
+     (AMV21-136): the partner reports its counts at the end. */
+  const read = W._sseRead(body, 'amv-vega').message.usage;
+  ok(read.input_tokens === 2000 && read.output_tokens === 500, 'the stream reader reads 2,000 in and 500 out - the partner’s own counts, the ones settled', read);
+}
+
+section('Token counts: the last report stands, nothing is added twice, nothing is invented (AMV21-136)');
+{
+  const ev = (o) => 'event: ' + o.type + '\ndata: ' + JSON.stringify(o) + '\n\n';
+  const text = [ev({ type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } }), ev({ type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'Hi' } })].join('');
+  const u = (frames) => W._sseRead(frames.join('') + text, 'x').message.usage;
+  const at = (frames) => JSON.stringify(u(frames));
+  ok(at([ev({ type: 'message_start', message: { usage: { input_tokens: 1250, output_tokens: 1 } } }), ev({ type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 32 } })]) === '{"input_tokens":1250,"output_tokens":32}', 'given at the start: 1,250 in, 32 out');
+  ok(at([ev({ type: 'message_start', message: { usage: {} } }), ev({ type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { input_tokens: 1250, output_tokens: 32 } })]) === '{"input_tokens":1250,"output_tokens":32}', 'given only in the delta: 1,250 in, not 0');
+  ok(at([ev({ type: 'message_start', message: { usage: {} } }), ev({ type: 'message_delta', delta: { stop_reason: 'end_turn' } }), ev({ type: 'message_stop', usage: { input_tokens: 1250, output_tokens: 32 } })]) === '{"input_tokens":1250,"output_tokens":32}', 'given only at the very end: 1,250 in');
+  ok(at([ev({ type: 'message_start', message: { usage: { input_tokens: 1250 } } }), ev({ type: 'message_delta', usage: { output_tokens: 10 } }), ev({ type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { output_tokens: 32 } }), ev({ type: 'message_stop', usage: { output_tokens: 32 } })]) === '{"input_tokens":1250,"output_tokens":32}', 'running totals repeated: 32 out, not 10 + 32 + 32');
+  const none = u([ev({ type: 'message_start', message: {} }), ev({ type: 'message_delta', delta: { stop_reason: 'end_turn' } })]);
+  ok(none.input_tokens === null && none.output_tokens === null, 'no count given: unknown, not 0', none);
+  ok(at([ev({ type: 'message_start', message: { usage: { input_tokens: 1250 } } }), ev({ type: 'message_delta', delta: { stop_reason: 'end_turn' }, usage: { input_tokens: -5, output_tokens: 'x' } })]) === '{"input_tokens":1250,"output_tokens":null}', 'a negative or non-numeric count is not a count');
 }
 
 section('The partner engines have a daily ceiling of their own: reached, refused by name, nothing kept');
@@ -276,6 +295,72 @@ section('Several companies, each contracted directly, each by its own name (Nov 
   ok(r.status === 200 && /Hola/.test(text), 'a turn on Nova is answered', { status: r.status });
   ok(calls2.length === 1 && calls2[0].auth === 'Bearer key-two' && partnerCalls.length === 0, 'by the second supplier, with its own key - the first is not called', { n2: calls2.length, auth: calls2[0] && calls2[0].auth, n1: partnerCalls.length });
   ok(calls2[0].body.model === 'second-model-9' && calls2[0].body.reasoning_effort === 'high', 'asked for its own model id, and to think longer when the person switched it on', calls2[0].body);
+  /* What the picker shows, the answer may say (AMV21-70). */
+  const sys2 = (calls2[0].body.messages.find(m => m.role === 'system') || {}).content || '';
+  ok(/THIS TURN: you are Nova 9, a model made by Second Co/.test(sys2) && sys2.lastIndexOf('THIS TURN') > sys2.indexOf('You are AMV'),
+     'an engine the picker names by maker is told that name, last, to say exactly it when asked', sys2.slice(-260));
+  ok(W._shownIdentity({ provider: 'partner', label: 'AMV Wren', maker: '' }) === '' && W._shownIdentity({ provider: 'amv', label: 'AMV Core', maker: 'X' }) === '',
+     'one shown only by its AMV name, or AMV\u2019s own engine, gets nothing to disclose', true);
+  globalThis.fetch = realFetch;
+}
+
+section('Two accounts on one address keep their own model lists (AMV21-134)');
+{
+  /* Two supplier accounts at the SAME base address, each entitled to
+     different models. The list is told apart by whose key asked. */
+  const realFetch = globalThis.fetch;
+  const lists = { 'Bearer pk-test': ['vendor-large-2'], 'Bearer key-same-host': ['other-model-7'], 'Bearer key-rotated': ['other-model-7', 'vendor-large-2'] };
+  let asked = [];
+  globalThis.fetch = async (url, init) => {
+    const u = String(url);
+    if (u === PARTNER + '/models') { const a = (init.headers || {}).Authorization; asked.push(a); return new Response(JSON.stringify({ data: (lists[a] || []).map(id => ({ id })) }), { status: 200 }); }
+    return realFetch(url, init);
+  };
+  const env = mkEnv(true);
+  Object.assign(env, { AMV_PARTNER_URL_2: PARTNER, AMV_PARTNER_KEY_2: 'key-same-host', AMV_PARTNER_ENGINES: JSON.stringify([
+    { key: 'amv-vega', model: 'vendor-large-2', supplier: 1, label: 'AMV Vega', minPlan: 'pro', inCost: 3, outCost: 12, maxOut: 16000 },
+    { key: 'amv-orion', model: 'other-model-7', supplier: 2, label: 'AMV Orion', minPlan: 'pro', inCost: 3, outCost: 12, maxOut: 16000 },
+    { key: 'amv-cross', model: 'vendor-large-2', supplier: 2, label: 'AMV Cross', minPlan: 'pro', inCost: 3, outCost: 12, maxOut: 16000 },
+  ]) });
+  const a = await account(env, 'pro');
+  const keys = async () => (await (await req(env, '/v1/engines', null, a.tok, 'GET')).json()).engines.map(e => e.key).filter(k => /^amv-(vega|orion|cross)$/.test(k)).sort();
+  const cold = await keys();
+  ok(cold.join(',') === 'amv-orion,amv-vega', 'cold: each account’s engine is offered, and the one only the other account has is not', cold);
+  ok(asked.includes('Bearer pk-test') && asked.includes('Bearer key-same-host'), 'both accounts were asked, each with its own key', asked);
+  asked = [];
+  const warm = await keys();
+  ok(warm.join(',') === 'amv-orion,amv-vega' && asked.length === 0, 'warm: the same answer from the cache, without asking again', { warm, asked });
+  ok(![...(await env.AMV_KV.list({ prefix: 'partner:models:' })).keys].some(k => /pk-test|key-same-host/.test(k.name)), 'no key is written into the cache’s names');
+  env.AMV_PARTNER_KEY_2 = 'key-rotated';
+  asked = [];
+  const rotated = await keys();
+  ok(rotated.join(',') === 'amv-cross,amv-orion,amv-vega' && asked.length === 1 && asked[0] === 'Bearer key-rotated', 'a replaced key brings its own list - only that account is asked again', { rotated, asked });
+  globalThis.fetch = realFetch;
+}
+
+section('A storage fault does not hide a working engine (AMV21-135)');
+{
+  const realFetch = globalThis.fetch;
+  let healthy = true;
+  globalThis.fetch = async (url, init) => {
+    if (String(url) === PARTNER + '/models') return healthy ? new Response(JSON.stringify({ data: [{ id: 'vendor-large-2' }] }), { status: 200 }) : new Response('down', { status: 503 });
+    return realFetch(url, init);
+  };
+  const env = mkEnv(true);
+  const a = await account(env, 'pro');
+  const kv = env.AMV_KV, put0 = kv.put.bind(kv), get0 = kv.get.bind(kv);
+  kv.put = async (k, v, o) => { if (String(k).startsWith('partner:models:')) throw new Error('KV write failed'); return put0(k, v, o); };
+  const logs = []; const log0 = console.log; console.log = (...x) => { logs.push(x.join(' ')); };
+  const w = (await (await req(env, '/v1/engines', null, a.tok, 'GET')).json()).engines.map(e => e.key);
+  console.log = log0;
+  ok(w.includes('amv-vega'), 'the supplier answered, so its engine is offered although keeping the list failed', w);
+  ok(logs.some(l => /partner_models_cache_write_failed/.test(l)) && !logs.some(l => /pk-test/.test(l)), 'the failed write is recorded, without the key', logs.filter(l => /partner_models/.test(l)));
+  kv.get = async (k) => { if (String(k).startsWith('partner:models:')) throw new Error('KV read failed'); return get0(k); };
+  const r2 = (await (await req(env, '/v1/engines', null, a.tok, 'GET')).json()).engines.map(e => e.key);
+  ok(r2.includes('amv-vega'), 'and when reading the cache fails too, the live answer is used', r2);
+  healthy = false;
+  const r3 = (await (await req(env, '/v1/engines', null, a.tok, 'GET')).json()).engines.map(e => e.key);
+  ok(!r3.includes('amv-vega'), 'but when the supplier itself cannot be asked, a configured engine is not offered on trust', r3);
   globalThis.fetch = realFetch;
 }
 

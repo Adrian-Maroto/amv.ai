@@ -16626,3 +16626,51 @@ does, and the later sections needed nothing from the burst. Rules: when a stage
 fails on transport, capture the far side's own output before changing anything;
 and isolate a section that is designed to overwhelm the system from the
 sections that measure normal behaviour.
+
+## 690
+
+**An append that opened its file for writing first erased the register it was
+appending to (Build 21 audit, December).** A one-line script did
+`open(p,'w').write(open(p).read() + section)`. Python evaluates `open(p,'w')`
+first, which truncates the file, so the read returned nothing and the 145-row
+status register became a seven-line section. The quick gate passed (it does not
+read the register), and the commit was pushed before anyone looked. It was found
+only because the next step grepped the register and got no rows. Rules: read a
+file into a variable on its own line before opening it for writing, write to a
+temporary file and rename it over the original, and assert the shape you expect
+(here: 145 finding rows) before the write.
+
+## 691
+
+**Six suites failed in the full gate for changes each of which passed its own
+suites (Build 21 audit, December).** Between full gates, Build 21 fixes changed
+what code reads from its neighbours, and suites that stand those neighbours in
+had stood in only for what the code used to read. The country loader started
+reading a response's `status` and `content-type` to tell "no such file" from
+"could not load" (AMV21-20). One suite's fake `fetch` answered with only `ok`
+and `json`, so every country loaded as nothing and 20 checks failed, about
+recognition and Popular rather than loading. The pace check moved ahead of
+routing (AMV21-119), and another suite's stand-in page had no `AEGIS`. A new
+record kind, a new screen state and two new money sentences each also needed
+an entry somewhere else: the data inventory, the sign-out keep list, the
+markup-sink ceilings and the approved translations. `check:fast` checks none
+of those. Rules: when a change makes code read something new from a
+dependency, grep the tests for stand-ins of that dependency in the same change.
+And run the full gate before a batch of fixes is called done, not after it has
+been pushed: the fast gate's green says the build is sound, not that the
+suites agree.
+
+## 692
+
+**A placeholder was saved as if AMV had said it (Build 21 audit, December).**
+When an answer stream ended cleanly with no text - no error, no stop, no
+pause - the page wrote "(no response)" into the chat as the assistant's
+answer. The person saw it as something AMV said, the engine read it back as
+its own words on the next turn, and the new task-completion count took it for
+a finished answer. It surfaced only because a test of "only a real answer
+counts" drove a turn whose engine answered nothing. Three suites already
+asserted that "(no response)" should never be shown, but each covered one
+cause (busy, refusal, pause) and none the plain empty stream. Rule: a
+placeholder is not content. When there is nothing to show, record the failure
+with a way to retry, and never write a sentence nobody wrote into a
+conversation.

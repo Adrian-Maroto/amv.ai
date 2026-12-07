@@ -17,17 +17,52 @@ const _HO_STATUS = {
 };
 /* The states where the work is still sitting here, and a retry is meaningful. */
 const _HO_UNSENT = ['not_sent','failed'];
+/* "SENT" ONLY WITH A RECEIPT (Build 21 audit AMV21-92). An undelivered card
+   was headed "Sent" over "Not delivered" and "Send again". The heading now
+   follows the receipt: Sent once the server has it, otherwise Outgoing. */
+function _hoDirLabel(h, dir){
+  if(dir === 'in') return 'Incoming';
+  if(h && h.status === 'crew') return 'Sent';
+  return (h && (h.status === 'sending' || _HO_UNSENT.indexOf(h.status) >= 0)) ? 'Outgoing' : 'Sent';
+}
 
+/* A handed-over note's preview (Build 21 audit AMV21-29): cut on the ORIGINAL
+   text, by characters rather than UTF-16 units (an emoji or an accented
+   letter is never split), marked with an ellipsis when cut, and only then
+   escaped - so "&" and "<" cost one character each, like any other. */
+const HO_EXCERPT_MAX = 180;
+function _hoExcerpt(text){
+  const cs = Array.from(String(text || ''));
+  return cs.length > HO_EXCERPT_MAX ? cs.slice(0, HO_EXCERPT_MAX).join('').replace(/\s+$/, '') + '…' : cs.join('');
+}
 function _hoOut(){ return load('amv_handoffs_out') || []; }
 function _hoIn(){ return load('amv_handoffs_in') || []; }
 function _hoSaveOut(a){ store('amv_handoffs_out', a); }
 function _hoSaveIn(a){ store('amv_handoffs_in', a); }
 
+/* ONE TRANSFER, THE SAME IN BOTH DIRECTIONS (Build 21 audit AMV21-89). The
+   refresh rebuilt each card from a few server fields: a sent card lost its
+   note, and both lost their time. The server's record is mapped whole -
+   note, original time, status, the work - and what only this device knows
+   (the manifest, the link to the local work) is kept by transfer id. A
+   failed refresh leaves the last snapshot as it was. */
+function _hoFromServer(h, dir, prev){
+  prev = prev || {};
+  const at = +h.at || +prev.at || 0;
+  const base = { id: h.id, title: h.title, context: h.context != null ? String(h.context) : (prev.context || ''), status: h.status || prev.status || '',
+    at, when: at ? new Date(at).toLocaleDateString() : (prev.when || ''), item: h.item || prev.item || null };
+  if(dir === 'in') base.from = h.from_email || prev.from || '';
+  else base.to = h.to_email || prev.to || '';
+  if(prev.manifest) base.manifest = prev.manifest;
+  if(prev.work) base.work = prev.work;
+  return base;
+}
 async function _hoSyncNow(){
   if(!(window.AMV_API && AMV_API.live)) return;
   const before = JSON.stringify([load('amv_handoffs_in') || [], load('amv_handoffs_out') || []]);
   try{ const d=await AMV_API.listHandoff();
-    if(d.incoming) store('amv_handoffs_in', d.incoming.map(h=>({id:h.id,from:h.from_email,title:h.title,context:h.context,when:'',item:h.item||null})));
+    if(d.incoming){ const prevIn={}; _hoIn().forEach(h=>{ if(h&&h.id) prevIn[h.id]=h; });
+      store('amv_handoffs_in', d.incoming.map(h=>_hoFromServer(h,'in',prevIn[h.id]))); }
     if(d.sent){
       /* Merged, not replaced. A handoff that never reached the server is not IN
          the server's list, so overwriting wholesale deleted the undelivered
@@ -35,7 +70,8 @@ async function _hoSyncNow(){
          and no sign anything had been lost. Those are kept; everything the
          server knows about is its version. */
       const keep=_hoOut().filter(h=>h && (_HO_UNSENT.indexOf(h.status)>=0 || h.status==='crew'));
-      const fromServer=d.sent.map(h=>({id:h.id,to:h.to_email,title:h.title,status:h.status,when:'',item:h.item||null}));
+      const prevOut={}; _hoOut().forEach(h=>{ if(h&&h.id) prevOut[h.id]=h; });
+      const fromServer=d.sent.map(h=>_hoFromServer(h,'out',prevOut[h.id]));
       const seen=new Set(fromServer.map(h=>h.id));
       store('amv_handoffs_out', fromServer.concat(keep.filter(h=>!seen.has(h.id))));
     }
@@ -50,18 +86,19 @@ async function _hoSyncNow(){
 function renderHandoffView(){
   const vc=$('vc'); if(!vc) return;
   const out=_hoOut(), inb=_hoIn();
-  const card=(h,dir)=>`<div class="ho-card">
+  const card=(h,dir)=>`<div class="ho-card" data-ho-id="${escH(String(h.id||''))}">
       <div class="ho-h">
-        <span class="ho-dir ${dir}">${dir==='in'?'Incoming':'Sent'}</span>
-        <span class="ho-to">${dir==='in'?('from '+escH(h.from||'someone')):('to '+escH(h.to))}</span>
-        <span class="ho-when">${escH(h.when||'')}</span>
+        <span class="ho-dir ${dir}">${escH(T(_hoDirLabel(h,dir)))}</span>
+        <span class="ho-to">${dir==='in'?(escH(T('from'))+' <span data-no-i18n>'+(h.from?escH(h.from):escH(T('someone')))+'</span>'):(escH(T('to'))+' <span data-no-i18n>'+escH(h.to)+'</span>')}</span>
+        <span class="ho-when" data-no-i18n>${escH(h.when||'')}</span>
       </div>
-      <div class="ho-t">${escH(h.title)}</div>
+      <div class="ho-t" data-no-i18n>${escH(h.title)}</div>
       ${h.item?_hoWorkCardHTML(h.item, h.id):''}
-      <div class="ho-ctx">${escH(h.context||'').slice(0,180)}${(h.context||'').length>180?'…':''}</div>
+      ${dir==='out'&&h.manifest?`<p class="ho-manifest">${escH(h.manifest)}</p>`:''}
+      <div class="ho-ctx" data-no-i18n>${escH(_hoExcerpt(h.context))}</div>
       <div class="ho-act">
         ${dir==='in'
-          ? `<button class="btn bp" data-dact="hoOpen" data-darg="${escH(h.id)}">${h.item?escH(T(_HO_OPEN[h.item.kind]||'Open')):'Open & continue'}</button><button class="btn bs" data-dact="hoDone" data-darg="${escH(h.id)}">Mark done</button>`
+          ? `<button class="btn bp" data-dact="hoOpen" data-darg="${escH(h.id)}">${h.item?escH(T(_HO_OPEN[h.item.kind]||'Open')):escH(T('Open & continue'))}</button><button class="btn bs" data-dact="hoDone" data-darg="${escH(h.id)}">${escH(T('Mark done'))}</button>`
           : (h.item?`<button class="btn bs" data-dact="hoOpen" data-darg="${escH(h.id)}">${escH(T(_HO_OPEN[h.item.kind]||'Open'))}</button>`:'')+
             `<span class="ho-status ho-status-${escH(h.status||'waiting')}">${escH(_HO_STATUS[h.status]||_HO_STATUS.waiting)}</span>`+
             (_HO_UNSENT.indexOf(h.status)>=0
@@ -77,11 +114,12 @@ function renderHandoffView(){
       <div class="ss2">
         <h3>Hand something off</h3>
         <div style="display:flex;flex-direction:column;gap:12px">
-          <div><label class="lbl" style="font-size:var(--t-xs);color:var(--mu)">What are you handing off?</label>
+          <div><label class="lbl" for="ho-title" style="font-size:var(--t-xs);color:var(--mu)">What are you handing off?</label>
             <input id="ho-title" placeholder="e.g. Finish the Q3 report intro" style="width:100%;background:var(--glass);border:1px solid var(--glass-bd);border-radius:var(--r-md);padding:12px;color:var(--tx);font-family:var(--fn);font-size:var(--t-md)"></div>
-          <div><label class="lbl" style="font-size:var(--t-xs);color:var(--mu)">${escH(T('The work'))}</label>
+          <div><label class="lbl" for="ho-ctx" style="font-size:var(--t-xs);color:var(--mu)">${escH(T('The work'))}</label>
             <div id="ho-work">${S._hoPulled?_hoWorkCardHTML(S._hoPulled, '', true):''}</div>
-            <textarea id="ho-ctx" placeholder="${escH(T('Notes for them - or paste the draft, code, data or thread'))}" style="width:100%;min-height:220px;background:var(--glass);border:1px solid var(--glass-bd);border-radius:var(--r-md);padding:12px;color:var(--tx);font-family:var(--mn,ui-monospace,monospace);font-size:var(--t-base);line-height:1.6;resize:vertical;tab-size:2"></textarea>
+            <p id="ho-manifest" class="ho-manifest" aria-live="polite" hidden></p>
+            <textarea id="ho-ctx" aria-describedby="ho-ctx-help" placeholder="${escH(T('Notes for them - or paste the draft, code, data or thread'))}" style="width:100%;min-height:220px;background:var(--glass);border:1px solid var(--glass-bd);border-radius:var(--r-md);padding:12px;color:var(--tx);font-family:var(--mn,ui-monospace,monospace);font-size:var(--t-base);line-height:1.6;resize:vertical;tab-size:2"></textarea>
             <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
               <button class="btn bs" data-dact="_hoPickChat" style="font-size:var(--t-sm)">Pull in your work…</button>
               <span style="font-size:var(--t-xs);color:var(--mu);align-self:center">${escH(T('a conversation, a design, a project or some code - it goes across as itself, and opens in AMV for them'))}</span></div>
@@ -93,12 +131,12 @@ function renderHandoffView(){
                  exactly when they need it. It sits AFTER the button row, never
                  inside it - that row is display:flex, so a child of it would line
                  up beside the button instead of below the field. -->
-            <div style="font-size:var(--t-xs);color:var(--mu);line-height:1.55;margin-top:8px">
+            <div id="ho-ctx-help" style="font-size:var(--t-xs);color:var(--mu);line-height:1.55;margin-top:8px">
               Whatever the next person - or the agent - picks up and continues: the draft,
               the code, the data, the email thread, the brief. Add anything they need to
               know to carry on.
             </div></div>
-          <div><label class="lbl" style="font-size:var(--t-xs);color:var(--mu)">Hand off to</label>
+          <div><label class="lbl" for="ho-to" style="font-size:var(--t-xs);color:var(--mu)">Hand off to</label>
             <input id="ho-to" placeholder="teammate@email.com - or type: crew" style="width:100%;background:var(--glass);border:1px solid var(--glass-bd);border-radius:var(--r-md);padding:12px;color:var(--tx);font-family:var(--fn);font-size:var(--t-md)"></div>
           <button class="btn bp" data-dact="hoSend" style="align-self:flex-start">Send handoff</button>
         </div>
@@ -114,13 +152,72 @@ function renderHandoffView(){
         ${out.length?out.map(h=>card(h,'out')).join(''):'<div class="cw-empty">You haven\u2019t handed anything off yet.</div>'}
       </div>
     </div></div>`;
+  try{ on($('ho-to'),'input',_hoShowManifest); _hoShowManifest(); }catch(e){}
 }
 /* Pick ANY of your chats to hand off (not just the last one). Selecting one
    pulls its content into the handoff and remembers which conversation it is, so
    whoever opens the handoff continues on that same chat. */
+/* ONE ACCOUNT OF WHAT GOES, FOR EVERY DESTINATION (Build 21 audit AMV21-53).
+   A person was sent every message with each file replaced by a marker; Crew
+   was sent the last 20 as text with the file silently gone. Both now take the
+   same messages (_hoChatMsgs) with the same named markers, and the manifest
+   below - which messages, which files stay behind, where to resume - is shown
+   before sending, saved on the sent record, and heads the text Crew reads. */
+const _HO_CREW_CHARS = 60000;
+function _hoFileName(b, m){
+  const n = b && (b.title || b.name || (b.source && b.source.filename));
+  if(n) return String(n).slice(0, 120);
+  const d = m && typeof m.d === 'string' ? m.d.match(/\[(?:PDF|File|Image|Picture)[^:\]]*:\s*([^\]]+)\]/i) : null;
+  return d ? d[1].trim().slice(0, 120) : '';
+}
+function _hoMsgFiles(m){
+  return Array.isArray(m && m.c) ? m.c.filter(b => b && (b.type === 'image' || b.type === 'document'))
+    .map(b => ({ kind: b.type === 'image' ? 'picture' : 'file', name: _hoFileName(b, m) })) : [];
+}
+function _hoMarker(f){ return '[' + f.kind + (f.name ? ' "' + f.name + '"' : '') + ' not handed over]'; }
+function _hoMsgPlain(m){
+  if(typeof m.c === 'string') return m.c;
+  if(!Array.isArray(m.c)) return typeof m.d === 'string' ? m.d : '';
+  return m.c.map(b => !b ? '' : (b.type === 'image' || b.type === 'document') ? _hoMarker({ kind: b.type === 'image' ? 'picture' : 'file', name: _hoFileName(b, m) }) : (b.text || '')).filter(Boolean).join(' ');
+}
+/* What a destination receives from a chat. A person gets every message (the
+   server refuses, and says so, past its size limit); Crew reads text, so it
+   gets whole messages from the end up to _HO_CREW_CHARS and is told where
+   that starts. */
+function _hoConvPack(conv, dest){
+  const msgs = _hoChatMsgs(conv);
+  const lines = msgs.map((m, i) => '#' + (i + 1) + ' ' + (m.r === 'u' ? 'You: ' : 'AMV: ') + _hoMsgPlain(m));
+  let from = 0;
+  if(dest === 'crew'){ let n = 0; from = lines.length; while(from > 0 && n + lines[from - 1].length + 2 <= _HO_CREW_CHARS){ n += lines[from - 1].length + 2; from--; } if(from === lines.length && from > 0) from--; }
+  const files = []; msgs.forEach((m, i) => _hoMsgFiles(m).forEach(f => files.push(Object.assign({ msg: i + 1 }, f))));
+  return { total: msgs.length, from: from + 1, to: msgs.length, files, lines: lines.slice(from) };
+}
+function _hoManifestText(p, dest){
+  if(!p || !p.total) return '';
+  const who = dest === 'crew' ? T('Crew reads') : T('They get');
+  const range = p.from === 1 ? T('all {0} messages').replace('{0}', p.total) : T('messages {0}-{1} of {2} (the earliest left out to fit)').replace('{0}', p.from).replace('{1}', p.to).replace('{2}', p.total);
+  const left = p.files.length ? ' ' + T('Not handed over: {0} - files stay on your device; paste what matters into the notes.').replace('{0}', p.files.map(f => (f.name ? '"' + f.name + '"' : (f.kind === 'picture' ? T('a picture') : T('a file'))) + ' (#' + f.msg + ')').join(', ')) : '';
+  return who + ' ' + range + '.' + left;
+}
 function _hoConvText(conv){
-  const txt=m=>typeof m.c==='string'?m.c:(Array.isArray(m.c)?(m.c.map(x=>x&&x.text?x.text:'').join(' ')):'');
-  return conv.msgs.slice(-20).map(m=>(m.r==='u'?'You: ':'AMV: ')+txt(m)).join('\n\n');
+  const p = _hoConvPack(conv, 'crew');
+  if(!p.total) return '';
+  const last = p.lines[p.lines.length - 1] || '';
+  return '[Handoff manifest] ' + _hoManifestText(p, 'crew') + '\n' +
+    '[Resume point] Continue from message #' + p.to + ': ' + last.replace(/^#\d+ /, '').slice(0, 300) + '\n\n' +
+    p.lines.join('\n\n');
+}
+/* The manifest for whatever is pulled in, for whoever is typed in "Hand off to". */
+function _hoManifestFor(work, to){
+  if(!work || work.kind !== 'chat') return '';
+  const conv = _hoLocalByRef('chat', work.ref); if(!conv) return '';
+  const dest = String(to || '').trim().toLowerCase() === 'crew' ? 'crew' : 'person';
+  return _hoManifestText(_hoConvPack(conv, dest), dest);
+}
+function _hoShowManifest(){
+  const el = $('ho-manifest'); if(!el) return;
+  const t = S._hoPulled ? _hoManifestFor(S._hoPulled, ($('ho-to') || {}).value) : '';
+  el.textContent = t; el.hidden = !t;
 }
 /* ============================================================
    AMV-103  HAND OFF THE ACTUAL WORK.
@@ -232,6 +329,7 @@ function _hoPullConv(convId){
 function _hoShowPulled(){
   const w=$('ho-work'); if(!w) return;
   w.innerHTML=S._hoPulled?_hoWorkCardHTML(S._hoPulled,'',true):'';
+  _hoShowManifest();
 }
 function hoUnpull(){ S._hoPulled=null; _hoShowPulled(); }
 window.hoUnpull=hoUnpull;
@@ -255,7 +353,9 @@ async function _hoDeliver(rec){
   const work = rec.work ? _hoWorkData(rec.work) : null;
   if(rec.work && !work) return { status:'failed', error:'The attached work is no longer on this device.' };
   try{
-    const d = await AMV_API.createHandoff({ title:rec.title, context:rec.context, to:rec.to,
+    /* The same key on every try of this send, so a retry after a lost answer
+       is the same handoff on the server, never a second one (AMV21-92). */
+    const d = await AMV_API.createHandoff({ title:rec.title, context:rec.context, to:rec.to, key: rec.key || String(rec.id).replace(/[^A-Za-z0-9_-]/g,'').slice(0,64),
       ...(work ? { item:{ kind:rec.work.kind, title:rec.work.title, data:work } } : {}) });
     /* Your own copy is now linked to the shared one: what they do comes back
        to it, and what you do goes to them. */
@@ -273,9 +373,11 @@ async function hoSend(){
   if(!t||!t.trim()){ toast('Add a title for the handoff','error'); return; }
   if(!to||!to.trim()){ toast('Who are you handing off to?','error'); return; }
   const work=S._hoPulled||null;
-  const rec={ id:'h'+Date.now(), title:t.trim(), context:(ctx||'').trim(), to:to.trim(),
+  const _k='h'+Date.now().toString(36)+_rid(8);
+  const rec={ id:_k, key:_k, title:t.trim(), context:(ctx||'').trim(), to:to.trim(),
     from:(S.user&&S.user.email)||'you', when:new Date().toLocaleDateString(), status:'sending',
     ...(work ? { work:{ kind:work.kind, ref:work.ref, title:work.title }, item:{ kind:work.kind, title:work.title } } : {}) };
+  if(work){ const mf=_hoManifestFor(work, to); if(mf) rec.manifest=mf; }
   try{ S._hoPulled=null; }catch(e){}
 
   // Handing to Crew is local by design - it lands in your OWN approvals queue,
@@ -319,7 +421,10 @@ async function hoResend(id){
   const rec=_hoOut().find(x=>x.id===id); if(!rec) return;
   _hoSetStatus(id,'sending'); renderHandoffView();
   const r=await _hoDeliver(rec);
-  _hoSetStatus(id, r.status); renderHandoffView();
+  _hoSetStatus(id, r.status);
+  /* Linked to the server's copy once it arrives, as a first send is. */
+  if(r.id){ const o=_hoOut(); const x=o.find(y=>y.id===id); if(x){ x.id=r.id; _hoSaveOut(o); } }
+  renderHandoffView();
   if(r.status==='waiting') toast('Handoff sent to '+rec.to,'success');
   else if(r.code==='needs_service') toast('Still not connected to the AMV backend, so nothing was sent.','info',5000);
   else toast((r.error?r.error+' ':'')+'Still not delivered.','error',5000);
@@ -391,7 +496,7 @@ function _hoWorkCardHTML(item, hid, removable){
   return '<div class="ho-work">'+
     '<span class="ho-work-ic" aria-hidden="true">'+ic+'</span>'+
     '<span class="ho-work-b"><span class="ho-work-k">'+escH(T(_HO_KIND[k]||'Work'))+'</span>'+
-    '<span class="ho-work-t">'+escH((item && item.title) || 'Untitled')+'</span></span>'+
+    ((item && item.title) ? '<span class="ho-work-t" data-no-i18n>'+escH(item.title)+'</span></span>' : '<span class="ho-work-t">'+escH(T('Untitled'))+'</span></span>')+
     (removable ? '<button type="button" class="ho-work-x" data-dact="hoUnpull" aria-label="'+escH(T('Remove the attached work'))+'">×</button>' : '')+
   '</div>';
 }
@@ -415,10 +520,18 @@ function _hoMsgId(m){ if(m && !m.id) m.id = 'm' + Date.now().toString(36) + _rid
 function _hoMsgOut(m){
   _hoMsgId(m);
   let c = m.c;
-  if(Array.isArray(c)) c = c.map(b => (b && (b.type === 'image' || b.type === 'document') ? { type:'text', text:'[' + (b.type === 'image' ? 'picture' : 'file') + ' not handed over]' } : b));
+  if(Array.isArray(c)) c = c.map(b => (b && (b.type === 'image' || b.type === 'document') ? { type:'text', text:_hoMarker({ kind: b.type === 'image' ? 'picture' : 'file', name: _hoFileName(b, m) }) } : b));
   const o = { id:m.id, r:m.r, c };
   if(m.d != null && typeof m.d === 'string') o.d = m.d;
   if(m.by) o.by = m.by;
+  /* THE SOURCES GO WITH THE CLAIM (Build 21 audit AMV21-121): a sourced
+     answer handed over kept its words and lost its citations, so the
+     teammate could not check it. Only the citation fields themselves. */
+  if(Array.isArray(m.cites) && m.cites.length){
+    o.cites = m.cites.filter(c => c && /^https?:\/\//i.test(String(c.url || ''))).slice(0, 40)
+      .map(c => ({ url: String(c.url).slice(0, 2000), title: String(c.title || '').slice(0, 160), quote: String(c.quote || '').slice(0, 300), claim: String(c.claim || '').slice(0, 240) }));
+    if(!o.cites.length) delete o.cites;
+  }
   return o;
 }
 function _hoChatMsgs(conv){ return (conv.msgs||[]).filter(m => m && (m.r === 'u' || m.r === 'a') && !m.streaming && !m._quota); }
@@ -432,14 +545,26 @@ function _hoWorkText(work){
   const r = _hoLocalByRef(work.kind, work.ref); if(!r) return '';
   return work.kind === 'chat' ? _hoConvText(r) : _hoSessText(r);
 }
-/* What the copy looks like now, to tell whether it changed since it was saved. */
+/* What the copy looks like now, to tell whether it changed since it was saved.
+
+   EVERY MESSAGE, EVERY CHARACTER (Build 21 audit AMV21-51). The signature was
+   the count, the last message's id and the last message's LENGTH - so
+   correcting an earlier message, or a same-length change to the last one,
+   looked like no change at all and was never sent. It now covers each
+   message's content, and each message keeps the hash it had when the two
+   copies last agreed (ho.mh), which is what the merge below decides from. */
+function _hoHash(str){ let h = 2166136261; for(let i = 0; i < str.length; i++){ h ^= str.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36) + ':' + str.length; }
+function _hoMH(m){ try{ return _hoHash(JSON.stringify([m.r, m.c, m.d == null ? null : m.d])); }catch(e){ return ''; } }
 function _hoSig(kind, rec){
   if(kind === 'chat'){
-    const m = _hoChatMsgs(rec); const last = m[m.length-1];
-    const lc = last ? (typeof last.c === 'string' ? last.c.length : JSON.stringify(last.c||'').length) : 0;
-    return m.length + ':' + (last ? (last.id||'') : '') + ':' + lc;
+    const m = _hoChatMsgs(rec);
+    return m.length + ':' + _hoHash(m.map(x => (x.id || '') + '=' + _hoMH(x)).join('|'));
   }
   return String(rec.updated || 0);
+}
+function _hoAgreed(rec){
+  const mh = {}; _hoChatMsgs(rec).forEach(m => { if(m.id) mh[m.id] = _hoMH(m); });
+  return mh;
 }
 function _hoSave(kind){ if(kind === 'chat'){ try{ _autoSave(); }catch(e){} } else { try{ _persistSessions(); }catch(e){} } }
 function _hoLink(work, hid, v, role){
@@ -447,6 +572,7 @@ function _hoLink(work, hid, v, role){
   if(work.kind === 'chat') _hoChatMsgs(rec).forEach(_hoMsgId);
   rec.ho = { id:hid, v, role, sig:'' };
   rec.ho.sig = _hoSig(work.kind, rec);
+  if(work.kind === 'chat') rec.ho.mh = _hoAgreed(rec);
   _hoSave(work.kind);
 }
 /* Bring the shared copy into a local one. Returns { changed, ahead } - ahead
@@ -458,11 +584,29 @@ function _hoApply(kind, rec, item){
     const theirs = (item.data && item.data.msgs) || [];
     const ids = new Set(theirs.map(m => m.id));
     const byId = new Map(mine.map(m => [m.id, m]));
-    const merged = theirs.map(m => byId.get(m.id) || Object.assign({}, m)).concat(mine.filter(m => !ids.has(m.id)));
-    const ahead = mine.some(m => !ids.has(m.id));
+    /* The same message on both sides: whoever changed it since the copies
+       last agreed wins; if both did, yours stays and theirs is kept beside it,
+       labelled, so neither edit is lost silently. (Mine always won before.) */
+    const base = ho.mh || {};
+    let ahead = mine.some(m => !ids.has(m.id));
+    const merged = [];
+    for(const t of theirs){
+      const m = byId.get(t.id);
+      if(!m){ merged.push(Object.assign({}, t)); continue; }
+      const hm = _hoMH(m), ht = _hoMH(t), hb = base[t.id];
+      if(hm === ht || ht === hb){ merged.push(m); if(hm !== ht) ahead = true; continue; }
+      if(hm === hb || !hb){ const u = Object.assign({}, m, { r:t.r, c:t.c, d:t.d }); if(t.cites) u.cites = t.cites; merged.push(u); continue; }
+      const lbl = T('Their version:');
+      merged.push(m, Object.assign({}, t, { id:t.id + '~' + _rid(4), _conflict:true,
+        c: typeof t.c === 'string' ? lbl + '\n\n' + t.c : t.c, d: lbl + ' ' + (typeof t.c === 'string' ? t.c : (t.d || '')) }));
+      ahead = true;
+    }
+    merged.push(...mine.filter(m => !ids.has(m.id)));
     const changed = merged.length !== mine.length || merged.some((m, i) => m !== mine[i]);
     if(changed){ const extra = (rec.msgs||[]).filter(m => m && (m.streaming || m._quota)); rec.msgs = merged.concat(extra); }
     rec.ho = Object.assign({}, ho, { v:item.v });
+    /* What both copies now share is the server's version. */
+    const agreed = {}; theirs.forEach(t => { agreed[t.id] = _hoMH(t); }); rec.ho.mh = agreed;
     if(!ahead) rec.ho.sig = _hoSig('chat', rec);
     return { changed, ahead };
   }
@@ -573,6 +717,12 @@ async function _hoPushAll(){
 }
 async function _hoPushOne(kind, rec, depth){
   const data = _hoDataOf(kind, rec); if(!data) return;
+  /* THE SNAPSHOT THAT WAS SENT is what the server acknowledges (Build 21
+     audit AMV21-52). The signature used to be taken when the answer came
+     back - by then a message written meanwhile was in it, so that message was
+     marked synchronised without ever having been uploaded. */
+  const sentSig = _hoSig(kind, rec);
+  const sentMH = kind === 'chat' ? _hoAgreed(rec) : null;
   let r;
   try{ r = await AMV_API.handoffItemSave(rec.ho.id, rec.ho.v, data); }
   catch(e){ try{ console.warn('AMV: handed-over work was not saved back yet - it will be tried again', e); }catch(_){} return; }
@@ -583,7 +733,10 @@ async function _hoPushOne(kind, rec, depth){
     return;
   }
   rec.ho = Object.assign({}, rec.ho, { v:r.v });
-  rec.ho.sig = _hoSig(kind, rec);
+  rec.ho.sig = sentSig;
+  if(sentMH) rec.ho.mh = sentMH;
   _hoSave(kind);
+  /* Written while that save was out: still to go, as its own save. */
+  if(sentSig !== _hoSig(kind, rec)) _hoPushSoon();
 }
 window._hoPushSoon = _hoPushSoon; window._hoSyncNow = _hoSyncNow;

@@ -102,7 +102,7 @@ function _admMetrics(){
     authFails24h:since(86400000).filter(e=>e.event==='auth_fail').length };
 }
 function _admStat(v,l,accent){ return '<div class="adm-stat"><div class="adm-stat-v"'+(accent?' style="color:'+accent+'"':'')+'>'+v+'</div><div class="adm-stat-l">'+l+'</div></div>'; }
-function _admCard(title, body, sub){ return '<div class="ss2"><h3>'+title+(sub?' <span class="adm-live">'+sub+'</span>':'')+'</h3>'+body+'</div>'; }
+function _admCard(title, body, sub, subCls){ return '<div class="ss2"><h3>'+title+(sub?' <span class="'+(subCls||'adm-live')+'">'+sub+'</span>':'')+'</h3>'+body+'</div>'; }
 function _admPending(what){ return '<div class="adm-pending"><span class="adm-pending-dot"></span>'+escH(what)+' - populates live once the backend is connected.</div>'; }
 function _admBars(obj, emptyMsg){
   const keys=Object.keys(obj); if(!keys.length) return '<div class="adm-empty">'+(emptyMsg||'No data yet.')+'</div>';
@@ -472,7 +472,16 @@ function _admRenderTab(tab, backendLive, live){
         _admStat(ab.errors,'Errors (1h)', ab.errors>=8?sev.crit:'')+
         _admStat(ab.signals.length,'Active alerts', ab.signals.length?sev.warn:sev.ok)+
       '</div>')+
-      _admCard('Security alerts', ab.signals.length?'<div class="adm-signals">'+ab.signals.map(s=>'<div class="adm-signal '+s.sev+'"><span class="adm-signal-dot" style="background:'+sev[s.sev]+'"></span><div><b>'+escH(s.title)+'</b><span>'+escH(s.detail)+'</span></div></div>').join('')+'</div>':'<div class="adm-allclear"><span class="adm-signal-dot" style="background:'+sev.ok+'"></span> No active security alerts.</div>','live')+
+      /* WHAT THESE NUMBERS COVER (Build 21 audit AMV21-94). The alerts are
+         derived from THIS browser's own event log. With the platform's data
+         not loaded - backend off, unreachable, or not asked yet - the card
+         said "live" and "No active security alerts", which an operator reads
+         as the whole service being healthy. It now says whose events these
+         are, and never gives an all-clear for the service it has not read. */
+      _admCard('Security alerts', ab.signals.length?'<div class="adm-signals">'+ab.signals.map(s=>'<div class="adm-signal '+s.sev+'"><span class="adm-signal-dot" style="background:'+sev[s.sev]+'"></span><div><b>'+escH(s.title)+'</b><span>'+escH(s.detail)+'</span></div></div>').join('')+'</div>'
+        : (live ? '<div class="adm-allclear"><span class="adm-signal-dot" style="background:'+sev.ok+'"></span> No security alerts from this browser\u2019s events. Platform-wide signals are in the server\u2019s audit log and alerts.</div>'
+                : '<div class="adm-empty" role="status">No alerts from this browser\u2019s own events. This is not a check of the service: platform-wide security data is '+(backendLive?'not loaded yet':'unavailable - the backend is not connected')+'.</div>'),
+        live ? 'this browser' : 'this browser only', 'pj-note')+
       _admCard('Login history', recentLogins.length?'<div class="adm-loglist">'+recentLogins.map(e=>'<div class="adm-logrow"><span class="adm-badge '+(e.event==='auth_fail'?'off':'ok')+'">'+(e.event==='auth_fail'?'failed':'ok')+'</span><span>'+escH(e.email||(e.data&&e.data.email)||'-')+'</span><span class="adm-logtime">'+_admAgo(e.ts)+'</span></div>').join('')+'</div>':'<div class="adm-empty">No recent sign-in events.</div>')+
       _admCard('Moderation &amp; compliance', _admPending('Moderation queue, flagged conversations, spam/abuse detection, user reports, account verification, data export & privacy requests, compliance dashboard'));
   }

@@ -1432,13 +1432,49 @@ async function _maybeExtractMemory(msgs){
     const known=new Set(S.memory.map(m=>m.text.toLowerCase().trim()));
     const fresh=facts.filter(f=>!_memDuplicate(f,known)).slice(0,5);
     if(fresh.length){
-      S.memory=[...fresh.map(f=>({id:'m'+Date.now()+_rid(3),text:f.trim().slice(0,_MEM_MAX_AUTO),added:Date.now(),auto:true})), ...S.memory].slice(0,200);
+      /* A correction replaces what it corrects, and says which (AMV21-57). */
+      const made=fresh.map(f=>{ const old=_memCorrects(f, S.memory); const m={id:'m'+Date.now()+_rid(3),text:f.trim().slice(0,_MEM_MAX_AUTO),added:Date.now(),auto:true};
+        if(old){ m.replaces=old.text.slice(0,_MEM_MAX_AUTO); S.memory=S.memory.filter(x=>x!==old); try{ if(old.id) _tombAdd('memory', [old.id]); }catch(e){ _logErr('memory.correct', e); } }
+        return m; });
+      /* Never by pushing the oldest off the end (AMV21-128): a memory the
+         person kept is not lost to one AMV noticed. What does not fit waits
+         for room; a correction replaced its own and always fits. */
+      const room=Math.max(0, 200 - S.memory.length);
+      S.memory=[...made.filter(m=>m.replaces).concat(made.filter(m=>!m.replaces).slice(0, Math.max(0, room - made.filter(m=>m.replaces).length))), ...S.memory];
       if(typeof renderMemList==='function' && S.tab==='memory') renderMemList();
     }
   }catch(e){ /* extraction is best-effort */ }
   finally{ _memExtractBusy=false; }
 }
 const _MEM_MAX_AUTO=300;
+/* WHAT A FACT ASSERTS, NOT ONLY WHAT IT IS ABOUT (Build 21 audit AMV21-57).
+   "I do not prefer weekly reports" shares every content word with "I prefer
+   weekly reports", so the overlap test called the correction a duplicate and
+   kept the preference the person had just reversed. A fact's signature is
+   its negation, its numbers and its frequency words; two facts about the
+   same thing with different signatures are a correction, not a repeat. */
+const _MEM_NEG = /\b(not|no|never|don'?t|doesn'?t|didn'?t|isn'?t|aren'?t|won'?t|can'?t|cannot|without|stop(?:ped)?|no longer|dislikes?|hates?|avoid(?:s)?)\b/;
+const _MEM_FREQ = /\b(hourly|daily|weekly|fortnightly|biweekly|monthly|quarterly|yearly|annually|always|never|sometimes|often|rarely|weekdays|weekends|morning|evening|night)\b/g;
+function _memSig(t){
+  const x = String(t || '').toLowerCase();
+  return (_MEM_NEG.test(x) ? 'neg' : 'pos') + '|' + (x.match(/\d+(?:[.,]\d+)?/g) || []).join(',') + '|' + (x.match(_MEM_FREQ) || []).sort().join(',');
+}
+const _memWords = t => new Set(String(t).toLowerCase().split(/\W+/).filter(w => w.length > 3).map(w => w.length > 4 ? w.replace(/s$/, '') : w)
+  .filter(w => !/^(not|never|don|doesn|didn|isn|aren|cannot|without|stop|stopped|longer|dislike|hate|avoid|hourly|daily|weekly|fortnightly|biweekly|monthly|quarterly|yearly|annually|always|sometime|often|rarely|weekday|weekend|morning|evening|night)$/.test(w)));
+/* The existing memory this fact corrects, or null: same subject (most of
+   its other words in common) and a different signature. */
+function _memCorrects(fact, list){
+  const fw = _memWords(fact), fs = _memSig(fact);
+  if(!fw.size) return null;
+  for(const m of (list || [])){
+    const t = String((m && m.text) || '');
+    if(_memSig(t) === fs) continue;
+    const kw = _memWords(t); if(!kw.size) continue;
+    let common = 0; fw.forEach(w => { if(kw.has(w)) common++; });
+    if(common / Math.min(fw.size, kw.size) >= 0.6) return m;
+  }
+  return null;
+}
 function _memDuplicate(fact, knownSet){
   const f=fact.toLowerCase().trim();
   if(knownSet.has(f)) return true;
@@ -1450,6 +1486,7 @@ function _memDuplicate(fact, knownSet){
   for(const k of knownSet){
     const kw=words(k);
     if(!fw.size||!kw.size) continue;
+    if(_memSig(k)!==_memSig(f)) continue;   // a different assertion is never a repeat
     let common=0; fw.forEach(w=>{ if(kw.has(w)) common++; });
     if(common/Math.min(fw.size,kw.size) >= 0.7) return true;
   }

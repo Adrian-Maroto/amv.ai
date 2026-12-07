@@ -299,7 +299,7 @@ function _docxCell(tc){
     else if(c.localName === 'tbl'){ bits.push(_docxTable(c).replace(/\n/g, ' ')); }
     else if(c.localName === 'sdt'){ bits.push(_docxCell(_xKid(c, 'sdtContent') || c)); }
   }
-  return bits.join(' ').replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ');
+  return bits.join(' ').replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\s*\n\s*/g, ' ');
 }
 function _docxTable(tbl){
   const rows = _xKids(tbl, 'tr').map(tr => _xKids(tr, 'tc').map(_docxCell));
@@ -542,23 +542,51 @@ async function _readOoxml(buf, name){
    bytes are held here, by name, for this tab only: never in the saved chat,
    never in the library, never sent anywhere. Each edit is a new version on
    top of the last, so a second change builds on the first. Bounded, oldest
-   file out first. */
-const _OFFICE_FILES = new Map();
+   file out first.
+
+   A FILE IS ITS OWN, NOT ITS NAME (Build 21 audit AMV21-47). Files were held
+   by name, so two different "Report.docx" - from two chats, or two people's
+   copies - were one file with one history, and an edit asked for on one was
+   made on top of the other. Each upload is now its own record with an opaque
+   id and the chat it was attached in; an edit continues THAT record (`into`),
+   and a chat is offered only its own files. */
+const _OFFICE_FILES = new Map();   // file id -> { id, name, format, conv, versions }
 const _OFFICE_KEEP_FILES = 8, _OFFICE_KEEP_BYTES = 120 * 1024 * 1024;
-function _officeKeep(name, buf, format, note){
+function _officeKeep(name, buf, format, note, into){
   if(!/^(docx|xlsx|pptx)$/.test(format || '')) return null;
-  const key = String(name || '').toLowerCase();
-  const held = _OFFICE_FILES.get(key) || { name: String(name || 'file'), format, versions: [] };
-  held.versions.push({ id: 'of' + Date.now().toString(36) + _rid(5), buf, note: note || '', at: Date.now() });
-  _OFFICE_FILES.delete(key); _OFFICE_FILES.set(key, held);
+  let held = (into && _OFFICE_FILES.get(into)) || null;
+  if(!held){
+    let conv = null; try{ conv = S.cur || null; }catch(e){}
+    held = { id: 'of' + Date.now().toString(36) + _rid(6), name: String(name || 'file'), format, conv, versions: [] };
+  }
+  held.versions.push({ id: 'ov' + Date.now().toString(36) + _rid(5), buf, note: note || '', at: Date.now() });
+  _OFFICE_FILES.delete(held.id); _OFFICE_FILES.set(held.id, held);
   const size = () => { let n = 0; for(const h of _OFFICE_FILES.values()) for(const v of h.versions) n += v.buf.byteLength; return n; };
   while(_OFFICE_FILES.size > 1 && (_OFFICE_FILES.size > _OFFICE_KEEP_FILES || size() > _OFFICE_KEEP_BYTES)) _OFFICE_FILES.delete(_OFFICE_FILES.keys().next().value);
   while(held.versions.length > 2 && size() > _OFFICE_KEEP_BYTES) held.versions.splice(1, 1);   /* the original and the newest stay */
-  return held.versions[held.versions.length - 1];
+  const v = held.versions[held.versions.length - 1];
+  v.fileId = held.id;
+  return v;
 }
-function _officeHeld(name){
-  if(name == null) return _OFFICE_FILES.size > 0;
-  return _OFFICE_FILES.get(String(name).toLowerCase()) || null;
+/* The files a chat may use: those attached in it (and any attached with no
+   chat open). */
+function _officeFilesIn(conv){
+  return [..._OFFICE_FILES.values()].filter(h => !conv || !h.conv || h.conv === conv);
+}
+/* How a file is named to the model: its name, or - when the chat holds two
+   with the same name - its name and a short tag that tells them apart. */
+function _officeLabel(h, list){
+  const same = (list || _officeFilesIn(h.conv)).filter(x => x.name.toLowerCase() === h.name.toLowerCase());
+  return same.length > 1 ? h.name + ' [' + h.id.slice(-6) + ']' : h.name;
+}
+function _officeHeld(ref, conv){
+  const list = _officeFilesIn(conv);
+  if(ref == null) return list.length > 0;
+  const r = String(ref), low = r.toLowerCase();
+  return list.find(h => h.id === r)
+    || list.find(h => _officeLabel(h, list).toLowerCase() === low)
+    || list.filter(h => h.name.toLowerCase() === low).slice(-1)[0]
+    || null;
 }
 
 /* ── Plain text, in whatever encoding it arrived ───────────────────────── */
@@ -715,8 +743,8 @@ async function amvReadFile(file){
     if(ext === 'pdf' || mime === 'application/pdf') return refuse('not_pdf');
     if(sig === 'zip'){
       const r = await _readOoxml(buf, name);
-      _officeKeep(name, buf, r.format);
-      return { kind: 'text', name, size, data: r.text, format: r.format, summary: r.summary };
+      const kept = _officeKeep(name, buf, r.format);
+      return { kind: 'text', name, size, data: r.text, format: r.format, summary: r.summary, officeId: kept ? kept.fileId : undefined };
     }
     if(sig === 'ole'){
       /* A password-protected .docx/.xlsx/.pptx is stored in the older container,

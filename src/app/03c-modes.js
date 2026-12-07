@@ -38,8 +38,8 @@ const _STUDY_PROMPT = '\n\n[STUDY MODE - on for this conversation]\n'
   + '- Check understanding with one quick question at a time; offer a short quiz when a topic is done.\n'
   + '- Match their language and level. Keep each turn short enough to read in under a minute.\n'
   + '- Close a topic with a three-point summary and offer practice questions.';
-function _isStudyChat(){ try{ const c = getCurConv(); return !!(c && c.study); }catch(e){ return false; } }
-function _studyContext(){ return _isStudyChat() ? _STUDY_PROMPT : ''; }
+function _isStudyChat(conv){ try{ const c = conv || getCurConv(); return !!(c && c.study); }catch(e){ return false; } }
+function _studyContext(conv){ return _isStudyChat(conv) ? _STUDY_PROMPT : ''; }
 function toggleStudyMode(id){
   let c = null;
   try{ c = id ? (S.convs || []).find(x => x && x.id === id) : getCurConv(); }catch(e){}

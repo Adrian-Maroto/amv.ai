@@ -136,6 +136,9 @@ section('A shortened answer says why, so the page does not call it the longest r
   const r = await ask(env, tok);
   await ctx.settle();
   ok(r.headers.get('X-AMV-Answer-Cap') === 'allowance', 'a lowered answer is marked as lowered for the allowance', r.headers.get('X-AMV-Answer-Cap'));
+  /* Build 21 audit AMV21-115: and says WHICH allowance. */
+  ok(r.headers.get('X-AMV-Answer-Cap-Scope') === 'day', 'by the day', r.headers.get('X-AMV-Answer-Cap-Scope'));
+  ok(/X-AMV-Answer-Cap-Scope/.test(r.headers.get('Access-Control-Expose-Headers') || ''), 'which the page may read', r.headers.get('Access-Control-Expose-Headers'));
   ok(/X-AMV-Answer-Cap/.test(r.headers.get('Access-Control-Expose-Headers') || ''), 'and the page is allowed to read that', r.headers.get('Access-Control-Expose-Headers'));
   const env2 = mkEnv(); sent = [];
   const b = await freeAccount(env2);
@@ -210,6 +213,7 @@ section('The month is fitted the same way, and the day is given the gap back');
   ok(r.status === 200 && mt >= FLOOR && mt <= 3000, 'served with what the month has room for', { status: r.status, mt });
   ok(dayAtCall === monthAtCall, 'and the day holds exactly what the month does, not the larger first booking', { dayAtCall, monthAtCall });
   ok((env._peak.get(mk) || 0) <= MONTH, 'the month never passed its cap', env._peak.get(mk));
+  ok(r.headers.get('X-AMV-Answer-Cap-Scope') === 'month', 'and a cut made by the month says month, not day (AMV21-115)', r.headers.get('X-AMV-Answer-Cap-Scope'));
 }
 
 if (report('the-answer-fits-what-is-left') > 0) process.exitCode = 1;

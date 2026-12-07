@@ -31,10 +31,16 @@ const RESET_RL_MAX        = 5;         // reset codes per email...
 const RESET_RL_WINDOW_MS  = 60 * 60e3; // ...per hour
 const RESET_CODE_ATTEMPTS = 5;         // wrong guesses before the code dies
 
+/* A random whole number below n, with every value equally likely. A plain
+   `random % n` favours the low values whenever n does not divide 2^32 -
+   slightly, but a one-time code is the one number that should have no
+   favourites. Values in the uneven top slice are drawn again. */
+function _randBelow(n) {
+  const lim = Math.floor(4294967296 / n) * n, a = new Uint32Array(1);
+  for (;;) { crypto.getRandomValues(a); if (a[0] < lim) return a[0] % n; }
+}
 function _sixDigitCode() {
-  const a = new Uint32Array(1);
-  crypto.getRandomValues(a);
-  return String(100000 + (a[0] % 900000));
+  return String(100000 + _randBelow(900000));
 }
 
 /* STEP 1 - send the code. */
@@ -342,9 +348,10 @@ async function resetPage(request, env){
   input{width:100%;padding:12px 14px;border-radius:9px;border:1px solid #30363d;
         background:#0d1117;color:#e6edf3;font-size:15px;outline:none;margin-bottom:16px}
   input:focus{border-color:#4c8dff;box-shadow:0 0 0 3px rgba(76,141,255,.15)}
-  button{width:100%;padding:12px;border:none;border-radius:9px;background:#4c8dff;
+  button{width:100%;padding:12px;border:none;border-radius:9px;background:#2f5fd0;
          color:#fff;font-size:15px;font-weight:600;cursor:pointer}
-  button:hover{filter:brightness(1.08)}
+  button:hover{background:#2a55bb}
+  button:focus-visible{outline:2px solid #7aa2f0;outline-offset:2px}
   button:disabled{opacity:.6;cursor:default}
   .msg{padding:11px 13px;border-radius:9px;font-size:13.5px;line-height:1.5;
        margin-bottom:16px;display:none}
@@ -352,6 +359,8 @@ async function resetPage(request, env){
            border:1px solid rgba(248,81,73,.3)}
   .msg.ok{display:block;background:rgba(63,185,80,.12);color:#3fb950;
           border:1px solid rgba(63,185,80,.3)}
+  .msg.warn{display:block;background:rgba(210,153,34,.12);color:#e3b341;
+          border:1px solid rgba(210,153,34,.35)}
   a{color:#4c8dff;text-decoration:none;font-size:13.5px}
   .foot{text-align:center;margin-top:18px}
 </style></head>
@@ -398,8 +407,20 @@ async function resetPage(request, env){
       var d = await r.json();
       if (!r.ok || d.error) throw new Error(d.error || 'Could not reset the password.');
       form.style.display = 'none';
-      show('Password updated. You can sign in with your new password now.', 'ok');
-      if (APP) setTimeout(function(){ location.href = APP; }, 2200);
+      /* THREE OUTCOMES, SAID AS THREE (Build 21 audit AMV21-14). The server
+         says whether sessions that were already signed in were ended. When
+         they were not, that is the thing this person most needs to know, so
+         the message stays on screen - no automatic redirect past it - and the
+         app is opened with the follow-up waiting for them there. */
+      if (d.sessionsRevoked === false) {
+        show((d.note || 'Your password was changed, but devices that were already signed in could not be signed out yet.')
+          + ' Sign in to AMV with your new password and choose "Sign out everywhere" - AMV will remind you there.', 'warn');
+        var foot = document.querySelector('.foot a');
+        if (foot && APP) { foot.href = APP + '#signout-pending'; foot.textContent = 'Continue to AMV'; }
+      } else {
+        show('Password updated. Every device that was signed in has been signed out. You can sign in with your new password now.', 'ok');
+        if (APP) setTimeout(function(){ location.href = APP; }, 2200);
+      }
     } catch (e) {
       show(e.message, 'err');
       btn.disabled = false; btn.textContent = 'Set new password';

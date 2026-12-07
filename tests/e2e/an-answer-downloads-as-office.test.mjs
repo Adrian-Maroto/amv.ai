@@ -142,6 +142,21 @@ section('A spreadsheet is only offered where there is a table');
   await page.keyboard.press('Escape'); await page.mouse.click(5, 5);
 }
 
+section('AMV21-120: a sourced answer keeps its sources in Word and in a share');
+{
+  await page.evaluate(() => {
+    const ms = getMsgs();
+    ms.push({ r: 'u', c: 'Tides?' }, { r: 'a', c: '# Tides today\n\nHigh tide is at 6am.', cites: [{ url: 'https://tides.example.org/today', title: 'Harbour tide table', quote: 'High tide 06:00', claim: 'High tide is at 6am.' }] });
+    setMsgs(ms); renderChatMsgs();
+  });
+  const idx = await page.evaluate(() => getMsgs().length - 1);
+  const d = await download(idx, 'docx');
+  const r = await readBack(d.buf, d.name);
+  ok(/https:\/\/tides\.example\.org\/today/.test(r.text) && /Harbour tide table/.test(r.text), 'the Word file names the source and its address', r.text.slice(-200));
+  const shared = await page.evaluate(async (i) => { let got = null; const real = navigator.share; navigator.share = async (o) => { got = o; }; await shareAnswer(i); navigator.share = real; return got && got.text; }, idx);
+  ok(/https:\/\/tides\.example\.org\/today/.test(shared || ''), 'and so does what is shared', (shared || '').slice(-160));
+}
+
 section('No JavaScript errors');
 ok(errors.length === 0, 'zero uncaught page errors', errors.slice(0, 3));
 

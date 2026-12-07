@@ -1564,7 +1564,9 @@ const AMV_API = {
     return d;
   },
   /* What the account's files SAY, searched by meaning (87-file-index.js). */
-  async librarySearch(query){ const r=await this._fetch('/v1/library/search', {method:'POST', body:JSON.stringify({query})}); const d=await r.json().catch(()=>({})); return r.ok ? d : { results: [] }; },
+  /* A search that could not run is not a search that found nothing (Build 21
+     audit AMV21-126): a refusal comes back marked failed, with why. */
+  async librarySearch(query){ const r=await this._fetch('/v1/library/search', {method:'POST', body:JSON.stringify({query})}); const d=await r.json().catch(()=>({})); return (r.ok && !d.error) ? d : { results: [], failed: true, status: r.status, code: String(d.code||''), message: String((typeof d.error==='string' && d.error) || d.message || '') }; },
   async libraryDelete(ids){ return this._wrote('/v1/library/delete', { ids }, 'Those files could not be deleted.'); },
   async libraryMove(ids, folder){ return this._wrote('/v1/library/move', { ids, folder }, 'Those files could not be moved.'); },
   /* SERVER SPEECH (69-speech.js). Both spend, so neither is ever retried: a
@@ -2403,8 +2405,13 @@ function _initA11y(){
       b.setAttribute('aria-selected', b.classList.contains('on')?'true':'false');
       if(!b.getAttribute('aria-label')&&b.dataset.tab) b.setAttribute('aria-label',_TAB_LABELS[b.dataset.tab]||b.dataset.tab);
     });
-    // inputs without labels get aria-label from placeholder
-    document.querySelectorAll('input:not([aria-label]),textarea:not([aria-label])').forEach(i=>{
+    /* Inputs WITHOUT labels get a name from their placeholder - and only
+       those (Build 21 audit AMV21-26). This ran on every field, and an
+       aria-label outranks a <label>, so a field with a visible label was
+       announced by its placeholder ("teammate@email.com - or type: crew")
+       instead of "Hand off to". */
+    document.querySelectorAll('input:not([aria-label]):not([aria-labelledby]),textarea:not([aria-label]):not([aria-labelledby])').forEach(i=>{
+      if(i.labels && i.labels.length) return;
       const ph=i.getAttribute('placeholder'); if(ph) i.setAttribute('aria-label',ph);
     });
     // overlay, when populated, is a dialog

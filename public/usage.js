@@ -61,9 +61,12 @@ function _usageContentHTML(){
   return ''+
       serverPanel+
       '<div class="vhero">'+
-        '<div class="vcard vcard-accent"><div class="vcard-n">'+all.hoursSaved+'<span class="vcard-u">hrs</span></div><div class="vcard-l">Time saved (all time)</div></div>'+
-        '<div class="vcard"><div class="vcard-n">'+all.total+'</div><div class="vcard-l">Tasks completed</div></div>'+
-        '<div class="vcard"><div class="vcard-n">'+week.hoursSaved+'<span class="vcard-u">hrs</span></div><div class="vcard-l">Saved this week</div></div>'+
+        /* Said as what they are (AMV21-60): an estimate, on this device, since
+           a date - and requests answered, not "tasks completed". */
+        '<div class="vcard vcard-accent" title="'+escH(T('An estimate: about 4 minutes for each answer, 12 for each action AMV took for you. Not measured.'))+'"><div class="vcard-n">~'+all.hoursSaved+'<span class="vcard-u">hrs</span></div><div class="vcard-l">'+escH(T('Estimated time saved'))+'</div>'
+          +'<div class="vcard-s">'+escH(T('On this device since {0}').replace('{0}', new Date(all.since || Date.now()).toLocaleDateString()))+'</div></div>'+
+        '<div class="vcard"><div class="vcard-n">'+all.total+'</div><div class="vcard-l">'+escH(T('Requests answered'))+'</div></div>'+
+        '<div class="vcard"><div class="vcard-n">~'+week.hoursSaved+'<span class="vcard-u">hrs</span></div><div class="vcard-l">'+escH(T('Estimated, this week'))+'</div></div>'+
         '<div class="vcard"><div class="vcard-n">'+S.memory.length+'</div><div class="vcard-l">Things AMV remembers</div></div>'+
       '</div>'+
       (srvOwned ? '' : usagePanel)+

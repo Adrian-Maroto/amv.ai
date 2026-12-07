@@ -18,7 +18,7 @@ import { readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { ok, section, report, done } from '../lib/assert.mjs';
-import { authObjectOp } from '../lib/auth-object.mjs';
+import { authObjectOp, revCommitOp } from '../lib/auth-object.mjs';
 
 const __dir = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dir, '..', '..');
@@ -52,12 +52,15 @@ const req = (rt) => new Request('https://api.amv.test/auth/refresh', {
 /* A Durable Object whose claim can be switched to failing, the way one does
    while it restarts. Everything else answers as the real one would. */
 function mkCounter() {
-  const claims = new Set(); const state = { down: false };
+  const claims = new Set(); const state = { down: false }; const revs = new Map();
   return { state, ns: { idFromName: (n) => n, get: (n) => ({ async fetch(_u, init) {
     const b = JSON.parse(init.body);
     /* Revocation reads answered as the real object would: a renewal now
        refuses when they cannot be confirmed (Build 16 audit SEC-04). */
     const a = authObjectOp(n, b); if (a) return a;
+    /* A record's committed revision, which renewal now reads the account
+       through (AMV21-02), answered as the real object does. */
+    const rc = revCommitOp(n, b, revs); if (rc) return rc;
     if (b.op === 'claim') {
       if (state.down) throw new Error('Durable Object reset because its code was updated.');
       if (claims.has(n)) return new Response(JSON.stringify({ claimed: false }));

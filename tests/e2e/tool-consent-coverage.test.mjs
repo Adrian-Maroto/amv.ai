@@ -181,7 +181,7 @@ section('The gate is on the model-driven path, not inside the runner');
   const above = bundle.slice(Math.max(0, chatAt - 900), chatAt);
   ok(/_toolNeedsConsent\(t\.name\)/.test(above),
      'the gate names the tool the model chose', true);
-  ok(/_confirmModelTool\(t\.name, input\)/.test(above),
+  ok(/_confirmModelTool\(t\.name, input[,)]/.test(above),
      'with the tool and its input', true);
   /* A denial has to STOP it, not merely be recorded. Read from the same window
      above the dispatch as the two checks before it - `dispatch` was a slice

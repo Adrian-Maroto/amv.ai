@@ -399,14 +399,14 @@ async function gamePage(request, env, id) {
     '.ans,.nick{width:100%;box-sizing:border-box;background:#0f1014;border:1px solid #2d313d;border-radius:10px;padding:12px;color:#f2f3f5;font:inherit}' +
     '.opts{display:flex;flex-wrap:wrap;gap:8px}' +
     '.opt{background:#0f1014;border:1px solid #2d313d;border-radius:999px;padding:9px 14px;color:#f2f3f5;font:inherit;cursor:pointer}' +
-    '.opt[aria-pressed="true"]{background:#2b6fff;border-color:#2b6fff}' +
-    '.go{width:100%;margin-top:8px;background:#2b6fff;border:0;border-radius:12px;padding:14px;color:#fff;font:600 16px inherit;cursor:pointer}' +
+    '.opt[aria-pressed="true"]{background:#2f5fd0;border-color:#2f5fd0}' +
+    '.go{width:100%;margin-top:8px;background:#2f5fd0;border:0;border-radius:12px;padding:14px;color:#fff;font:600 16px inherit;cursor:pointer}' +
     '.go[disabled]{opacity:.5;cursor:default}' +
     '.msg{margin-top:14px;color:#9aa0aa;font-size:14px;min-height:20px}' +
     '.res{background:#181a20;border:1px solid #252833;border-radius:14px;padding:14px;margin:0 0 12px}' +
     '.row{display:flex;justify-content:space-between;gap:12px;padding:5px 0;border-bottom:1px solid #23262f}' +
     '.row:last-child{border-bottom:0}.win{color:#7dd88f;font-weight:600}' +
-    '.foot{margin-top:28px;color:#6b7280;font-size:12px;text-align:center}' +
+    '.foot{margin-top:28px;color:#9aa0aa;font-size:12px;text-align:center}' +
     '</style></head><body><div class="wrap">' +
     '<h1>' + title + '</h1>' +
     '<p class="sub" id="sub">Join to play. No account needed.</p>' +

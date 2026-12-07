@@ -66,6 +66,22 @@ const AMV_IDENTITY_PREAMBLE = [
   AMV_PITFALL_RULE,
 ].join(' ');
 
+/* WHAT THE PICKER SHOWS, THE ANSWER MAY SAY (Build 21 audit AMV21-70; owner
+   approved Dec 7). A partner engine is listed in the picker under its maker's
+   own name - and was then told to deny that any other company was involved,
+   so asking "which model is this?" got a denial of what the screen showed.
+   For a turn on an engine the picker names by maker, the engine is told that
+   name and that maker, to say exactly that when asked, and nothing more:
+   no other company, no other model. Last in the instructions, so it is the
+   rule that holds for that one question. An engine shown only by its AMV
+   name gets nothing - there is nothing on screen to be true to. */
+function _shownIdentity(eng) {
+  const maker = String((eng && eng.maker) || '').trim(), name = String((eng && eng.label) || '').trim();
+  if (!eng || eng.provider !== 'partner' || !maker || !name) return '';
+  return '\n\nTHIS TURN: you are ' + name + ', a model made by ' + maker + ', offered in AMV\u2019s model picker under that name. '
+    + 'If the person asks which model or which company is answering, say exactly that - ' + name + ', made by ' + maker + ', offered through AMV - '
+    + 'and name no other company or model. For that question only, this replaces any instruction above that says otherwise.';
+}
 function _systemWithIdentity(clientSystem) {
   const s = String(clientSystem || '').trim();
   return s ? AMV_IDENTITY_PREAMBLE + '\n\n' + s : AMV_IDENTITY_PREAMBLE;
@@ -105,6 +121,7 @@ const MAX_BLOCKS_PER_MSG = 64;
 const BROWSER_PAGE_USD = 0.002;
 const WEB_SEARCH_COST_USD = 0.01;   // ~$10 / 1000 provider web-search requests (AMV-021)
 const VALID_BLOCK_TYPES = new Set(['text', 'image', 'tool_use', 'tool_result', 'document', 'thinking', 'redacted_thinking']);
+const SERVER_TOOL_BLOCKS = new Set(['server_tool_use', 'web_search_tool_result', 'web_fetch_tool_result']);
 
 function validateMessagesPayload(body) {
   const msgs = body.messages;
@@ -124,6 +141,15 @@ function validateMessagesPayload(body) {
       for (const block of m.content) {
         if (!block || typeof block !== 'object') return 'invalid content block';
         // reject unknown block types instead of forwarding them unbounded
+        /* A paused answer resumed (Build 21 audit AMV21-117): its own
+           searches and what they returned go back as the answer so far.
+           Only on the assistant's side, and counted toward the bound. */
+        if (block.type && SERVER_TOOL_BLOCKS.has(block.type)) {
+          if (m.role !== 'assistant') return `content block type ${block.type} belongs to the assistant`;
+          let j = ''; try { j = JSON.stringify(block); } catch (e) { return 'invalid content block'; }
+          totalChars += j.length;
+          continue;
+        }
         if (block.type && !VALID_BLOCK_TYPES.has(block.type)) return `unknown content block type: ${String(block.type).slice(0, 24)}`;
         if (typeof block.text === 'string') totalChars += block.text.length;
         // count embedded binary (base64 image/document data) and nested

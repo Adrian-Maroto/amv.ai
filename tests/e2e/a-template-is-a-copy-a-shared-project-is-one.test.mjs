@@ -12,7 +12,7 @@ const app = await bootApp({ tab: 'chat', user: { name: 'Owner', email: 'owner@x.
 const { page, errors } = app;
 const TEAM = { id: 'team_abc', name: 'Acme', ownerEmail: 'owner@x.com', plan: 'elite', seats: { used: 2, limit: 10, over: 0 },
   members: [{ email: 'owner@x.com', role: 'owner', joinedAt: 1, seated: true }, { email: 'bob@x.com', role: 'member', joinedAt: 2, seated: true }] };
-const SHARED = [{ id: 's1', kind: 'project', title: 'Client onboarding', by: 'bob@x.com', byName: 'Bob', item: { name: 'Client onboarding', instructions: 'Be brief.' } }];
+const SHARED = [{ id: 's1', kind: 'project', title: 'Client onboarding', by: 'bob@x.com', byName: 'Bob', item: { name: 'Client onboarding', instructions: 'Be brief.', starters: ['Plan the first week'] } }];
 
 await page.evaluate(([team, shared]) => {
   window.AMVTeam.enabled = () => true; window.AMVTeam._cache = null;
@@ -53,6 +53,33 @@ section('Using a template says it is a copy');
     return { toasts: window.__toasts, n: S.workspaces.length };
   });
   ok(r.n === 2 && r.toasts.some(t => /A copy is in your projects/.test(t) && /yours alone/.test(t)), 'the copy is made, and said to be yours alone', r);
+}
+
+section('Two copies of one template are two projects (eval CHAT-E23)');
+{
+  /* The same template used twice; one copy edited; then the page reloaded. */
+  const r = await page.evaluate(async () => {
+    document.querySelector('[data-tsr-use="s1"]').click(); await new Promise(r => setTimeout(r, 50));
+    const copies = S.workspaces.filter(w => w && w.name && /Client onboarding/.test(w.name));
+    if (copies.length < 2) return { n: copies.length };
+    const [a, b] = copies.slice(-2);
+    /* Edited the way the project screen edits: in place, then touched (saved). */
+    a.instructions = 'Edited in the first copy only.';
+    a.starters.push('Only in the first copy');
+    _wsTouch(a);
+    return { n: copies.length, ids: [a.id, b.id], bInstr: b.instructions, bStarters: (b.starters || []).slice(), key: _scopeKey('amv_workspaces') };
+  });
+  ok(r.n >= 2 && r.ids && r.ids[0] && r.ids[1] && r.ids[0] !== r.ids[1], 'each use makes a project with an identity of its own', r);
+  ok(r.bInstr === 'Be brief.' && JSON.stringify(r.bStarters) === JSON.stringify(['Plan the first week']), 'editing one - its text or a list inside it - leaves the other as it was', r);
+  /* Read back from this account's own stored copy after a reload (the
+     harness signs in in-page, so the reloaded page itself is signed out). */
+  await page.reload(); await page.waitForFunction(() => typeof load === 'function', null, { timeout: 15000 });
+  const after = await page.evaluate(({ ids, key }) => {
+    let all = []; try { all = JSON.parse(localStorage.getItem(key) || '[]'); } catch (e) {}
+    const by = Object.fromEntries((Array.isArray(all) ? all : []).map(w => [w.id, w]));
+    return { a: by[ids[0]] && by[ids[0]].instructions, b: by[ids[1]] && by[ids[1]].instructions, bStarters: by[ids[1]] && by[ids[1]].starters };
+  }, { ids: r.ids || [], key: r.key });
+  ok(after.a === 'Edited in the first copy only.' && after.b === 'Be brief.' && JSON.stringify(after.bStarters) === JSON.stringify(['Plan the first week']), 'and after a reload each keeps its own', after);
 }
 
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));

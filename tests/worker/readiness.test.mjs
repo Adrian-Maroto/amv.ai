@@ -71,6 +71,7 @@ section('It NEVER returns a secret, in any form');
        it is one where the safe refusal is doing the work. The registry says so
        and this env sets it, so the green case is a real one. */
     CONNECT_KEY: 'ck-SUPERSECRET',
+    AMV_QUEUE_KEY: 'qk-SUPERSECRET',
     GOOGLE_CLIENT_SECRET: 'gsec-SUPERSECRET',
     GOOGLE_PICKER_API_KEY: 'gpick-SUPERSECRET', GOOGLE_PROJECT_NUMBER: '123456789012',
     MS_CLIENT_ID: 'msid-SUPERSECRET', MS_CLIENT_SECRET: 'mssec-SUPERSECRET',
