@@ -16626,3 +16626,16 @@ does, and the later sections needed nothing from the burst. Rules: when a stage
 fails on transport, capture the far side's own output before changing anything;
 and isolate a section that is designed to overwhelm the system from the
 sections that measure normal behaviour.
+
+## 690
+
+**An append that opened its file for writing first erased the register it was
+appending to (Build 21 audit, December).** A one-line script did
+`open(p,'w').write(open(p).read() + section)`. Python evaluates `open(p,'w')`
+first, which truncates the file, so the read returned nothing and the 145-row
+status register became a seven-line section. The quick gate passed (it does not
+read the register), and the commit was pushed before anyone looked. It was found
+only because the next step grepped the register and got no rows. Rules: read a
+file into a variable on its own line before opening it for writing, write to a
+temporary file and rename it over the original, and assert the shape you expect
+(here: 145 finding rows) before the write.
