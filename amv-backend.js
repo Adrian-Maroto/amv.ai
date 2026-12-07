@@ -26799,6 +26799,9 @@ const AMV_CLIENT_TOOLS = new Set([
   /* An attached Word, Excel or PowerPoint file changed in place, in the
      browser, and offered back as the same file (office.js, amvOfficeEdit). */
   'office_edit',
+  /* The exact words of a long message the person sent, read back from what
+     the tab holds (05-ui-blocks.js, AMV21-44). Read-only. */
+  'long_source',
   /* Their file library searched for passages (project-search.js), in the
      browser, from what this device and their account already hold. */
   'library_search',
@@ -26865,7 +26868,7 @@ const CALLER_TOOL_NAME = /^[A-Za-z0-9_-]{1,64}$/;
    only tools that read are passed on, and the engine is told the request's
    scope in the system text, which no client can drop. */
 const _REVIEW_READ_TOOLS = new Set(['web_search', 'web_fetch', 'read_file', 'list_dir', 'library_search',
-  'chat_search', 'chat_read', 'project_search', 'memory_list', 'crew_list', 'approvals_list', 'account_status', 'tool_search']);
+  'chat_search', 'chat_read', 'project_search', 'long_source', 'memory_list', 'crew_list', 'approvals_list', 'account_status', 'tool_search']);
 const REVIEW_ONLY_RULE = '\n\nSCOPE OF THIS REQUEST: the person asked for a review or explanation ONLY. Do not rewrite, implement, fix or produce a new version of their work, and do not change anything. Report what you found - each issue with where it is, why it matters and how sure you are - and suggest fixes in words. Offer to make the changes if they want them.';
 function _lastUserText(messages){
   const list = Array.isArray(messages) ? messages : [];

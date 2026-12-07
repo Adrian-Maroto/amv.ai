@@ -9684,10 +9684,61 @@ async function _readLongMessage(text){
     + ' parts. The notes on each part follow, and then the exact end of the message, which is usually where the request is. '
     + 'Answer the message. If the answer depends on wording the notes may not have kept, say so.'
     + (gap ? ' IMPORTANT: ' + gap + ' Say plainly in the answer which parts were not read, and do not claim anything about them.' : '') + ']\n\n'
+    + 'The original is held for this chat: call long_source with a character range or a phrase whenever you need its exact words.\n\n'
     + notes.join('\n\n') + '\n\n--- The message ended with, word for word ---\n' + text.slice(-6000);
-  return { content, parts: n, missed: missed.map(k => ({ part: k + 1, from: ranges[k][0], to: ranges[k][1] })) };
+  return { content, parts: n, ranges, missed: missed.map(k => ({ part: k + 1, from: ranges[k][0], to: ranges[k][1] })) };
 }
 try{ window._readLongMessage=_readLongMessage; window._longParts=_longParts; }catch(e){}
+
+/* THE ORIGINAL, KEPT FOR THE TAB, SO THE NOTES CAN BE CHECKED AGAINST IT
+   (Build 21 audit AMV21-44). A long message reaches the engine as notes on
+   each part plus its exact end, so "quote the sentence about X" could only be
+   answered from a summary. The original stays in this tab, for the chat it was
+   sent in - never saved, never sent whole - and while it is held the engine
+   gets one read-only tool: long_source, an exact character range or a phrase
+   found in it, word for word. Gone on reload, like an attached Office file. */
+const _LONG_KEEP = new Map();
+const LONG_SOURCE_MAX = 8000;
+function _longKeep(conv, text, ranges){
+  if(!conv || !text) return;
+  _LONG_KEEP.delete(conv);
+  _LONG_KEEP.set(conv, { text: String(text), ranges: ranges || [], at: Date.now() });
+  while(_LONG_KEEP.size > 4) _LONG_KEEP.delete(_LONG_KEEP.keys().next().value);
+}
+const LONG_SOURCE_TOOLS = [{
+  name: 'long_source',
+  description: 'Read the EXACT words of the long message the person sent in this chat, which you otherwise see only as notes. Use it whenever the answer needs exact wording, a quotation, a figure or code from that message, or something the notes do not cover. Give "from" and "to" (character positions, 1-based, as the notes name them; at most 8,000 characters at a time), or "find" (a word or phrase, case-insensitive) to get where it occurs with the words around it. Quote only what it returns.',
+  input_schema: { type: 'object', properties: {
+    from: { type: 'integer', minimum: 1 }, to: { type: 'integer', minimum: 1 },
+    find: { type: 'string', maxLength: 300 } } }
+}];
+function longSourceToolsOffered(conv){ return _LONG_KEEP.has(conv) ? LONG_SOURCE_TOOLS : []; }
+function _longSourceTool(input, conv){
+  const k = _LONG_KEEP.get(conv);
+  const Q = '"' + '"' + '"';
+  if(!k) return { ok: false, text: 'The original of that long message is not held any more (the page was reloaded, or it was sent in another chat). Answer from the notes and say that exact wording could not be checked.', render: null };
+  const t = k.text, n = t.length, inp = input || {};
+  if(inp.find){
+    const q = String(inp.find).trim().toLowerCase();
+    if(!q) return { ok: false, text: 'Say what to find.', render: null };
+    const low = t.toLowerCase(), hits = [];
+    for(let i = low.indexOf(q); i !== -1 && hits.length < 5; i = low.indexOf(q, i + q.length)){
+      const a = Math.max(0, i - 300), b = Math.min(n, i + q.length + 300);
+      hits.push('Characters ' + (a + 1) + '-' + b + ' (the phrase starts at ' + (i + 1) + '):\n' + Q + '\n' + t.slice(a, b) + '\n' + Q);
+    }
+    return { ok: true, text: hits.length
+      ? 'Found ' + hits.length + (hits.length === 5 ? ' or more' : '') + ' place(s) in the original (' + n.toLocaleString() + ' characters):\n\n' + hits.join('\n\n')
+      : 'Not found anywhere in the original (' + n.toLocaleString() + ' characters). Do not claim it is there.', render: null };
+  }
+  const from = Math.max(1, Math.floor(+inp.from || 1));
+  let to = Math.floor(+inp.to || (from + LONG_SOURCE_MAX - 1));
+  if(!(to >= from)) return { ok: false, text: '"to" must come after "from".', render: null };
+  if(from > n) return { ok: false, text: 'The original is ' + n.toLocaleString() + ' characters long; position ' + from + ' is past its end.', render: null };
+  to = Math.min(n, to, from + LONG_SOURCE_MAX - 1);
+  return { ok: true, text: 'Characters ' + from + '-' + to + ' of ' + n.toLocaleString() + ', exactly as sent:\n' + Q + '\n' + t.slice(from - 1, to) + '\n' + Q
+    + (to < n ? '\n(Ask again from ' + (to + 1) + ' for more.)' : '\n(This is the end of the message.)'), render: null };
+}
+try{ window._longSourceTool = _longSourceTool; window._longKeep = _longKeep; window._LONG_KEEP = _LONG_KEEP; }catch(e){}
 
 /* A MESSAGE SENT WHILE THE CHAT IS ANSWERING WAITS ITS TURN (Nov 30).
 
@@ -9918,6 +9969,7 @@ async function sendMsg(_opts) {
 
   if(!_opts._continueTools && typeof apiContent==='string' && _tokScript(apiContent)>LONG_MSG_DIRECT_TOKENS){
     let read=null;
+    const _longOriginal = apiContent;
     try{ read=await _readLongMessage(apiContent); }
     catch(e){
       _restoreDraft();
@@ -9930,6 +9982,7 @@ async function sendMsg(_opts) {
       _restoreDraft();
       return;
     }
+    _longKeep(_sentIn || S.cur, _longOriginal, read.ranges);
     apiContent=read.content;
     /* What is kept in the conversation is a readable head and a count, not
        megabytes: conversations are saved on this device, and one pasted book
@@ -10324,6 +10377,8 @@ async function _callAITurn(msgs, _opts) {
     try{ tools = tools.concat(computerToolsOffered()); }catch(e){}
     /* An Office file somebody attached, while this tab holds it (office_edit). */
     try{ tools = tools.concat(officeToolsOffered(_turnConvId)); }catch(e){}
+    /* The original of a long message sent here, while this tab holds it (long_source). */
+    try{ tools = tools.concat(longSourceToolsOffered(_turnConvId)); }catch(e){}
     /* Their file library, while they are signed in to have one. */
     try{ tools = tools.concat(libraryToolsOffered()); }catch(e){}
     /* The open project's files, when they are too large to send whole. */
@@ -12262,7 +12317,7 @@ const _TOOL_DOING = { run_code:'run the code', fix_code:'debug the code', build_
   crew_standing:'update your crew instructions', crew_ceiling:'change what your jobs may do', memory_list:'check what it remembers',
   memory_add:'remember this', memory_forget:'forget this', approvals_list:'check your approvals', approval_act:'act on an approval',
   account_status:'check your account', library_search:'search your files', chat_search:'search your chats', chat_read:'read an earlier chat',
-  project_search:'search the project', office_edit:'edit your file', read_file:'read a file', list_dir:'list a folder',
+  project_search:'search the project', office_edit:'edit your file', long_source:'read your message again', read_file:'read a file', list_dir:'list a folder',
   write_file:'write a file', run_command:'run a command', delegate:'split the work', tool_search:'find the right tool', connect_account:'connect an account' };
 function _toolDoing(name){
   name = String(name || '');
@@ -29344,6 +29399,7 @@ async function _amvRunTool(name, input, onStatus, ctx){
       return window.amvToolSearch(input);
     }
     if(name==='delegate') return await _delegateRun(input, onStatus, ctx);
+    if(name==='long_source'){ onStatus && onStatus('Reading your message again\u2026'); return _longSourceTool(input, ctx && ctx.conv); }
     if(name==='office_edit'){ onStatus && onStatus('Changing the file\u2026'); return await _officeEditTool(input, ctx && ctx.conv); }
     if(name==='chat_search' || name==='chat_read'){
       onStatus && onStatus(name==='chat_search' ? 'Searching your past chats\u2026' : 'Reading an earlier chat\u2026');
