@@ -12,8 +12,8 @@
    error it raised. It fails on a page error, or on an entry that drew
    nothing at all.
 
-   The cross-cutting workflows, Worker pages, operator tabs and journeys are
-   not single screens: docs/AUDIT-BUILD21-SURFACES.md names the suites that
+   The operator console's tabs are opened too, as a local test owner. The
+   cross-cutting workflows, Worker pages and journeys are not single screens: docs/AUDIT-BUILD21-SURFACES.md names the suites that
    exercise each of them. */
 import { writeFileSync, mkdirSync } from 'fs';
 import { fileURLToPath } from 'url';
@@ -82,6 +82,36 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 860 }, { name: 'phone'
   ok(broke.length === 0, vp.name + ': no entry raises a page error or calls something missing (' + mine.length + ' opened)', broke.map(r => ({ key: r.key, threw: r.threw, errors: r.errors })));
   const blank = mine.filter(r => r.drew < 20);
   ok(blank.length === 0, vp.name + ': every entry draws something a person can read', blank.map(r => r.key));
+  await app.close();
+}
+
+/* THE OPERATOR CONSOLE, AS THE OWNER (a local test owner set through the
+   harness, never a real account). Every tab pressed on both screens. */
+const ADMIN_TABS = ['overview', 'business', 'users', 'finance', 'refunds', 'revenue', 'ai', 'infra', 'security', 'fraud', 'product', 'growth'];
+for (const vp of [{ name: 'desktop', width: 1280, height: 860 }, { name: 'phone', width: 390, height: 844 }]) {
+  const OWNER = 'operator@example.com';
+  const app = await bootApp({ tab: 'chat', ownerEmail: OWNER, blockServiceWorkers: true, viewport: { width: vp.width, height: vp.height }, user: { name: 'Op', email: OWNER, ini: 'O' } });
+  const { page, errors } = app;
+  await page.evaluate(() => { localStorage.setItem('amv_cookie_consent', JSON.stringify({ essential: true })); document.getElementById('cookie-consent-banner')?.remove(); setTab('admin'); });
+  await page.waitForFunction(() => typeof window.renderAdminView === 'function' && !!document.getElementById('adm-body'), null, { timeout: 15000 });
+  section(vp.name + ': operator console');
+  for (const t of ADMIN_TABS) {
+    const before = errors.length;
+    const seen = await page.evaluate(async (t) => {
+      const b = document.querySelector('[data-atab="' + t + '"]');
+      if (!b) return { missing: true };
+      b.click(); await new Promise(x => setTimeout(x, 400));
+      const body = document.getElementById('adm-body') || document.getElementById('vc');
+      const on = document.querySelector('.adm-tab.on');
+      return { tab: S.tab, pane: S._adminTab || '', dialog: false, heading: on ? on.textContent.trim() : '', drew: (body && body.innerText || '').replace(/\s+/g, ' ').trim().length,
+               wide: document.documentElement.scrollWidth > innerWidth + 1 };
+    }, t);
+    results.push(Object.assign({ key: 'operator/' + t, viewport: vp.name, how: "setTab('admin') + tab " + t, threw: seen.missing ? 'no such tab' : '', errors: errors.slice(before).map(e => String(e).slice(0, 200)) }, seen));
+  }
+  const mine = results.filter(r => r.viewport === vp.name && r.key.startsWith('operator/'));
+  ok(mine.length === ADMIN_TABS.length && mine.every(r => !r.threw && !r.errors.length && r.pane === r.key.split('/')[1]), vp.name + ': every operator tab opens as itself, with no page error', mine.map(r => ({ k: r.key, pane: r.pane, threw: r.threw, e: r.errors })));
+  ok(mine.every(r => r.drew >= 20), vp.name + ': and each draws something to read', mine.filter(r => r.drew < 20).map(r => r.key));
+  ok(mine.every(r => !r.wide), vp.name + ': without pushing the page wider than the screen', mine.filter(r => r.wide).map(r => r.key));
   await app.close();
 }
 
