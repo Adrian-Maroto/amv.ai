@@ -20,7 +20,7 @@ const src = readFileSync(join(ROOT, 'amv-backend.js'), 'utf8');
 mkdirSync(join(__dir, '.build'), { recursive: true });
 const harness = join(__dir, '.build', 'reset.harness.mjs');
 writeFileSync(harness, src +
-  '\nexport { authSignup, authLogin, authReset, authResetConfirm, authAdminReset, authResetStatus, resetPage, authResetCode, authResetVerify };\n');
+  '\nexport { authSignup, authLogin, authReset, authResetConfirm, authAdminReset, authResetStatus, resetPage, authResetCode, authResetVerify, authRefresh, _issuedBeforeReset };\n');
 const W = await import(harness + '?t=' + Date.now());
 
 const store = new Map();
@@ -191,6 +191,37 @@ section('Build 21 audit AMV21-02: a failure tidying up after the change still si
   ok(!d2.ok, 'and the link it could not delete is still spent', d2);
 }
 
+section('Build 21 audit AMV21-02: with both revocation stores down, an old session still ends at its next renewal');
+{
+  /* A session from before the reset, holding a refresh token. */
+  const pre = await (await W.authLogin(new Request('https://api.amv.dev/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.42' }, body: JSON.stringify({ email: 'amarotovaleria@gmail.com', password: 'afterCleanupPass-555' }) }), env)).json();
+  ok(!!pre.refreshToken, 'a session from before the change, with its renewal token', Object.keys(pre));
+  /* The reset, with the token epoch unwritable: revocation fails. */
+  store.set('reset:revoke-down', JSON.stringify({ email: 'amarotovaleria@gmail.com', at: Date.now() + 2000 }));
+  const down = Object.assign({}, env, { AMV_KV: Object.assign({}, env.AMV_KV, {
+    async put(k, v, o) { if (String(k).startsWith('tokepoch:')) throw new Error('storage down'); return env.AMV_KV.put(k, v, o); },
+  }) });
+  /* From its own address, so the rate limit later sections rely on is untouched. */
+  const own = (path, body) => new Request('https://api.amv.dev' + path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '203.0.113.42' }, body: JSON.stringify(body) });
+  const rr = await (await W.authResetConfirm(own('/auth/reset/confirm', { token: 'revoke-down', password: 'afterOutagePass-777' }), down)).json();
+  ok(rr.ok === true && rr.sessionsRevoked === false && /could not sign out/.test(rr.note || ''), 'the reset is done and says the sign-out did not complete', rr);
+  /* The old session tries to renew, storage now healthy or not. */
+  const ref = (t) => new Request('https://api.amv.dev/auth/refresh', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ refreshToken: t }) });
+  const r1 = await W.authRefresh(ref(pre.refreshToken), env);
+  const d1 = await r1.json();
+  ok(r1.status === 401 && d1.code === 'password_changed', 'the old session cannot renew: it was issued before the password changed', { status: r1.status, d1 });
+  /* A sign-in with the new password renews normally. */
+  const post2 = await (await W.authLogin(own('/auth/login', { email: 'amarotovaleria@gmail.com', password: 'afterOutagePass-777', deviceToken: rr.deviceToken }), env)).json();
+  const r2 = await W.authRefresh(ref(post2.refreshToken), env);
+  const d2 = await r2.json();
+  ok(r2.status === 200 && !!(d2.token || d2.accessToken), 'while a sign-in after the change renews as usual', { status: r2.status, keys: Object.keys(d2) });
+  /* The same-second rule: a whole-seconds token from the reset's own second is not refused. */
+  const at = 1_700_000_000_500;
+  ok(W._issuedBeforeReset({ iat: 1_699_999_999 }, { pwResetAt: at }) === true && W._issuedBeforeReset({ iat: 1_700_000_000 }, { pwResetAt: at }) === false
+     && W._issuedBeforeReset({ iam: at - 1 }, { pwResetAt: at }) === true && W._issuedBeforeReset({ iam: at + 1 }, { pwResetAt: at }) === false,
+     'a token is judged by its milliseconds, or by the end of its second when it carries only seconds', true);
+}
+
 /* ── Owner escape hatch ────────────────────────────────────────────────── */
 section('Owner escape hatch: you can never be permanently locked out');
 
@@ -259,7 +290,7 @@ ok(d.ok && !!d.token, 'the correct code returns a one-time token');
 
 r = await W.authResetConfirm(post('/auth/reset/confirm', { token: d.token, password: 'codeFlowPass123' }), env);
 d = await r.json();
-ok(d.ok, 'the new password is set');
+ok(d.ok, 'the new password is set', d);
 
 r = await W.authLogin(post('/auth/login', { email: 'amarotovaleria@gmail.com', password: 'codeFlowPass123', deviceToken: d.deviceToken }), env);
 ok((await r.json()).token, 'and you can log in with it');

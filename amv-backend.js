@@ -23604,6 +23604,19 @@ async function authRefresh(request, env) {
       audit(env, 'refresh_overlap', { email: data.email });
     }
   }
+  /* A session from before the password last changed ends here, whether or
+     not the revocation at the reset reached the token stores (AMV21-02). Not
+     knowing is a short wait, not a renewal: the account could not be read. */
+  {
+    let acct = null;
+    try { acct = await DB.get(env, 'acct', String(data.email).toLowerCase()); }
+    catch (e) { return json({ error: 'AMV could not renew your sign-in just now. Try again in a moment.', code: 'auth_busy' }, 503, { 'Retry-After': '5' }); }
+    if (_issuedBeforeReset(data, acct)) {
+      try { if (data.sid) await _sessEnd(env, data.email, data.sid); } catch (e) { /* the refusal below is what ends it */ }
+      audit(env, 'renewal_after_reset_refused', { email: data.email });
+      return json({ error: 'Your password was changed, so this sign-in has ended. Sign in with the new password.', code: 'password_changed' }, 401, _clearRefreshCookie(env));
+    }
+  }
   try{ await _markActive(env, data.email); }catch(e){ /* a count for the owner's figures: never decides access or money */ }
   /* The session continues under the same id; a token from before sessions were
      recorded starts one now, so it appears in the device list from here on. */
@@ -31422,6 +31435,22 @@ async function _revokeOrSay(env, email, where) {
   }
 }
 
+/* ISSUED BEFORE THE PASSWORD CHANGED (Build 21 audit AMV21-02). A password
+   reset raises the token epoch in the revocation object and in KV; with both
+   down, every session from before the reset stayed signed in, and nothing
+   tried again. The reset's own locked write - which DID happen, or the reset
+   would have said so - stamps the account with `pwResetAt`. Renewal reads it:
+   a refresh token issued before that moment is refused, so a session that
+   outlived a failed revocation ends at its next renewal (an access token
+   lives one hour) with no retry queue to lose. The stamp is the record. A
+   token that carries only whole seconds is judged by the end of its second,
+   so one issued just after the reset, in the same second, is never refused. */
+function _issuedBeforeReset(data, acct) {
+  const at = acct && +acct.pwResetAt || 0;
+  if (!at || !data) return false;
+  const ms = Number.isFinite(data.iam) ? data.iam : ((data.iat || 0) + 1) * 1000;
+  return ms < at;
+}
 async function revokeUserTokens(env, email) {
   /* Whether the revocation object took it (Build 17 audit D17-003): the KV
      epoch below is raised either way, but only the object's word is
@@ -31535,6 +31564,9 @@ async function signToken(payload, secret, opts = {}) {
     ver: TOKEN_VER,
     epoch: opts.epoch || 0,
     iat: Math.floor(now / 1000),
+    /* The issue time to the millisecond, so a renewal can tell a token from
+       before a password change from one issued just after it (AMV21-02). */
+    iam: now,
     nbf: Math.floor(now / 1000),
     exp: Math.floor((now + ttl) / 1000),
     jti: crypto.randomUUID(),

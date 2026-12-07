@@ -670,6 +670,19 @@ async function authRefresh(request, env) {
       audit(env, 'refresh_overlap', { email: data.email });
     }
   }
+  /* A session from before the password last changed ends here, whether or
+     not the revocation at the reset reached the token stores (AMV21-02). Not
+     knowing is a short wait, not a renewal: the account could not be read. */
+  {
+    let acct = null;
+    try { acct = await DB.get(env, 'acct', String(data.email).toLowerCase()); }
+    catch (e) { return json({ error: 'AMV could not renew your sign-in just now. Try again in a moment.', code: 'auth_busy' }, 503, { 'Retry-After': '5' }); }
+    if (_issuedBeforeReset(data, acct)) {
+      try { if (data.sid) await _sessEnd(env, data.email, data.sid); } catch (e) { /* the refusal below is what ends it */ }
+      audit(env, 'renewal_after_reset_refused', { email: data.email });
+      return json({ error: 'Your password was changed, so this sign-in has ended. Sign in with the new password.', code: 'password_changed' }, 401, _clearRefreshCookie(env));
+    }
+  }
   try{ await _markActive(env, data.email); }catch(e){ /* a count for the owner's figures: never decides access or money */ }
   /* The session continues under the same id; a token from before sessions were
      recorded starts one now, so it appears in the device list from here on. */
