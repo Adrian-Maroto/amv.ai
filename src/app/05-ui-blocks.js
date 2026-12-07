@@ -2241,6 +2241,14 @@ async function _callAITurn(msgs, _opts) {
     const _more = (!_T.stopped && !_recovered && (fullText || _paused) && (_stopReason==='max_tokens' || _stopReason==='pause_turn'))
       ? (_stopReason==='max_tokens' && _capWhy==='allowance' ? (_capScope==='month' ? 'allowance-month' : 'allowance') : _stopReason) : '';
     if(!_sawEnd && fullText && !_T.stopped && !_recovered) _stalled=true;
+    /* NOTHING WRITTEN IS NOT AN ANSWER (found with Build 21 audit AMV21-56).
+       A stream that ended cleanly with no text - no error, no stop, no pause -
+       was saved as an answer reading "(no response)": shown as if AMV had
+       said it, sent back to the engine as its own words next turn, and taken
+       for a finished task. It is the failure it is, with Retry. A turn the
+       person stopped keeps the old marker: there, nothing more was asked for. */
+    if(!fullText && !_paused && !_T.stopped && !_recovered)
+      throw _saidPlainly(new Error(T('The engine finished without writing an answer. Retry - and if it keeps happening, pick another engine.')));
     if(!fullText && !_paused) fullText='(no response)';
     const _base={r:'a',c:fullText,model:S.model};
     if(_paused){

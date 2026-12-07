@@ -13583,5 +13583,24 @@
   "it": "Il lavoro",
   "ko": "작업",
   "ta": "வேலை"
+ },
+ "The engine finished without writing an answer. Retry - and if it keeps happening, pick another engine.": {
+  "es": "El motor terminó sin escribir una respuesta. Vuelve a intentarlo y, si sigue pasando, elige otro motor.",
+  "zh": "引擎结束了，但没有写出回答。请重试；如果仍然如此，请换一个引擎。",
+  "hi": "इंजन ने कोई जवाब लिखे बिना काम खत्म कर दिया। फिर से कोशिश करें - और अगर ऐसा होता रहे, तो दूसरा इंजन चुनें।",
+  "ar": "انتهى المحرّك دون أن يكتب إجابة. أعد المحاولة، وإن تكرر ذلك فاختر محرّكًا آخر.",
+  "pt": "O motor terminou sem escrever uma resposta. Tente novamente - e, se continuar acontecendo, escolha outro motor.",
+  "fr": "Le moteur s’est arrêté sans écrire de réponse. Réessayez - et si cela se reproduit, choisissez un autre moteur.",
+  "de": "Die Engine hat ohne Antwort aufgehört. Versuchen Sie es erneut - und wenn es wieder passiert, wählen Sie eine andere Engine.",
+  "ja": "エンジンは回答を書かずに終了しました。もう一度お試しください。繰り返し起こる場合は、別のエンジンを選んでください。",
+  "ru": "Движок завершил работу, не написав ответ. Повторите попытку, а если это повторяется, выберите другой движок.",
+  "id": "Mesin selesai tanpa menulis jawaban. Coba lagi - dan jika terus terjadi, pilih mesin lain.",
+  "bn": "ইঞ্জিন কোনো উত্তর না লিখেই শেষ করেছে। আবার চেষ্টা করুন - আর এমন হতে থাকলে অন্য ইঞ্জিন বেছে নিন।",
+  "ur": "انجن نے کوئی جواب لکھے بغیر کام ختم کر دیا۔ دوبارہ کوشش کریں - اور اگر ایسا ہوتا رہے تو کوئی دوسرا انجن چنیں۔",
+  "tr": "Motor bir yanıt yazmadan bitti. Yeniden deneyin - bu sürerse başka bir motor seçin.",
+  "vi": "Công cụ đã kết thúc mà không viết câu trả lời. Hãy thử lại - nếu vẫn xảy ra, hãy chọn công cụ khác.",
+  "it": "Il motore ha terminato senza scrivere una risposta. Riprova - e se continua a succedere, scegli un altro motore.",
+  "ko": "엔진이 답변을 쓰지 않고 끝났습니다. 다시 시도해 주세요. 계속 이러면 다른 엔진을 선택하세요.",
+  "ta": "இயந்திரம் பதில் எழுதாமல் முடிந்தது. மீண்டும் முயலுங்கள் - தொடர்ந்து இப்படி நடந்தால் வேறு இயந்திரத்தைத் தேர்ந்தெடுங்கள்."
  }
 }

@@ -52,6 +52,35 @@ section('Picked and sent: counted once');
     return { used: window.__used.slice(), sent: !!sent, slug: _tkSlug(lead) };
   });
   ok(r.sent && r.used.length === 1 && r.used[0].task === r.slug && r.used[0].country === 'ES', 'sending it counts it once, for that task and country', r);
+  ok(!r.used.some(u => u.stage === 'done'), 'and an answer that failed (the engine answered 503) is not counted as done', r.used);
+}
+
+section('The answer arriving is counted as the second step, and only a real answer (AMV21-56)');
+{
+  const r = await page.evaluate(async () => {
+    const lead = _tkList.find(t => t.lead) || _tkList[0];
+    const slug = _tkSlug(lead);
+    const run = async (last, stopped) => {
+      window.__used.length = 0;
+      const id = 'tkconv' + Math.random().toString(36).slice(2, 8);
+      S.convs.unshift({ id, title: 't', msgs: [{ r: 'u', c: 'task text' }, last] });
+      _tkSent = { slug, cc: 'ES', conv: id, at: Date.now() };
+      _tkOnTurnEnd(id, stopped);
+      await new Promise(x => setTimeout(x, 50));
+      return window.__used.filter(u => u.stage === 'done').length;
+    };
+    return {
+      answered: await run({ r: 'a', c: 'Here is your improved CV.' }, false),
+      stopped: await run({ r: 'a', c: 'Here is part of' }, true),
+      error: await run({ r: 'a', c: '', _error: 'AMV is busy' }, false),
+      quota: await run({ r: 'a', c: '', _quota: true }, false),
+      cut: await run({ r: 'a', c: 'Half an answer', _interrupted: true }, false),
+      other: await (async () => { window.__used.length = 0; _tkSent = { slug, cc: 'ES', conv: 'a-chat', at: Date.now() }; _tkOnTurnEnd('another-chat', false); await new Promise(x => setTimeout(x, 50)); return window.__used.length; })(),
+    };
+  });
+  ok(r.answered === 1, 'a finished answer in the chat it was sent from counts once as done', r);
+  ok(r.stopped === 0 && r.error === 0 && r.quota === 0 && r.cut === 0, 'stopped, an error, a limit notice or a cut-off answer does not', r);
+  ok(r.other === 0, 'nor a turn ending in some other chat', r);
 }
 
 section('A measured leader outside the seed enters Popular');

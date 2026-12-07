@@ -379,9 +379,28 @@ function _tkOnSend(text){
     if(p.conv && typeof S !== 'undefined' && S.cur !== p.conv) return;     // sent somewhere else
     if(Date.now() - p.at > 6 * 3600 * 1000) return;                         // picked long ago
     AMV_API._fetch('/v1/tasks/used', { method:'POST', body: JSON.stringify({ task: p.slug, country: p.cc }) }).catch(() => {});
+    /* Waiting for its answer, in the chat it was sent from (AMV21-56). */
+    _tkSent = { slug: p.slug, cc: p.cc, conv: (typeof S !== 'undefined' && S.cur) || null, at: Date.now() };
   }catch(e){ /* a count, never a reason to stop a send */ }
 }
-try{ window._tkOnSend = _tkOnSend; }catch(e){}
+/* THE ANSWER CAME: counted as the task's second step when the turn for the
+   chat it was sent from ends with a real answer - not stopped, not an error,
+   not a limit or pace notice, not cut off. Called by _turnEnd (02-state.js). */
+let _tkSent = null;
+function _tkOnTurnEnd(cid, stopped){
+  try{
+    const p = _tkSent; if(!p || !p.conv || cid !== p.conv) return;
+    _tkSent = null;
+    if(stopped || Date.now() - p.at > 30 * 60 * 1000) return;
+    const c = (S.convs || []).find(x => x && x.id === cid);
+    const last = c && Array.isArray(c.msgs) ? c.msgs[c.msgs.length - 1] : null;
+    const ok = !!(last && last.r === 'a' && typeof last.c === 'string' && last.c.trim() && !last._error && !last._quota && !last._interrupted && !last.streaming
+      && !(typeof _isPaceNotice === 'function' && _isPaceNotice(last)));
+    if(!ok) return;
+    AMV_API._fetch('/v1/tasks/used', { method:'POST', body: JSON.stringify({ task: p.slug, country: p.cc, stage: 'done' }) }).catch(() => {});
+  }catch(e){ /* a count, never a reason to stop anything */ }
+}
+try{ window._tkOnSend = _tkOnSend; window._tkOnTurnEnd = _tkOnTurnEnd; }catch(e){}
 /* WHAT PEOPLE HERE START MOST, once enough people are behind it (the server's
    floors). Measured tasks lead each section and Popular, most-started first;
    the rest keep their order. Until then nothing moves. */

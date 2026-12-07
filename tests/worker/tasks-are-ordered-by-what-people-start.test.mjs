@@ -81,6 +81,24 @@ section('From twenty-five, the ranking - and only tasks three people are behind'
   ok(fr.enough === false, 'one person in France is not a ranking for France', fr);
 }
 
+section('An answer that came is the second step, counted on its own (Build 21 audit AMV21-56)');
+{
+  const done = async (tok, task, country) => { const r = await call('/v1/tasks/used', { task, country, stage: 'done' }, tok); return { status: r.status, d: await r.json().catch(() => ({})) }; };
+  const a = await done(toks[0], 'improve-my-cv', 'ES');
+  ok(a.status === 200 && a.d.counted === true && a.d.stage === 'done', 'a finished answer counts once', a);
+  let again = 0; for (let k = 0; k < 5; k++) if ((await done(toks[0], 'improve-my-cv', 'ES')).d.counted) again++;
+  ok(again === 0, 'and never again for the same person and task', again);
+  const bad = await done(toks[0], 'not-a-task-at-all', 'ES');
+  ok(bad.status === 400, 'only the catalogue’s tasks', bad.status);
+  for (let i = 1; i < 3; i++) await done(toks[i], 'improve-my-cv', 'ES');
+  await done(toks[3], 'lower-my-phone-bill', 'ES');
+  const p = await popular('ES');
+  ok(p.done && p.done['improve-my-cv'] === 3 && !('lower-my-phone-bill' in p.done), 'published per task above the same floor: three people, not one', p.done);
+  ok(p.counts['improve-my-cv'] === 25, 'and the sends are unchanged by it', p.counts['improve-my-cv']);
+  const rec = JSON.parse(m.get('taskuse:p0@example.com'));
+  ok(JSON.stringify(rec.done) === '["ES:improve-my-cv"]', 'the person’s own record holds it, for export and erasure', rec.done);
+}
+
 section('Only signed-in people, real tasks and real countries');
 {
   ok((await used(null, 'improve-my-cv', 'ES')).status === 401, 'not signed in: not counted');

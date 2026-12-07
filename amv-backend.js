@@ -53762,6 +53762,32 @@ async function taskUsed(request, env) {
   if (!env.AMV_COUNTER) return json({ ok: true, counted: false });
   const who = (await _sha256Hex('taskuse|' + String(user.email).toLowerCase())).slice(0, 32);
   const pairName = who + '|' + cc + ':' + task, personName = who + '|' + cc;
+  /* THE SECOND STEP: THE ANSWER CAME (Build 21 audit AMV21-56, approved
+     Dec 7). A send says somebody asked; it does not say they got anything.
+     The page reports `stage:'done'` when the answer to a task's message
+     finished - not stopped, not an error, not a limit notice - and it is
+     counted the same way as a send: once per person per task per country,
+     decided by a claim in the counter object, tallied per country, and
+     published only above the same floors. */
+  if (body && body.stage === 'done') {
+    const doneName = who + '|' + cc + ':' + task;
+    const c = await _claimOnceDetail(env, 'taskdone1', doneName, TASKUSE_CLAIM_TTL_S);
+    if (!c.claimed) return json({ ok: true, counted: false, stage: 'done' });
+    try { await _jobuseTally(env, 'taskdone:' + cc, { op: 'tally', id: task, cap: TASKUSE_MAX_IDS_COUNTRY }); }
+    catch (e) {
+      await _releaseClaim(env, 'taskdone1', doneName, c.owner || null);
+      audit(env, 'taskdone_tally_failed', { cc });
+      return json({ ok: true, counted: false, stage: 'done' });
+    }
+    try {
+      await _withKind(env, 'taskuse', user.email, (rec) => {
+        const done = Array.isArray(rec.done) ? rec.done : [];
+        const p = cc + ':' + task;
+        if (done.indexOf(p) < 0 && done.length < TASKUSE_MAX_PER_ACCOUNT) rec.done = done.concat(p);
+      }, { counted: [], done: [] });
+    } catch (e) { audit(env, 'taskuse_record_unsaved', { cc, stage: 'done' }); }
+    return json({ ok: true, counted: true, stage: 'done' });
+  }
   /* EACH TALLY ONCE, EACH ON ITS OWN (Build 21 audit AMV21-22). The two
      claims are the record of what has been counted: the pair claim for the
      country's task tally, the person claim for its distinct-people tally.
@@ -53806,7 +53832,12 @@ async function _taskusePublic(env, cc) {
   try { raw = await _jobuseTally(env, 'taskuse:' + cc, { op: 'tallyGet' }); } catch (e) { return none; }
   const counts = {};
   for (const k of Object.keys((raw && raw.counts) || {})) if ((raw.counts[k] | 0) >= TASKUSE_MIN_EACH) counts[k] = raw.counts[k] | 0;
-  return { enough: true, people, need: TASKUSE_MIN, each: TASKUSE_MIN_EACH, counts };
+  /* How many got an answer, per task, under the same floor. A read that
+     fails leaves it out rather than saying zero. */
+  let doneRaw = null, done = null;
+  try { doneRaw = await _jobuseTally(env, 'taskdone:' + cc, { op: 'tallyGet' }); } catch (e) { doneRaw = null; }
+  if (doneRaw) { done = {}; for (const k of Object.keys(doneRaw.counts || {})) if ((doneRaw.counts[k] | 0) >= TASKUSE_MIN_EACH) done[k] = doneRaw.counts[k] | 0; }
+  return { enough: true, people, need: TASKUSE_MIN, each: TASKUSE_MIN_EACH, counts, ...(done ? { done } : {}) };
 }
 /* GET /v1/tasks/popular?country=CC - public, aggregate, rate-limited, cached. */
 async function tasksPopular(request, env) {

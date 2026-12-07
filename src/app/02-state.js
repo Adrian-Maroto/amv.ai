@@ -108,6 +108,8 @@ function _turnEnd(cid){
   _TURNS.delete(k); _turnsSync();
   /* A message sent while it answered goes now (_chatQDrain, 05-ui-blocks.js). */
   if(t){ const stopped = !!t.stopped; setTimeout(() => { try{ if(typeof _chatQDrain === 'function') _chatQDrain(cid, stopped); }catch(e){ console.warn('[AMV] a queued message could not be sent', e); } }, 0); }
+  /* A task's answer arriving is its second counted step (AMV21-56). */
+  if(t){ const stopped = !!t.stopped; setTimeout(() => { try{ if(window._tkOnTurnEnd) window._tkOnTurnEnd(cid, stopped); }catch(e){ /* a count, never a reason to stop anything */ } }, 0); }
 }
 /* Every turn, stopped: signing out, or anything else that must leave nothing
    running. Each is named to the server like a Stop, then cut. */

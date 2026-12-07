@@ -16659,3 +16659,18 @@ dependency, grep the tests for stand-ins of that dependency in the same change.
 And run the full gate before a batch of fixes is called done, not after it has
 been pushed: the fast gate's green says the build is sound, not that the
 suites agree.
+
+## 692
+
+**A placeholder was saved as if AMV had said it (Build 21 audit, December).**
+When an answer stream ended cleanly with no text - no error, no stop, no
+pause - the page wrote "(no response)" into the chat as the assistant's
+answer. The person saw it as something AMV said, the engine read it back as
+its own words on the next turn, and the new task-completion count took it for
+a finished answer. It surfaced only because a test of "only a real answer
+counts" drove a turn whose engine answered nothing. Three suites already
+asserted that "(no response)" should never be shown, but each covered one
+cause (busy, refusal, pause) and none the plain empty stream. Rule: a
+placeholder is not content. When there is nothing to show, record the failure
+with a way to retry, and never write a sentence nobody wrote into a
+conversation.
