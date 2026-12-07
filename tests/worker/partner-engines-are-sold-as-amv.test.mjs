@@ -27,7 +27,7 @@ const __dir = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dir, '..', '..');
 mkdirSync(join(__dir, '.build'), { recursive: true });
 const harness = join(__dir, '.build', 'partner.harness.mjs');
-writeFileSync(harness, readFileSync(join(ROOT, 'amv-backend.js'), 'utf8') + '\nexport { DB, _partnerEngineDefs, _partnerRequest, _sseRead };\n');
+writeFileSync(harness, readFileSync(join(ROOT, 'amv-backend.js'), 'utf8') + '\nexport { DB, _partnerEngineDefs, _partnerRequest, _sseRead, _shownIdentity };\n');
 const W = await import(harness + '?t=' + Date.now());
 
 const PARTNER = 'https://partner.example/v1';
@@ -295,6 +295,12 @@ section('Several companies, each contracted directly, each by its own name (Nov 
   ok(r.status === 200 && /Hola/.test(text), 'a turn on Nova is answered', { status: r.status });
   ok(calls2.length === 1 && calls2[0].auth === 'Bearer key-two' && partnerCalls.length === 0, 'by the second supplier, with its own key - the first is not called', { n2: calls2.length, auth: calls2[0] && calls2[0].auth, n1: partnerCalls.length });
   ok(calls2[0].body.model === 'second-model-9' && calls2[0].body.reasoning_effort === 'high', 'asked for its own model id, and to think longer when the person switched it on', calls2[0].body);
+  /* What the picker shows, the answer may say (AMV21-70). */
+  const sys2 = (calls2[0].body.messages.find(m => m.role === 'system') || {}).content || '';
+  ok(/THIS TURN: you are Nova 9, a model made by Second Co/.test(sys2) && sys2.lastIndexOf('THIS TURN') > sys2.indexOf('You are AMV'),
+     'an engine the picker names by maker is told that name, last, to say exactly it when asked', sys2.slice(-260));
+  ok(W._shownIdentity({ provider: 'partner', label: 'AMV Wren', maker: '' }) === '' && W._shownIdentity({ provider: 'amv', label: 'AMV Core', maker: 'X' }) === '',
+     'one shown only by its AMV name, or AMV\u2019s own engine, gets nothing to disclose', true);
   globalThis.fetch = realFetch;
 }
 

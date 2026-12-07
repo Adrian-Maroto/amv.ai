@@ -1155,7 +1155,7 @@ async function aiProxy(request, env, ctx, principal) {
   const _callUpstream = eng.provider === 'partner'
     /* A partner engine: the same turn, translated for the partner, answered
        in AMV's own event stream (see PARTNER ENGINES). */
-    ? (payload) => _partnerCall(env, eng, { system: _systemWithIdentity(body.system) + (_reviewOnly ? REVIEW_ONLY_RULE : ''), messages: body.messages || [],
+    ? (payload) => _partnerCall(env, eng, { system: _systemWithIdentity(body.system) + (_reviewOnly ? REVIEW_ONLY_RULE : '') + _shownIdentity(eng), messages: body.messages || [],
                                              tools: payload.tools, max_tokens: payload.max_tokens, effort: body.effort })
     : (payload) => _modelFetch(env, payload, payload.speed
     ? { stream: true, headers: { [MODEL_BETA_HEADER]: FAST_MODE_BETA } } : { stream: true });

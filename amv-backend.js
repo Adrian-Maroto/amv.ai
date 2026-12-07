@@ -4274,6 +4274,22 @@ const AMV_IDENTITY_PREAMBLE = [
   AMV_PITFALL_RULE,
 ].join(' ');
 
+/* WHAT THE PICKER SHOWS, THE ANSWER MAY SAY (Build 21 audit AMV21-70; owner
+   approved Dec 7). A partner engine is listed in the picker under its maker's
+   own name - and was then told to deny that any other company was involved,
+   so asking "which model is this?" got a denial of what the screen showed.
+   For a turn on an engine the picker names by maker, the engine is told that
+   name and that maker, to say exactly that when asked, and nothing more:
+   no other company, no other model. Last in the instructions, so it is the
+   rule that holds for that one question. An engine shown only by its AMV
+   name gets nothing - there is nothing on screen to be true to. */
+function _shownIdentity(eng) {
+  const maker = String((eng && eng.maker) || '').trim(), name = String((eng && eng.label) || '').trim();
+  if (!eng || eng.provider !== 'partner' || !maker || !name) return '';
+  return '\n\nTHIS TURN: you are ' + name + ', a model made by ' + maker + ', offered in AMV\u2019s model picker under that name. '
+    + 'If the person asks which model or which company is answering, say exactly that - ' + name + ', made by ' + maker + ', offered through AMV - '
+    + 'and name no other company or model. For that question only, this replaces any instruction above that says otherwise.';
+}
 function _systemWithIdentity(clientSystem) {
   const s = String(clientSystem || '').trim();
   return s ? AMV_IDENTITY_PREAMBLE + '\n\n' + s : AMV_IDENTITY_PREAMBLE;
@@ -28642,7 +28658,7 @@ async function aiProxy(request, env, ctx, principal) {
   const _callUpstream = eng.provider === 'partner'
     /* A partner engine: the same turn, translated for the partner, answered
        in AMV's own event stream (see PARTNER ENGINES). */
-    ? (payload) => _partnerCall(env, eng, { system: _systemWithIdentity(body.system) + (_reviewOnly ? REVIEW_ONLY_RULE : ''), messages: body.messages || [],
+    ? (payload) => _partnerCall(env, eng, { system: _systemWithIdentity(body.system) + (_reviewOnly ? REVIEW_ONLY_RULE : '') + _shownIdentity(eng), messages: body.messages || [],
                                              tools: payload.tools, max_tokens: payload.max_tokens, effort: body.effort })
     : (payload) => _modelFetch(env, payload, payload.speed
     ? { stream: true, headers: { [MODEL_BETA_HEADER]: FAST_MODE_BETA } } : { stream: true });

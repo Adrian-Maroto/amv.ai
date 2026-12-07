@@ -21,6 +21,10 @@ Companion docs (do not duplicate them here - read them):
 - Honest degradation with no keys; full power the moment keys are pasted.
 - Never mention Claude/Anthropic or any other AI company in user-facing output,
   commits, PRs, code comments, or pushed artifacts. Brand everything as AMV.
+  One exception, owner-approved Dec 7 (Build 21 AMV21-70): on a turn answered
+  by a partner engine that the model picker lists under its maker's name, the
+  answer may say exactly that name and maker when asked - what the screen
+  already shows, nothing more (`_shownIdentity`, 06-input-validation.js).
 - Verify every change on the surface the owner actually uses. "Done" means the
   deployed artifact, not just the local build. Render deploys `main`.
 - Go one at a time. Review before delivering. No mistakes then they see it.
