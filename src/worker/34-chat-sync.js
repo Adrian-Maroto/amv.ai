@@ -473,8 +473,31 @@ function _reviewOnlyAsk(messages){
   const verb = /\b(review|explain|audit|check|assess|critique|evaluate|look over|read through|feedback)\b/.test(t);
   const hold = /\b(do not|don'?t|without|no)\s+(change|changing|modify|modifying|edit|editing|rewrite|rewriting|fix|fixing|touch|touching|implement|implementing|write|writing)\b/.test(t)
             || /\b(review|audit|feedback)\s+only\b/.test(t);
-  return verb && hold;
+  if (verb && hold) return true;
+  /* The same rule in each language AMV is offered in: a review verb AND a
+     stated restriction, both required, so a topic alone never narrows a
+     turn. Substrings, not \b, which only knows ASCII letters. */
+  return _REVIEW_ONLY_WORDS.some(([v, h]) => v.test(t) && h.test(t));
 }
+const _REVIEW_ONLY_WORDS = [
+  /* es */ [/(revis|explic|audit|evalu|evalú|comprueb|critic|analiz)/, /(no (lo |la |los |las )?(cambies|modifiques|edites|reescribas|toques|arregles|corrijas|implementes)|sin (cambiar|modificar|editar|tocar|reescribir|corregir)|solo lectura)/],
+  /* fr */ [/(relis|relire|révis|revois|revoir|expliqu|audit|évalu|vérifi|critiqu|analys)/, /(ne (le |la |les |rien )?(change|modifie|touche|réécri|corrige|édite)|n'y touche|sans (rien )?(changer|modifier|toucher|réécrire|corriger)|lecture seule)/],
+  /* de */ [/(überprüf|prüf|erklär|review|begutacht|bewert|kritisier|durchseh|analysier)/, /(nicht (ändern|bearbeiten|umschreiben|anfassen|korrigieren|reparieren)|ohne (zu )?(ändern|bearbeiten|umschreiben|anzufassen|änderung)|ändere nichts|nichts ändern|keine änderungen|nur lesen|schreibgeschützt)/],
+  /* it */ [/(rivedi|revision|spiega|controlla|verific|valut|critica|analizz)/, /(non (cambiare|modificare|toccare|riscrivere|correggere)|senza (cambiare|modificare|toccare|riscrivere|correggere)|nessuna modifica|sola lettura)/],
+  /* pt */ [/(revis|expliq|explic|audit|avali|verifiq|critiq|analis)/, /(não (mude|altere|modifique|edite|reescreva|toque|corrija|mexa)|sem (mudar|alterar|modificar|editar|reescrever|mexer|corrigir)|nenhuma alteração|somente leitura|apenas leitura)/],
+  /* tr */ [/(incele|gözden geçir|açıkla|denetle|değerlendir|kontrol et|eleştir)/, /(değiştirme|düzenleme|dokunma|yeniden yazma|değiştirmeden|dokunmadan|düzenlemeden|salt okunur|değişiklik yapma)/],
+  /* ru */ [/(проверь|просмотри|объясни|оцени|проанализируй|ревью|аудит|покритикуй)/, /(не (меняй|изменяй|трогай|переписывай|исправляй|редактируй|правь)|ничего не (меняй|меняя|изменяй|трогай)|без изменени|только (для )?чтени)/],
+  /* ar */ [/(راجع|مراجعة|اشرح|قيّم|قيم|افحص|دقق|حلل)/, /(لا (تغير|تغيّر|تعدل|تعدّل|تلمس|تعيد كتابة|تصلح)|(دون|بدون) (تغيير|تعديل)|للقراءة فقط)/],
+  /* hi */ [/(समीक्षा|रिव्यू|समझाओ|समझाइए|समझाएं|जांच|जाँच|ऑडिट|मूल्यांकन)/, /(बदलना मत|मत बदल|न बदल|बदले बिना|बिना बदले|कोई बदलाव (मत|न)|संपादित मत|केवल पढ़|सिर्फ पढ़)/],
+  /* bn */ [/(পর্যালোচনা|রিভিউ|ব্যাখ্যা|যাচাই|মূল্যায়ন|অডিট)/, /(পরিবর্তন কর(ো|বেন|বে) না|বদলা(বে|বেন|স|ও) না|পরিবর্তন না করে|না বদলে|শুধু পড়)/],
+  /* ur */ [/(جائزہ|ریویو|وضاحت|سمجھاؤ|سمجھائیں|جانچ|آڈٹ)/, /(تبدیل (نہ|مت)|تبدیلی (نہ|مت)|بدلے بغیر|تبدیل کیے بغیر|نہ بدل|مت بدل|صرف پڑھ)/],
+  /* ta */ [/(மதிப்பாய்வு|ரிவ்யூ|விளக்க|சரிபார்|ஆய்வு)/, /(மாற்ற வேண்டாம்|மாற்றாமல்|திருத்த வேண்டாம்|தொட வேண்டாம்|படிக்க மட்டும்)/],
+  /* id */ [/(tinjau|jelaskan|periksa|audit|evaluasi|kritik)/, /(jangan (ubah|mengubah|diubah|edit|sentuh|tulis ulang|perbaiki|memperbaiki)|tanpa (mengubah|mengedit|menyentuh|diubah)|hanya baca|baca saja)/],
+  /* vi */ [/(xem xét|đánh giá|giải thích|kiểm tra|rà soát|phân tích)/, /(đừng (sửa|thay đổi|chỉnh|viết lại|đụng)|không (được )?(sửa|thay đổi|chỉnh sửa|viết lại)|chỉ đọc)/],
+  /* ja */ [/(レビュー|確認|説明|見て|チェック|評価|監査)/, /(変更しないで|変えないで|修正しないで|書き換えないで|触らないで|編集しないで|変更せず|変えずに|修正せず|読み取り専用)/],
+  /* ko */ [/(리뷰|검토|설명|확인|평가|감사)/, /(바꾸지 ?마|변경하지 ?마|수정하지 ?마|고치지 ?마|건드리지 ?마|다시 쓰지 ?마|바꾸지 ?말고|수정하지 ?말고|변경하지 ?말고|고치지 ?말고|읽기 전용)/],
+  /* zh */ [/(审查|审阅|审核|检查|解释|评估|评审|審查|審閱|檢查|解釋|評估)/, /(不要(修改|改动|更改|改|重写|动)|别(改|动|修改)|不(修改|改动|更改)|只读|唯读|唯讀|不需要修改|不用改)/],
+];
 function _safeTools(list, { callerTools = false } = {}) {
   const out = [];
   let total = 0;

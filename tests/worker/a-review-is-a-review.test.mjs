@@ -128,6 +128,38 @@ section('Wording is read as said, not guessed from a topic');
      'only the latest request decides');
 }
 
+section('The same rule in every language AMV is offered in');
+{
+  /* [language, review-only request, an ordinary request that shares a word] */
+  const cases = [
+    ['es', 'Revisa este código y dime qué falla, no lo cambies.', 'Arregla esto y explica por qué.'],
+    ['fr', 'Relis ce code et dis-moi ce qui ne va pas, sans rien changer.', 'Corrige ce bug et explique pourquoi.'],
+    ['de', 'Bitte prüfe diesen Code, aber ändere nichts.', 'Behebe den Fehler und erkläre warum.'],
+    ['it', 'Rivedi questo codice senza modificare niente.', 'Correggi questo e spiega perché.'],
+    ['pt', 'Revise este código e não altere nada.', 'Corrija isto e explique porquê.'],
+    ['tr', 'Bu kodu incele ama hiçbir şeyi değiştirme.', 'Bu hatayı düzelt ve nedenini açıkla.'],
+    ['ru', 'Проверь этот код, ничего не меняй.', 'Исправь ошибку и объясни почему.'],
+    ['ar', 'راجع هذا الكود ولا تغير أي شيء.', 'أصلح هذا الخطأ واشرح السبب.'],
+    ['hi', 'इस कोड की समीक्षा करो, कुछ भी मत बदलो।', 'इस बग को ठीक करो और समझाओ क्यों।'],
+    ['bn', 'এই কোডটি পর্যালোচনা করুন, কিছু পরিবর্তন করবেন না।', 'এই বাগটি ঠিক করুন এবং ব্যাখ্যা দিন।'],
+    ['ur', 'اس کوڈ کا جائزہ لیں، کچھ بھی تبدیل نہ کریں۔', 'اس غلطی کو ٹھیک کریں اور وضاحت کریں۔'],
+    ['ta', 'இந்த குறியீட்டை மதிப்பாய்வு செய்யுங்கள், எதையும் மாற்ற வேண்டாம்.', 'இந்த பிழையை சரிசெய்து விளக்குங்கள்.'],
+    ['id', 'Tolong tinjau kode ini, jangan ubah apa pun.', 'Perbaiki bug ini dan jelaskan alasannya.'],
+    ['vi', 'Hãy xem xét đoạn mã này, đừng sửa gì cả.', 'Sửa lỗi này và giải thích tại sao.'],
+    ['ja', 'このコードをレビューしてください。変更しないでください。', 'このバグを修正して理由を説明してください。'],
+    ['ko', '이 코드를 검토해 줘. 수정하지 마.', '이 버그를 고치고 이유를 설명해 줘.'],
+    ['zh', '请审查这段代码，不要修改任何东西。', '修复这个错误并解释原因。'],
+  ];
+  ok(cases.length === 17, 'every language AMV ships (17)', cases.length);
+  for (const [lang, yes, no] of cases) {
+    ok(W._reviewOnlyAsk([{ role: 'user', content: yes }]) === true, lang + ': review-only is read as said', yes);
+    ok(W._reviewOnlyAsk([{ role: 'user', content: no }]) === false, lang + ': fixing and explaining is not review-only', no);
+  }
+  const r = await turn(env, tok, 'Проверь этот код, ничего не меняй.');
+  ok(!r.tools.some(n => ['write_file', 'run_command', 'fix_code'].includes(n)) && /SCOPE OF THIS REQUEST/.test(r.sys),
+     'and a Russian review-only turn reaches the engine with only reading tools and the scope', r.tools);
+}
+
 section('The page no longer promises what it cannot give');
 {
   const app = readFileSync(join(ROOT, 'app.js'), 'utf8');
