@@ -16639,3 +16639,23 @@ only because the next step grepped the register and got no rows. Rules: read a
 file into a variable on its own line before opening it for writing, write to a
 temporary file and rename it over the original, and assert the shape you expect
 (here: 145 finding rows) before the write.
+
+## 691
+
+**Six suites failed in the full gate for changes each of which passed its own
+suites (Build 21 audit, December).** Between full gates, Build 21 fixes changed
+what code reads from its neighbours, and suites that stand those neighbours in
+had stood in only for what the code used to read. The country loader started
+reading a response's `status` and `content-type` to tell "no such file" from
+"could not load" (AMV21-20). One suite's fake `fetch` answered with only `ok`
+and `json`, so every country loaded as nothing and 20 checks failed, about
+recognition and Popular rather than loading. The pace check moved ahead of
+routing (AMV21-119), and another suite's stand-in page had no `AEGIS`. A new
+record kind, a new screen state and two new money sentences each also needed
+an entry somewhere else: the data inventory, the sign-out keep list, the
+markup-sink ceilings and the approved translations. `check:fast` checks none
+of those. Rules: when a change makes code read something new from a
+dependency, grep the tests for stand-ins of that dependency in the same change.
+And run the full gate before a batch of fixes is called done, not after it has
+been pushed: the fast gate's green says the build is sound, not that the
+suites agree.

@@ -46,7 +46,10 @@ const CEILING = {
      sentences through T() and escH. */
   /* 395 (Nov 27): DOWN two - Spending's fact cards (_spvMoneyFacts) are gone;
      the month is written in place by spending.js with textContent. */
-  'innerHTML assignments': [/\.innerHTML\s*\+?=(?!=)/g, 392],
+  /* 393 (Dec 7, Build 21 AMV21-14): UP one - the notice after a password
+     reset that other devices may still be signed in. Fixed T() sentences
+     through escH, nothing from a person. */
+  'innerHTML assignments': [/\.innerHTML\s*\+?=(?!=)/g, 393],
   'insertAdjacentHTML calls': [/insertAdjacentHTML\s*\(/g, 11],
   'outerHTML assignments': [/\.outerHTML\s*=(?!=)/g, 7],
   'document.write (the checkout window’s own placeholder)': [/document\.write(ln)?\s*\(/g, 1],
@@ -85,7 +88,15 @@ section('The files fetched on demand are held to the same account');
   const all = files.map(f => readFileSync(join(dir, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')).join('\n');
   const n = (re) => (all.match(re) || []).length;
   ok(files.length >= 25, 'there are files to read - an empty folder would pass everything below', files.length);
-  const LAZY = { 'innerHTML assignments': [CEILING['innerHTML assignments'][0], 244], 'insertAdjacentHTML calls': [CEILING['insertAdjacentHTML calls'][0], 3], 'outerHTML assignments': [CEILING['outerHTML assignments'][0], 3] };
+  const LAZY = { 'innerHTML assignments': [CEILING['innerHTML assignments'][0], 254], 'insertAdjacentHTML calls': [CEILING['insertAdjacentHTML calls'][0], 3], 'outerHTML assignments': [CEILING['outerHTML assignments'][0], 3] };
+  /* innerHTML 254 (Dec 7, Build 21): up ten. A country file that could not
+     load or does not exist says which, on Tasks and Integrations (four, plus
+     one moved: AMV21-20/21) and spending.js's "could not load" line (one,
+     moved within the file); Memory import's review shell and its two refusals
+     (three: AMV21-128); Crew's activity "Show all" (AMV21-85), a job's own
+     panel (AMV21-91) and one run's report (AMV21-91). Every label goes through
+     escH; a run's report is drawn by md(), the renderer every chat answer
+     uses, exactly as the away card already drew it. */
   /* innerHTML 244 (Nov 30): up four - the two import dialogs, an assistant
      from another app (assistant-import.js) and chats from another
      assistant's export (history-import.js), each one write for its dialog

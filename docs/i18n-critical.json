@@ -2889,6 +2889,25 @@
    "ko": "2b283e328f42",
    "ta": "88a1734f8cb4"
   },
+  "This answer was kept short because this month’s usage is almost used up. It resets with your next billing period.": {
+   "es": "b103dbcb00cc",
+   "zh": "6a496183d5e8",
+   "hi": "9a4f24708380",
+   "ar": "a5776d1151c9",
+   "pt": "c8d08f8105f7",
+   "fr": "5e889abe5db5",
+   "de": "a1fbffa670ba",
+   "ja": "c3b4c3a07a0c",
+   "ru": "c8a9261e9994",
+   "id": "8af459e521e0",
+   "bn": "0252e02c4c83",
+   "ur": "1bd84dd0d1f6",
+   "tr": "364c3dbeecce",
+   "vi": "d910478f1517",
+   "it": "91f0966caefb",
+   "ko": "b52ac29ab6a5",
+   "ta": "2e9b6970962b"
+  },
   "This browser cannot make passkeys.": {
    "es": "a4affe660143",
    "zh": "2ccfd3ef64a3",
@@ -3515,6 +3534,25 @@
    "it": "71a1d7331289",
    "ko": "e565ac99f076",
    "ta": "3fab359aee63"
+  },
+  "no charge": {
+   "es": "ae407d4580fb",
+   "zh": "649a0fc7237e",
+   "hi": "8daf19801423",
+   "ar": "527b56845ea1",
+   "pt": "c7b883ba7e6b",
+   "fr": "055023be9f88",
+   "de": "1ef9254a9067",
+   "ja": "68b678ece855",
+   "ru": "a569b74ff821",
+   "id": "5223b6748714",
+   "bn": "503176ccf5e4",
+   "ur": "fdcdcd7e4faa",
+   "tr": "2c20306ac05e",
+   "vi": "113fb34999e1",
+   "it": "e58f9afe693f",
+   "ko": "74d5fadbd9fc",
+   "ta": "bc33be884ab2"
   },
   "or pay by card": {
    "es": "d8304fa061bd",

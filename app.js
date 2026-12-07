@@ -7101,6 +7101,8 @@ function _wipeAccountState(){
        account starts on Crew's own page. (The country itself is in storage,
        which is already per account.) */
     S.crewPage='';
+    /* A job id the Crew screen was about to highlight belongs to this account. */
+    S._focusAuto='';
     /* "Back to the job" on Plans points at this account's job. */
     S.plansFrom=null;
     S._chatFiles=[]; S._labFiles=[]; S._chatHandoff=null; S._preSettingsTab=null;
@@ -24600,6 +24602,7 @@ function cwPeek(id){
       <p class="cwp-desc cj-p-d">${escH(j.desc)}</p>
       <div class="cj-p-row cwp-how"><div class="cj-p-k">${escH(T('How it works'))}</div><p class="cj-p-v">${escH(_cwMethod(j))}<small>${escH(_cwWhereLabel(j))}</small></p></div>
       <div class="cj-p-row"><div class="cj-p-k">${escH(T('Schedule'))}</div>${when}</div>
+      ${j.on && j.autoId && typeof window._crewRunsHTML === 'function' ? `<div class="cj-p-row">${window._crewRunsHTML(j.autoId)}</div>` : ''}
       ${loc ? `<div class="cj-p-row"><div class="cj-p-k">${escH(T('Where it looks'))}</div><p class="cwp-loc" data-no-i18n>${escH(loc)}</p></div>` : ''}
       ${uses.length ? `<div class="cj-p-row${miss.length ? ' cwp-need' : ''}"><div class="cj-p-k">${escH(T('Connects to'))}</div><ul class="cwp-uses">${uses.map(useRow).join('')}</ul></div>` : ''}
       ${asks}

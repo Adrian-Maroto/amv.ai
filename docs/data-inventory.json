@@ -211,6 +211,13 @@
    "backup": true,
    "authority": "kv value, committed by revision and digest in a durable object"
   },
+  "econlegacy": {
+   "class": "operational",
+   "holds": "a flag per month saying some of that month's cost figures went to the older counters, so the economics read adds them in (no account data)",
+   "kept": "400 days, like the month's figures",
+   "backup": true,
+   "authority": "kv"
+  },
   "emailhealth": {
    "class": "operational",
    "holds": "whether an address bounces",

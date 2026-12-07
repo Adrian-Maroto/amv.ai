@@ -540,7 +540,7 @@ function _mcActivityHTML(){
       return `<div class="mc-act-row ${o[0]}">
         <span class="mc-act-when">${escH(_mcAgo(r.at))}</span>
         <span class="mc-act-b">
-          <span class="mc-act-t">${escH(String(r.detail||'Background job').slice(0,120))}</span>
+          ${r.id ? `<button type="button" class="mc-act-t mc-act-open" data-dact="crewOpenRun" data-darg="${escH(String(r.id))}">${escH(String(r.detail||'Background job').slice(0,120))}</button>` : `<span class="mc-act-t">${escH(String(r.detail||'Background job').slice(0,120))}</span>`}
           <span class="mc-act-m">
             <span class="mc-act-st">${escH(o[1])}</span>
             <span class="mc-act-sep">·</span>${escH(_mcMoney(r.costUSD))}
@@ -1821,6 +1821,7 @@ function crewOpenAuto(id){
       + '<h2 id="crew-auto-h">' + escH(T('What this job does')) + '</h2>'
       + '<p class="crew-auto-d">' + escH(String(x.detail || '').slice(0, 1200)) + '</p>'
       + '<p class="crew-auto-m">' + escH([_CREW_EVERY_UI[String(x.repeat || '')] || '', nx].filter(Boolean).join(' · ')) + '</p>'
+      + _crewRunsHTML(id)
       + '<button class="btn bs" type="button" data-dact="openSchedManager">' + escH(T('Manage running jobs')) + '</button>'
       + '</div></div>';
     r.classList.add('on');
@@ -1837,6 +1838,62 @@ function crewOpenAuto(id){
   }, 200);
 }
 try{ window.crewOpenAuto = crewOpenAuto; }catch(e){}
+/* ONE RUN, BY ITS OWN ID (Build 21 audit AMV21-91). A job's runs were a
+   timeline with nothing to open: a result could be read only from the card
+   that greets you after time away. Every run the server records has a stable
+   id (`results[].id`, with the job's `autoId`); the activity row and the
+   job's own panel now open that run - what was asked, when, how it ended,
+   what it cost and its full report, rendered like a chat answer. */
+const CREW_RUNS_SHOWN = 5;
+function _crewRunsOf(autoId){
+  const all = (typeof _AUTO_RESULTS !== 'undefined' && Array.isArray(_AUTO_RESULTS)) ? _AUTO_RESULTS : [];
+  return all.filter(r => r && r.id && String(r.autoId || '') === String(autoId || '')).sort((a, b) => (b.at || 0) - (a.at || 0));
+}
+function _crewRunsHTML(autoId){
+  const runs = _crewRunsOf(autoId);
+  if(!runs.length) return '<p class="crew-runs-none">' + escH(T('This job has not run yet.')) + '</p>';
+  return '<div class="crew-runs"><h3 class="crew-runs-h">' + escH(T('Recent runs')) + '</h3><ul class="crew-runs-l">'
+    + runs.slice(0, CREW_RUNS_SHOWN).map(r => {
+        const oc = _mcOutcomeOf(r);
+        return '<li><button type="button" class="crew-run-open" data-dact="crewOpenRun" data-darg="' + escH(String(r.id)) + '">'
+          + '<span class="crew-run-when">' + escH(_mcAgo(r.at)) + '</span><span class="crew-run-st ' + escH(oc.cls) + '">' + escH(oc.label) + '</span></button></li>';
+      }).join('')
+    + '</ul>' + (runs.length > CREW_RUNS_SHOWN ? '<p class="crew-runs-more">' + escH(T('Showing the newest {0} of {1} runs.').replace('{0}', CREW_RUNS_SHOWN).replace('{1}', runs.length)) + '</p>' : '')
+    + '</div>';
+}
+function crewOpenRun(id){
+  id = String(id || '');
+  const all = (typeof _AUTO_RESULTS !== 'undefined' && Array.isArray(_AUTO_RESULTS)) ? _AUTO_RESULTS : [];
+  const r = all.find(x => x && String(x.id) === id);
+  if(!r){ toast(T('That run is no longer in this record.'), 'info', 5000); return; }
+  const from = document.activeElement;
+  const oc = _mcOutcomeOf(r), out = String(r.out || '');
+  let when = '';
+  if(r.at){ let c; try{ c = _lang(); }catch(e){} try{ when = new Date(r.at).toLocaleString(c && c !== 'en' && c !== 'auto' ? c : undefined, { dateStyle: 'medium', timeStyle: 'short' }); }catch(e){ when = new Date(r.at).toLocaleString(); } }
+  const o = $('ovr'); if(!o) return;
+  o.innerHTML = '<div class="ov on" id="crew-run-bg"><div class="ob crew-run" role="dialog" aria-modal="true" aria-labelledby="crew-run-h" data-run="' + escH(id) + '">'
+    + '<button class="oc" data-dact="closeOvr" aria-label="' + escH(T('Close')) + '">×</button>'
+    + '<h2 id="crew-run-h">' + escH(T('One run')) + '</h2>'
+    + '<p class="crew-run-ask">' + escH(String(r.detail || T('Background job')).slice(0, 600)) + '</p>'
+    + '<p class="crew-run-meta"><span class="crew-run-st ' + escH(oc.cls) + '">' + escH(oc.label) + '</span> · <time datetime="' + escH(r.at ? new Date(r.at).toISOString() : '') + '">' + escH(when) + '</time> · ' + escH(_mcMoney(r.costUSD)) + '</p>'
+    + _mcNeeds(r)
+    + '<div class="crew-run-out" data-no-i18n>' + (out ? (typeof md === 'function' ? md(out) : '<p>' + escH(out) + '</p>') : '<p class="away-empty">' + escH(T('This run produced no output.')) + '</p>') + '</div>'
+    + _mcDraftsHTML(r)
+    + '<div class="crew-run-f">' + (r.autoId ? '<button class="btn bs" type="button" data-dact="crewOpenAuto" data-darg="' + escH(String(r.autoId)) + '">' + escH(T('The job')) + '</button>' : '')
+    + (out ? '<button class="btn bs" type="button" data-dact="awayShare" data-darg="' + escH(id) + '">' + escH(T('Share')) + '</button>' : '') + '</div>'
+    + '</div></div>';
+  o.classList.add('on');
+  try{ onBackdrop($('crew-run-bg'), closeOvr); }catch(e){}
+  try{ o.querySelector('.oc').focus(); }catch(e){}
+  let n = 0;
+  const iv = setInterval(() => {
+    const ov = $('ovr'), open = ov && ov.querySelector('#crew-run-bg');
+    if(!open){ clearInterval(iv); if(from && from.isConnected) try{ from.focus(); }catch(e){} }
+    else if(++n > 3000) clearInterval(iv);
+  }, 200);
+}
+try{ window.crewOpenRun = crewOpenRun; window._crewRunsHTML = _crewRunsHTML; }catch(e){}
+
 function crewNowAll(){
   const el = document.getElementById('mc-sched');
   if(el){ try{ el.scrollIntoView({ behavior: 'smooth', block: 'start' }); }catch(e){ el.scrollIntoView(); } }

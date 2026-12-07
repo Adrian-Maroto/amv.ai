@@ -2271,6 +2271,8 @@ function _wipeAccountState(){
        account starts on Crew's own page. (The country itself is in storage,
        which is already per account.) */
     S.crewPage='';
+    /* A job id the Crew screen was about to highlight belongs to this account. */
+    S._focusAuto='';
     /* "Back to the job" on Plans points at this account's job. */
     S.plansFrom=null;
     S._chatFiles=[]; S._labFiles=[]; S._chatHandoff=null; S._preSettingsTab=null;

@@ -33,8 +33,11 @@ const ctx = {
   document: { addEventListener(){}, querySelector(){ return null; }, getElementById(){ return null; } },
   fetch: async (u) => {
     const p = path.join(PUB, String(u).split('?')[0]);
-    if (!p.startsWith(PUB) || !fs.existsSync(p)) return { ok: false, json: async () => null };
-    const t = fs.readFileSync(p, 'utf8'); return { ok: true, json: async () => JSON.parse(t), text: async () => t };
+    /* Shaped like a real response: the loader reads the status and the
+       content type to tell "no such file" from "could not load" (AMV21-20). */
+    const headers = { get: (h) => String(h).toLowerCase() === 'content-type' ? 'application/json' : null };
+    if (!p.startsWith(PUB) || !fs.existsSync(p)) return { ok: false, status: 404, headers, json: async () => null };
+    const t = fs.readFileSync(p, 'utf8'); return { ok: true, status: 200, headers, json: async () => JSON.parse(t), text: async () => t };
   },
 };
 ctx.window = ctx;

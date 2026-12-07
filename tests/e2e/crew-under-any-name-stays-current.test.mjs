@@ -55,6 +55,45 @@ section('A running job opens from its row (Build 21 audit AMV21-91)');
   ok(o.back === 'first1', 'and closing returns to the row it came from', o.back);
 }
 
+section('Each run opens by its own id (Build 21 audit AMV21-91)');
+{
+  const o = await page.evaluate(async () => {
+    const now = Date.now();
+    _AUTO_RESULTS.length = 0;
+    _AUTO_RESULTS.push(
+      { id: 'r-old', autoId: 'first1', detail: 'Already on', at: now - 2 * 86400e3, kind: 'done', outcome: 'in-app', out: 'Monday report: **3 items** need you.', costUSD: 0.02 },
+      { id: 'r-new', autoId: 'first1', detail: 'Already on', at: now - 3600e3, kind: 'failed', out: '', costUSD: 0 },
+      { id: 'r-other', autoId: 'late1', detail: 'Arrived after opening', at: now - 600e3, kind: 'done', outcome: 'in-app', out: 'Other job report', costUSD: 0.01 });
+    /* The job's own panel lists its runs, newest first, and only its own. */
+    const b = [...document.querySelectorAll('.crew-now-open')].find(x => x.getAttribute('data-darg') === 'first1');
+    b.click(); await new Promise(x => setTimeout(x, 300));
+    const runs = [...document.querySelectorAll('#ovr .crew-run-open')].map(x => x.getAttribute('data-darg'));
+    /* Open the older run from the list. */
+    const btn = document.querySelector('#ovr .crew-run-open[data-darg="r-old"]');
+    btn.focus(); btn.click(); await new Promise(x => setTimeout(x, 300));
+    const dlg = document.querySelector('#ovr .crew-run');
+    const one = dlg ? { run: dlg.getAttribute('data-run'), text: dlg.textContent, bold: !!dlg.querySelector('.crew-run-out strong'), job: !!dlg.querySelector('[data-dact="crewOpenAuto"][data-darg="first1"]'), share: !!dlg.querySelector('[data-dact="awayShare"][data-darg="r-old"]') } : null;
+    closeOvr(); await new Promise(x => setTimeout(x, 400));
+    /* A failed run with nothing written says so. */
+    crewOpenRun('r-new'); await new Promise(x => setTimeout(x, 200));
+    const failed = (document.querySelector('#ovr .crew-run') || {}).textContent || '';
+    closeOvr();
+    /* A run that is gone says so instead of opening something else. */
+    crewOpenRun('r-missing'); await new Promise(x => setTimeout(x, 200));
+    const gone = !document.querySelector('#ovr .crew-run');
+    /* The activity timeline's rows open the same run. */
+    const act = document.createElement('div'); act.innerHTML = _mcActivityHTML();
+    const actIds = [...act.querySelectorAll('.mc-act-open')].map(x => x.getAttribute('data-darg'));
+    return { runs, one, failed, gone, actIds };
+  });
+  ok(JSON.stringify(o.runs) === JSON.stringify(['r-new', 'r-old']), 'a job lists its own runs, newest first, and no other job\'s', o.runs);
+  ok(o.one && o.one.run === 'r-old' && /3 items/.test(o.one.text) && o.one.bold, 'a run opens by its id with its full report, rendered like an answer', o.one);
+  ok(o.one && o.one.job && o.one.share, 'and leads back to its job, with Share for its report', o.one);
+  ok(/produced no output/.test(o.failed), 'a run with nothing written says so', o.failed.slice(0, 160));
+  ok(o.gone, 'a run that is no longer recorded opens nothing in its place', o.gone);
+  ok(['r-new', 'r-old', 'r-other'].every(id => o.actIds.includes(id)), 'every row in What AMV did on its own opens its run', o.actIds);
+}
+
 report(app.errors);
 await app.close();
 done();
