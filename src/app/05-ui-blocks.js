@@ -1430,7 +1430,10 @@ async function _callAITurn(msgs, _opts) {
     const _lastU = [...msgs].reverse().find(m => m && m.r === 'u');
     const _blocks = (_lastU && Array.isArray(_lastU.c)) ? _lastU.c : [];
     const _miss = (!mdl.caps.pdf && _blocks.some(b => b && b.type === 'document')) ? 'pdf'
-                : (!mdl.caps.vision && _blocks.some(b => b && b.type === 'image')) ? 'picture' : '';
+                : (!mdl.caps.vision && _blocks.some(b => b && b.type === 'image')) ? 'picture'
+                /* Research asked for, from an engine that cannot search: the
+                   same choice, rather than a report written from memory. */
+                : (!mdl.caps.webSearch && S._researchDepth) ? 'research' : '';
     if(_miss){
       msgs.push({ r:'a', c:'', _capMiss:{ need:_miss, engine:mdl.label || mdl.model } });
       setMsgs(msgs); _turnEnd(_turnConvId); renderChatMsgs();
@@ -3718,7 +3721,8 @@ function renderChatMsgs() {
       /* The engine picked cannot read what was attached (AMV21-38): said,
          with the choice of one that can - nothing was sent. */
       content='<div class="ai-snag"><span>'+escH((m._capMiss.need==='pdf'
-          ? T('{0} can’t read PDFs, so this was not sent to it.') : T('{0} can’t see pictures, so this was not sent to it.')).replace('{0}', m._capMiss.engine))+'</span>'+
+          ? T('{0} can’t read PDFs, so this was not sent to it.') : m._capMiss.need==='research'
+          ? T('{0} can’t search the web, so this research was not sent to it.') : T('{0} can’t see pictures, so this was not sent to it.')).replace('{0}', m._capMiss.engine))+'</span>'+
         (i===msgs.length-1 ? '<button class="ai-snag-retry" data-action="engine-capable" type="button">'+escH(T('Answer with AMV Core'))+'</button>' : '')+'</div>';
     } else if(!isU && m._error){
       /* Retry is the right offer for a hiccup and the wrong one for a

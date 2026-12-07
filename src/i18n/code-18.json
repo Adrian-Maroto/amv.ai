@@ -13602,5 +13602,24 @@
   "it": "Il motore ha terminato senza scrivere una risposta. Riprova - e se continua a succedere, scegli un altro motore.",
   "ko": "엔진이 답변을 쓰지 않고 끝났습니다. 다시 시도해 주세요. 계속 이러면 다른 엔진을 선택하세요.",
   "ta": "இயந்திரம் பதில் எழுதாமல் முடிந்தது. மீண்டும் முயலுங்கள் - தொடர்ந்து இப்படி நடந்தால் வேறு இயந்திரத்தைத் தேர்ந்தெடுங்கள்."
+ },
+ "{0} can’t search the web, so this research was not sent to it.": {
+  "es": "{0} no puede buscar en la web, así que esta investigación no se le envió.",
+  "zh": "{0} 无法搜索网络，因此这项研究没有发送给它。",
+  "hi": "{0} वेब पर खोज नहीं कर सकता, इसलिए यह रिसर्च उसे नहीं भेजी गई।",
+  "ar": "لا يستطيع {0} البحث على الويب، لذلك لم يُرسَل إليه هذا البحث.",
+  "pt": "{0} não pode pesquisar na web, então esta pesquisa não foi enviada a ele.",
+  "fr": "{0} ne peut pas chercher sur le web, cette recherche ne lui a donc pas été envoyée.",
+  "de": "{0} kann nicht im Web suchen, daher wurde diese Recherche nicht an ihn gesendet.",
+  "ja": "{0} はウェブを検索できないため、このリサーチは送信されませんでした。",
+  "ru": "{0} не умеет искать в интернете, поэтому это исследование ему не отправлено.",
+  "id": "{0} tidak dapat mencari di web, jadi riset ini tidak dikirim kepadanya.",
+  "bn": "{0} ওয়েবে খুঁজতে পারে না, তাই এই গবেষণা তাকে পাঠানো হয়নি।",
+  "ur": "{0} ویب پر تلاش نہیں کر سکتا، اس لیے یہ تحقیق اسے نہیں بھیجی گئی۔",
+  "tr": "{0} web'de arama yapamaz, bu yüzden bu araştırma ona gönderilmedi.",
+  "vi": "{0} không thể tìm kiếm trên web, nên yêu cầu nghiên cứu này không được gửi đến nó.",
+  "it": "{0} non può cercare sul web, quindi questa ricerca non gli è stata inviata.",
+  "ko": "{0}은(는) 웹을 검색할 수 없어 이 리서치를 보내지 않았습니다.",
+  "ta": "{0} இணையத்தில் தேட முடியாது, எனவே இந்த ஆய்வு அதற்கு அனுப்பப்படவில்லை."
  }
 }

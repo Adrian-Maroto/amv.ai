@@ -74,5 +74,25 @@ section('A picture to the same engine, which can see, goes through');
   });
   ok(r.sent === 1, 'sent as usual', r.sent);
 }
+section('Research asked of an engine that cannot search is not sent; ordinary chat is, and says so (AMV21-38)');
+{
+  const r = await page.evaluate(async () => {
+    window.__bodies = []; S.model = 'amv-partner'; S._researchDepth = 'deep';
+    try { AEGIS._lastSend = 0; AEGIS._times = []; } catch (e) {}
+    newChat();
+    const ms = getMsgs(); ms.push({ r: 'u', c: 'Research mortgage rates in Spain this month.' });
+    setMsgs(ms); _turnBegin(S.cur); renderChatMsgs();
+    await _callAI(ms);
+    const miss = getMsgs().slice(-1)[0]._capMiss;
+    const text = (document.querySelector('#cm .ai-snag') || {}).textContent || '';
+    const budget = _webBudgetFor('amv-partner', 'deep');
+    S._researchDepth = null;
+    return { sent: window.__bodies.length, miss, text, budget };
+  });
+  ok(r.sent === 0 && r.miss && r.miss.need === 'research', 'research mode: nothing is sent to it', r);
+  ok(/can’t search the web/.test(r.text) && /Answer with AMV Core/.test(r.text), 'it says why and offers AMV Core', r.text);
+  ok(r.budget.uses === 0 && /does not search the web/.test(r.budget.why), 'and it is never given a search budget it would silently drop', r.budget);
+}
+
 ok(errors.length === 0, 'no console errors', errors.slice(0, 3).join(' | '));
 report(); await app.close(); done();

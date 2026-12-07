@@ -4149,8 +4149,13 @@ const MODEL_ORDER=['auto','fast','core','swift','coding','smart'];
 const RESEARCH_BUDGET = { normal:5, deep:30, max:60 };
 function _webBudgetFor(key, depth){
   if(loadStr('amv_cap_websearch') === '0') return { uses:0, why:'' };   // the person's own switch; Settings says so
-  if(depth) return { uses: RESEARCH_BUDGET[depth] || 5, why:'' };
   const m = MODELS[key];
+  /* A partner engine that cannot search is never given a search budget: its
+     adapter drops the tool, so research would be written from memory while
+     looking researched (AMV21-38). */
+  if(m && m.partner && !(m.caps && m.caps.webSearch))
+    return { uses:0, why: T('This engine does not search the web, so this answer is from what it already knows.') };
+  if(depth) return { uses: RESEARCH_BUDGET[depth] || 5, why:'' };
   if(m && m.search > 0) return { uses: m.search, why:'' };
   return { uses:0, why: T('This engine does not search the web, so this answer is from what it already knows.') };
 }
@@ -10258,7 +10263,10 @@ async function _callAITurn(msgs, _opts) {
     const _lastU = [...msgs].reverse().find(m => m && m.r === 'u');
     const _blocks = (_lastU && Array.isArray(_lastU.c)) ? _lastU.c : [];
     const _miss = (!mdl.caps.pdf && _blocks.some(b => b && b.type === 'document')) ? 'pdf'
-                : (!mdl.caps.vision && _blocks.some(b => b && b.type === 'image')) ? 'picture' : '';
+                : (!mdl.caps.vision && _blocks.some(b => b && b.type === 'image')) ? 'picture'
+                /* Research asked for, from an engine that cannot search: the
+                   same choice, rather than a report written from memory. */
+                : (!mdl.caps.webSearch && S._researchDepth) ? 'research' : '';
     if(_miss){
       msgs.push({ r:'a', c:'', _capMiss:{ need:_miss, engine:mdl.label || mdl.model } });
       setMsgs(msgs); _turnEnd(_turnConvId); renderChatMsgs();
@@ -12546,7 +12554,8 @@ function renderChatMsgs() {
       /* The engine picked cannot read what was attached (AMV21-38): said,
          with the choice of one that can - nothing was sent. */
       content='<div class="ai-snag"><span>'+escH((m._capMiss.need==='pdf'
-          ? T('{0} can’t read PDFs, so this was not sent to it.') : T('{0} can’t see pictures, so this was not sent to it.')).replace('{0}', m._capMiss.engine))+'</span>'+
+          ? T('{0} can’t read PDFs, so this was not sent to it.') : m._capMiss.need==='research'
+          ? T('{0} can’t search the web, so this research was not sent to it.') : T('{0} can’t see pictures, so this was not sent to it.')).replace('{0}', m._capMiss.engine))+'</span>'+
         (i===msgs.length-1 ? '<button class="ai-snag-retry" data-action="engine-capable" type="button">'+escH(T('Answer with AMV Core'))+'</button>' : '')+'</div>';
     } else if(!isU && m._error){
       /* Retry is the right offer for a hiccup and the wrong one for a

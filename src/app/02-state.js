@@ -961,8 +961,13 @@ const MODEL_ORDER=['auto','fast','core','swift','coding','smart'];
 const RESEARCH_BUDGET = { normal:5, deep:30, max:60 };
 function _webBudgetFor(key, depth){
   if(loadStr('amv_cap_websearch') === '0') return { uses:0, why:'' };   // the person's own switch; Settings says so
-  if(depth) return { uses: RESEARCH_BUDGET[depth] || 5, why:'' };
   const m = MODELS[key];
+  /* A partner engine that cannot search is never given a search budget: its
+     adapter drops the tool, so research would be written from memory while
+     looking researched (AMV21-38). */
+  if(m && m.partner && !(m.caps && m.caps.webSearch))
+    return { uses:0, why: T('This engine does not search the web, so this answer is from what it already knows.') };
+  if(depth) return { uses: RESEARCH_BUDGET[depth] || 5, why:'' };
   if(m && m.search > 0) return { uses: m.search, why:'' };
   return { uses:0, why: T('This engine does not search the web, so this answer is from what it already knows.') };
 }
