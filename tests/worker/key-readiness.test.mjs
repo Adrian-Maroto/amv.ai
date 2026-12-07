@@ -111,7 +111,7 @@ section('Sensitive routes require auth and are rate limited');
 
 section('The link code goes to the account being accessed, never the requester');
 const linkBody = fnBody('linkInvite');
-ok(linkBody.includes('api.resend.com'), 'the slice actually reaches the send itself', linkBody.length);
+ok(/api\.resend\.com/.test(linkBody), 'the slice actually reaches the send itself', linkBody.length);
 ok(/to:\[owner\]/.test(linkBody), 'the confirmation email is addressed to the OWNER');
 ok(!/to:\[user\.email\]/.test(linkBody), 'never to the person requesting access');
 /* The code is drawn by _randBelow (unbiased rejection sampling over
