@@ -6,7 +6,9 @@
    with no file at all, and was said the same way. Now there are three
    answers - could not load (with Retry), no catalogue for this country, and
    loaded - on Tasks, Integrations and Crew. Driven with the download's answer
-   chosen per country by the test. */
+   chosen per country by the test. Côte d'Ivoire now has its file (AMV21-20),
+   so the host's "no such file" answer is given for it here by the test: what
+   is measured is the screen's answer to a 404, whichever country gets one. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 
@@ -16,6 +18,7 @@ const { page, errors } = app;
    code has no file at all. */
 let ptDown = true;
 await page.route('**/countries/PT.json', r => ptDown ? r.fulfill({ status: 503, body: 'down' }) : r.continue());
+await page.route('**/countries/CI.json', r => r.fulfill({ status: 404, body: 'not found' }));
 await page.waitForFunction(() => typeof window._ccReady === 'function', null, { timeout: 15000 });
 await page.evaluate(() => _ccReady());
 
@@ -40,7 +43,7 @@ section('Tasks: a download that failed says so, and Retry brings the tasks');
   ok(r.rows > 0 && r.subHidden && r.why === null, 'Try again, once the download works, brings Portugal\'s tasks', r);
 }
 
-section('Côte d\'Ivoire, which AMV has no file for, is said as that');
+section('A country the host has no file for (404) is said as that');
 {
   const r = await page.evaluate(async () => {
     _cwSetCountry('CI'); setTab('tasks');

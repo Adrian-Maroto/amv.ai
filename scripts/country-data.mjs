@@ -124,7 +124,9 @@ async function main() {
   const want = process.argv.slice(2).map(s => s.toUpperCase());
   const src = readFileSync(join(ROOT, 'src', 'worker', '65-country-capabilities.js'), 'utf8');
   const block = src.slice(src.indexOf('const COUNTRY_NAME = {'), src.indexOf('};', src.indexOf('const COUNTRY_NAME = {')));
-  const amvCodes = [...new Set([...block.matchAll(/\b([A-Z]{2}):\s*'/g)].map(m => m[1]))];
+  /* Either quote: Côte d'Ivoire is written in double quotes for its
+     apostrophe, and a single-quote pattern left it out of every full run (AMV21-20). */
+  const amvCodes = [...new Set([...block.matchAll(/\b([A-Z]{2}):\s*['"]/g)].map(m => m[1]))];
   const codes = want.length ? want : amvCodes;
 
   /* What each class is called - the check that the IDs above mean what they say. */

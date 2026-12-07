@@ -34,4 +34,20 @@ section('Every script keeps the names it imports');
 ok(files.includes('country-data.mjs') && files.length > 5, 'the scripts are read (' + files.length + ')', files.length);
 ok(hidden.length === 0, 'no script declares a local with the name of something it imports', hidden);
 
+section('The scripts see every country the app lists (AMV21-20)');
+{
+  /* The name list writes Côte d'Ivoire in double quotes (for its
+     apostrophe); the data and report scripts read it with a pattern that
+     took single quotes only, so CI was left out of every full run. */
+  const src = readFileSync(join(ROOT, 'src', 'worker', '65-country-capabilities.js'), 'utf8');
+  const block = src.slice(src.indexOf('const COUNTRY_NAME = {'), src.indexOf('};', src.indexOf('const COUNTRY_NAME = {')));
+  const listed = [...new Set([...block.matchAll(/\b([A-Z]{2}):\s*['"]/g)].map(m => m[1]))];
+  const data = readFileSync(join(dir, 'country-data.mjs'), 'utf8');
+  const pat = (data.match(/matchAll\((\/\\b\(\[A-Z\]\{2\}\)[^\n]*?\/g)\)/) || [])[1];
+  const theirs = pat ? [...new Set([...block.matchAll(eval(pat))].map(m => m[1]))] : [];
+  ok(pat && theirs.length === listed.length && theirs.includes('CI'), 'country-data.mjs reads all ' + listed.length + ' countries, Côte d’Ivoire included', { pat, theirs: theirs.length, listed: listed.length });
+  const files = readdirSync(join(ROOT, 'data', 'countries')).filter(f => /^[A-Z]{2}\.json$/.test(f)).map(f => f.slice(0, 2));
+  ok(listed.every(c => files.includes(c)) && files.every(c => listed.includes(c)), 'and every listed country has its data file, and every file a listed country', { missing: listed.filter(c => !files.includes(c)), extra: files.filter(c => !listed.includes(c)) });
+}
+
 report(); done();
