@@ -61,6 +61,22 @@
 .qz-miss{margin:var(--sp-3) 0 0;padding-left:1.2em;font-size:var(--t-sm);color:var(--tx)}
 .qz-miss li{margin:0 0 var(--sp-2)}
 .qz-miss span{display:block;color:var(--grn)}
+.qz-src{display:flex;flex-direction:column;gap:2px;margin-top:var(--sp-2);padding-top:var(--sp-2);border-top:1px solid var(--bd)}
+.qz-src-l{font-size:var(--t-xs);color:var(--mu);text-transform:uppercase;letter-spacing:.04em}
+.qz-src-t{overflow-wrap:anywhere}
+.qz-src-c{font-size:var(--t-xs);font-weight:600}
+.qz-src-c.ok{color:var(--grn)}
+.qz-src-c.no{color:var(--gold)}
+.qz-topics{margin-top:var(--sp-4)}
+.qz-th{font-size:var(--t-sm);font-weight:600;color:var(--tx);margin-bottom:var(--sp-2)}
+.qz-tl{display:flex;flex-direction:column;gap:var(--sp-3)}
+.qz-ti{display:grid;grid-template-columns:1fr;gap:3px;font-size:var(--t-sm);line-height:1.4}
+.qz-tn{color:var(--tx);font-weight:500;overflow-wrap:anywhere}
+.qz-ts{color:var(--mu)}
+.qz-ti.weak .qz-ts{color:var(--gold)}
+.qz-tm{display:block;height:4px;border-radius:var(--r-pill);background:var(--s3);overflow:hidden}
+.qz-tm i{display:block;height:100%;background:var(--grn)}
+.qz-ti.weak .qz-tm i{background:var(--gold)}
 .gui-lazy.cht{box-sizing:border-box;width:640px;max-width:100%}
 .pc-t-solo{margin:0 0 var(--sp-3)}
 .mm-wrap{overflow-x:auto}
@@ -197,9 +213,22 @@
     draw();
   }
 
+  /* The topic record: { t: { lowercased topic: { n, r, a, at } } }, the 300
+     most recently answered kept. */
+  const TOPIC_KEY = 'amv_quiz_topics';
+  function topicRecord(){ try { const d = JSON.parse(loadStr(TOPIC_KEY) || '{}'); return d && typeof d.t === 'object' && d.t ? d : { t: {} }; } catch (e) { return { t: {} }; } }
+  function topicSave(topic, right){
+    if (!topic) return;
+    const d = topicRecord(), k = topic.toLowerCase(), t = d.t[k] || { n: topic, r: 0, a: 0 };
+    t.a++; if (right) t.r++; t.at = Date.now(); d.t[k] = t;
+    const keys = Object.keys(d.t);
+    if (keys.length > 300) keys.sort((x, y) => (d.t[x].at || 0) - (d.t[y].at || 0)).slice(0, keys.length - 300).forEach(x => delete d.t[x]);
+    try { saveStr(TOPIC_KEY, JSON.stringify(d)); } catch (e) { console.warn('[AMV] the topic record could not be saved', e); }
+  }
+
   /* ── Practice test ────────────────────────────────────────────────────── */
   function quiz(root, spec, key){
-    const qs = spec.questions.map((q, i) => ({ i, q: String(q.q), choices: q.choices.map(String), answer: q.answer, why: q.explain ? String(q.explain) : '' }));
+    const qs = spec.questions.map((q, i) => ({ i, q: String(q.q), choices: q.choices.map(String), answer: q.answer, why: q.explain ? String(q.explain) : '', topic: q.topic ? String(q.topic) : '', source: q.source ? String(q.source) : '' }));
     const s = ST.get(key) || { order: qs.map(q => q.i), at: 0, picked: {}, };
     ST.set(key, s);
     root.textContent = '';
@@ -214,6 +243,71 @@
     const body = el('div', 'qz-body');
     root.append(top, bar, body);
     const score = () => s.order.filter(i => s.picked[i] === qs[i].answer).length;
+
+    /* WHERE THE ANSWER IS (DETAILS 329). A question asked from somebody's notes
+       or a file carries its source - a page or a section and a few exact
+       words. The words are looked for in what was shared in this chat, and
+       found or not found is said; a PDF's text is not here to check, so
+       there nothing is claimed either way. */
+    function sourceNote(src){
+      const box = el('div', 'qz-src');
+      box.append(el('span', 'qz-src-l', tr('Where it is in your material')), el('span', 'qz-src-t', src));
+      const quote = (src.match(/[“"‘']([^“”"‘’']{12,})[”"’']/) || [])[1];
+      const norm = (t) => String(t).toLowerCase().replace(/\s+/g, ' ').trim();
+      const msgs = (typeof getMsgs === 'function' ? getMsgs() : []).filter(m => m && m.r === 'u');
+      const shared = msgs.filter(m => typeof m.c === 'string' && /^\[File: /.test(m.c)).map(m => norm(m.c)).join('\n');
+      /* A PDF or a picture in the chat is text this page cannot search, so a
+         quote missing from the rest is not called missing. */
+      const opaque = msgs.some(m => Array.isArray(m.c) && m.c.some(b => b && (b.type === 'document' || b.type === 'image')));
+      if (quote && shared) {
+        const found = shared.includes(norm(quote));
+        if (found || !opaque) box.append(el('span', 'qz-src-c ' + (found ? 'ok' : 'no'), found ? tr('Found in what you shared') : tr('Not found in what you shared - check it')));
+      }
+      return box;
+    }
+
+    /* WHICH TOPICS ARE WEAK (DETAILS 330). Every answer to a question with a
+       topic is counted on this device, for this account (saveStr scopes the
+       key), across every quiz - so the results can say what keeps going wrong,
+       not only what went wrong this time. */
+    function byTopic(){
+      const now = new Map();
+      /* One topic however it is capitalised - the record is kept that way too. */
+      qs.forEach(q => { if (!q.topic || s.picked[q.i] == null) return; const k = q.topic.toLowerCase(), t = now.get(k) || { name: q.topic, r: 0, a: 0 }; t.a++; if (s.picked[q.i] === q.answer) t.r++; now.set(k, t); });
+      if (!now.size) return null;
+      const rec = topicRecord().t;
+      const rows = [...now].map(([k, t]) => { const all = rec[k] || { r: t.r, a: t.a }; return { name: t.name, t, all, weak: all.a >= 2 ? all.r / all.a < 0.7 : t.r < t.a }; })
+        .sort((x, y) => x.t.r / x.t.a - y.t.r / y.t.a || x.all.r / x.all.a - y.all.r / y.all.a);
+      const box = el('div', 'qz-topics');
+      box.append(el('div', 'qz-th', tr('By topic')));
+      /* Not a ul: the chat's own list styling would take it over. */
+      const ul = el('div', 'qz-tl'); ul.setAttribute('role', 'list');
+      rows.forEach(r => {
+        const li = el('div', r.weak ? 'qz-ti weak' : 'qz-ti'); li.setAttribute('role', 'listitem');
+        const pct = Math.round(100 * r.all.r / r.all.a);
+        li.append(el('span', 'qz-tn', r.name),
+          el('span', 'qz-ts', fill('{0} of {1} this time', r.t.r, r.t.a) + ' · ' + fill('{0}% right over time ({1} answered)', pct, r.all.a) + (r.weak ? ' · ' + tr('Needs work') : '')));
+        const m = el('span', 'qz-tm'); const mi = el('i'); mi.style.width = pct + '%'; m.append(mi); li.append(m);
+        ul.append(li);
+      });
+      box.append(ul);
+      const row = el('div', 'pc-row');
+      const weak = rows.filter(r => r.weak).map(r => r.name);
+      if (weak.length) {
+        const go = btn('pc-b pc-pri', tr('Quiz me on my weak topics'));
+        go.onclick = () => { const b = document.getElementById('mta'); if (b && typeof sendMsg === 'function') { b.value = tr('Quiz me again on the topics I keep getting wrong:') + ' ' + weak.join(', '); sendMsg(); } };
+        row.append(go);
+      }
+      const forget = btn('pc-b', tr('Forget my topic record'));
+      let armed = false;
+      forget.onclick = () => {
+        if (!armed) { armed = true; forget.textContent = tr('Press again to forget it'); return; }
+        try { saveStr(TOPIC_KEY, ''); } catch (e) { console.warn('[AMV] the topic record could not be cleared', e); }
+        forget.disabled = true; forget.textContent = tr('Forgotten');
+      };
+      row.append(forget); box.append(row);
+      return box;
+    }
 
     function draw(focusFirst){
       body.textContent = '';
@@ -234,7 +328,7 @@
           if (k === q.answer) o.setAttribute('aria-label', c + ' - ' + tr('Correct answer'));
           else if (k === picked) o.setAttribute('aria-label', c + ' - ' + tr('Your answer, not correct'));
         }
-        o.onclick = () => { if (s.picked[q.i] != null) return; s.picked[q.i] = k; draw(); const n = body.querySelector('.qz-next'); if (n) n.focus(); };
+        o.onclick = () => { if (s.picked[q.i] != null) return; s.picked[q.i] = k; topicSave(q.topic, k === q.answer); draw(); const n = body.querySelector('.qz-next'); if (n) n.focus(); };
         opts.append(o);
       });
       body.append(h, opts);
@@ -243,6 +337,7 @@
         const why = el('div', 'qz-why'); why.setAttribute('role', 'status');
         why.append(el('b', '', ok ? tr('Correct.') : fill('Not quite - the answer is {0}.', String.fromCharCode(65 + q.answer))));
         if (q.why) why.append(el('span', '', q.why));
+        if (q.source) why.append(sourceNote(q.source));
         const r = el('div', 'pc-row');
         const n = btn('pc-b pc-pri qz-next', s.at + 1 < s.order.length ? tr('Next question') : tr('See my score'));
         n.onclick = () => { s.at++; draw(true); };
@@ -255,6 +350,8 @@
       count.textContent = tr('Finished');
       barI.style.width = '100%';
       body.append(el('div', 'qz-score', n + ' / ' + total), el('div', 'qz-sub', fill('{0}% correct', Math.round(100 * n / total))));
+      const tops = byTopic();
+      if (tops) body.append(tops);
       if (missed.length) {
         const ul = el('ol', 'qz-miss');
         missed.forEach(i => { const li = el('li', '', qs[i].q); li.append(el('span', '', tr('Answer:') + ' ' + qs[i].choices[qs[i].answer])); ul.append(li); });
@@ -1010,7 +1107,7 @@
       let answer = Number.isInteger(q.answer) ? q.answer : choices.indexOf(_PC_STR(q.answer, 400));
       const text = _PC_STR(q.q != null ? q.q : q.question, 1000);
       if(!text || choices.length < 2 || !(answer >= 0 && answer < choices.length)) return null;
-      return { q: text, choices, answer, explain: _PC_STR(q.explain, 1000) };
+      return { q: text, choices, answer, explain: _PC_STR(q.explain, 1000), topic: _PC_STR(q.topic, 60), source: _PC_STR(q.source, 300) };
     }).filter(Boolean);
     return qs.length ? { title, questions: qs } : null;
   }

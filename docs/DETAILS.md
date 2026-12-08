@@ -451,7 +451,7 @@ The owner's request (Dec 8): "graph productions, practice tests, flash cards ...
 - **Search match only, not checked** - a word search of the code matched something. That is NOT evidence the feature works, or exists in the form described; each needs a look before it is counted.
 - **To build** / **To check** - as in Part 1.
 
-Counts: Search match only, not checked 247, Built Dec 8 47, To build 5, To check 1 (total 300).
+Counts: Search match only, not checked 247, Built Dec 8 49, To build 3, To check 1 (total 300).
 
 ## Study and learning
 
@@ -485,8 +485,8 @@ Counts: Search match only, not checked 247, Built Dec 8 47, To build 5, To check
 | 326 | Hint before the answer | Search match only, not checked |  |
 | 327 | Show my working / step check for maths | Search match only, not checked |  |
 | 328 | Homework photo explained | Search match only, not checked |  |
-| 329 | Quiz from my notes or a PDF | To build |  |
-| 330 | Track which topics I'm weak on | To build |  |
+| 329 | Quiz from my notes or a PDF | Built Dec 8 | each question carries its source (page or section and exact words), shown once answered; the words are looked for in the text shared in the chat and found or not found is said, nothing claimed beside a PDF (`sourceNote`, pieces.js); a-quiz-says-where-and-remembers-weak-topics |
+| 330 | Track which topics I'm weak on | Built Dec 8 | every answer counted by topic on the device for the account, across quizzes; results by topic, this time and over time, weakest first, with Quiz me on my weak topics and Forget my topic record (`byTopic`, pieces.js); a-quiz-says-where-and-remembers-weak-topics |
 
 ## Charts and visuals
 
