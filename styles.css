@@ -2984,15 +2984,6 @@ html[dir="rtl"] .qab,html[dir="rtl"] .dc,html[dir="rtl"] .ss2{text-align:right}
    A thinking orb before the first token, a soft "materializing"
    fade on streaming text, and a refined typing cursor.
    ============================================================ */
-/* Thinking orb - a small pulsing dot that reads as active thought */
-.ai-think-orb{width:9px;height:9px;border-radius:50%;flex-shrink:0;margin-right:9px;
-  background:radial-gradient(circle at 35% 35%,var(--accent),color-mix(in srgb,var(--accent) 55%,#000));
-  box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 60%,transparent);
-  animation:thinkOrb 1.5s ease-in-out infinite}
-@keyframes thinkOrb{
-  0%,100%{transform:scale(.82);box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 55%,transparent)}
-  50%{transform:scale(1.08);box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 0%,transparent)}
-}
 /* Streaming text "materializes": a subtle gradient mask fades the trailing edge
    so the newest characters ease into view as they stream, then the mask lifts
    the instant streaming finishes (mb-streaming class is removed). */
@@ -3594,7 +3585,7 @@ svg[stroke]{stroke-linecap:round;stroke-linejoin:round}
 html.reduce-motion *,html.reduce-motion *::before,html.reduce-motion *::after{
   animation-duration:.001ms!important;animation-iteration-count:1!important;
   transition-duration:.001ms!important;scroll-behavior:auto!important}
-html.reduce-motion .stream-cursor,html.reduce-motion .ai-think-orb,
+html.reduce-motion .stream-cursor,html.reduce-motion .ai-think-mark *,
 html.reduce-motion .voice-ring,html.reduce-motion .sb-status-dot.ok::after{animation:none!important}
 
 /* ── Marketplace rules & moderation ── */
@@ -18629,3 +18620,19 @@ button.dna-pal-card[aria-pressed="true"]{border-color:var(--accent)!important;bo
 .upg2-secure{display:flex;gap:6px;align-items:center;justify-content:center;margin:var(--sp-3) 0 var(--sp-2);font-size:var(--t-xs);color:var(--mu);text-align:center}
 .upg2 .upg-other{display:block;margin:0 auto}
 @media (prefers-reduced-motion:reduce){.upg2-cyc{transition:none}}
+
+/* LAYER A461 - AMV's mark at work while an answer is made (owner, Dec 8).
+   The A is drawn stroke by stroke, holds, and fades to start again; the dot
+   above it breathes. In the accent colour, so it follows a chosen accent.
+   Under reduced motion it is the finished mark, still. */
+.ai-think-mark{flex-shrink:0;margin-right:9px;overflow:visible}
+.ai-think-mark .atm-a,.ai-think-mark .atm-bar{fill:none;stroke:var(--accent);stroke-width:4.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:100;stroke-dashoffset:0}
+.ai-think-mark .atm-dot{fill:var(--accent);transform-origin:20px 6.2px}
+@media (prefers-reduced-motion:no-preference){
+  .ai-think-mark .atm-a{animation:atmDraw 1.8s var(--ease-soft,ease) infinite}
+  .ai-think-mark .atm-bar{animation:atmDraw 1.8s var(--ease-soft,ease) .35s infinite}
+  .ai-think-mark .atm-dot{animation:atmDot 1.8s ease-in-out infinite}
+}
+@keyframes atmDraw{0%{stroke-dashoffset:100;opacity:1}45%,75%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:.25}}
+@keyframes atmDot{0%,100%{transform:scale(.7);opacity:.55}50%{transform:scale(1.15);opacity:1}}
+@media (forced-colors:active){.ai-think-mark .atm-a,.ai-think-mark .atm-bar{stroke:CanvasText}.ai-think-mark .atm-dot{fill:CanvasText}}

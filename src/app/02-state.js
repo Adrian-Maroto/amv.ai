@@ -99,8 +99,37 @@ function _turnOf(cid){
 }
 function _turnsSync(){
   const any = _TURNS.size > 0;
-  if(!!S.busy !== any) S.busy = any;
+  if(!!S.busy !== any){ S.busy = any; _favBusy(any); }
   try{ _syncSendButton(); }catch(e){}
+}
+/* THE TAB SAYS WHEN AMV IS WORKING (owner, Dec 8: "little logos when it
+   works"). With an answer being written in any chat, the tab's icon is AMV's
+   with a small accent dot in its corner, and back to the plain icon when
+   every answer is done - so somebody in another tab can see it is still
+   going, as the leading assistants' tabs show. The busy icon is drawn once
+   from the real one (same origin, so the canvas can be read) and kept. If it
+   cannot be drawn the plain icon simply stays: a missing dot is not worth
+   an error on anybody's screen, and nothing else depends on it. */
+let _favBusyURL = '';
+function _favBusy(on){
+  const l = document.getElementById('amv-favicon'); if(!l) return;
+  if(!l.dataset.idle) l.dataset.idle = l.getAttribute('href') || '/icon-192.png';
+  if(!on){ l.setAttribute('href', l.dataset.idle); return; }
+  if(_favBusyURL){ l.setAttribute('href', _favBusyURL); return; }
+  const img = new Image();
+  img.onload = () => {
+    try{
+      const c = document.createElement('canvas'); c.width = c.height = 64;
+      const x = c.getContext('2d'); x.drawImage(img, 0, 0, 64, 64);
+      let accent = '#4d7ef5';
+      try{ accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || accent; }catch(e){}
+      x.beginPath(); x.arc(50, 50, 13, 0, Math.PI * 2); x.fillStyle = '#fff'; x.fill();
+      x.beginPath(); x.arc(50, 50, 9.5, 0, Math.PI * 2); x.fillStyle = accent; x.fill();
+      _favBusyURL = c.toDataURL('image/png');
+      if(S.busy) l.setAttribute('href', _favBusyURL);
+    }catch(e){ console.warn('[AMV] the busy tab icon could not be drawn', e); }
+  };
+  img.src = l.dataset.idle;
 }
 function _turnBegin(cid){ const t = _turnOf(cid); _turnsSync(); return t; }
 function _turnEnd(cid){

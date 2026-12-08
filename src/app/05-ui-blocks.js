@@ -3499,8 +3499,21 @@ function _streamBubbleReset(){ _streamBubbleEl=null; if(_streamRAF){cancelAnimat
    The answer and what AMV is doing are drawn separately: the activity line
    shows under the text until that step reports back or the turn ends. */
 let _streamActivity='';
+/* THE MARK, AT WORK (owner, Dec 8: "little logos when it works"). The
+   leading assistants animate their own mark while an answer is being made;
+   AMV draws its own - the A traces itself and the dot above it breathes -
+   where a plain pulsing dot used to sit. The same mark as the header's, in
+   the accent colour, so it reads as AMV and follows a chosen accent.
+   Decorative: the status text beside it says what is happening, so it is
+   hidden from screen readers; still under reduced motion. */
+function _thinkMarkHTML(){
+  return '<svg class="ai-think-mark" viewBox="0 0 40 40" width="18" height="18" aria-hidden="true" focusable="false">'
+    + '<path class="atm-a" d="M9 32 L20 10 L31 32" pathLength="100"/>'
+    + '<path class="atm-bar" d="M14.5 24 L23.5 24" pathLength="100"/>'
+    + '<circle class="atm-dot" cx="20" cy="6.2" r="2.6"/></svg>';
+}
 function _activityHTML(a){
-  return a ? '<div class="ai-working ai-working-inline" role="status"><span class="ai-think-orb"></span><span class="ai-working-shimmer">'+escH(a)+'</span></div>' : '';
+  return a ? '<div class="ai-working ai-working-inline" role="status">'+_thinkMarkHTML()+'<span class="ai-working-shimmer">'+escH(a)+'</span></div>' : '';
 }
 /* WHAT STAGE A TOOL IS AT (Build 21 audit AMV21-79), said only when it is
    true: proposed by the engine, waiting for the person's OK, or running.
@@ -3749,7 +3762,7 @@ function renderChatMsgs() {
         content='<div class="skl-msg"><div class="skl skl-line w1"></div><div class="skl skl-line w4"></div><div class="skl skl-line w2"></div><div class="skl skl-line w3"></div>'+
           '<div class="skl-offline-note"><span class="skl-offline-dot"></span>Waiting for your connection\u2026 this will send when you\u2019re back online.</div></div>';
       } else {
-        content=(m._research?m._research:'')+'<div class="ai-working"><span class="ai-think-orb"></span><span class="ai-working-shimmer">'+escH(m._status||'Working…')+'</span></div>';
+        content=(m._research?m._research:'')+'<div class="ai-working">'+_thinkMarkHTML()+'<span class="ai-working-shimmer">'+escH(m._status||'Working…')+'</span></div>';
       }
     } else {
       content=isU?((ph=>ph?ph+((t=>t?'<div class="msg-ph-txt">'+escH(t).replace(/\n/g,'<br>')+'</div>':'')(typeof m.dtxt==='string'?m.dtxt:rawText)):escH(rawText).replace(/\n/g,'<br>'))(_msgPhotosHTML(m))):((m._research?m._research:'')+md(typeof m.c==='string'?m.c:rawText)+(m._rendered?('<div class="chat-tool-out">'+m._rendered+'</div>'):'')+(m.streaming?_activityHTML(m._activity)+'<span class="stream-cursor"></span>':_citesHTML(m))+
