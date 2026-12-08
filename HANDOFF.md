@@ -1,0 +1,75 @@
+# HANDOFF STATUS: READY
+- **Last Active Branch:** `claude/push-files-github-09u7ye` (identical to `main` at f21ed61, "Merge pull request #17")
+- **Latest Commit / Snapshot:** f21ed61. PR #17 merged into main on Dec 8; the full gate (`npm run check`) passed on its last commit and every GitHub check (tests, CodeQL) was green. Nothing is uncommitted.
+
+- **1. Overall Goal:** The owner's Dec 8 request has three parts:
+  - Make the plan and payment screens look professional (done).
+  - Add the small details the leading assistants have: the "Thinking…/Contemplating…" wording, the little working logo, and so on. The target is 300 of them.
+  - Add the things those assistants make in and beyond chat: graphs, practice tests, flashcards, diagrams. Research 500+ and implement as many as possible, desktop first (phone layouts should differ).
+
+  The register of all 600 researched details, with where AMV stands on each, is `docs/DETAILS.md`. Part 1 is rows 1-300 and Part 2 is rows 301-600. Each row is one of: Built Dec 8, In AMV (seen), Search match only (not checked), Partly, To build, To check, Owner, Not here.
+
+- **2. Completed & Locked Work (DO NOT REDO):**
+  - **Checkout:** `renderUpgradeView` and `renderPlansView` in `src/settings/settings-panes.js`, with stand-ins in `src/app/09-checkout-plans.js` and `src/app/23c-spend-view.js`. Monthly/yearly cards, an order summary, and an agreement box before "Continue to payment". CSS layer A460.
+  - **Working signs:**
+    - Animated mark: `_thinkMarkHTML` in `src/app/05-ui-blocks.js`.
+    - Varied status words: `_statusPhases`.
+    - Favicon and busy dot: `_favBusy` in `02-state.js`.
+    - "Thought for Ns": `_tookHTML`.
+  - **Chat:**
+    - Maths (KaTeX served from `public/katex`): `_mathRender`, `_katexLoad`.
+    - Recent chats grouped by day: `renderHist`.
+    - Scroll place kept, plus a jump-to-latest arrow: `_cmJumpSync`.
+    - Pasted images attach: `_composerPaste`.
+    - Full-size image viewer: `_imgvOpen`.
+    - Letter badge on sources: `_citesHTML`.
+    - Swipe to open the menu on phones (`03-sessions.js`).
+    - "Show image" keeps its URL in `_MD_IMG_SRC` (a CodeQL fix).
+  - **Under the latest answer:**
+    - Try again with another engine: `_retryWithOpen`.
+    - Rewrite… with shorter, longer, simpler, more formal, more casual, for a child, for an expert: `_rewriteOpen`, `_RW_ASKS`. Sent as a visible message.
+  - **Answer pieces** are drawn by `src/pieces/pieces.js`, which is fetched lazily, validated by `_pieceSpec`, and registered in `AMV_UI` in `src/app/05h-answer-view.js`. Model prompt lines are in `src/app/04-i18n.js`. The pieces:
+    - flashcards, quiz, matching, glossary/vocabulary (with "Study as flashcards")
+    - timeline, mindmap, flowchart, sequence
+    - gantt, orgchart, venn, gauge, heatmap, recipe (servings scaler)
+    - charts: pie, donut, area, hbar, scatter, with a table and SVG/PNG download under every chart
+    - Colours follow the light/dark theme (the `DARK`/`LIGHT` palettes).
+  - **Contents list** on answers with 4+ headings: `window._piecesToc` in pieces.js, triggered by `_ansToc` in 05h.
+  - **Moved out of the page for weight:** the widget chat into `src/embed/embed.js`, and piece validation into pieces.js.
+  - **Each feature has an e2e suite**, mutation-checked:
+    - flashcards-and-practice-tests
+    - a-chart-of-every-kind
+    - timelines-mind-maps-flowcharts-and-exercises
+    - plans-org-charts-venns-gauges-heatmaps-and-recipes
+    - sequence-diagrams-and-vocabulary-lists
+    - rewrite-an-answer
+    - a-long-answer-opens-with-its-contents
+    - try-again-with-another-engine
+    - your-place-in-a-chat-is-kept
+    - a-picture-opens-full-size
+    - and others
+
+- **3. Current State & Active Bugs:** No known bugs. Watch-outs found the hard way:
+  - **Page weight ceiling** is 619 KB gzipped (`check.mjs`). Room is about 1-2 KB, so put new code in lazily fetched files (pieces.js and the like), not the page.
+  - **`the-page-grows-no-new-markup-sinks`:** page innerHTML is capped at 387 and lazy files at 263. Build new UI with DOM calls and textContent.
+  - **`wiring-anchors`:** a `data-*` attribute used in a selector must be written as `data-x="` or `setAttribute('data-x', …)`, never via `dataset`.
+  - **Class names:** prefix piece classes `pc-`. A bare `.oc` collided with the page's close button.
+  - **Translations:** every new UI string needs all 17 languages in `src/i18n/code-18.json`, or check:fast fails. Money and sign-in sentences also need `node scripts/i18n-approve.mjs`.
+  - **CodeQL:** it flags DOM text read back into src/href or innerHTML.
+
+- **4. Exact Next Step:** Build "Deep research with a plan shown before it runs" (DETAILS row 143).
+  - First, find the deep research entry point: `grep -n "deep research\|deepResearch\|_research" src/app/*.js`.
+  - Show the plan (the questions it will look into and the sources it will try) as an editable card the person approves before the run starts.
+  - Then:
+    - write its suite, and break each guard once to see the suite fail
+    - add the 17-language strings
+    - update row 143 in `docs/DETAILS.md` by its exact wording
+    - run `npm run -s check:fast`, then the full `npm run check` (~25 min) before opening a PR to main
+  - Remaining "To build" rows after that:
+    - 293 Upload progress per file
+    - 319 Concept map
+    - 329 Quiz from my notes or a PDF
+    - 330 Track which topics I'm weak on
+    - 354 Map with places marked (needs a map tile provider, which is the owner's decision)
+    - 384 Make charts from data with code
+    - 435 Product description
