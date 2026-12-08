@@ -589,6 +589,24 @@ async function _billingSubjectOf(env, email, ent){
 
 async function setEntitlement(env, email, plan, extra = {}) {
   const em = email.toLowerCase();
+  /* A TIE IS SETTLED BY STRIPE, NOT BY WHICHEVER ARRIVED LAST (Build 23 audit
+     B23-29). Events are compared by when they happened, in whole seconds, and
+     Stripe can stamp two conflicting events with the same second and deliver
+     them in either order; the strict "newer wins" below then let arrival
+     order decide. When this event claims the same second as the one already
+     applied and says a different plan, the subscription is read from Stripe
+     and its present state is what is applied - every order ends the same.
+     Read before the record is locked, so no lock is held across a network
+     call; unreachable, it throws and the webhook asks Stripe to deliver again. */
+  if (String(extra.source || '') === 'stripe' && extra.sub && +extra.eventAt && env.STRIPE_SECRET_KEY) {
+    const cur = await DB.get(env, 'ent', em);
+    if (cur && cur.lastEventSrc === 'stripe' && +cur.lastEventAt === +extra.eventAt && cur.plan !== plan) {
+      const truth = await _stripeSubTruth(env, String(extra.sub));
+      audit(env, 'entitlement_tie_reconciled', { email: em, said: plan, had: cur.plan, stripe: truth.plan, status: truth.status, sub: String(extra.sub) });
+      if (truth.plan !== plan) { plan = truth.plan; extra = Object.assign({}, extra, { reconciled: truth.status }); }
+      extra = Object.assign({}, extra, { tieSettled: true });
+    }
+  }
   /* AMV-196: the read and the write are one operation.
 
      This reads the current entitlement, carries fields forward, and writes a
@@ -639,12 +657,13 @@ async function setEntitlement(env, email, plan, extra = {}) {
     }
   }
 
-  if (evtAt && fromProcessor
+  if (evtAt && fromProcessor && !extra.tieSettled
       && prev.lastEventSrc === evtSrc && +prev.lastEventAt > evtAt) {
     audit(env, 'entitlement_stale_event', { email, plan, source: evtSrc, eventAt: evtAt, applied: +prev.lastEventAt });
     return prev;                         // nothing written; the newer state stands
   }
   const ent = { plan, updatedAt: Date.now(), ...extra };
+  delete ent.tieSettled;
   for (const k of ENT_CARRY_KEYS) if (prev[k] !== undefined && ent[k] === undefined) ent[k] = prev[k];
   if (evtAt && fromProcessor) {
     ent.lastEventAt = evtAt; ent.lastEventSrc = evtSrc;
