@@ -15920,5 +15920,24 @@
   "it": "Riscrivilo per un esperto: preciso e tecnico.",
   "ko": "전문가용으로 다시 써 줘: 정확하고 전문적으로.",
   "ta": "நிபுணருக்காக மீண்டும் எழுது: துல்லியமாகவும் தொழில்நுட்பமாகவும்."
+ },
+ "Contents": {
+  "es": "Contenido",
+  "zh": "目录",
+  "hi": "विषय-सूची",
+  "ar": "المحتويات",
+  "pt": "Conteúdo",
+  "fr": "Sommaire",
+  "de": "Inhalt",
+  "ja": "目次",
+  "ru": "Содержание",
+  "id": "Daftar isi",
+  "bn": "সূচিপত্র",
+  "ur": "فہرست",
+  "tr": "İçindekiler",
+  "vi": "Mục lục",
+  "it": "Indice",
+  "ko": "목차",
+  "ta": "உள்ளடக்கம்"
  }
 }

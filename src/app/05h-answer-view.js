@@ -79,6 +79,12 @@ function _piecesRender(root){
     for(const n of els){ if(n.isConnected){ try{ window._piecesHydrate(n); }catch(e){ console.warn('[AMV] a study piece could not be drawn; it stays as a list', e); } } }
   });
 }
+/* CONTENTS FOR A LONG ANSWER (Dec 8): drawn by pieces.js, fetched only when
+   an answer has four or more section headings. */
+function _ansToc(root){
+  if(root && [...root.querySelectorAll('.mb.ai')].some(b => b.querySelectorAll('h2,h3').length > 3))
+    _lazyLoad('pieces.js', () => typeof window._piecesToc === 'function').then(ok => { if(ok) window._piecesToc(root); });
+}
 /* One piece from its parsed data, or null. A renderer that throws is the same
    as one that refuses: the reader gets the block as written. */
 function _uiDraw(kind, spec){

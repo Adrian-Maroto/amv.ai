@@ -97,6 +97,13 @@
 .qz-opt.mt-on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
 .mt-status{margin:var(--sp-3) 0 0}
 .cht-tools{justify-content:flex-start;margin-top:var(--sp-2)}
+.ans-toc{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin:0 0 var(--sp-4);padding:var(--sp-3) var(--sp-4);border:1px solid var(--bd);border-radius:var(--r-md);background:var(--s1)}
+.ans-toc-h{font-size:var(--t-xs);color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin-bottom:var(--sp-1)}
+.ans-toc-i{border:0;background:none;padding:4px 0;min-height:28px;font:inherit;font-size:var(--t-sm);color:var(--accent);text-align:left;cursor:pointer}
+.ans-toc-i.sub{padding-left:var(--sp-4);color:var(--mu)}
+.ans-toc-i:hover{text-decoration:underline}
+.ans-toc-i:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-xs)}
+@media (pointer:coarse){.ans-toc-i{min-height:44px}}
 .cht-table{margin-top:var(--sp-2);border-collapse:collapse;font-size:var(--t-sm);font-variant-numeric:tabular-nums}
 .cht-table th,.cht-table td{padding:4px 12px;border-bottom:1px solid var(--bd);text-align:left;color:var(--tx)}
 .cht-table th{color:var(--mu);font-weight:500}
@@ -737,6 +744,27 @@
     return qs.length ? { title, questions: qs } : null;
   }
   
+  /* CONTENTS FOR A LONG ANSWER (Dec 8; a report with a table of contents).
+     An answer with four or more section headings opens with a list of them;
+     each jumps to its section. Built with DOM calls - the headings are model
+     text - never from a heading inside a piece or a code block. Whoever was
+     reading at the bottom stays at the bottom. */
+  window._piecesToc = function(root){
+    css();
+    const rm = matchMedia('(prefers-reduced-motion: reduce)').matches, cm = root.id === 'cm' ? root : null;
+    const pinned = cm && cm.scrollHeight - cm.scrollTop - cm.clientHeight < 8;
+    root.querySelectorAll('.mb.ai').forEach(b => {
+      if (b.querySelector(':scope > .ans-toc')) return;
+      const hs = [...b.querySelectorAll('h2,h3')].filter(h => !h.closest('.gui-lazy,.gui,pre,.ans-toc'));
+      if (hs.length < 4) return;
+      const nav = el('nav', 'ans-toc'); nav.setAttribute('aria-label', tr('Contents')); nav.append(el('div', 'ans-toc-h', tr('Contents')));
+      hs.slice(0, 24).forEach(h => { const a = btn('ans-toc-i' + (h.tagName === 'H3' ? ' sub' : ''), h.textContent);
+        a.onclick = () => { try { h.scrollIntoView({ block: 'start', behavior: rm ? 'auto' : 'smooth' }); } catch (e) { h.scrollIntoView(); } }; nav.append(a); });
+      b.prepend(nav);
+    });
+    if (pinned) cm.scrollTop = cm.scrollHeight;
+  };
+
   window._piecesHydrate = function(node){
     if (!node || node.dataset.done) return;
     css();

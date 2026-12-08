@@ -4018,6 +4018,7 @@ function renderChatMsgs() {
   on(jw.firstChild, 'click', () => { const far = cm.scrollHeight - cm.scrollTop - cm.clientHeight > cm.clientHeight * 4;
     try{ cm.scrollTo({ top: cm.scrollHeight, behavior: (far || matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth' }); }catch(e){ cm.scrollTop = cm.scrollHeight; } });
   if(!cm._jumpBound){ cm._jumpBound = 1; cm.addEventListener('scroll', _cmJumpSync, { passive: true }); }
+  _ansToc(cm);
   cm.scrollTop = _keepPlace ? _keepTop : cm.scrollHeight;
   _cmJumpSync();
   try{ _syncSendButton(); }catch(e){}

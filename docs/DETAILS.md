@@ -451,7 +451,7 @@ The owner's request (Dec 8): "graph productions, practice tests, flash cards ...
 - **Search match only, not checked** - a word search of the code matched something. That is NOT evidence the feature works, or exists in the form described; each needs a look before it is counted.
 - **To build** / **To check** - as in Part 1.
 
-Counts: Search match only, not checked 247, Built Dec 8 45, To build 7, To check 1 (total 300).
+Counts: Search match only, not checked 247, Built Dec 8 46, To build 6, To check 1 (total 300).
 
 ## Study and learning
 
@@ -536,7 +536,7 @@ Counts: Search match only, not checked 247, Built Dec 8 45, To build 7, To check
 | 367 | Cover letter | Search match only, not checked |  |
 | 368 | Formal letter templates | Search match only, not checked |  |
 | 369 | Meeting notes / minutes | Search match only, not checked |  |
-| 370 | Report with a table of contents | To build |  |
+| 370 | Report with a table of contents | Built Dec 8 | a-long-answer-opens-with-its-contents |
 | 371 | Side panel for a long document (canvas) | Search match only, not checked |  |
 | 372 | Suggested edits you accept or reject | Search match only, not checked |  |
 | 373 | Change tone (formal, casual) | Built Dec 8 | rewrite-an-answer |
