@@ -41,7 +41,7 @@ decision only the owner can make; the steps are listed.
 | B23-29 | Same-second billing events depend on arrival order | Fixed | tie settled by Stripe's state; disputes-and-refunds-settle-on-stripes-own-records |
 | B23-30 | Annual checkout resets to monthly after sign-in | Fixed | plan and cadence kept together; an-account-is-asked-for-before-the-card-is |
 | B23-31 | Annual and current-plan selections can mislead | Fixed | Stripe's prices in public config (`_planPricesCached`), quoted for the cadence chosen; current plan goes to Manage billing; a-plan-page-quotes-what-will-be-charged, plan-prices-come-from-the-processor |
-| B23-32 | Billing links use a general URL validator | Fixed | `_payUrl`; a-payment-only-goes-to-the-processors-page |
+| B23-32 | Billing links use a general URL validator | Fixed | `_payUrl`; a-payment-only-goes-to-the-processors-page. Bank linking has its own gate (`_bankUrl`, the provider's hosted page) and an opened tab is no longer reported as blocked; linking-a-bank |
 | B23-33 | Family still offered (owner: retire it from new purchases) | Fixed | server 410 for new Family checkout, discovery only for families; the-family-plan-says-what-it-covers, money-family-ui |
 | B23-34 | Queue absent from the release profiles (P1) | Owner | `npx wrangler queues create amv-jobs` and `amv-jobs-dead`, then uncomment the queue blocks in wrangler.toml |
 | B23-35 | PostgreSQL unbound, parity unverified (P1) | Owner | create the database and Hyperdrive, apply `migrations/`, uncomment `[[hyperdrive]]` |
