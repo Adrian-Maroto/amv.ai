@@ -63,10 +63,11 @@ section('Linking sends you to the institution, not to a form in our page');
     const calls = []; let opened = '';
     window.fetchDeadline = async (url, init) => {
       calls.push(String(url));
-      if (/link\/start/.test(url)) return { ok: true, json: async () => ({ ok: true, url: 'https://provider/hl/x' }) };
+      if (/link\/start/.test(url)) return { ok: true, json: async () => ({ ok: true, url: 'https://secure.plaid.com/hl/x' }) };
       return { ok: true, json: async () => ({ ok: true, ready: true, linked: false }) };
     };
-    window.open = (u) => { opened = u; return null; };
+    /* A real tab: opened blank during the click, then pointed at the page. */
+    window.open = () => ({ closed: false, opener: {}, close(){}, document: { write(){} }, location: { replace(u) { opened = u; } } });
     _renderInvestPane(document.getElementById('bank-pane'));
     await new Promise(r => setTimeout(r, 150));
     document.getElementById('inv-link').click();
@@ -75,7 +76,7 @@ section('Linking sends you to the institution, not to a form in our page');
              done: !!document.getElementById('inv-link-done') };
   });
   ok(r.calls.some(u => /\/v1\/finance\/link\/start/.test(u)), 'the server is asked to start a link', r.calls);
-  ok(r.opened === 'https://provider/hl/x', 'and the provider\'s page is opened', r.opened);
+  ok(r.opened === 'https://secure.plaid.com/hl/x', 'and the provider\'s page is opened', r.opened);
   ok(r.done, 'with a way to say you have finished', r.done);
   ok(!/linked/i.test(r.said) || /Continue/.test(r.said),
      'while nothing yet claims an account is connected', r.said);
@@ -171,6 +172,39 @@ section('Not switched on is said as itself, not as a failure');
   });
   ok(/not switched on/.test(r), 'the operator not having configured it is its own message', r);
   ok(/nothing was started/i.test(r), 'and nothing is claimed to have happened', r);
+}
+
+section('Only the provider\'s own page is opened, and a window that did not open is not claimed');
+{
+  /* The address comes back from the server. A bank is linked on the
+     bank-data provider's hosted page and nowhere else - not a look-alike, not
+     a payment page - and when the browser blocks the window, nothing says
+     "continue in the window that opened". */
+  const run = (url, blocked) => page.evaluate(async ({ url, blocked }) => {
+    saveStr('amv_fin_linked', ''); saveStr('amv_fin_pending', '');
+    const opened = [], toasts = [], realToast = window.toast;
+    window.toast = (m) => toasts.push(String(m));
+    window.fetchDeadline = async (u) => /link\/start/.test(u)
+      ? { ok: true, json: async () => ({ ok: true, url }) }
+      : { ok: true, json: async () => ({ ok: true, ready: true, linked: false }) };
+    window.open = () => blocked ? null : ({ closed: false, opener: {}, close(){}, document: { write(){} }, location: { replace(u) { opened.push(u); } } });
+    _renderInvestPane(document.getElementById('bank-pane'));
+    await new Promise(r => setTimeout(r, 150));
+    document.getElementById('inv-link').click();
+    await new Promise(r => setTimeout(r, 250));
+    window.toast = realToast;
+    const btn = document.getElementById('inv-link');
+    return { opened, toasts, said: document.getElementById('inv-link-say').textContent,
+             done: !!document.getElementById('inv-link-done'), again: !!btn && !btn.disabled, pending: loadStr('amv_fin_pending') };
+  }, { url, blocked });
+  for (const [url, why] of [['https://secure.plaid.com.evil.example/hl/x', 'a look-alike host'], ['https://checkout.stripe.com/c/pay/x', 'a payment page'], ['http://secure.plaid.com/hl/x', 'plain http']]) {
+    const r = await run(url, false);
+    ok(r.opened.length === 0 && !r.done && r.again && !r.pending, `${why} is not opened, and the button is there to try again`, r);
+    ok(/could not be opened safely, so nothing was linked/.test(r.toasts.join(' ')) && /Nothing was linked/.test(r.said) && !/window that opened/.test(r.said), `and it says nothing was linked (${why})`, r);
+  }
+  const b = await run('https://secure.plaid.com/hl/x', true);
+  ok(!b.done && b.again && !/window that opened/.test(b.said) && /Nothing was linked/.test(b.said), 'a blocked window is said as blocked, not as "continue in the window that opened"', b);
+  ok(/Allow pop-ups to open your bank/.test(b.toasts.join(' ')), 'and the person is told to allow it, in words about a bank, not a payment', b.toasts);
 }
 
 section('It fits on a phone');

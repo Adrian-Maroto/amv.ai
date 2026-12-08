@@ -16870,5 +16870,43 @@
   "it": "Relazioni ({0})",
   "ko": "관계 ({0})",
   "ta": "தொடர்புகள் ({0})"
+ },
+ "Your bank’s sign-in page could not be opened safely, so nothing was linked. Please try again.": {
+  "es": "No se pudo abrir de forma segura la página de inicio de sesión de tu banco, así que no se vinculó nada. Inténtalo de nuevo.",
+  "zh": "无法安全打开你银行的登录页面，因此没有关联任何账户。请重试。",
+  "hi": "आपके बैंक का साइन-इन पेज सुरक्षित रूप से नहीं खुल सका, इसलिए कुछ भी लिंक नहीं हुआ। कृपया फिर से कोशिश करें।",
+  "ar": "تعذّر فتح صفحة تسجيل الدخول إلى مصرفك بشكل آمن، لذلك لم يُربط أي شيء. يُرجى المحاولة مرة أخرى.",
+  "pt": "Não foi possível abrir com segurança a página de login do seu banco, então nada foi vinculado. Tente novamente.",
+  "fr": "La page de connexion de votre banque n’a pas pu être ouverte en toute sécurité, donc rien n’a été lié. Veuillez réessayer.",
+  "de": "Die Anmeldeseite deiner Bank konnte nicht sicher geöffnet werden, daher wurde nichts verknüpft. Bitte versuche es erneut.",
+  "ja": "銀行のサインインページを安全に開けなかったため、何も連携されていません。もう一度お試しください。",
+  "ru": "Не удалось безопасно открыть страницу входа вашего банка, поэтому ничего не было привязано. Попробуйте ещё раз.",
+  "id": "Halaman masuk bank Anda tidak dapat dibuka dengan aman, jadi tidak ada yang ditautkan. Silakan coba lagi.",
+  "bn": "আপনার ব্যাংকের সাইন-ইন পেজ নিরাপদে খোলা যায়নি, তাই কিছুই লিঙ্ক হয়নি। আবার চেষ্টা করুন।",
+  "ur": "آپ کے بینک کا سائن اِن صفحہ محفوظ طریقے سے نہیں کھل سکا، اس لیے کچھ بھی لنک نہیں ہوا۔ براہ کرم دوبارہ کوشش کریں۔",
+  "tr": "Bankanızın oturum açma sayfası güvenli şekilde açılamadı, bu yüzden hiçbir şey bağlanmadı. Lütfen tekrar deneyin.",
+  "vi": "Không thể mở an toàn trang đăng nhập của ngân hàng bạn, nên chưa có gì được liên kết. Vui lòng thử lại.",
+  "it": "Non è stato possibile aprire in modo sicuro la pagina di accesso della tua banca, quindi non è stato collegato nulla. Riprova.",
+  "ko": "은행 로그인 페이지를 안전하게 열 수 없어 아무것도 연결되지 않았습니다. 다시 시도해 주세요.",
+  "ta": "உங்கள் வங்கியின் உள்நுழைவுப் பக்கத்தைப் பாதுகாப்பாகத் திறக்க முடியவில்லை, எனவே எதுவும் இணைக்கப்படவில்லை. மீண்டும் முயலவும்."
+ },
+ "Allow pop-ups to open your bank’s sign-in.": {
+  "es": "Permite las ventanas emergentes para abrir el inicio de sesión de tu banco.",
+  "zh": "请允许弹出窗口，以打开你银行的登录页面。",
+  "hi": "अपने बैंक का साइन-इन खोलने के लिए पॉप-अप की अनुमति दें।",
+  "ar": "اسمح بالنوافذ المنبثقة لفتح صفحة تسجيل الدخول إلى مصرفك.",
+  "pt": "Permita pop-ups para abrir o login do seu banco.",
+  "fr": "Autorisez les fenêtres pop-up pour ouvrir la connexion de votre banque.",
+  "de": "Erlaube Pop-ups, um die Anmeldung deiner Bank zu öffnen.",
+  "ja": "銀行のサインインを開くには、ポップアップを許可してください。",
+  "ru": "Разрешите всплывающие окна, чтобы открыть вход в ваш банк.",
+  "id": "Izinkan pop-up untuk membuka halaman masuk bank Anda.",
+  "bn": "আপনার ব্যাংকের সাইন-ইন খুলতে পপ-আপ চালু করুন।",
+  "ur": "اپنے بینک کا سائن اِن کھولنے کے لیے پاپ اپس کی اجازت دیں۔",
+  "tr": "Bankanızın oturum açma sayfasını açmak için açılır pencerelere izin verin.",
+  "vi": "Hãy cho phép cửa sổ bật lên để mở trang đăng nhập ngân hàng của bạn.",
+  "it": "Consenti i pop-up per aprire l’accesso della tua banca.",
+  "ko": "은행 로그인을 열려면 팝업을 허용해 주세요.",
+  "ta": "உங்கள் வங்கியின் உள்நுழைவைத் திறக்க பாப்-அப்களை அனுமதிக்கவும்."
  }
 }

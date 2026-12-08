@@ -786,21 +786,41 @@ function _preopenPay(){
 }
 /* Opens the real external payment page. On success your checkout
    redirects back to ?paid=PLAN and the app activates the plan.
-   `pre` is the tab opened during the click, if there was one. */
+   `pre` is the tab opened during the click, if there was one.
+   A bank (kind 'finance') is linked on the bank-data provider's own hosted
+   page, not a payment processor's, so it has an allow-list of its own: a
+   payment address is refused for a bank and a bank's for a payment. It
+   answers whether the page was opened, so a caller never says "continue in
+   the window that opened" about a window that did not. */
+function _bankUrl(u){
+  try{
+    const x = new URL(String(u || '')), h = x.hostname.toLowerCase();
+    return x.protocol === 'https:' && !x.username && !x.password && /(^|\.)plaid\.com$/.test(h) ? x.href : '';
+  }catch(e){ return ''; }
+}
 function _openExternalPay(url, plan, kind, pre){
-  const safe=_payUrl(url);
+  const bank = kind === 'finance', safe = bank ? _bankUrl(url) : _payUrl(url);
   if(!safe){
     _closePay(pre);
-    toast('That payment link is not valid. Please try again.','error',5000);
-    return;
+    toast(bank ? T('Your bank’s sign-in page could not be opened safely, so nothing was linked. Please try again.') : 'That payment link is not valid. Please try again.','error',5000);
+    return false;
   }
+  const said = () => { if(!bank) toast('Complete your payment in the new tab - your plan updates once it succeeds.','info',6000); };
   if(pre && !pre.closed){
-    try{ pre.location.replace(safe); toast('Complete your payment in the new tab - your plan updates once it succeeds.','info',6000); return; }
+    try{ pre.location.replace(safe); said(); return true; }
     catch(e){ /* fall through to a fresh window */ }
   }
-  const w=window.open(safe,'_blank','noopener');
-  if(!w){ toast('Allow pop-ups to open the secure checkout.','error',5000); return; }
-  toast('Complete your payment in the new tab - your plan updates once it succeeds.','info',6000);
+  /* Not window.open(url, '_blank', 'noopener'): with that flag the browser
+     returns null even when the tab opens, so every open read as blocked and
+     said "Allow pop-ups" about a page that was showing. Opened blank, the
+     opener cut by hand, then sent - the way _preopenPay does it. */
+  let w = null;
+  try{ w = window.open('', '_blank'); }catch(e){ w = null; }
+  if(!w){ toast(bank ? T('Allow pop-ups to open your bank’s sign-in.') : 'Allow pop-ups to open the secure checkout.','error',5000); return false; }
+  try{ w.opener = null; }catch(e){}
+  try{ w.location.replace(safe); }catch(e){ try{ w.close(); }catch(_){} toast(bank ? T('Allow pop-ups to open your bank’s sign-in.') : 'Allow pop-ups to open the secure checkout.','error',5000); return false; }
+  said();
+  return true;
 }
 /* A placeholder left open after a failure is worse than none - it sits on
    "Opening secure checkout…" for ever. */

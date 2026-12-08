@@ -52,11 +52,17 @@ function _renderInvestPaneNow(pane){
     const pre=(typeof _preopenPay==='function')?_preopenPay():null;
     try{
       const url=await AMVFinance.linkStart();
+      /* Nothing claims a window that did not open: a refused or blocked page
+         leaves the button as it was, and says nothing was linked. */
+      if(!_openExternalPay(url,null,'finance',pre)){
+        if(btn) btn.disabled=false;
+        if(say) say.textContent=T('Nothing was linked.');
+        return;
+      }
       /* Remembered so the return can be recognised even if they come back in a
          new tab, or the redirect drops the query string. */
       try{ saveStr('amv_fin_pending','1'); }catch(e){}
       if(say) say.textContent=T('Continue in the window that opened. Come back here when you are done.');
-      _openExternalPay(url,null,'finance',pre);
       /* Replaced rather than renamed: a renamed node keeps THIS handler, so the
          next click - "I have finished linking" - would start a second link. A
          fresh node carries no listeners. */

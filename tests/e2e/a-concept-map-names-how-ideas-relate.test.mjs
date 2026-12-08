@@ -23,7 +23,7 @@ async function draw(page, maps){
     const ans = maps.map(m => '```conceptmap\n' + JSON.stringify(m) + '\n```').join('\n\nNext.\n\n');
     const c = newConvObj('Maps'); c.msgs = [{ r: 'u', c: 'Maps' }, { r: 'a', c: ans, model: S.model }];
     S.convs.unshift(c); S.cur = c.id; setTab('chat'); renderChatMsgs();
-    for (let i = 0; i < 80 && document.querySelectorAll('#cm .gui-lazy[data-done]').length < maps.length; i++) await new Promise(x => setTimeout(x, 100));
+    for (let i = 0; i < 250 && document.querySelectorAll('#cm .gui-lazy[data-done]').length < maps.length; i++) await new Promise(x => setTimeout(x, 100));
     return document.querySelectorAll('#cm .gui-lazy[data-done]').length;
   }, maps);
 }
@@ -70,6 +70,9 @@ const { page, errors } = app;
 await page.evaluate(() => document.getElementById('cookie-consent-banner')?.remove());
 const drawn = await draw(page, [climate, dense, bad, none]);
 const maps = await measure(page);
+/* Under a loaded machine the drawing can be slow to arrive; a missing map is
+   reported as itself rather than crashing every check after it. */
+if (maps.length < 3) { ok(false, 'the maps were drawn', { drawn, maps: maps.length }); report('a-concept-map-names-how-ideas-relate'); done(); }
 const [cm, dn, bd] = maps;
 
 section('Every concept is drawn once, the most-linked in the middle');
