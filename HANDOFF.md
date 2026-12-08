@@ -1,7 +1,11 @@
 # HANDOFF STATUS: IN PROGRESS (Session Resumed)
-- **Last Active Branch:** `claude/push-files-github-09u7ye` (identical to `main` at f21ed61, "Merge pull request #17")
-- **Latest Commit / Snapshot:** f21ed61. PR #17 merged into main on Dec 8; the full gate (`npm run check`) passed on its last commit and every GitHub check (tests, CodeQL) was green. Nothing is uncommitted.
-
+- **Last Active Branch:** `claude/push-files-github-09u7ye`
+- **Latest Commit / Snapshot:** see `git log`; the full gate passed on 998153c (Dec 8) and the Stop hook moves main on a gate-passed tree.
+- **What happened since the last handoff (Dec 8, second account):**
+  - Deep research shows its plan before it runs (DETAILS 143): `src/research/research-plan.js`.
+  - The owner's Build 23 audit (42 items) is being worked through. **`docs/AUDIT-B23.md` is the register: each ID's status, where it was fixed and its suite.** Read it before touching any of these areas, so nothing is done twice.
+  - Moved out of the page for weight: `titles.js` (chat names), `trip-task.js` (file task panel). The trip planner was deleted on the owner's word.
+  - The owner approved: payment fixes (test mode only), retiring Family from new purchases, default text 16, the auto-deploy as it is.
 - **1. Overall Goal:** The owner's Dec 8 request has three parts:
   - Make the plan and payment screens look professional (done).
   - Add the small details the leading assistants have: the "Thinking…/Contemplating…" wording, the little working logo, and so on. The target is 300 of them.
@@ -57,19 +61,10 @@
   - **Translations:** every new UI string needs all 17 languages in `src/i18n/code-18.json`, or check:fast fails. Money and sign-in sentences also need `node scripts/i18n-approve.mjs`.
   - **CodeQL:** it flags DOM text read back into src/href or innerHTML.
 
-- **4. Exact Next Step:** Build "Deep research with a plan shown before it runs" (DETAILS row 143).
-  - First, find the deep research entry point: `grep -n "deep research\|deepResearch\|_research" src/app/*.js`.
-  - Show the plan (the questions it will look into and the sources it will try) as an editable card the person approves before the run starts.
-  - Then:
-    - write its suite, and break each guard once to see the suite fail
-    - add the 17-language strings
-    - update row 143 in `docs/DETAILS.md` by its exact wording
-    - run `npm run -s check:fast`, then the full `npm run check` (~25 min) before opening a PR to main
-  - Remaining "To build" rows after that:
-    - 293 Upload progress per file
-    - 319 Concept map
-    - 329 Quiz from my notes or a PDF
-    - 330 Track which topics I'm weak on
-    - 354 Map with places marked (needs a map tile provider, which is the owner's decision)
-    - 384 Make charts from data with code
-    - 435 Product description
+- **4. Exact Next Step:** continue `docs/AUDIT-B23.md` in this order:
+  - B23-30 annual checkout keeps the yearly choice through sign-in (`src/app/09-checkout-plans.js`);
+  - B23-31 the quote shows currency, unit price, billed total and renewal, and a current subscriber goes to Manage;
+  - B23-32 payment redirects only to Stripe's or the configured processor's HTTPS pages;
+  - B23-33 Family retired from new purchase and discovery, existing members kept;
+  - B23-08 file coverage for code audits, B23-17 the controls triage;
+  - then the DETAILS "To build" rows: 293, 319, 329, 330, 384, 435 (354 needs a map provider: the owner's choice).
