@@ -2135,7 +2135,7 @@ function _teamSetupPage(vc){
     if(!AMV_API.hasSession){ say(T('Sign in first and this takes you straight to checkout.')); try{ openAuth('signup'); }catch(e){} return; }
     busy = true; label(true);
     try{
-      const url = safeUrl(await AMV_API.stripeCheckout('team', (S.user && S.user.email) || '', n, cycle));
+      const url = _payUrl(await AMV_API.stripeCheckout('team', (S.user && S.user.email) || '', n, cycle));
       if(!url) throw new Error('no checkout url');
       busy = false;
       _payGo(url);

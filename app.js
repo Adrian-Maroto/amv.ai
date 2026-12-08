@@ -20090,7 +20090,7 @@ function _showBillingNotice(billing){
         /* A navigation target that came back over the wire. Held to the
            same scheme allowlist as any other outside URL - a javascript: here
            would run in this origin, with the session in it. */
-        const url = safeUrl(await AMV_API.portal(''));
+        const url = _payUrl(await AMV_API.portal(''));
         if(url){ location.href = url; return; }
       }catch(e){}
       try{ setTab('billing'); }catch(e){}
@@ -20684,7 +20684,23 @@ function openCheckout(plan, customPrice, cycle){
    object, so never for a yearly one), else a checkout session the server
    creates with the cycle, else a plain statement ON THE PAGE that nothing can
    be charged here. Nothing is said to have happened that did not. */
-function _payGo(url){ location.assign(url); }
+/* WHERE A PAYMENT MAY SEND SOMEBODY (Build 23 audit B23-32). Payment
+   addresses went through safeUrl, the check for ordinary links in text, which
+   rightly lets through http, relative addresses and mail links. A checkout or
+   billing page is only ever the processor's own HTTPS page - Stripe's
+   checkout, billing portal and payment links, or PayPal's - or a checkout on
+   AMV's own domain (a processor's custom domain is a name under it). Anything
+   else is refused and said, and nothing is charged. */
+function _payUrl(u){
+  try{
+    const x = new URL(String(u || '')), h = x.hostname.toLowerCase(), own = String(location.hostname || '').replace(/^www\./, '');
+    const ok = x.protocol === 'https:' && !x.username && !x.password
+      && (/(^|\.)(stripe\.com|paypal\.com)$/.test(h) || (own && own !== 'localhost' && (h === own || h.endsWith('.' + own))));
+    return ok ? x.href : '';
+  }catch(e){ return ''; }
+}
+function _payGo(url){ const u = _payUrl(url); if(u) location.assign(u); else toast(T('That payment page could not be opened safely, so nothing was charged. Please try again.'), 'error', 6000); }
+try{ window._payUrl = _payUrl; }catch(e){}
 let _checkoutBusy = false;
 async function _checkoutPage(plan, cycle){
   cycle = _payCycle(cycle);
@@ -20705,7 +20721,7 @@ async function _checkoutPage(plan, cycle){
   const busy = (b) => { _checkoutBusy = b; label(b); };
   const leaving = (url) => { _checkoutBusy = false; label(true); _payGo(url); setTimeout(() => label(false), 4000); };
   _upgNote('');
-  const link = cycle === 'year' ? '' : safeUrl(plan === 'elite' ? (S.se || '') : plan === 'pro' ? (S.sp || '') : '');
+  const link = cycle === 'year' ? '' : _payUrl(plan === 'elite' ? (S.se || '') : plan === 'pro' ? (S.sp || '') : '');
   if(link){ leaving(link); return; }
   if(!(window.AMV_API && AMV_API.live)){
     _upgNote(T('Payments are not connected here yet, so nothing can be charged and your plan has not changed.'), 'err');
@@ -20713,7 +20729,7 @@ async function _checkoutPage(plan, cycle){
   }
   busy(true);
   try{
-    const url = safeUrl(await AMV_API.stripeCheckout(plan, (S.user && S.user.email) || '', undefined, cycle));
+    const url = _payUrl(await AMV_API.stripeCheckout(plan, (S.user && S.user.email) || '', undefined, cycle));
     if(!url) throw new Error('no checkout url');
     leaving(url);
   }catch(e){
@@ -21052,7 +21068,7 @@ function _preopenPay(){
    redirects back to ?paid=PLAN and the app activates the plan.
    `pre` is the tab opened during the click, if there was one. */
 function _openExternalPay(url, plan, kind, pre){
-  const safe=safeUrl(url);
+  const safe=_payUrl(url);
   if(!safe){
     _closePay(pre);
     toast('That payment link is not valid. Please try again.','error',5000);
@@ -21149,7 +21165,7 @@ async function _payCard(plan, cycle){
   }
   try{
     const email=(S.user&&S.user.email)||'';
-    const url=safeUrl(await AMV_API.stripeCheckout(plan, email, undefined, cycle));
+    const url=_payUrl(await AMV_API.stripeCheckout(plan, email, undefined, cycle));
     if(!url) throw new Error('no checkout url');
     // The card is entered on the processor's page, never here.
     location.href=url;

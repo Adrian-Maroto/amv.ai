@@ -52,7 +52,7 @@ async function trace(run) {
     const slow = async () => {
       await new Promise(r => setTimeout(r, 120));
       order.push('resolved');
-      return 'https://checkout.stripe.test/session';
+      return 'https://checkout.stripe.com/c/pay/cs_test_session';
     };
     AMV_API.stripeCheckout = slow;
     AMV_API.paypalSubscribe = slow;
@@ -82,7 +82,7 @@ section('The card button opens its tab before the request comes back');
   ok(doneAt >= 0, 'and the request did resolve', r.order);
   ok(openAt < doneAt,
      'the tab is opened first, while the click still counts', r.order);
-  ok(r.opened.some(u => /checkout\.stripe\.test/.test(u)),
+  ok(r.opened.some(u => /^https:\/\/checkout\.stripe\.com\/c\/pay\/cs_test_session$/.test(u)),
      'and it is then pointed at the real checkout', r.opened);
 }
 

@@ -16680,5 +16680,24 @@
   "it": "Non eseguito",
   "ko": "실행 안 됨",
   "ta": "இயக்கப்படவில்லை"
+ },
+ "That payment page could not be opened safely, so nothing was charged. Please try again.": {
+  "es": "No se pudo abrir esa página de pago de forma segura, así que no se cobró nada. Inténtalo de nuevo.",
+  "zh": "无法安全打开该付款页面，因此没有收取任何费用。请重试。",
+  "hi": "वह भुगतान पेज सुरक्षित रूप से नहीं खुल सका, इसलिए कोई शुल्क नहीं लिया गया। कृपया फिर से कोशिश करें।",
+  "ar": "تعذّر فتح صفحة الدفع تلك بأمان، لذلك لم يُخصم أي مبلغ. يُرجى المحاولة مرة أخرى.",
+  "pt": "Não foi possível abrir essa página de pagamento com segurança, então nada foi cobrado. Tente novamente.",
+  "fr": "Impossible d’ouvrir cette page de paiement en toute sécurité, donc rien n’a été facturé. Veuillez réessayer.",
+  "de": "Diese Zahlungsseite konnte nicht sicher geöffnet werden, daher wurde nichts berechnet. Bitte versuchen Sie es erneut.",
+  "ja": "その支払いページを安全に開けなかったため、請求は行われていません。もう一度お試しください。",
+  "ru": "Не удалось безопасно открыть эту страницу оплаты, поэтому ничего не списано. Попробуйте ещё раз.",
+  "id": "Halaman pembayaran itu tidak dapat dibuka dengan aman, jadi tidak ada yang ditagih. Silakan coba lagi.",
+  "bn": "সেই পেমেন্ট পেজটি নিরাপদে খোলা যায়নি, তাই কোনো চার্জ নেওয়া হয়নি। আবার চেষ্টা করুন।",
+  "ur": "وہ ادائیگی کا صفحہ محفوظ طریقے سے نہیں کھل سکا، اس لیے کچھ وصول نہیں کیا گیا۔ دوبارہ کوشش کریں۔",
+  "tr": "Bu ödeme sayfası güvenli şekilde açılamadı, bu yüzden hiçbir ücret alınmadı. Lütfen tekrar deneyin.",
+  "vi": "Không thể mở trang thanh toán đó một cách an toàn nên chưa bị tính phí. Vui lòng thử lại.",
+  "it": "Non è stato possibile aprire quella pagina di pagamento in modo sicuro, quindi non è stato addebitato nulla. Riprova.",
+  "ko": "해당 결제 페이지를 안전하게 열 수 없어 아무것도 청구되지 않았습니다. 다시 시도해 주세요.",
+  "ta": "அந்தக் கட்டணப் பக்கத்தைப் பாதுகாப்பாகத் திறக்க முடியவில்லை, எனவே எதுவும் வசூலிக்கப்படவில்லை. மீண்டும் முயலவும்."
  }
 }

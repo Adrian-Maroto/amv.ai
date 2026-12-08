@@ -574,7 +574,7 @@ function _showBillingNotice(billing){
         /* A navigation target that came back over the wire. Held to the
            same scheme allowlist as any other outside URL - a javascript: here
            would run in this origin, with the session in it. */
-        const url = safeUrl(await AMV_API.portal(''));
+        const url = _payUrl(await AMV_API.portal(''));
         if(url){ location.href = url; return; }
       }catch(e){}
       try{ setTab('billing'); }catch(e){}

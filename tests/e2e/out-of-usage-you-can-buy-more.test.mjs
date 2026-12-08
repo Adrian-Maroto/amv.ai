@@ -20,7 +20,7 @@ import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 
 const API = 'https://api.example.workers.dev';
-const PAY = 'https://checkout.stripe.test';
+const PAY = 'https://checkout.stripe.com';   // answered by page.route below; nothing leaves the machine
 const app = await bootApp({ tab: 'chat', user: { name: 'Pat', email: 'pat@example.com', ini: 'P' }, apiBase: API, blockServiceWorkers: true });
 const { page, errors } = app;
 const appUrl = page.url().split('?')[0];

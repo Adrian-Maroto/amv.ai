@@ -60,8 +60,8 @@ async function _creditPicker(){
       const res = await AMV_API._fetch('/v1/credit/checkout', { method: 'POST', body: JSON.stringify({ usd: +b.dataset.crUsd }) });
       const out = await res.json().catch(() => ({}));
       let u = null; try{ u = new URL(out.url); }catch(e){}
-      if(!res.ok || !u || u.protocol !== 'https:') throw new Error(_refusalText(out, 'The payment page could not be opened.'));
-      location.assign(u.toString());
+      if(!res.ok || !u || !_payUrl(u.toString())) throw new Error(_refusalText(out, 'The payment page could not be opened.'));
+      location.assign(_payUrl(u.toString()));
     }catch(e){
       say(e.message || 'The payment page could not be opened.');
       body.querySelectorAll('[data-cr-usd]').forEach(x => { x.disabled = false; });

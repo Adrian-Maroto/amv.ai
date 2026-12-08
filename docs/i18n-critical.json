@@ -2851,6 +2851,25 @@
    "ko": "e6781741f0a4",
    "ta": "959aea5f2d0d"
   },
+  "That payment page could not be opened safely, so nothing was charged. Please try again.": {
+   "es": "3cd4cacf3d94",
+   "zh": "d8dc6f4d55f5",
+   "hi": "cff96e3e8ae6",
+   "ar": "0c63af13a42e",
+   "pt": "64c21a288769",
+   "fr": "e71411199b0b",
+   "de": "fa9f0e48903b",
+   "ja": "93db14f61ad9",
+   "ru": "3def10823616",
+   "id": "d5223bd8bc27",
+   "bn": "55837d380cab",
+   "ur": "bde87b4c387c",
+   "tr": "41a0b67d1294",
+   "vi": "69969724512b",
+   "it": "16365be213ab",
+   "ko": "1760e044a80f",
+   "ta": "df0d912de605"
+  },
   "The instructions contain something that looks like a key, password or card number. Take it out first: instructions are sent with every message.": {
    "es": "92033fb03ba3",
    "zh": "3071a5541eb8",
