@@ -12,7 +12,7 @@ Each row is one detail a person meets in the leading assistants’ apps (web, ph
 - **Not here** - belongs to another screen (usually the payment processor’s), with the reason.
 - **Owner** - needs something only the owner can supply.
 
-Counts: In AMV (found in code) 248, In AMV (seen) 17, Built Dec 8 16, To check 10, Owner 3, Not here 3, Partly 3 (total 300).
+Counts: In AMV (found in code) 252, Built Dec 8 18, In AMV (seen) 17, Partly 4, Owner 3, Not here 3, To build 3 (total 300).
 
 Keep it current: when a row changes, change it here in the same commit.
 
@@ -108,7 +108,7 @@ Keep it current: when a row changes, change it here in the same commit.
 | 75 | Memories used for this answer | In AMV (found in code) | "memories used for this answer" |
 | 76 | Highlighted passage marked as such | In AMV (found in code) |  |
 | 77 | Error message inside the answer with Retry | In AMV (found in code) |  |
-| 78 | Images in answers open in a viewer | To check |  |
+| 78 | Images in answers open in a viewer | Built Dec 8 | attached pictures and pictures in answers, by mouse or keyboard; a-picture-opens-full-size |
 | 79 | Download generated files from the answer | In AMV (found in code) |  |
 | 80 | Follow-up suggestions under the answer | In AMV (found in code) |  |
 
@@ -127,7 +127,7 @@ Keep it current: when a row changes, change it here in the same commit.
 | 89 | Chat titles generated automatically | In AMV (found in code) |  |
 | 90 | Hover menu (…) on each chat | In AMV (found in code) |  |
 | 91 | Projects section in the sidebar | In AMV (found in code) |  |
-| 92 | Account menu at the bottom with name and plan | To check |  |
+| 92 | Account menu at the bottom with name and plan | Partly | the account menu is the avatar top right (Sign out there); the sidebar foot holds Tasks, Integrations and Settings |
 | 93 | Library of uploaded and made files | In AMV (found in code) |  |
 | 94 | Keyboard shortcut to open search | In AMV (found in code) |  |
 | 95 | Unread/new badge on a finished background task | In AMV (found in code) |  |
@@ -203,7 +203,7 @@ Keep it current: when a row changes, change it here in the same commit.
 
 | # | Detail | AMV | Where / why |
 |---|---|---|---|
-| 143 | Deep research with a plan shown before it runs | To check |  |
+| 143 | Deep research with a plan shown before it runs | To build |  |
 | 144 | Research progress with steps and sources counted | In AMV (found in code) |  |
 | 145 | Research report with table of contents | In AMV (found in code) |  |
 | 146 | Scheduled tasks / reminders | In AMV (found in code) |  |
@@ -223,7 +223,7 @@ Keep it current: when a row changes, change it here in the same commit.
 | 155 | Reconnecting state with retry | In AMV (found in code) |  |
 | 156 | Rate-limit message with time to wait | In AMV (found in code) |  |
 | 157 | Status page link | In AMV (found in code) |  |
-| 158 | Report a problem from the app | To check |  |
+| 158 | Report a problem from the app | In AMV (found in code) | Report a bug |
 | 159 | Help center with search | In AMV (found in code) |  |
 | 160 | What's new / release notes | In AMV (found in code) |  |
 | 161 | Update available — reload notice | In AMV (found in code) |  |
@@ -289,7 +289,7 @@ Keep it current: when a row changes, change it here in the same commit.
 
 | # | Detail | AMV | Where / why |
 |---|---|---|---|
-| 199 | 'Memory updated' note in the chat when something is saved | To check |  |
+| 199 | 'Memory updated' note in the chat when something is saved | In AMV (found in code) | Memory saved |
 | 200 | Manage memories list with delete | In AMV (found in code) |  |
 | 201 | Reference past chats toggle | In AMV (found in code) |  |
 | 202 | Ask 'what do you remember about me?' and get the list | In AMV (found in code) |  |
@@ -307,7 +307,7 @@ Keep it current: when a row changes, change it here in the same commit.
 | 209 | Locked models show the plan that unlocks them | In AMV (found in code) |  |
 | 210 | 'Auto' choice that picks for you | In AMV (found in code) |  |
 | 211 | Current model shown on the answer | In AMV (found in code) |  |
-| 212 | Change model for one message | To check |  |
+| 212 | Change model for one message | To build | retry with another engine, one answer only |
 | 213 | Thinking effort / depth control | In AMV (found in code) |  |
 | 214 | Model availability notice when one is down | In AMV (found in code) |  |
 
@@ -318,7 +318,7 @@ Keep it current: when a row changes, change it here in the same commit.
 | 215 | Split view: conversation left, preview right | In AMV (found in code) |  |
 | 216 | Live preview refresh | In AMV (found in code) |  |
 | 217 | Device size toggle for the preview | In AMV (found in code) |  |
-| 218 | File tree of the project | To check |  |
+| 218 | File tree of the project | In AMV (found in code) | dev-tree |
 | 219 | Diff view of changes | In AMV (found in code) |  |
 | 220 | Undo the last change | In AMV (found in code) |  |
 | 221 | Checkpoints per turn | In AMV (found in code) |  |
@@ -411,7 +411,7 @@ Keep it current: when a row changes, change it here in the same commit.
 | 278 | Refund request | In AMV (found in code) |  |
 | 279 | Tips for better prompts | In AMV (found in code) |  |
 | 280 | Getting started guide | In AMV (found in code) |  |
-| 281 | Release notes in Help | To check |  |
+| 281 | Release notes in Help | In AMV (found in code) | What's New |
 
 ## Account details
 
@@ -420,7 +420,7 @@ Keep it current: when a row changes, change it here in the same commit.
 | 282 | Profile picture or initials avatar | In AMV (found in code) |  |
 | 283 | Change name | In AMV (found in code) |  |
 | 284 | Change email (with verification) | Owner | needs a data migration: accounts are keyed by address (PARITY.md) |
-| 285 | Change password | To check |  |
+| 285 | Change password | In AMV (found in code) | change your password and sign out of all devices |
 | 286 | Log out | In AMV (found in code) |  |
 | 287 | Plan shown in the account menu | In AMV (found in code) |  |
 | 288 | Switch between personal and team workspace | In AMV (found in code) |  |
@@ -433,11 +433,11 @@ Keep it current: when a row changes, change it here in the same commit.
 | # | Detail | AMV | Where / why |
 |---|---|---|---|
 | 292 | Limit on images per message stated when exceeded | In AMV (found in code) |  |
-| 293 | Upload progress per file | To check |  |
+| 293 | Upload progress per file | To build |  |
 | 294 | Unsupported file type explained | In AMV (found in code) |  |
 | 295 | Large file size limit stated | In AMV (found in code) |  |
 | 296 | Remove an attachment before sending | In AMV (found in code) |  |
-| 297 | Click a thumbnail to see it full size | In AMV (found in code) |  |
+| 297 | Click a thumbnail to see it full size | Built Dec 8 | the same viewer |
 | 298 | Photos taken with the phone camera | In AMV (found in code) |  |
 | 299 | Files from Google Drive / OneDrive | In AMV (found in code) |  |
 | 300 | Screenshot of the screen shared to the chat | In AMV (found in code) |  |

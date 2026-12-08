@@ -1768,7 +1768,13 @@ step('Page weight is under control', () => {
      (KaTeX itself, ~300KB, is NOT in the page: public/katex). Each runs on
      every chat. The plan page that grew into a full checkout went to
      settings-panes.js instead, which is why this is 2KB and not 3. */
-  const CEILING = 618 * 1024;   // gzipped, which is what actually crosses the network
+  /* 618 -> 619, 2026-12-08, UP, the same round: a picture pasted into the
+     box is attached, your place in a chat is kept with an arrow back to the
+     latest message, and a picture opens full size. 98 bytes over 618 after
+     trimming the viewer's decoration; the remaining candidates were a
+     screen nothing opens but a suite still calls (deleting it is the
+     owner's call) and splitting a 1KB feature into its own file. */
+  const CEILING = 619 * 1024;   // gzipped, which is what actually crosses the network
   if (wire > CEILING)
     throw new Error(`index.html and its code file are ${KB(wire)} gzipped (${KB(buf.length)} raw) - over the ${KB(CEILING)} ceiling. `
       + 'Trim it, or raise the ceiling deliberately and say why.');

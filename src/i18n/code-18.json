@@ -14134,5 +14134,43 @@
   "it": "Impossibile allegarlo. Prova Carica dal dispositivo.",
   "ko": "첨부할 수 없습니다. 대신 기기에서 업로드를 사용해 보세요.",
   "ta": "இணைக்க முடியவில்லை. பதிலாக சாதனத்திலிருந்து பதிவேற்றத்தை முயற்சிக்கவும்."
+ },
+ "Picture": {
+  "es": "Imagen",
+  "zh": "图片",
+  "hi": "चित्र",
+  "ar": "صورة",
+  "pt": "Imagem",
+  "fr": "Image",
+  "de": "Bild",
+  "ja": "画像",
+  "ru": "Изображение",
+  "id": "Gambar",
+  "bn": "ছবি",
+  "ur": "تصویر",
+  "tr": "Resim",
+  "vi": "Hình ảnh",
+  "it": "Immagine",
+  "ko": "사진",
+  "ta": "படம்"
+ },
+ "Attached picture": {
+  "es": "Imagen adjunta",
+  "zh": "附加的图片",
+  "hi": "संलग्न चित्र",
+  "ar": "صورة مرفقة",
+  "pt": "Imagem anexada",
+  "fr": "Image jointe",
+  "de": "Angehängtes Bild",
+  "ja": "添付された画像",
+  "ru": "Прикреплённое изображение",
+  "id": "Gambar terlampir",
+  "bn": "সংযুক্ত ছবি",
+  "ur": "منسلک تصویر",
+  "tr": "Ekli resim",
+  "vi": "Hình ảnh đính kèm",
+  "it": "Immagine allegata",
+  "ko": "첨부된 사진",
+  "ta": "இணைக்கப்பட்ட படம்"
  }
 }

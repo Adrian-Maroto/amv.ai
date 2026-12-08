@@ -9332,7 +9332,7 @@ function _mdShowImg(id){
   if(!/^https?:\/\//i.test(src)) return;
   _MD_IMG_OK.add(src);
   const img = document.createElement('img');
-  img.src = src; img.alt = b.getAttribute('data-alt') || ''; img.className = 'chat-img'; img.loading = 'lazy';
+  img.src = src; img.alt = b.getAttribute('data-alt') || ''; img.className = 'chat-img'; img.loading = 'lazy'; img.tabIndex = 0;
   b.replaceWith(img);
 }
 try{ window._mdShowImg = _mdShowImg; }catch(e){}
@@ -13412,8 +13412,50 @@ function _msgPhotosHTML(m){
   if(!m || !Array.isArray(m.c)) return '';
   const ph = m.c.filter(b => b && b.type === 'image' && b.source && b.source.type === 'base64').map(b => b.source);
   if(!ph.length) return '';
-  return '<div class="msg-ph-row">' + ph.map(src => { const u = _photoUrl(src); return u ? '<img class="msg-ph" src="' + escH(safeMediaSrc(u)) + '" alt="">' : ''; }).join('') + '</div>';
+  return '<div class="msg-ph-row">' + ph.map(src => { const u = _photoUrl(src); return u ? '<img class="msg-ph" src="' + escH(safeMediaSrc(u)) + '" alt="' + escH(T('Attached picture')) + '" tabindex="0">' : ''; }).join('') + '</div>';
 }
+/* A PICTURE OPENS FULL SIZE (Dec 8; the leading assistants open an image in
+   a chat in a viewer). A picture in an answer or one somebody attached is a
+   button-like target: pressing it shows it as large as the screen allows on
+   a dark backdrop; Escape, the close button or a press outside closes it,
+   and the focus goes back to the picture. Only pictures already on the page
+   are shown - nothing new is fetched. */
+let _imgvBack = null;
+function _imgvOpen(img){
+  if(!img || !img.src) return;
+  _imgvClose();
+  _imgvBack = img;
+  const v = document.createElement('div');
+  v.className = 'imgv'; v.id = 'imgv'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true');
+  v.setAttribute('aria-label', T('Picture'));
+  v.innerHTML = '<button type="button" class="imgv-x" aria-label="' + escH(T('Close')) + '"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>';
+  const big = document.createElement('img'); big.className = 'imgv-img'; big.alt = img.alt || ''; big.src = img.src;
+  v.appendChild(big);
+  v.addEventListener('click', (e) => { if(e.target === v || e.target.closest('.imgv-x')) _imgvClose(); });
+  document.body.appendChild(v);
+  try{ v.querySelector('.imgv-x').focus(); }catch(e){}
+}
+function _imgvClose(){
+  const v = document.getElementById('imgv'); if(!v) return;
+  v.remove();
+  const back = _imgvBack; _imgvBack = null;
+  try{ if(back && back.isConnected) back.focus(); }catch(e){}
+}
+try{
+  document.addEventListener('click', (e) => {
+    const img = e.target instanceof Element ? e.target.closest('#cm img.chat-img, #cm img.msg-ph') : null;
+    if(img && !img.closest('a')) _imgvOpen(img);
+  });
+  /* Escape is the viewer's while it is open: taken first and kept, or the
+     page's own Escape (which puts the focus in the message box) runs too. */
+  document.addEventListener('keydown', (e) => {
+    if(e.key === 'Escape' && document.getElementById('imgv')){ e.preventDefault(); e.stopPropagation(); _imgvClose(); }
+  }, true);
+  document.addEventListener('keydown', (e) => {
+    const img = e.target instanceof Element && e.target.matches && e.target.matches('#cm img.chat-img, #cm img.msg-ph') ? e.target : null;
+    if(img && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); _imgvOpen(img); }
+  });
+}catch(e){ console.warn('[AMV] the picture viewer is unavailable', e); }
 function fmtSize(b){ if(b<1024) return b+'B'; if(b<1024*1024) return (b/1024).toFixed(1)+'KB'; return (b/(1024*1024)).toFixed(1)+'MB'; }
 
 
