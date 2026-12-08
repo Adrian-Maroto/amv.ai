@@ -451,7 +451,7 @@ The owner's request (Dec 8): "graph productions, practice tests, flash cards ...
 - **Search match only, not checked** - a word search of the code matched something. That is NOT evidence the feature works, or exists in the form described; each needs a look before it is counted.
 - **To build** / **To check** - as in Part 1.
 
-Counts: Search match only, not checked 253, To build 26, Built Dec 8 20, To check 1 (total 300).
+Counts: Search match only, not checked 251, Built Dec 8 27, To build 21, To check 1 (total 300).
 
 ## Study and learning
 
@@ -494,18 +494,18 @@ Counts: Search match only, not checked 253, To build 26, Built Dec 8 20, To chec
 |---|---|---|---|
 | 331 | Bar chart | Search match only, not checked |  |
 | 332 | Line chart | Search match only, not checked |  |
-| 333 | Pie chart | To build |  |
-| 334 | Donut chart | Search match only, not checked |  |
-| 335 | Area chart | To build |  |
-| 336 | Scatter plot | To build |  |
-| 337 | Horizontal bar chart | Search match only, not checked |  |
+| 333 | Pie chart | Built Dec 8 | a-chart-of-every-kind |
+| 334 | Donut chart | Built Dec 8 | a-chart-of-every-kind |
+| 335 | Area chart | Built Dec 8 | a-chart-of-every-kind |
+| 336 | Scatter plot | Built Dec 8 | a-chart-of-every-kind |
+| 337 | Horizontal bar chart | Built Dec 8 | a-chart-of-every-kind |
 | 338 | Stacked bar chart | Search match only, not checked |  |
 | 339 | Histogram | Search match only, not checked |  |
 | 340 | Several series on one chart with a legend | Search match only, not checked |  |
 | 341 | Chart title and source line | Search match only, not checked |  |
 | 342 | Hover a point to see its value | Search match only, not checked |  |
-| 343 | Download a chart as an image | To build |  |
-| 344 | See the chart's numbers as a table | To build |  |
+| 343 | Download a chart as an image | Built Dec 8 | SVG and PNG under every chart; the SVG file is checked in a-chart-of-every-kind |
+| 344 | See the chart's numbers as a table | Built Dec 8 | a-chart-of-every-kind |
 | 345 | Chart that follows light/dark theme | Search match only, not checked |  |
 | 346 | Flowchart / diagram | To build |  |
 | 347 | Sequence diagram | To build |  |

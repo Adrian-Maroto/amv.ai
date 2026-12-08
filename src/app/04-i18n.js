@@ -222,7 +222,7 @@ const SYS = [
   "  ```chart",
   "  {\"type\": \"bar\", \"title\": \"Sales by quarter\", \"data\": [{\"label\": \"Q1\", \"value\": 120}, {\"label\": \"Q2\", \"value\": 185}], \"source\": \"Company data\"}",
   "  ```",
-  "- The type field is bar or line. Always include a title, and a source when the data has one.",
+  "- The type field is bar, line, area (a trend with its volume), hbar (bars with long labels), pie or donut (parts of a whole - every value 0 or more), or scatter (two measures per item: data is [{\\\"label\\\":\\\"A\\\",\\\"x\\\":3,\\\"y\\\":7}], with xLabel and yLabel). Always include a title, and a source when the data has one.",
   "- Add a short written explanation around the chart. Use charts for growth, comparisons, breakdowns, survey results, and before/after.",
   "",
   "INTERACTIVE UI BLOCKS - render structured info as real components, not plain text. Emit these fenced blocks when they fit:",

@@ -82,6 +82,9 @@ function _guiChoices(spec){
 
 function renderChartSVG(spec){
   const type=(spec.type||'bar').toLowerCase();
+  /* Pie, donut, area, horizontal bar and scatter (Dec 8: "graph productions")
+     are drawn by pieces.js, fetched when one appears; here they are a list. */
+  if(/^(pie|donut|area|hbar|scatter)$/.test(type)) return _guiLazy('chart', spec);
   const all=Array.isArray(spec.data)?spec.data:[];
   /* A point whose value is not a number produces NaN coordinates, and an SVG
      element with NaN geometry simply does not draw. The chart then showed four
@@ -140,7 +143,9 @@ function renderChartSVG(spec){
   svg+='</svg>';
   const note=dropped?'<div class="cht-src">'+dropped+' point'+(dropped===1?'':'s')+
     ' could not be read as a number and '+(dropped===1?'is':'are')+' not shown.</div>':'';
-  return '<div class="cht">'+title+svg+note+(spec.source?'<div class="cht-src">Source: '+escH(spec.source)+'</div>':'')+'</div>';
+  /* A table of the numbers and a download, added by pieces.js (Dec 8). */
+  const tools=_pieceSpec('chart', { type, title: spec.title, source: spec.source, data });
+  return '<div class="cht'+(tools?' gui-lazy" data-kind="charttools" data-spec="'+escH(JSON.stringify(tools)):'')+'">'+title+svg+note+(spec.source?'<div class="cht-src">Source: '+escH(spec.source)+'</div>':'')+'</div>';
 }
 
 /* ============================================================

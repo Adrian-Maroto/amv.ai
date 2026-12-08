@@ -61,6 +61,11 @@
 .qz-miss{margin:var(--sp-3) 0 0;padding-left:1.2em;font-size:var(--t-sm);color:var(--tx)}
 .qz-miss li{margin:0 0 var(--sp-2)}
 .qz-miss span{display:block;color:var(--grn)}
+.gui-lazy.cht{box-sizing:border-box;width:640px;max-width:100%}
+.cht-tools{justify-content:flex-start;margin-top:var(--sp-2)}
+.cht-table{margin-top:var(--sp-2);border-collapse:collapse;font-size:var(--t-sm);font-variant-numeric:tabular-nums}
+.cht-table th,.cht-table td{padding:4px 12px;border-bottom:1px solid var(--bd);text-align:left;color:var(--tx)}
+.cht-table th{color:var(--mu);font-weight:500}
 @media (prefers-reduced-motion:reduce){.pc-bar i{transition:none}}
 @media (forced-colors:active){.qz-opt.right,.qz-opt.wrong{border-width:3px}}
 `;
@@ -223,6 +228,109 @@
     draw(false);
   }
 
+  /* ── Charts: pie, donut, area, horizontal bar, scatter; and a table and a
+     download for every chart (Dec 8: "graph productions"). Built as SVG
+     elements with createElementNS and textContent - labels are model text. ── */
+  const NS = 'http://www.w3.org/2000/svg';
+  const PAL = ['#5784da', '#5bb37f', '#cfa851', '#e06464', '#4fa3b8', '#d97fb0', '#9aa5b1', '#7aa86a'];
+  const sv = (tag, at, text) => { const n = document.createElementNS(NS, tag); for (const k in at) n.setAttribute(k, at[k]); if (at.fill && tag !== 'text') n.style.fill = at.fill; if (text != null) n.textContent = String(text); return n; };
+  const fmt = (v) => { const a = Math.abs(v); return a >= 1e9 ? +(v / 1e9).toFixed(1) + 'B' : a >= 1e6 ? +(v / 1e6).toFixed(1) + 'M' : a >= 1e4 ? +(v / 1e3).toFixed(1) + 'K' : String(+(+v).toFixed(2)); };
+  const AX = { fill: '#8b929a', 'font-size': '11', 'font-family': 'Inter, system-ui, sans-serif' };
+  function chartSVG(spec){
+    const W = 560, H = 300, svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'cht-svg', role: 'img', 'aria-label': spec.title || tr('Chart') });
+    const t = spec.type, d = spec.data;
+    if (t === 'pie' || t === 'donut') {
+      const total = d.reduce((a, x) => a + x.value, 0) || 1, cx = 150, cy = 150, R = 120, r = t === 'donut' ? 68 : 0;
+      let a0 = -Math.PI / 2;
+      d.forEach((x, i) => {
+        const a1 = a0 + 2 * Math.PI * (x.value / total), big = a1 - a0 > Math.PI ? 1 : 0;
+        const p = (rad, a) => [cx + rad * Math.cos(a), cy + rad * Math.sin(a)];
+        const [x0, y0] = p(R, a0), [x1, y1] = p(R, a1 - 1e-6), [x2, y2] = p(r, a1 - 1e-6), [x3, y3] = p(r, a0);
+        const path = r ? `M${x0} ${y0}A${R} ${R} 0 ${big} 1 ${x1} ${y1}L${x2} ${y2}A${r} ${r} 0 ${big} 0 ${x3} ${y3}Z` : `M${cx} ${cy}L${x0} ${y0}A${R} ${R} 0 ${big} 1 ${x1} ${y1}Z`;
+        const sl = sv('path', { d: path, fill: PAL[i % PAL.length], stroke: '#15171a', 'stroke-width': '1.5' });
+        sl.append(sv('title', {}, x.label + ': ' + x.value + ' (' + Math.round(100 * x.value / total) + '%)'));
+        svg.append(sl); a0 = a1;
+      });
+      if (r) svg.append(sv('text', { x: cx, y: cy + 6, 'text-anchor': 'middle', fill: '#e6e8eb', 'font-size': '20', 'font-weight': '600', 'font-family': 'Inter, system-ui, sans-serif' }, fmt(total)));
+      d.slice(0, 12).forEach((x, i) => {
+        const y = 40 + i * 20;
+        svg.append(sv('rect', { x: 310, y: y - 9, width: 10, height: 10, rx: 2, fill: PAL[i % PAL.length] }));
+        svg.append(sv('text', Object.assign({ x: 328, y }, AX, { fill: '#c9ced4' }), String(x.label).slice(0, 26) + '  ' + Math.round(100 * x.value / total) + '%'));
+      });
+      if (d.length > 12) svg.append(sv('text', Object.assign({ x: 328, y: 40 + 12 * 20 }, AX), fill('+{0} more', d.length - 12)));
+      return svg;
+    }
+    const pL = 50, pR = 16, pT = 16, pB = 46, iw = W - pL - pR, ih = H - pT - pB;
+    if (t === 'hbar') {
+      const pLh = 140, iwh = W - pLh - pR - 40, max = Math.max(...d.map(x => x.value), 0), min = Math.min(...d.map(x => x.value), 0), range = (max - min) || 1;
+      const n = d.length, bh = Math.min(28, Math.max(4, (H - pT - 10) / n - 6)), zx = pLh + iwh * (-min / range);
+      d.forEach((x, i) => {
+        const y = pT + i * ((H - pT - 10) / n), w = iwh * Math.abs(x.value) / range, xx = x.value >= 0 ? zx : zx - w;
+        svg.append(sv('text', Object.assign({ x: pLh - 8, y: y + bh / 2 + 4, 'text-anchor': 'end' }, AX), String(x.label).slice(0, 22)));
+        const b = sv('rect', { x: xx, y, width: Math.max(w, 1), height: bh, rx: 3, fill: PAL[0] }); b.append(sv('title', {}, x.label + ': ' + x.value)); svg.append(b);
+        svg.append(sv('text', Object.assign({ x: xx + Math.max(w, 1) + 6, y: y + bh / 2 + 4 }, AX, { fill: '#c9ced4' }), fmt(x.value)));
+      });
+      return svg;
+    }
+    /* Axis ends and steps rounded to 1, 2 or 5 times a power of ten, as
+       charts people read do - not 81.25 and 2.75. */
+    const nice = (lo, hi) => { if (lo === hi) { lo -= 1; hi += 1; } const raw = (hi - lo) / 4, p = Math.pow(10, Math.floor(Math.log10(raw))), st = [1, 2, 5, 10].map(m => m * p).find(v => v >= raw); return [Math.floor(lo / st) * st, Math.ceil(hi / st) * st, st]; };
+    const xs = t === 'scatter' ? d.map(x => x.x) : d.map((x, i) => i), ys = d.map(x => t === 'scatter' ? x.y : x.value);
+    const [ymin, ymax, ystep] = nice(Math.min(...ys, t === 'area' ? 0 : Infinity), Math.max(...ys, t === 'area' ? 0 : -Infinity)), yr = (ymax - ymin) || 1;
+    const [xmin, xmax, xstep] = t === 'scatter' ? nice(Math.min(...xs), Math.max(...xs)) : [0, Math.max(1, d.length - 1), 1], xr = (xmax - xmin) || 1;
+    const ticks = (lo, hi, st) => { const out = []; for (let v = lo; v <= hi + st / 2 && out.length < 12; v += st) out.push(+v.toFixed(10)); return out; };
+    const X = (v) => pL + iw * ((v - xmin) / xr), Y = (v) => pT + ih * (1 - (v - ymin) / yr);
+    for (const v of ticks(ymin, ymax, ystep)) {
+      const yy = Y(v);
+      svg.append(sv('line', { x1: pL, y1: yy, x2: W - pR, y2: yy, stroke: 'rgba(139,146,154,.18)' }));
+      svg.append(sv('text', Object.assign({ x: pL - 8, y: yy + 4, 'text-anchor': 'end' }, AX), fmt(v)));
+    }
+    if (t === 'area') {
+      const pts = d.map((x, i) => [X(i), Y(x.value)]);
+      svg.append(sv('path', { d: 'M' + pts.map(p => p.join(' ')).join('L') + `L${pts[pts.length - 1][0]} ${Y(Math.max(ymin, 0))}L${pts[0][0]} ${Y(Math.max(ymin, 0))}Z`, fill: PAL[0], 'fill-opacity': '.22' }));
+      svg.append(sv('path', { d: 'M' + pts.map(p => p.join(' ')).join('L'), fill: 'none', stroke: PAL[0], 'stroke-width': '2.5' }));
+      const every = Math.ceil(d.length / 10);
+      d.forEach((x, i) => { const c = sv('circle', { cx: pts[i][0], cy: pts[i][1], r: 3, fill: PAL[0] }); c.append(sv('title', {}, x.label + ': ' + x.value)); svg.append(c);
+        if (i % every === 0) svg.append(sv('text', Object.assign({ x: pts[i][0], y: H - pB + 18, 'text-anchor': 'middle' }, AX), String(x.label).slice(0, 12))); });
+    } else {
+      for (const v of ticks(xmin, xmax, xstep)) svg.append(sv('text', Object.assign({ x: X(v), y: H - pB + 18, 'text-anchor': 'middle' }, AX), fmt(v)));
+      d.forEach((x) => { const c = sv('circle', { cx: X(x.x), cy: Y(x.y), r: 4.5, fill: PAL[0], 'fill-opacity': '.8' }); c.append(sv('title', {}, (x.label ? x.label + ': ' : '') + x.x + ', ' + x.y)); svg.append(c); });
+      if (spec.xLabel) svg.append(sv('text', Object.assign({ x: pL + iw / 2, y: H - 8, 'text-anchor': 'middle' }, AX), spec.xLabel));
+      if (spec.yLabel) svg.append(sv('text', Object.assign({ x: 12, y: pT + ih / 2, 'text-anchor': 'middle', transform: `rotate(-90 12 ${pT + ih / 2})` }, AX), spec.yLabel));
+    }
+    return svg;
+  }
+  /* Under every chart: its numbers as a table, and a download as SVG or PNG. */
+  function chartTools(root, spec, svg){
+    const row = el('div', 'pc-row cht-tools');
+    const tbtn = btn('pc-b', tr('Show the numbers')), svgB = btn('pc-b', tr('Download SVG')), pngB = btn('pc-b', tr('Download PNG'));
+    row.append(tbtn, svgB, pngB);
+    const tbl = el('table', 'cht-table'); tbl.hidden = true;
+    const head = el('tr'); (spec.type === 'scatter' ? [tr('Label'), spec.xLabel || 'x', spec.yLabel || 'y'] : [tr('Label'), tr('Value')]).forEach(h => head.append(el('th', '', h)));
+    tbl.append(head);
+    spec.data.forEach(x => { const r = el('tr'); (spec.type === 'scatter' ? [x.label, x.x, x.y] : [x.label, x.value]).forEach(v => r.append(el('td', '', v))); tbl.append(r); });
+    tbtn.onclick = () => { tbl.hidden = !tbl.hidden; tbtn.textContent = tbl.hidden ? tr('Show the numbers') : tr('Hide the numbers'); };
+    const name = (String(spec.title || 'chart').replace(/[^\p{L}\p{N} _-]+/gu, '').trim().slice(0, 60) || 'chart');
+    const serial = () => { const c = svg.cloneNode(true); c.setAttribute('xmlns', NS); c.setAttribute('width', '1120'); c.setAttribute('height', '600'); return new XMLSerializer().serializeToString(c); };
+    const save = (blob, ext) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name + '.' + ext; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+    svgB.onclick = () => save(new Blob([serial()], { type: 'image/svg+xml' }), 'svg');
+    pngB.onclick = () => {
+      const img = new Image();
+      img.onload = () => { const c = document.createElement('canvas'); c.width = 1120; c.height = 600; const x = c.getContext('2d'); x.fillStyle = '#15171a'; x.fillRect(0, 0, 1120, 600); x.drawImage(img, 0, 0, 1120, 600); c.toBlob(b => b && save(b, 'png'), 'image/png'); };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(serial());
+    };
+    root.append(row, tbl);
+  }
+  function chart(root, spec){
+    root.textContent = '';
+    root.className = 'gui-lazy cht';
+    if (spec.title) root.append(el('div', 'cht-title', spec.title));
+    const svg = chartSVG(spec); root.append(svg);
+    if (spec.dropped) root.append(el('div', 'cht-src', fill('{0} points could not be read as a number and are not shown.', spec.dropped)));
+    if (spec.source) root.append(el('div', 'cht-src', tr('Source:') + ' ' + spec.source));
+    chartTools(root, spec, svg);
+  }
+
   window._piecesHydrate = function(node){
     if (!node || node.dataset.done) return;
     css();
@@ -231,6 +339,8 @@
     const key = keyOf(node.dataset.kind + raw);
     if (node.dataset.kind === 'flashcards') flashcards(node, spec, key);
     else if (node.dataset.kind === 'quiz') quiz(node, spec, key);
+    else if (node.dataset.kind === 'chart') chart(node, spec);
+    else if (node.dataset.kind === 'charttools') { const svg = node.querySelector('svg'); if (svg) chartTools(node, spec, svg); }
     else return;
     node.dataset.done = '1';
   };

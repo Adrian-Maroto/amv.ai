@@ -8356,7 +8356,7 @@ const SYS = [
   "  ```chart",
   "  {\"type\": \"bar\", \"title\": \"Sales by quarter\", \"data\": [{\"label\": \"Q1\", \"value\": 120}, {\"label\": \"Q2\", \"value\": 185}], \"source\": \"Company data\"}",
   "  ```",
-  "- The type field is bar or line. Always include a title, and a source when the data has one.",
+  "- The type field is bar, line, area (a trend with its volume), hbar (bars with long labels), pie or donut (parts of a whole - every value 0 or more), or scatter (two measures per item: data is [{\\\"label\\\":\\\"A\\\",\\\"x\\\":3,\\\"y\\\":7}], with xLabel and yLabel). Always include a title, and a source when the data has one.",
   "- Add a short written explanation around the chart. Use charts for growth, comparisons, breakdowns, survey results, and before/after.",
   "",
   "INTERACTIVE UI BLOCKS - render structured info as real components, not plain text. Emit these fenced blocks when they fit:",
@@ -8979,6 +8979,9 @@ function _guiChoices(spec){
 
 function renderChartSVG(spec){
   const type=(spec.type||'bar').toLowerCase();
+  /* Pie, donut, area, horizontal bar and scatter (Dec 8: "graph productions")
+     are drawn by pieces.js, fetched when one appears; here they are a list. */
+  if(/^(pie|donut|area|hbar|scatter)$/.test(type)) return _guiLazy('chart', spec);
   const all=Array.isArray(spec.data)?spec.data:[];
   /* A point whose value is not a number produces NaN coordinates, and an SVG
      element with NaN geometry simply does not draw. The chart then showed four
@@ -9037,7 +9040,9 @@ function renderChartSVG(spec){
   svg+='</svg>';
   const note=dropped?'<div class="cht-src">'+dropped+' point'+(dropped===1?'':'s')+
     ' could not be read as a number and '+(dropped===1?'is':'are')+' not shown.</div>':'';
-  return '<div class="cht">'+title+svg+note+(spec.source?'<div class="cht-src">Source: '+escH(spec.source)+'</div>':'')+'</div>';
+  /* A table of the numbers and a download, added by pieces.js (Dec 8). */
+  const tools=_pieceSpec('chart', { type, title: spec.title, source: spec.source, data });
+  return '<div class="cht'+(tools?' gui-lazy" data-kind="charttools" data-spec="'+escH(JSON.stringify(tools)):'')+'">'+title+svg+note+(spec.source?'<div class="cht-src">Source: '+escH(spec.source)+'</div>':'')+'</div>';
 }
 
 /* ============================================================
@@ -16000,6 +16005,17 @@ function _pieceSpec(kind, s){
       .filter(c => c && c.front && c.back);
     return cards.length ? { title, cards } : null;
   }
+  if(kind === 'chart'){
+    /* A point that is not a number is left out and counted, as the bar chart
+       does - never drawn as a zero it is not. */
+    const num = (v) => (v === null || v === undefined || v === '' || typeof v === 'boolean' || !isFinite(+v)) ? null : +v;
+    const type = String(s.type || 'bar').toLowerCase();
+    const raw = (Array.isArray(s.data) ? s.data : []).slice(0, 200);
+    const data = raw.map(d => d && (type === 'scatter'
+      ? (num(d.x) !== null && num(d.y) !== null ? { label: _PC_STR(d.label, 60), x: num(d.x), y: num(d.y) } : null)
+      : (num(d.value) !== null && (type === 'pie' || type === 'donut' ? num(d.value) >= 0 : true) ? { label: _PC_STR(d.label, 60), value: num(d.value) } : null))).filter(Boolean);
+    return data.length ? { type, title, source: _PC_STR(s.source, 200), xLabel: _PC_STR(s.xLabel, 40), yLabel: _PC_STR(s.yLabel, 40), data, dropped: raw.length - data.length } : null;
+  }
   const qs = (Array.isArray(s.questions) ? s.questions : []).slice(0, 60).map(q => {
     if(!q) return null;
     const choices = (Array.isArray(q.choices) ? q.choices : []).slice(0, 6).map(c => _PC_STR(c, 400)).filter(Boolean);
@@ -16013,6 +16029,10 @@ function _pieceSpec(kind, s){
 function _guiLazy(kind, s){
   const spec = _pieceSpec(kind, s); if(!spec) return null;
   /* Lines, not a list: md's own list pass would wrap list items again. */
+  if(kind === 'chart') return '<div class="gui-lazy" data-kind="chart" data-spec="' + escH(JSON.stringify(spec)) + '">'
+    + (spec.title ? '<b>' + escH(spec.title) + '</b><br>' : '')
+    + spec.data.map(d => escH(spec.type === 'scatter' ? (d.label ? d.label + ': ' : '') + d.x + ', ' + d.y : d.label + ': ' + d.value)).join('<br>')
+    + (spec.source ? '<br>' + escH(T('Source:')) + ' ' + escH(spec.source) : '') + '</div>';
   const list = kind === 'flashcards'
     ? spec.cards.map((c, i) => (i + 1) + '. ' + escH(c.front) + ' - ' + escH(c.back)).join('<br>')
     : spec.questions.map((q, i) => (i + 1) + '. ' + escH(q.q) + '<br>' + q.choices.map((c, k) => escH(String.fromCharCode(65 + k) + '. ' + c)).join('<br>')).join('<br><br>');
