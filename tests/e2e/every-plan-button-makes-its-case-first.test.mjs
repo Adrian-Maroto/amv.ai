@@ -26,7 +26,7 @@ const { page, errors } = app;
 section('Every paid card offers the plan, not the card form');
 {
   const btns = await page.evaluate(async () => {
-    _setPlan('free'); setTab('plans');
+    await _lazyLoad('settings-panes.js', () => typeof window._renderSetPaneInner === 'function'); _setPlan('free'); setTab('plans');
     await new Promise(r => setTimeout(r, 400));
     return [...document.querySelectorAll('#vc .pl2-card .pl2-cta')]
       .filter(b => b.dataset.darg)
@@ -61,7 +61,7 @@ section('The page it opens argues the whole case');
     const vc = document.getElementById('vc');
     return {
       tab: S.tab,
-      name: (vc.querySelector('.upg-t') || {}).textContent,
+      name: (vc.querySelector('.upg2-sum-t') || {}).textContent,
       onNow: ((vc.querySelector('.upg-pick.now') || {}).textContent || ''),
       own: [...vc.querySelectorAll('.upg-feats .plnfl li')].map(e => e.textContent.trim()),
       groups: [...vc.querySelectorAll('.upg-inh-h')].map(e => e.textContent.trim()),
@@ -144,7 +144,7 @@ section('The out-of-allowance nudge opens the plan it names');
     await new Promise(x => setTimeout(x, 450));
     const vc = document.getElementById('vc');
     return { named, plan, tab: S.tab,
-             opened: (vc.querySelector('.upg-t') || {}).textContent };
+             opened: (vc.querySelector('.upg2-sum-t') || {}).textContent };
   });
   ok(!r.missing, 'the nudge has its button', r);
   ok(r.plan === 'pro', 'wired to the next rung up from Free', r);

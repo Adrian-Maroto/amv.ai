@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="amv-build" content="886fc6a8f1549c11">
+<meta name="amv-build" content="277bcb4183a9f772">
 <!-- shell note 1: THE BACKEND THIS COPY OF THE APP TALKS TO - docs/THE-PAGE-SHELL.md -->
 <meta name="amv-api-base" content="https://amv.homes/api"><!-- BUILD:APIBASE -->
 <!-- shell note 2: SECURITY HEADERS - docs/THE-PAGE-SHELL.md -->
@@ -1298,13 +1298,7 @@ font-size:var(--t-base)!important;color:var(--mu)!important;
 .feat-elite{border-color:var(--grn-txt)!important}
 .upg-ov{position:fixed;inset:0;z-index:9700;background:rgba(8,8,10,.82);display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
 .upg-modal{position:relative;width:min(860px,96vw);background:var(--s1);border:1px solid var(--hair-strong);border-radius:var(--r-3xl);padding:30px;box-shadow:0 30px 80px -20px rgba(0,0,0,.75)}
-.upg-head{text-align:center;max-width:480px;margin:0 auto 24px}
-.upg-head h2{font-family:var(--fdisplay);font-weight:500;font-size:var(--t-2xl);letter-spacing:-.5px;margin:0 0 8px}
-.upg-head p{font-size:var(--t-base);color:var(--mu);line-height:1.6;margin:0}
 @media(max-width:640px){.upg-modal{padding:22px}}
-.upg-price{font-size:var(--t-2xl);font-weight:750;letter-spacing:-1px;margin:4px 0 2px}
-.upg-price small{font-size:var(--t-sm);font-weight:500;color:var(--mu)}
-.upg-go{width:100%;justify-content:center}
 .cp-modal{position:relative;width:min(520px,96vw);max-height:92vh;overflow-y:auto;background:var(--s1);border:1px solid var(--hair-strong);border-radius:var(--r-3xl);padding:30px;box-shadow:0 30px 80px -20px rgba(0,0,0,.75)}
 .cp-head{text-align:center;margin-bottom:22px}
 .cp-head h2{font-family:var(--fdisplay);font-weight:500;font-size:var(--t-2xl);letter-spacing:-.5px;margin:6px 0 8px}
@@ -7769,7 +7763,6 @@ padding:var(--sp-2) 0; margin-bottom:var(--sp-6);
 }
 .upg-back:hover{ color:var(--tx); }
 .upg-back:focus-visible{ outline:2px solid var(--accent); outline-offset:3px; border-radius:var(--r-sm); }
-.upg-head{ text-align:center; }
 .upg-t{
 margin:var(--sp-3) 0 0;
 font-family:var(--fdisplay);
@@ -7782,14 +7775,6 @@ line-height:1.05;
 margin:var(--sp-3) auto 0; max-width:46ch;
 font-size:var(--t-lg); line-height:1.5; color:var(--tx);
 }
-.upg-price{
-margin-top:var(--sp-6);
-font-family:var(--fdisplay);
-font-size:var(--t-hero, 56px);
-font-weight:660; letter-spacing:-2px; line-height:1;
-}
-.upg-cur{ font-size:.5em; vertical-align:super; margin-right:2px; color:var(--mu); }
-.upg-per{ font-family:var(--fn); font-size:var(--t-md); font-weight:500; color:var(--mu); letter-spacing:0; }
 .upg-feats{ margin-top:var(--sp-7); }
 .upg-feats .plnfl{ list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:var(--sp-3); }
 .upg-feats .plnfl li{
@@ -7815,21 +7800,15 @@ display:flex; flex-direction:column; gap:2px;
 }
 .upg-fig b{ font-family:var(--fdisplay); font-size:var(--t-2xl); font-weight:640; letter-spacing:-.5px; }
 .upg-fig span{ font-size:var(--t-sm); color:var(--tx); line-height:1.4; }
-.upg-go{ margin-top:var(--sp-7); text-align:center; }
 .upg-cta{
 width:100%; max-width:420px;
 padding:var(--sp-4) var(--sp-5);
 font-size:var(--t-lg); font-weight:600;
 border-radius:var(--r-lg);
 }
-.upg-reassure{
-margin:var(--sp-4) auto 0; max-width:52ch;
-font-size:var(--t-sm); line-height:1.6; color:var(--mu);
-}
 @media(max-width:560px){
 .upg{ padding:var(--sp-4) var(--sp-4) var(--sp-7); }
 .upg-t{ font-size:var(--t-2xl); }
-.upg-price{ font-size:var(--t-3xl); }
 .upg-cta{ max-width:none; }
 }
 .admu-ob{ max-width:420px; }
@@ -7974,40 +7953,9 @@ padding:var(--sp-1); border-radius:var(--r-sm);
 .dvq-now, .dvq-x{ min-height:44px; min-width:44px;
 display:inline-flex; align-items:center; justify-content:center; }
 }
-.upg-cycle{
-display:flex; flex-wrap:wrap; justify-content:center; align-items:center;
-gap:var(--sp-1);
-margin:var(--sp-4) auto 0;
-padding:var(--sp-1);
-width:fit-content; max-width:100%;
-background:var(--s2); border:1px solid var(--bd);
-border-radius:var(--r-pill);
-}
-.upg-cyc{
-appearance:none; -webkit-appearance:none;
-font:inherit; font-size:var(--t-sm); font-weight:600;
-color:var(--mu); background:none; border:0; cursor:pointer;
-padding:var(--sp-2) var(--sp-5);
-border-radius:var(--r-pill);
-transition:background var(--ease-soft, .18s ease), color var(--ease-soft, .18s ease);
-}
-.upg-cyc:hover{ color:var(--tx); }
-.upg-cyc.on{
-color:var(--tx); background:var(--s4);
-box-shadow:var(--sh-sm);
-}
-.upg-cyc:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
-.upg-cyc-n{
-flex:1 0 100%;
-text-align:center;
-font-size:var(--t-xs); color:var(--mu);
-padding:var(--sp-1) var(--sp-3) var(--sp-2);
-}
 @media(hover:none){
-.upg-cyc{ min-height:44px; display:inline-flex; align-items:center; }
 }
 @media(prefers-reduced-motion:reduce){
-.upg-cyc{ transition:none; }
 }
 .bill-ar{
 margin-top:var(--sp-5);
@@ -8244,7 +8192,6 @@ font-size:var(--t-3xs); font-weight:700; letter-spacing:.04em; text-transform:up
 color:var(--mu); margin-top:2px;
 }
 .upg-pick.now .upg-pick-tag{ color:var(--accent-txt); }
-.upg-go{ text-align:center; }
 .upg-cta{ min-width:min(320px,100%); margin-inline:auto; }
 @media (max-width:640px){
 .upg-ladder{ grid-template-columns:repeat(2,minmax(0,1fr)); }
@@ -8484,8 +8431,7 @@ font-size:var(--t-md); font-weight:600; color:var(--tx);
 .set-conn-go{ margin-top:var(--sp-4); }
 .set-empty{ color:var(--mu); font-size:var(--t-base); margin:var(--sp-3) 0; }
 .upg{ margin-left:auto!important; margin-right:auto!important; text-align:center; }
-.upg .upg-head, .upg .upg-go, .upg .upg-figs, .upg .upg-cycle, .upg .upg-ladder{ justify-content:center; margin-left:auto; margin-right:auto; }
-.upg .upg-price{ justify-content:center; }
+.upg .upg-figs,.upg .upg-ladder{ justify-content:center; margin-left:auto; margin-right:auto; }
 .upg .upg-feats{ display:flex; justify-content:center; }
 .upg .upg-feats > *{ text-align:left; }
 .upg .upg-back{ margin-right:auto; }
@@ -10257,18 +10203,13 @@ padding:var(--sp-4) 0!important;margin:0!important}
 .upg .upg-pick-p i{font-size:inherit!important}
 .upg .upg-pick-tag{margin:0!important;text-transform:none!important;letter-spacing:0!important;font-size:var(--t-xs)!important;font-weight:600!important;color:var(--accent-txt,var(--accent))!important}
 .upg .upg-sum{padding:var(--sp-6) var(--sp-5);background:var(--s1);border:1px solid var(--bd);border-radius:var(--r-xl)}
-.upg .upg-head{margin:0 auto!important;max-width:none!important}
 .upg .upg-t{margin:0!important;font-size:var(--t-2xl)!important;line-height:1.15}
 .upg .upg-anchor{margin:var(--sp-2) auto 0!important;max-width:40ch;font-size:var(--t-md)!important;color:var(--mu)!important}
-.upg .upg-price{display:flex;align-items:baseline;justify-content:center;gap:2px;margin:var(--sp-5) 0 0!important;font-size:var(--t-hero,56px)}
-.upg .upg-cur{align-self:flex-start;margin-top:.2em}
-.upg .upg-go{margin:var(--sp-5) 0 0!important;display:flex;flex-direction:column;align-items:center}
 .upg .upg-cta{width:100%!important;max-width:none!important;min-width:0!important;min-height:48px}
 .upg .upg-cta[disabled]{opacity:.7;cursor:progress}
 .upg .upg-note{display:none;margin:var(--sp-3) 0 0;padding:var(--sp-3) var(--sp-4);width:100%;border-radius:var(--r-md);background:var(--s2);border:1px solid var(--bd);font-size:var(--t-sm);line-height:1.5;color:var(--tx);text-align:start}
 .upg .upg-note.on{display:block}
 .upg .upg-note.err{border-color:color-mix(in srgb,var(--gold) 45%,var(--bd))}
-.upg .upg-reassure{margin:var(--sp-3) auto 0!important;max-width:44ch!important;font-size:var(--t-xs)!important;line-height:1.55}
 .upg .upg-other{margin-top:var(--sp-2);min-height:44px;padding:0 var(--sp-3);background:none;border:0;cursor:pointer;font:inherit;font-size:var(--t-sm);font-weight:600;color:var(--accent-txt,var(--accent))}
 .upg .upg-other:hover{text-decoration:underline}
 .upg .upg-other:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-sm)}
@@ -10282,7 +10223,6 @@ padding:var(--sp-4) 0!important;margin:0!important}
 @media (max-width:560px){
 .upg{padding:var(--sp-3) var(--sp-4) var(--sp-7)!important}
 .upg .upg-sum{padding:var(--sp-5) var(--sp-4)}
-.upg .upg-price{font-size:var(--t-3xl)!important}
 .upg .upg-pick-n{font-size:var(--t-xs)!important}
 .upg .upg-feats{padding:var(--sp-4)}
 }
@@ -10932,6 +10872,47 @@ button.dna-pal-card[aria-pressed="true"]{border-color:var(--accent)!important;bo
 .crew-run-f{display:flex;flex-wrap:wrap;gap:var(--sp-2);justify-content:flex-end;margin-top:var(--sp-3)}
 .ans-hl{background:color-mix(in srgb,var(--gold) 26%,transparent);color:var(--tx);border-bottom:2px solid var(--gold);padding:0 .12em;border-radius:var(--r-xs)}
 @media (forced-colors:active){.ans-hl{background:Mark;color:MarkText;border-bottom-color:MarkText}}
+.upg.upg2{max-width:1040px!important;text-align:left;padding-top:var(--sp-4)!important;display:flex;flex-direction:column}
+.upg.upg2 .upg-back{align-self:flex-start!important;margin:0 0 var(--sp-3)!important;padding:0 var(--sp-2)!important}
+.upg2-title{font-family:var(--fdisplay);font-size:var(--t-2xl);font-weight:600;letter-spacing:-.01em;margin:0 0 var(--sp-5);color:var(--tx)}
+.upg2-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp-6);align-items:start}
+@media (min-width:900px){.upg2-grid{grid-template-columns:minmax(0,1fr) 380px;gap:var(--sp-7)}.upg2-side{position:sticky;top:calc(var(--nav-h,56px) + var(--sp-4))}}
+.upg2 .upg-ladder{margin:0 0 var(--sp-3)!important}
+.upg.upg2 .upg-anchor{margin:0 0 var(--sp-5)!important;max-width:none;text-align:left}
+.upg2-h{font-size:var(--t-md);font-weight:600;margin:0 0 var(--sp-3);color:var(--tx)}
+.upg2-cycles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--sp-3);margin:0 0 var(--sp-6)}
+.upg2-cyc{display:flex;align-items:flex-start;gap:var(--sp-3);width:100%;padding:var(--sp-4);background:var(--s1);border:1px solid var(--bd);border-radius:var(--r-lg);color:var(--tx);font:inherit;text-align:left;cursor:pointer;transition:border-color .15s var(--ease),background-color .15s var(--ease)}
+.upg2-cyc:hover{border-color:var(--bdl)}
+.upg2-cyc.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--s1));box-shadow:0 0 0 1px var(--accent) inset}
+.upg2-cyc:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.upg2-dot{flex:0 0 auto;width:18px;height:18px;margin-top:1px;border-radius:50%;border:2px solid var(--bdl);background:var(--bg)}
+.upg2-cyc.on .upg2-dot{border-color:var(--accent);background:radial-gradient(circle,var(--accent) 0 4px,var(--bg) 4.5px)}
+.upg2-cyc-b{display:flex;flex-direction:column;gap:2px;min-width:0}
+.upg2-cyc-t{font-weight:600;font-size:var(--t-md)}
+.upg2-cyc-p{font-size:var(--t-md);color:var(--tx)}
+.upg2-cyc-s{font-size:var(--t-sm);color:var(--mu)}
+.upg2-main{min-width:0}
+.upg2 .upg-figs{margin:0 0 var(--sp-6)}
+.upg2 .upg-feats,.upg2 .upg-inh{text-align:left}
+.upg2-sum{padding:var(--sp-6) var(--sp-5)!important;background:var(--s1);border:1px solid var(--bd);border-radius:var(--r-xl);text-align:left}
+.upg2-sum-t{font-family:var(--fdisplay);font-size:var(--t-xl);font-weight:600;margin:0 0 var(--sp-4);color:var(--tx)}
+.upg2-rows{margin:0 0 var(--sp-4);display:flex;flex-direction:column;gap:var(--sp-2)}
+.upg2-row{display:flex;justify-content:space-between;align-items:baseline;gap:var(--sp-3);font-size:var(--t-base)}
+.upg2-row dt{color:var(--mu);margin:0}
+.upg2-row dd{margin:0;color:var(--tx);font-variant-numeric:tabular-nums;text-align:right}
+.upg2-total{padding-top:var(--sp-3);margin-top:var(--sp-1);border-top:1px solid var(--bd);font-size:var(--t-md)}
+.upg2-total dt,.upg2-total dd{color:var(--tx);font-weight:600}
+.upg2-renew{display:flex;gap:var(--sp-2);align-items:flex-start;margin:0 0 var(--sp-4);padding:var(--sp-3);border:1px solid var(--bd);border-radius:var(--r-md);font-size:var(--t-sm);color:var(--tx);line-height:1.5}
+.upg2-renew svg{flex:0 0 auto;margin-top:2px;color:var(--mu)}
+.upg2-agree{display:flex;gap:var(--sp-2);align-items:flex-start;margin:0 0 var(--sp-4);font-size:var(--t-sm);color:var(--mu);line-height:1.5;cursor:pointer}
+.upg2-agree input{flex:0 0 auto;width:18px!important;height:18px;margin:2px 0 0;padding:0!important;accent-color:var(--accent);cursor:pointer}
+.upg2-terms{margin:calc(var(--sp-2) * -1) 0 var(--sp-4) 26px;font-size:var(--t-sm)}
+.upg2-cta{width:100%;min-height:44px}
+.upg2-cta[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
+.upg2 .upg-note{text-align:left}
+.upg2-secure{display:flex;gap:6px;align-items:center;justify-content:center;margin:var(--sp-3) 0 var(--sp-2);font-size:var(--t-xs);color:var(--mu);text-align:center}
+.upg2 .upg-other{display:block;margin:0 auto}
+@media (prefers-reduced-motion:reduce){.upg2-cyc{transition:none}}
 </style>
 <!-- BUILD:CSS:END -->
 <script>
@@ -11195,7 +11176,7 @@ button.dna-pal-card[aria-pressed="true"]{border-color:var(--accent)!important;bo
 <div id="ovr"></div>
 
 <!-- BUILD:JS:START -->
-<script src="/app.5a084935fc03.js" defer integrity="sha384-OFCQC02m8QvWc3KYBtvntK6kZP65mXdiiQApRiBfnRMXnsS1iQH+vAFghD0zdwMu" data-amv-app></script>
+<script src="/app.1bd841dd71e1.js" defer integrity="sha384-p5ZvseDJ+X8dAaGPelm8YELi47h6CSPCxPmdbmwHL0DnIruPN9ho9WgSE0gApDDi" data-amv-app></script>
 <script>(function(){try{var f=document.getElementById('amv-fonts');if(f&&f.media!=='all'){if(f.sheet){f.media='all';}else{f.addEventListener('load',function(){f.media='all';},{once:true});}}}catch(e){}})();(function(){var s=document.querySelector('script[data-amv-app]');if(!s)return;s.addEventListener('error',function(){try{if(document.getElementById('amv-load-failed'))return;var W={"es":["AMV no pudo terminar de cargarse. Revisa tu conexión y vuelve a cargar.","Volver a cargar"],"zh":["AMV 未能完成加载。请检查网络连接，然后重新加载。","重新加载"],"hi":["AMV पूरी तरह लोड नहीं हो सका। अपना कनेक्शन जाँचें, फिर दोबारा लोड करें।","दोबारा लोड करें"],"ar":["تعذّر إكمال تحميل AMV. تحقّق من اتصالك، ثم أعد التحميل.","إعادة التحميل"],"pt":["O AMV não conseguiu terminar de carregar. Verifique sua conexão e recarregue.","Recarregar"],"fr":["AMV n’a pas pu finir de se charger. Vérifiez votre connexion, puis rechargez.","Recharger"],"de":["AMV konnte nicht vollständig geladen werden. Prüfen Sie Ihre Verbindung und laden Sie neu.","Neu laden"],"ja":["AMV を最後まで読み込めませんでした。接続を確認してから再読み込みしてください。","再読み込み"],"ru":["AMV не удалось загрузить до конца. Проверьте подключение и перезагрузите страницу.","Перезагрузить"],"id":["AMV tidak dapat selesai dimuat. Periksa koneksi Anda, lalu muat ulang.","Muat ulang"],"bn":["AMV পুরোপুরি লোড হতে পারেনি। আপনার সংযোগ দেখে নিন, তারপর আবার লোড করুন।","আবার লোড করুন"],"ur":["AMV مکمل لوڈ نہیں ہو سکا۔ اپنا کنکشن چیک کریں، پھر دوبارہ لوڈ کریں۔","دوبارہ لوڈ کریں"],"tr":["AMV yüklenmeyi tamamlayamadı. Bağlantınızı kontrol edin, ardından yeniden yükleyin.","Yeniden yükle"],"vi":["AMV không thể tải xong. Hãy kiểm tra kết nối rồi tải lại.","Tải lại"],"it":["AMV non è riuscito a completare il caricamento. Controlla la connessione, poi ricarica.","Ricarica"],"ko":["AMV를 끝까지 불러오지 못했습니다. 연결을 확인한 다음 새로고침하세요.","새로고침"],"ta":["AMV முழுமையாக ஏற்றப்படவில்லை. உங்கள் இணைப்பைச் சரிபார்த்து, மீண்டும் ஏற்றவும்.","மீண்டும் ஏற்று"]},l='';try{l=localStorage.getItem('amv_lang')||'';}catch(e){}if(!W[l])l=String(navigator.language||'').toLowerCase().split('-')[0];var w=W[l]||["AMV could not finish loading. Check your connection, then reload.",'Reload'];var d=document.createElement('div');d.id='amv-load-failed';d.setAttribute('role','alert');d.dir='auto';if(W[l])d.lang=l;d.style.cssText='position:fixed;left:16px;right:16px;bottom:16px;z-index:2147483647;padding:14px 16px;border-radius:12px;background:#1c2128;color:#f2f1ee;font:15px/1.4 system-ui,sans-serif;display:flex;gap:12px;align-items:center;justify-content:space-between;box-shadow:0 8px 30px rgba(0,0,0,.35)';var t=document.createElement('span');t.textContent=w[0];var b=document.createElement('button');b.type='button';b.textContent=w[1];b.style.cssText='flex:none;min-height:44px;padding:0 18px;border-radius:10px;border:0;background:#f2f1ee;color:#1c2128;font:600 15px system-ui,sans-serif;cursor:pointer';b.addEventListener('click',function(){location.reload();});d.appendChild(t);d.appendChild(b);document.body.appendChild(d);}catch(e){}});})();</script>
 <!-- BUILD:JS:END -->
 </body>

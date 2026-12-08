@@ -18,8 +18,10 @@ for (const [w, h] of [[1440, 900], [1280, 720], [1024, 768]]) {
     const sbShown = () => { const sb = document.getElementById('sb'); return !!sb && getComputedStyle(sb).display !== 'none' && sb.getBoundingClientRect().width > 0; };
     const before = sbShown();
     setTab('plans'); await new Promise(x => setTimeout(x, 500));
+    await _lazyLoad('settings-panes.js', () => typeof window._renderSetPaneInner === 'function');
     openUpgrade('ultra'); await new Promise(x => setTimeout(x, 700));
-    const box = (document.querySelector('.upg-sum') || document.querySelector('.upg')).getBoundingClientRect();
+    /* The whole checkout since Dec 8 (two columns), not the summary column. */
+    const box = document.querySelector('.upg').getBoundingClientRect();
     const mid = Math.round(box.left + box.width / 2), win = Math.round(innerWidth / 2);
     const during = sbShown();
     setTab('chat'); await new Promise(x => setTimeout(x, 400));

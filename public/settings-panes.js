@@ -2181,3 +2181,220 @@ async function _mailKindsLoad(){
     inp.disabled = false;
   }));
 }
+
+/* === THE PLAN PAGE (moved here from 09-checkout-plans.js, Dec 8) === */
+/* "EVERYTHING IN PRO, PLUS:" IS A POINTER, NOT A LIST.
+
+   Elite's feature list opens with that line and Ultra's opens with the same
+   line about Elite. On the pricing grid that works, because Pro's card is
+   sitting right there being read at the same time. On this page the plan has
+   the whole screen to itself, so the one person looking at it - somebody on
+   Free deciding whether Elite is worth $75 - is told the most important part of
+   what they would get by being pointed at a card that is not on screen.
+
+   So the pointer is kept and then KEPT: every lower paid rung is expanded
+   underneath, in ladder order, from the same `_planPitch` the cards render
+   from. A second hand-written copy of what Pro includes would be a second
+   description of the product, and the two would disagree the first time a plan
+   changed.
+
+   Only the rows a plan HAS. A `[0, ...]` row is something a tier does not
+   include, and printing "no autonomous agents" under a heading saying what
+   comes free with Elite would be nonsense - Elite has them. */
+function _upgInheritedHTML(key){
+  try{
+    const ladder = ['pro','elite','ultra'];
+    const ix = ladder.indexOf(key);
+    if(ix <= 0) return '';
+    if(typeof _planPitch !== 'function') return '';
+    const groups = ladder.slice(0, ix).map(k=>{
+      const p = _planPitch(k);
+      const P2 = PLANS[k];
+      if(!p || !Array.isArray(p.feats) || !P2) return '';
+      const items = p.feats.filter(f=>f && f[0] && !/^\s*<b>Everything in/i.test(String(f[1]||'')));
+      if(!items.length) return '';
+      return '<div class="upg-inh-g">'
+        + '<h3 class="upg-inh-h">' + escH(T('Everything in')) + ' ' + escH(P2.name) + '</h3>'
+        + '<ul class="plnfl">'
+        + items.map(f=>'<li><span class="fck">\u2713</span><span class="plnft">' + f[1] + '</span></li>').join('')
+        + '</ul></div>';
+    }).filter(Boolean).join('');
+    if(!groups) return '';
+    return '<div class="upg-inh">'
+      + '<p class="upg-inh-lead">' + escH(T('Included too, because every plan carries the ones below it')) + '</p>'
+      + groups + '</div>';
+  }catch(e){ return ''; }
+}
+
+function renderUpgradeView(){
+  const vc = $('vc'); if(!vc) return;
+  const key = _upgradeFor || 'pro';
+  const P = PLANS[key]; if(!P) return;
+  const pitch = (typeof _planPitch === 'function' && _planPitch(key)) || { anchor:'', feats:[], reassure:'' };
+  const jobs = (typeof AUTO_MAX_BY_PLAN !== 'undefined') ? AUTO_MAX_BY_PLAN[key] : null;
+  const now = (typeof S !== 'undefined' && S.plan) ? S.plan : (loadStr('amv_plan') || 'free');
+  const nowName = (PLANS[now] && PLANS[now].name) || 'Free';
+
+  /* ALL THE PLANS, ON THE SCREEN WHERE ONE IS BEING CHOSEN.
+
+     This page opened straight into a single plan's detail, which is right for
+     somebody who has already decided and wrong for everybody else - the
+     question "is the one above this worth it" had no answer on the screen
+     asking for the money, and the only way to compare was to go back.
+
+     So the ladder is across the top: every plan, the current one marked, the
+     one being considered selected. Pressing another switches the detail below
+     without leaving the page. It renders from PLANS and `_planPitch`, the same
+     source the cards and the detail use, so a plan cannot appear here saying
+     one thing and below saying another. */
+  /* A SEGMENTED CHOOSER, NOT FOUR BOXES (owner, Nov 23: "looks blocky").
+     One control across the top of the column; the current plan says
+     "Current" where its price would be, which is what the eyebrow line
+     above the name used to say - "You are on Free" over "Elite" read as one
+     phrase, "Free Elite". */
+  const ladder = ['free', 'pro', 'elite', 'ultra'].map((k) => {
+    const P2 = PLANS[k]; if (!P2) return '';
+    const isNow = k === now, isPick = k === key;
+    return '<button type="button" class="upg-pick' + (isPick ? ' on' : '') + (isNow ? ' now' : '') + '"'
+      + ' data-upg-pick="' + escH(k) + '" aria-pressed="' + (isPick ? 'true' : 'false') + '">'
+      + '<span class="upg-pick-n">' + escH(P2.name) + '</span>'
+      + (isNow
+          ? '<span class="upg-pick-p upg-pick-tag">' + escH(T('Your plan')) + '</span>'
+          : '<span class="upg-pick-p">' + (P2.price ? '$' + P2.price + '<i>/mo</i>'
+              : '<i>' + escH(T('No card')) + '</i>') + '</span>')
+    + '</button>';
+  }).join('');
+
+  /* A CHECKOUT LAID OUT LIKE ONE (owner, Dec 8: "when you click on a plan it
+     looks mid - it should look pro"). The leading assistants' plan pages are
+     two columns: what you are choosing on the left (the plan, then how often
+     you are billed, as two cards you can compare), and on the right a summary
+     that stays in view - the line item, subtotal, tax, the total due today,
+     the date it renews and what it will charge then, and a box to tick that
+     agrees to the recurring charge before the button works.
+
+     That last part is not decoration. Automatic-renewal laws (California's
+     Automatic Renewal Law, Bus. & Prof. Code 17602, and the FTC's ROSCA)
+     require the renewal terms to be shown clearly next to the button and the
+     person's affirmative consent to them before they are charged. A tick box
+     beside the terms is the plainest way to have it.
+
+     Nothing on it is invented. The monthly price is AMV's; the yearly one is
+     a price object the operator made in Stripe, so it says "shown at checkout";
+     tax is the processor's to work out; somebody already paying is prorated,
+     and says so instead of a total they will not be charged. Card details are
+     still entered on the processor's hosted page, which this button opens -
+     the same one path, openCheckout, as before. */
+  const yearly = _upgradeCycle === 'year';
+  const money = (n) => '$' + Number(n || 0).toFixed(2);
+  const nowPaid = !!(PLANS[now] && PLANS[now].price) && now !== key;
+  const renewOn = (() => {
+    const d = new Date(); const day = d.getDate();
+    if (yearly) d.setFullYear(d.getFullYear() + 1);
+    else { d.setDate(1); d.setMonth(d.getMonth() + 1); const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); d.setDate(Math.min(day, last)); }
+    try { return d.toLocaleDateString((typeof _lang === 'function' && _lang() !== 'auto') ? _lang() : undefined, { year: 'numeric', month: 'short', day: 'numeric' }); }
+    catch (e) { return d.toDateString(); }
+  })();
+  const due = nowPaid ? T('Prorated at checkout') : (yearly ? T('Shown at checkout') : money(P.price));
+  const cycleCard = (c, title, price, sub) =>
+    '<button type="button" class="upg2-cyc' + (_upgradeCycle === c ? ' on' : '') + '" data-cyc="' + c + '" role="radio" aria-checked="' + (_upgradeCycle === c ? 'true' : 'false') + '">'
+      + '<span class="upg2-dot" aria-hidden="true"></span>'
+      + '<span class="upg2-cyc-b"><span class="upg2-cyc-t">' + escH(title) + '</span>'
+      + '<span class="upg2-cyc-p">' + escH(price) + '</span>'
+      + '<span class="upg2-cyc-s">' + escH(sub) + '</span></span>'
+    + '</button>';
+  const renewLine = yearly
+    ? T('Renews automatically on {0}. You will be charged the yearly price each year until you cancel.').replace('{0}', renewOn)
+    : T('Renews automatically on {0}. You will be charged {1} each month until you cancel.').replace('{0}', renewOn).replace('{1}', money(P.price));
+  const agreeLine = yearly
+    ? T('I agree that AMV will charge my payment method the amount shown at checkout now and again every year until I cancel, under the Terms. I can cancel anytime in Settings.')
+    : T('I agree that AMV will charge my payment method the amount above now and again every month until I cancel, under the Terms. I can cancel anytime in Settings.');
+
+  vc.innerHTML =
+    '<div class="sv fi upg-sv"><div class="upg upg2">'
+      + '<button class="upg-back" id="upg-back">'
+        + '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>'
+        + escH(T(_upgBackLabel())) + '</button>'
+      + '<h1 class="upg2-title" id="upg-t">' + escH(T('Configure your plan')) + '</h1>'
+      + '<div class="upg2-grid">'
+        + '<div class="upg2-main">'
+          + '<div class="upg-ladder" role="group" aria-label="' + escH(T('Choose a plan')) + '">' + ladder + '</div>'
+          + '<p class="upg-anchor upg2-anchor">' + pitch.anchor + '</p>'
+          + '<h2 class="upg2-h">' + escH(T('Billing')) + '</h2>'
+          + '<div class="upg2-cycles" role="radiogroup" aria-label="' + escH(T('How often you are billed')) + '">'
+            + cycleCard('month', P.name + ' ' + T('monthly'), money(P.price) + ' / ' + T('month'), T('Billed monthly'))
+            + (_yearlyAvailable(key) ? cycleCard('year', P.name + ' ' + T('yearly'), T('Price shown at checkout'), T('Billed yearly')) : '')
+          + '</div>'
+          + ((P.allowance || jobs)
+              ? '<div class="upg-figs">'
+                + '<div class="upg-fig"><b>' + escH(_msg5hLabel(key)) + '</b><span>' + escH(T('messages every 5 hours')) + '</span></div>'
+                + (_planMsgNum(PLAN_TOP_WEEK, key)
+                    ? '<div class="upg-fig"><b>' + escH(_topWeekLabel(key)) + '</b><span>' + escH(T('top-engine messages a week')) + '</span></div>' : '')
+                + (jobs ? '<div class="upg-fig"><b>' + jobs + '</b><span>' + escH(T('scheduled jobs running for you')) + '</span></div>' : '')
+              + '</div>' : '')
+          + (typeof _planFeatsHTML === 'function'
+              ? '<div class="upg-feats"><h2 class="upg-feats-h">' + escH(T('What you get')) + '</h2>' + _planFeatsHTML(key) + '</div>' : '')
+          + _upgInheritedHTML(key)
+        + '</div>'
+        + '<aside class="upg2-side"><section class="upg-sum upg2-sum" aria-labelledby="upg2-sum-t" data-plan="' + escH(key) + '">'
+          + '<h2 class="upg2-sum-t" id="upg2-sum-t">' + escH(T('{0} plan').replace('{0}', P.name)) + '</h2>'
+          + '<dl class="upg2-rows">'
+            + '<div class="upg2-row"><dt>' + escH(P.name + ' ' + (yearly ? T('yearly') : T('monthly'))) + '</dt><dd>' + escH(yearly ? T('Shown at checkout') : money(P.price)) + '</dd></div>'
+            + '<div class="upg2-row"><dt>' + escH(T('Subtotal')) + '</dt><dd>' + escH(yearly ? T('Shown at checkout') : money(P.price)) + '</dd></div>'
+            + '<div class="upg2-row"><dt>' + escH(T('Tax')) + '</dt><dd>' + escH(T('Calculated at checkout')) + '</dd></div>'
+            + '<div class="upg2-row upg2-total"><dt>' + escH(T('Total due today')) + '</dt><dd>' + escH(due) + '</dd></div>'
+          + '</dl>'
+          + '<p class="upg2-renew"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span>' + escH(renewLine) + '</span></p>'
+          + '<label class="upg2-agree"><input type="checkbox" id="upg-agree"><span>' + escH(agreeLine) + '</span></label>'
+          + '<p class="upg2-terms"><button type="button" class="ckl" data-dact="openTerms">' + escH(T('Terms of Service')) + '</button></p>'
+          + '<button class="btn bp upg-cta upg2-cta" id="upg-pay" type="button" data-darg="' + escH(key) + '" aria-disabled="true">'
+            + escH(T('Continue to payment')) + '</button>'
+          + '<div class="upg-note" id="upg-note" role="status" aria-live="polite"></div>'
+          + '<p class="upg2-secure"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
+            + escH(T('Card details are entered on our payment processor’s secure page - AMV never sees them.')) + '</p>'
+          + '<button type="button" class="upg-other" id="upg-other">' + escH(T('Other ways to pay')) + '</button>'
+        + '</section></aside>'
+      + '</div>'
+    + '</div></div>';
+
+  on($('upg-back'), 'click', closeUpgrade);
+  vc.querySelectorAll('[data-upg-pick]').forEach(b => on(b, 'click', () => {
+    const k = b.dataset.upgPick;
+    if (k === 'free') { try { setTab('spend'); } catch (e) {} return; }
+    if (!PLANS[k] || k === _upgradeFor) return;
+    _upgradeFor = k; _upgradeCycle = 'month';
+    renderUpgradeView();
+  }));
+  /* The cycle changes the summary, the renewal sentence and what is agreed
+     to, so the page is drawn again - and the tick is cleared with it: consent
+     given to a monthly charge is not consent to a yearly one. */
+  vc.querySelectorAll('[data-cyc]').forEach(b => on(b, 'click', () => {
+    const c = b.dataset.cyc === 'year' ? 'year' : 'month';
+    if (c === _upgradeCycle) return;
+    _upgradeCycle = c; renderUpgradeView();
+    try { const n = vc.querySelector('[data-cyc="' + c + '"]'); if (n) n.focus(); } catch (e) {}
+  }));
+  const agree = $('upg-agree'), pay = $('upg-pay');
+  const sync = () => { if (pay) pay.setAttribute('aria-disabled', agree && agree.checked ? 'false' : 'true'); if (agree && agree.checked) _upgNote(''); };
+  on(agree, 'change', sync); sync();
+  const cannotOpen = () => _upgNote(T('Checkout could not open. Nothing was charged - please try again.'), 'err');
+  /* aria-disabled, not disabled: a disabled button cannot be pressed, so it
+     cannot say WHY nothing happens. Pressed without the tick, it says what is
+     missing and puts the focus on the box. */
+  on(pay, 'click', () => {
+    if (!(agree && agree.checked)) {
+      _upgNote(T('Tick the box above to agree to the recurring charge first.'), 'err');
+      try { agree.focus(); } catch (e) {}
+      return;
+    }
+    if(typeof openCheckout !== 'function'){ try{ setTab('plans'); }catch(e){} return; }
+    try{ return openCheckout(key, undefined, _upgradeCycle); }catch(e){ cannotOpen(); }
+  });
+  on($('upg-other'), 'click', () => {
+    try{
+      if(_needsAccountToPay(key)) return openCheckout(key, undefined, _upgradeCycle);
+      openPaymentSheet(key, _upgradeCycle);
+    }catch(e){ cannotOpen(); }
+  });
+}
+try{ window.renderUpgradeView = renderUpgradeView; }catch(e){}

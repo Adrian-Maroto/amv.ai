@@ -414,7 +414,7 @@ async function _checkoutPage(plan, cycle){
   const label = (b) => {
     if(!btn || !btn.isConnected) return;
     btn.disabled = b; btn.setAttribute('aria-busy', b ? 'true' : 'false');
-    btn.textContent = T(b ? 'Opening secure checkout…' : 'Proceed to checkout');
+    btn.textContent = T(b ? 'Opening secure checkout…' : 'Continue to payment');
   };
   /* Busy only while the server is being asked; once the page is told to leave
      the button stays saying so, and comes back if the page did not leave (a
@@ -1350,191 +1350,13 @@ function _upgBackLabel(){
   return 'Billing';
 }
 
-/* "EVERYTHING IN PRO, PLUS:" IS A POINTER, NOT A LIST.
-
-   Elite's feature list opens with that line and Ultra's opens with the same
-   line about Elite. On the pricing grid that works, because Pro's card is
-   sitting right there being read at the same time. On this page the plan has
-   the whole screen to itself, so the one person looking at it - somebody on
-   Free deciding whether Elite is worth $75 - is told the most important part of
-   what they would get by being pointed at a card that is not on screen.
-
-   So the pointer is kept and then KEPT: every lower paid rung is expanded
-   underneath, in ladder order, from the same `_planPitch` the cards render
-   from. A second hand-written copy of what Pro includes would be a second
-   description of the product, and the two would disagree the first time a plan
-   changed.
-
-   Only the rows a plan HAS. A `[0, ...]` row is something a tier does not
-   include, and printing "no autonomous agents" under a heading saying what
-   comes free with Elite would be nonsense - Elite has them. */
-function _upgInheritedHTML(key){
-  try{
-    const ladder = ['pro','elite','ultra'];
-    const ix = ladder.indexOf(key);
-    if(ix <= 0) return '';
-    if(typeof _planPitch !== 'function') return '';
-    const groups = ladder.slice(0, ix).map(k=>{
-      const p = _planPitch(k);
-      const P2 = PLANS[k];
-      if(!p || !Array.isArray(p.feats) || !P2) return '';
-      const items = p.feats.filter(f=>f && f[0] && !/^\s*<b>Everything in/i.test(String(f[1]||'')));
-      if(!items.length) return '';
-      return '<div class="upg-inh-g">'
-        + '<h3 class="upg-inh-h">' + escH(T('Everything in')) + ' ' + escH(P2.name) + '</h3>'
-        + '<ul class="plnfl">'
-        + items.map(f=>'<li><span class="fck">\u2713</span><span class="plnft">' + f[1] + '</span></li>').join('')
-        + '</ul></div>';
-    }).filter(Boolean).join('');
-    if(!groups) return '';
-    return '<div class="upg-inh">'
-      + '<p class="upg-inh-lead">' + escH(T('Included too, because every plan carries the ones below it')) + '</p>'
-      + groups + '</div>';
-  }catch(e){ return ''; }
-}
-
+/* THE PLAN PAGE IS FETCHED WITH SETTINGS (settings-panes.js, prefetched once
+   the page is idle), the way Billing's screen is: only somebody choosing a
+   plan needs it, and moving it there is what kept the page under its weight
+   ceiling when it became a full checkout (Dec 8). This stand-in fetches it;
+   the file's own renderUpgradeView replaces it as it loads. */
 function renderUpgradeView(){
-  const vc = $('vc'); if(!vc) return;
-  const key = _upgradeFor || 'pro';
-  const P = PLANS[key]; if(!P) return;
-  const pitch = (typeof _planPitch === 'function' && _planPitch(key)) || { anchor:'', feats:[], reassure:'' };
-  const jobs = (typeof AUTO_MAX_BY_PLAN !== 'undefined') ? AUTO_MAX_BY_PLAN[key] : null;
-  const now = (typeof S !== 'undefined' && S.plan) ? S.plan : (loadStr('amv_plan') || 'free');
-  const nowName = (PLANS[now] && PLANS[now].name) || 'Free';
-
-  /* ALL THE PLANS, ON THE SCREEN WHERE ONE IS BEING CHOSEN.
-
-     This page opened straight into a single plan's detail, which is right for
-     somebody who has already decided and wrong for everybody else - the
-     question "is the one above this worth it" had no answer on the screen
-     asking for the money, and the only way to compare was to go back.
-
-     So the ladder is across the top: every plan, the current one marked, the
-     one being considered selected. Pressing another switches the detail below
-     without leaving the page. It renders from PLANS and `_planPitch`, the same
-     source the cards and the detail use, so a plan cannot appear here saying
-     one thing and below saying another. */
-  /* A SEGMENTED CHOOSER, NOT FOUR BOXES (owner, Nov 23: "looks blocky").
-     One control across the top of the column; the current plan says
-     "Current" where its price would be, which is what the eyebrow line
-     above the name used to say - "You are on Free" over "Elite" read as one
-     phrase, "Free Elite". */
-  const ladder = ['free', 'pro', 'elite', 'ultra'].map((k) => {
-    const P2 = PLANS[k]; if (!P2) return '';
-    const isNow = k === now, isPick = k === key;
-    return '<button type="button" class="upg-pick' + (isPick ? ' on' : '') + (isNow ? ' now' : '') + '"'
-      + ' data-upg-pick="' + escH(k) + '" aria-pressed="' + (isPick ? 'true' : 'false') + '">'
-      + '<span class="upg-pick-n">' + escH(P2.name) + '</span>'
-      + (isNow
-          ? '<span class="upg-pick-p upg-pick-tag">' + escH(T('Your plan')) + '</span>'
-          : '<span class="upg-pick-p">' + (P2.price ? '$' + P2.price + '<i>/mo</i>'
-              : '<i>' + escH(T('No card')) + '</i>') + '</span>')
-    + '</button>';
-  }).join('');
-
-  vc.innerHTML =
-    '<div class="sv fi upg-sv"><div class="upg">'
-      + '<button class="upg-back" id="upg-back">'
-        + '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>'
-        + escH(T(_upgBackLabel())) + '</button>'
-
-      + '<div class="upg-ladder" role="group" aria-label="' + escH(T('Choose a plan')) + '">' + ladder + '</div>'
-
-      /* THE DECISION AND THE BUTTON IN ONE PLACE. The button used to sit under
-         the whole feature list, below the fold on every screen; a checkout
-         summary keeps the price and the way to pay it together, and the list
-         below is there for whoever wants to read it first. */
-      + '<section class="upg-sum" aria-labelledby="upg-t">'
-        + '<div class="upg-head">'
-          + '<h1 class="upg-t" id="upg-t">' + escH(P.name) + '</h1>'
-          + '<p class="upg-anchor">' + pitch.anchor + '</p>'
-          + '<div class="upg-price"><span class="upg-cur">$</span>' + P.price
-            + '<span class="upg-per">/' + escH(T('month')) + '</span></div>'
-          /* MONTHLY OR YEARLY, AND NO NUMBER INVENTED FOR THE SECOND ONE.
-             The yearly price is a second price object the operator created in
-             Stripe, so this offers the CHOICE and lets checkout state the
-             figure. Drawn only where public config lists a yearly price. */
-          + (_yearlyAvailable(key)
-              ? '<div class="upg-cycle" role="group" aria-label="' + escH(T('How often you are billed')) + '">'
-                + '<button type="button" class="upg-cyc' + (_upgradeCycle === 'year' ? '' : ' on') + '" data-cyc="month" aria-pressed="' + (_upgradeCycle === 'year' ? 'false' : 'true') + '">' + escH(T('Monthly')) + '</button>'
-                + '<button type="button" class="upg-cyc' + (_upgradeCycle === 'year' ? ' on' : '') + '" data-cyc="year" aria-pressed="' + (_upgradeCycle === 'year' ? 'true' : 'false') + '">' + escH(T('Yearly')) + '</button>'
-                + '<span class="upg-cyc-n">' + escH(T('The yearly price is shown at checkout')) + '</span>'
-              + '</div>'
-              : '')
-        + '</div>'
-        + '<div class="upg-go">'
-          + '<button class="btn bp upg-cta" id="upg-pay" type="button" data-darg="' + escH(key) + '">'
-            + escH(T('Proceed to checkout')) + '</button>'
-          /* Where a refusal is said - on the page, beside the button that was
-             pressed, not in a toast that is gone before it is read. */
-          + '<div class="upg-note" id="upg-note" role="status" aria-live="polite"></div>'
-          + '<p class="upg-reassure">'
-            + escH(T('Cancel anytime. Changes are prorated, so you only pay the difference.')) + ' '
-            + escH(T('Card details go straight to our payment processor - AMV never sees them.'))
-          + '</p>'
-          + '<button type="button" class="upg-other" id="upg-other">' + escH(T('Other ways to pay')) + '</button>'
-        + '</div>'
-      + '</section>'
-
-      + ((P.allowance || jobs)
-          ? '<div class="upg-figs">'
-            /* Messages, like Spending and Billing - the screen read immediately
-               before paying does not quote the plan in tokens. */
-            + '<div class="upg-fig"><b>' + escH(_msg5hLabel(key)) + '</b><span>'
-                + escH(T('messages every 5 hours')) + '</span></div>'
-            + (_planMsgNum(PLAN_TOP_WEEK, key)
-                ? '<div class="upg-fig"><b>' + escH(_topWeekLabel(key)) + '</b><span>'
-                    + escH(T('top-engine messages a week')) + '</span></div>' : '')
-            + (jobs ? '<div class="upg-fig"><b>' + jobs + '</b><span>'
-                + escH(T('scheduled jobs running for you')) + '</span></div>' : '')
-          + '</div>' : '')
-
-      + (typeof _planFeatsHTML === 'function'
-          ? '<div class="upg-feats"><h2 class="upg-feats-h">' + escH(T('What you get')) + '</h2>' + _planFeatsHTML(key) + '</div>' : '')
-
-      + _upgInheritedHTML(key)
-    + '</div></div>';
-
-  on($('upg-back'), 'click', closeUpgrade);
-  /* Switching plan redraws this page rather than navigating: it is the same
-     decision, not a new one. Free is not a thing to buy, so it opens the plan
-     grid instead of a checkout for nothing. */
-  vc.querySelectorAll('[data-upg-pick]').forEach(b => on(b, 'click', () => {
-    const k = b.dataset.upgPick;
-    if (k === 'free') { try { setTab('spend'); } catch (e) {} return; }
-    if (!PLANS[k] || k === _upgradeFor) return;
-    _upgradeFor = k; _upgradeCycle = 'month';
-    renderUpgradeView();
-  }));
-  /* The chosen cycle lives on the page, not in storage: it is a decision about
-     the purchase being made right now. */
-  vc.querySelectorAll('[data-cyc]').forEach(b => on(b, 'click', () => {
-    _upgradeCycle = b.dataset.cyc === 'year' ? 'year' : 'month';
-    vc.querySelectorAll('[data-cyc]').forEach(x => {
-      const on_ = x.dataset.cyc === _upgradeCycle;
-      x.classList.toggle('on', on_);
-      x.setAttribute('aria-pressed', on_ ? 'true' : 'false');
-    });
-    _upgNote('');
-  }));
-  /* The one checkout path there is - openCheckout - so the account question,
-     the per-seat plan and the cycle are decided where they always were. */
-  /* A failure to open is SAID beside the button. It was swallowed: the press
-     did nothing (or moved the person to Plans with no word why), which reads
-     as a broken pay button on the one screen that must never look broken. */
-  const cannotOpen = () => _upgNote(T('Checkout could not open. Nothing was charged - please try again.'), 'err');
-  on($('upg-pay'), 'click', () => {
-    if(typeof openCheckout !== 'function'){ try{ setTab('plans'); }catch(e){} return; }
-    try{ return openCheckout(key, undefined, _upgradeCycle); }catch(e){ cannotOpen(); }
-  });
-  /* PayPal, and the card form on this page, still live in the payment sheet;
-     it is the second way, offered under the first rather than instead of it. */
-  on($('upg-other'), 'click', () => {
-    try{
-      if(_needsAccountToPay(key)) return openCheckout(key, undefined, _upgradeCycle);
-      openPaymentSheet(key, _upgradeCycle);
-    }catch(e){ cannotOpen(); }
-  });
+  _lazyScreen('settings-panes.js', renderUpgradeView, 'renderUpgradeView', 'Configure your plan');
 }
 /* The line under the checkout button. Empty clears it. */
 function _upgNote(text, kind){
