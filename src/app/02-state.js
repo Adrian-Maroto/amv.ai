@@ -306,8 +306,12 @@ function _mergeById(localList, remoteList){
     if(!byId.has(id)){ byId.set(id,it); return; }
     const a=byId.get(id);
     const sa=_syncStamp(a), sb=_syncStamp(it);
-    if(sa!==sb){ byId.set(id, sa>sb?a:it); return; }
-    byId.set(id, _syncWeight(it)>_syncWeight(a)?it:a);
+    let w = sa!==sb ? (sa>sb?a:it) : (_syncWeight(it)>_syncWeight(a)?it:a);
+    /* A name typed on either device wins, whichever copy wins the rest, so a
+       rename is never undone by an older copy arriving (B23-03). */
+    const o = w===a ? it : a;
+    if((o.titleAt||0) > (w.titleAt||0)) w = Object.assign({}, w, { title:o.title, titleBy:o.titleBy, titleAt:o.titleAt });
+    byId.set(id, w);
   };
   (localList||[]).forEach(add); (remoteList||[]).forEach(add);
   return [...byId.values()].sort((x,y)=>_syncStamp(y)-_syncStamp(x)).concat(loose);

@@ -658,7 +658,7 @@ function copyCode(btn){
 async function _routeChatIntent(txt){
   if(!txt) return false;
   const t=txt.toLowerCase();
-  const pushUser=()=>{ const m=getMsgs(); m.push({r:'u',c:txt,d:txt}); const cv=getCurConv(); if(cv&&cv.title==='New Conversation') cv.title=txt.slice(0,44)+(txt.length>44?'\u2026':''); return m; };
+  const pushUser=()=>{ const m=getMsgs(); m.push({r:'u',c:txt,d:txt}); return m; };
 
   /* Image and video generation were branches 1 and 2 here. Both are gone:
      AMV is chat, Crew and Build now. A router that offered to make a picture
@@ -1150,19 +1150,16 @@ async function sendMsg(_opts) {
       const n=att.items.length;
       msgs2.push({r:'u',c:att.items.map(p=>({type:'image',source:{type:'base64',media_type:p.mime,data:p.b64}})).concat([{type:'text',text:txt||'Look at these photos together and tell me what matters.'}]),
         d:(txt?txt+' ':'')+'['+T('{0} photos').replace('{0}',n)+']', dtxt:txt});
-      const cv=_ownConv(); if(cv&&cv.title==='New Conversation'&&txt) cv.title=txt.slice(0,44)+(txt.length>44?'…':'');
       setMsgs(msgs2); _turnBegin((_ownConv()||{}).id || _sentIn); renderChatMsgs(); renderHist();
       await _callAI(msgs2); return;
     } else if(att.kind==='img') {
       const msgs2=_ownMsgs(); if(!msgs2){ _originGone(); return; }
       msgs2.push({r:'u',c:[{type:'image',source:{type:'base64',media_type:att.mime,data:att.b64}},{type:'text',text:txt||'Analyze this image in detail.'}],d:(txt?txt+' ':'')+'[Image: '+att.name+']', dtxt:txt});
-      const cv=_ownConv(); if(cv&&cv.title==='New Conversation'&&txt) cv.title=txt.slice(0,44)+(txt.length>44?'…':'');
       setMsgs(msgs2); _turnBegin((_ownConv()||{}).id || _sentIn); renderChatMsgs(); renderHist();
       await _callAI(msgs2); return;
     } else if(att.kind==='pdf') {
       const msgs2=_ownMsgs(); if(!msgs2){ _originGone(); return; }
       msgs2.push({r:'u',c:[{type:'document',source:{type:'base64',media_type:'application/pdf',data:att.b64}},{type:'text',text:txt||'Analyze this PDF thoroughly.'}],d:(txt?txt+' ':'')+'[PDF: '+att.name+']'});
-      const cv=_ownConv(); if(cv&&cv.title==='New Conversation'&&txt) cv.title=txt.slice(0,44)+(txt.length>44?'…':'');
       setMsgs(msgs2); _turnBegin((_ownConv()||{}).id || _sentIn); renderChatMsgs(); renderHist();
       await _callAI(msgs2); return;
     } else {
@@ -1220,8 +1217,6 @@ async function sendMsg(_opts) {
     /* The turn exists now: what asked for it may say it was sent. */
     if(typeof _opts._onAccept === 'function'){ try{ _opts._onAccept(_ownConv(), msgs.length - 1); }catch(e){} }
   }
-  const cv=_ownConv();
-  if(cv&&cv.title==='New Conversation'&&txt) cv.title=txt.slice(0,44)+(txt.length>44?'…':'');
   setMsgs(msgs); _turnBegin((_ownConv()||{}).id || _sentIn); renderChatMsgs(); renderHist();
   await _callAI(msgs, _opts);
 }
@@ -2332,12 +2327,8 @@ async function _callAITurn(msgs, _opts) {
     if(_more) _base._more=_more;
     msgs[streamIdx]=_stalled ? Object.assign(_base,{_interrupted:_engineErr ? 'engine' : true}) : _base;
     _recordUsageOnce();
-    // Auto-title the chat this answer belongs to, not the one on screen.
-    const cv=_turnConv||getCurConv();
-    if(cv&&cv.title==='New Conversation'&&fullText.length>20){
-      cv.title=fullText.slice(0,44).replace(/[#*`]/g,'').trim()+(fullText.length>44?'…':'');
-      renderHist();
-    }
+    // Name the subject of the chat this answer belongs to, not the one on screen.
+    _topicTitle(_turnConv||getCurConv());
 
   } catch(e) {
     _clearStatus();
@@ -4885,9 +4876,11 @@ function renderHist(){
      already use add a chat to their history at its first message, not before. */
   let convs=_recentConvs();
   if(S.starFilter) convs=convs.filter(c=>c.starred);
-  if(search) convs=convs.filter(c=>{
+  if(search) convs=convs.filter(c=>!c.temp).filter(c=>{
     const inTitle=(c.title||'').toLowerCase().includes(search);
-    const inMsgs=c.msgs&&c.msgs.some(m=>typeof m.c==='string'&&m.c.toLowerCase().includes(search));
+    /* Words typed beside a picture are words too, and a temporary chat is not
+       searched (B23-04). */
+    const inMsgs=c.msgs&&c.msgs.some(m=>m&&(typeof m.c==='string'?m.c:_msgSaid(m)).toLowerCase().includes(search));
     return inTitle||inMsgs;
   });
   // Work sessions (Dev/Lab/Studio) appear alongside conversations, unless a

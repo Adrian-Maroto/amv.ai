@@ -16243,5 +16243,43 @@
   "it": "Non è stato possibile caricare il piano di ricerca, quindi non è stato inviato nulla.",
   "ko": "리서치 계획을 불러오지 못해 아무것도 보내지 않았습니다.",
   "ta": "ஆய்வுத் திட்டத்தை ஏற்ற முடியவில்லை, அதனால் எதுவும் அனுப்பப்படவில்லை."
+ },
+ "Picture not included": {
+  "es": "Imagen no incluida",
+  "zh": "未包含图片",
+  "hi": "चित्र शामिल नहीं",
+  "ar": "الصورة غير مضمّنة",
+  "pt": "Imagem não incluída",
+  "fr": "Image non incluse",
+  "de": "Bild nicht enthalten",
+  "ja": "画像は含まれていません",
+  "ru": "Изображение не включено",
+  "id": "Gambar tidak disertakan",
+  "bn": "ছবি অন্তর্ভুক্ত নয়",
+  "ur": "تصویر شامل نہیں",
+  "tr": "Resim dahil edilmedi",
+  "vi": "Không kèm hình ảnh",
+  "it": "Immagine non inclusa",
+  "ko": "사진은 포함되지 않음",
+  "ta": "படம் சேர்க்கப்படவில்லை"
+ },
+ "File not included": {
+  "es": "Archivo no incluido",
+  "zh": "未包含文件",
+  "hi": "फ़ाइल शामिल नहीं",
+  "ar": "الملف غير مضمّن",
+  "pt": "Arquivo não incluído",
+  "fr": "Fichier non inclus",
+  "de": "Datei nicht enthalten",
+  "ja": "ファイルは含まれていません",
+  "ru": "Файл не включён",
+  "id": "File tidak disertakan",
+  "bn": "ফাইল অন্তর্ভুক্ত নয়",
+  "ur": "فائل شامل نہیں",
+  "tr": "Dosya dahil edilmedi",
+  "vi": "Không kèm tệp",
+  "it": "File non incluso",
+  "ko": "파일은 포함되지 않음",
+  "ta": "கோப்பு சேர்க்கப்படவில்லை"
  }
 }
