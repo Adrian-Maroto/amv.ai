@@ -11311,7 +11311,8 @@ function _rewriteOpen(anchor){
   if(_busyHere()) return;
   const menu = document.createElement('div');
   menu.className = 'ctxm rw-menu'; menu.setAttribute('role', 'menu');
-  menu.innerHTML = '<div class="rw-h">' + escH(T('Rewrite')) + '</div>' + _RW_ASKS.map((a, i) => '<button type="button" class="ctxi" role="menuitem" data-rwa="' + i + '">' + escH(T(a[0])) + '</button>').join('');
+  const h = document.createElement('div'); h.className = 'rw-h'; h.textContent = T('Rewrite'); menu.append(h);
+  _RW_ASKS.forEach((a, i) => { const x = document.createElement('button'); x.type = 'button'; x.className = 'ctxi'; x.setAttribute('role', 'menuitem'); x.dataset.rwa = i; x.textContent = T(a[0]); menu.append(x); });
   document.body.appendChild(menu);
   const r = (anchor || document.body).getBoundingClientRect();
   menu.style.left = Math.max(8, Math.min(r.left, innerWidth - menu.offsetWidth - 8)) + 'px';
