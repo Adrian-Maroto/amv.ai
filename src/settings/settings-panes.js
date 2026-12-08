@@ -571,7 +571,7 @@ function _renderSetPaneInner0(only, into){
     const themeNow=_themePref();
     const thBtn=(id,label,svg)=>'<button class="fs-opt'+(themeNow===id?' on':'')+'" role="radio" aria-checked="'+(themeNow===id)+'" data-theme-opt="'+id+'"><span class="fs-pv" aria-hidden="true">'+svg+'</span><span class="fs-lbl">'+escH(T(label))+'</span></button>';
     const SVG_ATTR=' width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"';
-    const curFs=parseInt(loadStr('amv_fs')||'14',10);
+    const curFs=parseInt(loadStr('amv_fs')||'16',10)||16;
     const fsBtn=(px,label)=>'<button class="fs-opt'+(curFs===px?' on':'')+'" data-fs="'+px+'"><span class="fs-pv" style="font-size:'+(px+1)+'px">Aa</span><span class="fs-lbl">'+label+'</span></button>';
     pane.innerHTML=
       '<h2 class="set-title">Appearance</h2>'+
@@ -595,7 +595,8 @@ function _renderSetPaneInner0(only, into){
       '</div>'+
       '<div class="ss2"><h3>Font size</h3>'+
         '<div class="opt-desc" style="margin-bottom:14px">Scales the text everywhere so it\u2019s comfortable for you.</div>'+
-        '<div class="fs-row">'+fsBtn(13,'Small')+fsBtn(14,'Default')+fsBtn(16,'Large')+fsBtn(18,'Largest')+'</div>'+
+        /* 16 is the default now (B23-16); a size chosen before stays on offer. */
+        '<div class="fs-row">'+(curFs===13?fsBtn(13,'Smaller'):'')+fsBtn(14,'Small')+fsBtn(16,'Default')+fsBtn(18,'Large')+fsBtn(20,'Largest')+'</div>'+
       '</div>'+
       '<div class="ss2"><h3>Motion</h3>'+
         '<div class="br2"><div><div class="opt-name">Reduce animation</div><div class="opt-desc">Minimize motion in streaming responses and interface elements.</div></div>'+
@@ -1132,7 +1133,7 @@ function setFontSize(px){
   // The app uses fixed px sizes throughout, so a root font-size change alone
   // does nothing. Scale the whole interface proportionally with `zoom`
   // (text + spacing), which is what visibly changes the size for the user.
-  const scale = px/14;                 // 14 = default
+  const scale = px/14;                 // 14 = the stylesheet's own size; 16 is the default
   _applyZoom(scale);
   saveStr('amv_fs', px);
   try{ if(S.tab==='settings' && S.settingsPane==='appearance') renderSetPane(); }catch(e){}

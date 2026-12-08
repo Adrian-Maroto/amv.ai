@@ -12,7 +12,7 @@ const { page, errors } = app;
    ──────────────────────────────────────────────────────────────────────── */
 section('Font size: the text box must stay reachable at every size');
 
-for (const px of [13, 14, 16, 18]) {
+for (const px of [13, 14, 16, 18, 20]) {
   const r = await page.evaluate(async (px) => {
     saveStr('amv_fs', String(px));
     _applyFontSize();

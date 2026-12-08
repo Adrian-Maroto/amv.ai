@@ -32,8 +32,12 @@ try {
   section('At the default setting, every step is the pixel size it always was');
   /* The whole risk of this change. A rem conversion that is off by a rounding
      step resizes the entire product for every user who never asked. */
+  /* At AMV's own size 14 - the stylesheet's baseline. With nothing chosen
+     AMV now starts at 16 (owner, Build 23 audit B23-16), checked below; this
+     section is about the rem conversion, so it pins the baseline. */
   {
     const got = await app.page.evaluate((EXPECTED) => {
+      saveStr('amv_fs', '14'); _applyFontSize();
       const out = {};
       const probe = document.createElement('div');
       document.body.appendChild(probe);
@@ -47,6 +51,20 @@ try {
     for (const [k, want] of Object.entries(EXPECTED)) {
       ok(Math.abs(got[k] - want) < 0.02, k + ' is still ' + want + 'px', got[k]);
     }
+  }
+
+  section('With no size chosen, AMV starts at 16 (owner, B23-16), and a chosen size is kept');
+  {
+    const r = await app.page.evaluate(() => {
+      const probe = document.createElement('div'); document.body.appendChild(probe);
+      const size = () => { probe.style.fontSize = 'var(--t-md)'; return parseFloat(getComputedStyle(probe).fontSize); };
+      saveStr('amv_fs', ''); _applyFontSize(); const fresh = size();
+      saveStr('amv_fs', '14'); _applyFontSize(); const chosen = size();
+      probe.remove();
+      return { fresh, chosen };
+    });
+    ok(Math.abs(r.fresh - 16) < 0.05, 'nothing chosen: the 14px step reads at 16px', r.fresh);
+    ok(Math.abs(r.chosen - 14) < 0.05, 'a size somebody chose (14) is kept, and going back to it takes effect at once', r.chosen);
   }
 
   section('And the browser setting now reaches the text');

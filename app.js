@@ -32730,7 +32730,12 @@ function _applyZoom(scale){
     root.classList.add('fs-scaled');
   }
 }
-function _applyFontSize(){ const px=parseInt(loadStr('amv_fs')||'14',10); if(px&&px!==14){ _applyZoom(px/14); } }
+/* LARGER TEXT BY DEFAULT (owner, Build 23 audit B23-16): 16, for guests and
+   for anybody who never chose; a size somebody picked is kept. Applied every
+   time - it returned early at 14, so choosing Default after a larger size
+   left the larger scale on screen until a reload. 14 is the stylesheet's own
+   size, which is what the scale is relative to. */
+function _applyFontSize(){ const px=parseInt(loadStr('amv_fs')||'16',10)||16; _applyZoom(px/14); }
 /* THERE WERE THREE LISTS OF KEYBOARD SHORTCUTS AND NO TWO AGREED.
 
    This one was hand-written and wrong in two ways that matter. It said
