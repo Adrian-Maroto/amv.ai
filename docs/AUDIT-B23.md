@@ -26,7 +26,7 @@ decision only the owner can make; the steps are listed.
 | B23-14 | Charts lack accessible data and controls | Fixed | figure, description, table, CSV, arrow keys; same suite |
 | B23-15 | Sign-in palette and unassociated labels | Fixed | LAYER A468, `for=`; signing-in-has-named-fields-on-amvs-own-surface |
 | B23-16 | Default text size 16 (owner's decision) | Fixed | reading text 1rem (16px) by default, controls unchanged, LAYER A470; the-browsers-own-text-size-does-nothing |
-| B23-17 | Controls past the viewport or without a short label | Open | 309 rows in the kit's 15_Controls.csv to triage screen by screen |
+| B23-17 | Controls past the viewport or without a short label | Fixed (what reproduces) | 253 of the 309 sit in a scroll area (Crew categories, Dev chat); the 56 others were the closed phone menu, reachable by Tab while off screen - hidden now (LAYER A471, a-closed-phone-menu-is-out-of-reach). The 42 unnamed radios on Integrations and API keys do not exist in today's code |
 | B23-18 | Requested OAuth scopes recorded as granted (P1) | Fixed | `_connGranted`; a-connection-holds-only-what-was-granted |
 | B23-19 | Connected status covers the wrong service | Fixed | `_ROW_CAP`; a-row-is-ready-only-for-what-was-granted |
 | B23-20 | Use overwrites the draft | Fixed | Open website / Ask AMV / Connect; asking-about-an-app-keeps-your-draft |

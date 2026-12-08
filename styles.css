@@ -18673,3 +18673,13 @@ body:not(.light) .ob{background:var(--s1)!important}
    the owner settled, so nothing wraps or moves on a phone. */
 .mb{font-size:calc(1rem * var(--fs-s, 1))!important}
 
+/* LAYER A471 - a closed phone menu is out of reach as well as out of sight
+   (Build 23 audit B23-17). Slid off the screen, its controls could still be
+   reached with Tab and read by a screen reader while nobody could see them.
+   Hidden once it has finished sliding away; visible at once when it opens. */
+@media(max-width:720px){
+  #sb.cl{visibility:hidden!important;transition:transform .22s ease, visibility 0s linear .22s!important}
+  #sb.cl *{visibility:inherit!important}
+  #sb:not(.cl){transition:transform .22s ease, visibility 0s linear 0s!important}
+}
+
