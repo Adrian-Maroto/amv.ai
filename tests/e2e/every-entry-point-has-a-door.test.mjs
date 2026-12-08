@@ -53,6 +53,12 @@ const NOT_A_DOOR = {
      one tested loop, and it is still exported for a surface to drive. */
   qDecompose:  'the quality module’s task splitter, same shape: engine, not screen',
   amvOpenFile: 'the file-open bridge the desktop and editor integrations call from outside the page, so by definition nothing inside the bundle references it',
+  /* NOT A DOOR, AND SAID PLAINLY (Build 23 audit, Dec 8). It moved to
+     trip-task.js; until then it counted as reached only because its own
+     buttons named it. The file panel is reached only through the file bridge
+     above, which opens it inside trip-task.js. (The trip planner, which
+     nothing opened at all, was deleted on the owner's word, Dec 8.) */
+  openTaskPanel: 'the file task panel: opened only by the external file bridge (amvOpenFile), inside trip-task.js',
   /* THE CONSUME HALF OF A PAIR WHOSE START HALF IS LIVE.
 
      _pkceChallenge mints a verifier and stores a transaction; _pkceConsume

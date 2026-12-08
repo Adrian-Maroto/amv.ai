@@ -2625,15 +2625,23 @@ function _ensureConv(){
   }
   return c;
 }
+/* WHAT A CHAT IS CALLED (Build 23 audit B23-01, -02, -03): titles.js, fetched
+   with the first message, names it - provisionally from the first message
+   that says something, then once by subject after the first answer. A name
+   the person typed (titleBy 'you') is never replaced. */
 function _autoTitle(c){
-  // auto-name from the first user message
-  if(c && (!c.title || c.title==='New chat' || c.title==='New Conversation')){
-    const first=(c.msgs||[]).find(m=>m.r==='u');
-    let t='';
-    if(first){ t = typeof first.c==='string' ? first.c : (Array.isArray(first.c)? (first.c.find(x=>x.type==='text')?.text||'') : ''); }
-    t=(t||'').replace(/\s+/g,' ').trim();
-    if(t){ c.title = t.length>42 ? t.slice(0,42).trim()+'\u2026' : t; }
-  }
+  if(!c) return;
+  if(window._ttl){ _ttl.auto(c); return; }
+  _lazyLoad('titles.js', () => window._ttl).then(ok => { if(ok){ _ttl.auto(c); _autoSave(); renderHist(); } });
+}
+function _topicTitle(c){ _lazyLoad('titles.js', () => window._ttl).then(ok => { if(ok) _ttl.topic(c); }); }
+/* WHAT A MESSAGE SAYS, whatever shape it is stored in (B23-04, -05): what the
+   person typed (dtxt, then d without its [file] tag), or the text blocks
+   beside a picture - never a file's contents. One reader for the title,
+   history search and export. */
+function _msgSaid(m){
+  const c = m && m.c;
+  return m ? String(typeof m.dtxt === 'string' ? m.dtxt : typeof m.d === 'string' ? m.d.replace(/\s*\[[^\]]*\]$/, '') : typeof c === 'string' ? c : Array.isArray(c) ? c.filter(x => x && x.type === 'text').map(x => x.text).join(' ') : '').trim() : '';
 }
 /* THE CHAT A LIST BELONGS TO, NOT THE ONE ON SCREEN (Build 20 audit B20-C05).
    A turn keeps the message list it started with and calls setMsgs(msgs) as
@@ -2793,26 +2801,24 @@ function renameConv(id){
       '</div>'+
     '</div></div>';
   const inp=$('rn-input'); if(inp){ inp.focus(); inp.select(); }
-  const save=()=>{ const v=($('rn-input')||{}).value||''; if(v.trim()){ conv.title=v.trim(); _autoSave(); renderHist(); } closeOvr(); };
+  /* A typed name is the person's: marked so, and timed, so it wins every
+     sync and no automatic title replaces it (B23-03). */
+  const save=()=>{ const v=(($('rn-input')||{}).value||'').trim(); if(v){ conv.title=v; conv.titleBy='you'; conv.titleAt=Date.now(); _autoSave(); renderHist(); } closeOvr(); };
   on($('rn-save'),'click',save);
   on($('rn-input'),'keydown',ev=>{ if(ev.key==='Enter') save(); });
   onBackdrop($('rn-bg'),closeOvr);
 }
-function exportConv(id){
-  const c=S.convs.find(x=>x.id===id);
-  if(!c) return;
-  let md='# '+c.title+'\n\nExported from AMV.AI on '+new Date().toLocaleDateString()+'\n\n---\n\n';
-  c.msgs.forEach(m=>{
-    md+=(m.r==='u'?'**You:** ':'**AMV:** ')+(typeof m.c==='string'?m.c:(m.d||'[file]'))+'\n\n';
-  });
-  const blob=new Blob([md],{type:'text/markdown'});
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement('a');
-  a.href=url; a.download=(c.title||'chat').replace(/[^a-z0-9]/gi,'_')+'.md';
-  document.body.appendChild(a); a.click(); document.body.removeChild(a);
-  setTimeout(()=>URL.revokeObjectURL(url),1500);
-  toast('Chat exported as Markdown','success');
-}
+function exportConv(id){ const c=S.convs.find(x=>x.id===id); if(c) _exportConvMarkdown(c); }
+/* A MESSAGE AS IT LEAVES AMV - Markdown, a share link, a hosted page
+   (B23-05). Its words in order: a caption saved beside a picture was written
+   out as "[file]" or "[attachment]" and lost. A picture or document is never
+   embedded; it is named as left out, where it was. */
+const _msgOut = m => typeof m.c === 'string' ? m.c : Array.isArray(m.c)
+  ? m.c.map(b => b && b.type === 'text' ? b.text : '[' + (b && b.type === 'image' ? T('Picture not included') : T('File not included')) + ']').join('\n\n')
+  : String(m.d || '');
+/* A file name in the title's own letters (B23-06): "Café 营业" was saved as
+   "Caf____.md". Only what a file system refuses is taken out. */
+const _fileName = t => (Array.from(String(t || '').normalize('NFC').replace(/[\u0000-\u001f\u007f<>:"/\\|?*]+/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, 80).join('').replace(/^[.\s]+|[.\s]+$/g, '').replace(/^(con|prn|aux|nul|com\d|lpt\d)$/i, '$1 chat') || 'AMV chat');
 function _copyText(text){
   // try modern API, fall back to execCommand for non-secure contexts
   if(navigator.clipboard && window.isSecureContext){
@@ -2835,7 +2841,7 @@ function shareConv(id){
 }
 function _buildShareLink(c){
   try{
-    const payload={ t:c.title||'AMV.AI chat', m:(c.msgs||[]).map(m=>({ r:m.r, c:(typeof m.c==='string'?m.c:(m.d||'[attachment]')) })) };
+    const payload={ t:c.title||'AMV.AI chat', m:(c.msgs||[]).map(m=>({ r:m.r, c:_msgOut(m) })) };
     const b64=btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
     return location.origin+location.pathname+'#share='+b64;
   }catch(e){ _logErr('buildShareLink',e); return ''; }
@@ -2851,7 +2857,7 @@ async function _createHostedShare(c){
   try{
     const r = await AMV_API._fetch('/v1/share/create', { method:'POST', body: JSON.stringify({
       title: c.title || 'Shared conversation',
-      msgs: (c.msgs||[]).map(m=>({ r:m.r, c:(typeof m.c==='string'?m.c:(m.d||'[attachment]')) }))
+      msgs: (c.msgs||[]).map(m=>({ r:m.r, c:_msgOut(m) }))
     })});
     const d = await r.json().catch(()=>null);
     return (d && d.ok && d.url) ? { url: d.url, id: d.id } : null;
@@ -2917,10 +2923,10 @@ async function _openShareModal(c){
 }
 function _exportConvMarkdown(c){
   let md='# '+(c.title||'AMV.AI Chat')+'\n\n';
-  (c.msgs||[]).forEach(m=>{ md+='**'+(m.r==='u'?'You':'AMV')+':** '+(typeof m.c==='string'?m.c:(m.d||'[attachment]'))+'\n\n'; });
+  (c.msgs||[]).forEach(m=>{ md+='**'+(m.r==='u'?'You':'AMV')+':** '+_msgOut(m)+'\n\n'; });
   const blob=new Blob([md],{type:'text/markdown'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
-  a.download=(c.title||'amv-chat').replace(/[^a-z0-9]+/gi,'-').toLowerCase()+'.md';
+  a.download=_fileName(c.title)+'.md';
   a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
   toast('Exported as Markdown','success');
 }

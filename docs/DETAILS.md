@@ -12,7 +12,7 @@ Each row is one detail a person meets in the leading assistants’ apps (web, ph
 - **Not here** - belongs to another screen (usually the payment processor’s), with the reason.
 - **Owner** - needs something only the owner can supply.
 
-Counts: Search match only, not checked 252, Built Dec 8 20, In AMV (seen) 17, Owner 3, Not here 3, Partly 3, To build 2 (total 300).
+Counts: Search match only, not checked 252, Built Dec 8 21, In AMV (seen) 17, Owner 3, Not here 3, Partly 3, To build 1 (total 300).
 
 Keep it current: when a row changes, change it here in the same commit.
 
@@ -203,7 +203,7 @@ Keep it current: when a row changes, change it here in the same commit.
 
 | # | Detail | AMV | Where / why |
 |---|---|---|---|
-| 143 | Deep research with a plan shown before it runs | To build |  |
+| 143 | Deep research with a plan shown before it runs | Built Dec 8 | Deep and Exhaustive show an editable plan (questions, sources) before anything is searched; `research-plan.js`; deep-research-shows-its-plan-first |
 | 144 | Research progress with steps and sources counted | Search match only, not checked |  |
 | 145 | Research report with table of contents | Search match only, not checked |  |
 | 146 | Scheduled tasks / reminders | Search match only, not checked |  |

@@ -33,10 +33,15 @@ function textStream(text) {
     { status: 200, headers: { 'Content-Type': 'text/event-stream' } });
 }
 
-const modelSaw = [];
+const modelSaw = [], named = [];
 const outbound = makeOutbound();
 outbound.on(/model\.example/, (_u, opts) => {
-  try { modelSaw.push(JSON.parse(String(opts.body || '{}'))); } catch (e) {}
+  let b = {}; try { b = JSON.parse(String(opts.body || '{}')); } catch (e) {}
+  /* The chat is named after its first answer by a request of its own (Build
+     23 audit B23-01). This suite counts the QUESTION, so that one is counted
+     apart - and checked below to happen at most once. */
+  if (/Name the subject of this conversation/.test(JSON.stringify(b.system || ''))) { named.push(b); return textStream('Budget meals for two'); }
+  modelSaw.push(b);
   return textStream('Here is a week of meals.');
 });
 outbound.on(/api\.stripe\.com/, () => ({ ok: true, data: [] }));
@@ -104,7 +109,7 @@ section('And after signing up, the question they typed is the one that gets aske
   const sent = JSON.stringify(modelSaw[0] || {});
   ok(sent.includes(QUESTION), 'carrying their actual words', sent.slice(0, 120));
   ok(L.hit(/\/auth\/signup/).length === 1, 'the account was really created over the wire', L.hit(/\/auth\/signup/).length);
-  ok(L.hit(/\/v1\/messages/).length === 1, 'and the question really went to the backend', L.hit(/\/v1\/messages/).length);
+  ok(L.hit(/\/v1\/messages/).length - named.length === 1 && named.length <= 1, 'and the question really went to the backend, once (the chat is named at most once besides)', { hits: L.hit(/\/v1\/messages/).length, named: named.length });
 }
 
 section('The composer is empty afterwards, not holding a duplicate');

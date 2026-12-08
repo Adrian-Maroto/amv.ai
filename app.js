@@ -1485,8 +1485,8 @@ const AMV_API = {
     return this._wrote('/v1/connect/start', { provider, scopes, redirect },
       'That connection could not be started.');
   },
-  async connectFinish(code, state){
-    return this._wrote('/v1/connect/finish', { code, state },
+  async connectFinish(code, state, scope){
+    return this._wrote('/v1/connect/finish', { code, state, scope: scope || undefined },
       'That connection could not be completed.');
   },
   /* Status checked, not assumed. A refused or failed request used to become
@@ -3494,8 +3494,12 @@ function _mergeById(localList, remoteList){
     if(!byId.has(id)){ byId.set(id,it); return; }
     const a=byId.get(id);
     const sa=_syncStamp(a), sb=_syncStamp(it);
-    if(sa!==sb){ byId.set(id, sa>sb?a:it); return; }
-    byId.set(id, _syncWeight(it)>_syncWeight(a)?it:a);
+    let w = sa!==sb ? (sa>sb?a:it) : (_syncWeight(it)>_syncWeight(a)?it:a);
+    /* A name typed on either device wins, whichever copy wins the rest, so a
+       rename is never undone by an older copy arriving (B23-03). */
+    const o = w===a ? it : a;
+    if((o.titleAt||0) > (w.titleAt||0)) w = Object.assign({}, w, { title:o.title, titleBy:o.titleBy, titleAt:o.titleAt });
+    byId.set(id, w);
   };
   (localList||[]).forEach(add); (remoteList||[]).forEach(add);
   return [...byId.values()].sort((x,y)=>_syncStamp(y)-_syncStamp(x)).concat(loose);
@@ -7491,15 +7495,23 @@ function _ensureConv(){
   }
   return c;
 }
+/* WHAT A CHAT IS CALLED (Build 23 audit B23-01, -02, -03): titles.js, fetched
+   with the first message, names it - provisionally from the first message
+   that says something, then once by subject after the first answer. A name
+   the person typed (titleBy 'you') is never replaced. */
 function _autoTitle(c){
-  // auto-name from the first user message
-  if(c && (!c.title || c.title==='New chat' || c.title==='New Conversation')){
-    const first=(c.msgs||[]).find(m=>m.r==='u');
-    let t='';
-    if(first){ t = typeof first.c==='string' ? first.c : (Array.isArray(first.c)? (first.c.find(x=>x.type==='text')?.text||'') : ''); }
-    t=(t||'').replace(/\s+/g,' ').trim();
-    if(t){ c.title = t.length>42 ? t.slice(0,42).trim()+'\u2026' : t; }
-  }
+  if(!c) return;
+  if(window._ttl){ _ttl.auto(c); return; }
+  _lazyLoad('titles.js', () => window._ttl).then(ok => { if(ok){ _ttl.auto(c); _autoSave(); renderHist(); } });
+}
+function _topicTitle(c){ _lazyLoad('titles.js', () => window._ttl).then(ok => { if(ok) _ttl.topic(c); }); }
+/* WHAT A MESSAGE SAYS, whatever shape it is stored in (B23-04, -05): what the
+   person typed (dtxt, then d without its [file] tag), or the text blocks
+   beside a picture - never a file's contents. One reader for the title,
+   history search and export. */
+function _msgSaid(m){
+  const c = m && m.c;
+  return m ? String(typeof m.dtxt === 'string' ? m.dtxt : typeof m.d === 'string' ? m.d.replace(/\s*\[[^\]]*\]$/, '') : typeof c === 'string' ? c : Array.isArray(c) ? c.filter(x => x && x.type === 'text').map(x => x.text).join(' ') : '').trim() : '';
 }
 /* THE CHAT A LIST BELONGS TO, NOT THE ONE ON SCREEN (Build 20 audit B20-C05).
    A turn keeps the message list it started with and calls setMsgs(msgs) as
@@ -7659,26 +7671,24 @@ function renameConv(id){
       '</div>'+
     '</div></div>';
   const inp=$('rn-input'); if(inp){ inp.focus(); inp.select(); }
-  const save=()=>{ const v=($('rn-input')||{}).value||''; if(v.trim()){ conv.title=v.trim(); _autoSave(); renderHist(); } closeOvr(); };
+  /* A typed name is the person's: marked so, and timed, so it wins every
+     sync and no automatic title replaces it (B23-03). */
+  const save=()=>{ const v=(($('rn-input')||{}).value||'').trim(); if(v){ conv.title=v; conv.titleBy='you'; conv.titleAt=Date.now(); _autoSave(); renderHist(); } closeOvr(); };
   on($('rn-save'),'click',save);
   on($('rn-input'),'keydown',ev=>{ if(ev.key==='Enter') save(); });
   onBackdrop($('rn-bg'),closeOvr);
 }
-function exportConv(id){
-  const c=S.convs.find(x=>x.id===id);
-  if(!c) return;
-  let md='# '+c.title+'\n\nExported from AMV.AI on '+new Date().toLocaleDateString()+'\n\n---\n\n';
-  c.msgs.forEach(m=>{
-    md+=(m.r==='u'?'**You:** ':'**AMV:** ')+(typeof m.c==='string'?m.c:(m.d||'[file]'))+'\n\n';
-  });
-  const blob=new Blob([md],{type:'text/markdown'});
-  const url=URL.createObjectURL(blob);
-  const a=document.createElement('a');
-  a.href=url; a.download=(c.title||'chat').replace(/[^a-z0-9]/gi,'_')+'.md';
-  document.body.appendChild(a); a.click(); document.body.removeChild(a);
-  setTimeout(()=>URL.revokeObjectURL(url),1500);
-  toast('Chat exported as Markdown','success');
-}
+function exportConv(id){ const c=S.convs.find(x=>x.id===id); if(c) _exportConvMarkdown(c); }
+/* A MESSAGE AS IT LEAVES AMV - Markdown, a share link, a hosted page
+   (B23-05). Its words in order: a caption saved beside a picture was written
+   out as "[file]" or "[attachment]" and lost. A picture or document is never
+   embedded; it is named as left out, where it was. */
+const _msgOut = m => typeof m.c === 'string' ? m.c : Array.isArray(m.c)
+  ? m.c.map(b => b && b.type === 'text' ? b.text : '[' + (b && b.type === 'image' ? T('Picture not included') : T('File not included')) + ']').join('\n\n')
+  : String(m.d || '');
+/* A file name in the title's own letters (B23-06): "Café 营业" was saved as
+   "Caf____.md". Only what a file system refuses is taken out. */
+const _fileName = t => (Array.from(String(t || '').normalize('NFC').replace(/[\u0000-\u001f\u007f<>:"/\\|?*]+/g, ' ').replace(/\s+/g, ' ').trim()).slice(0, 80).join('').replace(/^[.\s]+|[.\s]+$/g, '').replace(/^(con|prn|aux|nul|com\d|lpt\d)$/i, '$1 chat') || 'AMV chat');
 function _copyText(text){
   // try modern API, fall back to execCommand for non-secure contexts
   if(navigator.clipboard && window.isSecureContext){
@@ -7701,7 +7711,7 @@ function shareConv(id){
 }
 function _buildShareLink(c){
   try{
-    const payload={ t:c.title||'AMV.AI chat', m:(c.msgs||[]).map(m=>({ r:m.r, c:(typeof m.c==='string'?m.c:(m.d||'[attachment]')) })) };
+    const payload={ t:c.title||'AMV.AI chat', m:(c.msgs||[]).map(m=>({ r:m.r, c:_msgOut(m) })) };
     const b64=btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
     return location.origin+location.pathname+'#share='+b64;
   }catch(e){ _logErr('buildShareLink',e); return ''; }
@@ -7717,7 +7727,7 @@ async function _createHostedShare(c){
   try{
     const r = await AMV_API._fetch('/v1/share/create', { method:'POST', body: JSON.stringify({
       title: c.title || 'Shared conversation',
-      msgs: (c.msgs||[]).map(m=>({ r:m.r, c:(typeof m.c==='string'?m.c:(m.d||'[attachment]')) }))
+      msgs: (c.msgs||[]).map(m=>({ r:m.r, c:_msgOut(m) }))
     })});
     const d = await r.json().catch(()=>null);
     return (d && d.ok && d.url) ? { url: d.url, id: d.id } : null;
@@ -7783,10 +7793,10 @@ async function _openShareModal(c){
 }
 function _exportConvMarkdown(c){
   let md='# '+(c.title||'AMV.AI Chat')+'\n\n';
-  (c.msgs||[]).forEach(m=>{ md+='**'+(m.r==='u'?'You':'AMV')+':** '+(typeof m.c==='string'?m.c:(m.d||'[attachment]'))+'\n\n'; });
+  (c.msgs||[]).forEach(m=>{ md+='**'+(m.r==='u'?'You':'AMV')+':** '+_msgOut(m)+'\n\n'; });
   const blob=new Blob([md],{type:'text/markdown'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
-  a.download=(c.title||'amv-chat').replace(/[^a-z0-9]+/gi,'-').toLowerCase()+'.md';
+  a.download=_fileName(c.title)+'.md';
   a.click(); setTimeout(()=>URL.revokeObjectURL(a.href),2000);
   toast('Exported as Markdown','success');
 }
@@ -8894,73 +8904,11 @@ function _guiChoices(spec){
   return '<div class="gui-choices">'+prompt+'<div class="gui-choices-row">'+chips+'</div></div>';
 }
 
-function renderChartSVG(spec){
-  const type=(spec.type||'bar').toLowerCase();
-  /* Pie, donut, area, horizontal bar and scatter (Dec 8: "graph productions")
-     are drawn by pieces.js, fetched when one appears; here they are a list. */
-  if(/^(pie|donut|area|hbar|scatter)$/.test(type)) return _guiLazy('chart', spec);
-  const all=Array.isArray(spec.data)?spec.data:[];
-  /* A point whose value is not a number produces NaN coordinates, and an SVG
-     element with NaN geometry simply does not draw. The chart then showed four
-     of five bars with nothing to say one was missing - a picture of the data
-     that is quietly wrong, which is worse than refusing to draw it.
-
-     Non-numeric points are dropped ON PURPOSE and counted, and the count is
-     shown under the chart. */
-  /* Not `isFinite(+v)`: `+null`, `+''` and `+false` are all 0, so a MISSING
-     value was drawn as a real zero - a gap in the data shown as a measurement,
-     which is the same lie this is meant to stop, pointing the other way. Only
-     an actual number, or a string that is one, counts. */
-  const _num = (v) => {
-    if(v === null || v === undefined || v === '' || typeof v === 'boolean') return null;
-    const n = +v;
-    return isFinite(n) ? n : null;
-  };
-  const data=all.filter(d => d && _num(d.value) !== null);
-  const dropped=all.length-data.length;
-  if(!data.length) return '';
-  const title=spec.title?'<div class="cht-title">'+escH(spec.title)+'</div>':'';
-  const W=560, H=300, padL=46, padR=16, padT=16, padB=46;
-  const vals=data.map(d=>+d.value);
-  const max=Math.max(...vals, 0), min=Math.min(...vals, 0);
-  const range=(max-min)||1;
-  const iw=W-padL-padR, ih=H-padT-padB;
-  const colors=['#5784da','#5784da','#5bb37f','#cfa851','#e06464','#5784da','#ff7eb6'];
-  const x0=padL, y0=H-padB;
-  let svg='<svg viewBox="0 0 '+W+' '+H+'" class="cht-svg" xmlns="http://www.w3.org/2000/svg">';
-  // gridlines + y labels
-  for(let i=0;i<=4;i++){
-    const yy=padT+ih*(i/4);
-    const v=(max-(range*(i/4))).toFixed(range<10?1:0);
-    svg+='<line x1="'+padL+'" y1="'+yy+'" x2="'+(W-padR)+'" y2="'+yy+'" stroke="rgba(255,255,255,.07)"/>';
-    svg+='<text x="'+(padL-8)+'" y="'+(yy+4)+'" text-anchor="end" class="cht-ax">'+v+'</text>';
-  }
-  if(type==='line'){
-    const step=data.length>1?iw/(data.length-1):0;
-    let pts=data.map((d,i)=>{ const x=x0+step*i; const y=padT+ih*(1-((+d.value-min)/range)); return [x,y]; });
-    let path=pts.map((pt,i)=>(i?'L':'M')+pt[0]+' '+pt[1]).join(' ');
-    svg+='<path d="'+path+'" fill="none" stroke="#5784da" stroke-width="2.5"/>';
-    pts.forEach((pt,i)=>{ svg+='<circle cx="'+pt[0]+'" cy="'+pt[1]+'" r="3.5" fill="#5784da"/>';
-      svg+='<text x="'+pt[0]+'" y="'+(y0+18)+'" text-anchor="middle" class="cht-ax">'+escH((data[i].label||'')+'')+'</text>'; });
-  } else {
-    const n=data.length, gap=10, bw=(iw/n)-gap;
-    data.forEach((d,i)=>{
-      const h=ih*((+d.value-min)/range);
-      const x=x0+i*(iw/n)+gap/2;
-      const y=y0-h;
-      const col=colors[i%colors.length];
-      svg+='<rect x="'+x+'" y="'+y+'" width="'+Math.max(bw,2)+'" height="'+Math.max(h,0)+'" rx="4" fill="'+col+'"><title>'+escH((d.label||'')+': '+d.value)+'</title></rect>';
-      svg+='<text x="'+(x+bw/2)+'" y="'+(y0+18)+'" text-anchor="middle" class="cht-ax">'+escH((d.label||'')+'')+'</text>';
-      svg+='<text x="'+(x+bw/2)+'" y="'+(y-6)+'" text-anchor="middle" class="cht-val">'+escH(d.value+'')+'</text>';
-    });
-  }
-  svg+='</svg>';
-  const note=dropped?'<div class="cht-src">'+dropped+' point'+(dropped===1?'':'s')+
-    ' could not be read as a number and '+(dropped===1?'is':'are')+' not shown.</div>':'';
-  /* A table of the numbers and a download, added by pieces.js (Dec 8). */
-  let tools=''; try{ tools=JSON.stringify({ type, title: spec.title, source: spec.source, data }); }catch(e){}
-  return '<div class="cht'+(tools?' gui-lazy" data-kind="charttools" data-spec="'+escH(tools):'')+'">'+title+svg+note+(spec.source?'<div class="cht-src">Source: '+escH(spec.source)+'</div>':'')+'</div>';
-}
+/* EVERY CHART IS DRAWN BY pieces.js (Build 23 audit B23-10 to B23-14): bars
+   from zero, missing values as gaps, text at a readable size, a description,
+   a table, a CSV and keyboard reading. Here it is its numbers as a list,
+   which is what it reads as if pieces.js cannot be fetched. */
+function renderChartSVG(spec){ return _guiLazy('chart', spec); }
 
 /* ============================================================
    INLINE ARTIFACTS (#3)
@@ -9472,7 +9420,7 @@ function copyCode(btn){
 async function _routeChatIntent(txt){
   if(!txt) return false;
   const t=txt.toLowerCase();
-  const pushUser=()=>{ const m=getMsgs(); m.push({r:'u',c:txt,d:txt}); const cv=getCurConv(); if(cv&&cv.title==='New Conversation') cv.title=txt.slice(0,44)+(txt.length>44?'\u2026':''); return m; };
+  const pushUser=()=>{ const m=getMsgs(); m.push({r:'u',c:txt,d:txt}); return m; };
 
   /* Image and video generation were branches 1 and 2 here. Both are gone:
      AMV is chat, Crew and Build now. A router that offered to make a picture
@@ -9889,6 +9837,16 @@ async function sendMsg(_opts) {
       return;
     }
   }
+  /* DEEP RESEARCH SHOWS ITS PLAN FIRST (Dec 8, DETAILS 143): a typed question
+     to Deep or Exhaustive goes to research-plan.js, which drafts the plan,
+     lets it be changed and sends it back here as _plan ('' for none).
+     Nothing is consumed until then. */
+  if(!_qd && !_given && !_opts._continueTools && _opts._plan == null && txt && !att && /^(deep|max)$/.test(S._researchDepth)){
+    _lazyLoad('research-plan.js', () => window._rplanOpen).then(ok => {
+      if(!ok || !window._rplanOpen(txt)) toastAction(T('That could not be loaded. Check your connection and try again.'), T('Research without a plan'), () => sendMsg({ _plan:'' }), 9000);
+    });
+    return;
+  }
   /* Sent, so there is nothing left to recover. Cleared before the box is, so a
      failure between the two cannot leave a draft of a message that already
      went. */
@@ -9954,19 +9912,16 @@ async function sendMsg(_opts) {
       const n=att.items.length;
       msgs2.push({r:'u',c:att.items.map(p=>({type:'image',source:{type:'base64',media_type:p.mime,data:p.b64}})).concat([{type:'text',text:txt||'Look at these photos together and tell me what matters.'}]),
         d:(txt?txt+' ':'')+'['+T('{0} photos').replace('{0}',n)+']', dtxt:txt});
-      const cv=_ownConv(); if(cv&&cv.title==='New Conversation'&&txt) cv.title=txt.slice(0,44)+(txt.length>44?'…':'');
       setMsgs(msgs2); _turnBegin((_ownConv()||{}).id || _sentIn); renderChatMsgs(); renderHist();
       await _callAI(msgs2); return;
     } else if(att.kind==='img') {
       const msgs2=_ownMsgs(); if(!msgs2){ _originGone(); return; }
       msgs2.push({r:'u',c:[{type:'image',source:{type:'base64',media_type:att.mime,data:att.b64}},{type:'text',text:txt||'Analyze this image in detail.'}],d:(txt?txt+' ':'')+'[Image: '+att.name+']', dtxt:txt});
-      const cv=_ownConv(); if(cv&&cv.title==='New Conversation'&&txt) cv.title=txt.slice(0,44)+(txt.length>44?'…':'');
       setMsgs(msgs2); _turnBegin((_ownConv()||{}).id || _sentIn); renderChatMsgs(); renderHist();
       await _callAI(msgs2); return;
     } else if(att.kind==='pdf') {
       const msgs2=_ownMsgs(); if(!msgs2){ _originGone(); return; }
       msgs2.push({r:'u',c:[{type:'document',source:{type:'base64',media_type:'application/pdf',data:att.b64}},{type:'text',text:txt||'Analyze this PDF thoroughly.'}],d:(txt?txt+' ':'')+'[PDF: '+att.name+']'});
-      const cv=_ownConv(); if(cv&&cv.title==='New Conversation'&&txt) cv.title=txt.slice(0,44)+(txt.length>44?'…':'');
       setMsgs(msgs2); _turnBegin((_ownConv()||{}).id || _sentIn); renderChatMsgs(); renderHist();
       await _callAI(msgs2); return;
     } else {
@@ -9987,6 +9942,9 @@ async function sendMsg(_opts) {
       display=(txt?txt+' ':'')+'['+att.name+']';
     }
   }
+  /* The plan the person approved goes with their question, where they can see it. */
+  const _planned = !att && _opts._plan;
+  if(_planned) apiContent = display = txt + '\n\n' + _opts._plan;
 
   if(!_opts._continueTools && typeof apiContent==='string' && _tokScript(apiContent)>LONG_MSG_DIRECT_TOKENS){
     let read=null;
@@ -10016,12 +9974,11 @@ async function sendMsg(_opts) {
   const msgs=_ownMsgs();
   if(!msgs) return;
   if(!_opts._continueTools){
-    msgs.push({r:'u',c:apiContent,d:display});
+    const _um = {r:'u',c:apiContent,d:display}; if(_planned) _um.dtxt = txt;
+    msgs.push(_um);
     /* The turn exists now: what asked for it may say it was sent. */
     if(typeof _opts._onAccept === 'function'){ try{ _opts._onAccept(_ownConv(), msgs.length - 1); }catch(e){} }
   }
-  const cv=_ownConv();
-  if(cv&&cv.title==='New Conversation'&&txt) cv.title=txt.slice(0,44)+(txt.length>44?'…':'');
   setMsgs(msgs); _turnBegin((_ownConv()||{}).id || _sentIn); renderChatMsgs(); renderHist();
   await _callAI(msgs, _opts);
 }
@@ -11132,12 +11089,8 @@ async function _callAITurn(msgs, _opts) {
     if(_more) _base._more=_more;
     msgs[streamIdx]=_stalled ? Object.assign(_base,{_interrupted:_engineErr ? 'engine' : true}) : _base;
     _recordUsageOnce();
-    // Auto-title the chat this answer belongs to, not the one on screen.
-    const cv=_turnConv||getCurConv();
-    if(cv&&cv.title==='New Conversation'&&fullText.length>20){
-      cv.title=fullText.slice(0,44).replace(/[#*`]/g,'').trim()+(fullText.length>44?'…':'');
-      renderHist();
-    }
+    // Name the subject of the chat this answer belongs to, not the one on screen.
+    _topicTitle(_turnConv||getCurConv());
 
   } catch(e) {
     _clearStatus();
@@ -13685,9 +13638,11 @@ function renderHist(){
      already use add a chat to their history at its first message, not before. */
   let convs=_recentConvs();
   if(S.starFilter) convs=convs.filter(c=>c.starred);
-  if(search) convs=convs.filter(c=>{
+  if(search) convs=convs.filter(c=>!c.temp).filter(c=>{
     const inTitle=(c.title||'').toLowerCase().includes(search);
-    const inMsgs=c.msgs&&c.msgs.some(m=>typeof m.c==='string'&&m.c.toLowerCase().includes(search));
+    /* Words typed beside a picture are words too, and a temporary chat is not
+       searched (B23-04). */
+    const inMsgs=c.msgs&&c.msgs.some(m=>m&&(typeof m.c==='string'?m.c:_msgSaid(m)).toLowerCase().includes(search));
     return inTitle||inMsgs;
   });
   // Work sessions (Dev/Lab/Studio) appear alongside conversations, unless a
@@ -32068,10 +32023,12 @@ function _provIdFor(rowId){ return CONN_PROVIDER_ID[rowId] || rowId; }
    "not connected" is what a row looks like before you connect it.
 
    Google was moved to this question already. The rest were left behind. */
-function _rowConnected(rowId){
+/* With a capability, connected FOR it (B23-19): a calendar-only Google
+   connection is not a connected Gmail or Drive. */
+function _rowConnected(rowId, cap){
   try{
     return (typeof _connHasProvider === 'function')
-      ? !!_connHasProvider(_provIdFor(rowId)) : false;
+      ? !!_connHasProvider(_provIdFor(rowId), cap) : false;
   }catch(e){ return false; }
 }
 try{ window.CONN_PROVIDER_ID=CONN_PROVIDER_ID; window._provIdFor=_provIdFor;
@@ -34029,7 +33986,9 @@ function checkOAuthCallback(){
     toast('AMV could not finish connecting that account. Try again from Settings.', 'error', 8000);
     return;
   }
-  _stashConnectReturn(code, state, isApp);
+  /* What the provider says was accepted, where it says it on the way back
+     (Strava); the server decides what it means (B23-18). */
+  _stashConnectReturn(code, state, isApp, q.get('scope') || '');
   _finishPendingConnect();
 }
 try{ window.checkOAuthCallback = checkOAuthCallback; }catch(e){}
@@ -34054,8 +34013,8 @@ try{ window.checkOAuthCallback = checkOAuthCallback; }catch(e){}
    its line runs. A function declaration is whole from the start. */
 function _pendingConnectKey(){ return 'amv_pending_connect'; }
 function _pendingConnectMaxMs(){ return 10 * 60 * 1000; }
-function _stashConnectReturn(code, state, isApp){
-  try{ sessionStorage.setItem(_pendingConnectKey(), JSON.stringify({ code, state, isApp: !!isApp, at: Date.now() })); }catch(e){}
+function _stashConnectReturn(code, state, isApp, scope){
+  try{ sessionStorage.setItem(_pendingConnectKey(), JSON.stringify({ code, state, isApp: !!isApp, scope: scope || '', at: Date.now() })); }catch(e){}
 }
 async function _finishPendingConnect(){
   if(_finishPendingConnect.busy) return;
@@ -34091,7 +34050,7 @@ async function _finishPendingConnect(){
     }
     try{ sessionStorage.removeItem(_pendingConnectKey()); }catch(e){}
     if(p.isApp) await _rmcpFinish(p.code, p.state);
-    else await _connectFinish(p.code, p.state);
+    else await _connectFinish(p.code, p.state, p.scope);
   }finally{ _finishPendingConnect.busy = false; }
 }
 try{ window._finishPendingConnect = _finishPendingConnect; window._stashConnectReturn = _stashConnectReturn; }catch(e){}
@@ -34730,6 +34689,9 @@ function _connHasProvider(id, scope){
 }
 try{ window._connHasProvider=_connHasProvider; }catch(e){}
 
+const _ROW_CAP = { 'Gmail':'mail.read', 'Outlook and Hotmail':'mail.read', 'Google Calendar':'calendar.read', 'Outlook Calendar':'calendar.read',
+  'Google Drive':'drive.read', 'Google Docs':'drive.read', 'Google Sheets':'drive.read', 'Google Slides':'drive.read', 'OneDrive':'files.read',
+  'GitHub':'repo.read', 'Google Classroom':'school.read', 'Google Tasks':'tasks.write', 'YouTube':'youtube.read' };
 function _integrationsCatalogHTML(opts){
   const smsPhone=loadStr('amv_sms_phone');
   const intRow=(o)=>{
@@ -34761,10 +34723,14 @@ function _integrationsCatalogHTML(opts){
       ? ((o.run?'<button class="btn bp" data-int-run="'+o.run+'" style="font-size:var(--t-sm)">'+escH(o.runLabel||'Run')+'</button>':'')+
          '<button class="btn int-disc" data-int-disc="'+o.id+'"'+(o.preset?' data-int-preset="'+escH(o.preset)+'"':'')+' style="font-size:var(--t-sm)">Disconnect</button>')
       : (o.auto
-          ? '<button class="btn bp" data-int-conn="'+o.id+'"'+(o.preset?' data-int-preset="'+escH(o.preset)+'"':'')+' style="font-size:var(--t-sm)">Connect</button>'
+          ? '<button class="btn bp" data-int-conn="'+o.id+'"'+(o.preset?' data-int-preset="'+escH(o.preset)+'"':'')+' style="font-size:var(--t-sm)">'+(o.partial?escH(T('Add permission')):'Connect')+'</button>'
           /* The same button as every other Connect: the difference it used to
              show was the Manual badge's, and the badge is gone. */
-          : '<button class="btn '+(o.web?'bs':'bp')+'" data-int-use="'+escH(o.use||'chat')+'" style="font-size:var(--t-sm)">'+escH(o.useLabel||'Open in chat')+'</button>');
+          /* Three different things, three different controls (B23-20): Connect
+             only where there is a sign-in to grant, Ask AMV for a chat about
+             it, Open website for the site itself in a new tab. */
+          : (o.site?'<a class="btn bs" href="https://'+escH(o.site)+'/" target="_blank" rel="noopener noreferrer" style="font-size:var(--t-sm)">'+escH(T('Open website'))+'</a>':'')
+            +'<button class="btn '+(o.web?'bs':'bp')+'" data-int-use="'+escH(o.use||'chat')+'" style="font-size:var(--t-sm)">'+escH(o.useLabel||'Open in chat')+'</button>');
     return '<div class="int-card">'+
       '<div class="int-ic" style="background:'+(o.bg||'var(--s3)')+'">'+o.icon+'</div>'+
       '<div class="int-body">'+
@@ -34817,9 +34783,17 @@ function _integrationsCatalogHTML(opts){
     const h=a.how, kind=h.split(':')[0];
     const o={ id:'', name:escH(a.name), desc:escH(a.desc||DEF[kind]||''), auto:true,
               icon:_appMarkHTML(a.name), key:kind };
-    if(h==='g'){ o.id='google'; o.connected=_rowConnected('google'); }
-    else if(h==='ms'){ o.id='outlook'; o.connected=_rowConnected('outlook'); }
-    else if(h==='gh'){ o.id='github'; o.connected=_rowConnected('github'); }
+    /* WHICH PERMISSION THE ROW IS ABOUT (Build 23 audit B23-19). One Google
+       sign-in serves Gmail, Calendar and Drive, and a row asked only whether
+       Google was connected - so a calendar-only grant showed Gmail and Drive as
+       ready. A row is connected when its own capability was granted; connected
+       for something else, it offers Add permission. */
+    if(h==='g'||h==='ms'||h==='gh'){
+      o.id=h==='g'?'google':h==='ms'?'outlook':'github';
+      const cap=_ROW_CAP[a.name]||'';
+      o.connected=_rowConnected(o.id, cap);
+      o.partial=!o.connected && !!cap && _rowConnected(o.id);
+    }
     else if(kind==='mail'){
       o.id='mail'; o.preset=h.slice(5);
       /* A Yahoo row is connected when the mailbox is Yahoo, not when any
@@ -34877,7 +34851,7 @@ function _integrationsCatalogHTML(opts){
     const host=(typeof AMV_APP_WEB!=='undefined') && Object.prototype.hasOwnProperty.call(AMV_APP_WEB, a.name) ? AMV_APP_WEB[a.name] : '';
     if(!host) return null;
     return { id:'web', web:true, name:escH(a.name), desc:escH(a.desc||''), auto:false, icon:_appMarkHTML(a.name),
-             use:'web:'+host+'|'+a.name, useLabel:T('Use'), connected:false };
+             use:'web:'+host+'|'+a.name, useLabel:T('Ask AMV'), site:/^[a-z0-9.-]+\.[a-z]{2,}(\/[\w\-.\/]*)?$/i.test(host)?host:'', connected:false };
   };
   /* A row AMV cannot connect yet. It says what the app is and offers the one
      honest action: tell me when. */
@@ -35256,7 +35230,12 @@ function _intUse(use){
 }
 function amvUseSite(name, host){
   const text='Using AMV\u2019s browser, open '+host+' ('+name+'). I will sign in myself if it asks. Then help me [what you want to do there].';
-  setTab('chat');
+  /* A DRAFT IS NEVER WRITTEN OVER (Build 23 audit B23-20). An unsent message -
+     in the box, or kept for the chat that is open - stays with its chat, and
+     this starts in a new one. */
+  const box=$('mta'), had=((box && box.value) || _draftLoad() || '').trim();
+  if(had && had!==text){ if(box && box.value.trim()) _draftSave(box.value); newChat(); }
+  else setTab('chat');
   setTimeout(()=>{ const ta=$('mta'); if(!ta) return;
     ta.value=text; try{ fitChatComposer(ta); }catch(e){} ta.focus();
     const a=text.indexOf('['); if(a>=0) ta.setSelectionRange(a, text.indexOf(']')+1); }, 150);
@@ -35590,10 +35569,14 @@ function _connScopePick(p){
   });
 }
 
-async function _connectFinish(code, state){
+async function _connectFinish(code, state, scope){
   try{
-    const r = await AMV_API.connectFinish(code, state);
-    if(r && r.ok){
+    const r = await AMV_API.connectFinish(code, state, scope);
+    /* Part of what was asked for was not allowed: connected for what was,
+       and said so, so nobody expects a job that needs the rest to work. */
+    if(r && r.ok && Array.isArray(r.missing) && r.missing.length){
+      toast(T('{0} is connected, but not everything AMV asked for was allowed. A job that needs the rest will ask for it.').replace('{0}', r.name || T('That account')), 'info', 10000);
+    } else if(r && r.ok){
       toast(r.unattended
         ? '\u2713 '+(r.name||'That account')+' is connected. Jobs using it now run with AMV closed.'
         : (r.note || 'Connected, but only while AMV is open.'),
@@ -39595,183 +39578,14 @@ async function crewRun(kind, title, opts){
 window.crewRun=crewRun;
 
 
-/* ===== DEDICATED TRIP PLANNER (own screen, real form -> AI) ===== */
-function openTripPlanner(){
-  const r=$('ovr'); if(!r) return;
-  r.innerHTML = `<div class="ov trip-ov" id="trip-bg"><div class="trip-modal">
-    <div class="trip-head">
-      <div><div class="eyebrow">AMV Travel</div><h2 class="trip-title">Plan a trip</h2></div>
-      <button class="trip-x" id="trip-close" aria-label="close">✕</button>
-    </div>
-    <div id="trip-step1" class="trip-body">
-      <p class="trip-sub">Tell AMV what you want. It builds a full itinerary, finds flights & hotels in your budget, and gives you one-tap booking.</p>
-      <div class="trip-form">
-        <div class="trip-row">
-          <label class="trip-f"><span>Destination</span><input id="t-dest" type="text" placeholder="e.g. Lisbon, or 'somewhere warm in Europe'"></label>
-          <label class="trip-f"><span>Departing from</span><input id="t-from" type="text" placeholder="e.g. New York (JFK)"></label>
-        </div>
-        <div class="trip-row">
-          <label class="trip-f"><span>Start date</span><input id="t-start" type="date"></label>
-          <label class="trip-f"><span>End date</span><input id="t-end" type="date"></label>
-        </div>
-        <div class="trip-row">
-          <label class="trip-f"><span>Travelers</span><input id="t-trav" type="number" min="1" value="1"></label>
-          <label class="trip-f"><span>Total budget (USD)</span><input id="t-budget" type="number" min="0" placeholder="e.g. 2000"></label>
-        </div>
-        <div class="trip-row">
-          <label class="trip-f"><span>Trip style</span>
-            <select id="t-style"><option>Balanced</option><option>Budget</option><option>Luxury</option><option>Adventure</option><option>Relaxation</option><option>Foodie</option><option>Culture & history</option><option>Family</option></select>
-          </label>
-          <label class="trip-f"><span>Pace</span>
-            <select id="t-pace"><option>Moderate</option><option>Packed</option><option>Slow & easy</option></select>
-          </label>
-        </div>
-        <label class="trip-f full"><span>Anything else? (interests, must-dos, dietary, accessibility)</span><textarea id="t-notes" rows="2" placeholder="e.g. love hiking and seafood, want one beach day, no early flights"></textarea></label>
-      </div>
-      <div class="trip-foot">
-        <span class="trip-hint">AMV will plan everything from these details.</span>
-        <button class="btn bp trip-go" id="trip-plan">Plan my trip →</button>
-      </div>
-    </div>
-    <div id="trip-step2" class="trip-body" style="display:none">
-      <div id="trip-status" class="trip-planning"><span class="spin"></span> <span id="trip-status-t">Planning your trip…</span></div>
-      <div id="trip-result" class="trip-result"></div>
-      <div id="trip-actions" class="trip-actions2"></div>
-    </div>
-  </div></div>`;
-  on($('trip-close'),'click',closeTripPlanner);
-  onBackdrop($('trip-bg'),closeTripPlanner);
-  on($('trip-plan'),'click',_tripPlan);
-  // sensible default dates (next month, 5 days)
-  const s=new Date(Date.now()+30*864e5), e=new Date(Date.now()+35*864e5);
-  const f=d=>d.toISOString().slice(0,10);
-  if($('t-start')) $('t-start').value=f(s);
-  if($('t-end')) $('t-end').value=f(e);
-}
-function closeTripPlanner(){ const r=$('ovr'); if(r) r.innerHTML=''; }
-
-async function _tripPlan(){
-  const g=id=>{const el=$(id);return el?el.value.trim():'';};
-  const dest=g('t-dest');
-  if(!dest){ toast('Where do you want to go?','error'); $('t-dest')&&$('t-dest').focus(); return; }
-  const data={
-    destination:dest, from:g('t-from')||'(flexible)', start:g('t-start'), end:g('t-end'),
-    travelers:g('t-trav')||'1', budget:g('t-budget')||'(flexible)', style:g('t-style'), pace:g('t-pace'), notes:g('t-notes')
-  };
-  // switch to step 2
-  $('trip-step1').style.display='none'; $('trip-step2').style.display='block';
-  const setStat=t=>{ const el=$('trip-status-t'); if(el) el.textContent=t; };
-  try{
-    const prompt='Plan a complete trip from these exact details:\n'+JSON.stringify(data,null,2)+
-      '\n\nProduce, using markdown:\n## Overview (1-2 lines)\n## Flights - a table: Airline | Route | Times | Est. price (in budget). \n## Where to stay - 3 options with nightly price.\n## Day-by-day itinerary (use the actual dates).\n## Budget breakdown - a table that totals at or under the stated budget for '+data.travelers+' traveler(s).\n## Tips. Be specific and realistic.';
-    const out=await aiComplete(prompt,'You are an elite travel planner. Be specific, realistic, and stay within budget. Use markdown headers and tables.',{max_tokens:6000});
-    $('trip-status').style.display='none';
-    $('trip-result').innerHTML=(typeof md==='function'?md(out):escH(out));
-    // real booking handoffs prefilled
-    const q=encodeURIComponent((data.from!=='(flexible)'?data.from+' to ':'')+data.destination+' '+data.start+' to '+data.end);
-    const hq=encodeURIComponent(data.destination);
-    $('trip-actions').innerHTML=
-      '<a class="btn bp" target="_blank" rel="noopener noreferrer" href="https://www.google.com/travel/flights?q='+q+'">Search & book flights →</a>'+
-      '<a class="btn" target="_blank" rel="noopener noreferrer" href="https://www.booking.com/searchresults.html?ss='+hq+'&checkin='+data.start+'&checkout='+data.end+'">Book hotels →</a>'+
-      '<button class="btn" id="trip-redo">Plan another</button>'+
-      '<button class="btn" id="trip-save">Save to a chat</button>';
-    on($('trip-redo'),'click',openTripPlanner);
-    on($('trip-save'),'click',()=>{ try{ S.cur=null; setMsgs([{r:'u',c:'Plan a trip to '+data.destination},{r:'a',c:out,model:S.model,ts:Date.now()}]); closeTripPlanner(); setTab('chat'); toast('Saved to a new chat','success'); }catch(e){} });
-  }catch(err){
-    $('trip-status').style.display='none';
-    $('trip-result').innerHTML='<div class="trip-err"><b>Couldn\'t plan the trip.</b><br>'+escH(err.message)+(/key/i.test(err.message)?'<br><br>The AMV engine needs to be connected by the workspace owner.':'')+'</div>';
-    $('trip-actions').innerHTML='<button class="btn" id="trip-back2">← Back</button>';
-    on($('trip-back2'),'click',openTripPlanner);
-  }
-}
-window.openTripPlanner=openTripPlanner;
-
-
-/* ===== TASK DETAIL PANEL (file / custom) + RECURRING AUTOMATION ===== */
-let _PENDING_FILE=null, _PENDING_FILE_CONTENT=null, _PENDING_FILE_KIND=null;
-
-// File cards call this: read file, then open the detail panel
-function amvOpenFile(f,kind){
-  if(!f) return;
-  _PENDING_FILE=f; _PENDING_FILE_KIND=kind;
-  const reader=new FileReader();
-  const isText = kind!=='image' && (f.type.startsWith('text')||/\.(txt|md|csv|tsv|json|js|ts|py|html|css|xml|yml|yaml|java|c|cpp|go|rb|php|sql)$/i.test(f.name)||f.size<200000);
-  reader.onload=()=>{ _PENDING_FILE_CONTENT=reader.result; openTaskPanel('file'); };
-  reader.onerror=()=>{ if(typeof toast==='function') toast('Could not read '+f.name,'error'); };
-  if(kind==='image'||!isText) reader.readAsDataURL(f); else reader.readAsText(f);
-}
-
-function openTaskPanel(mode){
-  const r=$('ovr'); if(!r) return;
-  const isFile = mode==='file';
-  const title = isFile ? 'Work on a file' : 'Custom task';
-  const fileLine = isFile && _PENDING_FILE ? '<div class="tp-file">📎 '+escH(_PENDING_FILE.name)+' <span>'+Math.round(_PENDING_FILE.size/1024)+' KB</span></div>' : '';
-  const ph = isFile ? "e.g. 'find the bugs and fix them', 'summarize the key points', 'clean this data and chart revenue by month'"
-                    : "Describe exactly what you want AMV to do. Be specific - it will actually do it and show the result.";
-  r.innerHTML = `<div class="ov tp-ov" id="tp-bg"><div class="tp-modal">
-    <div class="tp-head"><div><div class="eyebrow">AMV Task</div><h2 class="tp-title">${title}</h2></div><button class="tp-x" id="tp-close" aria-label="Close">✕</button></div>
-    <div class="tp-body" id="tp-step1">
-      ${fileLine}
-      <label class="tp-f"><span>What should AMV do?</span><textarea id="tp-detail" rows="4" placeholder="${escH(ph)}"></textarea></label>
-      <div class="tp-recur">
-        <label class="tp-f"><span>Repeat this task</span>
-          <select id="tp-repeat">
-            <option value="none">Just once</option>
-            <option value="hourly">Every hour</option>
-            <option value="daily">Every day</option>
-            <option value="weekly">Every week</option>
-          </select>
-        </label>
-        <div class="tp-recur-note" id="tp-recur-note"></div>
-      </div>
-      <div class="tp-foot"><span class="tp-hint">AMV does it now and shows the result here.</span><button class="btn bp" id="tp-run">Do it →</button></div>
-    </div>
-    <div class="tp-body" id="tp-step2" style="display:none">
-      <div id="tp-status" class="tp-planning"><span class="spin"></span> <span id="tp-status-t">Working…</span></div>
-      <div id="tp-result" class="tp-result"></div>
-      <div id="tp-actions" class="tp-actions2"></div>
-    </div>
-  </div></div>`;
-  on($('tp-close'),'click',closeTaskPanel);
-  onBackdrop($('tp-bg'),closeTaskPanel);
-  on($('tp-run'),'click',()=>_taskRun(mode));
-  const rep=$('tp-repeat'), note=$('tp-recur-note');
-  on(rep,'change',()=>{ note.textContent = rep.value==='none' ? '' :
-    'Runs '+rep.value+' while AMV is open. Connect the AMV backend to run it 24/7 even when you\'re away.'; });
-}
-function closeTaskPanel(){ const r=$('ovr'); if(r) r.innerHTML=''; }
-
-async function _taskRun(mode){
-  const detail=($('tp-detail')?$('tp-detail').value.trim():'');
-  if(!detail){ toast('Tell AMV what to do first','error'); $('tp-detail')&&$('tp-detail').focus(); return; }
-  const repeat=$('tp-repeat')?$('tp-repeat').value:'none';
-  $('tp-step1').style.display='none'; $('tp-step2').style.display='block';
-  const setStat=t=>{const el=$('tp-status-t'); if(el) el.textContent=t;};
-  try{
-    let prompt, sys='You are AMV, a highly capable assistant. Actually complete the task now and present the finished result with markdown. Do not say you will do it later.';
-    if(mode==='file' && _PENDING_FILE){
-      const isImg=_PENDING_FILE_KIND==='image';
-      prompt = isImg
-        ? 'The user uploaded an image named '+_PENDING_FILE.name+'. Task: '+detail+'\n(Describe what you would do and produce any text-based result you can.)'
-        : 'File: '+_PENDING_FILE.name+'\n\nContents:\n```\n'+String(_PENDING_FILE_CONTENT).slice(0,14000)+'\n```\n\nTask: '+detail+'\n\nDo it and show the result.';
-    } else {
-      prompt = detail;
-    }
-    const out=await aiComplete(prompt, sys, {max_tokens:5000});
-    $('tp-status').style.display='none';
-    $('tp-result').innerHTML=(typeof md==='function'?md(out):escH(out));
-    let acts='<button class="btn" id="tp-again">New task</button><button class="btn" id="tp-save">Save to a chat</button>';
-    if(repeat!=='none'){ _scheduleTask({mode, detail, repeat, fileName:_PENDING_FILE?_PENDING_FILE.name:null}); acts='<span class="tp-sched">✓ Scheduled '+escH(repeat)+'</span>'+acts; }
-    $('tp-actions').innerHTML=acts;
-    on($('tp-again'),'click',()=>openTaskPanel(mode));
-    on($('tp-save'),'click',()=>{ try{ S.cur=null; setMsgs([{r:'u',c:detail},{r:'a',c:out,model:S.model,ts:Date.now()}]); closeTaskPanel(); setTab('chat'); toast('Saved','success'); }catch(e){} });
-  }catch(err){
-    $('tp-status').style.display='none';
-    $('tp-result').innerHTML='<div class="tp-err"><b>Could not complete.</b><br>'+escH(err.message)+(/key/i.test(err.message)?'<br><br>The AMV engine needs to be connected by the workspace owner.':'')+'</div>';
-    $('tp-actions').innerHTML='<button class="btn" id="tp-back2">← Back</button>';
-    on($('tp-back2'),'click',()=>openTaskPanel(mode));
-  }
-}
+/* THE FILE TASK PANEL lives in trip-task.js, fetched when it is opened
+   (the trip planner, which nothing opened, was deleted - owner, Dec 8): no
+   first visit opens it, and the file
+   bridge is called from outside the page by the desktop and editor
+   integrations. The names stay here so every caller still finds them. */
+function _ttRun(f){ _lazyLoad('trip-task.js', () => window._tt).then(ok => { if(ok) f(_tt); else toast(T('That could not be loaded. Check your connection and try again.'), 'error'); }); }
+function openTaskPanel(mode){ _ttRun(t => t.task(mode)); }
+function amvOpenFile(f, kind){ if(f) _ttRun(t => t.file(f, kind)); }
 
 /* ---- Automations: REAL background execution on the server ----
    These now live server-side and are executed by a cron trigger, so they run

@@ -250,7 +250,7 @@ section('And the floor does not stop at the edge of a dialog');
     openDNA: [], openEveryday: [], openJobBoards: [], openMailInbox: [],
     openPaymentSheet: ['pro'], openPlanCompare: [], openResearchWatch: [], openSchedManager: [],
     openShortcutSheet: [], openShortcuts: [], openStatusPanel: [], openTaskPanel: [],
-    openTelegramConnect: [], openTerms: [], openTripPlanner: [], openWhatsNew: [],
+    openTelegramConnect: [], openTerms: [], openWhatsNew: [],
     openUpgradeModal: [], openFeedback: [], openPrivacy: [], openErrors: [], openMySites: [],
     openHandoffManager: [], openJobHunt: [], openMailConnect: [], openCommandPalette: [],
     openSharedChatsManager: [], openForgot: [],

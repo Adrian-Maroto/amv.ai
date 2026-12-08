@@ -71,7 +71,6 @@ const OPENERS = [
   ['share',             'openShareModal'],
   ['job hunt',          'openJobHunt'],
   ['cowork',            'openCowork'],
-  ['trip planner',      'openTripPlanner'],
   ['VS Code',           '_devConnectVSCode'],
 ];
 

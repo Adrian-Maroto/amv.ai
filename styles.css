@@ -597,8 +597,6 @@ html,body{height:100%;overflow:hidden}
 .cht{margin:14px 0;padding:16px;background:var(--glass);border:1px solid var(--glass-bd);border-radius:var(--r-lg)}
 .cht-title{font-size:var(--t-md);font-weight:600;color:var(--tx);margin-bottom:10px}
 .cht-svg{width:100%;height:auto;display:block}
-.cht-ax{fill:var(--mu);font-size:var(--t-2xs);font-family:var(--fn)}
-.cht-val{fill:var(--tx);font-size:var(--t-2xs);font-weight:600;font-family:var(--fn)}
 .cht-src{font-size:var(--t-xs);color:var(--dim);margin-top:8px;font-style:italic}
 
 /* === LAYER 18 - fix sidebar collapse (override !important widths) === */
@@ -1068,35 +1066,10 @@ input,textarea,select{font-family:var(--fn);}
 /* dev mobile layout handled in the mobile block at end of file */
 
 /* === Dedicated Trip Planner === */
-.trip-ov{align-items:flex-start;padding:5vh 16px;overflow-y:auto}
-.trip-modal{width:min(720px,96vw);background:var(--s1);border:1px solid var(--bd);border-radius:var(--r-3xl);overflow:hidden;box-shadow:0 30px 80px -20px rgba(0,0,0,.7)}
-.trip-head{display:flex;align-items:flex-start;justify-content:space-between;padding:22px 26px 16px;border-bottom:1px solid var(--bd)}
-.trip-title{font-family:var(--fdisplay);font-weight:500;font-size:var(--t-2xl);margin:4px 0 0;color:var(--tx)}
 .trip-x{background:none;border:none;color:var(--mu);font-size:var(--t-lg);cursor:pointer;padding:4px 8px;border-radius:var(--r-sm)}
 .trip-x:hover{background:var(--s3);color:var(--tx)}
 .trip-body{padding:22px 26px 24px}
 .trip-sub{font-size:var(--t-md);color:var(--mu);line-height:1.6;margin:0 0 20px;max-width:560px}
-.trip-form{display:flex;flex-direction:column;gap:14px}
-.trip-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.trip-f{display:flex;flex-direction:column;gap:6px;font-size:var(--t-sm);color:var(--mu)}
-.trip-f.full{grid-column:1/-1}
-.trip-f span{font-weight:500;letter-spacing:.01em}
-.trip-f input,.trip-f select,.trip-f textarea{background:var(--bg);border:1px solid var(--bd);border-radius:var(--r-md);padding:11px 12px;color:var(--tx);font-family:var(--fn);font-size:var(--t-md);outline:none;transition:border-color .15s}
-.trip-f input:focus,.trip-f select:focus,.trip-f textarea:focus{border-color:var(--accent-txt)}
-.trip-f textarea{resize:none}
-.trip-foot{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:22px;flex-wrap:wrap}
-.trip-hint{font-size:var(--t-sm);color:var(--dim)}
-.trip-go{font-size:var(--t-md);padding:11px 20px}
-.trip-planning{display:flex;align-items:center;gap:10px;color:var(--mu);font-size:var(--t-md);padding:30px 0}
-.trip-result{font-size:var(--t-md);line-height:1.65;color:var(--tx)}
-.trip-result h2{font-family:var(--fdisplay);font-weight:500;font-size:var(--t-xl);margin:20px 0 8px}
-.trip-result table{width:100%;border-collapse:collapse;margin:10px 0;font-size:var(--t-base)}
-.trip-result th,.trip-result td{border:1px solid var(--bd);padding:8px 10px;text-align:left}
-.trip-result th{background:var(--s2)}
-.trip-result ul{padding-left:18px}
-.trip-actions2{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px;padding-top:18px;border-top:1px solid var(--bd)}
-.trip-err{color:#ff9b94;font-size:var(--t-md);line-height:1.6;padding:20px;background:rgba(248,81,73,.08);border:1px solid rgba(248,81,73,.3);border-radius:var(--r-lg)}
-@media(max-width:560px){.trip-row{grid-template-columns:1fr}}
 
 /* === Crew feature (trip planner) card === */
 
@@ -1451,7 +1424,7 @@ input:focus,textarea:focus,select:focus,.dna-field input:focus,.dna-field textar
 
 /* ---- 12. Code blocks, previews, modals: soft, single intentional shadow ---- */
 .mb pre,.dev-code,.dev-run,.lab-sec,.crew-res,.auto-deliverable{border:1px solid var(--hair)!important;border-radius:var(--rad-md)!important;box-shadow:none}
-.ob,.ctxm,.prof-menu,.dna-modal,.trip-modal,.tp-modal,.cowork-modal,.studio-side{
+.ob,.ctxm,.prof-menu,.dna-modal,.tp-modal,.cowork-modal,.studio-side{
   border:1px solid var(--hair-strong)!important;border-radius:var(--rad-lg)!important;
   box-shadow:0 24px 60px -24px rgba(0,0,0,.6);     /* ONE intentional shadow */
 }
@@ -1464,7 +1437,7 @@ input:focus,textarea:focus,select:focus,.dna-field input:focus,.dna-field textar
 .dsn-go{border-radius:var(--rad-sm)!important}
 
 /* ---- 14. Tables, dividers, misc: hairlines not heavy rules ---- */
-.mb th,.mb td,.crew-res-body th,.crew-res-body td,.trip-result th,.trip-result td{border-color:var(--hair)!important}
+.mb th,.mb td,.crew-res-body th,.crew-res-body td{border-color:var(--hair)!important}
 hr,.mb hr,.plndiv{border-color:var(--hair)!important;background:none!important}
 .br2,.kbsr,.faq-item,.ait{border-color:var(--hair)!important}
 
@@ -1501,7 +1474,7 @@ hr,.mb hr,.plndiv{border-color:var(--hair)!important;background:none!important}
 /* settings nav active: hairline accent only */
 .sn-btn.on{background:var(--surface)!important}
 /* trip/task result tables and panels: hairline */
-.tp-recur,.trip-result,.tp-result{border-color:var(--hair)!important}
+.tp-recur,.tp-result{border-color:var(--hair)!important}
 .tp-recur{background:var(--surface)!important;border:1px solid var(--hair)!important;border-radius:var(--rad-md)!important}
 /* scheduler controls quiet */
 .sched-cad,.sched-day,.sched-time select,.sched-dom select,.sched-cad-b{box-shadow:none}
@@ -3326,8 +3299,6 @@ h2.st,
 /* Numbers that should align in columns/stats use tabular figures */
 .gui-stat-val,
 .plnprice,
-.cht-val,
-.cht-ax,
 .gui-cmp-c,
 .cmdk-esc{font-variant-numeric:tabular-nums}
 /* Inline code: slightly tighter, better weight */
@@ -5361,7 +5332,6 @@ body.light .ob,
 body.light .ctx-menu,
 body.light .menu.on,
 body.light .dna-modal,
-body.light .trip-modal,
 body.light .tp-modal,
 body.light .cowork-modal,
 body.light .studio-side{

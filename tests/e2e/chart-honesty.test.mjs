@@ -19,55 +19,51 @@ import { ok, section, report, done } from '../lib/assert.mjs';
 const app = await bootApp({ tab: 'chat', user: { name: 'A', email: 'a@x.com', ini: 'A' } });
 const { page, errors } = app;
 
+/* Every chart is drawn by pieces.js from data checked there (Build 23 audit
+   B23-10..14); each case is drawn the way a person sees it, in an answer. */
+const drawn = (spec) => page.evaluate(async (spec) => {
+  const c = newConvObj('Chart'); c.msgs = [{ r: 'u', c: 'Chart' }, { r: 'a', c: '```chart\n' + JSON.stringify(spec) + '\n```', model: S.model }];
+  S.convs.unshift(c); S.cur = c.id; setTab('chat'); renderChatMsgs();
+  for (let i = 0; i < 50 && !document.querySelector('#cm .gui-lazy[data-done]'); i++) await new Promise(x => setTimeout(x, 100));
+  const el = document.querySelector('#cm .gui-lazy[data-kind="chart"]');
+  return { html: el ? el.outerHTML : '', text: el ? el.textContent : '', bars: el ? el.querySelectorAll('svg rect').length : 0, svg: !!(el && el.querySelector('svg')),
+    marks: el ? el.querySelectorAll('img, script, b').length : 0, gaps: el ? [...el.querySelectorAll('svg text')].filter(t => t.textContent === 'No data').length : 0 };
+}, spec);
+
 section('A chart of readable numbers draws all of them');
 {
-  const r = await page.evaluate(() => {
-    const html = renderChartSVG({ type: 'bar', title: 'Revenue',
-      data: [{ label: 'A', value: 10 }, { label: 'B', value: 20 }, { label: 'C', value: 30 }] });
-    return { bars: (html.match(/<rect /g) || []).length, note: /could not be read/.test(html), html };
-  });
+  const r = await drawn({ type: 'bar', title: 'Revenue', data: [{ label: 'A', value: 10 }, { label: 'B', value: 20 }, { label: 'C', value: 30 }] });
   ok(r.bars === 3, 'every point becomes a bar', r.bars);
-  ok(!r.note, 'and nothing is reported missing, because nothing is', r.note);
+  ok(!/could not be read|Missing values/.test(r.text), 'and nothing is reported missing, because nothing is', r.text);
   ok(!/NaN/.test(r.html), 'with no NaN geometry anywhere', true);
 }
 
 section('A point that is not a number is said out loud, not dropped in silence');
 {
-  const r = await page.evaluate(() => {
-    const html = renderChartSVG({ type: 'bar',
-      data: [{ label: 'A', value: 10 }, { label: 'B', value: 'n/a' }, { label: 'C', value: 5 }] });
-    return { bars: (html.match(/<rect /g) || []).length, html };
-  });
+  const r = await drawn({ type: 'bar', data: [{ label: 'A', value: 10 }, { label: 'B', value: 'n/a' }, { label: 'C', value: 5 }] });
   ok(r.bars === 2, 'the readable points are drawn', r.bars);
-  ok(/1 point could not be read as a number and is not shown/.test(r.html),
-     'and the one that was not is named under the chart', true);
+  ok(r.gaps === 1 && /Missing values: 1, marked “No data”/.test(r.text), 'the one that was not keeps its place as "No data", and is named under the chart', r.text);
   ok(!/NaN/.test(r.html), 'with no NaN left in the markup', true);
 }
 
 section('Several unreadable points read as several');
 {
-  const r = await page.evaluate(() => renderChartSVG({ type: 'bar',
-    data: [{ label: 'A', value: 1 }, { label: 'B', value: null }, { label: 'C', value: 'x' }] }));
-  ok(/2 points could not be read as a number and are not shown/.test(r),
-     'the sentence agrees with itself in the plural', true);
+  const r = await drawn({ type: 'bar', data: [{ label: 'A', value: 1 }, { label: 'B', value: null }, { label: 'C', value: 'x' }] });
+  ok(r.gaps === 2 && /Missing values: 2/.test(r.text), 'each one is a gap, and the count agrees', r);
 }
 
 section('A chart with nothing readable in it is not drawn at all');
 {
   /* Better than an empty axis, which reads as "the answer is zero". */
-  const r = await page.evaluate(() => renderChartSVG({ type: 'bar',
-    data: [{ label: 'A', value: 'x' }, { label: 'B', value: undefined }] }));
-  ok(r === '', 'no chart rather than an empty one', JSON.stringify(r).slice(0, 40));
+  const r = await drawn({ type: 'bar', data: [{ label: 'A', value: 'x' }, { label: 'B', value: undefined }] });
+  ok(!r.svg && /no numbers that can be drawn/.test(r.text), 'no chart rather than an empty one, and it says why', r.text);
 }
 
 section('Labels from the model are still escaped');
 {
-  /* The security property that was already right, pinned so the honesty change
-     above cannot have quietly loosened it. */
-  const r = await page.evaluate(() => renderChartSVG({ type: 'bar', title: '<img src=x onerror=alert(1)>',
-    source: '<b>src</b>', data: [{ label: '<script>bad()</script>', value: 3 }] }));
-  ok(!/<img|<script>bad|<b>src/.test(r), 'no markup from a label reaches the DOM', r.slice(0, 120));
-  ok(/&lt;/.test(r), 'it is entity-escaped instead', true);
+  const r = await drawn({ type: 'bar', title: '<img src=x onerror=alert(1)>', source: '<b>src</b>', data: [{ label: '<script>bad()</script>', value: 3 }] });
+  ok(r.marks === 0, 'no markup from a label reaches the DOM', r.html.slice(0, 160));
+  ok(r.text.includes('<img src=x onerror=alert(1)>') && r.text.includes('<b>src</b>'), 'it is shown as the characters it is made of instead', r.text.slice(0, 120));
 }
 
 section('No JavaScript errors');

@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="amv-build" content="eda9389deef1af91">
+<meta name="amv-build" content="1095f2bb080e0934">
 <!-- shell note 1: THE BACKEND THIS COPY OF THE APP TALKS TO - docs/THE-PAGE-SHELL.md -->
 <meta name="amv-api-base" content="https://amv.homes/api"><!-- BUILD:APIBASE -->
 <!-- shell note 2: SECURITY HEADERS - docs/THE-PAGE-SHELL.md -->
@@ -536,8 +536,6 @@ html,body{height:100%;overflow:hidden}
 .cht{margin:14px 0;padding:16px;background:var(--glass);border:1px solid var(--glass-bd);border-radius:var(--r-lg)}
 .cht-title{font-size:var(--t-md);font-weight:600;color:var(--tx);margin-bottom:10px}
 .cht-svg{width:100%;height:auto;display:block}
-.cht-ax{fill:var(--mu);font-size:var(--t-2xs);font-family:var(--fn)}
-.cht-val{fill:var(--tx);font-size:var(--t-2xs);font-weight:600;font-family:var(--fn)}
 .cht-src{font-size:var(--t-xs);color:var(--dim);margin-top:8px;font-style:italic}
 #sb.cl{width:0!important;min-width:0!important;padding:0!important;border:none!important;opacity:0;overflow:hidden!important;pointer-events:none}
 #sb.cl *{visibility:hidden}
@@ -839,35 +837,10 @@ input,textarea,select{font-family:var(--fn);}
 .dev-prev-out pre{margin:0;font-family:var(--mn);font-size:var(--t-base);white-space:pre-wrap;color:var(--tx)}
 .dev-prev-out.err pre{color:#ff9b94}
 .dev-prev-frame{width:100%;height:100%;border:none;background:#fff}
-.trip-ov{align-items:flex-start;padding:5vh 16px;overflow-y:auto}
-.trip-modal{width:min(720px,96vw);background:var(--s1);border:1px solid var(--bd);border-radius:var(--r-3xl);overflow:hidden;box-shadow:0 30px 80px -20px rgba(0,0,0,.7)}
-.trip-head{display:flex;align-items:flex-start;justify-content:space-between;padding:22px 26px 16px;border-bottom:1px solid var(--bd)}
-.trip-title{font-family:var(--fdisplay);font-weight:500;font-size:var(--t-2xl);margin:4px 0 0;color:var(--tx)}
 .trip-x{background:none;border:none;color:var(--mu);font-size:var(--t-lg);cursor:pointer;padding:4px 8px;border-radius:var(--r-sm)}
 .trip-x:hover{background:var(--s3);color:var(--tx)}
 .trip-body{padding:22px 26px 24px}
 .trip-sub{font-size:var(--t-md);color:var(--mu);line-height:1.6;margin:0 0 20px;max-width:560px}
-.trip-form{display:flex;flex-direction:column;gap:14px}
-.trip-row{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-.trip-f{display:flex;flex-direction:column;gap:6px;font-size:var(--t-sm);color:var(--mu)}
-.trip-f.full{grid-column:1/-1}
-.trip-f span{font-weight:500;letter-spacing:.01em}
-.trip-f input,.trip-f select,.trip-f textarea{background:var(--bg);border:1px solid var(--bd);border-radius:var(--r-md);padding:11px 12px;color:var(--tx);font-family:var(--fn);font-size:var(--t-md);outline:none;transition:border-color .15s}
-.trip-f input:focus,.trip-f select:focus,.trip-f textarea:focus{border-color:var(--accent-txt)}
-.trip-f textarea{resize:none}
-.trip-foot{display:flex;align-items:center;justify-content:space-between;gap:14px;margin-top:22px;flex-wrap:wrap}
-.trip-hint{font-size:var(--t-sm);color:var(--dim)}
-.trip-go{font-size:var(--t-md);padding:11px 20px}
-.trip-planning{display:flex;align-items:center;gap:10px;color:var(--mu);font-size:var(--t-md);padding:30px 0}
-.trip-result{font-size:var(--t-md);line-height:1.65;color:var(--tx)}
-.trip-result h2{font-family:var(--fdisplay);font-weight:500;font-size:var(--t-xl);margin:20px 0 8px}
-.trip-result table{width:100%;border-collapse:collapse;margin:10px 0;font-size:var(--t-base)}
-.trip-result th,.trip-result td{border:1px solid var(--bd);padding:8px 10px;text-align:left}
-.trip-result th{background:var(--s2)}
-.trip-result ul{padding-left:18px}
-.trip-actions2{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px;padding-top:18px;border-top:1px solid var(--bd)}
-.trip-err{color:#ff9b94;font-size:var(--t-md);line-height:1.6;padding:20px;background:rgba(248,81,73,.08);border:1px solid rgba(248,81,73,.3);border-radius:var(--r-lg)}
-@media(max-width:560px){.trip-row{grid-template-columns:1fr}}
 .dev-input{flex-direction:column;align-items:stretch;gap:10px;padding:14px 22px 18px}
 .dev-input .lab-sel{align-self:flex-start}
 #dev-msg{width:100%;min-height:60px;max-height:200px;font-size:var(--t-prose);line-height:1.5;padding:14px 16px}
@@ -1136,7 +1109,7 @@ border:1px solid transparent!important;color:var(--mu)!important;font-weight:500
 .dl{color:var(--mu)!important}
 .dicon{border-radius:var(--rad-sm)!important}
 .mb pre,.dev-code,.dev-run,.lab-sec,.crew-res,.auto-deliverable{border:1px solid var(--hair)!important;border-radius:var(--rad-md)!important;box-shadow:none}
-.ob,.ctxm,.prof-menu,.dna-modal,.trip-modal,.tp-modal,.cowork-modal,.studio-side{
+.ob,.ctxm,.prof-menu,.dna-modal,.tp-modal,.cowork-modal,.studio-side{
 border:1px solid var(--hair-strong)!important;border-radius:var(--rad-lg)!important;
 box-shadow:0 24px 60px -24px rgba(0,0,0,.6);     
 }
@@ -1144,7 +1117,7 @@ box-shadow:0 24px 60px -24px rgba(0,0,0,.6);
 .dsn-input-wrap{background:var(--surface)!important;border:1px solid var(--hair)!important;border-radius:var(--rad-md)!important;box-shadow:none}
 .dsn-input-wrap:focus-within{border-color:var(--hair-strong)!important;box-shadow:none}
 .dsn-go{border-radius:var(--rad-sm)!important}
-.mb th,.mb td,.crew-res-body th,.crew-res-body td,.trip-result th,.trip-result td{border-color:var(--hair)!important}
+.mb th,.mb td,.crew-res-body th,.crew-res-body td{border-color:var(--hair)!important}
 hr,.mb hr,.plndiv{border-color:var(--hair)!important;background:none!important}
 .br2,.kbsr,.faq-item,.ait{border-color:var(--hair)!important}
 .snb.on,.settings-nav .sn-btn.on,.sn-btn.on{background:var(--surface)!important}
@@ -1165,7 +1138,7 @@ border:none!important;background:var(--surface)!important;border-radius:var(--ra
 .hi{border-radius:var(--rad-sm)!important}
 .hi.on{background:var(--surface)!important}
 .sn-btn.on{background:var(--surface)!important}
-.tp-recur,.trip-result,.tp-result{border-color:var(--hair)!important}
+.tp-recur,.tp-result{border-color:var(--hair)!important}
 .tp-recur{background:var(--surface)!important;border:1px solid var(--hair)!important;border-radius:var(--rad-md)!important}
 .sched-cad,.sched-day,.sched-time select,.sched-dom select,.sched-cad-b{box-shadow:none}
 .sched-cad{background:var(--surface)!important;border:1px solid var(--hair)!important;border-radius:var(--rad-md)!important}
@@ -2422,8 +2395,6 @@ text-wrap:balance;
 .mb.ai li{line-height:1.62}
 .gui-stat-val,
 .plnprice,
-.cht-val,
-.cht-ax,
 .gui-cmp-c,
 .cmdk-esc{font-variant-numeric:tabular-nums}
 code:not(pre code){font-family:var(--mn);font-size:.9em;font-feature-settings:'kern' 0;letter-spacing:0}
@@ -3943,7 +3914,6 @@ body.light .ob,
 body.light .ctx-menu,
 body.light .menu.on,
 body.light .dna-modal,
-body.light .trip-modal,
 body.light .tp-modal,
 body.light .cowork-modal,
 body.light .studio-side{
@@ -11202,7 +11172,7 @@ button.dna-pal-card[aria-pressed="true"]{border-color:var(--accent)!important;bo
 <div id="ovr"></div>
 
 <!-- BUILD:JS:START -->
-<script src="/app.75017f9c7181.js" defer integrity="sha384-e1H7+FCcIXQIOiDnOcDXtsRQdu2/UB8AEVeOsDK/JfY/qHd/sy5yfnemk7CaECWA" data-amv-app></script>
+<script src="/app.4c33e475b596.js" defer integrity="sha384-5GbDHdGZkGUgvlLpmV03s+0oY4Ip7nMqdIpegbeJWPK+LnfOtMbetMEb0BrSBRYK" data-amv-app></script>
 <script>(function(){try{var f=document.getElementById('amv-fonts');if(f&&f.media!=='all'){if(f.sheet){f.media='all';}else{f.addEventListener('load',function(){f.media='all';},{once:true});}}}catch(e){}})();(function(){var s=document.querySelector('script[data-amv-app]');if(!s)return;s.addEventListener('error',function(){try{if(document.getElementById('amv-load-failed'))return;var W={"es":["AMV no pudo terminar de cargarse. Revisa tu conexión y vuelve a cargar.","Volver a cargar"],"zh":["AMV 未能完成加载。请检查网络连接，然后重新加载。","重新加载"],"hi":["AMV पूरी तरह लोड नहीं हो सका। अपना कनेक्शन जाँचें, फिर दोबारा लोड करें।","दोबारा लोड करें"],"ar":["تعذّر إكمال تحميل AMV. تحقّق من اتصالك، ثم أعد التحميل.","إعادة التحميل"],"pt":["O AMV não conseguiu terminar de carregar. Verifique sua conexão e recarregue.","Recarregar"],"fr":["AMV n’a pas pu finir de se charger. Vérifiez votre connexion, puis rechargez.","Recharger"],"de":["AMV konnte nicht vollständig geladen werden. Prüfen Sie Ihre Verbindung und laden Sie neu.","Neu laden"],"ja":["AMV を最後まで読み込めませんでした。接続を確認してから再読み込みしてください。","再読み込み"],"ru":["AMV не удалось загрузить до конца. Проверьте подключение и перезагрузите страницу.","Перезагрузить"],"id":["AMV tidak dapat selesai dimuat. Periksa koneksi Anda, lalu muat ulang.","Muat ulang"],"bn":["AMV পুরোপুরি লোড হতে পারেনি। আপনার সংযোগ দেখে নিন, তারপর আবার লোড করুন।","আবার লোড করুন"],"ur":["AMV مکمل لوڈ نہیں ہو سکا۔ اپنا کنکشن چیک کریں، پھر دوبارہ لوڈ کریں۔","دوبارہ لوڈ کریں"],"tr":["AMV yüklenmeyi tamamlayamadı. Bağlantınızı kontrol edin, ardından yeniden yükleyin.","Yeniden yükle"],"vi":["AMV không thể tải xong. Hãy kiểm tra kết nối rồi tải lại.","Tải lại"],"it":["AMV non è riuscito a completare il caricamento. Controlla la connessione, poi ricarica.","Ricarica"],"ko":["AMV를 끝까지 불러오지 못했습니다. 연결을 확인한 다음 새로고침하세요.","새로고침"],"ta":["AMV முழுமையாக ஏற்றப்படவில்லை. உங்கள் இணைப்பைச் சரிபார்த்து, மீண்டும் ஏற்றவும்.","மீண்டும் ஏற்று"]},l='';try{l=localStorage.getItem('amv_lang')||'';}catch(e){}if(!W[l])l=String(navigator.language||'').toLowerCase().split('-')[0];var w=W[l]||["AMV could not finish loading. Check your connection, then reload.",'Reload'];var d=document.createElement('div');d.id='amv-load-failed';d.setAttribute('role','alert');d.dir='auto';if(W[l])d.lang=l;d.style.cssText='position:fixed;left:16px;right:16px;bottom:16px;z-index:2147483647;padding:14px 16px;border-radius:12px;background:#1c2128;color:#f2f1ee;font:15px/1.4 system-ui,sans-serif;display:flex;gap:12px;align-items:center;justify-content:space-between;box-shadow:0 8px 30px rgba(0,0,0,.35)';var t=document.createElement('span');t.textContent=w[0];var b=document.createElement('button');b.type='button';b.textContent=w[1];b.style.cssText='flex:none;min-height:44px;padding:0 18px;border-radius:10px;border:0;background:#f2f1ee;color:#1c2128;font:600 15px system-ui,sans-serif;cursor:pointer';b.addEventListener('click',function(){location.reload();});d.appendChild(t);d.appendChild(b);document.body.appendChild(d);}catch(e){}});})();</script>
 <!-- BUILD:JS:END -->
 </body>

@@ -80,73 +80,11 @@ function _guiChoices(spec){
   return '<div class="gui-choices">'+prompt+'<div class="gui-choices-row">'+chips+'</div></div>';
 }
 
-function renderChartSVG(spec){
-  const type=(spec.type||'bar').toLowerCase();
-  /* Pie, donut, area, horizontal bar and scatter (Dec 8: "graph productions")
-     are drawn by pieces.js, fetched when one appears; here they are a list. */
-  if(/^(pie|donut|area|hbar|scatter)$/.test(type)) return _guiLazy('chart', spec);
-  const all=Array.isArray(spec.data)?spec.data:[];
-  /* A point whose value is not a number produces NaN coordinates, and an SVG
-     element with NaN geometry simply does not draw. The chart then showed four
-     of five bars with nothing to say one was missing - a picture of the data
-     that is quietly wrong, which is worse than refusing to draw it.
-
-     Non-numeric points are dropped ON PURPOSE and counted, and the count is
-     shown under the chart. */
-  /* Not `isFinite(+v)`: `+null`, `+''` and `+false` are all 0, so a MISSING
-     value was drawn as a real zero - a gap in the data shown as a measurement,
-     which is the same lie this is meant to stop, pointing the other way. Only
-     an actual number, or a string that is one, counts. */
-  const _num = (v) => {
-    if(v === null || v === undefined || v === '' || typeof v === 'boolean') return null;
-    const n = +v;
-    return isFinite(n) ? n : null;
-  };
-  const data=all.filter(d => d && _num(d.value) !== null);
-  const dropped=all.length-data.length;
-  if(!data.length) return '';
-  const title=spec.title?'<div class="cht-title">'+escH(spec.title)+'</div>':'';
-  const W=560, H=300, padL=46, padR=16, padT=16, padB=46;
-  const vals=data.map(d=>+d.value);
-  const max=Math.max(...vals, 0), min=Math.min(...vals, 0);
-  const range=(max-min)||1;
-  const iw=W-padL-padR, ih=H-padT-padB;
-  const colors=['#5784da','#5784da','#5bb37f','#cfa851','#e06464','#5784da','#ff7eb6'];
-  const x0=padL, y0=H-padB;
-  let svg='<svg viewBox="0 0 '+W+' '+H+'" class="cht-svg" xmlns="http://www.w3.org/2000/svg">';
-  // gridlines + y labels
-  for(let i=0;i<=4;i++){
-    const yy=padT+ih*(i/4);
-    const v=(max-(range*(i/4))).toFixed(range<10?1:0);
-    svg+='<line x1="'+padL+'" y1="'+yy+'" x2="'+(W-padR)+'" y2="'+yy+'" stroke="rgba(255,255,255,.07)"/>';
-    svg+='<text x="'+(padL-8)+'" y="'+(yy+4)+'" text-anchor="end" class="cht-ax">'+v+'</text>';
-  }
-  if(type==='line'){
-    const step=data.length>1?iw/(data.length-1):0;
-    let pts=data.map((d,i)=>{ const x=x0+step*i; const y=padT+ih*(1-((+d.value-min)/range)); return [x,y]; });
-    let path=pts.map((pt,i)=>(i?'L':'M')+pt[0]+' '+pt[1]).join(' ');
-    svg+='<path d="'+path+'" fill="none" stroke="#5784da" stroke-width="2.5"/>';
-    pts.forEach((pt,i)=>{ svg+='<circle cx="'+pt[0]+'" cy="'+pt[1]+'" r="3.5" fill="#5784da"/>';
-      svg+='<text x="'+pt[0]+'" y="'+(y0+18)+'" text-anchor="middle" class="cht-ax">'+escH((data[i].label||'')+'')+'</text>'; });
-  } else {
-    const n=data.length, gap=10, bw=(iw/n)-gap;
-    data.forEach((d,i)=>{
-      const h=ih*((+d.value-min)/range);
-      const x=x0+i*(iw/n)+gap/2;
-      const y=y0-h;
-      const col=colors[i%colors.length];
-      svg+='<rect x="'+x+'" y="'+y+'" width="'+Math.max(bw,2)+'" height="'+Math.max(h,0)+'" rx="4" fill="'+col+'"><title>'+escH((d.label||'')+': '+d.value)+'</title></rect>';
-      svg+='<text x="'+(x+bw/2)+'" y="'+(y0+18)+'" text-anchor="middle" class="cht-ax">'+escH((d.label||'')+'')+'</text>';
-      svg+='<text x="'+(x+bw/2)+'" y="'+(y-6)+'" text-anchor="middle" class="cht-val">'+escH(d.value+'')+'</text>';
-    });
-  }
-  svg+='</svg>';
-  const note=dropped?'<div class="cht-src">'+dropped+' point'+(dropped===1?'':'s')+
-    ' could not be read as a number and '+(dropped===1?'is':'are')+' not shown.</div>':'';
-  /* A table of the numbers and a download, added by pieces.js (Dec 8). */
-  let tools=''; try{ tools=JSON.stringify({ type, title: spec.title, source: spec.source, data }); }catch(e){}
-  return '<div class="cht'+(tools?' gui-lazy" data-kind="charttools" data-spec="'+escH(tools):'')+'">'+title+svg+note+(spec.source?'<div class="cht-src">Source: '+escH(spec.source)+'</div>':'')+'</div>';
-}
+/* EVERY CHART IS DRAWN BY pieces.js (Build 23 audit B23-10 to B23-14): bars
+   from zero, missing values as gaps, text at a readable size, a description,
+   a table, a CSV and keyboard reading. Here it is its numbers as a list,
+   which is what it reads as if pieces.js cannot be fetched. */
+function renderChartSVG(spec){ return _guiLazy('chart', spec); }
 
 /* ============================================================
    INLINE ARTIFACTS (#3)
@@ -658,7 +596,7 @@ function copyCode(btn){
 async function _routeChatIntent(txt){
   if(!txt) return false;
   const t=txt.toLowerCase();
-  const pushUser=()=>{ const m=getMsgs(); m.push({r:'u',c:txt,d:txt}); const cv=getCurConv(); if(cv&&cv.title==='New Conversation') cv.title=txt.slice(0,44)+(txt.length>44?'\u2026':''); return m; };
+  const pushUser=()=>{ const m=getMsgs(); m.push({r:'u',c:txt,d:txt}); return m; };
 
   /* Image and video generation were branches 1 and 2 here. Both are gone:
      AMV is chat, Crew and Build now. A router that offered to make a picture
@@ -1075,6 +1013,16 @@ async function sendMsg(_opts) {
       return;
     }
   }
+  /* DEEP RESEARCH SHOWS ITS PLAN FIRST (Dec 8, DETAILS 143): a typed question
+     to Deep or Exhaustive goes to research-plan.js, which drafts the plan,
+     lets it be changed and sends it back here as _plan ('' for none).
+     Nothing is consumed until then. */
+  if(!_qd && !_given && !_opts._continueTools && _opts._plan == null && txt && !att && /^(deep|max)$/.test(S._researchDepth)){
+    _lazyLoad('research-plan.js', () => window._rplanOpen).then(ok => {
+      if(!ok || !window._rplanOpen(txt)) toastAction(T('That could not be loaded. Check your connection and try again.'), T('Research without a plan'), () => sendMsg({ _plan:'' }), 9000);
+    });
+    return;
+  }
   /* Sent, so there is nothing left to recover. Cleared before the box is, so a
      failure between the two cannot leave a draft of a message that already
      went. */
@@ -1140,19 +1088,16 @@ async function sendMsg(_opts) {
       const n=att.items.length;
       msgs2.push({r:'u',c:att.items.map(p=>({type:'image',source:{type:'base64',media_type:p.mime,data:p.b64}})).concat([{type:'text',text:txt||'Look at these photos together and tell me what matters.'}]),
         d:(txt?txt+' ':'')+'['+T('{0} photos').replace('{0}',n)+']', dtxt:txt});
-      const cv=_ownConv(); if(cv&&cv.title==='New Conversation'&&txt) cv.title=txt.slice(0,44)+(txt.length>44?'…':'');
       setMsgs(msgs2); _turnBegin((_ownConv()||{}).id || _sentIn); renderChatMsgs(); renderHist();
       await _callAI(msgs2); return;
     } else if(att.kind==='img') {
       const msgs2=_ownMsgs(); if(!msgs2){ _originGone(); return; }
       msgs2.push({r:'u',c:[{type:'image',source:{type:'base64',media_type:att.mime,data:att.b64}},{type:'text',text:txt||'Analyze this image in detail.'}],d:(txt?txt+' ':'')+'[Image: '+att.name+']', dtxt:txt});
-      const cv=_ownConv(); if(cv&&cv.title==='New Conversation'&&txt) cv.title=txt.slice(0,44)+(txt.length>44?'…':'');
       setMsgs(msgs2); _turnBegin((_ownConv()||{}).id || _sentIn); renderChatMsgs(); renderHist();
       await _callAI(msgs2); return;
     } else if(att.kind==='pdf') {
       const msgs2=_ownMsgs(); if(!msgs2){ _originGone(); return; }
       msgs2.push({r:'u',c:[{type:'document',source:{type:'base64',media_type:'application/pdf',data:att.b64}},{type:'text',text:txt||'Analyze this PDF thoroughly.'}],d:(txt?txt+' ':'')+'[PDF: '+att.name+']'});
-      const cv=_ownConv(); if(cv&&cv.title==='New Conversation'&&txt) cv.title=txt.slice(0,44)+(txt.length>44?'…':'');
       setMsgs(msgs2); _turnBegin((_ownConv()||{}).id || _sentIn); renderChatMsgs(); renderHist();
       await _callAI(msgs2); return;
     } else {
@@ -1173,6 +1118,9 @@ async function sendMsg(_opts) {
       display=(txt?txt+' ':'')+'['+att.name+']';
     }
   }
+  /* The plan the person approved goes with their question, where they can see it. */
+  const _planned = !att && _opts._plan;
+  if(_planned) apiContent = display = txt + '\n\n' + _opts._plan;
 
   if(!_opts._continueTools && typeof apiContent==='string' && _tokScript(apiContent)>LONG_MSG_DIRECT_TOKENS){
     let read=null;
@@ -1202,12 +1150,11 @@ async function sendMsg(_opts) {
   const msgs=_ownMsgs();
   if(!msgs) return;
   if(!_opts._continueTools){
-    msgs.push({r:'u',c:apiContent,d:display});
+    const _um = {r:'u',c:apiContent,d:display}; if(_planned) _um.dtxt = txt;
+    msgs.push(_um);
     /* The turn exists now: what asked for it may say it was sent. */
     if(typeof _opts._onAccept === 'function'){ try{ _opts._onAccept(_ownConv(), msgs.length - 1); }catch(e){} }
   }
-  const cv=_ownConv();
-  if(cv&&cv.title==='New Conversation'&&txt) cv.title=txt.slice(0,44)+(txt.length>44?'…':'');
   setMsgs(msgs); _turnBegin((_ownConv()||{}).id || _sentIn); renderChatMsgs(); renderHist();
   await _callAI(msgs, _opts);
 }
@@ -2318,12 +2265,8 @@ async function _callAITurn(msgs, _opts) {
     if(_more) _base._more=_more;
     msgs[streamIdx]=_stalled ? Object.assign(_base,{_interrupted:_engineErr ? 'engine' : true}) : _base;
     _recordUsageOnce();
-    // Auto-title the chat this answer belongs to, not the one on screen.
-    const cv=_turnConv||getCurConv();
-    if(cv&&cv.title==='New Conversation'&&fullText.length>20){
-      cv.title=fullText.slice(0,44).replace(/[#*`]/g,'').trim()+(fullText.length>44?'…':'');
-      renderHist();
-    }
+    // Name the subject of the chat this answer belongs to, not the one on screen.
+    _topicTitle(_turnConv||getCurConv());
 
   } catch(e) {
     _clearStatus();
@@ -4871,9 +4814,11 @@ function renderHist(){
      already use add a chat to their history at its first message, not before. */
   let convs=_recentConvs();
   if(S.starFilter) convs=convs.filter(c=>c.starred);
-  if(search) convs=convs.filter(c=>{
+  if(search) convs=convs.filter(c=>!c.temp).filter(c=>{
     const inTitle=(c.title||'').toLowerCase().includes(search);
-    const inMsgs=c.msgs&&c.msgs.some(m=>typeof m.c==='string'&&m.c.toLowerCase().includes(search));
+    /* Words typed beside a picture are words too, and a temporary chat is not
+       searched (B23-04). */
+    const inMsgs=c.msgs&&c.msgs.some(m=>m&&(typeof m.c==='string'?m.c:_msgSaid(m)).toLowerCase().includes(search));
     return inTitle||inMsgs;
   });
   // Work sessions (Dev/Lab/Studio) appear alongside conversations, unless a

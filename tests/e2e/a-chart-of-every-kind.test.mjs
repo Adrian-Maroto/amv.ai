@@ -82,7 +82,8 @@ section('If pieces.js cannot be fetched, the numbers are still there');
   await app.page.route('**/pieces.js', r => r.abort());
   await show(app.page);
   const r = await app.page.evaluate(() => [...document.querySelectorAll('#cm .gui-lazy[data-kind="chart"]')].map(e => e.textContent));
-  ok(r.length === 5 && r[0].includes('Rent - 1200') && r[4].includes('1 - 52'), 'each new kind reads as a list of its numbers', r);
+  /* Bar and line are drawn by pieces.js too now (B23-10..14), so all six read as lists. */
+  ok(r.length === 6 && r[0].includes('Rent - 1200') && r[4].includes('1 - 52') && r[5].includes('Q1 - 120'), 'each kind, bar included, reads as a list of its numbers', r);
   await app.close();
 }
 

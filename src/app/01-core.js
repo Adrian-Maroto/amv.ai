@@ -1485,8 +1485,8 @@ const AMV_API = {
     return this._wrote('/v1/connect/start', { provider, scopes, redirect },
       'That connection could not be started.');
   },
-  async connectFinish(code, state){
-    return this._wrote('/v1/connect/finish', { code, state },
+  async connectFinish(code, state, scope){
+    return this._wrote('/v1/connect/finish', { code, state, scope: scope || undefined },
       'That connection could not be completed.');
   },
   /* Status checked, not assumed. A refused or failed request used to become

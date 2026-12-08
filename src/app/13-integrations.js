@@ -556,6 +556,9 @@ function _connHasProvider(id, scope){
 }
 try{ window._connHasProvider=_connHasProvider; }catch(e){}
 
+const _ROW_CAP = { 'Gmail':'mail.read', 'Outlook and Hotmail':'mail.read', 'Google Calendar':'calendar.read', 'Outlook Calendar':'calendar.read',
+  'Google Drive':'drive.read', 'Google Docs':'drive.read', 'Google Sheets':'drive.read', 'Google Slides':'drive.read', 'OneDrive':'files.read',
+  'GitHub':'repo.read', 'Google Classroom':'school.read', 'Google Tasks':'tasks.write', 'YouTube':'youtube.read' };
 function _integrationsCatalogHTML(opts){
   const smsPhone=loadStr('amv_sms_phone');
   const intRow=(o)=>{
@@ -587,10 +590,14 @@ function _integrationsCatalogHTML(opts){
       ? ((o.run?'<button class="btn bp" data-int-run="'+o.run+'" style="font-size:var(--t-sm)">'+escH(o.runLabel||'Run')+'</button>':'')+
          '<button class="btn int-disc" data-int-disc="'+o.id+'"'+(o.preset?' data-int-preset="'+escH(o.preset)+'"':'')+' style="font-size:var(--t-sm)">Disconnect</button>')
       : (o.auto
-          ? '<button class="btn bp" data-int-conn="'+o.id+'"'+(o.preset?' data-int-preset="'+escH(o.preset)+'"':'')+' style="font-size:var(--t-sm)">Connect</button>'
+          ? '<button class="btn bp" data-int-conn="'+o.id+'"'+(o.preset?' data-int-preset="'+escH(o.preset)+'"':'')+' style="font-size:var(--t-sm)">'+(o.partial?escH(T('Add permission')):'Connect')+'</button>'
           /* The same button as every other Connect: the difference it used to
              show was the Manual badge's, and the badge is gone. */
-          : '<button class="btn '+(o.web?'bs':'bp')+'" data-int-use="'+escH(o.use||'chat')+'" style="font-size:var(--t-sm)">'+escH(o.useLabel||'Open in chat')+'</button>');
+          /* Three different things, three different controls (B23-20): Connect
+             only where there is a sign-in to grant, Ask AMV for a chat about
+             it, Open website for the site itself in a new tab. */
+          : (o.site?'<a class="btn bs" href="https://'+escH(o.site)+'/" target="_blank" rel="noopener noreferrer" style="font-size:var(--t-sm)">'+escH(T('Open website'))+'</a>':'')
+            +'<button class="btn '+(o.web?'bs':'bp')+'" data-int-use="'+escH(o.use||'chat')+'" style="font-size:var(--t-sm)">'+escH(o.useLabel||'Open in chat')+'</button>');
     return '<div class="int-card">'+
       '<div class="int-ic" style="background:'+(o.bg||'var(--s3)')+'">'+o.icon+'</div>'+
       '<div class="int-body">'+
@@ -643,9 +650,17 @@ function _integrationsCatalogHTML(opts){
     const h=a.how, kind=h.split(':')[0];
     const o={ id:'', name:escH(a.name), desc:escH(a.desc||DEF[kind]||''), auto:true,
               icon:_appMarkHTML(a.name), key:kind };
-    if(h==='g'){ o.id='google'; o.connected=_rowConnected('google'); }
-    else if(h==='ms'){ o.id='outlook'; o.connected=_rowConnected('outlook'); }
-    else if(h==='gh'){ o.id='github'; o.connected=_rowConnected('github'); }
+    /* WHICH PERMISSION THE ROW IS ABOUT (Build 23 audit B23-19). One Google
+       sign-in serves Gmail, Calendar and Drive, and a row asked only whether
+       Google was connected - so a calendar-only grant showed Gmail and Drive as
+       ready. A row is connected when its own capability was granted; connected
+       for something else, it offers Add permission. */
+    if(h==='g'||h==='ms'||h==='gh'){
+      o.id=h==='g'?'google':h==='ms'?'outlook':'github';
+      const cap=_ROW_CAP[a.name]||'';
+      o.connected=_rowConnected(o.id, cap);
+      o.partial=!o.connected && !!cap && _rowConnected(o.id);
+    }
     else if(kind==='mail'){
       o.id='mail'; o.preset=h.slice(5);
       /* A Yahoo row is connected when the mailbox is Yahoo, not when any
@@ -703,7 +718,7 @@ function _integrationsCatalogHTML(opts){
     const host=(typeof AMV_APP_WEB!=='undefined') && Object.prototype.hasOwnProperty.call(AMV_APP_WEB, a.name) ? AMV_APP_WEB[a.name] : '';
     if(!host) return null;
     return { id:'web', web:true, name:escH(a.name), desc:escH(a.desc||''), auto:false, icon:_appMarkHTML(a.name),
-             use:'web:'+host+'|'+a.name, useLabel:T('Use'), connected:false };
+             use:'web:'+host+'|'+a.name, useLabel:T('Ask AMV'), site:/^[a-z0-9.-]+\.[a-z]{2,}(\/[\w\-.\/]*)?$/i.test(host)?host:'', connected:false };
   };
   /* A row AMV cannot connect yet. It says what the app is and offers the one
      honest action: tell me when. */
@@ -1082,7 +1097,12 @@ function _intUse(use){
 }
 function amvUseSite(name, host){
   const text='Using AMV\u2019s browser, open '+host+' ('+name+'). I will sign in myself if it asks. Then help me [what you want to do there].';
-  setTab('chat');
+  /* A DRAFT IS NEVER WRITTEN OVER (Build 23 audit B23-20). An unsent message -
+     in the box, or kept for the chat that is open - stays with its chat, and
+     this starts in a new one. */
+  const box=$('mta'), had=((box && box.value) || _draftLoad() || '').trim();
+  if(had && had!==text){ if(box && box.value.trim()) _draftSave(box.value); newChat(); }
+  else setTab('chat');
   setTimeout(()=>{ const ta=$('mta'); if(!ta) return;
     ta.value=text; try{ fitChatComposer(ta); }catch(e){} ta.focus();
     const a=text.indexOf('['); if(a>=0) ta.setSelectionRange(a, text.indexOf(']')+1); }, 150);
@@ -1416,10 +1436,14 @@ function _connScopePick(p){
   });
 }
 
-async function _connectFinish(code, state){
+async function _connectFinish(code, state, scope){
   try{
-    const r = await AMV_API.connectFinish(code, state);
-    if(r && r.ok){
+    const r = await AMV_API.connectFinish(code, state, scope);
+    /* Part of what was asked for was not allowed: connected for what was,
+       and said so, so nobody expects a job that needs the rest to work. */
+    if(r && r.ok && Array.isArray(r.missing) && r.missing.length){
+      toast(T('{0} is connected, but not everything AMV asked for was allowed. A job that needs the rest will ask for it.').replace('{0}', r.name || T('That account')), 'info', 10000);
+    } else if(r && r.ok){
       toast(r.unattended
         ? '\u2713 '+(r.name||'That account')+' is connected. Jobs using it now run with AMV closed.'
         : (r.note || 'Connected, but only while AMV is open.'),
