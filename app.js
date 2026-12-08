@@ -1485,8 +1485,8 @@ const AMV_API = {
     return this._wrote('/v1/connect/start', { provider, scopes, redirect },
       'That connection could not be started.');
   },
-  async connectFinish(code, state){
-    return this._wrote('/v1/connect/finish', { code, state },
+  async connectFinish(code, state, scope){
+    return this._wrote('/v1/connect/finish', { code, state, scope: scope || undefined },
       'That connection could not be completed.');
   },
   /* Status checked, not assumed. A refused or failed request used to become
@@ -32023,10 +32023,12 @@ function _provIdFor(rowId){ return CONN_PROVIDER_ID[rowId] || rowId; }
    "not connected" is what a row looks like before you connect it.
 
    Google was moved to this question already. The rest were left behind. */
-function _rowConnected(rowId){
+/* With a capability, connected FOR it (B23-19): a calendar-only Google
+   connection is not a connected Gmail or Drive. */
+function _rowConnected(rowId, cap){
   try{
     return (typeof _connHasProvider === 'function')
-      ? !!_connHasProvider(_provIdFor(rowId)) : false;
+      ? !!_connHasProvider(_provIdFor(rowId), cap) : false;
   }catch(e){ return false; }
 }
 try{ window.CONN_PROVIDER_ID=CONN_PROVIDER_ID; window._provIdFor=_provIdFor;
@@ -33984,7 +33986,9 @@ function checkOAuthCallback(){
     toast('AMV could not finish connecting that account. Try again from Settings.', 'error', 8000);
     return;
   }
-  _stashConnectReturn(code, state, isApp);
+  /* What the provider says was accepted, where it says it on the way back
+     (Strava); the server decides what it means (B23-18). */
+  _stashConnectReturn(code, state, isApp, q.get('scope') || '');
   _finishPendingConnect();
 }
 try{ window.checkOAuthCallback = checkOAuthCallback; }catch(e){}
@@ -34009,8 +34013,8 @@ try{ window.checkOAuthCallback = checkOAuthCallback; }catch(e){}
    its line runs. A function declaration is whole from the start. */
 function _pendingConnectKey(){ return 'amv_pending_connect'; }
 function _pendingConnectMaxMs(){ return 10 * 60 * 1000; }
-function _stashConnectReturn(code, state, isApp){
-  try{ sessionStorage.setItem(_pendingConnectKey(), JSON.stringify({ code, state, isApp: !!isApp, at: Date.now() })); }catch(e){}
+function _stashConnectReturn(code, state, isApp, scope){
+  try{ sessionStorage.setItem(_pendingConnectKey(), JSON.stringify({ code, state, isApp: !!isApp, scope: scope || '', at: Date.now() })); }catch(e){}
 }
 async function _finishPendingConnect(){
   if(_finishPendingConnect.busy) return;
@@ -34046,7 +34050,7 @@ async function _finishPendingConnect(){
     }
     try{ sessionStorage.removeItem(_pendingConnectKey()); }catch(e){}
     if(p.isApp) await _rmcpFinish(p.code, p.state);
-    else await _connectFinish(p.code, p.state);
+    else await _connectFinish(p.code, p.state, p.scope);
   }finally{ _finishPendingConnect.busy = false; }
 }
 try{ window._finishPendingConnect = _finishPendingConnect; window._stashConnectReturn = _stashConnectReturn; }catch(e){}
@@ -34685,6 +34689,9 @@ function _connHasProvider(id, scope){
 }
 try{ window._connHasProvider=_connHasProvider; }catch(e){}
 
+const _ROW_CAP = { 'Gmail':'mail.read', 'Outlook and Hotmail':'mail.read', 'Google Calendar':'calendar.read', 'Outlook Calendar':'calendar.read',
+  'Google Drive':'drive.read', 'Google Docs':'drive.read', 'Google Sheets':'drive.read', 'Google Slides':'drive.read', 'OneDrive':'files.read',
+  'GitHub':'repo.read', 'Google Classroom':'school.read', 'Google Tasks':'tasks.write', 'YouTube':'youtube.read' };
 function _integrationsCatalogHTML(opts){
   const smsPhone=loadStr('amv_sms_phone');
   const intRow=(o)=>{
@@ -34716,7 +34723,7 @@ function _integrationsCatalogHTML(opts){
       ? ((o.run?'<button class="btn bp" data-int-run="'+o.run+'" style="font-size:var(--t-sm)">'+escH(o.runLabel||'Run')+'</button>':'')+
          '<button class="btn int-disc" data-int-disc="'+o.id+'"'+(o.preset?' data-int-preset="'+escH(o.preset)+'"':'')+' style="font-size:var(--t-sm)">Disconnect</button>')
       : (o.auto
-          ? '<button class="btn bp" data-int-conn="'+o.id+'"'+(o.preset?' data-int-preset="'+escH(o.preset)+'"':'')+' style="font-size:var(--t-sm)">Connect</button>'
+          ? '<button class="btn bp" data-int-conn="'+o.id+'"'+(o.preset?' data-int-preset="'+escH(o.preset)+'"':'')+' style="font-size:var(--t-sm)">'+(o.partial?escH(T('Add permission')):'Connect')+'</button>'
           /* The same button as every other Connect: the difference it used to
              show was the Manual badge's, and the badge is gone. */
           : '<button class="btn '+(o.web?'bs':'bp')+'" data-int-use="'+escH(o.use||'chat')+'" style="font-size:var(--t-sm)">'+escH(o.useLabel||'Open in chat')+'</button>');
@@ -34772,9 +34779,17 @@ function _integrationsCatalogHTML(opts){
     const h=a.how, kind=h.split(':')[0];
     const o={ id:'', name:escH(a.name), desc:escH(a.desc||DEF[kind]||''), auto:true,
               icon:_appMarkHTML(a.name), key:kind };
-    if(h==='g'){ o.id='google'; o.connected=_rowConnected('google'); }
-    else if(h==='ms'){ o.id='outlook'; o.connected=_rowConnected('outlook'); }
-    else if(h==='gh'){ o.id='github'; o.connected=_rowConnected('github'); }
+    /* WHICH PERMISSION THE ROW IS ABOUT (Build 23 audit B23-19). One Google
+       sign-in serves Gmail, Calendar and Drive, and a row asked only whether
+       Google was connected - so a calendar-only grant showed Gmail and Drive as
+       ready. A row is connected when its own capability was granted; connected
+       for something else, it offers Add permission. */
+    if(h==='g'||h==='ms'||h==='gh'){
+      o.id=h==='g'?'google':h==='ms'?'outlook':'github';
+      const cap=_ROW_CAP[a.name]||'';
+      o.connected=_rowConnected(o.id, cap);
+      o.partial=!o.connected && !!cap && _rowConnected(o.id);
+    }
     else if(kind==='mail'){
       o.id='mail'; o.preset=h.slice(5);
       /* A Yahoo row is connected when the mailbox is Yahoo, not when any
@@ -35545,10 +35560,14 @@ function _connScopePick(p){
   });
 }
 
-async function _connectFinish(code, state){
+async function _connectFinish(code, state, scope){
   try{
-    const r = await AMV_API.connectFinish(code, state);
-    if(r && r.ok){
+    const r = await AMV_API.connectFinish(code, state, scope);
+    /* Part of what was asked for was not allowed: connected for what was,
+       and said so, so nobody expects a job that needs the rest to work. */
+    if(r && r.ok && Array.isArray(r.missing) && r.missing.length){
+      toast(T('{0} is connected, but not everything AMV asked for was allowed. A job that needs the rest will ask for it.').replace('{0}', r.name || T('That account')), 'info', 10000);
+    } else if(r && r.ok){
       toast(r.unattended
         ? '\u2713 '+(r.name||'That account')+' is connected. Jobs using it now run with AMV closed.'
         : (r.note || 'Connected, but only while AMV is open.'),

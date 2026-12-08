@@ -6039,6 +6039,9 @@ const CONN_PROVIDERS = {
     auth: 'https://www.strava.com/oauth/authorize', token: 'https://www.strava.com/oauth/token',
     revoke: 'https://www.strava.com/oauth/deauthorize', revokeStyle: 'access_token',
     idEnv: 'STRAVA_CLIENT_ID', secretEnv: 'STRAVA_CLIENT_SECRET', scopeSep: ',',
+    /* Strava says what was accepted only on the way back (?scope=...), not in
+       the token answer, so the page passes that along (_connGranted). */
+    scopeInRedirect: true,
     scopes: { 'strava.read': 'read,activity:read_all,profile:read_all', 'strava.write': 'activity:write' },
     api: { base: 'https://www.strava.com/api/v3/' },
   },
@@ -6084,6 +6087,28 @@ async function _connTokenRequest(env, p, params){
   if(!res || !res.ok || !d || !d.access_token)
     return { error: String((raw && raw.error) || (res ? 'http_' + res.status : 'unreachable')).slice(0, 120) };
   return d;
+}
+/* WHAT WAS GRANTED, NOT WHAT WAS ASKED (Build 23 audit B23-18).
+
+   A provider can let the person untick part of a request - read but not send.
+   AMV recorded the capabilities it ASKED for, so a connection approved for
+   reading was stored, listed and offered to Crew as able to send. Each
+   capability now counts only when every provider scope behind it is in the
+   scope the provider says it granted. The token answer's `scope` is that
+   statement (RFC 6749 sec. 5.1: absent means exactly what was requested);
+   Strava states it on the return address instead (scopeInRedirect), and a
+   provider whose scopes are fixed in its app settings (noScope) grants what
+   it was set up with. Microsoft names Graph scopes with their resource
+   prefix and need not echo offline_access, which is a request for a refresh
+   token rather than a capability. */
+function _connGranted(p, want, d, fromRedirect){
+  if(p.noScope) return want.slice();
+  const said = typeof d.scope === 'string' ? d.scope : Array.isArray(d.scope) ? d.scope.join(' ')
+    : (p.scopeInRedirect && typeof fromRedirect === 'string' ? fromRedirect : null);
+  if(said == null) return want.slice();
+  const norm = (x) => String(x).trim().toLowerCase().replace(/^https:\/\/graph\.microsoft\.com\//, '');
+  const have = new Set(said.split(/[\s,]+/).map(norm).filter(Boolean));
+  return want.filter(k => String(p.scopes[k] || '').split(/[\s,]+/).filter(x => x && x !== 'offline_access').every(x => have.has(norm(x))));
 }
 /* A token with no stated lifetime does not expire on a clock (GitHub, Slack
    without rotation). Treating it as an hour, which this used to, made every
@@ -6329,12 +6354,22 @@ async function connFinish(request, env){
     return json({ error:'exchange_failed', provider:st.provider, why:String(d.error).slice(0,120) }, 400);
   }
 
+  /* Only what the provider granted is recorded (B23-18). Nothing usable
+     granted: nothing is kept, the token is handed back, and the person is
+     told - never a connection that looks able to do what it cannot. */
+  const scopes = _connGranted(p, st.scopes || [], d, typeof body.scope === 'string' ? body.scope.slice(0, 2000) : null);
+  const missing = (st.scopes || []).filter(k => scopes.indexOf(k) < 0);
+  if(!scopes.length){
+    await _connRevokeRequest(env, p, { access: d.access_token, refresh: d.refresh_token || '' }).catch(() => null);
+    audit(env, 'conn_nothing_granted', { by:user.email, provider:st.provider, asked:st.scopes });
+    return json({ error:'nothing_granted', provider:st.provider, message:'Nothing AMV asked ' + p.name + ' for was allowed, so it is not connected.' }, 400);
+  }
   /* A provider that returned no refresh token cannot do the thing this whole
      feature exists for, and saying so now beats a job that quietly stops
      working in an hour. */
   const connId = st.provider + ':' + _connRandom(8);
   const entry = {
-    provider: st.provider, scopes: st.scopes, at: Date.now(),
+    provider: st.provider, scopes, at: Date.now(),
     unattended: !!d.refresh_token || !_connExpiry(d),
     sealed: await connSeal(env, {
       access: d.access_token, refresh: d.refresh_token || '',
@@ -6345,9 +6380,9 @@ async function connFinish(request, env){
   try{ await _connMerge(env, user.email, (rec) => { rec[connId] = entry; }); }
   catch(e){ if(_isBusy(e)) return _busyJson('connections'); throw e; }
   const lasting = !!d.refresh_token || !_connExpiry(d);
-  audit(env, 'conn_added', { by:user.email, provider:st.provider, scopes:st.scopes, unattended:lasting });
+  audit(env, 'conn_added', { by:user.email, provider:st.provider, scopes, missing, unattended:lasting });
 
-  return json({ ok:true, id:connId, provider:st.provider, name:p.name, scopes:st.scopes,
+  return json({ ok:true, id:connId, provider:st.provider, name:p.name, scopes, missing,
     unattended: lasting,
     note: lasting ? null
       : p.name+' did not return a long-lived token, so this connection only works while AMV is open. Disconnect and reconnect to try again.' });

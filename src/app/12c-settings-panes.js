@@ -49,10 +49,12 @@ function _provIdFor(rowId){ return CONN_PROVIDER_ID[rowId] || rowId; }
    "not connected" is what a row looks like before you connect it.
 
    Google was moved to this question already. The rest were left behind. */
-function _rowConnected(rowId){
+/* With a capability, connected FOR it (B23-19): a calendar-only Google
+   connection is not a connected Gmail or Drive. */
+function _rowConnected(rowId, cap){
   try{
     return (typeof _connHasProvider === 'function')
-      ? !!_connHasProvider(_provIdFor(rowId)) : false;
+      ? !!_connHasProvider(_provIdFor(rowId), cap) : false;
   }catch(e){ return false; }
 }
 try{ window.CONN_PROVIDER_ID=CONN_PROVIDER_ID; window._provIdFor=_provIdFor;
