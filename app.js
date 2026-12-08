@@ -12224,7 +12224,12 @@ function _citesHTML(m){
   const hosts = [...by.keys()].map(host);
   const named = hosts.slice(0, 3).join(', ') + (hosts.length > 3 ? ' +' + (hosts.length - 3) : '');
   return '<details class="cite-box"><summary>' + escH(T('Sources')) + ' · ' + by.size + ' <span class="cite-hosts">' + escH(named) + '</span></summary><ol class="cite-list">'
-    + [...by.entries()].map(([url, cs]) => '<li class="cite-card"><a class="cite-t" href="' + escH(safeUrl(url)) + '" target="_blank" rel="noopener noreferrer">'
+    /* A badge with the site's first letter beside each source, where the
+       leading assistants show the site's icon (Dec 8). Not the icon itself:
+       fetching it would tell every source site - or an icon service - which
+       answers somebody is reading, and AMV fetches nothing from a third party
+       that the person did not ask for (an-image-in-an-answer-is-not-fetched-unasked). */
+    + [...by.entries()].map(([url, cs]) => '<li class="cite-card"><span class="cite-ico" aria-hidden="true">' + escH((host(url).replace(/[^\p{L}\p{N}]/gu, '')[0] || '•').toUpperCase()) + '</span><a class="cite-t" href="' + escH(safeUrl(url)) + '" target="_blank" rel="noopener noreferrer">'
       + escH(cs[0].title || host(url)) + '</a> <span class="cite-host">' + escH(host(url)) + '</span>'
       + cs.map((c, k) => ((c.quote && !cs.slice(0, k).some(p => p.quote === c.quote)) ? '<blockquote class="cite-q">“' + escH(c.quote) + '”</blockquote>' : '')
         + (c.claim ? '<div class="cite-for">' + escH(T('Supports:')) + ' ' + escH(c.claim) + '</div>' : '')).join('')

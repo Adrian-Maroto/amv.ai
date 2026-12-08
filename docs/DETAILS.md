@@ -12,7 +12,7 @@ Each row is one detail a person meets in the leading assistants’ apps (web, ph
 - **Not here** - belongs to another screen (usually the payment processor’s), with the reason.
 - **Owner** - needs something only the owner can supply.
 
-Counts: In AMV (found in code) 248, In AMV (seen) 15, To check 15, Built Dec 8 11, To build 4, Partly 3, Not here 2, Owner 2 (total 300).
+Counts: In AMV (found in code) 248, In AMV (seen) 15, To check 15, Built Dec 8 12, To build 3, Partly 3, Not here 2, Owner 2 (total 300).
 
 Keep it current: when a row changes, change it here in the same commit.
 
@@ -95,7 +95,7 @@ Keep it current: when a row changes, change it here in the same commit.
 | 62 | Share a single answer | In AMV (seen) | share under every answer |
 | 63 | Edit your message and resend | In AMV (found in code) |  |
 | 64 | Branch navigation '< 2/3 >' between versions | In AMV (found in code) |  |
-| 65 | Sources listed with site names and favicons | To build |  |
+| 65 | Sources listed with site names and favicons | Built Dec 8 | site name and title, with a letter badge drawn in the page instead of a fetched icon (privacy); an-answer-shows-where-each-claim-came-from |
 | 66 | Inline citation pills linked to sources | In AMV (found in code) |  |
 | 67 | Code blocks with language label and copy button | In AMV (seen) | language label and Copy, checked by eye Dec 8 |
 | 68 | Syntax highlighting | In AMV (found in code) |  |

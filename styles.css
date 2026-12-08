@@ -18646,3 +18646,7 @@ button.dna-pal-card[aria-pressed="true"]{border-color:var(--accent)!important;bo
 /* LAYER A463 - "Thought for 12s" over an answer that took a while (Dec 8):
    the engine label's small muted type, on its own line above the answer. */
 .msg-took{display:block;margin:0 0 var(--sp-1);font-size:var(--t-xs);color:var(--mu)}
+
+/* LAYER A464 - a letter badge per source (Dec 8), where the leading
+   assistants show a site icon; drawn here, so nothing is fetched. */
+.cite-ico{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-right:var(--sp-2);border-radius:var(--r-xs);background:var(--s3);color:var(--mu);font-size:var(--t-xs);font-weight:600;vertical-align:middle;flex-shrink:0}
