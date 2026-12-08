@@ -1,4 +1,4 @@
-# HANDOFF STATUS: READY
+# HANDOFF STATUS: IN PROGRESS (Session Resumed)
 - **Last Active Branch:** `claude/push-files-github-09u7ye` (identical to `main` at f21ed61, "Merge pull request #17")
 - **Latest Commit / Snapshot:** f21ed61. PR #17 merged into main on Dec 8; the full gate (`npm run check`) passed on its last commit and every GitHub check (tests, CodeQL) was green. Nothing is uncommitted.
 
