@@ -117,7 +117,7 @@ section('A dialog takes focus, keeps it, and gives it back');
 {
   const OPENERS = ['_openSettingsPicker', 'openCommandPalette', 'openShortcutSheet', 'openTerms',
     'openPrivacy', '_confirmDeleteAccount', 'openHandoffManager', 'openDNA', 'createWorkspaceModal',
-    'createPromptModal', 'openJobHunt', 'openCowork', 'openTripPlanner', '_devConnectVSCode'];
+    'createPromptModal', 'openJobHunt', 'openCowork', '_devConnectVSCode'];
   const noFocus = [], leaked = [], noEscape = [], noRestore = [];
   let tested = 0;
 

@@ -1985,15 +1985,14 @@ async function crewRun(kind, title, opts){
 window.crewRun=crewRun;
 
 
-/* THE TRIP PLANNER AND THE FILE TASK PANEL live in trip-task.js, fetched
-   when one is opened: nothing on a first visit opens either, and the file
+/* THE FILE TASK PANEL lives in trip-task.js, fetched when it is opened
+   (the trip planner, which nothing opened, was deleted - owner, Dec 8): no
+   first visit opens it, and the file
    bridge is called from outside the page by the desktop and editor
    integrations. The names stay here so every caller still finds them. */
 function _ttRun(f){ _lazyLoad('trip-task.js', () => window._tt).then(ok => { if(ok) f(_tt); else toast(T('That could not be loaded. Check your connection and try again.'), 'error'); }); }
-function openTripPlanner(){ _ttRun(t => t.trip()); }
 function openTaskPanel(mode){ _ttRun(t => t.task(mode)); }
 function amvOpenFile(f, kind){ if(f) _ttRun(t => t.file(f, kind)); }
-window.openTripPlanner=openTripPlanner;
 
 /* ---- Automations: REAL background execution on the server ----
    These now live server-side and are executed by a cron trigger, so they run

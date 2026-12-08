@@ -6,7 +6,8 @@
    "Hi" alone names nothing, so the next message does; a question after
    "Hola," is named by the question. After the first answer to a message with
    substance - or to a picture sent with no words - the engine names the
-   subject ONCE, in the language the person wrote in. A title the person typed
+   subject ONCE, in the language the person wrote in - when the first
+   message was too long to be its own title, or had no words. A title the person typed
    (titleBy 'you') is never touched again and wins every sync (_mergeById,
    02-state.js). A chat from before this, with no titleBy, keeps its title.
 
@@ -48,6 +49,10 @@
       const a = ms.find(m => m && m.r === 'a' && typeof m.c === 'string' && m.c.trim());
       const pic = ms.some(m => m && m.r === 'u' && Array.isArray(m.c) && m.c.some(x => x && x.type !== 'text'));
       if (!a || !(u || pic)) return;
+      /* A first message short enough to be its own title already names the
+         chat in the person's own words; the engine is asked only when it had
+         to be cut, or when there were no words at all. */
+      if (u && c.title === cut(subject(u)) && !c.title.endsWith('\u2026')) return;
       c.titled = 1;
       let t = await aiComplete('Message: ' + (u ? said(u).slice(0, 600) : '(a picture or file, no words)') + '\nReply: ' + a.c.slice(0, 600),
         'Name the subject of this conversation in 2 to 6 words, in the language the person wrote in. Reply with the name only: no quotes, no full stop.',
