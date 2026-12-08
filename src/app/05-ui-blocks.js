@@ -1151,6 +1151,8 @@ async function sendMsg(_opts) {
   if(!msgs) return;
   if(!_opts._continueTools){
     const _um = {r:'u',c:apiContent,d:display}; if(_planned) _um.dtxt = txt;
+    /* An archive's restart point is kept with the message (B23-08). */
+    if(att && att.arc){ _um.arc = att.arc; const f = window.amvArchiveSent; if(f) f(att.arc); }
     msgs.push(_um);
     /* The turn exists now: what asked for it may say it was sent. */
     if(typeof _opts._onAccept === 'function'){ try{ _opts._onAccept(_ownConv(), msgs.length - 1); }catch(e){} }

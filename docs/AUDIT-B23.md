@@ -17,7 +17,7 @@ decision only the owner can make; the steps are listed.
 | B23-05 | Export and sharing lose captions | Fixed | `_msgOut`, one exporter; same suite |
 | B23-06 | Export filenames drop non-English letters | Fixed | `_fileName`; same suite |
 | B23-07 | Live model writing has no current acceptance result | Owner | needs licensed provider keys, blind graders and a budget; `evals/` holds the cases |
-| B23-08 | Large-code audits need verifiable coverage | Open | next: a file manifest with ranges read, exclusions and a restart point |
+| B23-08 | Large-code audits need verifiable coverage | Fixed | an attached .zip is read on the device (`archive.js`) with a manifest: every file read whole, read to a line, binary or not reached; revision (SHA-256), budget per part, restart point saved with the message, and re-attaching in the same chat continues there - after a reload too. Truncation of older turns was already said (`a-long-chat-keeps-going`). an-archive-says-what-was-read |
 | B23-09 | Tool progress disappears when prose begins | Fixed | `_toolLogHTML`; what-the-tools-did-stays-with-the-answer |
 | B23-10 | Mixed-sign bars misrepresent data (P1) | Fixed | `src/pieces/pieces.js` charts; a-chart-tells-the-truth-at-any-size |
 | B23-11 | Missing values change the series | Fixed | gaps labelled "No data"; same suite |

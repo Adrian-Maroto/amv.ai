@@ -61,7 +61,6 @@
   - **Translations:** every new UI string needs all 17 languages in `src/i18n/code-18.json`, or check:fast fails. Money and sign-in sentences also need `node scripts/i18n-approve.mjs`.
   - **CodeQL:** it flags DOM text read back into src/href or innerHTML.
 
-- **4. Exact Next Step:** B23-30, -31, -32, -33, -16 and -17 are fixed, and DETAILS 293 and 319 are built (see `docs/AUDIT-B23.md` and `docs/DETAILS.md`). Next, in this order:
-  - B23-08 file coverage for code audits;
-  - then the DETAILS "To build" rows 329, 330, 384, 435 (354 needs a map provider: the owner's choice).
+- **4. Exact Next Step:** B23-08, -30, -31, -32, -33, -16 and -17 are fixed, and DETAILS 293 and 319 are built (see `docs/AUDIT-B23.md` and `docs/DETAILS.md`). Next, in this order:
+  - the DETAILS "To build" rows 329, 330, 384, 435 (354 needs a map provider: the owner's choice).
   - Watch-out from Dec 8: bank linking goes through `_openExternalPay(url, null, 'finance', pre)`, which checks `_bankUrl` (the bank-data provider's hosted page), not `_payUrl`. Never put a bank address through the payment gate or the other way round. `_openExternalPay` returns whether the tab opened; never open with 'noopener' and test the result, because the browser returns null then even when the tab opens.

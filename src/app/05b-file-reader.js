@@ -30,7 +30,7 @@ const _FR_FORMULAS   = 2000;                /* listed per sheet; the rest are co
 const _FR_TEXT_MAX   = (typeof LONG_MSG_PART !== 'undefined' && typeof LONG_MSG_MAX_PARTS !== 'undefined')
   ? LONG_MSG_PART * LONG_MSG_MAX_PARTS : 7200000;
 
-const _FR_LABEL = { docx: 'Word document', xlsx: 'Excel workbook', pptx: 'PowerPoint deck', transcript: 'Transcript', health: 'Apple Health export' };
+const _FR_LABEL = { docx: 'Word document', xlsx: 'Excel workbook', pptx: 'PowerPoint deck', transcript: 'Transcript', health: 'Apple Health export', archive: 'ZIP archive' };
 
 class _FrRefusal extends Error { constructor(code, extra){ super(code); this.code = code; this.extra = extra || ''; } }
 
@@ -44,7 +44,8 @@ function _frReason(code, name, extra){
     case 'locked':    return n + ' ' + T('is password-protected. Remove the password, save it, and attach it again.');
     case 'legacy':    return n + ' ' + T('is in the older Office format (.doc, .xls or .ppt), which AMV doesn’t read. Open it and save it as') + ' ' + (extra || '.docx, .xlsx or .pptx') + ', ' + T('then attach that.');
     case 'odf':       return n + ' ' + T('is an OpenDocument file, which AMV doesn’t read. Save it as .docx, .xlsx or .pptx and attach that.');
-    case 'archive':   return n + ' ' + T('is an archive. AMV doesn’t open archives - unzip it and attach the files inside.');
+    case 'archive':   return n + ' ' + T('is an archive AMV doesn’t open. Save it as a .zip, or attach the files inside.');
+    case 'archive_load': return T('AMV could not load the part that reads .zip archives. Check your connection and attach it again.');
     case 'audio':     return T('This AMV is not set up to listen to recordings yet, so') + ' ' + n + ' ' + T('was not attached. Paste a transcript instead.');
     case 'video':     return T('This AMV is not set up to listen to recordings yet, so') + ' ' + n + ' ' + T('was not attached.');
     case 'listen_signin': return T('Sign in to have AMV listen to') + ' ' + n + '.';
@@ -155,7 +156,7 @@ function _zipOpen(buf){
   if(eocd < 0) throw new _FrRefusal('damaged');
   const count = dv.getUint16(eocd + 10, true), cdOff = dv.getUint32(eocd + 16, true);
   if(count === 0xFFFF || cdOff === 0xFFFFFFFF || count > _FR_ENTRIES) throw new _FrRefusal('too_big');
-  const entries = new Map(), dec = new TextDecoder();
+  const entries = new Map(), list = [], dec = new TextDecoder();
   let p = cdOff;
   for(let k = 0; k < count; k++){
     if(p + 46 > n || dv.getUint32(p, true) !== 0x02014b50) throw new _FrRefusal('damaged');
@@ -163,16 +164,21 @@ function _zipOpen(buf){
     if(p + 46 + nl > n) throw new _FrRefusal('damaged');
     const name = dec.decode(new Uint8Array(buf, p + 46, nl)).replace(/^\/+/, '');
     /* Part names in an Office file are case-insensitive, so they are looked up that way. */
-    entries.set(name.toLowerCase(), { name, flags: dv.getUint16(p + 8, true), method: dv.getUint16(p + 10, true),
-                                      crc: dv.getUint32(p + 16, true), csize: dv.getUint32(p + 20, true),
-                                      usize: dv.getUint32(p + 24, true), off: dv.getUint32(p + 42, true) });
+    const ent = { name, flags: dv.getUint16(p + 8, true), method: dv.getUint16(p + 10, true),
+                  crc: dv.getUint32(p + 16, true), csize: dv.getUint32(p + 20, true),
+                  usize: dv.getUint32(p + 24, true), off: dv.getUint32(p + 42, true) };
+    /* Every entry in order as well: an archive may hold two names that differ
+       only in case, and the map keeps one. */
+    entries.set(name.toLowerCase(), ent); list.push(ent);
     p += 46 + nl + el + cl;
   }
-  return { buf, entries, spent: 0 };
+  return { buf, entries, list, spent: 0 };
 }
 async function _zipBytes(z, path){
   const e = z.entries.get(String(path || '').replace(/^\/+/, '').toLowerCase());
-  if(!e) return null;
+  return e ? _zipEntry(z, e) : null;
+}
+async function _zipEntry(z, e){
   if(e.flags & 1) throw new _FrRefusal('locked');
   const dv = new DataView(z.buf), n = z.buf.byteLength;
   if(e.off + 30 > n || dv.getUint32(e.off, true) !== 0x04034b50) throw new _FrRefusal('damaged');
@@ -742,7 +748,15 @@ async function amvReadFile(file){
     }
     if(ext === 'pdf' || mime === 'application/pdf') return refuse('not_pdf');
     if(sig === 'zip'){
-      const r = await _readOoxml(buf, name);
+      let r;
+      /* Not an Office file: a .zip of files, read by archive.js (B23-08). */
+      try{ r = await _readOoxml(buf, name); }
+      catch(err){
+        if(!(err instanceof _FrRefusal) || err.code !== 'archive') throw err;
+        if(/^(docx|xlsx|pptx|docm|xlsm|pptm)$/.test(ext)) throw new _FrRefusal('damaged');
+        if(!(await _lazyLoad('archive.js', () => window.amvArchiveRead))) return refuse('archive_load');
+        return await window.amvArchiveRead(buf, name, size);
+      }
       const kept = _officeKeep(name, buf, r.format);
       return { kind: 'text', name, size, data: r.text, format: r.format, summary: r.summary, officeId: kept ? kept.fileId : undefined };
     }
