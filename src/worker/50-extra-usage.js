@@ -219,8 +219,10 @@ async function creditCheckout(request, env){
   form.set('metadata[subject]', subject);
   form.set('metadata[email]', user.email);
   form.set('payment_intent_data[metadata][kind]', 'usage_credit');
+  /* One session per pack per attempt (B23-28): a double-click buys nothing twice. */
   const r = await fetchDeadline('https://api.stripe.com/v1/checkout/sessions', { method: 'POST',
-    headers: { 'Authorization': 'Bearer ' + env.STRIPE_SECRET_KEY, 'Content-Type': 'application/x-www-form-urlencoded' },
+    headers: { 'Authorization': 'Bearer ' + env.STRIPE_SECRET_KEY, 'Content-Type': 'application/x-www-form-urlencoded',
+               'Idempotency-Key': await _checkoutAttemptKey(['credit', user.email, subject, usd]) },
     body: form.toString() });
   const d = await r.json().catch(() => ({}));
   if(!r.ok || !d.url) return json({ error: (d.error && d.error.message) || 'The payment page could not be opened.', code: 'stripe_error' }, 502);
@@ -258,7 +260,7 @@ async function stripeWebhook(request, env, ctx) {
     if (type === 'checkout.session.completed' || type === 'checkout.session.async_payment_succeeded') {
       /* A COMPLETED SESSION IS NOT A PAID ONE.
 
-         `automatic_payment_methods` is on, deliberately, so that the rest of
+         Dynamic payment methods are on, deliberately, so that the rest of
          the world can pay the way it pays - and two of the methods it turns on
          do not move money when the session completes. OXXO is a voucher the
          customer takes to a shop counter in Mexico and has three days to pay in

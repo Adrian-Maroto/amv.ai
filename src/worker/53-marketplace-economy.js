@@ -756,8 +756,9 @@ async function marketBuy(request, env) {
   form.set('mode', 'payment');
   /* The same for a marketplace purchase, where the single-use methods matter
      most: PIX, OXXO, BLIK and iDEAL are all one-off payments and all of them
-     are how their countries actually buy something once. */
-  form.set('automatic_payment_methods[enabled]', 'true');
+     are how their countries actually buy something once. Dynamic payment
+     methods - no payment_method_types named - offer them; not
+     automatic_payment_methods, which Checkout callers leave out (B23-24). */
   form.set('line_items[0][price_data][currency]', 'usd');
   form.set('line_items[0][price_data][product_data][name]', ('AMV: ' + it.title).slice(0, 120));
   form.set('line_items[0][price_data][unit_amount]', String(it.price * 100));

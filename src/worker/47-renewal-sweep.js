@@ -321,19 +321,22 @@ async function stripeCheckout(request, env) {
      Warsaw could read a page in Polish, browse boards in Polish, connect a
      Polish mailbox, and then find the only way to subscribe was a card.
 
-     `automatic_payment_methods` is Stripe's own answer to this: it offers the
-     methods that are available in the buyer's country AND valid for this kind
-     of payment, so a subscription is offered SEPA rather than a one-off method
-     that cannot recur. That correctness is exactly why this is one parameter
-     rather than a hand-kept list of method names per country - a list would be
-     wrong the first time Stripe added a market, and wrong in the direction of
-     a failed payment.
+     Stripe's answer is dynamic payment methods: a Checkout Session that
+     names no `payment_method_types` offers the methods enabled in the Stripe
+     dashboard that are available in the buyer's country AND valid for this
+     kind of payment, so a subscription is offered SEPA rather than a one-off
+     method that cannot recur. That is why there is no hand-kept list of
+     method names here - a list would be wrong the first time Stripe added a
+     market, and wrong in the direction of a failed payment.
 
-     Which methods actually appear is still governed by what is enabled in the
-     Stripe dashboard, so this cannot turn anything on that the operator has
-     not agreed to. */
+     NOT `automatic_payment_methods` (Build 23 audit B23-24). That is a
+     PaymentIntent parameter, and this sent it to /v1/checkout/sessions for
+     every subscription, individual and Team: Stripe's documentation directs
+     Checkout callers to leave it out, a strict API answers an unknown
+     parameter with a 400, and the stand-in processor every suite used
+     accepted anything, so nothing here could see it. Leaving
+     payment_method_types out is what turns the dashboard's methods on. */
   form.set('mode', 'subscription');
-  form.set('automatic_payment_methods[enabled]', 'true');
   form.set('line_items[0][price]', price);
   form.set('line_items[0][quantity]', String(seats));
   /* Reuse the Stripe customer this account is already bound to.
@@ -364,7 +367,8 @@ async function stripeCheckout(request, env) {
 
   const r = await fetchDeadline('https://api.stripe.com/v1/checkout/sessions', {
     method: 'POST',
-    headers: { 'Authorization': `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded' },
+    headers: { 'Authorization': `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded',
+               'Idempotency-Key': await _checkoutAttemptKey(['plan', user.email, plan, cycle, seats, price, knownCust || '']) },
     body: form.toString(),
   });
   const d = await r.json();
@@ -380,6 +384,22 @@ async function stripeCheckout(request, env) {
      nothing watching, so the sweep asks Stripe directly. */
   await _pendStart(env, d.id, { provider:'stripe', kind:'plan', email:user.email, plan });
   return json({ url: d.url, id: d.id });
+}
+
+/* ONE CHECKOUT PER QUOTE (Build 23 audit B23-28). Checkout was created with
+   no Idempotency-Key, so a double-click, a second tab or a response lost on
+   the way back each opened another session. The key is the attempt: who, and
+   exactly what they are buying (plan, cadence, seats, the price, the customer
+   it is billed to), within a half-hour window - so an identical retry gets
+   the same session from Stripe, a changed quote is a different attempt, and
+   someone who comes back tomorrow is not handed yesterday's expired page.
+   Stripe keeps a key's answer for 24 hours, and it refuses a key reused with
+   different parameters, which a changed quote never does because the quote
+   is in the key. Hashed, so no address is sent to Stripe as a key. */
+async function _checkoutAttemptKey(parts){
+  const bucket = Math.floor(Date.now() / (30 * 60 * 1000));
+  const h = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(parts.map(String).concat(String(bucket)).join('\u0001')));
+  return 'amvco_' + [...new Uint8Array(h)].slice(0, 20).map(b => b.toString(16).padStart(2, '0')).join('');
 }
 
 // ---- Stripe: customer billing portal (manage/cancel subscription) ----
