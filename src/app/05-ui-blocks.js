@@ -2498,7 +2498,7 @@ function _rewriteOpen(anchor){
   const menu = document.createElement('div');
   menu.className = 'ctxm rw-menu'; menu.setAttribute('role', 'menu');
   const h = document.createElement('div'); h.className = 'rw-h'; h.textContent = T('Rewrite'); menu.append(h);
-  _RW_ASKS.forEach((a, i) => { const x = document.createElement('button'); x.type = 'button'; x.className = 'ctxi'; x.setAttribute('role', 'menuitem'); x.dataset.rwa = i; x.textContent = T(a[0]); menu.append(x); });
+  _RW_ASKS.forEach((a, i) => { const x = document.createElement('button'); x.type = 'button'; x.className = 'ctxi'; x.setAttribute('role', 'menuitem'); x.setAttribute('data-rwa', i); x.textContent = T(a[0]); menu.append(x); });
   document.body.appendChild(menu);
   const r = (anchor || document.body).getBoundingClientRect();
   menu.style.left = Math.max(8, Math.min(r.left, innerWidth - menu.offsetWidth - 8)) + 'px';
