@@ -28,9 +28,56 @@ const AMV_UI = {
   form:    { draw: (s) => _guiForm(s) },
   choices: { draw: (s) => _guiChoices(s) },
   view:    { draw: (s) => _guiView(s) },
+  /* Study pieces (Dec 8): drawn here as a readable list, made interactive by
+     pieces.js, fetched only when an answer holds one. Always drawn - a deck
+     somebody asked for is not decoration they can switch off. */
+  flashcards: { draw: (s) => _guiLazy('flashcards', s), always: true },
+  quiz:       { draw: (s) => _guiLazy('quiz', s), always: true },
 };
 try{ window.AMV_UI = AMV_UI; }catch(e){}
 
+/* A STUDY PIECE, CHECKED HERE AND FINISHED BY pieces.js. The shape is
+   checked and bounded in the page, so pieces.js is only ever given a deck of
+   1-200 cards or a test of 1-60 questions with 2-6 choices and a real answer.
+   What is drawn now is the piece as a plain list - the questions and their
+   answers - so it reads correctly if pieces.js cannot be fetched. */
+const _PC_STR = (v, n) => (typeof v === 'string' || typeof v === 'number') && String(v).trim() ? String(v).trim().slice(0, n) : '';
+function _pieceSpec(kind, s){
+  const title = _PC_STR(s.title, 120);
+  if(kind === 'flashcards'){
+    const cards = (Array.isArray(s.cards) ? s.cards : []).slice(0, 200)
+      .map(c => c && ({ front: _PC_STR(c.front != null ? c.front : c.q, 1000), back: _PC_STR(c.back != null ? c.back : c.a, 1000) }))
+      .filter(c => c && c.front && c.back);
+    return cards.length ? { title, cards } : null;
+  }
+  const qs = (Array.isArray(s.questions) ? s.questions : []).slice(0, 60).map(q => {
+    if(!q) return null;
+    const choices = (Array.isArray(q.choices) ? q.choices : []).slice(0, 6).map(c => _PC_STR(c, 400)).filter(Boolean);
+    let answer = Number.isInteger(q.answer) ? q.answer : choices.indexOf(_PC_STR(q.answer, 400));
+    const text = _PC_STR(q.q != null ? q.q : q.question, 1000);
+    if(!text || choices.length < 2 || !(answer >= 0 && answer < choices.length)) return null;
+    return { q: text, choices, answer, explain: _PC_STR(q.explain, 1000) };
+  }).filter(Boolean);
+  return qs.length ? { title, questions: qs } : null;
+}
+function _guiLazy(kind, s){
+  const spec = _pieceSpec(kind, s); if(!spec) return null;
+  /* Lines, not a list: md's own list pass would wrap list items again. */
+  const list = kind === 'flashcards'
+    ? spec.cards.map((c, i) => (i + 1) + '. ' + escH(c.front) + ' - ' + escH(c.back)).join('<br>')
+    : spec.questions.map((q, i) => (i + 1) + '. ' + escH(q.q) + '<br>' + q.choices.map((c, k) => escH(String.fromCharCode(65 + k) + '. ' + c)).join('<br>')).join('<br><br>');
+  return '<div class="gui-lazy" data-kind="' + kind + '" data-spec="' + escH(JSON.stringify(spec)) + '">'
+    + (spec.title ? '<b>' + escH(spec.title) + '</b><br>' : '') + list + '</div>';
+}
+/* pieces.js, fetched the first time an answer on screen holds a study piece. */
+function _piecesRender(root){
+  const els = root ? [...root.querySelectorAll('.gui-lazy:not([data-done])')] : [];
+  if(!els.length) return;
+  _lazyLoad('pieces.js', () => typeof window._piecesHydrate === 'function').then(ok => {
+    if(!ok) return;
+    for(const n of els){ if(n.isConnected){ try{ window._piecesHydrate(n); }catch(e){ console.warn('[AMV] a study piece could not be drawn; it stays as a list', e); } } }
+  });
+}
 /* One piece from its parsed data, or null. A renderer that throws is the same
    as one that refuses: the reader gets the block as written. */
 function _uiDraw(kind, spec){

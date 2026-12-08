@@ -8369,6 +8369,8 @@ const SYS = [
   "- form (when you need several answers before you can do the work - a trip, a plan, a brief): ```form\\n{\\\"title\\\":\\\"Your trip\\\",\\\"fields\\\":[{\\\"id\\\":\\\"where\\\",\\\"label\\\":\\\"Where to\\\",\\\"required\\\":true},{\\\"id\\\":\\\"nights\\\",\\\"label\\\":\\\"Nights\\\",\\\"type\\\":\\\"number\\\",\\\"min\\\":1},{\\\"id\\\":\\\"likes\\\",\\\"label\\\":\\\"Likes\\\",\\\"type\\\":\\\"multi\\\",\\\"options\\\":[\\\"Food\\\",\\\"Museums\\\"]}]}\\n``` - field types: text, longtext, number, select, multi, range (needs min and max), toggle, date. The answers come back as their next message. Use it instead of asking several questions in prose; never for one question (use choices) and never to collect passwords, card numbers or ID numbers.",
   "- choices (ask the user to pick): ```choices\\n{\\\"prompt\\\":\\\"Which do you want?\\\",\\\"options\\\":[\\\"Option A\\\",\\\"Option B\\\"]}\\n``` - tappable; the pick is sent back as their next message. Use when you need the user to choose a direction, NOT for information.",
   "- view (one answer made of several of the above - a plan, a review, a dashboard): ```view\\n{\\\"title\\\":\\\"Lisbon in 4 days\\\",\\\"layout\\\":\\\"tabs\\\",\\\"parts\\\":[{\\\"kind\\\":\\\"stats\\\",\\\"label\\\":\\\"Budget\\\",\\\"items\\\":[{\\\"value\\\":\\\"€1,200\\\",\\\"label\\\":\\\"Total\\\"}]},{\\\"kind\\\":\\\"steps\\\",\\\"label\\\":\\\"Days\\\",\\\"steps\\\":[{\\\"title\\\":\\\"Day 1\\\",\\\"detail\\\":\\\"Alfama\\\"}]}]}\\n``` - layout stack, grid or tabs; each part is any block above with its kind and a short label; up to 6 parts, at most one form, no view inside a view. Use it only when the parts belong together.",
+  "- flashcards (when the person asks for flashcards, or to memorise terms): ```flashcards\\n{\\\"title\\\":\\\"Spanish verbs\\\",\\\"cards\\\":[{\\\"front\\\":\\\"to eat\\\",\\\"back\\\":\\\"comer\\\"}]}\\n``` - one fact per card, front short; up to 200.",
+  "- quiz (when the person asks to be tested, for a practice test or quiz, or to check understanding): ```quiz\\n{\\\"title\\\":\\\"Photosynthesis\\\",\\\"questions\\\":[{\\\"q\\\":\\\"Where does it happen?\\\",\\\"choices\\\":[\\\"Mitochondria\\\",\\\"Chloroplasts\\\"],\\\"answer\\\":1,\\\"explain\\\":\\\"Chlorophyll is in the chloroplasts.\\\"}]}\\n``` - answer is the 0-based index of the right choice; 2-6 choices; true/false is two choices; always explain. Up to 60 questions.",
   "- Always add a sentence of context around these blocks. Don't overuse them - reach for one only when it genuinely communicates better than prose."
 ].join("\n");
 
@@ -10439,7 +10441,10 @@ async function _callAITurn(msgs, _opts) {
      schedule is a guess wearing the clothes of a fact. The timer now says only
      that AMV is thinking; everything about searching comes from the search
      itself (server_tool_use and its results, below), with the real query. */
-  const _statusPhases=[T('Thinking…'),T('Working through it…'),T('Still working on it…')];
+  /* More than three words for the same thing (owner, Dec 8: "when the AI
+     says contemplating"). Every one still means only that AMV is thinking -
+     none claims a search or a step that is not happening (see above). */
+  const _statusPhases=[T('Thinking…'),T('Contemplating…'),T('Pondering…'),T('Working through it…'),T('Mulling it over…'),T('Weighing it up…'),T('Putting it together…'),T('Still working on it…')];
   let _phaseIdx=0;
   const _statusTimer=setInterval(()=>{
     _phaseIdx++;
@@ -12873,6 +12878,7 @@ function renderChatMsgs() {
   try{ _syncSendButton(); }catch(e){}
   try{ _chatQRender(); }catch(e){}
   _mathRender(cm);
+  _piecesRender(cm);
 }
 /* Shown once you are more than half a screen above the latest message. */
 function _cmJumpSync(){
@@ -15972,9 +15978,56 @@ const AMV_UI = {
   form:    { draw: (s) => _guiForm(s) },
   choices: { draw: (s) => _guiChoices(s) },
   view:    { draw: (s) => _guiView(s) },
+  /* Study pieces (Dec 8): drawn here as a readable list, made interactive by
+     pieces.js, fetched only when an answer holds one. Always drawn - a deck
+     somebody asked for is not decoration they can switch off. */
+  flashcards: { draw: (s) => _guiLazy('flashcards', s), always: true },
+  quiz:       { draw: (s) => _guiLazy('quiz', s), always: true },
 };
 try{ window.AMV_UI = AMV_UI; }catch(e){}
 
+/* A STUDY PIECE, CHECKED HERE AND FINISHED BY pieces.js. The shape is
+   checked and bounded in the page, so pieces.js is only ever given a deck of
+   1-200 cards or a test of 1-60 questions with 2-6 choices and a real answer.
+   What is drawn now is the piece as a plain list - the questions and their
+   answers - so it reads correctly if pieces.js cannot be fetched. */
+const _PC_STR = (v, n) => (typeof v === 'string' || typeof v === 'number') && String(v).trim() ? String(v).trim().slice(0, n) : '';
+function _pieceSpec(kind, s){
+  const title = _PC_STR(s.title, 120);
+  if(kind === 'flashcards'){
+    const cards = (Array.isArray(s.cards) ? s.cards : []).slice(0, 200)
+      .map(c => c && ({ front: _PC_STR(c.front != null ? c.front : c.q, 1000), back: _PC_STR(c.back != null ? c.back : c.a, 1000) }))
+      .filter(c => c && c.front && c.back);
+    return cards.length ? { title, cards } : null;
+  }
+  const qs = (Array.isArray(s.questions) ? s.questions : []).slice(0, 60).map(q => {
+    if(!q) return null;
+    const choices = (Array.isArray(q.choices) ? q.choices : []).slice(0, 6).map(c => _PC_STR(c, 400)).filter(Boolean);
+    let answer = Number.isInteger(q.answer) ? q.answer : choices.indexOf(_PC_STR(q.answer, 400));
+    const text = _PC_STR(q.q != null ? q.q : q.question, 1000);
+    if(!text || choices.length < 2 || !(answer >= 0 && answer < choices.length)) return null;
+    return { q: text, choices, answer, explain: _PC_STR(q.explain, 1000) };
+  }).filter(Boolean);
+  return qs.length ? { title, questions: qs } : null;
+}
+function _guiLazy(kind, s){
+  const spec = _pieceSpec(kind, s); if(!spec) return null;
+  /* Lines, not a list: md's own list pass would wrap list items again. */
+  const list = kind === 'flashcards'
+    ? spec.cards.map((c, i) => (i + 1) + '. ' + escH(c.front) + ' - ' + escH(c.back)).join('<br>')
+    : spec.questions.map((q, i) => (i + 1) + '. ' + escH(q.q) + '<br>' + q.choices.map((c, k) => escH(String.fromCharCode(65 + k) + '. ' + c)).join('<br>')).join('<br><br>');
+  return '<div class="gui-lazy" data-kind="' + kind + '" data-spec="' + escH(JSON.stringify(spec)) + '">'
+    + (spec.title ? '<b>' + escH(spec.title) + '</b><br>' : '') + list + '</div>';
+}
+/* pieces.js, fetched the first time an answer on screen holds a study piece. */
+function _piecesRender(root){
+  const els = root ? [...root.querySelectorAll('.gui-lazy:not([data-done])')] : [];
+  if(!els.length) return;
+  _lazyLoad('pieces.js', () => typeof window._piecesHydrate === 'function').then(ok => {
+    if(!ok) return;
+    for(const n of els){ if(n.isConnected){ try{ window._piecesHydrate(n); }catch(e){ console.warn('[AMV] a study piece could not be drawn; it stays as a list', e); } } }
+  });
+}
 /* One piece from its parsed data, or null. A renderer that throws is the same
    as one that refuses: the reader gets the block as written. */
 function _uiDraw(kind, spec){
@@ -43984,101 +44037,14 @@ function renderSpendView() {
    plan's own detail and checkout - and the comparison for whoever wants it.
    Centred, because it is the one screen in AMV that is a choice between a few
    equal things laid side by side. */
+/* THE PLANS GRID IS FETCHED WITH SETTINGS (settings-panes.js, prefetched
+   once the page is idle), with Billing and the plan page: only somebody
+   comparing plans needs it, and moving it (~1.8KB gzipped) is what made room
+   in the page for the Dec 8 study pieces rather than raising the ceiling
+   again. This stand-in fetches it; the file's own renderPlansView replaces
+   it as it loads. */
 function renderPlansView() {
-  /* LAID OUT THE WAY THE PRODUCTS PEOPLE ALREADY PAY FOR LAY THEIRS OUT.
-
-     Reported as "too much, so unorganized". The cards carried two badges, a
-     superscript dollar sign, nine bold-studded bullets including the things a
-     plan does NOT have, and the button at the very bottom - below the fold on
-     a laptop, so the one action on the page was the last thing found.
-
-     Now: four equal cards, each with its name, its price, one line about who
-     it is for, the button straight under the price, then a short list of what
-     it includes. The next step up from where somebody is gets the only filled
-     button and a label saying where it sits on the ladder ("Start here" /
-     "Next step up") - never "Most popular", which would be a claim about other
-     customers. Team and Custom, which are not steps on the ladder, are two
-     quiet rows underneath; the full comparison and how the limits work are
-     one tap away rather than on the page. */
-  const vc = $('vc'); if (!vc) return;
-  const now = (typeof S !== 'undefined' && S.plan) ? S.plan : ((typeof loadStr === 'function' && loadStr('amv_plan')) || 'free');
-  const nowName = (PLANS[now] && PLANS[now].name) || 'Free';
-  const ladder = ['free', 'pro', 'elite', 'ultra'];
-  const rank = k => ladder.indexOf(k);
-  const nowR = rank(now);
-  const lead = (nowR >= 0 && nowR < ladder.length - 1) ? ladder[nowR + 1] : '';
-  const pitch = k => (typeof _planPitch === 'function' && _planPitch(k)) || { anchor: '', feats: [] };
-  /* What the plan HAS, only - the comparison is where what it lacks is said. */
-  const feats = k => pitch(k).feats.filter(f => f && f[0]).slice(0, 7)
-    .map(f => '<li>' + String(f[1]).replace(/\ud83d[\udc00-\udfff]\s*/g, '') + '</li>').join('');
-  const cta = k => {
-    const P = PLANS[k] || { name: 'Free' };
-    if (k === now) return '<button type="button" class="btn bs pl2-cta" disabled aria-disabled="true">' + escH(T('Your current plan')) + '</button>';
-    /* Moving to Free is cancelling, and cancelling goes through Billing. */
-    if (k === 'free') return '<button type="button" class="btn bs pl2-cta" data-gs="billing">' + escH(T('Manage in Billing')) + '</button>';
-    const up = nowR < 0 || rank(k) > nowR;
-    return '<button type="button" class="btn ' + (k === lead ? 'bp' : 'bs') + ' pl2-cta" data-dact="openUpgrade" data-darg="' + escH(k) + '">'
-      + escH((up ? T('Get {plan}') : T('Switch to {plan}')).replace('{plan}', () => P.name)) + '</button>';
-  };
-  const card = k => {
-    const P = PLANS[k] || { name: 'Free', price: 0 };
-    const price = k === 'free' ? 0 : P.price;
-    /* Three parts and always three - heading block, button, list - so the
-       cards can share their rows and every button sits level. */
-    return '<div class="pl2-card' + (k === lead ? ' lead' : '') + (k === now ? ' cur' : '') + '" data-plan="' + k + '">'
-      + '<div class="pl2-top"><div class="pl2-name">' + escH(P.name || 'Free')
-        + (k === lead ? '<span class="pl2-tag">' + escH(now === 'free' ? T('Start here') : T('Next step up')) + '</span>' : '')
-      + '</div>'
-      + '<div class="pl2-price"><span class="pl2-amt">$' + price + '</span><span class="pl2-per">' + escH(T('/ month')) + '</span></div>'
-      /* Present on every card, empty on Free, so the cards share their rows. */
-      + (k === 'free' ? '<div class="pl2-local"></div>' : '<div class="pl2-local px-local" data-usd="' + price + '" data-per="mo"></div>')
-      + '<p class="pl2-line">' + (pitch(k).anchor || '') + '</p></div>'
-      + cta(k)
-      + '<ul class="pl2-feats">' + feats(k) + '</ul>'
-    + '</div>';
-  };
-  const teamP = (PLANS.team && PLANS.team.price) || 20;
-  vc.innerHTML =
-    '<div class="sv fi"><div class="vi pl2">'
-      + '<div class="pl2-head">'
-        + (S.plansFrom && S.plansFrom.job ? '<button type="button" class="btn bs pl2-back" id="pl2-back">← ' + escH(T('Back to the job')) + '</button>' : '')
-        + '<h1 class="pl2-t">' + escH(now === 'free' ? T('Upgrade your plan') : T('Change your plan')) + '</h1>'
-        /* What each step buys, as PLAN_TIERS and the server have it. It used to
-           say every paid plan ran the same engine, which Pro does not: Apex
-           starts at Elite. */
-        + '<p class="pl2-sub">' + escH(T('You are on {plan}').replace('{plan}', () => nowName)) + '. '
-          + escH(T('Pro unlocks AMV Forge. Elite and Ultra add AMV Apex, and each step up gives you more usage.')) + '</p>'
-      + '</div>'
-      + '<div class="pl2-grid">' + ladder.map(card).join('') + '</div>'
-      + '<div class="pl2-more">'
-        /* Family (owner, Nov 25): sold only where its price is set; elsewhere
-           the row says so instead of opening a checkout that would refuse. */
-        + '<button type="button" class="pl2-row" id="pl2-family"' + (now === 'family' ? ' disabled aria-disabled="true"' : '') + '><span class="pl2-row-t"><b>' + escH(T('Family')) + '</b> · $' + PLANS.family.price + ' ' + escH(T('/ month')) + '</span>'
-          + '<span class="pl2-row-d">' + escH(now === 'family' ? T('Your current plan') : _FAMILY_OPEN ? T('Up to six people, Pro for everyone, one shared allowance') : T('Coming soon - up to six people on one plan')) + (now === 'family' ? '' : ' →') + '</span></button>'
-        + '<button type="button" class="pl2-row" data-stab="team"><span class="pl2-row-t"><b>' + escH(T('Team')) + '</b> · $' + teamP + ' ' + escH(T('per person / month')) + '</span>'
-          + '<span class="pl2-row-d">' + escH(T('One bill and a shared pool for everyone you work with')) + ' →</span></button>'
-        + '<button type="button" class="pl2-row" data-dact="openCustomPlan"><span class="pl2-row-t"><b>' + escH(T('Custom')) + '</b> · ' + escH(T('from $10 / month')) + '</span>'
-          + '<span class="pl2-row-d">' + escH(T('Pick an exact monthly budget, hard-capped')) + ' →</span></button>'
-      + '</div>'
-      + '<div class="pl2-foot"><button type="button" class="pl2-link" id="pln-compare">' + escH(T('Compare all plans in detail')) + '</button>'
-        + '<p class="pl2-fine">' + escH(T('Prices in US dollars \u00b7 Cancel anytime \u00b7 Secure checkout')) + '</p></div>'
-      + (typeof _usageShapeBand === 'function'
-          ? '<details class="pl2-limits"><summary>' + escH(T('How usage limits work')) + '</summary>' + _usageShapeBand() + '</details>' : '')
-      + '<p class="px-note" style="display:none">' + escH(T('Prices are in US dollars. Your local-currency amount is an estimate for convenience - you are charged the same value wherever you are, so there are no cheaper prices by country.')) + '</p>'
-    + '</div></div>';
-  on($('pl2-family'), 'click', () => {
-    if (_FAMILY_OPEN) openUpgrade('family');
-    else toast(T('The Family plan is not open for purchase yet.'), 'info', 4000);
-  });
-  on($('pln-compare'), 'click', () => {
-    try { openPlanCompare(loadStr('amv_plan') || 'pro'); } catch (e) {}
-  });
-  on($('pl2-back'), 'click', () => {
-    const from = S.plansFrom; S.plansFrom = null;
-    setTab('crew');
-    if (from && from.job) setTimeout(() => { try { cwPeek(from.job); } catch (e) {} }, 0);
-  });
-  try { _localizePrices(document); } catch (e) {}
+  _lazyScreen('settings-panes.js', renderPlansView, 'renderPlansView', 'Plans');
 }
 try { window.renderPlansView = renderPlansView; } catch (e) {}
 try { window.renderSpendView = renderSpendView; } catch (e) {}

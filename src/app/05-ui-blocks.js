@@ -1544,7 +1544,10 @@ async function _callAITurn(msgs, _opts) {
      schedule is a guess wearing the clothes of a fact. The timer now says only
      that AMV is thinking; everything about searching comes from the search
      itself (server_tool_use and its results, below), with the real query. */
-  const _statusPhases=[T('Thinking…'),T('Working through it…'),T('Still working on it…')];
+  /* More than three words for the same thing (owner, Dec 8: "when the AI
+     says contemplating"). Every one still means only that AMV is thinking -
+     none claims a search or a step that is not happening (see above). */
+  const _statusPhases=[T('Thinking…'),T('Contemplating…'),T('Pondering…'),T('Working through it…'),T('Mulling it over…'),T('Weighing it up…'),T('Putting it together…'),T('Still working on it…')];
   let _phaseIdx=0;
   const _statusTimer=setInterval(()=>{
     _phaseIdx++;
@@ -3978,6 +3981,7 @@ function renderChatMsgs() {
   try{ _syncSendButton(); }catch(e){}
   try{ _chatQRender(); }catch(e){}
   _mathRender(cm);
+  _piecesRender(cm);
 }
 /* Shown once you are more than half a screen above the latest message. */
 function _cmJumpSync(){

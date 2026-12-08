@@ -240,6 +240,8 @@ function emitSandbox() {
   writeFileSync('library.js', readFileSync('src/library/library.js'));
   /* The usage screen, fetched the first time it is opened. */
   writeFileSync('usage.js', readFileSync('src/usage/usage.js'));
+  /* Flashcards and practice tests, fetched when an answer holds one. */
+  writeFileSync('pieces.js', readFileSync('src/pieces/pieces.js'));
   /* The Help center's questions, fetched when Help is opened. */
   writeFileSync('help-faqs.js', readFileSync('src/help/faqs.js'));
   /* The Terms of Service and the Privacy Policy, fetched when one is opened. */
@@ -1304,6 +1306,7 @@ const PUBLISH = [
   'api-keys.js',           // the API keys pane and its docs, fetched when it is opened
   'library.js',            // the file library screen, fetched when it is opened
   'usage.js',              // the usage screen, fetched when it is opened
+  'pieces.js',             // flashcards and practice tests, fetched when an answer holds one
   'help-faqs.js',          // the Help center's questions, fetched when Help is opened
   'legal.js',              // the Terms of Service and the Privacy Policy, fetched when one is opened
   'widget-form.js',        // the website widget's settings form, fetched when that pane is opened

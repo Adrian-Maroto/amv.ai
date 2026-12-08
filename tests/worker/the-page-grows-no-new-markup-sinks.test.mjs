@@ -51,7 +51,11 @@ const CEILING = {
      through escH, nothing from a person. */
   /* 392 (Dec 8): DOWN one - the plan page (renderUpgradeView, vc.innerHTML)
      moved to settings-panes.js; the same write is counted there now. */
-  'innerHTML assignments': [/\.innerHTML\s*\+?=(?!=)/g, 392],
+  /* 394 (Dec 8): UP two - three new writes of fixed markup (the arrow back
+     to the latest message, the picture viewer's close button, the "Try again
+     with" menu, whose engine names go through escH) and one gone (the plans
+     grid, renderPlansView, now drawn by settings-panes.js). */
+  'innerHTML assignments': [/\.innerHTML\s*\+?=(?!=)/g, 394],
   'insertAdjacentHTML calls': [/insertAdjacentHTML\s*\(/g, 11],
   'outerHTML assignments': [/\.outerHTML\s*=(?!=)/g, 7],
   'document.write (the checkout window’s own placeholder)': [/document\.write(ln)?\s*\(/g, 1],
@@ -90,7 +94,10 @@ section('The files fetched on demand are held to the same account');
   const all = files.map(f => readFileSync(join(dir, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')).join('\n');
   const n = (re) => (all.match(re) || []).length;
   ok(files.length >= 25, 'there are files to read - an empty folder would pass everything below', files.length);
-  const LAZY = { 'innerHTML assignments': [CEILING['innerHTML assignments'][0], 255], 'insertAdjacentHTML calls': [CEILING['insertAdjacentHTML calls'][0], 3], 'outerHTML assignments': [CEILING['outerHTML assignments'][0], 3] };
+  const LAZY = { 'innerHTML assignments': [CEILING['innerHTML assignments'][0], 256], 'insertAdjacentHTML calls': [CEILING['insertAdjacentHTML calls'][0], 3], 'outerHTML assignments': [CEILING['outerHTML assignments'][0], 3] };
+  /* innerHTML 256 (Dec 8): up one more - the plans grid (renderPlansView)
+     moved here from the page, its write with it. pieces.js adds none: it
+     builds with textContent. */
   /* innerHTML 255 (Dec 8): up one, the page's own one moved here - the plan
      page (renderUpgradeView) is drawn by settings-panes.js now. Its text is
      T() sentences and plan data through escH, as it was in the page. */
