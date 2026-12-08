@@ -30,7 +30,7 @@ section('Five ways to rewrite, each sent as a visible message');
     return { listed, focused, sent: window.__sent.map(m => m && m.c), last: msgs.filter(m => m.r === 'u').map(m => typeof m.c === 'string' ? m.c : ''), draft: box.value, open: !!document.querySelector('.rw-menu') };
   });
   ok(!r.missing, 'the latest answer’s More menu has Rewrite…', r);
-  ok(r.listed.join() === 'Shorter,Longer,Simpler,More formal,More casual' && r.focused, 'five choices, the first focused', r);
+  ok(r.listed.join() === 'Shorter,Longer,Simpler,More formal,More casual,For a child,For an expert' && r.focused, 'seven choices, reading levels among them, the first focused', r);
   ok(r.sent.length === 1 && r.sent[0] === 'Make that shorter.', 'choosing one asks for it', r.sent);
   ok(r.last[r.last.length - 1] === 'Make that shorter.', 'and the request is in the chat for the person to see', r.last);
   ok(r.draft === 'my unfinished draft' && !r.open, 'the draft in the box is left alone, and the menu closes', r);

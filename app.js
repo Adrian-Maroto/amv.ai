@@ -11303,6 +11303,8 @@ const _RW_ASKS = [
   ['Simpler', 'Say that more simply.'],
   ['More formal', 'Make that more formal.'],
   ['More casual', 'Make that more casual.'],
+  ['For a child', 'Explain that so a ten-year-old could follow it.'],
+  ['For an expert', 'Rewrite that for an expert: precise and technical.'],
 ];
 function _rewriteOpen(anchor){
   document.querySelectorAll('.rw-menu').forEach(m => m.remove());

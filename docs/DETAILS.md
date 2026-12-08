@@ -451,7 +451,7 @@ The owner's request (Dec 8): "graph productions, practice tests, flash cards ...
 - **Search match only, not checked** - a word search of the code matched something. That is NOT evidence the feature works, or exists in the form described; each needs a look before it is counted.
 - **To build** / **To check** - as in Part 1.
 
-Counts: Search match only, not checked 247, Built Dec 8 44, To build 8, To check 1 (total 300).
+Counts: Search match only, not checked 247, Built Dec 8 45, To build 7, To check 1 (total 300).
 
 ## Study and learning
 
@@ -541,7 +541,7 @@ Counts: Search match only, not checked 247, Built Dec 8 44, To build 8, To check
 | 372 | Suggested edits you accept or reject | Search match only, not checked |  |
 | 373 | Change tone (formal, casual) | Built Dec 8 | rewrite-an-answer |
 | 374 | Make it shorter / longer | Built Dec 8 | rewrite-an-answer |
-| 375 | Reading level adjust | To build |  |
+| 375 | Reading level adjust | Built Dec 8 | rewrite-an-answer |
 | 376 | Translate a document | Search match only, not checked |  |
 | 377 | Proofread / grammar fix | Search match only, not checked |  |
 | 378 | Version history of a document | Search match only, not checked |  |
