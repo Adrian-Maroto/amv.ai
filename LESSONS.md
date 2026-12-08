@@ -16674,3 +16674,19 @@ cause (busy, refusal, pause) and none the plain empty stream. Rule: a
 placeholder is not content. When there is nothing to show, record the failure
 with a way to retry, and never write a sentence nobody wrote into a
 conversation.
+
+## 693
+
+**A mutation ran in the wrong checkout (Dec 8, building DETAILS 384).** The
+work was in a second worktree while the full gate ran in the main checkout. A
+command began `cd worktree && ( suite A ) & ( suite B ) & wait` and then took
+backups, broke the code on purpose, rebuilt and restored. The `cd` belonged
+to the first background group only, so every later step ran in the main
+checkout: the backups were of the wrong files, the restore wrote them back
+over the main checkout, and a rebuild ran there mid-gate. Nothing shipped
+wrong - the main checkout's build is deterministic and came out identical,
+and the worktree's broken files were caught because the next restore
+asserted the text it expected before replacing it, and refused. Rules: when
+two checkouts are in play, give every path in a mutation script in full, and
+never let a `cd` sit in front of `&`. Make every restore check its own result
+(`grep -c` the line that should be back) before the next step trusts it.

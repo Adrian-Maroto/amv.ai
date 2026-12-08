@@ -28671,7 +28671,7 @@ function renderCodeView(){ _lazyScreen('code-view.js', renderCodeView, 'renderCo
 const AMV_TOOLS = [
   {
     name:'run_code',
-    description:'Actually EXECUTE code and return its real output/errors. Use whenever the person wants code run, tested, verified, or when you want to check your own work before answering. Supports js, python, html.',
+    description:'Actually EXECUTE code and return its real output/errors. Use whenever the person wants code run, tested, verified, or when you want to check your own work before answering. Supports js, python, html. Python can read the text files shared in this chat at /data/<file name> and import pandas, numpy and matplotlib: to chart data, compute with code rather than by eye, and any matplotlib figure left open is shown to the person as a chart.',
     input_schema:{ type:'object', properties:{
       code:{type:'string'},
       lang:{type:'string', enum:['js','python','html']}
@@ -29039,6 +29039,21 @@ function amvOfficeSave(id){
   return false;
 }
 try{ window.amvOfficeSave = amvOfficeSave; }catch(e){}
+
+/* The text files shared in this chat, as the program sees them at /data
+   (DETAILS 384): each attachment's text, split back into its files when
+   several went in one message. An archive is a record of its files, not one. */
+function _sharedFiles(){
+  const out = [];
+  for(const m of (getMsgs() || [])){
+    const f = m && m.r === 'u' && typeof m.c === 'string' && /^\[File: "([^"]+)"[^\n]*\n(`{3,})\n([\s\S]*?)\n\2\n\nUser: /.exec(m.c);
+    if(!f || /\.zip$/i.test(f[1])) continue;
+    const parts = f[3].split(/^=== (.+?)(?: \([^)]*\))? ===$/m);
+    if(parts.length > 1) for(let i = 1; i < parts.length; i += 2) out.push({ name: parts[i], text: parts[i + 1].replace(/^\n|\n+$/g, '') });
+    else out.push({ name: f[1], text: f[3] });
+  }
+  return out.slice(-20);
+}
 
 /* Which tools a given surface gets. Chat gets everything; Dev and Lab get the
    ones that make sense where they are. Before this, ONLY chat had tools at all
@@ -29628,7 +29643,7 @@ async function _amvRunTool(name, input, onStatus, ctx){
 
     if(name==='run_code'){
       onStatus && onStatus('Running the code\u2026');
-      const r = await runCode(input.code, input.lang);
+      const r = await runCode(input.code, input.lang, onStatus, { files: _sharedFiles() });
       if(r.html){
         return {
           text:'The HTML rendered successfully. A live preview is shown to the user.',
@@ -29636,9 +29651,12 @@ async function _amvRunTool(name, input, onStatus, ctx){
         };
       }
       const out = (r.ok ? (r.stdout || '(no output)') : (r.stderr || 'failed'));
+      /* A figure the program drew is shown; the model is told it was, since it cannot see it. */
+      const figs = r.images || [];
       return {
-        text:(r.ok?'Ran successfully in '+r.ms+'ms.\nOutput:\n':'Execution FAILED.\nError:\n')+out.slice(0,4000),
+        text:(r.ok?'Ran successfully in '+r.ms+'ms.\nOutput:\n':'Execution FAILED.\nError:\n')+out.slice(0,4000)+(figs.length?'\n'+figs.length+' chart image(s) from matplotlib were shown to the person.':''),
         render:'<div class="chat-run'+(r.ok?'':' bad')+'"><div class="chat-run-h">'+(r.ok?'Ran successfully':'Error')+'</div><pre>'+escH(out.slice(0,4000))+'</pre></div>'
+          +figs.map(b=>'<img class="chat-fig" alt="'+escH(T('Chart made by the code'))+'" src="data:image/png;base64,'+b+'">').join('')
       };
     }
 
@@ -38559,11 +38577,13 @@ try{ window.addEventListener('message', (ev) => {
   if(d.t === 'result'){
     _SBX.pending.delete(d.id);
     clearTimeout(job.backstop);
+    /* A chart is base64 PNG and nothing else - checked here as well as there. */
+    const images = (Array.isArray(d.images) ? d.images : []).filter(b => typeof b === 'string' && b.length <= 1500000 && /^[A-Za-z0-9+/]+=*$/.test(b)).slice(0, 4);
     job.resolve({ ok: !!d.ok, stdout: String(d.stdout || ''), stderr: String(d.stderr || ''),
-                  result: String(d.result || ''), ms: Number(d.ms) || 0 });
+                  result: String(d.result || ''), ms: Number(d.ms) || 0, images });
   }
 }); }catch(e){}
-async function _sbxRun(lang, code, timeoutMs, onStatus){
+async function _sbxRun(lang, code, timeoutMs, onStatus, files){
   let f;
   try{ f = await _sbxStart(); }
   catch(e){ return { ok:false, stdout:'', stderr:(e && e.message) || 'The code sandbox could not start.', result:'', ms:0 }; }
@@ -38576,7 +38596,7 @@ async function _sbxRun(lang, code, timeoutMs, onStatus){
       if(_SBX.pending.has(id)) _sbxDestroy('The code sandbox stopped answering and was restarted. Nothing on this page was affected.');
     }, timeoutMs + 8000);
     _SBX.pending.set(id, job);
-    try{ f.contentWindow.postMessage({ t:'run', id, lang, code:String(code), timeoutMs }, '*'); }
+    try{ f.contentWindow.postMessage({ t:'run', id, lang, code:String(code), timeoutMs, files: files || [] }, '*'); }
     catch(e){
       _SBX.pending.delete(id); clearTimeout(job.backstop);
       resolve({ ok:false, stdout:'', stderr:'The code sandbox could not be reached, so nothing was run.', result:'', ms:0 });
@@ -38604,10 +38624,12 @@ function _pyReset(){
 try{ window._pyReset = _pyReset; }catch(e){}
 function _runPythonInWorker(code, onStatus, opts){
   const gen = _pyGen;
-  const timeoutMs = (opts && opts.timeoutMs) || 30000;
+  /* The first use of the data libraries downloads them, which takes longer
+     than a program does (DETAILS 384). */
+  const timeoutMs = (opts && opts.timeoutMs) || (/^\s*(import|from)\s+(pandas|numpy|matplotlib|scipy)\b/m.test(String(code)) ? 120000 : 30000);
   const run = () => gen !== _pyGen
     ? { ok:false, stdout:'', stderr:'Not run - the account signed out before this started.', result:'', ms:0 }
-    : _sbxRun('py', code, timeoutMs, onStatus);
+    : _sbxRun('py', code, timeoutMs, onStatus, opts && opts.files);
   const job = _pyQueue.then(run, run);
   _pyQueue = job.then(() => {}, () => {});
   return job;
@@ -38615,13 +38637,13 @@ function _runPythonInWorker(code, onStatus, opts){
 try{ window._runPythonInWorker = _runPythonInWorker; }catch(e){}
 
 // runCode(code, lang) -> {ok, stdout, stderr, result, ms}
-async function runCode(code, lang, onStatus){
+async function runCode(code, lang, onStatus, opts){
   lang=(lang||'js').toLowerCase();
   const t0=performance.now();
   if(lang==='js'||lang==='javascript'){
     return await _runJS(code, t0);
   } else if(lang==='py'||lang==='python'){
-    return await _runPythonInWorker(code, onStatus);
+    return await _runPythonInWorker(code, onStatus, opts);
   } else if(lang==='html'){
     return {ok:true, stdout:'(HTML rendered in preview)', stderr:'', result:'', ms:0, html:code};
   }

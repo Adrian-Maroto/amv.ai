@@ -849,11 +849,13 @@ try{ window.addEventListener('message', (ev) => {
   if(d.t === 'result'){
     _SBX.pending.delete(d.id);
     clearTimeout(job.backstop);
+    /* A chart is base64 PNG and nothing else - checked here as well as there. */
+    const images = (Array.isArray(d.images) ? d.images : []).filter(b => typeof b === 'string' && b.length <= 1500000 && /^[A-Za-z0-9+/]+=*$/.test(b)).slice(0, 4);
     job.resolve({ ok: !!d.ok, stdout: String(d.stdout || ''), stderr: String(d.stderr || ''),
-                  result: String(d.result || ''), ms: Number(d.ms) || 0 });
+                  result: String(d.result || ''), ms: Number(d.ms) || 0, images });
   }
 }); }catch(e){}
-async function _sbxRun(lang, code, timeoutMs, onStatus){
+async function _sbxRun(lang, code, timeoutMs, onStatus, files){
   let f;
   try{ f = await _sbxStart(); }
   catch(e){ return { ok:false, stdout:'', stderr:(e && e.message) || 'The code sandbox could not start.', result:'', ms:0 }; }
@@ -866,7 +868,7 @@ async function _sbxRun(lang, code, timeoutMs, onStatus){
       if(_SBX.pending.has(id)) _sbxDestroy('The code sandbox stopped answering and was restarted. Nothing on this page was affected.');
     }, timeoutMs + 8000);
     _SBX.pending.set(id, job);
-    try{ f.contentWindow.postMessage({ t:'run', id, lang, code:String(code), timeoutMs }, '*'); }
+    try{ f.contentWindow.postMessage({ t:'run', id, lang, code:String(code), timeoutMs, files: files || [] }, '*'); }
     catch(e){
       _SBX.pending.delete(id); clearTimeout(job.backstop);
       resolve({ ok:false, stdout:'', stderr:'The code sandbox could not be reached, so nothing was run.', result:'', ms:0 });
@@ -894,10 +896,12 @@ function _pyReset(){
 try{ window._pyReset = _pyReset; }catch(e){}
 function _runPythonInWorker(code, onStatus, opts){
   const gen = _pyGen;
-  const timeoutMs = (opts && opts.timeoutMs) || 30000;
+  /* The first use of the data libraries downloads them, which takes longer
+     than a program does (DETAILS 384). */
+  const timeoutMs = (opts && opts.timeoutMs) || (/^\s*(import|from)\s+(pandas|numpy|matplotlib|scipy)\b/m.test(String(code)) ? 120000 : 30000);
   const run = () => gen !== _pyGen
     ? { ok:false, stdout:'', stderr:'Not run - the account signed out before this started.', result:'', ms:0 }
-    : _sbxRun('py', code, timeoutMs, onStatus);
+    : _sbxRun('py', code, timeoutMs, onStatus, opts && opts.files);
   const job = _pyQueue.then(run, run);
   _pyQueue = job.then(() => {}, () => {});
   return job;
@@ -905,13 +909,13 @@ function _runPythonInWorker(code, onStatus, opts){
 try{ window._runPythonInWorker = _runPythonInWorker; }catch(e){}
 
 // runCode(code, lang) -> {ok, stdout, stderr, result, ms}
-async function runCode(code, lang, onStatus){
+async function runCode(code, lang, onStatus, opts){
   lang=(lang||'js').toLowerCase();
   const t0=performance.now();
   if(lang==='js'||lang==='javascript'){
     return await _runJS(code, t0);
   } else if(lang==='py'||lang==='python'){
-    return await _runPythonInWorker(code, onStatus);
+    return await _runPythonInWorker(code, onStatus, opts);
   } else if(lang==='html'){
     return {ok:true, stdout:'(HTML rendered in preview)', stderr:'', result:'', ms:0, html:code};
   }

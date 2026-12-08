@@ -451,7 +451,7 @@ The owner's request (Dec 8): "graph productions, practice tests, flash cards ...
 - **Search match only, not checked** - a word search of the code matched something. That is NOT evidence the feature works, or exists in the form described; each needs a look before it is counted.
 - **To build** / **To check** - as in Part 1.
 
-Counts: Search match only, not checked 247, Built Dec 8 49, To build 3, To check 1 (total 300).
+Counts: Search match only, not checked 247, Built Dec 8 50, To build 2, To check 1 (total 300).
 
 ## Study and learning
 
@@ -555,7 +555,7 @@ Counts: Search match only, not checked 247, Built Dec 8 49, To build 3, To check
 | 381 | Run Python | Search match only, not checked |  |
 | 382 | Run JavaScript | Search match only, not checked |  |
 | 383 | Analyse an uploaded spreadsheet / CSV | Search match only, not checked |  |
-| 384 | Make charts from data with code | To build |  |
+| 384 | Make charts from data with code | Built Dec 8 | Python in the sandbox reads the text files shared in the chat at /data/<name>, imports pandas, numpy and matplotlib from the runtime's own host, and a figure it leaves open is shown under the output (`_sharedFiles`, 11c; PY_FIGS, sandbox.js); verified once against the real runtime; a-chart-can-be-made-from-data-with-code |
 | 385 | Explain code | Search match only, not checked |  |
 | 386 | Find a bug | Search match only, not checked |  |
 | 387 | Write tests for code | Search match only, not checked |  |

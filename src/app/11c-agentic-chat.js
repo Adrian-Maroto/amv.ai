@@ -11,7 +11,7 @@
 const AMV_TOOLS = [
   {
     name:'run_code',
-    description:'Actually EXECUTE code and return its real output/errors. Use whenever the person wants code run, tested, verified, or when you want to check your own work before answering. Supports js, python, html.',
+    description:'Actually EXECUTE code and return its real output/errors. Use whenever the person wants code run, tested, verified, or when you want to check your own work before answering. Supports js, python, html. Python can read the text files shared in this chat at /data/<file name> and import pandas, numpy and matplotlib: to chart data, compute with code rather than by eye, and any matplotlib figure left open is shown to the person as a chart.',
     input_schema:{ type:'object', properties:{
       code:{type:'string'},
       lang:{type:'string', enum:['js','python','html']}
@@ -379,6 +379,21 @@ function amvOfficeSave(id){
   return false;
 }
 try{ window.amvOfficeSave = amvOfficeSave; }catch(e){}
+
+/* The text files shared in this chat, as the program sees them at /data
+   (DETAILS 384): each attachment's text, split back into its files when
+   several went in one message. An archive is a record of its files, not one. */
+function _sharedFiles(){
+  const out = [];
+  for(const m of (getMsgs() || [])){
+    const f = m && m.r === 'u' && typeof m.c === 'string' && /^\[File: "([^"]+)"[^\n]*\n(`{3,})\n([\s\S]*?)\n\2\n\nUser: /.exec(m.c);
+    if(!f || /\.zip$/i.test(f[1])) continue;
+    const parts = f[3].split(/^=== (.+?)(?: \([^)]*\))? ===$/m);
+    if(parts.length > 1) for(let i = 1; i < parts.length; i += 2) out.push({ name: parts[i], text: parts[i + 1].replace(/^\n|\n+$/g, '') });
+    else out.push({ name: f[1], text: f[3] });
+  }
+  return out.slice(-20);
+}
 
 /* Which tools a given surface gets. Chat gets everything; Dev and Lab get the
    ones that make sense where they are. Before this, ONLY chat had tools at all
@@ -968,7 +983,7 @@ async function _amvRunTool(name, input, onStatus, ctx){
 
     if(name==='run_code'){
       onStatus && onStatus('Running the code\u2026');
-      const r = await runCode(input.code, input.lang);
+      const r = await runCode(input.code, input.lang, onStatus, { files: _sharedFiles() });
       if(r.html){
         return {
           text:'The HTML rendered successfully. A live preview is shown to the user.',
@@ -976,9 +991,12 @@ async function _amvRunTool(name, input, onStatus, ctx){
         };
       }
       const out = (r.ok ? (r.stdout || '(no output)') : (r.stderr || 'failed'));
+      /* A figure the program drew is shown; the model is told it was, since it cannot see it. */
+      const figs = r.images || [];
       return {
-        text:(r.ok?'Ran successfully in '+r.ms+'ms.\nOutput:\n':'Execution FAILED.\nError:\n')+out.slice(0,4000),
+        text:(r.ok?'Ran successfully in '+r.ms+'ms.\nOutput:\n':'Execution FAILED.\nError:\n')+out.slice(0,4000)+(figs.length?'\n'+figs.length+' chart image(s) from matplotlib were shown to the person.':''),
         render:'<div class="chat-run'+(r.ok?'':' bad')+'"><div class="chat-run-h">'+(r.ok?'Ran successfully':'Error')+'</div><pre>'+escH(out.slice(0,4000))+'</pre></div>'
+          +figs.map(b=>'<img class="chat-fig" alt="'+escH(T('Chart made by the code'))+'" src="data:image/png;base64,'+b+'">').join('')
       };
     }
 

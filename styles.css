@@ -18691,3 +18691,8 @@ body:not(.light) .ob{background:var(--s1)!important}
 .att-rd-s{flex-shrink:0;color:var(--mu)}
 .att-rd-s.ok{color:var(--grn-txt,var(--grn))}.att-rd-s.no{color:var(--red-txt,var(--red))}
 
+
+/* LAYER A473 - a chart a program drew (Dec 8, DETAILS 384): the figure under
+   the run's output, as wide as the answer and never wider. Its own white,
+   because a matplotlib figure is drawn on white. */
+.chat-fig{display:block;max-width:100%;height:auto;margin-top:var(--sp-2);border-radius:var(--r-md);border:1px solid var(--bd);background:#fff}

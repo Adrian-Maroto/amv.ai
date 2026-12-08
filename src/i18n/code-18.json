@@ -17364,5 +17364,24 @@
   "it": "{0}% giuste nel tempo ({1} risposte date)",
   "ko": "누적 정답률 {0}% (답한 문제 {1}개)",
   "ta": "மொத்தத்தில் {0}% சரி ({1} பதிலளிக்கப்பட்டது)"
+ },
+ "Chart made by the code": {
+  "es": "Gráfico creado por el código",
+  "zh": "由代码生成的图表",
+  "hi": "कोड से बना चार्ट",
+  "ar": "مخطط أنشأته الشيفرة",
+  "pt": "Gráfico criado pelo código",
+  "fr": "Graphique produit par le code",
+  "de": "Vom Code erstelltes Diagramm",
+  "ja": "コードで作成したグラフ",
+  "ru": "График, построенный кодом",
+  "id": "Grafik yang dibuat oleh kode",
+  "bn": "কোড দিয়ে তৈরি চার্ট",
+  "ur": "کوڈ سے بنا چارٹ",
+  "tr": "Kodla oluşturulan grafik",
+  "vi": "Biểu đồ do mã tạo",
+  "it": "Grafico creato dal codice",
+  "ko": "코드로 만든 차트",
+  "ta": "குறியீட்டால் உருவான வரைபடம்"
  }
 }

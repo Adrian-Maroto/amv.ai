@@ -20,10 +20,14 @@
    never holds the page's thread, and each worker is stopped on every way out.
 
    THE PROTOCOL is postMessage, and deliberately small:
-     app -> here   { t:'run', id, lang:'js'|'py', code, timeoutMs }
+     app -> here   { t:'run', id, lang:'js'|'py', code, timeoutMs, files? }
+                   files: text files shared in the chat, [{ name, text }],
+                   placed at /data/<name> for a Python job
      here -> app   { t:'ready' }  once, when this page can take work
                    { t:'status', id, msg }  optional progress for a job
-                   { t:'result', id, ok, stdout, stderr, result, ms }
+                   { t:'result', id, ok, stdout, stderr, result, ms, images? }
+                   images: PNGs, base64, of the matplotlib figures a Python
+                   job left open (DETAILS 384) - at most PY_FIG_MAX
    Only messages from the window that framed this page are acted on. Results go
    back to it with '*' as the target because this page cannot know the app's
    origin from inside an opaque one, and a result is the program's own output,
@@ -34,6 +38,30 @@
   const PY_CDN = 'https://cdn.jsdelivr.net/pyodide/v0.26.2/full/';
   const JS_LOG_CAP = 200000;
   const PY_OUT_CAP = 200000;
+  /* CHARTS FROM DATA WITH CODE (DETAILS 384). A Python job can read the text
+     files shared in the chat at /data/<name> and import pandas, numpy or
+     matplotlib - fetched from the same host as the runtime, the only one this
+     page's policy allows. Figures go nowhere by themselves (there is no screen
+     in a worker), so whatever figures the program left open are drawn to PNG
+     with the Agg renderer after it ends and handed back. */
+  const PY_FILE_MAX = 20, PY_FILE_CHARS = 2000000, PY_FILES_CHARS = 8000000;
+  const PY_FIG_MAX = 4, PY_FIG_CHARS = 1500000;
+  /* The two notices every run would otherwise print: plt.show() saying a
+     worker has no screen (the figure is captured anyway), and pandas asking
+     for a library the browser build does not have. Nothing else is hidden. */
+  const PY_SETUP = "import os, warnings\nos.environ['MPLBACKEND'] = 'Agg'\nwarnings.filterwarnings('ignore', message='.*(non-interactive|non-GUI backend)')\nwarnings.filterwarnings('ignore', message='(?s).*Pyarrow will become a required dependency', category=DeprecationWarning)";
+  const PY_FIGS = "import sys, io, base64\n_amv_out = []\nif 'matplotlib.pyplot' in sys.modules:\n    import matplotlib.pyplot as _amv_plt\n    for _amv_n in _amv_plt.get_fignums()[:" + 4 + "]:\n        _amv_b = io.BytesIO()\n        _amv_plt.figure(_amv_n).savefig(_amv_b, format='png', dpi=144, bbox_inches='tight')\n        _amv_out.append(base64.b64encode(_amv_b.getvalue()).decode())\n    _amv_plt.close('all')\n'\\n'.join(_amv_out)";
+  /* Only a plain file name: no folders, nothing that climbs out of /data. */
+  const pyFiles = (list) => {
+    const out = [], seen = new Set(); let total = 0;
+    for (const f of (Array.isArray(list) ? list : []).slice(0, PY_FILE_MAX)) {
+      if (!f || typeof f.text !== 'string' || typeof f.name !== 'string') continue;
+      const name = f.name.split(/[\\/]/).pop().replace(/[^\w.\- ]+/g, '_').replace(/^\.+/, '').slice(0, 120);
+      if (!name || seen.has(name) || f.text.length > PY_FILE_CHARS || total + f.text.length > PY_FILES_CHARS) continue;
+      seen.add(name); total += f.text.length; out.push({ name, text: f.text });
+    }
+    return out;
+  };
   const host = window.parent;
   const send = (m) => { try { host.postMessage(m, '*'); } catch (e) {} };
   const now = () => (self.performance && performance.now) ? performance.now() : Date.now();
@@ -131,10 +159,16 @@
         "let out='',cut=false; const add=s=>{ if(out.length<" + PY_OUT_CAP + ") out+=s+'\\n'; else cut=true; };" +
         "let p; try{ p=await ensure(); }catch(x){ self.postMessage({id:d.id, ok:false, stdout:'', stderr:why(x), result:'', loaded:false}); return; }" +
         "p.setStdout({batched:add}); p.setStderr({batched:add});" +
-        "let result,err=null;" +
+        "try{ p.runPython(" + JSON.stringify(PY_SETUP) + "); }catch(x){}" +
+        "const files=Array.isArray(d.files)?d.files:[];" +
+        "if(files.length){ try{ p.FS.mkdirTree('/data'); for(const f of files) p.FS.writeFile('/data/'+f.name, f.text); }" +
+          "catch(x){ add('[the shared files could not be placed in /data: '+((x&&x.message)||x)+']'); } }" +
+        "try{ await p.loadPackagesFromImports(d.code, { messageCallback:(m)=>{ if(/^Loading /.test(String(m))) self.postMessage({id:d.id, status:String(m)}); }, errorCallback:()=>{} }); }catch(x){}" +
+        "let result,err=null,images=[];" +
         "try{ result=await p.runPythonAsync(d.code); }catch(x){ err=(x&&x.message)?x.message:String(x); }" +
+        "try{ images=String(p.runPython(" + JSON.stringify(PY_FIGS) + ")||'').split('\\n').filter(Boolean); }catch(x){}" +
         "if(cut) out=out.slice(0," + PY_OUT_CAP + ")+'\\n[output cut off at " + PY_OUT_CAP + " characters]';" +
-        "self.postMessage({id:d.id, ok:!err, stdout:out.trim(), stderr:err||'', result:(result!==undefined&&result!==null)?String(result):'', loaded:true});" +
+        "self.postMessage({id:d.id, ok:!err, stdout:out.trim(), stderr:err||'', result:(result!==undefined&&result!==null)?String(result):'', images:images, loaded:true});" +
       "};";
   }
   let pyUrl = '';            // one Blob URL for the source, made once - it never changes
@@ -171,11 +205,13 @@
       const onMsg = (ev) => {
         if (!ev.data || ev.data.id !== id) return;
         const d = ev.data;
-        finish({ ok: d.ok, stdout: d.stdout, stderr: d.stderr, result: d.result, loaded: d.loaded, ms: Math.round(now() - t0) });
+        if (d.status) { send({ t: 'status', id: job.id, msg: String(d.status).slice(0, 200) + '…' }); return; }
+        const images = (Array.isArray(d.images) ? d.images : []).filter(b => typeof b === 'string' && b.length <= PY_FIG_CHARS && /^[A-Za-z0-9+/]+=*$/.test(b)).slice(0, PY_FIG_MAX);
+        finish({ ok: d.ok, stdout: d.stdout, stderr: d.stderr, result: d.result, images, loaded: d.loaded, ms: Math.round(now() - t0) });
       };
       w.addEventListener('message', onMsg);
       send({ t: 'status', id: job.id, msg: pyRuntimeOk ? 'Running Python in a sandbox…' : 'Running Python in a sandbox (first run loads the runtime)…' });
-      w.postMessage({ id, code: job.code });
+      w.postMessage({ id, code: job.code, files: job.files || [] });
       const limit = job.timeoutMs || 30000;
       timer = setTimeout(() => finish({ ok: false, stdout: '', stderr: 'Execution timed out (' + Math.round(limit / 1000) + 's) - the sandbox was terminated.', result: '', ms: Math.round(now() - t0) }), limit);
     });
@@ -185,7 +221,8 @@
     if (ev.source !== host) return;                     // only the window that framed this page
     const d = ev.data;
     if (!d || d.t !== 'run' || typeof d.id !== 'string' || typeof d.code !== 'string') return;
-    const job = { id: d.id, code: d.code, timeoutMs: Math.max(1000, Math.min(Number(d.timeoutMs) || 0, 120000)) || undefined };
+    const job = { id: d.id, code: d.code, timeoutMs: Math.max(1000, Math.min(Number(d.timeoutMs) || 0, 120000)) || undefined,
+                  files: d.lang === 'py' ? pyFiles(d.files) : [] };
     const run = d.lang === 'py' ? runPy : runJS;
     run(job).then((r) => send(Object.assign({ t: 'result', id: d.id }, r)));
   });
