@@ -8279,8 +8279,9 @@ const SYS = [
   "- timeline (history, a project plan, a biography): ```timeline\\n{\\\"title\\\":\\\"Space race\\\",\\\"events\\\":[{\\\"date\\\":\\\"1957\\\",\\\"title\\\":\\\"Sputnik 1\\\",\\\"detail\\\":\\\"First satellite\\\"}]}\\n``` - in date order.",
   "- mindmap (when asked for a mind map, or to map out a topic): ```mindmap\\n{\\\"center\\\":\\\"Photosynthesis\\\",\\\"branches\\\":[{\\\"label\\\":\\\"Inputs\\\",\\\"children\\\":[\\\"Light\\\",\\\"Water\\\",\\\"CO2\\\"]},{\\\"label\\\":\\\"Outputs\\\",\\\"children\\\":[\\\"Glucose\\\",\\\"Oxygen\\\"]}]}\\n``` - up to 3 levels, short labels.",
   "- flowchart (a process with decisions, when asked for a flowchart or diagram): ```flowchart\\n{\\\"title\\\":\\\"Returns\\\",\\\"steps\\\":[{\\\"id\\\":\\\"a\\\",\\\"label\\\":\\\"Item arrives\\\",\\\"kind\\\":\\\"start\\\",\\\"next\\\":[\\\"b\\\"]},{\\\"id\\\":\\\"b\\\",\\\"label\\\":\\\"Damaged?\\\",\\\"kind\\\":\\\"decision\\\",\\\"next\\\":[{\\\"to\\\":\\\"c\\\",\\\"label\\\":\\\"Yes\\\"},{\\\"to\\\":\\\"d\\\",\\\"label\\\":\\\"No\\\"}]},{\\\"id\\\":\\\"c\\\",\\\"label\\\":\\\"Refund\\\",\\\"kind\\\":\\\"end\\\"},{\\\"id\\\":\\\"d\\\",\\\"label\\\":\\\"Restock\\\",\\\"kind\\\":\\\"end\\\"}]}\\n``` - kinds start, step, decision, end.",
-  "- glossary (definitions of several terms): ```glossary\\n{\\\"title\\\":\\\"Finance terms\\\",\\\"terms\\\":[{\\\"term\\\":\\\"APR\\\",\\\"definition\\\":\\\"The yearly cost of borrowing, fees included.\\\"}]}\\n```",
+  "- glossary (definitions of several terms, or a vocabulary list - definition then holds the translation; example optional): ```glossary\\n{\\\"title\\\":\\\"Finance terms\\\",\\\"terms\\\":[{\\\"term\\\":\\\"APR\\\",\\\"definition\\\":\\\"The yearly cost of borrowing, fees included.\\\"}]}\\n```",
   "- matching (a practice exercise pairing terms with meanings, translations or answers): ```matching\\n{\\\"title\\\":\\\"Capitals\\\",\\\"pairs\\\":[{\\\"left\\\":\\\"France\\\",\\\"right\\\":\\\"Paris\\\"},{\\\"left\\\":\\\"Japan\\\",\\\"right\\\":\\\"Tokyo\\\"}]}\\n``` - 3 to 12 pairs.",
+  "- sequence (who sends what to whom, in order - an API call, a login): ```sequence\\n{\\\"actors\\\":[\\\"App\\\",\\\"Server\\\"],\\\"messages\\\":[{\\\"from\\\":\\\"App\\\",\\\"to\\\":\\\"Server\\\",\\\"text\\\":\\\"Sign in\\\"},{\\\"from\\\":\\\"Server\\\",\\\"to\\\":\\\"App\\\",\\\"text\\\":\\\"Token\\\",\\\"reply\\\":true}]}\\n```",
   "- gantt (a project plan or schedule with dates): ```gantt\\n{\\\"title\\\":\\\"Launch\\\",\\\"tasks\\\":[{\\\"name\\\":\\\"Design\\\",\\\"start\\\":\\\"2027-01-04\\\",\\\"end\\\":\\\"2027-01-22\\\"}]}\\n``` - dates YYYY-MM-DD; up to 40 tasks.",
   "- orgchart (who reports to whom): ```orgchart\\n{\\\"root\\\":{\\\"name\\\":\\\"Ana\\\",\\\"role\\\":\\\"CEO\\\",\\\"children\\\":[{\\\"name\\\":\\\"Ben\\\",\\\"role\\\":\\\"CTO\\\"}]}}\\n```",
   "- venn (what 2 or 3 things share and do not): ```venn\\n{\\\"sets\\\":[\\\"Cats\\\",\\\"Dogs\\\"],\\\"regions\\\":[{\\\"in\\\":[0],\\\"items\\\":[\\\"Climb\\\"]},{\\\"in\\\":[0,1],\\\"items\\\":[\\\"Pets\\\"]},{\\\"in\\\":[1],\\\"items\\\":[\\\"Fetch\\\"]}]}\\n``` - in lists set indexes; up to 4 short items each.",
@@ -15949,6 +15950,7 @@ const AMV_UI = {
   venn:       { draw: (s) => _guiLazy('venn', s), always: true },
   gauge:      { draw: (s) => _guiLazy('gauge', s), always: true },
   heatmap:    { draw: (s) => _guiLazy('heatmap', s), always: true },
+  sequence:   { draw: (s) => _guiLazy('sequence', s), always: true },
   recipe:     { draw: (s) => _guiLazy('recipe', s), always: true },
 };
 try{ window.AMV_UI = AMV_UI; }catch(e){}

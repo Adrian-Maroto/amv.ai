@@ -64,7 +64,9 @@
 .gui-lazy.cht{box-sizing:border-box;width:640px;max-width:100%}
 .pc-t-solo{margin:0 0 var(--sp-3)}
 .mm-wrap{overflow-x:auto}
-.mm-svg,.fl-svg,.gt-svg,.oc-svg{min-width:520px}
+.mm-svg,.fl-svg,.gt-svg,.oc-svg,.seq-svg{min-width:520px}
+.gl-ex{display:block;margin-top:2px;color:var(--dim)}
+.gl-bar,.gl-back{margin-top:var(--sp-3)}
 .ga-svg{display:block;width:100%;max-width:320px;margin:0 auto}
 .vn-svg{display:block;width:100%;max-width:560px;margin:0 auto}
 .hm-t{border-collapse:separate;border-spacing:2px;font-size:var(--t-sm);font-variant-numeric:tabular-nums}
@@ -443,17 +445,27 @@
   }
 
   /* ── Glossary: terms A to Z, with a search box. ── */
-  function glossary(root, spec){
+  function glossary(root, spec, key){
     head(root, 'gl', spec, 'Glossary');
     const terms = spec.terms.slice().sort((a, b) => a.term.localeCompare(b.term));
     const box = el('input', 'gl-q'); box.type = 'search'; box.placeholder = fill('Search {0} terms', terms.length); box.setAttribute('aria-label', tr('Search the glossary'));
     const dl = el('dl', 'gl-list'), none = el('p', 'gl-none', tr('No term matches.')); none.hidden = true;
-    const rows = terms.map(t => { const dt = el('dt', '', t.term), dd = el('dd', '', t.definition); dl.append(dt, dd); return { t, dt, dd }; });
+    const rows = terms.map(t => { const dt = el('dt', '', t.term), dd = el('dd', '', t.definition); if (t.example) dd.append(el('i', 'gl-ex', t.example)); dl.append(dt, dd); return { t, dt, dd }; });
     box.oninput = () => { const q = box.value.trim().toLowerCase(); let n = 0;
       rows.forEach(r => { const on = !q || r.t.term.toLowerCase().includes(q) || r.t.definition.toLowerCase().includes(q); r.dt.hidden = r.dd.hidden = !on; n += on ? 1 : 0; });
       none.hidden = n > 0; };
-    root.append(box, dl, none);
+    /* A vocabulary list is studied the way a deck is (Dec 8): the same terms
+       become cards here, in place, and back again. */
+    const study = btn('pc-b gl-study', tr('Study as flashcards'));
+    /* A fresh box each way, so the deck's key handler never outlives it. */
+    const swap = (n) => { const f = n.cloneNode(false); n.replaceWith(f); return f; };
+    study.onclick = () => { const r2 = swap(root), back = btn('pc-b gl-back', tr('Back to the list'));
+      flashcards(r2, { title: spec.title, cards: terms.map(t => ({ front: t.term, back: t.definition })) }, key + ':cards');
+      back.onclick = () => glossary(swap(r2), spec, key); r2.append(back); try { study.blur(); r2.querySelector('button').focus(); } catch (e) {} };
+    const bar = el('div', 'pc-row gl-bar'); bar.append(study);
+    root.append(box, dl, none, bar);
   }
+
 
   /* ── Matching: press a term, then its match. ── */
   function matching(root, spec, key){
@@ -475,6 +487,25 @@
     const again = btn('pc-b', tr('Start over')); again.onclick = () => { s.done = []; s.misses = 0; s.right.sort(() => Math.random() - 0.5); status.textContent = ''; draw(); };
     const row = el('div', 'pc-row'); row.append(again); root.append(row);
     draw();
+  }
+
+  /* ── Sequence diagram: who sends what to whom, in order. ── */
+  function sequence(root, spec){
+    head(root, 'pc-seq', spec, 'Sequence diagram');
+    const n = spec.actors.length, GAP = Math.max(120, Math.min(170, 560 / n)), W = Math.max(520, GAP * n + 20), top = 44, RH = 38;
+    const H = top + 20 + spec.messages.length * RH + 30, X = (a) => 10 + GAP * (spec.actors.indexOf(a) + 0.5);
+    const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'cht-svg seq-svg', role: 'img', 'aria-label': spec.title || tr('Sequence diagram') });
+    const id = 'sq-arrow-' + Math.random().toString(36).slice(2, 7), defs = sv('defs', {}), mk = sv('marker', { id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' });
+    mk.append(sv('path', { d: 'M0 0L10 5L0 10z', fill: '#c9ced4' })); defs.append(mk); svg.append(defs);
+    spec.actors.forEach(a => { const x = X(a);
+      svg.append(sv('line', { x1: x, y1: top, x2: x, y2: H - 6, stroke: '#3a3f46', 'stroke-dasharray': '4 4' }));
+      svg.append(sv('rect', { x: x - GAP / 2 + 8, y: 6, width: GAP - 16, height: 32, rx: 8, fill: '#1e2a3f', stroke: '#5784da' }));
+      svg.append(sv('text', { x, y: 26, 'text-anchor': 'middle', fill: '#e6e8eb', 'font-size': 12, 'font-weight': '600', 'font-family': 'Inter, system-ui, sans-serif' }, a.slice(0, 18))); });
+    spec.messages.forEach((m, i) => { const y = top + 26 + i * RH, x1 = X(m.from), x2 = X(m.to), at = { fill: 'none', stroke: '#c9ced4', 'stroke-width': 1.4, 'marker-end': `url(#${id})` };
+      if (m.reply) at['stroke-dasharray'] = '5 4';
+      svg.append(sv('path', Object.assign({ d: x1 === x2 ? `M${x1} ${y}h34v14h-32` : `M${x1} ${y}H${x2 + (x2 > x1 ? -2 : 2)}` }, at)));
+      svg.append(sv('text', Object.assign({ x: x1 === x2 ? x1 + 40 : (x1 + x2) / 2, y: y - 6, 'text-anchor': x1 === x2 ? 'start' : 'middle' }, AX, { fill: '#c9ced4' }), (i + 1) + '. ' + (m.text || ''))); });
+    const w = el('div', 'mm-wrap'); w.append(svg); root.append(w); drawTools(root, svg, spec.title || 'sequence', W, H);
   }
 
   /* ── Gantt: tasks as bars against dates. ── */
@@ -629,7 +660,7 @@
       return steps.length > 1 && ids.size === steps.length ? { title, steps } : null;
     }
     if(kind === 'glossary'){
-      const terms = arr(s.terms, 300).map(x => x && { term: _PC_STR(x.term, 120), definition: _PC_STR(x.definition, 1000) }).filter(x => x && x.term && x.definition);
+      const terms = arr(s.terms, 300).map(x => x && { term: _PC_STR(x.term, 120), definition: _PC_STR(x.definition != null ? x.definition : x.translation, 1000), example: _PC_STR(x.example, 300) }).filter(x => x && x.term && x.definition);
       return terms.length ? { title, terms } : null;
     }
     if(kind === 'matching'){
@@ -638,6 +669,12 @@
     }
     /* Gantt, org chart, Venn, gauge, heatmap, recipe (Dec 8), bounded the same way. */
     const nm = (v) => (v === null || v === undefined || v === '' || typeof v === 'boolean' || !isFinite(+v)) ? null : +v;
+    if(kind === 'sequence'){
+      const actors = [...new Set(arr(s.actors, 8).map(x => _PC_STR(x, 30)).filter(Boolean))];
+      const has = new Set(actors);
+      const messages = arr(s.messages, 40).map(m => m && { from: _PC_STR(m.from, 30), to: _PC_STR(m.to, 30), text: _PC_STR(m.text, 80), reply: m.reply === true }).filter(m => m && has.has(m.from) && has.has(m.to));
+      return actors.length > 1 && messages.length ? { title, actors, messages } : null;
+    }
     if(kind === 'gantt'){
       const day = (v) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || '').trim()); if(!m) return null; const t = Date.UTC(+m[1], +m[2] - 1, +m[3]); const d = new Date(t); return d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3] ? t : null; };
       const tasks = arr(s.tasks, 40).map(x => x && { name: _PC_STR(x.name, 80), s: day(x.start), e: day(x.end) }).filter(x => x && x.name && x.s !== null && x.e !== null && x.e >= x.s);
@@ -716,7 +753,8 @@
     else if (node.dataset.kind === 'timeline') timeline(node, spec);
     else if (node.dataset.kind === 'mindmap') mindmap(node, spec);
     else if (node.dataset.kind === 'flowchart') flowchart(node, spec);
-    else if (node.dataset.kind === 'glossary') glossary(node, spec);
+    else if (node.dataset.kind === 'glossary') glossary(node, spec, key);
+    else if (node.dataset.kind === 'sequence') sequence(node, spec);
     else if (node.dataset.kind === 'matching') matching(node, spec, key);
     else if (node.dataset.kind === 'gantt') gantt(node, spec);
     else if (node.dataset.kind === 'orgchart') orgchart(node, spec);

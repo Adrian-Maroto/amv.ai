@@ -43,6 +43,7 @@ const AMV_UI = {
   venn:       { draw: (s) => _guiLazy('venn', s), always: true },
   gauge:      { draw: (s) => _guiLazy('gauge', s), always: true },
   heatmap:    { draw: (s) => _guiLazy('heatmap', s), always: true },
+  sequence:   { draw: (s) => _guiLazy('sequence', s), always: true },
   recipe:     { draw: (s) => _guiLazy('recipe', s), always: true },
 };
 try{ window.AMV_UI = AMV_UI; }catch(e){}

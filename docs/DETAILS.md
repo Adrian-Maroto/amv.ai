@@ -451,7 +451,7 @@ The owner's request (Dec 8): "graph productions, practice tests, flash cards ...
 - **Search match only, not checked** - a word search of the code matched something. That is NOT evidence the feature works, or exists in the form described; each needs a look before it is counted.
 - **To build** / **To check** - as in Part 1.
 
-Counts: Search match only, not checked 247, Built Dec 8 42, To build 10, To check 1 (total 300).
+Counts: Search match only, not checked 247, Built Dec 8 44, To build 8, To check 1 (total 300).
 
 ## Study and learning
 
@@ -470,7 +470,7 @@ Counts: Search match only, not checked 247, Built Dec 8 42, To build 10, To chec
 | 311 | Essay feedback with a rubric | Search match only, not checked |  |
 | 312 | Citation in APA / MLA / Chicago | Search match only, not checked |  |
 | 313 | Language-learning drills | Search match only, not checked |  |
-| 314 | Vocabulary list with translations | To build |  |
+| 314 | Vocabulary list with translations | Built Dec 8 | sequence-diagrams-and-vocabulary-lists |
 | 315 | Mnemonics for memorising | Search match only, not checked |  |
 | 316 | Study notes / summary sheet | Search match only, not checked |  |
 | 317 | Outline of a topic | Search match only, not checked |  |
@@ -508,7 +508,7 @@ Counts: Search match only, not checked 247, Built Dec 8 42, To build 10, To chec
 | 344 | See the chart's numbers as a table | Built Dec 8 | a-chart-of-every-kind |
 | 345 | Chart that follows light/dark theme | Search match only, not checked |  |
 | 346 | Flowchart / diagram | Built Dec 8 | timelines-mind-maps-flowcharts-and-exercises |
-| 347 | Sequence diagram | To build |  |
+| 347 | Sequence diagram | Built Dec 8 | sequence-diagrams-and-vocabulary-lists |
 | 348 | Gantt chart / project timeline | Built Dec 8 | plans-org-charts-venns-gauges-heatmaps-and-recipes |
 | 349 | Org chart | Built Dec 8 | plans-org-charts-venns-gauges-heatmaps-and-recipes |
 | 350 | Venn diagram | Built Dec 8 | plans-org-charts-venns-gauges-heatmaps-and-recipes |
