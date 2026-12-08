@@ -1160,6 +1160,25 @@
    "ko": "2ca0e76cec3e",
    "ta": "522b16649db2"
   },
+  "I agree that AMV will charge my payment method the amount above now and again every year until I cancel, under the Terms. I can cancel anytime in Settings.": {
+   "es": "f04395c2ffb2",
+   "zh": "f830bb1a9cbf",
+   "hi": "fa2d4230ab7b",
+   "ar": "826782ba4ac1",
+   "pt": "509ffbaf0beb",
+   "fr": "6f769533e7d3",
+   "de": "37db1f2bd3e7",
+   "ja": "57be958b42bf",
+   "ru": "41b7d57c2412",
+   "id": "215cc1e101ba",
+   "bn": "bba8ddc42d25",
+   "ur": "211c9ae3dcb5",
+   "tr": "85e9864a35a0",
+   "vi": "b22f68e04921",
+   "it": "786d80590f69",
+   "ko": "2168ca50823d",
+   "ta": "00120f626df9"
+  },
   "I agree that AMV will charge my payment method the amount shown at checkout now and again every year until I cancel, under the Terms. I can cancel anytime in Settings.": {
    "es": "4a3146dd6deb",
    "zh": "d8a6c31643df",
@@ -2395,6 +2414,25 @@
    "ko": "140ee5553360",
    "ta": "6f00a4c404e8"
   },
+  "Renews automatically on {0}. You will be charged {1} each year until you cancel.": {
+   "es": "b12a7902195b",
+   "zh": "293d0cac8e1a",
+   "hi": "4a56667849e3",
+   "ar": "9cd546d30045",
+   "pt": "42433f777fa1",
+   "fr": "8456a1d68ff5",
+   "de": "0e7a492a170e",
+   "ja": "eee00a6f634b",
+   "ru": "1e697c0f7052",
+   "id": "0644cce0e1e3",
+   "bn": "52f33fc0d3b4",
+   "ur": "b929e52f8b9f",
+   "tr": "ce2cc9282f25",
+   "vi": "90b800567624",
+   "it": "fcd82149d502",
+   "ko": "093a14a2bfbd",
+   "ta": "cd8f7d580781"
+  },
   "Reset your password": {
    "es": "bc0903ca545f",
    "zh": "d70928debc2e",
@@ -3306,6 +3344,25 @@
    "it": "6cc38bfc8baf",
    "ko": "ce036acf198f",
    "ta": "c728f03a9104"
+  },
+  "You are already on this plan. To change how often you are billed, or to cancel, use Manage billing - it shows any change and its price before anything is charged.": {
+   "es": "d5b630a7d556",
+   "zh": "f8c1e6f36fbd",
+   "hi": "1f66848bbe4e",
+   "ar": "cbf8804595e9",
+   "pt": "64676f08e46f",
+   "fr": "15eb894bb330",
+   "de": "4da79a82e539",
+   "ja": "ea8da6dff721",
+   "ru": "ca8e1c361acc",
+   "id": "4aaf12ddf5b2",
+   "bn": "6c6d592b22fc",
+   "ur": "c02090b1f332",
+   "tr": "8a59ae5d5044",
+   "vi": "f1638e256d3e",
+   "it": "d3c70de273e7",
+   "ko": "9ea48ea66ae7",
+   "ta": "8d79c22fac99"
   },
   "You can get a full refund of {0} for your charge on {1}. Your plan ends as soon as it is refunded.": {
    "es": "3a750777a788",

@@ -1,0 +1,53 @@
+/* PLAN PRICES COME FROM THE PROCESSOR (Build 23 audit B23-31).
+
+   Public config publishes each configured plan price as Stripe holds it -
+   amount in minor units and currency - so the plan page quotes what will be
+   charged. A price whose interval does not match its cadence is not
+   published, Stripe is asked once and the answer kept for six hours, and
+   with Stripe unreachable nothing is published (the page then says the
+   price is shown at checkout). The price ids are never sent. */
+import { readFileSync, writeFileSync, mkdirSync } from 'fs';
+import { fileURLToPath } from 'url';
+import { dirname, join } from 'path';
+import { ok, section, report, done } from '../lib/assert.mjs';
+
+const __dir = dirname(fileURLToPath(import.meta.url));
+const src = readFileSync(join(__dir, '..', '..', 'amv-backend.js'), 'utf8');
+mkdirSync(join(__dir, '.build'), { recursive: true });
+const harness = join(__dir, '.build', 'planprices.harness.mjs');
+writeFileSync(harness, src + '\nexport { publicConfig };\n');
+const W = await import(harness + '?t=' + Date.now());
+
+const mkEnv = () => { const m = new Map(); return {
+  STRIPE_SECRET_KEY: 'sk_test', STRIPE_PRICE_PRO: 'price_pro_m', STRIPE_PRICE_PRO_YEAR: 'price_pro_y', STRIPE_PRICE_ELITE: 'price_elite_m',
+  AMV_KV: { async get(k) { return m.has(k) ? m.get(k) : null; }, async put(k, v) { m.set(k, String(v)); }, async delete(k) { m.delete(k); }, async list() { return { keys: [], list_complete: true }; } },
+}; };
+let asked = 0, DOWN = false;
+const STRIPE = { price_pro_m: { unit_amount: 1500, currency: 'usd', recurring: { interval: 'month' } },
+                 price_pro_y: { unit_amount: 15000, currency: 'usd', recurring: { interval: 'year' } },
+                 price_elite_m: { unit_amount: 7500, currency: 'EUR', recurring: { interval: 'year' } } };   // wrong interval
+globalThis.fetch = async (url) => {
+  const m = String(url).match(/api\.stripe\.com\/v1\/prices\/(.+)$/);
+  if (m) { asked++; if (DOWN) return new Response('{}', { status: 503 }); const p = STRIPE[decodeURIComponent(m[1])]; return p ? new Response(JSON.stringify(p), { status: 200 }) : new Response('{}', { status: 404 }); }
+  return new Response('{}', { status: 200 });
+};
+const cfg = async (env) => (await W.publicConfig(new Request('https://api.amv.test/v1/public-config', { headers: { 'CF-Connecting-IP': '9.9.9.' + Math.floor(Math.random() * 200) } }), env)).json();
+
+section('Each plan price, as Stripe holds it');
+{
+  const env = mkEnv(); asked = 0;
+  const d = await cfg(env);
+  ok(JSON.stringify(d.planPrices) === JSON.stringify({ pro: { month: { amount: 1500, currency: 'usd' }, year: { amount: 15000, currency: 'usd' } } }), 'Pro monthly and yearly are published in minor units and currency', d.planPrices);
+  ok(!JSON.stringify(d).includes('price_pro'), 'no price id is sent', JSON.stringify(d).slice(0, 120));
+  ok(!(d.planPrices.elite), 'a price whose interval does not match its cadence is left out', d.planPrices);
+  const before = asked; await cfg(env);
+  ok(asked === before, 'the next read comes from the six-hour copy, not Stripe', { before, after: asked });
+}
+section('Stripe unreachable: nothing invented');
+{
+  const env = mkEnv(); DOWN = true;
+  const d = await cfg(env); DOWN = false;
+  ok(d.ok && !d.planPrices, 'no prices are published, and the config still answers', d);
+}
+if (report('plan-prices-come-from-the-processor') > 0) process.exitCode = 1;
+done();

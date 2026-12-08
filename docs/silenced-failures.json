@@ -1,11 +1,11 @@
 {
  "note": "Silenced failures in src/worker, per function, as last read by a person. check.mjs fails when a function gains one. Read the new one: if it turns a failure into an answer that grants, sends, spends or skips a check, fix it; if it is cleanup, logging or the strict answer, run node scripts/silenced-failures.mjs --write.",
- "read": "2026-12-06",
- "total": 296,
+ "read": "2026-12-08",
+ "total": 298,
  "sites": {
   "01-config.js:_mountRequest": 1,
   "02-partner-engines.js:_partnerEngineDefs": 1,
-  "02-partner-engines.js:_partnerModelIds": 2,
+  "02-partner-engines.js:_partnerModelIds": 1,
   "02-partner-engines.js:_partnerStream": 3,
   "02-partner-engines.js:_modelCircuitOk": 1,
   "02-partner-engines.js:_modelCircuitFail": 1,
@@ -139,6 +139,7 @@
   "56-admin.js:adminStats": 1,
   "57-public-api.js:_userFromApiKey": 2,
   "58-public-config-and-funnel.js:recordVisit": 1,
+  "58-public-config-and-funnel.js:_planPricesCached": 3,
   "58-public-config-and-funnel.js:publicConfig": 1,
   "59-support.js:supportSubmit": 1,
   "60-readiness.js:adminEmailTest": 1,

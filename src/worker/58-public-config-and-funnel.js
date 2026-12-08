@@ -83,6 +83,36 @@ async function recordVisit(request, env) {
   return json({ ok: true, counted: true });
 }
 
+/* THE PROCESSOR'S PRICES, NOT THE PAGE'S (Build 23 audit B23-31). Each
+   configured plan price is read from Stripe - amount in minor units, currency,
+   interval - and kept for six hours, so a plan page quotes what will actually
+   be charged. Read only when the copy is missing, with a short deadline; if
+   Stripe cannot be read, nothing is published and the page says the price is
+   shown at checkout, as before. Prices are public facts (they are on every
+   checkout page); the ids are not sent. */
+const PLAN_PRICES_KEY = 'cfg:planprices:v1';
+async function _planPricesCached(env) {
+  if (!env.STRIPE_SECRET_KEY) return null;
+  try { const hit = await env.AMV_KV.get(PLAN_PRICES_KEY); if (hit) return JSON.parse(hit); } catch (e) {}
+  const out = {};
+  for (const plan of ['pro', 'elite', 'ultra', 'team']) {
+    for (const cycle of ['month', 'year']) {
+      const id = _stripePriceId(env, plan, cycle);
+      if (!id) continue;
+      try {
+        const r = await fetchDeadline('https://api.stripe.com/v1/prices/' + encodeURIComponent(id), { headers: { 'Authorization': 'Bearer ' + env.STRIPE_SECRET_KEY } }, 3000);
+        if (!r || !r.ok) continue;
+        const p = await r.json();
+        const amount = +p.unit_amount, currency = String(p.currency || '').toLowerCase(), interval = String((p.recurring && p.recurring.interval) || '');
+        if (!(amount >= 0) || !/^[a-z]{3}$/.test(currency) || interval !== cycle) continue;
+        (out[plan] = out[plan] || {})[cycle] = { amount, currency };
+      } catch (e) {}
+    }
+  }
+  if (!Object.keys(out).length) return null;
+  try { await env.AMV_KV.put(PLAN_PRICES_KEY, JSON.stringify(out), { expirationTtl: 6 * 3600 }); } catch (e) {}
+  return out;
+}
 async function publicConfig(request, env) {
   /* Unauthenticated by necessity - it is read before anybody has an account -
      so it is bounded per IP like the other open endpoints. */
@@ -103,6 +133,11 @@ async function publicConfig(request, env) {
       if (_stripePriceId(env, p, 'year')) yearly.push(p);
     }
     if (yearly.length) out.yearlyPlans = yearly;
+    /* What each plan really costs, as Stripe holds it (Build 23 audit
+       B23-31): the page drew $15/month from its own table beside a yearly
+       choice whose price it could only call "shown at checkout". */
+    const prices = await _planPricesCached(env);
+    if (prices) out.planPrices = prices;
     /* Whether the Family plan can be bought here at all - drawn as a plan
        only where its price exists, said as "not open yet" elsewhere. */
     if (_stripePriceId(env, 'family', 'month')) out.familyPlan = true;

@@ -515,6 +515,10 @@ let _publicConfigFail = '';
    read, and empty forever on a deployment that sells monthly only - which is
    the state every deployment starts in. */
 let _YEARLY_PLANS = [];
+/* Each plan's price as the processor holds it, {plan:{month|year:{amount
+   (minor units), currency}}}, from public config (B23-31). Empty when the
+   server could not read them; the plans page then says so. */
+let _PLAN_PRICES = {};
 /* Server speech, as /v1/public-config describes it. Both false until it says
    otherwise, so nothing is offered that the server has not confirmed. */
 let _SPEECH = { listen: false, speak: false };
@@ -593,6 +597,7 @@ async function _loadPublicConfigOnce(){
        toggle that should not have been there, and offering a cheaper-looking
        option that cannot be bought is the worst version of that. */
     try{ _YEARLY_PLANS = Array.isArray(d.yearlyPlans) ? d.yearlyPlans.slice(0,8).map(String) : []; }catch(e){}
+    try{ _PLAN_PRICES = (d.planPrices && typeof d.planPrices === 'object') ? d.planPrices : {}; }catch(e){}
     /* Which halves of server speech this deployment has. In memory, like the
        yearly plans: a fact about the server, re-read on every load. */
     try{ _SPEECH = { listen: !!(d.speech && d.speech.listen), speak: !!(d.speech && d.speech.speak) }; }catch(e){}

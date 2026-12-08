@@ -2295,7 +2295,20 @@ function renderUpgradeView(){
     try { return d.toLocaleDateString((typeof _lang === 'function' && _lang() !== 'auto') ? _lang() : undefined, { year: 'numeric', month: 'short', day: 'numeric' }); }
     catch (e) { return d.toDateString(); }
   })();
-  const due = nowPaid ? T('Prorated at checkout') : (yearly ? T('Shown at checkout') : money(P.price));
+  /* THE PROCESSOR'S QUOTE (Build 23 audit B23-31): the amount and currency
+     Stripe will charge for the cadence chosen, read from public config;
+     where the server could not read it, the monthly figure is AMV's own and
+     the yearly one says it is shown at checkout - never a figure made up. */
+  const quote = (c) => { const q = _PLAN_PRICES && _PLAN_PRICES[key] && _PLAN_PRICES[key][c]; return q && +q.amount >= 0 && /^[a-z]{3}$/.test(q.currency) ? q : null; };
+  const fmtQ = (q, div) => { try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: q.currency.toUpperCase() }).format(q.amount / 100 / (div || 1)); } catch (e) { return q.currency.toUpperCase() + ' ' + (q.amount / 100 / (div || 1)).toFixed(2); } };
+  const qm = quote('month'), qy = quote('year');
+  const monthTxt = qm ? fmtQ(qm) : money(P.price), yearTxt = qy ? fmtQ(qy) : '';
+  const sumTxt = yearly ? (yearTxt || T('Shown at checkout')) : monthTxt;
+  const due = nowPaid ? T('Prorated at checkout') : sumTxt;
+  /* Already on this plan: nothing to buy here. Changing cadence or cancelling
+     is done where the subscription lives, which shows the change and its
+     price before anything is charged - never a second subscription. */
+  const current = now === key;
   const cycleCard = (c, title, price, sub) =>
     '<button type="button" class="upg2-cyc' + (_upgradeCycle === c ? ' on' : '') + '" data-cyc="' + c + '" role="radio" aria-checked="' + (_upgradeCycle === c ? 'true' : 'false') + '">'
       + '<span class="upg2-dot" aria-hidden="true"></span>'
@@ -2304,10 +2317,12 @@ function renderUpgradeView(){
       + '<span class="upg2-cyc-s">' + escH(sub) + '</span></span>'
     + '</button>';
   const renewLine = yearly
-    ? T('Renews automatically on {0}. You will be charged the yearly price each year until you cancel.').replace('{0}', renewOn)
-    : T('Renews automatically on {0}. You will be charged {1} each month until you cancel.').replace('{0}', renewOn).replace('{1}', money(P.price));
+    ? (yearTxt ? T('Renews automatically on {0}. You will be charged {1} each year until you cancel.').replace('{0}', renewOn).replace('{1}', yearTxt)
+               : T('Renews automatically on {0}. You will be charged the yearly price each year until you cancel.').replace('{0}', renewOn))
+    : T('Renews automatically on {0}. You will be charged {1} each month until you cancel.').replace('{0}', renewOn).replace('{1}', monthTxt);
   const agreeLine = yearly
-    ? T('I agree that AMV will charge my payment method the amount shown at checkout now and again every year until I cancel, under the Terms. I can cancel anytime in Settings.')
+    ? (yearTxt ? T('I agree that AMV will charge my payment method the amount above now and again every year until I cancel, under the Terms. I can cancel anytime in Settings.')
+               : T('I agree that AMV will charge my payment method the amount shown at checkout now and again every year until I cancel, under the Terms. I can cancel anytime in Settings.'))
     : T('I agree that AMV will charge my payment method the amount above now and again every month until I cancel, under the Terms. I can cancel anytime in Settings.');
 
   vc.innerHTML =
@@ -2322,8 +2337,9 @@ function renderUpgradeView(){
           + '<p class="upg-anchor upg2-anchor">' + pitch.anchor + '</p>'
           + '<h2 class="upg2-h">' + escH(T('Billing')) + '</h2>'
           + '<div class="upg2-cycles" role="radiogroup" aria-label="' + escH(T('How often you are billed')) + '">'
-            + cycleCard('month', P.name + ' ' + T('monthly'), money(P.price) + ' / ' + T('month'), T('Billed monthly'))
-            + (_yearlyAvailable(key) ? cycleCard('year', P.name + ' ' + T('yearly'), T('Price shown at checkout'), T('Billed yearly')) : '')
+            + cycleCard('month', P.name + ' ' + T('monthly'), monthTxt + ' / ' + T('month'), T('Billed monthly'))
+            + (_yearlyAvailable(key) ? cycleCard('year', P.name + ' ' + T('yearly'), qy ? yearTxt + ' / ' + T('year') : T('Price shown at checkout'),
+                qy ? T('Billed yearly') + ' · ' + T('about {0} a month').replace('{0}', fmtQ(qy, 12)) : T('Billed yearly')) : '')
           + '</div>'
           + ((P.allowance || jobs)
               ? '<div class="upg-figs">'
@@ -2339,20 +2355,23 @@ function renderUpgradeView(){
         + '<aside class="upg2-side"><section class="upg-sum upg2-sum" aria-labelledby="upg2-sum-t" data-plan="' + escH(key) + '">'
           + '<h2 class="upg2-sum-t" id="upg2-sum-t">' + escH(T('{0} plan').replace('{0}', P.name)) + '</h2>'
           + '<dl class="upg2-rows">'
-            + '<div class="upg2-row"><dt>' + escH(P.name + ' ' + (yearly ? T('yearly') : T('monthly'))) + '</dt><dd>' + escH(yearly ? T('Shown at checkout') : money(P.price)) + '</dd></div>'
-            + '<div class="upg2-row"><dt>' + escH(T('Subtotal')) + '</dt><dd>' + escH(yearly ? T('Shown at checkout') : money(P.price)) + '</dd></div>'
+            + '<div class="upg2-row"><dt>' + escH(P.name + ' ' + (yearly ? T('yearly') : T('monthly'))) + '</dt><dd>' + escH(sumTxt) + '</dd></div>'
+            + '<div class="upg2-row"><dt>' + escH(T('Subtotal')) + '</dt><dd>' + escH(sumTxt) + '</dd></div>'
             + '<div class="upg2-row"><dt>' + escH(T('Tax')) + '</dt><dd>' + escH(T('Calculated at checkout')) + '</dd></div>'
             + '<div class="upg2-row upg2-total"><dt>' + escH(T('Total due today')) + '</dt><dd>' + escH(due) + '</dd></div>'
           + '</dl>'
           + '<p class="upg2-renew"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span>' + escH(renewLine) + '</span></p>'
-          + '<label class="upg2-agree"><input type="checkbox" id="upg-agree"><span>' + escH(agreeLine) + '</span></label>'
+          + (current
+            ? '<p class="upg2-current" id="upg-current">' + escH(T('You are already on this plan. To change how often you are billed, or to cancel, use Manage billing - it shows any change and its price before anything is charged.')) + '</p>'
+              + '<button class="btn bp upg-cta upg2-cta" id="upg-manage" type="button" data-stab="billing">' + escH(T('Manage billing')) + '</button>'
+            : '<label class="upg2-agree"><input type="checkbox" id="upg-agree"><span>' + escH(agreeLine) + '</span></label>'
           + '<p class="upg2-terms"><button type="button" class="ckl" data-dact="openTerms">' + escH(T('Terms of Service')) + '</button></p>'
           + '<button class="btn bp upg-cta upg2-cta" id="upg-pay" type="button" data-darg="' + escH(key) + '" aria-disabled="true">'
-            + escH(T('Continue to payment')) + '</button>'
+            + escH(T('Continue to payment')) + '</button>')
           + '<div class="upg-note" id="upg-note" role="status" aria-live="polite"></div>'
           + '<p class="upg2-secure"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'
             + escH(T('Card details are entered on our payment processor’s secure page - AMV never sees them.')) + '</p>'
-          + '<button type="button" class="upg-other" id="upg-other">' + escH(T('Other ways to pay')) + '</button>'
+          + (current ? '' : '<button type="button" class="upg-other" id="upg-other">' + escH(T('Other ways to pay')) + '</button>')
         + '</section></aside>'
       + '</div>'
     + '</div></div>';
