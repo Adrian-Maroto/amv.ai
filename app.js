@@ -20582,8 +20582,11 @@ function _stripeLink(plan){ try{ const m=load('amv_pay_links')||{}; return m[pla
    nothing can be charged - putting a sign-up wall in front of either would be
    demanding an account for something that does not need one. */
 let _pendingUpgrade='';
-function _rememberUpgrade(plan){
-  _pendingUpgrade=plan||'';
+/* The plan AND its cadence (Build 23 audit B23-30): a guest who chose Elite
+   yearly came back from signing in to Elite monthly. Kept as "plan" or
+   "plan:year", in this tab only. */
+function _rememberUpgrade(plan, cycle){
+  _pendingUpgrade=(plan||'')+(plan && _payCycle(cycle)==='year' ? ':year' : '');
   /* sessionStorage as well as the variable, so a sign-in that leaves the page
      and comes back - the Google round trip - still knows what they were
      buying. It is this tab only and it is cleared the moment it is used. */
@@ -20599,9 +20602,9 @@ function _takePendingUpgrade(){
 /* Called from _completeIntroLogin, beside _sendPendingMessage, which is the
    same idea for a message typed before signing up. */
 function _resumePendingUpgrade(){
-  const plan=_takePendingUpgrade();
+  const [plan, cyc]=String(_takePendingUpgrade()||'').split(':');
   if(!plan || !PLANS[plan]) return false;
-  try{ if(typeof openUpgrade==='function'){ openUpgrade(plan); return true; } }catch(e){}
+  try{ if(typeof openUpgrade==='function'){ openUpgrade(plan, undefined, cyc); return true; } }catch(e){}
   return false;
 }
 function _needsAccountToPay(plan){
@@ -20642,7 +20645,7 @@ function openCheckout(plan, customPrice, cycle){
   cycle = _payCycle(cycle);
   try{ track('upgrade_checkout_started', { plan, cycle }); }catch(e){}
   if(_needsAccountToPay(plan)){
-    _rememberUpgrade(plan);
+    _rememberUpgrade(plan, cycle);
     try{ openAuth('signup'); }catch(e){}
     try{ toast('Create a free account first - your plan needs somewhere to live. It takes a moment and you will come straight back here.','info',6000); }catch(e){}
     return;
@@ -21604,10 +21607,11 @@ let _upgradeFrom = 'billing';
 /* Reset every time the page opens, below - a cycle left over from a plan
    somebody looked at and did not buy must not decide the next purchase. */
 let _upgradeCycle = 'month';
-function openUpgrade(key, from){
+function openUpgrade(key, from, cycle){
   if(!PLANS[key] || key === 'free') return;
   _upgradeFor = key;
-  _upgradeCycle = 'month';
+  /* Monthly unless the caller is putting back a yearly choice (B23-30). */
+  _upgradeCycle = _payCycle(cycle);
   /* The tab they are leaving, unless a caller names one. Never 'upgrade'
      itself: pressing a plan while already on a plan page would otherwise make
      back a loop with no way out. */

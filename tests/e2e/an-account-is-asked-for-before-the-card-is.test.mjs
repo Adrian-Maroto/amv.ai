@@ -82,6 +82,31 @@ section('Signed out, with a live backend, the account is asked for first');
   await app.close();
 }
 
+section('A yearly choice comes back yearly (Build 23 audit B23-30)');
+{
+  const app = await bootApp({ user: null });
+  await app.connect();
+  const r = await app.page.evaluate(async () => {
+    /* The server's public config names the plans with a yearly price. */
+    _YEARLY_PLANS.push('elite');
+    await _lazyLoad('settings-panes.js', () => typeof window._renderSetPaneInner === 'function'); openUpgrade('elite');
+    await new Promise(r => setTimeout(r, 320));
+    document.querySelector('.upg2-cyc[data-cyc="year"]').click();
+    await new Promise(r => setTimeout(r, 200));
+    document.getElementById('upg-agree').click();
+    document.getElementById('upg-pay').click();
+    await new Promise(r => setTimeout(r, 420));
+    const pending = sessionStorage.getItem('amv_pending_upgrade');
+    _completeIntroLogin({ name: 'New', email: 'year@amv.dev', ini: 'N' });
+    await new Promise(r => setTimeout(r, 520));
+    const on = document.querySelector('.upg2-cyc.on');
+    return { pending, tab: S.tab, cycle: on && on.dataset.cyc, text: (document.querySelector('.upg2-sum-t') || {}).textContent || '' };
+  });
+  ok(r.pending === 'elite:year', 'the plan and its cadence are both remembered', r.pending);
+  ok(r.tab === 'upgrade' && r.cycle === 'year' && /Elite/.test(r.text), 'after signing up it is Elite, yearly - not reset to monthly', r);
+  await app.close();
+}
+
 section('Signed in, nothing changes');
 {
   const app = await bootApp({});
