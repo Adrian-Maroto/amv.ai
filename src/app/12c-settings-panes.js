@@ -756,12 +756,13 @@ function _applyZoom(scale){
     root.classList.add('fs-scaled');
   }
 }
-/* LARGER TEXT BY DEFAULT (owner, Build 23 audit B23-16): 16, for guests and
-   for anybody who never chose; a size somebody picked is kept. Applied every
-   time - it returned early at 14, so choosing Default after a larger size
-   left the larger scale on screen until a reload. 14 is the stylesheet's own
-   size, which is what the scale is relative to. */
-function _applyFontSize(){ const px=parseInt(loadStr('amv_fs')||'16',10)||16; _applyZoom(px/14); }
+/* THE TEXT SIZE CHOSEN IN APPEARANCE, scaling the whole interface from the
+   stylesheet's own 14. Applied every time: it returned early at 14, so
+   choosing Default after a larger size left the larger scale on screen until
+   a reload. Reading text is larger by default without any of this (Build 23
+   audit B23-16, LAYER A470): what changes for everyone is what they read,
+   not the size of every control. */
+function _applyFontSize(){ const px=parseInt(loadStr('amv_fs')||'14',10)||14; _applyZoom(px/14); }
 /* THERE WERE THREE LISTS OF KEYBOARD SHORTCUTS AND NO TWO AGREED.
 
    This one was hand-written and wrong in two ways that matter. It said

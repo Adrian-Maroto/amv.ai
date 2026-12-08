@@ -132,9 +132,14 @@ section('People in those countries can actually pay');
   const code = codeOnly(src);
   const sub = codeOnly(functionBody(src, 'stripeCheckout'));
   const buy = codeOnly(functionBody(src, 'marketBuy'));
-  ok(/automatic_payment_methods\[enabled\]/.test(sub),
-     'a subscription offers the methods available where the buyer lives', true);
-  ok(/automatic_payment_methods\[enabled\]/.test(buy),
+  /* Dynamic payment methods: a Checkout Session that names no
+     payment_method_types offers what is enabled in the Stripe dashboard and
+     available where the buyer lives. NOT automatic_payment_methods - that is
+     a PaymentIntent parameter Stripe directs Checkout callers to leave out,
+     and it was in both of these until the Build 23 audit (B23-24). */
+  ok(/checkout\/sessions/.test(sub) && !/automatic_payment_methods/.test(sub) && !/payment_method_types/.test(sub),
+     'a subscription offers the methods available where the buyer lives (dynamic payment methods)', true);
+  ok(/checkout\/sessions/.test(buy) && !/automatic_payment_methods/.test(buy) && !/payment_method_types/.test(buy),
      'and so does a marketplace purchase, where the one-off methods matter most', true);
 
   /* Stripe's own resolution rather than a hand-kept list of method names per
@@ -147,9 +152,8 @@ section('People in those countries can actually pay');
   /* It cannot turn on anything the operator has not enabled in their Stripe
      dashboard, which is what makes this safe to ship rather than a change to
      what AMV charges or how. */
-  ok(!/price|amount|currency/i.test(
-       (sub.match(/automatic_payment_methods[^\n]*/) || [''])[0]),
-     'and it changes how somebody pays, never what they are charged', true);
+  ok(!/form\.set\('(?:payment_method|automatic)/.test(sub),
+     'and nothing about how somebody pays is set beside what they are charged', true);
 }
 
 section('A Telegram bot token is treated like the credential it is');

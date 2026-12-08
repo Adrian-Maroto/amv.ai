@@ -32,12 +32,8 @@ try {
   section('At the default setting, every step is the pixel size it always was');
   /* The whole risk of this change. A rem conversion that is off by a rounding
      step resizes the entire product for every user who never asked. */
-  /* At AMV's own size 14 - the stylesheet's baseline. With nothing chosen
-     AMV now starts at 16 (owner, Build 23 audit B23-16), checked below; this
-     section is about the rem conversion, so it pins the baseline. */
   {
     const got = await app.page.evaluate((EXPECTED) => {
-      saveStr('amv_fs', '14'); _applyFontSize();
       const out = {};
       const probe = document.createElement('div');
       document.body.appendChild(probe);
@@ -53,18 +49,24 @@ try {
     }
   }
 
-  section('With no size chosen, AMV starts at 16 (owner, B23-16), and a chosen size is kept');
+  section('What people read is 16px by default (owner, B23-16); the controls keep their size');
   {
-    const r = await app.page.evaluate(() => {
-      const probe = document.createElement('div'); document.body.appendChild(probe);
-      const size = () => { probe.style.fontSize = 'var(--t-md)'; return parseFloat(getComputedStyle(probe).fontSize); };
-      saveStr('amv_fs', ''); _applyFontSize(); const fresh = size();
-      saveStr('amv_fs', '14'); _applyFontSize(); const chosen = size();
-      probe.remove();
-      return { fresh, chosen };
+    const r = await app.page.evaluate(async () => {
+      saveStr('amv_fs', ''); _applyFontSize();
+      const c = newConvObj('Read'); c.msgs = [{ r: 'u', c: 'A question' }, { r: 'a', c: 'An answer.\n\n- one item', model: S.model }];
+      S.convs.unshift(c); S.cur = c.id; setTab('chat'); renderChatMsgs();
+      await new Promise(r => setTimeout(r, 200));
+      const px = (sel) => parseFloat(getComputedStyle(document.querySelector(sel)).fontSize);
+      const probe = document.createElement('div'); document.body.appendChild(probe); probe.style.fontSize = 'var(--t-md)';
+      const out = { answer: px('#cm .mb.ai p'), item: px('#cm .mb.ai li'), mine: px('#cm .mb.u'), token: parseFloat(getComputedStyle(probe).fontSize) };
+      saveStr('amv_fs', '16'); _applyFontSize(); out.large = px('#cm .mb.ai p');
+      saveStr('amv_fs', '14'); _applyFontSize(); out.back = px('#cm .mb.ai p'); out.backToken = parseFloat(getComputedStyle(probe).fontSize);
+      probe.remove(); saveStr('amv_fs', '');
+      return out;
     });
-    ok(Math.abs(r.fresh - 16) < 0.05, 'nothing chosen: the 14px step reads at 16px', r.fresh);
-    ok(Math.abs(r.chosen - 14) < 0.05, 'a size somebody chose (14) is kept, and going back to it takes effect at once', r.chosen);
+    ok(Math.abs(r.answer - 16) < 0.05 && Math.abs(r.item - 16) < 0.05 && Math.abs(r.mine - 16) < 0.05, 'an answer, its lists and your own message are 16px with nothing chosen', r);
+    ok(Math.abs(r.token - 14) < 0.05, 'while the interface’s own 14px step is unchanged', r.token);
+    ok(r.large > r.answer + 1 && Math.abs(r.back - 16) < 0.05 && Math.abs(r.backToken - 14) < 0.05, 'a larger size chosen in Appearance scales it, and going back to Default takes effect at once', r);
   }
 
   section('And the browser setting now reaches the text');

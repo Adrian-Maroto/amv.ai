@@ -64,6 +64,8 @@
          charge.refunded                          money went back
          refund.created                           the same, newer event shape
          charge.dispute.created                   a chargeback was opened
+         charge.dispute.closed                    how it ended: won brings the plan
+                                                  back if Stripe still bills it
    PayPal (optional):
      wrangler secret put PAYPAL_CLIENT_ID / PAYPAL_SECRET / PAYPAL_WEBHOOK_ID
      [vars] PAYPAL_MODE = "live"  (or "sandbox")

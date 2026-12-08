@@ -415,6 +415,7 @@ moving in a direction somebody has to know about:
 | `charge.refunded` | Money went back |
 | `refund.created` | The same, newer event shape |
 | `charge.dispute.created` | A chargeback was opened |
+| `charge.dispute.closed` | **How it ended.** Won (or an inquiry closed with no chargeback): the plan comes back if Stripe still bills a live subscription for it. Lost: it stays off. Every outcome is in the audit log |
 
 > **Why the delayed ones matter.** Checkout offers the methods available in the
 > buyer's country, which is what lets somebody in Warsaw or Mexico City actually

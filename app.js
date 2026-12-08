@@ -515,8 +515,6 @@ let _publicConfigFail = '';
    read, and empty forever on a deployment that sells monthly only - which is
    the state every deployment starts in. */
 let _YEARLY_PLANS = [];
-/* Whether this deployment sells the Family plan (its price is set). */
-let _FAMILY_OPEN = false;
 /* Server speech, as /v1/public-config describes it. Both false until it says
    otherwise, so nothing is offered that the server has not confirmed. */
 let _SPEECH = { listen: false, speak: false };
@@ -595,7 +593,6 @@ async function _loadPublicConfigOnce(){
        toggle that should not have been there, and offering a cheaper-looking
        option that cannot be bought is the worst version of that. */
     try{ _YEARLY_PLANS = Array.isArray(d.yearlyPlans) ? d.yearlyPlans.slice(0,8).map(String) : []; }catch(e){}
-    _FAMILY_OPEN = d.familyPlan === true;
     /* Which halves of server speech this deployment has. In memory, like the
        yearly plans: a fact about the server, re-read on every load. */
     try{ _SPEECH = { listen: !!(d.speech && d.speech.listen), speak: !!(d.speech && d.speech.speak) }; }catch(e){}
@@ -31196,6 +31193,15 @@ const SET_MERGED_INTO = {
 };
 /* The pane that actually renders for a requested id. */
 function _setPaneFor(id){ return SET_MERGED_INTO[id] || id; }
+/* FAMILY IS FOR FAMILIES ALREADY ON IT (owner, Build 23 audit B23-33): the
+   plan is closed to new members, so its pane is listed only for an account on
+   the Family plan, in a family, or holding family links on this device -
+   they keep managing it. Opened by name it still opens. */
+function _inFamily(){
+  try{ return loadStr('amv_plan') === 'family' || !!(S.user && S.user.family) || (load('amv_links') || []).length > 0; }catch(e){ return false; }
+}
+const _userSets = () => USER_SET_SECTIONS.filter(s => s.id !== 'family' || _inFamily());
+try{ window._inFamily=_inFamily; }catch(e){}
 /* The half of a merged pane a retired id was asking for, or ''. */
 function _setSectionFor(id){ return SET_MERGED_INTO[id] ? id : ''; }
 try{ window._setPaneFor=_setPaneFor; window._setSectionFor=_setSectionFor;
@@ -31585,7 +31591,7 @@ try{ window.closeSettings=closeSettings; }catch(e){}
    which opens a popup list. Hidden on desktop (the full sidebar shows there). */
 function _curSetSection(){
   const admin=isAdmin()?ADMIN_SET_SECTIONS:[];
-  const all=[...USER_SET_SECTIONS,...admin].filter(s=>s.id);
+  const all=[..._userSets(),...admin].filter(s=>s.id);
   return all.find(s=>s.id===_setPaneFor(S.settingsPane)) || all[0];
 }
 function _settingsPickerBtnHTML(){
@@ -31617,7 +31623,7 @@ function _setPickerSync(){
 function _openSettingsPicker(){
   const r=$('ovr'); if(!r) return;
   const adminExtra=isAdmin()?[{group:'Operator'},...ADMIN_SET_SECTIONS]:[];
-  const sections=[...USER_SET_SECTIONS,...adminExtra];
+  const sections=[..._userSets(),...adminExtra];
   const rows=sections.map(s=>{
     if(s.group!==undefined) return s.group?'<div class="setpick-group">'+escH(T(s.group))+'</div>':'';
     if(s.type==='div') return '';
@@ -31712,7 +31718,7 @@ function renderSettingsView(){
   }
   const vc=_settingsLayer();
   const adminExtra=isAdmin()?[{group:'Operator'},...ADMIN_SET_SECTIONS]:[];
-  const visibleSections=[...USER_SET_SECTIONS,...adminExtra];
+  const visibleSections=[..._userSets(),...adminExtra];
   const q=(S._setSearch||'').toLowerCase().trim();
   const navHtml=visibleSections.map(s=>{
     if(s.group!==undefined){
@@ -32768,12 +32774,13 @@ function _applyZoom(scale){
     root.classList.add('fs-scaled');
   }
 }
-/* LARGER TEXT BY DEFAULT (owner, Build 23 audit B23-16): 16, for guests and
-   for anybody who never chose; a size somebody picked is kept. Applied every
-   time - it returned early at 14, so choosing Default after a larger size
-   left the larger scale on screen until a reload. 14 is the stylesheet's own
-   size, which is what the scale is relative to. */
-function _applyFontSize(){ const px=parseInt(loadStr('amv_fs')||'16',10)||16; _applyZoom(px/14); }
+/* THE TEXT SIZE CHOSEN IN APPEARANCE, scaling the whole interface from the
+   stylesheet's own 14. Applied every time: it returned early at 14, so
+   choosing Default after a larger size left the larger scale on screen until
+   a reload. Reading text is larger by default without any of this (Build 23
+   audit B23-16, LAYER A470): what changes for everyone is what they read,
+   not the size of every control. */
+function _applyFontSize(){ const px=parseInt(loadStr('amv_fs')||'14',10)||14; _applyZoom(px/14); }
 /* THERE WERE THREE LISTS OF KEYBOARD SHORTCUTS AND NO TWO AGREED.
 
    This one was hand-written and wrong in two ways that matter. It said
@@ -40426,7 +40433,7 @@ function _paletteCommands(){
     setNav('set-spending','Settings: Spending','spending','spending limits money budget purchases cap allowance'),
     setNav('set-api','Settings: API keys','api','api key developer integration programmatic token'),
     setNav('set-invite','Settings: Invite','invite','invite referral refer friend share link bonus tokens'),
-    setNav('set-family','Settings: Family','family','family parent child kids spending limits invite'),
+    ...(_inFamily() ? [setNav('set-family','Settings: Family','family','family parent child kids spending limits invite')] : []),
     setNav('set-appearance','Settings: Appearance','appearance','appearance theme accent font motion'),
     setNav('set-skills','Settings: Skills','skills','skills presets instructions'),
     setNav('set-connectors','Settings: Connectors','integrations','connectors integrations connect apps gmail drive github'),

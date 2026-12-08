@@ -29,11 +29,10 @@ function _famChildRow(m){
   '</div>';
 }
 
-/* The way to pay for the people in your family, where it can be bought. */
-function _famPlanOffer(){
-  return '<p class="fam-p fam-quiet">'+escH(T('To pay for them as well, the Family plan covers up to six people for $30 a month.'))+
-    ' <button type="button" class="btn bs" data-stab="plans">'+escH(T('See the Family plan'))+'</button></p>';
-}
+/* The Family plan is closed to new members (owner, Build 23 audit B23-33),
+   so a parent who is not on it is no longer offered it here. Spending limits,
+   invitations and everything a family already has stay. */
+function _famPlanOffer(){ return ''; }
 
 function _famParentHTML(st){
   const p = st && st.parentOf;

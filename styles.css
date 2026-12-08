@@ -18665,3 +18665,11 @@ body:not(.light) .ob{background:var(--s1)!important}
 .tlog li{display:flex;justify-content:space-between;gap:var(--sp-3);padding:3px 0;color:var(--tx)}
 .tlog-ok{color:var(--grn-txt,var(--grn))}.tlog-bad{color:var(--red-txt,var(--red))}.tlog-off{color:var(--mu)}
 
+/* LAYER A470 - larger reading text by default (owner, Build 23 audit
+   B23-16). What people read - answers, their own messages, the headings and
+   lists inside them, which size from it - is 1rem (16px, and the browser's own
+   text setting reaches it) instead of 14px, scaling
+   with the size chosen in Appearance; the controls around it keep the sizes
+   the owner settled, so nothing wraps or moves on a phone. */
+.mb{font-size:calc(1rem * var(--fs-s, 1))!important}
+

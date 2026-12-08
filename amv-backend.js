@@ -16445,6 +16445,7 @@ async function stripeSubscribe(request, env){
 
   const body = await request.json().catch(() => ({}));
   const plan = String(body.plan || '').toLowerCase();
+  { const closed = _familyClosed(user, plan); if(closed) return closed; }
   const pm = String(body.payment_method || '');
   /* The same question the hosted checkout asks, answered by the same function -
      see _planUnsellable. This route used to carry its own copy of the wording,
@@ -31936,6 +31937,8 @@ async function verifyToken(token, secret, env = null, expectedTyp = 'access') {
          charge.refunded                          money went back
          refund.created                           the same, newer event shape
          charge.dispute.created                   a chargeback was opened
+         charge.dispute.closed                    how it ended: won brings the plan
+                                                  back if Stripe still bills it
    PayPal (optional):
      wrangler secret put PAYPAL_CLIENT_ID / PAYPAL_SECRET / PAYPAL_WEBHOOK_ID
      [vars] PAYPAL_MODE = "live"  (or "sandbox")
@@ -32503,6 +32506,16 @@ const SELLABLE_PLANS = new Set(['pro', 'family', 'elite', 'ultra', 'team']);
 const PLAN_PRICE_ENV = { pro: 'STRIPE_PRICE_PRO', elite: 'STRIPE_PRICE_ELITE',
                          ultra: 'STRIPE_PRICE_ULTRA', team: 'STRIPE_PRICE_TEAM_SEAT',
                          family: 'STRIPE_PRICE_FAMILY' };
+/* FAMILY IS CLOSED TO NEW MEMBERS (owner's decision, Build 23 audit B23-33).
+   Nobody new can buy it; an account already on Family can still renew and
+   change its card, and keeps everything it was promised, until an explicit
+   migration says otherwise. 410: the plan existed and is gone, which is not
+   the customer's mistake and not a deployment that is unfinished. */
+function _familyClosed(user, plan) {
+  if (String(plan || '').toLowerCase() !== 'family' || (user && user.plan === 'family')) return null;
+  return json({ error: 'The Family plan is no longer open to new members. Families already on it keep it. Nothing has been charged.',
+                code: 'plan_retired' }, 410);
+}
 function _planUnsellable(plan, cycle) {
   const p = String(plan || '').toLowerCase();
   /* Yearly is optional and monthly is not, so a missing yearly price is its own
@@ -33937,6 +33950,7 @@ async function stripeCheckout(request, env) {
 
   const body = await request.json().catch(() => ({}));
   const plan = body.plan;
+  { const closed = _familyClosed(user, plan); if (closed) return closed; }
   /* Anything that is not the word "year" is a month. A cycle arriving from a
      browser decides only WHICH configured price is used, never an amount, so
      the worst a bad value can do is sell the monthly plan. */
