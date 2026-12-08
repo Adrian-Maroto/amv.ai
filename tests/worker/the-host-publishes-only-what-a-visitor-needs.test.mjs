@@ -93,6 +93,21 @@ for (const f of packsBuilt) {
      `${DIR}/${I18N_DIR}/${f} is byte-identical to the built pack`);
 }
 
+/* KaTeX (katex/): the pinned package's script, stylesheet and woff2 fonts,
+   byte-identical, and nothing else - it is code a visitor's browser runs. */
+section('The maths renderer is the pinned package, unchanged');
+{
+  /* The same set build.mjs derives (importing build.mjs would run a build). */
+  const kd = R('node_modules', 'katex', 'dist');
+  const KATEX_FILES = existsSync(kd) ? ['katex.min.js', 'katex.min.css'].concat(readdirSync(join(kd, 'fonts')).filter(f => f.endsWith('.woff2')).sort().map(f => 'fonts/' + f)) : [];
+  const walk = (d, pre = '') => readdirSync(d).flatMap(f => statSync(join(d, f)).isDirectory() ? walk(join(d, f), pre + f + '/') : [pre + f]);
+  const pub = existsSync(R(DIR, 'katex')) ? walk(R(DIR, 'katex')).sort() : [];
+  ok(KATEX_FILES.length > 3 && JSON.stringify(pub) === JSON.stringify(KATEX_FILES.slice().sort()), `${DIR}/katex holds exactly KaTeX's script, stylesheet and fonts`, { want: KATEX_FILES.length, have: pub.length });
+  ok(KATEX_FILES.every(f => existsSync(R(DIR, 'katex', f)) && readFileSync(R(DIR, 'katex', f)).equals(readFileSync(R('node_modules', 'katex', 'dist', f)))), 'each byte-identical to the installed package');
+  const pinned = JSON.parse(readFileSync(R('package.json'), 'utf8')).devDependencies.katex;
+  ok(/^\d+\.\d+\.\d+$/.test(pinned || ''), 'and the package is pinned to one exact version', pinned);
+}
+
 /* The country catalogue: one file per country, exactly the ones built. */
 const ccBuilt = existsSync(R('data', 'countries')) ? readdirSync(R('data', 'countries')).filter(f => /^[A-Z]{2}\.json$/.test(f)).sort() : [];
 const ccPub = existsSync(R(DIR, 'countries')) ? readdirSync(R(DIR, 'countries')).sort() : [];
@@ -144,7 +159,7 @@ ok(!!kept[0] && readFileSync(R(DIR, 'index.html'), 'utf8').includes('src="/' + k
 ok(!existsSync(R(DIR, 'app-files.json')), 'the list itself is not published');
 
 section('Nothing else is in it');
-const extra = present.filter(n => !PUBLISH.includes(n) && n !== I18N_DIR && n !== 'countries' && n !== 'global-reach' && n !== 'service-find' && n !== '.well-known' && !codeFiles.includes(n));
+const extra = present.filter(n => !PUBLISH.includes(n) && n !== I18N_DIR && n !== 'countries' && n !== 'global-reach' && n !== 'service-find' && n !== 'katex' && n !== '.well-known' && !codeFiles.includes(n));
 ok(extra.length === 0,
    `${DIR}/ holds only what a visitor needs`, extra);
 /* .well-known holds the two files that belong there and nothing else: the

@@ -1761,7 +1761,14 @@ step('Page weight is under control', () => {
      notifications and Crew rows. Each is behaviour, not decoration; the
      larger screens (Handoff, Crew history, notifications) stayed in their
      own fetched files. */
-  const CEILING = 616 * 1024;   // gzipped, which is what actually crosses the network
+  /* 616 -> 618, 2026-12-08, UP: the owner's "small things the leading
+     assistants do" round - AMV's mark drawn at work beside the status line,
+     the busy dot on the tab's icon, recent chats grouped by when, and the
+     loader that fetches the maths renderer only when a formula appears
+     (KaTeX itself, ~300KB, is NOT in the page: public/katex). Each runs on
+     every chat. The plan page that grew into a full checkout went to
+     settings-panes.js instead, which is why this is 2KB and not 3. */
+  const CEILING = 618 * 1024;   // gzipped, which is what actually crosses the network
   if (wire > CEILING)
     throw new Error(`index.html and its code file are ${KB(wire)} gzipped (${KB(buf.length)} raw) - over the ${KB(CEILING)} ceiling. `
       + 'Trim it, or raise the ceiling deliberately and say why.');

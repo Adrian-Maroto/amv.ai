@@ -8276,6 +8276,7 @@ const SYS = [
   "- LISTS for things that really are lists: steps done in order (numbered), several parallel options or items (bullets), or a checklist. Each item is a complete thought - never a run of two-word fragments. One level of nesting at most. Do not turn an explanation into bullets.",
   "- BOLD sparingly: the bottom line, a key term the first time it matters, or a warning - a few times in an answer at most, a phrase rather than a whole sentence. A list item may start with a short bold label followed by its explanation.",
   "- HIGHLIGHT with ==text== only when the person asks for something to be highlighted or marked (\"highlight the conclusion\") - exactly the passage they named, once. Never as decoration, and never in place of bold.",
+  "- MATHS: write a formula as \\( ... \\) inside a sentence and as $$ ... $$ on its own line (LaTeX inside). Never a single $ around maths - a single $ is money.",
   "- TABLES when comparing several things across the same attributes (three or more rows, or two or more attributes). Keep cells short.",
   "- CODE, commands, file names and exact values in `code`; programs in fenced blocks with the language named.",
   "- SPELLING AND GRAMMAR must be flawless: correct spelling, capitalization, punctuation and agreement in every sentence, in the language the person wrote in (and their regional spelling when it is clear). Names, titles, products and places are spelled exactly. Proofread before sending.",
@@ -9362,6 +9363,17 @@ function md(text) {  if(!text) return '';
   });
   /* Inline code too, before bold and italic can reach inside it. */
   t = t.replace(/`([^`\n]+)`/g, (_, c) => _hold('<code>'+c+'</code>', false));
+  /* MATHS, DRAWN AS MATHS (Dec 8; the leading assistants render formulas).
+     A formula is \( ... \) in a sentence, \[ ... \] or $$ ... $$ on its own -
+     never a single $, which is money ("$600 and $350"). Each is set aside here,
+     before bold and italic can turn a*b*c into italics, as its own text in a
+     span; _mathRender draws it with KaTeX once the answer is on screen, and if
+     KaTeX cannot load the formula is still there, as written. */
+  t = t.replace(/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)/g, (m, a, b, c) => {
+    const disp = a != null || b != null, tex = a != null ? a : (b != null ? b : c);
+    if(!tex.trim() || tex.length > 4000) return m;
+    return _hold('<span class="mtx'+(disp?' mtx-d':'')+'" data-tex="'+tex.replace(/"/g,'&quot;')+'">'+m+'</span>', false);
+  });
 
 
   // Tables
@@ -12754,6 +12766,34 @@ function renderChatMsgs() {
   cm.scrollTop=cm.scrollHeight;
   try{ _syncSendButton(); }catch(e){}
   try{ _chatQRender(); }catch(e){}
+  _mathRender(cm);
+}
+/* KaTeX, fetched only when an answer holds a formula (public/katex, copied
+   from the pinned package by build.mjs): about 300KB that nobody else pays
+   for. trust:false keeps \href, \url and HTML out of a formula, and maxExpand
+   bounds a macro that would expand forever - the formula is model output. A
+   formula KaTeX cannot parse is shown as written, in the error colour. */
+let _katexP = null;
+function _katexLoad(){
+  if(window.katex) return Promise.resolve(true);
+  if(_katexP) return _katexP;
+  try{ if(!document.getElementById('katex-css')){ const l=document.createElement('link'); l.id='katex-css'; l.rel='stylesheet'; l.href='katex/katex.min.css'; document.head.appendChild(l); } }catch(e){}
+  _katexP = _lazyLoad('katex/katex.min.js', () => !!window.katex).then(ok => { if(!ok) _katexP = null; return ok; });
+  return _katexP;
+}
+function _mathRender(root){
+  const els = root ? [...root.querySelectorAll('.mtx:not([data-done])')] : [];
+  if(!els.length) return;
+  _katexLoad().then(ok => {
+    if(!ok) return;
+    for(const el of els){
+      if(!el.isConnected || el.dataset.done) continue;
+      try{
+        window.katex.render(el.getAttribute('data-tex') || '', el, { displayMode: el.classList.contains('mtx-d'), throwOnError: false, output: 'htmlAndMathml', trust: false, strict: 'ignore', maxExpand: 1000, maxSize: 20 });
+        el.dataset.done = '1';
+      }catch(e){ console.warn('[AMV] a formula could not be drawn; it stays as written', e); }
+    }
+  });
 }
 
 

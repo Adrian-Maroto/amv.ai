@@ -26,6 +26,7 @@
     "postgres": "3.4.9"
   },
   "devDependencies": {
+    "katex": "0.19.1",
     "playwright": "^1.65.2",
     "terser": "^5.51.4",
     "wrangler": "^4.171.0"

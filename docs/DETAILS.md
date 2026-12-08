@@ -12,7 +12,7 @@ Each row is one detail a person meets in the leading assistants’ apps (web, ph
 - **Not here** - belongs to another screen (usually the payment processor’s), with the reason.
 - **Owner** - needs something only the owner can supply.
 
-Counts: In AMV (found in code) 248, In AMV (seen) 15, To check 15, Built Dec 8 9, To build 6, Partly 3, Not here 2, Owner 2 (total 300).
+Counts: In AMV (found in code) 248, In AMV (seen) 15, To check 15, Built Dec 8 10, To build 5, Partly 3, Not here 2, Owner 2 (total 300).
 
 Keep it current: when a row changes, change it here in the same commit.
 
@@ -100,7 +100,7 @@ Keep it current: when a row changes, change it here in the same commit.
 | 67 | Code blocks with language label and copy button | In AMV (seen) | language label and Copy, checked by eye Dec 8 |
 | 68 | Syntax highlighting | In AMV (found in code) |  |
 | 69 | Tables you can copy or download as CSV | In AMV (seen) | Open as table and Copy on every table, checked by eye Dec 8 |
-| 70 | Math rendered (KaTeX-like) | To build | a formula shows as raw text ($A = P(1 + r)^n$), checked by eye Dec 8 |
+| 70 | Math rendered (KaTeX-like) | Built Dec 8 | KaTeX served from public/katex, fetched only when a formula appears; a-formula-is-drawn-as-maths |
 | 71 | Scroll-to-bottom arrow when you scroll up | To check |  |
 | 72 | Auto-scroll pauses when you scroll up | To check |  |
 | 73 | 'Continue' when an answer is cut off | In AMV (found in code) |  |

@@ -120,7 +120,7 @@ export async function serveApp(opts = {}) {
      the app is a single page and every route inside it is index.html. */
   const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript',
                   '.css': 'text/css', '.json': 'application/json', '.png': 'image/png',
-                  '.svg': 'image/svg+xml', '.ico': 'image/x-icon',
+                  '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.woff2': 'font/woff2',
                   '.webmanifest': 'application/manifest+json' };
   const server = createServer((req, res) => {
     const rel = decodeURIComponent((req.url || '/').split('?')[0]).replace(/^\/+/, '');
@@ -130,8 +130,8 @@ export async function serveApp(opts = {}) {
          public/ only (build.mjs), as the host serves them. global-reach/ used
          to fall through to the page here, so no e2e suite ever saw a
          country's Crew services in Integrations. The search index
-         (service-find/) is published there too. */
-      const abs = /^(countries|global-reach|service-find)\//.test(rel) ? join(dirname(APP), 'public', rel) : join(dirname(APP), rel);
+         (service-find/) is published there too, and so is KaTeX (katex/). */
+      const abs = /^(countries|global-reach|service-find|katex)\//.test(rel) ? join(dirname(APP), 'public', rel) : join(dirname(APP), rel);
       if (existsSync(abs)) {
         res.writeHead(200, { 'Content-Type': TYPES[ext] });
         res.end(readFileSync(abs));

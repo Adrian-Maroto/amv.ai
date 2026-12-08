@@ -49,7 +49,9 @@ const CEILING = {
   /* 393 (Dec 7, Build 21 AMV21-14): UP one - the notice after a password
      reset that other devices may still be signed in. Fixed T() sentences
      through escH, nothing from a person. */
-  'innerHTML assignments': [/\.innerHTML\s*\+?=(?!=)/g, 393],
+  /* 392 (Dec 8): DOWN one - the plan page (renderUpgradeView, vc.innerHTML)
+     moved to settings-panes.js; the same write is counted there now. */
+  'innerHTML assignments': [/\.innerHTML\s*\+?=(?!=)/g, 392],
   'insertAdjacentHTML calls': [/insertAdjacentHTML\s*\(/g, 11],
   'outerHTML assignments': [/\.outerHTML\s*=(?!=)/g, 7],
   'document.write (the checkout window’s own placeholder)': [/document\.write(ln)?\s*\(/g, 1],
@@ -88,7 +90,10 @@ section('The files fetched on demand are held to the same account');
   const all = files.map(f => readFileSync(join(dir, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')).join('\n');
   const n = (re) => (all.match(re) || []).length;
   ok(files.length >= 25, 'there are files to read - an empty folder would pass everything below', files.length);
-  const LAZY = { 'innerHTML assignments': [CEILING['innerHTML assignments'][0], 254], 'insertAdjacentHTML calls': [CEILING['insertAdjacentHTML calls'][0], 3], 'outerHTML assignments': [CEILING['outerHTML assignments'][0], 3] };
+  const LAZY = { 'innerHTML assignments': [CEILING['innerHTML assignments'][0], 255], 'insertAdjacentHTML calls': [CEILING['insertAdjacentHTML calls'][0], 3], 'outerHTML assignments': [CEILING['outerHTML assignments'][0], 3] };
+  /* innerHTML 255 (Dec 8): up one, the page's own one moved here - the plan
+     page (renderUpgradeView) is drawn by settings-panes.js now. Its text is
+     T() sentences and plan data through escH, as it was in the page. */
   /* innerHTML 254 (Dec 7, Build 21): up ten. A country file that could not
      load or does not exist says which, on Tasks and Integrations (four, plus
      one moved: AMV21-20/21) and spending.js's "could not load" line (one,

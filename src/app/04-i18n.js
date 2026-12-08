@@ -174,6 +174,7 @@ const SYS = [
   "- LISTS for things that really are lists: steps done in order (numbered), several parallel options or items (bullets), or a checklist. Each item is a complete thought - never a run of two-word fragments. One level of nesting at most. Do not turn an explanation into bullets.",
   "- BOLD sparingly: the bottom line, a key term the first time it matters, or a warning - a few times in an answer at most, a phrase rather than a whole sentence. A list item may start with a short bold label followed by its explanation.",
   "- HIGHLIGHT with ==text== only when the person asks for something to be highlighted or marked (\"highlight the conclusion\") - exactly the passage they named, once. Never as decoration, and never in place of bold.",
+  "- MATHS: write a formula as \\( ... \\) inside a sentence and as $$ ... $$ on its own line (LaTeX inside). Never a single $ around maths - a single $ is money.",
   "- TABLES when comparing several things across the same attributes (three or more rows, or two or more attributes). Keep cells short.",
   "- CODE, commands, file names and exact values in `code`; programs in fenced blocks with the language named.",
   "- SPELLING AND GRAMMAR must be flawless: correct spelling, capitalization, punctuation and agreement in every sentence, in the language the person wrote in (and their regional spelling when it is clear). Names, titles, products and places are spelled exactly. Proofread before sending.",
