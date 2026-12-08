@@ -12,7 +12,7 @@ Each row is one detail a person meets in the leading assistants’ apps (web, ph
 - **Not here** - belongs to another screen (usually the payment processor’s), with the reason.
 - **Owner** - needs something only the owner can supply.
 
-Counts: Search match only, not checked 252, Built Dec 8 21, In AMV (seen) 17, Owner 3, Not here 3, Partly 3, To build 1 (total 300).
+Counts: Search match only, not checked 252, Built Dec 8 22, In AMV (seen) 17, Owner 3, Not here 3, Partly 3, To build 0 (total 300).
 
 Keep it current: when a row changes, change it here in the same commit.
 
@@ -433,7 +433,7 @@ Keep it current: when a row changes, change it here in the same commit.
 | # | Detail | AMV | Where / why |
 |---|---|---|---|
 | 292 | Limit on images per message stated when exceeded | Search match only, not checked |  |
-| 293 | Upload progress per file | To build |  |
+| 293 | Upload progress per file | Built Dec 8 | files are read on the device, so each shows Reading…, then Attached or Not attached (`_attReading`); each-file-says-it-is-being-read |
 | 294 | Unsupported file type explained | Search match only, not checked |  |
 | 295 | Large file size limit stated | Search match only, not checked |  |
 | 296 | Remove an attachment before sending | Search match only, not checked |  |

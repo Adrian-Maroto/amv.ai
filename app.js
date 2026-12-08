@@ -13269,11 +13269,12 @@ function handleFiles(files){
   const list = Array.from(files);
   if(list.every(_isPhotoFile) && (list.length > 1 || _photosOn().length)){ _attachPhotos(list); return; }
   if(files.length===1){ handleFile(files[0]); return; }
+  const mark=_attReading(list.map(f=>f.name));
   /* Several at once. Text and Office files are read and combined into one
      attachment. A message carries one picture or one PDF, so those are not
      folded in as "[binary]" - which is what used to happen, silently - and
      anything left out is named. */
-  Promise.all(Array.from(files).map(f=>amvReadFile(f))).then(results=>{
+  Promise.all(Array.from(files).map((f,i)=>amvReadFile(f).then(r=>{ mark(i, r && r.kind!=='refused'); return r; }))).then(results=>{
     const refused=results.filter(r=>r.kind==='refused');
     const texts=results.filter(r=>r.kind==='text');
     const media=results.filter(r=>r.kind==='img'||r.kind==='pdf');
@@ -13287,17 +13288,37 @@ function handleFiles(files){
       S.att=media[0];
       media.slice(1).forEach(r=>left.push(r.name));
     }
-    if(texts.length||media.length) showAttChip();
+    if(texts.length||media.length) showAttChip(); else mark(-1);
     refused.forEach((r,i)=>setTimeout(()=>toast(r.reason,'error',9000), i*400));
     if(left.length) toast(T('A message carries one picture or PDF at a time, so these were not attached:')+' '+left.join(', '),'error',9000);
   });
 }
 function handleFile(file){
   if(!file) return;
+  const mark=_attReading([file.name]);
   amvReadFile(file).then(att=>{
-    if(att.kind==='refused'){ toast(att.reason,'error',9000); return; }
+    if(att.kind==='refused'){ mark(-1); toast(att.reason,'error',9000); return; }
     S.att=att; showAttChip();
   });
+}
+/* WHAT IS BEING READ, FILE BY FILE (Dec 8, DETAILS 293). A file is read on
+   this device - nothing is uploaded until the message is sent - so the
+   honest progress is per file: Reading… the moment it is chosen, then
+   whether it was attached, and the attachment itself once all are done. A
+   large deck or workbook took seconds with nothing on screen. mark(i, ok)
+   says one file has finished; mark(-1) clears the bar when nothing came of it. */
+function _attReading(names){
+  const ab2=$('ab2'), ac=$('ac');
+  if(!ab2||!ac) return ()=>{};
+  ab2.style.display='flex';
+  const ul=document.createElement('ul'); ul.className='att-rd'; ul.setAttribute('aria-live','polite');
+  const st=names.map(n=>{ const li=document.createElement('li'), a=document.createElement('span'), b=document.createElement('span');
+    a.className='att-rd-n'; a.textContent=n; b.className='att-rd-s'; b.textContent=T('Reading…'); li.append(a,b); ul.append(li); return b; });
+  ac.replaceChildren(ul);
+  return (i, ok)=>{
+    if(i<0){ if(!S.att){ ab2.style.display='none'; ac.replaceChildren(); } return; }
+    if(st[i]){ st[i].textContent=ok?T('Attached'):T('Not attached'); st[i].classList.add(ok?'ok':'no'); }
+  };
 }
 /* Is this attachment something the spreadsheet editor can open? Extension and
    MIME both, because a CSV exported by a spreadsheet app often arrives as

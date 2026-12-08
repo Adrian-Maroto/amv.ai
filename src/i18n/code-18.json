@@ -16794,5 +16794,43 @@
   "it": "Hai già questo piano. Per cambiare la frequenza di fatturazione o annullare, usa Gestisci fatturazione: mostra ogni modifica e il suo prezzo prima di qualsiasi addebito.",
   "ko": "이미 이 요금제를 사용 중입니다. 청구 주기를 바꾸거나 해지하려면 결제 관리를 이용하세요. 청구 전에 변경 사항과 가격을 보여 줍니다.",
   "ta": "நீங்கள் ஏற்கனவே இந்தத் திட்டத்தில் உள்ளீர்கள். கட்டணச் சுழற்சியை மாற்ற அல்லது ரத்து செய்ய, கட்டண நிர்வாகத்தைப் பயன்படுத்தவும் - எதுவும் வசூலிக்கும் முன் மாற்றத்தையும் அதன் விலையையும் காட்டும்."
+ },
+ "Attached": {
+  "es": "Adjunto",
+  "zh": "已附加",
+  "hi": "संलग्न",
+  "ar": "مُرفق",
+  "pt": "Anexado",
+  "fr": "Joint",
+  "de": "Angehängt",
+  "ja": "添付済み",
+  "ru": "Прикреплено",
+  "id": "Terlampir",
+  "bn": "সংযুক্ত",
+  "ur": "منسلک",
+  "tr": "Eklendi",
+  "vi": "Đã đính kèm",
+  "it": "Allegato",
+  "ko": "첨부됨",
+  "ta": "இணைக்கப்பட்டது"
+ },
+ "Not attached": {
+  "es": "No adjunto",
+  "zh": "未附加",
+  "hi": "संलग्न नहीं",
+  "ar": "غير مُرفق",
+  "pt": "Não anexado",
+  "fr": "Non joint",
+  "de": "Nicht angehängt",
+  "ja": "添付されていません",
+  "ru": "Не прикреплено",
+  "id": "Tidak terlampir",
+  "bn": "সংযুক্ত নয়",
+  "ur": "منسلک نہیں",
+  "tr": "Eklenmedi",
+  "vi": "Chưa đính kèm",
+  "it": "Non allegato",
+  "ko": "첨부 안 됨",
+  "ta": "இணைக்கப்படவில்லை"
  }
 }
