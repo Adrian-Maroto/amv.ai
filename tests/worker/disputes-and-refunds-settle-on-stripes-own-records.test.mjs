@@ -189,6 +189,31 @@ for (const order of [['active', 'canceled'], ['canceled', 'active']]) {
   ok(await plan(env) === 'elite', order.join(' then ') + ': Stripe says the subscription is active on Elite, so Elite', await plan(env));
 }
 
+/* A cancellation in the same second as a payment needs no settling: a
+   deleted subscription can never be paid again, so it wins in either order -
+   and it does not wait on Stripe, which is down here. Taking a plan away must
+   never depend on the network (the revenue loop on the real runtime found a
+   cancellation refused with 500 because the read could not reach Stripe). */
+section('A same-second cancellation ends the plan in either order, with Stripe unreachable');
+for (const first of ['paid', 'deleted']) {
+  const env = await subscriber();
+  const at = now() + 5;
+  const sub = { id: 'sub_1', object: 'subscription', status: 'active', customer: 'cus_1', items: { data: [{ price: { id: 'price_elite' } }] } };
+  DOWN = true;
+  const paid = () => sendAt(env, 'customer.subscription.updated', sub, at);
+  const deleted = () => sendAt(env, 'customer.subscription.deleted', Object.assign({}, sub, { status: 'canceled' }), at);
+  const r1 = await (first === 'paid' ? paid() : deleted());
+  const r2 = await (first === 'paid' ? deleted() : paid());
+  DOWN = false;
+  const codes = [r1, r2];
+  if (first === 'paid') ok(codes[1] === 200, 'paid then deleted: the cancellation is accepted without reading Stripe', codes);
+  /* Deleted first, a payment claiming the same second is a grant that needs
+     Stripe's word; Stripe is down, so it is handed back to be delivered again
+     - nothing is granted on a subscription that was just deleted. */
+  else ok(codes[0] === 200 && codes[1] === 500, 'deleted then paid: the grant waits for Stripe rather than undoing the cancellation', codes);
+  ok(await plan(env) === 'free', first + ' first: the account ends on free', await plan(env));
+}
+
 console.log = realLog;
 if (report('disputes-and-refunds-settle-on-stripes-own-records') > 0) process.exitCode = 1;
 done();

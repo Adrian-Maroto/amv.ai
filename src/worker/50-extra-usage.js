@@ -425,7 +425,7 @@ async function stripeWebhook(request, env, ctx) {
     } else if (type === 'customer.subscription.deleted') {
       // cancellation/expiry - downgrade to free
       const email = await _emailFromCustomer(env, obj.customer);
-      if (email) await setEntitlement(env, email, 'free', { source: 'stripe', canceled: true, eventAt: evtAt, sub: obj.id || '' });
+      if (email) await setEntitlement(env, email, 'free', { source: 'stripe', canceled: true, deleted: true, eventAt: evtAt, sub: obj.id || '' });
     } else if (type === 'charge.dispute.created') {
       /* CHARGEBACK - the customer told their bank to reverse the payment. This
          is the DoorDash method: they keep the compute they already used and get

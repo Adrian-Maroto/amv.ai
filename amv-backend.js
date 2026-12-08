@@ -33378,8 +33378,14 @@ async function setEntitlement(env, email, plan, extra = {}) {
      applied and says a different plan, the subscription is read from Stripe
      and its present state is what is applied - every order ends the same.
      Read before the record is locked, so no lock is held across a network
-     call; unreachable, it throws and the webhook asks Stripe to deliver again. */
-  if (String(extra.source || '') === 'stripe' && extra.sub && +extra.eventAt && env.STRIPE_SECRET_KEY) {
+     call; unreachable, it throws and the webhook asks Stripe to deliver again.
+     A DELETION IS NOT A TIE TO SETTLE: a deleted subscription can never be
+     paid again, so customer.subscription.deleted is final in either order and
+     needs no read (an update that merely says "canceled" is still settled by
+     Stripe, so the order cannot decide it) -
+     taking a plan away never waits on Stripe being reachable. Whether that
+     subscription is the one that owns the plan is decided below, as always. */
+  if (String(extra.source || '') === 'stripe' && extra.sub && +extra.eventAt && env.STRIPE_SECRET_KEY && !extra.deleted) {
     const cur = await DB.get(env, 'ent', em);
     if (cur && cur.lastEventSrc === 'stripe' && +cur.lastEventAt === +extra.eventAt && cur.plan !== plan) {
       const truth = await _stripeSubTruth(env, String(extra.sub));
@@ -35370,7 +35376,7 @@ async function stripeWebhook(request, env, ctx) {
     } else if (type === 'customer.subscription.deleted') {
       // cancellation/expiry - downgrade to free
       const email = await _emailFromCustomer(env, obj.customer);
-      if (email) await setEntitlement(env, email, 'free', { source: 'stripe', canceled: true, eventAt: evtAt, sub: obj.id || '' });
+      if (email) await setEntitlement(env, email, 'free', { source: 'stripe', canceled: true, deleted: true, eventAt: evtAt, sub: obj.id || '' });
     } else if (type === 'charge.dispute.created') {
       /* CHARGEBACK - the customer told their bank to reverse the payment. This
          is the DoorDash method: they keep the compute they already used and get
