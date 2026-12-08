@@ -9238,22 +9238,29 @@ function _mdAttr(s){ return String(s==null?'':s).replace(/"/g,'&quot;').replace(
    Images AMV holds itself (data:, blob:) never match this rule and draw as
    before. */
 const _MD_IMG_OK = new Set();
+/* The address behind each "Show image" button, kept here rather than read
+   back from the page: a value read from the DOM is text somebody could have
+   changed, and it is about to become a request. */
+const _MD_IMG_SRC = new Map();
 function _mdRemoteImg(url, alt){
   const real = String(url).replace(/&amp;/g, '&');
   if(_MD_IMG_OK.has(real)) return '<img src="'+_mdAttr(url)+'" alt="'+_mdAttr(alt)+'" class="chat-img" loading="lazy">';
   let host = '';
   try{ host = new URL(real).hostname; }catch(e){ return _mdAttr(alt || 'image'); }
   const id = 'mdimg-' + _rid(8);
+  if(_MD_IMG_SRC.size > 500) _MD_IMG_SRC.clear();
+  _MD_IMG_SRC.set(id, real);
   return '<button type="button" class="md-img-ask" id="'+id+'" data-dact="_mdShowImg" data-darg="'+id+'"'
-       + ' data-src="'+_mdAttr(url)+'" data-alt="'+_mdAttr(alt)+'">'
+       + ' data-alt="'+_mdAttr(alt)+'">'
        + 'Show image from <b>'+_mdAttr(host)+'</b>'+(alt ? ' <span class="md-img-alt">('+alt+')</span>' : '')
        + '</button>';
 }
 function _mdShowImg(id){
   const b = document.getElementById(String(id || ''));
   if(!b) return;
-  const src = b.getAttribute('data-src') || '';
+  const src = _MD_IMG_SRC.get(b.id) || '';
   if(!/^https?:\/\//i.test(src)) return;
+  _MD_IMG_SRC.delete(b.id);
   _MD_IMG_OK.add(src);
   const img = document.createElement('img');
   img.src = src; img.alt = b.getAttribute('data-alt') || ''; img.className = 'chat-img'; img.loading = 'lazy'; img.tabIndex = 0;
