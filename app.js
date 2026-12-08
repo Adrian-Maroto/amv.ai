@@ -9889,6 +9889,16 @@ async function sendMsg(_opts) {
       return;
     }
   }
+  /* DEEP RESEARCH SHOWS ITS PLAN FIRST (Dec 8, DETAILS 143): a typed question
+     to Deep or Exhaustive goes to research-plan.js, which drafts the plan,
+     lets it be changed and sends it back here as _plan ('' for none).
+     Nothing is consumed until then. */
+  if(!_qd && !_given && !_opts._continueTools && _opts._plan == null && txt && !att && /^(deep|max)$/.test(S._researchDepth)){
+    _lazyLoad('research-plan.js', () => window._rplanOpen).then(ok => {
+      if(!ok || !_rplanOpen(txt)) toastAction(T('That could not be loaded. Check your connection and try again.'), T('Research without a plan'), () => sendMsg({ _plan:'' }), 9000);
+    });
+    return;
+  }
   /* Sent, so there is nothing left to recover. Cleared before the box is, so a
      failure between the two cannot leave a draft of a message that already
      went. */
@@ -9987,6 +9997,9 @@ async function sendMsg(_opts) {
       display=(txt?txt+' ':'')+'['+att.name+']';
     }
   }
+  /* The plan the person approved goes with their question, where they can see it. */
+  const _planned = !att && _opts._plan;
+  if(_planned) apiContent = display = txt + '\n\n' + _opts._plan;
 
   if(!_opts._continueTools && typeof apiContent==='string' && _tokScript(apiContent)>LONG_MSG_DIRECT_TOKENS){
     let read=null;
@@ -10016,7 +10029,8 @@ async function sendMsg(_opts) {
   const msgs=_ownMsgs();
   if(!msgs) return;
   if(!_opts._continueTools){
-    msgs.push({r:'u',c:apiContent,d:display});
+    const _um = {r:'u',c:apiContent,d:display}; if(_planned) _um.dtxt = txt;
+    msgs.push(_um);
     /* The turn exists now: what asked for it may say it was sent. */
     if(typeof _opts._onAccept === 'function'){ try{ _opts._onAccept(_ownConv(), msgs.length - 1); }catch(e){} }
   }

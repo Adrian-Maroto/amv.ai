@@ -53,7 +53,12 @@ const req = await page.evaluate(async () => {
   let captured = null;
   window.fetch = async (u, o) => {
     if (String(u).includes('/v1/messages')) {
-      captured = JSON.parse(o.body);
+      const b = JSON.parse(o.body);
+      /* Deep research drafts its plan first (Dec 8); that call is answered
+         with a plan, and the run is the one after Start. */
+      if (/plan a piece of web research/.test(b.system || ''))
+        return new Response(JSON.stringify({ content: [{ type: 'text', text: '{"questions":["Which laws passed this year?"],"sources":["Official journals"]}' }] }), { status: 200, headers: { 'content-type': 'application/json' } });
+      captured = b;
       const sse = 'event: message_start\ndata: {"type":"message_start","message":{"usage":{"input_tokens":10,"output_tokens":0}}}\n\nevent: message_stop\ndata: {"type":"message_stop"}\n\n';
       return { ok: true, status: 200, headers: new Headers({ 'content-type': 'text/event-stream' }), body: new Response(sse).body };
     }
@@ -62,10 +67,16 @@ const req = await page.evaluate(async () => {
   S._researchDepth = 'deep'; S._researchTier = 'deep';
   document.getElementById('mta').value = 'research the state of AI regulation';
   await sendMsg();
+  for (let i = 0; i < 60 && !document.querySelector('[data-rpl-start]'); i++) await new Promise(r => setTimeout(r, 50));
+  const planned = !!document.querySelector('[data-rpl-start]') && !captured;
+  document.querySelector('[data-rpl-start]')?.click();
   await new Promise(r => setTimeout(r, 500));
   const tool = (captured?.tools || []).find(t => t.type === 'web_search_20250305');
-  return { hasTool: !!tool, maxUses: tool ? tool.max_uses : null };
+  const said = JSON.stringify(captured?.messages || []);
+  return { planned, hasTool: !!tool, maxUses: tool ? tool.max_uses : null, withPlan: said.includes('Which laws passed this year?') };
 });
+ok(req.planned, 'deep research shows its plan before anything is searched', req);
+ok(req.withPlan, 'and the run carries the approved plan', req);
 ok(req.hasTool, 'the request includes the web_search tool');
 ok(req.maxUses >= 15, 'deep research raises max_uses well above a normal chat', req.maxUses);
 

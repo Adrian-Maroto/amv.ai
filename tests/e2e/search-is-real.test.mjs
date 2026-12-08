@@ -46,6 +46,10 @@ await page.evaluate(() => {
   };
   window.__stream = null;   // a scripted stream: [[delayMs, event], ...]
   window.fetch = async (url, opts) => {
+    /* Deep and Exhaustive research draft a plan first (Dec 8): answered with
+       one here and not counted as the turn, which starts at Start. */
+    if (opts && opts.body && /plan a piece of web research/.test(opts.body))
+      return new Response(JSON.stringify({ content: [{ type: 'text', text: '{"questions":["What happened first?"],"sources":["Encyclopedias"]}' }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     if (opts && opts.body && String(url).includes('/v1/') && window.__stream) {
       try { window.__sent = JSON.parse(opts.body); } catch (e) { window.__sent = 'unparsed'; }
       const steps = window.__stream; window.__stream = null;
@@ -91,6 +95,10 @@ async function turn(text, setup) {
     ta.value = t;
     return sendMsg();
   }, text);
+  if (setup && /^(deep|max)$/.test(setup.depth || '')) {
+    await page.waitForSelector('[data-rpl-start]', { timeout: 5000 });
+    await page.click('[data-rpl-start]');
+  }
   await page.waitForTimeout(400);
   return page.evaluate(() => window.__sent);
 }
