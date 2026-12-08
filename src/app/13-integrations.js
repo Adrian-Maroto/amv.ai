@@ -593,7 +593,11 @@ function _integrationsCatalogHTML(opts){
           ? '<button class="btn bp" data-int-conn="'+o.id+'"'+(o.preset?' data-int-preset="'+escH(o.preset)+'"':'')+' style="font-size:var(--t-sm)">'+(o.partial?escH(T('Add permission')):'Connect')+'</button>'
           /* The same button as every other Connect: the difference it used to
              show was the Manual badge's, and the badge is gone. */
-          : '<button class="btn '+(o.web?'bs':'bp')+'" data-int-use="'+escH(o.use||'chat')+'" style="font-size:var(--t-sm)">'+escH(o.useLabel||'Open in chat')+'</button>');
+          /* Three different things, three different controls (B23-20): Connect
+             only where there is a sign-in to grant, Ask AMV for a chat about
+             it, Open website for the site itself in a new tab. */
+          : (o.site?'<a class="btn bs" href="https://'+escH(o.site)+'/" target="_blank" rel="noopener noreferrer" style="font-size:var(--t-sm)">'+escH(T('Open website'))+'</a>':'')
+            +'<button class="btn '+(o.web?'bs':'bp')+'" data-int-use="'+escH(o.use||'chat')+'" style="font-size:var(--t-sm)">'+escH(o.useLabel||'Open in chat')+'</button>');
     return '<div class="int-card">'+
       '<div class="int-ic" style="background:'+(o.bg||'var(--s3)')+'">'+o.icon+'</div>'+
       '<div class="int-body">'+
@@ -714,7 +718,7 @@ function _integrationsCatalogHTML(opts){
     const host=(typeof AMV_APP_WEB!=='undefined') && Object.prototype.hasOwnProperty.call(AMV_APP_WEB, a.name) ? AMV_APP_WEB[a.name] : '';
     if(!host) return null;
     return { id:'web', web:true, name:escH(a.name), desc:escH(a.desc||''), auto:false, icon:_appMarkHTML(a.name),
-             use:'web:'+host+'|'+a.name, useLabel:T('Use'), connected:false };
+             use:'web:'+host+'|'+a.name, useLabel:T('Ask AMV'), site:/^[a-z0-9.-]+\.[a-z]{2,}(\/[\w\-.\/]*)?$/i.test(host)?host:'', connected:false };
   };
   /* A row AMV cannot connect yet. It says what the app is and offers the one
      honest action: tell me when. */
@@ -1093,7 +1097,12 @@ function _intUse(use){
 }
 function amvUseSite(name, host){
   const text='Using AMV\u2019s browser, open '+host+' ('+name+'). I will sign in myself if it asks. Then help me [what you want to do there].';
-  setTab('chat');
+  /* A DRAFT IS NEVER WRITTEN OVER (Build 23 audit B23-20). An unsent message -
+     in the box, or kept for the chat that is open - stays with its chat, and
+     this starts in a new one. */
+  const box=$('mta'), had=((box && box.value) || _draftLoad() || '').trim();
+  if(had && had!==text){ if(box && box.value.trim()) _draftSave(box.value); newChat(); }
+  else setTab('chat');
   setTimeout(()=>{ const ta=$('mta'); if(!ta) return;
     ta.value=text; try{ fitChatComposer(ta); }catch(e){} ta.focus();
     const a=text.indexOf('['); if(a>=0) ta.setSelectionRange(a, text.indexOf(']')+1); }, 150);

@@ -16585,5 +16585,24 @@
   "it": "Quell’account",
   "ko": "그 계정",
   "ta": "அந்தக் கணக்கு"
+ },
+ "Open website": {
+  "es": "Abrir el sitio web",
+  "zh": "打开网站",
+  "hi": "वेबसाइट खोलें",
+  "ar": "فتح الموقع",
+  "pt": "Abrir o site",
+  "fr": "Ouvrir le site",
+  "de": "Website öffnen",
+  "ja": "ウェブサイトを開く",
+  "ru": "Открыть сайт",
+  "id": "Buka situs web",
+  "bn": "ওয়েবসাইট খুলুন",
+  "ur": "ویب سائٹ کھولیں",
+  "tr": "Web sitesini aç",
+  "vi": "Mở trang web",
+  "it": "Apri il sito",
+  "ko": "웹사이트 열기",
+  "ta": "இணையதளத்தைத் திற"
  }
 }
