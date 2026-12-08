@@ -53,6 +53,14 @@ const NOT_A_DOOR = {
      one tested loop, and it is still exported for a surface to drive. */
   qDecompose:  'the quality module’s task splitter, same shape: engine, not screen',
   amvOpenFile: 'the file-open bridge the desktop and editor integrations call from outside the page, so by definition nothing inside the bundle references it',
+  /* NOT DOORS, AND SAID PLAINLY (Build 23 audit, Dec 8). Both moved to
+     trip-task.js; until then they counted as reached only because their own
+     Plan again and Back buttons named them. Nothing in AMV opens the trip
+     planner, and the file panel is reached only through the file bridge
+     above, which opens it inside trip-task.js. Deleting a feature is the
+     owner's decision, so they are kept and the question is with the owner. */
+  openTripPlanner: 'the trip planner: no control in AMV opens it; kept pending the owner’s decision on deleting it',
+  openTaskPanel: 'the file task panel: opened only by the external file bridge (amvOpenFile), inside trip-task.js; kept pending the same decision',
   /* THE CONSUME HALF OF A PAIR WHOSE START HALF IS LIVE.
 
      _pkceChallenge mints a verifier and stores a transaction; _pkceConsume

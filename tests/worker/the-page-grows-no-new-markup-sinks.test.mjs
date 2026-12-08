@@ -57,7 +57,10 @@ const CEILING = {
      grid, renderPlansView, now drawn by settings-panes.js). */
   /* 387 (Dec 8): DOWN seven - the widget's chat panel (_renderEmbedView)
      moved to embed.js, its seven writes with it. */
-  'innerHTML assignments': [/\.innerHTML\s*\+?=(?!=)/g, 387],
+  /* 375 (Dec 8, Build 23 audit): DOWN twelve - the trip planner and the file
+     task panel moved to trip-task.js, unchanged, their twelve writes with
+     them; the fetched files' ceiling rises by the same twelve. */
+  'innerHTML assignments': [/\.innerHTML\s*\+?=(?!=)/g, 375],
   'insertAdjacentHTML calls': [/insertAdjacentHTML\s*\(/g, 11],
   'outerHTML assignments': [/\.outerHTML\s*=(?!=)/g, 7],
   'document.write (the checkout window’s own placeholder)': [/document\.write(ln)?\s*\(/g, 1],
@@ -96,7 +99,10 @@ section('The files fetched on demand are held to the same account');
   const all = files.map(f => readFileSync(join(dir, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')).join('\n');
   const n = (re) => (all.match(re) || []).length;
   ok(files.length >= 25, 'there are files to read - an empty folder would pass everything below', files.length);
-  const LAZY = { 'innerHTML assignments': [CEILING['innerHTML assignments'][0], 263], 'insertAdjacentHTML calls': [CEILING['insertAdjacentHTML calls'][0], 3], 'outerHTML assignments': [CEILING['outerHTML assignments'][0], 3] };
+  const LAZY = { 'innerHTML assignments': [CEILING['innerHTML assignments'][0], 275], 'insertAdjacentHTML calls': [CEILING['insertAdjacentHTML calls'][0], 3], 'outerHTML assignments': [CEILING['outerHTML assignments'][0], 3] };
+  /* innerHTML 275 (Dec 8, Build 23 audit): up twelve - the trip planner and
+     the file task panel moved here from the page (trip-task.js), unchanged;
+     the page's ceiling fell by the same twelve. */
   /* innerHTML 263 (Dec 8): up seven - the widget's chat panel moved here
      from the page (embed.js), unchanged. */
   /* innerHTML 256 (Dec 8): up one more - the plans grid (renderPlansView)

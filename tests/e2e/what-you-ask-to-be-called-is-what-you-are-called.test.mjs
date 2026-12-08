@@ -54,7 +54,9 @@ section('And it is in what is actually sent - and a change counts from the next 
     if (!window.__realFetch) window.__realFetch = window.fetch;
     window.fetch = async (url, init) => {
       if (/\/v1\/messages/.test(String(url))) {
-        try { window.__sent = JSON.parse(init.body); } catch (e) {}
+        /* The request that names a new chat (B23-01) is not the turn this
+           suite reads. */
+        try { const b = JSON.parse(init.body); if (!/Name the subject of this conversation/.test(String(b.system || ''))) window.__sent = b; } catch (e) {}
         const enc = new TextEncoder();
         const ev = (d) => 'event: ' + d.type + '\ndata: ' + JSON.stringify(d) + '\n\n';
         const body = [ev({ type: 'message_start', message: { usage: { input_tokens: 1, output_tokens: 1 } } }),

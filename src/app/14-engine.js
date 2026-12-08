@@ -1987,8 +1987,8 @@ window.crewRun=crewRun;
 
 /* THE TRIP PLANNER AND THE FILE TASK PANEL live in trip-task.js, fetched
    when one is opened: nothing on a first visit opens either, and the file
-   bridge (amvOpenFile) is called from outside the page by the desktop and
-   editor integrations. The names stay here so every caller still finds them. */
+   bridge is called from outside the page by the desktop and editor
+   integrations. The names stay here so every caller still finds them. */
 function _ttRun(f){ _lazyLoad('trip-task.js', () => window._tt).then(ok => { if(ok) f(_tt); else toast(T('That could not be loaded. Check your connection and try again.'), 'error'); }); }
 function openTripPlanner(){ _ttRun(t => t.trip()); }
 function openTaskPanel(mode){ _ttRun(t => t.task(mode)); }

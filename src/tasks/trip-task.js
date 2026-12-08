@@ -1,5 +1,5 @@
 /* THE TRIP PLANNER AND THE FILE TASK PANEL, fetched when one is opened
-   (openTripPlanner, openTaskPanel, amvOpenFile in 14-engine.js). Moved out of
+   (the openers that stay in 14-engine.js). Moved out of
    the page unchanged (Build 23, B23-39): no first visit opens either, and the
    page is at its weight ceiling. Everything is inside this function, so no
    name here can replace one of the page's. */
