@@ -64,7 +64,19 @@
 .gui-lazy.cht{box-sizing:border-box;width:640px;max-width:100%}
 .pc-t-solo{margin:0 0 var(--sp-3)}
 .mm-wrap{overflow-x:auto}
-.mm-svg,.fl-svg{min-width:520px}
+.mm-svg,.fl-svg,.gt-svg,.oc-svg{min-width:520px}
+.ga-svg{display:block;width:100%;max-width:320px;margin:0 auto}
+.vn-svg{display:block;width:100%;max-width:560px;margin:0 auto}
+.hm-t{border-collapse:separate;border-spacing:2px;font-size:var(--t-sm);font-variant-numeric:tabular-nums}
+.hm-t th{color:var(--mu);font-weight:500;padding:4px 8px;text-align:center}
+.hm-t th.hm-r{text-align:right;white-space:nowrap}
+.hm-t td{min-width:44px;padding:6px 8px;text-align:center;border-radius:4px;color:var(--tx)}
+.rc-bar{justify-content:flex-start;gap:var(--sp-2);margin-bottom:var(--sp-3)}
+.rc-h{margin:var(--sp-3) 0 var(--sp-2)}
+.rc-ing{margin:0;padding-left:1.2em;line-height:1.7}
+.rc-ing b{font-variant-numeric:tabular-nums}
+.rc-steps{margin:0;padding-left:1.4em;line-height:1.6}
+.rc-steps li{margin-bottom:var(--sp-2)}
 .tl-list{list-style:none;margin:0;padding:0}
 .tl-i{display:grid;grid-template-columns:96px 14px 1fr;gap:var(--sp-3);align-items:start;padding-bottom:var(--sp-4);position:relative}
 .tl-i:not(:last-child)::after{content:"";position:absolute;left:calc(96px + var(--sp-3) + 6px);top:16px;bottom:0;width:2px;background:var(--bd)}
@@ -465,6 +477,110 @@
     draw();
   }
 
+  /* ── Gantt: tasks as bars against dates. ── */
+  function gantt(root, spec){
+    head(root, 'pc-gantt', spec, 'Project plan');
+    const day = 864e5, T0 = Math.min(...spec.tasks.map(t => t.s)), T1 = Math.max(...spec.tasks.map(t => t.e));
+    const LW = 170, W = 600, rowH = 30, H = spec.tasks.length * rowH + 40, span = Math.max(day, T1 - T0);
+    const X = (t) => LW + (W - LW - 16) * ((t - T0) / span);
+    const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'cht-svg gt-svg', role: 'img', 'aria-label': spec.title || tr('Project plan') });
+    const loc = (typeof _lang === 'function' && _lang() !== 'auto') ? _lang() : undefined;
+    const d0 = new Date(T0); d0.setUTCDate(1);
+    for (let d = new Date(d0), k = 0; d.getTime() <= T1 && k < 24; d.setUTCMonth(d.getUTCMonth() + 1), k++) {
+      const x = X(Math.max(T0, d.getTime()));
+      svg.append(sv('line', { x1: x, y1: 18, x2: x, y2: H, stroke: 'rgba(139,146,154,.18)' }));
+      svg.append(sv('text', Object.assign({ x: x + 3, y: 12 }, AX), d.toLocaleDateString(loc, { month: 'short', timeZone: 'UTC' })));
+    }
+    spec.tasks.forEach((t, i) => {
+      const y = 24 + i * rowH;
+      svg.append(sv('text', Object.assign({ x: LW - 8, y: y + 15, 'text-anchor': 'end' }, AX, { fill: '#c9ced4' }), String(t.name).slice(0, 26)));
+      const b = sv('rect', { x: X(t.s), y: y + 4, width: Math.max(4, X(t.e + day) - X(t.s)), height: 16, rx: 4, fill: PAL[i % PAL.length] });
+      b.append(sv('title', {}, t.name + ': ' + new Date(t.s).toISOString().slice(0, 10) + ' - ' + new Date(t.e).toISOString().slice(0, 10)));
+      svg.append(b);
+    });
+    root.append(svg); drawTools(root, svg, spec.title || 'plan', W, H);
+  }
+
+  /* ── Org chart: people top-down. ── */
+  function orgchart(root, spec){
+    head(root, 'pc-org', spec, 'Org chart');
+    const BW = 140, BH = 46, GX = 16, GY = 44;
+    const width = (n) => n.children.length ? Math.max(BW, n.children.reduce((a, c) => a + width(c), 0) + GX * (n.children.length - 1)) : BW;
+    const depth = (n) => 1 + (n.children.length ? Math.max(...n.children.map(depth)) : 0);
+    const W = Math.max(560, width(spec.root) + 20), H = depth(spec.root) * (BH + GY) + 10;
+    const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'cht-svg oc-svg', role: 'img', 'aria-label': spec.title || spec.root.name });
+    const place = (n, x, d) => { n.y = 10 + d * (BH + GY); const w = width(n); n.x = x + w / 2 - BW / 2; let cx = x; n.children.forEach(c => { place(c, cx, d + 1); cx += width(c) + GX; }); };
+    place(spec.root, (W - width(spec.root)) / 2, 0);
+    const draw = (n, d) => {
+      n.children.forEach(c => { svg.append(sv('path', { d: `M${n.x + BW / 2} ${n.y + BH}V${n.y + BH + GY / 2}H${c.x + BW / 2}V${c.y}`, fill: 'none', stroke: '#5a616a', 'stroke-width': 1.2 })); draw(c, d + 1); });
+      svg.append(sv('rect', { x: n.x, y: n.y, width: BW, height: BH, rx: 8, fill: d === 0 ? '#1e2a3f' : '#1f2227', stroke: d === 0 ? '#5784da' : '#3a3f46', 'stroke-width': 1.2 }));
+      svg.append(sv('text', { x: n.x + BW / 2, y: n.y + (n.role ? 19 : 27), 'text-anchor': 'middle', fill: '#e6e8eb', 'font-size': 12, 'font-weight': '600', 'font-family': 'Inter, system-ui, sans-serif' }, String(n.name).slice(0, 20)));
+      if (n.role) svg.append(sv('text', Object.assign({ x: n.x + BW / 2, y: n.y + 35, 'text-anchor': 'middle' }, AX), String(n.role).slice(0, 22)));
+    };
+    draw(spec.root, 0);
+    const w = el('div', 'mm-wrap'); w.append(svg); root.append(w); drawTools(root, svg, spec.title || 'org chart', W, H);
+  }
+
+  /* ── Venn: two or three sets, each region's items written in it. ── */
+  function venn(root, spec){
+    head(root, 'pc-venn', spec, 'Venn diagram');
+    const three = spec.sets.length === 3, W = 560, H = three ? 360 : 280, r = three ? 105 : 115;
+    const C = three ? [[220, 130], [340, 130], [280, 230]] : [[220, 140], [340, 140]];
+    const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'cht-svg vn-svg', role: 'img', 'aria-label': spec.title || spec.sets.join(', ') });
+    C.forEach(([x, y], i) => svg.append(sv('circle', { cx: x, cy: y, r, fill: PAL[i], 'fill-opacity': '.18', stroke: PAL[i], 'stroke-width': 2 })));
+    const lab = three ? [[150, 30], [410, 30], [280, 352]] : [[150, 22], [410, 22]];
+    spec.sets.forEach((s, i) => svg.append(sv('text', { x: lab[i][0], y: lab[i][1], 'text-anchor': 'middle', fill: PAL[i], 'font-size': 14, 'font-weight': '600', 'font-family': 'Inter, system-ui, sans-serif' }, String(s).slice(0, 30))));
+    /* Where each region's words go: the centre of the part only those sets share. */
+    const spot = { '0': three ? [170, 105] : [170, 140], '1': three ? [390, 105] : [390, 140], '2': [280, 290], '0,1': three ? [280, 95] : [280, 140], '0,2': [215, 205], '1,2': [345, 205], '0,1,2': [280, 165] };
+    spec.regions.forEach(rg => { const p = spot[rg.in.join(',')]; if (!p) return; rg.items.slice(0, 4).forEach((it, k) => svg.append(sv('text', { x: p[0], y: p[1] + (k - (Math.min(rg.items.length, 4) - 1) / 2) * 15, 'text-anchor': 'middle', fill: '#e6e8eb', 'font-size': 11.5, 'font-family': 'Inter, system-ui, sans-serif' }, String(it).slice(0, 18)))); });
+    root.append(svg); drawTools(root, svg, spec.title || 'venn', W, H);
+  }
+
+  /* ── Gauge: one value against its range. ── */
+  function gauge(root, spec){
+    head(root, 'pc-gauge', spec, 'Gauge');
+    const W = 320, H = 190, cx = 160, cy = 160, R = 120, f = Math.max(0, Math.min(1, (spec.value - spec.min) / ((spec.max - spec.min) || 1)));
+    const pt = (t, rad) => [cx - rad * Math.cos(Math.PI * t), cy - rad * Math.sin(Math.PI * t)];
+    const arc = (t, c, w) => { const [x0, y0] = pt(0, R), [x1, y1] = pt(t, R); return sv('path', { d: `M${x0} ${y0}A${R} ${R} 0 0 1 ${x1} ${y1}`, fill: 'none', stroke: c, 'stroke-width': w, 'stroke-linecap': 'round' }); };
+    const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'cht-svg ga-svg', role: 'img', 'aria-label': (spec.label || spec.title || tr('Gauge')) + ': ' + spec.value + (spec.unit || '') });
+    svg.append(arc(1, 'rgba(139,146,154,.25)', 18));
+    if (f > 0) svg.append(arc(f, f > .8 ? PAL[3] : f > .6 ? PAL[2] : PAL[1], 18));
+    svg.append(sv('text', { x: cx, y: cy - 20, 'text-anchor': 'middle', fill: '#e6e8eb', 'font-size': 30, 'font-weight': '600', 'font-family': 'Inter, system-ui, sans-serif' }, fmt(spec.value) + (spec.unit || '')));
+    if (spec.label) svg.append(sv('text', Object.assign({ x: cx, y: cy + 4, 'text-anchor': 'middle' }, AX), spec.label));
+    svg.append(sv('text', Object.assign({ x: cx - R, y: cy + 22, 'text-anchor': 'middle' }, AX), fmt(spec.min)));
+    svg.append(sv('text', Object.assign({ x: cx + R, y: cy + 22, 'text-anchor': 'middle' }, AX), fmt(spec.max)));
+    root.append(svg);
+  }
+
+  /* ── Heatmap: a grid shaded by value, each cell labelled. ── */
+  function heatmap(root, spec){
+    head(root, 'pc-heat', spec, 'Heatmap');
+    const all = spec.values.flat(), lo = Math.min(...all), hi = Math.max(...all), rg = (hi - lo) || 1;
+    const t = el('table', 'hm-t'); const hr = el('tr'); hr.append(el('th', '', ''));
+    spec.cols.forEach(c => hr.append(el('th', '', c))); t.append(hr);
+    spec.rows.forEach((r, i) => { const tr_ = el('tr'); tr_.append(el('th', 'hm-r', r));
+      spec.cols.forEach((c, j) => { const v = spec.values[i][j], td = el('td', '', fmt(v)); const k = (v - lo) / rg; td.style.background = `rgba(87,132,218,${(0.08 + 0.82 * k).toFixed(3)})`; td.style.color = k > .55 ? '#fff' : ''; td.title = r + ' / ' + c + ': ' + v; tr_.append(td); });
+      t.append(tr_); });
+    const w = el('div', 'mm-wrap'); w.append(t); root.append(w);
+  }
+
+  /* ── Recipe: ingredients that scale with the servings, then the steps. ── */
+  function recipe(root, spec, key){
+    head(root, 'pc-recipe', spec, 'Recipe');
+    const s = ST.get(key) || { n: spec.servings }; ST.set(key, s);
+    const bar = el('div', 'pc-row rc-bar'), minus = btn('pc-b', '−', tr('Fewer servings')), plus = btn('pc-b', '+', tr('More servings')), lbl = el('span', 'pc-n'); lbl.setAttribute('aria-live', 'polite');
+    bar.append(el('span', 'pc-n', tr('Servings')), minus, lbl, plus);
+    const ul = el('ul', 'rc-ing'), ol = el('ol', 'rc-steps');
+    const frac = (x) => { const w = Math.floor(x), r = x - w, F = [[0.125, '⅛'], [0.25, '¼'], [1 / 3, '⅓'], [0.5, '½'], [2 / 3, '⅔'], [0.75, '¾']]; const m = F.find(([v]) => Math.abs(r - v) < 0.04); return r < 0.04 ? String(w || (x ? '' : '0')) || '0' : m ? (w ? w + ' ' : '') + m[1] : String(+x.toFixed(2)); };
+    const draw = () => { lbl.textContent = String(s.n); minus.disabled = s.n <= 1; ul.textContent = '';
+      spec.ingredients.forEach(g => { const li = el('li'); const q = g.qty != null ? frac(g.qty * s.n / spec.servings) : ''; li.append(el('b', '', [q, g.unit].filter(Boolean).join(' ')), document.createTextNode(' ' + g.item)); ul.append(li); }); };
+    minus.onclick = () => { if (s.n > 1) { s.n--; draw(); } }; plus.onclick = () => { if (s.n < 100) { s.n++; draw(); } };
+    spec.steps.forEach(x => ol.append(el('li', '', x)));
+    root.append(bar, el('div', 'pc-t rc-h', tr('Ingredients')), ul);
+    if (spec.steps.length) root.append(el('div', 'pc-t rc-h', tr('Method')), ol);
+    draw();
+  }
+
   function chart(root, spec){
     root.textContent = '';
     root.className = 'gui-lazy cht';
@@ -520,6 +636,48 @@
       const pairs = arr(s.pairs, 12).map(x => x && { left: _PC_STR(x.left, 200), right: _PC_STR(x.right, 200) }).filter(x => x && x.left && x.right);
       return pairs.length > 1 ? { title, pairs } : null;
     }
+    /* Gantt, org chart, Venn, gauge, heatmap, recipe (Dec 8), bounded the same way. */
+    const nm = (v) => (v === null || v === undefined || v === '' || typeof v === 'boolean' || !isFinite(+v)) ? null : +v;
+    if(kind === 'gantt'){
+      const day = (v) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || '').trim()); if(!m) return null; const t = Date.UTC(+m[1], +m[2] - 1, +m[3]); const d = new Date(t); return d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3] ? t : null; };
+      const tasks = arr(s.tasks, 40).map(x => x && { name: _PC_STR(x.name, 80), s: day(x.start), e: day(x.end) }).filter(x => x && x.name && x.s !== null && x.e !== null && x.e >= x.s);
+      if(!tasks.length) return null;
+      const span = Math.max(...tasks.map(x => x.e)) - Math.min(...tasks.map(x => x.s));
+      return span <= 3660 * 864e5 ? { title, tasks } : null;
+    }
+    if(kind === 'orgchart'){
+      let n = 0;
+      const node = (v, depth) => { if(!v || typeof v !== 'object' || n >= 40) return null; const name = _PC_STR(v.name, 60); if(!name) return null; n++;
+        return { name, role: _PC_STR(v.role, 60), children: depth < 3 ? arr(v.children, 8).map(c => node(c, depth + 1)).filter(Boolean) : [] }; };
+      const root = node(s.root, 0);
+      return root ? { title, root } : null;
+    }
+    if(kind === 'venn'){
+      const sets = arr(s.sets, 3).map(x => _PC_STR(x, 40)).filter(Boolean);
+      if(sets.length < 2) return null;
+      const seen = new Set();
+      const regions = arr(s.regions, 7).map(r => { if(!r) return null;
+        const inn = [...new Set(arr(r.in, 3).filter(i => Number.isInteger(i) && i >= 0 && i < sets.length))].sort();
+        const k = inn.join(','); if(!inn.length || seen.has(k)) return null; seen.add(k);
+        return { in: inn, items: arr(r.items, 4).map(x => _PC_STR(x, 40)).filter(Boolean) }; }).filter(r => r && r.items.length);
+      return regions.length ? { title, sets, regions } : null;
+    }
+    if(kind === 'gauge'){
+      const value = nm(s.value), min = nm(s.min) === null ? 0 : nm(s.min), max = nm(s.max) === null ? 100 : nm(s.max);
+      return value !== null && max > min ? { title, value, min, max, unit: _PC_STR(s.unit, 8), label: _PC_STR(s.label, 60) } : null;
+    }
+    if(kind === 'heatmap'){
+      const rows = arr(s.rows, 20).map(x => _PC_STR(x, 40)), cols = arr(s.cols, 20).map(x => _PC_STR(x, 40));
+      if(!rows.length || !cols.length || rows.some(x => !x) || cols.some(x => !x)) return null;
+      const values = rows.map((r, i) => cols.map((c, j) => nm(Array.isArray(s.values) && Array.isArray(s.values[i]) ? s.values[i][j] : null)));
+      return values.every(r => r.every(v => v !== null)) ? { title, rows, cols, values } : null;
+    }
+    if(kind === 'recipe'){
+      const servings = nm(s.servings);
+      const ingredients = arr(s.ingredients, 60).map(g => g && { qty: nm(g.qty) !== null && nm(g.qty) > 0 ? nm(g.qty) : null, unit: _PC_STR(g.unit, 20), item: _PC_STR(g.item, 120) }).filter(g => g && g.item);
+      const steps = arr(s.steps, 40).map(x => _PC_STR(x, 600)).filter(Boolean);
+      return Number.isInteger(servings) && servings >= 1 && servings <= 100 && ingredients.length ? { title, servings, ingredients, steps } : null;
+    }
     if(kind === 'chart'){
       /* A point that is not a number is left out and counted, as the bar chart
          does - never drawn as a zero it is not. */
@@ -560,6 +718,12 @@
     else if (node.dataset.kind === 'flowchart') flowchart(node, spec);
     else if (node.dataset.kind === 'glossary') glossary(node, spec);
     else if (node.dataset.kind === 'matching') matching(node, spec, key);
+    else if (node.dataset.kind === 'gantt') gantt(node, spec);
+    else if (node.dataset.kind === 'orgchart') orgchart(node, spec);
+    else if (node.dataset.kind === 'venn') venn(node, spec);
+    else if (node.dataset.kind === 'gauge') gauge(node, spec);
+    else if (node.dataset.kind === 'heatmap') heatmap(node, spec);
+    else if (node.dataset.kind === 'recipe') recipe(node, spec, key);
     else if (node.dataset.kind === 'charttools') { const svg = node.querySelector('svg'); if (svg) chartTools(node, spec, svg); }
     else return;
     node.dataset.done = '1';

@@ -451,7 +451,7 @@ The owner's request (Dec 8): "graph productions, practice tests, flash cards ...
 - **Search match only, not checked** - a word search of the code matched something. That is NOT evidence the feature works, or exists in the form described; each needs a look before it is counted.
 - **To build** / **To check** - as in Part 1.
 
-Counts: Search match only, not checked 250, Built Dec 8 32, To build 17, To check 1 (total 300).
+Counts: Search match only, not checked 250, Built Dec 8 38, To build 11, To check 1 (total 300).
 
 ## Study and learning
 
@@ -509,12 +509,12 @@ Counts: Search match only, not checked 250, Built Dec 8 32, To build 17, To chec
 | 345 | Chart that follows light/dark theme | Search match only, not checked |  |
 | 346 | Flowchart / diagram | Built Dec 8 | timelines-mind-maps-flowcharts-and-exercises |
 | 347 | Sequence diagram | To build |  |
-| 348 | Gantt chart / project timeline | To build |  |
-| 349 | Org chart | To build |  |
-| 350 | Venn diagram | To build |  |
+| 348 | Gantt chart / project timeline | Built Dec 8 | plans-org-charts-venns-gauges-heatmaps-and-recipes |
+| 349 | Org chart | Built Dec 8 | plans-org-charts-venns-gauges-heatmaps-and-recipes |
+| 350 | Venn diagram | Built Dec 8 | plans-org-charts-venns-gauges-heatmaps-and-recipes |
 | 351 | Funnel chart | Search match only, not checked |  |
-| 352 | Heatmap | To build |  |
-| 353 | Gauge / progress dial | To build |  |
+| 352 | Heatmap | Built Dec 8 | plans-org-charts-venns-gauges-heatmaps-and-recipes |
+| 353 | Gauge / progress dial | Built Dec 8 | plans-org-charts-venns-gauges-heatmaps-and-recipes |
 | 354 | Map with places marked | To build |  |
 | 355 | KPI cards / key numbers | Search match only, not checked |  |
 | 356 | Comparison table with a best pick | Search match only, not checked |  |
@@ -588,7 +588,7 @@ Counts: Search match only, not checked 250, Built Dec 8 32, To build 17, To chec
 | 409 | Stock prices | Search match only, not checked |  |
 | 410 | Sports scores | Search match only, not checked |  |
 | 411 | Flights | Search match only, not checked |  |
-| 412 | Recipes with a servings scaler | To build |  |
+| 412 | Recipes with a servings scaler | Built Dec 8 | plans-org-charts-venns-gauges-heatmaps-and-recipes |
 | 413 | Unit conversion | Search match only, not checked |  |
 | 414 | Currency conversion | Search match only, not checked |  |
 | 415 | Time zones | Search match only, not checked |  |

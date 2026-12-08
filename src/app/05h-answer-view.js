@@ -38,6 +38,12 @@ const AMV_UI = {
   flowchart:  { draw: (s) => _guiLazy('flowchart', s), always: true },
   glossary:   { draw: (s) => _guiLazy('glossary', s), always: true },
   matching:   { draw: (s) => _guiLazy('matching', s), always: true },
+  gantt:      { draw: (s) => _guiLazy('gantt', s), always: true },
+  orgchart:   { draw: (s) => _guiLazy('orgchart', s), always: true },
+  venn:       { draw: (s) => _guiLazy('venn', s), always: true },
+  gauge:      { draw: (s) => _guiLazy('gauge', s), always: true },
+  heatmap:    { draw: (s) => _guiLazy('heatmap', s), always: true },
+  recipe:     { draw: (s) => _guiLazy('recipe', s), always: true },
 };
 try{ window.AMV_UI = AMV_UI; }catch(e){}
 
