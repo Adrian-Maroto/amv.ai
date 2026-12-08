@@ -12,7 +12,7 @@ Each row is one detail a person meets in the leading assistants’ apps (web, ph
 - **Not here** - belongs to another screen (usually the payment processor’s), with the reason.
 - **Owner** - needs something only the owner can supply.
 
-Counts: In AMV (found in code) 248, In AMV (seen) 15, To check 15, Built Dec 8 13, Partly 3, To build 2, Not here 2, Owner 2 (total 300).
+Counts: In AMV (found in code) 248, In AMV (seen) 17, Built Dec 8 16, To check 10, Owner 3, Not here 3, Partly 3 (total 300).
 
 Keep it current: when a row changes, change it here in the same commit.
 
@@ -23,7 +23,7 @@ Keep it current: when a row changes, change it here in the same commit.
 |---|---|---|---|
 | 1 | Plan page as a two-column checkout: choice left, order summary right | Built Dec 8 | `renderUpgradeView`, settings-panes.js |
 | 2 | Monthly and yearly as radio cards with price and 'Billed monthly/yearly' | Built Dec 8 | billing-cycle radio cards |
-| 3 | Yearly card shows the saving as a badge ('Save 17%') | To build | needs the yearly price on the page; today it is only known to the processor, so no saving can be stated honestly |
+| 3 | Yearly card shows the saving as a badge ('Save 17%') | Owner | needs the yearly price available to the page (public config); the processor holds it today, so no saving can be stated honestly |
 | 4 | Order summary: line item, subtotal, tax, total due today | Built Dec 8 | order summary |
 | 5 | Renewal date and amount stated beside the button | Built Dec 8 | renewal line |
 | 6 | Tick box agreeing to the recurring charge before Subscribe works | Built Dec 8 | `#upg-agree`; a-year-is-what-gets-charged |
@@ -57,9 +57,9 @@ Keep it current: when a row changes, change it here in the same commit.
 | 29 | Send turns into Stop while answering | In AMV (found in code) |  |
 | 30 | Enter sends, Shift+Enter new line | In AMV (found in code) |  |
 | 31 | Plus menu: upload, research, tools | In AMV (found in code) | plus menu: Research + Upload from device |
-| 32 | Paste an image straight into the composer | To check |  |
+| 32 | Paste an image straight into the composer | Built Dec 8 | nothing read the clipboard's files before; your-place-in-a-chat-is-kept |
 | 33 | Drag and drop files anywhere on the chat | In AMV (found in code) |  |
-| 34 | Attachment chips with name, size, remove × | To check |  |
+| 34 | Attachment chips with name, size, remove × | In AMV (seen) | a pasted picture shows as a thumbnail in the box, checked Dec 8 |
 | 35 | Image attachments as thumbnails | In AMV (found in code) |  |
 | 36 | Long pasted text becomes a 'pasted text' attachment | In AMV (found in code) |  |
 | 37 | Voice dictation button in the composer | In AMV (seen) | microphone in the composer |
@@ -101,8 +101,8 @@ Keep it current: when a row changes, change it here in the same commit.
 | 68 | Syntax highlighting | In AMV (found in code) |  |
 | 69 | Tables you can copy or download as CSV | In AMV (seen) | Open as table and Copy on every table, checked by eye Dec 8 |
 | 70 | Math rendered (KaTeX-like) | Built Dec 8 | KaTeX served from public/katex, fetched only when a formula appears; a-formula-is-drawn-as-maths |
-| 71 | Scroll-to-bottom arrow when you scroll up | To check |  |
-| 72 | Auto-scroll pauses when you scroll up | To check |  |
+| 71 | Scroll-to-bottom arrow when you scroll up | Built Dec 8 | round arrow above the box past half a screen; your-place-in-a-chat-is-kept |
+| 72 | Auto-scroll pauses when you scroll up | Built Dec 8 | the live update already did; every redraw now keeps the place too |
 | 73 | 'Continue' when an answer is cut off | In AMV (found in code) |  |
 | 74 | Timestamp on hover | In AMV (found in code) |  |
 | 75 | Memories used for this answer | In AMV (found in code) | "memories used for this answer" |
@@ -255,7 +255,7 @@ Keep it current: when a row changes, change it here in the same commit.
 | 177 | Installable app (PWA) | In AMV (found in code) |  |
 | 178 | Haptic-like press feedback | In AMV (found in code) |  |
 | 179 | Safe-area insets respected | In AMV (found in code) |  |
-| 180 | No zoom on input focus | To check |  |
+| 180 | No zoom on input focus | In AMV (seen) | the box is 16px on a phone, measured Dec 8 |
 
 ## Brand and polish
 
@@ -357,7 +357,7 @@ Keep it current: when a row changes, change it here in the same commit.
 | 244 | Confetti or celebration on upgrade success (subtle) | In AMV (found in code) |  |
 | 245 | Hover lift on cards | In AMV (found in code) |  |
 | 246 | Smooth scroll to a new answer | In AMV (found in code) |  |
-| 247 | Counter animation on usage numbers | To build |  |
+| 247 | Counter animation on usage numbers | Not here | decided against: animating a number adds motion and delays reading it, and says nothing new |
 
 ## Pricing page
 

@@ -12502,12 +12502,22 @@ function _syncModelBtn(){
    on a reload, or from Recents - is drawn as it is: its messages are not new,
    so they do not fade in. Only a message that arrives while it is open does. */
 let _cmShownConv=null;
+let _cmUsers=0;
 function renderChatMsgs() {
   const cm=$('cm');
   if(!cm) return;
   const _quiet = S.cur!==_cmShownConv; _cmShownConv=S.cur;
   try{ _syncModelBtn(); }catch(e){}
   const msgs=getMsgs();
+  /* A REDRAW KEEPS YOUR PLACE (Dec 8). Every redraw jumped to the bottom, so
+     somebody scrolled up to read an earlier answer was thrown down when the
+     current one finished - the live update already respected it. Now a
+     redraw keeps where you are if you had scrolled up in the same chat, and
+     goes to the bottom when a chat is opened or you have just sent something. */
+  const _users = msgs.reduce((n, m) => n + (m && m.r === 'u' ? 1 : 0), 0);
+  const _sent = _users > _cmUsers; _cmUsers = _users;
+  const _keepTop = cm.scrollTop;
+  const _keepPlace = !_quiet && !_sent && (cm.scrollHeight - cm.scrollTop - cm.clientHeight > 120);
   _announceChatTurn(msgs);
   const ini=S.user?.ini||'?';
 
@@ -12814,10 +12824,28 @@ function renderChatMsgs() {
   }));
   try{ if(typeof _wireAwayCard==='function') _wireAwayCard(cm); }catch(e){}
 
-  cm.scrollTop=cm.scrollHeight;
+  /* The way back down, once you have scrolled up (Dec 8; the leading
+     assistants show an arrow above the box). A zero-height sticky holder at
+     the end of the chat, so it sits just above the composer and takes no room. */
+  const jw = document.createElement('div'); jw.className = 'cm-jump-w';
+  jw.innerHTML = '<button type="button" class="cm-jump" id="cm-jump" aria-label="' + escH(T('Jump to the latest message')) + '" title="' + escH(T('Jump to the latest message')) + '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></button>';
+  cm.appendChild(jw);
+  /* Smooth for a short way; straight there from far up, where a smooth
+     scroll through a long chat takes over a second. */
+  on(jw.firstChild, 'click', () => { const far = cm.scrollHeight - cm.scrollTop - cm.clientHeight > cm.clientHeight * 4;
+    try{ cm.scrollTo({ top: cm.scrollHeight, behavior: (far || matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth' }); }catch(e){ cm.scrollTop = cm.scrollHeight; } });
+  if(!cm._jumpBound){ cm._jumpBound = 1; cm.addEventListener('scroll', _cmJumpSync, { passive: true }); }
+  cm.scrollTop = _keepPlace ? _keepTop : cm.scrollHeight;
+  _cmJumpSync();
   try{ _syncSendButton(); }catch(e){}
   try{ _chatQRender(); }catch(e){}
   _mathRender(cm);
+}
+/* Shown once you are more than half a screen above the latest message. */
+function _cmJumpSync(){
+  const cm = $('cm'), b = $('cm-jump'); if(!cm || !b) return;
+  const up = cm.scrollHeight - cm.scrollTop - cm.clientHeight > cm.clientHeight / 2;
+  b.classList.toggle('on', up); b.tabIndex = up ? 0 : -1; b.setAttribute('aria-hidden', up ? 'false' : 'true');
 }
 /* KaTeX, fetched only when an answer holds a formula (public/katex, copied
    from the pinned package by build.mjs): about 300KB that nobody else pays
@@ -13240,6 +13268,19 @@ async function _attachPhotos(files){
   S.att = items.length === 1 ? items[0] : { kind: 'imgs', name: T('{0} photos').replace('{0}', items.length), items };
   showAttChip();
 }
+/* A PICTURE PASTED INTO THE BOX IS ATTACHED (Dec 8; the leading assistants
+   take a screenshot straight from the clipboard). Nothing read the
+   clipboard's files, so a pasted screenshot did nothing at all. Files on the
+   clipboard go through handleFiles, the same path as Upload and drag-and-drop,
+   with its limits; plain text pastes as it always did. */
+function _composerPaste(e){
+  const t = e.target; if(!t || t.id !== 'mta') return;
+  const files = e.clipboardData ? [...(e.clipboardData.files || [])] : [];
+  if(!files.length) return;
+  e.preventDefault();
+  try{ handleFiles(files); }catch(err){ console.warn('[AMV] a pasted file could not be attached', err); toast(T('That could not be attached. Try Upload from device instead.'), 'error', 5000); }
+}
+try{ document.addEventListener('paste', _composerPaste); }catch(e){ console.warn('[AMV] pasting files is unavailable', e); }
 function handleFiles(files){
   // Global file limit applies to chat too.
   if(typeof _ctxFileGuard==='function' && !_ctxFileGuard('chat', files&&files.length||1)) return;

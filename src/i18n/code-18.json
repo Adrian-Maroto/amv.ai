@@ -14096,5 +14096,43 @@
   "it": "Ha pensato per {0}",
   "ko": "{0} 동안 생각함",
   "ta": "{0} யோசித்தது"
+ },
+ "Jump to the latest message": {
+  "es": "Ir al último mensaje",
+  "zh": "跳到最新消息",
+  "hi": "नवीनतम संदेश पर जाएँ",
+  "ar": "الانتقال إلى أحدث رسالة",
+  "pt": "Ir para a mensagem mais recente",
+  "fr": "Aller au dernier message",
+  "de": "Zur neuesten Nachricht",
+  "ja": "最新のメッセージへ移動",
+  "ru": "К последнему сообщению",
+  "id": "Lompat ke pesan terbaru",
+  "bn": "সর্বশেষ বার্তায় যান",
+  "ur": "تازہ ترین پیغام پر جائیں",
+  "tr": "En son mesaja git",
+  "vi": "Đến tin nhắn mới nhất",
+  "it": "Vai all’ultimo messaggio",
+  "ko": "최신 메시지로 이동",
+  "ta": "சமீபத்திய செய்திக்குச் செல்"
+ },
+ "That could not be attached. Try Upload from device instead.": {
+  "es": "No se pudo adjuntar. Prueba con Subir desde el dispositivo.",
+  "zh": "无法附加。请改用“从设备上传”。",
+  "hi": "इसे संलग्न नहीं किया जा सका। इसके बजाय डिवाइस से अपलोड करें आज़माएँ।",
+  "ar": "تعذّر إرفاق ذلك. جرّب الرفع من الجهاز بدلًا من ذلك.",
+  "pt": "Não foi possível anexar. Tente Enviar do dispositivo.",
+  "fr": "Impossible de joindre ce fichier. Essayez plutôt Importer depuis l’appareil.",
+  "de": "Das konnte nicht angehängt werden. Versuchen Sie stattdessen „Vom Gerät hochladen“.",
+  "ja": "添付できませんでした。代わりに「デバイスからアップロード」をお試しください。",
+  "ru": "Не удалось прикрепить. Попробуйте «Загрузить с устройства».",
+  "id": "Tidak dapat dilampirkan. Coba Unggah dari perangkat.",
+  "bn": "এটি যুক্ত করা যায়নি। এর বদলে ডিভাইস থেকে আপলোড চেষ্টা করুন।",
+  "ur": "یہ منسلک نہیں ہو سکا۔ اس کے بجائے ڈیوائس سے اپ لوڈ آزمائیں۔",
+  "tr": "Eklenemedi. Bunun yerine Cihazdan yükle’yi deneyin.",
+  "vi": "Không thể đính kèm. Hãy thử Tải lên từ thiết bị.",
+  "it": "Impossibile allegarlo. Prova Carica dal dispositivo.",
+  "ko": "첨부할 수 없습니다. 대신 기기에서 업로드를 사용해 보세요.",
+  "ta": "இணைக்க முடியவில்லை. பதிலாக சாதனத்திலிருந்து பதிவேற்றத்தை முயற்சிக்கவும்."
  }
 }
