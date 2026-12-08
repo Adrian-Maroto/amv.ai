@@ -246,6 +246,8 @@ function emitSandbox() {
   writeFileSync('pieces.js', readFileSync('src/pieces/pieces.js'));
   /* Deep research's plan card, fetched when deep research is sent. */
   writeFileSync('research-plan.js', readFileSync('src/research/research-plan.js'));
+  /* The trip planner and the file task panel, fetched when one is opened. */
+  writeFileSync('trip-task.js', readFileSync('src/tasks/trip-task.js'));
   /* The Help center's questions, fetched when Help is opened. */
   writeFileSync('help-faqs.js', readFileSync('src/help/faqs.js'));
   /* The Terms of Service and the Privacy Policy, fetched when one is opened. */
@@ -1312,6 +1314,7 @@ const PUBLISH = [
   'usage.js',              // the usage screen, fetched when it is opened
   'pieces.js',             // flashcards and practice tests, fetched when an answer holds one
   'research-plan.js',      // deep research's plan card, fetched when deep research is sent
+  'trip-task.js',          // the trip planner and the file task panel, fetched when one is opened
   'embed.js',              // the widget's chat panel, fetched inside a site's widget frame
   'help-faqs.js',          // the Help center's questions, fetched when Help is opened
   'legal.js',              // the Terms of Service and the Privacy Policy, fetched when one is opened
