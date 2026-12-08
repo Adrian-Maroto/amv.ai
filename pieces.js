@@ -273,10 +273,15 @@
      download for every chart (Dec 8: "graph productions"). Built as SVG
      elements with createElementNS and textContent - labels are model text. ── */
   const NS = 'http://www.w3.org/2000/svg';
+  /* Drawing colours by theme (Dec 8): literal values, not CSS variables, so a
+     downloaded SVG or PNG carries them; chosen each time a piece is drawn. */
+  const DARK = { tx: '#e6e8eb', t2: '#c9ced4', mu: '#8b929a', line: '#5a616a', box: '#1f2227', edge: '#3a3f46', top: '#1e2a3f', dec: '#3a3223', bg: '#15171a' };
+  const LIGHT = { tx: '#1c1b19', t2: '#3d3b37', mu: '#6b6862', line: '#a29e95', box: '#ffffff', edge: '#cfcbc2', top: '#e9effb', dec: '#fbf2dc', bg: '#ffffff' };
+  let C = DARK;
   const PAL = ['#5784da', '#5bb37f', '#cfa851', '#e06464', '#4fa3b8', '#d97fb0', '#9aa5b1', '#7aa86a'];
   const sv = (tag, at, text) => { const n = document.createElementNS(NS, tag); for (const k in at) n.setAttribute(k, at[k]); if (at.fill && tag !== 'text') n.style.fill = at.fill; if (text != null) n.textContent = String(text); return n; };
   const fmt = (v) => { const a = Math.abs(v); return a >= 1e9 ? +(v / 1e9).toFixed(1) + 'B' : a >= 1e6 ? +(v / 1e6).toFixed(1) + 'M' : a >= 1e4 ? +(v / 1e3).toFixed(1) + 'K' : String(+(+v).toFixed(2)); };
-  const AX = { fill: '#8b929a', 'font-size': '11', 'font-family': 'Inter, system-ui, sans-serif' };
+  const AX = { fill: C.mu, 'font-size': '11', 'font-family': 'Inter, system-ui, sans-serif' };
   function chartSVG(spec){
     const W = 560, H = 300, svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'cht-svg', role: 'img', 'aria-label': spec.title || tr('Chart') });
     const t = spec.type, d = spec.data;
@@ -288,15 +293,15 @@
         const p = (rad, a) => [cx + rad * Math.cos(a), cy + rad * Math.sin(a)];
         const [x0, y0] = p(R, a0), [x1, y1] = p(R, a1 - 1e-6), [x2, y2] = p(r, a1 - 1e-6), [x3, y3] = p(r, a0);
         const path = r ? `M${x0} ${y0}A${R} ${R} 0 ${big} 1 ${x1} ${y1}L${x2} ${y2}A${r} ${r} 0 ${big} 0 ${x3} ${y3}Z` : `M${cx} ${cy}L${x0} ${y0}A${R} ${R} 0 ${big} 1 ${x1} ${y1}Z`;
-        const sl = sv('path', { d: path, fill: PAL[i % PAL.length], stroke: '#15171a', 'stroke-width': '1.5' });
+        const sl = sv('path', { d: path, fill: PAL[i % PAL.length], stroke: C.bg, 'stroke-width': '1.5' });
         sl.append(sv('title', {}, x.label + ': ' + x.value + ' (' + Math.round(100 * x.value / total) + '%)'));
         svg.append(sl); a0 = a1;
       });
-      if (r) svg.append(sv('text', { x: cx, y: cy + 6, 'text-anchor': 'middle', fill: '#e6e8eb', 'font-size': '20', 'font-weight': '600', 'font-family': 'Inter, system-ui, sans-serif' }, fmt(total)));
+      if (r) svg.append(sv('text', { x: cx, y: cy + 6, 'text-anchor': 'middle', fill: C.tx, 'font-size': '20', 'font-weight': '600', 'font-family': 'Inter, system-ui, sans-serif' }, fmt(total)));
       d.slice(0, 12).forEach((x, i) => {
         const y = 40 + i * 20;
         svg.append(sv('rect', { x: 310, y: y - 9, width: 10, height: 10, rx: 2, fill: PAL[i % PAL.length] }));
-        svg.append(sv('text', Object.assign({ x: 328, y }, AX, { fill: '#c9ced4' }), String(x.label).slice(0, 26) + '  ' + Math.round(100 * x.value / total) + '%'));
+        svg.append(sv('text', Object.assign({ x: 328, y }, AX, { fill: C.t2 }), String(x.label).slice(0, 26) + '  ' + Math.round(100 * x.value / total) + '%'));
       });
       if (d.length > 12) svg.append(sv('text', Object.assign({ x: 328, y: 40 + 12 * 20 }, AX), fill('+{0} more', d.length - 12)));
       return svg;
@@ -309,7 +314,7 @@
         const y = pT + i * ((H - pT - 10) / n), w = iwh * Math.abs(x.value) / range, xx = x.value >= 0 ? zx : zx - w;
         svg.append(sv('text', Object.assign({ x: pLh - 8, y: y + bh / 2 + 4, 'text-anchor': 'end' }, AX), String(x.label).slice(0, 22)));
         const b = sv('rect', { x: xx, y, width: Math.max(w, 1), height: bh, rx: 3, fill: PAL[0] }); b.append(sv('title', {}, x.label + ': ' + x.value)); svg.append(b);
-        svg.append(sv('text', Object.assign({ x: xx + Math.max(w, 1) + 6, y: y + bh / 2 + 4 }, AX, { fill: '#c9ced4' }), fmt(x.value)));
+        svg.append(sv('text', Object.assign({ x: xx + Math.max(w, 1) + 6, y: y + bh / 2 + 4 }, AX, { fill: C.t2 }), fmt(x.value)));
       });
       return svg;
     }
@@ -357,7 +362,7 @@
     svgB.onclick = () => save(new Blob([serial()], { type: 'image/svg+xml' }), 'svg');
     pngB.onclick = () => {
       const img = new Image();
-      img.onload = () => { const c = document.createElement('canvas'); c.width = 1120; c.height = 600; const x = c.getContext('2d'); x.fillStyle = '#15171a'; x.fillRect(0, 0, 1120, 600); x.drawImage(img, 0, 0, 1120, 600); c.toBlob(b => b && save(b, 'png'), 'image/png'); };
+      img.onload = () => { const c = document.createElement('canvas'); c.width = 1120; c.height = 600; const x = c.getContext('2d'); x.fillStyle = C.bg; x.fillRect(0, 0, 1120, 600); x.drawImage(img, 0, 0, 1120, 600); c.toBlob(b => b && save(b, 'png'), 'image/png'); };
       img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(serial());
     };
     root.append(row, tbl);
@@ -370,7 +375,7 @@
     const serial = () => { const c = svg.cloneNode(true); c.setAttribute('xmlns', NS); c.setAttribute('width', W * 2); c.setAttribute('height', H * 2); return new XMLSerializer().serializeToString(c); };
     const save = (blob, ext) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nm + '.' + ext; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
     svgB.onclick = () => save(new Blob([serial()], { type: 'image/svg+xml' }), 'svg');
-    pngB.onclick = () => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2; const x = c.getContext('2d'); x.fillStyle = '#15171a'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height); c.toBlob(b => b && save(b, 'png'), 'image/png'); }; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(serial()); };
+    pngB.onclick = () => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2; const x = c.getContext('2d'); x.fillStyle = C.bg; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height); c.toBlob(b => b && save(b, 'png'), 'image/png'); }; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(serial()); };
     row.append(svgB, pngB); root.append(row);
   }
   const head = (root, kind, spec, fallbackTitle) => { root.textContent = ''; root.className = 'gui-lazy pc ' + kind; root.setAttribute('role', 'group'); root.setAttribute('aria-label', spec.title || tr(fallbackTitle)); if (spec.title) root.append(el('div', 'pc-t pc-t-solo', spec.title)); };
@@ -404,8 +409,8 @@
       });
       const lines = wrap(t.label, t.d === 0 ? 18 : 22);
       const h = 14 * lines.length + 12;
-      svg.append(sv('rect', { x: t.x, y: t.y - h / 2, width: 150, height: h, rx: 8, fill: t.d === 0 ? '#5784da' : '#1f2227', stroke: t.d === 0 ? '#5784da' : (ci || '#3a3f46'), 'stroke-width': 1.2 }));
-      lines.forEach((ln, k) => svg.append(sv('text', { x: t.x + 75, y: t.y - h / 2 + 18 + k * 14, 'text-anchor': 'middle', fill: t.d === 0 ? '#fff' : '#e6e8eb', 'font-size': t.d === 0 ? 13 : 12, 'font-weight': t.d === 0 ? '600' : '400', 'font-family': 'Inter, system-ui, sans-serif' }, ln)));
+      svg.append(sv('rect', { x: t.x, y: t.y - h / 2, width: 150, height: h, rx: 8, fill: t.d === 0 ? '#5784da' : C.box, stroke: t.d === 0 ? '#5784da' : (ci || C.edge), 'stroke-width': 1.2 }));
+      lines.forEach((ln, k) => svg.append(sv('text', { x: t.x + 75, y: t.y - h / 2 + 18 + k * 14, 'text-anchor': 'middle', fill: t.d === 0 ? '#fff' : C.tx, 'font-size': t.d === 0 ? 13 : 12, 'font-weight': t.d === 0 ? '600' : '400', 'font-family': 'Inter, system-ui, sans-serif' }, ln)));
     };
     draw(spec.root, null);
     const wrapEl = el('div', 'mm-wrap'); wrapEl.append(svg); root.append(wrapEl);
@@ -428,24 +433,24 @@
     rows.forEach((r, l) => { const tw = r.length * BW + (r.length - 1) * GX, x0 = (W - tw) / 2; r.forEach((s, i) => pos.set(s.id, { x: x0 + i * (BW + GX), y: 16 + l * (BH + GY) })); });
     const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'cht-svg fl-svg', role: 'img', 'aria-label': spec.title || tr('Flowchart') });
     const defs = sv('defs', {}); const mk = sv('marker', { id: 'fl-arrow-' + Math.random().toString(36).slice(2, 7), viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' });
-    mk.append(sv('path', { d: 'M0 0L10 5L0 10z', fill: '#8b929a' })); defs.append(mk); svg.append(defs);
+    mk.append(sv('path', { d: 'M0 0L10 5L0 10z', fill: C.mu })); defs.append(mk); svg.append(defs);
     spec.steps.forEach(s => s.next.forEach(t => {
       const a = pos.get(s.id), b = pos.get(t.to);
       const x1 = a.x + BW / 2, y1 = a.y + BH, x2 = b.x + BW / 2, y2 = b.y - 2;
       const up = y2 <= y1;
       const d = up ? `M${a.x + BW} ${a.y + BH / 2}C${a.x + BW + 50} ${a.y + BH / 2} ${b.x + BW + 50} ${b.y + BH / 2} ${b.x + BW + 2} ${b.y + BH / 2}` : `M${x1} ${y1}C${x1} ${y1 + 28} ${x2} ${y2 - 28} ${x2} ${y2}`;
-      svg.append(sv('path', { d, fill: 'none', stroke: '#8b929a', 'stroke-width': 1.5, 'marker-end': `url(#${mk.getAttribute('id')})` }));
-      if (t.label) svg.append(sv('text', Object.assign({ x: (x1 + x2) / 2 + 6, y: up ? a.y : (y1 + y2) / 2, 'text-anchor': 'start' }, AX, { fill: '#c9ced4' }), t.label));
+      svg.append(sv('path', { d, fill: 'none', stroke: C.mu, 'stroke-width': 1.5, 'marker-end': `url(#${mk.getAttribute('id')})` }));
+      if (t.label) svg.append(sv('text', Object.assign({ x: (x1 + x2) / 2 + 6, y: up ? a.y : (y1 + y2) / 2, 'text-anchor': 'start' }, AX, { fill: C.t2 }), t.label));
     }));
     spec.steps.forEach(s => {
       const p = pos.get(s.id), cx = p.x + BW / 2, cy = p.y + BH / 2;
-      const fillC = s.kind === 'decision' ? '#3a3223' : (s.kind === 'start' || s.kind === 'end') ? '#1e2a3f' : '#1f2227';
-      const strokeC = s.kind === 'decision' ? '#cfa851' : (s.kind === 'start' || s.kind === 'end') ? '#5784da' : '#3a3f46';
+      const fillC = s.kind === 'decision' ? C.dec : (s.kind === 'start' || s.kind === 'end') ? C.top : C.box;
+      const strokeC = s.kind === 'decision' ? '#cfa851' : (s.kind === 'start' || s.kind === 'end') ? '#5784da' : C.edge;
       svg.append(s.kind === 'decision'
         ? sv('path', { d: `M${cx} ${p.y - 6}L${p.x + BW + 6} ${cy}L${cx} ${p.y + BH + 6}L${p.x - 6} ${cy}Z`, fill: fillC, stroke: strokeC, 'stroke-width': 1.4 })
         : sv('rect', { x: p.x, y: p.y, width: BW, height: BH, rx: (s.kind === 'start' || s.kind === 'end') ? BH / 2 : 8, fill: fillC, stroke: strokeC, 'stroke-width': 1.4 }));
       const lines = wrap(s.label, s.kind === 'decision' ? 16 : 22);
-      lines.forEach((ln, k) => svg.append(sv('text', { x: cx, y: cy + 4 + (k - (lines.length - 1) / 2) * 13, 'text-anchor': 'middle', fill: '#e6e8eb', 'font-size': 12, 'font-family': 'Inter, system-ui, sans-serif' }, ln)));
+      lines.forEach((ln, k) => svg.append(sv('text', { x: cx, y: cy + 4 + (k - (lines.length - 1) / 2) * 13, 'text-anchor': 'middle', fill: C.tx, 'font-size': 12, 'font-family': 'Inter, system-ui, sans-serif' }, ln)));
     });
     const wrapEl = el('div', 'mm-wrap'); wrapEl.append(svg); root.append(wrapEl);
     drawTools(root, svg, spec.title || 'flowchart', W, H);
@@ -503,15 +508,15 @@
     const H = top + 20 + spec.messages.length * RH + 30, X = (a) => 10 + GAP * (spec.actors.indexOf(a) + 0.5);
     const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'cht-svg seq-svg', role: 'img', 'aria-label': spec.title || tr('Sequence diagram') });
     const id = 'sq-arrow-' + Math.random().toString(36).slice(2, 7), defs = sv('defs', {}), mk = sv('marker', { id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' });
-    mk.append(sv('path', { d: 'M0 0L10 5L0 10z', fill: '#c9ced4' })); defs.append(mk); svg.append(defs);
+    mk.append(sv('path', { d: 'M0 0L10 5L0 10z', fill: C.t2 })); defs.append(mk); svg.append(defs);
     spec.actors.forEach(a => { const x = X(a);
-      svg.append(sv('line', { x1: x, y1: top, x2: x, y2: H - 6, stroke: '#3a3f46', 'stroke-dasharray': '4 4' }));
-      svg.append(sv('rect', { x: x - GAP / 2 + 8, y: 6, width: GAP - 16, height: 32, rx: 8, fill: '#1e2a3f', stroke: '#5784da' }));
-      svg.append(sv('text', { x, y: 26, 'text-anchor': 'middle', fill: '#e6e8eb', 'font-size': 12, 'font-weight': '600', 'font-family': 'Inter, system-ui, sans-serif' }, a.slice(0, 18))); });
-    spec.messages.forEach((m, i) => { const y = top + 26 + i * RH, x1 = X(m.from), x2 = X(m.to), at = { fill: 'none', stroke: '#c9ced4', 'stroke-width': 1.4, 'marker-end': `url(#${id})` };
+      svg.append(sv('line', { x1: x, y1: top, x2: x, y2: H - 6, stroke: C.edge, 'stroke-dasharray': '4 4' }));
+      svg.append(sv('rect', { x: x - GAP / 2 + 8, y: 6, width: GAP - 16, height: 32, rx: 8, fill: C.top, stroke: '#5784da' }));
+      svg.append(sv('text', { x, y: 26, 'text-anchor': 'middle', fill: C.tx, 'font-size': 12, 'font-weight': '600', 'font-family': 'Inter, system-ui, sans-serif' }, a.slice(0, 18))); });
+    spec.messages.forEach((m, i) => { const y = top + 26 + i * RH, x1 = X(m.from), x2 = X(m.to), at = { fill: 'none', stroke: C.t2, 'stroke-width': 1.4, 'marker-end': `url(#${id})` };
       if (m.reply) at['stroke-dasharray'] = '5 4';
       svg.append(sv('path', Object.assign({ d: x1 === x2 ? `M${x1} ${y}h34v14h-32` : `M${x1} ${y}H${x2 + (x2 > x1 ? -2 : 2)}` }, at)));
-      svg.append(sv('text', Object.assign({ x: x1 === x2 ? x1 + 40 : (x1 + x2) / 2, y: y - 6, 'text-anchor': x1 === x2 ? 'start' : 'middle' }, AX, { fill: '#c9ced4' }), (i + 1) + '. ' + (m.text || ''))); });
+      svg.append(sv('text', Object.assign({ x: x1 === x2 ? x1 + 40 : (x1 + x2) / 2, y: y - 6, 'text-anchor': x1 === x2 ? 'start' : 'middle' }, AX, { fill: C.t2 }), (i + 1) + '. ' + (m.text || ''))); });
     const w = el('div', 'mm-wrap'); w.append(svg); root.append(w); drawTools(root, svg, spec.title || 'sequence', W, H);
   }
 
@@ -531,7 +536,7 @@
     }
     spec.tasks.forEach((t, i) => {
       const y = 24 + i * rowH;
-      svg.append(sv('text', Object.assign({ x: LW - 8, y: y + 15, 'text-anchor': 'end' }, AX, { fill: '#c9ced4' }), String(t.name).slice(0, 26)));
+      svg.append(sv('text', Object.assign({ x: LW - 8, y: y + 15, 'text-anchor': 'end' }, AX, { fill: C.t2 }), String(t.name).slice(0, 26)));
       const b = sv('rect', { x: X(t.s), y: y + 4, width: Math.max(4, X(t.e + day) - X(t.s)), height: 16, rx: 4, fill: PAL[i % PAL.length] });
       b.append(sv('title', {}, t.name + ': ' + new Date(t.s).toISOString().slice(0, 10) + ' - ' + new Date(t.e).toISOString().slice(0, 10)));
       svg.append(b);
@@ -550,9 +555,9 @@
     const place = (n, x, d) => { n.y = 10 + d * (BH + GY); const w = width(n); n.x = x + w / 2 - BW / 2; let cx = x; n.children.forEach(c => { place(c, cx, d + 1); cx += width(c) + GX; }); };
     place(spec.root, (W - width(spec.root)) / 2, 0);
     const draw = (n, d) => {
-      n.children.forEach(c => { svg.append(sv('path', { d: `M${n.x + BW / 2} ${n.y + BH}V${n.y + BH + GY / 2}H${c.x + BW / 2}V${c.y}`, fill: 'none', stroke: '#5a616a', 'stroke-width': 1.2 })); draw(c, d + 1); });
-      svg.append(sv('rect', { x: n.x, y: n.y, width: BW, height: BH, rx: 8, fill: d === 0 ? '#1e2a3f' : '#1f2227', stroke: d === 0 ? '#5784da' : '#3a3f46', 'stroke-width': 1.2 }));
-      svg.append(sv('text', { x: n.x + BW / 2, y: n.y + (n.role ? 19 : 27), 'text-anchor': 'middle', fill: '#e6e8eb', 'font-size': 12, 'font-weight': '600', 'font-family': 'Inter, system-ui, sans-serif' }, String(n.name).slice(0, 20)));
+      n.children.forEach(c => { svg.append(sv('path', { d: `M${n.x + BW / 2} ${n.y + BH}V${n.y + BH + GY / 2}H${c.x + BW / 2}V${c.y}`, fill: 'none', stroke: C.line, 'stroke-width': 1.2 })); draw(c, d + 1); });
+      svg.append(sv('rect', { x: n.x, y: n.y, width: BW, height: BH, rx: 8, fill: d === 0 ? C.top : C.box, stroke: d === 0 ? '#5784da' : C.edge, 'stroke-width': 1.2 }));
+      svg.append(sv('text', { x: n.x + BW / 2, y: n.y + (n.role ? 19 : 27), 'text-anchor': 'middle', fill: C.tx, 'font-size': 12, 'font-weight': '600', 'font-family': 'Inter, system-ui, sans-serif' }, String(n.name).slice(0, 20)));
       if (n.role) svg.append(sv('text', Object.assign({ x: n.x + BW / 2, y: n.y + 35, 'text-anchor': 'middle' }, AX), String(n.role).slice(0, 22)));
     };
     draw(spec.root, 0);
@@ -570,7 +575,7 @@
     spec.sets.forEach((s, i) => svg.append(sv('text', { x: lab[i][0], y: lab[i][1], 'text-anchor': 'middle', fill: PAL[i], 'font-size': 14, 'font-weight': '600', 'font-family': 'Inter, system-ui, sans-serif' }, String(s).slice(0, 30))));
     /* Where each region's words go: the centre of the part only those sets share. */
     const spot = { '0': three ? [170, 105] : [170, 140], '1': three ? [390, 105] : [390, 140], '2': [280, 290], '0,1': three ? [280, 95] : [280, 140], '0,2': [215, 205], '1,2': [345, 205], '0,1,2': [280, 165] };
-    spec.regions.forEach(rg => { const p = spot[rg.in.join(',')]; if (!p) return; rg.items.slice(0, 4).forEach((it, k) => svg.append(sv('text', { x: p[0], y: p[1] + (k - (Math.min(rg.items.length, 4) - 1) / 2) * 15, 'text-anchor': 'middle', fill: '#e6e8eb', 'font-size': 11.5, 'font-family': 'Inter, system-ui, sans-serif' }, String(it).slice(0, 18)))); });
+    spec.regions.forEach(rg => { const p = spot[rg.in.join(',')]; if (!p) return; rg.items.slice(0, 4).forEach((it, k) => svg.append(sv('text', { x: p[0], y: p[1] + (k - (Math.min(rg.items.length, 4) - 1) / 2) * 15, 'text-anchor': 'middle', fill: C.tx, 'font-size': 11.5, 'font-family': 'Inter, system-ui, sans-serif' }, String(it).slice(0, 18)))); });
     root.append(svg); drawTools(root, svg, spec.title || 'venn', W, H);
   }
 
@@ -583,7 +588,7 @@
     const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'cht-svg ga-svg', role: 'img', 'aria-label': (spec.label || spec.title || tr('Gauge')) + ': ' + spec.value + (spec.unit || '') });
     svg.append(arc(1, 'rgba(139,146,154,.25)', 18));
     if (f > 0) svg.append(arc(f, f > .8 ? PAL[3] : f > .6 ? PAL[2] : PAL[1], 18));
-    svg.append(sv('text', { x: cx, y: cy - 20, 'text-anchor': 'middle', fill: '#e6e8eb', 'font-size': 30, 'font-weight': '600', 'font-family': 'Inter, system-ui, sans-serif' }, fmt(spec.value) + (spec.unit || '')));
+    svg.append(sv('text', { x: cx, y: cy - 20, 'text-anchor': 'middle', fill: C.tx, 'font-size': 30, 'font-weight': '600', 'font-family': 'Inter, system-ui, sans-serif' }, fmt(spec.value) + (spec.unit || '')));
     if (spec.label) svg.append(sv('text', Object.assign({ x: cx, y: cy + 4, 'text-anchor': 'middle' }, AX), spec.label));
     svg.append(sv('text', Object.assign({ x: cx - R, y: cy + 22, 'text-anchor': 'middle' }, AX), fmt(spec.min)));
     svg.append(sv('text', Object.assign({ x: cx + R, y: cy + 22, 'text-anchor': 'middle' }, AX), fmt(spec.max)));
@@ -775,6 +780,7 @@
     /* A piece that does not have the shape it claims stays as its plain lines. */
     if (!spec) { node.dataset.done = 'kept'; return; }
     const key = keyOf(node.dataset.kind + raw);
+    C = document.body.classList.contains('light') ? LIGHT : DARK; AX.fill = C.mu;
     if (node.dataset.kind === 'flashcards') flashcards(node, spec, key);
     else if (node.dataset.kind === 'quiz') quiz(node, spec, key);
     else if (node.dataset.kind === 'chart') chart(node, spec);

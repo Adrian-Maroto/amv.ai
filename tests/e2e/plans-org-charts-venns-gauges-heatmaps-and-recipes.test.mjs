@@ -71,6 +71,26 @@ section('A recipe scales with the servings');
   ok(r.steps === 2, 'the steps follow', r.steps);
 }
 
+section('In light mode the drawing is light too');
+{
+  const r = await page.evaluate(async () => {
+    document.body.classList.add('light');
+    const ans = '```gantt\n' + JSON.stringify({ tasks: [{ name: 'Light task', start: '2027-01-04', end: '2027-01-22' }] }) + '\n```\n\n```orgchart\n' + JSON.stringify({ root: { name: 'Light boss', children: [{ name: 'Report' }] } }) + '\n```';
+    const c = newConvObj('L'); c.msgs = [{ r: 'u', c: 'x' }, { r: 'a', c: ans, model: S.model }];
+    S.convs.unshift(c); S.cur = c.id; renderChatMsgs();
+    for (let i = 0; i < 50 && document.querySelectorAll('#cm .gui-lazy[data-done]').length < 2; i++) await new Promise(x => setTimeout(x, 100));
+    const lum = (hex) => { const v = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255).map(c => c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2]; };
+    const contrast = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+    const label = [...document.querySelectorAll('#cm svg text')].find(t => t.textContent === 'Light task');
+    const box = [...document.querySelectorAll('#cm svg rect')].find(r => r.parentNode.querySelector('text') && r.getAttribute('width') === '140');
+    const name = [...document.querySelectorAll('#cm svg text')].find(t => t.textContent === 'Report');
+    document.body.classList.remove('light');
+    return { label: label && contrast(label.getAttribute('fill'), '#ffffff'), box: box && box.getAttribute('fill'), boxLum: box && lum(box.getAttribute('fill')), name: name && contrast(name.getAttribute('fill'), box ? box.getAttribute('fill') : '#000000') };
+  });
+  ok(r.label >= 4.5, 'a task name reads against the light page (4.5:1 or more)', r);
+  ok(r.boxLum > 0.6 && r.name >= 4.5, 'an org chart box is light, and its name reads on it', r);
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('plans-org-charts-venns-gauges-heatmaps-and-recipes') > 0) process.exitCode = 1;
