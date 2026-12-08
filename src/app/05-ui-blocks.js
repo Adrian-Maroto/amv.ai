@@ -1081,7 +1081,7 @@ async function sendMsg(_opts) {
      Nothing is consumed until then. */
   if(!_qd && !_given && !_opts._continueTools && _opts._plan == null && txt && !att && /^(deep|max)$/.test(S._researchDepth)){
     _lazyLoad('research-plan.js', () => window._rplanOpen).then(ok => {
-      if(!ok || !_rplanOpen(txt)) toastAction(T('That could not be loaded. Check your connection and try again.'), T('Research without a plan'), () => sendMsg({ _plan:'' }), 9000);
+      if(!ok || !window._rplanOpen(txt)) toastAction(T('That could not be loaded. Check your connection and try again.'), T('Research without a plan'), () => sendMsg({ _plan:'' }), 9000);
     });
     return;
   }
