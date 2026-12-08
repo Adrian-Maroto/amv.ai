@@ -35,6 +35,7 @@ const AMV_UI = {
   quiz:       { draw: (s) => _guiLazy('quiz', s), always: true },
   timeline:   { draw: (s) => _guiLazy('timeline', s), always: true },
   mindmap:    { draw: (s) => _guiLazy('mindmap', s), always: true },
+  conceptmap: { draw: (s) => _guiLazy('conceptmap', s), always: true },
   flowchart:  { draw: (s) => _guiLazy('flowchart', s), always: true },
   glossary:   { draw: (s) => _guiLazy('glossary', s), always: true },
   matching:   { draw: (s) => _guiLazy('matching', s), always: true },

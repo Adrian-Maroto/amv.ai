@@ -16832,5 +16832,43 @@
   "it": "Non allegato",
   "ko": "첨부 안 됨",
   "ta": "இணைக்கப்படவில்லை"
+ },
+ "Concept map": {
+  "es": "Mapa conceptual",
+  "zh": "概念图",
+  "hi": "कॉन्सेप्ट मैप",
+  "ar": "خريطة مفاهيم",
+  "pt": "Mapa conceitual",
+  "fr": "Carte conceptuelle",
+  "de": "Concept-Map",
+  "ja": "コンセプトマップ",
+  "ru": "Концепт-карта",
+  "id": "Peta konsep",
+  "bn": "ধারণা মানচিত্র",
+  "ur": "تصوراتی نقشہ",
+  "tr": "Kavram haritası",
+  "vi": "Sơ đồ khái niệm",
+  "it": "Mappa concettuale",
+  "ko": "개념도",
+  "ta": "கருத்து வரைபடம்"
+ },
+ "Relationships ({0})": {
+  "es": "Relaciones ({0})",
+  "zh": "关系（{0}）",
+  "hi": "संबंध ({0})",
+  "ar": "العلاقات ({0})",
+  "pt": "Relações ({0})",
+  "fr": "Relations ({0})",
+  "de": "Beziehungen ({0})",
+  "ja": "関係（{0}）",
+  "ru": "Связи ({0})",
+  "id": "Hubungan ({0})",
+  "bn": "সম্পর্ক ({0})",
+  "ur": "تعلقات ({0})",
+  "tr": "İlişkiler ({0})",
+  "vi": "Mối quan hệ ({0})",
+  "it": "Relazioni ({0})",
+  "ko": "관계 ({0})",
+  "ta": "தொடர்புகள் ({0})"
  }
 }

@@ -64,7 +64,11 @@
 .gui-lazy.cht{box-sizing:border-box;width:640px;max-width:100%}
 .pc-t-solo{margin:0 0 var(--sp-3)}
 .mm-wrap{overflow-x:auto}
-.mm-svg,.fl-svg,.gt-svg,.oc-svg,.seq-svg{min-width:520px}
+.mm-svg,.fl-svg,.gt-svg,.oc-svg,.seq-svg,.pc-cmap-svg{min-width:520px}
+.pc-cmap-list{margin-top:var(--sp-2);font-size:var(--t-sm);color:var(--tx)}
+.pc-cmap-list summary{cursor:pointer;color:var(--mu);padding:4px 0}
+.pc-cmap-list ol{margin:var(--sp-1) 0 0;padding-left:var(--sp-5);display:flex;flex-direction:column;gap:3px}
+.pc-cmap-list b{font-weight:600}
 .gl-ex{display:block;margin-top:2px;color:var(--dim)}
 .gl-bar,.gl-back{margin-top:var(--sp-3)}
 .ga-svg{display:block;width:100%;max-width:320px;margin:0 auto}
@@ -472,6 +476,94 @@
     root.append(ol);
   }
 
+  /* ── Concept map (Dec 8, DETAILS 319): ideas joined by NAMED links - "causes",
+     "is part of" - which is what a mind map's tree cannot say. The idea with
+     the most links sits in the middle and the rest round it; every link is an
+     arrow with its words on it, and the same relationships are written out as
+     a list under the drawing for a screen reader or a small screen. ── */
+  function conceptmap(root, spec){
+    head(root, 'pc-cmap', spec, 'Concept map');
+    const deg = new Map(spec.concepts.map(c => [c, 0]));
+    spec.links.forEach(l => { deg.set(l.from, deg.get(l.from) + 1); deg.set(l.to, deg.get(l.to) + 1); });
+    const center = spec.concepts.slice().sort((a, b) => deg.get(b) - deg.get(a))[0];
+    /* Every word of a name is shown: lines of 18 characters at most, a word
+       longer than that broken across lines rather than run out of its box. */
+    const lines = (c, m = 18) => { const out = []; let cur = '';
+      for (let w of String(c).split(/\s+/)) { while (Array.from(w).length > m) { if (cur) { out.push(cur); cur = ''; } const a = Array.from(w); out.push(a.slice(0, m - 1).join('') + '-'); w = a.slice(m - 1).join(''); }
+        if (Array.from((cur + ' ' + w).trim()).length > m && cur) { out.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); }
+      if (cur) out.push(cur); return out; };
+    const box = (c) => 14 * lines(c).length + 14;
+    /* Round the ring in the order the links walk (depth first from the
+       middle), so a chain - A causes B causes C - sits side by side and its
+       arrows run round the edge instead of across the middle. */
+    const nb = new Map(spec.concepts.map(c => [c, []]));
+    spec.links.forEach(l => { nb.get(l.from).push(l.to); nb.get(l.to).push(l.from); });
+    const ring = [], seen = new Set([center]);
+    const walk = (c) => { for (const d of nb.get(c)) if (!seen.has(d)) { seen.add(d); ring.push(d); walk(d); } };
+    walk(center); spec.concepts.forEach(c => { if (!seen.has(c)) { seen.add(c); ring.push(c); walk(c); } });
+    const n = ring.length;
+    /* An ellipse, not a circle: the boxes are wide and short. The gap between
+       two boxes holds the longest link name with room to spare, across the
+       top and from the middle out; down the sides it holds the tallest box. */
+    /* A link's name wraps at 12 characters (two lines at most - it is 30 at
+       most), which keeps the gap it needs, and so the drawing, narrow enough
+       for its words to stay a readable size. */
+    const BW = 132, lab = (t) => lines(t, 12), labW = (t) => Math.max(...lab(t).map(x => Array.from(x).length)) * 6.4 + 14, labH = (t) => 13 * lab(t).length + 6;
+    const L = Math.max(40, ...spec.links.map(l => l.label ? labW(l.label) : 0)), LH = Math.max(18, ...spec.links.map(l => l.label ? labH(l.label) : 0)), span = BW + L + 30;
+    const HM = Math.max(...spec.concepts.map(box));
+    /* Then measured, not estimated: every pair of boxes is checked, and the
+       ring grows until two linked boxes have room for the link's name between
+       them (side by side or one above the other) and two unlinked ones do not
+       touch. */
+    const linked = new Set(spec.links.map(l => l.from + '\n' + l.to).concat(spec.links.map(l => l.to + '\n' + l.from)));
+    let Rx = span, Ry = HM + LH + 46, at;
+    for (let k = 0; k < 60; k++) {
+      at = new Map([[center, [0, 0]]]);
+      ring.forEach((c, i) => { const a = -Math.PI / 2 + 2 * Math.PI * i / n; at.set(c, [Rx * Math.cos(a), Ry * Math.sin(a)]); });
+      const clear = spec.concepts.every((p, i) => spec.concepts.slice(i + 1).every(q => {
+        const [px, py] = at.get(p), [qx, qy] = at.get(q), gx = Math.abs(px - qx) - BW, gy = Math.abs(py - qy) - (box(p) + box(q)) / 2;
+        return linked.has(p + '\n' + q) ? (gx >= L + 30 || gy >= LH + 28) : (gx >= 24 || gy >= 18); }));
+      if (clear) break;
+      Rx *= 1.05; Ry *= 1.05;
+    }
+    const svg = sv('svg', { class: 'cht-svg pc-cmap-svg', role: 'img', 'aria-label': spec.title || center });
+    const defs = sv('defs', {}), mk = sv('marker', { id: 'pcm-a' + keyOf(JSON.stringify(spec)), viewBox: '0 0 10 10', refX: '9', refY: '5', markerWidth: '7', markerHeight: '7', orient: 'auto-start-reverse' });
+    mk.append(sv('path', { d: 'M0 0L10 5L0 10z', fill: C.line })); defs.append(mk); svg.append(defs);
+    /* The frame is fitted to what is drawn, so there is no empty band round it. */
+    let x0 = Infinity, y0 = Infinity, x1m = -Infinity, y1m = -Infinity;
+    const fit = (x, y, w, h) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1m = Math.max(x1m, x + w); y1m = Math.max(y1m, y + h); };
+    /* A line from the edge of one box to the edge of the other, not centre to centre. */
+    const edge = ([x1, y1], [x2, y2], h1, h2) => { const dx = x2 - x1, dy = y2 - y1, d = Math.hypot(dx, dy) || 1;
+      const cut = (h) => Math.min(Math.abs((BW / 2 + 4) * d / (dx || 1e-9)), Math.abs((h / 2 + 4) * d / (dy || 1e-9)));
+      const a = cut(h1), b = cut(h2); return [x1 + dx * a / d, y1 + dy * a / d, x2 - dx * b / d, y2 - dy * b / d]; };
+    for (const l of spec.links) {
+      const [x1, y1, x2, y2] = edge(at.get(l.from), at.get(l.to), box(l.from), box(l.to));
+      svg.append(sv('line', { x1, y1, x2, y2, stroke: C.line, 'stroke-width': '1.4', 'marker-end': 'url(#' + mk.getAttribute('id') + ')' }));
+      if (l.label) {
+        const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, w = labW(l.label), h = labH(l.label);
+        svg.append(sv('rect', { x: mx - w / 2, y: my - h / 2, width: w, height: h, rx: 9, fill: C.bg, stroke: C.edge }));
+        lab(l.label).forEach((ln, k) => svg.append(sv('text', Object.assign({ x: mx, y: my - h / 2 + 13 + k * 13, 'text-anchor': 'middle' }, AX, { 'font-size': '11', fill: C.t2 }), ln)));
+        fit(mx - w / 2, my - h / 2, w, h);
+      }
+    }
+    for (const c of spec.concepts) {
+      const [x, y] = at.get(c), ls = lines(c), h = box(c), main = c === center;
+      const g = sv('g', {}); g.append(sv('title', {}, c));
+      g.append(sv('rect', { x: x - BW / 2, y: y - h / 2, width: BW, height: h, rx: 9, fill: main ? PAL[0] : C.box, stroke: main ? PAL[0] : C.edge, 'stroke-width': '1.2' }));
+      ls.forEach((ln, k) => g.append(sv('text', { x, y: y - h / 2 + 19 + k * 14, 'text-anchor': 'middle', fill: main ? '#fff' : C.tx, 'font-size': '12', 'font-weight': main ? '600' : '400', 'font-family': 'Inter, system-ui, sans-serif' }, ln)));
+      svg.append(g); fit(x - BW / 2, y - h / 2, BW, h);
+    }
+    const P = 14, W = Math.ceil(x1m - x0 + 2 * P), H = Math.ceil(y1m - y0 + 2 * P);
+    svg.setAttribute('viewBox', `${Math.floor(x0 - P)} ${Math.floor(y0 - P)} ${W} ${H}`);
+    const w = el('div', 'mm-wrap'); w.append(svg); root.append(w);
+    const det = el('details', 'pc-cmap-list'); det.open = true;
+    det.append(el('summary', '', fill('Relationships ({0})', spec.links.length)));
+    const ol = el('ol');
+    spec.links.forEach(l => { const li = el('li'); li.append(el('b', '', l.from), ' ' + (l.label || '\u2192') + ' ', el('b', '', l.to)); ol.append(li); });
+    det.append(ol); root.append(det);
+    drawTools(root, svg, spec.title || center, W, H);
+  }
+
   /* ── Mind map: the centre on the left, branches to the right, laid out as a tree. ── */
   function mindmap(root, spec){
     head(root, 'mm', spec, 'Mind map');
@@ -811,6 +903,14 @@
       const events = arr(s.events, 100).map(e => e && { date: _PC_STR(e.date, 40), title: _PC_STR(e.title, 200), detail: _PC_STR(e.detail, 600) }).filter(e => e && e.title);
       return events.length ? { title, events } : null;
     }
+    if(kind === 'conceptmap'){
+      /* Concepts are named once; a link must join two of them, and not one to itself. */
+      const concepts = [...new Set(arr(s.concepts, 20).map(c => _PC_STR(typeof c === 'object' && c ? c.label : c, 60)).filter(Boolean))];
+      const has = new Set(concepts);
+      const links = arr(s.links, 40).map(l => l && { from: _PC_STR(l.from, 60), to: _PC_STR(l.to, 60), label: _PC_STR(l.label, 30) })
+        .filter(l => l && has.has(l.from) && has.has(l.to) && l.from !== l.to);
+      return concepts.length >= 2 && links.length ? { title, concepts, links } : null;
+    }
     if(kind === 'mindmap'){
       let n = 0;
       const node = (v, depth) => { const label = _PC_STR(typeof v === 'object' && v ? v.label : v, 80); if(!label || n >= 60) return null; n++;
@@ -951,6 +1051,7 @@
     else if (node.dataset.kind === 'chart') chart(node, spec);
     else if (node.dataset.kind === 'timeline') timeline(node, spec);
     else if (node.dataset.kind === 'mindmap') mindmap(node, spec);
+    else if (node.dataset.kind === 'conceptmap') conceptmap(node, spec);
     else if (node.dataset.kind === 'flowchart') flowchart(node, spec);
     else if (node.dataset.kind === 'glossary') glossary(node, spec, key);
     else if (node.dataset.kind === 'sequence') sequence(node, spec);

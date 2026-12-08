@@ -451,7 +451,7 @@ The owner's request (Dec 8): "graph productions, practice tests, flash cards ...
 - **Search match only, not checked** - a word search of the code matched something. That is NOT evidence the feature works, or exists in the form described; each needs a look before it is counted.
 - **To build** / **To check** - as in Part 1.
 
-Counts: Search match only, not checked 247, Built Dec 8 46, To build 6, To check 1 (total 300).
+Counts: Search match only, not checked 247, Built Dec 8 47, To build 5, To check 1 (total 300).
 
 ## Study and learning
 
@@ -475,7 +475,7 @@ Counts: Search match only, not checked 247, Built Dec 8 46, To build 6, To check
 | 316 | Study notes / summary sheet | Search match only, not checked |  |
 | 317 | Outline of a topic | Search match only, not checked |  |
 | 318 | Mind map of a topic | Built Dec 8 | timelines-mind-maps-flowcharts-and-exercises |
-| 319 | Concept map | To build |  |
+| 319 | Concept map | Built Dec 8 | ideas joined by named arrows, the most-linked in the middle, the relationships written out underneath (`conceptmap`, pieces.js); a-concept-map-names-how-ideas-relate |
 | 320 | Timeline of events | Built Dec 8 | timelines-mind-maps-flowcharts-and-exercises |
 | 321 | Glossary of terms | Built Dec 8 | timelines-mind-maps-flowcharts-and-exercises |
 | 322 | Exam study plan by date | Search match only, not checked |  |
