@@ -62,6 +62,26 @@
 .qz-miss li{margin:0 0 var(--sp-2)}
 .qz-miss span{display:block;color:var(--grn)}
 .gui-lazy.cht{box-sizing:border-box;width:640px;max-width:100%}
+.pc-t-solo{margin:0 0 var(--sp-3)}
+.mm-wrap{overflow-x:auto}
+.mm-svg,.fl-svg{min-width:520px}
+.tl-list{list-style:none;margin:0;padding:0}
+.tl-i{display:grid;grid-template-columns:96px 14px 1fr;gap:var(--sp-3);align-items:start;padding-bottom:var(--sp-4);position:relative}
+.tl-i:not(:last-child)::after{content:"";position:absolute;left:calc(96px + var(--sp-3) + 6px);top:16px;bottom:0;width:2px;background:var(--bd)}
+.tl-d{font-size:var(--t-sm);color:var(--mu);text-align:right;padding-top:1px;font-variant-numeric:tabular-nums}
+.tl-dot{width:14px;height:14px;border-radius:50%;background:var(--accent);margin-top:3px;box-shadow:0 0 0 3px var(--s1)}
+.tl-t{font-weight:600;color:var(--tx)}
+.tl-x{font-size:var(--t-sm);color:var(--mu);margin-top:2px;line-height:1.5}
+.gl-q{width:100%;margin-bottom:var(--sp-3)}
+.gl-list{margin:0;max-height:420px;overflow:auto}
+.gl-list dt{font-weight:600;color:var(--tx);margin-top:var(--sp-3)}
+.gl-list dt:first-child{margin-top:0}
+.gl-list dd{margin:2px 0 0;color:var(--mu);font-size:var(--t-sm);line-height:1.5}
+.gl-none{color:var(--mu);font-size:var(--t-sm)}
+.mt-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-3)}
+.mt-col{display:flex;flex-direction:column;gap:var(--sp-2)}
+.qz-opt.mt-on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.mt-status{margin:var(--sp-3) 0 0}
 .cht-tools{justify-content:flex-start;margin-top:var(--sp-2)}
 .cht-table{margin-top:var(--sp-2);border-collapse:collapse;font-size:var(--t-sm);font-variant-numeric:tabular-nums}
 .cht-table th,.cht-table td{padding:4px 12px;border-bottom:1px solid var(--bd);text-align:left;color:var(--tx)}
@@ -321,6 +341,130 @@
     };
     root.append(row, tbl);
   }
+  /* A download pair for any drawing (mind map, flowchart). */
+  function drawTools(root, svg, name, W, H){
+    const row = el('div', 'pc-row cht-tools');
+    const svgB = btn('pc-b', tr('Download SVG')), pngB = btn('pc-b', tr('Download PNG'));
+    const nm = (String(name || 'diagram').replace(/[^\p{L}\p{N} _-]+/gu, '').trim().slice(0, 60) || 'diagram');
+    const serial = () => { const c = svg.cloneNode(true); c.setAttribute('xmlns', NS); c.setAttribute('width', W * 2); c.setAttribute('height', H * 2); return new XMLSerializer().serializeToString(c); };
+    const save = (blob, ext) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nm + '.' + ext; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+    svgB.onclick = () => save(new Blob([serial()], { type: 'image/svg+xml' }), 'svg');
+    pngB.onclick = () => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2; const x = c.getContext('2d'); x.fillStyle = '#15171a'; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height); c.toBlob(b => b && save(b, 'png'), 'image/png'); }; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(serial()); };
+    row.append(svgB, pngB); root.append(row);
+  }
+  const head = (root, kind, spec, fallbackTitle) => { root.textContent = ''; root.className = 'gui-lazy pc ' + kind; root.setAttribute('role', 'group'); root.setAttribute('aria-label', spec.title || tr(fallbackTitle)); if (spec.title) root.append(el('div', 'pc-t pc-t-solo', spec.title)); };
+  /* Wrap a label into lines of about n characters for an SVG box. */
+  const wrap = (s, n) => { const out = []; let cur = ''; for (const w of String(s).split(/\s+/)) { if ((cur + ' ' + w).trim().length > n && cur) { out.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); } if (cur) out.push(cur); return out.slice(0, 3); };
+
+  /* ── Timeline: dated events down a line. ── */
+  function timeline(root, spec){
+    head(root, 'tl', spec, 'Timeline');
+    const ol = el('ol', 'tl-list');
+    spec.events.forEach(e => { const li = el('li', 'tl-i'); li.append(el('span', 'tl-d', e.date || ''), el('span', 'tl-dot'));
+      const b = el('div', 'tl-b'); b.append(el('div', 'tl-t', e.title)); if (e.detail) b.append(el('div', 'tl-x', e.detail)); li.append(b); ol.append(li); });
+    root.append(ol);
+  }
+
+  /* ── Mind map: the centre on the left, branches to the right, laid out as a tree. ── */
+  function mindmap(root, spec){
+    head(root, 'mm', spec, 'Mind map');
+    const leaves = (t) => t.children.length ? t.children.reduce((a, c) => a + leaves(c), 0) : 1;
+    const depth = (t) => 1 + (t.children.length ? Math.max(...t.children.map(depth)) : 0);
+    const D = depth(spec.root), rowH = 34, colW = 190, W = Math.max(560, D * colW + 40), H = Math.max(120, leaves(spec.root) * rowH + 20);
+    const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'cht-svg mm-svg', role: 'img', 'aria-label': spec.root.label });
+    let next = 10;
+    const place = (t, d) => { if (!t.children.length) { t.y = next + rowH / 2; next += rowH; } else { t.children.forEach(c => place(c, d + 1)); t.y = (t.children[0].y + t.children[t.children.length - 1].y) / 2; } t.x = 16 + d * colW; t.d = d; };
+    place(spec.root, 0);
+    const draw = (t, ci) => {
+      t.children.forEach((c, i) => {
+        const col = t.d === 0 ? PAL[i % PAL.length] : ci;
+        svg.append(sv('path', { d: `M${t.x + 150} ${t.y}C${t.x + 175} ${t.y} ${c.x - 25} ${c.y} ${c.x} ${c.y}`, fill: 'none', stroke: col, 'stroke-width': t.d === 0 ? 2.5 : 1.5, 'stroke-opacity': '.8' }));
+        draw(c, col);
+      });
+      const lines = wrap(t.label, t.d === 0 ? 18 : 22);
+      const h = 14 * lines.length + 12;
+      svg.append(sv('rect', { x: t.x, y: t.y - h / 2, width: 150, height: h, rx: 8, fill: t.d === 0 ? '#5784da' : '#1f2227', stroke: t.d === 0 ? '#5784da' : (ci || '#3a3f46'), 'stroke-width': 1.2 }));
+      lines.forEach((ln, k) => svg.append(sv('text', { x: t.x + 75, y: t.y - h / 2 + 18 + k * 14, 'text-anchor': 'middle', fill: t.d === 0 ? '#fff' : '#e6e8eb', 'font-size': t.d === 0 ? 13 : 12, 'font-weight': t.d === 0 ? '600' : '400', 'font-family': 'Inter, system-ui, sans-serif' }, ln)));
+    };
+    draw(spec.root, null);
+    const wrapEl = el('div', 'mm-wrap'); wrapEl.append(svg); root.append(wrapEl);
+    drawTools(root, svg, spec.title || spec.root.label, W, H);
+  }
+
+  /* ── Flowchart: steps in rows by how far they are from the start; a
+     decision is a diamond, start and end are rounded; arrows between. ── */
+  function flowchart(root, spec){
+    head(root, 'fl', spec, 'Flowchart');
+    const by = new Map(spec.steps.map(s => [s.id, s]));
+    const first = spec.steps.find(s => s.kind === 'start') || spec.steps[0];
+    const level = new Map([[first.id, 0]]), q = [first.id];
+    while (q.length) { const id = q.shift(); for (const t of by.get(id).next) if (!level.has(t.to)) { level.set(t.to, level.get(id) + 1); q.push(t.to); } }
+    let extra = Math.max(...level.values()) + 1;
+    spec.steps.forEach(s => { if (!level.has(s.id)) level.set(s.id, extra++); });
+    const rows = []; spec.steps.forEach(s => { const l = level.get(s.id); (rows[l] = rows[l] || []).push(s); });
+    const BW = 150, BH = 46, GX = 40, GY = 56, W = Math.max(560, Math.max(...rows.map(r => r.length)) * (BW + GX) + GX), H = rows.length * (BH + GY) + 20;
+    const pos = new Map();
+    rows.forEach((r, l) => { const tw = r.length * BW + (r.length - 1) * GX, x0 = (W - tw) / 2; r.forEach((s, i) => pos.set(s.id, { x: x0 + i * (BW + GX), y: 16 + l * (BH + GY) })); });
+    const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'cht-svg fl-svg', role: 'img', 'aria-label': spec.title || tr('Flowchart') });
+    const defs = sv('defs', {}); const mk = sv('marker', { id: 'fl-arrow-' + Math.random().toString(36).slice(2, 7), viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' });
+    mk.append(sv('path', { d: 'M0 0L10 5L0 10z', fill: '#8b929a' })); defs.append(mk); svg.append(defs);
+    spec.steps.forEach(s => s.next.forEach(t => {
+      const a = pos.get(s.id), b = pos.get(t.to);
+      const x1 = a.x + BW / 2, y1 = a.y + BH, x2 = b.x + BW / 2, y2 = b.y - 2;
+      const up = y2 <= y1;
+      const d = up ? `M${a.x + BW} ${a.y + BH / 2}C${a.x + BW + 50} ${a.y + BH / 2} ${b.x + BW + 50} ${b.y + BH / 2} ${b.x + BW + 2} ${b.y + BH / 2}` : `M${x1} ${y1}C${x1} ${y1 + 28} ${x2} ${y2 - 28} ${x2} ${y2}`;
+      svg.append(sv('path', { d, fill: 'none', stroke: '#8b929a', 'stroke-width': 1.5, 'marker-end': `url(#${mk.getAttribute('id')})` }));
+      if (t.label) svg.append(sv('text', Object.assign({ x: (x1 + x2) / 2 + 6, y: up ? a.y : (y1 + y2) / 2, 'text-anchor': 'start' }, AX, { fill: '#c9ced4' }), t.label));
+    }));
+    spec.steps.forEach(s => {
+      const p = pos.get(s.id), cx = p.x + BW / 2, cy = p.y + BH / 2;
+      const fillC = s.kind === 'decision' ? '#3a3223' : (s.kind === 'start' || s.kind === 'end') ? '#1e2a3f' : '#1f2227';
+      const strokeC = s.kind === 'decision' ? '#cfa851' : (s.kind === 'start' || s.kind === 'end') ? '#5784da' : '#3a3f46';
+      svg.append(s.kind === 'decision'
+        ? sv('path', { d: `M${cx} ${p.y - 6}L${p.x + BW + 6} ${cy}L${cx} ${p.y + BH + 6}L${p.x - 6} ${cy}Z`, fill: fillC, stroke: strokeC, 'stroke-width': 1.4 })
+        : sv('rect', { x: p.x, y: p.y, width: BW, height: BH, rx: (s.kind === 'start' || s.kind === 'end') ? BH / 2 : 8, fill: fillC, stroke: strokeC, 'stroke-width': 1.4 }));
+      const lines = wrap(s.label, s.kind === 'decision' ? 16 : 22);
+      lines.forEach((ln, k) => svg.append(sv('text', { x: cx, y: cy + 4 + (k - (lines.length - 1) / 2) * 13, 'text-anchor': 'middle', fill: '#e6e8eb', 'font-size': 12, 'font-family': 'Inter, system-ui, sans-serif' }, ln)));
+    });
+    const wrapEl = el('div', 'mm-wrap'); wrapEl.append(svg); root.append(wrapEl);
+    drawTools(root, svg, spec.title || 'flowchart', W, H);
+  }
+
+  /* ── Glossary: terms A to Z, with a search box. ── */
+  function glossary(root, spec){
+    head(root, 'gl', spec, 'Glossary');
+    const terms = spec.terms.slice().sort((a, b) => a.term.localeCompare(b.term));
+    const box = el('input', 'gl-q'); box.type = 'search'; box.placeholder = fill('Search {0} terms', terms.length); box.setAttribute('aria-label', tr('Search the glossary'));
+    const dl = el('dl', 'gl-list'), none = el('p', 'gl-none', tr('No term matches.')); none.hidden = true;
+    const rows = terms.map(t => { const dt = el('dt', '', t.term), dd = el('dd', '', t.definition); dl.append(dt, dd); return { t, dt, dd }; });
+    box.oninput = () => { const q = box.value.trim().toLowerCase(); let n = 0;
+      rows.forEach(r => { const on = !q || r.t.term.toLowerCase().includes(q) || r.t.definition.toLowerCase().includes(q); r.dt.hidden = r.dd.hidden = !on; n += on ? 1 : 0; });
+      none.hidden = n > 0; };
+    root.append(box, dl, none);
+  }
+
+  /* ── Matching: press a term, then its match. ── */
+  function matching(root, spec, key){
+    head(root, 'mt', spec, 'Match the pairs');
+    const s = ST.get(key) || { right: spec.pairs.map((p, i) => i).sort(() => Math.random() - 0.5), done: [], misses: 0 };
+    ST.set(key, s);
+    const grid = el('div', 'mt-grid'), status = el('p', 'pc-n mt-status'); status.setAttribute('aria-live', 'polite');
+    const L = el('div', 'mt-col'), R = el('div', 'mt-col');
+    let pick = null;
+    const draw = () => {
+      L.textContent = ''; R.textContent = '';
+      spec.pairs.forEach((p, i) => { const b = btn('qz-opt mt-l' + (s.done.includes(i) ? ' right' : '') + (pick === i ? ' mt-on' : ''), p.left); b.disabled = s.done.includes(i); b.setAttribute('aria-pressed', pick === i ? 'true' : 'false'); b.onclick = () => { pick = i; draw(); R.querySelector('button:not([disabled])')?.focus(); }; L.append(b); });
+      s.right.forEach((i) => { const b = btn('qz-opt mt-r' + (s.done.includes(i) ? ' right' : ''), spec.pairs[i].right); b.disabled = s.done.includes(i) || pick === null;
+        b.onclick = () => { if (pick === null) return; if (pick === i) { s.done.push(i); status.textContent = tr('Correct.'); } else { s.misses++; status.textContent = tr('Not a match - try again.'); b.classList.add('wrong'); setTimeout(() => b.classList.remove('wrong'), 600); } pick = null; draw(); if (s.done.length === spec.pairs.length) status.textContent = fill('All matched, with {0} wrong tries.', s.misses); };
+        R.append(b); });
+      if (s.done.length < spec.pairs.length && !status.textContent) status.textContent = tr('Choose a term on the left, then its match.');
+    };
+    grid.append(L, R); root.append(grid, status);
+    const again = btn('pc-b', tr('Start over')); again.onclick = () => { s.done = []; s.misses = 0; s.right.sort(() => Math.random() - 0.5); status.textContent = ''; draw(); };
+    const row = el('div', 'pc-row'); row.append(again); root.append(row);
+    draw();
+  }
+
   function chart(root, spec){
     root.textContent = '';
     root.className = 'gui-lazy cht';
@@ -331,15 +475,91 @@
     chartTools(root, spec, svg);
   }
 
+/* THE SHAPE OF EACH PIECE, CHECKED BEFORE ANYTHING IS DRAWN (moved here from
+       the page, Dec 8). Formerly: A STUDY PIECE, CHECKED HERE AND FINISHED BY pieces.js. The shape is
+     checked and bounded in the page, so pieces.js is only ever given a deck of
+     1-200 cards or a test of 1-60 questions with 2-6 choices and a real answer.
+     What is drawn now is the piece as a plain list - the questions and their
+     answers - so it reads correctly if pieces.js cannot be fetched. */
+  const _PC_STR = (v, n) => (typeof v === 'string' || typeof v === 'number') && String(v).trim() ? String(v).trim().slice(0, n) : '';
+  function _pieceSpec(kind, s){
+    const title = _PC_STR(s.title, 120);
+    if(kind === 'flashcards'){
+      const cards = (Array.isArray(s.cards) ? s.cards : []).slice(0, 200)
+        .map(c => c && ({ front: _PC_STR(c.front != null ? c.front : c.q, 1000), back: _PC_STR(c.back != null ? c.back : c.a, 1000) }))
+        .filter(c => c && c.front && c.back);
+      return cards.length ? { title, cards } : null;
+    }
+    /* Timeline, mind map, flowchart, glossary, matching (Dec 8), each bounded:
+       what pieces.js is handed is never larger than it can lay out. */
+    const arr = (v, n) => (Array.isArray(v) ? v : []).slice(0, n);
+    if(kind === 'timeline'){
+      const events = arr(s.events, 100).map(e => e && { date: _PC_STR(e.date, 40), title: _PC_STR(e.title, 200), detail: _PC_STR(e.detail, 600) }).filter(e => e && e.title);
+      return events.length ? { title, events } : null;
+    }
+    if(kind === 'mindmap'){
+      let n = 0;
+      const node = (v, depth) => { const label = _PC_STR(typeof v === 'object' && v ? v.label : v, 80); if(!label || n >= 60) return null; n++;
+        const kids = depth < 3 && v && typeof v === 'object' ? arr(v.children, 12).map(c => node(c, depth + 1)).filter(Boolean) : [];
+        return { label, children: kids }; };
+      const root = node({ label: s.center || s.title, children: s.branches }, 0);
+      return root && root.children.length ? { title, root } : null;
+    }
+    if(kind === 'flowchart'){
+      const steps = arr(s.steps, 40).map(x => x && { id: _PC_STR(x.id, 40), label: _PC_STR(x.label, 120), kind: /^(start|end|decision)$/.test(x.kind) ? x.kind : 'step',
+        next: arr(x.next, 4).map(t => typeof t === 'object' && t ? { to: _PC_STR(t.to, 40), label: _PC_STR(t.label, 30) } : { to: _PC_STR(t, 40), label: '' }) }).filter(x => x && x.id && x.label);
+      const ids = new Set(steps.map(x => x.id));
+      steps.forEach(x => { x.next = x.next.filter(t => ids.has(t.to) && t.to !== x.id); });
+      return steps.length > 1 && ids.size === steps.length ? { title, steps } : null;
+    }
+    if(kind === 'glossary'){
+      const terms = arr(s.terms, 300).map(x => x && { term: _PC_STR(x.term, 120), definition: _PC_STR(x.definition, 1000) }).filter(x => x && x.term && x.definition);
+      return terms.length ? { title, terms } : null;
+    }
+    if(kind === 'matching'){
+      const pairs = arr(s.pairs, 12).map(x => x && { left: _PC_STR(x.left, 200), right: _PC_STR(x.right, 200) }).filter(x => x && x.left && x.right);
+      return pairs.length > 1 ? { title, pairs } : null;
+    }
+    if(kind === 'chart'){
+      /* A point that is not a number is left out and counted, as the bar chart
+         does - never drawn as a zero it is not. */
+      const num = (v) => (v === null || v === undefined || v === '' || typeof v === 'boolean' || !isFinite(+v)) ? null : +v;
+      const type = String(s.type || 'bar').toLowerCase();
+      const raw = (Array.isArray(s.data) ? s.data : []).slice(0, 200);
+      const data = raw.map(d => d && (type === 'scatter'
+        ? (num(d.x) !== null && num(d.y) !== null ? { label: _PC_STR(d.label, 60), x: num(d.x), y: num(d.y) } : null)
+        : (num(d.value) !== null && (type === 'pie' || type === 'donut' ? num(d.value) >= 0 : true) ? { label: _PC_STR(d.label, 60), value: num(d.value) } : null))).filter(Boolean);
+      return data.length ? { type, title, source: _PC_STR(s.source, 200), xLabel: _PC_STR(s.xLabel, 40), yLabel: _PC_STR(s.yLabel, 40), data, dropped: raw.length - data.length } : null;
+    }
+    const qs = (Array.isArray(s.questions) ? s.questions : []).slice(0, 60).map(q => {
+      if(!q) return null;
+      const choices = (Array.isArray(q.choices) ? q.choices : []).slice(0, 6).map(c => _PC_STR(c, 400)).filter(Boolean);
+      let answer = Number.isInteger(q.answer) ? q.answer : choices.indexOf(_PC_STR(q.answer, 400));
+      const text = _PC_STR(q.q != null ? q.q : q.question, 1000);
+      if(!text || choices.length < 2 || !(answer >= 0 && answer < choices.length)) return null;
+      return { q: text, choices, answer, explain: _PC_STR(q.explain, 1000) };
+    }).filter(Boolean);
+    return qs.length ? { title, questions: qs } : null;
+  }
+  
   window._piecesHydrate = function(node){
     if (!node || node.dataset.done) return;
     css();
     const raw = node.getAttribute('data-spec') || '';
     let spec; try { spec = JSON.parse(raw); } catch (e) { return; }
+    const want = node.dataset.kind === 'charttools' ? 'chart' : node.dataset.kind;
+    spec = _pieceSpec(want, spec || {});
+    /* A piece that does not have the shape it claims stays as its plain lines. */
+    if (!spec) { node.dataset.done = 'kept'; return; }
     const key = keyOf(node.dataset.kind + raw);
     if (node.dataset.kind === 'flashcards') flashcards(node, spec, key);
     else if (node.dataset.kind === 'quiz') quiz(node, spec, key);
     else if (node.dataset.kind === 'chart') chart(node, spec);
+    else if (node.dataset.kind === 'timeline') timeline(node, spec);
+    else if (node.dataset.kind === 'mindmap') mindmap(node, spec);
+    else if (node.dataset.kind === 'flowchart') flowchart(node, spec);
+    else if (node.dataset.kind === 'glossary') glossary(node, spec);
+    else if (node.dataset.kind === 'matching') matching(node, spec, key);
     else if (node.dataset.kind === 'charttools') { const svg = node.querySelector('svg'); if (svg) chartTools(node, spec, svg); }
     else return;
     node.dataset.done = '1';

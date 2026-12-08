@@ -33,56 +33,35 @@ const AMV_UI = {
      somebody asked for is not decoration they can switch off. */
   flashcards: { draw: (s) => _guiLazy('flashcards', s), always: true },
   quiz:       { draw: (s) => _guiLazy('quiz', s), always: true },
+  timeline:   { draw: (s) => _guiLazy('timeline', s), always: true },
+  mindmap:    { draw: (s) => _guiLazy('mindmap', s), always: true },
+  flowchart:  { draw: (s) => _guiLazy('flowchart', s), always: true },
+  glossary:   { draw: (s) => _guiLazy('glossary', s), always: true },
+  matching:   { draw: (s) => _guiLazy('matching', s), always: true },
 };
 try{ window.AMV_UI = AMV_UI; }catch(e){}
 
-/* A STUDY PIECE, CHECKED HERE AND FINISHED BY pieces.js. The shape is
-   checked and bounded in the page, so pieces.js is only ever given a deck of
-   1-200 cards or a test of 1-60 questions with 2-6 choices and a real answer.
-   What is drawn now is the piece as a plain list - the questions and their
-   answers - so it reads correctly if pieces.js cannot be fetched. */
-const _PC_STR = (v, n) => (typeof v === 'string' || typeof v === 'number') && String(v).trim() ? String(v).trim().slice(0, n) : '';
-function _pieceSpec(kind, s){
-  const title = _PC_STR(s.title, 120);
-  if(kind === 'flashcards'){
-    const cards = (Array.isArray(s.cards) ? s.cards : []).slice(0, 200)
-      .map(c => c && ({ front: _PC_STR(c.front != null ? c.front : c.q, 1000), back: _PC_STR(c.back != null ? c.back : c.a, 1000) }))
-      .filter(c => c && c.front && c.back);
-    return cards.length ? { title, cards } : null;
-  }
-  if(kind === 'chart'){
-    /* A point that is not a number is left out and counted, as the bar chart
-       does - never drawn as a zero it is not. */
-    const num = (v) => (v === null || v === undefined || v === '' || typeof v === 'boolean' || !isFinite(+v)) ? null : +v;
-    const type = String(s.type || 'bar').toLowerCase();
-    const raw = (Array.isArray(s.data) ? s.data : []).slice(0, 200);
-    const data = raw.map(d => d && (type === 'scatter'
-      ? (num(d.x) !== null && num(d.y) !== null ? { label: _PC_STR(d.label, 60), x: num(d.x), y: num(d.y) } : null)
-      : (num(d.value) !== null && (type === 'pie' || type === 'donut' ? num(d.value) >= 0 : true) ? { label: _PC_STR(d.label, 60), value: num(d.value) } : null))).filter(Boolean);
-    return data.length ? { type, title, source: _PC_STR(s.source, 200), xLabel: _PC_STR(s.xLabel, 40), yLabel: _PC_STR(s.yLabel, 40), data, dropped: raw.length - data.length } : null;
-  }
-  const qs = (Array.isArray(s.questions) ? s.questions : []).slice(0, 60).map(q => {
-    if(!q) return null;
-    const choices = (Array.isArray(q.choices) ? q.choices : []).slice(0, 6).map(c => _PC_STR(c, 400)).filter(Boolean);
-    let answer = Number.isInteger(q.answer) ? q.answer : choices.indexOf(_PC_STR(q.answer, 400));
-    const text = _PC_STR(q.q != null ? q.q : q.question, 1000);
-    if(!text || choices.length < 2 || !(answer >= 0 && answer < choices.length)) return null;
-    return { q: text, choices, answer, explain: _PC_STR(q.explain, 1000) };
-  }).filter(Boolean);
-  return qs.length ? { title, questions: qs } : null;
-}
+/* A PIECE FINISHED BY pieces.js (Dec 8: flashcards, tests, charts, mind maps
+   and the rest). Its shape is checked there, by _pieceSpec, before anything
+   is drawn - every word as text. Here it is only kept, bounded in size, and
+   shown as plain lines - each item's words joined, the answer to a test left
+   out - so it reads if pieces.js cannot be fetched. One generic fallback, so
+   a new kind of piece costs the page nothing but its name. */
+const _PC_SKIP = { answer: 1, id: 1, type: 1, kind: 1 };
 function _guiLazy(kind, s){
-  const spec = _pieceSpec(kind, s); if(!spec) return null;
-  /* Lines, not a list: md's own list pass would wrap list items again. */
-  if(kind === 'chart') return '<div class="gui-lazy" data-kind="chart" data-spec="' + escH(JSON.stringify(spec)) + '">'
-    + (spec.title ? '<b>' + escH(spec.title) + '</b><br>' : '')
-    + spec.data.map(d => escH(spec.type === 'scatter' ? (d.label ? d.label + ': ' : '') + d.x + ', ' + d.y : d.label + ': ' + d.value)).join('<br>')
-    + (spec.source ? '<br>' + escH(T('Source:')) + ' ' + escH(spec.source) : '') + '</div>';
-  const list = kind === 'flashcards'
-    ? spec.cards.map((c, i) => (i + 1) + '. ' + escH(c.front) + ' - ' + escH(c.back)).join('<br>')
-    : spec.questions.map((q, i) => (i + 1) + '. ' + escH(q.q) + '<br>' + q.choices.map((c, k) => escH(String.fromCharCode(65 + k) + '. ' + c)).join('<br>')).join('<br><br>');
-  return '<div class="gui-lazy" data-kind="' + kind + '" data-spec="' + escH(JSON.stringify(spec)) + '">'
-    + (spec.title ? '<b>' + escH(spec.title) + '</b><br>' : '') + list + '</div>';
+  let j; try{ j = JSON.stringify(s); }catch(e){ return null; }
+  if(!j || j.length > 200000) return null;
+  const lines = [];
+  const walk = (v) => {
+    if(lines.length > 400 || !v || typeof v !== 'object') return;
+    if(Array.isArray(v)){ v.forEach(x => (typeof x === 'string' || typeof x === 'number') ? lines.push(String(x)) : walk(x)); return; }
+    const ks = Object.keys(v).filter(k => !_PC_SKIP[k]);
+    const prim = ks.map(k => v[k]).filter(x => typeof x === 'string' || typeof x === 'number');
+    if(prim.length) lines.push(prim.join(' - '));
+    ks.forEach(k => walk(v[k]));
+  };
+  walk(s);
+  return '<div class="gui-lazy" data-kind="' + kind + '" data-spec="' + escH(j) + '">' + lines.slice(0, 400).map(escH).join('<br>') + '</div>';
 }
 /* pieces.js, fetched the first time an answer on screen holds a study piece. */
 function _piecesRender(root){

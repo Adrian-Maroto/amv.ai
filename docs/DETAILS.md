@@ -451,7 +451,7 @@ The owner's request (Dec 8): "graph productions, practice tests, flash cards ...
 - **Search match only, not checked** - a word search of the code matched something. That is NOT evidence the feature works, or exists in the form described; each needs a look before it is counted.
 - **To build** / **To check** - as in Part 1.
 
-Counts: Search match only, not checked 251, Built Dec 8 27, To build 21, To check 1 (total 300).
+Counts: Search match only, not checked 250, Built Dec 8 32, To build 17, To check 1 (total 300).
 
 ## Study and learning
 
@@ -474,13 +474,13 @@ Counts: Search match only, not checked 251, Built Dec 8 27, To build 21, To chec
 | 315 | Mnemonics for memorising | Search match only, not checked |  |
 | 316 | Study notes / summary sheet | Search match only, not checked |  |
 | 317 | Outline of a topic | Search match only, not checked |  |
-| 318 | Mind map of a topic | To build |  |
+| 318 | Mind map of a topic | Built Dec 8 | timelines-mind-maps-flowcharts-and-exercises |
 | 319 | Concept map | To build |  |
-| 320 | Timeline of events | Search match only, not checked |  |
-| 321 | Glossary of terms | To build |  |
+| 320 | Timeline of events | Built Dec 8 | timelines-mind-maps-flowcharts-and-exercises |
+| 321 | Glossary of terms | Built Dec 8 | timelines-mind-maps-flowcharts-and-exercises |
 | 322 | Exam study plan by date | Search match only, not checked |  |
 | 323 | Fill-in-the-blank exercises | Search match only, not checked |  |
-| 324 | Matching exercise | To build |  |
+| 324 | Matching exercise | Built Dec 8 | timelines-mind-maps-flowcharts-and-exercises |
 | 325 | True/false questions | Search match only, not checked |  |
 | 326 | Hint before the answer | Search match only, not checked |  |
 | 327 | Show my working / step check for maths | Search match only, not checked |  |
@@ -507,7 +507,7 @@ Counts: Search match only, not checked 251, Built Dec 8 27, To build 21, To chec
 | 343 | Download a chart as an image | Built Dec 8 | SVG and PNG under every chart; the SVG file is checked in a-chart-of-every-kind |
 | 344 | See the chart's numbers as a table | Built Dec 8 | a-chart-of-every-kind |
 | 345 | Chart that follows light/dark theme | Search match only, not checked |  |
-| 346 | Flowchart / diagram | To build |  |
+| 346 | Flowchart / diagram | Built Dec 8 | timelines-mind-maps-flowcharts-and-exercises |
 | 347 | Sequence diagram | To build |  |
 | 348 | Gantt chart / project timeline | To build |  |
 | 349 | Org chart | To build |  |

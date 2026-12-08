@@ -98,7 +98,8 @@ section('If pieces.js cannot be fetched, the deck and the test are still readabl
   await app.page.route('**/pieces.js', r => r.abort());
   await show(app.page);
   const r = await app.page.evaluate(() => [...document.querySelectorAll('#cm .gui-lazy')].map(e => e.textContent));
-  ok(r.length === 2 && r[0].includes('to eat - comer') && r[1].includes('B. Chloroplasts'), 'each is a plain list of what it holds', r);
+  ok(r.length === 2 && r[0].includes('to eat - comer') && r[1].includes('Chloroplasts') && r[1].includes('Where does photosynthesis happen?'), 'each is a plain list of what it holds', r);
+  ok(!/answer/i.test(r[1]) && !/ - 1 - /.test(r[1]), 'without giving away which choice is right', r[1]);
   await app.close();
 }
 

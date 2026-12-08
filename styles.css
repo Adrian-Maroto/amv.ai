@@ -3215,8 +3215,8 @@ html[dir="rtl"] .qab,html[dir="rtl"] .dc,html[dir="rtl"] .ss2{text-align:right}
 .macts.mact-bar .mact.disliked{color:var(--red-txt)}
 /* Always show the toolbar on the LAST message so the primary actions are
    discoverable without hovering, and on touch devices that can't hover. */
-.mr:last-child .macts.mact-bar{opacity:.7;transform:none}
-.mr:last-child:hover .macts.mact-bar{opacity:1}
+.mr.mr-last .macts.mact-bar{opacity:.7;transform:none}
+.mr.mr-last:hover .macts.mact-bar{opacity:1}
 @media (hover:none){
   .macts.mact-bar{opacity:1;transform:none}
 }
@@ -4506,7 +4506,7 @@ html.booted-in #intro{display:none!important;visibility:hidden!important}
 /* Turn spacing: generous BETWEEN turns, tight WITHIN a message */
 #cm{gap:0!important;padding-top:28px!important}
 #cm > .mr{padding-top:0!important;padding-bottom:0!important;margin-bottom:30px!important}
-#cm > .mr:last-child{margin-bottom:8px!important}
+#cm > .mr.mr-last{margin-bottom:8px!important}
 
 /* Drop the floating avatars - they add noise, not information */
 .mav{display:none!important}
@@ -8944,7 +8944,7 @@ a.skip-link:focus{ top:var(--sp-3); outline:2px solid var(--tx); outline-offset:
    are small, and the space is not scarce. */
 @media (max-width:720px){
   #cm .mr .macts{ display:none; }
-  #cm .mr:last-child .macts,
+  #cm .mr.mr-last .macts,
   #cm .mr.acts-open .macts{ display:flex; }
   /* The tap that reveals it should feel like it belongs to the message. */
   #cm .mr{ cursor:default; }
@@ -9040,7 +9040,7 @@ body:not(.sb-rail) #sb #hist-header.hh-off{ display:none!important; }
   /* And the exchange ends with room before the next one begins. */
   #cm > .mr:not(.u){ margin-bottom:26px!important; }
   /* The last row keeps its own smaller tail - there is a composer under it. */
-  #cm > .mr:last-child{ margin-bottom:8px!important; }
+  #cm > .mr.mr-last{ margin-bottom:8px!important; }
 }
 
 /* ── LAYER A119: THE SIDEBAR ENDS WHERE THE SIDEBAR ENDS ───────────────────

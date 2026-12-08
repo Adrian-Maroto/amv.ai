@@ -144,8 +144,8 @@ function renderChartSVG(spec){
   const note=dropped?'<div class="cht-src">'+dropped+' point'+(dropped===1?'':'s')+
     ' could not be read as a number and '+(dropped===1?'is':'are')+' not shown.</div>':'';
   /* A table of the numbers and a download, added by pieces.js (Dec 8). */
-  const tools=_pieceSpec('chart', { type, title: spec.title, source: spec.source, data });
-  return '<div class="cht'+(tools?' gui-lazy" data-kind="charttools" data-spec="'+escH(JSON.stringify(tools)):'')+'">'+title+svg+note+(spec.source?'<div class="cht-src">Source: '+escH(spec.source)+'</div>':'')+'</div>';
+  let tools=''; try{ tools=JSON.stringify({ type, title: spec.title, source: spec.source, data }); }catch(e){}
+  return '<div class="cht'+(tools?' gui-lazy" data-kind="charttools" data-spec="'+escH(tools):'')+'">'+title+svg+note+(spec.source?'<div class="cht-src">Source: '+escH(spec.source)+'</div>':'')+'</div>';
 }
 
 /* ============================================================
@@ -3973,6 +3973,9 @@ function renderChatMsgs() {
   /* The way back down, once you have scrolled up (Dec 8; the leading
      assistants show an arrow above the box). A zero-height sticky holder at
      the end of the chat, so it sits just above the composer and takes no room. */
+  /* The last message, marked: the holder below comes after it, so ".mr:last-child"
+     (which shows the latest answer's actions on a phone) can no longer find it. */
+  { const rows = cm.querySelectorAll(':scope > .mr'); if(rows.length) rows[rows.length - 1].classList.add('mr-last'); }
   const jw = document.createElement('div'); jw.className = 'cm-jump-w';
   jw.innerHTML = '<button type="button" class="cm-jump" id="cm-jump" aria-label="' + escH(T('Jump to the latest message')) + '" title="' + escH(T('Jump to the latest message')) + '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></button>';
   cm.appendChild(jw);

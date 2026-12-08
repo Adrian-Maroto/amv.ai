@@ -780,6 +780,25 @@
    "ko": "953d66b6034d",
    "ta": "1f566820c6cf"
   },
+  "Card {0} of {1}": {
+   "es": "ac4f9d579121",
+   "zh": "16a60a83b6e3",
+   "hi": "a56fb449d376",
+   "ar": "5bb16c3dbd1a",
+   "pt": "d2e29b9f414d",
+   "fr": "85fb48944367",
+   "de": "cd27f1ddb7ab",
+   "ja": "0d2f6eca5d8d",
+   "ru": "e050901f272a",
+   "id": "66bda9acadee",
+   "bn": "2892b6a522dc",
+   "ur": "9dd2ebdf8c47",
+   "tr": "3de495e7ef3c",
+   "vi": "c8396cfd1a95",
+   "it": "19f17dab5a79",
+   "ko": "ce9c2dcca181",
+   "ta": "119d8ece6b7c"
+  },
   "Checkout could not open. Nothing was charged - please try again.": {
    "es": "f083d4dcc9d2",
    "zh": "cbc9725fa72f",
@@ -1388,6 +1407,25 @@
    "ko": "0a191feb5cdc",
    "ta": "f801a0467eb5"
   },
+  "Next card": {
+   "es": "bf712bf9f211",
+   "zh": "dcd4eb027369",
+   "hi": "bcbfce08f51e",
+   "ar": "31f0e4e70882",
+   "pt": "c6ccbadc1286",
+   "fr": "340d21c649d7",
+   "de": "c872bc21212b",
+   "ja": "9a1f2735ddf2",
+   "ru": "b555061384ff",
+   "id": "895a79b4eb09",
+   "bn": "180c7bc3f5eb",
+   "ur": "eeefadc340f6",
+   "tr": "c30dc8a3af64",
+   "vi": "d7faad617d64",
+   "it": "f508c147b9ba",
+   "ko": "1f528283ea6a",
+   "ta": "a0eb2183d677"
+  },
   "No card": {
    "es": "e17762c25426",
    "zh": "ee7fc1d1bb07",
@@ -1938,6 +1976,25 @@
    "it": "2727e34c68a3",
    "ko": "bc6a4eb29399",
    "ta": "f5f8d2794c3d"
+  },
+  "Previous card": {
+   "es": "a25da3fd0108",
+   "zh": "bcf200709dbc",
+   "hi": "02be21f4fe44",
+   "ar": "ef32b1b737b4",
+   "pt": "8165a4ae0026",
+   "fr": "8bec945c674a",
+   "de": "ddb696442423",
+   "ja": "57a42930c75f",
+   "ru": "319945a6fee2",
+   "id": "d50e7157c165",
+   "bn": "f0bb709b8012",
+   "ur": "97e92cb5ec7a",
+   "tr": "61aeaa65f71c",
+   "vi": "bd51210fbb1c",
+   "it": "18d15bfdb0ed",
+   "ko": "c84fc8af78fe",
+   "ta": "d0b3283bc9aa"
   },
   "Prices are in US dollars. Your local-currency amount is an estimate for convenience - you are charged the same value wherever you are, so there are no cheaper prices by country.": {
    "es": "4047ba5ab020",
