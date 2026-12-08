@@ -25,7 +25,7 @@ decision only the owner can make; the steps are listed.
 | B23-13 | Axis text collides and shrinks on phones | Fixed | real-pixel drawing, horizontal bars; same suite |
 | B23-14 | Charts lack accessible data and controls | Fixed | figure, description, table, CSV, arrow keys; same suite |
 | B23-15 | Sign-in palette and unassociated labels | Fixed | LAYER A468, `for=`; signing-in-has-named-fields-on-amvs-own-surface |
-| B23-16 | Default text size 16 (owner's decision) | Fixed | `_applyFontSize`; the-browsers-own-text-size-does-nothing, regressions |
+| B23-16 | Default text size 16 (owner's decision) | Fixed | reading text 1rem (16px) by default, controls unchanged, LAYER A470; the-browsers-own-text-size-does-nothing |
 | B23-17 | Controls past the viewport or without a short label | Open | 309 rows in the kit's 15_Controls.csv to triage screen by screen |
 | B23-18 | Requested OAuth scopes recorded as granted (P1) | Fixed | `_connGranted`; a-connection-holds-only-what-was-granted |
 | B23-19 | Connected status covers the wrong service | Fixed | `_ROW_CAP`; a-row-is-ready-only-for-what-was-granted |
@@ -39,10 +39,10 @@ decision only the owner can make; the steps are listed.
 | B23-27 | A partial refund removes the whole plan (P1) | Fixed | full refunds only, once per charge; same suite |
 | B23-28 | No idempotency key on Checkout | Fixed | `_checkoutAttemptKey`; checkout-speaks-stripes-contract-once-per-quote |
 | B23-29 | Same-second billing events depend on arrival order | Fixed | tie settled by Stripe's state; disputes-and-refunds-settle-on-stripes-own-records |
-| B23-30 | Annual checkout resets to monthly after sign-in | Open | next |
+| B23-30 | Annual checkout resets to monthly after sign-in | Fixed | plan and cadence kept together; an-account-is-asked-for-before-the-card-is |
 | B23-31 | Annual and current-plan selections can mislead | Open | next |
-| B23-32 | Billing links use a general URL validator | Open | next |
-| B23-33 | Family still offered (owner: retire it from new purchases) | Open | next; existing members keep access |
+| B23-32 | Billing links use a general URL validator | Fixed | `_payUrl`; a-payment-only-goes-to-the-processors-page |
+| B23-33 | Family still offered (owner: retire it from new purchases) | Fixed | server 410 for new Family checkout, discovery only for families; the-family-plan-says-what-it-covers, money-family-ui |
 | B23-34 | Queue absent from the release profiles (P1) | Owner | `npx wrangler queues create amv-jobs` and `amv-jobs-dead`, then uncomment the queue blocks in wrangler.toml |
 | B23-35 | PostgreSQL unbound, parity unverified (P1) | Owner | create the database and Hyperdrive, apply `migrations/`, uncomment `[[hyperdrive]]` |
 | B23-36 | Cloud computer and workspaces unbound (P1) | Owner | deploy `cloud/` on Cloudflare Containers and bind it; costs per awake minute |
