@@ -18654,3 +18654,14 @@ button.dna-pal-card[aria-pressed="true"]{border-color:var(--accent)!important;bo
    sign-in first among them - the one brown surface in a product whose
    screens (chat, Crew, Handoff) sit on the neutral --s1. Light is unchanged. */
 body:not(.light) .ob{background:var(--s1)!important}
+
+/* LAYER A469 - what the tools did, under the words of the round that used
+   them (Build 23 audit B23-09): closed by default, one row per tool with how
+   it really ended. */
+.tlog{margin:var(--sp-2) 0 0;font-size:var(--t-sm);color:var(--mu)}
+.tlog summary{cursor:pointer;list-style-position:inside;padding:4px 0;width:max-content;max-width:100%}
+.tlog summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-xs)}
+.tlog ul{list-style:none;margin:var(--sp-1) 0 0;padding:0 0 0 var(--sp-3);border-left:2px solid var(--bd)}
+.tlog li{display:flex;justify-content:space-between;gap:var(--sp-3);padding:3px 0;color:var(--tx)}
+.tlog-ok{color:var(--grn-txt,var(--grn))}.tlog-bad{color:var(--red-txt,var(--red))}.tlog-off{color:var(--mu)}
+

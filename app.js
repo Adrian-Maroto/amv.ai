@@ -12388,6 +12388,24 @@ function _thinkMarkHTML(){
     + '<path class="atm-bar" d="M14.5 24 L23.5 24" pathLength="100"/>'
     + '<circle class="atm-dot" cx="20" cy="6.2" r="2.6"/></svg>';
 }
+/* WHAT THE TOOLS DID STAYS (Build 23 audit B23-09). The line saying what a
+   tool is doing is replaced as the answer arrives and gone when it ends; the
+   searches and pages read stay in the research panel, and now every other
+   tool a round used stays too - closed, under that round's words: what it
+   was asked to do and how it really ended, read from the results the round
+   saved (done, failed, declined by the person, stopped). Nothing is shown
+   that did not happen. */
+function _toolLogHTML(m){
+  const uses = (Array.isArray(m._toolContent) ? m._toolContent : []).filter(b => b && b.type === 'tool_use');
+  if(!uses.length || !Array.isArray(m._toolResults)) return '';
+  const res = new Map(m._toolResults.map(r => [r && r.tool_use_id, r]));
+  const rows = uses.map(u => {
+    const r = res.get(u.id), t = String((r && r.content) || '');
+    const [k, st] = !r ? ['off', T('Not run')] : /DENIED/.test(t) ? ['off', T('Declined')] : /^Stopped by the user/.test(t) ? ['off', T('Stopped')] : r.is_error ? ['bad', T('Failed')] : ['ok', T('Done')];
+    return '<li><span>'+escH(_toolDoing(u.name) || String(u.name).slice(0, 60))+'</span><span class="tlog-'+k+'">'+escH(st)+'</span></li>';
+  }).join('');
+  return '<details class="tlog"><summary>'+escH(T('Steps: {0}').replace('{0}', uses.length))+'</summary><ul>'+rows+'</ul></details>';
+}
 function _activityHTML(a){
   return a ? '<div class="ai-working ai-working-inline" role="status">'+_thinkMarkHTML()+'<span class="ai-working-shimmer">'+escH(a)+'</span></div>' : '';
 }
@@ -12651,7 +12669,7 @@ function renderChatMsgs() {
         content=(m._research?m._research:'')+'<div class="ai-working">'+_thinkMarkHTML()+'<span class="ai-working-shimmer">'+escH(m._status||'Working…')+'</span></div>';
       }
     } else {
-      content=isU?((ph=>ph?ph+((t=>t?'<div class="msg-ph-txt">'+escH(t).replace(/\n/g,'<br>')+'</div>':'')(typeof m.dtxt==='string'?m.dtxt:rawText)):escH(rawText).replace(/\n/g,'<br>'))(_msgPhotosHTML(m))):((m._research?m._research:'')+md(typeof m.c==='string'?m.c:rawText)+(m._rendered?('<div class="chat-tool-out">'+m._rendered+'</div>'):'')+(m.streaming?_activityHTML(m._activity)+'<span class="stream-cursor"></span>':_citesHTML(m))+
+      content=isU?((ph=>ph?ph+((t=>t?'<div class="msg-ph-txt">'+escH(t).replace(/\n/g,'<br>')+'</div>':'')(typeof m.dtxt==='string'?m.dtxt:rawText)):escH(rawText).replace(/\n/g,'<br>'))(_msgPhotosHTML(m))):((m._research?m._research:'')+md(typeof m.c==='string'?m.c:rawText)+(m._rendered?('<div class="chat-tool-out">'+m._rendered+'</div>'):'')+(m.streaming?_activityHTML(m._activity)+'<span class="stream-cursor"></span>':_toolLogHTML(m)+_citesHTML(m))+
         // The answer above is real but incomplete - say so rather than letting it
         // look like AMV simply stopped mid-sentence on purpose.
         /* WHICH ALLOWANCE (Build 21 audit AMV21-115): a monthly cut is not "today". */
