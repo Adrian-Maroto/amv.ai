@@ -147,12 +147,13 @@ section('Upgrading opens the plans screen, on the plan that was picked');
     return {
       label, tab: S.tab,
       onPage: !!document.querySelector('.upg'),
-      title: (document.querySelector('.upg-t') || {}).textContent || '',
+      /* Since Dec 8 the plan is named on the order summary, beside its total. */
+      title: (document.querySelector('.upg2-sum-t') || {}).textContent || '',
       feats: document.querySelectorAll('.upg-feats .plnfl li').length,
       ctaText: cta ? cta.textContent.trim() : '',
       ctaVisible: vis(cta),
       ctaFirstScreen: !!cta && cta.getBoundingClientRect().bottom <= innerHeight,
-      ctaWithPrice: !!(cta && cta.closest('.upg-sum') && cta.closest('.upg-sum').querySelector('.upg-price')),
+      ctaWithPrice: !!(cta && cta.closest('.upg2-sum') && cta.closest('.upg2-sum').querySelector('.upg2-total')),
       back: vis(document.getElementById('upg-back')),
     };
   });

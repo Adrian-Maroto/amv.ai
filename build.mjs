@@ -240,6 +240,10 @@ function emitSandbox() {
   writeFileSync('library.js', readFileSync('src/library/library.js'));
   /* The usage screen, fetched the first time it is opened. */
   writeFileSync('usage.js', readFileSync('src/usage/usage.js'));
+  /* The widget's chat panel, fetched inside a site's widget frame. */
+  writeFileSync('embed.js', readFileSync('src/embed/embed.js'));
+  /* Flashcards and practice tests, fetched when an answer holds one. */
+  writeFileSync('pieces.js', readFileSync('src/pieces/pieces.js'));
   /* The Help center's questions, fetched when Help is opened. */
   writeFileSync('help-faqs.js', readFileSync('src/help/faqs.js'));
   /* The Terms of Service and the Privacy Policy, fetched when one is opened. */
@@ -1304,6 +1308,8 @@ const PUBLISH = [
   'api-keys.js',           // the API keys pane and its docs, fetched when it is opened
   'library.js',            // the file library screen, fetched when it is opened
   'usage.js',              // the usage screen, fetched when it is opened
+  'pieces.js',             // flashcards and practice tests, fetched when an answer holds one
+  'embed.js',              // the widget's chat panel, fetched inside a site's widget frame
   'help-faqs.js',          // the Help center's questions, fetched when Help is opened
   'legal.js',              // the Terms of Service and the Privacy Policy, fetched when one is opened
   'widget-form.js',        // the website widget's settings form, fetched when that pane is opened
@@ -1360,6 +1366,10 @@ function emitSecurityTxt() {
   mkdirSync(`${PUBLISH_DIR}/.well-known`, { recursive: true });
   writeFileSync(path, txt);
 }
+/* The KaTeX files published under katex/ (see emitPublishDir). */
+const KATEX_FILES = existsSync('node_modules/katex/dist')
+  ? ['katex.min.js', 'katex.min.css'].concat(readdirSync('node_modules/katex/dist/fonts').filter(f => f.endsWith('.woff2')).sort().map(f => 'fonts/' + f))
+  : [];
 function emitPublishDir() {
   if (!existsSync(PUBLISH_DIR)) mkdirSync(PUBLISH_DIR, { recursive: true });
   /* The current code file is copied like everything else; the older ones in
@@ -1392,6 +1402,21 @@ function emitPublishDir() {
   for (const cc of Object.keys(GLOBAL_REACH)) writeFileSync(`${pubGR}/${cc}.json`, GLOBAL_REACH[cc]);
   for (const f of readdirSync(pubGR)) if (!grFiles.includes(f)) { unlinkSync(`${pubGR}/${f}`); console.warn(`  - removed ${pubGR}/${f} (no longer built)`); }
 
+  /* KaTeX (katex/): the maths renderer, fetched only when an answer holds a
+     formula (_mathRender, 05-ui-blocks.js). Copied from the pinned package -
+     the script, its stylesheet and the woff2 fonts every current browser
+     takes - and kept in step like the folders above. */
+  const pubKX = `${PUBLISH_DIR}/katex`, kxSrc = 'node_modules/katex/dist';
+  for (const f of KATEX_FILES) {
+    const out = `${pubKX}/${f}`, d = out.slice(0, out.lastIndexOf('/'));
+    if (!existsSync(d)) mkdirSync(d, { recursive: true });
+    writeFileSync(out, readFileSync(`${kxSrc}/${f}`));
+  }
+  for (const sub of ['', 'fonts']) {
+    const d = sub ? `${pubKX}/${sub}` : pubKX; if (!existsSync(d)) continue;
+    for (const f of readdirSync(d)) { const rel = sub ? `${sub}/${f}` : f; if (f === 'fonts' && !sub) continue; if (!KATEX_FILES.includes(rel)) { unlinkSync(`${d}/${f}`); console.warn(`  - removed ${d}/${f} (not part of KaTeX's published set)`); } }
+  }
+
   /* The search index (service-find/), kept in step the same way. */
   const pubSF = `${PUBLISH_DIR}/service-find`;
   if (!existsSync(pubSF)) mkdirSync(pubSF, { recursive: true });
@@ -1413,7 +1438,7 @@ function emitPublishDir() {
      delete a tree is a build one typo away from deleting the wrong one. */
   const keep = new Set(PUBLISH.concat(appKept));
   for (const name of readdirSync(PUBLISH_DIR)) {
-    if (keep.has(name) || name === I18N_DIR || name === 'countries' || name === 'global-reach' || name === 'service-find') continue;
+    if (keep.has(name) || name === I18N_DIR || name === 'countries' || name === 'global-reach' || name === 'service-find' || name === 'katex') continue;
     const path = `${PUBLISH_DIR}/${name}`;
     if (statSync(path).isDirectory()) {
       console.warn(`  ! ${path} is a directory this build did not create - leaving it alone`);

@@ -3287,8 +3287,37 @@ function _turnOf(cid){
 }
 function _turnsSync(){
   const any = _TURNS.size > 0;
-  if(!!S.busy !== any) S.busy = any;
+  if(!!S.busy !== any){ S.busy = any; _favBusy(any); }
   try{ _syncSendButton(); }catch(e){}
+}
+/* THE TAB SAYS WHEN AMV IS WORKING (owner, Dec 8: "little logos when it
+   works"). With an answer being written in any chat, the tab's icon is AMV's
+   with a small accent dot in its corner, and back to the plain icon when
+   every answer is done - so somebody in another tab can see it is still
+   going, as the leading assistants' tabs show. The busy icon is drawn once
+   from the real one (same origin, so the canvas can be read) and kept. If it
+   cannot be drawn the plain icon simply stays: a missing dot is not worth
+   an error on anybody's screen, and nothing else depends on it. */
+let _favBusyURL = '';
+function _favBusy(on){
+  const l = document.getElementById('amv-favicon'); if(!l) return;
+  if(!l.dataset.idle) l.dataset.idle = l.getAttribute('href') || '/icon-192.png';
+  if(!on){ l.setAttribute('href', l.dataset.idle); return; }
+  if(_favBusyURL){ l.setAttribute('href', _favBusyURL); return; }
+  const img = new Image();
+  img.onload = () => {
+    try{
+      const c = document.createElement('canvas'); c.width = c.height = 64;
+      const x = c.getContext('2d'); x.drawImage(img, 0, 0, 64, 64);
+      let accent = '#4d7ef5';
+      try{ accent = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || accent; }catch(e){}
+      x.beginPath(); x.arc(50, 50, 13, 0, Math.PI * 2); x.fillStyle = '#fff'; x.fill();
+      x.beginPath(); x.arc(50, 50, 9.5, 0, Math.PI * 2); x.fillStyle = accent; x.fill();
+      _favBusyURL = c.toDataURL('image/png');
+      if(S.busy) l.setAttribute('href', _favBusyURL);
+    }catch(e){ console.warn('[AMV] the busy tab icon could not be drawn', e); }
+  };
+  img.src = l.dataset.idle;
 }
 function _turnBegin(cid){ const t = _turnOf(cid); _turnsSync(); return t; }
 function _turnEnd(cid){
@@ -6663,6 +6692,38 @@ function toggleSb(){
   const rail=document.body.classList.toggle('sb-rail');
   try{ saveStr('amv_sb_rail', rail?'1':'0'); }catch(e){}
 }
+/* SWIPE TO OPEN THE MENU ON A PHONE (Dec 8; the leading assistants' phone
+   apps open their history with a swipe). A swipe right of 80px or more, begun
+   in the left half of the screen, opens it; a swipe left closes it. Not from
+   the outer 20px, which is the browser's own back gesture on a phone, and not
+   from anything that scrolls sideways itself - code, a table, a text box -
+   nor a swipe that is mostly up or down, which is somebody scrolling. */
+const _SWIPE_SKIP = 'pre, code, table, input, textarea, select, [contenteditable="true"], .tbl-wrap, [data-noswipe]';
+function _swipeScrollsSideways(el){
+  for(let n = el, i = 0; n && n !== document.body && i < 8; n = n.parentElement, i++){
+    if(n.scrollWidth > n.clientWidth + 4){ const o = getComputedStyle(n).overflowX; if(o === 'auto' || o === 'scroll') return true; }
+  }
+  return false;
+}
+let _swipe = null;
+function _swipeStart(e){
+  _swipe = null;
+  if(!window.matchMedia('(max-width:720px)').matches || !e.touches || e.touches.length !== 1) return;
+  const t = e.touches[0], el = e.target instanceof Element ? e.target : null;
+  if(el && (el.closest(_SWIPE_SKIP) || _swipeScrollsSideways(el))) return;
+  const open = !!S.sbOpen;
+  if(!open && (t.clientX < 20 || t.clientX > innerWidth / 2)) return;
+  _swipe = { x: t.clientX, y: t.clientY, at: Date.now(), open };
+}
+function _swipeEnd(e){
+  const sw = _swipe; _swipe = null;
+  if(!sw || !e.changedTouches || !e.changedTouches.length) return;
+  const t = e.changedTouches[0], dx = t.clientX - sw.x, dy = Math.abs(t.clientY - sw.y);
+  if(Date.now() - sw.at > 800 || dy > Math.abs(dx) * 0.6) return;
+  if(!sw.open && dx >= 80 && !S.sbOpen) toggleSb();
+  else if(sw.open && dx <= -80 && S.sbOpen) toggleSb();
+}
+try{ document.addEventListener('touchstart', _swipeStart, { passive: true }); document.addEventListener('touchend', _swipeEnd, { passive: true }); }catch(e){ console.warn('[AMV] swipe to open the menu is unavailable', e); }
 // Restore the desktop rail preference on load.
 function _restoreSidebarState(){
   try{
@@ -8094,113 +8155,18 @@ function _embedApiBase(){
   try{ const b=apiBase(); if(b) return b.replace(/\/+$/,''); }catch(e){}
   return location.origin;
 }
+/* THE WIDGET'S CHAT PANEL IS ITS OWN FILE (embed.js, Dec 8): it only ever
+   runs inside a site's widget frame, so every other visitor stopped paying
+   for it - room in the page for the pieces an answer can hold. The widget
+   fetches it on opening; if that fails it says so in words. */
 function _renderEmbedView(key){
-  document.title='Chat';
-  document.body.className='';
-  document.body.innerHTML=
-    '<div class="emb-root">'+
-      '<div class="emb-head">'+
-        '<div class="emb-title" id="emb-title">Chat with us</div>'+
-        '<button class="emb-x" id="emb-x" aria-label="Close">\u2715</button>'+
-      '</div>'+
-      '<div class="emb-msgs" id="emb-msgs"></div>'+
-      '<div class="emb-input">'+
-        '<textarea id="emb-ta" rows="1" placeholder="Type your message\u2026" aria-label="Message"></textarea>'+
-        '<button class="emb-send" id="emb-send" aria-label="Send"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg></button>'+
-      '</div>'+
-      '<div class="emb-foot">Powered by <b>AMV.AI</b></div>'+
-    '</div>';
-
-  const msgsEl=document.getElementById('emb-msgs');
-  const ta=document.getElementById('emb-ta');
-  const sendBtn=document.getElementById('emb-send');
-  const history=[];   // {role:'user'|'assistant', content:'...'}
-  let busy=false;
-
-  document.getElementById('emb-x').addEventListener('click',()=>{
-    try{ if(window.parent && window.parent!==window) window.parent.postMessage({__amvWidget:'close'},'*'); }catch(e){}
+  const stand = _renderEmbedView;
+  document.title = 'Chat';
+  try{ document.body.textContent = T('Loading…'); }catch(e){}
+  _lazyLoad('embed.js', () => window._renderEmbedView !== stand).then(ok => {
+    if(ok) window._renderEmbedView(key);
+    else document.body.textContent = T('The chat could not be loaded. Reload the page to try again.');
   });
-
-  function addMsg(role, text){
-    const d=document.createElement('div');
-    d.className='emb-msg '+(role==='user'?'emb-u':'emb-a');
-    d.innerHTML='<div class="emb-bubble">'+(role==='user'?escH(text):md(String(text||'')))+'</div>';
-    msgsEl.appendChild(d);
-    msgsEl.scrollTop=msgsEl.scrollHeight;
-    return d;
-  }
-
-  // Load this widget's config (title, greeting, accent) - public, safe fields only.
-  (async()=>{
-    try{
-      const r=await fetchDeadline(_embedApiBase()+'/v1/widget/config-public?k='+encodeURIComponent(key),{},8000).catch(()=>null);
-      // config-public is optional; if it 404s we just use defaults below.
-      if(r&&r.ok){ const d=await r.json(); if(d&&d.config){
-        if(d.config.title){ document.getElementById('emb-title').textContent=d.config.title; document.title=d.config.title; }
-        if(d.config.accent){ document.documentElement.style.setProperty('--emb-accent', d.config.accent); }
-        if(d.config.greeting){ addMsg('assistant', d.config.greeting); return; }
-      }}
-    }catch(e){}
-    addMsg('assistant','Hi! How can I help you today?');
-  })();
-
-  ta.addEventListener('input',()=>{ ta.style.height='auto'; ta.style.height=Math.min(120,ta.scrollHeight)+'px'; });
-  ta.addEventListener('keydown',e=>{ if(e.key==='Enter'&&!e.shiftKey){ e.preventDefault(); send(); } });
-  sendBtn.addEventListener('click',send);
-
-  async function send(){
-    const text=ta.value.trim();
-    if(!text||busy) return;
-    if(!key){ addMsg('assistant','This chat widget isn\u2019t configured correctly.'); return; }
-    ta.value=''; ta.style.height='auto';
-    addMsg('user', text);
-    history.push({role:'user', content:text});
-    busy=true; sendBtn.disabled=true;
-
-    const aEl=addMsg('assistant','');
-    const bub=aEl.querySelector('.emb-bubble');
-    bub.innerHTML='<span class="emb-dots"><i></i><i></i><i></i></span>';
-    let acc='';
-    try{
-      const res=await fetchDeadline(_embedApiBase()+'/v1/widget/chat',{
-        method:'POST',
-        headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({ key, messages:history.slice(-20) }),
-        stream:true
-      },45000);
-      if(!res.ok){
-        let em='The assistant is unavailable right now.';
-        try{ const ed=await res.json(); if(ed&&ed.error) em=ed.error; }catch(e){}
-        bub.innerHTML=md(em); busy=false; sendBtn.disabled=false; return;
-      }
-      const reader=res.body.getReader();
-      const dec=new TextDecoder();
-      let buf='';
-      while(true){
-        const {done,value}=await reader.read();
-        if(done) break;
-        buf+=dec.decode(value,{stream:true});
-        const lines=buf.split('\n'); buf=lines.pop()||'';
-        for(const ln of lines){
-          const line=ln.trim();
-          if(!line.startsWith('data:')) continue;
-          const p=line.slice(5).trim();
-          if(!p||p==='[DONE]') continue;
-          try{
-            const ev=JSON.parse(p);
-            if(ev.type==='content_block_delta'&&ev.delta&&typeof ev.delta.text==='string'){
-              acc+=ev.delta.text; bub.innerHTML=md(acc); msgsEl.scrollTop=msgsEl.scrollHeight;
-            }
-          }catch(e){}
-        }
-      }
-      if(!acc) bub.innerHTML=md('Sorry, I didn\u2019t catch that. Could you try again?');
-      else history.push({role:'assistant', content:acc});
-    }catch(e){
-      bub.innerHTML=md('Something went wrong. Please try again.');
-    }
-    busy=false; sendBtn.disabled=false; ta.focus();
-  }
 }
 try{ window._checkEmbedView=_checkEmbedView; }catch(e){}
 
@@ -8247,6 +8213,7 @@ const SYS = [
   "- LISTS for things that really are lists: steps done in order (numbered), several parallel options or items (bullets), or a checklist. Each item is a complete thought - never a run of two-word fragments. One level of nesting at most. Do not turn an explanation into bullets.",
   "- BOLD sparingly: the bottom line, a key term the first time it matters, or a warning - a few times in an answer at most, a phrase rather than a whole sentence. A list item may start with a short bold label followed by its explanation.",
   "- HIGHLIGHT with ==text== only when the person asks for something to be highlighted or marked (\"highlight the conclusion\") - exactly the passage they named, once. Never as decoration, and never in place of bold.",
+  "- MATHS: write a formula as \\( ... \\) inside a sentence and as $$ ... $$ on its own line (LaTeX inside). Never a single $ around maths - a single $ is money.",
   "- TABLES when comparing several things across the same attributes (three or more rows, or two or more attributes). Keep cells short.",
   "- CODE, commands, file names and exact values in `code`; programs in fenced blocks with the language named.",
   "- SPELLING AND GRAMMAR must be flawless: correct spelling, capitalization, punctuation and agreement in every sentence, in the language the person wrote in (and their regional spelling when it is clear). Names, titles, products and places are spelled exactly. Proofread before sending.",
@@ -8294,7 +8261,7 @@ const SYS = [
   "  ```chart",
   "  {\"type\": \"bar\", \"title\": \"Sales by quarter\", \"data\": [{\"label\": \"Q1\", \"value\": 120}, {\"label\": \"Q2\", \"value\": 185}], \"source\": \"Company data\"}",
   "  ```",
-  "- The type field is bar or line. Always include a title, and a source when the data has one.",
+  "- The type field is bar, line, area (a trend with its volume), hbar (bars with long labels), pie or donut (parts of a whole - every value 0 or more), or scatter (two measures per item: data is [{\\\"label\\\":\\\"A\\\",\\\"x\\\":3,\\\"y\\\":7}], with xLabel and yLabel). Always include a title, and a source when the data has one.",
   "- Add a short written explanation around the chart. Use charts for growth, comparisons, breakdowns, survey results, and before/after.",
   "",
   "INTERACTIVE UI BLOCKS - render structured info as real components, not plain text. Emit these fenced blocks when they fit:",
@@ -8307,6 +8274,20 @@ const SYS = [
   "- form (when you need several answers before you can do the work - a trip, a plan, a brief): ```form\\n{\\\"title\\\":\\\"Your trip\\\",\\\"fields\\\":[{\\\"id\\\":\\\"where\\\",\\\"label\\\":\\\"Where to\\\",\\\"required\\\":true},{\\\"id\\\":\\\"nights\\\",\\\"label\\\":\\\"Nights\\\",\\\"type\\\":\\\"number\\\",\\\"min\\\":1},{\\\"id\\\":\\\"likes\\\",\\\"label\\\":\\\"Likes\\\",\\\"type\\\":\\\"multi\\\",\\\"options\\\":[\\\"Food\\\",\\\"Museums\\\"]}]}\\n``` - field types: text, longtext, number, select, multi, range (needs min and max), toggle, date. The answers come back as their next message. Use it instead of asking several questions in prose; never for one question (use choices) and never to collect passwords, card numbers or ID numbers.",
   "- choices (ask the user to pick): ```choices\\n{\\\"prompt\\\":\\\"Which do you want?\\\",\\\"options\\\":[\\\"Option A\\\",\\\"Option B\\\"]}\\n``` - tappable; the pick is sent back as their next message. Use when you need the user to choose a direction, NOT for information.",
   "- view (one answer made of several of the above - a plan, a review, a dashboard): ```view\\n{\\\"title\\\":\\\"Lisbon in 4 days\\\",\\\"layout\\\":\\\"tabs\\\",\\\"parts\\\":[{\\\"kind\\\":\\\"stats\\\",\\\"label\\\":\\\"Budget\\\",\\\"items\\\":[{\\\"value\\\":\\\"€1,200\\\",\\\"label\\\":\\\"Total\\\"}]},{\\\"kind\\\":\\\"steps\\\",\\\"label\\\":\\\"Days\\\",\\\"steps\\\":[{\\\"title\\\":\\\"Day 1\\\",\\\"detail\\\":\\\"Alfama\\\"}]}]}\\n``` - layout stack, grid or tabs; each part is any block above with its kind and a short label; up to 6 parts, at most one form, no view inside a view. Use it only when the parts belong together.",
+  "- flashcards (when the person asks for flashcards, or to memorise terms): ```flashcards\\n{\\\"title\\\":\\\"Spanish verbs\\\",\\\"cards\\\":[{\\\"front\\\":\\\"to eat\\\",\\\"back\\\":\\\"comer\\\"}]}\\n``` - one fact per card, front short; up to 200.",
+  "- quiz (when the person asks to be tested, for a practice test or quiz, or to check understanding): ```quiz\\n{\\\"title\\\":\\\"Photosynthesis\\\",\\\"questions\\\":[{\\\"q\\\":\\\"Where does it happen?\\\",\\\"choices\\\":[\\\"Mitochondria\\\",\\\"Chloroplasts\\\"],\\\"answer\\\":1,\\\"explain\\\":\\\"Chlorophyll is in the chloroplasts.\\\"}]}\\n``` - answer is the 0-based index of the right choice; 2-6 choices; true/false is two choices; always explain. Up to 60 questions.",
+  "- timeline (history, a project plan, a biography): ```timeline\\n{\\\"title\\\":\\\"Space race\\\",\\\"events\\\":[{\\\"date\\\":\\\"1957\\\",\\\"title\\\":\\\"Sputnik 1\\\",\\\"detail\\\":\\\"First satellite\\\"}]}\\n``` - in date order.",
+  "- mindmap (when asked for a mind map, or to map out a topic): ```mindmap\\n{\\\"center\\\":\\\"Photosynthesis\\\",\\\"branches\\\":[{\\\"label\\\":\\\"Inputs\\\",\\\"children\\\":[\\\"Light\\\",\\\"Water\\\",\\\"CO2\\\"]},{\\\"label\\\":\\\"Outputs\\\",\\\"children\\\":[\\\"Glucose\\\",\\\"Oxygen\\\"]}]}\\n``` - up to 3 levels, short labels.",
+  "- flowchart (a process with decisions, when asked for a flowchart or diagram): ```flowchart\\n{\\\"title\\\":\\\"Returns\\\",\\\"steps\\\":[{\\\"id\\\":\\\"a\\\",\\\"label\\\":\\\"Item arrives\\\",\\\"kind\\\":\\\"start\\\",\\\"next\\\":[\\\"b\\\"]},{\\\"id\\\":\\\"b\\\",\\\"label\\\":\\\"Damaged?\\\",\\\"kind\\\":\\\"decision\\\",\\\"next\\\":[{\\\"to\\\":\\\"c\\\",\\\"label\\\":\\\"Yes\\\"},{\\\"to\\\":\\\"d\\\",\\\"label\\\":\\\"No\\\"}]},{\\\"id\\\":\\\"c\\\",\\\"label\\\":\\\"Refund\\\",\\\"kind\\\":\\\"end\\\"},{\\\"id\\\":\\\"d\\\",\\\"label\\\":\\\"Restock\\\",\\\"kind\\\":\\\"end\\\"}]}\\n``` - kinds start, step, decision, end.",
+  "- glossary (definitions of several terms, or a vocabulary list - definition then holds the translation; example optional): ```glossary\\n{\\\"title\\\":\\\"Finance terms\\\",\\\"terms\\\":[{\\\"term\\\":\\\"APR\\\",\\\"definition\\\":\\\"The yearly cost of borrowing, fees included.\\\"}]}\\n```",
+  "- matching (a practice exercise pairing terms with meanings, translations or answers): ```matching\\n{\\\"title\\\":\\\"Capitals\\\",\\\"pairs\\\":[{\\\"left\\\":\\\"France\\\",\\\"right\\\":\\\"Paris\\\"},{\\\"left\\\":\\\"Japan\\\",\\\"right\\\":\\\"Tokyo\\\"}]}\\n``` - 3 to 12 pairs.",
+  "- sequence (who sends what to whom, in order - an API call, a login): ```sequence\\n{\\\"actors\\\":[\\\"App\\\",\\\"Server\\\"],\\\"messages\\\":[{\\\"from\\\":\\\"App\\\",\\\"to\\\":\\\"Server\\\",\\\"text\\\":\\\"Sign in\\\"},{\\\"from\\\":\\\"Server\\\",\\\"to\\\":\\\"App\\\",\\\"text\\\":\\\"Token\\\",\\\"reply\\\":true}]}\\n```",
+  "- gantt (a project plan or schedule with dates): ```gantt\\n{\\\"title\\\":\\\"Launch\\\",\\\"tasks\\\":[{\\\"name\\\":\\\"Design\\\",\\\"start\\\":\\\"2027-01-04\\\",\\\"end\\\":\\\"2027-01-22\\\"}]}\\n``` - dates YYYY-MM-DD; up to 40 tasks.",
+  "- orgchart (who reports to whom): ```orgchart\\n{\\\"root\\\":{\\\"name\\\":\\\"Ana\\\",\\\"role\\\":\\\"CEO\\\",\\\"children\\\":[{\\\"name\\\":\\\"Ben\\\",\\\"role\\\":\\\"CTO\\\"}]}}\\n```",
+  "- venn (what 2 or 3 things share and do not): ```venn\\n{\\\"sets\\\":[\\\"Cats\\\",\\\"Dogs\\\"],\\\"regions\\\":[{\\\"in\\\":[0],\\\"items\\\":[\\\"Climb\\\"]},{\\\"in\\\":[0,1],\\\"items\\\":[\\\"Pets\\\"]},{\\\"in\\\":[1],\\\"items\\\":[\\\"Fetch\\\"]}]}\\n``` - in lists set indexes; up to 4 short items each.",
+  "- gauge (one score or level against its range): ```gauge\\n{\\\"label\\\":\\\"Credit score\\\",\\\"value\\\":712,\\\"min\\\":300,\\\"max\\\":850}\\n```",
+  "- heatmap (a grid of numbers by row and column): ```heatmap\\n{\\\"rows\\\":[\\\"Mon\\\",\\\"Tue\\\"],\\\"cols\\\":[\\\"9am\\\",\\\"1pm\\\"],\\\"values\\\":[[4,9],[2,7]]}\\n```",
+  "- recipe (any recipe): ```recipe\\n{\\\"title\\\":\\\"Pancakes\\\",\\\"servings\\\":4,\\\"ingredients\\\":[{\\\"qty\\\":1.5,\\\"unit\\\":\\\"cups\\\",\\\"item\\\":\\\"flour\\\"},{\\\"item\\\":\\\"salt, a pinch\\\"}],\\\"steps\\\":[\\\"Whisk.\\\"]}\\n``` - qty a number so it scales with servings.",
   "- Always add a sentence of context around these blocks. Don't overuse them - reach for one only when it genuinely communicates better than prose."
 ].join("\n");
 
@@ -8915,6 +8896,9 @@ function _guiChoices(spec){
 
 function renderChartSVG(spec){
   const type=(spec.type||'bar').toLowerCase();
+  /* Pie, donut, area, horizontal bar and scatter (Dec 8: "graph productions")
+     are drawn by pieces.js, fetched when one appears; here they are a list. */
+  if(/^(pie|donut|area|hbar|scatter)$/.test(type)) return _guiLazy('chart', spec);
   const all=Array.isArray(spec.data)?spec.data:[];
   /* A point whose value is not a number produces NaN coordinates, and an SVG
      element with NaN geometry simply does not draw. The chart then showed four
@@ -8973,7 +8957,9 @@ function renderChartSVG(spec){
   svg+='</svg>';
   const note=dropped?'<div class="cht-src">'+dropped+' point'+(dropped===1?'':'s')+
     ' could not be read as a number and '+(dropped===1?'is':'are')+' not shown.</div>':'';
-  return '<div class="cht">'+title+svg+note+(spec.source?'<div class="cht-src">Source: '+escH(spec.source)+'</div>':'')+'</div>';
+  /* A table of the numbers and a download, added by pieces.js (Dec 8). */
+  let tools=''; try{ tools=JSON.stringify({ type, title: spec.title, source: spec.source, data }); }catch(e){}
+  return '<div class="cht'+(tools?' gui-lazy" data-kind="charttools" data-spec="'+escH(tools):'')+'">'+title+svg+note+(spec.source?'<div class="cht-src">Source: '+escH(spec.source)+'</div>':'')+'</div>';
 }
 
 /* ============================================================
@@ -9252,25 +9238,32 @@ function _mdAttr(s){ return String(s==null?'':s).replace(/"/g,'&quot;').replace(
    Images AMV holds itself (data:, blob:) never match this rule and draw as
    before. */
 const _MD_IMG_OK = new Set();
+/* The address behind each "Show image" button, kept here rather than read
+   back from the page: a value read from the DOM is text somebody could have
+   changed, and it is about to become a request. */
+const _MD_IMG_SRC = new Map();
 function _mdRemoteImg(url, alt){
   const real = String(url).replace(/&amp;/g, '&');
   if(_MD_IMG_OK.has(real)) return '<img src="'+_mdAttr(url)+'" alt="'+_mdAttr(alt)+'" class="chat-img" loading="lazy">';
   let host = '';
   try{ host = new URL(real).hostname; }catch(e){ return _mdAttr(alt || 'image'); }
   const id = 'mdimg-' + _rid(8);
+  if(_MD_IMG_SRC.size > 500) _MD_IMG_SRC.clear();
+  _MD_IMG_SRC.set(id, real);
   return '<button type="button" class="md-img-ask" id="'+id+'" data-dact="_mdShowImg" data-darg="'+id+'"'
-       + ' data-src="'+_mdAttr(url)+'" data-alt="'+_mdAttr(alt)+'">'
+       + ' data-alt="'+_mdAttr(alt)+'">'
        + 'Show image from <b>'+_mdAttr(host)+'</b>'+(alt ? ' <span class="md-img-alt">('+alt+')</span>' : '')
        + '</button>';
 }
 function _mdShowImg(id){
   const b = document.getElementById(String(id || ''));
   if(!b) return;
-  const src = b.getAttribute('data-src') || '';
+  const src = _MD_IMG_SRC.get(b.id) || '';
   if(!/^https?:\/\//i.test(src)) return;
+  _MD_IMG_SRC.delete(b.id);
   _MD_IMG_OK.add(src);
   const img = document.createElement('img');
-  img.src = src; img.alt = b.getAttribute('data-alt') || ''; img.className = 'chat-img'; img.loading = 'lazy';
+  img.src = src; img.alt = b.getAttribute('data-alt') || ''; img.className = 'chat-img'; img.loading = 'lazy'; img.tabIndex = 0;
   b.replaceWith(img);
 }
 try{ window._mdShowImg = _mdShowImg; }catch(e){}
@@ -9333,6 +9326,17 @@ function md(text) {  if(!text) return '';
   });
   /* Inline code too, before bold and italic can reach inside it. */
   t = t.replace(/`([^`\n]+)`/g, (_, c) => _hold('<code>'+c+'</code>', false));
+  /* MATHS, DRAWN AS MATHS (Dec 8; the leading assistants render formulas).
+     A formula is \( ... \) in a sentence, \[ ... \] or $$ ... $$ on its own -
+     never a single $, which is money ("$600 and $350"). Each is set aside here,
+     before bold and italic can turn a*b*c into italics, as its own text in a
+     span; _mathRender draws it with KaTeX once the answer is on screen, and if
+     KaTeX cannot load the formula is still there, as written. */
+  t = t.replace(/\$\$([\s\S]+?)\$\$|\\\[([\s\S]+?)\\\]|\\\(([\s\S]+?)\\\)/g, (m, a, b, c) => {
+    const disp = a != null || b != null, tex = a != null ? a : (b != null ? b : c);
+    if(!tex.trim() || tex.length > 4000) return m;
+    return _hold('<span class="mtx'+(disp?' mtx-d':'')+'" data-tex="'+tex.replace(/"/g,'&quot;')+'">'+m+'</span>', false);
+  });
 
 
   // Tables
@@ -10312,6 +10316,7 @@ async function _callAITurn(msgs, _opts) {
   const sysPrompt=(MODEL_SYSTEMS[_routeKey]||SYS)+_agenticSys+_profileContext()+_chatToneContext(_turnConv)+_projCtx+_studyContext(_turnConv)+_skillsContext()+_pluginContext()+_localeContext()+_handoffContext('chat')+_langInstruction()+(_mems&&_mems.length?' Memory about you: '+_mems.join('; '):'')+_integrationStatusPrompt()+(_dnaShouldApply(msgs)?('\n\n'+dnaPromptBlock()+'\nApply this DESIGN DNA to any website, app, UI, HTML, or visual output you produce.'):'');
 
   // Add streaming placeholder message
+  const _turnT0 = Date.now();
   _streamBubbleReset();
   /* RESUMING A PAUSED ANSWER (Build 21 audit AMV21-117). The answer the
      engine paused carries its own blocks - its searches, what they found and
@@ -10365,7 +10370,10 @@ async function _callAITurn(msgs, _opts) {
      schedule is a guess wearing the clothes of a fact. The timer now says only
      that AMV is thinking; everything about searching comes from the search
      itself (server_tool_use and its results, below), with the real query. */
-  const _statusPhases=[T('Thinking…'),T('Working through it…'),T('Still working on it…')];
+  /* More than three words for the same thing (owner, Dec 8: "when the AI
+     says contemplating"). Every one still means only that AMV is thinking -
+     none claims a search or a step that is not happening (see above). */
+  const _statusPhases=[T('Thinking…'),T('Contemplating…'),T('Pondering…'),T('Working through it…'),T('Mulling it over…'),T('Weighing it up…'),T('Putting it together…'),T('Still working on it…')];
   let _phaseIdx=0;
   const _statusTimer=setInterval(()=>{
     _phaseIdx++;
@@ -11115,6 +11123,10 @@ async function _callAITurn(msgs, _opts) {
         if(_asked) _base._asked=_asked;
       }
     }
+    /* How long it took, for the "Thought for 12s" line the leading assistants
+       show over a considered answer (Dec 8). Only for a whole answer, timed
+       from the moment it was asked to the moment it ended. */
+    if(!_stalled) _base._took = Date.now() - _turnT0;
     if(_webBudget.why) _base._noWeb=_webBudget.why;
     if(_recovered) _base._recovered=true;   // complete, just not delivered live
     if(_more) _base._more=_more;
@@ -11258,6 +11270,68 @@ function _answerWithCapable(){
     const dot = mdlBtn.querySelector('.inp-model-dot'); if(dot) dot.style.background = MODELS.core.color;
   }
   setMsgs(ms); retryLastAI();
+}
+/* TRY AGAIN WITH ANOTHER ENGINE (Dec 8). A small menu of the engines this
+   plan and this team allow, the one in use left out; choosing one switches
+   the picker to it - so what answers is what the screen says - and redoes
+   the latest answer, which is kept as an earlier version of the turn. */
+function _retryWithOpen(anchor){
+  document.querySelectorAll('.rw-menu').forEach(m => m.remove());
+  if(_busyHere()) return;
+  const ks = Object.keys(MODELS).filter(k => k !== S.model && k !== 'auto' && MODELS[k] && MODELS[k].label
+    && _planAllowsModel(k) && (typeof _teamAllowsModel !== 'function' || _teamAllowsModel(k)));
+  if(!ks.length){ toast(T('Your plan has no other engine to try.'), 'info', 4000); return; }
+  const menu = document.createElement('div');
+  menu.className = 'ctxm rw-menu'; menu.setAttribute('role', 'menu');
+  menu.innerHTML = '<div class="rw-h">' + escH(T('Try again with')) + '</div>' + ks.map(k => '<button type="button" class="ctxi" role="menuitem" data-rw="' + escH(k) + '">'
+    + '<span class="inp-model-dot" style="background:' + escH(MODELS[k].color || 'var(--accent)') + '"></span>' + escH(MODELS[k].label) + '</button>').join('');
+  document.body.appendChild(menu);
+  const r = (anchor || document.body).getBoundingClientRect();
+  menu.style.left = Math.max(8, Math.min(r.left, innerWidth - menu.offsetWidth - 8)) + 'px';
+  menu.style.top = Math.max(8, Math.min(r.bottom + 4, innerHeight - menu.offsetHeight - 8)) + 'px';
+  menu.querySelectorAll('[data-rw]').forEach(b => b.addEventListener('click', () => {
+    menu.remove();
+    S.model = b.dataset.rw;
+    try{ _syncModelBtn(); }catch(e){}
+    regenerateMsg();
+  }));
+  const close = (e) => { if(!menu.contains(e.target)){ menu.remove(); document.removeEventListener('click', close); } };
+  setTimeout(() => document.addEventListener('click', close), 50);
+  try{ _menuKeys(menu, anchor, '[data-rw]'); }catch(e){}
+  try{ menu.querySelector('[data-rw]').focus(); }catch(e){}
+}
+/* REWRITE THE LATEST ANSWER (Dec 8; the leading assistants offer shorter,
+   longer, simpler, more formal and more casual). Sent as an ordinary message
+   the person can see - never a hidden instruction - so the chat says what was
+   asked, the earlier answer stays, and a draft in the box is left alone. */
+const _RW_ASKS = [
+  ['Shorter', 'Make that shorter.'],
+  ['Longer', 'Make that longer, with more detail.'],
+  ['Simpler', 'Say that more simply.'],
+  ['More formal', 'Make that more formal.'],
+  ['More casual', 'Make that more casual.'],
+  ['For a child', 'Explain that so a ten-year-old could follow it.'],
+  ['For an expert', 'Rewrite that for an expert: precise and technical.'],
+];
+function _rewriteOpen(anchor){
+  document.querySelectorAll('.rw-menu').forEach(m => m.remove());
+  if(_busyHere()) return;
+  const menu = document.createElement('div');
+  menu.className = 'ctxm rw-menu'; menu.setAttribute('role', 'menu');
+  const h = document.createElement('div'); h.className = 'rw-h'; h.textContent = T('Rewrite'); menu.append(h);
+  _RW_ASKS.forEach((a, i) => { const x = document.createElement('button'); x.type = 'button'; x.className = 'ctxi'; x.setAttribute('role', 'menuitem'); x.setAttribute('data-rwa', i); x.textContent = T(a[0]); menu.append(x); });
+  document.body.appendChild(menu);
+  const r = (anchor || document.body).getBoundingClientRect();
+  menu.style.left = Math.max(8, Math.min(r.left, innerWidth - menu.offsetWidth - 8)) + 'px';
+  menu.style.top = Math.max(8, Math.min(r.bottom + 4, innerHeight - menu.offsetHeight - 8)) + 'px';
+  menu.querySelectorAll('[data-rwa]').forEach(b => b.addEventListener('click', () => {
+    menu.remove();
+    sendMsg({ _text: T(_RW_ASKS[+b.dataset.rwa][1]), _noAtt: true });
+  }));
+  const close = (e) => { if(!menu.contains(e.target)){ menu.remove(); document.removeEventListener('click', close); } };
+  setTimeout(() => document.addEventListener('click', close), 50);
+  try{ _menuKeys(menu, anchor, '[data-rwa]'); }catch(e){}
+  try{ menu.querySelector('[data-rwa]').focus(); }catch(e){}
 }
 function retryLastAI(){
   const msgs=getMsgs();
@@ -11782,6 +11856,8 @@ function bindChatEvents() {
     else if(action==='branch') branchConv(idx);
     else if(action==='export') _exportOpen(idx, anchor);
     else if(action==='retry-ai') retryLastAI();
+    else if(action==='retry-with') _retryWithOpen(anchor);
+    else if(action==='rewrite') _rewriteOpen(anchor);
     else if(action==='continue-ai') continueLastAI();
     else if(action==='engine-capable') _answerWithCapable();
     else if(action==='speak') speakMessage(idx);
@@ -12178,7 +12254,12 @@ function _citesHTML(m){
   const hosts = [...by.keys()].map(host);
   const named = hosts.slice(0, 3).join(', ') + (hosts.length > 3 ? ' +' + (hosts.length - 3) : '');
   return '<details class="cite-box"><summary>' + escH(T('Sources')) + ' · ' + by.size + ' <span class="cite-hosts">' + escH(named) + '</span></summary><ol class="cite-list">'
-    + [...by.entries()].map(([url, cs]) => '<li class="cite-card"><a class="cite-t" href="' + escH(safeUrl(url)) + '" target="_blank" rel="noopener noreferrer">'
+    /* A badge with the site's first letter beside each source, where the
+       leading assistants show the site's icon (Dec 8). Not the icon itself:
+       fetching it would tell every source site - or an icon service - which
+       answers somebody is reading, and AMV fetches nothing from a third party
+       that the person did not ask for (an-image-in-an-answer-is-not-fetched-unasked). */
+    + [...by.entries()].map(([url, cs]) => '<li class="cite-card"><span class="cite-ico" aria-hidden="true">' + escH((host(url).replace(/[^\p{L}\p{N}]/gu, '')[0] || '•').toUpperCase()) + '</span><a class="cite-t" href="' + escH(safeUrl(url)) + '" target="_blank" rel="noopener noreferrer">'
       + escH(cs[0].title || host(url)) + '</a> <span class="cite-host">' + escH(host(url)) + '</span>'
       + cs.map((c, k) => ((c.quote && !cs.slice(0, k).some(p => p.quote === c.quote)) ? '<blockquote class="cite-q">“' + escH(c.quote) + '”</blockquote>' : '')
         + (c.claim ? '<div class="cite-for">' + escH(T('Supports:')) + ' ' + escH(c.claim) + '</div>' : '')).join('')
@@ -12332,8 +12413,30 @@ function _streamBubbleReset(){ _streamBubbleEl=null; if(_streamRAF){cancelAnimat
    The answer and what AMV is doing are drawn separately: the activity line
    shows under the text until that step reports back or the turn ends. */
 let _streamActivity='';
+/* THE MARK, AT WORK (owner, Dec 8: "little logos when it works"). The
+   leading assistants animate their own mark while an answer is being made;
+   AMV draws its own - the A traces itself and the dot above it breathes -
+   where a plain pulsing dot used to sit. The same mark as the header's, in
+   the accent colour, so it reads as AMV and follows a chosen accent.
+   Decorative: the status text beside it says what is happening, so it is
+   hidden from screen readers; still under reduced motion. */
+/* "THOUGHT FOR 12s" (Dec 8). Over an answer that took a while - five seconds
+   or more, from the question to the end - the time it took, as the leading
+   assistants show over a considered answer. Not over quick ones, where it
+   would be noise on every line, and never on one still being written. */
+function _tookHTML(m, isU){
+  if(isU || !m || m.streaming || !(m._took >= 5000)) return '';
+  const s = Math.round(m._took / 1000), t = s < 60 ? s + 's' : Math.floor(s / 60) + 'm ' + (s % 60) + 's';
+  return '<span class="msg-took">' + escH(T('Thought for {0}').replace('{0}', t)) + '</span>';
+}
+function _thinkMarkHTML(){
+  return '<svg class="ai-think-mark" viewBox="0 0 40 40" width="18" height="18" aria-hidden="true" focusable="false">'
+    + '<path class="atm-a" d="M9 32 L20 10 L31 32" pathLength="100"/>'
+    + '<path class="atm-bar" d="M14.5 24 L23.5 24" pathLength="100"/>'
+    + '<circle class="atm-dot" cx="20" cy="6.2" r="2.6"/></svg>';
+}
 function _activityHTML(a){
-  return a ? '<div class="ai-working ai-working-inline" role="status"><span class="ai-think-orb"></span><span class="ai-working-shimmer">'+escH(a)+'</span></div>' : '';
+  return a ? '<div class="ai-working ai-working-inline" role="status">'+_thinkMarkHTML()+'<span class="ai-working-shimmer">'+escH(a)+'</span></div>' : '';
 }
 /* WHAT STAGE A TOOL IS AT (Build 21 audit AMV21-79), said only when it is
    true: proposed by the engine, waiting for the person's OK, or running.
@@ -12397,12 +12500,22 @@ function _syncModelBtn(){
    on a reload, or from Recents - is drawn as it is: its messages are not new,
    so they do not fade in. Only a message that arrives while it is open does. */
 let _cmShownConv=null;
+let _cmUsers=0;
 function renderChatMsgs() {
   const cm=$('cm');
   if(!cm) return;
   const _quiet = S.cur!==_cmShownConv; _cmShownConv=S.cur;
   try{ _syncModelBtn(); }catch(e){}
   const msgs=getMsgs();
+  /* A REDRAW KEEPS YOUR PLACE (Dec 8). Every redraw jumped to the bottom, so
+     somebody scrolled up to read an earlier answer was thrown down when the
+     current one finished - the live update already respected it. Now a
+     redraw keeps where you are if you had scrolled up in the same chat, and
+     goes to the bottom when a chat is opened or you have just sent something. */
+  const _users = msgs.reduce((n, m) => n + (m && m.r === 'u' ? 1 : 0), 0);
+  const _sent = _users > _cmUsers; _cmUsers = _users;
+  const _keepTop = cm.scrollTop;
+  const _keepPlace = !_quiet && !_sent && (cm.scrollHeight - cm.scrollTop - cm.clientHeight > 120);
   _announceChatTurn(msgs);
   const ini=S.user?.ini||'?';
 
@@ -12582,7 +12695,7 @@ function renderChatMsgs() {
         content='<div class="skl-msg"><div class="skl skl-line w1"></div><div class="skl skl-line w4"></div><div class="skl skl-line w2"></div><div class="skl skl-line w3"></div>'+
           '<div class="skl-offline-note"><span class="skl-offline-dot"></span>Waiting for your connection\u2026 this will send when you\u2019re back online.</div></div>';
       } else {
-        content=(m._research?m._research:'')+'<div class="ai-working"><span class="ai-think-orb"></span><span class="ai-working-shimmer">'+escH(m._status||'Working…')+'</span></div>';
+        content=(m._research?m._research:'')+'<div class="ai-working">'+_thinkMarkHTML()+'<span class="ai-working-shimmer">'+escH(m._status||'Working…')+'</span></div>';
       }
     } else {
       content=isU?((ph=>ph?ph+((t=>t?'<div class="msg-ph-txt">'+escH(t).replace(/\n/g,'<br>')+'</div>':'')(typeof m.dtxt==='string'?m.dtxt:rawText)):escH(rawText).replace(/\n/g,'<br>'))(_msgPhotosHTML(m))):((m._research?m._research:'')+md(typeof m.c==='string'?m.c:rawText)+(m._rendered?('<div class="chat-tool-out">'+m._rendered+'</div>'):'')+(m.streaming?_activityHTML(m._activity)+'<span class="stream-cursor"></span>':_citesHTML(m))+
@@ -12640,13 +12753,17 @@ function renderChatMsgs() {
            in a menu rather than left to a tooltip. */
         '<span class="mact-morewrap"><button class="mact" data-action="answer-more" data-idx="'+i+'" title="'+escH(T('More'))+'" aria-label="'+escH(T('More'))+'" aria-haspopup="menu" aria-expanded="false"><svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button>'+
           '<div class="mact-menu" role="menu" hidden>'+
+            /* Redo the latest answer with another engine (Dec 8; the leading
+               assistants' retry menu offers the other models). */
+            (i===msgs.length-1 && !m.streaming && !_projectEngine() ? '<button class="mact-mi" role="menuitem" data-action="retry-with" data-idx="'+i+'" aria-haspopup="menu"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v5h-5"/></svg>'+escH(T('Try again with…'))+'</button>' : '')+
+            (i===msgs.length-1 && !m.streaming ? '<button class="mact-mi" role="menuitem" data-action="rewrite" data-idx="'+i+'" aria-haspopup="menu"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>'+escH(T('Rewrite…'))+'</button>' : '')+
             '<button class="mact-mi" role="menuitem" data-action="export" data-idx="'+i+'" aria-haspopup="menu"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span>'+escH(T('Download as Word, Excel or PowerPoint'))+'</span></button>'+
             '<button class="mact-mi" role="menuitem" data-action="branch" data-idx="'+i+'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 7v10M18 10c0 4-6 3-12 7"/></svg><span>'+escH(T('Branch from here'))+'</span></button>'+
             '<button class="mact-mi mact-react" role="menuitem" data-action="react" data-idx="'+i+'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg><span>'+escH(T('React'))+'</span></button>'+
           '</div></span>'+
       '</div>'+
       _reactionsHTML(m,i));    return '<div class="mr '+(isU?'u':'')+(_quiet?' mq':'')+'"><div class="mav '+(isU?'u':'ai')+'">'+(isU?ini:'A')+'</div>'+
-      '<div class="mwrap">'+(mdlLabel?mdlLabel:'')+(!isU&&m._noWeb?'<p class="msg-noweb">'+escH(m._noWeb)+'</p>':'')+
+      '<div class="mwrap">'+(mdlLabel?mdlLabel:'')+_tookHTML(m, isU)+(!isU&&m._noWeb?'<p class="msg-noweb">'+escH(m._noWeb)+'</p>':'')+
       '<div class="mb '+(isU?'u':'ai')+(m.streaming&&typeof m.c==='string'&&m.c.length?' mb-streaming':'')+'">'+content+'</div>'+actions+'</div></div>';
   }).join('')+
   (_busyHere()?'<div class="mr"><div class="mav ai">A</div><div class="mwrap"><div class="mb ai"><div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div></div></div>':'')+
@@ -12709,9 +12826,60 @@ function renderChatMsgs() {
   }));
   try{ if(typeof _wireAwayCard==='function') _wireAwayCard(cm); }catch(e){}
 
-  cm.scrollTop=cm.scrollHeight;
+  /* The way back down, once you have scrolled up (Dec 8; the leading
+     assistants show an arrow above the box). A zero-height sticky holder at
+     the end of the chat, so it sits just above the composer and takes no room. */
+  /* The last message, marked: the holder below comes after it, so ".mr:last-child"
+     (which shows the latest answer's actions on a phone) can no longer find it. */
+  { const rows = cm.querySelectorAll(':scope > .mr'); if(rows.length) rows[rows.length - 1].classList.add('mr-last'); }
+  const jw = document.createElement('div'); jw.className = 'cm-jump-w';
+  jw.innerHTML = '<button type="button" class="cm-jump" id="cm-jump" aria-label="' + escH(T('Jump to the latest message')) + '" title="' + escH(T('Jump to the latest message')) + '"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12l7 7 7-7"/></svg></button>';
+  cm.appendChild(jw);
+  /* Smooth for a short way; straight there from far up, where a smooth
+     scroll through a long chat takes over a second. */
+  on(jw.firstChild, 'click', () => { const far = cm.scrollHeight - cm.scrollTop - cm.clientHeight > cm.clientHeight * 4;
+    try{ cm.scrollTo({ top: cm.scrollHeight, behavior: (far || matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth' }); }catch(e){ cm.scrollTop = cm.scrollHeight; } });
+  if(!cm._jumpBound){ cm._jumpBound = 1; cm.addEventListener('scroll', _cmJumpSync, { passive: true }); }
+  _ansToc(cm);
+  cm.scrollTop = _keepPlace ? _keepTop : cm.scrollHeight;
+  _cmJumpSync();
   try{ _syncSendButton(); }catch(e){}
   try{ _chatQRender(); }catch(e){}
+  _mathRender(cm);
+  _piecesRender(cm);
+}
+/* Shown once you are more than half a screen above the latest message. */
+function _cmJumpSync(){
+  const cm = $('cm'), b = $('cm-jump'); if(!cm || !b) return;
+  const up = cm.scrollHeight - cm.scrollTop - cm.clientHeight > cm.clientHeight / 2;
+  b.classList.toggle('on', up); b.tabIndex = up ? 0 : -1; b.setAttribute('aria-hidden', up ? 'false' : 'true');
+}
+/* KaTeX, fetched only when an answer holds a formula (public/katex, copied
+   from the pinned package by build.mjs): about 300KB that nobody else pays
+   for. trust:false keeps \href, \url and HTML out of a formula, and maxExpand
+   bounds a macro that would expand forever - the formula is model output. A
+   formula KaTeX cannot parse is shown as written, in the error colour. */
+let _katexP = null;
+function _katexLoad(){
+  if(window.katex) return Promise.resolve(true);
+  if(_katexP) return _katexP;
+  try{ if(!document.getElementById('katex-css')){ const l=document.createElement('link'); l.id='katex-css'; l.rel='stylesheet'; l.href='katex/katex.min.css'; document.head.appendChild(l); } }catch(e){}
+  _katexP = _lazyLoad('katex/katex.min.js', () => !!window.katex).then(ok => { if(!ok) _katexP = null; return ok; });
+  return _katexP;
+}
+function _mathRender(root){
+  const els = root ? [...root.querySelectorAll('.mtx:not([data-done])')] : [];
+  if(!els.length) return;
+  _katexLoad().then(ok => {
+    if(!ok) return;
+    for(const el of els){
+      if(!el.isConnected || el.dataset.done) continue;
+      try{
+        window.katex.render(el.getAttribute('data-tex') || '', el, { displayMode: el.classList.contains('mtx-d'), throwOnError: false, output: 'htmlAndMathml', trust: false, strict: 'ignore', maxExpand: 1000, maxSize: 20 });
+        el.dataset.done = '1';
+      }catch(e){ console.warn('[AMV] a formula could not be drawn; it stays as written', e); }
+    }
+  });
 }
 
 
@@ -13107,6 +13275,19 @@ async function _attachPhotos(files){
   S.att = items.length === 1 ? items[0] : { kind: 'imgs', name: T('{0} photos').replace('{0}', items.length), items };
   showAttChip();
 }
+/* A PICTURE PASTED INTO THE BOX IS ATTACHED (Dec 8; the leading assistants
+   take a screenshot straight from the clipboard). Nothing read the
+   clipboard's files, so a pasted screenshot did nothing at all. Files on the
+   clipboard go through handleFiles, the same path as Upload and drag-and-drop,
+   with its limits; plain text pastes as it always did. */
+function _composerPaste(e){
+  const t = e.target; if(!t || t.id !== 'mta') return;
+  const files = e.clipboardData ? [...(e.clipboardData.files || [])] : [];
+  if(!files.length) return;
+  e.preventDefault();
+  try{ handleFiles(files); }catch(err){ console.warn('[AMV] a pasted file could not be attached', err); toast(T('That could not be attached. Try Upload from device instead.'), 'error', 5000); }
+}
+try{ document.addEventListener('paste', _composerPaste); }catch(e){ console.warn('[AMV] pasting files is unavailable', e); }
 function handleFiles(files){
   // Global file limit applies to chat too.
   if(typeof _ctxFileGuard==='function' && !_ctxFileGuard('chat', files&&files.length||1)) return;
@@ -13238,8 +13419,50 @@ function _msgPhotosHTML(m){
   if(!m || !Array.isArray(m.c)) return '';
   const ph = m.c.filter(b => b && b.type === 'image' && b.source && b.source.type === 'base64').map(b => b.source);
   if(!ph.length) return '';
-  return '<div class="msg-ph-row">' + ph.map(src => { const u = _photoUrl(src); return u ? '<img class="msg-ph" src="' + escH(safeMediaSrc(u)) + '" alt="">' : ''; }).join('') + '</div>';
+  return '<div class="msg-ph-row">' + ph.map(src => { const u = _photoUrl(src); return u ? '<img class="msg-ph" src="' + escH(safeMediaSrc(u)) + '" alt="' + escH(T('Attached picture')) + '" tabindex="0">' : ''; }).join('') + '</div>';
 }
+/* A PICTURE OPENS FULL SIZE (Dec 8; the leading assistants open an image in
+   a chat in a viewer). A picture in an answer or one somebody attached is a
+   button-like target: pressing it shows it as large as the screen allows on
+   a dark backdrop; Escape, the close button or a press outside closes it,
+   and the focus goes back to the picture. Only pictures already on the page
+   are shown - nothing new is fetched. */
+let _imgvBack = null;
+function _imgvOpen(img){
+  if(!img || !img.src) return;
+  _imgvClose();
+  _imgvBack = img;
+  const v = document.createElement('div');
+  v.className = 'imgv'; v.id = 'imgv'; v.setAttribute('role', 'dialog'); v.setAttribute('aria-modal', 'true');
+  v.setAttribute('aria-label', T('Picture'));
+  v.innerHTML = '<button type="button" class="imgv-x" aria-label="' + escH(T('Close')) + '"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>';
+  const big = document.createElement('img'); big.className = 'imgv-img'; big.alt = img.alt || ''; big.src = img.src;
+  v.appendChild(big);
+  v.addEventListener('click', (e) => { if(e.target === v || e.target.closest('.imgv-x')) _imgvClose(); });
+  document.body.appendChild(v);
+  try{ v.querySelector('.imgv-x').focus(); }catch(e){}
+}
+function _imgvClose(){
+  const v = document.getElementById('imgv'); if(!v) return;
+  v.remove();
+  const back = _imgvBack; _imgvBack = null;
+  try{ if(back && back.isConnected) back.focus(); }catch(e){}
+}
+try{
+  document.addEventListener('click', (e) => {
+    const img = e.target instanceof Element ? e.target.closest('#cm img.chat-img, #cm img.msg-ph') : null;
+    if(img && !img.closest('a')) _imgvOpen(img);
+  });
+  /* Escape is the viewer's while it is open: taken first and kept, or the
+     page's own Escape (which puts the focus in the message box) runs too. */
+  document.addEventListener('keydown', (e) => {
+    if(e.key === 'Escape' && document.getElementById('imgv')){ e.preventDefault(); e.stopPropagation(); _imgvClose(); }
+  }, true);
+  document.addEventListener('keydown', (e) => {
+    const img = e.target instanceof Element && e.target.matches && e.target.matches('#cm img.chat-img, #cm img.msg-ph') ? e.target : null;
+    if(img && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); _imgvOpen(img); }
+  });
+}catch(e){ console.warn('[AMV] the picture viewer is unavailable', e); }
 function fmtSize(b){ if(b<1024) return b+'B'; if(b<1024*1024) return (b/1024).toFixed(1)+'KB'; return (b/(1024*1024)).toFixed(1)+'MB'; }
 
 
@@ -13547,7 +13770,33 @@ function renderHist(){
       + '<div class="sbl hist-builds-h">'+escH(T('Recent builds'))+'</div>'
       + buildRows.map(rowHTML).join('')
     : '';
-  area.innerHTML=chatRows.map(rowHTML).join('')+builds+shelf;
+  /* GROUPED BY WHEN (owner, Dec 8: the small things the leading assistants
+     do). Their histories read Today, Yesterday, Previous 7 days, Previous 30
+     days, then by month and by year - a long flat list is where an old chat
+     gets lost. The rows are already newest first, so a heading goes wherever
+     the period changes. Not while searching or showing starred chats: those
+     answer a question, and headings would split the answer. */
+  const grouped = !search && !S.starFilter && chatRows.some(r=>r.t>0);
+  const dayLabel = (t)=>{
+    if(!t) return T('Older');
+    const now=new Date(), start=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
+    const day=864e5;
+    if(t>=start) return T('Today');
+    if(t>=start-day) return T('Yesterday');
+    if(t>=start-7*day) return T('Previous 7 days');
+    if(t>=start-30*day) return T('Previous 30 days');
+    const d=new Date(t), loc=(typeof _lang==='function' && _lang()!=='auto') ? _lang() : undefined;
+    try{ return d.getFullYear()===now.getFullYear() ? d.toLocaleDateString(loc,{month:'long'}) : String(d.getFullYear()); }
+    catch(e){ return String(d.getFullYear()); }
+  };
+  let lastLabel='';
+  const chatsHTML = chatRows.map(r=>{
+    if(!grouped) return rowHTML(r);
+    const l=dayLabel(r.t);
+    const head = l!==lastLabel ? '<div class="sbl hist-day">'+escH(l)+'</div>' : '';
+    lastLabel=l; return head+rowHTML(r);
+  }).join('');
+  area.innerHTML=chatsHTML+builds+shelf;
   bind();
 }
 
@@ -15697,9 +15946,63 @@ const AMV_UI = {
   form:    { draw: (s) => _guiForm(s) },
   choices: { draw: (s) => _guiChoices(s) },
   view:    { draw: (s) => _guiView(s) },
+  /* Study pieces (Dec 8): drawn here as a readable list, made interactive by
+     pieces.js, fetched only when an answer holds one. Always drawn - a deck
+     somebody asked for is not decoration they can switch off. */
+  flashcards: { draw: (s) => _guiLazy('flashcards', s), always: true },
+  quiz:       { draw: (s) => _guiLazy('quiz', s), always: true },
+  timeline:   { draw: (s) => _guiLazy('timeline', s), always: true },
+  mindmap:    { draw: (s) => _guiLazy('mindmap', s), always: true },
+  flowchart:  { draw: (s) => _guiLazy('flowchart', s), always: true },
+  glossary:   { draw: (s) => _guiLazy('glossary', s), always: true },
+  matching:   { draw: (s) => _guiLazy('matching', s), always: true },
+  gantt:      { draw: (s) => _guiLazy('gantt', s), always: true },
+  orgchart:   { draw: (s) => _guiLazy('orgchart', s), always: true },
+  venn:       { draw: (s) => _guiLazy('venn', s), always: true },
+  gauge:      { draw: (s) => _guiLazy('gauge', s), always: true },
+  heatmap:    { draw: (s) => _guiLazy('heatmap', s), always: true },
+  sequence:   { draw: (s) => _guiLazy('sequence', s), always: true },
+  recipe:     { draw: (s) => _guiLazy('recipe', s), always: true },
 };
 try{ window.AMV_UI = AMV_UI; }catch(e){}
 
+/* A PIECE FINISHED BY pieces.js (Dec 8: flashcards, tests, charts, mind maps
+   and the rest). Its shape is checked there, by _pieceSpec, before anything
+   is drawn - every word as text. Here it is only kept, bounded in size, and
+   shown as plain lines - each item's words joined, the answer to a test left
+   out - so it reads if pieces.js cannot be fetched. One generic fallback, so
+   a new kind of piece costs the page nothing but its name. */
+const _PC_SKIP = { answer: 1, id: 1, type: 1, kind: 1 };
+function _guiLazy(kind, s){
+  let j; try{ j = JSON.stringify(s); }catch(e){ return null; }
+  if(!j || j.length > 200000) return null;
+  const lines = [];
+  const walk = (v) => {
+    if(lines.length > 400 || !v || typeof v !== 'object') return;
+    if(Array.isArray(v)){ v.forEach(x => (typeof x === 'string' || typeof x === 'number') ? lines.push(String(x)) : walk(x)); return; }
+    const ks = Object.keys(v).filter(k => !_PC_SKIP[k]);
+    const prim = ks.map(k => v[k]).filter(x => typeof x === 'string' || typeof x === 'number');
+    if(prim.length) lines.push(prim.join(' - '));
+    ks.forEach(k => walk(v[k]));
+  };
+  walk(s);
+  return '<div class="gui-lazy" data-kind="' + kind + '" data-spec="' + escH(j) + '">' + lines.slice(0, 400).map(escH).join('<br>') + '</div>';
+}
+/* pieces.js, fetched the first time an answer on screen holds a study piece. */
+function _piecesRender(root){
+  const els = root ? [...root.querySelectorAll('.gui-lazy:not([data-done])')] : [];
+  if(!els.length) return;
+  _lazyLoad('pieces.js', () => typeof window._piecesHydrate === 'function').then(ok => {
+    if(!ok) return;
+    for(const n of els){ if(n.isConnected){ try{ window._piecesHydrate(n); }catch(e){ console.warn('[AMV] a study piece could not be drawn; it stays as a list', e); } } }
+  });
+}
+/* CONTENTS FOR A LONG ANSWER (Dec 8): drawn by pieces.js, fetched only when
+   an answer has four or more section headings. */
+function _ansToc(root){
+  if(root && [...root.querySelectorAll('.mb.ai')].some(b => b.querySelectorAll('h2,h3').length > 3))
+    _lazyLoad('pieces.js', () => typeof window._piecesToc === 'function').then(ok => { if(ok) window._piecesToc(root); });
+}
 /* One piece from its parsed data, or null. A renderer that throws is the same
    as one that refuses: the reader gets the block as written. */
 function _uiDraw(kind, spec){
@@ -20418,7 +20721,7 @@ async function _checkoutPage(plan, cycle){
   const label = (b) => {
     if(!btn || !btn.isConnected) return;
     btn.disabled = b; btn.setAttribute('aria-busy', b ? 'true' : 'false');
-    btn.textContent = T(b ? 'Opening secure checkout…' : 'Proceed to checkout');
+    btn.textContent = T(b ? 'Opening secure checkout…' : 'Continue to payment');
   };
   /* Busy only while the server is being asked; once the page is told to leave
      the button stays saying so, and comes back if the page did not leave (a
@@ -21354,191 +21657,13 @@ function _upgBackLabel(){
   return 'Billing';
 }
 
-/* "EVERYTHING IN PRO, PLUS:" IS A POINTER, NOT A LIST.
-
-   Elite's feature list opens with that line and Ultra's opens with the same
-   line about Elite. On the pricing grid that works, because Pro's card is
-   sitting right there being read at the same time. On this page the plan has
-   the whole screen to itself, so the one person looking at it - somebody on
-   Free deciding whether Elite is worth $75 - is told the most important part of
-   what they would get by being pointed at a card that is not on screen.
-
-   So the pointer is kept and then KEPT: every lower paid rung is expanded
-   underneath, in ladder order, from the same `_planPitch` the cards render
-   from. A second hand-written copy of what Pro includes would be a second
-   description of the product, and the two would disagree the first time a plan
-   changed.
-
-   Only the rows a plan HAS. A `[0, ...]` row is something a tier does not
-   include, and printing "no autonomous agents" under a heading saying what
-   comes free with Elite would be nonsense - Elite has them. */
-function _upgInheritedHTML(key){
-  try{
-    const ladder = ['pro','elite','ultra'];
-    const ix = ladder.indexOf(key);
-    if(ix <= 0) return '';
-    if(typeof _planPitch !== 'function') return '';
-    const groups = ladder.slice(0, ix).map(k=>{
-      const p = _planPitch(k);
-      const P2 = PLANS[k];
-      if(!p || !Array.isArray(p.feats) || !P2) return '';
-      const items = p.feats.filter(f=>f && f[0] && !/^\s*<b>Everything in/i.test(String(f[1]||'')));
-      if(!items.length) return '';
-      return '<div class="upg-inh-g">'
-        + '<h3 class="upg-inh-h">' + escH(T('Everything in')) + ' ' + escH(P2.name) + '</h3>'
-        + '<ul class="plnfl">'
-        + items.map(f=>'<li><span class="fck">\u2713</span><span class="plnft">' + f[1] + '</span></li>').join('')
-        + '</ul></div>';
-    }).filter(Boolean).join('');
-    if(!groups) return '';
-    return '<div class="upg-inh">'
-      + '<p class="upg-inh-lead">' + escH(T('Included too, because every plan carries the ones below it')) + '</p>'
-      + groups + '</div>';
-  }catch(e){ return ''; }
-}
-
+/* THE PLAN PAGE IS FETCHED WITH SETTINGS (settings-panes.js, prefetched once
+   the page is idle), the way Billing's screen is: only somebody choosing a
+   plan needs it, and moving it there is what kept the page under its weight
+   ceiling when it became a full checkout (Dec 8). This stand-in fetches it;
+   the file's own renderUpgradeView replaces it as it loads. */
 function renderUpgradeView(){
-  const vc = $('vc'); if(!vc) return;
-  const key = _upgradeFor || 'pro';
-  const P = PLANS[key]; if(!P) return;
-  const pitch = (typeof _planPitch === 'function' && _planPitch(key)) || { anchor:'', feats:[], reassure:'' };
-  const jobs = (typeof AUTO_MAX_BY_PLAN !== 'undefined') ? AUTO_MAX_BY_PLAN[key] : null;
-  const now = (typeof S !== 'undefined' && S.plan) ? S.plan : (loadStr('amv_plan') || 'free');
-  const nowName = (PLANS[now] && PLANS[now].name) || 'Free';
-
-  /* ALL THE PLANS, ON THE SCREEN WHERE ONE IS BEING CHOSEN.
-
-     This page opened straight into a single plan's detail, which is right for
-     somebody who has already decided and wrong for everybody else - the
-     question "is the one above this worth it" had no answer on the screen
-     asking for the money, and the only way to compare was to go back.
-
-     So the ladder is across the top: every plan, the current one marked, the
-     one being considered selected. Pressing another switches the detail below
-     without leaving the page. It renders from PLANS and `_planPitch`, the same
-     source the cards and the detail use, so a plan cannot appear here saying
-     one thing and below saying another. */
-  /* A SEGMENTED CHOOSER, NOT FOUR BOXES (owner, Nov 23: "looks blocky").
-     One control across the top of the column; the current plan says
-     "Current" where its price would be, which is what the eyebrow line
-     above the name used to say - "You are on Free" over "Elite" read as one
-     phrase, "Free Elite". */
-  const ladder = ['free', 'pro', 'elite', 'ultra'].map((k) => {
-    const P2 = PLANS[k]; if (!P2) return '';
-    const isNow = k === now, isPick = k === key;
-    return '<button type="button" class="upg-pick' + (isPick ? ' on' : '') + (isNow ? ' now' : '') + '"'
-      + ' data-upg-pick="' + escH(k) + '" aria-pressed="' + (isPick ? 'true' : 'false') + '">'
-      + '<span class="upg-pick-n">' + escH(P2.name) + '</span>'
-      + (isNow
-          ? '<span class="upg-pick-p upg-pick-tag">' + escH(T('Your plan')) + '</span>'
-          : '<span class="upg-pick-p">' + (P2.price ? '$' + P2.price + '<i>/mo</i>'
-              : '<i>' + escH(T('No card')) + '</i>') + '</span>')
-    + '</button>';
-  }).join('');
-
-  vc.innerHTML =
-    '<div class="sv fi upg-sv"><div class="upg">'
-      + '<button class="upg-back" id="upg-back">'
-        + '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>'
-        + escH(T(_upgBackLabel())) + '</button>'
-
-      + '<div class="upg-ladder" role="group" aria-label="' + escH(T('Choose a plan')) + '">' + ladder + '</div>'
-
-      /* THE DECISION AND THE BUTTON IN ONE PLACE. The button used to sit under
-         the whole feature list, below the fold on every screen; a checkout
-         summary keeps the price and the way to pay it together, and the list
-         below is there for whoever wants to read it first. */
-      + '<section class="upg-sum" aria-labelledby="upg-t">'
-        + '<div class="upg-head">'
-          + '<h1 class="upg-t" id="upg-t">' + escH(P.name) + '</h1>'
-          + '<p class="upg-anchor">' + pitch.anchor + '</p>'
-          + '<div class="upg-price"><span class="upg-cur">$</span>' + P.price
-            + '<span class="upg-per">/' + escH(T('month')) + '</span></div>'
-          /* MONTHLY OR YEARLY, AND NO NUMBER INVENTED FOR THE SECOND ONE.
-             The yearly price is a second price object the operator created in
-             Stripe, so this offers the CHOICE and lets checkout state the
-             figure. Drawn only where public config lists a yearly price. */
-          + (_yearlyAvailable(key)
-              ? '<div class="upg-cycle" role="group" aria-label="' + escH(T('How often you are billed')) + '">'
-                + '<button type="button" class="upg-cyc' + (_upgradeCycle === 'year' ? '' : ' on') + '" data-cyc="month" aria-pressed="' + (_upgradeCycle === 'year' ? 'false' : 'true') + '">' + escH(T('Monthly')) + '</button>'
-                + '<button type="button" class="upg-cyc' + (_upgradeCycle === 'year' ? ' on' : '') + '" data-cyc="year" aria-pressed="' + (_upgradeCycle === 'year' ? 'true' : 'false') + '">' + escH(T('Yearly')) + '</button>'
-                + '<span class="upg-cyc-n">' + escH(T('The yearly price is shown at checkout')) + '</span>'
-              + '</div>'
-              : '')
-        + '</div>'
-        + '<div class="upg-go">'
-          + '<button class="btn bp upg-cta" id="upg-pay" type="button" data-darg="' + escH(key) + '">'
-            + escH(T('Proceed to checkout')) + '</button>'
-          /* Where a refusal is said - on the page, beside the button that was
-             pressed, not in a toast that is gone before it is read. */
-          + '<div class="upg-note" id="upg-note" role="status" aria-live="polite"></div>'
-          + '<p class="upg-reassure">'
-            + escH(T('Cancel anytime. Changes are prorated, so you only pay the difference.')) + ' '
-            + escH(T('Card details go straight to our payment processor - AMV never sees them.'))
-          + '</p>'
-          + '<button type="button" class="upg-other" id="upg-other">' + escH(T('Other ways to pay')) + '</button>'
-        + '</div>'
-      + '</section>'
-
-      + ((P.allowance || jobs)
-          ? '<div class="upg-figs">'
-            /* Messages, like Spending and Billing - the screen read immediately
-               before paying does not quote the plan in tokens. */
-            + '<div class="upg-fig"><b>' + escH(_msg5hLabel(key)) + '</b><span>'
-                + escH(T('messages every 5 hours')) + '</span></div>'
-            + (_planMsgNum(PLAN_TOP_WEEK, key)
-                ? '<div class="upg-fig"><b>' + escH(_topWeekLabel(key)) + '</b><span>'
-                    + escH(T('top-engine messages a week')) + '</span></div>' : '')
-            + (jobs ? '<div class="upg-fig"><b>' + jobs + '</b><span>'
-                + escH(T('scheduled jobs running for you')) + '</span></div>' : '')
-          + '</div>' : '')
-
-      + (typeof _planFeatsHTML === 'function'
-          ? '<div class="upg-feats"><h2 class="upg-feats-h">' + escH(T('What you get')) + '</h2>' + _planFeatsHTML(key) + '</div>' : '')
-
-      + _upgInheritedHTML(key)
-    + '</div></div>';
-
-  on($('upg-back'), 'click', closeUpgrade);
-  /* Switching plan redraws this page rather than navigating: it is the same
-     decision, not a new one. Free is not a thing to buy, so it opens the plan
-     grid instead of a checkout for nothing. */
-  vc.querySelectorAll('[data-upg-pick]').forEach(b => on(b, 'click', () => {
-    const k = b.dataset.upgPick;
-    if (k === 'free') { try { setTab('spend'); } catch (e) {} return; }
-    if (!PLANS[k] || k === _upgradeFor) return;
-    _upgradeFor = k; _upgradeCycle = 'month';
-    renderUpgradeView();
-  }));
-  /* The chosen cycle lives on the page, not in storage: it is a decision about
-     the purchase being made right now. */
-  vc.querySelectorAll('[data-cyc]').forEach(b => on(b, 'click', () => {
-    _upgradeCycle = b.dataset.cyc === 'year' ? 'year' : 'month';
-    vc.querySelectorAll('[data-cyc]').forEach(x => {
-      const on_ = x.dataset.cyc === _upgradeCycle;
-      x.classList.toggle('on', on_);
-      x.setAttribute('aria-pressed', on_ ? 'true' : 'false');
-    });
-    _upgNote('');
-  }));
-  /* The one checkout path there is - openCheckout - so the account question,
-     the per-seat plan and the cycle are decided where they always were. */
-  /* A failure to open is SAID beside the button. It was swallowed: the press
-     did nothing (or moved the person to Plans with no word why), which reads
-     as a broken pay button on the one screen that must never look broken. */
-  const cannotOpen = () => _upgNote(T('Checkout could not open. Nothing was charged - please try again.'), 'err');
-  on($('upg-pay'), 'click', () => {
-    if(typeof openCheckout !== 'function'){ try{ setTab('plans'); }catch(e){} return; }
-    try{ return openCheckout(key, undefined, _upgradeCycle); }catch(e){ cannotOpen(); }
-  });
-  /* PayPal, and the card form on this page, still live in the payment sheet;
-     it is the second way, offered under the first rather than instead of it. */
-  on($('upg-other'), 'click', () => {
-    try{
-      if(_needsAccountToPay(key)) return openCheckout(key, undefined, _upgradeCycle);
-      openPaymentSheet(key, _upgradeCycle);
-    }catch(e){ cannotOpen(); }
-  });
+  _lazyScreen('settings-panes.js', renderUpgradeView, 'renderUpgradeView', 'Configure your plan');
 }
 /* The line under the checkout button. Empty clears it. */
 function _upgNote(text, kind){
@@ -43887,101 +44012,14 @@ function renderSpendView() {
    plan's own detail and checkout - and the comparison for whoever wants it.
    Centred, because it is the one screen in AMV that is a choice between a few
    equal things laid side by side. */
+/* THE PLANS GRID IS FETCHED WITH SETTINGS (settings-panes.js, prefetched
+   once the page is idle), with Billing and the plan page: only somebody
+   comparing plans needs it, and moving it (~1.8KB gzipped) is what made room
+   in the page for the Dec 8 study pieces rather than raising the ceiling
+   again. This stand-in fetches it; the file's own renderPlansView replaces
+   it as it loads. */
 function renderPlansView() {
-  /* LAID OUT THE WAY THE PRODUCTS PEOPLE ALREADY PAY FOR LAY THEIRS OUT.
-
-     Reported as "too much, so unorganized". The cards carried two badges, a
-     superscript dollar sign, nine bold-studded bullets including the things a
-     plan does NOT have, and the button at the very bottom - below the fold on
-     a laptop, so the one action on the page was the last thing found.
-
-     Now: four equal cards, each with its name, its price, one line about who
-     it is for, the button straight under the price, then a short list of what
-     it includes. The next step up from where somebody is gets the only filled
-     button and a label saying where it sits on the ladder ("Start here" /
-     "Next step up") - never "Most popular", which would be a claim about other
-     customers. Team and Custom, which are not steps on the ladder, are two
-     quiet rows underneath; the full comparison and how the limits work are
-     one tap away rather than on the page. */
-  const vc = $('vc'); if (!vc) return;
-  const now = (typeof S !== 'undefined' && S.plan) ? S.plan : ((typeof loadStr === 'function' && loadStr('amv_plan')) || 'free');
-  const nowName = (PLANS[now] && PLANS[now].name) || 'Free';
-  const ladder = ['free', 'pro', 'elite', 'ultra'];
-  const rank = k => ladder.indexOf(k);
-  const nowR = rank(now);
-  const lead = (nowR >= 0 && nowR < ladder.length - 1) ? ladder[nowR + 1] : '';
-  const pitch = k => (typeof _planPitch === 'function' && _planPitch(k)) || { anchor: '', feats: [] };
-  /* What the plan HAS, only - the comparison is where what it lacks is said. */
-  const feats = k => pitch(k).feats.filter(f => f && f[0]).slice(0, 7)
-    .map(f => '<li>' + String(f[1]).replace(/\ud83d[\udc00-\udfff]\s*/g, '') + '</li>').join('');
-  const cta = k => {
-    const P = PLANS[k] || { name: 'Free' };
-    if (k === now) return '<button type="button" class="btn bs pl2-cta" disabled aria-disabled="true">' + escH(T('Your current plan')) + '</button>';
-    /* Moving to Free is cancelling, and cancelling goes through Billing. */
-    if (k === 'free') return '<button type="button" class="btn bs pl2-cta" data-gs="billing">' + escH(T('Manage in Billing')) + '</button>';
-    const up = nowR < 0 || rank(k) > nowR;
-    return '<button type="button" class="btn ' + (k === lead ? 'bp' : 'bs') + ' pl2-cta" data-dact="openUpgrade" data-darg="' + escH(k) + '">'
-      + escH((up ? T('Get {plan}') : T('Switch to {plan}')).replace('{plan}', () => P.name)) + '</button>';
-  };
-  const card = k => {
-    const P = PLANS[k] || { name: 'Free', price: 0 };
-    const price = k === 'free' ? 0 : P.price;
-    /* Three parts and always three - heading block, button, list - so the
-       cards can share their rows and every button sits level. */
-    return '<div class="pl2-card' + (k === lead ? ' lead' : '') + (k === now ? ' cur' : '') + '" data-plan="' + k + '">'
-      + '<div class="pl2-top"><div class="pl2-name">' + escH(P.name || 'Free')
-        + (k === lead ? '<span class="pl2-tag">' + escH(now === 'free' ? T('Start here') : T('Next step up')) + '</span>' : '')
-      + '</div>'
-      + '<div class="pl2-price"><span class="pl2-amt">$' + price + '</span><span class="pl2-per">' + escH(T('/ month')) + '</span></div>'
-      /* Present on every card, empty on Free, so the cards share their rows. */
-      + (k === 'free' ? '<div class="pl2-local"></div>' : '<div class="pl2-local px-local" data-usd="' + price + '" data-per="mo"></div>')
-      + '<p class="pl2-line">' + (pitch(k).anchor || '') + '</p></div>'
-      + cta(k)
-      + '<ul class="pl2-feats">' + feats(k) + '</ul>'
-    + '</div>';
-  };
-  const teamP = (PLANS.team && PLANS.team.price) || 20;
-  vc.innerHTML =
-    '<div class="sv fi"><div class="vi pl2">'
-      + '<div class="pl2-head">'
-        + (S.plansFrom && S.plansFrom.job ? '<button type="button" class="btn bs pl2-back" id="pl2-back">← ' + escH(T('Back to the job')) + '</button>' : '')
-        + '<h1 class="pl2-t">' + escH(now === 'free' ? T('Upgrade your plan') : T('Change your plan')) + '</h1>'
-        /* What each step buys, as PLAN_TIERS and the server have it. It used to
-           say every paid plan ran the same engine, which Pro does not: Apex
-           starts at Elite. */
-        + '<p class="pl2-sub">' + escH(T('You are on {plan}').replace('{plan}', () => nowName)) + '. '
-          + escH(T('Pro unlocks AMV Forge. Elite and Ultra add AMV Apex, and each step up gives you more usage.')) + '</p>'
-      + '</div>'
-      + '<div class="pl2-grid">' + ladder.map(card).join('') + '</div>'
-      + '<div class="pl2-more">'
-        /* Family (owner, Nov 25): sold only where its price is set; elsewhere
-           the row says so instead of opening a checkout that would refuse. */
-        + '<button type="button" class="pl2-row" id="pl2-family"' + (now === 'family' ? ' disabled aria-disabled="true"' : '') + '><span class="pl2-row-t"><b>' + escH(T('Family')) + '</b> · $' + PLANS.family.price + ' ' + escH(T('/ month')) + '</span>'
-          + '<span class="pl2-row-d">' + escH(now === 'family' ? T('Your current plan') : _FAMILY_OPEN ? T('Up to six people, Pro for everyone, one shared allowance') : T('Coming soon - up to six people on one plan')) + (now === 'family' ? '' : ' →') + '</span></button>'
-        + '<button type="button" class="pl2-row" data-stab="team"><span class="pl2-row-t"><b>' + escH(T('Team')) + '</b> · $' + teamP + ' ' + escH(T('per person / month')) + '</span>'
-          + '<span class="pl2-row-d">' + escH(T('One bill and a shared pool for everyone you work with')) + ' →</span></button>'
-        + '<button type="button" class="pl2-row" data-dact="openCustomPlan"><span class="pl2-row-t"><b>' + escH(T('Custom')) + '</b> · ' + escH(T('from $10 / month')) + '</span>'
-          + '<span class="pl2-row-d">' + escH(T('Pick an exact monthly budget, hard-capped')) + ' →</span></button>'
-      + '</div>'
-      + '<div class="pl2-foot"><button type="button" class="pl2-link" id="pln-compare">' + escH(T('Compare all plans in detail')) + '</button>'
-        + '<p class="pl2-fine">' + escH(T('Prices in US dollars \u00b7 Cancel anytime \u00b7 Secure checkout')) + '</p></div>'
-      + (typeof _usageShapeBand === 'function'
-          ? '<details class="pl2-limits"><summary>' + escH(T('How usage limits work')) + '</summary>' + _usageShapeBand() + '</details>' : '')
-      + '<p class="px-note" style="display:none">' + escH(T('Prices are in US dollars. Your local-currency amount is an estimate for convenience - you are charged the same value wherever you are, so there are no cheaper prices by country.')) + '</p>'
-    + '</div></div>';
-  on($('pl2-family'), 'click', () => {
-    if (_FAMILY_OPEN) openUpgrade('family');
-    else toast(T('The Family plan is not open for purchase yet.'), 'info', 4000);
-  });
-  on($('pln-compare'), 'click', () => {
-    try { openPlanCompare(loadStr('amv_plan') || 'pro'); } catch (e) {}
-  });
-  on($('pl2-back'), 'click', () => {
-    const from = S.plansFrom; S.plansFrom = null;
-    setTab('crew');
-    if (from && from.job) setTimeout(() => { try { cwPeek(from.job); } catch (e) {} }, 0);
-  });
-  try { _localizePrices(document); } catch (e) {}
+  _lazyScreen('settings-panes.js', renderPlansView, 'renderPlansView', 'Plans');
 }
 try { window.renderPlansView = renderPlansView; } catch (e) {}
 try { window.renderSpendView = renderSpendView; } catch (e) {}

@@ -77,7 +77,8 @@ section('The three dots open a named menu, and let go of it properly');
     return { items: [...m.querySelectorAll('.mact-mi')].map(b => b.textContent.trim()), expanded: document.querySelector('[data-action="answer-more"][data-idx="1"]').getAttribute('aria-expanded'),
              inside: r.left >= 0 && r.right <= innerWidth, focus: document.activeElement && document.activeElement.classList.contains('mact-mi') };
   });
-  ok(open && open.items.length === 3 && open.items.every(t => t.length > 3), 'three items, each with words', open);
+  /* Four on the latest answer since Dec 8: Try again with… joined Download, Branch and React. */
+  ok(open && open.items.length === 5 && open.items[0] === 'Try again with…' && open.items[1] === 'Rewrite…' && open.items.every(t => t.length > 3), 'five items, each with words', open);
   ok(open && open.expanded === 'true' && open.focus, 'the button says it is open, and focus moves into the menu', open);
   ok(open && open.inside, 'and the menu is inside the window', open);
   await page.keyboard.press('Escape');

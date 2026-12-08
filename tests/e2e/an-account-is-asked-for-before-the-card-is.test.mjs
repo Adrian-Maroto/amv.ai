@@ -38,10 +38,12 @@ section('Signed out, with a live backend, the account is asked for first');
     const toasts = [];
     const real = window.toast;
     window.toast = (m, k, d) => { toasts.push(String(m)); try { return real(m, k, d); } catch (e) {} };
-    openUpgrade('elite');
+    await _lazyLoad('settings-panes.js', () => typeof window._renderSetPaneInner === 'function'); openUpgrade('elite');
     await new Promise(r => setTimeout(r, 320));
     const cta = document.getElementById('upg-pay');
     if (!cta) return { noCta: true };
+    /* The renewal terms are agreed to first (Dec 8). */
+    document.getElementById('upg-agree').click();
     cta.click();
     await new Promise(r => setTimeout(r, 420));
     return {
@@ -68,7 +70,7 @@ section('Signed out, with a live backend, the account is asked for first');
     return {
       tab: S.tab,
       onUpgrade: !!document.getElementById('upg-pay'),
-      text: (document.getElementById('vc').innerText || '').trim().slice(0, 60),
+      text: (document.querySelector('.upg2-sum-t') || {}).textContent || '',
       pending: (() => { try { return sessionStorage.getItem('amv_pending_upgrade'); } catch (e) { return 'ERR'; } })(),
     };
   });
@@ -88,8 +90,9 @@ section('Signed in, nothing changes');
     window.__went = [];
     window._payGo = (u) => { window.__went.push(String(u)); };
     AMV_API.stripeCheckout = async () => 'https://checkout.stripe.com/c/pay_test';
-    openUpgrade('elite');
+    await _lazyLoad('settings-panes.js', () => typeof window._renderSetPaneInner === 'function'); openUpgrade('elite');
     await new Promise(r => setTimeout(r, 320));
+    document.getElementById('upg-agree').click();
     document.getElementById('upg-pay').click();
     await new Promise(r => setTimeout(r, 420));
     return { went: window.__went, sheet: !!document.querySelector('.pay-modal'),
@@ -107,8 +110,9 @@ section('With no backend nothing is walled off');
 {
   const app = await bootApp({ user: null });
   const r = await app.page.evaluate(async () => {
-    openUpgrade('elite');
+    await _lazyLoad('settings-panes.js', () => typeof window._renderSetPaneInner === 'function'); openUpgrade('elite');
     await new Promise(r => setTimeout(r, 320));
+    document.getElementById('upg-agree').click();
     document.getElementById('upg-pay').click();
     await new Promise(r => setTimeout(r, 420));
     return { live: !!(window.AMV_API && AMV_API.live),

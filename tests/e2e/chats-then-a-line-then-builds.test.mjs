@@ -17,7 +17,9 @@ await page.evaluate(() => document.getElementById('cookie-consent-banner')?.remo
 
 const read = () => page.evaluate(() => {
   const area = document.getElementById('hist');
-  const seq = [...area.children].map(el =>
+  /* The period headings over the chats (Today, Yesterday... since Dec 8) are
+     not part of the order this measures. */
+  const seq = [...area.children].filter(el => !el.classList.contains('hist-day')).map(el =>
     el.classList.contains('hist-split') ? 'LINE'
     : el.classList.contains('hist-builds-h') ? 'BUILDS:' + el.textContent.trim()
     : el.classList.contains('hi-sess') ? 'build:' + (el.querySelector('.hit') || {}).textContent

@@ -29,6 +29,7 @@ import { ok, section, report, done } from '../lib/assert.mjs';
 const app = await bootApp({ user: { name: 'A', email: 'a@x.com', ini: 'A' } });
 const { page, errors } = app;
 await page.waitForTimeout(300);
+await page.evaluate(() => _lazyLoad('settings-panes.js', () => typeof window._renderSetPaneInner === 'function'));
 
 const open = (plan, pick) => page.evaluate(async (o) => {
   saveStr('amv_plan', o.plan);
@@ -40,8 +41,9 @@ const open = (plan, pick) => page.evaluate(async (o) => {
       name: (b.querySelector('.upg-pick-n') || {}).textContent || '',
       price: (b.querySelector('.upg-pick-p') || {}).textContent || '',
       on: b.classList.contains('on'), now: b.classList.contains('now') })),
-    title: (document.querySelector('.upg-t') || {}).textContent || '',
-    bodyPrice: (document.querySelector('.upg-price') || {}).textContent || '',
+    /* Since Dec 8 the detail is the order summary beside the choice. */
+    title: (document.querySelector('.upg2-sum') || { dataset: {} }).dataset.plan || '',
+    bodyPrice: (document.querySelector('.upg2-rows dd') || {}).textContent || '',
     cta: (document.getElementById('upg-pay') || {}).textContent || '',
     figs: [...document.querySelectorAll('.upg-fig')].map(e => e.innerText.replace(/\n/g, ' ')),
   };
@@ -66,8 +68,8 @@ section('The chooser and the detail cannot disagree');
   for (const k of ['pro', 'elite', 'ultra']) {
     const r = await open('free', k);
     const row = r.ladder.find(x => x.key === k);
-    ok(r.title === row.name, `[${k}] the detail is the plan the chooser has selected`,
-       { detail: r.title, chooser: row.name });
+    ok(r.title === row.key, `[${k}] the detail is the plan the chooser has selected`,
+       { detail: r.title, chooser: row.key });
     const n = (row.price.match(/\d+/) || [])[0];
     ok(n && r.bodyPrice.indexOf(n) >= 0,
        `[${k}] and the price below is the price above`, { row: row.price, body: r.bodyPrice });
@@ -80,22 +82,24 @@ section('Switching redraws in place rather than leaving');
   const r = await page.evaluate(async () => {
     document.querySelector('[data-upg-pick="ultra"]').click();
     await new Promise(res => setTimeout(res, 600));
-    return { tab: S.tab, title: (document.querySelector('.upg-t') || {}).textContent || '',
+    return { tab: S.tab, title: (document.querySelector('.upg2-sum') || { dataset: {} }).dataset.plan || '',
              on: [...document.querySelectorAll('.upg-pick.on')].map(b => b.dataset.upgPick),
              stillLadder: document.querySelectorAll('.upg-pick').length };
   });
   ok(r.tab === 'upgrade', 'still on the upgrade screen', r.tab);
-  ok(r.title === 'Ultra' && r.on.join() === 'ultra', 'showing the plan just pressed', r);
+  ok(r.title === 'ultra' && r.on.join() === 'ultra', 'showing the plan just pressed', r);
   ok(r.stillLadder === 4, 'with the chooser still there', r.stillLadder);
 }
 
-section('One centred thing to do, in the words it was asked for');
+section('One thing to do, in the summary beside the total');
 {
   const r = await open('free', 'pro');
-  ok(/proceed to checkout/i.test(r.cta), 'the call to action is Proceed to checkout', r.cta);
+  /* Since Dec 8 the button is the summary's, under the total and the
+     agreement, and names the step it takes: payment, on the processor's page. */
+  ok(/continue to payment/i.test(r.cta), 'the call to action is Continue to payment', r.cta);
   const centred = await page.evaluate(() => {
     const b = document.getElementById('upg-pay');
-    const wrap = b.closest('.upg-go');
+    const wrap = b.closest('.upg2-sum');
     const br = b.getBoundingClientRect(), wr = wrap.getBoundingClientRect();
     /* Measured, not asserted from the stylesheet: a rule that says centre and
        a button that is not are two different claims. */
@@ -129,6 +133,7 @@ section('A pay button that cannot open says so, beside it');
         await new Promise(res => setTimeout(res, 500));
         const b = document.getElementById(id);
         if (!b) { out[id] = 'missing'; continue; }
+        if (id === 'upg-pay') document.getElementById('upg-agree').click();
         b.click();
         await new Promise(res => setTimeout(res, 150));
         const n = document.getElementById('upg-note');

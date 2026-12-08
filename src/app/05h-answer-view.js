@@ -28,9 +28,63 @@ const AMV_UI = {
   form:    { draw: (s) => _guiForm(s) },
   choices: { draw: (s) => _guiChoices(s) },
   view:    { draw: (s) => _guiView(s) },
+  /* Study pieces (Dec 8): drawn here as a readable list, made interactive by
+     pieces.js, fetched only when an answer holds one. Always drawn - a deck
+     somebody asked for is not decoration they can switch off. */
+  flashcards: { draw: (s) => _guiLazy('flashcards', s), always: true },
+  quiz:       { draw: (s) => _guiLazy('quiz', s), always: true },
+  timeline:   { draw: (s) => _guiLazy('timeline', s), always: true },
+  mindmap:    { draw: (s) => _guiLazy('mindmap', s), always: true },
+  flowchart:  { draw: (s) => _guiLazy('flowchart', s), always: true },
+  glossary:   { draw: (s) => _guiLazy('glossary', s), always: true },
+  matching:   { draw: (s) => _guiLazy('matching', s), always: true },
+  gantt:      { draw: (s) => _guiLazy('gantt', s), always: true },
+  orgchart:   { draw: (s) => _guiLazy('orgchart', s), always: true },
+  venn:       { draw: (s) => _guiLazy('venn', s), always: true },
+  gauge:      { draw: (s) => _guiLazy('gauge', s), always: true },
+  heatmap:    { draw: (s) => _guiLazy('heatmap', s), always: true },
+  sequence:   { draw: (s) => _guiLazy('sequence', s), always: true },
+  recipe:     { draw: (s) => _guiLazy('recipe', s), always: true },
 };
 try{ window.AMV_UI = AMV_UI; }catch(e){}
 
+/* A PIECE FINISHED BY pieces.js (Dec 8: flashcards, tests, charts, mind maps
+   and the rest). Its shape is checked there, by _pieceSpec, before anything
+   is drawn - every word as text. Here it is only kept, bounded in size, and
+   shown as plain lines - each item's words joined, the answer to a test left
+   out - so it reads if pieces.js cannot be fetched. One generic fallback, so
+   a new kind of piece costs the page nothing but its name. */
+const _PC_SKIP = { answer: 1, id: 1, type: 1, kind: 1 };
+function _guiLazy(kind, s){
+  let j; try{ j = JSON.stringify(s); }catch(e){ return null; }
+  if(!j || j.length > 200000) return null;
+  const lines = [];
+  const walk = (v) => {
+    if(lines.length > 400 || !v || typeof v !== 'object') return;
+    if(Array.isArray(v)){ v.forEach(x => (typeof x === 'string' || typeof x === 'number') ? lines.push(String(x)) : walk(x)); return; }
+    const ks = Object.keys(v).filter(k => !_PC_SKIP[k]);
+    const prim = ks.map(k => v[k]).filter(x => typeof x === 'string' || typeof x === 'number');
+    if(prim.length) lines.push(prim.join(' - '));
+    ks.forEach(k => walk(v[k]));
+  };
+  walk(s);
+  return '<div class="gui-lazy" data-kind="' + kind + '" data-spec="' + escH(j) + '">' + lines.slice(0, 400).map(escH).join('<br>') + '</div>';
+}
+/* pieces.js, fetched the first time an answer on screen holds a study piece. */
+function _piecesRender(root){
+  const els = root ? [...root.querySelectorAll('.gui-lazy:not([data-done])')] : [];
+  if(!els.length) return;
+  _lazyLoad('pieces.js', () => typeof window._piecesHydrate === 'function').then(ok => {
+    if(!ok) return;
+    for(const n of els){ if(n.isConnected){ try{ window._piecesHydrate(n); }catch(e){ console.warn('[AMV] a study piece could not be drawn; it stays as a list', e); } } }
+  });
+}
+/* CONTENTS FOR A LONG ANSWER (Dec 8): drawn by pieces.js, fetched only when
+   an answer has four or more section headings. */
+function _ansToc(root){
+  if(root && [...root.querySelectorAll('.mb.ai')].some(b => b.querySelectorAll('h2,h3').length > 3))
+    _lazyLoad('pieces.js', () => typeof window._piecesToc === 'function').then(ok => { if(ok) window._piecesToc(root); });
+}
 /* One piece from its parsed data, or null. A renderer that throws is the same
    as one that refuses: the reader gets the block as written. */
 function _uiDraw(kind, spec){

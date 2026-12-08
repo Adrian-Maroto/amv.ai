@@ -1826,6 +1826,38 @@ function toggleSb(){
   const rail=document.body.classList.toggle('sb-rail');
   try{ saveStr('amv_sb_rail', rail?'1':'0'); }catch(e){}
 }
+/* SWIPE TO OPEN THE MENU ON A PHONE (Dec 8; the leading assistants' phone
+   apps open their history with a swipe). A swipe right of 80px or more, begun
+   in the left half of the screen, opens it; a swipe left closes it. Not from
+   the outer 20px, which is the browser's own back gesture on a phone, and not
+   from anything that scrolls sideways itself - code, a table, a text box -
+   nor a swipe that is mostly up or down, which is somebody scrolling. */
+const _SWIPE_SKIP = 'pre, code, table, input, textarea, select, [contenteditable="true"], .tbl-wrap, [data-noswipe]';
+function _swipeScrollsSideways(el){
+  for(let n = el, i = 0; n && n !== document.body && i < 8; n = n.parentElement, i++){
+    if(n.scrollWidth > n.clientWidth + 4){ const o = getComputedStyle(n).overflowX; if(o === 'auto' || o === 'scroll') return true; }
+  }
+  return false;
+}
+let _swipe = null;
+function _swipeStart(e){
+  _swipe = null;
+  if(!window.matchMedia('(max-width:720px)').matches || !e.touches || e.touches.length !== 1) return;
+  const t = e.touches[0], el = e.target instanceof Element ? e.target : null;
+  if(el && (el.closest(_SWIPE_SKIP) || _swipeScrollsSideways(el))) return;
+  const open = !!S.sbOpen;
+  if(!open && (t.clientX < 20 || t.clientX > innerWidth / 2)) return;
+  _swipe = { x: t.clientX, y: t.clientY, at: Date.now(), open };
+}
+function _swipeEnd(e){
+  const sw = _swipe; _swipe = null;
+  if(!sw || !e.changedTouches || !e.changedTouches.length) return;
+  const t = e.changedTouches[0], dx = t.clientX - sw.x, dy = Math.abs(t.clientY - sw.y);
+  if(Date.now() - sw.at > 800 || dy > Math.abs(dx) * 0.6) return;
+  if(!sw.open && dx >= 80 && !S.sbOpen) toggleSb();
+  else if(sw.open && dx <= -80 && S.sbOpen) toggleSb();
+}
+try{ document.addEventListener('touchstart', _swipeStart, { passive: true }); document.addEventListener('touchend', _swipeEnd, { passive: true }); }catch(e){ console.warn('[AMV] swipe to open the menu is unavailable', e); }
 // Restore the desktop rail preference on load.
 function _restoreSidebarState(){
   try{

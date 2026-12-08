@@ -1690,10 +1690,6 @@ hr,.mb hr,.plndiv{border-color:var(--hair)!important;background:none!important}
 /* ---- Upgrade modal (locked model → convert) ---- */
 .upg-ov{position:fixed;inset:0;z-index:9700;background:rgba(8,8,10,.82);display:flex;align-items:center;justify-content:center;padding:20px;overflow-y:auto}
 .upg-modal{position:relative;width:min(860px,96vw);background:var(--s1);border:1px solid var(--hair-strong);border-radius:var(--r-3xl);padding:30px;box-shadow:0 30px 80px -20px rgba(0,0,0,.75)}
-.upg-head{text-align:center;max-width:480px;margin:0 auto 24px}
-
-.upg-head h2{font-family:var(--fdisplay);font-weight:500;font-size:var(--t-2xl);letter-spacing:-.5px;margin:0 0 8px}
-.upg-head p{font-size:var(--t-base);color:var(--mu);line-height:1.6;margin:0}
 
 
 
@@ -1709,11 +1705,6 @@ hr,.mb hr,.plndiv{border-color:var(--hair)!important;background:none!important}
 
 
 @media(max-width:640px){.upg-modal{padding:22px}}
-
-.upg-price{font-size:var(--t-2xl);font-weight:750;letter-spacing:-1px;margin:4px 0 2px}
-.upg-price small{font-size:var(--t-sm);font-weight:500;color:var(--mu)}
-
-.upg-go{width:100%;justify-content:center}
 
 .cp-modal{position:relative;width:min(520px,96vw);max-height:92vh;overflow-y:auto;background:var(--s1);border:1px solid var(--hair-strong);border-radius:var(--r-3xl);padding:30px;box-shadow:0 30px 80px -20px rgba(0,0,0,.75)}
 .cp-head{text-align:center;margin-bottom:22px}
@@ -2993,15 +2984,6 @@ html[dir="rtl"] .qab,html[dir="rtl"] .dc,html[dir="rtl"] .ss2{text-align:right}
    A thinking orb before the first token, a soft "materializing"
    fade on streaming text, and a refined typing cursor.
    ============================================================ */
-/* Thinking orb - a small pulsing dot that reads as active thought */
-.ai-think-orb{width:9px;height:9px;border-radius:50%;flex-shrink:0;margin-right:9px;
-  background:radial-gradient(circle at 35% 35%,var(--accent),color-mix(in srgb,var(--accent) 55%,#000));
-  box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 60%,transparent);
-  animation:thinkOrb 1.5s ease-in-out infinite}
-@keyframes thinkOrb{
-  0%,100%{transform:scale(.82);box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 55%,transparent)}
-  50%{transform:scale(1.08);box-shadow:0 0 0 6px color-mix(in srgb,var(--accent) 0%,transparent)}
-}
 /* Streaming text "materializes": a subtle gradient mask fades the trailing edge
    so the newest characters ease into view as they stream, then the mask lifts
    the instant streaming finishes (mb-streaming class is removed). */
@@ -3233,8 +3215,8 @@ html[dir="rtl"] .qab,html[dir="rtl"] .dc,html[dir="rtl"] .ss2{text-align:right}
 .macts.mact-bar .mact.disliked{color:var(--red-txt)}
 /* Always show the toolbar on the LAST message so the primary actions are
    discoverable without hovering, and on touch devices that can't hover. */
-.mr:last-child .macts.mact-bar{opacity:.7;transform:none}
-.mr:last-child:hover .macts.mact-bar{opacity:1}
+.mr.mr-last .macts.mact-bar{opacity:.7;transform:none}
+.mr.mr-last:hover .macts.mact-bar{opacity:1}
 @media (hover:none){
   .macts.mact-bar{opacity:1;transform:none}
 }
@@ -3603,7 +3585,7 @@ svg[stroke]{stroke-linecap:round;stroke-linejoin:round}
 html.reduce-motion *,html.reduce-motion *::before,html.reduce-motion *::after{
   animation-duration:.001ms!important;animation-iteration-count:1!important;
   transition-duration:.001ms!important;scroll-behavior:auto!important}
-html.reduce-motion .stream-cursor,html.reduce-motion .ai-think-orb,
+html.reduce-motion .stream-cursor,html.reduce-motion .ai-think-mark *,
 html.reduce-motion .voice-ring,html.reduce-motion .sb-status-dot.ok::after{animation:none!important}
 
 /* ── Marketplace rules & moderation ── */
@@ -4524,7 +4506,7 @@ html.booted-in #intro{display:none!important;visibility:hidden!important}
 /* Turn spacing: generous BETWEEN turns, tight WITHIN a message */
 #cm{gap:0!important;padding-top:28px!important}
 #cm > .mr{padding-top:0!important;padding-bottom:0!important;margin-bottom:30px!important}
-#cm > .mr:last-child{margin-bottom:8px!important}
+#cm > .mr.mr-last{margin-bottom:8px!important}
 
 /* Drop the floating avatars - they add noise, not information */
 .mav{display:none!important}
@@ -8962,7 +8944,7 @@ a.skip-link:focus{ top:var(--sp-3); outline:2px solid var(--tx); outline-offset:
    are small, and the space is not scarce. */
 @media (max-width:720px){
   #cm .mr .macts{ display:none; }
-  #cm .mr:last-child .macts,
+  #cm .mr.mr-last .macts,
   #cm .mr.acts-open .macts{ display:flex; }
   /* The tap that reveals it should feel like it belongs to the message. */
   #cm .mr{ cursor:default; }
@@ -9058,7 +9040,7 @@ body:not(.sb-rail) #sb #hist-header.hh-off{ display:none!important; }
   /* And the exchange ends with room before the next one begins. */
   #cm > .mr:not(.u){ margin-bottom:26px!important; }
   /* The last row keeps its own smaller tail - there is a composer under it. */
-  #cm > .mr:last-child{ margin-bottom:8px!important; }
+  #cm > .mr.mr-last{ margin-bottom:8px!important; }
 }
 
 /* ── LAYER A119: THE SIDEBAR ENDS WHERE THE SIDEBAR ENDS ───────────────────
@@ -13042,8 +13024,6 @@ p.bill-leave-s{
 .upg-back:hover{ color:var(--tx); }
 .upg-back:focus-visible{ outline:2px solid var(--accent); outline-offset:3px; border-radius:var(--r-sm); }
 
-.upg-head{ text-align:center; }
-
 .upg-t{
   margin:var(--sp-3) 0 0;
   font-family:var(--fdisplay);
@@ -13056,14 +13036,6 @@ p.bill-leave-s{
   margin:var(--sp-3) auto 0; max-width:46ch;
   font-size:var(--t-lg); line-height:1.5; color:var(--tx);
 }
-.upg-price{
-  margin-top:var(--sp-6);
-  font-family:var(--fdisplay);
-  font-size:var(--t-hero, 56px);
-  font-weight:660; letter-spacing:-2px; line-height:1;
-}
-.upg-cur{ font-size:.5em; vertical-align:super; margin-right:2px; color:var(--mu); }
-.upg-per{ font-family:var(--fn); font-size:var(--t-md); font-weight:500; color:var(--mu); letter-spacing:0; }
 
 
 /* The list is the argument, so it is set at reading size rather than as fine
@@ -13104,22 +13076,17 @@ p.bill-leave-s{
 .upg-fig span{ font-size:var(--t-sm); color:var(--tx); line-height:1.4; }
 
 /* The button, under the argument, where the eye lands having read it. */
-.upg-go{ margin-top:var(--sp-7); text-align:center; }
+
 .upg-cta{
   width:100%; max-width:420px;
   padding:var(--sp-4) var(--sp-5);
   font-size:var(--t-lg); font-weight:600;
   border-radius:var(--r-lg);
 }
-.upg-reassure{
-  margin:var(--sp-4) auto 0; max-width:52ch;
-  font-size:var(--t-sm); line-height:1.6; color:var(--mu);
-}
 
 @media(max-width:560px){
   .upg{ padding:var(--sp-4) var(--sp-4) var(--sp-7); }
   .upg-t{ font-size:var(--t-2xl); }
-  .upg-price{ font-size:var(--t-3xl); }
   .upg-cta{ max-width:none; }
 }
 
@@ -13524,44 +13491,16 @@ p.bill-leave-s{
    one. It sits on its own line inside the group so it is announced with the
    choice rather than after it.
    ═══════════════════════════════════════════════════════════════════════════ */
-.upg-cycle{
-  display:flex; flex-wrap:wrap; justify-content:center; align-items:center;
-  gap:var(--sp-1);
-  margin:var(--sp-4) auto 0;
-  padding:var(--sp-1);
-  width:fit-content; max-width:100%;
-  background:var(--s2); border:1px solid var(--bd);
-  border-radius:var(--r-pill);
-}
-.upg-cyc{
-  appearance:none; -webkit-appearance:none;
-  font:inherit; font-size:var(--t-sm); font-weight:600;
-  color:var(--mu); background:none; border:0; cursor:pointer;
-  padding:var(--sp-2) var(--sp-5);
-  border-radius:var(--r-pill);
-  transition:background var(--ease-soft, .18s ease), color var(--ease-soft, .18s ease);
-}
-.upg-cyc:hover{ color:var(--tx); }
-.upg-cyc.on{
-  color:var(--tx); background:var(--s4);
-  box-shadow:var(--sh-sm);
-}
-.upg-cyc:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+
+
 /* The note breaks to its own row rather than stretching the control: the two
    choices stay side by side at every width, which is what makes the shape
    legible. */
-.upg-cyc-n{
-  flex:1 0 100%;
-  text-align:center;
-  font-size:var(--t-xs); color:var(--mu);
-  padding:var(--sp-1) var(--sp-3) var(--sp-2);
-}
+
 /* A control on a page that takes money has to be hittable with a thumb. */
 @media(hover:none){
-  .upg-cyc{ min-height:44px; display:inline-flex; align-items:center; }
 }
 @media(prefers-reduced-motion:reduce){
-  .upg-cyc{ transition:none; }
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -14142,8 +14081,6 @@ body.sb-rail .sb-tool{ width:44px; margin:0 auto; }
   color:var(--mu); margin-top:2px;
 }
 .upg-pick.now .upg-pick-tag{ color:var(--accent-txt); }
-
-.upg-go{ text-align:center; }
 .upg-cta{ min-width:min(320px,100%); margin-inline:auto; }
 
 @media (max-width:640px){
@@ -14626,8 +14563,7 @@ iframe.amv-sbx{
 
 
 .upg{ margin-left:auto!important; margin-right:auto!important; text-align:center; }
-.upg .upg-head, .upg .upg-go, .upg .upg-figs, .upg .upg-cycle, .upg .upg-ladder{ justify-content:center; margin-left:auto; margin-right:auto; }
-.upg .upg-price{ justify-content:center; }
+.upg .upg-figs,.upg .upg-ladder{ justify-content:center; margin-left:auto; margin-right:auto; }
 .upg .upg-feats{ display:flex; justify-content:center; }
 .upg .upg-feats > *{ text-align:left; }
 .upg .upg-back{ margin-right:auto; }
@@ -17576,18 +17512,13 @@ body.light:not(#_a):not(#_b) :is(.cj-chip,.hc-chip,.build-mode,.team-cyc,.temp-t
 .upg .upg-pick-p i{font-size:inherit!important}
 .upg .upg-pick-tag{margin:0!important;text-transform:none!important;letter-spacing:0!important;font-size:var(--t-xs)!important;font-weight:600!important;color:var(--accent-txt,var(--accent))!important}
 .upg .upg-sum{padding:var(--sp-6) var(--sp-5);background:var(--s1);border:1px solid var(--bd);border-radius:var(--r-xl)}
-.upg .upg-head{margin:0 auto!important;max-width:none!important}
 .upg .upg-t{margin:0!important;font-size:var(--t-2xl)!important;line-height:1.15}
 .upg .upg-anchor{margin:var(--sp-2) auto 0!important;max-width:40ch;font-size:var(--t-md)!important;color:var(--mu)!important}
-.upg .upg-price{display:flex;align-items:baseline;justify-content:center;gap:2px;margin:var(--sp-5) 0 0!important;font-size:var(--t-hero,56px)}
-.upg .upg-cur{align-self:flex-start;margin-top:.2em}
-.upg .upg-go{margin:var(--sp-5) 0 0!important;display:flex;flex-direction:column;align-items:center}
 .upg .upg-cta{width:100%!important;max-width:none!important;min-width:0!important;min-height:48px}
 .upg .upg-cta[disabled]{opacity:.7;cursor:progress}
 .upg .upg-note{display:none;margin:var(--sp-3) 0 0;padding:var(--sp-3) var(--sp-4);width:100%;border-radius:var(--r-md);background:var(--s2);border:1px solid var(--bd);font-size:var(--t-sm);line-height:1.5;color:var(--tx);text-align:start}
 .upg .upg-note.on{display:block}
 .upg .upg-note.err{border-color:color-mix(in srgb,var(--gold) 45%,var(--bd))}
-.upg .upg-reassure{margin:var(--sp-3) auto 0!important;max-width:44ch!important;font-size:var(--t-xs)!important;line-height:1.55}
 .upg .upg-other{margin-top:var(--sp-2);min-height:44px;padding:0 var(--sp-3);background:none;border:0;cursor:pointer;font:inherit;font-size:var(--t-sm);font-weight:600;color:var(--accent-txt,var(--accent))}
 .upg .upg-other:hover{text-decoration:underline}
 .upg .upg-other:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-sm)}
@@ -17601,7 +17532,6 @@ body.light:not(#_a):not(#_b) :is(.cj-chip,.hc-chip,.build-mode,.team-cyc,.temp-t
 @media (max-width:560px){
   .upg{padding:var(--sp-3) var(--sp-4) var(--sp-7)!important}
   .upg .upg-sum{padding:var(--sp-5) var(--sp-4)}
-  .upg .upg-price{font-size:var(--t-3xl)!important}
   .upg .upg-pick-n{font-size:var(--t-xs)!important}
   .upg .upg-feats{padding:var(--sp-4)}
 }
@@ -18643,3 +18573,108 @@ button.dna-pal-card[aria-pressed="true"]{border-color:var(--accent)!important;bo
    Mark colours, with the underline kept. */
 .ans-hl{background:color-mix(in srgb,var(--gold) 26%,transparent);color:var(--tx);border-bottom:2px solid var(--gold);padding:0 .12em;border-radius:var(--r-xs)}
 @media (forced-colors:active){.ans-hl{background:Mark;color:MarkText;border-bottom-color:MarkText}}
+
+/* LAYER A460 - the plan page as a checkout (owner, Dec 8: "it should look
+   pro"). Two columns from 900px: what is being chosen on the left, a summary
+   that stays in view on the right; one column below that, summary after the
+   choice. Billing cycles are radio cards; the total is the one figure set
+   heavier; the agreement box sits directly above the button it unlocks. */
+.upg.upg2{max-width:1040px!important;text-align:left;padding-top:var(--sp-4)!important;display:flex;flex-direction:column}
+.upg.upg2 .upg-back{align-self:flex-start!important;margin:0 0 var(--sp-3)!important;padding:0 var(--sp-2)!important}
+.upg2-title{font-family:var(--fdisplay);font-size:var(--t-2xl);font-weight:600;letter-spacing:-.01em;margin:0 0 var(--sp-5);color:var(--tx)}
+.upg2-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--sp-6);align-items:start}
+@media (min-width:900px){.upg2-grid{grid-template-columns:minmax(0,1fr) 380px;gap:var(--sp-7)}.upg2-side{position:sticky;top:calc(var(--nav-h,56px) + var(--sp-4))}}
+.upg2 .upg-ladder{margin:0 0 var(--sp-3)!important}
+.upg.upg2 .upg-anchor{margin:0 0 var(--sp-5)!important;max-width:none;text-align:left}
+.upg2-h{font-size:var(--t-md);font-weight:600;margin:0 0 var(--sp-3);color:var(--tx)}
+.upg2-cycles{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:var(--sp-3);margin:0 0 var(--sp-6)}
+.upg2-cyc{display:flex;align-items:flex-start;gap:var(--sp-3);width:100%;padding:var(--sp-4);background:var(--s1);border:1px solid var(--bd);border-radius:var(--r-lg);color:var(--tx);font:inherit;text-align:left;cursor:pointer;transition:border-color .15s var(--ease),background-color .15s var(--ease)}
+.upg2-cyc:hover{border-color:var(--bdl)}
+.upg2-cyc.on{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 7%,var(--s1));box-shadow:0 0 0 1px var(--accent) inset}
+.upg2-cyc:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.upg2-dot{flex:0 0 auto;width:18px;height:18px;margin-top:1px;border-radius:50%;border:2px solid var(--bdl);background:var(--bg)}
+.upg2-cyc.on .upg2-dot{border-color:var(--accent);background:radial-gradient(circle,var(--accent) 0 4px,var(--bg) 4.5px)}
+.upg2-cyc-b{display:flex;flex-direction:column;gap:2px;min-width:0}
+.upg2-cyc-t{font-weight:600;font-size:var(--t-md)}
+.upg2-cyc-p{font-size:var(--t-md);color:var(--tx)}
+.upg2-cyc-s{font-size:var(--t-sm);color:var(--mu)}
+.upg2-main{min-width:0}
+.upg2 .upg-figs{margin:0 0 var(--sp-6)}
+.upg2 .upg-feats,.upg2 .upg-inh{text-align:left}
+.upg2-sum{padding:var(--sp-6) var(--sp-5)!important;background:var(--s1);border:1px solid var(--bd);border-radius:var(--r-xl);text-align:left}
+.upg2-sum-t{font-family:var(--fdisplay);font-size:var(--t-xl);font-weight:600;margin:0 0 var(--sp-4);color:var(--tx)}
+.upg2-rows{margin:0 0 var(--sp-4);display:flex;flex-direction:column;gap:var(--sp-2)}
+.upg2-row{display:flex;justify-content:space-between;align-items:baseline;gap:var(--sp-3);font-size:var(--t-base)}
+.upg2-row dt{color:var(--mu);margin:0}
+.upg2-row dd{margin:0;color:var(--tx);font-variant-numeric:tabular-nums;text-align:right}
+.upg2-total{padding-top:var(--sp-3);margin-top:var(--sp-1);border-top:1px solid var(--bd);font-size:var(--t-md)}
+.upg2-total dt,.upg2-total dd{color:var(--tx);font-weight:600}
+.upg2-renew{display:flex;gap:var(--sp-2);align-items:flex-start;margin:0 0 var(--sp-4);padding:var(--sp-3);border:1px solid var(--bd);border-radius:var(--r-md);font-size:var(--t-sm);color:var(--tx);line-height:1.5}
+.upg2-renew svg{flex:0 0 auto;margin-top:2px;color:var(--mu)}
+.upg2-agree{display:flex;gap:var(--sp-2);align-items:flex-start;margin:0 0 var(--sp-4);font-size:var(--t-sm);color:var(--mu);line-height:1.5;cursor:pointer}
+.upg2-agree input{flex:0 0 auto;width:22px!important;height:22px!important;min-height:22px!important;margin:0;padding:0!important;accent-color:var(--accent);cursor:pointer}
+.upg2-terms{margin:calc(var(--sp-2) * -1) 0 var(--sp-4) 30px;font-size:var(--t-sm)}
+.upg2-cta{width:100%;min-height:44px}
+.upg2-cta[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
+.upg2 .upg-note{text-align:left}
+.upg2-secure{display:flex;gap:6px;align-items:center;justify-content:center;margin:var(--sp-3) 0 var(--sp-2);font-size:var(--t-xs);color:var(--mu);text-align:center}
+.upg2 .upg-other{display:block;margin:0 auto}
+@media (prefers-reduced-motion:reduce){.upg2-cyc{transition:none}}
+
+/* LAYER A461 - AMV's mark at work while an answer is made (owner, Dec 8).
+   The A is drawn stroke by stroke, holds, and fades to start again; the dot
+   above it breathes. In the accent colour, so it follows a chosen accent.
+   Under reduced motion it is the finished mark, still. */
+.ai-think-mark{flex-shrink:0;margin-right:9px;overflow:visible}
+.ai-think-mark .atm-a,.ai-think-mark .atm-bar{fill:none;stroke:var(--accent);stroke-width:4.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:100;stroke-dashoffset:0}
+.ai-think-mark .atm-dot{fill:var(--accent);transform-origin:20px 6.2px}
+@media (prefers-reduced-motion:no-preference){
+  .ai-think-mark .atm-a{animation:atmDraw 1.8s var(--ease-soft,ease) infinite}
+  .ai-think-mark .atm-bar{animation:atmDraw 1.8s var(--ease-soft,ease) .35s infinite}
+  .ai-think-mark .atm-dot{animation:atmDot 1.8s ease-in-out infinite}
+}
+@keyframes atmDraw{0%{stroke-dashoffset:100;opacity:1}45%,75%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:.25}}
+@keyframes atmDot{0%,100%{transform:scale(.7);opacity:.55}50%{transform:scale(1.15);opacity:1}}
+@media (forced-colors:active){.ai-think-mark .atm-a,.ai-think-mark .atm-bar{stroke:CanvasText}.ai-think-mark .atm-dot{fill:CanvasText}}
+
+/* LAYER A462 - recent chats grouped by when (Dec 8): a quiet label above
+   each period, the sidebar's own small-caps label style at a lighter weight,
+   with room above it so the groups read apart. */
+.hist-day{margin:var(--sp-3) 0 2px!important;padding:0 var(--sp-3)!important;min-height:0!important;font-size:var(--t-xs)!important;font-weight:500!important;color:var(--dim)!important;letter-spacing:0!important;text-transform:none!important}
+.hist-day:first-child{margin-top:0!important}
+
+/* LAYER A463 - "Thought for 12s" over an answer that took a while (Dec 8):
+   the engine label's small muted type, on its own line above the answer. */
+.msg-took{display:block;margin:0 0 var(--sp-1);font-size:var(--t-xs);color:var(--mu)}
+
+/* LAYER A464 - a letter badge per source (Dec 8), where the leading
+   assistants show a site icon; drawn here, so nothing is fetched. */
+.cite-ico{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-right:var(--sp-2);border-radius:var(--r-xs);background:var(--s3);color:var(--mu);font-size:var(--t-xs);font-weight:600;vertical-align:middle;flex-shrink:0}
+
+/* LAYER A465 - the way back to the latest message (Dec 8): a round button
+   just above the composer, shown only once somebody has scrolled up. The
+   holder is sticky and zero-height, so it takes no room in the chat; the
+   negative margin cancels the chat's gap before it. */
+.cm-jump-w{position:sticky;bottom:12px;height:0;margin-top:-30px;align-self:center;z-index:5;overflow:visible}
+.cm-jump{position:relative;transform:translateY(-100%);width:36px;height:36px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--s2);color:var(--tx);border:1px solid var(--bd);box-shadow:var(--sh-md);cursor:pointer;opacity:0;pointer-events:none;transition:opacity .15s var(--ease)}
+.cm-jump.on{opacity:1;pointer-events:auto}
+.cm-jump:hover{background:var(--s3)}
+.cm-jump:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (hover:none){.cm-jump{width:44px;height:44px}}
+@media (prefers-reduced-motion:reduce){.cm-jump{transition:none}}
+
+/* LAYER A466 - a picture opens full size (Dec 8): a dark backdrop, the
+   picture as large as the screen allows, a close button in the corner. */
+#cm img.chat-img,#cm img.msg-ph{cursor:zoom-in}
+#cm img.chat-img:focus-visible,#cm img.msg-ph:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.imgv{position:fixed;inset:0;z-index:10050;display:flex;align-items:center;justify-content:center;padding:var(--sp-6);background:rgba(0,0,0,.86)}
+.imgv-img{max-width:100%;max-height:100%;object-fit:contain}
+.imgv-x{position:absolute;top:max(var(--sp-4),env(safe-area-inset-top));right:var(--sp-4);width:44px;height:44px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,.12);color:#fff;border:0;cursor:pointer}
+.imgv-x:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+/* LAYER A467 - "Try again with" (Dec 8): the context menu's own rows, with
+   each engine's colour dot and a quiet heading. */
+.rw-menu{position:fixed;z-index:10040;min-width:200px}
+.rw-menu .ctxi{width:100%;border:0;background:none;font:inherit;text-align:left}
+.rw-menu .inp-model-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.rw-h{padding:6px 14px 4px;font-size:var(--t-xs);color:var(--dim)}

@@ -45,18 +45,21 @@ section('Every plan’s detail is centred');
   for (const plan of ['pro', 'elite', 'ultra']) {
     const v = await page.evaluate(async (p) => {
       try { _upgradeFor = p; } catch (e) {}
+      await _lazyLoad('settings-panes.js', () => typeof window._renderSetPaneInner === 'function');
       setTab('upgrade');
       await new Promise(r => setTimeout(r, 300));
       const u = document.querySelector('.upg');
       const vc = document.getElementById('vc').getBoundingClientRect();
-      const head = document.querySelector('.upg-head');
-      if (!u || !head) return null;
+      const sum = document.querySelector('.upg2-sum');
+      if (!u || !sum) return null;
       const r = u.getBoundingClientRect();
-      return { align: getComputedStyle(u).textAlign,
-               offCentre: Math.round(Math.abs((r.left + r.right) / 2 - (vc.left + vc.right) / 2)),
-               title: (document.querySelector('.upg-t') || {}).textContent };
+      /* Since Dec 8 the page is a two-column checkout whose text reads from
+         the left, as the leading assistants' do; it is the page that is
+         centred, and the summary that names the plan. */
+      return { offCentre: Math.round(Math.abs((r.left + r.right) / 2 - (vc.left + vc.right) / 2)),
+               plan: sum.dataset.plan };
     }, plan);
-    ok(v && v.align === 'center' && v.offCentre <= 24, plan + ': the detail sits on the centre line', v);
+    ok(v && v.offCentre <= 24 && v.plan === plan, plan + ': the detail sits on the centre line', v);
   }
 }
 

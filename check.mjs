@@ -1350,7 +1350,7 @@ step('No screen loaded later replaces a function the page already has', () => {
      The view stubs are the one deliberate case: the page defines
      render<X>View to fetch its screen, and the screen's own render<X>View
      replaces the stub on purpose. */
-  const ALLOWED = new Set(['renderCodeView', 'renderCrewView', 'renderTasksView', 'renderIntegrationsView', 'renderAutomationView', 'renderHandoffView', 'renderBillingView', 'openPlanCompare', 'openCustomPlan', 'renderHelpView', 'openTerms', 'openPrivacy', 'openAccessibility', 'openUsage']);
+  const ALLOWED = new Set(['renderCodeView', 'renderCrewView', 'renderTasksView', 'renderIntegrationsView', 'renderAutomationView', 'renderHandoffView', 'renderBillingView', 'renderUpgradeView', 'renderPlansView', '_renderEmbedView', 'openPlanCompare', 'openCustomPlan', 'renderHelpView', 'openTerms', 'openPrivacy', 'openAccessibility', 'openUsage']);
   const top = (t) => new Set([...codeOnly(t, { blankStrings: true }).matchAll(/^(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)\s*\(/gm)].map(m => m[1]));
   const page = top(readFileSync(R('app.js'), 'utf8'));
   const build = readFileSync(R('build.mjs'), 'utf8');
@@ -1761,7 +1761,20 @@ step('Page weight is under control', () => {
      notifications and Crew rows. Each is behaviour, not decoration; the
      larger screens (Handoff, Crew history, notifications) stayed in their
      own fetched files. */
-  const CEILING = 616 * 1024;   // gzipped, which is what actually crosses the network
+  /* 616 -> 618, 2026-12-08, UP: the owner's "small things the leading
+     assistants do" round - AMV's mark drawn at work beside the status line,
+     the busy dot on the tab's icon, recent chats grouped by when, and the
+     loader that fetches the maths renderer only when a formula appears
+     (KaTeX itself, ~300KB, is NOT in the page: public/katex). Each runs on
+     every chat. The plan page that grew into a full checkout went to
+     settings-panes.js instead, which is why this is 2KB and not 3. */
+  /* 618 -> 619, 2026-12-08, UP, the same round: a picture pasted into the
+     box is attached, your place in a chat is kept with an arrow back to the
+     latest message, and a picture opens full size. 98 bytes over 618 after
+     trimming the viewer's decoration; the remaining candidates were a
+     screen nothing opens but a suite still calls (deleting it is the
+     owner's call) and splitting a 1KB feature into its own file. */
+  const CEILING = 619 * 1024;   // gzipped, which is what actually crosses the network
   if (wire > CEILING)
     throw new Error(`index.html and its code file are ${KB(wire)} gzipped (${KB(buf.length)} raw) - over the ${KB(CEILING)} ceiling. `
       + 'Trim it, or raise the ceiling deliberately and say why.');

@@ -1,0 +1,803 @@
+/* ANSWER PIECES FETCHED WHEN AN ANSWER HOLDS ONE (owner, Dec 8: "graph
+   productions, practice tests, flash cards ... like all these things").
+
+   md() draws a flashcards or quiz block as a plain placeholder that already
+   reads correctly - the cards or questions as a list - and _piecesHydrate here
+   turns it into the real thing once this file arrives (_piecesLoad,
+   05h-answer-view.js). Only somebody who is sent a deck or a test pays for
+   this code, the way KaTeX is fetched only for a formula.
+
+   SAFE BY CONSTRUCTION. Every word the model wrote goes in as textContent,
+   never as markup, so a card that says "<img onerror=...>" shows those
+   characters. The spec was already checked for shape and size in the page.
+
+   PROGRESS SURVIVES A REDRAW. The chat is redrawn whenever a message arrives;
+   where somebody was in a deck or a test is kept in memory, keyed by the
+   piece's own content, and put back. It is not saved: a deck is practice, and
+   reopening the chat starts it fresh, as the leading assistants' do. */
+(function(){
+  const ST = window._PIECE_STATE || (window._PIECE_STATE = new Map());
+  const keyOf = (s) => { let x = 0; for (let i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) | 0; return 'p' + (x >>> 0); };
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = String(text); return n; };
+  const btn = (cls, text, label) => { const b = el('button', cls, text); b.type = 'button'; if (label) b.setAttribute('aria-label', label); return b; };
+  const tr = (s) => (typeof T === 'function' ? T(s) : s);
+  const fill = (s, ...v) => v.reduce((a, x, i) => a.replace('{' + i + '}', String(x)), tr(s));
+
+  function css(){
+    if (document.getElementById('pieces-css')) return;
+    const st = document.createElement('style'); st.id = 'pieces-css';
+    st.textContent = `
+.pc{box-sizing:border-box;width:640px;max-width:100%;margin:var(--sp-3) 0;padding:var(--sp-4);border:1px solid var(--bd);border-radius:var(--r-lg);background:var(--s1)}
+.pc-top{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;margin-bottom:var(--sp-3)}
+.pc-t{font-weight:600;font-size:var(--t-md);color:var(--tx);margin-right:auto}
+.pc-n{font-size:var(--t-sm);color:var(--mu);font-variant-numeric:tabular-nums}
+.pc-b{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:34px;padding:0 12px;border:1px solid var(--bd);border-radius:var(--r-pill);background:var(--s2);color:var(--tx);font:inherit;font-size:var(--t-sm);cursor:pointer}
+.pc-b:hover{background:var(--s3)}
+.pc-b:focus-visible,.fc-card:focus-visible,.qz-opt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.pc-b[disabled]{opacity:.45;cursor:default}
+.pc-b.pc-pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.pc-row{display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center;justify-content:center;margin-top:var(--sp-3)}
+.pc-bar{height:4px;border-radius:2px;background:var(--s3);overflow:hidden;margin-bottom:var(--sp-3)}
+.pc-bar i{display:block;height:100%;background:var(--accent);transition:width .2s var(--ease)}
+.fc-card{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-2);width:100%;min-height:180px;padding:var(--sp-5);border:1px solid var(--bd);border-radius:var(--r-md);background:var(--bg);color:var(--tx);font:inherit;text-align:center;cursor:pointer}
+.fc-side{font-size:var(--t-xs);color:var(--dim);text-transform:uppercase;letter-spacing:.06em}
+.fc-text{font-size:var(--t-lg);line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere}
+.fc-card.back{background:color-mix(in srgb,var(--accent) 6%,var(--bg))}
+.fc-hint{font-size:var(--t-xs);color:var(--dim)}
+.qz-q{font-size:var(--t-md);font-weight:500;color:var(--tx);margin:0 0 var(--sp-3);white-space:pre-wrap;overflow-wrap:anywhere}
+.qz-opts{display:flex;flex-direction:column;gap:var(--sp-2)}
+.qz-opt{display:flex;gap:var(--sp-3);align-items:flex-start;width:100%;min-height:44px;padding:10px 14px;border:1px solid var(--bd);border-radius:var(--r-md);background:var(--bg);color:var(--tx);font:inherit;text-align:left;cursor:pointer}
+.qz-opt:hover:not([disabled]){border-color:var(--bdl)}
+.qz-opt[disabled]{cursor:default}
+.qz-l{flex:0 0 auto;width:22px;height:22px;border-radius:50%;border:1px solid var(--bdl);display:inline-flex;align-items:center;justify-content:center;font-size:var(--t-xs);color:var(--mu)}
+.qz-opt.right{border-color:var(--grn);background:color-mix(in srgb,var(--grn) 10%,var(--bg))}
+.qz-opt.right .qz-l{background:var(--grn);border-color:var(--grn);color:#fff}
+.qz-opt.wrong{border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--bg))}
+.qz-opt.wrong .qz-l{background:var(--red);border-color:var(--red);color:#fff}
+.qz-why{margin:var(--sp-3) 0 0;padding:var(--sp-3);border-radius:var(--r-md);background:var(--s2);font-size:var(--t-sm);color:var(--tx);line-height:1.5}
+.qz-why b{display:block;margin-bottom:2px}
+.qz-score{font-family:var(--fdisplay);font-size:var(--t-2xl);font-weight:600;text-align:center;color:var(--tx)}
+.qz-sub{text-align:center;color:var(--mu);font-size:var(--t-sm);margin-top:4px}
+.qz-miss{margin:var(--sp-3) 0 0;padding-left:1.2em;font-size:var(--t-sm);color:var(--tx)}
+.qz-miss li{margin:0 0 var(--sp-2)}
+.qz-miss span{display:block;color:var(--grn)}
+.gui-lazy.cht{box-sizing:border-box;width:640px;max-width:100%}
+.pc-t-solo{margin:0 0 var(--sp-3)}
+.mm-wrap{overflow-x:auto}
+.mm-svg,.fl-svg,.gt-svg,.oc-svg,.seq-svg{min-width:520px}
+.gl-ex{display:block;margin-top:2px;color:var(--dim)}
+.gl-bar,.gl-back{margin-top:var(--sp-3)}
+.ga-svg{display:block;width:100%;max-width:320px;margin:0 auto}
+.vn-svg{display:block;width:100%;max-width:560px;margin:0 auto}
+.hm-t{border-collapse:separate;border-spacing:2px;font-size:var(--t-sm);font-variant-numeric:tabular-nums}
+.hm-t th{color:var(--mu);font-weight:500;padding:4px 8px;text-align:center}
+.hm-t th.hm-r{text-align:right;white-space:nowrap}
+.hm-t td{min-width:44px;padding:6px 8px;text-align:center;border-radius:4px;color:var(--tx)}
+.rc-bar{justify-content:flex-start;gap:var(--sp-2);margin-bottom:var(--sp-3)}
+.rc-h{margin:var(--sp-3) 0 var(--sp-2)}
+.rc-ing{margin:0;padding-left:1.2em;line-height:1.7}
+.rc-ing b{font-variant-numeric:tabular-nums}
+.rc-steps{margin:0;padding-left:1.4em;line-height:1.6}
+.rc-steps li{margin-bottom:var(--sp-2)}
+.tl-list{list-style:none;margin:0;padding:0}
+.tl-i{display:grid;grid-template-columns:96px 14px 1fr;gap:var(--sp-3);align-items:start;padding-bottom:var(--sp-4);position:relative}
+.tl-i:not(:last-child)::after{content:"";position:absolute;left:calc(96px + var(--sp-3) + 6px);top:16px;bottom:0;width:2px;background:var(--bd)}
+.tl-d{font-size:var(--t-sm);color:var(--mu);text-align:right;padding-top:1px;font-variant-numeric:tabular-nums}
+.tl-dot{width:14px;height:14px;border-radius:50%;background:var(--accent);margin-top:3px;box-shadow:0 0 0 3px var(--s1)}
+.tl-t{font-weight:600;color:var(--tx)}
+.tl-x{font-size:var(--t-sm);color:var(--mu);margin-top:2px;line-height:1.5}
+.gl-q{width:100%;margin-bottom:var(--sp-3)}
+.gl-list{margin:0;max-height:420px;overflow:auto}
+.gl-list dt{font-weight:600;color:var(--tx);margin-top:var(--sp-3)}
+.gl-list dt:first-child{margin-top:0}
+.gl-list dd{margin:2px 0 0;color:var(--mu);font-size:var(--t-sm);line-height:1.5}
+.gl-none{color:var(--mu);font-size:var(--t-sm)}
+.mt-grid{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-3)}
+.mt-col{display:flex;flex-direction:column;gap:var(--sp-2)}
+.qz-opt.mt-on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
+.mt-status{margin:var(--sp-3) 0 0}
+.cht-tools{justify-content:flex-start;margin-top:var(--sp-2)}
+.ans-toc{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin:0 0 var(--sp-4);padding:var(--sp-3) var(--sp-4);border:1px solid var(--bd);border-radius:var(--r-md);background:var(--s1)}
+.ans-toc-h{font-size:var(--t-xs);color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin-bottom:var(--sp-1)}
+.ans-toc-i{border:0;background:none;padding:4px 0;min-height:28px;font:inherit;font-size:var(--t-sm);color:var(--accent);text-align:left;cursor:pointer}
+.ans-toc-i.sub{padding-left:var(--sp-4);color:var(--mu)}
+.ans-toc-i:hover{text-decoration:underline}
+.ans-toc-i:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-xs)}
+@media (pointer:coarse){.ans-toc-i{min-height:44px}}
+.cht-table{margin-top:var(--sp-2);border-collapse:collapse;font-size:var(--t-sm);font-variant-numeric:tabular-nums}
+.cht-table th,.cht-table td{padding:4px 12px;border-bottom:1px solid var(--bd);text-align:left;color:var(--tx)}
+.cht-table th{color:var(--mu);font-weight:500}
+@media (prefers-reduced-motion:reduce){.pc-bar i{transition:none}}
+@media (forced-colors:active){.qz-opt.right,.qz-opt.wrong{border-width:3px}}
+`;
+    document.head.appendChild(st);
+  }
+
+  /* ── Flashcards ───────────────────────────────────────────────────────── */
+  function flashcards(root, spec, key){
+    const all = spec.cards.map((c, i) => ({ i, front: String(c.front), back: String(c.back) }));
+    const s = ST.get(key) || { order: all.map(c => c.i), at: 0, back: false, known: [], round: 1 };
+    ST.set(key, s);
+    root.textContent = '';
+    root.className = 'gui-lazy pc fc';
+    root.setAttribute('role', 'group');
+    root.setAttribute('aria-label', spec.title ? String(spec.title) : tr('Flashcards'));
+    const top = el('div', 'pc-top');
+    top.append(el('div', 'pc-t', spec.title || tr('Flashcards')));
+    const count = el('span', 'pc-n'); count.setAttribute('aria-live', 'polite');
+    const shuffle = btn('pc-b', tr('Shuffle'));
+    const dl = btn('pc-b', tr('Download'), tr('Download the cards as a CSV file (Anki and Quizlet import it)'));
+    top.append(count, shuffle, dl);
+    const bar = el('div', 'pc-bar'); const barI = el('i'); bar.append(barI);
+    const card = btn('fc-card');
+    const side = el('span', 'fc-side'), text = el('span', 'fc-text'), hint = el('span', 'fc-hint');
+    card.append(side, text, hint);
+    const row = el('div', 'pc-row');
+    const prev = btn('pc-b', '←', tr('Previous card')), again = btn('pc-b', tr('Again')), got = btn('pc-b pc-pri', tr('Got it')), next = btn('pc-b', '→', tr('Next card'));
+    row.append(prev, again, got, next);
+    const end = el('div', 'fc-end');
+    root.append(top, bar, card, row, end);
+
+    const cur = () => all[s.order[s.at]];
+    function draw(){
+      end.textContent = '';
+      const done = s.at >= s.order.length;
+      card.hidden = row.hidden = done;
+      bar.hidden = false;
+      const knownHere = s.order.filter(i => s.known.includes(i)).length;
+      barI.style.width = Math.round(100 * Math.min(s.at, s.order.length) / s.order.length) + '%';
+      if (done) {
+        count.textContent = fill('You knew {0} of {1}', knownHere, s.order.length);
+        const left = s.order.filter(i => !s.known.includes(i));
+        const r = el('div', 'pc-row');
+        if (left.length) { const rev = btn('pc-b pc-pri', fill('Review the {0} again', left.length)); rev.onclick = () => { s.order = left; s.at = 0; s.back = false; s.round++; draw(); card.focus(); }; r.append(rev); }
+        const restart = btn('pc-b', tr('Start over')); restart.onclick = () => { s.order = all.map(c => c.i); s.at = 0; s.back = false; s.known = []; s.round = 1; draw(); card.focus(); };
+        r.append(restart); end.append(r);
+        return;
+      }
+      const c = cur();
+      count.textContent = fill('Card {0} of {1}', s.at + 1, s.order.length);
+      card.classList.toggle('back', s.back);
+      side.textContent = s.back ? tr('Answer') : tr('Question');
+      text.textContent = s.back ? c.back : c.front;
+      hint.textContent = s.back ? '' : tr('Click or press Space to flip');
+      card.setAttribute('aria-label', (s.back ? tr('Answer') : tr('Question')) + ': ' + (s.back ? c.back : c.front));
+      prev.disabled = s.at === 0;
+    }
+    const move = (d) => { s.at = Math.max(0, Math.min(s.order.length, s.at + d)); s.back = false; draw(); };
+    card.onclick = () => { s.back = !s.back; draw(); };
+    prev.onclick = () => move(-1);
+    next.onclick = () => move(1);
+    got.onclick = () => { const c = cur(); if (c && !s.known.includes(c.i)) s.known.push(c.i); move(1); };
+    again.onclick = () => { const c = cur(); if (c) s.known = s.known.filter(i => i !== c.i); move(1); };
+    shuffle.onclick = () => { for (let i = s.order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [s.order[i], s.order[j]] = [s.order[j], s.order[i]]; } s.at = 0; s.back = false; draw(); };
+    dl.onclick = () => {
+      const q = (v) => '"' + String(v).replace(/"/g, '""') + '"';
+      const csv = all.map(c => q(c.front) + ',' + q(c.back)).join('\r\n') + '\r\n';
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv;charset=utf-8' }));
+      a.download = (String(spec.title || 'flashcards').replace(/[^\p{L}\p{N} _-]+/gu, '').trim().slice(0, 60) || 'flashcards') + '.csv';
+      document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    };
+    root.addEventListener('keydown', (e) => {
+      if (e.target.closest('input,textarea')) return;
+      if (e.key === 'ArrowRight') { e.preventDefault(); move(1); }
+      else if (e.key === 'ArrowLeft') { e.preventDefault(); move(-1); }
+    });
+    draw();
+  }
+
+  /* ── Practice test ────────────────────────────────────────────────────── */
+  function quiz(root, spec, key){
+    const qs = spec.questions.map((q, i) => ({ i, q: String(q.q), choices: q.choices.map(String), answer: q.answer, why: q.explain ? String(q.explain) : '' }));
+    const s = ST.get(key) || { order: qs.map(q => q.i), at: 0, picked: {}, };
+    ST.set(key, s);
+    root.textContent = '';
+    root.className = 'gui-lazy pc qz';
+    root.setAttribute('role', 'group');
+    root.setAttribute('aria-label', spec.title ? String(spec.title) : tr('Practice test'));
+    const top = el('div', 'pc-top');
+    top.append(el('div', 'pc-t', spec.title || tr('Practice test')));
+    const count = el('span', 'pc-n'); count.setAttribute('aria-live', 'polite');
+    top.append(count);
+    const bar = el('div', 'pc-bar'); const barI = el('i'); bar.append(barI);
+    const body = el('div', 'qz-body');
+    root.append(top, bar, body);
+    const score = () => s.order.filter(i => s.picked[i] === qs[i].answer).length;
+
+    function draw(focusFirst){
+      body.textContent = '';
+      barI.style.width = Math.round(100 * s.at / s.order.length) + '%';
+      if (s.at >= s.order.length) return results();
+      const q = qs[s.order[s.at]], picked = s.picked[q.i];
+      count.textContent = fill('Question {0} of {1}', s.at + 1, s.order.length);
+      const qid = 'qz-' + key + '-' + q.i;
+      const h = el('p', 'qz-q', q.q); h.id = qid;
+      const opts = el('div', 'qz-opts'); opts.setAttribute('role', 'group'); opts.setAttribute('aria-labelledby', qid);
+      q.choices.forEach((c, k) => {
+        const o = btn('qz-opt');
+        o.append(el('span', 'qz-l', String.fromCharCode(65 + k)), el('span', '', c));
+        if (picked != null) {
+          o.disabled = true;
+          if (k === q.answer) o.classList.add('right');
+          else if (k === picked) o.classList.add('wrong');
+          if (k === q.answer) o.setAttribute('aria-label', c + ' - ' + tr('Correct answer'));
+          else if (k === picked) o.setAttribute('aria-label', c + ' - ' + tr('Your answer, not correct'));
+        }
+        o.onclick = () => { if (s.picked[q.i] != null) return; s.picked[q.i] = k; draw(); const n = body.querySelector('.qz-next'); if (n) n.focus(); };
+        opts.append(o);
+      });
+      body.append(h, opts);
+      if (picked != null) {
+        const ok = picked === q.answer;
+        const why = el('div', 'qz-why'); why.setAttribute('role', 'status');
+        why.append(el('b', '', ok ? tr('Correct.') : fill('Not quite - the answer is {0}.', String.fromCharCode(65 + q.answer))));
+        if (q.why) why.append(el('span', '', q.why));
+        const r = el('div', 'pc-row');
+        const n = btn('pc-b pc-pri qz-next', s.at + 1 < s.order.length ? tr('Next question') : tr('See my score'));
+        n.onclick = () => { s.at++; draw(true); };
+        r.append(n); body.append(why, r);
+      }
+      if (focusFirst) { const f = body.querySelector('.qz-opt:not([disabled])'); if (f) f.focus(); }
+    }
+    function results(){
+      const n = score(), total = s.order.length, missed = s.order.filter(i => s.picked[i] !== qs[i].answer);
+      count.textContent = tr('Finished');
+      barI.style.width = '100%';
+      body.append(el('div', 'qz-score', n + ' / ' + total), el('div', 'qz-sub', fill('{0}% correct', Math.round(100 * n / total))));
+      if (missed.length) {
+        const ul = el('ol', 'qz-miss');
+        missed.forEach(i => { const li = el('li', '', qs[i].q); li.append(el('span', '', tr('Answer:') + ' ' + qs[i].choices[qs[i].answer])); ul.append(li); });
+        body.append(ul);
+      }
+      const r = el('div', 'pc-row');
+      if (missed.length) {
+        const again = btn('pc-b pc-pri', fill('Retake the {0} I missed', missed.length));
+        again.onclick = () => { missed.forEach(i => delete s.picked[i]); s.order = missed; s.at = 0; draw(true); };
+        const ask = btn('pc-b', tr('Explain what I missed'));
+        ask.onclick = () => {
+          const lines = missed.map(i => '- ' + qs[i].q + ' (' + tr('I answered') + ': ' + (qs[i].choices[s.picked[i]] || '?') + '; ' + tr('the answer is') + ': ' + qs[i].choices[qs[i].answer] + ')');
+          const box = document.getElementById('mta');
+          if (box && typeof sendMsg === 'function') { box.value = tr('Explain what I got wrong in the practice test:') + '\n' + lines.join('\n'); sendMsg(); }
+        };
+        r.append(again, ask);
+      }
+      const redo = btn('pc-b', tr('Retake the whole test'));
+      redo.onclick = () => { s.order = qs.map(q => q.i); s.picked = {}; s.at = 0; draw(true); };
+      r.append(redo); body.append(r);
+    }
+    draw(false);
+  }
+
+  /* ── Charts: pie, donut, area, horizontal bar, scatter; and a table and a
+     download for every chart (Dec 8: "graph productions"). Built as SVG
+     elements with createElementNS and textContent - labels are model text. ── */
+  const NS = 'http://www.w3.org/2000/svg';
+  /* Drawing colours by theme (Dec 8): literal values, not CSS variables, so a
+     downloaded SVG or PNG carries them; chosen each time a piece is drawn. */
+  const DARK = { tx: '#e6e8eb', t2: '#c9ced4', mu: '#8b929a', line: '#5a616a', box: '#1f2227', edge: '#3a3f46', top: '#1e2a3f', dec: '#3a3223', bg: '#15171a' };
+  const LIGHT = { tx: '#1c1b19', t2: '#3d3b37', mu: '#6b6862', line: '#a29e95', box: '#ffffff', edge: '#cfcbc2', top: '#e9effb', dec: '#fbf2dc', bg: '#ffffff' };
+  let C = DARK;
+  const PAL = ['#5784da', '#5bb37f', '#cfa851', '#e06464', '#4fa3b8', '#d97fb0', '#9aa5b1', '#7aa86a'];
+  const sv = (tag, at, text) => { const n = document.createElementNS(NS, tag); for (const k in at) n.setAttribute(k, at[k]); if (at.fill && tag !== 'text') n.style.fill = at.fill; if (text != null) n.textContent = String(text); return n; };
+  const fmt = (v) => { const a = Math.abs(v); return a >= 1e9 ? +(v / 1e9).toFixed(1) + 'B' : a >= 1e6 ? +(v / 1e6).toFixed(1) + 'M' : a >= 1e4 ? +(v / 1e3).toFixed(1) + 'K' : String(+(+v).toFixed(2)); };
+  const AX = { fill: C.mu, 'font-size': '11', 'font-family': 'Inter, system-ui, sans-serif' };
+  function chartSVG(spec){
+    const W = 560, H = 300, svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'cht-svg', role: 'img', 'aria-label': spec.title || tr('Chart') });
+    const t = spec.type, d = spec.data;
+    if (t === 'pie' || t === 'donut') {
+      const total = d.reduce((a, x) => a + x.value, 0) || 1, cx = 150, cy = 150, R = 120, r = t === 'donut' ? 68 : 0;
+      let a0 = -Math.PI / 2;
+      d.forEach((x, i) => {
+        const a1 = a0 + 2 * Math.PI * (x.value / total), big = a1 - a0 > Math.PI ? 1 : 0;
+        const p = (rad, a) => [cx + rad * Math.cos(a), cy + rad * Math.sin(a)];
+        const [x0, y0] = p(R, a0), [x1, y1] = p(R, a1 - 1e-6), [x2, y2] = p(r, a1 - 1e-6), [x3, y3] = p(r, a0);
+        const path = r ? `M${x0} ${y0}A${R} ${R} 0 ${big} 1 ${x1} ${y1}L${x2} ${y2}A${r} ${r} 0 ${big} 0 ${x3} ${y3}Z` : `M${cx} ${cy}L${x0} ${y0}A${R} ${R} 0 ${big} 1 ${x1} ${y1}Z`;
+        const sl = sv('path', { d: path, fill: PAL[i % PAL.length], stroke: C.bg, 'stroke-width': '1.5' });
+        sl.append(sv('title', {}, x.label + ': ' + x.value + ' (' + Math.round(100 * x.value / total) + '%)'));
+        svg.append(sl); a0 = a1;
+      });
+      if (r) svg.append(sv('text', { x: cx, y: cy + 6, 'text-anchor': 'middle', fill: C.tx, 'font-size': '20', 'font-weight': '600', 'font-family': 'Inter, system-ui, sans-serif' }, fmt(total)));
+      d.slice(0, 12).forEach((x, i) => {
+        const y = 40 + i * 20;
+        svg.append(sv('rect', { x: 310, y: y - 9, width: 10, height: 10, rx: 2, fill: PAL[i % PAL.length] }));
+        svg.append(sv('text', Object.assign({ x: 328, y }, AX, { fill: C.t2 }), String(x.label).slice(0, 26) + '  ' + Math.round(100 * x.value / total) + '%'));
+      });
+      if (d.length > 12) svg.append(sv('text', Object.assign({ x: 328, y: 40 + 12 * 20 }, AX), fill('+{0} more', d.length - 12)));
+      return svg;
+    }
+    const pL = 50, pR = 16, pT = 16, pB = 46, iw = W - pL - pR, ih = H - pT - pB;
+    if (t === 'hbar') {
+      const pLh = 140, iwh = W - pLh - pR - 40, max = Math.max(...d.map(x => x.value), 0), min = Math.min(...d.map(x => x.value), 0), range = (max - min) || 1;
+      const n = d.length, bh = Math.min(28, Math.max(4, (H - pT - 10) / n - 6)), zx = pLh + iwh * (-min / range);
+      d.forEach((x, i) => {
+        const y = pT + i * ((H - pT - 10) / n), w = iwh * Math.abs(x.value) / range, xx = x.value >= 0 ? zx : zx - w;
+        svg.append(sv('text', Object.assign({ x: pLh - 8, y: y + bh / 2 + 4, 'text-anchor': 'end' }, AX), String(x.label).slice(0, 22)));
+        const b = sv('rect', { x: xx, y, width: Math.max(w, 1), height: bh, rx: 3, fill: PAL[0] }); b.append(sv('title', {}, x.label + ': ' + x.value)); svg.append(b);
+        svg.append(sv('text', Object.assign({ x: xx + Math.max(w, 1) + 6, y: y + bh / 2 + 4 }, AX, { fill: C.t2 }), fmt(x.value)));
+      });
+      return svg;
+    }
+    /* Axis ends and steps rounded to 1, 2 or 5 times a power of ten, as
+       charts people read do - not 81.25 and 2.75. */
+    const nice = (lo, hi) => { if (lo === hi) { lo -= 1; hi += 1; } const raw = (hi - lo) / 4, p = Math.pow(10, Math.floor(Math.log10(raw))), st = [1, 2, 5, 10].map(m => m * p).find(v => v >= raw); return [Math.floor(lo / st) * st, Math.ceil(hi / st) * st, st]; };
+    const xs = t === 'scatter' ? d.map(x => x.x) : d.map((x, i) => i), ys = d.map(x => t === 'scatter' ? x.y : x.value);
+    const [ymin, ymax, ystep] = nice(Math.min(...ys, t === 'area' ? 0 : Infinity), Math.max(...ys, t === 'area' ? 0 : -Infinity)), yr = (ymax - ymin) || 1;
+    const [xmin, xmax, xstep] = t === 'scatter' ? nice(Math.min(...xs), Math.max(...xs)) : [0, Math.max(1, d.length - 1), 1], xr = (xmax - xmin) || 1;
+    const ticks = (lo, hi, st) => { const out = []; for (let v = lo; v <= hi + st / 2 && out.length < 12; v += st) out.push(+v.toFixed(10)); return out; };
+    const X = (v) => pL + iw * ((v - xmin) / xr), Y = (v) => pT + ih * (1 - (v - ymin) / yr);
+    for (const v of ticks(ymin, ymax, ystep)) {
+      const yy = Y(v);
+      svg.append(sv('line', { x1: pL, y1: yy, x2: W - pR, y2: yy, stroke: 'rgba(139,146,154,.18)' }));
+      svg.append(sv('text', Object.assign({ x: pL - 8, y: yy + 4, 'text-anchor': 'end' }, AX), fmt(v)));
+    }
+    if (t === 'area') {
+      const pts = d.map((x, i) => [X(i), Y(x.value)]);
+      svg.append(sv('path', { d: 'M' + pts.map(p => p.join(' ')).join('L') + `L${pts[pts.length - 1][0]} ${Y(Math.max(ymin, 0))}L${pts[0][0]} ${Y(Math.max(ymin, 0))}Z`, fill: PAL[0], 'fill-opacity': '.22' }));
+      svg.append(sv('path', { d: 'M' + pts.map(p => p.join(' ')).join('L'), fill: 'none', stroke: PAL[0], 'stroke-width': '2.5' }));
+      const every = Math.ceil(d.length / 10);
+      d.forEach((x, i) => { const c = sv('circle', { cx: pts[i][0], cy: pts[i][1], r: 3, fill: PAL[0] }); c.append(sv('title', {}, x.label + ': ' + x.value)); svg.append(c);
+        if (i % every === 0) svg.append(sv('text', Object.assign({ x: pts[i][0], y: H - pB + 18, 'text-anchor': 'middle' }, AX), String(x.label).slice(0, 12))); });
+    } else {
+      for (const v of ticks(xmin, xmax, xstep)) svg.append(sv('text', Object.assign({ x: X(v), y: H - pB + 18, 'text-anchor': 'middle' }, AX), fmt(v)));
+      d.forEach((x) => { const c = sv('circle', { cx: X(x.x), cy: Y(x.y), r: 4.5, fill: PAL[0], 'fill-opacity': '.8' }); c.append(sv('title', {}, (x.label ? x.label + ': ' : '') + x.x + ', ' + x.y)); svg.append(c); });
+      if (spec.xLabel) svg.append(sv('text', Object.assign({ x: pL + iw / 2, y: H - 8, 'text-anchor': 'middle' }, AX), spec.xLabel));
+      if (spec.yLabel) svg.append(sv('text', Object.assign({ x: 12, y: pT + ih / 2, 'text-anchor': 'middle', transform: `rotate(-90 12 ${pT + ih / 2})` }, AX), spec.yLabel));
+    }
+    return svg;
+  }
+  /* Under every chart: its numbers as a table, and a download as SVG or PNG. */
+  function chartTools(root, spec, svg){
+    const row = el('div', 'pc-row cht-tools');
+    const tbtn = btn('pc-b', tr('Show the numbers')), svgB = btn('pc-b', tr('Download SVG')), pngB = btn('pc-b', tr('Download PNG'));
+    row.append(tbtn, svgB, pngB);
+    const tbl = el('table', 'cht-table'); tbl.hidden = true;
+    const head = el('tr'); (spec.type === 'scatter' ? [tr('Label'), spec.xLabel || 'x', spec.yLabel || 'y'] : [tr('Label'), tr('Value')]).forEach(h => head.append(el('th', '', h)));
+    tbl.append(head);
+    spec.data.forEach(x => { const r = el('tr'); (spec.type === 'scatter' ? [x.label, x.x, x.y] : [x.label, x.value]).forEach(v => r.append(el('td', '', v))); tbl.append(r); });
+    tbtn.onclick = () => { tbl.hidden = !tbl.hidden; tbtn.textContent = tbl.hidden ? tr('Show the numbers') : tr('Hide the numbers'); };
+    const name = (String(spec.title || 'chart').replace(/[^\p{L}\p{N} _-]+/gu, '').trim().slice(0, 60) || 'chart');
+    const serial = () => { const c = svg.cloneNode(true); c.setAttribute('xmlns', NS); c.setAttribute('width', '1120'); c.setAttribute('height', '600'); return new XMLSerializer().serializeToString(c); };
+    const save = (blob, ext) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name + '.' + ext; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+    svgB.onclick = () => save(new Blob([serial()], { type: 'image/svg+xml' }), 'svg');
+    pngB.onclick = () => {
+      const img = new Image();
+      img.onload = () => { const c = document.createElement('canvas'); c.width = 1120; c.height = 600; const x = c.getContext('2d'); x.fillStyle = C.bg; x.fillRect(0, 0, 1120, 600); x.drawImage(img, 0, 0, 1120, 600); c.toBlob(b => b && save(b, 'png'), 'image/png'); };
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(serial());
+    };
+    root.append(row, tbl);
+  }
+  /* A download pair for any drawing (mind map, flowchart). */
+  function drawTools(root, svg, name, W, H){
+    const row = el('div', 'pc-row cht-tools');
+    const svgB = btn('pc-b', tr('Download SVG')), pngB = btn('pc-b', tr('Download PNG'));
+    const nm = (String(name || 'diagram').replace(/[^\p{L}\p{N} _-]+/gu, '').trim().slice(0, 60) || 'diagram');
+    const serial = () => { const c = svg.cloneNode(true); c.setAttribute('xmlns', NS); c.setAttribute('width', W * 2); c.setAttribute('height', H * 2); return new XMLSerializer().serializeToString(c); };
+    const save = (blob, ext) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nm + '.' + ext; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
+    svgB.onclick = () => save(new Blob([serial()], { type: 'image/svg+xml' }), 'svg');
+    pngB.onclick = () => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2; const x = c.getContext('2d'); x.fillStyle = C.bg; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height); c.toBlob(b => b && save(b, 'png'), 'image/png'); }; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(serial()); };
+    row.append(svgB, pngB); root.append(row);
+  }
+  const head = (root, kind, spec, fallbackTitle) => { root.textContent = ''; root.className = 'gui-lazy pc ' + kind; root.setAttribute('role', 'group'); root.setAttribute('aria-label', spec.title || tr(fallbackTitle)); if (spec.title) root.append(el('div', 'pc-t pc-t-solo', spec.title)); };
+  /* Wrap a label into lines of about n characters for an SVG box. */
+  const wrap = (s, n) => { const out = []; let cur = ''; for (const w of String(s).split(/\s+/)) { if ((cur + ' ' + w).trim().length > n && cur) { out.push(cur); cur = w; } else cur = (cur + ' ' + w).trim(); } if (cur) out.push(cur); return out.slice(0, 3); };
+
+  /* ── Timeline: dated events down a line. ── */
+  function timeline(root, spec){
+    head(root, 'tl', spec, 'Timeline');
+    const ol = el('ol', 'tl-list');
+    spec.events.forEach(e => { const li = el('li', 'tl-i'); li.append(el('span', 'tl-d', e.date || ''), el('span', 'tl-dot'));
+      const b = el('div', 'tl-b'); b.append(el('div', 'tl-t', e.title)); if (e.detail) b.append(el('div', 'tl-x', e.detail)); li.append(b); ol.append(li); });
+    root.append(ol);
+  }
+
+  /* ── Mind map: the centre on the left, branches to the right, laid out as a tree. ── */
+  function mindmap(root, spec){
+    head(root, 'mm', spec, 'Mind map');
+    const leaves = (t) => t.children.length ? t.children.reduce((a, c) => a + leaves(c), 0) : 1;
+    const depth = (t) => 1 + (t.children.length ? Math.max(...t.children.map(depth)) : 0);
+    const D = depth(spec.root), rowH = 34, colW = 190, W = Math.max(560, D * colW + 40), H = Math.max(120, leaves(spec.root) * rowH + 20);
+    const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'cht-svg mm-svg', role: 'img', 'aria-label': spec.root.label });
+    let next = 10;
+    const place = (t, d) => { if (!t.children.length) { t.y = next + rowH / 2; next += rowH; } else { t.children.forEach(c => place(c, d + 1)); t.y = (t.children[0].y + t.children[t.children.length - 1].y) / 2; } t.x = 16 + d * colW; t.d = d; };
+    place(spec.root, 0);
+    const draw = (t, ci) => {
+      t.children.forEach((c, i) => {
+        const col = t.d === 0 ? PAL[i % PAL.length] : ci;
+        svg.append(sv('path', { d: `M${t.x + 150} ${t.y}C${t.x + 175} ${t.y} ${c.x - 25} ${c.y} ${c.x} ${c.y}`, fill: 'none', stroke: col, 'stroke-width': t.d === 0 ? 2.5 : 1.5, 'stroke-opacity': '.8' }));
+        draw(c, col);
+      });
+      const lines = wrap(t.label, t.d === 0 ? 18 : 22);
+      const h = 14 * lines.length + 12;
+      svg.append(sv('rect', { x: t.x, y: t.y - h / 2, width: 150, height: h, rx: 8, fill: t.d === 0 ? '#5784da' : C.box, stroke: t.d === 0 ? '#5784da' : (ci || C.edge), 'stroke-width': 1.2 }));
+      lines.forEach((ln, k) => svg.append(sv('text', { x: t.x + 75, y: t.y - h / 2 + 18 + k * 14, 'text-anchor': 'middle', fill: t.d === 0 ? '#fff' : C.tx, 'font-size': t.d === 0 ? 13 : 12, 'font-weight': t.d === 0 ? '600' : '400', 'font-family': 'Inter, system-ui, sans-serif' }, ln)));
+    };
+    draw(spec.root, null);
+    const wrapEl = el('div', 'mm-wrap'); wrapEl.append(svg); root.append(wrapEl);
+    drawTools(root, svg, spec.title || spec.root.label, W, H);
+  }
+
+  /* ── Flowchart: steps in rows by how far they are from the start; a
+     decision is a diamond, start and end are rounded; arrows between. ── */
+  function flowchart(root, spec){
+    head(root, 'fl', spec, 'Flowchart');
+    const by = new Map(spec.steps.map(s => [s.id, s]));
+    const first = spec.steps.find(s => s.kind === 'start') || spec.steps[0];
+    const level = new Map([[first.id, 0]]), q = [first.id];
+    while (q.length) { const id = q.shift(); for (const t of by.get(id).next) if (!level.has(t.to)) { level.set(t.to, level.get(id) + 1); q.push(t.to); } }
+    let extra = Math.max(...level.values()) + 1;
+    spec.steps.forEach(s => { if (!level.has(s.id)) level.set(s.id, extra++); });
+    const rows = []; spec.steps.forEach(s => { const l = level.get(s.id); (rows[l] = rows[l] || []).push(s); });
+    const BW = 150, BH = 46, GX = 40, GY = 56, W = Math.max(560, Math.max(...rows.map(r => r.length)) * (BW + GX) + GX), H = rows.length * (BH + GY) + 20;
+    const pos = new Map();
+    rows.forEach((r, l) => { const tw = r.length * BW + (r.length - 1) * GX, x0 = (W - tw) / 2; r.forEach((s, i) => pos.set(s.id, { x: x0 + i * (BW + GX), y: 16 + l * (BH + GY) })); });
+    const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'cht-svg fl-svg', role: 'img', 'aria-label': spec.title || tr('Flowchart') });
+    const defs = sv('defs', {}); const mk = sv('marker', { id: 'fl-arrow-' + Math.random().toString(36).slice(2, 7), viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' });
+    mk.append(sv('path', { d: 'M0 0L10 5L0 10z', fill: C.mu })); defs.append(mk); svg.append(defs);
+    spec.steps.forEach(s => s.next.forEach(t => {
+      const a = pos.get(s.id), b = pos.get(t.to);
+      const x1 = a.x + BW / 2, y1 = a.y + BH, x2 = b.x + BW / 2, y2 = b.y - 2;
+      const up = y2 <= y1;
+      const d = up ? `M${a.x + BW} ${a.y + BH / 2}C${a.x + BW + 50} ${a.y + BH / 2} ${b.x + BW + 50} ${b.y + BH / 2} ${b.x + BW + 2} ${b.y + BH / 2}` : `M${x1} ${y1}C${x1} ${y1 + 28} ${x2} ${y2 - 28} ${x2} ${y2}`;
+      svg.append(sv('path', { d, fill: 'none', stroke: C.mu, 'stroke-width': 1.5, 'marker-end': `url(#${mk.getAttribute('id')})` }));
+      if (t.label) svg.append(sv('text', Object.assign({ x: (x1 + x2) / 2 + 6, y: up ? a.y : (y1 + y2) / 2, 'text-anchor': 'start' }, AX, { fill: C.t2 }), t.label));
+    }));
+    spec.steps.forEach(s => {
+      const p = pos.get(s.id), cx = p.x + BW / 2, cy = p.y + BH / 2;
+      const fillC = s.kind === 'decision' ? C.dec : (s.kind === 'start' || s.kind === 'end') ? C.top : C.box;
+      const strokeC = s.kind === 'decision' ? '#cfa851' : (s.kind === 'start' || s.kind === 'end') ? '#5784da' : C.edge;
+      svg.append(s.kind === 'decision'
+        ? sv('path', { d: `M${cx} ${p.y - 6}L${p.x + BW + 6} ${cy}L${cx} ${p.y + BH + 6}L${p.x - 6} ${cy}Z`, fill: fillC, stroke: strokeC, 'stroke-width': 1.4 })
+        : sv('rect', { x: p.x, y: p.y, width: BW, height: BH, rx: (s.kind === 'start' || s.kind === 'end') ? BH / 2 : 8, fill: fillC, stroke: strokeC, 'stroke-width': 1.4 }));
+      const lines = wrap(s.label, s.kind === 'decision' ? 16 : 22);
+      lines.forEach((ln, k) => svg.append(sv('text', { x: cx, y: cy + 4 + (k - (lines.length - 1) / 2) * 13, 'text-anchor': 'middle', fill: C.tx, 'font-size': 12, 'font-family': 'Inter, system-ui, sans-serif' }, ln)));
+    });
+    const wrapEl = el('div', 'mm-wrap'); wrapEl.append(svg); root.append(wrapEl);
+    drawTools(root, svg, spec.title || 'flowchart', W, H);
+  }
+
+  /* ── Glossary: terms A to Z, with a search box. ── */
+  function glossary(root, spec, key){
+    head(root, 'gl', spec, 'Glossary');
+    const terms = spec.terms.slice().sort((a, b) => a.term.localeCompare(b.term));
+    const box = el('input', 'gl-q'); box.type = 'search'; box.placeholder = fill('Search {0} terms', terms.length); box.setAttribute('aria-label', tr('Search the glossary'));
+    const dl = el('dl', 'gl-list'), none = el('p', 'gl-none', tr('No term matches.')); none.hidden = true;
+    const rows = terms.map(t => { const dt = el('dt', '', t.term), dd = el('dd', '', t.definition); if (t.example) dd.append(el('i', 'gl-ex', t.example)); dl.append(dt, dd); return { t, dt, dd }; });
+    box.oninput = () => { const q = box.value.trim().toLowerCase(); let n = 0;
+      rows.forEach(r => { const on = !q || r.t.term.toLowerCase().includes(q) || r.t.definition.toLowerCase().includes(q); r.dt.hidden = r.dd.hidden = !on; n += on ? 1 : 0; });
+      none.hidden = n > 0; };
+    /* A vocabulary list is studied the way a deck is (Dec 8): the same terms
+       become cards here, in place, and back again. */
+    const study = btn('pc-b gl-study', tr('Study as flashcards'));
+    /* A fresh box each way, so the deck's key handler never outlives it. */
+    const swap = (n) => { const f = n.cloneNode(false); n.replaceWith(f); return f; };
+    study.onclick = () => { const r2 = swap(root), back = btn('pc-b gl-back', tr('Back to the list'));
+      flashcards(r2, { title: spec.title, cards: terms.map(t => ({ front: t.term, back: t.definition })) }, key + ':cards');
+      back.onclick = () => glossary(swap(r2), spec, key); r2.append(back); try { study.blur(); r2.querySelector('button').focus(); } catch (e) {} };
+    const bar = el('div', 'pc-row gl-bar'); bar.append(study);
+    root.append(box, dl, none, bar);
+  }
+
+
+  /* ── Matching: press a term, then its match. ── */
+  function matching(root, spec, key){
+    head(root, 'mt', spec, 'Match the pairs');
+    const s = ST.get(key) || { right: spec.pairs.map((p, i) => i).sort(() => Math.random() - 0.5), done: [], misses: 0 };
+    ST.set(key, s);
+    const grid = el('div', 'mt-grid'), status = el('p', 'pc-n mt-status'); status.setAttribute('aria-live', 'polite');
+    const L = el('div', 'mt-col'), R = el('div', 'mt-col');
+    let pick = null;
+    const draw = () => {
+      L.textContent = ''; R.textContent = '';
+      spec.pairs.forEach((p, i) => { const b = btn('qz-opt mt-l' + (s.done.includes(i) ? ' right' : '') + (pick === i ? ' mt-on' : ''), p.left); b.disabled = s.done.includes(i); b.setAttribute('aria-pressed', pick === i ? 'true' : 'false'); b.onclick = () => { pick = i; draw(); R.querySelector('button:not([disabled])')?.focus(); }; L.append(b); });
+      s.right.forEach((i) => { const b = btn('qz-opt mt-r' + (s.done.includes(i) ? ' right' : ''), spec.pairs[i].right); b.disabled = s.done.includes(i) || pick === null;
+        b.onclick = () => { if (pick === null) return; if (pick === i) { s.done.push(i); status.textContent = tr('Correct.'); } else { s.misses++; status.textContent = tr('Not a match - try again.'); b.classList.add('wrong'); setTimeout(() => b.classList.remove('wrong'), 600); } pick = null; draw(); if (s.done.length === spec.pairs.length) status.textContent = fill('All matched, with {0} wrong tries.', s.misses); };
+        R.append(b); });
+      if (s.done.length < spec.pairs.length && !status.textContent) status.textContent = tr('Choose a term on the left, then its match.');
+    };
+    grid.append(L, R); root.append(grid, status);
+    const again = btn('pc-b', tr('Start over')); again.onclick = () => { s.done = []; s.misses = 0; s.right.sort(() => Math.random() - 0.5); status.textContent = ''; draw(); };
+    const row = el('div', 'pc-row'); row.append(again); root.append(row);
+    draw();
+  }
+
+  /* ── Sequence diagram: who sends what to whom, in order. ── */
+  function sequence(root, spec){
+    head(root, 'pc-seq', spec, 'Sequence diagram');
+    const n = spec.actors.length, GAP = Math.max(120, Math.min(170, 560 / n)), W = Math.max(520, GAP * n + 20), top = 44, RH = 38;
+    const H = top + 20 + spec.messages.length * RH + 30, X = (a) => 10 + GAP * (spec.actors.indexOf(a) + 0.5);
+    const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'cht-svg seq-svg', role: 'img', 'aria-label': spec.title || tr('Sequence diagram') });
+    const id = 'sq-arrow-' + Math.random().toString(36).slice(2, 7), defs = sv('defs', {}), mk = sv('marker', { id, viewBox: '0 0 10 10', refX: 9, refY: 5, markerWidth: 7, markerHeight: 7, orient: 'auto-start-reverse' });
+    mk.append(sv('path', { d: 'M0 0L10 5L0 10z', fill: C.t2 })); defs.append(mk); svg.append(defs);
+    spec.actors.forEach(a => { const x = X(a);
+      svg.append(sv('line', { x1: x, y1: top, x2: x, y2: H - 6, stroke: C.edge, 'stroke-dasharray': '4 4' }));
+      svg.append(sv('rect', { x: x - GAP / 2 + 8, y: 6, width: GAP - 16, height: 32, rx: 8, fill: C.top, stroke: '#5784da' }));
+      svg.append(sv('text', { x, y: 26, 'text-anchor': 'middle', fill: C.tx, 'font-size': 12, 'font-weight': '600', 'font-family': 'Inter, system-ui, sans-serif' }, a.slice(0, 18))); });
+    spec.messages.forEach((m, i) => { const y = top + 26 + i * RH, x1 = X(m.from), x2 = X(m.to), at = { fill: 'none', stroke: C.t2, 'stroke-width': 1.4, 'marker-end': `url(#${id})` };
+      if (m.reply) at['stroke-dasharray'] = '5 4';
+      svg.append(sv('path', Object.assign({ d: x1 === x2 ? `M${x1} ${y}h34v14h-32` : `M${x1} ${y}H${x2 + (x2 > x1 ? -2 : 2)}` }, at)));
+      svg.append(sv('text', Object.assign({ x: x1 === x2 ? x1 + 40 : (x1 + x2) / 2, y: y - 6, 'text-anchor': x1 === x2 ? 'start' : 'middle' }, AX, { fill: C.t2 }), (i + 1) + '. ' + (m.text || ''))); });
+    const w = el('div', 'mm-wrap'); w.append(svg); root.append(w); drawTools(root, svg, spec.title || 'sequence', W, H);
+  }
+
+  /* ── Gantt: tasks as bars against dates. ── */
+  function gantt(root, spec){
+    head(root, 'pc-gantt', spec, 'Project plan');
+    const day = 864e5, T0 = Math.min(...spec.tasks.map(t => t.s)), T1 = Math.max(...spec.tasks.map(t => t.e));
+    const LW = 170, W = 600, rowH = 30, H = spec.tasks.length * rowH + 40, span = Math.max(day, T1 - T0);
+    const X = (t) => LW + (W - LW - 16) * ((t - T0) / span);
+    const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'cht-svg gt-svg', role: 'img', 'aria-label': spec.title || tr('Project plan') });
+    const loc = (typeof _lang === 'function' && _lang() !== 'auto') ? _lang() : undefined;
+    const d0 = new Date(T0); d0.setUTCDate(1);
+    for (let d = new Date(d0), k = 0; d.getTime() <= T1 && k < 24; d.setUTCMonth(d.getUTCMonth() + 1), k++) {
+      const x = X(Math.max(T0, d.getTime()));
+      svg.append(sv('line', { x1: x, y1: 18, x2: x, y2: H, stroke: 'rgba(139,146,154,.18)' }));
+      svg.append(sv('text', Object.assign({ x: x + 3, y: 12 }, AX), d.toLocaleDateString(loc, { month: 'short', timeZone: 'UTC' })));
+    }
+    spec.tasks.forEach((t, i) => {
+      const y = 24 + i * rowH;
+      svg.append(sv('text', Object.assign({ x: LW - 8, y: y + 15, 'text-anchor': 'end' }, AX, { fill: C.t2 }), String(t.name).slice(0, 26)));
+      const b = sv('rect', { x: X(t.s), y: y + 4, width: Math.max(4, X(t.e + day) - X(t.s)), height: 16, rx: 4, fill: PAL[i % PAL.length] });
+      b.append(sv('title', {}, t.name + ': ' + new Date(t.s).toISOString().slice(0, 10) + ' - ' + new Date(t.e).toISOString().slice(0, 10)));
+      svg.append(b);
+    });
+    root.append(svg); drawTools(root, svg, spec.title || 'plan', W, H);
+  }
+
+  /* ── Org chart: people top-down. ── */
+  function orgchart(root, spec){
+    head(root, 'pc-org', spec, 'Org chart');
+    const BW = 140, BH = 46, GX = 16, GY = 44;
+    const width = (n) => n.children.length ? Math.max(BW, n.children.reduce((a, c) => a + width(c), 0) + GX * (n.children.length - 1)) : BW;
+    const depth = (n) => 1 + (n.children.length ? Math.max(...n.children.map(depth)) : 0);
+    const W = Math.max(560, width(spec.root) + 20), H = depth(spec.root) * (BH + GY) + 10;
+    const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'cht-svg oc-svg', role: 'img', 'aria-label': spec.title || spec.root.name });
+    const place = (n, x, d) => { n.y = 10 + d * (BH + GY); const w = width(n); n.x = x + w / 2 - BW / 2; let cx = x; n.children.forEach(c => { place(c, cx, d + 1); cx += width(c) + GX; }); };
+    place(spec.root, (W - width(spec.root)) / 2, 0);
+    const draw = (n, d) => {
+      n.children.forEach(c => { svg.append(sv('path', { d: `M${n.x + BW / 2} ${n.y + BH}V${n.y + BH + GY / 2}H${c.x + BW / 2}V${c.y}`, fill: 'none', stroke: C.line, 'stroke-width': 1.2 })); draw(c, d + 1); });
+      svg.append(sv('rect', { x: n.x, y: n.y, width: BW, height: BH, rx: 8, fill: d === 0 ? C.top : C.box, stroke: d === 0 ? '#5784da' : C.edge, 'stroke-width': 1.2 }));
+      svg.append(sv('text', { x: n.x + BW / 2, y: n.y + (n.role ? 19 : 27), 'text-anchor': 'middle', fill: C.tx, 'font-size': 12, 'font-weight': '600', 'font-family': 'Inter, system-ui, sans-serif' }, String(n.name).slice(0, 20)));
+      if (n.role) svg.append(sv('text', Object.assign({ x: n.x + BW / 2, y: n.y + 35, 'text-anchor': 'middle' }, AX), String(n.role).slice(0, 22)));
+    };
+    draw(spec.root, 0);
+    const w = el('div', 'mm-wrap'); w.append(svg); root.append(w); drawTools(root, svg, spec.title || 'org chart', W, H);
+  }
+
+  /* ── Venn: two or three sets, each region's items written in it. ── */
+  function venn(root, spec){
+    head(root, 'pc-venn', spec, 'Venn diagram');
+    const three = spec.sets.length === 3, W = 560, H = three ? 360 : 280, r = three ? 105 : 115;
+    const C = three ? [[220, 130], [340, 130], [280, 230]] : [[220, 140], [340, 140]];
+    const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'cht-svg vn-svg', role: 'img', 'aria-label': spec.title || spec.sets.join(', ') });
+    C.forEach(([x, y], i) => svg.append(sv('circle', { cx: x, cy: y, r, fill: PAL[i], 'fill-opacity': '.18', stroke: PAL[i], 'stroke-width': 2 })));
+    const lab = three ? [[150, 30], [410, 30], [280, 352]] : [[150, 22], [410, 22]];
+    spec.sets.forEach((s, i) => svg.append(sv('text', { x: lab[i][0], y: lab[i][1], 'text-anchor': 'middle', fill: PAL[i], 'font-size': 14, 'font-weight': '600', 'font-family': 'Inter, system-ui, sans-serif' }, String(s).slice(0, 30))));
+    /* Where each region's words go: the centre of the part only those sets share. */
+    const spot = { '0': three ? [170, 105] : [170, 140], '1': three ? [390, 105] : [390, 140], '2': [280, 290], '0,1': three ? [280, 95] : [280, 140], '0,2': [215, 205], '1,2': [345, 205], '0,1,2': [280, 165] };
+    spec.regions.forEach(rg => { const p = spot[rg.in.join(',')]; if (!p) return; rg.items.slice(0, 4).forEach((it, k) => svg.append(sv('text', { x: p[0], y: p[1] + (k - (Math.min(rg.items.length, 4) - 1) / 2) * 15, 'text-anchor': 'middle', fill: C.tx, 'font-size': 11.5, 'font-family': 'Inter, system-ui, sans-serif' }, String(it).slice(0, 18)))); });
+    root.append(svg); drawTools(root, svg, spec.title || 'venn', W, H);
+  }
+
+  /* ── Gauge: one value against its range. ── */
+  function gauge(root, spec){
+    head(root, 'pc-gauge', spec, 'Gauge');
+    const W = 320, H = 190, cx = 160, cy = 160, R = 120, f = Math.max(0, Math.min(1, (spec.value - spec.min) / ((spec.max - spec.min) || 1)));
+    const pt = (t, rad) => [cx - rad * Math.cos(Math.PI * t), cy - rad * Math.sin(Math.PI * t)];
+    const arc = (t, c, w) => { const [x0, y0] = pt(0, R), [x1, y1] = pt(t, R); return sv('path', { d: `M${x0} ${y0}A${R} ${R} 0 0 1 ${x1} ${y1}`, fill: 'none', stroke: c, 'stroke-width': w, 'stroke-linecap': 'round' }); };
+    const svg = sv('svg', { viewBox: `0 0 ${W} ${H}`, class: 'cht-svg ga-svg', role: 'img', 'aria-label': (spec.label || spec.title || tr('Gauge')) + ': ' + spec.value + (spec.unit || '') });
+    svg.append(arc(1, 'rgba(139,146,154,.25)', 18));
+    if (f > 0) svg.append(arc(f, f > .8 ? PAL[3] : f > .6 ? PAL[2] : PAL[1], 18));
+    svg.append(sv('text', { x: cx, y: cy - 20, 'text-anchor': 'middle', fill: C.tx, 'font-size': 30, 'font-weight': '600', 'font-family': 'Inter, system-ui, sans-serif' }, fmt(spec.value) + (spec.unit || '')));
+    if (spec.label) svg.append(sv('text', Object.assign({ x: cx, y: cy + 4, 'text-anchor': 'middle' }, AX), spec.label));
+    svg.append(sv('text', Object.assign({ x: cx - R, y: cy + 22, 'text-anchor': 'middle' }, AX), fmt(spec.min)));
+    svg.append(sv('text', Object.assign({ x: cx + R, y: cy + 22, 'text-anchor': 'middle' }, AX), fmt(spec.max)));
+    root.append(svg);
+  }
+
+  /* ── Heatmap: a grid shaded by value, each cell labelled. ── */
+  function heatmap(root, spec){
+    head(root, 'pc-heat', spec, 'Heatmap');
+    const all = spec.values.flat(), lo = Math.min(...all), hi = Math.max(...all), rg = (hi - lo) || 1;
+    const t = el('table', 'hm-t'); const hr = el('tr'); hr.append(el('th', '', ''));
+    spec.cols.forEach(c => hr.append(el('th', '', c))); t.append(hr);
+    spec.rows.forEach((r, i) => { const tr_ = el('tr'); tr_.append(el('th', 'hm-r', r));
+      spec.cols.forEach((c, j) => { const v = spec.values[i][j], td = el('td', '', fmt(v)); const k = (v - lo) / rg; td.style.background = `rgba(87,132,218,${(0.08 + 0.82 * k).toFixed(3)})`; td.style.color = k > .55 ? '#fff' : ''; td.title = r + ' / ' + c + ': ' + v; tr_.append(td); });
+      t.append(tr_); });
+    const w = el('div', 'mm-wrap'); w.append(t); root.append(w);
+  }
+
+  /* ── Recipe: ingredients that scale with the servings, then the steps. ── */
+  function recipe(root, spec, key){
+    head(root, 'pc-recipe', spec, 'Recipe');
+    const s = ST.get(key) || { n: spec.servings }; ST.set(key, s);
+    const bar = el('div', 'pc-row rc-bar'), minus = btn('pc-b', '−', tr('Fewer servings')), plus = btn('pc-b', '+', tr('More servings')), lbl = el('span', 'pc-n'); lbl.setAttribute('aria-live', 'polite');
+    bar.append(el('span', 'pc-n', tr('Servings')), minus, lbl, plus);
+    const ul = el('ul', 'rc-ing'), ol = el('ol', 'rc-steps');
+    const frac = (x) => { const w = Math.floor(x), r = x - w, F = [[0.125, '⅛'], [0.25, '¼'], [1 / 3, '⅓'], [0.5, '½'], [2 / 3, '⅔'], [0.75, '¾']]; const m = F.find(([v]) => Math.abs(r - v) < 0.04); return r < 0.04 ? String(w || (x ? '' : '0')) || '0' : m ? (w ? w + ' ' : '') + m[1] : String(+x.toFixed(2)); };
+    const draw = () => { lbl.textContent = String(s.n); minus.disabled = s.n <= 1; ul.textContent = '';
+      spec.ingredients.forEach(g => { const li = el('li'); const q = g.qty != null ? frac(g.qty * s.n / spec.servings) : ''; li.append(el('b', '', [q, g.unit].filter(Boolean).join(' ')), document.createTextNode(' ' + g.item)); ul.append(li); }); };
+    minus.onclick = () => { if (s.n > 1) { s.n--; draw(); } }; plus.onclick = () => { if (s.n < 100) { s.n++; draw(); } };
+    spec.steps.forEach(x => ol.append(el('li', '', x)));
+    root.append(bar, el('div', 'pc-t rc-h', tr('Ingredients')), ul);
+    if (spec.steps.length) root.append(el('div', 'pc-t rc-h', tr('Method')), ol);
+    draw();
+  }
+
+  function chart(root, spec){
+    root.textContent = '';
+    root.className = 'gui-lazy cht';
+    if (spec.title) root.append(el('div', 'cht-title', spec.title));
+    const svg = chartSVG(spec); root.append(svg);
+    if (spec.dropped) root.append(el('div', 'cht-src', fill('{0} points could not be read as a number and are not shown.', spec.dropped)));
+    if (spec.source) root.append(el('div', 'cht-src', tr('Source:') + ' ' + spec.source));
+    chartTools(root, spec, svg);
+  }
+
+/* THE SHAPE OF EACH PIECE, CHECKED BEFORE ANYTHING IS DRAWN (moved here from
+       the page, Dec 8). Formerly: A STUDY PIECE, CHECKED HERE AND FINISHED BY pieces.js. The shape is
+     checked and bounded in the page, so pieces.js is only ever given a deck of
+     1-200 cards or a test of 1-60 questions with 2-6 choices and a real answer.
+     What is drawn now is the piece as a plain list - the questions and their
+     answers - so it reads correctly if pieces.js cannot be fetched. */
+  const _PC_STR = (v, n) => (typeof v === 'string' || typeof v === 'number') && String(v).trim() ? String(v).trim().slice(0, n) : '';
+  function _pieceSpec(kind, s){
+    const title = _PC_STR(s.title, 120);
+    if(kind === 'flashcards'){
+      const cards = (Array.isArray(s.cards) ? s.cards : []).slice(0, 200)
+        .map(c => c && ({ front: _PC_STR(c.front != null ? c.front : c.q, 1000), back: _PC_STR(c.back != null ? c.back : c.a, 1000) }))
+        .filter(c => c && c.front && c.back);
+      return cards.length ? { title, cards } : null;
+    }
+    /* Timeline, mind map, flowchart, glossary, matching (Dec 8), each bounded:
+       what pieces.js is handed is never larger than it can lay out. */
+    const arr = (v, n) => (Array.isArray(v) ? v : []).slice(0, n);
+    if(kind === 'timeline'){
+      const events = arr(s.events, 100).map(e => e && { date: _PC_STR(e.date, 40), title: _PC_STR(e.title, 200), detail: _PC_STR(e.detail, 600) }).filter(e => e && e.title);
+      return events.length ? { title, events } : null;
+    }
+    if(kind === 'mindmap'){
+      let n = 0;
+      const node = (v, depth) => { const label = _PC_STR(typeof v === 'object' && v ? v.label : v, 80); if(!label || n >= 60) return null; n++;
+        const kids = depth < 3 && v && typeof v === 'object' ? arr(v.children, 12).map(c => node(c, depth + 1)).filter(Boolean) : [];
+        return { label, children: kids }; };
+      const root = node({ label: s.center || s.title, children: s.branches }, 0);
+      return root && root.children.length ? { title, root } : null;
+    }
+    if(kind === 'flowchart'){
+      const steps = arr(s.steps, 40).map(x => x && { id: _PC_STR(x.id, 40), label: _PC_STR(x.label, 120), kind: /^(start|end|decision)$/.test(x.kind) ? x.kind : 'step',
+        next: arr(x.next, 4).map(t => typeof t === 'object' && t ? { to: _PC_STR(t.to, 40), label: _PC_STR(t.label, 30) } : { to: _PC_STR(t, 40), label: '' }) }).filter(x => x && x.id && x.label);
+      const ids = new Set(steps.map(x => x.id));
+      steps.forEach(x => { x.next = x.next.filter(t => ids.has(t.to) && t.to !== x.id); });
+      return steps.length > 1 && ids.size === steps.length ? { title, steps } : null;
+    }
+    if(kind === 'glossary'){
+      const terms = arr(s.terms, 300).map(x => x && { term: _PC_STR(x.term, 120), definition: _PC_STR(x.definition != null ? x.definition : x.translation, 1000), example: _PC_STR(x.example, 300) }).filter(x => x && x.term && x.definition);
+      return terms.length ? { title, terms } : null;
+    }
+    if(kind === 'matching'){
+      const pairs = arr(s.pairs, 12).map(x => x && { left: _PC_STR(x.left, 200), right: _PC_STR(x.right, 200) }).filter(x => x && x.left && x.right);
+      return pairs.length > 1 ? { title, pairs } : null;
+    }
+    /* Gantt, org chart, Venn, gauge, heatmap, recipe (Dec 8), bounded the same way. */
+    const nm = (v) => (v === null || v === undefined || v === '' || typeof v === 'boolean' || !isFinite(+v)) ? null : +v;
+    if(kind === 'sequence'){
+      const actors = [...new Set(arr(s.actors, 8).map(x => _PC_STR(x, 30)).filter(Boolean))];
+      const has = new Set(actors);
+      const messages = arr(s.messages, 40).map(m => m && { from: _PC_STR(m.from, 30), to: _PC_STR(m.to, 30), text: _PC_STR(m.text, 80), reply: m.reply === true }).filter(m => m && has.has(m.from) && has.has(m.to));
+      return actors.length > 1 && messages.length ? { title, actors, messages } : null;
+    }
+    if(kind === 'gantt'){
+      const day = (v) => { const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(v || '').trim()); if(!m) return null; const t = Date.UTC(+m[1], +m[2] - 1, +m[3]); const d = new Date(t); return d.getUTCMonth() === +m[2] - 1 && d.getUTCDate() === +m[3] ? t : null; };
+      const tasks = arr(s.tasks, 40).map(x => x && { name: _PC_STR(x.name, 80), s: day(x.start), e: day(x.end) }).filter(x => x && x.name && x.s !== null && x.e !== null && x.e >= x.s);
+      if(!tasks.length) return null;
+      const span = Math.max(...tasks.map(x => x.e)) - Math.min(...tasks.map(x => x.s));
+      return span <= 3660 * 864e5 ? { title, tasks } : null;
+    }
+    if(kind === 'orgchart'){
+      let n = 0;
+      const node = (v, depth) => { if(!v || typeof v !== 'object' || n >= 40) return null; const name = _PC_STR(v.name, 60); if(!name) return null; n++;
+        return { name, role: _PC_STR(v.role, 60), children: depth < 3 ? arr(v.children, 8).map(c => node(c, depth + 1)).filter(Boolean) : [] }; };
+      const root = node(s.root, 0);
+      return root ? { title, root } : null;
+    }
+    if(kind === 'venn'){
+      const sets = arr(s.sets, 3).map(x => _PC_STR(x, 40)).filter(Boolean);
+      if(sets.length < 2) return null;
+      const seen = new Set();
+      const regions = arr(s.regions, 7).map(r => { if(!r) return null;
+        const inn = [...new Set(arr(r.in, 3).filter(i => Number.isInteger(i) && i >= 0 && i < sets.length))].sort();
+        const k = inn.join(','); if(!inn.length || seen.has(k)) return null; seen.add(k);
+        return { in: inn, items: arr(r.items, 4).map(x => _PC_STR(x, 40)).filter(Boolean) }; }).filter(r => r && r.items.length);
+      return regions.length ? { title, sets, regions } : null;
+    }
+    if(kind === 'gauge'){
+      const value = nm(s.value), min = nm(s.min) === null ? 0 : nm(s.min), max = nm(s.max) === null ? 100 : nm(s.max);
+      return value !== null && max > min ? { title, value, min, max, unit: _PC_STR(s.unit, 8), label: _PC_STR(s.label, 60) } : null;
+    }
+    if(kind === 'heatmap'){
+      const rows = arr(s.rows, 20).map(x => _PC_STR(x, 40)), cols = arr(s.cols, 20).map(x => _PC_STR(x, 40));
+      if(!rows.length || !cols.length || rows.some(x => !x) || cols.some(x => !x)) return null;
+      const values = rows.map((r, i) => cols.map((c, j) => nm(Array.isArray(s.values) && Array.isArray(s.values[i]) ? s.values[i][j] : null)));
+      return values.every(r => r.every(v => v !== null)) ? { title, rows, cols, values } : null;
+    }
+    if(kind === 'recipe'){
+      const servings = nm(s.servings);
+      const ingredients = arr(s.ingredients, 60).map(g => g && { qty: nm(g.qty) !== null && nm(g.qty) > 0 ? nm(g.qty) : null, unit: _PC_STR(g.unit, 20), item: _PC_STR(g.item, 120) }).filter(g => g && g.item);
+      const steps = arr(s.steps, 40).map(x => _PC_STR(x, 600)).filter(Boolean);
+      return Number.isInteger(servings) && servings >= 1 && servings <= 100 && ingredients.length ? { title, servings, ingredients, steps } : null;
+    }
+    if(kind === 'chart'){
+      /* A point that is not a number is left out and counted, as the bar chart
+         does - never drawn as a zero it is not. */
+      const num = (v) => (v === null || v === undefined || v === '' || typeof v === 'boolean' || !isFinite(+v)) ? null : +v;
+      const type = String(s.type || 'bar').toLowerCase();
+      const raw = (Array.isArray(s.data) ? s.data : []).slice(0, 200);
+      const data = raw.map(d => d && (type === 'scatter'
+        ? (num(d.x) !== null && num(d.y) !== null ? { label: _PC_STR(d.label, 60), x: num(d.x), y: num(d.y) } : null)
+        : (num(d.value) !== null && (type === 'pie' || type === 'donut' ? num(d.value) >= 0 : true) ? { label: _PC_STR(d.label, 60), value: num(d.value) } : null))).filter(Boolean);
+      return data.length ? { type, title, source: _PC_STR(s.source, 200), xLabel: _PC_STR(s.xLabel, 40), yLabel: _PC_STR(s.yLabel, 40), data, dropped: raw.length - data.length } : null;
+    }
+    const qs = (Array.isArray(s.questions) ? s.questions : []).slice(0, 60).map(q => {
+      if(!q) return null;
+      const choices = (Array.isArray(q.choices) ? q.choices : []).slice(0, 6).map(c => _PC_STR(c, 400)).filter(Boolean);
+      let answer = Number.isInteger(q.answer) ? q.answer : choices.indexOf(_PC_STR(q.answer, 400));
+      const text = _PC_STR(q.q != null ? q.q : q.question, 1000);
+      if(!text || choices.length < 2 || !(answer >= 0 && answer < choices.length)) return null;
+      return { q: text, choices, answer, explain: _PC_STR(q.explain, 1000) };
+    }).filter(Boolean);
+    return qs.length ? { title, questions: qs } : null;
+  }
+  
+  /* CONTENTS FOR A LONG ANSWER (Dec 8; a report with a table of contents).
+     An answer with four or more section headings opens with a list of them;
+     each jumps to its section. Built with DOM calls - the headings are model
+     text - never from a heading inside a piece or a code block. Whoever was
+     reading at the bottom stays at the bottom. */
+  window._piecesToc = function(root){
+    css();
+    const rm = matchMedia('(prefers-reduced-motion: reduce)').matches, cm = root.id === 'cm' ? root : null;
+    const pinned = cm && cm.scrollHeight - cm.scrollTop - cm.clientHeight < 8;
+    root.querySelectorAll('.mb.ai').forEach(b => {
+      if (b.querySelector(':scope > .ans-toc')) return;
+      const hs = [...b.querySelectorAll('h2,h3')].filter(h => !h.closest('.gui-lazy,.gui,pre,.ans-toc'));
+      if (hs.length < 4) return;
+      const nav = el('nav', 'ans-toc'); nav.setAttribute('aria-label', tr('Contents')); nav.append(el('div', 'ans-toc-h', tr('Contents')));
+      hs.slice(0, 24).forEach(h => { const a = btn('ans-toc-i' + (h.tagName === 'H3' ? ' sub' : ''), h.textContent);
+        a.onclick = () => { try { h.scrollIntoView({ block: 'start', behavior: rm ? 'auto' : 'smooth' }); } catch (e) { h.scrollIntoView(); } }; nav.append(a); });
+      b.prepend(nav);
+    });
+    if (pinned) cm.scrollTop = cm.scrollHeight;
+  };
+
+  window._piecesHydrate = function(node){
+    if (!node || node.dataset.done) return;
+    css();
+    const raw = node.getAttribute('data-spec') || '';
+    let spec; try { spec = JSON.parse(raw); } catch (e) { return; }
+    const want = node.dataset.kind === 'charttools' ? 'chart' : node.dataset.kind;
+    spec = _pieceSpec(want, spec || {});
+    /* A piece that does not have the shape it claims stays as its plain lines. */
+    if (!spec) { node.dataset.done = 'kept'; return; }
+    const key = keyOf(node.dataset.kind + raw);
+    C = document.body.classList.contains('light') ? LIGHT : DARK; AX.fill = C.mu;
+    if (node.dataset.kind === 'flashcards') flashcards(node, spec, key);
+    else if (node.dataset.kind === 'quiz') quiz(node, spec, key);
+    else if (node.dataset.kind === 'chart') chart(node, spec);
+    else if (node.dataset.kind === 'timeline') timeline(node, spec);
+    else if (node.dataset.kind === 'mindmap') mindmap(node, spec);
+    else if (node.dataset.kind === 'flowchart') flowchart(node, spec);
+    else if (node.dataset.kind === 'glossary') glossary(node, spec, key);
+    else if (node.dataset.kind === 'sequence') sequence(node, spec);
+    else if (node.dataset.kind === 'matching') matching(node, spec, key);
+    else if (node.dataset.kind === 'gantt') gantt(node, spec);
+    else if (node.dataset.kind === 'orgchart') orgchart(node, spec);
+    else if (node.dataset.kind === 'venn') venn(node, spec);
+    else if (node.dataset.kind === 'gauge') gauge(node, spec);
+    else if (node.dataset.kind === 'heatmap') heatmap(node, spec);
+    else if (node.dataset.kind === 'recipe') recipe(node, spec, key);
+    else if (node.dataset.kind === 'charttools') { const svg = node.querySelector('svg'); if (svg) chartTools(node, spec, svg); }
+    else return;
+    node.dataset.done = '1';
+  };
+})();

@@ -103,6 +103,21 @@ section('Under the answer: one card per source');
   ok(r && !r.injected && /<b>one cut<\/b>/.test(r.cards[1].quote), 'markup inside a quote is shown as text, never run', r && r.cards[1]);
 }
 
+section('Each source has a letter badge, and nothing is fetched for it (Dec 8)');
+{
+  /* The leading assistants show each site's icon; AMV draws the first letter
+     instead, because fetching an icon would tell the site - or an icon
+     service - which answers somebody reads. */
+  const asked = [];
+  page.on('request', q => { if (/favicon|s2\/favicons|icon\.horse|ecb\.europa|reuters\.com/.test(q.url())) asked.push(q.url()); });
+  const r = await page.evaluate(() => { renderChatMsgs(); const box = [...document.querySelectorAll('#cm .cite-box')].pop();
+    return [...box.querySelectorAll('.cite-card')].map(c => ({ ico: (c.querySelector('.cite-ico') || {}).textContent, hidden: (c.querySelector('.cite-ico') || { getAttribute(){} }).getAttribute('aria-hidden') })); });
+  await page.waitForTimeout(400);
+  ok(r.length === 2 && r[0].ico === 'E' && r[1].ico === 'R', 'E for ecb.europa.eu, R for reuters.com', r);
+  ok(r.every(x => x.hidden === 'true'), 'decorative to a screen reader, which reads the title', r);
+  ok(asked.length === 0, 'and no icon is requested from anywhere', asked);
+}
+
 section('It survives a reload of the conversation');
 {
   const again = await page.evaluate(() => { renderChatMsgs(); return document.querySelectorAll('#cm .cite-card').length; });

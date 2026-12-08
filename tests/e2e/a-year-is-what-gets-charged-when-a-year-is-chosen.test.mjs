@@ -29,6 +29,9 @@ import { ok, section, report, done } from '../lib/assert.mjs';
 const app = await bootApp({ tab: 'billing', apiBase: '',
                             user: { name: 'A', email: 'a@x.com', ini: 'A' } });
 const { page, errors } = app;
+/* The plan page lives in settings-panes.js, which the app fetches once it is
+   idle; wait for it the same way, so the page renders the moment it opens. */
+await page.evaluate(() => _lazyLoad('settings-panes.js', () => typeof window._renderSetPaneInner === 'function'));
 
 const BACKEND = 'https://backend.example.workers.dev';
 
@@ -97,16 +100,18 @@ section('The choice is offered only where the operator actually priced it');
 /* Render a plan's page and report the cycle control on it. */
 const upgrade = (plan) => page.evaluate((pl) => {
   openUpgrade(pl, 'billing');
-  const btns = [...document.querySelectorAll('.upg-cyc')];
+  const btns = [...document.querySelectorAll('[data-cyc]')];
   return {
     tab: S.tab,
     count: btns.length,
     labels: btns.map(b => b.textContent.trim()),
-    pressed: btns.filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.dataset.cyc),
-    note: (document.querySelector('.upg-cyc-n') || {}).textContent || '',
+    pressed: btns.filter(b => b.getAttribute('aria-checked') === 'true').map(b => b.dataset.cyc),
+    /* Since Dec 8 the two cycles are cards; the yearly one says where its
+       price comes from on the card itself. */
+    note: (document.querySelector('[data-cyc="year"]') || {}).textContent || '',
     /* A group of related controls has to be announced as one, or a screen
        reader reads two unrelated buttons. */
-    grouped: !!document.querySelector('.upg-cycle[role="group"][aria-label]'),
+    grouped: !!document.querySelector('.upg2-cycles[role="radiogroup"][aria-label]'),
   };
 }, plan);
 
@@ -124,8 +129,10 @@ section('It is drawn as one choice, with monthly already made');
   ok(r.grouped, 'the pair is announced as one control', r.grouped);
 
   const none = await upgrade('ultra');
-  ok(none.count === 0,
-     'a plan with no yearly price shows no toggle at all', none.count);
+  /* Since Dec 8 the cycles are cards, so the monthly one is always drawn;
+     what must not appear is a yearly one checkout would refuse. */
+  ok(none.count === 1 && !/yearly/i.test(none.labels.join(' ')),
+     'a plan with no yearly price offers only monthly', none.labels);
 }
 
 /* Follow a purchase all the way to the call that leaves for the server, with
@@ -147,7 +154,7 @@ async function buys(opts) {
 
     openUpgrade(o.plan, 'billing');
     if (o.cycle === 'year') {
-      const y = document.querySelector('.upg-cyc[data-cyc="year"]');
+      const y = document.querySelector('[data-cyc="year"]');
       if (!y) return { noToggle: true };
       y.click();
     }
@@ -246,7 +253,8 @@ section('Proceed to checkout goes to the checkout page itself, by the cycle chos
     for (const c of ['year', 'month']) {
       window.__ck = []; window.__went = [];
       openUpgrade('pro', 'billing');
-      if (c === 'year') document.querySelector('.upg-cyc[data-cyc="year"]').click();
+      if (c === 'year') document.querySelector('[data-cyc="year"]').click();
+      document.getElementById('upg-agree').click();
       document.getElementById('upg-pay').click();
       await new Promise(r => setTimeout(r, 160));
       out[c] = { calls: window.__ck.slice(), went: window.__went.slice(),
@@ -256,6 +264,7 @@ section('Proceed to checkout goes to the checkout page itself, by the cycle chos
     /* And with nothing to take the money, it says so on the page. */
     AMV_API.base = ''; window.__went = [];
     openUpgrade('pro', 'billing');
+    document.getElementById('upg-agree').click();
     document.getElementById('upg-pay').click();
     await new Promise(r => setTimeout(r, 120));
     out.off = { went: window.__went.slice(), sheet: !!document.querySelector('.pay-modal'),
@@ -307,6 +316,7 @@ section('A fixed-price payment link is not the path for a yearly purchase');
     /* The link path goes to the link; the server path asks the server for a
        session first. */
     const press = async () => {
+      document.getElementById('upg-agree').click();
       document.getElementById('upg-pay').click();
       await new Promise(r => setTimeout(r, 160));
       const go = document.getElementById('pay-card-go') || document.getElementById('pay-submit');
@@ -315,7 +325,7 @@ section('A fixed-price payment link is not the path for a yearly purchase');
     };
 
     openUpgrade('pro', 'billing');
-    document.querySelector('.upg-cyc[data-cyc="year"]').click();
+    document.querySelector('[data-cyc="year"]').click();
     await press();
     const year = { opened: window.__opened.slice(), calls: window.__ck.slice() };
 
@@ -334,6 +344,41 @@ section('A fixed-price payment link is not the path for a yearly purchase');
   /* And the operator's chosen path is still the path when it can do the job. */
   ok(r.month.opened.some(u => /buy\.stripe\.com/.test(u)),
      'while a monthly purchase still goes to the link they configured', r.month.opened);
+}
+
+section('Nothing is charged until the recurring charge is agreed to (Dec 8)');
+{
+  /* Automatic-renewal law asks for the renewal terms beside the button and
+     the person's consent to them before the charge. The box is that consent:
+     without it the button starts no checkout and says what is missing; a
+     changed cycle clears it, because agreeing to a monthly charge is not
+     agreeing to a yearly one. */
+  const r = await page.evaluate(async () => {
+    window.__ck = []; window.__went = [];
+    const realGo = window._payGo; window._payGo = (u) => { window.__went.push(String(u)); };
+    AMV_API.stripeCheckout = async (plan, email, seats, cycle) => { window.__ck.push({ plan, cycle }); return 'https://checkout.stripe.com/c/pay_test'; };
+    try { closePaySheet(); } catch (e) {}
+    openUpgrade('pro', 'billing');
+    const agree = document.getElementById('upg-agree');
+    const before = { checked: agree.checked, disabled: document.getElementById('upg-pay').getAttribute('aria-disabled') };
+    document.getElementById('upg-pay').click();
+    await new Promise(r => setTimeout(r, 120));
+    const blocked = { calls: window.__ck.length, went: window.__went.length,
+      note: (document.getElementById('upg-note') || {}).textContent || '',
+      focus: document.activeElement === document.getElementById('upg-agree'),
+      renew: (document.querySelector('.upg2-renew') || {}).textContent || '' };
+    document.getElementById('upg-agree').click();
+    document.querySelector('[data-cyc="year"]').click();
+    const afterCycle = { checked: document.getElementById('upg-agree').checked,
+      renew: (document.querySelector('.upg2-renew') || {}).textContent || '' };
+    window._payGo = realGo;
+    return { before, blocked, afterCycle };
+  });
+  ok(r.before.checked === false && r.before.disabled === 'true', 'the box starts unticked and the button says it is not ready', r.before);
+  ok(r.blocked.calls === 0 && r.blocked.went === 0, 'pressed without it, no checkout is started', r.blocked);
+  ok(/agree to the recurring charge/i.test(r.blocked.note) && r.blocked.focus, 'and it says what is missing, with the focus on the box', r.blocked);
+  ok(/Renews automatically on/.test(r.blocked.renew) && /each month/.test(r.blocked.renew), 'the renewal date and the monthly charge are stated beside the button', r.blocked.renew);
+  ok(r.afterCycle.checked === false && /each year/.test(r.afterCycle.renew), 'choosing yearly clears the tick and restates the renewal for a year', r.afterCycle);
 }
 
 ok(errors.length === 0, 'no console errors', errors);
