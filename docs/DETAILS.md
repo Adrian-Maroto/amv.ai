@@ -12,7 +12,7 @@ Each row is one detail a person meets in the leading assistants’ apps (web, ph
 - **Not here** - belongs to another screen (usually the payment processor’s), with the reason.
 - **Owner** - needs something only the owner can supply.
 
-Counts: In AMV (found in code) 248, In AMV (seen) 15, To check 15, Built Dec 8 12, To build 3, Partly 3, Not here 2, Owner 2 (total 300).
+Counts: In AMV (found in code) 248, In AMV (seen) 15, To check 15, Built Dec 8 13, Partly 3, To build 2, Not here 2, Owner 2 (total 300).
 
 Keep it current: when a row changes, change it here in the same commit.
 
@@ -251,7 +251,7 @@ Keep it current: when a row changes, change it here in the same commit.
 | # | Detail | AMV | Where / why |
 |---|---|---|---|
 | 175 | Bottom navigation on phones | In AMV (found in code) |  |
-| 176 | Swipe to open sidebar | To build |  |
+| 176 | Swipe to open sidebar | Built Dec 8 | right from the left half opens, left closes; not from the browser edge or sideways scrollers; a-swipe-opens-the-menu-on-a-phone |
 | 177 | Installable app (PWA) | In AMV (found in code) |  |
 | 178 | Haptic-like press feedback | In AMV (found in code) |  |
 | 179 | Safe-area insets respected | In AMV (found in code) |  |
