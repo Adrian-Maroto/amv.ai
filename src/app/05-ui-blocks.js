@@ -80,73 +80,11 @@ function _guiChoices(spec){
   return '<div class="gui-choices">'+prompt+'<div class="gui-choices-row">'+chips+'</div></div>';
 }
 
-function renderChartSVG(spec){
-  const type=(spec.type||'bar').toLowerCase();
-  /* Pie, donut, area, horizontal bar and scatter (Dec 8: "graph productions")
-     are drawn by pieces.js, fetched when one appears; here they are a list. */
-  if(/^(pie|donut|area|hbar|scatter)$/.test(type)) return _guiLazy('chart', spec);
-  const all=Array.isArray(spec.data)?spec.data:[];
-  /* A point whose value is not a number produces NaN coordinates, and an SVG
-     element with NaN geometry simply does not draw. The chart then showed four
-     of five bars with nothing to say one was missing - a picture of the data
-     that is quietly wrong, which is worse than refusing to draw it.
-
-     Non-numeric points are dropped ON PURPOSE and counted, and the count is
-     shown under the chart. */
-  /* Not `isFinite(+v)`: `+null`, `+''` and `+false` are all 0, so a MISSING
-     value was drawn as a real zero - a gap in the data shown as a measurement,
-     which is the same lie this is meant to stop, pointing the other way. Only
-     an actual number, or a string that is one, counts. */
-  const _num = (v) => {
-    if(v === null || v === undefined || v === '' || typeof v === 'boolean') return null;
-    const n = +v;
-    return isFinite(n) ? n : null;
-  };
-  const data=all.filter(d => d && _num(d.value) !== null);
-  const dropped=all.length-data.length;
-  if(!data.length) return '';
-  const title=spec.title?'<div class="cht-title">'+escH(spec.title)+'</div>':'';
-  const W=560, H=300, padL=46, padR=16, padT=16, padB=46;
-  const vals=data.map(d=>+d.value);
-  const max=Math.max(...vals, 0), min=Math.min(...vals, 0);
-  const range=(max-min)||1;
-  const iw=W-padL-padR, ih=H-padT-padB;
-  const colors=['#5784da','#5784da','#5bb37f','#cfa851','#e06464','#5784da','#ff7eb6'];
-  const x0=padL, y0=H-padB;
-  let svg='<svg viewBox="0 0 '+W+' '+H+'" class="cht-svg" xmlns="http://www.w3.org/2000/svg">';
-  // gridlines + y labels
-  for(let i=0;i<=4;i++){
-    const yy=padT+ih*(i/4);
-    const v=(max-(range*(i/4))).toFixed(range<10?1:0);
-    svg+='<line x1="'+padL+'" y1="'+yy+'" x2="'+(W-padR)+'" y2="'+yy+'" stroke="rgba(255,255,255,.07)"/>';
-    svg+='<text x="'+(padL-8)+'" y="'+(yy+4)+'" text-anchor="end" class="cht-ax">'+v+'</text>';
-  }
-  if(type==='line'){
-    const step=data.length>1?iw/(data.length-1):0;
-    let pts=data.map((d,i)=>{ const x=x0+step*i; const y=padT+ih*(1-((+d.value-min)/range)); return [x,y]; });
-    let path=pts.map((pt,i)=>(i?'L':'M')+pt[0]+' '+pt[1]).join(' ');
-    svg+='<path d="'+path+'" fill="none" stroke="#5784da" stroke-width="2.5"/>';
-    pts.forEach((pt,i)=>{ svg+='<circle cx="'+pt[0]+'" cy="'+pt[1]+'" r="3.5" fill="#5784da"/>';
-      svg+='<text x="'+pt[0]+'" y="'+(y0+18)+'" text-anchor="middle" class="cht-ax">'+escH((data[i].label||'')+'')+'</text>'; });
-  } else {
-    const n=data.length, gap=10, bw=(iw/n)-gap;
-    data.forEach((d,i)=>{
-      const h=ih*((+d.value-min)/range);
-      const x=x0+i*(iw/n)+gap/2;
-      const y=y0-h;
-      const col=colors[i%colors.length];
-      svg+='<rect x="'+x+'" y="'+y+'" width="'+Math.max(bw,2)+'" height="'+Math.max(h,0)+'" rx="4" fill="'+col+'"><title>'+escH((d.label||'')+': '+d.value)+'</title></rect>';
-      svg+='<text x="'+(x+bw/2)+'" y="'+(y0+18)+'" text-anchor="middle" class="cht-ax">'+escH((d.label||'')+'')+'</text>';
-      svg+='<text x="'+(x+bw/2)+'" y="'+(y-6)+'" text-anchor="middle" class="cht-val">'+escH(d.value+'')+'</text>';
-    });
-  }
-  svg+='</svg>';
-  const note=dropped?'<div class="cht-src">'+dropped+' point'+(dropped===1?'':'s')+
-    ' could not be read as a number and '+(dropped===1?'is':'are')+' not shown.</div>':'';
-  /* A table of the numbers and a download, added by pieces.js (Dec 8). */
-  let tools=''; try{ tools=JSON.stringify({ type, title: spec.title, source: spec.source, data }); }catch(e){}
-  return '<div class="cht'+(tools?' gui-lazy" data-kind="charttools" data-spec="'+escH(tools):'')+'">'+title+svg+note+(spec.source?'<div class="cht-src">Source: '+escH(spec.source)+'</div>':'')+'</div>';
-}
+/* EVERY CHART IS DRAWN BY pieces.js (Build 23 audit B23-10 to B23-14): bars
+   from zero, missing values as gaps, text at a readable size, a description,
+   a table, a CSV and keyboard reading. Here it is its numbers as a list,
+   which is what it reads as if pieces.js cannot be fetched. */
+function renderChartSVG(spec){ return _guiLazy('chart', spec); }
 
 /* ============================================================
    INLINE ARTIFACTS (#3)

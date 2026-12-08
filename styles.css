@@ -597,8 +597,6 @@ html,body{height:100%;overflow:hidden}
 .cht{margin:14px 0;padding:16px;background:var(--glass);border:1px solid var(--glass-bd);border-radius:var(--r-lg)}
 .cht-title{font-size:var(--t-md);font-weight:600;color:var(--tx);margin-bottom:10px}
 .cht-svg{width:100%;height:auto;display:block}
-.cht-ax{fill:var(--mu);font-size:var(--t-2xs);font-family:var(--fn)}
-.cht-val{fill:var(--tx);font-size:var(--t-2xs);font-weight:600;font-family:var(--fn)}
 .cht-src{font-size:var(--t-xs);color:var(--dim);margin-top:8px;font-style:italic}
 
 /* === LAYER 18 - fix sidebar collapse (override !important widths) === */
@@ -3326,8 +3324,6 @@ h2.st,
 /* Numbers that should align in columns/stats use tabular figures */
 .gui-stat-val,
 .plnprice,
-.cht-val,
-.cht-ax,
 .gui-cmp-c,
 .cmdk-esc{font-variant-numeric:tabular-nums}
 /* Inline code: slightly tighter, better weight */

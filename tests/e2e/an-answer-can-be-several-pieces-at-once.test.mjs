@@ -139,7 +139,9 @@ section('With interactive answers off, a view is the block it is - a chart is st
     try {
       const v = md('```view\n{"parts":[{"kind":"stats","items":[{"value":"1","label":"x"}]}]}\n```');
       const c = md('```chart\n{"type":"bar","title":"T","data":[{"label":"A","value":1}]}\n```');
-      return { view: /gui-view/.test(v), chart: /<svg/.test(c) };
+      /* A chart is drawn by pieces.js from its checked data (B23-10..14): here
+         it is the piece waiting to be drawn, never the block as code. */
+      return { view: /gui-view/.test(v), chart: /class="gui-lazy" data-kind="chart"/.test(c) && !/<pre/.test(c) };
     } finally { saveStr('amv_cap_suggestions', was == null ? '' : was); }
   });
   ok(!r.view && r.chart, 'the view is not drawn, the chart is', r);
