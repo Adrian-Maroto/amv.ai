@@ -329,9 +329,12 @@ function openAuth(mode){
   const r=document.getElementById('ovr'); if(!r) return;
   const isL=(mode==='login');
   r.innerHTML=
-    '<div class="ov" id="auth-bg"><div class="ob">'+
-      '<button class="oc" id="auth-x">&#215;</button>'+
-      '<h2>'+(isL?'Welcome back':'Create your account')+'</h2>'+
+    /* A named dialog whose labels belong to their fields (Build 23 audit
+       B23-15): pressing "Email" puts the cursor in the email box, and a screen
+       reader reads each field by its label rather than by its placeholder. */
+    '<div class="ov" id="auth-bg"><div class="ob" role="dialog" aria-modal="true" aria-labelledby="auth-t">'+
+      '<button class="oc" id="auth-x" aria-label="'+escH(T('Close'))+'">&#215;</button>'+
+      '<h2 id="auth-t">'+(isL?'Welcome back':'Create your account')+'</h2>'+
       '<p class="ob-sub">'+(isL?'Sign in to your AMV.AI account.':'Free forever. No credit card required.')+'</p>'+
       '<div id="auth-err" class="ae"></div>'+
       '<div class="af">'+
@@ -342,14 +345,14 @@ function openAuth(mode){
         /* A passkey: offered where the browser can make one sign in. */
         (isL && window.PublicKeyCredential ? '<button class="gbtn" id="pk-btn" type="button">'+escH(T('Sign in with a passkey'))+'</button>' : '')+
         '<div class="ord"><span>or</span></div>'+
-        (!isL?'<div><label class="lbl">Full Name</label><input type="text" id="a-name" placeholder="Alex Johnson" autocomplete="name"></div>':'')+
-        '<div><label class="lbl">Email</label><input type="email" id="a-email" placeholder="you@example.com" autocomplete="username"></div>'+
+        (!isL?'<div><label class="lbl" for="a-name">Full Name</label><input type="text" id="a-name" placeholder="Alex Johnson" autocomplete="name"></div>':'')+
+        '<div><label class="lbl" for="a-email">Email</label><input type="email" id="a-email" placeholder="you@example.com" autocomplete="username"></div>'+
         /* PASSKEY FIRST (owner decision #43): where the browser can make one,
            sign-up's main button makes a passkey; a password is the other way,
            one tap away, and asks for 15 characters. */
         (!isL && window.PublicKeyCredential ? '<button class="btn bp" id="pk-signup" type="button" style="width:100%;padding:11px;font-size:var(--t-md)">'+escH(T('Create account with a passkey'))+'</button>'+
           '<div class="asw" style="margin:6px 0 2px"><button id="a-use-pw" type="button">'+escH(T('Use a password instead'))+'</button></div>' : '')+
-        '<div id="a-pw-wrap"'+(!isL && window.PublicKeyCredential ? ' hidden' : '')+'><label class="lbl">Password</label><div class="pw-field"><input type="password" id="a-pass" placeholder="'+escH(isL?T('Your password'):T('At least 15 characters'))+'" autocomplete="'+(isL?'current-password':'new-password')+'">'+_pwEyeHTML('a-pass')+'</div></div>'+
+        '<div id="a-pw-wrap"'+(!isL && window.PublicKeyCredential ? ' hidden' : '')+'><label class="lbl" for="a-pass">Password</label><div class="pw-field"><input type="password" id="a-pass" placeholder="'+escH(isL?T('Your password'):T('At least 15 characters'))+'" autocomplete="'+(isL?'current-password':'new-password')+'">'+_pwEyeHTML('a-pass')+'</div></div>'+
         // Honeypot: hidden from humans, bots fill it → server rejects. Not display:none
         // (some bots skip those); off-screen + aria-hidden + tab-skipped instead.
         '<div aria-hidden="true" style="position:absolute;left:-9999px;top:-9999px;height:0;overflow:hidden"><label>Company<input type="text" id="a-company" name="company" tabindex="-1" autocomplete="off"></label></div>'+

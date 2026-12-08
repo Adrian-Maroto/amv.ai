@@ -18648,3 +18648,9 @@ button.dna-pal-card[aria-pressed="true"]{border-color:var(--accent)!important;bo
 .rw-menu .ctxi{width:100%;border:0;background:none;font:inherit;text-align:left}
 .rw-menu .inp-model-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
 .rw-h{padding:6px 14px 4px;font-size:var(--t-xs);color:var(--dim)}
+
+/* LAYER A468 - dialogs on AMV's own neutral surface (Build 23 audit B23-15).
+   An older layer painted every dialog a warm brown gradient in dark mode -
+   sign-in first among them - the one brown surface in a product whose
+   screens (chat, Crew, Handoff) sit on the neutral --s1. Light is unchanged. */
+body:not(.light) .ob{background:var(--s1)!important}
