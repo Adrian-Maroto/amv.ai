@@ -2479,6 +2479,36 @@ function _retryWithOpen(anchor){
   try{ _menuKeys(menu, anchor, '[data-rw]'); }catch(e){}
   try{ menu.querySelector('[data-rw]').focus(); }catch(e){}
 }
+/* REWRITE THE LATEST ANSWER (Dec 8; the leading assistants offer shorter,
+   longer, simpler, more formal and more casual). Sent as an ordinary message
+   the person can see - never a hidden instruction - so the chat says what was
+   asked, the earlier answer stays, and a draft in the box is left alone. */
+const _RW_ASKS = [
+  ['Shorter', 'Make that shorter.'],
+  ['Longer', 'Make that longer, with more detail.'],
+  ['Simpler', 'Say that more simply.'],
+  ['More formal', 'Make that more formal.'],
+  ['More casual', 'Make that more casual.'],
+];
+function _rewriteOpen(anchor){
+  document.querySelectorAll('.rw-menu').forEach(m => m.remove());
+  if(_busyHere()) return;
+  const menu = document.createElement('div');
+  menu.className = 'ctxm rw-menu'; menu.setAttribute('role', 'menu');
+  menu.innerHTML = '<div class="rw-h">' + escH(T('Rewrite')) + '</div>' + _RW_ASKS.map((a, i) => '<button type="button" class="ctxi" role="menuitem" data-rwa="' + i + '">' + escH(T(a[0])) + '</button>').join('');
+  document.body.appendChild(menu);
+  const r = (anchor || document.body).getBoundingClientRect();
+  menu.style.left = Math.max(8, Math.min(r.left, innerWidth - menu.offsetWidth - 8)) + 'px';
+  menu.style.top = Math.max(8, Math.min(r.bottom + 4, innerHeight - menu.offsetHeight - 8)) + 'px';
+  menu.querySelectorAll('[data-rwa]').forEach(b => b.addEventListener('click', () => {
+    menu.remove();
+    sendMsg({ _text: T(_RW_ASKS[+b.dataset.rwa][1]), _noAtt: true });
+  }));
+  const close = (e) => { if(!menu.contains(e.target)){ menu.remove(); document.removeEventListener('click', close); } };
+  setTimeout(() => document.addEventListener('click', close), 50);
+  try{ _menuKeys(menu, anchor, '[data-rwa]'); }catch(e){}
+  try{ menu.querySelector('[data-rwa]').focus(); }catch(e){}
+}
 function retryLastAI(){
   const msgs=getMsgs();
   while(msgs.length && msgs[msgs.length-1].r==='a') msgs.pop();
@@ -3003,6 +3033,7 @@ function bindChatEvents() {
     else if(action==='export') _exportOpen(idx, anchor);
     else if(action==='retry-ai') retryLastAI();
     else if(action==='retry-with') _retryWithOpen(anchor);
+    else if(action==='rewrite') _rewriteOpen(anchor);
     else if(action==='continue-ai') continueLastAI();
     else if(action==='engine-capable') _answerWithCapable();
     else if(action==='speak') speakMessage(idx);
@@ -3901,6 +3932,7 @@ function renderChatMsgs() {
             /* Redo the latest answer with another engine (Dec 8; the leading
                assistants' retry menu offers the other models). */
             (i===msgs.length-1 && !m.streaming && !_projectEngine() ? '<button class="mact-mi" role="menuitem" data-action="retry-with" data-idx="'+i+'" aria-haspopup="menu"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.64-6.36M21 3v5h-5"/></svg>'+escH(T('Try again with…'))+'</button>' : '')+
+            (i===msgs.length-1 && !m.streaming ? '<button class="mact-mi" role="menuitem" data-action="rewrite" data-idx="'+i+'" aria-haspopup="menu"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>'+escH(T('Rewrite…'))+'</button>' : '')+
             '<button class="mact-mi" role="menuitem" data-action="export" data-idx="'+i+'" aria-haspopup="menu"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span>'+escH(T('Download as Word, Excel or PowerPoint'))+'</span></button>'+
             '<button class="mact-mi" role="menuitem" data-action="branch" data-idx="'+i+'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 7v10M18 10c0 4-6 3-12 7"/></svg><span>'+escH(T('Branch from here'))+'</span></button>'+
             '<button class="mact-mi mact-react" role="menuitem" data-action="react" data-idx="'+i+'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg><span>'+escH(T('React'))+'</span></button>'+

@@ -451,7 +451,7 @@ The owner's request (Dec 8): "graph productions, practice tests, flash cards ...
 - **Search match only, not checked** - a word search of the code matched something. That is NOT evidence the feature works, or exists in the form described; each needs a look before it is counted.
 - **To build** / **To check** - as in Part 1.
 
-Counts: Search match only, not checked 250, Built Dec 8 38, To build 11, To check 1 (total 300).
+Counts: Search match only, not checked 247, Built Dec 8 42, To build 10, To check 1 (total 300).
 
 ## Study and learning
 
@@ -539,8 +539,8 @@ Counts: Search match only, not checked 250, Built Dec 8 38, To build 11, To chec
 | 370 | Report with a table of contents | To build |  |
 | 371 | Side panel for a long document (canvas) | Search match only, not checked |  |
 | 372 | Suggested edits you accept or reject | Search match only, not checked |  |
-| 373 | Change tone (formal, casual) | Search match only, not checked |  |
-| 374 | Make it shorter / longer | Search match only, not checked |  |
+| 373 | Change tone (formal, casual) | Built Dec 8 | rewrite-an-answer |
+| 374 | Make it shorter / longer | Built Dec 8 | rewrite-an-answer |
 | 375 | Reading level adjust | To build |  |
 | 376 | Translate a document | Search match only, not checked |  |
 | 377 | Proofread / grammar fix | Search match only, not checked |  |
@@ -602,10 +602,10 @@ Counts: Search match only, not checked 250, Built Dec 8 38, To build 11, To chec
 
 | # | Detail | AMV | Where / why |
 |---|---|---|---|
-| 421 | Rewrite | Search match only, not checked |  |
+| 421 | Rewrite | Built Dec 8 | rewrite-an-answer |
 | 422 | Shorten | Search match only, not checked |  |
 | 423 | Expand | Search match only, not checked |  |
-| 424 | Make it more formal | To build |  |
+| 424 | Make it more formal | Built Dec 8 | rewrite-an-answer |
 | 425 | Make it friendlier | Search match only, not checked |  |
 | 426 | Add emoji | Search match only, not checked |  |
 | 427 | Turn bullets into prose | Search match only, not checked |  |
