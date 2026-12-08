@@ -73,6 +73,16 @@ const SELLABLE_PLANS = new Set(['pro', 'family', 'elite', 'ultra', 'team']);
 const PLAN_PRICE_ENV = { pro: 'STRIPE_PRICE_PRO', elite: 'STRIPE_PRICE_ELITE',
                          ultra: 'STRIPE_PRICE_ULTRA', team: 'STRIPE_PRICE_TEAM_SEAT',
                          family: 'STRIPE_PRICE_FAMILY' };
+/* FAMILY IS CLOSED TO NEW MEMBERS (owner's decision, Build 23 audit B23-33).
+   Nobody new can buy it; an account already on Family can still renew and
+   change its card, and keeps everything it was promised, until an explicit
+   migration says otherwise. 410: the plan existed and is gone, which is not
+   the customer's mistake and not a deployment that is unfinished. */
+function _familyClosed(user, plan) {
+  if (String(plan || '').toLowerCase() !== 'family' || (user && user.plan === 'family')) return null;
+  return json({ error: 'The Family plan is no longer open to new members. Families already on it keep it. Nothing has been charged.',
+                code: 'plan_retired' }, 410);
+}
 function _planUnsellable(plan, cycle) {
   const p = String(plan || '').toLowerCase();
   /* Yearly is optional and monthly is not, so a missing yearly price is its own

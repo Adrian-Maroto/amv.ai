@@ -4,14 +4,11 @@
    Every sentence about paying for somebody else is the server's answer, not
    the page's guess - the pane once told every family member "they pay for
    your AMV" while nothing in billing did. Held:
-     · Plans lists Family at $30; where its price is not set it says "coming
-       soon" and pressing it says so instead of opening a refused checkout;
-       where it is set, pressing it opens Family's checkout page;
-     · that page describes it from the server's numbers: six people, Pro for
-       everyone, one shared allowance of twice Pro's, the five-hour window per
-       person;
+     · Family is closed to new members (owner, Build 23 audit B23-33): Plans,
+       Settings and the palette offer it to nobody new; an account already on
+       it sees it as its current plan and keeps its section;
      · a payer on Family is told the plan covers everyone; a parent without it
-       is told plainly it does not, and offered the plan;
+       is told plainly it does not, and is not offered a closed plan;
      · a member is told "their Family plan pays for your AMV" only when the
        server says it covers them;
      · an invitation promises cover only when the inviter has the plan. */
@@ -23,27 +20,32 @@ const { page, errors } = app;
 await page.waitForTimeout(400);
 await page.evaluate(() => document.querySelectorAll('.cc-banner').forEach(b => b.remove()));
 
-section('Plans: Family at $30, not sold where its price is not set');
-await page.evaluate(() => { _FAMILY_OPEN = false; setTab('plans'); });
-await page.waitForSelector('#pl2-family');
-const r1 = await page.evaluate(() => (document.getElementById('pl2-family').innerText || '').replace(/\s+/g, ' '));
-ok(/Family/.test(r1) && /\$30/.test(r1) && /Coming soon/.test(r1), 'Family, $30, coming soon', r1);
-await page.click('#pl2-family');
-await page.waitForTimeout(300);
-const t1 = await page.evaluate(() => ({ tab: S.tab, toast: [...document.querySelectorAll('.toast')].map(t => t.textContent).join(' | ') }));
-ok(t1.tab === 'plans' && /not open for purchase yet/.test(t1.toast), 'pressing it says so, and opens no checkout', t1);
-
-section('Where it is sold: its own checkout page, from the server’s numbers');
-await page.evaluate(() => { _FAMILY_OPEN = true; setTab('chat'); setTab('plans'); });
-await page.waitForSelector('#pl2-family');
-ok(/six people/.test(await page.evaluate(() => document.getElementById('pl2-family').innerText)), 'the row describes it');
-await page.click('#pl2-family');
-await page.waitForTimeout(600);
-const up = await page.evaluate(() => ({ tab: S.tab, text: (document.getElementById('vc').innerText || '').replace(/\s+/g, ' ') }));
-ok(up.tab === 'upgrade' && /Family/.test(up.text) && /\$\s*30/.test(up.text), 'pressing it opens Family’s checkout page', up.tab);
-ok(/up to five people/i.test(up.text) && /Everything in Pro/.test(up.text) && /twice Pro/.test(up.text), 'six people, Pro for each, twice Pro’s shared allowance', up.text.slice(0, 300));
-const per = await page.evaluate(() => _msg5hLabel('family') === _msg5hLabel('pro'));
-ok(per, 'the five-hour window shown is Pro’s, per person');
+section('Family is closed to new members (owner, Build 23 audit B23-33)');
+{
+  const fresh = await page.evaluate(async () => {
+    saveStr('amv_plan', 'pro'); setTab('chat'); setTab('plans');
+    await new Promise(r => setTimeout(r, 400));
+    const row = !!document.getElementById('pl2-family');
+    S.settingsPane = 'account'; setTab('settings'); await new Promise(r => setTimeout(r, 400));
+    const nav = !!document.querySelector('.sn-btn[data-sp="family"]');
+    const pal = _paletteCommands().some(i => i && i.id === 'set-family');
+    return { row, nav, pal };
+  });
+  ok(!fresh.row, 'an account not on Family is not offered it on Plans', fresh);
+  ok(!fresh.nav && !fresh.pal, 'nor shown a Family section in Settings or the command palette', fresh);
+  const member = await page.evaluate(async () => {
+    saveStr('amv_plan', 'family'); setTab('chat'); setTab('plans');
+    await new Promise(r => setTimeout(r, 400));
+    const row = document.getElementById('pl2-family');
+    S.settingsPane = 'account'; setTab('settings'); await new Promise(r => setTimeout(r, 400));
+    const out = { row: row && row.innerText.replace(/\s+/g, ' '), disabled: row && row.disabled, inFamily: _inFamily(), nav: !!document.querySelector('.sn-btn[data-sp="family"]') };
+    saveStr('amv_plan', 'pro');
+    return out;
+  });
+  ok(member.row && /Family/.test(member.row) && /Your current plan/.test(member.row) && member.disabled && member.inFamily && member.nav, 'an account already on Family still sees it as its current plan, and keeps its Family section', member);
+  const per = await page.evaluate(() => _msg5hLabel('family') === _msg5hLabel('pro'));
+  ok(per, 'its five-hour window is still Pro’s, per person');
+}
 
 section('The Family pane says what the server says');
 const pane = async (state, pending) => page.evaluate(async ([st, pend]) => {
@@ -57,7 +59,7 @@ const pane = async (state, pending) => page.evaluate(async ([st, pend]) => {
 const payer = await pane({ ok: true, payer: true, parentOf: { id: 'f', members: [{ email: 'kid@example.com', role: 'child', limits: {} }], max: 5, covered: true }, childOf: null });
 ok(/Your Family plan covers everyone here/.test(payer), 'a payer on Family: the plan covers everyone', payer.slice(0, 200));
 const parent = await pane({ ok: true, payer: false, parentOf: { id: 'f', members: [{ email: 'kid@example.com', role: 'child', limits: {} }], max: 5, covered: false }, childOf: null });
-ok(!/covers everyone/.test(parent) && /their own plan/.test(parent) && /Family plan covers up to six people for \$30/.test(parent), 'a parent without it: not covered, and offered the plan', parent.slice(0, 300));
+ok(!/covers everyone/.test(parent) && /their own plan/.test(parent) && !/Family plan covers up to six people/.test(parent), 'a parent without it: told plainly it is not covered, and not offered a plan that is closed', parent.slice(0, 300));
 const kidCovered = await pane({ ok: true, parentOf: null, childOf: { parent: 'mum@example.com', limits: { monthlyUSD: 5 }, covered: true, canSee: [], cannotSee: [] } });
 ok(/Their Family plan pays for your AMV/.test(kidCovered), 'a covered member is told the plan pays for them', kidCovered.slice(0, 200));
 const kidNot = await pane({ ok: true, parentOf: null, childOf: { parent: 'mum@example.com', limits: { monthlyUSD: 5 }, covered: false, canSee: [], cannotSee: [] } });

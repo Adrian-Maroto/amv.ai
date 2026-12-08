@@ -20,18 +20,26 @@ const openPane = pane => page.evaluate(async p => {
   }
 }, pane);
 
-section('Family is a Settings section of its own; Spending has its own tab');
-/* The six-section Settings the owner chose: Family is one of the six, and
-   Spending - what AMV may spend for you - has its own tab rather than a row
-   here, so its limits live in exactly one place. */
+section('Family is a Settings section for families; Spending has its own tab');
+/* The six-section Settings the owner chose; Spending - what AMV may spend for
+   you - has its own tab rather than a row here, so its limits live in exactly
+   one place. The Family plan is closed to new members (owner, Build 23 audit
+   B23-33), so Family is a row for an account in a family and for nobody else,
+   and it still opens by name. */
 const nav = await page.evaluate(async () => {
+  const was = loadStr('amv_plan');
+  saveStr('amv_plan', 'pro'); renderSettingsView(); await new Promise(r => setTimeout(r, 200));
+  const outside = [...document.querySelectorAll('.sn-btn')].map(b => b.dataset.sp);
+  saveStr('amv_plan', 'family'); renderSettingsView(); await new Promise(r => setTimeout(r, 200));
   const rows = [...document.querySelectorAll('.sn-btn')].map(b => b.dataset.sp);
+  saveStr('amv_plan', was || '');
   S.settingsPane = 'family'; renderSettingsView();
   await new Promise(r => setTimeout(r, 350));
   const t = document.querySelector('#set-pane .set-title');
-  return { rows, familyTitle: t ? t.textContent : null };
+  return { rows, outside, familyTitle: t ? t.textContent : null };
 });
-ok(nav.rows.includes('family'), 'Family is a row', nav.rows);
+ok(!nav.outside.includes('family'), 'Family is not offered to an account outside a family', nav.outside);
+ok(nav.rows.includes('family'), 'Family is a row for an account in a family', nav.rows);
 ok(!nav.rows.includes('spending'), 'Spending is not a row - it has its own tab', nav.rows);
 ok(nav.familyTitle === 'Family', 'and Family opens on its own screen', nav.familyTitle);
 

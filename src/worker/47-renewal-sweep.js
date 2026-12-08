@@ -275,6 +275,7 @@ async function stripeCheckout(request, env) {
 
   const body = await request.json().catch(() => ({}));
   const plan = body.plan;
+  { const closed = _familyClosed(user, plan); if (closed) return closed; }
   /* Anything that is not the word "year" is a month. A cycle arriving from a
      browser decides only WHICH configured price is used, never an amount, so
      the worst a bad value can do is sell the monthly plan. */

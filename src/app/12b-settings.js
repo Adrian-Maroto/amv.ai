@@ -66,6 +66,15 @@ const SET_MERGED_INTO = {
 };
 /* The pane that actually renders for a requested id. */
 function _setPaneFor(id){ return SET_MERGED_INTO[id] || id; }
+/* FAMILY IS FOR FAMILIES ALREADY ON IT (owner, Build 23 audit B23-33): the
+   plan is closed to new members, so its pane is listed only for an account on
+   the Family plan, in a family, or holding family links on this device -
+   they keep managing it. Opened by name it still opens. */
+function _inFamily(){
+  try{ return loadStr('amv_plan') === 'family' || !!(S.user && S.user.family) || (load('amv_links') || []).length > 0; }catch(e){ return false; }
+}
+const _userSets = () => USER_SET_SECTIONS.filter(s => s.id !== 'family' || _inFamily());
+try{ window._inFamily=_inFamily; }catch(e){}
 /* The half of a merged pane a retired id was asking for, or ''. */
 function _setSectionFor(id){ return SET_MERGED_INTO[id] ? id : ''; }
 try{ window._setPaneFor=_setPaneFor; window._setSectionFor=_setSectionFor;
@@ -455,7 +464,7 @@ try{ window.closeSettings=closeSettings; }catch(e){}
    which opens a popup list. Hidden on desktop (the full sidebar shows there). */
 function _curSetSection(){
   const admin=isAdmin()?ADMIN_SET_SECTIONS:[];
-  const all=[...USER_SET_SECTIONS,...admin].filter(s=>s.id);
+  const all=[..._userSets(),...admin].filter(s=>s.id);
   return all.find(s=>s.id===_setPaneFor(S.settingsPane)) || all[0];
 }
 function _settingsPickerBtnHTML(){
@@ -487,7 +496,7 @@ function _setPickerSync(){
 function _openSettingsPicker(){
   const r=$('ovr'); if(!r) return;
   const adminExtra=isAdmin()?[{group:'Operator'},...ADMIN_SET_SECTIONS]:[];
-  const sections=[...USER_SET_SECTIONS,...adminExtra];
+  const sections=[..._userSets(),...adminExtra];
   const rows=sections.map(s=>{
     if(s.group!==undefined) return s.group?'<div class="setpick-group">'+escH(T(s.group))+'</div>':'';
     if(s.type==='div') return '';
@@ -582,7 +591,7 @@ function renderSettingsView(){
   }
   const vc=_settingsLayer();
   const adminExtra=isAdmin()?[{group:'Operator'},...ADMIN_SET_SECTIONS]:[];
-  const visibleSections=[...USER_SET_SECTIONS,...adminExtra];
+  const visibleSections=[..._userSets(),...adminExtra];
   const q=(S._setSearch||'').toLowerCase().trim();
   const navHtml=visibleSections.map(s=>{
     if(s.group!==undefined){

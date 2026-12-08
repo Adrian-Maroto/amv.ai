@@ -107,5 +107,16 @@ section('B23-28: an extra-usage pack is one session per attempt too');
   ok(sent.length >= 2 && sent[0].key && sent[0].key === sent[1].key && d1.url === d2.url && made === 2 && d3.url !== d1.url, 'the same pack twice is one session; another pack is its own', { keys: sent.map(s => s.key), made, d1, d2, d3 });
 }
 
+section('B23-33: Family is closed to new members; a family already on it can still pay');
+{
+  env.STRIPE_PRICE_FAMILY = 'price_family'; freshLimits(); sent.length = 0;
+  USER = { email: 'buyer@x.com', plan: 'pro', customCfg: null };
+  const no = await checkout({ plan: 'family', cycle: 'month' });
+  ok(no.status === 410 && no.d.code === 'plan_retired' && /no longer open to new members/.test(no.d.error) && sent.length === 0, 'a new Family purchase is refused, with nothing sent to Stripe', { no, sent: sent.length });
+  USER = { email: 'buyer@x.com', plan: 'family', customCfg: null };
+  const yes = await checkout({ plan: 'family', cycle: 'month' });
+  ok(yes.status === 200 && sent.length === 1, 'an account already on Family can still renew it', yes);
+}
+
 if (report('checkout-speaks-stripes-contract-once-per-quote') > 0) process.exitCode = 1;
 done();
