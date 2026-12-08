@@ -4727,7 +4727,33 @@ function renderHist(){
       + '<div class="sbl hist-builds-h">'+escH(T('Recent builds'))+'</div>'
       + buildRows.map(rowHTML).join('')
     : '';
-  area.innerHTML=chatRows.map(rowHTML).join('')+builds+shelf;
+  /* GROUPED BY WHEN (owner, Dec 8: the small things the leading assistants
+     do). Their histories read Today, Yesterday, Previous 7 days, Previous 30
+     days, then by month and by year - a long flat list is where an old chat
+     gets lost. The rows are already newest first, so a heading goes wherever
+     the period changes. Not while searching or showing starred chats: those
+     answer a question, and headings would split the answer. */
+  const grouped = !search && !S.starFilter && chatRows.some(r=>r.t>0);
+  const dayLabel = (t)=>{
+    if(!t) return T('Older');
+    const now=new Date(), start=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
+    const day=864e5;
+    if(t>=start) return T('Today');
+    if(t>=start-day) return T('Yesterday');
+    if(t>=start-7*day) return T('Previous 7 days');
+    if(t>=start-30*day) return T('Previous 30 days');
+    const d=new Date(t), loc=(typeof _lang==='function' && _lang()!=='auto') ? _lang() : undefined;
+    try{ return d.getFullYear()===now.getFullYear() ? d.toLocaleDateString(loc,{month:'long'}) : String(d.getFullYear()); }
+    catch(e){ return String(d.getFullYear()); }
+  };
+  let lastLabel='';
+  const chatsHTML = chatRows.map(r=>{
+    if(!grouped) return rowHTML(r);
+    const l=dayLabel(r.t);
+    const head = l!==lastLabel ? '<div class="sbl hist-day">'+escH(l)+'</div>' : '';
+    lastLabel=l; return head+rowHTML(r);
+  }).join('');
+  area.innerHTML=chatsHTML+builds+shelf;
   bind();
 }
 

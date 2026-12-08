@@ -18636,3 +18636,9 @@ button.dna-pal-card[aria-pressed="true"]{border-color:var(--accent)!important;bo
 @keyframes atmDraw{0%{stroke-dashoffset:100;opacity:1}45%,75%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:.25}}
 @keyframes atmDot{0%,100%{transform:scale(.7);opacity:.55}50%{transform:scale(1.15);opacity:1}}
 @media (forced-colors:active){.ai-think-mark .atm-a,.ai-think-mark .atm-bar{stroke:CanvasText}.ai-think-mark .atm-dot{fill:CanvasText}}
+
+/* LAYER A462 - recent chats grouped by when (Dec 8): a quiet label above
+   each period, the sidebar's own small-caps label style at a lighter weight,
+   with room above it so the groups read apart. */
+.hist-day{margin:var(--sp-3) 0 2px!important;padding:0 var(--sp-3)!important;min-height:0!important;font-size:var(--t-xs)!important;font-weight:500!important;color:var(--dim)!important;letter-spacing:0!important;text-transform:none!important}
+.hist-day:first-child{margin-top:0!important}
