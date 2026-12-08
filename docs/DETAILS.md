@@ -12,7 +12,7 @@ Each row is one detail a person meets in the leading assistants’ apps (web, ph
 - **Not here** - belongs to another screen (usually the payment processor’s), with the reason.
 - **Owner** - needs something only the owner can supply.
 
-Counts: In AMV (found in code) 252, Built Dec 8 18, In AMV (seen) 17, Partly 4, Owner 3, Not here 3, To build 3 (total 300).
+Counts: In AMV (found in code) 252, Built Dec 8 20, In AMV (seen) 17, Owner 3, Not here 3, Partly 3, To build 2 (total 300).
 
 Keep it current: when a row changes, change it here in the same commit.
 
@@ -90,7 +90,7 @@ Keep it current: when a row changes, change it here in the same commit.
 | 57 | Thumbs up / down feedback | In AMV (seen) | under every answer, checked by eye Dec 8 |
 | 58 | Reason picker after a thumbs down | In AMV (found in code) |  |
 | 59 | Regenerate / retry answer | In AMV (seen) | retry under every answer |
-| 60 | Switch engine on retry ('Try again with…') | Partly | an engine that stops says to pick another; no one-press "try with another" |
+| 60 | Switch engine on retry ('Try again with…') | Built Dec 8 | the same menu |
 | 61 | Read aloud | In AMV (seen) | read aloud under every answer |
 | 62 | Share a single answer | In AMV (seen) | share under every answer |
 | 63 | Edit your message and resend | In AMV (found in code) |  |
@@ -307,7 +307,7 @@ Keep it current: when a row changes, change it here in the same commit.
 | 209 | Locked models show the plan that unlocks them | In AMV (found in code) |  |
 | 210 | 'Auto' choice that picks for you | In AMV (found in code) |  |
 | 211 | Current model shown on the answer | In AMV (found in code) |  |
-| 212 | Change model for one message | To build | retry with another engine, one answer only |
+| 212 | Change model for one message | Built Dec 8 | Try again with… on the latest answer: engines the plan and team allow; try-again-with-another-engine |
 | 213 | Thinking effort / depth control | In AMV (found in code) |  |
 | 214 | Model availability notice when one is down | In AMV (found in code) |  |
 

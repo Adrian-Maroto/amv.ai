@@ -18612,8 +18612,8 @@ button.dna-pal-card[aria-pressed="true"]{border-color:var(--accent)!important;bo
 .upg2-renew{display:flex;gap:var(--sp-2);align-items:flex-start;margin:0 0 var(--sp-4);padding:var(--sp-3);border:1px solid var(--bd);border-radius:var(--r-md);font-size:var(--t-sm);color:var(--tx);line-height:1.5}
 .upg2-renew svg{flex:0 0 auto;margin-top:2px;color:var(--mu)}
 .upg2-agree{display:flex;gap:var(--sp-2);align-items:flex-start;margin:0 0 var(--sp-4);font-size:var(--t-sm);color:var(--mu);line-height:1.5;cursor:pointer}
-.upg2-agree input{flex:0 0 auto;width:18px!important;height:18px;margin:2px 0 0;padding:0!important;accent-color:var(--accent);cursor:pointer}
-.upg2-terms{margin:calc(var(--sp-2) * -1) 0 var(--sp-4) 26px;font-size:var(--t-sm)}
+.upg2-agree input{flex:0 0 auto;width:22px!important;height:22px!important;min-height:22px!important;margin:0;padding:0!important;accent-color:var(--accent);cursor:pointer}
+.upg2-terms{margin:calc(var(--sp-2) * -1) 0 var(--sp-4) 30px;font-size:var(--t-sm)}
 .upg2-cta{width:100%;min-height:44px}
 .upg2-cta[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
 .upg2 .upg-note{text-align:left}
@@ -18671,3 +18671,10 @@ button.dna-pal-card[aria-pressed="true"]{border-color:var(--accent)!important;bo
 .imgv-img{max-width:100%;max-height:100%;object-fit:contain}
 .imgv-x{position:absolute;top:max(var(--sp-4),env(safe-area-inset-top));right:var(--sp-4);width:44px;height:44px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:rgba(255,255,255,.12);color:#fff;border:0;cursor:pointer}
 .imgv-x:focus-visible{outline:2px solid #fff;outline-offset:2px}
+
+/* LAYER A467 - "Try again with" (Dec 8): the context menu's own rows, with
+   each engine's colour dot and a quiet heading. */
+.rw-menu{position:fixed;z-index:10040;min-width:200px}
+.rw-menu .ctxi{width:100%;border:0;background:none;font:inherit;text-align:left}
+.rw-menu .inp-model-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+.rw-h{padding:6px 14px 4px;font-size:var(--t-xs);color:var(--dim)}
