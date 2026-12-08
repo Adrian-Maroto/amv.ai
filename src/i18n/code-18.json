@@ -14077,5 +14077,24 @@
   "it": "Meno recenti",
   "ko": "이전",
   "ta": "பழையவை"
+ },
+ "Thought for {0}": {
+  "es": "Pensó durante {0}",
+  "zh": "思考了 {0}",
+  "hi": "{0} तक सोचा",
+  "ar": "فكّر لمدة {0}",
+  "pt": "Pensou por {0}",
+  "fr": "A réfléchi pendant {0}",
+  "de": "{0} nachgedacht",
+  "ja": "{0} 考えました",
+  "ru": "Думал {0}",
+  "id": "Berpikir selama {0}",
+  "bn": "{0} ধরে ভেবেছে",
+  "ur": "{0} تک سوچا",
+  "tr": "{0} düşündü",
+  "vi": "Đã suy nghĩ trong {0}",
+  "it": "Ha pensato per {0}",
+  "ko": "{0} 동안 생각함",
+  "ta": "{0} யோசித்தது"
  }
 }

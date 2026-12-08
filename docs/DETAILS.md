@@ -12,7 +12,7 @@ Each row is one detail a person meets in the leading assistants’ apps (web, ph
 - **Not here** - belongs to another screen (usually the payment processor’s), with the reason.
 - **Owner** - needs something only the owner can supply.
 
-Counts: In AMV (found in code) 248, In AMV (seen) 15, To check 15, Built Dec 8 10, To build 5, Partly 3, Not here 2, Owner 2 (total 300).
+Counts: In AMV (found in code) 248, In AMV (seen) 15, To check 15, Built Dec 8 11, To build 4, Partly 3, Not here 2, Owner 2 (total 300).
 
 Keep it current: when a row changes, change it here in the same commit.
 
@@ -84,7 +84,7 @@ Keep it current: when a row changes, change it here in the same commit.
 | 51 | Streaming text with a smooth caret | In AMV (found in code) |  |
 | 52 | Animated brand mark while thinking | Built Dec 8 | `_thinkMarkHTML`; amv-shows-it-is-working |
 | 53 | Thinking status that changes over time | In AMV (found in code) |  |
-| 54 | 'Thought for 12s' summary you can expand | To build |  |
+| 54 | 'Thought for 12s' summary you can expand | Built Dec 8 | over an answer that took 5s or more, timed question to end; a-considered-answer-says-how-long-it-took |
 | 55 | Collapsible reasoning panel | In AMV (found in code) |  |
 | 56 | Copy answer button | In AMV (seen) | under every answer |
 | 57 | Thumbs up / down feedback | In AMV (seen) | under every answer, checked by eye Dec 8 |

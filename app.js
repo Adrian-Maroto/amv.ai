@@ -10353,6 +10353,7 @@ async function _callAITurn(msgs, _opts) {
   const sysPrompt=(MODEL_SYSTEMS[_routeKey]||SYS)+_agenticSys+_profileContext()+_chatToneContext(_turnConv)+_projCtx+_studyContext(_turnConv)+_skillsContext()+_pluginContext()+_localeContext()+_handoffContext('chat')+_langInstruction()+(_mems&&_mems.length?' Memory about you: '+_mems.join('; '):'')+_integrationStatusPrompt()+(_dnaShouldApply(msgs)?('\n\n'+dnaPromptBlock()+'\nApply this DESIGN DNA to any website, app, UI, HTML, or visual output you produce.'):'');
 
   // Add streaming placeholder message
+  const _turnT0 = Date.now();
   _streamBubbleReset();
   /* RESUMING A PAUSED ANSWER (Build 21 audit AMV21-117). The answer the
      engine paused carries its own blocks - its searches, what they found and
@@ -11156,6 +11157,10 @@ async function _callAITurn(msgs, _opts) {
         if(_asked) _base._asked=_asked;
       }
     }
+    /* How long it took, for the "Thought for 12s" line the leading assistants
+       show over a considered answer (Dec 8). Only for a whole answer, timed
+       from the moment it was asked to the moment it ended. */
+    if(!_stalled) _base._took = Date.now() - _turnT0;
     if(_webBudget.why) _base._noWeb=_webBudget.why;
     if(_recovered) _base._recovered=true;   // complete, just not delivered live
     if(_more) _base._more=_more;
@@ -12380,6 +12385,15 @@ let _streamActivity='';
    the accent colour, so it reads as AMV and follows a chosen accent.
    Decorative: the status text beside it says what is happening, so it is
    hidden from screen readers; still under reduced motion. */
+/* "THOUGHT FOR 12s" (Dec 8). Over an answer that took a while - five seconds
+   or more, from the question to the end - the time it took, as the leading
+   assistants show over a considered answer. Not over quick ones, where it
+   would be noise on every line, and never on one still being written. */
+function _tookHTML(m, isU){
+  if(isU || !m || m.streaming || !(m._took >= 5000)) return '';
+  const s = Math.round(m._took / 1000), t = s < 60 ? s + 's' : Math.floor(s / 60) + 'm ' + (s % 60) + 's';
+  return '<span class="msg-took">' + escH(T('Thought for {0}').replace('{0}', t)) + '</span>';
+}
 function _thinkMarkHTML(){
   return '<svg class="ai-think-mark" viewBox="0 0 40 40" width="18" height="18" aria-hidden="true" focusable="false">'
     + '<path class="atm-a" d="M9 32 L20 10 L31 32" pathLength="100"/>'
@@ -12700,7 +12714,7 @@ function renderChatMsgs() {
           '</div></span>'+
       '</div>'+
       _reactionsHTML(m,i));    return '<div class="mr '+(isU?'u':'')+(_quiet?' mq':'')+'"><div class="mav '+(isU?'u':'ai')+'">'+(isU?ini:'A')+'</div>'+
-      '<div class="mwrap">'+(mdlLabel?mdlLabel:'')+(!isU&&m._noWeb?'<p class="msg-noweb">'+escH(m._noWeb)+'</p>':'')+
+      '<div class="mwrap">'+(mdlLabel?mdlLabel:'')+_tookHTML(m, isU)+(!isU&&m._noWeb?'<p class="msg-noweb">'+escH(m._noWeb)+'</p>':'')+
       '<div class="mb '+(isU?'u':'ai')+(m.streaming&&typeof m.c==='string'&&m.c.length?' mb-streaming':'')+'">'+content+'</div>'+actions+'</div></div>';
   }).join('')+
   (_busyHere()?'<div class="mr"><div class="mav ai">A</div><div class="mwrap"><div class="mb ai"><div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div></div></div>':'')+

@@ -18642,3 +18642,7 @@ button.dna-pal-card[aria-pressed="true"]{border-color:var(--accent)!important;bo
    with room above it so the groups read apart. */
 .hist-day{margin:var(--sp-3) 0 2px!important;padding:0 var(--sp-3)!important;min-height:0!important;font-size:var(--t-xs)!important;font-weight:500!important;color:var(--dim)!important;letter-spacing:0!important;text-transform:none!important}
 .hist-day:first-child{margin-top:0!important}
+
+/* LAYER A463 - "Thought for 12s" over an answer that took a while (Dec 8):
+   the engine label's small muted type, on its own line above the answer. */
+.msg-took{display:block;margin:0 0 var(--sp-1);font-size:var(--t-xs);color:var(--mu)}
