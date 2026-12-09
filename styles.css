@@ -18814,3 +18814,26 @@ body:not(.light) .ob{background:var(--s1)!important}
   #cm>.mr.u{margin-bottom:16px!important}
   #cm>.mr:not(.u){margin-bottom:26px!important}
 }
+
+/* LAYER A481 - the blocks in an answer, as the references show them (owner,
+   Dec 9): a key figure large and plain with a quiet line under it; points in
+   two clean columns at reading size; steps at reading size. And they span
+   the whole measure: the answer box had shrunk to its longest line, so a
+   block under short paragraphs got two thirds of it. The two line breaks the
+   blank lines around a block became are not drawn - they only added a gap. */
+#cm .mr:not(.u) .mwrap,#cm .mr:not(.u) .mb{width:100%}
+#cm .mr:not(.u) .mb>div+br,#cm .mr:not(.u) .mb>div+br+br{display:none}
+#cm .mr:not(.u) .mb>:is(.gui-stats,.gui-cards,.gui-steps){margin:1.4em 0!important}
+#cm .gui-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:var(--sp-4) var(--sp-6)}
+#cm .gui-stat{background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
+#cm .gui-stat-val{font-family:var(--fn)!important;font-size:2.25em!important;font-weight:650!important;letter-spacing:-.02em;line-height:1.15!important;color:var(--tx)!important}
+#cm .gui-stat-label{margin-top:6px!important;font-size:.9em!important;line-height:1.5;color:var(--mu)!important}
+#cm .gui-cards-title,#cm .gui-steps-title{font-size:1.07em!important;font-weight:620!important;color:var(--tx)!important;margin-bottom:.8em!important}
+#cm .gui-cards-grid:not(:has(.gui-card-badge,.gui-card-f,.gui-card-a,.gui-card-s)){grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:var(--sp-5) var(--sp-7)!important}
+@media (max-width:560px){#cm .gui-cards-grid:not(:has(.gui-card-badge,.gui-card-f,.gui-card-a,.gui-card-s)){grid-template-columns:minmax(0,1fr)!important}}
+#cm .gui-cards-grid:not(:has(.gui-card-badge,.gui-card-f,.gui-card-a,.gui-card-s)) .gui-card{background:none!important;border:0!important;box-shadow:none!important;padding:0!important}
+#cm .gui-cards-grid:not(:has(.gui-card-badge,.gui-card-f,.gui-card-a,.gui-card-s)) .gui-card-t{font-size:1.15em!important;font-weight:620!important;line-height:1.35!important;margin-bottom:2px}
+#cm .mr .mb .gui-cards-grid:not(:has(.gui-card-badge,.gui-card-f,.gui-card-a,.gui-card-s)) .gui-card-b{font-size:1em!important;line-height:1.6!important;color:var(--tx)!important;opacity:.9;margin:0!important}
+#cm .gui-step{padding:.35em 0!important}
+#cm .gui-step-title{font-size:1.05em!important;font-weight:620!important}
+#cm .gui-step-detail{font-size:1em!important;line-height:1.6!important;color:var(--tx)!important;opacity:.85;margin-top:3px!important}

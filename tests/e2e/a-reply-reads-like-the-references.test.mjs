@@ -7,7 +7,12 @@
    apart (was 13px); a rule with about 2.2em either side (was 20px); a 768px
    measure with the box below it exactly as wide; and a reply about 45px below
    its question (was 113px), your own message's buttons floating into that
-   space on hover instead of holding it open. */
+   space on hover instead of holding it open.
+
+   The blocks inside an answer follow the same reference: a headline figure is
+   a large plain number over a muted caption, not a tinted tile; plain points
+   are two clean columns of heading and sentence, not four boxes; numbered
+   steps read at body size; and all of them take the full measure. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 
@@ -65,6 +70,29 @@ const eb = await page.locator('#cm .mr.u [data-action="edit"]').boundingBox();
 await page.mouse.move(eb.x + eb.width / 2, eb.y + eb.height / 2, { steps: 6 }); await page.waitForTimeout(250);
 await page.mouse.click(eb.x + eb.width / 2, eb.y + eb.height / 2); await page.waitForTimeout(300);
 ok(await page.evaluate(() => /Edit your message/.test((document.getElementById('ovr') || {}).textContent || '')), 'your message’s buttons still appear on hover and can be pressed', true);
+
+section('The blocks in an answer read as part of it');
+const BLOCKS = 'Lead.\n\n```stats\n' + JSON.stringify({ items: [{ value: '$4.4 trillion', label: 'Upper-end estimate, McKinsey 2023.' }] }) + '\n```\n\n```cards\n' + JSON.stringify({ title: 'Where it lands', items: [{ title: 'Education', body: 'Personalized learning.' }, { title: 'Healthcare', body: 'Earlier diagnoses.' }, { title: 'Finance', body: 'Better risk work.' }, { title: 'Creativity', body: 'New possibilities.' }] }) + '\n```\n\n```steps\n' + JSON.stringify({ title: 'The cycle', steps: [{ title: 'First', detail: 'One.' }, { title: 'Second', detail: 'Two.' }] }) + '\n```';
+await page.keyboard.press('Escape');
+const blocks = async () => page.evaluate(async (md) => {
+  const c = newConvObj('B'); c.msgs = [{ r: 'u', c: 'future of AI' }, { r: 'a', c: md, model: S.model }]; S.convs.unshift(c); S.cur = c.id; setTab('chat'); renderChatMsgs(); await new Promise(r => setTimeout(r, 400));
+  const q = (s) => document.querySelector('#cm .mr:not(.u) ' + s), cs = (e) => getComputedStyle(e);
+  const mb = q('.mb').getBoundingClientRect(), stat = q('.gui-stat'), val = q('.gui-stat-val'), grid = q('.gui-cards-grid'), card = q('.gui-card'), body = q('.gui-card-b');
+  const cards = [...grid.children].map(e => e.getBoundingClientRect());
+  return { mbW: Math.round(mb.width), statsW: Math.round(q('.gui-stats').getBoundingClientRect().width), statBg: cs(stat).backgroundColor, statBorder: cs(stat).borderTopWidth,
+    valFs: parseFloat(cs(val).fontSize), valFf: cs(val).fontFamily, cols: cs(grid).gridTemplateColumns.split(' ').length, cardBg: cs(card).backgroundColor, cardBorder: cs(card).borderTopWidth,
+    bodyMb: parseFloat(cs(body).marginBottom), rowGap: Math.round(cards[2].top - cards[0].bottom), brAfter: [...q('.mb').children].filter(e => e.tagName === 'BR' && e.offsetHeight > 0).length };
+}, BLOCKS);
+let k = await blocks();
+ok(k.mbW === 768 && k.statsW === 768, 'the answer and its figures take the full measure, not a shrunk-to-fit box', [k.mbW, k.statsW]);
+ok(/rgba\(0, 0, 0, 0\)|transparent/.test(k.statBg) && k.statBorder === '0px', 'a figure is plain type, not a tile', [k.statBg, k.statBorder]);
+ok(k.valFs >= 34 && /^Inter/.test(k.valFf), 'its number is large, in the body’s face', [k.valFs, k.valFf.slice(0, 12)]);
+ok(k.cols === 2 && /rgba\(0, 0, 0, 0\)|transparent/.test(k.cardBg) && k.cardBorder === '0px', 'plain points sit in two clean columns, without boxes', [k.cols, k.cardBg, k.cardBorder]);
+ok(k.bodyMb === 0 && k.rowGap >= 16 && k.rowGap <= 32, 'with an even row gap, no paragraph margin piling under each', [k.bodyMb, k.rowGap]);
+ok(k.brAfter === 0, 'no empty line breaks left between blocks', k.brAfter);
+await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(250);
+k = await blocks();
+ok(k.cols === 1, 'on a phone they stack in one column', k.cols);
 
 ok(errors.length === 0, 'no console errors along the way', errors);
 if (report('a-reply-reads-like-the-references') > 0) process.exitCode = 1;
