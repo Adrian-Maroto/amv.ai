@@ -24950,7 +24950,7 @@ function cwPeek(id){
                   /* Owner, Dec 9: "it says we need this, but it already says
                      connected - so you just press Continue". "Run" read as a
                      one-off; this switches the job on, on its schedule. */
-                  : `<button class="btn bp" id="cwp-go">${escH(uses.some(u => !u.web && u.met) ? T('Continue') : T('Turn it on'))}</button>`}`)
+                  : `<button class="btn bp" id="cwp-go">${escH(uses.some(u => !u.web && u.met) ? T('Continue') : T('Run'))}</button>`}`)
         : `<span class="cj-p-plan">${escH(T('Included with {0}').replace('{0}', P.name))} · $${P.price}/${escH(T('month'))}</span>
            <button class="btn bs" id="cwp-cancel">${escH(T('Close'))}</button>
            <button class="btn bp" id="cwp-plans">${escH(T('See plans'))} →</button>`}

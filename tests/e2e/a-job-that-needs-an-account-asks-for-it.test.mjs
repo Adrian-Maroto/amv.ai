@@ -311,7 +311,9 @@ section('Already connected: the job says so, Continue turns it on, and it shows 
     return { plain, label: (document.getElementById('cwp-go') || {}).textContent || '', connected: !!(row && row.querySelector('.cwp-u-ok')), noConnect: !document.querySelector('#ovr .cwp-u-go, #cwp-need-go2') };
   });
   ok(r.connected && r.noConnect, 'the job lists its mailbox as connected, with nothing left to connect', r);
-  ok(r.label === 'Continue' && r.plain === 'Turn it on', 'so the one button is Continue - and a job needing no account says Turn it on, never a bare “Run”', { label: r.label, plain: r.plain });
+  /* Continue only where an account is already connected (Dec 9); a job that
+     needs no account keeps the owner's Nov 22 word, Run. */
+  ok(r.label === 'Continue' && r.plain === 'Run', 'so the one button is Continue - and a job needing no account still says Run (the owner\u2019s word, Nov 22)', { label: r.label, plain: r.plain });
   await page.click('#cwp-go');
   await page.waitForSelector('#ovr .cwd', { timeout: 5000 }).catch(() => {});
   const m = await page.evaluate(() => ({ on: !!(_cwJobs().find(x => x.id === 'inbox_digest') || {}).on, h: (document.getElementById('cwd-t') || {}).textContent || '',

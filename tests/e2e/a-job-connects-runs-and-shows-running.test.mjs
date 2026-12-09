@@ -53,7 +53,7 @@ section('The panel says what the job does and what it needs');
   ok(s && s.connect && s.need && !s.run, 'with Connect, and no Run while the mailbox is missing', s);
 }
 
-section('Connect, come back: the same panel, connected, with Run');
+section('Connect, come back: the same panel, connected, with Continue');
 {
   /* Pressing Connect remembers the job before leaving for the provider. */
   await p.evaluate(() => { window.openCrewConnect = () => {}; });
@@ -65,7 +65,10 @@ section('Connect, come back: the same panel, connected, with Run');
   const s = await panel();
   ok(!!s, 'coming back opens the job’s own panel again', s);
   ok(s && s.connected && !s.connect, 'the mailbox is shown as connected', s && s.text.slice(0, 300));
-  ok(s && /^Run$/.test(s.run.trim()), 'and the button is Run', s && s.run);
+  /* Nov 22 said "If I am already connected I click Run". Dec 9 the owner
+     changed that one case: "it already says connected, so you just press
+     Continue ... it says done". A job needing no account still says Run. */
+  ok(s && /^Continue$/.test(s.run.trim()), 'and the button is Continue (the owner\u2019s word, Dec 9)', s && s.run);
 }
 
 section('Run: it is on, on the schedule chosen, and Crew shows it running');
