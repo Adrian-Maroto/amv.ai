@@ -4459,7 +4459,6 @@ function _routeModel(msgs){
 }
 try{ window._routeModel=_routeModel; window._routeText=_routeText; }catch(e){}
 const COST_LABEL={0:'Smart - varies',1:'Lowest usage',2:'Low usage',3:'More usage',4:'Most usage'};
-const PLAN_REC={free:'Free',pro:'Pro',elite:'Elite'};
 
 // ====================================================================
 // AEGIS - client-side guardrails + observability layer
@@ -9021,7 +9020,8 @@ function _renderArtifactPanel(art){
     body='<iframe class="art-frame" sandbox="allow-scripts"></iframe>';
   } else {
     _artReleaseFrameUrl();          // switching to the code tab drops the preview entirely
-    body='<pre class="art-code"><code>'+escH(art.raw)+'</code></pre>';
+    const cl = art.lang || (art.isHtml ? 'html' : '');
+    body='<pre class="art-code"><code'+(cl?' data-lang="'+escH(String(cl).toLowerCase())+'"':'')+'>'+escH(art.raw)+'</code></pre>';
   }
   panel.innerHTML=
     '<div class="art-head">'+
@@ -9045,7 +9045,7 @@ function _renderArtifactPanel(art){
      before it can be handed a page. */
   if(art.isHtml && _artifactActiveTab==='preview'){
     try{ _previewSend(panel.querySelector('.art-frame'), art.raw); }catch(e){}
-  }
+  } else _codeRender(panel);
   // wire controls
   panel.querySelector('#art-x')?.addEventListener('click', closeArtifact);
   panel.querySelectorAll('[data-arttab]').forEach(b=>b.addEventListener('click',()=>{ _artifactActiveTab=b.dataset.arttab; _renderArtifactPanel(art); }));
@@ -9253,7 +9253,8 @@ function md(text) {  if(!text) return '';
        times for as long as the tab lived, any chat's. Copy reads the code
        node it sits next to, which is the snippet as shown and nothing else. */
     const lb=lang?'<span>'+escH(lang.toUpperCase())+'</span>':'';
-    return _hold('<pre><div class="chdr">'+lb+'<button class="ccopy" type="button">'+escH(T('Copy'))+'</button></div><code>'+code+'</code></pre>', true);
+    /* data-lang: what code-colour.js colours it as (CHAT-AUDIT finding 9). */
+    return _hold('<pre><div class="chdr">'+lb+'<button class="ccopy" type="button">'+escH(T('Copy'))+'</button></div><code'+(lang?' data-lang="'+escH(lang.toLowerCase())+'"':'')+'>'+code+'</code></pre>', true);
   });
   /* Inline code too, before bold and italic can reach inside it. */
   t = t.replace(/`([^`\n]+)`/g, (_, c) => _hold('<code>'+c+'</code>', false));
@@ -12886,6 +12887,7 @@ function renderChatMsgs() {
   try{ _chatQRender(); }catch(e){}
   _mathRender(cm);
   _piecesRender(cm);
+  _codeRender(cm);
 }
 /* Shown once you are more than half a screen above the latest message. */
 function _cmJumpSync(){
@@ -16097,6 +16099,12 @@ function _piecesRender(root){
     if(!ok) return;
     for(const n of els){ if(n.isConnected){ try{ window._piecesHydrate(n); }catch(e){ console.warn('[AMV] a study piece could not be drawn; it stays as a list', e); } } }
   });
+}
+/* Code that names its language, coloured by code-colour.js - fetched only
+   when there is some (CHAT-AUDIT finding 9). Uncoloured, it reads as before. */
+function _codeRender(root){
+  if(!root || !root.querySelector('code[data-lang]:not([data-hl])')) return;
+  _lazyLoad('code-colour.js', () => typeof window._codeColour === 'function').then(ok => { if(ok && root.isConnected) window._codeColour(root); });
 }
 /* CONTENTS FOR A LONG ANSWER (Dec 8): drawn by pieces.js, fetched only when
    an answer has four or more section headings. */
@@ -20565,7 +20573,6 @@ function _rpmForPlan(p){
    "Scheduled & background jobs", printing "25 scheduled jobs" in every cell
    says it twice. Same here. */
 function _rpmCell(p){ return String(_rpmForPlan(p)); }
-function _rpmLabel(p){ return _rpmForPlan(p)+' requests a minute'; }
 const AUTO_MAX_PER_USER=100;
 function _autoMaxForPlan(p,seats){
   if(p==='team') return Math.min(AUTO_MAX_PER_USER, 5*(Number(seats)||TEAM_SEAT_MIN));
@@ -24145,13 +24152,6 @@ function cwCountry(code){
    language guess. Held for the tab, so it is asked once per visit. */
 let _cwHere = (()=>{ try{ return sessionStorage.getItem('amv_cw_here') || ''; }catch(e){ return ''; } })();
 let _cwHereAsked = false, _cwHereDone = false;
-/* Still waiting to hear where somebody is. While it is, the top five hold
-   their place rather than showing the browser's guess for a moment - a visitor
-   in Spain must not glimpse the United States first. */
-function _cwHerePending(){
-  if(_cwHere || _cwHereDone || (_cwCountry && _cwCountry !== '-')) return false;
-  return !!(window.AMV_API && AMV_API.live && typeof AMV_API.where === 'function');
-}
 /* ASKED ONCE PER VISIT, AS SOON AS AMV LOADS - not when Crew is first opened.
    "When they first load AMV I want to have their location so AMV is
    specialised where they are." The answer is the network's country (no
@@ -30568,8 +30568,6 @@ const CTX_MAX_FILES    = 100;         // max files in a Dev project
    cannot be saved between sessions, so a bigger ceiling does not buy a new
    silent failure. */
 const DEV_MAX_FILE_BYTES = 5000000;
-const CTX_WARN_AT      = 0.75;        // show a nudge
-const CTX_FULL_AT      = 0.92;        // must start a new chat
 
 // ~4 chars per token is the standard rough estimate.
 function _tok(str){ return Math.ceil(String(str||'').length / 4); }
@@ -48520,7 +48518,6 @@ try{ window._bridgeCardHTML=_bridgeCardHTML; }catch(e){}
    not fetch it, here is where it lives" is the honest answer and it takes
    one line to check. */
 const BRIDGE_FILE = 'amv-bridge.mjs';
-const BRIDGE_REPO = 'https://github.com/adrian-maroto/amv.ai/blob/main/bridge/amv-bridge.mjs';
 
 async function _bridgeFetchSource(){
   const r = await fetchDeadline(BRIDGE_FILE, { cache: 'no-store' }, 15000);
