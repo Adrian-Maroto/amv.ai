@@ -12223,6 +12223,44 @@ function _collectCites(list, cites, claim, span){
     list.push(Object.assign({ url: String(c.url).slice(0, 2000), title: String(c.title || '').slice(0, 160), quote, claim: c0 }, at ? { at } : {}));
   }
 }
+/* WHERE EACH CLAIM CAME FROM, AT THE CLAIM (Dec 9 chat audit). The sources
+   sat in a closed list under the answer, so which sentence the ECB backed and
+   which a news site did could be found only by opening it. Each cited span
+   now ends with a small chip naming its source - pressed, it opens it; held,
+   it shows the passage relied on.
+
+   A chip goes where the stream said the cited text ended, and only if the
+   answer still reads there what the citation was attached to: a reworded or
+   resumed answer whose positions moved gets no chip rather than a chip on the
+   wrong sentence. The list underneath is unchanged. */
+const _CITE_MARK = (n) => '' + n + '';
+function _citeNorm(t){ return String(t || '').replace(/[*_`#>]+/g, '').replace(/\s+/g, ' ').trim(); }
+function _citeMarked(m){
+  const text = String(m.c || ''), cites = (m.cites || []).filter(c => c && /^https?:\/\//i.test(String(c.url || '')));
+  const urls = []; cites.forEach(c => { if(urls.indexOf(c.url) < 0) urls.push(c.url); });
+  const at = new Map();
+  cites.forEach(c => {
+    if(!c.at || !(c.at.to > c.at.from) || c.at.to > text.length) return;
+    const span = _citeNorm(text.slice(c.at.from, c.at.to)), claim = _citeNorm(c.claim);
+    if(!claim || span.indexOf(claim.slice(0, 120)) !== 0) return;
+    let to = c.at.to; while(to > c.at.from && /\s/.test(text[to - 1])) to--;
+    if(!at.has(to)) at.set(to, []);
+    const n = urls.indexOf(c.url) + 1; if(at.get(to).indexOf(n) < 0) at.get(to).push(n);
+  });
+  let out = text;
+  [...at.keys()].sort((a, b) => b - a).forEach(to => { out = out.slice(0, to) + at.get(to).map(_CITE_MARK).join('') + out.slice(to); });
+  return out;
+}
+function _citeChips(html, m){
+  const cites = (m.cites || []).filter(c => c && /^https?:\/\//i.test(String(c.url || '')));
+  const urls = [], first = new Map(); cites.forEach(c => { if(urls.indexOf(c.url) < 0){ urls.push(c.url); first.set(c.url, c); } });
+  const host = u => { try{ return new URL(u).hostname.replace(/^www\./, ''); }catch(e){ return ''; } };
+  return String(html).replace(/(\d+)/g, (_, n) => {
+    const url = urls[+n - 1]; if(!url) return '';
+    const c = first.get(url) || {}, h = host(url);
+    return '<a class="cite-n" href="' + _mdAttr(url) + '" target="_blank" rel="noopener noreferrer nofollow" title="' + escH((c.title ? c.title + ' - ' : '') + (c.quote || h)) + '" aria-label="' + escH(T('Source') + ' ' + n + ': ' + h) + '">' + escH(h) + '</a>';
+  });
+}
 function _citesHTML(m){
   const cites = Array.isArray(m && m.cites) ? m.cites.filter(c => c && /^https?:\/\//i.test(String(c.url || ''))) : [];
   if(!cites.length) return '';
@@ -12694,7 +12732,7 @@ function renderChatMsgs() {
         content=(m._research?m._research:'')+'<div class="ai-working">'+_thinkMarkHTML()+'<span class="ai-working-shimmer">'+escH(m._status||'Working…')+'</span></div>';
       }
     } else {
-      content=isU?((ph=>ph?ph+((t=>t?'<div class="msg-ph-txt">'+escH(t).replace(/\n/g,'<br>')+'</div>':'')(_msgSaid(m))):escH(rawText).replace(/\n/g,'<br>'))(_msgPhotosHTML(m))):((m._research?m._research:'')+md(typeof m.c==='string'?m.c:rawText)+(m._rendered?('<div class="chat-tool-out">'+m._rendered+'</div>'):'')+(m.streaming?_activityHTML(m._activity)+'<span class="stream-cursor"></span>':_toolLogHTML(m)+_citesHTML(m))+
+      content=isU?((ph=>ph?ph+((t=>t?'<div class="msg-ph-txt">'+escH(t).replace(/\n/g,'<br>')+'</div>':'')(_msgSaid(m))):escH(rawText).replace(/\n/g,'<br>'))(_msgPhotosHTML(m))):((m._research?m._research:'')+(typeof m.c==='string'&&!m.streaming&&Array.isArray(m.cites)&&m.cites.length?_citeChips(md(_citeMarked(m)),m):md(typeof m.c==='string'?m.c:rawText))+(m._rendered?('<div class="chat-tool-out">'+m._rendered+'</div>'):'')+(m.streaming?_activityHTML(m._activity)+'<span class="stream-cursor"></span>':_toolLogHTML(m)+_citesHTML(m))+
         // The answer above is real but incomplete - say so rather than letting it
         // look like AMV simply stopped mid-sentence on purpose.
         /* WHICH ALLOWANCE (Build 21 audit AMV21-115): a monthly cut is not "today". */

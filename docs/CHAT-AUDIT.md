@@ -40,6 +40,7 @@ nothing yet.
 | 8 | Rendering | Indented list items rendered as text lines beginning with a dash. | Medium | FIXED (dd44d75) - `a-numbered-list-keeps-its-numbers` |
 | 9 | Rendering | Code blocks have no syntax colouring. | Low | OPEN |
 | 10 | Charts | A chart sat in a narrower card than the text, with an empty read-out line, a hint and buttons under every plot; donuts had an unlabelled centre; pie legends were clipped on phones. | Medium | FIXED (294a87c) - `a-reply-reads-like-the-references` |
+| 12 | Sources | A researched answer showed its sources only as a closed list under the answer, so which sentence each source backed could not be seen where it was said. | Medium | FIXED - each cited span ends with a chip naming its site, linking to it, the quoted passage as its tooltip; a span whose text moved gets no chip rather than a wrong one. `an-answer-shows-where-each-claim-came-from` |
 | 11 | Output caps | Everyday engines cap a reply at 16,000 tokens including thinking; long essays fit, multi-chapter work ends with Continue, which exists and says why it stopped. | - | OK for now; revisit with live measurements |
 
 ## Not adopted from the brief, and why

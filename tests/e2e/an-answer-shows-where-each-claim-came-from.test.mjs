@@ -142,6 +142,41 @@ section('Two claims on one passage both keep their link (Build 21 audit AMV21-75
   ok(r.quotes === 1 && r.fors.length === 2 && /Costs fell/.test(r.fors[1]), 'drawn as one passage supporting both claims', r);
 }
 
+section('Each cited sentence ends with a chip naming its source (Dec 9 chat audit)');
+{
+  /* Which sentence the ECB backed and which a news site did could be found
+     only by opening the list under the answer. */
+  await page.evaluate(() => { _TURNS.clear(); S.busy = false; });
+  const live = await page.evaluate(() => {
+    /* The answer as the stream above left it: each citation with the span of
+       text it was attached to. */
+    const c = 'The **ECB kept its rates unchanged** this month. Traders expect one cut by March. Ask me if you want the detail.';
+    const s1 = c.indexOf('The **ECB'), e1 = c.indexOf(' Traders'), e2 = c.indexOf(' Ask me');
+    const cites = [
+      { url: 'https://www.ecb.europa.eu/press/pr/date/2026/html/rates.en.html', title: 'Monetary policy decisions', quote: 'The Governing Council today decided to keep the three key ECB interest rates unchanged.', claim: 'The ECB kept its rates unchanged this month.', at: { from: s1, to: e1 } },
+      { url: 'https://www.reuters.com/markets/ecb-holds', title: 'ECB holds rates', quote: 'Markets now price <b>one cut</b> by March.<img src=x onerror=alert(1)>', claim: 'Traders expect one cut by March.', at: { from: e1, to: e2 } },
+      { url: 'javascript:alert(document.cookie)', title: 'Evil', quote: 'click me', claim: 'Traders expect one cut by March.', at: { from: e1, to: e2 } } ];
+    setMsgs([{ r: 'u', c: 'Did the ECB change rates?' }, { r: 'a', c, cites }]); renderChatMsgs();
+    const b = [...document.querySelectorAll('#cm .mb.ai')].pop();
+    const chips = [...b.querySelectorAll('a.cite-n')];
+    const before = (a) => { const r = document.createRange(); r.setStart(b, 0); r.setEndBefore(a); return r.toString(); };
+    return { chips: chips.map(a => ({ t: a.textContent, href: a.getAttribute('href'), title: a.title, rel: a.rel, before: before(a).slice(-40) })), imgs: b.querySelectorAll('a.cite-n img, img[src="x"]').length };
+  });
+  ok(live.chips.length === 2, 'two chips - the javascript: source gets none', live.chips);
+  const [ecb, reu] = live.chips;
+  ok(ecb && ecb.t === 'ecb.europa.eu' && /rates unchanged this month\.$/.test(ecb.before) && /ecb\.europa\.eu/.test(ecb.href), 'the ECB chip sits right after the sentence it backs, naming the site, linking to it', ecb);
+  ok(reu && reu.t === 'reuters.com' && /one cut by March\.$/.test(reu.before), 'and the news one after its own sentence', reu);
+  ok(ecb && /keep the three key ECB interest rates unchanged/.test(ecb.title) && /noopener/.test(ecb.rel), 'held, it shows the passage relied on; it opens in a new tab without handing the page over', ecb && ecb.title);
+  ok(live.imgs === 0 && /<img src=x/.test((reu || {}).title || ''), 'a quote holding markup is shown as text, never run', live.imgs);
+  const moved = await page.evaluate(() => {
+    const m = getMsgs(); const a = Object.assign({}, m[m.length - 1]);
+    a.c = 'Reworded: ' + a.c; setMsgs(m.slice(0, -1).concat([a])); renderChatMsgs();
+    const b = [...document.querySelectorAll('#cm .mb.ai')].pop();
+    return { chips: b.querySelectorAll('a.cite-n').length, list: !!b.querySelector('.cite-box') };
+  });
+  ok(moved.chips === 0 && moved.list, 'an answer whose text moved gets no chip rather than one on the wrong sentence - and keeps its list', moved);
+}
+
 section('An answer that used no sources has no box');
 {
   const n = await page.evaluate(() => { setMsgs([{ r: 'u', c: 'hi' }, { r: 'a', c: 'Hello!' }]); renderChatMsgs(); return document.querySelectorAll('#cm .cite-box').length; });
