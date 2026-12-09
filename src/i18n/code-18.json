@@ -17782,5 +17782,24 @@
   "it": "Copia tutto",
   "ko": "모두 복사",
   "ta": "அனைத்தையும் நகலெடு"
+ },
+ "Answered by {0}": {
+  "es": "Respondido por {0}",
+  "zh": "由 {0} 回答",
+  "hi": "{0} ने जवाब दिया",
+  "ar": "أجاب {0}",
+  "pt": "Respondido por {0}",
+  "fr": "Réponse de {0}",
+  "de": "Beantwortet von {0}",
+  "ja": "{0} が回答",
+  "ru": "Ответил {0}",
+  "id": "Dijawab oleh {0}",
+  "bn": "উত্তর দিয়েছে {0}",
+  "ur": "{0} نے جواب دیا",
+  "tr": "{0} yanıtladı",
+  "vi": "Được trả lời bởi {0}",
+  "it": "Risposta di {0}",
+  "ko": "{0}이(가) 답변함",
+  "ta": "{0} பதிலளித்தது"
  }
 }

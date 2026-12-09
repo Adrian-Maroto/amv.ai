@@ -34,7 +34,8 @@ const ask = (model, served) => page.evaluate(async ([m, sv]) => {
   await new Promise(r => setTimeout(r, 150));
   const last = getCurConv().msgs.slice(-1)[0];
   const badge = [...document.querySelectorAll('#cm .msg-engine')].pop();
-  return { engine: last._engine || '', asked: last._asked || '', why: last._engineWhy || '', badge: badge ? badge.textContent : '' };
+  const shown = [...document.querySelectorAll('#cm .msg-engine')].filter(b => b.getClientRects().length && !b.closest('.mact-menu')).length;
+  return { engine: last._engine || '', asked: last._asked || '', why: last._engineWhy || '', badge: badge ? badge.textContent : '', inMenu: !!(badge && badge.closest('.mact-menu')), shown };
 }, [model, served]);
 
 section('Core picked, Pulse answered: the answer says Pulse');
@@ -43,6 +44,8 @@ section('Core picked, Pulse answered: the answer says Pulse');
   ok(r.engine === 'amv-pulse' && r.asked === 'amv-core', 'both are kept: asked Core, answered Pulse', r);
   ok(/AMV Pulse/.test(r.badge) && !/AMV Core/.test(r.badge), 'and the badge names Pulse', r.badge);
   ok(/not available/.test(r.why), 'with why', r.why);
+  /* Owner, Dec 9: the model is not printed over the answer. */
+  ok(r.inMenu && r.shown === 0 && /^Answered by AMV Pulse/.test(r.badge), 'it is in the answer’s More menu, never printed above the answer', r);
 }
 section('Core picked, Core answered: nothing extra');
 {

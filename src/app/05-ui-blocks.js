@@ -3885,7 +3885,11 @@ function renderChatMsgs() {
 
        So the name is what the label is conditional on. No name, no label -
        the reply is unchanged and nothing pretends to identify it. */
-    const mdlLabel=!isU&&m.model&&_engLabel?'<span class="msg-engine" title="'+escH(m._engineWhy||'')+'">'+escH(_engLabel)+' Model'+
+    /* NOT ABOVE THE ANSWER (owner, Dec 9): the leading assistants do not
+       print the model over every reply. Which engine answered, and why, is
+       still one tap away - at the foot of the answer's More menu - because
+       AMV21-114 is right that a person can ask what actually ran. */
+    const mdlLabel=!isU&&m.model&&_engLabel?'<span class="msg-engine" title="'+escH(m._engineWhy||'')+'">'+escH(T('Answered by {0}').replace('{0}',_engLabel))+
       (m._engineWhy?'<span class="msg-engine-why">'+escH(m._engineWhy)+'</span>':'')+'</span>':'';
         const actions=(!isU && (m._error||m._retrying||m._quota||_isPaceNotice(m)))? '' : (isU?
       '<div class="macts mact-bar">'+
@@ -3912,10 +3916,11 @@ function renderChatMsgs() {
             '<button class="mact-mi" role="menuitem" data-action="export" data-idx="'+i+'" aria-haspopup="menu"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg><span>'+escH(T('Download as Word, Excel or PowerPoint'))+'</span></button>'+
             '<button class="mact-mi" role="menuitem" data-action="branch" data-idx="'+i+'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="6" cy="5" r="2"/><circle cx="6" cy="19" r="2"/><circle cx="18" cy="8" r="2"/><path d="M6 7v10M18 10c0 4-6 3-12 7"/></svg><span>'+escH(T('Branch from here'))+'</span></button>'+
             '<button class="mact-mi mact-react" role="menuitem" data-action="react" data-idx="'+i+'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg><span>'+escH(T('React'))+'</span></button>'+
+          (mdlLabel?'<div class="mact-note" role="note">'+mdlLabel+'</div>':'')+
           '</div></span>'+
       '</div>'+
       _reactionsHTML(m,i));    return '<div class="mr '+(isU?'u':'')+(_quiet?' mq':'')+'"><div class="mav '+(isU?'u':'ai')+'">'+(isU?ini:'A')+'</div>'+
-      '<div class="mwrap">'+(mdlLabel?mdlLabel:'')+_tookHTML(m, isU)+(!isU&&m._noWeb?'<p class="msg-noweb">'+escH(m._noWeb)+'</p>':'')+
+      '<div class="mwrap">'+_tookHTML(m, isU)+(!isU&&m._noWeb?'<p class="msg-noweb">'+escH(m._noWeb)+'</p>':'')+
       '<div class="mb '+(isU?'u':'ai')+(m.streaming&&typeof m.c==='string'&&m.c.length?' mb-streaming':'')+'">'+content+'</div>'+actions+'</div></div>';
   }).join('')+
   (_busyHere()?'<div class="mr"><div class="mav ai">A</div><div class="mwrap"><div class="mb ai"><div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div></div></div>':'')+

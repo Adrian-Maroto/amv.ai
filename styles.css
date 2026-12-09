@@ -18696,3 +18696,14 @@ body:not(.light) .ob{background:var(--s1)!important}
    the run's output, as wide as the answer and never wider. Its own white,
    because a matplotlib figure is drawn on white. */
 .chat-fig{display:block;max-width:100%;height:auto;margin-top:var(--sp-2);border-radius:var(--r-md);border:1px solid var(--bd);background:#fff}
+
+/* LAYER A474 - which engine answered, at the foot of the answer's More menu
+   (owner, Dec 9: not printed above every reply). Quiet, not a button. */
+.mact-note{margin-top:4px;padding:8px 10px 4px;border-top:1px solid var(--bd);font-size:var(--t-xs);color:var(--mu);line-height:1.45}
+.mact-note .msg-engine{display:block;font-size:inherit;color:inherit}
+.mact-note .msg-engine-why{display:block;margin-top:2px}
+.mact-note .msg-engine-why::before{content:none}
+/* The answer's More menu opens below its row and was cut off at the bottom of
+   any short answer: the wrapper hid ALL overflow to keep wide content from
+   widening the column. Only the sideways overflow needs clipping. */
+.mwrap{overflow-x:clip;overflow-y:visible}
