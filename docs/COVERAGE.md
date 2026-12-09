@@ -2,14 +2,14 @@
 
 Measured by `node scripts/coverage.mjs` - V8's own block coverage over every
 Worker suite (tests/worker), mapped back onto `src/worker/`. Generated on
-2026-12-07 from 460 suites.
+2026-12-09 from 465 suites (1 exited non-zero: every-worker-file-has-a-coverage-floor.test.mjs).
 
 "Functions" is how many top-level functions any suite called at all. "Code" is the share of
 code inside blocks that ran - an `if` whose branch never ran is a block that did not run, so
 this is branch coverage in bytes. Browser suites (tests/e2e) are not counted here: they drive
 the Worker too, so these numbers are a floor.
 
-**Whole Worker:** functions 1365/1366 (99.9%), code 93.1%.
+**Whole Worker:** functions 1379/1380 (99.9%), code 93.1%.
 
 ## The trust areas
 
@@ -32,7 +32,7 @@ Functions 48/48 (100.0%), code 88.7%.
 
 ### Money: subscriptions, payments, credit, payouts, marketplace
 
-Functions 77/77 (100.0%), code 93.9%.
+Functions 84/84 (100.0%), code 94.2%.
 
 
 ### Spending limits and usage
@@ -66,7 +66,7 @@ Functions 52/52 (100.0%), code 93.3%.
 | `06-input-validation.js` | 3/3 | 90.1% |
 | `07-atomic-counters.js` | 25/25 | 95.1% |
 | `08-automations.js` | 7/7 | 97.8% |
-| `09-connected-accounts.js` | 36/36 | 88.7% |
+| `09-connected-accounts.js` | 37/37 | 89.4% |
 | `09a-action-protocol.js` | 6/6 | 91.0% |
 | `10-cloud-computer.js` | 12/12 | 91.5% |
 | `10a-cloud-checkout.js` | 4/4 | 77.6% |
@@ -82,15 +82,15 @@ Functions 52/52 (100.0%), code 93.3%.
 | `19-outbound-requests.js` | 5/5 | 92.1% |
 | `20-school.js` | 10/10 | 85.6% |
 | `21-web-agent-secrets.js` | 13/13 | 98.3% |
-| `22-subscribe.js` | 4/4 | 89.7% |
+| `22-subscribe.js` | 4/4 | 89.6% |
 | `23-consent.js` | 1/1 | 95.7% |
 | `24-bank-data.js` | 18/18 | 83.2% |
 | `25-linked-accounts.js` | 22/22 | 76.7% |
-| `26-crew-sync.js` | 10/10 | 89.0% |
+| `26-crew-sync.js` | 10/10 | 89.3% |
 | `27-backup-restore.js` | 14/14 | 94.8% |
 | `27a-nightly-backup.js` | 23/23 | 87.0% |
 | `28-password-reset.js` | 8/8 | 93.1% |
-| `29-router.js` | 14/14 | 93.1% |
+| `29-router.js` | 14/14 | 93.0% |
 | `30-accounts-and-sync.js` | 26/26 | 97.4% |
 | `31-sign-in-codes.js` | 38/38 | 89.9% |
 | `32-teams.js` | 13/13 | 95.5% |
@@ -106,33 +106,34 @@ Functions 52/52 (100.0%), code 93.3%.
 | `41-signed-tokens.js` | 32/32 | 94.7% |
 | `42-deploy-routes.js` | 0/0 | 100.0% |
 | `43-sms-agent.js` | 9/9 | 89.7% |
-| `44-payments.js` | 2/2 | 99.4% |
+| `44-payments.js` | 3/3 | 99.4% |
 | `45-abuse-and-activity.js` | 6/6 | 97.9% |
-| `46-referrals.js` | 27/27 | 96.3% |
-| `47-renewal-sweep.js` | 7/7 | 94.2% |
+| `46-referrals.js` | 27/27 | 96.5% |
+| `47-renewal-sweep.js` | 8/8 | 94.5% |
 | `48-other-calendars.js` | 10/10 | 80.1% |
 | `49-renewals-and-ledger.js` | 15/15 | 92.6% |
-| `50-extra-usage.js` | 13/13 | 92.6% |
+| `50-extra-usage.js` | 18/18 | 93.9% |
 | `51-marketplace.js` | 3/3 | 93.4% |
 | `52-marketplace-trust.js` | 11/11 | 93.0% |
+| `52b-plugin-from-github.js` | 4/4 | 81.6% |
 | `53-marketplace-economy.js` | 43/43 | 94.8% |
 | `54-payouts.js` | 8/8 | 93.7% |
 | `55-listing-reports.js` | 14/14 | 88.3% |
-| `56-admin.js` | 21/21 | 97.3% |
+| `56-admin.js` | 21/21 | 97.5% |
 | `57-public-api.js` | 7/7 | 94.9% |
-| `58-public-config-and-funnel.js` | 3/3 | 98.9% |
+| `58-public-config-and-funnel.js` | 4/4 | 98.8% |
 | `59-support.js` | 3/3 | 97.9% |
 | `60-readiness.js` | 9/9 | 96.4% |
 | `61-owner-digest.js` | 35/35 | 88.2% |
 | `62-global-mail.js` | 28/28 | 89.8% |
 | `63-run-needs.js` | 3/3 | 99.4% |
 | `64-job-boards.js` | 2/2 | 95.6% |
-| `65-country-capabilities.js` | 6/6 | 99.9% |
+| `65-country-capabilities.js` | 7/7 | 99.9% |
 | `66-telegram.js` | 5/5 | 75.7% |
 | `67-weekly-habits.js` | 2/2 | 100.0% |
 | `68-cloud-library.js` | 22/22 | 90.6% |
 | `68-refunds.js` | 13/13 | 87.0% |
-| `69-buying.js` | 9/9 | 93.1% |
+| `69-buying.js` | 9/9 | 93.5% |
 | `69-speech.js` | 8/8 | 93.8% |
 | `70-hooks.js` | 22/22 | 94.7% |
 | `71-scim.js` | 15/15 | 84.0% |
