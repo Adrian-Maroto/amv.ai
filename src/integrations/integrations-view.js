@@ -464,7 +464,7 @@ function _tkCatOf(t){ try{ return _cjCat({ ccKind: t.kind }); }catch(e){ return 
 function _tkRow(t){
   /* The task and nothing else (Nov 28): no company's letter, no site under
      it - the mark is the kind of thing it is about (a bank, a flight). */
-  let ic = '\u2022'; try{ ic = (CC_KINDS[t.kind] || [ic])[0]; }catch(e){}
+  let ic = '\u2022'; try{ ic = t.ic || (CC_KINDS[t.kind] || [ic])[0]; }catch(e){}
   return `<button class="tk-row tk2-row" data-cc="${escH(t.kind)}" data-dact="launchTask" data-darg="${escH(t.id)}"><span class="tk-ic" aria-hidden="true">${escH(ic)}</span><span class="tk-body"><span class="tk-t" data-no-i18n>${escH(t.title)}</span></span><span class="tk-arrow" aria-hidden="true">→</span></button>`;
 }
 /* Which country's list has been answered (even with nothing), so the body

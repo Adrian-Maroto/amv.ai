@@ -37222,8 +37222,10 @@ try{ window._cdirSearchQ = () => (_cdirOpen && _cdirOpen.search) ? _cdirOpen.q :
 const AMV_MAIL_CC = { qq:'CN', sina:'CN', aliyun:'CN', naver:'KR', daum:'KR', yahoojp:'JP', yandex:'RU', yandextr:'TR', mailru:'RU', ukrnet:'UA', webde:'DE', tonline:'DE', bluewin:'CH', orange:'FR', free:'FR', laposte:'FR', telenet:'BE', kpn:'NL', ziggo:'NL', xs4all:'NL', libero:'IT', tiscali:'IT', sapo:'PT', seznam:'CZ', wppl:'PL', onet:'PL', interia:'PL', telia:'SE', rediff:'IN', uol:'BR', bol:'BR', mweb:'ZA', comcast:'US', att:'US', spectrum:'US', cox:'US', bell:'CA', shaw:'CA', telus:'CA', telstra:'AU', bt:'GB' };
 const AMV_APP_CATS = [
   { id:'email', t:'Email', q:'email', apps:[
-    'Gmail|g|Reads, sorts and drafts your email. You choose what AMV may do.',
-    'Outlook and Hotmail|ms|Mail across your Microsoft account, read and drafted.',
+    /* Which accounts each covers, in the words of the connect page (Dec 9):
+       a work account is the same sign-in, not a row of its own. */
+    'Gmail|g|Personal, or Google Workspace at work or school',
+    'Outlook and Hotmail|ms|Hotmail, Outlook.com, or Microsoft 365 at work or school',
     'Mail worldwide|mail|Any provider that speaks IMAP, in 24 countries. Pick yours from the list.',
     'Yahoo Mail|mail:yahoo|', 'iCloud Mail|mail:icloud|', 'AOL Mail|mail:aol|', 'Zoho Mail|mail:zoho|',
     'Fastmail|mail:fastmail|', 'GMX|mail:gmx|',
