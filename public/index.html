@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="amv-build" content="b19afa45bc8f37fc">
+<meta name="amv-build" content="35d049ce05ceac27">
 <!-- shell note 1: THE BACKEND THIS COPY OF THE APP TALKS TO - docs/THE-PAGE-SHELL.md -->
 <meta name="amv-api-base" content="https://amv.homes/api"><!-- BUILD:APIBASE -->
 <!-- shell note 2: SECURITY HEADERS - docs/THE-PAGE-SHELL.md -->
@@ -10971,6 +10971,32 @@ body:not(.light) .ob{background:var(--s1)!important}
 .ho-done-row{display:flex;gap:var(--sp-2);align-items:center;flex-wrap:wrap;margin-top:var(--sp-2)}
 .ho-done-row .ho-in{flex:1 1 220px;padding:9px 12px;font-size:var(--t-sm)}
 .mr:has(.mact-menu:not([hidden])){position:relative;z-index:30}
+#cm .mr:not(.u) .mb :is(h1,h2,h3,h4){font-family:var(--fn)!important;letter-spacing:-.011em!important;color:var(--tx);text-wrap:pretty!important}
+#cm .mr:not(.u) .mb h1{font-size:1.5em!important;font-weight:650!important;line-height:1.3!important;margin:0 0 .55em!important}
+#cm .mr:not(.u) .mb h2{font-size:1.25em!important;font-weight:620!important;line-height:1.35!important;margin:1.9em 0 .6em!important}
+#cm .mr:not(.u) .mb h3{font-size:1.07em!important;font-weight:620!important;line-height:1.4!important;margin:1.5em 0 .45em!important}
+#cm .mr:not(.u) .mb h4{font-size:1em!important;font-weight:620!important;margin:1.3em 0 .4em!important}
+#cm .mr:not(.u) .mb p{margin:0 0 1.2em!important;line-height:1.75!important}
+#cm .mr:not(.u) .mb :is(ul,ol){margin:0 0 1.2em!important}
+#cm .mr:not(.u) .mb li{line-height:1.7!important;margin:.3em 0!important}
+#cm .mr:not(.u) .mb hr{margin:2.2em 0!important;border:0!important;border-top:1px solid var(--bd)!important;height:0!important;background:none!important}
+#cm .mr:not(.u) .mb blockquote{margin:0 0 1.2em!important;padding:.15em 0 .15em 1em!important;border-left:3px solid var(--bdl)!important;color:var(--tx)!important;opacity:.9}
+#cm .mr:not(.u) .mb>:first-child{margin-top:0!important}
+#cm .mr:not(.u) .mb>:last-child{margin-bottom:0!important}
+#cm .mwrap{padding-top:6px!important;padding-bottom:6px!important}
+#cm>.mr{margin-bottom:22px!important}
+#cm>.mr:not(.u){margin-bottom:40px!important}
+#cm>.mr{max-width:816px!important}
+#cia{max-width:816px!important}
+@media (hover:hover) and (pointer:fine){
+#cm>.mr.u{position:relative}
+#cm .mr.u .macts{position:absolute!important;right:24px;top:calc(100% - 6px);padding-top:0!important;z-index:2}
+#cm>.mr.u{margin-bottom:30px!important}
+}
+@media (max-width:640px){
+#cm>.mr.u{margin-bottom:16px!important}
+#cm>.mr:not(.u){margin-bottom:26px!important}
+}
 </style>
 <!-- BUILD:CSS:END -->
 <script>

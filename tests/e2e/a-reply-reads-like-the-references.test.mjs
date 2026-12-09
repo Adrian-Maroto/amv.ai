@@ -1,0 +1,71 @@
+/* A REPLY READS LIKE THE REFERENCES (owner, Dec 9, with screenshots of the
+   leading assistants: "it looks so nice, so clean, and the text is amazing").
+
+   Measured from the owner's reference at 2x and set to match: body 16px on
+   about 1.75; headings in the body's own face, semibold, about 24 / 20 / 17px
+   (AMV used a display face at 25.6 / 22.4px, bold); paragraphs about 1.2em
+   apart (was 13px); a rule with about 2.2em either side (was 20px); a 768px
+   measure with the box below it exactly as wide; and a reply about 45px below
+   its question (was 113px), your own message's buttons floating into that
+   space on hover instead of holding it open. */
+import { bootApp } from '../lib/harness.mjs';
+import { ok, section, report, done } from '../lib/assert.mjs';
+
+const MD = `# The Illusion of Progress
+
+*An examination of technology and modern life.*
+
+---
+
+## Introduction
+
+Throughout history, humanity has associated progress with innovation and growth. Yet beneath these achievements lies a contradiction.
+
+A second paragraph, to measure the space between two.
+
+### Why it matters
+
+- Convenience can become dependence.
+- Speed can replace reflection.`;
+
+const app = await bootApp({ tab: 'chat', viewport: { width: 1280, height: 900 } });
+const { page, errors } = app;
+await page.evaluate((md) => { document.getElementById('cookie-consent-banner')?.remove();
+  const c = newConvObj('E'); c.msgs = [{ r: 'u', c: 'Write me an essay' }, { r: 'a', c: md, model: S.model }]; S.convs.unshift(c); S.cur = c.id; setTab('chat'); renderChatMsgs(); }, MD);
+await page.waitForTimeout(300);
+const m = await page.evaluate(() => {
+  const g = (sel) => { const e = document.querySelector('#cm .mr:not(.u) .mb ' + sel); const cs = getComputedStyle(e); return { fs: parseFloat(cs.fontSize), lh: parseFloat(cs.lineHeight), fw: +cs.fontWeight, ff: cs.fontFamily, mt: parseFloat(cs.marginTop), mb: parseFloat(cs.marginBottom) }; };
+  const ps = [...document.querySelectorAll('#cm .mr:not(.u) .mb p')];
+  const between = ps.length > 1 ? Math.round(ps[2].getBoundingClientRect().top - ps[1].getBoundingClientRect().bottom) : 0;
+  const bubble = document.querySelector('#cm .mr.u .mb').getBoundingClientRect(), answer = document.querySelector('#cm .mr:not(.u) .mb').getBoundingClientRect();
+  return { p: g('p'), h1: g('h1'), h2: g('h2'), h3: g('h3'), hr: g('hr'), between, measure: Math.round(answer.width), box: Math.round(document.getElementById('cib').getBoundingClientRect().width),
+    boxLeft: Math.round(document.getElementById('cib').getBoundingClientRect().left), textLeft: Math.round(answer.left), gap: Math.round(answer.top - bubble.bottom) };
+});
+
+section('Text and headings');
+ok(m.p.fs === 16 && m.p.lh >= 27 && m.p.lh <= 29, 'body is 16px on about 1.75', m.p);
+ok(/^Inter/.test(m.h1.ff) && /^Inter/.test(m.h2.ff) && /^Inter/.test(m.h3.ff), 'headings are in the body’s own face, not a display face', [m.h1.ff, m.h2.ff].map(x => x.slice(0, 20)));
+ok(m.h1.fs === 24 && m.h2.fs === 20 && m.h3.fs >= 16.5 && m.h3.fs <= 17.5, 'at about 24, 20 and 17px', [m.h1.fs, m.h2.fs, m.h3.fs]);
+ok([m.h1, m.h2, m.h3].every(h => h.fw >= 600 && h.fw < 700), 'semibold, not bold', [m.h1.fw, m.h2.fw, m.h3.fw]);
+
+section('Room between things');
+ok(m.between >= 18, 'paragraphs about 1.2em apart', m.between);
+ok(m.hr.mt >= 32 && m.hr.mb >= 32, 'a rule has room either side', [m.hr.mt, m.hr.mb]);
+ok(m.h2.mt >= 32, 'a section heading has room above it', m.h2.mt);
+
+section('The measure, and the box below it');
+ok(m.measure === 768, 'a 768px measure', m.measure);
+ok(m.box === m.measure && Math.abs(m.boxLeft - m.textLeft) <= 1, 'the box is exactly as wide, its edges in line with the text', { box: m.box, measure: m.measure, boxLeft: m.boxLeft, textLeft: m.textLeft });
+
+section('A reply sits by its question');
+ok(m.gap >= 30 && m.gap <= 50, 'about 45px below the question, not 113', m.gap);
+const b = await page.locator('#cm .mr.u .mb').boundingBox();
+await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.waitForTimeout(250);
+const eb = await page.locator('#cm .mr.u [data-action="edit"]').boundingBox();
+await page.mouse.move(eb.x + eb.width / 2, eb.y + eb.height / 2, { steps: 6 }); await page.waitForTimeout(250);
+await page.mouse.click(eb.x + eb.width / 2, eb.y + eb.height / 2); await page.waitForTimeout(300);
+ok(await page.evaluate(() => /Edit your message/.test((document.getElementById('ovr') || {}).textContent || '')), 'your message’s buttons still appear on hover and can be pressed', true);
+
+ok(errors.length === 0, 'no console errors along the way', errors);
+if (report('a-reply-reads-like-the-references') > 0) process.exitCode = 1;
+done();
