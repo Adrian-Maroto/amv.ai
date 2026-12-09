@@ -37,7 +37,10 @@ await page.route('**/v1/library**', async (route) => {
 
 const open = async () => {
   await page.evaluate(() => openFileLibrary());
-  await page.waitForFunction(() => { const b = document.getElementById('lib-body'); return b && !/Loading/.test(b.textContent); });
+  /* The loading line in the page's own language: waiting for the English word
+     let the Spanish section read "Cargando…" as loaded, so on a busy machine
+     it read the chips before there were any. */
+  await page.waitForFunction(() => { const b = document.getElementById('lib-body'); return b && !/Loading/.test(b.textContent) && b.textContent.trim() !== String(T('Loading…')).trim(); });
   await page.waitForTimeout(150);
   return page.evaluate(() => document.getElementById('lib-body').innerText);
 };

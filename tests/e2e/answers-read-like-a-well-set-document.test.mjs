@@ -11,9 +11,16 @@
        length matched to the question, paragraphs, headings/lists/bold only
        where they help, flawless spelling, no filler - and no longer asks for
        formatting everywhere;
-     · on screen, headings step clearly above the body (h2 > 1.3x, h3 > 1.1x),
-       list items are the size of the text around them, and a blank table
-       header carries no sort arrow. */
+     · on screen, headings step clearly above the body, list items are the
+       size of the text around them, and a blank table header carries no sort
+       arrow.
+   The heading steps were h2 > 1.3x and h3 > 1.1x, AMV's own numbers. On Dec 9
+   the owner sent the leading assistants' answers as the reference, and
+   measured at 2x they set h2 at 20px and h3 at 17px on a 16px body (1.25x,
+   1.07x), separating headings by weight as much as by size - which is what
+   a-reply-reads-like-the-references now holds exactly. So the step here is
+   the reference's, and the weight is checked with it: a heading the size of
+   the text and not semibold would still fail. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 
@@ -60,10 +67,11 @@ const t = await page.evaluate(async () => {
   const px = (sel) => parseFloat(getComputedStyle(b.querySelector(sel)).fontSize);
   const th = b.querySelector('.mtbl-t th');
   return { body: parseFloat(getComputedStyle(b).fontSize), h2: px('h2'), h3: px('h3'), li: px('li'),
+    w2: +getComputedStyle(b.querySelector('h2')).fontWeight, w3: +getComputedStyle(b.querySelector('h3')).fontWeight,
     blankArrow: getComputedStyle(th, '::after').content };
 });
-ok(t.h2 > t.body * 1.3, 'h2 stands clearly above the text', t);
-ok(t.h3 > t.body * 1.1 && t.h3 < t.h2, 'h3 sits between', t);
+ok(t.h2 >= t.body * 1.2 && t.w2 >= 600, 'h2 stands clearly above the text - a fifth larger, and semibold', t);
+ok(t.h3 > t.body * 1.05 && t.h3 < t.h2 && t.w3 >= 600, 'h3 sits between, semibold too', t);
 ok(Math.abs(t.li - t.body) < 0.5, 'list items are the size of the text around them', t);
 ok(t.blankArrow === '""' || t.blankArrow === 'none' || t.blankArrow === 'normal', 'a blank table header carries no sort arrow', t.blankArrow);
 
