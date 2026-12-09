@@ -16,23 +16,31 @@ set -uo pipefail
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null)" || exit 0
 cd "$ROOT" || exit 0
 
-BRANCH_EXPECTED="claude/push-files-github-09u7ye"
+# ANY SESSION'S BRANCH, EITHER ACCOUNT (owner, Dec 9: "both accounts just
+# work, then automatically send it to main"). This was hard-wired to one branch
+# name, so another account's session - which the platform gives a branch of
+# its own - never reached main. Any claude/* branch may now move main, on the
+# same two conditions as before: the gate passed on this exact tree, and main
+# only moves FORWARD. If the other account moved main first, this one waits
+# and says so; nothing is ever overwritten.
 
 # 1. Never push a work-in-progress tree.
 [ -z "$(git status --porcelain)" ] || exit 0
-# 2. Only auto-sync the designated feature branch.
+# 2. Only a session's own work branch.
 branch="$(git rev-parse --abbrev-ref HEAD 2>/dev/null)"
-[ "$branch" = "$BRANCH_EXPECTED" ] || exit 0
-# 3. Only act when the branch is ahead of what main already has locally.
+case "$branch" in claude/*) ;; *) exit 0 ;; esac
+# 3. Only act when there is something main does not have, as main is NOW.
+git fetch --quiet origin main 2>/dev/null || true
 head="$(git rev-parse HEAD 2>/dev/null)"
 base="$(git rev-parse origin/main 2>/dev/null || echo none)"
 [ "$head" != "$base" ] || exit 0
 
 # The branch always goes up: unproven is not the same as unwanted, and work that
 # only exists on one machine is the thing this hook was written to prevent.
+# A refusal here (the remote branch is ahead) is reported, and does not stop
+# proven work from reaching main below.
 if ! git push origin "$branch:$branch" --quiet 2>&1; then
-  printf '{"systemMessage":"Push of %s FAILED — push manually"}\n' "$branch"
-  exit 0
+  printf '{"systemMessage":"Push of %s to its branch was refused (the remote branch is ahead) - main is still synced below if the gate passed"}\n' "$branch"
 fi
 
 # Has the full gate passed on exactly these FILES?
@@ -59,8 +67,12 @@ if [ "$gate" != "$tree" ]; then
   exit 0
 fi
 
-# Proven. Fast-forward main to it (main is always an ancestor of this branch, so
-# this is a clean fast-forward — never a force).
+# Proven. Fast-forward main to it - never a force. If main has work this
+# branch does not (the other account got there first), it waits.
+if ! git merge-base --is-ancestor origin/main HEAD 2>/dev/null; then
+  printf '{"systemMessage":"main has work this branch does not (another session pushed first). Merge origin/main into %s, run the gate, and it syncs."}\n' "$branch"
+  exit 0
+fi
 if git push origin "HEAD:main" --quiet 2>&1; then
   printf '{"systemMessage":"Auto-synced %s to main (%s, gate passed)"}\n' "$branch" "$(git rev-parse --short HEAD)"
 else
