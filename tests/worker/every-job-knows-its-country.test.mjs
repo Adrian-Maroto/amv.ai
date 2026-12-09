@@ -289,6 +289,28 @@ section('The run is told where they are, and to check the official source');
   ok(/official source for Spain/.test(turn), 'and told to check anything official against Spain’s own source');
 }
 
+section('A run that reads mail knows a notice is not the letter (Dec 9)');
+{
+  /* The owner asked how Australia's myGov job could read email. myGov keeps
+     the letter in its own Inbox and emails only a notice, and HMRC,
+     MijnOverheid, e-Devlet and Diia work the same way - so every run that
+     reads mail is told so, and a run that does not is not burdened with it. */
+  const run = async (uses) => {
+    const env = mkEnv(); await setup(env);
+    await W.DB.put(env, 'auto', USER, { items: [
+      { id: 'jm', detail: 'Tell me what needs me in my mail', country: 'AU', uses, active: true, next: Date.now() - 60000, interval: 86400000, kind: 'task', approval: 'require' },
+    ], results: [] });
+    const c = mkCtx(); await worker.scheduled({ cron: '*/5 * * * *' }, env, c); await c.settle();
+    return { n: sent.length, turn: JSON.stringify((sent[sent.length - 1] || {}).messages || []) };
+  };
+  const m = await run(['mail.read']);
+  ok(m.n === 1 && /OFFICIAL INBOXES/.test(m.turn), 'a mail job’s run is told about official inboxes', m.turn.slice(-400));
+  ok(/signing in to that service directly - never through a link/.test(m.turn) && /Never present a notice as the letter/.test(m.turn), 'to send the person to sign in, and never to pass a notice off as the letter');
+  ok(/flag it as a possible scam/.test(m.turn), 'and to flag the impersonations');
+  const w = await run([]);
+  ok(w.n === 1 && !/OFFICIAL INBOXES/.test(w.turn), 'a job that reads no mail is not told it', w.turn.slice(-160));
+}
+
 section('A job made before countries were stored runs exactly as before');
 {
   const env = mkEnv(); await setup(env);

@@ -276,6 +276,23 @@ function _countryRunNote(cc){
     + '\nCheck any deadline, fee, amount, eligibility rule or legal requirement against the official source for '
     + COUNTRY_NAME[cc] + ' before stating it, and name that source.';
 }
+/* A NOTICE IS NOT THE LETTER (Dec 9). The owner asked how "myGov, ATO and
+   tax-time documents" could read email, and it could not: myGov keeps the
+   letter in its own Inbox and emails only a notice, with no links and by
+   default no service named (ato.gov.au, "ATO and myGov communications").
+   Many official senders work the same way - an HMRC online account,
+   MijnOverheid's Berichtenbox, e-Devlet, Diia - so the rule rides on every
+   run that reads mail rather than on one country's job: say a letter is
+   waiting, send the person to sign in directly, never pass a notice off as
+   the letter, and flag the impersonations that copy those notices, which
+   the ATO itself warns about. */
+function _officialInboxRule(uses){
+  if(!Array.isArray(uses) || uses.indexOf('mail.read') < 0) return '';
+  return '\n\nOFFICIAL INBOXES: many governments, tax offices and banks keep letters in their own secure inbox and email only a notice that one is waiting. '
+    + 'When a message is such a notice, say that a letter is waiting, from whom if the notice says, and since when, and tell the user to read it by signing in to that service directly - never through a link in an email. '
+    + 'Never present a notice as the letter or guess what the letter says. '
+    + 'If an email claiming to be from a government body, tax office or bank contains a sign-in link, asks for passwords or card details, or demands urgent payment, flag it as a possible scam and say why.';
+}
 function _countryFactsLine(cc){
   const f = COUNTRY_FACTS[cc]; if(!f) return '';
   return Object.keys(FACT_LABELS).filter(k => f[k]).map(k => FACT_LABELS[k] + ': ' + f[k]).join('; ');
