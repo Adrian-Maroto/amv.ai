@@ -223,6 +223,13 @@ async function _aiReadStream(res, onText){
         if(d.type === 'text_delta'){ b.text = (b.text || '') + (d.text || ''); if(onText) onText(d.text || ''); }
         else if(d.type === 'input_json_delta'){ b._json = (b._json || '') + (d.partial_json || ''); }
         else if(d.type === 'thinking_delta'){ b.thinking = (b.thinking || '') + (d.thinking || ''); }
+        /* A thinking block is replayed in the next round of a tool loop, and
+           the protocol wants it back UNCHANGED - its signature included, which
+           arrives only as this delta. Unread, every block went back with the
+           empty signature it started with (Dec 9 chat audit). The loop's
+           history is append-only and its system prompt fixed, so replaying it
+           whole is safe. */
+        else if(d.type === 'signature_delta'){ b.signature = (b.signature || '') + (d.signature || ''); }
       }
       /* An error that arrives PART WAY THROUGH a 200. The status said fine and
          the stream then said otherwise, which is the one failure a caller
