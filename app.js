@@ -22454,9 +22454,19 @@ try{ window.cwNeeds = cwNeeds; }catch(e){}
    "✓ connected" and the job turns on (cwConnectResume). The facts that page
    carried stay as one line: you sign in there, AMV never sees the password,
    you can take it back. */
+/* A WORK ACCOUNT IS ONE OF THESE, AND THE PAGE SAYS SO (owner, Dec 9: connect
+   "mail or work account or calendar" once). Microsoft's sign-in is the
+   /common one, which takes Hotmail and Microsoft 365 work or school accounts
+   alike; Google's takes Workspace accounts. So the fourth element says which
+   accounts each row covers, rather than listing a "work account" that would
+   be the same sign-in under a second name. */
 const CW_CONNECT_WAYS = {
-  'mail.read':     [['oauth', 'google', 'Gmail'], ['oauth', 'microsoft', 'Outlook and Hotmail'], ['mail', 'icloud', 'iCloud Mail'], ['mail', 'yahoo', 'Yahoo Mail']],
-  'calendar.read': [['oauth', 'google', 'Google Calendar'], ['oauth', 'microsoft', 'Outlook Calendar']],
+  'mail.read':     [['oauth', 'google', 'Gmail', 'Personal, or Google Workspace at work or school'],
+                    ['oauth', 'microsoft', 'Outlook', 'Hotmail, Outlook.com, or Microsoft 365 at work or school'],
+                    ['mail', 'icloud', 'iCloud Mail', 'With an app password from your account settings'],
+                    ['mail', 'yahoo', 'Yahoo Mail', 'With an app password from your account settings']],
+  'calendar.read': [['oauth', 'google', 'Google Calendar', 'Personal, or Google Workspace at work or school'],
+                    ['oauth', 'microsoft', 'Outlook Calendar', 'Personal, or Microsoft 365 at work or school']],
   'drive.read':    [['oauth', 'google', 'Google Drive']],
   'school.read':   [['oauth', 'google', 'Google Classroom']],
 };
@@ -22470,7 +22480,7 @@ function _cwConnectWays(cap){
       const a = (AMV_APP_CATS.find(x => x.id === 'email') || { apps: [] }).apps.find(x => String(x).split('|')[1] === 'mail:' + id);
       if(a) ways.push(['mail', id, String(a).split('|')[0]]);
     } }catch(e){}
-    ways.push(['mail', '', T('Another email account')]);
+    ways.push(['mail', '', T('Another email account'), 'Any other mailbox, by its server address']);
   }
   /* A capability nobody listed above: whatever the server says can grant it. */
   if(!ways.length) _cwProvidersFor(cap).forEach(p => ways.push(['oauth', p.id, p.name]));
@@ -22493,14 +22503,14 @@ function openCrewConnect(jobId, cap, fromList){
      letter of "Another" - which read as a second AT&T beside it. */
   const mark=(w)=>(w[0]==='mail'&&!w[1])?_cwNeedIcon('Email'):'<span class="int-ic cwk-ic" aria-hidden="true">'+_appMarkHTML(w[2])+'</span>';
   const row=(w, i)=>'<div class="cwk-row">'+mark(w)
-    +'<span class="cwk-n">'+escH(w[2])+'</span>'
+    +'<span class="cwk-txt"><span class="cwk-n">'+escH(w[2])+'</span>'+(w[3]?'<small class="cwk-s">'+escH(T(w[3]))+'</small>':'')+'</span>'
     +'<button class="btn '+(i?'bs':'bp')+' cwk-go" type="button" data-cwk="'+i+'">'+escH(T('Connect'))+'</button></div>';
   r.innerHTML =
     '<div class="ov cwc-ov" id="cwc-bg"><div class="cwc cwk" role="dialog" aria-modal="true" aria-labelledby="cwc-t">'+
       '<button class="cwp-x" id="cwc-x" aria-label="'+escH(T('Close'))+'">✕</button>'+
       '<div class="cwc-inner">'+
         '<h1 class="cwc-t" id="cwc-t">'+escH(T('Connect {0}').replace('{0}', T(m.label)))+'</h1>'+
-        '<p class="cwc-lead">'+escH(T('For “{0}”. Pick the one you use - one is enough.').replace('{0}', j.title))+'</p>'+
+        '<p class="cwc-lead">'+escH(T('For “{0}”. Pick the one you use - one is enough, and every job that needs it uses the same one.').replace('{0}', j.title))+'</p>'+
         '<div class="cwk-list">'+ways.map(row).join('')+'</div>'+
         '<p class="cwk-note">'+escH(T('You sign in on their own page; AMV never sees your password. Disconnect any time in Integrations.'))+'</p>'+
         (fromList?'<div class="cwk-acts"><button class="btn bs" id="cwk-back" type="button">\u2190 '+escH(T('Back'))+'</button></div>':'')+
@@ -24685,6 +24695,15 @@ function cwPeek(id){
   let firstGo = true;
   /* The words a person uses for each: the school account, not "Classroom". */
   const USE_NAME = { 'Classroom':'School account', 'Bank connection':'Bank account', 'Web research':'The web', 'Web automation':'AMV’s browser' };
+  /* ONE CONNECTION, EVERY JOB (owner, Dec 9). A need is met by capability -
+     `mail.read`, not "the mailbox this job connected" - so a mailbox connected
+     for one job already serves the next. The row says so, by the account's
+     name when there is one, so nobody connects the same thing twice. */
+  const sharedLine = (u) => {
+    const cap = (CW_NEEDS_CHECK[u.name] || {}).cap || '';
+    const who = cap ? _cwConnName(cap) : '';
+    return who ? T('Your {0} account, shared by every job that needs it').replace('{0}', who) : T('Shared by every job that needs it');
+  };
   const useRow = (u) => {
     if(u.web) return `<li class="cwp-u met cwp-u-web"><span class="cwp-u-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span>
       <span class="cwp-u-t"><b>${escH(T(USE_NAME[u.name] || u.name))}</b></span><span class="cwp-u-ok">${escH(T('Built in'))}</span></li>`;
@@ -24692,7 +24711,7 @@ function cwPeek(id){
       : `<button class="btn ${u.optional ? 'bs' : 'bp'} cwp-u-go"${!u.optional && firstGo ? ' id="cwp-need-go"' : ''} data-cwp-connect="${escH(u.name)}">${escH(T('Connect'))}</button>`;
     if(!u.met && !u.optional) firstGo = false;
     return `<li class="cwp-u${u.met ? ' met' : ''}"><span class="cwp-u-ic">${ic(u.name)}</span>
-      <span class="cwp-u-t"><b>${escH(T(USE_NAME[u.name] || u.name))}</b>${u.optional ? `<small>${escH(/bank/i.test(u.name) && j.id === 'money_leaks' ? T('Optional - makes the figures real charges, not estimates') : T('Optional - makes it about your own account'))}</small>` : ''}</span>${btn}</li>`;
+      <span class="cwp-u-t"><b>${escH(T(USE_NAME[u.name] || u.name))}</b>${u.met ? `<small class="cwp-u-shared">${escH(sharedLine(u))}</small>` : u.optional ? `<small>${escH(/bank/i.test(u.name) && j.id === 'money_leaks' ? T('Optional - makes the figures real charges, not estimates') : T('Optional - makes it about your own account'))}</small>` : ''}</span>${btn}</li>`;
   };
   /* WHEN - always editable. */
   const sc = _cwJobWhen(j) || { cad:'daily', hour:8, minute:0 };
@@ -25517,6 +25536,16 @@ function _cwBoostsFor(j){
    `broken` one is a grant that has been revoked at the provider and would fail
    on the next run, which is worse than not having it, because the card would
    promise background work that silently produces nothing. */
+/* Which account grants a capability, by its provider's name ("Google"), for
+   the job panel's "shared" line - or '' when none, or when the only grant is
+   a mailbox read with an app password (named by the generic line instead). */
+function _cwConnName(cap){
+  try{
+    const d = (typeof _connState !== 'undefined' && _connState) ? _connState.data : null;
+    const it = d && Array.isArray(d.items) ? d.items.find(x => x && x.unattended && !x.broken && Array.isArray(x.scopes) && x.scopes.indexOf(cap) >= 0) : null;
+    return it ? String(it.name || '') : '';
+  }catch(e){ return ''; }
+}
 function _cwConnHas(cap){
   /* A BANK LINK IS NOT A SCOPED GRANT, AND ASKING THE GRANTS ABOUT IT ANSWERS
      NO EVERY TIME.

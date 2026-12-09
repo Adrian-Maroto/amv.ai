@@ -260,9 +260,19 @@ try{ window.cwNeeds = cwNeeds; }catch(e){}
    "✓ connected" and the job turns on (cwConnectResume). The facts that page
    carried stay as one line: you sign in there, AMV never sees the password,
    you can take it back. */
+/* A WORK ACCOUNT IS ONE OF THESE, AND THE PAGE SAYS SO (owner, Dec 9: connect
+   "mail or work account or calendar" once). Microsoft's sign-in is the
+   /common one, which takes Hotmail and Microsoft 365 work or school accounts
+   alike; Google's takes Workspace accounts. So the fourth element says which
+   accounts each row covers, rather than listing a "work account" that would
+   be the same sign-in under a second name. */
 const CW_CONNECT_WAYS = {
-  'mail.read':     [['oauth', 'google', 'Gmail'], ['oauth', 'microsoft', 'Outlook and Hotmail'], ['mail', 'icloud', 'iCloud Mail'], ['mail', 'yahoo', 'Yahoo Mail']],
-  'calendar.read': [['oauth', 'google', 'Google Calendar'], ['oauth', 'microsoft', 'Outlook Calendar']],
+  'mail.read':     [['oauth', 'google', 'Gmail', 'Personal, or Google Workspace at work or school'],
+                    ['oauth', 'microsoft', 'Outlook', 'Hotmail, Outlook.com, or Microsoft 365 at work or school'],
+                    ['mail', 'icloud', 'iCloud Mail', 'With an app password from your account settings'],
+                    ['mail', 'yahoo', 'Yahoo Mail', 'With an app password from your account settings']],
+  'calendar.read': [['oauth', 'google', 'Google Calendar', 'Personal, or Google Workspace at work or school'],
+                    ['oauth', 'microsoft', 'Outlook Calendar', 'Personal, or Microsoft 365 at work or school']],
   'drive.read':    [['oauth', 'google', 'Google Drive']],
   'school.read':   [['oauth', 'google', 'Google Classroom']],
 };
@@ -276,7 +286,7 @@ function _cwConnectWays(cap){
       const a = (AMV_APP_CATS.find(x => x.id === 'email') || { apps: [] }).apps.find(x => String(x).split('|')[1] === 'mail:' + id);
       if(a) ways.push(['mail', id, String(a).split('|')[0]]);
     } }catch(e){}
-    ways.push(['mail', '', T('Another email account')]);
+    ways.push(['mail', '', T('Another email account'), 'Any other mailbox, by its server address']);
   }
   /* A capability nobody listed above: whatever the server says can grant it. */
   if(!ways.length) _cwProvidersFor(cap).forEach(p => ways.push(['oauth', p.id, p.name]));
@@ -299,14 +309,14 @@ function openCrewConnect(jobId, cap, fromList){
      letter of "Another" - which read as a second AT&T beside it. */
   const mark=(w)=>(w[0]==='mail'&&!w[1])?_cwNeedIcon('Email'):'<span class="int-ic cwk-ic" aria-hidden="true">'+_appMarkHTML(w[2])+'</span>';
   const row=(w, i)=>'<div class="cwk-row">'+mark(w)
-    +'<span class="cwk-n">'+escH(w[2])+'</span>'
+    +'<span class="cwk-txt"><span class="cwk-n">'+escH(w[2])+'</span>'+(w[3]?'<small class="cwk-s">'+escH(T(w[3]))+'</small>':'')+'</span>'
     +'<button class="btn '+(i?'bs':'bp')+' cwk-go" type="button" data-cwk="'+i+'">'+escH(T('Connect'))+'</button></div>';
   r.innerHTML =
     '<div class="ov cwc-ov" id="cwc-bg"><div class="cwc cwk" role="dialog" aria-modal="true" aria-labelledby="cwc-t">'+
       '<button class="cwp-x" id="cwc-x" aria-label="'+escH(T('Close'))+'">✕</button>'+
       '<div class="cwc-inner">'+
         '<h1 class="cwc-t" id="cwc-t">'+escH(T('Connect {0}').replace('{0}', T(m.label)))+'</h1>'+
-        '<p class="cwc-lead">'+escH(T('For “{0}”. Pick the one you use - one is enough.').replace('{0}', j.title))+'</p>'+
+        '<p class="cwc-lead">'+escH(T('For “{0}”. Pick the one you use - one is enough, and every job that needs it uses the same one.').replace('{0}', j.title))+'</p>'+
         '<div class="cwk-list">'+ways.map(row).join('')+'</div>'+
         '<p class="cwk-note">'+escH(T('You sign in on their own page; AMV never sees your password. Disconnect any time in Integrations.'))+'</p>'+
         (fromList?'<div class="cwk-acts"><button class="btn bs" id="cwk-back" type="button">\u2190 '+escH(T('Back'))+'</button></div>':'')+

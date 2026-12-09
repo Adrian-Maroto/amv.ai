@@ -351,6 +351,15 @@ function cwPeek(id){
   let firstGo = true;
   /* The words a person uses for each: the school account, not "Classroom". */
   const USE_NAME = { 'Classroom':'School account', 'Bank connection':'Bank account', 'Web research':'The web', 'Web automation':'AMV’s browser' };
+  /* ONE CONNECTION, EVERY JOB (owner, Dec 9). A need is met by capability -
+     `mail.read`, not "the mailbox this job connected" - so a mailbox connected
+     for one job already serves the next. The row says so, by the account's
+     name when there is one, so nobody connects the same thing twice. */
+  const sharedLine = (u) => {
+    const cap = (CW_NEEDS_CHECK[u.name] || {}).cap || '';
+    const who = cap ? _cwConnName(cap) : '';
+    return who ? T('Your {0} account, shared by every job that needs it').replace('{0}', who) : T('Shared by every job that needs it');
+  };
   const useRow = (u) => {
     if(u.web) return `<li class="cwp-u met cwp-u-web"><span class="cwp-u-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg></span>
       <span class="cwp-u-t"><b>${escH(T(USE_NAME[u.name] || u.name))}</b></span><span class="cwp-u-ok">${escH(T('Built in'))}</span></li>`;
@@ -358,7 +367,7 @@ function cwPeek(id){
       : `<button class="btn ${u.optional ? 'bs' : 'bp'} cwp-u-go"${!u.optional && firstGo ? ' id="cwp-need-go"' : ''} data-cwp-connect="${escH(u.name)}">${escH(T('Connect'))}</button>`;
     if(!u.met && !u.optional) firstGo = false;
     return `<li class="cwp-u${u.met ? ' met' : ''}"><span class="cwp-u-ic">${ic(u.name)}</span>
-      <span class="cwp-u-t"><b>${escH(T(USE_NAME[u.name] || u.name))}</b>${u.optional ? `<small>${escH(/bank/i.test(u.name) && j.id === 'money_leaks' ? T('Optional - makes the figures real charges, not estimates') : T('Optional - makes it about your own account'))}</small>` : ''}</span>${btn}</li>`;
+      <span class="cwp-u-t"><b>${escH(T(USE_NAME[u.name] || u.name))}</b>${u.met ? `<small class="cwp-u-shared">${escH(sharedLine(u))}</small>` : u.optional ? `<small>${escH(/bank/i.test(u.name) && j.id === 'money_leaks' ? T('Optional - makes the figures real charges, not estimates') : T('Optional - makes it about your own account'))}</small>` : ''}</span>${btn}</li>`;
   };
   /* WHEN - always editable. */
   const sc = _cwJobWhen(j) || { cad:'daily', hour:8, minute:0 };
@@ -1183,6 +1192,16 @@ function _cwBoostsFor(j){
    `broken` one is a grant that has been revoked at the provider and would fail
    on the next run, which is worse than not having it, because the card would
    promise background work that silently produces nothing. */
+/* Which account grants a capability, by its provider's name ("Google"), for
+   the job panel's "shared" line - or '' when none, or when the only grant is
+   a mailbox read with an app password (named by the generic line instead). */
+function _cwConnName(cap){
+  try{
+    const d = (typeof _connState !== 'undefined' && _connState) ? _connState.data : null;
+    const it = d && Array.isArray(d.items) ? d.items.find(x => x && x.unattended && !x.broken && Array.isArray(x.scopes) && x.scopes.indexOf(cap) >= 0) : null;
+    return it ? String(it.name || '') : '';
+  }catch(e){ return ''; }
+}
 function _cwConnHas(cap){
   /* A BANK LINK IS NOT A SCOPED GRANT, AND ASKING THE GRANTS ABOUT IT ANSWERS
      NO EVERY TIME.

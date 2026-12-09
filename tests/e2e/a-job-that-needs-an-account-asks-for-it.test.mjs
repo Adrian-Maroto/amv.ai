@@ -72,6 +72,7 @@ section('Switching on a job that needs a mailbox asks for the mailbox');
       lead: (document.querySelector('.cwc-lead') || {}).textContent || '',
       ways: [...document.querySelectorAll('.cwk-row')].map(x => x.querySelector('.cwk-n').textContent + ':' + x.querySelector('.cwk-go').textContent),
       primary: document.querySelectorAll('.cwk-go.bp').length,
+      subs: Object.fromEntries([...document.querySelectorAll('.cwk-row')].map(x => [x.querySelector('.cwk-n').textContent, (x.querySelector('.cwk-s') || {}).textContent || ''])),
       jobOn: !!(_cwJobs().find(j => j.id === 'inbox_digest') || {}).on,
     };
   });
@@ -83,8 +84,14 @@ section('Switching on a job that needs a mailbox asks for the mailbox');
   /* Nov 27, the owner: "connect either Google, iCloud, Outlook etc. and simply
      show Connect for all options - only one is needed". */
   const names = r.ways.map(w => w.split(':')[0]);
-  ok(['Gmail', 'Outlook and Hotmail', 'iCloud Mail', 'Yahoo Mail'].every(n => names.includes(n)) && /Another email account/.test(names.join('|')),
+  ok(['Gmail', 'Outlook', 'iCloud Mail', 'Yahoo Mail'].every(n => names.includes(n)) && /Another email account/.test(names.join('|')),
      'offering Gmail, Outlook, iCloud, Yahoo and any other mailbox', names.join(', '));
+  /* Dec 9, the owner: connect "mail or work account or calendar" once. A work
+     account is the same sign-in (Microsoft's /common, Google Workspace), so
+     the rows say they cover it rather than adding a second name for it. */
+  ok(/Google Workspace/.test(r.subs.Gmail || '') && /Microsoft 365 at work or school/.test(r.subs.Outlook || ''), 'and saying a work or school account goes through the same row', r.subs);
+  ok(/app password/.test(r.subs['iCloud Mail'] || '') && /server address/.test(r.subs['Another email account'] || ''), 'with how the others sign in', r.subs);
+  ok(/every job that needs it uses the same one/.test(r.lead), 'and that one connection serves every job that needs it', r.lead.slice(-80));
   ok(r.ways.every(w => /:Connect$/.test(w)), 'each with the same one word: Connect', r.ways.join(' | '));
   ok(r.primary === 1, 'one of them is the offer, the rest are alternatives', String(r.primary));
   ok(r.jobOn, 'and the job stays on, waiting', r.jobOn);
@@ -229,6 +236,30 @@ section('A sign-in this deployment has not set up says so, and the other ways st
   ok(r.started === 0, 'nothing is started that cannot work', String(r.started));
   ok(/not set up/i.test(r.said), 'it says why, to the person who pressed it', r.said);
   ok(r.open && /iCloud Mail/.test(r.others), 'and the screen stays, with the other ways to connect', r.others);
+}
+
+section('One connection, every job that needs it');
+{
+  /* Connected once, for one job: the next mail job does not ask again, and
+     its panel says which account it is using and that it is shared. */
+  const r = await page.evaluate(async () => {
+    AMV_API.connectList = async () => ({ configured: true, providers: [{ id: 'google', name: 'Google', ready: true, scopes: ['mail.read', 'calendar.read'] }],
+      items: [{ id: 'c1', provider: 'google', name: 'Google', scopes: ['mail.read'], unattended: true, broken: null }] });
+    connReload();
+    await new Promise(x => setTimeout(x, 400));
+    const read = async (id) => {
+      cwPeek(id); await new Promise(x => setTimeout(x, 150));
+      const rows = [...document.querySelectorAll('#ovr .cwp-u:not(.cwp-u-web)')].map(x => ({ name: (x.querySelector('b') || {}).textContent, ok: !!x.querySelector('.cwp-u-ok'),
+        go: !!x.querySelector('.cwp-u-go'), shared: (x.querySelector('.cwp-u-shared') || {}).textContent || '' }));
+      closeOvr(); return rows;
+    };
+    return { digest: await read('inbox_digest'), weekly: await read('weekly_report'), cal: await read('calendar_brief') };
+  });
+  const mail = r.digest.find(x => x.name === 'Email') || {}, again = r.weekly.find(x => x.name === 'Email') || {};
+  ok(mail.ok && !mail.go && again.ok && !again.go, 'two mail jobs both read it as connected - nobody connects it twice', { digest: r.digest, weekly: r.weekly });
+  ok(/^Your Google account, shared by every job that needs it$/.test(again.shared), 'and the second one says whose account it uses, shared', again.shared);
+  const cal = r.cal.find(x => x.name === 'Calendar') || {};
+  ok(cal.go && !cal.shared, 'a calendar is its own grant: still offered, never claimed as shared', r.cal);
 }
 
 ok(errors.length === 0, 'and none of it raised a page error', errors.slice(0, 3).join(' | '));

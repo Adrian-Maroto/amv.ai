@@ -18833,3 +18833,15 @@ body:not(.light) .ob{background:var(--s1)!important}
 #cm .gui-step{padding:.35em 0!important}
 #cm .gui-step-title{font-size:1.05em!important;font-weight:620!important}
 #cm .gui-step-detail{font-size:1em!important;line-height:1.6!important;color:var(--tx)!important;opacity:.85;margin-top:3px!important}
+
+/* LAYER A482 - which accounts a way to connect covers, and that a connection is
+   shared (owner, Dec 9: connect mail, a work account or a calendar once). */
+.cwk-txt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column}
+.cwk-txt .cwk-n{flex:none}
+.cwk-s{display:block;margin-top:2px;font-size:var(--t-sm);font-weight:400;line-height:1.4;color:var(--mu)}
+.cj-p .cwp-u-t small.cwp-u-shared{color:var(--mu)}
+/* The connect page's marks, tinted by name the way Integrations and Tasks draw
+   them - in light mode the bare letter sat on nothing beside a tiled envelope. */
+.cwk-ic .int-mono{width:100%;height:100%;border-radius:inherit;display:flex;align-items:center;justify-content:center;font-weight:700;
+  background:hsl(var(--mono-h,220) 45% 50% / .16);color:hsl(var(--mono-h,220) 60% 84%)}
+body.light .cwk-ic .int-mono{background:hsl(var(--mono-h,220) 55% 50% / .14);color:hsl(var(--mono-h,220) 65% 24%)}
