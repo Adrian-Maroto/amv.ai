@@ -29,9 +29,10 @@ const CALC = { kind: 'calc', label: 'Split', inputs: [{ id: 'total', label: 'Tot
 
 section('One registry, and the three places that read it agree');
 {
-  const r = await page.evaluate(() => {
+  const r = await page.evaluate(async () => {
     const kinds = Object.keys(AMV_UI);
-    const sys = String(SYS);
+    /* The pieces are taught in the workspace part, fetched apart (Dec 9). */
+    const sys = String(SYS) + await _sysWorkspace();
     const taught = kinds.filter(k => sys.includes('```' + k));
     const blockLines = sys.split('\n').filter(l => /^- \w+ \(/.test(l) && /```\w+/.test(l)).map(l => l.match(/```(\w+)/)[1]);
     return { kinds, taught, blockLines, notCode: _NEXT_NOT_CODE };

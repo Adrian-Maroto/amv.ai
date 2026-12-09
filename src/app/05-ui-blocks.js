@@ -1316,6 +1316,13 @@ async function _callAI(msgs, _opts) {
     }catch(e){} }
   }
 }
+/* The workspace part of the instructions (src/prompt/workspace-prompt.js),
+   fetched when the page is idle and awaited here. A failed fetch sends the
+   turn without it rather than holding it back. */
+function _sysWorkspace(){
+  return _lazyLoad('workspace-prompt.js', () => window._SYS_WORKSPACE).then(ok => ok ? '\n' + window._SYS_WORKSPACE : (console.warn('[AMV] the workspace instructions could not be fetched'), ''));
+}
+if(window.requestIdleCallback) requestIdleCallback(() => _sysWorkspace(), { timeout: 4000 }); else setTimeout(() => _sysWorkspace(), 1500);
 async function _callAITurn(msgs, _opts) {
   _opts = _opts || {};
   /* THE CHAT THIS ANSWER BELONGS TO, for what is drawn (after Build 20 audit
@@ -1451,7 +1458,8 @@ async function _callAITurn(msgs, _opts) {
     }
   }catch(e){}
   const _projCtx=await _projectContextFor(msgs, _turnConv);
-  const sysPrompt=(MODEL_SYSTEMS[_routeKey]||SYS)+_agenticSys+_profileContext()+_chatToneContext(_turnConv)+_projCtx+_studyContext(_turnConv)+_skillsContext()+_pluginContext()+_localeContext()+_handoffContext('chat')+_langInstruction()+(_mems&&_mems.length?' Memory about you: '+_mems.join('; '):'')+_integrationStatusPrompt()+(_dnaShouldApply(msgs)?('\n\n'+dnaPromptBlock()+'\nApply this DESIGN DNA to any website, app, UI, HTML, or visual output you produce.'):'');
+  const _wsp=await _sysWorkspace();
+  const sysPrompt=(MODEL_SYSTEMS[_routeKey]||SYS)+_wsp+_agenticSys+_profileContext()+_chatToneContext(_turnConv)+_projCtx+_studyContext(_turnConv)+_skillsContext()+_pluginContext()+_localeContext()+_handoffContext('chat')+_langInstruction()+(_mems&&_mems.length?' Memory about you: '+_mems.join('; '):'')+_integrationStatusPrompt()+(_dnaShouldApply(msgs)?('\n\n'+dnaPromptBlock()+'\nApply this DESIGN DNA to any website, app, UI, HTML, or visual output you produce.'):'');
 
   // Add streaming placeholder message
   const _turnT0 = Date.now();

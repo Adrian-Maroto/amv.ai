@@ -128,7 +128,7 @@ ok(phone.sw <= 390, 'nothing pushes the page sideways at 390px', phone.sw);
 ok(phone.list, 'and the written-out relationships are there to read');
 
 section('The model is told it exists');
-const prompt = readFileSync(new URL('../../src/app/04-i18n.js', import.meta.url), 'utf8');
+const prompt = readFileSync(new URL('../../src/prompt/workspace-prompt.js', import.meta.url), 'utf8');
 const ui = readFileSync(new URL('../../src/app/05h-answer-view.js', import.meta.url), 'utf8');
 ok(/conceptmap/.test(prompt), 'the instructions describe a concept map');
 ok(/conceptmap\s*:\s*\{\s*draw/.test(ui), 'and an answer that uses one is drawn');

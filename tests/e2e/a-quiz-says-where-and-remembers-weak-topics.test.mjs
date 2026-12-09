@@ -121,7 +121,7 @@ const a4 = await answer(0, [0]);
 ok(!a4.tops && a4.seen[0] === null, 'no By topic section and no source line', a4);
 
 section('The engine is asked for topics and sources');
-const prompt = readFileSync(new URL('../../src/app/04-i18n.js', import.meta.url), 'utf8');
+const prompt = readFileSync(new URL('../../src/prompt/workspace-prompt.js', import.meta.url), 'utf8');
 ok(/Give every question a short topic/.test(prompt) && /ask only what that material says, and give source/.test(prompt), 'the quiz instructions ask for a topic and, from shared material, a quoted source');
 
 ok(errors.length === 0, 'no console errors along the way', errors);

@@ -265,6 +265,7 @@ function emitSandbox() {
   writeFileSync('family.js', readFileSync('src/finance/family.js'));
   writeFileSync('health.js', readFileSync('src/health/health.js'));
   writeFileSync('archive.js', readFileSync('src/archive/archive.js'));
+  writeFileSync('workspace-prompt.js', readFileSync('src/prompt/workspace-prompt.js'));
 }
 
 function assembleJS() {
@@ -1333,6 +1334,7 @@ const PUBLISH = [
   'family.js',             // the Family settings pane, fetched the first time it is opened
   'health.js',             // reads an Apple Health export, fetched when a .zip is attached
   'archive.js',            // reads any other .zip with a record of what was read, fetched when one is attached
+  'workspace-prompt.js',   // how the engine writes pieces and made things, fetched when the page is idle
 ];
 /* GOOGLE PLAY'S PROOF THAT THE ANDROID APP IS AMV'S (apps/android). Published
    only once the owner's signing fingerprint is in apps/android/config.json,

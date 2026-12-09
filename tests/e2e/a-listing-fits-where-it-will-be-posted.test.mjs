@@ -91,9 +91,9 @@ ok(copied.label === 'Copied', 'and says it copied', copied.label);
 
 section('The engine is told how, with an example that parses');
 /* The instructions carry their examples escaped, as every piece's example is. */
-const ex = await page.evaluate(() => { const m = /```listing\\n([\s\S]*?)\\n```/.exec(SYS); try { return JSON.parse(m[1].replace(/\\"/g, '"')); } catch (e) { return String(m && m[1]); } });
+const ex = await page.evaluate(async () => { const m = /```listing\\n([\s\S]*?)\\n```/.exec(await _sysWorkspace()); try { return JSON.parse(m[1].replace(/\\"/g, '"')); } catch (e) { return String(m && m[1]); } });
 ok(ex && ex.platform === 'etsy' && ex.listing_title && Array.isArray(ex.tags), 'the example in the instructions is valid', ex);
-const sys = readFileSync(new URL('../../src/app/04-i18n.js', import.meta.url), 'utf8');
+const sys = readFileSync(new URL('../../src/prompt/workspace-prompt.js', import.meta.url), 'utf8');
 ok(/never claim a count yourself/.test(sys) && /Describe only what they told you about the product/.test(sys), 'it is told the page counts, and to invent nothing about the product');
 const reg = readFileSync(new URL('../../docs/RESEARCH.md', import.meta.url), 'utf8');
 ok(/Product listing limits/.test(reg), 'the limits have their row in the research register');
