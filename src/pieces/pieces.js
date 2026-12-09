@@ -137,6 +137,14 @@
 .qz-opt.mt-on{border-color:var(--accent);box-shadow:0 0 0 1px var(--accent) inset}
 .mt-status{margin:var(--sp-3) 0 0}
 .cht-tools{justify-content:flex-start;margin-top:var(--sp-2)}
+.cht-leg{display:flex;flex-wrap:wrap;gap:2px var(--sp-2);margin:0 0 var(--sp-2)}
+.cht-leg-b{display:inline-flex;align-items:center;gap:6px;min-height:32px;padding:2px 8px;border:0;border-radius:var(--r-sm);background:none;font:inherit;font-size:var(--t-sm);color:var(--tx);cursor:pointer}
+.cht-leg-b:hover{background:var(--s2)}
+.cht-leg-b:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.cht-leg-b[aria-pressed="false"]{color:var(--dim);text-decoration:line-through}
+.cht-leg-b[aria-pressed="false"] .cht-leg-sw{opacity:.3}
+.cht-leg-sw{flex:none;display:block}
+@media (pointer:coarse){.cht-leg-b{min-height:44px}}
 .ans-toc{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin:0 0 var(--sp-4);padding:var(--sp-3) var(--sp-4);border:1px solid var(--bd);border-radius:var(--r-md);background:var(--s1)}
 .ans-toc-h{font-size:var(--t-xs);color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin-bottom:var(--sp-1)}
 .ans-toc-i{border:0;background:none;padding:4px 0;min-height:28px;font:inherit;font-size:var(--t-sm);color:var(--accent);text-align:left;cursor:pointer}
@@ -535,9 +543,97 @@
     if (ymin < 0 || kind === 'bar') svg.append(sv('line', { x1: pL, y1: y0, x2: W - pR, y2: y0, stroke: C.line, 'stroke-width': '1.5' }));
     return { svg, marks, shape: kind };
   }
+  /* SEVERAL SERIES ON ONE CHART (CHAT-AUDIT finding 15): two products over
+     four quarters, this year against last. Bars side by side, or stacked when
+     the parts make a total; lines and areas one per series. Each series keeps
+     its colour when another is switched off, and lines also differ by dash,
+     so a series is never told apart by colour alone. `off` is the set of
+     series switched off in the legend. */
+  const DASH = ['', '7 4', '2 4', '12 4 3 4', '4 3', '1 3', '9 3', '5 2 1 2'];
+  function multiSVG(spec, W, off){
+    const t = spec.type, u = spec.unit || '', L = spec.labels, S = spec.series, n = L.length;
+    const vis = S.map((x, k) => k).filter(k => !off.has(k));
+    const H = W < 480 ? 260 : 300;
+    const svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, class: 'cht-svg', role: 'img' });
+    svg.append(sv('title', {}, spec.title || tr('Chart')));
+    const marks = [];
+    const mark = (node, label, text) => { node.append(sv('title', {}, label + ': ' + text)); node.setAttribute('data-i', marks.length); marks.push([node, label, text]); svg.append(node); return node; };
+    const stack = spec.stacked && t !== 'line';
+    let lo = t === 'line' ? Infinity : 0, hi = t === 'line' ? -Infinity : 0;
+    for (let i = 0; i < n; i++) {
+      let pos = 0, neg = 0;
+      for (const k of vis) {
+        const v = S[k].values[i]; if (v == null) continue;
+        if (stack) { if (v >= 0) pos += v; else neg += v; } else { lo = Math.min(lo, v); hi = Math.max(hi, v); }
+      }
+      if (stack) { hi = Math.max(hi, pos); lo = Math.min(lo, neg); }
+    }
+    if (!isFinite(lo)) { lo = 0; hi = 1; }
+    const [ymin, ymax, ystep] = nice(lo, hi), yr = (ymax - ymin) || 1;
+    const pL = 52, pR = 16, pT = 16, pB = 46, iw = W - pL - pR, ih = H - pT - pB;
+    const Y = (v) => pT + ih * (1 - (v - ymin) / yr);
+    for (const v of ticks(ymin, ymax, ystep)) {
+      svg.append(sv('line', { x1: pL, y1: Y(v), x2: W - pR, y2: Y(v), stroke: 'rgba(139,146,154,.18)' }));
+      svg.append(sv('text', Object.assign({ x: pL - 8, y: Y(v) + 4, 'text-anchor': 'end' }, AX), fmt(v)));
+    }
+    if (spec.yLabel || u) svg.append(sv('text', Object.assign({ x: 12, y: pT + ih / 2, 'text-anchor': 'middle', transform: `rotate(-90 12 ${pT + ih / 2})` }, AX), spec.yLabel || u));
+    const slot = iw / Math.max(1, n), cx = (i) => pL + slot * (i + 0.5), y0 = Y(Math.max(ymin, Math.min(0, ymax)));
+    const need = Math.min(16, Math.max(0, ...L.map(x => Array.from(x).length))) * 7 + 10;
+    const every = Math.max(1, Math.ceil(n / Math.max(1, Math.floor(iw / need)))), room = Math.max(4, Math.floor(slot * every / 7));
+    L.forEach((x, i) => { if (i % every === 0) svg.append(sv('text', Object.assign({ x: cx(i), y: H - pB + 18, 'text-anchor': 'middle' }, AX), short(x, room))); });
+    const name = (k, i) => L[i] + ' · ' + S[k].name;
+    if (t === 'bar') {
+      if (stack) {
+        const bw = Math.max(2, Math.min(64, slot * 0.7));
+        for (let i = 0; i < n; i++) {
+          let pos = 0, neg = 0;
+          for (const k of vis) {
+            const v = S[k].values[i]; if (v == null || v === 0) continue;
+            const a = v >= 0 ? pos : neg, b = a + v;
+            if (v >= 0) pos = b; else neg = b;
+            const ya = Y(Math.max(a, b)), yb = Y(Math.min(a, b));
+            mark(sv('rect', { x: cx(i) - bw / 2, y: ya, width: bw, height: Math.max(1, yb - ya), fill: PAL[k % PAL.length], stroke: C.bg, 'stroke-width': '1' }), name(k, i), withUnit(v, u));
+          }
+        }
+      } else {
+        const gw = Math.min(slot * 0.8, 28 * vis.length + 8), bw = Math.max(2, gw / Math.max(1, vis.length) - 2);
+        for (let i = 0; i < n; i++) vis.forEach((k, j) => {
+          const v = S[k].values[i]; if (v == null) return;
+          const x = cx(i) - gw / 2 + j * (gw / vis.length) + 1, ya = Y(Math.max(0, v)), yb = Y(Math.min(0, v));
+          mark(sv('rect', { x, y: ya, width: bw, height: Math.max(1, yb - ya), rx: 2, fill: PAL[k % PAL.length] }), name(k, i), withUnit(v, u));
+        });
+      }
+    } else {
+      const base = new Array(n).fill(0);
+      for (const k of vis) {
+        const top = S[k].values.map((v, i) => v == null ? null : (stack ? base[i] + v : v));
+        const runs = []; let cur = null;
+        top.forEach((v, i) => { if (v == null) { cur = null; return; } if (!cur) runs.push(cur = []); cur.push(i); });
+        for (const r of runs) {
+          if (t === 'area' && r.length > 1) {
+            const up = r.map(i => cx(i) + ' ' + Y(top[i])), down = r.slice().reverse().map(i => cx(i) + ' ' + Y(stack ? base[i] : Math.max(ymin, Math.min(0, ymax))));
+            svg.append(sv('path', { d: 'M' + up.join('L') + 'L' + down.join('L') + 'Z', fill: PAL[k % PAL.length], 'fill-opacity': stack ? '.55' : '.18' }));
+          }
+          if (r.length > 1) svg.append(sv('path', { d: 'M' + r.map(i => cx(i) + ' ' + Y(top[i])).join('L'), fill: 'none', stroke: PAL[k % PAL.length], 'stroke-width': '2.5', 'stroke-dasharray': t === 'line' ? DASH[k % DASH.length] : '' }));
+        }
+        top.forEach((v, i) => { if (v != null) mark(sv('circle', { cx: cx(i), cy: Y(v), r: 3.5, fill: PAL[k % PAL.length] }), name(k, i), withUnit(S[k].values[i], u)); });
+        if (stack) S[k].values.forEach((v, i) => { if (v != null) base[i] += v; });
+      }
+    }
+    if (ymin < 0 || t === 'bar') svg.append(sv('line', { x1: pL, y1: y0, x2: W - pR, y2: y0, stroke: C.line, 'stroke-width': '1.5' }));
+    return { svg, marks, shape: t };
+  }
   /* What a screen reader hears first: the kind, how many values, the range,
      what is missing, and where it came from. */
   function chartDesc(spec, shape){
+    if (spec.series) {
+      const all = [].concat(...spec.series.map(x => x.values)).filter(x => x != null);
+      const kind = { bar: spec.stacked ? 'Stacked bar chart' : 'Grouped bar chart', line: 'Line chart', area: spec.stacked ? 'Stacked area chart' : 'Area chart' }[spec.type] || 'Chart';
+      let s = tr(kind) + '. ' + fill('{0} series over {1} categories, from {2} to {3}.', spec.series.length, spec.labels.length, withUnit(Math.min(...all), spec.unit), withUnit(Math.max(...all), spec.unit)) + ' ' + spec.series.map(x => x.name).join(', ') + '.';
+      if (spec.missing) s += ' ' + fill('{0} with no data.', spec.missing);
+      if (spec.source) s += ' ' + tr('Source:') + ' ' + spec.source;
+      return s;
+    }
     const v = spec.type === 'scatter' ? spec.data.map(x => x.y) : spec.data.map(x => x.value).filter(x => x != null);
     const kinds = { bar: 'Bar chart', hbar: 'Bar chart', line: 'Line chart', area: 'Area chart', scatter: 'Scatter chart', pie: 'Pie chart', donut: 'Donut chart' };
     let s = tr(kinds[shape || spec.type] || 'Chart') + '. ' + fill('{0} values, from {1} to {2}.', v.length, withUnit(Math.min(...v), spec.unit), withUnit(Math.max(...v), spec.unit));
@@ -554,8 +650,9 @@
     row.append(tbtn, csvB);
     const tbl = el('table', 'cht-table'); tbl.hidden = true;
     const vh = tr('Value') + (spec.unit ? ' (' + spec.unit + ')' : '');
-    const cols = spec.type === 'scatter' ? [tr('Label'), spec.xLabel || 'x', spec.yLabel || 'y'] : [tr('Label'), vh];
-    const rows = spec.data.map(x => spec.type === 'scatter' ? [x.label, x.x, x.y] : [x.label, x.value]);
+    const un = spec.unit ? ' (' + spec.unit + ')' : '';
+    const cols = spec.series ? [tr('Label')].concat(spec.series.map(x => x.name + un)) : spec.type === 'scatter' ? [tr('Label'), spec.xLabel || 'x', spec.yLabel || 'y'] : [tr('Label'), vh];
+    const rows = spec.series ? spec.labels.map((l, i) => [l].concat(spec.series.map(x => x.values[i]))) : spec.data.map(x => spec.type === 'scatter' ? [x.label, x.x, x.y] : [x.label, x.value]);
     if (spec.title) tbl.append(el('caption', '', spec.title));
     const head = el('tr'); cols.forEach(h => { const th = el('th', '', h); th.setAttribute('scope', 'col'); head.append(th); });
     tbl.append(head);
@@ -1039,9 +1136,32 @@
     const box = el('div', 'cht-box'), read = el('div', 'cht-read');
     read.setAttribute('aria-live', 'polite');
     let W = 0, sel = -1, cur = null;
+    /* A legend that does what it shows: pressing a series switches it off
+       and on, and the scale follows what is left. The last one showing stays. */
+    const off = new Set();
+    let leg = null;
+    if (spec.series) {
+      leg = el('div', 'cht-leg');
+      leg.setAttribute('role', 'group'); leg.setAttribute('aria-label', tr('Series'));
+      spec.series.forEach((x, k) => {
+        const b = btn('cht-leg-b', '');
+        b.setAttribute('aria-pressed', 'true');
+        const sw = sv('svg', { width: 18, height: 10, viewBox: '0 0 18 10', 'aria-hidden': 'true', class: 'cht-leg-sw' });
+        sw.append(spec.type === 'line' ? sv('line', { x1: 0, y1: 5, x2: 18, y2: 5, stroke: PAL[k % PAL.length], 'stroke-width': '2.5', 'stroke-dasharray': DASH[k % DASH.length] }) : sv('rect', { x: 4, y: 0, width: 10, height: 10, rx: 2, fill: PAL[k % PAL.length] }));
+        b.append(sw, el('span', '', x.name));
+        b.onclick = () => {
+          if (!off.has(k) && off.size >= spec.series.length - 1) { read.textContent = tr('At least one series stays on.'); return; }
+          off.has(k) ? off.delete(k) : off.add(k);
+          b.setAttribute('aria-pressed', String(!off.has(k)));
+          sel = -1; draw();
+          read.textContent = fill(off.has(k) ? '{0} is hidden' : '{0} is shown', x.name);
+        };
+        leg.append(b);
+      });
+    }
     const draw = () => {
       W = Math.round(Math.max(260, Math.min(760, box.clientWidth || 560)));
-      cur = chartSVG(spec, W); lit = null;
+      cur = spec.series ? multiSVG(spec, W, off) : chartSVG(spec, W); lit = null;
       const desc = sv('desc', {}, chartDesc(spec, cur.shape));
       desc.id = 'chd' + keyOf(JSON.stringify(spec) + W);
       cur.svg.insertBefore(desc, cur.svg.firstChild.nextSibling);
@@ -1076,7 +1196,9 @@
     };
     const pick = (e) => { const m = e.target.closest && e.target.closest('[data-i]'); if (m) show(+m.getAttribute('data-i')); };
     root.append(box, read);
-    if (spec.dropped) root.append(el('div', 'cht-src', fill('{0} points could not be read as a number and are not shown.', spec.dropped)));
+    if (leg) root.insertBefore(leg, box);
+    if (spec.series && spec.dropped) root.append(el('div', 'cht-src', fill('{0} series had no numbers and are not shown.', spec.dropped)));
+    else if (spec.dropped) root.append(el('div', 'cht-src', fill('{0} points could not be read as a number and are not shown.', spec.dropped)));
     if (spec.missing) root.append(el('div', 'cht-src', fill('Missing values: {0}, marked “No data”.', spec.missing)));
     if (spec.source) {
       const src = el('div', 'cht-src', tr('Source:') + ' ');
@@ -1226,6 +1348,19 @@
       const raw = (Array.isArray(s.data) ? s.data : []).slice(0, 200).filter(d => d && typeof d === 'object');
       const base = { type, title, source: _PC_STR(s.source, 200), xLabel: _PC_STR(s.xLabel, 40), yLabel: _PC_STR(s.yLabel, 40), unit: _PC_STR(s.unit, 20) };
       const rows = () => raw.map(d => [_PC_STR(d.label, 60) || '', _PC_STR(d.value != null ? String(d.value) : d.x != null || d.y != null ? d.x + ', ' + d.y : '', 60) || '']);
+      /* Several series: "labels" names the categories, each series has a name
+         and one value per category (finding 15). Up to 8 series of 200. */
+      if (Array.isArray(s.series) && s.series.length && /^(bar|line|area|hbar)$/.test(type)) {
+        if (type === 'hbar') base.type = type = 'bar';
+        const ser = s.series.slice(0, 8).filter(x => x && typeof x === 'object').map((x, k) => ({ name: _PC_STR(x.name != null ? x.name : x.label, 40) || fill('Series {0}', k + 1), values: (Array.isArray(x.values) ? x.values : Array.isArray(x.data) ? x.data : []).slice(0, 200).map(num) }));
+        const n = Math.max(0, ...ser.map(x => x.values.length));
+        const labels = Array.from({ length: n }, (_, i) => _PC_STR(Array.isArray(s.labels) ? s.labels[i] : '', 60) || String(i + 1));
+        ser.forEach(x => { while (x.values.length < n) x.values.push(null); });
+        const kept = ser.filter(x => x.values.some(v => v !== null));
+        if (!n || !kept.length) return ser.length ? Object.assign(base, { empty: true, rows: labels.map((l, i) => [l, ser.map(x => x.name + ': ' + (x.values[i] == null ? '' : x.values[i])).join(', ')]) }) : null;
+        const missing = kept.reduce((a, x) => a + x.values.filter(v => v === null).length, 0);
+        return Object.assign(base, { labels, series: kept, stacked: !!s.stacked && type !== 'line', missing, dropped: ser.length - kept.length });
+      }
       if (!/^(bar|line|area|hbar|scatter|pie|donut)$/.test(type)) return raw.length ? Object.assign(base, { unsupported: true, rows: rows() }) : null;
       let data, dropped = 0, missing = 0;
       if (type === 'scatter') data = raw.map(d => num(d.x) !== null && num(d.y) !== null ? { label: _PC_STR(d.label, 60), x: num(d.x), y: num(d.y) } : null).filter(Boolean);

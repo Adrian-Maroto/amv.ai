@@ -21,6 +21,7 @@ window._SYS_WORKSPACE = [
   "  {\"type\": \"bar\", \"title\": \"Sales by quarter\", \"data\": [{\"label\": \"Q1\", \"value\": 120}, {\"label\": \"Q2\", \"value\": 185}], \"source\": \"Company data\"}",
   "  ```",
   "- The type field is bar, line, area (a trend with its volume), hbar (bars with long labels), pie or donut (parts of a whole - every value 0 or more), or scatter (two measures per item: data is [{\\\"label\\\":\\\"A\\\",\\\"x\\\":3,\\\"y\\\":7}], with xLabel and yLabel). Always include a title, and a source when the data has one.",
+  "- Several series on one chart (two products over four quarters, this year against last): give labels for the categories and one values list per series - {\"type\": \"bar\", \"title\": \"Sales by quarter\", \"labels\": [\"Q1\", \"Q2\"], \"series\": [{\"name\": \"Product A\", \"values\": [120, 185]}, {\"name\": \"Product B\", \"values\": [90, 140]}]}. Bars stand side by side; add \"stacked\": true when the series are parts of one total. line and area take series the same way. Use null for a missing value, never 0.",
   "- Add a short written explanation around the chart. Use charts for growth, comparisons, breakdowns, survey results, and before/after.",
   "",
   "INTERACTIVE UI BLOCKS - render structured info as real components, not plain text. Emit these fenced blocks when they fit:",
