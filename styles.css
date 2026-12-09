@@ -18744,3 +18744,8 @@ body:not(.light) .ob{background:var(--s1)!important}
 .ho-h{flex-wrap:wrap;row-gap:4px}
 .ho-status{white-space:nowrap}
 .ho-page .ho-card.is-latest{border-color:color-mix(in srgb,var(--accent) 55%,var(--bd))!important}
+
+/* LAYER A477 - Design DNA in AMV's own voice (owner, Dec 9): numbered points
+   and a line icon instead of emoji. */
+.dna-intro-badge{color:var(--accent)}
+.dna-ip .dna-ip-n{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:var(--t-xs);font-weight:700;line-height:1}

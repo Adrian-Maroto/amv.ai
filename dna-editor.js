@@ -68,24 +68,30 @@ function applyPalette(hexes){
   _saveDNA();
 }
 
-/* ---- Preset palettes (named, famous, every vibe) ---- */
+/* ---- Preset palettes ----
+   AMV's own two first (owner, Dec 9: the colours did not match AMV), then
+   calm, usable palettes named for what they look like rather than after
+   other companies, and the loudest last. Every value is a colour: one preset
+   held "var(--tx)", which is AMV's variable, not a colour a design can use. */
 const DNA_PALETTES=[
-  {name:'Linear Dark', colors:['#5e6ad2','#8a91f5','#08090a','#16181d','#f7f8f8','#8a8f98']},
-  {name:'Stripe', colors:['#635bff','#00d4ff','#0a2540','#1a2b4a','#ffffff','#adbdcc']},
-  {name:'Vercel', colors:['#0070f3','#7928ca','#000000','#111111','#ffffff','#888888']},
-  {name:'GitHub Dark', colors:['#2f81f7','#4ade80','#0d1117','#161b22','var(--tx)','var(--mu)']},
-  {name:'Apple', colors:['#0071e3','#5e5ce6','#000000','#1d1d1f','#f5f5f7','#86868b']},
-  {name:'Tesla', colors:['#e31937','#393c41','#000000','#171a20','#ffffff','#5c5e62']},
-  {name:'Notion', colors:['#2383e2','#eb5757','#191919','#252525','#ffffff','#9b9a97']},
-  {name:'Figma', colors:['#a259ff','#1abcfe','#0d0d0d','#1e1e1e','#ffffff','#b3b3b3']},
-  {name:'Cyberpunk', colors:['#fcee0a','#ff003c','#0a0e14','#12161f','#00f0ff','#7b8496']},
-  {name:'Sunset', colors:['#ff5e62','#ff9966','#1a1423','#2a2233','#fff3e6','#b8a99c']},
-  {name:'Forest', colors:['#2d6a4f','#74c69d','#0b1a12','#16261d','#e8f3ec','#8fa99a']},
-  {name:'Royal Luxury', colors:['#c9a227','#1a1a2e','#0a0a14','#16162a','#f5f0e1','#a89b7a']},
-  {name:'Ocean', colors:['#0496ff','#00b4d8','#03045e','#0a1647','#caf0f8','#7a93b8']},
+  {name:'AMV', colors:['#5784da','#335fb3','#121315','#18191c','#f2f1ee','#a3a1a8']},
+  {name:'AMV Light', colors:['#2550a0','#3366d4','#ebe9e4','#faf9f6','#181715','#5f5c56']},
+  {name:'Indigo Night', colors:['#5e6ad2','#8a91f5','#08090a','#16181d','#f7f8f8','#8a8f98']},
+  {name:'Deep Navy', colors:['#635bff','#00d4ff','#0a2540','#1a2b4a','#ffffff','#adbdcc']},
+  {name:'Monochrome', colors:['#0070f3','#7928ca','#000000','#111111','#ffffff','#888888']},
+  {name:'Code Dark', colors:['#2f81f7','#4ade80','#0d1117','#161b22','#e6edf3','#8d96a0']},
+  {name:'Clean Blue', colors:['#0071e3','#5e5ce6','#000000','#1d1d1f','#f5f5f7','#86868b']},
+  {name:'Paper and Ink', colors:['#2383e2','#eb5757','#191919','#252525','#ffffff','#9b9a97']},
   {name:'Mono Slate', colors:['#64748b','#94a3b8','#0f172a','#1e293b','#f1f5f9','#94a3b8']},
-  {name:'Candy Pop', colors:['#ff61d2','#fe9090','#1a0e1a','#2a1a2a','#fff0fb','#c89ec0']},
+  {name:'Forest', colors:['#2d6a4f','#74c69d','#0b1a12','#16261d','#e8f3ec','#8fa99a']},
+  {name:'Ocean', colors:['#0496ff','#00b4d8','#03045e','#0a1647','#caf0f8','#7a93b8']},
+  {name:'Royal Luxury', colors:['#c9a227','#1a1a2e','#0a0a14','#16162a','#f5f0e1','#a89b7a']},
   {name:'Editorial Cream', colors:['#c0392b','#e67e22','#fdf6e3','#f4ecd8','#2c2416','#6b5d4a']},
+  {name:'Sunset', colors:['#ff5e62','#ff9966','#1a1423','#2a2233','#fff3e6','#b8a99c']},
+  {name:'Racing Red', colors:['#e31937','#393c41','#000000','#171a20','#ffffff','#5c5e62']},
+  {name:'Studio Violet', colors:['#a259ff','#1abcfe','#0d0d0d','#1e1e1e','#ffffff','#b3b3b3']},
+  {name:'Neon', colors:['#fcee0a','#ff003c','#0a0e14','#12161f','#00f0ff','#7b8496']},
+  {name:'Candy Pop', colors:['#ff61d2','#fe9090','#1a0e1a','#2a1a2a','#fff0fb','#c89ec0']},
 ];
 
 /* ---- Theme families & option sets ---- */
@@ -116,18 +122,18 @@ const DNA_OPTS={
 
 /* ---- DNA configurator modal ---- */
 const DNA_SECTIONS=[
-  ['identity','🧬','Identity'],
-  ['colors','🎨','Color system'],
-  ['theme','🌓','Theme & family'],
-  ['personality','✨','Personality'],
-  ['psychology','🧠','Psychology'],
-  ['typography','🔤','Typography'],
-  ['layout','📐','Layout & space'],
-  ['shape','⬡','Shape & depth'],
-  ['effects','🌀','Effects & bg'],
-  ['components','🧩','Components'],
-  ['motion','🎞️','Motion'],
-  ['content','✍️','Content & AI'],
+  ['identity','','Identity'],
+  ['colors','','Color system'],
+  ['theme','','Theme & family'],
+  ['personality','','Personality'],
+  ['psychology','','Psychology'],
+  ['typography','','Typography'],
+  ['layout','','Layout & space'],
+  ['shape','','Shape & depth'],
+  ['effects','','Effects & bg'],
+  ['components','','Components'],
+  ['motion','','Motion'],
+  ['content','','Content & AI'],
 ];
 function _openDNANow(){
   const r=$('ovr'); if(!r) return;
@@ -143,13 +149,13 @@ function _openDNANow(){
     </div>
     <div class="dna-intro" id="dna-intro" style="${seen?'display:none':''}">
       <div class="dna-intro-inner">
-        <div class="dna-intro-badge">🧬</div>
+        <div class="dna-intro-badge" aria-hidden="true"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="13.5" cy="6.5" r="1.5"/><circle cx="17.5" cy="10.5" r="1.5"/><circle cx="8.5" cy="7.5" r="1.5"/><circle cx="6.5" cy="12.5" r="1.5"/><path d="M12 2a10 10 0 0 0 0 20c.9 0 1.6-.7 1.6-1.6 0-.4-.2-.8-.4-1.1-.3-.3-.4-.7-.4-1.1 0-.9.7-1.6 1.6-1.6H16a6 6 0 0 0 6-6c0-4.9-4.5-8.6-10-8.6z"/></svg></div>
         <h3>What is Design DNA?</h3>
         <p>It's a style guide AMV remembers and applies to everything it designs for you - so your sites, apps, decks and graphics all look like <em>they belong to the same brand</em>, automatically.</p>
         <div class="dna-intro-points">
-          <div class="dna-ip"><span>🎨</span><div><b>Set your look once</b><br>Paste any color palette, pick fonts, shapes, and a vibe.</div></div>
-          <div class="dna-ip"><span>♾️</span><div><b>Applied everywhere</b><br>Studio, Dev, and Chat all obey it when they build visuals.</div></div>
-          <div class="dna-ip"><span>⚡</span><div><b>Totally optional</b><br>Skip it and AMV picks tasteful defaults. Come back anytime.</div></div>
+          <div class="dna-ip"><span class="dna-ip-n">1</span><div><b>Set your look once</b><br>Paste any color palette, pick fonts, shapes, and a vibe.</div></div>
+          <div class="dna-ip"><span class="dna-ip-n">2</span><div><b>Applied everywhere</b><br>Studio, Dev, and Chat all obey it when they build visuals.</div></div>
+          <div class="dna-ip"><span class="dna-ip-n">3</span><div><b>Totally optional</b><br>Skip it and AMV picks tasteful defaults. Come back anytime.</div></div>
         </div>
         <div style="display:flex;gap:8px;margin-top:8px">
           <button class="btn bp" id="dna-intro-go">Set up my DNA</button>
@@ -158,7 +164,7 @@ function _openDNANow(){
       </div>
     </div>
     <div class="dna-body" id="dna-body-main" style="${seen?'':'display:none'}">
-      <div class="dna-nav" id="dna-nav">${DNA_SECTIONS.map(s=>`<button class="dna-nav-b ${s[0]===_DNA._sec?'on':''}" data-sec="${s[0]}"><span class="ic">${s[1]}</span><span class="lbl">${s[2]}</span></button>`).join('')}</div>
+      <div class="dna-nav" id="dna-nav">${DNA_SECTIONS.map(s=>`<button class="dna-nav-b ${s[0]===_DNA._sec?'on':''}" data-sec="${s[0]}"><span class="lbl">${s[2]}</span></button>`).join('')}</div>
       <div class="dna-content" id="dna-content"></div>
     </div>
     <div class="dna-foot" id="dna-foot-main" style="${seen?'':'display:none'}">

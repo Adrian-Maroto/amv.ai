@@ -17,13 +17,14 @@ for (const vp of [{ width: 1280, height: 860, name: 'desktop' }, { width: 390, h
 
   section(vp.name + ': every preset is a named button Tab reaches');
   const info = await page.evaluate(() => [...document.querySelectorAll('#dna-content [data-pal]')].map(b => ({ tag: b.tagName, name: (b.querySelector('.dna-pal-name') || {}).textContent, pressed: b.getAttribute('aria-pressed') })));
-  ok(info.length === 16 && info.every(x => x.tag === 'BUTTON' && x.name && (x.pressed === 'true' || x.pressed === 'false')), 'sixteen buttons, each with its name and a pressed state', info.slice(0, 3));
+  /* Eighteen since Dec 9: AMV's own two palettes lead the list. */
+ok(info.length === 18 && info.every(x => x.tag === 'BUTTON' && x.name && (x.pressed === 'true' || x.pressed === 'false')), 'eighteen buttons, each with its name and a pressed state', info.slice(0, 3));
   /* Tab from the control just before the grid through all sixteen. */
   await page.focus('#dna-content [data-pal="0"]');
   await page.keyboard.press('Shift+Tab');
   const reached = [];
-  for (let i = 0; i < 16; i++) { await page.keyboard.press('Tab'); reached.push(await page.evaluate(() => document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.pal : null)); }
-  ok(reached.join(',') === Array.from({ length: 16 }, (_, i) => String(i)).join(','), 'Tab reaches all sixteen, in order', reached);
+  for (let i = 0; i < 18; i++) { await page.keyboard.press('Tab'); reached.push(await page.evaluate(() => document.activeElement && document.activeElement.dataset ? document.activeElement.dataset.pal : null)); }
+  ok(reached.join(',') === Array.from({ length: 18 }, (_, i) => String(i)).join(','), 'Tab reaches all eighteen, in order', reached);
 
   section(vp.name + ': Enter, Space and a click apply the same palette');
   const colorsAfter = async (how, idx) => {

@@ -27375,13 +27375,15 @@ const DNA_DEFAULT = {
   // theme
   theme:'dark', themeFamily:'linear',
   // colors - array of {role,hex}
+  /* AMV's own colours (owner, Dec 9: the design colours did not match AMV).
+     A palette somebody saved is theirs and is kept; this is the start. */
   colors:[
-    {role:'primary',hex:'#5590ff'},
-    {role:'accent',hex:'#5590ff'},
-    {role:'background',hex:'#0c0d10'},
-    {role:'surface',hex:'#15181d'},
-    {role:'text',hex:'#e9edf2'},
-    {role:'muted',hex:'#8b939e'},
+    {role:'primary',hex:'#5784da'},
+    {role:'accent',hex:'#335fb3'},
+    {role:'background',hex:'#121315'},
+    {role:'surface',hex:'#18191c'},
+    {role:'text',hex:'#f2f1ee'},
+    {role:'muted',hex:'#a3a1a8'},
   ],
   saturation:60, contrast:75, temperature:'cool',
   // personality 0-100
