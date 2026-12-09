@@ -8,11 +8,11 @@
    entirely - waiting implies it is with the other person. */
 const _HO_STATUS = {
   sending:  'Sending…',
-  waiting:  'Waiting on them',
+  waiting:  'Not opened yet',
   not_sent: 'Not delivered - no backend connected',
   failed:   'Not delivered',
   crew:     'With your Crew',
-  seen:     'They have opened it',
+  seen:     'Opened',
   done:     'Done',
 };
 /* The states where the work is still sitting here, and a retry is meaningful. */
@@ -53,6 +53,10 @@ function _hoFromServer(h, dir, prev){
     at, when: at ? new Date(at).toLocaleDateString() : (prev.when || ''), item: h.item || prev.item || null };
   if(dir === 'in') base.from = h.from_email || prev.from || '';
   else base.to = h.to_email || prev.to || '';
+  /* When it was opened and done, and how it was resolved (Dec 9). */
+  if(+h.openedAt) base.openedAt = +h.openedAt; else if(prev.openedAt) base.openedAt = prev.openedAt;
+  if(+h.doneAt) base.doneAt = +h.doneAt; else if(prev.doneAt) base.doneAt = prev.doneAt;
+  if(h.resolution) base.resolution = String(h.resolution).slice(0, 500); else if(prev.resolution) base.resolution = prev.resolution;
   if(prev.manifest) base.manifest = prev.manifest;
   if(prev.work) base.work = prev.work;
   return base;
@@ -86,24 +90,30 @@ async function _hoSyncNow(){
 /* What the RECIPIENT sees about something handed to them (owner, Dec 9:
    "see like approved or no"). An incoming card had no status at all, and
    kept offering Mark done after it was done. */
-const _HO_IN_STATUS = { seen: 'Opened', done: 'Done' };
 const _hoAt = (h) => +(h && h.at) || 0;
-/* HANDOFF, MOST RECENT FIRST (owner, Dec 9). The latest at the top; below
-   it everything sent and received, newest first, each saying where it stands;
-   a filter for which; the form to hand something off below that, one press
-   away from the top. Every hook the suites rely on is kept: ho-card,
-   data-ho-id, ho-when, ho-ctx, ho-status, the ho- fields and data-dact names. */
+const _hoDay = (t) => t ? new Date(t).toLocaleDateString(undefined, { month:'short', day:'numeric' }) : '';
+/* HANDOFF IN THREE GROUPS (owner, Dec 9): what was sent to you; what you
+   sent that is not resolved; what you sent that is - each newest first, and
+   the resolved ones saying who resolved it, when, and their own words on how.
+   "Opened" is said only when the other person really opened it (openedAt,
+   stamped by the server when they do), for done and not-done alike. Every
+   hook the suites rely on is kept: ho-card, data-ho-id, ho-when, ho-ctx,
+   ho-status, the ho- fields and the data-dact names. */
 function renderHandoffView(){
   const vc=$('vc'); if(!vc) return;
   const out=_hoOut(), inb=_hoIn();
-  const all=inb.map(h=>({h,dir:'in'})).concat(out.map(h=>({h,dir:'out'}))).sort((a,b)=>_hoAt(b.h)-_hoAt(a.h));
-  const f=S._hoFilter||'all';
-  const isDone=(x)=>x.h.status==='done';
-  const shown=all.filter(x=>f==='all'||(f==='in'&&x.dir==='in')||(f==='out'&&x.dir==='out')||(f==='open'&&!isDone(x)));
-  const statusOf=(h,dir)=>dir==='in'
-    ? `<span class="ho-status ho-status-${escH(h.status==='done'?'done':h.status==='seen'?'seen':'new')}">${escH(T(_HO_IN_STATUS[h.status]||'New'))}</span>`
-    : `<span class="ho-status ho-status-${escH(h.status||'waiting')}">${escH(T(_HO_STATUS[h.status]||_HO_STATUS.waiting))}</span>`;
-  const card=(h,dir,latest)=>`<div class="ho-card${h.status==='done'?' is-done':''}${latest?' is-latest':''}" data-ho-id="${escH(String(h.id||''))}">
+  const byNew=(a,b)=>_hoAt(b)-_hoAt(a);
+  const incoming=inb.slice().sort(byNew);
+  const pending=out.filter(h=>h.status!=='done').sort(byNew);
+  const resolved=out.filter(h=>h.status==='done').sort((a,b)=>(+b.doneAt||_hoAt(b))-(+a.doneAt||_hoAt(a)));
+  const chip=(cls,text)=>`<span class="ho-status ho-status-${escH(cls)}">${escH(text)}</span>`;
+  const statusOf=(h,dir)=>{
+    if(dir==='in') return h.status==='done' ? chip('done',T('Done')) : (h.status==='seen'||h.openedAt) ? chip('seen',T('Opened')) : chip('new',T('New'));
+    if(h.status==='done') return chip('done',T('Resolved'));
+    if(h.status==='crew'||h.status==='sending'||_HO_UNSENT.indexOf(h.status)>=0) return chip(h.status, T(_HO_STATUS[h.status]));
+    return h.openedAt||h.status==='seen' ? chip('seen', T('Opened')+(h.openedAt?' · '+_hoDay(h.openedAt):'')) : chip('waiting', T('Not opened yet'));
+  };
+  const card=(h,dir)=>`<div class="ho-card${h.status==='done'?' is-done':''}" data-ho-id="${escH(String(h.id||''))}">
       <div class="ho-h">
         <span class="ho-dir ${dir}">${escH(T(_hoDirLabel(h,dir)))}</span>
         <span class="ho-to">${dir==='in'?(escH(T('from'))+' <span data-no-i18n>'+(h.from?escH(h.from):escH(T('someone')))+'</span>'):(escH(T('to'))+' <span data-no-i18n>'+escH(h.to)+'</span>')}</span>
@@ -112,8 +122,9 @@ function renderHandoffView(){
       </div>
       <div class="ho-t" data-no-i18n>${escH(h.title)}</div>
       ${h.item?_hoWorkCardHTML(h.item, h.id):''}
-      ${dir==='out'&&h.manifest?`<p class="ho-manifest">${escH(h.manifest)}</p>`:''}
+      ${dir==='out'&&h.manifest&&h.status!=='done'?`<p class="ho-manifest">${escH(h.manifest)}</p>`:''}
       ${h.context?`<div class="ho-ctx" data-no-i18n>${escH(_hoExcerpt(h.context))}</div>`:''}
+      ${h.status==='done'?`<div class="ho-res"><div class="ho-res-h">${escH(dir==='in'?T('You resolved it'):T('Resolved by {0}').replace('{0}', h.to||T('them')))}${h.doneAt?' · '+escH(_hoDay(h.doneAt)):''}${dir==='out'?' · '+escH(h.openedAt?T('Opened {0}').replace('{0}',_hoDay(h.openedAt)):T('Not opened')):''}</div>${h.resolution?`<blockquote class="ho-res-note" data-no-i18n>${escH(h.resolution)}</blockquote>`:`<div class="ho-res-none">${escH(T('No note on how.'))}</div>`}</div>`:''}
       <div class="ho-act">
         ${dir==='in'
           ? `<button class="btn ${h.status==='done'?'bs':'bp'}" data-dact="hoOpen" data-darg="${escH(h.id)}">${h.item?escH(T(_HO_OPEN[h.item.kind]||'Open')):escH(T('Open & continue'))}</button>`
@@ -123,21 +134,16 @@ function renderHandoffView(){
               ? `<button class="btn bs" data-dact="hoResend" data-darg="${escH(h.id)}">${escH(T('Send again'))}</button>` : '')}
       </div>
     </div>`;
-  const chip=(k,label,n)=>`<button type="button" class="ho-f${f===k?' on':''}" data-dact="hoFilter" data-darg="${k}" aria-pressed="${f===k}">${escH(T(label))}${n!=null?` <span>${n}</span>`:''}</button>`;
-  const latest=all[0];
-  const rest=shown.filter(x=>!latest||x.h!==latest.h||f!=='all');
+  const group=(id,title,list,dir,empty)=>`<div class="ho-sec" id="${id}"><h3>${escH(T(title))}${list.length?` <span class="cw-badge">${list.length}</span>`:''}</h3>${list.length?list.map(h=>card(h,dir)).join(''):`<div class="cw-empty">${escH(T(empty))}</div>`}</div>`;
   vc.innerHTML=`<div class="sv fi"><div class="vi ho-page">
       <div class="ho-top">
         <div><span class="eyebrow">${escH(T('Collaboration'))}</span><h2>Handoff</h2></div>
         <button class="btn bp" data-dact="hoNew" type="button">${escH(T('New handoff'))}</button>
       </div>
       <p class="vsub">Don\u2019t describe the work - hand over the work itself. Pull in a conversation, a design, an app or some code, or paste anything at all; your teammate or a Crew agent picks it up inside AMV with full context, makes the change, and hands it back.</p>
-      ${latest?`<div class="ho-sec"><h3>${escH(T('Latest'))}</h3>${card(latest.h,latest.dir,true)}</div>`:''}
-      <div class="ho-sec">
-        <div class="ho-sec-h"><h3>${escH(T('All handoffs'))}</h3>
-          <div class="ho-filters" role="group" aria-label="${escH(T('Show'))}">${chip('all','All',all.length)}${chip('in','Incoming',inb.length)}${chip('out','Sent',out.length)}${chip('open','Not done',all.filter(x=>!isDone(x)).length)}</div></div>
-        ${rest.length?rest.map(x=>card(x.h,x.dir)).join(''):`<div class="cw-empty">${escH(T(all.length?'Nothing here.':'Nothing handed over yet - send your first below.'))}</div>`}
-      </div>
+      ${group('ho-g-in','Sent to you',incoming,'in','Nothing handed to you yet.')}
+      ${group('ho-g-wait','Waiting on others',pending,'out','Nothing you sent is waiting.')}
+      ${group('ho-g-done','Resolved',resolved,'out','Nothing you sent is resolved yet.')}
 
       <div class="ho-sec ho-new" id="ho-new">
         <h3>Hand something off</h3>
@@ -164,9 +170,8 @@ function renderHandoffView(){
     </div></div>`;
   try{ on($('ho-to'),'input',_hoShowManifest); _hoShowManifest(); }catch(e){}
 }
-function hoFilter(k){ S._hoFilter=['all','in','out','open'].indexOf(k)>=0?k:'all'; renderHandoffView(); }
 function hoNew(){ const n=$('ho-new'); if(n) n.scrollIntoView({ behavior:'smooth', block:'start' }); const t=$('ho-title'); if(t) setTimeout(()=>t.focus({ preventScroll:true }), 250); }
-window.hoFilter=hoFilter; window.hoNew=hoNew;
+window.hoNew=hoNew;
 /* Pick ANY of your chats to hand off (not just the last one). Selecting one
    pulls its content into the handoff and remembers which conversation it is, so
    whoever opens the handoff continues on that same chat. */
@@ -443,7 +448,15 @@ async function hoResend(id){
   else toast((r.error?r.error+' ':'')+'Still not delivered.','error',5000);
 }
 window.hoResend=hoResend;
+/* Opening something handed to you tells the sender it was opened (Dec 9):
+   nothing called the server's "seen" before, so "Opened" could never show. */
+function _hoMarkOpened(id){
+  const h=_hoIn().find(x=>x.id===id); if(!h || h.status==='done' || h.openedAt) return;
+  _hoSaveIn(_hoIn().map(x=>x && x.id===id ? Object.assign({}, x, { status:'seen', openedAt:Date.now() }) : x));
+  if(window.AMV_API && AMV_API.live) Promise.resolve(AMV_API.actHandoff(id,'seen')).catch(e=>console.warn('[AMV] could not tell the sender this was opened', e));
+}
 function hoOpen(id){
+  _hoMarkOpened(id);
   /* Work that came with it opens as itself - for whoever received it, and
      for whoever sent it, to see what came back. */
   const hw=_hoIn().find(x=>x.id===id) || _hoOut().find(x=>x.id===id);
@@ -466,12 +479,27 @@ function hoOpen(id){
    the server's list, where it is kept as done, still offering Mark done. Now
    the button says it is working the moment it is pressed, the card is set to
    Done (kept, so the history stays), and a refusal puts it back as it was. */
-async function hoDone(id){
+/* Mark done asks, in the card, how it was resolved - one optional line the
+   sender will read under "Resolved" (Dec 9) - and Enter or Done sends it. */
+function hoDone(id){
+  const card=document.querySelector('.ho-card[data-ho-id="'+(window.CSS&&CSS.escape?CSS.escape(String(id)):String(id))+'"]');
+  if(!card || card.querySelector('.ho-done-row')) return _hoDoneNow(id, '');
+  const row=document.createElement('div'); row.className='ho-done-row';
+  const inp=document.createElement('input'); inp.className='ho-in'; inp.maxLength=500; inp.placeholder=T('How was it resolved? (optional)'); inp.setAttribute('aria-label', T('How was it resolved? (optional)'));
+  const go=document.createElement('button'); go.className='btn bp'; go.type='button'; go.textContent=T('Done');
+  const no=document.createElement('button'); no.className='btn bs'; no.type='button'; no.textContent=T('Cancel');
+  go.onclick=()=>{ row.remove(); _hoDoneNow(id, inp.value); };
+  no.onclick=()=>{ row.remove(); const b=card.querySelector('[data-dact="hoDone"]'); if(b) b.focus(); };
+  inp.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); go.click(); } else if(e.key==='Escape'){ no.click(); } });
+  row.append(inp, go, no); card.querySelector('.ho-act').after(row); inp.focus();
+}
+async function _hoDoneNow(id, note){
+  note=String(note||'').trim().slice(0,500);
   const b=document.querySelector('.ho-card[data-ho-id="'+(window.CSS&&CSS.escape?CSS.escape(String(id)):String(id))+'"] [data-dact="hoDone"]');
   if(b){ b.disabled=true; b.textContent=T('Marking done…'); }
   let res = { ok:false, code:'needs_service' };
   if(window.AMV_API && AMV_API.live){
-    try{ await AMV_API.actHandoff(id,'done'); res = { ok:true }; }
+    try{ await AMV_API.actHandoff(id,'done',note); res = { ok:true }; }
     catch(e){ res = { ok:false, code:'failed', error:(e&&e.message)||'' }; }
   }
   if(!res.ok && res.code==='failed'){
@@ -480,10 +508,11 @@ async function hoDone(id){
           ' - whoever sent it still sees it as waiting. Try again.','error',7000);
     return;
   }
-  _hoSaveIn(_hoIn().map(x=>x && x.id===id ? Object.assign({}, x, { status:'done' }) : x));
+  const fin=Object.assign({ status:'done', doneAt:Date.now() }, note?{ resolution:note }:{});
+  _hoSaveIn(_hoIn().map(x=>x && x.id===id ? Object.assign({}, x, fin) : x));
   /* Handed to yourself: the sent copy on this device says done at once,
      without waiting for the next sync to bring the server's word back. */
-  if(res.ok){ const o=_hoOut(); if(o.some(x=>x && x.id===id)) _hoSaveOut(o.map(x=>x && x.id===id ? Object.assign({}, x, { status:'done' }) : x)); }
+  if(res.ok){ const o=_hoOut(); if(o.some(x=>x && x.id===id)) _hoSaveOut(o.map(x=>x && x.id===id ? Object.assign({}, x, fin) : x)); }
   toast(res.ok ? 'Marked done'
               : 'Marked done here. Whoever sent it will see that once AMV is connected to a backend.',
         'info', res.ok?2500:6000);

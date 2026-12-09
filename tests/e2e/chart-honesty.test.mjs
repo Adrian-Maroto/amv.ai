@@ -27,7 +27,10 @@ const drawn = (spec) => page.evaluate(async (spec) => {
   for (let i = 0; i < 50 && !document.querySelector('#cm .gui-lazy[data-done]'); i++) await new Promise(x => setTimeout(x, 100));
   const el = document.querySelector('#cm .gui-lazy[data-kind="chart"]');
   return { html: el ? el.outerHTML : '', text: el ? el.textContent : '', bars: el ? el.querySelectorAll('svg rect').length : 0, svg: !!(el && el.querySelector('svg')),
-    marks: el ? el.querySelectorAll('img, script, b').length : 0, gaps: el ? [...el.querySelectorAll('svg text')].filter(t => t.textContent === 'No data').length : 0 };
+    /* Not the save layer (Dec 9): AMV's own picture of the drawing, a blob:
+       PNG, checked below - anything else that is an img is injected. */
+    marks: el ? el.querySelectorAll('img:not(.pc-save-img), script, b').length : 0,
+    saveSrc: el ? [...el.querySelectorAll('img.pc-save-img')].map(i => i.getAttribute('src') || '') : [], gaps: el ? [...el.querySelectorAll('svg text')].filter(t => t.textContent === 'No data').length : 0 };
 }, spec);
 
 section('A chart of readable numbers draws all of them');
@@ -63,6 +66,7 @@ section('Labels from the model are still escaped');
 {
   const r = await drawn({ type: 'bar', title: '<img src=x onerror=alert(1)>', source: '<b>src</b>', data: [{ label: '<script>bad()</script>', value: 3 }] });
   ok(r.marks === 0, 'no markup from a label reaches the DOM', r.html.slice(0, 160));
+  ok(r.saveSrc.every(x => x === '' || /^blob:/.test(x)), 'the only picture in it is AMV’s own copy of the drawing', r.saveSrc);
   ok(r.text.includes('<img src=x onerror=alert(1)>') && r.text.includes('<b>src</b>'), 'it is shown as the characters it is made of instead', r.text.slice(0, 120));
 }
 

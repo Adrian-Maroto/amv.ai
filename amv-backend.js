@@ -18761,24 +18761,38 @@ async function handoffAct(request, env){
      this feature. */
   const blockedAct = await guardAction(env, `handoffact:${user.email}`, 30, 100, 'handoff updates');
   if(blockedAct) return blockedAct;
-  const { id, action } = await request.json().catch(()=>({}));
+  const { id, action, note } = await request.json().catch(()=>({}));
   if(!id) return json({ error:'id required' }, 400);
   /* AMV-033: read and written under the lock, so a status set here cannot be
      lost to a handoff arriving in the same inbox at the same moment. The entry
      is found inside it too - deciding on a copy read beforehand is the same
      race with an extra step. */
   const status = action === 'done' ? 'done' : 'seen';
+  /* WHEN IT WAS OPENED, WHEN IT WAS DONE, AND HOW (owner, Dec 9: the sender
+     should see how a handoff was resolved, and "Opened" only when it was).
+     Opening stamps openedAt once; done stamps doneAt and keeps the
+     recipient's one-line note on how it was resolved, plain text, bounded.
+     And opening something already done no longer turns it back into
+     "opened" - done is where a handoff ends. */
+  const now = Date.now();
+  const resolution = status === 'done' && typeof note === 'string'
+    ? note.replace(/[\u0000-\u001f\u007f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 500) : '';
+  const apply = (h) => {
+    if (h.id !== id) return h;
+    if (status === 'seen') return h.status === 'done' ? { ...h, openedAt: h.openedAt || now } : { ...h, status, openedAt: h.openedAt || now };
+    return { ...h, status, doneAt: now, ...(resolution ? { resolution } : {}) };
+  };
   let entry = null;
   await _withKind(env, 'handoff', user.email, (mine) => {
     entry = (mine.incoming || []).find(h => h.id === id) || null;
     if (!entry) return;
-    mine.incoming = (mine.incoming || []).map(h => h.id === id ? { ...h, status } : h);
+    mine.incoming = (mine.incoming || []).map(apply);
     /* HANDED TO YOURSELF (owner, Nov 25): the sent copy is in this same
        record, and the sender's update below is skipped for it - so it went on
        saying "waiting on them" after it was done. Updated here, in the same
        locked write. */
     if (String(entry.from_email || '').toLowerCase() === user.email) {
-      mine.sent = (mine.sent || []).map(h => (h.id === id ? { ...h, status } : h));
+      mine.sent = (mine.sent || []).map(apply);
     }
   }, { incoming:[], sent:[] });
   if(!entry) return json({ error:'not found' }, 404);
@@ -18797,7 +18811,7 @@ async function handoffAct(request, env){
          status into. Read-append-write here loses one of two status updates
          landing together, and the one lost reads as work still waiting. */
       await _withKind(env, 'handoff', from, (theirs) => {
-        theirs.sent = (theirs.sent || []).map(h => (h.id === id ? { ...h, status } : h));
+        theirs.sent = (theirs.sent || []).map(apply);
       }, { incoming:[], sent:[] });
     }catch(e){
       /* AMV-SP-06: the recipient's own record IS already correct, which is why

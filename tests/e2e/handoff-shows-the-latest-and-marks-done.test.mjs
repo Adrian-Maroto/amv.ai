@@ -1,14 +1,16 @@
-/* HANDOFF SHOWS THE LATEST, AND MARK DONE STAYS DONE (owner, Dec 9).
+/* HANDOFF IN THREE GROUPS, AND MARK DONE THAT STICKS (owner, Dec 9).
 
-   "Mark done has delay on handoff and it doesn't actually mark done. Also
-   there should be most recent at the top and below you can see all you sent
-   and see approved or no."
+   "Make sure handoff is organized in order of time: the ones sent to the
+   person, the ones he sent that aren't resolved, and the ones he sent that
+   are resolved - and for those, how they were resolved. 'Opened' only when
+   they actually opened it." And before that: "Mark done has a delay and it
+   doesn't actually mark done."
 
-   The cause of "doesn't mark done": the card was deleted on this device, and
-   the next sync rebuilt the list from the server, which keeps a done handoff
-   with status done - so it came back, offering Mark done again. And it waited
-   on the server with nothing on screen. Driven here through the real screen
-   and the real sync, with the server's answers stood in at AMV_API. */
+   The causes found: the card was deleted on this device and the next sync
+   brought it back from the server, where a done handoff is kept, still
+   offering Mark done; nothing ever told the server a handoff was opened, so
+   "opened" could never show; and nothing kept how it was resolved. Driven
+   through the real screen and the real sync, the server stood in at AMV_API. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 
@@ -21,60 +23,84 @@ await page.evaluate((now) => {
   window.__server = {
     incoming: [{ id: 'in-old', from_email: 'ana@x.com', title: 'Old review', context: 'From last week', status: 'waiting', at: now - 7 * 864e5 },
                { id: 'in-new', from_email: 'sam@x.com', title: 'Fix the pricing page', context: 'Row 12 is wrong', status: 'waiting', at: now - 36e5 }],
-    sent: [{ id: 'out-mid', to_email: 'lee@x.com', title: 'Q3 report intro', context: 'Finish it', status: 'seen', at: now - 2 * 864e5 },
-           { id: 'out-newest', to_email: 'max@x.com', title: 'Launch checklist', context: 'Check the list', status: 'done', at: now - 6e4 }],
+    sent: [{ id: 'out-seen', to_email: 'lee@x.com', title: 'Q3 report intro', context: 'Finish it', status: 'seen', openedAt: now - 864e5, at: now - 2 * 864e5 },
+           { id: 'out-wait', to_email: 'jo@x.com', title: 'Logo files', context: 'Need the SVGs', status: 'waiting', at: now - 3 * 864e5 },
+           { id: 'out-done', to_email: 'max@x.com', title: 'Launch checklist', context: 'Check the list', status: 'done', openedAt: now - 5 * 864e5, doneAt: now - 4 * 864e5, resolution: 'Checked all 12 items; two moved to next week.', at: now - 6 * 864e5 },
+           { id: 'out-done2', to_email: 'ivy@x.com', title: 'Quick yes', context: 'ok?', status: 'done', doneAt: now - 864e5, at: now - 9 * 864e5 }],
   };
   AMV_API.listHandoff = async () => JSON.parse(JSON.stringify({ ok: true, incoming: __server.incoming, sent: __server.sent }));
-  window.__act = null;
-  AMV_API.actHandoff = (id, action) => new Promise((res, rej) => { window.__act = { id, action, res, rej }; });
+  window.__acts = []; window.__act = null;
+  AMV_API.actHandoff = (id, action, note) => new Promise((res, rej) => { const a = { id, action, note, res, rej }; window.__acts.push(a); window.__act = a; if (action === 'seen') res({ ok: true }); });
 }, now);
 const open = () => page.evaluate(async () => {
   await _hoSyncNow(); setTab('handoff');
   for (let i = 0; i < 60 && !document.querySelector('.ho-card'); i++) await new Promise(x => setTimeout(x, 100));
-  return true;
 });
-const read = () => page.evaluate(() => ({
-  latest: (document.querySelector('.ho-card.is-latest .ho-t') || {}).textContent || '',
-  order: [...document.querySelectorAll('.ho-card:not(.is-latest) .ho-t')].map(t => t.textContent),
-  cards: [...document.querySelectorAll('.ho-card')].map(c => ({ id: c.getAttribute('data-ho-id'), status: (c.querySelector('.ho-status') || {}).textContent || '', done: !!c.querySelector('[data-dact="hoDone"]') })),
-  filters: [...document.querySelectorAll('.ho-f')].map(b => b.textContent.replace(/\s+/g, ' ').trim()),
-}));
+const group = (id) => page.evaluate((id) => [...document.querySelectorAll('#' + id + ' .ho-card')].map(c => ({
+  id: c.getAttribute('data-ho-id'), title: c.querySelector('.ho-t').textContent, status: (c.querySelector('.ho-h .ho-status') || {}).textContent || '',
+  res: (c.querySelector('.ho-res-h') || {}).textContent || '', note: (c.querySelector('.ho-res-note') || {}).textContent || '', none: !!c.querySelector('.ho-res-none'),
+  done: !!c.querySelector('[data-dact="hoDone"]') })), id);
 
-section('The latest is at the top, and everything below it, newest first');
+section('Three groups, each newest first');
 await open();
-const a = await read();
-ok(a.latest === 'Launch checklist', 'the most recent handoff, sent or received, is at the top', a.latest);
-ok(a.order.join(' | ') === 'Fix the pricing page | Q3 report intro | Old review', 'the rest follow, newest first, both directions together', a.order);
-ok(a.filters.join(' | ') === 'All 4 | Incoming 2 | Sent 2 | Not done 3', 'with filters that say how many', a.filters);
+const inn = await group('ho-g-in'), wait = await group('ho-g-wait'), res = await group('ho-g-done');
+ok(inn.map(x => x.title).join(' | ') === 'Fix the pricing page | Old review', 'sent to you, newest first', inn.map(x => x.title));
+ok(wait.map(x => x.title).join(' | ') === 'Q3 report intro | Logo files', 'what you sent that is not resolved, newest first', wait.map(x => x.title));
+ok(res.map(x => x.title).join(' | ') === 'Quick yes | Launch checklist', 'what you sent that is resolved, most recently resolved first', res.map(x => x.title));
+ok(!(await page.evaluate(() => !!document.querySelector('.ho-f, .is-latest'))), 'no mixed list, no filters - the three groups are the page');
 
-section('Every card says where it stands, incoming ones too');
-const st = Object.fromEntries(a.cards.map(c => [c.id, c.status]));
-ok(st['in-new'] === 'New' && st['out-mid'] === 'They have opened it' && st['out-newest'] === 'Done', 'new, opened and done are each said', st);
+section('"Opened" only when it was');
+ok(/^Opened · /.test(wait[0].status) && wait[1].status === 'Not opened yet', 'a sent one says Opened with the day, or Not opened yet', wait.map(x => x.status));
+ok(/Opened /.test(res[1].res) && /Not opened/.test(res[0].res), 'a resolved one says too whether it was ever opened', res.map(x => x.res));
 
-section('Mark done answers at once, and stays done');
-const pressed = await page.evaluate(() => {
-  document.querySelector('.ho-card[data-ho-id="in-new"] [data-dact="hoDone"]').click();
-  const b = document.querySelector('.ho-card[data-ho-id="in-new"] [data-dact="hoDone"]');
-  return { text: b && b.textContent, disabled: b && b.disabled, asked: window.__act && window.__act.id };
+section('How each was resolved');
+ok(/^Resolved by max@x\.com · /.test(res[1].res) && res[1].note === 'Checked all 12 items; two moved to next week.', 'who resolved it, when, and their own words', res[1]);
+ok(res[0].none && !res[0].note, 'and when they left no note, that is said rather than left blank', res[0]);
+ok(res.every(x => x.status === 'Resolved'), 'each marked Resolved', res.map(x => x.status));
+
+section('Opening one tells the sender');
+const opened = await page.evaluate(async () => {
+  const realSet = window.setTab; window.setTab = () => {};
+  hoOpen('in-new'); window.setTab = realSet;
+  await new Promise(x => setTimeout(x, 50));
+  return { act: window.__acts.find(a => a.id === 'in-new' && a.action === 'seen'), local: _hoIn().find(h => h.id === 'in-new') };
 });
-ok(pressed.text === 'Marking done…' && pressed.disabled && pressed.asked === 'in-new', 'the button says it is working the moment it is pressed, before the server answers', pressed);
+ok(opened.act && opened.local.status === 'seen' && opened.local.openedAt > 0, 'the server is told it was opened, and the card says so', opened);
+
+section('Mark done asks how, answers at once, and stays done');
+await open();
+const asked = await page.evaluate(() => {
+  document.querySelector('.ho-card[data-ho-id="in-new"] [data-dact="hoDone"]').click();
+  const inp = document.querySelector('.ho-card[data-ho-id="in-new"] .ho-done-row input');
+  return { field: !!inp, focused: document.activeElement === inp, ph: inp && inp.placeholder };
+});
+ok(asked.field && asked.focused && asked.ph === 'How was it resolved? (optional)', 'a one-line field asks how it was resolved, ready to type in', asked);
+const pressed = await page.evaluate(() => {
+  const inp = document.querySelector('.ho-card[data-ho-id="in-new"] .ho-done-row input');
+  inp.value = 'Fixed the formula in row 12.';
+  inp.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }));
+  const b = document.querySelector('.ho-card[data-ho-id="in-new"] [data-dact="hoDone"]');
+  return { text: b && b.textContent, disabled: b && b.disabled, note: window.__act && window.__act.note, action: window.__act && window.__act.action };
+});
+ok(pressed.text === 'Marking done…' && pressed.disabled, 'Enter sends it, and the button says it is working before the server answers', pressed);
+ok(pressed.action === 'done' && pressed.note === 'Fixed the formula in row 12.', 'the note goes with it', pressed);
 const after = await page.evaluate(async () => {
-  __server.incoming = __server.incoming.map(h => h.id === 'in-new' ? Object.assign({}, h, { status: 'done' }) : h);
+  __server.incoming = __server.incoming.map(h => h.id === 'in-new' ? Object.assign({}, h, { status: 'done', doneAt: Date.now(), resolution: 'Fixed the formula in row 12.' }) : h);
   window.__act.res({ ok: true });
   await new Promise(x => setTimeout(x, 150));
-  const card = () => document.querySelector('.ho-card[data-ho-id="in-new"]');
-  const one = { status: (card().querySelector('.ho-status') || {}).textContent, done: !!card().querySelector('[data-dact="hoDone"]') };
+  const read = () => { const c = document.querySelector('.ho-card[data-ho-id="in-new"]'); return c && { status: c.querySelector('.ho-h .ho-status').textContent, done: !!c.querySelector('[data-dact="hoDone"]'), res: (c.querySelector('.ho-res-h') || {}).textContent || '' }; };
+  const one = read();
   await _hoSyncNow(); await new Promise(x => setTimeout(x, 200));
-  const two = card() ? { status: (card().querySelector('.ho-status') || {}).textContent, done: !!card().querySelector('[data-dact="hoDone"]') } : null;
-  return { one, two };
+  return { one, two: read() };
 });
-ok(after.one.status === 'Done' && !after.one.done, 'once the server agrees, the card says Done and offers Mark done no more', after.one);
-ok(after.two && after.two.status === 'Done' && !after.two.done, 'and the next sync does not bring the button back - the bug the owner saw', after.two);
+ok(after.one.status === 'Done' && !after.one.done && /^You resolved it/.test(after.one.res), 'it says Done, offers Mark done no more, and shows what you wrote', after.one);
+ok(after.two && after.two.status === 'Done' && !after.two.done, 'and the next sync does not bring the button back', after.two);
 
 section('A refusal puts it back as it was, and says so');
 const refused = await page.evaluate(async () => {
-  window.__toasts = []; const t = window.toast; window.toast = (m, k) => { window.__toasts.push(String(m)); };
+  window.__toasts = []; const t = window.toast; window.toast = (m) => { window.__toasts.push(String(m)); };
   document.querySelector('.ho-card[data-ho-id="in-old"] [data-dact="hoDone"]').click();
+  document.querySelector('.ho-card[data-ho-id="in-old"] .ho-done-row .btn.bp').click();
   window.__act.rej(new Error('offline'));
   await new Promise(x => setTimeout(x, 100));
   window.toast = t;
@@ -82,10 +108,6 @@ const refused = await page.evaluate(async () => {
   return { text: b && b.textContent, disabled: b && b.disabled, toasts: window.__toasts };
 });
 ok(refused.text === 'Mark done' && !refused.disabled && refused.toasts.some(x => /NOT marked done/.test(x)), 'the button comes back and the person is told it was not marked done', refused);
-
-section('A filter shows only what it names');
-const f = await page.evaluate(() => { hoFilter('open'); const r = [...document.querySelectorAll('.ho-card .ho-t')].map(t => t.textContent); hoFilter('all'); return r; });
-ok(f.length === 3 && !f.includes('Fix the pricing page') && f.includes('Old review'), 'Not done leaves out what is done', f);
 
 section('The form is one press away');
 const n = await page.evaluate(async () => { document.querySelector('[data-dact="hoNew"]').click(); await new Promise(x => setTimeout(x, 400)); return document.activeElement && document.activeElement.id; });

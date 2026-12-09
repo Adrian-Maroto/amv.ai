@@ -18694,7 +18694,10 @@ body:not(.light) .ob{background:var(--s1)!important}
 /* The answer's More menu opens below its row and was cut off at the bottom of
    any short answer: the wrapper hid ALL overflow to keep wide content from
    widening the column. Only the sideways overflow needs clipping. */
-.mwrap{overflow-x:clip;overflow-y:visible}
+/* Only while its own menu is open: clipped, a menu still paints but is cut
+   out of hit-testing, so its items could not be pressed. Otherwise the
+   wrapper keeps clipping, which keeps wide content inside the column. */
+.mwrap:has(.mact-menu:not([hidden])){overflow:visible}
 
 /* LAYER A475 - a file is a small card (owner, Dec 9), in the box before it is
    sent and above the message after: a tile with its type, the name, one quiet
@@ -18719,13 +18722,6 @@ body:not(.light) .ob{background:var(--s1)!important}
 .ho-top h2{margin:0}
 .ho-sec{margin-top:var(--sp-5)}
 .ho-sec h3{margin:0 0 var(--sp-3)}
-.ho-sec-h{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);flex-wrap:wrap;margin-bottom:var(--sp-3)}
-.ho-sec-h h3{margin:0}
-.ho-filters{display:flex;gap:6px;flex-wrap:wrap}
-.ho-f{min-height:32px;padding:0 12px;border:1px solid var(--bd);border-radius:var(--r-pill);background:none;color:var(--mu);font:inherit;font-size:var(--t-sm);cursor:pointer}
-.ho-f span{color:var(--dim);margin-left:2px}
-.ho-f.on{background:var(--s2);color:var(--tx);border-color:var(--bdl)}
-.ho-card.is-latest{border-color:var(--accent);box-shadow:var(--sh-sm)}
 .ho-card.is-done{opacity:.78}
 .ho-h .ho-status{margin-left:auto}
 .ho-status{display:inline-flex;align-items:center;min-height:22px;padding:0 9px;border-radius:var(--r-pill);font-size:var(--t-xs);font-weight:600;background:var(--s2);color:var(--mu)}
@@ -18743,7 +18739,6 @@ body:not(.light) .ob{background:var(--s1)!important}
 .ho-help{margin-top:8px}
 .ho-h{flex-wrap:wrap;row-gap:4px}
 .ho-status{white-space:nowrap}
-.ho-page .ho-card.is-latest{border-color:color-mix(in srgb,var(--accent) 55%,var(--bd))!important}
 
 /* LAYER A477 - Design DNA in AMV's own voice (owner, Dec 9): numbered points
    and a line icon instead of emoji. */
@@ -18764,3 +18759,15 @@ body:not(.light) .ob{background:var(--s1)!important}
 .cv-plan{background:var(--bg);padding:2px 4px 2px 10px;border-radius:var(--r-pill)}
 .cv-plan{transition:opacity .15s}
 .cv-plan.away{opacity:0;pointer-events:none}
+
+/* LAYER A479 - Handoff in three groups (owner, Dec 9): how a handoff was
+   resolved, in the resolver's words, and the one-line note asked at Mark done. */
+.ho-res{margin-top:var(--sp-2);padding:var(--sp-2) var(--sp-3);border-radius:var(--r-md);background:color-mix(in srgb,var(--grn) 8%,transparent)}
+.ho-res-h{font-size:var(--t-xs);font-weight:600;color:var(--grn)}
+.ho-res-note{margin:4px 0 0;padding:0 0 0 var(--sp-3);border-left:2px solid color-mix(in srgb,var(--grn) 45%,transparent);font-size:var(--t-sm);color:var(--tx);line-height:1.5;overflow-wrap:anywhere}
+.ho-res-none{margin-top:2px;font-size:var(--t-xs);color:var(--mu)}
+.ho-done-row{display:flex;gap:var(--sp-2);align-items:center;flex-wrap:wrap;margin-top:var(--sp-2)}
+.ho-done-row .ho-in{flex:1 1 220px;padding:9px 12px;font-size:var(--t-sm)}
+/* The open More menu now reaches below a short answer (A474); lifted above
+   the messages after it, or the next one takes its clicks. */
+.mr:has(.mact-menu:not([hidden])){position:relative;z-index:30}

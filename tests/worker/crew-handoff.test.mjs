@@ -119,6 +119,40 @@ section('Handed to yourself: marking it done says done on the sent copy too');
   ok(mine.sent.length === 1 && mine.incoming.length === 1, 'and nothing was added', [mine.sent.length, mine.incoming.length]);
 }
 
+section('Opened, done, and how it was resolved (owner, Dec 9)');
+{
+  /* The sender sees "Opened" only when it was, when it was done, and the
+     recipient's own line on how - and opening something already done does
+     not turn it back into "opened". */
+  asUser = 'dana@test.com';
+  r = await W.handoffCreate(req({ title:'Fix row 12', context:'pricing sheet', to:'erin@test.com' }), env);
+  ok((await r.json()).ok, 'dana hands work to erin');
+  asUser = 'erin@test.com';
+  const id = JSON.parse(store.get('handoff:erin@test.com')).incoming[0].id;
+  const t0 = Date.now();
+  await W.handoffAct(req({ id, action:'seen' }), env);
+  let erin = JSON.parse(store.get('handoff:erin@test.com')).incoming[0];
+  let dana = JSON.parse(store.get('handoff:dana@test.com')).sent[0];
+  ok(erin.status === 'seen' && erin.openedAt >= t0 && dana.status === 'seen' && dana.openedAt === erin.openedAt, 'opening it stamps when, on both sides', { erin, dana });
+  const opened = erin.openedAt;
+  await W.handoffAct(req({ id, action:'done', note:'Fixed the formula\u0007 in row 12 and\nchecked the totals. ' + 'x'.repeat(600) }), env);
+  erin = JSON.parse(store.get('handoff:erin@test.com')).incoming[0];
+  dana = JSON.parse(store.get('handoff:dana@test.com')).sent[0];
+  ok(dana.status === 'done' && dana.doneAt >= opened && dana.openedAt === opened, 'done stamps when, and keeps when it was opened', dana);
+  ok(dana.resolution && dana.resolution.startsWith('Fixed the formula in row 12 and checked the totals.') && dana.resolution.length === 500 && !/[\u0000-\u001f]/.test(dana.resolution), 'the note on how is plain, one line, at most 500 characters, and the sender has it', dana.resolution && [dana.resolution.length, dana.resolution.slice(0, 70)]);
+  await W.handoffAct(req({ id, action:'seen' }), env);
+  dana = JSON.parse(store.get('handoff:dana@test.com')).sent[0];
+  ok(dana.status === 'done' && dana.openedAt === opened, 'opening it again does not undo done, nor move when it was first opened', dana);
+  /* Done without ever opening: no "opened" is invented. */
+  asUser = 'dana@test.com';
+  r = await W.handoffCreate(req({ title:'Quick yes', context:'ok?', to:'erin@test.com' }), env);
+  asUser = 'erin@test.com';
+  const id2 = JSON.parse(store.get('handoff:erin@test.com')).incoming.find(h => h.title === 'Quick yes').id;
+  await W.handoffAct(req({ id:id2, action:'done' }), env);
+  const d2 = JSON.parse(store.get('handoff:dana@test.com')).sent.find(h => h.id === id2);
+  ok(d2.status === 'done' && !d2.openedAt && !d2.resolution, 'done without opening says nothing about opening, and adds no note', d2);
+}
+
 section('Input validation');
 asUser = 'alice@test.com';
 r = await W.handoffCreate(req({ title:'', to:'' }), env);
