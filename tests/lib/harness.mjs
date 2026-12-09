@@ -330,6 +330,8 @@ export async function bootApp(opts = {}) {
        request the service worker answers from its cache never reaches
        page.route, so a "the fetch failed" case would silently be served. */
     ...(opts.blockServiceWorkers ? { serviceWorkers: 'block' } : {}),
+    /* Browser zoom is a higher pixel ratio on a narrower layout. */
+    ...(opts.deviceScaleFactor ? { deviceScaleFactor: opts.deviceScaleFactor } : {}),
   });
 
   const errors = [];

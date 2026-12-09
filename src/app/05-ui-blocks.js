@@ -4018,6 +4018,9 @@ function _cmJumpSync(){
   const cm = $('cm'), b = $('cm-jump'); if(!cm || !b) return;
   const up = cm.scrollHeight - cm.scrollTop - cm.clientHeight > cm.clientHeight / 2;
   b.classList.toggle('on', up); b.tabIndex = up ? 0 : -1; b.setAttribute('aria-hidden', up ? 'false' : 'true');
+  /* "Free plan · Upgrade" floats over the top of the chat: it steps aside
+     while the conversation is scrolled, so it never sits on the words. */
+  const pl = $('cv-plan'); if(pl) pl.classList.toggle('away', cm.scrollTop > 12);
 }
 /* KaTeX, fetched only when an answer holds a formula (public/katex, copied
    from the pinned package by build.mjs): about 300KB that nobody else pays

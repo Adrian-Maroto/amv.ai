@@ -18749,3 +18749,18 @@ body:not(.light) .ob{background:var(--s1)!important}
    and a line icon instead of emoji. */
 .dna-intro-badge{color:var(--accent)}
 .dna-ip .dna-ip-n{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto;width:22px;height:22px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:var(--t-xs);font-weight:700;line-height:1}
+
+/* LAYER A478 - no stray lines, at any zoom (owner, Dec 9: "when I zoom in it
+   shows some lines, it looks weird and glitchy").
+   - The answer's action row was once a floating pill; a later layer took away
+     its background and top and bottom borders but left its side borders and
+     shadow, so it drew two short vertical lines and a ghost outline.
+   - The page grain was noise tiled every 120px without stitching, so every
+     tile edge was a seam: a faint grid, plainer the more the page is zoomed.
+   - "Free plan · Upgrade" floats over the conversation with no background, so
+     text scrolled through it; it now has the page's own colour behind it. */
+.macts.mact-bar{border:0!important;box-shadow:none!important;background:none!important}
+.sig-grain::after{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.cv-plan{background:var(--bg);padding:2px 4px 2px 10px;border-radius:var(--r-pill)}
+.cv-plan{transition:opacity .15s}
+.cv-plan.away{opacity:0;pointer-events:none}
