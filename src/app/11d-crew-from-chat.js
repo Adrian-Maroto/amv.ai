@@ -636,8 +636,6 @@ const CTX_MAX_FILES    = 100;         // max files in a Dev project
    cannot be saved between sessions, so a bigger ceiling does not buy a new
    silent failure. */
 const DEV_MAX_FILE_BYTES = 5000000;
-const CTX_WARN_AT      = 0.75;        // show a nudge
-const CTX_FULL_AT      = 0.92;        // must start a new chat
 
 // ~4 chars per token is the standard rough estimate.
 function _tok(str){ return Math.ceil(String(str||'').length / 4); }

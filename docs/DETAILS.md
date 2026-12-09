@@ -5,6 +5,7 @@ The owner’s request (Dec 8): "research even the small things [the two leading 
 Each row is one detail a person meets in the leading assistants’ apps (web, phone and desktop, as of December 2026): a screen, a control, a state or an animation. The status says where AMV is:
 
 - **Built Dec 8** - built and tested in this round (suite named).
+- **Built Dec 9** - built and tested in the Dec 9 round (suite named).
 - **Search match only, not checked** - a word search of the code matched something. That is NOT evidence the feature works, or exists in the form described; each needs a look before it is counted.
 - **To check** - the search could not tell; it needs a person to look.
 - **To build** - missing.
@@ -12,7 +13,7 @@ Each row is one detail a person meets in the leading assistants’ apps (web, ph
 - **Not here** - belongs to another screen (usually the payment processor’s), with the reason.
 - **Owner** - needs something only the owner can supply.
 
-Counts: Search match only, not checked 252, Built Dec 8 22, In AMV (seen) 17, Owner 3, Not here 3, Partly 3, To build 0 (total 300).
+Counts: Search match only, not checked 251, Built Dec 8 22, Built Dec 9 1, In AMV (seen) 17, Owner 3, Not here 3, Partly 3, To build 0 (total 300).
 
 Keep it current: when a row changes, change it here in the same commit.
 
@@ -98,7 +99,7 @@ Keep it current: when a row changes, change it here in the same commit.
 | 65 | Sources listed with site names and favicons | Built Dec 8 | site name and title, with a letter badge drawn in the page instead of a fetched icon (privacy); an-answer-shows-where-each-claim-came-from |
 | 66 | Inline citation pills linked to sources | Search match only, not checked |  |
 | 67 | Code blocks with language label and copy button | In AMV (seen) | language label and Copy, checked by eye Dec 8 |
-| 68 | Syntax highlighting | Search match only, not checked |  |
+| 68 | Syntax highlighting | Built Dec 9 | code-colour.js: 23 language families, the Lab's palette, in answers and the code panel; `code-in-an-answer-is-coloured` |
 | 69 | Tables you can copy or download as CSV | In AMV (seen) | Open as table and Copy on every table, checked by eye Dec 8 |
 | 70 | Math rendered (KaTeX-like) | Built Dec 8 | KaTeX served from public/katex, fetched only when a formula appears; a-formula-is-drawn-as-maths |
 | 71 | Scroll-to-bottom arrow when you scroll up | Built Dec 8 | round arrow above the box past half a screen; your-place-in-a-chat-is-kept |

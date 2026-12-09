@@ -792,7 +792,6 @@ try{ window._bridgeCardHTML=_bridgeCardHTML; }catch(e){}
    not fetch it, here is where it lives" is the honest answer and it takes
    one line to check. */
 const BRIDGE_FILE = 'amv-bridge.mjs';
-const BRIDGE_REPO = 'https://github.com/adrian-maroto/amv.ai/blob/main/bridge/amv-bridge.mjs';
 
 async function _bridgeFetchSource(){
   const r = await fetchDeadline(BRIDGE_FILE, { cache: 'no-store' }, 15000);

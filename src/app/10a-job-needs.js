@@ -1862,13 +1862,6 @@ function cwCountry(code){
    language guess. Held for the tab, so it is asked once per visit. */
 let _cwHere = (()=>{ try{ return sessionStorage.getItem('amv_cw_here') || ''; }catch(e){ return ''; } })();
 let _cwHereAsked = false, _cwHereDone = false;
-/* Still waiting to hear where somebody is. While it is, the top five hold
-   their place rather than showing the browser's guess for a moment - a visitor
-   in Spain must not glimpse the United States first. */
-function _cwHerePending(){
-  if(_cwHere || _cwHereDone || (_cwCountry && _cwCountry !== '-')) return false;
-  return !!(window.AMV_API && AMV_API.live && typeof AMV_API.where === 'function');
-}
 /* ASKED ONCE PER VISIT, AS SOON AS AMV LOADS - not when Crew is first opened.
    "When they first load AMV I want to have their location so AMV is
    specialised where they are." The answer is the network's country (no

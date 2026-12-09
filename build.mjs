@@ -242,6 +242,9 @@ function emitSandbox() {
   writeFileSync('usage.js', readFileSync('src/usage/usage.js'));
   /* The widget's chat panel, fetched inside a site's widget frame. */
   writeFileSync('embed.js', readFileSync('src/embed/embed.js'));
+  /* Code colours, fetched when an answer or the code panel shows code that
+     names its language. */
+  writeFileSync('code-colour.js', readFileSync('src/code/code-colour.js'));
   /* Flashcards and practice tests, fetched when an answer holds one. */
   writeFileSync('pieces.js', readFileSync('src/pieces/pieces.js'));
   /* Deep research's plan card, fetched when deep research is sent. */
@@ -1317,6 +1320,7 @@ const PUBLISH = [
   'library.js',            // the file library screen, fetched when it is opened
   'usage.js',              // the usage screen, fetched when it is opened
   'pieces.js',             // flashcards and practice tests, fetched when an answer holds one
+  'code-colour.js',        // code colours, fetched when an answer or the code panel shows code in a named language
   'research-plan.js',      // deep research's plan card, fetched when deep research is sent
   'titles.js',             // what a chat is called, fetched with the first message
   'trip-task.js',          // the trip planner and the file task panel, fetched when one is opened

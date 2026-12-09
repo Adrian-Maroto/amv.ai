@@ -81,6 +81,12 @@ function _piecesRender(root){
     for(const n of els){ if(n.isConnected){ try{ window._piecesHydrate(n); }catch(e){ console.warn('[AMV] a study piece could not be drawn; it stays as a list', e); } } }
   });
 }
+/* Code that names its language, coloured by code-colour.js - fetched only
+   when there is some (CHAT-AUDIT finding 9). Uncoloured, it reads as before. */
+function _codeRender(root){
+  if(!root || !root.querySelector('code[data-lang]:not([data-hl])')) return;
+  _lazyLoad('code-colour.js', () => typeof window._codeColour === 'function').then(ok => { if(ok && root.isConnected) window._codeColour(root); });
+}
 /* CONTENTS FOR A LONG ANSWER (Dec 8): drawn by pieces.js, fetched only when
    an answer has four or more section headings. */
 function _ansToc(root){

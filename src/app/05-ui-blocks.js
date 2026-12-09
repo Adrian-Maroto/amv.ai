@@ -214,7 +214,8 @@ function _renderArtifactPanel(art){
     body='<iframe class="art-frame" sandbox="allow-scripts"></iframe>';
   } else {
     _artReleaseFrameUrl();          // switching to the code tab drops the preview entirely
-    body='<pre class="art-code"><code>'+escH(art.raw)+'</code></pre>';
+    const cl = art.lang || (art.isHtml ? 'html' : '');
+    body='<pre class="art-code"><code'+(cl?' data-lang="'+escH(String(cl).toLowerCase())+'"':'')+'>'+escH(art.raw)+'</code></pre>';
   }
   panel.innerHTML=
     '<div class="art-head">'+
@@ -238,7 +239,7 @@ function _renderArtifactPanel(art){
      before it can be handed a page. */
   if(art.isHtml && _artifactActiveTab==='preview'){
     try{ _previewSend(panel.querySelector('.art-frame'), art.raw); }catch(e){}
-  }
+  } else _codeRender(panel);
   // wire controls
   panel.querySelector('#art-x')?.addEventListener('click', closeArtifact);
   panel.querySelectorAll('[data-arttab]').forEach(b=>b.addEventListener('click',()=>{ _artifactActiveTab=b.dataset.arttab; _renderArtifactPanel(art); }));
@@ -446,7 +447,8 @@ function md(text) {  if(!text) return '';
        times for as long as the tab lived, any chat's. Copy reads the code
        node it sits next to, which is the snippet as shown and nothing else. */
     const lb=lang?'<span>'+escH(lang.toUpperCase())+'</span>':'';
-    return _hold('<pre><div class="chdr">'+lb+'<button class="ccopy" type="button">'+escH(T('Copy'))+'</button></div><code>'+code+'</code></pre>', true);
+    /* data-lang: what code-colour.js colours it as (CHAT-AUDIT finding 9). */
+    return _hold('<pre><div class="chdr">'+lb+'<button class="ccopy" type="button">'+escH(T('Copy'))+'</button></div><code'+(lang?' data-lang="'+escH(lang.toLowerCase())+'"':'')+'>'+code+'</code></pre>', true);
   });
   /* Inline code too, before bold and italic can reach inside it. */
   t = t.replace(/`([^`\n]+)`/g, (_, c) => _hold('<code>'+c+'</code>', false));
@@ -4079,6 +4081,7 @@ function renderChatMsgs() {
   try{ _chatQRender(); }catch(e){}
   _mathRender(cm);
   _piecesRender(cm);
+  _codeRender(cm);
 }
 /* Shown once you are more than half a screen above the latest message. */
 function _cmJumpSync(){

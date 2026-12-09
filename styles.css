@@ -18895,3 +18895,9 @@ body.light .cwk-ic .int-mono{background:hsl(var(--mono-h,220) 55% 50% / .14);col
 #cm .mb a.cite-n+a.cite-n{margin-left:3px}
 #cm .mb a.cite-n:hover{background:var(--s3);color:var(--tx)!important}
 #cm .mb a.cite-n:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+
+/* LAYER A486 - code in an answer and in the code panel, coloured by
+   code-colour.js with the Lab editor's palette (.t-kw .t-str .t-num .t-com),
+   plus .t-id for a name being defined or called. */
+.t-id{color:#82aaff}
+body.light .t-id{color:#1f5fbf}

@@ -1269,7 +1269,6 @@ function _routeModel(msgs){
 }
 try{ window._routeModel=_routeModel; window._routeText=_routeText; }catch(e){}
 const COST_LABEL={0:'Smart - varies',1:'Lowest usage',2:'Low usage',3:'More usage',4:'Most usage'};
-const PLAN_REC={free:'Free',pro:'Pro',elite:'Elite'};
 
 // ====================================================================
 // AEGIS - client-side guardrails + observability layer

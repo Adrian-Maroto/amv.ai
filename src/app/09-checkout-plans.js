@@ -157,7 +157,6 @@ function _rpmForPlan(p){
    "Scheduled & background jobs", printing "25 scheduled jobs" in every cell
    says it twice. Same here. */
 function _rpmCell(p){ return String(_rpmForPlan(p)); }
-function _rpmLabel(p){ return _rpmForPlan(p)+' requests a minute'; }
 const AUTO_MAX_PER_USER=100;
 function _autoMaxForPlan(p,seats){
   if(p==='team') return Math.min(AUTO_MAX_PER_USER, 5*(Number(seats)||TEAM_SEAT_MIN));
