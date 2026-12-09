@@ -72,7 +72,12 @@ section('From Spain, with an English (US) browser');
   ok(/Spain/.test(r.head), 'the list is for Spain', r.head);
   ok(r.titles.length === 5 && r.titles.some(t => /InfoJobs/.test(t)) && r.titles.some(t => /Gmail/.test(t)),
      'and the first five are Spain’s - Gmail, InfoJobs', r.titles);
-  ok(r.made.some(t => /AEAT/.test(t)), 'with the AEAT among the first on the page', r.made.slice(0, 8));
+  /* Spain's tax office leads through Spain's own job - the Renta, filed with
+     the AEAT - and the template "Tax deadlines and forms (AEAT)" it covers
+     is no longer a second copy beside it (Dec 9, owner: filler at the
+     bottom, never the top ten; _cwOwnCovers). */
+  ok(r.made.slice(0, 8).some(t => /^Renta/.test(t)) && !r.made.slice(0, 10).some(t => /^Tax deadlines and forms/.test(t)),
+     'with Spain’s own tax job among the first on the page, not a template repeating it', r.made.slice(0, 10));
   ok(r.titles.concat(r.made).some(t => /Renta/.test(t)) && r.made.some(t => /DNI|NIE/.test(t)), 'with the Renta and the DNI among the first on the page', r.made.slice(0, 6));
   ok(!r.dropdown, 'with no country dropdown', r.dropdown);
   ok(r.more, 'with the country switch and every other country’s jobs one press away', r.more);
@@ -91,8 +96,8 @@ section('From the United States');
   const r = await visit('US');
   ok(/United States/.test(r.head), 'the list is for the United States', r.head);
   ok(!r.titles.concat(r.made).some(t => /Renta|DNI|InfoJobs|AEAT/.test(t)), 'with none of Spain’s', r.titles);
-  ok(r.titles.some(t => /Gmail/.test(t)) && r.titles.some(t => /Chase|American Express/.test(t)) && r.made.some(t => /IRS/.test(t)),
-     'but the United States’ own - Gmail, the Chase and Amex accounts, and the IRS under them', [r.titles, r.made.slice(0, 6)]);
+  ok(r.titles.some(t => /Gmail/.test(t)) && r.titles.some(t => /Chase|American Express/.test(t)) && r.made.slice(0, 8).some(t => /^Tax document checklist/.test(t)),
+     'but the United States’ own - Gmail, the Chase and Amex accounts, and its own tax checklist under them', [r.titles, r.made.slice(0, 8)]);
 }
 
 section('When the network does not say, the browser’s guess still stands');

@@ -57,6 +57,10 @@ section('Autonomy is a paid capability, said once and calmly');
      pitch than the eighty-nine jobs. The property that mattered is unchanged
      and is still asserted: nothing on that screen is a control that does
      nothing when pressed. */
+  /* The country catalogue arrives in its own file. Counted before it had, on
+     a busy machine, the list was the 176 written jobs alone - so wait for it,
+     bounded: a catalogue that never arrives still fails the count below. */
+  await page.waitForFunction(() => typeof _cjList === 'function' && _cjList().length > 500, null, { timeout: 20000 }).catch(() => {});
   const free = await page.evaluate(() => {
     saveStr('amv_plan', 'free');
     renderCrewView();
