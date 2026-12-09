@@ -487,11 +487,14 @@ function md(text) {  if(!text) return '';
     /* An answer's table can be sorted by its headers, copied straight into a
        spreadsheet, or opened in the spreadsheet editor (_answerTables). Wide
        ones scroll sideways rather than squeezing every column on a phone. */
+    /* A column of numbers lines up on the right, as in a printed table. */
+    const grid=rows.map(r=>r.split('|').slice(1,-1).map(c=>c.trim()));
+    const num=(grid[0]||[]).map((_,ci)=>grid.length>1&&grid.slice(1).every(r=>!r[ci]||/^[-+\u2212]?[$\u20ac\u00a3\u00a5]?\s?\d[\d.,\s]*(%|[kKmMbB]n?|x|bp)?$/.test(r[ci].replace(/<[^>]+>|\*/g,''))));
     return '<div class="mtbl"><div class="mtbl-bar"><button type="button" class="mtbl-b" data-tbl="sheet">'+escH(T('Open as table'))+'</button>'
       +'<button type="button" class="mtbl-b" data-tbl="copy">'+escH(T('Copy'))+'</button></div><div class="mtbl-scroll"><table class="mtbl-t">'+rows.map((row,i)=>{
       const cells=row.split('|').filter((_,ci,a)=>ci>0&&ci<a.length-1);
       const tag=i===0?'th':'td';
-      return '<tr>'+cells.map(c=>'<'+tag+(i===0?' tabindex="0" aria-sort="none"':'')+'>'+c.trim()+'</'+tag+'>').join('')+'</tr>';
+      return '<tr>'+cells.map((c,ci)=>'<'+tag+(num[ci]?' class="num"':'')+(i===0?' tabindex="0" aria-sort="none"':'')+'>'+c.trim()+'</'+tag+'>').join('')+'</tr>';
     }).join('')+'</table></div></div>';
   })());
 
@@ -3428,7 +3431,7 @@ function _collectCites(list, cites, claim, span){
    answer still reads there what the citation was attached to: a reworded or
    resumed answer whose positions moved gets no chip rather than a chip on the
    wrong sentence. The list underneath is unchanged. */
-const _CITE_MARK = (n) => '' + n + '';
+const _CITE_MARK = (ns) => '' + ns.join('.') + '';
 function _citeNorm(t){ return String(t || '').replace(/[*_`#>]+/g, '').replace(/\s+/g, ' ').trim(); }
 function _citeMarked(m){
   const text = String(m.c || ''), cites = (m.cites || []).filter(c => c && /^https?:\/\//i.test(String(c.url || '')));
@@ -3443,17 +3446,20 @@ function _citeMarked(m){
     const n = urls.indexOf(c.url) + 1; if(at.get(to).indexOf(n) < 0) at.get(to).push(n);
   });
   let out = text;
-  [...at.keys()].sort((a, b) => b - a).forEach(to => { out = out.slice(0, to) + at.get(to).map(_CITE_MARK).join('') + out.slice(to); });
+  [...at.keys()].sort((a, b) => b - a).forEach(to => { out = out.slice(0, to) + _CITE_MARK(at.get(to)) + out.slice(to); });
   return out;
 }
 function _citeChips(html, m){
   const cites = (m.cites || []).filter(c => c && /^https?:\/\//i.test(String(c.url || '')));
   const urls = [], first = new Map(); cites.forEach(c => { if(urls.indexOf(c.url) < 0){ urls.push(c.url); first.set(c.url, c); } });
   const host = u => { try{ return new URL(u).hostname.replace(/^www\./, ''); }catch(e){ return ''; } };
-  return String(html).replace(/(\d+)/g, (_, n) => {
-    const url = urls[+n - 1]; if(!url) return '';
-    const c = first.get(url) || {}, h = host(url);
-    return '<a class="cite-n" href="' + _mdAttr(url) + '" target="_blank" rel="noopener noreferrer nofollow" title="' + escH((c.title ? c.title + ' - ' : '') + (c.quote || h)) + '" aria-label="' + escH(T('Source') + ' ' + n + ': ' + h) + '">' + escH(h) + '</a>';
+  /* One chip per claim (Dec 9, as the reference): the first source's site,
+     and "+2" when two more back the same words. Held, it lists every source
+     with the passage relied on; the folded research line above links each. */
+  return String(html).replace(/\ue000([\d.]+)\ue001/g, (_, ns) => {
+    const list = ns.split('.').map(n => urls[+n - 1]).filter(Boolean); if(!list.length) return '';
+    const url = list[0], h = host(url), say = (u) => { const c = first.get(u) || {}; return (c.title ? c.title + ' - ' : '') + (c.quote || host(u)); };
+    return '<a class="cite-n" href="' + _mdAttr(url) + '" target="_blank" rel="noopener noreferrer nofollow" title="' + escH(list.map(say).join('\n\n')) + '" aria-label="' + escH(T('Source') + ': ' + list.map(host).join(', ')) + '">' + escH(h) + (list.length > 1 ? '<span class="cite-more">+' + (list.length - 1) + '</span>' : '') + '</a>';
   });
 }
 function _citesHTML(m){
@@ -3475,6 +3481,13 @@ function _citesHTML(m){
       + cs.map((c, k) => ((c.quote && !cs.slice(0, k).some(p => p.quote === c.quote)) ? '<blockquote class="cite-q">“' + escH(c.quote) + '”</blockquote>' : '')
         + (c.claim ? '<div class="cite-for">' + escH(T('Supports:')) + ' ' + escH(c.claim) + '</div>' : '')).join('')
       + '</li>').join('') + '</ol></details>';
+}
+/* A folded research line holds the sources list too, so a researched answer
+   has one place for its sources, not two. */
+const _rsFolds = (m) => !m.streaming && typeof m._research === 'string' && m._research.indexOf('rsrc-fold') > 0;
+function _rsWithCites(m){
+  const r = m._research || ''; if(!_rsFolds(m)) return r;
+  const c = _citesHTML(m); return c ? r.replace(/<\/div><\/details>$/, c + '</div></details>') : r;
 }
 function _rsHost(u){ try{ return new URL(u).hostname.replace(/^www\./,''); }catch(e){ return ''; } }
 try{ window._rsKind=_rsKind; }catch(e){}
@@ -3559,6 +3572,25 @@ function _buildResearchPanel(state, finished, ended){
     ? '<span class="rsrc-halt" aria-hidden="true"></span> '+escH(ended==='stopped' ? T('Stopped before it finished') : ended==='paused' ? T('Paused before it finished') : T('Cut off before it finished'))+' \u00b7 '+_cnt
     : '<span class="rsrc-spin"></span> '+escH(T('Researching…'))+' \u00b7 '+_cnt;
 
+  /* FINISHED, IT FOLDS TO ONE QUIET LINE (owner, Dec 9: the panel sat above
+     every researched answer like a second answer). The searches, the sources,
+     the quotes behind each claim and Keep watching are one press away; the
+     answer, with a source chip after each claim, is what is read. A run that
+     stopped or was cut off stays open: that is news. */
+  if(finished){
+    const citedN = sources.filter(s => cited.has(s.url)).length;
+    const hosts = [...new Set(sources.map(s => host(s.url)))];
+    return '<details class="rsrc-panel done rsrc-fold"><summary class="rsrc-head">'+head
+      +(read.size?' \u00b7 '+escH(T('{0} read').replace('{0}', read.size)):'')
+      +(citedN?' \u00b7 '+escH(T('{0} cited').replace('{0}', citedN)):'')
+      +(hosts.length?'<span class="rsrc-hosts">'+escH(hosts.slice(0, 3).join(', ')+(hosts.length > 3 ? ' +' + (hosts.length - 3) : ''))+'</span>':'')
+      +'</summary><div class="rsrc-body">'+
+      (trail?'<ol class="rsrc-trail">'+trail+'</ol>':'')+
+      (chips?'<div class="rsrc-chips">'+chips+'</div>'+moreHTML:'')+
+      (cards?'<div class="rsrc-cards">'+cards+'</div>':'')+
+      '<div class="rsrc-foot"><button class="rsrc-watch" type="button" data-dact="openResearchWatch" data-darg="'+escH(String(state.q||''))+'">'+escH(T('Keep watching this'))+'</button></div>'+
+      '</div></details>';
+  }
   return '<div class="rsrc-panel'+(finished?' done':ended?' done rsrc-ended':'')+'">'+
     '<div class="rsrc-head">'+head+(read.size?' · '+escH(T('{0} read').replace('{0}', read.size)):'')+(finished&&cited.size?' · '+escH(T('{0} cited').replace('{0}', cited.size)):'')+'</div>'+
     (trail?'<ol class="rsrc-trail">'+trail+'</ol>':'')+
@@ -3927,7 +3959,7 @@ function renderChatMsgs() {
         content=(m._research?m._research:'')+'<div class="ai-working">'+_thinkMarkHTML()+'<span class="ai-working-shimmer">'+escH(m._status||'Working…')+'</span></div>';
       }
     } else {
-      content=isU?((ph=>ph?ph+((t=>t?'<div class="msg-ph-txt">'+escH(t).replace(/\n/g,'<br>')+'</div>':'')(_msgSaid(m))):escH(rawText).replace(/\n/g,'<br>'))(_msgPhotosHTML(m))):((m._research?m._research:'')+(typeof m.c==='string'&&!m.streaming&&Array.isArray(m.cites)&&m.cites.length?_citeChips(md(_citeMarked(m)),m):md(typeof m.c==='string'?m.c:rawText))+(m._rendered?('<div class="chat-tool-out">'+m._rendered+'</div>'):'')+(m.streaming?_activityHTML(m._activity)+'<span class="stream-cursor"></span>':_toolLogHTML(m)+_citesHTML(m))+
+      content=isU?((ph=>ph?ph+((t=>t?'<div class="msg-ph-txt">'+escH(t).replace(/\n/g,'<br>')+'</div>':'')(_msgSaid(m))):escH(rawText).replace(/\n/g,'<br>'))(_msgPhotosHTML(m))):(_rsWithCites(m)+(typeof m.c==='string'&&!m.streaming&&Array.isArray(m.cites)&&m.cites.length?_citeChips(md(_citeMarked(m)),m):md(typeof m.c==='string'?m.c:rawText))+(m._rendered?('<div class="chat-tool-out">'+m._rendered+'</div>'):'')+(m.streaming?_activityHTML(m._activity)+'<span class="stream-cursor"></span>':_toolLogHTML(m)+(_rsFolds(m)?'':_citesHTML(m)))+
         // The answer above is real but incomplete - say so rather than letting it
         // look like AMV simply stopped mid-sentence on purpose.
         /* WHICH ALLOWANCE (Build 21 audit AMV21-115): a monthly cut is not "today". */

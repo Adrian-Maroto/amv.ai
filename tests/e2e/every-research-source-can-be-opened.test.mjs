@@ -19,15 +19,24 @@ const r = await page.evaluate(() => {
   host.innerHTML = _buildResearchPanel(state, true);
   document.getElementById('vc').prepend(host);
   const links = () => [...host.querySelectorAll('a.rsrc-chip')].filter(a => a.checkVisibility()).map(a => a.href);
+  /* Finished, the panel folds to one line (Dec 9): nothing in it is visible
+     until it is opened, and it opens from the keyboard below. */
+  const folded = links().length;
+  host.querySelector('details.rsrc-fold').open = true;
   const before = links().length;
   const sum = host.querySelector('details.rsrc-more > summary');
-  return { before, all: host.querySelectorAll('a.rsrc-chip').length, summary: sum ? sum.textContent : null,
+  return { folded, before, all: host.querySelectorAll('a.rsrc-chip').length, summary: sum ? sum.textContent : null,
     failed: (host.querySelector('a.rsrc-chip.failed') || {}).title || '' };
 });
-ok(r.before === 12 && r.all === 15, 'twelve shown, and all fifteen are in the result', r);
+ok(r.folded === 0 && r.before === 12 && r.all === 15, 'folded, nothing shows; opened, twelve show, and all fifteen are in the result', r);
 ok(r.summary && /3/.test(r.summary), 'the overflow is a control that says how many more', r.summary);
 ok(/could not open/.test(r.failed), 'a source AMV found but could not open is marked as that', r.failed);
 
+/* And the fold itself opens from the keyboard. */
+const kb = await page.evaluate(() => { const d = document.querySelector('#rs-probe details.rsrc-fold'); d.open = false; return d.open; });
+await page.focus('#rs-probe details.rsrc-fold > summary');
+await page.keyboard.press('Enter');
+ok(kb === false && await page.evaluate(() => document.querySelector('#rs-probe details.rsrc-fold').open), 'the folded line opens from the keyboard', kb);
 await page.focus('#rs-probe details.rsrc-more > summary');
 await page.keyboard.press('Enter');
 const after = await page.evaluate(() => [...document.querySelectorAll('#rs-probe a.rsrc-chip')].filter(a => a.checkVisibility()).length);

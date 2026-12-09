@@ -69,8 +69,9 @@ section('A finished answer shows the picture each cited page chose, fetched thro
     const live = document.createElement('div'); live.innerHTML = _buildResearchPanel(st, false);
     const d = document.createElement('div'); d.innerHTML = _buildResearchPanel(st, true);
     const cards = [...d.querySelectorAll('.rsrc-card')].map(a => ({ href: a.getAttribute('href'), src: a.querySelector('img').getAttribute('src'), ref: a.querySelector('img').getAttribute('referrerpolicy') }));
-    /* In the page: the test server has no such route, so every picture fails and its card must go. */
-    document.body.appendChild(d);
+    /* In the page: the test server has no such route, so every picture fails and its card must go.
+       A finished panel is folded (Dec 9); its pictures load when it is opened, as a person opens it. */
+    document.body.appendChild(d); d.querySelector('details.rsrc-fold').open = true;
     for (let i = 0; i < 60 && d.querySelector('.rsrc-card'); i++) await new Promise(res => setTimeout(res, 100));
     const left = d.querySelectorAll('.rsrc-card').length;
     d.remove(); AMV_API.base = was;
@@ -96,7 +97,7 @@ section('One picture missing: the source keeps its name and its link (eval CHAT-
     const st = { searches: 1, trail: [], cited: new Set(['https://good.example.com/a', 'https://gone.example.com/b']), sources: new Map([
       ['https://good.example.com/a', { url: 'https://good.example.com/a', title: 'Good page' }],
       ['https://gone.example.com/b', { url: 'https://gone.example.com/b', title: 'Page whose picture fails' }]]) };
-    const d = document.createElement('div'); d.innerHTML = _buildResearchPanel(st, true); document.body.appendChild(d);
+    const d = document.createElement('div'); d.innerHTML = _buildResearchPanel(st, true); document.body.appendChild(d); d.querySelector('details.rsrc-fold').open = true;
     for (let i = 0; i < 60 && d.querySelectorAll('.rsrc-card').length > 1; i++) await new Promise(res => setTimeout(res, 100));
     await new Promise(res => setTimeout(res, 300));
     const cards = [...d.querySelectorAll('.rsrc-card')].map(a => ({ href: a.getAttribute('href'), alt: a.querySelector('img').getAttribute('alt'), text: a.textContent }));
