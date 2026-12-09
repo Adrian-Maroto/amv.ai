@@ -106,7 +106,11 @@ function _uiDraw(kind, spec){
 
 /* The fenced blocks of an answer that are components, as md() sees them
    (already HTML-escaped). Run before the generic code-block pass. */
-function _uiBlocks(t, interactive){
+/* `hold` sets a drawn block aside, as md() does with code, so the bold,
+   italic and link rules after it never reach a block's stored data: a chart
+   titled "A * B and C * D" read "A <em> B and C </em> D", and a formula
+   "1000*(1+r/100)^x" was refused (Dec 9). */
+function _uiBlocks(t, interactive, hold){
   const kinds = Object.keys(AMV_UI).filter(k => interactive || AMV_UI[k].always);
   if(!kinds.length) return t;
   const re = new RegExp('```(' + kinds.join('|') + ')\\n?([\\s\\S]*?)```', 'gi');
@@ -114,7 +118,8 @@ function _uiBlocks(t, interactive){
     let spec;
     try{ spec = JSON.parse(body.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').trim()); }
     catch(e){ return match; }
-    return _uiDraw(kind.toLowerCase(), spec) || match;
+    const h = _uiDraw(kind.toLowerCase(), spec);
+    return h ? (hold ? hold(h, true) : h) : match;
   });
 }
 

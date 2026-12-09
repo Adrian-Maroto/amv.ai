@@ -425,7 +425,7 @@ function md(text) {  if(!text) return '';
      (05h-answer-view.js). Charts always; the rest unless the person turned
      interactive answers off in Settings, Capabilities, when they read as the
      blocks they are. */
-  t = _uiBlocks(t, !(typeof loadStr==='function' && loadStr('amv_cap_suggestions')==='0'));
+  t = _uiBlocks(t, !(typeof loadStr==='function' && loadStr('amv_cap_suggestions')==='0'), _hold);
 
   // Code blocks. Substantial ones (long code, full HTML pages, documents)
   // become an ARTIFACT CARD that opens in the side panel; short snippets stay
