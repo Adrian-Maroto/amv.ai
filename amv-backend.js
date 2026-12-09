@@ -45021,9 +45021,20 @@ const EVERYDAY_BY_COUNTRY = {
   ],
 
   AU: [
-    { id: 'au_mygov', icon: '🏛️', title: 'myGov, ATO and tax-time documents', needs: 'Email',
-      desc: 'Correspondence from government services and the documents needed at tax time.',
-      prompt: 'Track myGov, ATO, Centrelink and Medicare correspondence in mail. For each message: who sent it, what it requires, the deadline and days remaining. Then track tax documents: payment summaries, interest and dividend statements, private health insurance statements and deduction receipts. List what has arrived and name what would be expected from the employers and institutions visible in the mail but has not. Give the lodgement deadline and days remaining. Report documents and dates only - do not give tax advice.' },
+    /* REWRITTEN Dec 9, after the owner asked how this job reads email. It
+       claimed to track myGov, ATO and Centrelink letters "in mail" - but those
+       letters stay in the myGov Inbox; the email is only a notice that one has
+       arrived, carries no links, and by default does not name the service
+       (ato.gov.au, "ATO and myGov communications"; my.gov.au, "Use your myGov
+       Inbox"). Income statements and most health cover details are pre-filled
+       by the ATO, not emailed (ato.gov.au, "Your private health insurance
+       statement"). So it says what mail can really tell: a letter is waiting
+       (sign in to read it - never through a link), the receipts and statements
+       that DO arrive by email, and which "myGov" emails are the scams the ATO
+       warns about. */
+    { id: 'au_mygov', icon: '🏛️', title: 'myGov letters waiting, and tax-time receipts', needs: 'Email',
+      desc: 'Tells you when myGov says a letter is waiting - the letter itself stays in your myGov Inbox - collects the receipts and statements that come by email, and flags fake "myGov" emails.',
+      prompt: 'In mail, find notifications from myGov saying a new message is waiting in the myGov Inbox. These emails do not contain the letter and genuine ones contain no links; by default they do not say which service sent it. For each: the date it arrived and how many days it has been waiting, and tell the user to read it by signing in to myGov directly - never through a link in an email. Flag as a likely scam any email claiming to be from myGov or the ATO that contains a link, asks for sign-in details, or demands payment, and say why. Then, for tax time, list the documents that do arrive by email: interest and dividend statements, managed fund and share statements, and receipts for deductions such as work expenses and donations, each with the sender, the amount where shown and the date. Note that income statements from employers and most private health insurance details are pre-filled by the ATO in myTax from late July and do not need to be chased by email. Give the 31 October lodgement deadline for people lodging themselves and the days remaining. Report documents and dates only - do not give tax advice.' },
     { id: 'au_health', icon: '🏥', title: 'Private health cover and the April increase', needs: 'Email',
       desc: 'Premiums rise on a set date each year, and the notice arrives well before it.',
       prompt: 'Find private health insurance correspondence in mail. Report the current premium, the new premium, the percentage increase and the date it takes effect. Report any change to benefits, excess, waiting periods or the hospital tier stated in the same notice, since those change the value of the cover as much as the price. Note where the notice states that paying ahead of the increase date locks in the current rate, and give the last date on which that applies. Do not recommend an insurer.' },

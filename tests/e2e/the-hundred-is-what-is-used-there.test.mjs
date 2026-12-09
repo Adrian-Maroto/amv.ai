@@ -239,6 +239,12 @@ section('No country is described by a name that has been retired');
   ok(!/half price/i.test(job('ru_shtrafy')) && /as the notice or Gosuslugi states/.test(job('ru_shtrafy')), 'Russia: no promise of half price - the notice states the rate', job('ru_shtrafy').slice(0, 120));
   ok(/260\.72/.test(job('nz_kiwisaver')) && /3\.5%/.test(job('nz_kiwisaver')), 'New Zealand: the 2025 government contribution and the 3.5% default from April 2026', job('nz_kiwisaver').slice(0, 120));
   ok(/Norgespris/.test(job('no_strom')), 'Norway: the fixed Norgespris next to strømstøtte', job('no_strom').slice(0, 120));
+  /* Dec 9: the owner asked how "myGov, ATO and tax-time documents" reads email.
+     It could not: the letters stay in the myGov Inbox and the email only says
+     one is waiting. The job must say that, and must not claim the letters. */
+  const mg = job('au_mygov');
+  ok(/myGov Inbox/.test(mg) && /never through a link/.test(mg) && /likely scam/.test(mg) && /pre-filled/.test(mg) && !/correspondence in mail/.test(mg),
+     'Australia: myGov letters are read in myGov, not claimed from email - the mail says one is waiting, and fake ones are flagged', mg.slice(0, 160));
 }
 
 section('Nothing on a country\u2019s page is called something it could be called anywhere');
