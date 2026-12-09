@@ -156,7 +156,10 @@ section('And a script AMV tells the model to emit runs somewhere it cannot reach
      because AMV does not load it - the generated page does, inside a sandboxed
      frame with a unique origin. The sandbox is the control there, and it has to
      stay one. */
-  ok(/cdnjs\.cloudflare\.com/.test(appSrc), 'the instruction names a CDN', true);
+  /* The instruction moved with the rest of "how to make things" into the
+     workspace part sent with every message (workspace-prompt.js, Dec 9). */
+  const instr = appSrc + readFileSync(join(ROOT, 'workspace-prompt.js'), 'utf8');
+  ok(/cdnjs\.cloudflare\.com/.test(instr), 'the instruction names a CDN', true);
   /* Nov 8 audit FRONT-020: a generated page runs in preview.html, a document
      with its own policy - and the fallback (srcdoc) runs no scripts at all -
      so this page's policy names neither CDN. (blob: stays: it is how the
