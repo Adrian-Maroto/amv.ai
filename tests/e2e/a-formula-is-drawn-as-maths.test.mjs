@@ -42,6 +42,28 @@ section('Formulas are drawn, and nothing else is');
   await app.close();
 }
 
+section('Inline $...$ is maths when it reads as maths, and money stays money (Dec 9 chat audit)');
+{
+  /* The engines write "$k = \\frac{1}{1-MPC}$" in a sentence; it showed as
+     raw LaTeX. A single $ is still money first. */
+  const app = await bootApp({ tab: 'chat', user: { name: 'A', email: 'a@x.com', ini: 'A' } });
+  const r = await app.page.evaluate(() => {
+    const tex = (s) => [...new DOMParser().parseFromString('<div>' + md(s) + '</div>', 'text/html').querySelectorAll('.mtx')].map(e => e.getAttribute('data-tex'));
+    return {
+      frac: tex('The multiplier is $k = \\frac{1}{1-MPC}$, so with $MPC = 0.75$ it is 4.'),
+      single: tex('Let $x$ be the price and $y^2$ its square.'),
+      money: [tex('It costs $600 and $350.'), tex('Between $5-$10 a month.'), tex('Pay $3. Then $4 later.'), tex('$1,000 to $2,000'), tex('A $20 bill and a $50 bill.')],
+      escaped: tex('Write \\$5 here.'),
+    };
+  });
+  ok(r.frac.join('|') === 'k = \\frac{1}{1-MPC}|MPC = 0.75', 'a formula in a sentence is drawn', r.frac);
+  ok(r.single.join('|') === 'x|y^2', 'so is a lone variable or a power', r.single);
+  ok(r.money.every(m => m.length === 0), 'and no price is ever taken for maths', r.money);
+  ok(r.escaped.length === 0, 'nor an escaped dollar', r.escaped);
+  ok(app.errors.length === 0, 'no page errors', app.errors.slice(0, 3));
+  await app.close();
+}
+
 section('If KaTeX cannot be fetched, the formula stays as written');
 {
   const app = await bootApp({ blockServiceWorkers: true });

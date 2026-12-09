@@ -89,6 +89,26 @@ section('And it survives into the actual thread');
 }
 
 section('Nothing broke');
+section('A list inside a list nests (Dec 9 chat audit)');
+{
+  /* "   - a detail" under "1. A point" came out as a line of text starting
+     with a dash: items were found only at the start of a line. */
+  const r = await page.evaluate(() => {
+    const host = document.createElement('div');
+    host.innerHTML = md('1. First point\n   - a nested detail\n   - another\n2. Second point\n\n- top\n  - child\n    1. grandchild\n- back to top');
+    const ol = host.querySelector('ol'), uls = host.querySelectorAll('ul');
+    return { olItems: ol ? [...ol.children].map(li => li.firstChild.textContent.trim()) : [],
+      nested: ol ? [...ol.querySelectorAll(':scope > li > ul > li')].map(li => li.textContent) : [],
+      dashText: /(^|\n)\s*- a nested/.test(host.textContent), deep: !!host.querySelector('ul > li > ul > li > ol > li'),
+      topItems: uls.length ? [...host.querySelectorAll(':scope > ul > li')].map(li => li.firstChild.textContent.trim()) : [],
+      start: md('3. three\n4. four').match(/<ol start="3">/) !== null };
+  });
+  ok(r.olItems.join('|') === 'First point|Second point', 'the numbered items stay two, in order', r.olItems);
+  ok(r.nested.join('|') === 'a nested detail|another' && !r.dashText, 'the indented ones are a list inside the first item, not lines of text with dashes', r);
+  ok(r.deep && r.topItems.join('|') === 'top|back to top', 'three levels deep, and back out to the top', r);
+  ok(r.start, 'and a list starting at 3 still says 3', r.start);
+}
+
 ok(errors.length === 0, 'no JavaScript errors', errors.slice(0, 3));
 
 await app.close();

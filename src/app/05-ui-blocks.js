@@ -461,6 +461,17 @@ function md(text) {  if(!text) return '';
     if(!tex.trim() || tex.length > 4000) return m;
     return _hold('<span class="mtx'+(disp?' mtx-d':'')+'" data-tex="'+tex.replace(/"/g,'&quot;')+'">'+m+'</span>', false);
   });
+  /* INLINE $...$ TOO, WHEN IT IS MATHS (Dec 9 chat audit). The engines write
+     "$k = \\frac{1}{1-MPC}$" in a sentence, and it showed as raw LaTeX. A single
+     $ is still money first: it counts only when it hugs its contents (no space
+     inside either end), is not followed by a digit ("$5-$10"), and what is
+     inside reads as maths - a TeX command, a lone variable, or letters with
+     =, ^ or _. "$600 and $350" stays money. */
+  t = t.replace(/(^|[^\\$\w])\$(?=[^\s$])([^$\n]{1,200}?)(?<=\S)\$(?![\d$])/g, (m, pre, tex) => {
+    const mathy = /\\[A-Za-z]+/.test(tex) || /^[A-Za-z]$/.test(tex) || (/[A-Za-z]/.test(tex) && /[=^_]/.test(tex));
+    if(!mathy) return m;
+    return pre + _hold('<span class="mtx" data-tex="'+tex.replace(/"/g,'&quot;')+'">$'+tex+'$</span>', false);
+  });
 
 
   // Tables
@@ -525,16 +536,13 @@ function md(text) {  if(!text) return '';
 
      A run is ordered if its FIRST item is, which is how markdown behaves when
      the two are mixed without a blank line between them. */
-  t = t.replace(/^[\-\*] (.+)$/gm,'<li>$1</li>');
-  t = t.replace(/^(\d+)\. (.+)$/gm,'<li data-o="$1">$2</li>');
-  t = t.replace(/(?:<li(?: data-o="\d+")?>.*<\/li>\n?)+/g, m => {
-    const first = m.match(/^<li data-o="(\d+)">/);
-    const items = m.replace(/<li data-o="\d+">/g, '<li>');
-    /* A list that starts at 3 keeps its 3 (Build 21 audit: numbered-list
-       starting values) - "continue from step 3" read as step 1 before. */
-    const start = first && +first[1] > 1 ? ' start="'+(+first[1])+'"' : '';
-    return first ? '<ol'+start+'>'+items+'</ol>' : '<ul>'+items+'</ul>';
-  });
+  /* NESTED LISTS NEST (Dec 9 chat audit). Items were found only at the start
+     of a line, so "   - a detail" under "1. A point" came out as a line of
+     text beginning with a dash. A run of list lines is now read by its
+     indentation: deeper opens a list inside the item above, shallower closes
+     back to its level. A list that starts at 3 keeps its 3 (Build 21 audit),
+     and a run is ordered if its first item is. */
+  t = t.replace(/(?:^[ \t]*(?:[\-\*]|\d+\.) .+(?:\n|$))+/gm, block => _mdListHTML(block) + (/\n$/.test(block) ? '\n' : ''));
   t = t.replace(/!\[([^\]]*)\]\((https?:\/\/[^)]+)\)/g, (m,alt,url)=>_mdRemoteImg(url, alt));
   // Link TEXT ($1) is intentionally left as already-rendered inline HTML (bold/
   // italic/code were applied above); only the href URL is attribute-escaped.
@@ -576,6 +584,24 @@ function md(text) {  if(!text) return '';
   t = t.replace(/(?:<br>\s*)*\u0000B(\d+)\u0000(?:\s*<br>)*/g, (_, i) => _keep[+i])
        .replace(/\u0000I(\d+)\u0000/g, (_, i) => _keep[+i]);
   return t;
+}
+/* A run of markdown list lines as nested HTML lists, by indentation. Its own
+   function so md() reads as a list of passes and this can be held to account. */
+function _mdListHTML(block){
+  let html = ''; const stack = [];
+  for(const line of String(block).replace(/\n$/, '').split('\n')){
+    const m = /^([ \t]*)([\-\*]|(\d+)\.) (.+)$/.exec(line); if(!m) continue;
+    const ind = m[1].replace(/\t/g, '    ').length, ord = m[3] != null;
+    while(stack.length && ind < stack[stack.length - 1].ind) html += '</li></' + stack.pop().tag + '>';
+    const top = stack[stack.length - 1];
+    if(!top || ind > top.ind){
+      const tag = ord ? 'ol' : 'ul', start = ord && +m[3] > 1 ? ' start="' + (+m[3]) + '"' : '';
+      html += '<' + tag + start + '>'; stack.push({ ind, tag });
+    } else html += '</li>';
+    html += '<li>' + m[4];
+  }
+  while(stack.length) html += '</li></' + stack.pop().tag + '>';
+  return html;
 }
 function copyCode(btn){
   const pre = btn && btn.closest ? btn.closest('pre') : null;
