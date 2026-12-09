@@ -64,7 +64,8 @@ const GOOD = {
   'skills/plain-english/SKILL.md': skill('plain-english', 'Use when the user asks to simplify or edit prose', 'Rewrite in plain English. Short sentences. Keep the meaning.'),
   'skills/plain-english/scripts/score.py': 'print(1)\n',
   'skills/plain-english/reference.md': '# Word list\n',
-  'skills/long-one/SKILL.md': skill('long-one', 'Use for very long things', 'x'.repeat(5000)),
+  'skills/long-one/SKILL.md': skill('long-one', 'Use for very long things', 'x'.repeat(17000)),
+  'skills/mid-one/SKILL.md': skill('mid-one', 'Use for a long but fair skill', 'y'.repeat(5000)),
   'skills/no-desc/SKILL.md': skill('no-desc', '', 'Do a thing.'),
   'commands/review.md': '---\ndescription: review a draft\n---\nReview this draft: $ARGUMENTS\n',
   'hooks/pre.sh': 'echo hi\n',
@@ -110,7 +111,8 @@ section('A folder becomes a plugin, and what does not come across says why');
   ok(pe && pe.mode === 'auto' && /simplify/.test(pe.when) && /^Rewrite in plain English/.test(pe.instr), 'a SKILL.md becomes a skill used when relevant, with its own description', pe);
   ok(pl.prompts.length === 1 && pl.prompts[0].text === 'Review this draft: [what you want]' && pl.prompts[0].title === 'Review a draft', 'a command becomes a starter prompt with a blank to fill', pl.prompts);
   const why = (p) => ((d.skipped || []).find(x => x.path.startsWith(p)) || {}).why || '';
-  ok(/5,000 characters/.test(why('skills/long-one')) && /does not cut instructions short/.test(why('skills/long-one')) && !pl.skills.some(s => s.name === 'long-one'), 'a skill longer than AMV holds is named, not cut short', why('skills/long-one'));
+  ok(/17,000 characters/.test(why('skills/long-one')) && /holds 16,000/.test(why('skills/long-one')) && /does not cut instructions short/.test(why('skills/long-one')) && !pl.skills.some(s => s.name === 'long-one'), 'a skill longer than AMV holds is named, not cut short', why('skills/long-one'));
+  ok((pl.skills.find(s => s.name === 'mid-one') || {}).instr === 'y'.repeat(5000), 'and a 5,000-character one comes in whole, since a skill used when relevant holds 16,000', (pl.skills.find(s => s.name === 'mid-one') || {}).instr ? 'whole' : 'missing');
   ok(/no description/.test(why('skills/no-desc')) && !pl.skills.some(s => s.name === 'no-desc'), 'one with no description is named, since AMV could not tell when to use it', why('skills/no-desc'));
   ok(/2 more files/.test(why('skills/plain-english/')) && /does not run or read/.test(why('skills/plain-english/')), 'its script and reference file are counted as not brought in', why('skills/plain-english/'));
   ok(/does not run/.test(why('hooks')), 'and so are hooks', why('hooks'));

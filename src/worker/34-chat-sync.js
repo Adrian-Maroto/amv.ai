@@ -383,6 +383,10 @@ const AMV_CLIENT_TOOLS = new Set([
   /* The exact words of a long message the person sent, read back from what
      the tab holds (05-ui-blocks.js, AMV21-44). Read-only. */
   'long_source',
+  /* One of the person's skills read in full, when their skills are too long to
+     ride with every message (12c-settings-panes.js). Read-only, from what the
+     tab holds. */
+  'use_skill',
   /* Their file library searched for passages (project-search.js), in the
      browser, from what this device and their account already hold. */
   'library_search',

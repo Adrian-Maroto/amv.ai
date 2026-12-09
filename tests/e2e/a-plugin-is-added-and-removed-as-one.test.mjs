@@ -111,9 +111,16 @@ section('A malformed or oversized package is refused, never cut to fit');
       autoNoWhen: t({ skills: [{ name: 'S', instr: 'ok', mode: 'auto' }] }),
       empty: t({ skills: [], prompts: [] }),
       fine: !t({}),
+      autoLong: !t({ skills: [{ name: 'S', instr: 'x'.repeat(15000), mode: 'auto', when: 'long reading' }] }),
+      autoTooLong: t({ skills: [{ name: 'S', instr: 'x'.repeat(16001), mode: 'auto', when: 'long reading' }] }),
+      autoWhole: (_plNormalize(Object.assign({}, base, { skills: [{ name: 'S', instr: 'y'.repeat(15000), mode: 'auto', when: 'w' }] })).plugin || { skills: [{}] }).skills[0].instr === 'y'.repeat(15000),
     };
   });
   ok(r.format && r.long && r.many && r.app && r.autoNoWhen && r.empty && r.fine, 'wrong format, too long, too many, a non-name app, an unexplained skill, and an empty one are all refused', r);
+  /* Dec 9: a skill used when relevant is read with use_skill once skills
+     outgrow what rides with every message, so it may be four times longer -
+     and is still refused past that, never cut. */
+  ok(r.autoLong && r.autoWhole && r.autoTooLong, 'a skill used when relevant holds up to 16,000 characters, whole, and is refused past it', { autoLong: r.autoLong, whole: r.autoWhole, tooLong: r.autoTooLong });
 }
 
 section('The same listing twice is an update, and there is a ceiling');

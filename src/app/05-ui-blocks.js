@@ -1579,6 +1579,9 @@ async function _callAITurn(msgs, _opts) {
     try{ tools = tools.concat(officeToolsOffered(_turnConvId)); }catch(e){}
     /* The original of a long message sent here, while this tab holds it (long_source). */
     try{ tools = tools.concat(longSourceToolsOffered(_turnConvId)); }catch(e){}
+    /* Skills too long to ride with every message, read in full when a request
+       matches one (use_skill, 12c-settings-panes.js) - offered only then. */
+    try{ tools = tools.concat(skillToolsOffered()); }catch(e){}
     /* Their file library, while they are signed in to have one. */
     try{ tools = tools.concat(libraryToolsOffered()); }catch(e){}
     /* The open project's files, when they are too large to send whole. */
@@ -3634,7 +3637,7 @@ const _TOOL_DOING = { run_code:'run the code', fix_code:'debug the code', build_
   crew_standing:'update your crew instructions', crew_ceiling:'change what your jobs may do', memory_list:'check what it remembers',
   memory_add:'remember this', memory_forget:'forget this', approvals_list:'check your approvals', approval_act:'act on an approval',
   account_status:'check your account', library_search:'search your files', chat_search:'search your chats', chat_read:'read an earlier chat',
-  project_search:'search the project', office_edit:'edit your file', long_source:'read your message again', read_file:'read a file', list_dir:'list a folder',
+  project_search:'search the project', office_edit:'edit your file', long_source:'read your message again', use_skill:'read a skill', read_file:'read a file', list_dir:'list a folder',
   write_file:'write a file', run_command:'run a command', delegate:'split the work', tool_search:'find the right tool', connect_account:'connect an account' };
 function _toolDoing(name){
   name = String(name || '');

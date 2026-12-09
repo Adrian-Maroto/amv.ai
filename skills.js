@@ -5,7 +5,7 @@
    marketplace (_skillsLoad in 12-handoff.js), the way the sell form and the
    memory window are. A classic script, so it lands on window and uses the
    page's own helpers. What a chat is told about skills and plugins
-   (_skillsContext, _pluginSkillsContext) stays in the page, because every
+   (_skillsContext, _skillEntries) stays in the page, because every
    message needs it and this file is only for the screen. */
 
 /* ── SKILLS: edited, versioned, shared as a file ────────────────────────────
@@ -188,7 +188,7 @@ try{ window._renderSkillsPane=_renderSkillsPane; }catch(e){}
 
    WHAT A PLUGIN CAN DO, which is the whole of its safety story:
      - its skills are instructions, told to the engine as a third party's
-       (see _pluginSkillsContext) - they shape how AMV answers and can never
+       (see _skillsFull) - they shape how AMV answers and can never
        change AMV's rules, approve an action, or ask for a password;
      - its prompts are text put in the composer when somebody presses Use;
      - its apps are NAMES. Pressing one searches the connector directory. A
@@ -201,7 +201,11 @@ try{ window._renderSkillsPane=_renderSkillsPane; }catch(e){}
    nothing, because plugins sync by merging lists by id: a deletion that is
    simply absent comes back from the next device to sync, and a tombstone
    newer than the copy wins the merge. */
-const PL_MAX = 12, PL_SKILLS = 10, PL_PROMPTS = 20, PL_APPS = 8, PL_TEXT_MAX = 4000, PL_TOMBS = 50;
+/* A "when relevant" skill may be four times longer than an always-on one
+   (Dec 9, the owner approved the cap): it no longer rides with every message
+   once skills outgrow the budget - the engine reads it with use_skill
+   (12c-settings-panes.js), whole - so its length costs only when it is used. */
+const PL_MAX = 12, PL_SKILLS = 10, PL_PROMPTS = 20, PL_APPS = 8, PL_TEXT_MAX = 4000, PL_AUTO_TEXT_MAX = 16000, PL_TOMBS = 50;
 /* Background jobs a plugin can carry. Offered, never scheduled: each one is
    set up by the person's own press, through the same route as a job made in
    Crew, and every result waits for their approval. Daily at the most often -
@@ -231,10 +235,10 @@ function _plNormalize(o){
   for(let i = 0; i < rs.length; i++){
     const s = rs[i];
     if(!s || typeof s.name !== 'string' || typeof s.instr !== 'string' || !s.name.trim() || !s.instr.trim()) return bad(T('One of its skills is missing its name or instructions.'));
-    if(s.instr.length > PL_TEXT_MAX) return bad(T('One of its skills is longer than AMV accepts') + ' (' + PL_TEXT_MAX.toLocaleString() + ' ' + T('characters') + ').');
-    const mode = s.mode === 'auto' ? 'auto' : 'always', when = _plClean(s.when, 200);
+    const mode = s.mode === 'auto' ? 'auto' : 'always', when = _plClean(s.when, 200), cap = mode === 'auto' ? PL_AUTO_TEXT_MAX : PL_TEXT_MAX;
+    if(s.instr.length > cap) return bad(T('One of its skills is longer than AMV accepts') + ' (' + cap.toLocaleString() + ' ' + T('characters') + ').');
     if(mode === 'auto' && !when) return bad(T('A skill used only when relevant has to say what it is for.'));
-    skills.push({ id: 'ps' + i, name: _plClean(s.name, 60), when, instr: _plClean(s.instr, PL_TEXT_MAX), mode });
+    skills.push({ id: 'ps' + i, name: _plClean(s.name, 60), when, instr: _plClean(s.instr, cap), mode });
   }
   for(const p of rp){
     if(!p || typeof p.title !== 'string' || typeof p.text !== 'string' || !p.title.trim() || !p.text.trim()) return bad(T('One of its prompts is missing its title or text.'));

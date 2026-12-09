@@ -26916,6 +26916,10 @@ const AMV_CLIENT_TOOLS = new Set([
   /* The exact words of a long message the person sent, read back from what
      the tab holds (05-ui-blocks.js, AMV21-44). Read-only. */
   'long_source',
+  /* One of the person's skills read in full, when their skills are too long to
+     ride with every message (12c-settings-panes.js). Read-only, from what the
+     tab holds. */
+  'use_skill',
   /* Their file library searched for passages (project-search.js), in the
      browser, from what this device and their account already hold. */
   'library_search',
@@ -36378,7 +36382,8 @@ async function marketCheck(request, env) {
    and when GitHub limits requests without an account, that is what it says. */
 const PLGH_DL_MAX = 10 * 1024 * 1024;   // the archive as downloaded
 const PLGH_RAW_MAX = 40 * 1024 * 1024;  // what it unpacks to
-const PLGH_TEXT_MAX = 4000;             // a skill's or a prompt's text - as the page holds it (PL_TEXT_MAX)
+const PLGH_TEXT_MAX = 4000;             // a prompt's text - as the page holds it (PL_TEXT_MAX)
+const PLGH_SKILL_MAX = 16000;           // a skill used when relevant - as the page holds it (PL_AUTO_TEXT_MAX)
 const PLGH_SKILLS = 10, PLGH_PROMPTS = 20, PLGH_WHEN_MAX = 200;
 
 /* "owner/repo", or a github.com address, optionally /tree/<ref>/<folder>. */
@@ -36438,7 +36443,7 @@ function _plghBuild(files, fallbackName){
     const when = _plghOne(fm.description, PLGH_WHEN_MAX);
     if(!body){ skipped.push({ path: f.path, why: 'has no instructions' }); continue; }
     if(!when){ skipped.push({ path: f.path, why: 'has no description, so AMV cannot tell when to use it' }); continue; }
-    if(body.length > PLGH_TEXT_MAX){ skipped.push({ path: f.path, why: 'is ' + body.length.toLocaleString('en-US') + ' characters; a plugin skill holds ' + PLGH_TEXT_MAX.toLocaleString('en-US') + ', and AMV does not cut instructions short' }); continue; }
+    if(body.length > PLGH_SKILL_MAX){ skipped.push({ path: f.path, why: 'is ' + body.length.toLocaleString('en-US') + ' characters; a plugin skill holds ' + PLGH_SKILL_MAX.toLocaleString('en-US') + ', and AMV does not cut instructions short' }); continue; }
     if(skills.length >= PLGH_SKILLS){ skipped.push({ path: f.path, why: 'past the ' + PLGH_SKILLS + ' skills a plugin holds' }); continue; }
     skills.push({ name, when, instr: body, mode: 'auto' });
   }

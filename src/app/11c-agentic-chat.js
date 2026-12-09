@@ -963,6 +963,7 @@ async function _amvRunTool(name, input, onStatus, ctx){
       return window.amvToolSearch(input);
     }
     if(name==='delegate') return await _delegateRun(input, onStatus, ctx);
+    if(name==='use_skill'){ onStatus && onStatus('Reading a skill\u2026'); return _useSkillTool(input); }
     if(name==='long_source'){ onStatus && onStatus('Reading your message again\u2026'); return _longSourceTool(input, ctx && ctx.conv); }
     if(name==='office_edit'){ onStatus && onStatus('Changing the file\u2026'); return await _officeEditTool(input, ctx && ctx.conv); }
     if(name==='chat_search' || name==='chat_read'){

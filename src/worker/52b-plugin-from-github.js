@@ -33,7 +33,8 @@
    and when GitHub limits requests without an account, that is what it says. */
 const PLGH_DL_MAX = 10 * 1024 * 1024;   // the archive as downloaded
 const PLGH_RAW_MAX = 40 * 1024 * 1024;  // what it unpacks to
-const PLGH_TEXT_MAX = 4000;             // a skill's or a prompt's text - as the page holds it (PL_TEXT_MAX)
+const PLGH_TEXT_MAX = 4000;             // a prompt's text - as the page holds it (PL_TEXT_MAX)
+const PLGH_SKILL_MAX = 16000;           // a skill used when relevant - as the page holds it (PL_AUTO_TEXT_MAX)
 const PLGH_SKILLS = 10, PLGH_PROMPTS = 20, PLGH_WHEN_MAX = 200;
 
 /* "owner/repo", or a github.com address, optionally /tree/<ref>/<folder>. */
@@ -93,7 +94,7 @@ function _plghBuild(files, fallbackName){
     const when = _plghOne(fm.description, PLGH_WHEN_MAX);
     if(!body){ skipped.push({ path: f.path, why: 'has no instructions' }); continue; }
     if(!when){ skipped.push({ path: f.path, why: 'has no description, so AMV cannot tell when to use it' }); continue; }
-    if(body.length > PLGH_TEXT_MAX){ skipped.push({ path: f.path, why: 'is ' + body.length.toLocaleString('en-US') + ' characters; a plugin skill holds ' + PLGH_TEXT_MAX.toLocaleString('en-US') + ', and AMV does not cut instructions short' }); continue; }
+    if(body.length > PLGH_SKILL_MAX){ skipped.push({ path: f.path, why: 'is ' + body.length.toLocaleString('en-US') + ' characters; a plugin skill holds ' + PLGH_SKILL_MAX.toLocaleString('en-US') + ', and AMV does not cut instructions short' }); continue; }
     if(skills.length >= PLGH_SKILLS){ skipped.push({ path: f.path, why: 'past the ' + PLGH_SKILLS + ' skills a plugin holds' }); continue; }
     skills.push({ name, when, instr: body, mode: 'auto' });
   }
