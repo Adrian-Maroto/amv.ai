@@ -10346,7 +10346,12 @@ async function _callAITurn(msgs, _opts) {
     _phaseIdx++;
     if(_phaseIdx<_statusPhases.length && msgs[streamIdx] && msgs[streamIdx].streaming && !(msgs[streamIdx].c&&msgs[streamIdx].c.length)){
       msgs[streamIdx]={...msgs[streamIdx],_status:_statusPhases[_phaseIdx]};
-      setMsgs(msgs); renderChatMsgs();
+      setMsgs(msgs);
+      /* Only the status line changes, so only it is rewritten: redrawing the
+         whole chat every 1.4s cost ~200ms a time on a 30-message chat at
+         phone speed (measured Dec 9), felt as lag while typing. */
+      const w = _turnConvId === S.cur ? [...document.querySelectorAll('#cm .mb.ai .ai-working-shimmer')].pop() : null;
+      if(w) w.textContent = _statusPhases[_phaseIdx]; else renderChatMsgs();
     }
   }, 1400);
   const _clearStatus=()=>{ try{ clearInterval(_statusTimer); }catch(e){} };
