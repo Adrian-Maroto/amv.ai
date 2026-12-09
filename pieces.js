@@ -623,9 +623,90 @@
     if (ymin < 0 || t === 'bar') svg.append(sv('line', { x1: pL, y1: y0, x2: W - pR, y2: y0, stroke: C.line, 'stroke-width': '1.5' }));
     return { svg, marks, shape: t };
   }
+  /* A HISTOGRAM AND A WATERFALL (finding 15). Both are drawn from numbers
+     AMV works out itself - the bins and their counts, the running total -
+     so a chart never shows arithmetic the engine got wrong. */
+  function binSVG(spec, W){
+    const u = spec.unit || '', H = W < 480 ? 260 : 300, B = spec.bins;
+    const svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, class: 'cht-svg', role: 'img' });
+    svg.append(sv('title', {}, spec.title || tr('Histogram')));
+    const marks = [];
+    const mark = (node, label, text) => { node.append(sv('title', {}, label + ': ' + text)); node.setAttribute('data-i', marks.length); marks.push([node, label, text]); svg.append(node); return node; };
+    const top = Math.max(1, ...B.map(b => b.n)), [, ymax, ystep] = nice(0, top), pL = 52, pR = 16, pT = 16, pB = 46, iw = W - pL - pR, ih = H - pT - pB;
+    const Y = (v) => pT + ih * (1 - v / ymax), x0 = B[0].a, x1 = B[B.length - 1].b, X = (v) => pL + iw * ((v - x0) / ((x1 - x0) || 1));
+    for (const v of ticks(0, ymax, ystep)) {
+      svg.append(sv('line', { x1: pL, y1: Y(v), x2: W - pR, y2: Y(v), stroke: 'rgba(139,146,154,.18)' }));
+      svg.append(sv('text', Object.assign({ x: pL - 8, y: Y(v) + 4, 'text-anchor': 'end' }, AX), fmt(v)));
+    }
+    svg.append(sv('text', Object.assign({ x: 12, y: pT + ih / 2, 'text-anchor': 'middle', transform: `rotate(-90 12 ${pT + ih / 2})` }, AX), spec.yLabel || tr('Count')));
+    const every = Math.max(1, Math.ceil((B.length + 1) / Math.max(2, Math.floor(iw / 48))));
+    B.forEach((b, i) => {
+      if (b.n) mark(sv('rect', { x: X(b.a) + 0.5, y: Y(b.n), width: Math.max(1, X(b.b) - X(b.a) - 1), height: Y(0) - Y(b.n), fill: PAL[0] }), fmt(b.a) + '–' + fmt(b.b) + (u ? ' ' + u : ''), fill(b.n === 1 ? '{0} value' : '{0} values', b.n));
+      if (i % every === 0) svg.append(sv('text', Object.assign({ x: X(b.a), y: H - pB + 18, 'text-anchor': 'middle' }, AX), fmt(b.a)));
+    });
+    svg.append(sv('text', Object.assign({ x: X(x1), y: H - pB + 18, 'text-anchor': 'middle' }, AX), fmt(x1)));
+    if (spec.xLabel || u) svg.append(sv('text', Object.assign({ x: pL + iw / 2, y: H - 8, 'text-anchor': 'middle' }, AX), spec.xLabel || u));
+    svg.append(sv('line', { x1: pL, y1: Y(0), x2: W - pR, y2: Y(0), stroke: C.line, 'stroke-width': '1.5' }));
+    return { svg, marks, shape: 'histogram' };
+  }
+  function fallSVG(spec, W){
+    const u = spec.unit || '', St = spec.steps, n = St.length;
+    /* Names that would be cut short are set at an angle instead, whole up to
+       18 characters; the chart grows underneath to hold them. */
+    const slot0 = (W - 72) / n, tilt = St.some(x => Array.from(x.label).length * 7 > slot0 - 6);
+    const longest = Math.min(18, Math.max(...St.map(x => Array.from(x.label).length)));
+    const H = (W < 480 ? 280 : 320) + (tilt ? Math.round(longest * 4.6) : 0);
+    const svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, class: 'cht-svg', role: 'img' });
+    svg.append(sv('title', {}, spec.title || tr('Waterfall chart')));
+    const marks = [];
+    const mark = (node, label, text) => { node.append(sv('title', {}, label + ': ' + text)); node.setAttribute('data-i', marks.length); marks.push([node, label, text]); svg.append(node); return node; };
+    const lo = Math.min(0, ...St.map(x => Math.min(x.from, x.to))), hi = Math.max(0, ...St.map(x => Math.max(x.from, x.to)));
+    const [ymin, ymax, ystep] = nice(lo, hi), yr = (ymax - ymin) || 1, pL = 56, pR = 16, pT = 22, pB = 46 + (tilt ? Math.round(longest * 4.6) : 0), iw = W - pL - pR, ih = H - pT - pB;
+    const Y = (v) => pT + ih * (1 - (v - ymin) / yr), slot = iw / n, cx = (i) => pL + slot * (i + 0.5), bw = Math.max(4, Math.min(56, slot * 0.66));
+    for (const v of ticks(ymin, ymax, ystep)) {
+      svg.append(sv('line', { x1: pL, y1: Y(v), x2: W - pR, y2: Y(v), stroke: 'rgba(139,146,154,.18)' }));
+      svg.append(sv('text', Object.assign({ x: pL - 8, y: Y(v) + 4, 'text-anchor': 'end' }, AX), fmt(v)));
+    }
+    if (spec.yLabel || u) svg.append(sv('text', Object.assign({ x: 12, y: pT + ih / 2, 'text-anchor': 'middle', transform: `rotate(-90 12 ${pT + ih / 2})` }, AX), spec.yLabel || u));
+    const room = Math.max(4, Math.floor(slot / 7));
+    St.forEach((x, i) => {
+      const ya = Y(Math.max(x.from, x.to)), yb = Y(Math.min(x.from, x.to)), col = x.total ? PAL[0] : x.to >= x.from ? PAL[1] : PAL[3];
+      const say = x.total ? withUnit(x.to, u) : (x.to >= x.from ? '+' : '−') + withUnit(Math.abs(x.to - x.from), u) + ' → ' + withUnit(x.to, u);
+      mark(sv('rect', { x: cx(i) - bw / 2, y: ya, width: bw, height: Math.max(1, yb - ya), rx: 2, fill: col }), x.label, say);
+      svg.append(sv('text', Object.assign({ x: cx(i), y: ya - 6, 'text-anchor': 'middle' }, AX, { fill: C.t2 }, slot < 44 ? { 'font-size': '10' } : {}), x.total ? fmt(x.to) : (x.to >= x.from ? '+' : '−') + fmt(Math.abs(x.to - x.from))));
+      const ly = H - pB + 16;
+      svg.append(tilt
+        ? sv('text', Object.assign({ x: cx(i) + 4, y: ly, 'text-anchor': 'end', transform: `rotate(-40 ${cx(i) + 4} ${ly})` }, AX), short(x.label, 18))
+        : sv('text', Object.assign({ x: cx(i), y: ly + 2, 'text-anchor': 'middle' }, AX), short(x.label, room)));
+      if (i < n - 1) svg.append(sv('line', { x1: cx(i) + bw / 2, y1: Y(x.to), x2: cx(i + 1) - bw / 2, y2: Y(x.to), stroke: C.line, 'stroke-dasharray': '3 3' }));
+    });
+    if (ymin < 0) svg.append(sv('line', { x1: pL, y1: Y(0), x2: W - pR, y2: Y(0), stroke: C.line, 'stroke-width': '1.5' }));
+    return { svg, marks, shape: 'waterfall' };
+  }
+  /* The rows behind a chart: what the table shows and the CSV holds. */
+  function chartRows(spec){
+    const un = spec.unit ? ' (' + spec.unit + ')' : '';
+    if (spec.series) return [[tr('Label')].concat(spec.series.map(x => x.name + un)), spec.labels.map((l, i) => [l].concat(spec.series.map(x => x.values[i])))];
+    if (spec.bins) return [[tr('From') + un, tr('To') + un, tr('Count')], spec.bins.map(b => [b.a, b.b, b.n])];
+    if (spec.steps) return [[tr('Label'), tr('Change') + un, tr('Running total') + un], spec.steps.map(x => [x.label, x.total ? '' : +(x.to - x.from).toFixed(10), +x.to.toFixed(10)])];
+    if (spec.type === 'scatter') return [[tr('Label'), spec.xLabel || 'x', spec.yLabel || 'y'], spec.data.map(x => [x.label, x.x, x.y])];
+    return [[tr('Label'), tr('Value') + un], spec.data.map(x => [x.label, x.value])];
+  }
   /* What a screen reader hears first: the kind, how many values, the range,
      what is missing, and where it came from. */
   function chartDesc(spec, shape){
+    if (spec.bins) {
+      let s = tr('Histogram') + '. ' + fill('{0} values in {1} bins of width {2}, from {3} to {4}.', spec.count, spec.bins.length, fmt(spec.width), withUnit(spec.min, spec.unit), withUnit(spec.max, spec.unit));
+      if (spec.dropped) s += ' ' + fill('{0} were not numbers and are left out.', spec.dropped);
+      if (spec.source) s += ' ' + tr('Source:') + ' ' + spec.source;
+      return s;
+    }
+    if (spec.steps) {
+      const last = spec.steps[spec.steps.length - 1];
+      let s = tr('Waterfall chart') + '. ' + fill('From 0 to {0} in {1} steps.', withUnit(last.to, spec.unit), spec.steps.filter(x => !x.total).length);
+      if (spec.source) s += ' ' + tr('Source:') + ' ' + spec.source;
+      return s;
+    }
     if (spec.series) {
       const all = [].concat(...spec.series.map(x => x.values)).filter(x => x != null);
       const kind = { bar: spec.stacked ? 'Stacked bar chart' : 'Grouped bar chart', line: 'Line chart', area: spec.stacked ? 'Stacked area chart' : 'Area chart' }[spec.type] || 'Chart';
@@ -649,10 +730,7 @@
     tbtn.setAttribute('aria-expanded', 'false');
     row.append(tbtn, csvB);
     const tbl = el('table', 'cht-table'); tbl.hidden = true;
-    const vh = tr('Value') + (spec.unit ? ' (' + spec.unit + ')' : '');
-    const un = spec.unit ? ' (' + spec.unit + ')' : '';
-    const cols = spec.series ? [tr('Label')].concat(spec.series.map(x => x.name + un)) : spec.type === 'scatter' ? [tr('Label'), spec.xLabel || 'x', spec.yLabel || 'y'] : [tr('Label'), vh];
-    const rows = spec.series ? spec.labels.map((l, i) => [l].concat(spec.series.map(x => x.values[i]))) : spec.data.map(x => spec.type === 'scatter' ? [x.label, x.x, x.y] : [x.label, x.value]);
+    const [cols, rows] = chartRows(spec);
     if (spec.title) tbl.append(el('caption', '', spec.title));
     const head = el('tr'); cols.forEach(h => { const th = el('th', '', h); th.setAttribute('scope', 'col'); head.append(th); });
     tbl.append(head);
@@ -1161,7 +1239,7 @@
     }
     const draw = () => {
       W = Math.round(Math.max(260, Math.min(760, box.clientWidth || 560)));
-      cur = spec.series ? multiSVG(spec, W, off) : chartSVG(spec, W); lit = null;
+      cur = spec.series ? multiSVG(spec, W, off) : spec.bins ? binSVG(spec, W) : spec.steps ? fallSVG(spec, W) : chartSVG(spec, W); lit = null;
       const desc = sv('desc', {}, chartDesc(spec, cur.shape));
       desc.id = 'chd' + keyOf(JSON.stringify(spec) + W);
       cur.svg.insertBefore(desc, cur.svg.firstChild.nextSibling);
@@ -1360,6 +1438,36 @@
         if (!n || !kept.length) return ser.length ? Object.assign(base, { empty: true, rows: labels.map((l, i) => [l, ser.map(x => x.name + ': ' + (x.values[i] == null ? '' : x.values[i])).join(', ')]) }) : null;
         const missing = kept.reduce((a, x) => a + x.values.filter(v => v === null).length, 0);
         return Object.assign(base, { labels, series: kept, stacked: !!s.stacked && type !== 'line', missing, dropped: ser.length - kept.length });
+      }
+      /* A histogram: the raw values, binned here. "bins" (2-40) or "binWidth"
+         may be asked for; otherwise Sturges' rule on a rounded width. */
+      if (type === 'histogram') {
+        const src = (Array.isArray(s.values) ? s.values : raw.map(d => d.value)).slice(0, 5000);
+        const v = src.map(num).filter(x => x !== null);
+        if (v.length < 2) return src.length ? Object.assign(base, { empty: true, rows: src.slice(0, 200).map((x, i) => [String(i + 1), _PC_STR(String(x), 60)]) }) : null;
+        const lo = Math.min(...v), hi = Math.max(...v);
+        const want = Math.max(2, Math.min(40, Number.isInteger(s.bins) ? s.bins : Math.ceil(Math.log2(v.length)) + 1));
+        let w = num(s.binWidth) > 0 ? num(s.binWidth) : (hi - lo) / want || 1;
+        if (!(num(s.binWidth) > 0)) { const p = Math.pow(10, Math.floor(Math.log10(w))); w = [1, 2, 2.5, 5, 10].map(m => m * p).find(x => x >= w * 0.999); }
+        const a0 = Math.floor(lo / w + 1e-9) * w, k = Math.min(200, Math.floor((hi - a0) / w + 1e-9) + 1);
+        const bins = Array.from({ length: k }, (_, i) => ({ a: +(a0 + i * w).toFixed(10), b: +(a0 + (i + 1) * w).toFixed(10), n: 0 }));
+        for (const x of v) bins[Math.min(k - 1, Math.floor((x - a0) / w + 1e-9))].n++;
+        return Object.assign(base, { type, bins, width: w, count: v.length, min: lo, max: hi, dropped: src.length - v.length, xLabel: base.xLabel, yLabel: base.yLabel });
+      }
+      /* A waterfall: each value is a change; a row marked "total" is a
+         subtotal and its value, if given, is ignored - the running total is
+         worked out here. A final total is added unless the last row is one. */
+      if (type === 'waterfall') {
+        let run = 0; const steps = [];
+        for (const d of raw.slice(0, 60)) {
+          const label = _PC_STR(d.label, 60) || '';
+          if (d.total === true || d.type === 'total') { steps.push({ label: label || tr('Total'), from: 0, to: run, total: true }); continue; }
+          const x = num(d.value); if (x === null) continue;
+          steps.push({ label, from: run, to: run + x, total: false }); run += x;
+        }
+        if (!steps.some(x => !x.total)) return raw.length ? Object.assign(base, { empty: true, rows: rows() }) : null;
+        if (!steps[steps.length - 1].total) steps.push({ label: _PC_STR(s.totalLabel, 60) || tr('Total'), from: 0, to: run, total: true });
+        return Object.assign(base, { type, steps });
       }
       if (!/^(bar|line|area|hbar|scatter|pie|donut)$/.test(type)) return raw.length ? Object.assign(base, { unsupported: true, rows: rows() }) : null;
       let data, dropped = 0, missing = 0;
