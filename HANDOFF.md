@@ -77,5 +77,12 @@
     11. Crew: a job's screen should be nicer and easier; Connect opens a new tab (already does) - make that tab and the "connected" moment look great.
     12. Every country: few filler jobs, research-backed, connected to what they really need; filler goes to the bottom, never the top 10; organised. Re-check jobs like "myGov, ATO and tax-time documents" (how does it connect to email?) - fix every job.
     13. Tasks: check every country and every section look good and are organised.
-    14. Research the main chat's font, sizing and writing style against the leading assistants and match the standard. (354 needs a map provider: the owner's choice).
+    14. Research the main chat's font, sizing and writing style against the leading assistants and match the standard.
+    - DONE Dec 9: 1 (model name moved to the More menu), 2 (charts save as a picture), 3 (file cards), 5 (made things explained; piece instructions moved to workspace-prompt.js), 6 (Handoff first pass), 7 (Design DNA in AMV colours), 8 (no stray lines at zoom).
+  - **OWNER'S SECOND LIST (Dec 9, with 20 reference screenshots of the leading assistants):**
+    15. Handoff in three groups, newest first: sent to me; sent by me, not resolved; sent by me, resolved - and for those, how it was resolved. Say "Opened" only when it really was opened, for sent items done or not.
+    16. Answers must look like the leading assistants' (Dec 2026): headings, spacing, line height, rules between sections, stat callouts, two-column point grids, icon rows for phases, display maths, a quiet action row.
+    17. Design output (sites, posters, 3D, data atlases) must look like the pasted examples - photography, editorial type, restrained palettes, a tweaks panel.
+    18. Charts and dashboards as clean as the pasted examples.
+    19. Plugins and GitHub plugins: check they really work end to end. (354 needs a map provider: the owner's choice).
   - Watch-out from Dec 8: bank linking goes through `_openExternalPay(url, null, 'finance', pre)`, which checks `_bankUrl` (the bank-data provider's hosted page), not `_payUrl`. Never put a bank address through the payment gate or the other way round. `_openExternalPay` returns whether the tab opened; never open with 'noopener' and test the result, because the browser returns null then even when the tab opens.
