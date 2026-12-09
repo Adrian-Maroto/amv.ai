@@ -246,17 +246,29 @@ section('Signing out while it speaks stops voice with the account');
 {
   spoken.length = 0;
   await page.evaluate(() => { window.__played = []; });
+  /* Stamped from before the turn that speaks, so the count below is of
+     every speech request this section's page made, not of none. */
+  await page.evaluate(() => {
+    window.__speakAsked = []; const f = window.fetch;
+    window.fetch = function (u, o) { if (/\/v1\/audio\/speak/.test(String(u && u.url || u))) window.__speakAsked.push(performance.now()); return f.apply(this, arguments); };
+  });
   heardText = 'Go on about the birch plan.';
   scripts = [[[50, Array.from({ length: 8 }, (_, i) => 'Birch step ' + (i + 1) + ' is done.').join(' ') + ' ']]];
   await page.waitForTimeout(3000);
   await page.evaluate(() => _lvDrive.endTurn());
   await page.waitForFunction(() => window.__played.length >= 1, null, { timeout: 15000 }).catch(() => {});
-  const before = spoken.length;
-  await page.evaluate(() => { try { signOut(); } catch (e) {} });
+  /* Measured where the asking happens. The provider stub hears a request
+     after the Worker has handled it, so a sentence the page asked for just
+     BEFORE signing out could arrive after a count taken here - under load it
+     did, and read as a request after sign-out. What must hold is that the page
+     issues none once signed out, so each speech request is stamped as it
+     leaves the page and compared with the moment of signOut. */
+  await page.evaluate(() => { window.__signedOutAt = performance.now(); try { signOut(); } catch (e) {} });
   await sleep(1500);
-  const r = await page.evaluate(() => ({ on: _liveVoiceOn(), queued: _lvDrive.queuedText().length, stopped: window.__trackStopped }));
+  const r = await page.evaluate(() => ({ on: _liveVoiceOn(), queued: _lvDrive.queuedText().length, stopped: window.__trackStopped,
+    after: window.__speakAsked.filter(t => t > window.__signedOutAt).length, asked: window.__speakAsked.length }));
   ok(!r.on && r.queued === 0 && r.stopped >= 1, 'voice is off, nothing waits, the microphone is let go', r);
-  ok(spoken.length === before, 'nothing more was asked for after signing out', { before, after: spoken.length });
+  ok(r.asked >= 1 && r.after === 0, 'nothing more was asked for after signing out - and the page’s own requests were seen, so the count is real', { askedAfterSignOut: r.after, askedInAll: r.asked });
 }
 
 ok(L.errors.length === 0, 'no JavaScript errors', L.errors.slice(0, 3));
