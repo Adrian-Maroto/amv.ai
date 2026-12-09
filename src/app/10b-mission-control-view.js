@@ -1073,7 +1073,7 @@ function cwToggle(id){
     if(_cwMissingNeeds(j).length){ try{ openCrewConnect(j.id); }catch(e){} }
     else toast('Saved, but "'+j.title+'" cannot run until you connect '+miss.join(' and ')+'.','info',7000);
   } else if(j.on){
-    toast('On: '+j.title+' - it runs while AMV is open.','info',5000);
+    if(!_cwQuietOn) toast('On: '+j.title+' - it runs while AMV is open.','info',5000);
   } else {
     toast('Off: '+j.title,'info');
   }
@@ -1357,7 +1357,7 @@ async function _cwToggleReal(jobs, j){
      by _scheduleTask / _autoAction, and refused to move the switch if that
      failed. This call only mirrors the flag across devices. */
   if(window.AMV_API && AMV_API.live){ AMV_API.toggleJob(j.id,j.on).catch(e=>_jobSyncFailed(j,e)); }
-  toast(j.on?('On: '+j.title+' - it runs even with AMV closed. Results land in Tasks.')
+  if(!(j.on && _cwQuietOn)) toast(j.on?('On: '+j.title+' - it runs even with AMV closed. Results land in Tasks.')
             :('Off: '+j.title),'info',j.on?6000:3000);
   try{ if(typeof _autoRefresh==='function') _autoRefresh(); }catch(e){}
   renderCrewView();

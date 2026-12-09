@@ -377,9 +377,55 @@ async function cwConnectResume(){
   try{ if(typeof _connLoad==='function') await _connLoad(true); }catch(e){}
   if(_cwMissingNeeds(j).length) return;      // still not connected: nothing to resume
   try{ setTab('crew'); }catch(e){}
-  try{ cwToggle(j.id); }catch(e){}
+  /* Awaited, so the page below is drawn only once the job really is on - after
+     its question, if it asks one, and never when the plan or a refusal stopped
+     it (each of those says why itself). */
+  _cwQuietOn = true;
+  try{ await cwToggle(j.id); }catch(e){}finally{ _cwQuietOn = false; }
+  const now = (_cwJobs()||[]).find(x=>x.id===j.id);
+  if(now && now.on) _cwConnectedMoment(now, want.cap);
 }
 try{ window.cwConnectResume=cwConnectResume; }catch(e){}
+/* THE CONNECTED MOMENT (owner, Dec 9: make the "connected" moment look great).
+
+   Back from the provider it was three toasts in a row - connected, setting
+   up, on. Now one page, centred like the connect page it answers: whose
+   account is connected, that the job is on and where it runs, and the other
+   jobs that same account already unlocks - each one press from its panel -
+   so nobody connects it twice. While it shows, the job's own "On:" notice is
+   held back (_cwQuietOn); anything that went wrong still speaks for itself. */
+let _cwQuietOn = false;
+function _cwConnectedMoment(j, cap){
+  const r = $('ovr'); if(!r) return;
+  const who = _cwConnName(cap);
+  const need = Object.keys(CW_NEEDS_CHECK).find(n => CW_NEEDS_CHECK[n].cap === cap) || '';
+  const also = need ? (_cwJobs()||[]).filter(x => x.id !== j.id && !x.on && _cwNeedsList(x).indexOf(need) >= 0 && !_cwNeedsMissing(x).length).slice(0, 3) : [];
+  const el = (t, c, txt) => { const e = document.createElement(t); if(c) e.className = c; if(txt != null) e.textContent = txt; return e; };
+  const ov = el('div', 'ov cwc-ov'); ov.id = 'cwd-bg';
+  const box = el('div', 'cwc cwk cwd'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true'); box.setAttribute('aria-labelledby', 'cwd-t');
+  const inner = el('div', 'cwc-inner');
+  const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), path = document.createElementNS(NS, 'path');
+  svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('class', 'cwd-tick');
+  path.setAttribute('d', 'M5 12.5l4.5 4.5L19 7.5'); svg.appendChild(path);
+  const h = el('h1', 'cwc-t', who ? T('{0} is connected').replace('{0}', who) : T('Connected')); h.id = 'cwd-t';
+  const lead = el('p', 'cwc-lead', T('“{0}” is on.').replace('{0}', j.title) + ' ' + _cwWhereLabel(j) + '.');
+  inner.append(svg, h, lead);
+  if(also.length){
+    inner.appendChild(el('p', 'cwd-also-h', T('Also ready, with the same account')));
+    const list = el('div', 'cwd-also');
+    also.forEach(x => { const b = el('button', 'cwd-job', x.title); b.type = 'button'; b.setAttribute('data-cwd-job', x.id); list.appendChild(b); });
+    inner.appendChild(list);
+  }
+  const done = el('button', 'btn bp cwd-done', T('Done')); done.type = 'button';
+  const acts = el('div', 'cwk-acts'); acts.appendChild(done); inner.appendChild(acts);
+  box.appendChild(inner); ov.appendChild(box);
+  r.replaceChildren(ov); r.classList.add('on');
+  const close = () => { try{ closeOvr(); }catch(e){} };
+  on(done, 'click', close); onBackdrop(ov, close);
+  inner.querySelectorAll('[data-cwd-job]').forEach(b => on(b, 'click', () => { const id = b.getAttribute('data-cwd-job'); close(); try{ cwPeek(id); }catch(e){} }));
+  try{ done.focus(); }catch(e){}
+}
+try{ window._cwConnectedMoment = _cwConnectedMoment; }catch(e){}
 /* The catalogue card's Connect button knows which job it is on, so it opens
    that job's connect screen. Called bare it still has to do something sensible,
    which is the Connectors page it always went to. */

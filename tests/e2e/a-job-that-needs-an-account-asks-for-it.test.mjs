@@ -262,6 +262,39 @@ section('One connection, every job that needs it');
   ok(cal.go && !cal.shared, 'a calendar is its own grant: still offered, never claimed as shared', r.cal);
 }
 
+section('Back from connecting: one page that says it worked');
+{
+  /* Dec 9, the owner: make the "connected" moment look great. It was three
+     toasts. Driven through the real return path, cwConnectResume, with the
+     server's scheduling answered here. */
+  const run = (refuse) => page.evaluate(async (refuse) => {
+    try{ Object.defineProperty(AMV_API, 'live', { get: () => true, configurable: true }); }catch(e){}
+    const jobs = _cwJobs(); jobs.forEach(x => { if (x.id === 'inbox_digest') { x.on = false; x.autoId = null; } }); _cwSaveJobs(jobs);
+    window._scheduleTask = async () => refuse ? null : ({ id: 'auto_1' });
+    const said = []; const realToast = window.toast; window.toast = (m) => { said.push(String(m)); };
+    _cwConnWant({ job: 'inbox_digest', cap: 'mail.read', at: Date.now() });
+    try { await cwConnectResume(); await new Promise(x => setTimeout(x, 200)); } finally { window.toast = realToast; }
+    const o = document.getElementById('ovr');
+    const out = { on: !!(_cwJobs().find(x => x.id === 'inbox_digest') || {}).on, moment: !!o.querySelector('.cwd'),
+      h: (o.querySelector('#cwd-t') || {}).textContent || '', lead: (o.querySelector('.cwd .cwc-lead') || {}).textContent || '',
+      also: [...o.querySelectorAll('[data-cwd-job]')].map(b => b.textContent), focus: document.activeElement && document.activeElement.className, said: said.join(' | ') };
+    return out;
+  }, refuse);
+  const r = await run(false);
+  ok(r.on && r.moment, 'the job is on, and a page says so', r);
+  ok(r.h === 'Google is connected', 'naming the account that was connected', r.h);
+  ok(/“Daily inbox digest” is on\. Runs with AMV closed\./.test(r.lead), 'which job is on, and that it runs with AMV closed', r.lead);
+  ok(r.also.length >= 1 && r.also.length <= 3 && r.also.includes('Weekly summary report') && !r.also.includes('Daily inbox digest'), 'and up to three other jobs the same account already unlocks', r.also);
+  ok(!/On: Daily inbox digest/.test(r.said), 'with no “On:” notice stacked on top of it', r.said);
+  ok(/cwd-done/.test(r.focus || ''), 'Done has the focus, so Enter closes it', r.focus);
+  await page.click('[data-cwd-job="weekly_report"]'); await page.waitForTimeout(200);
+  const t = await page.evaluate(() => (document.querySelector('#ovr #cwp-t') || {}).textContent || '');
+  ok(t === 'Weekly summary report', 'and pressing one opens that job, one step from on', t);
+  await page.evaluate(() => closeOvr());
+  const no = await run(true);
+  ok(!no.on && !no.moment, 'when turning it on is refused, no page claims it worked', no);
+}
+
 ok(errors.length === 0, 'and none of it raised a page error', errors.slice(0, 3).join(' | '));
 
 await app.close();
