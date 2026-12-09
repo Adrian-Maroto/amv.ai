@@ -38,6 +38,7 @@ const AMV_UI = {
   conceptmap: { draw: (s) => _guiLazy('conceptmap', s), always: true },
   flowchart:  { draw: (s) => _guiLazy('flowchart', s), always: true },
   glossary:   { draw: (s) => _guiLazy('glossary', s), always: true },
+  listing:    { draw: (s) => _guiLazy('listing', s), always: true },
   matching:   { draw: (s) => _guiLazy('matching', s), always: true },
   gantt:      { draw: (s) => _guiLazy('gantt', s), always: true },
   orgchart:   { draw: (s) => _guiLazy('orgchart', s), always: true },

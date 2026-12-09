@@ -8293,6 +8293,7 @@ const SYS = [
   "- conceptmap (how ideas relate - causes, is part of, leads to - when asked for a concept map): ```conceptmap\\n{\\\"title\\\":\\\"Climate\\\",\\\"concepts\\\":[\\\"CO2\\\",\\\"Warming\\\",\\\"Ice melt\\\"],\\\"links\\\":[{\\\"from\\\":\\\"CO2\\\",\\\"to\\\":\\\"Warming\\\",\\\"label\\\":\\\"causes\\\"}]}\\n``` - up to 20 concepts, each link joins two of them.",
   "- flowchart (a process with decisions, when asked for a flowchart or diagram): ```flowchart\\n{\\\"title\\\":\\\"Returns\\\",\\\"steps\\\":[{\\\"id\\\":\\\"a\\\",\\\"label\\\":\\\"Item arrives\\\",\\\"kind\\\":\\\"start\\\",\\\"next\\\":[\\\"b\\\"]},{\\\"id\\\":\\\"b\\\",\\\"label\\\":\\\"Damaged?\\\",\\\"kind\\\":\\\"decision\\\",\\\"next\\\":[{\\\"to\\\":\\\"c\\\",\\\"label\\\":\\\"Yes\\\"},{\\\"to\\\":\\\"d\\\",\\\"label\\\":\\\"No\\\"}]},{\\\"id\\\":\\\"c\\\",\\\"label\\\":\\\"Refund\\\",\\\"kind\\\":\\\"end\\\"},{\\\"id\\\":\\\"d\\\",\\\"label\\\":\\\"Restock\\\",\\\"kind\\\":\\\"end\\\"}]}\\n``` - kinds start, step, decision, end.",
   "- glossary (definitions of several terms, or a vocabulary list - definition then holds the translation; example optional): ```glossary\\n{\\\"title\\\":\\\"Finance terms\\\",\\\"terms\\\":[{\\\"term\\\":\\\"APR\\\",\\\"definition\\\":\\\"The yearly cost of borrowing, fees included.\\\"}]}\\n```",
+  "- listing (a product description or a listing for a shop or marketplace; ask where it will be posted if they did not say - etsy, ebay, google for Google Merchant Center, amazon, or general): ```listing\\n{\\\"platform\\\":\\\"etsy\\\",\\\"product\\\":\\\"Hand-thrown mug\\\",\\\"listing_title\\\":\\\"Hand-thrown stoneware mug, speckled glaze, 12 oz\\\",\\\"bullets\\\":[\\\"Holds 12 oz\\\"],\\\"description\\\":\\\"Thrown by hand...\\\",\\\"tags\\\":[\\\"stoneware mug\\\",\\\"gift for her\\\"]}\\n``` - keep each field inside that platform’s limits (Etsy title 140 and up to 13 tags of up to 20 characters, letters, numbers and spaces; eBay title 80; Google title 150 and description 5000); AMV counts every field and shows anything over, so never claim a count yourself. Describe only what they told you about the product.",
   "- matching (a practice exercise pairing terms with meanings, translations or answers): ```matching\\n{\\\"title\\\":\\\"Capitals\\\",\\\"pairs\\\":[{\\\"left\\\":\\\"France\\\",\\\"right\\\":\\\"Paris\\\"},{\\\"left\\\":\\\"Japan\\\",\\\"right\\\":\\\"Tokyo\\\"}]}\\n``` - 3 to 12 pairs.",
   "- sequence (who sends what to whom, in order - an API call, a login): ```sequence\\n{\\\"actors\\\":[\\\"App\\\",\\\"Server\\\"],\\\"messages\\\":[{\\\"from\\\":\\\"App\\\",\\\"to\\\":\\\"Server\\\",\\\"text\\\":\\\"Sign in\\\"},{\\\"from\\\":\\\"Server\\\",\\\"to\\\":\\\"App\\\",\\\"text\\\":\\\"Token\\\",\\\"reply\\\":true}]}\\n```",
   "- gantt (a project plan or schedule with dates): ```gantt\\n{\\\"title\\\":\\\"Launch\\\",\\\"tasks\\\":[{\\\"name\\\":\\\"Design\\\",\\\"start\\\":\\\"2027-01-04\\\",\\\"end\\\":\\\"2027-01-22\\\"}]}\\n``` - dates YYYY-MM-DD; up to 40 tasks.",
@@ -9766,6 +9767,9 @@ function _isPaceNotice(m){
 async function sendMsg(_opts) {
   _opts = _opts || {};
   const _qd = _opts._queued || null;
+  /* A file still being read goes with the message, not after it: the chip
+     shows from the moment a file is chosen, so Send can be pressed first. */
+  if(_attWait && !_qd && !_opts._continueTools && !_opts._noAtt) await _attWait;
   /* A queued message is sent into its own chat, which may not be on screen -
      so it does not read or clear the box. */
   /* A form in an answer sends its own text, never through the box: the
@@ -13277,7 +13281,7 @@ function handleFiles(files){
      attachment. A message carries one picture or one PDF, so those are not
      folded in as "[binary]" - which is what used to happen, silently - and
      anything left out is named. */
-  Promise.all(Array.from(files).map((f,i)=>amvReadFile(f).then(r=>{ mark(i, r && r.kind!=='refused'); return r; }))).then(results=>{
+  _attHold(Promise.all(Array.from(files).map((f,i)=>amvReadFile(f).then(r=>{ mark(i, r && r.kind!=='refused'); return r; }))).then(results=>{
     const refused=results.filter(r=>r.kind==='refused');
     const texts=results.filter(r=>r.kind==='text');
     const media=results.filter(r=>r.kind==='img'||r.kind==='pdf');
@@ -13294,15 +13298,23 @@ function handleFiles(files){
     if(texts.length||media.length) showAttChip(); else mark(-1);
     refused.forEach((r,i)=>setTimeout(()=>toast(r.reason,'error',9000), i*400));
     if(left.length) toast(T('A message carries one picture or PDF at a time, so these were not attached:')+' '+left.join(', '),'error',9000);
-  });
+  }));
+}
+/* The files being read now; Send waits on this (sendMsg). A failed read
+   still lets go of it, so a message is never held for ever. */
+let _attWait=null;
+function _attHold(p){
+  const w=Promise.resolve(p).catch(e=>{ console.warn('[AMV] reading a file failed', e); });
+  _attWait=w; w.then(()=>{ if(_attWait===w) _attWait=null; });
+  return w;
 }
 function handleFile(file){
   if(!file) return;
   const mark=_attReading([file.name]);
-  amvReadFile(file).then(att=>{
+  _attHold(amvReadFile(file).then(att=>{
     if(att.kind==='refused'){ mark(-1); toast(att.reason,'error',9000); return; }
     S.att=att; showAttChip();
-  });
+  }));
 }
 /* WHAT IS BEING READ, FILE BY FILE (Dec 8, DETAILS 293). A file is read on
    this device - nothing is uploaded until the message is sent - so the
@@ -15969,6 +15981,7 @@ const AMV_UI = {
   conceptmap: { draw: (s) => _guiLazy('conceptmap', s), always: true },
   flowchart:  { draw: (s) => _guiLazy('flowchart', s), always: true },
   glossary:   { draw: (s) => _guiLazy('glossary', s), always: true },
+  listing:    { draw: (s) => _guiLazy('listing', s), always: true },
   matching:   { draw: (s) => _guiLazy('matching', s), always: true },
   gantt:      { draw: (s) => _guiLazy('gantt', s), always: true },
   orgchart:   { draw: (s) => _guiLazy('orgchart', s), always: true },

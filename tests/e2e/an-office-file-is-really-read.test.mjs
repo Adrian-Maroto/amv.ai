@@ -130,7 +130,7 @@ section('What cannot be read is refused by name, and nothing is attached');
     { f: { name: 'broken.docx', buffer: Buffer.from('this was never a document') }, re: /looks damaged/, why: 'a .docx that is not one is called damaged, not read as text' },
     { f: { name: 'scan.pdf', buffer: Buffer.from('hello, I am not a PDF') }, re: /named like a PDF, but it isn’t one/, why: 'a fake PDF is not sent to the engine as a PDF' },
     { f: { name: 'data.bin', buffer: Buffer.from([1,2,3,0,0,0,9,8,7,0,255,254,0,1]) }, re: /AMV can’t read “data\.bin”/, why: 'unknown binary is refused rather than decoded into noise' },
-    { f: { name: 'files.zip', buffer: zip({ 'a.txt': 'hello' }) }, re: /archive/, why: 'a plain ZIP says to unzip it first' },
+    { f: { name: 'code.tar.gz', buffer: Buffer.from([0x1f, 0x8b, 8, 0, 0, 0, 0, 0, 0, 3]) }, re: /Save it as a \.zip/, why: 'an archive AMV does not open says to save it as a .zip (a plain .zip is read: an-archive-says-what-was-read)' },
     { f: { name: 'setup.exe', buffer: Buffer.concat([Buffer.from('MZ'), Buffer.alloc(300)]) }, re: /is a program/, why: 'a program is a program' },
   ];
   for (const c of cases) {

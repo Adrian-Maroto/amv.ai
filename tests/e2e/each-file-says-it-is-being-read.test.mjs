@@ -56,6 +56,30 @@ section('One file that cannot be read leaves nothing behind');
   ok(r.during === 'big.zipReading…' && r.bar === 'none' && r.left === '', 'it says it is reading, then the bar goes - no empty attachment', r);
 }
 
+/* The chip shows the moment a file is chosen, so Send can be pressed before
+   the file is read - and the message used to go without it. The full gate
+   found it (your-files-come-back): Send now waits for the reading. */
+section('Send pressed while a file is still being read sends the file');
+{
+  const r = await page.evaluate(async () => {
+    const real = window.amvReadFile, realAI = window._callAI; let go, sent = null;
+    window.amvReadFile = () => new Promise(res => { go = res; });
+    window._callAI = async (msgs) => { sent = msgs[msgs.length - 1]; try { _TURNS.clear(); } catch (e) {} S.busy = false; };
+    newChat();
+    handleFile(new File(['x'], 'plan.txt', { type: 'text/plain' }));
+    document.getElementById('mta').value = 'Summarise this';
+    const p = sendMsg();
+    await new Promise(x => setTimeout(x, 60));
+    const early = sent;
+    go({ kind: 'text', name: 'plan.txt', data: 'The plan is to ship on Friday.', size: 30 });
+    await p;
+    window.amvReadFile = real; window._callAI = realAI;
+    return { early: !!early, c: sent && String(sent.c) };
+  });
+  ok(!r.early, 'nothing is sent while the file is being read', r);
+  ok(/ship on Friday/.test(r.c || '') && /Summarise this/.test(r.c || ''), 'and the message that goes carries the file and the words', r.c);
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('each-file-says-it-is-being-read') > 0) process.exitCode = 1;

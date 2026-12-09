@@ -939,6 +939,9 @@ function _isPaceNotice(m){
 async function sendMsg(_opts) {
   _opts = _opts || {};
   const _qd = _opts._queued || null;
+  /* A file still being read goes with the message, not after it: the chip
+     shows from the moment a file is chosen, so Send can be pressed first. */
+  if(_attWait && !_qd && !_opts._continueTools && !_opts._noAtt) await _attWait;
   /* A queued message is sent into its own chat, which may not be on screen -
      so it does not read or clear the box. */
   /* A form in an answer sends its own text, never through the box: the
@@ -4450,7 +4453,7 @@ function handleFiles(files){
      attachment. A message carries one picture or one PDF, so those are not
      folded in as "[binary]" - which is what used to happen, silently - and
      anything left out is named. */
-  Promise.all(Array.from(files).map((f,i)=>amvReadFile(f).then(r=>{ mark(i, r && r.kind!=='refused'); return r; }))).then(results=>{
+  _attHold(Promise.all(Array.from(files).map((f,i)=>amvReadFile(f).then(r=>{ mark(i, r && r.kind!=='refused'); return r; }))).then(results=>{
     const refused=results.filter(r=>r.kind==='refused');
     const texts=results.filter(r=>r.kind==='text');
     const media=results.filter(r=>r.kind==='img'||r.kind==='pdf');
@@ -4467,15 +4470,23 @@ function handleFiles(files){
     if(texts.length||media.length) showAttChip(); else mark(-1);
     refused.forEach((r,i)=>setTimeout(()=>toast(r.reason,'error',9000), i*400));
     if(left.length) toast(T('A message carries one picture or PDF at a time, so these were not attached:')+' '+left.join(', '),'error',9000);
-  });
+  }));
+}
+/* The files being read now; Send waits on this (sendMsg). A failed read
+   still lets go of it, so a message is never held for ever. */
+let _attWait=null;
+function _attHold(p){
+  const w=Promise.resolve(p).catch(e=>{ console.warn('[AMV] reading a file failed', e); });
+  _attWait=w; w.then(()=>{ if(_attWait===w) _attWait=null; });
+  return w;
 }
 function handleFile(file){
   if(!file) return;
   const mark=_attReading([file.name]);
-  amvReadFile(file).then(att=>{
+  _attHold(amvReadFile(file).then(att=>{
     if(att.kind==='refused'){ mark(-1); toast(att.reason,'error',9000); return; }
     S.att=att; showAttChip();
-  });
+  }));
 }
 /* WHAT IS BEING READ, FILE BY FILE (Dec 8, DETAILS 293). A file is read on
    this device - nothing is uploaded until the message is sent - so the

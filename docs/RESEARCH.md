@@ -59,6 +59,12 @@ microsoft.com, adobe.com) is never credited to one of them.
 | Suggestions under the box (`_homeSuggestHTML`, 05-ui-blocks.js) | Two, from two different places: one of the person's recent chats (carry on, what is new since, a weekly briefing - the last two only for an English title that reads as a subject; titles that are not words never shown), a Crew job, something to build | Which two places, and which chat: random, new on every load and new chat - the owner's instruction (Nov 17). **Which Crew job: weighted by the share of internet users who go online for that reason** | The person's own chats; GWI Q4 2025 main reasons for using the internet (`CW_GWI`, the Crew row above) | Live; GWI by hand |
 | Starter chips (no recent chats) | Advice, Look up, Edit, Build, Automate | How people use an assistant, most first | NBER w34255 (2025), 1.5 million conversations | By hand |
 
+## Writing tools
+
+| List | What is in it | Order | Source | Refresh |
+|---|---|---|---|---|
+| Product listing limits (`LISTING`, src/pieces/pieces.js; DETAILS 435) | eBay title 80; Etsy title 140 and 13 tags of up to 20 characters (letters, numbers and spaces; apostrophes and hyphens not first); Google Merchant Center title 150 and description 5,000; Amazon: no number claimed | The platforms in the order the engine is told them; not ranked | Each platform's own documentation, read Dec 8 2026: eBay Trading API user guide (listing title) and Seller Center "Create great listings"; Etsy Seller Handbook and Help Center "How to use tags"; Google Merchant Center product data specification (answer 7052112). Amazon's Seller Central title rules changed January 21 2025 and later reports give 200 and 75 characters, so AMV states no Amazon number and points to Seller Central | When a platform changes its limits; **Gap:** Amazon's current figure per category |
+
 ## Controls (which buttons a screen has)
 
 Sources here are the leading assistants' and app builders' own help pages,

@@ -62,5 +62,20 @@
   - **CodeQL:** it flags DOM text read back into src/href or innerHTML.
 
 - **4. Exact Next Step:** B23-08, -30, -31, -32, -33, -16 and -17 are fixed, and DETAILS 293 and 319 are built (see `docs/AUDIT-B23.md` and `docs/DETAILS.md`). Next, in this order:
-  - the DETAILS "To build" rows 329, 330, 384, 435 (354 needs a map provider: the owner's choice).
+  - DETAILS 329, 330, 384 and 435 are built. Only 354 (map with places) is left, and it needs the owner to pick a map provider.
+  - **OWNER'S QUEUE (Dec 9, in their words, summarised) - work these next, in order:**
+    1. Answers must not show the model's name in responses.
+    2. Downloads: no "Download PNG/SVG" buttons on charts and pieces; save the way the leading assistants do it - press and hold on a phone, right-click or double-click on a computer (a native image you can save).
+    3. An attached file shows as a small, neat thumbnail chip, like the leading assistants.
+    4. Every graph, table, test, flashcard set and piece must look polished.
+    5. Answers that make a thing (trip plan, chart, quiz) must also explain in rich prose - what to do, how, why it was chosen, why it will be good - not a bare list ("Monday: Lijiang, Tuesday: Dali"). Short only when the person asks for short.
+    6. Handoff: Mark done is slow and does not actually mark done; the list should show the most recent first, everything sent below with approved or not, and be very easy to use.
+    7. The Design screen's colours do not look good or match AMV.
+    8. Zooming in shows stray lines and looks glitchy.
+    9. Crew jobs: remove "where it looks" text like "the National Weather Service" from jobs.
+    10. Summarisers (very popular) must connect to mail, work account or calendar, and once a person has connected Google or Microsoft, every job uses it without connecting again.
+    11. Crew: a job's screen should be nicer and easier; Connect opens a new tab (already does) - make that tab and the "connected" moment look great.
+    12. Every country: few filler jobs, research-backed, connected to what they really need; filler goes to the bottom, never the top 10; organised. Re-check jobs like "myGov, ATO and tax-time documents" (how does it connect to email?) - fix every job.
+    13. Tasks: check every country and every section look good and are organised.
+    14. Research the main chat's font, sizing and writing style against the leading assistants and match the standard. (354 needs a map provider: the owner's choice).
   - Watch-out from Dec 8: bank linking goes through `_openExternalPay(url, null, 'finance', pre)`, which checks `_bankUrl` (the bank-data provider's hosted page), not `_payUrl`. Never put a bank address through the payment gate or the other way round. `_openExternalPay` returns whether the tab opened; never open with 'noopener' and test the result, because the browser returns null then even when the tab opens.

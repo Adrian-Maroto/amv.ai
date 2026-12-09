@@ -451,7 +451,7 @@ The owner's request (Dec 8): "graph productions, practice tests, flash cards ...
 - **Search match only, not checked** - a word search of the code matched something. That is NOT evidence the feature works, or exists in the form described; each needs a look before it is counted.
 - **To build** / **To check** - as in Part 1.
 
-Counts: Search match only, not checked 247, Built Dec 8 50, To build 2, To check 1 (total 300).
+Counts: Search match only, not checked 247, Built Dec 8 51, To build 1, To check 1 (total 300).
 
 ## Study and learning
 
@@ -616,7 +616,7 @@ Counts: Search match only, not checked 247, Built Dec 8 50, To build 2, To check
 | 432 | Brainstorm ideas | Search match only, not checked |  |
 | 433 | Headline / title ideas | Search match only, not checked |  |
 | 434 | Social media post | Search match only, not checked |  |
-| 435 | Product description | To build |  |
+| 435 | Product description | Built Dec 8 | a listing written for where it will be posted, every field counted by the page against the platform's own documented limit (eBay, Etsy, Google Merchant Center; no number claimed for Amazon), over shown by how much and never cut, each field copied as written (`listing`, pieces.js; sources in docs/RESEARCH.md); a-listing-fits-where-it-will-be-posted |
 | 436 | Translate text | Search match only, not checked |  |
 | 437 | Highlight the key passage | Search match only, not checked |  |
 | 438 | Word count | Search match only, not checked |  |

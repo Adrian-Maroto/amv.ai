@@ -107,6 +107,23 @@
 .tl-t{font-weight:600;color:var(--tx)}
 .tl-x{font-size:var(--t-sm);color:var(--mu);margin-top:2px;line-height:1.5}
 .gl-q{width:100%;margin-bottom:var(--sp-3)}
+.pc-ls-for{font-size:var(--t-sm);color:var(--mu);margin-bottom:var(--sp-3)}
+.pc-ls-f{padding:var(--sp-3) 0;border-top:1px solid var(--bd)}
+.pc-ls-h{display:flex;align-items:center;gap:var(--sp-2);margin-bottom:var(--sp-2)}
+.pc-ls-l{font-size:var(--t-xs);color:var(--mu);text-transform:uppercase;letter-spacing:.05em;font-weight:600}
+.pc-ls-n{font-size:var(--t-xs);color:var(--mu);font-variant-numeric:tabular-nums}
+.pc-ls-n.over{color:var(--red);font-weight:600}
+.pc-ls-c{margin-left:auto;min-height:30px}
+.pc-ls-t{white-space:pre-wrap;overflow-wrap:anywhere;color:var(--tx);line-height:1.55}
+.pc-ls-ul{margin:0;padding-left:1.2em;line-height:1.55;color:var(--tx)}
+.pc-ls-tags{display:flex;flex-wrap:wrap;gap:6px}
+.pc-ls-tag{padding:3px 10px;border:1px solid var(--bd);border-radius:var(--r-pill);font-size:var(--t-sm);color:var(--tx);background:var(--s2)}
+.pc-ls-tag.over{border-color:var(--red);color:var(--red)}
+.pc-ls-st{margin-top:var(--sp-2);padding:var(--sp-3);border-radius:var(--r-md);background:var(--s2);font-size:var(--t-sm);color:var(--tx)}
+.pc-ls-st.ok{color:var(--grn)}
+.pc-ls-st.over{border-left:3px solid var(--red)}
+.pc-ls-st.note{border-left:3px solid var(--gold)}
+.pc-ls-st ul{margin:var(--sp-1) 0 0;padding-left:1.2em}
 .gl-list{margin:0;max-height:420px;overflow:auto}
 .gl-list dt{font-weight:600;color:var(--tx);margin-top:var(--sp-3)}
 .gl-list dt:first-child{margin-top:0}
@@ -727,6 +744,91 @@
   }
 
   /* ── Glossary: terms A to Z, with a search box. ── */
+  /* ── A product listing (DETAILS 435): copy written for where it will be
+     posted, every field counted against that platform's own documented limit
+     - by the page, not by the model, which miscounts. A field over its limit
+     is shown over, by how much, never cut. Amazon's title limit depends on
+     the category and changed in 2025 (sources disagree on the number), so no
+     number is claimed for it. Sources, read Dec 8 2026 (docs/RESEARCH.md):
+     eBay's Trading API guide and Seller Center (title 80); Etsy's Seller
+     Handbook (title 140) and Help Center (13 tags of up to 20 characters,
+     letters, numbers and spaces, apostrophes and hyphens not first); Google
+     Merchant Center's product data specification (title 150, description
+     5,000). ── */
+  const LISTING = {
+    etsy: { name: 'Etsy', title: 140, tags: 13, tag: 20, tagOk: /^[\p{L}\p{N}][\p{L}\p{N} '\u2019-]*$/u },
+    ebay: { name: 'eBay', title: 80 },
+    google: { name: 'Google Merchant Center', title: 150, description: 5000 },
+    amazon: { name: 'Amazon', note: 'Amazon’s title limit depends on the category and changed in 2025. Check it in Seller Central before you publish.' },
+    general: { name: '' },
+  };
+  function listing(root, spec){
+    head(root, 'pc-ls', spec, 'Product listing');
+    const P = LISTING[spec.platform] || LISTING.general;
+    const len = (t) => Array.from(String(t)).length;
+    const problems = [];
+    const copy = (text, b) => {
+      const done = () => { const was = b.textContent; b.textContent = tr('Copied'); setTimeout(() => { b.textContent = was; }, 1500); };
+      try { navigator.clipboard.writeText(text).then(done, () => { b.textContent = tr('Copy failed - select the text instead'); }); }
+      catch (e) { b.textContent = tr('Copy failed - select the text instead'); }
+    };
+    const sub = el('div', 'pc-ls-for', P.name ? fill('For {0}', P.name) : tr('Product listing'));
+    root.append(sub);
+    const field = (label, text, limit) => {
+      const box = el('div', 'pc-ls-f');
+      const top = el('div', 'pc-ls-h');
+      top.append(el('span', 'pc-ls-l', tr(label)));
+      const n = len(text), over = limit && n > limit;
+      const cnt = el('span', 'pc-ls-n' + (over ? ' over' : ''), limit ? fill('{0} / {1}', n, limit) : fill('{0} characters', n));
+      if (over) { cnt.textContent += ' · ' + fill('{0} over', n - limit); problems.push(fill('{0} is {1} characters over {2}’s {3}', tr(label), n - limit, P.name, limit)); }
+      const c = btn('pc-b pc-ls-c', tr('Copy'), fill('Copy the {0}', tr(label).toLowerCase()));
+      c.onclick = () => copy(text, c);
+      top.append(cnt, c); box.append(top, el('div', 'pc-ls-t', text));
+      root.append(box);
+    };
+    if (spec.name) field('Title', spec.name, P.title);
+    if (spec.bullets.length) {
+      const box = el('div', 'pc-ls-f'), top = el('div', 'pc-ls-h');
+      top.append(el('span', 'pc-ls-l', tr('Key points')));
+      const c = btn('pc-b pc-ls-c', tr('Copy'), fill('Copy the {0}', tr('Key points').toLowerCase()));
+      c.onclick = () => copy(spec.bullets.map(x => '• ' + x).join('\n'), c);
+      top.append(c); const ul = el('ul', 'pc-ls-ul'); spec.bullets.forEach(x => ul.append(el('li', '', x)));
+      box.append(top, ul); root.append(box);
+    }
+    if (spec.description) field('Description', spec.description, P.description);
+    if (spec.tags.length) {
+      const box = el('div', 'pc-ls-f'), top = el('div', 'pc-ls-h');
+      top.append(el('span', 'pc-ls-l', tr('Tags')));
+      if (P.tags) {
+        const over = spec.tags.length > P.tags;
+        top.append(el('span', 'pc-ls-n' + (over ? ' over' : ''), fill('{0} / {1}', spec.tags.length, P.tags)));
+        if (over) problems.push(fill('{0} tags - {1} takes {2}', spec.tags.length, P.name, P.tags));
+      }
+      const c = btn('pc-b pc-ls-c', tr('Copy'), fill('Copy the {0}', tr('Tags').toLowerCase()));
+      c.onclick = () => copy(spec.tags.join(', '), c);
+      top.append(c);
+      const wrap = el('div', 'pc-ls-tags');
+      spec.tags.forEach(t => {
+        const long = P.tag && len(t) > P.tag, bad = P.tagOk && !P.tagOk.test(t);
+        const chip = el('span', 'pc-ls-tag' + (long || bad ? ' over' : ''), t);
+        if (long) { chip.setAttribute('title', fill('{0} characters - {1} takes {2}', len(t), P.name, P.tag)); problems.push(fill('Tag “{0}” is {1} characters - {2} takes {3}', t, len(t), P.name, P.tag)); }
+        else if (bad) { chip.setAttribute('title', tr('Letters, numbers and spaces only')); problems.push(fill('Tag “{0}” has characters {1} does not take', t, P.name)); }
+        wrap.append(chip);
+      });
+      box.append(top, wrap); root.append(box);
+    }
+    const st = el('div', 'pc-ls-st'); st.setAttribute('role', 'status');
+    if (P.note) { st.classList.add('note'); st.textContent = tr(P.note); }
+    else if (!P.name) st.textContent = tr('No platform was named, so no limits are checked.');
+    else if (problems.length) { st.classList.add('over'); st.append(el('b', '', fill('Not ready for {0}:', P.name))); const ul = el('ul'); problems.forEach(x => ul.append(el('li', '', x))); st.append(ul); }
+    else { st.classList.add('ok'); st.textContent = fill('Fits {0}’s limits.', P.name); }
+    root.append(st);
+    const row = el('div', 'pc-row');
+    const all = btn('pc-b pc-pri', tr('Copy all'));
+    all.onclick = () => copy([spec.name, spec.bullets.map(x => '• ' + x).join('\n'), spec.description, spec.tags.join(', ')].filter(Boolean).join('\n\n'), all);
+    row.append(all); root.append(row);
+  }
+
   function glossary(root, spec, key){
     head(root, 'gl', spec, 'Glossary');
     const terms = spec.terms.slice().sort((a, b) => a.term.localeCompare(b.term));
@@ -1027,6 +1129,14 @@
       const terms = arr(s.terms, 300).map(x => x && { term: _PC_STR(x.term, 120), definition: _PC_STR(x.definition != null ? x.definition : x.translation, 1000), example: _PC_STR(x.example, 300) }).filter(x => x && x.term && x.definition);
       return terms.length ? { title, terms } : null;
     }
+    if(kind === 'listing'){
+      /* Kept longer than any platform takes, so a field that is too long is
+         SHOWN as too long rather than quietly cut to fit. */
+      const platform = /^(etsy|ebay|google|amazon)$/.test(String(s.platform || '').toLowerCase()) ? String(s.platform).toLowerCase() : 'general';
+      const out = { title, platform, product: _PC_STR(s.product, 120), name: _PC_STR(s.listing_title != null ? s.listing_title : s.name, 400),
+        description: _PC_STR(s.description, 8000), bullets: arr(s.bullets, 10).map(x => _PC_STR(x, 600)).filter(Boolean), tags: arr(s.tags, 30).map(x => _PC_STR(x, 60)).filter(Boolean) };
+      return out.name || out.description ? out : null;
+    }
     if(kind === 'matching'){
       const pairs = arr(s.pairs, 12).map(x => x && { left: _PC_STR(x.left, 200), right: _PC_STR(x.right, 200) }).filter(x => x && x.left && x.right);
       return pairs.length > 1 ? { title, pairs } : null;
@@ -1151,6 +1261,7 @@
     else if (node.dataset.kind === 'conceptmap') conceptmap(node, spec);
     else if (node.dataset.kind === 'flowchart') flowchart(node, spec);
     else if (node.dataset.kind === 'glossary') glossary(node, spec, key);
+    else if (node.dataset.kind === 'listing') listing(node, spec);
     else if (node.dataset.kind === 'sequence') sequence(node, spec);
     else if (node.dataset.kind === 'matching') matching(node, spec, key);
     else if (node.dataset.kind === 'gantt') gantt(node, spec);

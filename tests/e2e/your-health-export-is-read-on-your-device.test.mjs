@@ -12,7 +12,8 @@
      and pounds;
    - read an export far over the attachment limit, streamed from disk, and
      one in ZIP64 form, as large exports are;
-   - leave any other zip to the ordinary path, which refuses archives. */
+   - leave any other zip to the ordinary path, which reads it as an archive
+     of files and says what it read (B23-08, an-archive-says-what-was-read). */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 import { zip } from '../lib/office-fixtures.mjs';
@@ -149,9 +150,9 @@ section('An export in ZIP64 form, as large exports are written');
 section('Any other zip is left to the ordinary path');
 {
   const plain = await attach('photos.zip', zip({ 'a.txt': 'hello' }));
-  ok(!plain.att && plain.toasts.some(t => /is an archive/.test(t)), 'a zip with no export in it is refused as an archive, as before', plain.toasts);
+  ok(plain.att && plain.att.format === 'archive' && /a\.txt - read whole/.test(plain.att.data), 'a zip with no export in it goes the ordinary way: read as an archive of files', plain.att && plain.att.format);
   const fake = await attach('export.zip', zip({ 'export.xml': '<?xml version="1.0"?><Invoices>' + '<Invoice amount="12.50" due="2024-03-01"/>'.repeat(400) + '</Invoices>' }));
-  ok(!fake.att && fake.toasts.some(t => /is an archive/.test(t)), 'an export.xml that is not Health data is not read as one', fake.toasts);
+  ok(fake.att && fake.att.format === 'archive' && !/Apple Health/.test(fake.att.summary), 'an export.xml that is not Health data is not read as one - it is a file in an archive', fake.att && fake.att.summary);
   const empty = await attach('export.zip', zip({ 'apple_health_export/export.xml': '<?xml version="1.0"?><HealthData locale="en"><ExportDate value="2024-01-01 00:00:00 +0000"/></HealthData>' }));
   ok(!empty.att && empty.toasts.some(t => /no steps, sleep, heart rate/.test(t)), 'an export with nothing AMV reads says so', empty.toasts);
 }
