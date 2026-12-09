@@ -37,5 +37,33 @@ section('A short question stays light, but a reading never goes to the lightest 
 ok(r.short === 'fast', 'a short factual question', r.short);
 ok(r.pdfShort !== 'fast', 'a short question about an attached PDF', r.pdfShort);
 
+section('A hard question that starts with "what" is not sent to the lightest engine (Dec 9 chat audit)');
+{
+  /* The audit's own example: the origins of the Cold War, answered by the
+     cheapest engine at low effort, is where an invented history comes from. */
+  const k = await page.evaluate(() => {
+    saveStr('amv_plan', 'elite');
+    const one = (t) => _routeModel([{ r: 'u', c: t }]);
+    const conv = (...ts) => _routeModel(ts.map((t, i) => ({ r: i % 2 ? 'a' : 'u', c: t })));
+    return {
+      coldWar: one('What caused the Cold War? Distinguish the ideological and geopolitical factors.'),
+      coldWarShort: one('What were the origins of the Cold War?'),
+      why: one('Why did the Roman Republic fall?'),
+      maths: one('What is 15% of 240 + 36?'),
+      douglass: one('Do a close reading of Douglass\u2019s "blood-stained gate" passage'),
+      peru: one('What is the capital of Peru?'), translate: one('Translate "good morning" into French'),
+      followDeep: conv('Analyze the metaphor of the blood-stained gate in Douglass', 'It frames the violence as...', 'why?'),
+      followSimple: conv('What is the capital of Peru?', 'Lima.', 'what about Chile?'),
+      freeColdWar: (saveStr('amv_plan', 'free'), one('What caused the Cold War? Distinguish the ideological and geopolitical factors.')),
+    };
+  });
+  ok(k.coldWar !== 'fast' && k.coldWarShort !== 'fast' && k.why !== 'fast', 'causes, origins and why-questions go to an engine that reasons', k);
+  ok(k.maths !== 'fast', 'and so does a question with maths in it', k.maths);
+  ok(k.douglass === 'smart', 'a close reading goes to the deep engine', k.douglass);
+  ok(k.peru === 'fast' && k.translate === 'fast', 'a genuinely quick question still stays light', { peru: k.peru, translate: k.translate });
+  ok(k.followDeep === 'smart' && k.followSimple === 'fast', 'a short follow-up keeps the depth of the question it follows - and a simple one stays simple', { deep: k.followDeep, simple: k.followSimple });
+  ok(k.freeColdWar === 'core', 'and on a free plan it is the best engine the plan has, never above it', k.freeColdWar);
+}
+
 ok(errors.length === 0, 'no console errors', errors.slice(0, 3).join(' | '));
 report(); await app.close(); done();

@@ -4411,29 +4411,51 @@ function _routeText(c){
   }
   return { text: '', media: false };
 }
-function _routeModel(msgs){
-  const lastMsg=(msgs.filter(m=>m.r==='u').slice(-1)[0]||{});
-  const said=_routeText(lastMsg.c);
-  const text=said.text; const len=text.length; const low=text.toLowerCase();
-  const plan=loadStr('amv_plan')||'free';
-  const tier=PLAN_TIERS[plan]||PLAN_TIERS.free;
-  const can=(k)=> plan==='custom' || tier.models.indexOf(k)>=0;
-  const pick=(prefs)=>{ for(const k of prefs){ if(can(k)) return k; } return can('core')?'core':'fast'; };
-  // complex / coding / building → premium
+/* WHAT ONE MESSAGE ASKS FOR. The lightest engine answers at low effort, so it
+   gets only what is genuinely simple (Dec 9 chat audit): anything under 160
+   characters that began "what" or "who" went there, and "What caused the Cold
+   War? Distinguish the ideological and geopolitical factors" was answered by
+   the cheapest engine - the setting most likely to invent history. A question
+   about causes, reasons, interpretation, history or theory, or one with maths
+   in it, is at least the everyday engine now; analysis asks for the deep one. */
+const _ROUTE_DEEP = /\b(analy\w*|research\w*|compar\w*|strateg\w*|prove|proof|derive|explain in detail|comprehensive\w*|write an essay|essay|in depth|in-depth|close reading|critique|evaluat\w*|assess\w*|argu(e|ment)\w*|thesis)/;
+const _ROUTE_THINK = /\b(why|how (does|did|do|can|could|would|is|was)|caus\w*|origin\w*|consequen\w*|impact\w*|significan\w*|interpret\w*|discuss\w*|distinguish\w*|difference between|theme\w*|histor\w*|philosoph\w*|theor\w*|politic\w*|econom\w*|calculat\w*|solve|equation|probabilit\w*|derivative|integral)\b/;
+function _routeOne(said, pick){
+  const text = said.text, len = text.length, low = text.toLowerCase();
+  // complex / coding / building -> premium
   if(/\b(code|debug|function|api|build|app|website|component|algorithm|refactor|sql|regex|compile|deploy)\b/.test(low) || /```/.test(text))
     return pick(['coding','smart','core','fast']);
-  // deep reasoning / research / long → high-tier
-  /* Word stems, so "Analyze", "comparing" and "researched" count - "analy"
-     followed by a word boundary matched none of them. */
-  if(len>900 || /\b(analy\w*|research\w*|compar\w*|strateg\w*|prove|explain in detail|comprehensive\w*|write an essay|in depth|in-depth)/.test(low))
-    return pick(['smart','core','coding','fast']);
+  // deep reasoning / research / long -> high-tier
+  /* Word stems, so "Analyze", "comparing" and "researched" count. */
+  if(len>900 || _ROUTE_DEEP.test(low)) return pick(['smart','core','coding','fast']);
   /* A reading or a photo to look at is never the lightest engine's job. */
   if(said.media) return pick(['core','smart','fast']);
-  // short factual / quick → cheapest
-  if(len<160 && !/\?.*\?/.test(text) && /\b(what|who|when|where|define|convert|translate|spell|how many|list)\b/.test(low))
+  /* Maths in the message - digits with an operator, or a formula. */
+  const maths = /\d\s*[-+*\/^=×÷]\s*\d|\\[a-z]+|\$[^$]+\$/.test(text);
+  // short factual / quick -> cheapest, only when it really is
+  if(len<160 && !/\?.*\?/.test(text) && !maths && !_ROUTE_THINK.test(low) && /\b(what|who|when|where|define|convert|translate|spell|how many|list)\b/.test(low))
     return pick(['fast','core']);
-  // default everyday → balanced
+  // default everyday -> balanced
   return pick(['core','fast']);
+}
+function _routeModel(msgs){
+  const users = (msgs || []).filter(m => m && m.r === 'u');
+  const plan = loadStr('amv_plan') || 'free';
+  const tier = PLAN_TIERS[plan] || PLAN_TIERS.free;
+  const can = (k) => plan === 'custom' || tier.models.indexOf(k) >= 0;
+  const pick = (prefs) => { for(const k of prefs){ if(can(k)) return k; } return can('core') ? 'core' : 'fast'; };
+  const last = _routeText((users[users.length - 1] || {}).c);
+  const cur = _routeOne(last, pick);
+  /* A FOLLOW-UP KEEPS THE DEPTH OF WHAT IT FOLLOWS. "Why?" or "go deeper" after
+     an essay question is short and reads as simple on its own, and it is the
+     same question continued - so a short message never routes lower than the
+     turn before it. */
+  if(users.length > 1 && last.text.length < 100 && !last.media){
+    const rank = { fast:0, core:1, smart:2, coding:2 };
+    const prev = _routeOne(_routeText(users[users.length - 2].c), pick);
+    if((rank[prev] || 0) > (rank[cur] || 0)) return prev;
+  }
+  return cur;
 }
 try{ window._routeModel=_routeModel; window._routeText=_routeText; }catch(e){}
 const COST_LABEL={0:'Smart - varies',1:'Lowest usage',2:'Low usage',3:'More usage',4:'Most usage'};
