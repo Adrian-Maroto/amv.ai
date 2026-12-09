@@ -83,6 +83,19 @@ section('A made-up engine or reason cannot create junk counters');
   ok(!/qualwhy:made/.test(keys), 'and an invented reason is dropped rather than recorded');
 }
 
+section('A researched answer is rated as research, with the reasons research can fail (Dec 9)');
+{
+  const env = makeEnv();
+  const t = await tokenFor(env, 'a@x.com');
+  await rate(env, t, { rating: 'down', engine: 'amv-core', feature: 'research', reason: 'wrong_sources' });
+  await rate(env, t, { rating: 'down', engine: 'amv-core', feature: 'research', reason: 'out_of_date' });
+  await rate(env, t, { rating: 'down', engine: 'amv-core', feature: 'research', reason: 'out_of_date' });
+  const q = await W._qualityReport(env);
+  const res = q.features.find(f => f.feature === 'research');
+  ok(res && res.down === 3, 'the research row is filled at last', q.features);
+  ok(q.reasons.map(r => r.reason + ':' + r.count).join() === 'out_of_date:2,wrong_sources:1', '"Out of date" and "Wrong sources" are counted, most first', q.reasons);
+}
+
 section('It has to be a real rating, from a real account');
 {
   const env = makeEnv();

@@ -3124,31 +3124,37 @@ function _reportAnswerRating(m, emoji, on){
     if(!up && !down) return;                         // only the two that mean good/bad
     if(!(window.AMV_API && AMV_API.live && AMV_API.hasSession)) return;
     const engine = m._engine || (typeof MODELS!=='undefined' && MODELS[m.model] ? MODELS[m.model].model : '');
+    /* A researched answer is rated as research: the quality report has had a
+       research row that nothing ever filled (Dec 9). */
+    const feature = m._research || (m.cites && m.cites.length) ? 'research' : 'chat';
     AMV_API._fetch('/v1/feedback', { method:'POST', body: JSON.stringify({
       rating: up ? 'up' : 'down',
-      engine, feature: 'chat',
+      engine, feature,
     })}).catch(()=>{});
     /* A thumbs-down says an answer was bad and nothing about WHY, which is the
        half that lets it be fixed. One optional tap, never a required form -
        most people will not answer, and the rating already counted without it. */
-    if(down) _askWhyBad(engine);
+    if(down) _askWhyBad(engine, feature);
   }catch(e){ /* a rating must never break the message it is on */ }
 }
 
 /* The reason chips. Shown once, dismissed by answering or by ignoring - they
    disappear on the next render either way, because a nag after a complaint is
    its own complaint. */
-function _askWhyBad(engine){
+function _askWhyBad(engine, feature){
   try{
     const host = document.getElementById('cm'); if(!host) return;
     document.querySelectorAll('.whybad').forEach(x=>x.remove());
     const REASONS = [['wrong','Wrong'],['incomplete','Incomplete'],
-                     ['ignored_instructions','Ignored what I asked'],['too_slow','Too slow']];
+                     ['ignored_instructions','Ignored what I asked'],['too_slow','Too slow']]
+      .concat(feature === 'research' ? [['wrong_sources','Wrong sources'],['out_of_date','Out of date']] : []);
     const box = document.createElement('div');
+    /* Not marked for whole-block translation: in any language but English
+       that flattened the box to one line of text and the buttons were gone
+       (Dec 9). Each label is translated on its own. */
     box.className = 'whybad';
-    box.setAttribute('data-i18n','');
-    box.innerHTML = '<span class="whybad-q">Thanks - what was wrong with it?</span>'+
-      REASONS.map(([v,l])=>'<button class="whybad-b" type="button" data-why="'+v+'">'+escH(l)+'</button>').join('')+
+    box.innerHTML = '<span class="whybad-q">'+escH(T('Thanks - what was wrong with it?'))+'</span>'+
+      REASONS.map(([v,l])=>'<button class="whybad-b" type="button" data-why="'+v+'">'+escH(T(l))+'</button>').join('')+
       '<button class="whybad-x" type="button" aria-label="Dismiss">&#215;</button>';
     host.appendChild(box);
     host.scrollTop = host.scrollHeight;
@@ -3156,7 +3162,7 @@ function _askWhyBad(engine){
       try{
         if(reason && window.AMV_API && AMV_API.live && AMV_API.hasSession){
           AMV_API._fetch('/v1/feedback', { method:'POST', body: JSON.stringify({
-            rating:'down', engine, feature:'chat', reason })}).catch(()=>{});
+            rating:'down', engine, feature: feature || 'chat', reason })}).catch(()=>{});
         }
       }catch(e){}
       box.remove();

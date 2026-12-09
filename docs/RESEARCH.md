@@ -105,3 +105,17 @@ another AI company.
 | Whether a country's Crew job can really be done for that service (Build 16 audit AG-12) | A country job is a research instruction AMV carries out in its browser; it is not a tested connection to that service, and nothing on screen says it is | A capability record per service - a working connector, its scopes, the countries it works in, when it last passed a test - before any listing may say it connects |
 | Which other companies' models the picker offers, and in what order (`docs/PLAN-MODEL-PICKER.md`; built Nov 18) | AMV's own engines first, then each maker in the order the owner lists them in `AMV_PARTNER_ENGINES`; none switched on yet | The shape is backed (a leading answer engine's own help-center model table, snapshot Oct 27 2026; named in the local research notes). Which models, on which plan, in what order waits on the owner's contracts; the order then follows a public usage measure per model (to be chosen with the line-up), never a guess |
 | Crew's categories cap | Removed with the old page (Nov 16): the first hundred are weighted where use is | The owner chose popularity order; the chips reach every part of life |
+
+## Compared with the leading assistants
+
+What each one does, from a named and dated source, and what AMV did about it.
+Design teardowns by third parties are flagged as such: they describe what
+their authors saw, not the company's own statement.
+
+| What | What the source shows | Source (read Dec 9, 2026) | AMV |
+|---|---|---|---|
+| Why an answer was bad | A thumbs-down offers reasons including "Wrong sources" and "Out of date" | Third-party UX teardown of Perplexity's citations, ai-design-patterns.pages.dev/teardowns/perplexity/citations | Under a researched answer AMV now offers both, and files the rating as research (`a-thumbs-down-asks-what-went-wrong`). Found on the way: the reason chips were flattened to plain text in every language but English; fixed. |
+| A claim backed by several sources | Domain chips with a "+N" count rather than bare numbers | Same teardown; ai-design-patterns.pages.dev/teardowns/perplexity/how-output-and-refinement-work | One chip per claim, "site +2" (`a-researched-answer-reads-like-an-answer`) |
+| Where the sources live | One place - a sources row or panel - rather than repeated lists | Same teardowns; aiuxplayground.com/teardowns/perplexity/citations (June 2026) | Finished research folds to one line that holds every source and its quotes |
+| Scheduled work | One-time or recurring tasks, created from a conversation or a Scheduled page, with device notifications; counted against the plan | OpenAI Help Center, "Scheduled tasks in ChatGPT", help.openai.com/en/articles/10291617 | Crew has each of these (Running now, jobs made from chat, notifications, plan limits) |
+| Approving a connector's action | An approval card before an action; in developer mode a person may remember the approval for that tool for the rest of the conversation | OpenAI Help Center, connectors and developer mode, help.openai.com/en/articles/11487775 and /12584461 | AMV asks for every call, by decision (CLAUDE.md: AMV cannot rate a third-party tool's risk). "Allow for this chat" would cut repeated prompts; it widens a permission, so it is the owner's call - proposed, not built. |

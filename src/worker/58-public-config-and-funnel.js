@@ -15,7 +15,10 @@
    worth stealing.
    ===================================================================== */
 
-const FEEDBACK_REASONS = new Set(['wrong', 'incomplete', 'ignored_instructions', 'too_slow', 'other']);
+/* wrong_sources and out_of_date are asked only under a researched answer
+   (Dec 9): they say which half of research failed - the reading or the
+   finding - which "wrong" alone cannot. */
+const FEEDBACK_REASONS = new Set(['wrong', 'incomplete', 'ignored_instructions', 'too_slow', 'wrong_sources', 'out_of_date', 'other']);
 
 /* ══════════════════════════════════════════════════════════════════════
    PUBLIC CONFIG - the handful of values a VISITOR's browser needs.
