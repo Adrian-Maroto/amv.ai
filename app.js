@@ -22848,8 +22848,10 @@ let _cwLocalState = {};        // code -> 'loading' | 'ok' | 'offline'
    bills, tax, the weekly shop, a passport running out - and what changes is
    where each one looks. So the country's facts (its tax office, its banks, its
    job sites, its supermarkets) come with the country's five from the server,
-   every card that depends on one names it, and the run itself is told where
-   the person is and to check anything official against that country's source.
+   and the run itself is told where the person is and to check anything
+   official against that country's source. The screen does not list those
+   sources: the owner asked (Dec 9) for "where it looks" to go - a job says
+   what you get, and the research stays in the run, where it does the work.
 
    The five written for the country + the hundred below, each answering for it,
    is the 105. The box above them is the rest: none of this is the limit.
@@ -22861,23 +22863,6 @@ const _cwFacts = {};           // code -> facts object from /v1/everyday
 const _cwInbox = {};           // code -> [{id,name,how}] mailboxes people there use, most-used first
 const _cwBank = {};            // code -> true where a bank can be linked
 const _cwMeta = {};            // code -> { classroom, bankElsewhere, work } from /v1/everyday
-const CW_LOC = {
-  job_hunt:['jobs'], salary_bench:['jobs','cur'], recruiter_triage:['jobs'], interview_pack:['jobs'],
-  portfolio_fresh:['jobs'], employer_health:['news'], application_help:['uni','jobs'],
-  opportunity_student:['uni'], morning_brief:['news'], morning_brief_student:['news','weather'],
-  calendar_brief:['weather'], weather_day:['weather'], deal_watch:['shop'], target_buy:['shop'],
-  price_protect:['shop'], coupons:['shop','groc'], store_deals:['shop','groc'], groceries:['groc'],
-  local_basket:['groc'], fridge_recipes:['groc'], deliveries:['post'], ev_deliveries:['post'],
-  ev_returns:['shop'], money_morning:['banks'], unusual_spend:['banks'], low_balance:['banks'],
-  budget_trend:['banks','cur'], money_leaks:['banks','pay'], money_student:['banks','pay'],
-  rate_watch:['banks'], bills_due:['banks','pay'], ev_bills_due:['banks','pay'],
-  bill_negotiate:['telco'], ev_utility_spike:['telco'], tax_catch:['tax'], ev_official:['tax','gov'],
-  regulation_watch:['gov'], life_admin:['id','gov'], life_admin_student:['id','gov'],
-  doc_expiry:['id'], ev_renewals:['id','car'], car_admin:['car'], health_admin:['health'],
-  appt_prep:['health'], appt_chase:['health'], family_health:['health'], move_watch:['prop'],
-  travel_guardian:['rail'], ev_trip:['rail'], book_table:['food'], exam_prep:['exams'],
-  deadline_radar:['exams'], school_admin:['exams'], ev_school_week:['exams'], school_week:['exams']
-};
 /* ── MADE FOR THE COUNTRY: JOBS BUILT ON WHAT PEOPLE THERE USE ──────────────
 
    Asked for: in every country, the jobs people there would actually start -
@@ -22917,7 +22902,7 @@ function _cwMadeForJobs(cc){
     id: 'cc_' + cc.toLowerCase() + '_' + m.id, made: true, country: cc, countryName: C,
     cat: m.cat, icon: m.icon, every: m.every, on: false, needs: 'Web research',
     ...(CW_CONNECTS[m.k] ? { boost: CW_CONNECTS[m.k] } : {}),
-    title: m.t(f), desc: m.d(f, C), where: String(f[m.k]),
+    title: m.t(f, C), desc: m.d(f, C), where: String(f[m.k]),
     asks: { q: m.ask[0], ph: m.ask[1] },
     /* The same closing rule as every other country job: a made-for job is
        no less able to invent a date, a price or a listing. */
@@ -22974,7 +22959,7 @@ const CW_TITLE_LOCAL = {
   value:['What your car is worth in {C}, in {cur}','',''],
   insurance:['Health cover renewal check in {C}','',''],
   housing:['Student housing near your university in {C}','',''],
-  weekend:['The weekend forecast from {f:weather}','weather','The weekend forecast in {C}'],
+  weekend:['The weekend forecast in {C}','',''],
   appts:['Government appointment slots on {f:gov}','gov','Government appointment slots in {C}'],
   benefits:['Benefits and support you may qualify for in {C}','',''],
   roaming:['Roaming costs on {f3:telco}','telco','Roaming costs from {C}'],
@@ -22988,7 +22973,7 @@ const CW_TITLE_LOCAL = {
   free:['Free museum days and events in {C}','',''],
   jobfairs:['Job fairs and hiring days in {C}','',''],
   commute:['Roadworks and closures on your commute in {C}','',''],
-  team:['Your team, this week, from {f2:news}','news','Your team, this week, as {C} reports it'],
+  team:['Your team, this week, as {C} reports it','',''],
   concerts:['Concert tickets in {C} for artists you like','',''],
   carinsurance:['Car insurance renewal check in {C}','',''],
   homeinsurance:['Home insurance check in {C}','',''],
@@ -23011,7 +22996,7 @@ const CW_TITLE_LOCAL = {
   flightshome:['Flights home to {C} for the holidays','',''],
   localnews:['News from your city in {C}, in five lines','',''],
   traffic:['Traffic on your route in {C} before you leave','',''],
-  dailyweather:['Tomorrow’s weather from {f:weather}','weather','Tomorrow’s weather where you live in {C}'],
+  dailyweather:['Tomorrow’s weather where you live in {C}','',''],
   crypto:['Crypto prices in {cur}','',''],
   schoolfees:['School fees, grants and supplies this term in {C}','',''],
   pets:['Vets and pet care near you in {C}','',''],
@@ -23019,8 +23004,8 @@ const CW_TITLE_LOCAL = {
   transit:['Public transport passes where you live in {C}','',''],
   rivals:['What your competitors in {C} did this week','',''],
   reviews:['New reviews of your business in {C}','',''],
-  warnings:['Severe weather warnings from {f:weather}','weather','Severe weather warnings for your area in {C}'],
-  homeprices:['Home prices in your city, from {f2:prop}','prop','Home prices in your city in {C}'],
+  warnings:['Severe weather warnings for your area in {C}','',''],
+  homeprices:['Home prices in your city in {C}','',''],
   breaches:['Data breaches at services used in {C}','',''],
   prayer:['Prayer times and Ramadan dates in {C}','',''],
   loadshedding:['Power cuts and load-shedding in {C}','',''],
@@ -23553,49 +23538,6 @@ function _cwTopTen(cc){
 }
 function _cwRankedHere(cc){ const m = _cwMeta[cc]; return !!(m && m.ranked && m.ranked.enough); }
 try{ window._cwMadeForJobs = _cwMadeForJobs; window._cwMadeForList = _cwMadeForList; window._loadCrewData = _loadCrewData; }catch(e){}
-/* What a catalogue job looks up where you are: its fixed facts (CW_LOC), plus
-   the mailboxes people there use when it reads mail, plus the cards that can
-   be linked when it reads a bank. */
-function _cwLocKeys(j){
-  if(!j) return [];
-  const needs = String(j.needs || '');
-  const keys = (CW_LOC[j.id] || []).slice();
-  if(/\bEmail\b/.test(needs) && keys.indexOf('inbox') < 0) keys.unshift('inbox');
-  if(/Bank connection/.test(needs) && keys.indexOf('cards') < 0) keys.unshift('cards');
-  return keys;
-}
-function _cwLocText(id, cc){
-  const row = _cwCountryRow(cc); if(!row) return '';
-  const f = _cwFacts[cc];
-  const j = _cwLocJob(id);
-  const keys = j ? _cwLocKeys(j) : (CW_LOC[id] || []);
-  const fact = k => {
-    if(k === 'inbox') return (_cwInbox[cc] || []).slice(0, 3).map(b => b.name).join(', ');
-    if(k === 'cards'){
-      if(!f) return '';
-      /* Said, not skipped: a bank job where no bank can be linked is a job
-         that cannot run, and the card is where somebody decides. */
-      return _cwBank[cc] ? String(f.cards || f.banks || '') : 'bank linking is not available here yet';
-    }
-    return String((f && f[k]) || '');
-  };
-  const hits = f ? keys.map(fact).filter(Boolean) : [];
-  /* Said the same way whether the facts arrived or not, so a card never
-     changes height when they do - only the words after the colon change. */
-  return hits.length ? _cwSayPlace('In {country}:', row[1]) + ' ' + hits.join(' · ')
-                     : _cwSayPlace('Answers for {country}', row[1]);
-}
-const _cwLocJobs = {};
-function _cwLocJob(id){ return _cwLocJobs[id] || null; }
-function _cwLocLine(j){
-  if(!j || j.local || j.top || j.made || !_cwLocKeys(j).length) return '';
-  _cwLocJobs[j.id] = j;
-  /* While AMV is still hearing where somebody is, the line holds its place
-     empty: naming the browser's guess and then another country is the flash
-     this page was fixed not to have. */
-  const text = _cwHerePending() ? '' : _cwLocText(j.id, _cwCountryGuess());
-  return `<span class="cw-job-loc" data-loc="${escH(j.id)}">${escH(text)}</span>`;
-}
 /* WHAT WAS ALREADY ASKED, AND UNDER WHAT CONDITIONS.
 
    A failed lookup leaves no cache entry, and the failure path re-renders. So
@@ -24520,7 +24462,6 @@ function _cwJobCard(j){
       <span class="cw-job-t">${escH(j.title)}</span>
       <span class="cw-job-d">${escH(j.desc)}</span>
       ${_cwSampleLine(j)}
-      ${_cwLocLine(j)}
       <span class="cw-job-need">${escH(_cwUsesLine(j))}
         <span class="cw-job-where ${_cwWhereState(j)}">${escH(_cwWhereLabel(j))}</span>
       </span>
@@ -24539,7 +24480,6 @@ function _cwLockedCard(j){
       <span class="cw-job-t">${escH(j.title)}</span>
       <span class="cw-job-d">${escH(j.desc)}</span>
       ${_cwSampleLine(j)}
-      ${_cwLocLine(j)}
       <span class="cw-job-need">${escH(_cwUsesLine(j))}
         <span class="cw-job-where ${_cwWhereState(j)}">${escH(_cwWhereLabel(j))}</span>
       </span>
@@ -24741,15 +24681,6 @@ function cwPeek(id){
   const allowed = _planAllowsCrew();
   const P = (typeof PLANS!=='undefined' && PLANS[CREW_REQUIRED_PLAN]) || { name:'Pro', price:15 };
   const uses = _cwUseRows(j);
-  /* Where it looks, for the country it runs in - said here, where somebody is
-     deciding, and not on every card (owner, Nov 15). Only for the jobs that
-     are the same everywhere; a country's own jobs name its services already. */
-  const loc = (() => { try{
-    if(j.local || j.top || j.made || j.ccKind || !_cwLocKeys(j).length) return '';
-    _cwLocJobs[j.id] = j;
-    const t = _cwLocText(j.id, _cwCountryGuess());
-    return /:\s*\S/.test(t) ? t.replace(/^[^:]*:\s*/, '') : '';
-  }catch(e){ return ''; } })();
   const ic = (n) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${_CW_USE_IC[n] || (/bank|card/i.test(n) ? _CW_USE_IC.Bank : /mail/i.test(n) ? _CW_USE_IC.Email : /calendar/i.test(n) ? _CW_USE_IC.Calendar : '') || '<circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/>'}</svg>`;
   let firstGo = true;
   /* The words a person uses for each: the school account, not "Classroom". */
@@ -24807,7 +24738,6 @@ function cwPeek(id){
       <div class="cj-p-row cwp-how"><div class="cj-p-k">${escH(T('How it works'))}</div><p class="cj-p-v">${escH(_cwMethod(j))}<small>${escH(_cwWhereLabel(j))}</small></p></div>
       <div class="cj-p-row"><div class="cj-p-k">${escH(T('Schedule'))}</div>${when}</div>
       ${j.on && j.autoId && typeof window._crewRunsHTML === 'function' ? `<div class="cj-p-row">${window._crewRunsHTML(j.autoId)}</div>` : ''}
-      ${loc ? `<div class="cj-p-row"><div class="cj-p-k">${escH(T('Where it looks'))}</div><p class="cwp-loc" data-no-i18n>${escH(loc)}</p></div>` : ''}
       ${uses.length ? `<div class="cj-p-row${miss.length ? ' cwp-need' : ''}"><div class="cj-p-k">${escH(T('Connects to'))}</div><ul class="cwp-uses">${uses.map(useRow).join('')}</ul></div>` : ''}
       ${asks}
       ${sample || prompt ? `<details class="cwp-more cj-p-more"><summary>${escH(T('Details'))}</summary>${sample}${prompt}</details>` : ''}

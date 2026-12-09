@@ -265,11 +265,14 @@ section('Nothing on a country\u2019s page is called something it could be called
     return { avg: n.reduce((a, b) => a + b, 0) / n.length, max: Math.max(...n), worst: Object.entries(per).sort((a, b) => b[1].length - a[1].length)[0],
              jpWeather: one('JP', 'dailyweather'), usPhone: one('US', 'phoneplan'), krJobs: (__shown('KR').find(j => j.id === 'job_hunt') || {}).title || '',
              cnInbox: (__shown('CN').find(j => j.id === 'inbox_digest') || {}).title || '',
-             brief: ['US', 'KE', 'JP'].map(cc => ((_cwTopTen(cc).slice(0, 5).concat(__shown(cc))).find(j => j.id === 'morning_brief') || {}).title || '') };
+             brief: ['US', 'KE', 'JP'].map(cc => (_cwMadeForJobs(cc).find(j => /_news$/.test(j.id)) || {}).title || '') };
   });
   ok(r.avg < 1 && r.max <= 4, 'almost nothing of 105 per country names nothing local ("Did anything change today?" watches what you name, anywhere) - ' + r.avg.toFixed(1) + ' on average, ' + r.max + ' at most', r.worst);
-  ok(r.brief.every(t => !t || / \u00b7 | for /.test(t)) && /Reuters|AP/.test(r.brief[0] || 'AP'), 'the morning brief names the country\u2019s own news, not \u201cnews\u201d', r.brief);
-  ok(/Japan Meteorological Agency/.test(r.jpWeather), 'Japan\u2019s weather comes from its weather service', r.jpWeather);
+  /* Since Dec 9 a title names the country, not where AMV reads it (owner:
+     no "the National Weather Service" on a job). The run still reads the
+     country's own news and weather service - the server adds them to it. */
+  ok(r.brief.length === 3 && r.brief.every((t, i) => t.includes(['United States', 'Kenya', 'Japan'][i]) && !/Reuters|\bAP\b|Nation|NHK|Asahi/.test(t)), 'the morning brief is for the country, not from a list of outlets', r.brief);
+  ok(/Japan/.test(r.jpWeather) && !/Meteorological/.test(r.jpWeather), 'Japan\u2019s weather is for Japan, not \u201cfrom the Japan Meteorological Agency\u201d', r.jpWeather);
   ok(/Verizon/.test(r.usPhone), 'the United States\u2019 phone plan names its networks', r.usPhone);
   ok(r.krJobs === '' || /Saramin|JobKorea|Wanted|LinkedIn/.test(r.krJobs), 'Korea\u2019s job hunt names its job sites', r.krJobs);
   ok(r.cnInbox === '' || /QQ/.test(r.cnInbox), 'and China\u2019s inbox digest names the inbox people there use', r.cnInbox);

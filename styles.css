@@ -14778,9 +14778,6 @@ html.boot-guest .hdr-signup[hidden], html.boot-guest .hdr-login[hidden]{ display
    ═════════════════════════════════════════════════════════════════════════ */
 /* One line, always: the words change when the country's facts arrive and the
    card must not change height when they do. */
-.cw-job-loc{ display:block; min-height:1.5em; line-height:1.5; margin-top:var(--sp-2);
-  font-size:var(--t-xs); font-weight:500; color:var(--accent);
-  white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
 /* The card near the top of Connectors. Always drawn, the same size whether or
    not the country is known yet - only its words change. */
@@ -16604,7 +16601,6 @@ body.light #app .vi-conn .int-mono{background:hsl(var(--mono-h,220) 55% 50% / .1
 .cj-card.blocked{border-color:color-mix(in srgb,var(--gold) 45%,var(--bd))}
 .cj-wait{color:var(--gold-txt);font-weight:600}
 .cj-wait::after{content:'\00b7';margin-left:6px;color:var(--dim);font-weight:400}
-.cj-p .cwp-loc{margin:0;font-size:var(--t-sm);color:var(--mu);line-height:1.5}
 /* The bank link dialog (openBankLink): what it does, three facts, one button. */
 .bank-lead{margin:0 0 var(--sp-3);font-size:var(--t-md);color:var(--tx);line-height:1.5}
 .bank-facts{margin:0 0 var(--sp-4);padding:0;list-style:none;display:flex;flex-direction:column;gap:var(--sp-2)}

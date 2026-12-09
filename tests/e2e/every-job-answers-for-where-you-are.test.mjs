@@ -1,15 +1,16 @@
 /* EVERY JOB ANSWERS FOR WHERE YOU ARE, AND CONNECTORS SHOWS WHAT IS USED THERE.
 
    Asked for: in each country, 105+ of the most common jobs - the five written
-   for that country plus the hundred below it, each one naming where it looks
-   there - and, on Connectors, the things people in that country use, so they
+   for that country plus the hundred below it, each one working from that
+   country's own sources (which, since Dec 9, the screen no longer lists) -
+   and, on Connectors, the things people in that country use, so they
    can connect them. Measured with the real Worker behind a real server, told
    the request comes from Spain, in a browser set to en-US.
 
    Three things only a browser can say:
-     · the cards name Spain's own services (InfoJobs, Mercadona, the AEAT), not
-       a flag on a generic list;
-     · those words arrive without moving anything - the line holds its place;
+     · the jobs are Spain's own work (the Renta, Mercadona, the AEAT), not a
+       flag on a generic list - and name no source nobody chose;
+     · they arrive without moving anything;
      · Connectors offers Connect only for what really connects there. A Spanish
        bank gets Notify me, never a button that looks like it links money. */
 import { createServer } from 'http';
@@ -77,35 +78,49 @@ async function openConnectors(from, width = 1280) {
   await page.evaluate(() => { window.__cls = 0; window.__src = []; setTab('integrations'); });
   return { ctx, page };
 }
-/* WHERE A JOB LOOKS, IN ITS PANEL (Nov 15). The line used to sit on every card
-   ("In Spain: InfoJobs · SEPE") and the owner asked for the cards to be plain,
-   so it moved to the job's panel - where somebody is deciding - and the server
-   still adds the country's starting points to every run. Read job by job. */
-const panelLoc = (page, ids) => page.evaluate(async (ids) => {
+/* A JOB SAYS WHAT YOU GET, NOT WHERE IT LOOKS (owner, Dec 9). The line naming
+   a country's sources ("In Spain: InfoJobs · SEPE", "Weather warnings from the
+   National Weather Service") was on the cards, then in the panel; the owner
+   asked for it to go. The research did not go with it: the server still adds
+   the country's starting points to every run, which the section below that
+   switches a job on reads in the instruction itself. */
+const panels = (page, ids) => page.evaluate(async (ids) => {
   const out = {};
   for (const id of ids) {
     cwPeek(id); await new Promise(r => setTimeout(r, 120));
-    out[id] = ((document.querySelector('#ovr .cwp-loc') || {}).textContent || '').trim();
+    const o = document.getElementById('ovr');
+    out[id] = { open: !!o.querySelector('#cwp-t'), where: /Where it looks/.test(o.textContent || '') || !!o.querySelector('.cwp-loc') };
     closeOvr();
   }
   return out;
 }, ids);
+/* Where AMV reads the weather and the news is not what anybody switches a job
+   on for, so no title or description may name it. Taken from the country's
+   own facts, so the check is about the names that would really have shown.
+   The country catalogue's per-service jobs (ccKind) are left out on purpose:
+   "Morning brief from El País" is one card per newspaper, switched on by
+   somebody who reads that paper - the name is what it is about. */
+const sourceNamed = (page, cc) => page.evaluate((cc) => {
+  const f = _cwFacts[cc] || {};
+  const names = [String(f.weather || '').replace(/\s*\([^)]*\)/g, '').replace(/^the\s+/i, '')]
+    .concat(String(f.news || '').split(/\s*,\s*/)).map(x => x.trim()).filter(x => x.length > 3);
+  const hits = _cjList().filter(j => !j.ccKind && names.some(n => String(j.title).includes(n) || String(j.desc || '').includes(n))).map(j => j.title);
+  return { names, hits: hits.slice(0, 5), n: _cjList().length };
+}, cc);
 const LOC_IDS = ['job_hunt', 'tax_catch', 'groceries', 'salary_bench', 'morning_brief'];
 
-section('Crew, from Spain: a job says where it looks in Spain');
+section('Crew, from Spain: a job says what you get, not where it looks');
 {
   const { ctx, page } = await open('ES', 'crew');
-  await page.waitForFunction(() => typeof _cwFacts !== 'undefined' && _cwFacts.ES && /InfoJobs/.test(_cwLocText('job_hunt', 'ES')), null, { timeout: 15000 }).catch(() => {});
+  await page.waitForFunction(() => typeof _cwFacts !== 'undefined' && _cwFacts.ES && (_cwMadeForJobs('ES') || []).length > 0, null, { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(400);
-  const L = await panelLoc(page, LOC_IDS);
-  ok(/InfoJobs/.test(L.job_hunt), 'the job hunt looks on InfoJobs and the SEPE', L.job_hunt);
-  ok(/Agencia Tributaria/.test(L.tax_catch), 'the tax job uses the Agencia Tributaria', L.tax_catch);
-  ok(Object.values(L).filter(Boolean).length >= 4, 'and the others name Spain’s own services too', L);
-  ok(!Object.values(L).some(t => /\bIRS\b|Walmart|Indeed\.com/.test(t)), 'none of them the browser’s United States', L);
-  const plain = await page.evaluate(() => document.querySelectorAll('#cj-grid .cw-job-loc').length);
-  ok(plain === 0, 'and the cards themselves stay plain - the line is in the panel', plain);
-  const own = await page.evaluate(() => (_cwLocalJobs('ES') || []).map(j => j.id).filter(id => { cwPeek(id); const has = !!document.querySelector('#ovr .cwp-loc'); closeOvr(); return has; }));
-  ok(own.length === 0, 'the jobs written for Spain need no line - they are Spain’s already', own);
+  const P = await panels(page, LOC_IDS);
+  ok(Object.values(P).every(v => v.open), 'each job’s panel opens', P);
+  ok(!Object.values(P).some(v => v.where), 'and none of them lists where it looks', P);
+  const plain = await page.evaluate(() => document.querySelectorAll('.cw-job-loc').length);
+  ok(plain === 0, 'nor does any card', plain);
+  const src = await sourceNamed(page, 'ES');
+  ok(src.names.length >= 2 && src.n >= 100 && src.hits.length === 0, 'no title or description names Spain’s weather service or news outlets', src);
   const cls = await page.evaluate(() => ({ v: window.__cls, s: window.__src.slice(0, 4) }));
   ok(cls.v < 0.001, 'and Spain’s jobs arrive without moving the page', { cls: +cls.v.toFixed(4), src: cls.s });
   const run = await page.evaluate(() => typeof _cwCountryGuess === 'function' ? _cwCountryGuess() : '');
@@ -116,10 +131,10 @@ section('Crew, from Spain: a job says where it looks in Spain');
 section('Crew, from Spain, on a phone');
 {
   const { ctx, page } = await open('ES', 'crew', 390);
-  await page.waitForFunction(() => typeof _cwFacts !== 'undefined' && _cwFacts.ES && /InfoJobs/.test(_cwLocText('job_hunt', 'ES')), null, { timeout: 15000 }).catch(() => {});
+  await page.waitForFunction(() => typeof _cwFacts !== 'undefined' && _cwFacts.ES, null, { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(400);
-  const L = await panelLoc(page, ['job_hunt']);
-  ok(/InfoJobs/.test(L.job_hunt), 'the same line on a phone', L.job_hunt);
+  const P = await panels(page, ['job_hunt']);
+  ok(P.job_hunt.open && !P.job_hunt.where, 'the same plain panel on a phone', P);
   const cls = await page.evaluate(() => ({ v: window.__cls, s: window.__src.slice(0, 4) }));
   ok(cls.v < 0.001, 'and nothing moves there either', { cls: +cls.v.toFixed(4), src: cls.s });
   const wide = await page.evaluate(async () => { cwPeek('job_hunt'); await new Promise(r => setTimeout(r, 150)); const w = document.documentElement.scrollWidth - innerWidth; closeOvr(); return w; });
@@ -182,10 +197,11 @@ section('Switching one on creates real work for Spain');
 section('Crew, from the United States: the same jobs, for the United States');
 {
   const { ctx, page } = await open('US', 'crew');
-  await page.waitForFunction(() => typeof _cwFacts !== 'undefined' && _cwFacts.US && /IRS/.test(_cwLocText('tax_catch', 'US')), null, { timeout: 15000 }).catch(() => {});
-  const L = await panelLoc(page, ['job_hunt', 'tax_catch']);
-  ok(L.job_hunt && !/InfoJobs/.test(L.job_hunt), 'the job hunt is the United States’ one', L.job_hunt);
-  ok(/IRS/.test(L.tax_catch), 'and the tax job uses the IRS', L.tax_catch);
+  await page.waitForFunction(() => typeof _cwFacts !== 'undefined' && _cwFacts.US && (_cwMadeForJobs('US') || []).length > 0, null, { timeout: 15000 }).catch(() => {});
+  const t = await page.evaluate(() => _cjList().map(j => j.title));
+  ok(t.some(x => /\bIRS\b/.test(x)) && !t.some(x => /InfoJobs|Mercadona/.test(x)), 'the tax job is the IRS’s, and nothing of Spain’s', t.filter(x => /IRS/.test(x)).slice(0, 2));
+  const src = await sourceNamed(page, 'US');
+  ok(/National Weather Service/.test(src.names.join()) && src.hits.length === 0, 'and the National Weather Service is named nowhere on it', src);
   await ctx.close();
 }
 
@@ -200,9 +216,8 @@ section('Another country: Mexico’s jobs, chosen from the top');
   await page.waitForFunction(() => /Mexico/.test((document.getElementById('cx-jobs-h') || {}).textContent || '') && (_cwMadeForJobs('MX') || []).length > 0, null, { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(300);
   const r = await page.evaluate(() => ({ h: document.getElementById('cx-jobs-h').textContent,
-    titles: _cjList().map(j => j.title), loc: _cwLocText('tax_catch', 'MX') }));
+    titles: _cjList().map(j => j.title) }));
   ok(/Mexico/.test(r.h), 'the list is headed for Mexico', r.h);
-  ok(/SAT/.test(r.loc), 'its tax job looks at Mexico’s tax office', r.loc);
   ok(r.titles.length >= 100 && r.titles.some(t => /SAT/.test(t)) && !r.titles.some(t => /InfoJobs|Mercadona/.test(t)), 'and Mexico’s own jobs, none of Spain’s', r.titles.filter(t => /SAT/.test(t)).slice(0, 3));
   await page.click('#cj-grid .cj-card-b');
   await page.waitForFunction(() => ((document.getElementById('ovr') || {}).textContent || '').length > 40, null, { timeout: 5000 }).catch(() => {});
