@@ -111,6 +111,24 @@ comparisons, authorised access to the other assistants) to measure or finish.
 | 76 | Design comparison | Done by eye against published screenshots on Dec 8; a measured comparison needs access. |
 | 77-78 | Deliverables, acceptance | This file; acceptance needs the measurements above. |
 
+## The owner's collection: eight phases (Dec 9)
+
+The collection (147 candidate sources, eight phase folders, each with its
+acceptance cases) is classified in `docs/SOURCES.md`; every source is off and
+`the-candidate-sources-stay-off` keeps it so until approved. Where each phase
+stands, in the collection's own words for status:
+
+| Phase | Status | Evidence, and what is missing |
+|---|---|---|
+| 01 Main chat | Partly implemented | Routing, length rules, researched-answer shape, rendering (findings 6-12, 21-22). Long essays, multilingual, follow-up edits, ambiguity, provider failure: need the engine key to verify. Cancellation: existing suites. |
+| 02 Execution and maths | Implemented, not fully verified | Programs run in the sandbox (no network but the runtime host). Not yet: a suite per maths package, timeouts and escape attempts listed as acceptance cases. |
+| 03 Web research | Partly implemented | Search, page reading, citations checked against the quoted span (finding 12). Stale results and conflicting sources rely on the engine; the newer web tools are blocked on the key (finding 13). |
+| 04 Knowledge | Partly implemented | Each person's files: a per-account vector index with deletion (87-file-index.js) and meaning search. Shared collections: not implemented, need the owner's approval for storage and licences. |
+| 05 Artifacts | Partly implemented | Charts from checked data with truthful axes (finding 15); Office files written and read back. PDF pagination checks: not audited yet. |
+| 06 Evaluation | Implemented, not run | 308 held-out prompts and the rubric, kept out of everything served. No scores: blocked on the key. Public benchmarks: off, licence per set. |
+| 07 Production | Partly implemented | Payment webhooks, quota races and authorization are measured by breaking them (docs/TRUST-AUDIT.md). Staged load tests and restore drills: not run. |
+| 08 Agents | Partly implemented | Background runs, schedules, approvals, the action protocol with read-back and undo. The collection's acceptance cases have not been run against them as a set. |
+
 ## Not adopted from the brief, and why
 
 The brief suggests React, TypeScript, Tailwind, Recharts, ECharts, D3, Shiki,

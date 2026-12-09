@@ -1,0 +1,1640 @@
+[
+ {
+  "name": "Anthropic docs",
+  "url": "https://docs.anthropic.com/",
+  "category": "01_Main_Chat",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "01_Main_Chat"
+  ]
+ },
+ {
+  "name": "CommonMark",
+  "url": "https://commonmark.org/",
+  "category": "01_Main_Chat",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "01_Main_Chat"
+  ]
+ },
+ {
+  "name": "OpenAI API docs",
+  "url": "https://platform.openai.com/docs/",
+  "category": "01_Main_Chat",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "01_Main_Chat"
+  ]
+ },
+ {
+  "name": "Unicode CLDR",
+  "url": "https://cldr.unicode.org/",
+  "category": "01_Main_Chat",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "01_Main_Chat"
+  ]
+ },
+ {
+  "name": "Firecracker",
+  "url": "https://firecracker-microvm.github.io/",
+  "category": "02_Execution_Math",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "02_Execution_Math"
+  ]
+ },
+ {
+  "name": "Hypothesis",
+  "url": "https://hypothesis.readthedocs.io/",
+  "category": "02_Execution_Math",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "02_Execution_Math"
+  ]
+ },
+ {
+  "name": "Jupyter",
+  "url": "https://jupyter.org/",
+  "category": "02_Execution_Math",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "02_Execution_Math"
+  ]
+ },
+ {
+  "name": "NIST DLMF",
+  "url": "https://dlmf.nist.gov/",
+  "category": "02_Execution_Math",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "02_Execution_Math"
+  ]
+ },
+ {
+  "name": "gVisor",
+  "url": "https://gvisor.dev/",
+  "category": "02_Execution_Math",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "02_Execution_Math"
+  ]
+ },
+ {
+  "name": "DOAJ",
+  "url": "https://doaj.org/",
+  "category": "03_Web_Research",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "03_Web_Research"
+  ]
+ },
+ {
+  "name": "DataCite",
+  "url": "https://datacite.org/",
+  "category": "03_Web_Research",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "03_Web_Research"
+  ]
+ },
+ {
+  "name": "Europe PMC",
+  "url": "https://europepmc.org/",
+  "category": "03_Web_Research",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "03_Web_Research"
+  ]
+ },
+ {
+  "name": "Schema.org",
+  "url": "https://schema.org/",
+  "category": "03_Web_Research",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "03_Web_Research"
+  ]
+ },
+ {
+  "name": "Unpaywall",
+  "url": "https://unpaywall.org/",
+  "category": "03_Web_Research",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "03_Web_Research"
+  ]
+ },
+ {
+  "name": "ClinicalTrials.gov",
+  "url": "https://clinicaltrials.gov/",
+  "category": "04_Knowledge",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "name": "DOAB",
+  "url": "https://www.doabooks.org/",
+  "category": "04_Knowledge",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "name": "Europeana",
+  "url": "https://www.europeana.eu/",
+  "category": "04_Knowledge",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "name": "FAOSTAT",
+  "url": "https://www.fao.org/faostat/",
+  "category": "04_Knowledge",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "name": "GovInfo",
+  "url": "https://www.govinfo.gov/",
+  "category": "04_Knowledge",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "name": "NOAA",
+  "url": "https://www.noaa.gov/",
+  "category": "04_Knowledge",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "name": "OAPEN",
+  "url": "https://www.oapen.org/",
+  "category": "04_Knowledge",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "name": "Open Textbook Library",
+  "url": "https://open.umn.edu/opentextbooks",
+  "category": "04_Knowledge",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "name": "OpenStreetMap",
+  "url": "https://www.openstreetmap.org/",
+  "category": "04_Knowledge",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "name": "Our World in Data",
+  "url": "https://ourworldindata.org/",
+  "category": "04_Knowledge",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "name": "Smithsonian Open Access",
+  "url": "https://www.si.edu/openaccess",
+  "category": "04_Knowledge",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "name": "UN Data",
+  "url": "https://data.un.org/",
+  "category": "04_Knowledge",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "name": "US Census API",
+  "url": "https://www.census.gov/data/developers.html",
+  "category": "04_Knowledge",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "name": "USGS",
+  "url": "https://www.usgs.gov/",
+  "category": "04_Knowledge",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "name": "WHO data",
+  "url": "https://data.who.int/",
+  "category": "04_Knowledge",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "name": "DuckDB",
+  "url": "https://duckdb.org/",
+  "category": "05_Artifacts",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "05_Artifacts"
+  ]
+ },
+ {
+  "name": "KaTeX",
+  "url": "https://katex.org/",
+  "category": "05_Artifacts",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "05_Artifacts"
+  ]
+ },
+ {
+  "name": "MathJax",
+  "url": "https://www.mathjax.org/",
+  "category": "05_Artifacts",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "05_Artifacts"
+  ]
+ },
+ {
+  "name": "Observable Plot",
+  "url": "https://observablehq.com/plot/",
+  "category": "05_Artifacts",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "05_Artifacts"
+  ]
+ },
+ {
+  "name": "WCAG",
+  "url": "https://www.w3.org/WAI/standards-guidelines/wcag/",
+  "category": "05_Artifacts",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "05_Artifacts"
+  ]
+ },
+ {
+  "name": "HELM",
+  "url": "https://crfm.stanford.edu/helm/",
+  "category": "06_Evaluation",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "06_Evaluation"
+  ]
+ },
+ {
+  "name": "Inspect AI",
+  "url": "https://inspect.aisi.org.uk/",
+  "category": "06_Evaluation",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "06_Evaluation"
+  ]
+ },
+ {
+  "name": "Ragas",
+  "url": "https://docs.ragas.io/",
+  "category": "06_Evaluation",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "06_Evaluation"
+  ]
+ },
+ {
+  "name": "promptfoo",
+  "url": "https://www.promptfoo.dev/",
+  "category": "06_Evaluation",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "06_Evaluation"
+  ]
+ },
+ {
+  "name": "NIST AI RMF",
+  "url": "https://www.nist.gov/itl/ai-risk-management-framework",
+  "category": "07_Production",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "07_Production"
+  ]
+ },
+ {
+  "name": "OWASP GenAI",
+  "url": "https://genai.owasp.org/",
+  "category": "07_Production",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "07_Production"
+  ]
+ },
+ {
+  "name": "OpenSSF",
+  "url": "https://openssf.org/",
+  "category": "07_Production",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "07_Production"
+  ]
+ },
+ {
+  "name": "SLSA",
+  "url": "https://slsa.dev/",
+  "category": "07_Production",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "07_Production"
+  ]
+ },
+ {
+  "name": "k6",
+  "url": "https://k6.io/",
+  "category": "07_Production",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "07_Production"
+  ]
+ },
+ {
+  "name": "Model Context Protocol",
+  "url": "https://modelcontextprotocol.io/",
+  "category": "08_Agents",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "08_Agents"
+  ]
+ },
+ {
+  "name": "OAuth specifications",
+  "url": "https://oauth.net/2/",
+  "category": "08_Agents",
+  "type": "candidate",
+  "enabled": false,
+  "status": "unverified; review rights, cost and access",
+  "phases": [
+   "08_Agents"
+  ]
+ },
+ {
+  "category": "Code",
+  "name": "GitHub",
+  "url": "https://docs.github.com/en/rest",
+  "type": "api",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "02_Execution_Math"
+  ]
+ },
+ {
+  "category": "Code",
+  "name": "MDN",
+  "url": "https://developer.mozilla.org/",
+  "type": "documents",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "02_Execution_Math"
+  ]
+ },
+ {
+  "category": "Code",
+  "name": "Node.js",
+  "url": "https://nodejs.org/docs/latest/api/",
+  "type": "documents",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "02_Execution_Math"
+  ]
+ },
+ {
+  "category": "Code",
+  "name": "OWASP",
+  "url": "https://owasp.org/",
+  "type": "documents",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "02_Execution_Math"
+  ]
+ },
+ {
+  "category": "Code",
+  "name": "PostgreSQL",
+  "url": "https://www.postgresql.org/docs/",
+  "type": "documents",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "02_Execution_Math"
+  ]
+ },
+ {
+  "category": "Code",
+  "name": "Python",
+  "url": "https://docs.python.org/",
+  "type": "documents",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "02_Execution_Math"
+  ]
+ },
+ {
+  "category": "Code",
+  "name": "React",
+  "url": "https://react.dev/",
+  "type": "documents",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "02_Execution_Math"
+  ]
+ },
+ {
+  "category": "Code",
+  "name": "TypeScript",
+  "url": "https://www.typescriptlang.org/docs/",
+  "type": "documents",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "02_Execution_Math"
+  ]
+ },
+ {
+  "category": "Evaluation",
+  "name": "BIG-Bench Hard",
+  "url": "https://github.com/suzgunmirac/BIG-Bench-Hard",
+  "type": "benchmark",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "06_Evaluation"
+  ]
+ },
+ {
+  "category": "Evaluation",
+  "name": "ChartQA",
+  "url": "https://github.com/vis-nlp/ChartQA",
+  "type": "benchmark",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "06_Evaluation"
+  ]
+ },
+ {
+  "category": "Evaluation",
+  "name": "DocVQA",
+  "url": "https://www.docvqa.org/",
+  "type": "benchmark",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "06_Evaluation"
+  ]
+ },
+ {
+  "category": "Evaluation",
+  "name": "GAIA",
+  "url": "https://huggingface.co/datasets/gaia-benchmark/GAIA",
+  "type": "benchmark",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "06_Evaluation"
+  ]
+ },
+ {
+  "category": "Evaluation",
+  "name": "GPQA",
+  "url": "https://github.com/idavidrein/gpqa",
+  "type": "benchmark",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "06_Evaluation"
+  ]
+ },
+ {
+  "category": "Evaluation",
+  "name": "GSM8K",
+  "url": "https://github.com/openai/grade-school-math",
+  "type": "benchmark",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "06_Evaluation"
+  ]
+ },
+ {
+  "category": "Evaluation",
+  "name": "HumanEval",
+  "url": "https://github.com/openai/human-eval",
+  "type": "benchmark",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "06_Evaluation"
+  ]
+ },
+ {
+  "category": "Evaluation",
+  "name": "IFEval",
+  "url": "https://github.com/google-research/google-research/tree/master/instruction_following_eval",
+  "type": "benchmark",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "06_Evaluation"
+  ]
+ },
+ {
+  "category": "Evaluation",
+  "name": "LiveCodeBench",
+  "url": "https://livecodebench.github.io/",
+  "type": "benchmark",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "06_Evaluation"
+  ]
+ },
+ {
+  "category": "Evaluation",
+  "name": "LongBench",
+  "url": "https://github.com/THUDM/LongBench",
+  "type": "benchmark",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "06_Evaluation"
+  ]
+ },
+ {
+  "category": "Evaluation",
+  "name": "MATH",
+  "url": "https://github.com/hendrycks/math",
+  "type": "benchmark",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "06_Evaluation"
+  ]
+ },
+ {
+  "category": "Evaluation",
+  "name": "MMLU-Pro",
+  "url": "https://github.com/TIGER-AI-Lab/MMLU-Pro",
+  "type": "benchmark",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "06_Evaluation"
+  ]
+ },
+ {
+  "category": "Evaluation",
+  "name": "MMMU",
+  "url": "https://mmmu-benchmark.github.io/",
+  "type": "benchmark",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "06_Evaluation"
+  ]
+ },
+ {
+  "category": "Evaluation",
+  "name": "MT-Bench",
+  "url": "https://github.com/lm-sys/FastChat",
+  "type": "benchmark",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "06_Evaluation"
+  ]
+ },
+ {
+  "category": "Evaluation",
+  "name": "RULER",
+  "url": "https://github.com/NVIDIA/RULER",
+  "type": "benchmark",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "06_Evaluation"
+  ]
+ },
+ {
+  "category": "Evaluation",
+  "name": "SWE-bench",
+  "url": "https://www.swebench.com/",
+  "type": "benchmark",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "06_Evaluation"
+  ]
+ },
+ {
+  "category": "Evaluation",
+  "name": "SimpleQA",
+  "url": "https://github.com/openai/simple-evals",
+  "type": "benchmark",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "06_Evaluation"
+  ]
+ },
+ {
+  "category": "Evaluation",
+  "name": "TruthfulQA",
+  "url": "https://github.com/sylinrl/TruthfulQA",
+  "type": "benchmark",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "06_Evaluation"
+  ]
+ },
+ {
+  "category": "Files",
+  "name": "Docling",
+  "url": "https://docling-project.github.io/docling/",
+  "type": "library",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "05_Artifacts"
+  ]
+ },
+ {
+  "category": "Files",
+  "name": "FFmpeg",
+  "url": "https://ffmpeg.org/",
+  "type": "library",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "05_Artifacts"
+  ]
+ },
+ {
+  "category": "Files",
+  "name": "OpenPyXL",
+  "url": "https://openpyxl.readthedocs.io/",
+  "type": "library",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "05_Artifacts"
+  ]
+ },
+ {
+  "category": "Files",
+  "name": "Pandas",
+  "url": "https://pandas.pydata.org/",
+  "type": "library",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "05_Artifacts"
+  ]
+ },
+ {
+  "category": "Files",
+  "name": "PptxGenJS",
+  "url": "https://gitbrent.github.io/PptxGenJS/",
+  "type": "library",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "05_Artifacts"
+  ]
+ },
+ {
+  "category": "Files",
+  "name": "PyMuPDF",
+  "url": "https://pymupdf.readthedocs.io/",
+  "type": "library",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "05_Artifacts"
+  ]
+ },
+ {
+  "category": "Files",
+  "name": "ReportLab",
+  "url": "https://www.reportlab.com/",
+  "type": "library",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "05_Artifacts"
+  ]
+ },
+ {
+  "category": "Files",
+  "name": "Tesseract",
+  "url": "https://tesseract-ocr.github.io/",
+  "type": "library",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "05_Artifacts"
+  ]
+ },
+ {
+  "category": "Files",
+  "name": "Tika",
+  "url": "https://tika.apache.org/",
+  "type": "library",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "05_Artifacts"
+  ]
+ },
+ {
+  "category": "Files",
+  "name": "python-docx",
+  "url": "https://python-docx.readthedocs.io/",
+  "type": "library",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "05_Artifacts"
+  ]
+ },
+ {
+  "category": "Finance",
+  "name": "Alpha Vantage",
+  "url": "https://www.alphavantage.co/",
+  "type": "api",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "category": "Finance",
+  "name": "BIS",
+  "url": "https://www.bis.org/statistics/",
+  "type": "api",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "category": "Finance",
+  "name": "BLS",
+  "url": "https://www.bls.gov/developers/",
+  "type": "api",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "category": "Finance",
+  "name": "Eurostat",
+  "url": "https://ec.europa.eu/eurostat",
+  "type": "api",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "category": "Finance",
+  "name": "FRED",
+  "url": "https://fred.stlouisfed.org/docs/api/fred/",
+  "type": "api",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "category": "Finance",
+  "name": "IMF",
+  "url": "https://www.imf.org/en/Data",
+  "type": "api",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "category": "Finance",
+  "name": "OECD",
+  "url": "https://data-explorer.oecd.org/",
+  "type": "api",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "category": "Finance",
+  "name": "SEC EDGAR",
+  "url": "https://www.sec.gov/edgar",
+  "type": "api",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "category": "Finance",
+  "name": "World Bank",
+  "url": "https://data.worldbank.org/",
+  "type": "api",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "category": "General",
+  "name": "MIT OCW",
+  "url": "https://ocw.mit.edu/",
+  "type": "documents",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "category": "General",
+  "name": "Open Library",
+  "url": "https://openlibrary.org/developers/api",
+  "type": "api",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "category": "General",
+  "name": "OpenStax",
+  "url": "https://openstax.org/",
+  "type": "documents",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "category": "General",
+  "name": "Project Gutenberg",
+  "url": "https://www.gutenberg.org/",
+  "type": "documents",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "category": "General",
+  "name": "Wikidata",
+  "url": "https://www.wikidata.org/",
+  "type": "bulk",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "category": "General",
+  "name": "Wikipedia dumps",
+  "url": "https://dumps.wikimedia.org/",
+  "type": "bulk",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "category": "Humanities",
+  "name": "Avalon Project",
+  "url": "https://avalon.law.yale.edu/",
+  "type": "documents",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "category": "Humanities",
+  "name": "Congress",
+  "url": "https://api.congress.gov/",
+  "type": "api",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "category": "Humanities",
+  "name": "CourtListener",
+  "url": "https://www.courtlistener.com/",
+  "type": "api",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "category": "Humanities",
+  "name": "EUR-Lex",
+  "url": "https://eur-lex.europa.eu/",
+  "type": "documents",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "category": "Humanities",
+  "name": "Internet Encyclopedia",
+  "url": "https://iep.utm.edu/",
+  "type": "documents",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "category": "Humanities",
+  "name": "Library of Congress",
+  "url": "https://www.loc.gov/apis/",
+  "type": "api",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "category": "Humanities",
+  "name": "National Archives",
+  "url": "https://www.archives.gov/",
+  "type": "documents",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "category": "Humanities",
+  "name": "Stanford Encyclopedia",
+  "url": "https://plato.stanford.edu/",
+  "type": "documents",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "04_Knowledge"
+  ]
+ },
+ {
+  "category": "Infra",
+  "name": "Langfuse",
+  "url": "https://langfuse.com/",
+  "type": "service",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "07_Production",
+   "08_Agents"
+  ]
+ },
+ {
+  "category": "Infra",
+  "name": "LlamaIndex",
+  "url": "https://www.llamaindex.ai/",
+  "type": "library",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "07_Production",
+   "08_Agents"
+  ]
+ },
+ {
+  "category": "Infra",
+  "name": "OpenSearch",
+  "url": "https://opensearch.org/",
+  "type": "service",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "07_Production",
+   "08_Agents"
+  ]
+ },
+ {
+  "category": "Infra",
+  "name": "OpenTelemetry",
+  "url": "https://opentelemetry.io/",
+  "type": "library",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "07_Production",
+   "07_Production",
+   "08_Agents"
+  ]
+ },
+ {
+  "category": "Infra",
+  "name": "Pinecone",
+  "url": "https://www.pinecone.io/",
+  "type": "service",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "07_Production",
+   "08_Agents"
+  ]
+ },
+ {
+  "category": "Infra",
+  "name": "Qdrant",
+  "url": "https://qdrant.tech/",
+  "type": "service",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "07_Production",
+   "08_Agents"
+  ]
+ },
+ {
+  "category": "Infra",
+  "name": "R2",
+  "url": "https://developers.cloudflare.com/r2/",
+  "type": "service",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "07_Production",
+   "08_Agents"
+  ]
+ },
+ {
+  "category": "Infra",
+  "name": "Redis",
+  "url": "https://redis.io/",
+  "type": "service",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "07_Production",
+   "08_Agents"
+  ]
+ },
+ {
+  "category": "Infra",
+  "name": "S3",
+  "url": "https://aws.amazon.com/s3/",
+  "type": "service",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "07_Production",
+   "08_Agents"
+  ]
+ },
+ {
+  "category": "Infra",
+  "name": "Temporal",
+  "url": "https://temporal.io/",
+  "type": "service",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "07_Production",
+   "08_Agents",
+   "08_Agents"
+  ]
+ },
+ {
+  "category": "Infra",
+  "name": "pgvector",
+  "url": "https://github.com/pgvector/pgvector",
+  "type": "library",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "07_Production",
+   "08_Agents"
+  ]
+ },
+ {
+  "category": "Language",
+  "name": "CommonLit",
+  "url": "https://www.commonlit.org/",
+  "type": "documents",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "01_Main_Chat"
+  ]
+ },
+ {
+  "category": "Language",
+  "name": "LanguageTool",
+  "url": "https://languagetool.org/",
+  "type": "library",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "01_Main_Chat"
+  ]
+ },
+ {
+  "category": "Language",
+  "name": "OPUS",
+  "url": "https://opus.nlpl.eu/",
+  "type": "bulk",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "01_Main_Chat"
+  ]
+ },
+ {
+  "category": "Language",
+  "name": "Purdue OWL",
+  "url": "https://owl.purdue.edu/",
+  "type": "documents",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "01_Main_Chat"
+  ]
+ },
+ {
+  "category": "Language",
+  "name": "Universal Dependencies",
+  "url": "https://universaldependencies.org/",
+  "type": "documents",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "01_Main_Chat"
+  ]
+ },
+ {
+  "category": "Language",
+  "name": "WordNet",
+  "url": "https://wordnet.princeton.edu/",
+  "type": "documents",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "01_Main_Chat"
+  ]
+ },
+ {
+  "category": "Math",
+  "name": "Lean Mathlib",
+  "url": "https://github.com/leanprover-community/mathlib4",
+  "type": "library",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "02_Execution_Math"
+  ]
+ },
+ {
+  "category": "Math",
+  "name": "NumPy",
+  "url": "https://numpy.org/",
+  "type": "library",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "02_Execution_Math"
+  ]
+ },
+ {
+  "category": "Math",
+  "name": "SciPy",
+  "url": "https://scipy.org/",
+  "type": "library",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "02_Execution_Math"
+  ]
+ },
+ {
+  "category": "Math",
+  "name": "SymPy",
+  "url": "https://www.sympy.org/",
+  "type": "library",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "02_Execution_Math"
+  ]
+ },
+ {
+  "category": "Math",
+  "name": "Wolfram",
+  "url": "https://products.wolframalpha.com/api/",
+  "type": "api",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "02_Execution_Math"
+  ]
+ },
+ {
+  "category": "Research",
+  "name": "CERN",
+  "url": "https://opendata.cern.ch/",
+  "type": "documents",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "03_Web_Research",
+   "04_Knowledge"
+  ]
+ },
+ {
+  "category": "Research",
+  "name": "CORE",
+  "url": "https://core.ac.uk/",
+  "type": "api",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "03_Web_Research",
+   "04_Knowledge"
+  ]
+ },
+ {
+  "category": "Research",
+  "name": "Crossref",
+  "url": "https://www.crossref.org/documentation/retrieve-metadata/rest-api/",
+  "type": "api",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "03_Web_Research",
+   "04_Knowledge"
+  ]
+ },
+ {
+  "category": "Research",
+  "name": "NASA",
+  "url": "https://data.nasa.gov/",
+  "type": "api",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "03_Web_Research",
+   "04_Knowledge"
+  ]
+ },
+ {
+  "category": "Research",
+  "name": "OpenAlex",
+  "url": "https://help.openalex.org/access/snapshot/",
+  "type": "api",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "03_Web_Research",
+   "04_Knowledge"
+  ]
+ },
+ {
+  "category": "Research",
+  "name": "PubMed",
+  "url": "https://pubmed.ncbi.nlm.nih.gov/",
+  "type": "api",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "03_Web_Research",
+   "04_Knowledge"
+  ]
+ },
+ {
+  "category": "Research",
+  "name": "Semantic Scholar",
+  "url": "https://www.semanticscholar.org/product/api",
+  "type": "api",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "03_Web_Research",
+   "04_Knowledge"
+  ]
+ },
+ {
+  "category": "Research",
+  "name": "arXiv",
+  "url": "https://arxiv.org/help/api",
+  "type": "api",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "03_Web_Research",
+   "04_Knowledge"
+  ]
+ },
+ {
+  "category": "Visuals",
+  "name": "D3",
+  "url": "https://d3js.org/",
+  "type": "library",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "05_Artifacts"
+  ]
+ },
+ {
+  "category": "Visuals",
+  "name": "ECharts",
+  "url": "https://echarts.apache.org/",
+  "type": "library",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "05_Artifacts"
+  ]
+ },
+ {
+  "category": "Visuals",
+  "name": "Matplotlib",
+  "url": "https://matplotlib.org/",
+  "type": "library",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "05_Artifacts"
+  ]
+ },
+ {
+  "category": "Visuals",
+  "name": "Mermaid",
+  "url": "https://mermaid.js.org/",
+  "type": "library",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "05_Artifacts"
+  ]
+ },
+ {
+  "category": "Visuals",
+  "name": "Plotly",
+  "url": "https://plotly.com/",
+  "type": "library",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "05_Artifacts"
+  ]
+ },
+ {
+  "category": "Visuals",
+  "name": "Vega-Lite",
+  "url": "https://vega.github.io/vega-lite/",
+  "type": "library",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "05_Artifacts"
+  ]
+ },
+ {
+  "category": "Web",
+  "name": "Brave Search",
+  "url": "https://brave.com/search/api/",
+  "type": "api",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "03_Web_Research"
+  ]
+ },
+ {
+  "category": "Web",
+  "name": "Exa",
+  "url": "https://exa.ai/",
+  "type": "api",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "03_Web_Research"
+  ]
+ },
+ {
+  "category": "Web",
+  "name": "Firecrawl",
+  "url": "https://firecrawl.dev/",
+  "type": "api",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "03_Web_Research"
+  ]
+ },
+ {
+  "category": "Web",
+  "name": "GDELT",
+  "url": "https://www.gdeltproject.org/",
+  "type": "api",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "03_Web_Research"
+  ]
+ },
+ {
+  "category": "Web",
+  "name": "Playwright",
+  "url": "https://playwright.dev/",
+  "type": "library",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "03_Web_Research"
+  ]
+ },
+ {
+  "category": "Web",
+  "name": "RSS",
+  "url": "https://www.rssboard.org/rss-specification",
+  "type": "protocol",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "03_Web_Research"
+  ]
+ },
+ {
+  "category": "Web",
+  "name": "Tavily",
+  "url": "https://tavily.com/",
+  "type": "api",
+  "status": "candidate; verify terms, access and cost before use",
+  "enabled": false,
+  "phases": [
+   "03_Web_Research"
+  ]
+ }
+]
