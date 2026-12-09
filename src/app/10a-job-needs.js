@@ -746,9 +746,16 @@ function _cwNames(v, n){
   const pick = parts.slice(0, n || 2);
   return pick.length < 2 ? pick.join('') : pick.slice(0, -1).join(', ') + ' and ' + pick[pick.length - 1];
 }
+/* A fact's short name for a title: what is in its brackets when that is a
+   name ("the Internal Revenue Service (IRS)" -> "IRS"), otherwise what comes
+   before them. Brackets that start in lower case are a note, not a name -
+   "(formerly AFIP)", "(impots.gouv.fr)", "(through myGov)", "(the individual
+   income tax app)" - and they were landing in titles as "Tax deadlines and
+   forms (through myGov)" (Dec 9, the owner's own example). */
 function _cwShort(v){
-  const m = /\(([^)]+)\)/.exec(String(v || ''));
-  return m ? m[1] : String(v || '').replace(/^the\s+/i, '');
+  const s = String(v || ''), m = /\(([^)]+)\)/.exec(s);
+  if(m && !/^\p{Ll}/u.test(m[1].trim())) return m[1];
+  return s.replace(/\s*\([^)]*\)/g, '').trim().replace(/^the\s+/i, '');
 }
 /* A fact's first name with any bracket dropped: "the State Department
    (passports) and your state DMV" -> "the State Department". */
@@ -1241,6 +1248,29 @@ function _cwBaseJob(id){ try{ return (_cwDefaultJobs() || []).find(j => j.id ===
    A section with no real local answer is left out rather than filled with a
    generic one, and the list tops up from the next section down. */
 const CW_SECTION_ORDER = ['mail','bank','calendar','school','work','groceries','shopping','government','travel','home','phone','news'];
+/* What each of a country's hand-written jobs is about, by its icon - they all
+   arrive as "Home & life", which would let five pass as five different things. */
+const CW_PACK_SEC = { '\uD83E\uDDFE':'Tax', '\uD83D\uDE97':'Car', '\uD83C\uDFE0':'Home', '\u26A1':'Bills', '\uD83D\uDCA1':'Bills',
+    '\uD83C\uDFE5':'Health', '\uD83C\uDF93':'School', '\uD83C\uDF92':'School', '\uD83E\uDEAA':'Documents', '\uD83D\uDCB3':'Money',
+    '\uD83C\uDFE6':'Money', '\uD83D\uDCB0':'Money', '\uD83D\uDCF1':'Phone', '\uD83D\uDD0C':'Bills', '\uD83D\uDCC5':'Calendar' };
+/* NO TEMPLATE WHERE THE COUNTRY'S OWN JOB SAYS IT BETTER (owner, Dec 9: no
+   filler in the top ten, filler at the bottom). A templated job ("Car
+   inspection, tax and insurance") whose topic one of the country's own
+   hand-written jobs covers ("Rego, CTP and licence renewal") is the filler:
+   the top ten gives the own job its place, and the full list puts the
+   template last. */
+const CW_SAME_TOPIC = { car:'Car', tax:'Tax', gov:'Tax', health:'Health', id:'Documents', telco:'Phone', banks:'Money', exams:'School' };
+/* A hand-written job whose icon says less than it covers. Named one by one:
+   the government icon also marks Germany's Krankenkasse post and Finland's
+   Kela decisions, which are not tax, so the icon alone cannot say it. */
+const CW_OWN_TOPIC = { au_mygov:'Tax' };
+function _cwOwnTopic(o){ const id = String((o && o.id) || '').replace(/^ev_[a-z]{2}_/, ''); return CW_OWN_TOPIC[id] || CW_PACK_SEC[o && o.icon] || ''; }
+function _cwOwnCovers(j, cc){
+  const m = /^cc_([a-z]{2})_([a-z]+)$/.exec(String((j && j.id) || '')), topic = m && CW_SAME_TOPIC[m[2]];
+  if(!topic || m[1] !== String(cc || '').toLowerCase()) return null;
+  try{ return (_cwLocalJobs(cc) || []).find(o => _cwOwnTopic(o) === topic) || null; }catch(e){ return null; }
+}
+try{ window._cwOwnCovers = _cwOwnCovers; }catch(e){}
 function _cwTopTen(cc){
   const f = _cwFacts[cc], row = _cwCountryRow(cc);
   if(!f || !row || !Object.keys(f).length) return [];
@@ -1333,9 +1363,7 @@ function _cwTopTen(cc){
   /* A country's hand-written jobs all arrive as "Home & life", which would
      let five of them pass as five different things. Each is labelled by what
      it is about instead - the label on the row says so too. */
-  const PACK_SEC = { '\uD83E\uDDFE':'Tax', '\uD83D\uDE97':'Car', '\uD83C\uDFE0':'Home', '\u26A1':'Bills', '\uD83D\uDCA1':'Bills',
-    '\uD83C\uDFE5':'Health', '\uD83C\uDF93':'School', '\uD83C\uDF92':'School', '\uD83E\uDEAA':'Documents', '\uD83D\uDCB3':'Money',
-    '\uD83C\uDFE6':'Money', '\uD83D\uDCB0':'Money', '\uD83D\uDCF1':'Phone', '\uD83D\uDD0C':'Bills', '\uD83D\uDCC5':'Calendar' };
+  const PACK_SEC = CW_PACK_SEC;
   const five = [];
   const used = new Set(), secs = new Set();
   const secOf = j => { const v = String(j.section || j.cat || ''); return v === 'Learning' ? 'School' : v === 'Government' ? 'Tax' : v; };
@@ -1386,6 +1414,15 @@ function _cwTopTen(cc){
   for(const j of sectionRows){ if(five.length >= 5) break; if(!generic(j)) put(j); }
   for(const j of sectionRows){ if(five.length >= 5) break; put(j); }
   const rows = five.concat(sectionRows.filter(j => !used.has(j.id) && !secs.has(secOf(j)))).slice(0, 10);
+  /* Australia's ten held "Car inspection, tax and insurance" while its own
+     "Rego, CTP and licence renewal" sat outside it (_cwOwnCovers). Same part
+     of life, so the ten is no less varied - unless people here really do
+     start the template, which a count shows. */
+  rows.forEach((r, i) => {
+    if(counted(r)) return;
+    const o = _cwOwnCovers(r, cc), own = o && pool.find(p => p.id === o.id);
+    if(own && !rows.some(x => x.id === own.id)) rows[i] = own;
+  });
   /* ORDERED BY WHAT PEOPLE HERE SWITCH ON, once enough of them have. Until
      then the order is the research's, and the heading says which it is. A
      stable sort: rows nobody has started yet keep the research order among

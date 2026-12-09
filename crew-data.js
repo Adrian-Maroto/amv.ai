@@ -687,7 +687,9 @@ window.AMV_CREW_DATA = {
     ask:['Which documents, and when do they expire?', 'e.g. "passport June 2027, ID card March 2026"'],
     p:(f, C) => 'For the documents the user listed, work out how far ahead each must be renewed in ' + C + ' through ' + f.id + ': current fees, required photos and papers, how appointments are booked and current waiting times. Say which is urgent. Use only official sources and link them. Never book anything.' },
   { k:'car', id:'car', icon:'🚗', cat:'Home & life', every:'weekly',
-    t:f => 'Car inspection, tax and insurance: ' + _cwNames(_cwPlainAll(f.car), 2),
+    /* "your state DMV", "your state rego" describe, they do not name - and
+       read as filler after a colon. The description still says it. */
+    t:f => { const n = _cwNames(_cwPlainAll(f.car), 2); return /^your\b/i.test(n) ? 'Car inspection, tax and insurance' : 'Car inspection, tax and insurance: ' + n; },
     d:(f, C) => 'Keeps the dates for ' + f.car + ' in view, with what to do and where, before anything lapses.',
     ask:['Which car, and what dates do you know?', 'e.g. "2016 Seat Ibiza, inspection due in May, insurance renews 1 Sept"'],
     p:(f, C) => 'For the user’s car in ' + C + ', track what is due with ' + f.car + ': the next date for each, what it costs, how to book or pay, and the penalty for missing it. Flag anything in the next 30 days first. Official sources only, linked. Never pay or book on their behalf.' },

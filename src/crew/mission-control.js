@@ -1447,7 +1447,10 @@ function _cjList(noOnFirst){
   const home = safe(() => (_cwJobs() || []).concat(_cwUniversalJobs() || []));
   if(!_cjRankOnly) home.filter(j => j.on).forEach(push);
   safe(() => _cwTopTen(cc)).forEach(push);
-  safe(() => _cwMadeForJobs(cc)).forEach(push);
+  /* A template the country's own job covers goes last (_cwOwnCovers) - it is
+     still there for a search, never ahead of the job written for here. */
+  const covered = [];
+  safe(() => _cwMadeForJobs(cc)).forEach(j => { if(typeof _cwOwnCovers === 'function' && _cwOwnCovers(j, cc) && !j.on) covered.push(j); else push(j); });
   safe(() => _cwLocalJobs(cc)).forEach(push);
   /* The country's catalogue jobs people there have actually switched on, the
      most started first - counted by the server per country (meta.ranked),
@@ -1478,6 +1481,7 @@ function _cjList(noOnFirst){
   /* A job for a row that repeats another's site (_ccDups) stays defined but
      is not listed - unless it is on. */
   for(let k = 0; k < cat.length; k++){ const j = cat[k]; if(j && j.id && !seen.has(j.id) && (!j.dup || j.on)) out.push(j); }
+  covered.forEach(push);
   if(_cjRankOnly){ _cjRankCache = out; _cjRankKey = ckey; } else { _cjCache = out; _cjCacheKey = ckey; }
   return out;
 }

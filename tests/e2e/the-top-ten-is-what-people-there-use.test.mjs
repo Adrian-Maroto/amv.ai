@@ -172,6 +172,29 @@ section('In Germany: WEB.DE first, the Abitur, ELSTER, Deutsche Bahn');
   await ctx.close();
 }
 
+section('In Australia: no template where the country’s own job says it better (Dec 9)');
+{
+  /* The owner: "few filler jobs ... filler goes to the bottom, never the top
+     10". Australia's ten held "Car inspection, tax and insurance: your state
+     rego" while its own "Rego, CTP and licence renewal" sat outside it, and
+     "Tax deadlines and forms (through myGov)" sat two rows under the myGov job. */
+  const { ctx, page } = await open('AU', 'crew');
+  await page.waitForFunction(() => typeof _cwLocalJobs === 'function' && (_cwLocalJobs('AU') || []).length > 0, null, { timeout: 15000 }).catch(() => {});
+  const r = await page.evaluate(() => {
+    _cwSetCountry('AU'); _cjCache = null;
+    const top = _cwTopTen('AU').map(j => j.id), list = _cjList().map(j => j.id);
+    const titles = []; for (const cc of Object.keys(_cwFacts)) { try { _cwMadeForJobs(cc).forEach(j => titles.push(j.title)); } catch (e) {} }
+    const L = _cjList(), from = Math.min(list.indexOf('cc_au_car'), list.indexOf('cc_au_tax'));
+    const tail = L.slice(from).map(j => j.id + (_cwOwnCovers(j, 'AU') ? '' : ' (NOT COVERED)'));
+    return { top, n: list.length, car: list.indexOf('cc_au_car'), tax: list.indexOf('cc_au_tax'), own: list.indexOf('ev_au_au_vehicle'), tail,
+             countries: Object.keys(_cwFacts).length, bad: titles.filter(t => /: your\b|\((through|via|formerly|the)\b|\([a-z0-9.-]+\.[a-z]{2,}\)/.test(t)).slice(0, 6) };
+  });
+  ok(r.top.includes('ev_au_au_vehicle') && !r.top.includes('cc_au_car'), 'Australia’s own rego job is in the ten, the template is not', r.top);
+  ok(r.car > 0 && r.tax > 0 && r.own < 10 && r.tail.length <= 8 && r.tail.every(x => !/NOT COVERED/.test(x)), 'and the car and tax templates its own jobs cover are at the very bottom, under nothing but other covered ones', { n: r.n, tail: r.tail });
+  ok(r.bad.length === 0, 'no title anywhere pastes in a note - “your state DMV”, “(through myGov)”, “(impots.gouv.fr)”', r.bad);
+  await ctx.close();
+}
+
 section('Once enough people in a country have started jobs, their order wins');
 {
   /* Seeded the way the server writes it: counts by job id, under the country,
