@@ -62,17 +62,20 @@ section('Each kind is drawn');
     b.find(x => x.textContent === 'Show the numbers').click();
     const rows = [...pie.querySelectorAll('.cht-table tr')].map(r => r.textContent);
     const shown = !pie.querySelector('.cht-table').hidden;
-    const got = []; const real = URL.createObjectURL;
-    URL.createObjectURL = (blob) => { got.push(blob); return 'blob:x'; };
-    const realClick = HTMLAnchorElement.prototype.click; let name = '';
-    HTMLAnchorElement.prototype.click = function(){ name = this.download; };
-    b.find(x => x.textContent === 'Download SVG').click();
-    URL.createObjectURL = real; HTMLAnchorElement.prototype.click = realClick;
-    const text = got[0] ? await got[0].text() : '';
-    return { rows, shown, name, type: got[0] && got[0].type, svg: /^<svg[^>]+xmlns="http:\/\/www\.w3\.org\/2000\/svg"/.test(text), slices: (text.match(/<path/g) || []).length };
+    /* Saved the way a picture is saved (owner, Dec 9): an exact PNG of the
+       chart lies over it for the browser's own Save image - no buttons. */
+    let img = null;
+    for (let i = 0; i < 40 && (!(img = pie.querySelector('.pc-save-img')) || !img.src); i++) await new Promise(r => setTimeout(r, 100));
+    const dims = await new Promise(r => { if (!img || !img.src) return r([0, 0]); if (img.complete && img.naturalWidth) return r([img.naturalWidth, img.naturalHeight]); img.onload = () => r([img.naturalWidth, img.naturalHeight]); });
+    const svgEl = pie.querySelector('svg.cht-svg');
+    const rc = svgEl.getBoundingClientRect(); svgEl.scrollIntoView({ block: 'center' });
+    const r2 = svgEl.getBoundingClientRect(), top = document.elementFromPoint(r2.left + r2.width / 2, r2.top + r2.height / 2);
+    return { rows, shown, type: img && /^blob:/.test(img.src) ? 'blob' : '', dims, want: [2 * +svgEl.getAttribute('width'), 2 * +svgEl.getAttribute('height')], buttons: b.map(x => x.textContent), hidden: img && getComputedStyle(img).opacity === '0' && img.getAttribute('aria-hidden') === 'true', onTop: top === img };
   });
   ok(t.shown && t.rows.length === 4 && t.rows[1] === 'Rent1200', 'Show the numbers opens a table of every value', t.rows);
-  ok(t.name === 'Budget.svg' && t.type === 'image/svg+xml' && t.svg && t.slices === 3, 'Download SVG saves the chart itself, named after it', t);
+  ok(t.type === 'blob' && t.dims[0] === t.want[0] && t.dims[1] === t.want[1] && t.hidden, 'the chart can be saved as a picture: an exact PNG of it, twice the size, lies over it for the browser’s own Save image', t);
+  ok(t.onTop, 'and it is what a right-click or a long press lands on', t.onTop);
+  ok(!t.buttons.some(x => /Download (SVG|PNG)/.test(x)), 'and there are no picture-download buttons', t.buttons);
   await app.close();
 }
 

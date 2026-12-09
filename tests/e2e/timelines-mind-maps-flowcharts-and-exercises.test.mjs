@@ -31,7 +31,7 @@ section('Each is drawn');
     return {
       tl: [...tl.querySelectorAll('.tl-t')].map(e => e.textContent), tlDate: tl.querySelector('.tl-d').textContent,
       mmBoxes: mm.querySelectorAll('svg rect').length, mmB: !!mm.querySelector('svg b'), mmText: [...mm.querySelectorAll('svg text')].some(t => t.textContent === '<b>Outputs</b>'),
-      mmDl: [...mm.querySelectorAll('.pc-b')].map(b => b.textContent),
+      mmDl: [...mm.querySelectorAll('.pc-b')].map(b => b.textContent), mmDlImg: !!mm.querySelector('.pc-save .pc-save-img'),
       flDiamond: fl.querySelectorAll('svg path[d^="M"][d$="Z"]').length, flArrows: fl.querySelectorAll('svg path[marker-end]').length,
       flLabels: [...fl.querySelectorAll('svg text')].map(t => t.textContent).filter(t => t === 'Yes' || t === 'No'),
       gl: [...gl.querySelectorAll('dt')].map(e => e.textContent),
@@ -41,7 +41,7 @@ section('Each is drawn');
   ok(r.tl.join() === 'Sputnik 1,Apollo 11' && r.tlDate === '1957', 'a timeline, in order, with its dates', r);
   ok(r.mmBoxes === 6, 'a mind map with a box per idea (centre, 2 branches, 3 leaves)', r.mmBoxes);
   ok(!r.mmB && r.mmText, 'a label holding markup is drawn as text', r);
-  ok(r.mmDl.join() === 'Download SVG,Download PNG', 'and it can be downloaded', r.mmDl);
+  ok(!r.mmDl.some(x => /Download (SVG|PNG)/.test(x)) && r.mmDlImg, 'and it is saved as a picture is, with no download buttons', r.mmDl);
   ok(r.flDiamond === 1 && r.flArrows === 3 && r.flLabels.length === 2, 'a flowchart: the decision a diamond, an arrow per real link (the link to a missing step dropped), Yes and No on them', r);
   ok(r.gl.join() === 'APR,Budget', 'a glossary, A to Z', r.gl);
   ok(r.bad === 'kept' && /One/.test(r.badText) && /Two/.test(r.badText), 'a flowchart whose steps share an id stays as its lines', r);

@@ -32,7 +32,7 @@ section('Each is drawn');
     const txt = (n) => [...n.querySelectorAll('svg text')].map(t => t.textContent);
     return {
       gtBars: [...gt.querySelectorAll('svg rect title')].map(t => t.textContent), gtMonths: txt(gt).filter(t => /^(Jan|Feb|Mar)/.test(t)).length,
-      gtDl: [...gt.querySelectorAll('.pc-b')].map(b => b.textContent),
+      gtDl: [...gt.querySelectorAll('.pc-b')].map(b => b.textContent), gtDlImg: !!gt.querySelector('.pc-save .pc-save-img'),
       ocBoxes: oc.querySelectorAll('svg rect').length, ocLines: oc.querySelectorAll('svg path').length, ocText: txt(oc).includes('<i>Cy</i>'), ocI: !!oc.querySelector('svg i'),
       vnCircles: vn.querySelectorAll('svg circle').length, vnText: txt(vn),
       gaText: txt(ga), gaArcs: ga.querySelectorAll('svg path').length,
@@ -41,7 +41,7 @@ section('Each is drawn');
     };
   });
   ok(r.gtBars.length === 2 && r.gtBars[0] === 'Design: 2027-01-04 - 2027-01-22', 'a plan: a bar per task with its dates; a date that does not exist (Feb 31) is left out', r.gtBars);
-  ok(r.gtMonths === 3 && r.gtDl.join() === 'Download SVG,Download PNG', 'with the months along the top, and it can be downloaded', r);
+  ok(r.gtMonths === 3 && !r.gtDl.some(x => /Download (SVG|PNG)/.test(x)) && r.gtDlImg, 'with the months along the top, and it is saved as a picture is, with no download buttons', r);
   ok(r.ocBoxes === 4 && r.ocLines === 3, 'an org chart: a box per person and a line to each report', r);
   ok(r.ocText && !r.ocI, 'a name holding markup is drawn as text', r);
   ok(r.vnCircles === 2 && ['Cats', 'Dogs', 'Climb', 'Pets', 'Fetch'].every(t => r.vnText.includes(t)) && !r.vnText.includes('Dup'), 'a Venn diagram: two circles, each region\'s items in it, a repeated region dropped', r.vnText);

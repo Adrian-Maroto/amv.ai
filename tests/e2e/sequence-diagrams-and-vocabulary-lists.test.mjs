@@ -27,12 +27,12 @@ section('A sequence diagram');
     const t = [...sq.querySelectorAll('svg text')].map(x => x.textContent);
     return { actors: t.filter(x => ['App', 'Server', 'DB'].includes(x)), msgs: t.filter(x => /^\d+\. /.test(x)), b: !!sq.querySelector('svg b'),
       dashed: sq.querySelectorAll('svg path[marker-end][stroke-dasharray]').length, arrows: sq.querySelectorAll('svg path[marker-end]').length,
-      dl: [...sq.querySelectorAll('.pc-b')].map(b => b.textContent), bad: bad.dataset.done };
+      dl: [...sq.querySelectorAll('.pc-b')].map(b => b.textContent), dlImg: !!sq.querySelector('.pc-save .pc-save-img'), bad: bad.dataset.done };
   });
   ok(r.actors.join() === 'App,Server,DB', 'a box per actor', r.actors);
   ok(r.msgs.join('|') === '1. Sign in|2. Find user|3. User|4. Check password|5. <b>Token</b>' && !r.b, 'each message numbered in order, text as text; one to an actor that is not there is left out', r.msgs);
   ok(r.arrows === 5 && r.dashed === 2, 'an arrow per message, replies dashed', r);
-  ok(r.dl.join() === 'Download SVG,Download PNG', 'and it can be downloaded', r.dl);
+  ok(!r.dl.some(x => /Download (SVG|PNG)/.test(x)) && r.dlImg, 'and it is saved as a picture is, with no download buttons', r.dl);
   ok(r.bad === 'kept', 'one actor is not a sequence: kept as its lines', r.bad);
 }
 

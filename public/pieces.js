@@ -107,6 +107,9 @@
 .tl-t{font-weight:600;color:var(--tx)}
 .tl-x{font-size:var(--t-sm);color:var(--mu);margin-top:2px;line-height:1.5}
 .gl-q{width:100%;margin-bottom:var(--sp-3)}
+.pc-save{display:grid;max-width:100%}
+.pc-save>*{grid-area:1/1}
+.pc-save-img{width:100%;height:100%;opacity:0;-webkit-touch-callout:default;user-select:auto}
 .pc-ls-for{font-size:var(--t-sm);color:var(--mu);margin-bottom:var(--sp-3)}
 .pc-ls-f{padding:var(--sp-3) 0;border-top:1px solid var(--bd)}
 .pc-ls-h{display:flex;align-items:center;gap:var(--sp-2);margin-bottom:var(--sp-2)}
@@ -534,13 +537,13 @@
     if (spec.source) s += ' ' + tr('Source:') + ' ' + spec.source;
     return s;
   }
-  /* Under every chart: its numbers as a table, the rows as a CSV, and the
-     drawing as SVG or PNG. */
+  /* Under every chart: its numbers as a table and the rows as a CSV. The
+     drawing itself is saved as a picture is (saveable). */
   function chartTools(root, spec, svg){
     const row = el('div', 'pc-row cht-tools');
-    const tbtn = btn('pc-b', tr('Show the numbers')), csvB = btn('pc-b', tr('Download CSV')), svgB = btn('pc-b', tr('Download SVG')), pngB = btn('pc-b', tr('Download PNG'));
+    const tbtn = btn('pc-b', tr('Show the numbers')), csvB = btn('pc-b', tr('Download CSV'));
     tbtn.setAttribute('aria-expanded', 'false');
-    row.append(tbtn, csvB, svgB, pngB);
+    row.append(tbtn, csvB);
     const tbl = el('table', 'cht-table'); tbl.hidden = true;
     const vh = tr('Value') + (spec.unit ? ' (' + spec.unit + ')' : '');
     const cols = spec.type === 'scatter' ? [tr('Label'), spec.xLabel || 'x', spec.yLabel || 'y'] : [tr('Label'), vh];
@@ -551,31 +554,43 @@
     rows.forEach(r => { const tr_ = el('tr'); r.forEach(v => tr_.append(el('td', '', v == null ? tr('No data') : v))); tbl.append(tr_); });
     tbtn.onclick = () => { tbl.hidden = !tbl.hidden; tbtn.setAttribute('aria-expanded', String(!tbl.hidden)); tbtn.textContent = tbl.hidden ? tr('Show the numbers') : tr('Hide the numbers'); };
     const name = (String(spec.title || 'chart').replace(/[^\p{L}\p{N} _-]+/gu, '').trim().slice(0, 60) || 'chart');
-    const W = +svg.getAttribute('width') || 560, H = +svg.getAttribute('height') || 300;
-    const serial = () => { const c = svg.cloneNode(true); c.setAttribute('xmlns', NS); c.setAttribute('width', W * 2); c.setAttribute('height', H * 2); return new XMLSerializer().serializeToString(c); };
     const save = (blob, ext) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = name + '.' + ext; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
     /* A label that starts like a formula is quoted, so a spreadsheet shows it
        rather than running it; numbers are written as numbers. */
     const cell = (v) => typeof v === 'number' ? String(v) : v == null ? '' : '"' + String(/^[=+\-@\t\r]/.test(v) ? "'" + v : v).replace(/"/g, '""') + '"';
     csvB.onclick = () => save(new Blob(['﻿' + [cols, ...rows].map(r => r.map((v, i) => i === 0 || typeof v !== 'number' ? cell(v == null ? null : String(v)) : cell(v)).join(',')).join('\r\n')], { type: 'text/csv' }), 'csv');
-    svgB.onclick = () => save(new Blob([serial()], { type: 'image/svg+xml' }), 'svg');
-    pngB.onclick = () => {
-      const img = new Image();
-      img.onload = () => { const c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2; const x = c.getContext('2d'); x.fillStyle = C.bg; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height); c.toBlob(b => b && save(b, 'png'), 'image/png'); };
-      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(serial());
-    };
     root.append(row, tbl);
   }
-  /* A download pair for any drawing (mind map, flowchart). */
+  /* SAVED THE WAY A PICTURE IS SAVED (owner, Dec 9: no "Download PNG"
+     buttons; press and hold on a phone, right-click on a computer, as with
+     the leading assistants). A drawing stays SVG - crisp at any size, read by
+     a screen reader, its values read by keyboard - and an exact PNG of it,
+     drawn at twice the size, lies over it, invisible: the browser's own
+     Save image, Copy image and Save to Photos act on that. Pointing still
+     reaches the drawing underneath. */
+  function saveable(svg, W, H, onPoint){
+    const box = el('span', 'pc-save');
+    const img = el('img', 'pc-save-img');
+    img.alt = ''; img.setAttribute('aria-hidden', 'true');
+    box.append(svg, img);
+    const c = svg.cloneNode(true); c.setAttribute('xmlns', NS); c.setAttribute('width', W * 2); c.setAttribute('height', H * 2);
+    const pic = new Image();
+    pic.onload = () => {
+      const cv = document.createElement('canvas'); cv.width = W * 2; cv.height = H * 2;
+      const x = cv.getContext('2d'); x.fillStyle = C.bg; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(pic, 0, 0, cv.width, cv.height);
+      cv.toBlob(b => { if (!b) return; img.src = URL.createObjectURL(b); }, 'image/png');
+    };
+    pic.onerror = () => { console.warn('[AMV] a drawing could not be turned into a picture to save'); };
+    pic.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(c));
+    if (onPoint) {
+      const through = (e) => { const under = document.elementsFromPoint(e.clientX, e.clientY).find(n => n !== img && svg.contains(n)); if (under) onPoint({ target: under }); };
+      img.addEventListener('pointermove', through); img.addEventListener('click', through);
+    }
+    return box;
+  }
+  /* Every diagram (mind map, flowchart, ...) is made saveable where it stands. */
   function drawTools(root, svg, name, W, H){
-    const row = el('div', 'pc-row cht-tools');
-    const svgB = btn('pc-b', tr('Download SVG')), pngB = btn('pc-b', tr('Download PNG'));
-    const nm = (String(name || 'diagram').replace(/[^\p{L}\p{N} _-]+/gu, '').trim().slice(0, 60) || 'diagram');
-    const serial = () => { const c = svg.cloneNode(true); c.setAttribute('xmlns', NS); c.setAttribute('width', W * 2); c.setAttribute('height', H * 2); return new XMLSerializer().serializeToString(c); };
-    const save = (blob, ext) => { const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = nm + '.' + ext; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 2000); };
-    svgB.onclick = () => save(new Blob([serial()], { type: 'image/svg+xml' }), 'svg');
-    pngB.onclick = () => { const img = new Image(); img.onload = () => { const c = document.createElement('canvas'); c.width = W * 2; c.height = H * 2; const x = c.getContext('2d'); x.fillStyle = C.bg; x.fillRect(0, 0, c.width, c.height); x.drawImage(img, 0, 0, c.width, c.height); c.toBlob(b => b && save(b, 'png'), 'image/png'); }; img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(serial()); };
-    row.append(svgB, pngB); root.append(row);
+    const at = el('span'); svg.replaceWith(at); at.replaceWith(saveable(svg, W, H));
   }
   const head = (root, kind, spec, fallbackTitle) => { root.textContent = ''; root.className = 'gui-lazy pc ' + kind; root.setAttribute('role', 'group'); root.setAttribute('aria-label', spec.title || tr(fallbackTitle)); if (spec.title) root.append(el('div', 'pc-t pc-t-solo', spec.title)); };
   /* Wrap a label into lines of about n characters for an SVG box. */
@@ -1028,7 +1043,8 @@
       cur.svg.addEventListener('keydown', key);
       cur.svg.addEventListener('pointerover', pick);
       cur.svg.addEventListener('click', pick);
-      box.replaceChildren(cur.svg);
+      if (box.firstChild && box.firstChild.querySelector) { const old = box.firstChild.querySelector('.pc-save-img'); if (old && old.src) URL.revokeObjectURL(old.src); }
+      box.replaceChildren(saveable(cur.svg, W, +cur.svg.getAttribute('height') || 300, pick));
       if (sel >= 0) show(sel);
     };
     let lit = null;   // the mark outlined now, and the outline it had
