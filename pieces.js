@@ -144,6 +144,14 @@
 .cht-leg-b[aria-pressed="false"]{color:var(--dim);text-decoration:line-through}
 .cht-leg-b[aria-pressed="false"] .cht-leg-sw{opacity:.3}
 .cht-leg-sw{flex:none;display:block}
+.cht-leg-i{cursor:default}
+.cht-leg-i:hover{background:none}
+.cht-pars{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:var(--sp-2) var(--sp-4);margin-top:var(--sp-3)}
+.cht-par{display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px var(--sp-2);font-size:var(--t-sm);color:var(--mu)}
+.cht-par input{grid-column:1/-1;width:100%;min-height:32px;accent-color:var(--accent)}
+.cht-par-v{color:var(--tx);font-variant-numeric:tabular-nums}
+@media (pointer:coarse){.cht-par input{min-height:44px}}
+@media (max-width:560px){#cm .mr:not(.u) .mb>.cht>.cht-title{grid-column:1/-1;grid-row:1}#cm .mr:not(.u) .mb>.cht>.cht-read{grid-column:1/-1;grid-row:2;text-align:left;max-width:none;white-space:normal;margin:calc(-1 * var(--sp-2)) 0 var(--sp-3)}#cm .mr:not(.u) .mb>.cht>.cht-read:empty{display:none}}
 @media (pointer:coarse){.cht-leg-b{min-height:44px}}
 .ans-toc{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin:0 0 var(--sp-4);padding:var(--sp-3) var(--sp-4);border:1px solid var(--bd);border-radius:var(--r-md);background:var(--s1)}
 .ans-toc-h{font-size:var(--t-xs);color:var(--dim);text-transform:uppercase;letter-spacing:.06em;margin-bottom:var(--sp-1)}
@@ -433,6 +441,9 @@
     return [Math.floor(lo / st + 1e-9) * st, Math.ceil(hi / st - 1e-9) * st, st];
   };
   const ticks = (lo, hi, st) => { const out = []; for (let v = lo; v <= hi + st / 2 && out.length < 12; v += st) out.push(+v.toFixed(10)); return out; };
+  /* Room on the left for the widest value, so a y-axis title never sits on
+     four-digit numbers. */
+  const padL = (lo, hi, st, label, base) => label ? Math.max(base || 52, 30 + Math.max(...ticks(lo, hi, st).map(v => Array.from(fmt(v)).length)) * 7) : (base || 52);
   const short = (s, n) => { const a = Array.from(String(s)); return a.length > n ? a.slice(0, Math.max(1, n - 1)).join('') + '…' : a.join(''); };
   const withUnit = (v, u) => v == null ? tr('No data') : (u ? fmt(v) + ' ' + u : fmt(v));
   function chartSVG(spec, W){
@@ -495,7 +506,7 @@
       svg.append(sv('line', { x1: x0, y1: top - 6, x2: x0, y2: top + d.length * rowH, stroke: C.line, 'stroke-width': '1.5' }));
       return { svg, marks, shape: kind };
     }
-    const pL = 52, pR = 16, pT = 16, pB = 46, iw = W - pL - pR, ih = H - pT - pB;
+    const pL = padL(ymin, ymax, ystep, spec.yLabel || u), pR = 16, pT = 16, pB = 46, iw = W - pL - pR, ih = H - pT - pB;
     const Y = (v) => pT + ih * (1 - (v - ymin) / yr);
     for (const v of ticks(ymin, ymax, ystep)) {
       svg.append(sv('line', { x1: pL, y1: Y(v), x2: W - pR, y2: Y(v), stroke: 'rgba(139,146,154,.18)' }));
@@ -570,7 +581,7 @@
     }
     if (!isFinite(lo)) { lo = 0; hi = 1; }
     const [ymin, ymax, ystep] = nice(lo, hi), yr = (ymax - ymin) || 1;
-    const pL = 52, pR = 16, pT = 16, pB = 46, iw = W - pL - pR, ih = H - pT - pB;
+    const pL = padL(ymin, ymax, ystep, spec.yLabel || u), pR = 16, pT = 16, pB = 46, iw = W - pL - pR, ih = H - pT - pB;
     const Y = (v) => pT + ih * (1 - (v - ymin) / yr);
     for (const v of ticks(ymin, ymax, ystep)) {
       svg.append(sv('line', { x1: pL, y1: Y(v), x2: W - pR, y2: Y(v), stroke: 'rgba(139,146,154,.18)' }));
@@ -632,7 +643,7 @@
     svg.append(sv('title', {}, spec.title || tr('Histogram')));
     const marks = [];
     const mark = (node, label, text) => { node.append(sv('title', {}, label + ': ' + text)); node.setAttribute('data-i', marks.length); marks.push([node, label, text]); svg.append(node); return node; };
-    const top = Math.max(1, ...B.map(b => b.n)), [, ymax, ystep] = nice(0, top), pL = 52, pR = 16, pT = 16, pB = 46, iw = W - pL - pR, ih = H - pT - pB;
+    const top = Math.max(1, ...B.map(b => b.n)), [, ymax, ystep] = nice(0, top), pL = padL(0, ymax, ystep, true), pR = 16, pT = 16, pB = 46, iw = W - pL - pR, ih = H - pT - pB;
     const Y = (v) => pT + ih * (1 - v / ymax), x0 = B[0].a, x1 = B[B.length - 1].b, X = (v) => pL + iw * ((v - x0) / ((x1 - x0) || 1));
     for (const v of ticks(0, ymax, ystep)) {
       svg.append(sv('line', { x1: pL, y1: Y(v), x2: W - pR, y2: Y(v), stroke: 'rgba(139,146,154,.18)' }));
@@ -661,7 +672,7 @@
     const marks = [];
     const mark = (node, label, text) => { node.append(sv('title', {}, label + ': ' + text)); node.setAttribute('data-i', marks.length); marks.push([node, label, text]); svg.append(node); return node; };
     const lo = Math.min(0, ...St.map(x => Math.min(x.from, x.to))), hi = Math.max(0, ...St.map(x => Math.max(x.from, x.to)));
-    const [ymin, ymax, ystep] = nice(lo, hi), yr = (ymax - ymin) || 1, pL = 56, pR = 16, pT = 22, pB = 46 + (tilt ? Math.round(longest * 4.6) : 0), iw = W - pL - pR, ih = H - pT - pB;
+    const [ymin, ymax, ystep] = nice(lo, hi), yr = (ymax - ymin) || 1, pL = padL(ymin, ymax, ystep, spec.yLabel || u, 56), pR = 16, pT = 22, pB = 46 + (tilt ? Math.round(longest * 4.6) : 0), iw = W - pL - pR, ih = H - pT - pB;
     const Y = (v) => pT + ih * (1 - (v - ymin) / yr), slot = iw / n, cx = (i) => pL + slot * (i + 0.5), bw = Math.max(4, Math.min(56, slot * 0.66));
     for (const v of ticks(ymin, ymax, ystep)) {
       svg.append(sv('line', { x1: pL, y1: Y(v), x2: W - pR, y2: Y(v), stroke: 'rgba(139,146,154,.18)' }));
@@ -683,10 +694,162 @@
     if (ymin < 0) svg.append(sv('line', { x1: pL, y1: Y(0), x2: W - pR, y2: Y(0), stroke: C.line, 'stroke-width': '1.5' }));
     return { svg, marks, shape: 'waterfall' };
   }
+  /* A FORMULA, READ WITHOUT eval (finding 15). Numbers, x, the chart's own
+     parameters, + - * / ^, brackets and a fixed set of functions - nothing
+     else is accepted, so a formula can only ever compute a number. "2x" is
+     2 * x; "-x^2" is -(x^2). Returns a function of an object holding x and
+     the parameters, or null when the formula cannot be read. */
+  const FN1 = { sin: Math.sin, cos: Math.cos, tan: Math.tan, asin: Math.asin, acos: Math.acos, atan: Math.atan, sqrt: Math.sqrt, abs: Math.abs, ln: Math.log, log: Math.log10, exp: Math.exp, floor: Math.floor, ceil: Math.ceil, round: Math.round };
+  const FN2 = { min: Math.min, max: Math.max };
+  const CONSTS = { pi: Math.PI, e: Math.E };
+  const RESERVED = (n) => n === 'x' || n in FN1 || n in FN2 || n in CONSTS;
+  function formula(src, names){
+    const s = String(src || '').replace(/[−–]/g, '-').replace(/[×·]/g, '*').replace(/÷/g, '/');
+    if (!s.trim() || s.length > 200) return null;
+    const toks = []; let i = 0;
+    while (i < s.length) {
+      const ch = s[i];
+      if (/\s/.test(ch)) { i++; continue; }
+      const num = /^(?:\d+\.?\d*|\.\d+)(?:[eE][+-]?\d+)?/.exec(s.slice(i));
+      if (num) { toks.push({ t: 'n', v: +num[0] }); i += num[0].length; continue; }
+      const w = /^[A-Za-z_]\w*/.exec(s.slice(i));
+      if (w) { toks.push({ t: 'w', v: w[0] }); i += w[0].length; continue; }
+      if ('+-*/^(),'.includes(ch)) { toks.push({ t: ch }); i++; continue; }
+      return null;
+    }
+    let p = 0, depth = 0;
+    const eat = (t) => (toks[p] && toks[p].t === t) ? toks[p++] : null;
+    const fail = () => { throw new Error('formula'); };
+    function primary(){
+      const k = toks[p++]; if (!k) fail();
+      if (k.t === 'n') { const v = k.v; return () => v; }
+      if (k.t === '(') { const a = sum(); if (!eat(')')) fail(); return a; }
+      if (k.t !== 'w') fail();
+      const n = k.v;
+      if (n in FN1 || n in FN2) {
+        if (!eat('(')) fail();
+        const a = sum(); let b = null;
+        if (n in FN2) { if (!eat(',')) fail(); b = sum(); }
+        if (!eat(')')) fail();
+        const f = FN1[n] || FN2[n];
+        return b ? (v) => f(a(v), b(v)) : (v) => f(a(v));
+      }
+      if (names.has(n)) return (v) => v[n];
+      if (n in CONSTS) { const c = CONSTS[n]; return () => c; }
+      fail();
+    }
+    function power(){ const a = primary(); if (eat('^')) { const b = unary(); return (v) => Math.pow(a(v), b(v)); } return a; }
+    function unary(){
+      if (++depth > 80) fail();
+      let r;
+      if (eat('-')) { const a = unary(); r = (v) => -a(v); } else if (eat('+')) r = unary(); else r = power();
+      depth--; return r;
+    }
+    function term(){
+      let a = unary();
+      for (;;) {
+        if (eat('*')) { const l = a, r = unary(); a = (v) => l(v) * r(v); }
+        else if (eat('/')) { const l = a, r = unary(); a = (v) => l(v) / r(v); }
+        else if (toks[p] && (toks[p].t === 'w' || toks[p].t === '(')) { const l = a, r = unary(); a = (v) => l(v) * r(v); }
+        else return a;
+      }
+    }
+    function sum(){
+      let a = term();
+      for (;;) {
+        if (eat('+')) { const l = a, r = term(); a = (v) => l(v) + r(v); }
+        else if (eat('-')) { const l = a, r = term(); a = (v) => l(v) - r(v); }
+        else return a;
+      }
+    }
+    try { const f = sum(); return p === toks.length ? f : null; } catch (e) { return null; }
+  }
+  try { window._pcFormula = (src, names) => formula(src, new Set(names || ['x'])); } catch (e) {}
+
+  /* Where the first two curves cross, found by a sign change in their
+     difference and halving (60 steps) - worked out, not taken from the
+     engine. Up to three crossings. */
+  function crossings(f, g, P, x0, x1){
+    const at = (x) => { const v = Object.assign(Object.create(null), P, { x }); return f(v) - g(v); };
+    const out = [], N = 400;
+    let xa = x0, da = at(xa);
+    for (let k = 1; k <= N && out.length < 3; k++) {
+      const xb = x0 + (x1 - x0) * k / N, db = at(xb);
+      if (isFinite(da) && isFinite(db)) {
+        if (da === 0) { if (!out.length || Math.abs(out[out.length - 1] - xa) > 1e-9) out.push(xa); }
+        else if (da * db < 0) {
+          let lo = xa, hi = xb, dl = da;
+          for (let it = 0; it < 60; it++) { const m = (lo + hi) / 2, dm = at(m); if (!isFinite(dm)) break; if (dl * dm <= 0) hi = m; else { lo = m; dl = dm; } }
+          /* A jump across an asymptote is not a crossing. */
+          const xm = (lo + hi) / 2; if (Math.abs(at(xm)) < 1e-6 * (1 + Math.abs(f(Object.assign(Object.create(null), P, { x: xm }))))) out.push(xm);
+        }
+      }
+      xa = xb; da = db;
+    }
+    if (isFinite(da) && da === 0 && (!out.length || Math.abs(out[out.length - 1] - xa) > 1e-9) && out.length < 3) out.push(xa);
+    return out;
+  }
+  const round4 = (v) => +(+v).toPrecision(6);
+  function fnSVG(spec, W, P){
+    const H = W < 480 ? 280 : 340, [x0, x1] = spec.x, F = spec.fns;
+    const svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, class: 'cht-svg', role: 'img' });
+    svg.append(sv('title', {}, spec.title || tr('Graph')));
+    const marks = [];
+    const mark = (node, label, text) => { node.append(sv('title', {}, label + ': ' + text)); node.setAttribute('data-i', marks.length); marks.push([node, label, text]); svg.append(node); return node; };
+    const N = Math.max(120, Math.min(600, Math.round(W - 68)));
+    const pts = F.map(f => { const out = []; for (let k = 0; k <= N; k++) { const x = x0 + (x1 - x0) * k / N, y = f.fn(Object.assign(Object.create(null), P, { x })); out.push([x, isFinite(y) ? y : null]); } return out; });
+    let ylo, yhi;
+    if (spec.y) [ylo, yhi] = spec.y;
+    else {
+      /* Without a stated range, the middle 96% of the values set it, so one
+         asymptote does not flatten the rest of the curve. */
+      const all = [].concat(...pts.map(r => r.map(q => q[1]).filter(v => v != null))).sort((a, b) => a - b);
+      if (!all.length) { ylo = -1; yhi = 1; } else { ylo = all[Math.floor(all.length * 0.02)]; yhi = all[Math.ceil(all.length * 0.98) - 1]; }
+      if (spec.zero !== false) { ylo = Math.min(ylo, 0); yhi = Math.max(yhi, 0); }
+    }
+    const [ymin, ymax, ystep] = nice(ylo, yhi), yr = (ymax - ymin) || 1, [xmin, xmax, xstep] = nice(x0, x1);
+    const pL = padL(ymin, ymax, ystep, spec.yLabel), pR = 16, pT = 16, pB = 46, iw = W - pL - pR, ih = H - pT - pB;
+    const X = (v) => pL + iw * ((v - x0) / ((x1 - x0) || 1)), Y = (v) => pT + ih * (1 - (v - ymin) / yr);
+    for (const v of ticks(ymin, ymax, ystep)) {
+      svg.append(sv('line', { x1: pL, y1: Y(v), x2: W - pR, y2: Y(v), stroke: v === 0 ? C.line : 'rgba(139,146,154,.18)', 'stroke-width': v === 0 ? '1.5' : '1' }));
+      svg.append(sv('text', Object.assign({ x: pL - 8, y: Y(v) + 4, 'text-anchor': 'end' }, AX), fmt(v)));
+    }
+    for (const v of ticks(xmin, xmax, xstep)) {
+      if (v < x0 - 1e-9 || v > x1 + 1e-9) continue;
+      svg.append(sv('line', { x1: X(v), y1: pT, x2: X(v), y2: pT + ih, stroke: v === 0 ? C.line : 'rgba(139,146,154,.12)', 'stroke-width': v === 0 ? '1.5' : '1' }));
+      svg.append(sv('text', Object.assign({ x: X(v), y: H - pB + 18, 'text-anchor': 'middle' }, AX), fmt(v)));
+    }
+    if (spec.xLabel) svg.append(sv('text', Object.assign({ x: pL + iw / 2, y: H - 8, 'text-anchor': 'middle' }, AX), spec.xLabel));
+    if (spec.yLabel) svg.append(sv('text', Object.assign({ x: 12, y: pT + ih / 2, 'text-anchor': 'middle', transform: `rotate(-90 12 ${pT + ih / 2})` }, AX), spec.yLabel));
+    const clip = 'fc' + Math.random().toString(36).slice(2, 9), defs = sv('defs', {}), cp = sv('clipPath', { id: clip });
+    cp.append(sv('rect', { x: pL, y: pT, width: iw, height: ih })); defs.append(cp); svg.append(defs);
+    const g = sv('g', { 'clip-path': 'url(#' + clip + ')' }); svg.append(g);
+    const far = yr * 4;
+    pts.forEach((r, k) => {
+      let d = '', pen = false;
+      for (const [x, y] of r) {
+        if (y == null || y < ymin - far || y > ymax + far) { pen = false; continue; }
+        d += (pen ? 'L' : 'M') + X(x).toFixed(2) + ' ' + Y(y).toFixed(2); pen = true;
+      }
+      if (d) g.append(sv('path', { d, fill: 'none', stroke: PAL[k % PAL.length], 'stroke-width': '2.5', 'stroke-dasharray': DASH[k % DASH.length], 'stroke-linejoin': 'round' }));
+    });
+    const cross = spec.intersect && F.length >= 2 ? crossings(F[0].fn, F[1].fn, P, x0, x1) : [];
+    const pts2 = cross.map(x => [x, F[0].fn(Object.assign(Object.create(null), P, { x }))]).filter(q => isFinite(q[1]) && q[1] >= ymin && q[1] <= ymax);
+    pts2.forEach(([x, y]) => {
+      svg.append(sv('line', { x1: X(x), y1: Y(y), x2: X(x), y2: pT + ih, stroke: C.mu, 'stroke-dasharray': '3 3' }));
+      svg.append(sv('line', { x1: pL, y1: Y(y), x2: X(x), y2: Y(y), stroke: C.mu, 'stroke-dasharray': '3 3' }));
+      mark(sv('circle', { cx: X(x), cy: Y(y), r: 5, fill: C.tx, stroke: C.bg, 'stroke-width': '2' }), spec.intersectLabel || tr('Crossing'), (spec.xLabel || 'x') + ' ' + fmt(round4(x)) + ', ' + (spec.yLabel || 'y') + ' ' + fmt(round4(y)));
+    });
+    return { svg, marks, shape: 'function', cross: pts2 };
+  }
   /* The rows behind a chart: what the table shows and the CSV holds. */
   function chartRows(spec){
     const un = spec.unit ? ' (' + spec.unit + ')' : '';
     if (spec.series) return [[tr('Label')].concat(spec.series.map(x => x.name + un)), spec.labels.map((l, i) => [l].concat(spec.series.map(x => x.values[i])))];
+    if (spec.fns) {
+      const P = Object.create(null); spec.params.forEach(q => { P[q.id] = q.value; });
+      return [[spec.xLabel || 'x'].concat(spec.fns.map(f => f.label)), Array.from({ length: 11 }, (_, k) => { const x = round4(spec.x[0] + (spec.x[1] - spec.x[0]) * k / 10); return [x].concat(spec.fns.map(f => { const y = f.fn(Object.assign(Object.create(null), P, { x })); return isFinite(y) ? round4(y) : null; })); })];
+    }
     if (spec.bins) return [[tr('From') + un, tr('To') + un, tr('Count')], spec.bins.map(b => [b.a, b.b, b.n])];
     if (spec.steps) return [[tr('Label'), tr('Change') + un, tr('Running total') + un], spec.steps.map(x => [x.label, x.total ? '' : +(x.to - x.from).toFixed(10), +x.to.toFixed(10)])];
     if (spec.type === 'scatter') return [[tr('Label'), spec.xLabel || 'x', spec.yLabel || 'y'], spec.data.map(x => [x.label, x.x, x.y])];
@@ -695,6 +858,12 @@
   /* What a screen reader hears first: the kind, how many values, the range,
      what is missing, and where it came from. */
   function chartDesc(spec, shape){
+    if (spec.fns) {
+      let s = tr('Graph') + '. ' + spec.fns.map(f => f.label + (f.label.indexOf(f.expr) < 0 ? ': y = ' + f.expr : '')).join('; ') + '. ' + fill('x from {0} to {1}.', fmt(spec.x[0]), fmt(spec.x[1]));
+      if (spec.params.length) s += ' ' + spec.params.map(q => q.label + ' ' + fmt(q.value) + (q.unit ? ' ' + q.unit : '')).join(', ') + '.';
+      if (spec.source) s += ' ' + tr('Source:') + ' ' + spec.source;
+      return s;
+    }
     if (spec.bins) {
       let s = tr('Histogram') + '. ' + fill('{0} values in {1} bins of width {2}, from {3} to {4}.', spec.count, spec.bins.length, fmt(spec.width), withUnit(spec.min, spec.unit), withUnit(spec.max, spec.unit));
       if (spec.dropped) s += ' ' + fill('{0} were not numbers and are left out.', spec.dropped);
@@ -1218,6 +1387,39 @@
        and on, and the scale follows what is left. The last one showing stays. */
     const off = new Set();
     let leg = null;
+    /* A graph's parameters: one slider each. Moving one redraws the curves
+       and says where they now cross. */
+    const P = Object.create(null);
+    let pars = null;
+    if (spec.fns) {
+      spec.params.forEach(q => { P[q.id] = q.value; });
+      const sayCross = () => { const c = cur && cur.cross; read.textContent = c && c.length ? (spec.intersectLabel || tr('Crossing')) + ': ' + c.map(([x, y]) => (spec.xLabel || 'x') + ' ' + fmt(round4(x)) + ', ' + (spec.yLabel || 'y') + ' ' + fmt(round4(y))).join('; ') : (spec.intersect ? tr('The curves do not cross in this range.') : ''); };
+      if (spec.params.length) {
+        pars = el('div', 'cht-pars');
+        let raf = 0;
+        spec.params.forEach(q => {
+          const row = el('label', 'cht-par'), name = el('span', 'cht-par-n', q.label), out = el('output', 'cht-par-v', fmt(q.value) + (q.unit ? ' ' + q.unit : ''));
+          const r = document.createElement('input'); r.type = 'range'; r.min = String(q.min); r.max = String(q.max); r.step = String(q.step); r.value = String(q.value);
+          r.setAttribute('aria-valuetext', fmt(q.value) + (q.unit ? ' ' + q.unit : ''));
+          r.addEventListener('input', () => {
+            P[q.id] = +r.value; out.textContent = fmt(+r.value) + (q.unit ? ' ' + q.unit : ''); r.setAttribute('aria-valuetext', out.textContent);
+            if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); });
+          });
+          r.addEventListener('change', () => { if (raf) { cancelAnimationFrame(raf); raf = 0; } draw(); sayCross(); });
+          row.append(name, out, r); pars.append(row);
+        });
+      }
+      if (spec.fns.length > 1) {
+        leg = el('div', 'cht-leg');
+        spec.fns.forEach((f, k) => {
+          const it = el('span', 'cht-leg-b cht-leg-i');
+          const sw = sv('svg', { width: 18, height: 10, viewBox: '0 0 18 10', 'aria-hidden': 'true', class: 'cht-leg-sw' });
+          sw.append(sv('line', { x1: 0, y1: 5, x2: 18, y2: 5, stroke: PAL[k % PAL.length], 'stroke-width': '2.5', 'stroke-dasharray': DASH[k % DASH.length] }));
+          it.append(sw, el('span', '', f.label)); leg.append(it);
+        });
+      }
+      setTimeout(sayCross, 0);
+    }
     if (spec.series) {
       leg = el('div', 'cht-leg');
       leg.setAttribute('role', 'group'); leg.setAttribute('aria-label', tr('Series'));
@@ -1239,7 +1441,7 @@
     }
     const draw = () => {
       W = Math.round(Math.max(260, Math.min(760, box.clientWidth || 560)));
-      cur = spec.series ? multiSVG(spec, W, off) : spec.bins ? binSVG(spec, W) : spec.steps ? fallSVG(spec, W) : chartSVG(spec, W); lit = null;
+      cur = spec.series ? multiSVG(spec, W, off) : spec.fns ? fnSVG(spec, W, P) : spec.bins ? binSVG(spec, W) : spec.steps ? fallSVG(spec, W) : chartSVG(spec, W); lit = null;
       const desc = sv('desc', {}, chartDesc(spec, cur.shape));
       desc.id = 'chd' + keyOf(JSON.stringify(spec) + W);
       cur.svg.insertBefore(desc, cur.svg.firstChild.nextSibling);
@@ -1275,6 +1477,7 @@
     const pick = (e) => { const m = e.target.closest && e.target.closest('[data-i]'); if (m) show(+m.getAttribute('data-i')); };
     root.append(box, read);
     if (leg) root.insertBefore(leg, box);
+    if (pars) root.append(pars);
     if (spec.series && spec.dropped) root.append(el('div', 'cht-src', fill('{0} series had no numbers and are not shown.', spec.dropped)));
     else if (spec.dropped) root.append(el('div', 'cht-src', fill('{0} points could not be read as a number and are not shown.', spec.dropped)));
     if (spec.missing) root.append(el('div', 'cht-src', fill('Missing values: {0}, marked “No data”.', spec.missing)));
@@ -1438,6 +1641,31 @@
         if (!n || !kept.length) return ser.length ? Object.assign(base, { empty: true, rows: labels.map((l, i) => [l, ser.map(x => x.name + ': ' + (x.values[i] == null ? '' : x.values[i])).join(', ')]) }) : null;
         const missing = kept.reduce((a, x) => a + x.values.filter(v => v === null).length, 0);
         return Object.assign(base, { labels, series: kept, stacked: !!s.stacked && type !== 'line', missing, dropped: ser.length - kept.length });
+      }
+      /* A graph of formulas: up to 6 curves of x, up to 6 parameters each with
+         a slider, an x range, and where the first two cross if asked. Every
+         formula must read with the reader above, or nothing is drawn. */
+      if (type === 'function' || type === 'graph' || type === 'functions') {
+        const params = (Array.isArray(s.params) ? s.params : []).slice(0, 6).map(q => {
+          if (!q || typeof q !== 'object') return null;
+          const id = String(q.id || '');
+          const mn = num(q.min), mx = num(q.max);
+          if (!/^[A-Za-z][A-Za-z0-9_]{0,15}$/.test(id) || RESERVED(id) || mn === null || mx === null || !(mx > mn)) return null;
+          const st = num(q.step) > 0 ? num(q.step) : +((mx - mn) / 100).toPrecision(2);
+          const v0 = num(q.value) === null ? mn : Math.min(mx, Math.max(mn, num(q.value)));
+          return { id, label: _PC_STR(q.label, 40) || id, min: mn, max: mx, step: st, value: v0, unit: _PC_STR(q.unit, 12) };
+        }).filter(Boolean);
+        const ids = new Set(['x'].concat(params.map(q => q.id)));
+        if (ids.size !== params.length + 1) return null;
+        const list = Array.isArray(s.fns) ? s.fns : Array.isArray(s.functions) ? s.functions : (s.expr || s.fn) ? [{ label: s.label, expr: s.expr || s.fn }] : [];
+        const fns = list.slice(0, 6).map((f, k) => {
+          const src = typeof f === 'string' ? f : f && (f.expr || f.fn || f.y);
+          const fn = formula(src, ids);
+          return fn ? { label: _PC_STR(f && f.label, 40) || 'y = ' + _PC_STR(src, 60), expr: _PC_STR(src, 200), fn } : null;
+        });
+        if (!fns.length || fns.some(f => !f)) return list.length ? Object.assign(base, { unsupported: true, rows: list.slice(0, 6).map((f, k) => [_PC_STR(f && f.label, 40) || String(k + 1), _PC_STR(typeof f === 'string' ? f : f && (f.expr || f.fn), 200)]) }) : null;
+        const rng = (r, d) => Array.isArray(r) && num(r[0]) !== null && num(r[1]) !== null && num(r[1]) > num(r[0]) ? [num(r[0]), num(r[1])] : d;
+        return Object.assign(base, { type: 'function', fns, params, x: rng(s.x || s.domain, [-10, 10]), y: rng(s.y || s.range, null), intersect: s.intersect !== false && fns.length >= 2, intersectLabel: _PC_STR(s.intersectLabel, 40) });
       }
       /* A histogram: the raw values, binned here. "bins" (2-40) or "binWidth"
          may be asked for; otherwise Sturges' rule on a rounded width. */
