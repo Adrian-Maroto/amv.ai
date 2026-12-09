@@ -1,7 +1,7 @@
 {
  "note": "Silenced failures in src/worker, per function, as last read by a person. check.mjs fails when a function gains one. Read the new one: if it turns a failure into an answer that grants, sends, spends or skips a check, fix it; if it is cleanup, logging or the strict answer, run node scripts/silenced-failures.mjs --write.",
- "read": "2026-12-08",
- "total": 298,
+ "read": "2026-12-09",
+ "total": 299,
  "sites": {
   "01-config.js:_mountRequest": 1,
   "02-partner-engines.js:_partnerEngineDefs": 1,
@@ -125,6 +125,7 @@
   "52-marketplace-trust.js:_mktNormalize": 1,
   "52-marketplace-trust.js:_safeHttpUrl": 1,
   "52-marketplace-trust.js:marketDisable": 1,
+  "52b-plugin-from-github.js:pluginFromGitHub": 1,
   "53-marketplace-economy.js:_listingDown": 1,
   "53-marketplace-economy.js:_reconcileStrandedPayouts": 1,
   "55-listing-reports.js:marketReport": 1,

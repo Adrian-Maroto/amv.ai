@@ -18879,3 +18879,12 @@ body.light .cwk-ic .int-mono{background:hsl(var(--mono-h,220) 55% 50% / .14);col
 /* Every piece in an answer takes the same measure as the text and the tables
    around it - flashcards, quizzes and the rest were 640px in a 768px column. */
 #cm .mr:not(.u) .mb>.gui-lazy{width:100%;max-width:none!important;box-sizing:border-box}
+
+/* LAYER A484 - a plugin from GitHub, on its consent window: where it was read,
+   a caution set apart, and what did not come across, at the window's size. */
+.pl-gh .pl-list{margin:var(--sp-1) 0 0;padding-left:1.2em;font-size:var(--t-sm);line-height:1.5;color:var(--mu)}
+.pl-gh .pl-list li+li{margin-top:var(--sp-1)}
+.pl-gh .pl-warn{color:var(--gold)}
+.pl-gh .pl-warn+.pl-list{padding:var(--sp-2) var(--sp-3) var(--sp-2) calc(var(--sp-3) + 1.1em);border-radius:var(--r-md);background:color-mix(in srgb,var(--gold) 10%,transparent);color:var(--tx)}
+.pl-gh details.pl-item summary{font-size:var(--t-sm);color:var(--mu)}
+.pl-gh details.pl-item{margin-top:var(--sp-2)}

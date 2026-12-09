@@ -1217,6 +1217,7 @@ async function _route(request, env, ctx) {
     case '/v1/market/publish': return marketplaceRetired(request, env);
     case '/v1/market/install': return marketplaceRetired(request, env);
     case '/v1/market/check': return marketplaceRetired(request, env);
+    case '/v1/plugins/from-github': return request.method === 'POST' ? pluginFromGitHub(request, env) : json({ error: 'method_not_allowed' }, 405);
     case '/v1/market/buy': return marketplaceRetired(request, env);
     case '/v1/market/purchases': return marketPurchases(request, env);
     case '/v1/market/mylistings': return marketplaceRetired(request, env);

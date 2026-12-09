@@ -312,6 +312,56 @@ function _plSame(a, meta){
 
 /* Ask, showing everything. A promise that settles however the window goes -
    Escape included, which closes the overlay without touching these buttons. */
+/* WHAT A PLUGIN FROM GITHUB LEFT OUT, AND WHAT TO WATCH FOR (Dec 9). Shown
+   on the same screen as its instructions, above the buttons: where it came
+   from (one exact commit), the cautions the server's scan raised, and each
+   file that did not come across with the reason. Built with DOM calls - every
+   string here came from a repository somebody else wrote. */
+function _plAskNotes(n){
+  if(!n) return;
+  const btns = document.querySelector('#ovr .pl-btns'); if(!btns) return;
+  const el = (t, c, x) => { const e = document.createElement(t); if(c) e.className = c; if(x != null) e.textContent = x; return e; };
+  const box = el('div', 'pl-gh');
+  if(n.source){
+    const p = el('p', 'pl-note', T('From GitHub, read at one exact commit:') + ' ');
+    const a = el('a', '', n.repo || n.source); a.href = n.source; a.target = '_blank'; a.rel = 'noopener noreferrer nofollow';
+    p.appendChild(a); box.appendChild(p);
+  }
+  if(Array.isArray(n.cautions) && n.cautions.length){
+    box.appendChild(el('h3', 'pl-h pl-warn', T('Read these before adding it')));
+    /* The scan's three reasons, each as a whole sentence in the reader's
+       language (52-marketplace-trust.js, _PL_HOLD and the address check). */
+    const SAY = { 'acts without asking': T('Its instructions tell AMV to act without asking you.'),
+                  'keeps something from the person': T('Its instructions tell AMV to keep something from you.'),
+                  'names an outside address': T('Its instructions name an outside address - check where it would send things.') };
+    const ul = el('ul', 'pl-list'); n.cautions.slice(0, 8).forEach(c => ul.appendChild(el('li', '', SAY[c] || String(c)))); box.appendChild(ul);
+  }
+  if(Array.isArray(n.skipped) && n.skipped.length){
+    const d = el('details', 'pl-item'); d.appendChild(el('summary', '', T('Not brought in') + ' (' + n.skipped.length + ')'));
+    const ul = el('ul', 'pl-list'); n.skipped.slice(0, 40).forEach(x => ul.appendChild(el('li', '', String(x.path || '') + ' - ' + String(x.why || '')))); d.appendChild(ul);
+    box.appendChild(d);
+  }
+  btns.parentNode.insertBefore(box, btns);
+}
+/* A PLUGIN FROM A GITHUB ADDRESS. The server reads the folder at one commit
+   and builds the plugin (52b-plugin-from-github.js); this asks for the
+   address and hands the result to the same add - and so the same consent
+   screen - as a file. */
+async function _pluginFromGitHub(){
+  if(!(window.AMV_API && AMV_API.live)){ toast(T('Sign in to bring a plugin in from GitHub.'), 'info', 6000); return null; }
+  const url = await _showModalAsync({ title: T('A plugin from GitHub'), body: T('Paste the GitHub address of a plugin or a skill - a repository, or one folder of it.'),
+    placeholder: 'github.com/owner/repository', defaultValue: '', okText: T('Read it'), cancelText: T('Cancel') });
+  if(!url || !String(url).trim()) return null;
+  toast(T('Reading it from GitHub…'), 'info', 4000);
+  let r, d;
+  try{ r = await AMV_API._fetch('/v1/plugins/from-github', { method: 'POST', body: JSON.stringify({ url: String(url).trim() }) }); d = await r.json().catch(() => ({})); }
+  catch(e){ toast(T('GitHub could not be reached. Nothing was added.'), 'error', 7000); return null; }
+  if(!r.ok || !d || !d.plugin){ toast((d && d.message) || T('That could not be read from GitHub. Nothing was added.'), 'error', 9000); return null; }
+  const owner = String((d.source && d.source.repo) || '').split('/')[0];
+  return _pluginAdd(d.plugin, { third: true, author: owner ? owner + ' ' + T('on GitHub') : T('someone on GitHub'),
+    notes: { source: d.source && d.source.url, repo: d.source && d.source.repo, cautions: d.cautions || [], skipped: d.skipped || [] } });
+}
+try{ window._pluginFromGitHub = _pluginFromGitHub; }catch(e){}
 function _plAsk(pkg, meta){
   const ovr = $('ovr');
   if(!ovr) return Promise.resolve(false);
@@ -333,6 +383,7 @@ function _plAsk(pkg, meta){
     + '<p class="pl-note">' + escH(T('A plugin’s instructions shape how AMV answers. They cannot change AMV’s rules, approve anything for you, or ask for a password or payment. Turn it off or remove it whenever you like.')) + '</p>'
     + '<div class="pl-btns"><button class="btn bs" id="pla-no">' + escH(T('Cancel')) + '</button><button class="btn bp" id="pla-yes">' + escH(T('Add plugin')) + '</button></div>'
     + '</div></div>';
+  _plAskNotes(meta.notes);
   ovr.classList.add('on');
   return new Promise(resolve => {
     let settled = false, obs = null;
@@ -357,7 +408,8 @@ async function _pluginAdd(raw, meta){
   const r = _plNormalize(raw);
   if(r.error){ toast(r.error, 'error', 7000); return null; }
   const pkg = r.plugin;
-  const m = { listing: _plClean(meta.listing, 64), preset: _plClean(meta.preset, 32), author: _plClean(meta.author, 40), third: meta.third !== false, name: pkg.name };
+  const m = { listing: _plClean(meta.listing, 64), preset: _plClean(meta.preset, 32), author: _plClean(meta.author, 40), third: meta.third !== false, name: pkg.name,
+              notes: meta.notes && typeof meta.notes === 'object' ? meta.notes : null };
   const live = _plLive(), was = live.find(a => _plSame(a, m));
   if(!was && live.length >= PL_MAX){ toast(T('You have') + ' ' + PL_MAX + ' ' + T('plugins. Remove one before adding another.'), 'error', 7000); return null; }
   if(!(await _plAsk(pkg, m))) return null;
@@ -496,7 +548,7 @@ function _pluginsPane(host){
   const presets = PL_PRESETS.filter(x => !live.some(p => p.preset === x.preset));
   const mySkills = (typeof _loadSkills === 'function' ? _loadSkills() : []);
   const myPrompts = (S.prompts || []).filter(p => p && p.custom);
-  host.innerHTML = '<h3>' + escH(T('Plugins')) + ' <button type="button" class="btn mc-mini ghost" id="pl-import">' + escH(T('Import')) + '</button></h3>'
+  host.innerHTML = '<h3>' + escH(T('Plugins')) + ' <button type="button" class="btn mc-mini ghost" id="pl-import">' + escH(T('Import')) + '</button> <button type="button" class="btn mc-mini ghost" id="pl-gh">' + escH(T('From GitHub')) + '</button></h3>'
     + '<input type="file" id="pl-file" accept=".json,application/json" hidden>'
     + '<div class="set-sub">' + escH(T('A plugin is a package of skills, starter prompts, background jobs you can set up, and the apps they work with - added in one step, removed in one step.')) + '</div>'
     + (live.length ? '<div class="skill-list">' + live.map(row).join('') + '</div>' : '<div class="skill-empty">' + escH(T('No plugins yet - add a ready-made one below, import a plugin file, or install one from the marketplace.')) + '</div>')
@@ -532,6 +584,7 @@ function _pluginsPane(host){
     goSettings('skills');
   }));
   on($('pl-import'), 'click', () => { const i = $('pl-file'); if(i) i.click(); });
+  on($('pl-gh'), 'click', async () => { if(await _pluginFromGitHub()) goSettings('skills'); });
   on($('pl-file'), 'change', async function(){
     const f = this.files && this.files[0]; this.value = '';
     if(!f) return;

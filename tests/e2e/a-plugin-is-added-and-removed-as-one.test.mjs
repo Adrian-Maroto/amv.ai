@@ -228,6 +228,52 @@ section('A plugin can carry background jobs: shown first, scheduled only when yo
   await page.evaluate(() => { window._autoApi = window.__realAutoApi; });
 }
 
+section('A plugin from a GitHub address comes through the same window, saying what it left out (Dec 9)');
+{
+  /* The owner: "what about GitHub plugins? can they actually work?". The
+     server reads the folder (52b-plugin-from-github.js, its own suite); here
+     the page: the address is asked for, the answer goes to the same consent
+     window as a file, which says where it came from, what to watch for and
+     what did not come across - all as text - and Add puts it in the list. */
+  await page.evaluate(() => {
+    try{ Object.defineProperty(AMV_API, 'live', { get: () => true, configurable: true }); }catch(e){}
+    window.__ghAsked = null;
+    AMV_API._fetch = async (path, o) => {
+      if (path !== '/v1/plugins/from-github') throw new Error('unexpected ' + path);
+      window.__ghAsked = JSON.parse(o.body);
+      return new Response(JSON.stringify({ ok: true,
+        plugin: { format: 'amv-plugin', name: 'Writing tools', desc: 'Skills for clear writing.', skills: [{ name: 'plain-english', when: 'Use when editing prose', instr: 'Rewrite in plain English.', mode: 'auto' }],
+                  prompts: [{ title: 'Review a draft', text: 'Review this draft: [what you want]' }], apps: [], jobs: [] },
+        source: { repo: 'acme/skills', sha: 'b'.repeat(40), path: '', url: 'https://github.com/acme/skills/tree/' + 'b'.repeat(40) },
+        cautions: ['acts without asking'], skipped: [{ path: 'skills/long-one/SKILL.md', why: 'is 5,000 characters; a plugin skill holds 4,000, and AMV does not cut instructions short' }, { path: 'x', why: '<img src=x onerror=alert(1)>' }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    };
+  });
+  await openSkills();
+  await page.click('#pl-gh');
+  const box = await page.waitForSelector('#ovr input, #ovr textarea', { timeout: 5000 });
+  await box.fill('https://github.com/acme/skills');
+  ok(await page.evaluate(() => /Read it/.test((document.getElementById('modal-ok') || {}).textContent || '') && /GitHub address/.test((document.getElementById('modal-box') || {}).textContent || '')),
+     'it asks for the address, in words that say what goes there', true);
+  await page.click('#modal-ok');
+  await page.waitForSelector('#pla-yes', { timeout: 8000 });
+  const r = await page.evaluate(() => {
+    const o = document.getElementById('ovr'), g = o.querySelector('.pl-gh');
+    return { asked: window.__ghAsked, title: (o.querySelector('#pla-t') || {}).textContent, by: (o.querySelector('.ob-sub') || {}).textContent,
+      link: g && g.querySelector('a') && g.querySelector('a').href, caution: g ? g.textContent : '', imgs: o.querySelectorAll('img').length,
+      skipped: g ? [...g.querySelectorAll('details li')].map(li => li.textContent) : [], beforeButtons: !!(g && g.nextElementSibling && g.nextElementSibling.classList.contains('pl-btns')),
+      instr: o.textContent.indexOf('Rewrite in plain English.') >= 0 };
+  });
+  ok(r.asked && r.asked.url === 'https://github.com/acme/skills', 'the address is what is sent', r.asked);
+  ok(/Writing tools/.test(r.title) && /acme on GitHub/.test(r.by) && /not by AMV/.test(r.by), 'the same window, crediting the repository’s owner, not AMV', { title: r.title, by: r.by });
+  ok(r.instr && /tree\/b{40}$/.test(r.link || ''), 'every instruction is shown, and where it was read, at one commit', r.link);
+  ok(/act without asking you/.test(r.caution), 'the scan’s caution is a whole sentence to read before adding', r.caution.slice(0, 200));
+  ok(r.skipped.length === 2 && /does not cut instructions short/.test(r.skipped[0]) && r.imgs === 0, 'what was left out is listed with why - as text, never markup', r.skipped);
+  ok(r.beforeButtons, 'all of it above the Add button', r.beforeButtons);
+  await yes();
+  const got = await live();
+  ok(got.some(p => p.name === 'Writing tools' && p.third && /GitHub/.test(p.author)), 'Add puts it in the list, as a third party’s', got.map(p => [p.name, p.author]));
+}
+
 section('No JavaScript errors');
 ok(errors.length === 0, 'zero uncaught page errors', errors.slice(0, 3));
 
