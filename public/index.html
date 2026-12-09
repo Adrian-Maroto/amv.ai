@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="amv-build" content="ebe182131fa13bbe">
+<meta name="amv-build" content="8052defe0906ae44">
 <!-- shell note 1: THE BACKEND THIS COPY OF THE APP TALKS TO - docs/THE-PAGE-SHELL.md -->
 <meta name="amv-api-base" content="https://amv.homes/api"><!-- BUILD:APIBASE -->
 <!-- shell note 2: SECURITY HEADERS - docs/THE-PAGE-SHELL.md -->
@@ -1800,8 +1800,6 @@ body.light .dev-add-menu{background:#fff}
 .mkt-head{align-items:flex-start!important;gap:24px!important;margin-bottom:4px}
 .mkt-head h2{margin-bottom:0!important;margin-top:12px!important}
 .mkt-head .eyebrow{margin-bottom:0!important}
-.ho-flow{display:flex;align-items:center}
-.ho-flow-arrow{font-size:var(--t-prose);opacity:.75}
 .es-icon svg{color:var(--mu)}
 .ai-snag{display:flex;flex-direction:column;gap:10px;padding:14px 16px;border:1px solid var(--ds-hair2);border-radius:var(--r-xl);background:var(--glass-soft);max-width:520px}
 .ai-snag-row{display:flex;align-items:flex-start;gap:10px}
@@ -10363,9 +10361,6 @@ color:var(--mu)!important;font-size:var(--t-sm)!important;text-decoration:underl
 :root:not(#_a):not(#_b) :is(#vc,#set-modal) :is(.lab-shell:not(.lab-blank) > .build-head,.dev-shell:not(.dev-blank) > .dev-chat-pane > .build-head,.lab-shell:not(.lab-blank) > .build-modes,.lab-shell:not(.lab-blank) > .build-mode-note,
 .dev-shell:not(.dev-blank) > .dev-chat-pane > .build-modes,.dev-shell:not(.dev-blank) > .dev-chat-pane > .build-mode-note){display:none!important}
 #set-modal #set-pane > .sv{padding:0!important}
-:root:not(#_a):not(#_b) :is(#vc,#set-modal) .ho-page .ho-flow{border:0!important;background:none!important;padding:0!important;margin:0!important;gap:10px!important;box-shadow:none!important;flex-wrap:wrap}
-:root:not(#_a):not(#_b) :is(#vc,#set-modal) .ho-page .ho-flow-step{border:0!important;background:none!important;padding:0!important;color:var(--mu)!important;font-size:var(--t-md)!important;font-weight:500!important}
-:root:not(#_a):not(#_b) :is(#vc,#set-modal) .ho-page .ho-flow-arrow{color:var(--dim,var(--mu))!important}
 :root:not(#_a):not(#_b) :is(#vc,#set-modal) .ho-page .ss2{background:var(--s1)!important;border:1px solid var(--bd)!important;border-radius:20px!important;padding:var(--sp-6)!important;box-shadow:none!important}
 :root:not(#_a):not(#_b) :is(#vc,#set-modal) .ho-page .ss2 > h3{font-family:var(--fn)!important;font-size:var(--t-lg)!important;font-weight:600!important;text-transform:none!important;letter-spacing:0!important;color:var(--tx)!important;margin:0 0 var(--sp-4)!important}
 :root:not(#_a):not(#_b) :is(#vc,#set-modal) .ho-page .lbl{font-size:var(--t-sm)!important;font-weight:500!important;text-transform:none!important;letter-spacing:0!important;color:var(--tx)!important;margin-bottom:6px!important;display:block}
@@ -10710,11 +10705,6 @@ body.pay-full #abody #cv{transform:none!important;margin-left:0!important}
 @media (max-width:640px){
 :root:not(#_a):not(#_b) :is(#vc,#set-modal) .sv>:is(.vi,.cj){padding-inline:var(--sp-4)!important}
 }
-@media (max-width:640px){
-:root:not(#_a):not(#_b) :is(#vc,#set-modal) .ho-page .ho-flow{flex-direction:column;align-items:flex-start;gap:var(--sp-1)!important;counter-reset:hf}
-:is(#vc,#set-modal) .ho-page .ho-flow-arrow{display:none}
-:is(#vc,#set-modal) .ho-page .ho-flow-step::before{counter-increment:hf;content:counter(hf) ". ";color:var(--dim)}
-}
 :root:not(#_a):not(#_b) .cj .cj-jobs-top>.cj-tools{margin-left:0}
 @media (min-width:641px) and (max-width:1023px){.vhero:has(>:nth-child(4):last-child){grid-template-columns:repeat(2,1fr)}}
 .vhero{grid-template-columns:repeat(auto-fit,minmax(120px,1fr))}
@@ -10946,6 +10936,35 @@ body:not(.light) .ob{background:var(--s1)!important}
 .att-x:hover{color:var(--tx);background:var(--s2)}
 .msg-ph-row .att-card{margin-bottom:var(--sp-1)}
 #ac:has(.att-card){background:none;padding:0;gap:var(--sp-2)}
+.ho-top{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--sp-3);flex-wrap:wrap}
+.ho-top h2{margin:0}
+.ho-sec{margin-top:var(--sp-5)}
+.ho-sec h3{margin:0 0 var(--sp-3)}
+.ho-sec-h{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);flex-wrap:wrap;margin-bottom:var(--sp-3)}
+.ho-sec-h h3{margin:0}
+.ho-filters{display:flex;gap:6px;flex-wrap:wrap}
+.ho-f{min-height:32px;padding:0 12px;border:1px solid var(--bd);border-radius:var(--r-pill);background:none;color:var(--mu);font:inherit;font-size:var(--t-sm);cursor:pointer}
+.ho-f span{color:var(--dim);margin-left:2px}
+.ho-f.on{background:var(--s2);color:var(--tx);border-color:var(--bdl)}
+.ho-card.is-latest{border-color:var(--accent);box-shadow:var(--sh-sm)}
+.ho-card.is-done{opacity:.78}
+.ho-h .ho-status{margin-left:auto}
+.ho-status{display:inline-flex;align-items:center;min-height:22px;padding:0 9px;border-radius:var(--r-pill);font-size:var(--t-xs);font-weight:600;background:var(--s2);color:var(--mu)}
+.ho-status-done{background:color-mix(in srgb,var(--grn) 16%,transparent);color:var(--grn)}
+.ho-status-done::before{content:"\2713\00a0"}
+.ho-status-new{background:color-mix(in srgb,var(--accent) 16%,transparent);color:var(--accent)}
+.ho-status-failed,.ho-status-not_sent{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--red)}
+.ho-form{display:flex;flex-direction:column;gap:var(--sp-3)}
+.ho-form .lbl{font-size:var(--t-xs);color:var(--mu)}
+.ho-in{width:100%;background:var(--s1);border:1px solid var(--bd);border-radius:var(--r-md);padding:12px;color:var(--tx);font-family:var(--fn);font-size:var(--t-md)}
+.ho-in:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.ho-area{min-height:180px;font-family:var(--mn,ui-monospace,monospace);font-size:var(--t-base);line-height:1.6;resize:vertical;tab-size:2}
+.ho-pull{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap;align-items:center}
+.ho-pull span,.ho-help{font-size:var(--t-xs);color:var(--mu);line-height:1.55}
+.ho-help{margin-top:8px}
+.ho-h{flex-wrap:wrap;row-gap:4px}
+.ho-status{white-space:nowrap}
+.ho-page .ho-card.is-latest{border-color:color-mix(in srgb,var(--accent) 55%,var(--bd))!important}
 </style>
 <!-- BUILD:CSS:END -->
 <script>

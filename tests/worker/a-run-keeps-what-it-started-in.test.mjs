@@ -112,7 +112,7 @@ section('A message sent while routing is in flight stays in its chat (B20-C06)')
     renderChatMsgs: () => {}, renderHist: () => {}, _draftTimer: 0, _libKeep: async () => {}, AMVUsage: undefined, _busyHere: () => false, _turnBegin: () => ({}),
     /* The device's pace check runs before anything is consumed (AMV21-119); this send is within it. */
     AEGIS: { check: () => ({ ok: true }), log: () => {} } });
-  run(c, "const getCurConv=()=>S.convs.find(x=>x.id===S.cur); const getMsgs=()=>getCurConv().msgs; let _sent=null; const setMsgs=m=>{_sent=m;}; async function _callAI(m){ _called=m; } let _called=null; const _routeChatIntent=()=>new Promise(r=>{ globalThis.__unblock=r; });");
+  run(c, "const getCurConv=()=>S.convs.find(x=>x.id===S.cur); const getMsgs=()=>getCurConv().msgs; let _sent=null; const setMsgs=m=>{_sent=m;}; async function _callAI(m){ _called=m; } let _called=null; const _routeChatIntent=()=>new Promise(r=>{ globalThis.__unblock=r; }); var _attWait=null; /* no file being read (sendMsg waits on one, Dec 9) */");
   run(c, fns('sendMsg'));
   const p = run(c, 'sendMsg()'); c.S.cur = 'B'; c.__unblock(false); await p;
   ok(c.S.convs[0].msgs.some(m => m.c === 'A request'), 'the message is in the chat it was typed in', c.S.convs[0].msgs);

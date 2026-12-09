@@ -83,77 +83,90 @@ async function _hoSyncNow(){
     if(S.tab === 'handoff' && after !== before) _reRenderSoon(renderHandoffView, 'handoff');
   }catch(e){}
 }
+/* What the RECIPIENT sees about something handed to them (owner, Dec 9:
+   "see like approved or no"). An incoming card had no status at all, and
+   kept offering Mark done after it was done. */
+const _HO_IN_STATUS = { seen: 'Opened', done: 'Done' };
+const _hoAt = (h) => +(h && h.at) || 0;
+/* HANDOFF, MOST RECENT FIRST (owner, Dec 9). The latest at the top; below
+   it everything sent and received, newest first, each saying where it stands;
+   a filter for which; the form to hand something off below that, one press
+   away from the top. Every hook the suites rely on is kept: ho-card,
+   data-ho-id, ho-when, ho-ctx, ho-status, the ho- fields and data-dact names. */
 function renderHandoffView(){
   const vc=$('vc'); if(!vc) return;
   const out=_hoOut(), inb=_hoIn();
-  const card=(h,dir)=>`<div class="ho-card" data-ho-id="${escH(String(h.id||''))}">
+  const all=inb.map(h=>({h,dir:'in'})).concat(out.map(h=>({h,dir:'out'}))).sort((a,b)=>_hoAt(b.h)-_hoAt(a.h));
+  const f=S._hoFilter||'all';
+  const isDone=(x)=>x.h.status==='done';
+  const shown=all.filter(x=>f==='all'||(f==='in'&&x.dir==='in')||(f==='out'&&x.dir==='out')||(f==='open'&&!isDone(x)));
+  const statusOf=(h,dir)=>dir==='in'
+    ? `<span class="ho-status ho-status-${escH(h.status==='done'?'done':h.status==='seen'?'seen':'new')}">${escH(T(_HO_IN_STATUS[h.status]||'New'))}</span>`
+    : `<span class="ho-status ho-status-${escH(h.status||'waiting')}">${escH(T(_HO_STATUS[h.status]||_HO_STATUS.waiting))}</span>`;
+  const card=(h,dir,latest)=>`<div class="ho-card${h.status==='done'?' is-done':''}${latest?' is-latest':''}" data-ho-id="${escH(String(h.id||''))}">
       <div class="ho-h">
         <span class="ho-dir ${dir}">${escH(T(_hoDirLabel(h,dir)))}</span>
         <span class="ho-to">${dir==='in'?(escH(T('from'))+' <span data-no-i18n>'+(h.from?escH(h.from):escH(T('someone')))+'</span>'):(escH(T('to'))+' <span data-no-i18n>'+escH(h.to)+'</span>')}</span>
-        <span class="ho-when" data-no-i18n>${escH(h.when||'')}</span>
+        <span class="ho-when" data-no-i18n${h.at?' title="'+escH(new Date(h.at).toLocaleString())+'"':''}>${escH(h.when||'')}</span>
+        ${statusOf(h,dir)}
       </div>
       <div class="ho-t" data-no-i18n>${escH(h.title)}</div>
       ${h.item?_hoWorkCardHTML(h.item, h.id):''}
       ${dir==='out'&&h.manifest?`<p class="ho-manifest">${escH(h.manifest)}</p>`:''}
-      <div class="ho-ctx" data-no-i18n>${escH(_hoExcerpt(h.context))}</div>
+      ${h.context?`<div class="ho-ctx" data-no-i18n>${escH(_hoExcerpt(h.context))}</div>`:''}
       <div class="ho-act">
         ${dir==='in'
-          ? `<button class="btn bp" data-dact="hoOpen" data-darg="${escH(h.id)}">${h.item?escH(T(_HO_OPEN[h.item.kind]||'Open')):escH(T('Open & continue'))}</button><button class="btn bs" data-dact="hoDone" data-darg="${escH(h.id)}">${escH(T('Mark done'))}</button>`
+          ? `<button class="btn ${h.status==='done'?'bs':'bp'}" data-dact="hoOpen" data-darg="${escH(h.id)}">${h.item?escH(T(_HO_OPEN[h.item.kind]||'Open')):escH(T('Open & continue'))}</button>`
+            +(h.status==='done'?'':`<button class="btn bs" data-dact="hoDone" data-darg="${escH(h.id)}">${escH(T('Mark done'))}</button>`)
           : (h.item?`<button class="btn bs" data-dact="hoOpen" data-darg="${escH(h.id)}">${escH(T(_HO_OPEN[h.item.kind]||'Open'))}</button>`:'')+
-            `<span class="ho-status ho-status-${escH(h.status||'waiting')}">${escH(_HO_STATUS[h.status]||_HO_STATUS.waiting)}</span>`+
             (_HO_UNSENT.indexOf(h.status)>=0
-              ? `<button class="btn bs" data-dact="hoResend" data-darg="${escH(h.id)}">Send again</button>` : '')}
+              ? `<button class="btn bs" data-dact="hoResend" data-darg="${escH(h.id)}">${escH(T('Send again'))}</button>` : '')}
       </div>
     </div>`;
+  const chip=(k,label,n)=>`<button type="button" class="ho-f${f===k?' on':''}" data-dact="hoFilter" data-darg="${k}" aria-pressed="${f===k}">${escH(T(label))}${n!=null?` <span>${n}</span>`:''}</button>`;
+  const latest=all[0];
+  const rest=shown.filter(x=>!latest||x.h!==latest.h||f!=='all');
   vc.innerHTML=`<div class="sv fi"><div class="vi ho-page">
-      <span class="eyebrow">Collaboration</span>
-      <h2>Handoff</h2>
+      <div class="ho-top">
+        <div><span class="eyebrow">${escH(T('Collaboration'))}</span><h2>Handoff</h2></div>
+        <button class="btn bp" data-dact="hoNew" type="button">${escH(T('New handoff'))}</button>
+      </div>
       <p class="vsub">Don\u2019t describe the work - hand over the work itself. Pull in a conversation, a design, an app or some code, or paste anything at all; your teammate or a Crew agent picks it up inside AMV with full context, makes the change, and hands it back.</p>
-      <div class="ho-flow"><span class="ho-flow-step">You paste the work</span><span class="ho-flow-arrow">\u2192</span><span class="ho-flow-step">They pick up the baton</span><span class="ho-flow-arrow">\u2192</span><span class="ho-flow-step">Handed back</span></div>
+      ${latest?`<div class="ho-sec"><h3>${escH(T('Latest'))}</h3>${card(latest.h,latest.dir,true)}</div>`:''}
+      <div class="ho-sec">
+        <div class="ho-sec-h"><h3>${escH(T('All handoffs'))}</h3>
+          <div class="ho-filters" role="group" aria-label="${escH(T('Show'))}">${chip('all','All',all.length)}${chip('in','Incoming',inb.length)}${chip('out','Sent',out.length)}${chip('open','Not done',all.filter(x=>!isDone(x)).length)}</div></div>
+        ${rest.length?rest.map(x=>card(x.h,x.dir)).join(''):`<div class="cw-empty">${escH(T(all.length?'Nothing here.':'Nothing handed over yet - send your first below.'))}</div>`}
+      </div>
 
-      <div class="ss2">
+      <div class="ho-sec ho-new" id="ho-new">
         <h3>Hand something off</h3>
-        <div style="display:flex;flex-direction:column;gap:12px">
-          <div><label class="lbl" for="ho-title" style="font-size:var(--t-xs);color:var(--mu)">What are you handing off?</label>
-            <input id="ho-title" placeholder="e.g. Finish the Q3 report intro" style="width:100%;background:var(--glass);border:1px solid var(--glass-bd);border-radius:var(--r-md);padding:12px;color:var(--tx);font-family:var(--fn);font-size:var(--t-md)"></div>
-          <div><label class="lbl" for="ho-ctx" style="font-size:var(--t-xs);color:var(--mu)">${escH(T('The work'))}</label>
+        <div class="ho-form">
+          <div><label class="lbl" for="ho-title">What are you handing off?</label>
+            <input id="ho-title" class="ho-in" placeholder="e.g. Finish the Q3 report intro"></div>
+          <div><label class="lbl" for="ho-ctx">${escH(T('The work'))}</label>
             <div id="ho-work">${S._hoPulled?_hoWorkCardHTML(S._hoPulled, '', true):''}</div>
             <p id="ho-manifest" class="ho-manifest" aria-live="polite" hidden></p>
-            <textarea id="ho-ctx" aria-describedby="ho-ctx-help" placeholder="${escH(T('Notes for them - or paste the draft, code, data or thread'))}" style="width:100%;min-height:220px;background:var(--glass);border:1px solid var(--glass-bd);border-radius:var(--r-md);padding:12px;color:var(--tx);font-family:var(--mn,ui-monospace,monospace);font-size:var(--t-base);line-height:1.6;resize:vertical;tab-size:2"></textarea>
-            <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
-              <button class="btn bs" data-dact="_hoPickChat" style="font-size:var(--t-sm)">Pull in your work…</button>
-              <span style="font-size:var(--t-xs);color:var(--mu);align-self:center">${escH(T('a conversation, a design, a project or some code - it goes across as itself, and opens in AMV for them'))}</span></div>
-            <!-- INSTRUCTIONS BELONG WHERE THEY SURVIVE TYPING.
-                 This guidance used to BE the placeholder - 209 characters of it,
-                 of which a phone showed 25. A placeholder is the worst place for
-                 an instruction twice over: it is clipped to the width of the box,
-                 and it vanishes the moment somebody starts typing, which is
-                 exactly when they need it. It sits AFTER the button row, never
-                 inside it - that row is display:flex, so a child of it would line
-                 up beside the button instead of below the field. -->
-            <div id="ho-ctx-help" style="font-size:var(--t-xs);color:var(--mu);line-height:1.55;margin-top:8px">
+            <textarea id="ho-ctx" class="ho-in ho-area" aria-describedby="ho-ctx-help" placeholder="${escH(T('Notes for them - or paste the draft, code, data or thread'))}"></textarea>
+            <div class="ho-pull">
+              <button class="btn bs" data-dact="_hoPickChat">Pull in your work…</button>
+              <span>${escH(T('a conversation, a design, a project or some code - it goes across as itself, and opens in AMV for them'))}</span></div>
+            <div id="ho-ctx-help" class="ho-help">
               Whatever the next person - or the agent - picks up and continues: the draft,
               the code, the data, the email thread, the brief. Add anything they need to
               know to carry on.
             </div></div>
-          <div><label class="lbl" for="ho-to" style="font-size:var(--t-xs);color:var(--mu)">Hand off to</label>
-            <input id="ho-to" placeholder="teammate@email.com - or type: crew" style="width:100%;background:var(--glass);border:1px solid var(--glass-bd);border-radius:var(--r-md);padding:12px;color:var(--tx);font-family:var(--fn);font-size:var(--t-md)"></div>
+          <div><label class="lbl" for="ho-to">Hand off to</label>
+            <input id="ho-to" class="ho-in" placeholder="teammate@email.com - or type: crew"></div>
           <button class="btn bp" data-dact="hoSend" style="align-self:flex-start">Send handoff</button>
         </div>
-      </div>
-
-      <div class="ss2" style="margin-top:18px">
-        <h3>Incoming ${inb.length?`<span class="cw-badge">${inb.length}</span>`:''}</h3>
-        ${inb.length?inb.map(h=>card(h,'in')).join(''):'<div class="cw-empty">Nothing handed to you yet.</div>'}
-      </div>
-
-      <div class="ss2" style="margin-top:18px">
-        <h3>Sent</h3>
-        ${out.length?out.map(h=>card(h,'out')).join(''):'<div class="cw-empty">You haven\u2019t handed anything off yet.</div>'}
       </div>
     </div></div>`;
   try{ on($('ho-to'),'input',_hoShowManifest); _hoShowManifest(); }catch(e){}
 }
+function hoFilter(k){ S._hoFilter=['all','in','out','open'].indexOf(k)>=0?k:'all'; renderHandoffView(); }
+function hoNew(){ const n=$('ho-new'); if(n) n.scrollIntoView({ behavior:'smooth', block:'start' }); const t=$('ho-title'); if(t) setTimeout(()=>t.focus({ preventScroll:true }), 250); }
+window.hoFilter=hoFilter; window.hoNew=hoNew;
 /* Pick ANY of your chats to hand off (not just the last one). Selecting one
    pulls its content into the handoff and remembers which conversation it is, so
    whoever opens the handoff continues on that same chat. */
@@ -447,18 +460,27 @@ function hoOpen(id){
 /* Marking one done tells the SENDER it is finished. Fired and forgotten, a
    failed call left it gone from this inbox and still showing as waiting on the
    other person's screen, with nothing to say so. */
+/* MARK DONE ANSWERS AT ONCE AND STAYS DONE (owner, Dec 9: "it has a delay
+   and it doesn't actually mark done"). It waited on the server with nothing
+   on screen, then deleted the card - and the next sync brought it back from
+   the server's list, where it is kept as done, still offering Mark done. Now
+   the button says it is working the moment it is pressed, the card is set to
+   Done (kept, so the history stays), and a refusal puts it back as it was. */
 async function hoDone(id){
+  const b=document.querySelector('.ho-card[data-ho-id="'+(window.CSS&&CSS.escape?CSS.escape(String(id)):String(id))+'"] [data-dact="hoDone"]');
+  if(b){ b.disabled=true; b.textContent=T('Marking done…'); }
   let res = { ok:false, code:'needs_service' };
   if(window.AMV_API && AMV_API.live){
     try{ await AMV_API.actHandoff(id,'done'); res = { ok:true }; }
     catch(e){ res = { ok:false, code:'failed', error:(e&&e.message)||'' }; }
   }
   if(!res.ok && res.code==='failed'){
+    if(b){ b.disabled=false; b.textContent=T('Mark done'); }
     toast('That was NOT marked done'+(res.error?' ('+res.error+')':'')+
           ' - whoever sent it still sees it as waiting. Try again.','error',7000);
     return;
   }
-  const a=_hoIn().filter(x=>x.id!==id); _hoSaveIn(a);
+  _hoSaveIn(_hoIn().map(x=>x && x.id===id ? Object.assign({}, x, { status:'done' }) : x));
   /* Handed to yourself: the sent copy on this device says done at once,
      without waiting for the next sync to bring the server's word back. */
   if(res.ok){ const o=_hoOut(); if(o.some(x=>x && x.id===id)) _hoSaveOut(o.map(x=>x && x.id===id ? Object.assign({}, x, { status:'done' }) : x)); }
