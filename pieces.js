@@ -1489,6 +1489,8 @@
     }
     root.append(el('div', 'cht-hint', tr('Use the arrow keys, or point at a mark, to read each value.')));
     draw();
+    /* Redrawn in place when the theme changes, keeping what was chosen. */
+    root._pcRedraw = draw;
     chartTools(root, spec, cur.svg);
     /* As wide as its card, redrawn when the card changes width (a phone
        turned, a window resized), so text keeps its size. */
@@ -1768,4 +1770,23 @@
     else return;
     node.dataset.done = '1';
   };
+  /* A THEME SWITCH REDRAWS WHAT IS ON SCREEN (finding 18). Colours are taken
+     when a piece is drawn, so after light/dark a chart kept the other theme's
+     text and separators. A chart redraws in place, keeping its sliders and
+     the series switched off; a diagram, which holds no state, is drawn again
+     from its data. Cards and tests keep their progress and take their colours
+     from the page's own styles, so they are left alone. */
+  const REDRAW = new Set(['timeline', 'mindmap', 'conceptmap', 'flowchart', 'sequence', 'gantt', 'orgchart', 'venn', 'gauge', 'heatmap']);
+  let lightNow = document.body.classList.contains('light');
+  new MutationObserver(() => {
+    const now = document.body.classList.contains('light');
+    if (now === lightNow) return;
+    lightNow = now; C = now ? LIGHT : DARK; AX.fill = C.mu;
+    document.querySelectorAll('.gui-lazy[data-done="1"]').forEach(n => {
+      try {
+        if (typeof n._pcRedraw === 'function') n._pcRedraw();
+        else if (REDRAW.has(n.getAttribute('data-kind'))) { n.removeAttribute('data-done'); window._piecesHydrate(n); }
+      } catch (e) { console.warn('[AMV] a piece could not be redrawn for the new theme', e); }
+    });
+  }).observe(document.body, { attributes: true, attributeFilter: ['class'] });
 })();
