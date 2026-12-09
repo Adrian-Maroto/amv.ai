@@ -94,6 +94,47 @@ await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeo
 k = await blocks();
 ok(k.cols === 1, 'on a phone they stack in one column', k.cols);
 
+section('A chart and the other pieces sit in the answer like the references’');
+{
+  /* Dec 9: a chart was a 640px card in a 768px column, with an empty read-out
+     line, a keyboard hint and two buttons stacked under every plot, and a
+     donut whose centre was a bare number. */
+  await page.setViewportSize({ width: 1280, height: 1400 }); await page.waitForTimeout(200);
+  const CH = '```chart\n' + JSON.stringify({ type: 'bar', title: 'Quarterly revenue', data: [{ label: 'Q1', value: 120 }, { label: 'Q2', value: 185 }], source: 'Filings' }) + '\n```\n\n'
+    + '```chart\n' + JSON.stringify({ type: 'donut', title: 'Budget', data: [{ label: 'Rent', value: 1200 }, { label: 'Food', value: 450 }] }) + '\n```\n\n'
+    + '```flashcards\n' + JSON.stringify({ title: 'Spanish', cards: [{ front: 'Hola', back: 'Hello' }] }) + '\n```';
+  const c = await page.evaluate(async (md) => {
+    const cv = newConvObj('C'); cv.msgs = [{ r: 'u', c: 'numbers' }, { r: 'a', c: md, model: S.model }]; S.convs.unshift(cv); S.cur = cv.id; setTab('chat'); renderChatMsgs();
+    for (let i = 0; i < 60 && !document.querySelector('#cm .cht .cht-tools'); i++) await new Promise(r => setTimeout(r, 100));
+    const mb = document.querySelector('#cm .mr:not(.u) .mb').getBoundingClientRect();
+    const ch = document.querySelector('#cm .cht'), R = (s) => ch.querySelector(s).getBoundingClientRect();
+    const hint = ch.querySelector('.cht-hint'), hs = getComputedStyle(hint);
+    const svg = ch.querySelector('svg'); svg.focus(); svg.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }));
+    const donut = [...document.querySelectorAll('#cm .cht')][1];
+    const fc = document.querySelector('#cm .gui-lazy[data-kind="flashcards"]');
+    return { mb: Math.round(mb.width), chart: Math.round(ch.getBoundingClientRect().width), fc: fc ? Math.round(fc.getBoundingClientRect().width) : 0,
+      readTop: Math.round(R('.cht-read').top - R('.cht-title').top), read: ch.querySelector('.cht-read').textContent,
+      toolsRow: Math.abs(Math.round(R('.cht-tools').top + R('.cht-tools').height / 2 - (R('.cht-src').top + R('.cht-src').height / 2))) <= 6,
+      hintText: hint.textContent, hintBox: Math.round(hint.getBoundingClientRect().width * hint.getBoundingClientRect().height), hintPos: hs.position,
+      donut: [...donut.querySelectorAll('svg text')].map(t => t.textContent).filter(t => /^1[,.]?650$|^Total$/.test(t)) };
+  }, CH);
+  ok(c.chart === c.mb && c.fc === c.mb, 'a chart and a flashcard deck take the same measure as the text', c);
+  ok(Math.abs(c.readTop) <= 4 && /Q1: 120/.test(c.read), 'the value pointed at reads on the title’s line, not on an empty line under the plot', { readTop: c.readTop, read: c.read });
+  ok(c.toolsRow, 'the source and the actions share one line', c.toolsRow);
+  ok(/arrow keys/.test(c.hintText) && c.hintBox <= 1 && c.hintPos === 'absolute', 'the keyboard hint is still there for a screen reader, not on the screen', { box: c.hintBox, pos: c.hintPos });
+  ok(c.donut.length === 2, 'a donut’s middle says it is the total', c.donut);
+  /* On a phone the legend beside the ring had room for "Re…" and "Fo…". */
+  await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(500);
+  const leg = await page.evaluate(() => {
+    const d = [...document.querySelectorAll('#cm .cht')][1], svg = d.querySelector('svg');
+    const ring = [...svg.querySelectorAll('path')].map(p => p.getBBox()), bottom = Math.max(...ring.map(b => b.y + b.height));
+    const rows = [...svg.querySelectorAll('text')].filter(t => /%$/.test(t.textContent));
+    return { rows: rows.map(t => t.textContent.trim()), under: rows.every(t => t.getBBox().y > bottom) };
+  });
+  ok(leg.rows.join('|') === 'Rent  73%|Food  27%' || leg.rows.every(r => /^(Rent|Food)\s+\d+%$/.test(r)) && leg.rows.length === 2, 'on a phone each legend row reads in full', leg.rows);
+  ok(leg.under, 'under the ring, where there is room for it', leg.under);
+}
+
 ok(errors.length === 0, 'no console errors along the way', errors);
 if (report('a-reply-reads-like-the-references') > 0) process.exitCode = 1;
 done();

@@ -18859,3 +18859,23 @@ body.light .cwk-ic .int-mono{background:hsl(var(--mono-h,220) 55% 50% / .14);col
 .cwd-job:hover{background:var(--s2)}
 .cwd-job:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .cwd .cwk-acts{justify-content:center;margin-top:var(--sp-6)}
+
+/* LAYER A483 - a chart in an answer, laid out like the references' (owner,
+   Dec 9). It was a 640px card in a 768px column, with an empty read-out line,
+   a keyboard hint and two buttons stacked under every plot. Now: the card
+   takes the measure; the title and the value you point at share the top line
+   (a reserved spot, so nothing moves); the plot runs full width; the source and
+   the actions share the bottom line. The hint stays for screen readers. */
+#cm .mr:not(.u) .mb>.cht{width:100%;max-width:none!important;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--sp-3);align-items:center}
+#cm .mr:not(.u) .mb>.cht>*{grid-column:1/-1}
+#cm .mr:not(.u) .mb>.cht>.cht-title{grid-column:1;grid-row:1;margin-bottom:var(--sp-3)}
+#cm .mr:not(.u) .mb>.cht>.cht-read{grid-column:2;grid-row:1;margin:0 0 var(--sp-3);min-height:0;max-width:22em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:var(--t-sm);color:var(--mu);text-align:right}
+#cm .mr:not(.u) .mb>.cht>.cht-src{grid-column:1;margin-top:var(--sp-2)}
+#cm .mr:not(.u) .mb>.cht>.cht-tools{grid-column:2;margin-top:var(--sp-2);gap:var(--sp-1)}
+#cm .mr:not(.u) .mb>.cht>.cht-tools .pc-b{min-height:32px;padding:4px 12px;font-size:var(--t-sm);background:none;border-color:transparent;color:var(--mu)}
+#cm .mr:not(.u) .mb>.cht>.cht-tools .pc-b:hover,#cm .mr:not(.u) .mb>.cht>.cht-tools .pc-b:focus-visible{color:var(--tx);background:var(--s2)}
+#cm .mr:not(.u) .mb>.cht>.cht-hint{position:absolute;width:1px;height:1px;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+@media (max-width:560px){#cm .mr:not(.u) .mb>.cht>.cht-tools{grid-column:1/-1;justify-content:flex-start}}
+/* Every piece in an answer takes the same measure as the text and the tables
+   around it - flashcards, quizzes and the rest were 640px in a 768px column. */
+#cm .mr:not(.u) .mb>.gui-lazy{width:100%;max-width:none!important;box-sizing:border-box}

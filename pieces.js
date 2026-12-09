@@ -433,14 +433,17 @@
     /* Long labels or many of them: horizontal bars, one readable row each. */
     const longest = isCat ? Math.max(0, ...d.map(x => Array.from(x.label).length)) : 0;
     const kind = t === 'bar' && (d.length > 12 || longest * 7 > (W - 70) / d.length) ? 'hbar' : t;
-    const H = kind === 'hbar' ? 24 + d.length * 30 + 30 : (t === 'pie' || t === 'donut') ? 300 : (W < 480 ? 260 : 300);
+    /* A pie on a narrow screen puts its legend UNDER the ring (Dec 9): beside
+       it there was room for "Re…", "Fo…" and nothing a person could read. */
+    const pieNarrow = (t === 'pie' || t === 'donut') && W < 480;
+    const H = kind === 'hbar' ? 24 + d.length * 30 + 30 : (t === 'pie' || t === 'donut') ? (pieNarrow ? 300 + Math.min(d.length, 13) * 22 : 300) : (W < 480 ? 260 : 300);
     const svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, class: 'cht-svg', role: 'img' });
     const ttl = sv('title', {}, spec.title || tr('Chart'));
     svg.append(ttl);
     const marks = [];   // [element, label, text] - what the arrow keys read
     const mark = (n, label, text) => { if (n.tagName !== 'text') n.append(sv('title', {}, label + ': ' + text)); n.setAttribute('data-i', marks.length); marks.push([n, label, text]); svg.append(n); return n; };
     if (t === 'pie' || t === 'donut') {
-      const total = d.reduce((a, x) => a + x.value, 0) || 1, R = Math.min(120, (W / 2) - 30), cx = R + 20, cy = 150, r = t === 'donut' ? R * 0.57 : 0;
+      const total = d.reduce((a, x) => a + x.value, 0) || 1, R = Math.min(120, (W / 2) - 30), cx = pieNarrow ? W / 2 : R + 20, cy = 150, r = t === 'donut' ? R * 0.57 : 0;
       let a0 = -Math.PI / 2;
       d.forEach((x, i) => {
         const a1 = a0 + 2 * Math.PI * (x.value / total), big = a1 - a0 > Math.PI ? 1 : 0;
@@ -450,14 +453,19 @@
         mark(sv('path', { d: path, fill: PAL[i % PAL.length], stroke: C.bg, 'stroke-width': '1.5' }), x.label, withUnit(x.value, u) + ' (' + Math.round(100 * x.value / total) + '%)');
         a0 = a1;
       });
-      if (r) svg.append(sv('text', { x: cx, y: cy + 6, 'text-anchor': 'middle', fill: C.tx, 'font-size': '20', 'font-weight': '600', 'font-family': 'Inter, system-ui, sans-serif' }, fmt(total)));
-      const lx = cx + R + 24, room = Math.max(8, Math.floor((W - lx - 10) / 7));
+      /* The number in the middle says what it is (Dec 9): a bare "2170" read as
+         a year as easily as a sum. */
+      if (r) {
+        svg.append(sv('text', { x: cx, y: cy + 2, 'text-anchor': 'middle', fill: C.tx, 'font-size': '22', 'font-weight': '650', 'font-family': 'Inter, system-ui, sans-serif' }, withUnit(total, u)));
+        svg.append(sv('text', Object.assign({ x: cx, y: cy + 22, 'text-anchor': 'middle' }, AX, { fill: C.t2 }), tr('Total')));
+      }
+      const lx = pieNarrow ? 20 : cx + R + 24, ly = pieNarrow ? cy + R + 36 : 40, room = Math.max(8, Math.floor((W - lx - 10) / 7));
       d.slice(0, 12).forEach((x, i) => {
-        const y = 40 + i * 20;
+        const y = ly + i * (pieNarrow ? 22 : 20);
         svg.append(sv('rect', { x: lx, y: y - 9, width: 10, height: 10, rx: 2, fill: PAL[i % PAL.length] }));
         svg.append(sv('text', Object.assign({ x: lx + 18, y }, AX, { fill: C.t2 }), short(x.label, room - 5) + '  ' + Math.round(100 * x.value / total) + '%'));
       });
-      if (d.length > 12) svg.append(sv('text', Object.assign({ x: lx + 18, y: 40 + 12 * 20 }, AX), fill('+{0} more', d.length - 12)));
+      if (d.length > 12) svg.append(sv('text', Object.assign({ x: lx + 18, y: ly + 12 * (pieNarrow ? 22 : 20) }, AX), fill('+{0} more', d.length - 12)));
       return { svg, marks };
     }
     const vals = isCat ? d.map(x => x.value).filter(v => v != null) : d.map(x => x.y);
