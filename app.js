@@ -22601,7 +22601,7 @@ function _cwConnectedMoment(j, cap){
   const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'), path = document.createElementNS(NS, 'path');
   svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true'); svg.setAttribute('class', 'cwd-tick');
   path.setAttribute('d', 'M5 12.5l4.5 4.5L19 7.5'); svg.appendChild(path);
-  const h = el('h1', 'cwc-t', who ? T('{0} is connected').replace('{0}', who) : T('Connected')); h.id = 'cwd-t';
+  const h = el('h1', 'cwc-t', who ? T('{0} is connected').replace('{0}', who) : cap ? T('Connected') : T('It’s on')); h.id = 'cwd-t';
   const lead = el('p', 'cwc-lead', T('“{0}” is on.').replace('{0}', j.title) + ' ' + _cwWhereLabel(j) + '.');
   inner.append(svg, h, lead);
   if(also.length){
@@ -22611,11 +22611,17 @@ function _cwConnectedMoment(j, cap){
     inner.appendChild(list);
   }
   const done = el('button', 'btn bp cwd-done', T('Done')); done.type = 'button';
-  const acts = el('div', 'cwk-acts'); acts.appendChild(done); inner.appendChild(acts);
+  /* Where it now lives: Running now, whose row opens the job's info - what it
+     did, when it runs next (owner, Dec 9: "you see it in my running tasks,
+     and you can click on info to see what's going on"). */
+  const see = el('button', 'btn bs cwd-see', T('See it in Running now')); see.type = 'button';
+  const acts = el('div', 'cwk-acts'); acts.append(see, done); inner.appendChild(acts);
   box.appendChild(inner); ov.appendChild(box);
   r.replaceChildren(ov); r.classList.add('on');
   const close = () => { try{ closeOvr(); }catch(e){} };
   on(done, 'click', close); onBackdrop(ov, close);
+  on(see, 'click', () => { close(); try{ setTab('crew'); }catch(e){}
+    setTimeout(() => { const h = document.getElementById('crew-now-h'); if(h){ h.scrollIntoView({ block: 'start', behavior: 'smooth' }); h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); } }, 60); });
   inner.querySelectorAll('[data-cwd-job]').forEach(b => on(b, 'click', () => { const id = b.getAttribute('data-cwd-job'); close(); try{ cwPeek(id); }catch(e){} }));
   try{ done.focus(); }catch(e){}
 }
@@ -24852,7 +24858,10 @@ function cwPeek(id){
             : `<button class="btn bs" id="cwp-cancel">${escH(T('Close'))}</button>
                ${miss.length
                   ? `<button class="btn bp" id="cwp-need-go2">${escH(T('Connect what it needs'))} →</button>`
-                  : `<button class="btn bp" id="cwp-go">${escH(T('Run'))}</button>`}`)
+                  /* Owner, Dec 9: "it says we need this, but it already says
+                     connected - so you just press Continue". "Run" read as a
+                     one-off; this switches the job on, on its schedule. */
+                  : `<button class="btn bp" id="cwp-go">${escH(uses.some(u => !u.web && u.met) ? T('Continue') : T('Turn it on'))}</button>`}`)
         : `<span class="cj-p-plan">${escH(T('Included with {0}').replace('{0}', P.name))} · $${P.price}/${escH(T('month'))}</span>
            <button class="btn bs" id="cwp-cancel">${escH(T('Close'))}</button>
            <button class="btn bp" id="cwp-plans">${escH(T('See plans'))} →</button>`}
@@ -24892,7 +24901,17 @@ function cwPeek(id){
     this.disabled = false;
     if(ok){ closeOvr(); try{ renderCrewView(); }catch(e){} }
   });
-  on($('cwp-go'),'click',()=>{ if(!j.on) pick(); closeOvr(); try{ cwToggle(j.id); }catch(e){} });
+  /* Turning it on ends on the same "done" page as coming back from connecting
+     (_cwConnectedMoment): that it is on, where it runs, and the way to it in
+     Running now. Only when it really did turn on; turning off just closes. */
+  on($('cwp-go'),'click',async ()=>{
+    const was = !!j.on; if(!was) pick(); closeOvr();
+    if(!was) _cwQuietOn = true;
+    try{ await cwToggle(j.id); }catch(e){}finally{ _cwQuietOn = false; }
+    if(was) return;
+    const now = (_cwJobs()||[]).find(x => x.id === j.id);
+    if(now && now.on) _cwConnectedMoment(now, '');
+  });
 }
 /* What somebody chose in the panel, read by _cwToggleReal when the job is
    created. Per job, and only for this page's lifetime: a schedule is decided
@@ -37995,6 +38014,13 @@ async function _aiReadStream(res, onText){
         if(d.type === 'text_delta'){ b.text = (b.text || '') + (d.text || ''); if(onText) onText(d.text || ''); }
         else if(d.type === 'input_json_delta'){ b._json = (b._json || '') + (d.partial_json || ''); }
         else if(d.type === 'thinking_delta'){ b.thinking = (b.thinking || '') + (d.thinking || ''); }
+        /* A thinking block is replayed in the next round of a tool loop, and
+           the protocol wants it back UNCHANGED - its signature included, which
+           arrives only as this delta. Unread, every block went back with the
+           empty signature it started with (Dec 9 chat audit). The loop's
+           history is append-only and its system prompt fixed, so replaying it
+           whole is safe. */
+        else if(d.type === 'signature_delta'){ b.signature = (b.signature || '') + (d.signature || ''); }
       }
       /* An error that arrives PART WAY THROUGH a 200. The status said fine and
          the stream then said otherwise, which is the one failure a caller

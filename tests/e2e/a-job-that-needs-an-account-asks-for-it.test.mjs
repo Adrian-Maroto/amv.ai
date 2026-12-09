@@ -295,6 +295,34 @@ section('Back from connecting: one page that says it worked');
   ok(!no.on && !no.moment, 'when turning it on is refused, no page claims it worked', no);
 }
 
+section('Already connected: the job says so, Continue turns it on, and it shows where it runs');
+{
+  /* Dec 9, the owner: "once you're already signed in it should just be as
+     easy as you click it - it says we need this, but it already says
+     connected, so you just press Continue ... it says done, and you see it in
+     my running tasks". */
+  const r = await page.evaluate(async () => {
+    const jobs = _cwJobs(); jobs.forEach(x => { if (x.id === 'inbox_digest' || x.id === 'morning_brief') { x.on = false; x.autoId = null; } }); _cwSaveJobs(jobs);
+    window._scheduleTask = async () => ({ id: 'auto_2' });
+    cwPeek('morning_brief'); await new Promise(x => setTimeout(x, 120));
+    const plain = (document.getElementById('cwp-go') || {}).textContent || ''; closeOvr();
+    cwPeek('inbox_digest'); await new Promise(x => setTimeout(x, 120));
+    const row = document.querySelector('#ovr .cwp-u:not(.cwp-u-web)');
+    return { plain, label: (document.getElementById('cwp-go') || {}).textContent || '', connected: !!(row && row.querySelector('.cwp-u-ok')), noConnect: !document.querySelector('#ovr .cwp-u-go, #cwp-need-go2') };
+  });
+  ok(r.connected && r.noConnect, 'the job lists its mailbox as connected, with nothing left to connect', r);
+  ok(r.label === 'Continue' && r.plain === 'Turn it on', 'so the one button is Continue - and a job needing no account says Turn it on, never a bare “Run”', { label: r.label, plain: r.plain });
+  await page.click('#cwp-go');
+  await page.waitForSelector('#ovr .cwd', { timeout: 5000 }).catch(() => {});
+  const m = await page.evaluate(() => ({ on: !!(_cwJobs().find(x => x.id === 'inbox_digest') || {}).on, h: (document.getElementById('cwd-t') || {}).textContent || '',
+    lead: (document.querySelector('.cwd .cwc-lead') || {}).textContent || '', see: !!document.querySelector('.cwd .cwd-see') }));
+  ok(m.on && m.h === 'It’s on' && /“Daily inbox digest” is on/.test(m.lead) && m.see, 'it turns on and says done - what is on, where it runs, and the way to it', m);
+  await page.click('.cwd .cwd-see'); await page.waitForTimeout(400);
+  const w = await page.evaluate(() => ({ tab: S.tab, ovr: (document.getElementById('ovr') || {}).classList.contains('on'), focus: document.activeElement && document.activeElement.id,
+    top: Math.round((document.getElementById('crew-now-h') || { getBoundingClientRect: () => ({ top: -1 }) }).getBoundingClientRect().top) }));
+  ok(w.tab === 'crew' && !w.ovr && w.focus === 'crew-now-h' && w.top >= 0 && w.top < 400, 'and See it takes you to Running now, where its row opens what it is doing', w);
+}
+
 ok(errors.length === 0, 'and none of it raised a page error', errors.slice(0, 3).join(' | '));
 
 await app.close();

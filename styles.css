@@ -18888,3 +18888,4 @@ body.light .cwk-ic .int-mono{background:hsl(var(--mono-h,220) 55% 50% / .14);col
 .pl-gh .pl-warn+.pl-list{padding:var(--sp-2) var(--sp-3) var(--sp-2) calc(var(--sp-3) + 1.1em);border-radius:var(--r-md);background:color-mix(in srgb,var(--gold) 10%,transparent);color:var(--tx)}
 .pl-gh details.pl-item summary{font-size:var(--t-sm);color:var(--mu)}
 .pl-gh details.pl-item{margin-top:var(--sp-2)}
+.cwd .cwk-acts{gap:var(--sp-2)}

@@ -425,7 +425,10 @@ function cwPeek(id){
             : `<button class="btn bs" id="cwp-cancel">${escH(T('Close'))}</button>
                ${miss.length
                   ? `<button class="btn bp" id="cwp-need-go2">${escH(T('Connect what it needs'))} →</button>`
-                  : `<button class="btn bp" id="cwp-go">${escH(T('Run'))}</button>`}`)
+                  /* Owner, Dec 9: "it says we need this, but it already says
+                     connected - so you just press Continue". "Run" read as a
+                     one-off; this switches the job on, on its schedule. */
+                  : `<button class="btn bp" id="cwp-go">${escH(uses.some(u => !u.web && u.met) ? T('Continue') : T('Turn it on'))}</button>`}`)
         : `<span class="cj-p-plan">${escH(T('Included with {0}').replace('{0}', P.name))} · $${P.price}/${escH(T('month'))}</span>
            <button class="btn bs" id="cwp-cancel">${escH(T('Close'))}</button>
            <button class="btn bp" id="cwp-plans">${escH(T('See plans'))} →</button>`}
@@ -465,7 +468,17 @@ function cwPeek(id){
     this.disabled = false;
     if(ok){ closeOvr(); try{ renderCrewView(); }catch(e){} }
   });
-  on($('cwp-go'),'click',()=>{ if(!j.on) pick(); closeOvr(); try{ cwToggle(j.id); }catch(e){} });
+  /* Turning it on ends on the same "done" page as coming back from connecting
+     (_cwConnectedMoment): that it is on, where it runs, and the way to it in
+     Running now. Only when it really did turn on; turning off just closes. */
+  on($('cwp-go'),'click',async ()=>{
+    const was = !!j.on; if(!was) pick(); closeOvr();
+    if(!was) _cwQuietOn = true;
+    try{ await cwToggle(j.id); }catch(e){}finally{ _cwQuietOn = false; }
+    if(was) return;
+    const now = (_cwJobs()||[]).find(x => x.id === j.id);
+    if(now && now.on) _cwConnectedMoment(now, '');
+  });
 }
 /* What somebody chose in the panel, read by _cwToggleReal when the job is
    created. Per job, and only for this page's lifetime: a schedule is decided

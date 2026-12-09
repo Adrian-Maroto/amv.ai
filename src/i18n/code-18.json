@@ -18732,5 +18732,43 @@
   "it": "Le sue istruzioni citano un indirizzo esterno: controlla dove invierebbe le cose.",
   "ko": "이 지침에는 외부 주소가 있습니다. 무엇을 어디로 보낼지 확인하세요.",
   "ta": "அதன் அறிவுறுத்தல்களில் ஒரு வெளி முகவரி உள்ளது - அது எதை எங்கே அனுப்பும் என்பதைச் சரிபார்க்கவும்."
+ },
+ "It’s on": {
+  "es": "Está activado",
+  "zh": "已开启",
+  "hi": "यह चालू है",
+  "ar": "تم التشغيل",
+  "pt": "Está ativado",
+  "fr": "C’est activé",
+  "de": "Es ist eingeschaltet",
+  "ja": "オンになりました",
+  "ru": "Включено",
+  "id": "Sudah aktif",
+  "bn": "এটি চালু হয়েছে",
+  "ur": "یہ آن ہو گیا",
+  "tr": "Açıldı",
+  "vi": "Đã bật",
+  "it": "È attivo",
+  "ko": "켜졌습니다",
+  "ta": "இயக்கப்பட்டது"
+ },
+ "See it in Running now": {
+  "es": "Verlo en «En curso»",
+  "zh": "在“正在运行”中查看",
+  "hi": "“अभी चल रहा है” में देखें",
+  "ar": "اعرضها في «قيد التشغيل الآن»",
+  "pt": "Ver em “Em execução”",
+  "fr": "Le voir dans « En cours »",
+  "de": "In „Läuft gerade“ ansehen",
+  "ja": "「実行中」で見る",
+  "ru": "Посмотреть в разделе «Выполняется сейчас»",
+  "id": "Lihat di “Sedang berjalan”",
+  "bn": "“এখন চলছে”-তে দেখুন",
+  "ur": "“ابھی چل رہا ہے” میں دیکھیں",
+  "tr": "“Şu an çalışıyor” bölümünde gör",
+  "vi": "Xem trong “Đang chạy”",
+  "it": "Vedilo in “In esecuzione”",
+  "ko": "‘지금 실행 중’에서 보기",
+  "ta": "“இப்போது இயங்குகிறது” பகுதியில் பார்க்கவும்"
  }
 }
