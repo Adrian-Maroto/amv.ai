@@ -1552,8 +1552,57 @@ function _cjFiltered(){
   const base = (L && L.src === src && L.c === _cjC && L.words.length <= words.length && L.words.every((w, k) => words[k].indexOf(w) >= 0)) ? L.got : src;
   const got = base.filter(j => (_cjC === 'all' || _cjC === 'popular' || _cjCat(j) === _cjC) && _cjMatch(j, words));
   _cjFiltLast = words.length ? { src, c: _cjC, words, got } : null;
-  return (!words.length && _cjC !== 'all') ? _cjEvidenceFirst(got, _cjUsage(_cwCountryGuess())) : got;
+  return (!words.length && _cjC !== 'all') ? _cjEvidenceFirst(_cjSectionOrder(got), _cjUsage(_cwCountryGuess())) : got;
 }
+/* WHAT LEADS A SECTION (owner, Dec 9: "the clearest, most popular ones in
+   every country at the top of every section; irrelevant ones at the bottom").
+
+   A section followed the full list, whose templates were scored by the share
+   of people giving the REASON a job serves (GWI) - so every job filed under
+   "finding information", the commonest reason, scored the same top mark:
+   government tenders, data breaches, new laws, a payment app's limits. Health
+   opened on pollen counts and ended on "Today's workout".
+
+   Now, in this order: what people in the country are counted switching on
+   (_cjEvidenceFirst, applied after this); the country's top jobs and its own
+   hand-written ones; the everyday fifty Popular is built from (research-backed,
+   docs/RESEARCH.md); then every other job, keeping its order; and last, jobs
+   for a narrower audience than everyone in the section - named here by what
+   they are for, as the owner's direction, not as a measurement (the register
+   says so). Stable: inside each tier nothing moves. */
+const CJ_NARROW = /^(tenders|bizlicence|smbtax|selfemployed|limits|scams|workrules|newlaws|breaches|elections|charity|healthalerts|air|races|govjobs|jobfairs|firsthire|abroad|training|drivingtest|housing|results|eldercare|parental|rentrights|recalls|consumer|localscams|pension|moving)$/;
+/* An everyday job and the country's own version of it: where the country's
+   is in the section, it leads and the general one goes to the bottom - "The
+   news, every morning" beside "Morning brief for Australia" was the same job
+   twice (owner: specific to the country, no filler). */
+const CJ_TWIN = { news_morning:/^cc_[a-z]{2}_news$/, news_evening:/^cc_[a-z]{2}_evening$/, mail_morning:/^top_[a-z]{2}_inbox$/,
+  job_alerts:/^cc_[a-z]{2}_jobs$/, weather_morning:/^cc_[a-z]{2}_dailyweather$/, bills_week:/^top_[a-z]{2}_bills$/ };
+function _cjSectionTier(j, ids){
+  const id = String((j && j.id) || '');
+  /* The country's own: its top jobs and its hand-written ones - not the
+     everyday event jobs, whose ids begin ev_ev_ and are the same everywhere. */
+  if(/^top_[a-z]{2}_/.test(id) || /^ev_(?!ev_)[a-z]{2}_/.test(id)) return 0;
+  const p = /^cc_[a-z]{2}_p_([a-z_]+)$/.exec(id);
+  if(p) return (CJ_TWIN[p[1]] && ids && ids.some(x => CJ_TWIN[p[1]].test(x))) ? 3 : 1;
+  const k = /^cc_[a-z]{2}_([a-z]+)$/.exec(id);
+  if(k && CJ_NARROW.test(k[1])) return 3;
+  return 2;
+}
+function _cjSectionOrder(list){
+  const ids = list.map(j => String((j && j.id) || ''));
+  /* The country's version takes its twin's place among the everyday fifty:
+     "Morning brief for Australia" where "The news, every morning" stood. */
+  const at = ids.map((id, i) => i);
+  ids.forEach((id, i) => {
+    const p = /^cc_[a-z]{2}_p_([a-z_]+)$/.exec(id), re = p && CJ_TWIN[p[1]];
+    if(!re) return;
+    const k = ids.findIndex(x => re.test(x));
+    if(k >= 0 && !/^(top|ev)_/.test(ids[k])) at[k] = i - 0.5;
+  });
+  const tier = (j, i) => { const t = _cjSectionTier(j, ids); return at[i] !== i ? 1 : t; };
+  return list.map((j, i) => [j, tier(j, i), at[i]]).sort((a, b) => (a[1] - b[1]) || (a[2] - b[2])).map(x => x[0]);
+}
+try{ window._cjSectionOrder = _cjSectionOrder; window._cjSectionTier = _cjSectionTier; }catch(e){}
 /* A card: icon, title, one line of what it does, when it runs. */
 /* How often, and the time only once one is set: a job that is not on yet has
    no time but the one its panel would suggest. */

@@ -278,6 +278,7 @@ section('Nothing on a country\u2019s page is called something it could be called
      no "the National Weather Service" on a job). The run still reads the
      country's own news and weather service - the server adds them to it. */
   ok(r.brief.length === 3 && r.brief.every((t, i) => t.includes(['United States', 'Kenya', 'Japan'][i]) && !/Reuters|\bAP\b|Nation|NHK|Asahi/.test(t)), 'the morning brief is for the country, not from a list of outlets', r.brief);
+  ok(r.brief[0] === 'Morning brief for the United States', 'and reads as English - the United States, with its article', r.brief[0]);
   ok(/Japan/.test(r.jpWeather) && !/Meteorological/.test(r.jpWeather), 'Japan\u2019s weather is for Japan, not \u201cfrom the Japan Meteorological Agency\u201d', r.jpWeather);
   ok(/Verizon/.test(r.usPhone), 'the United States\u2019 phone plan names its networks', r.usPhone);
   ok(r.krJobs === '' || /Saramin|JobKorea|Wanted|LinkedIn/.test(r.krJobs), 'Korea\u2019s job hunt names its job sites', r.krJobs);

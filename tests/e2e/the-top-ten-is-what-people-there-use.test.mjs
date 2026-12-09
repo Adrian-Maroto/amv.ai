@@ -195,6 +195,30 @@ section('In Australia: no template where the country’s own job says it better 
   await ctx.close();
 }
 
+section('Every section leads with what most people there want, and the narrow ones go last (Dec 9)');
+{
+  /* The owner: "the clearest, most popular ones in every country at the top
+     of every section; irrelevant ones at the bottom". Health opened on pollen
+     counts and ended on "Today's workout"; Money led with a payment app's
+     limits; News had the same morning brief twice. */
+  const { ctx, page } = await open('AU', 'crew');
+  await page.waitForFunction(() => typeof _cjList === 'function' && _cjList().length > 500 && (_cwLocalJobs('AU') || []).length > 0, null, { timeout: 25000 }).catch(() => {});
+  const r = await page.evaluate(() => {
+    _cwSetCountry('AU'); _cjCache = null;
+    const L = _cjList(), sec = (c) => _cjSectionOrder(L.filter(j => _cjCat(j) === c)).map(j => j.id);
+    const NARROW = /^cc_au_(tenders|bizlicence|smbtax|selfemployed|limits|scams|workrules|newlaws|breaches|elections|healthalerts|air)$/;
+    const out = {};
+    ['Health', 'Money', 'News', 'Work & career', 'Growing a business'].forEach(c => { out[c] = sec(c); });
+    return { out, narrowTop: Object.entries(out).map(([c, ids]) => [c, ids.slice(0, 8).filter(x => NARROW.test(x))]).filter(x => x[1].length) };
+  });
+  ok(r.out['Health'][0] === 'cc_au_p_workout_daily' && r.out['Health'].indexOf('cc_au_air') > 8, 'Health opens on today’s workout, with pollen counts far below', r.out['Health'].slice(0, 6));
+  ok(r.narrowTop.length === 0, 'no job for a narrow audience is in the first eight of any section', r.narrowTop);
+  ok(r.out['Work & career'][0] === 'cc_au_jobs' && r.out['News'][0] === 'cc_au_news', 'the country’s own job hunt and morning brief lead Work and News', [r.out['Work & career'][0], r.out['News'][0]]);
+  const n = r.out['News'];
+  ok(n.indexOf('cc_au_p_news_morning') > n.indexOf('cc_au_news') + 5, 'and the general “The news, every morning” is not beside it - the same job twice', n.indexOf('cc_au_p_news_morning'));
+  await ctx.close();
+}
+
 section('Once enough people in a country have started jobs, their order wins');
 {
   /* Seeded the way the server writes it: counts by job id, under the country,
