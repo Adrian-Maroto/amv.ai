@@ -18707,3 +18707,20 @@ body:not(.light) .ob{background:var(--s1)!important}
    any short answer: the wrapper hid ALL overflow to keep wide content from
    widening the column. Only the sideways overflow needs clipping. */
 .mwrap{overflow-x:clip;overflow-y:visible}
+
+/* LAYER A475 - a file is a small card (owner, Dec 9), in the box before it is
+   sent and above the message after: a tile with its type, the name, one quiet
+   line. The tile's colour says the kind at a glance. */
+.att-card{display:inline-flex;align-items:center;gap:10px;max-width:280px;min-width:0;padding:6px 10px 6px 6px;border:1px solid var(--bd);border-radius:var(--r-md);background:var(--s1);text-align:left;vertical-align:middle}
+.att-tile{flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:var(--r-sm);background:var(--mu);color:#fff;font-size:10px;font-weight:700;letter-spacing:.03em}
+.att-tile[data-k="pdf"]{background:var(--red)}
+.att-tile[data-k="docx"],.att-tile[data-k="doc"],.att-tile[data-k="txt"],.att-tile[data-k="md"]{background:var(--accent)}
+.att-tile[data-k="xlsx"],.att-tile[data-k="xls"],.att-tile[data-k="csv"]{background:var(--grn)}
+.att-tile[data-k="pptx"],.att-tile[data-k="ppt"]{background:var(--gold)}
+.att-meta{display:flex;flex-direction:column;min-width:0;line-height:1.3}
+.att-meta strong{font-size:var(--t-sm);font-weight:600;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.att-meta span{font-size:var(--t-xs);color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.att-x{background:none;border:0;color:var(--mu);cursor:pointer;font-size:var(--t-lg);line-height:1;min-width:28px;min-height:28px;border-radius:var(--r-pill)}
+.att-x:hover{color:var(--tx);background:var(--s2)}
+.msg-ph-row .att-card{margin-bottom:var(--sp-1)}
+#ac:has(.att-card){background:none;padding:0;gap:var(--sp-2)}

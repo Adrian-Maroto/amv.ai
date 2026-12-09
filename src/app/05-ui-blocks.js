@@ -3850,7 +3850,7 @@ function renderChatMsgs() {
         content=(m._research?m._research:'')+'<div class="ai-working">'+_thinkMarkHTML()+'<span class="ai-working-shimmer">'+escH(m._status||'Working…')+'</span></div>';
       }
     } else {
-      content=isU?((ph=>ph?ph+((t=>t?'<div class="msg-ph-txt">'+escH(t).replace(/\n/g,'<br>')+'</div>':'')(typeof m.dtxt==='string'?m.dtxt:rawText)):escH(rawText).replace(/\n/g,'<br>'))(_msgPhotosHTML(m))):((m._research?m._research:'')+md(typeof m.c==='string'?m.c:rawText)+(m._rendered?('<div class="chat-tool-out">'+m._rendered+'</div>'):'')+(m.streaming?_activityHTML(m._activity)+'<span class="stream-cursor"></span>':_toolLogHTML(m)+_citesHTML(m))+
+      content=isU?((ph=>ph?ph+((t=>t?'<div class="msg-ph-txt">'+escH(t).replace(/\n/g,'<br>')+'</div>':'')(_msgSaid(m))):escH(rawText).replace(/\n/g,'<br>'))(_msgPhotosHTML(m))):((m._research?m._research:'')+md(typeof m.c==='string'?m.c:rawText)+(m._rendered?('<div class="chat-tool-out">'+m._rendered+'</div>'):'')+(m.streaming?_activityHTML(m._activity)+'<span class="stream-cursor"></span>':_toolLogHTML(m)+_citesHTML(m))+
         // The answer above is real but incomplete - say so rather than letting it
         // look like AMV simply stopped mid-sentence on purpose.
         /* WHICH ALLOWANCE (Build 21 audit AMV21-115): a monthly cut is not "today". */
@@ -4524,9 +4524,6 @@ function showAttChip(){
   if(!S.att) return;
   const ab2=$('ab2'),ac=$('ac');
   if(!ab2||!ac) return;
-  const icons={img:'🖼',pdf:'📄',text:'📎'};
-  const sz=S.att.size||S.att.summary?(' ('+[S.att.format?T(_FR_LABEL[S.att.format]):'', S.att.summary||'', S.att.size?fmtSize(S.att.size):''].filter(Boolean).join(' · ')+')'):'';
-  const fmtIcon=S.att.format?({docx:'📝',xlsx:'📊',pptx:'📽️'})[S.att.format]:'';
   /* Photos are shown as photos: a row of thumbnails, each with its own remove. */
   const photos=_photosOn();
   ab2.classList.toggle('att-photos', !!photos.length);
@@ -4534,7 +4531,7 @@ function showAttChip(){
     ? '<div class="att-ph-row" role="list" aria-label="'+escH(T('{0} photos').replace('{0}',photos.length))+'">'+photos.map((p,i)=>
         '<div class="att-ph" role="listitem"><img src="'+escH(safeMediaSrc(_photoUrl(p)))+'" alt="'+escH(p.name||'')+'">'+
         '<button type="button" class="att-ph-x" data-ph="'+i+'" aria-label="'+escH(T('Remove {0}').replace('{0}',p.name||T('photo')))+'">×</button></div>').join('')+'</div>'
-    : '<span>'+(fmtIcon||icons[_attIsSheet(S.att)?'sheet':S.att.kind]||(_attIsSheet(S.att)?'📊':'📎'))+' <strong>'+escH(S.att.name)+'</strong><span style="color:var(--dim);font-size:var(--t-2xs)">'+sz+'</span></span>';
+    : _attCardHTML(S.att.name, [S.att.format?T(_FR_LABEL[S.att.format]):S.att.kind==='pdf'?'PDF':'', S.att.summary||'', S.att.size?fmtSize(S.att.size):''].filter(Boolean).join(' · '), S.att.kind==='pdf'?'pdf':S.att.format);
   ac.querySelectorAll('[data-ph]').forEach(b=>b.addEventListener('click',()=>{
     const rest=_photosOn(); rest.splice(+b.getAttribute('data-ph'),1);
     if(!rest.length){ S.att=null; ab2.style.display='none'; ab2.classList.remove('att-photos'); return; }
@@ -4576,8 +4573,7 @@ function showAttChip(){
   }
 
   const btn=document.createElement('button');
-  btn.textContent='×'; btn.setAttribute('aria-label', T('Remove attachment'));
-  btn.style.cssText='background:none;border:none;color:var(--mu);cursor:pointer;font-size:var(--t-base);line-height:1;margin-left:4px';
+  btn.textContent='×'; btn.setAttribute('aria-label', T('Remove attachment')); btn.className='att-x';
   btn.onclick=()=>{S.att=null;ab2.style.display='none';ab2.classList.remove('att-photos');};
   if(photos.length>1){ btn.setAttribute('aria-label', T('Remove all photos')); btn.className='att-ph-all'; }
   if(photos.length!==1) ac.appendChild(btn);
@@ -4601,8 +4597,24 @@ function _photoUrl(p){
 }
 /* The photos a sent message carried, as thumbnails above its words - while
    this tab holds them (saved chats keep the words, not the pictures). */
+/* A FILE IS A SMALL CARD (owner, Dec 9; as the leading assistants show one):
+   a tile with its type, its name, one quiet line - in the box before sending
+   and above the message after. The detail is in its tooltip. */
+function _attCardHTML(name, sub, kind){
+  const ext = (String(name).match(/\.([a-z0-9]{1,5})$/i) || ['', ''])[1].toUpperCase();
+  return '<span class="att-card" title="'+escH(name+(sub?' - '+sub:''))+'"><span class="att-tile" data-k="'+escH(kind||ext.toLowerCase())+'">'+escH(kind==='pdf'?'PDF':ext||'FILE')+'</span>'
+    +'<span class="att-meta"><strong>'+escH(name)+'</strong>'+(sub?'<span>'+escH(sub)+'</span>':'')+'</span></span>';
+}
 function _msgPhotosHTML(m){
-  if(!m || !Array.isArray(m.c)) return '';
+  if(!m) return '';
+  /* A file the message carried: its name is the tag at the end of what was said. */
+  const tag = typeof m.d === 'string' && /\s*\[(?:PDF: )?([^\]\n]{1,200})\]$/.exec(m.d);
+  const doc = Array.isArray(m.c) && m.c.some(b => b && b.type === 'document');
+  if(tag && (doc || (typeof m.c === 'string' && m.c.startsWith('[File: "')))){
+    const how = typeof m.c === 'string' && / - a ([^(\n]+?) \(/.exec(m.c.slice(0, 400));
+    return '<div class="msg-ph-row">'+_attCardHTML(tag[1], doc ? 'PDF' : how ? T(how[1]) : '', doc ? 'pdf' : '')+'</div>';
+  }
+  if(!Array.isArray(m.c)) return '';
   const ph = m.c.filter(b => b && b.type === 'image' && b.source && b.source.type === 'base64').map(b => b.source);
   if(!ph.length) return '';
   return '<div class="msg-ph-row">' + ph.map(src => { const u = _photoUrl(src); return u ? '<img class="msg-ph" src="' + escH(safeMediaSrc(u)) + '" alt="' + escH(T('Attached picture')) + '" tabindex="0">' : ''; }).join('') + '</div>';

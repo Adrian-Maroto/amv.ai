@@ -80,6 +80,34 @@ section('Send pressed while a file is still being read sends the file');
   ok(/ship on Friday/.test(r.c || '') && /Summarise this/.test(r.c || ''), 'and the message that goes carries the file and the words', r.c);
 }
 
+/* Owner, Dec 9: a file shows as a small card, as the leading assistants show
+   one - in the box, and above the message once it is sent. */
+section('A file is a small card, in the box and in the sent message');
+{
+  const r = await page.evaluate(() => {
+    newChat();
+    S.att = { kind: 'text', name: 'meeting-notes.docx', size: 48211, format: 'docx', summary: '4 pages', data: 'x' }; showAttChip();
+    const card = document.querySelector('#ac .att-card');
+    const box = card && { tile: card.querySelector('.att-tile').textContent, kind: card.querySelector('.att-tile').getAttribute('data-k'), name: card.querySelector('strong').textContent, sub: card.querySelector('.att-meta span').textContent, x: !!document.querySelector('#ac .att-x') };
+    S.att = null; document.getElementById('ab2').style.display = 'none';
+    const c = getCurConv();
+    c.msgs = [{ r: 'u', c: '[File: "Q3 budget.xlsx" - a Excel workbook (3 sheets), read into text by AMV\n```\nx\n```\n\nUser: What changed?', d: 'What changed? [Q3 budget.xlsx]' },
+      { r: 'a', c: 'Travel.', model: S.model },
+      { r: 'u', c: [{ type: 'document', source: { type: 'base64', media_type: 'application/pdf', data: 'JVBERi0=' } }, { type: 'text', text: 'Summarise' }], d: 'Summarise [PDF: Lease.pdf]' },
+      { r: 'u', c: 'A note [not a file]', d: 'A note [not a file]' }];
+    renderChatMsgs();
+    const us = [...document.querySelectorAll('#cm .msg.u, #cm .msg-u, #cm [data-role="u"]')];
+    const sent = [...document.querySelectorAll('#cm .att-card')].map(k => ({ tile: k.querySelector('.att-tile').textContent, name: k.querySelector('strong').textContent, sub: (k.querySelector('.att-meta span') || {}).textContent || '' }));
+    const texts = [...document.querySelectorAll('#cm .msg-ph-txt')].map(t => t.textContent);
+    const plain = document.querySelector('#cm').textContent.includes('A note [not a file]');
+    return { box, sent, texts, plain };
+  });
+  ok(r.box && r.box.tile === 'DOCX' && r.box.kind === 'docx' && r.box.name === 'meeting-notes.docx' && r.box.sub === 'Word document · 4 pages · 47.1KB' && r.box.x, 'in the box: a tile with its type, its name, one quiet line, and a way to remove it', r.box);
+  ok(r.sent.length === 2 && r.sent[0].tile === 'XLSX' && r.sent[0].name === 'Q3 budget.xlsx' && r.sent[0].sub === 'Excel workbook' && r.sent[1].tile === 'PDF' && r.sent[1].name === 'Lease.pdf', 'above a sent message: the same card, for a workbook and a PDF', r.sent);
+  ok(r.texts.includes('What changed?') && r.texts.includes('Summarise') && !r.texts.some(t => /\[/.test(t)), 'and the message reads as typed, without the file’s name in brackets', r.texts);
+  ok(r.plain, 'brackets in a message with no file stay as they were typed');
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('each-file-says-it-is-being-read') > 0) process.exitCode = 1;
