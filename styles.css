@@ -18853,3 +18853,7 @@ body.ws-on #nav-new{display:none!important}
   body.ws-on #ws-side{position:fixed;left:0;transform:translateX(-102%)}}
 #bn-build .ctxi{width:100%;min-height:44px;border:0;background:none;font:inherit;text-align:left}
 .ws-hi{margin:0 0 var(--sp-1);font-size:var(--t-lg);color:var(--mu)}
+/* The composer sits at the bottom of Script now, and its + is on its left:
+   the upload menu opens upward from it, so it is never out of frame (owner,
+   Dec 10: "the thing is out of frame"). */
+.dev-shell .dev-input-v2 .dev-add-menu{top:auto;bottom:calc(100% + 6px);left:0;right:auto}
