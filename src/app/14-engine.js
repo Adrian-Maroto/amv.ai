@@ -1240,7 +1240,6 @@ function _labIsHome(code){
 }
 function renderLabView(){
   const vc=$('vc'); if(!vc) return;
-  if(typeof _LAB_HANDOFF!=='undefined' && _LAB_HANDOFF){ _LAB.code=_LAB_HANDOFF; _LAB_HANDOFF=''; }
   const labBlank = _labIsHome();
   vc.innerHTML = `<div class="lab-shell${labBlank?' lab-blank':''}" id="lab-shell">
     ${_buildEntryHeadHTML('lab','What code should we revise?')}
@@ -1281,7 +1280,6 @@ function renderLabView(){
       </div>
       <input type="file" id="lab-files" multiple style="display:none">
     </div>
-    ${labBlank ? _buildRecentsHTML('lab') : ''}
 
     <div class="lab-split">
       <section class="lab-editor">
@@ -1325,8 +1323,7 @@ function renderLabView(){
        pasted joined it and overwrote it. */
     try{ _sessLeave('lab'); }catch(e){}
     try{ _resetToolState('lab'); }catch(e){}
-    try{ _DEV.atHome = true; }catch(e){}
-    try{ setBuildMode('code'); }catch(e){}
+    try{ _wsLibrary('script'); }catch(e){}
   });
   // ── Loading code into Lab: paste, upload, or drag & drop ──
   const labShell=$('lab-shell');
@@ -1411,12 +1408,10 @@ function renderLabView(){
   };
 
   // Entry-state paste box → loads straight into the editor
-  _wireBuildModes(vc);
   /* Lab lists past sessions now, so it needs the handler that opens one. Studio
      and Dev have called this since recents existed; Lab had no list, so nothing
      here noticed the omission - and a row that renders and does nothing when
      clicked is worse than no row at all. */
-  _wireBuildRecents(vc);
   const pasteBox=$('lab-paste');
   if(pasteBox){
     /* THE BUTTON THAT COULD NOT BE CLICKED.

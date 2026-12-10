@@ -162,7 +162,7 @@ section('Designs you already made are on screen when you come back');
   ok(!!drawn, 'and the design is rendered in the canvas frame', drawn);
 }
 
-section('And Studio home still goes home');
+section('And the way back from a design still goes back (to the library since Dec 10)');
 {
   /* The reason this needs an explicit intent rather than "are there designs":
      that button re-renders this view, so without it the canvas would reopen
@@ -178,14 +178,14 @@ section('And Studio home still goes home');
     if (!back) return { missing: true };
     back.click();
     await new Promise(r => setTimeout(r, 400));
-    const first = { hero: !!document.querySelector('.dsn-hero'), canvas: !!document.querySelector('.studio-canvas') };
+    const first = { library: !!document.querySelector('.ws-lib'), canvas: !!document.querySelector('.studio-canvas') };
     setBuildMode('design');
     await new Promise(r => setTimeout(r, 300));
     return { first, stays: { hero: !!document.querySelector('.dsn-hero'), canvas: !!document.querySelector('.studio-canvas') } };
   });
   ok(!home.missing, 'the way back out of a design is on the screen', home);
-  ok(!home.missing && home.first.hero && !home.first.canvas,
-     'it returns to the hero', home.first);
+  ok(!home.missing && home.first.library && !home.first.canvas,
+     "it returns to Studio's library", home.first);
   ok(home.stays.hero && !home.stays.canvas, 'and stays there rather than bouncing back', home.stays);
 }
 

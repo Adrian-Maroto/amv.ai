@@ -27,7 +27,7 @@ function renderCodeView(){
   const blank = _devIsHome();
   vc.innerHTML = `<div class="dev-shell${blank?' dev-blank':''}" id="dev-shell">
     <div class="dev-chat-pane">
-      ${_buildEntryHeadHTML('dev','What should we create?')}
+      ${_buildEntryHeadHTML('dev','What should we script?')}
       ${/* Always rendered, hidden by the class. `_devRenderLog()` drops
             `dev-blank` when the first reply lands, so a button gated on the
             render-time value was absent for the whole session that followed. */ ''}
@@ -63,7 +63,6 @@ function renderCodeView(){
         <input type="file" id="dev-files" multiple style="display:none">
         <input type="file" id="dev-folderinput" webkitdirectory directory multiple style="display:none">
       </div>
-      ${blank ? _buildRecentsHTML('dev') : ''}
     </div>
 
     <div class="dev-split" id="dev-split" role="separator" tabindex="0"
@@ -89,7 +88,6 @@ function renderCodeView(){
       <div id="dev-code-body" class="dev-code-body" style="display:none"><div class="dev-code-layout"><div class="dev-tree" id="dev-tree"></div><div class="dev-code-main" id="dev-code-main"><div class="lab-placeholder">The code appears here as AMV writes it.</div></div></div></div>
     </div>
   </div>`;
-  _wireBuildModes(vc);
   // hero chips fill the composer
   vc.querySelectorAll('#dev-hero-chips [data-dq]').forEach(c=>on(c,'click',()=>{
     const t=$('dev-msg'); if(t){ t.value=c.dataset.dq; t.focus(); t.style.height='auto'; t.style.height=Math.min(t.scrollHeight,140)+'px'; }
@@ -179,7 +177,6 @@ function renderCodeView(){
     if(!_devPaintPreview()){ toast(T('There is no page to refresh yet.'), 'info', 3000); return; }
     try{ document.querySelector('#dev-vp .studio-vp-b.on')?.click(); }catch(e){}
   });
-  _wireBuildRecents(vc);
   _wireSplit('dev-split', 'dev-shell');
   /* Back to the page that lists the builds. The work is already saved and stays
      listed, so this is a navigation rather than a discard - which is the
@@ -199,26 +196,14 @@ function renderCodeView(){
     try{ _sessLeave('dev'); }catch(e){}
     try{ _resetToolState('dev'); }catch(e){}
     _DEV.atHome=true;
-    renderBuildView();
+    _wsLibrary('script');
   });
   on($('dev-download-proj'),'click',()=>_devDownloadProject());
   on($('dev-deploy'),'click',()=>_devDeploy());
   on($('dev-github'),'click',()=>_devPushToGitHub());
-  /* Falls back through the project rather than trusting one pointer: the file
-     that is open, else the entry file, else anything in the project, else
-     whatever is in the editor. Refusing while holding the code is the failure
-     this is guarding against. */
-  on($('dev-tolab'),'click',()=>{ const code=(_DEV.activePath && _DEV.project[_DEV.activePath]?.content)
-      || _DEV.project[_devEntryFile()]?.content
-      || (_devProjectFiles().map(p=>_DEV.project[p]?.content).find(Boolean))
-      || _DEV.curCode; if(code){ _LAB_HANDOFF=code; setTab('lab'); toast('Sent to Lab for debugging','info'); } else { toast('Build something first, then send it to Lab','info'); } });
-  on($('dev-new'),'click',()=>{
-    _sessNew('dev');
-    _DEV.log=[]; _DEV.project={}; _DEV.activePath=''; _DEV.curCode=''; _DEV.curLang='';
-    _devPushSys("Tell me what to build. I'll write it, run it, and show you both the result and the code. Ask for changes anytime.");
-    renderCodeView();
-    toast('New Dev session','info',2000);
-  });
+  /* New is a new session: the one open is saved to Recents first, then the
+     workspace starts empty on the new-session screen (owner, Dec 10). */
+  on($('dev-new'),'click',()=>{ _wsNew('script'); });
   // ---- Add code: single dropdown → files / folder / connect ----
   const connectFolderFlow=async()=>{
     if(!AMVWorkspace.supported()||!window.isSecureContext){ toast('Saving back to a folder needs Chrome or Edge on the live (https) site. Use Files or Folder instead - works everywhere.','info',6000); return; }

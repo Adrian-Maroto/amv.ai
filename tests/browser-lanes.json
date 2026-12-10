@@ -147,7 +147,7 @@
     "billing-reads-in-the-order-you-decide-in.test.mjs",
     "build-model-fits-the-plan.test.mjs",
     "chart-honesty.test.mjs",
-    "chats-then-a-line-then-builds.test.mjs",
+    "the-sidebar-lists-chats-only.test.mjs",
     "checkout-opens-on-the-click.test.mjs",
     "claims-need-witnesses.test.mjs",
     "clearing-the-backend-says-where-it-goes.test.mjs",

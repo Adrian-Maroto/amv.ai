@@ -26,7 +26,8 @@ const arm = (extra) => page.evaluate((extra) => {
 }, extra);
 
 section('Nothing new: the screen is left exactly as it was');
-for (const tab of ['build', 'crew', 'spend']) {
+/* Build is Script and Studio since Dec 10; Script's library is the screen here. */
+for (const tab of ['script', 'crew', 'spend']) {
   await page.evaluate((t) => setTab(t), tab);
   ok(await page.evaluate((t) => S.tab === t, tab), tab + ' is the screen open', tab);
   await page.waitForTimeout(1200);
@@ -36,16 +37,18 @@ for (const tab of ['build', 'crew', 'spend']) {
   ok(r.same, tab + ': not rebuilt', r);
 }
 
-section('Something new while typing in Build: the prompt survives');
+section('Something new while typing in Script: the prompt survives');
 {
-  await page.evaluate(() => setTab('build'));
-  await page.waitForTimeout(800);
-  const box = await page.$('#dev-msg, #studio-in, .bld-input textarea, #vc textarea');
+  await page.evaluate(() => _wsNew('script'));
+  await page.waitForSelector('#dev-msg', { timeout: 10000 });
+  const box = await page.$('#dev-msg');
   await box.click(); await box.type('A landing page for my bakery');
   await arm('session');
   const r = await page.evaluate(async () => { await AMVSync.pull(); const t = document.activeElement; return { val: t && t.value, has: _SESSIONS.some(s => s.id === 'sess_remote') }; });
   ok(r.val === 'A landing page for my bakery', 'what was being typed is still there, with the cursor', r.val);
   ok(r.has, 'and the session from the other computer arrived', r.has);
+  ok(await page.evaluate(() => [...document.querySelectorAll('#ws-side .ws-rec-i')].some(b => b.textContent === 'From the other computer')),
+     "and is listed in Script's own Recents");
 }
 
 section('In chat, a new message appears and the box keeps its text');

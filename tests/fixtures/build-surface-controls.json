@@ -17,8 +17,8 @@
     "studio-back was RENAMED, not dropped: Studio, Dev and Lab each had a different way back to Build - \"Studio home\", \"All builds\", \"All builds\" - and Studio's was a plain .btn sitting first in a stack of eight identical pills, so it did not read as navigation at all. All three now use the one control, bld-home, in the surface toolbar. The capability is not gone; the second id for it is."
   ],
   "captured_from": "main 8cd7c00, before any D007 work",
-  "expected_rendered_count": 278,
-  "expected_operable_id_count": 45,
+  "expected_rendered_count": 274,
+  "expected_operable_id_count": 44,
   "rendered": [
     "#dev-add",
     "#dev-deploy",
@@ -31,7 +31,6 @@
     "#dev-send",
     "#dev-tab-code",
     "#dev-tab-prev",
-    "#dev-tolab",
     "#dna-add-color",
     "#dna-done",
     "#dna-extract",
@@ -102,15 +101,7 @@
     "[an=stacktrace] \"Explain an error\"",
     "[an=tests] \"Write tests\"",
     "[dact=designGo] \"Generate design\"",
-    "[dact=designStart darg=App screen] \"App screenA clean mobile or we\"",
-    "[dact=designStart darg=Component] \"ComponentA single button, card\"",
-    "[dact=designStart darg=Landing page] \"Landing pageA hero, features a\"",
-    "[dact=designStart darg=Poster / graphic] \"Poster / graphicSocial post, b\"",
     "[dact=openDNA] \"Design DNA\"",
-    "[dq=A dashboard with a revenue chart and summary cards] \"Dashboard A revenue chart and \"",
-    "[dq=A landing page for a coffee brand - hero, pricing, and a signup form] \"Landing page Hero, pricing and\"",
-    "[dq=A snake game I can play with the arrow keys] \"Snake game Play it with the ar\"",
-    "[dq=A to-do app with add, complete, delete, and saved state] \"To-do app Add, complete and de\"",
     "[go=bugs] \"Find bugs\"",
     "[go=debug] \"Find & fix the bugs\"",
     "[go=refactor] \"Refactor\"",
@@ -319,7 +310,6 @@
     "dev-send",
     "dev-tab-code",
     "dev-tab-prev",
-    "dev-tolab",
     "dna-add-color",
     "dna-done",
     "dna-extract",
@@ -350,5 +340,13 @@
     "studio-history",
     "studio-refine",
     "studio-refine-go"
-  ]
+  ],
+  "_removed": {
+    "when": "Dec 10, owner: Build becomes Script and Studio (docs/SCRIPT-STUDIO.md)",
+    "controls": {
+      "#dev-tolab": "Debug in Lab - \"Remove both the work on code and build a website\"; Script is one agent that builds and works on code you bring",
+      "the four Script starters (Landing page, To-do app, Snake game, Dashboard)": "the new-session screen is the reference the owner sent: a greeting, the question and the composer, nothing else",
+      "the four Studio starters (Landing page, App screen, Poster / graphic, Component)": "the same, for Studio"
+    }
+  }
 }

@@ -108,9 +108,16 @@ const walk = async (setup, root = '#vc', settle = 500, label = '') => {
 
 section('Every state of every Build surface is opened');
 {
-  await walk(() => { setTab('studio'); }, '#vc', 500, 'studio hero');
+  /* Since Dec 10 Build is Script and Studio, each opening on its library; the
+     new-session screens are one press (New) from there. The frame they live
+     in is fetched once, first. */
+  await page.evaluate(() => _wsLibrary('script'));
+  await page.waitForSelector('.ws-lib', { timeout: 15000 });
+  await walk(() => { _wsLibrary('script'); }, '#vc', 400, 'script library');
+  await walk(() => { _wsLibrary('studio'); }, '#vc', 400, 'studio library');
+  await walk(() => { _wsNew('studio'); }, '#vc', 500, 'studio hero');
   await walk(() => { setTab('studio'); _studioNewArtifact('Test design', 'page', 'a brief'); _studioShowCanvas('a brief'); }, '#vc', 500, 'studio canvas');
-  await walk(() => { _DEV.log = []; _DEV.project = {}; setTab('dev'); }, '#vc', 500, 'dev blank');
+  await walk(() => { _wsNew('script'); }, '#vc', 500, 'dev blank');
   /* Since Nov 23 the composer's three choices sit behind its Settings button:
      one press away, which is what "reachable" means here. */
   await walk(() => { const b = document.getElementById('dev-opts'); if (b) b.click(); }, '#vc', 300, 'dev settings open');
@@ -197,71 +204,28 @@ section('Every route into a Build surface goes through the one door (AMV-D007 st
 
   /* And each of the three still lands on its own surface, with the mode the
      route implies. Behaviour-neutral is a claim, so it is measured. */
-  for (const [tab, mode, shell] of [['studio','design','.dsn-wrap'], ['dev','code','.dev-shell'], ['lab','lab','.lab-shell']]) {
+  /* Old names since Dec 10: `studio` is Studio itself and opens on its
+     library; `dev` and `lab` name the engines inside Script. */
+  for (const [tab, mode, shell, lands] of [['studio','design','.ws-lib','studio'], ['dev','code','.dev-shell','script'], ['lab','lab','.lab-shell','script']]) {
     const got = await page.evaluate(async ({ t, sel }) => {
       _LAB.code = ''; _DEV.log = []; _DEV.project = {};
+      if (t === 'studio') _WS_HOME.studio = true;
       setTab(t);
-      await new Promise(s => setTimeout(s, 400));
+      for (let i = 0; i < 40 && !document.querySelector('#vc ' + sel); i++) await new Promise(s => setTimeout(s, 100));
       return { mode: _buildMode(), shell: !!document.querySelector('#vc ' + sel), tab: S.tab };
     }, { t: tab, sel: shell });
     ok(got.mode === mode, `${tab} resolves to the ${mode} surface`, got.mode);
     ok(got.shell, `${tab} still renders ${shell}`);
-    /* It settles on `build` on purpose. The three are sections of one surface
-       now, and leaving S.tab as `studio` would mean the sidebar - which has a
-       single Build entry - could not show where you are. The property this
-       line exists for is that the old name still WORKS rather than 404s, and
-       the two assertions above are what prove it: it resolves to the right
-       mode and renders that surface's shell. */
-    ok(got.tab === 'build', `and ${tab} still routes somewhere real`, got.tab);
+    /* The property this line exists for is that the old name still WORKS
+       rather than 404s: it settles on the place that now holds it. */
+    ok(got.tab === lands, `and ${tab} still routes somewhere real`, got.tab);
   }
 
-  /* Dev hands code to Lab and that crossing is the product already admitting
-     these are one job. It has to survive every step of the merge. */
-  const handoff = await page.evaluate(async () => {
-    /* Arrive first, THEN put a file in it. The earlier viewport sweep clears
-       _DEV.project between runs, and seeding before navigating left this
-       depending on whether the trip to Dev preserved it - so the failure read
-       as "the handoff lost the code" when the code had never made it onto the
-       surface. This is also the real sequence: you build something while you
-       are on Dev, then send it to Lab. */
-    setTab('dev');
-    await new Promise(s => setTimeout(s, 400));
-    _DEV.log = [{ role: 'sys', text: 'x' }];
-    _devSetFile('a.js', 'console.log(1)', 'js');
-    await new Promise(s => setTimeout(s, 120));
-    /* Null-guarded on purpose. Reaching straight through to .click() turns a
-       MISSING control - exactly what this suite exists to detect - into an
-       uncaught TypeError that kills the run before it reports anything. A guard
-       that crashes instead of failing tells you less than no guard at all,
-       because the gate shows a stack trace where it should be naming a button.
-       Found by sabotaging the router and getting no report. */
-    const btn = document.getElementById('dev-tolab');
-    if (!btn) return { missing: true, tab: S.tab, code: '' };
-    btn.click();
-    /* Waited for rather than slept past. The handoff lands when the Lab
-       surface renders and reads _LAB_HANDOFF, and a fixed 500ms was just
-       enough until Build gained a state settle before its render - at which
-       point this failed reporting an empty editor, which reads exactly like
-       the code being lost rather than like the test being early. */
-    const stop = Date.now() + 8000;
-    while(Date.now() < stop){
-      const el = document.getElementById('lab-code');
-      if(el && el.value) break;
-      await new Promise(s => setTimeout(s, 40));
-    }
-    /* Reported rather than inferred. When this failed it said only "the code
-       is empty", which is true of a lost handoff AND of a Dev surface that
-       never had the file - two very different bugs wearing one message. */
-    return { missing: false, tab: S.tab, mode: _buildMode(),
-             activePath: _DEV.activePath,
-             files: Object.keys(_DEV.project || {}),
-             curCode: String(_DEV.curCode || '').slice(0, 20),
-             code: (document.getElementById('lab-code') || {}).value || '' };
-  });
-  ok(!handoff.missing, 'the Dev-to-Lab control is on the Dev surface', handoff);
-  ok(handoff.tab === 'build' && handoff.mode === 'lab',
-     'Dev still hands off to Lab', handoff);
-  ok(handoff.code.includes('console.log(1)'), 'carrying the code with it', handoff.code);
+  /* The Dev-to-Lab handoff ("Debug in Lab") was removed on Dec 10 with Work on
+     code itself (owner: "Remove both the work on code and build a website");
+     Script's one agent builds and works on code you bring. Recorded in the
+     fixture's _removed list rather than left as a check of nothing. */
+  ok(await page.evaluate(() => !document.getElementById('dev-tolab')), 'the Debug in Lab control is gone, on purpose');
 }
 
 section('One toolbar definition, not two that drift (AMV-D007 step 3)');
@@ -317,72 +281,32 @@ section('One toolbar definition, not two that drift (AMV-D007 step 3)');
   }
 }
 
-section('The outcome can be chosen from any Build surface (AMV-D007 step 4)');
+section('Script and Studio are reached from Build, and each leads back (Dec 10)');
 {
-  /* CLICKED, not measured. The first version of this switch sat inside Lab's
-     scrolling entry region, and on a 390px phone the toolbar wraps to 164px -
-     so the first button rendered at the right size, in the right place, with
-     the right label, BEHIND the bar. elementFromPoint returned .lab-bar.
-     Anything that only measured it would have called it fine. It is above each
-     surface's own toolbar now. */
-  /* The DNA walk above leaves its panel open, and a modal is SUPPOSED to block
-     the page under it - the first run of this section failed with the overlay
-     intercepting every click, which was the check working and the starting
-     state being wrong. Closed explicitly rather than by hoping section order
-     never changes. */
+  /* What replaced the three-way outcome switch (owner, Dec 10): Build opens
+     Script and Studio under it, each a page of its own, and the way from one
+     to the other is back to AMV and the other entry. CLICKED, at desktop and
+     phone width, so nothing covering a control can pass. */
   await page.evaluate(() => { try { closeDNA(); } catch (e) {} const o = document.getElementById('ovr'); if (o) o.innerHTML = ''; });
   await page.waitForTimeout(250);
-
-  for (const [w, h] of [[1280, 860], [390, 844]]) {
-    await page.setViewportSize({ width: w, height: h });
-    await page.evaluate(() => { _LAB.code = ''; _DEV.log = []; _DEV.project = {}; setTab('studio'); });
-    await page.waitForSelector('#vc [data-bmode]', { timeout: 15000 });
-
-    const seen = await page.evaluate(() => document.querySelectorAll('#vc .build-mode').length);
-    ok(seen === 3, `at ${w}x${h} all three outcomes are offered`, seen);
-
-    /* Every one of them, from every surface, by clicking it. */
-    for (const target of ['dev', 'lab', 'studio']) {
-      const covered = await page.evaluate((t) => {
-        const b = document.querySelector('#vc [data-bmode="' + t + '"]');
-        if (!b) return 'missing';
-        const r = b.getBoundingClientRect();
-        const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-        return (top && (top === b || b.contains(top))) ? null
-          : 'covered by ' + ((top && (top.className || top.tagName)) || 'nothing').toString().slice(0, 30);
-      }, target);
-      ok(covered === null, `at ${w}x${h} the ${target} choice is not covered by anything`, covered);
-
-      await page.click(`#vc [data-bmode="${target}"]`, { timeout: 15000 });
-      await page.waitForTimeout(450);
-      const now = await page.evaluate(() => {
-        const on = document.querySelector('#vc .build-mode.on');
-        return { tab: S.tab, mode: _buildMode(), active: on ? on.dataset.bmode : null,
-                 selected: [...document.querySelectorAll('#vc .build-mode')]
-                   .filter(b => b.getAttribute('aria-selected') === 'true').length };
-      });
-      /* The three are sections of one Build surface, so choosing one changes
-         the MODE and stays on Build - which is what keeps the single sidebar
-         entry showing where you are. `active` below already checks the button
-         lit up; this checks the surface actually followed it. */
-      ok(now.tab === 'build' && now.mode === (BUILD_SURFACES_T[target] || target),
-         `at ${w}x${h} choosing ${target} really goes there`, now);
-      ok(now.active === target, `and the switch shows ${target} as current`, now.active);
-      ok(now.selected === 1, 'with exactly one marked selected for a screen reader', now.selected);
-    }
-  }
   await page.setViewportSize({ width: 1280, height: 860 });
-
-  /* It is for starting, not for interrupting: once there is work in progress the
-     screen belongs to the work. */
-  const whenBusy = await page.evaluate(async () => {
-    _LAB.code = 'console.log(1)'; setTab('lab'); renderLabView();
-    await new Promise(s => setTimeout(s, 400));
-    const m = document.querySelector('#vc .build-mode');
-    return m ? getComputedStyle(m.parentElement).display : 'absent';
-  });
-  ok(whenBusy === 'none' || whenBusy === 'absent',
-     'and it steps out of the way once there is work on the surface', whenBusy);
+  await page.evaluate(() => { setTab('chat'); document.documentElement.classList.remove('build-open'); });
+  await page.click('#sb .snb[data-tab="build"]');
+  await page.click('#sb-build-sub .snb[data-tab="studio"]');
+  await page.waitForSelector('.ws-lib', { timeout: 15000 });
+  ok(await page.evaluate(() => S.tab === 'studio'), 'Build → Studio opens Studio');
+  await page.click('#nav-back');
+  await page.waitForTimeout(300);
+  await page.click('#sb-build-sub .snb[data-tab="script"]');
+  await page.waitForSelector('.ws-lib', { timeout: 15000 });
+  ok(await page.evaluate(() => S.tab === 'script'), 'and back, then Build → Script opens Script');
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(() => setTab('chat'));
+  await page.click('#bottom-nav [data-bntab="build"]');
+  await page.click('#bn-build button >> nth=1');
+  await page.waitForSelector('.ws-lib', { timeout: 15000 });
+  ok(await page.evaluate(() => S.tab === 'studio'), 'on a phone, the bar’s Build offers the same two');
+  await page.setViewportSize({ width: 1280, height: 860 });
 }
 
 section('Reading your own code does not depend on a popup (AMV-D007 step 5)')

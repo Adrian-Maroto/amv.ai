@@ -58,9 +58,11 @@ const resume = (id) => page.evaluate(async (i) => {
            status: (document.getElementById('studio-status') || {}).textContent || '' };
 }, id);
 
-/* The real button, because that is the thing being fixed. */
+/* The real button, because that is the thing being fixed. Since Dec 10 it is
+   the page's own left bar: Script's Search and Studio's Your library open the
+   library (AMV's sidebar, and its Build entry, step aside on these pages). */
 const pressSidebarBuild = () => page.evaluate(async () => {
-  const b = document.querySelector('.snb[data-tab="build"], .sb-tool[data-tab="build"]');
+  const b = document.querySelector('#ws-side .ws-nav-i[data-ws="library"], #ws-side .ws-nav-i[data-ws="search"]');
   if (!b) return 'no button';
   b.click();
   await new Promise(r => setTimeout(r, 700));
@@ -90,16 +92,13 @@ section('Arriving at Studio any other way still shows the starting screen');
   ok(r.entry && !r.canvas, 'Studio opens on its starting screen', JSON.stringify(r));
 }
 
-section('Pressing Build in the sidebar goes to Build');
+section('The left bar goes to the library, from any open work');
 {
   for (const kind of ['dev', 'lab', 'studio']) {
     const opened = await resume(ids[kind]);
     ok(!/blank/.test(opened.cls), kind + ' opens its work', opened.cls);
     const after = await pressSidebarBuild();
-    /* Each surface's own home: Dev and Lab say so with a class, Studio by
-       rendering the hero wrap instead of the canvas. */
-    const home = kind === 'studio' ? /bld-sv/.test(after) : /blank/.test(after);
-    ok(home, 'and pressing Build from ' + kind + ' lands on the main screen', after);
+    ok(/ws-lib/.test(after), 'and the left bar from ' + kind + ' lands on the library', after);
   }
 }
 

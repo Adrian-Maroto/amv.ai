@@ -2385,7 +2385,7 @@ window._newPromptCTA=_newPromptCTA;
    Runs after render so it covers dynamically-created controls too.
    Enterprise buyers audit this; it also helps every keyboard user.
    ============================================================ */
-const _TAB_LABELS={dashboard:'Dashboard',chat:'Chat',workspaces:'Projects',memory:'Memory',team:'Team',usage:'Usage',billing:'Billing',plans:'Plans',upgrade:'Upgrade',settings:'Settings',help:'Help Center',apps:'Integrations',tasks:'Tasks',integrations:'Integrations',crew:'Crew',studio:'Studio',dev:'Dev',handoff:'Handoff',lab:'Lab',market:'Marketplace'};
+const _TAB_LABELS={dashboard:'Dashboard',chat:'Chat',workspaces:'Projects',memory:'Memory',team:'Team',usage:'Usage',billing:'Billing',plans:'Plans',upgrade:'Upgrade',settings:'Settings',help:'Help Center',apps:'Integrations',tasks:'Tasks',integrations:'Integrations',crew:'Crew',build:'Build',script:'Script',dev:'Script',lab:'Script',studio:'Studio',handoff:'Handoff',market:'Marketplace'};
 function _initA11y(){
   try{
     // landmark roles
@@ -2403,6 +2403,8 @@ function _initA11y(){
     });
     // nav buttons: mark current
     document.querySelectorAll('.snb').forEach(b=>{
+      /* Build opens and closes the two under it: a disclosure, not a place. */
+      if(b.hasAttribute('aria-expanded')) return;
       b.setAttribute('role','tab');
       b.setAttribute('aria-selected', b.classList.contains('on')?'true':'false');
       if(!b.getAttribute('aria-label')&&b.dataset.tab) b.setAttribute('aria-label',_TAB_LABELS[b.dataset.tab]||b.dataset.tab);
@@ -5197,11 +5199,11 @@ function _sessResume(id){
   // If we're currently in a different workspace tool, save & reset it first so
   // its work isn't lost when we jump away to resume this session.
   try{
-    const cur=S.tab, KIND_TAB={dev:1,lab:1,studio:1};
+    const cur=_wsKind();
     /* Same rule when jumping straight from one tool to another: the one being
        left is written down, not wiped. Resuming somebody's design is no reason
        to throw away the project they had open. */
-    if(cur && KIND_TAB[cur] && cur!==k){ _sessFlush(cur); }
+    if(cur && cur!==k){ _sessFlush(cur); }
   }catch(e){}
   _resumingSession=true;   // prevent setTab's leave-hook from wiping what we restore
   _activeSession[k]=id;
@@ -5244,6 +5246,7 @@ function _sessResume(id){
     if(k==='lab' && typeof _LAB!=='undefined') _LAB.atHome=false;
   }catch(e){}
   const tab=SESSION_KINDS[k]?.tab||'chat';
+  try{ _WS_HOME[k==='studio'?'studio':'script']=false; }catch(e){}
   setTab(tab);
   _resumingSession=false;
 }
@@ -6565,7 +6568,7 @@ window._initMobileSidebar=_initMobileSidebar;
    markup in index.html; shown by the stylesheet at phone width only. */
 const _BN = [
   { tab:'chat',  label:'Chat',  on:['chat'], svg:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>' },
-  { tab:'build', label:'Build', on:['build','dev','lab','studio'], svg:'<path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>' },
+  { tab:'build', label:'Build', on:['build','dev','lab','studio','script'], svg:'<path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>' },
   { tab:'crew',  label:'Crew',  on:['crew'], svg:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>' },
   { tab:'tasks', label:'Tasks', on:['tasks'], svg:'<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>' },
 ];
@@ -6578,6 +6581,7 @@ function _bnPaint(){
     nav.addEventListener('click', e => {
       const b = e.target.closest('[data-bntab]'); if(!b) return;
       if(S.sbOpen && window.matchMedia('(max-width:720px)').matches) toggleSb();
+      if(b.dataset.bntab === 'build') return _bnBuild(b);
       setTab(b.dataset.bntab);
     });
   }
@@ -6586,6 +6590,21 @@ function _bnPaint(){
     b.classList.toggle('on', on);
     if(on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
+}
+/* Build on the phone's bar offers its two places, as the sidebar does. */
+function _bnBuild(at){
+  const was = document.getElementById('bn-build'); if(was){ was.remove(); return; }
+  const m = document.createElement('div'); m.className = 'ctxm'; m.id = 'bn-build'; m.setAttribute('role', 'menu');
+  [['script', 'Script'], ['studio', 'Studio']].forEach(([t, l]) => {
+    const i = document.createElement('button'); i.type = 'button'; i.className = 'ctxi'; i.setAttribute('role', 'menuitem');
+    i.textContent = T(l); i.onclick = () => { m.remove(); _wsLibrary(t); }; m.appendChild(i);
+  });
+  document.body.appendChild(m);
+  const r = at.getBoundingClientRect();
+  m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + 'px';
+  m.style.top = (r.top - m.offsetHeight - 8) + 'px';
+  setTimeout(() => document.addEventListener('click', function x(e){ if(!m.contains(e.target)){ m.remove(); document.removeEventListener('click', x); } }), 30);
+  try{ m.firstChild.focus(); }catch(e){}
 }
 try{ window._bnPaint = _bnPaint; }catch(e){}
 
@@ -6800,9 +6819,9 @@ const _URL_TABS={ billing:'billing', plans:'plans', upgrade:'upgrade',
                   settings:'settings', help:'help', crew:'crew', market:'market',
                   integrations:'integrations', tasks:'tasks', spend:'spending',
                   memory:'memory', team:'team',
-                  build:'build', dev:'code', studio:'design', lab:'lab', handoff:'handoff',
+                  script:'script', studio:'studio', build:'build', dev:'code', lab:'lab', handoff:'handoff',
                   usage:'usage' };
-const _tabForSlug=(slug)=>Object.keys(_URL_TABS).find(k=>_URL_TABS[k]===slug)||'';
+const _tabForSlug=(slug)=>slug==='design'?'studio':(Object.keys(_URL_TABS).find(k=>_URL_TABS[k]===slug)||'');
 
 /* DOES THIS HOST SERVE THE APP AT A BARE PATH? ASK THE ADDRESS BAR.
 
@@ -6897,7 +6916,7 @@ function navBack(){
 }
 function _navPaint(){
   const b = document.getElementById('nav-back');
-  if(b) b.hidden = !_NAV.stack.length;
+  if(b) b.hidden = !_NAV.stack.length && !document.body.classList.contains('ws-on');
 }
 try{
   window.addEventListener('popstate', () => {
@@ -6942,9 +6961,8 @@ function setTab(t){
   // Skip entirely while resuming - _sessResume restores state and then navigates,
   // and we must not save/reset over the freshly restored session.
   try{
-    const prev=S.tab;
-    const KIND_TAB={dev:1,lab:1,studio:1};
-    if(!_resumingSession && prev && KIND_TAB[prev] && prev!==t){
+    const prev=S.tab, pk=_wsKind(prev);
+    if(!_resumingSession && pk && prev!==t){
       /* LEAVING THE ROOM IS NOT THE SAME AS FINISHING.
 
          This saved the work and then deliberately forgot you had been in it -
@@ -6963,7 +6981,7 @@ function setTab(t){
 
          A refresh still lands on the main page, because none of this survives
          in memory - which is the other half of what was asked for. */
-      _sessFlush(prev);
+      _sessFlush(pk);
     }
   }catch(e){}
   /* Auth gate: a logged-out visitor can browse chat and Crew, but USING any AMV
@@ -6981,7 +6999,7 @@ function setTab(t){
      The rest stay gated. They are not descriptions of the product, they are
      the product: they write data, spend money, or show something that belongs
      to an account. */
-  const _gatedTabs=['build','studio','dev','lab','handoff','workspaces','memory','team','market','tasks','integrations','apps','extensions','prompts'];
+  const _gatedTabs=['build','script','studio','dev','lab','handoff','workspaces','memory','team','market','tasks','integrations','apps','extensions','prompts'];
   if((!S.user||!S.user.email) && _gatedTabs.indexOf(t)>=0){
     try{ openAuth('signup'); }catch(e){}
     if(typeof toast==='function') toast('Create a free account to use '+(t.charAt(0).toUpperCase()+t.slice(1)),'info',3500);
@@ -6994,7 +7012,8 @@ function setTab(t){
   /* Crew's country pages are pages of Crew: leaving the tab leaves them, and
      coming back opens Crew's own page. The country chosen on them stays. */
   try{ if(t!=='crew' && S.crewPage) S.crewPage=''; }catch(e){}
-  try{ _navRecord(_navFrom, { tab: t, pane: _navPane(t) }); }catch(e){}
+  /* The old Build names are Script: moving inside it is not a step to go back through. */
+  try{ _navRecord(_navFrom, { tab: /^(dev|lab|build)$/.test(t) ? 'script' : t, pane: _navPane(t) }); }catch(e){}
   S.tab=t;
   /* CHOOSING A PLAN IS A SCREEN OF ITS OWN (Nov 27, the owner: "the billing
      page is centred but when you click on Pro, Ultra etc. it is not"). Billing
@@ -7003,6 +7022,8 @@ function setTab(t){
      screen's. They now take the whole window, as a checkout does - the menu
      steps aside while they are open and is back the moment you leave. */
   try{ document.body.classList.toggle('pay-full', t==='plans' || t==='upgrade'); }catch(e){}
+  /* Script and Studio are pages of their own: AMV's sidebar steps aside. */
+  try{ document.body.classList.toggle('ws-on', /^(script|studio|build|dev|lab)$/.test(t)); _navPaint(); }catch(e){}
   /* THE ADDRESS BAR SAYS WHERE YOU ARE - AS A HASH, AND THAT IS DELIBERATE.
 
      Asked for as "/billing". A bare path cannot be served: what the host
@@ -7040,7 +7061,7 @@ function setTab(t){
   document.querySelectorAll('.snb, .sb-tool').forEach(b=>b.classList.toggle('on',b.dataset.tab===t && b.dataset.tab!=='chat'));
   try{ _bnPaint(); }catch(e){ console.error('AMV: the phone bar could not be drawn', e); }
   /* (old 'More' section removed - tools now live in the bottom-left row) */
-  const _titles={dashboard:'Dashboard',chat:'',prompts:'Prompt Library',workspaces:'Projects',memory:'Memory',usage:'Usage',billing:'Billing',plans:'Plans',upgrade:'Upgrade',spend:'Spending',settings:'Settings',help:'Help Center',apps:'Integrations',tasks:'Tasks',integrations:'Integrations',extensions:'Extensions',crew:'Crew',studio:'Studio',dev:'Dev',handoff:'Handoff',lab:'Lab',market:'Marketplace'};
+  const _titles={dashboard:'Dashboard',chat:'',prompts:'Prompt Library',workspaces:'Projects',memory:'Memory',usage:'Usage',billing:'Billing',plans:'Plans',upgrade:'Upgrade',spend:'Spending',settings:'Settings',help:'Help Center',apps:'Integrations',tasks:'Tasks',integrations:'Integrations',extensions:'Extensions',crew:'Crew',script:'Script',studio:'Studio',dev:'Script',handoff:'Handoff',lab:'Script',market:'Marketplace'};
   const _nt=document.getElementById('nav-title');
   if(_nt){ const lbl=_titles[t]!==undefined?_titles[t]:''; _nt.textContent=lbl; _nt.style.opacity=lbl?'1':'0'; }
   // On mobile, close the overlay sidebar after picking a destination
@@ -7065,6 +7086,7 @@ function setTab(t){
    drives the .mv-show-out class the mobile CSS keys off. No-op on desktop. */
 function _mountMobilePaneToggle(tab){
   const onMobile = window.matchMedia('(max-width:760px)').matches;
+  if(tab==='script'||tab==='build') tab=_wsKind('script');
 
   const spec = tab==='dev'
     ? { shell:'.dev-shell', blank:'dev-blank', inLabel:'Build', outLabel:'Preview', barSel:'.dev-prev-bar' }
@@ -7106,10 +7128,10 @@ function _mountMobilePaneToggle(tab){
   const backable = tab === 'dev' || tab === 'lab';
   bar.innerHTML =
     (backable
-      ? '<button class="mv-back" data-mv="home" aria-label="Back to all builds">'
+      ? '<button class="mv-back" data-mv="home" aria-label="'+escH(T('Back to your library'))+'">'
         + '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
         + 'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
-        + '<path d="M19 12H5M12 19l-7-7 7-7"/></svg>Builds</button>'
+        + '<path d="M19 12H5M12 19l-7-7 7-7"/></svg>'+escH(T('Library'))+'</button>'
       : '') +
     '<button class="on" data-mv="in">'+escH(spec.inLabel)+'</button>'+
     '<button data-mv="out">'+escH(spec.outLabel)+'</button>';
@@ -7121,9 +7143,10 @@ function _mountMobilePaneToggle(tab){
   if(back) on(back, 'click', () => {
     /* Same destination as the desktop button, so "Builds" means one place
        whichever surface you left and whatever size the screen is. */
+    /* The same as the desktop button: saved to Recents, then the library. */
+    try{ _sessLeave(tab); _resetToolState(tab); }catch(e){}
     try{ _DEV.atHome = true; }catch(e){}
-    try{ _sessFlush(tab); }catch(e){}
-    try{ setBuildMode('code'); }catch(e){}
+    try{ _wsLibrary('script'); }catch(e){}
   });
 
   const btns = bar.querySelectorAll('button[data-mv="in"],button[data-mv="out"]');
@@ -10144,7 +10167,8 @@ function _sysWorkspace(){
   return _lazyLoad('workspace-prompt.js', () => window._SYS_WORKSPACE).then(ok => ok ? '\n' + window._SYS_WORKSPACE : (console.warn('[AMV] the workspace instructions could not be fetched'), ''));
 }
 /* And the permission question (consent.js), so it is here before it is needed. */
-const _idleFetch = () => { _sysWorkspace(); _lazyLoad('consent.js', () => typeof window._consentAsk === 'function'); };
+/* And Script and Studio's frame (workspace.js), so they open without a wait. */
+const _idleFetch = () => { _sysWorkspace(); _lazyLoad('consent.js', () => typeof window._consentAsk === 'function'); _lazyLoad('workspace.js', () => !!window._wsNew); };
 if(window.requestIdleCallback) requestIdleCallback(_idleFetch, { timeout: 4000 }); else setTimeout(_idleFetch, 1500);
 async function _callAITurn(msgs, _opts) {
   _opts = _opts || {};
@@ -13802,6 +13826,8 @@ function _histHasRows(){
 function renderHist(){
   /* Handed-over work saves back after each change (12-handoff.js). */
   try{ _hoSchedulePush(); }catch(e){ try{ console.error('AMV: handed-over work could not be saved back', e); }catch(_){} }
+  /* Script and Studio list their own sessions in their own left bar. */
+  if(window._wsSideDraw && document.body.classList.contains('ws-on')) _wsSideDraw();
   const area=$('hist'); if(!area) return;
   const hdr=$('hist-header');
   const search=($('hist-search')?.value||'').toLowerCase().trim();
@@ -13818,14 +13844,11 @@ function renderHist(){
     const inMsgs=c.msgs&&c.msgs.some(m=>m&&(typeof m.c==='string'?m.c:_msgSaid(m)).toLowerCase().includes(search));
     return inTitle||inMsgs;
   });
-  // Work sessions (Dev/Lab/Studio) appear alongside conversations, unless a
-  // star filter is active (sessions aren't starrable).
-  let sessions = (!S.starFilter && Array.isArray(_SESSIONS)) ? _SESSIONS.slice() : [];
-  if(search) sessions = sessions.filter(s=>(s.title||'').toLowerCase().includes(search) || (SESSION_KINDS[s.kind]?.label||'').toLowerCase().includes(search));
-  /* The "Recent chats" heading heads the chats; with none yet and only builds
-     to show, the builds' own heading is the one that appears. */
+  /* CHATS ONLY (owner, Dec 10: "AMV main screen past chats should be just
+     the text ones"). Script and Studio list their own sessions in their own
+     left bar (workspace.js). */
   if(hdr) setHistHeader(!!(search || S.starFilter || convs.length));
-  if(!convs.length && !sessions.length){
+  if(!convs.length){
     area.innerHTML = search
       ? '<div class="nh">No results for &ldquo;'+escH(search)+'&rdquo;</div>'
       : S.starFilter
@@ -13837,27 +13860,11 @@ function renderHist(){
       : '';
     return;
   }
-  /* CHATS, THEN A THIN LINE, THEN BUILDS (owner, Oct 31: "under recent chats
-     it should be actual chats and then below it a thin line and recent
-     builds"). One list mixing them put a Dev project between two chats, and
-     the place to find either depended on which was touched last. Each part
-     is newest first; chats with no timestamp keep their order. */
+  /* Newest first; chats with no timestamp keep their order. */
   const convTime=(c)=>c._t||c.updated||c.ts||0;
   const chatRows=convs.map(c=>({type:'conv', t:convTime(c), c}));
   if(convs.some(c=>convTime(c)>0)) chatRows.sort((a,b)=>(b.t||0)-(a.t||0));
-  const buildRows=sessions.map(x=>({type:'sess', t:x.updated||0, s:x})).sort((a,b)=>(b.t||0)-(a.t||0));
 
-  const sessItemHTML=(s)=>{
-    const k=SESSION_KINDS[s.kind]||{label:'Session',icon:''};
-    return '<div class="hi hi-sess" data-sid="'+s.id+'">'+
-      '<svg class="hiic" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+k.icon+'</svg>'+
-      '<span class="hit">'+escH(s.title||k.label)+'</span>'+
-      '<span class="hi-kind">'+escH(k.label)+'</span>'+
-      '<button class="hidots" title="More" data-sact="menu" data-sid="'+s.id+'" aria-label="Options">'+
-        '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>'+
-      '</button>'+
-    '</div>';
-  };
   const itemHTML=(cv)=>
     '<div class="hi '+(cv.id===S.cur?'on':'')+(cv.starred?' star':'')+'" data-id="'+cv.id+'" data-cid="'+cv.id+'">'+
       '<svg class="hiic" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">'+
@@ -13868,16 +13875,12 @@ function renderHist(){
         '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>'+
       '</button>'+
     '</div>';
-  const rowHTML=(r)=> r.type==='sess' ? sessItemHTML(r.s) : itemHTML(r.c);
+  const rowHTML=(r)=> itemHTML(r.c);
   const bind=()=>{
     area.querySelectorAll('.hi').forEach(el=>{
       if(el._b) return; el._b=1;
       el.addEventListener('click',e=>{
         const dots=e.target.closest('.hidots');
-        if(el.dataset.sid){ // work session row
-          if(dots){ e.stopPropagation(); _showSessMenu(dots.getBoundingClientRect(), el.dataset.sid); return; }
-          _sessResume(el.dataset.sid); return;
-        }
         if(dots){ e.stopPropagation(); const r=dots.getBoundingClientRect(); showConvMenu({preventDefault(){},clientX:r.right,clientY:r.bottom}, dots.dataset.hid); return; }
         loadConv(el.dataset.id);
       });
@@ -13893,11 +13896,6 @@ function renderHist(){
   const sc=_shelfCounts();
   const shelf=(sc.archived||sc.trashed) && !search && !S.starFilter
     ? '<button type="button" class="hist-shelf" data-dact="openChatShelf">'+escH(T('Archived & Trash'))+' <span>'+(sc.archived+sc.trashed)+'</span></button>' : '';
-  const builds = buildRows.length
-    ? '<hr class="hist-split">'
-      + '<div class="sbl hist-builds-h">'+escH(T('Recent builds'))+'</div>'
-      + buildRows.map(rowHTML).join('')
-    : '';
   /* GROUPED BY WHEN (owner, Dec 8: the small things the leading assistants
      do). Their histories read Today, Yesterday, Previous 7 days, Previous 30
      days, then by month and by year - a long flat list is where an old chat
@@ -13924,25 +13922,8 @@ function renderHist(){
     const head = l!==lastLabel ? '<div class="sbl hist-day">'+escH(l)+'</div>' : '';
     lastLabel=l; return head+rowHTML(r);
   }).join('');
-  area.innerHTML=chatsHTML+builds+shelf;
+  area.innerHTML=chatsHTML+shelf;
   bind();
-}
-
-// Small menu for a work-session row in Recents: resume or delete.
-function _showSessMenu(rect, id){
-  document.querySelectorAll('.ctxm').forEach(m=>m.remove());
-  const menu=document.createElement('div');
-  menu.className='ctxm';
-  menu.style.left=Math.min(rect.right, window.innerWidth-200)+'px';
-  menu.style.top=(rect.bottom)+'px';
-  menu.innerHTML=
-    '<div class="ctxi" id="sm-open">↗ Resume</div>'+
-    '<div class="ctxi ctxi-danger" id="sm-del">🗑 Delete</div>';
-  document.body.appendChild(menu);
-  const close=()=>{ menu.remove(); document.removeEventListener('click',close); };
-  document.getElementById('sm-open').addEventListener('click',()=>{ close(); _sessResume(id); });
-  document.getElementById('sm-del').addEventListener('click',()=>{ close(); _sessDelete(id); toast('Session removed','info'); });
-  setTimeout(()=>document.addEventListener('click',close),30);
 }
 
 function showConvMenu(e,id){
@@ -18331,8 +18312,11 @@ function _mktUsePurchase(it){
     return;
   }
   try{ AMVMarket.install(it); }catch(e){}
-  if(home==='studio'){ setTab('studio'); setTimeout(()=>{ const ta=$('dsn-prompt'); if(ta){ ta.value=text; ta.dispatchEvent(new Event('input')); ta.focus(); } },280); toast('Loaded into Studio - tweak it and generate.','success',3800); return; }
-  if(home==='dev'){ setTab('dev'); setTimeout(()=>{ const ta=$('dev-msg'); if(ta){ ta.value=text; ta.dispatchEvent(new Event('input')); ta.focus(); } },280); toast('Loaded into Dev - tweak it and build.','success',3800); return; }
+  /* Studio and Script are fetched on first use, so the box is waited for
+     rather than a delay guessed at. */
+  const fill = (id, n) => { const ta=$(id); if(ta){ ta.value=text; ta.dispatchEvent(new Event('input')); ta.focus(); } else if(n < 40) setTimeout(()=>fill(id, n+1), 100); };
+  if(home==='studio'){ setBuildMode('design'); fill('dsn-prompt', 0); toast('Loaded into Studio - tweak it and generate.','success',3800); return; }
+  if(home==='dev'){ setBuildMode('code'); fill('dev-msg', 0); toast('Loaded into Script - tweak it and build.','success',3800); return; }
   // prompt / guide / anything text-based → chat + auto-paste (personalized)
   setTab('chat');
   setTimeout(()=>{ const ta=$('mta'); if(ta){ ta.value=text; ta.dispatchEvent(new Event('input')); ta.focus(); try{ ta.setSelectionRange(ta.value.length, ta.value.length); }catch(e){} } }, 240);
@@ -26613,7 +26597,6 @@ const _BUILD_ICO = {
   run:    '<polygon points="5 3 19 12 5 21 5 3"/>',
   debug:  '<path d="M21 12a9 9 0 1 1-3-6.7"/><polyline points="21 3 21 9 15 9"/>',
   agents: '<path d="M12 3l1.9 4.6 4.6 1.9-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/>',
-  tolab:  '<path d="M10 2h4M12 2v6.5L7 19a1 1 0 0 0 .9 1.5h8.2A1 1 0 0 0 17 19l-5-10.5"/>',
 };
 function _bico(k, size){
   const n = size || 15;
@@ -26689,8 +26672,7 @@ function _buildBarHTML(mode, showHome, fresh){
        was next to "New session". What is left here is what it says on the
        tin: what to do with the surface, not with this turn. Dev's file
        inputs moved with the button that opens them. */
-    : _bIcoBtn('dev-tolab','Debug in Lab','tolab')
-      + _bIcoBtn('dev-save','Save to your folder','save',' style="display:none"')
+    : _bIcoBtn('dev-save','Save to your folder','save',' style="display:none"')
       + _bIcoBtn('dev-new','New session','fresh');
 
   /* THE WAY OUT SITS IN THE BAR, NOT ON A ROW OF ITS OWN.
@@ -26859,37 +26841,6 @@ function _wireVpSwitch(id, frameFinder){
 }
 try{ window._vpSwitchHTML=_vpSwitchHTML; window._wireVpSwitch=_wireVpSwitch; }catch(e){}
 
-const _BUILD_MODE_TABS = [
-  ['studio', 'Design it',   'Landing pages, screens, posters - on a live canvas'],
-  ['dev',    'Build an app','Real software, written and running in a sandbox'],
-  ['lab',    'Work on code','Run, debug, review or refactor code you already have'],
-];
-/* THREE DESCRIPTIONS COMPETING, WHEN ONLY ONE IS THE CURRENT ANSWER.
-
-   Each option carried its own hint inside its own box, so the row was three
-   titles and three sentences - about sixty words to make one choice, and three
-   blocks of equal weight, which is most of what made this screen read as
-   blocky. Constrained to the composer's measure the row could not even hold
-   them: it wrapped 2 + 1 and left an orphan.
-
-   The hint moves out and below, for the SELECTED option only. The row becomes
-   three short segments that fit on one line, and the guidance is still there -
-   one sentence, about the thing you have actually picked. The full text stays
-   on each button's `title`, so hovering an option you have not chosen still
-   tells you what it is. */
-function _buildModeSwitchHTML(active){
-  const cur = _BUILD_MODE_TABS.find(([tab]) => tab === active);
-  return '<div class="build-modes" role="tablist" aria-label="What do you want to end up with?">'
-    + _BUILD_MODE_TABS.map(([tab, label, hint]) =>
-        '<button class="build-mode' + (tab === active ? ' on' : '') + '"'
-        + ' role="tab" aria-selected="' + (tab === active ? 'true' : 'false') + '"'
-        + ' data-bmode="' + tab + '" title="' + escH(hint) + '">'
-        + _lineIcon({ studio:'palette', dev:'app', lab:'code' }[tab])
-        + '<span class="build-mode-t">' + escH(label) + '</span>'
-      + '</button>').join('')
-  + '</div>'
-  + (cur ? '<p class="build-mode-note">' + escH(cur[2]) + '</p>' : '');
-}
 /* THE BUILDS YOU ALREADY MADE, ON THE PAGE WHERE YOU LOOK FOR THEM.
 
    Sessions have been saved per kind since Build existed, and the only place
@@ -27012,48 +26963,9 @@ try{ window._wireSplit=_wireSplit; window._splitGet=_splitGet; window.DEV_SPLIT_
      window.DEV_SPLIT_DEFAULT=DEV_SPLIT_DEFAULT; window.DEV_SPLIT_MIN=DEV_SPLIT_MIN;
      window.DEV_SPLIT_MAX=DEV_SPLIT_MAX; }catch(e){}
 
-const BUILD_RECENTS_MAX = 8;
-/* ONE SECTION'S OWN WORK, AT THE BOTTOM OF THAT SECTION.
-
-   This used to list all three kinds together, badged, on the argument that
-   "past builds" is how somebody thinks of them. The owner uses it and does not:
-   they asked for each section to show only its own, which is the reading that
-   matches the rest of the screen - you came to Build to design something, and a
-   list of half-finished code sessions under the design composer is somebody
-   else's errand.
-
-   With one kind per list the badge said the same word on every row, so it is
-   gone, and the heading carries the name instead: three headings, one per
-   section, rather than one generic heading and a column of repeated labels. */
-const BUILD_RECENTS_H = { studio:'Your designs', dev:'Your apps', lab:'Your code' };
-function _buildRecentsHTML(kind){
-  let rows = [];
-  try{
-    rows = (Array.isArray(_SESSIONS) ? _SESSIONS : [])
-      .filter(s => s && SESSION_KINDS[s.kind] && (!kind || s.kind === kind))
-      .slice().sort((a, b) => (b.updated || 0) - (a.updated || 0))
-      .slice(0, BUILD_RECENTS_MAX);
-  }catch(e){ rows = []; }
-  /* Nothing rather than an empty heading: a first visit should be the thing you
-     came to do, not a title over a blank space. */
-  if(!rows.length) return '';
-  return '<section class="bld-recents"><h3 class="bld-recents-h">'
-      + escH(BUILD_RECENTS_H[kind] || 'Pick up where you left off') + '</h3>'
-    + '<div class="bld-recents-list">'
-    + rows.map(s =>
-        '<button class="bld-recent" data-bsess="' + escH(s.id) + '">'
-        + '<span class="bld-recent-t">' + escH(s.title || 'Untitled') + '</span>'
-        + '<span class="bld-recent-w">' + escH(_agoLabel(s.updated)) + '</span>'
-      + '</button>').join('')
-    + '</div></section>';
-}
 /* Relative rather than a date: "3 minutes ago" is what somebody needs to tell
    two of their own projects apart, and a timestamp is not. */
 function _agoLabel(ts){ return amvAgo(ts, 'long'); }
-function _wireBuildRecents(root){
-  (root || document).querySelectorAll('[data-bsess]').forEach(b =>
-    on(b, 'click', () => { try{ _sessResume(b.dataset.bsess); }catch(e){} }));
-}
 /* Leaving the build you are in, without ending it. The work stays saved and
    listed; this is the way back to the page that lists it, which is what makes
    "open another one" possible at all. Studio has had this as `atHome` since it
@@ -27061,93 +26973,82 @@ function _wireBuildRecents(root){
    new one, which is a different thing entirely. */
 function _buildHomeBtnHTML(show){
   if(!show) return '';
-  return '<button class="bld-home" id="bld-home" title="Back to Build">'
+  return '<button class="bld-home" id="bld-home" title="' + escH(T('Back to your library')) + '">'
     + '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>'
-    + 'Build</button>';
+    + escH(T('Library')) + '</button>';
 }
-try{ window._buildRecentsHTML=_buildRecentsHTML; window._wireBuildRecents=_wireBuildRecents; window._agoLabel=_agoLabel; }catch(e){}
+try{ window._agoLabel=_agoLabel; }catch(e){}
 
-/* The header is the shared .pghd from AMV-D070 rather than a fourth bespoke
-   one - that duplication is what AMV-D013 is about, and this is the surface
-   that would otherwise have added to it.
+/* A NEW SESSION SAYS HELLO AND ASKS ONE QUESTION (owner, Dec 10).
 
-   THE SUB-LINE IS GONE, AND IT WAS SAYING THE SAME THING TWICE.
-
-   Since A172 moved the per-option hints out of the three buttons, the note
-   under the switcher is the sentence that describes the mode you are on. The
-   sub-line above the switcher described the same mode, in more words, one line
-   earlier - so every entry explained itself twice with the choice sandwiched
-   in between, and did it at three different lengths: three sentences on
-   Studio, one on Dev, one and a half on Lab.
-
-   A178 had already hidden it on a phone, where 106px of chrome before the
-   choice was the difference between seeing the composer and not. Removing it
-   outright is the same judgement applied at every width, and it leaves the
-   head reading in one direction: what do you want, pick one, here is what that
-   one does. The one fact the sub-line carried that the note does not - that
-   Lab takes files of any size - moved into the drop zone, which is where
-   somebody is standing when they need to know it. */
+   The three-way "Design it / Build an app / Work on code" switch is gone:
+   Build is two places now, Script and Studio, each on a page of its own
+   (docs/SCRIPT-STUDIO.md). What is left above the composer is the greeting
+   and the question for the place you are in, at a size that does not shout. */
 function _buildEntryHeadHTML(active, title){
+  let n = '';
+  try{ n = String((S.user && S.user.name) || '').trim().split(/\s+/)[0] || ''; }catch(e){}
   return '<header class="pghd build-head"><div class="pghd-l">'
-      + '<span class="eyebrow">Build</span>'
-      + '<h2>' + escH(title) + '</h2>'
-    + '</div></header>'
-    + _buildModeSwitchHTML(active);
+      + '<p class="ws-hi">' + escH(n ? T('Welcome back, {0}').replace('{0}', n) : T('Welcome back')) + '</p>'
+      + '<h2>' + escH(T(title)) + '</h2>'
+    + '</div></header>';
 }
-/* One handler for the three, wired once per render. Switching mode is just
-   setTab, so every existing route, deep link and session behaviour applies
-   unchanged - this adds a way to get there, it does not add a second way of
-   getting there that has to be kept in step. */
-function _wireBuildModes(root){
-  (root || document).querySelectorAll('[data-bmode]').forEach(b =>
-    on(b, 'click', () => { try{ setBuildMode(BUILD_SURFACES[b.dataset.bmode] || b.dataset.bmode); }catch(e){} }));
-}
-try{ window._buildModeSwitchHTML = _buildModeSwitchHTML; window._wireBuildModes = _wireBuildModes; }catch(e){}
 
-/* ONE TAB, THREE SECTIONS INSIDE IT.
+/* TWO PLACES, AND THE OLD NAMES STILL ARRIVE.
 
-   The sidebar used to carry Studio, Dev and Lab as three entries that all
-   opened the same surface, which is three names for one place - and asked
-   somebody to know the difference between them before they had seen any of
-   it. It is one "Build" entry now, and the three are sections you pick once
-   you are inside, which is where the difference is visible.
+   Script (code) and Studio (design) are tabs of their own. Inside Script the
+   engine is the code workspace; a Lab session saved before this change still
+   opens there, so nobody's saved work stops opening. `build`, `dev` and `lab`
+   are old tab names that deep links, handoffs and saved sessions still use.
 
-   The old tab names still work. A deep link, a saved session or an old
-   handoff naming `studio` lands on Build in the design section rather than
-   404-ing, so nothing that used to point somewhere stops pointing there. */
+   Each place opens on its library unless something asked for the work itself:
+   a session resumed, New pressed, or a caller naming a mode. */
 const BUILD_SURFACES = { studio: 'design', dev: 'code', lab: 'lab' };
 const BUILD_MODE_TAB = { design: 'studio', code: 'dev', lab: 'lab' };
+const _WS_HOME = { script: true, studio: true };
+const _wsPlace = (m) => m === 'design' ? 'studio' : 'script';
 function _buildMode(){
-  if(S.tab === 'build') return S.buildMode || 'code';
-  return BUILD_SURFACES[S.tab] || S.buildMode || 'code';
+  if(S.tab === 'studio') return 'design';
+  if(S.tab === 'script') return S.buildMode === 'lab' ? 'lab' : 'code';
+  return BUILD_SURFACES[S.tab] || 'code';
 }
-/* Picking a section stays ON Build rather than navigating to one of the old
-   tabs - otherwise the sidebar would stop showing Build as the place you are,
-   which is the whole point of there being one entry. */
+/* The session kind the screen holds, for the save-on-leave rules. */
+function _wsKind(t){
+  t = t || S.tab;
+  if(t === 'script') return S.buildMode === 'lab' ? 'lab' : 'dev';
+  return SESSION_KINDS[t] ? t : '';
+}
 function setBuildMode(mode){
   const m = BUILD_MODE_TAB[mode] ? mode : (BUILD_SURFACES[mode] || 'code');
-  try{ S.buildMode = m; }catch(e){}
-  if(S.tab !== 'build'){ setTab('build'); return; }
+  const p = _wsPlace(m);
+  try{ S.buildMode = m; _WS_HOME[p] = false; }catch(e){}
+  if(S.tab !== p){ setTab(p); return; }
   try{ renderBuildView(); }catch(e){}
   try{ _sessTouch(BUILD_MODE_TAB[m] || 'dev'); }catch(e){}
 }
-try{ window.setBuildMode = setBuildMode; window.BUILD_MODE_TAB = BUILD_MODE_TAB; }catch(e){}
-function renderBuildView(){
-  /* Arriving by an old tab name selects that section and settles on Build, so
-     the sidebar shows where you are and a second click on a section does not
-     bounce you back out to a tab that is no longer in the nav. */
-  try{
-    if(S.tab !== 'build' && BUILD_SURFACES[S.tab]){ S.buildMode = BUILD_SURFACES[S.tab]; S.tab = 'build'; }
-  }catch(e){}
-  const mode = _buildMode();
-  /* Dispatch only. Each of these is the renderer it always was, and they are
-     deliberately not touched in this step - a refactor and a redesign in one
-     commit is how you lose the ability to say which one broke something. */
-  if(mode === 'design') return renderDesignView();
-  if(mode === 'lab') return renderLabView();
-  return renderCodeView();
+/* The library of one place. */
+function _wsLibrary(p){
+  _WS_HOME[p] = true;
+  if(S.tab !== p) setTab(p); else renderBuildView();
 }
-try{ window.renderBuildView = renderBuildView; window._buildMode = _buildMode; }catch(e){}
+/* A new session of one place, from anywhere (the command palette). */
+function _wsStart(p){ _lazyLoad('workspace.js', () => !!window._wsNew).then(ok => { if(ok) _wsNew(p); else setTab(p); }); }
+try{ window.setBuildMode = setBuildMode; window.BUILD_MODE_TAB = BUILD_MODE_TAB; window._wsLibrary = _wsLibrary; window._wsStart = _wsStart; }catch(e){}
+function renderBuildView(){
+  try{
+    if(S.tab !== 'script' && S.tab !== 'studio'){
+      const m = BUILD_SURFACES[S.tab];
+      if(m){ S.buildMode = m; _WS_HOME[_wsPlace(m)] = false; }
+      S.tab = _wsPlace(m);
+    }
+    if(S.tab === 'script' && S.buildMode === 'design') S.buildMode = 'code';
+  }catch(e){}
+  renderWorkspaceView();
+}
+/* The frame, the library and the left bar are workspace.js, fetched the first
+   time Script or Studio opens. */
+function renderWorkspaceView(){ _lazyScreen('workspace.js', renderWorkspaceView, 'renderWorkspaceView'); }
+try{ window.renderBuildView = renderBuildView; window._buildMode = _buildMode; window._wsKind = _wsKind; }catch(e){}
 
 function renderDesignView(){
   const vc=$('vc'); if(!vc) return;
@@ -27216,7 +27117,7 @@ function renderDesignView(){
     ['component','Component','A single button, card or form']
   ];
   vc.innerHTML = `<div class="sv fi bld-sv"><div class="dsn-wrap">
-    ${_buildEntryHeadHTML('studio','What should we design?')}
+    ${_buildEntryHeadHTML('studio','What should we paint?')}
     ${_buildBarHTML('design', false, !((_STUDIO.artifacts||[]).length))}
 
     <section class="dsn-hero">
@@ -27261,10 +27162,7 @@ function renderDesignView(){
            The fact it carried is still on the screen, one line under the
            composer where somebody is actually deciding what to type. */ ''}
     ${_ownedMarketHTML('studio')}
-    ${_buildRecentsHTML('studio')}
   </div></div>`;
-  _wireBuildModes(vc);
-  _wireBuildRecents(vc);
   /* The engine picker is a decision about this message, so on the start screen
      it sits in the composer; the bar keeps it on the canvas. */
   try{ const sel=$('studio-model'), slot=$('dsn-opts'); if(sel && slot) slot.appendChild(sel); }catch(e){}
@@ -27488,7 +27386,7 @@ function _studioShowCanvas(brief){
     try{ _sessLeave('studio'); }catch(e){}
     try{ _resetToolState('studio'); }catch(e){}
     _STUDIO.atHome=true; _STUDIO.openWip=false;
-    setBuildMode('design');
+    _wsLibrary('studio');
   });
   on($('studio-refine-go'),'click',_studioRefine);
   on($('studio-add'),'click',_studioAddPrompt);
@@ -27830,7 +27728,6 @@ function _devIsHome(){
   return !_DEV.log.length || !!_DEV.atHome;
 }
 try{ window._devIsHome=_devIsHome; }catch(e){}
-let _LAB_HANDOFF='';
 /* AMV IN VS CODE. The dialog lives in api-keys.js beside the download it
    offers (`_vscDialog`), fetched the first time somebody asks - most people
    never do, so the page does not carry it. */
@@ -31100,6 +30997,7 @@ function renderView(){
        stay so a deep link, a saved session or an older handoff naming
        `studio` still lands on Build in that section rather than a 404. */
     case 'build':
+    case 'script':
     case 'studio':
     case 'dev':
     case 'lab': renderBuildView(); break;
@@ -33006,8 +32904,10 @@ function setupLanding(){
 function setupApp(){
   // -- Icon Rail wiring --
   // Logo does nothing (avoids confusing "signout" feeling)
-  on($('tsb'),'click',toggleSb); // tsb toggles hist-drawer
-  on($('nav-back'),'click',()=>{ navBack(); });
+  /* On Script and Studio the menu button opens their own left bar, and Back
+     with nowhere left to go returns to AMV. */
+  on($('tsb'),'click',()=>{ if(document.body.classList.contains('ws-on') && window._wsSideToggle) return _wsSideToggle(); toggleSb(); });
+  on($('nav-back'),'click',()=>{ if(!navBack() && document.body.classList.contains('ws-on')) setTab('chat'); });
   try{ _navPaint(); }catch(e){}
   on($('theme-btn'),'click',function(){ _themeFlip(); });
   on($('nav-av'),'click',function(e){ e.stopPropagation(); showProfMenu(this); });
@@ -33016,13 +32916,16 @@ function setupApp(){
 
   // All data-tab buttons in icon rail - includes the bottom-left tools row
   document.querySelectorAll('.snb[data-tab], .sb-tool[data-tab]').forEach(btn=>{
-    on(btn,'click',()=>{ if(!btn.dataset.tab) return;
-      /* Pressing the Build entry means "show me the list", never "put me back
-         in what I had open". Every other tab is unaffected. */
-      if(btn.dataset.tab==='build' && typeof buildHome==='function') buildHome();
-      if(btn.dataset.tab==='chat'){ openFreshChat(); return; }
-      setTab(btn.dataset.tab); });
+    on(btn,'click',()=>{ const t=btn.dataset.tab; if(!t) return;
+      /* Build does not change the screen: it opens Script and Studio under
+         it (owner, Dec 10), remembered from the first frame of the next visit.
+         Each of those opens on its own library. */
+      if(t==='build'){ _sbBuild(); return; }
+      if(t==='chat'){ openFreshChat(); return; }
+      if(t==='script'||t==='studio'){ _wsLibrary(t); return; }
+      setTab(t); });
   });
+  try{ const bb=document.querySelector('#sb .snb[data-tab="build"]'); if(bb) bb.setAttribute('aria-expanded', String(document.documentElement.classList.contains('build-open'))); }catch(e){}
   on($('hist-search'),'input',renderHist);
   /* The pressed state is one attribute rather than an inline colour, so what
      the eye sees and what a screen reader announces cannot drift apart. */
@@ -33046,15 +32949,7 @@ function setupApp(){
      no-ops that read like live wiring. */
   on($('kb-btn'),'click',()=>openShortcuts());
   // Star filter
-  // Sidebar nav tabs
-  document.querySelectorAll('.snb[data-tab]').forEach(btn=>{
-    on(btn,'click',()=>{ if(!btn.dataset.tab) return;
-      /* Pressing the Build entry means "show me the list", never "put me back
-         in what I had open". Every other tab is unaffected. */
-      if(btn.dataset.tab==='build' && typeof buildHome==='function') buildHome();
-      if(btn.dataset.tab==='chat'){ openFreshChat(); return; }
-      setTab(btn.dataset.tab); });
-  });
+  /* (The sidebar's entries are wired once, above: twice made Build's open-and-close a no-op.) */
   // History search
   on($('hist-search'),'input',renderHist);
   // File input
@@ -33091,6 +32986,15 @@ function setupApp(){
 /* === MISSING CRITICAL FUNCTIONS === */
 
 /* -- Navigation helpers -- */
+function _sbBuild(){
+  const open=!document.documentElement.classList.contains('build-open');
+  document.documentElement.classList.toggle('build-open', open);
+  try{ localStorage.setItem('amv_sb_build', open?'1':'0'); }catch(e){}
+  const b=document.querySelector('#sb .snb[data-tab="build"]'); if(b) b.setAttribute('aria-expanded', String(open));
+  /* Whichever is pressed next needs the page's frame: fetched now, while the
+     person is still choosing. */
+  if(open) try{ _lazyLoad('workspace.js', () => !!window._wsNew); }catch(e){}
+}
 function goSettings(pane){ S.settingsPane=pane; setTab('settings'); }
 /* The owner console is fetched the first time it is opened. The screen says
    it is loading, and says so plainly if the file cannot be reached. */
@@ -33655,7 +33559,7 @@ try {
     var b=e.target.closest && e.target.closest('.snb'); if(b) document.getElementById('amv-tip').classList.remove('on');
   });
   });
-  _idle(()=>{ try{ var _lbl={dashboard:'Dashboard',chat:'New chat',workspaces:'Projects',memory:'Memory',usage:'Usage',billing:'Billing',plans:'Plans',settings:'Settings',help:'Help Center',apps:'Integrations',tasks:'Tasks',integrations:'Integrations',extensions:'Extensions',crew:'Crew',studio:'Studio',dev:'Dev',handoff:'Handoff',market:'Marketplace'}; document.querySelectorAll('.snb').forEach(function(b){var t=b.dataset.tab; if(_lbl[t]) b.setAttribute('data-label',_lbl[t]);}); }catch(e){} });
+  _idle(()=>{ try{ var _lbl={dashboard:'Dashboard',chat:'New chat',workspaces:'Projects',memory:'Memory',usage:'Usage',billing:'Billing',plans:'Plans',settings:'Settings',help:'Help Center',apps:'Integrations',tasks:'Tasks',integrations:'Integrations',extensions:'Extensions',crew:'Crew',build:'Build',script:'Script',studio:'Studio',handoff:'Handoff',market:'Marketplace'}; document.querySelectorAll('.snb').forEach(function(b){var t=b.dataset.tab; if(_lbl[t]) b.setAttribute('data-label',_lbl[t]);}); }catch(e){} });
 
 } catch(e) {
   console.error('Boot error:', e);
@@ -39045,7 +38949,6 @@ function _labIsHome(code){
 }
 function renderLabView(){
   const vc=$('vc'); if(!vc) return;
-  if(typeof _LAB_HANDOFF!=='undefined' && _LAB_HANDOFF){ _LAB.code=_LAB_HANDOFF; _LAB_HANDOFF=''; }
   const labBlank = _labIsHome();
   vc.innerHTML = `<div class="lab-shell${labBlank?' lab-blank':''}" id="lab-shell">
     ${_buildEntryHeadHTML('lab','What code should we revise?')}
@@ -39086,7 +38989,6 @@ function renderLabView(){
       </div>
       <input type="file" id="lab-files" multiple style="display:none">
     </div>
-    ${labBlank ? _buildRecentsHTML('lab') : ''}
 
     <div class="lab-split">
       <section class="lab-editor">
@@ -39130,8 +39032,7 @@ function renderLabView(){
        pasted joined it and overwrote it. */
     try{ _sessLeave('lab'); }catch(e){}
     try{ _resetToolState('lab'); }catch(e){}
-    try{ _DEV.atHome = true; }catch(e){}
-    try{ setBuildMode('code'); }catch(e){}
+    try{ _wsLibrary('script'); }catch(e){}
   });
   // ── Loading code into Lab: paste, upload, or drag & drop ──
   const labShell=$('lab-shell');
@@ -39216,12 +39117,10 @@ function renderLabView(){
   };
 
   // Entry-state paste box → loads straight into the editor
-  _wireBuildModes(vc);
   /* Lab lists past sessions now, so it needs the handler that opens one. Studio
      and Dev have called this since recents existed; Lab had no list, so nothing
      here noticed the omission - and a row that renders and does nothing when
      clicked is worse than no row at all. */
-  _wireBuildRecents(vc);
   const pasteBox=$('lab-paste');
   if(pasteBox){
     /* THE BUTTON THAT COULD NOT BE CLICKED.
@@ -40568,8 +40467,8 @@ function _paletteCommands(){
   const cmds=[
     // Actions first (most common)
     {id:'new-chat',label:'New chat',group:'Actions',kw:'new chat conversation start',icon:'plus',run:()=>{ try{ newChat(); }catch(e){} }},
-    {id:'new-dev',label:'New Dev session',group:'Actions',kw:'new dev build code session',icon:'code',run:()=>{ try{ _sessNew('dev'); _resetToolState&&_resetToolState('dev'); }catch(e){} setTab('dev'); }},
-    {id:'new-lab',label:'New Lab session',group:'Actions',kw:'new lab run code session',icon:'lab',run:()=>{ try{ _sessNew('lab'); _resetToolState&&_resetToolState('lab'); }catch(e){} setTab('lab'); }},
+    {id:'new-dev',label:'New script',group:'Actions',kw:'new script dev build code app session',icon:'code',run:()=>{ _wsStart('script'); }},
+    {id:'new-design',label:'New design',group:'Actions',kw:'new design studio page poster paint',icon:'nav',run:()=>{ _wsStart('studio'); }},
     {id:'toggle-theme',label:'Toggle light / dark theme',group:'Actions',kw:'theme dark light mode toggle appearance',icon:'theme',run:()=>{ _themeFlip(); }},
     {id:'errors',label:'Errors - what\u2019s breaking for your users',group:'Actions',kw:'errors bugs crashes reports monitoring bugs dashboard',icon:'nav',run:()=>{ try{ openErrors(); }catch(e){} }},
     {id:'mysites',label:'My live sites - view or take down',group:'Actions',kw:'sites deploy live url hosting published apps',icon:'nav',run:()=>{ try{ openMySites(); }catch(e){} }},
@@ -40585,8 +40484,7 @@ function _paletteCommands(){
     // Navigation
     nav('go-chat','Chat','chat','chat home talk'),
     nav('go-studio','Studio','studio','studio design page website'),
-    nav('go-dev','Dev','dev','dev build code app engineer'),
-    nav('go-lab','Lab','lab','lab run execute code'),
+    nav('go-dev','Script','script','script dev build code app engineer lab run'),
     nav('go-crew','Crew','crew','crew agents team autonomous'),
     nav('go-tasks','Tasks','tasks','tasks todo schedule automation'),
     nav('go-projects','Projects','workspaces','projects workspace files'),

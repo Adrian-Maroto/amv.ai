@@ -2944,11 +2944,11 @@ html[dir="rtl"] .qab,html[dir="rtl"] .dc,html[dir="rtl"] .ss2{text-align:right}
 .dev-openext svg{flex-shrink:0}
 
 /* Work-session rows in Recents (Dev/Lab/Studio) */
-.hi-sess .hiic{color:var(--accent-txt);opacity:.85}
-.hi-kind{font-size:var(--t-3xs);font-weight:600;letter-spacing:.04em;text-transform:uppercase;color:var(--dim);background:var(--s2);border:1px solid var(--bd);border-radius:var(--r-xs);padding:1px 5px;margin-left:auto;flex-shrink:0;line-height:1.5}
-.hi-sess:hover .hi-kind{color:var(--accent-txt);border-color:var(--accent-txt)}
-.hi-sess .hidots{margin-left:4px}
-.ctxi-danger{color:var(--red-txt)}
+
+
+
+
+
 
 /* ============================================================
    LIVING STREAMING (#2)
@@ -3304,8 +3304,7 @@ code:not(pre code){font-family:var(--mn);font-size:.9em;font-feature-settings:'k
 /* Small UI labels: subtle positive tracking reads cleaner at small sizes */
 .set-sub,
 .eyebrow,
-.chome-recent-h,
-.hi-kind{font-feature-settings:'kern' 1}
+.chome-recent-h{font-feature-settings:'kern' 1}
 /* Prevent orphaned single words on key short headings */
 
 /* Larger tap targets across the app on touch devices */
@@ -8314,29 +8313,15 @@ body.light{ --on-accent:#ffffff; }
    to guess again. It is a real tablist: role, aria-selected, and a focus ring,
    because it is navigation and not decoration. */
 .build-head{ margin-bottom:var(--sp-3); }
-.build-modes{
-  display:flex;flex-wrap:wrap;gap:var(--sp-2);
-  margin:0 0 var(--sp-5);
-}
-.build-mode{
-  flex:1 1 220px;min-width:0;text-align:left;cursor:pointer;
-  display:flex;flex-direction:column;gap:2px;
-  padding:var(--sp-3) var(--sp-4);border-radius:var(--r-md);
-  background:var(--s2);border:1px solid var(--bd);
-  font-family:inherit;color:var(--mu);
-  transition:background-color .15s var(--ease),border-color .15s var(--ease),color .15s var(--ease);
-}
-.build-mode:hover{ border-color:var(--bdl);color:var(--tx); }
-.build-mode:focus-visible{ outline:2px solid var(--accent);outline-offset:2px; }
-.build-mode.on{ background:var(--s3);border-color:var(--accent-txt);color:var(--tx); }
-.build-mode-t{ font-size:var(--t-md);font-weight:600;color:inherit; }
-.build-mode-h{ font-size:var(--t-sm);color:var(--dim);line-height:1.45; }
-.build-mode.on .build-mode-h{ color:var(--mu); }
-@media(max-width:760px){
-  .build-mode{ flex:1 1 100%;padding:var(--sp-2) var(--sp-3);min-height:44px;justify-content:center; }
-  .build-mode-h{ display:none; }
-  .build-modes{ margin-bottom:var(--sp-4); }
-}
+
+
+
+
+
+
+
+
+
 
 /* The outcome choice sits ABOVE each surface's own toolbar, not inside its
    scrolling content. Measured on a 390px phone: Lab's toolbar wraps to 164px,
@@ -8348,9 +8333,7 @@ body.light{ --on-accent:#ffffff; }
    It shows only while the surface is at its entry state. Once there is work in
    progress the screen belongs to the work, and the sidebar is still there. */
 .lab-shell:not(.lab-blank) > .build-head,
-.lab-shell:not(.lab-blank) > .build-modes,
-.dev-shell:not(.dev-blank) > .dev-chat-pane > .build-head,
-.dev-shell:not(.dev-blank) > .dev-chat-pane > .build-modes{ display:none; }
+.dev-shell:not(.dev-blank) > .dev-chat-pane > .build-head{ display:none; }
 
 /* ── LAYER A98: READING THE CODE WITHOUT A POPUP (AMV-D007 step 5) ───────
    Studio's "View code" opened a new window and wrote into it. With popups
@@ -9958,31 +9941,17 @@ body:not(.sb-rail) #sb .sbfoot{ margin-top:auto!important; }
    Rows rather than cards: these are things to recognise by name and open, and
    a grid of tiles would compete with the four starting-point tiles right above
    them for the same attention. The kind badge is the only colour in it. */
-.bld-recents{
-  width:100%; max-width:660px; margin:var(--sp-6) auto 0; text-align:left;
-}
-.bld-recents-h{
-  font-size:var(--t-sm); font-weight:600; color:var(--mu);
-  margin:0 0 var(--sp-2); letter-spacing:.01em;
-}
-.bld-recents-list{ display:flex; flex-direction:column; gap:var(--sp-1); }
-.bld-recent{
-  display:flex; align-items:center; gap:var(--sp-3);
-  width:100%; min-height:44px;            /* the tap-target floor */
-  padding:var(--sp-2) var(--sp-3);
-  background:var(--s2); border:1px solid var(--bd); border-radius:var(--r-md);
-  color:var(--tx); font-size:var(--t-base); text-align:left; cursor:pointer;
-  transition:border-color .14s var(--ease), background .14s var(--ease);
-}
-.bld-recent:hover{ background:var(--s3); border-color:var(--bdl); }
-.bld-recent:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
 
-.bld-recent-t{
-  flex:1 1 auto; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
-}
-.bld-recent-w{ flex:0 0 auto; font-size:var(--t-xs); color:var(--dim); }
+
+
+
+
+
+
+
+
 @media (max-width:520px){
-  .bld-recent-w{ display:none; }        /* the name is what identifies it */
+          /* the name is what identifies it */
 }
 
 /* The way out of a build, and back to the list of them. Sits with the header
@@ -10843,19 +10812,7 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
    Centred text, because the labels are now short columns rather than lines,
    and `hyphens:auto` so "Work on code" breaks where a person would break it
    rather than overflowing its segment on a 320px screen. */
-@media(max-width:760px){
-  .build-modes{
-    display:grid; grid-template-columns:repeat(3,1fr);
-    gap:var(--sp-1); margin-bottom:var(--sp-3);
-  }
-  .build-mode{
-    flex:initial; min-width:0;
-    padding:var(--sp-2) var(--sp-1); min-height:44px;
-    align-items:center; justify-content:center; text-align:center;
-    hyphens:auto;
-  }
-  .build-mode-t{ font-size:var(--t-sm); line-height:1.25; }
-}
+
 
 /* ── LAYER A170 · Lab's header had no horizontal padding, at any width ───────
    Measured, both sizes, both edges:
@@ -10877,8 +10834,7 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
 
    Same 24px, so the head lines up with the entry's content rather than with
    the window. */
-.lab-shell > .build-head,
-.lab-shell > .build-modes{
+.lab-shell > .build-head{
   padding-left:var(--sp-5); padding-right:var(--sp-5);
 }
 
@@ -10898,8 +10854,7 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
    moves except the width of two elements, and the screen stops looking
    assembled from parts. */
 @media(min-width:761px){
-  .dev-shell.dev-blank .dev-chat-pane > .build-head,
-  .dev-shell.dev-blank .dev-chat-pane > .build-modes{
+  .dev-shell.dev-blank .dev-chat-pane > .build-head{
     width:100%; max-width:660px; margin-left:auto; margin-right:auto;
   }
 }
@@ -10914,17 +10869,10 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
    Quieter by default so the row recedes, and the SELECTED one carries the
    accent outright rather than shifting one surface step. That is the whole
    hierarchy this row needs: two options waiting, one chosen. */
-.build-mode{
-  background:transparent;
-  border-color:var(--bd);
-}
-.build-mode:hover{ background:var(--glass-soft); border-color:var(--bdl); }
-.build-mode.on{
-  background:var(--accent-soft);
-  border-color:var(--accent-txt);
-  color:var(--tx);
-}
-.build-mode.on .build-mode-t{ color:var(--accent-txt); }
+
+
+
+
 
 /* STUDIO'S RAIL: EIGHT PILLS, ONE OF THEM THE POINT.
 
@@ -10963,33 +10911,14 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
 
    The note under it is the guidance that used to be printed three times at
    once. Quiet, one line, about the option that is actually selected. */
-.build-modes{
-  display:grid; grid-template-columns:repeat(3,1fr);
-  gap:var(--sp-2); margin-bottom:var(--sp-2);
-}
-.build-mode{
-  flex:initial; min-width:0;
-  align-items:center; justify-content:center; text-align:center;
-  padding:var(--sp-3) var(--sp-2); min-height:44px;
-  hyphens:auto;
-}
-.build-mode-t{ font-size:var(--t-sm); font-weight:600; line-height:1.3; }
-.build-mode-note{
-  margin:0 0 var(--sp-5);
-  font-size:var(--t-sm); color:var(--dim); line-height:1.5;
-  text-align:center;
-}
-@media(max-width:760px){
-  .build-mode-note{ margin-bottom:var(--sp-3); text-align:left; }
-  .lab-shell > .build-mode-note{ padding-left:var(--sp-5); padding-right:var(--sp-5); }
-}
+
+
+
+
+
 /* The entry column's one measure, applied to the note as well, so it does not
    run wider than the row it describes. */
-@media(min-width:761px){
-  .dev-shell.dev-blank .dev-chat-pane > .build-mode-note{
-    width:100%; max-width:660px; margin-left:auto; margin-right:auto;
-  }
-}
+
 
 /* ── LAYER A173 · one left edge, instead of two alignments in one column ─────
    With the column on a single measure the last thing making it read as
@@ -11002,7 +10931,7 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
    its left edge is the strongest line on the screen already - everything else
    joining it gives the column one spine. Centred text also reads as marketing;
    this screen is a workspace. */
-.build-mode-note{ text-align:left; }
+
 .dev-shell.dev-blank .dev-hero-chips,
 .dev-shell.dev-blank .dev-hero-upload{
   justify-content:flex-start;
@@ -11019,9 +10948,7 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
    after them.
 
    Same padding, every width, same as its neighbours. */
-.lab-shell > .build-mode-note{
-  padding-left:var(--sp-5); padding-right:var(--sp-5);
-}
+
 
 /* ── LAYER A175 · Dev's phone entry had three different left edges ───────────
    Measured at 390, by where the TEXT starts rather than where the border box
@@ -11046,8 +10973,6 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
     padding-left:var(--sp-5); padding-right:var(--sp-5);
   }
   .dev-shell.dev-blank .dev-chat-pane > .build-head,
-  .dev-shell.dev-blank .dev-chat-pane > .build-modes,
-  .dev-shell.dev-blank .dev-chat-pane > .build-mode-note,
   .dev-shell.dev-blank .dev-hero{ width:100%; max-width:none; }
 }
 
@@ -11248,8 +11173,8 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
    those. Adding a token on top is what made Studio's gaps 16px wider than the
    other two even after the 60px was gone. Measured against Lab at 1440 - 23px,
    8px, 24px - rather than picked. */
-.dsn-wrap > .build-modes{ margin-top:0; }
-.dsn-wrap > .build-mode-note{ margin-top:0; }
+
+
 .dsn-wrap > .build-bar{ margin-top:0; margin-bottom:0; }
 
 /* ONE LEFT EDGE AND ONE MEASURE, ON ALL THREE.
@@ -11264,14 +11189,8 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
 @media(min-width:761px){
   .dsn-wrap{ margin-left:0; margin-right:auto; padding-left:var(--sp-4); }
   .dev-shell.dev-blank .dev-chat-pane > .build-head,
-  .dev-shell.dev-blank .dev-chat-pane > .build-modes,
-  .dev-shell.dev-blank .dev-chat-pane > .build-mode-note,
   .dsn-wrap > .build-head,
-  .dsn-wrap > .build-modes,
-  .dsn-wrap > .build-mode-note,
-  .lab-shell > .build-head,
-  .lab-shell > .build-modes,
-  .lab-shell > .build-mode-note{
+  .lab-shell > .build-head{
     width:100%; max-width:660px; margin-left:0; margin-right:auto;
   }
 }
@@ -11550,14 +11469,8 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
    just in the middle of the screen now instead of against the sidebar. */
 @media(min-width:761px){
   .dev-shell.dev-blank .dev-chat-pane > .build-head,
-  .dev-shell.dev-blank .dev-chat-pane > .build-modes,
-  .dev-shell.dev-blank .dev-chat-pane > .build-mode-note,
   .dsn-wrap > .build-head,
-  .dsn-wrap > .build-modes,
-  .dsn-wrap > .build-mode-note,
-  .lab-shell > .build-head,
-  .lab-shell > .build-modes,
-  .lab-shell > .build-mode-note{
+  .lab-shell > .build-head{
     margin-left:auto; margin-right:auto;
   }
   /* The work areas join it, or the head would be centred over a left-aligned
@@ -11594,11 +11507,7 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
    They used to sit mid-page between the composer and the starting points; at
    the bottom of a scroll they need to read as a separate band rather than as
    more of whatever ended above them. */
-.bld-recents{
-  margin-top:var(--sp-7);
-  padding-top:var(--sp-5);
-  border-top:1px solid var(--bd);
-}
+
 
 /* STUDIO'S HERO HELD TWO WIDTHS, ONE OF THEM THE COMPOSER'S.
    Measured at 1440 with the column centred: the composer 515..1175, and the
@@ -12059,8 +11968,7 @@ body:has(#ovr.on) .cc-banner{ visibility:hidden; pointer-events:none; }
    row of bordered buttons - so it is the exit that is fixed, below, and the
    switcher stays where A172 put it. One control, and it goes to the page all
    three sections live on. */
-.lab-shell:not(.lab-blank) > .build-mode-note,
-.dev-shell:not(.dev-blank) > .dev-chat-pane > .build-mode-note{ display:none; }
+
 
 /* The way out is shaped like the thing it is. */
 /* `.build-bar .bld-home` rather than `.bld-home`: A168 stripped the border to
@@ -12761,10 +12669,7 @@ p.bill-leave-s{
    home screen. One rule, no new state, and the class stays the single answer to
    "which screen is this". Reproduced before writing this - recents 96px and the
    split 609px on screen together - and checked again after. */
-.lab-shell:not(.lab-blank) .bld-recents,
-.dev-shell:not(.dev-blank) .bld-recents{
-  display:none!important;
-}
+
 
 /* ======================================================================
    LAYER A212 - billing, rebuilt rather than adjusted
@@ -16210,11 +16115,11 @@ body:not(.sb-rail) #sb #hist-header.hh-off{ display:flex!important; visibility:h
 /* LAYER A349 - Recents in two parts: chats, a hairline, then builds. */
 /* Scoped as #hist > to outrank the row reset (padding !important) every
    child of the list gets - which drew the line as a 16px pill. */
-#hist > hr.hist-split{ display:block; height:1px; min-height:0; padding:0 !important; border:0; border-radius:0; background:var(--bd); margin:var(--sp-2) var(--sp-3) var(--sp-1); width:auto; cursor:default; }
-#hist > hr.hist-split:hover{ background:var(--bd); }
-#hist > .hist-builds-h{ cursor:default; }
-#hist > .hist-builds-h:hover{ background:none; color:var(--mu); }
-#hist .hist-builds-h{ padding-top:var(--sp-1); }
+
+
+
+
+
 
 /* LAYER A350 - "Use a password instead" on the sign-up sheet stands on its
    own line, so it gets the 44px a thumb needs, not the height of its text. */
@@ -17005,24 +16910,22 @@ html[dir="rtl"] .chome-sug{text-align:right}
 .pghd.build-head .pghd-l{align-items:center;width:100%}
 .pghd.build-head .eyebrow{display:none!important}
 .pghd.build-head h2{font-family:var(--fn)!important;font-weight:400!important;font-size:calc(var(--t-xl) * var(--fs-s,1))!important;letter-spacing:-.01em!important;margin:0!important}
-.build-modes{display:flex!important;width:max-content!important;max-width:100%;margin:0 auto!important;gap:2px!important;padding:3px!important;
-  border:1px solid var(--bd)!important;border-radius:var(--r-pill)!important;background:var(--s1)!important;grid-template-columns:none!important}
-.build-modes .build-mode{flex:0 0 auto!important;min-height:34px!important;height:auto!important;padding:0 var(--sp-4)!important;border:0!important;border-radius:var(--r-pill)!important;
-  background:none!important;box-shadow:none!important;color:var(--mu)!important;font-size:var(--t-sm)!important;font-weight:500!important}
-.build-modes .build-mode:hover{color:var(--tx)!important}
-.build-modes .build-mode.on{background:var(--s3)!important;color:var(--tx)!important}
-.build-modes .build-mode:focus-visible{outline:2px solid var(--accent)!important;outline-offset:1px}
-.build-mode-note{text-align:center!important;color:var(--mu)!important;font-size:var(--t-sm)!important;margin:var(--sp-2) 0 var(--sp-4)!important}
+
+
+
+
+
+
 /* Build an app: the box comes first, what to start from under it. */
 .dev-shell.dev-blank .dev-chat-pane{display:flex!important;flex-direction:column!important}
 .dev-shell.dev-blank .dev-chat-pane > *{order:8}
 .dev-shell.dev-blank .dev-chat-pane > .build-head{order:1}
-.dev-shell.dev-blank .dev-chat-pane > .build-modes{order:2}
-.dev-shell.dev-blank .dev-chat-pane > .build-mode-note{order:3}
+
+
 .dev-shell.dev-blank .dev-chat-pane > .dev-bar{order:4}
 .dev-shell.dev-blank .dev-chat-pane > .dev-input{order:5}
 .dev-shell.dev-blank .dev-chat-pane > #dev-hero{order:6;margin-top:var(--sp-4)!important}
-.dev-shell.dev-blank .dev-chat-pane > .bld-recents,
+
 .dev-shell.dev-blank .dev-chat-pane > section{order:7}
 .dev-shell.dev-blank #dev-hero{display:flex;flex-direction:column;align-items:center;gap:var(--sp-3)}
 .dev-shell.dev-blank .dev-hero-chips{justify-content:center!important}
@@ -17030,15 +16933,14 @@ html[dir="rtl"] .chome-sug{text-align:right}
 .dev-shell.dev-blank .dev-input{border-radius:var(--r-2xl)!important}
 /* The sentence under the switch, centered under it in all three (older rules
    gave Build and Lab's a fixed measure that left it hanging to the left). */
-.dev-shell.dev-blank .dev-chat-pane > .build-mode-note,.lab-shell > .build-mode-note,.dsn-wrap > .build-mode-note,.build-mode-note{
-  width:100%!important;max-width:none!important;margin-left:auto!important;margin-right:auto!important;text-align:center!important;align-self:center!important}
+
 /* Design's guidance line is a hint, not a paragraph. */
 .dsn-hint{font-size:var(--t-sm)!important;color:var(--dim)!important;text-align:center}
 @media (max-width:560px){.dev-shell.dev-blank .dev-hero-or{display:none}}
 /* The switch steps aside once there is work on the surface (A172), and is a
    thumb's size where there are thumbs. */
-.dev-shell:not(.dev-blank) .build-modes,.lab-shell:not(.lab-blank) > .build-modes{display:none!important}
-@media (pointer:coarse),(max-width:760px){.build-modes .build-mode{min-height:44px!important}}
+
+
 
 /* ========== LAYER A379 (Nov 17): matches under the box as you type ========== */
 .ta-list{position:fixed;z-index:9000;max-height:min(360px,50vh);overflow-y:auto;padding:var(--sp-1);
@@ -17229,24 +17131,24 @@ body.light .plnpop-elite{color:#fff!important}
   opacity:.45!important; cursor:not-allowed!important; filter:none!important;
 }
 /* Filter chips: one shape. */
-:root:not(#_a):not(#_b) .cj-chip, :root:not(#_a):not(#_b) .hc-chip, :root:not(#_a):not(#_b) .chome-chip, :root:not(#_a):not(#_b) .build-mode, :root:not(#_a):not(#_b) .team-cyc, :root:not(#_a):not(#_b) .temp-toggle, :root:not(#_a):not(#_b) .cj-country {
+:root:not(#_a):not(#_b) .cj-chip, :root:not(#_a):not(#_b) .hc-chip, :root:not(#_a):not(#_b) .chome-chip, :root:not(#_a):not(#_b) .team-cyc, :root:not(#_a):not(#_b) .temp-toggle, :root:not(#_a):not(#_b) .cj-country {
   min-height:32px!important; padding:0 14px!important; border-radius:var(--r-pill)!important;
   font-size:var(--t-sm)!important; font-weight:500!important; line-height:1.2!important;
   background:transparent!important; border:1px solid var(--bd)!important; color:var(--tx)!important;
   transition:background-color .15s var(--ease),border-color .15s var(--ease),color .15s var(--ease)!important;
 }
-:root:not(#_a):not(#_b) .cj-chip:hover, :root:not(#_a):not(#_b) .hc-chip:hover, :root:not(#_a):not(#_b) .chome-chip:hover, :root:not(#_a):not(#_b) .build-mode:hover, :root:not(#_a):not(#_b) .team-cyc:hover, :root:not(#_a):not(#_b) .temp-toggle:hover, :root:not(#_a):not(#_b) .cj-country:hover {
+:root:not(#_a):not(#_b) .cj-chip:hover, :root:not(#_a):not(#_b) .hc-chip:hover, :root:not(#_a):not(#_b) .chome-chip:hover, :root:not(#_a):not(#_b) .team-cyc:hover, :root:not(#_a):not(#_b) .temp-toggle:hover, :root:not(#_a):not(#_b) .cj-country:hover {
   background:var(--s2)!important; border-color:var(--bdl)!important;
 }
-:root:not(#_a):not(#_b) .cj-chip.on, :root:not(#_a):not(#_b) .hc-chip.on, :root:not(#_a):not(#_b) .build-mode.on, :root:not(#_a):not(#_b) .team-cyc.on, :root:not(#_a):not(#_b) .temp-toggle.on {
+:root:not(#_a):not(#_b) .cj-chip.on, :root:not(#_a):not(#_b) .hc-chip.on, :root:not(#_a):not(#_b) .team-cyc.on, :root:not(#_a):not(#_b) .temp-toggle.on {
   background:var(--tx)!important; border-color:var(--tx)!important; color:var(--bg)!important;
 }
 /* Everything inside a chosen chip takes its colour (Build's "Design it" kept
    its own grey on the white fill: 2.2:1). On light, the chosen chip is the
    blue fill with white text - a near-black chip is a dark panel on a light
    page. */
-:root:not(#_a):not(#_b) :is(.cj-chip,.hc-chip,.build-mode,.team-cyc,.temp-toggle).on * { color:inherit!important }
-body.light:not(#_a):not(#_b) :is(.cj-chip,.hc-chip,.build-mode,.team-cyc,.temp-toggle).on {
+:root:not(#_a):not(#_b) :is(.cj-chip,.hc-chip,.team-cyc,.temp-toggle).on * { color:inherit!important }
+body.light:not(#_a):not(#_b) :is(.cj-chip,.hc-chip,.team-cyc,.temp-toggle).on {
   background:var(--accent-fill)!important; border-color:var(--accent-fill)!important; color:#fff!important;
 }
 /* The suggestions under the chat box read as suggestions: smaller than the
@@ -17261,7 +17163,7 @@ body.light:not(#_a):not(#_b) :is(.cj-chip,.hc-chip,.build-mode,.team-cyc,.temp-t
    38px and 32px above are for a mouse. */
 @media (pointer:coarse), (max-width:1100px) {
   :root:not(#_a):not(#_b) :is(.btn,.bp,.bs,.bd2,.cj-all,.int-seemore,.set-close,.dev-upload-btn,.mc-cmd-go,
-    .cj-chip,.hc-chip,.chome-chip,.build-mode,.team-cyc,.temp-toggle,.cj-country,#cw-where) { min-height:44px!important; min-width:44px }
+    .cj-chip,.hc-chip,.chome-chip,.team-cyc,.temp-toggle,.cj-country,#cw-where) { min-height:44px!important; min-width:44px }
 }
 @media (max-width:640px) {
   :root:not(#_a):not(#_b) :is(.btn,.bp,.bs,.bd2) { padding:0 14px!important }
@@ -17334,9 +17236,9 @@ body.light:not(#_a):not(#_b) :is(.cj-chip,.hc-chip,.build-mode,.team-cyc,.temp-t
    and handler. */
 .pghd.build-head h2{font-family:var(--fdisplay)!important;font-weight:500!important;font-size:calc(var(--t-2xl) * var(--fs-s,1))!important;letter-spacing:-.02em!important}
 .pghd.build-head{margin-bottom:var(--sp-4)!important}
-.build-modes{padding:4px!important;gap:4px!important}
-.build-modes .build-mode{min-height:44px!important;padding:0 var(--sp-5)!important;font-size:var(--t-base)!important}
-.build-mode-note{font-size:var(--t-base)!important;margin:var(--sp-3) 0 var(--sp-5)!important}
+
+
+
 
 /* Build an app: the box. */
 .dev-shell.dev-blank .dev-input-v2{padding:var(--sp-4)!important;gap:var(--sp-3)!important}
@@ -17664,16 +17566,13 @@ body.light #app .tk2 .tk-ic .int-mono{background:hsl(var(--mono-h,220) 55% 50% /
    - the upload as a quiet line, not a button with a sentence glued on. */
 :root:not(#_a):not(#_b) :is(#vc,#set-modal) .build-head{margin:0!important;text-align:center}
 :root:not(#_a):not(#_b) :is(#vc,#set-modal) .build-head h2{font-family:var(--fdisplay)!important;font-size:clamp(30px,3.2vw,42px)!important;font-weight:600!important;letter-spacing:-.025em!important;line-height:1.1!important;color:var(--tx)!important;margin:0!important}
-:root:not(#_a):not(#_b) :is(#vc,#set-modal) .build-modes{display:inline-flex!important;align-self:center;gap:2px!important;padding:4px!important;margin:var(--sp-5) auto 0!important;
-  background:var(--s1)!important;border:1px solid var(--bd)!important;border-radius:var(--r-pill)!important;box-shadow:none!important}
-:root:not(#_a):not(#_b) :is(#vc,#set-modal) .build-mode{display:inline-flex!important;align-items:center;gap:8px;height:44px!important;min-height:44px!important;padding:0 18px!important;border:0!important;
-  background:transparent!important;color:var(--mu)!important;border-radius:var(--r-pill)!important;font-size:var(--t-md)!important;font-weight:500!important;box-shadow:none!important;
-  transition:background-color .18s var(--ease),color .18s var(--ease)}
-:root:not(#_a):not(#_b) :is(#vc,#set-modal) .build-mode .line-ic{width:16px;height:16px;opacity:.85}
-:root:not(#_a):not(#_b) :is(#vc,#set-modal) .build-mode:hover{color:var(--tx)!important;background:var(--s2)!important}
-:root:not(#_a):not(#_b) :is(#vc,#set-modal) .build-mode.on{background:var(--s3)!important;color:var(--tx)!important;box-shadow:inset 0 0 0 1px var(--bdl),0 1px 2px rgba(0,0,0,.25)!important}
-:root:not(#_a):not(#_b) :is(#vc,#set-modal) .build-mode .build-mode-t{font-size:inherit!important;font-weight:inherit!important;color:inherit!important}
-:root:not(#_a):not(#_b) :is(#vc,#set-modal) .build-mode-note{font-size:var(--t-lg)!important;color:var(--mu)!important;text-align:center;margin:var(--sp-4) auto 0!important;max-width:60ch}
+
+
+
+
+
+
+
 
 /* The column: one width for every mode. */
 :root:not(#_a):not(#_b) :is(#vc,#set-modal) .dsn-wrap{max-width:780px!important;width:100%;margin:0 auto!important}
@@ -17730,14 +17629,14 @@ body.light #app .tk2 .tk-ic .int-mono{background:hsl(var(--mono-h,220) 55% 50% /
 
 @media (max-width:560px){
   :root:not(#_a):not(#_b) :is(#vc,#set-modal) .build-head h2{font-size:28px!important}
-  :root:not(#_a):not(#_b) :is(#vc,#set-modal) .build-modes{display:flex!important;width:100%}
-  :root:not(#_a):not(#_b) :is(#vc,#set-modal) .build-mode{flex:1 1 0;justify-content:center;padding:0 8px!important;font-size:var(--t-sm)!important;gap:6px}
-  :root:not(#_a):not(#_b) :is(#vc,#set-modal) .build-mode-note{font-size:var(--t-md)!important}
+  
+  
+  
   :root:not(#_a):not(#_b) :is(#vc,#set-modal) .dsn-compose,:root:not(#_a):not(#_b) :is(#vc,#set-modal) .dev-shell.dev-blank .dev-input-v2,:root:not(#_a):not(#_b) :is(#vc,#set-modal) .lab-compose{border-radius:18px!important;padding:14px 14px 12px!important}
   :root:not(#_a):not(#_b) :is(#vc,#set-modal) .dsn-starts,:root:not(#_a):not(#_b) :is(#vc,#set-modal) .dev-starts,:root:not(#_a):not(#_b) :is(#vc,#set-modal) .lab-go-row{justify-content:flex-start!important}
 }
 
-:root:not(#_a):not(#_b) :is(#vc,#set-modal) .build-modes .build-mode{flex-direction:row!important;white-space:nowrap}
+
 :root:not(#_a):not(#_b) :is(#vc,#set-modal) .build-head,:root:not(#_a):not(#_b) :is(#vc,#set-modal) .build-head .pghd-l{display:flex!important;flex-direction:column;align-items:center!important;justify-content:center;width:100%!important;max-width:none!important;text-align:center!important}
 :root:not(#_a):not(#_b) :is(#vc,#set-modal) .build-head h2{width:100%;text-align:center!important}
 :root:not(#_a):not(#_b) :is(#vc,#set-modal) .dsn-hero,:root:not(#_a):not(#_b) :is(#vc,#set-modal) .dsn-hero > .dsn-compose{width:100%!important;max-width:760px!important;margin-left:auto!important;margin-right:auto!important}
@@ -17749,8 +17648,7 @@ body.light #app .tk2 .tk-ic .int-mono{background:hsl(var(--mono-h,220) 55% 50% /
 :root:not(#_a):not(#_b) :is(#vc,#set-modal) .build-head{max-width:760px!important;margin-left:auto!important;margin-right:auto!important}
 /* Once there is work on the surface, the switch and its sentence step aside,
    as they always did - this layer's display must not bring them back. */
-:root:not(#_a):not(#_b) :is(#vc,#set-modal) :is(.lab-shell:not(.lab-blank) > .build-head,.dev-shell:not(.dev-blank) > .dev-chat-pane > .build-head,.lab-shell:not(.lab-blank) > .build-modes,.lab-shell:not(.lab-blank) > .build-mode-note,
-  .dev-shell:not(.dev-blank) > .dev-chat-pane > .build-modes,.dev-shell:not(.dev-blank) > .dev-chat-pane > .build-mode-note){display:none!important}
+:root:not(#_a):not(#_b) :is(#vc,#set-modal) :is(.lab-shell:not(.lab-blank) > .build-head,.dev-shell:not(.dev-blank) > .dev-chat-pane > .build-head){display:none!important}
 /* Billing in Settings is drawn by the page view, whose wrapper carries the
    main view's 52px/44px padding - so it sat 44px in and 52px down from
    every other pane's title. Inside Settings the pane already pads it. */
@@ -18936,3 +18834,22 @@ body.light .t-id{color:#1f5fbf}
    when empty on a computer, the text still 16px so a phone does not zoom. */
 #app .cj .cj-hero .cj-box{min-height:64px;padding:8px 10px 8px 20px}
 #app .cj .cj-hero .cj-box textarea.cj-input{min-height:44px;padding:10px 0}
+
+/* LAYER A489 - Script and Studio (owner, Dec 10; docs/SCRIPT-STUDIO.md).
+   Build opens its two entries under it and does not change the screen; the
+   open state is set before the first frame (index.html), so nothing moves.
+   On Script and Studio AMV's sidebar steps aside for the page's own left bar,
+   which workspace.js draws and styles. */
+.sb-sub{display:none}
+html.build-open .sb-sub{display:block}
+#sb .snb-sub{padding-left:calc(var(--sp-4) + 10px)}
+#ws-side,.nav-crumb{display:none}
+body.ws-on #sb,body.ws-on #sb-backdrop,body.ws-on #sb-rail-toggle{display:none!important}
+body.ws-on #ws-side{display:flex}
+body.ws-on .nav-crumb{display:inline-flex}
+body.ws-on #nav-new{display:none!important}
+@media (max-width:720px){html.build-open .sb-sub{display:none}
+  /* A drawer on a phone, tucked away from the first frame so it never slides out on arrival. */
+  body.ws-on #ws-side{position:fixed;left:0;transform:translateX(-102%)}}
+#bn-build .ctxi{width:100%;min-height:44px;border:0;background:none;font:inherit;text-align:left}
+.ws-hi{margin:0 0 var(--sp-1);font-size:var(--t-lg);color:var(--mu)}

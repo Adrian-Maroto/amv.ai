@@ -152,10 +152,13 @@ section('2. Lab is one scroll, and its actions are reachable on a phone');
   await page.setViewportSize({ width: 1280, height: 900 });
 }
 
-section('3. The three Build sections sit the same way, so nothing jumps');
+/* Since Dec 10 Build is Script and Studio, each with a new-session screen of
+   its own; Lab has no home (a Lab session saved before still opens, in
+   Script). The two new-session screens are what must not jump. */
+section('3. Script and Studio start new work the same way, so nothing jumps');
 {
   const where = {};
-  for (const m of ['code', 'design', 'lab']) {
+  for (const m of ['code', 'design']) {
     where[m] = await page.evaluate(async (mm) => {
       _DEV.atHome = true; _STUDIO.atHome = true; _LAB.atHome = true;
       setBuildMode(mm); await new Promise(x => setTimeout(x, 600));
@@ -194,7 +197,7 @@ section('3. The three Build sections sit the same way, so nothing jumps');
      claim is: it fits, or it scrolls far enough to reach the part that does
      not. Verified by mutation - setting the container to overflow:hidden with
      content past the edge fails this line. */
-  for (const m of ['code', 'design', 'lab']) {
+  for (const m of ['code', 'design']) {
     const w = where[m];
     const reachable = w.overflow <= 0
       || (/(auto|scroll)/.test(w.overflowY) && w.scrollable >= w.overflow);
@@ -208,7 +211,7 @@ section('3. The three Build sections sit the same way, so nothing jumps');
      agreed with a broken product. Verified by deleting it: the suite stayed
      green. The second claim is the one that bites, and it is the owner's actual
      words - "way too high ... needs to move more down". */
-  const tops = ['code', 'design', 'lab'].map(m => where[m].above);
+  const tops = ['code', 'design'].map(m => where[m].above);
   /* 24, not 140. The first number here was 140 - "within a screenful" - and it
      passed a real 57px jump: the rule had been written in the middle of the
      stylesheet, so Design lost it to a later `!important` and measured 81 / 24
@@ -218,15 +221,15 @@ section('3. The three Build sections sit the same way, so nothing jumps');
      agree exactly; 24 is slack for a border or a rounded margin, not room for
      a different rule to win. */
   ok(Math.max(...tops) - Math.min(...tops) < 24,
-     'and they start at the same place, because one rule sets all three',
+     'and they start at the same place, because one rule sets both',
      tops.join(' / '));
-  for (const m of ['code', 'design', 'lab']) {
+  for (const m of ['code', 'design']) {
     ok(where[m].above > 20,
        m + ' is not slammed against the top of the window', JSON.stringify(where[m]));
   }
 }
 
-section('4. A design in Recents opens, and Build goes to Build');
+section('4. A design in Recents opens, and Your library goes to the library');
 {
   const r = await page.evaluate(async () => {
     _STUDIO.artifacts = [{ id: 'a1', name: 'D', type: 'page', html: '', brief: 'a poster', history: [] }];
@@ -237,7 +240,8 @@ section('4. A design in Recents opens, and Build goes to Build');
     _sessResume(id); await new Promise(x => setTimeout(x, 700));
     const opened = !!document.querySelector('.studio-canvas');
     const exit = !!document.getElementById('bld-home');
-    const b = document.querySelector('.snb[data-tab="build"], .sb-tool[data-tab="build"]');
+    /* Studio's own left bar since Dec 10; AMV's sidebar steps aside. */
+    const b = document.querySelector('#ws-side .ws-nav-i[data-ws="library"]');
     if (b) b.click();
     await new Promise(x => setTimeout(x, 700));
     return { opened, exit, home: (document.querySelector('#vc > *') || {}).className || '',
@@ -245,7 +249,7 @@ section('4. A design in Recents opens, and Build goes to Build');
   });
   ok(r.opened, 'resuming a design opens its canvas, not the homepage', r.opened);
   ok(r.exit, 'and there is a way out of it', r.exit);
-  ok(/bld-sv/.test(r.home), 'pressing Build lands on the main screen', r.home);
+  ok(/ws-lib/.test(r.home), 'pressing Your library lands on the library', r.home);
   ok(r.kept > 0, 'without throwing the design away', String(r.kept));
 }
 
@@ -513,16 +517,16 @@ section('10. The home screen leaves when you leave it');
       const e = document.querySelector(sel); if (!e) return 0;
       return Math.round(e.getBoundingClientRect().height);
     };
-    const atHome = seen('.bld-recents');
     const paste = document.getElementById('lab-paste');
     paste.value = 'function v(){}';
     paste.dispatchEvent(new Event('input', { bubbles: true }));
     const go = document.querySelector('#lab-entry-acts [data-go]');
     if (go) go.click();
     await new Promise(x => setTimeout(x, 1000));
-    return { atHome, recents: seen('.bld-recents'), split: seen('.lab-split') };
+    return { recents: seen('.bld-recents'), split: seen('.lab-split') };
   });
-  ok(r.atHome > 0, 'the Lab home lists what you were working on', String(r.atHome));
+  /* The list of past work moved to Script's library on Dec 10, so there is no
+     list on this screen at all; what still matters is that none sits on top. */
   ok(r.split > 0, 'and pressing an action opens the editor', String(r.split));
   ok(r.recents === 0, 'and that list is gone, not sitting on top of the editor',
      JSON.stringify(r));
@@ -558,7 +562,7 @@ section('10. The home screen leaves when you leave it');
   });
   ok(out.atHome <= 0, 'the Lab home offers no way back from nothing', String(out.atHome));
   ok(out.working > 0, 'and once there is work, there is a way out of it', String(out.working));
-  ok(/dev-blank/.test(out.landed), 'which goes to the Build home', out.landed);
+  ok(/ws-lib/.test(out.landed), "which goes to Script's library", out.landed);
 }
 
 section('11. A second build is a second build');

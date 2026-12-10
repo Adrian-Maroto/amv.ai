@@ -34,8 +34,9 @@ const { page, errors } = app;
    you in. */
 async function openBuildOnPhone() {
   await page.setViewportSize({ width: 390, height: 620 });
-  await page.evaluate(() => { if (typeof setTab === 'function') setTab('build'); });
-  await page.waitForTimeout(400);
+  /* Script's code workspace (Build is Script and Studio since Dec 10). */
+  await page.evaluate(() => setBuildMode('code'));
+  await page.waitForSelector('#dev-shell', { timeout: 10000 });
   return page.evaluate(() => {
     try {
       _DEV.log.push({ role: 'user', text: 'a landing page' });
@@ -85,20 +86,15 @@ section('Inside a build on a phone, the way back is on screen');
 section('Pressing it lands on the page that lists your builds');
 {
   await page.click('.mv-toggle .mv-back');
-  await page.waitForTimeout(500);
-  const after = await page.evaluate(() => {
-    const sh = document.getElementById('dev-shell');
-    return {
-      atHome: typeof _DEV !== 'undefined' && !!_DEV.atHome,
-      blank: !!(sh && sh.classList.contains('dev-blank')),
-      buildMode: typeof S !== 'undefined' ? S.buildMode : null,
-      seesModes: /Build an app/.test(document.body.innerText),
-    };
-  });
-  ok(after.atHome, 'the surface is put back to its home state', after);
-  ok(after.blank, 'which is the blank shell that lists past work', after);
-  ok(after.buildMode === 'code', 'on the Build section rather than somewhere else', after.buildMode);
-  ok(after.seesModes, 'and the person can see the modes and start another one', after);
+  await page.waitForSelector('.ws-lib', { timeout: 10000 });
+  const after = await page.evaluate(() => ({
+    tab: S.tab, library: !!document.querySelector('.ws-lib'),
+    listed: [...document.querySelectorAll('.ws-card .ws-meta-t')].map(x => x.textContent),
+    canStart: !!document.querySelector('.ws-new'),
+  }));
+  ok(after.tab === 'script' && after.library, "Script's library - the page that lists them", after);
+  ok(after.listed.includes('a landing page'), 'with the build just left on it, saved', after.listed);
+  ok(after.canStart, 'and a way to start another one', after);
 }
 
 section('Lab has a way back at all, which it never did');

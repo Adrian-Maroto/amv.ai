@@ -200,25 +200,33 @@ section('Nothing is called that does not exist');
   ok(undef.length === 0,
      'every function the app calls on startup is actually defined', undef);
 
-  /* Build used to be three sidebar entries under a collapsible heading. It is
-     ONE entry now, and Studio, Dev and Lab are sections you pick inside it -
-     so what is worth checking moved with them: that the entry is there, that
-     it opens the Build surface, and that all three sections are reachable from
-     inside rather than from the nav. */
+  /* Build used to be three sidebar entries, then one entry with three
+     sections inside. Since Dec 10 it is one entry that opens Script and
+     Studio under it without changing the screen; each is a page of its own.
+     What is worth checking moved with them: the entry is there, it opens the
+     two, and each of them really opens. */
   const build = await page.evaluate(async () => {
     const entry = document.querySelector('#sb .snb[data-tab="build"]');
     if (!entry) return { there: false };
+    const before = S.tab;
+    document.documentElement.classList.remove('build-open');
     entry.click();
-    await new Promise(r => setTimeout(r, 400));
-    const modes = [...document.querySelectorAll('#vc [data-bmode]')].map(b => b.dataset.bmode);
-    return { there: true, tab: S.tab, modes,
+    await new Promise(r => setTimeout(r, 300));
+    const subs = [...document.querySelectorAll('#sb-build-sub .snb')].filter(b => b.getBoundingClientRect().height > 0).map(b => b.dataset.tab);
+    const reached = [];
+    for (const t of subs) {
+      document.querySelector('#sb-build-sub .snb[data-tab="' + t + '"]').click();
+      for (let i = 0; i < 50 && !document.querySelector('.ws-lib'); i++) await new Promise(r => setTimeout(r, 100));
+      if (S.tab === t && document.querySelector('.ws-lib')) reached.push(t);
+      setTab('chat'); await new Promise(r => setTimeout(r, 200));
+    }
+    return { there: true, stayed: S.tab === before, subs, reached,
              groupGone: !document.getElementById('build-group'),
              toggleGone: !document.getElementById('build-toggle') };
   });
   ok(build.there, 'Build is one entry in the sidebar');
-  ok(build.tab === 'build', 'and it opens the Build surface', build.tab);
-  ok(build.modes.includes('studio') && build.modes.includes('dev') && build.modes.includes('lab'),
-     'with all three sections pickable inside it', build.modes);
+  ok(build.subs.join() === 'script,studio', 'and it opens Script and Studio under it', build.subs);
+  ok(build.reached.join() === 'script,studio', 'each of which really opens its own page', build.reached);
   ok(build.groupGone && build.toggleGone,
      'and the old group and its toggle are gone rather than left behind', build);
 }

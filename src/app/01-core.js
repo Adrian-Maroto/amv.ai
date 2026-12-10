@@ -2385,7 +2385,7 @@ window._newPromptCTA=_newPromptCTA;
    Runs after render so it covers dynamically-created controls too.
    Enterprise buyers audit this; it also helps every keyboard user.
    ============================================================ */
-const _TAB_LABELS={dashboard:'Dashboard',chat:'Chat',workspaces:'Projects',memory:'Memory',team:'Team',usage:'Usage',billing:'Billing',plans:'Plans',upgrade:'Upgrade',settings:'Settings',help:'Help Center',apps:'Integrations',tasks:'Tasks',integrations:'Integrations',crew:'Crew',studio:'Studio',dev:'Dev',handoff:'Handoff',lab:'Lab',market:'Marketplace'};
+const _TAB_LABELS={dashboard:'Dashboard',chat:'Chat',workspaces:'Projects',memory:'Memory',team:'Team',usage:'Usage',billing:'Billing',plans:'Plans',upgrade:'Upgrade',settings:'Settings',help:'Help Center',apps:'Integrations',tasks:'Tasks',integrations:'Integrations',crew:'Crew',build:'Build',script:'Script',dev:'Script',lab:'Script',studio:'Studio',handoff:'Handoff',market:'Marketplace'};
 function _initA11y(){
   try{
     // landmark roles
@@ -2403,6 +2403,8 @@ function _initA11y(){
     });
     // nav buttons: mark current
     document.querySelectorAll('.snb').forEach(b=>{
+      /* Build opens and closes the two under it: a disclosure, not a place. */
+      if(b.hasAttribute('aria-expanded')) return;
       b.setAttribute('role','tab');
       b.setAttribute('aria-selected', b.classList.contains('on')?'true':'false');
       if(!b.getAttribute('aria-label')&&b.dataset.tab) b.setAttribute('aria-label',_TAB_LABELS[b.dataset.tab]||b.dataset.tab);

@@ -2,8 +2,10 @@
 function setupApp(){
   // -- Icon Rail wiring --
   // Logo does nothing (avoids confusing "signout" feeling)
-  on($('tsb'),'click',toggleSb); // tsb toggles hist-drawer
-  on($('nav-back'),'click',()=>{ navBack(); });
+  /* On Script and Studio the menu button opens their own left bar, and Back
+     with nowhere left to go returns to AMV. */
+  on($('tsb'),'click',()=>{ if(document.body.classList.contains('ws-on') && window._wsSideToggle) return _wsSideToggle(); toggleSb(); });
+  on($('nav-back'),'click',()=>{ if(!navBack() && document.body.classList.contains('ws-on')) setTab('chat'); });
   try{ _navPaint(); }catch(e){}
   on($('theme-btn'),'click',function(){ _themeFlip(); });
   on($('nav-av'),'click',function(e){ e.stopPropagation(); showProfMenu(this); });
@@ -12,13 +14,16 @@ function setupApp(){
 
   // All data-tab buttons in icon rail - includes the bottom-left tools row
   document.querySelectorAll('.snb[data-tab], .sb-tool[data-tab]').forEach(btn=>{
-    on(btn,'click',()=>{ if(!btn.dataset.tab) return;
-      /* Pressing the Build entry means "show me the list", never "put me back
-         in what I had open". Every other tab is unaffected. */
-      if(btn.dataset.tab==='build' && typeof buildHome==='function') buildHome();
-      if(btn.dataset.tab==='chat'){ openFreshChat(); return; }
-      setTab(btn.dataset.tab); });
+    on(btn,'click',()=>{ const t=btn.dataset.tab; if(!t) return;
+      /* Build does not change the screen: it opens Script and Studio under
+         it (owner, Dec 10), remembered from the first frame of the next visit.
+         Each of those opens on its own library. */
+      if(t==='build'){ _sbBuild(); return; }
+      if(t==='chat'){ openFreshChat(); return; }
+      if(t==='script'||t==='studio'){ _wsLibrary(t); return; }
+      setTab(t); });
   });
+  try{ const bb=document.querySelector('#sb .snb[data-tab="build"]'); if(bb) bb.setAttribute('aria-expanded', String(document.documentElement.classList.contains('build-open'))); }catch(e){}
   on($('hist-search'),'input',renderHist);
   /* The pressed state is one attribute rather than an inline colour, so what
      the eye sees and what a screen reader announces cannot drift apart. */
@@ -42,15 +47,7 @@ function setupApp(){
      no-ops that read like live wiring. */
   on($('kb-btn'),'click',()=>openShortcuts());
   // Star filter
-  // Sidebar nav tabs
-  document.querySelectorAll('.snb[data-tab]').forEach(btn=>{
-    on(btn,'click',()=>{ if(!btn.dataset.tab) return;
-      /* Pressing the Build entry means "show me the list", never "put me back
-         in what I had open". Every other tab is unaffected. */
-      if(btn.dataset.tab==='build' && typeof buildHome==='function') buildHome();
-      if(btn.dataset.tab==='chat'){ openFreshChat(); return; }
-      setTab(btn.dataset.tab); });
-  });
+  /* (The sidebar's entries are wired once, above: twice made Build's open-and-close a no-op.) */
   // History search
   on($('hist-search'),'input',renderHist);
   // File input
@@ -87,6 +84,15 @@ function setupApp(){
 /* === MISSING CRITICAL FUNCTIONS === */
 
 /* -- Navigation helpers -- */
+function _sbBuild(){
+  const open=!document.documentElement.classList.contains('build-open');
+  document.documentElement.classList.toggle('build-open', open);
+  try{ localStorage.setItem('amv_sb_build', open?'1':'0'); }catch(e){}
+  const b=document.querySelector('#sb .snb[data-tab="build"]'); if(b) b.setAttribute('aria-expanded', String(open));
+  /* Whichever is pressed next needs the page's frame: fetched now, while the
+     person is still choosing. */
+  if(open) try{ _lazyLoad('workspace.js', () => !!window._wsNew); }catch(e){}
+}
 function goSettings(pane){ S.settingsPane=pane; setTab('settings'); }
 /* The owner console is fetched the first time it is opened. The screen says
    it is loading, and says so plainly if the file cannot be reached. */
@@ -651,7 +657,7 @@ try {
     var b=e.target.closest && e.target.closest('.snb'); if(b) document.getElementById('amv-tip').classList.remove('on');
   });
   });
-  _idle(()=>{ try{ var _lbl={dashboard:'Dashboard',chat:'New chat',workspaces:'Projects',memory:'Memory',usage:'Usage',billing:'Billing',plans:'Plans',settings:'Settings',help:'Help Center',apps:'Integrations',tasks:'Tasks',integrations:'Integrations',extensions:'Extensions',crew:'Crew',studio:'Studio',dev:'Dev',handoff:'Handoff',market:'Marketplace'}; document.querySelectorAll('.snb').forEach(function(b){var t=b.dataset.tab; if(_lbl[t]) b.setAttribute('data-label',_lbl[t]);}); }catch(e){} });
+  _idle(()=>{ try{ var _lbl={dashboard:'Dashboard',chat:'New chat',workspaces:'Projects',memory:'Memory',usage:'Usage',billing:'Billing',plans:'Plans',settings:'Settings',help:'Help Center',apps:'Integrations',tasks:'Tasks',integrations:'Integrations',extensions:'Extensions',crew:'Crew',build:'Build',script:'Script',studio:'Studio',handoff:'Handoff',market:'Marketplace'}; document.querySelectorAll('.snb').forEach(function(b){var t=b.dataset.tab; if(_lbl[t]) b.setAttribute('data-label',_lbl[t]);}); }catch(e){} });
 
 } catch(e) {
   console.error('Boot error:', e);

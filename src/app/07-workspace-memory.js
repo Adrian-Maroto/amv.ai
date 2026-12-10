@@ -768,8 +768,11 @@ function _mktUsePurchase(it){
     return;
   }
   try{ AMVMarket.install(it); }catch(e){}
-  if(home==='studio'){ setTab('studio'); setTimeout(()=>{ const ta=$('dsn-prompt'); if(ta){ ta.value=text; ta.dispatchEvent(new Event('input')); ta.focus(); } },280); toast('Loaded into Studio - tweak it and generate.','success',3800); return; }
-  if(home==='dev'){ setTab('dev'); setTimeout(()=>{ const ta=$('dev-msg'); if(ta){ ta.value=text; ta.dispatchEvent(new Event('input')); ta.focus(); } },280); toast('Loaded into Dev - tweak it and build.','success',3800); return; }
+  /* Studio and Script are fetched on first use, so the box is waited for
+     rather than a delay guessed at. */
+  const fill = (id, n) => { const ta=$(id); if(ta){ ta.value=text; ta.dispatchEvent(new Event('input')); ta.focus(); } else if(n < 40) setTimeout(()=>fill(id, n+1), 100); };
+  if(home==='studio'){ setBuildMode('design'); fill('dsn-prompt', 0); toast('Loaded into Studio - tweak it and generate.','success',3800); return; }
+  if(home==='dev'){ setBuildMode('code'); fill('dev-msg', 0); toast('Loaded into Script - tweak it and build.','success',3800); return; }
   // prompt / guide / anything text-based → chat + auto-paste (personalized)
   setTab('chat');
   setTimeout(()=>{ const ta=$('mta'); if(ta){ ta.value=text; ta.dispatchEvent(new Event('input')); ta.focus(); try{ ta.setSelectionRange(ta.value.length, ta.value.length); }catch(e){} } }, 240);

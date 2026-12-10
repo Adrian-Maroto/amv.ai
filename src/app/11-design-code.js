@@ -44,7 +44,6 @@ const _BUILD_ICO = {
   run:    '<polygon points="5 3 19 12 5 21 5 3"/>',
   debug:  '<path d="M21 12a9 9 0 1 1-3-6.7"/><polyline points="21 3 21 9 15 9"/>',
   agents: '<path d="M12 3l1.9 4.6 4.6 1.9-4.6 1.9L12 16l-1.9-4.6L5.5 9.5l4.6-1.9z"/>',
-  tolab:  '<path d="M10 2h4M12 2v6.5L7 19a1 1 0 0 0 .9 1.5h8.2A1 1 0 0 0 17 19l-5-10.5"/>',
 };
 function _bico(k, size){
   const n = size || 15;
@@ -120,8 +119,7 @@ function _buildBarHTML(mode, showHome, fresh){
        was next to "New session". What is left here is what it says on the
        tin: what to do with the surface, not with this turn. Dev's file
        inputs moved with the button that opens them. */
-    : _bIcoBtn('dev-tolab','Debug in Lab','tolab')
-      + _bIcoBtn('dev-save','Save to your folder','save',' style="display:none"')
+    : _bIcoBtn('dev-save','Save to your folder','save',' style="display:none"')
       + _bIcoBtn('dev-new','New session','fresh');
 
   /* THE WAY OUT SITS IN THE BAR, NOT ON A ROW OF ITS OWN.
@@ -290,37 +288,6 @@ function _wireVpSwitch(id, frameFinder){
 }
 try{ window._vpSwitchHTML=_vpSwitchHTML; window._wireVpSwitch=_wireVpSwitch; }catch(e){}
 
-const _BUILD_MODE_TABS = [
-  ['studio', 'Design it',   'Landing pages, screens, posters - on a live canvas'],
-  ['dev',    'Build an app','Real software, written and running in a sandbox'],
-  ['lab',    'Work on code','Run, debug, review or refactor code you already have'],
-];
-/* THREE DESCRIPTIONS COMPETING, WHEN ONLY ONE IS THE CURRENT ANSWER.
-
-   Each option carried its own hint inside its own box, so the row was three
-   titles and three sentences - about sixty words to make one choice, and three
-   blocks of equal weight, which is most of what made this screen read as
-   blocky. Constrained to the composer's measure the row could not even hold
-   them: it wrapped 2 + 1 and left an orphan.
-
-   The hint moves out and below, for the SELECTED option only. The row becomes
-   three short segments that fit on one line, and the guidance is still there -
-   one sentence, about the thing you have actually picked. The full text stays
-   on each button's `title`, so hovering an option you have not chosen still
-   tells you what it is. */
-function _buildModeSwitchHTML(active){
-  const cur = _BUILD_MODE_TABS.find(([tab]) => tab === active);
-  return '<div class="build-modes" role="tablist" aria-label="What do you want to end up with?">'
-    + _BUILD_MODE_TABS.map(([tab, label, hint]) =>
-        '<button class="build-mode' + (tab === active ? ' on' : '') + '"'
-        + ' role="tab" aria-selected="' + (tab === active ? 'true' : 'false') + '"'
-        + ' data-bmode="' + tab + '" title="' + escH(hint) + '">'
-        + _lineIcon({ studio:'palette', dev:'app', lab:'code' }[tab])
-        + '<span class="build-mode-t">' + escH(label) + '</span>'
-      + '</button>').join('')
-  + '</div>'
-  + (cur ? '<p class="build-mode-note">' + escH(cur[2]) + '</p>' : '');
-}
 /* THE BUILDS YOU ALREADY MADE, ON THE PAGE WHERE YOU LOOK FOR THEM.
 
    Sessions have been saved per kind since Build existed, and the only place
@@ -443,48 +410,9 @@ try{ window._wireSplit=_wireSplit; window._splitGet=_splitGet; window.DEV_SPLIT_
      window.DEV_SPLIT_DEFAULT=DEV_SPLIT_DEFAULT; window.DEV_SPLIT_MIN=DEV_SPLIT_MIN;
      window.DEV_SPLIT_MAX=DEV_SPLIT_MAX; }catch(e){}
 
-const BUILD_RECENTS_MAX = 8;
-/* ONE SECTION'S OWN WORK, AT THE BOTTOM OF THAT SECTION.
-
-   This used to list all three kinds together, badged, on the argument that
-   "past builds" is how somebody thinks of them. The owner uses it and does not:
-   they asked for each section to show only its own, which is the reading that
-   matches the rest of the screen - you came to Build to design something, and a
-   list of half-finished code sessions under the design composer is somebody
-   else's errand.
-
-   With one kind per list the badge said the same word on every row, so it is
-   gone, and the heading carries the name instead: three headings, one per
-   section, rather than one generic heading and a column of repeated labels. */
-const BUILD_RECENTS_H = { studio:'Your designs', dev:'Your apps', lab:'Your code' };
-function _buildRecentsHTML(kind){
-  let rows = [];
-  try{
-    rows = (Array.isArray(_SESSIONS) ? _SESSIONS : [])
-      .filter(s => s && SESSION_KINDS[s.kind] && (!kind || s.kind === kind))
-      .slice().sort((a, b) => (b.updated || 0) - (a.updated || 0))
-      .slice(0, BUILD_RECENTS_MAX);
-  }catch(e){ rows = []; }
-  /* Nothing rather than an empty heading: a first visit should be the thing you
-     came to do, not a title over a blank space. */
-  if(!rows.length) return '';
-  return '<section class="bld-recents"><h3 class="bld-recents-h">'
-      + escH(BUILD_RECENTS_H[kind] || 'Pick up where you left off') + '</h3>'
-    + '<div class="bld-recents-list">'
-    + rows.map(s =>
-        '<button class="bld-recent" data-bsess="' + escH(s.id) + '">'
-        + '<span class="bld-recent-t">' + escH(s.title || 'Untitled') + '</span>'
-        + '<span class="bld-recent-w">' + escH(_agoLabel(s.updated)) + '</span>'
-      + '</button>').join('')
-    + '</div></section>';
-}
 /* Relative rather than a date: "3 minutes ago" is what somebody needs to tell
    two of their own projects apart, and a timestamp is not. */
 function _agoLabel(ts){ return amvAgo(ts, 'long'); }
-function _wireBuildRecents(root){
-  (root || document).querySelectorAll('[data-bsess]').forEach(b =>
-    on(b, 'click', () => { try{ _sessResume(b.dataset.bsess); }catch(e){} }));
-}
 /* Leaving the build you are in, without ending it. The work stays saved and
    listed; this is the way back to the page that lists it, which is what makes
    "open another one" possible at all. Studio has had this as `atHome` since it
@@ -492,93 +420,82 @@ function _wireBuildRecents(root){
    new one, which is a different thing entirely. */
 function _buildHomeBtnHTML(show){
   if(!show) return '';
-  return '<button class="bld-home" id="bld-home" title="Back to Build">'
+  return '<button class="bld-home" id="bld-home" title="' + escH(T('Back to your library')) + '">'
     + '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>'
-    + 'Build</button>';
+    + escH(T('Library')) + '</button>';
 }
-try{ window._buildRecentsHTML=_buildRecentsHTML; window._wireBuildRecents=_wireBuildRecents; window._agoLabel=_agoLabel; }catch(e){}
+try{ window._agoLabel=_agoLabel; }catch(e){}
 
-/* The header is the shared .pghd from AMV-D070 rather than a fourth bespoke
-   one - that duplication is what AMV-D013 is about, and this is the surface
-   that would otherwise have added to it.
+/* A NEW SESSION SAYS HELLO AND ASKS ONE QUESTION (owner, Dec 10).
 
-   THE SUB-LINE IS GONE, AND IT WAS SAYING THE SAME THING TWICE.
-
-   Since A172 moved the per-option hints out of the three buttons, the note
-   under the switcher is the sentence that describes the mode you are on. The
-   sub-line above the switcher described the same mode, in more words, one line
-   earlier - so every entry explained itself twice with the choice sandwiched
-   in between, and did it at three different lengths: three sentences on
-   Studio, one on Dev, one and a half on Lab.
-
-   A178 had already hidden it on a phone, where 106px of chrome before the
-   choice was the difference between seeing the composer and not. Removing it
-   outright is the same judgement applied at every width, and it leaves the
-   head reading in one direction: what do you want, pick one, here is what that
-   one does. The one fact the sub-line carried that the note does not - that
-   Lab takes files of any size - moved into the drop zone, which is where
-   somebody is standing when they need to know it. */
+   The three-way "Design it / Build an app / Work on code" switch is gone:
+   Build is two places now, Script and Studio, each on a page of its own
+   (docs/SCRIPT-STUDIO.md). What is left above the composer is the greeting
+   and the question for the place you are in, at a size that does not shout. */
 function _buildEntryHeadHTML(active, title){
+  let n = '';
+  try{ n = String((S.user && S.user.name) || '').trim().split(/\s+/)[0] || ''; }catch(e){}
   return '<header class="pghd build-head"><div class="pghd-l">'
-      + '<span class="eyebrow">Build</span>'
-      + '<h2>' + escH(title) + '</h2>'
-    + '</div></header>'
-    + _buildModeSwitchHTML(active);
+      + '<p class="ws-hi">' + escH(n ? T('Welcome back, {0}').replace('{0}', n) : T('Welcome back')) + '</p>'
+      + '<h2>' + escH(T(title)) + '</h2>'
+    + '</div></header>';
 }
-/* One handler for the three, wired once per render. Switching mode is just
-   setTab, so every existing route, deep link and session behaviour applies
-   unchanged - this adds a way to get there, it does not add a second way of
-   getting there that has to be kept in step. */
-function _wireBuildModes(root){
-  (root || document).querySelectorAll('[data-bmode]').forEach(b =>
-    on(b, 'click', () => { try{ setBuildMode(BUILD_SURFACES[b.dataset.bmode] || b.dataset.bmode); }catch(e){} }));
-}
-try{ window._buildModeSwitchHTML = _buildModeSwitchHTML; window._wireBuildModes = _wireBuildModes; }catch(e){}
 
-/* ONE TAB, THREE SECTIONS INSIDE IT.
+/* TWO PLACES, AND THE OLD NAMES STILL ARRIVE.
 
-   The sidebar used to carry Studio, Dev and Lab as three entries that all
-   opened the same surface, which is three names for one place - and asked
-   somebody to know the difference between them before they had seen any of
-   it. It is one "Build" entry now, and the three are sections you pick once
-   you are inside, which is where the difference is visible.
+   Script (code) and Studio (design) are tabs of their own. Inside Script the
+   engine is the code workspace; a Lab session saved before this change still
+   opens there, so nobody's saved work stops opening. `build`, `dev` and `lab`
+   are old tab names that deep links, handoffs and saved sessions still use.
 
-   The old tab names still work. A deep link, a saved session or an old
-   handoff naming `studio` lands on Build in the design section rather than
-   404-ing, so nothing that used to point somewhere stops pointing there. */
+   Each place opens on its library unless something asked for the work itself:
+   a session resumed, New pressed, or a caller naming a mode. */
 const BUILD_SURFACES = { studio: 'design', dev: 'code', lab: 'lab' };
 const BUILD_MODE_TAB = { design: 'studio', code: 'dev', lab: 'lab' };
+const _WS_HOME = { script: true, studio: true };
+const _wsPlace = (m) => m === 'design' ? 'studio' : 'script';
 function _buildMode(){
-  if(S.tab === 'build') return S.buildMode || 'code';
-  return BUILD_SURFACES[S.tab] || S.buildMode || 'code';
+  if(S.tab === 'studio') return 'design';
+  if(S.tab === 'script') return S.buildMode === 'lab' ? 'lab' : 'code';
+  return BUILD_SURFACES[S.tab] || 'code';
 }
-/* Picking a section stays ON Build rather than navigating to one of the old
-   tabs - otherwise the sidebar would stop showing Build as the place you are,
-   which is the whole point of there being one entry. */
+/* The session kind the screen holds, for the save-on-leave rules. */
+function _wsKind(t){
+  t = t || S.tab;
+  if(t === 'script') return S.buildMode === 'lab' ? 'lab' : 'dev';
+  return SESSION_KINDS[t] ? t : '';
+}
 function setBuildMode(mode){
   const m = BUILD_MODE_TAB[mode] ? mode : (BUILD_SURFACES[mode] || 'code');
-  try{ S.buildMode = m; }catch(e){}
-  if(S.tab !== 'build'){ setTab('build'); return; }
+  const p = _wsPlace(m);
+  try{ S.buildMode = m; _WS_HOME[p] = false; }catch(e){}
+  if(S.tab !== p){ setTab(p); return; }
   try{ renderBuildView(); }catch(e){}
   try{ _sessTouch(BUILD_MODE_TAB[m] || 'dev'); }catch(e){}
 }
-try{ window.setBuildMode = setBuildMode; window.BUILD_MODE_TAB = BUILD_MODE_TAB; }catch(e){}
-function renderBuildView(){
-  /* Arriving by an old tab name selects that section and settles on Build, so
-     the sidebar shows where you are and a second click on a section does not
-     bounce you back out to a tab that is no longer in the nav. */
-  try{
-    if(S.tab !== 'build' && BUILD_SURFACES[S.tab]){ S.buildMode = BUILD_SURFACES[S.tab]; S.tab = 'build'; }
-  }catch(e){}
-  const mode = _buildMode();
-  /* Dispatch only. Each of these is the renderer it always was, and they are
-     deliberately not touched in this step - a refactor and a redesign in one
-     commit is how you lose the ability to say which one broke something. */
-  if(mode === 'design') return renderDesignView();
-  if(mode === 'lab') return renderLabView();
-  return renderCodeView();
+/* The library of one place. */
+function _wsLibrary(p){
+  _WS_HOME[p] = true;
+  if(S.tab !== p) setTab(p); else renderBuildView();
 }
-try{ window.renderBuildView = renderBuildView; window._buildMode = _buildMode; }catch(e){}
+/* A new session of one place, from anywhere (the command palette). */
+function _wsStart(p){ _lazyLoad('workspace.js', () => !!window._wsNew).then(ok => { if(ok) _wsNew(p); else setTab(p); }); }
+try{ window.setBuildMode = setBuildMode; window.BUILD_MODE_TAB = BUILD_MODE_TAB; window._wsLibrary = _wsLibrary; window._wsStart = _wsStart; }catch(e){}
+function renderBuildView(){
+  try{
+    if(S.tab !== 'script' && S.tab !== 'studio'){
+      const m = BUILD_SURFACES[S.tab];
+      if(m){ S.buildMode = m; _WS_HOME[_wsPlace(m)] = false; }
+      S.tab = _wsPlace(m);
+    }
+    if(S.tab === 'script' && S.buildMode === 'design') S.buildMode = 'code';
+  }catch(e){}
+  renderWorkspaceView();
+}
+/* The frame, the library and the left bar are workspace.js, fetched the first
+   time Script or Studio opens. */
+function renderWorkspaceView(){ _lazyScreen('workspace.js', renderWorkspaceView, 'renderWorkspaceView'); }
+try{ window.renderBuildView = renderBuildView; window._buildMode = _buildMode; window._wsKind = _wsKind; }catch(e){}
 
 function renderDesignView(){
   const vc=$('vc'); if(!vc) return;
@@ -647,7 +564,7 @@ function renderDesignView(){
     ['component','Component','A single button, card or form']
   ];
   vc.innerHTML = `<div class="sv fi bld-sv"><div class="dsn-wrap">
-    ${_buildEntryHeadHTML('studio','What should we design?')}
+    ${_buildEntryHeadHTML('studio','What should we paint?')}
     ${_buildBarHTML('design', false, !((_STUDIO.artifacts||[]).length))}
 
     <section class="dsn-hero">
@@ -692,10 +609,7 @@ function renderDesignView(){
            The fact it carried is still on the screen, one line under the
            composer where somebody is actually deciding what to type. */ ''}
     ${_ownedMarketHTML('studio')}
-    ${_buildRecentsHTML('studio')}
   </div></div>`;
-  _wireBuildModes(vc);
-  _wireBuildRecents(vc);
   /* The engine picker is a decision about this message, so on the start screen
      it sits in the composer; the bar keeps it on the canvas. */
   try{ const sel=$('studio-model'), slot=$('dsn-opts'); if(sel && slot) slot.appendChild(sel); }catch(e){}
@@ -919,7 +833,7 @@ function _studioShowCanvas(brief){
     try{ _sessLeave('studio'); }catch(e){}
     try{ _resetToolState('studio'); }catch(e){}
     _STUDIO.atHome=true; _STUDIO.openWip=false;
-    setBuildMode('design');
+    _wsLibrary('studio');
   });
   on($('studio-refine-go'),'click',_studioRefine);
   on($('studio-add'),'click',_studioAddPrompt);

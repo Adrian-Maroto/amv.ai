@@ -304,11 +304,11 @@ function _sessResume(id){
   // If we're currently in a different workspace tool, save & reset it first so
   // its work isn't lost when we jump away to resume this session.
   try{
-    const cur=S.tab, KIND_TAB={dev:1,lab:1,studio:1};
+    const cur=_wsKind();
     /* Same rule when jumping straight from one tool to another: the one being
        left is written down, not wiped. Resuming somebody's design is no reason
        to throw away the project they had open. */
-    if(cur && KIND_TAB[cur] && cur!==k){ _sessFlush(cur); }
+    if(cur && cur!==k){ _sessFlush(cur); }
   }catch(e){}
   _resumingSession=true;   // prevent setTab's leave-hook from wiping what we restore
   _activeSession[k]=id;
@@ -351,6 +351,7 @@ function _sessResume(id){
     if(k==='lab' && typeof _LAB!=='undefined') _LAB.atHome=false;
   }catch(e){}
   const tab=SESSION_KINDS[k]?.tab||'chat';
+  try{ _WS_HOME[k==='studio'?'studio':'script']=false; }catch(e){}
   setTab(tab);
   _resumingSession=false;
 }
@@ -1672,7 +1673,7 @@ window._initMobileSidebar=_initMobileSidebar;
    markup in index.html; shown by the stylesheet at phone width only. */
 const _BN = [
   { tab:'chat',  label:'Chat',  on:['chat'], svg:'<path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/>' },
-  { tab:'build', label:'Build', on:['build','dev','lab','studio'], svg:'<path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>' },
+  { tab:'build', label:'Build', on:['build','dev','lab','studio','script'], svg:'<path d="M12 2 2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/>' },
   { tab:'crew',  label:'Crew',  on:['crew'], svg:'<path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>' },
   { tab:'tasks', label:'Tasks', on:['tasks'], svg:'<polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/>' },
 ];
@@ -1685,6 +1686,7 @@ function _bnPaint(){
     nav.addEventListener('click', e => {
       const b = e.target.closest('[data-bntab]'); if(!b) return;
       if(S.sbOpen && window.matchMedia('(max-width:720px)').matches) toggleSb();
+      if(b.dataset.bntab === 'build') return _bnBuild(b);
       setTab(b.dataset.bntab);
     });
   }
@@ -1693,6 +1695,21 @@ function _bnPaint(){
     b.classList.toggle('on', on);
     if(on) b.setAttribute('aria-current', 'page'); else b.removeAttribute('aria-current');
   });
+}
+/* Build on the phone's bar offers its two places, as the sidebar does. */
+function _bnBuild(at){
+  const was = document.getElementById('bn-build'); if(was){ was.remove(); return; }
+  const m = document.createElement('div'); m.className = 'ctxm'; m.id = 'bn-build'; m.setAttribute('role', 'menu');
+  [['script', 'Script'], ['studio', 'Studio']].forEach(([t, l]) => {
+    const i = document.createElement('button'); i.type = 'button'; i.className = 'ctxi'; i.setAttribute('role', 'menuitem');
+    i.textContent = T(l); i.onclick = () => { m.remove(); _wsLibrary(t); }; m.appendChild(i);
+  });
+  document.body.appendChild(m);
+  const r = at.getBoundingClientRect();
+  m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + 'px';
+  m.style.top = (r.top - m.offsetHeight - 8) + 'px';
+  setTimeout(() => document.addEventListener('click', function x(e){ if(!m.contains(e.target)){ m.remove(); document.removeEventListener('click', x); } }), 30);
+  try{ m.firstChild.focus(); }catch(e){}
 }
 try{ window._bnPaint = _bnPaint; }catch(e){}
 
@@ -1907,9 +1924,9 @@ const _URL_TABS={ billing:'billing', plans:'plans', upgrade:'upgrade',
                   settings:'settings', help:'help', crew:'crew', market:'market',
                   integrations:'integrations', tasks:'tasks', spend:'spending',
                   memory:'memory', team:'team',
-                  build:'build', dev:'code', studio:'design', lab:'lab', handoff:'handoff',
+                  script:'script', studio:'studio', build:'build', dev:'code', lab:'lab', handoff:'handoff',
                   usage:'usage' };
-const _tabForSlug=(slug)=>Object.keys(_URL_TABS).find(k=>_URL_TABS[k]===slug)||'';
+const _tabForSlug=(slug)=>slug==='design'?'studio':(Object.keys(_URL_TABS).find(k=>_URL_TABS[k]===slug)||'');
 
 /* DOES THIS HOST SERVE THE APP AT A BARE PATH? ASK THE ADDRESS BAR.
 
@@ -2004,7 +2021,7 @@ function navBack(){
 }
 function _navPaint(){
   const b = document.getElementById('nav-back');
-  if(b) b.hidden = !_NAV.stack.length;
+  if(b) b.hidden = !_NAV.stack.length && !document.body.classList.contains('ws-on');
 }
 try{
   window.addEventListener('popstate', () => {
@@ -2049,9 +2066,8 @@ function setTab(t){
   // Skip entirely while resuming - _sessResume restores state and then navigates,
   // and we must not save/reset over the freshly restored session.
   try{
-    const prev=S.tab;
-    const KIND_TAB={dev:1,lab:1,studio:1};
-    if(!_resumingSession && prev && KIND_TAB[prev] && prev!==t){
+    const prev=S.tab, pk=_wsKind(prev);
+    if(!_resumingSession && pk && prev!==t){
       /* LEAVING THE ROOM IS NOT THE SAME AS FINISHING.
 
          This saved the work and then deliberately forgot you had been in it -
@@ -2070,7 +2086,7 @@ function setTab(t){
 
          A refresh still lands on the main page, because none of this survives
          in memory - which is the other half of what was asked for. */
-      _sessFlush(prev);
+      _sessFlush(pk);
     }
   }catch(e){}
   /* Auth gate: a logged-out visitor can browse chat and Crew, but USING any AMV
@@ -2088,7 +2104,7 @@ function setTab(t){
      The rest stay gated. They are not descriptions of the product, they are
      the product: they write data, spend money, or show something that belongs
      to an account. */
-  const _gatedTabs=['build','studio','dev','lab','handoff','workspaces','memory','team','market','tasks','integrations','apps','extensions','prompts'];
+  const _gatedTabs=['build','script','studio','dev','lab','handoff','workspaces','memory','team','market','tasks','integrations','apps','extensions','prompts'];
   if((!S.user||!S.user.email) && _gatedTabs.indexOf(t)>=0){
     try{ openAuth('signup'); }catch(e){}
     if(typeof toast==='function') toast('Create a free account to use '+(t.charAt(0).toUpperCase()+t.slice(1)),'info',3500);
@@ -2101,7 +2117,8 @@ function setTab(t){
   /* Crew's country pages are pages of Crew: leaving the tab leaves them, and
      coming back opens Crew's own page. The country chosen on them stays. */
   try{ if(t!=='crew' && S.crewPage) S.crewPage=''; }catch(e){}
-  try{ _navRecord(_navFrom, { tab: t, pane: _navPane(t) }); }catch(e){}
+  /* The old Build names are Script: moving inside it is not a step to go back through. */
+  try{ _navRecord(_navFrom, { tab: /^(dev|lab|build)$/.test(t) ? 'script' : t, pane: _navPane(t) }); }catch(e){}
   S.tab=t;
   /* CHOOSING A PLAN IS A SCREEN OF ITS OWN (Nov 27, the owner: "the billing
      page is centred but when you click on Pro, Ultra etc. it is not"). Billing
@@ -2110,6 +2127,8 @@ function setTab(t){
      screen's. They now take the whole window, as a checkout does - the menu
      steps aside while they are open and is back the moment you leave. */
   try{ document.body.classList.toggle('pay-full', t==='plans' || t==='upgrade'); }catch(e){}
+  /* Script and Studio are pages of their own: AMV's sidebar steps aside. */
+  try{ document.body.classList.toggle('ws-on', /^(script|studio|build|dev|lab)$/.test(t)); _navPaint(); }catch(e){}
   /* THE ADDRESS BAR SAYS WHERE YOU ARE - AS A HASH, AND THAT IS DELIBERATE.
 
      Asked for as "/billing". A bare path cannot be served: what the host
@@ -2147,7 +2166,7 @@ function setTab(t){
   document.querySelectorAll('.snb, .sb-tool').forEach(b=>b.classList.toggle('on',b.dataset.tab===t && b.dataset.tab!=='chat'));
   try{ _bnPaint(); }catch(e){ console.error('AMV: the phone bar could not be drawn', e); }
   /* (old 'More' section removed - tools now live in the bottom-left row) */
-  const _titles={dashboard:'Dashboard',chat:'',prompts:'Prompt Library',workspaces:'Projects',memory:'Memory',usage:'Usage',billing:'Billing',plans:'Plans',upgrade:'Upgrade',spend:'Spending',settings:'Settings',help:'Help Center',apps:'Integrations',tasks:'Tasks',integrations:'Integrations',extensions:'Extensions',crew:'Crew',studio:'Studio',dev:'Dev',handoff:'Handoff',lab:'Lab',market:'Marketplace'};
+  const _titles={dashboard:'Dashboard',chat:'',prompts:'Prompt Library',workspaces:'Projects',memory:'Memory',usage:'Usage',billing:'Billing',plans:'Plans',upgrade:'Upgrade',spend:'Spending',settings:'Settings',help:'Help Center',apps:'Integrations',tasks:'Tasks',integrations:'Integrations',extensions:'Extensions',crew:'Crew',script:'Script',studio:'Studio',dev:'Script',handoff:'Handoff',lab:'Script',market:'Marketplace'};
   const _nt=document.getElementById('nav-title');
   if(_nt){ const lbl=_titles[t]!==undefined?_titles[t]:''; _nt.textContent=lbl; _nt.style.opacity=lbl?'1':'0'; }
   // On mobile, close the overlay sidebar after picking a destination
@@ -2172,6 +2191,7 @@ function setTab(t){
    drives the .mv-show-out class the mobile CSS keys off. No-op on desktop. */
 function _mountMobilePaneToggle(tab){
   const onMobile = window.matchMedia('(max-width:760px)').matches;
+  if(tab==='script'||tab==='build') tab=_wsKind('script');
 
   const spec = tab==='dev'
     ? { shell:'.dev-shell', blank:'dev-blank', inLabel:'Build', outLabel:'Preview', barSel:'.dev-prev-bar' }
@@ -2213,10 +2233,10 @@ function _mountMobilePaneToggle(tab){
   const backable = tab === 'dev' || tab === 'lab';
   bar.innerHTML =
     (backable
-      ? '<button class="mv-back" data-mv="home" aria-label="Back to all builds">'
+      ? '<button class="mv-back" data-mv="home" aria-label="'+escH(T('Back to your library'))+'">'
         + '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" '
         + 'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
-        + '<path d="M19 12H5M12 19l-7-7 7-7"/></svg>Builds</button>'
+        + '<path d="M19 12H5M12 19l-7-7 7-7"/></svg>'+escH(T('Library'))+'</button>'
       : '') +
     '<button class="on" data-mv="in">'+escH(spec.inLabel)+'</button>'+
     '<button data-mv="out">'+escH(spec.outLabel)+'</button>';
@@ -2228,9 +2248,10 @@ function _mountMobilePaneToggle(tab){
   if(back) on(back, 'click', () => {
     /* Same destination as the desktop button, so "Builds" means one place
        whichever surface you left and whatever size the screen is. */
+    /* The same as the desktop button: saved to Recents, then the library. */
+    try{ _sessLeave(tab); _resetToolState(tab); }catch(e){}
     try{ _DEV.atHome = true; }catch(e){}
-    try{ _sessFlush(tab); }catch(e){}
-    try{ setBuildMode('code'); }catch(e){}
+    try{ _wsLibrary('script'); }catch(e){}
   });
 
   const btns = bar.querySelectorAll('button[data-mv="in"],button[data-mv="out"]');

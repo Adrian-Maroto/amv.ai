@@ -87,8 +87,10 @@ section('The guesser is only for errors nobody wrote');
 section('Studio says the reason instead of a shrug')
 {
   const r = await page.evaluate(async () => {
-    setTab('studio');
-    await new Promise(res => setTimeout(res, 400));
+    /* Studio's design screen (the Studio tab itself opens on its library
+       since Dec 10), waited for because it is fetched on first use. */
+    setBuildMode('design');
+    for (let i = 0; i < 50 && !document.getElementById('dsn-prompt'); i++) await new Promise(res => setTimeout(res, 100));
     const box = document.getElementById('dsn-prompt');
     if (!box) return { missing: true };
     box.value = 'a landing page for a bakery';
