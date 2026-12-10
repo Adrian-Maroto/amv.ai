@@ -18931,3 +18931,8 @@ body.light .t-id{color:#1f5fbf}
 #cm .mb.ai .mtbl-t th::after{margin-left:0}
 #cm .mb.ai .mtbl-t th:not(:empty):is(:hover,:focus-visible)::after{margin-left:6px}
 @media (max-width:560px){#cm .rsrc-hosts{display:none}}
+
+/* LAYER A488 - Crew's box a little smaller (owner, Dec 10): one line high
+   when empty on a computer, the text still 16px so a phone does not zoom. */
+#app .cj .cj-hero .cj-box{min-height:64px;padding:8px 10px 8px 20px}
+#app .cj .cj-hero .cj-box textarea.cj-input{min-height:44px;padding:10px 0}
