@@ -9,7 +9,7 @@
 <!-- shell note 2: SECURITY HEADERS - docs/THE-PAGE-SHELL.md -->
 <meta http-equiv="Content-Security-Policy" content="
   default-src 'self';
-  script-src 'sha256-4vtRp8pcU3obNnhha39xueE5OnyaniDSuLFv0aUGgaY=' 'sha256-4F8hVWtJjy8OZVMkKzE3BT4BpG3RO+WR4M81JcsozRE=' 'self' blob: https://accounts.google.com https://js.stripe.com https://www.paypal.com https://challenges.cloudflare.com https://www.googletagmanager.com https://plausible.io;
+  script-src 'sha256-ZdEgUEsm4SKPKJyjlVz+99ssz1OH36MCx2pDxSujzHQ=' 'sha256-kEPZJxTbm5hNwOUqcj1ROhnDQW56K7g4O2Q4M4wRPtI=' 'sha256-4F8hVWtJjy8OZVMkKzE3BT4BpG3RO+WR4M81JcsozRE=' 'self' blob: https://accounts.google.com https://js.stripe.com https://www.paypal.com https://challenges.cloudflare.com https://www.googletagmanager.com https://plausible.io;
   worker-src 'self' blob:;
   media-src 'self' blob:;
   style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style;
@@ -11093,12 +11093,17 @@ body.light .t-id{color:#1f5fbf}
   }catch(e){}
   try{ document.documentElement.classList.add('booted-in'); }catch(e){}
   try{ if(!localStorage.getItem('amv_user')) document.documentElement.classList.add('boot-guest'); }catch(e){}
+  /* A sidebar hidden in an earlier tab is hidden before the first paint - it
+     used to be drawn open and then slide shut (owner, Dec 10). Same rule as
+     _restoreSidebarState: computers only; a phone has its own drawer. */
+  try{ if(localStorage.getItem('amv_sb_rail')==='1' && !(window.matchMedia && window.matchMedia('(max-width:720px)').matches)) document.documentElement.classList.add('rail-boot'); }catch(e){}
 })();
 </script>
 <!-- shell note 9: Hold the first paint until the shell is parsed - docs/THE-PAGE-SHELL.md -->
 <link rel="expect" href="#ovr" blocking="render">
 </head>
 <body class="sig-grain">
+<script>if(document.documentElement.classList.contains('rail-boot'))document.body.classList.add('sb-rail');</script>
 <input type="file" id="fi" style="display:none" accept="*/*" multiple>
 <div id="toast-wrap"></div>
 <!-- shell note 5: Announced to screen readers - docs/THE-PAGE-SHELL.md -->
