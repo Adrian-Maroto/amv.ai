@@ -13122,7 +13122,12 @@ function fitChatComposer(el){
     const cib = el.id === 'mta' && el.closest('#cib');
     if(cib){
       const lh = parseFloat(getComputedStyle(el).lineHeight) || 22;
-      const tall = !!el.value && (need > lh * 1.6 || /\n/.test(el.value) || cib.classList.contains('cib-tall'));
+      /* Measured against the box's own one-line height, kept while it is
+         empty: comparing the full height (padding included) with 1.6 lines
+         called a single letter "two lines", and the box jumped taller on the
+         first keystroke (owner, Dec 10). */
+      if(!el.value || !el._oneLine) el._oneLine = el._oneLine || need;
+      const tall = !!el.value && (need > el._oneLine + lh * 0.5 || /\n/.test(el.value) || cib.classList.contains('cib-tall'));
       if(tall !== cib.classList.contains('cib-tall')){ cib.classList.toggle('cib-tall', tall); el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight || need, max) + 'px'; }
     }
   }catch(e){}
@@ -25359,7 +25364,15 @@ function _mcCannot(box, v, instruction){
    could paint - 192ms of the 306ms that opening Crew blocked for at 4x CPU. */
 const _MC_FIELD_SIZING = (()=>{ try{ return !!(window.CSS && CSS.supports && CSS.supports('field-sizing', 'content')); }catch(e){ return false; } })();
 function _mcCmdFit(el){
-  if(!el || el.tagName !== 'TEXTAREA' || _MC_FIELD_SIZING) return;
+  if(!el || el.tagName !== 'TEXTAREA') return;
+  /* Where the browser sizes the box itself it still must not shrink at the
+     first letter (a two-line example on a phone became one line, then grew
+     back): while there is text, the empty height is its floor (Dec 10). */
+  if(_MC_FIELD_SIZING){
+    if(!el.value){ el.style.minHeight = ''; el._emptyH = el.offsetHeight; }
+    else if(el._emptyH) el.style.minHeight = el._emptyH + 'px';
+    return;
+  }
   el.style.height = 'auto';
   const edge = el.offsetHeight - el.clientHeight;
   /* Empty, it is sized to its example: on a phone the example wraps to two
@@ -25368,10 +25381,13 @@ function _mcCmdFit(el){
     el.value = el.placeholder;
     const h = el.scrollHeight;
     el.value = '';
-    el.style.height = Math.min(h + edge, 240) + 'px';
+    el._emptyH = Math.min(h + edge, 240);
+    el.style.height = el._emptyH + 'px';
     return;
   }
-  el.style.height = Math.min(el.scrollHeight + edge, 240) + 'px';
+  /* While typing it only grows: never below its empty height, so the first
+     letter does not shrink it and the next words grow it back (Dec 10). */
+  el.style.height = Math.min(Math.max(el.scrollHeight + edge, el._emptyH || 0), 240) + 'px';
 }
 
 /* Is this sentence a request to connect an account, and to what? Only the
