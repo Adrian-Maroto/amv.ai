@@ -83,14 +83,16 @@ section('Memory: the field you type into can be seen before you tap it');
   ok(m && m.width >= 1 && m.alpha > 0.05, 'Memory: its border is drawn, not transparent', m);
 }
 
-section('Build on a phone: each mode starts clear of the nav, and reads as one screen');
+/* Build is Script and Studio since Dec 10: a new session in each is what
+   "each mode" means now. */
+section('Script and Studio on a phone: each new session starts clear of the nav, and reads as one screen');
 {
   await page.evaluate(() => setTab('build'));
-  await page.waitForTimeout(500);
+  await page.waitForSelector('.ws-lib', { timeout: 10000 });
   const navBottom = await page.evaluate(() => document.getElementById('anav').getBoundingClientRect().bottom);
   const seen = {};
-  for (const m of ['studio', 'dev', 'lab']) {
-    await page.click('[data-bmode="' + m + '"]');
+  for (const m of ['studio', 'dev']) {
+    await page.evaluate((mm) => _wsNew(mm === 'studio' ? 'studio' : 'script'), m);
     await page.waitForTimeout(500);
     seen[m] = await page.evaluate(() => {
       /* The first line of the screen, whichever it is: the "BUILD" eyebrow
@@ -106,11 +108,11 @@ section('Build on a phone: each mode starts clear of the nav, and reads as one s
        m + ': the first line has room above it rather than touching the nav', { navBottom, ...seen[m] });
   }
   const weights = new Set(Object.values(seen).map(s => s.weight));
-  ok(weights.size === 1, 'the three headings are one weight, so switching mode does not change the font', seen);
+  ok(weights.size === 1, 'the two headings are one weight, so moving between them does not change the font', seen);
 
   /* Build an app, blank: its pane's divider belongs between chat and a
      preview, and on the blank entry there is no preview under it. */
-  await page.click('[data-bmode="dev"]');
+  await page.evaluate(() => _wsNew('script'));
   await page.waitForTimeout(400);
   const line = await page.evaluate(() => {
     const p = document.querySelector('.dev-shell.dev-blank .dev-chat-pane');
@@ -123,7 +125,7 @@ section('Design it: the box shows its whole example, at any phone width');
 {
   for (const w of [320, 390]) {
     await page.setViewportSize({ width: w, height: 844 });
-    await page.click('[data-bmode="studio"]');
+    await page.evaluate(() => _wsNew('studio'));
     await page.waitForTimeout(500);
     const d = await page.evaluate(() => {
       const t = document.getElementById('dsn-prompt'); if (!t || t.value) return null;
@@ -136,9 +138,9 @@ section('Design it: the box shows its whole example, at any phone width');
   await page.setViewportSize({ width: 390, height: 844 });
 }
 
-section('Work on code: its two pickers look like pickers');
+section('A Lab session (saved before Dec 10): its two pickers look like pickers');
 {
-  await page.click('[data-bmode="lab"]');
+  await page.evaluate(() => setBuildMode('lab'));
   await page.waitForTimeout(500);
   const s = await page.evaluate(() => ['lab-lang', 'lab-model'].map(id => {
     const e = document.getElementById(id);

@@ -1354,7 +1354,8 @@ function _sysWorkspace(){
   return _lazyLoad('workspace-prompt.js', () => window._SYS_WORKSPACE).then(ok => ok ? '\n' + window._SYS_WORKSPACE : (console.warn('[AMV] the workspace instructions could not be fetched'), ''));
 }
 /* And the permission question (consent.js), so it is here before it is needed. */
-const _idleFetch = () => { _sysWorkspace(); _lazyLoad('consent.js', () => typeof window._consentAsk === 'function'); };
+/* And Script and Studio's frame (workspace.js), so they open without a wait. */
+const _idleFetch = () => { _sysWorkspace(); _lazyLoad('consent.js', () => typeof window._consentAsk === 'function'); _lazyLoad('workspace.js', () => !!window._wsNew); };
 if(window.requestIdleCallback) requestIdleCallback(_idleFetch, { timeout: 4000 }); else setTimeout(_idleFetch, 1500);
 async function _callAITurn(msgs, _opts) {
   _opts = _opts || {};
@@ -5012,6 +5013,8 @@ function _histHasRows(){
 function renderHist(){
   /* Handed-over work saves back after each change (12-handoff.js). */
   try{ _hoSchedulePush(); }catch(e){ try{ console.error('AMV: handed-over work could not be saved back', e); }catch(_){} }
+  /* Script and Studio list their own sessions in their own left bar. */
+  if(window._wsSideDraw && document.body.classList.contains('ws-on')) _wsSideDraw();
   const area=$('hist'); if(!area) return;
   const hdr=$('hist-header');
   const search=($('hist-search')?.value||'').toLowerCase().trim();
@@ -5028,14 +5031,11 @@ function renderHist(){
     const inMsgs=c.msgs&&c.msgs.some(m=>m&&(typeof m.c==='string'?m.c:_msgSaid(m)).toLowerCase().includes(search));
     return inTitle||inMsgs;
   });
-  // Work sessions (Dev/Lab/Studio) appear alongside conversations, unless a
-  // star filter is active (sessions aren't starrable).
-  let sessions = (!S.starFilter && Array.isArray(_SESSIONS)) ? _SESSIONS.slice() : [];
-  if(search) sessions = sessions.filter(s=>(s.title||'').toLowerCase().includes(search) || (SESSION_KINDS[s.kind]?.label||'').toLowerCase().includes(search));
-  /* The "Recent chats" heading heads the chats; with none yet and only builds
-     to show, the builds' own heading is the one that appears. */
+  /* CHATS ONLY (owner, Dec 10: "AMV main screen past chats should be just
+     the text ones"). Script and Studio list their own sessions in their own
+     left bar (workspace.js). */
   if(hdr) setHistHeader(!!(search || S.starFilter || convs.length));
-  if(!convs.length && !sessions.length){
+  if(!convs.length){
     area.innerHTML = search
       ? '<div class="nh">No results for &ldquo;'+escH(search)+'&rdquo;</div>'
       : S.starFilter
@@ -5047,27 +5047,11 @@ function renderHist(){
       : '';
     return;
   }
-  /* CHATS, THEN A THIN LINE, THEN BUILDS (owner, Oct 31: "under recent chats
-     it should be actual chats and then below it a thin line and recent
-     builds"). One list mixing them put a Dev project between two chats, and
-     the place to find either depended on which was touched last. Each part
-     is newest first; chats with no timestamp keep their order. */
+  /* Newest first; chats with no timestamp keep their order. */
   const convTime=(c)=>c._t||c.updated||c.ts||0;
   const chatRows=convs.map(c=>({type:'conv', t:convTime(c), c}));
   if(convs.some(c=>convTime(c)>0)) chatRows.sort((a,b)=>(b.t||0)-(a.t||0));
-  const buildRows=sessions.map(x=>({type:'sess', t:x.updated||0, s:x})).sort((a,b)=>(b.t||0)-(a.t||0));
 
-  const sessItemHTML=(s)=>{
-    const k=SESSION_KINDS[s.kind]||{label:'Session',icon:''};
-    return '<div class="hi hi-sess" data-sid="'+s.id+'">'+
-      '<svg class="hiic" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">'+k.icon+'</svg>'+
-      '<span class="hit">'+escH(s.title||k.label)+'</span>'+
-      '<span class="hi-kind">'+escH(k.label)+'</span>'+
-      '<button class="hidots" title="More" data-sact="menu" data-sid="'+s.id+'" aria-label="Options">'+
-        '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>'+
-      '</button>'+
-    '</div>';
-  };
   const itemHTML=(cv)=>
     '<div class="hi '+(cv.id===S.cur?'on':'')+(cv.starred?' star':'')+'" data-id="'+cv.id+'" data-cid="'+cv.id+'">'+
       '<svg class="hiic" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">'+
@@ -5078,16 +5062,12 @@ function renderHist(){
         '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>'+
       '</button>'+
     '</div>';
-  const rowHTML=(r)=> r.type==='sess' ? sessItemHTML(r.s) : itemHTML(r.c);
+  const rowHTML=(r)=> itemHTML(r.c);
   const bind=()=>{
     area.querySelectorAll('.hi').forEach(el=>{
       if(el._b) return; el._b=1;
       el.addEventListener('click',e=>{
         const dots=e.target.closest('.hidots');
-        if(el.dataset.sid){ // work session row
-          if(dots){ e.stopPropagation(); _showSessMenu(dots.getBoundingClientRect(), el.dataset.sid); return; }
-          _sessResume(el.dataset.sid); return;
-        }
         if(dots){ e.stopPropagation(); const r=dots.getBoundingClientRect(); showConvMenu({preventDefault(){},clientX:r.right,clientY:r.bottom}, dots.dataset.hid); return; }
         loadConv(el.dataset.id);
       });
@@ -5103,11 +5083,6 @@ function renderHist(){
   const sc=_shelfCounts();
   const shelf=(sc.archived||sc.trashed) && !search && !S.starFilter
     ? '<button type="button" class="hist-shelf" data-dact="openChatShelf">'+escH(T('Archived & Trash'))+' <span>'+(sc.archived+sc.trashed)+'</span></button>' : '';
-  const builds = buildRows.length
-    ? '<hr class="hist-split">'
-      + '<div class="sbl hist-builds-h">'+escH(T('Recent builds'))+'</div>'
-      + buildRows.map(rowHTML).join('')
-    : '';
   /* GROUPED BY WHEN (owner, Dec 8: the small things the leading assistants
      do). Their histories read Today, Yesterday, Previous 7 days, Previous 30
      days, then by month and by year - a long flat list is where an old chat
@@ -5134,25 +5109,8 @@ function renderHist(){
     const head = l!==lastLabel ? '<div class="sbl hist-day">'+escH(l)+'</div>' : '';
     lastLabel=l; return head+rowHTML(r);
   }).join('');
-  area.innerHTML=chatsHTML+builds+shelf;
+  area.innerHTML=chatsHTML+shelf;
   bind();
-}
-
-// Small menu for a work-session row in Recents: resume or delete.
-function _showSessMenu(rect, id){
-  document.querySelectorAll('.ctxm').forEach(m=>m.remove());
-  const menu=document.createElement('div');
-  menu.className='ctxm';
-  menu.style.left=Math.min(rect.right, window.innerWidth-200)+'px';
-  menu.style.top=(rect.bottom)+'px';
-  menu.innerHTML=
-    '<div class="ctxi" id="sm-open">↗ Resume</div>'+
-    '<div class="ctxi ctxi-danger" id="sm-del">🗑 Delete</div>';
-  document.body.appendChild(menu);
-  const close=()=>{ menu.remove(); document.removeEventListener('click',close); };
-  document.getElementById('sm-open').addEventListener('click',()=>{ close(); _sessResume(id); });
-  document.getElementById('sm-del').addEventListener('click',()=>{ close(); _sessDelete(id); toast('Session removed','info'); });
-  setTimeout(()=>document.addEventListener('click',close),30);
 }
 
 function showConvMenu(e,id){

@@ -278,6 +278,7 @@ function renderView(){
        stay so a deep link, a saved session or an older handoff naming
        `studio` still lands on Build in that section rather than a 404. */
     case 'build':
+    case 'script':
     case 'studio':
     case 'dev':
     case 'lab': renderBuildView(); break;

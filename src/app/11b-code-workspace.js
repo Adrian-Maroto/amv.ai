@@ -43,7 +43,6 @@ function _devIsHome(){
   return !_DEV.log.length || !!_DEV.atHome;
 }
 try{ window._devIsHome=_devIsHome; }catch(e){}
-let _LAB_HANDOFF='';
 /* AMV IN VS CODE. The dialog lives in api-keys.js beside the download it
    offers (`_vscDialog`), fetched the first time somebody asks - most people
    never do, so the page does not carry it. */

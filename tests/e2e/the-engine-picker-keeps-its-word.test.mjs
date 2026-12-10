@@ -37,7 +37,9 @@ const { page, errors } = app;
 await page.setViewportSize({ width: 1440, height: 900 });
 
 const setPlan = (p) => page.evaluate(v => { saveStr('amv_plan', v); }, p);
-const studio  = () => page.evaluate(() => { setTab('studio'); });
+/* Studio's design screen. Since Dec 10 the Studio tab opens on its library;
+   the design screen is the mode, and it is fetched on first use. */
+const studio  = async () => { await page.evaluate(() => { setBuildMode('design'); }); await page.waitForSelector('#studio-model', { state: 'attached', timeout: 10000 }).catch(() => {}); };
 
 section('Studio can choose an engine, like Dev and Lab always could');
 {

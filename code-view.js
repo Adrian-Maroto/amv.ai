@@ -27,7 +27,7 @@ function renderCodeView(){
   const blank = _devIsHome();
   vc.innerHTML = `<div class="dev-shell${blank?' dev-blank':''}" id="dev-shell">
     <div class="dev-chat-pane">
-      ${_buildEntryHeadHTML('dev','What should we create?')}
+      ${_buildEntryHeadHTML('dev','What should we code?')}
       ${/* Always rendered, hidden by the class. `_devRenderLog()` drops
             `dev-blank` when the first reply lands, so a button gated on the
             render-time value was absent for the whole session that followed. */ ''}
@@ -43,7 +43,7 @@ function renderCodeView(){
         <div class="dev-hero-upload">
           <button class="dev-upload-btn" id="dev-hero-add">
             <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-            Upload files or a folder
+            Upload files, a folder or a .zip
           </button>
           <span class="dev-hero-or">to work on code you already have</span>
         </div>
@@ -63,7 +63,6 @@ function renderCodeView(){
         <input type="file" id="dev-files" multiple style="display:none">
         <input type="file" id="dev-folderinput" webkitdirectory directory multiple style="display:none">
       </div>
-      ${blank ? _buildRecentsHTML('dev') : ''}
     </div>
 
     <div class="dev-split" id="dev-split" role="separator" tabindex="0"
@@ -89,7 +88,6 @@ function renderCodeView(){
       <div id="dev-code-body" class="dev-code-body" style="display:none"><div class="dev-code-layout"><div class="dev-tree" id="dev-tree"></div><div class="dev-code-main" id="dev-code-main"><div class="lab-placeholder">The code appears here as AMV writes it.</div></div></div></div>
     </div>
   </div>`;
-  _wireBuildModes(vc);
   // hero chips fill the composer
   vc.querySelectorAll('#dev-hero-chips [data-dq]').forEach(c=>on(c,'click',()=>{
     const t=$('dev-msg'); if(t){ t.value=c.dataset.dq; t.focus(); t.style.height='auto'; t.style.height=Math.min(t.scrollHeight,140)+'px'; }
@@ -179,7 +177,6 @@ function renderCodeView(){
     if(!_devPaintPreview()){ toast(T('There is no page to refresh yet.'), 'info', 3000); return; }
     try{ document.querySelector('#dev-vp .studio-vp-b.on')?.click(); }catch(e){}
   });
-  _wireBuildRecents(vc);
   _wireSplit('dev-split', 'dev-shell');
   /* Back to the page that lists the builds. The work is already saved and stays
      listed, so this is a navigation rather than a discard - which is the
@@ -199,26 +196,14 @@ function renderCodeView(){
     try{ _sessLeave('dev'); }catch(e){}
     try{ _resetToolState('dev'); }catch(e){}
     _DEV.atHome=true;
-    renderBuildView();
+    _wsLibrary('script');
   });
   on($('dev-download-proj'),'click',()=>_devDownloadProject());
   on($('dev-deploy'),'click',()=>_devDeploy());
   on($('dev-github'),'click',()=>_devPushToGitHub());
-  /* Falls back through the project rather than trusting one pointer: the file
-     that is open, else the entry file, else anything in the project, else
-     whatever is in the editor. Refusing while holding the code is the failure
-     this is guarding against. */
-  on($('dev-tolab'),'click',()=>{ const code=(_DEV.activePath && _DEV.project[_DEV.activePath]?.content)
-      || _DEV.project[_devEntryFile()]?.content
-      || (_devProjectFiles().map(p=>_DEV.project[p]?.content).find(Boolean))
-      || _DEV.curCode; if(code){ _LAB_HANDOFF=code; setTab('lab'); toast('Sent to Lab for debugging','info'); } else { toast('Build something first, then send it to Lab','info'); } });
-  on($('dev-new'),'click',()=>{
-    _sessNew('dev');
-    _DEV.log=[]; _DEV.project={}; _DEV.activePath=''; _DEV.curCode=''; _DEV.curLang='';
-    _devPushSys("Tell me what to build. I'll write it, run it, and show you both the result and the code. Ask for changes anytime.");
-    renderCodeView();
-    toast('New Dev session','info',2000);
-  });
+  /* New is a new session: the one open is saved to Recents first, then the
+     workspace starts empty on the new-session screen (owner, Dec 10). */
+  on($('dev-new'),'click',()=>{ _wsNew('script'); });
   // ---- Add code: single dropdown → files / folder / connect ----
   const connectFolderFlow=async()=>{
     if(!AMVWorkspace.supported()||!window.isSecureContext){ toast('Saving back to a folder needs Chrome or Edge on the live (https) site. Use Files or Folder instead - works everywhere.','info',6000); return; }
@@ -243,31 +228,46 @@ function renderCodeView(){
         : ('Connected - '+_devProjectFiles().length+' files'),'success',held.length?6000:4000);
     }catch(e){ if(e.message==='cancelled') return; toast('Couldn’t open that folder. Try Files or Folder instead.','error',5000); }
   };
+  /* A .zip IS OPENED HERE, ON THE DEVICE (owner, Dec 10: "I can't upload my
+     zip"). It was refused as "not text". Its text files now join the project
+     with their folder paths, through the same reader that opens Office files
+     (_zipOpen, 05b-file-reader.js); folders that are installed rather than
+     written are left out and said, and so is anything over the project's
+     size. Paths that climb out of the archive are never written. */
+  const ZIP_SKIP=/(^|\/)(node_modules|\.git|__MACOSX|\.next|\.venv|venv|__pycache__)\//;
+  const unzip=async(file, said)=>{
+    let z;
+    try{ z=_zipOpen(await file.arrayBuffer()); }
+    catch(e){ said.push(file.name+' ('+(e&&e.code==='locked'?'it is password-protected':e&&e.code==='too_big'?'it is too large to open':'it could not be opened')+')'); return []; }
+    const out=[]; let vendored=0;
+    for(const e of z.list){
+      const n=e.name;
+      if(!n || n.endsWith('/') || /(^|\/)\.DS_Store$/.test(n)) continue;
+      if(ZIP_SKIP.test(n)){ vendored++; continue; }
+      if(n.split('/').some(seg=>seg==='..') || /^[a-z]:/i.test(n)) continue;
+      out.push({ name:n.split('/').pop(), webkitRelativePath:n, size:e.usize, type:'',
+                 text:async()=>new TextDecoder().decode(await _zipEntry(z, e)) });
+    }
+    if(vendored) said.push(vendored+' file'+(vendored===1?'':'s')+' in folders that are installed rather than written (node_modules, .git)');
+    return out;
+  };
   const ingestFiles=async(fileList)=>{
-    // Context guard: a project can hold at most CTX_MAX_FILES files.
-    try{
-      const have=Object.keys(_DEV.project||{}).length;
-      const incoming=(fileList&&fileList.length)||0;
-      if(have+incoming > CTX_MAX_FILES){
-        toast('A project can hold up to '+CTX_MAX_FILES+' files (you have '+have+'). Remove some, or start a new session and carry a handoff across.','error',6500);
-        return;
-      }
-    }catch(e){}
-    /* WHAT WAS NOT LOADED, AND WHY, INSTEAD OF A SUCCESS MESSAGE ABOUT NOTHING.
-
-       The ceiling was 800,000 bytes and a file over it was skipped by an `if`
-       with no else - so nothing was recorded, nothing was said, and the toast
-       underneath reported "Loaded 0 files" as a SUCCESS. Measured: a
-       10,000-line file with normal line lengths is 544KB and loads; the same
-       10,000 lines at ninety columns is 1MB and vanished, cheerfully.
-
-       A success message about zero files is worse than an error, because it
-       tells somebody the thing they just did worked. */
-    let added=0; const tooBig=[], notText=[];
-    for(const file of Array.from(fileList||[])){
-      const isText=/\.(txt|md|csv|json|js|mjs|ts|jsx|tsx|html|css|py|java|c|cpp|go|rs|rb|php|sql|sh|xml|yml|yaml|vue|svelte|scss|less)$/i.test(file.name)||(file.type||'').startsWith('text');
+    const said=[];
+    let list=[];
+    for(const f of Array.from(fileList||[])){ if(/\.zip$/i.test(f.name)) list=list.concat(await unzip(f, said)); else list.push(f); }
+    /* A project holds up to CTX_MAX_FILES files: what fits is loaded and the
+       rest is named, rather than the whole upload refused. */
+    const have=Object.keys(_DEV.project||{}).length, room=Math.max(0, CTX_MAX_FILES-have);
+    if(!room){
+      toast('A project can hold up to '+CTX_MAX_FILES+' files (you have '+have+'). Remove some, or start a new script.','error',6500);
+      return;
+    }
+    let added=0, over=0; const tooBig=[], notText=[];
+    for(const file of list){
+      const isText=/\.(txt|md|csv|json|js|mjs|cjs|ts|jsx|tsx|html|htm|css|py|java|kt|swift|c|h|cpp|cs|go|rs|rb|php|sql|sh|xml|yml|yaml|toml|ini|env\.example|vue|svelte|scss|less|gitignore)$/i.test(file.name)||(file.type||'').startsWith('text');
       if(!isText){ notText.push(file.name); continue; }
       if(file.size>=DEV_MAX_FILE_BYTES){ tooBig.push(file.name); continue; }
+      if(added>=room){ over++; continue; }
       const text=await file.text(); const path=file.webkitRelativePath||file.name; _devSetFile(path, text); added++;
     }
     _DEV.activePath=_DEV.activePath||_devEntryFile(); _devRenderTree(); _devShowActive();
@@ -282,6 +282,8 @@ function renderCodeView(){
     const skipped=[];
     if(tooBig.length) skipped.push(plural(tooBig.length,'file')+' over '+Math.round(DEV_MAX_FILE_BYTES/1e6)+'MB ('+tooBig.slice(0,3).join(', ')+(tooBig.length>3?', …':'')+')');
     if(notText.length) skipped.push(plural(notText.length,'file')+' that is not text ('+notText.slice(0,3).join(', ')+(notText.length>3?', …':'')+')');
+    if(over) skipped.push(plural(over,'file')+' past the '+CTX_MAX_FILES+' a project holds');
+    skipped.push(...said);
     if(added && !skipped.length) toast('Loaded '+plural(added,'file'),'success',3500);
     else if(added) toast('Loaded '+plural(added,'file')+'. Skipped '+skipped.join(' and ')+'.','info',7000);
     else toast('Nothing was loaded: '+skipped.join(' and ')+'.','error',7000);

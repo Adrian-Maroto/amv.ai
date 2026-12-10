@@ -25,7 +25,7 @@ import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 
 const TABS = ['chat', 'dashboard', 'workspaces', 'memory', 'usage', 'billing', 'plans', 'settings', 'help', 'apps', 'tasks',
-  'integrations', 'crew', 'market', 'team', 'build:design', 'build:code', 'build:lab'];
+  'integrations', 'crew', 'market', 'team', 'lib:script', 'lib:studio', 'build:design', 'build:code', 'build:lab'];
 const MODALS = ['openCommandPalette', 'openSharedChatsManager', 'openHandoffManager', 'openSchedManager', 'openTaskPanel',
   'openStatusPanel', 'openShortcuts', 'openMySites', 'openFeedback', 'openPlanCompare', 'openWhatsNew', 'openErrors', 'openResearchWatch'];
 /* WHERE EACH NAMED ROW MUST LAND (Build 21 audit AMV21-25). A green run used
@@ -40,7 +40,10 @@ const LANDS = { chat: 'chat', dashboard: 'dashboard', memory: 'memory', usage: '
   settings: 'settings',
   apps: 'integrations',   /* alias: Apps became Integrations */
   market: 'tasks',        /* alias: the Market tab opens Tasks */
-  'build:design': 'build', 'build:code': 'build', 'build:lab': 'build' };
+  /* Build is Script and Studio since Dec 10: each library, and each engine
+     inside them (Lab only for sessions saved before). */
+  'lib:script': 'script', 'lib:studio': 'studio',
+  'build:design': 'studio', 'build:code': 'script', 'build:lab': 'script' };
 const CONTROLS = new Set(['button', 'link', 'textbox', 'combobox', 'checkbox', 'radio', 'switch', 'slider', 'menuitem',
   'menuitemcheckbox', 'menuitemradio', 'tab', 'searchbox', 'spinbutton', 'listbox']);
 
@@ -114,8 +117,10 @@ for (const theme of ['dark', 'light']) {
     await page.waitForTimeout(150);
     const went = await page.evaluate(async t => {
       let err = null;
-      try { if (t.startsWith('build:')) { setTab('build'); setBuildMode(t.slice(6)); } else setTab(t); } catch (e) { err = String(e && e.message || e); }
+      try { if (t.startsWith('build:')) { setTab('build'); setBuildMode(t.slice(6)); } else if (t.startsWith('lib:')) _wsLibrary(t.slice(4)); else setTab(t); } catch (e) { err = String(e && e.message || e); }
       await new Promise(x => setTimeout(x, 350));
+      /* The library and its left bar are fetched the first time; measure them drawn. */
+      if (t.startsWith('lib:')) for (let i = 0; i < 40 && !document.querySelector('.ws-lib'); i++) await new Promise(x => setTimeout(x, 100));
       return { err, tab: S.tab, settings: !!document.getElementById('set-modal'), mode: (typeof _buildMode !== 'undefined' ? _buildMode : null) };
     }, tab);
     const want = LANDS[tab];

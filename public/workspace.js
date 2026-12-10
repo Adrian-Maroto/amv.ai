@@ -1,0 +1,486 @@
+/* ═════════════════════════════════════════════════
+   SCRIPT AND STUDIO - published as workspace.js (see build.mjs) and fetched
+   the first time either opens, or when Build's entries are shown.
+
+   Each is a page of its own (owner, Dec 10; docs/SCRIPT-STUDIO.md): AMV's
+   sidebar steps aside (`ws-on`, set by setTab in the page), the top-left reads
+   "AMV.AI › Script", and this file draws the page's own left bar and its
+   library. The session screens are the existing engines - the code workspace
+   (renderCodeView, renderLabView) and the design studio (renderDesignView) -
+   drawn into the main area beside the left bar, so everything they do is kept.
+
+   Built with DOM calls and textContent only: titles and file contents are the
+   person's own text and some of it was written by an engine.
+   ═════════════════════════════════════════════════ */
+(function(){
+  const tr = (s) => (typeof T === 'function' ? T(s) : s);
+  const fill = (s, v) => tr(s).replace('{0}', v);
+  const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = String(text); return n; };
+  const svg = (paths, size) => {
+    const ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg');
+    s.setAttribute('width', size || 16); s.setAttribute('height', size || 16); s.setAttribute('viewBox', '0 0 24 24');
+    s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '1.9');
+    s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round'); s.setAttribute('aria-hidden', 'true');
+    for (const d of paths) { const p = document.createElementNS(ns, d[0]); for (const k in d[1]) p.setAttribute(k, d[1][k]); s.appendChild(p); }
+    return s;
+  };
+  const IC = {
+    search: [['circle', { cx: 11, cy: 11, r: 7 }], ['path', { d: 'm20 20-3.5-3.5' }]],
+    add: [['path', { d: 'M12 5v14M5 12h14' }]],
+    library: [['path', { d: 'M4 19V5M8 19V5' }], ['path', { d: 'm12 19 4-14 4 14' }]],
+    plugins: [['path', { d: 'M9 3v4M15 3v4' }], ['path', { d: 'M6 7h12v4a6 6 0 0 1-12 0z' }], ['path', { d: 'M12 17v4' }]],
+    more: [['circle', { cx: 5, cy: 12, r: 1 }], ['circle', { cx: 12, cy: 12, r: 1 }], ['circle', { cx: 19, cy: 12, r: 1 }]],
+    grid: [['rect', { x: 4, y: 4, width: 7, height: 7, rx: 1.5 }], ['rect', { x: 13, y: 4, width: 7, height: 7, rx: 1.5 }], ['rect', { x: 4, y: 13, width: 7, height: 7, rx: 1.5 }], ['rect', { x: 13, y: 13, width: 7, height: 7, rx: 1.5 }]],
+    list: [['path', { d: 'M9 6h11M9 12h11M9 18h11' }], ['circle', { cx: 4.5, cy: 6, r: 1 }], ['circle', { cx: 4.5, cy: 12, r: 1 }], ['circle', { cx: 4.5, cy: 18, r: 1 }]],
+    script: [['polyline', { points: '4 17 10 11 4 5' }], ['line', { x1: 12, y1: 19, x2: 20, y2: 19 }]],
+    studio: [['path', { d: 'M12 22a10 10 0 1 1 10-10c0 2.8-2.2 4-4 4h-2a2 2 0 0 0-1.5 3.3A1.7 1.7 0 0 1 12 22z' }]],
+  };
+
+  /* Each place: its name, which saved sessions are its own, and its left bar
+     in the order the owner gave (Script: Search, New script, Plugins, More;
+     Studio: New design, Search, Your library, Plugins, More). */
+  const PLACE = {
+    script: { name: 'Script', kinds: ['dev', 'lab'], lib: 'Your scripts', empty: 'Nothing scripted yet.',
+              emptySub: 'Describe an app or a change, or bring the code you already have.',
+              nav: [['search', 'Search'], ['new', 'New script'], ['plugins', 'Plugins'], ['more', 'More']] },
+    studio: { name: 'Studio', kinds: ['studio'], lib: 'Your library', empty: 'Nothing painted yet.',
+              emptySub: 'Describe a page, a screen or a poster and AMV designs it.',
+              nav: [['new', 'New design'], ['search', 'Search'], ['library', 'Your library'], ['plugins', 'Plugins'], ['more', 'More']] },
+  };
+  const NAV_IC = { search: 'search', new: 'add', library: 'library', plugins: 'plugins', more: 'more' };
+  /* What the main area shows when it is not a session: the library, or
+     Plugins. Kept per place, in memory only. */
+  const ST = { pane: { script: 'library', studio: 'library' }, q: { script: '', studio: '' },
+               type: { script: '', studio: '' }, who: { script: '', studio: '' }, sort: 'recent' };
+  const layout = () => { try { return localStorage.getItem('amv_ws_layout') === 'list' ? 'list' : 'grid'; } catch (e) { return 'grid'; } };
+
+  css();
+
+  function place(){ return S.tab === 'studio' ? 'studio' : 'script'; }
+  function sessionsOf(p){
+    const kinds = PLACE[p].kinds;
+    return (Array.isArray(_SESSIONS) ? _SESSIONS : []).filter(s => s && kinds.includes(s.kind))
+      .slice().sort((a, b) => (b.updated || 0) - (a.updated || 0));
+  }
+  /* The session the screen holds right now, if any. */
+  function openId(p){
+    if (_WS_HOME[p]) return '';
+    try { return _activeSession[p === 'studio' ? 'studio' : _wsKind('script')] || ''; } catch (e) { return ''; }
+  }
+
+  /* ── What a saved session is, read from what it holds ── */
+  const LANG = { js: 'JavaScript', mjs: 'JavaScript', jsx: 'JavaScript', ts: 'TypeScript', tsx: 'TypeScript', py: 'Python', html: 'HTML', htm: 'HTML',
+                 css: 'CSS', json: 'JSON', md: 'Markdown', go: 'Go', rs: 'Rust', java: 'Java', rb: 'Ruby', php: 'PHP', c: 'C', cpp: 'C++', cs: 'C#',
+                 swift: 'Swift', kt: 'Kotlin', sql: 'SQL', sh: 'Shell', yml: 'YAML', yaml: 'YAML' };
+  const extOf = (p) => { const m = /\.([a-z0-9]+)$/i.exec(p || ''); return m ? m[1].toLowerCase() : ''; };
+  function facts(s){
+    const st = s.state || {};
+    if (s.kind === 'studio') {
+      const arts = Array.isArray(st.artifacts) ? st.artifacts : [];
+      const a = arts.find(x => x && x.id === st.activeId) || arts.find(x => x && x.html) || arts[0] || {};
+      return { type: a.type || tr('Design'), html: a.html || '', count: arts.length };
+    }
+    if (s.kind === 'lab') {
+      const lang = st.lang === 'python' ? 'py' : st.lang === 'html' ? 'html' : 'js';
+      return { type: LANG[lang], code: String(st.code || ''), lang, files: [] };
+    }
+    const files = Object.keys(st.project || {});
+    const entry = (st.activePath && files.includes(st.activePath)) ? st.activePath
+      : (files.find(f => /(^|\/)index\.html?$/i.test(f)) || files[0] || '');
+    const code = entry ? String((st.project[entry] || {}).content || '') : String(st.curCode || '');
+    const lang = entry ? extOf(entry) : (st.curLang || st.lang || 'js');
+    const type = files.some(f => /\.html?$/i.test(f)) ? tr('Web app') : (LANG[lang] || tr('Code'));
+    return { type, code, lang, entry, files };
+  }
+
+  /* ── The page around the work ── */
+  function frame(p){
+    document.body.classList.add('ws-on');
+    document.body.classList.toggle('ws-studio', p === 'studio');
+    const crumb = document.getElementById('nav-crumb');
+    if (crumb) { crumb.replaceChildren(el('span', 'nav-crumb-sep', '›'), el('span', 'nav-crumb-t', tr(PLACE[p].name))); }
+    /* The AMV name is the other way back (owner, Dec 10). */
+    const brand = document.getElementById('app-brand');
+    if (brand && !brand._ws) {
+      brand._ws = true;
+      const go = () => { if (document.body.classList.contains('ws-on')) setTab('chat'); };
+      brand.addEventListener('click', go);
+      brand.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+    }
+    if (brand) { brand.setAttribute('role', 'link'); brand.tabIndex = 0; brand.setAttribute('aria-label', tr('Back to AMV')); }
+    side(p);
+  }
+  function side(p){
+    const nav = document.getElementById('ws-side'); if (!nav) return;
+    nav.setAttribute('aria-label', tr(PLACE[p].name));
+    const list = el('div', 'ws-nav');
+    for (const [k, label] of PLACE[p].nav) {
+      const b = el('button', 'ws-nav-i'); b.type = 'button'; b.setAttribute('data-ws', k);
+      b.appendChild(svg(IC[NAV_IC[k]], 17)); b.appendChild(el('span', '', tr(label)));
+      const here = (k === 'library' && _WS_HOME[p] && ST.pane[p] === 'library') || (k === 'plugins' && _WS_HOME[p] && ST.pane[p] === 'plugins');
+      if (here) { b.classList.add('on'); b.setAttribute('aria-current', 'page'); }
+      b.addEventListener('click', (e) => act(p, k, b, e));
+      list.appendChild(b);
+    }
+    const rows = sessionsOf(p).slice(0, 40);
+    const rec = el('div', 'ws-rec');
+    rec.appendChild(el('div', 'ws-rec-h', tr('Recents')));
+    if (!rows.length) rec.appendChild(el('p', 'ws-rec-none', tr('What you make here is listed here.')));
+    const cur = openId(p);
+    for (const s of rows) {
+      const row = el('div', 'ws-rec-row' + (s.id === cur ? ' on' : ''));
+      const b = el('button', 'ws-rec-i', s.title || tr('Untitled')); b.type = 'button'; b.title = s.title || '';
+      if (s.id === cur) b.setAttribute('aria-current', 'page');
+      b.addEventListener('click', () => openSession(s.id));
+      const m = el('button', 'ws-rec-m'); m.type = 'button'; m.setAttribute('aria-label', fill('More for {0}', s.title || tr('Untitled')));
+      m.appendChild(svg(IC.more, 15));
+      m.addEventListener('click', (e) => { e.stopPropagation(); sessMenu(m, s); });
+      row.appendChild(b); row.appendChild(m); rec.appendChild(row);
+    }
+    nav.replaceChildren(list, rec);
+  }
+  function act(p, k, b){
+    closeSide();
+    if (k === 'new') return window._wsNew(p);
+    if (k === 'search' || k === 'library') { ST.pane[p] = 'library'; _wsLibrary(p); if (k === 'search') setTimeout(() => { const i = document.getElementById('ws-q'); if (i) i.focus(); }, 0); return; }
+    if (k === 'plugins') { ST.pane[p] = 'plugins'; _wsLibrary(p); return; }
+    if (k === 'more') return moreMenu(p, b);
+  }
+  function openSession(id){
+    closeSide();
+    try { _sessResume(id); } catch (e) { try { console.error('AMV: the session could not be opened', e); } catch (_) {} }
+  }
+
+  /* A small menu, built from DOM, closed by a click anywhere else or Escape. */
+  function menu(at, items){
+    document.querySelectorAll('.ctxm').forEach(m => m.remove());
+    const m = el('div', 'ctxm ws-menu'); m.setAttribute('role', 'menu');
+    for (const it of items) {
+      if (!it) { m.appendChild(el('div', 'ctxd')); continue; }
+      const i = el('button', 'ctxi' + (it.danger ? ' danger' : ''), it.label); i.type = 'button'; i.setAttribute('role', 'menuitem');
+      i.addEventListener('click', () => { close(); it.go(); });
+      m.appendChild(i);
+    }
+    document.body.appendChild(m);
+    const r = at.getBoundingClientRect();
+    const left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8));
+    let top = r.bottom + 4; if (top + m.offsetHeight > innerHeight - 8) top = Math.max(8, r.top - m.offsetHeight - 4);
+    m.style.left = left + 'px'; m.style.top = top + 'px';
+    const out = (e) => { if (!m.contains(e.target)) close(); };
+    const esc = (e) => { if (e.key === 'Escape') { close(); try { at.focus(); } catch (_) {} } };
+    function close(){ m.remove(); document.removeEventListener('click', out, true); document.removeEventListener('keydown', esc, true); }
+    setTimeout(() => { document.addEventListener('click', out, true); document.addEventListener('keydown', esc, true); }, 0);
+    try { m.querySelector('button').focus(); } catch (e) {}
+  }
+  function sessMenu(at, s){
+    menu(at, [
+      { label: tr('Open'), go: () => openSession(s.id) },
+      null,
+      { label: tr('Delete'), danger: true, go: () => {
+          const del = () => { try { _sessDelete(s.id); } catch (e) {} if (S.tab === 'script' || S.tab === 'studio') renderBuildView(); toast(tr('Deleted'), 'info', 2000); };
+          if (typeof confirmDestructive === 'function') confirmDestructive(tr('Delete this session?'), tr('It is removed from this device and from your account. This cannot be undone.'), del, { confirm: tr('Delete') });
+          else del();
+        } },
+    ]);
+  }
+  function moreMenu(p, at){
+    const items = [];
+    if (p === 'studio' && typeof openDNA === 'function') items.push({ label: tr('Design DNA'), go: () => openDNA() });
+    items.push({ label: tr('Settings'), go: () => goSettings() });
+    if (typeof openShortcuts === 'function') items.push({ label: tr('Keyboard shortcuts'), go: () => openShortcuts() });
+    items.push({ label: tr('Help'), go: () => setTab('help') });
+    items.push(null, { label: tr('Back to AMV'), go: () => setTab('chat') });
+    menu(at, items);
+  }
+
+  /* ── The library: this place's own sessions, newest first ── */
+  function library(p){
+    const vc = document.getElementById('vc'); if (!vc) return;
+    const all = sessionsOf(p);
+    const root = el('div', 'ws-lib');
+    const head = el('header', 'ws-lib-h');
+    head.appendChild(el('h1', 'ws-lib-t', tr(PLACE[p].lib)));
+    const sw = el('label', 'ws-q');
+    sw.appendChild(svg(IC.search, 15));
+    const q = el('input'); q.id = 'ws-q'; q.type = 'search'; q.placeholder = tr('Search'); q.value = ST.q[p];
+    q.setAttribute('aria-label', fill('Search {0}', tr(PLACE[p].lib)));
+    sw.appendChild(q); head.appendChild(sw);
+    root.appendChild(head);
+
+    /* Filters come from what is there, so none of them can ever be empty. */
+    const bar = el('div', 'ws-lib-bar');
+    const types = [...new Set(all.map(s => facts(s).type).filter(Boolean))].slice(0, 8);
+    const tf = select(tr('Type'), [['', tr('All types')]].concat(types.map(t => [t, t])), ST.type[p], (v) => { ST.type[p] = v; draw(); });
+    const anyHanded = all.some(s => s.ho);
+    const wf = anyHanded ? select(tr('From'), [['', tr('Anyone')], ['me', tr('You')], ['ho', tr('Handed to you')]], ST.who[p], (v) => { ST.who[p] = v; draw(); }) : null;
+    const sf = select(tr('Sort'), [['recent', tr('Most recent')], ['name', tr('Name')]], ST.sort, (v) => { ST.sort = v; draw(); });
+    const left = el('div', 'ws-lib-l'); left.appendChild(tf); if (wf) left.appendChild(wf); left.appendChild(sf);
+    const right = el('div', 'ws-lib-r');
+    const seg = el('div', 'ws-seg'); seg.setAttribute('role', 'group'); seg.setAttribute('aria-label', tr('Layout'));
+    for (const [k, label] of [['grid', 'Grid'], ['list', 'List']]) {
+      const b = el('button', 'ws-seg-b'); b.type = 'button'; b.setAttribute('aria-label', tr(label)); b.title = tr(label);
+      b.setAttribute('aria-pressed', String(layout() === k)); b.appendChild(svg(IC[k], 16));
+      b.addEventListener('click', () => { try { localStorage.setItem('amv_ws_layout', k); } catch (e) {} seg.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); draw(); });
+      seg.appendChild(b);
+    }
+    const nb = el('button', 'btn bp ws-new'); nb.type = 'button';
+    nb.appendChild(svg(IC.add, 15)); nb.appendChild(el('span', '', tr(p === 'studio' ? 'New design' : 'New script')));
+    nb.addEventListener('click', () => window._wsNew(p));
+    right.appendChild(seg); right.appendChild(nb);
+    bar.appendChild(left); bar.appendChild(right);
+    root.appendChild(bar);
+
+    const out = el('div', 'ws-out'); out.setAttribute('aria-live', 'polite');
+    root.appendChild(out);
+    q.addEventListener('input', () => { ST.q[p] = q.value; draw(); });
+    vc.replaceChildren(root);
+
+    function draw(){
+      const needle = ST.q[p].trim().toLowerCase();
+      let rows = all.filter(s => {
+        const f = facts(s);
+        if (ST.type[p] && f.type !== ST.type[p]) return false;
+        if (ST.who[p] === 'ho' && !s.ho) return false;
+        if (ST.who[p] === 'me' && s.ho) return false;
+        if (!needle) return true;
+        return ((s.title || '') + ' ' + f.type + ' ' + (f.files || []).join(' ')).toLowerCase().includes(needle);
+      });
+      if (ST.sort === 'name') rows = rows.slice().sort((a, b) => (a.title || '').localeCompare(b.title || ''));
+      out.replaceChildren();
+      if (!all.length) {
+        const e = el('div', 'ws-empty');
+        e.appendChild(el('p', 'ws-empty-t', tr(PLACE[p].empty)));
+        e.appendChild(el('p', 'ws-empty-s', tr(PLACE[p].emptySub)));
+        const b = el('button', 'btn bp', tr(p === 'studio' ? 'New design' : 'New script')); b.type = 'button';
+        b.addEventListener('click', () => window._wsNew(p));
+        e.appendChild(b); out.appendChild(e); return;
+      }
+      if (!rows.length) { out.appendChild(el('p', 'ws-none', tr('Nothing matches that.'))); return; }
+      const grid = el('div', layout() === 'list' ? 'ws-list' : 'ws-grid');
+      for (const s of rows) grid.appendChild(card(s, p));
+      out.appendChild(grid);
+      thumbs(grid);
+      try { if (typeof _codeRender === 'function') _codeRender(grid); } catch (e) {}
+    }
+    draw();
+  }
+  function select(label, opts, val, on){
+    const w = el('label', 'ws-sel');
+    w.appendChild(el('span', 'sr-only', label));
+    const s = el('select'); s.setAttribute('aria-label', label);
+    for (const [v, t] of opts) { const o = el('option', '', t); o.value = v; if (v === val) o.selected = true; s.appendChild(o); }
+    s.addEventListener('change', () => on(s.value));
+    w.appendChild(s); return w;
+  }
+  function card(s, p){
+    const f = facts(s);
+    const c = el('div', 'ws-card');
+    const open = el('button', 'ws-open'); open.type = 'button';
+    open.setAttribute('aria-label', fill('Open {0}', s.title || tr('Untitled')));
+    open.addEventListener('click', () => openSession(s.id));
+    const th = el('div', 'ws-thumb'); th.setAttribute('aria-hidden', 'true');
+    if (s.kind === 'studio') {
+      if (f.html) { th.classList.add('ws-thumb-page'); th._html = f.html; }
+      else th.appendChild(el('span', 'ws-thumb-none', tr('Not generated yet')));
+    } else {
+      const pre = el('pre', 'ws-thumb-code');
+      if (f.entry) pre.appendChild(el('span', 'ws-thumb-file', f.entry.split('/').pop()));
+      const code = el('code', '', f.code.split('\n').slice(0, 18).join('\n') || ' ');
+      code.setAttribute('data-lang', f.lang || 'js');
+      pre.appendChild(code); th.appendChild(pre);
+    }
+    const meta = el('div', 'ws-meta');
+    meta.appendChild(el('span', 'ws-meta-t', s.title || tr('Untitled')));
+    const sub = [fill('Edited {0}', typeof _agoLabel === 'function' ? _agoLabel(s.updated) : ''), f.type];
+    if (s.ho) sub.push(tr('Handed to you'));
+    meta.appendChild(el('span', 'ws-meta-s', sub.filter(Boolean).join(' · ')));
+    open.appendChild(th); open.appendChild(meta);
+    const more = el('button', 'ws-card-m'); more.type = 'button';
+    more.setAttribute('aria-label', fill('More for {0}', s.title || tr('Untitled')));
+    more.appendChild(svg(IC.more, 16));
+    more.addEventListener('click', (e) => { e.stopPropagation(); sessMenu(more, s); });
+    c.appendChild(open); c.appendChild(more);
+    return c;
+  }
+  /* A design's preview is the design itself, in the same sandboxed frame the
+     canvas uses (preview.html, opaque origin), drawn at desktop width and
+     scaled down. Only cards on screen get a frame. */
+  function thumbs(grid){
+    const hosts = [...grid.querySelectorAll('.ws-thumb-page')];
+    if (!hosts.length) return;
+    const fit = (h) => { const f = h.querySelector('iframe'); if (f) f.style.transform = 'scale(' + (h.clientWidth / 1280) + ')'; };
+    const make = (h) => {
+      if (h.querySelector('iframe') || typeof _previewSend !== 'function') return;
+      const f = document.createElement('iframe');
+      f.setAttribute('sandbox', 'allow-scripts'); f.setAttribute('tabindex', '-1'); f.setAttribute('aria-hidden', 'true');
+      f.setAttribute('title', ''); f.className = 'ws-thumb-frame';
+      h.appendChild(f); fit(h);
+      try { _previewSend(f, h._html); } catch (e) {}
+    };
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver((es) => es.forEach(e => { if (e.isIntersecting) { make(e.target); io.unobserve(e.target); } }), { rootMargin: '200px' });
+      hosts.forEach(h => io.observe(h));
+    } else hosts.forEach(make);
+    if ('ResizeObserver' in window) { const ro = new ResizeObserver(() => hosts.forEach(fit)); hosts.forEach(h => ro.observe(h)); }
+  }
+
+  /* ── Plugins, without leaving the page ── */
+  function plugins(p){
+    const vc = document.getElementById('vc'); if (!vc) return;
+    const root = el('div', 'ws-lib ws-plugins');
+    /* The pane brings its own heading, with Import and From GitHub in it. */
+    const host = el('div', 'ws-pl'); host.appendChild(el('p', 'ws-none', tr('Loading…')));
+    root.appendChild(host); vc.replaceChildren(root);
+    _skillsLoad().then(ok => {
+      if (!host.isConnected) return;
+      if (ok && typeof _pluginsPane === 'function') { host.replaceChildren(); _pluginsPane(host); return; }
+      host.replaceChildren(el('p', 'ws-none', tr('That could not be loaded. Check your connection and try again.')));
+    });
+  }
+
+  /* ── New: the session that was open is saved to Recents, then the place
+     starts empty on its new-session screen (owner, Dec 10: "if I exit and
+     open a new one it should open a completely new one"). ── */
+  window._wsNew = function(p){
+    p = p === 'studio' ? 'studio' : 'script';
+    if (p === 'studio') {
+      if (_STUDIO.generating) { toast(tr('A design is still being made. Wait for it to finish, then start a new one.'), 'info', 4500); return; }
+      try { _sessLeave('studio'); } catch (e) {}
+      try { _resetToolState('studio'); } catch (e) {}
+      _STUDIO.atHome = true; _STUDIO.openWip = false;
+    } else {
+      if (_DEV.busy || (typeof _LAB !== 'undefined' && _LAB.busy)) { toast(tr('A build is still running here. Stop it, or wait for it to finish, before starting another.'), 'info', 4500); return; }
+      for (const k of ['dev', 'lab']) { try { _sessLeave(k); } catch (e) {} try { _resetToolState(k); } catch (e) {} }
+      S.buildMode = 'code';
+    }
+    _WS_HOME[p] = false;
+    if (S.tab !== p) setTab(p); else renderBuildView();
+    setTimeout(() => { const t = document.getElementById(p === 'studio' ? 'dsn-prompt' : 'dev-msg'); if (t) t.focus(); }, 0);
+  };
+
+  /* On a phone the left bar is a drawer; on a computer the menu button hides
+     and shows it. */
+  function closeSide(){ document.body.classList.remove('ws-side-open'); }
+  window._wsSideToggle = function(){
+    if (matchMedia('(max-width:720px)').matches) document.body.classList.toggle('ws-side-open');
+    else document.body.classList.toggle('ws-side-cl');
+  };
+  document.addEventListener('click', (e) => {
+    if (!document.body.classList.contains('ws-side-open')) return;
+    if (!e.target.closest('#ws-side') && !e.target.closest('#tsb')) closeSide();
+  }, true);
+
+  window.renderWorkspaceView = function(){
+    const p = place();
+    frame(p);
+    if (_WS_HOME[p]) return ST.pane[p] === 'plugins' ? plugins(p) : library(p);
+    ST.pane[p] = 'library';
+    const kind = p === 'studio' ? 'studio' : _wsKind('script');
+    (kind === 'studio' ? renderDesignView : kind === 'lab' ? renderLabView : renderCodeView)();
+    /* setTab adds the phone's Editor/Output switch as soon as it has drawn,
+       which is before this file has arrived on a first visit - so it is added
+       here once the screen is really there. The code workspace may itself be
+       arriving; its own load comes first. */
+    const mount = () => { try { _mountMobilePaneToggle(kind); } catch (e) {} };
+    if (kind === 'dev' && !document.getElementById('dev-shell')) _lazyLoad('code-view.js', () => !!document.getElementById('dev-shell')).then(mount);
+    else mount();
+  };
+  /* The left bar follows the work: renderHist, which every save, rename and
+     delete calls, calls this while Script or Studio is open. */
+  window._wsSideDraw = function(){ try { side(place()); } catch (e) {} };
+
+  function css(){
+    if (document.getElementById('ws-css')) return;
+    const st = document.createElement('style'); st.id = 'ws-css';
+    st.textContent = `
+#ws-side{flex-direction:column;width:var(--sbw);min-width:var(--sbw);height:100%;padding:var(--sp-3) var(--sp-2);gap:var(--sp-4);border-right:1px solid var(--bd);background:var(--bg);overflow-y:auto;box-sizing:border-box}
+body.ws-side-cl #ws-side{display:none!important}
+.ws-nav{display:flex;flex-direction:column;gap:2px}
+.ws-nav-i{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:40px;padding:0 var(--sp-3);border:0;border-radius:var(--r-sm);background:none;color:var(--tx);font:inherit;font-size:var(--t-md);text-align:left;cursor:pointer}
+.ws-nav-i svg{flex:none;color:var(--mu)}
+.ws-nav-i:hover,.ws-nav-i.on{background:var(--s2)}
+.ws-nav-i:focus-visible,.ws-rec-i:focus-visible,.ws-rec-m:focus-visible,.ws-open:focus-visible,.ws-card-m:focus-visible,.ws-seg-b:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.ws-rec{display:flex;flex-direction:column;gap:1px;min-height:0}
+.ws-rec-h{padding:0 var(--sp-3) var(--sp-2);font-size:var(--t-xs);font-weight:600;color:var(--dim);letter-spacing:.02em}
+.ws-rec-none{margin:0;padding:0 var(--sp-3);font-size:var(--t-sm);color:var(--dim);line-height:1.45}
+.ws-rec-row{display:flex;align-items:center;border-radius:var(--r-sm)}
+.ws-rec-row:hover,.ws-rec-row.on{background:var(--s2)}
+.ws-rec-i{flex:1;min-width:0;min-height:36px;padding:0 var(--sp-3);border:0;background:none;color:var(--tx);font:inherit;font-size:var(--t-base);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;border-radius:var(--r-sm)}
+.ws-rec-m{flex:none;display:grid;place-items:center;width:32px;height:32px;margin-right:2px;border:0;border-radius:var(--r-sm);background:none;color:var(--mu);cursor:pointer;opacity:0}
+.ws-rec-row:hover .ws-rec-m,.ws-rec-row.on .ws-rec-m,.ws-rec-m:focus-visible{opacity:1}
+@media (hover:none){.ws-rec-m{opacity:1}}
+.nav-crumb{align-items:center;gap:var(--sp-2);margin-left:var(--sp-1);font-size:var(--t-md);color:var(--tx)}
+.nav-crumb-sep{color:var(--dim)}
+.nav-crumb-t{font-family:var(--fdisplay);font-weight:600}
+body.ws-on #app-brand{cursor:pointer;border-radius:var(--r-sm)}
+body.ws-on #app-brand:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+body.ws-on #nav-title{display:none}
+.ws-lib{box-sizing:border-box;width:100%;max-width:1180px;margin:0 auto;padding:var(--sp-6) var(--sp-6) var(--sp-8)}
+.ws-lib-h{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-4);flex-wrap:wrap;margin-bottom:var(--sp-4)}
+.ws-lib-t{margin:0;font-family:var(--fdisplay);font-size:var(--t-2xl);font-weight:600;letter-spacing:-.01em;color:var(--tx)}
+.ws-q{display:flex;align-items:center;gap:var(--sp-2);width:min(340px,100%);min-height:40px;padding:0 var(--sp-3);border:1px solid var(--bd);border-radius:var(--r-md);background:var(--s1);color:var(--mu)}
+.ws-q:focus-within{border-color:var(--accent)}
+.ws-q input{flex:1;min-width:0;border:0;background:none;color:var(--tx);font:inherit;font-size:var(--t-md);outline:none}
+.ws-lib-bar{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);flex-wrap:wrap;margin-bottom:var(--sp-5)}
+.ws-lib-l,.ws-lib-r{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
+.ws-sel select{min-height:36px;padding:0 28px 0 var(--sp-3);border:1px solid var(--bd);border-radius:var(--r-sm);background:var(--s1);color:var(--tx);font:inherit;font-size:var(--t-sm);cursor:pointer}
+.ws-seg{display:flex;padding:2px;border:1px solid var(--bd);border-radius:var(--r-sm);background:var(--s1)}
+.ws-seg-b{display:grid;place-items:center;width:34px;height:32px;border:0;border-radius:calc(var(--r-sm) - 2px);background:none;color:var(--mu);cursor:pointer}
+.ws-seg-b[aria-pressed="true"]{background:var(--s3);color:var(--tx)}
+.ws-new{display:inline-flex;align-items:center;gap:6px;min-height:36px}
+.ws-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:var(--sp-5)}
+.ws-list{display:flex;flex-direction:column;border-top:1px solid var(--bd)}
+.ws-card{position:relative;min-width:0}
+.ws-open{display:flex;flex-direction:column;gap:var(--sp-3);width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:var(--r-md)}
+.ws-thumb{position:relative;aspect-ratio:16/10;overflow:hidden;border:1px solid var(--bd);border-radius:var(--r-md);background:var(--s1);transition:border-color .15s var(--ease)}
+.ws-open:hover .ws-thumb{border-color:var(--bdl)}
+.ws-thumb-frame{position:absolute;left:0;top:0;width:1280px;height:800px;border:0;transform-origin:0 0;pointer-events:none;background:#fff}
+.ws-thumb-none{position:absolute;inset:0;display:grid;place-items:center;font-size:var(--t-sm);color:var(--dim)}
+.ws-thumb-code{position:absolute;inset:0;margin:0;padding:var(--sp-3) var(--sp-4);overflow:hidden;font-family:var(--mn);font-size:10.5px;line-height:1.55;color:var(--mu);white-space:pre;background:var(--s1);mask-image:linear-gradient(180deg,#000 70%,transparent)}
+.ws-thumb-file{display:block;margin-bottom:var(--sp-2);font-family:var(--fn);font-size:var(--t-xs);font-weight:600;color:var(--tx)}
+.ws-meta{display:flex;flex-direction:column;gap:2px;padding:0 2px}
+.ws-meta-t{font-size:var(--t-md);font-weight:500;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ws-meta-s{font-size:var(--t-sm);color:var(--mu)}
+.ws-card-m{position:absolute;top:var(--sp-2);right:var(--sp-2);display:grid;place-items:center;width:32px;height:32px;border:1px solid var(--bd);border-radius:var(--r-sm);background:var(--s2);color:var(--tx);cursor:pointer;opacity:0}
+.ws-card:hover .ws-card-m,.ws-card-m:focus-visible{opacity:1}
+@media (hover:none){.ws-card-m{opacity:1}}
+.ws-list .ws-open{flex-direction:row;align-items:center;gap:var(--sp-4);padding:var(--sp-3) 44px var(--sp-3) 0;border-bottom:1px solid var(--bd);border-radius:0}
+.ws-list .ws-thumb{width:96px;flex:none}
+.ws-list .ws-card-m{top:50%;transform:translateY(-50%)}
+.ws-empty{display:flex;flex-direction:column;align-items:center;gap:var(--sp-2);padding:var(--sp-8) var(--sp-4);border:1px dashed var(--bd);border-radius:var(--r-lg);text-align:center}
+.ws-empty-t{margin:0;font-size:var(--t-lg);font-weight:600;color:var(--tx)}
+.ws-empty-s{margin:0 0 var(--sp-3);font-size:var(--t-md);color:var(--mu)}
+.ws-none{margin:var(--sp-5) 0;color:var(--mu);font-size:var(--t-md)}
+.ws-menu .ctxi{width:100%;min-height:40px;border:0;background:none;font:inherit;text-align:left}
+.ws-menu .ctxi.danger{color:var(--red)}
+.ws-pl > h3{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;margin:0 0 var(--sp-3);font-family:var(--fdisplay);font-size:var(--t-2xl);font-weight:600;color:var(--tx)}
+.ws-pl > h3 .btn{font-family:var(--fn)}
+/* The session screens' own rules are older and raised with :root:not(#_a):not(#_b); these sit one step above. */
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-chat-pane > .build-head,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dsn-wrap > .build-head{text-align:center;align-self:stretch!important;width:auto!important;max-width:none!important}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-chat-pane > .build-head .pghd-l,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dsn-wrap > .build-head .pghd-l{align-items:center}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-chat-pane > .build-head h2,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dsn-wrap > .build-head h2{font-size:var(--t-2xl)!important;line-height:1.25!important;letter-spacing:-.01em!important}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc #dev-hero-chips,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dsn-starts{display:none!important}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-blank .dev-chat-pane{justify-content:flex-start!important;padding-bottom:var(--sp-5)!important}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-blank .dev-chat-pane > .build-head{margin:auto 0!important}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-blank .dev-chat-pane > .dev-input{order:9!important}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-blank .dev-chat-pane > #dev-hero{order:10!important;margin-top:var(--sp-3)!important}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .bld-sv .dsn-wrap{flex:1;min-height:100%;justify-content:flex-start!important;padding-bottom:var(--sp-5)!important}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .bld-sv .dsn-wrap > .build-head{margin:auto 0!important}
+.ws-q input,.ws-q input:focus{min-height:0!important;height:38px;padding:0!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important}
+@media (max-width:720px){
+  #ws-side{position:fixed;top:var(--nav-h);bottom:0;left:0;z-index:60;width:min(300px,86vw);min-width:0;transform:translateX(-102%);transition:transform .2s var(--ease);box-shadow:var(--sh-lg)}
+  body.ws-side-open #ws-side{transform:none}
+  body.ws-side-cl #ws-side{display:flex!important}
+  .ws-lib{padding:var(--sp-4) var(--sp-4) var(--sp-8)}
+  .ws-grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:var(--sp-4)}
+  .ws-nav-i,.ws-rec-i{min-height:44px}
+  .ws-rec-m,.ws-card-m{width:44px;height:44px}
+  .ws-seg-b{width:44px;height:40px}
+  .ws-sel select,.ws-new{min-height:44px}
+  .nav-crumb-sep{display:none}
+}
+@media (prefers-reduced-motion:reduce){#ws-side,.ws-thumb{transition:none}}
+`;
+    document.head.appendChild(st);
+  }
+})();

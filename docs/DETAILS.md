@@ -13,7 +13,7 @@ Each row is one detail a person meets in the leading assistants’ apps (web, ph
 - **Not here** - belongs to another screen (usually the payment processor’s), with the reason.
 - **Owner** - needs something only the owner can supply.
 
-Counts: Search match only, not checked 251, Built Dec 8 22, Built Dec 9 1, In AMV (seen) 17, Owner 3, Not here 3, Partly 3, To build 0 (total 300).
+Counts: Search match only, not checked 250, Built Dec 8 22, Built Dec 9 1, In AMV (seen) 17, Owner 3, Not here 3, Partly 4, To build 0 (total 300).
 
 Keep it current: when a row changes, change it here in the same commit.
 
@@ -129,7 +129,7 @@ Keep it current: when a row changes, change it here in the same commit.
 | 90 | Hover menu (…) on each chat | Search match only, not checked |  |
 | 91 | Projects section in the sidebar | Search match only, not checked |  |
 | 92 | Account menu at the bottom with name and plan | Partly | the account menu is the avatar top right (Sign out there); the sidebar foot holds Tasks, Integrations and Settings |
-| 93 | Library of uploaded and made files | Search match only, not checked |  |
+| 93 | Library of uploaded and made files | Partly | Built Dec 10 for made things: Script and Studio each open on a library of their own sessions - previews, search, type filter, grid or list, New (docs/SCRIPT-STUDIO.md; build-is-script-and-studio). Uploaded files have the file library screen. |
 | 94 | Keyboard shortcut to open search | Search match only, not checked |  |
 | 95 | Unread/new badge on a finished background task | Search match only, not checked |  |
 

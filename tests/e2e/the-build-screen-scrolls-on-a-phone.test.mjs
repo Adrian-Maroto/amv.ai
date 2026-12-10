@@ -21,120 +21,83 @@
 
    WHAT THIS ASSERTS: not that the CSS says a particular thing, but that at a
    phone's real height the first control and the last control are both
-   reachable. */
+   reachable.
+
+   Since Dec 10 the screen is Script's new session (the old three-mode Build
+   home is gone): the greeting, then the composer, then the upload line. It is
+   short enough to fit a phone; the claim is the same - the first line and the
+   last are on screen or genuinely scroll into it, never cut off. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 
 const app = await bootApp({ tab: 'chat', user: { name: 'T', email: 't@x.com', ini: 'T' } });
 const { page, errors } = app;
+const PANE = '.dev-shell.dev-blank .dev-chat-pane';
 
 const openBuild = async (w, h) => {
   await page.setViewportSize({ width: w, height: h });
-  await page.evaluate(() => { if (typeof setTab === 'function') setTab('build'); });
-  await page.waitForFunction(() => !!document.querySelector('.dev-shell.dev-blank .dev-chat-pane'),
-                             null, { timeout: 10000 }).catch(() => {});
+  await page.evaluate(() => _wsLibrary('script'));
+  await page.waitForSelector('.ws-lib', { timeout: 10000 });
+  await page.evaluate(() => _wsNew('script'));
+  await page.waitForFunction((sel) => !!document.querySelector(sel), PANE, { timeout: 10000 }).catch(() => {});
+  await page.waitForTimeout(300);
 };
 
 /* Reads the pane the way somebody using it would: scroll to one end, ask
-   whether the thing that should be there is actually inside the visible box. */
-const reach = () => page.evaluate(() => {
-  const pane = document.querySelector('.dev-shell.dev-blank .dev-chat-pane');
+   whether the thing that should be there is actually inside the visible box
+   AND inside the window. */
+const reach = () => page.evaluate((sel) => {
+  const pane = document.querySelector(sel);
   if (!pane) return { noPane: true };
   const inside = (el) => {
     if (!el) return false;
     const p = pane.getBoundingClientRect(), b = el.getBoundingClientRect();
-    return b.top >= p.top - 1 && b.bottom <= p.bottom + 1;
+    return b.top >= Math.max(p.top, 0) - 1 && b.bottom <= Math.min(p.bottom, innerHeight) + 1;
   };
-  const byText = (t) => [...pane.querySelectorAll('*')]
-    .find(e => [...e.childNodes].some(n => n.nodeType === 3 && n.textContent.trim() === t));
-
-  /* SCROLLED THE WAY A FINGER WOULD, AND CHECKED THAT IT MOVED.
-
-     Assigning scrollTop works even on an `overflow:hidden` element, so a probe
-     that only assigns and then measures reports "reachable" for content the
-     person cannot actually get to. Reverting the fix proved it: the overflow
-     assertion failed and every reachability one still passed. So the movement
-     is recorded - though note even that is not enough on its own, because
-     Chromium moves an `overflow:hidden` element programmatically too. The
-     check that actually discriminates is the wheel gesture below, which is
-     what a finger does and what `hidden` genuinely refuses. */
   pane.scrollTop = 0;
-  const first = byText('Design it') || byText('Build an app');
+  const first = pane.querySelector('.build-head h2');
   const firstVisible = inside(first);
-  /* The box now comes straight after the switch (A378, the owner asked for
-     the chat home's shape), so it is on screen before any scrolling - the
-     strongest form of "reachable". What scrolls is what is under it. */
-  const composer = [...pane.querySelectorAll('textarea')].pop();
+  const composer = pane.querySelector('#dev-msg');
   const composerVisible = inside(composer);
-
+  const last = pane.querySelector('.dev-hero-upload');
   pane.scrollTop = pane.scrollHeight;
+  const lastVisible = inside(last);
   const movedTo = pane.scrollTop;
-
+  pane.scrollTop = 0;
   return {
     overflowY: getComputedStyle(pane).overflowY,
-    scrollable: pane.scrollHeight > pane.clientHeight + 2,
     hiddenPx: pane.scrollHeight - pane.clientHeight,
-    firstLabel: first ? first.textContent.trim().slice(0, 24) : null,
-    firstVisible, composerFound: !!composer, composerVisible,
-    reallyMoved: movedTo > 0,
+    firstFound: !!first, firstVisible, composerVisible, lastFound: !!last, lastVisible, movedTo,
   };
-});
+}, PANE);
 
-/* A REAL GESTURE, not an assignment. This is the one that tells a pane the
-   person can scroll apart from a pane that merely responds to scripting. */
+/* A REAL GESTURE, not an assignment: only used where there is something to
+   scroll, because that is the only case it can tell apart. */
 const wheelMoves = async () => {
-  const box = await page.evaluate(() => {
-    const p = document.querySelector('.dev-shell.dev-blank .dev-chat-pane');
-    if (!p) return null;
-    p.scrollTop = 0;
-    const b = p.getBoundingClientRect();
+  const box = await page.evaluate((sel) => {
+    const p = document.querySelector(sel); if (!p) return null;
+    p.scrollTop = 0; const b = p.getBoundingClientRect();
     return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
-  });
+  }, PANE);
   if (!box) return false;
   await page.mouse.move(box.x, box.y);
   await page.mouse.wheel(0, 400);
   await page.waitForTimeout(250);
-  return page.evaluate(() =>
-    document.querySelector('.dev-shell.dev-blank .dev-chat-pane').scrollTop > 0);
+  return page.evaluate((sel) => document.querySelector(sel).scrollTop > 0, PANE);
 };
 
-section('On a phone-sized screen the whole Build home can be reached');
-{
-  await openBuild(390, 620);
-  const moved = await wheelMoves();
-  ok(moved, 'a scroll gesture over the pane actually scrolls it', moved);
+for (const [h, name] of [[620, "a phone's real height"], [560, 'a small phone with the keyboard partly up'], [900, 'room to spare']]) {
+  section('Script\'s new session at ' + name + ' (390x' + h + ')');
+  await openBuild(390, h);
   const r = await reach();
-  ok(!r.noPane, 'the Build home is on screen', r);
-  ok(r.overflowY === 'auto' || r.overflowY === 'scroll',
-     'the pane that holds it can scroll', r.overflowY);
-  ok(r.scrollable, 'and it has more content than fits, which is the case that was broken', r.hiddenPx);
-  ok(r.firstVisible, 'scrolled to the top, the FIRST mode is fully on screen', r);
-  ok(r.reallyMoved, 'and dragging it actually moves it, rather than only appearing to', r);
-  ok(r.composerFound && r.composerVisible,
-     'the composer is fully on screen without scrolling', r);
-}
-
-section('And on a very short screen, which is where centring did the damage');
-{
-  /* 560 is a small phone with the keyboard partly up. The centred layout hid
-     more here than anywhere, because the taller the overflow the more goes off
-     the TOP - the end that scrolling cannot recover. */
-  await openBuild(390, 560);
-  const r = await reach();
-  ok(r.scrollable, 'there is still more than fits', r.hiddenPx);
-  ok(r.firstVisible, 'the first mode is still reachable', r);
-  ok(r.reallyMoved, 'and the pane genuinely moves', r);
-  ok(r.composerVisible, 'and so is the composer', r);
-}
-
-section('With room to spare it stays centred, rather than jammed to the top');
-{
-  /* The fix must not cost the layout it was protecting: `safe center` centres
-     while there is room and only gives up when there is not. */
-  await openBuild(390, 900);
-  const r = await reach();
-  ok(!r.scrollable, 'nothing needs scrolling at this height', r.hiddenPx);
-  ok(r.firstVisible && r.composerVisible, 'and everything is visible at once', r);
+  ok(!r.noPane && r.firstFound && r.lastFound, 'the new-session screen is there, greeting to upload line', r);
+  ok(r.firstVisible, 'scrolled to the top, the greeting is fully on screen - nothing cut off above', r);
+  ok(r.composerVisible, 'the composer is fully on screen without scrolling', r);
+  ok(r.lastVisible, 'and the last line can be reached', r);
+  if (r.hiddenPx > 2) {
+    ok(r.overflowY === 'auto' || r.overflowY === 'scroll', 'what does not fit is in a pane that scrolls', r.overflowY);
+    ok(await wheelMoves(), 'and a scroll gesture really moves it');
+  } else ok(true, 'it all fits, so nothing needs scrolling');
 }
 
 section('Nothing broke');

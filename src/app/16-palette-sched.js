@@ -9,8 +9,8 @@ function _paletteCommands(){
   const cmds=[
     // Actions first (most common)
     {id:'new-chat',label:'New chat',group:'Actions',kw:'new chat conversation start',icon:'plus',run:()=>{ try{ newChat(); }catch(e){} }},
-    {id:'new-dev',label:'New Dev session',group:'Actions',kw:'new dev build code session',icon:'code',run:()=>{ try{ _sessNew('dev'); _resetToolState&&_resetToolState('dev'); }catch(e){} setTab('dev'); }},
-    {id:'new-lab',label:'New Lab session',group:'Actions',kw:'new lab run code session',icon:'lab',run:()=>{ try{ _sessNew('lab'); _resetToolState&&_resetToolState('lab'); }catch(e){} setTab('lab'); }},
+    {id:'new-dev',label:'New script',group:'Actions',kw:'new script dev build code app session',icon:'code',run:()=>{ _wsStart('script'); }},
+    {id:'new-design',label:'New design',group:'Actions',kw:'new design studio page poster paint',icon:'nav',run:()=>{ _wsStart('studio'); }},
     {id:'toggle-theme',label:'Toggle light / dark theme',group:'Actions',kw:'theme dark light mode toggle appearance',icon:'theme',run:()=>{ _themeFlip(); }},
     {id:'errors',label:'Errors - what\u2019s breaking for your users',group:'Actions',kw:'errors bugs crashes reports monitoring bugs dashboard',icon:'nav',run:()=>{ try{ openErrors(); }catch(e){} }},
     {id:'mysites',label:'My live sites - view or take down',group:'Actions',kw:'sites deploy live url hosting published apps',icon:'nav',run:()=>{ try{ openMySites(); }catch(e){} }},
@@ -26,8 +26,7 @@ function _paletteCommands(){
     // Navigation
     nav('go-chat','Chat','chat','chat home talk'),
     nav('go-studio','Studio','studio','studio design page website'),
-    nav('go-dev','Dev','dev','dev build code app engineer'),
-    nav('go-lab','Lab','lab','lab run execute code'),
+    nav('go-dev','Script','script','script dev build code app engineer lab run'),
     nav('go-crew','Crew','crew','crew agents team autonomous'),
     nav('go-tasks','Tasks','tasks','tasks todo schedule automation'),
     nav('go-projects','Projects','workspaces','projects workspace files'),

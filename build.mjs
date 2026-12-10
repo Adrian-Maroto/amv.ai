@@ -245,6 +245,7 @@ function emitSandbox() {
   /* Code colours, fetched when an answer or the code panel shows code that
      names its language. */
   writeFileSync('code-colour.js', readFileSync('src/code/code-colour.js'));
+  writeFileSync('workspace.js', readFileSync('src/build/workspace.js'));
   /* The permission question, fetched when the page is idle and before one is asked. */
   writeFileSync('consent.js', readFileSync('src/chat/consent.js'));
   /* Flashcards and practice tests, fetched when an answer holds one. */
@@ -1323,6 +1324,7 @@ const PUBLISH = [
   'usage.js',              // the usage screen, fetched when it is opened
   'pieces.js',             // flashcards and practice tests, fetched when an answer holds one
   'code-colour.js',        // code colours, fetched when an answer or the code panel shows code in a named language
+  'workspace.js',          // Script and Studio: the page's own left bar and its library, fetched when either opens
   'consent.js',            // the permission question, fetched when idle and before one is asked
   'research-plan.js',      // deep research's plan card, fetched when deep research is sent
   'titles.js',             // what a chat is called, fetched with the first message

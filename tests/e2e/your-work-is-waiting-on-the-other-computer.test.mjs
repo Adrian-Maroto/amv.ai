@@ -78,15 +78,6 @@ try {
       pulled,
       kinds: _SESSIONS.map(s => s.kind).sort(),
       titles: _SESSIONS.map(s => s.title),
-      /* The bug as somebody SEES it. Asserting on the rendered list is the only
-         way to know the kind reached the SCREEN and not just the array - and
-         `.hi-kind` is the highest-fidelity witness there is, because when a
-         record has no kind `SESSION_KINDS[undefined]` falls back to a label
-         reading the literal word "Session". That is what was reported, word for
-         word: the work came back as "just a session with those names". */
-      drawnAsSessions: document.querySelectorAll('#hist .hi-sess').length,
-      labels: [...document.querySelectorAll('#hist .hi-sess .hi-kind')]
-                .map(e => e.textContent.trim()).sort(),
       /* And the work itself, not a label with nothing behind it. */
       studioState: (_SESSIONS.find(s => s.kind === 'studio') || {}).state || null,
     };
@@ -95,12 +86,23 @@ try {
   ok(back.pulled === true, 'the pull really happened', back.pulled);
   ok(back.kinds.join(',') === 'dev,lab,studio',
      'Dev is a Dev, Lab is a Lab and Studio is a Studio - not three chats', back.kinds);
-  ok(back.drawnAsSessions === 3,
-     'and Recents draws all three as work sessions, not as chats', back.drawnAsSessions);
-  ok(back.labels.join(',') === 'Dev,Lab,Studio',
-     'each labelled with the room it belongs to', back.labels);
-  ok(back.labels.indexOf('Session') < 0,
-     'and not one of them says the fallback word the report quoted', back.labels);
+  /* The bug as somebody SEES it: each comes back in the place it was made -
+     Dev and Lab work in Script's own list, the design in Studio's - and never
+     as a chat. A record with no kind belongs to neither list, which is exactly
+     what was reported ("just a session with those names"). Read on the screen,
+     not the array, so the kind is known to have reached what is drawn. */
+  /* Signed in through the API above, so the page's own user is set the way
+     the sign-in screen sets it - Script and Studio are for signed-in people. */
+  await d2.page.evaluate((em) => { S.user = S.user && S.user.email ? S.user : { name: 'Two Machines', email: em, ini: 'T' }; _wsLibrary('script'); }, EMAIL);
+  await d2.page.waitForSelector('#ws-side .ws-rec-i', { timeout: 10000 });
+  const inScript = await d2.page.evaluate(() => document.querySelectorAll('#ws-side .ws-rec-i').length);
+  await d2.page.evaluate(() => _wsLibrary('studio'));
+  await d2.page.waitForFunction(() => document.body.classList.contains('ws-studio') && document.querySelectorAll('#ws-side .ws-rec-i').length > 0, null, { timeout: 10000 });
+  const inStudio = await d2.page.evaluate(() => document.querySelectorAll('#ws-side .ws-rec-i').length);
+  const asChats = await d2.page.evaluate(() => document.querySelectorAll('#hist .hi').length);
+  ok(inScript === 2, 'Script lists the Dev and the Lab work', inScript);
+  ok(inStudio === 1, 'Studio lists the design', inStudio);
+  ok(asChats === 0, 'and not one of them is drawn as a chat', asChats);
   ok(back.studioState && Array.isArray(back.studioState.artifacts)
      && back.studioState.artifacts.length === 1,
      'with the work inside it, so opening it gives the artifact back', back.studioState);
