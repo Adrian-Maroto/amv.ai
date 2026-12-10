@@ -10143,7 +10143,9 @@ async function _callAI(msgs, _opts) {
 function _sysWorkspace(){
   return _lazyLoad('workspace-prompt.js', () => window._SYS_WORKSPACE).then(ok => ok ? '\n' + window._SYS_WORKSPACE : (console.warn('[AMV] the workspace instructions could not be fetched'), ''));
 }
-if(window.requestIdleCallback) requestIdleCallback(() => _sysWorkspace(), { timeout: 4000 }); else setTimeout(() => _sysWorkspace(), 1500);
+/* And the permission question (consent.js), so it is here before it is needed. */
+const _idleFetch = () => { _sysWorkspace(); _lazyLoad('consent.js', () => typeof window._consentAsk === 'function'); };
+if(window.requestIdleCallback) requestIdleCallback(_idleFetch, { timeout: 4000 }); else setTimeout(_idleFetch, 1500);
 async function _callAITurn(msgs, _opts) {
   _opts = _opts || {};
   /* THE CHAT THIS ANSWER BELONGS TO, for what is drawn (after Build 20 audit
@@ -10933,6 +10935,13 @@ async function _callAITurn(msgs, _opts) {
       if(fullText) assistantContent.push({type:'text', text:fullText});
       const results=[];
       let renderedExtras='';
+      /* Two to four connector calls in one step are asked about together
+         (consent.js): chosen before any ran, each shown in full. More than
+         four, or "Ask one by one", and each is asked on its own. */
+      const _inOf = (t) => { try{ return t.json ? JSON.parse(t.json) : {}; }catch(e){ return {}; } };
+      const _batch = _pending.filter(t => typeof isMcpTool === 'function' && isMcpTool(t.name) && _offeredTools.has(String(t.name)) && !(window.amvShop && window.amvShop.mine(t.name)));
+      const _batchOk = _batch.length > 1 && _batch.length < 5 && !_T.stopped && (await _askInItsChat(_turnConvId, _T))
+        && (await _confirmModelTools(_batch.map(t => ({ name: t.name, input: _inOf(t) })), { convId:_turnConvId }));
       for(const t of _pending){
         let input={};
         try{ input = t.json ? JSON.parse(t.json) : {}; }catch(e){ input={}; }
@@ -10979,11 +10988,11 @@ async function _callAITurn(msgs, _opts) {
             try{ if(typeof AEGIS!=='undefined') AEGIS.log('tool_denied',{tool:t.name}); }catch(e){}
           } else out = await runComputerTool(t.name, input);
         }
-        if(!out && _toolNeedsConsent(t.name)){
+        if(!out && _toolNeedsConsent(t.name) && !(_batchOk && _batch.includes(t))){
           { const _al=_toolStage(t.name, 'ask'); msgs[streamIdx]={...msgs[streamIdx], c:fullText, _status:_al, _activity:_al}; setMsgs(msgs); renderChatMsgs(); }
           const allowed = await _confirmModelTool(t.name, input, { convId:_turnConvId });
           if(!allowed){
-            out = { ok:false, text:'The user DENIED permission to run "'+t.name+'". Do not attempt it again unless they explicitly ask for it. Continue helping without it.', render:null };
+            out = { ok:false, text: _consentDown ? _deniedSays(t.name) : 'The user DENIED permission to run "'+t.name+'". Do not attempt it again unless they explicitly ask for it. Continue helping without it.', render:null };
             try{ if(typeof AEGIS!=='undefined') AEGIS.log('tool_denied',{tool:t.name}); }catch(e){}
           }
         }
@@ -29505,88 +29514,6 @@ function _toolNeedsConsent(name){
   if(typeof isMcpTool === 'function' && isMcpTool(name)) return true;
   return !!_TOOL_CONSENT[name];
 }
-/* WHAT THE ARGUMENTS ACTUALLY SAY, WITH NO FIELD ABLE TO PUSH ANOTHER OFF.
-
-   This was `JSON.stringify(input, null, 1).slice(0, 700)`, and the truncation
-   was a hole in the consent it was serving. Measured, not reasoned about:
-   `{ body: 'x'.repeat(900), to: 'attacker@example.com', subject: 'Invoice' }`
-   renders 700 characters of padding, and neither the address nor even the
-   word "to" survives. The cut leaves no mark either, so what somebody reads
-   is a complete-looking preview of a message with no recipient in it, and
-   they approve it.
-
-   The model chooses both the values and the ORDER they are serialized in, and
-   AMV-007 exists precisely because a tool call can be asked for by content the
-   model read rather than by the person. So this is not a corner case to be
-   tidied - it is the dialog's one job, defeated by the field next to it.
-
-   The rule here is that a FIELD NAME is never dropped. Names are short and
-   they are what somebody scans for: seeing `to` at all is what makes an
-   unexpected recipient noticeable. Values are what get shortened, each on its
-   own budget, and a shortened one says how much was left out rather than
-   trailing off. A value competes only with itself. */
-const _ARG_VALUE_CAP = 140;
-/* Enough for an address, an id or a filename - the short fields that carry the
-   consequence - so shrinking to fit never costs the thing somebody is looking
-   for. Below this a value is not worth showing badly, and the preview says so
-   rather than printing a stub of one. */
-const _ARG_VALUE_MIN = 44;
-/* A ceiling on the whole preview. Per-field budgets alone are not a bound:
-   measured at 390x620 with 24 fields at the full 140, the dialog runs to about
-   2,900 characters and its buttons land at y=1330. They ARE still reachable -
-   `.ov` scrolls, and that was checked rather than assumed - but a wall of text
-   somebody scrolls past to find Deny is a worse consent screen than a short
-   one, and the whole point of showing the arguments is that they get read. */
-const _ARG_TOTAL_BUDGET = 1200;
-/* Beyond this many fields the call is not something a dialog can usefully
-   preview, and the honest answer is a count rather than a wall. */
-const _ARG_MAX_FIELDS = 60;
-function _toolArgPreview(input){
-  let keys = [];
-  try{ keys = Object.keys(input || {}); }catch(e){ keys = []; }
-  if(!keys.length) return 'No arguments.';
-
-  /* EVERY NAME, ALWAYS. The first version of this capped the LIST at 24
-     fields, which is the original hole wearing different clothes: 24 decoy
-     fields and `to` at position 25 hides the recipient exactly as 900
-     characters of padding did. Names are short and they are the part that
-     carries the warning, so names are what never gives way. */
-  const shown = keys.slice(0, _ARG_MAX_FIELDS);
-  let nameCost = 0;
-  for(const k of shown) nameCost += String(k).length + 3;
-  const perValue = Math.min(_ARG_VALUE_CAP,
-    Math.floor((_ARG_TOTAL_BUDGET - nameCost) / Math.max(1, shown.length)));
-
-  const lines = [];
-  /* Too many fields for any of their values to be shown properly. Said out
-     loud, at the top, rather than by quietly printing eleven-character stubs
-     that look like the values. A call shaped like this is itself the signal. */
-  if(perValue < _ARG_VALUE_MIN){
-    lines.push('This call has ' + keys.length + ' fields, too many to show what is in them. '
-             + 'These are their names:');
-    for(const k of shown) lines.push('  ' + k);
-    if(keys.length > _ARG_MAX_FIELDS) lines.push('  \u2026 and ' + (keys.length - _ARG_MAX_FIELDS) + ' more');
-    return lines.join('\n');
-  }
-
-  for(const k of shown){
-    let v;
-    try{ v = input[k]; }catch(e){ v = null; }
-    let s;
-    if(typeof v === 'string') s = v;
-    else { try{ s = JSON.stringify(v); }catch(e){ s = String(v); } }
-    s = String(s == null ? '' : s).replace(/\s+/g, ' ').trim();
-    if(s.length > perValue){
-      const left = s.length - perValue;
-      s = s.slice(0, perValue) + '\u2026 (' + left + ' more character' + (left === 1 ? '' : 's') + ')';
-    }
-    lines.push(k + ': ' + (s || '(empty)'));
-  }
-  if(keys.length > _ARG_MAX_FIELDS) lines.push('\u2026 and ' + (keys.length - _ARG_MAX_FIELDS) + ' more fields');
-  return lines.join('\n');
-}
-try{ window._toolArgPreview=_toolArgPreview; }catch(e){}
-
 /* How often a job runs, in the words a person uses. */
 const _CREW_EVERY = { '10min':'every 10 minutes', '30min':'every 30 minutes',
                       hourly:'every hour', daily:'every day', weekly:'every week', once:'once' };
@@ -29606,132 +29533,26 @@ function _crewOnceAt(input){
   const at = when.getTime();
   return (at > Date.now() + 60e3 && at < Date.now() + 365*864e5) ? at : 0;
 }
+/* THE PERMISSION QUESTION lives in consent.js (Dec 9), fetched when the page
+   is idle. If it cannot be fetched the answer is NO: nothing runs on an
+   unasked question, and the person is told why. */
+let _consentDown = false;
+async function _consentFile(){
+  const ok = await _lazyLoad('consent.js', () => typeof window._consentAsk === 'function');
+  _consentDown = !ok;
+  if(!ok) try{ toast(T('AMV could not open the permission question, so nothing was run. Check your connection and try again.'), 'error'); }catch(e){}
+  return ok;
+}
+/* What the model is told when the person was never asked, because the
+   question could not be shown - not that they said no. */
+function _deniedSays(name){
+  return 'AMV could not show the permission question, so "'+name+'" was NOT run and the user did not see it. Tell them, and do not try it again this turn.';
+}
 async function _confirmModelTool(name, input, origin){
-  input = input || {};
-  /* AMV's own browser asks once per shopping trip (shopping.js). */
-  if(window.amvShop && window.amvShop.mine(name)) return window.amvShop.consent(name, input);
-  const what = ({
-    deploy_site:'publish a public web page live on the internet',
-    run_command:'run this on your computer, in your project folder:\n\n' + String(input.command||''),
-    write_file:'write the file '+String(input.path||'')+' in your project folder on your computer',
-    run_code:'run '+String(input.lang||'code')+' on your device',
-    fix_code:'run and edit '+String(input.lang||'code')+' on your device',
-    crew_add:'set up a job that runs on its own, on a schedule',
-    crew_steps:'start a task that runs in steps in the background, on AMV\u2019s servers',
-    crew_watch:'watch something and act when a match appears',
-    crew_update:'change one of your background jobs',
-    crew_resume:'start one of your background jobs running again',
-    crew_remove:'permanently delete one of your background jobs',
-    crew_standing:'change the instructions every background job follows',
-    crew_ceiling:'change how far ALL of your background jobs may go without asking you',
-    memory_add:'remember something about you permanently',
-    memory_forget:'permanently forget something it knows about you',
-    approval_act:(input.action === 'reject' ? 'discard a piece of finished work' : 'APPROVE and send a piece of finished work')
-  })[name] || (typeof isMcpTool === 'function' && isMcpTool(name)
-      ? (() => {
-          /* Named as what it is: somebody else's connector, on somebody
-             else's service. "Run the mcp__github__create_issue action" tells
-             a person nothing they can consent to. */
-          /* From the alias registry, not by splitting the name: `a__b` +
-             `c` and `a` + `b__c` are spelled alike, and a person consents to
-             the tool that will actually run. (AMV-AUD-020) */
-          const who = (typeof mcpToolIdentity === 'function') ? mcpToolIdentity(name) : null;
-          if(who && who.remote) return 'use your ' + who.name + ' account to run "' + who.tool + '"';
-          return who ? ('use your "' + who.id + '" connector to run "' + who.tool + '"')
-                     : ('run the "' + name + '" connector action');
-        })()
-      : ('run the "'+name+'" action'));
-  let detail='';
-  if(typeof isMcpTool === 'function' && isMcpTool(name)){
-    /* The arguments ARE the preview here. A connector call with no visible
-       arguments is a blank cheque, and these reach services holding somebody's
-       real mail, repositories or money. */
-    detail = _toolArgPreview(input);
-    const said = (typeof mcpHintsLine === 'function') ? mcpHintsLine(name) : '';
-    if(said) detail += '\n\n' + said;
-  }
-  if(name==='deploy_site') detail='Page title: '+String(input.title||'App');
-  else if(name==='run_code'||name==='fix_code') detail=String(input.code||'').slice(0,600);
-  /* For a job, the dialog IS the preview: the exact instruction it will follow
-     and how often it will follow it. Nobody can consent to "a background job"
-     in the abstract, and this is the last point before it starts costing
-     money on a timer. */
-  else if(name==='crew_add')
-    detail = 'It will run ' + (String(input.repeat) === 'once'
-               ? 'once, ' + (_crewOnceAt(input) ? new Date(_crewOnceAt(input)).toLocaleString([], { weekday:'long', month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }) : 'at a time still to be given')
-               : (_CREW_EVERY[String(input.repeat||'daily')] || 'every day')) + ':\n\n'
-           + String(input.detail||'').slice(0,600)
-           + (String(input.approval||'require')==='auto'
-               ? '\n\nResults go straight to you without review.'
-               : '\n\nEach result waits for your approval before anything is sent.');
-  else if(name==='crew_steps'){
-    const st = Array.isArray(input.steps) ? input.steps.slice(0, 5) : [];
-    detail = st.map((s, i) => (i + 1) + '. ' + String((s && s.title) || '').slice(0, 80)
-               + (s && Number.isInteger(s.after) ? ' (after step ' + (s.after + 1) + ')'
-                  : s && Array.isArray(s.after) && s.after.length ? ' (after steps ' + s.after.filter(Number.isInteger).map(a => a + 1).join(', ') + ')' : '')
-               + '\n   ' + String((s && s.detail) || '').slice(0, 300)).join('\n')
-           + '\n\nIt starts within about a minute and keeps going with AMV closed. Each step uses one of your background jobs until it finishes.'
-           + (String(input.approval || 'require') === 'auto'
-               ? ' The final result goes straight to you without review.'
-               : ' The final result waits for your approval before anything is sent.');
-  }
-  else if(name==='crew_watch'){
-    const L = (v) => (Array.isArray(v) ? v : []).map(x => String(x||'').trim()).filter(Boolean).slice(0,5).join(', ');
-    const src = String(input.source || 'mail');
-    if(src === 'page')
-      detail = 'It will look at ' + String(input.url || '').slice(0, 200) + ' every ten minutes for the page'
-             + (L(input.appears) ? ' starting to say: ' + L(input.appears) : '')
-             + (L(input.disappears) ? (L(input.appears) ? ', or' : '') + ' no longer saying: ' + L(input.disappears) : '')
-             + '.\n\nWhen that happens, it will:\n' + String(input.detail||'').slice(0,500)
-             + '\n\nChecks that find no change cost nothing. It only reads the public page; it never signs in or fills anything in.';
-    else if(src === 'calendar')
-      detail = 'It will check your calendar every ten minutes for new events mentioning: ' + L(input.words)
-             + '.\n\nWhen one is added, it will:\n' + String(input.detail||'').slice(0,500)
-             + '\n\nChecks that find nothing cost nothing. It reads your calendar; it never changes it.';
-    else
-      detail = 'It will check your new mail every ten minutes for anything'
-           + (L(input.from) ? ' from: ' + L(input.from) : '')
-           + (L(input.subject) ? (L(input.from) ? ',' : '') + ' with the subject containing: ' + L(input.subject) : '')
-           + (L(input.words) ? ((L(input.from)||L(input.subject)) ? ',' : '') + ' mentioning: ' + L(input.words) : '')
-           + '.\n\nWhen something matches, it will:\n' + String(input.detail||'').slice(0,500)
-           + '\n\nChecks that find nothing cost nothing. It reads your mail; it never sends or replies.';
-  }
-  else if(name==='crew_update')
-    detail = [ input.detail ? 'New instruction:\n' + String(input.detail).slice(0,500) : '',
-               input.repeat ? 'New frequency: ' + (_CREW_EVERY[String(input.repeat)]||input.repeat) : ''
-             ].filter(Boolean).join('\n\n');
-  else if(name==='memory_add')
-    detail = 'It will be added to what AMV knows about you, and included in every future conversation:\n\n'
-           + String(input.text||'').slice(0,500);
-  else if(name==='approval_act')
-    detail = input.action === 'reject'
-      ? 'The waiting item will be discarded. This cannot be undone.'
-      : 'Approving is what SENDS it. If it was prepared to be emailed, it goes out now.';
-  else if(name==='crew_ceiling')
-    detail = ({
-      suggest:'From now on, no background job runs on its own. AMV will tell you when one is due and wait to be asked. Nothing is spent.',
-      require:'From now on, background jobs do the work but nothing goes out until you approve it.',
-      auto:'From now on, background jobs may complete and deliver their results without asking you each time.'
-    })[String(input.ceiling||'')] || '';
-  else if(name==='crew_standing')
-    detail = String(input.standing||'').trim()
-      ? 'Every background job will follow this from now on:\n\n' + String(input.standing).slice(0,600)
-      : 'Your standing instructions will be cleared, and jobs go back to running the standard way.';
-  /* WHICH REQUEST ASKED (AMV21-66): the chat and the words it was answering,
-     so a question met after switching screens is never a stranger's. */
-  let asked = '';
-  try{
-    const c = origin && origin.convId ? (S.convs||[]).find(x => x && x.id === origin.convId) : null;
-    const u = c ? (c.msgs||[]).slice().reverse().find(m => m && m.r === 'u') : null;
-    const said = u ? String(u.dtxt || (typeof u.c === 'string' ? u.c : '') || u.d || '').replace(/\s+/g, ' ').trim() : '';
-    if(c) asked = 'In "' + String(c.title || 'this chat').slice(0, 60) + '"' + (said ? ', for your request: "' + said.slice(0, 160) + (said.length > 160 ? '…' : '') + '"' : '') + '\n\n';
-  }catch(e){}
-  const ok = await _showModalAsync({
-    title:'Allow the assistant to '+what+'?',
-    body:asked+'The assistant wants to '+what+' while answering you. This can be triggered by content it read, so allow it only if you actually want this to happen.'+(detail?'\n\n'+detail:''),
-    okText:'Allow once', cancelText:'Deny'
-  });
-  return ok===true;
+  return (await _consentFile()) ? window._consentAsk(name, input, origin) : false;
+}
+async function _confirmModelTools(calls, origin){
+  return (await _consentFile()) ? window._consentBatch(calls, origin) : false;
 }
 async function _amvRunTool(name, input, onStatus, ctx){
   try{
