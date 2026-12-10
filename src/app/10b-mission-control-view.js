@@ -800,9 +800,19 @@ function _mcCmdFit(el){
   /* Where the browser sizes the box itself it still must not shrink at the
      first letter (a two-line example on a phone became one line, then grew
      back): while there is text, the empty height is its floor (Dec 10). */
+  /* The empty height is read by a ResizeObserver, after layout, never by
+     asking for it here: a measure on every keystroke is what froze Crew at
+     4x CPU (opening-crew-does-not-freeze). */
   if(_MC_FIELD_SIZING){
-    if(!el.value){ el.style.minHeight = ''; el._emptyH = el.offsetHeight; }
-    else if(el._emptyH) el.style.minHeight = el._emptyH + 'px';
+    if(!el._ro && typeof ResizeObserver !== 'undefined'){
+      el._ro = new ResizeObserver(es => {
+        if(el.value) return;
+        const b = es[0][getComputedStyle(el).boxSizing === 'border-box' ? 'borderBoxSize' : 'contentBoxSize'];
+        if(b && b[0]) el._emptyH = b[0].blockSize;
+      });
+      el._ro.observe(el);
+    }
+    el.style.minHeight = el.value && el._emptyH ? el._emptyH + 'px' : '';
     return;
   }
   el.style.height = 'auto';
