@@ -20157,5 +20157,24 @@
   "it": "Caricato in Script: modificalo e crealo.",
   "ko": "Script에 불러왔어요. 다듬은 뒤 만들어 보세요.",
   "ta": "Script இல் ஏற்றப்பட்டது - திருத்தி உருவாக்குங்கள்."
+ },
+ "What should we code?": {
+  "es": "¿Qué programamos?",
+  "zh": "我们来写点什么代码？",
+  "hi": "हम क्या कोड करें?",
+  "ar": "ماذا نبرمج؟",
+  "pt": "O que vamos programar?",
+  "fr": "Que codons-nous ?",
+  "de": "Was sollen wir programmieren?",
+  "ja": "何をコーディングしましょうか？",
+  "ru": "Что будем программировать?",
+  "id": "Apa yang akan kita kodekan?",
+  "bn": "আমরা কী কোড করব?",
+  "ur": "ہم کیا کوڈ کریں؟",
+  "tr": "Ne kodlayalım?",
+  "vi": "Chúng ta viết mã gì đây?",
+  "it": "Cosa programmiamo?",
+  "ko": "무엇을 코딩할까요?",
+  "ta": "எதைக் குறியீடாக எழுதலாம்?"
  }
 }

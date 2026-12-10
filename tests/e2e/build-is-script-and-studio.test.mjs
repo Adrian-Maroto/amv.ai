@@ -94,7 +94,7 @@ section('Build opens Script and Studio under it, and the screen stays');
     size: parseFloat(getComputedStyle(document.querySelector('.build-head h2')).fontSize), kept: _SESSIONS.some(s => s.id === 's-todo' && Object.keys(s.state.project).length === 2) }));
   ok(fresh.files === 0 && fresh.log === 0, 'New starts an empty session - not the one just open', fresh);
   ok(fresh.kept, 'and the one that was open is still saved, whole', fresh.kept);
-  ok(fresh.hi === 'Welcome back, Adrian' && fresh.q === 'What should we script?', 'it greets by first name and asks one question', fresh);
+  ok(/Adrian/.test(fresh.hi) && /^(Good (morning|afternoon|evening)|Good to see you|Welcome back|Hi|Hello)/.test(fresh.hi) && fresh.q === 'What should we code?', 'it greets by first name, as the chat home does, and asks one question', fresh);
   ok(fresh.size <= 30, 'at a size that does not shout', fresh.size);
 
   section('Back, and the AMV name, return to AMV');
@@ -111,7 +111,7 @@ section('Build opens Script and Studio under it, and the screen stays');
   await app.close();
 }
 
-section('Studio: its own bar, its own designs, a live preview, and "What should we paint?"');
+section('Studio: its own bar, its own designs, a live preview, and "What should we design?"');
 {
   const app = await bootApp({ tab: 'chat', user: USER });
   const p = app.page; await p.setViewportSize({ width: 1280, height: 800 });
@@ -131,7 +131,7 @@ section('Studio: its own bar, its own designs, a live preview, and "What should 
   ok(st.frame === 'allow-scripts', 'the preview is the design itself, in the sandboxed preview frame (no same-origin)', st.frame);
   await p.click('#ws-side .ws-nav-i[data-ws="new"]');
   await p.waitForSelector('#dsn-prompt', { timeout: 10000 });
-  ok((await p.evaluate(() => document.querySelector('.build-head h2').textContent)) === 'What should we paint?', 'New asks "What should we paint?"');
+  ok((await p.evaluate(() => document.querySelector('.build-head h2').textContent)) === 'What should we design?', 'New asks "What should we design?"');
   ok(await p.evaluate(() => !(_STUDIO.artifacts || []).length && _SESSIONS.some(s => s.id === 'd-coffee')), 'empty, with the earlier design kept');
 
   section('Plugins open without leaving the page');

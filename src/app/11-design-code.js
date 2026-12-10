@@ -436,7 +436,9 @@ function _buildEntryHeadHTML(active, title){
   let n = '';
   try{ n = String((S.user && S.user.name) || '').trim().split(/\s+/)[0] || ''; }catch(e){}
   return '<header class="pghd build-head"><div class="pghd-l">'
-      + '<p class="ws-hi">' + escH(n ? T('Welcome back, {0}').replace('{0}', n) : T('Welcome back')) + '</p>'
+      /* The same greeting the chat home picks: by time of day, "Good to see
+         you" or "Welcome back" (owner, Dec 10). */
+      + '<p class="ws-hi">' + (n ? _homeGreetHTML(n) : escH(T('Welcome back'))) + '</p>'
       + '<h2>' + escH(T(title)) + '</h2>'
     + '</div></header>';
 }
@@ -564,7 +566,7 @@ function renderDesignView(){
     ['component','Component','A single button, card or form']
   ];
   vc.innerHTML = `<div class="sv fi bld-sv"><div class="dsn-wrap">
-    ${_buildEntryHeadHTML('studio','What should we paint?')}
+    ${_buildEntryHeadHTML('studio','What should we design?')}
     ${_buildBarHTML('design', false, !((_STUDIO.artifacts||[]).length))}
 
     <section class="dsn-hero">

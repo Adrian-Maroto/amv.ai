@@ -32,7 +32,7 @@ Each is a page of its own, not a screen inside AMV's chat layout:
   newest first, each with a preview of the work, a search, a filter, grid or
   list, and **New**.
 - **New** opens the new-session screen: "Welcome back, <first name>" and
-  "What should we script?" / "What should we paint?", the composer below, and
+  "What should we code?" / "What should we design?" under the chat home's rotating greeting, the composer below, and
   its real choices underneath (what to work on, engine and effort, how changes
   are applied). Only choices that do something are shown.
 - New always starts a new session. The one you were in is saved to Recents
