@@ -233,7 +233,14 @@ section('EVERY dispatch path asks, not just the one that was written first');
 
 section('The consent prompt says where the request may have come from');
 {
-  const at = bundle.indexOf('async function _confirmModelTool');
+  /* The question itself lives in consent.js since Dec 9; the page keeps a
+     stand-in _confirmModelTool that answers no when the file cannot be
+     fetched (a-step-asks-once-and-never-for-good checks that by refusing it).
+     So the wording is read where the question is built. */
+  const consentSrc = codeOnly(readFileSync(join(ROOT, 'consent.js'), 'utf8'));
+  const stand = bundle.slice(bundle.indexOf('async function _confirmModelTool'), bundle.indexOf('async function _confirmModelTool') + 200);
+  ok(/_consentFile\(\)\)\s*\?\s*window\._consentAsk\(/.test(stand) && /:\s*false;/.test(stand), 'the page\u2019s stand-in asks through consent.js, and says no without it', stand.slice(0, 160));
+  const at = consentSrc.indexOf('async function _consentAsk');
   /* To the end of the function, not to a fixed byte count.
 
      This read the first 1400 characters, so adding branches to the dialog for
@@ -241,13 +248,20 @@ section('The consent prompt says where the request may have come from');
      failed on a function that still says exactly what it should. The same
      mistake as reading the first 2000 characters of aiProxy - a byte budget is
      not a scope. */
-  const nextFn = bundle.indexOf('\nasync function ', at + 10);
-  const nextFn2 = bundle.indexOf('\nfunction ', at + 10);
+  const nextFn = consentSrc.indexOf('\nasync function ', at + 10);
+  const nextFn2 = consentSrc.indexOf('\nfunction ', at + 10);
   const end = Math.min(...[nextFn, nextFn2].filter(i => i > 0));
-  const body = bundle.slice(at, Number.isFinite(end) ? end : at + 6000);
+  const body = consentSrc.slice(at, Number.isFinite(end) ? end : at + 6000);
   ok(/triggered by content it read/i.test(body),
      'because a tool call can be injected by a page, not asked for by the person', true);
   ok(/Allow once/.test(body), 'and permission is for one call, not forever', true);
+  /* The question for several calls of one step says the same, and offers
+     nothing that outlives those calls. */
+  const bAt = consentSrc.indexOf('async function _consentBatch');
+  const batch = consentSrc.slice(bAt, consentSrc.indexOf('\n}', bAt) + 2);
+  ok(bAt > 0 && /triggered by content it read/i.test(batch) && /'Allow all ' \+ calls\.length/.test(batch) && /'Ask one by one'/.test(batch),
+     'asked together, the calls carry the same warning, and the other answer is to be asked one by one', batch.length);
+  ok(!/always|this chat|from now on|remember/i.test(batch.replace(/\/\*[\s\S]*?\*\//g, '')), 'and no answer lasts beyond these calls', true);
 }
 
 if (report('tool-consent-coverage') > 0) process.exitCode = 1;

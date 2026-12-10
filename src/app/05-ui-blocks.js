@@ -1353,7 +1353,9 @@ async function _callAI(msgs, _opts) {
 function _sysWorkspace(){
   return _lazyLoad('workspace-prompt.js', () => window._SYS_WORKSPACE).then(ok => ok ? '\n' + window._SYS_WORKSPACE : (console.warn('[AMV] the workspace instructions could not be fetched'), ''));
 }
-if(window.requestIdleCallback) requestIdleCallback(() => _sysWorkspace(), { timeout: 4000 }); else setTimeout(() => _sysWorkspace(), 1500);
+/* And the permission question (consent.js), so it is here before it is needed. */
+const _idleFetch = () => { _sysWorkspace(); _lazyLoad('consent.js', () => typeof window._consentAsk === 'function'); };
+if(window.requestIdleCallback) requestIdleCallback(_idleFetch, { timeout: 4000 }); else setTimeout(_idleFetch, 1500);
 async function _callAITurn(msgs, _opts) {
   _opts = _opts || {};
   /* THE CHAT THIS ANSWER BELONGS TO, for what is drawn (after Build 20 audit
@@ -2143,6 +2145,13 @@ async function _callAITurn(msgs, _opts) {
       if(fullText) assistantContent.push({type:'text', text:fullText});
       const results=[];
       let renderedExtras='';
+      /* Two to four connector calls in one step are asked about together
+         (consent.js): chosen before any ran, each shown in full. More than
+         four, or "Ask one by one", and each is asked on its own. */
+      const _inOf = (t) => { try{ return t.json ? JSON.parse(t.json) : {}; }catch(e){ return {}; } };
+      const _batch = _pending.filter(t => typeof isMcpTool === 'function' && isMcpTool(t.name) && _offeredTools.has(String(t.name)) && !(window.amvShop && window.amvShop.mine(t.name)));
+      const _batchOk = _batch.length > 1 && _batch.length < 5 && !_T.stopped && (await _askInItsChat(_turnConvId, _T))
+        && (await _confirmModelTools(_batch.map(t => ({ name: t.name, input: _inOf(t) })), { convId:_turnConvId }));
       for(const t of _pending){
         let input={};
         try{ input = t.json ? JSON.parse(t.json) : {}; }catch(e){ input={}; }
@@ -2189,11 +2198,11 @@ async function _callAITurn(msgs, _opts) {
             try{ if(typeof AEGIS!=='undefined') AEGIS.log('tool_denied',{tool:t.name}); }catch(e){}
           } else out = await runComputerTool(t.name, input);
         }
-        if(!out && _toolNeedsConsent(t.name)){
+        if(!out && _toolNeedsConsent(t.name) && !(_batchOk && _batch.includes(t))){
           { const _al=_toolStage(t.name, 'ask'); msgs[streamIdx]={...msgs[streamIdx], c:fullText, _status:_al, _activity:_al}; setMsgs(msgs); renderChatMsgs(); }
           const allowed = await _confirmModelTool(t.name, input, { convId:_turnConvId });
           if(!allowed){
-            out = { ok:false, text:'The user DENIED permission to run "'+t.name+'". Do not attempt it again unless they explicitly ask for it. Continue helping without it.', render:null };
+            out = { ok:false, text: _consentDown ? _deniedSays(t.name) : 'The user DENIED permission to run "'+t.name+'". Do not attempt it again unless they explicitly ask for it. Continue helping without it.', render:null };
             try{ if(typeof AEGIS!=='undefined') AEGIS.log('tool_denied',{tool:t.name}); }catch(e){}
           }
         }

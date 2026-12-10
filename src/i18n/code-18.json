@@ -19397,5 +19397,24 @@
   "it": "Non aggiornata",
   "ko": "오래된 정보",
   "ta": "காலாவதியானது"
+ },
+ "AMV could not open the permission question, so nothing was run. Check your connection and try again.": {
+  "es": "AMV no pudo abrir la pregunta de permiso, así que no se ejecutó nada. Revisa tu conexión e inténtalo de nuevo.",
+  "zh": "AMV 无法打开权限确认，因此没有执行任何操作。请检查网络连接后重试。",
+  "hi": "AMV अनुमति का सवाल नहीं खोल सका, इसलिए कुछ भी नहीं चलाया गया। अपना कनेक्शन जाँचें और फिर से कोशिश करें।",
+  "ar": "تعذّر على AMV فتح سؤال الإذن، لذا لم يُنفَّذ أي شيء. تحقّق من اتصالك وحاول مرة أخرى.",
+  "pt": "O AMV não conseguiu abrir a pergunta de permissão, então nada foi executado. Verifique sua conexão e tente novamente.",
+  "fr": "AMV n’a pas pu ouvrir la demande d’autorisation, donc rien n’a été exécuté. Vérifiez votre connexion et réessayez.",
+  "de": "AMV konnte die Berechtigungsabfrage nicht öffnen, daher wurde nichts ausgeführt. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+  "ja": "AMV が許可の確認を開けなかったため、何も実行されていません。接続を確認して、もう一度お試しください。",
+  "ru": "AMV не удалось открыть запрос разрешения, поэтому ничего не было выполнено. Проверьте подключение и повторите попытку.",
+  "id": "AMV tidak dapat membuka pertanyaan izin, jadi tidak ada yang dijalankan. Periksa koneksi Anda lalu coba lagi.",
+  "bn": "AMV অনুমতির প্রশ্নটি খুলতে পারেনি, তাই কিছুই চালানো হয়নি। আপনার সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।",
+  "ur": "AMV اجازت کا سوال نہیں کھول سکا، اس لیے کچھ نہیں چلایا گیا۔ اپنا کنکشن چیک کریں اور دوبارہ کوشش کریں۔",
+  "tr": "AMV izin sorusunu açamadı, bu yüzden hiçbir şey çalıştırılmadı. Bağlantınızı kontrol edip tekrar deneyin.",
+  "vi": "AMV không mở được câu hỏi xin phép nên chưa chạy gì cả. Hãy kiểm tra kết nối rồi thử lại.",
+  "it": "AMV non è riuscito ad aprire la richiesta di autorizzazione, quindi non è stato eseguito nulla. Controlla la connessione e riprova.",
+  "ko": "AMV가 권한 확인 창을 열지 못해 아무것도 실행하지 않았습니다. 연결을 확인한 뒤 다시 시도하세요.",
+  "ta": "AMV அனுமதிக் கேள்வியைத் திறக்க முடியவில்லை, எனவே எதுவும் இயக்கப்படவில்லை. உங்கள் இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும்."
  }
 }
