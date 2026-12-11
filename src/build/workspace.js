@@ -615,8 +615,8 @@
 #ws-side{flex-direction:column;width:var(--sbw);min-width:var(--sbw);height:100%;padding:var(--sp-3) var(--sp-2);gap:var(--sp-4);border-right:1px solid var(--bd);background:var(--bg);overflow-y:auto;box-sizing:border-box}
 body.ws-side-cl #ws-side{display:none!important}
 .ws-nav{display:flex;flex-direction:column;gap:2px}
-.ws-nav-i{display:flex;align-items:center;gap:var(--sp-3);width:100%;min-height:40px;padding:0 var(--sp-3);border:0;border-radius:var(--r-sm);background:none;color:var(--tx);font:inherit;font-size:var(--t-md);text-align:left;cursor:pointer}
-.ws-nav-i svg{flex:none;color:var(--mu)}
+.ws-nav-i{display:flex;align-items:center;gap:10px;width:100%;min-height:36px;padding:0 var(--sp-3);border:0;border-radius:var(--r-sm);background:none;color:var(--tx);font:inherit;font-size:var(--t-base);text-align:left;cursor:pointer}
+.ws-nav-i svg{flex:none;width:16px;height:16px;color:var(--mu)}
 .ws-nav-i:hover,.ws-nav-i.on{background:var(--s2)}
 .ws-nav-i:focus-visible,.ws-rec-i:focus-visible,.ws-rec-m:focus-visible,.ws-open:focus-visible,.ws-card-m:focus-visible,.ws-seg-b:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 .ws-rec{display:flex;flex-direction:column;gap:1px;min-height:0}
@@ -624,7 +624,7 @@ body.ws-side-cl #ws-side{display:none!important}
 .ws-rec-none{margin:0;padding:0 var(--sp-3);font-size:var(--t-sm);color:var(--dim);line-height:1.45}
 .ws-rec-row{display:flex;align-items:center;border-radius:var(--r-sm)}
 .ws-rec-row:hover,.ws-rec-row.on{background:var(--s2)}
-.ws-rec-i{flex:1;min-width:0;min-height:30px;padding:0 var(--sp-3);border:0;background:none;color:var(--mu);font:inherit;font-size:var(--t-sm);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;border-radius:var(--r-sm)}
+.ws-rec-i{flex:1;min-width:0;min-height:28px;padding:0 var(--sp-3);border:0;background:none;color:var(--mu);font:inherit;font-size:var(--t-sm);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;border-radius:var(--r-sm)}
 .ws-rec-m{flex:none;display:grid;place-items:center;width:32px;height:32px;margin-right:2px;border:0;border-radius:var(--r-sm);background:none;color:var(--mu);cursor:pointer;opacity:0}
 .ws-rec-row:hover .ws-rec-m,.ws-rec-row.on .ws-rec-m,.ws-rec-m:focus-visible{opacity:1}
 @media (hover:none){.ws-rec-m{opacity:1}}
