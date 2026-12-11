@@ -70,17 +70,20 @@ section('The panel opens from the header and closes again');
   ok(x.label === 'Close the panel' && d.shut && !d.pressed, 'and the panel has its own Close, which leaves nothing marked', { x, d });
 }
 
-section('The choices sit under the composer');
+section('The choices sit in the composer, beside the +');
 {
   const r = await page.evaluate(() => {
-    const row = document.querySelector('.dev-tx-row'), box = document.querySelector('.dev-input');
-    const rr = row.getBoundingClientRect(), br = box.getBoundingClientRect();
-    return { ids: [...row.querySelectorAll('select')].map(s => s.id), below: rr.top >= br.bottom - 1, aligned: Math.abs(rr.left - br.left) < 2 && Math.abs(rr.width - br.width) < 2,
-      settings: !!document.getElementById('dev-opts'), ph: document.getElementById('dev-msg').placeholder,
-      snug: [...row.querySelectorAll('select')].every(s => s.getBoundingClientRect().width < 260) };
+    const row = document.querySelector('.dev-tx-row'), plus = document.getElementById('dev-add'), ta = document.getElementById('dev-msg');
+    const rr = row.getBoundingClientRect(), pr = plus.getBoundingClientRect(), tr = ta.getBoundingClientRect();
+    const sels = [...row.querySelectorAll('select')];
+    return { ids: sels.map(s => s.id), inBox: !!row.closest('.dev-input'), below: rr.top >= tr.bottom - 1, besidePlus: rr.left >= pr.right - 1 && Math.abs((rr.top + rr.bottom) / 2 - (pr.top + pr.bottom) / 2) < 6,
+      shown: sels.every(s => getComputedStyle(s).display !== 'none' && s.getBoundingClientRect().width > 20),
+      oneLine: new Set(sels.map(s => Math.round(s.getBoundingClientRect().top))).size === 1,
+      snug: sels.every(s => s.getBoundingClientRect().width < 260),
+      settings: !!document.getElementById('dev-opts'), ph: ta.placeholder };
   });
-  ok(r.ids.join() === 'dev-model,dev-effort,dev-apply-mode', 'engine, effort, and how changes are applied', r.ids);
-  ok(r.below && r.aligned && r.snug, 'in a row under the box, lined up with it, each as wide as its choice', r);
+  ok(r.ids.join() === 'dev-model,dev-effort,dev-apply-mode' && r.shown, 'engine, effort, and how changes are applied - all in view', r);
+  ok(r.inBox && r.below && r.besidePlus && r.oneLine && r.snug, 'one row in the composer, under what you type, beside the +, each as wide as its choice', r);
   ok(!r.settings, 'and no Settings button is left to fold them away', r.settings);
   ok(r.ph === 'Describe a task or ask about the code', 'the box asks for a task or a question about the code', r.ph);
   await page.selectOption('#dev-apply-mode', 'auto');

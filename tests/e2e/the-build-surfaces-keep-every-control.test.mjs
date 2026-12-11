@@ -118,10 +118,14 @@ section('Every state of every Build surface is opened');
   await walk(() => { _wsNew('studio'); }, '#vc', 500, 'studio hero');
   await walk(() => { setTab('studio'); _studioNewArtifact('Test design', 'page', 'a brief'); _studioShowCanvas('a brief'); }, '#vc', 500, 'studio canvas');
   await walk(() => { _wsNew('script'); }, '#vc', 500, 'dev blank');
-  /* Since Nov 23 the composer's three choices sit behind its Settings button:
-     one press away, which is what "reachable" means here. */
+  /* Nov 23 - Dec 10 the composer's three choices sat behind a Settings
+     button; on Script's page they are in view in the composer, so there is no
+     press to make (the call is kept for the screens that still have it). */
   await walk(() => { const b = document.getElementById('dev-opts'); if (b) b.click(); }, '#vc', 300, 'dev settings open');
   await walk(() => { _DEV.log = [{ role: 'sys', text: 'built' }]; _devSetFile('index.html', '<h1>hi</h1>', 'html'); setTab('dev'); renderCodeView(); }, '#vc', 500, 'dev working');
+  /* Dec 10: the result - preview, code, problems and their actions - is a
+     panel one press away in the session header. Reachable means that. */
+  await walk(() => { document.querySelector('.dev-tx-b[data-tx="preview"][aria-pressed="false"]')?.click(); }, '#vc', 400, 'dev result panel open');
   await walk(() => { _LAB.code = ''; setTab('lab'); }, '#vc', 500, 'lab entry');
   await walk(() => { _LAB.code = 'console.log(1)'; renderLabView(); }, '#vc', 500, 'lab loaded');
 
@@ -534,6 +538,8 @@ section('Checking a result at phone width works, on both surfaces (AMV-D007 step
     _devSetFile('index.html', '<h1>hi</h1>', 'html');
     setTab('dev');
     await new Promise(s => setTimeout(s, 400));
+    /* The preview is a panel opened from the session header (Dec 10). */
+    document.querySelector('.dev-tx-b[data-tx="preview"][aria-pressed="false"]')?.click();
     _devShowResult('<h1>hi</h1>', 'html', { html: '<h1>hi</h1>' });
     await new Promise(s => setTimeout(s, 300));
     const w = () => { const e = document.querySelector('#dev-prev-body .dev-prev-frame'); return e ? Math.round(e.getBoundingClientRect().width) : null; };

@@ -367,6 +367,7 @@ function _devTranscript(){
     b.addEventListener('click', () => open(k)); btns[k] = b; seg.appendChild(b);
   });
   if(bar) bar.insertBefore(seg, bar.firstChild);
+  try{ _devProblemsBadge(); }catch(e){}
   /* The panel's own way shut, beside its other controls. */
   const acts = sh.querySelector('.dev-preview .rb-acts, .dev-preview .rb-r') || sh.querySelector('.dev-preview');
   const x = document.createElement('button'); x.type = 'button'; x.className = 'dev-openext dev-tx-x';
@@ -377,28 +378,22 @@ function _devTranscript(){
   x.addEventListener('click', close);
   if(acts) acts.appendChild(x);
   sh.querySelector('.dev-preview')?.addEventListener('keydown', (e) => { if(e.key === 'Escape'){ e.stopPropagation(); close(); try{ btns.preview.focus(); }catch(_e){} } });
-  /* The three choices, in a quiet row under the box. The selects keep their
-     ids and their listeners; only where they sit changes. */
-  const input = sh.querySelector('.dev-input'), row = document.createElement('div');
-  row.className = 'dev-tx-row';
+  /* The three choices, as a quiet row in the composer's own bottom bar, beside
+     the + - where the Settings button that folded them away used to be. In
+     the box, not under it, so they take no height and the new-session heading
+     sits where Studio's does. The selects keep their ids and listeners. */
+  const row = document.createElement('div'); row.className = 'dev-tx-row';
   ['dev-model', 'dev-effort', 'dev-apply-mode'].forEach(id => { const n = $(id); if(n) row.appendChild(n); });
+  const opts = $('dev-opts'); if(opts) opts.remove();
+  const left = sh.querySelector('.dvi-l'); if(left) left.appendChild(row);
+  sh.querySelector('.dvi-bar')?.classList.add('opts-open');
   /* Each is as wide as the choice it shows, not its longest option. */
   const cv = document.createElement('canvas').getContext('2d');
   const snug = (sel) => { try{ const cs = getComputedStyle(sel); cv.font = cs.fontSize + ' ' + cs.fontFamily;
     const t = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : '';
-    sel.style.width = Math.ceil(cv.measureText(t).width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 2) + 'px'; }catch(e){} };
-  const sizeAll = () => row.querySelectorAll('select').forEach(snug);
-  row.querySelectorAll('select').forEach(x => x.addEventListener('change', () => snug(x)));
-  /* The Settings button folded these away; with them always in view it has
-     nothing left to open. */
-  const opts = $('dev-opts'); if(opts) opts.remove();
-  if(input){
-    input.after(row);
-    /* The row lines up with the box above it, at whatever width the box is. */
-    const fit = () => { row.style.width = input.offsetWidth + 'px'; };
-    fit(); try{ new ResizeObserver(fit).observe(input); }catch(e){}
-    requestAnimationFrame(sizeAll);
-  }
+    sel.style.setProperty('width', Math.ceil(cv.measureText(t).width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 2) + 'px', 'important'); }catch(e){} };
+  row.querySelectorAll('select').forEach(x => { x.addEventListener('change', () => snug(x)); });
+  requestAnimationFrame(() => row.querySelectorAll('select').forEach(snug));
   const ta = $('dev-msg'); if(ta) ta.placeholder = T('Describe a task or ask about the code');
   /* The panel's own tabs move the header's mark with them. */
   const ids = { 'dev-tab-prev': 'preview', 'dev-tab-code': 'code', 'dev-tab-prob': 'problems', 'dev-tab-next': 'next' };
@@ -420,6 +415,10 @@ function _devProblemsBadge(){
   const n = (_DEV.problems || []).length;
   t.textContent = n ? T('Problems') + ' (' + n + ')' : T('Problems');
   t.classList.toggle('rb-tab-warn', !!n);
+  /* And on the session header's Problems, which is what is in view while the
+     result panel is shut - a count only inside a closed panel is not seen. */
+  const h = document.querySelector('.dev-tx-b[data-tx="problems"]');
+  if(h){ h.textContent = t.textContent; h.classList.toggle('dev-tx-warn', !!n); }
 }
 if(!window.__devProbListen){
   window.__devProbListen = true;

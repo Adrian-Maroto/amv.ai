@@ -476,6 +476,7 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-seg{display:flex;gap:2px;padding:2px;margin-right:var(--sp-2);border:1px solid var(--bd);border-radius:var(--r-md);background:var(--s1)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-b{min-height:30px;padding:0 var(--sp-3);border:0;border-radius:var(--r-sm);background:none;color:var(--mu);font:inherit;font-size:var(--t-sm);cursor:pointer}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-b:hover{color:var(--tx);background:var(--s2)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-b.dev-tx-warn{color:var(--gold-txt,var(--gold))}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-b[aria-pressed="true"]{color:var(--tx);background:var(--s3)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-b:focus-visible,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-x:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-log{gap:var(--sp-3)!important}
@@ -484,13 +485,14 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-msg-sys{position:relative;margin:0!important;padding:0 0 0 18px!important;background:none!important;border:0!important;font-family:var(--mn)!important;font-size:var(--t-sm)!important;line-height:1.55;color:var(--mu)!important}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-msg-sys::before{content:"";position:absolute;left:4px;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--dim)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-msg-ai{max-width:none!important}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-row{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-1);margin-top:var(--sp-2)!important;padding:0 var(--sp-2)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-row{display:flex;flex-wrap:nowrap;align-items:center;gap:2px;min-width:0;flex:1 1 auto;margin-left:var(--sp-1);overflow-x:auto;scrollbar-width:none}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-row::-webkit-scrollbar{display:none}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-row select{flex:none;max-width:none!important}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dvi-l{min-width:0;flex:1 1 auto;flex-wrap:nowrap}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-row select{appearance:none;-webkit-appearance:none;min-height:30px;max-width:240px;padding:0 var(--sp-2)!important;border:0!important;border-radius:var(--r-sm)!important;background:none!important;color:var(--mu)!important;font:inherit;font-size:var(--t-sm)!important;cursor:pointer;box-shadow:none!important}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-row select{min-width:0!important}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-row select:hover{color:var(--tx)!important;background:var(--s2)!important}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-row select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx.dev-blank .dev-chat-pane > .dev-tx-row{order:9!important}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-chat-pane > .dev-tx-row{max-width:100%;margin-left:auto!important;margin-right:auto!important}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-ai-txt ul,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-ai-txt ol{margin:var(--sp-2) 0;padding-left:1.4em}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-x{display:grid;place-items:center}
 @media (pointer:coarse){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-b,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-row select{min-height:44px}}

@@ -36,11 +36,14 @@ await page.evaluate((html) => {
   setTab('dev'); renderCodeView();
 }, BROKEN);
 await page.waitForFunction(() => (typeof _DEV !== 'undefined' && (_DEV.problems || []).length >= 3), null, { timeout: 10000 }).catch(() => {});
-const p1 = await page.evaluate(() => ({ list: (_DEV.problems || []).map(p => p.m), tab: (document.getElementById('dev-tab-prob') || {}).textContent }));
+const p1 = await page.evaluate(() => ({ list: (_DEV.problems || []).map(p => p.m), tab: (document.getElementById('dev-tab-prob') || {}).textContent, head: (document.querySelector('.dev-tx-b[data-tx="problems"]') || {}).textContent }));
 ok(p1.list.some(m => /Could not load the scores/.test(m)), 'a console.error from the app', p1.list);
 ok(p1.list.some(m => /fetch failed/.test(m)), 'a failed promise', p1.list);
 ok(p1.list.some(m => /undefinedFunction/.test(m)), 'and an uncaught error', p1.list);
 ok(/Problems \(3\)/.test(p1.tab || ''), 'the tab counts them', p1.tab);
+/* Dec 10: on Script's page the result panel starts shut, so the count is
+   also on the session header's Problems, which is in view. */
+ok(/Problems \(3\)/.test(p1.head || ''), 'and so does the header\u2019s Problems, in view while the panel is shut', p1.head);
 
 section('Only the preview frame can report one');
 await page.evaluate(() => { window.postMessage({ __amv: 'preview-error', m: 'forged from the page' }, '*'); });
@@ -48,7 +51,8 @@ await page.waitForTimeout(300);
 ok(await page.evaluate(() => !(_DEV.problems || []).some(p => /forged/.test(p.m))), 'a message from anywhere else is ignored');
 
 section('The Problems tab lists them, as text, each with Fix this');
-await page.click('#dev-tab-prob');
+/* Opened the way a person opens it: the header's Problems. */
+await page.click('.dev-tx-b[data-tx="problems"]');
 await page.waitForTimeout(200);
 const p2 = await page.evaluate(() => ({ shown: !document.getElementById('dev-prob-body').hidden,
   items: [...document.querySelectorAll('.dev-prob .dev-prob-m')].map(e => e.textContent),

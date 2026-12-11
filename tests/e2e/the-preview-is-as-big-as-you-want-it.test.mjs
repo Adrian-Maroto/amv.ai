@@ -27,6 +27,10 @@ const openBuild = () => page.evaluate(() => {
   _DEV.project = { 'a.js': { content: 'x' } };
   _DEV.atHome = false;
   renderBuildView();
+  /* Dec 10: on Script's page the result is a panel opened from the session
+     header, so it is opened the way a person opens it before the two panes
+     are measured. */
+  document.querySelector('.dev-tx-b[data-tx="preview"][aria-pressed="false"]')?.click();
 });
 const geom = () => page.evaluate(() => {
   const sh = document.getElementById('dev-shell');
