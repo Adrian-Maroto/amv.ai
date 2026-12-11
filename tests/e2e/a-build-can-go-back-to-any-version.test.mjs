@@ -52,6 +52,9 @@ const after = await page.evaluate(() => ({ n: _DEV.log.length, toast: [...docume
 ok(after.n === before && /already at this version/.test(after.toast), 'no new turn, and it says so', after);
 
 section('Refresh starts the page again and keeps the size');
+/* Dec 10: on Script's page the preview is a panel opened from the session
+   header, so it is opened the way a person opens it. */
+await page.evaluate(() => document.querySelector('.dev-tx-b[data-tx="preview"][aria-pressed="false"]')?.click());
 await page.click('#dev-tab-prev').catch(() => {});
 await page.click('#dev-vp [data-vp="phone"]');
 await page.waitForTimeout(200);
