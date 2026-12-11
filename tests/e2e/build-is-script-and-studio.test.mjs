@@ -37,7 +37,8 @@ section('Build opens Script and Studio under it, and the screen stays');
     names: [...document.querySelectorAll('#sb-build-sub .snb')].map(b => b.textContent.trim()),
     exp: document.querySelector('#sb .snb[data-tab="build"]').getAttribute('aria-expanded'), saved: localStorage.getItem('amv_sb_build') }));
   ok(after.tab === before.tab, 'pressing Build does not change the screen', after.tab);
-  ok(after.sub !== 'none' && after.names.join() === 'Script,Studio', 'it shows Script and Studio under it', after.names);
+  /* Dec 11 (owner): Script is called Coding. */
+  ok(after.sub !== 'none' && after.names.join() === 'Coding,Studio', 'it shows Coding and Studio under it', after.names);
   ok(after.exp === 'true' && after.saved === '1', 'it says it is open, and remembers it', after);
   ok(!(await p.evaluate(() => !!document.querySelector('[data-bmode], .build-modes'))), 'the old Design it / Build an app / Work on code switch is gone');
   await p.click('#sb .snb[data-tab="build"]');
@@ -55,16 +56,19 @@ section('Build opens Script and Studio under it, and the screen stays');
     rec: [...document.querySelectorAll('#ws-side .ws-rec-i')].map(b => b.textContent.trim()),
     title: document.querySelector('.ws-lib-t').textContent,
     cards: [...document.querySelectorAll('.ws-card .ws-meta-t')].map(x => x.textContent),
-    code: !!document.querySelector('.ws-card .ws-thumb-code code[data-lang]'),
+    pics: [...document.querySelectorAll('.ws-card')].map(c => c.querySelector('.ws-thumb-page') ? 'page' : c.querySelector('.ws-thumb-kind') ? 'kind' : c.querySelector('.ws-thumb-code') ? 'code' : 'none'),
   }));
   ok(pg.tab === 'script', 'the Script tab is open', pg.tab);
   ok(pg.sb === 'none' && pg.side === 'flex', "AMV's sidebar steps aside for Script's own left bar", pg);
-  ok(/›\s*Script/.test(pg.crumb), 'the top-left reads "AMV.AI › Script"', pg.crumb);
+  ok(/›\s*Coding/.test(pg.crumb), 'the top-left reads "AMV.AI › Coding"', pg.crumb);
   ok(pg.back, 'with a way back', pg.back);
-  ok(pg.nav.join('|') === 'Search|New script|Plugins|More', "Script's left bar in the owner's order", pg.nav);
+  /* Dec 11: Search moved to the library's own box; the library stays in the bar. */
+  ok(pg.nav.join('|') === 'New project|Your code|Plugins|More', "Coding's left bar in the owner's order", pg.nav);
   ok(pg.rec.join('|') === 'To-do app|Snake game|function totals(rows)', 'its Recents are scripts only, newest first - no design, no chat', pg.rec);
-  ok(pg.title === 'Your scripts' && pg.cards.length === 3, 'the main area is the library of past scripts', pg);
-  ok(pg.code, 'each card previews the work itself - its code', pg.code);
+  ok(pg.title === 'Your code' && pg.cards.length === 3, 'the main area is Your code, the library of past projects', pg);
+  /* Dec 11 (owner): a picture of the app, not its source. The web app is
+     drawn as itself; a script with no page shows what it is. */
+  ok(pg.pics.join() === 'page,kind,kind', 'each card shows the app itself, or what it is - never its source', pg.pics);
 
   section('The library searches and filters what is there');
   await p.fill('#ws-q', 'snake');
@@ -107,6 +111,24 @@ section('Build opens Script and Studio under it, and the screen stays');
   await p.click('#app-brand');
   await p.waitForTimeout(400);
   ok((await p.evaluate(() => S.tab)) === 'chat', 'the AMV name does the same');
+
+  section('More opens and closes; the library stays in reach inside a session');
+  await p.evaluate(() => _wsLibrary('script'));
+  await p.waitForSelector('.ws-lib', { timeout: 10000 });
+  const more = '#ws-side [data-ws="more"]';
+  await p.click(more); await p.waitForTimeout(150);
+  const m1 = await p.evaluate(() => ({ open: !!document.querySelector('.ws-menu'), exp: document.querySelector('#ws-side [data-ws="more"]').getAttribute('aria-expanded') }));
+  await p.click(more); await p.waitForTimeout(150);
+  const m2 = await p.evaluate(() => ({ open: !!document.querySelector('.ws-menu'), exp: document.querySelector('#ws-side [data-ws="more"]').getAttribute('aria-expanded') }));
+  await p.click(more); await p.waitForTimeout(150);
+  const m3 = await p.evaluate(() => !!document.querySelector('.ws-menu'));
+  await p.keyboard.press('Escape');
+  ok(m1.open && m1.exp === 'true' && !m2.open && m2.exp === 'false' && m3, 'More opens, a second press closes it, a third opens it again', { m1, m2, m3 });
+  await p.evaluate(() => window._wsNew('script'));
+  await p.waitForSelector('#dev-shell', { timeout: 10000 });
+  await p.click('#ws-side [data-ws="library"]');
+  await p.waitForSelector('.ws-lib', { timeout: 10000 });
+  ok((await p.evaluate(() => document.querySelector('.ws-lib-t').textContent)) === 'Your code', 'from a new session, Your code in the bar returns to the library');
   ok(app.errors.length === 0, 'no page errors', app.errors.slice(0, 3));
   await app.close();
 }
@@ -125,7 +147,7 @@ section('Studio: its own bar, its own designs, a live preview, and "What should 
     crumb: document.getElementById('nav-crumb').textContent,
     frame: document.querySelector('.ws-thumb-page iframe').getAttribute('sandbox'),
   }));
-  ok(st.nav.join('|') === 'New design|Search|Your library|Plugins|More', "Studio's left bar in the owner's order", st.nav);
+  ok(st.nav.join('|') === 'New design|Your designs|Plugins|More', "Studio's left bar in the owner's order", st.nav);
   ok(st.rec.join('|') === 'Coffee landing page', 'its Recents are designs only', st.rec);
   ok(/›\s*Studio/.test(st.crumb), 'the top-left reads Studio', st.crumb);
   ok(st.frame === 'allow-scripts', 'the preview is the design itself, in the sandboxed preview frame (no same-origin)', st.frame);
@@ -165,8 +187,8 @@ section('On a phone: the bar’s Build offers both, and the left bar is a drawer
   const p = app.page; await p.setViewportSize({ width: 390, height: 844 });
   await seed(p);
   await p.click('#bottom-nav [data-bntab="build"]');
-  ok((await p.evaluate(() => [...document.querySelectorAll('#bn-build button')].map(b => b.textContent).join())) === 'Script,Studio', 'Build on the bar offers Script and Studio');
-  await p.click('#bn-build button >> text=Script');
+  ok((await p.evaluate(() => [...document.querySelectorAll('#bn-build button')].map(b => b.textContent).join())) === 'Coding,Studio', 'Build on the bar offers Coding and Studio');
+  await p.click('#bn-build button >> text=Coding');
   await p.waitForSelector('.ws-lib', { timeout: 10000 });
   const ph = await p.evaluate(() => ({ over: document.documentElement.scrollWidth - innerWidth, side: document.getElementById('ws-side').getBoundingClientRect().right }));
   ok(ph.over <= 0, 'nothing runs off the side', ph.over);

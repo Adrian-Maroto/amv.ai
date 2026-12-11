@@ -26,7 +26,7 @@ section('Every screen somebody works on has an address, and starting up on it op
      Recents), which is still Build - so either is right for it. */
   /* Dec 10: Build became Script and Studio, each with its own address. The
      Build launcher keeps #/build and opens Script on the way back in. */
-  for (const [tab, slug, also] of [['script', 'script'], ['studio', 'studio'], ['build', 'build', 'script'], ['handoff', 'handoff'], ['usage', 'usage'], ['crew', 'crew']]) {
+  for (const [tab, slug, also] of [['script', 'coding'], ['studio', 'studio'], ['build', 'build', 'script'], ['handoff', 'handoff'], ['usage', 'usage'], ['crew', 'crew']]) {
     const r = await page.evaluate(async ([t]) => {
       setTab(t); await new Promise(x => setTimeout(x, 250));
       const hash = location.hash;
@@ -49,6 +49,13 @@ section('An address saved before Script and Studio still opens the right screen'
     return S.tab;
   });
   ok(r === 'studio', '#/design opens Studio', r);
+  const s2 = await page.evaluate(async () => {
+    history.replaceState(null, '', location.pathname + location.search + '#/script');
+    S.tab = 'chat'; goApp(); await new Promise(x => setTimeout(x, 400));
+    return S.tab;
+  });
+  /* Dec 11: Script is called Coding (#/coding); #/script still arrives. */
+  ok(s2 === 'script', '#/script still opens Coding', s2);
 }
 
 section('The security log is asked for while the sign-in is still being restored');

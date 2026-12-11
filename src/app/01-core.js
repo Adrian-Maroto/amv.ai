@@ -2385,7 +2385,7 @@ window._newPromptCTA=_newPromptCTA;
    Runs after render so it covers dynamically-created controls too.
    Enterprise buyers audit this; it also helps every keyboard user.
    ============================================================ */
-const _TAB_LABELS={dashboard:'Dashboard',chat:'Chat',workspaces:'Projects',memory:'Memory',team:'Team',usage:'Usage',billing:'Billing',plans:'Plans',upgrade:'Upgrade',settings:'Settings',help:'Help Center',apps:'Integrations',tasks:'Tasks',integrations:'Integrations',crew:'Crew',build:'Build',script:'Script',dev:'Script',lab:'Script',studio:'Studio',handoff:'Handoff',market:'Marketplace'};
+const _TAB_LABELS={dashboard:'Dashboard',chat:'Chat',workspaces:'Projects',memory:'Memory',team:'Team',usage:'Usage',billing:'Billing',plans:'Plans',upgrade:'Upgrade',settings:'Settings',help:'Help Center',apps:'Integrations',tasks:'Tasks',integrations:'Integrations',crew:'Crew',build:'Build',script:'Coding',dev:'Script',lab:'Script',studio:'Studio',handoff:'Handoff',market:'Marketplace'};
 function _initA11y(){
   try{
     // landmark roles

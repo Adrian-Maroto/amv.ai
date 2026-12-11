@@ -1700,7 +1700,7 @@ function _bnPaint(){
 function _bnBuild(at){
   const was = document.getElementById('bn-build'); if(was){ was.remove(); return; }
   const m = document.createElement('div'); m.className = 'ctxm'; m.id = 'bn-build'; m.setAttribute('role', 'menu');
-  [['script', 'Script'], ['studio', 'Studio']].forEach(([t, l]) => {
+  [['script', 'Coding'], ['studio', 'Studio']].forEach(([t, l]) => {
     const i = document.createElement('button'); i.type = 'button'; i.className = 'ctxi'; i.setAttribute('role', 'menuitem');
     i.textContent = T(l); i.onclick = () => { m.remove(); _wsLibrary(t); }; m.appendChild(i);
   });
@@ -1924,9 +1924,9 @@ const _URL_TABS={ billing:'billing', plans:'plans', upgrade:'upgrade',
                   settings:'settings', help:'help', crew:'crew', market:'market',
                   integrations:'integrations', tasks:'tasks', spend:'spending',
                   memory:'memory', team:'team',
-                  script:'script', studio:'studio', build:'build', dev:'code', lab:'lab', handoff:'handoff',
+                  script:'coding', studio:'studio', build:'build', dev:'code', lab:'lab', handoff:'handoff',
                   usage:'usage' };
-const _tabForSlug=(slug)=>slug==='design'?'studio':(Object.keys(_URL_TABS).find(k=>_URL_TABS[k]===slug)||'');
+const _tabForSlug=(slug)=>slug==='design'?'studio':slug==='script'?'script':(Object.keys(_URL_TABS).find(k=>_URL_TABS[k]===slug)||'');
 
 /* DOES THIS HOST SERVE THE APP AT A BARE PATH? ASK THE ADDRESS BAR.
 
@@ -2166,7 +2166,7 @@ function setTab(t){
   document.querySelectorAll('.snb, .sb-tool').forEach(b=>b.classList.toggle('on',b.dataset.tab===t && b.dataset.tab!=='chat'));
   try{ _bnPaint(); }catch(e){ console.error('AMV: the phone bar could not be drawn', e); }
   /* (old 'More' section removed - tools now live in the bottom-left row) */
-  const _titles={dashboard:'Dashboard',chat:'',prompts:'Prompt Library',workspaces:'Projects',memory:'Memory',usage:'Usage',billing:'Billing',plans:'Plans',upgrade:'Upgrade',spend:'Spending',settings:'Settings',help:'Help Center',apps:'Integrations',tasks:'Tasks',integrations:'Integrations',extensions:'Extensions',crew:'Crew',script:'Script',studio:'Studio',dev:'Script',handoff:'Handoff',lab:'Script',market:'Marketplace'};
+  const _titles={dashboard:'Dashboard',chat:'',prompts:'Prompt Library',workspaces:'Projects',memory:'Memory',usage:'Usage',billing:'Billing',plans:'Plans',upgrade:'Upgrade',spend:'Spending',settings:'Settings',help:'Help Center',apps:'Integrations',tasks:'Tasks',integrations:'Integrations',extensions:'Extensions',crew:'Crew',script:'Coding',studio:'Studio',dev:'Script',handoff:'Handoff',lab:'Script',market:'Marketplace'};
   const _nt=document.getElementById('nav-title');
   if(_nt){ const lbl=_titles[t]!==undefined?_titles[t]:''; _nt.textContent=lbl; _nt.style.opacity=lbl?'1':'0'; }
   // On mobile, close the overlay sidebar after picking a destination

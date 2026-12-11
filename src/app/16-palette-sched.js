@@ -9,7 +9,7 @@ function _paletteCommands(){
   const cmds=[
     // Actions first (most common)
     {id:'new-chat',label:'New chat',group:'Actions',kw:'new chat conversation start',icon:'plus',run:()=>{ try{ newChat(); }catch(e){} }},
-    {id:'new-dev',label:'New script',group:'Actions',kw:'new script dev build code app session',icon:'code',run:()=>{ _wsStart('script'); }},
+    {id:'new-dev',label:'New code project',group:'Actions',kw:'new coding script dev build code app session project',icon:'code',run:()=>{ _wsStart('script'); }},
     {id:'new-design',label:'New design',group:'Actions',kw:'new design studio page poster paint',icon:'nav',run:()=>{ _wsStart('studio'); }},
     {id:'toggle-theme',label:'Toggle light / dark theme',group:'Actions',kw:'theme dark light mode toggle appearance',icon:'theme',run:()=>{ _themeFlip(); }},
     {id:'errors',label:'Errors - what\u2019s breaking for your users',group:'Actions',kw:'errors bugs crashes reports monitoring bugs dashboard',icon:'nav',run:()=>{ try{ openErrors(); }catch(e){} }},
@@ -26,7 +26,7 @@ function _paletteCommands(){
     // Navigation
     nav('go-chat','Chat','chat','chat home talk'),
     nav('go-studio','Studio','studio','studio design page website'),
-    nav('go-dev','Script','script','script dev build code app engineer lab run'),
+    nav('go-dev','Coding','script','coding script dev build code app engineer lab run'),
     nav('go-crew','Crew','crew','crew agents team autonomous'),
     nav('go-tasks','Tasks','tasks','tasks todo schedule automation'),
     nav('go-projects','Projects','workspaces','projects workspace files'),

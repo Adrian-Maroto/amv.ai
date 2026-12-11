@@ -2385,7 +2385,7 @@ window._newPromptCTA=_newPromptCTA;
    Runs after render so it covers dynamically-created controls too.
    Enterprise buyers audit this; it also helps every keyboard user.
    ============================================================ */
-const _TAB_LABELS={dashboard:'Dashboard',chat:'Chat',workspaces:'Projects',memory:'Memory',team:'Team',usage:'Usage',billing:'Billing',plans:'Plans',upgrade:'Upgrade',settings:'Settings',help:'Help Center',apps:'Integrations',tasks:'Tasks',integrations:'Integrations',crew:'Crew',build:'Build',script:'Script',dev:'Script',lab:'Script',studio:'Studio',handoff:'Handoff',market:'Marketplace'};
+const _TAB_LABELS={dashboard:'Dashboard',chat:'Chat',workspaces:'Projects',memory:'Memory',team:'Team',usage:'Usage',billing:'Billing',plans:'Plans',upgrade:'Upgrade',settings:'Settings',help:'Help Center',apps:'Integrations',tasks:'Tasks',integrations:'Integrations',crew:'Crew',build:'Build',script:'Coding',dev:'Script',lab:'Script',studio:'Studio',handoff:'Handoff',market:'Marketplace'};
 function _initA11y(){
   try{
     // landmark roles
@@ -6595,7 +6595,7 @@ function _bnPaint(){
 function _bnBuild(at){
   const was = document.getElementById('bn-build'); if(was){ was.remove(); return; }
   const m = document.createElement('div'); m.className = 'ctxm'; m.id = 'bn-build'; m.setAttribute('role', 'menu');
-  [['script', 'Script'], ['studio', 'Studio']].forEach(([t, l]) => {
+  [['script', 'Coding'], ['studio', 'Studio']].forEach(([t, l]) => {
     const i = document.createElement('button'); i.type = 'button'; i.className = 'ctxi'; i.setAttribute('role', 'menuitem');
     i.textContent = T(l); i.onclick = () => { m.remove(); _wsLibrary(t); }; m.appendChild(i);
   });
@@ -6819,9 +6819,9 @@ const _URL_TABS={ billing:'billing', plans:'plans', upgrade:'upgrade',
                   settings:'settings', help:'help', crew:'crew', market:'market',
                   integrations:'integrations', tasks:'tasks', spend:'spending',
                   memory:'memory', team:'team',
-                  script:'script', studio:'studio', build:'build', dev:'code', lab:'lab', handoff:'handoff',
+                  script:'coding', studio:'studio', build:'build', dev:'code', lab:'lab', handoff:'handoff',
                   usage:'usage' };
-const _tabForSlug=(slug)=>slug==='design'?'studio':(Object.keys(_URL_TABS).find(k=>_URL_TABS[k]===slug)||'');
+const _tabForSlug=(slug)=>slug==='design'?'studio':slug==='script'?'script':(Object.keys(_URL_TABS).find(k=>_URL_TABS[k]===slug)||'');
 
 /* DOES THIS HOST SERVE THE APP AT A BARE PATH? ASK THE ADDRESS BAR.
 
@@ -7061,7 +7061,7 @@ function setTab(t){
   document.querySelectorAll('.snb, .sb-tool').forEach(b=>b.classList.toggle('on',b.dataset.tab===t && b.dataset.tab!=='chat'));
   try{ _bnPaint(); }catch(e){ console.error('AMV: the phone bar could not be drawn', e); }
   /* (old 'More' section removed - tools now live in the bottom-left row) */
-  const _titles={dashboard:'Dashboard',chat:'',prompts:'Prompt Library',workspaces:'Projects',memory:'Memory',usage:'Usage',billing:'Billing',plans:'Plans',upgrade:'Upgrade',spend:'Spending',settings:'Settings',help:'Help Center',apps:'Integrations',tasks:'Tasks',integrations:'Integrations',extensions:'Extensions',crew:'Crew',script:'Script',studio:'Studio',dev:'Script',handoff:'Handoff',lab:'Script',market:'Marketplace'};
+  const _titles={dashboard:'Dashboard',chat:'',prompts:'Prompt Library',workspaces:'Projects',memory:'Memory',usage:'Usage',billing:'Billing',plans:'Plans',upgrade:'Upgrade',spend:'Spending',settings:'Settings',help:'Help Center',apps:'Integrations',tasks:'Tasks',integrations:'Integrations',extensions:'Extensions',crew:'Crew',script:'Coding',studio:'Studio',dev:'Script',handoff:'Handoff',lab:'Script',market:'Marketplace'};
   const _nt=document.getElementById('nav-title');
   if(_nt){ const lbl=_titles[t]!==undefined?_titles[t]:''; _nt.textContent=lbl; _nt.style.opacity=lbl?'1':'0'; }
   // On mobile, close the overlay sidebar after picking a destination
@@ -28110,11 +28110,12 @@ function _errAskToken(msg){
 }
 try{ window.openErrors=openErrors; }catch(e){}
 // build a runnable preview from the whole project (bundles html+css+js)
-function _devProjectPreviewHTML(){
-  const files=_devProjectFiles();
+/* A saved project can be bundled too (Coding's library draws each one). */
+function _devProjectPreviewHTML(proj){
+  const P=proj||_DEV.project, files=proj?Object.keys(proj).filter(k=>proj[k]&&typeof proj[k].content==='string').sort():_devProjectFiles();
   const htmlPath=files.find(p=>/\.html$/i.test(p));
   if(!htmlPath) return null;
-  let doc=_DEV.project[htmlPath].content;
+  let doc=P[htmlPath].content;
   // helper: find a tag containing `needle`, from `open` to `close`, replace with `repl`
   const swap=(open, needleName, closeStr, repl)=>{
     let idx=0;
@@ -28128,8 +28129,8 @@ function _devProjectPreviewHTML(){
       else idx=end+closeStr.length;
     }
   };
-  files.filter(p=>/\.css$/i.test(p)).forEach(p=>{ const name=p.split('/').pop(); swap('<link', name, '>', '<style>\n'+_DEV.project[p].content+'\n</style>'); });
-  files.filter(p=>/\.js$/i.test(p)).forEach(p=>{ const name=p.split('/').pop(); swap('<script', name, '</scr'+'ipt>', '<script>\n'+_DEV.project[p].content+'\n</scr'+'ipt>'); });
+  files.filter(p=>/\.css$/i.test(p)).forEach(p=>{ const name=p.split('/').pop(); swap('<link', name, '>', '<style>\n'+P[p].content+'\n</style>'); });
+  files.filter(p=>/\.js$/i.test(p)).forEach(p=>{ const name=p.split('/').pop(); swap('<script', name, '</scr'+'ipt>', '<script>\n'+P[p].content+'\n</scr'+'ipt>'); });
   return doc;
 }
 
@@ -33561,7 +33562,7 @@ try {
     var b=e.target.closest && e.target.closest('.snb'); if(b) document.getElementById('amv-tip').classList.remove('on');
   });
   });
-  _idle(()=>{ try{ var _lbl={dashboard:'Dashboard',chat:'New chat',workspaces:'Projects',memory:'Memory',usage:'Usage',billing:'Billing',plans:'Plans',settings:'Settings',help:'Help Center',apps:'Integrations',tasks:'Tasks',integrations:'Integrations',extensions:'Extensions',crew:'Crew',build:'Build',script:'Script',studio:'Studio',handoff:'Handoff',market:'Marketplace'}; document.querySelectorAll('.snb').forEach(function(b){var t=b.dataset.tab; if(_lbl[t]) b.setAttribute('data-label',_lbl[t]);}); }catch(e){} });
+  _idle(()=>{ try{ var _lbl={dashboard:'Dashboard',chat:'New chat',workspaces:'Projects',memory:'Memory',usage:'Usage',billing:'Billing',plans:'Plans',settings:'Settings',help:'Help Center',apps:'Integrations',tasks:'Tasks',integrations:'Integrations',extensions:'Extensions',crew:'Crew',build:'Build',script:'Coding',studio:'Studio',handoff:'Handoff',market:'Marketplace'}; document.querySelectorAll('.snb').forEach(function(b){var t=b.dataset.tab; if(_lbl[t]) b.setAttribute('data-label',_lbl[t]);}); }catch(e){} });
 
 } catch(e) {
   console.error('Boot error:', e);
@@ -40469,7 +40470,7 @@ function _paletteCommands(){
   const cmds=[
     // Actions first (most common)
     {id:'new-chat',label:'New chat',group:'Actions',kw:'new chat conversation start',icon:'plus',run:()=>{ try{ newChat(); }catch(e){} }},
-    {id:'new-dev',label:'New script',group:'Actions',kw:'new script dev build code app session',icon:'code',run:()=>{ _wsStart('script'); }},
+    {id:'new-dev',label:'New code project',group:'Actions',kw:'new coding script dev build code app session project',icon:'code',run:()=>{ _wsStart('script'); }},
     {id:'new-design',label:'New design',group:'Actions',kw:'new design studio page poster paint',icon:'nav',run:()=>{ _wsStart('studio'); }},
     {id:'toggle-theme',label:'Toggle light / dark theme',group:'Actions',kw:'theme dark light mode toggle appearance',icon:'theme',run:()=>{ _themeFlip(); }},
     {id:'errors',label:'Errors - what\u2019s breaking for your users',group:'Actions',kw:'errors bugs crashes reports monitoring bugs dashboard',icon:'nav',run:()=>{ try{ openErrors(); }catch(e){} }},
@@ -40486,7 +40487,7 @@ function _paletteCommands(){
     // Navigation
     nav('go-chat','Chat','chat','chat home talk'),
     nav('go-studio','Studio','studio','studio design page website'),
-    nav('go-dev','Script','script','script dev build code app engineer lab run'),
+    nav('go-dev','Coding','script','coding script dev build code app engineer lab run'),
     nav('go-crew','Crew','crew','crew agents team autonomous'),
     nav('go-tasks','Tasks','tasks','tasks todo schedule automation'),
     nav('go-projects','Projects','workspaces','projects workspace files'),

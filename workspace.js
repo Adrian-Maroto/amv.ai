@@ -36,16 +36,17 @@
     studio: [['path', { d: 'M12 22a10 10 0 1 1 10-10c0 2.8-2.2 4-4 4h-2a2 2 0 0 0-1.5 3.3A1.7 1.7 0 0 1 12 22z' }]],
   };
 
-  /* Each place: its name, which saved sessions are its own, and its left bar
-     in the order the owner gave (Script: Search, New script, Plugins, More;
-     Studio: New design, Search, Your library, Plugins, More). */
+  /* Each place: its name, which saved sessions are its own, and its left bar.
+     Dec 11 (owner): Script is called Coding and its library Your code; Search
+     leaves the bar for the library's own search box at the top right; the
+     library stays in the bar so there is always a way back to it. */
   const PLACE = {
-    script: { name: 'Script', kinds: ['dev', 'lab'], lib: 'Your scripts', empty: 'Nothing scripted yet.',
+    script: { name: 'Coding', kinds: ['dev', 'lab'], lib: 'Your code', empty: 'No code yet.',
               emptySub: 'Describe an app or a change, or bring the code you already have.',
-              nav: [['search', 'Search'], ['new', 'New script'], ['plugins', 'Plugins'], ['more', 'More']] },
-    studio: { name: 'Studio', kinds: ['studio'], lib: 'Your library', empty: 'Nothing painted yet.',
+              nav: [['new', 'New project'], ['library', 'Your code'], ['plugins', 'Plugins'], ['more', 'More']] },
+    studio: { name: 'Studio', kinds: ['studio'], lib: 'Your designs', empty: 'Nothing painted yet.',
               emptySub: 'Describe a page, a screen or a poster and AMV designs it.',
-              nav: [['new', 'New design'], ['search', 'Search'], ['library', 'Your library'], ['plugins', 'Plugins'], ['more', 'More']] },
+              nav: [['new', 'New design'], ['library', 'Your designs'], ['plugins', 'Plugins'], ['more', 'More']] },
   };
   const NAV_IC = { search: 'search', new: 'add', library: 'library', plugins: 'plugins', more: 'more' };
   /* What the main area shows when it is not a session: the library, or
@@ -82,7 +83,7 @@
     }
     if (s.kind === 'lab') {
       const lang = st.lang === 'python' ? 'py' : st.lang === 'html' ? 'html' : 'js';
-      return { type: LANG[lang], code: String(st.code || ''), lang, files: [] };
+      return { type: LANG[lang], code: String(st.code || ''), lang, files: [], page: lang === 'html' ? String(st.code || '') : '' };
     }
     const files = Object.keys(st.project || {});
     const entry = (st.activePath && files.includes(st.activePath)) ? st.activePath
@@ -90,7 +91,10 @@
     const code = entry ? String((st.project[entry] || {}).content || '') : String(st.curCode || '');
     const lang = entry ? extOf(entry) : (st.curLang || st.lang || 'js');
     const type = files.some(f => /\.html?$/i.test(f)) ? tr('Web app') : (LANG[lang] || tr('Code'));
-    return { type, code, lang, entry, files };
+    let page = '';
+    try { page = (typeof _devProjectPreviewHTML === 'function' && files.length) ? (_devProjectPreviewHTML(st.project) || '') : ''; } catch (e) {}
+    if (!page && st.lastHTML) page = String(st.lastHTML);
+    return { type, code, lang, entry, files, page };
   }
 
   /* ── The page around the work ── */
@@ -153,7 +157,10 @@
 
   /* A small menu, built from DOM, closed by a click anywhere else or Escape. */
   function menu(at, items){
-    document.querySelectorAll('.ctxm').forEach(m => m.remove());
+    /* A second press on what opened it closes it (owner, Dec 11). */
+    const was = document.querySelector('.ws-menu');
+    if (was && was._at === at) { was._close(); return; }
+    document.querySelectorAll('.ctxm').forEach(m => { if (m._close) m._close(); else m.remove(); });
     const m = el('div', 'ctxm ws-menu'); m.setAttribute('role', 'menu');
     for (const it of items) {
       if (!it) { m.appendChild(el('div', 'ctxd')); continue; }
@@ -166,9 +173,11 @@
     const left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8));
     let top = r.bottom + 4; if (top + m.offsetHeight > innerHeight - 8) top = Math.max(8, r.top - m.offsetHeight - 4);
     m.style.left = left + 'px'; m.style.top = top + 'px';
-    const out = (e) => { if (!m.contains(e.target)) close(); };
+    m._at = at; m._close = close; at.setAttribute('aria-expanded', 'true');
+    /* A press on the opener is left to the opener, which closes it. */
+    const out = (e) => { if (!m.contains(e.target) && !at.contains(e.target)) close(); };
     const esc = (e) => { if (e.key === 'Escape') { close(); try { at.focus(); } catch (_) {} } };
-    function close(){ m.remove(); document.removeEventListener('click', out, true); document.removeEventListener('keydown', esc, true); }
+    function close(){ m.remove(); at.setAttribute('aria-expanded', 'false'); document.removeEventListener('click', out, true); document.removeEventListener('keydown', esc, true); }
     setTimeout(() => { document.addEventListener('click', out, true); document.addEventListener('keydown', esc, true); }, 0);
     try { m.querySelector('button').focus(); } catch (e) {}
   }
@@ -224,7 +233,7 @@
       seg.appendChild(b);
     }
     const nb = el('button', 'btn bp ws-new'); nb.type = 'button';
-    nb.appendChild(svg(IC.add, 15)); nb.appendChild(el('span', '', tr(p === 'studio' ? 'New design' : 'New script')));
+    nb.appendChild(svg(IC.add, 15)); nb.appendChild(el('span', '', tr(p === 'studio' ? 'New design' : 'New project')));
     nb.addEventListener('click', () => window._wsNew(p));
     right.appendChild(seg); right.appendChild(nb);
     bar.appendChild(left); bar.appendChild(right);
@@ -251,7 +260,7 @@
         const e = el('div', 'ws-empty');
         e.appendChild(el('p', 'ws-empty-t', tr(PLACE[p].empty)));
         e.appendChild(el('p', 'ws-empty-s', tr(PLACE[p].emptySub)));
-        const b = el('button', 'btn bp', tr(p === 'studio' ? 'New design' : 'New script')); b.type = 'button';
+        const b = el('button', 'btn bp', tr(p === 'studio' ? 'New design' : 'New project')); b.type = 'button';
         b.addEventListener('click', () => window._wsNew(p));
         e.appendChild(b); out.appendChild(e); return;
       }
@@ -282,12 +291,16 @@
     if (s.kind === 'studio') {
       if (f.html) { th.classList.add('ws-thumb-page'); th._html = f.html; }
       else th.appendChild(el('span', 'ws-thumb-none', tr('Not generated yet')));
+    } else if (f.page) {
+      /* The app itself, as its preview draws it (owner, Dec 11: a picture of
+         the app, not its source). */
+      th.classList.add('ws-thumb-page'); th._html = f.page;
     } else {
-      const pre = el('pre', 'ws-thumb-code');
-      if (f.entry) pre.appendChild(el('span', 'ws-thumb-file', f.entry.split('/').pop()));
-      const code = el('code', '', f.code.split('\n').slice(0, 18).join('\n') || ' ');
-      code.setAttribute('data-lang', f.lang || 'js');
-      pre.appendChild(code); th.appendChild(pre);
+      /* No page to draw (a script, a notebook): what it is, not its source. */
+      const n = el('div', 'ws-thumb-kind');
+      n.appendChild(el('span', 'ws-thumb-lang', String(f.lang || 'code').toUpperCase()));
+      if (f.entry) n.appendChild(el('span', 'ws-thumb-file', f.entry.split('/').pop()));
+      th.appendChild(n);
     }
     const meta = el('div', 'ws-meta');
     meta.appendChild(el('span', 'ws-meta-t', s.title || tr('Untitled')));
@@ -405,10 +418,12 @@ body.ws-side-cl #ws-side{display:none!important}
 .ws-rec-none{margin:0;padding:0 var(--sp-3);font-size:var(--t-sm);color:var(--dim);line-height:1.45}
 .ws-rec-row{display:flex;align-items:center;border-radius:var(--r-sm)}
 .ws-rec-row:hover,.ws-rec-row.on{background:var(--s2)}
-.ws-rec-i{flex:1;min-width:0;min-height:36px;padding:0 var(--sp-3);border:0;background:none;color:var(--tx);font:inherit;font-size:var(--t-base);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;border-radius:var(--r-sm)}
+.ws-rec-i{flex:1;min-width:0;min-height:30px;padding:0 var(--sp-3);border:0;background:none;color:var(--mu);font:inherit;font-size:var(--t-sm);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;border-radius:var(--r-sm)}
 .ws-rec-m{flex:none;display:grid;place-items:center;width:32px;height:32px;margin-right:2px;border:0;border-radius:var(--r-sm);background:none;color:var(--mu);cursor:pointer;opacity:0}
 .ws-rec-row:hover .ws-rec-m,.ws-rec-row.on .ws-rec-m,.ws-rec-m:focus-visible{opacity:1}
 @media (hover:none){.ws-rec-m{opacity:1}}
+.ws-rec-row:hover .ws-rec-i,.ws-rec-row.on .ws-rec-i{color:var(--tx)}
+.ws-rec-m{width:28px!important;height:28px!important}
 .nav-crumb{align-items:center;gap:var(--sp-2);margin-left:var(--sp-1);font-size:var(--t-md);color:var(--tx)}
 .nav-crumb-sep{color:var(--dim)}
 .nav-crumb-t{font-family:var(--fdisplay);font-weight:600}
@@ -436,8 +451,9 @@ body.ws-on #nav-title{display:none}
 .ws-open:hover .ws-thumb{border-color:var(--bdl)}
 .ws-thumb-frame{position:absolute;left:0;top:0;width:1280px;height:800px;border:0;transform-origin:0 0;pointer-events:none;background:#fff}
 .ws-thumb-none{position:absolute;inset:0;display:grid;place-items:center;font-size:var(--t-sm);color:var(--dim)}
-.ws-thumb-code{position:absolute;inset:0;margin:0;padding:var(--sp-3) var(--sp-4);overflow:hidden;font-family:var(--mn);font-size:10.5px;line-height:1.55;color:var(--mu);white-space:pre;background:var(--s1);mask-image:linear-gradient(180deg,#000 70%,transparent)}
-.ws-thumb-file{display:block;margin-bottom:var(--sp-2);font-family:var(--fn);font-size:var(--t-xs);font-weight:600;color:var(--tx)}
+.ws-thumb-kind{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--sp-2);background:var(--s1)}
+.ws-thumb-lang{padding:4px 10px;border:1px solid var(--bd);border-radius:var(--r-pill);font-family:var(--mn);font-size:var(--t-xs);font-weight:600;letter-spacing:.06em;color:var(--mu)}
+.ws-thumb-file{font-size:var(--t-xs);color:var(--dim);max-width:80%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ws-meta{display:flex;flex-direction:column;gap:2px;padding:0 2px}
 .ws-meta-t{font-size:var(--t-md);font-weight:500;color:var(--tx);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ws-meta-s{font-size:var(--t-sm);color:var(--mu)}

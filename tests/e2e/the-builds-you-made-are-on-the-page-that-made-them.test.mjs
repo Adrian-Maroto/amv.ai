@@ -86,12 +86,12 @@ section('Each place lists its own work and nobody else’s');
 {
   const dev = await home();
   ok(dev.rows.every(r => r.title !== 'a pricing page'), 'Script shows no design', dev.rows.map(r => r.title));
-  ok(/scripts/i.test(dev.heading), 'under a heading that names it', dev.heading);
+  ok(/^Your code$/.test(dev.heading), 'Coding shows it under Your code', dev.heading);
   await page.evaluate(() => _wsLibrary('studio')); await page.waitForTimeout(250);
   const studio = await home();
   ok(studio.rows.length === 1 && studio.rows[0].title === 'a pricing page',
      'Studio shows the design and no code', studio.rows.map(r => r.title));
-  ok(/library/i.test(studio.heading), 'under its own heading', studio.heading);
+  ok(/^Your designs$/.test(studio.heading), 'under its own heading, Your designs', studio.heading);
   await page.evaluate(() => _wsLibrary('script')); await page.waitForTimeout(250);
 }
 

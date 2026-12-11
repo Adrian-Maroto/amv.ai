@@ -423,11 +423,12 @@ function _errAskToken(msg){
 }
 try{ window.openErrors=openErrors; }catch(e){}
 // build a runnable preview from the whole project (bundles html+css+js)
-function _devProjectPreviewHTML(){
-  const files=_devProjectFiles();
+/* A saved project can be bundled too (Coding's library draws each one). */
+function _devProjectPreviewHTML(proj){
+  const P=proj||_DEV.project, files=proj?Object.keys(proj).filter(k=>proj[k]&&typeof proj[k].content==='string').sort():_devProjectFiles();
   const htmlPath=files.find(p=>/\.html$/i.test(p));
   if(!htmlPath) return null;
-  let doc=_DEV.project[htmlPath].content;
+  let doc=P[htmlPath].content;
   // helper: find a tag containing `needle`, from `open` to `close`, replace with `repl`
   const swap=(open, needleName, closeStr, repl)=>{
     let idx=0;
@@ -441,8 +442,8 @@ function _devProjectPreviewHTML(){
       else idx=end+closeStr.length;
     }
   };
-  files.filter(p=>/\.css$/i.test(p)).forEach(p=>{ const name=p.split('/').pop(); swap('<link', name, '>', '<style>\n'+_DEV.project[p].content+'\n</style>'); });
-  files.filter(p=>/\.js$/i.test(p)).forEach(p=>{ const name=p.split('/').pop(); swap('<script', name, '</scr'+'ipt>', '<script>\n'+_DEV.project[p].content+'\n</scr'+'ipt>'); });
+  files.filter(p=>/\.css$/i.test(p)).forEach(p=>{ const name=p.split('/').pop(); swap('<link', name, '>', '<style>\n'+P[p].content+'\n</style>'); });
+  files.filter(p=>/\.js$/i.test(p)).forEach(p=>{ const name=p.split('/').pop(); swap('<script', name, '</scr'+'ipt>', '<script>\n'+P[p].content+'\n</scr'+'ipt>'); });
   return doc;
 }
 
