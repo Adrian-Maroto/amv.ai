@@ -32,12 +32,12 @@ section('Build opens Script and Studio under it, and the screen stays');
   await seed(p);
   /* Dec 11 (owner): the two slide open under Build rather than appearing, so
      "folded" is measured as hidden and taking no height, not display:none. */
-  const shown = () => p.evaluate(() => { const e = document.getElementById('sb-build-sub'); return getComputedStyle(e).visibility === 'visible' && e.getBoundingClientRect().height > 30 ? 'shown' : 'none'; });
+  const shown = () => p.evaluate(() => { const e = document.getElementById('sb-build-sub'); return getComputedStyle(e).visibility === 'visible' && __over(e.getBoundingClientRect().height, 30) ? 'shown' : 'none'; });
   const before = await p.evaluate(() => ({ tab: S.tab, h: Math.round(document.getElementById('sb-build-sub').getBoundingClientRect().height), vis: getComputedStyle(document.getElementById('sb-build-sub')).visibility, chev: getComputedStyle(document.querySelector('#sb .sb-chev')).transform }));
   ok(before.h === 0 && before.vis === 'hidden', 'Coding and Studio are folded away until Build is pressed, taking no space and no keyboard stop', before);
   await p.click('#sb .snb[data-tab="build"]');
   await p.waitForTimeout(400);
-  const after = await p.evaluate(() => ({ tab: S.tab, sub: (() => { const e = document.getElementById('sb-build-sub'); return getComputedStyle(e).visibility === 'visible' && e.getBoundingClientRect().height > 30 ? 'shown' : 'none'; })(),
+  const after = await p.evaluate(() => ({ tab: S.tab, sub: (() => { const e = document.getElementById('sb-build-sub'); return getComputedStyle(e).visibility === 'visible' && __over(e.getBoundingClientRect().height, 30) ? 'shown' : 'none'; })(),
     chev: getComputedStyle(document.querySelector('#sb .sb-chev')).transform, label: document.querySelector('#sb .snb[data-tab="build"]').textContent.trim(),
     small: (() => { const a = parseFloat(getComputedStyle(document.querySelector('#sb-build-sub .snb')).fontSize), b = parseFloat(getComputedStyle(document.querySelector('#sb .snb[data-tab="build"]')).fontSize); return a < b; })(),
     names: [...document.querySelectorAll('#sb-build-sub .snb')].map(b => b.textContent.trim()),

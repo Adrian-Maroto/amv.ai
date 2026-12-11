@@ -415,6 +415,17 @@
   IC.send = [['path', { d: 'M12 19V5M5 12l7-7 7 7' }]];
   const nameFor = (a) => ((a && a.name) || 'design').replace(/[^a-z0-9]+/gi, '-').toLowerCase().replace(/^-|-$/g, '') || 'design';
   let stTx = { open: true };
+  /* The kind of design, on the new-design box (Dec 11): Auto guesses from the
+     words, as before; a choice is used as it is. */
+  window._wsStudioKind = function(){
+    const slot = document.getElementById('dsn-opts'); if (!slot || slot.querySelector('#dsn-kind')) return;
+    const k = el('select', (document.getElementById('studio-model') || {}).className || ''); k.id = 'dsn-kind'; k.setAttribute('aria-label', tr('Kind of design'));
+    for (const [v, t] of [['', 'Kind: Auto'], ['page', 'Web page'], ['slides', 'Slide deck'], ['graphic', 'Poster or graphic'], ['component', 'Component']]) {
+      const o = el('option', '', tr(t)); o.value = v; if (v === (window._studioKindPick || '')) o.selected = true; k.appendChild(o);
+    }
+    k.addEventListener('change', () => { window._studioKindPick = k.value || ''; });
+    slot.appendChild(k);
+  };
   window._wsStudioTx = function(){
     const cv = document.querySelector('#vc .studio-canvas'); if (!cv || !document.body.classList.contains('ws-on')) return;
     cv.classList.add('st-tx');
@@ -437,11 +448,19 @@
       b.addEventListener('click', () => show(k)); btns[k] = b; seg.appendChild(b);
     }
     const act = (id, ic, label, go) => { const b = el('button', 'dev-openext dev-tx-act'); b.type = 'button'; b.id = id; b.title = tr(label); b.setAttribute('aria-label', tr(label)); b.appendChild(svg(IC[ic], 15)); b.addEventListener('click', go); return b; };
-    /* The design on screen, as one file - one press, one download. */
+    /* The design on screen as one file; with more than one design, a small
+       menu offers that or every design (each its own .html file). */
     const dl = act('st-download', 'download', 'Download', () => {
       const a = typeof _studioActive === 'function' ? _studioActive() : null;
+      const all = (_STUDIO.artifacts || []).filter(x => x && x.html);
       if (!a || !a.html) { toast(tr('There is no design to download yet.'), 'info', 3000); return; }
-      _studioDownload({ name: nameFor(a), html: a.html });
+      const one = () => _studioDownload({ name: nameFor(a), html: a.html });
+      if (all.length < 2) return one();
+      dl.setAttribute('aria-haspopup', 'menu');
+      menu(dl, [
+        { label: tr('This design'), go: one },
+        { label: fill('Every design ({0} files)', all.length), go: () => { const seen = {}; all.forEach(x => { let n = nameFor(x); n = seen[n] ? n + '-' + (++seen[n]) : (seen[n] = 1, n); _studioDownload({ name: n, html: x.html }); }); } },
+      ]);
     });
     const gh = act('st-github', 'github', 'Push these designs to GitHub', () => {
       const arts = (_STUDIO.artifacts || []).filter(a => a && a.html);
@@ -618,6 +637,7 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .studio-bar{box-sizing:border-box;height:48px!important;min-height:48px!important;padding:0 var(--sp-3)!important;margin:0!important;display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);border-bottom:1px solid var(--bd)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .studio-bar .dev-badge,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .studio-arts-h,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx #studio-arts,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx #studio-add,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .studio-actions,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx #studio-vp{display:none!important}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-bar-r{display:flex;align-items:center;gap:2px}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #dsn-kind{margin-left:var(--sp-2)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-seg{display:flex;gap:2px;padding:2px;margin-right:var(--sp-1);border:1px solid var(--bd);border-radius:var(--r-md);background:var(--s1)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-b{min-height:30px;padding:0 var(--sp-3);border:0;border-radius:var(--r-sm);background:none;color:var(--mu);font:inherit;font-size:var(--t-sm);cursor:pointer}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-b:hover{color:var(--tx);background:var(--s2)}
@@ -628,7 +648,10 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-plus{display:grid;place-items:center;width:34px;height:34px;border-radius:50%!important}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-send{display:grid!important;place-items:center;width:34px;height:34px;padding:0!important;border-radius:50%!important;margin-left:auto!important}
 @media (pointer:coarse){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-b,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-act,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-plus,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-send{min-height:44px;min-width:44px}}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-pick{max-width:200px;min-height:30px;padding:0 var(--sp-2);border:1px solid var(--bd);border-radius:var(--r-sm);background:var(--s1);color:var(--tx);font:inherit;font-size:var(--t-sm)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .studio-bar{flex-wrap:nowrap!important}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .studio-bar .dev-bar-l{display:flex!important;flex-direction:row!important;flex-wrap:nowrap!important;align-items:center;gap:var(--sp-2);flex:1 1 auto;min-width:0}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-bar-r{flex:none}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-pick{flex:1 1 auto;min-width:72px;max-width:200px;min-height:30px;padding:0 var(--sp-2);border:1px solid var(--bd);border-radius:var(--r-sm);background:var(--s1);color:var(--tx);font:inherit;font-size:var(--t-sm);text-overflow:ellipsis}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-log{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-5) var(--sp-5) var(--sp-3)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx:not(.st-open) .st-log,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx:not(.st-open) .st-box{width:100%;max-width:820px;margin-left:auto;margin-right:auto;box-sizing:border-box}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-u{position:relative;padding:var(--sp-3) var(--sp-4) var(--sp-3) calc(var(--sp-4) + 16px);border:1px solid var(--bd);border-radius:var(--r-md);background:var(--s1);color:var(--tx);white-space:pre-wrap;line-height:1.5}

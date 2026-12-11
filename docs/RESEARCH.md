@@ -88,6 +88,10 @@ another AI company.
 | The phone's bottom bar (`_BN`, 03-sessions.js) | Chat, Build, Crew, Tasks; everything else and the chats in the side menu | Most used first | The two most used assistants each moved their phone apps to a bottom bar of four in the week of Nov 19 2026, keeping the side menu for history (their announcements and press coverage, named in the local report); which four AMV shows is the owner's choice (Nov 25) | By hand |
 | The Build workspace's preview controls (code-view.js, 34-dev-changes.js) | Desktop / tablet / phone size, Refresh, and on every turn's change card Undo and (all but the newest) Restore this version | Size first, then Refresh, then the ways out (download, GitHub, deploy, open) | Two leading app builders' docs: "preview and test your app", "revert and restore with version history", "versions"; read Nov 25 2026 | By hand |
 
+| Coding's session (code-view.js, workspace.js) - **since Dec 11, replaces the Build preview-controls row above** | One centred transcript (requests, each step as a quiet line, the answer); the header offers Preview, Code, Download, GitHub and nothing else; engine, effort and how changes are applied in the composer | Preview, Code, then the ways out | The owner's word (Dec 10-11, with a coding agent's web screen as the reference) and the leading coding agents' web screens: a transcript as the main column, the result opened beside it | By hand |
+| Studio's session (workspace.js, 11-design-code.js) - since Dec 11 | Chat on the left, the design on the right and open from the start; each request and each version in the transcript with Restore; the header offers Preview, Code, Download (this design, or every design) and GitHub; Kind (Auto, Web page, Slide deck, Poster or graphic, Component) on the new-design box | Preview, Code, then the ways out | The owner's word (Dec 11) and the leading design tool's help and launch pages, read via search Dec 11 2026: two panes (chat left, canvas right), a kind chosen when a project starts (prototype, slide deck, template), one Export menu at the top right. Its inline comments, direct text edits and generated sliders are not built yet (a gap below) | By hand |
+| Coding's and Studio's left bars (workspace.js) - since Dec 11 | New, the library (Your code / Your designs), Plugins, More, then Recents | As listed | The owner's word, Dec 11 (search moved to the library's own box at the top right) | By hand |
+
 ## Build, Design and Code instructions
 
 | What | What it holds | Order / rule | Source | Refresh |
@@ -95,6 +99,8 @@ another AI company.
 | The quality rules every Design, Build and Code instruction carries (`_QUALITY_UI`, `_QUALITY_CODE`, 11-design-code.js; steps 5-6 of the agent's instructions, 37-build-agent.js) | **Since Nov 25:** design - one composition per first screen, a type scale and one spacing scale, AA contrast, no nested cards, decorative gradients or placeholders, every control's states, phone width; engineering - read before changing, plan bigger changes with how they will be checked, fix causes and never weaken a test or silence an error, review your own changes before finishing | Not a ranking | The two leading assistant makers' published frontend prompting guides (2026), a leading coding-agent editor's agent best practices (Jan 2026), and an assistant maker's course on giving an agent a way to verify its own work (2026) - named in the local report | By hand when those publish |
 
 ## Gaps - not backed yet
+
+- Studio has no inline comments on a design's elements, no direct text edits on the canvas and no generated sliders (spacing, corner radius, colour), which the leading design tool offers (research Dec 11). Each needs a message channel into the sandboxed preview frame.
 
 | What | Today | What would back it |
 |---|---|---|

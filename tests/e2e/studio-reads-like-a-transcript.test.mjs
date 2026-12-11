@@ -101,6 +101,43 @@ section('A project with two designs picks between them in the header');
   ok(await page.evaluate(() => _studioActive().name === 'Coffee page' && /Make the heading bigger/.test(document.getElementById('st-log').textContent)), 'choosing one shows it and its own transcript');
 }
 
+section('With two designs, Download offers this one or every one');
+{
+  /* The header stays one line with the picker in it: everything inside the bar. */
+  const fit = await page.evaluate(() => { const bar = document.querySelector('.studio-bar').getBoundingClientRect();
+    return ['.st-pick', '#st-download', '#st-github', '.st-seg'].every(q => { const r = document.querySelector(q).getBoundingClientRect(); return r.top >= bar.top - 1 && r.bottom <= bar.bottom + 1 && r.right <= bar.right + 1; }); });
+  ok(fit, 'with the picker in it, the header still holds everything on one line', fit);
+  await page.click('#st-download');
+  const items = await page.evaluate(() => [...document.querySelectorAll('.ws-menu .ctxi')].map(b => b.textContent));
+  ok(items.join('|') === 'This design|Every design (2 files)', 'a menu of the two', items);
+  const got = await page.evaluate(async () => { const out = []; const real = window.amvDownload; window.amvDownload = (n) => out.push(n);
+    [...document.querySelectorAll('.ws-menu .ctxi')][1].click(); window.amvDownload = real; return out; });
+  ok(got.join() === 'coffee-page.html,about-page.html', 'every design is its own file, named for it', got);
+}
+
+section('The new-design box chooses the kind, or leaves it to the words');
+{
+  const r = await page.evaluate(async () => {
+    window._wsNew('studio'); for (let i = 0; i < 40 && !document.getElementById('dsn-kind'); i++) await new Promise(x => setTimeout(x, 50));
+    const k = document.getElementById('dsn-kind');
+    const opts = [...k.options].map(o => o.textContent);
+    k.value = 'slides'; k.dispatchEvent(new Event('change', { bubbles: true }));
+    window.aiComplete = async () => '```html\n<h1>deck</h1>\n```';
+    const before = (_STUDIO.artifacts || []).length;
+    await _studioCreate('A launch plan for our cafe');
+    const made = _STUDIO.artifacts[_STUDIO.artifacts.length - 1];
+    window._studioKindPick = '';
+    await _studioCreate('A pitch deck about bees');
+    const guessed = _STUDIO.artifacts[_STUDIO.artifacts.length - 1];
+    await _studioCreate('A landing page for a bakery');
+    const page = _STUDIO.artifacts[_STUDIO.artifacts.length - 1];
+    return { opts, chose: made.type, more: _STUDIO.artifacts.length - before, guessed: guessed.type, page: page.type };
+  });
+  ok(r.opts.join('|') === 'Kind: Auto|Web page|Slide deck|Poster or graphic|Component', 'Auto, then the four kinds', r.opts);
+  ok(r.chose === 'slides', 'a chosen kind is used, whatever the words say', r);
+  ok(r.guessed === 'slides' && r.page === 'page', 'on Auto the words decide, as before', r);
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('studio-reads-like-a-transcript') > 0) process.exitCode = 1;

@@ -615,6 +615,8 @@ function renderDesignView(){
   /* The engine picker is a decision about this message, so on the start screen
      it sits in the composer; the bar keeps it on the canvas. */
   try{ const sel=$('studio-model'), slot=$('dsn-opts'); if(sel && slot) slot.appendChild(sel); }catch(e){}
+  /* The kind of design, chosen or guessed (Dec 11; workspace.js adds the choice). */
+  try{ if(window._wsStudioKind) window._wsStudioKind(); }catch(e){}
   /* The two controls Studio never had. Both do exactly what their Dev and Lab
      twins do, against the section this surface actually sends. */
   on($('studio-model'),'change',function(){
@@ -742,7 +744,7 @@ const _QUALITY_CODE = ' ENGINEERING RULES: read the code you change before chang
 async function _studioCreate(brief){
   _STUDIO.prompt=brief;
   // detect the kind of deliverable
-  const type=/\b(slide|deck|presentation|pitch)\b/i.test(brief)?'slides':/\b(component|button|card|form|widget)\b/i.test(brief)?'component':/\b(poster|graphic|banner|flyer|social)\b/i.test(brief)?'graphic':'page';
+  const type=window._studioKindPick||(/\b(slide|deck|presentation|pitch)\b/i.test(brief)?'slides':/\b(component|button|card|form|widget)\b/i.test(brief)?'component':/\b(poster|graphic|banner|flyer|social)\b/i.test(brief)?'graphic':'page');
   const name=brief.slice(0,40)+(brief.length>40?'…':'');
   const mine=_studioNewArtifact(name, type, brief);
   _studioShowCanvas(brief);

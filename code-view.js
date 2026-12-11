@@ -460,19 +460,7 @@ function _devRestoreVersion(id){
    the conversation, and the agent's repair pass reads it. */
 try{ Object.assign(window, { _devProblemsReset, _devAfterTurn, _devRestoreVersion }); }catch(e){}
 
-function _devOpenExternal(){
-  let html='';
-  try{ html = _devProjectPreviewHTML() || _DEV.lastHTML || ''; }catch(e){ html = _DEV.lastHTML || ''; }
-  if(!html || !html.trim()){ toast('Build something first - then you can open the live preview in a browser tab.','info',4000); return; }
-  try{
-    const blob=new Blob([html],{type:'text/html'});
-    const url=URL.createObjectURL(blob);
-    const w=window.open(url,'_blank','noopener');
-    if(!w){ toast('Allow pop-ups to open the preview in a new tab.','error',4000); URL.revokeObjectURL(url); return; }
-    setTimeout(()=>{ try{ URL.revokeObjectURL(url); }catch(e){} }, 60000);
-  }catch(e){ toast('Couldn\u2019t open the preview in a new tab.','error',3000); }
-}
-window._devOpenExternal=_devOpenExternal;
+/* Open in a new tab went with Coding's other extra controls on Dec 11. */
 // Download the whole project. Single file → that file; multiple → a combined
 // bundle the user can split, plus each file offered. Keeps it dependency-free.
 function _devDownloadProject(){
