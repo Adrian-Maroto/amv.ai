@@ -5014,7 +5014,7 @@ function renderHist(){
   /* Handed-over work saves back after each change (12-handoff.js). */
   try{ _hoSchedulePush(); }catch(e){ try{ console.error('AMV: handed-over work could not be saved back', e); }catch(_){} }
   /* Script and Studio list their own sessions in their own left bar. */
-  if(window._wsSideDraw && document.body.classList.contains('ws-on')) _wsSideDraw();
+  if(window._wsSideDraw && document.body.classList.contains('ws-on')) window._wsSideDraw();
   const area=$('hist'); if(!area) return;
   const hdr=$('hist-header');
   const search=($('hist-search')?.value||'').toLowerCase().trim();

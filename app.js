@@ -13827,7 +13827,7 @@ function renderHist(){
   /* Handed-over work saves back after each change (12-handoff.js). */
   try{ _hoSchedulePush(); }catch(e){ try{ console.error('AMV: handed-over work could not be saved back', e); }catch(_){} }
   /* Script and Studio list their own sessions in their own left bar. */
-  if(window._wsSideDraw && document.body.classList.contains('ws-on')) _wsSideDraw();
+  if(window._wsSideDraw && document.body.classList.contains('ws-on')) window._wsSideDraw();
   const area=$('hist'); if(!area) return;
   const hdr=$('hist-header');
   const search=($('hist-search')?.value||'').toLowerCase().trim();
@@ -27034,7 +27034,7 @@ function _wsLibrary(p){
   if(S.tab !== p) setTab(p); else renderBuildView();
 }
 /* A new session of one place, from anywhere (the command palette). */
-function _wsStart(p){ _lazyLoad('workspace.js', () => !!window._wsNew).then(ok => { if(ok) _wsNew(p); else setTab(p); }); }
+function _wsStart(p){ _lazyLoad('workspace.js', () => !!window._wsNew).then(ok => { if(ok) window._wsNew(p); else setTab(p); }); }
 try{ window.setBuildMode = setBuildMode; window.BUILD_MODE_TAB = BUILD_MODE_TAB; window._wsLibrary = _wsLibrary; window._wsStart = _wsStart; }catch(e){}
 function renderBuildView(){
   try{
@@ -32908,7 +32908,7 @@ function setupApp(){
   // Logo does nothing (avoids confusing "signout" feeling)
   /* On Script and Studio the menu button opens their own left bar, and Back
      with nowhere left to go returns to AMV. */
-  on($('tsb'),'click',()=>{ if(document.body.classList.contains('ws-on') && window._wsSideToggle) return _wsSideToggle(); toggleSb(); });
+  on($('tsb'),'click',()=>{ if(document.body.classList.contains('ws-on') && window._wsSideToggle) return window._wsSideToggle(); toggleSb(); });
   on($('nav-back'),'click',()=>{ if(!navBack() && document.body.classList.contains('ws-on')) setTab('chat'); });
   try{ _navPaint(); }catch(e){}
   on($('theme-btn'),'click',function(){ _themeFlip(); });

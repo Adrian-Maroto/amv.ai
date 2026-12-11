@@ -481,7 +481,7 @@ function _wsLibrary(p){
   if(S.tab !== p) setTab(p); else renderBuildView();
 }
 /* A new session of one place, from anywhere (the command palette). */
-function _wsStart(p){ _lazyLoad('workspace.js', () => !!window._wsNew).then(ok => { if(ok) _wsNew(p); else setTab(p); }); }
+function _wsStart(p){ _lazyLoad('workspace.js', () => !!window._wsNew).then(ok => { if(ok) window._wsNew(p); else setTab(p); }); }
 try{ window.setBuildMode = setBuildMode; window.BUILD_MODE_TAB = BUILD_MODE_TAB; window._wsLibrary = _wsLibrary; window._wsStart = _wsStart; }catch(e){}
 function renderBuildView(){
   try{
