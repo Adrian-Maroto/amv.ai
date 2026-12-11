@@ -30,19 +30,28 @@ section('Build opens Script and Studio under it, and the screen stays');
   const app = await bootApp({ tab: 'chat', user: USER });
   const p = app.page; await p.setViewportSize({ width: 1280, height: 800 });
   await seed(p);
-  const before = await p.evaluate(() => ({ tab: S.tab, sub: getComputedStyle(document.getElementById('sb-build-sub')).display }));
-  ok(before.sub === 'none', 'Script and Studio are folded away until Build is pressed', before);
+  /* Dec 11 (owner): the two slide open under Build rather than appearing, so
+     "folded" is measured as hidden and taking no height, not display:none. */
+  const shown = () => p.evaluate(() => { const e = document.getElementById('sb-build-sub'); return getComputedStyle(e).visibility === 'visible' && e.getBoundingClientRect().height > 30 ? 'shown' : 'none'; });
+  const before = await p.evaluate(() => ({ tab: S.tab, h: Math.round(document.getElementById('sb-build-sub').getBoundingClientRect().height), vis: getComputedStyle(document.getElementById('sb-build-sub')).visibility, chev: getComputedStyle(document.querySelector('#sb .sb-chev')).transform }));
+  ok(before.h === 0 && before.vis === 'hidden', 'Coding and Studio are folded away until Build is pressed, taking no space and no keyboard stop', before);
   await p.click('#sb .snb[data-tab="build"]');
-  const after = await p.evaluate(() => ({ tab: S.tab, sub: getComputedStyle(document.getElementById('sb-build-sub')).display,
+  await p.waitForTimeout(400);
+  const after = await p.evaluate(() => ({ tab: S.tab, sub: (() => { const e = document.getElementById('sb-build-sub'); return getComputedStyle(e).visibility === 'visible' && e.getBoundingClientRect().height > 30 ? 'shown' : 'none'; })(),
+    chev: getComputedStyle(document.querySelector('#sb .sb-chev')).transform, label: document.querySelector('#sb .snb[data-tab="build"]').textContent.trim(),
+    small: (() => { const a = parseFloat(getComputedStyle(document.querySelector('#sb-build-sub .snb')).fontSize), b = parseFloat(getComputedStyle(document.querySelector('#sb .snb[data-tab="build"]')).fontSize); return a < b; })(),
     names: [...document.querySelectorAll('#sb-build-sub .snb')].map(b => b.textContent.trim()),
     exp: document.querySelector('#sb .snb[data-tab="build"]').getAttribute('aria-expanded'), saved: localStorage.getItem('amv_sb_build') }));
   ok(after.tab === before.tab, 'pressing Build does not change the screen', after.tab);
   /* Dec 11 (owner): Script is called Coding. */
   ok(after.sub !== 'none' && after.names.join() === 'Coding,Studio', 'it shows Coding and Studio under it', after.names);
   ok(after.exp === 'true' && after.saved === '1', 'it says it is open, and remembers it', after);
+  ok(after.chev !== before.chev && after.label === 'Build', 'its chevron turns, and its label reads Build once', after);
+  ok(after.small, 'and the two under it are smaller than Build', after.small);
   ok(!(await p.evaluate(() => !!document.querySelector('[data-bmode], .build-modes'))), 'the old Design it / Build an app / Work on code switch is gone');
   await p.click('#sb .snb[data-tab="build"]');
-  ok((await p.evaluate(() => getComputedStyle(document.getElementById('sb-build-sub')).display)) === 'none', 'pressing it again folds them away');
+  await p.waitForTimeout(400);
+  ok((await shown()) === 'none', 'pressing it again folds them away');
   await p.click('#sb .snb[data-tab="build"]');
 
   section('Script is a page of its own');

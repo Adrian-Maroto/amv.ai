@@ -18840,9 +18840,18 @@ body.light .t-id{color:#1f5fbf}
    open state is set before the first frame (index.html), so nothing moves.
    On Script and Studio AMV's sidebar steps aside for the page's own left bar,
    which workspace.js draws and styles. */
-.sb-sub{display:none}
-html.build-open .sb-sub{display:block}
-#sb .snb-sub{padding-left:calc(var(--sp-4) + 10px)}
+/* Dec 11 (owner): Build turns a small chevron and its two entries slide open
+   under it, smaller and indented on a guide line, rather than appearing at
+   full size. Closed, they take no space and no keyboard stop. */
+.sb-sub{display:grid;grid-template-rows:0fr;visibility:hidden;opacity:0;transition:grid-template-rows .22s var(--ease),opacity .18s var(--ease),visibility 0s .22s}
+html.build-open .sb-sub{grid-template-rows:1fr;visibility:visible;opacity:1;transition:grid-template-rows .22s var(--ease),opacity .18s var(--ease)}
+.sb-sub-in{min-height:0;overflow:hidden;margin-left:calc(var(--sp-4) + 6px);padding-left:var(--sp-2);border-left:1px solid var(--bd)}
+#sb .snb.snb-sub{min-height:32px;padding:4px 10px!important;font-size:var(--t-sm)!important;color:var(--mu);gap:10px!important}
+#sb .snb.snb-sub:hover,#sb .snb.snb-sub.on{color:var(--tx)}
+#sb .snb.snb-sub svg{width:14px!important;height:14px!important}
+#sb .snb .sb-chev{margin-left:auto;color:var(--dim);transition:transform .22s var(--ease)}
+html.build-open #sb .snb .sb-chev{transform:rotate(180deg)}
+@media (prefers-reduced-motion:reduce){.sb-sub,html.build-open .sb-sub,#sb .snb .sb-chev{transition:none}}
 #ws-side,.nav-crumb{display:none}
 body.ws-on #sb,body.ws-on #sb-backdrop,body.ws-on #sb-rail-toggle{display:none!important}
 body.ws-on #ws-side{display:flex}

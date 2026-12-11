@@ -765,6 +765,9 @@ function _translateUI(){
     // sidebar/nav fast path via dictionary (always instant, always from original)
     document.querySelectorAll('.snb[data-tab]').forEach(b=>{
       if(!b.dataset.i18nSrc){ b.dataset.i18nSrc=(b.textContent||'').trim(); }
+      /* A label in its own element (Build, which ends in a chevron) is
+         written there, so the word stays before the chevron. */
+      const lb=b.querySelector('.sb-lbl'); if(lb){ lb.textContent=T(b.dataset.i18nSrc); return; }
       [...b.childNodes].forEach(n=>{ if(n.nodeType===3) n.remove(); });
       b.appendChild(document.createTextNode(T(b.dataset.i18nSrc)));
     });
