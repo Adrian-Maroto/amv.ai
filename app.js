@@ -10171,7 +10171,7 @@ function _sysWorkspace(){
 }
 /* And the permission question (consent.js), so it is here before it is needed. */
 /* And Script and Studio's frame (workspace.js), so they open without a wait. */
-const _idleFetch = () => { _sysWorkspace(); _lazyLoad('consent.js', () => typeof window._consentAsk === 'function'); _lazyLoad('workspace.js', () => !!window._wsNew); };
+const _idleFetch = () => { _sysWorkspace(); _lazyLoad('consent.js', () => typeof window._consentAsk === 'function'); _lazyLoad('workspace.js', () => !!window._wsNew); _lazyLoad('select-menu.js', () => !!window._selMenuOpen); };
 if(window.requestIdleCallback) requestIdleCallback(_idleFetch, { timeout: 4000 }); else setTimeout(_idleFetch, 1500);
 async function _callAITurn(msgs, _opts) {
   _opts = _opts || {};
@@ -32992,6 +32992,21 @@ function setupApp(){
 /* === MISSING CRITICAL FUNCTIONS === */
 
 /* -- Navigation helpers -- */
+/* A <select> OPENS AMV'S LIST, NOT THE SYSTEM'S, on a computer (owner,
+   Dec 11). The list is select-menu.js, fetched the first time and when the
+   page is idle; the select itself is untouched. A phone keeps its picker. */
+(function _selMenuHook(){
+  const fine = () => !!(window.matchMedia && matchMedia('(pointer:fine)').matches);
+  const ok = (s) => s && !s.multiple && !(s.size > 1) && !s.disabled && fine();
+  document.addEventListener('mousedown', (e) => {
+    const s = e.target && e.target.closest ? e.target.closest('select') : null;
+    if(e.button !== 0 || !ok(s)) return;
+    e.preventDefault();
+    if(window._selMenuOpen) return window._selMenuOpen(s);
+    _lazyLoad('select-menu.js', () => !!window._selMenuOpen).then(y => { if(y) window._selMenuOpen(s); else try{ s.focus(); }catch(_e){} });
+  }, true);
+  document.addEventListener('keydown', (e) => { const s = e.target; if(s && s.tagName === 'SELECT' && ok(s) && window._selMenuKey) window._selMenuKey(s, e); }, true);
+})();
 function _sbBuild(){
   const open=!document.documentElement.classList.contains('build-open');
   document.documentElement.classList.toggle('build-open', open);

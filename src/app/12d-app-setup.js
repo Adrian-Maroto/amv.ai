@@ -84,6 +84,21 @@ function setupApp(){
 /* === MISSING CRITICAL FUNCTIONS === */
 
 /* -- Navigation helpers -- */
+/* A <select> OPENS AMV'S LIST, NOT THE SYSTEM'S, on a computer (owner,
+   Dec 11). The list is select-menu.js, fetched the first time and when the
+   page is idle; the select itself is untouched. A phone keeps its picker. */
+(function _selMenuHook(){
+  const fine = () => !!(window.matchMedia && matchMedia('(pointer:fine)').matches);
+  const ok = (s) => s && !s.multiple && !(s.size > 1) && !s.disabled && fine();
+  document.addEventListener('mousedown', (e) => {
+    const s = e.target && e.target.closest ? e.target.closest('select') : null;
+    if(e.button !== 0 || !ok(s)) return;
+    e.preventDefault();
+    if(window._selMenuOpen) return window._selMenuOpen(s);
+    _lazyLoad('select-menu.js', () => !!window._selMenuOpen).then(y => { if(y) window._selMenuOpen(s); else try{ s.focus(); }catch(_e){} });
+  }, true);
+  document.addEventListener('keydown', (e) => { const s = e.target; if(s && s.tagName === 'SELECT' && ok(s) && window._selMenuKey) window._selMenuKey(s, e); }, true);
+})();
 function _sbBuild(){
   const open=!document.documentElement.classList.contains('build-open');
   document.documentElement.classList.toggle('build-open', open);
