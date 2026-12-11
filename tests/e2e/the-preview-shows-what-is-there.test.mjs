@@ -70,6 +70,9 @@ section('A project that is already there previews without being run');
        conversation starts. Nothing here is a run: no result is ever handed in. */
     _DEV.log = [{ role: 'user', text: 'a page' }];
     renderBuildView();
+    /* Dec 10: on Script's page the preview is a panel opened from the session
+       header; it is opened the way a person opens it before it is measured. */
+    document.querySelector('.dev-tx-b[data-tx="preview"][aria-pressed="false"]')?.click();
   }, [PAGE, CSS]);
   await page.waitForTimeout(500);
 

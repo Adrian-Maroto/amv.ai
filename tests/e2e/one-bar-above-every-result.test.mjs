@@ -38,7 +38,7 @@ const SETUP = {
   studio: `()=>{ setTab('studio'); _studioNewArtifact('T','page','b');
       _studioSetHTML('<h1>hi</h1>','b'); _studioShowCanvas('b'); _studioRenderPreview('<h1>hi</h1>'); }`,
   dev: `()=>{ _DEV.log=[{role:'sys',text:'x'}]; _devSetFile('index.html','<h1>hi</h1>','html');
-      setTab('dev'); _devShowResult('<h1>hi</h1>','html',{html:'<h1>hi</h1>'}); }`,
+      setTab('dev'); document.querySelector('.dev-tx-b[data-tx="preview"][aria-pressed="false"]')?.click(); _devShowResult('<h1>hi</h1>','html',{html:'<h1>hi</h1>'}); }`,
   lab: `()=>{ _LAB.code='console.log(1)'; setTab('lab'); renderLabView(); }`,
 };
 

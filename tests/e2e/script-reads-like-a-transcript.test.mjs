@@ -77,9 +77,9 @@ section('The choices sit in the composer, beside the +');
     const rr = row.getBoundingClientRect(), pr = plus.getBoundingClientRect(), tr = ta.getBoundingClientRect();
     const sels = [...row.querySelectorAll('select')];
     return { ids: sels.map(s => s.id), inBox: !!row.closest('.dev-input'), below: rr.top >= tr.bottom - 1, besidePlus: rr.left >= pr.right - 1 && Math.abs((rr.top + rr.bottom) / 2 - (pr.top + pr.bottom) / 2) < 6,
-      shown: sels.every(s => getComputedStyle(s).display !== 'none' && s.getBoundingClientRect().width > 20),
+      shown: sels.every(s => getComputedStyle(s).display !== 'none' && __over(s.getBoundingClientRect().width, 20)),
       oneLine: new Set(sels.map(s => Math.round(s.getBoundingClientRect().top))).size === 1,
-      snug: sels.every(s => s.getBoundingClientRect().width < 260),
+      snug: sels.every(s => __under(s.getBoundingClientRect().width, 260)),
       settings: !!document.getElementById('dev-opts'), ph: ta.placeholder };
   });
   ok(r.ids.join() === 'dev-model,dev-effort,dev-apply-mode' && r.shown, 'engine, effort, and how changes are applied - all in view', r);
