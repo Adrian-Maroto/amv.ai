@@ -646,7 +646,7 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-send{margin-left:auto}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx #studio-rb{box-sizing:border-box;height:48px!important;min-height:48px!important}
 @media (min-width:761px){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx #studio-rb .rb-tabs{display:none!important}:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx #studio-rb{justify-content:flex-end}}
-@media (max-width:760px){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-seg{display:none!important}}
+@media (max-width:760px){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-seg{display:none!important}:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .studio-bar{height:auto!important;min-height:56px!important;flex-wrap:nowrap;padding:var(--sp-2) var(--sp-3)!important}:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .studio-bar .dev-bar-l{flex:0 1 auto!important;width:auto!important;min-width:0}:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-bar-r{margin-left:auto}:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-log{padding:var(--sp-4) var(--sp-4) var(--sp-3)}}
 /* Script as a transcript (Dec 10): one centred column; the result is a panel. */
 /* On a computer. A phone keeps its own Build / Preview switch (the phone layout differs on purpose). */
 @media (min-width:721px){
