@@ -83,6 +83,20 @@
       'addEventListener("error",function(e){s((e.message||"Error")+(e.lineno?" (line "+e.lineno+")":""))});' +
       'addEventListener("unhandledrejection",function(e){var r=e.reason;s("Unhandled promise rejection: "+((r&&r.message)||r))});' +
       'var ce=console.error;console.error=function(){try{s([].map.call(arguments,function(a){return (a&&a.message)||String(a)}).join(" "))}catch(_){}return ce.apply(console,arguments)}})();<\/script>';
+    /* POINTING AT A PART OF THE PAGE (Dec 11: Studio's comments on a design).
+       Off until the parent asks; then the element under the pointer is
+       outlined and a click names it to the parent - its tag, the start of its
+       text, and where it sits - as text, never markup, and pointing ends.
+       Escape ends it too. The parent accepts these from this frame alone. */
+    var pick = '<script>(function(){var on=false,cur=null,old="";function clr(){if(cur){cur.style.outline=old;cur=null}}' +
+      'function path(el){var p=[],e=el;while(e&&e.nodeType===1&&e!==document.body&&p.length<5){var t=e.tagName.toLowerCase(),i=1,s=e;while((s=s.previousElementSibling))if(s.tagName===e.tagName)i++;p.unshift(t+(i>1?":nth-of-type("+i+")":""));e=e.parentElement}return p.join(" > ")}' +
+      'function stop(c){on=false;clr();document.documentElement.style.cursor="";if(c)try{parent.postMessage({__amv:"preview-pick-cancel"},"*")}catch(_){}}' +
+      'addEventListener("message",function(e){var d=e.data;if(e.source!==parent||!d||d.__amv!=="pick")return;if(d.on){on=true;document.documentElement.style.cursor="crosshair"}else stop(false)});' +
+      'addEventListener("mouseover",function(e){if(!on)return;clr();cur=e.target;old=cur.style.outline;cur.style.outline="2px solid #5784da"},true);' +
+      'addEventListener("click",function(e){if(!on)return;e.preventDefault();e.stopPropagation();var t=e.target,tx=(t.innerText||t.textContent||"").replace(/\\s+/g," ").trim().slice(0,80);' +
+      'try{parent.postMessage({__amv:"preview-pick",tag:t.tagName.toLowerCase(),text:tx,path:path(t)},"*")}catch(_){}stop(false)},true);' +
+      'addEventListener("keydown",function(e){if(on&&e.key==="Escape")stop(true)},true)})();<\/script>';
+    relay += pick;
     var dt = /^\s*<!doctype[^>]*>/i.exec(html);
     html = dt ? html.slice(0, dt[0].length) + relay + html.slice(dt[0].length) : relay + html;
     try {

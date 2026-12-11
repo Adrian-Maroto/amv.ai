@@ -100,7 +100,7 @@ another AI company.
 
 ## Gaps - not backed yet
 
-- Studio has no inline comments on a design's elements, no direct text edits on the canvas and no generated sliders (spacing, corner radius, colour), which the leading design tool offers (research Dec 11). Each needs a message channel into the sandboxed preview frame.
+- Studio has no direct text edits on the canvas and no generated sliders (spacing, corner radius, colour), which the leading design tool offers (research Dec 11). Pointing at a part of a design to change it is built (Dec 11, `point-at-a-part-of-a-design`); the message channel into the preview it uses is what the other two would build on.
 
 | What | Today | What would back it |
 |---|---|---|

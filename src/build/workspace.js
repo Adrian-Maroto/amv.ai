@@ -413,6 +413,7 @@
   IC.download = [['path', { d: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' }], ['polyline', { points: '7 10 12 15 17 10' }], ['line', { x1: 12, y1: 15, x2: 12, y2: 3 }]];
   IC.github = [['path', { d: 'M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21' }]];
   IC.send = [['path', { d: 'M12 19V5M5 12l7-7 7 7' }]];
+  IC.aim = [['circle', { cx: 12, cy: 12, r: 8 }], ['circle', { cx: 12, cy: 12, r: 2 }], ['path', { d: 'M12 2v3M12 19v3M2 12h3M19 12h3' }]];
   const nameFor = (a) => ((a && a.name) || 'design').replace(/[^a-z0-9]+/gi, '-').toLowerCase().replace(/^-|-$/g, '') || 'design';
   let stTx = { open: true };
   /* The kind of design, on the new-design box (Dec 11): Auto guesses from the
@@ -500,10 +501,68 @@
       plus.appendChild(svg(IC.add, 16)); plus.addEventListener('click', () => { if (typeof _studioAddPrompt === 'function') _studioAddPrompt(); });
       const model = document.getElementById('studio-model-c');
       go.textContent = ''; go.className = 'dev-send st-send'; go.setAttribute('aria-label', tr('Apply change')); go.title = tr('Apply change'); go.appendChild(svg(IC.send, 15));
-      row.append(plus); if (model) row.append(model); row.append(go);
+      /* Point at a part of the design, then say what to change about it. */
+      const aim = el('button', 'dvi-plus st-aim'); aim.type = 'button'; aim.id = 'st-aim';
+      aim.setAttribute('aria-label', tr('Point at a part of the design')); aim.title = tr('Point at a part of the design'); aim.setAttribute('aria-pressed', 'false');
+      aim.appendChild(svg(IC.aim, 16));
+      aim.addEventListener('click', () => {
+        const f = document.getElementById('studio-frame'); if (!f || !f.contentWindow) return;
+        const on = aim.getAttribute('aria-pressed') !== 'true';
+        aim.setAttribute('aria-pressed', String(on));
+        if (on && !stTx.open) { const pv = document.querySelector('.st-seg [data-tx="preview"]'); if (pv) pv.click(); }
+        try { f.contentWindow.postMessage({ __amv: 'pick', on }, '*'); } catch (e) {}
+        if (on) toast(tr('Click the part of the design you mean. Escape stops.'), 'info', 3500);
+      });
+      const chip = el('div', 'st-chip'); chip.id = 'st-chip'; chip.hidden = true;
+      wrap.insertBefore(chip, ta);
+      /* Just before the request leaves, the part it is about goes in front. */
+      wrap.addEventListener('click', (e) => {
+        if (!e.target.closest || !e.target.closest('#studio-refine-go') || !stTx.target || !ta.value.trim()) return;
+        ta.value = aimText(stTx.target) + ta.value.trim();
+        stTx.target = null; drawChip();
+      }, true);
+      row.append(plus, aim); if (model) row.append(model); row.append(go);
       wrap.appendChild(row);
     }
+    drawChip();
   };
+  const KIND_OF = { h1: 'heading', h2: 'heading', h3: 'heading', h4: 'heading', h5: 'heading', h6: 'heading', p: 'paragraph', a: 'link', button: 'button', img: 'image', svg: 'image', li: 'list item', ul: 'list', ol: 'list', nav: 'menu', header: 'header', footer: 'footer', form: 'form', input: 'field', table: 'table' };
+  const aimLabel = (t) => { const kind = tr(KIND_OF[t.tag] || 'section'); return t.text ? fill('the {0}', kind) + ' \u201c' + t.text + '\u201d' : fill('the {0}', kind) + ' (' + t.path + ')'; };
+  const aimText = (t) => fill('On {0}: ', aimLabel(t));
+  function drawChip(){
+    const chip = document.getElementById('st-chip'); if (!chip) return;
+    chip.replaceChildren();
+    if (!stTx.target) { chip.hidden = true; return; }
+    chip.hidden = false;
+    chip.appendChild(el('span', 'st-chip-t', fill('Changing {0}', aimLabel(stTx.target))));
+    const x = el('button', 'st-chip-x', '\u00d7'); x.type = 'button'; x.setAttribute('aria-label', tr('Forget that part'));
+    x.addEventListener('click', () => { stTx.target = null; drawChip(); });
+    chip.appendChild(x);
+  }
+  /* What the preview says it was pointed at - from Studio's own frame only,
+     and only as text (Dec 11). */
+  if (!window.__wsPickListen) {
+    window.__wsPickListen = true;
+    /* Escape stops pointing from AMV's side too: focus is usually still on
+       the Point button, not in the design. */
+    document.addEventListener('keydown', (e) => {
+      const aim = document.getElementById('st-aim');
+      if (e.key !== 'Escape' || !aim || aim.getAttribute('aria-pressed') !== 'true') return;
+      e.preventDefault(); e.stopPropagation();
+      aim.setAttribute('aria-pressed', 'false');
+      const f = document.getElementById('studio-frame'); try { if (f && f.contentWindow) f.contentWindow.postMessage({ __amv: 'pick', on: false }, '*'); } catch (_) {}
+    }, true);
+    window.addEventListener('message', (e) => {
+      const f = document.getElementById('studio-frame'), d = e && e.data;
+      if (!f || e.source !== f.contentWindow || !d || (d.__amv !== 'preview-pick' && d.__amv !== 'preview-pick-cancel')) return;
+      const aim = document.getElementById('st-aim'); if (aim) aim.setAttribute('aria-pressed', 'false');
+      if (d.__amv === 'preview-pick-cancel') return;
+      const str = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
+      stTx.target = { tag: str(d.tag, 12).toLowerCase().replace(/[^a-z0-9]/g, ''), text: str(d.text, 80), path: str(d.path, 160) };
+      drawChip();
+      const ta = document.getElementById('studio-refine'); if (ta) ta.focus();
+    });
+  }
   function drawLog(log){
     const a = typeof _studioActive === 'function' ? _studioActive() : null;
     log.replaceChildren();
@@ -646,6 +705,13 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-act{display:inline-grid;place-items:center;width:34px;height:34px;border:0;border-radius:var(--r-sm);background:none;color:var(--mu);cursor:pointer}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-act:hover{background:var(--s2);color:var(--tx)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-plus{display:grid;place-items:center;width:34px;height:34px;border-radius:50%!important}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-aim{display:grid;place-items:center;width:34px;height:34px;border-radius:50%!important}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-aim[aria-pressed="true"]{background:var(--accent-soft)!important;color:var(--accent)!important}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-chip{display:flex;align-items:center;gap:var(--sp-2);align-self:flex-start;max-width:100%;margin-bottom:var(--sp-2);padding:2px 4px 2px 10px;border:1px solid var(--bd);border-radius:var(--r-pill);background:var(--s2);font-size:var(--t-sm);color:var(--tx)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-chip[hidden]{display:none}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-chip-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-chip-x{flex:none;width:24px;height:24px;border:0;border-radius:50%;background:none;color:var(--mu);font-size:16px;line-height:1;cursor:pointer}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-chip-x:hover{background:var(--s3);color:var(--tx)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-send{display:grid!important;place-items:center;width:34px;height:34px;padding:0!important;border-radius:50%!important;margin-left:auto!important}
 @media (pointer:coarse){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-b,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-act,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-plus,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-send{min-height:44px;min-width:44px}}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .studio-bar{flex-wrap:nowrap!important}
