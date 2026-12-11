@@ -35,8 +35,20 @@ for (const [tab, label] of BAR) {
   ok(r.onScreen && r.takes && r.h >= 44 && r.w >= 44, label + ': on screen, big enough, takes the tap', r);
   await page.click('#bottom-nav [data-bntab="' + tab + '"]');
   await page.waitForTimeout(300);
+  /* Dec 10: Build is Script and Studio, so on a phone it opens a small menu of
+     the two, on screen above the bar; choosing one goes there, and Build stays
+     the marked place. */
+  let dest = tab;
+  if (tab === 'build') {
+    const m = await page.evaluate(() => { const m = document.getElementById('bn-build'); if (!m) return null; const r = m.getBoundingClientRect();
+      return { items: [...m.querySelectorAll('[role="menuitem"]')].map(b => b.textContent.trim()), onScreen: r.top >= 0 && r.left >= 0 && r.right <= innerWidth && r.bottom <= innerHeight, focus: m.contains(document.activeElement) }; });
+    ok(m && m.items.join() === 'Script,Studio' && m.onScreen && m.focus, '... Build opens Script and Studio, on screen, focus in the menu', m);
+    await page.click('#bn-build [role="menuitem"] >> text=Script');
+    await page.waitForTimeout(400);
+    dest = 'script';
+  }
   const now = await page.evaluate((tab) => ({ tab: S.tab, marked: document.querySelector('#bottom-nav [data-bntab="' + tab + '"]').getAttribute('aria-current') }), tab);
-  ok(now.tab === tab && now.marked === 'page', '... goes to ' + label + ' and marks it', now);
+  ok(now.tab === dest && now.marked === 'page', '... goes to ' + (dest === tab ? label : 'Script') + ' and marks ' + label, now);
 }
 const shown = await page.evaluate(() => { const r = document.getElementById('bottom-nav').getBoundingClientRect(); return { bottom: Math.round(innerHeight - r.bottom), h: Math.round(r.height) }; });
 ok(shown.bottom <= 1 && shown.h >= 56, 'the bar sits on the bottom edge', shown);

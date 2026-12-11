@@ -51,25 +51,35 @@ const { page } = two;
 
 section('A new computer draws them as Recents, not as chats');
 {
+  /* Dec 10: AMV's own sidebar lists chats only; code and design work is
+     listed in Script's and Studio's own Recents. So the check reads those
+     lists, and that none of the three came out as a chat. */
   const r = await page.evaluate(async (sessions) => {
     _SESSIONS.length = 0;
     /* Exactly what AMVSync.pull does with data.sessions. */
     const merged = _mergeById([], sessions);
     merged.forEach(x => { if (x && !x.kind) { const k = _sessKindOf(x); if (k) x.kind = k; } _SESSIONS.push(x); });
     try { renderHist(); } catch (e) {}
-    await new Promise(r => setTimeout(r, 250));
-    const rows = [...document.querySelectorAll('#hist .hi')];
-    return {
-      kinds: _SESSIONS.map(s => s.kind).sort(),
-      asSessions: rows.filter(e => !!e.dataset.sid).length,
-      titles: _SESSIONS.map(s => s.title),
+    const recents = async (tab) => {
+      setTab(tab);
+      for (let i = 0; i < 60 && !document.querySelector('#ws-side .ws-rec'); i++) await new Promise(x => setTimeout(x, 100));
+      return [...document.querySelectorAll('#ws-side .ws-rec-i')].map(b => b.textContent.trim());
     };
+    const script = await recents('script'), studio = await recents('studio');
+    setTab('chat'); try { renderHist(); } catch (e) {}
+    const titles = _SESSIONS.map(s => s.title);
+    const asChats = [...document.querySelectorAll('#hist .hi')].filter(e => titles.includes(e.textContent.trim())).length;
+    return { kinds: _SESSIONS.map(s => s.kind).sort(), script, studio, asChats, titles,
+             want: { script: _SESSIONS.filter(s => s.kind !== 'studio').map(s => s.title).sort(), studio: _SESSIONS.filter(s => s.kind === 'studio').map(s => s.title) } };
   }, payload);
   ok(r.kinds.join(',') === 'dev,lab,studio',
      'every kind survived the trip', r.kinds);
-  ok(r.asSessions === 3,
-     'and Recents lists three SESSIONS - the bug was that these drew as chats',
-     r.asSessions);
+  ok(r.script.slice().sort().join('|') === r.want.script.join('|') && r.want.script.length === 2,
+     'Script\u2019s Recents lists the two code sessions', r);
+  ok(r.studio.join('|') === r.want.studio.join('|') && r.want.studio.length === 1,
+     'Studio\u2019s Recents lists the design session', r);
+  ok(r.asChats === 0,
+     'and none of them is drawn as a chat - the bug was that these drew as chats', r.asChats);
   ok(r.titles.indexOf('gig poster') >= 0,
      'keeping the names they were given', r.titles);
 }

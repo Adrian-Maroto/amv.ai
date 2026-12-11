@@ -24,7 +24,9 @@ section('Every screen somebody works on has an address, and starting up on it op
      same start a reload runs - signed in, as a real reload is. */
   /* Design starts on Build's home after a restart (its open work is in
      Recents), which is still Build - so either is right for it. */
-  for (const [tab, slug, also] of [['build', 'build'], ['handoff', 'handoff'], ['usage', 'usage'], ['crew', 'crew'], ['studio', 'design', 'build']]) {
+  /* Dec 10: Build became Script and Studio, each with its own address. The
+     Build launcher keeps #/build and opens Script on the way back in. */
+  for (const [tab, slug, also] of [['script', 'script'], ['studio', 'studio'], ['build', 'build', 'script'], ['handoff', 'handoff'], ['usage', 'usage'], ['crew', 'crew']]) {
     const r = await page.evaluate(async ([t]) => {
       setTab(t); await new Promise(x => setTimeout(x, 250));
       const hash = location.hash;
@@ -36,6 +38,17 @@ section('Every screen somebody works on has an address, and starting up on it op
     ok(r.hash === '#/' + slug, tab + ' writes #/' + slug + ' in the address', r.hash);
     ok(r.ok && r.tab !== 'chat', 'and starting the app on that address opens ' + tab + ' again, not a new chat', r);
   }
+}
+
+section('An address saved before Script and Studio still opens the right screen');
+{
+  /* A bookmark or a shared link from before Dec 10: #/design was Studio. */
+  const r = await page.evaluate(async () => {
+    history.replaceState(null, '', location.pathname + location.search + '#/design');
+    S.tab = 'chat'; goApp(); await new Promise(x => setTimeout(x, 400));
+    return S.tab;
+  });
+  ok(r === 'studio', '#/design opens Studio', r);
 }
 
 section('The security log is asked for while the sign-in is still being restored');

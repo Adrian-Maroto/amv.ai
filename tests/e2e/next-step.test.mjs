@@ -73,7 +73,9 @@ const ran = await page.evaluate((code) => {
    sidebar entries, so the tab is `build` and WHICH of the three is the mode.
    The property is unchanged - the offer has to land on the code surface with
    the code in it - so it is checked on the thing that now carries it. */
-ok(ran.tab === 'build', 'the Dev offer opens Build', ran.tab);
+/* Dec 10: Build became Script (code) and Studio (design), each a tab of its
+   own, so the code surface the offer promised is the `script` tab. */
+ok(ran.tab === 'script', 'the Dev offer opens Script, the code surface', ran.tab);
 ok(ran.mode === 'code', 'in the code section, which is what the offer promised', ran.mode);
 /* It used to do ONLY that, and the offer says Dev "keeps the files, runs them,
    and lets you keep building on them" - so somebody who accepted it arrived at

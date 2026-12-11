@@ -33,7 +33,8 @@ const r = await page.evaluate(async () => {
 });
 ok(r.n === 75, 'all 75 are still saved on the device', r.n);
 ok(r.oldest, 'including the oldest');
-ok(/^(lab|build)$/.test(r.tab) && /project 0/.test(r.code), 'and the oldest reopens with its own code', r);
+/* Dec 10: a saved Lab session opens in Script, the code surface. */
+ok(r.tab === 'script' && /project 0/.test(r.code), 'and the oldest reopens in Script with its own code', r);
 
 section('Opening another build while one runs: offered "Stop and open", never a dead end (AMV21-19, partly)');
 {

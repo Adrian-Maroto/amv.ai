@@ -66,6 +66,18 @@ for(const s of Object.values(src)){
   for(const m of s.matchAll(/localStorage\.removeItem\(\s*'([^']+)'/g)) add(erased, m[1]);
 }
 
+/* And the page's own boot scripts in index.html, which run before the bundle:
+   a setting that must take effect before the first paint (a sidebar left
+   collapsed, Build left open) is read there and nowhere else. Only READS are
+   taken from it - a write there would still need a reader in the code - and
+   the generated BUILD blocks are left out. */
+{
+  const shell = readFileSync(join(ROOT, 'index.html'), 'utf8')
+    .replace(/<!-- BUILD:CSS:START -->[\s\S]*?<!-- BUILD:CSS:END -->/, '')
+    .replace(/<!-- BUILD:JS:START -->[\s\S]*?<!-- BUILD:JS:END -->/, '');
+  for(const m of shell.matchAll(/localStorage\.getItem\(\s*'([^']+)'/g)) add(rawR, m[1]);
+}
+
 /* Keys the state proxy persists on its own behalf: assigning S.model writes
    amv_model without any saveStr appearing at the assignment. */
 const persistBlock = all.slice(all.indexOf('const _PERSIST'), all.indexOf('};', all.indexOf('const _PERSIST')));
