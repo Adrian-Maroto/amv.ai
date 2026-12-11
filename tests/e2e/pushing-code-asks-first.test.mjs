@@ -52,7 +52,9 @@ section('There is a way to push at all, on the surface that built the code');
 {
   const b = await page.evaluate(() => {
     const el = document.getElementById('dev-github');
-    return { present: !!el, title: el ? el.title : '', inBar: !!(el && el.closest('.rb')) };
+    /* Dec 11: on a computer it sits in the session header with Download,
+       Preview and Code - the four things a session offers. */
+    return { present: !!el, title: el ? el.title : '', inBar: !!(el && (el.closest('.rb') || (el.closest('.dev-bar-r') && el.previousElementSibling && el.previousElementSibling.id === 'dev-download-proj'))) };
   });
   ok(b.present, 'Dev has a GitHub control', b.present);
   ok(/push/i.test(b.title), 'that says what it does', b.title);

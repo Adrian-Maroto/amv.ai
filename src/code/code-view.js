@@ -156,15 +156,7 @@ function renderCodeView(){
      reason. */
   try{ _devPaintPreview(); }catch(e){}
   try{ if(_devProjectFiles().length){ _devRenderTree(); _devShowActive(); } }catch(e){}
-  on($('dev-open-ext'),'click',()=>_devOpenExternal());
-  /* REFRESH starts the app again from its files: a fresh page, a fresh
-     Problems list, the size that was chosen kept. A run's printed output is
-     not a page, so it is said rather than silently left as it was. */
-  on($('dev-refresh'),'click',()=>{
-    if(document.querySelector('#dev-prev-body .dev-prev-out')){ toast(T('This result is printed output, not a page. Run it again to refresh it.'), 'info', 4000); return; }
-    if(!_devPaintPreview()){ toast(T('There is no page to refresh yet.'), 'info', 3000); return; }
-    try{ document.querySelector('#dev-vp .studio-vp-b.on')?.click(); }catch(e){}
-  });
+  /* Open in a new tab and Refresh were removed with the rest on Dec 11. */
   _wireSplit('dev-split', 'dev-shell');
   /* Back to the page that lists the builds. The work is already saved and stays
      listed, so this is a navigation rather than a discard - which is the
