@@ -532,38 +532,10 @@ section('Checking a result at phone width works, on both surfaces (AMV-D007 step
      'and tablet sits between the two', `${studio.phone} / ${studio.tablet} / ${studio.full}`);
   ok(studio.desktop === studio.full, 'and desktop gives it the pane back', studio.desktop);
 
-  const dev = await page.evaluate(async () => {
-    const settle = window.__settleWidth;
-    _DEV.log = [{ role: 'sys', text: 'x' }];
-    _devSetFile('index.html', '<h1>hi</h1>', 'html');
-    setTab('dev');
-    await new Promise(s => setTimeout(s, 400));
-    /* The preview is a panel opened from the session header (Dec 10). */
-    document.querySelector('.dev-tx-b[data-tx="preview"][aria-pressed="false"]')?.click();
-    _devShowResult('<h1>hi</h1>', 'html', { html: '<h1>hi</h1>' });
-    await new Promise(s => setTimeout(s, 300));
-    const w = () => { const e = document.querySelector('#dev-prev-body .dev-prev-frame'); return e ? Math.round(e.getBoundingClientRect().width) : null; };
-    const out = { switcher: !!document.getElementById('dev-vp'), full: await settle(w) };
-    document.querySelector('#dev-vp [data-vp="phone"]').click();
-    out.phone = await settle(w);
-    /* Dev replaces its iframe on every build. A handler that captured the
-       element at wiring time would drive a frame that no longer exists. */
-    _devShowResult('<h1>again</h1>', 'html', { html: '<h1>again</h1>' });
-    await new Promise(s => setTimeout(s, 300));
-    document.querySelector('#dev-vp [data-vp="phone"]').click();
-    out.phoneAfterRebuild = await settle(w);
-    return out;
-  });
-  ok(dev.switcher, 'Dev has the same switcher Studio does');
-  ok(dev.phone < dev.full * 0.7, 'and it narrows its preview too', `${dev.full} -> ${dev.phone}`);
-  /* Both halves, and the second is the one that matters. "same as before"
-     is true when the switcher does nothing at all - a captured element is null
-     at wiring time, every click returns early, and both measurements are the
-     full width and therefore equal. That version passed this check until the
-     narrowness was asserted alongside it. */
-  ok(dev.phoneAfterRebuild < dev.full * 0.7 && dev.phoneAfterRebuild === dev.phone,
-     'still driving the right frame after a rebuild replaces it',
-     `${dev.phoneAfterRebuild} (phone was ${dev.phone}, full ${dev.full})`);
+  /* Coding's phone/tablet/desktop switch was removed on Dec 11 (owner: a
+     session shows Preview, Code, Download and GitHub only), so only Studio's
+     is checked here. */
+  ok(await page.evaluate(() => { setTab('dev'); return !document.getElementById('dev-vp'); }), 'Coding no longer offers the size switch (Dec 11)');
 }
 
 section('Every control on a Build surface actually does something');

@@ -51,21 +51,13 @@ await page.waitForTimeout(300);
 const after = await page.evaluate(() => ({ n: _DEV.log.length, toast: [...document.querySelectorAll('.toast')].map(t => t.textContent).join(' | ') }));
 ok(after.n === before && /already at this version/.test(after.toast), 'no new turn, and it says so', after);
 
-section('Refresh starts the page again and keeps the size');
-/* Dec 10: on Script's page the preview is a panel opened from the session
-   header, so it is opened the way a person opens it. */
+/* Refresh and the phone/tablet size switch were removed from Coding's result
+   panel on Dec 11 (owner: a session offers Preview, Code, Download and
+   GitHub only), so their section went with them. */
+section('The project still previews after going back');
 await page.evaluate(() => document.querySelector('.dev-tx-b[data-tx="preview"][aria-pressed="false"]')?.click());
-await page.click('#dev-tab-prev').catch(() => {});
-await page.click('#dev-vp [data-vp="phone"]');
-await page.waitForTimeout(200);
-const r = await page.evaluate(() => { window.__oldFrame = document.querySelector('#dev-prev-body .dev-prev-frame'); return !!window.__oldFrame; });
-ok(r, 'a page is running');
-await page.click('#dev-refresh');
-await page.waitForTimeout(500);
-const rr = await page.evaluate(() => { const f = document.querySelector('#dev-prev-body .dev-prev-frame');
-  return { fresh: !!f && f !== window.__oldFrame, w: f ? Math.round(f.getBoundingClientRect().width) : 0 }; });
-ok(rr.fresh, 'a fresh page, not the old one', rr);
-ok(rr.w === 390, 'still at phone size', rr);
+await page.waitForTimeout(400);
+ok(await page.evaluate(() => !!document.querySelector('#dev-prev-body .dev-prev-frame')), 'a page is running in the preview');
 
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 report();

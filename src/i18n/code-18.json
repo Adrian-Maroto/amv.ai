@@ -20290,5 +20290,43 @@
   "it": "Nuovo progetto di codice",
   "ko": "새 코드 프로젝트",
   "ta": "புதிய குறியீட்டுத் திட்டம்"
+ },
+ "After this change the running app reported a problem: {0}. Ask AMV to fix it.": {
+  "es": "Tras este cambio, la app en ejecución informó un problema: {0}. Pide a AMV que lo arregle.",
+  "zh": "此次更改后，运行中的应用报告了一个问题：{0}。让 AMV 修复它。",
+  "hi": "इस बदलाव के बाद चल रहे ऐप ने एक समस्या बताई: {0}। AMV से इसे ठीक करने को कहें।",
+  "ar": "بعد هذا التغيير أبلغ التطبيق قيد التشغيل عن مشكلة: {0}. اطلب من AMV إصلاحها.",
+  "pt": "Depois desta mudança, o app em execução relatou um problema: {0}. Peça ao AMV para corrigir.",
+  "fr": "Après ce changement, l’app en cours a signalé un problème : {0}. Demandez à AMV de le corriger.",
+  "de": "Nach dieser Änderung hat die laufende App ein Problem gemeldet: {0}. Bitte AMV, es zu beheben.",
+  "ja": "この変更の後、実行中のアプリが問題を報告しました：{0}。AMV に修正を頼んでください。",
+  "ru": "После этого изменения работающее приложение сообщило о проблеме: {0}. Попросите AMV её исправить.",
+  "id": "Setelah perubahan ini, aplikasi yang berjalan melaporkan masalah: {0}. Minta AMV memperbaikinya.",
+  "bn": "এই পরিবর্তনের পর চলমান অ্যাপটি একটি সমস্যা জানিয়েছে: {0}। AMV-কে এটি ঠিক করতে বলুন।",
+  "ur": "اس تبدیلی کے بعد چلتی ایپ نے ایک مسئلہ بتایا: {0}۔ AMV سے اسے ٹھیک کرنے کو کہیں۔",
+  "tr": "Bu değişiklikten sonra çalışan uygulama bir sorun bildirdi: {0}. AMV’den düzeltmesini isteyin.",
+  "vi": "Sau thay đổi này, ứng dụng đang chạy báo một lỗi: {0}. Hãy nhờ AMV sửa.",
+  "it": "Dopo questa modifica l’app in esecuzione ha segnalato un problema: {0}. Chiedi ad AMV di correggerlo.",
+  "ko": "이 변경 후 실행 중인 앱이 문제를 보고했습니다: {0}. AMV에게 고쳐 달라고 하세요.",
+  "ta": "இந்த மாற்றத்திற்குப் பிறகு இயங்கும் செயலி ஒரு சிக்கலைத் தெரிவித்தது: {0}. அதைச் சரிசெய்ய AMV-யிடம் கேளுங்கள்."
+ },
+ "After this change the running app reported {0} problems, the first: {1}. Ask AMV to fix them.": {
+  "es": "Tras este cambio, la app en ejecución informó {0} problemas; el primero: {1}. Pide a AMV que los arregle.",
+  "zh": "此次更改后，运行中的应用报告了 {0} 个问题，第一个：{1}。让 AMV 修复它们。",
+  "hi": "इस बदलाव के बाद चल रहे ऐप ने {0} समस्याएँ बताईं, पहली: {1}। AMV से इन्हें ठीक करने को कहें।",
+  "ar": "بعد هذا التغيير أبلغ التطبيق قيد التشغيل عن {0} مشكلات، أولها: {1}. اطلب من AMV إصلاحها.",
+  "pt": "Depois desta mudança, o app em execução relatou {0} problemas, o primeiro: {1}. Peça ao AMV para corrigi-los.",
+  "fr": "Après ce changement, l’app en cours a signalé {0} problèmes, le premier : {1}. Demandez à AMV de les corriger.",
+  "de": "Nach dieser Änderung hat die laufende App {0} Probleme gemeldet, das erste: {1}. Bitte AMV, sie zu beheben.",
+  "ja": "この変更の後、実行中のアプリが {0} 件の問題を報告しました。最初のもの：{1}。AMV に修正を頼んでください。",
+  "ru": "После этого изменения работающее приложение сообщило о проблемах ({0}), первая: {1}. Попросите AMV их исправить.",
+  "id": "Setelah perubahan ini, aplikasi yang berjalan melaporkan {0} masalah, yang pertama: {1}. Minta AMV memperbaikinya.",
+  "bn": "এই পরিবর্তনের পর চলমান অ্যাপটি {0}টি সমস্যা জানিয়েছে, প্রথমটি: {1}। AMV-কে এগুলো ঠিক করতে বলুন।",
+  "ur": "اس تبدیلی کے بعد چلتی ایپ نے {0} مسائل بتائے، پہلا: {1}۔ AMV سے انہیں ٹھیک کرنے کو کہیں۔",
+  "tr": "Bu değişiklikten sonra çalışan uygulama {0} sorun bildirdi, ilki: {1}. AMV’den düzeltmesini isteyin.",
+  "vi": "Sau thay đổi này, ứng dụng đang chạy báo {0} lỗi, lỗi đầu tiên: {1}. Hãy nhờ AMV sửa.",
+  "it": "Dopo questa modifica l’app in esecuzione ha segnalato {0} problemi, il primo: {1}. Chiedi ad AMV di correggerli.",
+  "ko": "이 변경 후 실행 중인 앱이 문제 {0}개를 보고했습니다. 첫 번째: {1}. AMV에게 고쳐 달라고 하세요.",
+  "ta": "இந்த மாற்றத்திற்குப் பிறகு இயங்கும் செயலி {0} சிக்கல்களைத் தெரிவித்தது, முதலாவது: {1}. அவற்றைச் சரிசெய்ய AMV-யிடம் கேளுங்கள்."
  }
 }

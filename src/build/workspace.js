@@ -492,7 +492,6 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-seg{display:flex;gap:2px;padding:2px;margin-right:var(--sp-2);border:1px solid var(--bd);border-radius:var(--r-md);background:var(--s1)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-b{min-height:30px;padding:0 var(--sp-3);border:0;border-radius:var(--r-sm);background:none;color:var(--mu);font:inherit;font-size:var(--t-sm);cursor:pointer}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-b:hover{color:var(--tx);background:var(--s2)}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-b.dev-tx-warn{color:var(--gold-txt,var(--gold))}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-b[aria-pressed="true"]{color:var(--tx);background:var(--s3)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-b:focus-visible,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-x:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-log{gap:var(--sp-3)!important}
@@ -511,6 +510,15 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-row select:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-ai-txt ul,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-ai-txt ol{margin:var(--sp-2) 0;padding-left:1.4em}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-x{display:grid;place-items:center}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx #dev-new{display:none!important}
+/* One bar height across the page (owner, Dec 11: the bars sat too tall): AMV's
+   top bar, the session header and the result panel's bar are all 48px, so
+   their lines meet. */
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #anav{height:48px!important;min-height:48px!important}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-bar{box-sizing:border-box;height:48px!important;min-height:48px!important;padding-top:0!important;padding-bottom:0!important;align-items:center}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx #dev-rb{box-sizing:border-box;height:48px!important;min-height:48px!important}
+@media (min-width:721px){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx #dev-rb .rb-tabs{display:none!important}:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx #dev-rb{justify-content:flex-end}}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-act{display:inline-grid;place-items:center;width:34px;height:34px;margin-left:2px;border-radius:var(--r-sm)}
 @media (pointer:coarse){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-b,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-row select{min-height:44px}}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .bld-sv .dsn-wrap{flex:1;min-height:100%;justify-content:flex-start!important;padding-bottom:var(--sp-5)!important}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .bld-sv .dsn-wrap > .build-head{margin:auto 0!important}

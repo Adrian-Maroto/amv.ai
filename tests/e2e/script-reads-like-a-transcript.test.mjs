@@ -34,7 +34,13 @@ section('One centred column, the result closed until asked for');
   });
   ok(!r.preview && !r.split, 'the preview pane and its divider are not on screen', r);
   ok(r.logW <= 820 && r.centred, 'the transcript is a column of at most 820px, centred', r);
-  ok(JSON.stringify(r.seg) === JSON.stringify([['Preview', 'false'], ['Code', 'false'], ['Problems', 'false']]), 'the header offers Preview, Code and Problems, none pressed', r.seg);
+  /* Dec 11 (owner): a session offers Preview, Code, Download and GitHub, and
+     nothing else, all four in its header. */
+  ok(JSON.stringify(r.seg) === JSON.stringify([['Preview', 'false'], ['Code', 'false']]), 'the header offers Preview and Code, neither pressed', r.seg);
+  const acts = await page.evaluate(() => ({ head: [...document.querySelectorAll('.dev-bar-r > button, .dev-bar-r > .dev-tx-seg')].filter(b => getComputedStyle(b).display !== 'none' && b.getBoundingClientRect().width > 0).map(b => b.classList.contains('dev-tx-seg') ? 'seg' : b.id),
+    gone: ['dev-tab-prob', 'dev-tab-next', 'dev-vp', 'dev-refresh', 'dev-deploy', 'dev-open-ext'].filter(id => document.getElementById(id)) }));
+  ok(acts.head.join() === 'seg,dev-download-proj,dev-github', 'then Download and GitHub, and nothing else in the header', acts.head);
+  ok(acts.gone.length === 0, 'Problems, Next steps, size, refresh, deploy and open-in-a-tab are gone', acts.gone);
 }
 
 section('Each step is a quiet line; what was asked is marked');
@@ -51,13 +57,15 @@ section('The panel opens from the header and closes again');
 {
   await page.click('.dev-tx-b[data-tx="code"]');
   await page.waitForTimeout(300);
-  const a = await page.evaluate(() => ({ preview: getComputedStyle(document.querySelector('.dev-preview')).display !== 'none', tab: document.querySelector('#dev-rb .rb-tab.on')?.id, pressed: document.querySelector('.dev-tx-b[data-tx="code"]').getAttribute('aria-pressed') }));
+  const a = await page.evaluate(() => ({ preview: getComputedStyle(document.querySelector('.dev-preview')).display !== 'none', tab: document.querySelector('#dev-rb .rb-tab.on')?.id, pressed: document.querySelector('.dev-tx-b[data-tx="code"]').getAttribute('aria-pressed'),
+    dupTabs: getComputedStyle(document.querySelector('#dev-rb .rb-tabs')).display }));
   ok(a.preview && a.tab === 'dev-tab-code' && a.pressed === 'true', 'Code opens the panel on its Code tab, and is marked', a);
-  await page.click('#dev-tab-prob');
+  ok(a.dupTabs === 'none', 'the panel does not repeat Preview and Code beside the header', a.dupTabs);
+  await page.click('.dev-tx-b[data-tx="preview"]');
   await page.waitForTimeout(200);
-  const b = await page.evaluate(() => [...document.querySelectorAll('.dev-tx-b')].map(x => x.getAttribute('aria-pressed')).join());
-  ok(b === 'false,false,true', 'choosing Problems inside the panel moves the header mark with it', b);
-  await page.click('.dev-tx-b[data-tx="problems"]');
+  const b = await page.evaluate(() => ({ marks: [...document.querySelectorAll('.dev-tx-b')].map(x => x.getAttribute('aria-pressed')).join(), tab: document.querySelector('#dev-rb .rb-tab.on')?.id }));
+  ok(b.marks === 'true,false' && b.tab === 'dev-tab-prev', 'Preview switches the open panel to the preview, and moves the mark', b);
+  await page.click('.dev-tx-b[data-tx="preview"]');
   await page.waitForTimeout(200);
   const c = await page.evaluate(() => getComputedStyle(document.querySelector('.dev-preview')).display === 'none');
   ok(c, 'pressing the open one again closes the panel', c);
@@ -68,6 +76,12 @@ section('The panel opens from the header and closes again');
   await page.waitForTimeout(200);
   const d = await page.evaluate(() => ({ shut: getComputedStyle(document.querySelector('.dev-preview')).display === 'none', pressed: [...document.querySelectorAll('.dev-tx-b')].some(b => b.getAttribute('aria-pressed') === 'true') }));
   ok(x.label === 'Close the panel' && d.shut && !d.pressed, 'and the panel has its own Close, which leaves nothing marked', { x, d });
+}
+
+section('The bars are one height');
+{
+  const h = await page.evaluate(() => { document.querySelector('.dev-tx-b[data-tx="preview"]').click(); const g = (q) => Math.round(document.querySelector(q).getBoundingClientRect().height); const r = { nav: g('#anav'), bar: g('.dev-bar'), rb: g('#dev-rb') }; document.querySelector('.dev-tx-x').click(); return r; });
+  ok(h.nav === 48 && h.bar === 48 && h.rb === 48, 'AMV\u2019s bar, the session header and the panel\u2019s bar are each 48px, so their lines meet', h);
 }
 
 section('The choices sit in the composer, beside the +');

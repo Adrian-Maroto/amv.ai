@@ -17,20 +17,15 @@
     "studio-back was RENAMED, not dropped: Studio, Dev and Lab each had a different way back to Build - \"Studio home\", \"All builds\", \"All builds\" - and Studio's was a plain .btn sitting first in a stack of eight identical pills, so it did not read as navigation at all. All three now use the one control, bld-home, in the surface toolbar. The capability is not gone; the second id for it is."
   ],
   "captured_from": "main 8cd7c00, before any D007 work",
-  "expected_rendered_count": 274,
-  "expected_operable_id_count": 44,
+  "expected_rendered_count": 269,
+  "expected_operable_id_count": 42,
   "rendered": [
     "#dev-add",
-    "#dev-deploy",
     "#dev-download-proj",
     "#dev-hero-add",
     "#dev-model",
     "#dev-msg",
-    "#dev-new",
-    "#dev-open-ext",
     "#dev-send",
-    "#dev-tab-code",
-    "#dev-tab-prev",
     "#dna-add-color",
     "#dna-done",
     "#dna-extract",
@@ -297,7 +292,6 @@
   ],
   "operable_ids": [
     "dev-add",
-    "dev-deploy",
     "dev-download-proj",
     "dev-files",
     "dev-folderinput",
@@ -305,7 +299,6 @@
     "dev-lang",
     "dev-msg",
     "dev-new",
-    "dev-open-ext",
     "dev-save",
     "dev-send",
     "dev-tab-code",
@@ -347,6 +340,16 @@
       "#dev-tolab": "Debug in Lab - \"Remove both the work on code and build a website\"; Script is one agent that builds and works on code you bring",
       "the four Script starters (Landing page, To-do app, Snake game, Dashboard)": "the new-session screen is the reference the owner sent: a greeting, the question and the composer, nothing else",
       "the four Studio starters (Landing page, App screen, Poster / graphic, Component)": "the same, for Studio"
+    }
+  },
+  "_removed_dec11": {
+    "when": "Dec 11, owner: a Coding session shows Preview, Code, Download and GitHub only",
+    "controls": {
+      "#dev-deploy": "Deploy - not one of the four a session offers",
+      "#dev-open-ext": "Open in a new tab - not one of the four",
+      "#dev-new": "the session header's New - New is the first item in Coding's own left bar",
+      "#dev-tab-prev, #dev-tab-code": "MOVED, not dropped: on a computer Preview and Code are the session header's own buttons (.dev-tx-b[data-tx]); the panel no longer repeats them (script-reads-like-a-transcript checks both)",
+      "Problems, Next steps, the size switch, Refresh": "never in this inventory (they came after it was captured); gone with the rest on Dec 11"
     }
   }
 }

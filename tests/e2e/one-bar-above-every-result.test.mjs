@@ -136,7 +136,10 @@ section('And the tabs are still big enough to hit');
 
   await page.setViewportSize({ width: 1440, height: 900 });
   const d = await measure('dev', false);
-  ok(d.tabs.every(t => t.h >= 24),
+  /* Dec 11: on a computer Coding's panel does not repeat Preview and Code -
+     the session header carries them - so those are the tabs measured there. */
+  d.tabs = await page.evaluate(() => [...document.querySelectorAll('.dev-tx-b')].map(b => ({ label: b.textContent.trim(), h: Math.round(b.getBoundingClientRect().height) })));
+  ok(d.tabs.length === 2 && d.tabs.every(t => t.h >= 24),
      'and clears 24px on desktop, which is what WCAG 2.5.8 AA asks',
      JSON.stringify(d.tabs));
 }
