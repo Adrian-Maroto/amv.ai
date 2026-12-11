@@ -402,6 +402,134 @@
      delete calls, calls this while Script or Studio is open. */
   window._wsSideDraw = function(){ try { side(place()); } catch (e) {} };
 
+  /* ── STUDIO READS LIKE A TRANSCRIPT (owner, Dec 11: "make Studio match") ──
+     The canvas the page draws (_studioShowCanvas) is rearranged here, the
+     way code-view.js rearranges Coding's: every request on the design is a
+     line marked with a chevron, each version AMV made is a quiet line with
+     Restore, the box to ask for a change sits at the bottom with the engine
+     and a + for another design, and the header holds Preview, Code,
+     Download and GitHub - nothing else. The design shows from the start
+     (Preview open), because a design is something you look at. */
+  IC.download = [['path', { d: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' }], ['polyline', { points: '7 10 12 15 17 10' }], ['line', { x1: 12, y1: 15, x2: 12, y2: 3 }]];
+  IC.github = [['path', { d: 'M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21' }]];
+  IC.send = [['path', { d: 'M12 19V5M5 12l7-7 7 7' }]];
+  const nameFor = (a) => ((a && a.name) || 'design').replace(/[^a-z0-9]+/gi, '-').toLowerCase().replace(/^-|-$/g, '') || 'design';
+  let stTx = { open: true };
+  window._wsStudioTx = function(){
+    const cv = document.querySelector('#vc .studio-canvas'); if (!cv || !document.body.classList.contains('ws-on')) return;
+    cv.classList.add('st-tx');
+    cv.classList.toggle('st-open', stTx.open);
+    const side = cv.querySelector('.studio-side'), bar = cv.querySelector('.studio-bar');
+    /* Header: the way back, which design, then the four things. */
+    let right = bar.querySelector('.st-bar-r'); if (right) right.remove();
+    right = el('div', 'dev-bar-r st-bar-r');
+    const seg = el('div', 'dev-tx-seg st-seg');
+    const btns = {};
+    const paint = () => Object.keys(btns).forEach(k => btns[k].setAttribute('aria-pressed', String(stTx.open && stTx.tab === k)));
+    const show = (k) => {
+      if (stTx.open && stTx.tab === k) { stTx.open = false; }
+      else { stTx.open = true; stTx.tab = k; try { document.getElementById(k === 'code' ? 'studio-code' : 'studio-frame-t').click(); } catch (e) {} }
+      cv.classList.toggle('st-open', stTx.open); paint();
+    };
+    if (!stTx.tab) stTx.tab = 'preview';
+    for (const [k, label] of [['preview', 'Preview'], ['code', 'Code']]) {
+      const b = el('button', 'dev-tx-b', tr(label)); b.type = 'button'; b.setAttribute('data-tx', k); b.setAttribute('aria-controls', 'studio-rb');
+      b.addEventListener('click', () => show(k)); btns[k] = b; seg.appendChild(b);
+    }
+    const act = (id, ic, label, go) => { const b = el('button', 'dev-openext dev-tx-act'); b.type = 'button'; b.id = id; b.title = tr(label); b.setAttribute('aria-label', tr(label)); b.appendChild(svg(IC[ic], 15)); b.addEventListener('click', go); return b; };
+    /* The design on screen, as one file - one press, one download. */
+    const dl = act('st-download', 'download', 'Download', () => {
+      const a = typeof _studioActive === 'function' ? _studioActive() : null;
+      if (!a || !a.html) { toast(tr('There is no design to download yet.'), 'info', 3000); return; }
+      _studioDownload({ name: nameFor(a), html: a.html });
+    });
+    const gh = act('st-github', 'github', 'Push these designs to GitHub', () => {
+      const arts = (_STUDIO.artifacts || []).filter(a => a && a.html);
+      if (!arts.length) { toast(tr('There is no design to push yet.'), 'info', 3000); return; }
+      const seen = {}, files = arts.map(a => { let n = nameFor(a); n = seen[n] ? n + '-' + (++seen[n]) : (seen[n] = 1, n); return { path: n + '.html', content: a.html }; });
+      if (typeof window._devPushToGitHubInner !== 'function') { toast(tr('GitHub is not available right now.'), 'error', 4000); return; }
+      window._devPushToGitHubInner(files.map(f => f.path), files, (m) => {
+        if (m._snag) toast(m._snag, 'error', 7000);
+        else toast(tr('Pushed to GitHub on a new branch. Nothing was merged.'), 'success', 6000);
+      });
+    });
+    right.append(seg, dl, gh); bar.appendChild(right);
+    /* Which design, when a project holds more than one. */
+    const left = bar.querySelector('.dev-bar-l');
+    left.querySelector('.st-pick')?.remove();
+    const arts = _STUDIO.artifacts || [];
+    if (arts.length > 1) {
+      const pick = el('select', 'st-pick'); pick.setAttribute('aria-label', tr('Design'));
+      arts.forEach(a => { const o = el('option', '', a.name || tr('Design')); o.value = a.id; if (a.id === _STUDIO.activeId) o.selected = true; pick.appendChild(o); });
+      pick.addEventListener('change', () => { const x = document.querySelector('#studio-arts [data-art="' + CSS.escape(pick.value) + '"]'); if (x) x.click(); });
+      left.appendChild(pick);
+    }
+    paint();
+    /* The transcript. */
+    let log = side.querySelector('#st-log');
+    if (!log) { log = el('div', 'st-log'); log.id = 'st-log'; log.setAttribute('aria-live', 'polite'); bar.after(log); }
+    drawLog(log);
+    /* The box at the bottom: + (another design), what to change, the engine, send. */
+    const wrap = side.querySelector('.studio-refine-wrap');
+    const ta = document.getElementById('studio-refine'), go = document.getElementById('studio-refine-go');
+    if (wrap && !wrap.classList.contains('st-box')) {
+      wrap.classList.add('st-box');
+      ta.rows = 2; ta.placeholder = tr('Describe a change to this design');
+      ta.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); go.click(); } });
+      const row = el('div', 'st-box-row');
+      const plus = el('button', 'dvi-plus st-plus'); plus.type = 'button'; plus.setAttribute('aria-label', tr('Add a design')); plus.title = tr('Add a design');
+      plus.appendChild(svg(IC.add, 16)); plus.addEventListener('click', () => { if (typeof _studioAddPrompt === 'function') _studioAddPrompt(); });
+      const model = document.getElementById('studio-model-c');
+      go.textContent = ''; go.className = 'dev-send st-send'; go.setAttribute('aria-label', tr('Apply change')); go.title = tr('Apply change'); go.appendChild(svg(IC.send, 15));
+      row.append(plus); if (model) row.append(model); row.append(go);
+      wrap.appendChild(row);
+    }
+  };
+  function drawLog(log){
+    const a = typeof _studioActive === 'function' ? _studioActive() : null;
+    log.replaceChildren();
+    if (!a) return;
+    const hist = Array.isArray(a.history) ? a.history : [];
+    const ask = (t) => log.appendChild(el('div', 'st-u', t));
+    const line = (t, i) => {
+      const r = el('div', 'st-sys');
+      r.appendChild(el('span', '', t));
+      if (i != null && i < hist.length - 1) {
+        const b = el('button', 'st-restore', tr('Restore')); b.type = 'button';
+        b.setAttribute('aria-label', fill('Restore version {0}', i + 1));
+        b.addEventListener('click', () => {
+          const h = hist[i]; if (!h) return;
+          _studioSetHTML(h.html, fill('Restored version {0}', i + 1), a);
+          if (_studioIsShown(a)) _studioRenderPreview(h.html);
+          _studioRenderArtifacts();
+        });
+        r.appendChild(b);
+      }
+      log.appendChild(r);
+    };
+    if (!hist.length) {
+      if (a.brief) ask(a.brief);
+      const st = document.getElementById('studio-status');
+      line((st && st.textContent) || tr('Designing…'));
+      return;
+    }
+    hist.forEach((h, i) => {
+      if (h.brief) ask(h.brief);
+      line(i === hist.length - 1 ? fill('Version {0} - showing now', i + 1) : fill('Version {0}', i + 1), i);
+    });
+    const st = document.getElementById('studio-status');
+    if (st && st.textContent) line(st.textContent);
+    log.scrollTop = log.scrollHeight;
+  }
+  /* Whatever changes the designs or what is being done redraws the transcript. */
+  for (const fn of ['_studioRenderArtifacts', '_studioStatus']) {
+    const orig = window[fn];
+    if (typeof orig === 'function' && !orig._wsWrapped) {
+      const w = function(){ const r = orig.apply(this, arguments); try { if (document.querySelector('#vc .studio-canvas.st-tx')) window._wsStudioTx(); } catch (e) {} return r; };
+      w._wsWrapped = true; window[fn] = w;
+    }
+  }
+
   function css(){
     if (document.getElementById('ws-css')) return;
     const st = document.createElement('style'); st.id = 'ws-css';
@@ -480,6 +608,45 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-blank .dev-chat-pane > .build-head{margin:auto 0!important}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-blank .dev-chat-pane > .dev-input{order:9!important}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-blank .dev-chat-pane > #dev-hero{order:10!important;margin-top:var(--sp-3)!important}
+/* Studio as a transcript (Dec 11): the same frame as Coding, the design open beside it. */
+@media (min-width:761px){
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx{grid-template-columns:minmax(0,1fr) 0!important;height:calc(100vh - 48px)!important}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx.st-open{grid-template-columns:minmax(360px,420px) minmax(0,1fr)!important}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx:not(.st-open) > .studio-stage{display:none!important}
+}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .studio-side{padding:0!important;gap:0!important;overflow:hidden!important;background:var(--bg)!important;border-radius:0!important;box-shadow:none!important;border-top:0!important;border-left:0!important;border-bottom:0!important}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .studio-bar{box-sizing:border-box;height:48px!important;min-height:48px!important;padding:0 var(--sp-3)!important;margin:0!important;display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);border-bottom:1px solid var(--bd)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .studio-bar .dev-badge,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .studio-arts-h,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx #studio-arts,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx #studio-add,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .studio-actions,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx #studio-vp{display:none!important}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-bar-r{display:flex;align-items:center;gap:2px}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-seg{display:flex;gap:2px;padding:2px;margin-right:var(--sp-1);border:1px solid var(--bd);border-radius:var(--r-md);background:var(--s1)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-b{min-height:30px;padding:0 var(--sp-3);border:0;border-radius:var(--r-sm);background:none;color:var(--mu);font:inherit;font-size:var(--t-sm);cursor:pointer}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-b:hover{color:var(--tx);background:var(--s2)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-b[aria-pressed="true"]{color:var(--tx);background:var(--s3)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-b:focus-visible,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-act:focus-visible,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-restore:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-act{display:inline-grid;place-items:center;width:34px;height:34px;border:0;border-radius:var(--r-sm);background:none;color:var(--mu);cursor:pointer}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-act:hover{background:var(--s2);color:var(--tx)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-plus{display:grid;place-items:center;width:34px;height:34px;border-radius:50%!important}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-send{display:grid!important;place-items:center;width:34px;height:34px;padding:0!important;border-radius:50%!important;margin-left:auto!important}
+@media (pointer:coarse){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-b,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-act,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-plus,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-send{min-height:44px;min-width:44px}}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-pick{max-width:200px;min-height:30px;padding:0 var(--sp-2);border:1px solid var(--bd);border-radius:var(--r-sm);background:var(--s1);color:var(--tx);font:inherit;font-size:var(--t-sm)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-log{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-5) var(--sp-5) var(--sp-3)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx:not(.st-open) .st-log,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx:not(.st-open) .st-box{width:100%;max-width:820px;margin-left:auto;margin-right:auto;box-sizing:border-box}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-u{position:relative;padding:var(--sp-3) var(--sp-4) var(--sp-3) calc(var(--sp-4) + 16px);border:1px solid var(--bd);border-radius:var(--r-md);background:var(--s1);color:var(--tx);white-space:pre-wrap;line-height:1.5}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-u::before{content:"›";position:absolute;left:var(--sp-4);top:var(--sp-3);color:var(--accent);font-family:var(--mn);font-weight:600}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-sys{position:relative;display:flex;align-items:center;gap:var(--sp-2);padding-left:18px;font-family:var(--mn);font-size:var(--t-sm);color:var(--mu)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-sys::before{content:"";position:absolute;left:4px;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--dim)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-restore{margin-left:auto;min-height:26px;padding:0 var(--sp-2);border:1px solid var(--bd);border-radius:var(--r-sm);background:none;color:var(--mu);font:inherit;font-family:var(--fn);font-size:var(--t-xs);cursor:pointer}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-restore:hover{color:var(--tx);background:var(--s2)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-box{flex:none;display:flex!important;flex-direction:column;gap:0!important;margin:0 var(--sp-4) var(--sp-4)!important;padding:var(--sp-3) var(--sp-3) var(--sp-2)!important;border:1px solid var(--bd);border-radius:var(--r-lg);background:var(--s1)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx:not(.st-open) .st-box{margin-bottom:var(--sp-4)!important}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-box textarea{width:100%;box-sizing:border-box;min-height:44px;max-height:180px;padding:var(--sp-1) var(--sp-1)!important;border:0!important;background:none!important;color:var(--tx);font:inherit;font-size:var(--t-md);resize:none;box-shadow:none!important;outline:none}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-box-row{display:flex;align-items:center;gap:var(--sp-2);margin-top:var(--sp-2)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-box-row select{min-height:30px;max-width:220px;padding:0 var(--sp-2)!important;border:0!important;border-radius:var(--r-sm);background:none!important;color:var(--mu)!important;font:inherit;font-size:var(--t-sm)!important;box-shadow:none!important;appearance:none;-webkit-appearance:none;cursor:pointer}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-box-row select:hover{background:var(--s2);color:var(--tx)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-send{margin-left:auto}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx #studio-rb{box-sizing:border-box;height:48px!important;min-height:48px!important}
+@media (min-width:761px){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx #studio-rb .rb-tabs{display:none!important}:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx #studio-rb{justify-content:flex-end}}
+@media (max-width:760px){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-seg{display:none!important}}
 /* Script as a transcript (Dec 10): one centred column; the result is a panel. */
 /* On a computer. A phone keeps its own Build / Preview switch (the phone layout differs on purpose). */
 @media (min-width:721px){

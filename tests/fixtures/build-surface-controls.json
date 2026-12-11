@@ -17,7 +17,7 @@
     "studio-back was RENAMED, not dropped: Studio, Dev and Lab each had a different way back to Build - \"Studio home\", \"All builds\", \"All builds\" - and Studio's was a plain .btn sitting first in a stack of eight identical pills, so it did not read as navigation at all. All three now use the one control, bld-home, in the surface toolbar. The capability is not gone; the second id for it is."
   ],
   "captured_from": "main 8cd7c00, before any D007 work",
-  "expected_rendered_count": 269,
+  "expected_rendered_count": 261,
   "expected_operable_id_count": 42,
   "rendered": [
     "#dev-add",
@@ -49,11 +49,6 @@
     "#lab-paste",
     "#lab-run",
     "#lab-upload-top",
-    "#studio-add",
-    "#studio-code",
-    "#studio-download",
-    "#studio-export",
-    "#studio-history",
     "#studio-refine",
     "#studio-refine-go",
     ".dna-nav-b \"Content & AI\"",
@@ -86,9 +81,6 @@
     ".dna-pill \"Lock fonts\"",
     ".dna-pill.on \"Allow experiments\"",
     ".dna-pill.on \"Lock colors\"",
-    ".studio-vp-b \"📱\"",
-    ".studio-vp-b \"📲\"",
-    ".studio-vp-b.on \"🖥️\"",
     "[an=bugs] \"Find bugs\"",
     "[an=refactor] \"Refactor\"",
     "[an=security] \"Security scan\"",
@@ -349,7 +341,13 @@
       "#dev-open-ext": "Open in a new tab - not one of the four",
       "#dev-new": "the session header's New - New is the first item in Coding's own left bar",
       "#dev-tab-prev, #dev-tab-code": "MOVED, not dropped: on a computer Preview and Code are the session header's own buttons (.dev-tx-b[data-tx]); the panel no longer repeats them (script-reads-like-a-transcript checks both)",
-      "Problems, Next steps, the size switch, Refresh": "never in this inventory (they came after it was captured); gone with the rest on Dec 11"
+      "Problems, Next steps, the size switch, Refresh": "never in this inventory (they came after it was captured); gone with the rest on Dec 11",
+      "#studio-add": "MOVED: Add a design is the + in Studio's change box",
+      "#studio-code": "MOVED: Code is the session header's own button on a computer (.st-seg [data-tx=code])",
+      "#studio-history": "MOVED: every version is a line in Studio's transcript, each with Restore",
+      ".studio-vp-b (phone, tablet, desktop)": "the size switch is not one of the four a session offers",
+      "#studio-download": "MOVED: Download in the session header saves the design on screen (#st-download)",
+      "#studio-export": "Export project - not one of the four a session offers; each design downloads from the header"
     }
   }
 }

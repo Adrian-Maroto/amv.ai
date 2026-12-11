@@ -875,6 +875,8 @@ function _studioShowCanvas(brief){
   // viewport toggles
   _wireVpSwitch('studio-vp', ()=>$('studio-frame'));
   _studioRenderArtifacts();
+  /* On Studio's page the canvas reads as a transcript (workspace.js). */
+  try{ if(window._wsStudioTx) window._wsStudioTx(); }catch(e){ console.error('AMV: the Studio session could not be laid out', e); }
 }
 function _studioDownload(a){
   amvDownload((a.name||'design').replace(/[^a-z0-9]+/gi,'-').toLowerCase()+'.html', a.html, 'text/html');

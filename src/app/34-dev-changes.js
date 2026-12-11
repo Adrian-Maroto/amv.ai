@@ -781,7 +781,9 @@ async function _devPushToGitHub(){
   }
 }
 
-async function _devPushToGitHubInner(paths){
+/* `given` and `say` let Studio push its designs through the same reviewed
+   flow (Dec 11): the files to send, and where the outcome is said. */
+async function _devPushToGitHubInner(paths, given, say){
   const conn = await _ghConnection();
   if(!conn.ok){ toast(_ghNotReadyMessage(conn.why), 'info', 7000); return; }
 
@@ -796,7 +798,7 @@ async function _devPushToGitHubInner(paths){
   const repo = await _devPickRepo(repos);
   if(!repo) return;
 
-  const files = paths.map(p => ({ path:p, content:_DEV.project[p].content }));
+  const files = given || paths.map(p => ({ path:p, content:_DEV.project[p].content }));
   const total = files.reduce((n, f) => n + f.content.split('\n').length, 0);
   const branch = _ghBranchName();
 
@@ -823,14 +825,15 @@ async function _devPushToGitHubInner(paths){
       on($('ghp-no'), 'click', closeOvr);
       on($('ghp-go'), 'click', async () => {
         closeOvr();
-        await _devDoPush(repo, branch, files);
+        await _devDoPush(repo, branch, files, say);
       });
     });
 }
 try{ window._devPushToGitHub=_devPushToGitHub; }catch(e){}
 
 /* The push itself, after somebody has seen exactly what it will send. */
-async function _devDoPush(repo, branch, files){
+async function _devDoPush(repo, branch, files, say){
+  const tell = say || ((m) => { _DEV.log.push(m); _devRenderLog(); });
   const stat = document.getElementById('dev-prev-s');
   if(stat) stat.textContent = 'pushing\u2026';
   try{
@@ -840,11 +843,10 @@ async function _devDoPush(repo, branch, files){
       files,
     });
     if(stat) stat.textContent = 'pushed';
-    _DEV.log.push({ role:'ai',
+    tell({ role:'ai',
       text:'Pushed ' + r.files + ' files to **' + r.repo + '** on branch `' + r.branch + '` ('
         + r.commit + '). Nothing was merged - open a pull request when you want it to land.',
       gh:{ repo:r.repo, branch:r.branch, base:repo.branch, url:r.url } });
-    _devRenderLog();
   }catch(e){
     if(stat) stat.textContent = '';
     /* Named, because "that failed" sends somebody to look in the wrong place.
@@ -852,11 +854,10 @@ async function _devDoPush(repo, branch, files){
     const m = /branch_exists/.test(e.message || '')
       ? 'That branch already exists on GitHub. Try again in a moment - AMV names the branch by the minute.'
       : (e.message || 'The push did not go through. Nothing was changed.');
-    _DEV.log.push({ role:'ai', text:'', _snag:m });
-    _devRenderLog();
+    tell({ role:'ai', text:'', _snag:m });
   }
 }
-try{ window._devDoPush=_devDoPush; }catch(e){}
+try{ window._devDoPush=_devDoPush; window._devPushToGitHubInner=_devPushToGitHubInner; }catch(e){}
 
 /* Opening the pull request, offered on the card the push leaves behind rather
    than done automatically: pushing a branch and opening a PR are two

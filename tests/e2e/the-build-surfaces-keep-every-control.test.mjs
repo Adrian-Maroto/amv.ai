@@ -511,26 +511,15 @@ section('Checking a result at phone width works, on both surfaces (AMV-D007 step
     });
   });
 
+  /* Studio's phone/tablet/desktop switch went with Coding's on Dec 11 (owner:
+     a session shows Preview, Code, Download and GitHub only). */
   await page.setViewportSize({ width: 1600, height: 900 });
-  const studio = await page.evaluate(async () => {
-    const settle = window.__settleWidth;
-    setTab('studio');
-    _studioNewArtifact('T', 'page', 'b'); _studioSetHTML('<h1>hi</h1>', 'b');
-    _studioShowCanvas('b');
-    await new Promise(s => setTimeout(s, 500));
-    const w = () => Math.round(document.getElementById('studio-frame').getBoundingClientRect().width);
-    const out = { full: await settle(w) };
-    for (const vp of ['phone', 'tablet', 'desktop']) {
-      document.querySelector('#studio-vp [data-vp="' + vp + '"]').click();
-      out[vp] = await settle(w);
-    }
-    return out;
+  const vpShown = await page.evaluate(async () => {
+    setTab('studio'); _studioNewArtifact('T', 'page', 'b'); _studioSetHTML('<h1>hi</h1>', 'b'); _studioShowCanvas('b');
+    await new Promise(s => setTimeout(s, 400));
+    const v = document.getElementById('studio-vp'); return !!v && getComputedStyle(v).display !== 'none' && v.getBoundingClientRect().width > 0;
   });
-  ok(studio.phone < studio.full * 0.6,
-     'Studio really narrows the canvas to phone width', `${studio.full} -> ${studio.phone}`);
-  ok(studio.tablet > studio.phone && studio.tablet < studio.full,
-     'and tablet sits between the two', `${studio.phone} / ${studio.tablet} / ${studio.full}`);
-  ok(studio.desktop === studio.full, 'and desktop gives it the pane back', studio.desktop);
+  ok(!vpShown, 'Studio no longer offers the size switch (Dec 11)', vpShown);
 
   /* Coding's phone/tablet/desktop switch was removed on Dec 11 (owner: a
      session shows Preview, Code, Download and GitHub only), so only Studio's
@@ -555,7 +544,7 @@ section('Every control on a Build surface actually does something');
      Inputs are fed first. "Does nothing when its box is empty" is not a defect;
      "does nothing when you have given it what it needs" is, and that is the
      path a person is actually on. */
-  const SKIP = ['bld-home', 'dev-new', 'lab-new', 'studio-export', 'studio-download',
+  const SKIP = ['bld-home', 'dev-new', 'lab-new', 'studio-export', 'studio-download', 'st-download',
                 'dev-download-proj', 'dev-deploy', 'lab-deploy', 'dev-open-ext', 'dev-tolab'];
   const FEEDS = { 'studio-refine-go': 'studio-refine', 'dev-send': 'dev-msg',
                   'lab-ask-go': 'lab-ask', 'lab-run': 'lab-code', 'lab-debug': 'lab-code' };
@@ -644,7 +633,8 @@ section('Handing somebody a file works the same way everywhere (AMV-D007)');
     _studioSetHTML('<h1>design</h1>', 'b');
     _studioShowCanvas('b');
     await new Promise(s => setTimeout(s, 400));
-    document.getElementById('studio-download').click();
+    /* Dec 11: Studio's Download is the session header's (st-download). */
+    document.getElementById('st-download').click();
   });
   await page.waitForTimeout(700);
 
