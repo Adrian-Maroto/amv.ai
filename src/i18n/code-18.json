@@ -20176,5 +20176,43 @@
   "it": "Cosa programmiamo?",
   "ko": "무엇을 코딩할까요?",
   "ta": "எதைக் குறியீடாக எழுதலாம்?"
+ },
+ "Close the panel": {
+  "es": "Cerrar el panel",
+  "zh": "关闭面板",
+  "hi": "पैनल बंद करें",
+  "ar": "إغلاق اللوحة",
+  "pt": "Fechar o painel",
+  "fr": "Fermer le panneau",
+  "de": "Bereich schließen",
+  "ja": "パネルを閉じる",
+  "ru": "Закрыть панель",
+  "id": "Tutup panel",
+  "bn": "প্যানেল বন্ধ করুন",
+  "ur": "پینل بند کریں",
+  "tr": "Paneli kapat",
+  "vi": "Đóng bảng",
+  "it": "Chiudi il pannello",
+  "ko": "패널 닫기",
+  "ta": "பலகத்தை மூடு"
+ },
+ "Describe a task or ask about the code": {
+  "es": "Describe una tarea o pregunta sobre el código",
+  "zh": "描述一项任务，或询问代码相关问题",
+  "hi": "कोई काम बताएं या कोड के बारे में पूछें",
+  "ar": "صف مهمة أو اسأل عن الكود",
+  "pt": "Descreva uma tarefa ou pergunte sobre o código",
+  "fr": "Décrivez une tâche ou posez une question sur le code",
+  "de": "Beschreibe eine Aufgabe oder frag zum Code",
+  "ja": "タスクを説明するか、コードについて質問してください",
+  "ru": "Опишите задачу или спросите о коде",
+  "id": "Jelaskan tugas atau tanyakan tentang kodenya",
+  "bn": "একটি কাজ লিখুন বা কোড নিয়ে জিজ্ঞেস করুন",
+  "ur": "کوئی کام بتائیں یا کوڈ کے بارے میں پوچھیں",
+  "tr": "Bir görev tanımlayın veya kod hakkında sorun",
+  "vi": "Mô tả một việc cần làm hoặc hỏi về mã",
+  "it": "Descrivi un compito o chiedi del codice",
+  "ko": "작업을 설명하거나 코드에 대해 물어보세요",
+  "ta": "ஒரு பணியை விவரிக்கவும் அல்லது குறியீடு பற்றிக் கேளுங்கள்"
  }
 }

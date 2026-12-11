@@ -334,6 +334,76 @@ function renderCodeView(){
   _devRenderTree();
   if(_devProjectFiles().length){ const sv=$('dev-save'); if(sv&&AMVWorkspace.dirHandle) sv.style.display=''; _devShowActive(); }
   else if(_DEV.curCode) _devShowResult(_DEV.curCode,_DEV.curLang,_DEV.curRun);
+  if(document.body.classList.contains('ws-on')) _devTranscript();
+}
+
+/* SCRIPT READS LIKE A TRANSCRIPT (owner, Dec 10; the reference was a coding
+   agent's web screen). On Script's page the session is one centred column:
+   what was asked, each step the agent took as a quiet line, what it said, and
+   the composer at the bottom. The result - preview, code, problems - is a
+   panel opened from the session's header, not half the screen from the start.
+   The engine, effort and how changes are applied sit as a quiet row under the
+   composer instead of behind a Settings button. Built with DOM calls; the
+   panel's last state is kept for the tab. */
+function _devTranscript(){
+  const sh = $('dev-shell'); if(!sh) return;
+  sh.classList.add('dev-tx');
+  const tabs = { preview: 'dev-tab-prev', code: 'dev-tab-code', problems: 'dev-tab-prob' };
+  const bar = sh.querySelector('.dev-bar-r'), seg = document.createElement('div');
+  seg.className = 'dev-tx-seg';
+  const btns = {};
+  const paint = () => { const open = sh.classList.contains('dev-tx-open');
+    Object.keys(btns).forEach(k => btns[k].setAttribute('aria-pressed', open && _DEV.txPanel === k ? 'true' : 'false')); };
+  const close = () => { sh.classList.remove('dev-tx-open'); _DEV.txPanel = ''; paint(); };
+  const open = (k) => {
+    if(sh.classList.contains('dev-tx-open') && _DEV.txPanel === k){ close(); return; }
+    sh.classList.add('dev-tx-open'); _DEV.txPanel = k; paint();
+    try{ $(tabs[k]).click(); }catch(e){}
+  };
+  Object.keys(tabs).forEach(k => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'dev-tx-b';
+    b.setAttribute('data-tx', k); b.setAttribute('aria-controls', 'dev-rb');
+    b.textContent = T(k === 'preview' ? 'Preview' : k === 'code' ? 'Code' : 'Problems');
+    b.addEventListener('click', () => open(k)); btns[k] = b; seg.appendChild(b);
+  });
+  if(bar) bar.insertBefore(seg, bar.firstChild);
+  /* The panel's own way shut, beside its other controls. */
+  const acts = sh.querySelector('.dev-preview .rb-acts, .dev-preview .rb-r') || sh.querySelector('.dev-preview');
+  const x = document.createElement('button'); x.type = 'button'; x.className = 'dev-openext dev-tx-x';
+  x.setAttribute('aria-label', T('Close the panel')); x.title = T('Close the panel');
+  const NS = 'http://www.w3.org/2000/svg', ic = document.createElementNS(NS, 'svg');
+  [['width','14'],['height','14'],['viewBox','0 0 24 24'],['fill','none'],['stroke','currentColor'],['stroke-width','2'],['stroke-linecap','round'],['aria-hidden','true']].forEach(([k, v]) => ic.setAttribute(k, v));
+  const pth = document.createElementNS(NS, 'path'); pth.setAttribute('d', 'M6 6l12 12M18 6 6 18'); ic.appendChild(pth); x.appendChild(ic);
+  x.addEventListener('click', close);
+  if(acts) acts.appendChild(x);
+  sh.querySelector('.dev-preview')?.addEventListener('keydown', (e) => { if(e.key === 'Escape'){ e.stopPropagation(); close(); try{ btns.preview.focus(); }catch(_e){} } });
+  /* The three choices, in a quiet row under the box. The selects keep their
+     ids and their listeners; only where they sit changes. */
+  const input = sh.querySelector('.dev-input'), row = document.createElement('div');
+  row.className = 'dev-tx-row';
+  ['dev-model', 'dev-effort', 'dev-apply-mode'].forEach(id => { const n = $(id); if(n) row.appendChild(n); });
+  /* Each is as wide as the choice it shows, not its longest option. */
+  const cv = document.createElement('canvas').getContext('2d');
+  const snug = (sel) => { try{ const cs = getComputedStyle(sel); cv.font = cs.fontSize + ' ' + cs.fontFamily;
+    const t = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : '';
+    sel.style.width = Math.ceil(cv.measureText(t).width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 2) + 'px'; }catch(e){} };
+  const sizeAll = () => row.querySelectorAll('select').forEach(snug);
+  row.querySelectorAll('select').forEach(x => x.addEventListener('change', () => snug(x)));
+  /* The Settings button folded these away; with them always in view it has
+     nothing left to open. */
+  const opts = $('dev-opts'); if(opts) opts.remove();
+  if(input){
+    input.after(row);
+    /* The row lines up with the box above it, at whatever width the box is. */
+    const fit = () => { row.style.width = input.offsetWidth + 'px'; };
+    fit(); try{ new ResizeObserver(fit).observe(input); }catch(e){}
+    requestAnimationFrame(sizeAll);
+  }
+  const ta = $('dev-msg'); if(ta) ta.placeholder = T('Describe a task or ask about the code');
+  /* The panel's own tabs move the header's mark with them. */
+  const ids = { 'dev-tab-prev': 'preview', 'dev-tab-code': 'code', 'dev-tab-prob': 'problems', 'dev-tab-next': 'next' };
+  sh.querySelectorAll('#dev-rb .rb-tab').forEach(t => t.addEventListener('click', () => { if(sh.classList.contains('dev-tx-open') && ids[t.id]){ _DEV.txPanel = ids[t.id]; paint(); } }));
+  if(_DEV.txPanel){ const k = _DEV.txPanel; _DEV.txPanel = ''; open(k); } else paint();
 }
 /* Open the current live preview in a real new browser tab. Uses a Blob URL
    (never a custom protocol, so it can't blank the page). Falls back to a
