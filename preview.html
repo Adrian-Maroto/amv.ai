@@ -90,10 +90,11 @@
        Escape ends it too. The parent accepts these from this frame alone. */
     var pick = '<script>(function(){var on=false,cur=null,old="";function clr(){if(cur){cur.style.outline=old;cur=null}}' +
       'function path(el){var p=[],e=el;while(e&&e.nodeType===1&&e!==document.body&&p.length<5){var t=e.tagName.toLowerCase(),i=1,s=e;while((s=s.previousElementSibling))if(s.tagName===e.tagName)i++;p.unshift(t+(i>1?":nth-of-type("+i+")":""));e=e.parentElement}return p.join(" > ")}' +
+      'function full(el){var p=[],e=el;while(e&&e.nodeType===1&&e!==document.body&&p.length<40){var t=e.tagName.toLowerCase(),i=1,s=e;while((s=s.previousElementSibling))if(s.tagName===e.tagName)i++;p.unshift(t+":nth-of-type("+i+")");e=e.parentElement}return e===document.body?p.join(" > "):""}' +
       'function stop(c){on=false;clr();document.documentElement.style.cursor="";if(c)try{parent.postMessage({__amv:"preview-pick-cancel"},"*")}catch(_){}}' +
       'addEventListener("message",function(e){var d=e.data;if(e.source!==parent||!d||d.__amv!=="pick")return;if(d.on){on=true;document.documentElement.style.cursor="crosshair"}else stop(false)});' +
       'addEventListener("mouseover",function(e){if(!on)return;clr();cur=e.target;old=cur.style.outline;cur.style.outline="2px solid #5784da"},true);' +
-      'function choose(t){var tx=(t.innerText||t.textContent||"").replace(/\\s+/g," ").trim().slice(0,80);try{parent.postMessage({__amv:"preview-pick",tag:t.tagName.toLowerCase(),text:tx,path:path(t)},"*")}catch(_){}stop(false)}' +
+      'function choose(t){var tx=(t.innerText||t.textContent||"").replace(/\\s+/g," ").trim().slice(0,80);try{parent.postMessage({__amv:"preview-pick",tag:t.tagName.toLowerCase(),text:tx,path:path(t),full:full(t)},"*")}catch(_){}stop(false)}' +
       'addEventListener("click",function(e){if(!on)return;e.preventDefault();e.stopPropagation();choose(e.target)},true);' +
       /* By keyboard (Dec 12, research F052): arrows walk the visible parts in
          document order, Left to the part that holds this one, Right into it,

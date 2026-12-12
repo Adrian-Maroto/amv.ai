@@ -532,6 +532,8 @@
       wrap.addEventListener('click', (e) => {
         if (!e.target.closest || !e.target.closest('#studio-refine-go') || !stTx.target || !ta.value.trim()) return;
         ta.value = aimText(stTx.target) + ta.value.trim();
+        const at = typeof _studioActive === 'function' ? _studioActive() : null, h0 = at && Array.isArray(at.history) ? at.history : [];
+        stTx.aimed = at && stTx.target.full && h0.length ? { id: at.id, ts: h0[h0.length - 1].ts, full: stTx.target.full, label: aimLabel(stTx.target) } : null;
         stTx.target = null; drawChip();
       }, true);
       /* Edit text in the design itself (Dec 11). */
@@ -725,7 +727,9 @@
       const aim = document.getElementById('st-aim'); if (aim) aim.setAttribute('aria-pressed', 'false');
       if (d.__amv === 'preview-pick-cancel') { drawChip(); return; }
       const str = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
-      stTx.target = { tag: str(d.tag, 12).toLowerCase().replace(/[^a-z0-9]/g, ''), text: str(d.text, 80), path: str(d.path, 160) };
+      const full = String(d.full == null ? '' : d.full).slice(0, 1200);
+      stTx.target = { tag: str(d.tag, 12).toLowerCase().replace(/[^a-z0-9]/g, ''), text: str(d.text, 80), path: str(d.path, 160),
+                      full: /^[a-z][a-z0-9]{0,15}:nth-of-type\(\d{1,4}\)( > [a-z][a-z0-9]{0,15}:nth-of-type\(\d{1,4}\))*$/.test(full) ? full : '' };
       drawChip();
       const ta = document.getElementById('studio-refine'); if (ta) ta.focus();
     });
@@ -736,6 +740,78 @@
      AMV's reach - and each says how far the page overflows and what sticks
      out. The answer is on the version's line; a frame that does not answer
      says it could not be checked rather than "fits". */
+  /* A POINTED CHANGE TOUCHES ONLY ITS PART (Dec 12, research F054). When a
+     request was about one part of the design, the version it made is
+     compared with the one before: that part is set aside in both, and what
+     is left must be the same. If it is not, the line says which other parts
+     changed and offers to keep only the change to the part that was meant -
+     the earlier design with just that part replaced, as a new version, so
+     nothing is lost either way. */
+  const aimDoc = (html) => new DOMParser().parseFromString(String(html || ''), 'text/html');
+  const aimFind = (doc, full) => { try { return doc.querySelector('body > ' + full); } catch (e) { return null; } };
+  const aimNorm = (doc) => doc.documentElement.outerHTML.replace(/>\s+</g, '><').replace(/\s+/g, ' ').trim();
+  function aimCheck(before, after, full){
+    const A = aimDoc(before), B = aimDoc(after);
+    const ta = aimFind(A, full), tb = aimFind(B, full);
+    if (!ta) return { state: 'unknown' };
+    if (!tb) return { state: 'gone' };
+    const changed = ta.outerHTML !== tb.outerHTML;
+    ta.replaceWith(A.createComment('amv-aim')); tb.replaceWith(B.createComment('amv-aim'));
+    if (aimNorm(A) === aimNorm(B)) return { state: changed ? 'only' : 'none' };
+    /* Which other parts: the top-level parts of the page that differ. */
+    const kids = (d) => [...d.body.children].filter(x => x.tagName !== 'SCRIPT');
+    const ka = kids(A), kb = kids(B), other = [];
+    for (let i = 0; i < Math.max(ka.length, kb.length) && other.length < 3; i++) {
+      const x = ka[i], y = kb[i];
+      if (x && y && x.outerHTML.replace(/\s+/g, ' ') === y.outerHTML.replace(/\s+/g, ' ')) continue;
+      const e = y || x; const tx = (e.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40).replace(/[.!?。！？]+$/, '');
+      other.push(fill('the {0}', tr(KIND_OF[e.tagName.toLowerCase()] || 'section')) + (tx ? ' “' + tx + '”' : ''));
+    }
+    if (!other.length && aimNorm(aimDoc(String(before).replace(/<body[\s\S]*$/i, ''))) !== aimNorm(aimDoc(String(after).replace(/<body[\s\S]*$/i, '')))) other.push(tr('the page’s styles'));
+    return { state: changed ? 'more' : 'elsewhere', other };
+  }
+  /* The earlier design with only the meant part taken from the new one. */
+  function aimKeepOnly(before, after, full){
+    const A = aimDoc(before), B = aimDoc(after);
+    const ta = aimFind(A, full), tb = aimFind(B, full);
+    if (!ta || !tb) return '';
+    ta.replaceWith(A.importNode(tb, true));
+    const dt = /^\s*<!doctype[^>]*>/i.exec(String(before));
+    return (dt ? dt[0] + '\n' : '') + A.documentElement.outerHTML;
+  }
+  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
+  function aimLine(a, i){
+    /* A "kept only" version is compared with the design before the change it
+       kept a part of (back: 2), not with the version it set aside. */
+    const hist = a.history, h = hist[i], prev = h && h.aim ? hist[i - (h.aim.back === 2 ? 2 : 1)] : null;
+    if (!h || !h.aim || !prev) return null;
+    const r = aimCheck(prev.html, h.html, h.aim.full);
+    const box = el('span', 'st-aimck'); box.setAttribute('role', 'status');
+    const say = (t, bad) => { box.appendChild(el('span', '', t)); box.classList.toggle('st-aimck-bad', !!bad); };
+    if (r.state === 'only') say(fill('Only {0} changed.', h.aim.label));
+    else if (r.state === 'none') say(cap(fill('{0} did not change.', h.aim.label)), true);
+    else if (r.state === 'gone') say(cap(fill('{0} is no longer where it was, so AMV cannot tell what else changed.', h.aim.label)), true);
+    else if (r.state === 'unknown') say(tr('AMV could not find that part in the design to check this change.'), true);
+    else {
+      const where = r.other.join(', ') || tr('elsewhere in the page');
+      say(r.state === 'more' ? fill('Other parts changed too: {0}.', where) : cap(fill('{0} did not change, but other parts did: {1}.', h.aim.label).replace('{1}', where)), true);
+      if (r.state === 'more') {
+        const k = el('button', 'st-restore st-keep', tr('Keep only that change')); k.type = 'button';
+        k.setAttribute('aria-label', fill('Keep only the change to {0}', h.aim.label));
+        k.addEventListener('click', () => {
+          const html = aimKeepOnly(prev.html, h.html, h.aim.full);
+          if (!html) { toast(tr('AMV could not find that part in the design to check this change.'), 'error', 5000); return; }
+          _studioSetHTML(html, fill('Kept only the change to {0}', h.aim.label), a);
+          const nh = a.history[a.history.length - 1]; if (nh) nh.aim = { full: h.aim.full, label: h.aim.label, back: 2 };
+          try { _sessTouch('studio'); } catch (e) {}
+          if (_studioIsShown(a)) _studioRenderPreview(html);
+          _studioRenderArtifacts();
+        });
+        box.appendChild(k);
+      }
+    }
+    return box;
+  }
   const fitCache = new Map();
   function fitProbe(html, width){
     return new Promise((resolve) => {
@@ -815,6 +891,7 @@
         c.addEventListener('click', () => toCoding(a, i));
         r.appendChild(c);
       }
+      if (i != null && i > 0) { const ck = aimLine(a, i); if (ck) r.appendChild(ck); }
       log.appendChild(r);
     };
     if (!hist.length) {
@@ -822,6 +899,12 @@
       const st = document.getElementById('studio-status');
       line((st && st.textContent) || tr('Designing…'));
       return;
+    }
+    /* The version a pointed request made carries what it was aimed at. */
+    const am = stTx.aimed;
+    if (am && am.id === a.id) {
+      const k = hist.findIndex(h => h.ts === am.ts);
+      if (k >= 0 && hist[k + 1]) { hist[k + 1].aim = { full: am.full, label: am.label }; stTx.aimed = null; try { _sessTouch('studio'); } catch (e) {} }
     }
     hist.forEach((h, i) => {
       if (h.brief) ask(h.brief);
@@ -972,6 +1055,10 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-sys:has(.st-fit){flex-wrap:wrap}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-fit{flex:1 1 100%;order:3;font-family:var(--fn);font-size:var(--t-xs);color:var(--mu)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-fit-bad{color:var(--gold)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-sys:has(.st-aimck){flex-wrap:wrap}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-aimck{flex:1 1 100%;order:4;display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);font-family:var(--fn);font-size:var(--t-xs);color:var(--mu)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-aimck-bad > span{color:var(--gold)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-aimck .st-keep{margin-left:0}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-sys{position:relative;display:flex;align-items:center;gap:var(--sp-2);padding-left:18px;font-family:var(--mn);font-size:var(--t-sm);color:var(--mu)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-sys::before{content:"";position:absolute;left:4px;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--dim)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-restore,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tocode{margin-left:auto;min-height:26px;padding:0 var(--sp-2);border:1px solid var(--bd);border-radius:var(--r-sm);background:none;color:var(--mu);font:inherit;font-family:var(--fn);font-size:var(--t-xs);cursor:pointer}
