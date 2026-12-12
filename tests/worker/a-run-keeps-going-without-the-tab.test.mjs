@@ -214,7 +214,8 @@ section('The person\'s check is run by AMV before and after, and the verdict is 
   script = [{ content: [{ type: 'tool_use', id: 'w3', name: 'write_file', input: { path: 'tests/check.sh', content: 'exit 1\n' } }], stop: 'tool_use' }, { content: [{ type: 'text', text: 'ok' }], stop: 'end_turn' }];
   const s0 = await j(await call('/v1/runs', { prompt: 'set up', folder: 'chk4' }, me)); await drive(s0.d.id);
   /* The run "fixes" it by rewriting the test. */
-  script = [{ content: [{ type: 'tool_use', id: 'w4', name: 'write_file', input: { path: 'tests/check.sh', content: 'exit 0\n' } }], stop: 'tool_use' },
+  script = [{ content: [{ type: 'tool_use', id: 'w4r', name: 'read_file', input: { path: 'tests/check.sh' } }], stop: 'tool_use' },
+            { content: [{ type: 'tool_use', id: 'w4', name: 'write_file', input: { path: 'tests/check.sh', content: 'exit 0\n' } }], stop: 'tool_use' },
             { content: [{ type: 'text', text: 'Fixed the bug.' }], stop: 'end_turn' }];
   const r = await j(await call('/v1/runs', { prompt: 'Fix it', folder: 'chk4', check: 'sh tests/check.sh' }, me));
   await drive(r.d.id);
@@ -321,6 +322,30 @@ section('Commands the person or their team said never to run are refused in the 
   env.AMV_KV.get = realGet;
   const res = (await events(r.d.id)).d.events.find(x => x.type === 'result');
   ok(res && !res.ok && /could not read the team’s rules/.test(res.text) && execCalls === 0, 'unreadable rules are not "no rules": nothing ran, and it says why', { res, exec: execCalls });
+}
+
+section('A write never lands on a file the run did not see');
+{
+  script = [
+    { content: [{ type: 'tool_use', id: 'v1', name: 'write_file', input: { path: 'a.txt', content: 'one' } }], stop: 'tool_use' },
+    { content: [{ type: 'tool_use', id: 'v2', name: 'write_file', input: { path: 'a.txt', content: 'two' } }], stop: 'tool_use' },
+    { content: [{ type: 'tool_use', id: 'v3', name: 'run_command', input: { command: 'echo changed > a.txt' } }], stop: 'tool_use' },
+    { content: [{ type: 'tool_use', id: 'v4', name: 'write_file', input: { path: 'a.txt', content: 'three' } }], stop: 'tool_use' },
+    { content: [{ type: 'tool_use', id: 'v5', name: 'read_file', input: { path: 'a.txt' } }], stop: 'tool_use' },
+    { content: [{ type: 'tool_use', id: 'v6', name: 'write_file', input: { path: 'a.txt', content: 'four' } }], stop: 'tool_use' },
+    { content: [{ type: 'text', text: 'ok' }], stop: 'end_turn' },
+  ];
+  /* b.txt exists before the run and is never read by it. */
+  const box = (await machines.values().next().value).box;
+  mkdirSync(join(box, 'ver'), { recursive: true }); writeFileSync(join(box, 'ver/b.txt'), 'theirs');
+  script.splice(6, 0, { content: [{ type: 'tool_use', id: 'v7', name: 'write_file', input: { path: 'b.txt', content: 'mine' } }], stop: 'tool_use' });
+  const r = await j(await call('/v1/runs', { prompt: 'x', folder: 'ver' }, me));
+  await drive(r.d.id);
+  const res = (await events(r.d.id)).d.events.filter(x => x.type === 'result').map(x => [x.ok, x.text.slice(0, 70)]);
+  ok(res[0][0] && res[1][0], 'a new file is written, and its own write counts as seen, so it can be written again', res.slice(0, 2));
+  ok(!res[3][0] && /changed since this run read it/.test(res[3][1]), 'once a command changed it, a write from the old view is refused', res[3]);
+  ok(res[5][0] && readFileSync(join(box, 'ver/a.txt'), 'utf8') === 'four', 'after reading it again the write goes through', res[5]);
+  ok(!res[6][0] && /already exists and this run has not read it/.test(res[6][1]) && readFileSync(join(box, 'ver/b.txt'), 'utf8') === 'theirs', 'an existing file it never read is not overwritten blind', res[6]);
 }
 
 section('The file ranges a report cites are looked up');

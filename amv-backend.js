@@ -8724,8 +8724,11 @@ export class AMVRun {
           }
           if (!stub) { stub = await _computerStub(env, run.owner); await _runEnsure(env, stub, run.folder); }
           await _computerBillAwake(env, run.owner, Date.now());
-          const out = await _runTool(env, stub, run.folder, t.name, t.input || {});
+          const reads = Object.assign({}, run.reads || {});
+          const out = await _runTool(env, stub, run.folder, t.name, t.input || {}, reads);
           ok = out.ok; text = out.text;
+          const keys = Object.keys(reads);
+          if (keys.length) { const kept = Object.fromEntries(keys.slice(-200).map(k => [k, reads[k]])); run.reads = kept; await this._mut(x => { x.reads = kept; }); }
         }
       } catch (e) { ok = false; text = 'The cloud workspace could not be reached for this step.'; }
       text = String(text).slice(0, RUN_RESULT_MAX);
@@ -8753,7 +8756,16 @@ async function _runEnsure(env, stub, folder){
   if (!_runFolder(folder)) return;
   await _computerCall(env, stub, '/amv-bridge/exec', { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ command: "mkdir -p -- '" + folder + "'", cwd: '.', timeout: 10000 }) });
 }
-async function _runTool(env, stub, folder, name, i){
+/* WHAT A READ SAW (Dec 12, research F024). Each file a run reads is
+   fingerprinted; writing it is refused if it changed since (a helper, a
+   command, or the person got there first), and an existing file the run has
+   never read is not overwritten blind. */
+async function _runFp(text){
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(String(text)));
+  return [...new Uint8Array(d)].slice(0, 12).map(x => x.toString(16).padStart(2, '0')).join('');
+}
+async function _runTool(env, stub, folder, name, i, reads){
+  reads = reads || {};
   const call = async (route, payload) => {
     const r = await _computerCall(env, stub, '/amv-bridge/' + route, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
     const d = await r.json().catch(() => ({}));
@@ -8766,8 +8778,25 @@ async function _runTool(env, stub, folder, name, i){
     return { ok: d.exitCode === 0, text: 'exit ' + d.exitCode + '\n' + String(d.stdout || '') + (d.stderr ? '\n[stderr]\n' + String(d.stderr) : '') };
   }
   const path = _runPath(folder, i.path || ''); if (!path) return { ok: false, text: 'That path is outside the project.' };
-  if (name === 'read_file') { const { r, d } = await call('read', { path }); return r.ok ? { ok: true, text: String(d.content || '') } : { ok: false, text: String(d.error || 'It could not be read.') }; }
-  if (name === 'write_file') { const { r, d } = await call('write', { path, content: String(i.content || '') }); return r.ok ? { ok: true, text: 'Wrote ' + String(i.path || '') } : { ok: false, text: String(d.error || 'It could not be written.') }; }
+  if (name === 'read_file') {
+    const { r, d } = await call('read', { path });
+    if (!r.ok) return { ok: false, text: String(d.error || 'It could not be read.') };
+    reads[path] = await _runFp(String(d.content || ''));
+    return { ok: true, text: String(d.content || '') };
+  }
+  if (name === 'write_file') {
+    const now = await call('read', { path });
+    if (now.r.ok) {
+      const fp = await _runFp(String(now.d.content || ''));
+      if (!reads[path]) return { ok: false, text: 'Not written: ' + String(i.path || '') + ' already exists and this run has not read it. Read it first, then write the whole file.' };
+      if (reads[path] !== fp) return { ok: false, text: 'Not written: ' + String(i.path || '') + ' changed since this run read it. Read it again and work from what is there now.' };
+    }
+    const content = String(i.content || '');
+    const { r, d } = await call('write', { path, content });
+    if (!r.ok) return { ok: false, text: String(d.error || 'It could not be written.') };
+    reads[path] = await _runFp(content);
+    return { ok: true, text: 'Wrote ' + String(i.path || '') };
+  }
   if (name === 'list_dir') { const { r, d } = await call('list', { path }); return r.ok ? { ok: true, text: (d.entries || []).map(e => (e.dir ? e.name + '/' : e.name)).join('\n') || '(empty)' } : { ok: false, text: String(d.error || 'It could not be listed.') }; }
   return { ok: false, text: 'Unknown tool.' };
 }
