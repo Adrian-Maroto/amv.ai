@@ -931,6 +931,65 @@
       ob.appendChild(list);
     });
   }
+  /* LAYERS (Dec 12, research F066). The design's parts as an outline, two
+     levels deep, from its own source. Moving a part among its siblings or
+     hiding it makes a new version - so every change can be compared and
+     restored like any other - and the outline redraws from the new source. */
+  const LAYER_SKIP = /^(SCRIPT|STYLE|LINK|META|TEMPLATE|NOSCRIPT)$/;
+  function layerKids(e){ return [...e.children].filter(x => !LAYER_SKIP.test(x.tagName)); }
+  /* Its text with a space between pieces, so "Brew" and "Menu" in two
+     children read as two words. */
+  function layerText(e){
+    const w = e.ownerDocument.createTreeWalker(e, 4), out = [];
+    for (let n = w.nextNode(); n && out.join(' ').length < 64; n = w.nextNode()) { const p = n.parentElement; if (p && LAYER_SKIP.test(p.tagName)) continue; const t = n.nodeValue.replace(/\s+/g, ' ').trim(); if (t) out.push(t); }
+    return out.join(' ');
+  }
+  function layerName(e){
+    const tx = layerText(e).slice(0, 32);
+    return fill('the {0}', tr(KIND_OF[e.tagName.toLowerCase()] || 'section')) + (tx ? ' “' + tx + '”' : '');
+  }
+  function layerApply(a, path, op){
+    const doc = aimDoc(a.html), dt = /^\s*<!doctype[^>]*>/i.exec(String(a.html));
+    let e = doc.body;
+    for (const k of path) { e = layerKids(e)[k]; if (!e) return; }
+    const sib = layerKids(e.parentElement), i = sib.indexOf(e);
+    let said = '';
+    if (op === 'up' && i > 0) { e.parentElement.insertBefore(e, sib[i - 1]); said = fill('Moved {0} up', layerName(e)); }
+    else if (op === 'down' && i < sib.length - 1) { sib[i + 1].after(e); said = fill('Moved {0} down', layerName(e)); }
+    else if (op === 'hide') { if (e.hasAttribute('hidden')) { e.removeAttribute('hidden'); said = fill('Showed {0}', layerName(e)); } else { e.setAttribute('hidden', ''); said = fill('Hid {0}', layerName(e)); } }
+    if (!said) return;
+    const html = (dt ? dt[0] + '\n' : '') + doc.documentElement.outerHTML;
+    _studioSetHTML(html, said, a);
+    if (_studioIsShown(a)) _studioRenderPreview(html);
+    _studioRenderArtifacts();
+    return true;
+  }
+  function openLayers(a){
+    _ghModal(tr('Layers'), '', (root) => {
+      const ob = root.querySelector('.ob'); if (!ob) return;
+      ob.classList.add('st-lay-ob');
+      ob.appendChild(el('p', 'ob-sub', tr('Move a part among its neighbours or hide it. Each change is a new version you can compare or restore.')));
+      const list = el('ol', 'st-lay'); list.setAttribute('aria-label', tr('Layers'));
+      const draw = () => {
+        list.replaceChildren();
+        const doc = aimDoc(a.html);
+        const walk = (e, path, depth) => layerKids(e).forEach((c, k, all) => {
+          const li = el('li', 'st-lay-row' + (c.hasAttribute('hidden') ? ' st-lay-off' : '')); li.style.paddingLeft = (depth * 18 + 8) + 'px';
+          li.appendChild(el('span', 'st-lay-n', layerName(c)));
+          const btn = (lab, op, dis, aria) => { const b = el('button', 'st-lay-b', lab); b.type = 'button'; b.disabled = !!dis; b.setAttribute('aria-label', aria);
+            b.addEventListener('click', () => { if (layerApply(a, path.concat(k), op)) draw(); }); li.appendChild(b); };
+          btn('↑', 'up', k === 0, fill('Move {0} up', layerName(c)));
+          btn('↓', 'down', k === all.length - 1, fill('Move {0} down', layerName(c)));
+          btn(c.hasAttribute('hidden') ? tr('Show') : tr('Hide'), 'hide', false, fill(c.hasAttribute('hidden') ? 'Show {0}' : 'Hide {0}', layerName(c)));
+          list.appendChild(li);
+          if (depth < 1) walk(c, path.concat(k), depth + 1);
+        });
+        walk(doc.body, [], 0);
+      };
+      draw();
+      ob.appendChild(list);
+    });
+  }
   /* Compare the design showing with another design in this session. */
   function compareWithOther(a){
     const others = (_STUDIO.artifacts || []).filter(x => x !== a && x.html);
@@ -1095,6 +1154,9 @@
           er.classList.toggle('st-fit-bad', !list || list.length > 0);
         });
         r.appendChild(er);
+        const lay = el('button', 'st-cmp st-lay-open', tr('Layers')); lay.type = 'button';
+        lay.addEventListener('click', () => openLayers(a));
+        r.appendChild(lay);
         if ((_STUDIO.artifacts || []).filter(x => x !== a && x.html).length) {
           const o2 = el('button', 'st-cmp st-cmp-other', tr('Compare with another design')); o2.type = 'button';
           o2.addEventListener('click', () => compareWithOther(a));
@@ -1294,6 +1356,15 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) #ovr .st-cmp-fig{margin:0;display:flex;flex-direction:column;gap:var(--sp-1);min-width:0}
 :root:not(#_a):not(#_b):not(#_c) #ovr .st-cmp-frame{width:100%;height:260px;border:1px solid var(--bd);border-radius:var(--r-md);background:#fff}
 :root:not(#_a):not(#_b):not(#_c) #ovr .st-cmp-fig figcaption{font-size:var(--t-xs);color:var(--mu)}
+:root:not(#_a):not(#_b):not(#_c) #ovr .st-lay-ob{width:min(620px,calc(100vw - 32px));max-width:none}
+:root:not(#_a):not(#_b):not(#_c) #ovr .st-lay{list-style:none;margin:var(--sp-2) 0 0;padding:0;max-height:60vh;overflow:auto;border:1px solid var(--bd);border-radius:var(--r-md)}
+:root:not(#_a):not(#_b):not(#_c) #ovr .st-lay-row{display:flex;align-items:center;gap:var(--sp-1);padding-top:var(--sp-1);padding-bottom:var(--sp-1);padding-right:var(--sp-2);border-top:1px solid var(--bd);font-size:var(--t-sm)}
+:root:not(#_a):not(#_b):not(#_c) #ovr .st-lay-row:first-child{border-top:0}
+:root:not(#_a):not(#_b):not(#_c) #ovr .st-lay-n{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--tx)}
+:root:not(#_a):not(#_b):not(#_c) #ovr .st-lay-off .st-lay-n{color:var(--mu);text-decoration:line-through}
+:root:not(#_a):not(#_b):not(#_c) #ovr .st-lay-b{flex:0 0 auto;min-width:32px;min-height:32px;padding:0 var(--sp-2);border:1px solid var(--bd);border-radius:var(--r-sm);background:none;color:var(--mu);font:inherit;font-size:var(--t-xs);cursor:pointer}
+:root:not(#_a):not(#_b):not(#_c) #ovr .st-lay-b:hover:not(:disabled){color:var(--tx);background:var(--s2)}
+:root:not(#_a):not(#_b):not(#_c) #ovr .st-lay-b:disabled{opacity:.35;cursor:default}
 :root:not(#_a):not(#_b):not(#_c) #ovr .st-cmp-pick{display:flex;flex-direction:column;gap:var(--sp-2)}
 @media (max-width:600px){:root:not(#_a):not(#_b):not(#_c) #ovr .st-cmp-vis{grid-template-columns:1fr}:root:not(#_a):not(#_b):not(#_c) #ovr .st-cmp-frame{height:200px}}
 :root:not(#_a):not(#_b):not(#_c) #ovr .st-cmp-n{margin:0 0 var(--sp-2);font-size:var(--t-sm);color:var(--mu)}

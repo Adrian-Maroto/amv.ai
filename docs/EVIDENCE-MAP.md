@@ -2,7 +2,7 @@
 
 Each requirement from the research library's feature backlog (`08_implementation_master_plan/feature_backlog.csv`), with where AMV stands. **Verified** means a suite in this repository whose stated purpose covers the acceptance criterion passes in `npm run check` (first pass, Dec 12: matched by each suite's own description; reading every Verified row assertion by assertion against the acceptance text is the next pass, and a row that does not hold moves to Partial); **Partial** says what is missing; **Absent** is not built; **Blocked** needs the owner. Suites are linked by name under `tests/`. Reviewed Dec 12 2026 against the code, not inferred from the research.
 
-Totals: Verified 83, Partial 30, Absent 9, Blocked 3.
+Totals: Verified 84, Partial 30, Absent 8, Blocked 3.
 
 ## Core
 
@@ -83,7 +83,7 @@ Totals: Verified 83, Partial 30, Absent 9, Blocked 3.
 | F063 | P1 | Component mapping | **Absent** | - | - |
 | F064 | P1 | Brand import | **Partial** | - | Brand values entered by hand; no import with review. |
 | F065 | P1 | Design sync | **Absent** | - | - |
-| F066 | P1 | Layer controls | **Absent** | - | - |
+| F066 | P1 | Layer controls | **Verified** | `e2e/a-designs-layers-can-be-moved-and-hidden` | Dec 12: "Layers" outlines a design's parts two levels deep from its own source. A part can be moved among its siblings or hidden and shown again. Each change is a new, named version that can be compared or restored, and the preview and outline follow. |
 | F067 | P1 | Drag resize | **Absent** | - | - |
 | F068 | P1 | Alignment guides | **Absent** | - | - |
 | F069 | P1 | Property inspector | **Partial** | `e2e/adjust-a-part-of-a-design` | Five controls for a chosen part; not a full inspector. |
