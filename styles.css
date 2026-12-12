@@ -18880,3 +18880,8 @@ textarea.run-in{resize:vertical;min-height:88px;line-height:1.5}
 .run-bad .run-out::before{content:"\2715  ";color:var(--red)}
 .run-hint{margin-top:0;font-size:var(--t-xs);color:var(--mu)}
 .run-st-bad{color:var(--gold)}
+
+/* LAYER A492 - where a memory came from (Dec 12): the Memory tab says how
+   each memory was made, and links back to the chat it came from. */
+.memsrc{display:inline-flex;align-items:center;margin-top:var(--sp-1);padding:0;border:0;background:none;color:var(--accent);font:inherit;font-size:var(--t-sm);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+.memsrc:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-xs)}

@@ -1328,6 +1328,20 @@ function _memLooksSecret(t){
   try{ return _MEM_SECRET.test(String(t||'')) || _MEM_CARDISH.test(String(t||'')); }catch(e){ return false; }
 }
 try{ window._memLooksSecret = _memLooksSecret; }catch(e){}
+/* WHERE A MEMORY CAME FROM (Dec 12, research F014): typed in the Memory
+   tab, saved when asked in a chat, learned from a chat, or saved by an
+   action somebody approved - kept on the memory so the tab can say so. */
+function _memSrc(k, conv){
+  const c = conv ? S.convs.find(x => x.id === conv) : null;
+  return c ? { k, conv: c.id, title: String(c.title || '').slice(0, 80) } : { k };
+}
+function _memFrom(m){
+  const s = m && m.src, t = s && s.title ? ' \u201c' + s.title + '\u201d' : '';
+  if(!s) return m && m.auto ? T('Learned from a chat') : '';
+  return s.k === 'you' ? T('Added by you') : s.k === 'asked' ? T('Saved when you asked in a chat') + t
+    : s.k === 'learned' ? T('Learned from a chat') + t : s.k === 'action' ? T('Saved by an action you approved') : '';
+}
+function _memOpenConv(id){ if(S.convs.some(c => c.id === id)) loadConv(id); else toast(T('That chat is no longer here.'), 'info', 4000); }
 function addMemory(){
   const inp=$('mem-inp'); if(!inp) return;
   const text=inp.value.trim();
@@ -1354,7 +1368,7 @@ function addMemory(){
       toast('AMV will not remember that - it looks like a password, key or card number. Every memory is included in every future conversation, so it is the one place a secret must not go. Remember something that is not the secret itself.','error',9000);
     return;
   }
-  S.memory=[{id:'m'+Date.now(),text,added:Date.now()},...S.memory];
+  S.memory=[{id:'m'+Date.now(),text,added:Date.now(),src:_memSrc('you')},...S.memory];
   inp.value='';
   renderMemList();
   toast('Memory saved','success');
@@ -1366,7 +1380,8 @@ function renderMemList(){
   list.innerHTML=S.memory.slice(0, pg.shown).map(m=>
     '<div class="memc">'+
       '<div class="memic"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--indigo)" stroke-width="2" stroke-linecap="round"><path d="M12 2a5 5 0 1 0 5 5H7a5 5 0 0 0 5-5z"/><path d="M12 12v10"/></svg></div>'+
-      '<div style="flex:1"><div class="memt">'+escH(m.text)+'</div><div class="memtm">Added '+new Date(m.added).toLocaleDateString()+'</div></div>'+
+      '<div style="flex:1"><div class="memt">'+escH(m.text)+'</div><div class="memtm">Added '+new Date(m.added).toLocaleDateString()+(_memFrom(m)?' \u00b7 '+escH(_memFrom(m)):'')
+        +'</div>'+(m.src&&m.src.conv&&S.convs.some(c=>c.id===m.src.conv)?'<button class="memsrc" type="button" data-dact="_memOpenConv" data-darg="'+escH(m.src.conv)+'">'+escH(T('Open that chat'))+'</button>':'')+'</div>'+
       '<button class="memdel" data-dact="delMemory" data-darg="'+escH(m.id)+'" aria-label="Delete this memory">×</button>'+
     '</div>'
   ).join('') + (pg.hasMore ? _showMoreBtn('memory', pg.remaining, 30) : '');
@@ -1441,7 +1456,7 @@ async function _maybeExtractMemory(msgs){
     const fresh=facts.filter(f=>!_memDuplicate(f,known)).slice(0,5);
     if(fresh.length){
       /* A correction replaces what it corrects, and says which (AMV21-57). */
-      const made=fresh.map(f=>{ const old=_memCorrects(f, S.memory); const m={id:'m'+Date.now()+_rid(3),text:f.trim().slice(0,_MEM_MAX_AUTO),added:Date.now(),auto:true};
+      const made=fresh.map(f=>{ const old=_memCorrects(f, S.memory); const m={id:'m'+Date.now()+_rid(3),text:f.trim().slice(0,_MEM_MAX_AUTO),added:Date.now(),auto:true,src:_memSrc('learned',conv)};
         if(old){ m.replaces=old.text.slice(0,_MEM_MAX_AUTO); S.memory=S.memory.filter(x=>x!==old); try{ if(old.id) _tombAdd('memory', [old.id]); }catch(e){ _logErr('memory.correct', e); } }
         return m; });
       /* Never by pushing the oldest off the end (AMV21-128): a memory the

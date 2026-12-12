@@ -110,7 +110,7 @@
              every future request, so a secret must not get in by this door. */
           if(_memLooksSecret(t)) nothing('AMV will not remember that - it looks like a password, key or card number, and every memory is included in every future conversation.');
           if(arr(S.memory).some(m=>String(m.text||'').trim().toLowerCase()===t.toLowerCase())) return { saved:false, already:true, text:t };
-          S.memory=[{ id:'m'+Date.now(), text:t, added:Date.now() }, ...arr(S.memory)];
+          S.memory=[{ id:'m'+Date.now(), text:t, added:Date.now(), src:_memSrc('action') }, ...arr(S.memory)];
           try{ if(typeof renderMemList==='function' && S.tab==='memory') renderMemList(); }catch(e){}
           return { saved:true, text:t }; } }
     } });
