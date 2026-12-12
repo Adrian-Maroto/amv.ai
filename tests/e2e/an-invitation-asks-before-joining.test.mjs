@@ -1,0 +1,77 @@
+/* AN INVITATION ASKS BEFORE JOINING (owner, Dec 11: "invitation accept /
+   decline"). An invite link used to join the moment the page opened. With the
+   server stood in for:
+     · opening an invitation joins nothing; it asks, naming the team, the
+       role, and what teammates will and will not see;
+     · closing the question decides nothing, and it is asked again later;
+     · Decline tells the server and says so; Accept joins and opens the team;
+     · the address loses its invite once read, so a reload does not re-ask. */
+import { bootApp } from '../lib/harness.mjs';
+import { ok, section, report, done } from '../lib/assert.mjs';
+
+const app = await bootApp({ tab: 'chat', user: { name: 'Ana', email: 'ana@x.com', ini: 'A' } });
+const { page, errors } = app;
+await page.evaluate(() => {
+  document.getElementById('cookie-consent-banner')?.remove();
+  window.__calls = []; window.__toasts = [];
+  const t0 = window.toast; window.toast = (m, k) => { window.__toasts.push(String(m)); try { t0(m, k); } catch (e) {} };
+  AMVTeam.enabled = () => true;
+  AMVTeam.join = async (t) => { window.__calls.push('join:' + t); return { name: 'Acme' }; };
+  AMVTeam.get = async () => null;
+  AMV_API._fetch = async (path, init) => {
+    window.__calls.push(path + ':' + JSON.parse(init.body || '{}').token);
+    const J = (o) => new Response(JSON.stringify(o), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    if (path === '/team/invite/peek') return J({ ok: true, team: { name: 'Acme' }, role: 'admin', already: false });
+    if (path === '/team/invite/decline') return J({ ok: true });
+    return J({});
+  };
+  history.replaceState(null, '', location.pathname + '?invite=tok1' + location.hash);
+  _checkTeamInvite();
+});
+await page.waitForSelector('#ti-t', { timeout: 8000 });
+
+section('Opening an invitation asks; it does not join');
+{
+  const r = await page.evaluate(() => ({ title: document.getElementById('ti-t').textContent, sub: document.querySelector('.ti-ob .ob-sub').textContent,
+    calls: window.__calls.slice(), url: location.search, focus: document.activeElement && document.activeElement.id,
+    btns: [...document.querySelectorAll('.ti-ob .ghp-acts button')].map(b => b.textContent) }));
+  ok(r.title === 'Join Acme?', 'it names the team', r.title);
+  ok(/invited as an admin/.test(r.sub) && /never your chats/.test(r.sub), 'the role, and what teammates will never see', r.sub);
+  ok(JSON.stringify(r.btns) === JSON.stringify(['Decline', 'Accept']) && r.focus === 'ti-yes', 'Decline and Accept, with Accept ready', r);
+  ok(!r.calls.some(c => c.startsWith('join:')), 'nothing has joined', r.calls);
+  ok(!/invite=/.test(r.url), 'and the address no longer carries the invitation', r.url);
+}
+
+section('Closing it decides nothing; it asks again later');
+{
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(200);
+  const r = await page.evaluate(() => ({ open: !!document.getElementById('ti-t'), pending: loadStr('amv_pending_invite'), joined: window.__calls.some(c => c.startsWith('join:')), declined: window.__calls.some(c => c.startsWith('/team/invite/decline')) }));
+  ok(!r.open && r.pending === 'tok1' && !r.joined && !r.declined, 'closed, kept for next time, neither joined nor declined', r);
+}
+
+section('Decline tells the server and says so');
+{
+  await page.evaluate(() => _checkTeamInvite());
+  await page.waitForSelector('#ti-no', { timeout: 5000 });
+  await page.click('#ti-no');
+  await page.waitForTimeout(300);
+  const r = await page.evaluate(() => ({ open: !!document.getElementById('ti-t'), calls: window.__calls.slice(), toasts: window.__toasts.slice(), pending: loadStr('amv_pending_invite') }));
+  ok(r.calls.includes('/team/invite/decline:tok1') && !r.calls.some(c => c.startsWith('join:')), 'the server is told it was declined, and nothing joined', r.calls);
+  ok(!r.open && r.toasts.some(t => t === 'You declined the invitation to Acme.') && !r.pending, 'the question closes, it says so, and nothing is left to ask', r);
+}
+
+section('Accept joins and opens the team');
+{
+  await page.evaluate(() => { saveStr('amv_pending_invite', 'tok2'); _checkTeamInvite(); });
+  await page.waitForSelector('#ti-yes', { timeout: 5000 });
+  await page.click('#ti-yes');
+  await page.waitForTimeout(400);
+  const r = await page.evaluate(() => ({ calls: window.__calls.slice(), tab: S.tab, toasts: window.__toasts.slice() }));
+  ok(r.calls.includes('join:tok2') && r.tab === 'team' && r.toasts.includes('You’ve joined Acme.'), 'joined, said, and the team is open', r);
+}
+
+ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
+await app.close();
+if (report('an-invitation-asks-before-joining') > 0) process.exitCode = 1;
+done();

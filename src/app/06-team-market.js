@@ -656,8 +656,12 @@ function _checkTeamInvite(){
     /* A failed join is exactly the moment the user needs to be told. Silence
        here left somebody staring at an app that looked identical to before,
        with no idea the invite had expired or was sent to another address. */
-    AMVTeam.join(t).then(()=>{ toast('You\u2019ve joined the team!','success'); setTab('team'); })
-      .catch(e=>{ toast(e&&e.message?e.message:'That invite could not be used. Ask for a new one.','error',6000); });
+    /* Asked, never joined on load (owner, Dec 11): Accept or Decline, in
+       team-projects.js. The address loses its invite so a reload does not ask
+       about a link that has been answered. */
+    try{ const u=new URL(location.href); if(u.searchParams.has('invite')){ u.searchParams.delete('invite'); history.replaceState(history.state,'',u.pathname+u.search+u.hash); } }catch(e){}
+    _teamProjLoad().then(ok=>{ if(ok&&typeof window._teamInviteAsk==='function') window._teamInviteAsk(t);
+      else { saveStr('amv_pending_invite', t); toast('The invitation could not be opened. AMV will ask again next time.','error',6000); } });
   }catch(e){}
 }
 window.renderTeamView=renderTeamView;

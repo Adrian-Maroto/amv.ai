@@ -245,6 +245,38 @@ async function teamJoin(request, env){
   await env.AMV_KV.delete(`invite:${token}`);
   return json({ ok:true, team });
 }
+/* AN INVITATION IS A QUESTION, NOT A JOIN (owner, Dec 11: accept or
+   decline). Opening an invite link used to join on the spot. Now the page
+   asks first, which needs to say WHICH team and what role - read here, and
+   only by the person the invitation was sent to, so a forwarded link tells
+   nobody else anything. Declining removes the invitation, so the link stops
+   working, and the team's activity log says it was declined. Neither changes
+   the invite record's shape. */
+async function _teamInviteFor(request, env){
+  const user = await requireUser(request, env);
+  if(!user) return { res: json({ error:'unauthorized' }, 401) };
+  const { token } = await request.json().catch(()=>({}));
+  const raw = token && typeof token === 'string' && token.length <= 100 ? await env.AMV_KV.get(`invite:${token}`) : null;
+  const inv = raw ? _safeJson(raw) : null;
+  if(!inv) return { res: json({ error:'invalid or expired invite' }, 404) };
+  if(!inv.email || inv.email !== user.email) return { res: json({ error:'this invite was sent to a different email' }, 403) };
+  const team = await DB.get(env, 'team', inv.teamId);
+  if(!team) return { res: json({ error:'team gone' }, 404) };
+  return { user, token, inv, team };
+}
+async function teamInvitePeek(request, env){
+  const o = await _teamInviteFor(request, env);
+  if(o.res) return o.res;
+  const member = (o.team.members || []).some(m => m.email === o.user.email);
+  return json({ ok:true, team: { name: String(o.team.name || '').slice(0, 80) }, role: o.inv.role || 'member', already: member });
+}
+async function teamInviteDecline(request, env){
+  const o = await _teamInviteFor(request, env);
+  if(o.res) return o.res;
+  await env.AMV_KV.delete(`invite:${o.token}`);
+  await _teamAudit(env, o.team, o.user.email, 'invite_declined', { invitee: o.user.email });
+  return json({ ok:true });
+}
 async function teamMembers(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);

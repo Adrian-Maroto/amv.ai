@@ -262,7 +262,7 @@ function _renderTeamManageNow(vc, team){
     (canManage&&m.role!=='owner'?'<button class="team-x" data-team-remove="'+escH(m.email)+'" title="Remove">\u00d7</button>':'')+'</span></div>'
   ).join('');
   vc.innerHTML='<div class="sv fi"><div class="vi">'+
-    '<span class="eyebrow">Collaboration</span><h2>'+escH(team.name)+'</h2>'+
+    '<span class="eyebrow">'+escH(T('My Team'))+'</span><h2>'+escH(team.name)+'</h2>'+
     '<p class="vsub">'+(team.members||[]).length+' member'+((team.members||[]).length===1?'':'s')+' \u00b7 you\u2019re '+(role==='owner'?'the owner':'a '+role)+'.</p>'+
     (role==='viewer'?'<p class="vsub">'+escH(T('As a viewer you can read everything the team shares and its projects. Ask an owner or admin if you need to change them.'))+'</p>':'')+
     seatNote+
@@ -477,3 +477,51 @@ function _teamUsageLoad(){
   });
 }
 try{ window._renderTeamManageNow = _renderTeamManageNow; }catch(e){}
+
+/* ACCEPT OR DECLINE AN INVITATION (owner, Dec 11). An invite link used to
+   join the moment the page opened. Now it asks: which team, as what, and
+   what teammates will and will not see - then Accept joins, Decline removes
+   the invitation (the team's activity log records it), and closing the
+   question decides nothing, so it is asked again next time. */
+window._teamInviteAsk = async function(token){
+  const post = async (path) => {
+    const r = await AMV_API._fetch(path, { method: 'POST', body: JSON.stringify({ token }) });
+    const d = await r.json().catch(() => ({}));
+    if(!r.ok || d.error) throw new Error(_refusalText(d) || T('That invite could not be used. Ask for a new one.'));
+    return d;
+  };
+  let info;
+  try{ info = await post('/team/invite/peek'); }
+  catch(e){ toast(e.message, 'error', 6000); return; }
+  const name = String((info.team && info.team.name) || T('a team'));
+  if(info.already){ toast(T('You are already in {0}.').replace('{0}', name), 'info', 5000); return; }
+  const ovr = $('ovr'); if(!ovr) return;
+  const mk = (tag, cls, text) => { const n = document.createElement(tag); if(cls) n.className = cls; if(text != null) n.textContent = String(text); return n; };
+  const role = { admin: 'an admin', viewer: 'a viewer' }[info.role] || 'a member';
+  const ov = mk('div', 'ov'); ov.id = 'ti-bg';
+  const ob = mk('div', 'ob ti-ob'); ob.setAttribute('role', 'dialog'); ob.setAttribute('aria-modal', 'true'); ob.setAttribute('aria-labelledby', 'ti-t');
+  const x = mk('button', 'oc', '×'); x.type = 'button'; x.setAttribute('aria-label', T('Decide later'));
+  const h = mk('h2', '', T('Join {0}?').replace('{0}', name)); h.id = 'ti-t';
+  const p = mk('p', 'ob-sub', T('You were invited as {0}. Teammates see what is shared into the team library - never your chats, what AMV remembers about you, or your connected accounts.').replace('{0}', T(role)));
+  const acts = mk('div', 'ghp-acts');
+  const no = mk('button', 'btn bs', T('Decline')); no.type = 'button'; no.id = 'ti-no';
+  const yes = mk('button', 'btn bp', T('Accept')); yes.type = 'button'; yes.id = 'ti-yes';
+  acts.append(no, yes); ob.append(x, h, p, acts); ov.appendChild(ob);
+  ovr.replaceChildren(ov); ovr.classList.add('on');
+  let settled = false;
+  const later = () => { if(settled) return; settled = true; try{ saveStr('amv_pending_invite', token); }catch(e){} closeOvr(); };
+  x.addEventListener('click', later);
+  ov.addEventListener('click', (e) => { if(e.target === e.currentTarget) later(); });
+  ob.addEventListener('keydown', (e) => { if(e.key === 'Escape'){ e.preventDefault(); later(); } });
+  yes.addEventListener('click', async () => {
+    if(settled) return; yes.disabled = no.disabled = true;
+    try{ await AMVTeam.join(token); settled = true; closeOvr(); toast(T('You’ve joined {0}.').replace('{0}', name), 'success'); setTab('team'); }
+    catch(e){ yes.disabled = no.disabled = false; toast((e && e.message) || T('That invite could not be used. Ask for a new one.'), 'error', 6000); }
+  });
+  no.addEventListener('click', async () => {
+    if(settled) return; yes.disabled = no.disabled = true;
+    try{ await post('/team/invite/decline'); settled = true; closeOvr(); toast(T('You declined the invitation to {0}.').replace('{0}', name), 'info', 5000); }
+    catch(e){ yes.disabled = no.disabled = false; toast(e.message, 'error', 6000); }
+  });
+  setTimeout(() => yes.focus(), 0);
+};

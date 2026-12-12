@@ -79,12 +79,20 @@ section('An invite that arrives too early is not thrown away');
     window.AMVTeam.join = async (t) => { joined.push(t); return { ok: true }; };
     window.toast = () => {};
     window.setTab = () => {};
+    /* Since Dec 11 an invitation is asked about (Accept / Decline), never
+       joined on load - so "not thrown away" means it is put to the person. */
+    const asked = [];
+    AMV_API._fetch = async (path, init) => { asked.push(path + ':' + JSON.parse(init.body || '{}').token);
+      return new Response(JSON.stringify({ ok: true, team: { name: 'Acme' }, role: 'member', already: false }), { status: 200 }); };
     _checkTeamInvite();
+    for (let i = 0; i < 50 && !document.getElementById('ti-t'); i++) await new Promise(r => setTimeout(r, 100));
+    const shown = !!document.getElementById('ti-t');
+    document.getElementById('ti-yes')?.click();
     await new Promise(r => setTimeout(r, 150));
-    return { joined, left: loadStr('amv_pending_invite') };
+    return { joined, asked, shown, left: loadStr('amv_pending_invite') };
   });
-  ok(r.joined.length === 1 && r.joined[0] === 'tok-123',
-     'the stored invite is redeemed once Teams is available', r.joined);
+  ok(r.shown && r.asked.includes('/team/invite/peek:tok-123') && r.joined.length === 1 && r.joined[0] === 'tok-123',
+     'the stored invite is put to the person once Teams is available, and Accept redeems it', r);
   ok(!r.left, 'and consumed, so a spent token is not retried forever', r.left);
 }
 
