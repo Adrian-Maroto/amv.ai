@@ -70,6 +70,20 @@ section('A pattern, and a broken one');
   ok(await page.evaluate(() => document.querySelector('#ovr .dev-find-n').textContent) === 'Nothing found.', 'and nothing found is said');
 }
 
+section('@name finds where a name is defined, not every mention (research F035)');
+{
+  await page.fill('#dev-find-in', '@total');
+  await page.waitForTimeout(300);
+  const r = await page.evaluate(() => ({ n: document.querySelector('#ovr .dev-find-n').textContent, at: [...document.querySelectorAll('#ovr .dev-find-at')].map(x => x.textContent) }));
+  ok(r.n === '1 definitions in 1 files' && JSON.stringify(r.at) === '["app.js:1"]', 'the function total, not the line that calls it', r);
+  await page.fill('#dev-find-in', '@TAX');
+  await page.waitForTimeout(300);
+  ok(JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('#ovr .dev-find-at')].map(x => x.textContent))) === '["app.js:4"]', 'a constant too');
+  await page.fill('#dev-find-in', '@nothingHere');
+  await page.waitForTimeout(300);
+  ok(await page.evaluate(() => document.querySelector('#ovr .dev-find-n').textContent) === 'No definition found.', 'and none is said as none');
+}
+
 section('A hit opens its file at that line');
 {
   await page.evaluate(() => { const sh = document.getElementById('dev-shell'); const b = sh.querySelector('.dev-tx-b[data-tx="code"]'); if (b && sh.classList.contains('dev-tx-open')) b.click(); });

@@ -975,7 +975,28 @@ window.renderCodeView=renderCodeView;
    the repository commit it came from when it came from one. */
 (function(){
   const MAX = 200;
+  /* @name: where a name is DEFINED, not every place it is mentioned (Dec 12,
+     research F035). By pattern per kind of file - not a parser - so the
+     dialog says "definitions". */
+  const esc = (x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  function defs(name){
+    const n = esc(name), out = [];
+    const by = {
+      js: [new RegExp('\\b(?:function\\*?|class)\\s+' + n + '\\b'), new RegExp('\\b(?:const|let|var)\\s+' + n + '\\s*='), new RegExp('^\\s*(?:async\\s+)?' + n + '\\s*\\([^)]*\\)\\s*\\{'), new RegExp('\\b' + n + '\\s*:\\s*(?:async\\s*)?(?:function|\\()')],
+      py: [new RegExp('^\\s*(?:async\\s+)?def\\s+' + n + '\\b'), new RegExp('^\\s*class\\s+' + n + '\\b'), new RegExp('^' + n + '\\s*=')],
+      css: [new RegExp('[.#]' + n + '(?![\\w-])[^{]*\\{')],
+      html: [new RegExp('\\bid=["\']' + n + '["\']')],
+    };
+    const kind = (p) => /\.(m?js|cjs|jsx|ts|tsx)$/i.test(p) ? 'js' : /\.py$/i.test(p) ? 'py' : /\.(css|scss)$/i.test(p) ? 'css' : /\.html?$/i.test(p) ? 'html' : '';
+    for (const p of Object.keys(_DEV.project || {}).sort()) {
+      const k = kind(p); if (!k) continue;
+      const lines = String((_DEV.project[p] || {}).content || '').split('\n');
+      for (let i = 0; i < lines.length && out.length < MAX; i++) if (by[k].some(re => re.test(lines[i]))) out.push({ p, n: i + 1, t: lines[i].trim().slice(0, 200) });
+    }
+    return { hits: out, files: new Set(out.map(h => h.p)).size, defs: true };
+  }
   function search(q){
+    if (/^@[A-Za-z_$][\w$-]*$/.test(q)) return defs(q.slice(1));
     const files = Object.keys(_DEV.project || {}).sort(), hits = [];
     let re = null, m = /^\/(.+)\/([a-z]*)$/.exec(q);
     try { re = m ? new RegExp(m[1], m[2].replace(/[^imsu]/g, '').replace('i', '') + 'i') : null; } catch (e) { return { bad: true, hits }; }
@@ -1015,7 +1036,7 @@ window.renderCodeView=renderCodeView;
         : T('Searches the project as it is now.');
       const sub = document.createElement('p'); sub.className = 'ob-sub'; sub.textContent = where; ob.appendChild(sub);
       const inp = document.createElement('input'); inp.className = 'inp dev-find-in'; inp.id = 'dev-find-in'; inp.type = 'search';
-      inp.placeholder = T('Words, or /a pattern/'); inp.setAttribute('aria-label', T('Find in project')); inp.autocomplete = 'off'; inp.spellcheck = false;
+      inp.placeholder = T('Words, /a pattern/, or @name for where it is defined'); inp.setAttribute('aria-label', T('Find in project')); inp.autocomplete = 'off'; inp.spellcheck = false;
       ob.appendChild(inp);
       const n = document.createElement('p'); n.className = 'dev-find-n'; n.setAttribute('role', 'status'); ob.appendChild(n);
       const list = document.createElement('ol'); list.className = 'dev-find-list'; list.setAttribute('data-no-i18n', ''); ob.appendChild(list);
@@ -1025,7 +1046,8 @@ window.renderCodeView=renderCodeView;
         if (!q) { n.textContent = ''; return; }
         const r = search(q);
         if (r.bad) { n.textContent = T('That pattern is not valid.'); return; }
-        n.textContent = !r.hits.length ? T('Nothing found.') : T('{0} lines in {1} files').replace('{0}', r.hits.length + (r.hits.length >= MAX ? '+' : '')).replace('{1}', r.files);
+        n.textContent = !r.hits.length ? (r.defs ? T('No definition found.') : T('Nothing found.'))
+          : (r.defs ? T('{0} definitions in {1} files').replace('{0}', r.hits.length) : T('{0} lines in {1} files').replace('{0}', r.hits.length + (r.hits.length >= MAX ? '+' : ''))).replace('{1}', r.files);
         for (const h of r.hits) {
           const li = document.createElement('li'); const b = document.createElement('button'); b.type = 'button'; b.className = 'dev-find-hit';
           const w = document.createElement('span'); w.className = 'dev-find-at'; w.textContent = h.p + ':' + h.n;

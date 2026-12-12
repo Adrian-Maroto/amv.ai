@@ -2,7 +2,7 @@
 
 Each requirement from the research library's feature backlog (`08_implementation_master_plan/feature_backlog.csv`), with where AMV stands. **Verified** means a suite in this repository whose stated purpose covers the acceptance criterion passes in `npm run check` (first pass, Dec 12: matched by each suite's own description; reading every Verified row assertion by assertion against the acceptance text is the next pass, and a row that does not hold moves to Partial); **Partial** says what is missing; **Absent** is not built; **Blocked** needs the owner. Suites are linked by name under `tests/`. Reviewed Dec 12 2026 against the code, not inferred from the research.
 
-Totals: Verified 83, Partial 29, Absent 10, Blocked 3.
+Totals: Verified 83, Partial 30, Absent 9, Blocked 3.
 
 ## Core
 
@@ -47,7 +47,7 @@ Totals: Verified 83, Partial 29, Absent 10, Blocked 3.
 | F032 | P0 | Permission modes | **Verified** | `e2e/the-composer-decides-what-happens`, `worker/vs-code-asks-before-it-changes-anything` | - |
 | F033 | P1 | Syntax editor | **Partial** | `e2e/a-coding-project-can-be-searched`, `e2e/your-edits-are-not-written-over` | Dec 12: dirty state is shown. Files changed (M) or added (A) since the repository commit are marked in the file list as you type, with a count, by the same checksum Send uses. The editor is still a plain text area, not syntax-aware. |
 | F034 | P1 | Repository search | **Verified** | `e2e/a-coding-project-can-be-searched`, `worker/your-files-can-be-searched-by-what-they-say` | Dec 12: "Find in project" in Coding (button or Ctrl/Cmd+Shift+F) searches every file for words or a /pattern/. Each hit shows file:line and the line, and opens the file with that line selected. The dialog names the repository commit the project came from, plus your changes. |
-| F035 | P1 | Symbol intelligence | **Absent** | - | No parser/LSP symbol intelligence. |
+| F035 | P1 | Symbol intelligence | **Partial** | `e2e/a-coding-project-can-be-searched` | Dec 12: "@name" in Find in project lists where a name is defined (functions, classes and constants in JS/TS, defs and classes in Python, CSS classes and ids, HTML ids), not every mention. It works by pattern per file type, not with a parser or language server, so no references, types or rename. |
 | F036 | P1 | Git status | **Verified** | `e2e/a-job-handed-to-the-cloud-is-followed-and-stopped`, `e2e/coding-starts-from-a-repository` | Dec 12: a repository opened in the cloud workspace has "What changed" on its card. It asks git in that folder and lists changed and removed files without sending anything. It runs when pressed, not continuously. |
 | F037 | P1 | Git commit | **Partial** | `worker/a-push-cannot-move-somebody-elses-branch` | Changes go as a commit on a new branch; no local commit step. |
 | F038 | P1 | Git push | **Verified** | `worker/a-push-cannot-move-somebody-elses-branch`, `e2e/coding-starts-from-a-repository`, `e2e/pushing-code-asks-first` | - |
