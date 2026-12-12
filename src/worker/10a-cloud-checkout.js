@@ -83,6 +83,67 @@ function _ckPath(p){
   return parts.join('/');
 }
 
+/* One exact commit of a repository, fetched with the person's GitHub grant
+   and filtered to the text files AMV takes: { ref, sha, take, skipped } or
+   { res } with the answer to give. Shared by the cloud workspace's checkout
+   and by Coding's start from a repository (10b-github-snapshot.js), so the
+   bounds and what is refused are the same in both. */
+async function _ckFetchRepo(env, user, repo, ref, lim){
+  const got = await connUse(env, user.email, 'repo.read', lim.purpose, { attended: true });
+  if(!got.ok) return { res: json({ error: got.code, need: 'repo.read',
+    message: got.code === 'not_connected' ? 'Connect GitHub under Settings, Integrations, with permission to read your repositories.'
+                                          : 'That GitHub connection needs reconnecting.' }, 409) };
+  const H = _ghHeaders(got.token);
+
+  /* The exact commit, first: everything after this is about that one. */
+  let sha = '';
+  try{
+    if(!ref){
+      const r = await fetchDeadline('https://api.github.com/repos/' + repo, { headers: H }, 15000);
+      if(!r.ok) return { res: json({ error: 'github_' + r.status, message: r.status === 404 ? 'GitHub has no repository by that name that this connection can see.' : 'GitHub did not answer. Nothing was copied.' }, 502) };
+      ref = String((await r.json().catch(() => ({}))).default_branch || 'main');
+    }
+    const c = await fetchDeadline('https://api.github.com/repos/' + repo + '/commits/' + encodeURIComponent(ref), { headers: H }, 15000);
+    if(!c.ok) return { res: json({ error: 'github_' + c.status, message: c.status === 404 || c.status === 422 ? 'There is no branch or commit by that name in ' + repo + '.' : 'GitHub did not answer. Nothing was copied.' }, 502) };
+    sha = String((await c.json().catch(() => ({}))).sha || '');
+  }catch(e){ return { res: json({ error: 'github_unreachable', message: 'GitHub did not answer. Nothing was copied.' }, 502) }; }
+  if(!/^[0-9a-f]{40}$/.test(sha)) return { res: json({ error: 'github_bad_answer', message: 'GitHub answered with something AMV could not read. Nothing was copied.' }, 502) };
+
+  /* The archive. GitHub redirects it to another host; fetchGuarded re-checks
+     every hop and drops the key when the host changes. */
+  let bytes;
+  try{
+    const g = await fetchGuarded('https://api.github.com/repos/' + repo + '/tarball/' + sha, { headers: H }, 60000);
+    if(g.blocked) return { res: json({ error: 'blocked', message: g.why }, 502) };
+    if(!g.response.ok) return { res: json({ error: 'github_' + g.response.status, message: 'GitHub would not hand over the files. Nothing was copied.' }, 502) };
+    const gz = await _ckRead(g.response.body, CHECKOUT_DL_MAX);
+    if(!gz) return { res: json({ error: 'too_large', message: 'That repository is larger than AMV copies (25 MB compressed). Nothing was copied.' }, 413) };
+    bytes = await _ckRead(new Response(gz).body.pipeThrough(new DecompressionStream('gzip')), CHECKOUT_RAW_MAX);
+    if(!bytes) return { res: json({ error: 'too_large', message: 'That repository unpacks to more than AMV copies (80 MB). Nothing was copied.' }, 413) };
+  }catch(e){
+    audit(env, lim.purpose + '_failed', { by: user.email, repo, error: String((e && e.message) || e).slice(0, 80) });
+    return { res: json({ error: 'github_unreachable', message: 'The files could not be fetched from GitHub. Nothing was copied.' }, 502) };
+  }
+
+  const untar = _ckUntar(bytes), files = untar.files;
+  /* Named as they are in the repository, without the archive's top folder. */
+  const skipped = untar.skipped.map(x => ({ path: x.path.split('/').slice(1).join('/') || x.path, why: x.why }));
+  const take = [], fatal = new TextDecoder('utf-8', { fatal: true });
+  let total = 0;
+  for(const f of files){
+    const p = _ckPath(f.path);
+    if(!p){ if(f.path.split('/').length > 1) skipped.push({ path: f.path.split('/').slice(1).join('/'), why: 'outside the folder or in .git' }); continue; }
+    if(f.bytes.byteLength > CHECKOUT_FILE_MAX){ skipped.push({ path: p, why: 'larger than 512 KB' }); continue; }
+    if(f.bytes.subarray(0, 8000).includes(0)){ skipped.push({ path: p, why: 'not text' }); continue; }
+    let text; try{ text = fatal.decode(f.bytes); }catch(e){ skipped.push({ path: p, why: 'not text' }); continue; }
+    if(take.length >= lim.files || total + text.length > lim.text){ skipped.push({ path: p, why: 'past the limit of what AMV copies' }); continue; }
+    total += text.length;
+    take.push({ path: p, text });
+  }
+  if(!take.length) return { res: json({ error: 'nothing_to_copy', message: 'There were no text files AMV could copy from ' + repo + '.', skipped: skipped.slice(0, 50) }, 422) };
+  return { ref, sha, take, skipped };
+}
+
 async function computerCheckout(request, env){
   const open = await _computerOpen(request, env, 'checkout');
   if(open.res) return open.res;
@@ -92,60 +153,12 @@ async function computerCheckout(request, env){
   try{ repo = _ghRepo(body.repo); ref = body.ref ? _ghBranch(body.ref) : ''; }
   catch(e){ return json({ error: 'bad_repo', message: 'Name the repository as owner/name.' }, 400); }
 
-  const got = await connUse(env, user.email, 'repo.read', 'checkout', { attended: true });
-  if(!got.ok) return json({ error: got.code, need: 'repo.read',
-    message: got.code === 'not_connected' ? 'Connect GitHub under Settings, Integrations, with permission to read your repositories.'
-                                          : 'That GitHub connection needs reconnecting.' }, 409);
-  const H = _ghHeaders(got.token);
-
-  /* The exact commit, first: everything after this is about that one. */
-  let sha = '';
-  try{
-    if(!ref){
-      const r = await fetchDeadline('https://api.github.com/repos/' + repo, { headers: H }, 15000);
-      if(!r.ok) return json({ error: 'github_' + r.status, message: r.status === 404 ? 'GitHub has no repository by that name that this connection can see.' : 'GitHub did not answer. Nothing was copied.' }, 502);
-      ref = String((await r.json().catch(() => ({}))).default_branch || 'main');
-    }
-    const c = await fetchDeadline('https://api.github.com/repos/' + repo + '/commits/' + encodeURIComponent(ref), { headers: H }, 15000);
-    if(!c.ok) return json({ error: 'github_' + c.status, message: c.status === 404 || c.status === 422 ? 'There is no branch or commit by that name in ' + repo + '.' : 'GitHub did not answer. Nothing was copied.' }, 502);
-    sha = String((await c.json().catch(() => ({}))).sha || '');
-  }catch(e){ return json({ error: 'github_unreachable', message: 'GitHub did not answer. Nothing was copied.' }, 502); }
-  if(!/^[0-9a-f]{40}$/.test(sha)) return json({ error: 'github_bad_answer', message: 'GitHub answered with something AMV could not read. Nothing was copied.' }, 502);
-
-  /* The archive. GitHub redirects it to another host; fetchGuarded re-checks
-     every hop and drops the key when the host changes. */
-  let bytes;
-  try{
-    const g = await fetchGuarded('https://api.github.com/repos/' + repo + '/tarball/' + sha, { headers: H }, 60000);
-    if(g.blocked) return json({ error: 'blocked', message: g.why }, 502);
-    if(!g.response.ok) return json({ error: 'github_' + g.response.status, message: 'GitHub would not hand over the files. Nothing was copied.' }, 502);
-    const gz = await _ckRead(g.response.body, CHECKOUT_DL_MAX);
-    if(!gz) return json({ error: 'too_large', message: 'That repository is larger than AMV copies into the cloud workspace (25 MB compressed). Nothing was copied.' }, 413);
-    bytes = await _ckRead(new Response(gz).body.pipeThrough(new DecompressionStream('gzip')), CHECKOUT_RAW_MAX);
-    if(!bytes) return json({ error: 'too_large', message: 'That repository unpacks to more than AMV copies (80 MB). Nothing was copied.' }, 413);
-  }catch(e){
-    audit(env, 'checkout_failed', { by: user.email, repo, error: String((e && e.message) || e).slice(0, 80) });
-    return json({ error: 'github_unreachable', message: 'The files could not be fetched from GitHub. Nothing was copied.' }, 502);
-  }
-
-  const untar = _ckUntar(bytes), files = untar.files;
-  /* Named as they are in the repository, without the archive's top folder. */
-  const skipped = untar.skipped.map(x => ({ path: x.path.split('/').slice(1).join('/') || x.path, why: x.why }));
+  const got = await _ckFetchRepo(env, user, repo, ref, { files: CHECKOUT_FILES_MAX, text: CHECKOUT_TEXT_MAX, purpose: 'checkout' });
+  if(got.res) return got.res;
+  ref = got.ref;
+  const sha = got.sha, take = got.take, skipped = got.skipped;
   const name = repo.split('/')[1].replace(/[^A-Za-z0-9._-]/g, '-');
   const folder = 'repos/' + name;
-  const take = [], fatal = new TextDecoder('utf-8', { fatal: true });
-  let total = 0;
-  for(const f of files){
-    const p = _ckPath(f.path);
-    if(!p){ if(f.path.split('/').length > 1) skipped.push({ path: f.path.split('/').slice(1).join('/'), why: 'outside the folder or in .git' }); continue; }
-    if(f.bytes.byteLength > CHECKOUT_FILE_MAX){ skipped.push({ path: p, why: 'larger than 512 KB' }); continue; }
-    if(f.bytes.subarray(0, 8000).includes(0)){ skipped.push({ path: p, why: 'not text' }); continue; }
-    let text; try{ text = fatal.decode(f.bytes); }catch(e){ skipped.push({ path: p, why: 'not text' }); continue; }
-    if(take.length >= CHECKOUT_FILES_MAX || total + text.length > CHECKOUT_TEXT_MAX){ skipped.push({ path: p, why: 'past the limit of what AMV copies' }); continue; }
-    total += text.length;
-    take.push({ path: p, text });
-  }
-  if(!take.length) return json({ error: 'nothing_to_copy', message: 'There were no text files AMV could copy from ' + repo + '.', skipped: skipped.slice(0, 50) }, 422);
 
   await _computerBillAwake(env, user.email, Date.now());
   const call = async (route, payload) => {

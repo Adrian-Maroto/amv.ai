@@ -62,7 +62,7 @@ function _sessSnapshot(kind){
     /* deploySlug is saved WITH the session (Build 20 audit L20-01): it is
        which site this build publishes to, and it belongs to this build only. */
     if(kind==='dev')    return { log:(_DEV.log||[]).slice(-40), lang:_DEV.lang, project:_DEV.project, activePath:_DEV.activePath, curCode:_DEV.curCode, curLang:_DEV.curLang,
-                                 deploySlug:_DEV.deploySlug||'', deployedOnce:!!_DEV.deployedOnce, name:_DEV.name||'' };
+                                 deploySlug:_DEV.deploySlug||'', deployedOnce:!!_DEV.deployedOnce, name:_DEV.name||'', gh:_DEV.gh||null };
     if(kind==='lab')    return { lang:_LAB.lang, code:_LAB.code, files:_LAB.files||[], chat:(_LAB.chat||[]).slice(-30), deploySlug:_LAB.deploySlug||'' };
     if(kind==='studio') return { artifacts:_STUDIO.artifacts, activeId:_STUDIO.activeId, prompt:_STUDIO.prompt };
   }catch(e){}
@@ -221,7 +221,7 @@ const _TOOL_DEFAULTS = {
      last one's errors and could be told a change broke something it never
      ran. */
   dev: { log:[], project:{}, activePath:'', curCode:'', curLang:'', curRun:null,
-         deploySlug:'', deployedOnce:false, lastHTML:'', name:'', files:[],
+         deploySlug:'', deployedOnce:false, lastHTML:'', name:'', files:[], gh:null,
          handoff:null, dirHandle:null, usingWorkspace:false, busy:false,
          compact:null, atHome:false, queue:[], stop:false, ctrl:null,
          problems:[], turnStartedAt:0, turnEndedAt:0, turnNote:null },
@@ -318,7 +318,7 @@ function _sessResume(id){
   _resetToolState(k);
   try{
     if(k==='dev'){
-      _DEV.deploySlug = st.deploySlug||''; _DEV.deployedOnce = !!st.deployedOnce; _DEV.name = st.name||'';
+      _DEV.deploySlug = st.deploySlug||''; _DEV.deployedOnce = !!st.deployedOnce; _DEV.name = st.name||''; _DEV.gh = st.gh||null;
       _DEV.log = Array.isArray(st.log)?st.log:[];
       _DEV.lang = st.lang||'js';
       _DEV.project = st.project||{};

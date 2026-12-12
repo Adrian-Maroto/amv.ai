@@ -760,3 +760,205 @@ window.renderCodeView=renderCodeView;
     document.head.appendChild(st);
   }
 })();
+
+/* ═════════════════════════════════════════════════
+   CODING STARTS FROM A REPOSITORY (Dec 12: the leading coding agent's new
+   session names a repository and a branch).
+
+   Repository, beside the box on a new session and in the + menu, lists the
+   repositories the GitHub connection can write to, then their branches;
+   the files at that branch's current commit open as the project
+   (/v1/github/snapshot - read only, every file not taken named). The
+   session remembers the repository, branch and commit it started from
+   (`_DEV.gh`, saved with the session), so sending back sends only what
+   changed since then, deletions included, as a NEW branch built on that
+   exact commit - nothing lands on work the session never saw.
+   ═════════════════════════════════════════════════ */
+(function(){
+  if(window.__devRepoOn) return; window.__devRepoOn = true;
+  const tr = (s) => (typeof T === 'function' ? T(s) : s);
+  const fill = (s, ...v) => v.reduce((o, x, i) => o.replace('{' + i + '}', x), tr(s));
+  const mk = (tag, cls, text) => { const n = document.createElement(tag); if(cls) n.className = cls; if(text != null) n.textContent = String(text); return n; };
+  /* A content fingerprint: enough to tell "changed since it was opened". */
+  const sum = (s) => { s = String(s); let h = 0x811c9dc5; for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(16) + ':' + s.length; };
+  try{ window._devRepoSum = sum; }catch(e){}
+  const ghIcon = () => {
+    const ns = 'http://www.w3.org/2000/svg', s = document.createElementNS(ns, 'svg');
+    s.setAttribute('width', '15'); s.setAttribute('height', '15'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true');
+    s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor'); s.setAttribute('stroke-width', '1.9'); s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round');
+    for(const d of ['M6 3v12', 'M18 9a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z', 'M6 21a3 3 0 1 0 0-6 3 3 0 0 0 0 6Z', 'M18 9a9 9 0 0 1-9 9']){ const p = document.createElementNS(ns, 'path'); p.setAttribute('d', d); s.appendChild(p); }
+    return s;
+  };
+  async function api(path, body){
+    let r, d;
+    try{ r = await AMV_API._fetch(path, { method: 'POST', body: JSON.stringify(body), timeout: 120000 }); d = await r.json().catch(() => ({})); }
+    catch(e){ throw new Error(tr('GitHub could not be reached. Nothing was opened.')); }
+    if(!r.ok || !d.ok) throw new Error(String(d.message || d.error || tr('GitHub could not be reached. Nothing was opened.')));
+    return d;
+  }
+  function pickBranch(repo, names, def){
+    return new Promise((resolve) => {
+      let settled = false; const finish = (v) => { if(settled) return; settled = true; resolve(v); };
+      _ghModal(fill('Which branch of {0}?', repo),
+        '<p class="ob-sub">' + escH(tr('The files open as they are on this branch now. Sending back later makes a new branch from the same point.')) + '</p>'
+        + '<div class="dev-repo-br"></div>'
+        + '<div class="ghp-acts"><button class="btn bs" id="ghp-no" type="button">' + escH(tr('Cancel')) + '</button><button class="btn bp" id="ghp-go" type="button">' + escH(tr('Open')) + '</button></div>',
+        (root) => {
+          const host = root.querySelector('.dev-repo-br');
+          const sel = mk('select', 'dvi-sel'); sel.id = 'dev-repo-branch'; sel.setAttribute('aria-label', tr('Branch'));
+          names.forEach(n => { const o = mk('option', '', n === def ? fill('{0} (default)', n) : n); o.value = n; if(n === def) o.selected = true; sel.appendChild(o); });
+          host.appendChild(sel);
+          on($('ghp-no'), 'click', () => { closeOvr(); finish(null); });
+          on($('ghp-go'), 'click', () => { const v = sel.value; closeOvr(); finish(v); });
+          on($('ghp-x'), 'click', () => finish(null));
+          try{ onBackdrop($('ghp-bg'), () => finish(null)); }catch(e){}
+          setTimeout(() => sel.focus(), 0);
+        });
+    });
+  }
+  function load(snap){
+    if(_devProjectFiles().length || (_DEV.log && _DEV.log.length)){
+      try{ window._wsNew('script'); }catch(e){}
+      if(_devProjectFiles().length){ toast(tr('Finish what is running here first, then start from the repository.'), 'info', 5000); return false; }
+    }
+    const maxFiles = (typeof CTX_MAX_FILES === 'number' ? CTX_MAX_FILES : 100), maxBytes = (typeof DEV_MAX_FILE_BYTES === 'number' ? DEV_MAX_FILE_BYTES : 1e6);
+    const sums = {}, notTaken = (snap.skipped || []).slice(), already = Number(snap.skippedCount || 0) - (snap.skipped || []).length;
+    let n = 0;
+    for(const f of snap.files || []){
+      const path = String(f.path || ''), text = String(f.text == null ? '' : f.text);
+      if(!path || path.split('/').some(x => x === '..')) continue;
+      if(n >= maxFiles){ notTaken.push({ path, why: 'past the limit of what AMV copies' }); continue; }
+      if(text.length >= maxBytes){ notTaken.push({ path, why: 'larger than a project file can be' }); continue; }
+      _devSetFile(path, text); sums[path] = sum(text); n++;
+    }
+    _DEV.gh = { repo: snap.repo, ref: snap.ref, base: snap.base, sums };
+    _DEV.name = snap.repo.split('/')[1] || snap.repo; _DEV.atHome = false;
+    _DEV.activePath = _devEntryFile();
+    try{ _devRenderTree(); _devShowActive(); }catch(e){}
+    try{ _devPaintPreview(); }catch(e){}
+    _devPushSys(fill('Opened {0} on {1} at {2}: {3} files. Ask AMV for a change; sending it back makes a new branch from this commit.', snap.repo, snap.ref, String(snap.base).slice(0, 7), n));
+    const more = notTaken.length + Math.max(0, already);
+    if(more) _devPushSys(fill('Not opened ({0}): {1}', more, notTaken.slice(0, 5).map(x => x.path + ' - ' + tr(x.why)).join('; ') + (more > 5 ? '; …' : '')));
+    _devRenderLog();
+    try{ _sessTouch('dev'); }catch(e){}
+    paintTag();
+    return true;
+  }
+  let busy = false;
+  async function startFromRepo(){
+    if(busy) return; busy = true;
+    const btn = document.getElementById('dev-repo'); if(btn) btn.setAttribute('aria-busy', 'true');
+    try{
+      const conn = await _ghConnection();
+      if(!conn.ok){ toast(_ghNotReadyMessage(conn.why), 'info', 7000); return; }
+      let repos = [];
+      try{ repos = await _connActRun('github.repos'); }
+      catch(e){ toast(e.message || tr('Could not read your repositories.'), 'error', 6000); return; }
+      if(!repos || !repos.length){ toast(tr('No repository on your account can be opened from AMV.'), 'info', 6000); return; }
+      const repo = await _devPickRepo(repos, tr('Start from which repository?'));
+      if(!repo) return;
+      let ref = repo.branch;
+      try{
+        const b = await api('/v1/github/branches', { repo: repo.full });
+        ref = b.default || repo.branch;
+        if(Array.isArray(b.branches) && b.branches.length > 1){ ref = await pickBranch(repo.full, b.branches, ref); if(!ref) return; }
+      }catch(e){ toast(e.message, 'error', 7000); return; }
+      toast(fill('Opening {0}…', repo.full + ' · ' + ref), 'info', 4000);
+      let snap;
+      try{ snap = await api('/v1/github/snapshot', { repo: repo.full, ref }); }
+      catch(e){ toast(e.message, 'error', 8000); return; }
+      if(load(snap)) toast(fill('{0} is open.', snap.repo), 'success', 4000);
+    } finally { busy = false; if(btn) btn.removeAttribute('aria-busy'); }
+  }
+  try{ window._devStartFromRepo = startFromRepo; }catch(e){}
+
+  /* Which repository this session came from, beside Library. */
+  function paintTag(){
+    const left = document.querySelector('#dev-shell .dev-bar-l'); if(!left) return;
+    let tag = document.getElementById('dev-repo-tag');
+    const g = _DEV.gh;
+    if(!g || !g.repo){ if(tag) tag.remove(); return; }
+    if(!tag){ tag = mk('span', 'dev-repo-tag'); tag.id = 'dev-repo-tag'; left.appendChild(tag); }
+    tag.replaceChildren(ghIcon(), mk('span', 'dev-repo-tag-t', g.repo + ' · ' + g.ref));
+    tag.title = fill('Started from {0} on {1} at {2}', g.repo, g.ref, String(g.base).slice(0, 7));
+  }
+  function decorate(){
+    const left = document.querySelector('#dev-shell .dvi-l');
+    if(left && !document.getElementById('dev-repo')){
+      const b = mk('button', 'dev-repo'); b.type = 'button'; b.id = 'dev-repo';
+      b.setAttribute('aria-label', tr('Start from a GitHub repository')); b.title = tr('Start from a GitHub repository');
+      b.append(ghIcon(), mk('span', '', tr('Repository')));
+      b.addEventListener('click', startFromRepo);
+      const add = left.querySelector('.dev-addwrap'); if(add) add.after(b); else left.prepend(b);
+    }
+    const menu = document.getElementById('dev-add-menu');
+    if(menu && !menu.querySelector('[data-add-gh]')){
+      const m = mk('button'); m.type = 'button'; m.setAttribute('data-add-gh', '1');
+      m.append(mk('b', '', tr('GitHub repository')), mk('span', '', tr('Its files at a branch, sent back as a new branch')));
+      m.addEventListener('click', (e) => { e.stopPropagation(); menu.style.display = 'none'; startFromRepo(); });
+      menu.appendChild(m);
+    }
+    paintTag();
+  }
+  const render0 = window.renderCodeView;
+  if(typeof render0 === 'function'){
+    window.renderCodeView = function(){ const r = render0.apply(this, arguments); try{ decorate(); }catch(e){ console.error('[AMV] repository control', e); } return r; };
+  }
+  try{ decorate(); }catch(e){}
+
+  /* Sending back from a session that started from a repository. */
+  const push0 = window._devPushToGitHubInner;
+  if(typeof push0 === 'function'){
+    window._devPushToGitHubInner = async function(paths, given, say){
+      const g = _DEV.gh;
+      if(given || !g || !g.base || !g.sums) return push0.apply(this, arguments);
+      const files = [], deletes = [];
+      for(const p of paths){ const f = _DEV.project[p]; if(f && g.sums[p] !== sum(f.content)) files.push({ path: p, content: f.content }); }
+      for(const p of Object.keys(g.sums)) if(!_DEV.project[p]) deletes.push(p);
+      if(!files.length && !deletes.length){ toast(fill('Nothing has changed since {0} was opened.', g.repo), 'info', 5000); return; }
+      const conn = await _ghConnection();
+      if(!conn.ok){ toast(_ghNotReadyMessage(conn.why), 'info', 7000); return; }
+      const branch = _ghBranchName();
+      const rows = files.map(f => '<li class="ghp-f"><span class="ghp-p">' + escH(f.path) + '</span><span class="ghp-n">' + escH(g.sums[f.path] ? tr('changed') : tr('new')) + '</span></li>').join('')
+        + deletes.map(p => '<li class="ghp-f"><span class="ghp-p">' + escH(p) + '</span><span class="ghp-n">' + escH(tr('removed')) + '</span></li>').join('');
+      _ghModal(fill('Send {0} changes to {1}?', files.length + deletes.length, g.repo),
+        '<p class="ob-sub">' + escH(tr('AMV creates a NEW branch from the commit this session started from. Nothing is merged - a pull request is how you decide that.')) + '</p>'
+        + '<div class="ghp-meta"><b>' + escH(g.repo) + '</b><span>' + escH(tr('branch')) + ' <code>' + escH(branch) + '</code> ' + escH(tr('from')) + ' <code>' + escH(String(g.base).slice(0, 7)) + '</code></span></div>'
+        + '<ul class="ghp-l">' + rows + '</ul>'
+        + '<div class="ghp-acts"><button class="btn bs" id="ghp-no" type="button">' + escH(tr('Cancel')) + '</button><button class="btn bp" id="ghp-go" type="button">' + escH(tr('Send')) + '</button></div>',
+        () => {
+          on($('ghp-no'), 'click', closeOvr);
+          on($('ghp-go'), 'click', async () => {
+            closeOvr();
+            const tell = say || ((m) => { _DEV.log.push(m); _devRenderLog(); });
+            try{
+              const r = await _connActRun('github.push', { repo: g.repo, base: g.ref, branch, baseSha: g.base,
+                message: fill('Changes from AMV Coding ({0} files)', files.length + deletes.length), files, deletes });
+              tell({ role: 'ai', text: fill('Sent {0} changes to **{1}** on branch `{2}`, built on {3}. Nothing was merged - open a pull request when you want it to land.', files.length + deletes.length, r.repo, r.branch, String(g.base).slice(0, 7)),
+                gh: { repo: r.repo, branch: r.branch, base: g.ref, url: r.url } });
+            }catch(e){
+              tell({ role: 'ai', text: '', _snag: (e && e.message) || tr('The changes could not be sent. Nothing was changed on GitHub.') });
+            }
+          });
+        });
+    };
+  }
+
+  if(!document.getElementById('dev-repo-css')){
+    const st = document.createElement('style'); st.id = 'dev-repo-css';
+    st.textContent = [
+      '#dev-shell .dev-repo{display:inline-flex;align-items:center;gap:6px;min-height:34px;padding:0 var(--sp-3);border:1px solid var(--bd);border-radius:var(--r-pill);background:none;color:var(--mu);font:inherit;font-size:var(--t-sm);cursor:pointer;white-space:nowrap}',
+      '#dev-shell .dev-repo:hover{color:var(--tx);background:var(--s2)}',
+      '#dev-shell .dev-repo:focus-visible{outline:2px solid var(--accent);outline-offset:2px}',
+      '#dev-shell .dev-repo[aria-busy="true"]{opacity:.6;cursor:progress}',
+      '#dev-shell:not(.dev-blank) .dev-repo{display:none}',
+      '#dev-shell .dev-repo-tag{display:inline-flex;align-items:center;gap:6px;min-width:0;max-width:280px;margin-left:var(--sp-2);padding:0 var(--sp-2);min-height:28px;border:1px solid var(--bd);border-radius:var(--r-pill);color:var(--mu);font-size:var(--t-xs)}',
+      '#dev-shell .dev-repo-tag-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+      '.dev-repo-br{margin:var(--sp-3) 0}',
+      '.dev-repo-br select{width:100%}',
+      '@media (max-width:560px){#dev-shell .dev-repo{justify-content:center;width:34px;padding:0}#dev-shell .dev-repo span{display:none}}',
+      '@media (pointer:coarse){#dev-shell .dev-repo{min-height:44px;min-width:44px}}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+})();
