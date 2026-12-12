@@ -2,7 +2,7 @@
 
 Each requirement from the research library's feature backlog (`08_implementation_master_plan/feature_backlog.csv`), with where AMV stands. **Verified** means a suite in this repository whose stated purpose covers the acceptance criterion passes in `npm run check` (first pass, Dec 12: matched by each suite's own description; reading every Verified row assertion by assertion against the acceptance text is the next pass, and a row that does not hold moves to Partial); **Partial** says what is missing; **Absent** is not built; **Blocked** needs the owner. Suites are linked by name under `tests/`. Reviewed Dec 12 2026 against the code, not inferred from the research.
 
-Totals: Verified 74, Partial 35, Absent 13, Blocked 3.
+Totals: Verified 75, Partial 34, Absent 13, Blocked 3.
 
 ## Core
 
@@ -51,7 +51,7 @@ Totals: Verified 74, Partial 35, Absent 13, Blocked 3.
 | F036 | P1 | Git status | **Partial** | `e2e/coding-starts-from-a-repository` | Branch and commit recorded; no live git status in the browser session. |
 | F037 | P1 | Git commit | **Partial** | `worker/a-push-cannot-move-somebody-elses-branch` | Changes go as a commit on a new branch; no local commit step. |
 | F038 | P1 | Git push | **Verified** | `worker/a-push-cannot-move-somebody-elses-branch`, `e2e/coding-starts-from-a-repository`, `e2e/pushing-code-asks-first` | - |
-| F039 | P1 | Pull request | **Partial** | `e2e/pushing-code-asks-first` | A pull request opens on request with its receipt; CI state not shown. |
+| F039 | P1 | Pull request | **Verified** | `worker/a-pull-requests-checks-are-read-as-github-says`, `e2e/a-pull-requests-checks-are-watched`, `e2e/pushing-code-asks-first` | Dec 12: after a pull request opens, its branch's checks (check runs and commit statuses) are read every 30 seconds for up to 20 minutes. The status line follows them, and the log says once whether they passed or which failed, with a link. "No checks" is said only after two minutes. |
 | F040 | P1 | Session resume | **Verified** | `e2e/a-reload-keeps-you-where-you-were`, `e2e/the-oldest-project-is-still-there` | - |
 | F041 | P1 | Checkpoint restore | **Verified** | `e2e/a-build-can-go-back-to-any-version` | Restores files; remote effects are not claimed undone. |
 | F042 | P1 | Browser testing | **Partial** | `worker/you-can-take-over-amvs-browser` | AMV's browser runs real flows; console errors are captured for the preview, not a test report. |

@@ -1540,6 +1540,32 @@ const CONN_ACTIONS = {
                      branch: x.default_branch || 'main' }));
     },
   },
+  /* WHAT A BRANCH'S CHECKS SAY (Dec 12, research F039): GitHub's check runs
+     and its older commit statuses for the branch's newest commit, reduced to
+     passing / failing / running / none, with the names of what failed. Read
+     only; nothing is re-run or changed. */
+  'github.checks': {
+    need: 'repo.read', writes: false,
+    async run(token, args){
+      const repo = _ghRepo(args.repo);
+      const ref = encodeURIComponent(_ghBranch(args.ref));
+      const base = 'https://api.github.com/repos/' + repo + '/commits/' + ref;
+      const [cr, st] = await Promise.all([
+        fetchDeadline(base + '/check-runs?per_page=100', { headers: _ghHeaders(token) }, 15000),
+        fetchDeadline(base + '/status', { headers: _ghHeaders(token) }, 15000),
+      ]);
+      if(!cr.ok && !st.ok) throw new Error('github_checks_' + cr.status);
+      const runs = cr.ok ? ((await cr.json().catch(()=>({}))).check_runs || []) : [];
+      const sts = st.ok ? ((await st.json().catch(()=>({}))).statuses || []) : [];
+      const all = runs.map(x => ({ name: String(x.name || '').slice(0, 80),
+          done: x.status === 'completed', bad: x.status === 'completed' && ['failure', 'timed_out', 'cancelled', 'action_required', 'startup_failure', 'stale'].indexOf(x.conclusion) >= 0 }))
+        .concat(sts.map(x => ({ name: String(x.context || '').slice(0, 80), done: x.state !== 'pending', bad: x.state === 'failure' || x.state === 'error' })));
+      const failed = all.filter(x => x.bad).map(x => x.name).slice(0, 10);
+      const running = all.filter(x => !x.done).length;
+      const state = !all.length ? 'none' : failed.length ? 'failing' : running ? 'running' : 'passing';
+      return { state, total: all.length, running, failed, url: 'https://github.com/' + repo + '/commits/' + ref };
+    },
+  },
   'github.push': {
     need: 'code.write', writes: true,
     async run(token, args){

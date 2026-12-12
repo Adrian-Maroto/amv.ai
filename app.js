@@ -47085,12 +47085,36 @@ async function _devOpenPR(gh){
     if(stat) stat.textContent = 'pull request open';
     _DEV.log.push({ role:'ai', text:'Opened pull request #' + r.number + ': ' + r.url });
     _devRenderLog();
+    _devWatchChecks(gh, stat);
   }catch(e){
     _DEV.log.push({ role:'ai', text:'', _snag:(e.message || 'The pull request could not be opened.') });
     _devRenderLog();
   }
 }
 try{ window._devOpenPR=_devOpenPR; }catch(e){}
+/* ITS CHECKS, AS GITHUB REPORTS THEM (Dec 12, research F039). Read every 30
+   seconds for up to 20 minutes; the status line follows them and the log
+   says once how they ended. "No checks" is said only after two minutes of
+   none, because GitHub takes a moment to queue them. */
+async function _devWatchChecks(gh, stat){
+  const t0=Date.now(); let last='';
+  for(let n=0; Date.now()-t0 < 20*60000; n++){
+    await new Promise(r=>setTimeout(r, n ? 30000 : 5000));
+    let c; try{ c=await _connActRun('github.checks', { repo: gh.repo, ref: gh.branch }); }catch(e){ c=null; }
+    if(!c){ if(n>2) break; continue; }
+    if(c.state==='none' && Date.now()-t0 < 120000) continue;
+    const line = c.state==='passing' ? T('All {0} checks passed.').replace('{0}', c.total)
+      : c.state==='failing' ? T('{0} of {1} checks failed:').replace('{0}', c.failed.length).replace('{1}', c.total)+' '+c.failed.join(', ')+'.'
+      : c.state==='running' ? T('Checks running: {0} of {1} still going.').replace('{0}', c.running).replace('{1}', c.total)
+      : T('This repository runs no checks on this branch.');
+    if(stat && stat.isConnected) stat.textContent = line;
+    if(c.state!=='running'){ if(line!==last){ _DEV.log.push({ role:'ai', text: line+(c.state==='failing'?' '+c.url:'') }); _devRenderLog(); } return c; }
+    last=line;
+  }
+  _DEV.log.push({ role:'ai', text: T('AMV stopped watching the checks; open the pull request to see them.') }); _devRenderLog();
+  return null;
+}
+try{ window._devWatchChecks=_devWatchChecks; }catch(e){}
 /* ══════════════════════════════════════════════════════════════════════
    ONE CHAT YOU CAN KEEP USING.
 
