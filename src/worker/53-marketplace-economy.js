@@ -673,7 +673,9 @@ async function marketBuy(request, env) {
      the plan checkout for the same reason. */
   const bg = await guardAction(env, `mktbuy:${user.email}`, 10, 100, 'purchases');
   if (bg) return bg;
-  const { id } = await request.json().catch(() => ({}));
+  const _b = await request.json().catch(() => ({}));
+  const id = _b.id;
+  const embedded = _payEmbedded(env, _b);
   const it = await _getListing(env, id);
   if (!it) return json({ error: 'item not found' }, 404);
   if (/^usr_/.test(id) && it.status === 'sold') return json({ error: 'Sorry - this just sold. Message the seller to ask for another.' }, 409);
@@ -719,6 +721,9 @@ async function marketBuy(request, env) {
      own it rather than handed a stale checkout. */
   try {
     const open = JSON.parse(await env.AMV_KV.get(`mktsess:${user.email}:${id}`) || 'null');
+    /* An embedded checkout is handed back as itself (its client secret was
+       kept with it); a hosted one as its page - either way, one session. */
+    if (open && open.id && open.cs) return _payAnswer(env, { id: open.id, client_secret: open.cs }, true, { reused: true });
     if (open && open.url && open.id) {
       audit(env, 'market_checkout_reused', { buyer: user.email, item: id, session: open.id });
       return json({ ok: true, url: open.url, id: open.id, reused: true });
@@ -765,8 +770,7 @@ async function marketBuy(request, env) {
   form.set('line_items[0][quantity]', '1');
   form.set('customer_email', user.email);
   form.set('client_reference_id', user.email);
-  form.set('success_url', `${origin}?bought=${encodeURIComponent(id)}`);
-  form.set('cancel_url', `${origin}?canceled=1`);
+  _payReturnTo(form, embedded, `${origin}?bought=${encodeURIComponent(id)}`, `${origin}?canceled=1`);
   form.set('metadata[kind]', 'market_purchase');
   form.set('metadata[itemId]', id);
   form.set('metadata[buyer]', user.email);
@@ -774,11 +778,11 @@ async function marketBuy(request, env) {
 
   const r = await fetchDeadline('https://api.stripe.com/v1/checkout/sessions', {
     method: 'POST',
-    headers: { 'Authorization': `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded' },
+    headers: { 'Authorization': `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded', ..._payHeaders(embedded) },
     body: form.toString(),
   });
   const d = await r.json();
-  if (!r.ok) {
+  if (!r.ok || (embedded && !d.client_secret)) {
     /* No checkout exists, so nothing is being paid for and the item goes back
        on the market now rather than when the hold expires. */
     if (/^usr_/.test(id)) { try { await _releaseClaim(env, 'mktresv', id); } catch (e) { /* a lock that expires on its own if this fails */ } }
@@ -804,10 +808,10 @@ async function marketBuy(request, env) {
      checkout gets the one they already have rather than a second card charge.
      It expires with Stripe's own session window, so an abandoned checkout does
      not lock somebody out of buying. */
-  await env.AMV_KV.put(`mktsess:${user.email}:${id}`, JSON.stringify({ id: d.id, url: d.url, at: Date.now() }),
+  await env.AMV_KV.put(`mktsess:${user.email}:${id}`, JSON.stringify(embedded ? { id: d.id, cs: d.client_secret, at: Date.now() } : { id: d.id, url: d.url, at: Date.now() }),
                        { expirationTtl: MARKET_SESSION_TTL_S });
 
-  return json({ ok: true, url: d.url, id: d.id });
+  return embedded ? _payAnswer(env, d, true) : json({ ok: true, url: d.url, id: d.id });
 }
 
 /* Called from the Stripe webhook when a market_purchase session completes.

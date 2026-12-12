@@ -2132,21 +2132,19 @@ function _teamSetupPage(vc){
        somebody signed out can fix theirs; a page with no server cannot. */
     if(!(window.AMV_API && AMV_API.live)){ say(T('Team checkout runs on the AMV server, which this page cannot reach right now. Nothing was charged.'), 'err'); return; }
     if(!AMV_API.hasSession){ say(T('Sign in first and this takes you straight to checkout.')); try{ openAuth('signup'); }catch(e){} return; }
-    busy = true; label(true);
-    try{
-      const url = _payUrl(await AMV_API.stripeCheckout('team', (S.user && S.user.email) || '', n, cycle));
-      if(!url) throw new Error('no checkout url');
-      busy = false;
-      _payGo(url);
-      setTimeout(() => label(false), 4000);
-    }catch(e){
-      busy = false; label(false);
-      say(e && e.code === 'not_configured'
-        ? (cycle === 'year'
-            ? T('Yearly Team billing is not switched on yet, so nothing was charged. Choose Monthly to go ahead.')
-            : T('Team billing is not switched on for this deployment yet, so nothing was charged. Elite and Ultra include team seats in the meantime.'))
-        : T('Checkout could not open. Nothing was charged - please try again.'), 'err');
-    }
+    /* The same payment step as every purchase (Dec 11), inside AMV. */
+    const notOn = () => say(cycle === 'year'
+      ? T('Yearly Team billing is not switched on yet, so nothing was charged. Choose Monthly to go ahead.')
+      : T('Team billing is not switched on for this deployment yet, so nothing was charged. Elite and Ultra include team seats in the meantime.'), 'err');
+    _payStepOpen({
+      route: '/v1/stripe/checkout', body: { plan: 'team', seats: n, cycle },
+      line: T('Team - {0} people, {1}').replace('{0}', n).replace('{1}', cycle === 'year' ? T('billed yearly') : T('billed monthly')),
+      backLabel: T('Back to your team setup'), onBack: () => { try{ _teamSetupPage(vc); }catch(e){} },
+      busy: (b) => { busy = b; label(b); },
+      onAnswer: (d) => { if(d && !d._ok && d.code === 'not_configured'){ notOn(); return true; } return false; },
+      onFail: (m) => say(m, 'err'),
+      onHosted: (url) => { const u = _payUrl(url); if(!u){ say(T('Checkout could not open. Nothing was charged - please try again.'), 'err'); return; } label(true); _payGo(u); setTimeout(() => label(false), 4000); },
+    });
   });
   try{ vc.scrollTop = 0; window.scrollTo(0, 0); }catch(e){}
   try{ go.focus({ preventScroll: true }); }catch(e){}
@@ -2440,6 +2438,57 @@ function _stripeJsLoad(){
     document.head.appendChild(s);
   });
 }
+/* ONE PAYMENT STEP FOR EVERY PURCHASE. `o`: route and body (the server
+   decides price and buyer), title/line (what is being bought, as text),
+   backLabel/onBack (where Back goes), onHosted(url) (the processor's own
+   page, when the deployment has no publishable key or the form cannot load),
+   onFail(message), busy(on), and onAnswer(d) for answers that are not a
+   payment (already owned, say) - true means handled. */
+async function _payStepOpen(o){
+  if(_upgPayBusy) return;
+  const busy = (b) => { _upgPayBusy = b; try{ o.busy && o.busy(b); }catch(e){} };
+  const ask = async (embedded) => AMV_API._withAge(async () => {
+    const r = await AMV_API._fetch(o.route, { method: 'POST', body: JSON.stringify(Object.assign({}, o.body, embedded ? { embedded: true } : {})) });
+    const j = await r.json().catch(() => ({})); j._ok = r.ok; return j;
+  });
+  const fail = (m) => { busy(false); try{ o.onFail && o.onFail(m); }catch(e){} };
+  const hosted = async () => {
+    let h; try{ h = await ask(false); }catch(e){ return fail((e && e.message) || T('Checkout could not open. Nothing was charged - please try again.')); }
+    if(!h || !h._ok || !h.url) return fail(_refusalText(h || {}, T('Checkout could not open. Nothing was charged - please try again.')));
+    busy(false); return o.onHosted(h.url);
+  };
+  busy(true);
+  let d;
+  try{ d = await ask(true); }
+  catch(e){ return fail((e && e.message) || T('Checkout could not open. Nothing was charged - please try again.')); }
+  if(d && o.onAnswer && o.onAnswer(d)){ busy(false); return; }
+  if(!d || !d._ok){
+    if(d && (d.code === 'needs_service' || d.code === 'not_configured')) return fail(T('Payments are not connected here yet, so nothing can be charged and your plan has not changed.'));
+    return fail(_refusalText(d || {}, T('Checkout could not open. Nothing was charged - please try again.')));
+  }
+  /* The deployment has no publishable key: the processor's own page. */
+  if(!d.clientSecret || !d.pk){ if(!d.url) return hosted(); busy(false); return o.onHosted(d.url); }
+  const ok = await _stripeJsLoad();
+  if(!ok || typeof window.Stripe !== 'function') return hosted();
+  busy(false);
+  _payDraw(o);
+  _upgEmbedEnd();
+  try{
+    const stripe = window.Stripe(d.pk);
+    _upgEmbed = await stripe.createEmbeddedCheckoutPage({ fetchClientSecret: async () => d.clientSecret });
+    const host = $('upg-pay-host'); if(!host){ _upgEmbedEnd(); return; }
+    _upgEmbed.mount(host);
+    const w = $('upg-pay-wait'); if(w) w.remove();
+    try{ o.onOpen && o.onOpen(); }catch(e){}
+  }catch(e){
+    _upgEmbedEnd();
+    try{ console.error('[AMV] embedded checkout', e); }catch(_){}
+    /* Never a dead end: the same purchase on the processor's own page. */
+    try{ o.onBack && o.onBack(); }catch(_){}
+    return hosted();
+  }
+}
+try{ window._payStepOpen = _payStepOpen; }catch(e){}
 async function _upgPayStep(plan, cycle){
   if(_upgPayBusy) return;
   /* No account, no backend, Team, a payment link: the existing route says
@@ -2448,69 +2497,47 @@ async function _upgPayStep(plan, cycle){
   /* A payment link the operator set for a monthly plan is their chosen path,
      and one that cannot be embedded: it goes the way it always went. */
   if(cycle !== 'year' && _payUrl(plan === 'elite' ? (S.se || '') : plan === 'pro' ? (S.sp || '') : '')) return openCheckout(plan, undefined, cycle);
-  const btn = $('upg-pay');
-  const busy = (b) => { _upgPayBusy = b; if(btn && btn.isConnected){ btn.disabled = b; btn.setAttribute('aria-busy', b ? 'true' : 'false'); btn.textContent = T(b ? 'Opening secure checkout…' : 'Continue to payment'); } };
-  busy(true); _upgNote('');
-  let d;
-  try{
-    d = await AMV_API._withAge(async () => {
-      const r = await AMV_API._fetch('/v1/stripe/checkout', { method: 'POST', body: JSON.stringify({ plan, cycle, embedded: true }) });
-      const j = await r.json().catch(() => ({})); j._ok = r.ok; return j;
-    });
-  }catch(e){ busy(false); _upgNote((e && e.message) || T('Checkout could not open. Nothing was charged - please try again.'), 'err'); return; }
-  if(!d || !d._ok){
-    busy(false);
-    if(d && (d.code === 'needs_service' || d.code === 'not_configured')) _upgNote(T('Payments are not connected here yet, so nothing can be charged and your plan has not changed.'), 'err');
-    else _upgNote(_refusalText(d || {}, T('Checkout could not open. Nothing was charged - please try again.')), 'err');
-    return;
-  }
-  /* The deployment has no publishable key: the hosted page, as before. */
-  if(!d.clientSecret || !d.pk){
-    _upgPayBusy = false;
-    if(!d.url){ busy(false); return openCheckout(plan, undefined, cycle); }
-    /* Says what is happening while this tab leaves, and comes back if it did
-       not (a blocked navigation, or Back from the processor's page). */
-    setTimeout(() => { if(btn && btn.isConnected){ btn.disabled = false; btn.setAttribute('aria-busy', 'false'); btn.textContent = T('Continue to payment'); } }, 4000);
-    return _payGo(d.url);
-  }
-  const ok = await _stripeJsLoad();
-  if(!ok || typeof window.Stripe !== 'function'){ busy(false); return openCheckout(plan, undefined, cycle); }
-  busy(false);
-  _upgPayDraw(plan, cycle);
-  _upgEmbedEnd();
-  try{
-    const stripe = window.Stripe(d.pk);
-    _upgEmbed = await stripe.createEmbeddedCheckoutPage({ fetchClientSecret: async () => d.clientSecret });
-    const host = $('upg-pay-host'); if(!host){ _upgEmbedEnd(); return; }
-    _upgEmbed.mount(host);
-    const w = $('upg-pay-wait'); if(w) w.remove();
-  }catch(e){
-    _upgEmbedEnd();
-    try{ console.error('[AMV] embedded checkout', e); }catch(_){}
-    /* Never a dead end: the same purchase on the processor's own page. */
-    renderUpgradeView(); return openCheckout(plan, undefined, cycle);
-  }
+  const P = PLANS[plan] || {}, btn = $('upg-pay');
+  _upgNote('');
+  return _payStepOpen({
+    route: '/v1/stripe/checkout', body: { plan, cycle },
+    line: cycle === 'year' ? T('{0} yearly').replace('{0}', P.name || plan) : T('{0} monthly - ${1} a month').replace('{0}', P.name || plan).replace('{1}', P.price),
+    backLabel: T('Back to your plan'), onBack: () => { _upgEmbedEnd(); renderUpgradeView(); },
+    busy: (b) => { if(btn && btn.isConnected){ btn.disabled = b; btn.setAttribute('aria-busy', b ? 'true' : 'false'); btn.textContent = T(b ? 'Opening secure checkout…' : 'Continue to payment'); } },
+    onFail: (m) => _upgNote(m, 'err'),
+    onHosted: (url) => {
+      /* Says what is happening while this tab leaves, and comes back if it
+         did not (a blocked navigation, or Back from the processor's page). */
+      if(btn && btn.isConnected){ btn.disabled = true; btn.textContent = T('Opening secure checkout…'); }
+      setTimeout(() => { if(btn && btn.isConnected){ btn.disabled = false; btn.setAttribute('aria-busy', 'false'); btn.textContent = T('Continue to payment'); } }, 4000);
+      return _payGo(url);
+    },
+  });
 }
 try{ window._upgPayStep = _upgPayStep; }catch(e){}
-function _upgPayDraw(plan, cycle){
+function _payDraw(o){
   const vc = $('vc'); if(!vc) return;
-  const P = PLANS[plan] || {}, yearly = cycle === 'year';
+  /* Bought from a dialog (extra usage, a marketplace item): the step is the
+     page now, so the dialog closes rather than sitting on top of it. */
+  try{ if(typeof closeOvr === 'function') closeOvr(); }catch(e){}
   const mk = (tag, cls, text) => { const n = document.createElement(tag); if(cls) n.className = cls; if(text != null) n.textContent = String(text); return n; };
   const sv = mk('div', 'sv fi upg-sv upg-paystep'), wrap = mk('div', 'upg-pay-wrap');
   const back = mk('button', 'upg-back upg-pay-back'); back.type = 'button'; back.id = 'upg-pay-back';
   { const ns = 'http://www.w3.org/2000/svg', ic = document.createElementNS(ns, 'svg'); ic.setAttribute('width', '15'); ic.setAttribute('height', '15'); ic.setAttribute('viewBox', '0 0 24 24'); ic.setAttribute('fill', 'none'); ic.setAttribute('stroke', 'currentColor'); ic.setAttribute('stroke-width', '2'); ic.setAttribute('stroke-linecap', 'round'); ic.setAttribute('stroke-linejoin', 'round'); ic.setAttribute('aria-hidden', 'true');
-    const pth = document.createElementNS(ns, 'path'); pth.setAttribute('d', 'M19 12H5M12 19l-7-7 7-7'); ic.appendChild(pth); back.append(ic, mk('span', '', T('Back to your plan'))); }
-  back.addEventListener('click', () => { _upgEmbedEnd(); renderUpgradeView(); });
-  const h = mk('h1', 'upg-pay-h', T('Payment'));
-  const line = mk('p', 'upg-pay-plan', (yearly ? T('{0} yearly').replace('{0}', P.name || plan) : T('{0} monthly - ${1} a month').replace('{0}', P.name || plan).replace('{1}', P.price)));
+    const pth = document.createElementNS(ns, 'path'); pth.setAttribute('d', 'M19 12H5M12 19l-7-7 7-7'); ic.appendChild(pth); back.append(ic, mk('span', '', o.backLabel || T('Back'))); }
+  back.addEventListener('click', () => { _upgEmbedEnd(); try{ o.onBack && o.onBack(); }catch(e){} });
+  const h = mk('h1', 'upg-pay-h', o.title || T('Payment'));
+  const line = mk('p', 'upg-pay-plan', o.line || '');
   const acc = mk('p', 'upg-pay-acc', T('We accept cards, and any other way to pay that our payment processor offers where you are - wallets like Apple Pay and Google Pay, bank transfers and local methods appear below when they are available to you.'));
   const sec = mk('p', 'upg2-secure', T('Card details go into our payment processor’s secure form - AMV never sees them. Your plan starts when the payment is confirmed.'));
+  if(o.secure) sec.textContent = o.secure;
   const host = mk('div', 'upg-pay-host'); host.id = 'upg-pay-host';
   const wait = mk('p', 'upg-pay-wait', T('Loading secure checkout…')); wait.id = 'upg-pay-wait'; wait.setAttribute('role', 'status');
   wrap.append(back, h, line, acc, wait, host, sec); sv.appendChild(wrap);
   vc.replaceChildren(sv);
   try{ window.scrollTo(0, 0); h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }catch(e){}
 }
+
 
 /* === THE PLANS GRID (moved here from 23c-spend-view.js, Dec 8) === */
 function renderPlansView() {

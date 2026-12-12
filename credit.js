@@ -56,6 +56,19 @@ async function _creditPicker(){
     const say = (t) => { const m = $('cr-msg'); if(m) m.textContent = t; };
     body.querySelectorAll('[data-cr-usd]').forEach(x => { x.disabled = true; });
     say('Opening the payment page…');
+    /* The same payment step as every purchase (Dec 11), inside AMV - Back
+       returns here. The page that leaves for the processor is the fallback. */
+    const usd = +b.dataset.crUsd, from = S.tab, pane = S.settingsPane;
+    const enable = () => body.querySelectorAll('[data-cr-usd]').forEach(x => { x.disabled = false; });
+    const step = () => window._payStepOpen({
+      route: '/v1/credit/checkout', body: { usd },
+      line: T('Extra usage - ${0}').replace('{0}', usd),
+      backLabel: T('Back'), onBack: () => { try{ S.settingsPane = pane; setTab(from); }catch(e){} },
+      secure: T('Card details go into our payment processor’s secure form - AMV never sees them. The balance is added when the payment is confirmed.'),
+      onFail: (m) => { say(m); enable(); },
+      onHosted: (url) => { const u = _payUrl(url); if(!u){ say('The payment page could not be opened.'); enable(); return; } location.assign(u); },
+    });
+    if(typeof window._payStepOpen === 'function' || await _lazyLoad('settings-panes.js', () => typeof window._payStepOpen === 'function').catch(() => false)) return step();
     try{
       const res = await AMV_API._fetch('/v1/credit/checkout', { method: 'POST', body: JSON.stringify({ usd: +b.dataset.crUsd }) });
       const out = await res.json().catch(() => ({}));

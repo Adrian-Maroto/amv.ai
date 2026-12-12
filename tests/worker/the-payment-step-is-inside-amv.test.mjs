@@ -24,7 +24,7 @@ const src = readFileSync(join(ROOT, 'amv-backend.js'), 'utf8');
 mkdirSync(join(__dir, '.build'), { recursive: true });
 const harness = join(__dir, '.build', 'pay-embedded.harness.mjs');
 writeFileSync(harness, src + `
-export { stripeCheckout };
+export { stripeCheckout, creditCheckout, marketBuy, DB };
 export function __setRequireUser(fn){ requireUser = fn; }
 `);
 const W = await import(harness + '?t=' + Date.now());
@@ -41,7 +41,8 @@ const base = {
   },
 };
 const withPk = Object.assign({}, base, { STRIPE_PUBLISHABLE_KEY: 'pk_test_public' });
-W.__setRequireUser(async () => ({ email: 'buyer@x.com', plan: 'free', customCfg: null }));
+let USER = { email: 'buyer@x.com', plan: 'free', customCfg: null };
+W.__setRequireUser(async () => USER);
 store.set('consent:buyer@x.com', JSON.stringify({ birthYear: 1990, at: Date.now() }));
 
 const TAKES = new Set(['mode', 'line_items', 'customer', 'customer_email', 'client_reference_id', 'success_url', 'cancel_url', 'return_url', 'ui_mode',
@@ -99,6 +100,28 @@ section('With no publishable key, the hosted page as before');
   const q = new URLSearchParams(sent[sent.length - 1].body);
   ok(r.status === 200 && /^https:\/\/checkout\.stripe\.test\//.test(r.d.url) && !r.d.clientSecret, 'a hosted page, no client secret', r.d);
   ok(!q.has('ui_mode') && q.has('success_url') && !sent[sent.length - 1].version, 'and the request is exactly the hosted one', sent[sent.length - 1].body.slice(0, 80));
+}
+
+section('Extra usage takes the same payment step');
+{
+  fresh(); sent.length = 0; USER = { email: 'buyer@x.com', plan: 'pro', customCfg: null };
+  const r = await W.creditCheckout(new Request('https://api.amv.dev/v1/credit/checkout', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer t' }, body: JSON.stringify({ usd: 10, embedded: true }) }), withPk);
+  const d = await r.json(), q = new URLSearchParams(sent[sent.length - 1].body);
+  ok(r.status === 200 && d.embedded && d.clientSecret && d.pk === 'pk_test_public', 'a pack of extra usage opens the payment step', d);
+  ok(q.get('ui_mode') === 'embedded_page' && q.get('return_url') === 'https://amv.test/?credit=1&session_id={CHECKOUT_SESSION_ID}' && sent[sent.length - 1].version === '2026-03-25.dahlia', 'under the same contract, returning to AMV', q.get('return_url'));
+  ok(q.get('line_items[0][price_data][unit_amount]') === '1000', 'for the price the server sets', q.get('line_items[0][price_data][unit_amount]'));
+}
+
+section('A marketplace purchase takes it too, and a second press is the same checkout');
+{
+  fresh(); sent.length = 0; USER = { email: 'buyer@x.com', plan: 'pro', customCfg: null };
+  await W.DB.put(withPk, 'market', 'itm7', { id: 'itm7', title: 'A template', price: 12, authorEmail: 'seller@x.com' });
+  const buy = async () => { const r = await W.marketBuy(new Request('https://api.amv.dev/v1/market/buy', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer t' }, body: JSON.stringify({ id: 'itm7', embedded: true }) }), withPk); return { status: r.status, d: await r.json() }; };
+  const a = await buy(), b = await buy();
+  const q = new URLSearchParams((sent[0] || {}).body || '');
+  ok(a.status === 200 && a.d.embedded && a.d.clientSecret, 'buying opens the payment step', a.d);
+  ok(q.get('ui_mode') === 'embedded_page' && /bought=itm7&session_id=\{CHECKOUT_SESSION_ID\}$/.test(q.get('return_url') || ''), 'returning to AMV with the item named', q.get('return_url'));
+  ok(sent.length === 1 && b.d.clientSecret === a.d.clientSecret && b.d.reused === true, 'a second press is handed the same checkout - one session, never two charges', { sessions: sent.length, b: b.d });
 }
 
 await report('the-payment-step-is-inside-amv');

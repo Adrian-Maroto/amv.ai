@@ -395,6 +395,11 @@ function _mktPaymentModal(it){
 window._mktPaymentModal=_mktPaymentModal;
 
 async function _mktDoBuy(it, after){
+  /* The payment step inside AMV, as for every purchase (Dec 11). */
+  if((it.price||0)>0 && window._payStepOpen && AMVMarket._live()){ const from=S.tab, pend=()=>_recordTxn({type:'marketplace', listingId:String(it.id||''), title:it.title, amount:it.price||0, status:'pending'});
+    return window._payStepOpen({ route:'/v1/market/buy', body:{ id:it.id }, line:it.title+' - $'+it.price, backLabel:T('Back'), onBack:()=>{ try{ setTab(from); }catch(e){} },
+      secure:T('Card details go into our payment processor’s secure form - AMV never sees them. It is yours when the payment is confirmed.'),
+      onAnswer:(d)=>{ if(d&&d.owned){ toast('You already own this','info'); return true; } return false; }, onFail:(m)=>toast(m,'error',4500), onOpen:pend, onHosted:(u)=>{ pend(); _payGo(u); } }); }
   /* The checkout tab is opened here, on the click, because awaiting the buy
      call first spends the user activation and the browser then refuses the
      pop-up - see _preopenPay. */

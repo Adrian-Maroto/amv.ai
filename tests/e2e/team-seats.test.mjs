@@ -77,6 +77,14 @@ section('Yearly is a real choice that reaches checkout as yearly');
     Object.defineProperty(AMV_API, 'live', { configurable: true, get: () => true });
     Object.defineProperty(AMV_API, 'hasSession', { configurable: true, get: () => true });
     AMV_API.stripeCheckout = async (...a) => { calls.push(a); const e = new Error('x'); e.code = 'not_configured'; throw e; };
+    /* Since Dec 11 Team checkout is the shared payment step, which asks the
+       route directly; the server's refusal for an unconfigured price is this. */
+    const prevFetch = AMV_API._fetch;
+    AMV_API._fetch = async (path, init) => {
+      if (path !== '/v1/stripe/checkout') return prevFetch(path, init);
+      const b = JSON.parse(init.body || '{}'); calls.push([b.plan, '', b.seats, b.cycle]);
+      return { ok: false, status: 503, json: async () => ({ error: 'not configured', code: 'not_configured' }) };
+    };
     document.querySelector('[data-team-cycle="year"]').click();
     document.getElementById('seat-buy').click();
     /* First the workspace being bought, on a page of its own - not a popup

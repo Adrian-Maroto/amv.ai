@@ -34128,7 +34128,7 @@ async function stripeCheckout(request, env) {
      as before. The embedded call pins the API release whose Stripe.js the page
      loads (STRIPE_EMBED_VERSION, ui_mode embedded_page), because each named
      Stripe.js release only accepts sessions of its own release. */
-  const embedded = body.embedded === true && !!env.STRIPE_PUBLISHABLE_KEY;
+  const embedded = _payEmbedded(env, body);
 
   // AMV-025 / AMV-SP-09: the server-configured origin is authoritative for
   // payment redirects, and there is no fallback to the request Origin.
@@ -34198,13 +34198,7 @@ async function stripeCheckout(request, env) {
   if (knownCust) form.set('customer', knownCust);
   else form.set('customer_email', user.email);
   form.set('client_reference_id', user.email);       // so the webhook knows who paid
-  if (embedded) {
-    form.set('ui_mode', 'embedded_page');
-    form.set('return_url', `${origin}?upgraded=1&session_id={CHECKOUT_SESSION_ID}`);
-  } else {
-    form.set('success_url', `${origin}?upgraded=1`);
-    form.set('cancel_url', `${origin}?canceled=1`);
-  }
+  _payReturnTo(form, embedded, `${origin}?upgraded=1`, `${origin}?canceled=1`);
   form.set('metadata[email]', user.email);
   form.set('metadata[plan]', plan);
   if (plan === 'team') {
@@ -34218,7 +34212,7 @@ async function stripeCheckout(request, env) {
     method: 'POST',
     headers: { 'Authorization': `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded',
                'Idempotency-Key': await _checkoutAttemptKey(['plan', user.email, plan, cycle, seats, price, knownCust || ''].concat(embedded ? ['embedded'] : [])),
-               ...(embedded ? { 'Stripe-Version': STRIPE_EMBED_VERSION } : {}) },
+               ..._payHeaders(embedded) },
     body: form.toString(),
   });
   const d = await r.json();
@@ -34233,14 +34227,27 @@ async function stripeCheckout(request, env) {
      otherwise leave somebody who has paid sitting on the free tier with
      nothing watching, so the sweep asks Stripe directly. */
   await _pendStart(env, d.id, { provider:'stripe', kind:'plan', email:user.email, plan });
-  if (embedded) {
-    if (!d.client_secret) return json({ error: 'stripe error' }, 502);
-    return json({ embedded: true, clientSecret: d.client_secret, pk: env.STRIPE_PUBLISHABLE_KEY, id: d.id });
-  }
-  return json({ url: d.url, id: d.id });
+  return _payAnswer(env, d, embedded);
 }
 /* The Stripe API release the page's Stripe.js is (js.stripe.com/dahlia). */
 const STRIPE_EMBED_VERSION = '2026-03-25.dahlia';
+/* THE PAYMENT STEP, THE SAME FOR EVERY PURCHASE (owner, Dec 11: "same
+   everywhere AMV takes payment"). Plans, Team seats, extra usage and the
+   marketplace all ask for it the same way - `embedded: true` - and get it
+   only when the deployment has the publishable key. */
+function _payEmbedded(env, body){ return !!(body && body.embedded === true && env.STRIPE_PUBLISHABLE_KEY); }
+function _payReturnTo(form, embedded, okUrl, cancelUrl){
+  if(embedded){ form.set('ui_mode', 'embedded_page'); form.set('return_url', okUrl + (okUrl.indexOf('?') >= 0 ? '&' : '?') + 'session_id={CHECKOUT_SESSION_ID}'); }
+  else { form.set('success_url', okUrl); form.set('cancel_url', cancelUrl); }
+}
+function _payHeaders(embedded){ return embedded ? { 'Stripe-Version': STRIPE_EMBED_VERSION } : {}; }
+function _payAnswer(env, d, embedded, extra){
+  if(embedded){
+    if(!d || !d.client_secret) return json({ error: 'stripe error' }, 502);
+    return json(Object.assign({ ok: true, embedded: true, clientSecret: d.client_secret, pk: env.STRIPE_PUBLISHABLE_KEY, id: d.id }, extra || {}));
+  }
+  return json(Object.assign({ url: d.url, id: d.id }, extra || {}));
+}
 
 /* ONE CHECKOUT PER QUOTE (Build 23 audit B23-28). Checkout was created with
    no Idempotency-Key, so a double-click, a second tab or a response lost on
@@ -35337,8 +35344,8 @@ async function creditCheckout(request, env){
   form.set('line_items[0][price_data][currency]', 'usd');
   form.set('line_items[0][price_data][product_data][name]', 'AMV extra usage - $' + usd);
   form.set('line_items[0][price_data][unit_amount]', String(usd * 100));
-  form.set('success_url', origin + '/?credit=1');
-  form.set('cancel_url', origin + '/');
+  const embedded = _payEmbedded(env, body);
+  _payReturnTo(form, embedded, origin + '/?credit=1', origin + '/');
   form.set('customer_email', user.email);
   form.set('metadata[kind]', 'usage_credit');
   form.set('metadata[subject]', subject);
@@ -35347,13 +35354,13 @@ async function creditCheckout(request, env){
   /* One session per pack per attempt (B23-28): a double-click buys nothing twice. */
   const r = await fetchDeadline('https://api.stripe.com/v1/checkout/sessions', { method: 'POST',
     headers: { 'Authorization': 'Bearer ' + env.STRIPE_SECRET_KEY, 'Content-Type': 'application/x-www-form-urlencoded',
-               'Idempotency-Key': await _checkoutAttemptKey(['credit', user.email, subject, usd]) },
+               'Idempotency-Key': await _checkoutAttemptKey(['credit', user.email, subject, usd].concat(embedded ? ['embedded'] : [])), ..._payHeaders(embedded) },
     body: form.toString() });
   const d = await r.json().catch(() => ({}));
-  if(!r.ok || !d.url) return json({ error: (d.error && d.error.message) || 'The payment page could not be opened.', code: 'stripe_error' }, 502);
+  if(!r.ok || !(embedded ? d.client_secret : d.url)) return json({ error: (d.error && d.error.message) || 'The payment page could not be opened.', code: 'stripe_error' }, 502);
   await _pendStart(env, d.id, { provider: 'stripe', kind: 'credit', email: user.email, subject });
   audit(env, 'credit_checkout', { by: user.email, usd });
-  return json({ ok: true, url: d.url });
+  return embedded ? _payAnswer(env, d, true) : json({ ok: true, url: d.url });
 }
 
 async function stripeWebhook(request, env, ctx) {
@@ -37374,7 +37381,9 @@ async function marketBuy(request, env) {
      the plan checkout for the same reason. */
   const bg = await guardAction(env, `mktbuy:${user.email}`, 10, 100, 'purchases');
   if (bg) return bg;
-  const { id } = await request.json().catch(() => ({}));
+  const _b = await request.json().catch(() => ({}));
+  const id = _b.id;
+  const embedded = _payEmbedded(env, _b);
   const it = await _getListing(env, id);
   if (!it) return json({ error: 'item not found' }, 404);
   if (/^usr_/.test(id) && it.status === 'sold') return json({ error: 'Sorry - this just sold. Message the seller to ask for another.' }, 409);
@@ -37420,6 +37429,9 @@ async function marketBuy(request, env) {
      own it rather than handed a stale checkout. */
   try {
     const open = JSON.parse(await env.AMV_KV.get(`mktsess:${user.email}:${id}`) || 'null');
+    /* An embedded checkout is handed back as itself (its client secret was
+       kept with it); a hosted one as its page - either way, one session. */
+    if (open && open.id && open.cs) return _payAnswer(env, { id: open.id, client_secret: open.cs }, true, { reused: true });
     if (open && open.url && open.id) {
       audit(env, 'market_checkout_reused', { buyer: user.email, item: id, session: open.id });
       return json({ ok: true, url: open.url, id: open.id, reused: true });
@@ -37466,8 +37478,7 @@ async function marketBuy(request, env) {
   form.set('line_items[0][quantity]', '1');
   form.set('customer_email', user.email);
   form.set('client_reference_id', user.email);
-  form.set('success_url', `${origin}?bought=${encodeURIComponent(id)}`);
-  form.set('cancel_url', `${origin}?canceled=1`);
+  _payReturnTo(form, embedded, `${origin}?bought=${encodeURIComponent(id)}`, `${origin}?canceled=1`);
   form.set('metadata[kind]', 'market_purchase');
   form.set('metadata[itemId]', id);
   form.set('metadata[buyer]', user.email);
@@ -37475,11 +37486,11 @@ async function marketBuy(request, env) {
 
   const r = await fetchDeadline('https://api.stripe.com/v1/checkout/sessions', {
     method: 'POST',
-    headers: { 'Authorization': `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded' },
+    headers: { 'Authorization': `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded', ..._payHeaders(embedded) },
     body: form.toString(),
   });
   const d = await r.json();
-  if (!r.ok) {
+  if (!r.ok || (embedded && !d.client_secret)) {
     /* No checkout exists, so nothing is being paid for and the item goes back
        on the market now rather than when the hold expires. */
     if (/^usr_/.test(id)) { try { await _releaseClaim(env, 'mktresv', id); } catch (e) { /* a lock that expires on its own if this fails */ } }
@@ -37505,10 +37516,10 @@ async function marketBuy(request, env) {
      checkout gets the one they already have rather than a second card charge.
      It expires with Stripe's own session window, so an abandoned checkout does
      not lock somebody out of buying. */
-  await env.AMV_KV.put(`mktsess:${user.email}:${id}`, JSON.stringify({ id: d.id, url: d.url, at: Date.now() }),
+  await env.AMV_KV.put(`mktsess:${user.email}:${id}`, JSON.stringify(embedded ? { id: d.id, cs: d.client_secret, at: Date.now() } : { id: d.id, url: d.url, at: Date.now() }),
                        { expirationTtl: MARKET_SESSION_TTL_S });
 
-  return json({ ok: true, url: d.url, id: d.id });
+  return embedded ? _payAnswer(env, d, true) : json({ ok: true, url: d.url, id: d.id });
 }
 
 /* Called from the Stripe webhook when a market_purchase session completes.

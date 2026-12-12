@@ -23,7 +23,9 @@ const setup = (mode) => page.evaluate((mode) => {
   AMV_API._fetch = async (path, init) => {
     const b = JSON.parse(init.body || '{}'); window.__asked.push({ path, b });
     const J = (o) => new Response(JSON.stringify(o), { status: 200, headers: { 'Content-Type': 'application/json' } });
-    if (path === '/v1/stripe/checkout') return J(mode === 'nopk' ? { url: 'https://checkout.stripe.com/c/pay/x', id: 'cs_1' } : { embedded: true, clientSecret: 'cs_1_secret', pk: 'pk_test_1', id: 'cs_1' });
+    if (path === '/v1/credit') return J({ ok: true, balance: 0, eligible: true, available: true, packs: [10, 25, 50], max: 500, mode: 'ask', modeChosen: true });
+    if (path === '/v1/credit/checkout' || path === '/v1/market/buy') return J(b.id === 'owned1' ? { error: 'you already own this', owned: true } : { ok: true, embedded: true, clientSecret: 'cs_x_secret', pk: 'pk_test_1', id: 'cs_x' });
+    if (path === '/v1/stripe/checkout') return J(mode === 'nopk' || b.embedded !== true ? { url: 'https://checkout.stripe.com/c/pay/x', id: 'cs_1' } : { embedded: true, clientSecret: 'cs_1_secret', pk: 'pk_test_1', id: 'cs_1' });
     return J({});
   };
   window._payGo = (u) => window.__hosted.push(u);
@@ -77,7 +79,32 @@ section('Never a dead end');
   await setup('noscript');
   await page.route('https://js.stripe.com/**', r => r.abort());
   await page.waitForSelector('#upg-pay'); await page.check('#upg-agree'); await page.click('#upg-pay'); await page.waitForTimeout(800);
-  ok(await page.evaluate(() => window.__hosted.includes('openCheckout:pro')), 'and when Stripe’s script cannot load, the same purchase on the processor’s page');
+  ok(await page.evaluate(() => window.__hosted.includes('https://checkout.stripe.com/c/pay/x') && window.__asked.filter(a => a.path === '/v1/stripe/checkout').map(a => !!a.b.embedded).join() === 'true,false'), 'and when Stripe’s script cannot load, the same purchase is asked for on the processor’s page', await page.evaluate(() => ({ h: window.__hosted, a: window.__asked })));
+}
+
+section('Extra usage takes the same payment step');
+{
+  await setup('embedded');
+  await page.evaluate(() => { setTab('chat'); _creditOpen(); });
+  await page.waitForSelector('.cr-pack', { timeout: 8000 });
+  await page.click('.cr-pack >> nth=0');
+  await page.waitForSelector('.fake-stripe', { timeout: 5000 });
+  const r = await page.evaluate(() => ({ asked: window.__asked.find(a => a.path === '/v1/credit/checkout'), line: document.querySelector('.upg-pay-plan').textContent, sec: document.querySelector('.upg-paystep .upg2-secure').textContent }));
+  ok(r.asked && r.asked.b.embedded === true && r.asked.b.usd === 10, 'a pack asks for the payment step', r.asked);
+  ok(r.line === 'Extra usage - $10' && /balance is added when the payment is confirmed/.test(r.sec), 'and says what is being bought and when it arrives', r);
+  await page.click('#upg-pay-back');
+  ok(await page.evaluate(() => S.tab === 'chat' && window.__destroyed >= 1), 'Back closes Stripe’s form and returns where it started');
+}
+
+section('A marketplace purchase takes it too');
+{
+  await setup('embedded');
+  await page.evaluate(() => { setTab('chat'); AMVMarket._live = () => true; _mktDoBuy({ id: 'itm1', title: 'A template', price: 12 }); });
+  await page.waitForSelector('.fake-stripe', { timeout: 5000 });
+  const r = await page.evaluate(() => ({ asked: window.__asked.find(a => a.path === '/v1/market/buy'), line: document.querySelector('.upg-pay-plan').textContent }));
+  ok(r.asked && r.asked.b.embedded === true && r.asked.b.id === 'itm1' && r.line === 'A template - $12', 'buying an item opens the payment step, naming it', r);
+  const t = await page.evaluate(async () => { const said = []; const t0 = window.toast; window.toast = (m) => said.push(String(m)); window.__mounted = 0; await _mktDoBuy({ id: 'owned1', title: 'Old', price: 5 }); window.toast = t0; return { said, mounted: window.__mounted }; });
+  ok(t.said.includes('You already own this') && t.mounted === 0, 'something already owned is said, and nothing opens', t);
 }
 
 section('On a phone too');

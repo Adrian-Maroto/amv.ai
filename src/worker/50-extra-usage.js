@@ -212,8 +212,8 @@ async function creditCheckout(request, env){
   form.set('line_items[0][price_data][currency]', 'usd');
   form.set('line_items[0][price_data][product_data][name]', 'AMV extra usage - $' + usd);
   form.set('line_items[0][price_data][unit_amount]', String(usd * 100));
-  form.set('success_url', origin + '/?credit=1');
-  form.set('cancel_url', origin + '/');
+  const embedded = _payEmbedded(env, body);
+  _payReturnTo(form, embedded, origin + '/?credit=1', origin + '/');
   form.set('customer_email', user.email);
   form.set('metadata[kind]', 'usage_credit');
   form.set('metadata[subject]', subject);
@@ -222,13 +222,13 @@ async function creditCheckout(request, env){
   /* One session per pack per attempt (B23-28): a double-click buys nothing twice. */
   const r = await fetchDeadline('https://api.stripe.com/v1/checkout/sessions', { method: 'POST',
     headers: { 'Authorization': 'Bearer ' + env.STRIPE_SECRET_KEY, 'Content-Type': 'application/x-www-form-urlencoded',
-               'Idempotency-Key': await _checkoutAttemptKey(['credit', user.email, subject, usd]) },
+               'Idempotency-Key': await _checkoutAttemptKey(['credit', user.email, subject, usd].concat(embedded ? ['embedded'] : [])), ..._payHeaders(embedded) },
     body: form.toString() });
   const d = await r.json().catch(() => ({}));
-  if(!r.ok || !d.url) return json({ error: (d.error && d.error.message) || 'The payment page could not be opened.', code: 'stripe_error' }, 502);
+  if(!r.ok || !(embedded ? d.client_secret : d.url)) return json({ error: (d.error && d.error.message) || 'The payment page could not be opened.', code: 'stripe_error' }, 502);
   await _pendStart(env, d.id, { provider: 'stripe', kind: 'credit', email: user.email, subject });
   audit(env, 'credit_checkout', { by: user.email, usd });
-  return json({ ok: true, url: d.url });
+  return embedded ? _payAnswer(env, d, true) : json({ ok: true, url: d.url });
 }
 
 async function stripeWebhook(request, env, ctx) {

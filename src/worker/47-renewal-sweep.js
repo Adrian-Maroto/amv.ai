@@ -295,7 +295,7 @@ async function stripeCheckout(request, env) {
      as before. The embedded call pins the API release whose Stripe.js the page
      loads (STRIPE_EMBED_VERSION, ui_mode embedded_page), because each named
      Stripe.js release only accepts sessions of its own release. */
-  const embedded = body.embedded === true && !!env.STRIPE_PUBLISHABLE_KEY;
+  const embedded = _payEmbedded(env, body);
 
   // AMV-025 / AMV-SP-09: the server-configured origin is authoritative for
   // payment redirects, and there is no fallback to the request Origin.
@@ -365,13 +365,7 @@ async function stripeCheckout(request, env) {
   if (knownCust) form.set('customer', knownCust);
   else form.set('customer_email', user.email);
   form.set('client_reference_id', user.email);       // so the webhook knows who paid
-  if (embedded) {
-    form.set('ui_mode', 'embedded_page');
-    form.set('return_url', `${origin}?upgraded=1&session_id={CHECKOUT_SESSION_ID}`);
-  } else {
-    form.set('success_url', `${origin}?upgraded=1`);
-    form.set('cancel_url', `${origin}?canceled=1`);
-  }
+  _payReturnTo(form, embedded, `${origin}?upgraded=1`, `${origin}?canceled=1`);
   form.set('metadata[email]', user.email);
   form.set('metadata[plan]', plan);
   if (plan === 'team') {
@@ -385,7 +379,7 @@ async function stripeCheckout(request, env) {
     method: 'POST',
     headers: { 'Authorization': `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded',
                'Idempotency-Key': await _checkoutAttemptKey(['plan', user.email, plan, cycle, seats, price, knownCust || ''].concat(embedded ? ['embedded'] : [])),
-               ...(embedded ? { 'Stripe-Version': STRIPE_EMBED_VERSION } : {}) },
+               ..._payHeaders(embedded) },
     body: form.toString(),
   });
   const d = await r.json();
@@ -400,14 +394,27 @@ async function stripeCheckout(request, env) {
      otherwise leave somebody who has paid sitting on the free tier with
      nothing watching, so the sweep asks Stripe directly. */
   await _pendStart(env, d.id, { provider:'stripe', kind:'plan', email:user.email, plan });
-  if (embedded) {
-    if (!d.client_secret) return json({ error: 'stripe error' }, 502);
-    return json({ embedded: true, clientSecret: d.client_secret, pk: env.STRIPE_PUBLISHABLE_KEY, id: d.id });
-  }
-  return json({ url: d.url, id: d.id });
+  return _payAnswer(env, d, embedded);
 }
 /* The Stripe API release the page's Stripe.js is (js.stripe.com/dahlia). */
 const STRIPE_EMBED_VERSION = '2026-03-25.dahlia';
+/* THE PAYMENT STEP, THE SAME FOR EVERY PURCHASE (owner, Dec 11: "same
+   everywhere AMV takes payment"). Plans, Team seats, extra usage and the
+   marketplace all ask for it the same way - `embedded: true` - and get it
+   only when the deployment has the publishable key. */
+function _payEmbedded(env, body){ return !!(body && body.embedded === true && env.STRIPE_PUBLISHABLE_KEY); }
+function _payReturnTo(form, embedded, okUrl, cancelUrl){
+  if(embedded){ form.set('ui_mode', 'embedded_page'); form.set('return_url', okUrl + (okUrl.indexOf('?') >= 0 ? '&' : '?') + 'session_id={CHECKOUT_SESSION_ID}'); }
+  else { form.set('success_url', okUrl); form.set('cancel_url', cancelUrl); }
+}
+function _payHeaders(embedded){ return embedded ? { 'Stripe-Version': STRIPE_EMBED_VERSION } : {}; }
+function _payAnswer(env, d, embedded, extra){
+  if(embedded){
+    if(!d || !d.client_secret) return json({ error: 'stripe error' }, 502);
+    return json(Object.assign({ ok: true, embedded: true, clientSecret: d.client_secret, pk: env.STRIPE_PUBLISHABLE_KEY, id: d.id }, extra || {}));
+  }
+  return json(Object.assign({ url: d.url, id: d.id }, extra || {}));
+}
 
 /* ONE CHECKOUT PER QUOTE (Build 23 audit B23-28). Checkout was created with
    no Idempotency-Key, so a double-click, a second tab or a response lost on
