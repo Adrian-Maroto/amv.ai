@@ -165,6 +165,7 @@ section('Stop is sent for this run, and the box follows it to stopped');
 
 section('A check: sent, its runs shown, and the verdict is the server\'s');
 {
+  await page.evaluate(() => neverRunSave('git push\nnpm publish'));
   await page.fill('#run-prompt', 'Fix the failing test');
   await page.fill('#run-check', 'npm test');
   await setRun('running', [{ seq: 1, type: 'status', status: 'running', text: 'Started in your cloud workspace.' }]);
@@ -172,6 +173,8 @@ section('A check: sent, its runs shown, and the verdict is the server\'s');
   await page.waitForSelector('#run-log');
   const c = (await calls()).filter(x => x.path === '/v1/runs').pop();
   ok(c.body.check === 'npm test' && c.body.prompt === 'Fix the failing test', 'the check goes with the job', c.body);
+  ok(JSON.stringify(c.body.never) === '["git push","npm publish"]', 'and so do the commands this person told AMV never to run', c.body.never);
+  await page.evaluate(() => neverRunSave(''));
   await page.evaluate(() => { window.__verdict = 'fixed'; });
   await page.evaluate(() => { const f = AMV_API._fetch; AMV_API._fetch = async (p, o) => { const r = await f(p, o); if (p !== '/v1/runs/events') return r; const d = await r.json(); d.verdict = window.__verdict; return { ok: r.ok, status: r.status, json: async () => d }; }; });
   await setRun('done', [

@@ -72,6 +72,9 @@
       go.disabled = true;
       let res;
       const body = { prompt, folder: fo.value.trim() };
+      /* The commands this person told AMV never to run hold in the cloud too;
+         the team's own list the server reads for itself. */
+      try{ const nr = typeof neverRunRules === 'function' ? neverRunRules() : []; if(nr.length) body.never = nr; }catch(e){ /* no list on this device */ }
       if(ck.value.trim()) body.check = ck.value.trim();
       try{ res = await post('/v1/runs', body); }
       catch(err){ go.disabled = false; toast(T('AMV could not be reached. Nothing was started.'), 'error', 7000); return; }

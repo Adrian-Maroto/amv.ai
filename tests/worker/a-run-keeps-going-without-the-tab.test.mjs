@@ -289,6 +289,40 @@ section('A run keeps its own plan, and every round is told it');
   ok(e.d.events.filter(x => x.type === 'plan').length === 2 && /\(done\)/.test(e.d.events.filter(x => x.type === 'plan')[1].text), 'and each plan is a step the person can read', e.d.events.map(x => x.type));
 }
 
+section('Commands the person or their team said never to run are refused in the cloud too');
+{
+  script = [
+    { content: [{ type: 'tool_use', id: 'n1', name: 'run_command', input: { command: 'echo ok && git -C . push origin main' } }], stop: 'tool_use' },
+    { content: [{ type: 'tool_use', id: 'n2', name: 'run_command', input: { command: 'bash -c "npm publish"' } }], stop: 'tool_use' },
+    { content: [{ type: 'tool_use', id: 'n3', name: 'run_command', input: { command: 'echo fine > ok.txt' } }], stop: 'tool_use' },
+    { content: [{ type: 'text', text: 'done' }], stop: 'end_turn' },
+  ];
+  /* A team whose owner blocked npm publish for everyone. */
+  m.set('userteam:me-run@example.com', 'team_nr'); await W.DB.put(env, 'team', 'team_nr', { id: 'team_nr', members: [{ email: 'me-run@example.com', role: 'member' }], policy: { agentRules: { block: ['npm publish'] } } });
+  execCalls = 0;
+  const r = await j(await call('/v1/runs', { prompt: 'ship it', folder: 'nr', never: ['git push', '', 'GIT PUSH'] }, me));
+  await drive(r.d.id);
+  const res = (await events(r.d.id)).d.events.filter(x => x.type === 'result');
+  ok(/Refused: the person told AMV never to run "git push"/.test(res[0].text) && !res[0].ok, 'their own rule holds, read the way the page reads it (git -C . push is git push)', res[0]);
+  ok(/Refused: the person’s team told AMV never to run "npm publish"/.test(res[1].text), 'the team’s rule holds too, read from the team on the server - the run never carried it', res[1]);
+  ok(res[2].ok && execCalls === 2, 'other commands still run; the refused ones never reached the machine (the one exec was making the folder)', { exec: execCalls, res: res[2] });
+  const box = (await machines.values().next().value).box;
+  ok(existsSync(join(box, 'nr/ok.txt')), 'and the allowed one really ran');
+  m.delete('userteam:me-run@example.com');
+}
+{
+  /* The team's rules cannot be read: nothing runs, and it says why. */
+  script = [{ content: [{ type: 'tool_use', id: 'n4', name: 'run_command', input: { command: 'echo hi' } }], stop: 'tool_use' }, { content: [{ type: 'text', text: 'ok' }], stop: 'end_turn' }];
+  const realGet = env.AMV_KV.get;
+  env.AMV_KV.get = async (k) => { if (String(k).startsWith('userteam:')) throw new Error('kv down'); return realGet(k); };
+  execCalls = 0;
+  const r = await j(await call('/v1/runs', { prompt: 'x', folder: 'nr2' }, me));
+  await drive(r.d.id);
+  env.AMV_KV.get = realGet;
+  const res = (await events(r.d.id)).d.events.find(x => x.type === 'result');
+  ok(res && !res.ok && /could not read the team’s rules/.test(res.text) && execCalls === 0, 'unreadable rules are not "no rules": nothing ran, and it says why', { res, exec: execCalls });
+}
+
 section('A run deletes itself 30 days after it ends');
 {
   script = [{ content: [{ type: 'text', text: 'ok' }], stop: 'end_turn' }];

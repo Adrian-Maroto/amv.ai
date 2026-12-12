@@ -8364,6 +8364,44 @@ function _runFolder(v){
   if (!parts.length || parts.some(x => x === '..' || !/^[A-Za-z0-9._-]{1,80}$/.test(x)) || parts.length > 6) return null;
   return parts.join('/');
 }
+/* COMMANDS THE PERSON - OR THEIR TEAM - SAID NEVER TO RUN (Dec 12, research
+   F019). The same rules and the same reading of a command as the page's
+   never-run list (neverRunHit in 36-bridge.js), applied here because a cloud
+   run's commands never pass through the page. The person's own list travels
+   with the run; the team's is read from the team's policy on the server each
+   time, so a member cannot leave it behind. */
+const RUN_NEVER_MAX = 50, RUN_NEVER_RULE_MAX = 120;
+function _runNeverClean(v){
+  const out = [];
+  for (const line of (Array.isArray(v) ? v : String(v || '').split(/\r?\n/))) {
+    const rule = String(line || '').replace(/\s+/g, ' ').trim().slice(0, RUN_NEVER_RULE_MAX);
+    if (rule && !out.some(r => r.toLowerCase() === rule.toLowerCase())) out.push(rule);
+    if (out.length >= RUN_NEVER_MAX) break;
+  }
+  return out;
+}
+const _runNrWord = (w) => String(w).toLowerCase().replace(/^.*[\\/]/, '').replace(/\.(exe|cmd|bat)$/, '');
+function _runNeverMatch(command, rules){
+  if (!rules || !rules.length) return '';
+  const pieces = String(command || '').replace(/\\\r?\n/g, ' ').split(/\$\(|[;&|\n(){}`]/);
+  for (const piece of pieces) {
+    const words = piece.replace(/["']/g, ' ').split(/\s+/).filter(Boolean).map(_runNrWord);
+    for (const rule of rules) {
+      const want = rule.split(' ').map(_runNrWord);
+      for (let i = 0; i < words.length; i++) {
+        if (words[i] !== want[0]) continue;
+        let j = 1;
+        for (let k = i + 1; k < words.length && j < want.length; k++) if (words[k] === want[j]) j++;
+        if (j === want.length) return rule;
+      }
+    }
+  }
+  return '';
+}
+async function _runTeamNever(env, email){
+  try { const t = await _teamOf(env, email); const b = t && t.policy && t.policy.agentRules && t.policy.agentRules.block; return _runNeverClean(Array.isArray(b) ? b : []); }
+  catch (e) { return null; }
+}
 /* The check command: one line, short, printable. Null when it is not. */
 function _runCheck(v){
   const c = String(v == null ? '' : v).trim();
@@ -8445,7 +8483,7 @@ export class AMVRun {
     const rounds = Math.max(1, Math.min(RUN_CHILD_MAX_ROUNDS, Math.floor(+i.rounds) || 5));
     const id = 'run_' + [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join('');
     const r = await env.AMV_RUNS.get(env.AMV_RUNS.idFromName(id)).fetch(new Request('https://run/init', { method: 'POST',
-      body: JSON.stringify({ id, owner: run.owner, prompt: task, folder, model: run.model, tools, maxRounds: rounds, parent: run.id }) }));
+      body: JSON.stringify({ id, owner: run.owner, prompt: task, folder, model: run.model, tools, maxRounds: rounds, parent: run.id, never: run.never || [] }) }));
     if (!r.ok) return { text: 'The helper could not be started; nothing was handed over.' };
     const list = JSON.parse(await env.AMV_KV.get('runs:' + run.owner) || '[]');
     await env.AMV_KV.put('runs:' + run.owner, JSON.stringify([{ id, at: Date.now(), folder, parent: run.id }].concat(list).slice(0, RUN_LIST_MAX)), { expirationTtl: (RUN_KEEP_DAYS + 2) * 86400 });
@@ -8513,7 +8551,7 @@ export class AMVRun {
     if (p === '/init') {
       if (await this.st.get('run')) return json({ error: 'exists' }, 409);
       const b = await request.json().catch(() => ({}));
-      await this.st.put('run', { id: b.id, owner: b.owner, folder: b.folder, model: b.model || 'amv-core', check: _runCheck(b.check) || '', status: 'running', round: 0, seq: 0, msgs: 0, created: Date.now(),
+      await this.st.put('run', { id: b.id, owner: b.owner, folder: b.folder, model: b.model || 'amv-core', check: _runCheck(b.check) || '', never: _runNeverClean(b.never), status: 'running', round: 0, seq: 0, msgs: 0, created: Date.now(),
         ...(Array.isArray(b.tools) ? { tools: b.tools.filter(n => RUN_TOOLS.some(t => t.name === n)), maxRounds: Math.max(1, Math.min(RUN_CHILD_MAX_ROUNDS, Math.floor(+b.maxRounds) || 5)), parent: String(b.parent || '').slice(0, 40) } : {}) });
       await this._msg({ role: 'user', content: String(b.prompt || '').slice(0, RUN_PROMPT_MAX) });
       await this._ev({ type: 'status', status: 'running', text: 'Started in your cloud workspace.' });
@@ -8636,6 +8674,19 @@ export class AMVRun {
       try {
         if (!allowed) text = 'There is no tool called ' + String(t.name).slice(0, 40) + ' in this run.';
         else {
+          if (t.name === 'run_command') {
+            const team = await _runTeamNever(env, run.owner);
+            /* Rules that cannot be read are not "no rules": nothing runs. */
+            const rule = team === null ? '(your team\u2019s rules could not be read)' : _runNeverMatch((t.input || {}).command, (run.never || []).concat(team));
+            if (rule) {
+              const theirs = (run.never || []).some(r => r.toLowerCase() === rule.toLowerCase());
+              await this._mut(r => { r.inflight = null; });
+              const said = team === null ? 'Refused: AMV could not read the team\u2019s rules for commands just now, so no command runs until it can. Nothing was run.' : 'Refused: ' + (theirs ? 'the person' : 'the person\u2019s team') + ' told AMV never to run "' + rule + '". Do not try another way to do the same thing. Say what you would have run, and that they can run it themselves.';
+              await this._ev({ type: 'result', name: 'run_command', ok: false, text: said });
+              results.push({ type: 'tool_result', tool_use_id: t.id, content: said, is_error: true });
+              continue;
+            }
+          }
           if (!stub) { stub = await _computerStub(env, run.owner); await _runEnsure(env, stub, run.folder); }
           await _computerBillAwake(env, run.owner, Date.now());
           const out = await _runTool(env, stub, run.folder, t.name, t.input || {});
@@ -8713,7 +8764,7 @@ async function runCreate(request, env){
   if (b.check != null && String(b.check).trim() && !_runCheck(b.check)) return json({ error: 'The check must be one line of at most 500 characters.', code: 'bad_check' }, 400);
   const id = 'run_' + [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join('');
   const stub = env.AMV_RUNS.get(env.AMV_RUNS.idFromName(id));
-  const r = await stub.fetch(new Request('https://run/init', { method: 'POST', body: JSON.stringify({ id, owner: user.email, prompt: prompt.slice(0, RUN_PROMPT_MAX), folder, check: _runCheck(b.check) || '', model: typeof b.model === 'string' ? b.model.slice(0, 60) : '' }) }));
+  const r = await stub.fetch(new Request('https://run/init', { method: 'POST', body: JSON.stringify({ id, owner: user.email, prompt: prompt.slice(0, RUN_PROMPT_MAX), folder, check: _runCheck(b.check) || '', never: _runNeverClean(b.never), model: typeof b.model === 'string' ? b.model.slice(0, 60) : '' }) }));
   if (!r.ok) return json({ error: 'The run could not be started. Nothing ran.' }, 502);
   const list = JSON.parse(await env.AMV_KV.get('runs:' + user.email) || '[]');
   await env.AMV_KV.put('runs:' + user.email, JSON.stringify([{ id, at: Date.now(), folder }].concat(list).slice(0, RUN_LIST_MAX)), { expirationTtl: (RUN_KEEP_DAYS + 2) * 86400 });

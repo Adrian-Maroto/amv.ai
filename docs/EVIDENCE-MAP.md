@@ -2,7 +2,7 @@
 
 Each requirement from the research library's feature backlog (`08_implementation_master_plan/feature_backlog.csv`), with where AMV stands. **Verified** means a suite in this repository whose stated purpose covers the acceptance criterion passes in `npm run check` (first pass, Dec 12: matched by each suite's own description; reading every Verified row assertion by assertion against the acceptance text is the next pass, and a row that does not hold moves to Partial); **Partial** says what is missing; **Absent** is not built; **Blocked** needs the owner. Suites are linked by name under `tests/`. Reviewed Dec 12 2026 against the code, not inferred from the research.
 
-Totals: Verified 82, Partial 28, Absent 12, Blocked 3.
+Totals: Verified 82, Partial 29, Absent 11, Blocked 3.
 
 ## Core
 
@@ -26,7 +26,7 @@ Totals: Verified 82, Partial 28, Absent 12, Blocked 3.
 | F016 | P1 | Task delegation | **Verified** | `worker/a-run-keeps-going-without-the-tab`, `e2e/a-job-handed-to-the-cloud-is-followed-and-stopped` | Dec 12: a cloud run can hand one part to a helper run confined to a sub-folder, the tools named and a budget of at most 15 rounds. The helper cannot delegate, and at most 5 helpers are allowed per run. The helper's report comes back as the step's result. Stop reaches the helper, and helpers are erased with the account. |
 | F017 | P1 | Worker recovery | **Verified** | `worker/a-run-keeps-going-without-the-tab`, `worker/a-dead-letter-is-kept-until-its-outcome-is-stored`, `worker/a-webhook-is-acknowledged-when-the-work-is-durable` | Dec 12: a cloud run whose last attempt died mid-step starts again from its stored state, and the step that was in flight is reported as interrupted, not run twice. |
 | F018 | P1 | Skills | **Partial** | `worker/a-plugin-is-read-for-what-it-would-make-amv-do` | Plugins carry skills; versioned approved skill loading per task not measured. |
-| F019 | P1 | Hooks | **Absent** | - | No policy hooks a model cannot bypass. |
+| F019 | P1 | Hooks | **Partial** | `worker/a-run-keeps-going-without-the-tab`, `e2e/a-job-handed-to-the-cloud-is-followed-and-stopped` | Dec 12: the never-run rules (the person's own and their team's) are enforced outside the model: in the page's bridgeExec for their own computer, and now in the cloud run object for every command a run or helper starts. The team's list is read on the server each time, and unreadable rules mean nothing runs. Hooks that run the person's own scripts before and after steps are not built. |
 | F020 | P2 | Parallel agent teams | **Absent** | - | No parallel agent teams in separate worktrees. |
 | F021 | P2 | Plugin registry | **Partial** | `worker/a-plugin-comes-in-from-github`, `worker/a-compromised-publisher-is-switched-off` | Install and switch-off exist; no capability manifest per plugin. |
 
