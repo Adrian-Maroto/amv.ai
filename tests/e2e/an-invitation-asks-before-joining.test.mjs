@@ -61,14 +61,24 @@ section('Decline tells the server and says so');
   ok(!r.open && r.toasts.some(t => t === 'You declined the invitation to Acme.') && !r.pending, 'the question closes, it says so, and nothing is left to ask', r);
 }
 
-section('Accept joins and opens the team');
+section('Accept joins, congratulates, and names the plan the server confirmed');
 {
-  await page.evaluate(() => { saveStr('amv_pending_invite', 'tok2'); _checkTeamInvite(); });
+  await page.evaluate(() => {
+    saveStr('amv_pending_invite', 'tok2');
+    try { Object.defineProperty(AMV_API, 'live', { configurable: true, get: () => true }); Object.defineProperty(AMV_API, 'hasSession', { configurable: true, get: () => true }); } catch (e) {}
+    const f0 = AMV_API._fetch;
+    AMV_API._fetch = async (path, init) => path === '/v1/entitlement'
+      ? new Response(JSON.stringify({ ok: true, entitlement: { plan: 'elite' } }), { status: 200 }) : f0(path, init);
+    _checkTeamInvite();
+  });
   await page.waitForSelector('#ti-yes', { timeout: 5000 });
   await page.click('#ti-yes');
-  await page.waitForTimeout(400);
-  const r = await page.evaluate(() => ({ calls: window.__calls.slice(), tab: S.tab, toasts: window.__toasts.slice() }));
-  ok(r.calls.includes('join:tok2') && r.tab === 'team' && r.toasts.includes('You’ve joined Acme.'), 'joined, said, and the team is open', r);
+  await page.waitForSelector('#ti-go', { timeout: 5000 });
+  const r = await page.evaluate(() => ({ calls: window.__calls.slice(), h: document.getElementById('ti-t').textContent, p: document.querySelector('.ti-ob .ob-sub').textContent }));
+  ok(r.calls.includes('join:tok2'), 'joined', r.calls);
+  ok(r.h === 'Welcome to Acme' && /Congratulations - you are in\. Your account is now on Elite, through the team\./.test(r.p), 'congratulations, with the plan the server now has', r);
+  await page.click('#ti-go');
+  ok(await page.evaluate(() => S.tab === 'chat' && !document.getElementById('ti-t')), 'Go to AMV closes it and opens AMV');
 }
 
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));

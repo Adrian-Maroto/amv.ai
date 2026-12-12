@@ -515,7 +515,23 @@ window._teamInviteAsk = async function(token){
   ob.addEventListener('keydown', (e) => { if(e.key === 'Escape'){ e.preventDefault(); later(); } });
   yes.addEventListener('click', async () => {
     if(settled) return; yes.disabled = no.disabled = true;
-    try{ await AMVTeam.join(token); settled = true; closeOvr(); toast(T('You’ve joined {0}.').replace('{0}', name), 'success'); setTab('team'); }
+    try{
+      const t0 = Date.now();
+      await AMVTeam.join(token); settled = true;
+      /* CONGRATULATIONS, AND THE PLAN AS THE SERVER NOW HAS IT (owner,
+         Dec 11). The plan is named only when the server's entitlement says
+         so after this join; otherwise it says it will show once confirmed. */
+      try{ if(typeof syncEntitlement === 'function') await syncEntitlement(); }catch(e){}
+      const v = S._entVerified, planNow = v && v.at >= t0 && v.plan && v.plan !== 'free' && PLANS[v.plan] ? PLANS[v.plan].name : '';
+      h.textContent = T('Welcome to {0}').replace('{0}', name);
+      p.textContent = planNow
+        ? T('Congratulations - you are in. Your account is now on {0}, through the team.').replace('{0}', planNow)
+        : T('Congratulations - you are in. Your plan shows here as soon as AMV confirms it.');
+      const goAmv = mk('button', 'btn bp', T('Go to AMV')); goAmv.type = 'button'; goAmv.id = 'ti-go';
+      goAmv.addEventListener('click', () => { closeOvr(); try{ setTab('chat'); }catch(e){} });
+      acts.replaceChildren(goAmv); x.remove();
+      setTimeout(() => goAmv.focus(), 0);
+    }
     catch(e){ yes.disabled = no.disabled = false; toast((e && e.message) || T('That invite could not be used. Ask for a new one.'), 'error', 6000); }
   });
   no.addEventListener('click', async () => {
