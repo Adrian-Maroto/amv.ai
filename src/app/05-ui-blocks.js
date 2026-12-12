@@ -233,6 +233,7 @@ function _renderArtifactPanel(art){
       '<button class="btn" id="art-copy">Copy</button>'+
       '<button class="btn" id="art-download">Download</button>'+
       '<button class="btn" id="art-share">Share</button>'+
+      (art.isHtml?'<button class="btn" id="art-studio">'+escH(T('Open in Studio'))+'</button>':'')+
       (art.isHtml||/^(js|javascript|jsx|ts|typescript|tsx|html|css|py|python|react)$/i.test(art.lang)?'<button class="btn bp" id="art-dev">Open in Dev</button>':'')+
     '</div>';
   /* Filled after the markup is in the document, because the frame has to exist
@@ -246,6 +247,22 @@ function _renderArtifactPanel(art){
   panel.querySelector('#art-copy')?.addEventListener('click',()=>{ try{ navigator.clipboard.writeText(art.raw); toast('Copied','success',1500); }catch(e){} });
   panel.querySelector('#art-download')?.addEventListener('click',()=>_artifactDownload(art));
   panel.querySelector('#art-share')?.addEventListener('click',()=>_shareArtifact(art));
+  /* A PAGE FROM CHAT, CARRIED ON IN STUDIO (Dec 12, research F080): it is
+     version 1 of a new design, its first line names the chat it came from,
+     and every Studio check runs on it like any other design. */
+  panel.querySelector('#art-studio')?.addEventListener('click', async ()=>{
+    if(_STUDIO.generating){ toast(T('A design is still being made. Wait for it to finish, then start a new one.'),'info',4500); return; }
+    const c=getCurConv(), from=T('From the chat')+(c&&c.title?' \u201c'+String(c.title).slice(0,80)+'\u201d':'');
+    try{
+      _sessLeave('studio'); _resetToolState('studio');
+      const a=_studioNewArtifact(art.title||'Design','page',from);
+      a.fromChat=c?{ conv:c.id, title:String(c.title||'').slice(0,80) }:null;
+      _studioSetHTML(art.raw, from, a);
+      closeArtifact(); setTab('studio');
+      for(let i=0;i<80 && !window._wsStudioTx;i++) await new Promise(r=>setTimeout(r,50));
+      _studioShowCanvas('x'); _studioRenderPreview(art.raw); _studioRenderArtifacts();
+    }catch(e){ toast(T('Studio could not be opened. Check your connection and try again.'),'error',5000); }
+  });
   panel.querySelector('#art-dev')?.addEventListener('click',()=>{
     try{
       _sessNew('dev');
