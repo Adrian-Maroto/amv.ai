@@ -239,7 +239,7 @@ section('A part handed to a helper: its own folder, only the tools named, a budg
   const r = await j(await call('/v1/runs', { prompt: 'Make the docs', folder: 'del' }, me));
   await driveAll();
   const names = modelCalls.map(c => (c.tools || []).map(t => t.name).sort().join(','));
-  ok(names[0].includes('delegate') && names[1] === 'write_file' && names[2] === 'write_file', 'the run is offered delegate; its helper only the one tool it was given, and no delegate', names);
+  ok(names[0].includes('delegate') && names[1] === 'keep_plan,write_file' && names[2] === 'keep_plan,write_file', 'the run is offered delegate; its helper only the one tool it was given (and its plan), and no delegate', names);
   const box = (await machines.values().next().value).box;
   ok(existsSync(join(box, 'del/docs/notes.txt')) && readFileSync(join(box, 'del/docs/notes.txt'), 'utf8') === 'hi', 'the helper worked in its sub-folder, for real', box);
   const e = await events(r.d.id);
@@ -268,6 +268,23 @@ section('A part handed to a helper: its own folder, only the tools named, a budg
   ok(st.status === 200 && (await runs.get(child).st.get('stop')) === true, 'Stop on the run reaches its helper too', st.d);
   script = []; await driveAll();
   ok((await events(r.d.id)).d.status === 'stopped', 'and the run ends stopped');
+}
+
+section('A run keeps its own plan, and every round is told it');
+{
+  script = [
+    { content: [{ type: 'tool_use', id: 'p1', name: 'keep_plan', input: { plan: '1. read the files\n2. fix the bug\n3. run the tests' } }], stop: 'tool_use' },
+    { content: [{ type: 'tool_use', id: 'p2', name: 'keep_plan', input: { plan: '1. read the files (done)\n2. fix the bug\n3. run the tests' } }], stop: 'tool_use' },
+    { content: [{ type: 'text', text: 'ok' }], stop: 'end_turn' },
+  ];
+  modelCalls = [];
+  const r = await j(await call('/v1/runs', { prompt: 'Fix it', folder: 'plan' }, me));
+  await drive(r.d.id);
+  const sys = modelCalls.map(c => JSON.stringify(c.system));
+  ok(/write your plan with keep_plan first/.test(sys[0]) && /Your plan so far[^"]*1\. read the files\\n2\. fix the bug/.test(sys[1]) && /read the files \(done\)/.test(sys[2]), 'no plan yet: it is asked for; then each round starts from the latest plan', sys.map(x => x.slice(-260)));
+  ok(modelCalls.every(c => (c.tools || []).some(t => t.name === 'keep_plan')), 'the plan tool is offered every round');
+  const e = await events(r.d.id);
+  ok(e.d.events.filter(x => x.type === 'plan').length === 2 && /\(done\)/.test(e.d.events.filter(x => x.type === 'plan')[1].text), 'and each plan is a step the person can read', e.d.events.map(x => x.type));
 }
 
 section('A run deletes itself 30 days after it ends');

@@ -2,7 +2,7 @@
 
 Each requirement from the research library's feature backlog (`08_implementation_master_plan/feature_backlog.csv`), with where AMV stands. **Verified** means a suite in this repository whose stated purpose covers the acceptance criterion passes in `npm run check` (first pass, Dec 12: matched by each suite's own description; reading every Verified row assertion by assertion against the acceptance text is the next pass, and a row that does not hold moves to Partial); **Partial** says what is missing; **Absent** is not built; **Blocked** needs the owner. Suites are linked by name under `tests/`. Reviewed Dec 12 2026 against the code, not inferred from the research.
 
-Totals: Verified 79, Partial 30, Absent 13, Blocked 3.
+Totals: Verified 80, Partial 29, Absent 13, Blocked 3.
 
 ## Core
 
@@ -19,7 +19,7 @@ Totals: Verified 79, Partial 30, Absent 13, Blocked 3.
 | F009 | P0 | Evidence completion | **Verified** | `worker/an-answer-says-whether-it-finished`, `worker/a-job-that-says-it-did-what-it-cannot`, `worker/a-partner-answer-is-complete-only-when-it-says-so` | - |
 | F010 | P0 | Artifact storage | **Partial** | `worker/your-files-are-in-your-account`, `e2e/a-build-can-go-back-to-any-version` | Files and project versions exist; Studio designs keep revisions in the browser and are not immutable server revisions with scoped download. |
 | F011 | P0 | Workspace isolation | **Verified** | `worker/each-person-gets-their-own-cloud-computer`, `worker/the-cloud-computer-answers-only-to-amv`, `worker/the-agent-cannot-reach-inside` | - |
-| F012 | P1 | Context compaction | **Partial** | `worker/the-answer-fits-what-is-left` | Context is compacted for chat; no durable plan/revision a run resumes from after a reset. |
+| F012 | P1 | Context compaction | **Verified** | `worker/a-run-keeps-going-without-the-tab`, `worker/the-answer-fits-what-is-left` | Dec 12: a cloud run keeps its own plan (keep_plan), stored whole by the run object and put back at the start of every round while older tool output is shortened. Its messages and steps are durable, so a run resumes from them after an alarm or crash. Chat is compacted separately. |
 | F013 | P1 | Project instructions | **Verified** | `worker/an-instruction-you-can-actually-follow` | Project instructions labelled as a third party when installed; policy not overridden. |
 | F014 | P1 | Memory controls | **Verified** | `e2e/each-memory-says-where-it-came-from`, `e2e/a-forgotten-memory-stays-forgotten`, `e2e/memory-off-learns-nothing` | Dec 12: each memory records how it came in (added by you, asked for in a chat, learned from a chat, saved by an approved action). The Memory tab shows that with the chat's title and links back to the chat while it exists. Memories saved before this have only their date. Project memories do not show it yet. |
 | F015 | P1 | Multi-provider adapters | **Partial** | `worker/partner-engines-are-sold-as-amv`, `worker/auto-routing` | Several engines behind one proxy; no per-provider contract test suite. |

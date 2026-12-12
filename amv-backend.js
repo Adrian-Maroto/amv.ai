@@ -8340,7 +8340,16 @@ const RUN_TOOLS = [
 const RUN_DELEGATE = { name: 'delegate', description: 'Hand one separable part of the work to a helper run and wait for its report. Confine it to a sub-folder, give it only the tools it needs and a round budget; it cannot delegate further. Use it alone, in a message of its own.',
   input_schema: { type: 'object', properties: { task: { type: 'string' }, folder: { type: 'string', description: 'Sub-folder of the project. Defaults to the project folder.' },
     tools: { type: 'array', items: { type: 'string', enum: ['run_command', 'read_file', 'write_file', 'list_dir'] } }, rounds: { type: 'number', description: 'At most 15.' } }, required: ['task', 'tools'] } };
-const _runToolsFor = (run) => Array.isArray(run.tools) ? RUN_TOOLS.filter(t => run.tools.indexOf(t.name) >= 0) : RUN_TOOLS.concat([RUN_DELEGATE]);
+/* THE RUN'S OWN PLAN (Dec 12, research F012). Older tool output is
+   shortened as a run grows; the plan is kept whole and put back into every
+   round, so a long run picks up where its plan says. */
+const RUN_PLAN_MAX = 4000;
+const RUN_OWN_TOOLS = [
+  { name: 'keep_plan', description: 'Write or update your plan for this run: the steps, which are done, and what is next. It is kept and shown to you at the start of every round, even after older output is shortened. Replace it whole each time.',
+  input_schema: { type: 'object', properties: { plan: { type: 'string' } }, required: ['plan'] } },
+];
+const RUN_PLAN = RUN_OWN_TOOLS[0];
+const _runToolsFor = (run) => (Array.isArray(run.tools) ? RUN_TOOLS.filter(t => run.tools.indexOf(t.name) >= 0) : RUN_TOOLS.concat([RUN_DELEGATE])).concat([RUN_PLAN]);
 const _runMax = (run) => run.maxRounds || RUN_MAX_ROUNDS;
 const _runPad = (n) => String(n).padStart(9, '0');
 /* A path inside the run's folder, or null: no climbing, no absolute paths. */
@@ -8364,7 +8373,8 @@ function _runSystem(folder, run){
   const ck = run && run.check ? 'The person gave a check for this work: `' + run.check + '`, run in the project folder. AMV runs it itself before you start and again after you finish, and reports what changed; ' +
     (run.before ? 'before you started it exited ' + run.before.exit + (run.before.out ? ', printing:\n' + run.before.out + '\n' : '. ') : '') +
     'Make it pass without weakening it - do not edit, skip or delete tests to get there - and run it yourself before you finish. ' : '';
-  return 'You are AMV, working on the person\'s project in their cloud workspace, in the folder "' + folder + '". ' + ck +
+  const pl = run && run.plan ? 'Your plan so far (from keep_plan; update it as you go):\n' + run.plan + '\n\n' : 'For anything longer than a few steps, write your plan with keep_plan first and update it as you go. ';
+  return 'You are AMV, working on the person\'s project in their cloud workspace, in the folder "' + folder + '". ' + ck + pl +
     'Do the task with the tools: read before you change anything, run what proves the change works, and keep going until it is done or you are stuck. ' +
     'You are running without the person watching; never ask for passwords or keys, and never try to reach outside the project folder. ' +
     'Finish with a short account of what you changed and what you checked, and say plainly anything you could not do.';
@@ -8592,6 +8602,13 @@ export class AMVRun {
     let stub = null;
     for (const t of uses) {
       if (await this.st.get('stop')) { results.push({ type: 'tool_result', tool_use_id: t.id, content: 'Stopped by the person before this ran.', is_error: true }); continue; }
+      if (t.name === 'keep_plan') {
+        const plan = String((t.input || {}).plan || '').trim().slice(0, RUN_PLAN_MAX);
+        if (plan) await this._mut(x => { x.plan = plan; });
+        await this._ev({ type: 'plan', text: plan.slice(0, 2000) });
+        results.push({ type: 'tool_result', tool_use_id: t.id, content: plan ? 'Plan kept. It will be shown to you at the start of every round.' : 'An empty plan was not kept.', is_error: !plan });
+        continue;
+      }
       if (t.name === 'delegate' && !Array.isArray(run.tools)) {
         const d = await this._delegate(run, t, uses.length);
         if (d.waiting) { await this.st.setAlarm(Date.now() + 3000); return; }
@@ -27527,6 +27544,9 @@ const AMV_CLIENT_TOOLS = new Set([
   /* Several workers on one task (11c-agentic-chat.js): runs in the browser,
      each worker a normal metered request. */
   'delegate',
+  /* A cloud run's own plan (10c-cloud-runs.js), kept by the run object and
+     put back into every round. Handled on the server; nothing runs. */
+  'keep_plan',
   /* An attached Word, Excel or PowerPoint file changed in place, in the
      browser, and offered back as the same file (office.js, amvOfficeEdit). */
   'office_edit',

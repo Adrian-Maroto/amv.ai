@@ -132,6 +132,9 @@
       li.classList.add(ev.ok ? 'run-ok' : 'run-bad');
       li.append(el('code', 'run-cmd', (ev.phase === 'after' ? T('Check after:') : T('Check before:')) + ' ' + String(ev.command || '')));
       li.append(el('pre', 'run-out', ev.exit === null ? T('The check could not be run.') : String(ev.text || '').slice(0, 2000)));
+        } else if(ev.type === 'plan'){
+      li.append(el('p', 'run-text run-note', T('Plan:')));
+      li.append(el('pre', 'run-out run-plan', String(ev.text || '')));
         } else if(ev.type === 'delegate'){
       li.append(el('p', 'run-text run-note', T('Handed to a helper:') + ' ' + String(ev.task || '')));
       li.append(el('code', 'run-cmd', T('In {0}').replace('{0}', String(ev.folder || '')) + ' · ' + (Array.isArray(ev.tools) ? ev.tools.map(String).join(', ') : '') + ' · ' + T('up to {0} rounds').replace('{0}', String(+ev.rounds || 0))));
