@@ -112,7 +112,24 @@
       't.addEventListener("blur",onb);t.addEventListener("keydown",onk)},true);' +
       'addEventListener("keydown",function(e){if(on&&e.key==="Escape"&&!(document.activeElement&&document.activeElement.isContentEditable)){on=false;document.documentElement.style.cursor="";try{parent.postMessage({__amv:"preview-edit-off"},"*")}catch(_){}}},true);' +
       'try{parent.postMessage({__amv:"preview-page"},"*")}catch(_){}})();<\/script>';
-    relay += pick + edit;
+    /* ADJUSTING A PART OF THE PAGE (Dec 12: Studio's sliders). Off until the
+       parent asks; then a click chooses an element and tells the parent its
+       full path and its current spacing, corners, text size and colours, as
+       numbers and #rrggbb. While it is chosen the parent may set those five
+       properties and nothing else, live; reset puts its style back exactly. */
+    var tune = '<script>(function(){var on=false,cur=null,orig=null,hov=null,ho="";function full(el){var p=[],e=el;while(e&&e.nodeType===1&&e!==document.body){var t=e.tagName.toLowerCase(),i=1,s=e;while((s=s.previousElementSibling))if(s.tagName===e.tagName)i++;p.unshift(t+":nth-of-type("+i+")");e=e.parentElement}return p.join(" > ")}' +
+      'function hex(c){var m=/rgba?\\((\\d+),\\s*(\\d+),\\s*(\\d+)(?:,\\s*([\\d.]+))?/.exec(c||"");if(!m||m[4]==="0")return "";return "#"+[m[1],m[2],m[3]].map(function(x){return ("0"+(+x).toString(16)).slice(-2)}).join("")}' +
+      'function clrh(){if(hov){if(ho===null)hov.removeAttribute("style");else hov.setAttribute("style",ho);hov=null}}' +
+      'addEventListener("message",function(e){var d=e.data;if(e.source!==parent||!d)return;' +
+      'if(d.__amv==="tune"){on=!!d.on;document.documentElement.style.cursor=on?"crosshair":"";if(!on)clrh();return}' +
+      'if(d.__amv==="tune-set"){if(cur&&/^(padding|border-radius|font-size|color|background-color)$/.test(d.prop))cur.style.setProperty(d.prop,String(d.value).slice(0,40));return}' +
+      'if(d.__amv==="tune-reset"){if(cur){if(orig===null)cur.removeAttribute("style");else cur.setAttribute("style",orig)}cur=null}});' +
+      'addEventListener("mouseover",function(e){if(!on)return;clrh();hov=e.target;ho=hov.getAttribute("style");hov.style.outline="2px solid #5784da"},true);' +
+      'addEventListener("click",function(e){if(!on)return;e.preventDefault();e.stopPropagation();var t=e.target;if(t===document.body||t===document.documentElement)return;clrh();' +
+      'if(cur){if(orig===null)cur.removeAttribute("style");else cur.setAttribute("style",orig)}cur=t;orig=t.getAttribute("style");on=false;document.documentElement.style.cursor="";var cs=getComputedStyle(t);' +
+      'try{parent.postMessage({__amv:"preview-tune",tag:t.tagName.toLowerCase(),text:(t.innerText||t.textContent||"").replace(/\\s+/g," ").trim().slice(0,80),tc:(t.textContent||"").replace(/\\s+/g," ").trim().slice(0,80),path:full(t),pad:Math.round(parseFloat(cs.paddingTop)||0),rad:Math.round(parseFloat(cs.borderTopLeftRadius)||0),size:Math.round(parseFloat(cs.fontSize)||16),color:hex(cs.color),bg:hex(cs.backgroundColor)},"*")}catch(_){}},true);' +
+      'addEventListener("keydown",function(e){if(on&&e.key==="Escape"){on=false;clrh();document.documentElement.style.cursor="";try{parent.postMessage({__amv:"preview-tune-cancel"},"*")}catch(_){}}},true)})();<\/script>';
+    relay += pick + edit + tune;
     var dt = /^\s*<!doctype[^>]*>/i.exec(html);
     html = dt ? html.slice(0, dt[0].length) + relay + html.slice(dt[0].length) : relay + html;
     try {

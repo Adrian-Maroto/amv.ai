@@ -414,6 +414,7 @@
   IC.github = [['path', { d: 'M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21' }]];
   IC.send = [['path', { d: 'M12 19V5M5 12l7-7 7 7' }]];
   IC.edit = [['path', { d: 'M12 20h9' }], ['path', { d: 'M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z' }]];
+  IC.tune = [['path', { d: 'M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0' }], ['circle', { cx: 16, cy: 6, r: 2 }], ['circle', { cx: 10, cy: 12, r: 2 }], ['circle', { cx: 18, cy: 18, r: 2 }]];
   IC.aim = [['circle', { cx: 12, cy: 12, r: 8 }], ['circle', { cx: 12, cy: 12, r: 2 }], ['path', { d: 'M12 2v3M12 19v3M2 12h3M19 12h3' }]];
   const nameFor = (a) => ((a && a.name) || 'design').replace(/[^a-z0-9]+/gi, '-').toLowerCase().replace(/^-|-$/g, '') || 'design';
   let stTx = { open: true };
@@ -533,12 +534,100 @@
         postFrame({ __amv: 'edit', on });
       });
       aim.addEventListener('click', () => { if (aim.getAttribute('aria-pressed') === 'true' && ed.getAttribute('aria-pressed') === 'true') { ed.setAttribute('aria-pressed', 'false'); postFrame({ __amv: 'edit', on: false }); } });
-      row.append(plus, aim, ed); if (model) row.append(model); row.append(go);
+      /* Adjust a part of the design with sliders (Dec 12). */
+      const tn = el('button', 'dvi-plus st-aim st-tune-b'); tn.type = 'button'; tn.id = 'st-tune-b';
+      tn.setAttribute('aria-label', tr('Adjust a part of the design')); tn.title = tr('Adjust a part of the design'); tn.setAttribute('aria-pressed', 'false');
+      tn.appendChild(svg(IC.tune, 16));
+      tn.addEventListener('click', () => {
+        const on = tn.getAttribute('aria-pressed') !== 'true';
+        closeTune(true);
+        tn.setAttribute('aria-pressed', String(on));
+        if (on) {
+          aim.setAttribute('aria-pressed', 'false'); postFrame({ __amv: 'pick', on: false });
+          ed.setAttribute('aria-pressed', 'false'); postFrame({ __amv: 'edit', on: false });
+          if (!stTx.open) { const pv = document.querySelector('.st-seg [data-tx="preview"]'); if (pv) pv.click(); }
+          toast(tr('Click the part of the design to adjust. Escape stops.'), 'info', 3500);
+        }
+        postFrame({ __amv: 'tune', on });
+      });
+      const offTune = () => { if (tn.getAttribute('aria-pressed') === 'true' || stTx.tune) { tn.setAttribute('aria-pressed', 'false'); postFrame({ __amv: 'tune', on: false }); closeTune(true); } };
+      aim.addEventListener('click', offTune); ed.addEventListener('click', offTune);
+      row.append(plus, aim, ed, tn); if (model) row.append(model); row.append(go);
       wrap.appendChild(row);
     }
     drawChip();
   };
   const postFrame = (m) => { const f = document.getElementById('studio-frame'); try { if (f && f.contentWindow) f.contentWindow.postMessage(m, '*'); } catch (e) {} };
+  /* ADJUSTING (Dec 12: the leading design tool's generated sliders). The
+     part chosen in the preview gets sliders for its spacing, corners and
+     text size and pickers for its colours; each move shows live in the
+     preview, Keep writes only what was moved into the design's own HTML as a
+     new version, and Put back undoes it. */
+  const TUNE_PX = { padding: [0, 120], 'border-radius': [0, 64], 'font-size': [8, 120] };
+  function closeTune(reset){
+    const p = document.getElementById('st-tune'); if (p) p.remove();
+    if (stTx.tune && reset) postFrame({ __amv: 'tune-reset' });
+    stTx.tune = null;
+  }
+  function openTune(t){
+    closeTune(true);
+    const wrap = document.querySelector('.studio-canvas.st-tx .st-box'); if (!wrap) return;
+    const a = typeof _studioActive === 'function' ? _studioActive() : null; if (!a) return;
+    stTx.tune = { id: a.id, tag: t.tag, text: t.text, tc: t.tc, path: t.path, set: {} };
+    const label = aimLabel({ tag: t.tag, text: t.text, path: t.path });
+    const p = el('div', 'st-tune'); p.id = 'st-tune'; p.setAttribute('role', 'group'); p.setAttribute('aria-label', fill('Adjusting {0}', label));
+    p.appendChild(el('div', 'st-tune-h', fill('Adjusting {0}', label)));
+    const slide = (prop, name, now) => {
+      const [lo, hi] = TUNE_PX[prop], r = el('label', 'st-tune-r');
+      r.appendChild(el('span', 'st-tune-n', tr(name)));
+      const i = el('input'); i.type = 'range'; i.min = String(lo); i.max = String(Math.max(hi, now)); i.step = '1'; i.value = String(Math.max(lo, now));
+      i.setAttribute('data-prop', prop);
+      const v = el('output', 'st-tune-v', i.value + 'px');
+      i.addEventListener('input', () => { v.textContent = i.value + 'px'; stTx.tune.set[prop] = i.value + 'px'; postFrame({ __amv: 'tune-set', prop, value: i.value + 'px' }); });
+      r.append(i, v); p.appendChild(r);
+    };
+    slide('padding', 'Spacing inside', t.pad); slide('border-radius', 'Corners', t.rad); slide('font-size', 'Text size', t.size);
+    const cols = el('div', 'st-tune-c');
+    const pick = (prop, name, now) => {
+      const r = el('label', 'st-tune-k'); const i = el('input'); i.type = 'color'; i.value = now || (prop === 'color' ? '#000000' : '#ffffff');
+      i.setAttribute('data-prop', prop);
+      i.addEventListener('input', () => { stTx.tune.set[prop] = i.value; postFrame({ __amv: 'tune-set', prop, value: i.value }); });
+      r.append(i, el('span', '', tr(name))); cols.appendChild(r);
+    };
+    pick('color', 'Text colour', t.color); pick('background-color', 'Background', t.bg);
+    p.appendChild(cols);
+    const acts = el('div', 'st-tune-a');
+    const back = el('button', 'st-tune-back', tr('Put back')); back.type = 'button'; back.id = 'st-tune-back';
+    back.addEventListener('click', () => { closeTune(true); });
+    const keep = el('button', 'st-tune-keep', tr('Keep')); keep.type = 'button'; keep.id = 'st-tune-keep';
+    keep.addEventListener('click', applyTune);
+    acts.append(back, keep); p.appendChild(acts);
+    wrap.before(p);
+    const first = p.querySelector('input'); if (first) first.focus();
+  }
+  function applyTune(){
+    const tu = stTx.tune; if (!tu) return;
+    const a = typeof _studioActive === 'function' ? _studioActive() : null;
+    const keys = Object.keys(tu.set);
+    if (!a || !a.html || a.id !== tu.id || !keys.length) { closeTune(true); return; }
+    const norm = (x) => String(x || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+    const ok = keys.every(k => (TUNE_PX[k] ? /^\d{1,3}px$/.test(tu.set[k]) : (k === 'color' || k === 'background-color') && /^#[0-9a-f]{6}$/i.test(tu.set[k])));
+    if (!ok || !/^[a-z0-9]+:nth-of-type\(\d+\)( > [a-z0-9]+:nth-of-type\(\d+\))*$/.test(tu.path)) { closeTune(true); return; }
+    let doc; try { doc = new DOMParser().parseFromString(a.html, 'text/html'); } catch (e) { closeTune(true); return; }
+    let node = null; try { node = doc.body.querySelector(':scope > ' + tu.path); } catch (e) {}
+    if (!node || node.tagName.toLowerCase() !== tu.tag || norm(node.textContent) !== tu.tc) {
+      toast(tr('That part is drawn by the design\u2019s own script, so it cannot be adjusted here. Ask AMV to change it instead.'), 'info', 6000);
+      closeTune(true); return;
+    }
+    keys.forEach(k => node.style.setProperty(k, tu.set[k]));
+    const dt = /^\s*<!doctype[^>]*>/i.exec(a.html);
+    const html = (dt ? dt[0] + '\n' : '') + doc.documentElement.outerHTML;
+    const label = aimLabel({ tag: tu.tag, text: tu.text, path: tu.path });
+    stTx.tune = null; const p = document.getElementById('st-tune'); if (p) p.remove();
+    _studioSetHTML(html, fill('Adjusted {0}', label), a);
+    if (_studioIsShown(a)) _studioRenderPreview(html);
+    _studioRenderArtifacts();
+  }
   /* An edit made in the preview, written into the design's own HTML: the
      element is found by its path from the body and changed only when it still
      holds exactly the text the edit started from and nothing else. The parse
@@ -582,6 +671,8 @@
     /* Escape stops pointing from AMV's side too: focus is usually still on
        the Point button, not in the design. */
     document.addEventListener('keydown', (e) => {
+      const tb = document.getElementById('st-tune-b');
+      if (e.key === 'Escape' && (stTx.tune || (tb && tb.getAttribute('aria-pressed') === 'true'))) { e.preventDefault(); e.stopPropagation(); if (tb) tb.setAttribute('aria-pressed', 'false'); postFrame({ __amv: 'tune', on: false }); closeTune(true); return; }
       const ed = document.getElementById('st-edit');
       if (e.key === 'Escape' && ed && ed.getAttribute('aria-pressed') === 'true') { e.preventDefault(); e.stopPropagation(); ed.setAttribute('aria-pressed', 'false'); postFrame({ __amv: 'edit', on: false }); return; }
       const aim = document.getElementById('st-aim');
@@ -593,7 +684,16 @@
     window.addEventListener('message', (e) => {
       const f = document.getElementById('studio-frame'), d = e && e.data;
       if (!f || e.source !== f.contentWindow || !d) return;
-      if (d.__amv === 'preview-page') { const ed = document.getElementById('st-edit'); if (ed && ed.getAttribute('aria-pressed') === 'true') postFrame({ __amv: 'edit', on: true }); return; }
+      if (d.__amv === 'preview-tune' || d.__amv === 'preview-tune-cancel') {
+        const tb = document.getElementById('st-tune-b'); if (tb) tb.setAttribute('aria-pressed', 'false');
+        if (d.__amv === 'preview-tune-cancel') return;
+        const s2 = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
+        const num = (v) => Math.max(0, Math.min(400, Math.round(Number(v) || 0)));
+        const col = (v) => (/^#[0-9a-f]{6}$/i.test(String(v)) ? String(v) : '');
+        openTune({ tag: s2(d.tag, 12).toLowerCase().replace(/[^a-z0-9]/g, ''), text: s2(d.text, 80), tc: s2(d.tc, 80), path: String(d.path == null ? '' : d.path).slice(0, 600), pad: num(d.pad), rad: num(d.rad), size: num(d.size) || 16, color: col(d.color), bg: col(d.bg) });
+        return;
+      }
+      if (d.__amv === 'preview-page') { if (stTx.tune) closeTune(false); const tb = document.getElementById('st-tune-b'); if (tb && tb.getAttribute('aria-pressed') === 'true') postFrame({ __amv: 'tune', on: true }); const ed = document.getElementById('st-edit'); if (ed && ed.getAttribute('aria-pressed') === 'true') postFrame({ __amv: 'edit', on: true }); return; }
       if (d.__amv === 'preview-edit') { applyEdit(d); return; }
       if (d.__amv === 'preview-edit-off') { const ed = document.getElementById('st-edit'); if (ed) ed.setAttribute('aria-pressed', 'false'); return; }
       if (d.__amv === 'preview-edit-refused') { toast(tr('Only plain text can be changed here. For anything else, describe the change.'), 'info', 4500); return; }
@@ -755,6 +855,19 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-chip-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-chip-x{flex:none;width:24px;height:24px;border:0;border-radius:50%;background:none;color:var(--mu);font-size:16px;line-height:1;cursor:pointer}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-chip-x:hover{background:var(--s3);color:var(--tx)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tune{flex:none;display:grid;gap:var(--sp-1);margin:0 var(--sp-4) var(--sp-2);padding:var(--sp-3);border:1px solid var(--bd);border-radius:var(--r-lg);background:var(--s1);font-size:var(--t-sm);color:var(--tx)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tune-h{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tune-r{display:grid;grid-template-columns:96px 1fr 44px;align-items:center;gap:var(--sp-2);color:var(--mu)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tune-r input{width:100%;height:28px!important;min-height:28px!important;margin:0;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;accent-color:var(--accent)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tune-v{text-align:right;font-family:var(--mn);font-size:var(--t-xs);color:var(--tx)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tune-c{display:flex;flex-wrap:wrap;gap:var(--sp-3)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tune-k{display:flex;align-items:center;gap:var(--sp-2);color:var(--mu);cursor:pointer}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tune-k input{width:28px;height:28px;padding:0;border:1px solid var(--bd);border-radius:var(--r-sm);background:none;cursor:pointer}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tune-a{display:flex;justify-content:flex-end;gap:var(--sp-2)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tune-a button{min-height:32px;padding:0 var(--sp-3);border:1px solid var(--bd);border-radius:var(--r-md);background:var(--s2);color:var(--tx);font:inherit;font-size:var(--t-sm);cursor:pointer}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tune-a .st-tune-keep{border-color:var(--accent);background:var(--accent);color:#fff}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tune-a button:focus-visible,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tune input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media (pointer:coarse){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tune-a button,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tune-k input{min-height:44px}:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tune-r input{height:44px!important;min-height:44px!important}:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tune-k input{width:44px}}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-send{display:grid!important;place-items:center;width:34px;height:34px;padding:0!important;border-radius:50%!important;margin-left:auto!important}
 @media (pointer:coarse){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-b,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-act,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-plus,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-send{min-height:44px;min-width:44px}}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .studio-bar{flex-wrap:nowrap!important}
