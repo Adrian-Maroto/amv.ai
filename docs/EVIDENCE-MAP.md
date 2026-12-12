@@ -2,7 +2,7 @@
 
 Each requirement from the research library's feature backlog (`08_implementation_master_plan/feature_backlog.csv`), with where AMV stands. **Verified** means a suite in this repository whose stated purpose covers the acceptance criterion passes in `npm run check` (first pass, Dec 12: matched by each suite's own description; reading every Verified row assertion by assertion against the acceptance text is the next pass, and a row that does not hold moves to Partial); **Partial** says what is missing; **Absent** is not built; **Blocked** needs the owner. Suites are linked by name under `tests/`. Reviewed Dec 12 2026 against the code, not inferred from the research.
 
-Totals: Verified 68, Partial 40, Absent 14, Blocked 3.
+Totals: Verified 69, Partial 39, Absent 14, Blocked 3.
 
 ## Core
 
@@ -43,7 +43,7 @@ Totals: Verified 68, Partial 40, Absent 14, Blocked 3.
 | F028 | P0 | Code diff | **Verified** | `e2e/review-a-change-line-by-line`, `worker/what-amv-did-can-be-taken-back` | - |
 | F029 | P0 | Build/test | **Verified** | `worker/a-run-keeps-going-without-the-tab`, `e2e/a-job-handed-to-the-cloud-is-followed-and-stopped` | Dec 12: a cloud run can carry the person's own check command. AMV runs it in the workspace before the first round and after the last, and shows the output and exit code of each run. Build artifacts are not collected separately. |
 | F030 | P0 | Preview | **Verified** | `worker/somebody-elses-code-runs-on-this-page` | Preview in an opaque-origin sandbox; served on its own port only on the person's machine. |
-| F031 | P0 | Bug repair workflow | **Partial** | `worker/a-run-keeps-going-without-the-tab` | Dec 12: "fix this until the check passes" is real. The failing check is run first, the model is told how it failed and not to weaken tests, and the verdict (fixed / still failing / broke it) comes from exit codes. Nothing yet confirms a new test reproduces the bug or catches tests edited to pass. |
+| F031 | P0 | Bug repair workflow | **Verified** | `worker/a-run-keeps-going-without-the-tab`, `e2e/a-job-handed-to-the-cloud-is-followed-and-stopped` | Dec 12: "fix this until the check passes" is real. The failing check is run first and the model is told how it failed and not to weaken tests. The verdict (fixed / still failing / broke it) comes from exit codes, and any test file changed during the run is named beside the verdict. Writing a new test that reproduces the bug is asked of the model, not enforced. |
 | F032 | P0 | Permission modes | **Verified** | `e2e/the-composer-decides-what-happens`, `worker/vs-code-asks-before-it-changes-anything` | - |
 | F033 | P1 | Syntax editor | **Partial** | - | Code view with save and undo; no syntax-aware editor with dirty state. |
 | F034 | P1 | Repository search | **Partial** | `worker/your-files-can-be-searched-by-what-they-say` | Search over files; no path/range/revision result for a repo search. |

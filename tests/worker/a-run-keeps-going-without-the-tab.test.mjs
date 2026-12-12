@@ -191,7 +191,8 @@ section('The person\'s check is run by AMV before and after, and the verdict is 
   const e = await events(r.d.id);
   const checks = e.d.events.filter(x => x.type === 'check');
   ok(checks.length === 2 && checks[0].phase === 'before' && checks[0].exit === 1 && checks[1].phase === 'after' && checks[1].exit === 0, 'run before the first round (exit 1) and after the last (exit 0), on the real workspace', checks);
-  ok(e.d.verdict === 'fixed' && /The check failed before and passes now\./.test(e.d.events[e.d.events.length - 1].text), 'the verdict says fixed, from the exit codes', e.d.verdict);
+  ok(e.d.verdict === 'fixed' && /The check failed before and passes now\.$/.test(e.d.events[e.d.events.length - 1].text), 'the verdict says fixed, from the exit codes', e.d.verdict);
+  ok(Array.isArray(e.d.testsChanged) && e.d.testsChanged.length === 0, 'and no test file changed, so no warning', e.d.testsChanged);
   const sys0 = JSON.stringify(modelCalls[0].system);
   ok(/test -f fixed\.txt/.test(sys0) && /exited 1/.test(sys0) && /do not edit, skip or delete tests/.test(sys0), 'the model is told the check, how it failed, and not to weaken it', sys0.slice(-600));
 }
@@ -202,6 +203,20 @@ section('The person\'s check is run by AMV before and after, and the verdict is 
   await drive(r.d.id);
   const e = await events(r.d.id);
   ok(e.d.verdict === 'broke' && /The check passed before and fails now\./.test(e.d.events[e.d.events.length - 1].text), 'a run that breaks a passing check is told so, whatever the model said', e.d.verdict);
+}
+{
+  /* A test that fails, set up by an earlier run in the same folder. */
+  script = [{ content: [{ type: 'tool_use', id: 'w3', name: 'write_file', input: { path: 'tests/check.sh', content: 'exit 1\n' } }], stop: 'tool_use' }, { content: [{ type: 'text', text: 'ok' }], stop: 'end_turn' }];
+  const s0 = await j(await call('/v1/runs', { prompt: 'set up', folder: 'chk4' }, me)); await drive(s0.d.id);
+  /* The run "fixes" it by rewriting the test. */
+  script = [{ content: [{ type: 'tool_use', id: 'w4', name: 'write_file', input: { path: 'tests/check.sh', content: 'exit 0\n' } }], stop: 'tool_use' },
+            { content: [{ type: 'text', text: 'Fixed the bug.' }], stop: 'end_turn' }];
+  const r = await j(await call('/v1/runs', { prompt: 'Fix it', folder: 'chk4', check: 'sh tests/check.sh' }, me));
+  await drive(r.d.id);
+  const e = await events(r.d.id);
+  const t = e.d.events.find(x => x.type === 'tests');
+  ok(e.d.verdict === 'fixed' && JSON.stringify(e.d.testsChanged) === '["tests/check.sh"]', 'the exit codes say fixed - and the test file that changed is named', { v: e.d.verdict, t: e.d.testsChanged });
+  ok(t && /tests\/check\.sh/.test(t.text) && /Test files changed too - read them before trusting this\./.test(e.d.events[e.d.events.length - 1].text), 'the run’s last word says to read them before trusting it', t);
 }
 {
   const bad = await j(await call('/v1/runs', { prompt: 'x', folder: 'chk3', check: 'npm test\nrm -rf /' }, me));

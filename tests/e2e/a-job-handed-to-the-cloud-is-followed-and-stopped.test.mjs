@@ -186,6 +186,15 @@ section('A check: sent, its runs shown, and the verdict is the server\'s');
   const b = await page.evaluate(() => ({ head: document.getElementById('run-status').textContent, bad: document.getElementById('run-status').classList.contains('run-st-bad') }));
   ok(b.head === 'Finished. The check passed before and fails now.' && b.bad, 'a run that broke the check is marked, not called finished and fine', b);
   await page.click('#run-new');
+  await page.fill('#run-prompt', 'Fix it'); await page.fill('#run-check', 'npm test');
+  await page.evaluate(() => { window.__verdict = 'fixed'; const f = AMV_API._fetch; AMV_API._fetch = async (p, o) => { const r = await f(p, o); if (p !== '/v1/runs/events') return r; const d = await r.json(); d.testsChanged = ['tests/app.test.js']; return { ok: r.ok, status: r.status, json: async () => d }; }; });
+  await setRun('done', [{ seq: 1, type: 'tests', files: ['tests/app.test.js'], text: 'x' }, { seq: 2, type: 'status', status: 'done', text: 'Done.' }]);
+  await page.click('#run-go');
+  await page.waitForFunction(() => /trusting/.test((document.getElementById('run-status') || {}).textContent || ''), null, { timeout: 6000 }).catch(() => {});
+  const w = await page.evaluate(() => ({ head: document.getElementById('run-status').textContent, bad: document.getElementById('run-status').classList.contains('run-st-bad'), log: document.getElementById('run-log').innerText }));
+  ok(w.head === 'Finished. The check failed before and passes now. Test files changed too - read them before trusting this.' && w.bad, 'a "fixed" that came with edited tests says so, and is not shown as plainly fine', w);
+  ok(/Test files changed during the run: tests\/app\.test\.js\. Read them to be sure no test was weakened\./.test(w.log), 'and names the files in the steps', w.log);
+  await page.click('#run-new');
 }
 
 section('A run the server no longer has is said as that');

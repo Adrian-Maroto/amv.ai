@@ -131,6 +131,10 @@
       li.classList.add(ev.ok ? 'run-ok' : 'run-bad');
       li.append(el('code', 'run-cmd', (ev.phase === 'after' ? T('Check after:') : T('Check before:')) + ' ' + String(ev.command || '')));
       li.append(el('pre', 'run-out', ev.exit === null ? T('The check could not be run.') : String(ev.text || '').slice(0, 2000)));
+        } else if(ev.type === 'tests'){
+      li.classList.add('run-bad');
+      const files = (Array.isArray(ev.files) ? ev.files : []).slice(0, 6).map(String).join(', ');
+      li.append(el('p', 'run-text run-warn', T('Test files changed during the run:') + ' ' + files + '. ' + T('Read them to be sure no test was weakened.')));
         } else if(ev.type === 'status'){
       li.append(el('span', 'run-note', T(String(ev.text || ''))));
     } else {
@@ -162,8 +166,10 @@
       const evs = Array.isArray(res.d.events) ? res.d.events : [];
       for(const ev of evs){ if(+ev.seq > me.after){ drawEvent(me, ev); me.after = +ev.seq; } }
       me.status = String(res.d.status || '');
-      me.head.textContent = statusLine(me.status) + (res.d.verdict && VERDICT[res.d.verdict] ? ' ' + T(VERDICT[res.d.verdict]) : '');
-      me.head.classList.toggle('run-st-bad', res.d.verdict === 'broke' || res.d.verdict === 'failing' || res.d.verdict === 'unchecked');
+      const edited = Array.isArray(res.d.testsChanged) && res.d.testsChanged.length > 0;
+      me.head.textContent = statusLine(me.status) + (res.d.verdict && VERDICT[res.d.verdict] ? ' ' + T(VERDICT[res.d.verdict]) : '')
+        + (edited ? ' ' + T('Test files changed too - read them before trusting this.') : '');
+      me.head.classList.toggle('run-st-bad', edited || res.d.verdict === 'broke' || res.d.verdict === 'failing' || res.d.verdict === 'unchecked');
       const live = !!LIVE[me.status];
       show(me.stop, live); me.stop.disabled = me.status === 'stopping';
       show(me.clear, !live);

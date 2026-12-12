@@ -8288,6 +8288,8 @@ const RUN_EVENTS_MAX = 3000;
 const RUN_RESULT_MAX = 12000;
 const RUN_TEXT_MAX = 8000;
 const RUN_PROMPT_MAX = 20000;
+const RUN_TEST_MAX = 500;
+const RUN_TEST_PRINTS = "find . -type f \\( -path '*/test/*' -o -path '*/tests/*' -o -path '*/__tests__/*' -o -name '*.test.*' -o -name '*.spec.*' -o -name '*_test.*' -o -name 'test_*' \\) -not -path './node_modules/*' -not -path '*/node_modules/*' -not -path './.git/*' -print0 | sort -z | head -z -n 500 | xargs -0 -r sha256sum";
 const RUN_KEEP_RECENT = 6;
 const RUN_LIST_MAX = 20;
 const RUN_WAIT_CODES = new Set(['quota_window', 'quota_top_week', 'busy', 'overloaded', 'rate_limited']);
@@ -8367,22 +8369,46 @@ export class AMVRun {
       if (r.ok && typeof d.exitCode === 'number') out = { exit: d.exitCode, out: (String(d.stdout || '') + (d.stderr ? '\n' + String(d.stderr) : '')).slice(-1500) };
     } catch (e) { out = null; }
     const rec = out ? { exit: out.exit, out: out.out, at: Date.now() } : { exit: null, out: '', at: Date.now() };
+    if (phase === 'before') rec.tests = await this._testPrints();
     await this._mut(r => { r[phase] = rec; });
     await this._ev({ type: 'check', phase, command: run.check.slice(0, 300), exit: rec.exit, ok: rec.exit === 0,
       text: rec.exit === null ? 'The check could not be run.' : ('exit ' + rec.exit + '\n' + rec.out).slice(0, 2000) });
     return rec;
   }
-  async _finish(lead){
+  /* Test files, fingerprinted beside each run of the check: a "fixed" that
+     came from editing the tests is not the same thing as a fix, so the
+     verdict names any test file that changed. A fixed command - nothing the
+     person or the model wrote goes into it. */
+  async _testPrints(){
+    const env = this.env, run = await this.st.get('run');
+    try {
+      const stub = await _computerStub(env, run.owner);
+      const r = await _computerCall(env, stub, '/amv-bridge/exec', { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ command: RUN_TEST_PRINTS, cwd: run.folder, timeout: 30000 }) });
+      const d = await r.json().catch(() => ({}));
+      if (!r.ok || d.exitCode !== 0) return null;
+      const out = {};
+      for (const line of String(d.stdout || '').split('\n')) { const m = /^([0-9a-f]{64})\s+\*?\.?\/?(.+)$/.exec(line.trim()); if (m && Object.keys(out).length < RUN_TEST_MAX) out[m[2].slice(0, 300)] = m[1]; }
+      return out;
+    } catch (e) { return null; }
+  }
+    async _finish(lead){
     const run = await this.st.get('run');
     if (!run.check || (await this.st.get('stop'))) return this._end('done', lead || 'Done.');
     const after = await this._check('after'), before = run.before || { exit: null };
     const verdict = before.exit === null || after.exit === null ? 'unchecked'
       : before.exit !== 0 && after.exit === 0 ? 'fixed' : before.exit === 0 && after.exit === 0 ? 'passing'
       : before.exit === 0 ? 'broke' : 'failing';
-    await this._mut(r => { r.verdict = verdict; });
+    let touched = [];
+    if (before.tests) {
+      const now = (await this._testPrints()) || {};
+      const names = new Set(Object.keys(before.tests).concat(Object.keys(now)));
+      touched = [...names].filter(n => before.tests[n] !== now[n]).sort().slice(0, 20);
+    }
+    await this._mut(r => { r.verdict = verdict; r.testsChanged = touched; });
+    if (touched.length) await this._ev({ type: 'tests', files: touched, text: 'Test files changed during the run: ' + touched.slice(0, 6).join(', ') + (touched.length > 6 ? ', …' : '') + '. Read them to be sure no test was weakened.' });
     const said = { fixed: 'The check failed before and passes now.', passing: 'The check passed before and still passes.',
       broke: 'The check passed before and fails now.', failing: 'The check still fails.', unchecked: 'The check could not be run, so this is not confirmed.' }[verdict];
-    return this._end('done', (lead ? lead + ' ' : 'Done. ') + said);
+    return this._end('done', (lead ? lead + ' ' : 'Done. ') + said + (touched.length ? ' ' + 'Test files changed too - read them before trusting this.' : ''));
   }
   async fetch(request){
     const u = new URL(request.url), p = u.pathname;
@@ -8401,7 +8427,7 @@ export class AMVRun {
     if (p === '/events') {
       const after = Math.max(0, Math.floor(+u.searchParams.get('after') || 0));
       const list = await this.st.list({ prefix: 'e:', start: 'e:' + _runPad(after + 1), limit: 200 });
-      return json({ ok: true, status: run.status, seq: run.seq, verdict: run.verdict || null, events: [...list.values()] });
+      return json({ ok: true, status: run.status, seq: run.seq, verdict: run.verdict || null, testsChanged: run.testsChanged || [], events: [...list.values()] });
     }
     if (p === '/stop') {
       if (['done', 'failed', 'stopped'].indexOf(run.status) >= 0) return json({ ok: true, status: run.status });
