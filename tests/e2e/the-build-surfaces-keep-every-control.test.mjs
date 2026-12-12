@@ -663,7 +663,8 @@ section('Handing somebody a file works the same way everywhere (AMV-D007)');
 
   ok(fired.length === 3, 'all three Build downloads actually produce a file', fired.join(', '));
   ok(fired.some(f => /\.html$/.test(f)), 'the design comes back as a page', fired.join(', '));
-  ok(fired.some(f => f === 'amv-project.txt'), 'and a multi-file project as a bundle', fired.join(', '));
+  /* Since Dec 12 a real .zip named for the project (zip-export.js), not a .txt bundle. */
+  ok(fired.some(f => /\.zip$/.test(f)), 'and a multi-file project as a real zip', fired.join(', '));
 
   /* One helper, not fourteen - checked at the source, since "a file downloaded"
      is equally true of the copies. */

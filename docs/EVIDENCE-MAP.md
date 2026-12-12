@@ -2,7 +2,7 @@
 
 Each requirement from the research library's feature backlog (`08_implementation_master_plan/feature_backlog.csv`), with where AMV stands. **Verified** means a suite in this repository whose stated purpose covers the acceptance criterion passes in `npm run check` (first pass, Dec 12: matched by each suite's own description; reading every Verified row assertion by assertion against the acceptance text is the next pass, and a row that does not hold moves to Partial); **Partial** says what is missing; **Absent** is not built; **Blocked** needs the owner. Suites are linked by name under `tests/`. Reviewed Dec 12 2026 against the code, not inferred from the research.
 
-Totals: Verified 60, Partial 46, Absent 16, Blocked 3.
+Totals: Verified 61, Partial 46, Absent 15, Blocked 3.
 
 ## Core
 
@@ -78,7 +78,7 @@ Totals: Verified 60, Partial 46, Absent 16, Blocked 3.
 | F058 | P0 | Responsive layout | **Partial** | `e2e/the-preview-is-as-big-as-you-want-it` | Preview widths exist; the design itself is not checked at 375 and 1440. |
 | F059 | P0 | HTML export | **Verified** | `e2e/studio-reads-like-a-transcript` | Downloads the design as a standalone .html. |
 | F060 | P0 | ZIP export | **Verified** | `e2e/a-download-is-a-real-zip-safe-to-hand-on` | Built Dec 12. |
-| F061 | P0 | Build handoff | **Absent** | - | No Design-to-Build handoff with mapped versions. |
+| F061 | P0 | Build handoff | **Verified** | `e2e/a-design-continues-in-coding` | Built Dec 12: the current version opens as a Coding project recording the design, version and SHA-256 it came from, kept with the session. Token/system version mapping waits on F062. |
 | F062 | P1 | Design tokens | **Partial** | - | Design DNA holds brand values; no versioned primitive/semantic tokens. |
 | F063 | P1 | Component mapping | **Absent** | - | - |
 | F064 | P1 | Brand import | **Partial** | - | Brand values entered by hand; no import with review. |

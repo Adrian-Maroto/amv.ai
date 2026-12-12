@@ -730,6 +730,21 @@
       const ta = document.getElementById('studio-refine'); if (ta) ta.focus();
     });
   }
+  async function toCoding(a, i){
+    const h = a && a.history && a.history[i]; if (!h || !h.html) return;
+    let sha = '';
+    try { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(h.html)); sha = [...new Uint8Array(d)].map(x => x.toString(16).padStart(2, '0')).join(''); } catch (e) {}
+    window._wsNew('script');
+    for (let k = 0; k < 80 && !(typeof _devSetFile === 'function' && document.getElementById('dev-shell') && window.__devReviewOn); k++) await new Promise(x => setTimeout(x, 50));
+    if (typeof _devSetFile !== 'function') { toast(tr('Coding could not be opened. Check your connection and try again.'), 'error', 5000); return; }
+    _devSetFile('index.html', h.html, 'html');
+    _DEV.name = a.name || 'design';
+    _DEV.fromDesign = { id: a.id, name: a.name || '', version: i + 1, sha256: sha, at: Date.now() };
+    _DEV.activePath = 'index.html'; _DEV.atHome = false;
+    _devPushSys(fill('Started from the design “{0}”', a.name || tr('Design')) + ', ' + fill('version {0}', i + 1) + ' (' + sha.slice(0, 12) + '). ' + tr('Changes here do not change the design.'));
+    try { _devRenderLog(); _devRenderTree(); _devShowActive(); _devPaintPreview(); } catch (e) {}
+    try { _sessTouch('dev'); } catch (e) {}
+  }
   function drawLog(log){
     const a = typeof _studioActive === 'function' ? _studioActive() : null;
     log.replaceChildren();
@@ -749,6 +764,17 @@
           _studioRenderArtifacts();
         });
         r.appendChild(b);
+      }
+      /* DESIGN TO CODING, WITH WHERE IT CAME FROM (Dec 12, research F061).
+         The version showing now opens as a Coding project, and the project
+         records the design, the version and a fingerprint of exactly the
+         HTML it started from. On the version line, not the header: while
+         working the header holds Preview, Code, Download and GitHub only. */
+      if (i != null && i === hist.length - 1 && hist[i] && hist[i].html) {
+        const c = el('button', 'st-tocode', tr('Continue in Coding')); c.type = 'button';
+        c.setAttribute('aria-label', fill('Continue version {0} in Coding', i + 1));
+        c.addEventListener('click', () => toCoding(a, i));
+        r.appendChild(c);
       }
       log.appendChild(r);
     };
@@ -868,7 +894,7 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-b{min-height:30px;padding:0 var(--sp-3);border:0;border-radius:var(--r-sm);background:none;color:var(--mu);font:inherit;font-size:var(--t-sm);cursor:pointer}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-b:hover{color:var(--tx);background:var(--s2)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-b[aria-pressed="true"]{color:var(--tx);background:var(--s3)}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-b:focus-visible,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-act:focus-visible,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-restore:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-b:focus-visible,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-act:focus-visible,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-restore:focus-visible,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tocode:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-act{display:inline-grid;place-items:center;width:34px;height:34px;border:0;border-radius:var(--r-sm);background:none;color:var(--mu);cursor:pointer}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-act:hover{background:var(--s2);color:var(--tx)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-plus{display:grid;place-items:center;width:34px;height:34px;border-radius:50%!important}
@@ -906,8 +932,8 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-u::before{content:"›";position:absolute;left:var(--sp-4);top:var(--sp-3);color:var(--accent);font-family:var(--mn);font-weight:600}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-sys{position:relative;display:flex;align-items:center;gap:var(--sp-2);padding-left:18px;font-family:var(--mn);font-size:var(--t-sm);color:var(--mu)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-sys::before{content:"";position:absolute;left:4px;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--dim)}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-restore{margin-left:auto;min-height:26px;padding:0 var(--sp-2);border:1px solid var(--bd);border-radius:var(--r-sm);background:none;color:var(--mu);font:inherit;font-family:var(--fn);font-size:var(--t-xs);cursor:pointer}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-restore:hover{color:var(--tx);background:var(--s2)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-restore,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tocode{margin-left:auto;min-height:26px;padding:0 var(--sp-2);border:1px solid var(--bd);border-radius:var(--r-sm);background:none;color:var(--mu);font:inherit;font-family:var(--fn);font-size:var(--t-xs);cursor:pointer}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-restore:hover,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tocode:hover{color:var(--tx);background:var(--s2)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-box{flex:none;display:flex!important;flex-direction:column;gap:0!important;margin:0 var(--sp-4) var(--sp-4)!important;padding:var(--sp-3) var(--sp-3) var(--sp-2)!important;border:1px solid var(--bd);border-radius:var(--r-lg);background:var(--s1)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx:not(.st-open) .st-box{margin-bottom:var(--sp-4)!important}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-box textarea{width:100%;box-sizing:border-box;min-height:44px;max-height:180px;padding:var(--sp-1) var(--sp-1)!important;border:0!important;background:none!important;color:var(--tx);font:inherit;font-size:var(--t-md);resize:none;box-shadow:none!important;outline:none}
