@@ -1,0 +1,161 @@
+# AMV evidence map - the 125 requirements of the Dec 12 research library
+
+Each requirement from the research library's feature backlog (`08_implementation_master_plan/feature_backlog.csv`), with where AMV stands. **Verified** means a suite in this repository whose stated purpose covers the acceptance criterion passes in `npm run check` (first pass, Dec 12: matched by each suite's own description; reading every Verified row assertion by assertion against the acceptance text is the next pass, and a row that does not hold moves to Partial); **Partial** says what is missing; **Absent** is not built; **Blocked** needs the owner. Suites are linked by name under `tests/`. Reviewed Dec 12 2026 against the code, not inferred from the research.
+
+Totals: Verified 58, Partial 48, Absent 16, Blocked 3.
+
+## Core
+
+| ID | Pri | Requirement | Status | Evidence | Gap |
+|---|---|---|---|---|---|
+| F001 | P0 | Project tenancy | **Verified** | `worker/one-account-cannot-reach-anothers-things`, `worker/cross-account-writes`, `worker/a-team-has-boundaries` | - |
+| F002 | P0 | Durable run state | **Partial** | `worker/answer-resume`, `worker/background-work-goes-through-the-queue`, `worker/a-task-in-steps-keeps-going-without-you` | A chat answer resumes after refresh and background jobs are server-side; an interactive build/agent turn (aiAgentLoop) runs in the tab and stops if it closes. |
+| F003 | P0 | Real tool registry | **Verified** | `worker/the-tools-reach-the-model`, `worker/the-bounds-that-make-a-connector-safe-to-admit` | - |
+| F004 | P0 | Model adapter | **Verified** | `worker/model-transport`, `worker/an-endpoint-that-only-streams-has-no-default`, `worker/metering` | - |
+| F005 | P0 | Policy gateway | **Verified** | `worker/a-refusal-writes-nothing`, `worker/what-it-may-do-on-its-own`, `worker/nothing-unattended-writes-for-you` | - |
+| F006 | P0 | Event streaming | **Partial** | `worker/answer-resume`, `worker/a-long-silence-is-not-a-dead-connection` | Answer streams resume; there is no general ordered event log with replay for agent runs. |
+| F007 | P0 | Cancellation | **Verified** | `worker/stop-stops-the-model-and-the-meter`, `worker/stop-ends-the-command-and-an-idle-pairing-ends`, `worker/closing-the-bridge-stops-what-it-started` | - |
+| F008 | P0 | Cost cap | **Verified** | `worker/spend-limits`, `worker/the-ceiling-is-decided-inside-the-counter`, `worker/a-ceiling-that-twenty-requests-cannot-walk-through` | - |
+| F009 | P0 | Evidence completion | **Verified** | `worker/an-answer-says-whether-it-finished`, `worker/a-job-that-says-it-did-what-it-cannot`, `worker/a-partner-answer-is-complete-only-when-it-says-so` | - |
+| F010 | P0 | Artifact storage | **Partial** | `worker/your-files-are-in-your-account`, `e2e/a-build-can-go-back-to-any-version` | Files and project versions exist; Studio designs keep revisions in the browser and are not immutable server revisions with scoped download. |
+| F011 | P0 | Workspace isolation | **Verified** | `worker/each-person-gets-their-own-cloud-computer`, `worker/the-cloud-computer-answers-only-to-amv`, `worker/the-agent-cannot-reach-inside` | - |
+| F012 | P1 | Context compaction | **Partial** | `worker/the-answer-fits-what-is-left` | Context is compacted for chat; no durable plan/revision a run resumes from after a reset. |
+| F013 | P1 | Project instructions | **Verified** | `worker/an-instruction-you-can-actually-follow` | Project instructions labelled as a third party when installed; policy not overridden. |
+| F014 | P1 | Memory controls | **Partial** | - | Memory can be reviewed and deleted in Settings; provenance per memory item is not shown. |
+| F015 | P1 | Multi-provider adapters | **Partial** | `worker/partner-engines-are-sold-as-amv`, `worker/auto-routing` | Several engines behind one proxy; no per-provider contract test suite. |
+| F016 | P1 | Task delegation | **Absent** | - | No subtask delegation with narrowed permissions and a budget. |
+| F017 | P1 | Worker recovery | **Partial** | `worker/a-dead-letter-is-kept-until-its-outcome-is-stored`, `worker/a-webhook-is-acknowledged-when-the-work-is-durable` | Queue work is durable; crash recovery of an interactive agent turn is not. |
+| F018 | P1 | Skills | **Partial** | `worker/a-plugin-is-read-for-what-it-would-make-amv-do` | Plugins carry skills; versioned approved skill loading per task not measured. |
+| F019 | P1 | Hooks | **Absent** | - | No policy hooks a model cannot bypass. |
+| F020 | P2 | Parallel agent teams | **Absent** | - | No parallel agent teams in separate worktrees. |
+| F021 | P2 | Plugin registry | **Partial** | `worker/a-plugin-comes-in-from-github`, `worker/a-compromised-publisher-is-switched-off` | Install and switch-off exist; no capability manifest per plugin. |
+
+## Build
+
+| ID | Pri | Requirement | Status | Evidence | Gap |
+|---|---|---|---|---|---|
+| F022 | P0 | Project import | **Verified** | `e2e/coding-starts-from-a-repository`, `worker/a-repository-opens-in-the-cloud-workspace` | - |
+| F023 | P0 | File tree | **Verified** | `e2e/coding-starts-from-a-repository` | Real paths; revision is the commit the session started from. |
+| F024 | P0 | Read file | **Partial** | `worker/the-bridge-only-reaches-one-folder` | Bounded reads via the bridge; no per-read revision. |
+| F025 | P0 | Edit file | **Partial** | `e2e/a-build-turn-ends-with-a-changelist`, `e2e/review-a-change-line-by-line` | Changes are staged with a diff and undo; no conflict check against an edit the person made meanwhile. |
+| F026 | P0 | Terminal execution | **Verified** | `worker/stop-ends-the-command-and-an-idle-pairing-ends`, `worker/a-command-cannot-read-your-keys` | Real stdout/stderr/exit through the bridge or the cloud computer. |
+| F027 | P0 | Process stop | **Verified** | `worker/stop-ends-the-command-and-an-idle-pairing-ends` | - |
+| F028 | P0 | Code diff | **Verified** | `e2e/review-a-change-line-by-line`, `worker/what-amv-did-can-be-taken-back` | - |
+| F029 | P0 | Build/test | **Partial** | - | Commands run for real; no first-class build/test step with artifacts collected. |
+| F030 | P0 | Preview | **Verified** | `worker/somebody-elses-code-runs-on-this-page` | Preview in an opaque-origin sandbox; served on its own port only on the person's machine. |
+| F031 | P0 | Bug repair workflow | **Absent** | - | No hidden-regression bug-repair workflow. |
+| F032 | P0 | Permission modes | **Verified** | `e2e/the-composer-decides-what-happens`, `worker/vs-code-asks-before-it-changes-anything` | - |
+| F033 | P1 | Syntax editor | **Partial** | - | Code view with save and undo; no syntax-aware editor with dirty state. |
+| F034 | P1 | Repository search | **Partial** | `worker/your-files-can-be-searched-by-what-they-say` | Search over files; no path/range/revision result for a repo search. |
+| F035 | P1 | Symbol intelligence | **Absent** | - | No parser/LSP symbol intelligence. |
+| F036 | P1 | Git status | **Partial** | `e2e/coding-starts-from-a-repository` | Branch and commit recorded; no live git status in the browser session. |
+| F037 | P1 | Git commit | **Partial** | `worker/a-push-cannot-move-somebody-elses-branch` | Changes go as a commit on a new branch; no local commit step. |
+| F038 | P1 | Git push | **Verified** | `worker/a-push-cannot-move-somebody-elses-branch`, `e2e/coding-starts-from-a-repository`, `e2e/pushing-code-asks-first` | - |
+| F039 | P1 | Pull request | **Partial** | `e2e/pushing-code-asks-first` | A pull request opens on request with its receipt; CI state not shown. |
+| F040 | P1 | Session resume | **Verified** | `e2e/a-reload-keeps-you-where-you-were`, `e2e/the-oldest-project-is-still-there` | - |
+| F041 | P1 | Checkpoint restore | **Verified** | `e2e/a-build-can-go-back-to-any-version` | Restores files; remote effects are not claimed undone. |
+| F042 | P1 | Browser testing | **Partial** | `worker/you-can-take-over-amvs-browser` | AMV's browser runs real flows; console errors are captured for the preview, not a test report. |
+| F043 | P1 | Runtime profiles | **Partial** | - | JavaScript and Python run in the sandbox; other languages only through the bridge, untested per language. |
+| F044 | P1 | CLI automation | **Verified** | `worker/amv-from-a-terminal` | - |
+| F045 | P1 | Repository audit | **Absent** | - | No repository audit with evidence ranges. |
+| F046 | P1 | Search docs | **Partial** | `worker/websearch-metering`, `worker/handed-over-sources-travel-with-the-claim` | Web results carry sources; untrusted-content boundary not measured for docs search. |
+| F047 | P2 | IDE integration | **Verified** | `worker/vs-code-asks-before-it-changes-anything`, `e2e/the-vs-code-extension-downloads-ready-to-install` | - |
+| F048 | P2 | Local companion | **Verified** | `worker/the-bridge-only-reaches-one-folder`, `worker/the-fence-an-attacker-cannot-close` | The bridge is a script, not a signed client. |
+| F049 | P2 | Remote control | **Verified** | `worker/each-person-gets-their-own-cloud-computer`, `worker/a-strangers-page-cannot-use-your-sign-in` | - |
+| F050 | P2 | Parallel worktrees | **Absent** | - | No parallel worktrees. |
+
+## Design
+
+| ID | Pri | Requirement | Status | Evidence | Gap |
+|---|---|---|---|---|---|
+| F051 | P0 | Prompt to artifact | **Verified** | `e2e/studio-reads-like-a-transcript` | Designs are runnable HTML with history. |
+| F052 | P0 | Canvas selection | **Partial** | `e2e/point-at-a-part-of-a-design` | Pointer selection by path; no keyboard selection yet. |
+| F053 | P0 | Direct text edit | **Verified** | `e2e/edit-a-designs-text-in-place` | - |
+| F054 | P0 | AI targeted edit | **Partial** | `e2e/point-at-a-part-of-a-design`, `e2e/adjust-a-part-of-a-design` | Targeted requests and direct adjustments; an AI edit is not checked to change only the target. |
+| F055 | P0 | Safe preview | **Verified** | `worker/somebody-elses-code-runs-on-this-page` | - |
+| F056 | P0 | Interactive prototype | **Partial** | - | Generated designs run their own scripts; no check that CTAs and forms work. |
+| F057 | P0 | Version undo | **Verified** | `e2e/a-build-can-go-back-to-any-version`, `e2e/studio-reads-like-a-transcript` | - |
+| F058 | P0 | Responsive layout | **Partial** | `e2e/the-preview-is-as-big-as-you-want-it` | Preview widths exist; the design itself is not checked at 375 and 1440. |
+| F059 | P0 | HTML export | **Verified** | `e2e/studio-reads-like-a-transcript` | Downloads the design as a standalone .html. |
+| F060 | P0 | ZIP export | **Verified** | `e2e/a-download-is-a-real-zip-safe-to-hand-on` | Built Dec 12. |
+| F061 | P0 | Build handoff | **Absent** | - | No Design-to-Build handoff with mapped versions. |
+| F062 | P1 | Design tokens | **Partial** | - | Design DNA holds brand values; no versioned primitive/semantic tokens. |
+| F063 | P1 | Component mapping | **Absent** | - | - |
+| F064 | P1 | Brand import | **Partial** | - | Brand values entered by hand; no import with review. |
+| F065 | P1 | Design sync | **Absent** | - | - |
+| F066 | P1 | Layer controls | **Absent** | - | - |
+| F067 | P1 | Drag resize | **Absent** | - | - |
+| F068 | P1 | Alignment guides | **Absent** | - | - |
+| F069 | P1 | Property inspector | **Partial** | `e2e/adjust-a-part-of-a-design` | Five controls for a chosen part; not a full inspector. |
+| F070 | P1 | Artboards | **Partial** | - | Several designs per session; no linked artboards. |
+| F071 | P1 | Variants | **Partial** | - | Designs are kept side by side; no compare view. |
+| F072 | P1 | Comments | **Absent** | - | - |
+| F073 | P1 | Version compare | **Partial** | `e2e/a-build-can-go-back-to-any-version` | Restore exists; no visual or source diff of designs. |
+| F074 | P1 | Chart data | **Partial** | - | Charts in chat are built from data; sample data is not labelled in designs. |
+| F075 | P1 | PNG export | **Partial** | - | Charts save as pictures; a design is not exported as PNG at a measured size. |
+| F076 | P1 | PDF export | **Partial** | - | Documents export to PDF through the browser; designs are not validated as PDF. |
+| F077 | P1 | PPTX export | **Partial** | `e2e/a-file-you-attach-comes-back-changed` | Office files are written and edited; designs do not export as editable PPTX. |
+| F078 | P1 | Accessibility | **Partial** | `e2e/every-control-is-big-enough-to-hit` | AMV's own screens are checked; generated designs are not. |
+| F079 | P1 | Share and revoke | **Verified** | `worker/share-pages`, `worker/a-shared-page-can-be-reported-by-anyone` | - |
+| F080 | P1 | Chat integration | **Partial** | - | Studio and chat are separate; a chat cannot open a design in the same project. |
+| F081 | P2 | Collaboration | **Partial** | `worker/a-team-edits-one-project-together` | Team projects merge; designs are not collaborative. |
+| F082 | P2 | SVG export | **Absent** | - | - |
+| F083 | P2 | Animations | **Partial** | - | Reduced motion respected in AMV; not checked in designs. |
+| F084 | P2 | Rich code mode | **Partial** | `worker/somebody-elses-code-runs-on-this-page` | Custom code is isolated; limits not stated in the editor. |
+| F085 | P2 | Figma/other integrations | **Absent** | - | No Figma import or export. |
+
+## Security
+
+| ID | Pri | Requirement | Status | Evidence | Gap |
+|---|---|---|---|---|---|
+| F086 | P0 | Tenant boundary | **Verified** | `worker/one-account-cannot-reach-anothers-things`, `worker/cross-account-writes` | - |
+| F087 | P0 | Guest secret isolation | **Verified** | `worker/the-agent-cannot-reach-inside`, `worker/a-command-cannot-read-your-keys` | - |
+| F088 | P0 | Network policy | **Verified** | `worker/nothing-is-fetched-before-it-is-allowed`, `worker/a-redirect-is-not-a-way-around-the-gate` | - |
+| F089 | P0 | Approval binding | **Verified** | `worker/approving-twice-must-not-send-twice`, `worker/an-approval-that-expires-is-a-denial`, `worker/a-comment-is-not-a-binding` | - |
+| F090 | P0 | Git credential proxy | **Verified** | `worker/a-repository-opens-in-the-cloud-workspace` | The GitHub key never enters the machine. |
+| F091 | P0 | Prompt injection controls | **Verified** | `worker/a-link-is-not-a-command`, `worker/a-plugin-is-read-for-what-it-would-make-amv-do` | - |
+| F092 | P0 | Preview origin | **Verified** | `worker/no-route-lends-its-cookie-to-a-stranger`, `worker/somebody-elses-code-runs-on-this-page` | - |
+| F093 | P0 | Emergency disable | **Verified** | `worker/one-part-of-amv-can-be-switched-off`, `worker/a-compromised-publisher-is-switched-off` | - |
+| F094 | P0 | Export scan | **Verified** | `worker/an-export-is-not-a-key-handout`, `e2e/a-download-is-a-real-zip-safe-to-hand-on` | - |
+| F095 | P1 | Supply chain checks | **Partial** | `worker/the-cloud-image-is-scanned`, `worker/a-script-never-hides-what-it-imports` | Image scanned and dependencies pinned; no SBOM or licence check. |
+| F096 | P1 | Audit logging | **Verified** | `worker/an-audit-line-names-the-action`, `worker/the-job-queue-logs-no-address` | - |
+| F097 | P1 | Retention/deletion | **Verified** | `worker/conversations-are-kept-only-as-long-as-chosen`, `worker/erasure-covers-every-key`, `worker/deleted-has-to-mean-deleted` | - |
+| F098 | P1 | Vendor commercial review | **Blocked** | - | Owner: documented agreements and product terms with each provider. |
+| F099 | P1 | Compliance assessment | **Blocked** | - | Owner: named compliance owner and obligations. |
+| F100 | P2 | Enterprise SSO | **Verified** | `worker/a-company-signs-in-only-its-own-people`, `worker/a-company-directory-adds-and-removes-its-people` | - |
+| F101 | P2 | Regional processing | **Blocked** | - | Owner: contracted processing regions. |
+
+## Quality
+
+| ID | Pri | Requirement | Status | Evidence | Gap |
+|---|---|---|---|---|---|
+| F102 | P0 | Baseline tests | **Verified** | `worker/check` | npm run check records every suite on every commit. |
+| F103 | P0 | Independent evaluator | **Partial** | `worker/an-eval-grades-what-it-says` | Evaluations exist; no independent evaluator run against the final revision. |
+| F104 | P0 | No fabricated status | **Verified** | `e2e/a-refusal-is-not-a-success`, `worker/nothing-is-skipped-in-silence` | - |
+| F105 | P0 | Security release gates | **Verified** | `worker/every-route-decides`, `worker/spending-routes-bounded` | The full gate blocks a release. |
+| F106 | P1 | Visual QA | **Verified** | `e2e/every-control-is-big-enough-to-hit`, `e2e/nothing-is-too-narrow` | - |
+| F107 | P1 | Hidden regression suite | **Partial** | `worker/the-benchmark-set-is-sound` | A benchmark set exists; not held out from development. |
+| F108 | P1 | Cost/latency eval | **Partial** | `worker/unit-economics`, `worker/model-economics` | Costs modelled; not measured per successful task. |
+| F109 | P1 | Load test | **Partial** | `worker/a-thousand-people-at-once` | A concurrency test exists; no staged load test. |
+| F110 | P1 | Recovery test | **Verified** | `worker/a-dead-letter-is-kept-until-its-outcome-is-stored`, `worker/two-clicks-is-not-two-purchases`, `worker/a-restore-brings-it-back` | - |
+| F111 | P1 | Accessibility test | **Partial** | `e2e/every-control-is-big-enough-to-hit` | Automated checks; no recorded manual review. |
+| F112 | P1 | Release evidence | **Partial** | - | Gate output kept per run; not stored as release evidence with environment. |
+
+## Operations
+
+| ID | Pri | Requirement | Status | Evidence | Gap |
+|---|---|---|---|---|---|
+| F113 | P0 | Provider config | **Verified** | `worker/configured-is-not-the-same-as-working`, `e2e/readiness` | - |
+| F114 | P0 | Separate environments | **Partial** | `worker/the-staging-drill-runs-end-to-end` | Staging drill exists; separation of secrets is an owner setting. |
+| F115 | P0 | Spend ledger | **Verified** | `worker/metering`, `worker/a-failed-attempt-is-not-a-charged-attempt`, `worker/a-purchase-is-held-against-your-limits-first` | - |
+| F116 | P1 | Connector OAuth | **Verified** | `worker/a-connection-holds-only-what-was-granted`, `worker/revoked-means-revoked-everywhere` | - |
+| F117 | P1 | Crew schedules | **Verified** | `worker/eight-oclock-is-eight-oclock-every-day`, `worker/a-job-that-runs-once` | - |
+| F118 | P1 | Background runs | **Verified** | `worker/background-work-goes-through-the-queue`, `worker/the-cloud-workspace-outlives-its-container` | - |
+| F119 | P1 | User notifications | **Verified** | `worker/a-job-waiting-on-you-says-so-once`, `worker/a-person-can-stop-any-email-they-asked-for` | - |
+| F120 | P1 | Monitoring | **Verified** | `worker/monitoring`, `worker/alerting`, `worker/an-outage-pages-somebody` | - |
+| F121 | P1 | Backup restore | **Verified** | `worker/a-restore-brings-it-back`, `worker/a-backup-nobody-has-ever-restored` | - |
+| F122 | P1 | Canary rollback | **Verified** | `worker/a-new-version-serves-a-few-before-everybody` | - |
+| F123 | P1 | Usage dashboard | **Verified** | `worker/the-allowance-on-screen-is-the-real-one`, `worker/you-can-see-where-your-usage-went` | - |
+| F124 | P2 | Organization governance | **Verified** | `worker/a-team-chooses-its-engines`, `worker/a-team-decides-how-long-a-sign-in-lasts`, `worker/a-team-can-take-its-whole-history-away` | - |
+| F125 | P2 | Capacity expansion | **Partial** | `worker/a-thousand-people-at-once` | No measured peak workload. |
+
