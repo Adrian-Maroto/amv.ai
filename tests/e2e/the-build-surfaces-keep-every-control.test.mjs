@@ -633,8 +633,13 @@ section('Handing somebody a file works the same way everywhere (AMV-D007)');
     _studioSetHTML('<h1>design</h1>', 'b');
     _studioShowCanvas('b');
     await new Promise(s => setTimeout(s, 400));
-    /* Dec 11: Studio's Download is the session header's (st-download). */
+    /* Dec 11: Studio's Download is the session header's (st-download). With
+       more than one design in the project it offers This design or Every
+       design; a person choosing This design gets one file. */
     document.getElementById('st-download').click();
+    await new Promise(s => setTimeout(s, 50));
+    const one = [...document.querySelectorAll('.ws-menu .ctxi')].find(b => b.textContent === 'This design');
+    if (one) one.click();
   });
   await page.waitForTimeout(700);
 
