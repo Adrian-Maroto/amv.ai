@@ -829,6 +829,43 @@
       setTimeout(() => end(null), 8000);
     });
   }
+  /* Each button and link pressed once in a hidden frame of its own (Dec 12,
+     research F056); preview.html does the pressing and reports text only. */
+  const ctlCache = new Map();
+  function ctlCheck(key, html){
+    if (ctlCache.has(key)) return ctlCache.get(key);
+    const p = new Promise((resolve) => {
+      const f = document.createElement('iframe');
+      f.setAttribute('sandbox', 'allow-scripts'); f.setAttribute('aria-hidden', 'true'); f.setAttribute('tabindex', '-1'); f.title = 'check';
+      f.className = 'st-ctl-probe'; f.style.cssText = 'position:fixed;left:-20000px;top:0;width:1280px;height:900px;border:0;visibility:hidden;pointer-events:none';
+      let done = false, asked = false;
+      const end = (v) => { if (done) return; done = true; window.removeEventListener('message', hear); try { f.remove(); } catch (e) {} resolve(v); };
+      const hear = (e) => {
+        if (e.source !== f.contentWindow || !e.data) return;
+        if (e.data.__amv === 'preview-fit' && !asked) { asked = true; try { f.contentWindow.postMessage({ __amv: 'ctl-check' }, '*'); } catch (_) { end(null); } return; }
+        if (e.data.__amv !== 'preview-ctl') return;
+        const list = (Array.isArray(e.data.list) ? e.data.list : []).slice(0, 25).map(x => ({ text: String(x && x.text || '').replace(/\s+/g, ' ').trim().slice(0, 40), ok: !!(x && x.ok), why: String(x && x.why || '').replace(/[^a-z]/g, '').slice(0, 10) }));
+        end({ moving: !!e.data.moving, list });
+      };
+      window.addEventListener('message', hear);
+      f.src = 'preview.html';
+      document.body.appendChild(f);
+      try { _previewSend(f, html); } catch (e) { end(null); }
+      setTimeout(() => end(null), 20000);
+    });
+    ctlCache.set(key, p);
+    return p;
+  }
+  function ctlText(r){
+    if (!r) return { ok: false, t: tr('Could not check the buttons and links.') };
+    if (r.moving) return { ok: false, t: tr('The page changes by itself, so AMV could not check which buttons respond.') };
+    if (!r.list.length) return null;
+    const bad = r.list.filter(x => !x.ok);
+    if (!bad.length) return { ok: true, t: fill('All {0} buttons and links respond.', r.list.length) };
+    const why = (x) => x.why === 'reload' ? ' (' + tr('would only reload the page') + ')' : x.why === 'missing' ? ' (' + tr('its target is missing') + ')' : '';
+    const names = bad.slice(0, 4).map(x => (x.text ? '“' + x.text + '”' : tr('a control without a label')) + why(x)).join(', ');
+    return { ok: false, t: fill('{0} of {1} buttons and links do nothing when pressed:', bad.length).replace('{1}', r.list.length) + ' ' + names + (bad.length > 4 ? ', …' : '') + '.' };
+  }
   function fitCheck(key, html){
     if (fitCache.has(key)) return fitCache.get(key);
     const p = Promise.all([fitProbe(html, 375), fitProbe(html, 1440)]).then(([phone, desk]) => ({ phone, desk }));
@@ -886,6 +923,9 @@
         const fit = el('span', 'st-fit', tr('Checking how it fits a phone and a desktop…')); fit.id = 'st-fit'; fit.setAttribute('role', 'status');
         fitCheck(a.id + ':' + hist.length + ':' + hist[i].html.length, hist[i].html).then((res) => { const f = fitText(res); if (fit.isConnected) { fit.textContent = f.t; fit.classList.toggle('st-fit-bad', !f.ok); } });
         r.appendChild(fit);
+        const ctl = el('span', 'st-fit st-ctl', tr('Checking the buttons and links…')); ctl.id = 'st-ctl'; ctl.setAttribute('role', 'status');
+        ctlCheck(a.id + ':' + hist.length + ':' + hist[i].html.length, hist[i].html).then((res) => { if (!ctl.isConnected) return; const c2 = ctlText(res); if (!c2) { ctl.remove(); return; } ctl.textContent = c2.t; ctl.classList.toggle('st-fit-bad', !c2.ok); });
+        r.appendChild(ctl);
         const c = el('button', 'st-tocode', tr('Continue in Coding')); c.type = 'button';
         c.setAttribute('aria-label', fill('Continue version {0} in Coding', i + 1));
         c.addEventListener('click', () => toCoding(a, i));

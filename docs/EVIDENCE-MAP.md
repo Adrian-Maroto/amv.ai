@@ -2,7 +2,7 @@
 
 Each requirement from the research library's feature backlog (`08_implementation_master_plan/feature_backlog.csv`), with where AMV stands. **Verified** means a suite in this repository whose stated purpose covers the acceptance criterion passes in `npm run check` (first pass, Dec 12: matched by each suite's own description; reading every Verified row assertion by assertion against the acceptance text is the next pass, and a row that does not hold moves to Partial); **Partial** says what is missing; **Absent** is not built; **Blocked** needs the owner. Suites are linked by name under `tests/`. Reviewed Dec 12 2026 against the code, not inferred from the research.
 
-Totals: Verified 66, Partial 41, Absent 15, Blocked 3.
+Totals: Verified 67, Partial 40, Absent 15, Blocked 3.
 
 ## Core
 
@@ -73,7 +73,7 @@ Totals: Verified 66, Partial 41, Absent 15, Blocked 3.
 | F053 | P0 | Direct text edit | **Verified** | `e2e/edit-a-designs-text-in-place` | - |
 | F054 | P0 | AI targeted edit | **Verified** | `e2e/a-pointed-change-touches-only-its-part`, `e2e/point-at-a-part-of-a-design`, `e2e/adjust-a-part-of-a-design` | Dec 12: the version a pointed request makes is compared with the one before it, with the pointed part set aside. Any other part that changed is named, and "Keep only that change" applies just the pointed part. |
 | F055 | P0 | Safe preview | **Verified** | `worker/somebody-elses-code-runs-on-this-page` | - |
-| F056 | P0 | Interactive prototype | **Partial** | - | Generated designs run their own scripts; no check that CTAs and forms work. |
+| F056 | P0 | Interactive prototype | **Verified** | `e2e/a-designs-buttons-and-links-are-pressed-to-check-them` | Dec 12: every visible button and link in the showing version is pressed once in a hidden sandboxed frame, and any that do nothing are named. Links to real addresses count without being followed. A page that changes by itself is reported as not checkable. Forms in the preview now hand a submit to the design's own handler, and the sandbox is still scripts-only. |
 | F057 | P0 | Version undo | **Verified** | `e2e/a-build-can-go-back-to-any-version`, `e2e/studio-reads-like-a-transcript` | - |
 | F058 | P0 | Responsive layout | **Verified** | `e2e/a-design-is-measured-at-phone-and-desktop-width`, `e2e/nothing-is-too-narrow` | Built Dec 12: each current version is measured in sandboxed previews at 375 and 1440 px and the transcript says whether it fits, or by how much and which part overflows. Fixing an overflow is still a request to AMV. |
 | F059 | P0 | HTML export | **Verified** | `e2e/studio-reads-like-a-transcript` | Downloads the design as a standalone .html. |
