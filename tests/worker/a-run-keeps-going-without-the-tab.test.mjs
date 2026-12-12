@@ -389,6 +389,10 @@ section('Deleting the account erases its runs');
   const r = await j(await call('/v1/runs', { prompt: 'My private job description', folder: 'p' }, gone));
   await drive(r.d.id);
   ok(runs.get(r.d.id).st.m.size > 0 && m.has('runs:gone-run@example.com'), 'a run and its list exist', runs.get(r.d.id).st.m.size);
+  /* More runs than any display limit (LESSONS 695): every one must go. */
+  const extra = [];
+  for (let k = 0; k < 24; k++) { const r2 = await j(await call('/v1/runs', { prompt: 'job ' + k, folder: 'p' + k }, gone)); if (r2.d.id) extra.push(r2.d.id); else { vals.clear(); k--; } }
+  ok(extra.length === 24 && JSON.parse(m.get('runs:gone-run@example.com')).length === 25, '25 runs, all on the list erasure walks', JSON.parse(m.get('runs:gone-run@example.com')).length);
   const del = await j(await call('/auth/delete', { confirmEmail: 'gone-run@example.com', password: 'A-real-Passw0rd!' }, gone));
   /* This suite stands in for the cloud computer and the counters only as far
      as runs need them, so erasure reports those two parts; runs must not be
@@ -397,6 +401,7 @@ section('Deleting the account erases its runs');
   const left = [...runs.get(r.d.id).st.m.values()].map(v => JSON.stringify(v)).join(' ');
   ok(runs.get(r.d.id).st.m.size === 0 && !/private job/.test(left) && runs.get(r.d.id).st.alarm == null, 'the run’s prompt, messages and steps are gone, and nothing will wake it', runs.get(r.d.id).st.m.size);
   ok(!m.has('runs:gone-run@example.com'), 'and so is the list of runs', true);
+  ok(extra.every(id => runs.get(id).st.m.size === 0), 'and all 24 others are erased too - none fell off the end of a list', extra.filter(id => runs.get(id).st.m.size).length);
   ok(runs.get(runs.keys().next().value).st.m.size > 0, 'another account’s runs are untouched');
 }
 
