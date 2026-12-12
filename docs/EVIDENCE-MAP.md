@@ -2,7 +2,7 @@
 
 Each requirement from the research library's feature backlog (`08_implementation_master_plan/feature_backlog.csv`), with where AMV stands. **Verified** means a suite in this repository whose stated purpose covers the acceptance criterion passes in `npm run check` (first pass, Dec 12: matched by each suite's own description; reading every Verified row assertion by assertion against the acceptance text is the next pass, and a row that does not hold moves to Partial); **Partial** says what is missing; **Absent** is not built; **Blocked** needs the owner. Suites are linked by name under `tests/`. Reviewed Dec 12 2026 against the code, not inferred from the research.
 
-Totals: Verified 70, Partial 38, Absent 14, Blocked 3.
+Totals: Verified 71, Partial 37, Absent 14, Blocked 3.
 
 ## Core
 
@@ -90,7 +90,7 @@ Totals: Verified 70, Partial 38, Absent 14, Blocked 3.
 | F070 | P1 | Artboards | **Partial** | - | Several designs per session; no linked artboards. |
 | F071 | P1 | Variants | **Partial** | - | Designs are kept side by side; no compare view. |
 | F072 | P1 | Comments | **Absent** | - | - |
-| F073 | P1 | Version compare | **Partial** | `e2e/a-build-can-go-back-to-any-version` | Restore exists; no visual or source diff of designs. |
+| F073 | P1 | Version compare | **Verified** | `e2e/two-versions-of-a-design-can-be-compared`, `e2e/a-build-can-go-back-to-any-version` | Dec 12: each design version after the first has Compare. It names the parts of the page that changed and shows the source lines removed and added, with context, split at tag boundaries so one-line HTML still compares. It is a source diff; there is no side-by-side picture yet. |
 | F074 | P1 | Chart data | **Partial** | - | Charts in chat are built from data; sample data is not labelled in designs. |
 | F075 | P1 | PNG export | **Partial** | - | Charts save as pictures; a design is not exported as PNG at a measured size. |
 | F076 | P1 | PDF export | **Partial** | - | Documents export to PDF through the browser; designs are not validated as PDF. |

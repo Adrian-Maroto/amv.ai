@@ -95,7 +95,7 @@ section('The part did not change: said, not claimed done');
   await page.evaluate((h) => { _studioRenderPreview(h); }, await frameNow());
   await page.waitForTimeout(600);
   const r = await ask('make it red', page0('Our plans', 'Three plans, from 4 euros.', 'Made in Lisbon'), true);
-  ok(/^The heading “Our plans” did not change, but other parts did: the section “Three plans, from 4 euros”\.$/.test(r.ck) && r.bad && !r.keep, 'it says the heading did not change and what did, with nothing to "keep"', r);
+  ok(/^The heading “Our plans” did not change, but other parts did: the section “Three plans, from 4 euros\.”$/.test(r.ck) && r.bad && !r.keep, 'it says the heading did not change and what did, with nothing to "keep"', r);
 }
 
 section('A request without pointing is not checked');

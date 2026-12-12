@@ -764,7 +764,7 @@
     for (let i = 0; i < Math.max(ka.length, kb.length) && other.length < 3; i++) {
       const x = ka[i], y = kb[i];
       if (x && y && x.outerHTML.replace(/\s+/g, ' ') === y.outerHTML.replace(/\s+/g, ' ')) continue;
-      const e = y || x; const tx = (e.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40).replace(/[.!?。！？]+$/, '');
+      const e = y || x; const tx = (e.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40);
       other.push(fill('the {0}', tr(KIND_OF[e.tagName.toLowerCase()] || 'section')) + (tx ? ' “' + tx + '”' : ''));
     }
     if (!other.length && aimNorm(aimDoc(String(before).replace(/<body[\s\S]*$/i, ''))) !== aimNorm(aimDoc(String(after).replace(/<body[\s\S]*$/i, '')))) other.push(tr('the page’s styles'));
@@ -794,7 +794,7 @@
     else if (r.state === 'unknown') say(tr('AMV could not find that part in the design to check this change.'), true);
     else {
       const where = r.other.join(', ') || tr('elsewhere in the page');
-      say(r.state === 'more' ? fill('Other parts changed too: {0}.', where) : cap(fill('{0} did not change, but other parts did: {1}.', h.aim.label).replace('{1}', where)), true);
+      say((r.state === 'more' ? fill('Other parts changed too: {0}.', where) : cap(fill('{0} did not change, but other parts did: {1}.', h.aim.label).replace('{1}', where))).replace(/([.!?。！？])”\.$/, '$1”'), true);
       if (r.state === 'more') {
         const k = el('button', 'st-restore st-keep', tr('Keep only that change')); k.type = 'button';
         k.setAttribute('aria-label', fill('Keep only the change to {0}', h.aim.label));
@@ -811,6 +811,65 @@
       }
     }
     return box;
+  }
+  /* COMPARE TWO VERSIONS (Dec 12, research F073). Which parts of the page
+     changed - the same comparison the pointed-change check makes - and the
+     source lines added and removed. The source is split at tag boundaries
+     first, so a design written on one long line still compares line by line. */
+  const cmpLines = (html) => String(html || '').replace(/>\s*</g, '>\n<').split('\n');
+  function lineDiff(a, b){
+    const A = cmpLines(a), B = cmpLines(b);
+    let p = 0; while (p < A.length && p < B.length && A[p] === B[p]) p++;
+    let q = 0; while (q < A.length - p && q < B.length - p && A[A.length - 1 - q] === B[B.length - 1 - q]) q++;
+    const x = A.slice(p, A.length - q), y = B.slice(p, B.length - q), ops = [];
+    for (let i = Math.max(0, p - 2); i < p; i++) ops.push({ t: '=', s: A[i] });
+    if (x.length * y.length > 4000000) { x.forEach(s2 => ops.push({ t: '-', s: s2 })); y.forEach(s2 => ops.push({ t: '+', s: s2 })); }
+    else {
+      const n = x.length, m = y.length, L = new Uint16Array((n + 1) * (m + 1));
+      for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i * (m + 1) + j] = x[i] === y[j] ? L[(i + 1) * (m + 1) + j + 1] + 1 : Math.max(L[(i + 1) * (m + 1) + j], L[i * (m + 1) + j + 1]);
+      let i = 0, j = 0;
+      while (i < n || j < m) {
+        if (i < n && j < m && x[i] === y[j]) { ops.push({ t: '=', s: x[i] }); i++; j++; }
+        else if (i < n && (j >= m || L[(i + 1) * (m + 1) + j] >= L[i * (m + 1) + j + 1])) { ops.push({ t: '-', s: x[i] }); i++; }
+        else { ops.push({ t: '+', s: y[j] }); j++; }
+      }
+    }
+    for (let i = A.length - q; i < Math.min(A.length, A.length - q + 2); i++) ops.push({ t: '=', s: A[i] });
+    return ops;
+  }
+  function cmpParts(a, b){
+    const kids = (d) => [...d.body.children].filter(x => x.tagName !== 'SCRIPT');
+    const ka = kids(aimDoc(a)), kb = kids(aimDoc(b)), out = [];
+    for (let i = 0; i < Math.max(ka.length, kb.length) && out.length < 6; i++) {
+      const x = ka[i], y = kb[i];
+      if (x && y && x.outerHTML.replace(/\s+/g, ' ') === y.outerHTML.replace(/\s+/g, ' ')) continue;
+      const e = y || x, tx = (e.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+      out.push(fill('the {0}', tr(KIND_OF[e.tagName.toLowerCase()] || 'section')) + (tx ? ' “' + tx + '”' : '') + (!x ? ' (' + tr('new') + ')' : !y ? ' (' + tr('removed') + ')' : ''));
+    }
+    return out;
+  }
+  function openCompare(a, i){
+    const hist = a.history, h = hist[i], prev = hist[i - 1];
+    if (!h || !prev) return;
+    const ops = lineDiff(prev.html, h.html), add = ops.filter(o => o.t === '+').length, del = ops.filter(o => o.t === '-').length;
+    _ghModal(fill('Version {0} against version {1}', i + 1).replace('{1}', i), '', (root) => {
+      const ob = root.querySelector('.ob'); if (!ob) return;
+      ob.classList.add('st-cmp-ob');
+      const parts = cmpParts(prev.html, h.html);
+      ob.appendChild(el('p', 'ob-sub', parts.length ? (tr('Changed:') + ' ' + parts.join(', ') + '.').replace(/([.!?。！？])”\.$/, '$1”') : tr('No part of the page changed.')));
+      ob.appendChild(el('p', 'st-cmp-n', fill('{0} lines added, {1} removed', add).replace('{1}', del)));
+      const list = el('ol', 'st-diff'); list.setAttribute('aria-label', tr('Source changes')); list.setAttribute('data-no-i18n', '');
+      let shown = 0;
+      for (const o of ops) {
+        if (shown >= 400) { list.appendChild(el('li', 'st-d-more', tr('…and more'))); break; }
+        const li = el('li', o.t === '+' ? 'st-d-add' : o.t === '-' ? 'st-d-del' : 'st-d-ctx');
+        li.appendChild(el('span', 'st-d-m', o.t === '+' ? '+' : o.t === '-' ? '−' : ' '));
+        li.appendChild(el('code', '', o.s.slice(0, 300)));
+        if (o.t !== '=') li.setAttribute('aria-label', (o.t === '+' ? tr('Added') : tr('Removed')) + ': ' + o.s.slice(0, 120));
+        list.appendChild(li); shown++;
+      }
+      ob.appendChild(list);
+    });
   }
   const fitCache = new Map();
   function fitProbe(html, width){
@@ -955,6 +1014,12 @@
         c.addEventListener('click', () => toCoding(a, i));
         r.appendChild(c);
       }
+      if (i != null && i > 0) {
+        const cmp = el('button', 'st-cmp', tr('Compare')); cmp.type = 'button';
+        cmp.setAttribute('aria-label', fill('Compare version {0} with version {1}', i + 1).replace('{1}', i));
+        cmp.addEventListener('click', () => openCompare(a, i));
+        r.insertBefore(cmp, r.children[1] || null);
+      }
       if (i != null && i > 0) { const ck = aimLine(a, i); if (ck) r.appendChild(ck); }
       log.appendChild(r);
     };
@@ -1080,7 +1145,7 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-b{min-height:30px;padding:0 var(--sp-3);border:0;border-radius:var(--r-sm);background:none;color:var(--mu);font:inherit;font-size:var(--t-sm);cursor:pointer}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-b:hover{color:var(--tx);background:var(--s2)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-b[aria-pressed="true"]{color:var(--tx);background:var(--s3)}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-b:focus-visible,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-act:focus-visible,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-restore:focus-visible,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tocode:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-b:focus-visible,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-act:focus-visible,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-restore:focus-visible,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tocode:focus-visible,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-cmp:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-act{display:inline-grid;place-items:center;width:34px;height:34px;border:0;border-radius:var(--r-sm);background:none;color:var(--mu);cursor:pointer}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-act:hover{background:var(--s2);color:var(--tx)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-plus{display:grid;place-items:center;width:34px;height:34px;border-radius:50%!important}
@@ -1123,10 +1188,22 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-aimck{flex:1 1 100%;order:4;display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);font-family:var(--fn);font-size:var(--t-xs);color:var(--mu)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-aimck-bad > span{color:var(--gold)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-aimck .st-keep{margin-left:0}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-cmp{margin-left:auto}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-cmp ~ .st-restore,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-cmp ~ .st-tocode{margin-left:0}
+:root:not(#_a):not(#_b):not(#_c) #ovr .st-cmp-ob{width:min(860px,calc(100vw - 32px));max-width:none}
+:root:not(#_a):not(#_b):not(#_c) #ovr .st-cmp-n{margin:0 0 var(--sp-2);font-size:var(--t-sm);color:var(--mu)}
+:root:not(#_a):not(#_b):not(#_c) #ovr .st-diff{list-style:none;margin:0;padding:var(--sp-2) 0;max-height:60vh;overflow:auto;border:1px solid var(--bd);border-radius:var(--r-md);background:var(--s1);font-family:var(--mn);font-size:var(--t-xs);line-height:1.55}
+:root:not(#_a):not(#_b):not(#_c) #ovr .st-diff li{display:flex;gap:var(--sp-2);padding:0 var(--sp-3);white-space:pre-wrap;overflow-wrap:anywhere}
+:root:not(#_a):not(#_b):not(#_c) #ovr .st-diff code{font:inherit;color:inherit;background:none;padding:0}
+:root:not(#_a):not(#_b):not(#_c) #ovr .st-d-m{flex:0 0 1ch;user-select:none}
+:root:not(#_a):not(#_b):not(#_c) #ovr .st-d-add{background:color-mix(in srgb,var(--grn) 14%,transparent);color:var(--tx)}
+:root:not(#_a):not(#_b):not(#_c) #ovr .st-d-del{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--tx)}
+:root:not(#_a):not(#_b):not(#_c) #ovr .st-d-ctx{color:var(--mu)}
+:root:not(#_a):not(#_b):not(#_c) #ovr .st-d-more{color:var(--mu);font-style:italic}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-sys{position:relative;display:flex;align-items:center;gap:var(--sp-2);padding-left:18px;font-family:var(--mn);font-size:var(--t-sm);color:var(--mu)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-sys::before{content:"";position:absolute;left:4px;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--dim)}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-restore,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tocode{margin-left:auto;min-height:26px;padding:0 var(--sp-2);border:1px solid var(--bd);border-radius:var(--r-sm);background:none;color:var(--mu);font:inherit;font-family:var(--fn);font-size:var(--t-xs);cursor:pointer}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-restore:hover,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tocode:hover{color:var(--tx);background:var(--s2)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-restore,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tocode,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-cmp{margin-left:auto;min-height:26px;padding:0 var(--sp-2);border:1px solid var(--bd);border-radius:var(--r-sm);background:none;color:var(--mu);font:inherit;font-family:var(--fn);font-size:var(--t-xs);cursor:pointer}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-restore:hover,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tocode:hover,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-cmp:hover{color:var(--tx);background:var(--s2)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-box{flex:none;display:flex!important;flex-direction:column;gap:0!important;margin:0 var(--sp-4) var(--sp-4)!important;padding:var(--sp-3) var(--sp-3) var(--sp-2)!important;border:1px solid var(--bd);border-radius:var(--r-lg);background:var(--s1)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx:not(.st-open) .st-box{margin-bottom:var(--sp-4)!important}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-box textarea{width:100%;box-sizing:border-box;min-height:44px;max-height:180px;padding:var(--sp-1) var(--sp-1)!important;border:0!important;background:none!important;color:var(--tx);font:inherit;font-size:var(--t-md);resize:none;box-shadow:none!important;outline:none}
