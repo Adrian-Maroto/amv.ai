@@ -838,11 +838,13 @@
       const f = document.createElement('iframe');
       f.setAttribute('sandbox', 'allow-scripts'); f.setAttribute('aria-hidden', 'true'); f.setAttribute('tabindex', '-1'); f.title = 'check';
       f.className = 'st-ctl-probe'; f.style.cssText = 'position:fixed;left:-20000px;top:0;width:1280px;height:900px;border:0;visibility:hidden;pointer-events:none';
-      let done = false, asked = false;
-      const end = (v) => { if (done) return; done = true; window.removeEventListener('message', hear); try { f.remove(); } catch (e) {} resolve(v); };
+      let done = false, asked = false, a11y = null;
+      const end = (v) => { if (done) return; done = true; window.removeEventListener('message', hear); try { f.remove(); } catch (e) {} resolve(v ? Object.assign(v, { a11y }) : (a11y ? { a11y, list: null } : null)); };
       const hear = (e) => {
         if (e.source !== f.contentWindow || !e.data) return;
-        if (e.data.__amv === 'preview-fit' && !asked) { asked = true; try { f.contentWindow.postMessage({ __amv: 'ctl-check' }, '*'); } catch (_) { end(null); } return; }
+        /* Loaded: accessibility first, on the page as drawn, then the presses. */
+        if (e.data.__amv === 'preview-fit' && !asked) { asked = true; try { f.contentWindow.postMessage({ __amv: 'a11y-check' }, '*'); } catch (_) { end(null); } return; }
+        if (e.data.__amv === 'preview-a11y') { a11y = a11yClean(e.data.r); try { f.contentWindow.postMessage({ __amv: 'ctl-check' }, '*'); } catch (_) { end(null); } return; }
         if (e.data.__amv !== 'preview-ctl') return;
         const list = (Array.isArray(e.data.list) ? e.data.list : []).slice(0, 25).map(x => ({ text: String(x && x.text || '').replace(/\s+/g, ' ').trim().slice(0, 40), ok: !!(x && x.ok), why: String(x && x.why || '').replace(/[^a-z]/g, '').slice(0, 10) }));
         end({ moving: !!e.data.moving, list });
@@ -856,8 +858,27 @@
     ctlCache.set(key, p);
     return p;
   }
+  /* What the frame said about accessibility, as plain text and numbers. */
+  function a11yClean(r){
+    if (!r || typeof r !== 'object') return null;
+    const strs = (v) => (Array.isArray(v) ? v : []).slice(0, 10).map(x => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, 40));
+    return { lang: !!r.lang, img: strs(r.img), field: strs(r.field), named: strs(r.named),
+      contrast: (Array.isArray(r.contrast) ? r.contrast : []).slice(0, 10).map(c => ({ text: String(c && c.text || '').replace(/\s+/g, ' ').trim().slice(0, 40), r: Math.max(1, Math.min(21, Number(c && c.r) || 1)), need: Number(c && c.need) === 3 ? 3 : 4.5 })) };
+  }
+  function a11yText(a){
+    if (!a) return { ok: false, t: tr('Could not check accessibility.') };
+    const bits = [];
+    if (a.img.length) bits.push(fill('{0} image(s) without alt text', a.img.length));
+    if (a.field.length) bits.push(fill('{0} field(s) without a label', a.field.length) + ' (' + a.field.slice(0, 3).map(x => '“' + x + '”').join(', ') + ')');
+    if (a.named.length) bits.push(fill('{0} button(s) or link(s) with no name', a.named.length));
+    if (a.contrast.length) { const c = a.contrast[0]; bits.push(fill('{0} piece(s) of text too faint to read', a.contrast.length) + ' (' + (c.text ? '“' + c.text + '” ' : '') + c.r + ':1, ' + fill('needs {0}:1', c.need) + ')'); }
+    if (!a.lang) bits.push(tr('the page does not say its language'));
+    if (!bits.length) return { ok: true, t: tr('Accessibility: alt text, labels, names, contrast and language all check out.') };
+    return { ok: false, t: tr('Accessibility:') + ' ' + bits.join('; ') + '.' };
+  }
   function ctlText(r){
     if (!r) return { ok: false, t: tr('Could not check the buttons and links.') };
+    if (!r.list) return { ok: false, t: tr('Could not check the buttons and links.') };
     if (r.moving) return { ok: false, t: tr('The page changes by itself, so AMV could not check which buttons respond.') };
     if (!r.list.length) return null;
     const bad = r.list.filter(x => !x.ok);
@@ -926,6 +947,9 @@
         const ctl = el('span', 'st-fit st-ctl', tr('Checking the buttons and links…')); ctl.id = 'st-ctl'; ctl.setAttribute('role', 'status');
         ctlCheck(a.id + ':' + hist.length + ':' + hist[i].html.length, hist[i].html).then((res) => { if (!ctl.isConnected) return; const c2 = ctlText(res); if (!c2) { ctl.remove(); return; } ctl.textContent = c2.t; ctl.classList.toggle('st-fit-bad', !c2.ok); });
         r.appendChild(ctl);
+        const ax = el('span', 'st-fit st-a11y', tr('Checking accessibility…')); ax.id = 'st-a11y'; ax.setAttribute('role', 'status');
+        ctlCheck(a.id + ':' + hist.length + ':' + hist[i].html.length, hist[i].html).then((res) => { if (!ax.isConnected) return; const t = a11yText(res && res.a11y); ax.textContent = t.t; ax.classList.toggle('st-fit-bad', !t.ok); });
+        r.appendChild(ax);
         const c = el('button', 'st-tocode', tr('Continue in Coding')); c.type = 'button';
         c.setAttribute('aria-label', fill('Continue version {0} in Coding', i + 1));
         c.addEventListener('click', () => toCoding(a, i));

@@ -186,7 +186,27 @@
       'var t=(b.getAttribute("type")||"submit").toLowerCase();if(t!=="submit"&&t!=="image")return;e.preventDefault();go(b.form,b)});' +
       'addEventListener("keydown",function(e){if(e.key!=="Enter"||e.defaultPrevented||e.isComposing)return;var i=e.target;if(!i||i.tagName!=="INPUT"||!i.form||/^(button|checkbox|radio|reset|file|submit|image)$/i.test(i.type))return;' +
       'e.preventDefault();go(i.form,i.form.querySelector("button:not([type]),button[type=submit],input[type=submit]"))})})();<\/script>';
-    relay += forms + pick + edit + tune + fit + ctl;
+    /* CAN EVERYONE USE IT (Dec 12, research F078). Also asked for only by the
+       hidden checking frame, before anything is pressed: images with no alt
+       text, fields with no label, buttons and links with no name, text whose
+       contrast with what is behind it is under WCAG's 4.5:1 (3:1 for large
+       text), and a page that does not say its language. Measured on the
+       rendered page; text over a picture is skipped rather than guessed. */
+    var a11y = '<script>(function(){function rgb(c){var m=/rgba?\\(([\\d.]+),\\s*([\\d.]+),\\s*([\\d.]+)(?:,\\s*([\\d.]+))?/.exec(c||"");return m?[+m[1],+m[2],+m[3],m[4]==null?1:+m[4]]:null}' +
+      'function lum(c){var a=[c[0],c[1],c[2]].map(function(v){v/=255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4)});return 0.2126*a[0]+0.7152*a[1]+0.0722*a[2]}' +
+      'function bg(e){for(var x=e;x&&x.nodeType===1;x=x.parentElement){var s=getComputedStyle(x);if(s.backgroundImage&&s.backgroundImage!=="none")return null;var c=rgb(s.backgroundColor);if(c&&c[3]>=0.99)return c}return [255,255,255,1]}' +
+      'function name(e){return ((e.getAttribute("aria-label")||"")+(e.innerText||"")+(e.getAttribute("title")||"")+[].map.call(e.querySelectorAll("img[alt]"),function(i){return i.alt}).join("")+(e.value&&e.tagName==="INPUT"?e.value:"")).trim()}' +
+      'function txt(e){return ((e.innerText||e.textContent||"")+"").replace(/\\s+/g," ").trim().slice(0,40)}' +
+      'function vis(e){var r=e.getBoundingClientRect();return r.width>0&&r.height>0&&getComputedStyle(e).visibility!=="hidden"}' +
+      'addEventListener("message",function(e){var d=e.data;if(e.source!==parent||!d||d.__amv!=="a11y-check")return;try{var out={lang:!!(document.documentElement.getAttribute("lang")||"").trim(),img:[],field:[],named:[],contrast:[]};' +
+      '[].forEach.call(document.querySelectorAll("img"),function(i){if(vis(i)&&!i.hasAttribute("alt")&&!/^(presentation|none)$/.test(i.getAttribute("role")||""))out.img.push((i.getAttribute("src")||"").split("/").pop().slice(0,40))});' +
+      '[].forEach.call(document.querySelectorAll("input,select,textarea"),function(f){if(!vis(f)||/^(hidden|submit|button|reset|image)$/i.test(f.type))return;var ok=(f.getAttribute("aria-label")||"").trim()||f.getAttribute("aria-labelledby")||(f.getAttribute("title")||"").trim()||f.closest("label")||(f.id&&document.querySelector("label[for=\\""+CSS.escape(f.id)+"\\"]"));if(!ok)out.field.push(f.getAttribute("name")||f.getAttribute("placeholder")||f.type||f.tagName.toLowerCase())});' +
+      '[].forEach.call(document.querySelectorAll("a[href],button,[role=button]"),function(b){if(vis(b)&&!name(b))out.named.push(b.tagName.toLowerCase())});' +
+      'var all=document.body?document.body.getElementsByTagName("*"):[],seen=0;for(var i=0;i<all.length&&seen<400;i++){var el=all[i],own=false;for(var n=el.firstChild;n;n=n.nextSibling)if(n.nodeType===3&&n.nodeValue.trim()){own=true;break}if(!own||!vis(el))continue;seen++;' +
+      'var s=getComputedStyle(el),fg=rgb(s.color),b=bg(el);if(!fg||!b||fg[3]<0.99)continue;var L1=lum(fg),L2=lum(b),r=(Math.max(L1,L2)+0.05)/(Math.min(L1,L2)+0.05),px=parseFloat(s.fontSize)||16,big=px>=24||(px>=18.66&&(+s.fontWeight>=700||s.fontWeight==="bold"));' +
+      'if(r<(big?3:4.5))out.contrast.push({text:txt(el),r:Math.round(r*10)/10,need:big?3:4.5})}' +
+      'out.img=out.img.slice(0,10);out.field=out.field.slice(0,10);out.named=out.named.slice(0,10);out.contrast=out.contrast.slice(0,10);parent.postMessage({__amv:"preview-a11y",r:out},"*")}catch(_){parent.postMessage({__amv:"preview-a11y",r:null},"*")}})})();<\/script>';
+    relay += forms + pick + edit + tune + fit + a11y + ctl;
     var dt = /^\s*<!doctype[^>]*>/i.exec(html);
     html = dt ? html.slice(0, dt[0].length) + relay + html.slice(dt[0].length) : relay + html;
     try {
