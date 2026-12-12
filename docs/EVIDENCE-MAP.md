@@ -2,7 +2,7 @@
 
 Each requirement from the research library's feature backlog (`08_implementation_master_plan/feature_backlog.csv`), with where AMV stands. **Verified** means a suite in this repository whose stated purpose covers the acceptance criterion passes in `npm run check` (first pass, Dec 12: matched by each suite's own description; reading every Verified row assertion by assertion against the acceptance text is the next pass, and a row that does not hold moves to Partial); **Partial** says what is missing; **Absent** is not built; **Blocked** needs the owner. Suites are linked by name under `tests/`. Reviewed Dec 12 2026 against the code, not inferred from the research.
 
-Totals: Verified 80, Partial 29, Absent 13, Blocked 3.
+Totals: Verified 81, Partial 28, Absent 13, Blocked 3.
 
 ## Core
 
@@ -117,7 +117,7 @@ Totals: Verified 80, Partial 29, Absent 13, Blocked 3.
 | F092 | P0 | Preview origin | **Verified** | `worker/no-route-lends-its-cookie-to-a-stranger`, `worker/somebody-elses-code-runs-on-this-page` | - |
 | F093 | P0 | Emergency disable | **Verified** | `worker/one-part-of-amv-can-be-switched-off`, `worker/a-compromised-publisher-is-switched-off` | - |
 | F094 | P0 | Export scan | **Verified** | `worker/an-export-is-not-a-key-handout`, `e2e/a-download-is-a-real-zip-safe-to-hand-on` | - |
-| F095 | P1 | Supply chain checks | **Partial** | `worker/the-cloud-image-is-scanned`, `worker/a-script-never-hides-what-it-imports` | Image scanned and dependencies pinned; no SBOM or licence check. |
+| F095 | P1 | Supply chain checks | **Verified** | `worker/every-dependency-has-a-licence-we-accept`, `worker/the-cloud-image-is-scanned`, `worker/a-script-never-hides-what-it-imports` | Dec 12: docs/SBOM.json is a CycloneDX 1.5 bill of materials (scripts/sbom.mjs) kept in step with the lockfile. A suite applies the licence policy: what reaches production is permissive, development tooling may also be LGPL, and GPL, AGPL, SSPL or no licence fails anywhere. The cloud package has no lockfile, so its licence is recorded from the registry. |
 | F096 | P1 | Audit logging | **Verified** | `worker/an-audit-line-names-the-action`, `worker/the-job-queue-logs-no-address` | - |
 | F097 | P1 | Retention/deletion | **Verified** | `worker/conversations-are-kept-only-as-long-as-chosen`, `worker/erasure-covers-every-key`, `worker/deleted-has-to-mean-deleted` | - |
 | F098 | P1 | Vendor commercial review | **Blocked** | - | Owner: documented agreements and product terms with each provider. |
