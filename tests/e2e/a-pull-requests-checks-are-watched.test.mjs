@@ -9,6 +9,8 @@ import { ok, section, report, done } from '../lib/assert.mjs';
 
 const app = await bootApp({ tab: 'chat', user: { name: 'A', email: 'a@x.com', ini: 'A' } });
 const { page, errors } = app;
+/* The watcher lives in code-view.js, which Coding loads. */
+await page.evaluate(() => _lazyLoad('code-view.js', () => typeof window._devWatchChecks === 'function'));
 await page.clock.install();
 const watch = (answers) => page.evaluate((answers) => {
   window.__n = 0; window.__asked = [];

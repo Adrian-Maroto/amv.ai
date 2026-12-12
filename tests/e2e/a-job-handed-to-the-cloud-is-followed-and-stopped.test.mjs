@@ -96,7 +96,9 @@ section('Steps are asked for by number, and drawn once each, as text');
   const s = await page.evaluate(() => ({ n: document.querySelectorAll('#run-log > li').length, imgs: document.querySelectorAll('#run-log img').length,
     owned: !!window.__owned, text: document.getElementById('run-log').innerText, bad: document.querySelectorAll('#run-log .run-bad').length,
     head: document.getElementById('run-status').textContent, stop: !document.getElementById('run-stop').hidden }));
-  ok(s.n === 4, 'four steps, the first not drawn twice', s.n);
+  /* Since Dec 12 the command and what it printed fold under one line, so
+     four events are three rows: a status, the run's words, the fold. */
+  ok(s.n === 3 && await page.evaluate(() => document.querySelectorAll('#run-log .run-fold-b > li').length) === 2, 'four steps, the first not drawn twice - the command and its output folded together', s.n);
   ok(s.imgs === 0 && !s.owned && /<img src=x/.test(s.text), 'markup the run wrote stays words', s);
   ok(/\$ npm test/.test(s.text) && /1 failing/.test(s.text) && s.bad === 1, 'the command, what it printed, and the failure marked', s.text);
   ok(/close this tab/.test(s.head) && s.stop, 'it says it is working and that the tab can close, with Stop offered', s.head);
@@ -128,7 +130,7 @@ section('A reload finds it while it is going');
   await page.waitForSelector('#run-log', { timeout: 5000 });
   await wait(600);
   const n = await page.evaluate(() => document.querySelectorAll('#run-log > li').length);
-  ok(n === 4, 'the card opens the run again, without a press, with its steps', n);
+  ok(n === 3, 'the card opens the run again, without a press, with its steps', n);
 }
 
 section('Stop is sent for this run, and the box follows it to stopped');
@@ -150,7 +152,7 @@ section('Stop is sent for this run, and the box follows it to stopped');
   ok(s.head === 'Stopped.' && s.stop && s.again, 'it says stopped, Stop is gone and another can start', s);
   await page.evaluate(() => { window.__usage = { in: 12345, out: 2345, usd: 0.0722 }; });
   ok(!(await page.isVisible('#run-stop')) && await page.isVisible('#run-new'), 'as it looks on screen too');
-  ok(s.kept === null && s.n === 6, 'the ended run is forgotten by this browser, and all six steps are there', s);
+  ok(s.kept === null && s.n === 5, 'the ended run is forgotten by this browser, and all six steps are there (the command and its result in one fold)', s);
   await page.evaluate(() => window._amvRunsOpen(document.getElementById('brg-run-box'), null));
   await page.evaluate((id) => { localStorage.setItem('amv-run', JSON.stringify({ id, folder: 'site' })); window._amvRunsOpen(document.getElementById('brg-run-box'), null); }, ID);
   await page.waitForFunction(() => /engine time/.test((document.getElementById('run-cost') || {}).textContent || ''), null, { timeout: 6000 }).catch(() => {});

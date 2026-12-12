@@ -27301,7 +27301,7 @@ function _studioNewArtifact(name, type, brief){
    design they started for. If that design is no longer in the open project
    (another project was opened meanwhile), it is still the object the old
    project's saved session holds, so the write lands there and is saved. */
-function _studioSetHTML(html, brief, target){
+function _studioSetHTML(html, brief, target, said){
   const a=target || _studioActive(); if(!a) return;
   /* THE WHOLE REVISION, THEN ONE SAVE (Build 21 audit AMV21-63). The save
      used to run between the new markup and its history entry, so a design in
@@ -27309,7 +27309,7 @@ function _studioSetHTML(html, brief, target){
      that undoes it; a reload right after lost the undo. */
   a.html=html; if(brief) a.brief=brief;
   if(!Array.isArray(a.history)) a.history=[];
-  a.history.push({brief:brief||'', html, ts:Date.now()});
+  a.history.push(said ? {brief:brief||'', html, ts:Date.now(), said:String(said).slice(0,400)} : {brief:brief||'', html, ts:Date.now()});
   if(a.history.length>30) a.history=a.history.slice(-30);
   if(a === _studioActive()) _STUDIO.html=html; // keep legacy field in sync
   const here = _STUDIO.artifacts.indexOf(a) >= 0;
@@ -27366,11 +27366,14 @@ async function _studioRefine(){
   const a=_studioActive(); if(!a){ toast('Create a design first','error'); return; }
   if(inp) inp.value='';
   _studioStatus('Refining…');
-  const sys='You are AMV Design, an expert design AI. Apply the user\u2019s change request to the existing HTML exactly and completely - do what they asked, even if it changes the style. Keep everything they did NOT ask to change intact. Maintain high visual quality and the DESIGN DNA where it doesn\u2019t conflict with their request. Return the COMPLETE updated HTML in one ```html block only, nothing else.'+_userStyle();
+  const sys='You are AMV Design, an expert design AI. Apply the user\u2019s change request to the existing HTML exactly and completely - do what they asked, even if it changes the style. Keep everything they did NOT ask to change intact. Maintain high visual quality and the DESIGN DNA where it doesn\u2019t conflict with their request. First write one or two short, plain sentences to the person saying what you changed - no list, no headings - then the COMPLETE updated HTML in one ```html block.'+_userStyle();
   try{
     const resp=await aiComplete(dnaPromptBlock()+'\n\nCurrent design HTML:\n```html\n'+a.html+'\n```\n\nChange request: '+msg+'\n\nReturn the full updated HTML, staying true to the DESIGN DNA.', sys, {max_tokens:16000, model:_sectionModel('design')});
     const html=extractCode(resp,'html')||extractCode(resp)||resp;
-    _studioSetHTML(html, msg, a);
+    /* What it said about the change, outside the code: shown in the
+       conversation as its reply (owner, Dec 12). */
+    const said=String(resp||'').replace(/```[\s\S]*?(```|$)/g,' ').replace(/\s+/g,' ').trim().slice(0,400);
+    _studioSetHTML(html, msg, a, said);
     if(_studioIsShown(a)) _studioRenderPreview(html);
     _studioRenderArtifacts(); _studioStatus('');
   }catch(err){ _studioStatus(_errText(err)); }
@@ -28403,10 +28406,36 @@ function _devShowResult(code,lang,run){
     else pb.innerHTML='<div class="dev-prev-out '+(run.ok?'ok':'err')+'"><pre>'+escH(run.ok?(run.stdout||run.result||'(no output)'):run.stderr)+'</pre></div>';
   }
 }
+function _devFold(m, inner){
+  const st=m.steps||[], cmds=st.filter(x=>x.name==='run_command').length;
+  const files=(m.changes||[]).length||new Set(st.filter(x=>x.name==='write_file').map(x=>x.input&&x.input.path)).size;
+  const reads=new Set(st.filter(x=>x.name==='read_file'||x.name==='list_dir').map(x=>x.input&&x.input.path)).size;
+  const bad=st.filter(x=>x.ok===false).length+(m.run&&!m.run.ok?1:0)+((m.verify&&m.verify.checks||[]).filter(c=>!c.ok).length);
+  const t=m.chgId&&typeof _DEVCHG!=='undefined'?_DEVCHG.turns[m.chgId]:null, waiting=!!(t&&t.staged&&!t.discarded&&!t.applied);
+  const bits=[];
+  if(cmds) bits.push(T(cmds===1?'Ran 1 command':'Ran {0} commands').replace('{0}',cmds));
+  else if(m.run) bits.push(T('Ran it'));
+  if(files) bits.push(T(files===1?'changed 1 file':'changed {0} files').replace('{0}',files));
+  else if(m.code&&!cmds) bits.push(T('Wrote the code'));
+  if(!bits.length&&reads) bits.push(T(reads===1?'Read 1 file':'Read {0} files').replace('{0}',reads));
+  if(!bits.length) bits.push(T('Details'));
+  let sum=bits.join(', ');
+  sum=sum.charAt(0).toUpperCase()+sum.slice(1);
+  if(bad) sum+=' · '+T(bad===1?'1 did not work':'{0} did not work').replace('{0}',bad);
+  if(waiting) sum+=' · '+T('waiting for you to apply');
+  /* A fold somebody opened stays open when the transcript redraws (an Undo
+     inside it redraws it). Folds are counted in order, and the log only grows
+     at the end, so the count names the same fold each time. */
+  const k=_devFoldN++, open=bad||waiting||_devFoldOpen.has(k);
+  return '<details class="dev-fold'+(bad?' dev-fold-bad':'')+'" data-fold="'+k+'"'+(open?' open':'')+'><summary class="dev-fold-s">'+escH(sum)+'</summary><div class="dev-fold-b">'+inner+'</div></details>';
+}
+let _devFoldN=0;
+const _devFoldOpen=new Set();
 function _devRenderLog(){
-  try{ const sh=$('dev-shell'); if(sh){ const wasBlank=sh.classList.contains('dev-blank'); const nowBlank=_devIsHome(); sh.classList.toggle('dev-blank', nowBlank); if(wasBlank && !nowBlank){ try{ _mountMobilePaneToggle('dev'); _mobileShowOutput('dev'); }catch(e){} } } }catch(e){}
+  try{ const sh=$('dev-shell'); if(sh){ const wasBlank=sh.classList.contains('dev-blank'); const nowBlank=_devIsHome(); sh.classList.toggle('dev-blank', nowBlank); if(wasBlank && !nowBlank){ try{ _mountMobilePaneToggle('dev'); }catch(e){} } } }catch(e){}
   try{ _ctxRenderMeter('ctx-dev','dev'); }catch(e){}
   const el=$('dev-log'); if(!el) return;
+  _devFoldN=0;
   el.innerHTML=_DEV.log.map(m=>{
     if(m.role==='user') return '<div class="dev-msg-u">'+escH(m.text)+'</div>';
     if(m.role==='sys') return '<div class="dev-msg-sys">'+escH(m.text)+'</div>';
@@ -28420,15 +28449,48 @@ function _devRenderLog(){
       return '<div class="dev-msg-ai"><div class="ai-snag'+(r?' ai-snag-tier':'')+'"><div class="ai-snag-row"><span class="ai-snag-ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg></span><span class="ai-snag-msg">'+escH(m._snag)+'</span></div>'+act+'</div></div>';
     }
     let h='<div class="dev-msg-ai">';
-    if(m.text) h+='<div class="dev-ai-txt">'+(typeof md==='function'?md(m.text):escH(m.text))+'</div>';
+    const prose=(t)=>'<div class="dev-ai-txt">'+(typeof md==='function'?md(t):escH(t))+'</div>';
+    /* Said while working, then what it ran: in the order it happened. */
+    const said=Array.isArray(m.said)?m.said:[];
+    const joins=Array.isArray(m.steps)?m.steps.some(x=>x&&x.name==='_joined'):false;
+    if((said.length||joins) && Array.isArray(m.steps)){
+      /* Steps fold between remarks; a message the person typed while it
+         worked shows where it joined, as their own words in the chat. */
+      let from=0;
+      const fold=(to)=>{
+        let g=[];
+        for(const x of m.steps.slice(from,to)){
+          if(x&&x.name==='_joined'){ if(g.length) h+=_devFold({ steps: g }, _agentStepsHTML({ steps: g, why: '' })); g=[];
+            h+='<div class="dev-msg-u ags-joined" data-no-i18n><span class="ags-verb">'+escH(T('You added'))+'</span> <span class="ags-said">'+escH(String(x.detail||'').slice(0,400))+'</span></div>'; }
+          else g.push(x);
+        }
+        if(g.length) h+=_devFold({ steps: g }, _agentStepsHTML({ steps: g, why: '' }));
+        from=to;
+      };
+      for(const x of said){ fold(Math.min(x.at, m.steps.length)); h+=prose(x.text); }
+      if(!said.length) fold(m.steps.length);
+      const lastSaid=said.length?said[said.length-1].text:'', rest=m.steps.slice(from);
+      /* The steps after the last remark keep the turn's own summary (why it
+         stopped) and fold with the changes below. */
+      if(m.text && m.text.trim()!==lastSaid) h+=prose(m.text);
+      m={ ...m, steps: rest, text: '' };
+    }
+    if(m.text) h+=prose(m.text);
     /* Tool results carry a rendered card - the image that was generated, the
        tier card when publishing needs a plan. Callers have been pushing `html`
        onto the log since Dev learned to use tools; this renderer never read it,
        so every one of those cards was built and thrown away. It is our own
        markup, same provenance as md(m.text) on the line above. */
     if(m.html) h+='<div class="dev-ai-embed">'+m.html+'</div>';
-    if(m.code) h+='<div class="dev-code"><div class="dev-code-h">'+escH(m.lang||'code')+' <button class="dev-copy" data-code="'+encodeURIComponent(m.code)+'">copy</button></div><pre>'+escH(m.code.length>800?m.code.slice(0,800)+'\n…':m.code)+'</pre></div>';
-    if(m.run) h+='<div class="dev-run '+(m.run.ok?'ok':'err')+'"><div class="dev-run-h">'+(m.run.ok?'✓ ran ('+m.run.ms+'ms)':'✗ error')+'</div><pre>'+escH(m.run.ok?(m.run.stdout||m.run.result||'(no output)'):m.run.stderr)+'</pre></div>';
+    /* WHAT IT DID, FOLDED (owner, Dec 12: "it should just be like a chat -
+       you see that it is working, then the preview changes at the end").
+       The commands, the code, the check and the changed files sit behind
+       one quiet line instead of a report after every run. It starts open
+       only when something needs the person: a step that failed, a check that
+       did not pass, or changes waiting to be applied. */
+    let fold='';
+    if(m.code) fold+='<div class="dev-code"><div class="dev-code-h">'+escH(m.lang||'code')+' <button class="dev-copy" data-code="'+encodeURIComponent(m.code)+'">copy</button></div><pre>'+escH(m.code.length>800?m.code.slice(0,800)+'\n…':m.code)+'</pre></div>';
+    if(m.run) fold+='<div class="dev-run '+(m.run.ok?'ok':'err')+'"><div class="dev-run-h">'+(m.run.ok?'✓ ran ('+m.run.ms+'ms)':'✗ error')+'</div><pre>'+escH(m.run.ok?(m.run.stdout||m.run.result||'(no output)'):m.run.stderr)+'</pre></div>';
     /* The changelist goes last, under whatever was said about the change,
        which is the order somebody reads it in: what happened, then what
        moved, then the way back. */
@@ -28442,12 +28504,14 @@ function _devRenderLog(){
       +'<button class="ghd-pr" type="button" data-ghpr="'+encodeURIComponent(JSON.stringify(m.gh))+'">Open a pull request</button></div>';
     /* What it did on the machine goes ABOVE what changed, because the
        commands are the story and the files are the result. */
-    if(m.steps && m.steps.length) h+=_agentStepsHTML(m);
-    if(m.verify) h+=_devVerifyHTML(m);
-    if(m.changes) h+=_devChangeCardHTML(m);
+    if(m.steps && m.steps.length) fold+=_agentStepsHTML(m);
+    if(m.verify) fold+=_devVerifyHTML(m);
+    if(m.changes) fold+=_devChangeCardHTML(m);
+    if(fold) h+=_devFold(m, fold);
     h+='</div>'; return h;
   }).join('');
   try{ _devWireChangeCards(el); }catch(e){}
+  el.querySelectorAll('details.dev-fold').forEach(d=>on(d,'toggle',()=>{ const k=+d.dataset.fold; if(d.open) _devFoldOpen.add(k); else _devFoldOpen.delete(k); }));
   el.querySelectorAll('[data-ghpr]').forEach(b=>on(b,'click',()=>{
     let gh=null; try{ gh=JSON.parse(decodeURIComponent(b.dataset.ghpr)); }catch(e){}
     b.disabled=true; _devOpenPR(gh);
@@ -47090,36 +47154,15 @@ async function _devOpenPR(gh){
     if(stat) stat.textContent = 'pull request open';
     _DEV.log.push({ role:'ai', text:'Opened pull request #' + r.number + ': ' + r.url });
     _devRenderLog();
-    _devWatchChecks(gh, stat);
+    /* Its checks are watched by code-view.js, which Coding has loaded. */
+    try{ if(window._devWatchChecks) window._devWatchChecks(gh, stat); }catch(e){ console.error('AMV: could not watch the checks', e); }
   }catch(e){
     _DEV.log.push({ role:'ai', text:'', _snag:(e.message || 'The pull request could not be opened.') });
     _devRenderLog();
   }
 }
 try{ window._devOpenPR=_devOpenPR; }catch(e){}
-/* ITS CHECKS, AS GITHUB REPORTS THEM (Dec 12, research F039). Read every 30
-   seconds for up to 20 minutes; the status line follows them and the log
-   says once how they ended. "No checks" is said only after two minutes of
-   none, because GitHub takes a moment to queue them. */
-async function _devWatchChecks(gh, stat){
-  const t0=Date.now(); let last='';
-  for(let n=0; Date.now()-t0 < 20*60000; n++){
-    await new Promise(r=>setTimeout(r, n ? 30000 : 5000));
-    let c; try{ c=await _connActRun('github.checks', { repo: gh.repo, ref: gh.branch }); }catch(e){ c=null; }
-    if(!c){ if(n>2) break; continue; }
-    if(c.state==='none' && Date.now()-t0 < 120000) continue;
-    const line = c.state==='passing' ? T('All {0} checks passed.').replace('{0}', c.total)
-      : c.state==='failing' ? T('{0} of {1} checks failed:').replace('{0}', c.failed.length).replace('{1}', c.total)+' '+c.failed.join(', ')+'.'
-      : c.state==='running' ? T('Checks running: {0} of {1} still going.').replace('{0}', c.running).replace('{1}', c.total)
-      : T('This repository runs no checks on this branch.');
-    if(stat && stat.isConnected) stat.textContent = line;
-    if(c.state!=='running'){ if(line!==last){ _DEV.log.push({ role:'ai', text: line+(c.state==='failing'?' '+c.url:'') }); _devRenderLog(); } return c; }
-    last=line;
-  }
-  _DEV.log.push({ role:'ai', text: T('AMV stopped watching the checks; open the pull request to see them.') }); _devRenderLog();
-  return null;
-}
-try{ window._devWatchChecks=_devWatchChecks; }catch(e){}
+
 /* ══════════════════════════════════════════════════════════════════════
    ONE CHAT YOU CAN KEEP USING.
 
@@ -49522,7 +49565,10 @@ async function _devSendAgent(msg, stat){
   _AGENT.hookRuns = 0;
   _agentSetRunning(true);
 
-  const entry = { role:'ai', text:'', steps:_AGENT.steps };
+  /* What it says while working, each with the number of steps taken before
+     it - kept apart from the steps, which other parts of AMV count. */
+  _AGENT.said = [];
+  const entry = { role:'ai', text:'', steps:_AGENT.steps, said:_AGENT.said };
   _DEV.log.push(entry);
   _devRenderLog();
 
@@ -49589,6 +49635,10 @@ async function _devSendAgent(msg, stat){
         }
         else if(ev.phase === 'said' && ev.text && ev.text.trim()){
           if(stat) stat.textContent = ev.text.trim().split('\n')[0].slice(0, 80);
+          /* What it says while it works is part of the conversation (owner,
+             Dec 12), shown where it was said, between the steps. */
+          _AGENT.said.push({ at: _AGENT.steps.length, text: ev.text.trim() });
+          paint();
         }
       },
     });

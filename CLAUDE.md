@@ -35,6 +35,13 @@ Companion docs (do not duplicate them here - read them):
   Add the row in the same change that adds or reorders a list.
 - Usable on EVERY device. Hard to lose money.
 - Auto-push to `main` after each prompt (Stop hook + `.claude/auto-push-main.sh`).
+- **Building reads like a chat** (owner, Dec 12): in Coding and Studio you say
+  something, AMV answers in plain words about what it is doing while it works,
+  and the preview changes at the end. No report after every run of what AMV
+  did and what it changed: commands, changes, checks and their actions sit
+  behind one quiet line ("Ran 3 commands ›", "Version 3 ›") that opens on a
+  press, and opens by itself only when something needs the person (a failure,
+  changes waiting to be applied). Keep new step output inside those folds.
 - If a tool or change would make AMV worse, do not use it. Say so instead.
 - **Every decision put to the owner gets answered at scale.** Standing
   instruction: when asked to choose, do not survey the options - give the

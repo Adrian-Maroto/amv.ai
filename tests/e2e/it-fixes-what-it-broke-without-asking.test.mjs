@@ -247,10 +247,13 @@ section('The failing output was information, not the end of the turn');
 section('The screen shows what it did, in the words somebody would use');
 {
   const ui = await page.evaluate(() => {
-    const el = document.querySelector('.ags');
-    return { there: !!el,
-             head: el?.querySelector('.ags-h')?.textContent || '',
-             sum: el?.querySelector('.ags-sum')?.textContent || '',
+    /* Since Dec 12 a turn reads like a chat: what it said while working,
+       with the steps between remarks folded under one quiet line each. So
+       the steps are read across the whole turn, and the summary from the
+       fold lines. */
+    const el = document.querySelector('#dev-log .dev-msg-ai:last-child') || document.querySelector('.ags');
+    return { there: !!(el && el.querySelector('.ags')),
+             sum: [...(el?.querySelectorAll('.dev-fold-s') || [])].map(x => x.textContent).join(' | '),
              steps: [...(el?.querySelectorAll('.ags-step') || [])].map(s => s.textContent.trim()),
              bad: (el?.querySelectorAll('.ags-bad') || []).length };
   });
@@ -258,7 +261,7 @@ section('The screen shows what it did, in the words somebody would use');
   ok(ui.steps.length === 5, 'one line per step', ui.steps.length);
   ok(/node check\.js/.test(ui.steps[0]), 'naming the command actually run', ui.steps[0]);
   ok(ui.bad === 1, 'and the one that failed is marked as failed', ui.bad);
-  ok(/command/.test(ui.sum) && /written/.test(ui.sum),
+  ok(/command/i.test(ui.sum) && /changed|file/i.test(ui.sum),
      'with a summary in plain words', ui.sum);
 }
 

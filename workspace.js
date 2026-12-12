@@ -418,6 +418,7 @@
   IC.aim = [['circle', { cx: 12, cy: 12, r: 8 }], ['circle', { cx: 12, cy: 12, r: 2 }], ['path', { d: 'M12 2v3M12 19v3M2 12h3M19 12h3' }]];
   const nameFor = (a) => ((a && a.name) || 'design').replace(/[^a-z0-9]+/gi, '-').toLowerCase().replace(/^-|-$/g, '') || 'design';
   let stTx = { open: true };
+  const stFoldOpen = new Set();
   /* The kind of design, on the new-design box (Dec 11): Auto guesses from the
      words, as before; a choice is used as it is. */
   window._wsStudioKind = function(){
@@ -529,6 +530,15 @@
       const chip = el('div', 'st-chip'); chip.id = 'st-chip'; chip.hidden = true;
       wrap.insertBefore(chip, ta);
       /* Just before the request leaves, the part it is about goes in front. */
+      /* What is being asked, so the conversation shows it at once. Runs
+         after the aim is put in front (registered second, both capture). */
+      wrap.addEventListener('click', (e) => {
+        if (!e.target.closest || !e.target.closest('#studio-refine-go') || !ta.value.trim()) return;
+        const at = typeof _studioActive === 'function' ? _studioActive() : null;
+        const n0 = at ? (at.history || []).length : 0, raw = ta.value.trim();
+        /* Read once the other capture handler has put the aimed part in front. */
+        queueMicrotask(() => { if (at) stTx.pending = { id: at.id, n: n0, text: (ta.value.trim() || raw) }; const lg = document.getElementById('st-log'); if (lg) drawLog(lg); });
+      }, true);
       wrap.addEventListener('click', (e) => {
         if (!e.target.closest || !e.target.closest('#studio-refine-go') || !stTx.target || !ta.value.trim()) return;
         ta.value = aimText(stTx.target) + ta.value.trim();
@@ -1174,6 +1184,22 @@
         r.insertBefore(cmp, r.children[1] || null);
       }
       if (i != null && i > 0) { const ck = aimLine(a, i); if (ck) r.appendChild(ck); }
+      /* A CHAT, NOT A REPORT (owner, Dec 12). The version's actions and its
+         checks sit behind the version line, which opens on a press; its
+         label says only how many things need a look, once the checks are in. */
+      if (i != null && r.children.length > 1) {
+        const fold = el('details', 'st-fold'); fold.dataset.v = String(i);
+        if (stFoldOpen.has(a.id + ':' + i)) fold.open = true;
+        const sum = el('summary', 'st-fold-s', ''); sum.setAttribute('aria-label', fill('Version {0}', i + 1));
+        fold.appendChild(sum);
+        const body = el('div', 'st-fold-b');
+        while (r.children.length > 1) body.appendChild(r.children[1]);
+        fold.appendChild(body); r.appendChild(fold);
+        const recount = () => { const n = body.querySelectorAll('.st-fit-bad, .st-aimck-bad').length; sum.textContent = n ? fill(n === 1 ? '{0} thing to look at' : '{0} things to look at', n) : ''; sum.classList.toggle('st-fold-warn', n > 0); };
+        recount(); new MutationObserver(recount).observe(body, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true, characterData: true });
+        fold.addEventListener('toggle', () => { if (fold.open) stFoldOpen.add(a.id + ':' + i); else stFoldOpen.delete(a.id + ':' + i); });
+        r.firstChild.classList.add('st-v'); r.firstChild.addEventListener('click', () => { fold.open = !fold.open; });
+      }
       log.appendChild(r);
     };
     if (!hist.length) {
@@ -1190,10 +1216,25 @@
     }
     hist.forEach((h, i) => {
       if (h.brief) ask(h.brief);
+      if (h.said) { const sd = el('div', 'st-said', h.said); sd.setAttribute('data-no-i18n', ''); log.appendChild(sd); }
       line(i === hist.length - 1 ? fill('Version {0} - showing now', i + 1) : fill('Version {0}', i + 1), i);
     });
+    /* Working on a request: it is in the conversation at once, with a
+       working line under it, until the new version arrives. */
+    let shownWork = false;
+    if (stTx.pending && stTx.pending.id === a.id) {
+      if (hist.length > stTx.pending.n) stTx.pending = null;
+      else {
+        const stt = document.getElementById('studio-status'), busy = stt && /…$/.test(stt.textContent || '');
+        ask(stTx.pending.text);
+        const w = el('div', 'st-working' + (busy ? '' : ' st-working-err'), busy ? tr('Working on it…') : ((stt && stt.textContent) || tr('That did not go through. Try again.')));
+        w.setAttribute('role', 'status'); log.appendChild(w);
+        if (!busy) stTx.pending = null;
+        shownWork = true;
+      }
+    }
     const st = document.getElementById('studio-status');
-    if (st && st.textContent) line(st.textContent);
+    if (st && st.textContent && !shownWork) line(st.textContent);
     log.scrollTop = log.scrollHeight;
   }
   /* Whatever changes the designs or what is being done redraws the transcript. */
@@ -1341,6 +1382,20 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-aimck{flex:1 1 100%;order:4;display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);font-family:var(--fn);font-size:var(--t-xs);color:var(--mu)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-aimck-bad > span{color:var(--gold)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-aimck .st-keep{margin-left:0}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-said{color:var(--tx);font-family:var(--fn);font-size:var(--t-md);line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-working{display:flex;align-items:center;gap:var(--sp-2);color:var(--mu);font-family:var(--fn);font-size:var(--t-sm)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-working::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--accent);animation:stPulse 1.2s var(--ease) infinite}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-working-err{color:var(--gold)}:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-working-err::before{background:var(--gold);animation:none}
+@keyframes stPulse{0%,100%{opacity:.3}50%{opacity:1}}@media (prefers-reduced-motion:reduce){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-working::before{animation:none}}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-sys .st-v{cursor:pointer}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-fold{display:contents}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-fold-s{list-style:none;margin-left:auto;display:inline-flex;align-items:center;gap:var(--sp-1);min-height:26px;color:var(--mu);font-family:var(--fn);font-size:var(--t-xs);cursor:pointer}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-fold-s::-webkit-details-marker{display:none}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-fold-s::after{content:'\\203A';font-size:var(--t-lg);line-height:1;transition:transform .15s var(--ease)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-fold[open] > .st-fold-s::after{transform:rotate(90deg)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-fold-warn{color:var(--gold)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-fold-b{flex:1 1 100%;order:5;display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);padding-top:var(--sp-1)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-sys:has(.st-fold){flex-wrap:wrap}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-cms{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-3);border:1px solid var(--bd);border-radius:var(--r-md);background:var(--s1)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-cms-h{font-family:var(--fn);font-size:var(--t-xs);font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.04em}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-cm{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--sp-1) var(--sp-2);font-family:var(--fn);font-size:var(--t-sm)}

@@ -151,6 +151,28 @@
     } else {
       li.append(el('p', 'run-text', String(ev.text || '')));
     }
+    /* Like a chat (owner, Dec 12): commands and what they printed fold under
+       one quiet line between the things the run says; a failure opens it. */
+    if(ev.type === 'tool' || ev.type === 'result'){
+      if(!me.fold){
+        const f = el('li', 'run-ev run-foldli'), d = document.createElement('details'); d.className = 'run-fold';
+        const sm = document.createElement('summary'); sm.className = 'run-fold-s'; const body = el('ol', 'run-fold-b');
+        d.append(sm, body); f.append(d); me.log.append(f);
+        me.fold = { d, sm, body, cmds: 0, files: 0, bad: 0 };
+      }
+      const g = me.fold;
+      if(ev.type === 'tool'){ if(ev.name === 'run_command') g.cmds++; else if(ev.name === 'write_file') g.files++; }
+      if(ev.type === 'result' && ev.ok === false){ g.bad++; g.d.open = true; g.d.classList.add('run-fold-bad'); }
+      const bits = [];
+      if(g.cmds) bits.push(T(g.cmds === 1 ? 'Ran 1 command' : 'Ran {0} commands').replace('{0}', g.cmds));
+      if(g.files) bits.push(T(g.files === 1 ? 'changed 1 file' : 'changed {0} files').replace('{0}', g.files));
+      let sum = bits.join(', ') || T('Details'); sum = sum.charAt(0).toUpperCase() + sum.slice(1);
+      if(g.bad) sum += ' · ' + T(g.bad === 1 ? '1 did not work' : '{0} did not work').replace('{0}', g.bad);
+      g.sm.textContent = sum;
+      g.body.append(li);
+      return;
+    }
+    me.fold = null;
     me.log.append(li);
   }
 

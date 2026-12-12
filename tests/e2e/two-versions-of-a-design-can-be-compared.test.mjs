@@ -14,6 +14,14 @@ const V1 = '<!doctype html><html><body><header><h1>Brew</h1></header><main><p>Fr
 const V2 = '<!doctype html><html><body><header><h1>Brew &amp; Co.</h1></header><main><p>Fresh daily.</p></main><footer>Made in Porto <img src=x onerror="window.__owned=1"></footer></body></html>';
 const app = await bootApp({ viewport: { width: 1440, height: 900 } });
 const { page, errors } = app;
+
+/* Since Dec 12 Studio reads like a chat: a version's actions and checks sit
+   behind its version line, which a person presses to open - and so does this
+   test, before a click. */
+{ const openFolds = () => page.evaluate(() => document.querySelectorAll('#st-log details.st-fold:not([open])').forEach(d => { d.open = true; }));
+  for (const k of ['click', 'focus']) { const f = page[k].bind(page); page[k] = async (...a) => { await openFolds(); return f(...a); }; }
+  const proto = Object.getPrototypeOf(page.locator('body'));
+  if (!proto.__amvFolds) { proto.__amvFolds = true; const c = proto.click; proto.click = async function (...a) { await this.page().evaluate(() => document.querySelectorAll('#st-log details.st-fold:not([open])').forEach(d => { d.open = true; })); return c.apply(this, a); }; } }
 await page.evaluate(async ([v1, v2]) => {
   document.getElementById('cookie-consent-banner')?.remove();
   setTab('studio'); for (let i = 0; i < 80 && !window._wsStudioTx; i++) await new Promise(x => setTimeout(x, 100));

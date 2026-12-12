@@ -14,6 +14,12 @@ import { ok, section, report, done } from '../lib/assert.mjs';
 
 const app = await bootApp({ tab: 'chat', viewport: { width: 1440, height: 900 } });
 const { page, errors } = app;
+
+/* Since Dec 12 a turn reads like a chat: its steps and changes sit behind one
+   quiet line ("Ran 1 command, changed 2 files ›"). A person presses that line
+   to reach Undo, Restore or Changes - and so does this test, before a click. */
+{ const _click = page.click.bind(page);
+  page.click = async (sel, o) => { await page.evaluate(() => document.querySelectorAll('#dev-log details.dev-fold:not([open]) > summary').forEach(s => s.click())); return _click(sel, o); }; }
 await page.waitForTimeout(400);
 const BEFORE = ['<!doctype html>', '<title>Shop</title>', ...Array.from({ length: 20 }, (_, i) => '<p>line ' + (i + 1) + '</p>'), '<h1>Old title</h1>', '<footer>bye</footer>'].join('\n');
 const AFTER = BEFORE.replace('<h1>Old title</h1>', '<h1>New title</h1>\n<img src=x onerror="window.__ran=1">').replace('<p>line 2</p>\n', '');

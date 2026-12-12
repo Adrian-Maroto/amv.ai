@@ -527,7 +527,10 @@ async function _devSendAgent(msg, stat){
   _AGENT.hookRuns = 0;
   _agentSetRunning(true);
 
-  const entry = { role:'ai', text:'', steps:_AGENT.steps };
+  /* What it says while working, each with the number of steps taken before
+     it - kept apart from the steps, which other parts of AMV count. */
+  _AGENT.said = [];
+  const entry = { role:'ai', text:'', steps:_AGENT.steps, said:_AGENT.said };
   _DEV.log.push(entry);
   _devRenderLog();
 
@@ -594,6 +597,10 @@ async function _devSendAgent(msg, stat){
         }
         else if(ev.phase === 'said' && ev.text && ev.text.trim()){
           if(stat) stat.textContent = ev.text.trim().split('\n')[0].slice(0, 80);
+          /* What it says while it works is part of the conversation (owner,
+             Dec 12), shown where it was said, between the steps. */
+          _AGENT.said.push({ at: _AGENT.steps.length, text: ev.text.trim() });
+          paint();
         }
       },
     });

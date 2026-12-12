@@ -704,7 +704,7 @@ function _studioNewArtifact(name, type, brief){
    design they started for. If that design is no longer in the open project
    (another project was opened meanwhile), it is still the object the old
    project's saved session holds, so the write lands there and is saved. */
-function _studioSetHTML(html, brief, target){
+function _studioSetHTML(html, brief, target, said){
   const a=target || _studioActive(); if(!a) return;
   /* THE WHOLE REVISION, THEN ONE SAVE (Build 21 audit AMV21-63). The save
      used to run between the new markup and its history entry, so a design in
@@ -712,7 +712,7 @@ function _studioSetHTML(html, brief, target){
      that undoes it; a reload right after lost the undo. */
   a.html=html; if(brief) a.brief=brief;
   if(!Array.isArray(a.history)) a.history=[];
-  a.history.push({brief:brief||'', html, ts:Date.now()});
+  a.history.push(said ? {brief:brief||'', html, ts:Date.now(), said:String(said).slice(0,400)} : {brief:brief||'', html, ts:Date.now()});
   if(a.history.length>30) a.history=a.history.slice(-30);
   if(a === _studioActive()) _STUDIO.html=html; // keep legacy field in sync
   const here = _STUDIO.artifacts.indexOf(a) >= 0;
@@ -769,11 +769,14 @@ async function _studioRefine(){
   const a=_studioActive(); if(!a){ toast('Create a design first','error'); return; }
   if(inp) inp.value='';
   _studioStatus('Refining…');
-  const sys='You are AMV Design, an expert design AI. Apply the user\u2019s change request to the existing HTML exactly and completely - do what they asked, even if it changes the style. Keep everything they did NOT ask to change intact. Maintain high visual quality and the DESIGN DNA where it doesn\u2019t conflict with their request. Return the COMPLETE updated HTML in one ```html block only, nothing else.'+_userStyle();
+  const sys='You are AMV Design, an expert design AI. Apply the user\u2019s change request to the existing HTML exactly and completely - do what they asked, even if it changes the style. Keep everything they did NOT ask to change intact. Maintain high visual quality and the DESIGN DNA where it doesn\u2019t conflict with their request. First write one or two short, plain sentences to the person saying what you changed - no list, no headings - then the COMPLETE updated HTML in one ```html block.'+_userStyle();
   try{
     const resp=await aiComplete(dnaPromptBlock()+'\n\nCurrent design HTML:\n```html\n'+a.html+'\n```\n\nChange request: '+msg+'\n\nReturn the full updated HTML, staying true to the DESIGN DNA.', sys, {max_tokens:16000, model:_sectionModel('design')});
     const html=extractCode(resp,'html')||extractCode(resp)||resp;
-    _studioSetHTML(html, msg, a);
+    /* What it said about the change, outside the code: shown in the
+       conversation as its reply (owner, Dec 12). */
+    const said=String(resp||'').replace(/```[\s\S]*?(```|$)/g,' ').replace(/\s+/g,' ').trim().slice(0,400);
+    _studioSetHTML(html, msg, a, said);
     if(_studioIsShown(a)) _studioRenderPreview(html);
     _studioRenderArtifacts(); _studioStatus('');
   }catch(err){ _studioStatus(_errText(err)); }

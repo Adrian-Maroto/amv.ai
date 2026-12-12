@@ -668,10 +668,36 @@ function _devShowResult(code,lang,run){
     else pb.innerHTML='<div class="dev-prev-out '+(run.ok?'ok':'err')+'"><pre>'+escH(run.ok?(run.stdout||run.result||'(no output)'):run.stderr)+'</pre></div>';
   }
 }
+function _devFold(m, inner){
+  const st=m.steps||[], cmds=st.filter(x=>x.name==='run_command').length;
+  const files=(m.changes||[]).length||new Set(st.filter(x=>x.name==='write_file').map(x=>x.input&&x.input.path)).size;
+  const reads=new Set(st.filter(x=>x.name==='read_file'||x.name==='list_dir').map(x=>x.input&&x.input.path)).size;
+  const bad=st.filter(x=>x.ok===false).length+(m.run&&!m.run.ok?1:0)+((m.verify&&m.verify.checks||[]).filter(c=>!c.ok).length);
+  const t=m.chgId&&typeof _DEVCHG!=='undefined'?_DEVCHG.turns[m.chgId]:null, waiting=!!(t&&t.staged&&!t.discarded&&!t.applied);
+  const bits=[];
+  if(cmds) bits.push(T(cmds===1?'Ran 1 command':'Ran {0} commands').replace('{0}',cmds));
+  else if(m.run) bits.push(T('Ran it'));
+  if(files) bits.push(T(files===1?'changed 1 file':'changed {0} files').replace('{0}',files));
+  else if(m.code&&!cmds) bits.push(T('Wrote the code'));
+  if(!bits.length&&reads) bits.push(T(reads===1?'Read 1 file':'Read {0} files').replace('{0}',reads));
+  if(!bits.length) bits.push(T('Details'));
+  let sum=bits.join(', ');
+  sum=sum.charAt(0).toUpperCase()+sum.slice(1);
+  if(bad) sum+=' · '+T(bad===1?'1 did not work':'{0} did not work').replace('{0}',bad);
+  if(waiting) sum+=' · '+T('waiting for you to apply');
+  /* A fold somebody opened stays open when the transcript redraws (an Undo
+     inside it redraws it). Folds are counted in order, and the log only grows
+     at the end, so the count names the same fold each time. */
+  const k=_devFoldN++, open=bad||waiting||_devFoldOpen.has(k);
+  return '<details class="dev-fold'+(bad?' dev-fold-bad':'')+'" data-fold="'+k+'"'+(open?' open':'')+'><summary class="dev-fold-s">'+escH(sum)+'</summary><div class="dev-fold-b">'+inner+'</div></details>';
+}
+let _devFoldN=0;
+const _devFoldOpen=new Set();
 function _devRenderLog(){
-  try{ const sh=$('dev-shell'); if(sh){ const wasBlank=sh.classList.contains('dev-blank'); const nowBlank=_devIsHome(); sh.classList.toggle('dev-blank', nowBlank); if(wasBlank && !nowBlank){ try{ _mountMobilePaneToggle('dev'); _mobileShowOutput('dev'); }catch(e){} } } }catch(e){}
+  try{ const sh=$('dev-shell'); if(sh){ const wasBlank=sh.classList.contains('dev-blank'); const nowBlank=_devIsHome(); sh.classList.toggle('dev-blank', nowBlank); if(wasBlank && !nowBlank){ try{ _mountMobilePaneToggle('dev'); }catch(e){} } } }catch(e){}
   try{ _ctxRenderMeter('ctx-dev','dev'); }catch(e){}
   const el=$('dev-log'); if(!el) return;
+  _devFoldN=0;
   el.innerHTML=_DEV.log.map(m=>{
     if(m.role==='user') return '<div class="dev-msg-u">'+escH(m.text)+'</div>';
     if(m.role==='sys') return '<div class="dev-msg-sys">'+escH(m.text)+'</div>';
@@ -685,15 +711,48 @@ function _devRenderLog(){
       return '<div class="dev-msg-ai"><div class="ai-snag'+(r?' ai-snag-tier':'')+'"><div class="ai-snag-row"><span class="ai-snag-ic"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/></svg></span><span class="ai-snag-msg">'+escH(m._snag)+'</span></div>'+act+'</div></div>';
     }
     let h='<div class="dev-msg-ai">';
-    if(m.text) h+='<div class="dev-ai-txt">'+(typeof md==='function'?md(m.text):escH(m.text))+'</div>';
+    const prose=(t)=>'<div class="dev-ai-txt">'+(typeof md==='function'?md(t):escH(t))+'</div>';
+    /* Said while working, then what it ran: in the order it happened. */
+    const said=Array.isArray(m.said)?m.said:[];
+    const joins=Array.isArray(m.steps)?m.steps.some(x=>x&&x.name==='_joined'):false;
+    if((said.length||joins) && Array.isArray(m.steps)){
+      /* Steps fold between remarks; a message the person typed while it
+         worked shows where it joined, as their own words in the chat. */
+      let from=0;
+      const fold=(to)=>{
+        let g=[];
+        for(const x of m.steps.slice(from,to)){
+          if(x&&x.name==='_joined'){ if(g.length) h+=_devFold({ steps: g }, _agentStepsHTML({ steps: g, why: '' })); g=[];
+            h+='<div class="dev-msg-u ags-joined" data-no-i18n><span class="ags-verb">'+escH(T('You added'))+'</span> <span class="ags-said">'+escH(String(x.detail||'').slice(0,400))+'</span></div>'; }
+          else g.push(x);
+        }
+        if(g.length) h+=_devFold({ steps: g }, _agentStepsHTML({ steps: g, why: '' }));
+        from=to;
+      };
+      for(const x of said){ fold(Math.min(x.at, m.steps.length)); h+=prose(x.text); }
+      if(!said.length) fold(m.steps.length);
+      const lastSaid=said.length?said[said.length-1].text:'', rest=m.steps.slice(from);
+      /* The steps after the last remark keep the turn's own summary (why it
+         stopped) and fold with the changes below. */
+      if(m.text && m.text.trim()!==lastSaid) h+=prose(m.text);
+      m={ ...m, steps: rest, text: '' };
+    }
+    if(m.text) h+=prose(m.text);
     /* Tool results carry a rendered card - the image that was generated, the
        tier card when publishing needs a plan. Callers have been pushing `html`
        onto the log since Dev learned to use tools; this renderer never read it,
        so every one of those cards was built and thrown away. It is our own
        markup, same provenance as md(m.text) on the line above. */
     if(m.html) h+='<div class="dev-ai-embed">'+m.html+'</div>';
-    if(m.code) h+='<div class="dev-code"><div class="dev-code-h">'+escH(m.lang||'code')+' <button class="dev-copy" data-code="'+encodeURIComponent(m.code)+'">copy</button></div><pre>'+escH(m.code.length>800?m.code.slice(0,800)+'\n…':m.code)+'</pre></div>';
-    if(m.run) h+='<div class="dev-run '+(m.run.ok?'ok':'err')+'"><div class="dev-run-h">'+(m.run.ok?'✓ ran ('+m.run.ms+'ms)':'✗ error')+'</div><pre>'+escH(m.run.ok?(m.run.stdout||m.run.result||'(no output)'):m.run.stderr)+'</pre></div>';
+    /* WHAT IT DID, FOLDED (owner, Dec 12: "it should just be like a chat -
+       you see that it is working, then the preview changes at the end").
+       The commands, the code, the check and the changed files sit behind
+       one quiet line instead of a report after every run. It starts open
+       only when something needs the person: a step that failed, a check that
+       did not pass, or changes waiting to be applied. */
+    let fold='';
+    if(m.code) fold+='<div class="dev-code"><div class="dev-code-h">'+escH(m.lang||'code')+' <button class="dev-copy" data-code="'+encodeURIComponent(m.code)+'">copy</button></div><pre>'+escH(m.code.length>800?m.code.slice(0,800)+'\n…':m.code)+'</pre></div>';
+    if(m.run) fold+='<div class="dev-run '+(m.run.ok?'ok':'err')+'"><div class="dev-run-h">'+(m.run.ok?'✓ ran ('+m.run.ms+'ms)':'✗ error')+'</div><pre>'+escH(m.run.ok?(m.run.stdout||m.run.result||'(no output)'):m.run.stderr)+'</pre></div>';
     /* The changelist goes last, under whatever was said about the change,
        which is the order somebody reads it in: what happened, then what
        moved, then the way back. */
@@ -707,12 +766,14 @@ function _devRenderLog(){
       +'<button class="ghd-pr" type="button" data-ghpr="'+encodeURIComponent(JSON.stringify(m.gh))+'">Open a pull request</button></div>';
     /* What it did on the machine goes ABOVE what changed, because the
        commands are the story and the files are the result. */
-    if(m.steps && m.steps.length) h+=_agentStepsHTML(m);
-    if(m.verify) h+=_devVerifyHTML(m);
-    if(m.changes) h+=_devChangeCardHTML(m);
+    if(m.steps && m.steps.length) fold+=_agentStepsHTML(m);
+    if(m.verify) fold+=_devVerifyHTML(m);
+    if(m.changes) fold+=_devChangeCardHTML(m);
+    if(fold) h+=_devFold(m, fold);
     h+='</div>'; return h;
   }).join('');
   try{ _devWireChangeCards(el); }catch(e){}
+  el.querySelectorAll('details.dev-fold').forEach(d=>on(d,'toggle',()=>{ const k=+d.dataset.fold; if(d.open) _devFoldOpen.add(k); else _devFoldOpen.delete(k); }));
   el.querySelectorAll('[data-ghpr]').forEach(b=>on(b,'click',()=>{
     let gh=null; try{ gh=JSON.parse(decodeURIComponent(b.dataset.ghpr)); }catch(e){}
     b.disabled=true; _devOpenPR(gh);
