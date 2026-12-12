@@ -16705,3 +16705,18 @@ frame) but a relay that hands a submit press, or Enter in a field, to the
 form as its submit event after the browser's own validity check. Rule: a
 sandbox flag removes behaviour silently - when a sandboxed page "does
 nothing", check what the missing flag forbids before blaming the content.
+
+## 695 (Dec 12) - a list that erasure walks must be as long as the data it points to
+
+Cloud runs kept `runs:<email>`, the ids of a person's runs, so that deleting
+the account could find and erase each run object. The list was sliced to the
+newest 20 when written - a sensible display limit - so the 21st run fell off
+it, and account deletion would have left that run's prompt, messages and
+steps behind, forever, with no code path that could ever reach them again.
+Nothing failed: every suite erased a person with one or two runs. Found by
+re-reading the erasure path while adding helper runs, which multiply runs
+per person. Fixed both ways: the list covers 30 days at the daily cap, and
+each run deletes itself 30 days after it ends, so retention bounds what the
+list must reach. Rule: an index that a deletion depends on is not a
+"recent items" list - size it to the data's lifetime, or give the data its
+own expiry, and test erasure with more records than any display limit.
