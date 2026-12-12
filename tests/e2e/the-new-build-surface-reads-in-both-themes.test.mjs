@@ -27,7 +27,9 @@ const SELECTORS = [
   '.dvc-n', '.dvc-path', '.dvc-kind', '.dvc-note',
   '.dvc-head .dvc-add', '.dvc-head .dvc-del',
   '.dvc-row .dvc-add', '.dvc-row .dvc-del',
-  '.dvc-undo', '.dvc-apply', '.dvc-reject', '.dvc-peek',
+  '.dvc-undo', '.dvc-apply', '.dvc-reject',
+  /* Since Dec 12 a proposed row opens its diff (review-a-change-line-by-line). */
+  '.dvr-add .dvr-s', '.dvr-del .dvr-s', '.dvr-n',
   '.dvv-h', '.dvv-i', '.dvv-rem',
   '.dvi-sel', '.dvi-busy', '#dev-msg',
   '.dvc-ext',

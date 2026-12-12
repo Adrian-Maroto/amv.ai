@@ -855,6 +855,8 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-chip-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-chip-x{flex:none;width:24px;height:24px;border:0;border-radius:50%;background:none;color:var(--mu);font-size:16px;line-height:1;cursor:pointer}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-chip-x:hover{background:var(--s3);color:var(--tx)}
+/* On a phone the Build/Preview switch carries its own Library button, so Coding's bar (which holds only that) would say it twice. */
+@media (max-width:760px){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell:has(> .mv-toggle .mv-back) .dev-chat-pane .dev-bar{display:none!important}}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tune{flex:none;display:grid;gap:var(--sp-1);margin:0 var(--sp-4) var(--sp-2);padding:var(--sp-3);border:1px solid var(--bd);border-radius:var(--r-lg);background:var(--s1);font-size:var(--t-sm);color:var(--tx)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tune-h{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tune-r{display:grid;grid-template-columns:96px 1fr 44px;align-items:center;gap:var(--sp-2);color:var(--mu)}

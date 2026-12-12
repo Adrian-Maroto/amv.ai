@@ -131,8 +131,11 @@ section('A row shows what the file would say, because that is the question');
   const peek = await page.evaluate(async () => {
     document.querySelector('#dev-log .dvc-row[data-dvc-peek="app.js"]').click();
     await new Promise(s => setTimeout(s, 200));
-    const pre = document.querySelector('#dev-log .dvc-peek');
-    return { text: pre ? pre.textContent : '',
+    /* Since Dec 12 it shows the proposal as a diff against the file as it
+       is (review-a-change-line-by-line); the new side of that diff is the
+       proposed file. */
+    const d = document.querySelector('#dev-log .dvr');
+    return { text: d ? [...d.querySelectorAll('.dvr-l:not(.dvr-del) .dvr-s')].map(x => x.textContent).join('\n') : '',
              expanded: document.querySelector('#dev-log .dvc-row[data-dvc-peek="app.js"]').getAttribute('aria-expanded') };
   });
   ok(peek.text === 'let a=1\nlet b=2', 'the proposed content is shown', peek.text);

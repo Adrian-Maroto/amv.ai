@@ -541,3 +541,222 @@ async function _devDeploy(){
 window._devDownloadProject=_devDownloadProject;
 window._devDeploy=_devDeploy;
 window.renderCodeView=renderCodeView;
+
+/* ═════════════════════════════════════════════════
+   REVIEWING A CHANGE LINE BY LINE (Dec 12: the leading coding agent shows
+   each change as a diff and lets you comment on a line, and the comments go
+   back to it as the next request).
+
+   Each file on a change card gets a Changes toggle; on a proposed change the
+   row itself shows the diff instead of the whole file. The diff is computed
+   here from the turn's own before and after snapshots - nothing is
+   estimated - with three lines of context around each change. Any line can
+   take a comment; comments are kept until "Add to message" writes them into
+   the box, where they are read and sent like anything else typed. Text goes
+   in by textContent only: this is somebody's code, very often HTML.
+   ═════════════════════════════════════════════════ */
+(function(){
+  if(window.__devReviewOn) return; window.__devReviewOn = true;
+  const tr = (s) => (typeof T === 'function' ? T(s) : s);
+  const fill = (s, v) => tr(s).replace('{0}', v);
+  const mk = (tag, cls, text) => { const n = document.createElement(tag); if(cls) n.className = cls; if(text != null) n.textContent = String(text); return n; };
+  const CELLS = 3e6, ROWS = 2000, CTX = 3;
+  const notes = window._devReviewNotes = window._devReviewNotes || [];
+
+  /* A line diff: common ends off first, then the longest common subsequence
+     of the middle. Past CELLS the middle is shown as all out, all in - a true
+     description of two files that far apart. */
+  function lineDiff(before, after){
+    const A = before ? String(before).split('\n') : [], B = after ? String(after).split('\n') : [];
+    let s = 0; while(s < A.length && s < B.length && A[s] === B[s]) s++;
+    let e = 0; while(e < A.length - s && e < B.length - s && A[A.length - 1 - e] === B[B.length - 1 - e]) e++;
+    const a = A.slice(s, A.length - e), b = B.slice(s, B.length - e), N = a.length, M = b.length, ops = [];
+    for(let i = 0; i < s; i++) ops.push({ t: ' ', o: i + 1, n: i + 1, s: A[i] });
+    if(N * M > CELLS){
+      a.forEach((x, i) => ops.push({ t: '-', o: s + i + 1, s: x }));
+      b.forEach((x, j) => ops.push({ t: '+', n: s + j + 1, s: x }));
+    } else {
+      const W = M + 1, L = new Uint32Array((N + 1) * W);
+      for(let i = N - 1; i >= 0; i--) for(let j = M - 1; j >= 0; j--)
+        L[i * W + j] = a[i] === b[j] ? L[(i + 1) * W + j + 1] + 1 : Math.max(L[(i + 1) * W + j], L[i * W + j + 1]);
+      let i = 0, j = 0;
+      while(i < N || j < M){
+        if(i < N && j < M && a[i] === b[j]){ ops.push({ t: ' ', o: s + i + 1, n: s + j + 1, s: a[i] }); i++; j++; }
+        else if(i < N && (j >= M || L[(i + 1) * W + j] >= L[i * W + j + 1])){ ops.push({ t: '-', o: s + i + 1, s: a[i] }); i++; }
+        else { ops.push({ t: '+', n: s + j + 1, s: b[j] }); j++; }
+      }
+    }
+    const oO = A.length - e, oN = B.length - e;
+    for(let k = 0; k < e; k++) ops.push({ t: ' ', o: oO + k + 1, n: oN + k + 1, s: A[oO + k] });
+    return ops;
+  }
+  try{ window._devLineDiff = lineDiff; }catch(e){}
+
+  function drawBar(){
+    const box = document.querySelector('#dev-shell .dev-input'); if(!box) return;
+    let bar = document.getElementById('dev-review-bar');
+    if(!notes.length){ if(bar) bar.remove(); return; }
+    if(!bar){ bar = mk('div', 'dvr-bar'); bar.id = 'dev-review-bar'; box.before(bar); }
+    bar.replaceChildren();
+    bar.appendChild(mk('span', 'dvr-bar-t', notes.length === 1 ? tr('1 comment on the changes') : fill('{0} comments on the changes', notes.length)));
+    const clear = mk('button', 'dvr-bar-x', tr('Clear')); clear.type = 'button';
+    clear.addEventListener('click', () => { notes.length = 0; document.querySelectorAll('.dvr-note').forEach(n => n.remove()); drawBar(); });
+    const add = mk('button', 'dvr-bar-go', tr('Add to message')); add.type = 'button'; add.id = 'dev-review-add';
+    add.addEventListener('click', () => {
+      const ta = document.getElementById('dev-msg'); if(!ta) return;
+      const lines = notes.map(n => '- ' + tr(n.side === '-' ? '{0}, removed line {1}' : '{0}, line {1}').replace('{0}', n.path).replace('{1}', n.line) + (n.code.trim() ? ' (`' + n.code.trim().slice(0, 80).replace(/`/g, "'") + '`)' : '') + ': ' + n.text);
+      const msg = tr('Please change these lines:') + '\n' + lines.join('\n');
+      ta.value = ta.value.trim() ? ta.value.trim() + '\n\n' + msg : msg;
+      ta.dispatchEvent(new Event('input', { bubbles: true }));
+      notes.length = 0; document.querySelectorAll('.dvr-note').forEach(n => n.remove()); drawBar();
+      ta.focus();
+    });
+    bar.append(clear, add);
+  }
+
+  function noteRow(n){
+    const r = mk('div', 'dvr-note');
+    r.appendChild(mk('span', 'dvr-note-t', n.text));
+    const x = mk('button', 'dvr-note-x', '×'); x.type = 'button'; x.setAttribute('aria-label', tr('Remove this comment'));
+    x.addEventListener('click', () => { const i = notes.indexOf(n); if(i >= 0) notes.splice(i, 1); r.remove(); drawBar(); });
+    r.appendChild(x);
+    return r;
+  }
+
+  function openForm(row, op, path){
+    const next = row.nextElementSibling;
+    if(next && next.classList.contains('dvr-form')){ next.querySelector('textarea').focus(); return; }
+    const f = mk('div', 'dvr-form');
+    const ta = mk('textarea'); ta.rows = 2; ta.placeholder = tr('What should change here?');
+    ta.setAttribute('aria-label', fill('Comment on line {0}', op.n || op.o));
+    const acts = mk('div', 'dvr-form-a');
+    const cancel = mk('button', 'dvr-form-x', tr('Cancel')); cancel.type = 'button';
+    const save = mk('button', 'dvr-form-go', tr('Add comment')); save.type = 'button';
+    const done = () => { f.remove(); const c = row.querySelector('.dvr-c'); if(c) c.focus(); };
+    cancel.addEventListener('click', done);
+    const keep = () => {
+      const text = ta.value.trim().slice(0, 2000); if(!text) { ta.focus(); return; }
+      const n = { path, line: op.t === '-' ? op.o : op.n, side: op.t === '-' ? '-' : '+', code: op.s || '', text };
+      notes.push(n); f.replaceWith(noteRow(n)); drawBar();
+    };
+    save.addEventListener('click', keep);
+    ta.addEventListener('keydown', (e) => {
+      if(e.key === 'Escape'){ e.preventDefault(); e.stopPropagation(); done(); }
+      else if(e.key === 'Enter' && (e.metaKey || e.ctrlKey)){ e.preventDefault(); keep(); }
+    });
+    acts.append(cancel, save); f.append(ta, acts);
+    row.after(f); ta.focus();
+  }
+
+  function diffView(before, after, path){
+    const ops = lineDiff(before, after);
+    const wrap = mk('div', 'dvr'); wrap.setAttribute('role', 'group'); wrap.setAttribute('aria-label', fill('Changes to {0}', path));
+    const keepIx = new Uint8Array(ops.length);
+    ops.forEach((o, i) => { if(o.t !== ' ') for(let k = Math.max(0, i - CTX); k <= Math.min(ops.length - 1, i + CTX); k++) keepIx[k] = 1; });
+    let shown = 0, gap = 0;
+    const flushGap = () => { if(gap){ wrap.appendChild(mk('div', 'dvr-gap', gap === 1 ? tr('1 unchanged line') : fill('{0} unchanged lines', gap))); gap = 0; } };
+    for(let i = 0; i < ops.length; i++){
+      if(!keepIx[i]){ gap++; continue; }
+      flushGap();
+      if(shown++ >= ROWS){ wrap.appendChild(mk('div', 'dvr-gap', fill('Showing the first {0} lines of this change.', ROWS))); break; }
+      const o = ops[i];
+      const row = mk('div', 'dvr-l ' + (o.t === '+' ? 'dvr-add' : o.t === '-' ? 'dvr-del' : 'dvr-ctx'));
+      row.appendChild(mk('span', 'dvr-o', o.o || ''));
+      row.appendChild(mk('span', 'dvr-n', o.n || ''));
+      row.appendChild(mk('span', 'dvr-m', o.t === ' ' ? '' : o.t === '+' ? '+' : '−'));
+      row.appendChild(mk('span', 'dvr-s', o.s));
+      const c = mk('button', 'dvr-c', '+'); c.type = 'button';
+      c.setAttribute('aria-label', fill('Comment on line {0}', o.n || o.o));
+      c.addEventListener('click', (e) => { e.stopPropagation(); openForm(row, o, path); });
+      row.appendChild(c);
+      /* On a touch screen the whole line is the target: a 44px button on
+         every line of code would make the diff unreadable. */
+      row.addEventListener('click', () => { if(matchMedia('(hover:none)').matches) openForm(row, o, path); });
+      wrap.appendChild(row);
+      const side = o.t === '-' ? '-' : '+', line = o.t === '-' ? o.o : o.n;
+      notes.filter(n => n.path === path && n.side === side && n.line === line).forEach(n => wrap.appendChild(noteRow(n)));
+    }
+    flushGap();
+    if(!ops.some(o => o.t !== ' ')) wrap.appendChild(mk('div', 'dvr-gap', tr('No lines changed.')));
+    return wrap;
+  }
+
+  function toggle(btn, item, turnId, path){
+    const openNow = item.querySelector(':scope > .dvr');
+    if(openNow){ openNow.remove(); btn.setAttribute('aria-expanded', 'false'); return; }
+    const t = typeof _DEVCHG !== 'undefined' && _DEVCHG.turns ? _DEVCHG.turns[turnId] : null; if(!t) return;
+    const b = t.before ? t.before[path] : undefined, a = t.after ? t.after[path] : undefined;
+    item.appendChild(diffView(b == null ? '' : b, a == null ? '' : a, path));
+    btn.setAttribute('aria-expanded', 'true');
+  }
+
+  const wire0 = window._devWireChangeCards;
+  if(typeof wire0 !== 'function') return;
+  window._devWireChangeCards = function(root){
+    wire0(root);
+    if(!root || !root.querySelectorAll) return;
+    root.querySelectorAll('.dvc').forEach(card => {
+      const turnBtn = card.querySelector('[data-dvc-undo],[data-dvc-apply],[data-dvc-peek]');
+      const turnId = turnBtn ? (turnBtn.getAttribute('data-dvc-undo') || turnBtn.getAttribute('data-dvc-apply') || turnBtn.getAttribute('data-dvc-turn')) : null;
+      if(!turnId) return;
+      card.querySelectorAll('.dvc-item').forEach(item => {
+        const peek = item.querySelector('[data-dvc-peek]');
+        if(peek){
+          /* A proposed change: the row shows the diff instead of the file. */
+          const fresh = peek.cloneNode(true); peek.replaceWith(fresh);
+          fresh.addEventListener('click', () => toggle(fresh, item, turnId, fresh.getAttribute('data-dvc-peek')));
+          return;
+        }
+        const row = item.querySelector('[data-dvc-open]'); if(!row || item.querySelector('.dvr-t')) return;
+        const path = row.getAttribute('data-dvc-open');
+        const b = mk('button', 'dvr-t', tr('Changes')); b.type = 'button'; b.setAttribute('aria-expanded', 'false');
+        b.setAttribute('aria-label', fill('Show the changes to {0}', path));
+        b.addEventListener('click', () => toggle(b, item, turnId, path));
+        row.after(b);
+      });
+    });
+    drawBar();
+  };
+
+  if(!document.getElementById('dvr-css')){
+    const st = document.createElement('style'); st.id = 'dvr-css';
+    st.textContent = [
+      '.dvc .dvc-item{flex-direction:row;flex-wrap:wrap;align-items:center}',
+      '.dvc .dvc-item>.dvc-row{flex:1 1 0;min-width:0}',
+      '.dvr-t{flex:none;min-height:28px;margin:0 var(--sp-3) 0 var(--sp-1);padding:0 var(--sp-2);border:1px solid var(--bd);border-radius:var(--r-sm);background:none;color:var(--mu);font:inherit;font-size:var(--t-xs);cursor:pointer}',
+      '.dvr-t:hover,.dvr-t[aria-expanded="true"]{color:var(--tx);background:var(--s2)}',
+      '.dvr{flex:1 1 100%;min-width:0;max-height:420px;overflow:auto;margin:0 var(--sp-3) var(--sp-3);border:1px solid var(--bd);border-radius:var(--r-md);background:var(--bg);font-family:var(--mn);font-size:var(--t-xs);line-height:1.6}',
+      '.dvr-l{position:relative;display:grid;grid-template-columns:3.2em 3.2em 1.4em 1fr 28px;align-items:start;min-width:max-content}',
+      '.dvr-o,.dvr-n{padding:0 6px;text-align:right;color:var(--dim);user-select:none}',
+      '.dvr-m{text-align:center;color:var(--mu);user-select:none}',
+      '.dvr-s{white-space:pre;padding-right:var(--sp-3);color:var(--tx)}',
+      '.dvr-add{background:color-mix(in srgb,var(--grn) 14%,transparent)}',
+      '.dvr-add .dvr-m{color:var(--grn)}',
+      '.dvr-del{background:color-mix(in srgb,var(--red) 14%,transparent)}',
+      '.dvr-del .dvr-m{color:var(--red)}',
+      '.dvr-c{position:sticky;right:0;width:22px;height:20px;margin:0 3px;padding:0;border:0;border-radius:var(--r-xs);background:var(--accent);color:#fff;font:inherit;font-weight:700;line-height:1;cursor:pointer;opacity:0}',
+      '.dvr-l:hover .dvr-c,.dvr-c:focus-visible{opacity:1}',
+      '@media (hover:none){.dvr-c{opacity:.55}}',
+      '.dvr-c:focus-visible{outline:2px solid var(--accent);outline-offset:1px}',
+      '.dvr-gap{padding:2px var(--sp-3);color:var(--mu);background:var(--s1);font-family:var(--fn);font-size:var(--t-xs)}',
+      '.dvr-form,.dvr-note{position:sticky;left:0;display:flex;gap:var(--sp-2);margin:4px var(--sp-2);padding:var(--sp-2);border:1px solid var(--bd);border-radius:var(--r-md);background:var(--s1);font-family:var(--fn);font-size:var(--t-sm);max-width:calc(100% - 2*var(--sp-2));box-sizing:border-box}',
+      '.dvr-form{flex-direction:column}',
+      '.dvr-form textarea{width:100%;box-sizing:border-box;resize:vertical;min-height:52px;padding:var(--sp-2);border:1px solid var(--bd);border-radius:var(--r-sm);background:var(--bg);color:var(--tx);font:inherit}',
+      '.dvr-form-a{display:flex;justify-content:flex-end;gap:var(--sp-2)}',
+      '.dvr-form-a button,.dvr-bar button{min-height:30px;padding:0 var(--sp-3);border:1px solid var(--bd);border-radius:var(--r-md);background:var(--s2);color:var(--tx);font:inherit;font-size:var(--t-sm);cursor:pointer}',
+      '.dvr-form-go,.dvr-bar-go{border-color:var(--accent)!important;background:var(--accent)!important;color:#fff!important}',
+      '.dvr-note{align-items:flex-start;border-left:3px solid var(--accent)}',
+      '.dvr-note-t{flex:1;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--tx)}',
+      '.dvr-note-x{flex:none;width:24px;height:24px;border:0;border-radius:50%;background:none;color:var(--mu);font-size:16px;line-height:1;cursor:pointer}',
+      '.dvr-note-x:hover{background:var(--s3);color:var(--tx)}',
+      '.dvr-bar{display:flex;align-items:center;gap:var(--sp-2);margin:0 0 var(--sp-2);padding:var(--sp-2) var(--sp-3);border:1px solid var(--bd);border-radius:var(--r-lg);background:var(--s1);font-size:var(--t-sm);color:var(--tx)}',
+      '.dvr-bar-t{flex:1;min-width:0}',
+      '@media (max-width:760px){.dvr-bar{margin-left:var(--sp-4);margin-right:var(--sp-4)}}',
+      '.dvr-form-a button:focus-visible,.dvr-bar button:focus-visible,.dvr-t:focus-visible,.dvr-note-x:focus-visible{outline:2px solid var(--accent);outline-offset:1px}',
+      '@media (pointer:coarse){.dvr-t,.dvr-form-a button,.dvr-bar button{min-height:44px}.dvr-note-x{width:44px;height:44px}}',
+      '.dvr .dvr-c{min-height:0!important;min-width:0!important;height:20px!important;width:22px!important}',
+      '@media (hover:none){.dvr-l{cursor:pointer}}'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+})();
