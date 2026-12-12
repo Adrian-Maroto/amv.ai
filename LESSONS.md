@@ -16690,3 +16690,18 @@ asserted the text it expected before replacing it, and refused. Rules: when
 two checkouts are in play, give every path in a mutation script in full, and
 never let a `cd` sit in front of `&`. Make every restore check its own result
 (`grep -c` the line that should be back) before the next step trusts it.
+
+## 694 (Dec 12) - a sandboxed preview never fires a form's submit event
+
+Studio's preview is `<iframe sandbox="allow-scripts">`, on purpose: no
+same-origin, no forms, no popups. The new button-and-link check counted a
+design's "Join" button as doing nothing although its form had an `onsubmit`
+that hid the form - and it was right about the preview, wrong about the
+design. Without `allow-forms` the browser stops form submission BEFORE the
+submit event, so a design's own form handling could never be tried in AMV's
+preview at all, and nothing ever said so: the page simply did nothing. The
+fix was not `allow-forms` (that permits real posts and navigation of the
+frame) but a relay that hands a submit press, or Enter in a field, to the
+form as its submit event after the browser's own validity check. Rule: a
+sandbox flag removes behaviour silently - when a sandboxed page "does
+nothing", check what the missing flag forbids before blaming the content.
