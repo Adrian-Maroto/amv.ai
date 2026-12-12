@@ -456,6 +456,13 @@
    "backup": false,
    "authority": "kv"
   },
+  "runs": {
+   "class": "content",
+   "holds": "the ids of a person's cloud runs, so erasure can find each run (the runs themselves live in their own objects)",
+   "kept": "30 days after the newest run; each run deletes itself 30 days after it ends",
+   "backup": false,
+   "authority": "kv"
+  },
   "mktsess": {
    "class": "security",
    "holds": "a marketplace checkout session",

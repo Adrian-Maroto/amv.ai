@@ -39,7 +39,12 @@ const RUN_PROMPT_MAX = 20000;
 const RUN_TEST_MAX = 500;
 const RUN_TEST_PRINTS = "find . -type f \\( -path '*/test/*' -o -path '*/tests/*' -o -path '*/__tests__/*' -o -name '*.test.*' -o -name '*.spec.*' -o -name '*_test.*' -o -name 'test_*' \\) -not -path './node_modules/*' -not -path '*/node_modules/*' -not -path './.git/*' -print0 | sort -z | head -z -n 500 | xargs -0 -r sha256sum";
 const RUN_KEEP_RECENT = 6;
-const RUN_LIST_MAX = 20;
+/* Every run of the last 30 days at the daily cap (100), so erasure can
+   always find each one; a run deletes itself RUN_KEEP_DAYS after it ends. */
+const RUN_LIST_MAX = 3100;
+const RUN_KEEP_DAYS = 30;
+const RUN_CHILD_MAX_ROUNDS = 15;
+const RUN_CHILDREN_MAX = 5;
 const RUN_WAIT_CODES = new Set(['quota_window', 'quota_top_week', 'busy', 'overloaded', 'rate_limited']);
 const RUN_TOOLS = [
   { name: 'run_command', description: 'Run a shell command in the cloud workspace, in the project folder, and get back stdout, stderr and the exit code. Use it to install, build, test and inspect. Prefer the smallest command that answers the question.',
@@ -51,6 +56,14 @@ const RUN_TOOLS = [
   { name: 'list_dir', description: 'List a folder of the project.',
     input_schema: { type: 'object', properties: { path: { type: 'string' } }, required: [] } },
 ];
+/* HANDING PART OF THE WORK TO A HELPER (Dec 12, research F016). Offered to
+   a top-level run only: the helper gets a sub-folder, only the tools named,
+   and a round budget, and cannot delegate in turn. */
+const RUN_DELEGATE = { name: 'delegate', description: 'Hand one separable part of the work to a helper run and wait for its report. Confine it to a sub-folder, give it only the tools it needs and a round budget; it cannot delegate further. Use it alone, in a message of its own.',
+  input_schema: { type: 'object', properties: { task: { type: 'string' }, folder: { type: 'string', description: 'Sub-folder of the project. Defaults to the project folder.' },
+    tools: { type: 'array', items: { type: 'string', enum: ['run_command', 'read_file', 'write_file', 'list_dir'] } }, rounds: { type: 'number', description: 'At most 15.' } }, required: ['task', 'tools'] } };
+const _runToolsFor = (run) => Array.isArray(run.tools) ? RUN_TOOLS.filter(t => run.tools.indexOf(t.name) >= 0) : RUN_TOOLS.concat([RUN_DELEGATE]);
+const _runMax = (run) => run.maxRounds || RUN_MAX_ROUNDS;
 const _runPad = (n) => String(n).padStart(9, '0');
 /* A path inside the run's folder, or null: no climbing, no absolute paths. */
 function _runPath(folder, p){
@@ -100,7 +113,7 @@ export class AMVRun {
     return all.map((m, i) => i >= keepFrom || m.role !== 'user' || !Array.isArray(m.content) ? m
       : { role: 'user', content: m.content.map(b => b && b.type === 'tool_result' ? Object.assign({}, b, { content: String(b.content || '').slice(0, 400) + (String(b.content || '').length > 400 ? '\n[earlier output shortened]' : '') }) : b) });
   }
-  async _end(status, text){ await this._mut(r => { r.status = status; r.ended = Date.now(); }); await this._ev({ type: 'status', status, text }); }
+  async _end(status, text){ await this._mut(r => { r.status = status; r.ended = Date.now(); }); await this._ev({ type: 'status', status, text }); await this.st.setAlarm(Date.now() + RUN_KEEP_DAYS * 86400000); }
   /* THE PERSON'S CHECK, RUN BY AMV (Dec 12, research F029, F031, F103). Not
      the model's account of whether it worked: the command the person named,
      run here before the first round and after the last, its exit codes
@@ -122,6 +135,42 @@ export class AMVRun {
     await this._ev({ type: 'check', phase, command: run.check.slice(0, 300), exit: rec.exit, ok: rec.exit === 0,
       text: rec.exit === null ? 'The check could not be run.' : ('exit ' + rec.exit + '\n' + rec.out).slice(0, 2000) });
     return rec;
+  }
+  async _delegate(run, t, n){
+    const env = this.env, i = t.input || {};
+    if (n > 1) return { text: 'Use delegate alone, in a message of its own; nothing was handed over.' };
+    const task = String(i.task || '').trim().slice(0, RUN_PROMPT_MAX);
+    const tools = Array.isArray(i.tools) ? [...new Set(i.tools.map(String))].filter(x => RUN_TOOLS.some(r => r.name === x)) : [];
+    const sub = _runPath(run.folder, i.folder || '');
+    const folder = sub && _runFolder(sub);
+    if (!task || !tools.length) return { text: 'A helper needs a task and at least one of the tools run_command, read_file, write_file, list_dir.' };
+    if (!folder) return { text: 'That folder is outside the project.' };
+    if ((run.children || 0) >= RUN_CHILDREN_MAX) return { text: 'This run has already handed off ' + RUN_CHILDREN_MAX + ' parts; do the rest here.' };
+    const rounds = Math.max(1, Math.min(RUN_CHILD_MAX_ROUNDS, Math.floor(+i.rounds) || 5));
+    const id = 'run_' + [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join('');
+    const r = await env.AMV_RUNS.get(env.AMV_RUNS.idFromName(id)).fetch(new Request('https://run/init', { method: 'POST',
+      body: JSON.stringify({ id, owner: run.owner, prompt: task, folder, model: run.model, tools, maxRounds: rounds, parent: run.id }) }));
+    if (!r.ok) return { text: 'The helper could not be started; nothing was handed over.' };
+    const list = JSON.parse(await env.AMV_KV.get('runs:' + run.owner) || '[]');
+    await env.AMV_KV.put('runs:' + run.owner, JSON.stringify([{ id, at: Date.now(), folder, parent: run.id }].concat(list).slice(0, RUN_LIST_MAX)), { expirationTtl: (RUN_KEEP_DAYS + 2) * 86400 });
+    await this._mut(x => { x.waitChild = { id, use: t.id }; x.children = (x.children || 0) + 1; x.inflight = null; });
+    await this._ev({ type: 'delegate', child: id, task: task.slice(0, 500), tools, rounds, folder });
+    return { waiting: true };
+  }
+  /* The parent waits on its helper between alarms and takes its report as
+     the delegate step's result. */
+  async _childBack(run){
+    const env = this.env, w = run.waitChild;
+    let f = null;
+    try { const r = await env.AMV_RUNS.get(env.AMV_RUNS.idFromName(w.id)).fetch(new Request('https://run/final')); f = r.ok ? await r.json() : null; }
+    catch (e) { f = null; }
+    if (f && ['done', 'failed', 'stopped'].indexOf(f.status) < 0) { await this.st.setAlarm(Date.now() + 3000); return; }
+    const ok = !!f && f.status === 'done';
+    const text = (f ? 'The helper run (' + w.id + ') ended ' + f.status + '. Its last words:\n' + String(f.text || '(none)') : 'The helper run could not be read; treat its work as unconfirmed.').slice(0, RUN_RESULT_MAX);
+    await this._mut(x => { x.waitChild = null; });
+    await this._ev({ type: 'result', name: 'delegate', ok, text: text.slice(0, 2000) });
+    await this._msg({ role: 'user', content: [{ type: 'tool_result', tool_use_id: w.use, content: text, is_error: !ok }] });
+    await this.st.setAlarm(Date.now() + 10);
   }
   /* Test files, fingerprinted beside each run of the check: a "fixed" that
      came from editing the tests is not the same thing as a fix, so the
@@ -168,7 +217,8 @@ export class AMVRun {
     if (p === '/init') {
       if (await this.st.get('run')) return json({ error: 'exists' }, 409);
       const b = await request.json().catch(() => ({}));
-      await this.st.put('run', { id: b.id, owner: b.owner, folder: b.folder, model: b.model || 'amv-core', check: _runCheck(b.check) || '', status: 'running', round: 0, seq: 0, msgs: 0, created: Date.now() });
+      await this.st.put('run', { id: b.id, owner: b.owner, folder: b.folder, model: b.model || 'amv-core', check: _runCheck(b.check) || '', status: 'running', round: 0, seq: 0, msgs: 0, created: Date.now(),
+        ...(Array.isArray(b.tools) ? { tools: b.tools.filter(n => RUN_TOOLS.some(t => t.name === n)), maxRounds: Math.max(1, Math.min(RUN_CHILD_MAX_ROUNDS, Math.floor(+b.maxRounds) || 5)), parent: String(b.parent || '').slice(0, 40) } : {}) });
       await this._msg({ role: 'user', content: String(b.prompt || '').slice(0, RUN_PROMPT_MAX) });
       await this._ev({ type: 'status', status: 'running', text: 'Started in your cloud workspace.' });
       await this.st.setAlarm(Date.now() + 10);
@@ -189,8 +239,14 @@ export class AMVRun {
       await this.st.deleteAll();
       return json({ ok: true });
     }
+    /* What a helper run came to: how it ended and its last words. */
+    if (p === '/final') {
+      const last = [...(await this.st.list({ prefix: 'e:', reverse: true, limit: 60 })).values()].find(e => e.type === 'text');
+      return json({ ok: true, status: run.status, verdict: run.verdict || null, text: last ? last.text : '' });
+    }
     if (p === '/stop') {
       if (['done', 'failed', 'stopped'].indexOf(run.status) >= 0) return json({ ok: true, status: run.status });
+      if (run.waitChild) { try { await this.env.AMV_RUNS.get(this.env.AMV_RUNS.idFromName(run.waitChild.id)).fetch(new Request('https://run/stop', { method: 'POST' })); } catch (e) { /* the helper is stopped by its own budget if this does not reach it */ } }
       await this.st.put('stop', true);
       await this._mut(r => { r.status = 'stopping'; });
       await this._ev({ type: 'status', status: 'stopping', text: 'Stopping - nothing new starts after the step running now.' });
@@ -202,7 +258,13 @@ export class AMVRun {
   async alarm(){
     const env = this.env;
     let run = await this.st.get('run');
-    if (!run || ['done', 'failed', 'stopped'].indexOf(run.status) >= 0) return;
+    if (!run) return;
+    /* Kept RUN_KEEP_DAYS after it ended, then gone entirely. */
+    if (['done', 'failed', 'stopped'].indexOf(run.status) >= 0) {
+      if (run.ended && Date.now() >= run.ended + RUN_KEEP_DAYS * 86400000) await this.st.deleteAll();
+      return;
+    }
+    if (run.waitChild) return this._childBack(run);
     if (await this.st.get('stop')) return this._end('stopped', 'Stopped. Nothing more ran after this.');
     /* The last attempt died with a tool in flight: it is not run again. */
     if (run.inflight) {
@@ -211,7 +273,7 @@ export class AMVRun {
       await this._ev({ type: 'result', name: f.name, ok: false, text: 'Interrupted - this step was not run again. It may or may not have finished.' });
       await this._msg({ role: 'user', content: [{ type: 'tool_result', tool_use_id: f.id, content: 'This step was interrupted and was not run again; it may or may not have finished. Check before relying on it.', is_error: true }] });
     }
-    if (run.round >= RUN_MAX_ROUNDS) return this._finish('Stopped at the limit of ' + RUN_MAX_ROUNDS + ' rounds.');
+    if (run.round >= _runMax(run)) return this._finish('Stopped at the limit of ' + _runMax(run) + ' rounds.');
     if ((await env.AMV_KV.get('GLOBAL_KILL')) === '1') { await this.st.setAlarm(Date.now() + 5 * 60000); return; }
     const user = await _principalOf(env, run.owner, null, { via: 'run' });
     if (!user) return this._end('failed', 'The account this run belongs to no longer exists.');
@@ -223,7 +285,7 @@ export class AMVRun {
     const messages = await this._messages();
     const req = new Request('https://run.amv.internal/v1/messages', { method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-AMV-Request-Id': 'r' + String(run.id).slice(4, 16) + 'n' + run.round },
-      body: JSON.stringify({ model: run.model, max_tokens: 8000, system: _runSystem(run.folder, run), messages, tools: RUN_TOOLS, stream: true }) });
+      body: JSON.stringify({ model: run.model, max_tokens: 8000, system: _runSystem(run.folder, run), messages, tools: _runToolsFor(run), stream: true }) });
     const ctx = { waitUntil: (pr) => { try { this.state.waitUntil(pr); } catch (e) { /* an object without waitUntil: the promise still runs, unawaited */ } }, passThroughOnException(){} };
     let res;
     try { res = await aiProxy(req, env, ctx, user); }
@@ -252,12 +314,19 @@ export class AMVRun {
     let stub = null;
     for (const t of uses) {
       if (await this.st.get('stop')) { results.push({ type: 'tool_result', tool_use_id: t.id, content: 'Stopped by the person before this ran.', is_error: true }); continue; }
-      const allowed = RUN_TOOLS.some(x => x.name === t.name);
+      if (t.name === 'delegate' && !Array.isArray(run.tools)) {
+        const d = await this._delegate(run, t, uses.length);
+        if (d.waiting) { await this.st.setAlarm(Date.now() + 3000); return; }
+        await this._ev({ type: 'result', name: 'delegate', ok: false, text: d.text });
+        results.push({ type: 'tool_result', tool_use_id: t.id, content: d.text, is_error: true });
+        continue;
+      }
+      const allowed = _runToolsFor(run).some(x => x.name === t.name);
       await this._mut(r => { r.inflight = { id: t.id, name: t.name }; });
       await this._ev({ type: 'tool', name: String(t.name).slice(0, 40), input: _runShow(t.name, t.input) });
       let ok = false, text = '';
       try {
-        if (!allowed) text = 'There is no tool called ' + String(t.name).slice(0, 40) + ' in a cloud run.';
+        if (!allowed) text = 'There is no tool called ' + String(t.name).slice(0, 40) + ' in this run.';
         else {
           if (!stub) { stub = await _computerStub(env, run.owner); await _runEnsure(env, stub, run.folder); }
           await _computerBillAwake(env, run.owner, Date.now());
@@ -279,6 +348,7 @@ export class AMVRun {
 function _runShow(name, input){
   const i = input || {};
   if (name === 'run_command') return { command: String(i.command || '').slice(0, 500), cwd: String(i.cwd || '').slice(0, 120) };
+  if (name === 'delegate') return { task: String(i.task || '').slice(0, 300), tools: Array.isArray(i.tools) ? i.tools.slice(0, 4).map(String) : [], rounds: +i.rounds || 5 };
   if (name === 'write_file') return { path: String(i.path || '').slice(0, 240), bytes: String(i.content || '').length };
   return { path: String(i.path || '').slice(0, 240) };
 }
@@ -338,7 +408,7 @@ async function runCreate(request, env){
   const r = await stub.fetch(new Request('https://run/init', { method: 'POST', body: JSON.stringify({ id, owner: user.email, prompt: prompt.slice(0, RUN_PROMPT_MAX), folder, check: _runCheck(b.check) || '', model: typeof b.model === 'string' ? b.model.slice(0, 60) : '' }) }));
   if (!r.ok) return json({ error: 'The run could not be started. Nothing ran.' }, 502);
   const list = JSON.parse(await env.AMV_KV.get('runs:' + user.email) || '[]');
-  await env.AMV_KV.put('runs:' + user.email, JSON.stringify([{ id, at: Date.now(), folder }].concat(list).slice(0, RUN_LIST_MAX)), { expirationTtl: 30 * 86400 });
+  await env.AMV_KV.put('runs:' + user.email, JSON.stringify([{ id, at: Date.now(), folder }].concat(list).slice(0, RUN_LIST_MAX)), { expirationTtl: (RUN_KEEP_DAYS + 2) * 86400 });
   audit(env, 'run_started', { by: user.email, run: id, folder });
   return json({ ok: true, id, folder });
 }

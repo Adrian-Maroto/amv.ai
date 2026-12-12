@@ -53,13 +53,15 @@ class Storage {
   async get(k) { return this.m.has(k) ? structuredClone(this.m.get(k)) : undefined; }
   async put(k, v) { if (typeof k === 'object') { for (const [a, b] of Object.entries(k)) this.m.set(a, structuredClone(b)); } else this.m.set(k, structuredClone(v)); }
   async delete(k) { return this.m.delete(k); }
-  async list({ prefix = '', start = '', limit = Infinity } = {}) { const out = new Map(); for (const k of [...this.m.keys()].sort()) { if (!k.startsWith(prefix) || k < start) continue; if (out.size >= limit) break; out.set(k, structuredClone(this.m.get(k))); } return out; }
+  async list({ prefix = '', start = '', limit = Infinity, reverse = false } = {}) { const keys = [...this.m.keys()].sort(); if (reverse) keys.reverse(); const out = new Map(); for (const k of keys) { if (!k.startsWith(prefix) || k < start) continue; if (out.size >= limit) break; out.set(k, structuredClone(this.m.get(k))); } return out; }
   async setAlarm(t) { this.alarm = t; }
   async deleteAlarm() { this.alarm = null; }
   async deleteAll() { this.m.clear(); }
 }
 const runs = new Map();
 const RUNS = { idFromName: (n) => n, get: (id) => { if (!runs.has(id)) { const st = new Storage(); runs.set(id, { st, obj: new W.AMVRun({ storage: st, waitUntil() {} }, env) }); } const r = runs.get(id); return { fetch: (req) => r.obj.fetch(req) }; } };
+/* Every run with an alarm due, in the order they were made, until none is. */
+const driveAll = async (max = 80) => { for (let n = 0; n < max; n++) { const due = [...runs.values()].filter(r => r.st.alarm != null && r.st.alarm < Date.now() + 3600000); if (!due.length) return; for (const r of due) { r.st.alarm = null; await r.obj.alarm(); } } };
 const drive = async (id, max = 20) => { const r = runs.get(id); for (let i = 0; i < max && r.st.alarm != null; i++) { r.st.alarm = null; await r.obj.alarm(); } };
 
 /* The model provider: a script of rounds, every request recorded. */
@@ -223,6 +225,62 @@ section('The person\'s check is run by AMV before and after, and the verdict is 
 {
   const bad = await j(await call('/v1/runs', { prompt: 'x', folder: 'chk3', check: 'npm test\nrm -rf /' }, me));
   ok(bad.status === 400 && bad.d.code === 'bad_check', 'a check of more than one line is refused before anything runs', bad);
+}
+
+section('A part handed to a helper: its own folder, only the tools named, a budget, and its report comes back');
+{
+  script = [
+    { content: [{ type: 'tool_use', id: 'd1', name: 'delegate', input: { task: 'Write notes.txt saying hi', folder: 'docs', tools: ['write_file'], rounds: 3 } }], stop: 'tool_use' },
+    { content: [{ type: 'tool_use', id: 'c1', name: 'write_file', input: { path: 'notes.txt', content: 'hi' } }], stop: 'tool_use' },
+    { content: [{ type: 'text', text: 'Wrote notes.txt.' }], stop: 'end_turn' },
+    { content: [{ type: 'text', text: 'The helper wrote the notes.' }], stop: 'end_turn' },
+  ];
+  modelCalls = [];
+  const r = await j(await call('/v1/runs', { prompt: 'Make the docs', folder: 'del' }, me));
+  await driveAll();
+  const names = modelCalls.map(c => (c.tools || []).map(t => t.name).sort().join(','));
+  ok(names[0].includes('delegate') && names[1] === 'write_file' && names[2] === 'write_file', 'the run is offered delegate; its helper only the one tool it was given, and no delegate', names);
+  const box = (await machines.values().next().value).box;
+  ok(existsSync(join(box, 'del/docs/notes.txt')) && readFileSync(join(box, 'del/docs/notes.txt'), 'utf8') === 'hi', 'the helper worked in its sub-folder, for real', box);
+  const e = await events(r.d.id);
+  const dg = e.d.events.find(x => x.type === 'delegate'), back = e.d.events.find(x => x.type === 'result' && x.name === 'delegate');
+  ok(dg && dg.folder === 'del/docs' && dg.rounds === 3 && JSON.stringify(dg.tools) === '["write_file"]' && /^run_[a-f0-9]{24}$/.test(dg.child), 'the hand-off is a step of its own: folder, tools, budget, and the helper run', dg);
+  ok(back && back.ok && /ended done/.test(back.text) && /Wrote notes\.txt\./.test(back.text) && JSON.stringify(modelCalls[3].messages).includes('Wrote notes.txt.'), 'the helper’s report comes back as the step’s result, and the run reads it', back);
+  ok(e.d.status === 'done', 'and the run then finishes', e.d.status);
+  const ce = await events(dg.child);
+  ok(ce.status === 200 && ce.d.events.some(x => x.type === 'tool' && x.name === 'write_file'), 'the helper is the same person’s run: its steps can be read too', ce.status);
+  ok((await events(dg.child, 0, other)).status === 404, 'and nobody else’s');
+  ok(JSON.parse(m.get('runs:me-run@example.com')).some(x => x.id === dg.child), 'it is on the list erasure walks');
+}
+{
+  script = [{ content: [{ type: 'tool_use', id: 'd2', name: 'delegate', input: { task: 'x', folder: '../../etc', tools: ['read_file'] } }], stop: 'tool_use' }, { content: [{ type: 'text', text: 'ok' }], stop: 'end_turn' }];
+  const r = await j(await call('/v1/runs', { prompt: 'x', folder: 'del2' }, me));
+  await driveAll();
+  const res = (await events(r.d.id)).d.events.find(x => x.type === 'result' && x.name === 'delegate');
+  ok(res && !res.ok && /outside the project/.test(res.text), 'a helper cannot be sent outside the project', res);
+}
+{
+  script = [{ content: [{ type: 'tool_use', id: 'd3', name: 'delegate', input: { task: 'loop', tools: ['list_dir'], rounds: 2 } }], stop: 'tool_use' }];
+  const r = await j(await call('/v1/runs', { prompt: 'x', folder: 'del3' }, me));
+  const parent = runs.get(r.d.id); parent.st.alarm = null; await parent.obj.alarm();
+  const child = (await events(r.d.id)).d.events.find(x => x.type === 'delegate').child;
+  const st = await j(await call('/v1/runs/stop', { id: r.d.id }, me));
+  ok(st.status === 200 && (await runs.get(child).st.get('stop')) === true, 'Stop on the run reaches its helper too', st.d);
+  script = []; await driveAll();
+  ok((await events(r.d.id)).d.status === 'stopped', 'and the run ends stopped');
+}
+
+section('A run deletes itself 30 days after it ends');
+{
+  script = [{ content: [{ type: 'text', text: 'ok' }], stop: 'end_turn' }];
+  const r = await j(await call('/v1/runs', { prompt: 'short', folder: 'keep' }, me));
+  const run = runs.get(r.d.id);
+  for (let k = 0; k < 10 && !(await run.st.get('run')).ended; k++) { run.st.alarm = null; await run.obj.alarm(); }
+  const due = run.st.alarm;
+  ok(due && due > Date.now() + 29 * 86400000 && due < Date.now() + 31 * 86400000, 'when it ends, it sets itself to be deleted in 30 days', due);
+  const rec = await run.st.get('run'); rec.ended = Date.now() - 31 * 86400000; await run.st.put('run', rec);
+  await run.obj.alarm();
+  ok(run.st.m.size === 0, 'and then everything it held is gone', run.st.m.size);
 }
 
 section('Deleting the account erases its runs');

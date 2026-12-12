@@ -61,6 +61,7 @@ section('The box is asked for, and says what it will do before anything starts')
   await page.waitForSelector('#run-prompt');
   const t = await page.evaluate(() => document.getElementById('brg-run-box').innerText);
   ok(/without asking/.test(t) && /cleared 5 minutes/.test(t) && /40 rounds/.test(t), 'it says it runs each step without asking, for how long, and that the workspace is cleared after', t);
+  ok(/deleted 30 days after it ends/.test(t), 'and how long the run itself is kept', t);
   ok(await page.evaluate(() => document.activeElement && document.activeElement.id === 'run-prompt'), 'and the cursor is in the box');
   if (SHOTS) for (const [n, theme, vw] of [['light', 'light', 1280], ['dark', 'dark', 1280], ['phone', 'dark', 390]]) {
     await page.setViewportSize({ width: vw, height: 900 });
@@ -195,6 +196,21 @@ section('A check: sent, its runs shown, and the verdict is the server\'s');
   ok(w.head === 'Finished. The check failed before and passes now. Test files changed too - read them before trusting this.' && w.bad, 'a "fixed" that came with edited tests says so, and is not shown as plainly fine', w);
   ok(/Test files changed during the run: tests\/app\.test\.js\. Read them to be sure no test was weakened\./.test(w.log), 'and names the files in the steps', w.log);
   await page.click('#run-new');
+}
+
+section('A part handed to a helper is shown as a step of its own');
+{
+  await page.fill('#run-prompt', 'Make the docs');
+  await page.evaluate(() => { window.__verdict = null; });
+  await setRun('running', [{ seq: 1, type: 'delegate', child: 'run_0123456789abcdef01234568', task: 'Write the docs <i>now</i>', tools: ['write_file'], rounds: 3, folder: 'site/docs' }]);
+  await page.click('#run-go');
+  await page.waitForFunction(() => /Handed to a helper/.test((document.getElementById('run-log') || {}).innerText || ''), null, { timeout: 6000 }).catch(() => {});
+  const s = await page.evaluate(() => ({ log: document.getElementById('run-log').innerText, i: document.querySelectorAll('#run-log i').length }));
+  ok(/Handed to a helper: Write the docs <i>now<\/i>/.test(s.log) && /In site\/docs · write_file · up to 3 rounds/.test(s.log) && s.i === 0, 'the task, its folder, its tools and its budget - as text', s);
+  await page.evaluate(() => { window.__events = null; window.__answers['/v1/runs/stop'] = { status: 200, body: { ok: true, status: 'stopping' } }; });
+  await page.click('#run-stop').catch(() => {});
+  await page.evaluate(() => { localStorage.removeItem('amv-run'); });
+  await page.evaluate(() => window._amvRunsOpen(document.getElementById('brg-run-box'), null));
 }
 
 section('A run the server no longer has is said as that');

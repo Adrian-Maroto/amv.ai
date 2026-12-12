@@ -57,11 +57,12 @@
     lc.htmlFor = 'run-check';
     const ckn = el('p', 'brg-p run-hint', T('A command that passes when the work is right. AMV runs it before and after, and tells you what changed.'));
         const note = el('p', 'brg-p', T('It keeps going after you close this tab, for up to 40 rounds, and runs each step without asking. The workspace is cleared 5 minutes after its last use - send the result to GitHub or download it.'));
-    const acts = el('div', 'brg-acts');
+    const keep = el('p', 'brg-p run-hint', T('A run and its steps are deleted 30 days after it ends.'));
+        const acts = el('div', 'brg-acts');
     const go = el('button', 'btn bp', T('Start the run')); go.type = 'submit'; go.id = 'run-go';
     const no = el('button', 'btn bs', T('Cancel')); no.type = 'button';
     acts.append(go, no);
-    f.append(lp, ta, lf, fo, lc, ck, ckn, note, acts);
+    f.append(lp, ta, lf, fo, lc, ck, ckn, note, keep, acts);
     box.append(f);
     no.addEventListener('click', () => { box.hidden = true; box.replaceChildren(); });
     f.addEventListener('submit', async (e) => {
@@ -131,6 +132,9 @@
       li.classList.add(ev.ok ? 'run-ok' : 'run-bad');
       li.append(el('code', 'run-cmd', (ev.phase === 'after' ? T('Check after:') : T('Check before:')) + ' ' + String(ev.command || '')));
       li.append(el('pre', 'run-out', ev.exit === null ? T('The check could not be run.') : String(ev.text || '').slice(0, 2000)));
+        } else if(ev.type === 'delegate'){
+      li.append(el('p', 'run-text run-note', T('Handed to a helper:') + ' ' + String(ev.task || '')));
+      li.append(el('code', 'run-cmd', T('In {0}').replace('{0}', String(ev.folder || '')) + ' · ' + (Array.isArray(ev.tools) ? ev.tools.map(String).join(', ') : '') + ' · ' + T('up to {0} rounds').replace('{0}', String(+ev.rounds || 0))));
         } else if(ev.type === 'tests'){
       li.classList.add('run-bad');
       const files = (Array.isArray(ev.files) ? ev.files : []).slice(0, 6).map(String).join(', ');

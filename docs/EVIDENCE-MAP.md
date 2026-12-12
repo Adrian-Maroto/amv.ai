@@ -2,7 +2,7 @@
 
 Each requirement from the research library's feature backlog (`08_implementation_master_plan/feature_backlog.csv`), with where AMV stands. **Verified** means a suite in this repository whose stated purpose covers the acceptance criterion passes in `npm run check` (first pass, Dec 12: matched by each suite's own description; reading every Verified row assertion by assertion against the acceptance text is the next pass, and a row that does not hold moves to Partial); **Partial** says what is missing; **Absent** is not built; **Blocked** needs the owner. Suites are linked by name under `tests/`. Reviewed Dec 12 2026 against the code, not inferred from the research.
 
-Totals: Verified 73, Partial 35, Absent 14, Blocked 3.
+Totals: Verified 74, Partial 35, Absent 13, Blocked 3.
 
 ## Core
 
@@ -23,7 +23,7 @@ Totals: Verified 73, Partial 35, Absent 14, Blocked 3.
 | F013 | P1 | Project instructions | **Verified** | `worker/an-instruction-you-can-actually-follow` | Project instructions labelled as a third party when installed; policy not overridden. |
 | F014 | P1 | Memory controls | **Verified** | `e2e/each-memory-says-where-it-came-from`, `e2e/a-forgotten-memory-stays-forgotten`, `e2e/memory-off-learns-nothing` | Dec 12: each memory records how it came in (added by you, asked for in a chat, learned from a chat, saved by an approved action). The Memory tab shows that with the chat's title and links back to the chat while it exists. Memories saved before this have only their date. Project memories do not show it yet. |
 | F015 | P1 | Multi-provider adapters | **Partial** | `worker/partner-engines-are-sold-as-amv`, `worker/auto-routing` | Several engines behind one proxy; no per-provider contract test suite. |
-| F016 | P1 | Task delegation | **Absent** | - | No subtask delegation with narrowed permissions and a budget. |
+| F016 | P1 | Task delegation | **Verified** | `worker/a-run-keeps-going-without-the-tab`, `e2e/a-job-handed-to-the-cloud-is-followed-and-stopped` | Dec 12: a cloud run can hand one part to a helper run confined to a sub-folder, the tools named and a budget of at most 15 rounds. The helper cannot delegate, and at most 5 helpers are allowed per run. The helper's report comes back as the step's result. Stop reaches the helper, and helpers are erased with the account. |
 | F017 | P1 | Worker recovery | **Verified** | `worker/a-run-keeps-going-without-the-tab`, `worker/a-dead-letter-is-kept-until-its-outcome-is-stored`, `worker/a-webhook-is-acknowledged-when-the-work-is-durable` | Dec 12: a cloud run whose last attempt died mid-step starts again from its stored state, and the step that was in flight is reported as interrupted, not run twice. |
 | F018 | P1 | Skills | **Partial** | `worker/a-plugin-is-read-for-what-it-would-make-amv-do` | Plugins carry skills; versioned approved skill loading per task not measured. |
 | F019 | P1 | Hooks | **Absent** | - | No policy hooks a model cannot bypass. |
