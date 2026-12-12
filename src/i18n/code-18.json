@@ -25838,5 +25838,24 @@
   "it": "Occupati di questi commenti, cambiando solo la parte su cui si trova ciascuno:",
   "ko": "이 댓글들을 반영하되, 각 댓글이 달린 부분만 바꿔 주세요:",
   "ta": "இந்தக் கருத்துகளைக் கவனி, ஒவ்வொன்றும் உள்ள பகுதியை மட்டும் மாற்று:"
+ },
+ "Some file ranges its report cites are not in the files:": {
+  "es": "Algunos rangos de archivos que cita su informe no están en los archivos:",
+  "zh": "其报告引用的部分文件范围在文件中不存在：",
+  "hi": "इसकी रिपोर्ट में बताई गई कुछ फ़ाइल रेंज फ़ाइलों में नहीं हैं:",
+  "ar": "بعض نطاقات الملفات التي يستشهد بها تقريره غير موجودة في الملفات:",
+  "pt": "Alguns intervalos de arquivo citados no relatório não estão nos arquivos:",
+  "fr": "Certaines plages de fichiers citées dans son rapport ne sont pas dans les fichiers :",
+  "de": "Einige Dateibereiche, die sein Bericht nennt, gibt es in den Dateien nicht:",
+  "ja": "レポートが引用したファイル範囲の一部がファイル内に存在しません：",
+  "ru": "Некоторых диапазонов файлов, на которые ссылается отчёт, в файлах нет:",
+  "id": "Beberapa rentang file yang dikutip laporannya tidak ada di file:",
+  "bn": "এর রিপোর্টে উল্লেখ করা কিছু ফাইল-পরিসর ফাইলে নেই:",
+  "ur": "اس کی رپورٹ میں بتائی گئی کچھ فائل رینجز فائلوں میں موجود نہیں:",
+  "tr": "Raporunun gösterdiği bazı dosya aralıkları dosyalarda yok:",
+  "vi": "Một số khoảng tệp mà báo cáo trích dẫn không có trong tệp:",
+  "it": "Alcuni intervalli di file citati nel rapporto non sono nei file:",
+  "ko": "보고서가 인용한 일부 파일 범위가 파일에 없습니다:",
+  "ta": "அதன் அறிக்கை குறிப்பிடும் சில கோப்பு வரம்புகள் கோப்புகளில் இல்லை:"
  }
 }

@@ -8522,9 +8522,44 @@ export class AMVRun {
       return out;
     } catch (e) { return null; }
   }
-    async _finish(lead){
+    /* THE RANGES A REPORT CITES, LOOKED UP (Dec 12, research F045). Every
+     file:line or file:start-end in the run's final words is read from the
+     workspace; a range that is not there is named, so an invented citation
+     shows instead of reading like evidence. */
+  async _cites(run){
+    const last = [...(await this.st.list({ prefix: 'e:', reverse: true, limit: 60 })).values()].find(e => e.type === 'text');
+    const text = last ? String(last.text || '') : '';
+    const seen = new Map();
+    for (const m of text.matchAll(/(?:^|[\s(`'"\[])((?:[\w.-]+\/)*[\w.-]+\.[A-Za-z0-9]{1,8}):(\d{1,6})(?:[-–](\d{1,6}))?\b/g)) {
+      const key = m[1] + ':' + m[2] + (m[3] ? '-' + m[3] : '');
+      if (!seen.has(key) && seen.size < 20) seen.set(key, { path: m[1], a: +m[2], b: +(m[3] || m[2]) });
+    }
+    if (!seen.size) return null;
+    const env = this.env, bad = [];
+    let stub = null;
+    for (const [key, c] of seen) {
+      const path = _runPath(run.folder, c.path);
+      let ok = false;
+      if (path && c.a >= 1 && c.b >= c.a) {
+        try {
+          if (!stub) stub = await _computerStub(env, run.owner);
+          const r = await _computerCall(env, stub, '/amv-bridge/read', { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ path }) });
+          const d = await r.json().catch(() => ({}));
+          if (r.ok) { const n = String(d.content || '').split('\n').length; ok = c.b <= n; }
+        } catch (e) { ok = false; }
+      }
+      if (!ok) bad.push(key);
+    }
+    const res = { total: seen.size, bad };
+    await this._mut(x => { x.cites = res; });
+    await this._ev({ type: 'cites', total: res.total, bad: bad.slice(0, 10) });
+    return res;
+  }
+  async _finish(lead){
+    const c = await this._cites(await this.st.get('run'));
+    const cs = !c ? '' : (c.bad.length ? 'Of ' + c.total + ' file ranges its report cites, ' + c.bad.length + ' ' + (c.bad.length === 1 ? 'is' : 'are') + ' not in the files: ' + c.bad.slice(0, 5).join(', ') + '.' : 'All ' + c.total + ' file ranges its report cites are in the files.');
     const run = await this.st.get('run');
-    if (!run.check || (await this.st.get('stop'))) return this._end('done', lead || 'Done.');
+    if (!run.check || (await this.st.get('stop'))) return this._end('done', (lead || 'Done.') + (cs ? ' ' + cs : ''));
     const after = await this._check('after'), before = run.before || { exit: null };
     const verdict = before.exit === null || after.exit === null ? 'unchecked'
       : before.exit !== 0 && after.exit === 0 ? 'fixed' : before.exit === 0 && after.exit === 0 ? 'passing'
@@ -8544,7 +8579,7 @@ export class AMVRun {
     const said = { fixed: 'The check failed before and passes now.', passing: 'The check passed before and still passes.',
       broke: 'The check passed before and fails now.', failing: 'The check still fails.', unchecked: 'The check could not be run, so this is not confirmed.' }[verdict];
     await this._mut(r => { r.testsUnseen = unseen; });
-    return this._end('done', (lead ? lead + ' ' : 'Done. ') + said + (touched.length ? ' ' + 'Test files changed too - read them before trusting this.' : unseen ? ' ' + 'AMV could not tell whether test files changed.' : ''));
+    return this._end('done', (lead ? lead + ' ' : 'Done. ') + said + (cs ? ' ' + cs : '') + (touched.length ? ' ' + 'Test files changed too - read them before trusting this.' : unseen ? ' ' + 'AMV could not tell whether test files changed.' : ''));
   }
   async fetch(request){
     const u = new URL(request.url), p = u.pathname;
@@ -8564,7 +8599,7 @@ export class AMVRun {
     if (p === '/events') {
       const after = Math.max(0, Math.floor(+u.searchParams.get('after') || 0));
       const list = await this.st.list({ prefix: 'e:', start: 'e:' + _runPad(after + 1), limit: 200 });
-      return json({ ok: true, status: run.status, seq: run.seq, verdict: run.verdict || null, testsChanged: run.testsChanged || [], testsUnseen: !!run.testsUnseen, usage: _runUsage(run), events: [...list.values()] });
+      return json({ ok: true, status: run.status, seq: run.seq, verdict: run.verdict || null, testsChanged: run.testsChanged || [], testsUnseen: !!run.testsUnseen, cites: run.cites || null, usage: _runUsage(run), events: [...list.values()] });
     }
     /* Account erasure: everything this run holds - the prompt, every message
        and step - goes, and no alarm is left to wake it. */

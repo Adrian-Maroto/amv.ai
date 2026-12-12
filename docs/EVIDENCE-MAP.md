@@ -2,7 +2,7 @@
 
 Each requirement from the research library's feature backlog (`08_implementation_master_plan/feature_backlog.csv`), with where AMV stands. **Verified** means a suite in this repository whose stated purpose covers the acceptance criterion passes in `npm run check` (first pass, Dec 12: matched by each suite's own description; reading every Verified row assertion by assertion against the acceptance text is the next pass, and a row that does not hold moves to Partial); **Partial** says what is missing; **Absent** is not built; **Blocked** needs the owner. Suites are linked by name under `tests/`. Reviewed Dec 12 2026 against the code, not inferred from the research.
 
-Totals: Verified 82, Partial 29, Absent 11, Blocked 3.
+Totals: Verified 82, Partial 30, Absent 10, Blocked 3.
 
 ## Core
 
@@ -57,7 +57,7 @@ Totals: Verified 82, Partial 29, Absent 11, Blocked 3.
 | F042 | P1 | Browser testing | **Verified** | `e2e/a-designs-buttons-and-links-are-pressed-to-check-them`, `e2e/a-design-is-checked-for-accessibility`, `e2e/a-design-is-measured-at-phone-and-desktop-width`, `worker/you-can-take-over-amvs-browser` | Dec 12: every design version gets a report from real browser runs in sandboxed frames: fit at 375 and 1440, every button and link pressed, accessibility, and every script error from loading and pressing, named. AMV's browser still runs flows on real sites separately. |
 | F043 | P1 | Runtime profiles | **Partial** | - | JavaScript and Python run in the sandbox; other languages only through the bridge, untested per language. |
 | F044 | P1 | CLI automation | **Verified** | `worker/amv-from-a-terminal` | - |
-| F045 | P1 | Repository audit | **Absent** | - | No repository audit with evidence ranges. |
+| F045 | P1 | Repository audit | **Partial** | `worker/a-run-keeps-going-without-the-tab`, `e2e/a-job-handed-to-the-cloud-is-followed-and-stopped` | Dec 12: a cloud run can audit a repository, and every file:line or file:start-end its final report cites is looked up in the workspace. Ranges that are not there are named and the result is marked. Whether the cited lines actually show what is claimed is not checked. |
 | F046 | P1 | Search docs | **Partial** | `worker/websearch-metering`, `worker/handed-over-sources-travel-with-the-claim` | Web results carry sources; untrusted-content boundary not measured for docs search. |
 | F047 | P2 | IDE integration | **Verified** | `worker/vs-code-asks-before-it-changes-anything`, `e2e/the-vs-code-extension-downloads-ready-to-install` | - |
 | F048 | P2 | Local companion | **Verified** | `worker/the-bridge-only-reaches-one-folder`, `worker/the-fence-an-attacker-cannot-close` | The bridge is a script, not a signed client. |

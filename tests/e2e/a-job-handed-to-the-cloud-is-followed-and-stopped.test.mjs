@@ -30,7 +30,7 @@ const serve = (answers) => page.evaluate((answers) => {
     let a = window.__answers[path] || { status: 404, body: { error: 'not_found' } };
     if (path === '/v1/runs/events' && window.__events) {
       const after = +(body && body.after) || 0;
-      a = { status: 200, body: { ok: true, status: window.__status, usage: window.__usage || null, events: window.__events.filter(e => e.seq > after) } };
+      a = { status: 200, body: { ok: true, status: window.__status, usage: window.__usage || null, cites: window.__cites || null, events: window.__events.filter(e => e.seq > after) } };
     }
     return { ok: a.status >= 200 && a.status < 300, status: a.status, json: async () => a.body };
   };
@@ -220,6 +220,17 @@ section('A part handed to a helper is shown as a step of its own');
   await page.click('#run-stop').catch(() => {});
   await page.evaluate(() => { localStorage.removeItem('amv-run'); });
   await page.evaluate(() => window._amvRunsOpen(document.getElementById('brg-run-box'), null));
+}
+
+section('A report that cites ranges not in the files is marked');
+{
+  await page.evaluate((id) => { window.__answers['/v1/runs/events'] = undefined; delete window.__answers['/v1/runs/events']; window.__events = [{ seq: 1, type: 'status', status: 'done', text: 'Done.' }]; window.__status = 'done'; window.__cites = { total: 3, bad: ['src/x.js:40-48'] }; localStorage.setItem('amv-run', JSON.stringify({ id, folder: 'site' })); window._amvRunsOpen(document.getElementById('brg-run-box'), null); }, ID);
+  await page.waitForFunction(() => /cites/.test((document.getElementById('run-status') || {}).textContent || ''), null, { timeout: 6000 }).catch(() => {});
+  const h = await page.evaluate(() => ({ t: document.getElementById('run-status').textContent, bad: document.getElementById('run-status').classList.contains('run-st-bad') }));
+  /* (An earlier section's stand-in still reports edited tests, so only the
+     sentence about citations is read here.) */
+  ok(/^Finished\. .*Some file ranges its report cites are not in the files: src\/x\.js:40-48\.$/.test(h.t) && h.bad, 'named, and the line is marked', h);
+  await page.evaluate(() => { window.__cites = null; });
 }
 
 section('A run the server no longer has is said as that');

@@ -181,8 +181,10 @@
       if(me.cost) me.cost.textContent = (+u.in || +u.out) ? T('Used about ${0} of engine time ({1} tokens in, {2} out).').replace('{0}', (+u.usd || 0).toFixed(4)).replace('{1}', (+u.in || 0).toLocaleString()).replace('{2}', (+u.out || 0).toLocaleString()) : '';
       const edited = Array.isArray(res.d.testsChanged) && res.d.testsChanged.length > 0;
       me.head.textContent = statusLine(me.status) + (res.d.verdict && VERDICT[res.d.verdict] ? ' ' + T(VERDICT[res.d.verdict]) : '')
-        + (edited ? ' ' + T('Test files changed too - read them before trusting this.') : res.d.testsUnseen ? ' ' + T('AMV could not tell whether test files changed.') : '');
-      me.head.classList.toggle('run-st-bad', edited || res.d.verdict === 'broke' || res.d.verdict === 'failing' || res.d.verdict === 'unchecked');
+        + (edited ? ' ' + T('Test files changed too - read them before trusting this.') : res.d.testsUnseen ? ' ' + T('AMV could not tell whether test files changed.') : '')
+        + (res.d.cites && res.d.cites.bad && res.d.cites.bad.length ? ' ' + T('Some file ranges its report cites are not in the files:') + ' ' + res.d.cites.bad.slice(0, 3).map(String).join(', ') + '.' : '');
+      const badCites = !!(res.d.cites && res.d.cites.bad && res.d.cites.bad.length);
+      me.head.classList.toggle('run-st-bad', badCites || edited || res.d.verdict === 'broke' || res.d.verdict === 'failing' || res.d.verdict === 'unchecked');
       const live = !!LIVE[me.status];
       show(me.stop, live); me.stop.disabled = me.status === 'stopping';
       show(me.clear, !live);

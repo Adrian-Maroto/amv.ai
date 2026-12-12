@@ -323,6 +323,27 @@ section('Commands the person or their team said never to run are refused in the 
   ok(res && !res.ok && /could not read the team’s rules/.test(res.text) && execCalls === 0, 'unreadable rules are not "no rules": nothing ran, and it says why', { res, exec: execCalls });
 }
 
+section('The file ranges a report cites are looked up');
+{
+  script = [
+    { content: [{ type: 'tool_use', id: 'r1', name: 'write_file', input: { path: 'src/app.js', content: 'a\nb\nc\nd\ne\n' } }], stop: 'tool_use' },
+    { content: [{ type: 'text', text: 'Found it: the bug is at src/app.js:2-4, and see also src/app.js:5. The config is in config/db.yml:12 and the helper in (src/util.js:3).' }], stop: 'end_turn' },
+  ];
+  const r = await j(await call('/v1/runs', { prompt: 'audit', folder: 'aud' }, me));
+  await drive(r.d.id);
+  const e = await events(r.d.id), last = e.d.events[e.d.events.length - 1];
+  ok(e.d.cites && e.d.cites.total === 4 && JSON.stringify(e.d.cites.bad) === '["config/db.yml:12","src/util.js:3"]', 'the ranges that exist pass; the made-up file and the missing one are named', e.d.cites);
+  ok(/^Done\. Of 4 file ranges its report cites, 2 are not in the files: config\/db\.yml:12, src\/util\.js:3\.$/.test(last.text), 'and the run’s last word says so', last.text);
+}
+{
+  script = [{ content: [{ type: 'tool_use', id: 'r2', name: 'write_file', input: { path: 'x.txt', content: '1\n2\n3' } }], stop: 'tool_use' },
+            { content: [{ type: 'text', text: 'See x.txt:1-3 only. Line x.txt:4 does not exist.' }], stop: 'end_turn' }];
+  const r = await j(await call('/v1/runs', { prompt: 'x', folder: 'aud2' }, me));
+  await drive(r.d.id);
+  const e = await events(r.d.id);
+  ok(JSON.stringify(e.d.cites.bad) === '["x.txt:4"]', 'a range past the end of a real file is not in it', e.d.cites);
+}
+
 section('A run deletes itself 30 days after it ends');
 {
   script = [{ content: [{ type: 'text', text: 'ok' }], stop: 'end_turn' }];
