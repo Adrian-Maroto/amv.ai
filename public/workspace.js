@@ -413,6 +413,7 @@
   IC.download = [['path', { d: 'M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4' }], ['polyline', { points: '7 10 12 15 17 10' }], ['line', { x1: 12, y1: 15, x2: 12, y2: 3 }]];
   IC.github = [['path', { d: 'M9 19c-4.3 1.4-4.3-2.5-6-3m12 5v-3.5c0-1 .1-1.4-.5-2 2.8-.3 5.5-1.4 5.5-6a4.6 4.6 0 0 0-1.3-3.2 4.2 4.2 0 0 0-.1-3.2s-1.1-.3-3.5 1.3a12 12 0 0 0-6.2 0C6.5 2.8 5.4 3.1 5.4 3.1a4.2 4.2 0 0 0-.1 3.2A4.6 4.6 0 0 0 4 9.5c0 4.6 2.7 5.7 5.5 6-.6.6-.6 1.2-.5 2V21' }]];
   IC.send = [['path', { d: 'M12 19V5M5 12l7-7 7 7' }]];
+  IC.edit = [['path', { d: 'M12 20h9' }], ['path', { d: 'M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z' }]];
   IC.aim = [['circle', { cx: 12, cy: 12, r: 8 }], ['circle', { cx: 12, cy: 12, r: 2 }], ['path', { d: 'M12 2v3M12 19v3M2 12h3M19 12h3' }]];
   const nameFor = (a) => ((a && a.name) || 'design').replace(/[^a-z0-9]+/gi, '-').toLowerCase().replace(/^-|-$/g, '') || 'design';
   let stTx = { open: true };
@@ -521,11 +522,46 @@
         ta.value = aimText(stTx.target) + ta.value.trim();
         stTx.target = null; drawChip();
       }, true);
-      row.append(plus, aim); if (model) row.append(model); row.append(go);
+      /* Edit text in the design itself (Dec 11). */
+      const ed = el('button', 'dvi-plus st-aim st-edit'); ed.type = 'button'; ed.id = 'st-edit';
+      ed.setAttribute('aria-label', tr('Edit text in the design')); ed.title = tr('Edit text in the design'); ed.setAttribute('aria-pressed', 'false');
+      ed.appendChild(svg(IC.edit, 16));
+      ed.addEventListener('click', () => {
+        const on = ed.getAttribute('aria-pressed') !== 'true';
+        ed.setAttribute('aria-pressed', String(on));
+        if (on) { aim.setAttribute('aria-pressed', 'false'); postFrame({ __amv: 'pick', on: false }); if (!stTx.open) { const pv = document.querySelector('.st-seg [data-tx="preview"]'); if (pv) pv.click(); } toast(tr('Click any text in the design to change it. Enter keeps it, Escape puts it back.'), 'info', 4500); }
+        postFrame({ __amv: 'edit', on });
+      });
+      aim.addEventListener('click', () => { if (aim.getAttribute('aria-pressed') === 'true' && ed.getAttribute('aria-pressed') === 'true') { ed.setAttribute('aria-pressed', 'false'); postFrame({ __amv: 'edit', on: false }); } });
+      row.append(plus, aim, ed); if (model) row.append(model); row.append(go);
       wrap.appendChild(row);
     }
     drawChip();
   };
+  const postFrame = (m) => { const f = document.getElementById('studio-frame'); try { if (f && f.contentWindow) f.contentWindow.postMessage(m, '*'); } catch (e) {} };
+  /* An edit made in the preview, written into the design's own HTML: the
+     element is found by its path from the body and changed only when it still
+     holds exactly the text the edit started from and nothing else. The parse
+     is inert (DOMParser runs no script). Kept as a new version. */
+  function applyEdit(d){
+    const a = typeof _studioActive === 'function' ? _studioActive() : null; if (!a || !a.html) return;
+    const str = (v, n) => String(v == null ? '' : v).slice(0, n);
+    const path = str(d.path, 600), before = str(d.before, 2000), after = str(d.after, 2000);
+    if (!/^[a-z0-9]+:nth-of-type\(\d+\)( > [a-z0-9]+:nth-of-type\(\d+\))*$/.test(path)) return;
+    let doc; try { doc = new DOMParser().parseFromString(a.html, 'text/html'); } catch (e) { return; }
+    let node = null; try { node = doc.body.querySelector(':scope > ' + path); } catch (e) {}
+    if (!node || node.children.length || node.textContent !== before) {
+      toast(tr('That text is drawn by the design\u2019s own script, so it cannot be changed here. Ask AMV to change it instead.'), 'info', 6000);
+      if (_studioIsShown(a)) _studioRenderPreview(a.html);
+      return;
+    }
+    node.textContent = after;
+    const dt = /^\s*<!doctype[^>]*>/i.exec(a.html);
+    const html = (dt ? dt[0] + '\n' : '') + doc.documentElement.outerHTML;
+    _studioSetHTML(html, fill('Edited the text \u201c{0}\u201d', after.replace(/\s+/g, ' ').trim().slice(0, 60)), a);
+    if (_studioIsShown(a)) _studioRenderPreview(html);
+    _studioRenderArtifacts();
+  }
   const KIND_OF = { h1: 'heading', h2: 'heading', h3: 'heading', h4: 'heading', h5: 'heading', h6: 'heading', p: 'paragraph', a: 'link', button: 'button', img: 'image', svg: 'image', li: 'list item', ul: 'list', ol: 'list', nav: 'menu', header: 'header', footer: 'footer', form: 'form', input: 'field', table: 'table' };
   const aimLabel = (t) => { const kind = tr(KIND_OF[t.tag] || 'section'); return t.text ? fill('the {0}', kind) + ' \u201c' + t.text + '\u201d' : fill('the {0}', kind) + ' (' + t.path + ')'; };
   const aimText = (t) => fill('On {0}: ', aimLabel(t));
@@ -546,6 +582,8 @@
     /* Escape stops pointing from AMV's side too: focus is usually still on
        the Point button, not in the design. */
     document.addEventListener('keydown', (e) => {
+      const ed = document.getElementById('st-edit');
+      if (e.key === 'Escape' && ed && ed.getAttribute('aria-pressed') === 'true') { e.preventDefault(); e.stopPropagation(); ed.setAttribute('aria-pressed', 'false'); postFrame({ __amv: 'edit', on: false }); return; }
       const aim = document.getElementById('st-aim');
       if (e.key !== 'Escape' || !aim || aim.getAttribute('aria-pressed') !== 'true') return;
       e.preventDefault(); e.stopPropagation();
@@ -554,7 +592,12 @@
     }, true);
     window.addEventListener('message', (e) => {
       const f = document.getElementById('studio-frame'), d = e && e.data;
-      if (!f || e.source !== f.contentWindow || !d || (d.__amv !== 'preview-pick' && d.__amv !== 'preview-pick-cancel')) return;
+      if (!f || e.source !== f.contentWindow || !d) return;
+      if (d.__amv === 'preview-page') { const ed = document.getElementById('st-edit'); if (ed && ed.getAttribute('aria-pressed') === 'true') postFrame({ __amv: 'edit', on: true }); return; }
+      if (d.__amv === 'preview-edit') { applyEdit(d); return; }
+      if (d.__amv === 'preview-edit-off') { const ed = document.getElementById('st-edit'); if (ed) ed.setAttribute('aria-pressed', 'false'); return; }
+      if (d.__amv === 'preview-edit-refused') { toast(tr('Only plain text can be changed here. For anything else, describe the change.'), 'info', 4500); return; }
+      if (d.__amv !== 'preview-pick' && d.__amv !== 'preview-pick-cancel') return;
       const aim = document.getElementById('st-aim'); if (aim) aim.setAttribute('aria-pressed', 'false');
       if (d.__amv === 'preview-pick-cancel') return;
       const str = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
