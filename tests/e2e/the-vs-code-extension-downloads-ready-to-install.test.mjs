@@ -35,7 +35,7 @@ section('The archive is a valid extension package');
 {
   const b64 = await page.evaluate(async () => {
     await _apiKeysLoad();
-    const blob = _zipStored(await _vsixFiles('https://amv-stub.workers.dev'));
+    const blob = await _zipStored(await _vsixFiles('https://amv-stub.workers.dev'));   // shared writer, fetched on first use (Dec 12)
     const bytes = new Uint8Array(await blob.arrayBuffer());
     let s = ''; for (const b of bytes) s += String.fromCharCode(b); return btoa(s);
   });

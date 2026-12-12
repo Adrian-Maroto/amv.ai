@@ -109,10 +109,17 @@ section('With two designs, Download offers this one or every one');
   ok(fit, 'with the picker in it, the header still holds everything on one line', fit);
   await page.click('#st-download');
   const items = await page.evaluate(() => [...document.querySelectorAll('.ws-menu .ctxi')].map(b => b.textContent));
-  ok(items.join('|') === 'This design|Every design (2 files)', 'a menu of the two', items);
-  const got = await page.evaluate(async () => { const out = []; const real = window.amvDownload; window.amvDownload = (n) => out.push(n);
-    [...document.querySelectorAll('.ws-menu .ctxi')][1].click(); window.amvDownload = real; return out; });
-  ok(got.join() === 'coffee-page.html,about-page.html', 'every design is its own file, named for it', got);
+  ok(items.join('|') === 'This design|Every design, as one .zip (2)', 'a menu of the two', items);
+  /* Since Dec 12 every design is one .zip (zip-export.js), each design its
+     own .html inside it, with a manifest - not a burst of downloads. */
+  const got = await page.evaluate(async () => { const out = []; const real = window.amvDownload; window.amvDownload = (n, b) => out.push({ n, b });
+    [...document.querySelectorAll('.ws-menu .ctxi')][1].click();
+    for (let i = 0; i < 60 && !out.length; i++) await new Promise(x => setTimeout(x, 100));
+    window.amvDownload = real;
+    if (!out.length) return { names: [] };
+    const txt = new TextDecoder('latin1').decode(new Uint8Array(await out[0].b.arrayBuffer()));
+    return { names: out.map(o => o.n), inside: ['amv-designs/coffee-page.html', 'amv-designs/about-page.html', 'amv-designs/amv-manifest.json'].map(n => txt.includes(n)), type: out[0].b.type }; });
+  ok(got.names.join() === 'amv-designs.zip' && got.type === 'application/zip' && got.inside.every(Boolean), 'one .zip, each design inside named for it, with a manifest', got);
 }
 
 section('The new-design box chooses the kind, or leaves it to the words');

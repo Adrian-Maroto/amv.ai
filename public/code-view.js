@@ -474,12 +474,17 @@ function _devDownloadProject(){
       amvDownload(name, f.content||'', 'text/plain');
       toast('Downloaded '+name,'success',2500); return;
     }
-    // Multiple files: build a single self-describing bundle with clear separators.
-    let bundle='/* AMV project export - '+paths.length+' files.\n';
-    bundle+='   Each file is delimited by a ==== FILE: path ==== header. */\n\n';
-    paths.forEach(p=>{ bundle+='/* ==== FILE: '+p+' ==== */\n'+(files[p].content||'')+'\n\n'; });
-    amvDownload('amv-project.txt', bundle, 'text/plain');
-    toast('Downloaded project ('+paths.length+' files)','success',3000);
+    /* Multiple files: a real .zip with a manifest, every path kept inside it,
+       and anything that looks like a key asked about first (zip-export.js). */
+    const name=(_DEV.name||(_DEV.gh&&_DEV.gh.repo&&_DEV.gh.repo.split('/')[1])||'amv-project');
+    _lazyLoad('zip-export.js',()=>typeof window._amvZipExport==='function').then(ok=>{
+      if(!ok){ toast(T('The download could not be prepared. Check your connection and try again.'),'error',5000); return; }
+      return window._amvZipExport({ name, kind:'project', files:paths.map(p=>({ path:p, text:files[p].content||'' })) }).then(r=>{
+        if(!r||!r.ok){ if(r&&r.reason==='cancelled') return; toast(T('The download could not be prepared. Check your connection and try again.'),'error',5000); return; }
+        toast(r.left.length ? T('Downloaded {0} - {1} files, with {2} left out.').replace('{0}',r.file).replace('{1}',r.files).replace('{2}',r.left.length)
+                            : T('Downloaded {0} - {1} files.').replace('{0}',r.file).replace('{1}',r.files),'success',4000);
+      });
+    });
   }catch(e){ toast('Couldn\u2019t download the project.','error',3000); }
 }
 

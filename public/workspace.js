@@ -462,7 +462,18 @@
       dl.setAttribute('aria-haspopup', 'menu');
       menu(dl, [
         { label: tr('This design'), go: one },
-        { label: fill('Every design ({0} files)', all.length), go: () => { const seen = {}; all.forEach(x => { let n = nameFor(x); n = seen[n] ? n + '-' + (++seen[n]) : (seen[n] = 1, n); _studioDownload({ name: n, html: x.html }); }); } },
+        /* One .zip, not a burst of downloads the browser may block: each
+           design as its own .html, a manifest, paths kept inside it, and any
+           key left in a design asked about first (zip-export.js). */
+        { label: fill('Every design, as one .zip ({0})', all.length), go: () => {
+          _lazyLoad('zip-export.js', () => typeof window._amvZipExport === 'function').then(ok => {
+            if (!ok) { toast(tr('The download could not be prepared. Check your connection and try again.'), 'error', 5000); return; }
+            return window._amvZipExport({ name: 'amv-designs', kind: 'designs', files: all.map(x => ({ path: String(nameFor(x)).replace(/\.html?$/i, '') + '.html', text: x.html })) }).then(r => {
+              if (!r || !r.ok) { if (r && r.reason !== 'cancelled') toast(tr('The download could not be prepared. Check your connection and try again.'), 'error', 5000); return; }
+              toast(r.left.length ? fill('Downloaded {0}', r.file) + ' - ' + fill('{0} left out', r.left.length) : fill('Downloaded {0}', r.file), 'success', 4000);
+            });
+          });
+        } },
       ]);
     });
     const gh = act('st-github', 'github', 'Push these designs to GitHub', () => {

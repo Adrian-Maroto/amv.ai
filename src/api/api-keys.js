@@ -260,34 +260,12 @@ function _apiDocsHTML(){
    file - VS Code checks them - so the address can be filled in without a
    build step on the server. */
 const VSIX_SRC = { pkg: 'amv-vscode.json', js: 'amv-vscode.js' };
-function _crc32(bytes){
-  let t = _crc32.t;
-  if(!t){ t = _crc32.t = new Uint32Array(256); for(let n = 0; n < 256; n++){ let c = n; for(let k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ (c >>> 1) : c >>> 1; t[n] = c >>> 0; } }
-  let c = 0xFFFFFFFF;
-  for(let i = 0; i < bytes.length; i++) c = t[(c ^ bytes[i]) & 0xFF] ^ (c >>> 8);
-  return (c ^ 0xFFFFFFFF) >>> 0;
-}
-function _zipStored(files){
-  const enc = new TextEncoder(), parts = [], central = [];
-  let off = 0;
-  for(const f of files){
-    const name = enc.encode(f.name), data = typeof f.data === 'string' ? enc.encode(f.data) : f.data, crc = _crc32(data);
-    const h = new DataView(new ArrayBuffer(30));
-    h.setUint32(0, 0x04034b50, true); h.setUint16(4, 20, true); h.setUint16(6, 0x0800, true); h.setUint16(8, 0, true);
-    h.setUint32(14, crc, true); h.setUint32(18, data.length, true); h.setUint32(22, data.length, true); h.setUint16(26, name.length, true);
-    parts.push(new Uint8Array(h.buffer), name, data);
-    const c = new DataView(new ArrayBuffer(46));
-    c.setUint32(0, 0x02014b50, true); c.setUint16(4, 20, true); c.setUint16(6, 20, true); c.setUint16(8, 0x0800, true);
-    c.setUint32(16, crc, true); c.setUint32(20, data.length, true); c.setUint32(24, data.length, true); c.setUint16(28, name.length, true);
-    c.setUint32(42, off, true);
-    central.push(new Uint8Array(c.buffer), name);
-    off += 30 + name.length + data.length;
-  }
-  const size = central.reduce((n, p) => n + p.length, 0);
-  const e = new DataView(new ArrayBuffer(22));
-  e.setUint32(0, 0x06054b50, true); e.setUint16(8, files.length, true); e.setUint16(10, files.length, true);
-  e.setUint32(12, size, true); e.setUint32(16, off, true);
-  return new Blob(parts.concat(central, [new Uint8Array(e.buffer)]), { type: 'application/zip' });
+/* The zip itself is zip-export.js's, shared with every download that is a
+   folder (Dec 12) - one writer, so a fix to it reaches all of them. */
+async function _zipStored(files){
+  const ok = await _lazyLoad('zip-export.js', () => typeof window._amvZipStored === 'function');
+  if(!ok) throw new Error('zip writer unavailable');
+  return window._amvZipStored(files);
 }
 async function _vsixFiles(base){
   const get = async (f) => { const r = await fetchDeadline(f, { cache: 'no-store' }, 15000); if(!r.ok) throw new Error('http_' + r.status); return await r.text(); };
@@ -321,7 +299,7 @@ async function _vsixDownload(){
     return false;
   }
   let blob;
-  try{ blob = _zipStored(await _vsixFiles(base)); }
+  try{ blob = await _zipStored(await _vsixFiles(base)); }
   catch(e){
     try{ toast(T('AMV could not fetch the VS Code extension from this deployment. Try again in a moment.'), 'error', 7000); }catch(x){}
     return false;
@@ -362,7 +340,7 @@ async function _chromeDownload(){
     return false;
   }
   let blob;
-  try{ blob = _zipStored(await _chromeFiles(origin)); }
+  try{ blob = await _zipStored(await _chromeFiles(origin)); }
   catch(e){
     try{ toast(T('AMV could not fetch the Chrome extension from this deployment. Try again in a moment.'), 'error', 7000); }catch(x){}
     return false;
