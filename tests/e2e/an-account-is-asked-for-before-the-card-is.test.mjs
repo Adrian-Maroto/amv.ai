@@ -115,6 +115,12 @@ section('Signed in, nothing changes');
     window.__went = [];
     window._payGo = (u) => { window.__went.push(String(u)); };
     AMV_API.stripeCheckout = async () => 'https://checkout.stripe.com/c/pay_test';
+    /* Since Dec 11 Continue to payment asks this route for the payment step
+       inside AMV; with no publishable key it answers with the hosted page. */
+    const realFetch = AMV_API._fetch;
+    AMV_API._fetch = async (path, init) => path === '/v1/stripe/checkout'
+      ? new Response(JSON.stringify({ url: 'https://checkout.stripe.com/c/pay_test', id: 'cs_t' }), { status: 200, headers: { 'Content-Type': 'application/json' } })
+      : realFetch.call(AMV_API, path, init);
     await _lazyLoad('settings-panes.js', () => typeof window._renderSetPaneInner === 'function'); openUpgrade('elite');
     await new Promise(r => setTimeout(r, 320));
     document.getElementById('upg-agree').click();

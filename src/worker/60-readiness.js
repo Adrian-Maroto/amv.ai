@@ -106,6 +106,9 @@ function _readinessReport(env, seen) {
     { id: 'payments', name: 'Payments', blocking: false, on: _has(env, 'STRIPE_SECRET_KEY'),
       turnsOn: 'Checkout, subscriptions and the billing portal. Nobody can pay you without it.',
       how: put('STRIPE_SECRET_KEY') },
+    { id: 'paymentsInPage', name: 'Payment step inside AMV', blocking: false, on: _has(env, 'STRIPE_PUBLISHABLE_KEY'),
+      turnsOn: 'Continue to payment shows Stripe’s secure checkout inside AMV’s own page - card details go into Stripe’s frame, never to AMV - with every method your Stripe account has switched on. Without it, payment opens Stripe’s own page instead.',
+      how: put('STRIPE_PUBLISHABLE_KEY') },
     /* BLOCKING once payments are switched on, and only then. A deployment not
        selling anything yet does not need a webhook; one that IS selling and
        has no webhook is the worse half of a broken pair. Nothing else grants a
@@ -523,7 +526,7 @@ function _readinessReport(env, seen) {
     partnerUrl2: 'Core', partnerKey2: 'Core', partnerUrl3: 'Core', partnerKey3: 'Core', partnerUrl4: 'Core', partnerKey4: 'Core',
     speech: 'Core', speechUrl: 'Core', speechKey: 'Core', speechListenModel: 'Core', speechListenPrice: 'Core',
     speechVoiceModel: 'Core', speechVoice: 'Core', speechVoicePrice: 'Core',
-    payments: 'Taking money', paymentsHook: 'Taking money', stripePrices: 'Taking money',
+    payments: 'Taking money', paymentsHook: 'Taking money', stripePrices: 'Taking money', paymentsInPage: 'Taking money',
     stripePricesYearly: 'Taking money',
     stripePriceFamily: 'Taking money',
     teamSeats: 'Taking money', paypal: 'Taking money', paypalPlans: 'Taking money',

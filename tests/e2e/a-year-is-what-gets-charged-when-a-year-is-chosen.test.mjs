@@ -158,10 +158,11 @@ async function buys(opts) {
       if (!y) return { noToggle: true };
       y.click();
     }
-    /* Proceed to checkout leaves for the processor's page now (see the
-       section below); the sheet is "Other ways to pay", and it is the sheet
-       whose cycle handling is measured here. */
-    document.getElementById('upg-other').click();
+    /* Since Dec 11 the plan page has no "Other ways to pay" - Continue to
+       payment is the payment step inside AMV. The sheet remains for the
+       custom plan, so its cycle handling is still measured here, opened as
+       that path opens it. */
+    openPaymentSheet(document.querySelector('.upg-pick.on')?.getAttribute('data-upg-pick') || 'pro', _upgradeCycle);
     await new Promise(r => setTimeout(r, 120));
 
     const tabs = [...document.querySelectorAll('.pay-tab')].map(t => t.dataset.pt);
@@ -178,7 +179,7 @@ async function buys(opts) {
 section('Choosing Yearly is what the server is asked for');
 {
   const r = await buys({ plan: 'pro', cycle: 'year' });
-  ok(!r.noToggle && r.sheet, 'Other ways to pay opens the sheet', r);
+  ok(!r.noToggle && r.sheet, 'the payment sheet opens', r);
   const sent = r.calls.find(c => c.cycle !== undefined);
   ok(!!sent, 'a checkout session is requested', r.calls);
   ok(sent && sent.cycle === 'year',
@@ -244,6 +245,15 @@ section('Proceed to checkout goes to the checkout page itself, by the cycle chos
     AMV_API.stripeCheckout = async (plan, email, seats, cycle) => {
       window.__ck.push({ plan, cycle });
       return 'https://checkout.stripe.com/c/pay_test';
+    };
+    /* Since Dec 11 Continue to payment asks the same route for the payment
+       step inside AMV; a deployment without the publishable key answers with
+       the hosted page, which is this case. */
+    const realFetch = AMV_API._fetch;
+    AMV_API._fetch = async (path, init) => {
+      if (path !== '/v1/stripe/checkout') return realFetch.call(AMV_API, path, init);
+      const b = JSON.parse(init.body || '{}'); window.__ck.push({ plan: b.plan, cycle: b.cycle });
+      return new Response(JSON.stringify({ url: 'https://checkout.stripe.com/c/pay_test', id: 'cs_t' }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     };
     /* `live` is a getter over `base`, so the backend is switched off there. */
     const base = AMV_API.base;

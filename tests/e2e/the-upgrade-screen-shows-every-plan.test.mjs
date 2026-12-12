@@ -128,7 +128,7 @@ section('A pay button that cannot open says so, beside it');
     window.openCheckout = () => { throw new Error('checkout broke'); };
     window.openPaymentSheet = () => { throw new Error('sheet broke'); };
     try {
-      for (const id of ['upg-pay', 'upg-other']) {
+      for (const id of ['upg-pay']) {
         saveStr('amv_plan', 'free'); openUpgrade('pro', 'spend');
         await new Promise(res => setTimeout(res, 500));
         const b = document.getElementById(id);
@@ -143,7 +143,7 @@ section('A pay button that cannot open says so, beside it');
     return out;
   });
   ok(/could not open/i.test(r['upg-pay'] || ''), 'the main button says checkout could not open', r['upg-pay']);
-  ok(/could not open/i.test(r['upg-other'] || ''), 'and so does the other way to pay', r['upg-other']);
+  ok(r['upg-other'] === undefined && !(await page.evaluate(() => !!document.getElementById('upg-other'))), 'and there is no other way to pay on the page (Dec 11)', r['upg-other']);
 }
 
 ok(errors.length === 0, 'and none of it raised an error', errors);

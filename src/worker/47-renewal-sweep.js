@@ -286,6 +286,16 @@ async function stripeCheckout(request, env) {
      number - a client that asks for 1 seat at the 3-seat minimum gets 3, and one
      that asks for a million gets the cap. */
   const seats = plan === 'team' ? _teamSeatCount({ seats: body.seats }) : 1;
+  /* THE PAYMENT STEP INSIDE AMV (owner, Dec 11). With the processor's
+     publishable key configured, the same session is created for Stripe's
+     embedded Checkout: it is shown in AMV's own page, card details are typed
+     into Stripe's frame and never reach AMV, and it offers exactly the methods
+     this account has switched on for the buyer's country - so "we accept" is
+     never a list somebody keeps by hand. Without the key it is the hosted page,
+     as before. The embedded call pins the API release whose Stripe.js the page
+     loads (STRIPE_EMBED_VERSION, ui_mode embedded_page), because each named
+     Stripe.js release only accepts sessions of its own release. */
+  const embedded = body.embedded === true && !!env.STRIPE_PUBLISHABLE_KEY;
 
   // AMV-025 / AMV-SP-09: the server-configured origin is authoritative for
   // payment redirects, and there is no fallback to the request Origin.
@@ -355,8 +365,13 @@ async function stripeCheckout(request, env) {
   if (knownCust) form.set('customer', knownCust);
   else form.set('customer_email', user.email);
   form.set('client_reference_id', user.email);       // so the webhook knows who paid
-  form.set('success_url', `${origin}?upgraded=1`);
-  form.set('cancel_url', `${origin}?canceled=1`);
+  if (embedded) {
+    form.set('ui_mode', 'embedded_page');
+    form.set('return_url', `${origin}?upgraded=1&session_id={CHECKOUT_SESSION_ID}`);
+  } else {
+    form.set('success_url', `${origin}?upgraded=1`);
+    form.set('cancel_url', `${origin}?canceled=1`);
+  }
   form.set('metadata[email]', user.email);
   form.set('metadata[plan]', plan);
   if (plan === 'team') {
@@ -369,7 +384,8 @@ async function stripeCheckout(request, env) {
   const r = await fetchDeadline('https://api.stripe.com/v1/checkout/sessions', {
     method: 'POST',
     headers: { 'Authorization': `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded',
-               'Idempotency-Key': await _checkoutAttemptKey(['plan', user.email, plan, cycle, seats, price, knownCust || '']) },
+               'Idempotency-Key': await _checkoutAttemptKey(['plan', user.email, plan, cycle, seats, price, knownCust || ''].concat(embedded ? ['embedded'] : [])),
+               ...(embedded ? { 'Stripe-Version': STRIPE_EMBED_VERSION } : {}) },
     body: form.toString(),
   });
   const d = await r.json();
@@ -384,8 +400,14 @@ async function stripeCheckout(request, env) {
      otherwise leave somebody who has paid sitting on the free tier with
      nothing watching, so the sweep asks Stripe directly. */
   await _pendStart(env, d.id, { provider:'stripe', kind:'plan', email:user.email, plan });
+  if (embedded) {
+    if (!d.client_secret) return json({ error: 'stripe error' }, 502);
+    return json({ embedded: true, clientSecret: d.client_secret, pk: env.STRIPE_PUBLISHABLE_KEY, id: d.id });
+  }
   return json({ url: d.url, id: d.id });
 }
+/* The Stripe API release the page's Stripe.js is (js.stripe.com/dahlia). */
+const STRIPE_EMBED_VERSION = '2026-03-25.dahlia';
 
 /* ONE CHECKOUT PER QUOTE (Build 23 audit B23-28). Checkout was created with
    no Idempotency-Key, so a double-click, a second tab or a response lost on

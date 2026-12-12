@@ -89,6 +89,19 @@ npx wrangler secret put STRIPE_PRICE_ULTRA    # the Ultra monthly price id
 npx wrangler secret put STRIPE_WEBHOOK_SECRET # from Stripe -> Developers -> Webhooks
 ```
 
+#### The payment step inside AMV (optional, recommended)
+
+With your Stripe **publishable** key set, Continue to payment shows Stripe's
+embedded checkout inside AMV's page instead of sending people to Stripe's site.
+Card details are typed into Stripe's own frame and never reach AMV, and the
+methods shown are exactly the ones switched on in your Stripe dashboard for the
+buyer's country. The key starts with `pk_live_` (or `pk_test_` in test mode)
+and is public by design. Test it in test mode first.
+
+```bash
+npx wrangler secret put STRIPE_PUBLISHABLE_KEY   # pk_live_... from Stripe -> Developers -> API keys
+```
+
 #### Selling by the year as well (optional)
 
 A yearly plan is not a discount AMV applies. It is a SECOND recurring price on

@@ -34119,6 +34119,16 @@ async function stripeCheckout(request, env) {
      number - a client that asks for 1 seat at the 3-seat minimum gets 3, and one
      that asks for a million gets the cap. */
   const seats = plan === 'team' ? _teamSeatCount({ seats: body.seats }) : 1;
+  /* THE PAYMENT STEP INSIDE AMV (owner, Dec 11). With the processor's
+     publishable key configured, the same session is created for Stripe's
+     embedded Checkout: it is shown in AMV's own page, card details are typed
+     into Stripe's frame and never reach AMV, and it offers exactly the methods
+     this account has switched on for the buyer's country - so "we accept" is
+     never a list somebody keeps by hand. Without the key it is the hosted page,
+     as before. The embedded call pins the API release whose Stripe.js the page
+     loads (STRIPE_EMBED_VERSION, ui_mode embedded_page), because each named
+     Stripe.js release only accepts sessions of its own release. */
+  const embedded = body.embedded === true && !!env.STRIPE_PUBLISHABLE_KEY;
 
   // AMV-025 / AMV-SP-09: the server-configured origin is authoritative for
   // payment redirects, and there is no fallback to the request Origin.
@@ -34188,8 +34198,13 @@ async function stripeCheckout(request, env) {
   if (knownCust) form.set('customer', knownCust);
   else form.set('customer_email', user.email);
   form.set('client_reference_id', user.email);       // so the webhook knows who paid
-  form.set('success_url', `${origin}?upgraded=1`);
-  form.set('cancel_url', `${origin}?canceled=1`);
+  if (embedded) {
+    form.set('ui_mode', 'embedded_page');
+    form.set('return_url', `${origin}?upgraded=1&session_id={CHECKOUT_SESSION_ID}`);
+  } else {
+    form.set('success_url', `${origin}?upgraded=1`);
+    form.set('cancel_url', `${origin}?canceled=1`);
+  }
   form.set('metadata[email]', user.email);
   form.set('metadata[plan]', plan);
   if (plan === 'team') {
@@ -34202,7 +34217,8 @@ async function stripeCheckout(request, env) {
   const r = await fetchDeadline('https://api.stripe.com/v1/checkout/sessions', {
     method: 'POST',
     headers: { 'Authorization': `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded',
-               'Idempotency-Key': await _checkoutAttemptKey(['plan', user.email, plan, cycle, seats, price, knownCust || '']) },
+               'Idempotency-Key': await _checkoutAttemptKey(['plan', user.email, plan, cycle, seats, price, knownCust || ''].concat(embedded ? ['embedded'] : [])),
+               ...(embedded ? { 'Stripe-Version': STRIPE_EMBED_VERSION } : {}) },
     body: form.toString(),
   });
   const d = await r.json();
@@ -34217,8 +34233,14 @@ async function stripeCheckout(request, env) {
      otherwise leave somebody who has paid sitting on the free tier with
      nothing watching, so the sweep asks Stripe directly. */
   await _pendStart(env, d.id, { provider:'stripe', kind:'plan', email:user.email, plan });
+  if (embedded) {
+    if (!d.client_secret) return json({ error: 'stripe error' }, 502);
+    return json({ embedded: true, clientSecret: d.client_secret, pk: env.STRIPE_PUBLISHABLE_KEY, id: d.id });
+  }
   return json({ url: d.url, id: d.id });
 }
+/* The Stripe API release the page's Stripe.js is (js.stripe.com/dahlia). */
+const STRIPE_EMBED_VERSION = '2026-03-25.dahlia';
 
 /* ONE CHECKOUT PER QUOTE (Build 23 audit B23-28). Checkout was created with
    no Idempotency-Key, so a double-click, a second tab or a response lost on
@@ -40893,6 +40915,9 @@ function _readinessReport(env, seen) {
     { id: 'payments', name: 'Payments', blocking: false, on: _has(env, 'STRIPE_SECRET_KEY'),
       turnsOn: 'Checkout, subscriptions and the billing portal. Nobody can pay you without it.',
       how: put('STRIPE_SECRET_KEY') },
+    { id: 'paymentsInPage', name: 'Payment step inside AMV', blocking: false, on: _has(env, 'STRIPE_PUBLISHABLE_KEY'),
+      turnsOn: 'Continue to payment shows Stripe’s secure checkout inside AMV’s own page - card details go into Stripe’s frame, never to AMV - with every method your Stripe account has switched on. Without it, payment opens Stripe’s own page instead.',
+      how: put('STRIPE_PUBLISHABLE_KEY') },
     /* BLOCKING once payments are switched on, and only then. A deployment not
        selling anything yet does not need a webhook; one that IS selling and
        has no webhook is the worse half of a broken pair. Nothing else grants a
@@ -41310,7 +41335,7 @@ function _readinessReport(env, seen) {
     partnerUrl2: 'Core', partnerKey2: 'Core', partnerUrl3: 'Core', partnerKey3: 'Core', partnerUrl4: 'Core', partnerKey4: 'Core',
     speech: 'Core', speechUrl: 'Core', speechKey: 'Core', speechListenModel: 'Core', speechListenPrice: 'Core',
     speechVoiceModel: 'Core', speechVoice: 'Core', speechVoicePrice: 'Core',
-    payments: 'Taking money', paymentsHook: 'Taking money', stripePrices: 'Taking money',
+    payments: 'Taking money', paymentsHook: 'Taking money', stripePrices: 'Taking money', paymentsInPage: 'Taking money',
     stripePricesYearly: 'Taking money',
     stripePriceFamily: 'Taking money',
     teamSeats: 'Taking money', paypal: 'Taking money', paypalPlans: 'Taking money',

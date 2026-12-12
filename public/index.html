@@ -3,20 +3,20 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="amv-build" content="1e8de90bacb79ef0">
+<meta name="amv-build" content="617474dde4d69b25">
 <!-- shell note 1: THE BACKEND THIS COPY OF THE APP TALKS TO - docs/THE-PAGE-SHELL.md -->
 <meta name="amv-api-base" content="https://amv.homes/api"><!-- BUILD:APIBASE -->
 <!-- shell note 2: SECURITY HEADERS - docs/THE-PAGE-SHELL.md -->
 <meta http-equiv="Content-Security-Policy" content="
   default-src 'self';
-  script-src 'sha256-GdoDL0YP88tmywoE2brsHi6qNmHgHN+0In4SmKIJ5gs=' 'sha256-kEPZJxTbm5hNwOUqcj1ROhnDQW56K7g4O2Q4M4wRPtI=' 'sha256-4F8hVWtJjy8OZVMkKzE3BT4BpG3RO+WR4M81JcsozRE=' 'self' blob: https://accounts.google.com https://js.stripe.com https://www.paypal.com https://challenges.cloudflare.com https://www.googletagmanager.com https://plausible.io;
+  script-src 'sha256-GdoDL0YP88tmywoE2brsHi6qNmHgHN+0In4SmKIJ5gs=' 'sha256-kEPZJxTbm5hNwOUqcj1ROhnDQW56K7g4O2Q4M4wRPtI=' 'sha256-4F8hVWtJjy8OZVMkKzE3BT4BpG3RO+WR4M81JcsozRE=' 'self' blob: https://accounts.google.com https://js.stripe.com https://*.js.stripe.com https://checkout.stripe.com https://www.paypal.com https://challenges.cloudflare.com https://www.googletagmanager.com https://plausible.io;
   worker-src 'self' blob:;
   media-src 'self' blob:;
   style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style;
   font-src 'self' https://fonts.gstatic.com data:;
   img-src 'self' data: blob: https:;
-  connect-src 'self' https://challenges.cloudflare.com http://127.0.0.1:* http://localhost:* https://accounts.google.com https://*.workers.dev https://api.stripe.com https://api.amv.homes https://amv.homes https://plausible.io https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com;
-  frame-src 'self' blob: https://accounts.google.com https://js.stripe.com https://hooks.stripe.com https://www.paypal.com https://buy.stripe.com https://billing.stripe.com https://challenges.cloudflare.com;
+  connect-src 'self' https://challenges.cloudflare.com http://127.0.0.1:* http://localhost:* https://accounts.google.com https://*.workers.dev https://api.stripe.com https://checkout.stripe.com https://api.amv.homes https://amv.homes https://plausible.io https://*.google-analytics.com https://*.analytics.google.com https://www.googletagmanager.com;
+  frame-src 'self' blob: https://accounts.google.com https://js.stripe.com https://*.js.stripe.com https://checkout.stripe.com https://hooks.stripe.com https://www.paypal.com https://buy.stripe.com https://billing.stripe.com https://challenges.cloudflare.com;
   object-src 'none';
   base-uri 'self';
   form-action 'self' https://buy.stripe.com https://billing.stripe.com;
@@ -10009,9 +10009,6 @@ padding:var(--sp-4) 0!important;margin:0!important}
 .upg .upg-note{display:none;margin:var(--sp-3) 0 0;padding:var(--sp-3) var(--sp-4);width:100%;border-radius:var(--r-md);background:var(--s2);border:1px solid var(--bd);font-size:var(--t-sm);line-height:1.5;color:var(--tx);text-align:start}
 .upg .upg-note.on{display:block}
 .upg .upg-note.err{border-color:color-mix(in srgb,var(--gold) 45%,var(--bd))}
-.upg .upg-other{margin-top:var(--sp-2);min-height:44px;padding:0 var(--sp-3);background:none;border:0;cursor:pointer;font:inherit;font-size:var(--t-sm);font-weight:600;color:var(--accent-txt,var(--accent))}
-.upg .upg-other:hover{text-decoration:underline}
-.upg .upg-other:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-sm)}
 .upg .upg-figs{display:grid!important;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:var(--sp-2)!important;margin:var(--sp-4) 0 0!important}
 .upg .upg-fig{padding:var(--sp-4) var(--sp-3)!important;background:var(--s1);border-radius:var(--r-lg)!important;align-items:center;text-align:center}
 .upg .upg-fig b{font-size:var(--t-xl)!important}
@@ -10670,7 +10667,6 @@ button.dna-pal-card[aria-pressed="true"]{border-color:var(--accent)!important;bo
 .upg2-cta[aria-disabled="true"]{opacity:.55;cursor:not-allowed}
 .upg2 .upg-note{text-align:left}
 .upg2-secure{display:flex;gap:6px;align-items:center;justify-content:center;margin:var(--sp-3) 0 var(--sp-2);font-size:var(--t-xs);color:var(--mu);text-align:center}
-.upg2 .upg-other{display:block;margin:0 auto}
 @media (prefers-reduced-motion:reduce){.upg2-cyc{transition:none}}
 .ai-think-mark{flex-shrink:0;margin-right:9px;overflow:visible}
 .ai-think-mark .atm-a,.ai-think-mark .atm-bar{fill:none;stroke:var(--accent);stroke-width:4.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:100;stroke-dashoffset:0}
@@ -10905,6 +10901,13 @@ body.ws-on #ws-side{position:fixed;left:0;transform:translateX(-102%)}}
 #bn-build .ctxi{width:100%;min-height:44px;border:0;background:none;font:inherit;text-align:left}
 .ws-hi{margin:0 0 var(--sp-1);font-size:var(--t-lg);color:var(--mu)}
 .dev-shell .dev-input-v2 .dev-add-menu{top:auto;bottom:calc(100% + 6px);left:0;right:auto}
+.upg-paystep .upg-pay-wrap{max-width:720px;margin:0 auto;padding:var(--sp-6) var(--sp-4) var(--sp-8)}
+.upg-paystep .upg-pay-h{margin:var(--sp-3) 0 var(--sp-2);font-family:var(--fdisplay);font-size:var(--t-2xl)}
+.upg-paystep .upg-pay-plan{margin:0 0 var(--sp-2);font-size:var(--t-md);color:var(--tx)}
+.upg-paystep .upg-pay-acc{margin:0 0 var(--sp-4);font-size:var(--t-sm);color:var(--mu);line-height:1.5}
+.upg-paystep .upg-pay-wait{padding:var(--sp-6) 0;text-align:center;color:var(--mu);font-size:var(--t-sm)}
+.upg-paystep .upg-pay-host{min-height:120px;border-radius:var(--r-lg);overflow:visible}
+.upg-paystep .upg2-secure{margin-top:var(--sp-4)}
 </style>
 <!-- BUILD:CSS:END -->
 <script>
