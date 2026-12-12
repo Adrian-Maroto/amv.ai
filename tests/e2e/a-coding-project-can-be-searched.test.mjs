@@ -90,6 +90,27 @@ section('The keyboard opens it too');
   ok(await page.evaluate(() => !!document.getElementById('dev-find-in')), 'Ctrl+Shift+F opens Find');
 }
 
+section('Files changed since the repository commit are marked as you type (Dec 12, research F033)');
+{
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => { const sums = {}; for (const p of ['index.html', 'app.js', 'style.css']) sums[p] = window._devRepoSum(_DEV.project[p].content); _DEV.gh.sums = sums; _devRenderTree(); });
+  const before = await page.evaluate(() => ({ marks: document.querySelectorAll('#dev-tree .dev-tree-m').length, ch: !!document.querySelector('#dev-tree .dev-tree-ch') }));
+  ok(before.marks === 0 && !before.ch, 'as copied, nothing is marked', before);
+  await page.evaluate(() => { const sh = document.getElementById('dev-shell'); if (!sh.classList.contains('dev-tx-open')) sh.querySelector('.dev-tx-b[data-tx="code"]').click(); });
+  await page.waitForTimeout(200);
+  await page.evaluate(() => { _DEV.activePath = 'style.css'; _devRenderTree(); _devShowActive(); });
+  await page.fill('#dev-code-ed', 'h1 { color: navy }');
+  await page.waitForTimeout(600);
+  await page.evaluate(() => { _devSetFile('notes.md', '# notes', 'md'); _devRenderTree(); });
+  const r = await page.evaluate(() => ({ rows: [...document.querySelectorAll('#dev-tree .dev-tree-f')].map(f => f.textContent), ch: (document.querySelector('#dev-tree .dev-tree-ch') || {}).textContent, lab: [...document.querySelectorAll('#dev-tree .dev-tree-m')].map(m => m.getAttribute('aria-label')) }));
+  ok(r.rows.includes('style.cssM') && r.rows.includes('notes.mdA') && r.rows.includes('app.js') && r.ch === '2 changed', 'the edited file is M, the new one A, the rest unmarked, and the header counts them', r);
+  ok(JSON.stringify(r.lab.sort()) === '["changed","new"]', 'each mark is named for a screen reader', r.lab);
+  await page.fill('#dev-code-ed', 'h1 { color: brown }');
+  await page.waitForTimeout(600);
+  const back = await page.evaluate(() => [...document.querySelectorAll('#dev-tree .dev-tree-f')].map(f => f.textContent).includes('style.css'));
+  ok(back, 'typing it back as it was clears the mark');
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('a-coding-project-can-be-searched') > 0) process.exitCode = 1;

@@ -18900,3 +18900,5 @@ textarea.run-in{resize:vertical;min-height:88px;line-height:1.5}
 .dev-find-hit:hover,.dev-find-hit:focus-visible{background:var(--s2);outline:none}
 .dev-find-at{font-size:var(--t-xs);color:var(--accent);font-family:var(--mn)}
 .dev-find-hit code{font-family:var(--mn);font-size:var(--t-xs);color:var(--mu);white-space:pre-wrap;overflow-wrap:anywhere;background:none;padding:0}
+.dev-tree-m{margin-left:auto;flex:0 0 auto;padding:0 5px;border-radius:var(--r-xs);font-family:var(--mn);font-size:var(--t-2xs);font-weight:700;color:var(--gold);background:color-mix(in srgb,var(--gold) 14%,transparent)}
+.dev-tree-ch{color:var(--gold)}
