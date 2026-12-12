@@ -300,6 +300,11 @@ const BACKUP_NEVER = [
      second card charge (AMV-009). Restoring one from a backup would send
      somebody to a session the provider has long since expired, and the cost of
      not having it is a new checkout. */
+  /* The list of somebody's cloud runs (10c-cloud-runs.js). The runs
+     themselves live in their own objects, which a KV backup does not hold, so
+     a restored list would point at runs that are not there. Erasure reads it
+     to find the runs to erase; losing it loses nothing else. */
+  'runs:',
   'mktsess:',
   /* A short hold on a one-of-a-kind listing while somebody pays for it. It
      expires in minutes by design, so a restored one would take an item off the

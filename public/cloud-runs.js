@@ -168,7 +168,7 @@
       me.status = String(res.d.status || '');
       const edited = Array.isArray(res.d.testsChanged) && res.d.testsChanged.length > 0;
       me.head.textContent = statusLine(me.status) + (res.d.verdict && VERDICT[res.d.verdict] ? ' ' + T(VERDICT[res.d.verdict]) : '')
-        + (edited ? ' ' + T('Test files changed too - read them before trusting this.') : '');
+        + (edited ? ' ' + T('Test files changed too - read them before trusting this.') : res.d.testsUnseen ? ' ' + T('AMV could not tell whether test files changed.') : '');
       me.head.classList.toggle('run-st-bad', edited || res.d.verdict === 'broke' || res.d.verdict === 'failing' || res.d.verdict === 'unchecked');
       const live = !!LIVE[me.status];
       show(me.stop, live); me.stop.disabled = me.status === 'stopping';

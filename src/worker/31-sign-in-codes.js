@@ -1096,6 +1096,7 @@ async function accountExport(request, env) {
   await add(`alog:${email}`, 'activity_log');
   await add(`refmine:${email}`, 'referral_code');
   await add(`refpend:${email}`, 'referral_pending');
+  await add(`runs:${email}`, 'cloud_runs');
   for (const prefix of [`resume:${email}:`, `smsverify:${email}:`, `mktsess:${email}:`, `sess:${email}:`, `outbox:${email}:`]) {
     try {
       let cursor;
@@ -2000,6 +2001,19 @@ async function _eraseAccount(env, email, opt) {
                  /* When support looked at the account (83-support.js). */
                  `accesslog:${email}`,
                  ...FUNNEL_STEPS.map(step => `fstep:${email}:${step}`), `fgoal:${email}`];
+  /* Cloud runs (10c-cloud-runs.js): each run's prompt, messages and steps
+     live in its own object, found through `runs:` - erased there first, then
+     the list. A run that cannot be reached is data surviving, and named. */
+  try {
+    const myRuns = JSON.parse(await env.AMV_KV.get(`runs:${email}`) || '[]');
+    for (const r of Array.isArray(myRuns) ? myRuns : []) {
+      if (!r || !/^run_[a-f0-9]{24}$/.test(String(r.id || ''))) continue;
+      if (!env.AMV_RUNS) { _eraseFailed('cloud runs'); break; }
+      const res = await env.AMV_RUNS.get(env.AMV_RUNS.idFromName(r.id)).fetch(new Request('https://run/erase', { method: 'POST' }));
+      if (!res.ok) _eraseFailed('cloud runs');
+    }
+  } catch { _eraseFailed('cloud runs'); }
+  loose.push(`runs:${email}`);
   if (myCode) loose.push(`refcode:${myCode}`);
   for (const id of myPasskeys) loose.push(`pkcred:${id}`);
   for (const raw of loose) {

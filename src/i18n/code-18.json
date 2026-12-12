@@ -24565,5 +24565,24 @@
   "it": "Sono cambiati anche file di test: leggili prima di fidarti.",
   "ko": "테스트 파일도 바뀌었습니다. 믿기 전에 읽어 보세요.",
   "ta": "சோதனைக் கோப்புகளும் மாறின - இதை நம்புவதற்கு முன் அவற்றைப் படியுங்கள்."
+ },
+ "AMV could not tell whether test files changed.": {
+  "es": "AMV no pudo saber si cambiaron archivos de prueba.",
+  "zh": "AMV 无法判断测试文件是否被更改。",
+  "hi": "AMV यह नहीं बता सका कि टेस्ट फ़ाइलें बदलीं या नहीं।",
+  "ar": "لم يتمكن AMV من معرفة ما إذا كانت ملفات الاختبار قد تغيّرت.",
+  "pt": "O AMV não conseguiu saber se arquivos de teste mudaram.",
+  "fr": "AMV n’a pas pu savoir si des fichiers de test ont changé.",
+  "de": "AMV konnte nicht feststellen, ob sich Testdateien geändert haben.",
+  "ja": "テストファイルが変更されたかどうか AMV には判断できませんでした。",
+  "ru": "AMV не смог определить, менялись ли тестовые файлы.",
+  "id": "AMV tidak dapat mengetahui apakah file pengujian berubah.",
+  "bn": "টেস্ট ফাইল বদলেছে কি না AMV বলতে পারেনি।",
+  "ur": "AMV یہ نہیں بتا سکا کہ ٹیسٹ فائلیں بدلیں یا نہیں۔",
+  "tr": "AMV test dosyalarının değişip değişmediğini anlayamadı.",
+  "vi": "AMV không thể biết các tệp kiểm thử có thay đổi hay không.",
+  "it": "AMV non è riuscito a capire se i file di test sono cambiati.",
+  "ko": "AMV가 테스트 파일이 바뀌었는지 알 수 없었습니다.",
+  "ta": "சோதனைக் கோப்புகள் மாறினவா என்று AMV-ஆல் அறிய முடியவில்லை."
  }
 }

@@ -55,6 +55,8 @@ class Storage {
   async delete(k) { return this.m.delete(k); }
   async list({ prefix = '', start = '', limit = Infinity } = {}) { const out = new Map(); for (const k of [...this.m.keys()].sort()) { if (!k.startsWith(prefix) || k < start) continue; if (out.size >= limit) break; out.set(k, structuredClone(this.m.get(k))); } return out; }
   async setAlarm(t) { this.alarm = t; }
+  async deleteAlarm() { this.alarm = null; }
+  async deleteAll() { this.m.clear(); }
 }
 const runs = new Map();
 const RUNS = { idFromName: (n) => n, get: (id) => { if (!runs.has(id)) { const st = new Storage(); runs.set(id, { st, obj: new W.AMVRun({ storage: st, waitUntil() {} }, env) }); } const r = runs.get(id); return { fetch: (req) => r.obj.fetch(req) }; } };
@@ -221,6 +223,24 @@ section('The person\'s check is run by AMV before and after, and the verdict is 
 {
   const bad = await j(await call('/v1/runs', { prompt: 'x', folder: 'chk3', check: 'npm test\nrm -rf /' }, me));
   ok(bad.status === 400 && bad.d.code === 'bad_check', 'a check of more than one line is refused before anything runs', bad);
+}
+
+section('Deleting the account erases its runs');
+{
+  const gone = await account('gone-run@example.com', 'pro');
+  script = [{ content: [{ type: 'text', text: 'ok' }], stop: 'end_turn' }];
+  const r = await j(await call('/v1/runs', { prompt: 'My private job description', folder: 'p' }, gone));
+  await drive(r.d.id);
+  ok(runs.get(r.d.id).st.m.size > 0 && m.has('runs:gone-run@example.com'), 'a run and its list exist', runs.get(r.d.id).st.m.size);
+  const del = await j(await call('/auth/delete', { confirmEmail: 'gone-run@example.com', password: 'A-real-Passw0rd!' }, gone));
+  /* This suite stands in for the cloud computer and the counters only as far
+     as runs need them, so erasure reports those two parts; runs must not be
+     among what it could not delete. */
+  ok(del.status === 200 || (del.status === 500 && !/cloud runs/.test(String(del.d.error))), 'the account is deleted, and runs are not among anything left behind', [del.status, del.d.error]);
+  const left = [...runs.get(r.d.id).st.m.values()].map(v => JSON.stringify(v)).join(' ');
+  ok(runs.get(r.d.id).st.m.size === 0 && !/private job/.test(left) && runs.get(r.d.id).st.alarm == null, 'the run’s prompt, messages and steps are gone, and nothing will wake it', runs.get(r.d.id).st.m.size);
+  ok(!m.has('runs:gone-run@example.com'), 'and so is the list of runs', true);
+  ok(runs.get(runs.keys().next().value).st.m.size > 0, 'another account’s runs are untouched');
 }
 
 await report('a-run-keeps-going-without-the-tab');

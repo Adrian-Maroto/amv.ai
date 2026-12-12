@@ -146,17 +146,22 @@ export class AMVRun {
     const verdict = before.exit === null || after.exit === null ? 'unchecked'
       : before.exit !== 0 && after.exit === 0 ? 'fixed' : before.exit === 0 && after.exit === 0 ? 'passing'
       : before.exit === 0 ? 'broke' : 'failing';
-    let touched = [];
+    /* Fingerprints that could not be taken claim nothing either way. */
+    let touched = [], unseen = !before.tests;
     if (before.tests) {
-      const now = (await this._testPrints()) || {};
-      const names = new Set(Object.keys(before.tests).concat(Object.keys(now)));
-      touched = [...names].filter(n => before.tests[n] !== now[n]).sort().slice(0, 20);
+      const now = await this._testPrints();
+      if (!now) unseen = true;
+      else {
+        const names = new Set(Object.keys(before.tests).concat(Object.keys(now)));
+        touched = [...names].filter(n => before.tests[n] !== now[n]).sort().slice(0, 20);
+      }
     }
     await this._mut(r => { r.verdict = verdict; r.testsChanged = touched; });
     if (touched.length) await this._ev({ type: 'tests', files: touched, text: 'Test files changed during the run: ' + touched.slice(0, 6).join(', ') + (touched.length > 6 ? ', …' : '') + '. Read them to be sure no test was weakened.' });
     const said = { fixed: 'The check failed before and passes now.', passing: 'The check passed before and still passes.',
       broke: 'The check passed before and fails now.', failing: 'The check still fails.', unchecked: 'The check could not be run, so this is not confirmed.' }[verdict];
-    return this._end('done', (lead ? lead + ' ' : 'Done. ') + said + (touched.length ? ' ' + 'Test files changed too - read them before trusting this.' : ''));
+    await this._mut(r => { r.testsUnseen = unseen; });
+    return this._end('done', (lead ? lead + ' ' : 'Done. ') + said + (touched.length ? ' ' + 'Test files changed too - read them before trusting this.' : unseen ? ' ' + 'AMV could not tell whether test files changed.' : ''));
   }
   async fetch(request){
     const u = new URL(request.url), p = u.pathname;
@@ -175,7 +180,14 @@ export class AMVRun {
     if (p === '/events') {
       const after = Math.max(0, Math.floor(+u.searchParams.get('after') || 0));
       const list = await this.st.list({ prefix: 'e:', start: 'e:' + _runPad(after + 1), limit: 200 });
-      return json({ ok: true, status: run.status, seq: run.seq, verdict: run.verdict || null, testsChanged: run.testsChanged || [], events: [...list.values()] });
+      return json({ ok: true, status: run.status, seq: run.seq, verdict: run.verdict || null, testsChanged: run.testsChanged || [], testsUnseen: !!run.testsUnseen, events: [...list.values()] });
+    }
+    /* Account erasure: everything this run holds - the prompt, every message
+       and step - goes, and no alarm is left to wake it. */
+    if (p === '/erase') {
+      await this.st.deleteAlarm();
+      await this.st.deleteAll();
+      return json({ ok: true });
     }
     if (p === '/stop') {
       if (['done', 'failed', 'stopped'].indexOf(run.status) >= 0) return json({ ok: true, status: run.status });
@@ -212,12 +224,12 @@ export class AMVRun {
     const req = new Request('https://run.amv.internal/v1/messages', { method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-AMV-Request-Id': 'r' + String(run.id).slice(4, 16) + 'n' + run.round },
       body: JSON.stringify({ model: run.model, max_tokens: 8000, system: _runSystem(run.folder, run), messages, tools: RUN_TOOLS, stream: true }) });
-    const ctx = { waitUntil: (pr) => { try { this.state.waitUntil(pr); } catch (e) {} }, passThroughOnException(){} };
+    const ctx = { waitUntil: (pr) => { try { this.state.waitUntil(pr); } catch (e) { /* an object without waitUntil: the promise still runs, unawaited */ } }, passThroughOnException(){} };
     let res;
     try { res = await aiProxy(req, env, ctx, user); }
     catch (e) { await this._mut(r => { r.round -= 1; }); await this.st.setAlarm(Date.now() + 60000); return; }
     if (!res.ok) {
-      let d = {}; try { d = await res.json(); } catch (e) {}
+      let d = {}; try { d = await res.json(); } catch (e) { /* a refusal without a JSON body: judged by its status below */ }
       const code = String(d.code || '');
       if (RUN_WAIT_CODES.has(code) || (!code && (res.status === 429 || res.status >= 500))) {
         const ra = Math.min(3600, Math.max(60, +res.headers.get('Retry-After') || 60));
