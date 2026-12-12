@@ -46,7 +46,7 @@ section('It NEVER returns a secret, in any form');
 {
   const env = Object.assign(bare(), {
     AMV_MODEL_KEY: 'amv-SUPERSECRET1234', JWT_SECRET: 'jwt-SUPERSECRET',
-    EMAIL_API_KEY: 'em-SUPERSECRET', STRIPE_SECRET_KEY: 'sk_live_SUPERSECRET',
+    EMAIL_API_KEY: 'em-SUPERSECRET', STRIPE_SECRET_KEY: 'sk_live_SUPERSECRET', STRIPE_PUBLISHABLE_KEY: 'pk_live_public',
     STRIPE_WEBHOOK_SECRET: 'whsec_SUPERSECRET',
     /* BOTH halves of Turnstile, because one of them is not a configured
        captcha. The secret verifies a token; TURNSTILE_SITE_KEY is what renders
