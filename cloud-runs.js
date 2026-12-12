@@ -95,8 +95,9 @@
     const stop = el('button', 'btn bs', T('Stop')); stop.type = 'button'; stop.id = 'run-stop';
     const clear = el('button', 'btn bs', T('Start another')); clear.type = 'button'; clear.id = 'run-new'; show(clear, false);
     acts.append(stop, clear);
-    box.append(head, where, log, acts);
-    const me = cur = { id, after: 0, timer: 0, box, head, log, stop, clear, status: '', misses: 0 };
+    const cost = el('p', 'brg-p run-hint run-cost'); cost.id = 'run-cost';
+    box.append(head, where, log, cost, acts);
+    const me = cur = { id, after: 0, timer: 0, box, head, log, stop, clear, cost, status: '', misses: 0 };
 
     stop.addEventListener('click', async () => {
       stop.disabled = true;
@@ -173,6 +174,8 @@
       const evs = Array.isArray(res.d.events) ? res.d.events : [];
       for(const ev of evs){ if(+ev.seq > me.after){ drawEvent(me, ev); me.after = +ev.seq; } }
       me.status = String(res.d.status || '');
+      const u = res.d.usage || {};
+      if(me.cost) me.cost.textContent = (+u.in || +u.out) ? T('Used about ${0} of engine time ({1} tokens in, {2} out).').replace('{0}', (+u.usd || 0).toFixed(4)).replace('{1}', (+u.in || 0).toLocaleString()).replace('{2}', (+u.out || 0).toLocaleString()) : '';
       const edited = Array.isArray(res.d.testsChanged) && res.d.testsChanged.length > 0;
       me.head.textContent = statusLine(me.status) + (res.d.verdict && VERDICT[res.d.verdict] ? ' ' + T(VERDICT[res.d.verdict]) : '')
         + (edited ? ' ' + T('Test files changed too - read them before trusting this.') : res.d.testsUnseen ? ' ' + T('AMV could not tell whether test files changed.') : '');

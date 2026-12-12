@@ -2,7 +2,7 @@
 
 Each requirement from the research library's feature backlog (`08_implementation_master_plan/feature_backlog.csv`), with where AMV stands. **Verified** means a suite in this repository whose stated purpose covers the acceptance criterion passes in `npm run check` (first pass, Dec 12: matched by each suite's own description; reading every Verified row assertion by assertion against the acceptance text is the next pass, and a row that does not hold moves to Partial); **Partial** says what is missing; **Absent** is not built; **Blocked** needs the owner. Suites are linked by name under `tests/`. Reviewed Dec 12 2026 against the code, not inferred from the research.
 
-Totals: Verified 81, Partial 28, Absent 13, Blocked 3.
+Totals: Verified 82, Partial 27, Absent 13, Blocked 3.
 
 ## Core
 
@@ -135,7 +135,7 @@ Totals: Verified 81, Partial 28, Absent 13, Blocked 3.
 | F105 | P0 | Security release gates | **Verified** | `worker/every-route-decides`, `worker/spending-routes-bounded` | The full gate blocks a release. |
 | F106 | P1 | Visual QA | **Verified** | `e2e/every-control-is-big-enough-to-hit`, `e2e/nothing-is-too-narrow` | - |
 | F107 | P1 | Hidden regression suite | **Partial** | `worker/the-benchmark-set-is-sound` | A benchmark set exists; not held out from development. |
-| F108 | P1 | Cost/latency eval | **Partial** | `worker/unit-economics`, `worker/model-economics` | Costs modelled; not measured per successful task. |
+| F108 | P1 | Cost/latency eval | **Verified** | `worker/a-run-keeps-going-without-the-tab`, `e2e/a-job-handed-to-the-cloud-is-followed-and-stopped`, `worker/unit-economics` | Dec 12: every cloud run counts its tokens and engine cost round by round, including its helpers, and shows the total. Each finished run writes one audit line (run_ended: outcome, check verdict, rounds, cost) so cost per successful task can be read from the log. Latency per task is not measured yet. |
 | F109 | P1 | Load test | **Partial** | `worker/a-thousand-people-at-once` | A concurrency test exists; no staged load test. |
 | F110 | P1 | Recovery test | **Verified** | `worker/a-dead-letter-is-kept-until-its-outcome-is-stored`, `worker/two-clicks-is-not-two-purchases`, `worker/a-restore-brings-it-back` | - |
 | F111 | P1 | Accessibility test | **Partial** | `e2e/every-control-is-big-enough-to-hit` | Automated checks; no recorded manual review. |

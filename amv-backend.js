@@ -8352,6 +8352,7 @@ const RUN_PLAN = RUN_OWN_TOOLS[0];
 const _runToolsFor = (run) => (Array.isArray(run.tools) ? RUN_TOOLS.filter(t => run.tools.indexOf(t.name) >= 0) : RUN_TOOLS.concat([RUN_DELEGATE])).concat([RUN_PLAN]);
 const _runMax = (run) => run.maxRounds || RUN_MAX_ROUNDS;
 const _runPad = (n) => String(n).padStart(9, '0');
+const _runUsage = (run) => ({ in: run.tokIn || 0, out: run.tokOut || 0, usd: Math.round((run.usd || 0) * 10000) / 10000 });
 /* A path inside the run's folder, or null: no climbing, no absolute paths. */
 function _runPath(folder, p){
   const parts = String(p == null ? '' : p).replace(/\\/g, '/').split('/').filter(x => x && x !== '.');
@@ -8401,7 +8402,14 @@ export class AMVRun {
     return all.map((m, i) => i >= keepFrom || m.role !== 'user' || !Array.isArray(m.content) ? m
       : { role: 'user', content: m.content.map(b => b && b.type === 'tool_result' ? Object.assign({}, b, { content: String(b.content || '').slice(0, 400) + (String(b.content || '').length > 400 ? '\n[earlier output shortened]' : '') }) : b) });
   }
-  async _end(status, text){ await this._mut(r => { r.status = status; r.ended = Date.now(); }); await this._ev({ type: 'status', status, text }); await this.st.setAlarm(Date.now() + RUN_KEEP_DAYS * 86400000); }
+  async _end(status, text){
+    const run = await this._mut(r => { r.status = status; r.ended = Date.now(); });
+    await this._ev({ type: 'status', status, text });
+    /* One line per finished run - outcome and cost, no content - so cost per
+       successful task can be read from the audit log. */
+    try { audit(this.env, 'run_ended', { by: run.owner, run: run.id, status, verdict: run.verdict || null, rounds: run.round || 0, usd: Math.round((run.usd || 0) * 10000) / 10000, helper: !!run.parent }); } catch (e) { /* the audit log is best-effort here; the run itself has ended */ }
+    await this.st.setAlarm(Date.now() + RUN_KEEP_DAYS * 86400000);
+  }
   /* THE PERSON'S CHECK, RUN BY AMV (Dec 12, research F029, F031, F103). Not
      the model's account of whether it worked: the command the person named,
      run here before the first round and after the last, its exit codes
@@ -8455,7 +8463,7 @@ export class AMVRun {
     if (f && ['done', 'failed', 'stopped'].indexOf(f.status) < 0) { await this.st.setAlarm(Date.now() + 3000); return; }
     const ok = !!f && f.status === 'done';
     const text = (f ? 'The helper run (' + w.id + ') ended ' + f.status + '. Its last words:\n' + String(f.text || '(none)') : 'The helper run could not be read; treat its work as unconfirmed.').slice(0, RUN_RESULT_MAX);
-    await this._mut(x => { x.waitChild = null; });
+    await this._mut(x => { x.waitChild = null; if (f && f.usage) { x.tokIn = (x.tokIn || 0) + (+f.usage.in || 0); x.tokOut = (x.tokOut || 0) + (+f.usage.out || 0); x.usd = (x.usd || 0) + (+f.usage.usd || 0); } });
     await this._ev({ type: 'result', name: 'delegate', ok, text: text.slice(0, 2000) });
     await this._msg({ role: 'user', content: [{ type: 'tool_result', tool_use_id: w.use, content: text, is_error: !ok }] });
     await this.st.setAlarm(Date.now() + 10);
@@ -8518,7 +8526,7 @@ export class AMVRun {
     if (p === '/events') {
       const after = Math.max(0, Math.floor(+u.searchParams.get('after') || 0));
       const list = await this.st.list({ prefix: 'e:', start: 'e:' + _runPad(after + 1), limit: 200 });
-      return json({ ok: true, status: run.status, seq: run.seq, verdict: run.verdict || null, testsChanged: run.testsChanged || [], testsUnseen: !!run.testsUnseen, events: [...list.values()] });
+      return json({ ok: true, status: run.status, seq: run.seq, verdict: run.verdict || null, testsChanged: run.testsChanged || [], testsUnseen: !!run.testsUnseen, usage: _runUsage(run), events: [...list.values()] });
     }
     /* Account erasure: everything this run holds - the prompt, every message
        and step - goes, and no alarm is left to wake it. */
@@ -8530,7 +8538,7 @@ export class AMVRun {
     /* What a helper run came to: how it ended and its last words. */
     if (p === '/final') {
       const last = [...(await this.st.list({ prefix: 'e:', reverse: true, limit: 60 })).values()].find(e => e.type === 'text');
-      return json({ ok: true, status: run.status, verdict: run.verdict || null, text: last ? last.text : '' });
+      return json({ ok: true, status: run.status, verdict: run.verdict || null, text: last ? last.text : '', usage: _runUsage(run) });
     }
     if (p === '/stop') {
       if (['done', 'failed', 'stopped'].indexOf(run.status) >= 0) return json({ ok: true, status: run.status });
@@ -8594,6 +8602,11 @@ export class AMVRun {
     const sse = _sseRead(await res.text(), res.headers.get('X-AMV-Engine') || run.model);
     if (sse.streamError || !sse.stop || !sse.ended) return this._end('failed', 'The engine stopped before it said it was finished, so the run stopped here.');
     const content = Array.isArray(sse.message && sse.message.content) ? sse.message.content : [];
+    /* WHAT IT COST (Dec 12, research F108): tokens and engine cost per round,
+       at the engine's own rates (never under $3 / $15 a million), summed. */
+    { const u = (sse.message && sse.message.usage) || {}, inT = +u.input_tokens || 0, outT = +u.output_tokens || 0;
+      const usd = _autoCostUSD({ input: inT, output: outT }, res.headers.get('X-AMV-Engine') || run.model);
+      await this._mut(x => { x.tokIn = (x.tokIn || 0) + inT; x.tokOut = (x.tokOut || 0) + outT; x.usd = (x.usd || 0) + usd; }); }
     await this._msg({ role: 'assistant', content });
     for (const b of content) if (b && b.type === 'text' && b.text) await this._ev({ type: 'text', text: String(b.text).slice(0, RUN_TEXT_MAX) });
     const uses = content.filter(b => b && b.type === 'tool_use');

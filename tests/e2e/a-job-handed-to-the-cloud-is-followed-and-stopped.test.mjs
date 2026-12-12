@@ -30,7 +30,7 @@ const serve = (answers) => page.evaluate((answers) => {
     let a = window.__answers[path] || { status: 404, body: { error: 'not_found' } };
     if (path === '/v1/runs/events' && window.__events) {
       const after = +(body && body.after) || 0;
-      a = { status: 200, body: { ok: true, status: window.__status, events: window.__events.filter(e => e.seq > after) } };
+      a = { status: 200, body: { ok: true, status: window.__status, usage: window.__usage || null, events: window.__events.filter(e => e.seq > after) } };
     }
     return { ok: a.status >= 200 && a.status < 300, status: a.status, json: async () => a.body };
   };
@@ -148,8 +148,14 @@ section('Stop is sent for this run, and the box follows it to stopped');
   const s = await page.evaluate(() => ({ head: document.getElementById('run-status').textContent, stop: document.getElementById('run-stop').hidden,
     again: !document.getElementById('run-new').hidden, kept: localStorage.getItem('amv-run'), n: document.querySelectorAll('#run-log > li').length }));
   ok(s.head === 'Stopped.' && s.stop && s.again, 'it says stopped, Stop is gone and another can start', s);
+  await page.evaluate(() => { window.__usage = { in: 12345, out: 2345, usd: 0.0722 }; });
   ok(!(await page.isVisible('#run-stop')) && await page.isVisible('#run-new'), 'as it looks on screen too');
   ok(s.kept === null && s.n === 6, 'the ended run is forgotten by this browser, and all six steps are there', s);
+  await page.evaluate(() => window._amvRunsOpen(document.getElementById('brg-run-box'), null));
+  await page.evaluate((id) => { localStorage.setItem('amv-run', JSON.stringify({ id, folder: 'site' })); window._amvRunsOpen(document.getElementById('brg-run-box'), null); }, ID);
+  await page.waitForFunction(() => /engine time/.test((document.getElementById('run-cost') || {}).textContent || ''), null, { timeout: 6000 }).catch(() => {});
+  ok(await page.evaluate(() => document.getElementById('run-cost').textContent) === 'Used about $0.0722 of engine time (12,345 tokens in, 2,345 out).', 'what the run cost is shown', await page.evaluate(() => document.getElementById('run-cost').textContent));
+  await page.evaluate(() => { window.__usage = null; });
   const before = (await calls()).filter(x => x.path === '/v1/runs/events').length;
   await wait(2600);
   ok((await calls()).filter(x => x.path === '/v1/runs/events').length === before, 'and nothing more is asked once it has ended');

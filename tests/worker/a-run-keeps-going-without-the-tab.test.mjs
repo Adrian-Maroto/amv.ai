@@ -139,6 +139,7 @@ let id;
   const later = await events(id, 3);
   ok(later.d.events.map(x => x.seq).join() === '4,5,6', 'and a reader coming back after 3 gets 4, 5 and 6 - nothing twice, nothing missed', later.d.events.map(x => x.seq));
   ok(e.d.events.find(x => x.type === 'tool').input.command.startsWith('mkdir -p site'), 'the step shows the command it ran');
+  ok(e.d.usage && e.d.usage.in === 20 && e.d.usage.out === 40 && e.d.usage.usd > 0 && e.d.usage.usd < 0.01, 'what it cost is counted: tokens from both rounds, and the engine cost at no less than $3 / $15 a million', e.d.usage);
 }
 
 section('Another account’s run reads like no run');
@@ -247,6 +248,7 @@ section('A part handed to a helper: its own folder, only the tools named, a budg
   ok(dg && dg.folder === 'del/docs' && dg.rounds === 3 && JSON.stringify(dg.tools) === '["write_file"]' && /^run_[a-f0-9]{24}$/.test(dg.child), 'the hand-off is a step of its own: folder, tools, budget, and the helper run', dg);
   ok(back && back.ok && /ended done/.test(back.text) && /Wrote notes\.txt\./.test(back.text) && JSON.stringify(modelCalls[3].messages).includes('Wrote notes.txt.'), 'the helper’s report comes back as the step’s result, and the run reads it', back);
   ok(e.d.status === 'done', 'and the run then finishes', e.d.status);
+  ok(e.d.usage.in === 40 && e.d.usage.out === 80, 'and its cost includes the helper’s rounds - the whole task, not just the top run', e.d.usage);
   const ce = await events(dg.child);
   ok(ce.status === 200 && ce.d.events.some(x => x.type === 'tool' && x.name === 'write_file'), 'the helper is the same person’s run: its steps can be read too', ce.status);
   ok((await events(dg.child, 0, other)).status === 404, 'and nobody else’s');

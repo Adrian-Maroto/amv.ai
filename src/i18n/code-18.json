@@ -25648,5 +25648,24 @@
   "it": "{0} modificati",
   "ko": "{0}개 변경",
   "ta": "{0} மாறின"
+ },
+ "Used about ${0} of engine time ({1} tokens in, {2} out).": {
+  "es": "Usó unos ${0} de tiempo de motor ({1} tokens de entrada, {2} de salida).",
+  "zh": "约使用了 ${0} 的引擎时间（输入 {1} 个令牌，输出 {2} 个）。",
+  "hi": "लगभग ${0} का इंजन समय लगा ({1} टोकन इनपुट, {2} आउटपुट)।",
+  "ar": "استخدم نحو ${0} من وقت المحرك ({1} رمزاً داخلاً، و{2} خارجاً).",
+  "pt": "Usou cerca de ${0} de tempo de motor ({1} tokens de entrada, {2} de saída).",
+  "fr": "Environ ${0} de temps moteur utilisé ({1} jetons en entrée, {2} en sortie).",
+  "de": "Etwa ${0} Engine-Zeit verbraucht ({1} Tokens hinein, {2} heraus).",
+  "ja": "エンジン時間を約 ${0} 使用しました（入力 {1} トークン、出力 {2}）。",
+  "ru": "Использовано примерно ${0} времени движка ({1} токенов на входе, {2} на выходе).",
+  "id": "Memakai sekitar ${0} waktu mesin ({1} token masuk, {2} keluar).",
+  "bn": "প্রায় ${0}-এর ইঞ্জিন সময় লেগেছে ({1} টোকেন ইনপুট, {2} আউটপুট)।",
+  "ur": "تقریباً ${0} کا انجن وقت استعمال ہوا ({1} ٹوکن ان پٹ، {2} آؤٹ پٹ)۔",
+  "tr": "Yaklaşık ${0} motor süresi kullanıldı ({1} token giriş, {2} çıkış).",
+  "vi": "Đã dùng khoảng ${0} thời gian công cụ ({1} token vào, {2} ra).",
+  "it": "Usati circa ${0} di tempo motore ({1} token in ingresso, {2} in uscita).",
+  "ko": "엔진 시간 약 ${0} 사용 (입력 토큰 {1}개, 출력 {2}개).",
+  "ta": "சுமார் ${0} இயந்திர நேரம் பயன்பட்டது ({1} டோக்கன்கள் உள்ளே, {2} வெளியே)."
  }
 }
