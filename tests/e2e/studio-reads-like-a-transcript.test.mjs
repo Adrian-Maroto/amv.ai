@@ -23,7 +23,7 @@ await page.evaluate(async () => {
 section('The transcript: each request, each version');
 {
   const r = await page.evaluate(() => ({ asks: [...document.querySelectorAll('#st-log .st-u')].map(e => e.textContent), b: !!document.querySelector('#st-log b'),
-    lines: [...document.querySelectorAll('#st-log .st-sys > span')].map(e => e.textContent), restores: document.querySelectorAll('#st-log .st-restore').length }));
+    lines: [...document.querySelectorAll('#st-log .st-sys > span:first-child')].map(e => e.textContent), restores: document.querySelectorAll('#st-log .st-restore').length }));
   ok(r.asks.join('|') === 'A landing page for a coffee brand|Make it <b>green</b>|Add pricing' && !r.b, 'every request, in order, as text', r.asks);
   ok(r.lines.join('|') === 'Version 1|Version 2|Version 3 - showing now' && r.restores === 2, 'a line per version, the current one said, Restore on the older ones', r);
 }
@@ -50,7 +50,7 @@ section('Preview and Code switch and close; Restore brings a version back');
   ok(shut, 'pressing it again closes the panel, leaving the transcript', shut);
   await page.click('.st-seg [data-tx="preview"]');
   await page.click('#st-log .st-restore >> nth=0');
-  const r = await page.evaluate(() => ({ html: _studioActive().html, lines: [...document.querySelectorAll('#st-log .st-sys > span')].map(e => e.textContent), last: [...document.querySelectorAll('#st-log .st-u')].pop().textContent }));
+  const r = await page.evaluate(() => ({ html: _studioActive().html, lines: [...document.querySelectorAll('#st-log .st-sys > span:first-child')].map(e => e.textContent), last: [...document.querySelectorAll('#st-log .st-u')].pop().textContent }));
   ok(/one/.test(r.html) && r.last === 'Restored version 1' && r.lines.length === 4, 'Restore makes version 1 the newest, and says so in the transcript', r);
 }
 

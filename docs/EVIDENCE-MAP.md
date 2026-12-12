@@ -2,7 +2,7 @@
 
 Each requirement from the research library's feature backlog (`08_implementation_master_plan/feature_backlog.csv`), with where AMV stands. **Verified** means a suite in this repository whose stated purpose covers the acceptance criterion passes in `npm run check` (first pass, Dec 12: matched by each suite's own description; reading every Verified row assertion by assertion against the acceptance text is the next pass, and a row that does not hold moves to Partial); **Partial** says what is missing; **Absent** is not built; **Blocked** needs the owner. Suites are linked by name under `tests/`. Reviewed Dec 12 2026 against the code, not inferred from the research.
 
-Totals: Verified 61, Partial 46, Absent 15, Blocked 3.
+Totals: Verified 62, Partial 45, Absent 15, Blocked 3.
 
 ## Core
 
@@ -75,7 +75,7 @@ Totals: Verified 61, Partial 46, Absent 15, Blocked 3.
 | F055 | P0 | Safe preview | **Verified** | `worker/somebody-elses-code-runs-on-this-page` | - |
 | F056 | P0 | Interactive prototype | **Partial** | - | Generated designs run their own scripts; no check that CTAs and forms work. |
 | F057 | P0 | Version undo | **Verified** | `e2e/a-build-can-go-back-to-any-version`, `e2e/studio-reads-like-a-transcript` | - |
-| F058 | P0 | Responsive layout | **Partial** | `e2e/the-preview-is-as-big-as-you-want-it` | Preview widths exist; the design itself is not checked at 375 and 1440. |
+| F058 | P0 | Responsive layout | **Verified** | `e2e/a-design-is-measured-at-phone-and-desktop-width`, `e2e/nothing-is-too-narrow` | Built Dec 12: each current version is measured in sandboxed previews at 375 and 1440 px and the transcript says whether it fits, or by how much and which part overflows. Fixing an overflow is still a request to AMV. |
 | F059 | P0 | HTML export | **Verified** | `e2e/studio-reads-like-a-transcript` | Downloads the design as a standalone .html. |
 | F060 | P0 | ZIP export | **Verified** | `e2e/a-download-is-a-real-zip-safe-to-hand-on` | Built Dec 12. |
 | F061 | P0 | Build handoff | **Verified** | `e2e/a-design-continues-in-coding` | Built Dec 12: the current version opens as a Coding project recording the design, version and SHA-256 it came from, kept with the session. Token/system version mapping waits on F062. |

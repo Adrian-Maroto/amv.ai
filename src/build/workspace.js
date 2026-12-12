@@ -730,6 +730,42 @@
       const ta = document.getElementById('studio-refine'); if (ta) ta.focus();
     });
   }
+  /* FITS A PHONE AND A DESKTOP? MEASURED (Dec 12, research F058). The
+     version showing now is loaded, out of sight, in two preview frames 375
+     and 1440 pixels wide - the same sandboxed preview, so nothing runs with
+     AMV's reach - and each says how far the page overflows and what sticks
+     out. The answer is on the version's line; a frame that does not answer
+     says it could not be checked rather than "fits". */
+  const fitCache = new Map();
+  function fitProbe(html, width){
+    return new Promise((resolve) => {
+      const f = document.createElement('iframe');
+      f.setAttribute('sandbox', 'allow-scripts'); f.setAttribute('aria-hidden', 'true'); f.setAttribute('tabindex', '-1'); f.title = 'measure';
+      f.className = 'st-fit-probe'; f.style.cssText = 'position:fixed;left:-20000px;top:0;width:' + width + 'px;height:900px;border:0;visibility:hidden;pointer-events:none';
+      let done = false;
+      const end = (v) => { if (done) return; done = true; window.removeEventListener('message', hear); try { f.remove(); } catch (e) {} resolve(v); };
+      const hear = (e) => { if (e.source !== f.contentWindow || !e.data || e.data.__amv !== 'preview-fit') return;
+        end({ over: Math.max(0, Math.min(100000, Math.round(Number(e.data.over) || 0))), tag: String(e.data.tag || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12), text: String(e.data.text || '').slice(0, 60) }); };
+      window.addEventListener('message', hear);
+      f.src = 'preview.html';
+      document.body.appendChild(f);
+      try { _previewSend(f, html); } catch (e) { end(null); }
+      setTimeout(() => end(null), 8000);
+    });
+  }
+  function fitCheck(key, html){
+    if (fitCache.has(key)) return fitCache.get(key);
+    const p = Promise.all([fitProbe(html, 375), fitProbe(html, 1440)]).then(([phone, desk]) => ({ phone, desk }));
+    fitCache.set(key, p);
+    return p;
+  }
+  function fitText(r){
+    const part = (x) => x.tag ? ' - ' + fill('the {0}', tr(KIND_OF[x.tag] || 'section')) + (x.text ? ' “' + x.text + '”' : '') : '';
+    if (!r || !r.phone || !r.desk) return { ok: false, t: tr('Could not check how it fits a phone and a desktop.') };
+    if (!r.phone.over && !r.desk.over) return { ok: true, t: tr('Fits a phone (375 px) and a desktop (1440 px).') };
+    const w = r.phone.over ? ['375', r.phone] : ['1440', r.desk];
+    return { ok: false, t: fill('At {0} px wide it is too wide by', w[0]) + ' ' + w[1].over + ' px' + part(w[1]) + '.' };
+  }
   async function toCoding(a, i){
     const h = a && a.history && a.history[i]; if (!h || !h.html) return;
     let sha = '';
@@ -771,6 +807,9 @@
          HTML it started from. On the version line, not the header: while
          working the header holds Preview, Code, Download and GitHub only. */
       if (i != null && i === hist.length - 1 && hist[i] && hist[i].html) {
+        const fit = el('span', 'st-fit', tr('Checking how it fits a phone and a desktop…')); fit.id = 'st-fit'; fit.setAttribute('role', 'status');
+        fitCheck(a.id + ':' + hist.length + ':' + hist[i].html.length, hist[i].html).then((res) => { const f = fitText(res); if (fit.isConnected) { fit.textContent = f.t; fit.classList.toggle('st-fit-bad', !f.ok); } });
+        r.appendChild(fit);
         const c = el('button', 'st-tocode', tr('Continue in Coding')); c.type = 'button';
         c.setAttribute('aria-label', fill('Continue version {0} in Coding', i + 1));
         c.addEventListener('click', () => toCoding(a, i));
@@ -930,6 +969,9 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx:not(.st-open) .st-log,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx:not(.st-open) .st-box{width:100%;max-width:820px;margin-left:auto;margin-right:auto;box-sizing:border-box}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-u{position:relative;padding:var(--sp-3) var(--sp-4) var(--sp-3) calc(var(--sp-4) + 16px);border:1px solid var(--bd);border-radius:var(--r-md);background:var(--s1);color:var(--tx);white-space:pre-wrap;line-height:1.5}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-u::before{content:"›";position:absolute;left:var(--sp-4);top:var(--sp-3);color:var(--accent);font-family:var(--mn);font-weight:600}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-sys:has(.st-fit){flex-wrap:wrap}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-fit{flex:1 1 100%;order:3;font-family:var(--fn);font-size:var(--t-xs);color:var(--mu)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-fit-bad{color:var(--gold)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-sys{position:relative;display:flex;align-items:center;gap:var(--sp-2);padding-left:18px;font-family:var(--mn);font-size:var(--t-sm);color:var(--mu)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-sys::before{content:"";position:absolute;left:4px;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--dim)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-restore,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tocode{margin-left:auto;min-height:26px;padding:0 var(--sp-2);border:1px solid var(--bd);border-radius:var(--r-sm);background:none;color:var(--mu);font:inherit;font-family:var(--fn);font-size:var(--t-xs);cursor:pointer}

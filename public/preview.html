@@ -141,7 +141,15 @@
       'if(cur){if(orig===null)cur.removeAttribute("style");else cur.setAttribute("style",orig)}cur=t;orig=t.getAttribute("style");on=false;document.documentElement.style.cursor="";var cs=getComputedStyle(t);' +
       'try{parent.postMessage({__amv:"preview-tune",tag:t.tagName.toLowerCase(),text:(t.innerText||t.textContent||"").replace(/\\s+/g," ").trim().slice(0,80),tc:(t.textContent||"").replace(/\\s+/g," ").trim().slice(0,80),path:full(t),pad:Math.round(parseFloat(cs.paddingTop)||0),rad:Math.round(parseFloat(cs.borderTopLeftRadius)||0),size:Math.round(parseFloat(cs.fontSize)||16),color:hex(cs.color),bg:hex(cs.backgroundColor)},"*")}catch(_){}},true);' +
       'addEventListener("keydown",function(e){if(on&&e.key==="Escape"){on=false;clrh();document.documentElement.style.cursor="";try{parent.postMessage({__amv:"preview-tune-cancel"},"*")}catch(_){}}},true)})();<\/script>';
-    relay += pick + edit + tune;
+    /* HOW WIDE IT REALLY IS (Dec 12, research F058). Once the page has
+       loaded, the frame reports its own width, how far the page scrolls past
+       it, and the widest part that sticks out - so "fits a phone" is measured
+       in the browser, not assumed. Text and numbers only. */
+    var fit = '<script>(function(){function go(){try{var w=innerWidth,sw=document.documentElement.scrollWidth,o=null,m=w,a=document.body?document.body.getElementsByTagName("*"):[];' +
+      'for(var i=0;i<a.length&&i<3000;i++){var r=a[i].getBoundingClientRect();if(r.width>0&&r.right>m+1){m=r.right;o=a[i]}}' +
+      'parent.postMessage({__amv:"preview-fit",w:w,over:Math.max(0,Math.round(Math.max(sw,m)-w)),tag:o?o.tagName.toLowerCase():"",text:o?(o.innerText||o.textContent||"").replace(/\\s+/g," ").trim().slice(0,60):""},"*")}catch(_){}}' +
+      'if(document.readyState==="complete")setTimeout(go,300);else addEventListener("load",function(){setTimeout(go,300)})})();<\/script>';
+    relay += pick + edit + tune + fit;
     var dt = /^\s*<!doctype[^>]*>/i.exec(html);
     html = dt ? html.slice(0, dt[0].length) + relay + html.slice(dt[0].length) : relay + html;
     try {
