@@ -154,8 +154,9 @@ function _devRenderTree(){
   const el=$('dev-tree'); if(!el) return;
   const files=_devProjectFiles();
   if(!files.length){ el.innerHTML='<div class="dev-tree-empty">No project files yet.<br>Build something, open a folder, or upload files.</div>'; return; }
-  el.innerHTML='<div class="dev-tree-h">'+escH(_devProjectName()||'Files')+'<span class="dev-tree-n">'+files.length+' file'+(files.length===1?'':'s')+'</span></div>'+files.map(p=>'<div class="dev-tree-f'+(p===_DEV.activePath?' on':'')+'" data-path="'+encodeURIComponent(p)+'"><span class="dev-tree-ic">'+_fileIcon('',p)+'</span>'+escH(p)+'</div>').join('');
+  el.innerHTML='<div class="dev-tree-h">'+escH(_devProjectName()||'Files')+'<span class="dev-tree-n">'+files.length+' file'+(files.length===1?'':'s')+'</span><button class="dev-find-b" id="dev-find-b" type="button" title="'+escH(T('Find in project'))+'" aria-label="'+escH(T('Find in project'))+'">&#x2315;</button></div>'+files.map(p=>'<div class="dev-tree-f'+(p===_DEV.activePath?' on':'')+'" data-path="'+encodeURIComponent(p)+'"><span class="dev-tree-ic">'+_fileIcon('',p)+'</span>'+escH(p)+'</div>').join('');
   el.querySelectorAll('[data-path]').forEach(f=>on(f,'click',()=>{ _DEV.activePath=decodeURIComponent(f.dataset.path); _devRenderTree(); _devShowActive(); }));
+  const fb=$('dev-find-b'); if(fb) on(fb,'click',()=>{ if(window._devFind) window._devFind(); });
 }
 // show the active file's code in the Code pane
 /* THE CODE PANE IS WHERE YOUR CODE IS, SO IT IS WHERE YOU EDIT IT.

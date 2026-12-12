@@ -18885,3 +18885,18 @@ textarea.run-in{resize:vertical;min-height:88px;line-height:1.5}
    each memory was made, and links back to the chat it came from. */
 .memsrc{display:inline-flex;align-items:center;margin-top:var(--sp-1);padding:0;border:0;background:none;color:var(--accent);font:inherit;font-size:var(--t-sm);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
 .memsrc:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-xs)}
+
+/* LAYER A493 - find in a Coding project (Dec 12): the button in the file
+   list's header and the dialog of hits, each its file:line and the line. */
+.dev-find-b{display:inline-flex;align-items:center;justify-content:center;min-width:28px;min-height:28px;margin-left:auto;padding:0;border:1px solid var(--bd);border-radius:var(--r-sm);background:none;color:var(--mu);font-size:var(--t-md);cursor:pointer}
+.dev-find-b:hover{color:var(--tx);background:var(--s2)}
+.dev-find-b:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#ovr .dev-find-ob{width:min(760px,calc(100vw - 32px));max-width:none}
+#ovr .dev-find-in{width:100%;box-sizing:border-box}
+.dev-find-n{margin:var(--sp-2) 0;font-size:var(--t-sm);color:var(--mu)}
+.dev-find-list{list-style:none;margin:0;padding:0;max-height:55vh;overflow:auto;border:1px solid var(--bd);border-radius:var(--r-md)}
+.dev-find-list li + li{border-top:1px solid var(--bd)}
+.dev-find-hit{display:flex;flex-direction:column;gap:2px;width:100%;padding:var(--sp-2) var(--sp-3);border:0;background:none;color:var(--tx);text-align:left;cursor:pointer;font:inherit}
+.dev-find-hit:hover,.dev-find-hit:focus-visible{background:var(--s2);outline:none}
+.dev-find-at{font-size:var(--t-xs);color:var(--accent);font-family:var(--mn)}
+.dev-find-hit code{font-family:var(--mn);font-size:var(--t-xs);color:var(--mu);white-space:pre-wrap;overflow-wrap:anywhere;background:none;padding:0}

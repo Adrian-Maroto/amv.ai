@@ -2,7 +2,7 @@
 
 Each requirement from the research library's feature backlog (`08_implementation_master_plan/feature_backlog.csv`), with where AMV stands. **Verified** means a suite in this repository whose stated purpose covers the acceptance criterion passes in `npm run check` (first pass, Dec 12: matched by each suite's own description; reading every Verified row assertion by assertion against the acceptance text is the next pass, and a row that does not hold moves to Partial); **Partial** says what is missing; **Absent** is not built; **Blocked** needs the owner. Suites are linked by name under `tests/`. Reviewed Dec 12 2026 against the code, not inferred from the research.
 
-Totals: Verified 78, Partial 31, Absent 13, Blocked 3.
+Totals: Verified 79, Partial 30, Absent 13, Blocked 3.
 
 ## Core
 
@@ -46,7 +46,7 @@ Totals: Verified 78, Partial 31, Absent 13, Blocked 3.
 | F031 | P0 | Bug repair workflow | **Verified** | `worker/a-run-keeps-going-without-the-tab`, `e2e/a-job-handed-to-the-cloud-is-followed-and-stopped` | Dec 12: "fix this until the check passes" is real. The failing check is run first and the model is told how it failed and not to weaken tests. The verdict (fixed / still failing / broke it) comes from exit codes, and any test file changed during the run is named beside the verdict. Writing a new test that reproduces the bug is asked of the model, not enforced. |
 | F032 | P0 | Permission modes | **Verified** | `e2e/the-composer-decides-what-happens`, `worker/vs-code-asks-before-it-changes-anything` | - |
 | F033 | P1 | Syntax editor | **Partial** | - | Code view with save and undo; no syntax-aware editor with dirty state. |
-| F034 | P1 | Repository search | **Partial** | `worker/your-files-can-be-searched-by-what-they-say` | Search over files; no path/range/revision result for a repo search. |
+| F034 | P1 | Repository search | **Verified** | `e2e/a-coding-project-can-be-searched`, `worker/your-files-can-be-searched-by-what-they-say` | Dec 12: "Find in project" in Coding (button or Ctrl/Cmd+Shift+F) searches every file for words or a /pattern/. Each hit shows file:line and the line, and opens the file with that line selected. The dialog names the repository commit the project came from, plus your changes. |
 | F035 | P1 | Symbol intelligence | **Absent** | - | No parser/LSP symbol intelligence. |
 | F036 | P1 | Git status | **Verified** | `e2e/a-job-handed-to-the-cloud-is-followed-and-stopped`, `e2e/coding-starts-from-a-repository` | Dec 12: a repository opened in the cloud workspace has "What changed" on its card. It asks git in that folder and lists changed and removed files without sending anything. It runs when pressed, not continuously. |
 | F037 | P1 | Git commit | **Partial** | `worker/a-push-cannot-move-somebody-elses-branch` | Changes go as a commit on a new branch; no local commit step. |

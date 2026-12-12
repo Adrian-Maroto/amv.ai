@@ -967,3 +967,79 @@ window.renderCodeView=renderCodeView;
     document.head.appendChild(st);
   }
 })();
+
+/* FIND IN PROJECT (Dec 12, research F034). Every file of the open project,
+   searched for the words typed (case-insensitive) or, between slashes, a
+   pattern; each hit is its file, its line and that line, and opens the file
+   there. The header says what was searched: the project as it is now, and
+   the repository commit it came from when it came from one. */
+(function(){
+  const MAX = 200;
+  function search(q){
+    const files = Object.keys(_DEV.project || {}).sort(), hits = [];
+    let re = null, m = /^\/(.+)\/([a-z]*)$/.exec(q);
+    try { re = m ? new RegExp(m[1], m[2].replace(/[^imsu]/g, '').replace('i', '') + 'i') : null; } catch (e) { return { bad: true, hits }; }
+    const low = q.toLowerCase();
+    for (const p of files) {
+      const lines = String((_DEV.project[p] || {}).content || '').split('\n');
+      for (let i = 0; i < lines.length && hits.length < MAX; i++) {
+        const L = lines[i];
+        if (re ? re.test(L) : L.toLowerCase().indexOf(low) >= 0) hits.push({ p, n: i + 1, t: L.trim().slice(0, 200) });
+      }
+      if (hits.length >= MAX) break;
+    }
+    return { hits, files: new Set(hits.map(h => h.p)).size };
+  }
+  function openAt(p, n){
+    _DEV.activePath = p;
+    try {
+      const sh = document.getElementById('dev-shell');
+      const t = sh && sh.classList.contains('dev-tx') && !(sh.classList.contains('dev-tx-open') && _DEV.txPanel === 'code') ? sh.querySelector('.dev-tx-b[data-tx="code"]') : document.getElementById('dev-tab-code');
+      if (t) t.click();
+    } catch (e) { /* the file is still made the open one below */ }
+    _devRenderTree(); _devShowActive();
+    /* After the panel has drawn: opening it redraws the editor. */
+    setTimeout(() => {
+      const ed = document.getElementById('dev-code-ed'); if (!ed || _DEV.activePath !== p) return;
+      const lines = ed.value.split('\n'), start = lines.slice(0, n - 1).join('\n').length + (n > 1 ? 1 : 0);
+      ed.focus(); ed.setSelectionRange(start, start + (lines[n - 1] || '').length);
+      const lh = parseFloat(getComputedStyle(ed).lineHeight) || 18; ed.scrollTop = Math.max(0, (n - 4) * lh);
+    }, 80);
+  }
+  window._devFind = function(){
+    if (!Object.keys(_DEV.project || {}).length) { toast(T('There are no files to search yet.'), 'info', 3500); return; }
+    _ghModal(T('Find in project'), '', (root) => {
+      const ob = root.querySelector('.ob'); if (!ob) return;
+      ob.classList.add('dev-find-ob');
+      const where = _DEV.gh && _DEV.gh.base ? T('Searches the project as it is now: {0} at commit {1}, with your changes.').replace('{0}', _DEV.gh.repo).replace('{1}', String(_DEV.gh.base).slice(0, 7))
+        : T('Searches the project as it is now.');
+      const sub = document.createElement('p'); sub.className = 'ob-sub'; sub.textContent = where; ob.appendChild(sub);
+      const inp = document.createElement('input'); inp.className = 'inp dev-find-in'; inp.id = 'dev-find-in'; inp.type = 'search';
+      inp.placeholder = T('Words, or /a pattern/'); inp.setAttribute('aria-label', T('Find in project')); inp.autocomplete = 'off'; inp.spellcheck = false;
+      ob.appendChild(inp);
+      const n = document.createElement('p'); n.className = 'dev-find-n'; n.setAttribute('role', 'status'); ob.appendChild(n);
+      const list = document.createElement('ol'); list.className = 'dev-find-list'; list.setAttribute('data-no-i18n', ''); ob.appendChild(list);
+      let tmr = 0;
+      const run = () => {
+        const q = inp.value.trim(); list.replaceChildren();
+        if (!q) { n.textContent = ''; return; }
+        const r = search(q);
+        if (r.bad) { n.textContent = T('That pattern is not valid.'); return; }
+        n.textContent = !r.hits.length ? T('Nothing found.') : T('{0} lines in {1} files').replace('{0}', r.hits.length + (r.hits.length >= MAX ? '+' : '')).replace('{1}', r.files);
+        for (const h of r.hits) {
+          const li = document.createElement('li'); const b = document.createElement('button'); b.type = 'button'; b.className = 'dev-find-hit';
+          const w = document.createElement('span'); w.className = 'dev-find-at'; w.textContent = h.p + ':' + h.n;
+          const c = document.createElement('code'); c.textContent = h.t;
+          b.append(w, c); b.addEventListener('click', () => { closeOvr(); openAt(h.p, h.n); });
+          li.appendChild(b); list.appendChild(li);
+        }
+      };
+      inp.addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(run, 120); });
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Enter') { const f = list.querySelector('.dev-find-hit'); if (f) f.click(); } });
+      setTimeout(() => inp.focus(), 0);
+    });
+  };
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === 'F' || e.key === 'f') && document.getElementById('dev-shell') && !document.querySelector('#ovr.on')) { e.preventDefault(); window._devFind(); }
+  });
+})();
