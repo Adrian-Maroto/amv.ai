@@ -43,7 +43,7 @@ const pulled = await page.evaluate(async () => {
   const c = newConvObj('Launch email');
   c.msgs = [{ r: 'u', c: 'Draft the launch email' }, { r: 'a', c: 'Here is a first draft of the launch email.' }];
   S.convs.unshift(c); window.__aliceConv = c.id;
-  setTab('handoff'); await new Promise(r => setTimeout(r, 200));
+  /* Since Dec 11 the form is the page and the lists are behind My handoffs. */ S._hoView = 'new'; setTab('handoff'); await new Promise(r => setTimeout(r, 200));
   _hoPullConv(c.id);
   const card = document.querySelector('#ho-work .ho-work');
   return { card: card ? card.textContent.replace(/\s+/g, ' ').trim() : '', notes: document.getElementById('ho-ctx').value };
@@ -112,7 +112,7 @@ const design = await page.evaluate(async () => {
   const rec = { id: 'sess_test1', kind: 'studio', title: 'Bakery landing page', updated: Date.now(),
     state: { prompt: 'A bakery site', artifacts: [{ id: 'a1', html: '<h1>Fresh bread</h1>', brief: 'Warm, simple' }], activeId: 'a1' } };
   _SESSIONS.push(rec);
-  setTab('handoff'); await new Promise(r => setTimeout(r, 200));
+  /* Since Dec 11 the form is the page and the lists are behind My handoffs. */ S._hoView = 'new'; setTab('handoff'); await new Promise(r => setTimeout(r, 200));
   _hoPullSession(rec.id);
   document.getElementById('ho-title').value = 'Finish the bakery page';
   document.getElementById('ho-to').value = 'bob@x.com';

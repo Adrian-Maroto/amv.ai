@@ -135,16 +135,25 @@ function renderHandoffView(){
       </div>
     </div>`;
   const group=(id,title,list,dir,empty)=>`<div class="ho-sec" id="${id}"><h3>${escH(T(title))}${list.length?` <span class="cw-badge">${list.length}</span>`:''}</h3>${list.length?list.map(h=>card(h,dir)).join(''):`<div class="cw-empty">${escH(T(empty))}</div>`}</div>`;
+  /* THE FORM IS THE PAGE (owner, Dec 11): Handoff opens on "Hand something
+     off", and My handoffs - top right, with what is new to you counted on it
+     - shows the three groups, newest first, on one page (Dec 9: sent to you;
+     sent by you and not resolved; resolved, with how). */
+  const mine = S._hoView === 'mine';
+  const fresh = incoming.filter(h => h.status !== 'done' && h.status !== 'seen' && !h.openedAt).length;
+  const topBtn = mine
+    ? `<button class="btn bp" data-dact="hoNew" type="button">${escH(T('Hand something off'))}</button>`
+    : `<button class="btn bs ho-mine" data-dact="hoMine" type="button" aria-label="${escH(fresh ? T('My handoffs, {0} new').replace('{0}', fresh) : T('My handoffs'))}">${escH(T('My handoffs'))}${fresh ? ` <span class="cw-badge">${fresh}</span>` : ''}</button>`;
   vc.innerHTML=`<div class="sv fi"><div class="vi ho-page">
       <div class="ho-top">
-        <div><span class="eyebrow">${escH(T('Collaboration'))}</span><h2>Handoff</h2></div>
-        <button class="btn bp" data-dact="hoNew" type="button">${escH(T('New handoff'))}</button>
+        <div><span class="eyebrow">${escH(T('Collaboration'))}</span><h2 id="ho-h" tabindex="-1">${mine ? escH(T('My handoffs')) : 'Handoff'}</h2></div>
+        ${topBtn}
       </div>
-      <p class="vsub">Don\u2019t describe the work - hand over the work itself. Pull in a conversation, a design, an app or some code, or paste anything at all; your teammate or a Crew agent picks it up inside AMV with full context, makes the change, and hands it back.</p>
-      ${group('ho-g-in','Sent to you',incoming,'in','Nothing handed to you yet.')}
-      ${group('ho-g-wait','Waiting on others',pending,'out','Nothing you sent is waiting.')}
-      ${group('ho-g-done','Resolved',resolved,'out','Nothing you sent is resolved yet.')}
-
+      ${mine
+        ? group('ho-g-in','Sent to you',incoming,'in','Nothing handed to you yet.')
+          + group('ho-g-wait','Sent by you',pending,'out','Nothing you sent is waiting.')
+          + group('ho-g-done','Resolved',resolved,'out','Nothing you sent is resolved yet.')
+        : `<p class="vsub">Don\u2019t describe the work - hand over the work itself. Pull in a conversation, a design, an app or some code, or paste anything at all; your teammate or a Crew agent picks it up inside AMV with full context, makes the change, and hands it back.</p>
       <div class="ho-sec ho-new" id="ho-new">
         <h3>Hand something off</h3>
         <div class="ho-form">
@@ -167,11 +176,17 @@ function renderHandoffView(){
           <button class="btn bp" data-dact="hoSend" style="align-self:flex-start">Send handoff</button>
         </div>
       </div>
+`}
     </div></div>`;
-  try{ on($('ho-to'),'input',_hoShowManifest); _hoShowManifest(); }catch(e){}
+  if(!mine){ try{ on($('ho-to'),'input',_hoShowManifest); _hoShowManifest(); }catch(e){} }
 }
-function hoNew(){ const n=$('ho-new'); if(n) n.scrollIntoView({ behavior:'smooth', block:'start' }); const t=$('ho-title'); if(t) setTimeout(()=>t.focus({ preventScroll:true }), 250); }
+function hoNew(){
+  if(S._hoView === 'mine'){ S._hoView = 'new'; renderHandoffView(); }
+  const n=$('ho-new'); if(n) n.scrollIntoView({ behavior:'smooth', block:'start' }); const t=$('ho-title'); if(t) setTimeout(()=>t.focus({ preventScroll:true }), 250);
+}
 window.hoNew=hoNew;
+function hoMine(){ S._hoView = 'mine'; renderHandoffView(); try{ window.scrollTo(0, 0); const h=$('ho-h'); if(h) h.focus({ preventScroll:true }); }catch(e){} }
+window.hoMine=hoMine;
 /* Pick ANY of your chats to hand off (not just the last one). Selecting one
    pulls its content into the handoff and remembers which conversation it is, so
    whoever opens the handoff continues on that same chat. */
@@ -393,7 +408,7 @@ async function hoSend(){
   const work=S._hoPulled||null;
   const _k='h'+Date.now().toString(36)+_rid(8);
   const rec={ id:_k, key:_k, title:t.trim(), context:(ctx||'').trim(), to:to.trim(),
-    from:(S.user&&S.user.email)||'you', when:new Date().toLocaleDateString(), status:'sending',
+    from:(S.user&&S.user.email)||'you', when:new Date().toLocaleDateString(), at:Date.now(), status:'sending',
     ...(work ? { work:{ kind:work.kind, ref:work.ref, title:work.title }, item:{ kind:work.kind, title:work.title } } : {}) };
   if(work){ const mf=_hoManifestFor(work, to); if(mf) rec.manifest=mf; }
   try{ S._hoPulled=null; }catch(e){}
@@ -407,7 +422,7 @@ async function hoSend(){
     const out=_hoOut(); out.unshift(rec); _hoSaveOut(out);
     const ap=_cwApprovals(); ap.unshift({id:'a'+Date.now(),icon:'\u{1F91D}',title:'Handoff: '+rec.title,preview:rec.context||'(no notes)'}); _cwSaveApprovals(ap);
     toast('Handed off to your Crew agent','info');
-    renderHandoffView();
+    S._hoView='mine'; renderHandoffView();
     return;
   }
 
@@ -418,7 +433,9 @@ async function hoSend(){
      one thing a handoff must never do is tell you the baton was passed when
      nobody has it. */
   const out=_hoOut(); out.unshift(rec); _hoSaveOut(out);
-  renderHandoffView();
+  /* Shown where it now lives, so its status - sending, then sent or not - is
+     in front of the person who just sent it. */
+  S._hoView='mine'; renderHandoffView();
 
   _HO_SENDING=true;
   let r;

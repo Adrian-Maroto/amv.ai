@@ -32,8 +32,12 @@ await page.evaluate((now) => {
   window.__acts = []; window.__act = null;
   AMV_API.actHandoff = (id, action, note) => new Promise((res, rej) => { const a = { id, action, note, res, rej }; window.__acts.push(a); window.__act = a; if (action === 'seen') res({ ok: true }); });
 }, now);
+/* Since Dec 11 the form is the page; the three groups are behind My
+   handoffs, top right - pressed here, as a person would. */
 const open = () => page.evaluate(async () => {
-  await _hoSyncNow(); setTab('handoff');
+  await _hoSyncNow(); S._hoView = 'new'; setTab('handoff');
+  for (let i = 0; i < 30 && !document.querySelector('[data-dact="hoMine"]'); i++) await new Promise(x => setTimeout(x, 100));
+  document.querySelector('[data-dact="hoMine"]').click();
   for (let i = 0; i < 60 && !document.querySelector('.ho-card'); i++) await new Promise(x => setTimeout(x, 100));
 });
 const group = (id) => page.evaluate((id) => [...document.querySelectorAll('#' + id + ' .ho-card')].map(c => ({
@@ -111,7 +115,7 @@ ok(refused.text === 'Mark done' && !refused.disabled && refused.toasts.some(x =>
 
 section('The form is one press away');
 const n = await page.evaluate(async () => { document.querySelector('[data-dact="hoNew"]').click(); await new Promise(x => setTimeout(x, 400)); return document.activeElement && document.activeElement.id; });
-ok(n === 'ho-title', 'New handoff takes the person to the first field', n);
+ok(n === 'ho-title', 'Hand something off, top right of My handoffs, takes the person to the first field', n);
 
 ok(errors.length === 0, 'no console errors along the way', errors);
 if (report('handoff-shows-the-latest-and-marks-done') > 0) process.exitCode = 1;

@@ -107,7 +107,7 @@ section('And what is waiting for approval comes back too');
 section('Opening Handoff asks who handed something to you');
 {
   const before = await page.evaluate(() => (load('amv_handoffs_in') || []).length);
-  await page.evaluate(() => setTab('handoff'));
+  await page.evaluate(() => { /* Since Dec 11 the lists are behind My handoffs. */ S._hoView = 'mine'; setTab('handoff'); });
   await settle();
   const asked = await page.evaluate(() => window.__asked.filter(u => u.includes('/api/handoff')).length);
   ok(asked > 0, 'opening the tab asks for them', asked);

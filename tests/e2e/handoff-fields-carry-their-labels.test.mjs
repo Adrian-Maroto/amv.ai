@@ -45,7 +45,7 @@ section('An incoming handoff\'s buttons fit a 320-pixel screen (AMV21-34)');
   await page.setViewportSize({ width: 320, height: 640 });
   const r = await page.evaluate(async () => {
     store('amv_handoffs_in', [{ id: 'ho-w', title: 'Finish the quarterly report introduction', context: 'The draft is below.', from: 'teammate.with.a.long.address@example.com', when: 'now', status: 'open' }]);
-    setTab('chat'); setTab('handoff'); await new Promise(x => setTimeout(x, 500));
+    /* Since Dec 11 the form is the page and the lists are behind My handoffs. */ S._hoView = 'mine'; setTab('chat'); setTab('handoff'); await new Promise(x => setTimeout(x, 500));
     const acts = [...document.querySelectorAll('.ho-act')];
     const over = acts.flatMap(a => [...a.querySelectorAll('button')]).filter(b => b.getBoundingClientRect().right > innerWidth + 1).map(b => b.textContent.trim());
     return { rows: acts.length, over, scroll: document.documentElement.scrollWidth > innerWidth };

@@ -21,6 +21,7 @@ const { page, errors } = app;
 
 const fill = (to) => page.evaluate((t) => {
   store('amv_handoffs_out', []);
+  /* Since Dec 11 the form is the page and the lists are behind My handoffs. */ S._hoView = 'new';
   renderHandoffView();
   document.getElementById('ho-title').value = 'Finish the Q3 intro';
   document.getElementById('ho-ctx').value = 'The draft, pasted in full.';
