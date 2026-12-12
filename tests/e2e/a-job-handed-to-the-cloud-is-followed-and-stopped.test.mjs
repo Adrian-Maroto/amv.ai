@@ -222,6 +222,33 @@ section('A run the server no longer has is said as that');
   ok(/no longer there/.test(s.head) && s.kept === null, 'it says so, and forgets it', s);
 }
 
+section('The saved copies panel is fetched on its first press, and draws');
+{
+  await page.evaluate(() => { localStorage.removeItem('amv-run'); window.__answers['/v1/computer/versions'] = { status: 200, body: { ok: true, current: { at: '2026-12-12T10:00:00Z' }, versions: [{ id: 'v1', at: '2026-12-11T10:00:00Z', bytes: 204800 }], state: {} } }; });
+  await mountCard();
+  ok(!(await page.evaluate(() => typeof window._wsCopiesLoad === 'function')), 'not in the page until asked for');
+  await page.click('#brg-ws-ver');
+  await page.waitForSelector('#brg-ws-vers [data-ws-back]', { timeout: 6000 }).catch(() => {});
+  const t = await page.evaluate(() => ({ text: document.getElementById('brg-ws-vers').innerText, back: !!document.querySelector('#brg-ws-vers [data-ws-back="v1"]'), exp: document.getElementById('brg-ws-ver').getAttribute('aria-expanded') }));
+  ok(/The five copies before it are kept/.test(t.text) && /200 KB/.test(t.text) && t.back && t.exp === 'true', 'the saved copies are listed with Put back', t);
+}
+
+section('What changed in an opened repository is asked of git, on the card');
+{
+  await page.evaluate(() => {
+    CLOUD_REPO_STATE.open = { repo: 'me/app', ref: 'main', base: 'abc1234def', folder: 'repos/app', files: 3, tracked: true, skipped: [], skippedCount: 0 };
+    window.bridgeExec = async (cmd, o) => { window.__git = { cmd, cwd: o && o.cwd }; return { exitCode: 0, stdout: ' M src/a.js\0?? src/new.js\0 D old.txt\0' }; };
+    _cloudRepoPaint(document.querySelector('.conn-machine-b'));
+  });
+  await page.click('#brg-gh-what');
+  await page.waitForTimeout(200);
+  const r = await page.evaluate(() => ({ st: document.getElementById('brg-gh-st').textContent, git: window.__git }));
+  ok(r.st === '2 changed: src/a.js, src/new.js. 1 removed: old.txt.' && /git status --porcelain/.test(r.git.cmd) && r.git.cwd === 'repos/app', 'changed and removed files, from git in that folder, nothing sent', r);
+  await page.evaluate(() => { window.bridgeExec = async () => ({ exitCode: 0, stdout: '?? .amv-checkout.json\0' }); });
+  await page.click('#brg-gh-what'); await page.waitForTimeout(200);
+  ok(await page.evaluate(() => document.getElementById('brg-gh-st').textContent) === 'Nothing has changed since it was copied.', 'and says when nothing has');
+}
+
 ok(errors.length === 0, 'no page errors', errors);
 await app.close();
 report('a-job-handed-to-the-cloud-is-followed-and-stopped');

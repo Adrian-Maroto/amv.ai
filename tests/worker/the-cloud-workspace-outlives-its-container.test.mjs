@@ -666,7 +666,7 @@ section('A save whose earlier copy could not be kept says so, instead of promisi
   ok(events.includes('workspace_version_not_kept') && events.includes('workspace_saved'), 'the newest work is still saved - not thrown away to protect an older copy', events);
   const v = await (await m.fetch(new Request('http://amv-computer/amv-workspace/versions', { method: 'POST', headers: await signed('/amv-workspace/versions') }))).json();
   ok(v.current && v.current.priorNotKept === true, 'and the copy says it has no earlier copy behind it', v.current);
-  const page = readFileSync(join(ROOT, 'src', 'app', '36d-workspace-copies.js'), 'utf8');
+  const page = readFileSync(join(ROOT, 'src', 'cloud', 'workspace-copies.js'), 'utf8');
   ok(/d\.current\.priorNotKept \? T\('Saved \{0\}\. The copy before it could not be kept/.test(page), 'which the screen tells the person, instead of "the five copies before it are kept"');
 }
 

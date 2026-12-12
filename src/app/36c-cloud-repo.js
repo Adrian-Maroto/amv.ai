@@ -23,7 +23,8 @@ function _cloudRepoHTML(){
     + (r.skipped && r.skipped.length ? '<details class="brg-p"><summary>' + escH(T('What was not copied')) + '</summary><ul>'
         + r.skipped.map(x => '<li><code>' + escH(x.path) + '</code> - ' + escH(T(x.why))).join('') + '</ul></details>' : '')
     + '<p class="brg-p">' + escH(T('Ask AMV in Build to work in that folder. Send your changes back before the workspace sleeps.')) + '</p>'
-    + '<div class="brg-acts"><button class="btn bp" id="brg-gh-send" type="button">' + escH(T('Send changes to GitHub')) + '</button></div>';
+    + '<p class="brg-p" id="brg-gh-st" aria-live="polite"></p>'
+    + '<div class="brg-acts"><button class="btn bs" id="brg-gh-what" type="button">' + escH(T('What changed')) + '</button><button class="btn bp" id="brg-gh-send" type="button">' + escH(T('Send changes to GitHub')) + '</button></div>';
 }
 function _cloudRepoPaint(root){
   const box = (root || document).querySelector('#brg-repo');
@@ -45,6 +46,8 @@ function _cloudRepoWire(root){
     on(run, 'click', go);
     try{ if(localStorage.getItem('amv-run')) go(); }catch(e){}
   }
+  const what = root.querySelector('#brg-gh-what');
+  if(what && !what._amv){ what._amv = 1; on(what, 'click', async () => { what.disabled = true; try{ await _cloudRepoStatus(root); } finally { what.disabled = false; } }); }
   const send = root.querySelector('#brg-gh-send');
   if(send && !send._amv){ send._amv = 1; on(send, 'click', async () => { send.disabled = true; try{ await _cloudRepoSend(); } finally { send.disabled = false; } }); }
 }
@@ -85,6 +88,21 @@ function _cloudRepoChanges(out){
   return { changed, deleted: deleted.filter(Boolean) };
 }
 
+/* WHAT CHANGED, ASKED OF GIT (Dec 12, research F036): the same question
+   Send asks, answered on the card without sending anything. */
+async function _cloudRepoStatus(root){
+  const o = CLOUD_REPO.open, box = (root || document).querySelector('#brg-gh-st');
+  if(!o || !box) return null;
+  let st;
+  try{ st = await bridgeExec('git status --porcelain=v1 -z --untracked-files=all', { cwd: o.folder, timeout: 60000 }); }
+  catch(e){ st = null; }
+  if(!st || st.exitCode !== 0){ box.textContent = T('The folder is no longer there - the workspace may have slept. Open the repository again.'); return null; }
+  const ch = _cloudRepoChanges(st.stdout), list = (a) => a.slice(0, 5).join(', ') + (a.length > 5 ? ', …' : '');
+  box.textContent = !ch.changed.length && !ch.deleted.length ? T('Nothing has changed since it was copied.')
+    : (ch.changed.length ? T('{0} changed:').replace('{0}', ch.changed.length) + ' ' + list(ch.changed) + '. ' : '')
+      + (ch.deleted.length ? T('{0} removed:').replace('{0}', ch.deleted.length) + ' ' + list(ch.deleted) + '.' : '');
+  return ch;
+}
 async function _cloudRepoSend(){
   const o = CLOUD_REPO.open;
   if(!o) return;
@@ -123,4 +141,4 @@ async function _cloudRepoSend(){
       });
     });
 }
-try{ Object.assign(window, { _cloudRepoOpen, _cloudRepoSend, _cloudRepoChanges, CLOUD_REPO_STATE: CLOUD_REPO }); }catch(e){}
+try{ Object.assign(window, { _cloudRepoOpen, _cloudRepoSend, _cloudRepoStatus, _cloudRepoChanges, CLOUD_REPO_STATE: CLOUD_REPO }); }catch(e){}
