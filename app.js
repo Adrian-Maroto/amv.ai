@@ -46593,9 +46593,20 @@ try{ window._devBusy=_devBusy; }catch(e){}
    do, and the same after-write step runs - preview, entry script, and the
    save to a connected folder. Pouring the snapshot straight into the project
    would look equivalent and would quietly skip all three. */
-async function _devApplyStaged(id){
+async function _devApplyStaged(id, force){
   const t = _DEVCHG.turns[id];
   if(!t || !t.staged || t.discarded) return;
+  /* YOUR EDITS ARE NOT WRITTEN OVER IN SILENCE (research F025/F028, Dec 12).
+     A file changed since AMV proposed this is named and asked about first -
+     Cancel, focused, keeps your edit - and Undo then returns to exactly what
+     was here before Apply, your edits included, not to the proposal's start. */
+  const cur = _devSnapshot();
+  const clash = [...new Set((t.writes || []).map(w => w.path))].filter(p => (t.before ? t.before[p] : undefined) !== cur[p]);
+  if(clash.length && !force){
+    if(await _askDestructive(T('You changed this since AMV proposed it'), T('Applying replaces your edits to {0}. Undo on the card brings them back.').replace('{0}', clash.join(', ')), T('Apply anyway'))) return _devApplyStaged(id, true);
+    return;
+  }
+  t.before = cur;
   for(const w of (t.writes || [])) _devSetFile(w.path, w.body);
   if(t.writes && t.writes.length) _DEV.activePath = t.writes[0].path;
   t.staged = false;

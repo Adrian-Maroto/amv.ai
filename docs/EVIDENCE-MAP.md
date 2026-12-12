@@ -2,7 +2,7 @@
 
 Each requirement from the research library's feature backlog (`08_implementation_master_plan/feature_backlog.csv`), with where AMV stands. **Verified** means a suite in this repository whose stated purpose covers the acceptance criterion passes in `npm run check` (first pass, Dec 12: matched by each suite's own description; reading every Verified row assertion by assertion against the acceptance text is the next pass, and a row that does not hold moves to Partial); **Partial** says what is missing; **Absent** is not built; **Blocked** needs the owner. Suites are linked by name under `tests/`. Reviewed Dec 12 2026 against the code, not inferred from the research.
 
-Totals: Verified 58, Partial 48, Absent 16, Blocked 3.
+Totals: Verified 59, Partial 47, Absent 16, Blocked 3.
 
 ## Core
 
@@ -37,7 +37,7 @@ Totals: Verified 58, Partial 48, Absent 16, Blocked 3.
 | F022 | P0 | Project import | **Verified** | `e2e/coding-starts-from-a-repository`, `worker/a-repository-opens-in-the-cloud-workspace` | - |
 | F023 | P0 | File tree | **Verified** | `e2e/coding-starts-from-a-repository` | Real paths; revision is the commit the session started from. |
 | F024 | P0 | Read file | **Partial** | `worker/the-bridge-only-reaches-one-folder` | Bounded reads via the bridge; no per-read revision. |
-| F025 | P0 | Edit file | **Partial** | `e2e/a-build-turn-ends-with-a-changelist`, `e2e/review-a-change-line-by-line` | Changes are staged with a diff and undo; no conflict check against an edit the person made meanwhile. |
+| F025 | P0 | Edit file | **Verified** | `e2e/your-edits-are-not-written-over`, `e2e/review-a-change-line-by-line` | Built Dec 12: a file changed since the proposal is named before Apply writes, and Undo returns to what was there before Apply. |
 | F026 | P0 | Terminal execution | **Verified** | `worker/stop-ends-the-command-and-an-idle-pairing-ends`, `worker/a-command-cannot-read-your-keys` | Real stdout/stderr/exit through the bridge or the cloud computer. |
 | F027 | P0 | Process stop | **Verified** | `worker/stop-ends-the-command-and-an-idle-pairing-ends` | - |
 | F028 | P0 | Code diff | **Verified** | `e2e/review-a-change-line-by-line`, `worker/what-amv-did-can-be-taken-back` | - |
