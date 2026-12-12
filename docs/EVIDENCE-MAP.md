@@ -2,7 +2,7 @@
 
 Each requirement from the research library's feature backlog (`08_implementation_master_plan/feature_backlog.csv`), with where AMV stands. **Verified** means a suite in this repository whose stated purpose covers the acceptance criterion passes in `npm run check` (first pass, Dec 12: matched by each suite's own description; reading every Verified row assertion by assertion against the acceptance text is the next pass, and a row that does not hold moves to Partial); **Partial** says what is missing; **Absent** is not built; **Blocked** needs the owner. Suites are linked by name under `tests/`. Reviewed Dec 12 2026 against the code, not inferred from the research.
 
-Totals: Verified 82, Partial 27, Absent 13, Blocked 3.
+Totals: Verified 82, Partial 28, Absent 12, Blocked 3.
 
 ## Core
 
@@ -89,7 +89,7 @@ Totals: Verified 82, Partial 27, Absent 13, Blocked 3.
 | F069 | P1 | Property inspector | **Partial** | `e2e/adjust-a-part-of-a-design` | Five controls for a chosen part; not a full inspector. |
 | F070 | P1 | Artboards | **Partial** | - | Several designs per session; no linked artboards. |
 | F071 | P1 | Variants | **Verified** | `e2e/two-versions-of-a-design-can-be-compared` | Dec 12: with another design in the session, "Compare with another design" shows the two side by side as live sandboxed previews, names the parts that differ and shows the source lines. |
-| F072 | P1 | Comments | **Absent** | - | - |
+| F072 | P1 | Comments | **Partial** | `e2e/comments-stay-on-the-part-of-a-design` | Dec 12: after pointing at a part, "Leave as a comment" keeps the note on that part of the design without sending it. Open comments are listed with their parts; Resolve closes one; "Ask AMV to address them" sends all of them as one request, each with its part. They belong to one person; shared comment threads between people are not built. |
 | F073 | P1 | Version compare | **Verified** | `e2e/two-versions-of-a-design-can-be-compared`, `e2e/a-build-can-go-back-to-any-version` | Dec 12: each design version after the first has Compare. It names the parts of the page that changed and shows the source lines removed and added, with context, split at tag boundaries so one-line HTML still compares. Both versions are also shown side by side as live sandboxed previews. |
 | F074 | P1 | Chart data | **Partial** | - | Charts in chat are built from data; sample data is not labelled in designs. |
 | F075 | P1 | PNG export | **Partial** | - | Charts save as pictures; a design is not exported as PNG at a measured size. |

@@ -673,9 +673,55 @@
     if (!stTx.target) { chip.hidden = true; return; }
     chip.hidden = false;
     chip.appendChild(el('span', 'st-chip-t', fill('Changing {0}', aimLabel(stTx.target))));
+    /* COMMENTS ON A PART (Dec 12, research F072): what is typed is kept on
+       that part of this design instead of being sent. */
+    const cm = el('button', 'st-chip-cm', tr('Leave as a comment')); cm.type = 'button';
+    cm.addEventListener('click', () => {
+      const ta = document.getElementById('studio-refine'), a = typeof _studioActive === 'function' ? _studioActive() : null;
+      const text = ta ? ta.value.trim() : '';
+      if (!a || !stTx.target) return;
+      if (!text) { toast(tr('Type the comment first, then leave it on the part.'), 'info', 3500); if (ta) ta.focus(); return; }
+      if (!Array.isArray(a.comments)) a.comments = [];
+      a.comments.push({ id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), full: stTx.target.full || '', label: aimLabel(stTx.target), text: text.slice(0, 2000), at: Date.now(), done: false });
+      if (ta) ta.value = '';
+      stTx.target = null; drawChip();
+      try { _sessTouch('studio'); } catch (e) { /* kept in memory; saved with the next change */ }
+      redrawLog();
+      toast(tr('Comment kept on that part.'), 'success', 2500);
+    });
+    chip.appendChild(cm);
     const x = el('button', 'st-chip-x', '\u00d7'); x.type = 'button'; x.setAttribute('aria-label', tr('Forget that part'));
     x.addEventListener('click', () => { stTx.target = null; drawChip(); });
     chip.appendChild(x);
+  }
+  const redrawLog = () => { const lg = document.getElementById('st-log'); if (lg) drawLog(lg); };
+  /* The open comments, above the transcript: each with Resolve, and one press
+     that asks AMV to address them all, each with the part it is on. */
+  function drawComments(log, a){
+    const open = (Array.isArray(a.comments) ? a.comments : []).filter(c => !c.done);
+    if (!open.length) return;
+    const box = el('div', 'st-cms'); box.setAttribute('role', 'region'); box.setAttribute('aria-label', tr('Comments'));
+    box.appendChild(el('div', 'st-cms-h', fill('{0} open comment(s)', open.length)));
+    for (const c of open) {
+      const row = el('div', 'st-cm');
+      row.appendChild(el('span', 'st-cm-on', c.label));
+      row.appendChild(el('span', 'st-cm-t', c.text));
+      const r = el('button', 'st-cmp st-cm-done', tr('Resolve')); r.type = 'button';
+      r.setAttribute('aria-label', fill('Resolve the comment on {0}', c.label));
+      r.addEventListener('click', () => { c.done = true; c.doneAt = Date.now(); try { _sessTouch('studio'); } catch (e) { /* saved with the next change */ } redrawLog(); });
+      row.appendChild(r);
+      box.appendChild(row);
+    }
+    const go = el('button', 'st-cmp st-cm-ask', tr('Ask AMV to address them')); go.type = 'button';
+    go.addEventListener('click', () => {
+      const ta = document.getElementById('studio-refine'); if (!ta) return;
+      ta.value = tr('Address these comments, changing only the part each one is on:') + '\n' + open.map((c, k) => (k + 1) + '. ' + fill('On {0}: ', c.label) + c.text).join('\n');
+      for (const c of open) { c.done = true; c.doneAt = Date.now(); c.sent = true; }
+      try { _sessTouch('studio'); } catch (e) { /* saved with the next change */ }
+      const send = document.getElementById('studio-refine-go'); if (send) send.click();
+    });
+    box.appendChild(go);
+    log.appendChild(box);
   }
   /* What the preview says it was pointed at - from Studio's own frame only,
      and only as text (Dec 11). */
@@ -1008,6 +1054,7 @@
     const a = typeof _studioActive === 'function' ? _studioActive() : null;
     log.replaceChildren();
     if (!a) return;
+    drawComments(log, a);
     const hist = Array.isArray(a.history) ? a.history : [];
     const ask = (t) => log.appendChild(el('div', 'st-u', t));
     const line = (t, i) => {
@@ -1232,6 +1279,14 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-aimck{flex:1 1 100%;order:4;display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);font-family:var(--fn);font-size:var(--t-xs);color:var(--mu)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-aimck-bad > span{color:var(--gold)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-aimck .st-keep{margin-left:0}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-cms{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-3);border:1px solid var(--bd);border-radius:var(--r-md);background:var(--s1)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-cms-h{font-family:var(--fn);font-size:var(--t-xs);font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.04em}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-cm{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--sp-1) var(--sp-2);font-family:var(--fn);font-size:var(--t-sm)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-cm-on{color:var(--accent);font-size:var(--t-xs)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-cm-t{flex:1 1 200px;color:var(--tx);white-space:pre-wrap;overflow-wrap:anywhere}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-cms .st-cm-ask{align-self:flex-start;margin-left:0}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-chip-cm{min-height:26px;padding:0 var(--sp-2);border:1px solid var(--bd);border-radius:var(--r-sm);background:none;color:var(--mu);font:inherit;font-size:var(--t-xs);cursor:pointer}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-chip-cm:hover{color:var(--tx);background:var(--s2)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-cmp{margin-left:auto}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-cmp ~ .st-restore,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-cmp ~ .st-tocode{margin-left:0}
 :root:not(#_a):not(#_b):not(#_c) #ovr .st-cmp-ob{width:min(860px,calc(100vw - 32px));max-width:none}
