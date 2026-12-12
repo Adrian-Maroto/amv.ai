@@ -23216,5 +23216,43 @@
   "it": "Applica comunque",
   "ko": "그래도 적용",
   "ta": "இருப்பினும் பயன்படுத்து"
+ },
+ "Pointing at {0}. Arrows move, Enter chooses, Escape stops.": {
+  "es": "Señalando {0}. Las flechas mueven, Intro elige, Escape detiene.",
+  "zh": "正在指向{0}。方向键移动，Enter 选择，Escape 停止。",
+  "hi": "{0} की ओर इशारा। तीर कुंजियाँ चलाती हैं, Enter चुनता है, Escape रोकता है।",
+  "ar": "الإشارة إلى {0}. الأسهم للتنقل، وEnter للاختيار، وEscape للإيقاف.",
+  "pt": "Apontando para {0}. As setas movem, Enter escolhe, Escape para.",
+  "fr": "Désigne {0}. Les flèches déplacent, Entrée choisit, Échap arrête.",
+  "de": "Zeigt auf {0}. Pfeiltasten bewegen, Enter wählt, Escape beendet.",
+  "ja": "{0} を指しています。矢印で移動、Enter で選択、Escape で終了。",
+  "ru": "Указывает на {0}. Стрелки перемещают, Enter выбирает, Escape — отмена.",
+  "id": "Menunjuk {0}. Panah memindahkan, Enter memilih, Escape berhenti.",
+  "bn": "{0} নির্দেশ করছে। তীর কী সরায়, Enter বেছে নেয়, Escape থামায়।",
+  "ur": "{0} کی طرف اشارہ۔ تیر حرکت دیتے ہیں، Enter منتخب کرتا ہے، Escape روکتا ہے۔",
+  "tr": "{0} gösteriliyor. Oklar taşır, Enter seçer, Escape durdurur.",
+  "vi": "Đang chỉ vào {0}. Phím mũi tên để di chuyển, Enter để chọn, Escape để dừng.",
+  "it": "Indica {0}. Le frecce spostano, Invio sceglie, Esc interrompe.",
+  "ko": "{0}을(를) 가리키는 중. 화살표로 이동, Enter로 선택, Escape로 중지.",
+  "ta": "{0}-ஐச் சுட்டுகிறது. அம்புகள் நகர்த்தும், Enter தேர்வு செய்யும், Escape நிறுத்தும்."
+ },
+ "Click the part of the design you mean, or use the arrow keys and Enter. Escape stops.": {
+  "es": "Haz clic en la parte del diseño que quieres, o usa las flechas e Intro. Escape lo detiene.",
+  "zh": "点击你要的设计部分，或使用方向键和 Enter。按 Escape 停止。",
+  "hi": "डिज़ाइन के जिस हिस्से की बात है उस पर क्लिक करें, या तीर कुंजियाँ और Enter इस्तेमाल करें। Escape से रुकता है।",
+  "ar": "انقر على جزء التصميم المقصود، أو استخدم الأسهم وEnter. Escape يوقف ذلك.",
+  "pt": "Clique na parte do design que você quer, ou use as setas e Enter. Escape interrompe.",
+  "fr": "Cliquez sur la partie du design visée, ou utilisez les flèches et Entrée. Échap arrête.",
+  "de": "Klicken Sie auf den gemeinten Teil des Designs oder nutzen Sie Pfeiltasten und Enter. Escape beendet.",
+  "ja": "対象のデザイン部分をクリックするか、矢印キーと Enter を使います。Escape で終了。",
+  "ru": "Нажмите на нужную часть дизайна или используйте стрелки и Enter. Escape — отмена.",
+  "id": "Klik bagian desain yang Anda maksud, atau gunakan tombol panah dan Enter. Escape berhenti.",
+  "bn": "ডিজাইনের যে অংশ বোঝাচ্ছেন তাতে ক্লিক করুন, অথবা তীর কী ও Enter ব্যবহার করুন। Escape থামায়।",
+  "ur": "ڈیزائن کے جس حصے کی بات ہے اس پر کلک کریں، یا تیر کی کلیدیں اور Enter استعمال کریں۔ Escape روکتا ہے۔",
+  "tr": "Kastettiğiniz tasarım bölümüne tıklayın ya da ok tuşları ve Enter'ı kullanın. Escape durdurur.",
+  "vi": "Nhấp vào phần thiết kế bạn muốn, hoặc dùng phím mũi tên và Enter. Escape để dừng.",
+  "it": "Fai clic sulla parte del design che intendi, oppure usa le frecce e Invio. Esc interrompe.",
+  "ko": "원하는 디자인 부분을 클릭하거나 화살표 키와 Enter를 사용하세요. Escape로 멈춥니다.",
+  "ta": "நீங்கள் குறிக்கும் வடிவமைப்புப் பகுதியைக் கிளிக் செய்யவும், அல்லது அம்புக் குறிகளையும் Enter-ஐயும் பயன்படுத்தவும். Escape நிறுத்தும்."
  }
 }

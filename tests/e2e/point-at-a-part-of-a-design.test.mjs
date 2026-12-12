@@ -37,6 +37,36 @@ section('Pointing names the part, as text');
   ok(!after, 'and the outline is gone from the design', after);
 }
 
+section('Pointing works from the keyboard too (Dec 12, research F052)');
+{
+  await page.evaluate(() => { const x = document.querySelector('.st-chip-x'); if (x) x.click(); });
+  await page.focus('#st-aim');
+  await page.keyboard.press('Enter');
+  ok(await page.evaluate(() => document.getElementById('st-aim').getAttribute('aria-pressed')) === 'true', 'Enter on Point turns it on');
+  await page.keyboard.press('ArrowDown');
+  await page.waitForTimeout(150);
+  const first = await page.evaluate(() => document.getElementById('st-chip').textContent);
+  ok(/Pointing at the header/.test(first) && /Arrows move, Enter chooses/.test(first), 'the first arrow points at the first part, and says how to go on', first);
+  for (const k of ['ArrowDown', 'ArrowDown']) { await page.keyboard.press(k); await page.waitForTimeout(80); }
+  const third = await page.evaluate(() => document.getElementById('st-chip').textContent);
+  ok(/Pointing at the section/.test(third), 'arrows walk the parts in order', third);
+  /* The third part is <main>, then <section> inside it, then the heading. */
+  await page.keyboard.press('ArrowRight'); await page.waitForTimeout(100);
+  await page.keyboard.press('ArrowRight'); await page.waitForTimeout(100);
+  const inside = await page.evaluate(() => document.getElementById('st-chip').textContent);
+  ok(/the heading “Pricing”/.test(inside), 'Right goes into the part', inside);
+  const outlined = await frame.locator('#p').evaluate(e => e.style.outline);
+  ok(/2px/.test(outlined), 'and outlines it in the design', outlined);
+  await page.keyboard.press('Enter');
+  await page.waitForTimeout(200);
+  const r = await page.evaluate(() => ({ chip: document.getElementById('st-chip').textContent, pressed: document.getElementById('st-aim').getAttribute('aria-pressed') }));
+  ok(/Changing the heading “Pricing”/.test(r.chip) && r.pressed === 'false', 'Enter chooses it, exactly as a click does', r);
+  await page.focus('#st-aim'); await page.keyboard.press('Enter'); await page.keyboard.press('ArrowDown'); await page.waitForTimeout(100);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(150);
+  const esc = await page.evaluate(() => ({ pressed: document.getElementById('st-aim').getAttribute('aria-pressed'), chip: document.getElementById('st-chip').textContent }));
+  ok(esc.pressed === 'false' && /Changing the heading “Pricing”/.test(esc.chip), 'Escape stops, and keeps the part already chosen', esc);
+}
+
 section('The request is about that part');
 {
   const r = await page.evaluate(async () => {

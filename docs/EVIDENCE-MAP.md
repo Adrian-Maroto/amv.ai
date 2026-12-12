@@ -2,7 +2,7 @@
 
 Each requirement from the research library's feature backlog (`08_implementation_master_plan/feature_backlog.csv`), with where AMV stands. **Verified** means a suite in this repository whose stated purpose covers the acceptance criterion passes in `npm run check` (first pass, Dec 12: matched by each suite's own description; reading every Verified row assertion by assertion against the acceptance text is the next pass, and a row that does not hold moves to Partial); **Partial** says what is missing; **Absent** is not built; **Blocked** needs the owner. Suites are linked by name under `tests/`. Reviewed Dec 12 2026 against the code, not inferred from the research.
 
-Totals: Verified 59, Partial 47, Absent 16, Blocked 3.
+Totals: Verified 60, Partial 46, Absent 16, Blocked 3.
 
 ## Core
 
@@ -69,7 +69,7 @@ Totals: Verified 59, Partial 47, Absent 16, Blocked 3.
 | ID | Pri | Requirement | Status | Evidence | Gap |
 |---|---|---|---|---|---|
 | F051 | P0 | Prompt to artifact | **Verified** | `e2e/studio-reads-like-a-transcript` | Designs are runnable HTML with history. |
-| F052 | P0 | Canvas selection | **Partial** | `e2e/point-at-a-part-of-a-design` | Pointer selection by path; no keyboard selection yet. |
+| F052 | P0 | Canvas selection | **Verified** | `e2e/point-at-a-part-of-a-design` | Built Dec 12: by pointer, or by keyboard (arrows walk the parts, Left/Right out and in, Enter chooses), each move announced. |
 | F053 | P0 | Direct text edit | **Verified** | `e2e/edit-a-designs-text-in-place` | - |
 | F054 | P0 | AI targeted edit | **Partial** | `e2e/point-at-a-part-of-a-design`, `e2e/adjust-a-part-of-a-design` | Targeted requests and direct adjustments; an AI edit is not checked to change only the target. |
 | F055 | P0 | Safe preview | **Verified** | `worker/somebody-elses-code-runs-on-this-page` | - |

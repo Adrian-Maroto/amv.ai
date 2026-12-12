@@ -524,7 +524,7 @@
         aim.setAttribute('aria-pressed', String(on));
         if (on && !stTx.open) { const pv = document.querySelector('.st-seg [data-tx="preview"]'); if (pv) pv.click(); }
         try { f.contentWindow.postMessage({ __amv: 'pick', on }, '*'); } catch (e) {}
-        if (on) toast(tr('Click the part of the design you mean. Escape stops.'), 'info', 3500);
+        if (on) toast(tr('Click the part of the design you mean, or use the arrow keys and Enter. Escape stops.'), 'info', 3500);
       });
       const chip = el('div', 'st-chip'); chip.id = 'st-chip'; chip.hidden = true;
       wrap.insertBefore(chip, ta);
@@ -687,10 +687,16 @@
       const ed = document.getElementById('st-edit');
       if (e.key === 'Escape' && ed && ed.getAttribute('aria-pressed') === 'true') { e.preventDefault(); e.stopPropagation(); ed.setAttribute('aria-pressed', 'false'); postFrame({ __amv: 'edit', on: false }); return; }
       const aim = document.getElementById('st-aim');
+      /* Pointing by keyboard (Dec 12): with focus still on AMV's side, the
+         arrows and Enter go to the design - Enter must not press Point again. */
+      if (aim && aim.getAttribute('aria-pressed') === 'true' && /^(Arrow(Up|Down|Left|Right)|Enter)$/.test(e.key) && !(e.target && e.target.closest && e.target.closest('textarea, input, select'))) {
+        e.preventDefault(); e.stopPropagation(); postFrame({ __amv: 'pick-key', key: e.key }); return;
+      }
       if (e.key !== 'Escape' || !aim || aim.getAttribute('aria-pressed') !== 'true') return;
       e.preventDefault(); e.stopPropagation();
       aim.setAttribute('aria-pressed', 'false');
       const f = document.getElementById('studio-frame'); try { if (f && f.contentWindow) f.contentWindow.postMessage({ __amv: 'pick', on: false }, '*'); } catch (_) {}
+      drawChip();
     }, true);
     window.addEventListener('message', (e) => {
       const f = document.getElementById('studio-frame'), d = e && e.data;
@@ -708,9 +714,16 @@
       if (d.__amv === 'preview-edit') { applyEdit(d); return; }
       if (d.__amv === 'preview-edit-off') { const ed = document.getElementById('st-edit'); if (ed) ed.setAttribute('aria-pressed', 'false'); return; }
       if (d.__amv === 'preview-edit-refused') { toast(tr('Only plain text can be changed here. For anything else, describe the change.'), 'info', 4500); return; }
+      if (d.__amv === 'preview-pick-at') {
+        const s2 = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
+        const chip = document.getElementById('st-chip'); if (!chip) return;
+        chip.replaceChildren(el('span', 'st-chip-t', fill('Pointing at {0}. Arrows move, Enter chooses, Escape stops.', aimLabel({ tag: s2(d.tag, 12).toLowerCase().replace(/[^a-z0-9]/g, ''), text: s2(d.text, 80), path: '' }))));
+        chip.hidden = false; chip.setAttribute('aria-live', 'polite');
+        return;
+      }
       if (d.__amv !== 'preview-pick' && d.__amv !== 'preview-pick-cancel') return;
       const aim = document.getElementById('st-aim'); if (aim) aim.setAttribute('aria-pressed', 'false');
-      if (d.__amv === 'preview-pick-cancel') return;
+      if (d.__amv === 'preview-pick-cancel') { drawChip(); return; }
       const str = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
       stTx.target = { tag: str(d.tag, 12).toLowerCase().replace(/[^a-z0-9]/g, ''), text: str(d.text, 80), path: str(d.path, 160) };
       drawChip();

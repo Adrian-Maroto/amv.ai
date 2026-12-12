@@ -93,9 +93,21 @@
       'function stop(c){on=false;clr();document.documentElement.style.cursor="";if(c)try{parent.postMessage({__amv:"preview-pick-cancel"},"*")}catch(_){}}' +
       'addEventListener("message",function(e){var d=e.data;if(e.source!==parent||!d||d.__amv!=="pick")return;if(d.on){on=true;document.documentElement.style.cursor="crosshair"}else stop(false)});' +
       'addEventListener("mouseover",function(e){if(!on)return;clr();cur=e.target;old=cur.style.outline;cur.style.outline="2px solid #5784da"},true);' +
-      'addEventListener("click",function(e){if(!on)return;e.preventDefault();e.stopPropagation();var t=e.target,tx=(t.innerText||t.textContent||"").replace(/\\s+/g," ").trim().slice(0,80);' +
-      'try{parent.postMessage({__amv:"preview-pick",tag:t.tagName.toLowerCase(),text:tx,path:path(t)},"*")}catch(_){}stop(false)},true);' +
-      'addEventListener("keydown",function(e){if(on&&e.key==="Escape")stop(true)},true)})();<\/script>';
+      'function choose(t){var tx=(t.innerText||t.textContent||"").replace(/\\s+/g," ").trim().slice(0,80);try{parent.postMessage({__amv:"preview-pick",tag:t.tagName.toLowerCase(),text:tx,path:path(t)},"*")}catch(_){}stop(false)}' +
+      'addEventListener("click",function(e){if(!on)return;e.preventDefault();e.stopPropagation();choose(e.target)},true);' +
+      /* By keyboard (Dec 12, research F052): arrows walk the visible parts in
+         document order, Left to the part that holds this one, Right into it,
+         Enter chooses. The same keys arrive from AMV when focus is still on
+         the Point button there. Each move names the part to the parent. */
+      'var kc=null;function cands(){return [].filter.call(document.body.querySelectorAll("*"),function(e){if(/^(SCRIPT|STYLE|TEMPLATE|NOSCRIPT|META|LINK|BR|HEAD)$/.test(e.tagName))return false;var r=e.getBoundingClientRect();return r.width>0&&r.height>0})}' +
+      'function kset(e){if(!e)return;clr();cur=e;old=e.style.outline;e.style.outline="2px solid #5784da";kc=e;try{e.scrollIntoView({block:"nearest"})}catch(_){}var tx=(e.innerText||e.textContent||"").replace(/\\s+/g," ").trim().slice(0,80);try{parent.postMessage({__amv:"preview-pick-at",tag:e.tagName.toLowerCase(),text:tx},"*")}catch(_){}}' +
+      'function kmove(k){if(!on)return false;var c=cands();if(!c.length)return false;var i=kc?c.indexOf(kc):-1;' +
+      'if(k==="ArrowDown")kset(c[Math.min(c.length-1,i+1)]);else if(k==="ArrowUp")kset(c[Math.max(0,i-1)]);' +
+      'else if(k==="ArrowLeft"){if(kc&&kc.parentElement&&kc.parentElement!==document.body)kset(kc.parentElement)}' +
+      'else if(k==="ArrowRight"){var f=kc&&[].filter.call(kc.children,function(x){return c.indexOf(x)>=0})[0];if(f)kset(f)}' +
+      'else if(k==="Enter"){if(kc)choose(kc)}else return false;return true}' +
+      'addEventListener("message",function(e){var d=e.data;if(e.source!==parent||!d)return;if(d.__amv==="pick"&&d.on)kc=null;if(d.__amv==="pick-key")kmove(String(d.key||""))});' +
+      'addEventListener("keydown",function(e){if(!on)return;if(e.key==="Escape"){stop(true);return}if(kmove(e.key)){e.preventDefault();e.stopPropagation()}},true)})();<\/script>';
     /* EDITING TEXT IN PLACE (Dec 11: Studio's direct text edits). Off until
        the parent asks; then plain text (an element holding text and nothing
        else) is editable on click, and leaving it - Enter, Escape or clicking
