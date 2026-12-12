@@ -956,7 +956,7 @@ window.renderCodeView=renderCodeView;
       '#dev-shell .dev-repo-tag-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
       '.dev-repo-br{margin:var(--sp-3) 0}',
       '.dev-repo-br select{width:100%}',
-      '@media (max-width:560px){#dev-shell .dev-repo{justify-content:center;width:34px;padding:0}#dev-shell .dev-repo span{display:none}}',
+      '@media (max-width:1024px){#dev-shell .dev-repo{justify-content:center;width:34px;padding:0}#dev-shell .dev-repo span{display:none}}',
       '@media (pointer:coarse){#dev-shell .dev-repo{min-height:44px;min-width:44px}}'
     ].join('\n');
     document.head.appendChild(st);

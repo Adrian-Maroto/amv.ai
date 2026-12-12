@@ -2,14 +2,14 @@
 
 Measured by `node scripts/coverage.mjs` - V8's own block coverage over every
 Worker suite (tests/worker), mapped back onto `src/worker/`. Generated on
-2026-12-09 from 465 suites (1 exited non-zero: every-worker-file-has-a-coverage-floor.test.mjs).
+2026-12-12 from 469 suites.
 
 "Functions" is how many top-level functions any suite called at all. "Code" is the share of
 code inside blocks that ran - an `if` whose branch never ran is a block that did not run, so
 this is branch coverage in bytes. Browser suites (tests/e2e) are not counted here: they drive
 the Worker too, so these numbers are a floor.
 
-**Whole Worker:** functions 1379/1380 (99.9%), code 93.1%.
+**Whole Worker:** functions 1386/1387 (99.9%), code 93.1%.
 
 ## The trust areas
 
@@ -27,7 +27,7 @@ Functions 30/30 (100.0%), code 81.7%.
 
 ### Teams and permissions
 
-Functions 48/48 (100.0%), code 88.7%.
+Functions 51/51 (100.0%), code 88.9%.
 
 
 ### Money: subscriptions, payments, credit, payouts, marketplace
@@ -69,7 +69,8 @@ Functions 52/52 (100.0%), code 93.3%.
 | `09-connected-accounts.js` | 37/37 | 89.4% |
 | `09a-action-protocol.js` | 6/6 | 91.0% |
 | `10-cloud-computer.js` | 12/12 | 91.5% |
-| `10a-cloud-checkout.js` | 4/4 | 77.6% |
+| `10a-cloud-checkout.js` | 5/5 | 79.4% |
+| `10b-github-snapshot.js` | 3/3 | 83.2% |
 | `11-company-sign-in.js` | 15/15 | 79.8% |
 | `12-app-connectors.js` | 36/36 | 91.3% |
 | `13-schedules-and-approvals.js` | 30/30 | 92.7% |
@@ -94,7 +95,7 @@ Functions 52/52 (100.0%), code 93.3%.
 | `30-accounts-and-sync.js` | 26/26 | 97.4% |
 | `31-sign-in-codes.js` | 38/38 | 89.9% |
 | `32-teams.js` | 13/13 | 95.5% |
-| `33-team-roles.js` | 35/35 | 87.1% |
+| `33-team-roles.js` | 38/38 | 87.3% |
 | `34-chat-sync.js` | 18/18 | 96.4% |
 | `34a-retention.js` | 11/11 | 97.7% |
 | `35-batches.js` | 21/21 | 92.8% |
@@ -115,14 +116,14 @@ Functions 52/52 (100.0%), code 93.3%.
 | `50-extra-usage.js` | 18/18 | 93.9% |
 | `51-marketplace.js` | 3/3 | 93.4% |
 | `52-marketplace-trust.js` | 11/11 | 93.0% |
-| `52b-plugin-from-github.js` | 4/4 | 81.6% |
+| `52b-plugin-from-github.js` | 4/4 | 81.7% |
 | `53-marketplace-economy.js` | 43/43 | 94.8% |
 | `54-payouts.js` | 8/8 | 93.7% |
 | `55-listing-reports.js` | 14/14 | 88.3% |
 | `56-admin.js` | 21/21 | 97.5% |
 | `57-public-api.js` | 7/7 | 94.9% |
 | `58-public-config-and-funnel.js` | 4/4 | 98.8% |
-| `59-support.js` | 3/3 | 97.9% |
+| `59-support.js` | 3/3 | 98.3% |
 | `60-readiness.js` | 9/9 | 96.4% |
 | `61-owner-digest.js` | 35/35 | 88.2% |
 | `62-global-mail.js` | 28/28 | 89.8% |
@@ -133,7 +134,7 @@ Functions 52/52 (100.0%), code 93.3%.
 | `67-weekly-habits.js` | 2/2 | 100.0% |
 | `68-cloud-library.js` | 22/22 | 90.6% |
 | `68-refunds.js` | 13/13 | 87.0% |
-| `69-buying.js` | 9/9 | 93.5% |
+| `69-buying.js` | 9/9 | 93.1% |
 | `69-speech.js` | 8/8 | 93.8% |
 | `70-hooks.js` | 22/22 | 94.7% |
 | `71-scim.js` | 15/15 | 84.0% |

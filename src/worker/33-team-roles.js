@@ -252,9 +252,7 @@ async function teamJoin(request, env){
    nobody else anything. Declining removes the invitation, so the link stops
    working, and the team's activity log says it was declined. Neither changes
    the invite record's shape. */
-async function _teamInviteFor(request, env){
-  const user = await requireUser(request, env);
-  if(!user) return { res: json({ error:'unauthorized' }, 401) };
+async function _teamInviteFor(request, env, user){
   const { token } = await request.json().catch(()=>({}));
   const raw = token && typeof token === 'string' && token.length <= 100 ? await env.AMV_KV.get(`invite:${token}`) : null;
   const inv = raw ? _safeJson(raw) : null;
@@ -265,13 +263,17 @@ async function _teamInviteFor(request, env){
   return { user, token, inv, team };
 }
 async function teamInvitePeek(request, env){
-  const o = await _teamInviteFor(request, env);
+  const user = await requireUser(request, env);
+  if(!user) return json({ error:'unauthorized' }, 401);
+  const o = await _teamInviteFor(request, env, user);
   if(o.res) return o.res;
   const member = (o.team.members || []).some(m => m.email === o.user.email);
   return json({ ok:true, team: { name: String(o.team.name || '').slice(0, 80) }, role: o.inv.role || 'member', already: member });
 }
 async function teamInviteDecline(request, env){
-  const o = await _teamInviteFor(request, env);
+  const user = await requireUser(request, env);
+  if(!user) return json({ error:'unauthorized' }, 401);
+  const o = await _teamInviteFor(request, env, user);
   if(o.res) return o.res;
   await env.AMV_KV.delete(`invite:${o.token}`);
   await _teamAudit(env, o.team, o.user.email, 'invite_declined', { invitee: o.user.email });

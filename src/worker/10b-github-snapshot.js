@@ -19,11 +19,10 @@
 const SNAPSHOT_FILES_MAX = 100;   // what a Coding project holds (CTX_MAX_FILES)
 const SNAPSHOT_TEXT_MAX = 6 * 1024 * 1024;
 
-async function _ghReadOpen(request, env, what){
-  const user = await requireUser(request, env);
-  if(!user) return { res: json({ error: 'unauthorized' }, 401) };
-  const limited = await guardAction(env, 'ghread:' + user.email, 20, 400, what);
-  if(limited) return { res: limited };
+/* Each handler signs the person in and rate-limits them itself, in its own
+   body, where every-route-decides and spending-routes-bounded can see it;
+   this only reads the repository and branch they named. */
+async function _ghReadArgs(request, user){
   const body = await request.json().catch(() => ({}));
   let repo, ref;
   try{ repo = _ghRepo(body.repo); ref = body.ref ? _ghBranch(body.ref) : ''; }
@@ -32,7 +31,11 @@ async function _ghReadOpen(request, env, what){
 }
 
 async function githubBranches(request, env){
-  const o = await _ghReadOpen(request, env, 'repository reads');
+  const user = await requireUser(request, env);
+  if(!user) return json({ error: 'unauthorized' }, 401);
+  const limited = await guardAction(env, 'ghread:' + user.email, 20, 400, 'repository reads');
+  if(limited) return limited;
+  const o = await _ghReadArgs(request, user);
   if(o.res) return o.res;
   const got = await connUse(env, o.user.email, 'repo.read', 'branches', { attended: true });
   if(!got.ok) return json({ error: got.code, need: 'repo.read',
@@ -52,7 +55,7 @@ async function githubBranches(request, env){
     const names = [];
     for(const x of list){
       const n = x && typeof x.name === 'string' ? x.name : '';
-      try{ if(n && _ghBranch(n) === n && !names.includes(n)) names.push(n); }catch(e){}
+      try{ if(n && _ghBranch(n) === n && !names.includes(n)) names.push(n); }catch(e){ /* a name git would refuse is not offered */ }
     }
     names.sort((a, c) => (a === def ? -1 : c === def ? 1 : a.localeCompare(c)));
     return json({ ok: true, repo: o.repo, default: def, branches: names, more: list.length >= 100 });
@@ -60,7 +63,11 @@ async function githubBranches(request, env){
 }
 
 async function githubSnapshot(request, env){
-  const o = await _ghReadOpen(request, env, 'repository reads');
+  const user = await requireUser(request, env);
+  if(!user) return json({ error: 'unauthorized' }, 401);
+  const limited = await guardAction(env, 'ghread:' + user.email, 20, 400, 'repository reads');
+  if(limited) return limited;
+  const o = await _ghReadArgs(request, user);
   if(o.res) return o.res;
   const got = await _ckFetchRepo(env, o.user, o.repo, o.ref, { files: SNAPSHOT_FILES_MAX, text: SNAPSHOT_TEXT_MAX, purpose: 'snapshot' });
   if(got.res) return got.res;

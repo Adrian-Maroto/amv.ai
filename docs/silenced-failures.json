@@ -1,7 +1,7 @@
 {
  "note": "Silenced failures in src/worker, per function, as last read by a person. check.mjs fails when a function gains one. Read the new one: if it turns a failure into an answer that grants, sends, spends or skips a check, fix it; if it is cleanup, logging or the strict answer, run node scripts/silenced-failures.mjs --write.",
  "read": "2026-12-12",
- "total": 300,
+ "total": 299,
  "sites": {
   "01-config.js:_mountRequest": 1,
   "02-partner-engines.js:_partnerEngineDefs": 1,
@@ -21,7 +21,6 @@
   "09-connected-accounts.js:_ghClose": 1,
   "10-cloud-computer.js:computerRoute": 1,
   "10a-cloud-checkout.js:_ckRead": 1,
-  "10b-github-snapshot.js:githubBranches": 1,
   "11-company-sign-in.js:authSsoFinish": 1,
   "12-app-connectors.js:_rmcpSafeUrl": 1,
   "12-app-connectors.js:_rmcpText": 2,
