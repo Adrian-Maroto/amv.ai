@@ -79,8 +79,9 @@ async function measure(hash, width) {
   const page = await ctx.newPage();
   page.on('pageerror', e => errors.push(e.message));
   await page.goto(SITE + '/#/' + hash, { waitUntil: 'load' });
-  await page.waitForFunction(() => [...document.fonts].some(f => f.family === 'Space Grotesk' && f.status === 'loaded')
-                                 && [...document.fonts].some(f => f.family === 'Inter' && f.status === 'loaded'), null, { timeout: 15000 }).catch(() => {});
+  /* Since Dec 12 body text is the system font (owner), so the one web font
+     left to arrive is the display face. */
+  await page.waitForFunction(() => [...document.fonts].some(f => f.family === 'Space Grotesk' && f.status === 'loaded'), null, { timeout: 15000 }).catch(() => {});
   await page.waitForTimeout(700);
   const r = await page.evaluate(() => ({ cls: window.__cls, src: window.__src.slice(0, 3),
     fonts: [...document.fonts].filter(f => f.status === 'loaded' && /Inter|Space Grotesk/.test(f.family)).length }));
@@ -92,7 +93,7 @@ for (const [label, width] of [['phone', 390], ['desktop', 1280]]) {
   section('The fonts arrive late, on a ' + label);
   for (const hash of ['crew', 'chat', 'settings']) {
     const r = await measure(hash, width);
-    ok(r.served > 0 && r.fonts >= 2, hash + ': the real fonts really arrived', r);
+    ok(r.served > 0 && r.fonts >= 1, hash + ': the real fonts really arrived', r);
     ok(r.cls < 0.001, hash + ': and nothing on the page moved when they did', { cls: +r.cls.toFixed(5), src: r.src });
   }
 }

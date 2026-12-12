@@ -30,7 +30,7 @@ section('Only a page is offered to Studio');
 section('It becomes version 1 of a new design, saying which chat it came from');
 {
   await page.click('#art-studio');
-  for (let i = 0; i < 60; i++) { if (await page.evaluate(() => S.tab === 'studio' && !!document.querySelector('#st-log .st-sys'))) break; await page.waitForTimeout(100); }
+  for (let i = 0; i < 60; i++) { if (await page.evaluate(() => S.tab === 'studio' && !!document.querySelector('#st-log .st-said'))) break; await page.waitForTimeout(100); }
   const s = await page.evaluate(() => {
     const a = _studioActive();
     return { tab: S.tab, n: a && a.history.length, html: a && a.html, from: a && a.fromChat, brief: a && a.history[0].brief,
@@ -41,8 +41,8 @@ section('It becomes version 1 of a new design, saying which chat it came from');
   ok(!s.panel, 'the chat’s panel is closed behind it');
   await page.frameLocator('#studio-frame').locator('h1').waitFor({ timeout: 8000 });
   ok((await page.frameLocator('#studio-frame').locator('h1').textContent()) === 'Brew & Co.', 'the preview shows the page');
-  for (let i = 0; i < 120; i++) { const t = await page.evaluate(() => (document.getElementById('st-fit') || {}).textContent || ''); if (t && !/Checking/.test(t)) break; await page.waitForTimeout(100); }
-  ok(/Fits a phone/.test(await page.evaluate(() => (document.getElementById('st-fit') || {}).textContent || '')), 'and Studio’s checks run on it like any design');
+  for (let i = 0; i < 300; i++) { if (await page.evaluate(() => { const n = document.querySelector('#st-log .st-notes'); return !!(n && n.dataset.checked); })) break; await page.waitForTimeout(100); }
+  ok(await page.evaluate(() => { const n = document.querySelector('#st-log .st-notes'); return !!(n && n.dataset.checked); }), 'and Studio’s checks run on it like any design');
 }
 
 section('A design being made is not interrupted');

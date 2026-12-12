@@ -38,10 +38,14 @@ Companion docs (do not duplicate them here - read them):
 - **Building reads like a chat** (owner, Dec 12): in Coding and Studio you say
   something, AMV answers in plain words about what it is doing while it works,
   and the preview changes at the end. No report after every run of what AMV
-  did and what it changed: commands, changes, checks and their actions sit
-  behind one quiet line ("Ran 3 commands ›", "Version 3 ›") that opens on a
-  press, and opens by itself only when something needs the person (a failure,
-  changes waiting to be applied). Keep new step output inside those folds.
+  did and what it changed. Requests are rounded bubbles, replies are plain
+  text with no box, the working line is small and muted, and the text is
+  white in the system font. In Coding, commands and changes sit behind one
+  quiet line ("Ran 3 commands ›") that opens on a press, and opens by itself
+  only when something needs the person (a failure, changes waiting to be
+  applied). Studio has no folds, version lines, layers or compare: a check
+  speaks only when something is wrong, as one small line under the reply,
+  and Undo is one small word under the newest reply. Keep new output that way.
 - If a tool or change would make AMV worse, do not use it. Say so instead.
 - **Every decision put to the owner gets answered at scale.** Standing
   instruction: when asked to choose, do not survey the options - give the

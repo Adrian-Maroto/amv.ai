@@ -4,9 +4,10 @@
        under it, until the new version arrives - or the reason it did not;
      · AMV answers in a sentence about what it changed (asked of the model,
        taken from outside the code, shown as text);
-     · a version's actions and checks sit behind its version line, whose
-       label says only how many things need a look;
-     · a fold somebody opened stays open when the transcript redraws. */
+     · nothing else: no version lines, no panels, no folds - requests are
+       rounded bubbles, replies are plain text with no box, and what the
+       checks find shows as one small line only when something is wrong;
+     · Undo is one small word, under the newest reply only. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 
@@ -34,7 +35,7 @@ section('A request shows at once, working, then the reply');
   await page.evaluate((html) => window.__answer('I made the name <b>bolder</b>.\n```html\n' + html.replace('<h1>', '<h1 style="font-weight:900">') + '\n```'), D);
   await page.waitForTimeout(500);
   const r = await page.evaluate(() => ({ said: [...document.querySelectorAll('#st-log .st-said')].map(x => x.textContent), b: document.querySelectorAll('#st-log .st-said b').length, work: !!document.querySelector('#st-log .st-working'), n: _studioActive().history.length, kept: _studioActive().history[1].said }));
-  ok(r.n === 2 && JSON.stringify(r.said) === '["I made the name <b>bolder</b>."]' && r.b === 0 && !r.work, 'its sentence is the reply, as text, and the working line is gone', r);
+  ok(r.n === 2 && r.said.length === 2 && r.said[1] === 'I made the name <b>bolder</b>.' && r.b === 0 && !r.work, 'its sentence is the reply, as text, and the working line is gone', r);
   ok(r.kept === 'I made the name <b>bolder</b>.', 'and it is kept with the version', r.kept);
 }
 
@@ -43,21 +44,26 @@ section('A request that fails says why, in place of working');
   await page.evaluate(() => { window.aiComplete = async () => { throw Object.assign(new Error('The engine is busy. Try again in a minute.'), {}); }; });
   await send('Add a menu');
   await page.waitForTimeout(500);
-  const e = await page.evaluate(() => ({ t: (document.querySelector('#st-log .st-working') || {}).textContent || '', err: !!document.querySelector('#st-log .st-working-err') }));
-  ok(e.err && e.t.length > 5 && e.t !== 'Working on it…', 'the reason, marked, instead of a working line that never ends', e);
+  const e = await page.evaluate(() => { const k = [...document.querySelectorAll('#st-log > *')]; const last = k[k.length - 1]; return { t: last.textContent, bad: last.classList.contains('st-note-bad'), before: (k[k.length - 2] || {}).textContent, work: !!document.querySelector('#st-log .st-working') }; });
+  ok(e.bad && e.t.length > 5 && e.before === 'Add a menu' && !e.work, 'the reason, under the request, instead of a working line that never ends', e);
 }
 
-section('The version line is quiet, and counts what needs a look');
+section('Only a chat: bubbles, plain replies, and a small line when something is wrong');
 {
   await page.evaluate(async () => { _studioRenderArtifacts(); });
-  for (let i = 0; i < 150; i++) { if (await page.evaluate(() => { const a = document.getElementById('st-a11y'); return a && !/Checking/.test(a.textContent); })) break; await page.waitForTimeout(100); }
-  await page.waitForTimeout(300);
-  const v = await page.evaluate(() => { const last = [...document.querySelectorAll('#st-log .st-sys')].filter(x => x.querySelector('details.st-fold')).pop(); const f = last.querySelector('details.st-fold'); return { open: f.open, sum: f.querySelector('summary').textContent, warn: f.querySelector('summary').classList.contains('st-fold-warn'), hasChecks: !!f.querySelector('#st-fit') && !!f.querySelector('.st-tocode') }; });
-  ok(!v.open && v.hasChecks, 'actions and checks are behind the line, closed', v);
-  ok(/^\d+ things? to look at$/.test(v.sum) && v.warn, 'and its label only counts what needs a look (here: the image has no alt text, the page no language)', v.sum);
-  await page.evaluate(() => { [...document.querySelectorAll('#st-log .st-sys')].filter(x => x.querySelector('details.st-fold')).pop().querySelector('.st-v').click(); });
-  await page.evaluate(() => _studioRenderArtifacts());
-  ok(await page.evaluate(() => [...document.querySelectorAll('#st-log .st-sys')].filter(x => x.querySelector('details.st-fold')).pop().querySelector('details.st-fold').open), 'pressing the version line opens it, and it stays open through a redraw');
+  for (let i = 0; i < 300; i++) { if (await page.evaluate(() => { const n = document.querySelector('#st-log .st-notes'); return n && n.dataset.checked; })) break; await page.waitForTimeout(100); }
+  const v = await page.evaluate(() => {
+    const kids = [...document.querySelectorAll('#st-log > *')].map(x => x.className);
+    const cs = (sel) => { const e = document.querySelector('#st-log ' + sel); if (!e) return null; const c = getComputedStyle(e); return { radius: parseFloat(c.borderTopLeftRadius), border: parseFloat(c.borderTopWidth), bg: c.backgroundColor, color: c.color, size: parseFloat(c.fontSize) }; };
+    return { kids, details: document.querySelectorAll('#st-log details, #st-log .st-sys').length, notes: [...document.querySelectorAll('#st-log .st-notes .st-note-bad')].map(x => x.textContent),
+             undo: document.querySelectorAll('#st-log .st-undo').length, u: cs('.st-u'), said: cs('.st-said'), note: cs('.st-note-bad') };
+  });
+  ok(v.details === 0 && v.kids.every(c => /^st-(u|said|notes|undo|note\b)/.test(c)), 'nothing but requests, replies, notes and Undo', v.kids);
+  ok(v.notes.length === 1 && /^Accessibility: 1 image\(s\) without alt text; the page does not say its language\.$/.test(v.notes[0]), 'the one thing wrong (an image with no alt text, a page with no language) is one small line', v.notes);
+  ok(v.undo === 1, 'Undo is there once, under the newest reply', v.undo);
+  ok(v.u.radius >= 16 && v.u.border === 0, 'a request is a rounded bubble with no border', v.u);
+  ok(v.said.bg === 'rgba(0, 0, 0, 0)' && v.said.border === 0 && v.said.color === 'rgb(255, 255, 255)', 'a reply is plain white text with no box', v.said);
+  ok(v.note.size < v.said.size, 'and a note is smaller than the reply', [v.note.size, v.said.size]);
 }
 
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));

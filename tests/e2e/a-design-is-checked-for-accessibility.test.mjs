@@ -1,11 +1,12 @@
 /* A DESIGN IS CHECKED FOR ACCESSIBILITY (Dec 12; research register F078:
    "generated designs are checked, not only AMV's own screens"). The version
-   showing now is loaded out of sight in its own sandboxed preview and its
-   line says what was measured on the rendered page:
+   showing now is loaded out of sight in its own sandboxed preview; Studio is
+   a chat, so a small line under the reply says what was found, and only when
+   something is wrong:
      · images with no alt text, fields with no label, buttons and links with
        no name, text under WCAG contrast (4.5:1, 3:1 for large text), and a
        page that does not say its language - each counted, with an example;
-     · a design with none of those says so;
+     · a design with none of those says nothing;
      · text over a picture is not judged (its background cannot be read). */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
@@ -26,15 +27,17 @@ const open = (html, name) => page.evaluate(async ([html, name]) => {
   setTab('studio'); for (let i = 0; i < 80 && !window._wsStudioTx; i++) await new Promise(x => setTimeout(x, 100));
   const a = _studioNewArtifact(name, 'page', name); _studioSetHTML(html, name, a);
   _studioShowCanvas('x'); _studioRenderPreview(html); _studioRenderArtifacts();
-  for (let i = 0; i < 250; i++) { const f = document.getElementById('st-a11y'); if (!f || !/Checking/.test(f.textContent)) break; await new Promise(x => setTimeout(x, 100)); }
-  const f = document.getElementById('st-a11y');
-  return { text: f ? f.textContent : null, bad: f ? f.classList.contains('st-fit-bad') : null };
+  /* The notes under the reply are marked once every check has looked. */
+  for (let i = 0; i < 300; i++) { const n = document.querySelector('.st-notes'); if (n && n.dataset.checked) break; await new Promise(x => setTimeout(x, 100)); }
+  const n = document.querySelector('.st-notes');
+  return { checked: !!(n && n.dataset.checked), notes: n ? [...n.querySelectorAll('.st-note-bad')].map(x => x.textContent) : null, probes: document.querySelectorAll('.st-ctl-probe, .st-fit-probe').length };
 }, [html, name]);
 
 section('Each problem is counted, with an example');
 {
   const r = await open(BAD, 'Bad');
-  ok(/^Accessibility: /.test(r.text) && r.bad, 'the line is marked', r);
+  r.text = (r.notes || []).find(x => /^Accessibility: /.test(x)) || '';
+  ok(r.checked && r.text, 'the line is there', r);
   ok(/1 image\(s\) without alt text/.test(r.text), 'the image with no alt text', r.text);
   ok(/1 field\(s\) without a label \(“email”\)/.test(r.text), 'the field with only a placeholder, by its name', r.text);
   ok(/1 button\(s\) or link\(s\) with no name/.test(r.text), 'the icon button with no name', r.text);
@@ -45,17 +48,17 @@ section('Each problem is counted, with an example');
     await page.setViewportSize({ width: vw, height: 900 });
     await page.evaluate((l) => document.body.classList.toggle('light', l), light);
     await page.waitForTimeout(300);
-    await page.locator('#st-a11y').scrollIntoViewIfNeeded();
+    await page.locator('.st-notes').scrollIntoViewIfNeeded();
     await page.screenshot({ path: SHOTS + '/a11y-' + n + '.png' });
   }
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.evaluate(() => document.body.classList.remove('light'));
 }
 
-section('A design with none of them says so - and text over a picture is not judged');
+section('A design with none of them says nothing - and text over a picture is not judged');
 {
   const r = await open(GOOD, 'Good');
-  ok(r.text === 'Accessibility: alt text, labels, names, contrast and language all check out.' && !r.bad, 'alt="" counts as decorative, a wrapping label and aria-label count, large grey text passes at 3:1, white over a picture is skipped', r);
+  ok(r.checked && !r.notes.some(x => /^Accessibility/.test(x)), 'alt="" counts as decorative, a wrapping label and aria-label count, large grey text passes at 3:1, white over a picture is skipped', r);
 }
 
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));

@@ -1,12 +1,13 @@
 /* A DESIGN'S BUTTONS AND LINKS ARE PRESSED TO CHECK THEM (Dec 12; research
    register F056: "check that CTAs and forms work"). The version showing now
    is loaded out of sight in its own sandboxed preview, every visible button
-   and link is pressed once, and the version's line says what happened:
-     · all of them respond: it says so, with the count;
+   and link is pressed once. Studio is a chat (owner, Dec 12), so it speaks
+   up only when something is wrong, as a small line under the reply:
+     · all of them respond: nothing is said;
      · some do nothing: it names them - a button with nothing behind it, a
        link to a part that is not there, a form that would only reload;
      · a link to a real address counts without being followed;
-     · a page that changes by itself is not judged, and says so;
+     · a page that changes by itself is not judged (and not blamed);
      · nothing is pressed in the preview somebody is looking at, and the
        checking frame is gone afterwards. */
 import { bootApp } from '../lib/harness.mjs';
@@ -27,16 +28,16 @@ const open = (html, name) => page.evaluate(async ([html, name]) => {
   setTab('studio'); for (let i = 0; i < 80 && !window._wsStudioTx; i++) await new Promise(x => setTimeout(x, 100));
   const a = _studioNewArtifact(name, 'page', name); _studioSetHTML(html, name, a);
   _studioShowCanvas('x'); _studioRenderPreview(html); _studioRenderArtifacts();
-  for (let i = 0; i < 250; i++) { const f = document.getElementById('st-ctl'); if (!f || !/Checking/.test(f.textContent)) break; await new Promise(x => setTimeout(x, 100)); }
-  await new Promise(x => setTimeout(x, 100));
-  const f = document.getElementById('st-ctl');
-  return { text: f ? f.textContent : null, bad: f ? f.classList.contains('st-fit-bad') : null, probes: document.querySelectorAll('.st-ctl-probe').length };
+  /* The notes under the reply are marked once every check has looked. */
+  for (let i = 0; i < 300; i++) { const n = document.querySelector('.st-notes'); if (n && n.dataset.checked) break; await new Promise(x => setTimeout(x, 100)); }
+  const n = document.querySelector('.st-notes');
+  return { checked: !!(n && n.dataset.checked), notes: n ? [...n.querySelectorAll('.st-note-bad')].map(x => x.textContent) : null, probes: document.querySelectorAll('.st-ctl-probe, .st-fit-probe').length };
 }, [html, name]);
 
 section('Some do nothing: named, with why');
 {
   const r = await open(MIXED, 'Mixed');
-  ok(r.text === '3 of 6 buttons and links do nothing when pressed: “Buy now”, “Nowhere” (its target is missing), “Send” (would only reload the page).' && r.bad, 'the three that do nothing, and only those', r);
+  ok(r.checked && r.notes.includes('3 of 6 buttons and links do nothing when pressed: “Buy now”, “Nowhere” (its target is missing), “Send” (would only reload the page).'), 'the three that do nothing, and only those', r);
   ok(r.probes === 0, 'the checking frame is gone afterwards', r.probes);
   const seen = await page.frameLocator('#studio-frame').locator('#n').textContent();
   ok(seen === '0', 'and nothing was pressed in the preview being looked at', seen);
@@ -44,17 +45,17 @@ section('Some do nothing: named, with why');
     await page.setViewportSize({ width: vw, height: 900 });
     await page.evaluate((l) => document.body.classList.toggle('light', l), light);
     await page.waitForTimeout(300);
-    await page.locator('#st-ctl').scrollIntoViewIfNeeded();
+    await page.locator('.st-notes').scrollIntoViewIfNeeded();
     await page.screenshot({ path: SHOTS + '/ctl-' + n + '.png' });
   }
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.evaluate(() => document.body.classList.remove('light'));
 }
 
-section('All of them respond');
+section('All of them respond: nothing to say');
 {
   const r = await open(GOOD, 'Good');
-  ok(r.text === 'All 3 buttons and links respond.' && !r.bad, 'counted and said', r);
+  ok(r.checked && !r.notes.some(x => /buttons and links|script error/.test(x)), 'checked, and silent about them', r);
 }
 
 section('A form in the preview can be tried: its own handler runs, and nothing is sent');
@@ -80,22 +81,17 @@ section('A form in the preview can be tried: its own handler runs, and nothing i
 section('A page that changes by itself is not judged');
 {
   const r = await open(MOVING, 'Moving');
-  ok(r.text === 'The page changes by itself, so AMV could not check which buttons respond.' && r.bad, 'it says it could not tell, rather than guessing', r);
+  ok(r.checked && !r.notes.some(t => /buttons and links/.test(t)), 'it does not blame buttons it could not judge', r);
 }
 
 section('Script errors, from loading and from every press, are reported');
 {
   const BROKEN = head + '<button onclick="undefinedThing()">Go</button><script>null.x</script></body></html>';
-  const r = await page.evaluate(async ([html]) => {
-    const a = _studioNewArtifact('Broken', 'page', 'Broken'); _studioSetHTML(html, 'Broken', a);
-    _studioShowCanvas('x'); _studioRenderPreview(html); _studioRenderArtifacts();
-    for (let i = 0; i < 250; i++) { const f = document.getElementById('st-err'); if (f && !/Checking/.test(f.textContent)) break; await new Promise(x => setTimeout(x, 100)); }
-    const f = document.getElementById('st-err'); return { t: f.textContent, bad: f.classList.contains('st-fit-bad') };
-  }, [BROKEN]);
-  ok(/^2 script error\(s\): “.*null.*”, “.*undefinedThing.*”\.$/.test(r.t) && r.bad, 'the error while loading and the one from pressing Go, named in order', r);
+  const r = await open(BROKEN, 'Broken');
+  const t = (r.notes || []).find(x => /script error/.test(x)) || '';
+  ok(/^2 script error\(s\): “.*null.*”, “.*undefinedThing.*”\.$/.test(t), 'the error while loading and the one from pressing Go, named in order', r);
   const g = await open(GOOD, 'Good2');
-  const t2 = await page.evaluate(() => document.getElementById('st-err').textContent);
-  ok(t2 === 'No script errors while loading and pressing everything.', 'a page without errors says so', t2);
+  ok(g.checked && !g.notes.some(x => /script error/.test(x)), 'a page without errors says nothing about them', g);
   /* The broken design's own errors are its, not AMV's. */
   for (let i = errors.length - 1; i >= 0; i--) if (/reading 'x'|undefinedThing/.test(String(errors[i]))) errors.splice(i, 1);
 }
@@ -103,7 +99,7 @@ section('Script errors, from loading and from every press, are reported');
 section('A page with nothing to press claims nothing');
 {
   const r = await open(head + '<h1>Just words</h1></body></html>', 'Words');
-  ok(r.text === null, 'no line at all', r);
+  ok(r.checked && !r.notes.some(x => /buttons and links/.test(x)), 'no line about buttons at all', r);
 }
 
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));

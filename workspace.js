@@ -418,7 +418,6 @@
   IC.aim = [['circle', { cx: 12, cy: 12, r: 8 }], ['circle', { cx: 12, cy: 12, r: 2 }], ['path', { d: 'M12 2v3M12 19v3M2 12h3M19 12h3' }]];
   const nameFor = (a) => ((a && a.name) || 'design').replace(/[^a-z0-9]+/gi, '-').toLowerCase().replace(/^-|-$/g, '') || 'design';
   let stTx = { open: true };
-  const stFoldOpen = new Set();
   /* The kind of design, on the new-design box (Dec 11): Auto guesses from the
      words, as before; a choice is used as it is. */
   window._wsStudioKind = function(){
@@ -683,57 +682,11 @@
     if (!stTx.target) { chip.hidden = true; return; }
     chip.hidden = false;
     chip.appendChild(el('span', 'st-chip-t', fill('Changing {0}', aimLabel(stTx.target))));
-    /* COMMENTS ON A PART (Dec 12, research F072): what is typed is kept on
-       that part of this design instead of being sent. */
-    const cm = el('button', 'st-chip-cm', tr('Leave as a comment')); cm.type = 'button';
-    cm.addEventListener('click', () => {
-      const ta = document.getElementById('studio-refine'), a = typeof _studioActive === 'function' ? _studioActive() : null;
-      const text = ta ? ta.value.trim() : '';
-      if (!a || !stTx.target) return;
-      if (!text) { toast(tr('Type the comment first, then leave it on the part.'), 'info', 3500); if (ta) ta.focus(); return; }
-      if (!Array.isArray(a.comments)) a.comments = [];
-      a.comments.push({ id: 'c' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), full: stTx.target.full || '', label: aimLabel(stTx.target), text: text.slice(0, 2000), at: Date.now(), done: false });
-      if (ta) ta.value = '';
-      stTx.target = null; drawChip();
-      try { _sessTouch('studio'); } catch (e) { /* kept in memory; saved with the next change */ }
-      redrawLog();
-      toast(tr('Comment kept on that part.'), 'success', 2500);
-    });
-    chip.appendChild(cm);
     const x = el('button', 'st-chip-x', '\u00d7'); x.type = 'button'; x.setAttribute('aria-label', tr('Forget that part'));
     x.addEventListener('click', () => { stTx.target = null; drawChip(); });
     chip.appendChild(x);
   }
-  const redrawLog = () => { const lg = document.getElementById('st-log'); if (lg) drawLog(lg); };
-  /* The open comments, above the transcript: each with Resolve, and one press
-     that asks AMV to address them all, each with the part it is on. */
-  function drawComments(log, a){
-    const open = (Array.isArray(a.comments) ? a.comments : []).filter(c => !c.done);
-    if (!open.length) return;
-    const box = el('div', 'st-cms'); box.setAttribute('role', 'region'); box.setAttribute('aria-label', tr('Comments'));
-    box.appendChild(el('div', 'st-cms-h', fill('{0} open comment(s)', open.length)));
-    for (const c of open) {
-      const row = el('div', 'st-cm');
-      row.appendChild(el('span', 'st-cm-on', c.label));
-      row.appendChild(el('span', 'st-cm-t', c.text));
-      const r = el('button', 'st-cmp st-cm-done', tr('Resolve')); r.type = 'button';
-      r.setAttribute('aria-label', fill('Resolve the comment on {0}', c.label));
-      r.addEventListener('click', () => { c.done = true; c.doneAt = Date.now(); try { _sessTouch('studio'); } catch (e) { /* saved with the next change */ } redrawLog(); });
-      row.appendChild(r);
-      box.appendChild(row);
-    }
-    const go = el('button', 'st-cmp st-cm-ask', tr('Ask AMV to address them')); go.type = 'button';
-    go.addEventListener('click', () => {
-      const ta = document.getElementById('studio-refine'); if (!ta) return;
-      ta.value = tr('Address these comments, changing only the part each one is on:') + '\n' + open.map((c, k) => (k + 1) + '. ' + fill('On {0}: ', c.label) + c.text).join('\n');
-      for (const c of open) { c.done = true; c.doneAt = Date.now(); c.sent = true; }
-      try { _sessTouch('studio'); } catch (e) { /* saved with the next change */ }
-      const send = document.getElementById('studio-refine-go'); if (send) send.click();
-    });
-    box.appendChild(go);
-    log.appendChild(box);
-  }
-  /* What the preview says it was pointed at - from Studio's own frame only,
+    /* What the preview says it was pointed at - from Studio's own frame only,
      and only as text (Dec 11). */
   if (!window.__wsPickListen) {
     window.__wsPickListen = true;
@@ -826,195 +779,6 @@
     if (!other.length && aimNorm(aimDoc(String(before).replace(/<body[\s\S]*$/i, ''))) !== aimNorm(aimDoc(String(after).replace(/<body[\s\S]*$/i, '')))) other.push(tr('the page’s styles'));
     return { state: changed ? 'more' : 'elsewhere', other };
   }
-  /* The earlier design with only the meant part taken from the new one. */
-  function aimKeepOnly(before, after, full){
-    const A = aimDoc(before), B = aimDoc(after);
-    const ta = aimFind(A, full), tb = aimFind(B, full);
-    if (!ta || !tb) return '';
-    ta.replaceWith(A.importNode(tb, true));
-    const dt = /^\s*<!doctype[^>]*>/i.exec(String(before));
-    return (dt ? dt[0] + '\n' : '') + A.documentElement.outerHTML;
-  }
-  const cap = (t) => t.charAt(0).toUpperCase() + t.slice(1);
-  function aimLine(a, i){
-    /* A "kept only" version is compared with the design before the change it
-       kept a part of (back: 2), not with the version it set aside. */
-    const hist = a.history, h = hist[i], prev = h && h.aim ? hist[i - (h.aim.back === 2 ? 2 : 1)] : null;
-    if (!h || !h.aim || !prev) return null;
-    const r = aimCheck(prev.html, h.html, h.aim.full);
-    const box = el('span', 'st-aimck'); box.setAttribute('role', 'status');
-    const say = (t, bad) => { box.appendChild(el('span', '', t)); box.classList.toggle('st-aimck-bad', !!bad); };
-    if (r.state === 'only') say(fill('Only {0} changed.', h.aim.label));
-    else if (r.state === 'none') say(cap(fill('{0} did not change.', h.aim.label)), true);
-    else if (r.state === 'gone') say(cap(fill('{0} is no longer where it was, so AMV cannot tell what else changed.', h.aim.label)), true);
-    else if (r.state === 'unknown') say(tr('AMV could not find that part in the design to check this change.'), true);
-    else {
-      const where = r.other.join(', ') || tr('elsewhere in the page');
-      say((r.state === 'more' ? fill('Other parts changed too: {0}.', where) : cap(fill('{0} did not change, but other parts did: {1}.', h.aim.label).replace('{1}', where))).replace(/([.!?。！？])”\.$/, '$1”'), true);
-      if (r.state === 'more') {
-        const k = el('button', 'st-restore st-keep', tr('Keep only that change')); k.type = 'button';
-        k.setAttribute('aria-label', fill('Keep only the change to {0}', h.aim.label));
-        k.addEventListener('click', () => {
-          const html = aimKeepOnly(prev.html, h.html, h.aim.full);
-          if (!html) { toast(tr('AMV could not find that part in the design to check this change.'), 'error', 5000); return; }
-          _studioSetHTML(html, fill('Kept only the change to {0}', h.aim.label), a);
-          const nh = a.history[a.history.length - 1]; if (nh) nh.aim = { full: h.aim.full, label: h.aim.label, back: 2 };
-          try { _sessTouch('studio'); } catch (e) {}
-          if (_studioIsShown(a)) _studioRenderPreview(html);
-          _studioRenderArtifacts();
-        });
-        box.appendChild(k);
-      }
-    }
-    return box;
-  }
-  /* COMPARE TWO VERSIONS (Dec 12, research F073). Which parts of the page
-     changed - the same comparison the pointed-change check makes - and the
-     source lines added and removed. The source is split at tag boundaries
-     first, so a design written on one long line still compares line by line. */
-  const cmpLines = (html) => String(html || '').replace(/>\s*</g, '>\n<').split('\n');
-  function lineDiff(a, b){
-    const A = cmpLines(a), B = cmpLines(b);
-    let p = 0; while (p < A.length && p < B.length && A[p] === B[p]) p++;
-    let q = 0; while (q < A.length - p && q < B.length - p && A[A.length - 1 - q] === B[B.length - 1 - q]) q++;
-    const x = A.slice(p, A.length - q), y = B.slice(p, B.length - q), ops = [];
-    for (let i = Math.max(0, p - 2); i < p; i++) ops.push({ t: '=', s: A[i] });
-    if (x.length * y.length > 4000000) { x.forEach(s2 => ops.push({ t: '-', s: s2 })); y.forEach(s2 => ops.push({ t: '+', s: s2 })); }
-    else {
-      const n = x.length, m = y.length, L = new Uint16Array((n + 1) * (m + 1));
-      for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) L[i * (m + 1) + j] = x[i] === y[j] ? L[(i + 1) * (m + 1) + j + 1] + 1 : Math.max(L[(i + 1) * (m + 1) + j], L[i * (m + 1) + j + 1]);
-      let i = 0, j = 0;
-      while (i < n || j < m) {
-        if (i < n && j < m && x[i] === y[j]) { ops.push({ t: '=', s: x[i] }); i++; j++; }
-        else if (i < n && (j >= m || L[(i + 1) * (m + 1) + j] >= L[i * (m + 1) + j + 1])) { ops.push({ t: '-', s: x[i] }); i++; }
-        else { ops.push({ t: '+', s: y[j] }); j++; }
-      }
-    }
-    for (let i = A.length - q; i < Math.min(A.length, A.length - q + 2); i++) ops.push({ t: '=', s: A[i] });
-    return ops;
-  }
-  function cmpParts(a, b){
-    const kids = (d) => [...d.body.children].filter(x => x.tagName !== 'SCRIPT');
-    const ka = kids(aimDoc(a)), kb = kids(aimDoc(b)), out = [];
-    for (let i = 0; i < Math.max(ka.length, kb.length) && out.length < 6; i++) {
-      const x = ka[i], y = kb[i];
-      if (x && y && x.outerHTML.replace(/\s+/g, ' ') === y.outerHTML.replace(/\s+/g, ' ')) continue;
-      const e = y || x, tx = (e.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 40);
-      out.push(fill('the {0}', tr(KIND_OF[e.tagName.toLowerCase()] || 'section')) + (tx ? ' “' + tx + '”' : '') + (!x ? ' (' + tr('new') + ')' : !y ? ' (' + tr('removed') + ')' : ''));
-    }
-    return out;
-  }
-  function openCompare(a, i){
-    const hist = a.history, h = hist[i], prev = hist[i - 1];
-    if (!h || !prev) return;
-    showCompare(prev.html, h.html, fill('Version {0} against version {1}', i + 1).replace('{1}', i), fill('Version {0}', i), fill('Version {0}', i + 1));
-  }
-  /* Any two pages: two versions of one design, or two designs (Dec 12,
-     research F071). Both are shown side by side, live, in the same sandboxed
-     preview as everywhere else, above the parts and lines that differ. */
-  function showCompare(before, after, title, nameA, nameB){
-    const ops = lineDiff(before, after), add = ops.filter(o => o.t === '+').length, del = ops.filter(o => o.t === '-').length;
-    _ghModal(title, '', (root) => {
-      const ob = root.querySelector('.ob'); if (!ob) return;
-      ob.classList.add('st-cmp-ob');
-      const vis = el('div', 'st-cmp-vis');
-      for (const [nm, html] of [[nameA, before], [nameB, after]]) {
-        const fig = el('figure', 'st-cmp-fig');
-        const f = document.createElement('iframe'); f.setAttribute('sandbox', 'allow-scripts'); f.className = 'st-cmp-frame'; f.title = nm; f.src = 'preview.html';
-        fig.appendChild(f); fig.appendChild(el('figcaption', '', nm)); vis.appendChild(fig);
-        try { _previewSend(f, html); } catch (e) { /* the source below still says what differs */ }
-      }
-      ob.appendChild(vis);
-      const parts = cmpParts(before, after);
-      ob.appendChild(el('p', 'ob-sub', parts.length ? (tr('Changed:') + ' ' + parts.join(', ') + '.').replace(/([.!?。！？])”\.$/, '$1”') : tr('No part of the page changed.')));
-      ob.appendChild(el('p', 'st-cmp-n', fill('{0} lines added, {1} removed', add).replace('{1}', del)));
-      const list = el('ol', 'st-diff'); list.setAttribute('aria-label', tr('Source changes')); list.setAttribute('data-no-i18n', '');
-      let shown = 0;
-      for (const o of ops) {
-        if (shown >= 400) { list.appendChild(el('li', 'st-d-more', tr('…and more'))); break; }
-        const li = el('li', o.t === '+' ? 'st-d-add' : o.t === '-' ? 'st-d-del' : 'st-d-ctx');
-        li.appendChild(el('span', 'st-d-m', o.t === '+' ? '+' : o.t === '-' ? '−' : ' '));
-        li.appendChild(el('code', '', o.s.slice(0, 300)));
-        if (o.t !== '=') li.setAttribute('aria-label', (o.t === '+' ? tr('Added') : tr('Removed')) + ': ' + o.s.slice(0, 120));
-        list.appendChild(li); shown++;
-      }
-      ob.appendChild(list);
-    });
-  }
-  /* LAYERS (Dec 12, research F066). The design's parts as an outline, two
-     levels deep, from its own source. Moving a part among its siblings or
-     hiding it makes a new version - so every change can be compared and
-     restored like any other - and the outline redraws from the new source. */
-  const LAYER_SKIP = /^(SCRIPT|STYLE|LINK|META|TEMPLATE|NOSCRIPT)$/;
-  function layerKids(e){ return [...e.children].filter(x => !LAYER_SKIP.test(x.tagName)); }
-  /* Its text with a space between pieces, so "Brew" and "Menu" in two
-     children read as two words. */
-  function layerText(e){
-    const w = e.ownerDocument.createTreeWalker(e, 4), out = [];
-    for (let n = w.nextNode(); n && out.join(' ').length < 64; n = w.nextNode()) { const p = n.parentElement; if (p && LAYER_SKIP.test(p.tagName)) continue; const t = n.nodeValue.replace(/\s+/g, ' ').trim(); if (t) out.push(t); }
-    return out.join(' ');
-  }
-  function layerName(e){
-    const tx = layerText(e).slice(0, 32);
-    return fill('the {0}', tr(KIND_OF[e.tagName.toLowerCase()] || 'section')) + (tx ? ' “' + tx + '”' : '');
-  }
-  function layerApply(a, path, op){
-    const doc = aimDoc(a.html), dt = /^\s*<!doctype[^>]*>/i.exec(String(a.html));
-    let e = doc.body;
-    for (const k of path) { e = layerKids(e)[k]; if (!e) return; }
-    const sib = layerKids(e.parentElement), i = sib.indexOf(e);
-    let said = '';
-    if (op === 'up' && i > 0) { e.parentElement.insertBefore(e, sib[i - 1]); said = fill('Moved {0} up', layerName(e)); }
-    else if (op === 'down' && i < sib.length - 1) { sib[i + 1].after(e); said = fill('Moved {0} down', layerName(e)); }
-    else if (op === 'hide') { if (e.hasAttribute('hidden')) { e.removeAttribute('hidden'); said = fill('Showed {0}', layerName(e)); } else { e.setAttribute('hidden', ''); said = fill('Hid {0}', layerName(e)); } }
-    if (!said) return;
-    const html = (dt ? dt[0] + '\n' : '') + doc.documentElement.outerHTML;
-    _studioSetHTML(html, said, a);
-    if (_studioIsShown(a)) _studioRenderPreview(html);
-    _studioRenderArtifacts();
-    return true;
-  }
-  function openLayers(a){
-    _ghModal(tr('Layers'), '', (root) => {
-      const ob = root.querySelector('.ob'); if (!ob) return;
-      ob.classList.add('st-lay-ob');
-      ob.appendChild(el('p', 'ob-sub', tr('Move a part among its neighbours or hide it. Each change is a new version you can compare or restore.')));
-      const list = el('ol', 'st-lay'); list.setAttribute('aria-label', tr('Layers'));
-      const draw = () => {
-        list.replaceChildren();
-        const doc = aimDoc(a.html);
-        const walk = (e, path, depth) => layerKids(e).forEach((c, k, all) => {
-          const li = el('li', 'st-lay-row' + (c.hasAttribute('hidden') ? ' st-lay-off' : '')); li.style.paddingLeft = (depth * 18 + 8) + 'px';
-          li.appendChild(el('span', 'st-lay-n', layerName(c)));
-          const btn = (lab, op, dis, aria) => { const b = el('button', 'st-lay-b', lab); b.type = 'button'; b.disabled = !!dis; b.setAttribute('aria-label', aria);
-            b.addEventListener('click', () => { if (layerApply(a, path.concat(k), op)) draw(); }); li.appendChild(b); };
-          btn('↑', 'up', k === 0, fill('Move {0} up', layerName(c)));
-          btn('↓', 'down', k === all.length - 1, fill('Move {0} down', layerName(c)));
-          btn(c.hasAttribute('hidden') ? tr('Show') : tr('Hide'), 'hide', false, fill(c.hasAttribute('hidden') ? 'Show {0}' : 'Hide {0}', layerName(c)));
-          list.appendChild(li);
-          if (depth < 1) walk(c, path.concat(k), depth + 1);
-        });
-        walk(doc.body, [], 0);
-      };
-      draw();
-      ob.appendChild(list);
-    });
-  }
-  /* Compare the design showing with another design in this session. */
-  function compareWithOther(a){
-    const others = (_STUDIO.artifacts || []).filter(x => x !== a && x.html);
-    if (!others.length) { toast(tr('There is no other design here to compare with.'), 'info', 4000); return; }
-    _ghModal(tr('Compare with which design?'), '', (root) => {
-      const ob = root.querySelector('.ob'); if (!ob) return;
-      const ul = el('div', 'st-cmp-pick');
-      others.forEach(o => {
-        const b = el('button', 'ghr st-cmp-opt', o.name || tr('Design')); b.type = 'button';
-        b.addEventListener('click', () => { closeOvr(); showCompare(o.html, a.html, fill('{0} against {1}', a.name || tr('Design')).replace('{1}', o.name || tr('Design')), o.name || tr('Design'), a.name || tr('Design')); });
-        ul.appendChild(b);
-      });
-      ob.appendChild(ul);
-    });
-  }
   const fitCache = new Map();
   function fitProbe(html, width){
     return new Promise((resolve) => {
@@ -1104,122 +868,64 @@
     const w = r.phone.over ? ['375', r.phone] : ['1440', r.desk];
     return { ok: false, t: fill('At {0} px wide it is too wide by', w[0]) + ' ' + w[1].over + ' px' + part(w[1]) + '.' };
   }
-  async function toCoding(a, i){
-    const h = a && a.history && a.history[i]; if (!h || !h.html) return;
-    let sha = '';
-    try { const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(h.html)); sha = [...new Uint8Array(d)].map(x => x.toString(16).padStart(2, '0')).join(''); } catch (e) {}
-    window._wsNew('script');
-    for (let k = 0; k < 80 && !(typeof _devSetFile === 'function' && document.getElementById('dev-shell') && window.__devReviewOn); k++) await new Promise(x => setTimeout(x, 50));
-    if (typeof _devSetFile !== 'function') { toast(tr('Coding could not be opened. Check your connection and try again.'), 'error', 5000); return; }
-    _devSetFile('index.html', h.html, 'html');
-    _DEV.name = a.name || 'design';
-    _DEV.fromDesign = { id: a.id, name: a.name || '', version: i + 1, sha256: sha, at: Date.now() };
-    _DEV.activePath = 'index.html'; _DEV.atHome = false;
-    _devPushSys(fill('Started from the design “{0}”', a.name || tr('Design')) + ', ' + fill('version {0}', i + 1) + ' (' + sha.slice(0, 12) + '). ' + tr('Changes here do not change the design.'));
-    try { _devRenderLog(); _devRenderTree(); _devShowActive(); _devPaintPreview(); } catch (e) {}
-    try { _sessTouch('dev'); } catch (e) {}
-  }
+    /* STUDIO IS A CHAT (owner, Dec 12: "it is simple for both code and design -
+     essentially like main chat, but what changes is the preview, and the chat
+     says what it is doing"). Each request is a rounded bubble; AMV answers in
+     plain text; while it works a small line says so; the preview changes at
+     the end. No version lines, no panels. What the checks find speaks up only
+     when something is wrong, as one small line under the reply, and Undo is a
+     small word under the newest reply. */
   function drawLog(log){
     const a = typeof _studioActive === 'function' ? _studioActive() : null;
     log.replaceChildren();
     if (!a) return;
-    drawComments(log, a);
     const hist = Array.isArray(a.history) ? a.history : [];
     const ask = (t) => log.appendChild(el('div', 'st-u', t));
-    const line = (t, i) => {
-      const r = el('div', 'st-sys');
-      r.appendChild(el('span', '', t));
-      if (i != null && i < hist.length - 1) {
-        const b = el('button', 'st-restore', tr('Restore')); b.type = 'button';
-        b.setAttribute('aria-label', fill('Restore version {0}', i + 1));
-        b.addEventListener('click', () => {
-          const h = hist[i]; if (!h) return;
-          _studioSetHTML(h.html, fill('Restored version {0}', i + 1), a);
-          if (_studioIsShown(a)) _studioRenderPreview(h.html);
-          _studioRenderArtifacts();
-        });
-        r.appendChild(b);
-      }
-      /* DESIGN TO CODING, WITH WHERE IT CAME FROM (Dec 12, research F061).
-         The version showing now opens as a Coding project, and the project
-         records the design, the version and a fingerprint of exactly the
-         HTML it started from. On the version line, not the header: while
-         working the header holds Preview, Code, Download and GitHub only. */
-      if (i != null && i === hist.length - 1 && hist[i] && hist[i].html) {
-        const fit = el('span', 'st-fit', tr('Checking how it fits a phone and a desktop…')); fit.id = 'st-fit'; fit.setAttribute('role', 'status');
-        fitCheck(a.id + ':' + hist.length + ':' + hist[i].html.length, hist[i].html).then((res) => { const f = fitText(res); if (fit.isConnected) { fit.textContent = f.t; fit.classList.toggle('st-fit-bad', !f.ok); } });
-        r.appendChild(fit);
-        const ctl = el('span', 'st-fit st-ctl', tr('Checking the buttons and links…')); ctl.id = 'st-ctl'; ctl.setAttribute('role', 'status');
-        ctlCheck(a.id + ':' + hist.length + ':' + hist[i].html.length, hist[i].html).then((res) => { if (!ctl.isConnected) return; const c2 = ctlText(res); if (!c2) { ctl.remove(); return; } ctl.textContent = c2.t; ctl.classList.toggle('st-fit-bad', !c2.ok); });
-        r.appendChild(ctl);
-        const ax = el('span', 'st-fit st-a11y', tr('Checking accessibility…')); ax.id = 'st-a11y'; ax.setAttribute('role', 'status');
-        ctlCheck(a.id + ':' + hist.length + ':' + hist[i].html.length, hist[i].html).then((res) => { if (!ax.isConnected) return; const t = a11yText(res && res.a11y); ax.textContent = t.t; ax.classList.toggle('st-fit-bad', !t.ok); });
-        r.appendChild(ax);
-        const er = el('span', 'st-fit st-err', tr('Checking for script errors…')); er.id = 'st-err'; er.setAttribute('role', 'status');
-        ctlCheck(a.id + ':' + hist.length + ':' + hist[i].html.length, hist[i].html).then((res) => {
-          if (!er.isConnected) return;
-          const list = res && Array.isArray(res.errors) ? res.errors : null;
-          er.textContent = !list ? tr('Could not check for script errors.') : !list.length ? tr('No script errors while loading and pressing everything.')
-            : fill('{0} script error(s):', list.length) + ' ' + list.slice(0, 2).map(x => '“' + x + '”').join(', ') + (list.length > 2 ? ', …' : '') + '.';
-          er.classList.toggle('st-fit-bad', !list || list.length > 0);
-        });
-        r.appendChild(er);
-        const lay = el('button', 'st-cmp st-lay-open', tr('Layers')); lay.type = 'button';
-        lay.addEventListener('click', () => openLayers(a));
-        r.appendChild(lay);
-        if ((_STUDIO.artifacts || []).filter(x => x !== a && x.html).length) {
-          const o2 = el('button', 'st-cmp st-cmp-other', tr('Compare with another design')); o2.type = 'button';
-          o2.addEventListener('click', () => compareWithOther(a));
-          r.appendChild(o2);
-        }
-        const c = el('button', 'st-tocode', tr('Continue in Coding')); c.type = 'button';
-        c.setAttribute('aria-label', fill('Continue version {0} in Coding', i + 1));
-        c.addEventListener('click', () => toCoding(a, i));
-        r.appendChild(c);
-      }
-      if (i != null && i > 0) {
-        const cmp = el('button', 'st-cmp', tr('Compare')); cmp.type = 'button';
-        cmp.setAttribute('aria-label', fill('Compare version {0} with version {1}', i + 1).replace('{1}', i));
-        cmp.addEventListener('click', () => openCompare(a, i));
-        r.insertBefore(cmp, r.children[1] || null);
-      }
-      if (i != null && i > 0) { const ck = aimLine(a, i); if (ck) r.appendChild(ck); }
-      /* A CHAT, NOT A REPORT (owner, Dec 12). The version's actions and its
-         checks sit behind the version line, which opens on a press; its
-         label says only how many things need a look, once the checks are in. */
-      if (i != null && r.children.length > 1) {
-        const fold = el('details', 'st-fold'); fold.dataset.v = String(i);
-        if (stFoldOpen.has(a.id + ':' + i)) fold.open = true;
-        const sum = el('summary', 'st-fold-s', ''); sum.setAttribute('aria-label', fill('Version {0}', i + 1));
-        fold.appendChild(sum);
-        const body = el('div', 'st-fold-b');
-        while (r.children.length > 1) body.appendChild(r.children[1]);
-        fold.appendChild(body); r.appendChild(fold);
-        const recount = () => { const n = body.querySelectorAll('.st-fit-bad, .st-aimck-bad').length; sum.textContent = n ? fill(n === 1 ? '{0} thing to look at' : '{0} things to look at', n) : ''; sum.classList.toggle('st-fold-warn', n > 0); };
-        recount(); new MutationObserver(recount).observe(body, { subtree: true, attributes: true, attributeFilter: ['class'], childList: true, characterData: true });
-        fold.addEventListener('toggle', () => { if (fold.open) stFoldOpen.add(a.id + ':' + i); else stFoldOpen.delete(a.id + ':' + i); });
-        r.firstChild.classList.add('st-v'); r.firstChild.addEventListener('click', () => { fold.open = !fold.open; });
-      }
-      log.appendChild(r);
-    };
-    if (!hist.length) {
-      if (a.brief) ask(a.brief);
-      const st = document.getElementById('studio-status');
-      line((st && st.textContent) || tr('Designing…'));
-      return;
-    }
+    const say = (t) => { const d = el('div', 'st-said', t); d.setAttribute('data-no-i18n', ''); log.appendChild(d); return d; };
+    const small = (t, cls) => { const d = el('div', 'st-note' + (cls ? ' ' + cls : ''), t); d.setAttribute('role', 'status'); log.appendChild(d); return d; };
     /* The version a pointed request made carries what it was aimed at. */
     const am = stTx.aimed;
     if (am && am.id === a.id) {
       const k = hist.findIndex(h => h.ts === am.ts);
-      if (k >= 0 && hist[k + 1]) { hist[k + 1].aim = { full: am.full, label: am.label }; stTx.aimed = null; try { _sessTouch('studio'); } catch (e) {} }
+      if (k >= 0 && hist[k + 1]) { hist[k + 1].aim = { full: am.full, label: am.label }; stTx.aimed = null; try { _sessTouch('studio'); } catch (e) { /* saved with the next change */ } }
+    }
+    if (!hist.length) {
+      if (a.brief) ask(a.brief);
+      const st = document.getElementById('studio-status');
+      small((st && st.textContent) || tr('Designing…'), 'st-working');
+      return;
     }
     hist.forEach((h, i) => {
       if (h.brief) ask(h.brief);
-      if (h.said) { const sd = el('div', 'st-said', h.said); sd.setAttribute('data-no-i18n', ''); log.appendChild(sd); }
-      line(i === hist.length - 1 ? fill('Version {0} - showing now', i + 1) : fill('Version {0}', i + 1), i);
+      say(h.said || (i === 0 ? tr('Here is the first version. The preview shows it.') : tr('Done. The preview shows the change.')));
+      if (i !== hist.length - 1 || !h.html) return;
+      /* Only what is wrong, after the checks have looked. */
+      const notes = el('div', 'st-notes'); notes.setAttribute('aria-live', 'polite'); log.appendChild(notes);
+      const note = (t) => notes.appendChild(el('div', 'st-note st-note-bad', t));
+      const key = a.id + ':' + hist.length + ':' + h.html.length;
+      if (i > 0 && h.aim) { const r = aimCheck(hist[i - 1].html, h.html, h.aim.full); if (r.state === 'more' || r.state === 'elsewhere') note(fill('It also changed: {0}.', r.other.join(', ') || tr('elsewhere in the page')).replace(/([.!?。！？])”\.$/, '$1”')); }
+      const fitP = fitCheck(key, h.html).then((res) => { if (res && res.phone && res.desk && (res.phone.over || res.desk.over) && notes.isConnected) note(fitText(res).t); });
+      const ctlP = ctlCheck(key, h.html).then((res) => {
+        if (!res || !notes.isConnected) return;
+        const c = res.list ? ctlText(res) : null; if (c && !c.ok && !res.moving) note(c.t);
+        if (res.a11y) { const t = a11yText(res.a11y); if (!t.ok) note(t.t); }
+        if (Array.isArray(res.errors) && res.errors.length) note(fill('{0} script error(s):', res.errors.length) + ' ' + res.errors.slice(0, 2).map(x => '“' + x + '”').join(', ') + '.');
+      });
+      /* Marked once both have looked, so silence means checked and fine. */
+      Promise.allSettled([fitP, ctlP]).then(() => { notes.dataset.checked = '1'; });
+      if (i > 0) {
+        const u = el('button', 'st-undo', tr('Undo')); u.type = 'button';
+        u.setAttribute('aria-label', tr('Undo the last change'));
+        u.addEventListener('click', () => {
+          const prev = hist[i - 1]; if (!prev) return;
+          _studioSetHTML(prev.html, '', a, tr('Put back how it was before that change.'));
+          if (_studioIsShown(a)) _studioRenderPreview(prev.html);
+          _studioRenderArtifacts();
+        });
+        log.appendChild(u);
+      }
     });
-    /* Working on a request: it is in the conversation at once, with a
+    /* Working on a request: it is in the conversation at once, with a small
        working line under it, until the new version arrives. */
     let shownWork = false;
     if (stTx.pending && stTx.pending.id === a.id) {
@@ -1227,16 +933,17 @@
       else {
         const stt = document.getElementById('studio-status'), busy = stt && /…$/.test(stt.textContent || '');
         ask(stTx.pending.text);
-        const w = el('div', 'st-working' + (busy ? '' : ' st-working-err'), busy ? tr('Working on it…') : ((stt && stt.textContent) || tr('That did not go through. Try again.')));
-        w.setAttribute('role', 'status'); log.appendChild(w);
+        small(busy ? tr('Working on it…') : ((stt && stt.textContent) || tr('That did not go through. Try again.')), busy ? 'st-working' : 'st-note-bad');
         if (!busy) stTx.pending = null;
         shownWork = true;
       }
     }
     const st = document.getElementById('studio-status');
-    if (st && st.textContent && !shownWork) line(st.textContent);
+    if (st && st.textContent && !shownWork && !/…$/.test(st.textContent)) small(st.textContent, 'st-note-bad');
+    else if (st && /…$/.test(st.textContent || '') && !shownWork) small(st.textContent, 'st-working');
     log.scrollTop = log.scrollHeight;
   }
+
   /* Whatever changes the designs or what is being done redraws the transcript. */
   for (const fn of ['_studioRenderArtifacts', '_studioStatus']) {
     const orig = window[fn];
@@ -1339,7 +1046,7 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-b{min-height:30px;padding:0 var(--sp-3);border:0;border-radius:var(--r-sm);background:none;color:var(--mu);font:inherit;font-size:var(--t-sm);cursor:pointer}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-b:hover{color:var(--tx);background:var(--s2)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-b[aria-pressed="true"]{color:var(--tx);background:var(--s3)}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-b:focus-visible,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-act:focus-visible,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-restore:focus-visible,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tocode:focus-visible,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-cmp:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-b:focus-visible,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-act:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-act{display:inline-grid;place-items:center;width:34px;height:34px;border:0;border-radius:var(--r-sm);background:none;color:var(--mu);cursor:pointer}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .dev-tx-act:hover{background:var(--s2);color:var(--tx)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-plus{display:grid;place-items:center;width:34px;height:34px;border-radius:50%!important}
@@ -1373,56 +1080,19 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-pick{flex:1 1 auto;min-width:72px;max-width:200px;min-height:30px;padding:0 var(--sp-2);border:1px solid var(--bd);border-radius:var(--r-sm);background:var(--s1);color:var(--tx);font:inherit;font-size:var(--t-sm);text-overflow:ellipsis}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-log{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-5) var(--sp-5) var(--sp-3)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx:not(.st-open) .st-log,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx:not(.st-open) .st-box{width:100%;max-width:820px;margin-left:auto;margin-right:auto;box-sizing:border-box}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-u{position:relative;padding:var(--sp-3) var(--sp-4) var(--sp-3) calc(var(--sp-4) + 16px);border:1px solid var(--bd);border-radius:var(--r-md);background:var(--s1);color:var(--tx);white-space:pre-wrap;line-height:1.5}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-u::before{content:"›";position:absolute;left:var(--sp-4);top:var(--sp-3);color:var(--accent);font-family:var(--mn);font-weight:600}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-sys:has(.st-fit){flex-wrap:wrap}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-fit{flex:1 1 100%;order:3;font-family:var(--fn);font-size:var(--t-xs);color:var(--mu)}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-fit-bad{color:var(--gold)}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-sys:has(.st-aimck){flex-wrap:wrap}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-aimck{flex:1 1 100%;order:4;display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);font-family:var(--fn);font-size:var(--t-xs);color:var(--mu)}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-aimck-bad > span{color:var(--gold)}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-aimck .st-keep{margin-left:0}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-u{align-self:flex-end;max-width:85%;padding:var(--sp-3) var(--sp-4);border:0;border-radius:20px;background:var(--s3);color:var(--tx);font-family:var(--fn);font-size:var(--t-md);white-space:pre-wrap;line-height:1.5;overflow-wrap:anywhere}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-notes{display:flex;flex-direction:column;gap:2px;margin-top:calc(var(--sp-1) * -1)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-note{color:var(--mu);font-family:var(--fn);font-size:var(--t-sm);line-height:1.45}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-note-bad{color:var(--gold)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-undo{align-self:flex-start;margin-top:calc(var(--sp-1) * -1);padding:2px 0;border:0;background:none;color:var(--mu);font-family:var(--fn);font-size:var(--t-sm);cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-undo:hover{color:var(--tx)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-undo:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-xs)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-said{color:var(--tx);font-family:var(--fn);font-size:var(--t-md);line-height:1.55;white-space:pre-wrap;overflow-wrap:anywhere}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-working{display:flex;align-items:center;gap:var(--sp-2);color:var(--mu);font-family:var(--fn);font-size:var(--t-sm)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-working::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--accent);animation:stPulse 1.2s var(--ease) infinite}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-working-err{color:var(--gold)}:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-working-err::before{background:var(--gold);animation:none}
 @keyframes stPulse{0%,100%{opacity:.3}50%{opacity:1}}@media (prefers-reduced-motion:reduce){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-working::before{animation:none}}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-sys .st-v{cursor:pointer}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-fold{display:contents}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-fold-s{list-style:none;margin-left:auto;display:inline-flex;align-items:center;gap:var(--sp-1);min-height:26px;color:var(--mu);font-family:var(--fn);font-size:var(--t-xs);cursor:pointer}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-fold-s::-webkit-details-marker{display:none}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-fold-s::after{content:'\\203A';font-size:var(--t-lg);line-height:1;transition:transform .15s var(--ease)}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-fold[open] > .st-fold-s::after{transform:rotate(90deg)}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-fold-warn{color:var(--gold)}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-fold-b{flex:1 1 100%;order:5;display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-2);padding-top:var(--sp-1)}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-sys:has(.st-fold){flex-wrap:wrap}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-cms{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-3);border:1px solid var(--bd);border-radius:var(--r-md);background:var(--s1)}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-cms-h{font-family:var(--fn);font-size:var(--t-xs);font-weight:700;color:var(--mu);text-transform:uppercase;letter-spacing:.04em}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-cm{display:flex;flex-wrap:wrap;align-items:baseline;gap:var(--sp-1) var(--sp-2);font-family:var(--fn);font-size:var(--t-sm)}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-cm-on{color:var(--accent);font-size:var(--t-xs)}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-cm-t{flex:1 1 200px;color:var(--tx);white-space:pre-wrap;overflow-wrap:anywhere}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-cms .st-cm-ask{align-self:flex-start;margin-left:0}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-chip-cm{min-height:26px;padding:0 var(--sp-2);border:1px solid var(--bd);border-radius:var(--r-sm);background:none;color:var(--mu);font:inherit;font-size:var(--t-xs);cursor:pointer}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-chip-cm:hover{color:var(--tx);background:var(--s2)}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-cmp{margin-left:auto}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-cmp ~ .st-restore,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-cmp ~ .st-tocode{margin-left:0}
-:root:not(#_a):not(#_b):not(#_c) #ovr .st-cmp-ob{width:min(860px,calc(100vw - 32px));max-width:none}
-:root:not(#_a):not(#_b):not(#_c) #ovr .st-cmp-vis{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-3);margin:0 0 var(--sp-3)}
-:root:not(#_a):not(#_b):not(#_c) #ovr .st-cmp-fig{margin:0;display:flex;flex-direction:column;gap:var(--sp-1);min-width:0}
-:root:not(#_a):not(#_b):not(#_c) #ovr .st-cmp-frame{width:100%;height:260px;border:1px solid var(--bd);border-radius:var(--r-md);background:#fff}
-:root:not(#_a):not(#_b):not(#_c) #ovr .st-cmp-fig figcaption{font-size:var(--t-xs);color:var(--mu)}
-:root:not(#_a):not(#_b):not(#_c) #ovr .st-lay-ob{width:min(620px,calc(100vw - 32px));max-width:none}
-:root:not(#_a):not(#_b):not(#_c) #ovr .st-lay{list-style:none;margin:var(--sp-2) 0 0;padding:0;max-height:60vh;overflow:auto;border:1px solid var(--bd);border-radius:var(--r-md)}
-:root:not(#_a):not(#_b):not(#_c) #ovr .st-lay-row{display:flex;align-items:center;gap:var(--sp-1);padding-top:var(--sp-1);padding-bottom:var(--sp-1);padding-right:var(--sp-2);border-top:1px solid var(--bd);font-size:var(--t-sm)}
-:root:not(#_a):not(#_b):not(#_c) #ovr .st-lay-row:first-child{border-top:0}
-:root:not(#_a):not(#_b):not(#_c) #ovr .st-lay-n{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--tx)}
-:root:not(#_a):not(#_b):not(#_c) #ovr .st-lay-off .st-lay-n{color:var(--mu);text-decoration:line-through}
-:root:not(#_a):not(#_b):not(#_c) #ovr .st-lay-b{flex:0 0 auto;min-width:32px;min-height:32px;padding:0 var(--sp-2);border:1px solid var(--bd);border-radius:var(--r-sm);background:none;color:var(--mu);font:inherit;font-size:var(--t-xs);cursor:pointer}
-:root:not(#_a):not(#_b):not(#_c) #ovr .st-lay-b:hover:not(:disabled){color:var(--tx);background:var(--s2)}
-:root:not(#_a):not(#_b):not(#_c) #ovr .st-lay-b:disabled{opacity:.35;cursor:default}
-:root:not(#_a):not(#_b):not(#_c) #ovr .st-cmp-pick{display:flex;flex-direction:column;gap:var(--sp-2)}
-@media (max-width:600px){:root:not(#_a):not(#_b):not(#_c) #ovr .st-cmp-vis{grid-template-columns:1fr}:root:not(#_a):not(#_b):not(#_c) #ovr .st-cmp-frame{height:200px}}
-:root:not(#_a):not(#_b):not(#_c) #ovr .st-cmp-n{margin:0 0 var(--sp-2);font-size:var(--t-sm);color:var(--mu)}
 :root:not(#_a):not(#_b):not(#_c) #ovr .st-diff{list-style:none;margin:0;padding:var(--sp-2) 0;max-height:60vh;overflow:auto;border:1px solid var(--bd);border-radius:var(--r-md);background:var(--s1);font-family:var(--mn);font-size:var(--t-xs);line-height:1.55}
 :root:not(#_a):not(#_b):not(#_c) #ovr .st-diff li{display:flex;gap:var(--sp-2);padding:0 var(--sp-3);white-space:pre-wrap;overflow-wrap:anywhere}
 :root:not(#_a):not(#_b):not(#_c) #ovr .st-diff code{font:inherit;color:inherit;background:none;padding:0}
@@ -1431,10 +1101,6 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) #ovr .st-d-del{background:color-mix(in srgb,var(--red) 14%,transparent);color:var(--tx)}
 :root:not(#_a):not(#_b):not(#_c) #ovr .st-d-ctx{color:var(--mu)}
 :root:not(#_a):not(#_b):not(#_c) #ovr .st-d-more{color:var(--mu);font-style:italic}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-sys{position:relative;display:flex;align-items:center;gap:var(--sp-2);padding-left:18px;font-family:var(--mn);font-size:var(--t-sm);color:var(--mu)}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-sys::before{content:"";position:absolute;left:4px;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--dim)}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-restore,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tocode,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-cmp{margin-left:auto;min-height:26px;padding:0 var(--sp-2);border:1px solid var(--bd);border-radius:var(--r-sm);background:none;color:var(--mu);font:inherit;font-family:var(--fn);font-size:var(--t-xs);cursor:pointer}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-restore:hover,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tocode:hover,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-cmp:hover{color:var(--tx);background:var(--s2)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-box{flex:none;display:flex!important;flex-direction:column;gap:0!important;margin:0 var(--sp-4) var(--sp-4)!important;padding:var(--sp-3) var(--sp-3) var(--sp-2)!important;border:1px solid var(--bd);border-radius:var(--r-lg);background:var(--s1)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx:not(.st-open) .st-box{margin-bottom:var(--sp-4)!important}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-box textarea{width:100%;box-sizing:border-box;min-height:44px;max-height:180px;padding:var(--sp-1) var(--sp-1)!important;border:0!important;background:none!important;color:var(--tx);font:inherit;font-size:var(--t-md);resize:none;box-shadow:none!important;outline:none}
@@ -1460,8 +1126,7 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-b[aria-pressed="true"]{color:var(--tx);background:var(--s3)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-b:focus-visible,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-x:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-log{gap:var(--sp-3)!important}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-msg-u{align-self:stretch!important;max-width:none!important;margin:var(--sp-2) 0 0!important;padding:var(--sp-3) var(--sp-4) var(--sp-3) calc(var(--sp-4) + 16px)!important;position:relative;border:1px solid var(--bd)!important;border-radius:var(--r-md)!important;background:var(--s1)!important;color:var(--tx)!important;white-space:pre-wrap}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-msg-u::before{content:"›";position:absolute;left:var(--sp-4);top:var(--sp-3);color:var(--accent);font-family:var(--mn);font-weight:600}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-msg-u{align-self:flex-end!important;max-width:85%!important;margin:var(--sp-2) 0 0 auto!important;padding:var(--sp-3) var(--sp-4)!important;border:0!important;border-radius:20px!important;background:var(--s3)!important;color:var(--tx)!important;font-family:var(--fn)!important;font-size:var(--t-md)!important;line-height:1.5!important;white-space:pre-wrap;overflow-wrap:anywhere;position:static!important}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-msg-sys{position:relative;margin:0!important;padding:0 0 0 18px!important;background:none!important;border:0!important;font-family:var(--mn)!important;font-size:var(--t-sm)!important;line-height:1.55;color:var(--mu)!important}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-msg-sys::before{content:"";position:absolute;left:4px;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--dim)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-msg-ai{max-width:none!important}

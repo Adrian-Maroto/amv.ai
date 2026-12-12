@@ -1,7 +1,7 @@
 /* STUDIO READS LIKE A TRANSCRIPT (owner, Dec 11: make Studio match Coding;
-   a session shows Preview, Code, Download and GitHub only). Every request on
-   a design is a line marked with a chevron, each version is a quiet line
-   with Restore, the box at the bottom asks for a change (Enter sends) with
+   a session shows Preview, Code, Download and GitHub only; Dec 12: a chat).
+   Every request on a design is a bubble, AMV answers each in plain text,
+   Undo under the newest reply goes back one step, the box at the bottom asks for a change (Enter sends) with
    the engine and a + for another design, and the header holds the four. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
@@ -9,13 +9,6 @@ import { ok, section, report, done } from '../lib/assert.mjs';
 const app = await bootApp({ viewport: { width: 1440, height: 900 }, user: { name: 'Rae Park', email: 'rae@example.com', ini: 'R' } });
 const { page, errors } = app;
 
-/* Since Dec 12 Studio reads like a chat: a version's actions and checks sit
-   behind its version line, which a person presses to open - and so does this
-   test, before a click. */
-{ const openFolds = () => page.evaluate(() => document.querySelectorAll('#st-log details.st-fold:not([open])').forEach(d => { d.open = true; }));
-  for (const k of ['click', 'focus']) { const f = page[k].bind(page); page[k] = async (...a) => { await openFolds(); return f(...a); }; }
-  const proto = Object.getPrototypeOf(page.locator('body'));
-  if (!proto.__amvFolds) { proto.__amvFolds = true; const c = proto.click; proto.click = async function (...a) { await this.page().evaluate(() => document.querySelectorAll('#st-log details.st-fold:not([open])').forEach(d => { d.open = true; })); return c.apply(this, a); }; } }
 await page.evaluate(async () => {
   document.getElementById('cookie-consent-banner')?.remove();
   setTab('studio'); for (let i = 0; i < 80 && !window._wsStudioTx; i++) await new Promise(x => setTimeout(x, 100));
@@ -28,12 +21,12 @@ await page.evaluate(async () => {
   await new Promise(x => setTimeout(x, 500));
 });
 
-section('The transcript: each request, each version');
+section('The conversation: each request, each reply');
 {
   const r = await page.evaluate(() => ({ asks: [...document.querySelectorAll('#st-log .st-u')].map(e => e.textContent), b: !!document.querySelector('#st-log b'),
-    lines: [...document.querySelectorAll('#st-log .st-sys > span:first-child')].map(e => e.textContent), restores: document.querySelectorAll('#st-log .st-restore').length }));
+    said: [...document.querySelectorAll('#st-log .st-said')].map(e => e.textContent), undo: document.querySelectorAll('#st-log .st-undo').length }));
   ok(r.asks.join('|') === 'A landing page for a coffee brand|Make it <b>green</b>|Add pricing' && !r.b, 'every request, in order, as text', r.asks);
-  ok(r.lines.join('|') === 'Version 1|Version 2|Version 3 - showing now' && r.restores === 2, 'a line per version, the current one said, Restore on the older ones', r);
+  ok(r.said.join('|') === 'Here is the first version. The preview shows it.|Done. The preview shows the change.|Done. The preview shows the change.' && r.undo === 1, 'a plain reply to each, and one Undo under the newest', r);
 }
 
 section('The header holds Preview, Code, Download and GitHub, and nothing else');
@@ -48,7 +41,7 @@ section('The header holds Preview, Code, Download and GitHub, and nothing else')
   ok(r.preview && r.pressed === 'true', 'the design shows from the start, with Preview marked', r);
 }
 
-section('Preview and Code switch and close; Restore brings a version back');
+section('Preview and Code switch and close; Undo goes back one step');
 {
   await page.click('.st-seg [data-tx="code"]');
   const c = await page.evaluate(() => ({ code: getComputedStyle(document.getElementById('studio-code-body')).display, text: document.getElementById('studio-code-text').textContent }));
@@ -57,9 +50,9 @@ section('Preview and Code switch and close; Restore brings a version back');
   const shut = await page.evaluate(() => getComputedStyle(document.querySelector('.studio-stage')).display === 'none');
   ok(shut, 'pressing it again closes the panel, leaving the transcript', shut);
   await page.click('.st-seg [data-tx="preview"]');
-  await page.click('#st-log .st-restore >> nth=0');
-  const r = await page.evaluate(() => ({ html: _studioActive().html, lines: [...document.querySelectorAll('#st-log .st-sys > span:first-child')].map(e => e.textContent), last: [...document.querySelectorAll('#st-log .st-u')].pop().textContent }));
-  ok(/one/.test(r.html) && r.last === 'Restored version 1' && r.lines.length === 4, 'Restore makes version 1 the newest, and says so in the transcript', r);
+  await page.click('#st-log .st-undo');
+  const r = await page.evaluate(() => ({ html: _studioActive().html, n: _studioActive().history.length, last: [...document.querySelectorAll('#st-log .st-said')].pop().textContent, frame: document.getElementById('studio-frame').srcdoc || '' }));
+  ok(/two/.test(r.html) && r.n === 4 && r.last === 'Put back how it was before that change.', 'Undo makes the version before the newest, and says so in the chat', r);
 }
 
 section('The box asks for a change, and Enter sends it');
