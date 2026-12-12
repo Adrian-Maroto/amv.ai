@@ -83,6 +83,23 @@ section('A page that changes by itself is not judged');
   ok(r.text === 'The page changes by itself, so AMV could not check which buttons respond.' && r.bad, 'it says it could not tell, rather than guessing', r);
 }
 
+section('Script errors, from loading and from every press, are reported');
+{
+  const BROKEN = head + '<button onclick="undefinedThing()">Go</button><script>null.x</script></body></html>';
+  const r = await page.evaluate(async ([html]) => {
+    const a = _studioNewArtifact('Broken', 'page', 'Broken'); _studioSetHTML(html, 'Broken', a);
+    _studioShowCanvas('x'); _studioRenderPreview(html); _studioRenderArtifacts();
+    for (let i = 0; i < 250; i++) { const f = document.getElementById('st-err'); if (f && !/Checking/.test(f.textContent)) break; await new Promise(x => setTimeout(x, 100)); }
+    const f = document.getElementById('st-err'); return { t: f.textContent, bad: f.classList.contains('st-fit-bad') };
+  }, [BROKEN]);
+  ok(/^2 script error\(s\): “.*null.*”, “.*undefinedThing.*”\.$/.test(r.t) && r.bad, 'the error while loading and the one from pressing Go, named in order', r);
+  const g = await open(GOOD, 'Good2');
+  const t2 = await page.evaluate(() => document.getElementById('st-err').textContent);
+  ok(t2 === 'No script errors while loading and pressing everything.', 'a page without errors says so', t2);
+  /* The broken design's own errors are its, not AMV's. */
+  for (let i = errors.length - 1; i >= 0; i--) if (/reading 'x'|undefinedThing/.test(String(errors[i]))) errors.splice(i, 1);
+}
+
 section('A page with nothing to press claims nothing');
 {
   const r = await open(head + '<h1>Just words</h1></body></html>', 'Words');

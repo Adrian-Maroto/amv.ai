@@ -163,7 +163,7 @@
       'var sub=null;addEventListener("submit",function(e){sub=e.defaultPrevented?"handled":(e.target.getAttribute("action")&&/^(https?:|mailto:)/i.test(e.target.getAttribute("action"))?"sends":"reload");e.preventDefault()});' +
       'var wait=function(ms){return new Promise(function(r){setTimeout(r,ms)})};' +
       'addEventListener("message",function(e){var d=e.data;if(e.source!==parent||!d||d.__amv!=="ctl-check")return;(async function(){' +
-      'var a=snap();await wait(250);if(snap()!==a){parent.postMessage({__amv:"preview-ctl",moving:true,list:[]},"*");return}' +
+      'var a=snap();await wait(250);if(snap()!==a){parent.postMessage({__amv:"preview-ctl",moving:true,list:[],errors:(window.__amvErrs||[]).slice(0,20)},"*");return}' +
       'var els=[].slice.call(document.querySelectorAll("a[href],button,input[type=submit],input[type=button],[role=button]")).filter(function(x){var r=x.getBoundingClientRect();return r.width>0&&r.height>0&&!x.disabled}).slice(0,25),out=[];' +
       'for(var i=0;i<els.length;i++){var x=els[i],h=x.tagName==="A"?(x.getAttribute("href")||"").trim():null,w=txt(x);' +
       'if(h!==null&&/^(https?:|mailto:|tel:)/i.test(h)){out.push({tag:"a",text:w,ok:true,why:"goes"});continue}' +
@@ -172,7 +172,7 @@
       'var before=snap();sub=null;var stop=function(ev){if(ev.target.closest&&ev.target.closest("a[href]"))ev.preventDefault()};addEventListener("click",stop);' +
       'try{x.click()}catch(_){}await wait(150);removeEventListener("click",stop);' +
       'var ok=snap()!==before||sub==="handled"||sub==="sends";out.push({tag:x.tagName.toLowerCase(),text:w,ok:ok,why:sub==="reload"?"reload":(ok?"changes":"nothing")})}' +
-      'parent.postMessage({__amv:"preview-ctl",moving:false,list:out},"*")})()})})();<\/script>';
+      'parent.postMessage({__amv:"preview-ctl",moving:false,list:out,errors:(window.__amvErrs||[]).slice(0,20)},"*")})()})})();<\/script>';
     /* FORMS IN A PROTOTYPE (Dec 12, research F056). The preview is sandboxed
        without allow-forms, so a browser never even fires a form's submit
        event here and a design's own form handling could not be tried. This
@@ -206,7 +206,12 @@
       'var s=getComputedStyle(el),fg=rgb(s.color),b=bg(el);if(!fg||!b||fg[3]<0.99)continue;var L1=lum(fg),L2=lum(b),r=(Math.max(L1,L2)+0.05)/(Math.min(L1,L2)+0.05),px=parseFloat(s.fontSize)||16,big=px>=24||(px>=18.66&&(+s.fontWeight>=700||s.fontWeight==="bold"));' +
       'if(r<(big?3:4.5))out.contrast.push({text:txt(el),r:Math.round(r*10)/10,need:big?3:4.5})}' +
       'out.img=out.img.slice(0,10);out.field=out.field.slice(0,10);out.named=out.named.slice(0,10);out.contrast=out.contrast.slice(0,10);parent.postMessage({__amv:"preview-a11y",r:out},"*")}catch(_){parent.postMessage({__amv:"preview-a11y",r:null},"*")}})})();<\/script>';
-    relay += forms + pick + edit + tune + fit + a11y + ctl;
+    /* SCRIPT ERRORS, FROM THE FIRST LINE ON (Dec 12, research F042). First
+       in the relay so it hears the design's own scripts fail while loading,
+       and kept until the checking frame has pressed everything. Text only. */
+    var errs = '<script>(function(){var L=window.__amvErrs=[];function add(m){if(L.length<20)L.push(String(m||"error").replace(/\\s+/g," ").slice(0,160))}' +
+      'addEventListener("error",function(e){if(e&&e.message)add(e.message)});addEventListener("unhandledrejection",function(e){var r=e&&e.reason;add("Unhandled: "+(r&&r.message?r.message:r))})})();<\/script>';
+    relay = errs + relay + forms + pick + edit + tune + fit + a11y + ctl;
     var dt = /^\s*<!doctype[^>]*>/i.exec(html);
     html = dt ? html.slice(0, dt[0].length) + relay + html.slice(dt[0].length) : relay + html;
     try {

@@ -935,7 +935,8 @@
         if (e.data.__amv === 'preview-a11y') { a11y = a11yClean(e.data.r); try { f.contentWindow.postMessage({ __amv: 'ctl-check' }, '*'); } catch (_) { end(null); } return; }
         if (e.data.__amv !== 'preview-ctl') return;
         const list = (Array.isArray(e.data.list) ? e.data.list : []).slice(0, 25).map(x => ({ text: String(x && x.text || '').replace(/\s+/g, ' ').trim().slice(0, 40), ok: !!(x && x.ok), why: String(x && x.why || '').replace(/[^a-z]/g, '').slice(0, 10) }));
-        end({ moving: !!e.data.moving, list });
+        const errors = (Array.isArray(e.data.errors) ? e.data.errors : []).slice(0, 20).map(x => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, 160));
+        end({ moving: !!e.data.moving, list, errors });
       };
       window.addEventListener('message', hear);
       f.src = 'preview.html';
@@ -1038,6 +1039,15 @@
         const ax = el('span', 'st-fit st-a11y', tr('Checking accessibility…')); ax.id = 'st-a11y'; ax.setAttribute('role', 'status');
         ctlCheck(a.id + ':' + hist.length + ':' + hist[i].html.length, hist[i].html).then((res) => { if (!ax.isConnected) return; const t = a11yText(res && res.a11y); ax.textContent = t.t; ax.classList.toggle('st-fit-bad', !t.ok); });
         r.appendChild(ax);
+        const er = el('span', 'st-fit st-err', tr('Checking for script errors…')); er.id = 'st-err'; er.setAttribute('role', 'status');
+        ctlCheck(a.id + ':' + hist.length + ':' + hist[i].html.length, hist[i].html).then((res) => {
+          if (!er.isConnected) return;
+          const list = res && Array.isArray(res.errors) ? res.errors : null;
+          er.textContent = !list ? tr('Could not check for script errors.') : !list.length ? tr('No script errors while loading and pressing everything.')
+            : fill('{0} script error(s):', list.length) + ' ' + list.slice(0, 2).map(x => '“' + x + '”').join(', ') + (list.length > 2 ? ', …' : '') + '.';
+          er.classList.toggle('st-fit-bad', !list || list.length > 0);
+        });
+        r.appendChild(er);
         if ((_STUDIO.artifacts || []).filter(x => x !== a && x.html).length) {
           const o2 = el('button', 'st-cmp st-cmp-other', tr('Compare with another design')); o2.type = 'button';
           o2.addEventListener('click', () => compareWithOther(a));
