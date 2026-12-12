@@ -851,11 +851,25 @@
   function openCompare(a, i){
     const hist = a.history, h = hist[i], prev = hist[i - 1];
     if (!h || !prev) return;
-    const ops = lineDiff(prev.html, h.html), add = ops.filter(o => o.t === '+').length, del = ops.filter(o => o.t === '-').length;
-    _ghModal(fill('Version {0} against version {1}', i + 1).replace('{1}', i), '', (root) => {
+    showCompare(prev.html, h.html, fill('Version {0} against version {1}', i + 1).replace('{1}', i), fill('Version {0}', i), fill('Version {0}', i + 1));
+  }
+  /* Any two pages: two versions of one design, or two designs (Dec 12,
+     research F071). Both are shown side by side, live, in the same sandboxed
+     preview as everywhere else, above the parts and lines that differ. */
+  function showCompare(before, after, title, nameA, nameB){
+    const ops = lineDiff(before, after), add = ops.filter(o => o.t === '+').length, del = ops.filter(o => o.t === '-').length;
+    _ghModal(title, '', (root) => {
       const ob = root.querySelector('.ob'); if (!ob) return;
       ob.classList.add('st-cmp-ob');
-      const parts = cmpParts(prev.html, h.html);
+      const vis = el('div', 'st-cmp-vis');
+      for (const [nm, html] of [[nameA, before], [nameB, after]]) {
+        const fig = el('figure', 'st-cmp-fig');
+        const f = document.createElement('iframe'); f.setAttribute('sandbox', 'allow-scripts'); f.className = 'st-cmp-frame'; f.title = nm; f.src = 'preview.html';
+        fig.appendChild(f); fig.appendChild(el('figcaption', '', nm)); vis.appendChild(fig);
+        try { _previewSend(f, html); } catch (e) { /* the source below still says what differs */ }
+      }
+      ob.appendChild(vis);
+      const parts = cmpParts(before, after);
       ob.appendChild(el('p', 'ob-sub', parts.length ? (tr('Changed:') + ' ' + parts.join(', ') + '.').replace(/([.!?。！？])”\.$/, '$1”') : tr('No part of the page changed.')));
       ob.appendChild(el('p', 'st-cmp-n', fill('{0} lines added, {1} removed', add).replace('{1}', del)));
       const list = el('ol', 'st-diff'); list.setAttribute('aria-label', tr('Source changes')); list.setAttribute('data-no-i18n', '');
@@ -869,6 +883,21 @@
         list.appendChild(li); shown++;
       }
       ob.appendChild(list);
+    });
+  }
+  /* Compare the design showing with another design in this session. */
+  function compareWithOther(a){
+    const others = (_STUDIO.artifacts || []).filter(x => x !== a && x.html);
+    if (!others.length) { toast(tr('There is no other design here to compare with.'), 'info', 4000); return; }
+    _ghModal(tr('Compare with which design?'), '', (root) => {
+      const ob = root.querySelector('.ob'); if (!ob) return;
+      const ul = el('div', 'st-cmp-pick');
+      others.forEach(o => {
+        const b = el('button', 'ghr st-cmp-opt', o.name || tr('Design')); b.type = 'button';
+        b.addEventListener('click', () => { closeOvr(); showCompare(o.html, a.html, fill('{0} against {1}', a.name || tr('Design')).replace('{1}', o.name || tr('Design')), o.name || tr('Design'), a.name || tr('Design')); });
+        ul.appendChild(b);
+      });
+      ob.appendChild(ul);
     });
   }
   const fitCache = new Map();
@@ -1009,6 +1038,11 @@
         const ax = el('span', 'st-fit st-a11y', tr('Checking accessibility…')); ax.id = 'st-a11y'; ax.setAttribute('role', 'status');
         ctlCheck(a.id + ':' + hist.length + ':' + hist[i].html.length, hist[i].html).then((res) => { if (!ax.isConnected) return; const t = a11yText(res && res.a11y); ax.textContent = t.t; ax.classList.toggle('st-fit-bad', !t.ok); });
         r.appendChild(ax);
+        if ((_STUDIO.artifacts || []).filter(x => x !== a && x.html).length) {
+          const o2 = el('button', 'st-cmp st-cmp-other', tr('Compare with another design')); o2.type = 'button';
+          o2.addEventListener('click', () => compareWithOther(a));
+          r.appendChild(o2);
+        }
         const c = el('button', 'st-tocode', tr('Continue in Coding')); c.type = 'button';
         c.setAttribute('aria-label', fill('Continue version {0} in Coding', i + 1));
         c.addEventListener('click', () => toCoding(a, i));
@@ -1191,6 +1225,12 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-cmp{margin-left:auto}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-cmp ~ .st-restore,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-cmp ~ .st-tocode{margin-left:0}
 :root:not(#_a):not(#_b):not(#_c) #ovr .st-cmp-ob{width:min(860px,calc(100vw - 32px));max-width:none}
+:root:not(#_a):not(#_b):not(#_c) #ovr .st-cmp-vis{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-3);margin:0 0 var(--sp-3)}
+:root:not(#_a):not(#_b):not(#_c) #ovr .st-cmp-fig{margin:0;display:flex;flex-direction:column;gap:var(--sp-1);min-width:0}
+:root:not(#_a):not(#_b):not(#_c) #ovr .st-cmp-frame{width:100%;height:260px;border:1px solid var(--bd);border-radius:var(--r-md);background:#fff}
+:root:not(#_a):not(#_b):not(#_c) #ovr .st-cmp-fig figcaption{font-size:var(--t-xs);color:var(--mu)}
+:root:not(#_a):not(#_b):not(#_c) #ovr .st-cmp-pick{display:flex;flex-direction:column;gap:var(--sp-2)}
+@media (max-width:600px){:root:not(#_a):not(#_b):not(#_c) #ovr .st-cmp-vis{grid-template-columns:1fr}:root:not(#_a):not(#_b):not(#_c) #ovr .st-cmp-frame{height:200px}}
 :root:not(#_a):not(#_b):not(#_c) #ovr .st-cmp-n{margin:0 0 var(--sp-2);font-size:var(--t-sm);color:var(--mu)}
 :root:not(#_a):not(#_b):not(#_c) #ovr .st-diff{list-style:none;margin:0;padding:var(--sp-2) 0;max-height:60vh;overflow:auto;border:1px solid var(--bd);border-radius:var(--r-md);background:var(--s1);font-family:var(--mn);font-size:var(--t-xs);line-height:1.55}
 :root:not(#_a):not(#_b):not(#_c) #ovr .st-diff li{display:flex;gap:var(--sp-2);padding:0 var(--sp-3);white-space:pre-wrap;overflow-wrap:anywhere}
