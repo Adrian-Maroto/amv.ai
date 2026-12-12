@@ -41,6 +41,12 @@ const sameInSpanish = s => ES_PACK[s] === s;
 const app = await bootApp({ tab: 'chat', user: { name: 'Kim', email: 'kim@example.com', ini: 'K' } });
 const { page, errors } = app;
 await page.evaluate(() => document.getElementById('cookie-consent-banner')?.remove());
+/* Dates that read differently in English and Spanish (11/23 against 23/11).
+   On a day like Dec 12 both read 12/12/2026, so a line that is correctly
+   translated but carries a date - "{0} chats · 12/12/2026", where Spanish also
+   says chats - came out identical and was counted as English. The projects
+   are given a fixed creation day so the result does not depend on today. */
+await page.evaluate(() => { (S.workspaces || []).forEach(w => { w.created = Date.UTC(2026, 10, 23, 10); }); });
 
 /* Each state: how to get there, and which part of the page is its own. The
    sidebar and the top bar are one state of their own ("shell"), so a label
