@@ -18,6 +18,9 @@
 (function(){
   const KEY = 'amv-run';
   const LIVE = { running: 1, waiting: 1, stopping: 1 };
+  /* The server's verdict on the person's check, from exit codes alone. */
+  const VERDICT = { fixed: 'The check failed before and passes now.', passing: 'The check passed before and still passes.',
+    broke: 'The check passed before and fails now.', failing: 'The check still fails.', unchecked: 'The check could not be run, so this is not confirmed.' };
   let cur = null;
 
   const el = (tag, cls, text) => { const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; };
@@ -49,12 +52,16 @@
     const lf = el('label', 'run-l', T('In the folder'));
     const fo = el('input', 'run-in'); fo.id = 'run-folder'; fo.value = (repo && repo.folder) || 'workspace'; fo.maxLength = 200; fo.autocomplete = 'off'; fo.spellcheck = false;
     lf.htmlFor = 'run-folder';
-    const note = el('p', 'brg-p', T('It keeps going after you close this tab, for up to 40 rounds, and runs each step without asking. The workspace is cleared 5 minutes after its last use - send the result to GitHub or download it.'));
+    const lc = el('label', 'run-l', T('Check it with (optional)'));
+    const ck = el('input', 'run-in'); ck.id = 'run-check'; ck.maxLength = 500; ck.autocomplete = 'off'; ck.spellcheck = false; ck.placeholder = 'npm test';
+    lc.htmlFor = 'run-check';
+    const ckn = el('p', 'brg-p run-hint', T('A command that passes when the work is right. AMV runs it before and after, and tells you what changed.'));
+        const note = el('p', 'brg-p', T('It keeps going after you close this tab, for up to 40 rounds, and runs each step without asking. The workspace is cleared 5 minutes after its last use - send the result to GitHub or download it.'));
     const acts = el('div', 'brg-acts');
     const go = el('button', 'btn bp', T('Start the run')); go.type = 'submit'; go.id = 'run-go';
     const no = el('button', 'btn bs', T('Cancel')); no.type = 'button';
     acts.append(go, no);
-    f.append(lp, ta, lf, fo, note, acts);
+    f.append(lp, ta, lf, fo, lc, ck, ckn, note, acts);
     box.append(f);
     no.addEventListener('click', () => { box.hidden = true; box.replaceChildren(); });
     f.addEventListener('submit', async (e) => {
@@ -63,7 +70,9 @@
       if(!prompt){ ta.focus(); return; }
       go.disabled = true;
       let res;
-      try{ res = await post('/v1/runs', { prompt, folder: fo.value.trim() }); }
+      const body = { prompt, folder: fo.value.trim() };
+      if(ck.value.trim()) body.check = ck.value.trim();
+      try{ res = await post('/v1/runs', body); }
       catch(err){ go.disabled = false; toast(T('AMV could not be reached. Nothing was started.'), 'error', 7000); return; }
       if(!res.r.ok || !res.d.id){ go.disabled = false; toast(said(res.d, T('The run could not be started. Nothing ran.')), 'error', 8000); return; }
       remember({ id: res.d.id, folder: res.d.folder });
@@ -118,7 +127,11 @@
     } else if(ev.type === 'result'){
       li.classList.add(ev.ok ? 'run-ok' : 'run-bad');
       li.append(el('pre', 'run-out', String(ev.text || '').slice(0, 2000) || T('(no output)')));
-    } else if(ev.type === 'status'){
+    } else if(ev.type === 'check'){
+      li.classList.add(ev.ok ? 'run-ok' : 'run-bad');
+      li.append(el('code', 'run-cmd', (ev.phase === 'after' ? T('Check after:') : T('Check before:')) + ' ' + String(ev.command || '')));
+      li.append(el('pre', 'run-out', ev.exit === null ? T('The check could not be run.') : String(ev.text || '').slice(0, 2000)));
+        } else if(ev.type === 'status'){
       li.append(el('span', 'run-note', T(String(ev.text || ''))));
     } else {
       li.append(el('p', 'run-text', String(ev.text || '')));
@@ -149,7 +162,8 @@
       const evs = Array.isArray(res.d.events) ? res.d.events : [];
       for(const ev of evs){ if(+ev.seq > me.after){ drawEvent(me, ev); me.after = +ev.seq; } }
       me.status = String(res.d.status || '');
-      me.head.textContent = statusLine(me.status);
+      me.head.textContent = statusLine(me.status) + (res.d.verdict && VERDICT[res.d.verdict] ? ' ' + T(VERDICT[res.d.verdict]) : '');
+      me.head.classList.toggle('run-st-bad', res.d.verdict === 'broke' || res.d.verdict === 'failing' || res.d.verdict === 'unchecked');
       const live = !!LIVE[me.status];
       show(me.stop, live); me.stop.disabled = me.status === 'stopping';
       show(me.clear, !live);

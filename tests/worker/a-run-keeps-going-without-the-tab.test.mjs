@@ -181,5 +181,32 @@ section('A path that climbs out is refused without touching it');
   ok(res && !res.ok && /outside the project/.test(res.text), 'refused, and said', res);
 }
 
+section('The person\'s check is run by AMV before and after, and the verdict is the exit codes');
+{
+  script = [{ content: [{ type: 'tool_use', id: 'w1', name: 'write_file', input: { path: 'fixed.txt', content: 'ok' } }], stop: 'tool_use' },
+            { content: [{ type: 'text', text: 'All fixed, tests pass!' }], stop: 'end_turn' }];
+  modelCalls = [];
+  const r = await j(await call('/v1/runs', { prompt: 'Make the check pass', folder: 'chk', check: 'test -f fixed.txt' }, me));
+  await drive(r.d.id);
+  const e = await events(r.d.id);
+  const checks = e.d.events.filter(x => x.type === 'check');
+  ok(checks.length === 2 && checks[0].phase === 'before' && checks[0].exit === 1 && checks[1].phase === 'after' && checks[1].exit === 0, 'run before the first round (exit 1) and after the last (exit 0), on the real workspace', checks);
+  ok(e.d.verdict === 'fixed' && /The check failed before and passes now\./.test(e.d.events[e.d.events.length - 1].text), 'the verdict says fixed, from the exit codes', e.d.verdict);
+  const sys0 = JSON.stringify(modelCalls[0].system);
+  ok(/test -f fixed\.txt/.test(sys0) && /exited 1/.test(sys0) && /do not edit, skip or delete tests/.test(sys0), 'the model is told the check, how it failed, and not to weaken it', sys0.slice(-600));
+}
+{
+  script = [{ content: [{ type: 'tool_use', id: 'w2', name: 'write_file', input: { path: 'broke.txt', content: 'x' } }], stop: 'tool_use' },
+            { content: [{ type: 'text', text: 'Done, everything works.' }], stop: 'end_turn' }];
+  const r = await j(await call('/v1/runs', { prompt: 'x', folder: 'chk2', check: 'test ! -f broke.txt' }, me));
+  await drive(r.d.id);
+  const e = await events(r.d.id);
+  ok(e.d.verdict === 'broke' && /The check passed before and fails now\./.test(e.d.events[e.d.events.length - 1].text), 'a run that breaks a passing check is told so, whatever the model said', e.d.verdict);
+}
+{
+  const bad = await j(await call('/v1/runs', { prompt: 'x', folder: 'chk3', check: 'npm test\nrm -rf /' }, me));
+  ok(bad.status === 400 && bad.d.code === 'bad_check', 'a check of more than one line is refused before anything runs', bad);
+}
+
 await report('a-run-keeps-going-without-the-tab');
 done();

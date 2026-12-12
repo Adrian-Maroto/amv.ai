@@ -8252,7 +8252,7 @@ async function githubSnapshot(request, env){
 }
 /* ══ A CLOUD RUN: AN AGENT TURN THAT KEEPS GOING WITHOUT THE TAB ══════════
 
-   POST /v1/runs         { prompt, folder?, model? } -> { id }
+   POST /v1/runs         { prompt, folder?, check?, model? } -> { id }
    POST /v1/runs/events {id, after: N}                -> events after N, in order
    POST /v1/runs/stop    { id }                       -> stopping
 
@@ -8313,8 +8313,17 @@ function _runFolder(v){
   if (!parts.length || parts.some(x => x === '..' || !/^[A-Za-z0-9._-]{1,80}$/.test(x)) || parts.length > 6) return null;
   return parts.join('/');
 }
-function _runSystem(folder){
-  return 'You are AMV, working on the person\'s project in their cloud workspace, in the folder "' + folder + '". ' +
+/* The check command: one line, short, printable. Null when it is not. */
+function _runCheck(v){
+  const c = String(v == null ? '' : v).trim();
+  if (!c || c.length > 500 || /[\u0000-\u001f\u007f]/.test(c)) return null;
+  return c;
+}
+function _runSystem(folder, run){
+  const ck = run && run.check ? 'The person gave a check for this work: `' + run.check + '`, run in the project folder. AMV runs it itself before you start and again after you finish, and reports what changed; ' +
+    (run.before ? 'before you started it exited ' + run.before.exit + (run.before.out ? ', printing:\n' + run.before.out + '\n' : '. ') : '') +
+    'Make it pass without weakening it - do not edit, skip or delete tests to get there - and run it yourself before you finish. ' : '';
+  return 'You are AMV, working on the person\'s project in their cloud workspace, in the folder "' + folder + '". ' + ck +
     'Do the task with the tools: read before you change anything, run what proves the change works, and keep going until it is done or you are stuck. ' +
     'You are running without the person watching; never ask for passwords or keys, and never try to reach outside the project folder. ' +
     'Finish with a short account of what you changed and what you checked, and say plainly anything you could not do.';
@@ -8342,12 +8351,45 @@ export class AMVRun {
       : { role: 'user', content: m.content.map(b => b && b.type === 'tool_result' ? Object.assign({}, b, { content: String(b.content || '').slice(0, 400) + (String(b.content || '').length > 400 ? '\n[earlier output shortened]' : '') }) : b) });
   }
   async _end(status, text){ await this._mut(r => { r.status = status; r.ended = Date.now(); }); await this._ev({ type: 'status', status, text }); }
+  /* THE PERSON'S CHECK, RUN BY AMV (Dec 12, research F029, F031, F103). Not
+     the model's account of whether it worked: the command the person named,
+     run here before the first round and after the last, its exit codes
+     compared. A check that could not be run says so - it is never "passed". */
+  async _check(phase){
+    const env = this.env, run = await this.st.get('run');
+    let out = null;
+    try {
+      const stub = await _computerStub(env, run.owner);
+      await _runEnsure(env, stub, run.folder);
+      await _computerBillAwake(env, run.owner, Date.now());
+      const r = await _computerCall(env, stub, '/amv-bridge/exec', { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ command: run.check, cwd: run.folder, timeout: 120000 }) });
+      const d = await r.json().catch(() => ({}));
+      if (r.ok && typeof d.exitCode === 'number') out = { exit: d.exitCode, out: (String(d.stdout || '') + (d.stderr ? '\n' + String(d.stderr) : '')).slice(-1500) };
+    } catch (e) { out = null; }
+    const rec = out ? { exit: out.exit, out: out.out, at: Date.now() } : { exit: null, out: '', at: Date.now() };
+    await this._mut(r => { r[phase] = rec; });
+    await this._ev({ type: 'check', phase, command: run.check.slice(0, 300), exit: rec.exit, ok: rec.exit === 0,
+      text: rec.exit === null ? 'The check could not be run.' : ('exit ' + rec.exit + '\n' + rec.out).slice(0, 2000) });
+    return rec;
+  }
+  async _finish(lead){
+    const run = await this.st.get('run');
+    if (!run.check || (await this.st.get('stop'))) return this._end('done', lead || 'Done.');
+    const after = await this._check('after'), before = run.before || { exit: null };
+    const verdict = before.exit === null || after.exit === null ? 'unchecked'
+      : before.exit !== 0 && after.exit === 0 ? 'fixed' : before.exit === 0 && after.exit === 0 ? 'passing'
+      : before.exit === 0 ? 'broke' : 'failing';
+    await this._mut(r => { r.verdict = verdict; });
+    const said = { fixed: 'The check failed before and passes now.', passing: 'The check passed before and still passes.',
+      broke: 'The check passed before and fails now.', failing: 'The check still fails.', unchecked: 'The check could not be run, so this is not confirmed.' }[verdict];
+    return this._end('done', (lead ? lead + ' ' : 'Done. ') + said);
+  }
   async fetch(request){
     const u = new URL(request.url), p = u.pathname;
     if (p === '/init') {
       if (await this.st.get('run')) return json({ error: 'exists' }, 409);
       const b = await request.json().catch(() => ({}));
-      await this.st.put('run', { id: b.id, owner: b.owner, folder: b.folder, model: b.model || 'amv-core', status: 'running', round: 0, seq: 0, msgs: 0, created: Date.now() });
+      await this.st.put('run', { id: b.id, owner: b.owner, folder: b.folder, model: b.model || 'amv-core', check: _runCheck(b.check) || '', status: 'running', round: 0, seq: 0, msgs: 0, created: Date.now() });
       await this._msg({ role: 'user', content: String(b.prompt || '').slice(0, RUN_PROMPT_MAX) });
       await this._ev({ type: 'status', status: 'running', text: 'Started in your cloud workspace.' });
       await this.st.setAlarm(Date.now() + 10);
@@ -8355,11 +8397,11 @@ export class AMVRun {
     }
     const run = await this.st.get('run');
     if (!run) return json({ error: 'not_found' }, 404);
-    if (p === '/info') return json({ ok: true, owner: run.owner, status: run.status, round: run.round, seq: run.seq, created: run.created, folder: run.folder });
+    if (p === '/info') return json({ ok: true, owner: run.owner, status: run.status, round: run.round, seq: run.seq, created: run.created, folder: run.folder, verdict: run.verdict || null });
     if (p === '/events') {
       const after = Math.max(0, Math.floor(+u.searchParams.get('after') || 0));
       const list = await this.st.list({ prefix: 'e:', start: 'e:' + _runPad(after + 1), limit: 200 });
-      return json({ ok: true, status: run.status, seq: run.seq, events: [...list.values()] });
+      return json({ ok: true, status: run.status, seq: run.seq, verdict: run.verdict || null, events: [...list.values()] });
     }
     if (p === '/stop') {
       if (['done', 'failed', 'stopped'].indexOf(run.status) >= 0) return json({ ok: true, status: run.status });
@@ -8383,18 +8425,19 @@ export class AMVRun {
       await this._ev({ type: 'result', name: f.name, ok: false, text: 'Interrupted - this step was not run again. It may or may not have finished.' });
       await this._msg({ role: 'user', content: [{ type: 'tool_result', tool_use_id: f.id, content: 'This step was interrupted and was not run again; it may or may not have finished. Check before relying on it.', is_error: true }] });
     }
-    if (run.round >= RUN_MAX_ROUNDS) return this._end('done', 'Stopped at the limit of ' + RUN_MAX_ROUNDS + ' rounds.');
+    if (run.round >= RUN_MAX_ROUNDS) return this._finish('Stopped at the limit of ' + RUN_MAX_ROUNDS + ' rounds.');
     if ((await env.AMV_KV.get('GLOBAL_KILL')) === '1') { await this.st.setAlarm(Date.now() + 5 * 60000); return; }
     const user = await _principalOf(env, run.owner, null, { via: 'run' });
     if (!user) return this._end('failed', 'The account this run belongs to no longer exists.');
     const cap = _computerCap(user);
     if (!cap) return this._end('failed', 'The cloud workspace comes with Pro and above, so this run stopped.');
     if ((await _computerUsedSeconds(env, run.owner)) >= cap * 60) return this._end('failed', 'This month’s cloud workspace minutes are used, so this run stopped.');
+    if (run.check && !run.before) run = Object.assign(run, { before: await this._check('before') });
     run = await this._mut(r => { r.round += 1; });
     const messages = await this._messages();
     const req = new Request('https://run.amv.internal/v1/messages', { method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-AMV-Request-Id': 'r' + String(run.id).slice(4, 16) + 'n' + run.round },
-      body: JSON.stringify({ model: run.model, max_tokens: 8000, system: _runSystem(run.folder), messages, tools: RUN_TOOLS, stream: true }) });
+      body: JSON.stringify({ model: run.model, max_tokens: 8000, system: _runSystem(run.folder, run), messages, tools: RUN_TOOLS, stream: true }) });
     const ctx = { waitUntil: (pr) => { try { this.state.waitUntil(pr); } catch (e) {} }, passThroughOnException(){} };
     let res;
     try { res = await aiProxy(req, env, ctx, user); }
@@ -8418,7 +8461,7 @@ export class AMVRun {
     await this._msg({ role: 'assistant', content });
     for (const b of content) if (b && b.type === 'text' && b.text) await this._ev({ type: 'text', text: String(b.text).slice(0, RUN_TEXT_MAX) });
     const uses = content.filter(b => b && b.type === 'tool_use');
-    if (!uses.length || sse.message.stop_reason !== 'tool_use') return this._end('done', 'Done.');
+    if (!uses.length || sse.message.stop_reason !== 'tool_use') return this._finish('');
     const results = [];
     let stub = null;
     for (const t of uses) {
@@ -8503,9 +8546,10 @@ async function runCreate(request, env){
   if (!prompt) return json({ error: 'Say what the run should do.', code: 'bad_request' }, 400);
   const folder = _runFolder(b.folder);
   if (!folder) return json({ error: 'Name a folder inside your workspace.', code: 'bad_folder' }, 400);
+  if (b.check != null && String(b.check).trim() && !_runCheck(b.check)) return json({ error: 'The check must be one line of at most 500 characters.', code: 'bad_check' }, 400);
   const id = 'run_' + [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join('');
   const stub = env.AMV_RUNS.get(env.AMV_RUNS.idFromName(id));
-  const r = await stub.fetch(new Request('https://run/init', { method: 'POST', body: JSON.stringify({ id, owner: user.email, prompt: prompt.slice(0, RUN_PROMPT_MAX), folder, model: typeof b.model === 'string' ? b.model.slice(0, 60) : '' }) }));
+  const r = await stub.fetch(new Request('https://run/init', { method: 'POST', body: JSON.stringify({ id, owner: user.email, prompt: prompt.slice(0, RUN_PROMPT_MAX), folder, check: _runCheck(b.check) || '', model: typeof b.model === 'string' ? b.model.slice(0, 60) : '' }) }));
   if (!r.ok) return json({ error: 'The run could not be started. Nothing ran.' }, 502);
   const list = JSON.parse(await env.AMV_KV.get('runs:' + user.email) || '[]');
   await env.AMV_KV.put('runs:' + user.email, JSON.stringify([{ id, at: Date.now(), folder }].concat(list).slice(0, RUN_LIST_MAX)), { expirationTtl: 30 * 86400 });

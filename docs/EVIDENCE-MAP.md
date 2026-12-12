@@ -2,7 +2,7 @@
 
 Each requirement from the research library's feature backlog (`08_implementation_master_plan/feature_backlog.csv`), with where AMV stands. **Verified** means a suite in this repository whose stated purpose covers the acceptance criterion passes in `npm run check` (first pass, Dec 12: matched by each suite's own description; reading every Verified row assertion by assertion against the acceptance text is the next pass, and a row that does not hold moves to Partial); **Partial** says what is missing; **Absent** is not built; **Blocked** needs the owner. Suites are linked by name under `tests/`. Reviewed Dec 12 2026 against the code, not inferred from the research.
 
-Totals: Verified 67, Partial 40, Absent 15, Blocked 3.
+Totals: Verified 68, Partial 40, Absent 14, Blocked 3.
 
 ## Core
 
@@ -41,9 +41,9 @@ Totals: Verified 67, Partial 40, Absent 15, Blocked 3.
 | F026 | P0 | Terminal execution | **Verified** | `worker/stop-ends-the-command-and-an-idle-pairing-ends`, `worker/a-command-cannot-read-your-keys` | Real stdout/stderr/exit through the bridge or the cloud computer. |
 | F027 | P0 | Process stop | **Verified** | `worker/stop-ends-the-command-and-an-idle-pairing-ends` | - |
 | F028 | P0 | Code diff | **Verified** | `e2e/review-a-change-line-by-line`, `worker/what-amv-did-can-be-taken-back` | - |
-| F029 | P0 | Build/test | **Partial** | - | Commands run for real; no first-class build/test step with artifacts collected. |
+| F029 | P0 | Build/test | **Verified** | `worker/a-run-keeps-going-without-the-tab`, `e2e/a-job-handed-to-the-cloud-is-followed-and-stopped` | Dec 12: a cloud run can carry the person's own check command. AMV runs it in the workspace before the first round and after the last, and shows the output and exit code of each run. Build artifacts are not collected separately. |
 | F030 | P0 | Preview | **Verified** | `worker/somebody-elses-code-runs-on-this-page` | Preview in an opaque-origin sandbox; served on its own port only on the person's machine. |
-| F031 | P0 | Bug repair workflow | **Absent** | - | No hidden-regression bug-repair workflow. |
+| F031 | P0 | Bug repair workflow | **Partial** | `worker/a-run-keeps-going-without-the-tab` | Dec 12: "fix this until the check passes" is real. The failing check is run first, the model is told how it failed and not to weaken tests, and the verdict (fixed / still failing / broke it) comes from exit codes. Nothing yet confirms a new test reproduces the bug or catches tests edited to pass. |
 | F032 | P0 | Permission modes | **Verified** | `e2e/the-composer-decides-what-happens`, `worker/vs-code-asks-before-it-changes-anything` | - |
 | F033 | P1 | Syntax editor | **Partial** | - | Code view with save and undo; no syntax-aware editor with dirty state. |
 | F034 | P1 | Repository search | **Partial** | `worker/your-files-can-be-searched-by-what-they-say` | Search over files; no path/range/revision result for a repo search. |
@@ -130,7 +130,7 @@ Totals: Verified 67, Partial 40, Absent 15, Blocked 3.
 | ID | Pri | Requirement | Status | Evidence | Gap |
 |---|---|---|---|---|---|
 | F102 | P0 | Baseline tests | **Verified** | `worker/check` | npm run check records every suite on every commit. |
-| F103 | P0 | Independent evaluator | **Partial** | `worker/an-eval-grades-what-it-says` | Evaluations exist; no independent evaluator run against the final revision. |
+| F103 | P0 | Independent evaluator | **Partial** | `worker/an-eval-grades-what-it-says`, `worker/a-run-keeps-going-without-the-tab` | Dec 12: a cloud run's final state is judged by the person's own check, run by AMV, not by the model's account; a run that broke a passing check is told so. There is no separate model-graded review of the final revision. |
 | F104 | P0 | No fabricated status | **Verified** | `e2e/a-refusal-is-not-a-success`, `worker/nothing-is-skipped-in-silence` | - |
 | F105 | P0 | Security release gates | **Verified** | `worker/every-route-decides`, `worker/spending-routes-bounded` | The full gate blocks a release. |
 | F106 | P1 | Visual QA | **Verified** | `e2e/every-control-is-big-enough-to-hit`, `e2e/nothing-is-too-narrow` | - |

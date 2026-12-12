@@ -156,6 +156,38 @@ section('Stop is sent for this run, and the box follows it to stopped');
   ok(await page.evaluate(() => !!document.getElementById('run-prompt')), '"Start another" brings the form back');
 }
 
+section('A check: sent, its runs shown, and the verdict is the server\'s');
+{
+  await page.fill('#run-prompt', 'Fix the failing test');
+  await page.fill('#run-check', 'npm test');
+  await setRun('running', [{ seq: 1, type: 'status', status: 'running', text: 'Started in your cloud workspace.' }]);
+  await page.click('#run-go');
+  await page.waitForSelector('#run-log');
+  const c = (await calls()).filter(x => x.path === '/v1/runs').pop();
+  ok(c.body.check === 'npm test' && c.body.prompt === 'Fix the failing test', 'the check goes with the job', c.body);
+  await page.evaluate(() => { window.__verdict = 'fixed'; });
+  await page.evaluate(() => { const f = AMV_API._fetch; AMV_API._fetch = async (p, o) => { const r = await f(p, o); if (p !== '/v1/runs/events') return r; const d = await r.json(); d.verdict = window.__verdict; return { ok: r.ok, status: r.status, json: async () => d }; }; });
+  await setRun('done', [
+    { seq: 1, type: 'status', status: 'running', text: 'Started in your cloud workspace.' },
+    { seq: 2, type: 'check', phase: 'before', command: 'npm test', exit: 1, ok: false, text: 'exit 1\n2 failing' },
+    { seq: 3, type: 'check', phase: 'after', command: 'npm test', exit: 0, ok: true, text: 'exit 0\nall passing' },
+    { seq: 4, type: 'status', status: 'done', text: 'Done. The check failed before and passes now.' },
+  ]);
+  await page.waitForFunction(() => /passes now/.test(document.getElementById('run-status').textContent), null, { timeout: 6000 }).catch(() => {});
+  const s = await page.evaluate(() => ({ head: document.getElementById('run-status').textContent, bad: document.getElementById('run-status').classList.contains('run-st-bad'), log: document.getElementById('run-log').innerText, red: document.querySelectorAll('#run-log .run-bad').length }));
+  ok(s.head === 'Finished. The check failed before and passes now.' && !s.bad, 'the status line carries the verdict', s);
+  ok(/Check before: npm test/.test(s.log) && /2 failing/.test(s.log) && /Check after: npm test/.test(s.log) && /all passing/.test(s.log) && s.red === 1, 'both runs of the check are shown with what they printed, the failing one marked', s.log);
+  await page.click('#run-new');
+  await page.fill('#run-prompt', 'Tidy up'); await page.fill('#run-check', 'npm test');
+  await page.evaluate(() => { window.__verdict = 'broke'; });
+  await setRun('done', [{ seq: 1, type: 'status', status: 'done', text: 'Done. The check passed before and fails now.' }]);
+  await page.click('#run-go');
+  await page.waitForFunction(() => /fails now/.test((document.getElementById('run-status') || {}).textContent || ''), null, { timeout: 6000 }).catch(() => {});
+  const b = await page.evaluate(() => ({ head: document.getElementById('run-status').textContent, bad: document.getElementById('run-status').classList.contains('run-st-bad') }));
+  ok(b.head === 'Finished. The check passed before and fails now.' && b.bad, 'a run that broke the check is marked, not called finished and fine', b);
+  await page.click('#run-new');
+}
+
 section('A run the server no longer has is said as that');
 {
   await page.evaluate((id) => { localStorage.setItem('amv-run', JSON.stringify({ id, folder: 'site' })); window.__events = null; }, ID);
