@@ -100,6 +100,19 @@ class_name = "AMVCounter"
 tag = "v1"
 new_sqlite_classes = ["AMVCounter"]
 
+# A CLOUD RUN (Dec 12, src/worker/10c-cloud-runs.js): one object per run,
+# whose storage is the run's state and ordered event log and whose alarm runs
+# one round at a time, so a build keeps going with the tab closed. Needs the
+# cloud computer (AMV_COMPUTER) to do anything; without this binding the
+# routes say runs are not switched on.
+[[durable_objects.bindings]]
+name = "AMV_RUNS"
+class_name = "AMVRun"
+
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["AMVRun"]
+
 # ── THIS is what lets Crew operate websites that have no API ──
 # Browser Run provides a hosted browser when the BROWSER binding is enabled.
 # This audit patch hands generic DOM writes/checkout to the user; enabling a

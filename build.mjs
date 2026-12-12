@@ -249,6 +249,8 @@ function emitSandbox() {
   /* AMV's own list for a <select>, fetched on the first press and when idle. */
   writeFileSync('select-menu.js', readFileSync('src/ui/select-menu.js'));
   writeFileSync('zip-export.js', readFileSync('src/export/zip-export.js'));
+  /* A run that keeps going without the tab, fetched from the cloud workspace card. */
+  writeFileSync('cloud-runs.js', readFileSync('src/runs/cloud-runs.js'));
   /* The permission question, fetched when the page is idle and before one is asked. */
   writeFileSync('consent.js', readFileSync('src/chat/consent.js'));
   /* Flashcards and practice tests, fetched when an answer holds one. */
@@ -1329,6 +1331,7 @@ const PUBLISH = [
   'code-colour.js',        // code colours, fetched when an answer or the code panel shows code in a named language
   'workspace.js',          // Script and Studio: the page's own left bar and its library, fetched when either opens
   'select-menu.js',        // AMV's own list for a <select> on a computer, fetched on the first press and when idle
+  'cloud-runs.js',         // starts, follows and stops a run in the cloud workspace, fetched from its card
   'zip-export.js',         // a real .zip of a project or designs, with a manifest and a check for keys left in files, fetched on the first download
   'consent.js',            // the permission question, fetched when idle and before one is asked
   'research-plan.js',      // deep research's plan card, fetched when deep research is sent

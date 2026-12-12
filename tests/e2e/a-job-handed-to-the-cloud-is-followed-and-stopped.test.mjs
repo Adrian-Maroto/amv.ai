@@ -1,0 +1,171 @@
+/* A JOB HANDED TO THE CLOUD IS FOLLOWED, AND CAN BE STOPPED (Dec 12).
+
+   The cloud workspace card's "Hand off a job" (src/runs/cloud-runs.js, the
+   server half is tests/worker/a-run-keeps-going-without-the-tab). In a real
+   browser, with AMV's server stood in for at AMV_API._fetch:
+   - the box is fetched on the press, and says before starting that the run
+     goes on without asking and that the workspace is cleared after it;
+   - Start sends what was typed and the folder, and nothing else;
+   - steps are asked for by number - each request names the last step drawn,
+     so nothing is drawn twice and nothing is skipped;
+   - what the run says is drawn as text: markup in it stays words;
+   - Stop is sent for this run, and the box shows it stopping, then stopped;
+   - a reload finds the run again while it is going, and forgets it once it
+     has ended; a run the server no longer has is said as that. */
+import { bootApp } from '../lib/harness.mjs';
+import { ok, section, report, done } from '../lib/assert.mjs';
+
+const SHOTS = process.env.AMV_SHOTS || '';
+const app = await bootApp({ tab: 'chat', user: { name: 'Pat', email: 'pat@example.com', ini: 'P' } });
+const { page, errors } = app;
+const ID = 'run_0123456789abcdef01234567';
+
+const serve = (answers) => page.evaluate((answers) => {
+  Object.defineProperty(AMV_API, 'live', { configurable: true, get: () => true });
+  window.__calls = [];
+  window.__answers = answers;
+  AMV_API._fetch = async (path, opts) => {
+    const body = opts && opts.body ? JSON.parse(opts.body) : null;
+    window.__calls.push({ path, body });
+    let a = window.__answers[path] || { status: 404, body: { error: 'not_found' } };
+    if (path === '/v1/runs/events' && window.__events) {
+      const after = +(body && body.after) || 0;
+      a = { status: 200, body: { ok: true, status: window.__status, events: window.__events.filter(e => e.seq > after) } };
+    }
+    return { ok: a.status >= 200 && a.status < 300, status: a.status, json: async () => a.body };
+  };
+}, answers);
+const calls = () => page.evaluate(() => window.__calls);
+const setRun = (status, events) => page.evaluate(([s, e]) => { window.__status = s; window.__events = e; }, [status, events]);
+const wait = (ms) => page.waitForTimeout(ms);
+
+const mountCard = () => page.evaluate(async () => {
+  _connMachineOpen = true;
+  if (S.tab !== 'integrations') setTab('integrations'); else renderIntegrationsView();
+  await new Promise(r => setTimeout(r, 300));
+  const host = document.querySelector('.conn-machine-b');
+  host.closest('details').open = true;
+  return !!host.querySelector('#brg-run');
+});
+
+const INFO = { status: 200, body: { ok: true, available: true, allowed: true, minPlan: 'pro', minutes: { used: 3, cap: 600 } } };
+await serve({ '/v1/computer/info': INFO, '/v1/computer/status': { status: 200, body: { exec: { running: 0, max: 4 }, mcp: [] } },
+              '/v1/runs': { status: 200, body: { ok: true, id: ID, folder: 'site' } }, '/v1/runs/stop': { status: 200, body: { ok: true, status: 'stopping' } } });
+await page.evaluate(() => bridgeCloudConnect());
+
+section('The box is asked for, and says what it will do before anything starts');
+{
+  ok(await mountCard(), 'the connected cloud workspace card offers "Hand off a job"');
+  ok(!(await page.evaluate(() => typeof window._amvRunsOpen === 'function')), 'and its screen is not in the page until asked for');
+  await page.click('#brg-run');
+  await page.waitForSelector('#run-prompt');
+  const t = await page.evaluate(() => document.getElementById('brg-run-box').innerText);
+  ok(/without asking/.test(t) && /cleared 5 minutes/.test(t) && /40 rounds/.test(t), 'it says it runs each step without asking, for how long, and that the workspace is cleared after', t);
+  ok(await page.evaluate(() => document.activeElement && document.activeElement.id === 'run-prompt'), 'and the cursor is in the box');
+  if (SHOTS) for (const [n, theme, vw] of [['light', 'light', 1280], ['dark', 'dark', 1280], ['phone', 'dark', 390]]) {
+    await page.setViewportSize({ width: vw, height: 900 });
+    await page.evaluate((th) => { document.body.classList.toggle('light', th === 'light'); document.getElementById('cookie-consent-banner')?.remove(); document.getElementById('brg-run-box').scrollIntoView({ block: 'start' }); }, theme);
+    await page.fill('#run-prompt', 'Add a contact page, run the tests and fix what fails.');
+    await page.locator('#brg-run-box').screenshot({ path: SHOTS + '/run-form-' + n + '.png' });
+  }
+}
+
+section('Start sends what was typed, and the folder');
+{
+  await page.fill('#run-prompt', 'Add a contact page and run the tests');
+  await page.fill('#run-folder', 'site');
+  await setRun('running', [{ seq: 1, type: 'status', status: 'running', text: 'Started in your cloud workspace.' }]);
+  await page.click('#run-go');
+  await page.waitForSelector('#run-log');
+  const c = (await calls()).find(x => x.path === '/v1/runs');
+  ok(c && c.body.prompt === 'Add a contact page and run the tests' && c.body.folder === 'site' && Object.keys(c.body).length === 2, 'exactly the job and the folder', c);
+  ok(await page.evaluate(() => JSON.parse(localStorage.getItem('amv-run')).id) === ID, 'and this browser remembers the run');
+}
+
+section('Steps are asked for by number, and drawn once each, as text');
+{
+  await wait(600);
+  await setRun('running', [
+    { seq: 1, type: 'status', status: 'running', text: 'Started in your cloud workspace.' },
+    { seq: 2, type: 'text', text: 'Making the page. <img src=x onerror="window.__owned=1">' },
+    { seq: 3, type: 'tool', name: 'run_command', input: { command: 'npm test', cwd: '' } },
+    { seq: 4, type: 'result', name: 'run_command', ok: false, text: 'exit 1\n1 failing' },
+  ]);
+  await wait(2600);
+  const s = await page.evaluate(() => ({ n: document.querySelectorAll('#run-log > li').length, imgs: document.querySelectorAll('#run-log img').length,
+    owned: !!window.__owned, text: document.getElementById('run-log').innerText, bad: document.querySelectorAll('#run-log .run-bad').length,
+    head: document.getElementById('run-status').textContent, stop: !document.getElementById('run-stop').hidden }));
+  ok(s.n === 4, 'four steps, the first not drawn twice', s.n);
+  ok(s.imgs === 0 && !s.owned && /<img src=x/.test(s.text), 'markup the run wrote stays words', s);
+  ok(/\$ npm test/.test(s.text) && /1 failing/.test(s.text) && s.bad === 1, 'the command, what it printed, and the failure marked', s.text);
+  ok(/close this tab/.test(s.head) && s.stop, 'it says it is working and that the tab can close, with Stop offered', s.head);
+  ok(await page.isVisible('#run-stop') && !(await page.isVisible('#run-new')), 'and only Stop is on screen while it runs - not "Start another"');
+  await page.waitForFunction(() => window.__calls.some(x => x.path === '/v1/runs/events' && x.body.after === 4), null, { timeout: 6000 }).catch(() => {});
+  const afters = (await calls()).filter(x => x.path === '/v1/runs/events').map(x => x.body.after);
+  ok(afters[0] === 0 && afters.includes(1) && afters.includes(4), 'each request names the last step it drew', afters);
+  ok((await calls()).filter(x => x.path === '/v1/runs/events').every(x => x.body.id === ID), 'and the run it is about');
+  if (SHOTS) for (const [n, theme, vw] of [['light', 'light', 1280], ['dark', 'dark', 1280], ['phone', 'dark', 390]]) {
+    await page.setViewportSize({ width: vw, height: 900 });
+    await page.evaluate((th) => { document.body.classList.toggle('light', th === 'light'); document.getElementById('cookie-consent-banner')?.remove(); document.getElementById('brg-run-box').scrollIntoView({ block: 'start' }); }, theme);
+    await page.locator('#brg-run-box').screenshot({ path: SHOTS + '/run-steps-' + n + '.png' });
+  }
+}
+
+section('At phone width nothing runs off the side');
+{
+  await page.setViewportSize({ width: 390, height: 844 });
+  const w = await page.evaluate(() => { const b = document.getElementById('brg-run-box'); b.scrollIntoView({ block: 'start' }); const r = b.getBoundingClientRect(); return { left: r.left, right: r.right, doc: document.documentElement.scrollWidth, vw: innerWidth }; });
+  ok(w.left >= 0 && w.right <= w.vw && w.doc <= w.vw, 'the box sits inside the screen and the page does not scroll sideways', w);
+  if (SHOTS) { await page.waitForTimeout(500); await page.screenshot({ path: SHOTS + '/run-phone-screen.png' }); }
+  await page.setViewportSize({ width: 1280, height: 900 });
+}
+
+section('A reload finds it while it is going');
+{
+  await page.evaluate(() => { const b = document.getElementById('brg-run-box'); b.replaceChildren(); b.hidden = true; });
+  await mountCard();
+  await page.waitForSelector('#run-log', { timeout: 5000 });
+  await wait(600);
+  const n = await page.evaluate(() => document.querySelectorAll('#run-log > li').length);
+  ok(n === 4, 'the card opens the run again, without a press, with its steps', n);
+}
+
+section('Stop is sent for this run, and the box follows it to stopped');
+{
+  await page.click('#run-stop');
+  await wait(300);
+  const st = (await calls()).filter(x => x.path === '/v1/runs/stop');
+  ok(st.length === 1 && st[0].body.id === ID, 'one Stop, for this run', st);
+  await setRun('stopped', [
+    { seq: 1, type: 'status', status: 'running', text: 'Started in your cloud workspace.' },
+    { seq: 2, type: 'text', text: 'Making the page.' }, { seq: 3, type: 'tool', name: 'run_command', input: { command: 'npm test' } },
+    { seq: 4, type: 'result', name: 'run_command', ok: false, text: 'exit 1' },
+    { seq: 5, type: 'status', status: 'stopping', text: 'Stopping - nothing new starts after the step running now.' },
+    { seq: 6, type: 'status', status: 'stopped', text: 'Stopped. Nothing more ran after this.' },
+  ]);
+  await wait(2600);
+  const s = await page.evaluate(() => ({ head: document.getElementById('run-status').textContent, stop: document.getElementById('run-stop').hidden,
+    again: !document.getElementById('run-new').hidden, kept: localStorage.getItem('amv-run'), n: document.querySelectorAll('#run-log > li').length }));
+  ok(s.head === 'Stopped.' && s.stop && s.again, 'it says stopped, Stop is gone and another can start', s);
+  ok(!(await page.isVisible('#run-stop')) && await page.isVisible('#run-new'), 'as it looks on screen too');
+  ok(s.kept === null && s.n === 6, 'the ended run is forgotten by this browser, and all six steps are there', s);
+  const before = (await calls()).filter(x => x.path === '/v1/runs/events').length;
+  await wait(2600);
+  ok((await calls()).filter(x => x.path === '/v1/runs/events').length === before, 'and nothing more is asked once it has ended');
+  await page.click('#run-new');
+  ok(await page.evaluate(() => !!document.getElementById('run-prompt')), '"Start another" brings the form back');
+}
+
+section('A run the server no longer has is said as that');
+{
+  await page.evaluate((id) => { localStorage.setItem('amv-run', JSON.stringify({ id, folder: 'site' })); window.__events = null; }, ID);
+  await page.evaluate(() => { window.__answers['/v1/runs/events'] = { status: 404, body: { error: 'not_found' } }; window._amvRunsOpen(document.getElementById('brg-run-box'), null); });
+  await wait(500);
+  const s = await page.evaluate(() => ({ head: document.getElementById('run-status').textContent, kept: localStorage.getItem('amv-run') }));
+  ok(/no longer there/.test(s.head) && s.kept === null, 'it says so, and forgets it', s);
+}
+
+ok(errors.length === 0, 'no page errors', errors);
+await app.close();
+report('a-job-handed-to-the-cloud-is-followed-and-stopped');
+done();

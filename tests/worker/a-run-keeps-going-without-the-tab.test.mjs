@@ -1,0 +1,185 @@
+/* A RUN KEEPS GOING WITHOUT THE TAB (Dec 12; research register F002, F006,
+   F007, F017). Driven through the Worker's own routes and the run object's
+   own alarm, against a REAL cloud bridge (bridge/amv-bridge.mjs --cloud) in a
+   temporary folder, with only the model provider stood in:
+     · a run's commands really run in the person's cloud workspace, and the
+       model's next round is told what they printed;
+     · every event has the next number, so a reader that comes back asks for
+       what is after the last one it saw and gets exactly that, in order;
+     · Stop ends it before the next round, and no model call follows;
+     · a step that was in flight when the last attempt died is not run again,
+       and says so;
+     · a path that climbs out of the project is refused without touching it;
+     · another account's run reads exactly like no run; a free plan, a bad
+       folder and a deployment without the binding are refused first. */
+import { readFileSync, writeFileSync, mkdirSync, mkdtempSync, existsSync } from 'fs';
+import { tmpdir } from 'os';
+import { spawn } from 'child_process';
+import { createServer } from 'net';
+import { fileURLToPath } from 'url';
+import { dirname, join } from 'path';
+import { ok, section, report, done } from '../lib/assert.mjs';
+import { withAuthOps } from '../lib/auth-object.mjs';
+
+const __dir = dirname(fileURLToPath(import.meta.url));
+const ROOT = join(__dir, '..', '..');
+mkdirSync(join(__dir, '.build'), { recursive: true });
+const harness = join(__dir, '.build', 'runs.harness.mjs');
+writeFileSync(harness, readFileSync(join(ROOT, 'amv-backend.js'), 'utf8') + '\nexport { DB };\n');
+const W = await import(harness + '?t=' + Date.now());
+
+const KEY = 'cloud-computer-key-for-the-runs-suite-0123456789abcd';
+const running = [];
+process.on('exit', () => { for (const c of running) try { c.kill('SIGKILL'); } catch (e) {} });
+const freePort = () => new Promise(res => { const s = createServer(); s.listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => res(p)); }); });
+const machines = new Map(); let execCalls = 0;
+function machine(name) { if (!machines.has(name)) machines.set(name, start()); return machines.get(name); }
+async function start() {
+  const box = mkdtempSync(join(tmpdir(), 'amv-run-')); const port = await freePort();
+  const c = spawn(process.execPath, [join(ROOT, 'bridge', 'amv-bridge.mjs'), box, '--cloud'], { stdio: ['ignore', 'pipe', 'pipe'], env: Object.assign({}, process.env, { AMV_CLOUD_KEY: KEY, PORT: String(port) }) });
+  running.push(c); let out = ''; c.stdout.on('data', b => { out += b; });
+  for (let i = 0; i < 80 && !/ready on port/.test(out); i++) await new Promise(r => setTimeout(r, 100));
+  return { port, box };
+}
+const COMPUTER = { idFromName: (n) => ({ name: n, toString() { return n; } }), get: (id) => ({ id, async fetch(req) {
+  const m = await machine(String(id.name)); const path = new URL(req.url).pathname;
+  if (path === '/amv-bridge/exec') execCalls++;
+  return fetch('http://127.0.0.1:' + m.port + path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-AMV-Bridge-Token': req.headers.get('X-AMV-Bridge-Token') || '' }, body: await req.text() });
+} }) };
+
+/* The run object, with storage and an alarm that the suite fires by hand. */
+class Storage {
+  constructor() { this.m = new Map(); this.alarm = null; }
+  async get(k) { return this.m.has(k) ? structuredClone(this.m.get(k)) : undefined; }
+  async put(k, v) { if (typeof k === 'object') { for (const [a, b] of Object.entries(k)) this.m.set(a, structuredClone(b)); } else this.m.set(k, structuredClone(v)); }
+  async delete(k) { return this.m.delete(k); }
+  async list({ prefix = '', start = '', limit = Infinity } = {}) { const out = new Map(); for (const k of [...this.m.keys()].sort()) { if (!k.startsWith(prefix) || k < start) continue; if (out.size >= limit) break; out.set(k, structuredClone(this.m.get(k))); } return out; }
+  async setAlarm(t) { this.alarm = t; }
+}
+const runs = new Map();
+const RUNS = { idFromName: (n) => n, get: (id) => { if (!runs.has(id)) { const st = new Storage(); runs.set(id, { st, obj: new W.AMVRun({ storage: st, waitUntil() {} }, env) }); } const r = runs.get(id); return { fetch: (req) => r.obj.fetch(req) }; } };
+const drive = async (id, max = 20) => { const r = runs.get(id); for (let i = 0; i < max && r.st.alarm != null; i++) { r.st.alarm = null; await r.obj.alarm(); } };
+
+/* The model provider: a script of rounds, every request recorded. */
+let script = [], modelCalls = [];
+const sse = (content, stop) => {
+  let s = 'event: message_start\ndata: ' + JSON.stringify({ type: 'message_start', message: { usage: { input_tokens: 10, output_tokens: 0 } } }) + '\n\n';
+  content.forEach((b, i) => {
+    if (b.type === 'text') s += 'event: content_block_start\ndata: ' + JSON.stringify({ type: 'content_block_start', index: i, content_block: { type: 'text', text: '' } }) + '\n\n' + 'event: content_block_delta\ndata: ' + JSON.stringify({ type: 'content_block_delta', index: i, delta: { type: 'text_delta', text: b.text } }) + '\n\n';
+    else s += 'event: content_block_start\ndata: ' + JSON.stringify({ type: 'content_block_start', index: i, content_block: { type: 'tool_use', id: b.id, name: b.name, input: {} } }) + '\n\n' + 'event: content_block_delta\ndata: ' + JSON.stringify({ type: 'content_block_delta', index: i, delta: { type: 'input_json_delta', partial_json: JSON.stringify(b.input) } }) + '\n\n';
+    s += 'event: content_block_stop\ndata: ' + JSON.stringify({ type: 'content_block_stop', index: i }) + '\n\n';
+  });
+  return s + 'event: message_delta\ndata: ' + JSON.stringify({ type: 'message_delta', delta: { stop_reason: stop }, usage: { output_tokens: 20 } }) + '\n\nevent: message_stop\ndata: {"type":"message_stop"}\n\n';
+};
+const realFetch = globalThis.fetch;
+globalThis.fetch = async (url, init) => {
+  if (/model\.example/.test(String(url))) { const body = JSON.parse(init.body); modelCalls.push(body); const step = script.shift() || { content: [{ type: 'text', text: 'Done.' }], stop: 'end_turn' }; return new Response(sse(step.content, step.stop), { status: 200, headers: { 'Content-Type': 'text/event-stream' } }); }
+  return realFetch(url, init);
+};
+
+const m = new Map(), vals = new Map();
+const env = {
+  AMV_MODEL_KEY: 'k', MODEL_API_URL: 'https://model.example', JWT_SECRET: 'j', ADMIN_TOKEN: 'a', APP_URL: 'https://amv.test', GLOBAL_DAILY_USD_CAP: '100000',
+  AMV_COMPUTER: COMPUTER, AMV_COMPUTER_KEY: KEY, AMV_RUNS: RUNS,
+  AMV_KV: { async get(k) { return m.has(k) ? m.get(k) : null; }, async put(k, v) { m.set(k, v); }, async delete(k) { m.delete(k); },
+    async list({ prefix } = {}) { return { keys: [...m.keys()].filter(k => !prefix || k.startsWith(prefix)).map(name => ({ name })), list_complete: true }; } },
+  AMV_COUNTER: withAuthOps({ idFromName: n => n, get: n => ({ async fetch(_u, init) {
+    const b = JSON.parse(init.body || '{}'); const cur = vals.get(n) || 0; const r = (o) => new Response(JSON.stringify(o));
+    if (b.op === 'reserve' || b.op === 'incr') { vals.set(n, cur + Number(b.amount || 0)); return r({ allowed: true, value: vals.get(n) }); }
+    if (b.op === 'get') return r({ value: cur });
+    return r({ allowed: true, value: cur, count: 1 });
+  } }) }),
+};
+const ctx = { waitUntil() {}, passThroughOnException() {} };
+let ip = 1;
+const call = (path, body, tok, method, e) => W.default.fetch(new Request('https://api.amv.test' + path, { method: method || 'POST',
+  headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '10.6.0.' + (ip++ % 200 + 1), ...(tok ? { Authorization: 'Bearer ' + tok } : {}) },
+  body: method === 'GET' ? undefined : JSON.stringify(body || {}) }), e || env, ctx);
+const j = async (r) => ({ status: r.status, d: await r.json().catch(() => ({})) });
+async function account(email, plan) {
+  const tok = (await (await call('/auth/signup', { email, name: 'R', password: 'A-real-Passw0rd!' })).json()).token;
+  if (plan !== 'free') await W.DB.put(env, 'ent', email, { plan, updatedAt: Date.now(), renewedAt: Date.now(), source: 'stripe' });
+  return tok;
+}
+const me = await account('me-run@example.com', 'pro');
+const other = await account('other-run@example.com', 'pro');
+const free = await account('free-run@example.com', 'free');
+const events = async (id, after, tok) => j(await call('/v1/runs/events', { id, after: after || 0 }, tok || me));
+
+section('Refused first');
+{
+  const a = await j(await call('/v1/runs', { prompt: 'x' }, free));
+  const b = await j(await call('/v1/runs', { prompt: 'x', folder: '../etc' }, me));
+  const c = await j(await call('/v1/runs', { prompt: 'x' }, me, 'POST', Object.assign({}, env, { AMV_RUNS: undefined })));
+  ok(a.status === 402 && b.status === 400 && c.status === 503 && c.d.code === 'needs_service', 'a free plan, a folder outside the workspace and a deployment without the binding', [a.status, b.status, c.status]);
+}
+
+section('A run really runs its commands, and the next round is told what they printed');
+let id;
+{
+  script = [{ content: [{ type: 'text', text: 'Making the file.' }, { type: 'tool_use', id: 't1', name: 'run_command', input: { command: 'mkdir -p site && echo hello-from-the-cloud > site/out.txt && cat site/out.txt' } }], stop: 'tool_use' },
+            { content: [{ type: 'text', text: 'Done: site/out.txt says hello.' }], stop: 'end_turn' }];
+  modelCalls = []; execCalls = 0;
+  const r = await j(await call('/v1/runs', { prompt: 'Make site/out.txt say hello', folder: 'proj' }, me));
+  ok(r.status === 200 && /^run_[a-f0-9]{24}$/.test(r.d.id), 'a run starts and is named', r);
+  id = r.d.id;
+  await drive(id);
+  const box = (await machines.values().next().value).box;
+  ok(existsSync(join(box, 'proj/site/out.txt')) && readFileSync(join(box, 'proj/site/out.txt'), 'utf8').trim() === 'hello-from-the-cloud', 'the command ran in the cloud workspace, in the project folder', box);
+  const second = JSON.stringify(modelCalls[1] && modelCalls[1].messages || []);
+  ok(modelCalls.length === 2 && /hello-from-the-cloud/.test(second) && /exit 0/.test(second), 'and the model’s next round was told what it printed', modelCalls.length);
+  const e = await events(id);
+  const kinds = e.d.events.map(x => x.type + (x.status ? ':' + x.status : ''));
+  ok(e.d.status === 'done' && JSON.stringify(kinds) === JSON.stringify(['status:running', 'text', 'tool', 'result', 'text', 'status:done']), 'its events tell the story in order', kinds);
+  ok(e.d.events.every((x, i) => x.seq === i + 1), 'numbered 1, 2, 3… with no gap', e.d.events.map(x => x.seq));
+  const later = await events(id, 3);
+  ok(later.d.events.map(x => x.seq).join() === '4,5,6', 'and a reader coming back after 3 gets 4, 5 and 6 - nothing twice, nothing missed', later.d.events.map(x => x.seq));
+  ok(e.d.events.find(x => x.type === 'tool').input.command.startsWith('mkdir -p site'), 'the step shows the command it ran');
+}
+
+section('Another account’s run reads like no run');
+{
+  const a = await events(id, 0, other);
+  const b = await j(await call('/v1/runs/stop', { id }, other));
+  ok(a.status === 404 && b.status === 404 && !a.d.events, 'neither its events nor Stop', [a.status, b.status]);
+}
+
+section('Stop ends it before the next round');
+{
+  script = Array.from({ length: 10 }, (_, k) => ({ content: [{ type: 'tool_use', id: 's' + k, name: 'run_command', input: { command: 'echo round' + k } }], stop: 'tool_use' }));
+  modelCalls = [];
+  const r = await j(await call('/v1/runs', { prompt: 'Keep going', folder: 'proj' }, me));
+  const run = runs.get(r.d.id);
+  run.st.alarm = null; await run.obj.alarm();                        // one round
+  const before = modelCalls.length;
+  const s = await j(await call('/v1/runs/stop', { id: r.d.id }, me));
+  await drive(r.d.id);
+  const e = await events(r.d.id);
+  ok(s.d.status === 'stopping' && e.d.status === 'stopped', 'Stop is acknowledged, and the run ends stopped', [s.d.status, e.d.status]);
+  ok(modelCalls.length === before, 'no model call follows the stop', { before, after: modelCalls.length });
+}
+
+section('A step in flight when the last attempt died is not run again');
+{
+  script = [{ content: [{ type: 'text', text: 'ok' }], stop: 'end_turn' }];
+  const r = await j(await call('/v1/runs', { prompt: 'x', folder: 'proj' }, me));
+  const run = runs.get(r.d.id);
+  const rec = await run.st.get('run'); rec.inflight = { id: 'tz', name: 'run_command' }; await run.st.put('run', rec);
+  execCalls = 0;
+  await drive(r.d.id);
+  const e = await events(r.d.id);
+  ok(e.d.events.some(x => x.type === 'result' && /Interrupted - this step was not run again/.test(x.text)) && execCalls === 0, 'it says it was interrupted, and nothing is run twice', { exec: execCalls });
+}
+
+section('A path that climbs out is refused without touching it');
+{
+  script = [{ content: [{ type: 'tool_use', id: 'p1', name: 'read_file', input: { path: '../../etc/passwd' } }], stop: 'tool_use' }, { content: [{ type: 'text', text: 'ok' }], stop: 'end_turn' }];
+  const r = await j(await call('/v1/runs', { prompt: 'x', folder: 'proj' }, me));
+  await drive(r.d.id);
+  const e = await events(r.d.id);
+  const res = e.d.events.find(x => x.type === 'result');
+  ok(res && !res.ok && /outside the project/.test(res.text), 'refused, and said', res);
+}
+
+await report('a-run-keeps-going-without-the-tab');
+done();

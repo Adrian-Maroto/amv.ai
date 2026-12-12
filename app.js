@@ -48222,9 +48222,10 @@ function _bridgeCardHTML(){
       + '<div class="brg-repo" id="brg-repo" aria-live="polite">' + _cloudRepoHTML() + '</div>'
       + '<div class="brg-acts">'
         + '<button class="btn bs" id="brg-gh-open" type="button">' + escH(T('Open a GitHub repository')) + '</button>'
+        + '<button class="btn bs" id="brg-run" type="button">' + escH(T('Hand off a job')) + '</button>'
         + '<button class="btn bs" id="brg-ws-ver" type="button" aria-expanded="false" aria-controls="brg-ws-vers">' + escH(T('Saved copies')) + '</button>'
         + '<button class="btn bs" id="brg-off" type="button">Disconnect</button>'
-      + '</div><div class="brg-ws-vers" id="brg-ws-vers" aria-live="polite" hidden></div></div>';
+      + '</div><div class="brg-run" id="brg-run-box" hidden></div><div class="brg-ws-vers" id="brg-ws-vers" aria-live="polite" hidden></div></div>';
   }
   if(BRIDGE.connected){
     return '<div class="brg brg-on">'
@@ -48801,6 +48802,17 @@ function _cloudRepoWire(root){
   const go = root.querySelector('#brg-gh-open');
   if(go && !go._amv){ go._amv = 1; on(go, 'click', async () => { go.disabled = true; try{ await _cloudRepoOpen(root); } finally { go.disabled = false; } }); }
   _wsCopiesWire(root);
+  /* A run that keeps going without the tab: its screen is cloud-runs.js,
+     fetched on the press - or at once when this browser started one that may
+     still be going, so coming back shows it. */
+  const run = root.querySelector('#brg-run'), rbox = root.querySelector('#brg-run-box');
+  if(run && rbox && !run._amv){
+    run._amv = 1;
+    const go = () => _lazyLoad('cloud-runs.js', () => typeof window._amvRunsOpen === 'function')
+      .then(ok => ok ? window._amvRunsOpen(rbox, CLOUD_REPO.open) : toast(T('That part of AMV could not be loaded. Check your connection and try again.'), 'error', 6000));
+    on(run, 'click', go);
+    try{ if(localStorage.getItem('amv-run')) go(); }catch(e){}
+  }
   const send = root.querySelector('#brg-gh-send');
   if(send && !send._amv){ send._amv = 1; on(send, 'click', async () => { send.disabled = true; try{ await _cloudRepoSend(); } finally { send.disabled = false; } }); }
 }

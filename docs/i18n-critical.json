@@ -495,6 +495,25 @@
    "ko": "89601faf9ab3",
    "ta": "431fe7db11f4"
   },
+  "Applying replaces your edits to {0}. Undo on the card brings them back.": {
+   "es": "ef16d60f903e",
+   "zh": "5f8d0df5f19f",
+   "hi": "4a3fb7c4cdce",
+   "ar": "25fdee936049",
+   "pt": "af35a4f9aae9",
+   "fr": "bd18e79502fe",
+   "de": "5e8e46ed82a9",
+   "ja": "7c9fb7ed6e3c",
+   "ru": "f55def50c326",
+   "id": "4e3db65ddf1d",
+   "bn": "5047d796baf9",
+   "ur": "ceebd050be7b",
+   "tr": "18e31cd4d2ce",
+   "vi": "4cb8ac7d3edc",
+   "it": "c60180116712",
+   "ko": "35c258f2181f",
+   "ta": "5bdb8466b89f"
+  },
   "Ask for a refund": {
    "es": "493e20232a05",
    "zh": "3a72664b94dd",
@@ -3250,6 +3269,25 @@
    "ko": "1a721963941e",
    "ta": "902170e15229"
   },
+  "This looks like it holds a password or key": {
+   "es": "06647b127b17",
+   "zh": "97213d38d420",
+   "hi": "6d3cbd4cd47c",
+   "ar": "a90c02d83a6b",
+   "pt": "44b8c41f8d32",
+   "fr": "daa7869666e7",
+   "de": "b2d87927cb28",
+   "ja": "5d550f302a1a",
+   "ru": "fc10f5306776",
+   "id": "4a8ef36f36e9",
+   "bn": "70a4c96f2081",
+   "ur": "6b81da4e2b24",
+   "tr": "b55adb53b85a",
+   "vi": "2c11485a9060",
+   "it": "daf665d7eda1",
+   "ko": "03a66d104dae",
+   "ta": "fd2b80ea2524"
+  },
   "Tick the box above to agree to the recurring charge first.": {
    "es": "53fc3c23a35d",
    "zh": "27a6790498be",
@@ -3876,6 +3914,25 @@
    "it": "837ca296e3f3",
    "ko": "1a67a7e6b90e",
    "ta": "92621b2a6c91"
+  },
+  "a live payment key": {
+   "es": "83ae4db62557",
+   "zh": "9345cbf299db",
+   "hi": "6db7c7deefcf",
+   "ar": "46fa4f34d966",
+   "pt": "538afa979ebc",
+   "fr": "b5fb48aa1119",
+   "de": "dfedf3f2b790",
+   "ja": "a30cff4a26a5",
+   "ru": "5e80aae5b54a",
+   "id": "bb101439ad00",
+   "bn": "50e08f85baf0",
+   "ur": "ff6d7b2ede5e",
+   "tr": "884d7f131605",
+   "vi": "c455cf769c19",
+   "it": "70a05e27a8a2",
+   "ko": "233e8514b61a",
+   "ta": "bb029825eb96"
   },
   "is password-protected. Remove the password, save it, and attach it again.": {
    "es": "ab3e8e118cc3",

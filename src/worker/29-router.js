@@ -1014,6 +1014,9 @@ async function _route(request, env, ctx) {
     case '/v1/computer/info': return computerInfo(request, env);
     case '/v1/computer/checkout': return computerCheckout(request, env);
     case '/v1/github/branches': return githubBranches(request, env);
+    case '/v1/runs':         return runCreate(request, env);
+    case '/v1/runs/events':  return runEvents(request, env);
+    case '/v1/runs/stop':    return runStop(request, env);
     case '/v1/github/snapshot': return githubSnapshot(request, env);
     case '/v1/computer/versions': return computerVersions(request, env, 'versions');
     case '/v1/computer/rollback': return computerVersions(request, env, 'rollback');

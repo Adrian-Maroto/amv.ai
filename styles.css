@@ -18857,3 +18857,24 @@ body.ws-on #nav-new{display:none!important}
 .upg-paystep .upg-pay-wait{padding:var(--sp-6) 0;text-align:center;color:var(--mu);font-size:var(--t-sm)}
 .upg-paystep .upg-pay-host{min-height:120px;border-radius:var(--r-lg);overflow:visible}
 .upg-paystep .upg2-secure{margin-top:var(--sp-4)}
+
+/* LAYER A491 - a run that keeps going without the tab (Dec 12): the box on
+   the cloud workspace card where one is asked for, followed and stopped.
+   Steps read like a terminal transcript: the command, then what it printed,
+   a failed step marked by its edge, never by colour alone. */
+.brg-run{margin-top:var(--sp-3);padding-top:var(--sp-3);border-top:1px solid var(--bd)}
+.run-form{display:flex;flex-direction:column;gap:var(--sp-2)}
+.run-l{font-size:var(--t-sm);color:var(--mu);font-weight:600}
+.run-in{width:100%;box-sizing:border-box;padding:var(--sp-2) var(--sp-3);border:1px solid var(--bd);border-radius:var(--r-md);background:var(--s1);color:var(--tx);font:inherit;font-size:var(--t-base)}
+textarea.run-in{resize:vertical;min-height:88px;line-height:1.5}
+.run-in:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.run-st{font-weight:600;color:var(--tx)}
+.run-where{font-size:var(--t-sm);color:var(--mu);margin-top:0}
+.run-log{list-style:none;margin:var(--sp-2) 0;padding:0;display:flex;flex-direction:column;gap:var(--sp-2);max-height:420px;overflow:auto;overscroll-behavior:contain}
+.run-ev{margin:0;font-size:var(--t-sm);line-height:1.5;color:var(--tx);overflow-wrap:anywhere}
+.run-text{margin:0;white-space:pre-wrap}
+.run-note{color:var(--mu);font-style:italic}
+.run-cmd{display:block;font-family:var(--mn);font-size:var(--t-xs);color:var(--tx);white-space:pre-wrap}
+.run-out{margin:0;padding:var(--sp-2) var(--sp-3);background:var(--s2);border-radius:var(--r-sm);border-left:3px solid var(--bd);font-family:var(--mn);font-size:var(--t-xs);white-space:pre-wrap;max-height:180px;overflow:auto;color:var(--mu)}
+.run-bad .run-out{border-left-color:var(--red)}
+.run-bad .run-out::before{content:"\2715  ";color:var(--red)}

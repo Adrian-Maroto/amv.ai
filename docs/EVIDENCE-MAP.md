@@ -2,19 +2,19 @@
 
 Each requirement from the research library's feature backlog (`08_implementation_master_plan/feature_backlog.csv`), with where AMV stands. **Verified** means a suite in this repository whose stated purpose covers the acceptance criterion passes in `npm run check` (first pass, Dec 12: matched by each suite's own description; reading every Verified row assertion by assertion against the acceptance text is the next pass, and a row that does not hold moves to Partial); **Partial** says what is missing; **Absent** is not built; **Blocked** needs the owner. Suites are linked by name under `tests/`. Reviewed Dec 12 2026 against the code, not inferred from the research.
 
-Totals: Verified 62, Partial 45, Absent 15, Blocked 3.
+Totals: Verified 65, Partial 42, Absent 15, Blocked 3.
 
 ## Core
 
 | ID | Pri | Requirement | Status | Evidence | Gap |
 |---|---|---|---|---|---|
 | F001 | P0 | Project tenancy | **Verified** | `worker/one-account-cannot-reach-anothers-things`, `worker/cross-account-writes`, `worker/a-team-has-boundaries` | - |
-| F002 | P0 | Durable run state | **Partial** | `worker/answer-resume`, `worker/background-work-goes-through-the-queue`, `worker/a-task-in-steps-keeps-going-without-you` | A chat answer resumes after refresh and background jobs are server-side; an interactive build/agent turn (aiAgentLoop) runs in the tab and stops if it closes. |
+| F002 | P0 | Durable run state | **Verified** | `worker/a-run-keeps-going-without-the-tab`, `e2e/a-job-handed-to-the-cloud-is-followed-and-stopped`, `worker/answer-resume`, `worker/background-work-goes-through-the-queue` | Dec 12: a cloud run is a Durable Object that holds its own messages and steps and runs one round per alarm, with the tab closed. The in-tab Build turn (aiAgentLoop) still stops when its tab closes; a cloud run is the durable route. |
 | F003 | P0 | Real tool registry | **Verified** | `worker/the-tools-reach-the-model`, `worker/the-bounds-that-make-a-connector-safe-to-admit` | - |
 | F004 | P0 | Model adapter | **Verified** | `worker/model-transport`, `worker/an-endpoint-that-only-streams-has-no-default`, `worker/metering` | - |
 | F005 | P0 | Policy gateway | **Verified** | `worker/a-refusal-writes-nothing`, `worker/what-it-may-do-on-its-own`, `worker/nothing-unattended-writes-for-you` | - |
-| F006 | P0 | Event streaming | **Partial** | `worker/answer-resume`, `worker/a-long-silence-is-not-a-dead-connection` | Answer streams resume; there is no general ordered event log with replay for agent runs. |
-| F007 | P0 | Cancellation | **Verified** | `worker/stop-stops-the-model-and-the-meter`, `worker/stop-ends-the-command-and-an-idle-pairing-ends`, `worker/closing-the-bridge-stops-what-it-started` | - |
+| F006 | P0 | Event streaming | **Verified** | `worker/a-run-keeps-going-without-the-tab`, `e2e/a-job-handed-to-the-cloud-is-followed-and-stopped`, `worker/answer-resume`, `worker/a-long-silence-is-not-a-dead-connection` | Dec 12: every step of a cloud run is numbered, and a reader asks for what comes after the last one it saw. It is read by polling, not pushed. |
+| F007 | P0 | Cancellation | **Verified** | `worker/stop-stops-the-model-and-the-meter`, `worker/stop-ends-the-command-and-an-idle-pairing-ends`, `worker/closing-the-bridge-stops-what-it-started`, `worker/a-run-keeps-going-without-the-tab` | - |
 | F008 | P0 | Cost cap | **Verified** | `worker/spend-limits`, `worker/the-ceiling-is-decided-inside-the-counter`, `worker/a-ceiling-that-twenty-requests-cannot-walk-through` | - |
 | F009 | P0 | Evidence completion | **Verified** | `worker/an-answer-says-whether-it-finished`, `worker/a-job-that-says-it-did-what-it-cannot`, `worker/a-partner-answer-is-complete-only-when-it-says-so` | - |
 | F010 | P0 | Artifact storage | **Partial** | `worker/your-files-are-in-your-account`, `e2e/a-build-can-go-back-to-any-version` | Files and project versions exist; Studio designs keep revisions in the browser and are not immutable server revisions with scoped download. |
@@ -24,7 +24,7 @@ Totals: Verified 62, Partial 45, Absent 15, Blocked 3.
 | F014 | P1 | Memory controls | **Partial** | - | Memory can be reviewed and deleted in Settings; provenance per memory item is not shown. |
 | F015 | P1 | Multi-provider adapters | **Partial** | `worker/partner-engines-are-sold-as-amv`, `worker/auto-routing` | Several engines behind one proxy; no per-provider contract test suite. |
 | F016 | P1 | Task delegation | **Absent** | - | No subtask delegation with narrowed permissions and a budget. |
-| F017 | P1 | Worker recovery | **Partial** | `worker/a-dead-letter-is-kept-until-its-outcome-is-stored`, `worker/a-webhook-is-acknowledged-when-the-work-is-durable` | Queue work is durable; crash recovery of an interactive agent turn is not. |
+| F017 | P1 | Worker recovery | **Verified** | `worker/a-run-keeps-going-without-the-tab`, `worker/a-dead-letter-is-kept-until-its-outcome-is-stored`, `worker/a-webhook-is-acknowledged-when-the-work-is-durable` | Dec 12: a cloud run whose last attempt died mid-step starts again from its stored state, and the step that was in flight is reported as interrupted, not run twice. |
 | F018 | P1 | Skills | **Partial** | `worker/a-plugin-is-read-for-what-it-would-make-amv-do` | Plugins carry skills; versioned approved skill loading per task not measured. |
 | F019 | P1 | Hooks | **Absent** | - | No policy hooks a model cannot bypass. |
 | F020 | P2 | Parallel agent teams | **Absent** | - | No parallel agent teams in separate worktrees. |

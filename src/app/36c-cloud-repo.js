@@ -34,6 +34,17 @@ function _cloudRepoWire(root){
   const go = root.querySelector('#brg-gh-open');
   if(go && !go._amv){ go._amv = 1; on(go, 'click', async () => { go.disabled = true; try{ await _cloudRepoOpen(root); } finally { go.disabled = false; } }); }
   _wsCopiesWire(root);
+  /* A run that keeps going without the tab: its screen is cloud-runs.js,
+     fetched on the press - or at once when this browser started one that may
+     still be going, so coming back shows it. */
+  const run = root.querySelector('#brg-run'), rbox = root.querySelector('#brg-run-box');
+  if(run && rbox && !run._amv){
+    run._amv = 1;
+    const go = () => _lazyLoad('cloud-runs.js', () => typeof window._amvRunsOpen === 'function')
+      .then(ok => ok ? window._amvRunsOpen(rbox, CLOUD_REPO.open) : toast(T('That part of AMV could not be loaded. Check your connection and try again.'), 'error', 6000));
+    on(run, 'click', go);
+    try{ if(localStorage.getItem('amv-run')) go(); }catch(e){}
+  }
   const send = root.querySelector('#brg-gh-send');
   if(send && !send._amv){ send._amv = 1; on(send, 'click', async () => { send.disabled = true; try{ await _cloudRepoSend(); } finally { send.disabled = false; } }); }
 }

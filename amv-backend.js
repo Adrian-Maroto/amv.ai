@@ -8250,6 +8250,294 @@ async function githubSnapshot(request, env){
     files: got.take.map(f => ({ path: f.path, text: f.text })),
     skipped: got.skipped.slice(0, 50), skippedCount: got.skipped.length });
 }
+/* ══ A CLOUD RUN: AN AGENT TURN THAT KEEPS GOING WITHOUT THE TAB ══════════
+
+   POST /v1/runs         { prompt, folder?, model? } -> { id }
+   POST /v1/runs/events {id, after: N}                -> events after N, in order
+   POST /v1/runs/stop    { id }                       -> stopping
+
+   Research register F002, F006, F007, F017 (Dec 12): a build turn on the
+   page lived in the tab, so closing it ended the work. A cloud run is the
+   same loop - a model round, then the tools it asked for - driven by a
+   Durable Object of its own (AMVRun) on AMV's servers, against the person's
+   cloud workspace, so it goes on with the laptop shut.
+
+     · STATE IS THE OBJECT'S STORAGE. The run record, each message and each
+       event are separate keys; an event and the counter it takes its number
+       from are written together, so the log is gap-free and ordered, and a
+       client that reconnects asks for what is after the last number it saw.
+     · ONE ROUND PER ALARM. A round is one model call - through aiProxy as
+       the owner, so it is metered, limited and refused exactly as chat is -
+       then the tools that round asked for, on the person's own cloud machine
+       (_computerCall), billed as awake time against the plan's minutes.
+     · STOP IS A KEY OF ITS OWN. A request can arrive while a round waits on
+       the model; the round never writes the stop key, only reads it before
+       the model and before every tool, so a stop is never overwritten.
+     · NOTHING IS DONE TWICE. A tool is marked in flight before it runs; an
+       alarm that finds one still marked (the last attempt died part-way)
+       does not run it again - its result says it was interrupted and may or
+       may not have finished. A model call that failed is retried only when
+       AMV's own answer says the condition passes (a full window, a busy
+       engine); its charge is aiProxy's, which settles what really ran.
+     · BOUNDED: rounds, events, each result, each message, the run's age.
+
+   Nothing runs until the owner binds AMV_RUNS (wrangler.toml); until then the
+   route says the feature is not switched on. */
+const RUN_MAX_ROUNDS = 40;
+const RUN_EVENTS_MAX = 3000;
+const RUN_RESULT_MAX = 12000;
+const RUN_TEXT_MAX = 8000;
+const RUN_PROMPT_MAX = 20000;
+const RUN_KEEP_RECENT = 6;
+const RUN_LIST_MAX = 20;
+const RUN_WAIT_CODES = new Set(['quota_window', 'quota_top_week', 'busy', 'overloaded', 'rate_limited']);
+const RUN_TOOLS = [
+  { name: 'run_command', description: 'Run a shell command in the cloud workspace, in the project folder, and get back stdout, stderr and the exit code. Use it to install, build, test and inspect. Prefer the smallest command that answers the question.',
+    input_schema: { type: 'object', properties: { command: { type: 'string' }, cwd: { type: 'string', description: 'Folder inside the project. Defaults to the project folder.' }, timeout: { type: 'number', description: 'Milliseconds, at most 120000.' } }, required: ['command'] } },
+  { name: 'read_file', description: 'Read a file in the project folder. Read before editing.',
+    input_schema: { type: 'object', properties: { path: { type: 'string' } }, required: ['path'] } },
+  { name: 'write_file', description: 'Write the WHOLE file in the project folder, creating folders as needed.',
+    input_schema: { type: 'object', properties: { path: { type: 'string' }, content: { type: 'string' } }, required: ['path', 'content'] } },
+  { name: 'list_dir', description: 'List a folder of the project.',
+    input_schema: { type: 'object', properties: { path: { type: 'string' } }, required: [] } },
+];
+const _runPad = (n) => String(n).padStart(9, '0');
+/* A path inside the run's folder, or null: no climbing, no absolute paths. */
+function _runPath(folder, p){
+  const parts = String(p == null ? '' : p).replace(/\\/g, '/').split('/').filter(x => x && x !== '.');
+  if (parts.some(x => x === '..' || /[\u0000-\u001f]/.test(x))) return null;
+  return [folder].concat(parts).join('/');
+}
+function _runFolder(v){
+  const parts = String(v == null || v === '' ? 'workspace' : v).replace(/\\/g, '/').split('/').filter(x => x && x !== '.');
+  if (!parts.length || parts.some(x => x === '..' || !/^[A-Za-z0-9._-]{1,80}$/.test(x)) || parts.length > 6) return null;
+  return parts.join('/');
+}
+function _runSystem(folder){
+  return 'You are AMV, working on the person\'s project in their cloud workspace, in the folder "' + folder + '". ' +
+    'Do the task with the tools: read before you change anything, run what proves the change works, and keep going until it is done or you are stuck. ' +
+    'You are running without the person watching; never ask for passwords or keys, and never try to reach outside the project folder. ' +
+    'Finish with a short account of what you changed and what you checked, and say plainly anything you could not do.';
+}
+
+export class AMVRun {
+  constructor(state, env){ this.state = state; this.env = env; }
+  get st(){ return this.state.storage; }
+  /* Read, change, write - no network wait in between, so nothing interleaves. */
+  async _mut(fn){ const run = await this.st.get('run'); if (!run) return null; fn(run); await this.st.put('run', run); return run; }
+  async _ev(e){
+    const run = await this.st.get('run'); if (!run) return;
+    if (run.seq >= RUN_EVENTS_MAX) return;
+    run.seq += 1;
+    const ev = Object.assign({ seq: run.seq, t: Date.now() }, e);
+    await this.st.put({ run, ['e:' + _runPad(run.seq)]: ev });
+  }
+  async _msg(m){ const run = await this._mut(r => { r.msgs = (r.msgs || 0) + 1; }); await this.st.put('m:' + _runPad(run.msgs), m); }
+  async _messages(){
+    const all = [...(await this.st.list({ prefix: 'm:' })).values()];
+    /* Earlier tool results are summarised once the run is long, so the
+       request stays within what one call can carry. */
+    const keepFrom = Math.max(0, all.length - RUN_KEEP_RECENT * 2);
+    return all.map((m, i) => i >= keepFrom || m.role !== 'user' || !Array.isArray(m.content) ? m
+      : { role: 'user', content: m.content.map(b => b && b.type === 'tool_result' ? Object.assign({}, b, { content: String(b.content || '').slice(0, 400) + (String(b.content || '').length > 400 ? '\n[earlier output shortened]' : '') }) : b) });
+  }
+  async _end(status, text){ await this._mut(r => { r.status = status; r.ended = Date.now(); }); await this._ev({ type: 'status', status, text }); }
+  async fetch(request){
+    const u = new URL(request.url), p = u.pathname;
+    if (p === '/init') {
+      if (await this.st.get('run')) return json({ error: 'exists' }, 409);
+      const b = await request.json().catch(() => ({}));
+      await this.st.put('run', { id: b.id, owner: b.owner, folder: b.folder, model: b.model || 'amv-core', status: 'running', round: 0, seq: 0, msgs: 0, created: Date.now() });
+      await this._msg({ role: 'user', content: String(b.prompt || '').slice(0, RUN_PROMPT_MAX) });
+      await this._ev({ type: 'status', status: 'running', text: 'Started in your cloud workspace.' });
+      await this.st.setAlarm(Date.now() + 10);
+      return json({ ok: true });
+    }
+    const run = await this.st.get('run');
+    if (!run) return json({ error: 'not_found' }, 404);
+    if (p === '/info') return json({ ok: true, owner: run.owner, status: run.status, round: run.round, seq: run.seq, created: run.created, folder: run.folder });
+    if (p === '/events') {
+      const after = Math.max(0, Math.floor(+u.searchParams.get('after') || 0));
+      const list = await this.st.list({ prefix: 'e:', start: 'e:' + _runPad(after + 1), limit: 200 });
+      return json({ ok: true, status: run.status, seq: run.seq, events: [...list.values()] });
+    }
+    if (p === '/stop') {
+      if (['done', 'failed', 'stopped'].indexOf(run.status) >= 0) return json({ ok: true, status: run.status });
+      await this.st.put('stop', true);
+      await this._mut(r => { r.status = 'stopping'; });
+      await this._ev({ type: 'status', status: 'stopping', text: 'Stopping - nothing new starts after the step running now.' });
+      await this.st.setAlarm(Date.now() + 10);
+      return json({ ok: true, status: 'stopping' });
+    }
+    return json({ error: 'not_found' }, 404);
+  }
+  async alarm(){
+    const env = this.env;
+    let run = await this.st.get('run');
+    if (!run || ['done', 'failed', 'stopped'].indexOf(run.status) >= 0) return;
+    if (await this.st.get('stop')) return this._end('stopped', 'Stopped. Nothing more ran after this.');
+    /* The last attempt died with a tool in flight: it is not run again. */
+    if (run.inflight) {
+      const f = run.inflight;
+      await this._mut(r => { r.inflight = null; });
+      await this._ev({ type: 'result', name: f.name, ok: false, text: 'Interrupted - this step was not run again. It may or may not have finished.' });
+      await this._msg({ role: 'user', content: [{ type: 'tool_result', tool_use_id: f.id, content: 'This step was interrupted and was not run again; it may or may not have finished. Check before relying on it.', is_error: true }] });
+    }
+    if (run.round >= RUN_MAX_ROUNDS) return this._end('done', 'Stopped at the limit of ' + RUN_MAX_ROUNDS + ' rounds.');
+    if ((await env.AMV_KV.get('GLOBAL_KILL')) === '1') { await this.st.setAlarm(Date.now() + 5 * 60000); return; }
+    const user = await _principalOf(env, run.owner, null, { via: 'run' });
+    if (!user) return this._end('failed', 'The account this run belongs to no longer exists.');
+    const cap = _computerCap(user);
+    if (!cap) return this._end('failed', 'The cloud workspace comes with Pro and above, so this run stopped.');
+    if ((await _computerUsedSeconds(env, run.owner)) >= cap * 60) return this._end('failed', 'This month’s cloud workspace minutes are used, so this run stopped.');
+    run = await this._mut(r => { r.round += 1; });
+    const messages = await this._messages();
+    const req = new Request('https://run.amv.internal/v1/messages', { method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-AMV-Request-Id': 'r' + String(run.id).slice(4, 16) + 'n' + run.round },
+      body: JSON.stringify({ model: run.model, max_tokens: 8000, system: _runSystem(run.folder), messages, tools: RUN_TOOLS, stream: true }) });
+    const ctx = { waitUntil: (pr) => { try { this.state.waitUntil(pr); } catch (e) {} }, passThroughOnException(){} };
+    let res;
+    try { res = await aiProxy(req, env, ctx, user); }
+    catch (e) { await this._mut(r => { r.round -= 1; }); await this.st.setAlarm(Date.now() + 60000); return; }
+    if (!res.ok) {
+      let d = {}; try { d = await res.json(); } catch (e) {}
+      const code = String(d.code || '');
+      if (RUN_WAIT_CODES.has(code) || (!code && (res.status === 429 || res.status >= 500))) {
+        const ra = Math.min(3600, Math.max(60, +res.headers.get('Retry-After') || 60));
+        await this._mut(r => { r.round -= 1; });
+        await this._ev({ type: 'status', status: 'waiting', text: 'Waiting ' + Math.round(ra / 60) + ' min for the engine, then carrying on.' });
+        await this.st.setAlarm(Date.now() + ra * 1000);
+        return;
+      }
+      const said = d.error && typeof d.error === 'object' ? d.error.message : d.error;
+      return this._end('failed', String(said || 'The engine refused this run.').slice(0, 400));
+    }
+    const sse = _sseRead(await res.text(), res.headers.get('X-AMV-Engine') || run.model);
+    if (sse.streamError || !sse.stop || !sse.ended) return this._end('failed', 'The engine stopped before it said it was finished, so the run stopped here.');
+    const content = Array.isArray(sse.message && sse.message.content) ? sse.message.content : [];
+    await this._msg({ role: 'assistant', content });
+    for (const b of content) if (b && b.type === 'text' && b.text) await this._ev({ type: 'text', text: String(b.text).slice(0, RUN_TEXT_MAX) });
+    const uses = content.filter(b => b && b.type === 'tool_use');
+    if (!uses.length || sse.message.stop_reason !== 'tool_use') return this._end('done', 'Done.');
+    const results = [];
+    let stub = null;
+    for (const t of uses) {
+      if (await this.st.get('stop')) { results.push({ type: 'tool_result', tool_use_id: t.id, content: 'Stopped by the person before this ran.', is_error: true }); continue; }
+      const allowed = RUN_TOOLS.some(x => x.name === t.name);
+      await this._mut(r => { r.inflight = { id: t.id, name: t.name }; });
+      await this._ev({ type: 'tool', name: String(t.name).slice(0, 40), input: _runShow(t.name, t.input) });
+      let ok = false, text = '';
+      try {
+        if (!allowed) text = 'There is no tool called ' + String(t.name).slice(0, 40) + ' in a cloud run.';
+        else {
+          if (!stub) { stub = await _computerStub(env, run.owner); await _runEnsure(env, stub, run.folder); }
+          await _computerBillAwake(env, run.owner, Date.now());
+          const out = await _runTool(env, stub, run.folder, t.name, t.input || {});
+          ok = out.ok; text = out.text;
+        }
+      } catch (e) { ok = false; text = 'The cloud workspace could not be reached for this step.'; }
+      text = String(text).slice(0, RUN_RESULT_MAX);
+      await this._mut(r => { r.inflight = null; });
+      await this._ev({ type: 'result', name: String(t.name).slice(0, 40), ok, text: text.slice(0, 2000) });
+      results.push({ type: 'tool_result', tool_use_id: t.id, content: text || '(no output)', is_error: !ok });
+    }
+    await this._msg({ role: 'user', content: results });
+    await this.st.setAlarm(Date.now() + 10);
+  }
+}
+/* What an event shows of a tool's input: the command, or the path - never a
+   whole file's content. */
+function _runShow(name, input){
+  const i = input || {};
+  if (name === 'run_command') return { command: String(i.command || '').slice(0, 500), cwd: String(i.cwd || '').slice(0, 120) };
+  if (name === 'write_file') return { path: String(i.path || '').slice(0, 240), bytes: String(i.content || '').length };
+  return { path: String(i.path || '').slice(0, 240) };
+}
+/* A fresh machine has no project folder yet, and a command cannot start in a
+   folder that does not exist. The name was checked by _runFolder (plain
+   letters, digits, dot, dash, underscore), and is quoted besides. */
+async function _runEnsure(env, stub, folder){
+  if (!_runFolder(folder)) return;
+  await _computerCall(env, stub, '/amv-bridge/exec', { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ command: "mkdir -p -- '" + folder + "'", cwd: '.', timeout: 10000 }) });
+}
+async function _runTool(env, stub, folder, name, i){
+  const call = async (route, payload) => {
+    const r = await _computerCall(env, stub, '/amv-bridge/' + route, { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const d = await r.json().catch(() => ({}));
+    return { r, d };
+  };
+  if (name === 'run_command') {
+    const cwd = _runPath(folder, i.cwd || ''); if (!cwd) return { ok: false, text: 'That folder is outside the project.' };
+    const { r, d } = await call('exec', { command: String(i.command || '').slice(0, 4000), cwd, timeout: Math.max(1000, Math.min(120000, +i.timeout || 120000)) });
+    if (!r.ok) return { ok: false, text: String(d.error || 'The command was refused.') };
+    return { ok: d.exitCode === 0, text: 'exit ' + d.exitCode + '\n' + String(d.stdout || '') + (d.stderr ? '\n[stderr]\n' + String(d.stderr) : '') };
+  }
+  const path = _runPath(folder, i.path || ''); if (!path) return { ok: false, text: 'That path is outside the project.' };
+  if (name === 'read_file') { const { r, d } = await call('read', { path }); return r.ok ? { ok: true, text: String(d.content || '') } : { ok: false, text: String(d.error || 'It could not be read.') }; }
+  if (name === 'write_file') { const { r, d } = await call('write', { path, content: String(i.content || '') }); return r.ok ? { ok: true, text: 'Wrote ' + String(i.path || '') } : { ok: false, text: String(d.error || 'It could not be written.') }; }
+  if (name === 'list_dir') { const { r, d } = await call('list', { path }); return r.ok ? { ok: true, text: (d.entries || []).map(e => (e.dir ? e.name + '/' : e.name)).join('\n') || '(empty)' } : { ok: false, text: String(d.error || 'It could not be listed.') }; }
+  return { ok: false, text: 'Unknown tool.' };
+}
+
+function _runsOn(env){ return !!(env && env.AMV_RUNS && _computerOn(env)); }
+async function _runOwned(env, user, id){
+  if (!/^run_[a-f0-9]{24}$/.test(String(id || ''))) return { res: json({ error: 'not_found' }, 404) };
+  const stub = env.AMV_RUNS.get(env.AMV_RUNS.idFromName(id));
+  const r = await stub.fetch(new Request('https://run/info'));
+  const d = await r.json().catch(() => ({}));
+  /* Somebody else's run reads exactly like no run. */
+  if (!r.ok || d.owner !== user.email) return { res: json({ error: 'not_found' }, 404) };
+  return { stub, info: d };
+}
+async function runCreate(request, env){
+  const user = await requireUser(request, env);
+  if (!user) return json({ error: 'unauthorized' }, 401);
+  const limited = await guardAction(env, 'runs:' + user.email, 6, 100, 'cloud runs');
+  if (limited) return limited;
+  if (!_runsOn(env)) return json({ error: 'Runs that keep going without this tab are not switched on for this deployment yet.', code: 'needs_service' }, 503);
+  const cap = _computerCap(user);
+  if (!cap) return json({ error: 'Runs in the cloud workspace come with Pro and above.', code: 'plan_required', minPlan: COMPUTER_MIN_PLAN }, 402);
+  if ((await _computerUsedSeconds(env, user.email)) >= cap * 60) return json({ error: 'This month’s cloud workspace minutes are used.', code: 'computer_minutes' }, 429);
+  const b = await request.json().catch(() => ({}));
+  const prompt = String(b.prompt || '').trim();
+  if (!prompt) return json({ error: 'Say what the run should do.', code: 'bad_request' }, 400);
+  const folder = _runFolder(b.folder);
+  if (!folder) return json({ error: 'Name a folder inside your workspace.', code: 'bad_folder' }, 400);
+  const id = 'run_' + [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join('');
+  const stub = env.AMV_RUNS.get(env.AMV_RUNS.idFromName(id));
+  const r = await stub.fetch(new Request('https://run/init', { method: 'POST', body: JSON.stringify({ id, owner: user.email, prompt: prompt.slice(0, RUN_PROMPT_MAX), folder, model: typeof b.model === 'string' ? b.model.slice(0, 60) : '' }) }));
+  if (!r.ok) return json({ error: 'The run could not be started. Nothing ran.' }, 502);
+  const list = JSON.parse(await env.AMV_KV.get('runs:' + user.email) || '[]');
+  await env.AMV_KV.put('runs:' + user.email, JSON.stringify([{ id, at: Date.now(), folder }].concat(list).slice(0, RUN_LIST_MAX)), { expirationTtl: 30 * 86400 });
+  audit(env, 'run_started', { by: user.email, run: id, folder });
+  return json({ ok: true, id, folder });
+}
+async function runEvents(request, env){
+  const user = await requireUser(request, env);
+  if (!user) return json({ error: 'unauthorized' }, 401);
+  if (!_runsOn(env)) return json({ error: 'not switched on', code: 'needs_service' }, 503);
+  /* A watching tab asks about every two seconds; this is several times that. */
+  const limited = await guardAction(env, 'runread:' + user.email, 90, 20000, 'reading a run');
+  if (limited) return limited;
+  const b = await request.json().catch(() => ({}));
+  const o = await _runOwned(env, user, b.id);
+  if (o.res) return o.res;
+  const r = await o.stub.fetch(new Request('https://run/events?after=' + Math.max(0, Math.floor(+b.after || 0))));
+  return json(await r.json().catch(() => ({ error: 'unreadable' })), r.status);
+}
+async function runStop(request, env){
+  const user = await requireUser(request, env);
+  if (!user) return json({ error: 'unauthorized' }, 401);
+  if (!_runsOn(env)) return json({ error: 'not switched on', code: 'needs_service' }, 503);
+  const limited = await guardAction(env, 'runstop:' + user.email, 10, 300, 'stopping runs');
+  if (limited) return limited;
+  const b = await request.json().catch(() => ({}));
+  const o = await _runOwned(env, user, b.id);
+  if (o.res) return o.res;
+  const r = await o.stub.fetch(new Request('https://run/stop', { method: 'POST' }));
+  audit(env, 'run_stop', { by: user.email, run: b.id });
+  return json(await r.json().catch(() => ({ error: 'unreadable' })), r.status);
+}
 /* ══ COMPANY SIGN-IN (single sign-on over OpenID Connect) ═══════════════════
 
    A team signs its people in through its own identity provider - Okta,
@@ -21967,6 +22255,9 @@ async function _route(request, env, ctx) {
     case '/v1/computer/info': return computerInfo(request, env);
     case '/v1/computer/checkout': return computerCheckout(request, env);
     case '/v1/github/branches': return githubBranches(request, env);
+    case '/v1/runs':         return runCreate(request, env);
+    case '/v1/runs/events':  return runEvents(request, env);
+    case '/v1/runs/stop':    return runStop(request, env);
     case '/v1/github/snapshot': return githubSnapshot(request, env);
     case '/v1/computer/versions': return computerVersions(request, env, 'versions');
     case '/v1/computer/rollback': return computerVersions(request, env, 'rollback');
@@ -41008,6 +41299,10 @@ function _readinessReport(env, seen) {
       on: _computerOn(env),
       turnsOn: 'A computer of their own in AMV\u2019s cloud for Pro plans and above - the same commands and files as connecting their own, without installing anything. One container each, asleep after five idle minutes and cleared when it sleeps; the minutes it is awake count against the plan (Pro 600, Elite 3,000, Ultra 6,000 a month).',
       how: 'deploy the cloud/ folder (needs Workers Paid with Containers), then ' + put('AMV_COMPUTER_KEY') + ' (32+ random characters, the same in both Workers) and uncomment the AMV_COMPUTER binding in wrangler.toml' },
+    { id: 'cloudRuns', name: 'Runs that keep going without the tab', blocking: false,
+      on: !!(env && env.AMV_RUNS) && _computerOn(env),
+      turnsOn: 'A build that keeps going in the cloud workspace after the tab or laptop is closed, with its steps shown in order when they come back and Stop that ends it. Needs the cloud workspace above.',
+      how: 'set up the cloud workspace above (' + put('AMV_COMPUTER_KEY') + ' and its binding), then deploy: the AMV_RUNS Durable Object binding and its migration are already in wrangler.toml' },
     { id: 'connectMicrosoft', name: 'Connect Microsoft', blocking: false,
       on: _has(env, 'MS_CLIENT_ID') && _has(env, 'MS_CLIENT_SECRET'),
       turnsOn: 'Outlook mail and calendar as connected accounts.',
@@ -41355,7 +41650,7 @@ function _readinessReport(env, seen) {
     support: 'Reaching people', alerts: 'Reaching people', auditHook: 'Reaching people',
     googleAuth: 'Signing in', captcha: 'Signing in', pepper: 'Signing in', pepperPrev: 'Signing in', apiOrigin: 'Signing in',
     connectKey: 'Connected accounts', connectKeyPrev: 'Connected accounts', mailCredKeyPrev: 'Connected accounts',
-    connectGoogle: 'Connected accounts', googlePicker: 'Connected accounts', cloudComputer: 'Core', cloudLibrary: 'Core', jobQueue: 'Core', queueKey: 'Core', queueKeyPrev: 'Core', opsPerRun: 'Core', nightlyBackup: 'Core', backupSign: 'Core', auditIdKey: 'Core', inviteOnly: 'Core', controlPlane: 'Core', pgShadow: 'Core', pgRead: 'Core', partnerCap: 'Core', meaning: 'Core', fileIndex: 'Core', connectMicrosoft: 'Connected accounts',
+    connectGoogle: 'Connected accounts', googlePicker: 'Connected accounts', cloudComputer: 'Core', cloudRuns: 'Core', cloudLibrary: 'Core', jobQueue: 'Core', queueKey: 'Core', queueKeyPrev: 'Core', opsPerRun: 'Core', nightlyBackup: 'Core', backupSign: 'Core', auditIdKey: 'Core', inviteOnly: 'Core', controlPlane: 'Core', pgShadow: 'Core', pgRead: 'Core', partnerCap: 'Core', meaning: 'Core', fileIndex: 'Core', connectMicrosoft: 'Connected accounts',
     connectGithub: 'Connected accounts', mailCredKey: 'Connected accounts',
     connect_slack: 'Connected accounts', connect_discord: 'Connected accounts', connect_spotify: 'Connected accounts', connect_dropbox: 'Connected accounts', connect_hubspot: 'Connected accounts', connect_asana: 'Connected accounts', connect_zoom: 'Connected accounts', connect_box: 'Connected accounts', connect_strava: 'Connected accounts', connect_reddit: 'Connected accounts', connect_pinterest: 'Connected accounts', connect_calendly: 'Connected accounts',
     finance: 'Connected accounts',
