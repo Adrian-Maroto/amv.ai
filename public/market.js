@@ -392,10 +392,38 @@
     return { ok: true, text, render, summary };
   }
 
+  /* The alert list's controls and its form, added where it stands. */
+  function wireAlerts(fig){
+    const mkBtn = (label, aria, on) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.setAttribute('aria-label', aria); b.style.cssText = 'background:none;border:0;padding:6px 0 6px 12px;min-height:32px;color:var(--mu);font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px'; b.addEventListener('click', on); return b; };
+    const redraw = (list) => { const tmp = document.createElement('div'); tmp.innerHTML = alertsHTML(list); const nu = tmp.firstChild; fig.replaceWith(nu); hydrate(nu.parentNode); };
+    const act = async (route, body) => { const r = await window.AMV_API._fetch(route, { method: 'POST', body: JSON.stringify(body) }); const d = await r.json().catch(() => ({})); if(!r.ok || d.error){ say.textContent = String(d.message || T('That did not go through. Try again.')); return null; } return d; };
+    const refresh = async () => { const d = await act('/v1/alerts/list', {}); if(d) redraw(d.alerts); };
+    for(const tr of fig.querySelectorAll('tr[data-alert]')){
+      const id = tr.getAttribute('data-alert'), cell = tr.lastElementChild;
+      cell.appendChild(mkBtn(T('Remove'), T('Remove this alert'), async () => { const d = await act('/v1/alerts/change', { id, remove: true }); if(d) redraw(d.alerts); }));
+    }
+    const form = document.createElement('form'); form.className = 'mk-alert-form';
+    form.style.cssText = 'display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px';
+    const field = (tag, attrs) => { const e = document.createElement(tag); Object.assign(e, attrs); e.style.cssText = 'min-height:36px;padding:0 10px;border:1px solid var(--bd);border-radius:10px;background:var(--s2);color:var(--tx);font:inherit'; return e; };
+    const sym = field('input', { name: 'symbol', value: 'BTC-USD', placeholder: 'BTC-USD', size: 9 }); sym.setAttribute('aria-label', T('Symbol'));
+    const cond = field('select', { name: 'cond' }); cond.setAttribute('aria-label', T('Condition'));
+    for(const [v, l] of [['above', T('Crossing up')], ['below', T('Crossing down')]]){ const o = document.createElement('option'); o.value = v; o.textContent = l; cond.appendChild(o); }
+    const price = field('input', { name: 'price', type: 'number', step: 'any', min: '0', placeholder: T('Price'), required: true }); price.setAttribute('aria-label', T('Price')); price.style.width = '110px';
+    const freq = field('select', { name: 'freq' }); freq.setAttribute('aria-label', T('How often'));
+    for(const [v, l] of [['once', T('Once')], ['every', T('Every time')]]){ const o = document.createElement('option'); o.value = v; o.textContent = l; freq.appendChild(o); }
+    const add = document.createElement('button'); add.type = 'submit'; add.textContent = T('Add alert'); add.style.cssText = 'min-height:36px;padding:0 14px;border:0;border-radius:999px;background:var(--accent);color:#fff;font:inherit;cursor:pointer';
+    const say = document.createElement('div'); say.setAttribute('role', 'status'); say.style.cssText = 'flex-basis:100%;color:var(--gold)';
+    form.append(sym, cond, price, freq, add, say);
+    form.addEventListener('submit', async (ev) => { ev.preventDefault(); say.textContent = '';
+      const d = await act('/v1/alerts/add', { symbol: sym.value, cond: cond.value, price: Number(price.value), freq: freq.value }); if(d) refresh(); });
+    fig.appendChild(form);
+  }
+
   /* ── interactive: zoom, pan, crosshair, live prices, replay ──────────── */
   function hydrate(root){
     for(const fig of (root || document).querySelectorAll('figure.mkc[data-mk]:not([data-live])')){
       let p; try{ p = JSON.parse(fig.getAttribute('data-mk')); }catch(e){ continue; }
+      if(p && p.alerts){ fig.setAttribute('data-live', '1'); wireAlerts(fig); continue; }
       if(!p || !Array.isArray(p.candles) || p.candles.length < 2) continue;
       fig.setAttribute('data-live', '1');
       const st = { m: null, from: 0, to: null, live: null, replay: null };
@@ -473,6 +501,8 @@
     { name: 'paper_order', description: 'Place an order in the person’s AMV practice account (pretend money, 100,000 to start, US-dollar crypto pairs such as BTC-USD). Market orders fill at the exchange’s current price, read by AMV; limit and stop orders wait for the market to trade through their price. The person is asked before it is placed. Never call it a real trade.',
       input_schema: { type: 'object', properties: { symbol: { type: 'string' }, side: { type: 'string', enum: ['buy', 'sell'] }, type: { type: 'string', enum: ['market', 'limit', 'stop'] }, qty: { type: 'number', exclusiveMinimum: 0 }, price: { type: 'number' } }, required: ['symbol', 'side', 'qty'] } },
     { name: 'paper_account', description: 'Show the person’s AMV practice account: cash, equity, open positions with their P&L, waiting orders and recent fills - all valued at the exchange’s current prices.', input_schema: { type: 'object', properties: {} } },
+    { name: 'price_alert', description: 'The person\u2019s price alerts (crypto pairs such as BTC-USD): add one for when the price goes above or below a level, once or every time it crosses; list them with the form to add more; pause, resume or remove one by id. AMV checks every five minutes against each minute\u2019s high and low and sends a notification when one fires.',
+      input_schema: { type: 'object', properties: { action: { type: 'string', enum: ['add', 'list', 'pause', 'resume', 'remove'] }, symbol: { type: 'string' }, cond: { type: 'string', enum: ['above', 'below'] }, price: { type: 'number' }, freq: { type: 'string', enum: ['once', 'every'] }, id: { type: 'string' } }, required: ['action'] } },
     { name: 'paper_cancel', description: 'Cancel a waiting order in the practice account, by its id from paper_account.', input_schema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] } },
   ];
   const money = (x) => (x < 0 ? '-' : '') + '$' + num(Math.abs(x), 2);
@@ -488,7 +518,29 @@
     if(!a.positions.length && !a.openOrders.length && !a.fills.length) h += '<div style="color:var(--mu)">' + esc(T('Nothing held yet.')) + '</div>';
     return h + '</div>';
   }
+  /* The alerts, as a list with a small form under it to add another. */
+  function alertsHTML(list){
+    const rows = list.map(a => '<tr data-alert="' + esc(a.id) + '"><td>' + esc(a.symbol) + ' ' + esc(a.cond === 'above' ? '\u2265' : '\u2264') + ' ' + esc(num(a.price)) + '</td><td style="color:var(--mu)">' + esc(T(a.freq === 'every' ? 'Every time' : 'Once')) + '</td><td style="color:var(--mu)">'
+      + esc(!a.active ? (a.fired ? T('Fired') : T('Paused')) : a.armed ? T('Watching') : T('Waiting to cross back')) + (a.fired ? ' \u00B7 ' + a.fired + '\u00D7' : '') + '</td><td style="text-align:right"></td></tr>').join('');
+    return '<figure class="mkc mk-alerts" data-mk="' + esc(JSON.stringify({ v: 1, alerts: 1 })) + '" style="font-size:var(--t-sm);margin:0">'
+      + '<div style="color:var(--mu);margin-bottom:6px">' + esc(T('Price alerts')) + '</div>'
+      + (rows ? '<table style="width:100%;border-collapse:collapse">' + rows + '</table>' : '<div style="color:var(--mu)">' + esc(T('No alerts yet.')) + '</div>') + '</figure>';
+  }
+  async function alerts(input){
+    const act = input.action, call = async (route, body) => { const r = await window.AMV_API._fetch(route, { method: 'POST', body: JSON.stringify(body || {}) }); const d = await r.json().catch(() => ({})); return { r, d }; };
+    let res, said;
+    try{
+      if(act === 'add'){ res = await call('/v1/alerts/add', { symbol: input.symbol, cond: input.cond, price: input.price, freq: input.freq });
+        if(res.r.ok && !res.d.error) said = 'Alert set: ' + res.d.alert.name + ', ' + (res.d.alert.freq === 'every' ? 'every time it crosses' : 'once') + '. Now ' + res.d.now + '.' + (res.d.note ? ' ' + res.d.note : ''); }
+      else if(act === 'pause' || act === 'resume' || act === 'remove'){ res = await call('/v1/alerts/change', act === 'remove' ? { id: input.id, remove: true } : { id: input.id, active: act === 'resume' }); if(res.r.ok && !res.d.error) said = 'Alert ' + input.id + ' ' + (act === 'remove' ? 'removed' : act === 'pause' ? 'paused' : 'on again') + '.'; }
+      else { res = await call('/v1/alerts/list', {}); if(res.r.ok && !res.d.error) said = 'The person\u2019s alerts.'; }
+    }catch(e){ return { ok: false, text: 'The alerts could not be reached (the connection dropped). Nothing was changed - say so.', render: null }; }
+    if(!res.r.ok || res.d.error) return { ok: false, text: String(res.d.message || ('The alerts refused (' + res.r.status + ').')) + ' Nothing was changed - say so.', render: null };
+    const listNow = res.d.alerts || (await call('/v1/alerts/list', {})).d.alerts || [];
+    return { ok: true, text: said + '\n' + JSON.stringify(listNow), render: alertsHTML(listNow) };
+  }
   async function paper(name, input){
+    if(name === 'price_alert') return alerts(input || {});
     input = input || {};
     const route = name === 'paper_order' ? '/v1/paper/order' : name === 'paper_cancel' ? '/v1/paper/cancel' : '/v1/paper/account';
     const body = name === 'paper_order' ? { symbol: input.symbol, side: input.side, type: input.type || 'market', qty: input.qty, price: input.price } : name === 'paper_cancel' ? { id: input.id } : {};

@@ -131,29 +131,30 @@ function _pushNoteFor(list){
 /* The words of a notification, in the device's language. The job's own
    name is the person's own words and goes in as they wrote it. */
 const PUSH_WORDS = {
-  en: ['Ready: {0}', 'Waiting for your OK: {0}', '{0} results are ready.', '{0} jobs are waiting for your OK.', 'Notifications are on. AMV will tell you here when a job has a result or needs you.'],
-  es: ['Listo: {0}', 'Espera tu aprobación: {0}', 'Hay {0} resultados listos.', 'Hay {0} trabajos esperando tu aprobación.', 'Los avisos están activados. AMV te avisará aquí cuando un trabajo tenga un resultado o te necesite.'],
-  zh: ['已完成：{0}', '等待你确认：{0}', '{0} 个结果已就绪。', '{0} 个任务在等待你确认。', '通知已开启。任务有结果或需要你时，AMV 会在这里告诉你。'],
-  hi: ['तैयार: {0}', 'आपकी मंज़ूरी का इंतज़ार: {0}', '{0} नतीजे तैयार हैं।', '{0} काम आपकी मंज़ूरी का इंतज़ार कर रहे हैं।', 'सूचनाएँ चालू हैं। जब किसी काम का नतीजा आएगा या उसे आपकी ज़रूरत होगी, AMV यहाँ बताएगा।'],
-  ar: ['جاهز: {0}', 'بانتظار موافقتك: {0}', '{0} نتائج جاهزة.', '{0} مهام بانتظار موافقتك.', 'الإشعارات مفعّلة. سيخبرك AMV هنا عندما تكون لمهمة نتيجة أو تحتاج إليك.'],
-  pt: ['Pronto: {0}', 'À espera da sua aprovação: {0}', '{0} resultados estão prontos.', '{0} trabalhos aguardam a sua aprovação.', 'As notificações estão ativas. O AMV avisa aqui quando um trabalho tiver um resultado ou precisar de si.'],
-  fr: ['Prêt : {0}', 'Attend votre accord : {0}', '{0} résultats sont prêts.', '{0} tâches attendent votre accord.', 'Les notifications sont activées. AMV vous préviendra ici quand une tâche aura un résultat ou aura besoin de vous.'],
-  de: ['Fertig: {0}', 'Wartet auf deine Freigabe: {0}', '{0} Ergebnisse sind fertig.', '{0} Aufträge warten auf deine Freigabe.', 'Mitteilungen sind an. AMV sagt dir hier Bescheid, wenn ein Auftrag ein Ergebnis hat oder dich braucht.'],
-  ja: ['完了：{0}', '承認待ち：{0}', '{0} 件の結果が出ています。', '{0} 件のジョブが承認を待っています。', '通知がオンになりました。ジョブに結果が出たり対応が必要になったりすると、ここでお知らせします。'],
-  ru: ['Готово: {0}', 'Ждёт вашего одобрения: {0}', 'Готово результатов: {0}.', 'Задач ждут вашего одобрения: {0}.', 'Уведомления включены. AMV сообщит здесь, когда у задачи будет результат или ей понадобитесь вы.'],
-  id: ['Siap: {0}', 'Menunggu persetujuan Anda: {0}', '{0} hasil sudah siap.', '{0} tugas menunggu persetujuan Anda.', 'Notifikasi aktif. AMV akan memberi tahu Anda di sini saat tugas punya hasil atau membutuhkan Anda.'],
-  bn: ['প্রস্তুত: {0}', 'আপনার অনুমোদনের অপেক্ষায়: {0}', '{0}টি ফল প্রস্তুত।', '{0}টি কাজ আপনার অনুমোদনের অপেক্ষায়।', 'বিজ্ঞপ্তি চালু। কোনো কাজের ফল এলে বা আপনাকে দরকার হলে AMV এখানে জানাবে।'],
-  ur: ['تیار: {0}', 'آپ کی منظوری کا انتظار: {0}', '{0} نتائج تیار ہیں۔', '{0} کام آپ کی منظوری کا انتظار کر رہے ہیں۔', 'اطلاعات آن ہیں۔ جب کسی کام کا نتیجہ آئے یا اسے آپ کی ضرورت ہو، AMV یہاں بتائے گا۔'],
-  tr: ['Hazır: {0}', 'Onayınızı bekliyor: {0}', '{0} sonuç hazır.', '{0} iş onayınızı bekliyor.', 'Bildirimler açık. Bir işin sonucu olduğunda ya da size ihtiyaç duyduğunda AMV size burada haber verir.'],
-  vi: ['Đã xong: {0}', 'Đang chờ bạn duyệt: {0}', 'Có {0} kết quả đã sẵn sàng.', 'Có {0} tác vụ đang chờ bạn duyệt.', 'Đã bật thông báo. AMV sẽ báo bạn tại đây khi một tác vụ có kết quả hoặc cần bạn.'],
-  it: ['Pronto: {0}', 'Attende la tua approvazione: {0}', '{0} risultati sono pronti.', '{0} attività attendono la tua approvazione.', 'Le notifiche sono attive. AMV ti avviserà qui quando un’attività avrà un risultato o avrà bisogno di te.'],
-  ko: ['완료: {0}', '승인 대기 중: {0}', '결과 {0}개가 준비되었습니다.', '작업 {0}개가 승인을 기다리고 있습니다.', '알림이 켜졌습니다. 작업에 결과가 나오거나 확인이 필요하면 AMV가 여기서 알려 드립니다.'],
-  ta: ['தயார்: {0}', 'உங்கள் ஒப்புதலுக்காகக் காத்திருக்கிறது: {0}', '{0} முடிவுகள் தயாராக உள்ளன.', '{0} வேலைகள் உங்கள் ஒப்புதலுக்காகக் காத்திருக்கின்றன.', 'அறிவிப்புகள் இயக்கப்பட்டன. ஒரு வேலைக்கு முடிவு வரும்போது அல்லது உங்கள் தேவை இருக்கும்போது AMV இங்கே தெரிவிக்கும்.'],
+  en: ['Ready: {0}', 'Waiting for your OK: {0}', '{0} results are ready.', '{0} jobs are waiting for your OK.', 'Notifications are on. AMV will tell you here when a job has a result or needs you.', 'Price alert: {0}'],
+  es: ['Listo: {0}', 'Espera tu aprobación: {0}', 'Hay {0} resultados listos.', 'Hay {0} trabajos esperando tu aprobación.', 'Los avisos están activados. AMV te avisará aquí cuando un trabajo tenga un resultado o te necesite.', 'Alerta de precio: {0}'],
+  zh: ['已完成：{0}', '等待你确认：{0}', '{0} 个结果已就绪。', '{0} 个任务在等待你确认。', '通知已开启。任务有结果或需要你时，AMV 会在这里告诉你。', '价格提醒：{0}'],
+  hi: ['तैयार: {0}', 'आपकी मंज़ूरी का इंतज़ार: {0}', '{0} नतीजे तैयार हैं।', '{0} काम आपकी मंज़ूरी का इंतज़ार कर रहे हैं।', 'सूचनाएँ चालू हैं। जब किसी काम का नतीजा आएगा या उसे आपकी ज़रूरत होगी, AMV यहाँ बताएगा।', 'कीमत अलर्ट: {0}'],
+  ar: ['جاهز: {0}', 'بانتظار موافقتك: {0}', '{0} نتائج جاهزة.', '{0} مهام بانتظار موافقتك.', 'الإشعارات مفعّلة. سيخبرك AMV هنا عندما تكون لمهمة نتيجة أو تحتاج إليك.', 'تنبيه سعر: {0}'],
+  pt: ['Pronto: {0}', 'À espera da sua aprovação: {0}', '{0} resultados estão prontos.', '{0} trabalhos aguardam a sua aprovação.', 'As notificações estão ativas. O AMV avisa aqui quando um trabalho tiver um resultado ou precisar de si.', 'Alerta de preço: {0}'],
+  fr: ['Prêt : {0}', 'Attend votre accord : {0}', '{0} résultats sont prêts.', '{0} tâches attendent votre accord.', 'Les notifications sont activées. AMV vous préviendra ici quand une tâche aura un résultat ou aura besoin de vous.', 'Alerte de prix : {0}'],
+  de: ['Fertig: {0}', 'Wartet auf deine Freigabe: {0}', '{0} Ergebnisse sind fertig.', '{0} Aufträge warten auf deine Freigabe.', 'Mitteilungen sind an. AMV sagt dir hier Bescheid, wenn ein Auftrag ein Ergebnis hat oder dich braucht.', 'Kursalarm: {0}'],
+  ja: ['完了：{0}', '承認待ち：{0}', '{0} 件の結果が出ています。', '{0} 件のジョブが承認を待っています。', '通知がオンになりました。ジョブに結果が出たり対応が必要になったりすると、ここでお知らせします。', '価格アラート：{0}'],
+  ru: ['Готово: {0}', 'Ждёт вашего одобрения: {0}', 'Готово результатов: {0}.', 'Задач ждут вашего одобрения: {0}.', 'Уведомления включены. AMV сообщит здесь, когда у задачи будет результат или ей понадобитесь вы.', 'Ценовое оповещение: {0}'],
+  id: ['Siap: {0}', 'Menunggu persetujuan Anda: {0}', '{0} hasil sudah siap.', '{0} tugas menunggu persetujuan Anda.', 'Notifikasi aktif. AMV akan memberi tahu Anda di sini saat tugas punya hasil atau membutuhkan Anda.', 'Peringatan harga: {0}'],
+  bn: ['প্রস্তুত: {0}', 'আপনার অনুমোদনের অপেক্ষায়: {0}', '{0}টি ফল প্রস্তুত।', '{0}টি কাজ আপনার অনুমোদনের অপেক্ষায়।', 'বিজ্ঞপ্তি চালু। কোনো কাজের ফল এলে বা আপনাকে দরকার হলে AMV এখানে জানাবে।', 'দামের সতর্কতা: {0}'],
+  ur: ['تیار: {0}', 'آپ کی منظوری کا انتظار: {0}', '{0} نتائج تیار ہیں۔', '{0} کام آپ کی منظوری کا انتظار کر رہے ہیں۔', 'اطلاعات آن ہیں۔ جب کسی کام کا نتیجہ آئے یا اسے آپ کی ضرورت ہو، AMV یہاں بتائے گا۔', 'قیمت کا الرٹ: {0}'],
+  tr: ['Hazır: {0}', 'Onayınızı bekliyor: {0}', '{0} sonuç hazır.', '{0} iş onayınızı bekliyor.', 'Bildirimler açık. Bir işin sonucu olduğunda ya da size ihtiyaç duyduğunda AMV size burada haber verir.', 'Fiyat alarmı: {0}'],
+  vi: ['Đã xong: {0}', 'Đang chờ bạn duyệt: {0}', 'Có {0} kết quả đã sẵn sàng.', 'Có {0} tác vụ đang chờ bạn duyệt.', 'Đã bật thông báo. AMV sẽ báo bạn tại đây khi một tác vụ có kết quả hoặc cần bạn.', 'Cảnh báo giá: {0}'],
+  it: ['Pronto: {0}', 'Attende la tua approvazione: {0}', '{0} risultati sono pronti.', '{0} attività attendono la tua approvazione.', 'Le notifiche sono attive. AMV ti avviserà qui quando un’attività avrà un risultato o avrà bisogno di te.', 'Avviso di prezzo: {0}'],
+  ko: ['완료: {0}', '승인 대기 중: {0}', '결과 {0}개가 준비되었습니다.', '작업 {0}개가 승인을 기다리고 있습니다.', '알림이 켜졌습니다. 작업에 결과가 나오거나 확인이 필요하면 AMV가 여기서 알려 드립니다.', '가격 알림: {0}'],
+  ta: ['தயார்: {0}', 'உங்கள் ஒப்புதலுக்காகக் காத்திருக்கிறது: {0}', '{0} முடிவுகள் தயாராக உள்ளன.', '{0} வேலைகள் உங்கள் ஒப்புதலுக்காகக் காத்திருக்கின்றன.', 'அறிவிப்புகள் இயக்கப்பட்டன. ஒரு வேலைக்கு முடிவு வரும்போது அல்லது உங்கள் தேவை இருக்கும்போது AMV இங்கே தெரிவிக்கும்.', 'விலை எச்சரிக்கை: {0}'],
 };
 function _pushWords(lang, note){
   const w = PUSH_WORDS[lang] || PUSH_WORDS.en;
   const f = (i, v) => w[i].replace('{0}', String(v));
   if (note.kind === 'test') return w[4];
+  if (note.kind === 'alert') return w[5].replace('{0}', String(note.name || ''));
   if (note.kind !== 'run') return String(note.body || '');
   if (note.ready + note.waiting === 1) return f(note.waiting ? 1 : 0, note.name);
   return [note.ready ? f(2, note.ready) : '', note.waiting ? f(3, note.waiting) : ''].filter(Boolean).join(' ');

@@ -1,7 +1,7 @@
 {
  "note": "Silenced failures in src/worker, per function, as last read by a person. check.mjs fails when a function gains one. Read the new one: if it turns a failure into an answer that grants, sends, spends or skips a check, fix it; if it is cleanup, logging or the strict answer, run node scripts/silenced-failures.mjs --write.",
  "read": "2026-12-13",
- "total": 302,
+ "total": 303,
  "sites": {
   "01-config.js:_mountRequest": 1,
   "02-partner-engines.js:_partnerEngineDefs": 1,
@@ -75,7 +75,7 @@
   "29-router.js:_serveRequest": 3,
   "29-router.js:_withRequestId": 1,
   "29-router.js:_withApiVersion": 1,
-  "29-router.js:scheduled": 14,
+  "29-router.js:scheduled": 15,
   "29-router.js:fetch": 1,
   "29-router.js:_bodyTooBig": 1,
   "29-router.js:_bodyCapped": 2,

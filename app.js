@@ -12564,7 +12564,7 @@ const _TOOL_DOING = { run_code:'run the code', fix_code:'debug the code', build_
   crew_update:'update the job', crew_pause:'pause the job', crew_resume:'start the job again', crew_remove:'remove the job',
   crew_standing:'update your crew instructions', crew_ceiling:'change what your jobs may do', memory_list:'check what it remembers',
   memory_add:'remember this', memory_forget:'forget this', approvals_list:'check your approvals', approval_act:'act on an approval',
-  account_status:'check your account', library_search:'search your files', market_chart:'draw the chart', paper_order:'place a practice order', paper_account:'check the practice account', paper_cancel:'cancel a practice order', chat_search:'search your chats', chat_read:'read an earlier chat',
+  account_status:'check your account', library_search:'search your files', market_chart:'draw the chart', paper_order:'place a practice order', paper_account:'check the practice account', paper_cancel:'cancel a practice order', price_alert:'set the alert', chat_search:'search your chats', chat_read:'read an earlier chat',
   project_search:'search the project', office_edit:'edit your file', long_source:'read your message again', use_skill:'read a skill', read_file:'read a file', list_dir:'list a folder',
   write_file:'write a file', run_command:'run a command', delegate:'split the work', tool_search:'find the right tool', connect_account:'connect an account' };
 function _toolDoing(name){
@@ -29625,7 +29625,7 @@ async function _amvRunTool(name, input, onStatus, ctx){
       if(!(await _projSearchReady())) return { ok:false, text:'The search could not be loaded (the connection dropped). Nothing was searched - tell them to try again.', render:null };
       return { text: await window.amvProjectFileSearch(input), render:null };
     }
-    if(/^paper_(order|account|cancel)$/.test(name)){
+    if(/^(paper_(order|account|cancel)|price_alert)$/.test(name)){
       if(!(await _lazyLoad('market.js', () => typeof window._amvPaper === 'function'))) return { ok:false, text:'The practice account could not be loaded (the connection dropped). Nothing was done - say so.', render:null };
       return await window._amvPaper(name, input);
     }

@@ -261,6 +261,11 @@ export default {
           console.error('[cron] failed', e && e.message);
           try{ await _workerError(env, 'cron', e); }catch(_){}
         }
+        /* Price alerts (91c-price-alerts.js): every five minutes, each minute since the last look. */
+        try{
+          const r = await runPriceAlerts(env);
+          if(r.fired || r.failed) console.log('[cron] price alerts', JSON.stringify(r));
+        }catch(e){ try{ await _workerError(env, 'cron.alerts', e); }catch(_){} }
       }
       /* ERASURES THAT DID NOT FINISH (OPS-004), finished here: a few each
          tick. Not stopped by a pause - a deletion spends nothing, and it is a
@@ -1077,6 +1082,9 @@ async function _route(request, env, ctx) {
     case '/v1/paper/order':   return paperOrder(request, env);
     case '/v1/paper/cancel':  return paperCancel(request, env);
     case '/v1/paper/reset':   return paperReset(request, env);
+    case '/v1/alerts/list':   return alertsList(request, env);
+    case '/v1/alerts/add':    return alertsAdd(request, env);
+    case '/v1/alerts/change': return alertsChange(request, env);
     case '/v1/audio/transcribe': return speechTranscribe(request, env);
     case '/v1/audio/speak':      return speechSpeak(request, env);
     case '/v1/connect/remove': return connRemove(request, env);

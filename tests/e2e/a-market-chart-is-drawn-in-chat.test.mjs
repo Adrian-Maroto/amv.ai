@@ -37,6 +37,15 @@ await page.evaluate(() => {
       if (!/^[A-Z0-9]{2,10}-[A-Z]{2,5}$/.test(b.symbol)) return new Response(JSON.stringify({ error: 'no_source', message: 'AMV reads live prices for crypto pairs such as BTC-USD or ETH-EUR, from Coinbase Exchange. Stocks, indices and futures need a market-data provider, which is not set up here - so AMV will not show a price for ' + b.symbol + ' rather than guess one.' }), { status: 422, headers: { 'Content-Type': 'application/json' } });
       return new Response(JSON.stringify({ symbol: b.symbol, tf: b.tf, source: 'Coinbase Exchange', asOf: Date.UTC(2026, 11, 13), candles: b.tf === '1d' ? daily() : intraday() }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     }
+    if (u.includes('/v1/alerts/')) {
+      const b = JSON.parse(opts.body || '{}'); window.__alerts = window.__alerts || []; (window.__alertCalls = window.__alertCalls || []).push({ u, b });
+      const J = (o, st) => new Response(JSON.stringify(o), { status: st || 200, headers: { 'Content-Type': 'application/json' } });
+      if (u.endsWith('/add')) { if (!(b.price > 0)) return J({ error: 'bad_price', message: 'Give the price to watch for.' }, 400);
+        const a = { id: 'pa_' + (window.__alerts.length + 1), symbol: String(b.symbol).toUpperCase(), cond: b.cond, price: b.price, freq: b.freq || 'once', name: b.symbol + ' ' + b.price, active: true, armed: true, fired: 0 };
+        window.__alerts.push(a); return J({ ok: true, alert: a, now: 50000, note: null }); }
+      if (u.endsWith('/change')) { window.__alerts = window.__alerts.filter(x => !(b.remove && x.id === b.id)); return J({ ok: true, alerts: window.__alerts }); }
+      return J({ alerts: window.__alerts });
+    }
     if (u.includes('/v1/paper/')) {
       const b = JSON.parse(opts.body || '{}'); (window.__paper = window.__paper || []).push({ u, b });
       const acct = { practice: true, cash: 74975, equity: 99975, totalPnl: -25, start: 100000, positions: [{ symbol: 'BTC-USD', side: 'long', qty: 0.5, avgEntry: 50000, last: 50000, openPnl: 0 }], openOrders: [], recentOrders: [], fills: [{ symbol: 'BTC-USD', side: 'buy', qty: 0.5, price: 50000 }] };
@@ -195,6 +204,34 @@ section('A practice order: offered, asked about first, placed, and shown');
     return window.__paper.length;
   });
   ok(no === 0, 'on no, nothing is sent at all', no);
+}
+
+section('A price alert: set from chat, listed, and its form adds and removes more');
+{
+  const r = await page.evaluate(async () => {
+    window.__alerts = []; window.__alertCalls = [];
+    const tool = [ { type: 'message_start', message: { usage: { input_tokens: 10 } } }, { type: 'content_block_start', index: 0, content_block: { type: 'tool_use', id: 'al', name: 'price_alert', input: {} } },
+      { type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json: JSON.stringify({ action: 'add', symbol: 'BTC-USD', cond: 'above', price: 52000 }) } }, { type: 'content_block_stop', index: 0 }, { type: 'message_delta', delta: { stop_reason: 'tool_use' } }, { type: 'message_stop' } ];
+    const end = [ { type: 'message_start', message: { usage: { input_tokens: 10 } } }, { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } }, { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'Alert set.' } }, { type: 'content_block_stop', index: 0 }, { type: 'message_delta', delta: { stop_reason: 'end_turn' } }, { type: 'message_stop' } ];
+    window.__rounds = [tool, end]; window.__bodies = [];
+    _TURNS.clear(); S.busy = false; S.convs = []; S.cur = null; newChat();
+    document.getElementById('mta').value = 'Tell me when BTC crosses 52,000'; sendMsg();
+    for (let i = 0; i < 150 && !(window.__bodies.length >= 2 && !S.busy); i++) await new Promise(x => setTimeout(x, 100));
+    const second = window.__bodies[1], res = second.messages[second.messages.length - 1].content.find(b => b.type === 'tool_result');
+    return { offered: (window.__bodies[0].tools || []).some(t => t.name === 'price_alert'), text: String(res.content) };
+  });
+  ok(r.offered && /^Alert set: BTC-USD 52000, once\. Now 50000\./.test(r.text), 'the engine sets it and is told what was set, against the price now', r.text.slice(0, 120));
+  await page.waitForSelector('#cm .mk-alerts form.mk-alert-form', { timeout: 15000 });
+  ok(await page.locator('#cm .mk-alerts tr[data-alert]').count() === 1, 'the alert is listed in the reply', await page.locator('#cm .mk-alerts tr[data-alert]').count());
+  const form = page.locator('#cm .mk-alerts form.mk-alert-form').last();
+  await form.locator('input[name=price]').fill('47000'); await form.locator('select[name=cond]').selectOption('below'); await form.locator('select[name=freq]').selectOption('every');
+  await form.getByRole('button', { name: 'Add alert' }).click();
+  await page.waitForFunction(() => document.querySelectorAll('#cm .mk-alerts tr[data-alert]').length === 2, null, { timeout: 8000 });
+  const sent = await page.evaluate(() => window.__alertCalls.filter(c => c.u.endsWith('/add')).pop().b);
+  ok(sent.symbol === 'BTC-USD' && sent.cond === 'below' && sent.price === 47000 && sent.freq === 'every', 'the form adds one: below 47,000, every time', sent);
+  await page.locator('#cm .mk-alerts').last().getByRole('button', { name: 'Remove this alert' }).first().click();
+  await page.waitForFunction(() => document.querySelectorAll('#cm .mk-alerts tr[data-alert]').length === 1, null, { timeout: 8000 });
+  ok(true, 'and Remove takes one off');
 }
 
 section('Signed out, it is not offered');

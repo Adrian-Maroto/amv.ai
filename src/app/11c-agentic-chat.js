@@ -803,7 +803,7 @@ async function _amvRunTool(name, input, onStatus, ctx){
       if(!(await _projSearchReady())) return { ok:false, text:'The search could not be loaded (the connection dropped). Nothing was searched - tell them to try again.', render:null };
       return { text: await window.amvProjectFileSearch(input), render:null };
     }
-    if(/^paper_(order|account|cancel)$/.test(name)){
+    if(/^(paper_(order|account|cancel)|price_alert)$/.test(name)){
       if(!(await _lazyLoad('market.js', () => typeof window._amvPaper === 'function'))) return { ok:false, text:'The practice account could not be loaded (the connection dropped). Nothing was done - say so.', render:null };
       return await window._amvPaper(name, input);
     }

@@ -21996,6 +21996,11 @@ export default {
           console.error('[cron] failed', e && e.message);
           try{ await _workerError(env, 'cron', e); }catch(_){}
         }
+        /* Price alerts (91c-price-alerts.js): every five minutes, each minute since the last look. */
+        try{
+          const r = await runPriceAlerts(env);
+          if(r.fired || r.failed) console.log('[cron] price alerts', JSON.stringify(r));
+        }catch(e){ try{ await _workerError(env, 'cron.alerts', e); }catch(_){} }
       }
       /* ERASURES THAT DID NOT FINISH (OPS-004), finished here: a few each
          tick. Not stopped by a pause - a deletion spends nothing, and it is a
@@ -22812,6 +22817,9 @@ async function _route(request, env, ctx) {
     case '/v1/paper/order':   return paperOrder(request, env);
     case '/v1/paper/cancel':  return paperCancel(request, env);
     case '/v1/paper/reset':   return paperReset(request, env);
+    case '/v1/alerts/list':   return alertsList(request, env);
+    case '/v1/alerts/add':    return alertsAdd(request, env);
+    case '/v1/alerts/change': return alertsChange(request, env);
     case '/v1/audio/transcribe': return speechTranscribe(request, env);
     case '/v1/audio/speak':      return speechSpeak(request, env);
     case '/v1/connect/remove': return connRemove(request, env);
@@ -24793,6 +24801,8 @@ async function sessionsEnd(request, env) {
 const PER_USER_KINDS = ['acct', 'ent', 'entitleitem', 'data', 'auto', 'crewjobs', 'mailcfg', 'mailpref', 'taskuse', 'telegram', 'school', 'kyc',
   /* The practice trading account (91b-paper-trading.js): pretend money, still theirs. */
   'paper',
+  /* Their price alerts (91c-price-alerts.js). */
+  'palert',
   /* The list of their files kept in the account. The files themselves are in
      object storage and are erased by their own phase in authDeleteAccount. */
   'lib',
@@ -27865,6 +27875,7 @@ const AMV_CLIENT_TOOLS = new Set([
   'paper_order',
   'paper_account',
   'paper_cancel',
+  'price_alert',
   /* Their earlier conversations searched and read (project-search.js), in
      the browser, from the chats this device holds. */
   'chat_search', 'chat_read',
@@ -53528,29 +53539,30 @@ function _pushNoteFor(list){
 /* The words of a notification, in the device's language. The job's own
    name is the person's own words and goes in as they wrote it. */
 const PUSH_WORDS = {
-  en: ['Ready: {0}', 'Waiting for your OK: {0}', '{0} results are ready.', '{0} jobs are waiting for your OK.', 'Notifications are on. AMV will tell you here when a job has a result or needs you.'],
-  es: ['Listo: {0}', 'Espera tu aprobación: {0}', 'Hay {0} resultados listos.', 'Hay {0} trabajos esperando tu aprobación.', 'Los avisos están activados. AMV te avisará aquí cuando un trabajo tenga un resultado o te necesite.'],
-  zh: ['已完成：{0}', '等待你确认：{0}', '{0} 个结果已就绪。', '{0} 个任务在等待你确认。', '通知已开启。任务有结果或需要你时，AMV 会在这里告诉你。'],
-  hi: ['तैयार: {0}', 'आपकी मंज़ूरी का इंतज़ार: {0}', '{0} नतीजे तैयार हैं।', '{0} काम आपकी मंज़ूरी का इंतज़ार कर रहे हैं।', 'सूचनाएँ चालू हैं। जब किसी काम का नतीजा आएगा या उसे आपकी ज़रूरत होगी, AMV यहाँ बताएगा।'],
-  ar: ['جاهز: {0}', 'بانتظار موافقتك: {0}', '{0} نتائج جاهزة.', '{0} مهام بانتظار موافقتك.', 'الإشعارات مفعّلة. سيخبرك AMV هنا عندما تكون لمهمة نتيجة أو تحتاج إليك.'],
-  pt: ['Pronto: {0}', 'À espera da sua aprovação: {0}', '{0} resultados estão prontos.', '{0} trabalhos aguardam a sua aprovação.', 'As notificações estão ativas. O AMV avisa aqui quando um trabalho tiver um resultado ou precisar de si.'],
-  fr: ['Prêt : {0}', 'Attend votre accord : {0}', '{0} résultats sont prêts.', '{0} tâches attendent votre accord.', 'Les notifications sont activées. AMV vous préviendra ici quand une tâche aura un résultat ou aura besoin de vous.'],
-  de: ['Fertig: {0}', 'Wartet auf deine Freigabe: {0}', '{0} Ergebnisse sind fertig.', '{0} Aufträge warten auf deine Freigabe.', 'Mitteilungen sind an. AMV sagt dir hier Bescheid, wenn ein Auftrag ein Ergebnis hat oder dich braucht.'],
-  ja: ['完了：{0}', '承認待ち：{0}', '{0} 件の結果が出ています。', '{0} 件のジョブが承認を待っています。', '通知がオンになりました。ジョブに結果が出たり対応が必要になったりすると、ここでお知らせします。'],
-  ru: ['Готово: {0}', 'Ждёт вашего одобрения: {0}', 'Готово результатов: {0}.', 'Задач ждут вашего одобрения: {0}.', 'Уведомления включены. AMV сообщит здесь, когда у задачи будет результат или ей понадобитесь вы.'],
-  id: ['Siap: {0}', 'Menunggu persetujuan Anda: {0}', '{0} hasil sudah siap.', '{0} tugas menunggu persetujuan Anda.', 'Notifikasi aktif. AMV akan memberi tahu Anda di sini saat tugas punya hasil atau membutuhkan Anda.'],
-  bn: ['প্রস্তুত: {0}', 'আপনার অনুমোদনের অপেক্ষায়: {0}', '{0}টি ফল প্রস্তুত।', '{0}টি কাজ আপনার অনুমোদনের অপেক্ষায়।', 'বিজ্ঞপ্তি চালু। কোনো কাজের ফল এলে বা আপনাকে দরকার হলে AMV এখানে জানাবে।'],
-  ur: ['تیار: {0}', 'آپ کی منظوری کا انتظار: {0}', '{0} نتائج تیار ہیں۔', '{0} کام آپ کی منظوری کا انتظار کر رہے ہیں۔', 'اطلاعات آن ہیں۔ جب کسی کام کا نتیجہ آئے یا اسے آپ کی ضرورت ہو، AMV یہاں بتائے گا۔'],
-  tr: ['Hazır: {0}', 'Onayınızı bekliyor: {0}', '{0} sonuç hazır.', '{0} iş onayınızı bekliyor.', 'Bildirimler açık. Bir işin sonucu olduğunda ya da size ihtiyaç duyduğunda AMV size burada haber verir.'],
-  vi: ['Đã xong: {0}', 'Đang chờ bạn duyệt: {0}', 'Có {0} kết quả đã sẵn sàng.', 'Có {0} tác vụ đang chờ bạn duyệt.', 'Đã bật thông báo. AMV sẽ báo bạn tại đây khi một tác vụ có kết quả hoặc cần bạn.'],
-  it: ['Pronto: {0}', 'Attende la tua approvazione: {0}', '{0} risultati sono pronti.', '{0} attività attendono la tua approvazione.', 'Le notifiche sono attive. AMV ti avviserà qui quando un’attività avrà un risultato o avrà bisogno di te.'],
-  ko: ['완료: {0}', '승인 대기 중: {0}', '결과 {0}개가 준비되었습니다.', '작업 {0}개가 승인을 기다리고 있습니다.', '알림이 켜졌습니다. 작업에 결과가 나오거나 확인이 필요하면 AMV가 여기서 알려 드립니다.'],
-  ta: ['தயார்: {0}', 'உங்கள் ஒப்புதலுக்காகக் காத்திருக்கிறது: {0}', '{0} முடிவுகள் தயாராக உள்ளன.', '{0} வேலைகள் உங்கள் ஒப்புதலுக்காகக் காத்திருக்கின்றன.', 'அறிவிப்புகள் இயக்கப்பட்டன. ஒரு வேலைக்கு முடிவு வரும்போது அல்லது உங்கள் தேவை இருக்கும்போது AMV இங்கே தெரிவிக்கும்.'],
+  en: ['Ready: {0}', 'Waiting for your OK: {0}', '{0} results are ready.', '{0} jobs are waiting for your OK.', 'Notifications are on. AMV will tell you here when a job has a result or needs you.', 'Price alert: {0}'],
+  es: ['Listo: {0}', 'Espera tu aprobación: {0}', 'Hay {0} resultados listos.', 'Hay {0} trabajos esperando tu aprobación.', 'Los avisos están activados. AMV te avisará aquí cuando un trabajo tenga un resultado o te necesite.', 'Alerta de precio: {0}'],
+  zh: ['已完成：{0}', '等待你确认：{0}', '{0} 个结果已就绪。', '{0} 个任务在等待你确认。', '通知已开启。任务有结果或需要你时，AMV 会在这里告诉你。', '价格提醒：{0}'],
+  hi: ['तैयार: {0}', 'आपकी मंज़ूरी का इंतज़ार: {0}', '{0} नतीजे तैयार हैं।', '{0} काम आपकी मंज़ूरी का इंतज़ार कर रहे हैं।', 'सूचनाएँ चालू हैं। जब किसी काम का नतीजा आएगा या उसे आपकी ज़रूरत होगी, AMV यहाँ बताएगा।', 'कीमत अलर्ट: {0}'],
+  ar: ['جاهز: {0}', 'بانتظار موافقتك: {0}', '{0} نتائج جاهزة.', '{0} مهام بانتظار موافقتك.', 'الإشعارات مفعّلة. سيخبرك AMV هنا عندما تكون لمهمة نتيجة أو تحتاج إليك.', 'تنبيه سعر: {0}'],
+  pt: ['Pronto: {0}', 'À espera da sua aprovação: {0}', '{0} resultados estão prontos.', '{0} trabalhos aguardam a sua aprovação.', 'As notificações estão ativas. O AMV avisa aqui quando um trabalho tiver um resultado ou precisar de si.', 'Alerta de preço: {0}'],
+  fr: ['Prêt : {0}', 'Attend votre accord : {0}', '{0} résultats sont prêts.', '{0} tâches attendent votre accord.', 'Les notifications sont activées. AMV vous préviendra ici quand une tâche aura un résultat ou aura besoin de vous.', 'Alerte de prix : {0}'],
+  de: ['Fertig: {0}', 'Wartet auf deine Freigabe: {0}', '{0} Ergebnisse sind fertig.', '{0} Aufträge warten auf deine Freigabe.', 'Mitteilungen sind an. AMV sagt dir hier Bescheid, wenn ein Auftrag ein Ergebnis hat oder dich braucht.', 'Kursalarm: {0}'],
+  ja: ['完了：{0}', '承認待ち：{0}', '{0} 件の結果が出ています。', '{0} 件のジョブが承認を待っています。', '通知がオンになりました。ジョブに結果が出たり対応が必要になったりすると、ここでお知らせします。', '価格アラート：{0}'],
+  ru: ['Готово: {0}', 'Ждёт вашего одобрения: {0}', 'Готово результатов: {0}.', 'Задач ждут вашего одобрения: {0}.', 'Уведомления включены. AMV сообщит здесь, когда у задачи будет результат или ей понадобитесь вы.', 'Ценовое оповещение: {0}'],
+  id: ['Siap: {0}', 'Menunggu persetujuan Anda: {0}', '{0} hasil sudah siap.', '{0} tugas menunggu persetujuan Anda.', 'Notifikasi aktif. AMV akan memberi tahu Anda di sini saat tugas punya hasil atau membutuhkan Anda.', 'Peringatan harga: {0}'],
+  bn: ['প্রস্তুত: {0}', 'আপনার অনুমোদনের অপেক্ষায়: {0}', '{0}টি ফল প্রস্তুত।', '{0}টি কাজ আপনার অনুমোদনের অপেক্ষায়।', 'বিজ্ঞপ্তি চালু। কোনো কাজের ফল এলে বা আপনাকে দরকার হলে AMV এখানে জানাবে।', 'দামের সতর্কতা: {0}'],
+  ur: ['تیار: {0}', 'آپ کی منظوری کا انتظار: {0}', '{0} نتائج تیار ہیں۔', '{0} کام آپ کی منظوری کا انتظار کر رہے ہیں۔', 'اطلاعات آن ہیں۔ جب کسی کام کا نتیجہ آئے یا اسے آپ کی ضرورت ہو، AMV یہاں بتائے گا۔', 'قیمت کا الرٹ: {0}'],
+  tr: ['Hazır: {0}', 'Onayınızı bekliyor: {0}', '{0} sonuç hazır.', '{0} iş onayınızı bekliyor.', 'Bildirimler açık. Bir işin sonucu olduğunda ya da size ihtiyaç duyduğunda AMV size burada haber verir.', 'Fiyat alarmı: {0}'],
+  vi: ['Đã xong: {0}', 'Đang chờ bạn duyệt: {0}', 'Có {0} kết quả đã sẵn sàng.', 'Có {0} tác vụ đang chờ bạn duyệt.', 'Đã bật thông báo. AMV sẽ báo bạn tại đây khi một tác vụ có kết quả hoặc cần bạn.', 'Cảnh báo giá: {0}'],
+  it: ['Pronto: {0}', 'Attende la tua approvazione: {0}', '{0} risultati sono pronti.', '{0} attività attendono la tua approvazione.', 'Le notifiche sono attive. AMV ti avviserà qui quando un’attività avrà un risultato o avrà bisogno di te.', 'Avviso di prezzo: {0}'],
+  ko: ['완료: {0}', '승인 대기 중: {0}', '결과 {0}개가 준비되었습니다.', '작업 {0}개가 승인을 기다리고 있습니다.', '알림이 켜졌습니다. 작업에 결과가 나오거나 확인이 필요하면 AMV가 여기서 알려 드립니다.', '가격 알림: {0}'],
+  ta: ['தயார்: {0}', 'உங்கள் ஒப்புதலுக்காகக் காத்திருக்கிறது: {0}', '{0} முடிவுகள் தயாராக உள்ளன.', '{0} வேலைகள் உங்கள் ஒப்புதலுக்காகக் காத்திருக்கின்றன.', 'அறிவிப்புகள் இயக்கப்பட்டன. ஒரு வேலைக்கு முடிவு வரும்போது அல்லது உங்கள் தேவை இருக்கும்போது AMV இங்கே தெரிவிக்கும்.', 'விலை எச்சரிக்கை: {0}'],
 };
 function _pushWords(lang, note){
   const w = PUSH_WORDS[lang] || PUSH_WORDS.en;
   const f = (i, v) => w[i].replace('{0}', String(v));
   if (note.kind === 'test') return w[4];
+  if (note.kind === 'alert') return w[5].replace('{0}', String(note.name || ''));
   if (note.kind !== 'run') return String(note.body || '');
   if (note.ready + note.waiting === 1) return f(note.waiting ? 1 : 0, note.name);
   return [note.ready ? f(2, note.ready) : '', note.waiting ? f(3, note.waiting) : ''].filter(Boolean).join(' ');
@@ -55604,4 +55616,116 @@ async function paperReset(request, env){
   if(u.b.confirm !== true) return json({ error: 'confirm', message: 'Starting over clears every practice position and order. Send confirm: true to do it.' }, 400);
   await DB.put(env, 'paper', u.user.email.toLowerCase(), _paperNew());
   return json({ ok: true, account: _paperShown(_paperNew(), {}) });
+}
+/* ══ PRICE ALERTS: "tell me when BTC crosses 52,000" ════════════════════════
+
+   Owner, Dec 13 (the trading video's "New Price Alert"): every No made Yes.
+   An alert is a symbol, a side (above or below), a price and how often:
+   once, or every time it is crossed again. The server checks them on its
+   five-minute schedule against each MINUTE's high and low since the last
+   check - so a spike that came and went between checks still counts - and
+   fires only on a real crossing: an alert set above the price waits for the
+   market to trade up to it, never fires because it was set on the wrong
+   side. "Every time" re-arms when the price goes back across.
+
+   Firing sends a notification to every device the person added (the
+   alert's words, in the device's language) and is recorded on the alert, so
+   the app shows it even where no notification could go. Per person, at most
+   twenty, erased with the account. */
+const PALERT_MAX = 20;
+const PALERT_SYMBOL = /^[A-Z0-9]{2,10}-[A-Z]{2,5}$/;
+
+function _palertShown(a){ return { id: a.id, symbol: a.symbol, cond: a.cond, price: a.price, freq: a.freq, name: a.name, active: a.active, armed: a.armed, createdAt: a.createdAt, firedAt: a.firedAt || null, fired: a.fired || 0, lastPrice: a.lastPrice || null }; }
+async function _palertUser(request, env){
+  const user = await requireUser(request, env);
+  if(!user) return { res: json({ error: 'unauthorized' }, 401) };
+  const lim = await limitAction(env, 'palert:' + user.email, 30, 2000);
+  if(!lim.ok) return { res: json({ error: lim.code, message: 'Alerts were changed many times in a row. Wait a minute and try again.' }, lim.unavailable ? 503 : 429) };
+  let b = {}; try{ b = await request.json(); }catch(e){ b = {}; }
+  return { user, b };
+}
+async function alertsList(request, env){
+  const u = await _palertUser(request, env); if(u.res) return u.res;
+  const rec = (await DB.get(env, 'palert', u.user.email.toLowerCase())) || { alerts: [] };
+  return json({ alerts: rec.alerts.map(_palertShown) });
+}
+async function alertsAdd(request, env){
+  const u = await _palertUser(request, env); if(u.res) return u.res;
+  const b = u.b;
+  const symbol = String(b.symbol || '').trim().toUpperCase().replace(/[\/_ ]/g, '-');
+  const cond = b.cond === 'below' ? 'below' : b.cond === 'above' ? 'above' : '';
+  const price = Number(b.price), freq = b.freq === 'every' ? 'every' : 'once';
+  if(!PALERT_SYMBOL.test(symbol)) return json({ error: 'bad_symbol', message: 'Alerts work for crypto pairs such as BTC-USD, the prices AMV reads.' }, 400);
+  if(!cond) return json({ error: 'bad_cond', message: 'Say above or below.' }, 400);
+  if(!(Number.isFinite(price) && price > 0)) return json({ error: 'bad_price', message: 'Give the price to watch for.' }, 400);
+  const got = await _marketFetch(symbol, '1m');
+  if(got.res) return got.res;
+  const last = got.rows[got.rows.length - 1][4];
+  const em = u.user.email.toLowerCase();
+  const rec = (await DB.get(env, 'palert', em)) || { alerts: [] };
+  if(rec.alerts.filter(a => a.active).length >= PALERT_MAX) return json({ error: 'too_many', message: 'There are already ' + PALERT_MAX + ' alerts on. Remove one first.' }, 422);
+  /* Armed only if the price is on the other side now: set above, it waits for a rise. */
+  const armed = cond === 'above' ? last < price : last > price;
+  const a = { id: 'pa_' + crypto.randomUUID().replace(/-/g, '').slice(0, 12), symbol, cond, price, freq,
+    name: String(b.name || (symbol + (cond === 'above' ? ' ≥ ' : ' ≤ ') + price)).replace(/[\u0000-\u001f]/g, ' ').slice(0, 80),
+    active: true, armed, createdAt: Date.now(), checkedAt: Date.now(), lastPrice: last, fired: 0 };
+  rec.alerts.push(a);
+  await DB.put(env, 'palert', em, rec);
+  return json({ ok: true, alert: _palertShown(a), now: last,
+    note: armed ? null : 'The price is already ' + (cond === 'above' ? 'at or above' : 'at or below') + ' ' + price + ' (' + last + '), so this waits for it to go back across first.' });
+}
+async function alertsChange(request, env){
+  const u = await _palertUser(request, env); if(u.res) return u.res;
+  const em = u.user.email.toLowerCase(), id = String(u.b.id || '');
+  const rec = (await DB.get(env, 'palert', em)) || { alerts: [] };
+  const i = rec.alerts.findIndex(a => a.id === id);
+  if(i < 0) return json({ error: 'not_found', message: 'There is no alert with that number.' }, 404);
+  if(u.b.remove === true) rec.alerts.splice(i, 1);
+  else if(typeof u.b.active === 'boolean') rec.alerts[i].active = u.b.active;
+  else return json({ error: 'bad_change', message: 'Say remove, or active true or false.' }, 400);
+  await DB.put(env, 'palert', em, rec);
+  return json({ ok: true, alerts: rec.alerts.map(_palertShown) });
+}
+
+/* The five-minute check. Each symbol's minutes are read once for everybody. */
+async function runPriceAlerts(env){
+  const out = { people: 0, checked: 0, fired: 0, failed: 0 };
+  /* Through the data layer's own paging, so it reads the same store the
+     alerts were written to, whichever that is. */
+  let after = null, guard = 0; const people = [];
+  do{
+    const pg = await DB.page(env, 'palert', after, 500);
+    for(const r of pg.rows) people.push({ em: r.id, rec: r.value });
+    after = pg.next;
+  } while(after && ++guard < 100);
+  const bars = {};
+  for(const { em, rec } of people){
+    if(!rec || !Array.isArray(rec.alerts) || !rec.alerts.some(a => a.active)) continue;
+    out.people++; let changed = false; const fired = [];
+    for(const a of rec.alerts){
+      if(!a.active) continue;
+      if(!(a.symbol in bars)){ const g = await _marketFetch(a.symbol, '1m'); bars[a.symbol] = g.res ? null : g.rows; }
+      const rows = bars[a.symbol]; if(!rows){ out.failed++; continue; }
+      out.checked++;
+      const since = rows.filter(r => (r[0] + 60) * 1000 > (a.checkedAt || 0));
+      const last = rows[rows.length - 1][4];
+      for(const r of since){
+        const hi = r[2], lo = r[3];
+        const across = a.cond === 'above' ? hi >= a.price : lo <= a.price;
+        const back = a.cond === 'above' ? hi < a.price && r[4] < a.price : lo > a.price && r[4] > a.price;
+        if(a.armed && across){ a.armed = false; a.fired = (a.fired || 0) + 1; a.firedAt = Math.min(Date.now(), (r[0] + 60) * 1000); fired.push(a); if(a.freq === 'once'){ a.active = false; break; } }
+        else if(!a.armed && back && a.freq === 'every') a.armed = true;
+        else if(!a.armed && a.fired === 0 && back) a.armed = true;
+      }
+      a.checkedAt = Date.now(); a.lastPrice = last; changed = true;
+    }
+    if(changed) await DB.put(env, 'palert', em, rec);
+    for(const a of fired){
+      out.fired++;
+      try{ await _pushSend(env, em, { title: 'AMV', kind: 'alert', name: a.name + ' (' + a.lastPrice + ')', url: '/?via=push#/chat', tag: 'amv-alert-' + a.id }); }
+      catch(e){ /* the alert is recorded as fired and shown in the app either way */ }
+      audit(env, 'price_alert', { by: em, symbol: a.symbol, cond: a.cond });
+    }
+  }
+  return out;
 }

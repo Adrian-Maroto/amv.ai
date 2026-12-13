@@ -873,6 +873,8 @@ async function sessionsEnd(request, env) {
 const PER_USER_KINDS = ['acct', 'ent', 'entitleitem', 'data', 'auto', 'crewjobs', 'mailcfg', 'mailpref', 'taskuse', 'telegram', 'school', 'kyc',
   /* The practice trading account (91b-paper-trading.js): pretend money, still theirs. */
   'paper',
+  /* Their price alerts (91c-price-alerts.js). */
+  'palert',
   /* The list of their files kept in the account. The files themselves are in
      object storage and are erased by their own phase in authDeleteAccount. */
   'lib',

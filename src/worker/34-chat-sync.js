@@ -397,6 +397,7 @@ const AMV_CLIENT_TOOLS = new Set([
   'paper_order',
   'paper_account',
   'paper_cancel',
+  'price_alert',
   /* Their earlier conversations searched and read (project-search.js), in
      the browser, from the chats this device holds. */
   'chat_search', 'chat_read',
