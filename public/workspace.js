@@ -942,6 +942,7 @@
     if (st && st.textContent && !shownWork && !/…$/.test(st.textContent)) small(st.textContent, 'st-note-bad');
     else if (st && /…$/.test(st.textContent || '') && !shownWork) small(st.textContent, 'st-working');
     log.scrollTop = log.scrollHeight;
+    if (window._amvBoxGrow) window._amvBoxGrow(document.getElementById('studio-refine'));
   }
 
   /* Whatever changes the designs or what is being done redraws the transcript. */
@@ -1126,7 +1127,7 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-b[aria-pressed="true"]{color:var(--tx);background:var(--s3)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-b:focus-visible,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-x:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-log{gap:var(--sp-3)!important}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-msg-u{align-self:flex-end!important;max-width:85%!important;margin:var(--sp-2) 0 0 auto!important;padding:var(--sp-3) var(--sp-4)!important;border:0!important;border-radius:20px!important;background:var(--s3)!important;color:var(--tx)!important;font-family:var(--fn)!important;font-size:var(--t-md)!important;line-height:1.5!important;white-space:pre-wrap;overflow-wrap:anywhere;position:static!important}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-msg-u{align-self:flex-end!important;width:fit-content!important;max-width:85%!important;margin:var(--sp-2) 0 0 auto!important;padding:var(--sp-3) var(--sp-4)!important;border:0!important;border-radius:20px!important;background:var(--s3)!important;color:var(--tx)!important;font-family:var(--fn)!important;font-size:var(--t-md)!important;line-height:1.5!important;white-space:pre-wrap;overflow-wrap:anywhere;position:static!important}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-msg-sys{position:relative;margin:0!important;padding:0 0 0 18px!important;background:none!important;border:0!important;font-family:var(--mn)!important;font-size:var(--t-sm)!important;line-height:1.55;color:var(--mu)!important}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-msg-sys::before{content:"";position:absolute;left:4px;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--dim)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-msg-ai{max-width:none!important}
@@ -1165,8 +1166,21 @@ body.ws-on #nav-title{display:none}
   .ws-sel select,.ws-new{min-height:44px}
   .nav-crumb-sep{display:none}
 }
+/* THE BOX YOU TYPE IN (owner, Dec 13: "more like Claude - no 90-degree angles, a bit smaller, and it expands as you type"). One line to start, round, quiet; it grows with what is typed up to a limit and then scrolls. */
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-box,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-input.dev-input-v2{border:1px solid var(--bd)!important;border-radius:24px!important;background:var(--s2)!important;box-shadow:none!important;padding:10px 10px 8px 14px!important;gap:0!important}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-box:focus-within,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-input.dev-input-v2:focus-within{border-color:var(--bdl)!important;box-shadow:none!important;outline:none!important}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-box textarea,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-input-v2 #dev-msg{min-height:26px!important;height:26px;max-height:200px!important;padding:2px 0!important;line-height:1.5!important;font-size:var(--t-lg)!important;overflow-y:auto;resize:none!important;border:0!important;background:none!important;box-shadow:none!important;outline:none!important}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-box-row,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-input-v2 .dvi-bar{margin-top:6px!important}
+@media (max-width:720px),(pointer:coarse){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-box textarea,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-input-v2 #dev-msg{min-height:44px!important;padding:10px 0!important}}
+@media (pointer:fine) and (min-width:721px){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-box .dvi-plus,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-input-v2 .dvi-plus{width:32px!important;height:32px!important;min-height:32px!important;border-radius:50%!important}:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx #studio-refine-go,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-input-v2 .dev-send,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-input-v2 #dev-send{width:32px!important;height:32px!important;min-height:32px!important;border-radius:50%!important}}
 @media (prefers-reduced-motion:reduce){#ws-side,.ws-thumb{transition:none}}
 `;
     document.head.appendChild(st);
+    /* The box grows with what is typed, and shrinks back once it is sent. */
+    const grow = (t) => { if (!t || (t.id !== 'dev-msg' && t.id !== 'studio-refine')) return; t.rows = 1; t.style.height = '0px'; t.style.height = Math.min(Math.max(t.scrollHeight, 26), 200) + 'px'; };
+    window._amvBoxGrow = grow;
+    document.addEventListener('input', (e) => grow(e.target), true);
+    document.addEventListener('keydown', (e) => { if (e.key === 'Enter') setTimeout(() => grow(e.target), 0); }, true);
+    document.addEventListener('click', () => setTimeout(() => { grow(document.getElementById('dev-msg')); grow(document.getElementById('studio-refine')); }, 0), true);
   }
 })();

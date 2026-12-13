@@ -28461,7 +28461,7 @@ function _devRenderLog(){
         let g=[];
         for(const x of m.steps.slice(from,to)){
           if(x&&x.name==='_joined'){ if(g.length) h+=_devFold({ steps: g }, _agentStepsHTML({ steps: g, why: '' })); g=[];
-            h+='<div class="dev-msg-u ags-joined" data-no-i18n><span class="ags-verb">'+escH(T('You added'))+'</span> <span class="ags-said">'+escH(String(x.detail||'').slice(0,400))+'</span></div>'; }
+            h+='<div class="dev-msg-u ags-joined" data-no-i18n>'+escH(String(x.detail||'').slice(0,400))+'</div>'; }
           else g.push(x);
         }
         if(g.length) h+=_devFold({ steps: g }, _agentStepsHTML({ steps: g, why: '' }));
@@ -28516,7 +28516,7 @@ function _devRenderLog(){
     let gh=null; try{ gh=JSON.parse(decodeURIComponent(b.dataset.ghpr)); }catch(e){}
     b.disabled=true; _devOpenPR(gh);
   }));
-  el.scrollTop=el.scrollHeight;
+  el.scrollTop=el.scrollHeight; if(window._amvBoxGrow) window._amvBoxGrow($('dev-msg'));
   el.querySelectorAll('.dev-copy').forEach(btn=>on(btn,'click',()=>{navigator.clipboard&&navigator.clipboard.writeText(decodeURIComponent(btn.dataset.code));btn.textContent='copied';}));
   el.querySelectorAll('[data-dev-retry]').forEach(btn=>on(btn,'click',()=>{
     // drop the snag entry, resend the most recent user message

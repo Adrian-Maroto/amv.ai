@@ -31,7 +31,7 @@ const turn = () => page.evaluate(() => [...document.querySelector('#dev-log .dev
 section('What it says, in order, with the steps folded between');
 {
   const t = await turn();
-  ok(JSON.stringify(t) === JSON.stringify(['SAID:Looking at how the header is styled.', 'FOLD:Read 1 file', 'SAID:Changing the weight in style.css.', 'FOLD:Changed 1 file', 'JOINED:You added and <b>blue</b> too', 'FOLD:Ran 1 command', 'SAID:Done. The header is bolder.']), 'remarks and quiet fold lines, the way it happened, the last word said once', t);
+  ok(JSON.stringify(t) === JSON.stringify(['SAID:Looking at how the header is styled.', 'FOLD:Read 1 file', 'SAID:Changing the weight in style.css.', 'FOLD:Changed 1 file', 'JOINED:and <b>blue</b> too', 'FOLD:Ran 1 command', 'SAID:Done. The header is bolder.']), 'remarks and quiet fold lines, the way it happened, the last word said once', t);
   ok(await page.evaluate(() => document.querySelectorAll('#dev-log .ags-joined b').length) === 0, 'what the person typed is shown as text');
   ok(await page.evaluate(() => getComputedStyle(document.getElementById('dev-log').closest('.dev-chat-pane') || document.getElementById('dev-log')).display) !== 'none', 'and on a phone the conversation is on screen after the reply');
   if (SHOTS) for (const [n, light] of [['phone-dark', false], ['phone-light', true]]) { await page.evaluate((l) => document.body.classList.toggle('light', l), light); await page.waitForTimeout(200); await page.screenshot({ path: SHOTS + '/chatlike-' + n + '.png' }); }

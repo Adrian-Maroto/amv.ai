@@ -43,7 +43,7 @@ for (const [vw, vh, label] of [[1440, 900, 'desktop'], [390, 844, 'phone']]) {
     await seed(['Biochemistry digestion test practice', 'Kyoto trip in April', 'Fix the login bug in my app', 'How do I renew my passport?', 'Viaje a Kioto en abril']);
     const g = await page.evaluate(() => { const el = document.querySelector('.chome-greet'); const c = getComputedStyle(el.closest('.chome-title')); return { t: el.textContent.trim(), w: +c.fontWeight, f: c.fontFamily, size: parseFloat(c.fontSize) }; });
     ok(/^(Good (morning|afternoon|evening), Olga|Good to see you, Olga\.|Welcome back, Olga\.)$/.test(g.t), 'it is one of the plain sentences, with their first name', g.t);
-    ok(g.w <= 450 && /Inter/i.test(g.f), 'in the body face at a regular weight, like the reference', g);
+    ok(g.w <= 450 && /^ui-sans-serif/.test(g.f), 'in the body face at a regular weight, like the reference', g);
     ok(g.size >= 18 && g.size <= 22, 'at a quiet heading size, not a banner (the owner: "a bit less big")', g.size);
     await page.evaluate(() => renderChatMsgs());
     const again = await page.evaluate(() => document.querySelector('.chome-greet').textContent.trim());

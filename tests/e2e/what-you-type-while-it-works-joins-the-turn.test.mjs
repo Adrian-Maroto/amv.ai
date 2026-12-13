@@ -18,7 +18,7 @@
      sent after, never swallowed;
    - nothing is taken when there is no next round to read it;
    - the screen says where it went: "joins this turn at its next step" while
-     it waits, and "You added" in the steps where it joined, escaped. */
+     it waits, and their message in the conversation where it joined, escaped. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 
@@ -149,7 +149,7 @@ section('On the Build screen: what it says while waiting, and where it joined');
   });
   ok(/Joins this turn at its next step/.test(r.waitingLine), 'while it waits, the queue says it joins this turn', r.waitingLine);
   ok(r.rounds === 2 && r.secondHas, 'the next request carried it', r);
-  ok(/You added/i.test(r.joinedText) && /make it blue/.test(r.joinedText), 'the steps show "You added" where it joined', r.joinedText);
+  ok(/^make it blue\b/.test(r.joinedText.trim()) && !/You added/i.test(r.joinedText), 'what they typed shows where it joined, as their own message and nothing else', r.joinedText);
   ok(r.joinedImg === false && r.xss === false, 'their words are shown as text, never as markup', r);
   ok(r.queueLeft === 0 && r.queueHidden === true, 'and it is no longer waiting', r);
 }

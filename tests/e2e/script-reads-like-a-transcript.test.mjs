@@ -43,14 +43,14 @@ section('One centred column, the result closed until asked for');
   ok(acts.gone.length === 0, 'Problems, Next steps, size, refresh, deploy and open-in-a-tab are gone', acts.gone);
 }
 
-section('Each step is a quiet line; what was asked is marked');
+section('Each step is a quiet line; what was asked is a bubble');
 {
   const r = await page.evaluate(() => {
     const sys = getComputedStyle(document.querySelector('.dev-msg-sys')), u = document.querySelector('.dev-msg-u');
-    return { mono: /mono|courier|menlo|consolas/i.test(sys.fontFamily), small: parseFloat(sys.fontSize) <= 13, mark: getComputedStyle(u, '::before').content, full: (() => { const l = document.getElementById('dev-log'), cs = getComputedStyle(l); return Math.abs(u.getBoundingClientRect().width - (l.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight))) < 2; })() };
+    return { mono: /mono|courier|menlo|consolas/i.test(sys.fontFamily), small: parseFloat(sys.fontSize) <= 13, mark: getComputedStyle(u, '::before').content, radius: parseFloat(getComputedStyle(u).borderTopLeftRadius), border: parseFloat(getComputedStyle(u).borderTopWidth), right: (() => { const l = document.getElementById('dev-log').getBoundingClientRect(), b = u.getBoundingClientRect(); return b.width < l.width * 0.9 && l.right - b.right < 40; })() };
   });
   ok(r.mono && r.small, 'an agent step is a small monospaced line', r);
-  ok(r.mark.includes('›') && r.full, 'a request is marked › and runs the width of the column', r);
+  ok(!/›/.test(r.mark) && r.radius >= 16 && r.border === 0 && r.right, 'a request is a rounded bubble on the right, like a chat (owner, Dec 12)', r);
 }
 
 section('The panel opens from the header and closes again');
