@@ -2,7 +2,7 @@
 
 Each requirement from the research library's feature backlog (`08_implementation_master_plan/feature_backlog.csv`), with where AMV stands. **Verified** means a suite in this repository whose stated purpose covers the acceptance criterion passes in `npm run check` (first pass, Dec 12: matched by each suite's own description; reading every Verified row assertion by assertion against the acceptance text is the next pass, and a row that does not hold moves to Partial); **Partial** says what is missing; **Absent** is not built; **Blocked** needs the owner. Suites are linked by name under `tests/`. Reviewed Dec 12 2026 against the code, not inferred from the research.
 
-Totals: Verified 89, Partial 21, Absent 12, Blocked 3.
+Totals: Verified 90, Partial 20, Absent 12, Blocked 3.
 
 ## Core
 
@@ -136,7 +136,7 @@ Totals: Verified 89, Partial 21, Absent 12, Blocked 3.
 | F106 | P1 | Visual QA | **Verified** | `e2e/every-control-is-big-enough-to-hit`, `e2e/nothing-is-too-narrow` | - |
 | F107 | P1 | Hidden regression suite | **Partial** | `worker/the-benchmark-set-is-sound` | A benchmark set exists; not held out from development. |
 | F108 | P1 | Cost/latency eval | **Verified** | `worker/a-run-keeps-going-without-the-tab`, `e2e/a-job-handed-to-the-cloud-is-followed-and-stopped`, `worker/unit-economics` | Dec 12: every cloud run counts its tokens and engine cost round by round, including its helpers, and shows the total. Each finished run writes one audit line (run_ended: outcome, check verdict, rounds, cost) so cost per successful task can be read from the log. Latency per task is not measured yet. |
-| F109 | P1 | Load test | **Partial** | `worker/a-thousand-people-at-once` | A concurrency test exists; no staged load test. |
+| F109 | P1 | Load test | **Verified** | `worker/load-is-staged-and-every-stage-holds`, `worker/a-thousand-people-at-once` | Dec 13: scripts/load-staged.mjs runs the load at 50, 100, 200, 400 and 800 people in turn through the real Worker and counter object; docs/LOAD-STAGED.md records each stage (checks held, server errors, message and sign-up times, deepest queue). Every stage held every check with no server error. The gate runs three small stages each time. It measures AMV's own code in one process, not the provider or Cloudflare's network, and says so. |
 | F110 | P1 | Recovery test | **Verified** | `worker/a-dead-letter-is-kept-until-its-outcome-is-stored`, `worker/two-clicks-is-not-two-purchases`, `worker/a-restore-brings-it-back` | - |
 | F111 | P1 | Accessibility test | **Partial** | `e2e/every-control-is-big-enough-to-hit` | Automated checks; no recorded manual review. |
 | F112 | P1 | Release evidence | **Verified** | `worker/a-release-keeps-its-evidence` | Dec 13: CI keeps the gate log and a release-evidence record with every run on main for 90 days, written even when the gate fails: the commit, the run, the runner image, Node, Playwright and wrangler versions, the suite counts, and every gate stage word for word with its time. A stage the gate never reached is recorded as missing, and a log without the SHIPPABLE line is never recorded as shippable. |
@@ -157,5 +157,5 @@ Totals: Verified 89, Partial 21, Absent 12, Blocked 3.
 | F122 | P1 | Canary rollback | **Verified** | `worker/a-new-version-serves-a-few-before-everybody` | - |
 | F123 | P1 | Usage dashboard | **Verified** | `worker/the-allowance-on-screen-is-the-real-one`, `worker/you-can-see-where-your-usage-went` | - |
 | F124 | P2 | Organization governance | **Verified** | `worker/a-team-chooses-its-engines`, `worker/a-team-decides-how-long-a-sign-in-lasts`, `worker/a-team-can-take-its-whole-history-away` | - |
-| F125 | P2 | Capacity expansion | **Partial** | `worker/a-thousand-people-at-once` | No measured peak workload. |
+| F125 | P2 | Capacity expansion | **Partial** | `worker/load-is-staged-and-every-stage-holds` | Dec 13: a measured peak for AMV's own code - 800 people at once in one process with every check held (docs/LOAD-STAGED.md). Still Partial: production peak workload and the plan for adding capacity depend on real traffic and the provider's limits, which only the owner's accounts can show. |
 
