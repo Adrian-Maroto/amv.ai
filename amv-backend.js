@@ -8092,7 +8092,7 @@ function _ckReader(stream, rawMax){
     },
     /* What the headers say is coming, refused before it is read. */
     claim(n){ total += n; if(total > rawMax) throw _ckTooLarge('That repository unpacks to more than AMV copies (' + _ckMB(rawMax) + '). Nothing was copied.'); total -= n; },
-    cancel(){ try{ reader.cancel(); }catch(e){} },
+    cancel(){ try{ reader.cancel(); }catch(e){ /* the download is being abandoned; a reader already closed has nothing to stop */ } },
     get ended(){ return ended; },
   };
 }
