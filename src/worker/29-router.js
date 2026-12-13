@@ -265,7 +265,7 @@ export default {
         try{
           const r = await runPriceAlerts(env);
           if(r.fired || r.failed) console.log('[cron] price alerts', JSON.stringify(r));
-        }catch(e){ try{ await _workerError(env, 'cron.alerts', e); }catch(_){} }
+        }catch(e){ console.error('[cron] price alerts failed', e && e.message); try{ await _workerError(env, 'cron.alerts', e); }catch(_){ /* the line above already logged it */ } }
       }
       /* ERASURES THAT DID NOT FINISH (OPS-004), finished here: a few each
          tick. Not stopped by a pause - a deletion spends nothing, and it is a

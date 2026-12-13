@@ -418,6 +418,25 @@
     return { ok: true, text, render, summary };
   }
 
+  /* Start over: asked first, then a fresh 100,000 - the same panel redrawn. */
+  function wireAccount(fig){
+    const b = document.createElement('button'); b.type = 'button'; b.textContent = T('Start over');
+    b.style.cssText = 'background:none;border:0;padding:6px 0;min-height:32px;color:var(--mu);font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px';
+    const say = document.createElement('div'); say.setAttribute('role', 'status'); say.style.cssText = 'color:var(--mu);font-size:var(--t-sm)';
+    const go = async () => {
+      b.disabled = true;
+      try{
+        const r = await window.AMV_API._fetch('/v1/paper/reset', { method: 'POST', body: JSON.stringify({ confirm: true }) });
+        const d = await r.json().catch(() => ({}));
+        if(!r.ok || !d.account){ say.textContent = String(d.message || T('That did not go through. Try again.')); b.disabled = false; return; }
+        const tmp = document.createElement('div'); tmp.innerHTML = accountHTML(d.account); const nu = tmp.firstChild; fig.replaceWith(nu); hydrate(nu.parentNode);
+      }catch(e){ say.textContent = T('That did not go through. Try again.'); b.disabled = false; }
+    };
+    /* AMV's own question, then the browser's, and if neither can ask, nothing happens. */
+    b.addEventListener('click', () => { if(typeof window.confirmDestructive !== 'function') return;
+      window.confirmDestructive(T('Start over?'), T('Every practice position, order and fill is cleared, and the account begins again with 100,000 pretend dollars.'), go, { confirm: T('Start over') }); });
+    fig.appendChild(b); fig.appendChild(say);
+  }
   /* The alert list's controls and its form, added where it stands. */
   function wireAlerts(fig){
     const mkBtn = (label, aria, on) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.setAttribute('aria-label', aria); b.style.cssText = 'background:none;border:0;padding:6px 0 6px 12px;min-height:32px;color:var(--mu);font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px'; b.addEventListener('click', on); return b; };
@@ -450,6 +469,7 @@
     for(const fig of (root || document).querySelectorAll('figure.mkc[data-mk]:not([data-live])')){
       let p; try{ p = JSON.parse(fig.getAttribute('data-mk')); }catch(e){ continue; }
       if(p && p.alerts){ fig.setAttribute('data-live', '1'); wireAlerts(fig); continue; }
+      if(p && p.account){ fig.setAttribute('data-live', '1'); wireAccount(fig); continue; }
       if(!p || !Array.isArray(p.candles) || p.candles.length < 2) continue;
       fig.setAttribute('data-live', '1');
       const st = { m: null, from: start(p.candles.length), to: null, live: null, replay: null };
@@ -542,7 +562,7 @@
     h += table(T('Waiting orders'), [T('Order'), T('Side'), T('Qty'), T('Price')], a.openOrders.map(o => row([esc(o.symbol) + ' <span style="color:var(--mu)">' + esc(o.type) + ' · ' + esc(o.id) + '</span>', esc(T(o.side === 'buy' ? 'Buy' : 'Sell')), esc(num(o.qty, 6)), esc(num(o.price))])));
     h += table(T('Recent fills'), [T('Symbol'), T('Side'), T('Qty'), T('Price')], a.fills.slice(-8).reverse().map(f => row([esc(f.symbol), esc(T(f.side === 'buy' ? 'Buy' : 'Sell')), esc(num(f.qty, 6)), esc(num(f.price))])));
     if(!a.positions.length && !a.openOrders.length && !a.fills.length) h += '<div style="color:var(--mu)">' + esc(T('Nothing held yet.')) + '</div>';
-    return h + '</div>';
+    return '<figure class="mkc mk-acct-f" data-mk="' + esc(JSON.stringify({ v: 1, account: 1 })) + '" style="margin:0">' + h + '</div></figure>';
   }
   /* The alerts, as a list with a small form under it to add another. */
   function alertsHTML(list){

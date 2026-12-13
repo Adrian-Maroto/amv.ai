@@ -51,6 +51,7 @@ await page.evaluate(() => {
       const b = JSON.parse(opts.body || '{}'); (window.__paper = window.__paper || []).push({ u, b });
       const acct = { practice: true, cash: 74975, equity: 99975, totalPnl: -25, start: 100000, positions: [{ symbol: 'BTC-USD', side: 'long', qty: 0.5, avgEntry: 50000, last: 50000, openPnl: 0 }], openOrders: [], recentOrders: [], fills: [{ symbol: 'BTC-USD', side: 'buy', qty: 0.5, price: 50000 }] };
       const J = (o) => new Response(JSON.stringify(o), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      if (u.includes('/reset')) return J(b.confirm === true ? { ok: true, account: { practice: true, cash: 100000, equity: 100000, totalPnl: 0, start: 100000, positions: [], openOrders: [], recentOrders: [], fills: [] } } : { error: 'confirm' });
       if (u.includes('/order')) return J({ ok: true, verified: true, order: { id: 'po_1', symbol: 'BTC-USD', side: b.side, type: b.type, qty: b.qty, status: 'filled', fillPrice: 50000 }, account: acct });
       return J(acct);
     }
@@ -209,6 +210,16 @@ section('A practice order: offered, asked about first, placed, and shown');
   ok(r.sent.length === 1 && /\/v1\/paper\/order$/.test(r.sent[0].u) && r.sent[0].b.side === 'buy' && r.sent[0].b.price == null, 'on yes it is sent - with no price from the page; the server prices it', r.sent);
   ok(/Practice order filled: buy 0.5 BTC-USD at 50000/.test(r.res.text) && /pretend money, not a real trade/.test(r.res.text) && !r.res.err, 'the engine is told what filled, at what price, and that it is pretend money', r.res.text.slice(0, 200));
   ok(r.table && /Practice account - pretend money/.test(r.acct) && /BTC-USD/.test(r.acct) && /\$99,975\.00/.test(r.acct), 'the account is shown in the reply: practice, its position and equity', r.acct.slice(0, 160));
+  /* Start over: AMV's own question first; No changes nothing, Yes starts again. */
+  await page.locator('#cm .mk-acct-f').last().getByRole('button', { name: 'Start over' }).click();
+  await page.waitForSelector('#cfm-no', { timeout: 5000 });
+  await page.click('#cfm-no'); await page.waitForTimeout(150);
+  const afterNo = await page.evaluate(() => (window.__paper || []).filter(x => /reset/.test(x.u)).length);
+  await page.locator('#cm .mk-acct-f').last().getByRole('button', { name: 'Start over' }).click();
+  await page.waitForSelector('#cfm-yes', { timeout: 5000 }); await page.click('#cfm-yes');
+  await page.waitForFunction(() => /\$100,000\.00/.test(([...document.querySelectorAll('#cm .mk-acct')].pop() || {}).textContent || ''), null, { timeout: 5000 });
+  const resets = await page.evaluate(() => (window.__paper || []).filter(x => /reset/.test(x.u)).map(x => x.b));
+  ok(afterNo === 0 && resets.length === 1 && resets[0].confirm === true, 'Start over asks first: No sends nothing, Yes resets once and the panel shows 100,000 again', { afterNo, resets });
   const no = await page.evaluate(async () => {
     window.__answer = false; window.__paper = [];
     const tool = [ { type: 'message_start', message: { usage: { input_tokens: 10 } } }, { type: 'content_block_start', index: 0, content_block: { type: 'tool_use', id: 'po2', name: 'paper_order', input: {} } },

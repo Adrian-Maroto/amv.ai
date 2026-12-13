@@ -90,6 +90,12 @@
    "owner": "src/worker/31-sign-in-codes.js",
    "runs": "runPendingErasures",
    "retry": "a few each five-minute tick; each kept note counts its tries, and the owner is told after twelve"
+  },
+  "alerts": {
+   "what": "price alerts: each active alert checked against every minute's high and low since its last check, a push notification on a crossing",
+   "owner": "src/worker/91c-price-alerts.js",
+   "retry": "nothing to retry: a check that fails (the exchange did not answer) leaves the alert's last-checked time where it was, so the next tick reads those minutes again and a crossing in them still fires; a failed notification is still recorded on the alert and shown in the app",
+   "runs": "runPriceAlerts"
   }
  },
  "queue": {

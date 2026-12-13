@@ -1716,7 +1716,9 @@ const KIND_EMPTY_PREFIX = 'kindempty:';
    sweep rather than outliving it. */
 const KIND_EMPTY_TRUST_MS = 55 * 60 * 1000;
 /* The kinds the 5-minute tick scans, and the ONLY kinds this applies to. */
-const CRON_SCANNED_KINDS = new Set(['auto', 'paypending']);
+/* palert (Dec 13): price alerts, swept every five minutes - written only when
+   somebody sets, changes or removes one, or when the sweep records a check. */
+const CRON_SCANNED_KINDS = new Set(['auto', 'paypending', 'palert']);
 
 /* D1 is a real database: `SELECT ... WHERE kind=?` costs nothing like a KV
    list, and there is no daily operation ceiling to protect. On that path the
@@ -19776,6 +19778,9 @@ const BACKUP_PREFIXES = [
   'spendlimits:', // a restore without them resets everybody to the defaults, which is
                   // the permissive direction and the wrong way to be wrong
   'fraud:',     // the abuse assessments an operator would need after an incident
+  /* Markets (91b, 91c; Dec 13): each person's practice account - its orders,
+     positions and history - and the price alerts they set. */
+  'paper:', 'palert:',
   'support:',   // open tickets; losing them loses the customers waiting on a reply
   /* Refunds (68-refunds.js). A restore without them would forget which
      charges were already refunded and who had their one automatic refund this
@@ -22000,7 +22005,7 @@ export default {
         try{
           const r = await runPriceAlerts(env);
           if(r.fired || r.failed) console.log('[cron] price alerts', JSON.stringify(r));
-        }catch(e){ try{ await _workerError(env, 'cron.alerts', e); }catch(_){} }
+        }catch(e){ console.error('[cron] price alerts failed', e && e.message); try{ await _workerError(env, 'cron.alerts', e); }catch(_){ /* the line above already logged it */ } }
       }
       /* ERASURES THAT DID NOT FINISH (OPS-004), finished here: a few each
          tick. Not stopped by a pause - a deletion spends nothing, and it is a
@@ -55705,8 +55710,10 @@ async function paperCancel(request, env){
 async function paperReset(request, env){
   const u = await _paperUser(request, env); if(u.res) return u.res;
   if(u.b.confirm !== true) return json({ error: 'confirm', message: 'Starting over clears every practice position and order. Send confirm: true to do it.' }, 400);
-  await DB.put(env, 'paper', u.user.email.toLowerCase(), _paperNew());
-  return json({ ok: true, account: _paperShown(_paperNew(), {}) });
+  /* Under the account's lock, so an order being filled at the same moment
+     cannot be written back over the fresh account. */
+  const out = await _withPaper(env, u.user.email, async (acct) => { for(const k of Object.keys(acct)) delete acct[k]; Object.assign(acct, _paperNew()); return { body: { ok: true, account: _paperShown(acct, {}) } }; });
+  return out.res || json(out.body);
 }
 /* ══ PRICE ALERTS: "tell me when BTC crosses 52,000" ════════════════════════
 
@@ -55783,12 +55790,17 @@ async function runPriceAlerts(env){
   const out = { people: 0, checked: 0, fired: 0, failed: 0 };
   /* Through the data layer's own paging, so it reads the same store the
      alerts were written to, whichever that is. */
+  /* A deployment where nobody has an alert lists nothing: the empty marker is
+     written only by a full scan that found none, and dropped by any alert
+     written since (04-data-layer.js). */
+  if(await _kindKnownEmpty(env, 'palert')) return { ...out, idle: true };
   let after = null, guard = 0; const people = [];
   do{
     const pg = await DB.page(env, 'palert', after, 500);
     for(const r of pg.rows) people.push({ em: r.id, rec: r.value });
     after = pg.next;
   } while(after && ++guard < 100);
+  if(!people.length && !after){ await _markKindEmpty(env, 'palert'); return out; }
   const bars = {};
   for(const { em, rec } of people){
     if(!rec || !Array.isArray(rec.alerts) || !rec.alerts.some(a => a.active)) continue;

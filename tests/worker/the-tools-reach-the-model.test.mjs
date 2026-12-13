@@ -58,7 +58,9 @@ section('Every tool the app ships is one the backend will forward');
   /* ...and a cloud run's tools, which the run object sends through the same
      proxy (src/worker/10c-cloud-runs.js). */
   const app = readFileSync(join(ROOT, 'app.js'), 'utf8') + '\n' + readFileSync(join(ROOT, 'shopping.js'), 'utf8')
-    + '\n' + readFileSync(join(ROOT, 'src', 'worker', '10c-cloud-runs.js'), 'utf8');
+    + '\n' + readFileSync(join(ROOT, 'src', 'worker', '10c-cloud-runs.js'), 'utf8')
+    /* market.js is fetched on first use, and carries the practice-account and alert tools. */
+    + '\n' + readFileSync(join(ROOT, 'src', 'market', 'market.js'), 'utf8');
   /* EVERY group of tools the app builds, not one of them.
 
      This read a single slice - `const AMV_TOOLS` up to `function _toolsFor` -

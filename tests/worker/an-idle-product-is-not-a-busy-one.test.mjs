@@ -253,8 +253,8 @@ section('The mechanism is confined to the two kinds the tick scans');
   await W.DB.put(env, 'auto', 'someone@corp.com', { items: [] });
   ok(env._c.delete === 1, 'writing an automation pays one delete to stay correct', env._c);
 
-  ok(W.CRON_SCANNED_KINDS.size === 2,
-     'and the set is still just the two namespaces the tick scans', [...W.CRON_SCANNED_KINDS]);
+  ok(W.CRON_SCANNED_KINDS.size === 3 && ['auto', 'paypending', 'palert'].every(k => W.CRON_SCANNED_KINDS.has(k)),
+     'and the set is still just the namespaces the tick scans (price alerts joined them Dec 13)', [...W.CRON_SCANNED_KINDS]);
   for (const k of W.CRON_SCANNED_KINDS) {
     ok(new RegExp(`scan\\(env, (?:'${k}'|PEND_KIND)`).test(src) || src.includes(`'${k}'`),
        `${k} is a kind the cron really does scan`);

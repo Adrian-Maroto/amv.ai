@@ -42,7 +42,7 @@ const VERIFIERS = [...src.matchAll(/function\s+(verify[A-Za-z]*(?:Signature|Webh
    here as newly unauthenticated. Recognising a name is only safe if the name
    really does the check, so that is asserted below rather than assumed. */
 const AUTH = new RegExp(
-  ['requireUser\\(', '_adminTokenOK\\(', '_adminOk\\(', '_adminGate\\(', '_mailRun\\(', '_libUser\\(', '_computerOpen\\(', '_pushUser\\(']
+  ['requireUser\\(', '_adminTokenOK\\(', '_adminOk\\(', '_adminGate\\(', '_mailRun\\(', '_libUser\\(', '_computerOpen\\(', '_pushUser\\(', '_paperUser\\(', '_palertUser\\(']
     .concat(VERIFIERS.map(v => v + '\\(')).join('|'));
 
 /* Public on purpose, each with the reason it has to be. */
@@ -254,6 +254,12 @@ section('The cloud workspace\u2019s one door really is a door');
      session, refused when absent, and never an API key. */
   const pu = codeOnly(bodyOf('_pushUser'));
   ok(/requireUser\(/.test(pu) && /error: 'unauthorized' \}, 401/.test(pu.replace(/\s+/g, ' ')) && /apikey/.test(pu), '_pushUser authenticates, refuses nobody-there and API keys', pu.slice(0, 160));
+  /* The practice account and price alerts (91b, 91c) pass these first. */
+  for (const h of ['_paperUser', '_palertUser']) {
+    const b = codeOnly(bodyOf(h)).replace(/\s+/g, ' ');
+    ok(/const user = await requireUser\(request, env\); if\(!user\) return \{ res: json\(\{ error: 'unauthorized' \}, 401\) \};/.test(b) && b.indexOf('requireUser(') < b.indexOf('request.json('),
+      h + ' authenticates and refuses nobody-there before it reads anything', b.slice(0, 160));
+  }
 }
 
 section('Every route authenticates, or is listed as public with a reason');

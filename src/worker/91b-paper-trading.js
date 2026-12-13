@@ -185,6 +185,8 @@ async function paperCancel(request, env){
 async function paperReset(request, env){
   const u = await _paperUser(request, env); if(u.res) return u.res;
   if(u.b.confirm !== true) return json({ error: 'confirm', message: 'Starting over clears every practice position and order. Send confirm: true to do it.' }, 400);
-  await DB.put(env, 'paper', u.user.email.toLowerCase(), _paperNew());
-  return json({ ok: true, account: _paperShown(_paperNew(), {}) });
+  /* Under the account's lock, so an order being filled at the same moment
+     cannot be written back over the fresh account. */
+  const out = await _withPaper(env, u.user.email, async (acct) => { for(const k of Object.keys(acct)) delete acct[k]; Object.assign(acct, _paperNew()); return { body: { ok: true, account: _paperShown(acct, {}) } }; });
+  return out.res || json(out.body);
 }

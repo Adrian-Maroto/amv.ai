@@ -74,6 +74,9 @@ const BACKUP_PREFIXES = [
   'spendlimits:', // a restore without them resets everybody to the defaults, which is
                   // the permissive direction and the wrong way to be wrong
   'fraud:',     // the abuse assessments an operator would need after an incident
+  /* Markets (91b, 91c; Dec 13): each person's practice account - its orders,
+     positions and history - and the price alerts they set. */
+  'paper:', 'palert:',
   'support:',   // open tickets; losing them loses the customers waiting on a reply
   /* Refunds (68-refunds.js). A restore without them would forget which
      charges were already refunded and who had their one automatic refund this

@@ -677,7 +677,9 @@ const KIND_EMPTY_PREFIX = 'kindempty:';
    sweep rather than outliving it. */
 const KIND_EMPTY_TRUST_MS = 55 * 60 * 1000;
 /* The kinds the 5-minute tick scans, and the ONLY kinds this applies to. */
-const CRON_SCANNED_KINDS = new Set(['auto', 'paypending']);
+/* palert (Dec 13): price alerts, swept every five minutes - written only when
+   somebody sets, changes or removes one, or when the sweep records a check. */
+const CRON_SCANNED_KINDS = new Set(['auto', 'paypending', 'palert']);
 
 /* D1 is a real database: `SELECT ... WHERE kind=?` costs nothing like a KV
    list, and there is no daily operation ceiling to protect. On that path the

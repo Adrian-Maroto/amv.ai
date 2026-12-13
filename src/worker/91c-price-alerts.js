@@ -73,12 +73,17 @@ async function runPriceAlerts(env){
   const out = { people: 0, checked: 0, fired: 0, failed: 0 };
   /* Through the data layer's own paging, so it reads the same store the
      alerts were written to, whichever that is. */
+  /* A deployment where nobody has an alert lists nothing: the empty marker is
+     written only by a full scan that found none, and dropped by any alert
+     written since (04-data-layer.js). */
+  if(await _kindKnownEmpty(env, 'palert')) return { ...out, idle: true };
   let after = null, guard = 0; const people = [];
   do{
     const pg = await DB.page(env, 'palert', after, 500);
     for(const r of pg.rows) people.push({ em: r.id, rec: r.value });
     after = pg.next;
   } while(after && ++guard < 100);
+  if(!people.length && !after){ await _markKindEmpty(env, 'palert'); return out; }
   const bars = {};
   for(const { em, rec } of people){
     if(!rec || !Array.isArray(rec.alerts) || !rec.alerts.some(a => a.active)) continue;

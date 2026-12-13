@@ -180,7 +180,7 @@ section('And it reports rather than acts');
 section('The cron runs it, in its own try');
 {
   const code = src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
-  const sched = code.slice(code.indexOf('async scheduled('), code.indexOf('async scheduled(') + 6000);
+  const sched = code.slice(code.indexOf('async scheduled('), code.indexOf('async scheduled(') + 9000);   /* the handler, not a fixed slice of it: duties are added above this one */
   ok(/runCohortCheck\(env\)/.test(sched), 'the tick calls it', true);
   /* Two counter reads must not be able to take out the sweep that revokes
      plans for unpaid subscriptions. */

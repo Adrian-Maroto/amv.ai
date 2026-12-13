@@ -27586,5 +27586,43 @@
   "it": "Con quale frequenza",
   "ko": "빈도",
   "ta": "எவ்வளவு அடிக்கடி"
+ },
+ "Start over?": {
+  "es": "¿Empezar de nuevo?",
+  "zh": "重新开始？",
+  "hi": "फिर से शुरू करें?",
+  "ar": "البدء من جديد؟",
+  "pt": "Recomeçar?",
+  "fr": "Tout recommencer ?",
+  "de": "Neu beginnen?",
+  "ja": "最初からやり直しますか？",
+  "ru": "Начать заново?",
+  "id": "Mulai dari awal?",
+  "bn": "আবার শুরু করবেন?",
+  "ur": "دوبارہ شروع کریں؟",
+  "tr": "Baştan başlansın mı?",
+  "vi": "Bắt đầu lại?",
+  "it": "Ricominciare?",
+  "ko": "처음부터 다시 시작할까요?",
+  "ta": "மீண்டும் தொடங்கவா?"
+ },
+ "Every practice position, order and fill is cleared, and the account begins again with 100,000 pretend dollars.": {
+  "es": "Se borran todas las posiciones, órdenes y ejecuciones de práctica, y la cuenta vuelve a empezar con 100.000 dólares ficticios.",
+  "zh": "所有练习持仓、订单和成交记录都会被清除，账户将以 100,000 模拟美元重新开始。",
+  "hi": "हर अभ्यास पोज़िशन, ऑर्डर और फ़िल मिटा दिए जाते हैं, और खाता 1,00,000 नकली डॉलर के साथ फिर से शुरू होता है।",
+  "ar": "تُمحى كل مراكز التدريب وأوامره وصفقاته المنفذة، ويبدأ الحساب من جديد بمبلغ 100,000 دولار وهمي.",
+  "pt": "Todas as posições, ordens e execuções de prática são apagadas, e a conta recomeça com 100.000 dólares fictícios.",
+  "fr": "Toutes les positions, ordres et exécutions d’entraînement sont effacés, et le compte repart avec 100 000 dollars fictifs.",
+  "de": "Alle Übungspositionen, Orders und Ausführungen werden gelöscht, und das Konto beginnt neu mit 100.000 Spieldollar.",
+  "ja": "練習用のポジション、注文、約定はすべて消去され、口座は架空の 100,000 ドルで再スタートします。",
+  "ru": "Все учебные позиции, заявки и сделки удаляются, и счёт начинается заново со 100 000 условных долларов.",
+  "id": "Semua posisi, order, dan eksekusi latihan dihapus, dan akun dimulai lagi dengan 100.000 dolar pura-pura.",
+  "bn": "প্রতিটি অনুশীলন পজিশন, অর্ডার ও ফিল মুছে ফেলা হয়, এবং অ্যাকাউন্ট আবার ১,০০,০০০ কাল্পনিক ডলার দিয়ে শুরু হয়।",
+  "ur": "ہر مشقی پوزیشن، آرڈر اور فِل مٹا دیا جاتا ہے، اور اکاؤنٹ 100,000 فرضی ڈالر کے ساتھ دوبارہ شروع ہوتا ہے۔",
+  "tr": "Tüm alıştırma pozisyonları, emirleri ve gerçekleşmeleri silinir ve hesap 100.000 sanal dolarla yeniden başlar.",
+  "vi": "Mọi vị thế, lệnh và lệnh khớp luyện tập đều bị xóa, và tài khoản bắt đầu lại với 100.000 đô la giả định.",
+  "it": "Tutte le posizioni, gli ordini e gli eseguiti di pratica vengono cancellati, e il conto riparte con 100.000 dollari fittizi.",
+  "ko": "모든 연습 포지션, 주문, 체결 내역이 지워지고 계좌는 가상 100,000달러로 다시 시작합니다.",
+  "ta": "ஒவ்வொரு பயிற்சி நிலை, ஆர்டர் மற்றும் நிறைவேற்றமும் அழிக்கப்படும், கணக்கு 100,000 போலி டாலர்களுடன் மீண்டும் தொடங்கும்."
  }
 }
