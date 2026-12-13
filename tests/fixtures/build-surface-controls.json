@@ -18,7 +18,7 @@
   ],
   "captured_from": "main 8cd7c00, before any D007 work",
   "expected_rendered_count": 261,
-  "expected_operable_id_count": 41,
+  "expected_operable_id_count": 39,
   "rendered": [
     "#dev-add",
     "#dev-download-proj",
@@ -320,8 +320,6 @@
     "lab-upload-top",
     "studio-add",
     "studio-code",
-    "studio-download",
-    "studio-export",
     "studio-refine",
     "studio-refine-go"
   ],
@@ -345,8 +343,8 @@
       "#studio-code": "MOVED: Code is the session header's own button on a computer (.st-seg [data-tx=code])",
       "#studio-history": "REMOVED Dec 12 (owner: Studio is a plain chat, no versions shown): Undo under the newest reply goes back one step",
       ".studio-vp-b (phone, tablet, desktop)": "the size switch is not one of the four a session offers",
-      "#studio-download": "MOVED: Download in the session header saves the design on screen (#st-download)",
-      "#studio-export": "Export project - not one of the four a session offers; each design downloads from the header"
+      "#studio-download": "REMOVED Dec 13 (hidden since Dec 11): Download in the session header saves the design on screen (#st-download)",
+      "#studio-export": "REMOVED Dec 13: Export project - not one of the four a session offers since Dec 11; each design, or all of them as one .zip, downloads from the header"
     }
   }
 }

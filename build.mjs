@@ -272,6 +272,7 @@ function emitSandbox() {
   writeFileSync('web-live.js', readFileSync('src/web/web-live.js'));
   writeFileSync('invest.js', readFileSync('src/finance/invest.js'));
   writeFileSync('project-search.js', readFileSync('src/project/project-search.js'));
+  writeFileSync('market.js', readFileSync('src/market/market.js'));
   writeFileSync('dna-editor.js', readFileSync('src/design/dna-editor.js'));
   writeFileSync('security.js', readFileSync('src/security/security.js'));
   writeFileSync('spending.js', readFileSync('src/finance/spending.js'));
@@ -1348,6 +1349,7 @@ const PUBLISH = [
   'web-live.js',           // the panel that shows a web run as it happens, fetched when one starts
   'invest.js',             // the Invest settings pane, fetched the first time it is opened
   'project-search.js',     // searches a project's files when they are larger than one message holds
+  'market.js',             // market charts in chat: indicators, signals, backtest, the candle chart
   'dna-editor.js',         // the Design DNA editor, fetched the first time it is opened
   'security.js',           // passkeys, the authenticator app and recovery codes, fetched when Security opens
   'spending.js',           // the spending limits pane, fetched the first time it is opened

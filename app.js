@@ -10430,6 +10430,8 @@ async function _callAITurn(msgs, _opts) {
     try{ tools = tools.concat(skillToolsOffered()); }catch(e){}
     /* Their file library, while they are signed in to have one. */
     try{ tools = tools.concat(libraryToolsOffered()); }catch(e){}
+    /* Market charts from real prices, while signed in (market.js). */
+    try{ tools = tools.concat(marketToolsOffered()); }catch(e){}
     /* The open project's files, when they are too large to send whole. */
     try{ tools = tools.concat(projectToolsOffered()); }catch(e){}
     /* And their earlier conversations, to find what was actually said. */
@@ -27395,12 +27397,6 @@ function _studioShowCanvas(brief){
         <textarea id="studio-refine" placeholder="Refine it… e.g. 'make it darker', 'add a pricing section'" rows="3"></textarea>
         <button class="btn bp" id="studio-refine-go">Apply change</button>
       </div>
-      <div class="studio-actions">
-      </div>
-      <div class="studio-actions">
-        <button class="btn" id="studio-download">Download this</button>
-        <button class="btn" id="studio-export">Export project</button>
-      </div>
     </div>
     <div class="studio-stage">
       ${_resultBarHTML({ id:'studio-rb', statusId:'studio-status',
@@ -27472,8 +27468,6 @@ function _studioShowCanvas(brief){
     stage.style.display = wantCode ? 'none' : '';
     if(wantCode){ const code=$('studio-code-text'); if(code) code.textContent = (a && a.html) || ''; }
   });
-  on($('studio-download'),'click',()=>{ const a=_studioActive(); if(!a) return; _studioDownload(a); });
-  on($('studio-export'),'click',_studioExportProject);
   // viewport toggles
   _wireVpSwitch('studio-vp', ()=>$('studio-frame'));
   _studioRenderArtifacts();
@@ -27501,23 +27495,6 @@ function _studioAddPrompt(){
   on($('sa-go'),'click',go);
   setTimeout(()=>$('sa-brief')?.focus(),50);
 }
-// export the whole project - folder write-back or downloads
-async function _studioExportProject(){
-  if(!_STUDIO.artifacts.length){ toast('Nothing to export yet','info'); return; }
-  const nameFor=a=>(a.name||'design').replace(/[^a-z0-9]+/gi,'-').toLowerCase().replace(/^-|-$/g,'')||'design';
-  if(AMVWorkspace.supported() && window.isSecureContext){
-    try{
-      await AMVWorkspace.connectFolder();
-      let n=0; const seen={};
-      for(const a of _STUDIO.artifacts){ let fn=nameFor(a); if(seen[fn]) fn=fn+'-'+(++seen[fn]); else seen[fn]=1; await AMVWorkspace.writeFile(fn+'.html', a.html); n++; }
-      toast('Exported '+n+' designs to your folder','success',4000); return;
-    }catch(e){ if(e.message==='cancelled') return; /* fall through to downloads */ }
-  }
-  let n=0; const seen={};
-  for(const a of _STUDIO.artifacts){ let fn=nameFor(a); if(seen[fn]) fn=fn+'-'+(++seen[fn]); else seen[fn]=1; _studioDownload({name:fn,html:a.html}); n++; }
-  toast('Downloading '+n+' designs','info');
-}
-window._studioExportProject=_studioExportProject;
 /* The canvas frame is persistent rather than rebuilt, so it is reloaded
    through the preview document instead of having srcdoc set - which is what
    stopped every design's own script from running. */
@@ -29152,6 +29129,19 @@ const LIBRARY_TOOLS = [{
   }, required:['query'] }
 }];
 function libraryToolsOffered(){ return _libWho() ? LIBRARY_TOOLS : []; }
+/* MARKET CHARTS (market.js, fetched on the first one; Dec 13). Real candles
+   read by AMV's server, indicators, signals and a backtest computed in code.
+   Offered while signed in, since the prices come through the server. */
+const MARKET_TOOLS = [{ name:'market_chart', description:'Candlestick chart of live crypto prices (e.g. BTC-USD) with indicators, a buy rule and a backtest, computed from real prices. For any chart, indicator, signal or backtest; explain only from what it returns. Cannot trade.',
+  input_schema:{ type:'object', properties:{
+    symbol:{ type:'string' },
+    tf:{ type:'string', enum:['1m','5m','15m','1h','6h','1d'] },
+    bars:{ type:'integer', minimum:30, maximum:300 },
+    indicators:{ type:'array', maxItems:8, items:{ type:'string' }, description:'sma:20, ema:50, bb:20:2, vwap, rsi:14, fvg, swing:3, session:10:00-11:00@America/New_York' },
+    signal:{ type:'string', description:'ema_cross:9:21, rsi_rebound:14:30, breakout:20, fvg_retest, session_sweep_fvg:10:00-11:00@America/New_York' },
+    backtest:{ type:'object', properties:{ stop_pct:{ type:'number' }, target_pct:{ type:'number' }, hold_bars:{ type:'integer' }, fee_pct:{ type:'number' } } } },
+    required:['symbol'] } }];
+function marketToolsOffered(){ return _libWho() ? MARKET_TOOLS : []; }
 /* THE OPEN PROJECT'S FILES (amvProjectFileSearch in project-search.js).
    Each message already carries the passages that match it; this is for the
    part it did not. Offered only while the files are larger than one message
@@ -29672,6 +29662,11 @@ async function _amvRunTool(name, input, onStatus, ctx){
       onStatus && onStatus('Searching the project\u2026');
       if(!(await _projSearchReady())) return { ok:false, text:'The search could not be loaded (the connection dropped). Nothing was searched - tell them to try again.', render:null };
       return { text: await window.amvProjectFileSearch(input), render:null };
+    }
+    if(name==='market_chart'){
+      onStatus && onStatus('Reading the market\u2026');
+      if(!(await _lazyLoad('market.js', () => typeof window._amvMarketChart === 'function'))) return { ok:false, text:'The chart could not be loaded (the connection dropped). Nothing was drawn - say so, and do not describe a chart or a price.', render:null };
+      return await window._amvMarketChart(input);
     }
     if(name==='library_search'){
       onStatus && onStatus('Searching your files\u2026');

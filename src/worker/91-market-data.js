@@ -1,0 +1,74 @@
+/* ══ MARKET DATA: real candles for chat's market charts ═════════════════════
+
+   POST /v1/market/candles { symbol, tf } -> { symbol, tf, source, asOf,
+   candles: [[time, open, high, low, close, volume], ...] oldest first }
+
+   Owner, Dec 13 (a trading-assistant video): "can AMV do all of this?". The
+   chart, the indicators and the signals are only as true as the prices under
+   them, so the prices come from a market, never from the model:
+
+     · crypto pairs (BTC-USD, ETH-EUR, ...) from Coinbase Exchange's public
+       candles endpoint - no key, documented, the exchange's own trades;
+     · stocks and futures need a paid market-data provider, which is the
+       owner's choice and contract. Until one is set up the answer says so,
+       by name, instead of inventing a price or reaching for an unofficial
+       scraper.
+
+   Read only: nothing here can place, change or cancel an order - AMV removed
+   investing on Nov 15, and a market chart does not bring it back.
+
+   Signed in, limited per person, every value checked, the provider's answer
+   checked row by row (a candle whose high is under its low is not a candle),
+   and cached for a minute so a chat that redraws does not ask again. */
+const MARKET_TF = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '6h': 21600, '1d': 86400 };
+const MARKET_SYMBOL = /^[A-Z0-9]{2,10}-[A-Z]{2,5}$/;
+const MARKET_SOURCE = 'Coinbase Exchange';
+
+function _marketRows(raw){
+  if(!Array.isArray(raw)) return null;
+  const rows = [];
+  for(const r of raw){
+    /* Coinbase: [time, low, high, open, close, volume], newest first. */
+    if(!Array.isArray(r) || r.length < 6) return null;
+    const [t, lo, hi, op, cl, vol] = r.map(Number);
+    if(![t, lo, hi, op, cl, vol].every(Number.isFinite)) return null;
+    if(t <= 0 || lo <= 0 || hi < lo || op < lo || op > hi || cl < lo || cl > hi || vol < 0) return null;
+    rows.push([t, op, hi, lo, cl, vol]);
+  }
+  rows.sort((a, b) => a[0] - b[0]);
+  for(let i = 1; i < rows.length; i++) if(rows[i][0] === rows[i - 1][0]) return null;
+  return rows;
+}
+
+async function marketCandles(request, env){
+  const user = await requireUser(request, env);
+  if(!user) return json({ error: 'unauthorized' }, 401);
+  const lim = await limitAction(env, 'mkt:' + user.email, 30, 3000);
+  if(!lim.ok) return json({ error: lim.code, message: lim.unavailable ? 'AMV could not check how often this was asked just now. Try again in a moment.' : 'Market charts were asked for many times in a row. Wait a minute and try again.' }, lim.unavailable ? 503 : 429);
+  let b = {}; try{ b = await request.json(); }catch(e){ b = {}; }
+  const symbol = String(b.symbol || '').trim().toUpperCase().replace(/[\/_ ]/g, '-');
+  const tf = String(b.tf || '1d');
+  if(!MARKET_TF[tf]) return json({ error: 'bad_timeframe', message: 'Use one of: ' + Object.keys(MARKET_TF).join(', ') + '.' }, 400);
+  if(!MARKET_SYMBOL.test(symbol)){
+    return json({ error: 'no_source', symbol,
+      message: 'AMV reads live prices for crypto pairs such as BTC-USD or ETH-EUR, from Coinbase Exchange. Stocks, indices and futures need a market-data provider, which is not set up here - so AMV will not show a price for ' + (symbol || 'that') + ' rather than guess one.' }, 422);
+  }
+  const url = 'https://api.exchange.coinbase.com/products/' + encodeURIComponent(symbol) + '/candles?granularity=' + MARKET_TF[tf];
+  let cache = null;
+  try{ cache = (typeof caches !== 'undefined' && caches.default) ? caches.default : null; }catch(e){ cache = null; }
+  const key = 'https://amv.cache/market/' + symbol + '/' + tf;
+  try{
+    if(cache){ const hit = await cache.match(key); if(hit) return new Response(hit.body, { status: 200, headers: { 'Content-Type': 'application/json' } }); }
+  }catch(e){ /* a cache that cannot be read is a cache miss, nothing more */ }
+  let r;
+  try{ r = await fetchDeadline(url, { headers: { 'Accept': 'application/json', 'User-Agent': 'AMV' } }, 12000); }
+  catch(e){ return json({ error: 'market_unreachable', message: MARKET_SOURCE + ' did not answer. No prices were shown.' }, 502); }
+  if(r.status === 404) return json({ error: 'unknown_symbol', symbol, message: MARKET_SOURCE + ' has no market called ' + symbol + '. Try a pair such as BTC-USD.' }, 404);
+  if(!r.ok) return json({ error: 'market_' + r.status, message: MARKET_SOURCE + ' would not give prices just now. No prices were shown.' }, 502);
+  const rows = _marketRows(await r.json().catch(() => null));
+  if(!rows || !rows.length) return json({ error: 'market_bad_answer', message: MARKET_SOURCE + ' answered with something that is not a price history. Nothing was shown.' }, 502);
+  const body = JSON.stringify({ symbol, tf, source: MARKET_SOURCE, asOf: Date.now(), candles: rows });
+  try{ if(cache) await cache.put(key, new Response(body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=60' } })); }
+  catch(e){ /* not caching costs one more request next minute, nothing else */ }
+  return new Response(body, { status: 200, headers: { 'Content-Type': 'application/json' } });
+}

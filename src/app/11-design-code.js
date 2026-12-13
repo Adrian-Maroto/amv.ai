@@ -798,12 +798,6 @@ function _studioShowCanvas(brief){
         <textarea id="studio-refine" placeholder="Refine it… e.g. 'make it darker', 'add a pricing section'" rows="3"></textarea>
         <button class="btn bp" id="studio-refine-go">Apply change</button>
       </div>
-      <div class="studio-actions">
-      </div>
-      <div class="studio-actions">
-        <button class="btn" id="studio-download">Download this</button>
-        <button class="btn" id="studio-export">Export project</button>
-      </div>
     </div>
     <div class="studio-stage">
       ${_resultBarHTML({ id:'studio-rb', statusId:'studio-status',
@@ -875,8 +869,6 @@ function _studioShowCanvas(brief){
     stage.style.display = wantCode ? 'none' : '';
     if(wantCode){ const code=$('studio-code-text'); if(code) code.textContent = (a && a.html) || ''; }
   });
-  on($('studio-download'),'click',()=>{ const a=_studioActive(); if(!a) return; _studioDownload(a); });
-  on($('studio-export'),'click',_studioExportProject);
   // viewport toggles
   _wireVpSwitch('studio-vp', ()=>$('studio-frame'));
   _studioRenderArtifacts();
@@ -904,23 +896,6 @@ function _studioAddPrompt(){
   on($('sa-go'),'click',go);
   setTimeout(()=>$('sa-brief')?.focus(),50);
 }
-// export the whole project - folder write-back or downloads
-async function _studioExportProject(){
-  if(!_STUDIO.artifacts.length){ toast('Nothing to export yet','info'); return; }
-  const nameFor=a=>(a.name||'design').replace(/[^a-z0-9]+/gi,'-').toLowerCase().replace(/^-|-$/g,'')||'design';
-  if(AMVWorkspace.supported() && window.isSecureContext){
-    try{
-      await AMVWorkspace.connectFolder();
-      let n=0; const seen={};
-      for(const a of _STUDIO.artifacts){ let fn=nameFor(a); if(seen[fn]) fn=fn+'-'+(++seen[fn]); else seen[fn]=1; await AMVWorkspace.writeFile(fn+'.html', a.html); n++; }
-      toast('Exported '+n+' designs to your folder','success',4000); return;
-    }catch(e){ if(e.message==='cancelled') return; /* fall through to downloads */ }
-  }
-  let n=0; const seen={};
-  for(const a of _STUDIO.artifacts){ let fn=nameFor(a); if(seen[fn]) fn=fn+'-'+(++seen[fn]); else seen[fn]=1; _studioDownload({name:fn,html:a.html}); n++; }
-  toast('Downloading '+n+' designs','info');
-}
-window._studioExportProject=_studioExportProject;
 /* The canvas frame is persistent rather than rebuilt, so it is reloaded
    through the preview document instead of having srcdoc set - which is what
    stopped every design's own script from running. */

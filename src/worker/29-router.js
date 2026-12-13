@@ -1072,6 +1072,7 @@ async function _route(request, env, ctx) {
     case '/v1/library/delete': return libDelete(request, env);
     case '/v1/library/search': return libSearch(request, env);
     case '/v1/library/move':   return libMove(request, env);
+    case '/v1/market/candles': return marketCandles(request, env);
     case '/v1/audio/transcribe': return speechTranscribe(request, env);
     case '/v1/audio/speak':      return speechSpeak(request, env);
     case '/v1/connect/remove': return connRemove(request, env);

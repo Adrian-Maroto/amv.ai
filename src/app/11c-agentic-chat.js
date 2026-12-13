@@ -267,6 +267,19 @@ const LIBRARY_TOOLS = [{
   }, required:['query'] }
 }];
 function libraryToolsOffered(){ return _libWho() ? LIBRARY_TOOLS : []; }
+/* MARKET CHARTS (market.js, fetched on the first one; Dec 13). Real candles
+   read by AMV's server, indicators, signals and a backtest computed in code.
+   Offered while signed in, since the prices come through the server. */
+const MARKET_TOOLS = [{ name:'market_chart', description:'Candlestick chart of live crypto prices (e.g. BTC-USD) with indicators, a buy rule and a backtest, computed from real prices. For any chart, indicator, signal or backtest; explain only from what it returns. Cannot trade.',
+  input_schema:{ type:'object', properties:{
+    symbol:{ type:'string' },
+    tf:{ type:'string', enum:['1m','5m','15m','1h','6h','1d'] },
+    bars:{ type:'integer', minimum:30, maximum:300 },
+    indicators:{ type:'array', maxItems:8, items:{ type:'string' }, description:'sma:20, ema:50, bb:20:2, vwap, rsi:14, fvg, swing:3, session:10:00-11:00@America/New_York' },
+    signal:{ type:'string', description:'ema_cross:9:21, rsi_rebound:14:30, breakout:20, fvg_retest, session_sweep_fvg:10:00-11:00@America/New_York' },
+    backtest:{ type:'object', properties:{ stop_pct:{ type:'number' }, target_pct:{ type:'number' }, hold_bars:{ type:'integer' }, fee_pct:{ type:'number' } } } },
+    required:['symbol'] } }];
+function marketToolsOffered(){ return _libWho() ? MARKET_TOOLS : []; }
 /* THE OPEN PROJECT'S FILES (amvProjectFileSearch in project-search.js).
    Each message already carries the passages that match it; this is for the
    part it did not. Offered only while the files are larger than one message
@@ -787,6 +800,11 @@ async function _amvRunTool(name, input, onStatus, ctx){
       onStatus && onStatus('Searching the project\u2026');
       if(!(await _projSearchReady())) return { ok:false, text:'The search could not be loaded (the connection dropped). Nothing was searched - tell them to try again.', render:null };
       return { text: await window.amvProjectFileSearch(input), render:null };
+    }
+    if(name==='market_chart'){
+      onStatus && onStatus('Reading the market\u2026');
+      if(!(await _lazyLoad('market.js', () => typeof window._amvMarketChart === 'function'))) return { ok:false, text:'The chart could not be loaded (the connection dropped). Nothing was drawn - say so, and do not describe a chart or a price.', render:null };
+      return await window._amvMarketChart(input);
     }
     if(name==='library_search'){
       onStatus && onStatus('Searching your files\u2026');

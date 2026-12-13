@@ -1614,6 +1614,8 @@ async function _callAITurn(msgs, _opts) {
     try{ tools = tools.concat(skillToolsOffered()); }catch(e){}
     /* Their file library, while they are signed in to have one. */
     try{ tools = tools.concat(libraryToolsOffered()); }catch(e){}
+    /* Market charts from real prices, while signed in (market.js). */
+    try{ tools = tools.concat(marketToolsOffered()); }catch(e){}
     /* The open project's files, when they are too large to send whole. */
     try{ tools = tools.concat(projectToolsOffered()); }catch(e){}
     /* And their earlier conversations, to find what was actually said. */
