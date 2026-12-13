@@ -493,6 +493,8 @@
         /* As it runs - a 3D model or chart included - at a screen's size. */
         { label: tr('As it runs, 1920 \u00d7 1080 (PNG)'), go: () => designStillExport(a, 1920, 1080, 1) },
         { label: tr('As it runs, 4K 3840 \u00d7 2160 (PNG)'), go: () => designStillExport(a, 1920, 1080, 2) },
+        /* The design's own animation, recorded - nothing generated. */
+        { label: tr('Its animation as a video (5 s, WebM)'), go: () => designVideoExport(a, 5) },
         { label: tr('As an SVG'), go: () => designExport(a, 'svg') },
         { label: tr('As a PDF'), go: () => designExport(a, 'pdf') },
         /* One .zip, not a burst of downloads the browser may block: each
@@ -975,6 +977,51 @@
       try { _previewSend(f, html, { capture: { scale: k } }); } catch (e) { end(null); }
       setTimeout(() => end(null), 25000);
     });
+  }
+  /* THE DESIGN'S OWN ANIMATION AS A VIDEO (Dec 13). preview.html takes over
+     the design's clock and records it frame by frame; this asks for it, shows
+     how far it has got, and checks what comes back is a WebM file. */
+  function designVideo(html, w, h, k, seconds, fps, onStep){
+    return new Promise((resolve) => {
+      const f = document.createElement('iframe');
+      f.setAttribute('sandbox', 'allow-scripts'); f.setAttribute('aria-hidden', 'true'); f.setAttribute('tabindex', '-1'); f.title = 'recording';
+      f.style.cssText = 'position:fixed;left:0;top:0;width:' + w + 'px;height:' + h + 'px;border:0;opacity:0.01;pointer-events:none;z-index:-1';
+      let done = false, asked = false, timer = null;
+      const end = (v) => { if (done) return; done = true; clearTimeout(timer); window.removeEventListener('message', hear); try { f.remove(); } catch (e) {} resolve(v); };
+      const idle = () => { clearTimeout(timer); timer = setTimeout(() => end(null), 30000); };
+      const hear = (e) => {
+        if (e.source !== f.contentWindow || !e.data) return;
+        if (e.data.__amv === 'preview-fit' && !asked) { asked = true; idle(); setTimeout(() => { try { f.contentWindow.postMessage({ __amv: 'record' }, '*'); } catch (_) { end(null); } }, 800); return; }
+        if (e.data.__amv === 'preview-video-progress') { idle(); if (onStep) onStep(Math.max(0, Math.min(1, (e.data.done | 0) / Math.max(1, e.data.of | 0)))); return; }
+        if (e.data.__amv !== 'preview-video') return;
+        const d = e.data;
+        if (d.err) return end({ err: d.err === 'unsupported' ? 'unsupported' : d.err === 'tainted' ? 'tainted' : 'failed' });
+        const v = d.webm instanceof ArrayBuffer ? new Uint8Array(d.webm) : null;
+        /* A WebM file (its EBML header), of the size asked for. */
+        if (!v || v.length < 64 || v[0] !== 0x1A || v[1] !== 0x45 || v[2] !== 0xDF || v[3] !== 0xA3 || (d.w | 0) !== (Math.round(w * k) & ~1) || (d.h | 0) !== (Math.round(h * k) & ~1)) return end(null);
+        end({ blob: new Blob([v], { type: 'video/webm' }), w: d.w | 0, h: d.h | 0, frames: d.frames | 0, ms: Math.round(Number(d.ms) || 0), page: !!d.page });
+      };
+      window.addEventListener('message', hear);
+      f.src = 'preview.html';
+      document.body.appendChild(f);
+      idle();
+      try { _previewSend(f, html, { capture: { scale: k, video: { seconds, fps } } }); } catch (e) { end(null); }
+    });
+  }
+  async function designVideoExport(a, seconds){
+    const base = String(nameFor(a)).replace(/\.html?$/i, '') || 'design';
+    toast(tr('Recording the design\u2019s animation, frame by frame\u2026'), 'info', 4000);
+    let shown = -1;
+    const out = await designVideo(a.html, 1280, 720, 1, seconds, 30, (p) => { const pc = Math.floor(p * 4) * 25; if (pc > shown && pc > 0) { shown = pc; toast(fill('Recording\u2026 {0}%', pc), 'info', 2500); } });
+    if (!out || out.err) {
+      toast(out && out.err === 'unsupported' ? tr('This browser cannot record video. Try a current Chrome, Edge or Firefox; the HTML file has the animation.') : out && out.err === 'tainted' ? tr('The design draws something from another site, which the browser will not let AMV read, so no video was made. The HTML file has the whole design.') : tr('The video could not be made in this browser. The HTML file has the animation.'), 'error', 7000);
+      return null;
+    }
+    const file = base + '-' + seconds + 's.webm';
+    saveBlob(out.blob, file);
+    toast(fill('Downloaded {0}', file) + ' (' + out.w + ' \u00d7 ' + out.h + ', ' + (out.ms / 1000) + ' s, ' + out.frames + ' ' + tr('frames') + ')' + (out.page ? '' : ' - ' + tr('Only what its scripts drew is in it; the rest of the page could not be drawn.')), out.page ? 'success' : 'info', 6000);
+    window.__amvLastExport = { file, w: out.w, h: out.h, frames: out.frames, ms: out.ms, size: out.blob.size, type: out.blob.type };
+    return window.__amvLastExport;
   }
   async function designStillExport(a, w, h, k){
     const base = String(nameFor(a)).replace(/\.html?$/i, '') || 'design';

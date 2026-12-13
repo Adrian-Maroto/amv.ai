@@ -12,8 +12,8 @@ Statuses: READY_TO_ATTEMPT (every tool it needs is built), READY_WITH_A_NAMED_GA
 | --- | ---: | ---: | ---: | ---: | ---: |
 | main_chat | 238 | 0 | 1 | 1 | 0 |
 | code | 218 | 9 | 2 | 11 | 0 |
-| design | 239 | 0 | 0 | 1 | 0 |
-| all | 695 | 9 | 3 | 13 | 0 |
+| design | 240 | 0 | 0 | 0 | 0 |
+| all | 696 | 9 | 3 | 12 | 0 |
 
 ## What holds briefs back, most first
 
@@ -24,7 +24,6 @@ Statuses: READY_TO_ATTEMPT (every tool it needs is built), READY_WITH_A_NAMED_GA
 | `code.mobile_native` Building and signing an iOS or Android app | not_built | 4 | code | Coding writes the code and runs a web or installable web app in the preview; it cannot compile or sign a native app - that needs the platforms' build tools and the person's developer accounts. |
 | `audio.voice_conversation` A spoken conversation that can be interrupted | needs_key | 2 | main_chat, code | Needs the deployment's speech service. |
 | `audio.transcribe` Turns an attached recording into a transcript | needs_key | 1 | code | Needs the deployment's speech service. |
-| `design.motion_video_export` A design's animation saved as a video file | not_built | 1 | design | Owner's decision first: video generation was removed (CLAUDE.md). This would record a design's own animation, not generate one. |
 
 ## Every family
 
@@ -660,7 +659,7 @@ Statuses: READY_TO_ATTEMPT (every tool it needs is built), READY_WITH_A_NAMED_GA
 | D148 | design | Community meeting packet | READY_TO_ATTEMPT |  |  |
 | D149 | design | Personal reflection journal | READY_TO_ATTEMPT |  |  |
 | D150 | design | Volunteer operations checklist | READY_TO_ATTEMPT |  |  |
-| D151 | design | Solar-system motion explainer | NEEDS_CAPABILITY | `design.motion_video_export` |  |
+| D151 | design | Solar-system motion explainer | READY_TO_ATTEMPT |  |  |
 | D152 | design | Economic cycle animation | READY_TO_ATTEMPT |  |  |
 | D153 | design | Recycling-process animation | READY_TO_ATTEMPT |  |  |
 | D154 | design | Software-request animation | READY_TO_ATTEMPT |  |  |

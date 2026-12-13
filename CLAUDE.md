@@ -4,7 +4,10 @@ AMV is a premium AI product (chat, code and app building, research, documents,
 autonomous agents, a marketplace with payouts, subscriptions) built to
 production quality. Image and video GENERATION were removed end to end - it
 reads an uploaded image, it does not make one - so do not reintroduce them in
-copy, docs or config (LESSONS 349, 353).
+copy, docs or config (LESSONS 349, 353). Not the same thing, and allowed (owner,
+Dec 13): Studio RECORDS a design's own animation as a WebM, frame by frame from
+the design's own clock (`amvRecord` in preview.html) - capture, never generation;
+its copy says "record", never "generate".
 
 This file is the standing contract for how work is done here. Read it first,
 every session.

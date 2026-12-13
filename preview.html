@@ -66,6 +66,122 @@
     try { document.getElementById('w').textContent = 'This page only works inside AMV.'; } catch (err) {}
     return;
   }
+  /* RECORDING A DESIGN'S OWN ANIMATION (Dec 13; 30 families in the owner's
+     catalog ask for one as a video). Written into the design, ahead of its
+     scripts, only in a frame the parent opened to record. Nothing here is
+     generated: the design's clock is taken over - requestAnimationFrame,
+     performance.now, Date.now and every CSS or Web Animation - and moved one
+     frame at a time, so each frame is exactly the moment it says, however
+     long drawing it takes. Each frame is the page drawn from its own source
+     with its animated values written in, its canvases laid over it (a 3D
+     scene drawn at the screen density asked for), encoded by the browser as
+     VP8 and put in a WebM file, which goes back to the parent. Timers
+     (setTimeout) keep real time and are not stepped. */
+  function amvRecord(o){
+    var fps = o.fps, K = o.scale, real = performance.now.bind(performance), p0 = real(), base = Date.now(), t = 0, q = [], seq = 0;
+    window.requestAnimationFrame = function (cb) { q.push({ id: ++seq, cb: cb }); return seq; };
+    window.cancelAnimationFrame = function (n) { q = q.filter(function (x) { return x.id !== n; }); };
+    performance.now = function () { return p0 + t; };
+    Date.now = function () { return base + Math.round(t); };
+    try { Object.defineProperty(window, 'devicePixelRatio', { get: function () { return K; }, configurable: true }); } catch (_) {}
+    var gc = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function (ty, op) { if (/webgl/i.test(String(ty))) op = Object.assign({}, op || {}, { preserveDrawingBuffer: true }); return gc.call(this, ty, op); };
+    var say = function (m, tr) { try { parent.postMessage(m, '*', tr || []); } catch (_) {} };
+    function step() { var run = q; q = []; for (var i = 0; i < run.length; i++) { try { run[i].cb(p0 + t); } catch (_) {} } }
+    var seen = new Map();
+    function moveAnimations() {
+      var all = document.getAnimations ? document.getAnimations() : [];
+      all.forEach(function (a) {
+        if (!seen.has(a)) { try { a.pause(); } catch (_) {} seen.set(a, t); }
+        try { a.currentTime = t - seen.get(a); } catch (_) {}
+      });
+    }
+    /* The page as it is at this moment, with what its animations are doing
+       written into each element, since a copy of a page does not carry the
+       moment an animation has reached. */
+    function frozen(fg) {
+      var src = document.documentElement, c = src.cloneNode(true), A = src.querySelectorAll('*'), B = c.querySelectorAll('*');
+      for (var i = 0; i < A.length && i < B.length; i++) {
+        var el = A[i]; if (!el.getAnimations) continue; var an = el.getAnimations(); if (!an.length) continue;
+        var cs = getComputedStyle(el), props = {};
+        an.forEach(function (a) { try { (a.effect.getKeyframes() || []).forEach(function (k) { for (var p in k) if (!/^(offset|computedOffset|easing|composite)$/.test(p)) props[p] = 1; }); } catch (_) {} });
+        for (var p in props) { var css = p.replace(/[A-Z]/g, function (m) { return '-' + m.toLowerCase(); }); B[i].style.setProperty(css, cs.getPropertyValue(css)); }
+      }
+      [].forEach.call(c.querySelectorAll('script,noscript,iframe,object,embed,base,link'), function (n) { n.remove(); });
+      var st = document.createElement('style');
+      st.textContent = '*,*::before,*::after{animation:none!important;transition:none!important}' + (fg ? '*{background:transparent!important;box-shadow:none!important;border-color:transparent!important;outline:none!important}' : '');
+      (c.querySelector('head') || c).appendChild(st);
+      c.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml');
+      return c;
+    }
+    function pic(c, w, h) {
+      var svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '"><foreignObject x="0" y="0" width="' + w + '" height="' + h + '">' + new XMLSerializer().serializeToString(c) + '</foreignObject></svg>';
+      return new Promise(function (r) { var i = new Image(); i.onload = function () { r(i); }; i.onerror = function () { r(null); }; i.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg); });
+    }
+    async function draw(g, w, h, W, H) {
+      g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+      var a = await pic(frozen(false), w, h); if (a) g.drawImage(a, 0, 0, W, H);
+      var sx = W / w, sy = H / h;
+      var cs = [].filter.call(document.querySelectorAll('canvas'), function (c) { var r = c.getBoundingClientRect(); return c.width > 0 && r.width > 0 && r.height > 0 && r.right > 0 && r.bottom > 0 && r.left < w && r.top < h; });
+      cs.forEach(function (c) { var r = c.getBoundingClientRect(); g.drawImage(c, r.left * sx, r.top * sy, r.width * sx, r.height * sy); });
+      if (cs.length && a) { var b = await pic(frozen(true), w, h); if (b) { g.save(); g.beginPath(); cs.forEach(function (c) { var r = c.getBoundingClientRect(); g.rect(r.left * sx, r.top * sy, r.width * sx, r.height * sy); }); g.clip(); g.drawImage(b, 0, 0, W, H); g.restore(); } }
+      return !!a;
+    }
+    /* A WebM file: the EBML header, the segment's information and its one
+       video track, then the frames in clusters, a new cluster at each key
+       frame. Sizes are written in their shortest form. */
+    function mux(chunks, W, H, ms) {
+      var cat = function (l) { var n = 0; l.forEach(function (x) { n += x.length; }); var out = new Uint8Array(n), p = 0; l.forEach(function (x) { out.set(x, p); p += x.length; }); return out; };
+      var id = function (x) { var b = []; while (x > 0) { b.unshift(x % 256); x = Math.floor(x / 256); } return new Uint8Array(b); };
+      var size = function (n) { for (var len = 1; len <= 8; len++) if (n < Math.pow(2, 7 * len) - 1) { var b = new Uint8Array(len), v = n; for (var i = len - 1; i >= 0; i--) { b[i] = v % 256; v = Math.floor(v / 256); } b[0] |= (0x80 >> (len - 1)); return b; } throw new Error('too large'); };
+      var el = function (x, data) { return cat([id(x), size(data.length), data]); };
+      var uint = function (x, v) { var b = []; do { b.unshift(v % 256); v = Math.floor(v / 256); } while (v > 0); return el(x, new Uint8Array(b)); };
+      var str = function (x, v) { return el(x, new TextEncoder().encode(v)); };
+      var flt = function (x, v) { var b = new Uint8Array(8); new DataView(b.buffer).setFloat64(0, v); return el(x, b); };
+      var head = el(0x1A45DFA3, cat([uint(0x4286, 1), uint(0x42F7, 1), uint(0x42F2, 4), uint(0x42F3, 8), str(0x4282, 'webm'), uint(0x4287, 2), uint(0x4285, 2)]));
+      var info = el(0x1549A966, cat([uint(0x2AD7B1, 1000000), str(0x4D80, 'AMV'), str(0x5741, 'AMV'), flt(0x4489, ms)]));
+      var tracks = el(0x1654AE6B, el(0xAE, cat([uint(0xD7, 1), uint(0x73C5, 1), uint(0x83, 1), str(0x86, 'V_VP8'), el(0xE0, cat([uint(0xB0, W), uint(0xBA, H)]))])));
+      var clusters = [], blocks = [], at = 0;
+      var close = function () { if (blocks.length) clusters.push(el(0x1F43B675, cat([uint(0xE7, at)].concat(blocks)))); blocks = []; };
+      chunks.sort(function (a, b) { return a.ts - b.ts; }).forEach(function (c) {
+        var tms = Math.round(c.ts / 1000);
+        if (!blocks.length || c.key || tms - at > 30000) { close(); at = tms; }
+        var rel = tms - at;
+        blocks.push(el(0xA3, cat([new Uint8Array([0x81, (rel >> 8) & 255, rel & 255, c.key ? 0x80 : 0]), c.data])));
+      });
+      close();
+      return cat([head, el(0x18538067, cat([info, tracks].concat(clusters)))]);
+    }
+    addEventListener('message', function (e) {
+      var d = e.data; if (e.source !== parent || !d || d.__amv !== 'record') return;
+      (async function () {
+        try {
+          if (typeof VideoEncoder === 'undefined' || typeof VideoFrame === 'undefined') return say({ __amv: 'preview-video', err: 'unsupported' });
+          var w = innerWidth, h = innerHeight, W = Math.round(w * K) & ~1, H = Math.round(h * K) & ~1;
+          var cfg = { codec: 'vp8', width: W, height: H, bitrate: Math.round(W * H * fps * 0.1), framerate: fps };
+          var sup = await VideoEncoder.isConfigSupported(cfg);
+          if (!sup || !sup.supported) return say({ __amv: 'preview-video', err: 'unsupported' });
+          var chunks = [], fail = null;
+          var enc = new VideoEncoder({ output: function (ch) { var b = new Uint8Array(ch.byteLength); ch.copyTo(b); chunks.push({ key: ch.type === 'key', ts: ch.timestamp, data: b }); }, error: function (er) { fail = er; } });
+          enc.configure(cfg);
+          var cv = document.createElement('canvas'); cv.width = W; cv.height = H; var g = cv.getContext('2d');
+          var n = Math.round(o.seconds * fps), dt = 1000 / fps, page = true;
+          for (var i = 0; i < n && !fail; i++) {
+            t = i * dt; step(); moveAnimations();
+            page = (await draw(g, w, h, W, H)) && page;
+            var vf = new VideoFrame(cv, { timestamp: Math.round(i * dt * 1000), duration: Math.round(dt * 1000) });
+            enc.encode(vf, { keyFrame: i % (fps * 2) === 0 }); vf.close();
+            if (i % 10 === 0) say({ __amv: 'preview-video-progress', done: i, of: n });
+            while (enc.encodeQueueSize > 4) await new Promise(function (r) { setTimeout(r, 0); });
+          }
+          await enc.flush(); enc.close();
+          if (fail) throw fail;
+          var webm = mux(chunks, W, H, n * dt);
+          say({ __amv: 'preview-video', webm: webm.buffer, w: W, h: H, frames: n, ms: n * dt, page: page }, [webm.buffer]);
+        } catch (err) { say({ __amv: 'preview-video', err: err && err.name === 'SecurityError' ? 'tainted' : 'failed' }); }
+      })();
+    });
+  }
   window.addEventListener('message', function (e) {
     var d = e && e.data;
     if (e.source !== window.parent) return;
@@ -222,7 +338,12 @@
        over a 3D scene stay on top - and hands back a PNG and what it left out. */
     var cap = '';
     var K = d.capture && Number(d.capture.scale);
-    if (K >= 1 && K <= 4) cap = '<script>(function(){var K=' + K + ';' +
+    var V = d.capture && d.capture.video;
+    if (V && K >= 1 && K <= 2) {
+      var fps = Number(V.fps), secs = Number(V.seconds);
+      if (fps >= 1 && fps <= 60 && secs > 0 && secs <= 30) cap = '<script>(' + amvRecord.toString() + ')(' + JSON.stringify({ fps: Math.round(fps), seconds: secs, scale: K }) + ');<\/script>';
+    }
+    else if (K >= 1 && K <= 4) cap = '<script>(function(){var K=' + K + ';' +
       'try{Object.defineProperty(window,"devicePixelRatio",{get:function(){return K},configurable:true})}catch(_){}' +
       'var gc=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/i.test(String(t)))o=Object.assign({},o||{},{preserveDrawingBuffer:true});return gc.call(this,t,o)};' +
       'var left=0;function svgOf(fg){var w=innerWidth,h=innerHeight,c=document.documentElement.cloneNode(true);left=0;' +
