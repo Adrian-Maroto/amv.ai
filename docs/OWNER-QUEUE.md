@@ -99,6 +99,42 @@ without that yes.
     reverse the removal, the provider and contract, prices, and a legal
     review. Bring current provider costs, with dated sources, before pricing.
 
+### Profit (owner, Dec 13 - LAST in the queue: after the current audit work, items 1-27, then 28)
+29. **Make AMV profitable where the big assistants are not.** Ideas the owner
+    collected (from screenshots of a search answer; its figures were not
+    checked and are not recorded here). The owner's warning: generation is
+    "where they get you" - it is where the cost hides. Each idea, with what
+    AMV already has, so the work is the gap:
+    - **A reason to choose AMV** (search with clickable sources, one workspace
+      for several engines, multi-step autonomous work) - largely there: web
+      search with sources, partner engines, Crew, the cloud computer.
+    - **A model router from day one** (cheap engines for simple asks, the best
+      for hard ones) - "AMV Auto - picks for you" exists; measure what it
+      saves and whether it picks well.
+    - **Cap flat plans with credits** (an allowance of the expensive engines,
+      then a cheaper one or paid top-ups) - the server meter, plan
+      allowances and spending limits exist; check every plan's worst-case
+      user is still profitable.
+    - **Cache repeated context** (prompt caching for long instructions and
+      files; popular searches) - prompt caching is wired in the Worker;
+      measure the hit rate and what it saves.
+    - **A tight free-to-paid path** (a cheap fast free engine; the best
+      engines, uploads and deep research on paid plans) - check what the free
+      plan really costs per person.
+    - **Team and company plans** (one bill, admin controls, no data kept) -
+      Teams with per-seat pricing and company sign-in exist; zero-retention
+      is a promise that has to be true before it is sold.
+    - **Open models on rented machines for high volume** - an infrastructure
+      and contract decision for the owner, once traffic is steady.
+    - **Money from free users** - recommendation: NO sponsored content inside
+      answers (it spends the one thing an assistant sells: being trusted);
+      clearly labelled affiliate links on shopping only, and the developer
+      API, which exists.
+    - **Watch margins weekly** - a gross margin per plan and per engine on
+      the owner console, with an alarm under 50-60%.
+    Owner decides: prices, plans, providers and contracts, anything about
+    advertising.
+
 ## How this queue is used
 - Nothing here starts until the earlier Coding/Design audit work is done AND
   the owner has said yes.
