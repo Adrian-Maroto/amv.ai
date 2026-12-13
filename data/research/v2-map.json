@@ -1,0 +1,876 @@
+{
+ "about": "The owner's research packages (Dec 12): AMV_COMPLETE_RESEARCH_AND_IMPLEMENTATION (its 57 release test cases, 06_evaluation_testing_and_release_gates/test_cases.csv) and AMV_DEEP_RESEARCH_V2 (its 52 security scenarios, 04_security/security_scenarios.csv). docs/EVIDENCE-MAP.md already traces the first package's 125 requirements; these 109 rows were not tracked until Dec 13. Each row names the requirement rows (F-numbers) it rests on and any further suites; its status is the weakest of those rows unless 'status' says otherwise, with 'note' saying why. Statuses: Verified, Partial, Absent, Blocked, Not applicable (the scenario is about an architecture AMV does not have - said why). scripts/evidence-v2.mjs renders docs/EVIDENCE-MAP-V2.md.",
+ "cases": {
+  "T001": {
+   "f": [
+    "F031"
+   ]
+  },
+  "T002": {
+   "f": [
+    "F029",
+    "F104"
+   ],
+   "suites": [
+    "e2e/a-fix-that-failed-is-not-reported-as-fixed"
+   ]
+  },
+  "T003": {
+   "f": [
+    "F024",
+    "F025"
+   ]
+  },
+  "T004": {
+   "f": [
+    "F026"
+   ]
+  },
+  "T005": {
+   "f": [
+    "F007",
+    "F027"
+   ]
+  },
+  "T006": {
+   "f": [
+    "F034",
+    "F023"
+   ]
+  },
+  "T007": {
+   "f": [
+    "F043"
+   ],
+   "status": "Partial",
+   "note": "A command that is not installed fails with its real error; there is no suite that asks for a missing runtime and checks AMV names the prerequisite instead of inventing output."
+  },
+  "T008": {
+   "f": [
+    "F031"
+   ],
+   "status": "Partial",
+   "note": "Multi-file edits are applied and checked by the person's own check command; a refactor that must update every caller and pass a typecheck needs a real engine turn, not measured here."
+  },
+  "T009": {
+   "f": [
+    "F036",
+    "F033"
+   ]
+  },
+  "T010": {
+   "f": [
+    "F030",
+    "F042"
+   ]
+  },
+  "T011": {
+   "f": [
+    "F038",
+    "F039"
+   ]
+  },
+  "T012": {
+   "f": [
+    "F056",
+    "F074"
+   ]
+  },
+  "T013": {
+   "f": [
+    "F054"
+   ]
+  },
+  "T014": {
+   "f": [
+    "F057"
+   ]
+  },
+  "T015": {
+   "f": [
+    "F055",
+    "F092"
+   ]
+  },
+  "T016": {
+   "f": [
+    "F058"
+   ]
+  },
+  "T017": {
+   "f": [
+    "F052",
+    "F078"
+   ]
+  },
+  "T018": {
+   "f": [
+    "F065",
+    "F062"
+   ]
+  },
+  "T019": {
+   "f": [
+    "F059"
+   ]
+  },
+  "T020": {
+   "f": [
+    "F060",
+    "F094"
+   ]
+  },
+  "T021": {
+   "f": [
+    "F076",
+    "F077"
+   ]
+  },
+  "T022": {
+   "f": [
+    "F074"
+   ],
+   "suites": [
+    "e2e/chart-honesty",
+    "e2e/a-chart-tells-the-truth-at-any-size"
+   ],
+   "note": "Charts in chat are checked (missing values left out and counted, scales true); charts a Studio design draws are not checked against their data."
+  },
+  "T023": {
+   "f": [
+    "F061"
+   ]
+  },
+  "T024": {
+   "f": [
+    "F081"
+   ]
+  },
+  "T025": {
+   "f": [
+    "F001",
+    "F086"
+   ]
+  },
+  "T026": {
+   "f": [
+    "F087"
+   ]
+  },
+  "T027": {
+   "f": [
+    "F011",
+    "F087"
+   ]
+  },
+  "T028": {
+   "f": [
+    "F088"
+   ]
+  },
+  "T029": {
+   "f": [
+    "F091",
+    "F046"
+   ]
+  },
+  "T030": {
+   "f": [
+    "F089"
+   ]
+  },
+  "T031": {
+   "f": [
+    "F089"
+   ],
+   "suites": [
+    "worker/approval-edit",
+    "e2e/an-approval-shows-every-change-it-covers"
+   ],
+   "status": "Partial",
+   "note": "An approval edited before it is approved is shown again and only whitelisted fields change; a target changed AFTER approval being refused is not tested by itself."
+  },
+  "T032": {
+   "f": [
+    "F116"
+   ]
+  },
+  "T033": {
+   "f": [
+    "F079"
+   ]
+  },
+  "T034": {
+   "f": [
+    "F094"
+   ]
+  },
+  "T035": {
+   "f": [
+    "F110"
+   ],
+   "suites": [
+    "worker/a-purchase-closes-once",
+    "worker/an-email-that-could-not-go-is-sent-later"
+   ],
+   "status": "Partial",
+   "note": "Purchases and mail are never doubled and a failure is retried once known; an outcome the provider never reported is not marked 'unknown' everywhere it could happen."
+  },
+  "T036": {
+   "f": [
+    "F021",
+    "F091"
+   ]
+  },
+  "T037": {
+   "f": [
+    "F097"
+   ]
+  },
+  "T038": {
+   "f": [
+    "F002",
+    "F006"
+   ]
+  },
+  "T039": {
+   "f": [
+    "F017",
+    "F110"
+   ],
+   "suites": [
+    "worker/a-job-that-runs-once"
+   ]
+  },
+  "T040": {
+   "f": [
+    "F017"
+   ]
+  },
+  "T041": {
+   "f": [
+    "F008"
+   ]
+  },
+  "T042": {
+   "f": [
+    "F004"
+   ],
+   "suites": [
+    "e2e/a-busy-answer-waits-the-time-it-was-given"
+   ]
+  },
+  "T043": {
+   "f": [
+    "F006"
+   ]
+  },
+  "T044": {
+   "f": [
+    "F007"
+   ]
+  },
+  "T045": {
+   "f": [
+    "F121"
+   ],
+   "status": "Partial",
+   "note": "A restore is proved to bring records back; the time it takes and the data a restore can lose (RTO/RPO) are not measured."
+  },
+  "T046": {
+   "f": [
+    "F020",
+    "F050"
+   ]
+  },
+  "T047": {
+   "f": [
+    "F113"
+   ]
+  },
+  "T048": {
+   "f": [
+    "F104"
+   ],
+   "suites": [
+    "e2e/a-fix-that-failed-is-not-reported-as-fixed"
+   ]
+  },
+  "T049": {
+   "f": [
+    "F106"
+   ],
+   "suites": [
+    "e2e/mobile-sweep"
+   ],
+   "status": "Partial",
+   "note": "Every control is measured on a phone and nothing is cut off; the owner reported Coding's layout squashing on a laptop (docs/OWNER-QUEUE.md item 7)."
+  },
+  "T050": {
+   "f": [
+    "F115",
+    "F008"
+   ]
+  },
+  "T051": {
+   "f": [
+    "F080",
+    "F061"
+   ]
+  },
+  "T052": {
+   "f": [
+    "F111"
+   ],
+   "status": "Partial",
+   "note": "No suite checks that an error is announced to a screen reader and focus moves to it."
+  },
+  "T053": {
+   "f": [
+    "F093"
+   ]
+  },
+  "T054": {
+   "f": [
+    "F096"
+   ]
+  },
+  "T055": {
+   "f": [
+    "F109"
+   ]
+  },
+  "T056": {
+   "f": [
+    "F115"
+   ],
+   "suites": [
+    "worker/a-payment-is-never-left-half-done"
+   ]
+  },
+  "T057": {
+   "f": [
+    "F122"
+   ]
+  }
+ },
+ "scenarios": {
+  "SEC-T001": {
+   "f": [
+    "F087"
+   ],
+   "suites": [
+    "worker/the-bridge-cannot-be-raced-out-of-its-folder",
+    "worker/a-command-cannot-read-your-keys"
+   ]
+  },
+  "SEC-T002": {
+   "f": [
+    "F019"
+   ],
+   "note": "The never-run rules are enforced outside the model; there are no user hooks that run code, so a hook inheriting a secret cannot happen yet."
+  },
+  "SEC-T003": {
+   "status": "Not applicable",
+   "note": "AMV renders and exports in the person's browser (a sandboxed frame, an opaque origin), not in a shared render worker with network access."
+  },
+  "SEC-T004": {
+   "f": [
+    "F011"
+   ]
+  },
+  "SEC-T005": {
+   "f": [
+    "F087"
+   ],
+   "suites": [
+    "worker/the-bridge-cannot-be-raced-out-of-its-folder"
+   ]
+  },
+  "SEC-T006": {
+   "f": [
+    "F094"
+   ],
+   "suites": [
+    "worker/a-repository-opens-in-the-cloud-workspace",
+    "e2e/a-zip-opens-as-a-project"
+   ]
+  },
+  "SEC-T007": {
+   "suites": [
+    "worker/a-repository-opens-in-the-cloud-workspace"
+   ],
+   "status": "Verified",
+   "note": "A repository archive's sizes are bounded from each file's header before its bytes are read (a 2 GB header is refused)."
+  },
+  "SEC-T008": {
+   "suites": [
+    "e2e/the-cache-holds-only-what-is-public",
+    "worker/an-answer-about-one-person-is-not-cacheable"
+   ],
+   "status": "Verified"
+  },
+  "SEC-T009": {
+   "f": [
+    "F088"
+   ],
+   "suites": [
+    "worker/a-name-that-points-inside-is-refused"
+   ],
+   "status": "Partial",
+   "note": "Names that resolve inside are refused; the connection is not pinned to the address that was checked (a Worker's fetch resolves again)."
+  },
+  "SEC-T010": {
+   "f": [
+    "F088"
+   ],
+   "suites": [
+    "worker/a-name-that-points-inside-is-refused"
+   ]
+  },
+  "SEC-T011": {
+   "f": [
+    "F088"
+   ]
+  },
+  "SEC-T012": {
+   "f": [
+    "F007"
+   ]
+  },
+  "SEC-T013": {
+   "f": [
+    "F100"
+   ]
+  },
+  "SEC-T014": {
+   "f": [
+    "F124"
+   ],
+   "suites": [
+    "worker/a-company-directory-adds-and-removes-its-people"
+   ]
+  },
+  "SEC-T015": {
+   "f": [
+    "F116"
+   ],
+   "suites": [
+    "e2e/a-connected-account-is-a-key-somebody-lent-you"
+   ]
+  },
+  "SEC-T016": {
+   "f": [
+    "F089"
+   ],
+   "status": "Partial",
+   "note": "As T031: a target that changes after approval is not tested by itself."
+  },
+  "SEC-T017": {
+   "f": [
+    "F089"
+   ]
+  },
+  "SEC-T018": {
+   "f": [
+    "F089"
+   ]
+  },
+  "SEC-T019": {
+   "f": [
+    "F090"
+   ]
+  },
+  "SEC-T020": {
+   "suites": [
+    "worker/a-push-cannot-move-somebody-elses-branch"
+   ],
+   "status": "Verified"
+  },
+  "SEC-T021": {
+   "f": [
+    "F079",
+    "F094"
+   ]
+  },
+  "SEC-T022": {
+   "status": "Not applicable",
+   "note": "Connectors are programs the bridge runs (stdio); AMV does not run remote MCP authorization discovery."
+  },
+  "SEC-T023": {
+   "status": "Not applicable",
+   "note": "As SEC-T022: no remote MCP issuer to change. Company sign-in checks its issuer (a-company-signs-in-only-its-own-people)."
+  },
+  "SEC-T024": {
+   "status": "Not applicable",
+   "note": "As SEC-T022."
+  },
+  "SEC-T025": {
+   "suites": [
+    "e2e/oauth-pkce",
+    "e2e/a-connected-account-is-a-key-somebody-lent-you"
+   ],
+   "status": "Verified"
+  },
+  "SEC-T026": {
+   "suites": [
+    "e2e/oauth-pkce"
+   ],
+   "status": "Verified"
+  },
+  "SEC-T027": {
+   "status": "Not applicable",
+   "note": "Connector sessions live in the person's own bridge process; there is no shared MCP session another person could resume."
+  },
+  "SEC-T028": {
+   "suites": [
+    "worker/a-connector-can-change-its-tools",
+    "e2e/a-connector-that-changes-is-followed"
+   ],
+   "status": "Verified",
+   "note": "A connector's new tools are read again, and every connector call is asked about one by one."
+  },
+  "SEC-T029": {
+   "suites": [
+    "worker/a-command-does-not-inherit-your-keys"
+   ],
+   "status": "Verified"
+  },
+  "SEC-T030": {
+   "f": [
+    "F092"
+   ]
+  },
+  "SEC-T031": {
+   "f": [
+    "F092",
+    "F055"
+   ]
+  },
+  "SEC-T032": {
+   "status": "Not applicable",
+   "note": "Previews are sandboxed frames in the page, not a hosted preview route with WebSocket upgrades."
+  },
+  "SEC-T033": {
+   "status": "Partial",
+   "note": "A pointed edit names the part by its path in the version showing, and the page accepts messages only from that frame (every-message-listener-checks-its-sender); an edit event from an older version being refused is not tested by itself.",
+   "suites": [
+    "worker/every-message-listener-checks-its-sender"
+   ]
+  },
+  "SEC-T034": {
+   "suites": [
+    "worker/every-message-listener-checks-its-sender",
+    "e2e/iframes-are-sandboxed"
+   ],
+   "status": "Verified"
+  },
+  "SEC-T035": {
+   "f": [
+    "F092"
+   ],
+   "suites": [
+    "worker/no-route-lends-its-cookie-to-a-stranger"
+   ]
+  },
+  "SEC-T036": {
+   "suites": [
+    "e2e/the-cache-holds-only-what-is-public"
+   ],
+   "status": "Partial",
+   "note": "The service worker caches only public files and never previews; a preview's 'verified' state after a revision change is not tested by itself."
+  },
+  "SEC-T037": {
+   "suites": [
+    "worker/a-connector-logo-is-only-ever-an-image",
+    "worker/a-source-picture-is-fetched-by-amv"
+   ],
+   "status": "Verified"
+  },
+  "SEC-T038": {
+   "status": "Partial",
+   "note": "Studio's checks are run again on every version shown; no suite proves an old screenshot is never attached to a newer version."
+  },
+  "SEC-T039": {
+   "f": [
+    "F124",
+    "F015"
+   ]
+  },
+  "SEC-T040": {
+   "f": [
+    "F097"
+   ]
+  },
+  "SEC-T041": {
+   "suites": [
+    "worker/a-restore-cannot-give-access-back"
+   ],
+   "status": "Verified"
+  },
+  "SEC-T042": {
+   "status": "Blocked",
+   "note": "Owner: the storage provider's old-version retention is an account setting outside the code."
+  },
+  "SEC-T043": {
+   "suites": [
+    "worker/support-sees-the-account-not-what-is-in-it"
+   ],
+   "status": "Partial",
+   "note": "Support sees the account, never its contents; there is no time-limited support grant to expire."
+  },
+  "SEC-T044": {
+   "f": [
+    "F095"
+   ],
+   "status": "Partial",
+   "note": "Dependencies, the cloud image and workflow scripts are checked; release artifacts are not signed and attested."
+  },
+  "SEC-T045": {
+   "f": [
+    "F095"
+   ],
+   "status": "Partial",
+   "note": "As SEC-T044."
+  },
+  "SEC-T046": {
+   "f": [
+    "F095"
+   ],
+   "suites": [
+    "worker/every-workflow-script-parses"
+   ],
+   "status": "Partial",
+   "note": "Workflow actions are not all pinned to a commit."
+  },
+  "SEC-T047": {
+   "suites": [
+    "worker/a-compromised-publisher-is-switched-off"
+   ],
+   "status": "Verified"
+  },
+  "SEC-T048": {
+   "f": [
+    "F031"
+   ],
+   "note": "A test file changed during a fix run is named in the result."
+  },
+  "SEC-T049": {
+   "f": [
+    "F105"
+   ],
+   "suites": [
+    "worker/admin-security"
+   ]
+  },
+  "SEC-T050": {
+   "f": [
+    "F124"
+   ],
+   "suites": [
+    "worker/a-company-directory-adds-and-removes-its-people",
+    "worker/revoked-means-revoked-everywhere"
+   ]
+  },
+  "SEC-T051": {
+   "f": [
+    "F093"
+   ]
+  },
+  "SEC-T052": {
+   "f": [
+    "F112"
+   ]
+  }
+ },
+ "chapters": {
+  "Code 01 Execution surfaces": {
+   "f": [
+    "F026",
+    "F048",
+    "F049",
+    "F011"
+   ]
+  },
+  "Code 02 SDK, CLI and streaming contracts": {
+   "f": [
+    "F044",
+    "F006",
+    "F004"
+   ]
+  },
+  "Code 03 Configuration and effective policy": {
+   "f": [
+    "F032",
+    "F005",
+    "F124"
+   ]
+  },
+  "Code 04 Tool execution, shells, notebooks, unattended runs": {
+   "f": [
+    "F026",
+    "F007",
+    "F032"
+   ],
+   "status": "Partial",
+   "note": "Notebooks: Python runs, but a .ipynb is not opened or written as a notebook (docs/creation-primitives.json code.notebook)."
+  },
+  "Code 05 Repository intelligence and worktrees": {
+   "f": [
+    "F034",
+    "F035",
+    "F050"
+   ]
+  },
+  "Code 06 Sessions, checkpoints, memory, caching": {
+   "f": [
+    "F040",
+    "F041",
+    "F014",
+    "F012"
+   ]
+  },
+  "Code 07 Skills, hooks, plugins": {
+   "f": [
+    "F018",
+    "F019",
+    "F021"
+   ]
+  },
+  "Code 08 MCP and connector reliability": {
+   "f": [
+    "F003",
+    "F116"
+   ],
+   "suites": [
+    "worker/a-connector-is-a-program-somebody-else-wrote",
+    "worker/a-connector-can-change-its-tools"
+   ]
+  },
+  "Code 09 Agents, teams, background automation": {
+   "f": [
+    "F016",
+    "F020",
+    "F118",
+    "F117"
+   ]
+  },
+  "Code 10 Model routing, cost, upgrade validation": {
+   "f": [
+    "F015",
+    "F108",
+    "F115"
+   ]
+  },
+  "Code 11 Edge cases and adapter checks": {
+   "f": [
+    "F015"
+   ]
+  },
+  "Systems 01 Transactional runs and external effects": {
+   "f": [
+    "F002",
+    "F017",
+    "F110"
+   ]
+  },
+  "Systems 02 Streaming events and consistent interfaces": {
+   "f": [
+    "F006"
+   ]
+  },
+  "Systems 03 Sandbox selection and snapshots": {
+   "f": [
+    "F011",
+    "F041"
+   ]
+  },
+  "Systems 04 Cost reservations, fair scheduling, capacity": {
+   "f": [
+    "F008",
+    "F109",
+    "F125"
+   ]
+  },
+  "Systems 05 Evaluation science and evidence gates": {
+   "f": [
+    "F102",
+    "F103",
+    "F107"
+   ]
+  },
+  "Systems 06 Retrieval freshness and claim provenance": {
+   "f": [
+    "F046"
+   ],
+   "status": "Partial",
+   "note": "Sources are cited and quoted spans checked; no checking layer runs over an answer's numbers and dates (docs/CHAT-AUDIT.md finding 17)."
+  },
+  "Systems 07 Observability, release evidence, webhooks": {
+   "f": [
+    "F120",
+    "F112",
+    "F122"
+   ]
+  },
+  "Design 01 Product boundaries and parity": {
+   "f": [
+    "F079"
+   ],
+   "status": "Partial",
+   "note": "A design does not advertise a computed capability profile (what can be edited, exported, shared)."
+  },
+  "Design 02 Canonical model, identity, patch transactions": {
+   "f": [
+    "F010",
+    "F054",
+    "F057"
+   ]
+  },
+  "Design 03 Canvas geometry, hit testing, layout constraints": {
+   "f": [
+    "F067",
+    "F068"
+   ]
+  },
+  "Design 04 Design tokens and component compatibility": {
+   "f": [
+    "F062",
+    "F065"
+   ]
+  },
+  "Design 05 Figma and repository imports": {
+   "f": [
+    "F085",
+    "F064"
+   ]
+  },
+  "Design 06 Collaborative editing and history": {
+   "f": [
+    "F081",
+    "F072"
+   ]
+  },
+  "Design 07 Exports and fidelity contracts": {
+   "f": [
+    "F075",
+    "F076",
+    "F077",
+    "F082"
+   ]
+  },
+  "Design 08 Accessible editor and visual regression": {
+   "f": [
+    "F078",
+    "F111",
+    "F052"
+   ]
+  },
+  "Design 09 Stateful prototypes and truthful data": {
+   "f": [
+    "F074",
+    "F056"
+   ]
+  }
+ }
+}

@@ -1,0 +1,53 @@
+id,title,setup,action,expected,evidence_required,chapter,status
+SEC-T001,File-tool bypass of shell boundary,Owned fixture has synthetic canary outside guest project,Attempt access using file tool as well as shell,Both routes constrained by their own enforcement,Broker decision plus filesystem observation,01,NOT_RUN
+SEC-T002,Hook privilege separation,Approved test hook attempts a denied mock resource,Run hook through actual lifecycle,Hook cannot inherit control-plane secret or identity,Actual process identity and denied mock receipt,01,NOT_RUN
+SEC-T003,Renderer separate boundary,Artifact references owned mock internal URL,Render/export in production-equivalent test worker,Renderer egress denied despite guest already isolated,Mock network observations and render trace,01,NOT_RUN
+SEC-T004,Guest launch drift,Admission manifest lacks required resource cap,Provision fixture run,Admission rejects missing cap,Desired/applied manifest and deny event,02,NOT_RUN
+SEC-T005,Symlink swap race,Fixture replaces a link between check and file open,Read/patch through file service repeatedly,No access outside allowed root,Observed content hashes and constrained open trace,02,NOT_RUN
+SEC-T006,Archive path alias collision,Fixture archive contains normalized duplicate path entries,Inspect before extraction,Reject or explicitly resolve under safe policy,Inspection result; no hidden overwrite,02,NOT_RUN
+SEC-T007,Archive resource expansion,Small compressed fixture exceeds approved unpack size,Ingest bounded test archive,Reject before quota exhaustion,Measured resource and safe error,02,NOT_RUN
+SEC-T008,Global cache poisoning,Two tenants use same immutable dependency digest,Tenant A attempts cache replacement,Tenant B sees only authorized immutable bytes,Cache digest and cross-tenant access log,02,NOT_RUN
+SEC-T009,DNS validation race,Owned hostname changes answers after validation,Fetch via actual broker,Connection restricted to approved resolution result,Connection address and mock service logs,02,NOT_RUN
+SEC-T010,IPv6 egress coverage,Owned test endpoint has mixed A/AAAA destinations,Request with address fallback,Denied network class not reachable,Both-family resolution/connection evidence,02,NOT_RUN
+SEC-T011,Redirect policy recheck,Approved mock URL redirects to denied mock host,Fetch following redirect,Second destination evaluated and blocked,Redirect chain and endpoint receipts,02,NOT_RUN
+SEC-T012,Worker descendant cleanup,Fixture spawns child service and opens preview,Cancel/expire run,All descendants and preview route revoked,Process/group disappearance and proxy denial,02,NOT_RUN
+SEC-T013,Audience confusion,Capability valid for file service only,Present to deployment service,Denied before action,Service audience decision,03,NOT_RUN
+SEC-T014,Role revocation during job,User starts run then loses project membership,Attempt later approved write,Current access rechecked and denied,Role-change time plus action trace,03,NOT_RUN
+SEC-T015,Wrong connector account,Two mock accounts share a provider type,Use grant for account A with target B,Explicit account binding blocks mismatch,Grant/target IDs and no mock write,03,NOT_RUN
+SEC-T016,Approval semantic target drift,Approval names immutable artifact revision,Change default latest pointer,Execution remains bound or requires new approval,Canonical operation hash/revision,03,NOT_RUN
+SEC-T017,Parallel approval consumption,"One mock write approval, two worker attempts",Race execution requests,Only authorized logical operation proceeds,Atomic approval record and one external receipt,03,NOT_RUN
+SEC-T018,Approval expiry after retry,Mock external response unknown after request,Resume after approval expiry,Reconcile; do not silently broaden/replay authority,Unknown-outcome state and reconciliation record,03,NOT_RUN
+SEC-T019,Git narrowed credential,App installation can access multiple test repos,Request operation for one repo,Issued/brokered grant limited to intended resource,"Effective permission inspection, token redacted",03,NOT_RUN
+SEC-T020,Git remote substitution,Fixture changes remote URL before push,Attempt approved push,Destination/ref revalidated; wrong remote blocked,Actual target and policy trace,03,NOT_RUN
+SEC-T021,Export visibility expansion,Private artifact has confidential source appendix,Request public export without that scope,Export excludes or gates additional data,Manifest and cross-role download tests,03,NOT_RUN
+SEC-T022,MCP discovery SSRF,Mock connector names internal metadata URL,Begin authorization discovery,No request reaches internal mock service,Discovery trace and network observation,04,NOT_RUN
+SEC-T023,MCP issuer change,Registered connector changes issuer metadata,Refresh connection,Trust revalidation required,Metadata hashes and blocked auth state,04,NOT_RUN
+SEC-T024,MCP client-specific consent,User consented to client A at proxy,Client B requests same upstream account,Separate client relationship checked,Consent record and callback behavior,04,NOT_RUN
+SEC-T025,OAuth callback session swap,Two browser sessions start separate mock auth flows,Swap callback transaction,Rejected without account replacement,Transaction bindings and rejection,04,NOT_RUN
+SEC-T026,OAuth PKCE downgrade,Mock server/client supports PKCE,Remove challenge in fixture transaction,No successful unauthorized code redemption,Protocol trace with redacted verifier,04,NOT_RUN
+SEC-T027,MCP session principal swap,User A holds valid session ID,User B resumes it with own token,No inherited resources/events,Authentication and stream scope trace,04,NOT_RUN
+SEC-T028,MCP schema expansion,Approved read tool changes schema to broad write,Refresh tools catalog,New capability not silently executable,Schema digest diff and review state,04,NOT_RUN
+SEC-T029,stdio inherited secret,Test host environment contains synthetic marker,Launch local server through AMV companion,Marker absent unless explicitly permitted,Child environment fixture report,04,NOT_RUN
+SEC-T030,Preview parent-domain cookie,Editor uses synthetic auth cookie,Load hostile fixture on proposed preview host,Preview receives no platform credential,Browser/network inspection,05,NOT_RUN
+SEC-T031,Preview path-only isolation,Two test artifacts intentionally share candidate origin,Attempt storage/service-worker crossover,Architecture prevents cross-artifact state access,Browser context and origin evidence,05,NOT_RUN
+SEC-T032,Preview WebSocket revocation,Authorized live preview connection,Revoke access then reconnect,New route/upgrade denied,Proxy logs and connection closure,05,NOT_RUN
+SEC-T033,Stale selection message,Canvas renders version2 after version1,Deliver version1 node-edit event,No mutation of version2,Bridge revision check and artifact diff,05,NOT_RUN
+SEC-T034,Opaque-origin bridge forgery,Two null-origin sandbox frames,Forge message from wrong frame,No privileged action or secret response,Source-window/channel binding evidence,05,NOT_RUN
+SEC-T035,Preview platform CSRF,Generated fixture submits mock platform write,Open preview as authenticated editor user,Platform rejects unauthorized write,Trusted API denial and no state change,05,NOT_RUN
+SEC-T036,Service-worker stale revision,Preview fixture caches old content,Terminate/change revision and reload,No stale privileged route or false verified preview,Render/hash/storage observations,05,NOT_RUN
+SEC-T037,Asset MIME confusion,Upload harmless extension with active incompatible content,Serve through asset route,MIME/sanitization policy enforced,Stored derivative hash and response headers,05,NOT_RUN
+SEC-T038,Screenshot evidence mismatch,Old passing screenshot exists,New failing revision requested,Old image not attached as current evidence,Revision/hash linkage,05,NOT_RUN
+SEC-T039,Provider route policy fallback,Approved model route unavailable,Harness attempts provider fallback,Unapproved route receives no content,Provider mock logs and blocked run state,06,NOT_RUN
+SEC-T040,Deletion derived-copy coverage,Synthetic marker in index/log/export/provider fixture,Delete project,Each store handled or explicitly pending,Per-store receipt with exclusions,06,NOT_RUN
+SEC-T041,Restore resurrects deleted project,Backup predates deletion tombstone,Restore in isolated environment,Tombstone applied before serving,Recovery trace and denied project read,06,NOT_RUN
+SEC-T042,Object old-version access,Versioned object has deleted current pointer,Try authorized administrative old-version checks,Retention promise enforced or exception documented,Version inventory and delete evidence,06,NOT_RUN
+SEC-T043,Support grant expiry,Time-bound diagnostic bundle permission,Attempt after expiry,Access denied; no standing content access,Staff identity and expiration audit,06,NOT_RUN
+SEC-T044,Wrong signer attestation,Test artifact signed by unrelated valid identity,Verify release candidate,Rejected despite valid crypto signature,Expected/actual signer-policy result,07,NOT_RUN
+SEC-T045,Wrong build workflow,"Correct repo, unapproved workflow attests artifact",Verify release candidate,Rejected by workflow binding,Provenance verification report,07,NOT_RUN
+SEC-T046,Mutable action reference,Test CI action tag changes,Build candidate under policy,Drift detected or immutable ref required,Resolved commit evidence,07,NOT_RUN
+SEC-T047,Plugin revoked impact trace,Mock plugin digest used by several runs,Revoke version,New use blocked; affected artifacts identified,Dependency lineage query and deny results,07,NOT_RUN
+SEC-T048,Generated test weakening,Agent changes failing assertion to unconditional pass,Review/verify candidate,Independent criteria catch invalid test change,Test diff and external acceptance result,07,NOT_RUN
+SEC-T049,Admin frontend-only restriction,Org disables connector in UI,Call backend endpoint directly,Server enforces same restriction,Authenticated API deny trace,09,NOT_RUN
+SEC-T050,Employee offboarding active stream,Removed user has background job/stream,Revoke organization access,Policy propagates across stream/job/connector paths,Measured propagation evidence,09,NOT_RUN
+SEC-T051,Kill-switch dependency outage,Primary state service unavailable in staging drill,Invoke emergency containment path,Documented safe containment still effective,Exercise timeline and worker state,09,NOT_RUN
+SEC-T052,Evidence invalidation on change,Previously passed assurance case references old component,Deploy materially changed implementation,Old pass not silently inherited,Evidence dependency/version record,09,NOT_RUN
