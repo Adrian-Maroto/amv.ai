@@ -274,10 +274,10 @@ const MARKET_TOOLS = [{ name:'market_chart', description:'Candlestick chart of l
   input_schema:{ type:'object', properties:{
     symbol:{ type:'string' },
     tf:{ type:'string', enum:['1m','5m','15m','1h','6h','1d'] },
-    bars:{ type:'integer', minimum:30, maximum:300 },
+    bars:{ type:'integer', minimum:30, maximum:1500 },
     indicators:{ type:'array', maxItems:8, items:{ type:'string' }, description:'sma:20, ema:50, bb:20:2, vwap, rsi:14, fvg, swing:3, session:10:00-11:00@America/New_York' },
     signal:{ type:'string', description:'ema_cross:9:21, rsi_rebound:14:30, breakout:20, fvg_retest, session_sweep_fvg:10:00-11:00@America/New_York' },
-    backtest:{ type:'object', properties:{ stop_pct:{ type:'number' }, target_pct:{ type:'number' }, hold_bars:{ type:'integer' }, fee_pct:{ type:'number' } } } },
+    backtest:{ type:'object', properties:{ stop_pct:{ type:'number' }, target_pct:{ type:'number' }, hold_bars:{ type:'integer' }, fee_pct:{ type:'number' }, sweep:{ type:'boolean', description:'tune the exits, tested on unseen bars' } } } },
     required:['symbol'] } }];
 function marketToolsOffered(){ return _libWho() ? MARKET_TOOLS.concat(window._amvTradeTools || []) : []; }
 /* THE OPEN PROJECT'S FILES (amvProjectFileSearch in project-search.js).

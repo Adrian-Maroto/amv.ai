@@ -214,5 +214,28 @@ section('A zoomed view draws only its bars, and the chart carries what made it')
   ok(!/data-mk="[^"]*<img/.test(M.figure({ c, tf: '1d', symbol: 'x', source: 'x', asOf: 0, lines: [], panes: [], gaps: [], session: null, marks: [], input: { symbol: '"><img src=x onerror=alert(1)>' } })), 'and what it carries cannot break out of its attribute', true);
 }
 
+section('The backtest loop tunes on the past and tests on bars it never saw');
+{
+  /* 100 daily bars: a gentle zig-zag for the first 70, a steep rally after.
+     A search that peeked at the rally would pick different exits. */
+  const c = []; let p = 100;
+  for (let i = 0; i < 100; i++) { const step = i < 70 ? (i % 6 < 3 ? 1.5 : -1.2) : 2.5; const o = p, cl = p + step; c.push(bar(i * 86400, o, Math.max(o, cl) + 0.6, Math.min(o, cl) - 0.6, cl)); p = cl; }
+  const at = []; for (let i = 2; i < 98; i += 4) at.push(i);
+  const w = M.sweep(c, at, { fee_pct: 0.1 }, 'buy');
+  const inC = c.slice(0, 70), grid = [];
+  for (const s of [1, 2, 3, 5, 8]) for (const t of [2, 4, 6, 10, 15]) for (const h of [10, 20, 40]) { const r = M.backtest(inC, at.filter(x => x < 70), { stop_pct: s, target_pct: t, hold_bars: h, fee_pct: 0.1 }); if (r.count) grid.push(r.total); }
+  const full = []; for (const s of [1, 2, 3, 5, 8]) for (const t of [2, 4, 6, 10, 15]) for (const h of [10, 20, 40]) full.push(M.backtest(c, at, { stop_pct: s, target_pct: t, hold_bars: h, fee_pct: 0.1 }).total);
+  ok(w.split === 70 && w.combos === 75 && near(w.best.total, Math.max(...grid), 1e-12), 'the best of 75 exit settings, judged on the first 70 bars only', [w.split, w.combos, w.best, Math.max(...grid)]);
+  ok(Math.max(...full) > Math.max(...grid) + 0.05, '(and the series is built so a search that saw the rally would choose by a different number)', [Math.max(...full), Math.max(...grid)]);
+  const test = M.backtest(c, at.filter(x => x >= 70), w.best);
+  ok(w.unseen && near(w.unseen.total, test.total, 1e-12) && w.unseen.trades === test.count && test.count > 0, 'the chosen exits, run unchanged on the last 30 bars, are reported on their own', [w.unseen, test.total]);
+  ok(w.top.length === 5 && w.top.every((x, i) => i === 0 || x.total <= w.top[i - 1].total), 'the five best settings are listed, best first', w.top.map(x => x.total));
+
+  const k = M.compute(c, { signal: 'ema_cross:3:8', backtest: { sweep: true } }, '1d');
+  ok(k.bt && k.bt.sweep && k.bt.rules.stop_pct === k.bt.sweep.best.stop_pct && k.bt.rules.hold_bars === k.bt.sweep.best.hold_bars, 'asked through the chart: the trades drawn are the chosen exits, with the search attached', k.bt && k.bt.rules);
+  const none = M.compute(c.slice(0, 40), { signal: 'breakout:200', backtest: { sweep: true } }, '1d');
+  ok(!none.bt && none.notes.some(n => /nothing to tune/.test(n)), 'a rule with no trades to tune on says so, and draws no result', none.notes);
+}
+
 if (report('market-charts-compute-from-real-prices') > 0) process.exitCode = 1;
 done();

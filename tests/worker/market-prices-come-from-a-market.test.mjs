@@ -127,6 +127,47 @@ section('An unknown pair, an unreachable exchange, a timeframe outside the list'
   ok(f.status === 200 && /granularity=300$/.test(asked[asked.length - 1]), 'five-minute bars are asked for as 300 seconds', asked[asked.length - 1]);
 }
 
+section('A longer history is read as consecutive windows, each one checked');
+{
+  /* A market of daily bars that began 700 days before NOW: the exchange's
+     own paging - the newest 300 when no window is named, otherwise the bars
+     inside [start, end], newest first, at most 300. */
+  const NOW = 1765584000, G = 86400, BEGIN = NOW - 699 * G;
+  const bar = (t) => [t, 95, 105, 100, 101, 3];
+  const marketFrom = (begin) => (url) => {
+    const q = new URL(url).searchParams;
+    const end = q.get('end') ? Date.parse(q.get('end')) / 1000 : NOW, start = q.get('start') ? Date.parse(q.get('start')) / 1000 : end - 299 * G;
+    const out = []; for (let t = end; t >= Math.max(start, begin); t -= G) out.push(bar(t));
+    return J(out);
+  };
+  const market = marketFrom(BEGIN);
+  store.clear(); asked.length = 0; answer = market;
+  const r = await jsonOf(await call(env, { symbol: 'BTC-USD', tf: '1d', bars: 1500 }, tok));
+  const ts = (r.d.candles || []).map(x => x[0]);
+  ok(r.status === 200 && ts.length === 700 && ts[0] === BEGIN && ts[ts.length - 1] === NOW, 'asked for 1,500 days of a market 700 days old: all 700, oldest first, ending today', [r.status, ts.length, ts[0], ts[ts.length - 1]]);
+  ok(ts.every((t, i) => i === 0 || t - ts[i - 1] === G), 'no hole and no repeat where one window meets the next', ts.slice(295, 305));
+  const ends = asked.slice(1).map(u => Date.parse(new URL(u).searchParams.get('end')) / 1000);
+  ok(asked.length === 4 && ends[0] === NOW - 300 * G && ends[1] === NOW - 600 * G && ends[2] === BEGIN - G,
+    'each window ends one bar before the oldest already held, and the first empty one (before the market began) ends the reading', asked);
+
+  store.clear(); asked.length = 0;
+  const one = await jsonOf(await call(env, { symbol: 'BTC-USD', tf: '1d' }, tok));
+  ok(one.status === 200 && one.d.candles.length === 300 && asked.length === 1, 'without "bars", one window, as before', [one.d.candles && one.d.candles.length, asked.length]);
+
+  store.clear(); asked.length = 0;
+  answer = (url) => /start=/.test(url) ? J([[NOW, 100, 95, 96, 99, 8]]) : market(url);
+  const bad = await jsonOf(await call(env, { symbol: 'BTC-USD', tf: '1d', bars: 900 }, tok));
+  ok(bad.status === 502 && bad.d.error === 'market_bad_answer' && !bad.d.candles, 'one bad window refuses the whole history - no chart over prices that are not there', bad.d);
+  answer = (url) => { if (/start=/.test(url)) throw new Error('down'); return market(url); };
+  store.clear();
+  const down = await jsonOf(await call(env, { symbol: 'BTC-USD', tf: '1d', bars: 900 }, tok));
+  ok(down.status === 502 && down.d.error === 'market_unreachable', 'a window that does not come back: said, nothing shown', down.d);
+
+  store.clear(); asked.length = 0; answer = marketFrom(NOW - 5000 * G);
+  const big = await jsonOf(await call(env, { symbol: 'BTC-USD', tf: '1d', bars: 99999 }, tok));
+  ok(asked.length === 5 && big.d.candles.length === 1500, 'on a market with 5,000 days, never more than five windows (1,500 bars), whatever is asked for', [asked.length, big.d.candles && big.d.candles.length]);
+}
+
 section('Limited per person');
 {
   answer = () => J(good);

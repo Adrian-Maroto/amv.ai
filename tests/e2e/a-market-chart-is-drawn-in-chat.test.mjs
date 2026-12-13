@@ -30,12 +30,13 @@ await page.evaluate(() => {
   const intraday = () => { const out = []; const ny = (d, h, m) => Date.UTC(2026, 6, d, h + 4, m) / 1000;
     for (let d = 13; d <= 15; d++) { let p = 100;
       for (let t = ny(d, 8, 0); t < ny(d, 12, 0); t += 300) { const o = p; p += Math.sin(t / 900) * 0.3; out.push([t, o, Math.max(o, p) + 0.2, Math.min(o, p) - 0.2, p, 50]); } } return out; };
+  const long = (n) => { const out = []; const t0 = Date.UTC(2024, 0, 1) / 1000; for (let i = 0; i < n; i++) { const p = 100 + Math.sin(i / 9) * 5; out.push([t0 + i * 86400, p, p + 1, p - 1, p + 0.3, 10]); } return out; };
   window.fetch = async (url, opts) => {
     const u = String(url);
     if (u.includes('/v1/market/candles')) {
       const b = JSON.parse(opts.body); window.__market.push(b);
       if (!/^[A-Z0-9]{2,10}-[A-Z]{2,5}$/.test(b.symbol)) return new Response(JSON.stringify({ error: 'no_source', message: 'AMV reads live prices for crypto pairs such as BTC-USD or ETH-EUR, from Coinbase Exchange. Stocks, indices and futures need a market-data provider, which is not set up here - so AMV will not show a price for ' + b.symbol + ' rather than guess one.' }), { status: 422, headers: { 'Content-Type': 'application/json' } });
-      return new Response(JSON.stringify({ symbol: b.symbol, tf: b.tf, source: 'Coinbase Exchange', asOf: Date.UTC(2026, 11, 13), candles: b.tf === '1d' ? daily() : intraday() }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      return new Response(JSON.stringify({ symbol: b.symbol, tf: b.tf, source: 'Coinbase Exchange', asOf: Date.UTC(2026, 11, 13), candles: b.bars > 300 ? long(b.bars) : b.tf === '1d' ? daily() : intraday() }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     }
     if (u.includes('/v1/alerts/')) {
       const b = JSON.parse(opts.body || '{}'); window.__alerts = window.__alerts || []; (window.__alertCalls = window.__alertCalls || []).push({ u, b });
@@ -150,6 +151,22 @@ section('The chart is live: hover, zoom, pan, reset, prices kept up to date, rep
   ok((await bodies()) === all, 'and stopping it brings the whole chart back', await bodies());
   const revived = await page.evaluate(async () => { const f = [...document.querySelectorAll('#cm figure.mkc')].pop(); f.removeAttribute('data-live'); f.querySelector('.mkc-bar')?.remove(); renderChatMsgs(); await new Promise(r => setTimeout(r, 600)); const g = [...document.querySelectorAll('#cm figure.mkc')].pop(); return { live: g.getAttribute('data-live'), bars: g.querySelectorAll('.mkc-bar').length }; });
   ok(revived.live === '1' && revived.bars === 1, 'drawn again from the saved chat, it comes back to life', revived);
+}
+
+section('Years of history: held, opened on the newest 300 bars, zoomed out to the rest');
+{
+  const r = await turn('Show me BTC over the last few years', { symbol: 'BTC-USD', tf: '1d', bars: 900 }, 'Here it is.');
+  const asked = await page.evaluate(() => window.__market[window.__market.length - 1]);
+  const sum = JSON.parse(r.result.text.slice(r.result.text.indexOf('{')));
+  ok(asked.bars === 900 && sum.bars === 900, 'nine hundred days are asked for and all of them are used', [asked, sum.bars]);
+  ok(/candles from Aug 23, 25 to Jun 18, 26/.test(r.svg.label), 'the chart opens on the newest 300 of them (bar 600 to bar 899)', r.svg.label);
+  await page.waitForFunction(() => { const f = [...document.querySelectorAll('#cm figure.mkc')].pop(); return f && f.getAttribute('data-live') === '1'; }, null, { timeout: 15000 });
+  const bodies = () => page.evaluate(() => { const h = [...document.querySelectorAll('#cm figure.mkc')].pop().querySelector('svg').innerHTML; return (h.match(/h[\d.]+V[\d.]+h-[\d.]+Z/g) || []).length; });
+  const shown = await bodies();
+  const svg = page.locator('#cm figure.mkc').last().locator('svg');
+  await svg.focus(); for (let i = 0; i < 6; i++) await page.keyboard.press('-'); await page.waitForTimeout(150);
+  const out = await bodies();
+  ok(out > shown * 2.5, 'six presses of - on the keyboard reach back past those 300 to the rest of the history (the chart keeps the keyboard between presses)', [shown, out]);
 }
 
 section('"Build this for 10-11 AM New York": the session and the gaps');

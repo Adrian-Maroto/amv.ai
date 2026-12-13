@@ -218,6 +218,28 @@
       buyHold: hold0 };
   }
 
+  /* ── the backtest loop: try a grid of exits, honestly ─────────────────────
+     Every stop, target and holding time on the grid is tried on the first
+     70% of the bars only; the best of them is then run, unchanged, on the
+     last 30%, which the search never saw. Both are reported, because a rule
+     tuned on the past always looks better on that past than it will again. */
+  const GRID = { stop_pct: [1, 2, 3, 5, 8], target_pct: [2, 4, 6, 10, 15], hold_bars: [10, 20, 40] };
+  function sweep(c, at, o, side){
+    const split = Math.floor(c.length * 0.7), inC = c.slice(0, split);
+    const inAt = at.filter(s => s < split), outAt = at.filter(s => s >= split);
+    const fee = o && o.fee_pct != null ? o.fee_pct : 0.1, tried = [];
+    for(const stop_pct of GRID.stop_pct) for(const target_pct of GRID.target_pct) for(const hold_bars of GRID.hold_bars){
+      const r = backtest(inC, inAt, { stop_pct, target_pct, hold_bars, fee_pct: fee }, side);
+      if(r.count) tried.push({ stop_pct, target_pct, hold_bars, trades: r.count, winRate: r.winRate, total: r.total, maxDrawdown: r.maxDrawdown });
+    }
+    tried.sort((x, y) => y.total - x.total || x.maxDrawdown - y.maxDrawdown);
+    const best = tried[0] || null;
+    const test = best ? backtest(c, outAt, { stop_pct: best.stop_pct, target_pct: best.target_pct, hold_bars: best.hold_bars, fee_pct: fee }, side) : null;
+    return { split, splitAt: c[split] ? c[split].t : null, combos: GRID.stop_pct.length * GRID.target_pct.length * GRID.hold_bars.length, tried: tried.length,
+      top: tried.slice(0, 5), best,
+      unseen: test ? { trades: test.count, winRate: test.winRate, total: test.total, maxDrawdown: test.maxDrawdown, buyHold: test.buyHold } : null };
+  }
+
   /* ── what a request computes, from candles alone ──────────────────────── */
   function compute(c, input, tf){
     const close = c.map(b => b.c), lines = [], facts = {}, notes = [], panes = [];
@@ -252,7 +274,7 @@
       else { marks = s.at; side = s.side || 'buy'; says = s.says;
         if(s.session && !session && tf !== '1d' && tf !== '6h') session = { ...s.session, on: inSession(c, s.session).map(x => x.on) };
         if(/^(session_sweep_fvg|fvg_retest)/.test(String(input.signal)) && !gaps.length) gaps = fvgs(c).filter(g => g.dir === (side === 'sell' ? 'down' : 'up'));
-        if(input.backtest) bt = backtest(c, marks, input.backtest, side); }
+        if(input.backtest){ if(input.backtest.sweep){ const w = sweep(c, marks, input.backtest, side); if(w.best){ bt = backtest(c, marks, w.best, side); bt.sweep = w; } else notes.push('The rule gave no trades in the first 70% of the bars, so there was nothing to tune.'); } else bt = backtest(c, marks, input.backtest, side); } }
     }
     return { lines, panes, gaps, session, profile, marks, side, says, bt, facts, notes };
   }
@@ -356,9 +378,12 @@
   }
 
   /* ── the tool ─────────────────────────────────────────────────────────── */
-  async function fetchCandles(symbol, tf){
+  /* Up to 1,500 bars are held (five of the exchange's pages); a chart opens
+     on the newest SHOW of them and zooms out to the rest. */
+  const MAXB = 1500, SHOW = 300, start = (n) => Math.max(0, n - SHOW);
+  async function fetchCandles(symbol, tf, bars){
     try{
-      const r = await window.AMV_API._fetch('/v1/market/candles', { method: 'POST', body: JSON.stringify({ symbol, tf }) });
+      const r = await window.AMV_API._fetch('/v1/market/candles', { method: 'POST', body: JSON.stringify({ symbol, tf, bars: bars || SHOW }) });
       const d = await r.json().catch(() => ({}));
       if(!r.ok || d.error) return { error: String(d.message || 'The prices could not be read (' + r.status + ').') };
       const all = (Array.isArray(d.candles) ? d.candles : []).filter(r => Array.isArray(r) && r.length >= 6 && r.slice(0, 6).every(Number.isFinite) && r[2] >= r[3]);
@@ -370,14 +395,14 @@
     input = input || {};
     const symbol = String(input.symbol || '').trim().toUpperCase().replace(/[\/_ ]/g, '-');
     const tf = TFS.includes(input.tf) ? input.tf : '1d';
-    const bars = Math.max(30, Math.min(300, parseInt(input.bars, 10) || 120));
-    const f = await fetchCandles(symbol, tf);
+    const bars = Math.max(30, Math.min(MAXB, parseInt(input.bars, 10) || 120));
+    const f = await fetchCandles(symbol, tf, bars);
     if(f.error) return { ok: false, text: f.error + ' Nothing was drawn - say so; do not describe a chart or a price.', render: null };
     if(f.all.length < 30) return { ok: false, text: 'Fewer than 30 candles came back for ' + symbol + ', too few to chart honestly. Nothing was drawn.', render: null };
     const c = toBars(f.all.slice(-bars)), d = f.d;
     const k = compute(c, input, tf);
     const keep = { symbol, tf, bars, indicators: input.indicators, signal: input.signal, backtest: input.backtest };
-    const render = figure({ c, tf, symbol, source: d.source || 'the market', asOf: d.asOf || Date.now(), input: keep, ...k });
+    const render = figure({ c, tf, symbol, source: d.source || 'the market', asOf: d.asOf || Date.now(), input: keep, from: start(c.length), ...k });
     const first = c[0], last = c[c.length - 1], bt = k.bt;
     const summary = {
       symbol, timeframe: tf, source: d.source, asOf: new Date(d.asOf || Date.now()).toISOString(), bars: c.length,
@@ -385,7 +410,8 @@
       last: last.c, change: last.c / first.o - 1, high: Math.max(...c.map(b => b.h)), low: Math.min(...c.map(b => b.l)),
       indicators: k.facts,
       signal: input.signal ? { side: k.side, rule: k.says || null, count: k.marks.length, latest: k.marks.slice(-8).map(i => ({ at: new Date(c[i].t * 1000).toISOString(), price: c[i].c })) } : undefined,
-      backtest: bt ? { side: bt.side, rules: bt.rules, trades: bt.count, wins: bt.wins, winRate: bt.winRate, avgReturn: bt.avg, totalReturn: bt.total, maxDrawdown: bt.maxDrawdown, buyAndHold: bt.buyHold, openTrade: !!bt.open } : undefined,
+      backtest: bt ? { side: bt.side, rules: bt.rules, trades: bt.count, wins: bt.wins, winRate: bt.winRate, avgReturn: bt.avg, totalReturn: bt.total, maxDrawdown: bt.maxDrawdown, buyAndHold: bt.buyHold, openTrade: !!bt.open,
+        sweep: bt.sweep ? { how: 'Each of ' + bt.sweep.combos + ' exit settings was tried on the bars before ' + new Date(bt.sweep.splitAt * 1000).toISOString() + ' only; the best was then run unchanged on the bars after, which the search never saw. Report both, and that the tuned result flatters the rule.', tunedOn: bt.sweep.top, chosen: bt.sweep.best, onUnseenBars: bt.sweep.unseen } : undefined } : undefined,
       notes: k.notes.length ? k.notes : undefined,
     };
     const text = 'Drawn in the chat from ' + (d.source || 'the market') + '; the person can zoom, hover, turn on live prices or replay it there. Explain from these numbers only - never add a price, level or signal that is not here, and say plainly that past signals do not predict prices. Orders go only through AMV’s practice account or a broker the person connected, each one asked about first.\n' + JSON.stringify(summary);
@@ -426,10 +452,10 @@
       if(p && p.alerts){ fig.setAttribute('data-live', '1'); wireAlerts(fig); continue; }
       if(!p || !Array.isArray(p.candles) || p.candles.length < 2) continue;
       fig.setAttribute('data-live', '1');
-      const st = { m: null, from: 0, to: null, live: null, replay: null };
+      const st = { m: null, from: start(p.candles.length), to: null, live: null, replay: null };
       const build = (rows) => { const c = toBars(rows), k = compute(c, p.input || {}, p.tf); st.m = { c, tf: p.tf, symbol: p.symbol, source: p.source, asOf: p.asOf, input: p.input, ...k }; };
       build(p.candles);
-      const redraw = () => { const old = fig.querySelector('svg'); const tmp = document.createElement('div'); tmp.innerHTML = draw({ ...st.m, from: st.from, to: st.to }); const nu = tmp.firstChild; if(old) old.replaceWith(nu); wire(nu); const cap = fig.querySelector('figcaption'); if(cap) cap.textContent = caption(st.m); };
+      const redraw = () => { const old = fig.querySelector('svg'); const tmp = document.createElement('div'); tmp.innerHTML = draw({ ...st.m, from: st.from, to: st.to }); const nu = tmp.firstChild, had = old && document.activeElement === old; if(old) old.replaceWith(nu); wire(nu); if(had) nu.focus(); const cap = fig.querySelector('figcaption'); if(cap) cap.textContent = caption(st.m); };
       const n = () => st.m.c.length;
       const zoom = (f, at) => { const a = st.from, b = st.to == null ? n() - 1 : st.to, span = b - a, ns = Math.max(10, Math.min(n() - 1, Math.round(span * f))); const mid = at == null ? (a + b) / 2 : at; st.from = Math.max(0, Math.round(mid - ns / 2)); st.to = Math.min(n() - 1, st.from + ns); if(st.to - st.from < ns) st.from = Math.max(0, st.to - ns); redraw(); };
       const pan = (d) => { const a = st.from, b = st.to == null ? n() - 1 : st.to, span = b - a; st.from = Math.max(0, Math.min(n() - 1 - span, a + d)); st.to = st.from + span; redraw(); };
@@ -453,9 +479,9 @@
         svg.addEventListener('pointerdown', (ev) => { drag = { x: ev.clientX, from: st.from }; try{ svg.setPointerCapture(ev.pointerId); }catch(e){ /* a pointer already gone needs no capture */ } });
         svg.addEventListener('pointerup', () => { drag = null; });
         svg.addEventListener('pointermove', (ev) => { if(!drag) return; const r = svg.getBoundingClientRect(), bars = Math.round((drag.x - ev.clientX) / r.width * count); if(bars){ drag.x = ev.clientX; pan(bars); } });
-        svg.addEventListener('dblclick', () => { st.from = 0; st.to = null; redraw(); });
+        svg.addEventListener('dblclick', () => { st.from = start(n()); st.to = null; redraw(); });
         svg.addEventListener('keydown', (ev) => { const k = ev.key;
-          if(k === '+' || k === '=') zoom(0.8); else if(k === '-') zoom(1.25); else if(k === 'ArrowLeft') pan(-Math.max(1, Math.round(count / 10))); else if(k === 'ArrowRight') pan(Math.max(1, Math.round(count / 10))); else if(k === '0'){ st.from = 0; st.to = null; redraw(); } else return;
+          if(k === '+' || k === '=') zoom(0.8); else if(k === '-') zoom(1.25); else if(k === 'ArrowLeft') pan(-Math.max(1, Math.round(count / 10))); else if(k === 'ArrowRight') pan(Math.max(1, Math.round(count / 10))); else if(k === '0'){ st.from = start(n()); st.to = null; redraw(); } else return;
           ev.preventDefault(); });
       }
       /* The controls: small words under the chart, like the rest of the chat. */
@@ -463,7 +489,7 @@
       bar.style.cssText = 'display:flex;flex-wrap:wrap;gap:4px 14px;margin-top:4px;font-size:var(--t-sm)';
       const btn = (label, aria, on) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.setAttribute('aria-label', aria); b.style.cssText = 'background:none;border:0;padding:6px 0;min-height:32px;color:var(--mu);font:inherit;cursor:pointer;text-decoration:underline;text-underline-offset:3px'; b.addEventListener('click', on); bar.appendChild(b); return b; };
       btn('+', T('Zoom in'), () => zoom(0.8)); btn('−', T('Zoom out'), () => zoom(1.25));
-      btn(T('Reset'), T('Show every bar again'), () => { st.from = 0; st.to = null; redraw(); });
+      btn(T('Reset'), T('Show every bar again'), () => { st.from = start(n()); st.to = null; redraw(); });
       const liveB = btn(T('Live'), T('Keep the prices up to date'), () => toggleLive());
       const playB = btn(T('Replay'), T('Replay the chart bar by bar'), () => toggleReplay());
       fig.appendChild(bar);
@@ -471,9 +497,9 @@
       async function tick(){
         if(!fig.isConnected){ stopLive(); return; }
         if(document.hidden) return;
-        const f = await fetchCandles(p.symbol, p.tf);
+        const keep = Math.max(30, Math.min(MAXB, (p.input && p.input.bars) || 120));
+        const f = await fetchCandles(p.symbol, p.tf, keep);
         if(f.error){ liveB.textContent = T('Live') + ' · ' + T('paused'); liveB.title = f.error; return; }
-        const keep = Math.max(30, Math.min(300, (p.input && p.input.bars) || 120));
         p.asOf = f.d.asOf || Date.now(); build(f.all.slice(-keep)); if(st.to != null) st.to = Math.min(st.to, n() - 1); redraw();
       }
       function stopLive(){ if(st.live){ clearInterval(st.live); st.live = null; } liveB.textContent = T('Live'); liveB.setAttribute('aria-pressed', 'false'); }
@@ -484,12 +510,12 @@
       }
       /* Replay: the chart as it was, one bar at a time, every signal
          recomputed from only the bars shown - no peeking ahead. */
-      function stopReplay(){ if(st.replay){ clearInterval(st.replay); st.replay = null; } playB.textContent = T('Replay'); build(p.candles); st.from = 0; st.to = null; redraw(); }
+      function stopReplay(){ if(st.replay){ clearInterval(st.replay); st.replay = null; } playB.textContent = T('Replay'); build(p.candles); st.from = start(n()); st.to = null; redraw(); }
       function toggleReplay(){
         if(st.replay){ stopReplay(); return; }
         const rows = p.candles; let k = Math.min(rows.length, 30);
         playB.textContent = T('Stop replay');
-        const step = () => { if(!fig.isConnected || k > rows.length){ clearInterval(st.replay); st.replay = null; playB.textContent = T('Replay'); return; } build(rows.slice(0, k)); st.from = 0; st.to = null; redraw(); fig.setAttribute('data-replay-at', String(k)); k++; };
+        const step = () => { if(!fig.isConnected || k > rows.length){ clearInterval(st.replay); st.replay = null; playB.textContent = T('Replay'); return; } build(rows.slice(0, k)); st.from = start(k); st.to = null; redraw(); fig.setAttribute('data-replay-at', String(k)); k++; };
         step(); st.replay = setInterval(step, 350);
       }
       wire(fig.querySelector('svg'));
@@ -555,7 +581,7 @@
     return { ok: true, text: said + ' This is pretend money, not a real trade - say so.\n' + JSON.stringify(name === 'paper_cancel' ? d.order : { order: d.order, account: acct.positions ? { cash: acct.cash, equity: acct.equity, totalPnl: acct.totalPnl, positions: acct.positions, openOrders: acct.openOrders } : undefined }), render: acct.positions ? accountHTML(acct) : null };
   }
 
-  window._amvMarket = { sma, ema, rsi, bands, vwap, fvgs, swings, parseSession, inSession, signals, backtest, draw, macd, atr, stoch, volumeProfile, compute, figure, layout };
+  window._amvMarket = { sma, ema, rsi, bands, vwap, fvgs, swings, parseSession, inSession, signals, backtest, draw, macd, atr, stoch, volumeProfile, compute, figure, layout, sweep };
   window._amvMarketChart = marketChart;
   window._amvMarketHydrate = hydrate;
   window._amvTradeTools = TRADE_TOOLS;
