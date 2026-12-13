@@ -55468,10 +55468,10 @@ async function _stockFetch(env, symbol, tf, bars){
      enough in calendar time to hold the bars asked for, then keep the newest. */
   const span = bars * MARKET_TF[tf] * (tf === '1d' ? 1.6 : 7) + 4 * 86400;
   const start = new Date(Date.now() - span * 1000).toISOString();
-  const rows = []; let token = null;
+  const rows = []; let pageToken = null;
   for(let page = 0; page < 4; page++){
     let url = 'https://data.alpaca.markets/v2/stocks/' + encodeURIComponent(symbol) + '/bars?timeframe=' + STOCK_TF[tf] + '&start=' + encodeURIComponent(start) + '&limit=10000&adjustment=split&feed=' + feed;
-    if(token) url += '&page_token=' + encodeURIComponent(token);
+    if(pageToken) url += '&page_token=' + encodeURIComponent(pageToken);
     let r;
     try{ r = await fetchDeadline(url, { headers: { 'Accept': 'application/json', 'APCA-API-KEY-ID': String(env.ALPACA_KEY_ID).trim(), 'APCA-API-SECRET-KEY': String(env.ALPACA_SECRET_KEY).trim() } }, 12000); }
     catch(e){ return { res: json({ error: 'market_unreachable', message: 'Alpaca did not answer. No prices were shown.' }, 502) }; }
@@ -55486,8 +55486,8 @@ async function _stockFetch(env, symbol, tf, bars){
         return { res: json({ error: 'market_bad_answer', message: 'Alpaca answered with something that is not a price history. Nothing was shown.' }, 502) };
       rows.push([t, o, h, l, c, v]);
     }
-    token = d.next_page_token;
-    if(!token) break;
+    pageToken = d.next_page_token;
+    if(!pageToken) break;
   }
   rows.sort((a, b) => a[0] - b[0]);
   for(let i = 1; i < rows.length; i++) if(rows[i][0] === rows[i - 1][0]) return { res: json({ error: 'market_bad_answer', message: 'Alpaca answered with something that is not a price history. Nothing was shown.' }, 502) };
