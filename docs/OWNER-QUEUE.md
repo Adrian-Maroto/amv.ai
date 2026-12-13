@@ -84,6 +84,21 @@ without that yes.
     and into Crew. Does AMV recognise what to do when the job is not in the
     catalogue?
 
+### Generation (owner, Dec 13 - would reverse the earlier removal; decide first)
+28. **If images and video generation come back**, they must match the best
+    dedicated tools and the leading assistants in quality - and be PROFITABLE.
+    Recommendation recorded with the owner: never unlimited; prepaid credits
+    priced per output at provider cost plus margin, shown before generating;
+    cheap drafts, paid finals; no generation on the free plan; Studio's
+    code-drawn designs (3D, animation, 4K stills, recorded video) as the
+    default, generation only where a photographic result is needed; providers
+    rented through an adapter, never trained; marketplace take rate, team
+    brand kits and a metered API as revenue that is not compute. Not
+    negotiable: moderation before and after, no real person's likeness without
+    consent, provenance marks on every output. Owner decides: whether to
+    reverse the removal, the provider and contract, prices, and a legal
+    review. Bring current provider costs, with dated sources, before pricing.
+
 ## How this queue is used
 - Nothing here starts until the earlier Coding/Design audit work is done AND
   the owner has said yes.
