@@ -27,11 +27,12 @@ writeFileSync(harness, readFileSync(join(ROOT, 'amv-backend.js'), 'utf8') + '\ne
 
 /* The exchange, and a cache that behaves like the runtime's. */
 const asked = [];
-let answer = null;
+let answer = null, stockAnswer = null;
 const realFetch = globalThis.fetch;
 globalThis.fetch = async (input, init) => {
   const url = String(input && input.url ? input.url : input);
   if (url.startsWith('https://api.exchange.coinbase.com/')) { asked.push(url); return answer(url); }
+  if (url.startsWith('https://data.alpaca.markets/')) { asked.push({ url, headers: init && init.headers }); return stockAnswer(url, init); }
   return realFetch(input, init);
 };
 const store = new Map();
@@ -166,6 +167,44 @@ section('A longer history is read as consecutive windows, each one checked');
   store.clear(); asked.length = 0; answer = marketFrom(NOW - 5000 * G);
   const big = await jsonOf(await call(env, { symbol: 'BTC-USD', tf: '1d', bars: 99999 }, tok));
   ok(asked.length === 5 && big.d.candles.length === 1500, 'on a market with 5,000 days, never more than five windows (1,500 bars), whatever is asked for', [asked.length, big.d.candles && big.d.candles.length]);
+}
+
+section('US stocks, once the owner adds a stock-price key');
+{
+  const keyed = mkEnv(); keyed.ALPACA_KEY_ID = 'AKID'; keyed.ALPACA_SECRET_KEY = 'SECRET';
+  const tok2 = (await (await W.default.fetch(new Request('https://api.amv.test/auth/signup', { method: 'POST', headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '10.7.2.1' },
+    body: JSON.stringify({ email: 'stocks@example.com', name: 'S', password: 'A-real-Passw0rd!', captchaToken: 'tok' }) }), keyed, ctx)).json()).token;
+  const day = (i) => new Date(Date.UTC(2026, 10, 2 + i)).toISOString();
+  const page1 = { bars: [0, 1, 2].map(i => ({ t: day(i), o: 200 + i, h: 203 + i, l: 199 + i, c: 202 + i, v: 1000, n: 10, vw: 201 })), symbol: 'AAPL', next_page_token: 'p2' };
+  const page2 = { bars: [3, 4].map(i => ({ t: day(i), o: 200 + i, h: 203 + i, l: 199 + i, c: 202 + i, v: 1000, n: 10, vw: 201 })), symbol: 'AAPL', next_page_token: null };
+  store.clear(); asked.length = 0; stockAnswer = (url) => J(/page_token=p2/.test(url) ? page2 : page1);
+  const r = await jsonOf(await call(keyed, { symbol: 'aapl', tf: '1d' }, tok2));
+  ok(r.status === 200 && r.d.candles.length === 5 && r.d.candles[0][0] === Date.parse(day(0)) / 1000 && r.d.candles[4][4] === 206 && /Alpaca \(IEX exchange\)/.test(r.d.source),
+    'AAPL: every page of bars, oldest first, as [time, open, high, low, close, volume], with the feed named in the source', r.d);
+  const q = new URL(asked[0].url);
+  ok(q.pathname === '/v2/stocks/AAPL/bars' && q.searchParams.get('timeframe') === '1Day' && q.searchParams.get('feed') === 'iex' && asked[0].headers['APCA-API-KEY-ID'] === 'AKID' && asked[0].headers['APCA-API-SECRET-KEY'] === 'SECRET',
+    'asked the documented way: the bars path, the timeframe, the free feed, the keys in their headers', asked[0]);
+  ok(asked.length === 2 && /page_token=p2/.test(asked[1].url), 'and the next page followed by its token', asked.map(a => a.url));
+  keyed.ALPACA_FEED = 'sip'; store.clear(); asked.length = 0;
+  const sip = await jsonOf(await call(keyed, { symbol: 'NVDA', tf: '1h' }, tok2));
+  ok(sip.status === 200 && new URL(asked[0].url).searchParams.get('feed') === 'sip' && new URL(asked[0].url).searchParams.get('timeframe') === '1Hour' && /all US exchanges/.test(sip.d.source), 'a paid feed is used and said when the owner sets it', [asked[0].url, sip.d.source]);
+
+  store.clear(); stockAnswer = () => J({ bars: [{ t: day(0), o: 200, h: 190, l: 199, c: 202, v: 1 }], next_page_token: null });
+  const bad = await jsonOf(await call(keyed, { symbol: 'MSFT', tf: '1d' }, tok2));
+  ok(bad.status === 502 && bad.d.error === 'market_bad_answer' && !bad.d.candles, 'a bar whose high is under its low refuses the whole answer', bad.d);
+  store.clear(); stockAnswer = () => J({ message: 'forbidden' }, 403);
+  const key = await jsonOf(await call(keyed, { symbol: 'MSFT', tf: '1d' }, tok2));
+  ok(key.status === 502 && key.d.error === 'market_key_refused' && !/SECRET|AKID/.test(JSON.stringify(key.d)), 'a refused key: said, and the key itself is never repeated', key.d);
+  store.clear(); stockAnswer = () => J({ bars: null, symbol: 'ZZZZ', next_page_token: null });
+  const none = await jsonOf(await call(keyed, { symbol: 'ZZZZ', tf: '1d' }, tok2));
+  ok(none.status === 404 && /no recent prices for ZZZZ/.test(none.d.message), 'a ticker with no prices: said, nothing drawn', none.d);
+  store.clear(); asked.length = 0;
+  const fut = await jsonOf(await call(keyed, { symbol: 'NQ1!', tf: '1d' }, tok2));
+  ok(fut.status === 422 && /Indices and futures need another market-data provider/.test(fut.d.message) && asked.length === 0, 'a future, even with stocks set up: the truth, and nothing fetched', fut.d);
+  stockAnswer = () => J(page2);
+  store.clear(); asked.length = 0;
+  const noKey = await jsonOf(await call(env, { symbol: 'AAPL', tf: '1d' }, tok));
+  ok(noKey.status === 422 && noKey.d.error === 'no_source' && asked.length === 0, 'without the key, a stock is still answered with the truth and nothing is fetched', noKey.d);
 }
 
 section('Limited per person');

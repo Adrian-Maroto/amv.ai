@@ -402,6 +402,11 @@ function _readinessReport(env, seen) {
       turnsOn: 'Reading balances and transactions from a connected bank account. Needs an account with a bank-data provider, which is a paid, application-reviewed product, not a key you can self-serve in an afternoon.',
       how: put('FINANCE_CLIENT_ID') + ' and ' + put('FINANCE_SECRET') },
 
+    { id: 'stocks', name: 'Stock prices in market charts', blocking: false,
+      on: _has(env, 'ALPACA_KEY_ID') && _has(env, 'ALPACA_SECRET_KEY'),
+      turnsOn: 'US stocks (AAPL, NVDA, BRK.B) in chat\u2019s market charts, signals and backtests, from Alpaca\u2019s market data. A free Alpaca account gives the IEX exchange\u2019s prices; a paid one can switch the feed to every US exchange (ALPACA_FEED=sip). Without it, AMV says it has no stock prices and shows none. Indices and futures are not covered either way.',
+      how: put('ALPACA_KEY_ID') + ' and ' + put('ALPACA_SECRET_KEY') },
+
     { id: 'errors', name: 'Error reporting', blocking: false, on: _has(env, 'SENTRY_DSN'),
       turnsOn: 'Server errors reaching you with a stack rather than being counted and forgotten. Without it a crash is only visible as somebody telling you about it.',
       how: put('SENTRY_DSN') },
@@ -543,6 +548,7 @@ function _readinessReport(env, seen) {
     connectGithub: 'Connected accounts', mailCredKey: 'Connected accounts',
     connect_slack: 'Connected accounts', connect_discord: 'Connected accounts', connect_spotify: 'Connected accounts', connect_dropbox: 'Connected accounts', connect_hubspot: 'Connected accounts', connect_asana: 'Connected accounts', connect_zoom: 'Connected accounts', connect_box: 'Connected accounts', connect_strava: 'Connected accounts', connect_reddit: 'Connected accounts', connect_pinterest: 'Connected accounts', connect_calendly: 'Connected accounts',
     finance: 'Connected accounts',
+    stocks: 'Connected accounts',
     modelFallback: 'Watching it run', errors: 'Watching it run', product: 'Watching it run',
   };
   const GROUP_ORDER = ['Core', 'Taking money', 'Reaching people', 'Signing in',

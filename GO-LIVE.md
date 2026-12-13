@@ -453,6 +453,7 @@ moving in a direction somebody has to know about:
 | `PAYPAL_CLIENT_ID`, `PAYPAL_SECRET`, `PAYPAL_MODE`, `PAYPAL_WEBHOOK_ID` | PayPal as an alternative to Stripe |
 | `PAYPAL_PLAN_PRO`, `PAYPAL_PLAN_ELITE`, `PAYPAL_PLAN_ULTRA` | The PayPal plan id for each tier. Spelled out because this table used to say `PAYPAL_PLAN_*`, and a wildcard is not something you can type into `wrangler secret put`. Without them a PayPal subscriber's tier cannot be resolved. |
 | `APP_URL` | Your live domain - used for secure payment redirects |
+| `ALPACA_KEY_ID`, `ALPACA_SECRET_KEY` (optional `ALPACA_FEED`) | US stock prices (AAPL, NVDA, BRK.B) in chat's market charts, from Alpaca's market data. A free Alpaca account gives the IEX exchange's prices; set `ALPACA_FEED` to `sip` on a paid plan for every US exchange. Without them AMV says it has no stock prices and shows none. Indices and futures still need another provider. |
 
 ### Connected accounts - the secrets nothing else will tell you about
 

@@ -90,6 +90,57 @@ async function _marketFetch(symbol, tf, pages){
   return { rows, asOf };
 }
 
+/* ── US stocks, from Alpaca's market data, once the owner adds its keys ──
+   GET data.alpaca.markets/v2/stocks/{symbol}/bars, keys in APCA-API-KEY-ID
+   and APCA-API-SECRET-KEY, bars { t (RFC 3339), o, h, l, c, v }, more in
+   next_page_token - as Alpaca's own client library reads them. The free
+   plan's feed is IEX (one exchange's trades); ALPACA_FEED=sip on a paid plan
+   reads every US exchange, and the source line says which it is. */
+const STOCK_SYMBOL = /^[A-Z]{1,5}(\.[A-Z]{1,2})?$/;
+const STOCK_TF = { '1m': '1Min', '5m': '5Min', '15m': '15Min', '1h': '1Hour', '6h': '6Hour', '1d': '1Day' };
+const _stockReady = (env) => !!(env && String(env.ALPACA_KEY_ID || '').trim() && String(env.ALPACA_SECRET_KEY || '').trim());
+const _stockFeed = (env) => String((env && env.ALPACA_FEED) || 'iex').trim().toLowerCase() === 'sip' ? 'sip' : 'iex';
+async function _stockFetch(env, symbol, tf, bars){
+  const feed = _stockFeed(env), source = 'Alpaca (' + (feed === 'sip' ? 'all US exchanges' : 'IEX exchange') + ')';
+  const key = 'https://amv.cache/stock/' + feed + '/' + symbol + '/' + tf + '/' + bars;
+  let cache = null;
+  try{ cache = (typeof caches !== 'undefined' && caches.default) ? caches.default : null; }catch(e){ cache = null; }
+  try{ if(cache){ const hit = await cache.match(key); if(hit){ const d = await hit.json(); if(d && Array.isArray(d.candles)) return { rows: d.candles, asOf: d.asOf, source }; } } }
+  catch(e){ /* a cache that cannot be read is a cache miss, nothing more */ }
+  /* A market trades about 6.5 hours a day, 5 days a week: reach back far
+     enough in calendar time to hold the bars asked for, then keep the newest. */
+  const span = bars * MARKET_TF[tf] * (tf === '1d' ? 1.6 : 7) + 4 * 86400;
+  const start = new Date(Date.now() - span * 1000).toISOString();
+  const rows = []; let token = null;
+  for(let page = 0; page < 4; page++){
+    let url = 'https://data.alpaca.markets/v2/stocks/' + encodeURIComponent(symbol) + '/bars?timeframe=' + STOCK_TF[tf] + '&start=' + encodeURIComponent(start) + '&limit=10000&adjustment=split&feed=' + feed;
+    if(token) url += '&page_token=' + encodeURIComponent(token);
+    let r;
+    try{ r = await fetchDeadline(url, { headers: { 'Accept': 'application/json', 'APCA-API-KEY-ID': String(env.ALPACA_KEY_ID).trim(), 'APCA-API-SECRET-KEY': String(env.ALPACA_SECRET_KEY).trim() } }, 12000); }
+    catch(e){ return { res: json({ error: 'market_unreachable', message: 'Alpaca did not answer. No prices were shown.' }, 502) }; }
+    if(r.status === 401 || r.status === 403) return { res: json({ error: 'market_key_refused', message: 'The stock-price provider refused AMV\u2019s key, so no stock prices were shown. The owner of this AMV needs to check it.' }, 502) };
+    if(r.status === 404 || r.status === 422) return { res: json({ error: 'unknown_symbol', symbol, message: 'Alpaca has no US stock called ' + symbol + '.' }, 404) };
+    if(!r.ok) return { res: json({ error: 'market_' + r.status, message: 'Alpaca would not give prices just now. No prices were shown.' }, 502) };
+    const d = await r.json().catch(() => null);
+    if(!d || (d.bars != null && !Array.isArray(d.bars))) return { res: json({ error: 'market_bad_answer', message: 'Alpaca answered with something that is not a price history. Nothing was shown.' }, 502) };
+    for(const b of (d.bars || [])){
+      const t = Math.floor(Date.parse(b && b.t) / 1000), o = Number(b && b.o), h = Number(b && b.h), l = Number(b && b.l), c = Number(b && b.c), v = Number(b && b.v);
+      if(![t, o, h, l, c, v].every(Number.isFinite) || t <= 0 || l <= 0 || h < l || o < l || o > h || c < l || c > h || v < 0)
+        return { res: json({ error: 'market_bad_answer', message: 'Alpaca answered with something that is not a price history. Nothing was shown.' }, 502) };
+      rows.push([t, o, h, l, c, v]);
+    }
+    token = d.next_page_token;
+    if(!token) break;
+  }
+  rows.sort((a, b) => a[0] - b[0]);
+  for(let i = 1; i < rows.length; i++) if(rows[i][0] === rows[i - 1][0]) return { res: json({ error: 'market_bad_answer', message: 'Alpaca answered with something that is not a price history. Nothing was shown.' }, 502) };
+  if(!rows.length) return { res: json({ error: 'unknown_symbol', symbol, message: 'Alpaca has no recent prices for ' + symbol + ' on ' + (feed === 'sip' ? 'US exchanges' : 'the IEX exchange') + '. Check the ticker.' }, 404) };
+  const out = rows.slice(-bars), asOf = Date.now();
+  try{ if(cache) await cache.put(key, new Response(JSON.stringify({ candles: out, asOf }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=60' } })); }
+  catch(e){ /* not caching costs one more request next minute, nothing else */ }
+  return { rows: out, asOf, source };
+}
+
 async function marketCandles(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error: 'unauthorized' }, 401);
@@ -101,8 +152,15 @@ async function marketCandles(request, env){
   const bars = Math.max(1, Math.min(MARKET_PAGES * 300, parseInt(b.bars, 10) || 300));
   if(!MARKET_TF[tf]) return json({ error: 'bad_timeframe', message: 'Use one of: ' + Object.keys(MARKET_TF).join(', ') + '.' }, 400);
   if(!MARKET_SYMBOL.test(symbol)){
+    if(STOCK_SYMBOL.test(symbol) && _stockReady(env)){
+      const got = await _stockFetch(env, symbol, tf, bars);
+      if(got.res) return got.res;
+      return new Response(JSON.stringify({ symbol, tf, source: got.source, asOf: got.asOf, candles: got.rows }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    }
     return json({ error: 'no_source', symbol,
-      message: 'AMV reads live prices for crypto pairs such as BTC-USD or ETH-EUR, from Coinbase Exchange. Stocks, indices and futures need a market-data provider, which is not set up here - so AMV will not show a price for ' + (symbol || 'that') + ' rather than guess one.' }, 422);
+      message: _stockReady(env)
+        ? 'AMV reads crypto pairs such as BTC-USD from Coinbase Exchange and US stocks such as AAPL from Alpaca. Indices and futures need another market-data provider, which is not set up here - so AMV will not show a price for ' + (symbol || 'that') + ' rather than guess one.'
+        : 'AMV reads live prices for crypto pairs such as BTC-USD or ETH-EUR, from Coinbase Exchange. Stocks, indices and futures need a market-data provider, which is not set up here - so AMV will not show a price for ' + (symbol || 'that') + ' rather than guess one.' }, 422);
   }
   const got = await _marketFetch(symbol, tf, Math.ceil(bars / 300));
   if(got.res) return got.res;

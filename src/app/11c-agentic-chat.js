@@ -270,7 +270,7 @@ function libraryToolsOffered(){ return _libWho() ? LIBRARY_TOOLS : []; }
 /* MARKET CHARTS (market.js, fetched on the first one; Dec 13). Real candles
    read by AMV's server, indicators, signals and a backtest computed in code.
    Offered while signed in, since the prices come through the server. */
-const MARKET_TOOLS = [{ name:'market_chart', description:'Candlestick chart of live crypto prices (e.g. BTC-USD) with indicators, a buy rule and a backtest, computed from real prices. For any chart, indicator, signal or backtest; explain only from what it returns. Cannot trade.',
+const MARKET_TOOLS = [{ name:'market_chart', description:'Candlestick chart of live prices (BTC-USD; US stocks like AAPL if set up) with indicators, a buy rule and a backtest, computed from real prices. For any chart, indicator, signal or backtest; explain only from what it returns. Cannot trade.',
   input_schema:{ type:'object', properties:{
     symbol:{ type:'string' },
     tf:{ type:'string', enum:['1m','5m','15m','1h','6h','1d'] },
