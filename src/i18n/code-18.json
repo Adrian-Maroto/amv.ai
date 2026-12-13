@@ -26712,5 +26712,24 @@
   "it": "una pagina, disegnata come immagine",
   "ko": "한 페이지, 이미지로 그림",
   "ta": "ஒரு பக்கம், படமாக வரையப்பட்டது"
+ },
+ "AMV does not run this from a plugin, so it was left out": {
+  "es": "AMV no ejecuta esto desde un complemento, así que se dejó fuera",
+  "zh": "AMV 不会从插件运行此内容，因此已将其排除",
+  "hi": "AMV इसे प्लगइन से नहीं चलाता, इसलिए इसे छोड़ दिया गया",
+  "ar": "لا يشغّل AMV هذا من إضافة، لذا تُرك خارجًا",
+  "pt": "O AMV não executa isto a partir de um plugin, por isso ficou de fora",
+  "fr": "AMV n’exécute pas ceci depuis un plugin, il a donc été laissé de côté",
+  "de": "AMV führt dies nicht aus einem Plugin aus, daher wurde es weggelassen",
+  "ja": "AMV はプラグインからこれを実行しないため、除外されました",
+  "ru": "AMV не запускает это из плагина, поэтому оно не добавлено",
+  "id": "AMV tidak menjalankan ini dari plugin, jadi tidak disertakan",
+  "bn": "AMV এটি প্লাগইন থেকে চালায় না, তাই বাদ দেওয়া হয়েছে",
+  "ur": "AMV اسے پلگ ان سے نہیں چلاتا، اس لیے اسے چھوڑ دیا گیا",
+  "tr": "AMV bunu bir eklentiden çalıştırmaz, bu yüzden dışarıda bırakıldı",
+  "vi": "AMV không chạy phần này từ plugin nên đã bỏ ra",
+  "it": "AMV non esegue questo da un plugin, quindi è stato escluso",
+  "ko": "AMV는 플러그인에서 이것을 실행하지 않으므로 제외했습니다",
+  "ta": "AMV இதை செருகுநிரலிலிருந்து இயக்காது, எனவே விடப்பட்டது"
  }
 }

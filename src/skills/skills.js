@@ -260,8 +260,16 @@ function _plNormalize(o){
     jobs.push({ title: _plClean(j.title, 80), detail: _plClean(j.detail, PL_JOB_TEXT), repeat: j.repeat, time, days });
   }
   if(!skills.length && !prompts.length && !jobs.length) return bad(T('That plugin has nothing in it - no skills, prompts or jobs.'));
-  return { plugin: { name, desc: _plClean(o.desc, 280), v: Math.max(1, Math.min(9999, parseInt(o.v, 10) || 1)), skills, prompts, apps, jobs } };
+  /* WHAT A PLUGIN CAN DO IS THIS FORMAT, AND NOTHING ELSE (research F021).
+     Skills (words for the engine), prompts, the names of apps and jobs that
+     run only once the person sets them up. Anything else a package carries -
+     hooks, scripts, connectors, tools - is not run, and is named on the
+     review screen rather than dropped without a word. */
+  const left = Object.keys(o).filter(k => PL_KEYS.indexOf(k) < 0).slice(0, 12)
+    .map(k => ({ path: _plClean(k, 40), why: T('AMV does not run this from a plugin, so it was left out') }));
+  return { plugin: { name, desc: _plClean(o.desc, 280), v: Math.max(1, Math.min(9999, parseInt(o.v, 10) || 1)), skills, prompts, apps, jobs }, left };
 }
+const PL_KEYS = ['format', 'name', 'desc', 'v', 'skills', 'prompts', 'apps', 'jobs', 'exported', 'preset'];
 
 /* Made by AMV, so they are told to the engine as AMV's own. Each is written
    for a job people actually bring, and names only apps the directory finds. */
@@ -412,8 +420,9 @@ async function _pluginAdd(raw, meta){
   const r = _plNormalize(raw);
   if(r.error){ toast(r.error, 'error', 7000); return null; }
   const pkg = r.plugin;
+  const notes = meta.notes && typeof meta.notes === 'object' ? Object.assign({}, meta.notes) : null;
   const m = { listing: _plClean(meta.listing, 64), preset: _plClean(meta.preset, 32), author: _plClean(meta.author, 40), third: meta.third !== false, name: pkg.name,
-              notes: meta.notes && typeof meta.notes === 'object' ? meta.notes : null };
+              notes: r.left && r.left.length ? Object.assign(notes || {}, { skipped: ((notes && notes.skipped) || []).concat(r.left) }) : notes };
   const live = _plLive(), was = live.find(a => _plSame(a, m));
   if(!was && live.length >= PL_MAX){ toast(T('You have') + ' ' + PL_MAX + ' ' + T('plugins. Remove one before adding another.'), 'error', 7000); return null; }
   if(!(await _plAsk(pkg, m))) return null;
