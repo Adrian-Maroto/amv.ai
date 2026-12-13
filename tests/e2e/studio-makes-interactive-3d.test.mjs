@@ -99,7 +99,69 @@ section('A picture of it says the 3D part is not in it');
   await page.locator('[role="menuitem"]', { hasText: 'As a picture (PNG)' }).click();
   for (let i = 0; i < 100; i++) { if (await page.evaluate(() => !!window.__amvLastExport)) break; await page.waitForTimeout(100); }
   const t = await page.evaluate(() => [...document.querySelectorAll('.toast, [role="status"]')].map(x => x.textContent).join(' | '));
-  ok(/Parts its scripts draw, like a 3D model, are not in it; the HTML file has them\./.test(t), 'said in the download notice', t.slice(0, 300));
+  ok(/Parts its scripts draw, like a 3D model, are not in it; “As it runs” has them\./.test(t), 'said in the download notice, with where to get them', t.slice(0, 300));
+}
+
+section('A still taken as it runs has the 3D scene in it, in 4K');
+{
+  /* The scene does NOT ask WebGL to keep its drawing, and sizes itself by the
+     screen's pixel density - the way a three.js page is usually written. A
+     green square sits over the canvas, a blue strip is page under it, and a
+     block is coloured by the density the page believes it has. */
+  const live = await page.evaluate(() => {
+    const L = window._studioLibList; const tag = (l) => '<script src="' + l[1] + '" integrity="' + l[2] + '" crossorigin="anonymous"></script>';
+    return '<!doctype html><html lang="en"><head><style>html,body{margin:0;height:100%;background:#000}#v{position:absolute;left:0;top:0;width:100%;height:70%}#v canvas{display:block}#lab{position:absolute;left:40px;top:40px}#strip{position:absolute;left:0;bottom:0;width:100%;height:30%;background:#0033ff}#dpr{position:absolute;right:0;bottom:0;width:200px;height:100px}</style></head><body>'
+      + '<div id="v"></div><svg id="lab" width="120" height="80"><rect width="120" height="80" fill="#00ff00"/></svg><div id="strip"></div><div id="dpr"></div>' + tag(L[0])
+      + '<script>document.getElementById("dpr").style.background=devicePixelRatio===2?"#ffff00":"#ff00ff";var v=document.getElementById("v"),r=new THREE.WebGLRenderer();r.setPixelRatio(devicePixelRatio);r.setSize(v.clientWidth,v.clientHeight);v.appendChild(r.domElement);'
+      + 'var s=new THREE.Scene(),c=new THREE.PerspectiveCamera(50,v.clientWidth/v.clientHeight,.1,100);c.position.z=3;'
+      + 's.add(new THREE.Mesh(new THREE.BoxGeometry(1.6,1.6,1.6),new THREE.MeshBasicMaterial({color:0xff3300})));(function f(){requestAnimationFrame(f);r.render(s,c)})();</script></body></html>';
+  });
+  await show(live, 'Live box');
+  await page.evaluate(() => { window.__amvLastExport = null; });
+  await page.click('#st-download');
+  const dl = page.waitForEvent('download', { timeout: 40000 });
+  await page.locator('[role="menuitem"]', { hasText: 'As it runs, 4K 3840 × 2160 (PNG)' }).click();
+  const file = await dl;
+  const buf = readFileSync(await file.path());
+  const px = await page.evaluate(async (b64) => {
+    const i = new Image(); i.src = 'data:image/png;base64,' + b64; await i.decode();
+    const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0);
+    const at = (x, y) => [...g.getImageData(x, y, 1, 1).data].slice(0, 3);
+    return { w: i.width, h: i.height, box: at(1920, 756), label: at(80 + 100, 80 + 60), strip: at(200, 2000), dpr: at(3840 - 100, 2160 - 60), corner: at(3000, 200) };
+  }, buf.toString('base64'));
+  ok(file.suggestedFilename() === 'live-box-3840x2160.png' && px.w === 3840 && px.h === 2160, 'a 3840 x 2160 PNG is downloaded, named with its size', [file.suggestedFilename(), px.w, px.h]);
+  ok(px.box[0] > 200 && px.box[1] < 120 && px.box[2] < 60, 'the 3D box the page draws is in it, though the page never asked WebGL to keep its drawing', px.box);
+  ok(px.label[1] > 200 && px.label[0] < 60 && px.label[2] < 60, 'what sits over the 3D scene stays on top of it', px.label);
+  ok(px.strip[2] > 200 && px.strip[0] < 40, 'and the page around it is drawn too', px.strip);
+  ok(px.dpr[0] > 200 && px.dpr[1] > 200 && px.dpr[2] < 60, 'the page was told it is on a screen of 2 pixels per point, so it drew at 4K rather than being stretched', px.dpr);
+  ok(px.corner[0] < 30 && px.corner[1] < 30 && px.corner[2] < 30, 'and the scene’s empty background stays the scene’s', px.corner);
+  const t = await page.evaluate(() => [...document.querySelectorAll('.toast, [role="status"]')].map(x => x.textContent).join(' | '));
+  ok(/Downloaded live-box-3840x2160\.png \(3840 × 2160 px\)/.test(t), 'the notice names the file and its size', t.slice(0, 300));
+  ok(await page.evaluate(() => !document.querySelector('iframe[title="still"]')), 'and the frame it was taken in is gone', true);
+}
+
+section('A scene drawn once and left is in the still too');
+{
+  /* Many 3D pages draw only when something moves. WebGL throws such a
+     drawing away once it is on screen unless asked to keep it. */
+  const once = await page.evaluate(() => {
+    const L = window._studioLibList; const tag = (l) => '<script src="' + l[1] + '" integrity="' + l[2] + '" crossorigin="anonymous"></script>';
+    return '<!doctype html><html lang="en"><head><style>html,body{margin:0;height:100%;background:#000}canvas{display:block}</style></head><body>' + tag(L[0])
+      + '<script>var r=new THREE.WebGLRenderer();r.setPixelRatio(devicePixelRatio);r.setSize(innerWidth,innerHeight);document.body.appendChild(r.domElement);'
+      + 'var s=new THREE.Scene(),c=new THREE.PerspectiveCamera(50,innerWidth/innerHeight,.1,100);c.position.z=3;'
+      + 's.add(new THREE.Mesh(new THREE.BoxGeometry(1.6,1.6,1.6),new THREE.MeshBasicMaterial({color:0xff3300})));r.render(s,c);</script></body></html>';
+  });
+  await show(once, 'Still box');
+  await page.click('#st-download');
+  const dl = page.waitForEvent('download', { timeout: 40000 });
+  await page.locator('[role="menuitem"]', { hasText: 'As it runs, 1920 × 1080 (PNG)' }).click();
+  const file = await dl;
+  const px = await page.evaluate(async (b64) => {
+    const i = new Image(); i.src = 'data:image/png;base64,' + b64; await i.decode();
+    const c = document.createElement('canvas'); c.width = i.width; c.height = i.height; const g = c.getContext('2d'); g.drawImage(i, 0, 0);
+    return { w: i.width, h: i.height, box: [...g.getImageData(960, 540, 1, 1).data].slice(0, 3) };
+  }, readFileSync(await file.path()).toString('base64'));
+  ok(px.w === 1920 && px.h === 1080 && px.box[0] > 200 && px.box[1] < 120 && px.box[2] < 60, 'a 1920 x 1080 still with the box in it, though the page drew it once and stopped', px);
 }
 
 for (let i = errors.length - 1; i >= 0; i--) if (/integrity|THREE|WebGL/i.test(String(errors[i]))) errors.splice(i, 1);

@@ -396,7 +396,7 @@
     ['charts (Chart.js 4.4.1)', 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js', 'sha384-dug+JxfBvklEQdJ4AYuBBAIScUz0bVN73xpy273gcAwHjb3qI0fXmuYNaNfdyYJG'],
   ];
   window._studioLibs = 'Studio makes things people see and play with: interactive 3D models, animations, data visuals, pages, posters and slides. When a design needs 3D, animation or charts, you may load ONLY these files, exactly as written, each as <script src="URL" integrity="HASH" crossorigin="anonymous"></script> - '
-    + LIBS.map(l => l[0] + ': ' + l[1] + ' ' + l[2]).join('; ') + '. Nothing else from outside except Google Fonts. Anything interactive works with a mouse, a finger and the keyboard. ';
+    + LIBS.map(l => l[0] + ': ' + l[1] + ' ' + l[2]).join('; ') + '. Nothing else from outside except Google Fonts. Anything interactive works with a mouse, a finger and the keyboard. A 3D renderer is sized with renderer.setPixelRatio(window.devicePixelRatio), so a still taken in 4K is sharp. ';
   window._studioLibList = LIBS;
   window.renderWorkspaceView = function(){
     const p = place();
@@ -490,6 +490,9 @@
       menu(dl, [
         { label: tr('This design (HTML)'), go: one },
         { label: tr('As a picture (PNG)'), go: () => designExport(a, 'png') },
+        /* As it runs - a 3D model or chart included - at a screen's size. */
+        { label: tr('As it runs, 1920 \u00d7 1080 (PNG)'), go: () => designStillExport(a, 1920, 1080, 1) },
+        { label: tr('As it runs, 4K 3840 \u00d7 2160 (PNG)'), go: () => designStillExport(a, 1920, 1080, 2) },
         { label: tr('As an SVG'), go: () => designExport(a, 'svg') },
         { label: tr('As a PDF'), go: () => designExport(a, 'pdf') },
         /* One .zip, not a burst of downloads the browser may block: each
@@ -908,6 +911,52 @@
     l.href = u; l.download = name; document.body.appendChild(l); l.click(); l.remove();
     setTimeout(() => URL.revokeObjectURL(u), 4000);
   }
+  /* A STILL FROM THE RUNNING DESIGN (Dec 13). The design runs in a sandboxed
+     frame laid out at w x h CSS pixels and told its screen has k pixels for
+     each; preview.html draws the page with every canvas it shows - a 3D
+     scene, a chart - and hands back a PNG. Nothing is fetched for it. */
+  function designStill(html, w, h, k){
+    return new Promise((resolve) => {
+      const f = document.createElement('iframe');
+      f.setAttribute('sandbox', 'allow-scripts'); f.setAttribute('aria-hidden', 'true'); f.setAttribute('tabindex', '-1'); f.title = 'still';
+      /* On the screen (a frame scrolled out of view may be paused) but not seen. */
+      f.style.cssText = 'position:fixed;left:0;top:0;width:' + w + 'px;height:' + h + 'px;border:0;opacity:0.01;pointer-events:none;z-index:-1';
+      let done = false, asked = false;
+      const end = (v) => { if (done) return; done = true; window.removeEventListener('message', hear); try { f.remove(); } catch (e) {} resolve(v); };
+      const hear = (e) => {
+        if (e.source !== f.contentWindow || !e.data) return;
+        /* Loaded: a moment for its scripts to draw, then the still. */
+        if (e.data.__amv === 'preview-fit' && !asked) { asked = true; setTimeout(() => { try { f.contentWindow.postMessage({ __amv: 'capture' }, '*'); } catch (_) { end(null); } }, 1500); return; }
+        if (e.data.__amv !== 'preview-capture') return;
+        const d = e.data;
+        if (d.err) return end({ err: d.err === 'tainted' ? 'tainted' : 'failed' });
+        const png = d.png instanceof ArrayBuffer ? new Uint8Array(d.png) : null;
+        /* What came back is checked, not trusted: a PNG, of the size asked for. */
+        if (!png || png.length < 8 || png[0] !== 0x89 || png[1] !== 0x50 || png[2] !== 0x4E || png[3] !== 0x47 || (d.w | 0) !== Math.round(w * k) || (d.h | 0) !== Math.round(h * k)) return end(null);
+        end({ blob: new Blob([png], { type: 'image/png' }), w: d.w | 0, h: d.h | 0, canvases: Math.max(0, d.canvases | 0), left: Math.max(0, d.left | 0), page: !!d.page });
+      };
+      window.addEventListener('message', hear);
+      f.src = 'preview.html';
+      document.body.appendChild(f);
+      try { _previewSend(f, html, { capture: { scale: k } }); } catch (e) { end(null); }
+      setTimeout(() => end(null), 25000);
+    });
+  }
+  async function designStillExport(a, w, h, k){
+    const base = String(nameFor(a)).replace(/\.html?$/i, '') || 'design';
+    toast(tr('Making the picture from the running design\u2026'), 'info', 3000);
+    const out = await designStill(a.html, w, h, k);
+    if (!out || out.err) {
+      toast(out && out.err === 'tainted' ? tr('The design draws something from another site, which the browser will not let AMV read, so no picture was made. The HTML file has the whole design.') : tr('The picture could not be made in this browser. The HTML file has the whole design.'), 'error', 7000);
+      return null;
+    }
+    const file = base + '-' + out.w + 'x' + out.h + '.png';
+    saveBlob(out.blob, file);
+    const more = (out.left ? ' - ' + fill('{0} picture(s) or style sheet(s) from other sites are not in it.', out.left) : '') + (out.page ? '' : ' - ' + tr('Only what its scripts drew is in it; the rest of the page could not be drawn.'));
+    toast(fill('Downloaded {0}', file) + ' (' + out.w + ' \u00d7 ' + out.h + ' px)' + more, more ? 'info' : 'success', more ? 8000 : 4000);
+    window.__amvLastExport = { file, w: out.w, h: out.h, left: out.left, live: false, canvases: out.canvases, size: out.blob.size, type: out.blob.type };
+    return window.__amvLastExport;
+  }
   async function designExport(a, kind){
     const W = 1440, base = String(nameFor(a)).replace(/\.html?$/i, '') || 'design';
     const m = await fitProbe(a.html, W);
@@ -926,7 +975,7 @@
     /* A 3D model or anything else drawn by the design's own scripts is not in
        a still copy: said, not left for somebody to find. */
     const live = /<canvas|<script/i.test(a.html);
-    const more = (left ? ' - ' + fill('{0} picture(s) or style sheet(s) from other sites are not in it.', left) : '') + (live ? ' - ' + tr('Parts its scripts draw, like a 3D model, are not in it; the HTML file has them.') : '');
+    const more = (left ? ' - ' + fill('{0} picture(s) or style sheet(s) from other sites are not in it.', left) : '') + (live ? ' - ' + tr('Parts its scripts draw, like a 3D model, are not in it; \u201cAs it runs\u201d has them.') : '');
     toast(said + more, more ? 'info' : 'success', more ? 8000 : 4000);
     window.__amvLastExport = { file, w: out.w, h: out.h, left, live, size: out.blob.size, type: out.blob.type };
     return window.__amvLastExport;

@@ -211,7 +211,38 @@
        and kept until the checking frame has pressed everything. Text only. */
     var errs = '<script>(function(){var L=window.__amvErrs=[];function add(m){if(L.length<20)L.push(String(m||"error").replace(/\\s+/g," ").slice(0,160))}' +
       'addEventListener("error",function(e){if(e&&e.message)add(e.message)});addEventListener("unhandledrejection",function(e){var r=e&&e.reason;add("Unhandled: "+(r&&r.message?r.message:r))})})();<\/script>';
-    relay = errs + relay + forms + pick + edit + tune + fit + a11y + ctl;
+    /* A STILL OF THE DESIGN AS IT RUNS (Dec 13: a 4K still of a 3D viewer;
+       3D render views and high-resolution exports in the owner's catalog).
+       Only in a frame the parent opened to take one, at the size it chose:
+       the page is told it is on a screen of K device pixels per CSS pixel, so
+       a 3D scene draws at that resolution, and WebGL keeps what it drew so it
+       can be read. On request it draws the page from its own source (scripts
+       out, nothing fetched), lays each canvas over it where it sits, then the
+       page's text and pictures inside those canvases' areas again, so labels
+       over a 3D scene stay on top - and hands back a PNG and what it left out. */
+    var cap = '';
+    var K = d.capture && Number(d.capture.scale);
+    if (K >= 1 && K <= 4) cap = '<script>(function(){var K=' + K + ';' +
+      'try{Object.defineProperty(window,"devicePixelRatio",{get:function(){return K},configurable:true})}catch(_){}' +
+      'var gc=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/i.test(String(t)))o=Object.assign({},o||{},{preserveDrawingBuffer:true});return gc.call(this,t,o)};' +
+      'var left=0;function svgOf(fg){var w=innerWidth,h=innerHeight,c=document.documentElement.cloneNode(true);left=0;' +
+      '[].forEach.call(c.querySelectorAll("script,noscript,iframe,object,embed,base,link"),function(n){if(n.tagName==="LINK"&&/stylesheet/i.test(n.getAttribute("rel")||""))left++;n.remove()});' +
+      '[].forEach.call(c.querySelectorAll("img"),function(n){if(!/^data:/i.test(n.getAttribute("src")||""))left++});' +
+      'if(fg){var st=document.createElement("style");st.textContent="*{background:transparent!important;box-shadow:none!important;border-color:transparent!important;outline:none!important}";(c.querySelector("head")||c).appendChild(st)}' +
+      'c.setAttribute("xmlns","http://www.w3.org/1999/xhtml");var x=new XMLSerializer().serializeToString(c);' +
+      'return "<svg xmlns=\\"http://www.w3.org/2000/svg\\" width=\\""+w+"\\" height=\\""+h+"\\"><foreignObject x=\\"0\\" y=\\"0\\" width=\\""+w+"\\" height=\\""+h+"\\">"+x+"</foreignObject></svg>"}' +
+      'function pic(svg){return new Promise(function(r){var i=new Image();i.onload=function(){r(i)};i.onerror=function(){r(null)};i.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg)})}' +
+      'function say(m,t){try{parent.postMessage(m,"*",t||[])}catch(_){}}' +
+      'addEventListener("message",function(e){var d=e.data;if(e.source!==parent||!d||d.__amv!=="capture")return;' +
+      'requestAnimationFrame(function(){requestAnimationFrame(function(){(async function(){try{' +
+      'var w=innerWidth,h=innerHeight,cv=document.createElement("canvas");cv.width=Math.round(w*K);cv.height=Math.round(h*K);var g=cv.getContext("2d");g.fillStyle="#ffffff";g.fillRect(0,0,cv.width,cv.height);' +
+      'var a=await pic(svgOf(false));if(a)g.drawImage(a,0,0,cv.width,cv.height);' +
+      'var cs=[].filter.call(document.querySelectorAll("canvas"),function(c){var r=c.getBoundingClientRect();return c.width>0&&r.width>0&&r.height>0&&r.right>0&&r.bottom>0&&r.left<w&&r.top<h});' +
+      'cs.forEach(function(c){var r=c.getBoundingClientRect();g.drawImage(c,r.left*K,r.top*K,r.width*K,r.height*K)});' +
+      'if(cs.length&&a){var b=await pic(svgOf(true));if(b){g.save();g.beginPath();cs.forEach(function(c){var r=c.getBoundingClientRect();g.rect(r.left*K,r.top*K,r.width*K,r.height*K)});g.clip();g.drawImage(b,0,0,cv.width,cv.height);g.restore()}}' +
+      'cv.toBlob(function(bl){if(!bl)return say({__amv:"preview-capture",err:"failed"});bl.arrayBuffer().then(function(buf){say({__amv:"preview-capture",png:buf,w:cv.width,h:cv.height,canvases:cs.length,left:left,page:!!a},[buf])})},"image/png")' +
+      '}catch(err){say({__amv:"preview-capture",err:err&&err.name==="SecurityError"?"tainted":"failed"})}})()})})})})();<\/script>';
+    relay = cap + errs + relay + forms + pick + edit + tune + fit + a11y + ctl;
     var dt = /^\s*<!doctype[^>]*>/i.exec(html);
     html = dt ? html.slice(0, dt[0].length) + relay + html.slice(dt[0].length) : relay + html;
     try {

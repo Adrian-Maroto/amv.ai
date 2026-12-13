@@ -483,7 +483,7 @@ const PREVIEW_DOC = 'preview.html';
    the frame is up and empty. A fresh src per render because the preview
    document becomes the page it was given - the listener goes with it, and a
    reload is what "show me this instead" honestly means. */
-function _previewSend(frame, html){
+function _previewSend(frame, html, extra){
   if(!frame) return frame;
   const body = String(html == null ? '' : html);
   /* A frame can be handed a second page later. Clear any note an earlier
@@ -495,7 +495,7 @@ function _previewSend(frame, html){
       h.classList.remove('prev-degraded-host');
     }
   }catch(e){}
-  const send = () => { try{ frame.contentWindow.postMessage({ __amv:'preview', html:body }, '*'); }catch(e){} };
+  const send = () => { try{ frame.contentWindow.postMessage(Object.assign({}, extra, { __amv:'preview', html:body }), '*'); }catch(e){} };
   /* IF THE PREVIEW DOCUMENT IS NOT THERE, SAY SO.
 
      preview.html is a second file, and a host that answers an unknown path
