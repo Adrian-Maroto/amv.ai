@@ -426,6 +426,15 @@ Companion docs (do not duplicate them here - read them):
   uses it are two separate claims, and only the first can be checked by reading.
   And a comment saying "this is safe because X, Y and Z bound it" is a test plan
   written by the person who knew; go and test X, Y and Z.
+- **What AMV can make is a list held to its code** (`docs/creation-primitives.json`):
+  one row per tool for making things (read a PDF, run Python, a 3D design, a
+  4K still, a deploy...), each naming the code and suites that prove it, or
+  why it is missing or removed. The owner's catalog of 362,880 creation briefs
+  (`data/catalog/`, the 720-family starter set) is read onto it by
+  `node scripts/catalog-preflight.mjs --write` into `docs/CREATION-COVERAGE.md`
+  - a preflight of the tools, never a result: every brief is NOT_RUN until
+  executed. Change a tool's status in the same commit that builds or removes
+  it, or `creation-primitives-are-real` fails.
 - **Coverage is measured too.** `npm run coverage` (~3 minutes) runs every
   Worker suite under V8's own coverage and writes `docs/COVERAGE.md`: functions
   called and block coverage per `src/worker` file, and every function in the

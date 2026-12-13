@@ -1,0 +1,69 @@
+{
+ "about": "How the owner's creation catalog (data/catalog/FIRST_PASS_720.csv: one brief per family, 720 families; the full 362,880 rows are not kept here) is read against docs/creation-primitives.json by scripts/catalog-preflight.mjs. Only the catalog's own structured fields are used - its prerequisites, its capability tags, and its output-contract title - plus a few words in the deliverable that name a file format outright. Each entry names the tools of which ANY ONE is enough. A tag not listed here is reasoning, writing or a feature of the thing being built, which the engine supplies; it is not a missing tool. This is a preflight of what AMV has, never a result: every brief stays NOT_RUN until it is executed and checked.",
+ "inputs": {
+  "user_materials": "the person's own materials (notes, data, drafts) - asked for, never invented",
+  "licensed_assets": "assets the person holds the rights to (photos, logos, models, fonts) - asked for, never invented"
+ },
+ "prerequisites": {
+  "code_runtime": ["code.run", "code.shell", "design.page"],
+  "browser_runtime": ["code.preview_app", "design.page"],
+  "3d_runtime": ["design.3d"],
+  "web_search": ["web.search"]
+ },
+ "tags": {
+  "3d_modeling": ["design.3d"], "3d_interaction": ["design.3d"], "3d_rendering": ["design.3d"], "3d_annotations": ["design.3d"],
+  "3d_assembly": ["design.3d"], "3d_controls": ["design.3d"], "3d_navigation": ["design.3d"], "3d_scene_graph": ["design.3d"],
+  "3d_visualization": ["design.3d"], "3d_mockups": ["design.3d"], "3d_measurement_visualization": ["design.3d"],
+  "3d_runtime_state_design": ["design.3d"], "scene_design": ["design.3d"], "material_studies": ["design.3d"], "webgl": ["design.3d"],
+  "texture_mapping": ["design.3d"], "camera_state_design": ["design.3d"], "accessible_3d_design": ["design.3d"],
+  "motion_design": ["design.animation"], "timeline_authoring": ["design.animation"], "animation_export": ["design.animation"],
+  "motion_authoring": ["design.animation"], "transform_animation": ["design.animation"], "state_animation_design": ["design.animation"],
+  "vector_design": ["design.page"], "vector_authoring": ["design.page"], "visual_composition": ["design.page"],
+  "interface_design": ["design.page", "code.preview_app"], "interaction_prototyping": ["design.page", "code.preview_app"],
+  "dashboard_design": ["design.page", "code.preview_app"], "browser_rendering": ["code.preview_app", "design.page"],
+  "interactive_web_delivery": ["code.preview_app", "code.deploy_site"],
+  "data_visualization": ["viz.charts", "code.run", "design.page"], "interactive_visualization": ["design.page", "code.preview_app"],
+  "scientific_visualization": ["viz.charts", "code.run"], "statistical_visualization": ["viz.charts", "code.run"],
+  "chart_design": ["viz.charts", "design.page"], "interactive_charting": ["viz.market_charts", "design.page", "code.preview_app"],
+  "financial_charting": ["viz.market_charts", "viz.charts"], "math_visualization": ["viz.maths", "code.run"],
+  "concept_mapping": ["viz.diagrams"], "timeline_visualization": ["viz.diagrams", "design.page"],
+  "mapping": ["design.geo_maps"], "geospatial_visualization": ["design.geo_maps"], "geospatial_data": ["design.geo_maps"],
+  "geospatial_analysis": ["code.run"], "geospatial_math": ["code.run"], "terrain_rendering": ["design.3d"],
+  "web_research": ["web.search"], "market_research": ["web.search"], "policy_research": ["web.search"], "technical_research": ["web.search"],
+  "business_research": ["web.search"], "energy_research": ["web.search"], "community_research": ["web.search"], "sustainability_research": ["web.search"],
+  "spreadsheet_generation": ["docs.spreadsheet"], "spreadsheet_analysis": ["docs.spreadsheet", "code.run"], "spreadsheet_audit": ["docs.spreadsheet"],
+  "tabular_export": ["docs.spreadsheet", "code.run"], "pdf_generation": ["docs.office_export", "design.export_static"],
+  "document_export": ["docs.office_export"], "print_layout": ["design.export_static", "docs.office_export"],
+  "notebook_workflows": ["code.notebook"],
+  "http_services": ["code.shell"], "api_design": ["code.shell", "code.run"], "webhooks": ["code.shell"], "webhook_processing": ["code.shell"],
+  "server_sent_events": ["code.shell"], "background_workers": ["code.shell"], "durable_scheduling": ["code.shell", "automate.schedule"],
+  "scheduled_jobs": ["code.shell", "automate.schedule"], "scheduled_reports": ["automate.schedule", "code.shell"],
+  "git_workflows": ["code.repository"], "ci_packaging": ["code.repository", "code.shell"], "ci_integration": ["code.repository", "code.shell"],
+  "browser_testing": ["code.shell"], "browser_automation": ["code.shell", "accounts.browser"], "visual_regression": ["code.shell", "design.still_live"],
+  "cli_delivery": ["code.shell"], "cli_packaging": ["code.shell"], "cli_tools": ["code.shell"], "batch_cli": ["code.shell"], "terminal_ui": ["code.shell"],
+  "image_processing": ["code.run", "files.read_images"], "raster_processing": ["code.run"], "ocr_workflow": ["files.read_images", "files.read_documents"],
+  "image_annotation": ["files.read_images", "design.page"], "photo_comparison": ["files.read_images"], "image_description": ["files.read_images"],
+  "audio_recording": ["audio.transcribe"], "audio_processing": ["audio.transcribe", "code.run"], "text_to_speech": ["audio.voice_conversation"],
+  "pronunciation_support": ["audio.voice_conversation"], "audio_playback": ["code.preview_app", "design.page"],
+  "email_processing": ["accounts.connected_actions"], "calendar_processing": ["accounts.connected_actions"],
+  "web_monitoring": ["automate.schedule", "web.search"]
+ },
+ "contracts": {
+  "Standalone mobile application": ["code.mobile_native"],
+  "Cross-platform reference edition": ["code.mobile_native", "code.preview_app"],
+  "Reproducible notebook workspace": ["code.notebook"],
+  "Complete local platform": ["code.shell"],
+  "Standalone documented HTTP service": ["code.shell"],
+  "Headless service plus reference client": ["code.shell"],
+  "Durable scheduled worker": ["code.shell", "automate.schedule"],
+  "CI verification package": ["code.repository", "code.shell"]
+ },
+ "deliverable_words": [
+  { "words": "\\b(video|mp4|webm)\\b", "needs": ["design.motion_video_export"] },
+  { "words": "\\b(render views?|rendered views?|turntable|4k|3840)\\b", "needs": ["design.still_live"] },
+  { "words": "\\beditable[^.]{0,40}\\bsvg\\b", "needs": ["design.vector_editable"] },
+  { "words": "\\bhigh-resolution export\\b", "needs": ["design.still_live", "design.export_static"] },
+  { "words": "\\b(gltf|glb|supplied 3d model|cad file)\\b", "needs": ["design.3d_model_import"] },
+  { "words": "\\b(photorealistic|generated (image|photo)s?|ai-generated)\\b", "needs": ["media.image_generation"] }
+ ]
+}
