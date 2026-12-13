@@ -104,7 +104,24 @@ jobs:
       # deploy preflight - so green here means exactly what green on a laptop
       # means, and a commit cannot pass one and fail the other.
       - name: Health gate (build fresh, all suites, preflight)
-        run: npm run check
+        run: |
+          set -o pipefail
+          npm run check 2>&1 | tee gate.log
+      # RELEASE EVIDENCE (research F112). What this run proved, about which
+      # commit, on which runner and versions, every gate stage word for word -
+      # written even when the gate fails, and kept with the run for 90 days.
+      - name: Release evidence
+        if: always()
+        run: node scripts/release-evidence.mjs gate.log release-evidence.json || true
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02  # v4.6.2
+        if: always()
+        with:
+          name: release-evidence-${{ github.sha }}
+          path: |
+            release-evidence.json
+            gate.log
+          retention-days: 90
+          if-no-files-found: warn
       # PER-FILE COVERAGE FLOORS (Nov 3 audit TEST-004).
       #
       # The whole-Worker figure was 92% while the Postgres modules sat at a

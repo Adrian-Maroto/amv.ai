@@ -59,3 +59,5 @@ audit-output/
 # Research notes and reports name other companies; they are kept out of the repository.
 research_notes/
 reports/
+gate.log
+release-evidence.json

@@ -2,7 +2,7 @@
 
 Each requirement from the research library's feature backlog (`08_implementation_master_plan/feature_backlog.csv`), with where AMV stands. **Verified** means a suite in this repository whose stated purpose covers the acceptance criterion passes in `npm run check` (first pass, Dec 12: matched by each suite's own description; reading every Verified row assertion by assertion against the acceptance text is the next pass, and a row that does not hold moves to Partial); **Partial** says what is missing; **Absent** is not built; **Blocked** needs the owner. Suites are linked by name under `tests/`. Reviewed Dec 12 2026 against the code, not inferred from the research.
 
-Totals: Verified 86, Partial 24, Absent 12, Blocked 3.
+Totals: Verified 87, Partial 23, Absent 12, Blocked 3.
 
 ## Core
 
@@ -139,7 +139,7 @@ Totals: Verified 86, Partial 24, Absent 12, Blocked 3.
 | F109 | P1 | Load test | **Partial** | `worker/a-thousand-people-at-once` | A concurrency test exists; no staged load test. |
 | F110 | P1 | Recovery test | **Verified** | `worker/a-dead-letter-is-kept-until-its-outcome-is-stored`, `worker/two-clicks-is-not-two-purchases`, `worker/a-restore-brings-it-back` | - |
 | F111 | P1 | Accessibility test | **Partial** | `e2e/every-control-is-big-enough-to-hit` | Automated checks; no recorded manual review. |
-| F112 | P1 | Release evidence | **Partial** | - | Gate output kept per run; not stored as release evidence with environment. |
+| F112 | P1 | Release evidence | **Verified** | `worker/a-release-keeps-its-evidence` | Dec 13: CI keeps the gate log and a release-evidence record with every run on main for 90 days, written even when the gate fails: the commit, the run, the runner image, Node, Playwright and wrangler versions, the suite counts, and every gate stage word for word with its time. A stage the gate never reached is recorded as missing, and a log without the SHIPPABLE line is never recorded as shippable. |
 
 ## Operations
 
