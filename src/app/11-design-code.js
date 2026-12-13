@@ -193,14 +193,6 @@ try{ window._buildBarHTML = _buildBarHTML; }catch(e){}
    One component and one handler, used by both. It takes the frame it drives as
    an argument rather than reaching for a fixed id, because that is the only
    difference between the two uses. */
-const _BUILD_VIEWPORTS = [['desktop','\uD83D\uDDA5\uFE0F','Desktop'],['tablet','\uD83D\uDCF1','Tablet'],['phone','\uD83D\uDCF2','Phone']];
-function _vpSwitchHTML(id){
-  return '<div class="studio-vp" id="'+id+'" role="group" aria-label="Preview width">'
-    + _BUILD_VIEWPORTS.map(([vp,ic,label],i) =>
-        '<button class="studio-vp-b'+(i===0?' on':'')+'" data-vp="'+vp+'"'
-        + ' title="'+label+'" aria-label="Preview at '+label.toLowerCase()+' width">'+ic+'</button>').join('')
-  + '</div>';
-}
 /* ONE BAR ABOVE EVERY RESULT (AMV-D007 step 5).
 
    Three surfaces show you a result and three bars sat above it, built three
@@ -255,38 +247,6 @@ function _wireResultTabs(barId, onPick){
 }
 try{ window._resultBarHTML=_resultBarHTML; window._wireResultTabs=_wireResultTabs; }catch(e){}
 
-/* `frameFinder` is a function, not an element: Dev replaces its iframe every
-   time it renders a result, so an element captured at wiring time would be
-   stale by the first build. Studio keeps one frame and does not care. */
-function _wireVpSwitch(id, frameFinder){
-  const root = document.getElementById(id); if(!root) return;
-  root.querySelectorAll('.studio-vp-b').forEach(b => on(b, 'click', () => {
-    root.querySelectorAll('.studio-vp-b').forEach(x => x.classList.remove('on'));
-    b.classList.add('on');
-    const f = frameFinder(); if(!f) return;
-    const vp = b.dataset.vp;
-    /* THE FLEX BASIS THAT ATE THE WIDTH.
-
-       Setting width alone did nothing on Studio, and had never worked: the
-       inline style was applied correctly - phone really did set width:390px -
-       and the frame stayed 890px, because `.studio-frame` carries `flex:1`.
-       That is `flex-basis:0` with `flex-grow:1`, and in a flex row the basis
-       decides the main size, so `width` is simply not consulted. The buttons
-       highlighted, the transition ran on nothing, and the preview never moved.
-
-       Verified as pre-existing by rebuilding the previous commit and watching
-       the same thing happen there, rather than assuming I had caused it.
-
-       So the item has to stop growing before a width means anything. Desktop
-       puts `flex:1` back, because there the frame SHOULD fill the pane. */
-    const fixed = vp !== 'desktop';
-    f.style.flex   = fixed ? '0 0 auto' : '1';
-    f.style.width  = vp === 'phone' ? '390px' : vp === 'tablet' ? '768px' : '100%';
-    f.style.maxWidth = fixed ? '100%' : '';
-    f.style.margin = vp === 'desktop' ? '0' : '0 auto';
-  }));
-}
-try{ window._vpSwitchHTML=_vpSwitchHTML; window._wireVpSwitch=_wireVpSwitch; }catch(e){}
 
 /* THE BUILDS YOU ALREADY MADE, ON THE PAGE WHERE YOU LOOK FOR THEM.
 
@@ -808,7 +768,7 @@ function _studioShowCanvas(brief){
            refining happens. Dev and Lab need only one because their shell never
            leaves the screen; Studio replaces the whole view with the canvas.
            Two mount points, one setting, one helper - not two settings. */
-        actions: _sectionModelSelect('design','studio-model-c') + _vpSwitchHTML('studio-vp') })}
+        actions: _sectionModelSelect('design','studio-model-c') })}
       <div class="studio-stage-inner" id="studio-stage-inner"><iframe id="studio-frame" class="studio-frame" sandbox="allow-scripts"></iframe></div>
       <div class="studio-code-body" id="studio-code-body" style="display:none"><pre class="studio-code-pre"><code id="studio-code-text"></code></pre></div>
     </div>
@@ -869,8 +829,6 @@ function _studioShowCanvas(brief){
     stage.style.display = wantCode ? 'none' : '';
     if(wantCode){ const code=$('studio-code-text'); if(code) code.textContent = (a && a.html) || ''; }
   });
-  // viewport toggles
-  _wireVpSwitch('studio-vp', ()=>$('studio-frame'));
   _studioRenderArtifacts();
   /* On Studio's page the canvas reads as a transcript (workspace.js). */
   try{ if(window._wsStudioTx) window._wsStudioTx(); }catch(e){ console.error('AMV: the Studio session could not be laid out', e); }

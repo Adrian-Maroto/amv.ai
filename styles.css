@@ -2268,9 +2268,6 @@ hr,.divider,.hairline{border-color:var(--hair)!important;background:var(--hair)!
 .studio-art-n{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .studio-add{width:100%;margin-bottom:14px;font-size:var(--t-sm)}
 .studio-vp{margin-left:auto;display:flex;gap:2px}
-.studio-vp-b{background:none;border:none;cursor:pointer;font-size:var(--t-base);padding:3px 7px;border-radius:var(--r-xs);opacity:.5;transition:opacity .12s,background .12s}
-.studio-vp-b:hover{opacity:.8}
-.studio-vp-b.on{opacity:1;background:var(--glass-soft,rgba(255,255,255,.08))}
 .studio-stage-inner{flex:1;overflow:auto;display:flex;justify-content:center;background:var(--bg,#0c0d10)}
 .studio-frame{width:100%;height:100%;border:0;transition:width .2s}
 

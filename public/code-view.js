@@ -149,7 +149,6 @@ function renderCodeView(){
        files. The file is right there; the pane just never asked for it. */
     if(pv==='code'){ try{ _devRenderTree(); _devShowActive(); }catch(e){} }
     else { try{ _devPaintPreview(); }catch(e){} } };
-  _wireVpSwitch('dev-vp', ()=>document.querySelector('#dev-prev-body .dev-prev-frame'));
   _wireResultTabs('dev-rb', showPV);
   /* And on arrival, so re-opening Build with a project already in it shows the
      project rather than an empty promise - on both panes, for the same

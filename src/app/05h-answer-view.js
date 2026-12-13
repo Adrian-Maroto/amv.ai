@@ -84,6 +84,8 @@ function _piecesRender(root){
 /* Code that names its language, coloured by code-colour.js - fetched only
    when there is some (CHAT-AUDIT finding 9). Uncoloured, it reads as before. */
 function _codeRender(root){
+  /* A market chart comes back interactive, live and replayable (market.js). */
+  if(root && root.querySelector('figure.mkc[data-mk]:not([data-live])')) _lazyLoad('market.js', () => typeof window._amvMarketHydrate === 'function').then(ok => { if(ok && root.isConnected) window._amvMarketHydrate(root); });
   if(!root || !root.querySelector('code[data-lang]:not([data-hl])')) return;
   _lazyLoad('code-colour.js', () => typeof window._codeColour === 'function').then(ok => { if(ok && root.isConnected) window._codeColour(root); });
 }

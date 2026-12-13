@@ -138,14 +138,80 @@ section('The backtest');
 section('The chart');
 {
   const c = series(Array.from({ length: 60 }, (_, i) => 100 + Math.sin(i / 5) * 10), Date.UTC(2026, 0, 1) / 1000);
-  const svg = M.draw({ c, tf: '1d', symbol: 'BTC-USD', source: 'Coinbase Exchange', asOf: Date.UTC(2026, 2, 1), lines: [{ name: 'EMA 20', v: M.ema(c.map(b => b.c), 20) }], rsi: { n: 14, v: M.rsi(c.map(b => b.c), 14) }, gaps: M.fvgs(c), session: null, buys: [10, 30] });
+  const svg = M.figure({ c, tf: '1d', symbol: 'BTC-USD', source: 'Coinbase Exchange', asOf: Date.UTC(2026, 2, 1), narrow: false, lines: [{ name: 'EMA 20', v: M.ema(c.map(b => b.c), 20) }], panes: [{ name: 'RSI 14', lines: [{ v: M.rsi(c.map(b => b.c), 14) }], min: 0, max: 100, levels: [30, 70] }], gaps: M.fvgs(c), session: null, marks: [10, 30], side: 'buy' });
   ok(/^<figure class="mkc"/.test(svg) && (svg.match(/<svg /g) || []).length === 1, 'one figure, one SVG', svg.slice(0, 40));
   ok(/role="img" aria-label="BTC-USD, 1d candles from [^"]+, last [\d.,]+, 2 buy signal\(s\)"/.test(svg), 'it says what it shows, for a screen reader', (/aria-label="[^"]+"/.exec(svg) || [])[0]);
   ok((svg.match(/>Buy</g) || []).length === 2 && /RSI 14/.test(svg) && /EMA 20/.test(svg), 'its buy marks, the RSI pane and the legend', true);
   ok(/Prices: Coinbase Exchange/.test(svg) && /do not predict what happens next/.test(svg), 'the source in words, and that signals do not predict', true);
   ok(!/<script|on\w+=/i.test(svg), 'and nothing that runs', true);
-  const evil = M.draw({ c, tf: '1d', symbol: '<img src=x onerror=alert(1)>', source: '"><script>', asOf: 0, lines: [], rsi: null, gaps: [], session: null, buys: [] });
+  const evil = M.figure({ c, tf: '1d', symbol: '<img src=x onerror=alert(1)>', source: '"><script>', asOf: 0, lines: [], panes: [], gaps: [], session: null, marks: [], input: { symbol: '<img src=x onerror=alert(1)>' } });
   ok(!/<img|<script/.test(evil), 'a hostile name or source is text, never markup', true);
+}
+
+section('MACD, ATR, Stochastic and the volume profile (Dec 13: every No made Yes)');
+{
+  const v = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+  const m = M.macd(v, 3, 6, 3);
+  /* On a straight line each EMA lags by (n-1)/2 bars, so the MACD line is (6-1)/2-(3-1)/2 = 1.5. */
+  ok(near(m.line[11], 1.5) && near(m.signal[11], 1.5) && near(m.hist[11], 0) && m.line[4] === null, 'MACD 3,6,3 on a straight line: 1.5, its signal 1.5, the histogram 0', [m.line[11], m.signal[11], m.hist[11]]);
+  const c = [bar(0, 10, 12, 9, 11), bar(1, 11, 13, 10, 12), bar(2, 12, 15, 11, 14), bar(3, 14, 14.5, 8, 9)];
+  const a = M.atr(c, 2);
+  ok(near(a[1], (3 + 3) / 2) && near(a[2], (3 + 4) / 2) && near(a[3], (3.5 + 6.5) / 2), 'ATR 2 by Wilder: true ranges 3, 3, 4, 6.5', a);
+  const st = M.stoch(c, 3, 2);
+  ok(near(st.k[2], (14 - 9) / (15 - 9) * 100) && near(st.k[3], (9 - 8) / (15 - 8) * 100) && near(st.d[3], (st.k[2] + st.k[3]) / 2), 'Stochastic 3,2: where the close sits in the 3-bar range, and its 2-bar average', st);
+  const vp = M.volumeProfile([bar(0, 10, 11, 10, 11, 100), bar(1, 11, 12, 11, 12, 10), bar(2, 10, 11, 10, 10.5, 100)], 2);
+  ok(vp.poc === 0 && near(vp.pocPrice, 10.5) && near(vp.vol[0], 200) && near(vp.vol[1], 10), 'volume by price: the busy row is the point of control', vp);
+}
+
+section('The session’s own high and low, and VWAP from a chosen bar');
+{
+  const ny = (d, h, m) => Date.UTC(2026, 6, d, h + 4, m) / 1000;
+  const c = []; for (let t = ny(15, 9, 0); t < ny(15, 12, 0); t += 900) c.push(bar(t, 100, 101, 99, 100, 10));
+  c[5].h = 107; c[6].l = 95;   // 10:15 and 10:30 New York
+  const k = M.compute(c, { indicators: ['session:10:00-11:00@America/New_York', 'avwap:4'] }, '15m');
+  ok(k.facts.sessionRange && k.facts.sessionRange.high === 107 && k.facts.sessionRange.low === 95, 'the window’s own high and low, the level the video’s sketch draws', k.facts.sessionRange);
+  ok(k.lines[0].name === 'AVWAP' && k.lines[0].v[3] === null && near(k.lines[0].v[4], 100) && k.facts.anchoredVwap.from === new Date(c[4].t * 1000).toISOString(), 'VWAP anchored at the bar chosen, nothing before it', k.facts.anchoredVwap);
+}
+
+section('Selling rules, and backtests of them as shorts');
+{
+  const rise = Array.from({ length: 30 }, (_, i) => 50 + i), fall = Array.from({ length: 30 }, (_, i) => 80 - i * 2);
+  const c = series(rise.concat(fall));
+  const x = M.signals(c, 'ema_cross:3:8:down');
+  ok(x.side === 'sell' && x.at.length === 1 && x.at[0] > 29 && x.at[0] < 36 && /crosses below/.test(x.says), 'EMA cross down: once, after the turn, as a sell', x);
+  const f = M.signals(c, 'rsi_fade:5:70');
+  ok(f.side === 'sell' && f.at.length >= 1 && f.at[0] > 29 && /falls back below 70/.test(f.says), 'RSI fade: when it drops back under 70', f);
+  const d = M.signals(c, 'breakdown:20');
+  ok(d.side === 'sell' && d.at.length >= 1 && c[d.at[0]].c < Math.min(...c.slice(d.at[0] - 20, d.at[0]).map(y => y.l)), 'breakdown: the first close under the 20 bars before it', d.at.slice(0, 2));
+  const gap = [bar(0, 20, 21, 19, 19.5), bar(1, 19.5, 19.6, 16, 16.2), bar(2, 16.2, 17, 15, 15.5), bar(3, 15.5, 16, 15, 15.8), bar(4, 15.8, 17.4, 15.7, 16.5)];
+  ok(JSON.stringify(M.signals(gap, 'fvg_retest:down').at) === '[4]', 'bearish gap retest: the first rise into the 17-19 gap that closes under 19', M.signals(gap, 'fvg_retest:down'));
+  const ny = (h, m) => Date.UTC(2026, 6, 15, h + 4, m) / 1000; const s2 = [];
+  for (let t = ny(8, 0); t < ny(10, 0); t += 300) s2.push(bar(t, 100, 100.4, 99.6, 100));
+  s2[s2.length - 12].h = 101;
+  s2.push(bar(ny(10, 0), 100, 101.5, 99.8, 101.2), bar(ny(10, 5), 101.2, 101.3, 100.5, 100.6), bar(ny(10, 10), 100.6, 100.6, 98.5, 98.8), bar(ny(10, 15), 98.8, 99.8, 98, 98.2), bar(ny(10, 20), 98.2, 100.0, 98.1, 99.1));
+  const ss = M.signals(s2, 'session_sweep_fvg:10:00-11:00@America/New_York:down');
+  ok(ss.side === 'sell' && JSON.stringify(ss.at) === '[' + (s2.length - 1) + ']' && /takes out the high made earlier that day/.test(ss.says), 'the 10-11 pattern turned round: sweep the high, a bearish gap, sell the rise into it', ss);
+  const k = [bar(0, 100, 100, 100, 100), bar(1, 100, 101, 95, 96), bar(2, 96, 97, 95, 96), bar(3, 100, 100, 100, 100), bar(4, 100, 103, 99, 102), bar(5, 102, 103, 101, 102)];
+  const bt = M.backtest(k, [0, 3], { stop_pct: 2, target_pct: 4, hold_bars: 3, fee_pct: 0 }, 'sell');
+  ok(bt.side === 'sell' && bt.trades[0].why === 'target' && near(bt.trades[0].ret, 0.04) && bt.trades[1].why === 'stop' && near(bt.trades[1].ret, -0.02), 'a short: the target is below and pays, the stop is above and costs', bt.trades.map(t => [t.why, t.ret]));
+  const fee = M.backtest(k, [0], { stop_pct: 2, target_pct: 4, hold_bars: 3, fee_pct: 0.5 }, 'sell');
+  ok(near(fee.trades[0].ret, (100 * 0.995 - 96 * 1.005) / 100), 'and its fees on both sides', fee.trades[0].ret);
+  const svg = M.figure({ c, tf: '1d', symbol: 'ETH-USD', source: 'x', asOf: 0, narrow: false, lines: [], panes: [], gaps: [], session: null, marks: x.at, side: 'sell' });
+  ok(/>Sell</.test(svg) && !/>Buy</.test(svg) && /sell signal\(s\)/.test(svg), 'sells are marked as sells, above the bars', true);
+}
+
+section('A zoomed view draws only its bars, and the chart carries what made it');
+{
+  const c = series(Array.from({ length: 100 }, (_, i) => 100 + i), Date.UTC(2026, 0, 1) / 1000);
+  const whole = M.figure({ c, tf: '1d', symbol: 'BTC-USD', source: 'x', asOf: 0, narrow: false, lines: [], panes: [], gaps: [], session: null, marks: [5, 95] });
+  const part = M.figure({ c, tf: '1d', symbol: 'BTC-USD', source: 'x', asOf: 0, narrow: false, lines: [], panes: [], gaps: [], session: null, marks: [5, 95], from: 80, to: 99 });
+  const bodies = (h) => (h.match(/h[\d.]+V[\d.]+h-[\d.]+Z/g) || []).length;
+  ok(bodies(whole) >= 190 && bodies(part) <= 50 && /1 buy signal\(s\)/.test(part), 'zoomed to the last 20 bars: their candles, and only the signal inside them', [bodies(whole), bodies(part)]);
+  const withData = M.figure({ c, tf: '1d', symbol: 'BTC-USD', source: 'x', asOf: 5, narrow: false, lines: [], panes: [], gaps: [], session: null, marks: [], input: { symbol: 'BTC-USD', tf: '1d', indicators: ['ema:20'] } });
+  const raw = /data-mk="([^"]+)"/.exec(withData)[1].replace(/&quot;/g, '"').replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&#39;/g, "'");
+  const back = JSON.parse(raw);
+  ok(back.candles.length === 100 && back.candles[99][4] === c[99].c && back.input.indicators[0] === 'ema:20', 'the prices and the request travel with the chart, so it can come back to life', { n: back.candles.length, input: back.input });
+  ok(!/data-mk="[^"]*<img/.test(M.figure({ c, tf: '1d', symbol: 'x', source: 'x', asOf: 0, lines: [], panes: [], gaps: [], session: null, marks: [], input: { symbol: '"><img src=x onerror=alert(1)>' } })), 'and what it carries cannot break out of its attribute', true);
 }
 
 if (report('market-charts-compute-from-real-prices') > 0) process.exitCode = 1;

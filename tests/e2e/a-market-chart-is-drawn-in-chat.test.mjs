@@ -82,7 +82,7 @@ section('"Find a buy on each daily": a chart, computed from the prices');
   ok(r.svg.buys >= 1 && r.svg.buys === Math.min(3, sum.signal.count) && /EMA crosses above/.test(sum.signal.rule), 'its buy marks are the signals the rule found, said in words', { marks: r.svg.buys, count: sum.signal.count, rule: sum.signal.rule });
   ok(sum.source === 'Coinbase Exchange' && sum.bars === 120 && Number.isFinite(sum.last) && Number.isFinite(sum.indicators.ema20) && Number.isFinite(sum.indicators.rsi14), 'the engine is handed the computed numbers and their source', { source: sum.source, bars: sum.bars, ema20: sum.indicators.ema20 });
   ok(sum.backtest && sum.backtest.trades >= 1 && sum.backtest.rules.stop_pct === 3 && Number.isFinite(sum.backtest.totalReturn) && Number.isFinite(sum.backtest.buyAndHold), 'and the backtest, with its rules and buy-and-hold beside it', sum.backtest);
-  ok(/Explain from these numbers only/.test(r.result.text) && /cannot place orders/.test(r.result.text) && !r.result.err, 'told to explain from those numbers, and that it cannot trade', r.result.text.slice(0, 160));
+  ok(/Explain from these numbers only/.test(r.result.text) && /each one asked about first/.test(r.result.text) && !r.result.err, 'told to explain from those numbers, and that no order goes without asking', r.result.text.slice(0, 260));
   ok(/Prices: Coinbase Exchange/.test(r.svg.caption) && /do not predict/.test(r.svg.caption), 'the chart says where its prices came from, and that signals do not predict', r.svg.caption);
   if (SHOTS) for (const [n, light, vw] of [['dark', false, 1280], ['light', true, 1280], ['phone', false, 390]]) {
     await page.setViewportSize({ width: vw, height: 900 }); await page.evaluate((l) => document.body.classList.toggle('light', l), light);
@@ -100,6 +100,40 @@ section('It stays with the chat, and fits a phone');
   const fit = await page.evaluate(() => { const f = document.querySelector('#cm figure.mkc svg'); const r = f.getBoundingClientRect(); return { w: r.width, vw: innerWidth, over: document.documentElement.scrollWidth - innerWidth }; });
   ok(fit.w <= fit.vw && fit.over <= 0, 'on a phone the chart is inside the screen, nothing scrolls sideways', fit);
   await page.setViewportSize({ width: 1280, height: 900 });
+}
+
+section('The chart is live: hover, zoom, pan, reset, prices kept up to date, replay');
+{
+  await page.evaluate(() => document.getElementById('cookie-consent-banner')?.remove());
+  const fig = page.locator('#cm figure.mkc').last();
+  await page.waitForFunction(() => { const f = [...document.querySelectorAll('#cm figure.mkc')].pop(); return f && f.getAttribute('data-live') === '1'; }, null, { timeout: 15000 });
+  const svg = fig.locator('svg');
+  const box = await svg.boundingBox();
+  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.35);
+  const ohlc = await page.evaluate(() => ([...document.querySelectorAll('#cm figure.mkc')].pop().querySelector('.mkc-ohlc') || {}).textContent || '');
+  ok(/ O [\d.,]+  H [\d.,]+  L [\d.,]+  C [\d.,]+  V [\d.,]+/.test(ohlc), 'hovering shows the bar under the pointer: open, high, low, close, volume', ohlc);
+  const bodies = () => page.evaluate(() => { const h = [...document.querySelectorAll('#cm figure.mkc')].pop().querySelector('svg').innerHTML; return (h.match(/h[\d.]+V[\d.]+h-[\d.]+Z/g) || []).length; });
+  const all = await bodies();
+  await page.mouse.wheel(0, -300); await page.waitForTimeout(150);
+  const zoomed = await bodies();
+  ok(zoomed < all, 'the wheel zooms in on fewer bars', [all, zoomed]);
+  await svg.focus(); await page.keyboard.press('-'); await page.keyboard.press('-'); await page.waitForTimeout(100);
+  ok((await bodies()) > zoomed, 'and the keyboard zooms back out', await bodies());
+  await fig.getByRole('button', { name: 'Show every bar again' }).click();
+  ok((await bodies()) === all, 'Reset shows every bar again', await bodies());
+  const before = await page.evaluate(() => window.__market.length);
+  await fig.getByRole('button', { name: 'Keep the prices up to date' }).click();
+  await page.waitForFunction((n) => window.__market.length > n, before, { timeout: 8000 });
+  ok(await fig.getByRole('button', { name: 'Keep the prices up to date' }).getAttribute('aria-pressed') === 'true', 'Live asks the market again, and says it is on', await page.evaluate(() => window.__market.length) - before);
+  await fig.getByRole('button', { name: 'Keep the prices up to date' }).click();
+  await fig.getByRole('button', { name: 'Replay the chart bar by bar' }).click();
+  await page.waitForTimeout(500);
+  const rp = await page.evaluate(() => { const f = [...document.querySelectorAll('#cm figure.mkc')].pop(); return { at: +f.getAttribute('data-replay-at'), label: f.querySelector('svg').getAttribute('aria-label') }; });
+  ok(rp.at >= 30 && rp.at < 40, 'Replay starts from the first bars and moves forward', rp);
+  await fig.getByRole('button', { name: 'Replay the chart bar by bar' }).click();
+  ok((await bodies()) === all, 'and stopping it brings the whole chart back', await bodies());
+  const revived = await page.evaluate(async () => { const f = [...document.querySelectorAll('#cm figure.mkc')].pop(); f.removeAttribute('data-live'); f.querySelector('.mkc-bar')?.remove(); renderChatMsgs(); await new Promise(r => setTimeout(r, 600)); const g = [...document.querySelectorAll('#cm figure.mkc')].pop(); return { live: g.getAttribute('data-live'), bars: g.querySelectorAll('.mkc-bar').length }; });
+  ok(revived.live === '1' && revived.bars === 1, 'drawn again from the saved chat, it comes back to life', revived);
 }
 
 section('"Build this for 10-11 AM New York": the session and the gaps');
