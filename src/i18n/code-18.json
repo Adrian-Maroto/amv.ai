@@ -26674,5 +26674,43 @@
   "it": "Si muove, ma non rallenta per chi attiva Riduci movimento.",
   "ko": "움직임이 있지만 동작 줄이기를 켠 사람에게도 줄어들지 않습니다.",
   "ta": "இது அசைகிறது, ஆனால் 'இயக்கத்தைக் குறை' இயக்கியவர்களுக்கு மெதுவாகாது."
+ },
+ "As a PDF": {
+  "es": "Como PDF",
+  "zh": "作为 PDF",
+  "hi": "PDF के रूप में",
+  "ar": "كملف PDF",
+  "pt": "Como PDF",
+  "fr": "En PDF",
+  "de": "Als PDF",
+  "ja": "PDF として",
+  "ru": "Как PDF",
+  "id": "Sebagai PDF",
+  "bn": "PDF হিসেবে",
+  "ur": "PDF کے طور پر",
+  "tr": "PDF olarak",
+  "vi": "Dưới dạng PDF",
+  "it": "Come PDF",
+  "ko": "PDF로",
+  "ta": "PDF ஆக"
+ },
+ "one page, drawn as a picture": {
+  "es": "una página, dibujada como imagen",
+  "zh": "一页，以图片形式绘制",
+  "hi": "एक पेज, चित्र के रूप में बना",
+  "ar": "صفحة واحدة مرسومة كصورة",
+  "pt": "uma página, desenhada como imagem",
+  "fr": "une page, dessinée comme une image",
+  "de": "eine Seite, als Bild gezeichnet",
+  "ja": "1 ページ、画像として描画",
+  "ru": "одна страница, нарисованная как изображение",
+  "id": "satu halaman, digambar sebagai gambar",
+  "bn": "এক পাতা, ছবি হিসেবে আঁকা",
+  "ur": "ایک صفحہ، تصویر کی صورت میں",
+  "tr": "tek sayfa, resim olarak çizildi",
+  "vi": "một trang, vẽ dưới dạng ảnh",
+  "it": "una pagina, disegnata come immagine",
+  "ko": "한 페이지, 이미지로 그림",
+  "ta": "ஒரு பக்கம், படமாக வரையப்பட்டது"
  }
 }

@@ -5,6 +5,8 @@
        sharpness) and as tall as the page really is, measured in a sandboxed
        frame - and its pixels are the design's own colours;
      · the SVG carries the design with its scripts and handlers taken out;
+     · the PDF is one valid page the size of the design (F076), every
+       object where its cross-reference table says it is;
      · pictures from other sites cannot be drawn, and the download says how
        many were left out instead of pretending. */
 import { bootApp } from '../lib/harness.mjs';
@@ -37,7 +39,7 @@ await make(TALL, 'Tall');
 const dlP = page.waitForEvent('download');
 const r = await pick('As a picture (PNG)');
 const file = await dlP;
-ok(JSON.stringify(r.items.slice(0, 3)) === JSON.stringify(['This design (HTML)', 'As a picture (PNG)', 'As an SVG']), 'three ways to download one design', r.items);
+ok(JSON.stringify(r.items.slice(0, 4)) === JSON.stringify(['This design (HTML)', 'As a picture (PNG)', 'As an SVG', 'As a PDF']), 'four ways to download one design', r.items);
 
 section('The picture is the whole page at its measured size, in its own colours');
 {
@@ -63,6 +65,24 @@ section('The SVG carries the design, with its scripts and handlers taken out');
   ok(s.out && s.out.file === 'tall.svg' && /^<svg xmlns="http:\/\/www.w3.org\/2000\/svg" width="1440" height="\d+"/.test(text), 'an SVG 1440 wide', text.slice(0, 90));
   ok(/<h1>Brew<\/h1>/.test(text) && /#f2c14e/.test(text), 'with the design inside it', text.length);
   ok(!/<script|onload=|alert\(/i.test(text), 'and no script or handler from the design', (text.match(/<script|onload=/gi) || []));
+}
+
+section('The PDF is one valid page the size of the design');
+{
+  const dl = page.waitForEvent('download');
+  const s = await pick('As a PDF');
+  const f = await dl;
+  const buf = await (await import('node:fs')).promises.readFile(await f.path());
+  const txt = buf.toString('latin1');
+  ok(s.out && s.out.file === 'tall.pdf' && s.out.type === 'application/pdf', 'a .pdf file', s.out);
+  ok(txt.startsWith('%PDF-1.4') && /%%EOF\n$/.test(txt) && (txt.match(/\/Type \/Page\b/g) || []).length === 1, 'a PDF with exactly one page', txt.slice(0, 12));
+  const mb = /\/MediaBox \[0 0 ([\d.]+) ([\d.]+)\]/.exec(txt);
+  ok(mb && +mb[1] === 1080 && +mb[2] > 1700 && +mb[2] < 1800, 'the page is the design: 1440 px wide is 1080 pt, and as tall as the page', mb && mb.slice(1));
+  const start = +/startxref\n(\d+)/.exec(txt)[1];
+  const rows = txt.slice(start).split('\n').slice(3, 8).map(r => +r.slice(0, 10));
+  ok(txt.slice(start, start + 4) === 'xref' && rows.every((o, i) => txt.slice(o, o + 7) === (i + 1) + ' 0 obj'), 'every object is where the cross-reference table says', rows.map(o => JSON.stringify(txt.slice(o, o + 8))));
+  const j = txt.indexOf('stream\n', txt.indexOf('/DCTDecode')) + 7;
+  ok(buf[j] === 0xFF && buf[j + 1] === 0xD8, 'and the picture inside is a real JPEG', [buf[j], buf[j + 1]]);
 }
 
 section('Pictures from other sites are counted, not pretended');

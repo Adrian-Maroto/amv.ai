@@ -2,7 +2,7 @@
 
 Each requirement from the research library's feature backlog (`08_implementation_master_plan/feature_backlog.csv`), with where AMV stands. **Verified** means a suite in this repository whose stated purpose covers the acceptance criterion passes in `npm run check` (first pass, Dec 12: matched by each suite's own description; reading every Verified row assertion by assertion against the acceptance text is the next pass, and a row that does not hold moves to Partial); **Partial** says what is missing; **Absent** is not built; **Blocked** needs the owner. Suites are linked by name under `tests/`. Reviewed Dec 12 2026 against the code, not inferred from the research.
 
-Totals: Verified 83, Partial 27, Absent 12, Blocked 3.
+Totals: Verified 84, Partial 26, Absent 12, Blocked 3.
 
 ## Core
 
@@ -93,7 +93,7 @@ Totals: Verified 83, Partial 27, Absent 12, Blocked 3.
 | F073 | P1 | Version compare | **Absent** | `e2e/a-build-can-go-back-to-any-version` (Coding) | Removed Dec 12 on the owner's direction: Studio is a plain chat, so there are no panels for this. Studio has no version compare; Undo under the newest reply goes back one step. Coding keeps its versions. |
 | F074 | P1 | Chart data | **Partial** | - | Charts in chat are built from data; sample data is not labelled in designs. |
 | F075 | P1 | PNG export | **Verified** | `e2e/a-design-downloads-as-a-picture-and-an-svg` | Dec 13: Download offers "As a picture (PNG)". The design is drawn by the browser from its own source at 1440 px wide (saved at twice that) and the height the page really is, measured in a sandboxed frame; the suite reads the pixels back. Scripts do not run in the picture, and pictures or style sheets from other sites cannot be drawn - the download counts them and says so. |
-| F076 | P1 | PDF export | **Partial** | - | Documents export to PDF through the browser; designs are not validated as PDF. |
+| F076 | P1 | PDF export | **Verified** | `e2e/a-design-downloads-as-a-picture-and-an-svg` | Dec 13: Download offers "As a PDF": one page the size of the design (1440 px is 1080 pt, by the measured height), the same drawing as the picture inside a minimal PDF that the suite checks object by object against its cross-reference table. Its text is part of the picture, and the notice says so; documents still export to PDF with real text. |
 | F077 | P1 | PPTX export | **Partial** | `e2e/a-file-you-attach-comes-back-changed` | Office files are written and edited; designs do not export as editable PPTX. |
 | F078 | P1 | Accessibility | **Verified** | `e2e/a-design-is-checked-for-accessibility`, `e2e/every-control-is-big-enough-to-hit` | Dec 12: the showing version of a design is checked on the rendered page in a hidden sandboxed frame. It looks for images without alt text, fields without labels, unnamed buttons and links, text below WCAG contrast (4.5:1, or 3:1 when large) and a missing page language, each counted with an example. Text over a picture is skipped. AMV's own screens are checked separately. Since Dec 12 (Studio is a chat) the result speaks only when something is wrong, as one small line under the reply; a fine result says nothing. |
 | F079 | P1 | Share and revoke | **Verified** | `worker/share-pages`, `worker/a-shared-page-can-be-reported-by-anyone` | - |

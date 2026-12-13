@@ -463,6 +463,7 @@
         { label: tr('This design (HTML)'), go: one },
         { label: tr('As a picture (PNG)'), go: () => designExport(a, 'png') },
         { label: tr('As an SVG'), go: () => designExport(a, 'svg') },
+        { label: tr('As a PDF'), go: () => designExport(a, 'pdf') },
         /* One .zip, not a burst of downloads the browser may block: each
            design as its own .html, a manifest, paths kept inside it, and any
            key left in a design asked about first (zip-export.js). */
@@ -839,6 +840,41 @@
       img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
     });
   }
+  /* One PDF page the size of the design (research F076): the same drawing as
+     the picture, as a JPEG inside a minimal, valid PDF. Text in it is part of
+     the picture - the notice says so. */
+  function designPDF(png){
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+          c.getContext('2d').drawImage(img, 0, 0);
+          c.toBlob(async (jb) => {
+            if (!jb) return resolve(null);
+            const jpg = new Uint8Array(await jb.arrayBuffer());
+            const W = (img.width / 2) * 0.75, H = (img.height / 2) * 0.75, f = (n) => (Math.round(n * 100) / 100).toString();
+            const enc = new TextEncoder(), parts = [], offs = [];
+            let len = 0; const put = (x) => { const b = typeof x === 'string' ? enc.encode(x) : x; parts.push(b); len += b.length; };
+            const obj = (n, body) => { offs[n] = len; put(n + ' 0 obj\n'); body(); put('\nendobj\n'); };
+            const draw = 'q ' + f(W) + ' 0 0 ' + f(H) + ' 0 0 cm /Im0 Do Q';
+            put('%PDF-1.4\n%\xe2\xe3\xcf\xd3\n');
+            obj(1, () => put('<< /Type /Catalog /Pages 2 0 R >>'));
+            obj(2, () => put('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'));
+            obj(3, () => put('<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ' + f(W) + ' ' + f(H) + '] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>'));
+            obj(4, () => { put('<< /Type /XObject /Subtype /Image /Width ' + img.width + ' /Height ' + img.height + ' /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ' + jpg.length + ' >>\nstream\n'); put(jpg); put('\nendstream'); });
+            obj(5, () => put('<< /Length ' + draw.length + ' >>\nstream\n' + draw + '\nendstream'));
+            const xref = len;
+            put('xref\n0 6\n0000000000 65535 f \n' + [1, 2, 3, 4, 5].map(n => String(offs[n]).padStart(10, '0') + ' 00000 n \n').join(''));
+            put('trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n' + xref + '\n%%EOF\n');
+            resolve({ blob: new Blob(parts, { type: 'application/pdf' }), w: Math.round(W), h: Math.round(H), pt: true });
+          }, 'image/jpeg', 0.92);
+        } catch (e) { resolve(null); }
+      };
+      img.onerror = () => resolve(null);
+      img.src = URL.createObjectURL(png);
+    });
+  }
   function saveBlob(blob, name){
     const u = URL.createObjectURL(blob), l = document.createElement('a');
     l.href = u; l.download = name; document.body.appendChild(l); l.click(); l.remove();
@@ -854,10 +890,11 @@
     if (kind === 'svg') { file = base + '.svg'; out = { blob: new Blob([svg], { type: 'image/svg+xml' }), w: W, h: H }; }
     else {
       out = await designPNG(svg, W, H); file = base + '.png';
+      if (out && kind === 'pdf') { out = await designPDF(out.blob); file = base + '.pdf'; }
       if (!out) { toast(tr('The picture could not be made in this browser. The HTML file has the whole design.'), 'error', 6000); return null; }
     }
     saveBlob(out.blob, file);
-    const said = fill('Downloaded {0}', file) + ' (' + out.w + ' × ' + out.h + ' px)';
+    const said = fill('Downloaded {0}', file) + ' (' + out.w + ' × ' + out.h + (out.pt ? ' pt' : ' px') + ')' + (out.pt ? ' - ' + tr('one page, drawn as a picture') : '');
     toast(left ? said + ' - ' + fill('{0} picture(s) or style sheet(s) from other sites are not in it.', left) : said, left ? 'info' : 'success', left ? 7000 : 4000);
     window.__amvLastExport = { file, w: out.w, h: out.h, left, size: out.blob.size, type: out.blob.type };
     return window.__amvLastExport;
