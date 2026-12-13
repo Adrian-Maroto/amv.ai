@@ -123,7 +123,7 @@ section('A message sent while routing is in flight stays in its chat (B20-C06)')
 function studio() {
   const pending = [];
   const c = ctx({ _rid: () => Math.random().toString(36).slice(2), _sessTouch: () => {}, _persistSessions: () => {}, _studioShowCanvas: () => {}, _studioStatus: () => {},
-    _studioRenderPreview: (h) => { c.shown = h; }, _studioRenderArtifacts: () => {}, dnaPromptBlock: () => '', _userStyle: () => '', _sectionModel: () => '', _QUALITY_UI: '',
+    _studioRenderPreview: (h) => { c.shown = h; }, _studioRenderArtifacts: () => {}, dnaPromptBlock: () => '', _userStyle: () => '', _sectionModel: () => '', _QUALITY_UI: '', _STUDIO_HONEST: '',
     extractCode: (s) => s, $: () => ({ value: 'refine it' }), _errText: (e) => String(e), _STUDIO: { artifacts: [], activeId: '', prompt: '' },
     aiComplete: (prompt) => new Promise(resolve => pending.push(resolve)) });
   run(c, fns('_studioActive', '_studioNewArtifact', '_studioSetHTML', '_studioIsShown', '_studioCreate', '_studioRefine'));

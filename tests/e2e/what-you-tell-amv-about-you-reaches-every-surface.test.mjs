@@ -74,7 +74,7 @@ section('Every surface that calls a model carries it');
   const engine = readFileSync(join(ROOT, 'src/app/14-engine.js'), 'utf8');
   const chat = readFileSync(join(ROOT, 'src/app/05-ui-blocks.js'), 'utf8');
 
-  const studioPrompts = (design.match(/const sys='You are AMV Design[\s\S]*?;/g) || []);
+  const studioPrompts = (design.match(/const sys=(?:_STUDIO_HONEST\+)?'You are AMV Design[\s\S]*?;/g) || []);
   const forgePrompts = (design.match(/const sys='You are AMV Forge[\s\S]*?;/g) || []);
   const labPrompts = (engine.match(/const sys='You are AMV Apex[\s\S]*?;/g) || []);
 
