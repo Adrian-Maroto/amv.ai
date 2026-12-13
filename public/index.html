@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="amv-build" content="2f7b76584350b45e">
+<meta name="amv-build" content="d8cd4f6b2da0a2d7">
 <!-- shell note 1: THE BACKEND THIS COPY OF THE APP TALKS TO - docs/THE-PAGE-SHELL.md -->
 <meta name="amv-api-base" content="https://amv.homes/api"><!-- BUILD:APIBASE -->
 <!-- shell note 2: SECURITY HEADERS - docs/THE-PAGE-SHELL.md -->
@@ -1699,10 +1699,6 @@ hr,.divider,.hairline{border-color:var(--hair)!important;background:var(--hair)!
 .studio-vp-b.on{opacity:1;background:var(--glass-soft,rgba(255,255,255,.08))}
 .studio-stage-inner{flex:1;overflow:auto;display:flex;justify-content:center;background:var(--bg,#0c0d10)}
 .studio-frame{width:100%;height:100%;border:0;transition:width .2s}
-.studio-hlist{display:flex;flex-direction:column;gap:6px;max-height:60vh;overflow-y:auto}
-.studio-hrow{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--hair,#2a2620);border-radius:var(--r-md)}
-.studio-hrow-t{font-size:var(--t-base);font-weight:600;color:var(--tx,#ece8e1)}
-.studio-hrow-d{font-size:var(--t-sm);color:var(--mu,#9a9085);margin-top:2px}
 .cw-opt-tag{font-size:var(--t-2xs);font-weight:600;text-transform:uppercase;letter-spacing:.4px;color:var(--mu,#9a9085);background:var(--glass-soft,rgba(255,255,255,.06));padding:2px 7px;border-radius:var(--r-pill);margin-left:6px;vertical-align:middle}
 .cw-ws-lead{font-size:var(--t-sm);color:var(--mu,#9a9085);line-height:1.6;margin-bottom:10px}
 .cw-ws-lead b{color:var(--tx,#ece8e1)}
@@ -1735,8 +1731,7 @@ h3{letter-spacing:-.01em}
 .ds-note{background:linear-gradient(180deg,rgba(87, 132, 218,.07),rgba(87, 132, 218,.02))!important;border:1px solid rgba(87, 132, 218,.20)!important;box-shadow:none!important}
 body :is(#vc,#set-modal) .ss2{padding:26px 28px!important;border-radius:var(--r-3xl)!important}
 @media (min-width:1380px){ #cv{ transform:translateX(6px)!important; } }
-.vcard,.mk-card,.sl-row,.plnc,.card,.vrow,.auto-ev,.mkt-file,.sl-file,.cw-ws,.dev-tree,.studio-hrow{border-color:var(--ds-hair)!important}
-.vcard{border-radius:var(--r-2xl)!important}
+.vcard,.mk-card,.sl-row,.plnc,.card,.vrow,.auto-ev,.mkt-file,.sl-file,.cw-ws,.dev-tree,.vcard{border-radius:var(--r-2xl)!important}
 .mk-card,.plnc{border-radius:var(--r-3xl)!important;transition:transform .28s var(--ds-ease),border-color .28s,box-shadow .28s!important}
 .mk-card:hover,.plnc:hover{transform:translateY(-3px);border-color:var(--ds-hair2)!important;box-shadow:var(--ds-e2)}
 .ov{backdrop-filter:blur(8px) saturate(1.05);-webkit-backdrop-filter:blur(8px) saturate(1.05);background:rgba(12,10,8,.55)!important}
@@ -11240,7 +11235,7 @@ body.light .mb.u{background:var(--s2)!important}
 <div id="ovr"></div>
 
 <!-- BUILD:JS:START -->
-<script src="/app.671626e434f8.js" defer integrity="sha384-PqRHcQiEC+m/3Vgg3UBNC+vYWKOrFunEKx8lM/qlgH3TR8WmYCF+3coVB/dN+PGC" data-amv-app></script>
+<script src="/app.3b4fe47000e1.js" defer integrity="sha384-9NxVG9KcIGxAsWzwqa2wY2G1L6k0d/pXwwHsDCmG5msd/T1Vc3OKVGVXOWxlanQl" data-amv-app></script>
 <script>(function(){try{var f=document.getElementById('amv-fonts');if(f&&f.media!=='all'){if(f.sheet){f.media='all';}else{f.addEventListener('load',function(){f.media='all';},{once:true});}}}catch(e){}})();(function(){var s=document.querySelector('script[data-amv-app]');if(!s)return;s.addEventListener('error',function(){try{if(document.getElementById('amv-load-failed'))return;var W={"es":["AMV no pudo terminar de cargarse. Revisa tu conexión y vuelve a cargar.","Volver a cargar"],"zh":["AMV 未能完成加载。请检查网络连接，然后重新加载。","重新加载"],"hi":["AMV पूरी तरह लोड नहीं हो सका। अपना कनेक्शन जाँचें, फिर दोबारा लोड करें।","दोबारा लोड करें"],"ar":["تعذّر إكمال تحميل AMV. تحقّق من اتصالك، ثم أعد التحميل.","إعادة التحميل"],"pt":["O AMV não conseguiu terminar de carregar. Verifique sua conexão e recarregue.","Recarregar"],"fr":["AMV n’a pas pu finir de se charger. Vérifiez votre connexion, puis rechargez.","Recharger"],"de":["AMV konnte nicht vollständig geladen werden. Prüfen Sie Ihre Verbindung und laden Sie neu.","Neu laden"],"ja":["AMV を最後まで読み込めませんでした。接続を確認してから再読み込みしてください。","再読み込み"],"ru":["AMV не удалось загрузить до конца. Проверьте подключение и перезагрузите страницу.","Перезагрузить"],"id":["AMV tidak dapat selesai dimuat. Periksa koneksi Anda, lalu muat ulang.","Muat ulang"],"bn":["AMV পুরোপুরি লোড হতে পারেনি। আপনার সংযোগ দেখে নিন, তারপর আবার লোড করুন।","আবার লোড করুন"],"ur":["AMV مکمل لوڈ نہیں ہو سکا۔ اپنا کنکشن چیک کریں، پھر دوبارہ لوڈ کریں۔","دوبارہ لوڈ کریں"],"tr":["AMV yüklenmeyi tamamlayamadı. Bağlantınızı kontrol edin, ardından yeniden yükleyin.","Yeniden yükle"],"vi":["AMV không thể tải xong. Hãy kiểm tra kết nối rồi tải lại.","Tải lại"],"it":["AMV non è riuscito a completare il caricamento. Controlla la connessione, poi ricarica.","Ricarica"],"ko":["AMV를 끝까지 불러오지 못했습니다. 연결을 확인한 다음 새로고침하세요.","새로고침"],"ta":["AMV முழுமையாக ஏற்றப்படவில்லை. உங்கள் இணைப்பைச் சரிபார்த்து, மீண்டும் ஏற்றவும்.","மீண்டும் ஏற்று"]},l='';try{l=localStorage.getItem('amv_lang')||'';}catch(e){}if(!W[l])l=String(navigator.language||'').toLowerCase().split('-')[0];var w=W[l]||["AMV could not finish loading. Check your connection, then reload.",'Reload'];var d=document.createElement('div');d.id='amv-load-failed';d.setAttribute('role','alert');d.dir='auto';if(W[l])d.lang=l;d.style.cssText='position:fixed;left:16px;right:16px;bottom:16px;z-index:2147483647;padding:14px 16px;border-radius:12px;background:#1c2128;color:#f2f1ee;font:15px/1.4 system-ui,sans-serif;display:flex;gap:12px;align-items:center;justify-content:space-between;box-shadow:0 8px 30px rgba(0,0,0,.35)';var t=document.createElement('span');t.textContent=w[0];var b=document.createElement('button');b.type='button';b.textContent=w[1];b.style.cssText='flex:none;min-height:44px;padding:0 18px;border-radius:10px;border:0;background:#f2f1ee;color:#1c2128;font:600 15px system-ui,sans-serif;cursor:pointer';b.addEventListener('click',function(){location.reload();});d.appendChild(t);d.appendChild(b);document.body.appendChild(d);}catch(e){}});})();</script>
 <!-- BUILD:JS:END -->
 </body>

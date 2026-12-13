@@ -741,6 +741,8 @@ function _studioIsShown(a){ return !!a && a === _studioActive(); }
    rules every Design, Build and Code instruction carries (docs/RESEARCH.md). */
 const _QUALITY_UI = ' DESIGN RULES: the first screen reads as one composition with one clear focal point; a real type scale (at most two families, tight headings, body at least 16px, lines of 60-75 characters); one spacing scale used everywhere; a small deliberate palette with WCAG AA contrast; no card inside a card, no decorative gradients or glows, no lorem ipsum or placeholder images - write real content; every control has hover, focus and disabled states; it works at phone width with no sideways scroll.';
 const _QUALITY_CODE = ' ENGINEERING RULES: read the code you change before changing it; for anything bigger than a small fix, decide which files change, what must not change and how you will check it; fix the cause, not the symptom - never weaken, skip or delete a test or an assertion, and never silence an error, to make something pass; handle the empty, loading and error cases; before you finish, re-read what you changed as a reviewer would and fix what you find.';
+/* Research F074, F083: made-up figures are labelled, and motion stops for people who ask. */
+const _STUDIO_HONEST='Label any figures, prices, names or chart data you invent as sample data where they appear. Any motion stops under prefers-reduced-motion. ';
 async function _studioCreate(brief){
   _STUDIO.prompt=brief;
   // detect the kind of deliverable
@@ -753,7 +755,7 @@ async function _studioCreate(brief){
     : type==='component' ? 'Build a polished, self-contained component demo - the component centered on a tasteful backdrop, with real states (hover/active) and a couple of variants shown.'
     : type==='graphic' ? 'Build a single high-impact graphic/poster as a self-contained HTML page sized like a social/print asset, with striking type and composition.'
     : 'Build a complete, multi-section responsive web page - every section finished with real convincing copy, no placeholders.';
-  const sys='You are AMV Design - the most talented design AI ever built. Your output must look like a $50k agency deliverable that wins design awards: a distinctive concept (never a template), confident typography with real hierarchy, a cohesive intentional palette, generous deliberate whitespace, editorial layout, tasteful micro-interactions, pixel-perfect alignment. '+typeGuide+' Output a COMPLETE self-contained HTML document (inline <style>, no external assets except Google Fonts) - fully responsive, production-quality. The DESIGN DNA below is the sole source of truth for style. Return ONLY the HTML in a single ```html code block.'+_QUALITY_UI+_userStyle();
+  const sys=_STUDIO_HONEST+'You are AMV Design - the most talented design AI ever built. Your output must look like a $50k agency deliverable that wins design awards: a distinctive concept (never a template), confident typography with real hierarchy, a cohesive intentional palette, generous deliberate whitespace, editorial layout, tasteful micro-interactions, pixel-perfect alignment. '+typeGuide+' Output a COMPLETE self-contained HTML document (inline <style>, no external assets except Google Fonts) - fully responsive, production-quality. The DESIGN DNA below is the sole source of truth for style. Return ONLY the HTML in a single ```html code block.'+_QUALITY_UI+_userStyle();
   try{
     _studioStatus('Designing…');
     const resp=await aiComplete(dnaPromptBlock()+'\n\nDesign this, obeying the DESIGN DNA exactly. Make it breathtaking - award-tier, finished:\n'+brief, sys, {max_tokens:16000, model:_sectionModel('design')});
@@ -769,7 +771,7 @@ async function _studioRefine(){
   const a=_studioActive(); if(!a){ toast('Create a design first','error'); return; }
   if(inp) inp.value='';
   _studioStatus('Refining…');
-  const sys='You are AMV Design, an expert design AI. Apply the user\u2019s change request to the existing HTML exactly and completely - do what they asked, even if it changes the style. Keep everything they did NOT ask to change intact. Maintain high visual quality and the DESIGN DNA where it doesn\u2019t conflict with their request. First write one or two short, plain sentences to the person saying what you changed - no list, no headings - then the COMPLETE updated HTML in one ```html block.'+_userStyle();
+  const sys=_STUDIO_HONEST+'You are AMV Design, an expert design AI. Apply the user\u2019s change request to the existing HTML exactly and completely - do what they asked, even if it changes the style. Keep everything they did NOT ask to change intact. Maintain high visual quality and the DESIGN DNA where it doesn\u2019t conflict with their request. First write one or two short, plain sentences to the person saying what you changed - no list, no headings - then the COMPLETE updated HTML in one ```html block.'+_userStyle();
   try{
     const resp=await aiComplete(dnaPromptBlock()+'\n\nCurrent design HTML:\n```html\n'+a.html+'\n```\n\nChange request: '+msg+'\n\nReturn the full updated HTML, staying true to the DESIGN DNA.', sys, {max_tokens:16000, model:_sectionModel('design')});
     const html=extractCode(resp,'html')||extractCode(resp)||resp;
@@ -797,7 +799,6 @@ function _studioShowCanvas(brief){
         <button class="btn bp" id="studio-refine-go">Apply change</button>
       </div>
       <div class="studio-actions">
-        <button class="btn" id="studio-history">History</button>
       </div>
       <div class="studio-actions">
         <button class="btn" id="studio-download">Download this</button>
@@ -844,7 +845,6 @@ function _studioShowCanvas(brief){
   });
   on($('studio-refine-go'),'click',_studioRefine);
   on($('studio-add'),'click',_studioAddPrompt);
-  on($('studio-history'),'click',_studioHistory);
   /* THE BUTTON THAT DID NOTHING BEHIND A POPUP BLOCKER (AMV-D007 step 5).
 
      This opened a new window and wrote the markup into it. With popups blocked
@@ -903,15 +903,6 @@ function _studioAddPrompt(){
   const go=()=>{ const v=$('sa-brief')?.value.trim(); if(!v){ toast('Describe the design','error'); return; } closeOvr(); _studioCreate(v); };
   on($('sa-go'),'click',go);
   setTimeout(()=>$('sa-brief')?.focus(),50);
-}
-// version history with revert
-function _studioHistory(){
-  const a=_studioActive(); if(!a||!a.history.length){ toast('No history yet','info'); return; }
-  const r=$('ovr'); if(!r) return;
-  const rows=a.history.slice().reverse().map((h,i)=>{ const realIdx=a.history.length-1-i; return '<div class="studio-hrow"><div class="studio-hrow-b"><div class="studio-hrow-t">'+(i===0?'Current':('Version '+(realIdx+1)))+'</div><div class="studio-hrow-d">'+escH(h.brief||'(initial)')+' · '+_timeAgo(h.ts||Date.now())+'</div></div>'+(i===0?'':'<button class="btn bs" data-revert="'+realIdx+'">Revert</button>')+'</div>'; }).join('');
-  r.innerHTML='<div class="ov" id="sh-bg"><div class="ob" style="max-width:460px"><button class="oc" data-dact="closeOvr" aria-label="Close">×</button><h2 style="margin-bottom:12px">Version history</h2><div class="studio-hlist">'+rows+'</div></div></div>';
-  onBackdrop($('sh-bg'),closeOvr);
-  r.querySelectorAll('[data-revert]').forEach(b=>on(b,'click',()=>{ const idx=+b.dataset.revert; const h=a.history[idx]; if(h){ a.html=h.html; a.history.push({brief:'reverted to v'+(idx+1),html:h.html,ts:Date.now()}); _STUDIO.html=h.html; _studioRenderPreview(h.html); closeOvr(); toast('Reverted','success'); } }));
 }
 // export the whole project - folder write-back or downloads
 async function _studioExportProject(){

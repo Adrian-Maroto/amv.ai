@@ -18,7 +18,7 @@
   ],
   "captured_from": "main 8cd7c00, before any D007 work",
   "expected_rendered_count": 261,
-  "expected_operable_id_count": 42,
+  "expected_operable_id_count": 41,
   "rendered": [
     "#dev-add",
     "#dev-download-proj",
@@ -322,7 +322,6 @@
     "studio-code",
     "studio-download",
     "studio-export",
-    "studio-history",
     "studio-refine",
     "studio-refine-go"
   ],
@@ -344,7 +343,7 @@
       "Problems, Next steps, the size switch, Refresh": "never in this inventory (they came after it was captured); gone with the rest on Dec 11",
       "#studio-add": "MOVED: Add a design is the + in Studio's change box",
       "#studio-code": "MOVED: Code is the session header's own button on a computer (.st-seg [data-tx=code])",
-      "#studio-history": "MOVED: every version is a line in Studio's transcript, each with Restore",
+      "#studio-history": "REMOVED Dec 12 (owner: Studio is a plain chat, no versions shown): Undo under the newest reply goes back one step",
       ".studio-vp-b (phone, tablet, desktop)": "the size switch is not one of the four a session offers",
       "#studio-download": "MOVED: Download in the session header saves the design on screen (#st-download)",
       "#studio-export": "Export project - not one of the four a session offers; each design downloads from the header"
