@@ -871,6 +871,8 @@ async function sessionsEnd(request, env) {
    ever with nothing able to reach it. The erasure check caught it, which is
    exactly what that check is for. */
 const PER_USER_KINDS = ['acct', 'ent', 'entitleitem', 'data', 'auto', 'crewjobs', 'mailcfg', 'mailpref', 'taskuse', 'telegram', 'school', 'kyc',
+  /* The practice trading account (91b-paper-trading.js): pretend money, still theirs. */
+  'paper',
   /* The list of their files kept in the account. The files themselves are in
      object storage and are erased by their own phase in authDeleteAccount. */
   'lib',

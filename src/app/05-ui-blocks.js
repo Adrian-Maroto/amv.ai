@@ -1372,7 +1372,7 @@ function _sysWorkspace(){
 }
 /* And the permission question (consent.js), so it is here before it is needed. */
 /* And Script and Studio's frame (workspace.js), so they open without a wait. */
-const _idleFetch = () => { _sysWorkspace(); _lazyLoad('consent.js', () => typeof window._consentAsk === 'function'); _lazyLoad('workspace.js', () => !!window._wsNew); _lazyLoad('select-menu.js', () => !!window._selMenuOpen); };
+const _idleFetch = () => { if(S.user) _lazyLoad('market.js', () => !!window._amvTradeTools); _sysWorkspace(); _lazyLoad('consent.js', () => typeof window._consentAsk === 'function'); _lazyLoad('workspace.js', () => !!window._wsNew); _lazyLoad('select-menu.js', () => !!window._selMenuOpen); };
 if(window.requestIdleCallback) requestIdleCallback(_idleFetch, { timeout: 4000 }); else setTimeout(_idleFetch, 1500);
 async function _callAITurn(msgs, _opts) {
   _opts = _opts || {};
@@ -3748,7 +3748,7 @@ const _TOOL_DOING = { run_code:'run the code', fix_code:'debug the code', build_
   crew_update:'update the job', crew_pause:'pause the job', crew_resume:'start the job again', crew_remove:'remove the job',
   crew_standing:'update your crew instructions', crew_ceiling:'change what your jobs may do', memory_list:'check what it remembers',
   memory_add:'remember this', memory_forget:'forget this', approvals_list:'check your approvals', approval_act:'act on an approval',
-  account_status:'check your account', library_search:'search your files', chat_search:'search your chats', chat_read:'read an earlier chat',
+  account_status:'check your account', library_search:'search your files', market_chart:'draw the chart', paper_order:'place a practice order', paper_account:'check the practice account', paper_cancel:'cancel a practice order', chat_search:'search your chats', chat_read:'read an earlier chat',
   project_search:'search the project', office_edit:'edit your file', long_source:'read your message again', use_skill:'read a skill', read_file:'read a file', list_dir:'list a folder',
   write_file:'write a file', run_command:'run a command', delegate:'split the work', tool_search:'find the right tool', connect_account:'connect an account' };
 function _toolDoing(name){

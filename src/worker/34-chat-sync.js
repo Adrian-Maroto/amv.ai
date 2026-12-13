@@ -394,6 +394,9 @@ const AMV_CLIENT_TOOLS = new Set([
      browser, from what this device and their account already hold. */
   'library_search',
   'market_chart',
+  'paper_order',
+  'paper_account',
+  'paper_cancel',
   /* Their earlier conversations searched and read (project-search.js), in
      the browser, from the chats this device holds. */
   'chat_search', 'chat_read',

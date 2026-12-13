@@ -468,7 +468,44 @@
     }
   }
 
+  /* ── the practice account (91b-paper-trading.js): orders with pretend money ── */
+  const TRADE_TOOLS = [
+    { name: 'paper_order', description: 'Place an order in the person’s AMV practice account (pretend money, 100,000 to start, US-dollar crypto pairs such as BTC-USD). Market orders fill at the exchange’s current price, read by AMV; limit and stop orders wait for the market to trade through their price. The person is asked before it is placed. Never call it a real trade.',
+      input_schema: { type: 'object', properties: { symbol: { type: 'string' }, side: { type: 'string', enum: ['buy', 'sell'] }, type: { type: 'string', enum: ['market', 'limit', 'stop'] }, qty: { type: 'number', exclusiveMinimum: 0 }, price: { type: 'number' } }, required: ['symbol', 'side', 'qty'] } },
+    { name: 'paper_account', description: 'Show the person’s AMV practice account: cash, equity, open positions with their P&L, waiting orders and recent fills - all valued at the exchange’s current prices.', input_schema: { type: 'object', properties: {} } },
+    { name: 'paper_cancel', description: 'Cancel a waiting order in the practice account, by its id from paper_account.', input_schema: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] } },
+  ];
+  const money = (x) => (x < 0 ? '-' : '') + '$' + num(Math.abs(x), 2);
+  function accountHTML(a){
+    const row = (cells, head) => '<tr>' + cells.map((c, i) => '<' + (head ? 'th' : 'td') + (i ? ' style="text-align:right"' : '') + '>' + c + '</' + (head ? 'th' : 'td') + '>').join('') + '</tr>';
+    const pnl = (x) => '<span style="color:' + (x >= 0 ? 'var(--grn)' : 'var(--red)') + '">' + esc(money(x)) + '</span>';
+    let h = '<div class="mk-acct" style="font-size:var(--t-sm)"><div style="color:var(--mu);margin-bottom:6px">' + esc(T('Practice account - pretend money')) + '</div>'
+      + '<div style="display:flex;flex-wrap:wrap;gap:6px 18px;margin-bottom:8px"><span>' + esc(T('Equity')) + ' <b>' + esc(money(a.equity)) + '</b></span><span>' + esc(T('Cash')) + ' <b>' + esc(money(a.cash)) + '</b></span><span>' + esc(T('Total P&L')) + ' <b>' + pnl(a.totalPnl) + '</b></span></div>';
+    const table = (title, head, rows) => rows.length ? '<div style="margin:8px 0 4px;color:var(--mu)">' + esc(title) + '</div><div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse">' + row(head.map(x => esc(x)), true) + rows.join('') + '</table></div>' : '';
+    h += table(T('Positions'), [T('Symbol'), T('Qty'), T('Avg entry'), T('Last'), T('Open P&L')], a.positions.map(p => row([esc(p.symbol) + ' <span style="color:var(--mu)">' + esc(T(p.side === 'long' ? 'Long' : 'Short')) + '</span>', esc(num(p.qty, 6)), esc(num(p.avgEntry)), esc(num(p.last)), pnl(p.openPnl)])));
+    h += table(T('Waiting orders'), [T('Order'), T('Side'), T('Qty'), T('Price')], a.openOrders.map(o => row([esc(o.symbol) + ' <span style="color:var(--mu)">' + esc(o.type) + ' · ' + esc(o.id) + '</span>', esc(T(o.side === 'buy' ? 'Buy' : 'Sell')), esc(num(o.qty, 6)), esc(num(o.price))])));
+    h += table(T('Recent fills'), [T('Symbol'), T('Side'), T('Qty'), T('Price')], a.fills.slice(-8).reverse().map(f => row([esc(f.symbol), esc(T(f.side === 'buy' ? 'Buy' : 'Sell')), esc(num(f.qty, 6)), esc(num(f.price))])));
+    if(!a.positions.length && !a.openOrders.length && !a.fills.length) h += '<div style="color:var(--mu)">' + esc(T('Nothing held yet.')) + '</div>';
+    return h + '</div>';
+  }
+  async function paper(name, input){
+    input = input || {};
+    const route = name === 'paper_order' ? '/v1/paper/order' : name === 'paper_cancel' ? '/v1/paper/cancel' : '/v1/paper/account';
+    const body = name === 'paper_order' ? { symbol: input.symbol, side: input.side, type: input.type || 'market', qty: input.qty, price: input.price } : name === 'paper_cancel' ? { id: input.id } : {};
+    let r, d;
+    try{ r = await window.AMV_API._fetch(route, { method: 'POST', body: JSON.stringify(body) }); d = await r.json().catch(() => ({})); }
+    catch(e){ return { ok: false, text: 'The practice account could not be reached (the connection dropped). Nothing was done - say so.', render: null }; }
+    if(!r.ok || d.error) return { ok: false, text: String(d.message || ('The practice account refused (' + r.status + ').')) + ' Nothing was done - say so plainly.', render: null };
+    const acct = d.account || d;
+    const said = name === 'paper_order'
+      ? (d.order.status === 'filled' ? 'Practice order filled: ' + d.order.side + ' ' + d.order.qty + ' ' + d.order.symbol + ' at ' + d.order.fillPrice + ' (the exchange’s price, read by AMV), recorded and read back.' : 'Practice ' + d.order.type + ' order placed and waiting: ' + d.order.side + ' ' + d.order.qty + ' ' + d.order.symbol + ' at ' + d.order.price + ' (id ' + d.order.id + ').')
+      : name === 'paper_cancel' ? 'Cancelled practice order ' + d.order.id + '.' : 'The practice account, valued at the exchange’s current prices.';
+    return { ok: true, text: said + ' This is pretend money, not a real trade - say so.\n' + JSON.stringify(name === 'paper_cancel' ? d.order : { order: d.order, account: acct.positions ? { cash: acct.cash, equity: acct.equity, totalPnl: acct.totalPnl, positions: acct.positions, openOrders: acct.openOrders } : undefined }), render: acct.positions ? accountHTML(acct) : null };
+  }
+
   window._amvMarket = { sma, ema, rsi, bands, vwap, fvgs, swings, parseSession, inSession, signals, backtest, draw, macd, atr, stoch, volumeProfile, compute, figure, layout };
   window._amvMarketChart = marketChart;
   window._amvMarketHydrate = hydrate;
+  window._amvTradeTools = TRADE_TOOLS;
+  window._amvPaper = paper;
 })();

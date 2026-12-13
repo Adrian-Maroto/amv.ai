@@ -40,6 +40,30 @@ function _marketRows(raw){
   return rows;
 }
 
+/* The candles of one pair, through the minute's cache: { rows } or { res }
+   with the answer to give. Shared by the chart and the practice account, so
+   an order is filled at exactly the prices the chart shows. */
+async function _marketFetch(symbol, tf){
+  const url = 'https://api.exchange.coinbase.com/products/' + encodeURIComponent(symbol) + '/candles?granularity=' + MARKET_TF[tf];
+  let cache = null;
+  try{ cache = (typeof caches !== 'undefined' && caches.default) ? caches.default : null; }catch(e){ cache = null; }
+  const key = 'https://amv.cache/market/' + symbol + '/' + tf;
+  try{
+    if(cache){ const hit = await cache.match(key); if(hit){ const d = await hit.json(); if(d && Array.isArray(d.candles)) return { rows: d.candles, asOf: d.asOf }; } }
+  }catch(e){ /* a cache that cannot be read is a cache miss, nothing more */ }
+  let r;
+  try{ r = await fetchDeadline(url, { headers: { 'Accept': 'application/json', 'User-Agent': 'AMV' } }, 12000); }
+  catch(e){ return { res: json({ error: 'market_unreachable', message: MARKET_SOURCE + ' did not answer. No prices were shown.' }, 502) }; }
+  if(r.status === 404) return { res: json({ error: 'unknown_symbol', symbol, message: MARKET_SOURCE + ' has no market called ' + symbol + '. Try a pair such as BTC-USD.' }, 404) };
+  if(!r.ok) return { res: json({ error: 'market_' + r.status, message: MARKET_SOURCE + ' would not give prices just now. No prices were shown.' }, 502) };
+  const rows = _marketRows(await r.json().catch(() => null));
+  if(!rows || !rows.length) return { res: json({ error: 'market_bad_answer', message: MARKET_SOURCE + ' answered with something that is not a price history. Nothing was shown.' }, 502) };
+  const asOf = Date.now();
+  try{ if(cache) await cache.put(key, new Response(JSON.stringify({ candles: rows, asOf }), { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=60' } })); }
+  catch(e){ /* not caching costs one more request next minute, nothing else */ }
+  return { rows, asOf };
+}
+
 async function marketCandles(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error: 'unauthorized' }, 401);
@@ -53,22 +77,7 @@ async function marketCandles(request, env){
     return json({ error: 'no_source', symbol,
       message: 'AMV reads live prices for crypto pairs such as BTC-USD or ETH-EUR, from Coinbase Exchange. Stocks, indices and futures need a market-data provider, which is not set up here - so AMV will not show a price for ' + (symbol || 'that') + ' rather than guess one.' }, 422);
   }
-  const url = 'https://api.exchange.coinbase.com/products/' + encodeURIComponent(symbol) + '/candles?granularity=' + MARKET_TF[tf];
-  let cache = null;
-  try{ cache = (typeof caches !== 'undefined' && caches.default) ? caches.default : null; }catch(e){ cache = null; }
-  const key = 'https://amv.cache/market/' + symbol + '/' + tf;
-  try{
-    if(cache){ const hit = await cache.match(key); if(hit) return new Response(hit.body, { status: 200, headers: { 'Content-Type': 'application/json' } }); }
-  }catch(e){ /* a cache that cannot be read is a cache miss, nothing more */ }
-  let r;
-  try{ r = await fetchDeadline(url, { headers: { 'Accept': 'application/json', 'User-Agent': 'AMV' } }, 12000); }
-  catch(e){ return json({ error: 'market_unreachable', message: MARKET_SOURCE + ' did not answer. No prices were shown.' }, 502); }
-  if(r.status === 404) return json({ error: 'unknown_symbol', symbol, message: MARKET_SOURCE + ' has no market called ' + symbol + '. Try a pair such as BTC-USD.' }, 404);
-  if(!r.ok) return json({ error: 'market_' + r.status, message: MARKET_SOURCE + ' would not give prices just now. No prices were shown.' }, 502);
-  const rows = _marketRows(await r.json().catch(() => null));
-  if(!rows || !rows.length) return json({ error: 'market_bad_answer', message: MARKET_SOURCE + ' answered with something that is not a price history. Nothing was shown.' }, 502);
-  const body = JSON.stringify({ symbol, tf, source: MARKET_SOURCE, asOf: Date.now(), candles: rows });
-  try{ if(cache) await cache.put(key, new Response(body, { headers: { 'Content-Type': 'application/json', 'Cache-Control': 'max-age=60' } })); }
-  catch(e){ /* not caching costs one more request next minute, nothing else */ }
-  return new Response(body, { status: 200, headers: { 'Content-Type': 'application/json' } });
+  const got = await _marketFetch(symbol, tf);
+  if(got.res) return got.res;
+  return new Response(JSON.stringify({ symbol, tf, source: MARKET_SOURCE, asOf: got.asOf, candles: got.rows }), { status: 200, headers: { 'Content-Type': 'application/json' } });
 }

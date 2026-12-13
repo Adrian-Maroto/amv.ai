@@ -279,7 +279,7 @@ const MARKET_TOOLS = [{ name:'market_chart', description:'Candlestick chart of l
     signal:{ type:'string', description:'ema_cross:9:21, rsi_rebound:14:30, breakout:20, fvg_retest, session_sweep_fvg:10:00-11:00@America/New_York' },
     backtest:{ type:'object', properties:{ stop_pct:{ type:'number' }, target_pct:{ type:'number' }, hold_bars:{ type:'integer' }, fee_pct:{ type:'number' } } } },
     required:['symbol'] } }];
-function marketToolsOffered(){ return _libWho() ? MARKET_TOOLS : []; }
+function marketToolsOffered(){ return _libWho() ? MARKET_TOOLS.concat(window._amvTradeTools || []) : []; }
 /* THE OPEN PROJECT'S FILES (amvProjectFileSearch in project-search.js).
    Each message already carries the passages that match it; this is for the
    part it did not. Offered only while the files are larger than one message
@@ -651,7 +651,9 @@ const _TOOL_CONSENT = { deploy_site:true, run_code:true, fix_code:true,
                            shape of risk as the standing instruction, and worth the
                            same question. Forgetting destroys something of theirs.
                            And approving is what SENDS. */
-                        memory_add:true, memory_forget:true, approval_act:true };
+                        memory_add:true, memory_forget:true, approval_act:true,
+                        /* A practice order: pretend money, still asked about, as a real one would be. */
+                        paper_order:true };
 function _toolNeedsConsent(name){
   /* Running a command on somebody's own computer is the most consequential
      thing AMV can do, so it is gated here as well as by the bridge's own
@@ -800,6 +802,10 @@ async function _amvRunTool(name, input, onStatus, ctx){
       onStatus && onStatus('Searching the project\u2026');
       if(!(await _projSearchReady())) return { ok:false, text:'The search could not be loaded (the connection dropped). Nothing was searched - tell them to try again.', render:null };
       return { text: await window.amvProjectFileSearch(input), render:null };
+    }
+    if(/^paper_(order|account|cancel)$/.test(name)){
+      if(!(await _lazyLoad('market.js', () => typeof window._amvPaper === 'function'))) return { ok:false, text:'The practice account could not be loaded (the connection dropped). Nothing was done - say so.', render:null };
+      return await window._amvPaper(name, input);
     }
     if(name==='market_chart'){
       onStatus && onStatus('Reading the market\u2026');

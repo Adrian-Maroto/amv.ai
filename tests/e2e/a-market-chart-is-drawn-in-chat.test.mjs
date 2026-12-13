@@ -37,6 +37,13 @@ await page.evaluate(() => {
       if (!/^[A-Z0-9]{2,10}-[A-Z]{2,5}$/.test(b.symbol)) return new Response(JSON.stringify({ error: 'no_source', message: 'AMV reads live prices for crypto pairs such as BTC-USD or ETH-EUR, from Coinbase Exchange. Stocks, indices and futures need a market-data provider, which is not set up here - so AMV will not show a price for ' + b.symbol + ' rather than guess one.' }), { status: 422, headers: { 'Content-Type': 'application/json' } });
       return new Response(JSON.stringify({ symbol: b.symbol, tf: b.tf, source: 'Coinbase Exchange', asOf: Date.UTC(2026, 11, 13), candles: b.tf === '1d' ? daily() : intraday() }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     }
+    if (u.includes('/v1/paper/')) {
+      const b = JSON.parse(opts.body || '{}'); (window.__paper = window.__paper || []).push({ u, b });
+      const acct = { practice: true, cash: 74975, equity: 99975, totalPnl: -25, start: 100000, positions: [{ symbol: 'BTC-USD', side: 'long', qty: 0.5, avgEntry: 50000, last: 50000, openPnl: 0 }], openOrders: [], recentOrders: [], fills: [{ symbol: 'BTC-USD', side: 'buy', qty: 0.5, price: 50000 }] };
+      const J = (o) => new Response(JSON.stringify(o), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      if (u.includes('/order')) return J({ ok: true, verified: true, order: { id: 'po_1', symbol: 'BTC-USD', side: b.side, type: b.type, qty: b.qty, status: 'filled', fillPrice: 50000 }, account: acct });
+      return J(acct);
+    }
     if (opts && opts.body && u.includes('/v1/messages')) {
       try { window.__bodies.push(JSON.parse(opts.body)); } catch (e) { window.__bodies.push(null); }
       const steps = window.__rounds.shift() || [];
@@ -149,6 +156,45 @@ section('A future it has no prices for: the truth, and no chart');
   const r = await turn('Find a buy on NQ', { symbol: 'NQ1!', tf: '5m' }, 'I could not get NQ prices.');
   ok(!r.fig, 'no chart is drawn', r.fig);
   ok(r.result && r.result.err && /Stocks, indices and futures need a market-data provider/.test(r.result.text), 'the engine is told why, in words it can repeat', r.result);
+}
+
+section('A practice order: offered, asked about first, placed, and shown');
+{
+  await page.waitForFunction(() => Array.isArray(window._amvTradeTools), null, { timeout: 15000 });
+  await page.evaluate(async () => { await _consentFile(); window.__asked = []; window.__answer = true; window._consentAsk = async (name, input) => { window.__asked.push({ name, input }); return window.__answer; }; });
+  const r = await page.evaluate(async () => {
+    const ev = (o) => o;
+    const tool = [ { type: 'message_start', message: { usage: { input_tokens: 10 } } },
+      { type: 'content_block_start', index: 0, content_block: { type: 'tool_use', id: 'po', name: 'paper_order', input: {} } },
+      { type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json: JSON.stringify({ symbol: 'BTC-USD', side: 'buy', qty: 0.5 }) } },
+      { type: 'content_block_stop', index: 0 }, { type: 'message_delta', delta: { stop_reason: 'tool_use' } }, { type: 'message_stop' } ];
+    const end = [ { type: 'message_start', message: { usage: { input_tokens: 10 } } }, { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } },
+      { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'Bought in the practice account.' } }, { type: 'content_block_stop', index: 0 }, { type: 'message_delta', delta: { stop_reason: 'end_turn' } }, { type: 'message_stop' } ];
+    window.__rounds = [tool.map(ev), end]; window.__bodies = []; window.__paper = [];
+    _TURNS.clear(); S.busy = false; S.convs = []; S.cur = null; newChat();
+    document.getElementById('mta').value = 'Buy 0.5 BTC'; sendMsg();
+    for (let i = 0; i < 150 && !(window.__bodies.length >= 2 && !S.busy); i++) await new Promise(x => setTimeout(x, 100));
+    await new Promise(x => setTimeout(x, 300));
+    const second = window.__bodies[1], res = second.messages[second.messages.length - 1].content.find(b => b.type === 'tool_result');
+    return { offered: (window.__bodies[0].tools || []).map(t => t.name).filter(n => /^paper_/.test(n)), asked: window.__asked, sent: window.__paper, res: { text: String(res.content), err: !!res.is_error }, table: !!document.querySelector('#cm .mk-acct'), acct: (document.querySelector('#cm .mk-acct') || {}).textContent || '' };
+  });
+  ok(JSON.stringify(r.offered) === '["paper_order","paper_account","paper_cancel"]', 'the practice tools are offered once the chart engine has arrived', r.offered);
+  ok(r.asked.length === 1 && r.asked[0].name === 'paper_order' && r.asked[0].input.qty === 0.5, 'the person is asked before the order, and shown it', r.asked);
+  ok(r.sent.length === 1 && /\/v1\/paper\/order$/.test(r.sent[0].u) && r.sent[0].b.side === 'buy' && r.sent[0].b.price == null, 'on yes it is sent - with no price from the page; the server prices it', r.sent);
+  ok(/Practice order filled: buy 0.5 BTC-USD at 50000/.test(r.res.text) && /pretend money, not a real trade/.test(r.res.text) && !r.res.err, 'the engine is told what filled, at what price, and that it is pretend money', r.res.text.slice(0, 200));
+  ok(r.table && /Practice account - pretend money/.test(r.acct) && /BTC-USD/.test(r.acct) && /\$99,975\.00/.test(r.acct), 'the account is shown in the reply: practice, its position and equity', r.acct.slice(0, 160));
+  const no = await page.evaluate(async () => {
+    window.__answer = false; window.__paper = [];
+    const tool = [ { type: 'message_start', message: { usage: { input_tokens: 10 } } }, { type: 'content_block_start', index: 0, content_block: { type: 'tool_use', id: 'po2', name: 'paper_order', input: {} } },
+      { type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json: JSON.stringify({ symbol: 'BTC-USD', side: 'sell', qty: 1 }) } }, { type: 'content_block_stop', index: 0 }, { type: 'message_delta', delta: { stop_reason: 'tool_use' } }, { type: 'message_stop' } ];
+    const end = [ { type: 'message_start', message: { usage: { input_tokens: 10 } } }, { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } }, { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'OK.' } }, { type: 'content_block_stop', index: 0 }, { type: 'message_delta', delta: { stop_reason: 'end_turn' } }, { type: 'message_stop' } ];
+    window.__rounds = [tool, end]; window.__bodies = [];
+    _TURNS.clear(); S.busy = false; S.convs = []; S.cur = null; newChat();
+    document.getElementById('mta').value = 'Sell 1 BTC'; sendMsg();
+    for (let i = 0; i < 150 && !(window.__bodies.length >= 2 && !S.busy); i++) await new Promise(x => setTimeout(x, 100));
+    return window.__paper.length;
+  });
+  ok(no === 0, 'on no, nothing is sent at all', no);
 }
 
 section('Signed out, it is not offered');

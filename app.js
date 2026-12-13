@@ -10188,7 +10188,7 @@ function _sysWorkspace(){
 }
 /* And the permission question (consent.js), so it is here before it is needed. */
 /* And Script and Studio's frame (workspace.js), so they open without a wait. */
-const _idleFetch = () => { _sysWorkspace(); _lazyLoad('consent.js', () => typeof window._consentAsk === 'function'); _lazyLoad('workspace.js', () => !!window._wsNew); _lazyLoad('select-menu.js', () => !!window._selMenuOpen); };
+const _idleFetch = () => { if(S.user) _lazyLoad('market.js', () => !!window._amvTradeTools); _sysWorkspace(); _lazyLoad('consent.js', () => typeof window._consentAsk === 'function'); _lazyLoad('workspace.js', () => !!window._wsNew); _lazyLoad('select-menu.js', () => !!window._selMenuOpen); };
 if(window.requestIdleCallback) requestIdleCallback(_idleFetch, { timeout: 4000 }); else setTimeout(_idleFetch, 1500);
 async function _callAITurn(msgs, _opts) {
   _opts = _opts || {};
@@ -12564,7 +12564,7 @@ const _TOOL_DOING = { run_code:'run the code', fix_code:'debug the code', build_
   crew_update:'update the job', crew_pause:'pause the job', crew_resume:'start the job again', crew_remove:'remove the job',
   crew_standing:'update your crew instructions', crew_ceiling:'change what your jobs may do', memory_list:'check what it remembers',
   memory_add:'remember this', memory_forget:'forget this', approvals_list:'check your approvals', approval_act:'act on an approval',
-  account_status:'check your account', library_search:'search your files', chat_search:'search your chats', chat_read:'read an earlier chat',
+  account_status:'check your account', library_search:'search your files', market_chart:'draw the chart', paper_order:'place a practice order', paper_account:'check the practice account', paper_cancel:'cancel a practice order', chat_search:'search your chats', chat_read:'read an earlier chat',
   project_search:'search the project', office_edit:'edit your file', long_source:'read your message again', use_skill:'read a skill', read_file:'read a file', list_dir:'list a folder',
   write_file:'write a file', run_command:'run a command', delegate:'split the work', tool_search:'find the right tool', connect_account:'connect an account' };
 function _toolDoing(name){
@@ -29101,7 +29101,7 @@ const MARKET_TOOLS = [{ name:'market_chart', description:'Candlestick chart of l
     signal:{ type:'string', description:'ema_cross:9:21, rsi_rebound:14:30, breakout:20, fvg_retest, session_sweep_fvg:10:00-11:00@America/New_York' },
     backtest:{ type:'object', properties:{ stop_pct:{ type:'number' }, target_pct:{ type:'number' }, hold_bars:{ type:'integer' }, fee_pct:{ type:'number' } } } },
     required:['symbol'] } }];
-function marketToolsOffered(){ return _libWho() ? MARKET_TOOLS : []; }
+function marketToolsOffered(){ return _libWho() ? MARKET_TOOLS.concat(window._amvTradeTools || []) : []; }
 /* THE OPEN PROJECT'S FILES (amvProjectFileSearch in project-search.js).
    Each message already carries the passages that match it; this is for the
    part it did not. Offered only while the files are larger than one message
@@ -29473,7 +29473,9 @@ const _TOOL_CONSENT = { deploy_site:true, run_code:true, fix_code:true,
                            shape of risk as the standing instruction, and worth the
                            same question. Forgetting destroys something of theirs.
                            And approving is what SENDS. */
-                        memory_add:true, memory_forget:true, approval_act:true };
+                        memory_add:true, memory_forget:true, approval_act:true,
+                        /* A practice order: pretend money, still asked about, as a real one would be. */
+                        paper_order:true };
 function _toolNeedsConsent(name){
   /* Running a command on somebody's own computer is the most consequential
      thing AMV can do, so it is gated here as well as by the bridge's own
@@ -29622,6 +29624,10 @@ async function _amvRunTool(name, input, onStatus, ctx){
       onStatus && onStatus('Searching the project\u2026');
       if(!(await _projSearchReady())) return { ok:false, text:'The search could not be loaded (the connection dropped). Nothing was searched - tell them to try again.', render:null };
       return { text: await window.amvProjectFileSearch(input), render:null };
+    }
+    if(/^paper_(order|account|cancel)$/.test(name)){
+      if(!(await _lazyLoad('market.js', () => typeof window._amvPaper === 'function'))) return { ok:false, text:'The practice account could not be loaded (the connection dropped). Nothing was done - say so.', render:null };
+      return await window._amvPaper(name, input);
     }
     if(name==='market_chart'){
       onStatus && onStatus('Reading the market\u2026');
