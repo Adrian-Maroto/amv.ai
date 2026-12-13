@@ -383,6 +383,21 @@
     if (!e.target.closest('#ws-side') && !e.target.closest('#tsb')) closeSide();
   }, true);
 
+  /* INTERACTIVE DESIGNS (owner, Dec 13: "people can create these crazy
+     interactive models with Studio"). A design may load these exact files and
+     nothing else from outside: each pinned to one version, from the npm
+     package of that version as jsDelivr serves it, with the integrity hash of
+     its bytes - so a design runs exactly the code it was written against, or
+     the browser refuses it. Hashes computed from the npm tarballs, Dec 13. */
+  const LIBS = [
+    ['3D (three.js r128)', 'https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js', 'sha384-CI3ELBVUz9XQO+97x6nwMDPosPR5XvsxW2ua7N1Xeygeh1IxtgqtCkGfQY9WWdHu'],
+    ['orbit controls for three.js, load after it, then THREE.OrbitControls', 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js', 'sha384-wagZhIFgY4hD+7awjQjR4e2E294y6J2HSnd8eTNc15ZubTeQeVRZwhQJ+W6hnBsf'],
+    ['animation (GSAP 3.12.5)', 'https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js', 'sha384-g4NTh/Iv5PPU4xPyhEWqPcwtNXOvdaDI8LLnyYfyNZOjKJeYQyjzQ9X5275eBjpt'],
+    ['charts (Chart.js 4.4.1)', 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js', 'sha384-dug+JxfBvklEQdJ4AYuBBAIScUz0bVN73xpy273gcAwHjb3qI0fXmuYNaNfdyYJG'],
+  ];
+  window._studioLibs = 'Studio makes things people see and play with: interactive 3D models, animations, data visuals, pages, posters and slides. When a design needs 3D, animation or charts, you may load ONLY these files, exactly as written, each as <script src="URL" integrity="HASH" crossorigin="anonymous"></script> - '
+    + LIBS.map(l => l[0] + ': ' + l[1] + ' ' + l[2]).join('; ') + '. Nothing else from outside except Google Fonts. Anything interactive works with a mouse, a finger and the keyboard. ';
+  window._studioLibList = LIBS;
   window.renderWorkspaceView = function(){
     const p = place();
     frame(p);
@@ -394,7 +409,20 @@
        which is before this file has arrived on a first visit - so it is added
        here once the screen is really there. The code workspace may itself be
        arriving; its own load comes first. */
-    const mount = () => { try { _mountMobilePaneToggle(kind); } catch (e) {} };
+    /* WHAT EACH IS FOR (owner, Dec 13: "make it clear what Studio is used for
+       and what Coding is used for"). One quiet line under the question, and
+       Studio's example is something you look at and play with, not a site
+       to run - that is Coding's. */
+    const purpose = () => {
+      const head = document.querySelector('#vc .build-head .pghd-l');
+      if (head && !head.querySelector('.ws-for')) head.appendChild(el('p', 'ws-for', kind === 'studio'
+        ? tr('Design anything you can see and play with - interactive 3D models, animations, landing pages, posters and slides.')
+        : tr('Build things that run - apps, games, tools and whole products like AMV, from a first idea or your own code.')));
+      const dp = document.getElementById('dsn-prompt');
+      if (dp && kind === 'studio') dp.placeholder = tr('An interactive 3D model of a coffee machine you can spin and take apart…');
+    };
+    purpose(); setTimeout(purpose, 0);
+    const mount = () => { try { purpose(); _mountMobilePaneToggle(kind); } catch (e) {} };
     if (kind === 'dev' && !document.getElementById('dev-shell')) _lazyLoad('code-view.js', () => !!document.getElementById('dev-shell')).then(mount);
     else mount();
   };
@@ -895,8 +923,12 @@
     }
     saveBlob(out.blob, file);
     const said = fill('Downloaded {0}', file) + ' (' + out.w + ' × ' + out.h + (out.pt ? ' pt' : ' px') + ')' + (out.pt ? ' - ' + tr('one page, drawn as a picture') : '');
-    toast(left ? said + ' - ' + fill('{0} picture(s) or style sheet(s) from other sites are not in it.', left) : said, left ? 'info' : 'success', left ? 7000 : 4000);
-    window.__amvLastExport = { file, w: out.w, h: out.h, left, size: out.blob.size, type: out.blob.type };
+    /* A 3D model or anything else drawn by the design's own scripts is not in
+       a still copy: said, not left for somebody to find. */
+    const live = /<canvas|<script/i.test(a.html);
+    const more = (left ? ' - ' + fill('{0} picture(s) or style sheet(s) from other sites are not in it.', left) : '') + (live ? ' - ' + tr('Parts its scripts draw, like a 3D model, are not in it; the HTML file has them.') : '');
+    toast(said + more, more ? 'info' : 'success', more ? 8000 : 4000);
+    window.__amvLastExport = { file, w: out.w, h: out.h, left, live, size: out.blob.size, type: out.blob.type };
     return window.__amvLastExport;
   }
   /* Each button and link pressed once in a hidden frame of its own (Dec 12,
@@ -1279,6 +1311,7 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-box-row,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-input-v2 .dvi-bar{margin-top:6px!important}
 @media (max-width:720px),(pointer:coarse){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-box textarea,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-input-v2 #dev-msg{min-height:44px!important;padding:10px 0!important}}
 @media (pointer:fine) and (min-width:721px){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-box .dvi-plus,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-input-v2 .dvi-plus{width:32px!important;height:32px!important;min-height:32px!important;border-radius:50%!important}:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx #studio-refine-go,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-input-v2 .dev-send,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-input-v2 #dev-send{width:32px!important;height:32px!important;min-height:32px!important;border-radius:50%!important}}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .build-head .ws-for{max-width:560px;margin:var(--sp-2) auto 0;color:var(--mu);font-family:var(--fn);font-size:var(--t-md);line-height:1.5;text-align:center}
 @media (prefers-reduced-motion:reduce){#ws-side,.ws-thumb{transition:none}}
 `;
     document.head.appendChild(st);
