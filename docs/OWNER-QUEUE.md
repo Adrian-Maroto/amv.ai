@@ -1,0 +1,90 @@
+# Owner's queue
+
+Work the owner has asked for that is NOT to be started yet. Rule (owner, Dec 13):
+finish everything from the earlier Coding and Design audits first, say when that
+is fully done, then ASK the owner for permission to start this queue. The owner
+will review it, may add to it, and only then says yes. Do not start an item here
+without that yes.
+
+## Queued Dec 13 (from a screenshot of amv.homes/#/coding and a long message)
+
+### Coding (and the same checks in Studio, which likely shares each problem)
+1. **A big project must open.** A zip of AMV's own repository stops at 100
+   files ("100 of 100 files in this project", "2415 files past the 100 a
+   project holds"). A project must hold well over 1,000 files - AMV itself is
+   2,716.
+2. **The file count is wrong when there are no files**: it said 100 of 100
+   (owner read it as "100 out of 100,000") with nothing loaded.
+3. **The load report reads badly**: "Loaded 100 files...", "Not loaded: 15
+   files that is not text (...)". Plain, correct wording, in the normal font -
+   these lines are in a monospace/code font and should not be.
+4. **Code view for a many-file project**: pressing Code shows the list of all
+   files taking half the screen; clicking one opens its code in that half, with
+   a back control to return to the list and pick another.
+5. **Preview does not work** for the uploaded project.
+6. **Copy is an icon**: the usual two-overlapping-squares icon, not the word
+   "Copy".
+7. **The layout squashes**: the chat side (the "Describe a task or ask about
+   the code" composer) shifts up; Library, Preview and Code get squeezed and
+   their text gets small. Must hold its shape.
+8. **Preview cannot be clicked while in Code.**
+9. **Your code / Your designs show a preview** of each item.
+10. **Coding and Studio must look and work differently** - in their structure
+    and in what they produce - so it is obvious which one to use and why.
+11. **The top bars in Coding and Studio are too tall and clunky**; they should
+    be as clean as the best design and coding tools.
+
+### Plugins
+12. **Import with any text sends you to Settings** - broken. Import must work.
+13. **Plugins from GitHub must work** (and be recognised).
+14. **Remove "make a plugin from your own skills and prompts"**: keep only
+    Import and From GitHub.
+
+### Across all of AMV
+15. **Text is grey where it should be white**: the model picker, voice, "AMV can
+    make mistakes", Settings, keyboard, New chat, Crew, the chat list, and the
+    rest.
+16. **A chat's three-dot menu**: the colour looks dark brownish and wrong. It
+    should be simply Rename, Star, Add to project, Share, Delete - no study
+    mode or anything else.
+17. **Nothing opens by itself on first load** - the owner said "bill" (most
+    likely the bell / notifications; confirm) must only open when clicked.
+18. **The mark top left is just the "A"**, not "AMV.AI". The browser tab shows
+    a blue square instead of the owner's logo; the main page's top left too.
+    Needs the owner's logo file.
+
+### Tasks
+19. **Tasks are universal** (money, travel, and so on), not country-specific
+    first. Country-specific ones only further down, when you press See and
+    scroll. The owner asked for this before - re-read the earlier requests
+    (possibly from the owner's other account) for anything else missed.
+
+### Integrations
+20. **Connected accounts should look good** - clear, not square boxes, like
+    the best "connected" screens.
+
+### Handoff
+21. **A back arrow** from a handoff to the main Handoff page; pressing Handoff
+    in the toolbar while inside one returns to the main page.
+22. **A short loader** when opening, not an instant jump.
+23. **My handoffs reads like an inbox**: a Sent tab - everything sent, with
+    what is resolved - and a Mine tab: what was sent to me on top, done ones
+    further down and faded.
+
+### Crew jobs (every job, every country)
+24. **What a job asks for must fit the job.** Applying for a job asks for a
+    CV/cover letter; running a business asks for the plan; opening a bank
+    account for ID and proof of address; rent for the lease and documents; and
+    so on. Go through EVERY job in EVERY country.
+25. **A job's own screen looks bad** - hard to use, not clean. Make it as good
+    as Crew's main screen.
+26. **The time picker jumps to the X button** while you set the time. You must
+    be able to pick e.g. 4 in the morning, a minute later, etc.
+27. **Thousands of tests**: every country, niche jobs typed into the main chat
+    and into Crew. Does AMV recognise what to do when the job is not in the
+    catalogue?
+
+## How this queue is used
+- Nothing here starts until the earlier Coding/Design audit work is done AND
+  the owner has said yes.
+- When an item is done, it moves out of this file into the commit that did it.
