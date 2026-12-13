@@ -1,0 +1,81 @@
+/* A DESIGN DOWNLOADS AS A PICTURE AND AN SVG (Dec 13; research F075 "a design
+   is exported as PNG at a measured size", F082 "SVG export"). Download offers
+   the HTML file, a picture and an SVG:
+     · the picture is the whole page at 1440 px wide (drawn at twice that for
+       sharpness) and as tall as the page really is, measured in a sandboxed
+       frame - and its pixels are the design's own colours;
+     · the SVG carries the design with its scripts and handlers taken out;
+     · pictures from other sites cannot be drawn, and the download says how
+       many were left out instead of pretending. */
+import { bootApp } from '../lib/harness.mjs';
+import { ok, section, report, done } from '../lib/assert.mjs';
+
+const TALL = '<!doctype html><html lang="en"><head><style>body{margin:0;background:#0b6e4f;color:#fff;font-family:system-ui}section{height:1100px}h1{margin:0;padding:40px}</style></head>'
+  + '<body onload="alert(1)"><h1>Brew</h1><section></section><section style="background:#f2c14e"></section><script>document.title="ran"</script></body></html>';
+const REMOTE = '<!doctype html><html lang="en"><body style="margin:0"><h1>Menu</h1><img src="https://example.com/a.jpg" width="20" height="20"><img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" width="1" height="1"></body></html>';
+
+const app = await bootApp({ viewport: { width: 1440, height: 900 } });
+const { page, errors } = app;
+const make = (html, name) => page.evaluate(async ([html, name]) => {
+  document.getElementById('cookie-consent-banner')?.remove();
+  setTab('studio'); for (let i = 0; i < 80 && !window._wsStudioTx; i++) await new Promise(x => setTimeout(x, 100));
+  const a = _studioNewArtifact(name, 'page', name); _studioSetHTML(html, name, a);
+  _studioShowCanvas('x'); _studioRenderPreview(html); _studioRenderArtifacts();
+  await new Promise(x => setTimeout(x, 400));
+}, [html, name]);
+const pick = async (label) => {
+  await page.evaluate(() => { window.__amvLastExport = null; });
+  await page.click('#st-download');
+  const items = await page.evaluate(() => [...document.querySelectorAll('[role="menuitem"]')].map(x => x.textContent.trim()));
+  await page.locator('[role="menuitem"]', { hasText: label }).click();
+  for (let i = 0; i < 100; i++) { if (await page.evaluate(() => !!window.__amvLastExport)) break; await page.waitForTimeout(100); }
+  return { items, out: await page.evaluate(() => window.__amvLastExport) };
+};
+
+section('Download offers the file, a picture and an SVG');
+await make(TALL, 'Tall');
+const dlP = page.waitForEvent('download');
+const r = await pick('As a picture (PNG)');
+const file = await dlP;
+ok(JSON.stringify(r.items.slice(0, 3)) === JSON.stringify(['This design (HTML)', 'As a picture (PNG)', 'As an SVG']), 'three ways to download one design', r.items);
+
+section('The picture is the whole page at its measured size, in its own colours');
+{
+  const o = r.out;
+  ok(o && o.type === 'image/png' && o.file === 'tall.png' && file.suggestedFilename() === 'tall.png', 'a .png file', o);
+  ok(o.w === 2880 && o.h >= 2 * 2280 && o.h <= 2 * 2400, 'twice 1440 wide, and as tall as the page really is (about 2290 px of content)', o);
+  const buf = await (await import('node:fs')).promises.readFile(await file.path());
+  const colours = await page.evaluate(async (b64) => {
+    const img = new Image(); img.src = 'data:image/png;base64,' + b64; await img.decode();
+    const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+    const at = (x, y) => [...g.getImageData(x, y, 1, 1).data].slice(0, 3).join(',');
+    return { top: at(2000, 600), lower: at(2000, 2 * 1700) };
+  }, buf.toString('base64'));
+  ok(colours.top === '11,110,79' && colours.lower === '242,193,78', 'the green page and the yellow section, drawn where they are', colours);
+}
+
+section('The SVG carries the design, with its scripts and handlers taken out');
+{
+  const dl = page.waitForEvent('download');
+  const s = await pick('As an SVG');
+  const f = await dl;
+  const text = await (await import('node:fs')).promises.readFile(await f.path(), 'utf8');
+  ok(s.out && s.out.file === 'tall.svg' && /^<svg xmlns="http:\/\/www.w3.org\/2000\/svg" width="1440" height="\d+"/.test(text), 'an SVG 1440 wide', text.slice(0, 90));
+  ok(/<h1>Brew<\/h1>/.test(text) && /#f2c14e/.test(text), 'with the design inside it', text.length);
+  ok(!/<script|onload=|alert\(/i.test(text), 'and no script or handler from the design', (text.match(/<script|onload=/gi) || []));
+}
+
+section('Pictures from other sites are counted, not pretended');
+{
+  await make(REMOTE, 'Remote');
+  const dl = page.waitForEvent('download');
+  const s = await pick('As a picture (PNG)'); await dl;
+  ok(s.out && s.out.left === 1, 'the one picture from another site is counted; the one inside the file is not', s.out);
+  const t = await page.evaluate(() => [...document.querySelectorAll('.toast, [role="status"]')].map(x => x.textContent).join(' | '));
+  ok(/1 picture\(s\) or style sheet\(s\) from other sites are not in it\./.test(t), 'and the download says so', t.slice(0, 300));
+}
+
+ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
+await app.close();
+if (report('a-design-downloads-as-a-picture-and-an-svg') > 0) process.exitCode = 1;
+done();

@@ -76,6 +76,7 @@ section('Download and GitHub act on the designs');
   const r = await page.evaluate(async () => {
     const got = []; const realDl = window.amvDownload; window.amvDownload = (n, c) => got.push(n);
     document.getElementById('st-download').click();
+    [...document.querySelectorAll('.ws-menu .ctxi')].find(b => b.textContent === 'This design (HTML)').click();
     window.amvDownload = realDl;
     let pushed = null; const realPush = window._devPushToGitHubInner;
     window._devPushToGitHubInner = async (paths, files, say) => { pushed = { paths, n: files.length, say: typeof say }; };
@@ -110,11 +111,11 @@ section('With two designs, Download offers this one or every one');
   ok(fit, 'with the picker in it, the header still holds everything on one line', fit);
   await page.click('#st-download');
   const items = await page.evaluate(() => [...document.querySelectorAll('.ws-menu .ctxi')].map(b => b.textContent));
-  ok(items.join('|') === 'This design|Every design, as one .zip (2)', 'a menu of the two', items);
+  ok(items.join('|') === 'This design (HTML)|As a picture (PNG)|As an SVG|Every design, as one .zip (2)', 'a menu: this design as a file, a picture or an SVG, or every design', items);
   /* Since Dec 12 every design is one .zip (zip-export.js), each design its
      own .html inside it, with a manifest - not a burst of downloads. */
   const got = await page.evaluate(async () => { const out = []; const real = window.amvDownload; window.amvDownload = (n, b) => out.push({ n, b });
-    [...document.querySelectorAll('.ws-menu .ctxi')][1].click();
+    [...document.querySelectorAll('.ws-menu .ctxi')][3].click();
     for (let i = 0; i < 60 && !out.length; i++) await new Promise(x => setTimeout(x, 100));
     window.amvDownload = real;
     if (!out.length) return { names: [] };

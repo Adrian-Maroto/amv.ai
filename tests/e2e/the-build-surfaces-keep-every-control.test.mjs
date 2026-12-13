@@ -638,7 +638,7 @@ section('Handing somebody a file works the same way everywhere (AMV-D007)');
        design; a person choosing This design gets one file. */
     document.getElementById('st-download').click();
     await new Promise(s => setTimeout(s, 50));
-    const one = [...document.querySelectorAll('.ws-menu .ctxi')].find(b => b.textContent === 'This design');
+    const one = [...document.querySelectorAll('.ws-menu .ctxi')].find(b => b.textContent === 'This design (HTML)');
     if (one) one.click();
   });
   await page.waitForTimeout(700);

@@ -458,14 +458,15 @@
       const all = (_STUDIO.artifacts || []).filter(x => x && x.html);
       if (!a || !a.html) { toast(tr('There is no design to download yet.'), 'info', 3000); return; }
       const one = () => _studioDownload({ name: nameFor(a), html: a.html });
-      if (all.length < 2) return one();
       dl.setAttribute('aria-haspopup', 'menu');
       menu(dl, [
-        { label: tr('This design'), go: one },
+        { label: tr('This design (HTML)'), go: one },
+        { label: tr('As a picture (PNG)'), go: () => designExport(a, 'png') },
+        { label: tr('As an SVG'), go: () => designExport(a, 'svg') },
         /* One .zip, not a burst of downloads the browser may block: each
            design as its own .html, a manifest, paths kept inside it, and any
            key left in a design asked about first (zip-export.js). */
-        { label: fill('Every design, as one .zip ({0})', all.length), go: () => {
+        ...(all.length < 2 ? [] : [{ label: fill('Every design, as one .zip ({0})', all.length), go: () => {
           _lazyLoad('zip-export.js', () => typeof window._amvZipExport === 'function').then(ok => {
             if (!ok) { toast(tr('The download could not be prepared. Check your connection and try again.'), 'error', 5000); return; }
             return window._amvZipExport({ name: 'amv-designs', kind: 'designs', files: all.map(x => ({ path: String(nameFor(x)).replace(/\.html?$/i, '') + '.html', text: x.html })) }).then(r => {
@@ -473,7 +474,7 @@
               toast(r.left.length ? fill('Downloaded {0}', r.file) + ' - ' + fill('{0} left out', r.left.length) : fill('Downloaded {0}', r.file), 'success', 4000);
             });
           });
-        } },
+        } }]),
       ]);
     });
     const gh = act('st-github', 'github', 'Push these designs to GitHub', () => {
@@ -788,13 +789,72 @@
       let done = false;
       const end = (v) => { if (done) return; done = true; window.removeEventListener('message', hear); try { f.remove(); } catch (e) {} resolve(v); };
       const hear = (e) => { if (e.source !== f.contentWindow || !e.data || e.data.__amv !== 'preview-fit') return;
-        end({ over: Math.max(0, Math.min(100000, Math.round(Number(e.data.over) || 0))), tag: String(e.data.tag || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12), text: String(e.data.text || '').slice(0, 60) }); };
+        end({ h: Math.max(0, Math.min(100000, Math.round(Number(e.data.h) || 0))), over: Math.max(0, Math.min(100000, Math.round(Number(e.data.over) || 0))), tag: String(e.data.tag || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12), text: String(e.data.text || '').slice(0, 60) }); };
       window.addEventListener('message', hear);
       f.src = 'preview.html';
       document.body.appendChild(f);
       try { _previewSend(f, html); } catch (e) { end(null); }
       setTimeout(() => end(null), 8000);
     });
+  }
+  /* A DESIGN AS A PICTURE OR AN SVG (research F075, F082). The design is
+     drawn by the browser itself from its own source - scripts and handlers
+     taken out, nothing fetched - at 1440 px wide and the height the page
+     really is, measured in a sandboxed frame. Pictures and stylesheets from
+     other sites cannot be drawn this way, so they are counted and said. */
+  function designSVG(html, w, h){
+    const d = new DOMParser().parseFromString(String(html || ''), 'text/html');
+    d.querySelectorAll('script,noscript,iframe,object,embed,base').forEach(n => n.remove());
+    let left = 0;
+    d.querySelectorAll('link').forEach(n => { if (/stylesheet/i.test(n.getAttribute('rel') || '')) left++; n.remove(); });
+    d.querySelectorAll('*').forEach(n => {
+      for (const at of [...n.attributes]) if (/^on/i.test(at.name) || ((at.name === 'href' || at.name === 'src' || at.name === 'xlink:href') && /^\s*javascript:/i.test(at.value))) n.removeAttribute(at.name);
+      const src = n.getAttribute('src'); if (n.tagName === 'IMG' && src && !/^data:/i.test(src)) left++;
+    });
+    const css = [...d.querySelectorAll('style')].map(x => x.textContent).join('\n');
+    left += (css.match(/url\(\s*['"]?https?:/gi) || []).length;
+    d.documentElement.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml');
+    const doc = new XMLSerializer().serializeToString(d.documentElement);
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '"><foreignObject x="0" y="0" width="' + w + '" height="' + h + '">' + doc + '</foreignObject></svg>';
+    return { svg, left };
+  }
+  function designPNG(svg, w, h){
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const k = Math.max(0.25, Math.min(2, 16000 / w, 16000 / h));
+          const c = document.createElement('canvas'); c.width = Math.round(w * k); c.height = Math.round(h * k);
+          const g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, c.width, c.height); g.scale(k, k); g.drawImage(img, 0, 0);
+          c.toBlob((b) => resolve(b ? { blob: b, w: c.width, h: c.height } : null), 'image/png');
+        } catch (e) { resolve(null); }
+      };
+      img.onerror = () => resolve(null);
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+    });
+  }
+  function saveBlob(blob, name){
+    const u = URL.createObjectURL(blob), l = document.createElement('a');
+    l.href = u; l.download = name; document.body.appendChild(l); l.click(); l.remove();
+    setTimeout(() => URL.revokeObjectURL(u), 4000);
+  }
+  async function designExport(a, kind){
+    const W = 1440, base = String(nameFor(a)).replace(/\.html?$/i, '') || 'design';
+    const m = await fitProbe(a.html, W);
+    if (!m || !m.h) { toast(tr('The design could not be measured, so nothing was saved. Try again.'), 'error', 5000); return null; }
+    const H = Math.min(20000, Math.max(200, m.h));
+    const { svg, left } = designSVG(a.html, W, H);
+    let file, out;
+    if (kind === 'svg') { file = base + '.svg'; out = { blob: new Blob([svg], { type: 'image/svg+xml' }), w: W, h: H }; }
+    else {
+      out = await designPNG(svg, W, H); file = base + '.png';
+      if (!out) { toast(tr('The picture could not be made in this browser. The HTML file has the whole design.'), 'error', 6000); return null; }
+    }
+    saveBlob(out.blob, file);
+    const said = fill('Downloaded {0}', file) + ' (' + out.w + ' × ' + out.h + ' px)';
+    toast(left ? said + ' - ' + fill('{0} picture(s) or style sheet(s) from other sites are not in it.', left) : said, left ? 'info' : 'success', left ? 7000 : 4000);
+    window.__amvLastExport = { file, w: out.w, h: out.h, left, size: out.blob.size, type: out.blob.type };
+    return window.__amvLastExport;
   }
   /* Each button and link pressed once in a hidden frame of its own (Dec 12,
      research F056); preview.html does the pressing and reports text only. */

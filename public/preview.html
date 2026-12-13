@@ -148,7 +148,7 @@
        in the browser, not assumed. Text and numbers only. */
     var fit = '<script>(function(){function go(){try{var w=innerWidth,sw=document.documentElement.scrollWidth,o=null,m=w,a=document.body?document.body.getElementsByTagName("*"):[];' +
       'for(var i=0;i<a.length&&i<3000;i++){var r=a[i].getBoundingClientRect();if(r.width>0&&r.right>m+1){m=r.right;o=a[i]}}' +
-      'parent.postMessage({__amv:"preview-fit",w:w,over:Math.max(0,Math.round(Math.max(sw,m)-w)),tag:o?o.tagName.toLowerCase():"",text:o?(o.innerText||o.textContent||"").replace(/\\s+/g," ").trim().slice(0,60):""},"*")}catch(_){}}' +
+      'parent.postMessage({__amv:"preview-fit",w:w,h:Math.max(document.documentElement.scrollHeight,document.body?document.body.scrollHeight:0),over:Math.max(0,Math.round(Math.max(sw,m)-w)),tag:o?o.tagName.toLowerCase():"",text:o?(o.innerText||o.textContent||"").replace(/\\s+/g," ").trim().slice(0,60):""},"*")}catch(_){}}' +
       'if(document.readyState==="complete")setTimeout(go,300);else addEventListener("load",function(){setTimeout(go,300)})})();<\/script>';
     /* DOES EACH BUTTON AND LINK DO SOMETHING (Dec 12, research F056). Asked
        for only by Studio's hidden measuring frame, never on the preview
