@@ -16720,3 +16720,17 @@ each run deletes itself 30 days after it ends, so retention bounds what the
 list must reach. Rule: an index that a deletion depends on is not a
 "recent items" list - size it to the data's lifetime, or give the data its
 own expiry, and test erasure with more records than any display limit.
+
+## 696 (Dec 13) - cleanup that the machine refuses is cleanup that never happened
+
+The streamed checkout first cleaned up a copy that stopped part way with
+`rm -rf` through the bridge, inside a `catch` that ignored the answer. The
+bridge refuses every recursive delete on purpose, so the cleanup never ran
+and nothing said so: a failed copy would have left a hidden folder behind on
+every attempt. Found only because a deliberate break of the same command
+failed in a way that made no sense. A copy that stops is now renamed to
+`repos/<name>.incomplete-<time>` (a move the bridge allows) and the answer
+says where it is. Rule: before relying on a command to clean up, check that
+the place it runs will actually run it - and never ignore the answer of a
+cleanup whose failure leaves something a person will later mistake for
+their work.

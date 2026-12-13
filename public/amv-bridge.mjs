@@ -824,6 +824,48 @@ function safePath(p){
   return abs;
 }
 
+/* One file, written the one careful way (used by `write` and `write-many`). */
+function writeOne(p, contentIn, say, b64) {
+  const file = safePath(p);
+  mkdirSync(dirname(file), { recursive: true });
+  /* A picture, a font: sent as base64 and written as the bytes it was. */
+  const content = b64 ? Buffer.from(String(contentIn == null ? '' : contentIn), 'base64') : String(contentIn == null ? '' : contentIn);
+
+  /* A symlink that stays inside is written THROUGH, as before - to where
+     it points, which safePath has already checked is inside. Followed by
+     hand rather than with realpath, because realpath fails on a link whose
+     target does not exist yet, and writing one of those has always
+     created the file it points at. */
+  let target = file;
+  for (let hops = 0; hops < 12; hops++) {
+    let lst = null;
+    try { lst = lstatSync(target); } catch (e) { break; }
+    if (!lst.isSymbolicLink()) break;
+    target = resolve(dirname(target), readlinkSync(target));
+  }
+  if (target !== file) mkdirSync(dirname(target), { recursive: true });
+  /* Everything from here happens in the HELD directory - see hold(). The
+     temporary file is created exclusively (never through a link), and the
+     rename names both ends inside that one proved directory. */
+  const h = hold(dirname(target));
+  const leaf = basename(target);
+  try {
+    let mode = null;
+    try { const was = statSync(h.at(leaf)); if (was.isFile()) mode = was.mode & 0o7777; } catch (e) {}
+    const tmp = '.' + leaf + '.amv-' + randomBytes(6).toString('hex');
+    try {
+      writeFileSync(h.at(tmp), content, b64 ? { flag: 'wx' } : { encoding: 'utf8', flag: 'wx' });
+      if (mode !== null) chmodSync(h.at(tmp), mode);     // an executable script stays executable
+      renameSync(h.at(tmp), h.at(leaf));
+    } catch (e) {
+      try { unlinkSync(h.at(tmp)); } catch (e2) {}
+      throw e;
+    }
+  } finally { h.close(); }
+  if (say) console.log('  · wrote ' + relative(ROOT, file) + (b64 ? ' (' + content.length + ' bytes)' : ' (' + content.split('\n').length + ' lines)'));
+  return { path: relative(ROOT, file), bytes: Buffer.byteLength(content) };
+}
+
 const _secret = () => Object.assign(new Error('a credential store'), { code: 'secret_path' });
 /* Is this REAL path one of the credential stores (or inside one)? */
 function _secretHit(real){
@@ -1627,43 +1669,28 @@ const server = createServer(async (req, res) => {
       } finally { try { closeSync(fd); } catch (e) {} }
     }
 
-    if (path === '/amv-bridge/write') {
-      const file = safePath(body.path);
-      mkdirSync(dirname(file), { recursive: true });
-      const content = String(body.content == null ? '' : body.content);
-      /* A symlink that stays inside is written THROUGH, as before - to where
-         it points, which safePath has already checked is inside. Followed by
-         hand rather than with realpath, because realpath fails on a link whose
-         target does not exist yet, and writing one of those has always
-         created the file it points at. */
-      let target = file;
-      for (let hops = 0; hops < 12; hops++) {
-        let lst = null;
-        try { lst = lstatSync(target); } catch (e) { break; }
-        if (!lst.isSymbolicLink()) break;
-        target = resolve(dirname(target), readlinkSync(target));
-      }
-      if (target !== file) mkdirSync(dirname(target), { recursive: true });
-      /* Everything from here happens in the HELD directory - see hold(). The
-         temporary file is created exclusively (never through a link), and the
-         rename names both ends inside that one proved directory. */
-      const h = hold(dirname(target));
-      const leaf = basename(target);
-      try {
-        let mode = null;
-        try { const was = statSync(h.at(leaf)); if (was.isFile()) mode = was.mode & 0o7777; } catch (e) {}
-        const tmp = '.' + leaf + '.amv-' + randomBytes(6).toString('hex');
-        try {
-          writeFileSync(h.at(tmp), content, { encoding: 'utf8', flag: 'wx' });
-          if (mode !== null) chmodSync(h.at(tmp), mode);     // an executable script stays executable
-          renameSync(h.at(tmp), h.at(leaf));
-        } catch (e) {
-          try { unlinkSync(h.at(tmp)); } catch (e2) {}
-          throw e;
+    /* MANY FILES IN ONE CALL (Dec 13): a whole repository arrives in a few
+       dozen calls instead of thousands, each file written exactly as `write`
+       writes one - the same path check, the same held directory. Bounded by
+       the body limit and a count; it stops at the first file that fails and
+       says how many were written before it. */
+    if (path === '/amv-bridge/write-many') {
+      const list = Array.isArray(body.files) ? body.files : null;
+      if (!list || list.length > 2000) return json(res, 400, { error: 'bad_files' });
+      let n = 0;
+      for (const f of list) {
+        try { writeOne(f && f.path, f && f.content, false, !!(f && f.base64)); n++; }
+        catch (e) {
+          const refused = e && (e.code === 'outside_root' || e.code === 'secret_path' || e.code === 'path_unreadable');
+          return json(res, refused ? 403 : 500, { error: refused ? e.code : 'failed', written: n, path: String(f && f.path || '').slice(0, 200) });
         }
-      } finally { h.close(); }
-      console.log('  · wrote ' + relative(ROOT, file) + ' (' + content.split('\n').length + ' lines)');
-      return json(res, 200, { path: relative(ROOT, file), bytes: Buffer.byteLength(content) });
+      }
+      console.log('  · wrote ' + n + ' files');
+      return json(res, 200, { written: n });
+    }
+    if (path === '/amv-bridge/write') {
+      const r = writeOne(body.path, body.content, true, !!body.base64);
+      return json(res, 200, r);
     }
 
     /* UNDO NEEDS THIS, AND NOTHING ELSE DOES.

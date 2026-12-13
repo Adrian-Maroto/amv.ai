@@ -229,10 +229,16 @@ Companion docs (do not duplicate them here - read them):
   person's own machine checks `bridgeLocal()`, not `BRIDGE.connected`.
   **A GitHub repository opens in it** through `/v1/computer/checkout`
   (`src/worker/10a-cloud-checkout.js`): the SERVER fetches one exact commit's
-  archive with the person's grant and writes only text files into
-  `repos/<name>` - the GitHub key never enters the machine. Binaries,
-  oversized files, symlinks, paths that climb out and `.git` are skipped and
-  named; the folder records its commit (`.amv-checkout.json`) and is tracked by
+  archive with the person's grant and STREAMS it - one file held at a time,
+  every bound checked from a file's header before its bytes are read, files
+  sent to the machine in batches of a few MB (`write-many`, with one-at-a-time
+  for an older machine) - into a side folder that becomes `repos/<name>` only
+  when all of it is there; work already there is moved aside, never deleted.
+  The GitHub key never enters the machine. Text and binaries (icons, fonts)
+  are copied byte for byte; oversized files, symlinks, paths that climb out
+  and `.git` are skipped and named. AMV's own repository (2,716 files, 105 MB)
+  opens this way and builds and passes its quick check there
+  (`a-repository-opens-in-the-cloud-workspace`); the folder records its commit (`.amv-checkout.json`) and is tracked by
   git. Sending back (`36c-cloud-repo.js`) asks git what changed and pushes a
   NEW branch through `github.push` with `baseSha` (the copied commit) and
   `deletes`, so nothing is built on a base the work never saw.
