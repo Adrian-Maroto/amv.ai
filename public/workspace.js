@@ -1272,7 +1272,7 @@ body.ws-on #nav-title{display:none}
   .ws-sel select,.ws-new{min-height:44px}
   .nav-crumb-sep{display:none}
 }
-/* THE BOX YOU TYPE IN (owner, Dec 13: "more like Claude - no 90-degree angles, a bit smaller, and it expands as you type"). One line to start, round, quiet; it grows with what is typed up to a limit and then scrolls. */
+/* THE BOX YOU TYPE IN (owner, Dec 13: "no 90-degree angles, a bit smaller, and it expands as you type"). One line to start, round, quiet; it grows with what is typed up to a limit and then scrolls. */
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-box,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-input.dev-input-v2{border:1px solid var(--bd)!important;border-radius:24px!important;background:var(--s2)!important;box-shadow:none!important;padding:10px 10px 8px 14px!important;gap:0!important}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-box:focus-within,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-input.dev-input-v2:focus-within{border-color:var(--bdl)!important;box-shadow:none!important;outline:none!important}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-box textarea,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-input-v2 #dev-msg{min-height:26px!important;height:26px;max-height:200px!important;padding:2px 0!important;line-height:1.5!important;font-size:var(--t-lg)!important;overflow-y:auto;resize:none!important;border:0!important;background:none!important;box-shadow:none!important;outline:none!important}
