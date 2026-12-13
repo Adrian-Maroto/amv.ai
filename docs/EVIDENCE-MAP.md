@@ -2,7 +2,7 @@
 
 Each requirement from the research library's feature backlog (`08_implementation_master_plan/feature_backlog.csv`), with where AMV stands. **Verified** means a suite in this repository whose stated purpose covers the acceptance criterion passes in `npm run check` (first pass, Dec 12: matched by each suite's own description; reading every Verified row assertion by assertion against the acceptance text is the next pass, and a row that does not hold moves to Partial); **Partial** says what is missing; **Absent** is not built; **Blocked** needs the owner. Suites are linked by name under `tests/`. Reviewed Dec 12 2026 against the code, not inferred from the research.
 
-Totals: Verified 82, Partial 28, Absent 12, Blocked 3.
+Totals: Verified 83, Partial 27, Absent 12, Blocked 3.
 
 ## Core
 
@@ -100,7 +100,7 @@ Totals: Verified 82, Partial 28, Absent 12, Blocked 3.
 | F080 | P1 | Chat integration | **Verified** | `e2e/a-page-from-chat-carries-on-in-studio` | Dec 12: an HTML answer's panel in chat offers "Open in Studio". The page becomes version 1 of a new design, its first line names the chat it came from, and Studio's checks run on it. Going back from a design to chat is not built yet. |
 | F081 | P2 | Collaboration | **Partial** | `worker/a-team-edits-one-project-together` | Team projects merge; designs are not collaborative. |
 | F082 | P2 | SVG export | **Verified** | `e2e/a-design-downloads-as-a-picture-and-an-svg` | Dec 13: Download offers "As an SVG": the design inside an SVG at 1440 px by its measured height, with scripts, handlers and javascript: links taken out. It opens in browsers; design tools that do not read HTML inside SVG will not show it. |
-| F083 | P2 | Animations | **Partial** | - | Reduced motion respected in AMV; not checked in designs. |
+| F083 | P2 | Animations | **Verified** | `e2e/a-design-that-moves-respects-reduce-motion` | Dec 13: when the showing design moves (keyframes, an animation, a timed transition, or script animation) and never asks prefers-reduced-motion, one small line under the reply says so; otherwise nothing is said. Read from the design's source, not by watching it run. |
 | F084 | P2 | Rich code mode | **Partial** | `worker/somebody-elses-code-runs-on-this-page` | Custom code is isolated; limits not stated in the editor. |
 | F085 | P2 | Figma/other integrations | **Absent** | - | No Figma import or export. |
 

@@ -26655,5 +26655,24 @@
   "it": "{0} immagini o fogli di stile di altri siti non sono inclusi.",
   "ko": "다른 사이트의 이미지 또는 스타일시트 {0}개는 포함되지 않았습니다.",
   "ta": "பிற தளங்களின் {0} படங்கள் அல்லது ஸ்டைல் ஷீட்கள் இதில் இல்லை."
+ },
+ "It moves, but does not slow down for people who turn on Reduce motion.": {
+  "es": "Se mueve, pero no se calma para quienes activan Reducir movimiento.",
+  "zh": "它有动画，但没有为开启“减少动态效果”的人减弱。",
+  "hi": "यह हिलता है, पर 'गति कम करें' चालू करने वालों के लिए धीमा नहीं होता।",
+  "ar": "يتحرك، لكنه لا يهدأ لمن يفعّلون تقليل الحركة.",
+  "pt": "Move-se, mas não abranda para quem ativa Reduzir movimento.",
+  "fr": "Il bouge, mais ne ralentit pas pour les personnes qui activent Réduire les animations.",
+  "de": "Es bewegt sich, wird aber für Menschen mit „Bewegung reduzieren“ nicht ruhiger.",
+  "ja": "動きがありますが、「視差効果を減らす」をオンにした人のために控えめになりません。",
+  "ru": "Здесь есть движение, но оно не замедляется для тех, кто включил «Уменьшить движение».",
+  "id": "Ada gerakan, tetapi tidak melambat bagi orang yang menyalakan Kurangi gerakan.",
+  "bn": "এটি নড়াচড়া করে, কিন্তু যাঁরা 'গতি কমান' চালু করেন তাঁদের জন্য ধীর হয় না।",
+  "ur": "یہ حرکت کرتا ہے، لیکن 'حرکت کم کریں' آن کرنے والوں کے لیے آہستہ نہیں ہوتا۔",
+  "tr": "Hareket ediyor, ama Hareketi azalt'ı açanlar için yavaşlamıyor.",
+  "vi": "Có chuyển động, nhưng không giảm bớt cho người bật Giảm chuyển động.",
+  "it": "Si muove, ma non rallenta per chi attiva Riduci movimento.",
+  "ko": "움직임이 있지만 동작 줄이기를 켠 사람에게도 줄어들지 않습니다.",
+  "ta": "இது அசைகிறது, ஆனால் 'இயக்கத்தைக் குறை' இயக்கியவர்களுக்கு மெதுவாகாது."
  }
 }

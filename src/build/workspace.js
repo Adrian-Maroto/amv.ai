@@ -802,6 +802,12 @@
      taken out, nothing fetched - at 1440 px wide and the height the page
      really is, measured in a sandboxed frame. Pictures and stylesheets from
      other sites cannot be drawn this way, so they are counted and said. */
+  function motionIgnored(html){
+    const t = String(html || '');
+    const css = (t.match(/<style[^>]*>[\s\S]*?<\/style>/gi) || []).join('\n') + '\n' + (t.match(/\sstyle\s*=\s*("[^"]*"|'[^']*')/gi) || []).join('\n');
+    const moves = /@keyframes\s|\banimation(-name)?\s*:\s*(?!none\b)[a-z]|\btransition\s*:\s*(?!none\b)[^;"']*\d*\.?\d+m?s/i.test(css) || /\.animate\s*\(|requestAnimationFrame\s*\(/.test(t);
+    return moves && !/prefers-reduced-motion/i.test(t);
+  }
   function designSVG(html, w, h){
     const d = new DOMParser().parseFromString(String(html || ''), 'text/html');
     d.querySelectorAll('script,noscript,iframe,object,embed,base').forEach(n => n.remove());
@@ -964,6 +970,9 @@
       const note = (t) => notes.appendChild(el('div', 'st-note st-note-bad', t));
       const key = a.id + ':' + hist.length + ':' + h.html.length;
       if (i > 0 && h.aim) { const r = aimCheck(hist[i - 1].html, h.html, h.aim.full); if (r.state === 'more' || r.state === 'elsewhere') note(fill('It also changed: {0}.', r.other.join(', ') || tr('elsewhere in the page')).replace(/([.!?。！？])”\.$/, '$1”')); }
+      /* A design that moves should stop for people who ask their device for
+         less motion (research F083): said only when it moves and does not. */
+      if (motionIgnored(h.html)) note(tr('It moves, but does not slow down for people who turn on Reduce motion.'));
       const fitP = fitCheck(key, h.html).then((res) => { if (res && res.phone && res.desk && (res.phone.over || res.desk.over) && notes.isConnected) note(fitText(res).t); });
       const ctlP = ctlCheck(key, h.html).then((res) => {
         if (!res || !notes.isConnected) return;
