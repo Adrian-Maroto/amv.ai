@@ -396,7 +396,7 @@
     ['charts (Chart.js 4.4.1)', 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js', 'sha384-dug+JxfBvklEQdJ4AYuBBAIScUz0bVN73xpy273gcAwHjb3qI0fXmuYNaNfdyYJG'],
   ];
   window._studioLibs = 'Studio makes things people see and play with: interactive 3D models, animations, data visuals, pages, posters and slides. When a design needs 3D, animation or charts, you may load ONLY these files, exactly as written, each as <script src="URL" integrity="HASH" crossorigin="anonymous"></script> - '
-    + LIBS.map(l => l[0] + ': ' + l[1] + ' ' + l[2]).join('; ') + '. Nothing else from outside except Google Fonts. Anything interactive works with a mouse, a finger and the keyboard. A 3D renderer is sized with renderer.setPixelRatio(window.devicePixelRatio), so a still taken in 4K is sharp. ';
+    + LIBS.map(l => l[0] + ': ' + l[1] + ' ' + l[2]).join('; ') + '. Nothing else from outside except Google Fonts. Anything interactive works with a mouse, a finger and the keyboard. A 3D renderer is sized with renderer.setPixelRatio(window.devicePixelRatio), so a still taken in 4K is sharp. Artwork meant to be edited later (an illustration, a diagram, a logo, an infographic) is drawn as ONE inline <svg> with a viewBox, alone in the body, so it downloads as shapes a vector editor can change. ';
   window._studioLibList = LIBS;
   window.renderWorkspaceView = function(){
     const p = place();
@@ -856,6 +856,40 @@
     const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="' + w + '" height="' + h + '" viewBox="0 0 ' + w + ' ' + h + '"><foreignObject x="0" y="0" width="' + w + '" height="' + h + '">' + doc + '</foreignObject></svg>';
     return { svg, left };
   }
+  /* A DESIGN THAT IS ONE DRAWING DOWNLOADS AS THAT DRAWING (Dec 13; 2,016
+     briefs in the owner's catalog ask for an editable SVG). When the page is
+     a single inline <svg> and nothing else, the SVG file is that drawing -
+     its own shapes, with the page's styles carried inside it - which a
+     vector editor can change shape by shape. Scripts and handlers are taken
+     out. Anything else still downloads as the page drawn inside an SVG. */
+  function designVectorSVG(html){
+    const d = new DOMParser().parseFromString(String(html || ''), 'text/html');
+    d.querySelectorAll('script,noscript').forEach(n => n.remove());
+    const body = d.body; if (!body) return null;
+    const kids = [...body.children].filter(n => !/^(STYLE|LINK|META|TEMPLATE)$/.test(n.tagName));
+    const loose = [...body.childNodes].some(n => n.nodeType === 3 && n.nodeValue.trim());
+    if (kids.length !== 1 || kids[0].tagName.toLowerCase() !== 'svg' || loose) return null;
+    const svg = kids[0];
+    const vb = (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+    const hasVb = vb.length === 4 && vb.every(Number.isFinite) && vb[2] > 0 && vb[3] > 0;
+    if (!hasVb && !(parseFloat(svg.getAttribute('width')) > 0 && parseFloat(svg.getAttribute('height')) > 0)) return null;
+    svg.querySelectorAll('*').forEach(n => { for (const at of [...n.attributes]) if (/^on/i.test(at.name) || (/(^|:)href$/i.test(at.name) && /^\s*javascript:/i.test(at.value))) n.removeAttribute(at.name); });
+    for (const at of [...svg.attributes]) if (/^on/i.test(at.name)) svg.removeAttribute(at.name);
+    /* The page's own styles travel inside the drawing, first, so they apply. */
+    const css = [...d.querySelectorAll('style')].filter(st => !svg.contains(st)).map(st => st.textContent).join('\n');
+    const out = new DOMParser().parseFromString('<svg xmlns="http://www.w3.org/2000/svg"></svg>', 'image/svg+xml').documentElement;
+    for (const at of [...svg.attributes]) if (!/^xmlns/i.test(at.name)) out.setAttribute(at.name, at.value);
+    if (!out.getAttribute('width') && hasVb) { out.setAttribute('width', String(vb[2])); out.setAttribute('height', String(vb[3])); }
+    const ns = 'http://www.w3.org/2000/svg';
+    if (css.trim()) { const st = document.createElementNS(ns, 'style'); st.textContent = css; out.appendChild(st); }
+    const copy = (from, to) => { for (const c of [...from.childNodes]) { if (c.nodeType === 3) { to.appendChild(to.ownerDocument.createTextNode(c.nodeValue)); continue; } if (c.nodeType !== 1) continue;
+      const tag = c.tagName.toLowerCase() === 'foreignobject' ? 'foreignObject' : c.localName; const el = to.ownerDocument.createElementNS(c.namespaceURI === 'http://www.w3.org/1999/xhtml' ? ns : (c.namespaceURI || ns), tag);
+      for (const at of [...c.attributes]) { if (at.name === 'xlink:href' || at.name === 'href' && at.prefix === 'xlink') el.setAttributeNS('http://www.w3.org/1999/xlink', 'xlink:href', at.value); else el.setAttribute(at.name, at.value); }
+      copy(c, el); to.appendChild(el); } };
+    copy(svg, out);
+    const text = '<?xml version="1.0" encoding="UTF-8"?>\n' + new XMLSerializer().serializeToString(out);
+    return { svg: text, w: Math.round(parseFloat(out.getAttribute('width')) || vb[2]), h: Math.round(parseFloat(out.getAttribute('height')) || vb[3]), shapes: out.querySelectorAll('path,rect,circle,ellipse,line,polyline,polygon,text').length };
+  }
   function designPNG(svg, w, h){
     return new Promise((resolve) => {
       const img = new Image();
@@ -964,7 +998,8 @@
     const H = Math.min(20000, Math.max(200, m.h));
     const { svg, left } = designSVG(a.html, W, H);
     let file, out;
-    if (kind === 'svg') { file = base + '.svg'; out = { blob: new Blob([svg], { type: 'image/svg+xml' }), w: W, h: H }; }
+    let vector = null;
+    if (kind === 'svg') { vector = designVectorSVG(a.html); file = base + '.svg'; out = vector ? { blob: new Blob([vector.svg], { type: 'image/svg+xml' }), w: vector.w, h: vector.h } : { blob: new Blob([svg], { type: 'image/svg+xml' }), w: W, h: H }; }
     else {
       out = await designPNG(svg, W, H); file = base + '.png';
       if (out && kind === 'pdf') { out = await designPDF(out.blob); file = base + '.pdf'; }
@@ -975,9 +1010,10 @@
     /* A 3D model or anything else drawn by the design's own scripts is not in
        a still copy: said, not left for somebody to find. */
     const live = /<canvas|<script/i.test(a.html);
-    const more = (left ? ' - ' + fill('{0} picture(s) or style sheet(s) from other sites are not in it.', left) : '') + (live ? ' - ' + tr('Parts its scripts draw, like a 3D model, are not in it; \u201cAs it runs\u201d has them.') : '');
+    const vec = kind !== 'svg' ? '' : vector ? ' - ' + fill('{0} shapes a vector editor can change one by one.', vector.shapes) : ' - ' + tr('A vector editor sees it as one picture of a page. A design drawn as one SVG downloads as its shapes.');
+    const more = (left && !vector ? ' - ' + fill('{0} picture(s) or style sheet(s) from other sites are not in it.', left) : '') + (live && !vector ? ' - ' + tr('Parts its scripts draw, like a 3D model, are not in it; \u201cAs it runs\u201d has them.') : '') + vec;
     toast(said + more, more ? 'info' : 'success', more ? 8000 : 4000);
-    window.__amvLastExport = { file, w: out.w, h: out.h, left, live, size: out.blob.size, type: out.blob.type };
+    window.__amvLastExport = { file, w: out.w, h: out.h, left, live, vector: vector ? vector.shapes : null, size: out.blob.size, type: out.blob.type };
     return window.__amvLastExport;
   }
   /* Each button and link pressed once in a hidden frame of its own (Dec 12,

@@ -12,8 +12,8 @@ Statuses: READY_TO_ATTEMPT (every tool it needs is built), READY_WITH_A_NAMED_GA
 | --- | ---: | ---: | ---: | ---: | ---: |
 | main_chat | 238 | 0 | 1 | 1 | 0 |
 | code | 218 | 9 | 2 | 11 | 0 |
-| design | 235 | 4 | 0 | 1 | 0 |
-| all | 691 | 13 | 3 | 13 | 0 |
+| design | 239 | 0 | 0 | 1 | 0 |
+| all | 695 | 9 | 3 | 13 | 0 |
 
 ## What holds briefs back, most first
 
@@ -22,7 +22,6 @@ Statuses: READY_TO_ATTEMPT (every tool it needs is built), READY_WITH_A_NAMED_GA
 | `code.notebook` A notebook workspace | partial | 9 | code | Python and its charts run; a .ipynb file is not opened or written as a notebook. |
 | `design.geo_maps` Geographic maps with real map data | not_built | 8 | main_chat, code | Needs a map tile and geodata source chosen by the owner. |
 | `code.mobile_native` Building and signing an iOS or Android app | not_built | 4 | code | Coding writes the code and runs a web or installable web app in the preview; it cannot compile or sign a native app - that needs the platforms' build tools and the person's developer accounts. |
-| `design.vector_editable` An editable vector file | partial | 4 | design | The SVG download wraps the page in a foreignObject: it opens anywhere and scales, but a vector editor cannot edit its shapes as paths. |
 | `audio.voice_conversation` A spoken conversation that can be interrupted | needs_key | 2 | main_chat, code | Needs the deployment's speech service. |
 | `audio.transcribe` Turns an attached recording into a transcript | needs_key | 1 | code | Needs the deployment's speech service. |
 | `design.motion_video_export` A design's animation saved as a video file | not_built | 1 | design | Owner's decision first: video generation was removed (CLAUDE.md). This would record a design's own animation, not generate one. |
@@ -571,7 +570,7 @@ Statuses: READY_TO_ATTEMPT (every tool it needs is built), READY_WITH_A_NAMED_GA
 | D058 | design | Garden monitoring dashboard | READY_TO_ATTEMPT |  |  |
 | D059 | design | Community pantry dashboard | READY_TO_ATTEMPT |  |  |
 | D060 | design | Construction progress dashboard | READY_TO_ATTEMPT |  |  |
-| D061 | design | Digestive-system explainer graphic | READY_WITH_A_NAMED_GAP | `design.vector_editable` |  |
+| D061 | design | Digestive-system explainer graphic | READY_TO_ATTEMPT |  |  |
 | D062 | design | Economic multiplier explainer | READY_TO_ATTEMPT |  |  |
 | D063 | design | Scientific experiment diagram | READY_TO_ATTEMPT |  |  |
 | D064 | design | Historical migration map graphic | READY_TO_ATTEMPT |  | licensed assets |
@@ -591,11 +590,11 @@ Statuses: READY_TO_ATTEMPT (every tool it needs is built), READY_WITH_A_NAMED_GA
 | D078 | design | Community workshop flyer | READY_TO_ATTEMPT |  |  |
 | D079 | design | Podcast episode artwork system | READY_TO_ATTEMPT |  | licensed assets |
 | D080 | design | Public-awareness campaign graphic | READY_TO_ATTEMPT |  |  |
-| D081 | design | Scientific poster chart system | READY_WITH_A_NAMED_GAP | `design.vector_editable` |  |
+| D081 | design | Scientific poster chart system | READY_TO_ATTEMPT |  |  |
 | D082 | design | Public-budget treemap graphic | READY_TO_ATTEMPT |  |  |
 | D083 | design | Timeline of invention graphic | READY_TO_ATTEMPT |  |  |
-| D084 | design | Transit schematic map | READY_WITH_A_NAMED_GAP | `design.vector_editable` |  |
-| D085 | design | Accessibility icon set | READY_WITH_A_NAMED_GAP | `design.vector_editable` |  |
+| D084 | design | Transit schematic map | READY_TO_ATTEMPT |  |  |
+| D085 | design | Accessibility icon set | READY_TO_ATTEMPT |  |  |
 | D086 | design | Election-method comparison graphic | READY_TO_ATTEMPT |  |  |
 | D087 | design | Research-evidence matrix graphic | READY_TO_ATTEMPT |  |  |
 | D088 | design | Carbon-footprint breakdown graphic | READY_TO_ATTEMPT |  |  |

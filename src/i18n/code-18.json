@@ -27719,5 +27719,43 @@
   "it": "Le parti disegnate dai suoi script, come un modello 3D, non ci sono; “In esecuzione” le include.",
   "ko": "3D 모델처럼 스크립트가 그리는 부분은 들어 있지 않습니다. “실행 중 화면”에는 들어 있습니다.",
   "ta": "3D மாதிரி போன்ற ஸ்கிரிப்ட்கள் வரையும் பகுதிகள் இதில் இல்லை; “இயங்கும்போது” இல் அவை உள்ளன."
+ },
+ "{0} shapes a vector editor can change one by one.": {
+  "es": "{0} formas que un editor vectorial puede cambiar una por una.",
+  "zh": "{0} 个形状，可在矢量编辑器中逐个修改。",
+  "hi": "{0} आकृतियाँ, जिन्हें वेक्टर एडिटर में एक-एक करके बदला जा सकता है।",
+  "ar": "{0} شكلًا يمكن لمحرر الرسوم المتجهة تغييرها واحدًا تلو الآخر.",
+  "pt": "{0} formas que um editor vetorial pode alterar uma a uma.",
+  "fr": "{0} formes qu’un éditeur vectoriel peut modifier une par une.",
+  "de": "{0} Formen, die ein Vektoreditor einzeln ändern kann.",
+  "ja": "ベクターエディターで 1 つずつ変更できる {0} 個の図形。",
+  "ru": "{0} фигур, которые векторный редактор может менять по одной.",
+  "id": "{0} bentuk yang bisa diubah satu per satu di editor vektor.",
+  "bn": "{0}টি আকৃতি, যা ভেক্টর এডিটরে একটি একটি করে বদলানো যায়।",
+  "ur": "{0} اشکال، جنہیں ویکٹر ایڈیٹر ایک ایک کر کے بدل سکتا ہے۔",
+  "tr": "Bir vektör düzenleyicinin tek tek değiştirebileceği {0} şekil.",
+  "vi": "{0} hình mà trình chỉnh sửa vector có thể sửa từng hình một.",
+  "it": "{0} forme che un editor vettoriale può modificare una per una.",
+  "ko": "벡터 편집기에서 하나씩 바꿀 수 있는 도형 {0}개.",
+  "ta": "வெக்டர் எடிட்டரில் ஒவ்வொன்றாக மாற்றக்கூடிய {0} வடிவங்கள்."
+ },
+ "A vector editor sees it as one picture of a page. A design drawn as one SVG downloads as its shapes.": {
+  "es": "Un editor vectorial lo ve como una sola imagen de una página. Un diseño dibujado como un único SVG se descarga con sus formas.",
+  "zh": "矢量编辑器会把它视为一张页面图片。以单个 SVG 绘制的设计会以其形状下载。",
+  "hi": "वेक्टर एडिटर इसे पेज की एक तस्वीर के रूप में देखता है। एक SVG के रूप में बना डिज़ाइन अपनी आकृतियों के साथ डाउनलोड होता है।",
+  "ar": "يراه محرر الرسوم المتجهة صورة واحدة لصفحة. أما التصميم المرسوم كملف SVG واحد فيُنزَّل بأشكاله.",
+  "pt": "Um editor vetorial o vê como uma única imagem de uma página. Um design desenhado como um único SVG é baixado com suas formas.",
+  "fr": "Un éditeur vectoriel le voit comme une seule image de page. Un design dessiné en un seul SVG se télécharge avec ses formes.",
+  "de": "Ein Vektoreditor sieht es als ein einziges Bild einer Seite. Ein als ein SVG gezeichnetes Design wird mit seinen Formen heruntergeladen.",
+  "ja": "ベクターエディターではページの 1 枚の画像として扱われます。1 つの SVG として描かれたデザインは図形のままダウンロードされます。",
+  "ru": "Векторный редактор видит это как одно изображение страницы. Дизайн, нарисованный как один SVG, скачивается со своими фигурами.",
+  "id": "Editor vektor melihatnya sebagai satu gambar halaman. Desain yang digambar sebagai satu SVG diunduh dengan bentuk-bentuknya.",
+  "bn": "ভেক্টর এডিটর এটিকে একটি পৃষ্ঠার একটি ছবি হিসেবে দেখে। একটি SVG হিসেবে আঁকা ডিজাইন তার আকৃতিসহ ডাউনলোড হয়।",
+  "ur": "ویکٹر ایڈیٹر اسے صفحے کی ایک تصویر کے طور پر دیکھتا ہے۔ ایک SVG کے طور پر بنایا گیا ڈیزائن اپنی اشکال کے ساتھ ڈاؤن لوڈ ہوتا ہے۔",
+  "tr": "Bir vektör düzenleyici bunu bir sayfanın tek bir resmi olarak görür. Tek bir SVG olarak çizilen tasarım şekilleriyle iner.",
+  "vi": "Trình chỉnh sửa vector coi nó là một hình ảnh của trang. Thiết kế được vẽ thành một SVG sẽ tải xuống kèm các hình của nó.",
+  "it": "Un editor vettoriale lo vede come un’unica immagine di una pagina. Un design disegnato come un solo SVG si scarica con le sue forme.",
+  "ko": "벡터 편집기에서는 페이지 한 장의 그림으로 보입니다. 하나의 SVG로 그린 디자인은 도형 그대로 내려받습니다.",
+  "ta": "வெக்டர் எடிட்டர் இதைப் பக்கத்தின் ஒரே படமாகப் பார்க்கும். ஒரே SVG ஆக வரையப்பட்ட வடிவமைப்பு அதன் வடிவங்களுடன் பதிவிறங்கும்."
  }
 }

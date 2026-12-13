@@ -95,6 +95,33 @@ section('Pictures from other sites are counted, not pretended');
   ok(/1 picture\(s\) or style sheet\(s\) from other sites are not in it\./.test(t), 'and the download says so', t.slice(0, 300));
 }
 
+section('A design that is one drawing downloads as that drawing, shape by shape');
+{
+  /* An illustration the way Studio's engine is told to draw one: one inline
+     SVG alone in the page, its styles in the page's head. */
+  const ART = '<!doctype html><html lang="en"><head><style>.organ{fill:#c0392b;stroke:#222;stroke-width:2}</style></head><body style="margin:0">'
+    + '<svg viewBox="0 0 400 300" onclick="alert(1)"><rect width="400" height="300" fill="#fdf6e3"/><path class="organ" d="M100 100 C150 40 250 40 300 100 S250 220 200 240 Z"/>'
+    + '<circle cx="200" cy="140" r="18" fill="#2980b9"/><text x="20" y="280" font-size="18">Stomach</text><a href="javascript:alert(2)"><rect x="350" y="10" width="20" height="20"/></a><script>alert(3)</script></svg></body></html>';
+  await make(ART, 'Digestion');
+  const dl = page.waitForEvent('download');
+  const s = await pick('As an SVG');
+  const f = await dl;
+  const text = await (await import('node:fs')).promises.readFile(await f.path(), 'utf8');
+  ok(s.out && s.out.file === 'digestion.svg' && s.out.vector === 5 && s.out.w === 400 && s.out.h === 300, 'the drawing itself, at its own size, with its five shapes counted', s.out);
+  ok(/^<\?xml version="1.0" encoding="UTF-8"\?>\n<svg xmlns="http:\/\/www.w3.org\/2000\/svg"[^>]*viewBox="0 0 400 300"/.test(text) && !/foreignObject/.test(text), 'a plain SVG file, not a page wrapped inside one', text.slice(0, 140));
+  ok(/<path class="organ" d="M100 100 C150 40 250 40 300 100 S250 220 200 240 Z"/.test(text) && /<circle cx="200" cy="140" r="18"/.test(text) && /<text[^>]*>Stomach<\/text>/.test(text), 'its shapes and text are there as shapes and text', text.length);
+  ok(/<style>\.organ\{fill:#c0392b;stroke:#222;stroke-width:2\}<\/style>/.test(text), 'and the page’s styles travel inside it, so the shapes keep their colours', text.slice(0, 300));
+  ok(!/<script|onclick=|javascript:|alert\(/i.test(text), 'with no script, handler or javascript: link from the design', (text.match(/<script|onclick=|javascript:/gi) || []));
+  const parsed = await page.evaluate((t) => { const d = new DOMParser().parseFromString(t, 'image/svg+xml'); return { err: !!d.querySelector('parsererror'), root: d.documentElement.localName }; }, text);
+  ok(!parsed.err && parsed.root === 'svg', 'and it parses as SVG', parsed);
+  const t = await page.evaluate(() => [...document.querySelectorAll('.toast, [role="status"]')].map(x => x.textContent).join(' | '));
+  ok(/5 shapes a vector editor can change one by one\./.test(t), 'the notice says it is editable, shape by shape', t.slice(0, 300));
+  await make(TALL, 'Tall again');
+  const dl2 = page.waitForEvent('download'); await pick('As an SVG'); await dl2;
+  const t2 = await page.evaluate(() => [...document.querySelectorAll('.toast, [role="status"]')].map(x => x.textContent).join(' | '));
+  ok(/A vector editor sees it as one picture of a page\. A design drawn as one SVG downloads as its shapes\./.test(t2), 'a page that is not one drawing still downloads, and says a vector editor sees one picture', t2.slice(0, 400));
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('a-design-downloads-as-a-picture-and-an-svg') > 0) process.exitCode = 1;
