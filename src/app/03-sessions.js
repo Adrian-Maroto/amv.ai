@@ -33,7 +33,7 @@ function _persistSessions(){
        limit what they DRAW; storage keeps them all. When the device is out of
        room, the save fails loudly (_notifyStorageFull) instead of choosing
        what to throw away. */
-    store(_sessKey(), _SESSIONS);
+    store(_sessKey(), window._bpOut ? window._bpOut(_SESSIONS) : _SESSIONS);   /* big projects live in IndexedDB (big-project.js) */
     // Recents/Dev/Lab aren't AMVState keys, so tell the sync layer explicitly.
     try{ window.dispatchEvent(new Event("amv:sessions-changed")); }catch(e){}
   }catch(e){ if(_isQuotaErr(e)) _notifyStorageFull(); }
@@ -322,6 +322,7 @@ function _sessResume(id){
       _DEV.log = Array.isArray(st.log)?st.log:[];
       _DEV.lang = st.lang||'js';
       _DEV.project = st.project||{};
+      if(st.projectRef) _lazyLoad('big-project.js',()=>!!window._bpIn).then(k=>k&&window._bpIn(id));
       _DEV.activePath = st.activePath||'';
       _DEV.curCode = st.curCode||''; _DEV.curLang = st.curLang||'';
     } else if(k==='lab'){

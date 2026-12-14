@@ -78,7 +78,7 @@ section('A zipped project opens as that project');
   ok(r.app === 'document.getElementById("app").textContent = "Fresh bread daily";', 'read exactly', r.app);
   ok(!r.files.some(f => /node_modules|\.git|__MACOSX/.test(f)), 'nothing from node_modules, .git or a Mac’s resource folder', r.files);
   ok(!r.files.some(f => /escape/.test(f)), 'and a path that climbs out of the archive is never written', r.files);
-  ok(/Loaded 3 files/.test(r.said), 'it says what it loaded', r.said);
+  ok(/^Opened 3 files\. Left out: 1 file that is not text/.test(r.said), 'it says what it opened, then what it left out, in plain words', r.said);
   ok(/installed rather than written/.test(r.said) && /logo\.png/.test(r.said), 'and names what it left out, and why', r.said);
 }
 

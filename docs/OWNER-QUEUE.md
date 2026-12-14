@@ -9,6 +9,13 @@ without that yes.
 ## Queued Dec 13 (from a screenshot of amv.homes/#/coding and a long message)
 
 ### Coding (and the same checks in Studio, which likely shares each problem)
+**Done Dec 14 (items 1-3):** a Coding project holds 5,000 files and 120 MB of
+text (a zip of 3,000 files opens whole and comes back after a reload - kept
+in the browser's IndexedDB, since localStorage holds about 5 MB for the whole
+site, which was the real reason for the old 100); the file-count line shows
+only near that ceiling; the load report reads "Opened 3,001 files. Left out:
+15 files that are not text, such as pictures and fonts (...)" in the normal
+font. Suite: `e2e/a-big-project-opens-and-stays`.
 1. **A big project must open.** A zip of AMV's own repository stops at 100
    files ("100 of 100 files in this project", "2415 files past the 100 a
    project holds"). A project must hold well over 1,000 files - AMV itself is

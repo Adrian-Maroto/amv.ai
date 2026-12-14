@@ -29809,5 +29809,43 @@
   "it": "Mostra come notebook",
   "ko": "노트북으로 보기",
   "ta": "நோட்புக்காகக் காட்டு"
+ },
+ "This project is too big to keep on this device - its files stay open in this tab only.": {
+  "es": "Este proyecto es demasiado grande para guardarlo en este dispositivo: sus archivos solo siguen abiertos en esta pestaña.",
+  "zh": "此项目太大，无法保存在此设备上——它的文件只在这个标签页中保持打开。",
+  "hi": "यह प्रोजेक्ट इस डिवाइस पर रखने के लिए बहुत बड़ा है - इसकी फ़ाइलें सिर्फ़ इस टैब में खुली रहेंगी।",
+  "ar": "هذا المشروع أكبر من أن يُحفظ على هذا الجهاز - تبقى ملفاته مفتوحة في هذا التبويب فقط.",
+  "pt": "Este projeto é grande demais para ficar neste dispositivo - os arquivos ficam abertos só nesta aba.",
+  "fr": "Ce projet est trop gros pour être gardé sur cet appareil - ses fichiers restent ouverts dans cet onglet seulement.",
+  "de": "Dieses Projekt ist zu groß, um es auf diesem Gerät zu behalten - seine Dateien bleiben nur in diesem Tab geöffnet.",
+  "ja": "このプロジェクトは大きすぎてこの端末に保存できません。ファイルはこのタブでだけ開いたままになります。",
+  "ru": "Этот проект слишком велик, чтобы хранить его на устройстве: файлы остаются открытыми только в этой вкладке.",
+  "id": "Proyek ini terlalu besar untuk disimpan di perangkat ini - berkasnya hanya tetap terbuka di tab ini.",
+  "bn": "এই প্রজেক্টটি এই ডিভাইসে রাখার জন্য খুব বড় - এর ফাইলগুলো কেবল এই ট্যাবে খোলা থাকবে।",
+  "ur": "یہ پروجیکٹ اس ڈیوائس پر رکھنے کے لیے بہت بڑا ہے - اس کی فائلیں صرف اس ٹیب میں کھلی رہیں گی۔",
+  "tr": "Bu proje bu cihazda tutulamayacak kadar büyük - dosyaları yalnızca bu sekmede açık kalır.",
+  "vi": "Dự án này quá lớn để lưu trên thiết bị này - các tệp chỉ mở trong thẻ này.",
+  "it": "Questo progetto è troppo grande per restare su questo dispositivo: i file restano aperti solo in questa scheda.",
+  "ko": "이 프로젝트는 이 기기에 보관하기에 너무 큽니다. 파일은 이 탭에서만 열려 있습니다.",
+  "ta": "இந்தத் திட்டம் இந்தச் சாதனத்தில் வைக்க மிகப் பெரியது - அதன் கோப்புகள் இந்தத் தாவலில் மட்டும் திறந்திருக்கும்."
+ },
+ "This project’s files are kept on the device that opened them, so they are not here. Open it on that device, or upload the files again.": {
+  "es": "Los archivos de este proyecto se guardan en el dispositivo que los abrió, así que no están aquí. Ábrelo en ese dispositivo o vuelve a subir los archivos.",
+  "zh": "此项目的文件保存在打开它们的设备上，所以这里没有。请在那台设备上打开，或重新上传文件。",
+  "hi": "इस प्रोजेक्ट की फ़ाइलें उसी डिवाइस पर रखी हैं जिसने उन्हें खोला था, इसलिए वे यहाँ नहीं हैं। उसी डिवाइस पर खोलें, या फ़ाइलें फिर से अपलोड करें।",
+  "ar": "ملفات هذا المشروع محفوظة على الجهاز الذي فتحها، لذا ليست هنا. افتحه على ذلك الجهاز أو ارفع الملفات مجددًا.",
+  "pt": "Os arquivos deste projeto ficam no dispositivo que os abriu, por isso não estão aqui. Abra-o nesse dispositivo ou envie os arquivos de novo.",
+  "fr": "Les fichiers de ce projet sont gardés sur l’appareil qui les a ouverts, ils ne sont donc pas ici. Ouvrez-le sur cet appareil, ou téléversez à nouveau les fichiers.",
+  "de": "Die Dateien dieses Projekts liegen auf dem Gerät, das sie geöffnet hat, und sind daher nicht hier. Öffnen Sie es dort oder laden Sie die Dateien erneut hoch.",
+  "ja": "このプロジェクトのファイルは開いた端末に保存されているため、ここにはありません。その端末で開くか、ファイルをもう一度アップロードしてください。",
+  "ru": "Файлы этого проекта хранятся на устройстве, где его открыли, поэтому их здесь нет. Откройте его там или загрузите файлы снова.",
+  "id": "Berkas proyek ini disimpan di perangkat yang membukanya, jadi tidak ada di sini. Buka di perangkat itu, atau unggah ulang berkasnya.",
+  "bn": "এই প্রজেক্টের ফাইলগুলো যে ডিভাইস খুলেছিল সেখানে রাখা আছে, তাই এখানে নেই। সেই ডিভাইসে খুলুন, বা ফাইলগুলো আবার আপলোড করুন।",
+  "ur": "اس پروجیکٹ کی فائلیں اسی ڈیوائس پر ہیں جس نے انہیں کھولا تھا، اس لیے یہاں نہیں۔ اسی ڈیوائس پر کھولیں یا فائلیں دوبارہ اپ لوڈ کریں۔",
+  "tr": "Bu projenin dosyaları onları açan cihazda tutuluyor, bu yüzden burada değil. O cihazda açın ya da dosyaları yeniden yükleyin.",
+  "vi": "Tệp của dự án này được lưu trên thiết bị đã mở chúng nên không có ở đây. Hãy mở trên thiết bị đó, hoặc tải tệp lên lại.",
+  "it": "I file di questo progetto sono sul dispositivo che li ha aperti, quindi non sono qui. Aprilo su quel dispositivo o carica di nuovo i file.",
+  "ko": "이 프로젝트의 파일은 처음 연 기기에 보관되어 있어 여기에는 없습니다. 그 기기에서 열거나 파일을 다시 업로드하세요.",
+  "ta": "இந்தத் திட்டத்தின் கோப்புகள் அவற்றைத் திறந்த சாதனத்தில் வைக்கப்பட்டுள்ளன, எனவே இங்கே இல்லை. அந்தச் சாதனத்தில் திறக்கவும், அல்லது கோப்புகளை மீண்டும் பதிவேற்றவும்."
  }
 }

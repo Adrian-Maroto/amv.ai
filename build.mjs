@@ -277,6 +277,7 @@ function emitSandbox() {
   writeFileSync('dna-editor.js', readFileSync('src/design/dna-editor.js'));
   writeFileSync('design-merge.js', readFileSync('src/design/design-merge.js'));
   writeFileSync('notebook.js', readFileSync('src/code/notebook.js'));
+  writeFileSync('big-project.js', readFileSync('src/code/big-project.js'));
   writeFileSync('security.js', readFileSync('src/security/security.js'));
   writeFileSync('spending.js', readFileSync('src/finance/spending.js'));
   writeFileSync('family.js', readFileSync('src/finance/family.js'));
@@ -1357,6 +1358,7 @@ const PUBLISH = [
   'dna-editor.js',         // the Design DNA editor, fetched the first time it is opened
   'design-merge.js',       // merges two devices' copies of a Studio project, fetched by a pull that carries one
   'notebook.js',           // a .ipynb opened in Coding as cells that run, fetched when one is opened
+  'big-project.js',        // keeps a project past a megabyte in IndexedDB, fetched when one is opened or uploaded
   'security.js',           // passkeys, the authenticator app and recovery codes, fetched when Security opens
   'spending.js',           // the spending limits pane, fetched the first time it is opened
   'family.js',             // the Family settings pane, fetched the first time it is opened

@@ -625,7 +625,10 @@ try{ window.AMV_TOOLS=AMV_TOOLS; window._amvRunTool=_amvRunTool; window._crewToo
    you left off.
    ══════════════════════════════════════════════════════════════ */
 const CTX_LIMIT_TOKENS = 180000;      // usable context budget
-const CTX_MAX_FILES    = 100;         // max files in a Dev project
+/* 5,000, not 100 (owner, Dec 13: AMV's own repository is 2,716 files). A
+   project past a megabyte is kept in IndexedDB (big-project.js), which is
+   what made the old ceiling necessary; the size ceiling is DEV_MAX_PROJECT_CHARS. */
+const CTX_MAX_FILES    = 5000;        // max files in a Dev project
 /* THE BIGGEST SINGLE FILE THAT CAN BE OPENED.
 
    It was 800,000 bytes, which sounds generous and is not: ten thousand lines
@@ -945,11 +948,11 @@ function _ctxFileCount(kind){
 function _ctxFileGuard(kind, incoming){
   try{
     const have = _ctxFileCount(kind);
-    const n = incoming || 1;
-    if(have + n > CTX_MAX_FILES){
-      const room = Math.max(0, CTX_MAX_FILES - have);
+    const n = incoming || 1, MAX = kind==='dev' ? CTX_MAX_FILES : 100;   /* a chat keeps 100 */
+    if(have + n > MAX){
+      const room = Math.max(0, MAX - have);
       toast(
-        'File limit reached - '+CTX_MAX_FILES+' files per '+(kind==='chat'?'conversation':'session')+'. '+
+        'File limit reached - '+MAX+' files per '+(kind==='chat'?'conversation':'session')+'. '+
         (room ? 'You can add '+room+' more.' : 'Start a new '+(kind==='chat'?'chat':'session')+' and carry a handoff across to keep going.'),
         'error', 6500
       );

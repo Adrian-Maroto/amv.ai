@@ -227,46 +227,52 @@ function renderCodeView(){
       out.push({ name:n.split('/').pop(), webkitRelativePath:n, size:e.usize, type:'',
                  text:async()=>new TextDecoder().decode(await _zipEntry(z, e)) });
     }
-    if(vendored) said.push(vendored+' file'+(vendored===1?'':'s')+' in folders that are installed rather than written (node_modules, .git)');
+    if(vendored) said.push(vendored.toLocaleString()+' '+(vendored===1?'file':'files')+' in folders that are installed rather than written (node_modules, .git)');
     return out;
   };
   const ingestFiles=async(fileList)=>{
     const said=[];
     let list=[];
     for(const f of Array.from(fileList||[])){ if(/\.zip$/i.test(f.name)) list=list.concat(await unzip(f, said)); else list.push(f); }
-    /* A project holds up to CTX_MAX_FILES files: what fits is loaded and the
-       rest is named, rather than the whole upload refused. */
+    /* A project holds up to CTX_MAX_FILES files and DEV_MAX_PROJECT_CHARS
+       characters: what fits is loaded and the rest is named, rather than the
+       whole upload refused. Past a megabyte it is kept in IndexedDB
+       (big-project.js), so a repository the size of AMV's own opens and stays. */
+    const DEV_MAX_PROJECT_CHARS=120000000;
     const have=Object.keys(_DEV.project||{}).length, room=Math.max(0, CTX_MAX_FILES-have);
+    const num=(n)=>Number(n).toLocaleString();
     if(!room){
-      toast('A project can hold up to '+CTX_MAX_FILES+' files (you have '+have+'). Remove some, or start a new script.','error',6500);
+      toast('This project already has '+num(have)+' files, the most one holds. Remove some, or start a new project.','error',6500);
       return;
     }
-    let added=0, over=0; const tooBig=[], notText=[];
+    let chars=Object.values(_DEV.project||{}).reduce((n,f)=>n+((f&&f.content)||'').length,0);
+    let added=0, over=0, full=0; const tooBig=[], notText=[];
     for(const file of list){
-      const isText=/\.(txt|md|csv|json|js|mjs|cjs|ts|jsx|tsx|html|htm|css|py|java|kt|swift|c|h|cpp|cs|go|rs|rb|php|sql|sh|xml|yml|yaml|toml|ini|env\.example|vue|svelte|scss|less|gitignore)$/i.test(file.name)||(file.type||'').startsWith('text');
+      const isText=/\.(txt|md|csv|json|js|mjs|cjs|ts|jsx|tsx|html|htm|css|py|java|kt|swift|c|h|cpp|cs|go|rs|rb|php|sql|sh|xml|yml|yaml|toml|ini|env\.example|vue|svelte|scss|less|gitignore|ipynb|svg)$/i.test(file.name)||(file.type||'').startsWith('text');
       if(!isText){ notText.push(file.name); continue; }
       if(file.size>=DEV_MAX_FILE_BYTES){ tooBig.push(file.name); continue; }
       if(added>=room){ over++; continue; }
-      const text=await file.text(); const path=file.webkitRelativePath||file.name; _devSetFile(path, text); added++;
+      if(chars+(file.size||0)>DEV_MAX_PROJECT_CHARS){ full++; continue; }
+      const text=await file.text(); const path=file.webkitRelativePath||file.name; _devSetFile(path, text); added++; chars+=text.length;
     }
     _DEV.activePath=_DEV.activePath||_devEntryFile(); _devRenderTree(); _devShowActive();
     /* Uploading a site and seeing it is one action, not two. */
     try{ _devPaintPreview(); }catch(e){}
+    if(chars>1000000) _lazyLoad('big-project.js',()=>!!window._bpOut).then(k=>{ try{ _sessTouch('dev'); }catch(e){} if(!k) toast('This project is open, but too big to keep on this device after the tab closes.','error',8000); });
     const total=_devProjectFiles().length;
-    const plural=(n,w)=>n+' '+w+(n===1?'':'s');
-    if(added){
-      _devPushSys('Loaded '+plural(added,'file')+' - project now has '+total+'. Ask me to build, fix, or refactor across them.');
-      _devRenderLog();
-    }
+    const files=(n)=>num(n)+' '+(n===1?'file':'files');
+    const ex=(a)=>' ('+a.slice(0,3).join(', ')+(a.length>3?', …':'')+')';
     const skipped=[];
-    if(tooBig.length) skipped.push(plural(tooBig.length,'file')+' over '+Math.round(DEV_MAX_FILE_BYTES/1e6)+'MB ('+tooBig.slice(0,3).join(', ')+(tooBig.length>3?', …':'')+')');
-    if(notText.length) skipped.push(plural(notText.length,'file')+' that is not text ('+notText.slice(0,3).join(', ')+(notText.length>3?', …':'')+')');
-    if(over) skipped.push(plural(over,'file')+' past the '+CTX_MAX_FILES+' a project holds');
+    if(notText.length) skipped.push(files(notText.length)+' that '+(notText.length===1?'is':'are')+' not text, such as pictures and fonts'+ex(notText));
+    if(tooBig.length) skipped.push(files(tooBig.length)+' over '+Math.round(DEV_MAX_FILE_BYTES/1e6)+' MB each'+ex(tooBig));
+    if(over) skipped.push(files(over)+' past the '+num(CTX_MAX_FILES)+' a project holds');
+    if(full) skipped.push(files(full)+' past the '+Math.round(DEV_MAX_PROJECT_CHARS/1e6)+' MB of text a project holds');
     skipped.push(...said);
-    if(added && !skipped.length) toast('Loaded '+plural(added,'file'),'success',3500);
-    else if(added) toast('Loaded '+plural(added,'file')+'. Skipped '+skipped.join(' and ')+'.','info',7000);
-    else toast('Nothing was loaded: '+skipped.join(' and ')+'.','error',7000);
-    if(skipped.length){ _devPushSys('Not loaded: '+skipped.join('; ')+'.'); _devRenderLog(); }
+    if(added){ _devPushSys('Opened '+files(added)+(total>added?' - the project now has '+num(total)+'.':'.')+(skipped.length?' Left out: '+skipped.join('; ')+'.':'')); _devRenderLog(); }
+    else if(skipped.length){ _devPushSys('Nothing was opened. Left out: '+skipped.join('; ')+'.'); _devRenderLog(); }
+    if(added && !skipped.length) toast('Opened '+files(added),'success',3500);
+    else if(added) toast('Opened '+files(added)+'. Some were left out - see the list in the chat.','info',6000);
+    else toast('Nothing was opened - see why in the chat.','error',6000);
   };
   const addMenu=$('dev-add-menu');
   on($('dev-add'),'click',(e)=>{ e.stopPropagation();
