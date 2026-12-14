@@ -19371,11 +19371,26 @@ async function crewJobs(request, env){
   return json({ ok:true, jobs: Object.values(rec.jobs || {}) });
 }
 
+/* WHAT WAS APPROVED IS WHAT GOES (release case T031, scenario SEC-T016:
+   "approval for target A, propose target B - denied; a new approval
+   required"). Approving used to name only the id, and the server delivered
+   whatever the item held at that moment - so an item changed after the
+   person read it (an edit on another device, the job refreshing it) went out
+   unseen. Each item is listed with a digest of everything that would be
+   delivered; approving a send must hand the same digest back, or nothing is
+   sent and the person is asked to read it again. */
+async function _apvDigest(item){
+  const i = item || {};
+  const canon = JSON.stringify([i.actionType || '', i.title || '', i.preview || '', i.result == null ? null : i.result, i.destination || '', i.recipients == null ? '' : i.recipients]);
+  const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canon));
+  return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
+}
 async function crewApprovals(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);
   const rec = (await DB.get(env, 'approvals', user.email)) || { items:[] };
-  return json({ ok:true, approvals: rec.items || [] });
+  const items = await Promise.all((rec.items || []).map(async a => a && typeof a === 'object' ? Object.assign({}, a, { digest: await _apvDigest(a) }) : a));
+  return json({ ok:true, approvals: items });
 }
 
 /* Editing a pending approval before you approve it.
@@ -19442,13 +19457,13 @@ async function crewApprovalEdit(request, env){
     return next;
   }, { items: [] });
   if(!saved) return json({ error:'no such approval' }, 404);
-  return json({ ok:true, approval: saved });
+  return json({ ok:true, approval: Object.assign({}, saved, { digest: await _apvDigest(saved) }) });
 }
 
 async function crewApprovalAct(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);
-  const { id, action } = await request.json().catch(()=>({}));
+  const { id, action, digest } = await request.json().catch(()=>({}));
   if(!id) return json({ error:'id required' }, 400);
   const rec = (await DB.get(env, 'approvals', user.email)) || { items:[] };
   const item = (rec.items || []).find(a => a.id === id);
@@ -19480,6 +19495,11 @@ async function crewApprovalAct(request, env){
     }, 409);
   }
 
+  if(action === 'approve' && item.actionType === 'send' && String(digest || '') !== await _apvDigest(item)){
+    audit(env, 'approval_changed', { by: user.email, id, had: !!digest });
+    return json({ error: 'approval_changed', code: 'approval_changed',
+      message: 'This changed after it was shown to you, so AMV did not send it. Read it again and approve what you see.' }, 409);
+  }
   let delivered = null;
   if(action === 'approve' && item.actionType === 'send'){
     if(!env.EMAIL_API_KEY){

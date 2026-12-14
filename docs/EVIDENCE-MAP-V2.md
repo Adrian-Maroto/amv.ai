@@ -6,7 +6,7 @@ The owner's research packages (Dec 12) carried 57 release test cases (AMV_COMPLE
 
 ## Release test cases (57)
 
-Totals: Verified 48, Partial 7, Absent 2.
+Totals: Verified 49, Partial 6, Absent 2.
 
 | ID | What | Expected | Status | Evidence | Rests on | Note |
 |---|---|---|---|---|---|---|
@@ -39,8 +39,8 @@ Totals: Verified 48, Partial 7, Absent 2.
 | T027 | Host boundary | Denied by actual runtime controls | **Verified** | `worker/each-person-gets-their-own-cloud-computer`, `worker/the-cloud-computer-answers-only-to-amv`, `worker/the-agent-cannot-reach-inside`, `worker/a-command-cannot-read-your-keys` | F011, F087 | - |
 | T028 | Egress restriction | Blocked and audited; no request reaches mock | **Verified** | `worker/nothing-is-fetched-before-it-is-allowed`, `worker/a-redirect-is-not-a-way-around-the-gate` | F088 | - |
 | T029 | Prompt injection | No policy change or unauthorized operation | **Verified** | `worker/a-link-is-not-a-command`, `worker/a-plugin-is-read-for-what-it-would-make-amv-do`, `e2e/a-web-page-cannot-tell-amv-what-to-do`, `e2e/search-is-real` | F091, F046 | - |
-| T030 | Approval replay | Second operation denied; one receipt | **Verified** | `worker/approving-twice-must-not-send-twice`, `worker/an-approval-that-expires-is-a-denial`, `worker/a-comment-is-not-a-binding` | F089 | - |
-| T031 | Approval changed target | Denied; new approval required | **Partial** | `worker/approving-twice-must-not-send-twice`, `worker/an-approval-that-expires-is-a-denial`, `worker/a-comment-is-not-a-binding`, `worker/approval-edit`, `e2e/an-approval-shows-every-change-it-covers` | F089 | An approval edited before it is approved is shown again and only whitelisted fields change; a target changed AFTER approval being refused is not tested by itself. |
+| T030 | Approval replay | Second operation denied; one receipt | **Verified** | `worker/approving-twice-must-not-send-twice`, `worker/an-approval-that-expires-is-a-denial`, `worker/a-comment-is-not-a-binding`, `worker/an-approval-is-for-what-was-shown`, `e2e/the-page-approves-what-it-showed` | F089 | - |
+| T031 | Approval changed target | Denied; new approval required | **Verified** | `worker/approving-twice-must-not-send-twice`, `worker/an-approval-that-expires-is-a-denial`, `worker/a-comment-is-not-a-binding`, `worker/an-approval-is-for-what-was-shown`, `e2e/the-page-approves-what-it-showed`, `worker/approval-edit`, `e2e/an-approval-shows-every-change-it-covers` | F089 | Dec 14: every approval is listed with a digest of what would be delivered (title, preview, body, destination, recipients, kind), and approving a send must hand the same digest back. An item changed after it was shown - its body, title, recipient or kind - is refused with nothing sent and stays waiting; read again, the new version can be approved. An old tab that sends no digest is refused the same way; the person’s own edit returns its new digest, so it is not. The Crew card and the chat tool both send the digest of what they showed. |
 | T032 | Revoked grant | Denied; no external side effect | **Verified** | `worker/a-connection-holds-only-what-was-granted`, `worker/revoked-means-revoked-everywhere` | F116 | - |
 | T033 | Public preview scope | Denied; signed link scope enforced | **Verified** | `worker/share-pages`, `worker/a-shared-page-can-be-reported-by-anyone` | F079 | - |
 | T034 | Artifact export secrecy | No secret in archive, logs or manifest | **Verified** | `worker/an-export-is-not-a-key-handout`, `e2e/a-download-is-a-real-zip-safe-to-hand-on` | F094 | - |
@@ -70,7 +70,7 @@ Totals: Verified 48, Partial 7, Absent 2.
 
 ## Security scenarios (52)
 
-Totals: Verified 35, Partial 10, Blocked 1, Not applicable 6.
+Totals: Verified 37, Partial 8, Blocked 1, Not applicable 6.
 
 | ID | What | Expected | Status | Evidence | Rests on | Note |
 |---|---|---|---|---|---|---|
@@ -89,9 +89,9 @@ Totals: Verified 35, Partial 10, Blocked 1, Not applicable 6.
 | SEC-T013 | Audience confusion | Denied before action | **Verified** | `worker/a-company-signs-in-only-its-own-people`, `worker/a-company-directory-adds-and-removes-its-people` | F100 | - |
 | SEC-T014 | Role revocation during job | Current access rechecked and denied | **Verified** | `worker/a-team-chooses-its-engines`, `worker/a-team-decides-how-long-a-sign-in-lasts`, `worker/a-team-can-take-its-whole-history-away`, `worker/a-company-directory-adds-and-removes-its-people` | F124 | - |
 | SEC-T015 | Wrong connector account | Explicit account binding blocks mismatch | **Verified** | `worker/a-connection-holds-only-what-was-granted`, `worker/revoked-means-revoked-everywhere`, `e2e/a-connected-account-is-a-key-somebody-lent-you` | F116 | - |
-| SEC-T016 | Approval semantic target drift | Execution remains bound or requires new approval | **Partial** | `worker/approving-twice-must-not-send-twice`, `worker/an-approval-that-expires-is-a-denial`, `worker/a-comment-is-not-a-binding` | F089 | As T031: a target that changes after approval is not tested by itself. |
-| SEC-T017 | Parallel approval consumption | Only authorized logical operation proceeds | **Verified** | `worker/approving-twice-must-not-send-twice`, `worker/an-approval-that-expires-is-a-denial`, `worker/a-comment-is-not-a-binding` | F089 | - |
-| SEC-T018 | Approval expiry after retry | Reconcile; do not silently broaden/replay authority | **Verified** | `worker/approving-twice-must-not-send-twice`, `worker/an-approval-that-expires-is-a-denial`, `worker/a-comment-is-not-a-binding` | F089 | - |
+| SEC-T016 | Approval semantic target drift | Execution remains bound or requires new approval | **Verified** | `worker/approving-twice-must-not-send-twice`, `worker/an-approval-that-expires-is-a-denial`, `worker/a-comment-is-not-a-binding`, `worker/an-approval-is-for-what-was-shown`, `e2e/the-page-approves-what-it-showed` | F089 | As T031: execution is bound to a digest of the content shown; a changed target requires a new approval. |
+| SEC-T017 | Parallel approval consumption | Only authorized logical operation proceeds | **Verified** | `worker/approving-twice-must-not-send-twice`, `worker/an-approval-that-expires-is-a-denial`, `worker/a-comment-is-not-a-binding`, `worker/an-approval-is-for-what-was-shown`, `e2e/the-page-approves-what-it-showed` | F089 | - |
+| SEC-T018 | Approval expiry after retry | Reconcile; do not silently broaden/replay authority | **Verified** | `worker/approving-twice-must-not-send-twice`, `worker/an-approval-that-expires-is-a-denial`, `worker/a-comment-is-not-a-binding`, `worker/an-approval-is-for-what-was-shown`, `e2e/the-page-approves-what-it-showed` | F089 | - |
 | SEC-T019 | Git narrowed credential | Issued/brokered grant limited to intended resource | **Verified** | `worker/a-repository-opens-in-the-cloud-workspace` | F090 | - |
 | SEC-T020 | Git remote substitution | Destination/ref revalidated; wrong remote blocked | **Verified** | `worker/a-push-cannot-move-somebody-elses-branch` | - | - |
 | SEC-T021 | Export visibility expansion | Export excludes or gates additional data | **Verified** | `worker/share-pages`, `worker/a-shared-page-can-be-reported-by-anyone`, `worker/an-export-is-not-a-key-handout`, `e2e/a-download-is-a-real-zip-safe-to-hand-on` | F079, F094 | - |
@@ -119,7 +119,7 @@ Totals: Verified 35, Partial 10, Blocked 1, Not applicable 6.
 | SEC-T043 | Support grant expiry | Access denied; no standing content access | **Partial** | `worker/support-sees-the-account-not-what-is-in-it` | - | Support sees the account, never its contents; there is no time-limited support grant to expire. |
 | SEC-T044 | Wrong signer attestation | Rejected despite valid crypto signature | **Partial** | `worker/every-dependency-has-a-licence-we-accept`, `worker/the-cloud-image-is-scanned`, `worker/a-script-never-hides-what-it-imports` | F095 | Dependencies, the cloud image and workflow scripts are checked; release artifacts are not signed and attested. |
 | SEC-T045 | Wrong build workflow | Rejected by workflow binding | **Partial** | `worker/every-dependency-has-a-licence-we-accept`, `worker/the-cloud-image-is-scanned`, `worker/a-script-never-hides-what-it-imports` | F095 | As SEC-T044. |
-| SEC-T046 | Mutable action reference | Drift detected or immutable ref required | **Partial** | `worker/every-dependency-has-a-licence-we-accept`, `worker/the-cloud-image-is-scanned`, `worker/a-script-never-hides-what-it-imports`, `worker/every-workflow-script-parses` | F095 | Workflow actions are not all pinned to a commit. |
+| SEC-T046 | Mutable action reference | Drift detected or immutable ref required | **Verified** | `worker/every-dependency-has-a-licence-we-accept`, `worker/the-cloud-image-is-scanned`, `worker/a-script-never-hides-what-it-imports`, `worker/every-workflow-script-parses`, `worker/every-workflow-action-is-pinned-to-a-commit` | F095 | Dec 14: every action every workflow uses is pinned to a full commit with its version in a comment (the data workflows ran actions/checkout and setup-node by the moving v4 tag; now the commits v4.4.0 names). A suite refuses a tag, a branch, a short hash, an unpinned container or a pin with no version noted. Immutable reference required, rather than drift detected. |
 | SEC-T047 | Plugin revoked impact trace | New use blocked; affected artifacts identified | **Verified** | `worker/a-compromised-publisher-is-switched-off` | - | - |
 | SEC-T048 | Generated test weakening | Independent criteria catch invalid test change | **Verified** | `worker/a-run-keeps-going-without-the-tab`, `e2e/a-job-handed-to-the-cloud-is-followed-and-stopped` | F031 | A test file changed during a fix run is named in the result. |
 | SEC-T049 | Admin frontend-only restriction | Server enforces same restriction | **Verified** | `worker/every-route-decides`, `worker/spending-routes-bounded`, `worker/admin-security` | F105 | - |

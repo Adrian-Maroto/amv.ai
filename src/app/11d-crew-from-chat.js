@@ -497,6 +497,8 @@ function _sectionErr(e){
   return 'That did not work: ' + msg + '. Tell the user plainly - do NOT say it worked.';
 }
 
+/* Each approval's digest as the list showed it: approving sends it back (T031). */
+const _apvSeen = {};
 async function _sectionTool(name, input){
   input = input || {};
 
@@ -552,6 +554,7 @@ async function _sectionTool(name, input){
         : (typeof _cwApprovals==='function' ? _cwApprovals() : []);
     }catch(e){ return { text:_sectionErr(e), render:null }; }
     if(!items.length) return { text:'Nothing is waiting for them. Say they are all caught up.', render:null };
+    items.forEach(a => { _apvSeen[a.id] = a.digest; });
     return { text:'Waiting for their approval (' + items.length + '):\n'
       + items.map(a => '- [' + a.id + '] ' + String(a.title||'Untitled').slice(0,120)
           + (a.actionType === 'send' ? ' - APPROVING THIS SENDS IT' : ' - review only')
@@ -566,7 +569,7 @@ async function _sectionTool(name, input){
     let d;
     try{
       if(!(window.AMV_API && AMV_API.live && typeof AMV_API.actApproval==='function')) throw new Error('not-connected');
-      d = await AMV_API.actApproval(id, action);
+      d = await AMV_API.actApproval(id, action, _apvSeen[id]);
     }catch(e){ return { text:_sectionErr(e), render:null }; }
     try{ if(typeof S!=='undefined' && S.tab==='crew' && typeof renderCrewView==='function') renderCrewView(); }catch(e){}
     if(action === 'reject') return { text:'Rejected and discarded. It will not be sent.', render:null };

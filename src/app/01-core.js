@@ -1473,7 +1473,7 @@ const AMV_API = {
   async jobs(){ const r=await this._fetch('/api/jobs'); return (await r.json()).jobs||[]; },
   async toggleJob(id,on){ return this._wrote('/api/jobs',{id,on},'That switch could not be saved.'); },
   async approvals(){ const r=await this._fetch('/api/approvals'); return (await r.json()).approvals||[]; },
-  async actApproval(id,action){ return this._wrote('/api/approvals/act',{id,action}); },
+  async actApproval(id,action,digest){ return this._wrote('/api/approvals/act',{id,action,digest}); },
   async pauseAutonomy(paused){ return this._wrote('/auto/pause',{paused:!!paused},'The server did not accept that.'); },
   /* Public on purpose, and unauthenticated: it is an aggregate count of a
      public catalogue. No token is attached because none is needed, and one

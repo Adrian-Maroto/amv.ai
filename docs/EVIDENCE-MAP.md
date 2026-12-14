@@ -111,7 +111,7 @@ Totals: Verified 99, Partial 14, Absent 9, Blocked 3.
 | F086 | P0 | Tenant boundary | **Verified** | `worker/one-account-cannot-reach-anothers-things`, `worker/cross-account-writes` | - |
 | F087 | P0 | Guest secret isolation | **Verified** | `worker/the-agent-cannot-reach-inside`, `worker/a-command-cannot-read-your-keys` | - |
 | F088 | P0 | Network policy | **Verified** | `worker/nothing-is-fetched-before-it-is-allowed`, `worker/a-redirect-is-not-a-way-around-the-gate` | - |
-| F089 | P0 | Approval binding | **Verified** | `worker/approving-twice-must-not-send-twice`, `worker/an-approval-that-expires-is-a-denial`, `worker/a-comment-is-not-a-binding` | - |
+| F089 | P0 | Approval binding | **Verified** | `worker/approving-twice-must-not-send-twice`, `worker/an-approval-that-expires-is-a-denial`, `worker/a-comment-is-not-a-binding`, `worker/an-approval-is-for-what-was-shown`, `e2e/the-page-approves-what-it-showed` | Dec 14: an approval is bound to a digest of exactly what it would deliver; a send whose item changed after it was shown is refused and must be approved again. |
 | F090 | P0 | Git credential proxy | **Verified** | `worker/a-repository-opens-in-the-cloud-workspace` | The GitHub key never enters the machine. |
 | F091 | P0 | Prompt injection controls | **Verified** | `worker/a-link-is-not-a-command`, `worker/a-plugin-is-read-for-what-it-would-make-amv-do` | - |
 | F092 | P0 | Preview origin | **Verified** | `worker/no-route-lends-its-cookie-to-a-stranger`, `worker/somebody-elses-code-runs-on-this-page` | - |

@@ -196,10 +196,12 @@
    ],
    "suites": [
     "worker/approval-edit",
-    "e2e/an-approval-shows-every-change-it-covers"
+    "e2e/an-approval-shows-every-change-it-covers",
+    "worker/an-approval-is-for-what-was-shown",
+    "e2e/the-page-approves-what-it-showed"
    ],
-   "status": "Partial",
-   "note": "An approval edited before it is approved is shown again and only whitelisted fields change; a target changed AFTER approval being refused is not tested by itself."
+   "status": "Verified",
+   "note": "Dec 14: every approval is listed with a digest of what would be delivered (title, preview, body, destination, recipients, kind), and approving a send must hand the same digest back. An item changed after it was shown - its body, title, recipient or kind - is refused with nothing sent and stays waiting; read again, the new version can be approved. An old tab that sends no digest is refused the same way; the person’s own edit returns its new digest, so it is not. The Crew card and the chat tool both send the digest of what they showed."
   },
   "T032": {
    "f": [
@@ -474,8 +476,12 @@
    "f": [
     "F089"
    ],
-   "status": "Partial",
-   "note": "As T031: a target that changes after approval is not tested by itself."
+   "status": "Verified",
+   "note": "As T031: execution is bound to a digest of the content shown; a changed target requires a new approval.",
+   "suites": [
+    "worker/an-approval-is-for-what-was-shown",
+    "e2e/the-page-approves-what-it-showed"
+   ]
   },
   "SEC-T017": {
    "f": [
@@ -649,10 +655,11 @@
     "F095"
    ],
    "suites": [
-    "worker/every-workflow-script-parses"
+    "worker/every-workflow-script-parses",
+    "worker/every-workflow-action-is-pinned-to-a-commit"
    ],
-   "status": "Partial",
-   "note": "Workflow actions are not all pinned to a commit."
+   "status": "Verified",
+   "note": "Dec 14: every action every workflow uses is pinned to a full commit with its version in a comment (the data workflows ran actions/checkout and setup-node by the moving v4 tag; now the commits v4.4.0 names). A suite refuses a tag, a branch, a short hash, an unpinned container or a pin with no version noted. Immutable reference required, rather than drift detected."
   },
   "SEC-T047": {
    "suites": [

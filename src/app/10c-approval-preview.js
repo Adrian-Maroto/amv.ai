@@ -240,7 +240,7 @@ async function _apvDoApprove(a){
   }
   let d;
   try{
-    d = await AMV_API.actApproval(a.id,'approve');
+    d = await AMV_API.actApproval(a.id,'approve',a.digest);
   }catch(e){
     toast('That was NOT '+String(past).toLowerCase()+(e&&e.message?' ('+e.message+')':'')+
           '. It is still in your approvals - try again.','error',7000);
@@ -449,9 +449,11 @@ async function _apvPushEdit(a){
   try{
     const res = await AMV_API._fetch('/api/approvals/edit',{method:'POST',body:JSON.stringify({id:a.id,patch:{title:a.title,destination:a.destination,recipients:a.recipients,scheduledAt:a.scheduledAt,recurrence:a._recur,from:a.account,result:a.result}})});
     st = (res && res.ok !== false) ? 'saved' : 'failed';
+    var dg = st === 'saved' ? ((await res.json().catch(()=>0)) || {}).approval : 0;
   }catch(e){ st = 'failed'; }
   const list=_cwApprovals(); const me=list.find(x=>x.id===a.id);
-  if(me){ me._editSync = st === 'saved' ? 'saved' : 'failed'; _cwSaveApprovals(list); }
+  /* The edit is what will be approved now: its new digest (T031). */
+  if(me){ me._editSync = st === 'saved' ? 'saved' : 'failed'; if(dg && dg.digest) me.digest = a.digest = dg.digest; _cwSaveApprovals(list); }
   return st;
 }
 /* If the edit set a recurring "when", register it as scheduled work so it shows

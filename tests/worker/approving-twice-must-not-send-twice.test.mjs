@@ -23,7 +23,7 @@ const ROOT = join(__dir, '..', '..');
 const src = readFileSync(join(ROOT, 'amv-backend.js'), 'utf8');
 mkdirSync(join(__dir, '.build'), { recursive: true });
 const harness = join(__dir, '.build', 'approveonce.harness.mjs');
-writeFileSync(harness, src + '\nexport { DB, crewApprovalAct, signToken };\n');
+writeFileSync(harness, src + '\nexport { DB, crewApprovalAct, crewApprovals, signToken };\n');
 const W = await import(harness + '?t=' + Date.now());
 
 const USER = 'ada@example.com';
@@ -74,8 +74,12 @@ function makeEnv() {
   };
 }
 const tokenFor = (env, email) => W.signToken({ email }, env.JWT_SECRET, 3600, env, 'access');
-const act = (env, token, id, action) => W.crewApprovalAct(new Request('https://w/api/approvals/act',
-  { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: JSON.stringify({ id, action }) }), env);
+/* As the person's screen does: the item as listed, and its digest handed back. */
+const act = async (env, token, id, action) => {
+  const listed = ((await (await W.crewApprovals(new Request('https://w/api/approvals', { headers: { Authorization: 'Bearer ' + token } }), env)).json()).approvals || []).find(a => a.id === id);
+  return W.crewApprovalAct(new Request('https://w/api/approvals/act',
+    { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: JSON.stringify({ id, action, digest: listed && listed.digest }) }), env);
+};
 
 async function seed(env) {
   await W.DB.put(env, 'approvals', USER, { items: [

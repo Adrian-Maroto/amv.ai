@@ -2215,7 +2215,7 @@ async function _crewSyncLive(){
         });
       }));
     }
-    if(appr){ store('amv_cw_approvals', appr.map(a=>({id:a.id,icon:a.icon,title:a.title,preview:a.preview}))); }
+    if(appr){ store('amv_cw_approvals', appr.map(a=>({id:a.id,icon:a.icon,title:a.title,preview:a.preview,digest:a.digest}))); }
     /* ONLY IF THEY ARE STILL LOOKING AT IT.
 
        This is fired when the tab opens and answers whenever the network

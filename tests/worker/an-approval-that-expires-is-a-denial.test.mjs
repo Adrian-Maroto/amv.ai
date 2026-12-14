@@ -25,7 +25,7 @@ const src = readFileSync(join(ROOT, 'amv-backend.js'), 'utf8');
 mkdirSync(join(__dir, '.build'), { recursive: true });
 const harness = join(__dir, '.build', 'apvexpiry.harness.mjs');
 writeFileSync(harness, src + `
-export { crewApprovalAct, _enqueueApproval, _apvExpired, _apvExpiresAt, AUTO_APPROVAL_TTL_MS };
+export { crewApprovalAct, crewApprovals, _enqueueApproval, _apvExpired, _apvExpiresAt, AUTO_APPROVAL_TTL_MS };
 export function __setRequireUser(fn){ requireUser = fn; }
 `);
 const W = await import(harness + '?t=' + Date.now());
@@ -66,8 +66,10 @@ const base = (over) => Object.assign({
 }, over || {});
 const act = async (action) => {
   sent = [];
+  /* As the person's screen does: the item as listed, and its digest handed back. */
+  const listed = ((await (await W.crewApprovals(new Request('https://x/api/approvals'), env)).json()).approvals || []).find(a => a.id === ID);
   const r = await W.crewApprovalAct(new Request('https://x/v1/crew/approval', {
-    method: 'POST', body: JSON.stringify({ id: ID, action }),
+    method: 'POST', body: JSON.stringify({ id: ID, action, digest: listed && listed.digest }),
   }), env);
   return { status: r.status, body: await r.json().catch(() => ({})), sent: sent.length };
 };
