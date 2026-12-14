@@ -55,8 +55,9 @@ font. Suite: `e2e/a-big-project-opens-and-stays`.
 16. **A chat's three-dot menu**: the colour looks dark brownish and wrong. It
     should be simply Rename, Star, Add to project, Share, Delete - no study
     mode or anything else.
-17. **Nothing opens by itself on first load** - the owner said "bill" (most
-    likely the bell / notifications; confirm) must only open when clicked.
+17. **Nothing opens by itself on first load** - the owner said "bill": most
+    likely BUILD (its Coding/Studio menu shows open when AMV loads; it must
+    open only when pressed), possibly the bell. Check both on a fresh load.
 18. **The mark top left is just the "A"**, not "AMV.AI". The browser tab shows
     a blue square instead of the owner's logo; the main page's top left too.
     Needs the owner's logo file.
@@ -174,6 +175,40 @@ Because of that crash, the item-4 block is committed (on main too) but
 switched OFF: `const AMV_CV_OFF = true` at the top of the block. Set it to
 false to test it; main must not carry a change known to crash a browser.
 Everything else from this session is on main.
+
+## Re-verify: earlier requests (Dec 8, 11, 12) - check each ON SCREEN, fix what is not true
+
+These were worked on at the time, but "worked on" is not "done": open each in
+a real browser (desktop, dark and light, and a phone) and fix any that do not
+hold. Do this after the numbered items, or sooner when an item touches the
+same screen.
+- **Dec 8:** the plan and payment screens look professional (when a plan is
+  chosen too); the small details of the leading assistants ("Thinking…" words,
+  the little working mark, ...) - 300 of them; things made in and beyond chat
+  (graphs, practice tests, flashcards, ...) - 500+; desktop first, the phone
+  laid out differently. Register: `docs/DETAILS.md`.
+- **Dec 11:** pressing Build shows Coding and Studio smaller, under it with a
+  small arrow, after a short loader - not instantly, not the same size; each
+  opens on a press. Recents in Coding and Studio smaller. The library stays
+  reachable inside a session, to go back. A new Coding/Studio session is saved
+  in the Recents. "More" opens on one press and closes on the next. Named
+  Coding and "Your code"; order: library / your code, plugins, more; no Search
+  entry - search sits at the top right of the library. Both toolbars lower and
+  well shaped. The library shows each item's picture, not its code. Inside a
+  session only Preview, Code, Download and GitHub. Everywhere in AMV, the
+  pickers (model, settings) look like AMV, never the computer's default menus.
+- **Dec 12:** Coding and Studio read like a chat (owner's screenshots): what
+  you say is a rounded bubble; AMV answers in plain text, no box; while it
+  works a small muted line says what it is doing; no "changed this, changed
+  that" report, no versions, no layers; the preview changes at the end. White
+  text in the system font, everywhere. The text box is not square, smaller,
+  and grows as you type, as on the leading assistants' web apps. On every
+  device: computer, monitor, phone, iPad.
+- **Dec 13:** people can make "crazy interactive models" in Studio, and it is
+  clear what Studio is for and what Coding is for (see also item 10); AMV
+  Coding can build AMV itself (`a-repository-opens-in-the-cloud-workspace`);
+  the trading video's 100 checks (`docs/VIDEO-TRADING-CAPABILITIES.md`) - "all
+  the no's have to be yes": what is still no is listed there with why.
 
 ## How this queue is used
 - Nothing here starts until the earlier Coding/Design audit work is done AND
