@@ -162,19 +162,13 @@ section('Use puts a prompt in the composer; an app opens the directory on it');
   ok(dir.tab === 'integrations' && dir.open, 'the app name opens Connectors on it', dir);
 }
 
-section('A plugin made from your own skills downloads, and reads back');
+/* "Make a plugin from your own skills and prompts" was removed (owner,
+   Dec 13: Import and From GitHub only). */
+section('Plugins offers Import and From GitHub, and no way to make one');
 {
-  await page.evaluate(() => { _saveSkills(_loadSkills().concat([_skillNew({ name: 'Legal tone', instr: 'Write formally and precisely.' })])); });
   await openSkills();
-  await page.evaluate(() => document.querySelector('.pl-make').open = true);
-  await page.fill('#plm-name', 'My legal pack');
-  await page.check('[data-plm-sk]');
-  await page.fill('#plm-apps', 'Gmail, DocuSign');
-  const [dl] = await Promise.all([page.waitForEvent('download'), page.click('#plm-file')]);
-  const body = JSON.parse(await (await import('fs')).promises.readFile(await dl.path(), 'utf8'));
-  const back = await page.evaluate((o) => _plNormalize(o), body);
-  ok(body.format === 'amv-plugin' && back.plugin && back.plugin.skills[0].instr === 'Write formally and precisely.' && back.plugin.apps.join() === 'Gmail,DocuSign',
-     'the file is a plugin that reads back whole', back);
+  const r = await page.evaluate(() => ({ make: !!document.querySelector('.pl-make:not(.rl-team), #plm-name, #plm-file'), text: (document.querySelector('.pl-make:not(.rl-team)') || {}).textContent || '' }));
+  ok(!r.make, 'there is no "make a plugin" block', r);
 }
 
 section('A marketplace plugin installs through the same window, credited to its seller');

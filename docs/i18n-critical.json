@@ -4010,6 +4010,25 @@
    "ko": "f64d0fa51ff4",
    "ta": "60a55eebf98c"
   },
+  "{0} (it is password-protected)": {
+   "es": "2bc722f6c103",
+   "zh": "ae3ef9b52697",
+   "hi": "630194d63e9b",
+   "ar": "4e231578161e",
+   "pt": "8cd886395dae",
+   "fr": "b0d6d12d7914",
+   "de": "ab28cbbcb906",
+   "ja": "3181a55f06f1",
+   "ru": "5774ffd99eb9",
+   "id": "32a9515f8624",
+   "bn": "cae9a6107f9f",
+   "ur": "19d61f003ac9",
+   "tr": "c0f4dcf95945",
+   "vi": "fe2c78e6f90d",
+   "it": "3f7c9fee299b",
+   "ko": "ab55e3715100",
+   "ta": "a1cb312e6a09"
+  },
   "{0} with up to 100 {1} requests; AMV answers them in the background, starting within five minutes - anything not answered within 24 hours is marked expired and not charged. Then {2}, {3} (one JSON line per request) and {4}, each with {5}, and {6}. Each request is charged exactly as if it were sent on its own.": {
    "es": "bf5ccc19abaf",
    "zh": "8c0f10d864ee",
