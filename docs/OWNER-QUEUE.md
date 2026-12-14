@@ -240,7 +240,33 @@ items), to the full standard. Items 1-4 and 6 are done:
   key by key, a minute later with the arrow. The cause was the window's focus
   keeper (LESSONS 699), so every window with a time or date field is fixed.
   Suite `e2e/the-time-picker-keeps-its-place`.
-Next: item 24 (what a Crew job asks for fits the job), then 25 and 27.
+- **Waiting on the owner (Dec 14):**
+  - **10-11** (Coding and Studio different; one clean top bar). Recommended:
+    Coding is a workbench - conversation beside the project, Preview / Code
+    / Run in one bar, and it produces projects (files, a repository, a
+    published app); Studio is a canvas - the design takes the screen, the
+    conversation is a slim side panel, and it produces pieces you look at
+    (page, slides, poster, 3D, a recording) exported as pictures, PDF,
+    video or HTML. Both: AMV's bar and the session's bar become ONE 48px
+    bar (project name, Preview/Code, Download, GitHub). Ruled out: the same
+    screen in two colours (the comfortable middle - it is the trap, because
+    it is exactly what the owner said is wrong).
+  - **24** (what a job asks for fits the job). Recommended: every job names
+    what it works from - your CV and a cover letter for applications, the
+    plan for a business, the lease for renting, ID and proof of address for
+    a bank account. Ordinary papers (CV, plan, lease) are kept with the job,
+    encrypted the way account keys are; identity papers are NEVER kept - the
+    job asks for them at the moment it needs them and uses them for that run
+    only. Ruled out: keeping passport or ID scans for background reuse (the
+    loss of one store is an identity-theft kit for everyone in it). Owner
+    decides: storing documents (a change to saved data), and whether any job
+    may submit an application itself.
+  - **25** (a job's own screen): which screen - the window that opens on a
+    job (schedule, what it connects to), or the page of what a job found
+    after it ran? The window was checked on screen Dec 14 and reads cleanly;
+    the results page is the likelier one.
+  - **18** the logo file; **28-29** decisions as listed.
+Next: item 27 (thousands of tests: niche jobs typed into chat and Crew), then the Re-verify list.
 
 ## Re-verify: earlier requests (Dec 8, 11, 12) - check each ON SCREEN, fix what is not true
 
