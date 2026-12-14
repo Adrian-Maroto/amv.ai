@@ -25,11 +25,11 @@ font. Suite: `e2e/a-big-project-opens-and-stays`.
 3. **The load report reads badly**: "Loaded 100 files...", "Not loaded: 15
    files that is not text (...)". Plain, correct wording, in the normal font -
    these lines are in a monospace/code font and should not be.
-4. **Code view for a many-file project**: pressing Code shows the list of all
+4. **(Done Dec 14.)** **Code view for a many-file project**: pressing Code shows the list of all
    files taking half the screen; clicking one opens its code in that half, with
    a back control to return to the list and pick another.
 5. **Preview does not work** for the uploaded project.
-6. **Copy is an icon**: the usual two-overlapping-squares icon, not the word
+6. **(Done Dec 14.)** **Copy is an icon**: the usual two-overlapping-squares icon, not the word
    "Copy". (Also seen Dec 13: in light mode the file header above the code - the
    file name and copy - is a black bar.)
 7. **The layout squashes**: the chat side (the "Describe a task or ask about
@@ -144,37 +144,25 @@ font. Suite: `e2e/a-big-project-opens-and-stays`.
     Owner decides: prices, plans, providers and contracts, anything about
     advertising.
 
-## RESUME HERE (Dec 14, written when the session ran out of usage)
+## RESUME HERE (Dec 14, later)
 
-The owner approved working through this queue ONE ITEM AT A TIME: do one,
-report what was done, wait for the owner before the next. Items 1-3 are done.
-
-**Item 4 (Code view: the file list, then a file, with a back control) is
-built but NOT finished.** Code: the block at the end of
-`src/code/code-view.js` (`window._cvWrapped`: wraps `_devRenderTree` and
-`_devShowActive`, adds list/file states and a "Files" back button) and the
-`.cv-*` / `.dev-code-layout.cv-list` rules near the end of the CSS string in
-`src/build/workspace.js`. Screenshots showed it working (list across the
-panel, file name then folder; a file with "← Files").
-
-**Open problem before it can ship:** with this block present,
-`tests/e2e/the-build-surfaces-keep-every-control.test.mjs` crashes the browser
-in about half of runs (Playwright: "Target page, context or browser has been
-closed"; the browser log shows crashpad starting, then a kill). Without the
-block: 4 of 4 runs pass. Already ruled out: the CSS arrow glyph, and the
-`decorate()` renaming (still crashes with it off). NEXT STEP: run that suite
-3 times with the two `document.addEventListener` calls ('click' and
-'keydown') in the block switched off; then with the two function wrappers
-switched off; find which part crashes it, fix it, then write
-`tests/e2e/code-view-is-a-list-then-a-file.test.mjs` (list on pressing Code,
-file on choosing one, back returns to the list, one-file projects open
-straight to the file, keyboard Enter opens, Find still opens the file), run
-the Coding suites, the full gate, push to main, and report item 4 to the owner.
-
-Because of that crash, the item-4 block is committed (on main too) but
-switched OFF: `const AMV_CV_OFF = true` at the top of the block. Set it to
-false to test it; main must not carry a change known to crash a browser.
-Everything else from this session is on main.
+The owner approved working through the whole queue (no need to stop between
+items), to the full standard. Items 1-4 and 6 are done:
+- **4** Code view: pressing Code shows every file across the panel (name,
+  then folder); choosing one opens it with "Files" to go back; one-file
+  projects open straight to the file; Enter opens; Find lands on the file
+  (Find's own switch to Code is not a person's press, so it no longer shows
+  the list). On a phone the Build / Preview switch is drawn with the screen
+  every time (it used to vanish after any redraw, leaving no way to Preview
+  or Code). Suite `e2e/code-view-is-a-list-then-a-file`.
+- **6** Copy is the two-squares icon with a check when done; the bar above the
+  code takes the theme's colour (it was a fixed near-black). Same suite.
+- The browser crash that kept item 4 off was not item 4: Studio's hidden
+  helper frames navigated twice (LESSONS 697). Suite
+  `e2e/a-hidden-frame-loads-once`.
+Next: item 5 (Preview of an uploaded project: pick the real index page,
+resolve its files relative to it, run module scripts, say plainly when a
+project needs a build step), then 7 onwards.
 
 ## Re-verify: earlier requests (Dec 8, 11, 12) - check each ON SCREEN, fix what is not true
 

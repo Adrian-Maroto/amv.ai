@@ -16734,3 +16734,20 @@ says where it is. Rule: before relying on a command to clean up, check that
 the place it runs will actually run it - and never ignore the answer of a
 cleanup whose failure leaves something a person will later mistake for
 their work.
+
+## 697 (Dec 14) - a crash blamed on the newest change was older than it
+Code view (queue item 4) was switched off for a day because, with it on,
+`the-build-surfaces-keep-every-control` crashed the whole browser in about
+half its runs, and 4 runs without it had passed. Bisecting inside the change
+(its listeners off, its wrappers off) still crashed, so the control run was
+repeated: with the change fully OFF it crashed 3 times in 4. The 4 clean runs
+had been luck. Looping each Build screen on its own found the trigger:
+Studio's hidden measuring frames (`fitProbe`, and the still, video and
+button-check frames) were pointed at `preview.html` and then, a moment
+later, at `preview.html?r=...` by `_previewSend` - two navigations per
+hidden frame, two frames per canvas drawing, and drawn again and again the
+browser died. Each frame is now pointed once (`a-hidden-frame-loads-once`
+counts every frame's address being set). Rule: when a failure appears with
+a change, run the control (the change off) as many times as the experiment
+before believing the change caused it; and a frame's page is set in one
+place only.

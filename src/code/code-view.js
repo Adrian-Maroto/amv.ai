@@ -322,6 +322,11 @@ function renderCodeView(){
   if(_devProjectFiles().length){ const sv=$('dev-save'); if(sv&&AMVWorkspace.dirHandle) sv.style.display=''; _devShowActive(); }
   else if(_DEV.curCode) _devShowResult(_DEV.curCode,_DEV.curLang,_DEV.curRun);
   if(document.body.classList.contains('ws-on')) _devTranscript();
+  /* The phone's Build / Preview switch belongs to the screen it switches, so
+     every drawing of the screen puts it back: it was added only when the
+     screen first opened, and any later drawing (an upload, a session opened
+     from the library) left a phone with no way to its Preview or Code. */
+  try{ _mountMobilePaneToggle('dev'); }catch(e){ console.error('AMV: the phone switch could not be drawn', e); }
 }
 
 /* SCRIPT READS LIKE A TRANSCRIPT (owner, Dec 10; the reference was a coding
@@ -1148,10 +1153,7 @@ window._devWatchChecks = async function _devWatchChecks(gh, stat){
    to it. The page's own list and file drawers are wrapped, not rewritten, so
    everything that already calls them (a build, an upload, Find) keeps working. */
 ;(function(){
-  /* AMV_CV_OFF: switched off until the browser crash described under RESUME
-     HERE in docs/OWNER-QUEUE.md is found and fixed. Set to false to test. */
-  const AMV_CV_OFF = true;
-  if(AMV_CV_OFF || window._cvWrapped) return;
+  if(window._cvWrapped) return;
   window._cvWrapped = true;
   const mk = (tag, cls, text) => { const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; };
   const layout = () => document.querySelector('#dev-code-body .dev-code-layout');
@@ -1189,18 +1191,47 @@ window._devWatchChecks = async function _devWatchChecks(gh, stat){
     });
     h.insertBefore(b, h.firstChild);
   };
+  /* Copy is the usual icon - two overlapping squares - not the word (owner,
+     Dec 13, queue item 6), and it says it worked with a check for a moment.
+     The page's own button is replaced, not relabelled: its handler writes the
+     words "copied" and "copy" back into it. */
+  const ico = (d) => { const NS = 'http://www.w3.org/2000/svg', v = document.createElementNS(NS, 'svg');
+    [['width','16'],['height','16'],['viewBox','0 0 24 24'],['fill','none'],['stroke','currentColor'],['stroke-width','2'],['stroke-linecap','round'],['stroke-linejoin','round'],['aria-hidden','true']].forEach(([k, x]) => v.setAttribute(k, x));
+    d.forEach(([t, a]) => { const e = document.createElementNS(NS, t); for(const k in a) e.setAttribute(k, a[k]); v.appendChild(e); }); return v; };
+  const COPY = [['rect', { x: 9, y: 9, width: 12, height: 12, rx: 2 }], ['path', { d: 'M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1' }]];
+  const DONE = [['path', { d: 'M20 6 9 17l-5-5' }]];
+  const copyIcon = () => {
+    document.querySelectorAll('#dev-code-body .dev-code-h .dev-copy').forEach(old => {
+      const b = mk('button', 'cv-copy'); b.type = 'button';
+      b.setAttribute('aria-label', T('Copy')); b.title = T('Copy'); b.appendChild(ico(COPY));
+      b.addEventListener('click', async () => {
+        const text = (document.getElementById('dev-code-ed') || {}).value ?? decodeURIComponent(old.dataset.code || '');
+        try { await navigator.clipboard.writeText(text); } catch (e) { toast(T('Copying was blocked by the browser. Select the code and copy it yourself.'), 'error', 5000); return; }
+        b.classList.add('done'); b.replaceChildren(ico(DONE)); b.setAttribute('aria-label', T('Copied'));
+        setTimeout(() => { if(b.isConnected){ b.classList.remove('done'); b.replaceChildren(ico(COPY)); b.setAttribute('aria-label', T('Copy')); } }, 1400);
+      });
+      old.replaceWith(b);
+    });
+  };
   const tree0 = window._devRenderTree, show0 = window._devShowActive;
   if(typeof tree0 === 'function') window._devRenderTree = function(){ const r = tree0.apply(this, arguments); try{ decorate(); paint(); }catch(e){ /* the list is drawn; only its looks are missing */ } return r; };
   /* Pressing Code shows the list; anything else that opens a file - a click
      on it, Find, AMV opening what it changed - shows that file. */
   let listing = false;
-  if(typeof show0 === 'function') window._devShowActive = function(){ if(!listing) _DEV.cvMode = 'file'; const r = show0.apply(this, arguments); try{ back(); paint(); }catch(e){ /* the file is drawn; only the way back is missing */ } return r; };
+  if(typeof show0 === 'function') window._devShowActive = function(){ if(!listing) _DEV.cvMode = 'file'; const r = show0.apply(this, arguments); try{ back(); copyIcon(); paint(); }catch(e){ /* the file is drawn; only the way back is missing */ } return r; };
   /* Choosing a file opens it; pressing Code shows the list. Caught before the
      page's own handlers run, so the state is right when they draw. */
+  /* Only a press by a person means "show me the list": Find and AMV's own
+     steps switch to the Code tab by clicking it in code, and they are there
+     to show a file. A project of one file has no list: its file opens. */
+  const one = () => { const f = _devProjectFiles(); if(f.length === 1){ if(_DEV.activePath !== f[0]) _DEV.activePath = f[0]; _DEV.cvMode = 'file'; show0 && show0(); back(); copyIcon(); paint(); } };
   document.addEventListener('click', (e) => {
     const t = e.target && e.target.closest ? e.target : null; if(!t) return;
     if(t.closest('#dev-tree [data-path]')) _DEV.cvMode = 'file';
-    else if(t.closest('#dev-tab-code, .dev-tx-b[data-tx="code"]')){ _DEV.cvMode = 'list'; listing = true; setTimeout(() => { listing = false; _DEV.cvMode = 'list'; paint(); }, 0); }
+    else if(e.isTrusted && t.closest('#dev-tab-code, .dev-tx-b[data-tx="code"]')){
+      _DEV.cvMode = 'list'; listing = true;
+      setTimeout(() => { listing = false; if(many()){ _DEV.cvMode = 'list'; paint(); } else one(); }, 0);
+    }
   }, true);
   document.addEventListener('keydown', (e) => {
     const f = e.target && e.target.closest && e.target.closest('#dev-tree .dev-tree-f');

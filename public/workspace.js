@@ -843,6 +843,12 @@
     return { state: changed ? 'more' : 'elsewhere', other };
   }
   const fitCache = new Map();
+  /* The hidden helper frames below get their page from _previewSend alone.
+     Each used to be pointed at preview.html first and then, a moment later,
+     at preview.html?r=..., so every one started two navigations in a hidden
+     frame; drawing Studio's canvas runs two of them, and drawn again and
+     again that crashed the whole browser (found Dec 14: 3 crashes in 4 runs
+     of the-build-surfaces-keep-every-control, none in 4 without it). */
   function fitProbe(html, width){
     return new Promise((resolve) => {
       const f = document.createElement('iframe');
@@ -853,7 +859,6 @@
       const hear = (e) => { if (e.source !== f.contentWindow || !e.data || e.data.__amv !== 'preview-fit') return;
         end({ h: Math.max(0, Math.min(100000, Math.round(Number(e.data.h) || 0))), over: Math.max(0, Math.min(100000, Math.round(Number(e.data.over) || 0))), tag: String(e.data.tag || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12), text: String(e.data.text || '').slice(0, 60) }); };
       window.addEventListener('message', hear);
-      f.src = 'preview.html';
       document.body.appendChild(f);
       try { _previewSend(f, html); } catch (e) { end(null); }
       setTimeout(() => end(null), 8000);
@@ -1000,7 +1005,6 @@
         end({ blob: new Blob([png], { type: 'image/png' }), w: d.w | 0, h: d.h | 0, canvases: Math.max(0, d.canvases | 0), left: Math.max(0, d.left | 0), page: !!d.page, layout: layout && d.layout && Array.isArray(d.layout.texts) ? d.layout : null });
       };
       window.addEventListener('message', hear);
-      f.src = 'preview.html';
       document.body.appendChild(f);
       try { _previewSend(f, html, { capture: { scale: k, layout: !!layout } }); } catch (e) { end(null); }
       setTimeout(() => end(null), 25000);
@@ -1030,7 +1034,6 @@
         end({ blob: new Blob([v], { type: 'video/webm' }), w: d.w | 0, h: d.h | 0, frames: d.frames | 0, ms: Math.round(Number(d.ms) || 0), page: !!d.page });
       };
       window.addEventListener('message', hear);
-      f.src = 'preview.html';
       document.body.appendChild(f);
       idle();
       try { _previewSend(f, html, { capture: { scale: k, video: { seconds, fps } } }); } catch (e) { end(null); }
@@ -1158,7 +1161,6 @@
         end({ moving: !!e.data.moving, list, errors });
       };
       window.addEventListener('message', hear);
-      f.src = 'preview.html';
       document.body.appendChild(f);
       try { _previewSend(f, html); } catch (e) { end(null); }
       setTimeout(() => end(null), 20000);
@@ -1588,6 +1590,16 @@ body.ws-on #nav-title{display:none}
 .dev-tree-f.on .cv-name{color:var(--accent)}
 .cv-back{display:inline-flex;align-items:center;gap:6px;min-height:32px;margin-right:var(--sp-3);padding:0 var(--sp-3);border:1px solid var(--bd);border-radius:var(--r-pill);background:none;color:var(--tx);font:inherit;font-size:var(--t-sm);text-transform:none;letter-spacing:0;cursor:pointer}
 .cv-back:hover{background:var(--s2)}
+/* The bar above a file takes the panel's own colours: it was painted a fixed
+   near-black, a black bar in light mode with the Files button lost in it. */
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-code-wrap .dev-code-h{background:var(--s1)!important;border-bottom:1px solid var(--bd)!important;align-items:center}
+.cv-copy{display:inline-grid;place-items:center;width:32px;height:32px;margin-left:auto;border:0;border-radius:var(--r-sm);background:none;color:var(--mu);cursor:pointer}
+.cv-copy:hover{background:var(--s2);color:var(--tx)}
+.cv-copy:focus-visible,.cv-back:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.cv-copy.done{color:var(--grn)}
+@media (pointer:coarse){.cv-copy,.cv-back{min-width:44px;min-height:44px}}
+/* The file's path as it is written - the name a person looks for - not in capitals. */
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-code-layout .dev-code-h{text-transform:none!important;letter-spacing:0!important;font-size:var(--t-sm)!important;color:var(--mu)!important}
 `;
     document.head.appendChild(st);
     /* The box grows with what is typed, and shrinks back once it is sent. */

@@ -29866,5 +29866,24 @@
   "it": "Torna all’elenco dei file",
   "ko": "파일 목록으로 돌아가기",
   "ta": "கோப்புகளின் பட்டியலுக்குத் திரும்பு"
+ },
+ "Copying was blocked by the browser. Select the code and copy it yourself.": {
+  "es": "El navegador bloqueó la copia. Selecciona el código y cópialo tú.",
+  "zh": "浏览器阻止了复制。请选中代码自行复制。",
+  "hi": "ब्राउज़र ने कॉपी करना रोक दिया। कोड चुनें और खुद कॉपी करें।",
+  "ar": "منع المتصفح النسخ. حدّد الشيفرة وانسخها بنفسك.",
+  "pt": "O navegador bloqueou a cópia. Selecione o código e copie você mesmo.",
+  "fr": "Le navigateur a bloqué la copie. Sélectionnez le code et copiez-le vous-même.",
+  "de": "Der Browser hat das Kopieren blockiert. Markiere den Code und kopiere ihn selbst.",
+  "ja": "ブラウザーがコピーをブロックしました。コードを選択して自分でコピーしてください。",
+  "ru": "Браузер заблокировал копирование. Выделите код и скопируйте его сами.",
+  "id": "Browser memblokir penyalinan. Pilih kodenya lalu salin sendiri.",
+  "bn": "ব্রাউজার কপি করা আটকে দিয়েছে। কোডটি বেছে নিয়ে নিজে কপি করুন।",
+  "ur": "براؤزر نے کاپی کرنا روک دیا۔ کوڈ منتخب کر کے خود کاپی کریں۔",
+  "tr": "Tarayıcı kopyalamayı engelledi. Kodu seçip kendin kopyala.",
+  "vi": "Trình duyệt đã chặn việc sao chép. Hãy chọn mã và tự sao chép.",
+  "it": "Il browser ha bloccato la copia. Seleziona il codice e copialo tu.",
+  "ko": "브라우저가 복사를 막았어요. 코드를 선택해 직접 복사하세요.",
+  "ta": "உலாவி நகலெடுப்பதைத் தடுத்தது. குறியீட்டைத் தேர்ந்தெடுத்து நீங்களே நகலெடுங்கள்."
  }
 }
