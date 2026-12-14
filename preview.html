@@ -77,6 +77,44 @@
      scene drawn at the screen density asked for), encoded by the browser as
      VP8 and put in a WebM file, which goes back to the parent. Timers
      (setTimeout) keep real time and are not stepped. */
+  /* THE PAGE'S TEXT, AS BLOCKS (Dec 13: a design exported as slides with
+     editable text, research F077). Written into the design only when the
+     parent asks for a layout. Each block of text - the innermost box that
+     holds a line of its own - with where it is on the page, its size,
+     colour, weight, slant, alignment and font; and what the export cannot
+     make editable: pictures, vector drawings, and lines whose words differ
+     in style (they keep the block's style). */
+  function amvLayout(){
+    var BLOCK = /^(block|flex|grid|list-item|table|table-cell|table-caption|flow-root|inline-block|inline-flex|inline-grid)$/;
+    var textOf = function (el) { return String(el.innerText || '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim(); };
+    function blockText(el) {
+      for (var c = el.firstElementChild; c; c = c.nextElementSibling) {
+        var dsp = getComputedStyle(c).display;
+        if (BLOCK.test(dsp) ? textOf(c) : blockText(c)) return true;
+      }
+      return false;
+    }
+    window.__amvTexts = function () {
+      var out = [], mixed = 0, fonts = {}, all = document.body ? document.body.getElementsByTagName('*') : [];
+      for (var i = 0; i < all.length && out.length < 400; i++) {
+        var el = all[i];
+        if (/^(SCRIPT|STYLE|NOSCRIPT|TEMPLATE|CANVAS|IFRAME|SELECT|OPTION|TEXTAREA|INPUT)$/i.test(el.tagName) || (el.closest && el.closest('svg'))) continue;
+        var cs = getComputedStyle(el);
+        if (!BLOCK.test(cs.display) || cs.visibility === 'hidden' || +cs.opacity === 0) continue;
+        var t = textOf(el); if (!t || blockText(el)) continue;
+        var rg = document.createRange(); rg.selectNodeContents(el); var r = rg.getBoundingClientRect();
+        if (r.width < 1 || r.height < 1) continue;
+        var differs = [].some.call(el.querySelectorAll('*'), function (k) { var q = getComputedStyle(k); return (k.innerText || '').trim() && (q.color !== cs.color || q.fontWeight !== cs.fontWeight || q.fontStyle !== cs.fontStyle || q.fontSize !== cs.fontSize); });
+        if (differs) mixed++;
+        var fam = String(cs.fontFamily.split(',')[0] || '').replace(/["']/g, '').trim();
+        if (fam) fonts[fam] = 1;
+        out.push({ x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height, text: t.slice(0, 4000), size: parseFloat(cs.fontSize) || 16, color: cs.color,
+          weight: parseInt(cs.fontWeight, 10) || 400, italic: cs.fontStyle === 'italic', align: cs.textAlign, font: fam });
+      }
+      var seen = function (sel) { return [].filter.call(document.querySelectorAll(sel), function (n) { var r = n.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !(n.parentElement && n.parentElement.closest('svg')); }).length; };
+      return { texts: out, mixed: mixed, fonts: Object.keys(fonts).slice(0, 10), images: seen('img,picture,video'), vectors: seen('svg'), canvases: seen('canvas') };
+    };
+  }
   function amvRecord(o){
     var fps = o.fps, K = o.scale, real = performance.now.bind(performance), p0 = real(), base = Date.now(), t = 0, q = [], seq = 0;
     window.requestAnimationFrame = function (cb) { q.push({ id: ++seq, cb: cb }); return seq; };
@@ -343,13 +381,14 @@
       var fps = Number(V.fps), secs = Number(V.seconds);
       if (fps >= 1 && fps <= 60 && secs > 0 && secs <= 30) cap = '<script>(' + amvRecord.toString() + ')(' + JSON.stringify({ fps: Math.round(fps), seconds: secs, scale: K }) + ');<\/script>';
     }
-    else if (K >= 1 && K <= 4) cap = '<script>(function(){var K=' + K + ';' +
+    else if (K >= 1 && K <= 4) cap = (d.capture.layout ? '<script>(' + amvLayout.toString() + ')();<\/script>' : '') + '<script>(function(){var K=' + K + ';' +
       'try{Object.defineProperty(window,"devicePixelRatio",{get:function(){return K},configurable:true})}catch(_){}' +
       'var gc=HTMLCanvasElement.prototype.getContext;HTMLCanvasElement.prototype.getContext=function(t,o){if(/webgl/i.test(String(t)))o=Object.assign({},o||{},{preserveDrawingBuffer:true});return gc.call(this,t,o)};' +
-      'var left=0;function svgOf(fg){var w=innerWidth,h=innerHeight,c=document.documentElement.cloneNode(true);left=0;' +
+      'var left=0;function svgOf(fg,nt){var w=innerWidth,h=innerHeight,c=document.documentElement.cloneNode(true);left=0;' +
       '[].forEach.call(c.querySelectorAll("script,noscript,iframe,object,embed,base,link"),function(n){if(n.tagName==="LINK"&&/stylesheet/i.test(n.getAttribute("rel")||""))left++;n.remove()});' +
       '[].forEach.call(c.querySelectorAll("img"),function(n){if(!/^data:/i.test(n.getAttribute("src")||""))left++});' +
       'if(fg){var st=document.createElement("style");st.textContent="*{background:transparent!important;box-shadow:none!important;border-color:transparent!important;outline:none!important}";(c.querySelector("head")||c).appendChild(st)}' +
+      'if(nt){var sn=document.createElement("style");sn.textContent="*,*::before,*::after{color:transparent!important;-webkit-text-fill-color:transparent!important;text-shadow:none!important;text-decoration-color:transparent!important}";(c.querySelector("head")||c).appendChild(sn)}' +
       'c.setAttribute("xmlns","http://www.w3.org/1999/xhtml");var x=new XMLSerializer().serializeToString(c);' +
       'return "<svg xmlns=\\"http://www.w3.org/2000/svg\\" width=\\""+w+"\\" height=\\""+h+"\\"><foreignObject x=\\"0\\" y=\\"0\\" width=\\""+w+"\\" height=\\""+h+"\\">"+x+"</foreignObject></svg>"}' +
       'function pic(svg){return new Promise(function(r){var i=new Image();i.onload=function(){r(i)};i.onerror=function(){r(null)};i.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg)})}' +
@@ -357,11 +396,12 @@
       'addEventListener("message",function(e){var d=e.data;if(e.source!==parent||!d||d.__amv!=="capture")return;' +
       'requestAnimationFrame(function(){requestAnimationFrame(function(){(async function(){try{' +
       'var w=innerWidth,h=innerHeight,cv=document.createElement("canvas");cv.width=Math.round(w*K);cv.height=Math.round(h*K);var g=cv.getContext("2d");g.fillStyle="#ffffff";g.fillRect(0,0,cv.width,cv.height);' +
-      'var a=await pic(svgOf(false));if(a)g.drawImage(a,0,0,cv.width,cv.height);' +
+      'var lay=d.layout&&window.__amvTexts?window.__amvTexts():null;' +
+      'var a=await pic(svgOf(false,!!lay));if(a)g.drawImage(a,0,0,cv.width,cv.height);' +
       'var cs=[].filter.call(document.querySelectorAll("canvas"),function(c){var r=c.getBoundingClientRect();return c.width>0&&r.width>0&&r.height>0&&r.right>0&&r.bottom>0&&r.left<w&&r.top<h});' +
       'cs.forEach(function(c){var r=c.getBoundingClientRect();g.drawImage(c,r.left*K,r.top*K,r.width*K,r.height*K)});' +
-      'if(cs.length&&a){var b=await pic(svgOf(true));if(b){g.save();g.beginPath();cs.forEach(function(c){var r=c.getBoundingClientRect();g.rect(r.left*K,r.top*K,r.width*K,r.height*K)});g.clip();g.drawImage(b,0,0,cv.width,cv.height);g.restore()}}' +
-      'cv.toBlob(function(bl){if(!bl)return say({__amv:"preview-capture",err:"failed"});bl.arrayBuffer().then(function(buf){say({__amv:"preview-capture",png:buf,w:cv.width,h:cv.height,canvases:cs.length,left:left,page:!!a},[buf])})},"image/png")' +
+      'if(cs.length&&a&&!lay){var b=await pic(svgOf(true));if(b){g.save();g.beginPath();cs.forEach(function(c){var r=c.getBoundingClientRect();g.rect(r.left*K,r.top*K,r.width*K,r.height*K)});g.clip();g.drawImage(b,0,0,cv.width,cv.height);g.restore()}}' +
+      'cv.toBlob(function(bl){if(!bl)return say({__amv:"preview-capture",err:"failed"});bl.arrayBuffer().then(function(buf){say({__amv:"preview-capture",png:buf,w:cv.width,h:cv.height,canvases:cs.length,left:left,page:!!a,layout:lay},[buf])})},"image/png")' +
       '}catch(err){say({__amv:"preview-capture",err:err&&err.name==="SecurityError"?"tainted":"failed"})}})()})})})})();<\/script>';
     relay = cap + errs + relay + forms + pick + edit + tune + fit + a11y + ctl;
     var dt = /^\s*<!doctype[^>]*>/i.exec(html);

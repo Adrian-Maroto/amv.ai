@@ -305,6 +305,67 @@ function amvPptx(md, title){
   return _zipStore(files);
 }
 
+/* ── A DESIGN AS SLIDES, ITS TEXT EDITABLE (research F077) ─────────────────
+   Each slide is 16:9: a picture of that part of the design with its text
+   taken out, filling the slide, and every block of text on top of it as a
+   real text box - at its place, in its size, colour, weight, slant,
+   alignment and font - so the words can be changed in PowerPoint. 1920 px
+   across the design is the slide's 13.33 inches: 6,350 EMU a pixel, and a
+   pixel of type is half a point. */
+function amvDesignPptx(slides, title){
+  const A = 'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"', P = 'xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main"', RR = 'xmlns:r="' + _R + '"';
+  const W = 12192000, H = 6858000, E = 6350;
+  const grp = '<p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="0" cy="0"/><a:chOff x="0" y="0"/><a:chExt cx="0" cy="0"/></a:xfrm></p:grpSpPr>';
+  const hex = (c) => { const m = /rgba?\(\s*(\d+)[,\s]+(\d+)[,\s]+(\d+)/.exec(String(c || '')); return m ? [m[1], m[2], m[3]].map(n => Math.max(0, Math.min(255, +n)).toString(16).padStart(2, '0')).join('').toUpperCase() : '000000'; };
+  const emu = (px) => Math.max(0, Math.round(px * E));
+  const ALIGN = { center: 'ctr', right: 'r', end: 'r', justify: 'just' };
+  const textBox = (t, id) => '<p:sp><p:nvSpPr><p:cNvPr id="' + id + '" name="Text ' + (id - 2) + '"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr>'
+    + '<p:spPr><a:xfrm><a:off x="' + emu(t.x) + '" y="' + emu(t.y) + '"/><a:ext cx="' + Math.max(E, emu(t.w + 2)) + '" cy="' + Math.max(E, emu(t.h)) + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>'
+    + '<p:txBody><a:bodyPr wrap="square" lIns="0" tIns="0" rIns="0" bIns="0" rtlCol="0"><a:noAutofit/></a:bodyPr><a:lstStyle/>'
+    + String(t.text).split('\n').map(line => '<a:p><a:pPr algn="' + (ALIGN[t.align] || 'l') + '"/><a:r><a:rPr lang="en-US" sz="' + Math.max(100, Math.min(400000, Math.round(t.size * 50))) + '"'
+      + (t.weight >= 600 ? ' b="1"' : '') + (t.italic ? ' i="1"' : '') + ' dirty="0"><a:solidFill><a:srgbClr val="' + hex(t.color) + '"/></a:solidFill>'
+      + (t.font ? '<a:latin typeface="' + _x(t.font) + '"/>' : '') + '</a:rPr><a:t>' + _x(line) + '</a:t></a:r></a:p>').join('')
+    + '</p:txBody></p:sp>';
+  const picture = '<p:pic><p:nvPicPr><p:cNvPr id="2" name="Design"/><p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>'
+    + '<p:blipFill><a:blip r:embed="rId2"/><a:stretch><a:fillRect/></a:stretch></p:blipFill>'
+    + '<p:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="' + W + '" cy="' + H + '"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></p:spPr></p:pic>';
+  const slideXml = (s) => _XH + '<p:sld ' + A + ' ' + P + ' ' + RR + '><p:cSld><p:spTree>' + grp + picture + s.texts.map((t, i) => textBox(t, i + 3)).join('') + '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sld>';
+  const fill3 = '<a:solidFill><a:schemeClr val="phClr"/></a:solidFill>'.repeat(3);
+  const clr = (n, v) => '<a:' + n + '><a:srgbClr val="' + v + '"/></a:' + n + '>';
+  const theme = _XH + '<a:theme ' + A + ' name="AMV"><a:themeElements><a:clrScheme name="AMV"><a:dk1><a:sysClr val="windowText" lastClr="000000"/></a:dk1><a:lt1><a:sysClr val="window" lastClr="FFFFFF"/></a:lt1>'
+    + clr('dk2', '1F2937') + clr('lt2', 'F3F4F6') + clr('accent1', '3B6FE0') + clr('accent2', '10B981') + clr('accent3', 'F59E0B') + clr('accent4', 'EF4444') + clr('accent5', '8B5CF6') + clr('accent6', '14B8A6') + clr('hlink', '2563EB') + clr('folHlink', '7C3AED')
+    + '</a:clrScheme><a:fontScheme name="AMV"><a:majorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:majorFont><a:minorFont><a:latin typeface="Calibri"/><a:ea typeface=""/><a:cs typeface=""/></a:minorFont></a:fontScheme>'
+    + '<a:fmtScheme name="AMV"><a:fillStyleLst>' + fill3 + '</a:fillStyleLst><a:lnStyleLst>' + '<a:ln w="9525"><a:solidFill><a:schemeClr val="phClr"/></a:solidFill></a:ln>'.repeat(3) + '</a:lnStyleLst>'
+    + '<a:effectStyleLst>' + '<a:effectStyle><a:effectLst/></a:effectStyle>'.repeat(3) + '</a:effectStyleLst><a:bgFillStyleLst>' + fill3 + '</a:bgFillStyleLst></a:fmtScheme></a:themeElements></a:theme>';
+  const master = _XH + '<p:sldMaster ' + A + ' ' + P + ' ' + RR + '><p:cSld><p:bg><p:bgRef idx="1001"><a:schemeClr val="bg1"/></p:bgRef></p:bg><p:spTree>' + grp + '</p:spTree></p:cSld>'
+    + '<p:clrMap bg1="lt1" tx1="dk1" bg2="lt2" tx2="dk2" accent1="accent1" accent2="accent2" accent3="accent3" accent4="accent4" accent5="accent5" accent6="accent6" hlink="hlink" folHlink="folHlink"/>'
+    + '<p:sldLayoutIdLst><p:sldLayoutId id="2147483649" r:id="rId1"/></p:sldLayoutIdLst></p:sldMaster>';
+  const layout = _XH + '<p:sldLayout ' + A + ' ' + P + ' ' + RR + ' type="blank" preserve="1"><p:cSld name="Blank"><p:spTree>' + grp + '</p:spTree></p:cSld><p:clrMapOvr><a:masterClrMapping/></p:clrMapOvr></p:sldLayout>';
+  const pres = _XH + '<p:presentation ' + A + ' ' + P + ' ' + RR + ' saveSubsetFonts="1"><p:sldMasterIdLst><p:sldMasterId id="2147483648" r:id="rId1"/></p:sldMasterIdLst>'
+    + '<p:sldIdLst>' + slides.map((_, i) => '<p:sldId id="' + (256 + i) + '" r:id="rId' + (i + 3) + '"/>').join('') + '</p:sldIdLst>'
+    + '<p:sldSz cx="' + W + '" cy="' + H + '"/><p:notesSz cx="6858000" cy="9144000"/></p:presentation>';
+  const types = _types([['/ppt/presentation.xml', 'presentationml.presentation.main'], ['/ppt/slideMasters/slideMaster1.xml', 'presentationml.slideMaster'],
+    ['/ppt/slideLayouts/slideLayout1.xml', 'presentationml.slideLayout'], ['/ppt/theme/theme1.xml', 'theme']].concat(slides.map((_, i) => ['/ppt/slides/slide' + (i + 1) + '.xml', 'presentationml.slide'])))
+    .replace('<Default Extension="xml"', '<Default Extension="png" ContentType="image/png"/><Default Extension="xml"');
+  const files = [
+    ['[Content_Types].xml', types],
+    ['_rels/.rels', _rels([['rId1', 'officeDocument', 'ppt/presentation.xml']])],
+    ['ppt/presentation.xml', pres],
+    ['ppt/_rels/presentation.xml.rels', _rels([['rId1', 'slideMaster', 'slideMasters/slideMaster1.xml'], ['rId2', 'theme', 'theme/theme1.xml']].concat(slides.map((_, i) => ['rId' + (i + 3), 'slide', 'slides/slide' + (i + 1) + '.xml'])))],
+    ['ppt/slideMasters/slideMaster1.xml', master],
+    ['ppt/slideMasters/_rels/slideMaster1.xml.rels', _rels([['rId1', 'slideLayout', '../slideLayouts/slideLayout1.xml'], ['rId2', 'theme', '../theme/theme1.xml']])],
+    ['ppt/slideLayouts/slideLayout1.xml', layout],
+    ['ppt/slideLayouts/_rels/slideLayout1.xml.rels', _rels([['rId1', 'slideMaster', '../slideMasters/slideMaster1.xml']])],
+    ['ppt/theme/theme1.xml', theme],
+  ];
+  slides.forEach((s, i) => {
+    files.push(['ppt/slides/slide' + (i + 1) + '.xml', slideXml(s)]);
+    files.push(['ppt/slides/_rels/slide' + (i + 1) + '.xml.rels', _rels([['rId1', 'slideLayout', '../slideLayouts/slideLayout1.xml'], ['rId2', 'image', '../media/image' + (i + 1) + '.png']])]);
+    files.push(['ppt/media/image' + (i + 1) + '.png', s.png]);
+  });
+  return _zipStore(files);
+}
+
 /* ── EDITING THE FILE SOMEBODY GAVE YOU ─────────────────────────────────────
 
    The round trip. A Word document, a workbook or a deck comes in; the person
@@ -872,6 +933,6 @@ function _exportMenu(idx, anchor){
   setTimeout(() => document.addEventListener('click', close), 30);
 }
 window.amvOfficeEdit = amvOfficeEdit; window.amvOfficeEditTool = amvOfficeEditTool;
-window.amvDocx = amvDocx; window.amvXlsx = amvXlsx; window.amvPptx = amvPptx;
+window.amvDocx = amvDocx; window.amvXlsx = amvXlsx; window.amvPptx = amvPptx; window.amvDesignPptx = amvDesignPptx;
 window.amvXlsxRows = _xlsx; window.amvHasTable = amvHasTable; window.amvExportMsgAs = exportMsgAs; window._amvExportMenu = _exportMenu;
 })();

@@ -111,7 +111,7 @@ section('With two designs, Download offers this one or every one');
   ok(fit, 'with the picker in it, the header still holds everything on one line', fit);
   await page.click('#st-download');
   const items = await page.evaluate(() => [...document.querySelectorAll('.ws-menu .ctxi')].map(b => b.textContent));
-  ok(items.join('|') === 'This design (HTML)|As a picture (PNG)|As it runs, 1920 × 1080 (PNG)|As it runs, 4K 3840 × 2160 (PNG)|Its animation as a video (5 s, WebM)|As an SVG|As a PDF|Every design, as one .zip (2)', 'a menu: this design as a file, a picture (also as it runs), an SVG or a PDF, or every design', items);
+  ok(items.join('|') === 'This design (HTML)|As a picture (PNG)|As it runs, 1920 × 1080 (PNG)|As it runs, 4K 3840 × 2160 (PNG)|Its animation as a video (5 s, WebM)|As an SVG|As a PDF|As slides (PowerPoint, editable text)|Every design, as one .zip (2)', 'a menu: this design as a file, a picture (also as it runs), an SVG or a PDF, or every design', items);
   /* Since Dec 12 every design is one .zip (zip-export.js), each design its
      own .html inside it, with a manifest - not a burst of downloads. */
   const got = await page.evaluate(async () => { const out = []; const real = window.amvDownload; window.amvDownload = (n, b) => out.push({ n, b });

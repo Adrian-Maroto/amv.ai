@@ -39,7 +39,7 @@ await make(TALL, 'Tall');
 const dlP = page.waitForEvent('download');
 const r = await pick('As a picture (PNG)');
 const file = await dlP;
-ok(JSON.stringify(r.items.slice(0, 7)) === JSON.stringify(['This design (HTML)', 'As a picture (PNG)', 'As it runs, 1920 × 1080 (PNG)', 'As it runs, 4K 3840 × 2160 (PNG)', 'Its animation as a video (5 s, WebM)', 'As an SVG', 'As a PDF']), 'seven ways to download one design: two as it runs (studio-makes-interactive-3d), one as a video (a-designs-animation-becomes-a-video)', r.items);
+ok(JSON.stringify(r.items.slice(0, 8)) === JSON.stringify(['This design (HTML)', 'As a picture (PNG)', 'As it runs, 1920 × 1080 (PNG)', 'As it runs, 4K 3840 × 2160 (PNG)', 'Its animation as a video (5 s, WebM)', 'As an SVG', 'As a PDF', 'As slides (PowerPoint, editable text)']), 'eight ways to download one design: two as it runs (studio-makes-interactive-3d), one as a video (a-designs-animation-becomes-a-video), one as slides (a-design-becomes-editable-slides)', r.items);
 
 section('The picture is the whole page at its measured size, in its own colours');
 {

@@ -497,6 +497,8 @@
         { label: tr('Its animation as a video (5 s, WebM)'), go: () => designVideoExport(a, 5) },
         { label: tr('As an SVG'), go: () => designExport(a, 'svg') },
         { label: tr('As a PDF'), go: () => designExport(a, 'pdf') },
+        /* Slides whose words can still be changed in PowerPoint. */
+        { label: tr('As slides (PowerPoint, editable text)'), go: () => designPptxExport(a) },
         /* One .zip, not a burst of downloads the browser may block: each
            design as its own .html, a manifest, paths kept inside it, and any
            key left in a design asked about first (zip-export.js). */
@@ -951,7 +953,7 @@
      frame laid out at w x h CSS pixels and told its screen has k pixels for
      each; preview.html draws the page with every canvas it shows - a 3D
      scene, a chart - and hands back a PNG. Nothing is fetched for it. */
-  function designStill(html, w, h, k){
+  function designStill(html, w, h, k, layout){
     return new Promise((resolve) => {
       const f = document.createElement('iframe');
       f.setAttribute('sandbox', 'allow-scripts'); f.setAttribute('aria-hidden', 'true'); f.setAttribute('tabindex', '-1'); f.title = 'still';
@@ -962,19 +964,19 @@
       const hear = (e) => {
         if (e.source !== f.contentWindow || !e.data) return;
         /* Loaded: a moment for its scripts to draw, then the still. */
-        if (e.data.__amv === 'preview-fit' && !asked) { asked = true; setTimeout(() => { try { f.contentWindow.postMessage({ __amv: 'capture' }, '*'); } catch (_) { end(null); } }, 1500); return; }
+        if (e.data.__amv === 'preview-fit' && !asked) { asked = true; setTimeout(() => { try { f.contentWindow.postMessage({ __amv: 'capture', layout: !!layout }, '*'); } catch (_) { end(null); } }, 1500); return; }
         if (e.data.__amv !== 'preview-capture') return;
         const d = e.data;
         if (d.err) return end({ err: d.err === 'tainted' ? 'tainted' : 'failed' });
         const png = d.png instanceof ArrayBuffer ? new Uint8Array(d.png) : null;
         /* What came back is checked, not trusted: a PNG, of the size asked for. */
         if (!png || png.length < 8 || png[0] !== 0x89 || png[1] !== 0x50 || png[2] !== 0x4E || png[3] !== 0x47 || (d.w | 0) !== Math.round(w * k) || (d.h | 0) !== Math.round(h * k)) return end(null);
-        end({ blob: new Blob([png], { type: 'image/png' }), w: d.w | 0, h: d.h | 0, canvases: Math.max(0, d.canvases | 0), left: Math.max(0, d.left | 0), page: !!d.page });
+        end({ blob: new Blob([png], { type: 'image/png' }), w: d.w | 0, h: d.h | 0, canvases: Math.max(0, d.canvases | 0), left: Math.max(0, d.left | 0), page: !!d.page, layout: layout && d.layout && Array.isArray(d.layout.texts) ? d.layout : null });
       };
       window.addEventListener('message', hear);
       f.src = 'preview.html';
       document.body.appendChild(f);
-      try { _previewSend(f, html, { capture: { scale: k } }); } catch (e) { end(null); }
+      try { _previewSend(f, html, { capture: { scale: k, layout: !!layout } }); } catch (e) { end(null); }
       setTimeout(() => end(null), 25000);
     });
   }
@@ -1021,6 +1023,51 @@
     saveBlob(out.blob, file);
     toast(fill('Downloaded {0}', file) + ' (' + out.w + ' \u00d7 ' + out.h + ', ' + (out.ms / 1000) + ' s, ' + out.frames + ' ' + tr('frames') + ')' + (out.page ? '' : ' - ' + tr('Only what its scripts drew is in it; the rest of the page could not be drawn.')), out.page ? 'success' : 'info', 6000);
     window.__amvLastExport = { file, w: out.w, h: out.h, frames: out.frames, ms: out.ms, size: out.blob.size, type: out.blob.type };
+    return window.__amvLastExport;
+  }
+  /* A DESIGN AS SLIDES WITH EDITABLE TEXT (research F077: "editable mapped
+     elements and fidelity warnings"). The design runs 1920 px wide at its
+     full height; each 1080 px of it is a 16:9 slide - a picture with the
+     text taken out, and every block of text as a real text box over it.
+     What could not be made editable is named. The file is opened again by
+     AMV's own reader before it is offered, and every text box must be in it. */
+  async function designPptxExport(a){
+    const base = String(nameFor(a)).replace(/\.html?$/i, '') || 'design';
+    toast(tr('Making slides from the running design\u2026'), 'info', 3000);
+    const m = await fitProbe(a.html, 1920);
+    const H = Math.max(1080, Math.min(1080 * 12, (m && m.h) || 1080)), n = Math.ceil(H / 1080);
+    const [out, ok] = await Promise.all([designStill(a.html, 1920, n * 1080, 1, true), _lazyLoad('office.js', () => typeof window.amvDesignPptx === 'function')]);
+    if (!out || out.err || !out.layout || !ok) { toast(out && out.err === 'tainted' ? tr('The design draws something from another site, which the browser will not let AMV read, so no slides were made. The HTML file has the whole design.') : tr('The slides could not be made in this browser. The HTML file has the whole design.'), 'error', 7000); return null; }
+    const img = new Image(); img.src = URL.createObjectURL(out.blob); await img.decode();
+    const slides = [];
+    for (let i = 0; i < n; i++) {
+      const c = document.createElement('canvas'); c.width = 1920; c.height = 1080;
+      const g = c.getContext('2d'); g.fillStyle = '#ffffff'; g.fillRect(0, 0, 1920, 1080); g.drawImage(img, 0, i * 1080, 1920, 1080, 0, 0, 1920, 1080);
+      const png = new Uint8Array(await (await new Promise(r => c.toBlob(r, 'image/png'))).arrayBuffer());
+      /* A block belongs to the slide its top is on. */
+      const texts = out.layout.texts.filter(t => t.y >= i * 1080 && t.y < (i + 1) * 1080).map(t => Object.assign({}, t, { y: t.y - i * 1080, h: Math.min(t.h, (i + 1) * 1080 - t.y) }));
+      slides.push({ png, texts });
+    }
+    URL.revokeObjectURL(img.src);
+    const blob = window.amvDesignPptx(slides, base);
+    /* Read back: the reader that opens attached decks must find every box. */
+    let back = null;
+    try { back = await _readOoxml(await blob.arrayBuffer(), base + '.pptx'); } catch (e) { back = null; }
+    const all = out.layout.texts.map(t => String(t.text).split('\n')).flat().map(x => x.trim()).filter(Boolean);
+    const missing = back ? all.filter(x => back.text.indexOf(x) < 0) : all;
+    if (!back || back.format !== 'pptx' || missing.length) { toast(tr('The slides did not read back as they were made, so nothing was saved. The HTML file has the whole design.'), 'error', 7000); return null; }
+    const file = base + '.pptx';
+    saveBlob(blob, file);
+    const L = out.layout, flat = [];
+    if (L.images) flat.push(fill('{0} picture(s)', L.images));
+    if (L.vectors) flat.push(fill('{0} drawing(s)', L.vectors));
+    if (L.canvases) flat.push(fill('{0} script-drawn part(s)', L.canvases));
+    const notes = (flat.length ? ' ' + fill('Part of each slide’s picture, not editable: {0}.', flat.join(', ')) : '')
+      + (L.mixed ? ' ' + fill('{0} line(s) mixing styles keep one style each.', L.mixed) : '')
+      + (L.fonts && L.fonts.length ? ' ' + fill('Fonts used: {0} - PowerPoint replaces any it does not have.', L.fonts.join(', ')) : '')
+      + (out.left ? ' ' + fill('{0} picture(s) or style sheet(s) from other sites are not in it.', out.left) : '');
+    toast(fill('Downloaded {0}', file) + ' (' + tr('{0} slide(s), {1} editable text box(es)').replace('{0}', n).replace('{1}', L.texts.length) + ').' + notes, notes ? 'info' : 'success', notes ? 10000 : 4000);
+    window.__amvLastExport = { file, slides: n, texts: L.texts.length, warn: { images: L.images, vectors: L.vectors, canvases: L.canvases, mixed: L.mixed, fonts: L.fonts }, size: blob.size, type: 'application/vnd.openxmlformats-officedocument.presentationml.presentation' };
     return window.__amvLastExport;
   }
   async function designStillExport(a, w, h, k){
