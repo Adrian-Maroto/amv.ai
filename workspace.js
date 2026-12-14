@@ -394,10 +394,25 @@
     ['orbit controls for three.js, load after it, then THREE.OrbitControls', 'https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js', 'sha384-wagZhIFgY4hD+7awjQjR4e2E294y6J2HSnd8eTNc15ZubTeQeVRZwhQJ+W6hnBsf'],
     ['animation (GSAP 3.12.5)', 'https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js', 'sha384-g4NTh/Iv5PPU4xPyhEWqPcwtNXOvdaDI8LLnyYfyNZOjKJeYQyjzQ9X5275eBjpt'],
     ['charts (Chart.js 4.4.1)', 'https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.js', 'sha384-dug+JxfBvklEQdJ4AYuBBAIScUz0bVN73xpy273gcAwHjb3qI0fXmuYNaNfdyYJG'],
+    /* MAPS (Dec 14, catalog gap design.geo_maps): country and region maps
+       from real boundaries, no tiles - d3's projections and paths, and
+       topojson to read the boundaries below. Street maps need a tile
+       provider, which is the owner's choice and not made here. */
+    ['maps (d3 7.9.0: d3.geoNaturalEarth1, d3.geoPath, scales)', 'https://cdn.jsdelivr.net/npm/d3@7.9.0/dist/d3.min.js', 'sha384-CjloA8y00+1SDAUkjs099PVfnY2KmDC2BZnws9kh8D/lX1s46w6EPhpXdqMfjK6i'],
+    ['map boundaries reader (topojson-client 3.1.0: topojson.feature)', 'https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js', 'sha384-Ukv1p/xTma6P4/2bY5KzWBw+ydSpXmhCMtyciIQVDJ1RmOxtCYNMF1uXT9T63H67'],
+  ];
+  /* The boundaries themselves are data, fetched with the same integrity
+     check a script gets: Natural Earth 4.1.0 (public domain) as world-atlas
+     2.0.2 publishes it, hashed from the npm package, Dec 14. */
+  const MAP_DATA = [
+    ['world countries, simplified (fast)', 'https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-110m.json', 'sha384-yOCJ+8ShBm8UDqtAVtAvxTDDf4gXo5edxl/YG0FmVC5OTmqVLl7utuVGBDEeZWHf'],
+    ['world countries, detailed', 'https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/countries-50m.json', 'sha384-Aw4s9pX1PTPntIYkZ/qV9IYiF5Gv8eTl6Dd/TT56zfO1Wwd+owFwYUuuXNUMrWkc'],
   ];
   window._studioLibs = 'Studio makes things people see and play with: interactive 3D models, animations, data visuals, pages, posters and slides. When a design needs 3D, animation or charts, you may load ONLY these files, exactly as written, each as <script src="URL" integrity="HASH" crossorigin="anonymous"></script> - '
-    + LIBS.map(l => l[0] + ': ' + l[1] + ' ' + l[2]).join('; ') + '. Nothing else from outside except Google Fonts. Anything interactive works with a mouse, a finger and the keyboard. A 3D renderer is sized with renderer.setPixelRatio(window.devicePixelRatio), so a still taken in 4K is sharp. Artwork meant to be edited later (an illustration, a diagram, a logo, an infographic) is drawn as ONE inline <svg> with a viewBox, alone in the body, so it downloads as shapes a vector editor can change. ';
+    + LIBS.map(l => l[0] + ': ' + l[1] + ' ' + l[2]).join('; ') + '. For a map of countries, load d3 and topojson-client and get the boundaries ONLY with fetch(URL, { integrity: HASH }) from: '
+    + MAP_DATA.map(l => l[0] + ': ' + l[1] + ' ' + l[2]).join('; ') + ' - then topojson.feature(data, data.objects.countries); each country has properties.name and an id that is its ISO 3166-1 numeric code as a string ("076" is Brazil). Credit "Boundaries: Natural Earth" on the map and say borders are shown as Natural Earth draws them. There are no street maps or map tiles. Nothing else from outside except Google Fonts. Anything interactive works with a mouse, a finger and the keyboard. A 3D renderer is sized with renderer.setPixelRatio(window.devicePixelRatio), so a still taken in 4K is sharp. Artwork meant to be edited later (an illustration, a diagram, a logo, an infographic) is drawn as ONE inline <svg> with a viewBox, alone in the body, so it downloads as shapes a vector editor can change. ';
   window._studioLibList = LIBS;
+  window._studioMapData = MAP_DATA;
   window.renderWorkspaceView = function(){
     const p = place();
     frame(p);

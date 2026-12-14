@@ -62,7 +62,7 @@ section('A brief is read the way the rows say');
   const r = brief({ deliverable: 'Editable 3D concept model and render views', pre: ['3d_runtime'], tags: ['3d_modeling'] });
   ok(r.status === 'READY_TO_ATTEMPT', 'with render views too, now that a still can be taken as it runs', r);
   const m = brief({ tags: ['mapping', 'data_visualization'] });
-  ok(m.status === 'NEEDS_CAPABILITY' && m.blocking.join() === 'design.geo_maps', 'a geographic map: held back by the map tool, by name', m);
+  ok(m.status === 'READY_WITH_A_NAMED_GAP' && m.blocking.join() === 'design.geo_maps', 'a geographic map: ready since Dec 14 for countries and regions, with street maps named as the gap', m);
   const v = brief({ deliverable: 'Editable 2D motion project with video export', tags: ['animation_export'] });
   ok(v.status === 'READY_TO_ATTEMPT' && v.groups === 2, 'a video file of an animation: the deliverable asks for video export, which is built now', v);
   const vm = { ...M, tools: new Map([...M.tools].map(([k, t]) => [k, k === 'design.motion_video_export' ? { ...t, status: 'not_built' } : t])) };

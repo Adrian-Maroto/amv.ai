@@ -10,17 +10,17 @@ Statuses: READY_TO_ATTEMPT (every tool it needs is built), READY_WITH_A_NAMED_GA
 
 | Area | READY_TO_ATTEMPT | READY_WITH_A_NAMED_GAP | NEEDS_KEY | NEEDS_CAPABILITY | OUT_OF_SCOPE |
 | --- | ---: | ---: | ---: | ---: | ---: |
-| main_chat | 238 | 0 | 1 | 1 | 0 |
-| code | 218 | 9 | 2 | 11 | 0 |
+| main_chat | 238 | 1 | 1 | 0 | 0 |
+| code | 218 | 16 | 2 | 4 | 0 |
 | design | 240 | 0 | 0 | 0 | 0 |
-| all | 696 | 9 | 3 | 12 | 0 |
+| all | 696 | 17 | 3 | 4 | 0 |
 
 ## What holds briefs back, most first
 
 | Tool | Status | Families | Areas | Note |
 | --- | --- | ---: | --- | --- |
 | `code.notebook` A notebook workspace | partial | 9 | code | Python and its charts run; a .ipynb file is not opened or written as a notebook. |
-| `design.geo_maps` Geographic maps with real map data | not_built | 8 | main_chat, code | Needs a map tile and geodata source chosen by the owner. |
+| `design.geo_maps` Geographic maps with real map data | partial | 8 | main_chat, code | Country and region maps are built: d3 7.9.0 and topojson-client 3.1.0 pinned by hash, boundaries from Natural Earth 4.1.0 (world-atlas 2.0.2) fetched with an integrity check, coloured by ISO code. Street maps and map tiles need a tile provider, which is the owner’s choice. |
 | `code.mobile_native` Building and signing an iOS or Android app | not_built | 4 | code | Coding writes the code and runs a web or installable web app in the preview; it cannot compile or sign a native app - that needs the platforms' build tools and the person's developer accounts. |
 | `audio.voice_conversation` A spoken conversation that can be interrupted | needs_key | 2 | main_chat, code | Needs the deployment's speech service. |
 | `audio.transcribe` Turns an attached recording into a transcript | needs_key | 1 | code | Needs the deployment's speech service. |
@@ -135,7 +135,7 @@ Statuses: READY_TO_ATTEMPT (every tool it needs is built), READY_WITH_A_NAMED_GA
 | M104 | main_chat | Compound-growth scenario guide | READY_TO_ATTEMPT |  | user materials |
 | M105 | main_chat | TradingView-style OHLCV chart | READY_TO_ATTEMPT |  | user materials |
 | M106 | main_chat | Survey results story dashboard | READY_TO_ATTEMPT |  | user materials |
-| M107 | main_chat | Geographic service coverage map | NEEDS_CAPABILITY | `design.geo_maps` | user materials |
+| M107 | main_chat | Geographic service coverage map | READY_WITH_A_NAMED_GAP | `design.geo_maps` | user materials |
 | M108 | main_chat | Time-series anomaly explainer | READY_TO_ATTEMPT |  | user materials |
 | M109 | main_chat | Sankey resource-flow diagram | READY_TO_ATTEMPT |  | user materials |
 | M110 | main_chat | Network relationship map | READY_TO_ATTEMPT |  | user materials |
@@ -278,7 +278,7 @@ Statuses: READY_TO_ATTEMPT (every tool it needs is built), READY_WITH_A_NAMED_GA
 | C007 | code | Interactive course catalog | READY_TO_ATTEMPT |  | user materials |
 | C008 | code | Environmental sensor dashboard | READY_TO_ATTEMPT |  | user materials |
 | C009 | code | Policy document navigator | READY_TO_ATTEMPT |  | user materials |
-| C010 | code | Multilingual map story | NEEDS_CAPABILITY | `design.geo_maps` | user materials |
+| C010 | code | Multilingual map story | READY_WITH_A_NAMED_GAP | `design.geo_maps` | user materials |
 | C011 | code | Project planning board | READY_TO_ATTEMPT |  | user materials |
 | C012 | code | Design review comment panel | READY_TO_ATTEMPT |  | user materials |
 | C013 | code | Team availability planner | READY_TO_ATTEMPT |  | user materials |
@@ -293,7 +293,7 @@ Statuses: READY_TO_ATTEMPT (every tool it needs is built), READY_WITH_A_NAMED_GA
 | C022 | code | Appointment booking interface | READY_TO_ATTEMPT |  | user materials |
 | C023 | code | Event ticket selection interface | READY_TO_ATTEMPT |  | user materials |
 | C024 | code | Subscription comparison calculator | READY_TO_ATTEMPT |  | user materials |
-| C025 | code | Property viewing organizer | NEEDS_CAPABILITY | `design.geo_maps` | user materials |
+| C025 | code | Property viewing organizer | READY_WITH_A_NAMED_GAP | `design.geo_maps` | user materials |
 | C026 | code | Donation campaign prototype | READY_TO_ATTEMPT |  | user materials |
 | C027 | code | Repair service intake form | READY_TO_ATTEMPT |  | user materials |
 | C028 | code | Product configurator for custom furniture | READY_TO_ATTEMPT |  | user materials |
@@ -317,7 +317,7 @@ Statuses: READY_TO_ATTEMPT (every tool it needs is built), READY_WITH_A_NAMED_GA
 | C046 | code | Open research project hub | READY_TO_ATTEMPT |  | user materials |
 | C047 | code | Language exchange organizer | READY_TO_ATTEMPT |  | user materials |
 | C048 | code | Sports club administration | READY_TO_ATTEMPT |  | user materials |
-| C049 | code | Neighborhood issue tracker | NEEDS_CAPABILITY | `design.geo_maps` | user materials |
+| C049 | code | Neighborhood issue tracker | READY_WITH_A_NAMED_GAP | `design.geo_maps` | user materials |
 | C050 | code | Creator resource membership | READY_TO_ATTEMPT |  | user materials |
 | C051 | code | Warehouse picking workflow | READY_TO_ATTEMPT |  | user materials |
 | C052 | code | Restaurant kitchen dispatch | READY_TO_ATTEMPT |  | user materials |
@@ -460,14 +460,14 @@ Statuses: READY_TO_ATTEMPT (every tool it needs is built), READY_WITH_A_NAMED_GA
 | C189 | code | Recipe and pantry companion | READY_TO_ATTEMPT |  | user materials |
 | C190 | code | Personal time diary | READY_TO_ATTEMPT |  | user materials |
 | C191 | code | Field inspection checklist | READY_TO_ATTEMPT |  | user materials, licensed assets |
-| C192 | code | Citizen science observation log | NEEDS_CAPABILITY | `design.geo_maps` | user materials |
+| C192 | code | Citizen science observation log | READY_WITH_A_NAMED_GAP | `design.geo_maps` | user materials |
 | C193 | code | Warehouse count app | READY_TO_ATTEMPT |  | user materials |
 | C194 | code | Delivery proof prototype | NEEDS_CAPABILITY | `code.mobile_native` | user materials |
 | C195 | code | Construction site photo log | NEEDS_CAPABILITY | `code.mobile_native` | user materials, licensed assets |
 | C196 | code | Equipment service companion | READY_TO_ATTEMPT |  | user materials |
 | C197 | code | Event check-in app | READY_TO_ATTEMPT |  | user materials |
 | C198 | code | Survey collection application | READY_TO_ATTEMPT |  | user materials |
-| C199 | code | Park trail condition reporter | NEEDS_CAPABILITY | `design.geo_maps` | user materials, licensed assets |
+| C199 | code | Park trail condition reporter | READY_WITH_A_NAMED_GAP | `design.geo_maps` | user materials, licensed assets |
 | C200 | code | Rental handover checklist | READY_TO_ATTEMPT |  | user materials |
 | C201 | code | Spaced repetition flashcard app | READY_TO_ATTEMPT |  | user materials |
 | C202 | code | Pronunciation practice recorder | NEEDS_KEY | `audio.transcribe` | user materials, licensed assets |
@@ -494,7 +494,7 @@ Statuses: READY_TO_ATTEMPT (every tool it needs is built), READY_WITH_A_NAMED_GA
 | C223 | code | Interactive solar system model | READY_TO_ATTEMPT |  | user materials, licensed assets |
 | C224 | code | Product exploded-view explorer | READY_TO_ATTEMPT |  | user materials, licensed assets |
 | C225 | code | Virtual museum gallery | READY_TO_ATTEMPT |  | user materials, licensed assets |
-| C226 | code | Terrain and elevation explorer | NEEDS_CAPABILITY | `design.geo_maps` | user materials, licensed assets |
+| C226 | code | Terrain and elevation explorer | READY_WITH_A_NAMED_GAP | `design.geo_maps` | user materials, licensed assets |
 | C227 | code | Educational anatomy model viewer | READY_TO_ATTEMPT |  | user materials, licensed assets |
 | C228 | code | Robot arm kinematics playground | READY_TO_ATTEMPT |  | user materials, licensed assets |
 | C229 | code | Interactive packaging mockup | READY_TO_ATTEMPT |  | user materials, licensed assets |
@@ -507,7 +507,7 @@ Statuses: READY_TO_ATTEMPT (every tool it needs is built), READY_WITH_A_NAMED_GA
 | C236 | code | Music rhythm trainer | READY_TO_ATTEMPT |  | user materials, licensed assets |
 | C237 | code | Logic puzzle generator | READY_TO_ATTEMPT |  | user materials |
 | C238 | code | Typing practice workspace | READY_TO_ATTEMPT |  | user materials |
-| C239 | code | Map navigation challenge | NEEDS_CAPABILITY | `design.geo_maps` | user materials |
+| C239 | code | Map navigation challenge | READY_WITH_A_NAMED_GAP | `design.geo_maps` | user materials |
 | C240 | code | Programming trace visualizer | READY_TO_ATTEMPT |  | user materials |
 | D001 | design | Language-conversion app interface | READY_TO_ATTEMPT |  |  |
 | D002 | design | Meal-planning app interface | READY_TO_ATTEMPT |  |  |
