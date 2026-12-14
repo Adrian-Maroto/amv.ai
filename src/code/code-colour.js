@@ -165,5 +165,55 @@
     el.replaceChildren(frag);
   }
   window._codeColour = (root) => { (root || document).querySelectorAll('code[data-lang]:not([data-hl])').forEach(paint); };
+
+  /* THE CODE EDITOR, COLOURED AS YOU TYPE (research register F033: "a
+     syntax-aware editor"). The text area stays the thing you type in, select
+     in and that a screen reader reads; its own text is drawn transparent, and
+     exactly behind it the same text is drawn coloured, kept in step on every
+     change and every scroll. Only files whose language is read correctly are
+     coloured; anything else is left exactly as it was. Styles are set here,
+     so the page carries none of this until a file is opened. */
+  const EXT = { js: 'js', mjs: 'js', cjs: 'js', jsx: 'jsx', ts: 'ts', tsx: 'tsx', py: 'py', rb: 'rb', go: 'go', rs: 'rs', java: 'java', kt: 'kt', kts: 'kt', swift: 'swift',
+    c: 'c', h: 'c', cpp: 'cpp', cc: 'cpp', hpp: 'cpp', cs: 'cs', php: 'php', dart: 'dart', scala: 'scala', sh: 'sh', bash: 'sh', zsh: 'sh', sql: 'sql',
+    css: 'css', scss: 'css', less: 'css', json: 'json', yml: 'yaml', yaml: 'yaml', toml: 'toml', ini: 'ini', html: 'html', htm: 'html', xml: 'xml', svg: 'svg', vue: 'vue' };
+  const langOf = (path) => { const e = String(path || '').split('/').pop().split('.'); const l = e.length > 1 ? EXT[e.pop().toLowerCase()] : null; return l && L[l] ? l : null; };
+  window._codeEditor = (ta, path) => {
+    if(!ta || !ta.parentNode || ta.getAttribute('data-hl')) return false;
+    const lang = langOf(path); if(!lang) return false;
+    ta.setAttribute('data-hl', lang);
+    const cs = getComputedStyle(ta);
+    const box = document.createElement('div'); box.className = 'code-ed-box';
+    box.style.cssText = 'position:relative;display:flex;flex:1 1 auto;min-height:' + cs.minHeight + ';min-width:0';
+    const pre = document.createElement('pre'); pre.className = 'code-ed-hl'; pre.setAttribute('aria-hidden', 'true');
+    pre.style.cssText = 'position:absolute;inset:0;margin:0;overflow:hidden;pointer-events:none;box-sizing:border-box;border:0;'
+      + ['padding', 'font-family', 'font-size', 'line-height', 'tab-size', 'letter-spacing'].map(k => k + ':' + cs.getPropertyValue(k)).join(';') + ';background:transparent;color:var(--tx);white-space:pre;z-index:2';
+    const code = document.createElement('code'); pre.appendChild(code);
+    ta.parentNode.insertBefore(box, ta); box.appendChild(pre); box.appendChild(ta);
+    /* The coloured layer is drawn OVER the text area, see-through and not
+       answering the pointer, so the text area's own background, cursor and
+       selection show beneath it whatever the stylesheet sets there; only
+       the text area's letters are made clear, firmly, so no rule can bring
+       them back to sit doubled under the coloured ones. */
+    ta.style.setProperty('position', 'relative'); ta.style.setProperty('z-index', '1');
+    ta.style.setProperty('color', 'transparent', 'important'); ta.style.setProperty('-webkit-text-fill-color', 'transparent', 'important'); ta.style.setProperty('caret-color', 'var(--tx)', 'important');
+    const sync = () => { pre.scrollTop = ta.scrollTop; pre.scrollLeft = ta.scrollLeft; };
+    let queued = false;
+    const draw = () => {
+      queued = false;
+      /* A trailing newline so the last line, when empty, still has height. */
+      const text = ta.value + '\n';
+      let toks = null;
+      if(text.length <= MAX){ try{ toks = tokens(text, lang); }catch(e){ toks = null; } }
+      if(!toks || toks.map(t => t[1]).join('') !== text){ code.textContent = text; ta.setAttribute('data-hl-plain', '1'); sync(); return; }
+      ta.removeAttribute('data-hl-plain');
+      const frag = document.createDocumentFragment();
+      for(const [cls, t] of toks){ if(!cls){ frag.appendChild(document.createTextNode(t)); continue; } const sp = document.createElement('span'); sp.className = cls; sp.textContent = t; frag.appendChild(sp); }
+      code.replaceChildren(frag); sync();
+    };
+    ta.addEventListener('input', () => { if(!queued){ queued = true; requestAnimationFrame(draw); } });
+    ta.addEventListener('scroll', sync);
+    draw();
+    return true;
+  };
   window._codeTokens = tokens;
 })();

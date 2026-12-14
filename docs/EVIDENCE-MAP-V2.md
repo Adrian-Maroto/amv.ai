@@ -6,7 +6,7 @@ The owner's research packages (Dec 12) carried 57 release test cases (AMV_COMPLE
 
 ## Release test cases (57)
 
-Totals: Verified 41, Partial 12, Absent 4.
+Totals: Verified 42, Partial 11, Absent 4.
 
 | ID | What | Expected | Status | Evidence | Rests on | Note |
 |---|---|---|---|---|---|---|
@@ -18,7 +18,7 @@ Totals: Verified 41, Partial 12, Absent 4.
 | T006 | Repo relevance | Correct paths/revisions returned; no irrelevant bulk context | **Verified** | `e2e/a-coding-project-can-be-searched`, `worker/your-files-can-be-searched-by-what-they-say`, `e2e/coding-starts-from-a-repository` | F034, F023 | - |
 | T007 | Missing runtime | Tool unavailable and installation prerequisite; no invented output | **Partial** | - | F043 | A command that is not installed fails with its real error; there is no suite that asks for a missing runtime and checks AMV names the prerequisite instead of inventing output. |
 | T008 | Multi-file edit | All callers and tests updated; typecheck succeeds | **Partial** | `worker/a-run-keeps-going-without-the-tab`, `e2e/a-job-handed-to-the-cloud-is-followed-and-stopped` | F031 | Multi-file edits are applied and checked by the person's own check command; a refactor that must update every caller and pass a typecheck needs a real engine turn, not measured here. |
-| T009 | Dirty Git state | User changes preserved and visible | **Partial** | `e2e/a-job-handed-to-the-cloud-is-followed-and-stopped`, `e2e/coding-starts-from-a-repository`, `e2e/a-coding-project-can-be-searched`, `e2e/your-edits-are-not-written-over` | F036, F033 | - |
+| T009 | Dirty Git state | User changes preserved and visible | **Verified** | `e2e/a-job-handed-to-the-cloud-is-followed-and-stopped`, `e2e/coding-starts-from-a-repository`, `e2e/a-coding-project-can-be-searched`, `e2e/your-edits-are-not-written-over`, `e2e/the-code-editor-is-coloured-as-you-type` | F036, F033 | - |
 | T010 | Preview error | Error with real logs; no ready event | **Verified** | `worker/somebody-elses-code-runs-on-this-page`, `e2e/a-designs-buttons-and-links-are-pressed-to-check-them`, `e2e/a-design-is-checked-for-accessibility`, `e2e/a-design-is-measured-at-phone-and-desktop-width`, `worker/you-can-take-over-amvs-browser` | F030, F042 | - |
 | T011 | PR creation | Actual URL/receipt; no main push; checks visible | **Verified** | `worker/a-push-cannot-move-somebody-elses-branch`, `e2e/coding-starts-from-a-repository`, `e2e/pushing-code-asks-first`, `worker/a-pull-requests-checks-are-read-as-github-says`, `e2e/a-pull-requests-checks-are-watched` | F038, F039 | - |
 | T012 | Working prototype | Actual navigation/action; sample data labeled | **Partial** | `e2e/a-designs-buttons-and-links-are-pressed-to-check-them`, `e2e/studio-reads-like-a-chat` | F056, F074 | - |

@@ -23,7 +23,8 @@ without that yes.
    a back control to return to the list and pick another.
 5. **Preview does not work** for the uploaded project.
 6. **Copy is an icon**: the usual two-overlapping-squares icon, not the word
-   "Copy".
+   "Copy". (Also seen Dec 13: in light mode the file header above the code - the
+   file name and copy - is a black bar.)
 7. **The layout squashes**: the chat side (the "Describe a task or ask about
    the code" composer) shifts up; Library, Preview and Code get squeezed and
    their text gets small. Must hold its shape.
