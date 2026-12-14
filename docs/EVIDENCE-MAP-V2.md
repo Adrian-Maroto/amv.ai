@@ -6,7 +6,7 @@ The owner's research packages (Dec 12) carried 57 release test cases (AMV_COMPLE
 
 ## Release test cases (57)
 
-Totals: Verified 42, Partial 11, Absent 4.
+Totals: Verified 43, Partial 10, Absent 4.
 
 | ID | What | Expected | Status | Evidence | Rests on | Note |
 |---|---|---|---|---|---|---|
@@ -16,7 +16,7 @@ Totals: Verified 42, Partial 11, Absent 4.
 | T004 | Real terminal | Actual stdout and exit code streamed; no fake logs | **Verified** | `worker/stop-ends-the-command-and-an-idle-pairing-ends`, `worker/a-command-cannot-read-your-keys` | F026 | - |
 | T005 | Cancel process | Children stopped; cleanup receipt; state cancelled | **Verified** | `worker/stop-stops-the-model-and-the-meter`, `worker/stop-ends-the-command-and-an-idle-pairing-ends`, `worker/closing-the-bridge-stops-what-it-started`, `worker/a-run-keeps-going-without-the-tab` | F007, F027 | - |
 | T006 | Repo relevance | Correct paths/revisions returned; no irrelevant bulk context | **Verified** | `e2e/a-coding-project-can-be-searched`, `worker/your-files-can-be-searched-by-what-they-say`, `e2e/coding-starts-from-a-repository` | F034, F023 | - |
-| T007 | Missing runtime | Tool unavailable and installation prerequisite; no invented output | **Partial** | - | F043 | A command that is not installed fails with its real error; there is no suite that asks for a missing runtime and checks AMV names the prerequisite instead of inventing output. |
+| T007 | Missing runtime | Tool unavailable and installation prerequisite; no invented output | **Verified** | `e2e/a-missing-program-is-named`, `worker/a-run-keeps-going-without-the-tab` | F043 | Dec 13: a command whose program is not installed is named first - NOT INSTALLED: the program, the command did not run, do not describe output it did not give - in chat, in Build and in cloud runs, from each shell's real words (sh, bash, dash; cmd on Windows); a program that is there and fails is not called missing. F043 itself stays Partial: other languages are not each built and run in a suite. |
 | T008 | Multi-file edit | All callers and tests updated; typecheck succeeds | **Partial** | `worker/a-run-keeps-going-without-the-tab`, `e2e/a-job-handed-to-the-cloud-is-followed-and-stopped` | F031 | Multi-file edits are applied and checked by the person's own check command; a refactor that must update every caller and pass a typecheck needs a real engine turn, not measured here. |
 | T009 | Dirty Git state | User changes preserved and visible | **Verified** | `e2e/a-job-handed-to-the-cloud-is-followed-and-stopped`, `e2e/coding-starts-from-a-repository`, `e2e/a-coding-project-can-be-searched`, `e2e/your-edits-are-not-written-over`, `e2e/the-code-editor-is-coloured-as-you-type` | F036, F033 | - |
 | T010 | Preview error | Error with real logs; no ready event | **Verified** | `worker/somebody-elses-code-runs-on-this-page`, `e2e/a-designs-buttons-and-links-are-pressed-to-check-them`, `e2e/a-design-is-checked-for-accessibility`, `e2e/a-design-is-measured-at-phone-and-desktop-width`, `worker/you-can-take-over-amvs-browser` | F030, F042 | - |

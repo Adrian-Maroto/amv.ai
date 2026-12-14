@@ -42,8 +42,12 @@
    "f": [
     "F043"
    ],
-   "status": "Partial",
-   "note": "A command that is not installed fails with its real error; there is no suite that asks for a missing runtime and checks AMV names the prerequisite instead of inventing output."
+   "suites": [
+    "e2e/a-missing-program-is-named",
+    "worker/a-run-keeps-going-without-the-tab"
+   ],
+   "status": "Verified",
+   "note": "Dec 13: a command whose program is not installed is named first - NOT INSTALLED: the program, the command did not run, do not describe output it did not give - in chat, in Build and in cloud runs, from each shell's real words (sh, bash, dash; cmd on Windows); a program that is there and fails is not called missing. F043 itself stays Partial: other languages are not each built and run in a suite."
   },
   "T008": {
    "f": [

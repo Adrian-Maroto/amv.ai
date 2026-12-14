@@ -324,6 +324,21 @@ section('Commands the person or their team said never to run are refused in the 
   ok(res && !res.ok && /could not read the team’s rules/.test(res.text) && execCalls === 0, 'unreadable rules are not "no rules": nothing ran, and it says why', { res, exec: execCalls });
 }
 
+section('A program that is not installed is said to be missing, not guessed at (research T007)');
+{
+  /* A real bridge runs a program that does not exist, through its real shell. */
+  script = [
+    { content: [{ type: 'tool_use', id: 'mp1', name: 'run_command', input: { command: 'amv-no-such-program-xyz --version' } }], stop: 'tool_use' },
+    { content: [{ type: 'tool_use', id: 'mp2', name: 'run_command', input: { command: 'ls no-such-file-here' } }], stop: 'tool_use' },
+    { content: [{ type: 'text', text: 'done' }], stop: 'end_turn' },
+  ];
+  const r = await j(await call('/v1/runs', { prompt: 'check the version', folder: 'mp' }, me));
+  await drive(r.d.id);
+  const res = (await events(r.d.id)).d.events.filter(x => x.type === 'result');
+  ok(res[0] && !res[0].ok && /^NOT INSTALLED: amv-no-such-program-xyz is not on this computer, so this command did not run/.test(res[0].text) && /exit 127/.test(res[0].text), 'the missing program is named first, with its real exit code', res[0] && res[0].text.slice(0, 200));
+  ok(res[1] && !res[1].ok && !/NOT INSTALLED/.test(res[1].text), 'a program that IS there and fails (ls on a missing file) is not called missing', res[1] && res[1].text.slice(0, 160));
+}
+
 section('A write never lands on a file the run did not see');
 {
   script = [

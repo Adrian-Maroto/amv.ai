@@ -618,6 +618,17 @@ function _rulePathHit(path, list){
 }
 try{ Object.assign(window, { _agentRules, _rulePathHit, _nrMatch }); }catch(e){}
 
+/* A COMMAND WHOSE PROGRAM IS NOT INSTALLED (research case T007: "a tool
+   unavailable is a prerequisite, not invented output"). The shell's own words
+   for it - sh, dash and bash on Linux and macOS, cmd on Windows - become one
+   plain sentence ahead of the output, so the engine says what is missing
+   rather than guessing at what the command would have printed. */
+function _missingProgram(r){
+  if(!r) return '';
+  const e = String(r.stderr || '');
+  const m = r.exitCode === 127 ? /(?:^|\n)(?:[^\n]*?:\s*)?(?:\d+:\s*)?([\w.+-]+): (?:command )?not found/.exec(e) : /'([^'\n]+)' is not recognized as an internal or external command/.exec(e);
+  return m ? 'NOT INSTALLED: ' + m[1] + ' is not on this computer, so this command did not run and produced no output of its own. Say that it is missing - do not describe output it did not give. Installing it is a separate command, only if the person agrees.\n' : '';
+}
 async function runBridgeTool(name, args){
   args = args || {};
   /* Files the person protected hold at the door, for chat and Build alike
@@ -631,7 +642,7 @@ async function runBridgeTool(name, args){
       const r = await bridgeExec(String(args.command||''), { cwd: args.cwd, timeout: args.timeout });
       return { ok: r.exitCode === 0 && !r.cancelled, exitCode: r.exitCode, timedOut: !!r.timedOut,
                cancelled: !!r.cancelled, ms: r.ms, stdout: r.stdout || '', stderr: r.stderr || '',
-               truncated: !!r.truncated };
+               truncated: !!r.truncated, note: _missingProgram(r) };
     }
     if(name === 'read_file')  return await bridgeRead(String(args.path||''));
     if(name === 'write_file') return await bridgeWrite(String(args.path||''), String(args.content||''));

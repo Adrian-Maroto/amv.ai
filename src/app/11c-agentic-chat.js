@@ -771,7 +771,7 @@ async function _amvRunTool(name, input, onStatus, ctx){
       if(name==='run_command'){
         const head = 'exit ' + r.exitCode + (r.timedOut ? ' (timed out and was killed)' : '')
                    + ' in ' + r.ms + 'ms' + (r.truncated ? ' - output truncated' : '');
-        return { ok:r.exitCode === 0 && !r.timedOut, text: head + '\n\nstdout:\n' + (r.stdout || '(empty)')
+        return { ok:r.exitCode === 0 && !r.timedOut, text: (r.note || '') + head + '\n\nstdout:\n' + (r.stdout || '(empty)')
                       + '\n\nstderr:\n' + (r.stderr || '(empty)'), render:null };
       }
       if(name==='read_file')  return { text:'--- ' + r.path + ' ---\n' + r.content, render:null };

@@ -8943,7 +8943,11 @@ async function _runTool(env, stub, folder, name, i, reads){
     const cwd = _runPath(folder, i.cwd || ''); if (!cwd) return { ok: false, text: 'That folder is outside the project.' };
     const { r, d } = await call('exec', { command: String(i.command || '').slice(0, 4000), cwd, timeout: Math.max(1000, Math.min(120000, +i.timeout || 120000)) });
     if (!r.ok) return { ok: false, text: String(d.error || 'The command was refused.') };
-    return { ok: d.exitCode === 0, text: 'exit ' + d.exitCode + '\n' + String(d.stdout || '') + (d.stderr ? '\n[stderr]\n' + String(d.stderr) : '') };
+    /* A program that is not installed is said as such (research T007), the
+       same sentence the page gives for the person's own computer. */
+    const miss = d.exitCode === 127 && /(?:^|\n)(?:[^\n]*?:\s*)?(?:\d+:\s*)?([\w.+-]+): (?:command )?not found/.exec(String(d.stderr || ''));
+    return { ok: d.exitCode === 0, text: (miss ? 'NOT INSTALLED: ' + miss[1] + ' is not on this computer, so this command did not run and produced no output of its own. Say that it is missing - do not describe output it did not give. Installing it is a separate command, only if the person agrees.\n' : '')
+      + 'exit ' + d.exitCode + '\n' + String(d.stdout || '') + (d.stderr ? '\n[stderr]\n' + String(d.stderr) : '') };
   }
   const path = _runPath(folder, i.path || ''); if (!path) return { ok: false, text: 'That path is outside the project.' };
   if (name === 'read_file') {

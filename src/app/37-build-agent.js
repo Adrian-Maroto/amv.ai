@@ -195,7 +195,7 @@ async function _agentRunTool(name, input, step){
     step.timedOut = !!r.timedOut;
     step.cancelled = !!r.cancelled;
     return { ok: r.exitCode === 0 && !r.cancelled,
-             text: head + '\n\nstdout:\n' + (r.stdout || '(empty)')
+             text: (r.note || '') + head + '\n\nstdout:\n' + (r.stdout || '(empty)')
                         + '\n\nstderr:\n' + (r.stderr || '(empty)') };
   }
   if(name === 'read_file') return { ok:true, text:'--- ' + r.path + ' ---\n' + r.content };
