@@ -74,12 +74,15 @@
                  css: 'CSS', json: 'JSON', md: 'Markdown', go: 'Go', rs: 'Rust', java: 'Java', rb: 'Ruby', php: 'PHP', c: 'C', cpp: 'C++', cs: 'C#',
                  swift: 'Swift', kt: 'Kotlin', sql: 'SQL', sh: 'Shell', yml: 'YAML', yaml: 'YAML' };
   const extOf = (p) => { const m = /\.([a-z0-9]+)$/i.exec(p || ''); return m ? m[1].toLowerCase() : ''; };
+  /* Studio's kinds, named once: the kind picker, the library's cards and its
+     Type filter all say "Web page", never the stored word "page". */
+  const KINDS = { page: 'Web page', slides: 'Slide deck', graphic: 'Poster or graphic', component: 'Component' };
   function facts(s){
     const st = s.state || {};
     if (s.kind === 'studio') {
       const arts = Array.isArray(st.artifacts) ? st.artifacts : [];
       const a = arts.find(x => x && x.id === st.activeId) || arts.find(x => x && x.html) || arts[0] || {};
-      return { type: a.type || tr('Design'), html: a.html || '', count: arts.length };
+      return { type: KINDS[a.type] ? tr(KINDS[a.type]) : tr('Design'), html: a.html || '', count: arts.length };
     }
     if (s.kind === 'lab') {
       const lang = st.lang === 'python' ? 'py' : st.lang === 'html' ? 'html' : 'js';
@@ -90,11 +93,12 @@
       : (files.find(f => /(^|\/)index\.html?$/i.test(f)) || files[0] || '');
     const code = entry ? String((st.project[entry] || {}).content || '') : String(st.curCode || '');
     const lang = entry ? extOf(entry) : (st.curLang || st.lang || 'js');
-    const type = files.some(f => /\.html?$/i.test(f)) ? tr('Web app') : (LANG[lang] || tr('Code'));
+    const ref = !files.length && st.projectRef ? st.projectRef : null;   // kept in the browser's database (big-project.js)
+    const type = files.some(f => /\.html?$/i.test(f)) || (ref && ref.web) ? tr('Web app') : (LANG[lang] || tr('Code'));
     let page = '';
     try { page = (typeof _devProjectPreviewHTML === 'function' && files.length) ? (_devProjectPreviewHTML(st.project) || '') : ''; } catch (e) {}
     if (!page && st.lastHTML) page = String(st.lastHTML);
-    return { type, code, lang, entry, files, page };
+    return { type, code, lang, entry, files, page, ref };
   }
 
   /* ── The page around the work ── */
@@ -291,10 +295,17 @@
     if (s.kind === 'studio') {
       if (f.html) { th.classList.add('ws-thumb-page'); th._html = f.html; }
       else th.appendChild(el('span', 'ws-thumb-none', tr('Not generated yet')));
+    } else if (f.ref) {
+      /* Its files are in the browser's database: the card reads them there,
+         and says what it is if they hold no page. */
+      th.classList.add('ws-thumb-page'); th._html = ''; th._sid = s.id; th._ref = true; th._kind = String(f.lang || 'code').toUpperCase();
     } else if (f.page) {
       /* The app itself, as its preview draws it (owner, Dec 11: a picture of
          the app, not its source). */
       th.classList.add('ws-thumb-page'); th._html = f.page;
+      /* Its pictures are kept beside it on this device (big-project.js):
+         the card draws them too once they are read. */
+      if (s.kind === 'dev' && s.state && s.state.project) { th._sid = s.id; th._proj = s.state.project; }
     } else {
       /* No page to draw (a script, a notebook): what it is, not its source. */
       const n = el('div', 'ws-thumb-kind');
@@ -323,12 +334,29 @@
     if (!hosts.length) return;
     const fit = (h) => { const f = h.querySelector('iframe'); if (f) f.style.transform = 'scale(' + (h.clientWidth / 1280) + ')'; };
     const make = (h) => {
-      if (h.querySelector('iframe') || typeof _previewSend !== 'function') return;
-      const f = document.createElement('iframe');
-      f.setAttribute('sandbox', 'allow-scripts'); f.setAttribute('tabindex', '-1'); f.setAttribute('aria-hidden', 'true');
-      f.setAttribute('title', ''); f.className = 'ws-thumb-frame';
-      h.appendChild(f); fit(h);
-      try { _previewSend(f, h._html); } catch (e) {}
+      if (h._made || typeof _previewSend !== 'function') return;
+      h._made = true;
+      /* Its kept pictures (and, for a big project, its files) are read first
+         and the frame is pointed ONCE - a second page a moment later reloads
+         it, which is what crashed the browser in LESSONS 697. */
+      let sent = false;
+      const go = (html) => {
+        if (sent) return; sent = true;
+        if (!html) { h.classList.remove('ws-thumb-page'); const n = el('div', 'ws-thumb-kind'); n.appendChild(el('span', 'ws-thumb-lang', h._kind || 'CODE')); h.appendChild(n); return; }
+        const f = document.createElement('iframe');
+        f.setAttribute('sandbox', 'allow-scripts'); f.setAttribute('tabindex', '-1'); f.setAttribute('aria-hidden', 'true');
+        f.setAttribute('title', ''); f.className = 'ws-thumb-frame';
+        h.appendChild(f); fit(h);
+        try { _previewSend(f, html); } catch (e) {}
+      };
+      if (!h._sid || typeof _lazyLoad !== 'function') { go(h._html); return; }
+      setTimeout(() => go(h._html), 2500);   // a slow store never leaves a card blank
+      _lazyLoad('big-project.js', () => !!window._bpAssetsGet).then(async (k) => {
+        if (!k) return go(h._html);
+        const proj = h._ref ? await window._bpProjectGet(h._sid) : h._proj;
+        const assets = await window._bpAssetsGet(h._sid);
+        go(proj && (h._ref || (assets && Object.keys(assets).length)) ? (window._wsPreviewHTML(proj, assets || {}) || h._html) : h._html);
+      }).catch(() => go(h._html));
     };
     if ('IntersectionObserver' in window) {
       const io = new IntersectionObserver((es) => es.forEach(e => { if (e.isIntersecting) { make(e.target); io.unobserve(e.target); } }), { rootMargin: '200px' });
@@ -433,9 +461,9 @@
     woff: 'font/woff', woff2: 'font/woff2', ttf: 'font/ttf', otf: 'font/otf', mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', mp4: 'video/mp4', webm: 'video/webm',
     css: 'text/css', js: 'text/javascript', mjs: 'text/javascript', json: 'application/json', txt: 'text/plain', html: 'text/html', xml: 'application/xml' };
   window._wsMime = (name) => PV_MIME[(String(name).split('.').pop() || '').toLowerCase()] || '';
-  window._wsPreviewHTML = function(proj){
+  window._wsPreviewHTML = function(proj, assets){
     window._wsPreviewWhy = '';
-    const P = proj || _DEV.project || {}, A = (!proj && _DEV.assets) || {};
+    const P = proj || _DEV.project || {}, A = assets || (!proj && _DEV.assets) || {};
     const files = Object.keys(P).filter(k => P[k] && typeof P[k].content === 'string');
     const has = new Set(files);
     const depth = (p) => p.split('/').length;
@@ -580,7 +608,7 @@
   window._wsStudioKind = function(){
     const slot = document.getElementById('dsn-opts'); if (!slot || slot.querySelector('#dsn-kind')) return;
     const k = el('select', (document.getElementById('studio-model') || {}).className || ''); k.id = 'dsn-kind'; k.setAttribute('aria-label', tr('Kind of design'));
-    for (const [v, t] of [['', 'Kind: Auto'], ['page', 'Web page'], ['slides', 'Slide deck'], ['graphic', 'Poster or graphic'], ['component', 'Component']]) {
+    for (const [v, t] of [['', 'Kind: Auto']].concat(Object.entries(KINDS))) {
       const o = el('option', '', tr(t)); o.value = v; if (v === (window._studioKindPick || '')) o.selected = true; k.appendChild(o);
     }
     k.addEventListener('change', () => { window._studioKindPick = k.value || ''; });

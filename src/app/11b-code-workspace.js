@@ -63,15 +63,15 @@ function _devProjectFiles(){ return Object.keys(_DEV.project).sort(); }
 /* The project name. Everything AMV exports is named after the project rather
    than a generic "file1", so a build you come back to is identifiable. */
 function _devProjectName(){
-  if(_DEV.name) return _DEV.name;
-  try{ const s=loadStr('amv_dev_name'); if(s){ _DEV.name=s; return s; } }catch(e){}
-  return '';
+  /* The name belongs to the session (saved with it). A device-wide copy used
+     to fill in a NEW session's empty name, so every project took the last
+     one's name - in Recents, downloads and its published address. */
+  return _DEV.name||'';
 }
 function _devSetName(name){
   const clean=String(name||'').trim().replace(/[^\w\s-]/g,'').replace(/\s+/g,'-').toLowerCase().slice(0,48);
   if(!clean) return _DEV.name;
   _DEV.name=clean;
-  try{ saveStr('amv_dev_name', clean); }catch(e){}
   return clean;
 }
 /* Derive a project name from what the user asked for, the first time they build.

@@ -47,7 +47,7 @@
         tx('readwrite', o => o.put({ project: st.project, at: Date.now() }, s.id))
           .catch(() => { wrote.delete(s.id); try { toast(tr('This project is too big to keep on this device - its files stay open in this tab only.'), 'error', 9000); } catch (e) {} });
       }
-      return Object.assign({}, s, { state: Object.assign({}, st, { project: {}, projectRef: { files: n, at: Date.now() } }) });
+      return Object.assign({}, s, { state: Object.assign({}, st, { project: {}, projectRef: { files: n, at: Date.now(), web: Object.keys(st.project).some(f => /\.html?$/i.test(f)) } }) });
     });
   }
 
@@ -76,6 +76,9 @@
   /* A project's pictures, fonts and sound, kept for its preview only (queue
      item 5), under "a:" and its session's id; they go when the session does. */
   async function _bpAssetsPut(id, assets){ if (!id || !assets || !Object.keys(assets).length) return false; await tx('readwrite', o => o.put(assets, 'a:' + id)); return true; }
+  /* A stored project's files, read for a library card's picture only: nothing
+     is opened or changed. */
+  async function _bpProjectGet(id){ try { const r = await tx('readonly', o => o.get(id)); return (r && r.project) || null; } catch (e) { return null; } }
   async function _bpAssetsGet(id){ try { return (await tx('readonly', o => o.get('a:' + id))) || null; } catch (e) { return null; } }
   async function prune(){
     let keys = [];
@@ -84,5 +87,5 @@
     for (const k of keys || []) { const sid = String(k).replace(/^a:/, ''); if (!live.has(sid) && !reading.has(sid)) await tx('readwrite', o => o.delete(k)).catch(() => {}); }
   }
   setTimeout(prune, 2000);
-  try { Object.assign(window, { _bpOut, _bpIn, _bpDrop, _bpAssetsPut, _bpAssetsGet, BP_LIMIT }); } catch (e) { /* no window: nothing to expose */ }
+  try { Object.assign(window, { _bpOut, _bpIn, _bpDrop, _bpAssetsPut, _bpAssetsGet, _bpProjectGet, BP_LIMIT }); } catch (e) { /* no window: nothing to expose */ }
 })();

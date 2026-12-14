@@ -36,7 +36,7 @@ font. Suite: `e2e/a-big-project-opens-and-stays`.
    the code" composer) shifts up; Library, Preview and Code get squeezed and
    their text gets small. Must hold its shape.
 8. **(Done Dec 14.)** **Preview cannot be clicked while in Code.**
-9. **Your code / Your designs show a preview** of each item.
+9. **(Done Dec 14.)** **Your code / Your designs show a preview** of each item.
 10. **Coding and Studio must look and work differently** - in their structure
     and in what they produce - so it is obvious which one to use and why.
 11. **The top bars in Coding and Studio are too tall and clunky**; they should
@@ -193,7 +193,16 @@ items), to the full standard. Items 1-4 and 6 are done:
   uploaded project is named for its folder in Recents (it was named for the
   first file), and the file count is translated. Below 1024px the chat and
   the panel stack, as before. Suite `e2e/the-coding-layout-holds-its-shape`.
-Next: item 9 (previews in Your code / Your designs), 10, 11, then 15 onwards.
+- **9** Your code / Your designs: every website is drawn as itself with its
+  own pictures (kept on this device), every design as itself, each card's
+  frame loaded once; a project past a megabyte is drawn from the browser's
+  database, after a reload too; a script with no page says what it is
+  (owner, Dec 11: never its source). Fixed on the way: every NEW Coding
+  project took the previous project's name (a device-wide copy filled the
+  empty name - in Recents, downloads and its published address), and
+  designs' kinds read "Web page", not the stored word "page", on cards and
+  in the Type filter. Suite `e2e/the-library-shows-each-piece-of-work`.
+Next: item 10 (Coding and Studio look and work differently), 11, then 15 onwards.
 
 ## Re-verify: earlier requests (Dec 8, 11, 12) - check each ON SCREEN, fix what is not true
 
