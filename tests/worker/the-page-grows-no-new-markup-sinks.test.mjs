@@ -99,7 +99,11 @@ section('The files fetched on demand are held to the same account');
   const all = files.map(f => readFileSync(join(dir, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')).join('\n');
   const n = (re) => (all.match(re) || []).length;
   ok(files.length >= 25, 'there are files to read - an empty folder would pass everything below', files.length);
-  const LAZY = { 'innerHTML assignments': [CEILING['innerHTML assignments'][0], 275], 'insertAdjacentHTML calls': [CEILING['insertAdjacentHTML calls'][0], 3], 'outerHTML assignments': [CEILING['outerHTML assignments'][0], 3] };
+  const LAZY = { 'innerHTML assignments': [CEILING['innerHTML assignments'][0], 278], 'insertAdjacentHTML calls': [CEILING['insertAdjacentHTML calls'][0], 3], 'outerHTML assignments': [CEILING['outerHTML assignments'][0], 3] };
+  /* innerHTML 278 (Dec 14): up three - the Design DNA editor's Tokens &
+     versions section (dna-editor.js): the section itself, the import review
+     table and the message when nothing could be read. Every value in them
+     goes through escH; the swatch colours are checked as #rrggbb first. */
   /* innerHTML 275 (Dec 8, Build 23 audit): up twelve - the trip planner and
      the file task panel moved here from the page (trip-task.js), unchanged;
      the page's ceiling fell by the same twelve. */

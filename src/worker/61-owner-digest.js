@@ -1040,7 +1040,14 @@ async function _emailPost(env, from, to, subject, html, text, idem, extraHeaders
    waits in the outbox too; a code that expires in minutes does not. */
 const EMAIL_OUTBOX_CLASSES = new Set(['auto', 'done', 'message', 'task', 'owner', 'waitlist', 'notice', 'other']);
 const EMAIL_OUTBOX_BACKOFF_MS = [5, 15, 60, 180, 360].map(m => m * 60000);
-async function _sendEmail(env, to, subject, html, text, cls) {
+/* `say`, when given, is told how it ended (release case T035): 'sent'; 'queued'
+   (no clear answer, so the outbox sends it later under the same key - it may
+   already have arrived, and it will not arrive twice); 'unknown' (no clear
+   answer and not queued); 'refused' (the provider said no); 'off' (switched
+   off, over budget, or no provider). Only 'refused' and 'off' mean it did not go. */
+async function _sendEmail(env, to, subject, html, text, cls, say) {
+  const tell = (o) => { if (say && typeof say === 'object') say.outcome = o; };
+  tell('off');
   if (!env.EMAIL_API_KEY) return false;
   /* SWITCHED OFF BY ITS READER (89-mail-prefs.js). Checked here, where every
      email passes, so no sender can forget it; a preference that cannot be
@@ -1059,7 +1066,8 @@ async function _sendEmail(env, to, subject, html, text, cls) {
   let got = await _emailPost(env, from, to, subject, html, text, idem, xh);
   /* One quick second try, with the same key, before anybody is told no. */
   if (got === 'transient') { await new Promise(r => setTimeout(r, 600)); got = await _emailPost(env, from, to, subject, html, text, idem, xh); }
-  if (got === 'ok') return true;
+  if (got === 'ok') { tell('sent'); return true; }
+  tell(got === 'transient' ? 'unknown' : 'refused');
   if (got === 'transient' && EMAIL_OUTBOX_CLASSES.has(cls || 'other')) {
     try {
       const id = idem.slice(4);
@@ -1068,6 +1076,7 @@ async function _sendEmail(env, to, subject, html, text, cls) {
         attempts: 2, next: Date.now() + EMAIL_OUTBOX_BACKOFF_MS[0], at: Date.now() }),
         { expirationTtl: 3 * 86400, metadata: { next: Date.now() + EMAIL_OUTBOX_BACKOFF_MS[0] } });
       audit(env, 'email_queued', { cls, to });
+      tell('queued');
       await _outboxPoint(env, key, EMAIL_OUTBOX_BACKOFF_MS[0]);
     } catch (e) { audit(env, 'email_lost', { cls, to, error: String((e && e.message) || e).slice(0, 120) }); }
   }

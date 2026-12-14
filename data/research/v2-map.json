@@ -224,10 +224,12 @@
    ],
    "suites": [
     "worker/a-purchase-closes-once",
-    "worker/an-email-that-could-not-go-is-sent-later"
+    "worker/an-email-that-could-not-go-is-sent-later",
+    "worker/a-write-is-read-back-before-it-is-done",
+    "worker/an-email-with-no-clear-answer-is-not-sent-twice"
    ],
-   "status": "Partial",
-   "note": "Purchases and mail are never doubled and a failure is retried once known; an outcome the provider never reported is not marked 'unknown' everywhere it could happen."
+   "status": "Verified",
+   "note": "Dec 14: a provider that accepts and then drops the connection is driven for both kinds of external write. A write on a connected account answers \"AMV does not know - look first\", and a retry under its idempotency key does not reach the account again (a-write-is-read-back-before-it-is-done). An approved email with no clear answer is said to be not confirmed (never \"nothing was sent\"), keeps its claim so a second press sends nothing, and the outbox sends it later under the key the provider already saw; a definite refusal is still \"nothing was sent\". Purchases close once (a-purchase-closes-once, two-clicks-is-not-two-purchases)."
   },
   "T036": {
    "f": [

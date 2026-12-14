@@ -14150,7 +14150,7 @@ async function _autoEmailBatch(env, email, entries){
 }
 
 /* ---- Deliver an automation result by email ---- */
-async function _autoEmailResult(env, email, item, out){
+async function _autoEmailResult(env, email, item, out, say){
   const isResearch = item.kind === 'research';
   const label = String(item.detail||'').slice(0, 80);
   const subject = (isResearch ? 'AMV watch: ' : 'AMV update: ') + label;
@@ -14183,7 +14183,7 @@ async function _autoEmailResult(env, email, item, out){
     + 'Subject: ' + label + '\n\n' + out
     + '\n\nManage this recurring check in AMV -> Tasks.'
     + (appUrl ? '\n' + appUrl + '/?via=email' : '');
-  return _sendEmail(env, email, subject, html, text, 'auto');
+  return _sendEmail(env, email, subject, html, text, 'auto', say);
 }
 
 /* A tick has to end. This is the wall-clock budget for one pass of the
@@ -19531,9 +19531,24 @@ async function crewApprovalAct(request, env){
         /* _sendEmail answers with a BOOLEAN, not a throw - a refused send comes
            back as false. Awaiting it and assuming success is the very defect
            this function is being fixed for, one layer down. */
+        const how = {};
         const wentOut = await _autoEmailResult(env, user.email,
           { kind:'task', detail: item.title, notify:'email' },
-          (item.result && item.result.body) || item.preview || '');
+          (item.result && item.result.body) || item.preview || '', how);
+        /* NO CLEAR ANSWER IS NOT "NOTHING WAS SENT" (release case T035). The
+           provider may have taken it before the answer was lost, and the
+           outbox is sending it again under the same key. Saying "nothing was
+           sent" and freeing the claim invited a second press - a second,
+           separate email. The claim is KEPT, the decision stands, and the
+           person is told it is not confirmed yet. */
+        if(!wentOut && (how.outcome === 'queued' || how.outcome === 'unknown')){
+          audit(env, 'approval_send_unconfirmed', { by:user.email, id, outcome: how.outcome });
+          await _withKind(env, 'approvals', user.email, (fresh) => { fresh.items = (fresh.items || []).filter(a => a.id !== id); }, { items: [] });
+          return json({ ok:true, action:'approve', found:true, delivered:null, outcome: how.outcome,
+            message: how.outcome === 'queued'
+              ? 'The email provider did not answer clearly, so AMV is sending it again by itself. It will not arrive twice.'
+              : 'The email provider did not answer clearly, so AMV cannot say whether it went. Look in the inbox before sending it another way.' });
+        }
         if(!wentOut){
           try{ await _releaseClaim(env, 'apvsend', sendKey); }catch(_){}
           return json({ error:'The email provider would not accept it, so nothing was sent.',
@@ -43747,7 +43762,14 @@ async function _emailPost(env, from, to, subject, html, text, idem, extraHeaders
    waits in the outbox too; a code that expires in minutes does not. */
 const EMAIL_OUTBOX_CLASSES = new Set(['auto', 'done', 'message', 'task', 'owner', 'waitlist', 'notice', 'other']);
 const EMAIL_OUTBOX_BACKOFF_MS = [5, 15, 60, 180, 360].map(m => m * 60000);
-async function _sendEmail(env, to, subject, html, text, cls) {
+/* `say`, when given, is told how it ended (release case T035): 'sent'; 'queued'
+   (no clear answer, so the outbox sends it later under the same key - it may
+   already have arrived, and it will not arrive twice); 'unknown' (no clear
+   answer and not queued); 'refused' (the provider said no); 'off' (switched
+   off, over budget, or no provider). Only 'refused' and 'off' mean it did not go. */
+async function _sendEmail(env, to, subject, html, text, cls, say) {
+  const tell = (o) => { if (say && typeof say === 'object') say.outcome = o; };
+  tell('off');
   if (!env.EMAIL_API_KEY) return false;
   /* SWITCHED OFF BY ITS READER (89-mail-prefs.js). Checked here, where every
      email passes, so no sender can forget it; a preference that cannot be
@@ -43766,7 +43788,8 @@ async function _sendEmail(env, to, subject, html, text, cls) {
   let got = await _emailPost(env, from, to, subject, html, text, idem, xh);
   /* One quick second try, with the same key, before anybody is told no. */
   if (got === 'transient') { await new Promise(r => setTimeout(r, 600)); got = await _emailPost(env, from, to, subject, html, text, idem, xh); }
-  if (got === 'ok') return true;
+  if (got === 'ok') { tell('sent'); return true; }
+  tell(got === 'transient' ? 'unknown' : 'refused');
   if (got === 'transient' && EMAIL_OUTBOX_CLASSES.has(cls || 'other')) {
     try {
       const id = idem.slice(4);
@@ -43775,6 +43798,7 @@ async function _sendEmail(env, to, subject, html, text, cls) {
         attempts: 2, next: Date.now() + EMAIL_OUTBOX_BACKOFF_MS[0], at: Date.now() }),
         { expirationTtl: 3 * 86400, metadata: { next: Date.now() + EMAIL_OUTBOX_BACKOFF_MS[0] } });
       audit(env, 'email_queued', { cls, to });
+      tell('queued');
       await _outboxPoint(env, key, EMAIL_OUTBOX_BACKOFF_MS[0]);
     } catch (e) { audit(env, 'email_lost', { cls, to, error: String((e && e.message) || e).slice(0, 120) }); }
   }

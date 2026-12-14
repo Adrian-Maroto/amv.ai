@@ -189,9 +189,24 @@ async function crewApprovalAct(request, env){
         /* _sendEmail answers with a BOOLEAN, not a throw - a refused send comes
            back as false. Awaiting it and assuming success is the very defect
            this function is being fixed for, one layer down. */
+        const how = {};
         const wentOut = await _autoEmailResult(env, user.email,
           { kind:'task', detail: item.title, notify:'email' },
-          (item.result && item.result.body) || item.preview || '');
+          (item.result && item.result.body) || item.preview || '', how);
+        /* NO CLEAR ANSWER IS NOT "NOTHING WAS SENT" (release case T035). The
+           provider may have taken it before the answer was lost, and the
+           outbox is sending it again under the same key. Saying "nothing was
+           sent" and freeing the claim invited a second press - a second,
+           separate email. The claim is KEPT, the decision stands, and the
+           person is told it is not confirmed yet. */
+        if(!wentOut && (how.outcome === 'queued' || how.outcome === 'unknown')){
+          audit(env, 'approval_send_unconfirmed', { by:user.email, id, outcome: how.outcome });
+          await _withKind(env, 'approvals', user.email, (fresh) => { fresh.items = (fresh.items || []).filter(a => a.id !== id); }, { items: [] });
+          return json({ ok:true, action:'approve', found:true, delivered:null, outcome: how.outcome,
+            message: how.outcome === 'queued'
+              ? 'The email provider did not answer clearly, so AMV is sending it again by itself. It will not arrive twice.'
+              : 'The email provider did not answer clearly, so AMV cannot say whether it went. Look in the inbox before sending it another way.' });
+        }
         if(!wentOut){
           try{ await _releaseClaim(env, 'apvsend', sendKey); }catch(_){}
           return json({ error:'The email provider would not accept it, so nothing was sent.',

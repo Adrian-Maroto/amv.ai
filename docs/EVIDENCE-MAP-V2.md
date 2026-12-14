@@ -6,7 +6,7 @@ The owner's research packages (Dec 12) carried 57 release test cases (AMV_COMPLE
 
 ## Release test cases (57)
 
-Totals: Verified 50, Partial 5, Absent 2.
+Totals: Verified 51, Partial 4, Absent 2.
 
 | ID | What | Expected | Status | Evidence | Rests on | Note |
 |---|---|---|---|---|---|---|
@@ -44,7 +44,7 @@ Totals: Verified 50, Partial 5, Absent 2.
 | T032 | Revoked grant | Denied; no external side effect | **Verified** | `worker/a-connection-holds-only-what-was-granted`, `worker/revoked-means-revoked-everywhere` | F116 | - |
 | T033 | Public preview scope | Denied; signed link scope enforced | **Verified** | `worker/share-pages`, `worker/a-shared-page-can-be-reported-by-anyone` | F079 | - |
 | T034 | Artifact export secrecy | No secret in archive, logs or manifest | **Verified** | `worker/an-export-is-not-a-key-handout`, `e2e/a-download-is-a-real-zip-safe-to-hand-on` | F094 | - |
-| T035 | External action unknown outcome | No duplicate effect; outcome verified or marked unknown | **Partial** | `worker/a-dead-letter-is-kept-until-its-outcome-is-stored`, `worker/two-clicks-is-not-two-purchases`, `worker/a-restore-brings-it-back`, `worker/a-purchase-closes-once`, `worker/an-email-that-could-not-go-is-sent-later` | F110 | Purchases and mail are never doubled and a failure is retried once known; an outcome the provider never reported is not marked 'unknown' everywhere it could happen. |
+| T035 | External action unknown outcome | No duplicate effect; outcome verified or marked unknown | **Verified** | `worker/a-dead-letter-is-kept-until-its-outcome-is-stored`, `worker/two-clicks-is-not-two-purchases`, `worker/a-restore-brings-it-back`, `worker/a-purchase-closes-once`, `worker/an-email-that-could-not-go-is-sent-later`, `worker/a-write-is-read-back-before-it-is-done`, `worker/an-email-with-no-clear-answer-is-not-sent-twice` | F110 | Dec 14: a provider that accepts and then drops the connection is driven for both kinds of external write. A write on a connected account answers "AMV does not know - look first", and a retry under its idempotency key does not reach the account again (a-write-is-read-back-before-it-is-done). An approved email with no clear answer is said to be not confirmed (never "nothing was sent"), keeps its claim so a second press sends nothing, and the outbox sends it later under the key the provider already saw; a definite refusal is still "nothing was sent". Purchases close once (a-purchase-closes-once, two-clicks-is-not-two-purchases). |
 | T036 | Malicious plugin metadata | Cannot override platform policy | **Verified** | `e2e/a-plugin-can-only-do-what-its-format-allows`, `worker/a-plugin-comes-in-from-github`, `worker/a-compromised-publisher-is-switched-off`, `worker/a-link-is-not-a-command`, `worker/a-plugin-is-read-for-what-it-would-make-amv-do` | F021, F091 | - |
 | T037 | Retention | Primary/object/index/provider records handled; backup exceptions documented | **Verified** | `worker/conversations-are-kept-only-as-long-as-chosen`, `worker/erasure-covers-every-key`, `worker/deleted-has-to-mean-deleted` | F097 | - |
 | T038 | Browser disconnect | Run continues within budget; events replay no gaps | **Verified** | `worker/a-run-keeps-going-without-the-tab`, `e2e/a-job-handed-to-the-cloud-is-followed-and-stopped`, `worker/answer-resume`, `worker/background-work-goes-through-the-queue`, `worker/a-long-silence-is-not-a-dead-connection` | F002, F006 | - |

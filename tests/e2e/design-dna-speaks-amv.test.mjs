@@ -39,7 +39,7 @@ const ui = await page.evaluate(async () => {
   return { intro, nav, pills };
 });
 ok(!emoji.test(ui.intro) && !ui.nav.some(n => emoji.test(n)), 'the intro and the sections carry no emoji', ui.nav);
-ok(ui.nav.length === 12 && ui.nav[0] === 'Identity' && ui.nav[1] === 'Color system', 'all twelve sections are there, by name', ui.nav);
+ok(ui.nav.length === 13 && ui.nav[0] === 'Identity' && ui.nav[1] === 'Color system' && ui.nav[12] === 'Tokens & versions', 'all thirteen sections are there, by name - the last is the brand tokens', ui.nav);
 ok(ui.pills.length > 20 && ui.pills.every(x => x.text && (!x.choice || x.val)), 'every option button has a label, and every choice its value', ui.pills.filter(x => !x.text || (x.choice && !x.val)));
 ok(['warm', 'cool', 'neutral'].every(t => ui.pills.some(x => x.val === t)) && ['light', 'dark', 'auto'].every(t => ui.pills.some(x => x.val === t)), 'temperature and mode offer all three each', true);
 

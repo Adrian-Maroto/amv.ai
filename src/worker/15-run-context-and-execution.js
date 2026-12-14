@@ -1206,7 +1206,7 @@ async function _autoEmailBatch(env, email, entries){
 }
 
 /* ---- Deliver an automation result by email ---- */
-async function _autoEmailResult(env, email, item, out){
+async function _autoEmailResult(env, email, item, out, say){
   const isResearch = item.kind === 'research';
   const label = String(item.detail||'').slice(0, 80);
   const subject = (isResearch ? 'AMV watch: ' : 'AMV update: ') + label;
@@ -1239,7 +1239,7 @@ async function _autoEmailResult(env, email, item, out){
     + 'Subject: ' + label + '\n\n' + out
     + '\n\nManage this recurring check in AMV -> Tasks.'
     + (appUrl ? '\n' + appUrl + '/?via=email' : '');
-  return _sendEmail(env, email, subject, html, text, 'auto');
+  return _sendEmail(env, email, subject, html, text, 'auto', say);
 }
 
 /* A tick has to end. This is the wall-clock budget for one pass of the
