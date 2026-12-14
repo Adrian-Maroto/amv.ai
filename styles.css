@@ -18934,3 +18934,18 @@ body.light .mb.u{background:var(--s2)!important}
 .dna-tok-diff table{width:100%;border-collapse:collapse;font-size:var(--t-sm)}
 .dna-tok-diff th,.dna-tok-diff td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--bd);vertical-align:middle}
 .dna-tok-diff th{color:var(--mu);font-weight:500}
+
+/* LAYER A497 - a notebook opened in Coding (catalog gap code.notebook). */
+.nb{display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-3);overflow:auto}
+.nb-bar{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap}
+.nb-what{flex:1;color:var(--mu);font-size:var(--t-sm)}
+.nb-note,.nb-bad{margin:0;color:var(--mu);font-size:var(--t-sm)}
+.nb-cell{border:1px solid var(--bd);border-radius:var(--r-md);padding:var(--sp-2) var(--sp-3)}
+.nb-top{display:flex;align-items:center;gap:var(--sp-2);margin-bottom:var(--sp-1)}
+.nb-n{font-family:var(--mn);font-size:var(--t-sm);color:var(--mu);min-width:3ch}
+.nb-in{width:100%;font-family:var(--mn);font-size:var(--t-sm);background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:var(--r-sm);padding:var(--sp-2);resize:vertical}
+.nb-o{margin:var(--sp-1) 0 0;white-space:pre-wrap;font-family:var(--mn);font-size:var(--t-sm);color:var(--tx)}
+.nb-err{color:var(--red)}
+.nb-img{display:block;max-width:100%;margin-top:var(--sp-1);background:#fff}
+.nb-md{color:var(--tx)}
+.nb-text{border-style:dashed}

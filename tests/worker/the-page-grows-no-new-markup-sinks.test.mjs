@@ -99,7 +99,10 @@ section('The files fetched on demand are held to the same account');
   const all = files.map(f => readFileSync(join(dir, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')).join('\n');
   const n = (re) => (all.match(re) || []).length;
   ok(files.length >= 25, 'there are files to read - an empty folder would pass everything below', files.length);
-  const LAZY = { 'innerHTML assignments': [CEILING['innerHTML assignments'][0], 278], 'insertAdjacentHTML calls': [CEILING['insertAdjacentHTML calls'][0], 3], 'outerHTML assignments': [CEILING['outerHTML assignments'][0], 3] };
+  const LAZY = { 'innerHTML assignments': [CEILING['innerHTML assignments'][0], 279], 'insertAdjacentHTML calls': [CEILING['insertAdjacentHTML calls'][0], 3], 'outerHTML assignments': [CEILING['outerHTML assignments'][0], 3] };
+  /* innerHTML 279 (Dec 14): up one - a notebook's text cell (notebook.js)
+     is drawn by the page's own md(), the renderer that draws everything the
+     engine writes; nothing else in a notebook is drawn as markup. */
   /* innerHTML 278 (Dec 14): up three - the Design DNA editor's Tokens &
      versions section (dna-editor.js): the section itself, the import review
      table and the message when nothing could be read. Every value in them

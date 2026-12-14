@@ -27866,7 +27866,7 @@ function _devShowActive(){
   const ed=$('dev-code-ed');
   /* Set as a VALUE, never as markup: this is somebody's file and it is very
      often HTML. */
-  if(ed){ ed.value=f.content; _lazyLoad('code-colour.js',()=>!!window._codeEditor).then(k=>k&&window._codeEditor(ed,p)); }
+  if(ed){ ed.value=f.content; _lazyLoad('code-colour.js',()=>!!window._codeEditor).then(k=>{ k&&window._codeEditor(ed,p); /\.ipynb$/i.test(p)&&_lazyLoad('notebook.js',()=>!!window._nbView).then(n=>n&&window._nbView(ed,p)); }); }
   main.querySelectorAll('.dev-copy').forEach(btn=>on(btn,'click',()=>{navigator.clipboard&&navigator.clipboard.writeText(decodeURIComponent(btn.dataset.code));btn.textContent='copied';setTimeout(()=>btn.textContent='copy',1200);}));
   on(ed,'input',()=>{
     const path=_DEV.activePath; const file=path&&_DEV.project[path];

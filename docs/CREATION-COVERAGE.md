@@ -11,15 +11,14 @@ Statuses: READY_TO_ATTEMPT (every tool it needs is built), READY_WITH_A_NAMED_GA
 | Area | READY_TO_ATTEMPT | READY_WITH_A_NAMED_GAP | NEEDS_KEY | NEEDS_CAPABILITY | OUT_OF_SCOPE |
 | --- | ---: | ---: | ---: | ---: | ---: |
 | main_chat | 238 | 1 | 1 | 0 | 0 |
-| code | 218 | 16 | 2 | 4 | 0 |
+| code | 227 | 7 | 2 | 4 | 0 |
 | design | 240 | 0 | 0 | 0 | 0 |
-| all | 696 | 17 | 3 | 4 | 0 |
+| all | 705 | 8 | 3 | 4 | 0 |
 
 ## What holds briefs back, most first
 
 | Tool | Status | Families | Areas | Note |
 | --- | --- | ---: | --- | --- |
-| `code.notebook` A notebook workspace | partial | 9 | code | Python and its charts run; a .ipynb file is not opened or written as a notebook. |
 | `design.geo_maps` Geographic maps with real map data | partial | 8 | main_chat, code | Country and region maps are built: d3 7.9.0 and topojson-client 3.1.0 pinned by hash, boundaries from Natural Earth 4.1.0 (world-atlas 2.0.2) fetched with an integrity check, coloured by ISO code. Street maps and map tiles need a tile provider, which is the owner’s choice. |
 | `code.mobile_native` Building and signing an iOS or Android app | not_built | 4 | code | Coding writes the code and runs a web or installable web app in the preview; it cannot compile or sign a native app - that needs the platforms' build tools and the person's developer accounts. |
 | `audio.voice_conversation` A spoken conversation that can be interrupted | needs_key | 2 | main_chat, code | Needs the deployment's speech service. |
@@ -331,34 +330,34 @@ Statuses: READY_TO_ATTEMPT (every tool it needs is built), READY_WITH_A_NAMED_GA
 | C060 | code | AMV-style background job center | READY_TO_ATTEMPT |  | user materials |
 | C061 | code | Household spending analysis pipeline | READY_TO_ATTEMPT |  | user materials |
 | C062 | code | Retail cohort retention model | READY_TO_ATTEMPT |  | user materials |
-| C063 | code | Marketing attribution comparison | READY_WITH_A_NAMED_GAP | `code.notebook` | user materials |
+| C063 | code | Marketing attribution comparison | READY_TO_ATTEMPT |  | user materials |
 | C064 | code | Subscription revenue reconciliation | READY_TO_ATTEMPT |  | user materials |
 | C065 | code | Public transport reliability analysis | READY_TO_ATTEMPT |  | user materials |
 | C066 | code | Website funnel analysis | READY_TO_ATTEMPT |  | user materials |
 | C067 | code | Customer support backlog forecast | READY_TO_ATTEMPT |  | user materials |
 | C068 | code | Supply-chain delivery scorecard | READY_TO_ATTEMPT |  | user materials |
-| C069 | code | Experiment result analyzer | READY_WITH_A_NAMED_GAP | `code.notebook` | user materials |
-| C070 | code | Energy consumption explorer | READY_WITH_A_NAMED_GAP | `code.notebook` | user materials |
-| C071 | code | Orbital mechanics simulator | READY_WITH_A_NAMED_GAP | `code.notebook` | user materials |
+| C069 | code | Experiment result analyzer | READY_TO_ATTEMPT |  | user materials |
+| C070 | code | Energy consumption explorer | READY_TO_ATTEMPT |  | user materials |
+| C071 | code | Orbital mechanics simulator | READY_TO_ATTEMPT |  | user materials |
 | C072 | code | Reaction kinetics fitter | READY_TO_ATTEMPT |  | user materials |
 | C073 | code | Enzyme experiment analyzer | READY_TO_ATTEMPT |  | user materials |
-| C074 | code | Structural beam calculator | READY_WITH_A_NAMED_GAP | `code.notebook` | user materials |
+| C074 | code | Structural beam calculator | READY_TO_ATTEMPT |  | user materials |
 | C075 | code | Wave interference laboratory | READY_TO_ATTEMPT |  | user materials |
 | C076 | code | Population dynamics explorer | READY_TO_ATTEMPT |  | user materials |
-| C077 | code | Geospatial habitat suitability model | READY_WITH_A_NAMED_GAP | `code.notebook` | user materials |
+| C077 | code | Geospatial habitat suitability model | READY_TO_ATTEMPT |  | user materials |
 | C078 | code | Image segmentation benchmark | READY_TO_ATTEMPT |  | user materials |
 | C079 | code | Audio feature analysis | READY_TO_ATTEMPT |  | user materials, licensed assets |
 | C080 | code | Finite-state process simulator | READY_TO_ATTEMPT |  | user materials |
 | C081 | code | CSV quality and repair pipeline | READY_TO_ATTEMPT |  | user materials |
 | C082 | code | PDF table extraction evaluator | READY_TO_ATTEMPT |  | user materials |
 | C083 | code | JSON schema migration toolkit | READY_TO_ATTEMPT |  | user materials |
-| C084 | code | Time-series resampling service library | READY_WITH_A_NAMED_GAP | `code.notebook` | user materials |
+| C084 | code | Time-series resampling service library | READY_TO_ATTEMPT |  | user materials |
 | C085 | code | Synthetic dataset generator | READY_TO_ATTEMPT |  | user materials |
-| C086 | code | Research dataset version tracker | READY_WITH_A_NAMED_GAP | `code.notebook` | user materials |
+| C086 | code | Research dataset version tracker | READY_TO_ATTEMPT |  | user materials |
 | C087 | code | Geographic address normalization pipeline | READY_TO_ATTEMPT |  | user materials |
 | C088 | code | Streaming event deduplication engine | READY_TO_ATTEMPT |  | user materials |
 | C089 | code | Spreadsheet model auditor | READY_TO_ATTEMPT |  | user materials |
-| C090 | code | Dataset anonymization demonstrator | READY_WITH_A_NAMED_GAP | `code.notebook` | user materials |
+| C090 | code | Dataset anonymization demonstrator | READY_TO_ATTEMPT |  | user materials |
 | C091 | code | Daily briefing assembler | READY_TO_ATTEMPT |  | user materials |
 | C092 | code | Inbox action-item organizer | READY_TO_ATTEMPT |  | user materials |
 | C093 | code | Renewal reminder planner | READY_TO_ATTEMPT |  | user materials |
