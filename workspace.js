@@ -586,6 +586,18 @@
     k.addEventListener('change', () => { window._studioKindPick = k.value || ''; });
     slot.appendChild(k);
   };
+  /* An engine choice's words in the person's language, built from its VALUE
+     (the page may already have translated the option's text): the engine's
+     name, then what it is for or which plan it needs. Coding and Studio both
+     use it. */
+  const PLANS = { free: 'Free', pro: 'Pro', elite: 'Elite', ultra: 'Ultra' };
+  window._wsModelText = function(o){
+    const v = o.value, m = (typeof MODELS !== 'undefined' && MODELS[v]) || {}, n = String(m.label || v).replace('AMV ', '');
+    let tail;
+    try { tail = !o.disabled ? tr(_modelOutcomeLabel(v)) : !_teamAllowsModel(v) ? tr('off for your team') : PLANS[m.rec] ? tr('on {0}').split('{0}').join(PLANS[m.rec]) : tr('on a paid plan'); }
+    catch (e) { tail = ''; }
+    return { full: tail ? n + ' \u00b7 ' + tail : n, short: n };
+  };
   window._wsStudioTx = function(){
     const cv = document.querySelector('#vc .studio-canvas'); if (!cv || !document.body.classList.contains('ws-on')) return;
     cv.classList.add('st-tx');
@@ -679,6 +691,7 @@
       const plus = el('button', 'dvi-plus st-plus'); plus.type = 'button'; plus.setAttribute('aria-label', tr('Add a design')); plus.title = tr('Add a design');
       plus.appendChild(svg(IC.add, 16)); plus.addEventListener('click', () => { if (typeof _studioAddPrompt === 'function') _studioAddPrompt(); });
       const model = document.getElementById('studio-model-c');
+      if (model) [...model.options].forEach(o => { o.text = window._wsModelText(o).full; });
       go.textContent = ''; go.className = 'dev-send st-send'; go.setAttribute('aria-label', tr('Apply change')); go.title = tr('Apply change'); go.appendChild(svg(IC.send, 15));
       /* Point at a part of the design, then say what to change about it. */
       const aim = el('button', 'dvi-plus st-aim'); aim.type = 'button'; aim.id = 'st-aim';
@@ -1670,6 +1683,9 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-bar > *,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-bar-r{flex-wrap:nowrap!important;min-width:0}
 @container (max-width:440px){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-bar .bld-home{font-size:0!important;gap:0!important;padding:0 var(--sp-2)!important}}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx #dev-msg::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* The box you type in keeps a gutter from the sidebar and the window's edge
+   at every width (it sat flush in Coding, and ran past the edge in Studio). */
+@media (min-width:721px){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx:not(.dev-tx-open) .dev-chat-pane > .dev-input{max-width:min(820px,calc(100% - 2 * var(--sp-4)))!important}:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx:not(.st-open) .st-box{width:100%!important;max-width:min(820px,calc(100% - 2 * var(--sp-4)))!important;margin-left:auto!important;margin-right:auto!important}}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-input{position:relative}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dvi-bar{position:static!important}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-more{display:none;place-items:center;flex:none;width:32px;height:32px;margin-left:var(--sp-1);border:0;border-radius:50%;background:none;color:var(--mu);cursor:pointer}

@@ -437,11 +437,8 @@ function _devTranscript(){
   /* Each label is built from the choice's VALUE, never from its text: the
      page translates option text as it appears, so the text may already be in
      the person's language. */
-  const PLANS = { free: 'Free', pro: 'Pro', elite: 'Elite', ultra: 'Ultra' };
   const lab = (sel, tight) => [...sel.options].forEach(o => { const v = o.value; let full, short;
-    if(sel.id === 'dev-model'){ const m = MODELS[v] || {}, n = String(m.label || v).replace('AMV ', '');
-      const tail = !o.disabled ? T(_modelOutcomeLabel(v)) : !_teamAllowsModel(v) ? T('off for your team') : PLANS[m.rec] ? tf('on {0}', PLANS[m.rec]) : T('on a paid plan');
-      full = n + ' \u00b7 ' + tail; short = n; }
+    if(sel.id === 'dev-model'){ const t = window._wsModelText ? window._wsModelText(o) : { full: o.text, short: o.text.split(' \u00b7 ')[0] }; full = t.full; short = t.short; }
     else if(sel.id === 'dev-effort'){ const e = _DEV_EFFORTS.find(x => x[0] === v), plan = o.disabled && _DEV_EFFORT_PLAN[v] ? ' \u00b7 ' + _DEV_EFFORT_PLAN[v] : '';
       full = (e ? tf('Effort: {0}', T(e[1])) : T('Effort: engine default')) + plan; short = (e ? T(e[1]) : T('Effort')) + plan; }
     else { full = T(v === 'auto' ? 'Apply automatically' : 'Ask before changes'); short = T(v === 'auto' ? 'Auto-apply' : 'Ask first'); }

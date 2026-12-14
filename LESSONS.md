@@ -16751,3 +16751,18 @@ counts every frame's address being set). Rule: when a failure appears with
 a change, run the control (the change off) as many times as the experiment
 before believing the change caused it; and a frame's page is set in one
 place only.
+
+## 698 (Dec 14) - a fold the browser has opened is not yet a fold the code knows is open
+`coding-reads-like-a-chat` failed one full check and passed the one before,
+on code nobody had touched between them; run alone it failed 2 times in 3.
+It was not the test. Coding remembered which step folds a person had opened
+from the `toggle` event, and the browser fires that a moment AFTER the fold
+opens. A redraw in that moment - and while AMV streams a reply, one arrives
+with every word - rebuilt the transcript from the stale memory and shut the
+fold the person had just opened. The open folds are now read off the screen
+before each redraw, and the suite opens one and redraws in the same instant,
+which fails every time without the fix instead of sometimes. Rule: state a
+person sets on an element is read from the element before replacing it; an
+event that reports it later is a second source, not the only one. And a
+suite that fails "sometimes" on untouched code is reporting a race in the
+product until shown otherwise.

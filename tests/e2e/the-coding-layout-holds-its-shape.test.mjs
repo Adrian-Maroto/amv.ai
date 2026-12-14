@@ -68,6 +68,12 @@ let { page, errors } = app;
 await open(page);
 const closed = await measure(page);
 
+section('1024 wide, panel closed: the box keeps a gutter from the sidebar and the edge');
+{
+  const g = await page.evaluate(() => { const b = document.getElementById('dev-msg').closest('.dev-input').getBoundingClientRect(), p = document.querySelector('.dev-chat-pane').getBoundingClientRect(); return { left: Math.round(b.left - p.left), right: Math.round(innerWidth - b.right) }; });
+  ok(g.left >= 15 && g.right >= 15, 'at least 16 pixels either side', g);
+}
+
 section('1024 wide, Code open: the chat keeps its width and its header is one line');
 {
   await page.click('.dev-tx-b[data-tx="code"]');
@@ -215,6 +221,23 @@ section('On a phone the box and its choices fit too');
   ok(m.whole, 'every choice is whole and inside the box', m.labels);
   ok(m.ph, 'the hint fits on one line');
   await page.screenshot({ path: SHOTS + 'shape-phone.png' });
+  ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
+  await app.close();
+}
+
+section('Studio, 1024 wide in Tamil: its box stays inside the window, and its engine is in Tamil');
+{
+  app = await bootApp({ viewport: { width: 1024, height: 768 } });
+  ({ page, errors } = app);
+  await page.evaluate(async () => { saveStr('amv_lang', 'ta'); await _i18nLoadPack('ta'); document.getElementById('cookie-consent-banner')?.remove(); window._wsNew('studio'); await new Promise(x => setTimeout(x, 800));
+    const a = _studioNewArtifact('Poster', 'page', 'a poster for a jazz night'); a.html = '<!doctype html><h1>Jazz night</h1>'; a.history = [{ brief: a.brief, html: a.html, ts: Date.now() }]; _STUDIO.atHome = false; renderDesignView(); });
+  await page.waitForSelector('.st-box', { timeout: 10000 });
+  await page.waitForTimeout(500);
+  const r = await page.evaluate(() => { const b = document.querySelector('.st-box').getBoundingClientRect(), send = document.querySelector('.st-send').getBoundingClientRect(), m = document.getElementById('studio-model-c');
+    return { right: Math.round(innerWidth - b.right), sendIn: send.right <= innerWidth - 8, label: m ? m.options[m.selectedIndex].text : null }; });
+  ok(r.right >= 15 && r.sendIn, 'the box and its send button are inside the window, with a gutter', r);
+  ok(r.label === 'Auto · உங்களுக்காகத் தேர்வு செய்யும்', 'the engine’s words are in Tamil', r.label);
+  await page.screenshot({ path: SHOTS + 'shape-studio-ta.png' });
   ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
   await app.close();
 }

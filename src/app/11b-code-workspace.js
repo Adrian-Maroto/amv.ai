@@ -678,6 +678,11 @@ function _devRenderLog(){
   try{ const sh=$('dev-shell'); if(sh){ const wasBlank=sh.classList.contains('dev-blank'); const nowBlank=_devIsHome(); sh.classList.toggle('dev-blank', nowBlank); if(wasBlank && !nowBlank){ try{ _mountMobilePaneToggle('dev'); }catch(e){} } } }catch(e){}
   try{ _ctxRenderMeter('ctx-dev','dev'); }catch(e){}
   const el=$('dev-log'); if(!el) return;
+  /* Which folds are open is read from the screen before it is redrawn: the
+     browser reports a press on a fold a moment later, so a redraw in that
+     moment (one arrives with every streamed word) closed it again. */
+  const keep=d=>_devFoldOpen[d.open?'add':'delete'](+d.dataset.fold);
+  el.querySelectorAll('details.dev-fold').forEach(keep);
   _devFoldN=0;
   el.innerHTML=_DEV.log.map(m=>{
     if(m.role==='user') return '<div class="dev-msg-u">'+escH(m.text)+'</div>';
@@ -754,7 +759,7 @@ function _devRenderLog(){
     h+='</div>'; return h;
   }).join('');
   try{ _devWireChangeCards(el); }catch(e){}
-  el.querySelectorAll('details.dev-fold').forEach(d=>on(d,'toggle',()=>{ const k=+d.dataset.fold; if(d.open) _devFoldOpen.add(k); else _devFoldOpen.delete(k); }));
+  el.querySelectorAll('details.dev-fold').forEach(d=>on(d,'toggle',()=>keep(d)));
   el.querySelectorAll('[data-ghpr]').forEach(b=>on(b,'click',()=>{
     let gh=null; try{ gh=JSON.parse(decodeURIComponent(b.dataset.ghpr)); }catch(e){}
     b.disabled=true; _devOpenPR(gh);

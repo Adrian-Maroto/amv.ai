@@ -13962,7 +13962,7 @@ function renderHist(){
    project, Share, Delete - with the line icons the rest of AMV uses, on a
    solid surface (it read as dark brown). Opening is a press on the chat;
    study mode has the chat's own toggle. */
-const _CM_IC={rename:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',star:'<polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2"/>',proj:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',share:'<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4M12 2v13"/>',del:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>'};
+const _CM_IC={rename:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',star:'<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',proj:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',share:'<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4M12 2v13"/>',del:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>'};
 function showConvMenu(e,id){
   e.preventDefault();
   document.querySelectorAll('.ctxm').forEach(m=>m.remove());
@@ -28348,6 +28348,11 @@ function _devRenderLog(){
   try{ const sh=$('dev-shell'); if(sh){ const wasBlank=sh.classList.contains('dev-blank'); const nowBlank=_devIsHome(); sh.classList.toggle('dev-blank', nowBlank); if(wasBlank && !nowBlank){ try{ _mountMobilePaneToggle('dev'); }catch(e){} } } }catch(e){}
   try{ _ctxRenderMeter('ctx-dev','dev'); }catch(e){}
   const el=$('dev-log'); if(!el) return;
+  /* Which folds are open is read from the screen before it is redrawn: the
+     browser reports a press on a fold a moment later, so a redraw in that
+     moment (one arrives with every streamed word) closed it again. */
+  const keep=d=>_devFoldOpen[d.open?'add':'delete'](+d.dataset.fold);
+  el.querySelectorAll('details.dev-fold').forEach(keep);
   _devFoldN=0;
   el.innerHTML=_DEV.log.map(m=>{
     if(m.role==='user') return '<div class="dev-msg-u">'+escH(m.text)+'</div>';
@@ -28424,7 +28429,7 @@ function _devRenderLog(){
     h+='</div>'; return h;
   }).join('');
   try{ _devWireChangeCards(el); }catch(e){}
-  el.querySelectorAll('details.dev-fold').forEach(d=>on(d,'toggle',()=>{ const k=+d.dataset.fold; if(d.open) _devFoldOpen.add(k); else _devFoldOpen.delete(k); }));
+  el.querySelectorAll('details.dev-fold').forEach(d=>on(d,'toggle',()=>keep(d)));
   el.querySelectorAll('[data-ghpr]').forEach(b=>on(b,'click',()=>{
     let gh=null; try{ gh=JSON.parse(decodeURIComponent(b.dataset.ghpr)); }catch(e){}
     b.disabled=true; _devOpenPR(gh);

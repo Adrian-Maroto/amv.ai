@@ -56,6 +56,10 @@ section('A fold somebody opened stays open through a redraw');
   await page.click('#dev-log details.dev-fold >> nth=0 >> summary');
   await page.evaluate(() => _devRenderLog());
   ok(await page.evaluate(() => document.querySelector('#dev-log details.dev-fold').open), 'still open after the transcript redrew');
+  /* The browser says a fold was opened a moment AFTER it opens. A redraw in
+     that moment (one comes with every streamed word) must not close it. */
+  const same = await page.evaluate(() => { const d = document.querySelectorAll('#dev-log details.dev-fold')[1]; d.open = true; _devRenderLog(); return document.querySelectorAll('#dev-log details.dev-fold')[1].open; });
+  ok(same, 'opened and redrawn in the same instant, it stays open');
   const inside = await page.evaluate(() => document.querySelector('#dev-log details.dev-fold .ags-step').textContent);
   ok(/style\.css/.test(inside), 'and it holds the step itself', inside);
 }
