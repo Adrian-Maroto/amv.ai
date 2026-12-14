@@ -1577,6 +1577,17 @@ body.ws-on #nav-title{display:none}
 @media (pointer:fine) and (min-width:721px){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-box .dvi-plus,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-input-v2 .dvi-plus{width:32px!important;height:32px!important;min-height:32px!important;border-radius:50%!important}:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx #studio-refine-go,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-input-v2 .dev-send,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-input-v2 #dev-send{width:32px!important;height:32px!important;min-height:32px!important;border-radius:50%!important}}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .build-head .ws-for{max-width:560px;margin:var(--sp-2) auto 0;color:var(--mu);font-family:var(--fn);font-size:var(--t-md);line-height:1.5;text-align:center}
 @media (prefers-reduced-motion:reduce){#ws-side,.ws-thumb{transition:none}}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-code-layout.cv-list .dev-tree{width:100%!important;max-width:none!important;border-right:0!important;background:none!important}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-code-layout.cv-list .dev-code-main{display:none!important}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-code-layout.cv-file .dev-tree{display:none!important}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-code-layout.cv-file .dev-code-main{flex:1 1 auto;min-width:0}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-code-layout .dev-tree-f{min-height:36px;gap:var(--sp-2);font-family:var(--fn)!important;font-size:var(--t-base)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-code-layout .dev-tree-f:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+.cv-name{color:var(--tx);flex:0 0 auto}
+.cv-dir{color:var(--mu);font-size:var(--t-sm);overflow:hidden;text-overflow:ellipsis;min-width:0}
+.dev-tree-f.on .cv-name{color:var(--accent)}
+.cv-back{display:inline-flex;align-items:center;gap:6px;min-height:32px;margin-right:var(--sp-3);padding:0 var(--sp-3);border:1px solid var(--bd);border-radius:var(--r-pill);background:none;color:var(--tx);font:inherit;font-size:var(--t-sm);text-transform:none;letter-spacing:0;cursor:pointer}
+.cv-back:hover{background:var(--s2)}
 `;
     document.head.appendChild(st);
     /* The box grows with what is typed, and shrinks back once it is sent. */

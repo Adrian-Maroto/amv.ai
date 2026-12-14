@@ -96,8 +96,8 @@ section('A mixed batch loads what it can and names what it did not');
   const r = await upload([fine, overCeiling]);
   ok(r.files.length === 1 && r.files[0] === 'ok.js', 'the good file is loaded', r.files);
   const said = r.toasts.join(' ');
-  ok(/Loaded 1 file/.test(said), 'and says so', r.toasts);
-  ok(/[Ss]kipped/.test(said) && /huge\.js/.test(said),
+  ok(/Opened 1 file/.test(said), 'and says so', r.toasts);
+  ok(/Left out/.test(said) && /huge\.js/.test(said),
      'while naming the one it skipped, rather than quietly reporting success', r.toasts);
 }
 

@@ -270,9 +270,11 @@ function renderCodeView(){
     skipped.push(...said);
     if(added){ _devPushSys('Opened '+files(added)+(total>added?' - the project now has '+num(total)+'.':'.')+(skipped.length?' Left out: '+skipped.join('; ')+'.':'')); _devRenderLog(); }
     else if(skipped.length){ _devPushSys('Nothing was opened. Left out: '+skipped.join('; ')+'.'); _devRenderLog(); }
+    /* The toast names what was left out too: it is where people look. */
+    const left=skipped.slice(0,2).join('; ')+(skipped.length>2?'; …':'');
     if(added && !skipped.length) toast('Opened '+files(added),'success',3500);
-    else if(added) toast('Opened '+files(added)+'. Some were left out - see the list in the chat.','info',6000);
-    else toast('Nothing was opened - see why in the chat.','error',6000);
+    else if(added) toast('Opened '+files(added)+'. Left out: '+left+'.','info',7000);
+    else toast('Nothing was opened. Left out: '+left+'.','error',7000);
   };
   const addMenu=$('dev-add-menu');
   on($('dev-add'),'click',(e)=>{ e.stopPropagation();
@@ -1137,3 +1139,71 @@ window._devWatchChecks = async function _devWatchChecks(gh, stat){
   _DEV.log.push({ role:'ai', text: T('AMV stopped watching the checks; open the pull request to see them.') }); _devRenderLog();
   return null;
 }
+
+/* CODE VIEW: THE LIST, THEN A FILE (owner, Dec 13, queue item 4). With many
+   files the panel was a narrow column of cut-off paths beside the code. Now
+   pressing Code shows every file across the panel - its name first, its
+   folder quietly after - and choosing one opens its code in the same place,
+   with "Files" to go back to the list. A project of one file opens straight
+   to it. The page's own list and file drawers are wrapped, not rewritten, so
+   everything that already calls them (a build, an upload, Find) keeps working. */
+;(function(){
+  /* AMV_CV_OFF: switched off until the browser crash described under RESUME
+     HERE in docs/OWNER-QUEUE.md is found and fixed. Set to false to test. */
+  const AMV_CV_OFF = true;
+  if(AMV_CV_OFF || window._cvWrapped) return;
+  window._cvWrapped = true;
+  const mk = (tag, cls, text) => { const e = document.createElement(tag); if(cls) e.className = cls; if(text != null) e.textContent = text; return e; };
+  const layout = () => document.querySelector('#dev-code-body .dev-code-layout');
+  const many = () => _devProjectFiles().length > 1;
+  const paint = () => {
+    const l = layout(); if(!l) return;
+    const list = _DEV.cvMode !== 'file' && many();
+    l.classList.toggle('cv-list', list); l.classList.toggle('cv-file', !list);
+  };
+  const decorate = () => {
+    document.querySelectorAll('#dev-tree .dev-tree-f').forEach(f => {
+      if(f.dataset.cv) return;
+      f.dataset.cv = '1';
+      const p = decodeURIComponent(f.dataset.path || ''), i = p.lastIndexOf('/');
+      const txt = [...f.childNodes].find(n => n.nodeType === 3);
+      if(txt) txt.replaceWith(mk('span', 'cv-name', p.slice(i + 1)), mk('span', 'cv-dir', i > 0 ? p.slice(0, i) : ''));
+      f.setAttribute('role', 'button'); f.tabIndex = 0; f.setAttribute('aria-label', p);
+    });
+  };
+  const back = () => {
+    const h = document.querySelector('#dev-code-main .dev-code-h');
+    if(!h || !many() || h.querySelector('.cv-back')) return;
+    const b = mk('button', 'cv-back'); b.type = 'button';
+    /* The arrow is drawn, not typed: AMV's icons are SVG, and a typed arrow
+       depends on the device having a font with it. */
+    const NS = 'http://www.w3.org/2000/svg', ic = document.createElementNS(NS, 'svg');
+    [['width','14'],['height','14'],['viewBox','0 0 24 24'],['fill','none'],['stroke','currentColor'],['stroke-width','2'],['stroke-linecap','round'],['stroke-linejoin','round'],['aria-hidden','true']].forEach(([k, v]) => ic.setAttribute(k, v));
+    const pa = document.createElementNS(NS, 'path'); pa.setAttribute('d', 'M19 12H5M12 19l-7-7 7-7'); ic.appendChild(pa);
+    b.append(ic, mk('span', '', T('Files')));
+    b.setAttribute('aria-label', T('Back to the list of files'));
+    b.addEventListener('click', () => {
+      _DEV.cvMode = 'list'; paint();
+      const on = document.querySelector('#dev-tree .dev-tree-f.on') || document.querySelector('#dev-tree .dev-tree-f');
+      if(on){ try{ on.focus(); on.scrollIntoView({ block: 'nearest' }); }catch(e){} }
+    });
+    h.insertBefore(b, h.firstChild);
+  };
+  const tree0 = window._devRenderTree, show0 = window._devShowActive;
+  if(typeof tree0 === 'function') window._devRenderTree = function(){ const r = tree0.apply(this, arguments); try{ decorate(); paint(); }catch(e){ /* the list is drawn; only its looks are missing */ } return r; };
+  /* Pressing Code shows the list; anything else that opens a file - a click
+     on it, Find, AMV opening what it changed - shows that file. */
+  let listing = false;
+  if(typeof show0 === 'function') window._devShowActive = function(){ if(!listing) _DEV.cvMode = 'file'; const r = show0.apply(this, arguments); try{ back(); paint(); }catch(e){ /* the file is drawn; only the way back is missing */ } return r; };
+  /* Choosing a file opens it; pressing Code shows the list. Caught before the
+     page's own handlers run, so the state is right when they draw. */
+  document.addEventListener('click', (e) => {
+    const t = e.target && e.target.closest ? e.target : null; if(!t) return;
+    if(t.closest('#dev-tree [data-path]')) _DEV.cvMode = 'file';
+    else if(t.closest('#dev-tab-code, .dev-tx-b[data-tx="code"]')){ _DEV.cvMode = 'list'; listing = true; setTimeout(() => { listing = false; _DEV.cvMode = 'list'; paint(); }, 0); }
+  }, true);
+  document.addEventListener('keydown', (e) => {
+    const f = e.target && e.target.closest && e.target.closest('#dev-tree .dev-tree-f');
+    if(f && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); f.click(); setTimeout(() => { const b = document.querySelector('#dev-code-main .cv-back'); if(b) b.focus(); }, 0); }
+  });
+})();

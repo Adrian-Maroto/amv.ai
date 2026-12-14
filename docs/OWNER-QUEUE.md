@@ -143,6 +143,38 @@ font. Suite: `e2e/a-big-project-opens-and-stays`.
     Owner decides: prices, plans, providers and contracts, anything about
     advertising.
 
+## RESUME HERE (Dec 14, written when the session ran out of usage)
+
+The owner approved working through this queue ONE ITEM AT A TIME: do one,
+report what was done, wait for the owner before the next. Items 1-3 are done.
+
+**Item 4 (Code view: the file list, then a file, with a back control) is
+built but NOT finished.** Code: the block at the end of
+`src/code/code-view.js` (`window._cvWrapped`: wraps `_devRenderTree` and
+`_devShowActive`, adds list/file states and a "Files" back button) and the
+`.cv-*` / `.dev-code-layout.cv-list` rules near the end of the CSS string in
+`src/build/workspace.js`. Screenshots showed it working (list across the
+panel, file name then folder; a file with "← Files").
+
+**Open problem before it can ship:** with this block present,
+`tests/e2e/the-build-surfaces-keep-every-control.test.mjs` crashes the browser
+in about half of runs (Playwright: "Target page, context or browser has been
+closed"; the browser log shows crashpad starting, then a kill). Without the
+block: 4 of 4 runs pass. Already ruled out: the CSS arrow glyph, and the
+`decorate()` renaming (still crashes with it off). NEXT STEP: run that suite
+3 times with the two `document.addEventListener` calls ('click' and
+'keydown') in the block switched off; then with the two function wrappers
+switched off; find which part crashes it, fix it, then write
+`tests/e2e/code-view-is-a-list-then-a-file.test.mjs` (list on pressing Code,
+file on choosing one, back returns to the list, one-file projects open
+straight to the file, keyboard Enter opens, Find still opens the file), run
+the Coding suites, the full gate, push to main, and report item 4 to the owner.
+
+Because of that crash, the item-4 block is committed (on main too) but
+switched OFF: `const AMV_CV_OFF = true` at the top of the block. Set it to
+false to test it; main must not carry a change known to crash a browser.
+Everything else from this session is on main.
+
 ## How this queue is used
 - Nothing here starts until the earlier Coding/Design audit work is done AND
   the owner has said yes.
