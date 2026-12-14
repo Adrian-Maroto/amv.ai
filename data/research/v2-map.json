@@ -609,8 +609,11 @@
    "status": "Verified"
   },
   "SEC-T038": {
-   "status": "Partial",
-   "note": "Studio's checks are run again on every version shown; no suite proves an old screenshot is never attached to a newer version."
+   "status": "Verified",
+   "note": "Dec 14: Studio attaches no screenshots as evidence; its evidence is the check of each version (fit, controls, accessibility, charts). That check was cached by version count and markup length, and history is capped at thirty, so from then on a change that kept the length (one colour for another) was shown the previous version’s all-clear - reproduced, then fixed: results are keyed by a fingerprint of the markup, so a check speaks only for the markup it read.",
+   "suites": [
+    "e2e/an-old-check-never-speaks-for-a-new-version"
+   ]
   },
   "SEC-T039": {
    "f": [

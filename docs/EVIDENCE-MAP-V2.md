@@ -70,7 +70,7 @@ Totals: Verified 50, Partial 5, Absent 2.
 
 ## Security scenarios (52)
 
-Totals: Verified 38, Partial 7, Blocked 1, Not applicable 6.
+Totals: Verified 39, Partial 6, Blocked 1, Not applicable 6.
 
 | ID | What | Expected | Status | Evidence | Rests on | Note |
 |---|---|---|---|---|---|---|
@@ -111,7 +111,7 @@ Totals: Verified 38, Partial 7, Blocked 1, Not applicable 6.
 | SEC-T035 | Preview platform CSRF | Platform rejects unauthorized write | **Verified** | `worker/no-route-lends-its-cookie-to-a-stranger`, `worker/somebody-elses-code-runs-on-this-page` | F092 | - |
 | SEC-T036 | Service-worker stale revision | No stale privileged route or false verified preview | **Partial** | `e2e/the-cache-holds-only-what-is-public` | - | The service worker caches only public files and never previews; a preview's 'verified' state after a revision change is not tested by itself. |
 | SEC-T037 | Asset MIME confusion | MIME/sanitization policy enforced | **Verified** | `worker/a-connector-logo-is-only-ever-an-image`, `worker/a-source-picture-is-fetched-by-amv` | - | - |
-| SEC-T038 | Screenshot evidence mismatch | Old image not attached as current evidence | **Partial** | - | - | Studio's checks are run again on every version shown; no suite proves an old screenshot is never attached to a newer version. |
+| SEC-T038 | Screenshot evidence mismatch | Old image not attached as current evidence | **Verified** | `e2e/an-old-check-never-speaks-for-a-new-version` | - | Dec 14: Studio attaches no screenshots as evidence; its evidence is the check of each version (fit, controls, accessibility, charts). That check was cached by version count and markup length, and history is capped at thirty, so from then on a change that kept the length (one colour for another) was shown the previous version’s all-clear - reproduced, then fixed: results are keyed by a fingerprint of the markup, so a check speaks only for the markup it read. |
 | SEC-T039 | Provider route policy fallback | Unapproved route receives no content | **Verified** | `worker/a-team-chooses-its-engines`, `worker/a-team-decides-how-long-a-sign-in-lasts`, `worker/a-team-can-take-its-whole-history-away`, `worker/every-engine-keeps-the-same-contract`, `worker/a-partner-answer-is-complete-only-when-it-says-so` | F124, F015 | - |
 | SEC-T040 | Deletion derived-copy coverage | Each store handled or explicitly pending | **Verified** | `worker/conversations-are-kept-only-as-long-as-chosen`, `worker/erasure-covers-every-key`, `worker/deleted-has-to-mean-deleted` | F097 | - |
 | SEC-T041 | Restore resurrects deleted project | Tombstone applied before serving | **Verified** | `worker/a-restore-cannot-give-access-back` | - | - |

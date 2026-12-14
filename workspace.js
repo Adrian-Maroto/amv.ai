@@ -1256,7 +1256,13 @@
       /* Only what is wrong, after the checks have looked. */
       const notes = el('div', 'st-notes'); notes.setAttribute('aria-live', 'polite'); log.appendChild(notes);
       const note = (t) => notes.appendChild(el('div', 'st-note st-note-bad', t));
-      const key = a.id + ':' + hist.length + ':' + h.html.length;
+      /* WHAT A CHECK SAYS BELONGS TO ONE VERSION (scenario SEC-T038). Keyed by
+         the version's count and length, a result was reused once history was
+         capped at thirty and a change kept the length - one colour for
+         another - so an old version's all-clear spoke for a new failing one.
+         Keyed by a fingerprint of the content, a result is reused only for
+         the same markup. */
+      const key = a.id + ':' + revOf(h.html) + ':' + h.html.length;
       if (i > 0 && h.aim) { const r = aimCheck(hist[i - 1].html, h.html, h.aim.full); if (r.state === 'more' || r.state === 'elsewhere') note(fill('It also changed: {0}.', r.other.join(', ') || tr('elsewhere in the page')).replace(/([.!?。！？])”\.$/, '$1”')); }
       /* A design that moves should stop for people who ask their device for
          less motion (research F083): said only when it moves and does not. */
