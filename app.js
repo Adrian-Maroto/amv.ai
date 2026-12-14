@@ -26538,7 +26538,8 @@ async function _apvPushEdit(a){
   try{
     const res = await AMV_API._fetch('/api/approvals/edit',{method:'POST',body:JSON.stringify({id:a.id,patch:{title:a.title,destination:a.destination,recipients:a.recipients,scheduledAt:a.scheduledAt,recurrence:a._recur,from:a.account,result:a.result}})});
     st = (res && res.ok !== false) ? 'saved' : 'failed';
-    var dg = st === 'saved' ? ((await res.json().catch(()=>0)) || {}).approval : 0;
+    /* Read on its own: an answer that cannot be read is still a saved edit. */
+    try{ var dg = st === 'saved' ? ((await res.json()) || {}).approval : 0; }catch(_){ dg = 0; }
   }catch(e){ st = 'failed'; }
   const list=_cwApprovals(); const me=list.find(x=>x.id===a.id);
   /* The edit is what will be approved now: its new digest (T031). */

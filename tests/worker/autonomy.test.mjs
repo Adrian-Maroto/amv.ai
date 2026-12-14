@@ -14,7 +14,7 @@ const src = readFileSync(join(ROOT, 'amv-backend.js'), 'utf8');
 mkdirSync(join(__dir, '.build'), { recursive: true });
 const harness = join(__dir, '.build', 'autonomy.harness.mjs');
 writeFileSync(harness, src + `
-export { runDueAutomations, _enqueueApproval, autoPause, _autoKey, autoUpdate, AUTO_INTERVALS, crewApprovalAct, _approvalId };
+export { runDueAutomations, _enqueueApproval, autoPause, _autoKey, autoUpdate, AUTO_INTERVALS, crewApprovalAct, crewApprovals, _approvalId };
 export function __setRequireUser(fn){ requireUser = fn; }
 `);
 const W = await import(harness + '?t=' + Date.now());
@@ -161,8 +161,12 @@ section('Approving a held result actually delivers it');
     return new Response(JSON.stringify({ id: 'e1' }), { status: 200 });
   };
 
-  const act = (e, id, action) => W.crewApprovalAct(new Request('https://w/api/approvals/act',
-    { method:'POST', body: JSON.stringify({ id, action }) }), e);
+  /* As the person's screen does: the item as listed, and its digest handed back (T031). */
+  const act = async (e, id, action) => {
+    const listed = ((await (await W.crewApprovals(new Request('https://w/api/approvals'), e)).json()).approvals || []).find(a => a.id === id);
+    return W.crewApprovalAct(new Request('https://w/api/approvals/act',
+      { method:'POST', body: JSON.stringify({ id, action, digest: listed && listed.digest }) }), e);
+  };
 
   /* A FRESH ID PER SECTION, because the product never reuses one.
 
@@ -220,13 +224,19 @@ section('Approving a held result actually delivers it');
   ok(r4.delivered === false, 'with no provider it says it was NOT delivered', r4.delivered);
   ok(sent.length === 0, 'because nothing could be', sent.length);
 
-  /* A send that fails keeps the work, or there is nothing left to retry. */
-  globalThis.fetch = async () => { throw new Error('mail down'); };
+  /* A send the provider REFUSED keeps the work, or there is nothing left to retry. */
+  globalThis.fetch = async () => new Response('{"message":"invalid"}', { status: 422 });
   await seed();
   const r5 = await act(envMail, SEND, 'approve');
-  ok(r5.status === 502, 'a failed send is an error', r5.status);
+  ok(r5.status === 502, 'a refused send is an error', r5.status);
   ok(getRec('approvals','o@x.com').items.some(x=>x.id===SEND),
      'and the finished work is still in the queue', true);
+  /* A send whose answer never came may have gone (release case T035): it is
+     not called failed, and it is not offered again - the outbox finishes it
+     under the same key (an-email-with-no-clear-answer-is-not-sent-twice). */
+  globalThis.fetch = async () => { throw new Error('mail down'); };
+  const r5b = await (await act(envMail, SEND, 'approve')).json();
+  ok(r5b.delivered === null && (r5b.outcome === 'queued' || r5b.outcome === 'unknown'), 'a lost answer is "not confirmed", never "failed"', r5b);
 
   /* An approval that only ever existed on the client is not an error. */
   globalThis.fetch = realFetch;

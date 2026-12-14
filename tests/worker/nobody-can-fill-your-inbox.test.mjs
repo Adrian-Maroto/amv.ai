@@ -109,7 +109,7 @@ section('A sender cannot join without saying what it is');
   const at = [...code.matchAll(/_sendEmail(_[a-z]+)?\(/g)];
   const calls = at
     .map(m => ({ name: '_sendEmail' + (m[1] || ''), text: code.slice(m.index, m.index + 3000) }))
-    .filter(c => !/^_sendEmail\(env, to, subject, html, text, cls\)\s*\{/.test(c.text))
+    .filter(c => !/^_sendEmail\(env, to, subject, html, text, cls(, say)?\)\s*\{/.test(c.text))
     .filter(c => !/^_sendEmail\(env, to, subject, html, text, cls\);/.test(c.text));
   ok(calls.length >= 6, 'every sender in the Worker is accounted for', calls.length);
 
