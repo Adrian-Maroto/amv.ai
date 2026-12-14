@@ -259,14 +259,17 @@ section('What changed in an opened repository is asked of git, on the card');
 {
   await page.evaluate(() => {
     CLOUD_REPO_STATE.open = { repo: 'me/app', ref: 'main', base: 'abc1234def', folder: 'repos/app', files: 3, tracked: true, skipped: [], skippedCount: 0 };
-    window.bridgeExec = async (cmd, o) => { window.__git = { cmd, cwd: o && o.cwd }; return { exitCode: 0, stdout: ' M src/a.js\0?? src/new.js\0 D old.txt\0' }; };
+    /* git answers by what it is asked: since the copied commit, the files it has never seen, the commits made here, and what is not yet in one. */
+    const A = { 'git diff --name-status': 'M\0src/a.js\0D\0old.txt\0', 'git ls-files --others': 'src/new.js\0', 'git log --format': '', 'git status': ' M src/a.js\0?? src/new.js\0 D old.txt\0' };
+    window.__git = [];
+    window.bridgeExec = async (cmd, o) => { window.__git.push({ cmd, cwd: o && o.cwd }); for (const [k, v] of Object.entries(A)) if (cmd.startsWith(k)) return { exitCode: 0, stdout: v }; return { exitCode: 0, stdout: '' }; };
     _cloudRepoPaint(document.querySelector('.conn-machine-b'));
   });
   await page.click('#brg-gh-what');
   await page.waitForTimeout(200);
   const r = await page.evaluate(() => ({ st: document.getElementById('brg-gh-st').textContent, git: window.__git }));
-  ok(r.st === '2 changed: src/a.js, src/new.js. 1 removed: old.txt.' && /git status --porcelain/.test(r.git.cmd) && r.git.cwd === 'repos/app', 'changed and removed files, from git in that folder, nothing sent', r);
-  await page.evaluate(() => { window.bridgeExec = async () => ({ exitCode: 0, stdout: '?? .amv-checkout.json\0' }); });
+  ok(r.st === '2 changed: src/a.js, src/new.js. 1 removed: old.txt. 3 not yet in a commit.' && r.git.some(g => g.cmd === 'git diff --name-status -z --no-renames abc1234def' && g.cwd === 'repos/app'), 'changed and removed files since the copied commit, from git in that folder, nothing sent', r);
+  await page.evaluate(() => { window.bridgeExec = async (cmd) => ({ exitCode: 0, stdout: cmd.startsWith('git ls-files') ? '.amv-checkout.json\0' : '' }); });
   await page.click('#brg-gh-what'); await page.waitForTimeout(200);
   ok(await page.evaluate(() => document.getElementById('brg-gh-st').textContent) === 'Nothing has changed since it was copied.', 'and says when nothing has');
 }

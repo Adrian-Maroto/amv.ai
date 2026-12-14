@@ -54,7 +54,7 @@
 | What | Built in | Reads these settings | Proved by |
 |---|---|---|---|
 | A GitHub repository opened at one exact commit in the cloud workspace | `src/worker/10a-cloud-checkout.js` | - | `worker/a-repository-opens-in-the-cloud-workspace.test.mjs` |
-| Cloud changes sent back as a new branch, on the commit they were made on | `src/app/36c-cloud-repo.js` | - | `e2e/a-repository-goes-back-as-a-branch.test.mjs` |
+| Cloud changes sent back as a new branch, on the commit they were made on | `src/cloud/cloud-repo.js` | - | `e2e/a-repository-goes-back-as-a-branch.test.mjs` |
 
 ## country
 

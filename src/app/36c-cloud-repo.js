@@ -24,7 +24,7 @@ function _cloudRepoHTML(){
         + r.skipped.map(x => '<li><code>' + escH(x.path) + '</code> - ' + escH(T(x.why))).join('') + '</ul></details>' : '')
     + '<p class="brg-p">' + escH(T('Ask AMV in Build to work in that folder. Send your changes back before the workspace sleeps.')) + '</p>'
     + '<p class="brg-p" id="brg-gh-st" aria-live="polite"></p>'
-    + '<div class="brg-acts"><button class="btn bs" id="brg-gh-what" type="button">' + escH(T('What changed')) + '</button><button class="btn bp" id="brg-gh-send" type="button">' + escH(T('Send changes to GitHub')) + '</button></div>';
+    + '<div class="brg-acts"><button class="btn bs" id="brg-gh-what" type="button">' + escH(T('What changed')) + '</button><button class="btn bs" id="brg-gh-commit" type="button">' + escH(T('Save a commit')) + '</button><button class="btn bp" id="brg-gh-send" type="button">' + escH(T('Send changes to GitHub')) + '</button></div>';
 }
 function _cloudRepoPaint(root){
   const box = (root || document).querySelector('#brg-repo');
@@ -50,6 +50,8 @@ function _cloudRepoWire(root){
   if(what && !what._amv){ what._amv = 1; on(what, 'click', async () => { what.disabled = true; try{ await _cloudRepoStatus(root); } finally { what.disabled = false; } }); }
   const send = root.querySelector('#brg-gh-send');
   if(send && !send._amv){ send._amv = 1; on(send, 'click', async () => { send.disabled = true; try{ await _cloudRepoSend(); } finally { send.disabled = false; } }); }
+  const cm = root.querySelector('#brg-gh-commit');
+  if(cm && !cm._amv){ cm._amv = 1; on(cm, 'click', async () => { cm.disabled = true; try{ await _cloudRepoCommit(root); } finally { cm.disabled = false; } }); }
 }
 
 async function _cloudRepoOpen(root){
@@ -74,71 +76,13 @@ async function _cloudRepoOpen(root){
   toast(T('{0} is open in your cloud workspace.').replace('{0}', d.repo), 'success', 5000);
 }
 
-/* What changed since the copy, from git in the workspace. -z output: one
-   entry per NUL, a rename followed by its old name. */
-function _cloudRepoChanges(out){
-  const parts = String(out || '').split('\0'), changed = [], deleted = [];
-  for(let i = 0; i < parts.length; i++){
-    const e = parts[i]; if(e.length < 4) continue;
-    const xy = e.slice(0, 2), path = e.slice(3);
-    if(path === '.amv-checkout.json') continue;
-    if(xy[0] === 'R' || xy[1] === 'R'){ changed.push(path); deleted.push(parts[++i]); continue; }
-    if(xy.indexOf('D') >= 0) deleted.push(path); else changed.push(path);
-  }
-  return { changed, deleted: deleted.filter(Boolean) };
+/* What changed, Save a commit and Send are cloud-repo.js (src/cloud/), fetched
+   on the first press; these stand-ins fetch it and call its functions. */
+function _cloudRepoLazy(name, args){
+  return _lazyLoad('cloud-repo.js', () => window._cloudRepoReady === 1)
+    .then(ok => ok ? window[name](...args) : toast(T('That part of AMV could not be loaded. Check your connection and try again.'), 'error', 6000));
 }
-
-/* WHAT CHANGED, ASKED OF GIT (Dec 12, research F036): the same question
-   Send asks, answered on the card without sending anything. */
-async function _cloudRepoStatus(root){
-  const o = CLOUD_REPO.open, box = (root || document).querySelector('#brg-gh-st');
-  if(!o || !box) return null;
-  let st;
-  try{ st = await bridgeExec('git status --porcelain=v1 -z --untracked-files=all', { cwd: o.folder, timeout: 60000 }); }
-  catch(e){ st = null; }
-  if(!st || st.exitCode !== 0){ box.textContent = T('The folder is no longer there - the workspace may have slept. Open the repository again.'); return null; }
-  const ch = _cloudRepoChanges(st.stdout), list = (a) => a.slice(0, 5).join(', ') + (a.length > 5 ? ', …' : '');
-  box.textContent = !ch.changed.length && !ch.deleted.length ? T('Nothing has changed since it was copied.')
-    : (ch.changed.length ? T('{0} changed:').replace('{0}', ch.changed.length) + ' ' + list(ch.changed) + '. ' : '')
-      + (ch.deleted.length ? T('{0} removed:').replace('{0}', ch.deleted.length) + ' ' + list(ch.deleted) + '.' : '');
-  return ch;
-}
-async function _cloudRepoSend(){
-  const o = CLOUD_REPO.open;
-  if(!o) return;
-  if(!o.tracked){ toast(T('This copy is not tracked, so AMV cannot tell what changed. Open the repository again.'), 'error', 8000); return; }
-  let st;
-  try{ st = await bridgeExec('git status --porcelain=v1 -z --untracked-files=all', { cwd: o.folder, timeout: 60000 }); }
-  catch(e){ toast((e && e.message) || T('The workspace could not be asked what changed.'), 'error', 7000); return; }
-  if(!st || st.exitCode !== 0){ toast(T('The folder is no longer there - the workspace may have slept. Open the repository again.'), 'error', 8000); return; }
-  const ch = _cloudRepoChanges(st.stdout);
-  if(!ch.changed.length && !ch.deleted.length){ toast(T('Nothing has changed since it was copied.'), 'info', 5000); return; }
-  const files = [];
-  for(const p of ch.changed){
-    let f;
-    try{ f = await bridgeRead(o.folder + '/' + p); }
-    catch(e){ toast(T('{0} could not be read, so nothing was sent.').replace('{0}', p), 'error', 8000); return; }
-    if(f) files.push({ path: p, content: String(f.content || '') });
-  }
-  const branch = _ghBranchName();
-  const rows = files.map(f => '<li class="ghp-f"><span class="ghp-p">' + escH(f.path) + '</span><span class="ghp-n">' + f.content.split('\n').length + ' ' + escH(T('lines')) + '</span></li>').join('')
-    + ch.deleted.map(p => '<li class="ghp-f"><span class="ghp-p">' + escH(p) + '</span><span class="ghp-n">' + escH(T('removed')) + '</span></li>').join('');
-  _ghModal(T('Send {0} changes to {1}?').replace('{0}', files.length + ch.deleted.length).replace('{1}', o.repo),
-    '<p class="ob-sub">' + escH(T('AMV creates a NEW branch from the commit that was copied. Nothing is merged - a pull request is how you decide that.')) + '</p>'
-    + '<div class="ghp-meta"><b>' + escH(o.repo) + '</b><span>' + escH(T('branch')) + ' <code>' + escH(branch) + '</code> ' + escH(T('from')) + ' <code>' + escH(String(o.base).slice(0, 7)) + '</code></span></div>'
-    + '<ul class="ghp-l">' + rows + '</ul>'
-    + '<div class="ghp-acts"><button class="btn bs" id="ghp-no" type="button">' + escH(T('Cancel')) + '</button><button class="btn bp" id="ghp-go" type="button">' + escH(T('Send')) + '</button></div>',
-    () => {
-      on($('ghp-no'), 'click', closeOvr);
-      on($('ghp-go'), 'click', async () => {
-        closeOvr();
-        try{
-          const r = await _connActRun('github.push', { repo: o.repo, base: o.ref, branch, baseSha: o.base,
-            message: T('Changes from AMV’s cloud workspace'), files, deletes: ch.deleted });
-          toastAction(T('Sent to {0} on branch {1}.').replace('{0}', r.repo).replace('{1}', r.branch), T('Open pull request'),
-            () => _devOpenPR({ repo: r.repo, branch: r.branch, base: o.ref }), 30000);
-        }catch(e){ toast((e && e.message) || T('The changes could not be sent. Nothing was changed on GitHub.'), 'error', 8000); }
-      });
-    });
-}
-try{ Object.assign(window, { _cloudRepoOpen, _cloudRepoSend, _cloudRepoStatus, _cloudRepoChanges, CLOUD_REPO_STATE: CLOUD_REPO }); }catch(e){}
+function _cloudRepoStatus(root){ return _cloudRepoLazy('_crStatus', [root]); }
+function _cloudRepoSend(){ return _cloudRepoLazy('_crSend', []); }
+function _cloudRepoCommit(root){ return _cloudRepoLazy('_crCommit', [root]); }
+try{ Object.assign(window, { _cloudRepoOpen, CLOUD_REPO_STATE: CLOUD_REPO }); }catch(e){}

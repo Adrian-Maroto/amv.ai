@@ -123,7 +123,7 @@
     "tests": ["tests/worker/a-repository-opens-in-the-cloud-workspace.test.mjs"],
     "says": ["repository checkout", "open a repository in the cloud"] },
   { "id": "code.cloud-push", "status": "built", "name": "Cloud changes sent back as a new branch, on the commit they were made on",
-    "code": [["src/app/36c-cloud-repo.js", "baseSha"]],
+    "code": [["src/cloud/cloud-repo.js", "baseSha"], ["src/cloud/cloud-repo.js", "_cloudRepoCommitAs"]],
     "tests": ["tests/e2e/a-repository-goes-back-as-a-branch.test.mjs"],
     "says": ["push back as a branch", "goes back as a branch"] },
   { "id": "surface.chrome", "status": "built", "name": "Bring a page, a selection or a link from Chrome into a new chat",
