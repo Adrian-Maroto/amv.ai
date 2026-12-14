@@ -8508,6 +8508,21 @@ const RUN_TOOLS = [
 const RUN_DELEGATE = { name: 'delegate', description: 'Hand one separable part of the work to a helper run and wait for its report. Confine it to a sub-folder, give it only the tools it needs and a round budget; it cannot delegate further. Use it alone, in a message of its own.',
   input_schema: { type: 'object', properties: { task: { type: 'string' }, folder: { type: 'string', description: 'Sub-folder of the project. Defaults to the project folder.' },
     tools: { type: 'array', items: { type: 'string', enum: ['run_command', 'read_file', 'write_file', 'list_dir'] } }, rounds: { type: 'number', description: 'At most 15.' } }, required: ['task', 'tools'] } };
+/* HELPERS SIDE BY SIDE (Dec 14, research F020, F050, T046). Two or three
+   parts at once, each in its own git worktree of the project - a separate
+   copy, so one cannot overwrite another while they work. When all are back,
+   each part's changes are applied to the project in turn; a part whose
+   changes collide with what was applied before it is NOT applied, its patch
+   is kept and the files are named, and the person's check runs again on the
+   result. Nothing a helper did is thrown away. Files are removed with a plain
+   `rm --` on names that exist: the bridge refuses a forced or recursive
+   delete, and these commands do not need one. */
+const RUN_PARTS_MAX = 3;
+const RUN_PARALLEL_TOOLS = [{ name: 'delegate_parallel', description: 'Hand 2 or 3 separable parts to helpers that work AT THE SAME TIME, each in its own copy of the project (a git worktree; the project folder must be the top of a git repository). Files git ignores, such as installed packages, are not in the copies. When all are back, each part\u2019s changes are applied to the project in turn; a part that collides with an earlier one is not applied - you are told which files, and its patch is kept. The check runs again afterwards. Use it alone, in a message of its own.',
+  input_schema: { type: 'object', properties: { parts: { type: 'array', minItems: 2, maxItems: RUN_PARTS_MAX, items: { type: 'object', properties: { task: { type: 'string' },
+    tools: { type: 'array', items: { type: 'string', enum: ['run_command', 'read_file', 'write_file', 'list_dir'] } }, rounds: { type: 'number', description: 'At most 15.' } }, required: ['task', 'tools'] } } }, required: ['parts'] } }];
+const RUN_PARALLEL = RUN_PARALLEL_TOOLS[0];
+const _runQ = (v) => "'" + String(v).replace(/'/g, "'\\''") + "'";
 /* THE RUN'S OWN PLAN (Dec 12, research F012). Older tool output is
    shortened as a run grows; the plan is kept whole and put back into every
    round, so a long run picks up where its plan says. */
@@ -8517,7 +8532,7 @@ const RUN_OWN_TOOLS = [
   input_schema: { type: 'object', properties: { plan: { type: 'string' } }, required: ['plan'] } },
 ];
 const RUN_PLAN = RUN_OWN_TOOLS[0];
-const _runToolsFor = (run) => (Array.isArray(run.tools) ? RUN_TOOLS.filter(t => run.tools.indexOf(t.name) >= 0) : RUN_TOOLS.concat([RUN_DELEGATE])).concat([RUN_PLAN]);
+const _runToolsFor = (run) => (Array.isArray(run.tools) ? RUN_TOOLS.filter(t => run.tools.indexOf(t.name) >= 0) : RUN_TOOLS.concat([RUN_DELEGATE, RUN_PARALLEL])).concat([RUN_PLAN]);
 const _runMax = (run) => run.maxRounds || RUN_MAX_ROUNDS;
 const _runPad = (n) => String(n).padStart(9, '0');
 const _runUsage = (run) => ({ in: run.tokIn || 0, out: run.tokOut || 0, usd: Math.round((run.usd || 0) * 10000) / 10000 });
@@ -8674,6 +8689,103 @@ export class AMVRun {
     await this._msg({ role: 'user', content: [{ type: 'tool_result', tool_use_id: w.use, content: text, is_error: !ok }] });
     await this.st.setAlarm(Date.now() + 10);
   }
+  async _sh(run, command, timeout){
+    const env = this.env, stub = await _computerStub(env, run.owner);
+    await _computerBillAwake(env, run.owner, Date.now());
+    const r = await _computerCall(env, stub, '/amv-bridge/exec', { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ command, cwd: run.folder, timeout: timeout || 120000 }) });
+    const d = await r.json().catch(() => ({}));
+    return { ok: r.ok, exit: r.ok ? d.exitCode : null, out: String(d.stdout || '') + String(d.stderr || '') };
+  }
+  async _parallel(run, t, n){
+    const env = this.env, i = t.input || {};
+    if (n > 1) return { text: 'Use delegate_parallel alone, in a message of its own; nothing was handed over.' };
+    const parts = (Array.isArray(i.parts) ? i.parts : []).slice(0, RUN_PARTS_MAX + 1).map(x => ({
+      task: String((x && x.task) || '').trim().slice(0, RUN_PROMPT_MAX),
+      tools: Array.isArray(x && x.tools) ? [...new Set(x.tools.map(String))].filter(y => RUN_TOOLS.some(r => r.name === y)) : [],
+      rounds: Math.max(1, Math.min(RUN_CHILD_MAX_ROUNDS, Math.floor(+(x && x.rounds)) || 5)) }));
+    if (parts.length < 2 || parts.length > RUN_PARTS_MAX) return { text: 'delegate_parallel takes 2 or 3 parts; nothing was handed over. For one part, use delegate.' };
+    if (parts.some(x => !x.task || !x.tools.length)) return { text: 'Each part needs a task and at least one of the tools run_command, read_file, write_file, list_dir; nothing was handed over.' };
+    if ((run.children || 0) + parts.length > RUN_CHILDREN_MAX) return { text: 'This run can hand off ' + RUN_CHILDREN_MAX + ' parts in all and has used ' + (run.children || 0) + '; nothing was handed over.' };
+    const tag = 'p' + [...crypto.getRandomValues(new Uint8Array(6))].map(x => x.toString(16).padStart(2, '0')).join('');
+    const up = '../'.repeat(String(run.folder).split('/').length), rel = '.amv-parts/' + tag;
+    /* The copies: the project as it stands now - committed, changed and new
+       files alike - each with a starting commit of its own to diff against. */
+    const prep = 'set -e; git rev-parse --is-inside-work-tree >/dev/null 2>&1 || { echo AMV_NOT_GIT; exit 3; }; '
+      + '[ "$(git rev-parse --show-toplevel)" = "$(pwd -P)" ] || { echo AMV_NOT_TOP; exit 4; }; '
+      + 'git rev-parse -q --verify HEAD >/dev/null || { echo AMV_NO_COMMIT; exit 5; }; '
+      + 'R=' + _runQ(up + rel) + '; mkdir -p "$R"; R=$(cd "$R" && pwd -P); git diff --binary HEAD > "$R/base.patch"; '
+      + 'for k in ' + parts.map((_, k) => k + 1).join(' ') + '; do git worktree add -q --detach "$R/$k" HEAD; '
+      + '[ -s "$R/base.patch" ] && git -C "$R/$k" apply --whitespace=nowarn "$R/base.patch"; '
+      + 'git ls-files -o --exclude-standard -z | tar --null -T - -cf - | tar -xf - -C "$R/$k"; '
+      + 'git -C "$R/$k" add -A && git -C "$R/$k" -c user.name=AMV -c user.email=workspace@amv.invalid commit -q --no-verify --allow-empty -m amv-start; git -C "$R/$k" rev-parse HEAD > "$R/$k.base"; done; echo AMV_READY';
+    let r;
+    try { r = await this._sh(run, prep); } catch (e) { r = { ok: false, exit: null, out: '' }; }
+    if (!/AMV_READY/.test(r.out)) {
+      const why = /AMV_NOT_GIT/.test(r.out) ? 'the project folder is not a git repository' : /AMV_NOT_TOP/.test(r.out) ? 'the project folder is not the top of its git repository' : /AMV_NO_COMMIT/.test(r.out) ? 'the repository has no commit yet' : 'the copies could not be made (' + r.out.trim().slice(0, 300) + ')';
+      try { await this._sh(run, 'R=' + _runQ(up + rel) + '; for d in "$R"/*/; do [ -d "$d" ] && git worktree remove --force "$d"; done; git worktree prune; for f in "$R"/*.patch "$R"/*.base; do [ -f "$f" ] && rm -- "$f"; done; rmdir "$R"; true', 60000); } catch (e) { /* nothing was handed over; a leftover folder is outside the project */ }
+      return { text: 'Nothing was handed over: ' + why + '. Use delegate for one part, or do the work here.' };
+    }
+    const ids = [];
+    for (let k = 0; k < parts.length; k++) {
+      const id = 'run_' + [...crypto.getRandomValues(new Uint8Array(12))].map(x => x.toString(16).padStart(2, '0')).join('');
+      const folder = rel + '/' + (k + 1);
+      const ok = (await env.AMV_RUNS.get(env.AMV_RUNS.idFromName(id)).fetch(new Request('https://run/init', { method: 'POST',
+        body: JSON.stringify({ id, owner: run.owner, prompt: parts[k].task, folder, model: run.model, tools: parts[k].tools, maxRounds: parts[k].rounds, parent: run.id, never: run.never || [] }) }))).ok;
+      ids.push(ok ? id : null);
+      if (ok) {
+        const list = JSON.parse(await env.AMV_KV.get('runs:' + run.owner) || '[]');
+        await env.AMV_KV.put('runs:' + run.owner, JSON.stringify([{ id, at: Date.now(), folder, parent: run.id }].concat(list).slice(0, RUN_LIST_MAX)), { expirationTtl: (RUN_KEEP_DAYS + 2) * 86400 });
+      }
+    }
+    await this._mut(x => { x.waitParts = { use: t.id, tag, ids, tasks: parts.map(p => p.task.slice(0, 200)) }; x.children = (x.children || 0) + parts.length; x.inflight = null; });
+    await this._ev({ type: 'parallel', phase: 'start', parts: parts.map((p, k) => ({ k: k + 1, task: p.task.slice(0, 300), tools: p.tools, rounds: p.rounds, started: !!ids[k] })) });
+    return { waiting: true };
+  }
+  /* All back: each part applied in turn, a collision named and kept, the
+     copies removed, and the check run on what came of it. */
+  async _partsBack(run){
+    const env = this.env, w = run.waitParts, fin = [];
+    for (const id of w.ids) {
+      if (!id) { fin.push({ status: 'failed', text: 'It could not be started.' }); continue; }
+      let f = null;
+      try { const r = await env.AMV_RUNS.get(env.AMV_RUNS.idFromName(id)).fetch(new Request('https://run/final')); f = r.ok ? await r.json() : null; } catch (e) { f = null; }
+      if (f && ['done', 'failed', 'stopped'].indexOf(f.status) < 0) { await this.st.setAlarm(Date.now() + 3000); return; }
+      fin.push(f || { status: 'unknown', text: 'It could not be read.' });
+    }
+    const up = '../'.repeat(String(run.folder).split('/').length), R = up + '.amv-parts/' + w.tag, out = [];
+    for (let k = 0; k < w.ids.length; k++) {
+      const f = fin[k], take = f.status === 'done';
+      const cmd = 'R=' + _runQ(R) + '; R=$(cd "$R" && pwd -P); W="$R/' + (k + 1) + '"; P="$R/' + (k + 1) + '.patch"; [ -d "$W" ] || { echo AMV_GONE; exit 0; }; '
+        + 'B=$(cat "$R/' + (k + 1) + '.base"); git -C "$W" add -A && git -C "$W" diff --cached --binary "$B" > "$P"; [ -s "$P" ] || { rm -- "$P"; echo AMV_EMPTY; exit 0; }; '
+        + 'git -C "$W" diff --cached --name-only "$B" | head -40 | sed "s/^/AMV_FILE /"; '
+        + (take ? 'if git apply --check --whitespace=nowarn "$P" 2> "$R/err"; then git apply --whitespace=nowarn "$P" && rm -- "$P" && echo AMV_APPLIED; else echo AMV_COLLIDES; sed -n "s/^error: \\(patch failed: \\)\\{0,1\\}\\([^:]*\\):.*/AMV_AT \\2/p" "$R/err" | sort -u | head -20; fi'
+          : 'echo AMV_KEPT');
+      let r;
+      try { r = await this._sh(run, cmd); } catch (e) { r = { ok: false, out: '' }; }
+      const files = [...r.out.matchAll(/^AMV_FILE (.+)$/gm)].map(m => m[1]), at = [...new Set([...r.out.matchAll(/^AMV_AT (.+)$/gm)].map(m => m[1]))];
+      const state = /AMV_APPLIED/.test(r.out) ? 'applied' : /AMV_COLLIDES/.test(r.out) ? 'collides' : /AMV_EMPTY/.test(r.out) ? 'nothing' : /AMV_KEPT/.test(r.out) ? 'kept' : 'unread';
+      out.push({ k: k + 1, status: f.status, state, files: files.slice(0, 20), at: at.slice(0, 20), words: String(f.text || '').slice(0, 1200), usage: f.usage });
+    }
+    const kept = out.filter(x => x.state === 'collides' || x.state === 'kept');
+    try {
+      await this._sh(run, 'R=' + _runQ(R) + '; for d in "$R"/*/; do [ -d "$d" ] && git worktree remove --force "$d"; done; git worktree prune; for f in "$R/base.patch" "$R/err" "$R"/*.base; do [ -f "$f" ] && rm -- "$f"; done; rmdir "$R" 2>/dev/null; rmdir ' + _runQ(up + '.amv-parts') + ' 2>/dev/null; true', 60000);
+    } catch (e) { /* the copies are outside the project; a leftover one changes nothing in it */ }
+    let check = null;
+    if (run.check) { const c = await this._check('merged'); check = { exit: c.exit, out: String(c.out || '').slice(0, 1500) }; }
+    const said = out.map(x => 'Part ' + x.k + ' (' + (w.tasks[x.k - 1] || '') + ') ended ' + x.status + '. '
+      + (x.state === 'applied' ? 'Its changes were applied: ' + x.files.join(', ') + '.'
+        : x.state === 'collides' ? 'Its changes COLLIDE with an earlier part in ' + (x.at.join(', ') || x.files.join(', ')) + ', so they were NOT applied. Its patch is kept at .amv-parts/' + w.tag + '/' + x.k + '.patch (outside the project); apply what is needed by hand.'
+        : x.state === 'kept' ? 'It did not finish, so its changes (' + x.files.join(', ') + ') were NOT applied; its patch is kept at .amv-parts/' + w.tag + '/' + x.k + '.patch.'
+        : x.state === 'nothing' ? 'It changed nothing.' : 'What it changed could not be read; treat it as not applied.')
+      + ' Its last words: ' + (x.words || '(none)')).join('\n\n')
+      + (check ? '\n\nThe check after applying them: ' + (check.exit === null ? 'it could not be run.' : 'exit ' + check.exit + '\n' + check.out) : '');
+    await this._mut(x => { x.waitParts = null; for (const p of out) if (p.usage) { x.tokIn = (x.tokIn || 0) + (+p.usage.in || 0); x.tokOut = (x.tokOut || 0) + (+p.usage.out || 0); x.usd = (x.usd || 0) + (+p.usage.usd || 0); } });
+    const okAll = out.every(x => x.status === 'done' && (x.state === 'applied' || x.state === 'nothing')) && (!check || check.exit === 0);
+    await this._ev({ type: 'parallel', phase: 'end', parts: out.map(x => ({ k: x.k, status: x.status, state: x.state, files: x.files, at: x.at })), check: check ? { exit: check.exit } : null, kept: kept.length });
+    await this._ev({ type: 'result', name: 'delegate_parallel', ok: okAll, text: said.slice(0, 2000) });
+    await this._msg({ role: 'user', content: [{ type: 'tool_result', tool_use_id: w.use, content: said.slice(0, RUN_RESULT_MAX), is_error: !okAll }] });
+    await this.st.setAlarm(Date.now() + 10);
+  }
   /* Test files, fingerprinted beside each run of the check: a "fixed" that
      came from editing the tests is not the same thing as a fix, so the
      verdict names any test file that changed. A fixed command - nothing the
@@ -8784,6 +8896,7 @@ export class AMVRun {
     if (p === '/stop') {
       if (['done', 'failed', 'stopped'].indexOf(run.status) >= 0) return json({ ok: true, status: run.status });
       if (run.waitChild) { try { await this.env.AMV_RUNS.get(this.env.AMV_RUNS.idFromName(run.waitChild.id)).fetch(new Request('https://run/stop', { method: 'POST' })); } catch (e) { /* the helper is stopped by its own budget if this does not reach it */ } }
+      for (const cid of (run.waitParts && run.waitParts.ids) || []) { if (cid) { try { await this.env.AMV_RUNS.get(this.env.AMV_RUNS.idFromName(cid)).fetch(new Request('https://run/stop', { method: 'POST' })); } catch (e) { /* each helper is stopped by its own budget if this does not reach it */ } } }
       await this.st.put('stop', true);
       await this._mut(r => { r.status = 'stopping'; });
       await this._ev({ type: 'status', status: 'stopping', text: 'Stopping - nothing new starts after the step running now.' });
@@ -8802,6 +8915,7 @@ export class AMVRun {
       return;
     }
     if (run.waitChild) return this._childBack(run);
+    if (run.waitParts) return this._partsBack(run);
     if (await this.st.get('stop')) return this._end('stopped', 'Stopped. Nothing more ran after this.');
     /* The last attempt died with a tool in flight: it is not run again. */
     if (run.inflight) {
@@ -8863,6 +8977,14 @@ export class AMVRun {
         results.push({ type: 'tool_result', tool_use_id: t.id, content: plan ? 'Plan kept. It will be shown to you at the start of every round.' : 'An empty plan was not kept.', is_error: !plan });
         continue;
       }
+      if (t.name === 'delegate_parallel' && !Array.isArray(run.tools)) {
+        await this._ev({ type: 'tool', name: 'delegate_parallel', input: _runShow(t.name, t.input) });
+        const d = await this._parallel(run, t, uses.length);
+        if (d.waiting) { await this.st.setAlarm(Date.now() + 3000); return; }
+        await this._ev({ type: 'result', name: 'delegate_parallel', ok: false, text: d.text });
+        results.push({ type: 'tool_result', tool_use_id: t.id, content: d.text, is_error: true });
+        continue;
+      }
       if (t.name === 'delegate' && !Array.isArray(run.tools)) {
         const d = await this._delegate(run, t, uses.length);
         if (d.waiting) { await this.st.setAlarm(Date.now() + 3000); return; }
@@ -8914,6 +9036,7 @@ function _runShow(name, input){
   const i = input || {};
   if (name === 'run_command') return { command: String(i.command || '').slice(0, 500), cwd: String(i.cwd || '').slice(0, 120) };
   if (name === 'delegate') return { task: String(i.task || '').slice(0, 300), tools: Array.isArray(i.tools) ? i.tools.slice(0, 4).map(String) : [], rounds: +i.rounds || 5 };
+  if (name === 'delegate_parallel') return { parts: (Array.isArray(i.parts) ? i.parts : []).slice(0, RUN_PARTS_MAX).map(x => String((x && x.task) || '').slice(0, 200)) };
   if (name === 'write_file') return { path: String(i.path || '').slice(0, 240), bytes: String(i.content || '').length };
   return { path: String(i.path || '').slice(0, 240) };
 }
@@ -27902,6 +28025,9 @@ const AMV_CLIENT_TOOLS = new Set([
   /* A cloud run's own plan (10c-cloud-runs.js), kept by the run object and
      put back into every round. Handled on the server; nothing runs. */
   'keep_plan',
+  /* Two or three helpers side by side, each in its own git worktree of the
+     project (10c-cloud-runs.js). Handled by the run object; nothing runs here. */
+  'delegate_parallel',
   /* An attached Word, Excel or PowerPoint file changed in place, in the
      browser, and offered back as the same file (office.js, amvOfficeEdit). */
   'office_edit',

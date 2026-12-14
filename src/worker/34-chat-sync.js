@@ -415,6 +415,9 @@ const AMV_CLIENT_TOOLS = new Set([
   /* A cloud run's own plan (10c-cloud-runs.js), kept by the run object and
      put back into every round. Handled on the server; nothing runs. */
   'keep_plan',
+  /* Two or three helpers side by side, each in its own git worktree of the
+     project (10c-cloud-runs.js). Handled by the run object; nothing runs here. */
+  'delegate_parallel',
   /* An attached Word, Excel or PowerPoint file changed in place, in the
      browser, and offered back as the same file (office.js, amvOfficeEdit). */
   'office_edit',

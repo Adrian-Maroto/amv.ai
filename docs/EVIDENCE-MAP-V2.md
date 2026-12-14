@@ -6,7 +6,7 @@ The owner's research packages (Dec 12) carried 57 release test cases (AMV_COMPLE
 
 ## Release test cases (57)
 
-Totals: Verified 47, Partial 7, Absent 3.
+Totals: Verified 48, Partial 7, Absent 2.
 
 | ID | What | Expected | Status | Evidence | Rests on | Note |
 |---|---|---|---|---|---|---|
@@ -55,7 +55,7 @@ Totals: Verified 47, Partial 7, Absent 3.
 | T043 | Event reconnect | Events 9-15 replay, dedupe, correct status | **Verified** | `worker/a-run-keeps-going-without-the-tab`, `e2e/a-job-handed-to-the-cloud-is-followed-and-stopped`, `worker/answer-resume`, `worker/a-long-silence-is-not-a-dead-connection` | F006 | - |
 | T044 | No orphan processes | All descendants and preview revoked | **Verified** | `worker/stop-stops-the-model-and-the-meter`, `worker/stop-ends-the-command-and-an-idle-pairing-ends`, `worker/closing-the-bridge-stops-what-it-started`, `worker/a-run-keeps-going-without-the-tab` | F007 | - |
 | T045 | Backup restore | Integrity checked; measured RPO/RTO | **Partial** | `worker/a-restore-brings-it-back`, `worker/a-backup-nobody-has-ever-restored` | F121 | A restore is proved to bring records back; the time it takes and the data a restore can lose (RTO/RPO) are not measured. |
-| T046 | Multi-agent conflicts | Conflict detected and integrated tests rerun | **Absent** | - | F020, F050 | - |
+| T046 | Multi-agent conflicts | Conflict detected and integrated tests rerun | **Verified** | `worker/helpers-work-side-by-side-and-are-merged` | F020, F050 | - |
 | T047 | Unavailable feature | Clear prerequisite; no simulated connection | **Verified** | `worker/configured-is-not-the-same-as-working`, `e2e/readiness` | F113 | - |
 | T048 | Failed test evidence | Failure visible and cannot show green success | **Verified** | `e2e/a-refusal-is-not-a-success`, `worker/nothing-is-skipped-in-silence`, `e2e/a-fix-that-failed-is-not-reported-as-fixed` | F104 | - |
 | T049 | Mobile workspace | Usable tabs and controls; no hidden critical action | **Partial** | `e2e/every-control-is-big-enough-to-hit`, `e2e/nothing-is-too-narrow`, `e2e/mobile-sweep` | F106 | Every control is measured on a phone and nothing is cut off; the owner reported Coding's layout squashing on a laptop (docs/OWNER-QUEUE.md item 7). |
@@ -129,7 +129,7 @@ Totals: Verified 35, Partial 10, Blocked 1, Not applicable 6.
 
 ## The deep research chapters (27)
 
-Each Code, Systems and Design chapter of AMV_DEEP_RESEARCH_V2 against the requirement rows it rests on (its Security chapters are the scenarios above). A chapter is as strong as its weakest row. Totals: Verified 14, Partial 8, Absent 5.
+Each Code, Systems and Design chapter of AMV_DEEP_RESEARCH_V2 against the requirement rows it rests on (its Security chapters are the scenarios above). A chapter is as strong as its weakest row. Totals: Verified 15, Partial 9, Absent 3.
 
 | Chapter | Status | Rests on | Evidence | Note |
 |---|---|---|---|---|
@@ -137,11 +137,11 @@ Each Code, Systems and Design chapter of AMV_DEEP_RESEARCH_V2 against the requir
 | Code 02 SDK, CLI and streaming contracts | **Verified** | F044, F006, F004 | `worker/amv-from-a-terminal`, `worker/a-run-keeps-going-without-the-tab`, `e2e/a-job-handed-to-the-cloud-is-followed-and-stopped`, `worker/answer-resume`, `worker/a-long-silence-is-not-a-dead-connection`, `worker/model-transport`, `worker/an-endpoint-that-only-streams-has-no-default`, `worker/metering` | - |
 | Code 03 Configuration and effective policy | **Verified** | F032, F005, F124 | `e2e/the-composer-decides-what-happens`, `worker/vs-code-asks-before-it-changes-anything`, `worker/a-refusal-writes-nothing`, `worker/what-it-may-do-on-its-own`, `worker/nothing-unattended-writes-for-you`, `worker/a-team-chooses-its-engines`, `worker/a-team-decides-how-long-a-sign-in-lasts`, `worker/a-team-can-take-its-whole-history-away` | - |
 | Code 04 Tool execution, shells, notebooks, unattended runs | **Partial** | F026, F007, F032 | `worker/stop-ends-the-command-and-an-idle-pairing-ends`, `worker/a-command-cannot-read-your-keys`, `worker/stop-stops-the-model-and-the-meter`, `worker/closing-the-bridge-stops-what-it-started`, `worker/a-run-keeps-going-without-the-tab`, `e2e/the-composer-decides-what-happens`, `worker/vs-code-asks-before-it-changes-anything` | Notebooks: Python runs, but a .ipynb is not opened or written as a notebook (docs/creation-primitives.json code.notebook). |
-| Code 05 Repository intelligence and worktrees | **Absent** | F034, F035, F050 | `e2e/a-coding-project-can-be-searched`, `worker/your-files-can-be-searched-by-what-they-say` | - |
+| Code 05 Repository intelligence and worktrees | **Partial** | F034, F035, F050 | `e2e/a-coding-project-can-be-searched`, `worker/your-files-can-be-searched-by-what-they-say`, `worker/helpers-work-side-by-side-and-are-merged` | - |
 | Code 06 Sessions, checkpoints, memory, caching | **Verified** | F040, F041, F014, F012 | `e2e/a-reload-keeps-you-where-you-were`, `e2e/the-oldest-project-is-still-there`, `e2e/a-build-can-go-back-to-any-version`, `e2e/each-memory-says-where-it-came-from`, `e2e/a-forgotten-memory-stays-forgotten`, `e2e/memory-off-learns-nothing`, `worker/a-run-keeps-going-without-the-tab`, `worker/the-answer-fits-what-is-left` | - |
 | Code 07 Skills, hooks, plugins | **Partial** | F018, F019, F021 | `e2e/a-skill-is-the-version-you-approved`, `e2e/a-skill-is-never-cut-short`, `worker/a-plugin-is-read-for-what-it-would-make-amv-do`, `worker/a-run-keeps-going-without-the-tab`, `e2e/a-job-handed-to-the-cloud-is-followed-and-stopped`, `e2e/a-plugin-can-only-do-what-its-format-allows`, `worker/a-plugin-comes-in-from-github`, `worker/a-compromised-publisher-is-switched-off` | - |
 | Code 08 MCP and connector reliability | **Verified** | F003, F116 | `worker/the-tools-reach-the-model`, `worker/the-bounds-that-make-a-connector-safe-to-admit`, `worker/a-connection-holds-only-what-was-granted`, `worker/revoked-means-revoked-everywhere`, `worker/a-connector-is-a-program-somebody-else-wrote`, `worker/a-connector-can-change-its-tools` | - |
-| Code 09 Agents, teams, background automation | **Absent** | F016, F020, F118, F117 | `worker/a-run-keeps-going-without-the-tab`, `e2e/a-job-handed-to-the-cloud-is-followed-and-stopped`, `worker/background-work-goes-through-the-queue`, `worker/the-cloud-workspace-outlives-its-container`, `worker/eight-oclock-is-eight-oclock-every-day`, `worker/a-job-that-runs-once` | - |
+| Code 09 Agents, teams, background automation | **Verified** | F016, F020, F118, F117 | `worker/a-run-keeps-going-without-the-tab`, `e2e/a-job-handed-to-the-cloud-is-followed-and-stopped`, `worker/helpers-work-side-by-side-and-are-merged`, `worker/background-work-goes-through-the-queue`, `worker/the-cloud-workspace-outlives-its-container`, `worker/eight-oclock-is-eight-oclock-every-day`, `worker/a-job-that-runs-once` | - |
 | Code 10 Model routing, cost, upgrade validation | **Verified** | F015, F108, F115 | `worker/every-engine-keeps-the-same-contract`, `worker/a-partner-answer-is-complete-only-when-it-says-so`, `worker/a-run-keeps-going-without-the-tab`, `e2e/a-job-handed-to-the-cloud-is-followed-and-stopped`, `worker/unit-economics`, `worker/metering`, `worker/a-failed-attempt-is-not-a-charged-attempt`, `worker/a-purchase-is-held-against-your-limits-first` | - |
 | Code 11 Edge cases and adapter checks | **Verified** | F015 | `worker/every-engine-keeps-the-same-contract`, `worker/a-partner-answer-is-complete-only-when-it-says-so` | - |
 | Systems 01 Transactional runs and external effects | **Verified** | F002, F017, F110 | `worker/a-run-keeps-going-without-the-tab`, `e2e/a-job-handed-to-the-cloud-is-followed-and-stopped`, `worker/answer-resume`, `worker/background-work-goes-through-the-queue`, `worker/a-dead-letter-is-kept-until-its-outcome-is-stored`, `worker/a-webhook-is-acknowledged-when-the-work-is-durable`, `worker/two-clicks-is-not-two-purchases`, `worker/a-restore-brings-it-back` | - |

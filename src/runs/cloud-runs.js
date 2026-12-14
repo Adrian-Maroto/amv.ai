@@ -134,7 +134,7 @@
       li.append(el('pre', 'run-out', String(ev.text || '').slice(0, 2000) || T('(no output)')));
     } else if(ev.type === 'check'){
       li.classList.add(ev.ok ? 'run-ok' : 'run-bad');
-      li.append(el('code', 'run-cmd', (ev.phase === 'after' ? T('Check after:') : T('Check before:')) + ' ' + String(ev.command || '')));
+      li.append(el('code', 'run-cmd', (ev.phase === 'after' ? T('Check after:') : ev.phase === 'merged' ? T('Check after the helpers’ changes:') : T('Check before:')) + ' ' + String(ev.command || '')));
       li.append(el('pre', 'run-out', ev.exit === null ? T('The check could not be run.') : String(ev.text || '').slice(0, 2000)));
         } else if(ev.type === 'plan'){
       li.append(el('p', 'run-text run-note', T('Plan:')));
@@ -142,6 +142,22 @@
         } else if(ev.type === 'delegate'){
       li.append(el('p', 'run-text run-note', T('Handed to a helper:') + ' ' + String(ev.task || '')));
       li.append(el('code', 'run-cmd', T('In {0}').replace('{0}', String(ev.folder || '')) + ' · ' + (Array.isArray(ev.tools) ? ev.tools.map(String).join(', ') : '') + ' · ' + T('up to {0} rounds').replace('{0}', String(+ev.rounds || 0))));
+        } else if(ev.type === 'parallel'){
+      /* Helpers side by side (research F020, T046): who did what, and what
+         was applied - a part that collided is said, never quietly dropped. */
+      const ps = Array.isArray(ev.parts) ? ev.parts : [];
+      if(ev.phase === 'start'){
+        li.append(el('p', 'run-text run-note', T('Handed to {0} helpers working side by side, each in its own copy:').replace('{0}', ps.length)));
+        ps.forEach(x => li.append(el('code', 'run-cmd', x.k + '. ' + String(x.task || '') + (x.started === false ? ' · ' + T('could not be started') : ''))));
+      } else {
+        const bad = ps.some(x => x.state !== 'applied' && x.state !== 'nothing') || (ev.check && ev.check.exit !== 0);
+        li.classList.add(bad ? 'run-bad' : 'run-ok');
+        ps.forEach(x => li.append(el('p', 'run-text' + (x.state === 'applied' || x.state === 'nothing' ? '' : ' run-warn'), x.k + '. ' + (
+          x.state === 'applied' ? T('Applied:') + ' ' + (x.files || []).join(', ')
+          : x.state === 'collides' ? T('Not applied - it collides with an earlier part in') + ' ' + ((x.at && x.at.length ? x.at : x.files) || []).join(', ') + '. ' + T('Its changes are kept as a patch.')
+          : x.state === 'kept' ? T('Not applied - the helper did not finish. Its changes are kept as a patch.')
+          : x.state === 'nothing' ? T('Changed nothing.') : T('What it changed could not be read.')))));
+      }
         } else if(ev.type === 'tests'){
       li.classList.add('run-bad');
       const files = (Array.isArray(ev.files) ? ev.files : []).slice(0, 6).map(String).join(', ');
