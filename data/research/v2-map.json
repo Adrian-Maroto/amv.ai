@@ -572,10 +572,11 @@
    "note": "Previews are sandboxed frames in the page, not a hosted preview route with WebSocket upgrades."
   },
   "SEC-T033": {
-   "status": "Partial",
-   "note": "A pointed edit names the part by its path in the version showing, and the page accepts messages only from that frame (every-message-listener-checks-its-sender); an edit event from an older version being refused is not tested by itself.",
+   "status": "Verified",
+   "note": "Dec 14: the preview fingerprints exactly the markup it shows and puts that on every text edit and adjustment it sends; Studio applies one only when it names the version that is the design now. An edit or adjustment naming version 1 with version 2 showing - sent from inside the real frame - changes nothing and says why; one naming no version is refused; the same edit naming version 2 is applied. The page accepts these messages only from that frame (every-message-listener-checks-its-sender).",
    "suites": [
-    "worker/every-message-listener-checks-its-sender"
+    "worker/every-message-listener-checks-its-sender",
+    "e2e/an-edit-on-an-older-version-is-refused"
    ]
   },
   "SEC-T034": {

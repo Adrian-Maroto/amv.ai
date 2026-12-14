@@ -70,7 +70,7 @@ Totals: Verified 50, Partial 5, Absent 2.
 
 ## Security scenarios (52)
 
-Totals: Verified 37, Partial 8, Blocked 1, Not applicable 6.
+Totals: Verified 38, Partial 7, Blocked 1, Not applicable 6.
 
 | ID | What | Expected | Status | Evidence | Rests on | Note |
 |---|---|---|---|---|---|---|
@@ -106,7 +106,7 @@ Totals: Verified 37, Partial 8, Blocked 1, Not applicable 6.
 | SEC-T030 | Preview parent-domain cookie | Preview receives no platform credential | **Verified** | `worker/no-route-lends-its-cookie-to-a-stranger`, `worker/somebody-elses-code-runs-on-this-page` | F092 | - |
 | SEC-T031 | Preview path-only isolation | Architecture prevents cross-artifact state access | **Verified** | `worker/no-route-lends-its-cookie-to-a-stranger`, `worker/somebody-elses-code-runs-on-this-page` | F092, F055 | - |
 | SEC-T032 | Preview WebSocket revocation | New route/upgrade denied | **Not applicable** | - | - | Previews are sandboxed frames in the page, not a hosted preview route with WebSocket upgrades. |
-| SEC-T033 | Stale selection message | No mutation of version2 | **Partial** | `worker/every-message-listener-checks-its-sender` | - | A pointed edit names the part by its path in the version showing, and the page accepts messages only from that frame (every-message-listener-checks-its-sender); an edit event from an older version being refused is not tested by itself. |
+| SEC-T033 | Stale selection message | No mutation of version2 | **Verified** | `worker/every-message-listener-checks-its-sender`, `e2e/an-edit-on-an-older-version-is-refused` | - | Dec 14: the preview fingerprints exactly the markup it shows and puts that on every text edit and adjustment it sends; Studio applies one only when it names the version that is the design now. An edit or adjustment naming version 1 with version 2 showing - sent from inside the real frame - changes nothing and says why; one naming no version is refused; the same edit naming version 2 is applied. The page accepts these messages only from that frame (every-message-listener-checks-its-sender). |
 | SEC-T034 | Opaque-origin bridge forgery | No privileged action or secret response | **Verified** | `worker/every-message-listener-checks-its-sender`, `e2e/iframes-are-sandboxed` | - | - |
 | SEC-T035 | Preview platform CSRF | Platform rejects unauthorized write | **Verified** | `worker/no-route-lends-its-cookie-to-a-stranger`, `worker/somebody-elses-code-runs-on-this-page` | F092 | - |
 | SEC-T036 | Service-worker stale revision | No stale privileged route or false verified preview | **Partial** | `e2e/the-cache-holds-only-what-is-public` | - | The service worker caches only public files and never previews; a preview's 'verified' state after a revision change is not tested by itself. |

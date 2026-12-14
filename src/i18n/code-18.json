@@ -29562,5 +29562,24 @@
   "it": "Non è stato possibile leggere cosa ha cambiato.",
   "ko": "무엇을 바꿨는지 읽을 수 없습니다.",
   "ta": "அது என்ன மாற்றியது என்பதைப் படிக்க முடியவில்லை."
+ },
+ "That change was made on an earlier version of this design, so it was not applied. Make it again on the version showing now.": {
+  "es": "Ese cambio se hizo en una versión anterior de este diseño, así que no se aplicó. Hazlo de nuevo en la versión que se ve ahora.",
+  "zh": "该更改是在此设计的较早版本上做的，因此没有应用。请在当前显示的版本上重新修改。",
+  "hi": "वह बदलाव इस डिज़ाइन के पुराने संस्करण पर किया गया था, इसलिए लागू नहीं हुआ। अभी दिख रहे संस्करण पर इसे फिर से करें।",
+  "ar": "أُجري هذا التغيير على إصدار أقدم من هذا التصميم، لذا لم يُطبّق. أجرِه مجددًا على الإصدار المعروض الآن.",
+  "pt": "Essa alteração foi feita numa versão anterior deste design, por isso não foi aplicada. Faça-a de novo na versão que aparece agora.",
+  "fr": "Cette modification a été faite sur une version antérieure de ce design, elle n’a donc pas été appliquée. Refaites-la sur la version affichée.",
+  "de": "Diese Änderung wurde an einer früheren Version dieses Designs gemacht und deshalb nicht übernommen. Nehmen Sie sie an der jetzt gezeigten Version erneut vor.",
+  "ja": "その変更はこのデザインの以前のバージョンで行われたため、適用されませんでした。いま表示中のバージョンでもう一度行ってください。",
+  "ru": "Это изменение сделано в более ранней версии дизайна, поэтому не применено. Сделайте его снова в версии, которая показана сейчас.",
+  "id": "Perubahan itu dibuat pada versi lama desain ini, jadi tidak diterapkan. Lakukan lagi pada versi yang tampil sekarang.",
+  "bn": "পরিবর্তনটি এই ডিজাইনের আগের একটি সংস্করণে করা হয়েছিল, তাই প্রয়োগ হয়নি। এখন দেখানো সংস্করণে আবার করুন।",
+  "ur": "یہ تبدیلی اس ڈیزائن کے پرانے ورژن پر کی گئی تھی، اس لیے لاگو نہیں ہوئی۔ ابھی دکھائے جانے والے ورژن پر دوبارہ کریں۔",
+  "tr": "Bu değişiklik tasarımın daha eski bir sürümünde yapıldığı için uygulanmadı. Şu an gösterilen sürümde yeniden yapın.",
+  "vi": "Thay đổi đó được làm trên phiên bản cũ hơn của thiết kế này nên không được áp dụng. Hãy làm lại trên phiên bản đang hiển thị.",
+  "it": "Quella modifica è stata fatta su una versione precedente di questo design, quindi non è stata applicata. Rifalla sulla versione mostrata ora.",
+  "ko": "그 변경은 이 디자인의 이전 버전에서 이루어져 적용되지 않았습니다. 지금 보이는 버전에서 다시 해 주세요.",
+  "ta": "அந்த மாற்றம் இந்த வடிவமைப்பின் முந்தைய பதிப்பில் செய்யப்பட்டதால் பயன்படுத்தப்படவில்லை. இப்போது காட்டப்படும் பதிப்பில் மீண்டும் செய்யுங்கள்."
  }
 }

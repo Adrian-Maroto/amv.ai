@@ -632,7 +632,7 @@
     closeTune(true);
     const wrap = document.querySelector('.studio-canvas.st-tx .st-box'); if (!wrap) return;
     const a = typeof _studioActive === 'function' ? _studioActive() : null; if (!a) return;
-    stTx.tune = { id: a.id, tag: t.tag, text: t.text, tc: t.tc, path: t.path, set: {} };
+    stTx.tune = { id: a.id, rev: t.rev, tag: t.tag, text: t.text, tc: t.tc, path: t.path, set: {} };
     const label = aimLabel({ tag: t.tag, text: t.text, path: t.path });
     const p = el('div', 'st-tune'); p.id = 'st-tune'; p.setAttribute('role', 'group'); p.setAttribute('aria-label', fill('Adjusting {0}', label));
     p.appendChild(el('div', 'st-tune-h', fill('Adjusting {0}', label)));
@@ -669,6 +669,7 @@
     const a = typeof _studioActive === 'function' ? _studioActive() : null;
     const keys = Object.keys(tu.set);
     if (!a || !a.html || a.id !== tu.id || !keys.length) { closeTune(true); return; }
+    if (staleEdit(a, tu.rev)) { closeTune(true); return; }
     const norm = (x) => String(x || '').replace(/\s+/g, ' ').trim().slice(0, 80);
     const ok = keys.every(k => (TUNE_PX[k] ? /^\d{1,3}px$/.test(tu.set[k]) : (k === 'color' || k === 'background-color') && /^#[0-9a-f]{6}$/i.test(tu.set[k])));
     if (!ok || !/^[a-z0-9]+:nth-of-type\(\d+\)( > [a-z0-9]+:nth-of-type\(\d+\))*$/.test(tu.path)) { closeTune(true); return; }
@@ -691,8 +692,18 @@
      element is found by its path from the body and changed only when it still
      holds exactly the text the edit started from and nothing else. The parse
      is inert (DOMParser runs no script). Kept as a new version. */
+  /* The version an edit was made on (scenario SEC-T033): the frame
+     fingerprints exactly the markup it shows; this is the same FNV-1a. */
+  const revOf = (s) => { let h = 0x811c9dc5; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); };
+  const staleEdit = (a, rev) => {
+    if (rev === revOf(a.html)) return false;
+    toast(tr('That change was made on an earlier version of this design, so it was not applied. Make it again on the version showing now.'), 'info', 6000);
+    if (_studioIsShown(a)) _studioRenderPreview(a.html);
+    return true;
+  };
   function applyEdit(d){
     const a = typeof _studioActive === 'function' ? _studioActive() : null; if (!a || !a.html) return;
+    if (staleEdit(a, String(d.rev || ''))) return;
     const str = (v, n) => String(v == null ? '' : v).slice(0, n);
     const path = str(d.path, 600), before = str(d.before, 2000), after = str(d.after, 2000);
     if (!/^[a-z0-9]+:nth-of-type\(\d+\)( > [a-z0-9]+:nth-of-type\(\d+\))*$/.test(path)) return;
@@ -755,7 +766,7 @@
         const s2 = (v, n) => String(v == null ? '' : v).replace(/\s+/g, ' ').trim().slice(0, n);
         const num = (v) => Math.max(0, Math.min(400, Math.round(Number(v) || 0)));
         const col = (v) => (/^#[0-9a-f]{6}$/i.test(String(v)) ? String(v) : '');
-        openTune({ tag: s2(d.tag, 12).toLowerCase().replace(/[^a-z0-9]/g, ''), text: s2(d.text, 80), tc: s2(d.tc, 80), path: String(d.path == null ? '' : d.path).slice(0, 600), pad: num(d.pad), rad: num(d.rad), size: num(d.size) || 16, color: col(d.color), bg: col(d.bg) });
+        openTune({ rev: String(d.rev || '').slice(0, 8), tag: s2(d.tag, 12).toLowerCase().replace(/[^a-z0-9]/g, ''), text: s2(d.text, 80), tc: s2(d.tc, 80), path: String(d.path == null ? '' : d.path).slice(0, 600), pad: num(d.pad), rad: num(d.rad), size: num(d.size) || 16, color: col(d.color), bg: col(d.bg) });
         return;
       }
       if (d.__amv === 'preview-page') { if (stTx.tune) closeTune(false); const tb = document.getElementById('st-tune-b'); if (tb && tb.getAttribute('aria-pressed') === 'true') postFrame({ __amv: 'tune', on: true }); const ed = document.getElementById('st-edit'); if (ed && ed.getAttribute('aria-pressed') === 'true') postFrame({ __amv: 'edit', on: true }); return; }

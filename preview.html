@@ -257,6 +257,11 @@
     if (!d || d.__amv !== 'preview' || done) return;
     done = true;
     var html = d.html == null ? '' : String(d.html);
+    /* WHICH VERSION THIS IS (scenario SEC-T033): a fingerprint of exactly the
+       markup shown, carried on every edit and adjustment, so an edit made on
+       a version that has since been replaced is refused, never applied to the
+       new one. FNV-1a over the UTF-16 units; Studio computes the same. */
+    var rev = (function (s) { var h = 0x811c9dc5; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 0x01000193) >>> 0; } return ('0000000' + h.toString(16)).slice(-8); })(html);
     /* WHAT WENT WRONG IN THE PAGE, TOLD TO AMV (Nov 24: the code workspace's
        Problems tab). document.write replaces this document, so the listener has
        to arrive inside the page it writes: a few lines placed first (after the
@@ -305,7 +310,7 @@
       'addEventListener("click",function(e){if(!on)return;var t=e.target;e.preventDefault();e.stopPropagation();if(!plain(t)){try{parent.postMessage({__amv:"preview-edit-refused"},"*")}catch(_){}return}' +
       'var before=t.textContent;t.contentEditable="plaintext-only";if(t.contentEditable!=="plaintext-only")t.contentEditable="true";t.focus();' +
       'function done(keep){t.removeEventListener("blur",onb);t.removeEventListener("keydown",onk);t.contentEditable="false";var after=t.textContent;if(!keep){t.textContent=before;return}' +
-      'if(after!==before)try{parent.postMessage({__amv:"preview-edit",path:full(t),before:before.slice(0,2000),after:after.slice(0,2000)},"*")}catch(_){}}' +
+      'if(after!==before)try{parent.postMessage({__amv:"preview-edit",rev:"' + rev + '",path:full(t),before:before.slice(0,2000),after:after.slice(0,2000)},"*")}catch(_){}}' +
       'function onb(){done(true)}function onk(k){if(k.key==="Enter"&&!k.shiftKey){k.preventDefault();t.blur()}else if(k.key==="Escape"){k.preventDefault();done(false)}}' +
       't.addEventListener("blur",onb);t.addEventListener("keydown",onk)},true);' +
       'addEventListener("keydown",function(e){if(on&&e.key==="Escape"&&!(document.activeElement&&document.activeElement.isContentEditable)){on=false;document.documentElement.style.cursor="";try{parent.postMessage({__amv:"preview-edit-off"},"*")}catch(_){}}},true);' +
@@ -325,7 +330,7 @@
       'addEventListener("mouseover",function(e){if(!on)return;clrh();hov=e.target;ho=hov.getAttribute("style");hov.style.outline="2px solid #5784da"},true);' +
       'addEventListener("click",function(e){if(!on)return;e.preventDefault();e.stopPropagation();var t=e.target;if(t===document.body||t===document.documentElement)return;clrh();' +
       'if(cur){if(orig===null)cur.removeAttribute("style");else cur.setAttribute("style",orig)}cur=t;orig=t.getAttribute("style");on=false;document.documentElement.style.cursor="";var cs=getComputedStyle(t);' +
-      'try{parent.postMessage({__amv:"preview-tune",tag:t.tagName.toLowerCase(),text:(t.innerText||t.textContent||"").replace(/\\s+/g," ").trim().slice(0,80),tc:(t.textContent||"").replace(/\\s+/g," ").trim().slice(0,80),path:full(t),pad:Math.round(parseFloat(cs.paddingTop)||0),rad:Math.round(parseFloat(cs.borderTopLeftRadius)||0),size:Math.round(parseFloat(cs.fontSize)||16),color:hex(cs.color),bg:hex(cs.backgroundColor)},"*")}catch(_){}},true);' +
+      'try{parent.postMessage({__amv:"preview-tune",rev:"' + rev + '",tag:t.tagName.toLowerCase(),text:(t.innerText||t.textContent||"").replace(/\\s+/g," ").trim().slice(0,80),tc:(t.textContent||"").replace(/\\s+/g," ").trim().slice(0,80),path:full(t),pad:Math.round(parseFloat(cs.paddingTop)||0),rad:Math.round(parseFloat(cs.borderTopLeftRadius)||0),size:Math.round(parseFloat(cs.fontSize)||16),color:hex(cs.color),bg:hex(cs.backgroundColor)},"*")}catch(_){}},true);' +
       'addEventListener("keydown",function(e){if(on&&e.key==="Escape"){on=false;clrh();document.documentElement.style.cursor="";try{parent.postMessage({__amv:"preview-tune-cancel"},"*")}catch(_){}}},true)})();<\/script>';
     /* HOW WIDE IT REALLY IS (Dec 12, research F058). Once the page has
        loaded, the frame reports its own width, how far the page scrolls past
