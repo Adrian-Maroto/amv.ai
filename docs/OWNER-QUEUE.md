@@ -49,7 +49,7 @@ font. Suite: `e2e/a-big-project-opens-and-stays`.
     Import and From GitHub.
 
 ### Across all of AMV
-15. **Text is grey where it should be white**: the model picker, voice, "AMV can
+15. **(Done Dec 14.)** **Text is grey where it should be white**: the model picker, voice, "AMV can
     make mistakes", Settings, keyboard, New chat, Crew, the chat list, and the
     rest.
 16. **A chat's three-dot menu**: the colour looks dark brownish and wrong. It
@@ -202,7 +202,16 @@ items), to the full standard. Items 1-4 and 6 are done:
   empty name - in Recents, downloads and its published address), and
   designs' kinds read "Web page", not the stored word "page", on cards and
   in the Type filter. Suite `e2e/the-library-shows-each-piece-of-work`.
-Next: item 10 (Coding and Studio look and work differently), 11, then 15 onwards.
+- **15** What you read or press is in the text colour (white in dark mode):
+  the sidebar's entries and their icons, the chat list, the engine picker,
+  the line under the box, the plan line, and the icon buttons (sidebar,
+  theme, keyboard shortcuts, +, dictate, the tools at the sidebar's foot).
+  Grey stays for section headings, descriptions under titles and a switch
+  that is off. Changed in the rules that set them (the page has no room for
+  new ones). Suite `e2e/the-words-you-read-are-white`.
+- **10-11** need the owner's choice first (a structural redesign of both
+  surfaces): proposal in the session report.
+Next: item 17 (nothing opens by itself on load), then 18 onwards.
 
 ## Re-verify: earlier requests (Dec 8, 11, 12) - check each ON SCREEN, fix what is not true
 
