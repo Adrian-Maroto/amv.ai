@@ -27540,13 +27540,48 @@ function _syncPick(a, b){
   if(wa !== wb) return wa > wb ? a : b;
   return b;                                   // same age, same substance: incoming
 }
+/* Two copies of one Studio project: their designs are merged, not one copy
+   kept whole (src/design/design-merge.js says how; this is the same text). */
+function _designMerge(w, o){
+  const ws = w && w.state, os = o && o.state;
+  if(!w || !o || w.kind !== 'studio' || !ws || !os || !Array.isArray(ws.artifacts) || !Array.isArray(os.artifacts)) return w;
+  const arts = ws.artifacts.slice(), at = (id) => arts.findIndex((x) => x && x.id === id);
+  const key = (h) => (h && h.ts) + ':' + String((h && h.html) || '').length;
+  const hist = (x) => (x && Array.isArray(x.history)) ? x.history : [];
+  /* Everything y holds from x's earliest kept version on is in x (each copy
+     keeps only its last thirty, so older ones are not evidence). */
+  const covers = (x, y) => { const s = new Set(x.map(key)), from = x.length ? x[0].ts || 0 : 0; return y.every((h) => (h.ts || 0) < from || s.has(key(h))); };
+  let changed = false;
+  os.artifacts.forEach((b) => {
+    if(!b || !b.id) return;
+    const i = at(b.id);
+    if(i < 0){ arts.push(b); changed = true; return; }
+    const ha = hist(arts[i]), hb = hist(b);
+    if(covers(ha, hb)) return;
+    if(covers(hb, ha)){ arts[i] = b; changed = true; return; }
+    const ka = new Set(ha.map(key)), off = hb.find((h) => !ka.has(key(h)));
+    const cid = b.id + '~' + ((off && off.ts) || 0), j = at(cid);
+    if(j >= 0 && covers(hist(arts[j]), hb)) return;
+    const copy = Object.assign({}, b, { id: cid, conflictOf: b.id });
+    if(j >= 0) arts[j] = copy; else arts.push(copy);
+    changed = true;
+  });
+  /* A copy whose every version is now in the design it split from says nothing new. */
+  for(let k = arts.length - 1; k >= 0; k--){
+    const c = arts[k], from = c && c.conflictOf && arts[at(c.conflictOf)];
+    if(from && covers(hist(from), hist(c))){ arts.splice(k, 1); changed = true; }
+  }
+  return changed ? Object.assign({}, w, { state: Object.assign({}, ws, { artifacts: arts }) }) : w;
+}
 function _mergeSyncList(currentList, incomingList){
   const cur = Array.isArray(currentList) ? currentList : [];
   const inc = Array.isArray(incomingList) ? incomingList : [];
   const byId = new Map();
   const loose = [];                            // items with no id at all
   const add = it => { const id = _syncId(it); if(id == null){ loose.push(it); return; }
-    byId.set(id, byId.has(id) ? _syncPick(byId.get(id), it) : it); };
+    if(!byId.has(id)){ byId.set(id, it); return; }
+    const was = byId.get(id), w = _syncPick(was, it);
+    byId.set(id, _designMerge(w, w === was ? it : was)); };
   cur.forEach(add); inc.forEach(add);
   // Newest first, which is the order every one of these lists is displayed in.
   const out = [...byId.values()].sort((x, y) => _syncStamp(y) - _syncStamp(x));

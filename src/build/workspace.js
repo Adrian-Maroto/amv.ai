@@ -1258,6 +1258,9 @@
         if (res.a11y && res.a11y.charts) chartNotes(res.a11y.charts, hist.map(x => x.brief || '').concat(a.brief || '')).forEach(note);
         if (Array.isArray(res.errors) && res.errors.length) note(fill('{0} script error(s):', res.errors.length) + ' ' + res.errors.slice(0, 2).map(x => '“' + x + '”').join(', ') + '.');
       });
+      /* THE OTHER OF TWO LINES (research T024): changed on two devices from
+         the same version, so neither was thrown away; this says which this is. */
+      if (a.conflictOf) notes.appendChild(el('div', 'st-note', tr('This design was changed on two devices at once. This is the version from one of them; the other is still in this project under the same name.')));
       /* MADE WITH ANOTHER TOKEN VERSION (research T018): said, and changed
          only when the person has seen the difference and asked for it. */
       const vs = (typeof _DNA !== 'undefined' && Array.isArray(_DNA.tokenVersions)) ? _DNA.tokenVersions : [];

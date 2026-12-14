@@ -311,6 +311,7 @@ function _mergeById(localList, remoteList){
        rename is never undone by an older copy arriving (B23-03). */
     const o = w===a ? it : a;
     if((o.titleAt||0) > (w.titleAt||0)) w = Object.assign({}, w, { title:o.title, titleBy:o.titleBy, titleAt:o.titleAt });
+    if(window._designMerge) w = window._designMerge(w, o);   /* design-merge.js */
     byId.set(id, w);
   };
   (localList||[]).forEach(add); (remoteList||[]).forEach(add);
@@ -471,6 +472,7 @@ const AMVSync = {
       // Restore the user's actual WORK into memory, not just into storage -
       // otherwise Recents stays empty until a reload.
       if(Array.isArray(data.sessions)){
+        if(data.sessions.some(x=>x&&x.kind=='studio')) await _lazyLoad('design-merge.js',()=>window._designMerge);
         try{
           // Same rule for Recents: a Dev project that only exists on this
           // device must survive a pull, not be replaced out of existence.

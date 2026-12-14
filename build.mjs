@@ -275,6 +275,7 @@ function emitSandbox() {
   writeFileSync('project-search.js', readFileSync('src/project/project-search.js'));
   writeFileSync('market.js', readFileSync('src/market/market.js'));
   writeFileSync('dna-editor.js', readFileSync('src/design/dna-editor.js'));
+  writeFileSync('design-merge.js', readFileSync('src/design/design-merge.js'));
   writeFileSync('security.js', readFileSync('src/security/security.js'));
   writeFileSync('spending.js', readFileSync('src/finance/spending.js'));
   writeFileSync('family.js', readFileSync('src/finance/family.js'));
@@ -1353,6 +1354,7 @@ const PUBLISH = [
   'project-search.js',     // searches a project's files when they are larger than one message holds
   'market.js',             // market charts in chat: indicators, signals, backtest, the candle chart
   'dna-editor.js',         // the Design DNA editor, fetched the first time it is opened
+  'design-merge.js',       // merges two devices' copies of a Studio project, fetched by a pull that carries one
   'security.js',           // passkeys, the authenticator app and recovery codes, fetched when Security opens
   'spending.js',           // the spending limits pane, fetched the first time it is opened
   'family.js',             // the Family settings pane, fetched the first time it is opened

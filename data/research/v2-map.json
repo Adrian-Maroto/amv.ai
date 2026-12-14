@@ -136,9 +136,10 @@
    ],
    "suites": [
     "e2e/chart-honesty",
-    "e2e/a-chart-tells-the-truth-at-any-size"
+    "e2e/a-chart-tells-the-truth-at-any-size",
+    "e2e/a-designs-chart-is-checked-against-its-numbers"
    ],
-   "note": "Charts in chat are checked (missing values left out and counted, scales true); charts a Studio design draws are not checked against their data."
+   "note": "Charts in chat are checked (missing values left out and counted, scales true). Dec 14: every Chart.js chart a Studio design draws is read after the build and compared with the numbers the person gave; length mismatches, values that are not numbers, unmentioned gaps and invented figures shown as real are said under the reply."
   },
   "T023": {
    "f": [
@@ -148,7 +149,13 @@
   "T024": {
    "f": [
     "F081"
-   ]
+   ],
+   "suites": [
+    "worker/a-team-edits-one-project-together",
+    "worker/a-design-changed-on-two-devices-keeps-both",
+    "e2e/a-design-changed-on-two-devices-is-not-lost-here"
+   ],
+   "note": "Dec 14: a team project changed by two people merges. A Studio design changed from the same version on two devices keeps both lines, through the real push and pull routes and on the page: the newer keeps the design, the other becomes a design of its own that says what it is, and merging again makes no further copy. Still Partial: designs are not shared between different people, so two people cannot edit one design."
   },
   "T025": {
    "f": [

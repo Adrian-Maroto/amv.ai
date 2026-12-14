@@ -29372,5 +29372,24 @@
   "it": "Segnato come fatto con i token del brand v{0}. Non c’era nulla da cambiare.",
   "ko": "브랜드 토큰 v{0}으로 만든 것으로 표시했습니다. 바꿀 것이 없었습니다.",
   "ta": "பிராண்ட் டோக்கன்கள் v{0} உடன் செய்யப்பட்டதாகக் குறிக்கப்பட்டது. எதையும் மாற்ற வேண்டியதில்லை."
+ },
+ "This design was changed on two devices at once. This is the version from one of them; the other is still in this project under the same name.": {
+  "es": "Este diseño se cambió en dos dispositivos a la vez. Esta es la versión de uno de ellos; la otra sigue en este proyecto con el mismo nombre.",
+  "zh": "此设计在两台设备上同时被修改。这是其中一台设备的版本；另一个版本仍以相同名称留在此项目中。",
+  "hi": "यह डिज़ाइन एक साथ दो डिवाइस पर बदला गया। यह उनमें से एक का संस्करण है; दूसरा इसी नाम से इस प्रोजेक्ट में मौजूद है।",
+  "ar": "تم تغيير هذا التصميم على جهازين في الوقت نفسه. هذه نسخة أحدهما؛ والأخرى ما زالت في هذا المشروع بالاسم نفسه.",
+  "pt": "Este design foi alterado em dois dispositivos ao mesmo tempo. Esta é a versão de um deles; a outra continua neste projeto com o mesmo nome.",
+  "fr": "Ce design a été modifié sur deux appareils en même temps. Voici la version de l’un d’eux ; l’autre est toujours dans ce projet sous le même nom.",
+  "de": "Dieses Design wurde gleichzeitig auf zwei Geräten geändert. Dies ist die Version von einem davon; die andere ist unter demselben Namen weiterhin in diesem Projekt.",
+  "ja": "このデザインは 2 台のデバイスで同時に変更されました。これは片方のバージョンです。もう片方は同じ名前でこのプロジェクトに残っています。",
+  "ru": "Этот дизайн изменили на двух устройствах одновременно. Это версия с одного из них; другая осталась в этом проекте под тем же названием.",
+  "id": "Desain ini diubah di dua perangkat sekaligus. Ini versi dari salah satunya; yang lain masih ada di proyek ini dengan nama yang sama.",
+  "bn": "এই ডিজাইন একসাথে দুটি ডিভাইসে বদলানো হয়েছে। এটি একটির সংস্করণ; অন্যটি একই নামে এই প্রজেক্টে আছে।",
+  "ur": "یہ ڈیزائن ایک ساتھ دو ڈیوائسز پر بدلا گیا۔ یہ ان میں سے ایک کا ورژن ہے؛ دوسرا اسی نام سے اس پروجیکٹ میں موجود ہے۔",
+  "tr": "Bu tasarım aynı anda iki cihazda değiştirildi. Bu, birinden gelen sürüm; diğeri aynı adla bu projede duruyor.",
+  "vi": "Thiết kế này đã được sửa trên hai thiết bị cùng lúc. Đây là phiên bản từ một thiết bị; bản còn lại vẫn ở trong dự án này với cùng tên.",
+  "it": "Questo design è stato modificato su due dispositivi contemporaneamente. Questa è la versione di uno dei due; l’altra è ancora in questo progetto con lo stesso nome.",
+  "ko": "이 디자인은 두 기기에서 동시에 바뀌었습니다. 이것은 그중 한 기기의 버전이며, 다른 버전은 같은 이름으로 이 프로젝트에 남아 있습니다.",
+  "ta": "இந்த வடிவமைப்பு ஒரே நேரத்தில் இரண்டு சாதனங்களில் மாற்றப்பட்டது. இது அவற்றில் ஒன்றின் பதிப்பு; மற்றொன்று இதே பெயரில் இந்தத் திட்டத்தில் உள்ளது."
  }
 }
