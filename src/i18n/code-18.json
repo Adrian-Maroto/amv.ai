@@ -29923,5 +29923,43 @@
   "it": "Le immagini si vedono in questa scheda, ma non è stato possibile conservarle su questo dispositivo per dopo.",
   "ko": "사진은 이 탭에서는 보이지만, 나중을 위해 이 기기에 보관할 수 없었어요.",
   "ta": "படங்கள் இந்தத் தாவலில் தெரிகின்றன, ஆனால் பின்னர் பயன்படுத்த இந்தச் சாதனத்தில் வைக்க முடியவில்லை."
+ },
+ "Which plugin?": {
+  "es": "¿Qué complemento?",
+  "zh": "哪个插件？",
+  "hi": "कौन-सा प्लगइन?",
+  "ar": "أي إضافة؟",
+  "pt": "Qual plugin?",
+  "fr": "Quel plugin ?",
+  "de": "Welches Plugin?",
+  "ja": "どのプラグインですか？",
+  "ru": "Какой плагин?",
+  "id": "Plugin yang mana?",
+  "bn": "কোন প্লাগইন?",
+  "ur": "کون سا پلگ اِن؟",
+  "tr": "Hangi eklenti?",
+  "vi": "Plugin nào?",
+  "it": "Quale plugin?",
+  "ko": "어떤 플러그인인가요?",
+  "ta": "எந்தச் செருகுநிரல்?"
+ },
+ "That repository holds several plugins. Choose the one to read.": {
+  "es": "Ese repositorio contiene varios complementos. Elige el que quieres leer.",
+  "zh": "该仓库包含多个插件。请选择要读取的那个。",
+  "hi": "उस रिपॉज़िटरी में कई प्लगइन हैं। जिसे पढ़ना है, उसे चुनें।",
+  "ar": "يحتوي هذا المستودع على عدة إضافات. اختر الإضافة التي تريد قراءتها.",
+  "pt": "Esse repositório tem vários plugins. Escolha o que quer ler.",
+  "fr": "Ce dépôt contient plusieurs plugins. Choisissez celui à lire.",
+  "de": "Dieses Repository enthält mehrere Plugins. Wähle das, das gelesen werden soll.",
+  "ja": "そのリポジトリには複数のプラグインがあります。読み込むものを選んでください。",
+  "ru": "В этом репозитории несколько плагинов. Выберите, какой прочитать.",
+  "id": "Repositori itu berisi beberapa plugin. Pilih yang ingin dibaca.",
+  "bn": "ওই রিপোজিটরিতে কয়েকটি প্লাগইন আছে। কোনটি পড়বেন বেছে নিন।",
+  "ur": "اس ریپوزٹری میں کئی پلگ اِن ہیں۔ جسے پڑھنا ہے وہ چنیں۔",
+  "tr": "Bu depoda birkaç eklenti var. Okunacak olanı seç.",
+  "vi": "Kho mã đó có nhiều plugin. Hãy chọn plugin cần đọc.",
+  "it": "Quel repository contiene diversi plugin. Scegli quello da leggere.",
+  "ko": "그 저장소에는 플러그인이 여러 개 있어요. 읽어 올 것을 고르세요.",
+  "ta": "அந்தக் களஞ்சியத்தில் பல செருகுநிரல்கள் உள்ளன. படிக்க வேண்டியதைத் தேர்ந்தெடுங்கள்."
  }
 }

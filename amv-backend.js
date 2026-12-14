@@ -37619,6 +37619,20 @@ function _plghBuild(files, fallbackName){
       try{ const j = JSON.parse(f.text); if(j && typeof j === 'object') manifest = j; }catch(e){ skipped.push({ path: f.path, why: 'not readable as JSON' }); }
     }
   }
+  /* A repository that lists several plugins (a marketplace.json with a
+     plugins list) is not one plugin: each is named with its folder, so the
+     person brings in the one they want (Dec 14, queue item 13). */
+  const market = [];
+  for(const f of files){
+    if(!/^(\.[A-Za-z0-9_-]+\/)?marketplace\.json$/.test(f.path)) continue;
+    let j = null; try{ j = JSON.parse(f.text); }catch(e){ skipped.push({ path: f.path, why: 'not readable as JSON' }); continue; }
+    for(const p of (j && Array.isArray(j.plugins) ? j.plugins : []).slice(0, 50)){
+      const src = typeof (p && p.source) === 'string' ? p.source : '';
+      const path = src.replace(/^\.\//, '').replace(/\/+$/, '');
+      if(!path || /(^|\/)\.\.(\/|$)/.test(path) || /^[a-z]+:/i.test(path)) continue;
+      market.push({ name: _plghOne(p.name || path.split('/').pop(), 60), desc: _plghOne(p.description, 160), path });
+    }
+  }
   const skillDirs = new Set();
   for(const f of files){
     const m = /^(?:(.*)\/)?SKILL\.md$/i.exec(f.path);
@@ -37627,6 +37641,21 @@ function _plghBuild(files, fallbackName){
     skillDirs.add(dir);
     const { fm, body } = _plghFront(f.text);
     const name = _plghOne(fm.name || dir.split('/').pop() || fallbackName, 60);
+    const when = _plghOne(fm.description, PLGH_WHEN_MAX);
+    if(!body){ skipped.push({ path: f.path, why: 'has no instructions' }); continue; }
+    if(!when){ skipped.push({ path: f.path, why: 'has no description, so AMV cannot tell when to use it' }); continue; }
+    if(body.length > PLGH_SKILL_MAX){ skipped.push({ path: f.path, why: 'is ' + body.length.toLocaleString('en-US') + ' characters; a plugin skill holds ' + PLGH_SKILL_MAX.toLocaleString('en-US') + ', and AMV does not cut instructions short' }); continue; }
+    if(skills.length >= PLGH_SKILLS){ skipped.push({ path: f.path, why: 'past the ' + PLGH_SKILLS + ' skills a plugin holds' }); continue; }
+    skills.push({ name, when, instr: body, mode: 'auto' });
+  }
+  /* An agent (agents/<name>.md: a name, when to use it, then its
+     instructions) is instructions too, so it comes across as a skill used
+     when relevant - the same shape a SKILL.md has. */
+  for(const f of files){
+    const m = /^(?:.*\/)?agents\/([^\/]+)\.md$/i.exec(f.path);
+    if(!m) continue;
+    const { fm, body } = _plghFront(f.text);
+    const name = _plghOne(fm.name || m[1].replace(/[-_]+/g, ' '), 60);
     const when = _plghOne(fm.description, PLGH_WHEN_MAX);
     if(!body){ skipped.push({ path: f.path, why: 'has no instructions' }); continue; }
     if(!when){ skipped.push({ path: f.path, why: 'has no description, so AMV cannot tell when to use it' }); continue; }
@@ -37652,7 +37681,7 @@ function _plghBuild(files, fallbackName){
      files is one line, not forty. */
   const extra = new Map();
   for(const f of files){
-    if(/(^|\/)SKILL\.md$/i.test(f.path) || /(^|\/)commands\/[^\/]+\.md$/i.test(f.path) || /^(\.[A-Za-z0-9_-]+\/)?plugin\.json$/.test(f.path)) continue;
+    if(/(^|\/)SKILL\.md$/i.test(f.path) || /(^|\/)(commands|agents)\/[^\/]+\.md$/i.test(f.path) || /^(\.[A-Za-z0-9_-]+\/)?(plugin|marketplace)\.json$/.test(f.path)) continue;
     const dir = [...skillDirs].find(d => d && (f.path + '/').startsWith(d + '/'));
     const top = /^(?:.*\/)?(hooks|agents|scripts|bin)\//.exec(f.path);
     if(dir === undefined && !top) continue;   // a README, a licence - nothing a plugin would use
@@ -37662,7 +37691,7 @@ function _plghBuild(files, fallbackName){
   for(const [dir, n] of extra) skipped.push({ path: dir + '/', why: n + ' more file' + (n === 1 ? '' : 's') + ' - scripts, hooks or reference material, which AMV does not run or read from a plugin' });
   const name = _plghOne((manifest && manifest.name) || fallbackName, 60).replace(/[-_]+/g, ' ');
   const desc = _plghOne(manifest && manifest.description, 300);
-  return { plugin: { format: 'amv-plugin', name: name.charAt(0).toUpperCase() + name.slice(1), desc, skills, prompts, apps: [], jobs: [] }, skipped };
+  return { plugin: { format: 'amv-plugin', name: name.charAt(0).toUpperCase() + name.slice(1), desc, skills, prompts, apps: [], jobs: [] }, skipped, market };
 }
 
 async function pluginFromGitHub(request, env){
@@ -37721,7 +37750,19 @@ async function pluginFromGitHub(request, env){
     files.push({ path: rel, text });
     if(files.length >= 2000) break;
   }
-  const built = _plghBuild(files, (at.path ? at.path.split('/').pop() : at.repo.split('/')[1]));
+  let built = _plghBuild(files, (at.path ? at.path.split('/').pop() : at.repo.split('/')[1]));
+  /* Several plugins in one repository: each named, with its own address. One:
+     that one is read on its own. */
+  if(built.market.length > 1){
+    const base = 'https://github.com/' + at.repo + '/tree/' + sha + '/' + (pre || '');
+    return json({ error: 'pick_one', message: 'That repository holds ' + built.market.length + ' plugins. Paste the address of the one you want: '
+        + built.market.slice(0, 12).map(m => m.name + ' (' + base + m.path + ')').join('; ') + (built.market.length > 12 ? '; …' : '') + '.',
+      plugins: built.market.map(m => ({ name: m.name, desc: m.desc, url: base + m.path })) }, 422);
+  }
+  if(built.market.length === 1){
+    const only = built.market[0].path + '/';
+    built = _plghBuild(files.filter(f => f.path.startsWith(only)).map(f => ({ path: f.path.slice(only.length), text: f.text })), built.market[0].name);
+  }
   const pkg = built.plugin;
   if(!pkg.skills.length && !pkg.prompts.length)
     return json({ error: 'nothing_found', message: 'There are no skills (a folder with a SKILL.md) or commands (Markdown files under commands/) at that address that AMV can bring in.',

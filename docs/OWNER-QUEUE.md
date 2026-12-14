@@ -43,9 +43,9 @@ font. Suite: `e2e/a-big-project-opens-and-stays`.
     be as clean as the best design and coding tools.
 
 ### Plugins
-12. **Import with any text sends you to Settings** - broken. Import must work.
-13. **Plugins from GitHub must work** (and be recognised).
-14. **Remove "make a plugin from your own skills and prompts"**: keep only
+12. **(Done Dec 14.)** **Import with any text sends you to Settings** - broken. Import must work.
+13. **(Done Dec 14.)** **Plugins from GitHub must work** (and be recognised).
+14. **(Done Dec 14.)** **Remove "make a plugin from your own skills and prompts"**: keep only
     Import and From GitHub.
 
 ### Across all of AMV
@@ -168,7 +168,14 @@ items), to the full standard. Items 1-4 and 6 are done:
   with it; a project that needs a build step says so. An uploaded project is
   saved to Recents at once (it was saved only at the first message). Find sits
   in an open file's bar too. Suite `e2e/an-uploaded-project-previews`.
-Next: item 7 (the layout holds its shape), then 8 onwards.
+- **12-14** Plugins: every action on the Plugins list (Import, From GitHub,
+  a ready-made one, Remove) redraws it where it is - Coding and Studio's own
+  Plugins page stays put (it used to open Settings). From GitHub also brings
+  a plugin's agents in as skills, and a repository of several plugins
+  (marketplace.json) offers them to choose from, the chosen one read on its
+  own. "Make a plugin from your own skills and prompts" is gone. Suites
+  `e2e/plugins-stay-where-you-are`, `worker/a-plugin-comes-in-from-github`.
+Next: item 7 (the layout holds its shape), 8-11, then 15 onwards.
 
 ## Re-verify: earlier requests (Dec 8, 11, 12) - check each ON SCREEN, fix what is not true
 

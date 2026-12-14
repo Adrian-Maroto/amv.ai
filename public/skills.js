@@ -368,10 +368,38 @@ async function _pluginFromGitHub(){
   let r, d;
   try{ r = await AMV_API._fetch('/v1/plugins/from-github', { method: 'POST', body: JSON.stringify({ url: String(url).trim() }) }); d = await r.json().catch(() => ({})); }
   catch(e){ toast(T('GitHub could not be reached. Nothing was added.'), 'error', 7000); return null; }
+  /* A repository of several plugins: the person picks one, and that one is read. */
+  if(d && d.error === 'pick_one' && Array.isArray(d.plugins) && d.plugins.length){
+    const pick = await _plPickOne(d.plugins); if(!pick) return null;
+    toast(T('Reading it from GitHub…'), 'info', 4000);
+    try{ r = await AMV_API._fetch('/v1/plugins/from-github', { method: 'POST', body: JSON.stringify({ url: pick }) }); d = await r.json().catch(() => ({})); }
+    catch(e){ toast(T('GitHub could not be reached. Nothing was added.'), 'error', 7000); return null; }
+  }
   if(!r.ok || !d || !d.plugin){ toast((d && d.message) || T('That could not be read from GitHub. Nothing was added.'), 'error', 9000); return null; }
   const owner = String((d.source && d.source.repo) || '').split('/')[0];
   return _pluginAdd(d.plugin, { third: true, author: owner ? owner + ' ' + T('on GitHub') : T('someone on GitHub'),
     notes: { source: d.source && d.source.url, repo: d.source && d.source.repo, cautions: d.cautions || [], skipped: d.skipped || [] } });
+}
+function _plPickOne(list){
+  return new Promise((resolve) => {
+    const ovr = $('ovr'); if(!ovr){ resolve(null); return; }
+    const mk = (t, c, x) => { const e = document.createElement(t); if(c) e.className = c; if(x != null) e.textContent = x; return e; };
+    const bg = mk('div', 'ov'), box = mk('div', 'ob pl-ask'); box.setAttribute('role', 'dialog'); box.setAttribute('aria-modal', 'true');
+    const h = mk('h2', '', T('Which plugin?')); h.id = 'plp-t'; box.setAttribute('aria-labelledby', 'plp-t');
+    const sub = mk('p', 'ob-sub', T('That repository holds several plugins. Choose the one to read.'));
+    const listEl = mk('div', 'skill-list');
+    const done = (v) => { ovr.replaceChildren(); ovr.classList.remove('on'); resolve(v); };
+    list.slice(0, 50).forEach(p => {
+      const row = mk('button', 'skill-row pl-pick-one'); row.type = 'button';
+      const info = mk('span', 'skill-info'); info.append(mk('span', 'skill-name', p.name), mk('span', 'skill-desc', p.desc || ''));
+      row.appendChild(info); row.addEventListener('click', () => done(p.url)); listEl.appendChild(row);
+    });
+    const x = mk('button', 'oc', '\u00d7'); x.type = 'button'; x.setAttribute('aria-label', T('Close')); x.addEventListener('click', () => done(null));
+    bg.addEventListener('click', (e) => { if(e.target === bg) done(null); });
+    bg.addEventListener('keydown', (e) => { if(e.key === 'Escape') done(null); });
+    box.append(x, h, sub, listEl); bg.appendChild(box); ovr.replaceChildren(bg); ovr.classList.add('on');
+    setTimeout(() => { const f = listEl.querySelector('button'); if(f) f.focus(); }, 0);
+  });
 }
 try{ window._pluginFromGitHub = _pluginFromGitHub; }catch(e){}
 function _plAsk(pkg, meta){
@@ -559,31 +587,20 @@ function _pluginsPane(host){
       + '<button type="button" class="skill-link pl-del" data-pl-del="' + escH(p.id) + '">' + escH(T('Remove')) + '</button></div>'
     + '</details></div>';
   const presets = PL_PRESETS.filter(x => !live.some(p => p.preset === x.preset));
-  const mySkills = (typeof _loadSkills === 'function' ? _loadSkills() : []);
-  const myPrompts = (S.prompts || []).filter(p => p && p.custom);
   host.innerHTML = '<h3>' + escH(T('Plugins')) + ' <button type="button" class="btn mc-mini ghost" id="pl-import">' + escH(T('Import')) + '</button> <button type="button" class="btn mc-mini ghost" id="pl-gh">' + escH(T('From GitHub')) + '</button></h3>'
     + '<input type="file" id="pl-file" accept=".json,application/json" hidden>'
     + '<div class="set-sub">' + escH(T('A plugin is a package of skills, starter prompts, background jobs you can set up, and the apps they work with - added in one step, removed in one step.')) + '</div>'
     + (live.length ? '<div class="skill-list">' + live.map(row).join('') + '</div>' : '<div class="skill-empty">' + escH(T('No plugins yet - add a ready-made one below, import a plugin file, or install one from the marketplace.')) + '</div>')
     + (presets.length ? '<div class="pl-pre-h">' + escH(T('Ready-made')) + '</div><div class="skill-list">' + presets.map(x => '<div class="skill-row"><div class="skill-info"><div class="skill-name">' + escH(x.name) + '</div><div class="skill-desc">' + escH(x.desc) + '</div></div>'
         + '<div class="skill-acts"><button type="button" class="btn mc-mini" data-pl-preset="' + escH(x.preset) + '">' + escH(T('Add')) + '</button></div></div>').join('') + '</div>' : '')
-    + '<details class="pl-make"><summary>' + escH(T('Make a plugin from your own skills and prompts')) + '</summary>'
-      + (mySkills.length || myPrompts.length
-        ? '<input class="inp" id="plm-name" maxlength="60" placeholder="' + escH(T('Plugin name')) + '" aria-label="' + escH(T('Plugin name')) + '">'
-          + '<input class="inp" id="plm-desc" maxlength="280" placeholder="' + escH(T('What it is for, in a sentence')) + '" aria-label="' + escH(T('What it is for')) + '">'
-          + (mySkills.length ? '<div class="pl-pick-h">' + escH(T('Skills')) + '</div>' + mySkills.slice(0, 40).map(s => '<label class="pl-pick"><input type="checkbox" data-plm-sk="' + escH(s.id) + '"> ' + escH(s.name) + '</label>').join('') : '')
-          + (myPrompts.length ? '<div class="pl-pick-h">' + escH(T('Prompts')) + '</div>' + myPrompts.slice(0, 40).map(p => '<label class="pl-pick"><input type="checkbox" data-plm-pr="' + escH(p.id) + '"> ' + escH(p.title || '') + '</label>').join('') : '')
-          + '<input class="inp" id="plm-apps" maxlength="330" placeholder="' + escH(T('Apps it works with, separated by commas (optional)')) + '" aria-label="' + escH(T('Apps it works with')) + '">'
-          + '<div class="pj-row"><button type="button" class="btn bp" id="plm-file">' + escH(T('Download plugin file')) + '</button>'
-          + '<label class="lbl" for="plm-price">' + escH(T('Price in whole dollars')) + '</label><input id="plm-price" class="inp pl-price" type="text" inputmode="numeric" value="0">'
-          + '<button type="button" class="btn mc-mini" id="plm-pub">' + escH(T('Share in the marketplace')) + '</button></div>'
-          + '<span class="pj-note" id="plm-said" role="status" aria-live="polite"></span>'
-        : '<div class="skill-empty">' + escH(T('Create a skill or save a prompt first - a plugin is made from those.')) + '</div>')
-    + '</details>';
+    ;
 
+  /* Everything here redraws the list where it is - in Settings, or in Coding
+     and Studio's own Plugins page - rather than sending the person to
+     Settings (owner, Dec 13: "Import sends you to Settings"). */
   const redraw = () => _pluginsPane(host);
   host.querySelectorAll('[data-pl-on]').forEach(cb => on(cb, 'change', function(){ _pluginSetOn(this.getAttribute('data-pl-on'), this.checked); redraw(); }));
-  host.querySelectorAll('[data-pl-del]').forEach(b => on(b, 'click', async () => { await _pluginRemove(b.getAttribute('data-pl-del')); goSettings('skills'); }));
+  host.querySelectorAll('[data-pl-del]').forEach(b => on(b, 'click', async () => { await _pluginRemove(b.getAttribute('data-pl-del')); redraw(); }));
   host.querySelectorAll('[data-pl-exp]').forEach(b => on(b, 'click', () => { const p = _plLive().find(a => a.id === b.getAttribute('data-pl-exp')); if(p) _plDownload(_plPackage(p)); }));
   host.querySelectorAll('[data-pl-use]').forEach(b => on(b, 'click', () => { const p = _plLive().find(a => a.id === b.getAttribute('data-pl-use')); const x = p && p.prompts[+b.getAttribute('data-i')]; if(x) _plUse(x.text); }));
   host.querySelectorAll('[data-pl-job]').forEach(b => on(b, 'click', async () => {
@@ -594,10 +611,10 @@ function _pluginsPane(host){
   host.querySelectorAll('[data-pl-preset]').forEach(b => on(b, 'click', async () => {
     const x = PL_PRESETS.find(p => p.preset === b.getAttribute('data-pl-preset')); if(!x) return;
     await _pluginAdd(x, { preset: x.preset, third: false });
-    goSettings('skills');
+    redraw();
   }));
   on($('pl-import'), 'click', () => { const i = $('pl-file'); if(i) i.click(); });
-  on($('pl-gh'), 'click', async () => { if(await _pluginFromGitHub()) goSettings('skills'); });
+  on($('pl-gh'), 'click', async () => { if(await _pluginFromGitHub()) redraw(); });
   on($('pl-file'), 'change', async function(){
     const f = this.files && this.files[0]; this.value = '';
     if(!f) return;
@@ -606,34 +623,7 @@ function _pluginsPane(host){
     /* A file can claim to be by anybody - "AMV" included - so the name it
        gives is not shown as its maker. */
     await _pluginAdd(o, { author: T('whoever wrote the file'), third: true });
-    goSettings('skills');
-  });
-  const made = () => {
-    const say = t => { const m = $('plm-said'); if(m) m.textContent = t; };
-    const skIds = Array.from(host.querySelectorAll('[data-plm-sk]:checked')).map(x => x.getAttribute('data-plm-sk'));
-    const prIds = Array.from(host.querySelectorAll('[data-plm-pr]:checked')).map(x => x.getAttribute('data-plm-pr'));
-    const pkg = { format: 'amv-plugin', name: String(($('plm-name') || {}).value || '').trim(), desc: String(($('plm-desc') || {}).value || '').trim(),
-      skills: mySkills.filter(s => skIds.indexOf(s.id) >= 0).map(s => ({ name: s.name, when: s.when || '', instr: s.instr, mode: s.mode })),
-      prompts: myPrompts.filter(p => prIds.indexOf(p.id) >= 0).map(p => ({ title: p.title || '', text: typeof _promptText === 'function' ? _promptText(p) : String(p.text || '') })),
-      apps: String(($('plm-apps') || {}).value || '').split(',').map(a => a.trim()).filter(Boolean) };
-    const r = _plNormalize(pkg);
-    if(r.error){ say(r.error); return null; }
-    say('');
-    return Object.assign({ format: 'amv-plugin' }, r.plugin, { skills: r.plugin.skills.map(s => ({ name: s.name, when: s.when, instr: s.instr, mode: s.mode })) });
-  };
-  on($('plm-file'), 'click', () => { const pkg = made(); if(pkg) _plDownload(pkg); });
-  on($('plm-pub'), 'click', async () => {
-    const say = t => { const m = $('plm-said'); if(m) m.textContent = t; };
-    const pkg = made(); if(!pkg) return;
-    const priceRaw = String(($('plm-price') || {}).value || '0').trim();
-    if(!/^\d{1,3}$/.test(priceRaw)){ say(T('Prices are whole dollars, from 0 to 999.')); return; }
-    const item = { kind: 'plugin', title: pkg.name, cat: 'Plugins', desc: pkg.desc, price: +priceRaw, icon: '🧩',
-      text: pkg.desc || (pkg.skills.length + ' skills and ' + pkg.prompts.length + ' prompts.'),
-      plugin: { skills: pkg.skills, prompts: pkg.prompts, apps: pkg.apps } };
-    const btn = $('plm-pub'); if(btn) btn.disabled = true;
-    try{ await AMVMarket.publish(item); say(item.price ? T('Listed. You keep 80% of each sale.') : T('Listed for free.')); }
-    catch(e){ say((e && e.message) || T('It could not be listed.')); }
-    if(btn) btn.disabled = false;
+    redraw();
   });
 }
 try{ Object.assign(window, { _pluginsPane, _pluginAdd, _pluginFromListing, _pluginRemove, _pluginSetOn, _plNormalize, _plJobSetup }); }catch(e){}

@@ -142,6 +142,40 @@ section('The same scan as a published plugin');
   tarball = archive(GOOD);
 }
 
+section('An agent comes in as a skill (Dec 14, queue item 13)');
+{
+  tarball = archive({ 'agents/code-reviewer.md': '---\nname: code-reviewer\ndescription: Use after code is written, to review it\n---\n\nReview the change for bugs and unclear names.\n',
+                      'agents/no-when.md': '---\nname: no-when\n---\n\nDo a thing.\n' });
+  const r = await ask('acme/skills');
+  const sk = (r.d.plugin && r.d.plugin.skills) || [];
+  ok(r.d.ok && sk.some(s => s.name === 'code-reviewer' && /after code is written/.test(s.when) && /Review the change/.test(s.instr) && s.mode === 'auto'),
+     'an agent is a skill used when relevant: its name, when to use it, its instructions', sk);
+  ok((r.d.skipped || []).some(x => /no-when/.test(x.path) && /no description/.test(x.why)), 'one with no description is named, as a skill would be', r.d.skipped);
+  ok(!(r.d.skipped || []).some(x => /agents\/$/.test(x.path)), 'and agents are no longer counted as files AMV does not read', r.d.skipped);
+  tarball = archive(GOOD);
+}
+
+section('A repository of several plugins names them; one plugin is read on its own');
+{
+  tarball = archive({ '.claude-plugin/marketplace.json': JSON.stringify({ name: 'acme', plugins: [
+      { name: 'writer', description: 'Writing help', source: './plugins/writer' },
+      { name: 'reviewer', source: './plugins/reviewer' },
+      { name: 'evil', source: '../outside' } ] }),
+    'plugins/writer/skills/plain/SKILL.md': skill('plain', 'Use to simplify prose', 'Rewrite plainly.'),
+    'plugins/reviewer/commands/review.md': '---\ndescription: review a draft\n---\nReview: $ARGUMENTS\n' });
+  const many = await ask('acme/skills');
+  ok(many.status === 422 && many.d.error === 'pick_one', 'several: not mixed into one plugin', many.d.error);
+  const names = (many.d.plugins || []).map(p => p.name);
+  ok(names.join() === 'writer,reviewer', 'each named - and a folder outside the repository is not offered', names);
+  ok((many.d.plugins || []).every(p => /^https:\/\/github\.com\/acme\/skills\/tree\/[0-9a-f]{40}\/plugins\//.test(p.url)), 'each with its own address, at the commit that was read', many.d.plugins);
+  tarball = archive({ '.claude-plugin/marketplace.json': JSON.stringify({ plugins: [{ name: 'writer', source: './plugins/writer' }] }),
+    'plugins/writer/skills/plain/SKILL.md': skill('plain', 'Use to simplify prose', 'Rewrite plainly.'),
+    'other/skills/stray/SKILL.md': skill('stray', 'Not part of it', 'x') });
+  const one = await ask('acme/skills');
+  ok(one.d.ok && one.d.plugin.name === 'Writer' && one.d.plugin.skills.map(s => s.name).join() === 'plain', 'one listed: that plugin alone, by its name', one.d.plugin);
+  tarball = archive(GOOD);
+}
+
 section('GitHub’s limits, and the person’s own connection');
 {
   commitStatus = 403; conn = { ok: false, code: 'not_connected' };
