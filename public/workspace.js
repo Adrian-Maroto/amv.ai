@@ -1660,6 +1660,26 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-ai-txt ul,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-ai-txt ol{margin:var(--sp-2) 0;padding-left:1.4em}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-x{display:grid;place-items:center}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx #dev-new{display:none!important}
+/* THE LAYOUT HOLDS ITS SHAPE (queue items 7-8): with a panel open the chat
+   keeps a readable width and the panel gives way; the header stays one line
+   (a second line lay over the messages, which took Preview's clicks), the
+   way back to the Library becomes its arrow when the column is narrow, and
+   the box keeps its one-line height. */
+@media (min-width:721px){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx.dev-tx-open > .dev-chat-pane{flex:1 1 0!important;min-width:min(380px,50%)!important}:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx.dev-tx-open > .dev-preview{flex-shrink:1!important;min-width:min(300px,45%)!important}}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-bar{container-type:inline-size;flex-wrap:nowrap!important}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-bar > *,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-bar-r{flex-wrap:nowrap!important;min-width:0}
+@container (max-width:440px){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-bar .bld-home{font-size:0!important;gap:0!important;padding:0 var(--sp-2)!important}}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx #dev-msg::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-input{position:relative}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dvi-bar{position:static!important}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-more{display:none;place-items:center;flex:none;width:32px;height:32px;margin-left:var(--sp-1);border:0;border-radius:50%;background:none;color:var(--mu);cursor:pointer}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-more:hover,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-more[aria-expanded="true"]{color:var(--tx);background:var(--s3)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-more:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dvi-bar.dev-tx-folded .dev-tx-more{display:inline-grid}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dvi-bar.dev-tx-folded .dev-tx-row{display:none}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dvi-bar.dev-tx-folded.dev-tx-shown .dev-tx-row{display:flex;position:absolute;left:0;bottom:calc(100% + var(--sp-2));z-index:5;flex-direction:column;align-items:stretch;gap:2px;margin:0;padding:var(--sp-1);overflow:visible;background:var(--s2);border:1px solid var(--bd);border-radius:var(--r-md);box-shadow:var(--sh-md)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dvi-bar.dev-tx-folded.dev-tx-shown .dev-tx-row select{width:auto!important;text-align:left}
+@media (pointer:coarse){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-more{width:44px;height:44px}}
 /* One bar height across the page (owner, Dec 11: the bars sat too tall): AMV's
    top bar, the session header and the result panel's bar are all 48px, so
    their lines meet. */

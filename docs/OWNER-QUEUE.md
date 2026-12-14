@@ -32,10 +32,10 @@ font. Suite: `e2e/a-big-project-opens-and-stays`.
 6. **(Done Dec 14.)** **Copy is an icon**: the usual two-overlapping-squares icon, not the word
    "Copy". (Also seen Dec 13: in light mode the file header above the code - the
    file name and copy - is a black bar.)
-7. **The layout squashes**: the chat side (the "Describe a task or ask about
+7. **(Done Dec 14.)** **The layout squashes**: the chat side (the "Describe a task or ask about
    the code" composer) shifts up; Library, Preview and Code get squeezed and
    their text gets small. Must hold its shape.
-8. **Preview cannot be clicked while in Code.**
+8. **(Done Dec 14.)** **Preview cannot be clicked while in Code.**
 9. **Your code / Your designs show a preview** of each item.
 10. **Coding and Studio must look and work differently** - in their structure
     and in what they produce - so it is obvious which one to use and why.
@@ -183,7 +183,17 @@ items), to the full standard. Items 1-4 and 6 are done:
   entry - put to the owner. Suite `e2e/a-chats-menu-is-five-things`.
 - The upload report (Coding) is now translated, part by part, and says
   pictures and fonts are kept for the preview rather than "left out".
-Next: item 7 (the layout holds its shape), 8-11, then 15 onwards.
+- **7-8** Coding's layout holds its shape with Code or Preview open: the chat
+  keeps at least 380px (the person's own split still holds when there is
+  room), its header stays one line - the way back to the Library becomes its
+  arrow when narrow - so nothing lies over Preview any more (that second line
+  was what took its clicks); the box keeps its one-line height; its three
+  choices are translated and go to a short form when narrow, and fold behind
+  one Settings button when even that does not fit (long languages). An
+  uploaded project is named for its folder in Recents (it was named for the
+  first file), and the file count is translated. Below 1024px the chat and
+  the panel stack, as before. Suite `e2e/the-coding-layout-holds-its-shape`.
+Next: item 9 (previews in Your code / Your designs), 10, 11, then 15 onwards.
 
 ## Re-verify: earlier requests (Dec 8, 11, 12) - check each ON SCREEN, fix what is not true
 

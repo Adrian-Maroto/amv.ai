@@ -43,7 +43,7 @@ function _sessTitleFor(kind, state){
     if(kind==='dev'){
       const firstUser=(state.log||[]).find(l=>l.role==='user'&&l.text);
       if(firstUser) return firstUser.text.slice(0,42);
-      if(state.activePath) return state.activePath.split('/').pop();
+      if(state.name||state.activePath) return state.name||state.activePath.split('/').pop();
     }
     if(kind==='lab'){
       const c=(state.code||'').split('\n').find(l=>l.trim()&&!l.trim().startsWith('//'));

@@ -245,7 +245,8 @@ function renderCodeView(){
   const ingestFiles=async(fileList)=>{
     const said=[];
     let list=[];
-    for(const f of Array.from(fileList||[])){ if(/\.zip$/i.test(f.name)) list=list.concat(await unzip(f, said)); else list.push(f); }
+    let zipName='';
+    for(const f of Array.from(fileList||[])){ if(/\.zip$/i.test(f.name)){ zipName=zipName||f.name.replace(/\.zip$/i,''); list=list.concat(await unzip(f, said)); } else list.push(f); }
     /* A project holds up to CTX_MAX_FILES files and DEV_MAX_PROJECT_CHARS
        characters: what fits is loaded and the rest is named, rather than the
        whole upload refused. Past a megabyte it is kept in IndexedDB
@@ -284,6 +285,10 @@ function renderCodeView(){
     _DEV.activePath=_DEV.activePath||_devEntryFile(); _devRenderTree(); _devShowActive();
     /* An uploaded project is saved to Recents now, not at the first message:
        leaving straight after an upload lost it (found Dec 14). */
+    /* A project uploaded whole is named for its folder (or its .zip), so
+       Recents says "site", not the name of whichever file opened first. */
+    if(added && !_DEV.name && !have){ const tops=new Set(list.map(f=>String(f.webkitRelativePath||'').split('/')).filter(p=>p.length>1).map(p=>p[0]));
+      const top=tops.size===1 ? [...tops][0] : zipName; if(top) try{ _devSetName(top); }catch(e){} }
     if(added||kept) try{ _sessTouch('dev'); }catch(e){ console.error('AMV: the project could not be saved', e); }
     /* Uploading a site and seeing it is one action, not two. */
     try{ _devPaintPreview(); }catch(e){}
@@ -424,9 +429,54 @@ function _devTranscript(){
   const snug = (sel) => { try{ const cs = getComputedStyle(sel); cv.font = cs.fontSize + ' ' + cs.fontFamily;
     const t = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].text : '';
     sel.style.setProperty('width', Math.ceil(cv.measureText(t).width + parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight) + 2) + 'px', 'important'); }catch(e){} };
-  row.querySelectorAll('select').forEach(x => { x.addEventListener('change', () => snug(x)); });
-  requestAnimationFrame(() => row.querySelectorAll('select').forEach(snug));
-  const ta = $('dev-msg'); if(ta) ta.placeholder = T('Describe a task or ask about the code');
+  /* THE CHOICES FIT THE BOX (queue item 7): each in the person's language,
+     and in a short form when the box is narrow (a panel open beside it) -
+     never cut off, never pushed out of sight. The full wording stays on the
+     choice's tooltip and in its list. */
+  const tf = (s, v) => T(s).split('{0}').join(v);
+  /* Each label is built from the choice's VALUE, never from its text: the
+     page translates option text as it appears, so the text may already be in
+     the person's language. */
+  const PLANS = { free: 'Free', pro: 'Pro', elite: 'Elite', ultra: 'Ultra' };
+  const lab = (sel, tight) => [...sel.options].forEach(o => { const v = o.value; let full, short;
+    if(sel.id === 'dev-model'){ const m = MODELS[v] || {}, n = String(m.label || v).replace('AMV ', '');
+      const tail = !o.disabled ? T(_modelOutcomeLabel(v)) : !_teamAllowsModel(v) ? T('off for your team') : PLANS[m.rec] ? tf('on {0}', PLANS[m.rec]) : T('on a paid plan');
+      full = n + ' \u00b7 ' + tail; short = n; }
+    else if(sel.id === 'dev-effort'){ const e = _DEV_EFFORTS.find(x => x[0] === v), plan = o.disabled && _DEV_EFFORT_PLAN[v] ? ' \u00b7 ' + _DEV_EFFORT_PLAN[v] : '';
+      full = (e ? tf('Effort: {0}', T(e[1])) : T('Effort: engine default')) + plan; short = (e ? T(e[1]) : T('Effort')) + plan; }
+    else { full = T(v === 'auto' ? 'Apply automatically' : 'Ask before changes'); short = T(v === 'auto' ? 'Auto-apply' : 'Ask first'); }
+    o.dataset.full = full; o.text = tight ? short : full;
+  });
+  const dbar = sh.querySelector('.dvi-bar');
+  /* When even the short forms do not fit (a long language beside an open
+     panel), the choices fold behind one button and open above the box. */
+  const more = document.createElement('button'); more.type = 'button'; more.className = 'dev-tx-more';
+  more.setAttribute('aria-label', T('Settings')); more.title = T('Settings'); more.setAttribute('aria-expanded', 'false');
+  more.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.2" fill="var(--s2)"/><circle cx="15" cy="17" r="2.2" fill="var(--s2)"/></svg>';
+  row.before(more);
+  const shut = () => { if(dbar) dbar.classList.remove('dev-tx-shown'); more.setAttribute('aria-expanded', 'false'); };
+  more.addEventListener('click', (e) => { e.stopPropagation(); const on = !dbar.classList.contains('dev-tx-shown');
+    dbar.classList.toggle('dev-tx-shown', on); more.setAttribute('aria-expanded', on ? 'true' : 'false'); if(on){ const f = row.querySelector('select'); if(f) f.focus(); } });
+  document.addEventListener('click', (e) => { if(dbar && dbar.classList.contains('dev-tx-shown') && !row.contains(e.target) && e.target !== more) shut(); });
+  row.addEventListener('keydown', (e) => { if(e.key === 'Escape' && dbar.classList.contains('dev-tx-shown')){ e.stopPropagation(); shut(); more.focus(); } });
+  const fit = () => { const sels = [...row.querySelectorAll('select')]; if(!dbar) return;
+    shut(); dbar.classList.remove('dev-tx-folded'); dbar.style.minHeight = '';
+    const over = () => row.scrollWidth > row.clientWidth + 1;
+    sels.forEach(x => lab(x, false)); sels.forEach(snug);
+    if(over()){ sels.forEach(x => lab(x, true)); sels.forEach(snug);
+      /* The bar keeps the height it had, so folding moves nothing. */
+      if(over()){ dbar.style.minHeight = dbar.offsetHeight + 'px'; sels.forEach(x => lab(x, false)); dbar.classList.add('dev-tx-folded'); requestAnimationFrame(() => sels.forEach(snug)); } }
+    sels.forEach(x => { const o = x.options[x.selectedIndex]; x.title = o ? o.dataset.full : ''; });
+    /* The hint is one line: a shorter one when the long one would be cut. */
+    /* The page's translator remembers each hint's English and re-applies it,
+       so it is told which English this one now is. */
+    const ta = $('dev-msg'); if(ta){ try{ const cs = getComputedStyle(ta), long = 'Describe a task or ask about the code'; cv.font = cs.fontSize + ' ' + cs.fontFamily;
+      const en = cv.measureText(T(long)).width <= ta.clientWidth - 4 ? long : 'Describe a task';
+      ta._i18nPhSrc = en; ta._i18nKey = en; ta.placeholder = T(en); }catch(e){} } };
+  row.querySelectorAll('select').forEach(x => x.addEventListener('change', () => { const folded = dbar && dbar.classList.contains('dev-tx-folded'); fit(); if(folded) more.focus(); }));
+  let fitting = 0;
+  if(dbar && window.ResizeObserver) new ResizeObserver(() => { if(!fitting) fitting = requestAnimationFrame(() => { fitting = 0; fit(); }); }).observe(dbar);
+  requestAnimationFrame(fit);
   /* The panel's own tabs move the header's mark with them. */
   const ids = { 'dev-tab-prev': 'preview', 'dev-tab-code': 'code', 'dev-tab-prob': 'problems', 'dev-tab-next': 'next' };
   sh.querySelectorAll('#dev-rb .rb-tab').forEach(t => t.addEventListener('click', () => { if(sh.classList.contains('dev-tx-open') && ids[t.id]){ _DEV.txPanel = ids[t.id]; paint(); } }));
