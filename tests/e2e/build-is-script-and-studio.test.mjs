@@ -45,7 +45,7 @@ section('Build opens Script and Studio under it, and the screen stays');
   ok(after.tab === before.tab, 'pressing Build does not change the screen', after.tab);
   /* Dec 11 (owner): Script is called Coding. */
   ok(after.sub !== 'none' && after.names.join() === 'Coding,Studio', 'it shows Coding and Studio under it', after.names);
-  ok(after.exp === 'true' && after.saved === '1', 'it says it is open, and remembers it', after);
+  ok(after.exp === 'true' && after.saved === null, 'it says it is open, and keeps no record of it - nothing opens by itself on the next load (owner, Dec 13)', after);
   ok(after.chev !== before.chev && after.label === 'Build', 'its chevron turns, and its label reads Build once', after);
   ok(after.small, 'and the two under it are smaller than Build', after.small);
   ok(!(await p.evaluate(() => !!document.querySelector('[data-bmode], .build-modes'))), 'the old Design it / Build an app / Work on code switch is gone');

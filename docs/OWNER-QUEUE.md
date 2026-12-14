@@ -55,7 +55,7 @@ font. Suite: `e2e/a-big-project-opens-and-stays`.
 16. **A chat's three-dot menu**: the colour looks dark brownish and wrong. It
     should be simply Rename, Star, Add to project, Share, Delete - no study
     mode or anything else. (Done Dec 14.)
-17. **Nothing opens by itself on first load** - the owner said "bill": most
+17. **(Done Dec 14.)** **Nothing opens by itself on first load** - the owner said "bill": most
     likely BUILD (its Coding/Studio menu shows open when AMV loads; it must
     open only when pressed), possibly the bell. Check both on a fresh load.
 18. **The mark top left is just the "A"**, not "AMV.AI". The browser tab shows
@@ -211,7 +211,10 @@ items), to the full standard. Items 1-4 and 6 are done:
   new ones). Suite `e2e/the-words-you-read-are-white`.
 - **10-11** need the owner's choice first (a structural redesign of both
   surfaces): proposal in the session report.
-Next: item 17 (nothing opens by itself on load), then 18 onwards.
+- **17** It was Build: once opened, its menu was remembered and came back
+  open on every load. It is no longer remembered (the bell's list never
+  opened by itself - checked too). Suite `e2e/nothing-opens-by-itself-on-load`.
+Next: item 18 (the logo - needs the owner's file), then 19 onwards.
 
 ## Re-verify: earlier requests (Dec 8, 11, 12) - check each ON SCREEN, fix what is not true
 

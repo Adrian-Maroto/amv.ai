@@ -102,7 +102,7 @@ function setupApp(){
 function _sbBuild(){
   const open=!document.documentElement.classList.contains('build-open');
   document.documentElement.classList.toggle('build-open', open);
-  try{ localStorage.setItem('amv_sb_build', open?'1':'0'); }catch(e){}
+  /* Not remembered: nothing opens by itself when AMV loads (owner, Dec 13). */
   const b=document.querySelector('#sb .snb[data-tab="build"]'); if(b) b.setAttribute('aria-expanded', String(open));
   /* Whichever is pressed next needs the page's frame: fetched now, while the
      person is still choosing. */
