@@ -112,7 +112,7 @@ section('Every state of every Build surface is opened');
      new-session screens are one press (New) from there. The frame they live
      in is fetched once, first. */
   await page.evaluate(() => _wsLibrary('script'));
-  await page.waitForSelector('.ws-lib', { timeout: 15000 });
+  await page.waitForSelector('.ws-lib', { timeout: 45000 });   /* workspace.js is fetched first; under a full gate's load it has taken over 15 s */
   await walk(() => { _wsLibrary('script'); }, '#vc', 400, 'script library');
   await walk(() => { _wsLibrary('studio'); }, '#vc', 400, 'studio library');
   await walk(() => { _wsNew('studio'); }, '#vc', 500, 'studio hero');
@@ -297,18 +297,18 @@ section('Script and Studio are reached from Build, and each leads back (Dec 10)'
   await page.evaluate(() => { setTab('chat'); document.documentElement.classList.remove('build-open'); });
   await page.click('#sb .snb[data-tab="build"]');
   await page.click('#sb-build-sub .snb[data-tab="studio"]');
-  await page.waitForSelector('.ws-lib', { timeout: 15000 });
+  await page.waitForSelector('.ws-lib', { timeout: 45000 });   /* workspace.js is fetched first; under a full gate's load it has taken over 15 s */
   ok(await page.evaluate(() => S.tab === 'studio'), 'Build → Studio opens Studio');
   await page.click('#nav-back');
   await page.waitForTimeout(300);
   await page.click('#sb-build-sub .snb[data-tab="script"]');
-  await page.waitForSelector('.ws-lib', { timeout: 15000 });
+  await page.waitForSelector('.ws-lib', { timeout: 45000 });   /* workspace.js is fetched first; under a full gate's load it has taken over 15 s */
   ok(await page.evaluate(() => S.tab === 'script'), 'and back, then Build → Script opens Script');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.evaluate(() => setTab('chat'));
   await page.click('#bottom-nav [data-bntab="build"]');
   await page.click('#bn-build button >> nth=1');
-  await page.waitForSelector('.ws-lib', { timeout: 15000 });
+  await page.waitForSelector('.ws-lib', { timeout: 45000 });   /* workspace.js is fetched first; under a full gate's load it has taken over 15 s */
   ok(await page.evaluate(() => S.tab === 'studio'), 'on a phone, the bar’s Build offers the same two');
   await page.setViewportSize({ width: 1280, height: 860 });
 }
