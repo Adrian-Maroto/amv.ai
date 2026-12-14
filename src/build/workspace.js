@@ -1144,8 +1144,37 @@
   function a11yClean(r){
     if (!r || typeof r !== 'object') return null;
     const strs = (v) => (Array.isArray(v) ? v : []).slice(0, 10).map(x => String(x == null ? '' : x).replace(/\s+/g, ' ').trim().slice(0, 40));
-    return { lang: !!r.lang, img: strs(r.img), field: strs(r.field), named: strs(r.named),
+    const ch = r.charts && typeof r.charts === 'object' && Array.isArray(r.charts.charts) ? r.charts : null;
+    const charts = ch ? { marked: !!ch.marked, sourced: !!ch.sourced, mentionsMissing: !!ch.mentionsMissing,
+      charts: ch.charts.slice(0, 20).map(c => ({ type: String(c && c.type || '').replace(/[^a-z]/gi, '').slice(0, 20), title: String(c && c.title || '').replace(/\s+/g, ' ').trim().slice(0, 60), labels: Math.max(0, Math.min(100000, c && c.labels | 0)),
+        series: (Array.isArray(c && c.series) ? c.series : []).slice(0, 12).map(d => ({ label: String(d && d.label || '').replace(/\s+/g, ' ').trim().slice(0, 40), n: Math.max(0, d && d.n | 0), bad: Math.max(0, d && d.bad | 0), missing: Math.max(0, d && d.missing | 0), xy: !!(d && d.xy),
+          nums: (Array.isArray(d && d.nums) ? d.nums : []).slice(0, 200).map(Number).filter(Number.isFinite) })) })) } : null;
+    return { charts, lang: !!r.lang, img: strs(r.img), field: strs(r.field), named: strs(r.named),
       contrast: (Array.isArray(r.contrast) ? r.contrast : []).slice(0, 10).map(c => ({ text: String(c && c.text || '').replace(/\s+/g, ' ').trim().slice(0, 40), r: Math.max(1, Math.min(21, Number(c && c.r) || 1)), need: Number(c && c.need) === 3 ? 3 : 4.5 })) };
+  }
+  /* A DESIGN'S CHARTS, CHECKED (research F074). What is wrong, in a few
+     words: labels and values that do not pair up, values that are not
+     numbers, gaps the page never mentions - and figures that are neither
+     among the numbers the person gave nor marked as sample data. */
+  const _numsIn = (t) => (String(t || '').replace(/(\d),(?=\d{3}\b)/g, '$1').match(/-?\d+(?:\.\d+)?/g) || []).map(Number);
+  function chartNotes(c, briefs){
+    if (!c || !c.charts.length) return [];
+    const given = new Set(_numsIn(briefs.join(' ')).map(n => +n.toPrecision(12))), out = [];
+    for (const ch of c.charts) {
+      const name = ch.title ? '“' + ch.title + '”' : fill('The {0} chart', ch.type || tr('chart'));
+      let invented = 0, total = 0;
+      for (const d of ch.series) {
+        if (!d.xy && ch.labels && d.n !== ch.labels) out.push(tr('{0} has {1} labels but {2} values').replace('{0}', name).replace('{1}', ch.labels).replace('{2}', d.n) + (d.label ? ' (“' + d.label + '”)' : '') + '.');
+        if (d.bad) out.push(fill('{0}: some values are not numbers', name) + ' (' + d.bad + ').');
+        if (d.missing && !c.mentionsMissing) out.push(fill('{0} has missing values the page does not mention', name) + ' (' + d.missing + ').');
+        for (const v of d.nums) { total++; if (!given.has(+v.toPrecision(12))) invented++; }
+      }
+      if (total && !c.marked) {
+        if (given.size && invented) out.push(fill('{0}: {1} of its figures are not among the numbers you gave, and are not marked as sample data.', name).replace('{1}', invented));
+        else if (!given.size && !c.sourced) out.push(fill('{0}: its figures are not marked as sample data and give no source.', name));
+      }
+    }
+    return out.slice(0, 3);
   }
   function a11yText(a){
     if (!a) return { ok: false, t: tr('Could not check accessibility.') };
@@ -1226,6 +1255,7 @@
         if (!res || !notes.isConnected) return;
         const c = res.list ? ctlText(res) : null; if (c && !c.ok && !res.moving) note(c.t);
         if (res.a11y) { const t = a11yText(res.a11y); if (!t.ok) note(t.t); }
+        if (res.a11y && res.a11y.charts) chartNotes(res.a11y.charts, hist.map(x => x.brief || '').concat(a.brief || '')).forEach(note);
         if (Array.isArray(res.errors) && res.errors.length) note(fill('{0} script error(s):', res.errors.length) + ' ' + res.errors.slice(0, 2).map(x => '“' + x + '”').join(', ') + '.');
       });
       /* Marked once both have looked, so silence means checked and fine. */

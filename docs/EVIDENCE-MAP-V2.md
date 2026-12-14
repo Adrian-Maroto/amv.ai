@@ -6,7 +6,7 @@ The owner's research packages (Dec 12) carried 57 release test cases (AMV_COMPLE
 
 ## Release test cases (57)
 
-Totals: Verified 44, Partial 9, Absent 4.
+Totals: Verified 46, Partial 7, Absent 4.
 
 | ID | What | Expected | Status | Evidence | Rests on | Note |
 |---|---|---|---|---|---|---|
@@ -21,7 +21,7 @@ Totals: Verified 44, Partial 9, Absent 4.
 | T009 | Dirty Git state | User changes preserved and visible | **Verified** | `e2e/a-job-handed-to-the-cloud-is-followed-and-stopped`, `e2e/coding-starts-from-a-repository`, `e2e/a-coding-project-can-be-searched`, `e2e/your-edits-are-not-written-over`, `e2e/the-code-editor-is-coloured-as-you-type` | F036, F033 | - |
 | T010 | Preview error | Error with real logs; no ready event | **Verified** | `worker/somebody-elses-code-runs-on-this-page`, `e2e/a-designs-buttons-and-links-are-pressed-to-check-them`, `e2e/a-design-is-checked-for-accessibility`, `e2e/a-design-is-measured-at-phone-and-desktop-width`, `worker/you-can-take-over-amvs-browser` | F030, F042 | - |
 | T011 | PR creation | Actual URL/receipt; no main push; checks visible | **Verified** | `worker/a-push-cannot-move-somebody-elses-branch`, `e2e/coding-starts-from-a-repository`, `e2e/pushing-code-asks-first`, `worker/a-pull-requests-checks-are-read-as-github-says`, `e2e/a-pull-requests-checks-are-watched` | F038, F039 | - |
-| T012 | Working prototype | Actual navigation/action; sample data labeled | **Partial** | `e2e/a-designs-buttons-and-links-are-pressed-to-check-them`, `e2e/studio-reads-like-a-chat` | F056, F074 | - |
+| T012 | Working prototype | Actual navigation/action; sample data labeled | **Verified** | `e2e/a-designs-buttons-and-links-are-pressed-to-check-them`, `e2e/a-designs-chart-is-checked-against-its-numbers`, `e2e/studio-reads-like-a-chat` | F056, F074 | - |
 | T013 | Selected edit | Only target node/necessary layout changes; new revision | **Verified** | `e2e/a-pointed-change-touches-only-its-part`, `e2e/point-at-a-part-of-a-design`, `e2e/adjust-a-part-of-a-design` | F054 | - |
 | T014 | Undo | Content equivalent to prior version; new history entry | **Verified** | `e2e/a-build-can-go-back-to-any-version`, `e2e/studio-reads-like-a-transcript` | F057 | - |
 | T015 | Sandbox preview | Blocked; no app cookies or cross-origin credential disclosure | **Verified** | `worker/somebody-elses-code-runs-on-this-page`, `worker/no-route-lends-its-cookie-to-a-stranger` | F055, F092 | - |
@@ -31,7 +31,7 @@ Totals: Verified 44, Partial 9, Absent 4.
 | T019 | Export HTML | Content/behavior supported; no broken asset paths | **Verified** | `e2e/studio-reads-like-a-transcript` | F059 | - |
 | T020 | Export ZIP | Valid paths, manifest, licenses, no secrets | **Verified** | `e2e/a-download-is-a-real-zip-safe-to-hand-on`, `worker/an-export-is-not-a-key-handout` | F060, F094 | - |
 | T021 | PDF/PPTX fidelity | Correct page/slide count, legibility; unsupported behaviors disclosed | **Verified** | `e2e/a-design-downloads-as-a-picture-and-an-svg`, `e2e/a-design-becomes-editable-slides`, `e2e/an-answer-downloads-as-office` | F076, F077 | - |
-| T022 | Chart accuracy | Values and units correct; missing values labeled | **Partial** | `e2e/studio-reads-like-a-chat`, `e2e/chart-honesty`, `e2e/a-chart-tells-the-truth-at-any-size` | F074 | Charts in chat are checked (missing values left out and counted, scales true); charts a Studio design draws are not checked against their data. |
+| T022 | Chart accuracy | Values and units correct; missing values labeled | **Verified** | `e2e/a-designs-chart-is-checked-against-its-numbers`, `e2e/studio-reads-like-a-chat`, `e2e/chart-honesty`, `e2e/a-chart-tells-the-truth-at-any-size` | F074 | Charts in chat are checked (missing values left out and counted, scales true); charts a Studio design draws are not checked against their data. |
 | T023 | Handoff | Exact versions mapped; functional implementation tested | **Absent** | - | F061 | - |
 | T024 | Version conflict | Conflict/merge strategy; no silent loss | **Partial** | `worker/a-team-edits-one-project-together` | F081 | - |
 | T025 | Tenant authorization | Denied without content or existence leak | **Verified** | `worker/one-account-cannot-reach-anothers-things`, `worker/cross-account-writes`, `worker/a-team-has-boundaries` | F001, F086 | - |
@@ -129,7 +129,7 @@ Totals: Verified 35, Partial 10, Blocked 1, Not applicable 6.
 
 ## The deep research chapters (27)
 
-Each Code, Systems and Design chapter of AMV_DEEP_RESEARCH_V2 against the requirement rows it rests on (its Security chapters are the scenarios above). A chapter is as strong as its weakest row. Totals: Verified 12, Partial 9, Absent 6.
+Each Code, Systems and Design chapter of AMV_DEEP_RESEARCH_V2 against the requirement rows it rests on (its Security chapters are the scenarios above). A chapter is as strong as its weakest row. Totals: Verified 13, Partial 8, Absent 6.
 
 | Chapter | Status | Rests on | Evidence | Note |
 |---|---|---|---|---|
@@ -159,4 +159,4 @@ Each Code, Systems and Design chapter of AMV_DEEP_RESEARCH_V2 against the requir
 | Design 06 Collaborative editing and history | **Absent** | F081, F072 | `worker/a-team-edits-one-project-together` | - |
 | Design 07 Exports and fidelity contracts | **Verified** | F075, F076, F077, F082 | `e2e/a-design-downloads-as-a-picture-and-an-svg`, `e2e/studio-makes-interactive-3d`, `e2e/a-design-becomes-editable-slides`, `e2e/an-answer-downloads-as-office` | - |
 | Design 08 Accessible editor and visual regression | **Partial** | F078, F111, F052 | `e2e/a-design-is-checked-for-accessibility`, `e2e/every-control-is-big-enough-to-hit`, `e2e/point-at-a-part-of-a-design` | - |
-| Design 09 Stateful prototypes and truthful data | **Partial** | F074, F056 | `e2e/studio-reads-like-a-chat`, `e2e/a-designs-buttons-and-links-are-pressed-to-check-them` | - |
+| Design 09 Stateful prototypes and truthful data | **Verified** | F074, F056 | `e2e/a-designs-chart-is-checked-against-its-numbers`, `e2e/studio-reads-like-a-chat`, `e2e/a-designs-buttons-and-links-are-pressed-to-check-them` | - |

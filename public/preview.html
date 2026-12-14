@@ -84,6 +84,37 @@
      colour, weight, slant, alignment and font; and what the export cannot
      make editable: pictures, vector drawings, and lines whose words differ
      in style (they keep the block's style). */
+  /* WHAT A DESIGN'S CHARTS SAY (Dec 13, research F074: "values and units
+     accurate, sample data labelled"). Read from the charts themselves - the
+     pinned Chart.js keeps every chart it draws - not from the source: each
+     chart's labels, and per series its values, with what is not a number
+     and what is missing counted; and whether the page says anywhere that
+     its figures are sample data, or where they come from. Numbers only;
+     the parent decides what is wrong. */
+  function amvCharts(){
+    window.__amvCharts = function () {
+      var C = window.Chart, list = [];
+      if (!C || !C.instances) return { charts: list };
+      var all = C.instances instanceof Map ? Array.from(C.instances.values()) : Object.keys(C.instances).map(function (k) { return C.instances[k]; });
+      var page = String((document.body && document.body.innerText) || '');
+      var marked = /\b(sample|illustrative|example|hypothetical|placeholder|made[- ]up|fictional|not real|dummy) (data|figures|numbers|values)\b|\b(data|figures|numbers) (are|is) (sample|illustrative|hypothetical|made up|fictional)\b/i.test(page);
+      var sourced = /\b(source|sources|data from|according to)\s*[:\-–]?\s*\S/i.test(page);
+      all.slice(0, 20).forEach(function (ch) {
+        var cfg = (ch && (ch.config || ch)) || {}, data = (cfg.data) || {}, labels = Array.isArray(data.labels) ? data.labels : [];
+        var title = ''; try { var t = cfg.options && cfg.options.plugins && cfg.options.plugins.title && cfg.options.plugins.title.text; title = String(Array.isArray(t) ? t.join(' ') : (t || '')); } catch (_) {}
+        var series = (Array.isArray(data.datasets) ? data.datasets : []).slice(0, 12).map(function (d) {
+          var vals = Array.isArray(d.data) ? d.data : [], nums = [], bad = 0, missing = 0;
+          vals.forEach(function (v) {
+            var n = v && typeof v === 'object' ? (v.y != null ? v.y : v.r) : v;
+            if (n == null) missing++; else if (typeof n === 'number' && isFinite(n)) nums.push(n); else if (typeof n === 'string' && n.trim() !== '' && isFinite(+n)) nums.push(+n); else bad++;
+          });
+          return { label: String(d.label || '').slice(0, 40), n: vals.length, nums: nums.slice(0, 200), bad: bad, missing: missing, xy: vals.some(function (v) { return v && typeof v === 'object'; }) };
+        });
+        list.push({ type: String((cfg.type) || '').slice(0, 20), title: title.slice(0, 60), labels: labels.length, series: series });
+      });
+      return { marked: marked, sourced: sourced, mentionsMissing: /\b(missing|no data|not available|n\/a)\b/i.test(page), charts: list };
+    };
+  }
   function amvLayout(){
     var BLOCK = /^(block|flex|grid|list-item|table|table-cell|table-caption|flow-root|inline-block|inline-flex|inline-grid)$/;
     var textOf = function (el) { return String(el.innerText || '').replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim(); };
@@ -359,7 +390,7 @@
       'var all=document.body?document.body.getElementsByTagName("*"):[],seen=0;for(var i=0;i<all.length&&seen<400;i++){var el=all[i],own=false;for(var n=el.firstChild;n;n=n.nextSibling)if(n.nodeType===3&&n.nodeValue.trim()){own=true;break}if(!own||!vis(el))continue;seen++;' +
       'var s=getComputedStyle(el),fg=rgb(s.color),b=bg(el);if(!fg||!b||fg[3]<0.99)continue;var L1=lum(fg),L2=lum(b),r=(Math.max(L1,L2)+0.05)/(Math.min(L1,L2)+0.05),px=parseFloat(s.fontSize)||16,big=px>=24||(px>=18.66&&(+s.fontWeight>=700||s.fontWeight==="bold"));' +
       'if(r<(big?3:4.5))out.contrast.push({text:txt(el),r:Math.round(r*10)/10,need:big?3:4.5})}' +
-      'out.img=out.img.slice(0,10);out.field=out.field.slice(0,10);out.named=out.named.slice(0,10);out.contrast=out.contrast.slice(0,10);parent.postMessage({__amv:"preview-a11y",r:out},"*")}catch(_){parent.postMessage({__amv:"preview-a11y",r:null},"*")}})})();<\/script>';
+      'out.img=out.img.slice(0,10);out.field=out.field.slice(0,10);out.named=out.named.slice(0,10);out.contrast=out.contrast.slice(0,10);try{out.charts=window.__amvCharts?window.__amvCharts():null}catch(_){out.charts=null}parent.postMessage({__amv:"preview-a11y",r:out},"*")}catch(_){parent.postMessage({__amv:"preview-a11y",r:null},"*")}})})();<\/script>';
     /* SCRIPT ERRORS, FROM THE FIRST LINE ON (Dec 12, research F042). First
        in the relay so it hears the design's own scripts fail while loading,
        and kept until the checking frame has pressed everything. Text only. */
@@ -403,7 +434,7 @@
       'if(cs.length&&a&&!lay){var b=await pic(svgOf(true));if(b){g.save();g.beginPath();cs.forEach(function(c){var r=c.getBoundingClientRect();g.rect(r.left*K,r.top*K,r.width*K,r.height*K)});g.clip();g.drawImage(b,0,0,cv.width,cv.height);g.restore()}}' +
       'cv.toBlob(function(bl){if(!bl)return say({__amv:"preview-capture",err:"failed"});bl.arrayBuffer().then(function(buf){say({__amv:"preview-capture",png:buf,w:cv.width,h:cv.height,canvases:cs.length,left:left,page:!!a,layout:lay},[buf])})},"image/png")' +
       '}catch(err){say({__amv:"preview-capture",err:err&&err.name==="SecurityError"?"tainted":"failed"})}})()})})})})();<\/script>';
-    relay = cap + errs + relay + forms + pick + edit + tune + fit + a11y + ctl;
+    relay = cap + errs + relay + forms + pick + edit + tune + fit + '<script>(' + amvCharts.toString() + ')();<\/script>' + a11y + ctl;
     var dt = /^\s*<!doctype[^>]*>/i.exec(html);
     html = dt ? html.slice(0, dt[0].length) + relay + html.slice(dt[0].length) : relay + html;
     try {
