@@ -32,7 +32,10 @@ await page.evaluate(async () => {
 section('Find is in the file list, and says what it searches');
 {
   ok(await page.evaluate(() => !!document.getElementById('dev-find-b')), 'the button is in the file list header');
-  await page.click('#dev-find-b');
+  /* Since Dec 14 (Code view, queue item 4) the list's header holds Find while
+     the list shows, and an open file's own bar holds it while a file shows;
+     the one on screen is pressed. */
+  await page.locator('#dev-find-b, #dev-code-main .cv-find').filter({ visible: true }).first().click();
   await page.waitForSelector('#dev-find-in');
   const sub = await page.evaluate(() => document.querySelector('#ovr .ob-sub').textContent);
   ok(sub === 'Searches the project as it is now: me/cafe at commit abc1234, with your changes.', 'the project now, and the commit it came from', sub);

@@ -278,6 +278,9 @@ function renderCodeView(){
       const text=await file.text(); const path=file.webkitRelativePath||file.name; _devSetFile(path, text); added++; chars+=text.length;
     }
     _DEV.activePath=_DEV.activePath||_devEntryFile(); _devRenderTree(); _devShowActive();
+    /* An uploaded project is saved to Recents now, not at the first message:
+       leaving straight after an upload lost it (found Dec 14). */
+    if(added||kept) try{ _sessTouch('dev'); }catch(e){ console.error('AMV: the project could not be saved', e); }
     /* Uploading a site and seeing it is one action, not two. */
     try{ _devPaintPreview(); }catch(e){}
     if(chars>1000000) _lazyLoad('big-project.js',()=>!!window._bpOut).then(k=>{ try{ _sessTouch('dev'); }catch(e){} if(!k) toast('This project is open, but too big to keep on this device after the tab closes.','error',8000); });
@@ -1228,9 +1231,21 @@ window._devWatchChecks = async function _devWatchChecks(gh, stat){
     d.forEach(([t, a]) => { const e = document.createElementNS(NS, t); for(const k in a) e.setAttribute(k, a[k]); v.appendChild(e); }); return v; };
   const COPY = [['rect', { x: 9, y: 9, width: 12, height: 12, rx: 2 }], ['path', { d: 'M5 15H4a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1h10a1 1 0 0 1 1 1v1' }]];
   const DONE = [['path', { d: 'M20 6 9 17l-5-5' }]];
+  const FIND = [['circle', { cx: 11, cy: 11, r: 7 }], ['path', { d: 'm20 20-3.5-3.5' }]];
+  /* Find is in the list's header; with the list out of the way while a file
+     is open, the file's own bar carries it too, so it is one press away in
+     both views. */
+  const findIcon = () => {
+    const h = document.querySelector('#dev-code-main .dev-code-h');
+    if(!h || h.querySelector('.cv-find') || typeof window._devFind !== 'function') return;
+    const b = mk('button', 'cv-ic cv-find'); b.type = 'button';
+    b.setAttribute('aria-label', T('Find in project')); b.title = T('Find in project'); b.appendChild(ico(FIND));
+    b.addEventListener('click', () => window._devFind());
+    const c = h.querySelector('.cv-copy'); if(c) c.before(b); else h.appendChild(b);
+  };
   const copyIcon = () => {
     document.querySelectorAll('#dev-code-body .dev-code-h .dev-copy').forEach(old => {
-      const b = mk('button', 'cv-copy'); b.type = 'button';
+      const b = mk('button', 'cv-ic cv-copy'); b.type = 'button';
       b.setAttribute('aria-label', T('Copy')); b.title = T('Copy'); b.appendChild(ico(COPY));
       b.addEventListener('click', async () => {
         const text = (document.getElementById('dev-code-ed') || {}).value ?? decodeURIComponent(old.dataset.code || '');
@@ -1240,6 +1255,7 @@ window._devWatchChecks = async function _devWatchChecks(gh, stat){
       });
       old.replaceWith(b);
     });
+    findIcon();
   };
   const tree0 = window._devRenderTree, show0 = window._devShowActive;
   if(typeof tree0 === 'function') window._devRenderTree = function(){ const r = tree0.apply(this, arguments); try{ decorate(); paint(); }catch(e){ /* the list is drawn; only its looks are missing */ } return r; };

@@ -28,7 +28,7 @@ font. Suite: `e2e/a-big-project-opens-and-stays`.
 4. **(Done Dec 14.)** **Code view for a many-file project**: pressing Code shows the list of all
    files taking half the screen; clicking one opens its code in that half, with
    a back control to return to the list and pick another.
-5. **Preview does not work** for the uploaded project.
+5. **(Done Dec 14.)** **Preview does not work** for the uploaded project.
 6. **(Done Dec 14.)** **Copy is an icon**: the usual two-overlapping-squares icon, not the word
    "Copy". (Also seen Dec 13: in light mode the file header above the code - the
    file name and copy - is a black bar.)
@@ -160,9 +160,15 @@ items), to the full standard. Items 1-4 and 6 are done:
 - The browser crash that kept item 4 off was not item 4: Studio's hidden
   helper frames navigated twice (LESSONS 697). Suite
   `e2e/a-hidden-frame-loads-once`.
-Next: item 5 (Preview of an uploaded project: pick the real index page,
-resolve its files relative to it, run module scripts, say plainly when a
-project needs a build step), then 7 onwards.
+- **5** Preview of an uploaded project: the built page (dist, build, out,
+  _site) or the shallowest index.html; every file it names found relative to
+  it; stylesheets and their @imports, classic scripts, and module scripts
+  (through an import map) put in; pictures, fonts and sound kept at upload for
+  the preview only, stored beside the project on this device and brought back
+  with it; a project that needs a build step says so. An uploaded project is
+  saved to Recents at once (it was saved only at the first message). Find sits
+  in an open file's bar too. Suite `e2e/an-uploaded-project-previews`.
+Next: item 7 (the layout holds its shape), then 8 onwards.
 
 ## Re-verify: earlier requests (Dec 8, 11, 12) - check each ON SCREEN, fix what is not true
 

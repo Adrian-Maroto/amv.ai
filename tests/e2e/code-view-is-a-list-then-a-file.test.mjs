@@ -84,6 +84,11 @@ section('Copy is the usual icon, and it copies the file (queue item 6)');
   const c = await page.evaluate(() => { const b = document.querySelector('#dev-code-main .dev-code-h .cv-copy'); const w = document.querySelector('#dev-code-main .dev-code-h .dev-copy');
     return { icon: !!b && !!b.querySelector('svg'), word: b ? b.textContent.trim() : '', label: b && b.getAttribute('aria-label'), oldWord: !!w }; });
   ok(c.icon && c.word === '' && c.label === 'Copy' && !c.oldWord, 'an icon named Copy, not the word', c);
+  /* Find is one press away while a file is open too: the list (and its Find) is out of the way. */
+  await page.click('#dev-code-main .cv-find');
+  ok(await page.waitForSelector('#dev-find-in', { timeout: 5000 }).then(() => true, () => false), 'the file’s bar has Find, and it opens Find');
+  await page.evaluate(() => closeOvr());
+  await page.waitForTimeout(200);
   await page.click('#dev-code-main .cv-copy');
   await page.waitForTimeout(200);
   const got = await page.evaluate(() => navigator.clipboard.readText());

@@ -1707,11 +1707,13 @@ body.ws-on #nav-title{display:none}
 /* The bar above a file takes the panel's own colours: it was painted a fixed
    near-black, a black bar in light mode with the Files button lost in it. */
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-code-wrap .dev-code-h{background:var(--s1)!important;border-bottom:1px solid var(--bd)!important;align-items:center}
-.cv-copy{display:inline-grid;place-items:center;width:32px;height:32px;margin-left:auto;border:0;border-radius:var(--r-sm);background:none;color:var(--mu);cursor:pointer}
-.cv-copy:hover{background:var(--s2);color:var(--tx)}
-.cv-copy:focus-visible,.cv-back:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
-.cv-copy.done{color:var(--grn)}
-@media (pointer:coarse){.cv-copy,.cv-back{min-width:44px;min-height:44px}}
+.cv-ic{display:inline-grid;place-items:center;width:32px;height:32px;margin-left:auto;border:0;border-radius:var(--r-sm);background:none;color:var(--mu);cursor:pointer}
+.cv-ic:hover{background:var(--s2);color:var(--tx)}
+.cv-ic:focus-visible,.cv-back:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.cv-ic.done{color:var(--grn)}
+.cv-find{margin-left:auto}
+.cv-find + .cv-copy{margin-left:2px}
+@media (pointer:coarse){.cv-ic,.cv-back{min-width:44px;min-height:44px}}
 /* The file's path as it is written - the name a person looks for - not in capitals. */
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-code-layout .dev-code-h{text-transform:none!important;letter-spacing:0!important;font-size:var(--t-sm)!important;color:var(--mu)!important}
 `;

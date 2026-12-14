@@ -105,9 +105,11 @@ section('A zipped site previews its own index page, as a server would serve it')
 
 section('The kept pictures come back with the project');
 {
-  const id = await page.evaluate(async () => { for (let i = 0; i < 40 && _DEV.assetsFor !== _activeSession.dev; i++) await new Promise(r => setTimeout(r, 250)); return _activeSession.dev; });
+  const id = await page.evaluate(async () => { for (let i = 0; i < 40 && !(_activeSession.dev && _DEV.assetsFor === _activeSession.dev); i++) await new Promise(r => setTimeout(r, 250)); return _activeSession.dev; });
   ok(!!id, 'the project is saved as a session', id);
-  await page.evaluate(() => _wsLibrary('script'));
+  /* The session's own Library button leaves the project (saved, then the
+     workspace emptied for the next one). */
+  await page.evaluate(() => document.getElementById('bld-home').click());
   await page.waitForSelector('.ws-lib', { timeout: 10000 });
   ok(await page.evaluate(() => !Object.keys(_DEV.assets || {}).length), 'leaving it clears them from the tab');
   await page.evaluate((sid) => _sessResume(sid), id);
