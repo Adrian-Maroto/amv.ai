@@ -134,6 +134,7 @@ const DNA_SECTIONS=[
   ['components','','Components'],
   ['motion','','Motion'],
   ['content','','Content & AI'],
+  ['tokens','','Tokens & versions'],
 ];
 function _openDNANow(){
   const r=$('ovr'); if(!r) return;
@@ -344,6 +345,7 @@ or paste a whole CSS / Tailwind / GitHub palette - AMV finds the colors"></texta
         ${[['strictColors','Lock colors'],['strictTypography','Lock fonts'],['allowExperiments','Allow experiments']].map(t=>`<button class="dna-pill ${_DNA[t[0]]?'on':''}" data-bool="${t[0]}">${t[1]}</button>`).join('')}
       </div></div>`;
   }
+  else if(sec==='tokens'){ _dnaTokSection(c); return; }
   // wire common controls
   c.querySelectorAll('[data-txt]').forEach(inp=>on(inp,'input',()=>{ _DNA[inp.dataset.txt]=inp.value; _saveDNA(); }));
   c.querySelectorAll('[data-sel]').forEach(sel=>on(sel,'change',()=>{ _DNA[sel.dataset.sel]=sel.value; _saveDNA(); }));
@@ -351,5 +353,271 @@ or paste a whole CSS / Tailwind / GitHub palette - AMV finds the colors"></texta
   c.querySelectorAll('[data-pill]').forEach(p=>on(p,'click',()=>{ const k=p.dataset.pill; _DNA[k]=p.dataset.val; c.querySelectorAll(`[data-pill="${k}"]`).forEach(x=>x.classList.toggle('on',x===p)); _saveDNA(); _dnaFoot(); }));
   c.querySelectorAll('[data-bool]').forEach(b=>on(b,'click',()=>{ const k=b.dataset.bool; _DNA[k]=!_DNA[k]; b.classList.toggle('on',_DNA[k]); _saveDNA(); }));
 }
+
+/* ---- BRAND TOKENS, IN VERSIONS (research F062, F064, F065, T018) ----
+   The DNA's brand values as named tokens: a colour per role, the three font
+   families, the heading weight and the corner radius. "Publish" freezes them
+   as version N; a design remembers the version it was made with, and stays
+   exactly as it is until somebody reviews the change and updates it
+   (_dnaTokSync, called from Studio). Primitives are the raw values; the
+   semantic names point at them, which is what the JSON download holds. */
+const DNA_RADIUS_PX={ none:'0px', small:'4px', medium:'8px', large:'16px', pill:'999px' };
+function _dnaTokFlat(d){
+  d=d||_DNA; const t={};
+  (d.colors||[]).forEach(c=>{ if(c && c.role && /^#[0-9a-f]{6}$/i.test(c.hex||'')) t['color.'+c.role]=c.hex.toLowerCase(); });
+  if(d.headingFont) t['font.heading']=String(d.headingFont);
+  if(d.bodyFont) t['font.body']=String(d.bodyFont);
+  if(d.codeFont) t['font.code']=String(d.codeFont);
+  if(d.headingWeight) t['font.weight.heading']=String(d.headingWeight);
+  if(d.borderRadius) t['radius.base']=String(d.borderRadius);
+  return t;
+}
+function _dnaTokVersions(){ return Array.isArray(_DNA.tokenVersions) ? _DNA.tokenVersions : []; }
+function _dnaTokVersion(v){ return _dnaTokVersions().find(x=>x && x.v===v) || null; }
+function _dnaTokDiff(from, to){
+  const out=[]; const names=new Set(Object.keys(from||{}).concat(Object.keys(to||{})));
+  [...names].sort().forEach(n=>{ const a=(from||{})[n], b=(to||{})[n]; if(a!==b) out.push({ name:n, from:a==null?null:a, to:b==null?null:b }); });
+  return out;
+}
+function _dnaTokPublish(){
+  const t=_dnaTokFlat(), list=_dnaTokVersions().slice();
+  const last=list[list.length-1];
+  if(last && !_dnaTokDiff(last.t, t).length){ _DNA.tv=last.v; _saveDNA(); return last; }
+  const v=(last ? last.v : 0)+1;
+  list.push({ v, at:Date.now(), t });
+  _DNA.tokenVersions=list.slice(-50); _DNA.tv=v; _saveDNA();
+  return list[list.length-1];
+}
+/* Switching puts that version's values back into the DNA; designs made with
+   another version are not touched until each is reviewed and updated. */
+function _dnaTokUse(v){
+  const ver=_dnaTokVersion(v); if(!ver) return false;
+  const t=ver.t, cols=[];
+  Object.keys(t).forEach(k=>{ if(k.indexOf('color.')===0) cols.push({ role:k.slice(6), hex:t[k] }); });
+  if(cols.length) _DNA.colors=cols;
+  if(t['font.heading']) _DNA.headingFont=t['font.heading'];
+  if(t['font.body']) _DNA.bodyFont=t['font.body'];
+  if(t['font.code']) _DNA.codeFont=t['font.code'];
+  if(t['font.weight.heading']) _DNA.headingWeight=t['font.weight.heading'];
+  if(t['radius.base']) _DNA.borderRadius=t['radius.base'];
+  _DNA.tv=v; _saveDNA(); return true;
+}
+/* The W3C design-tokens format: primitives hold values, semantic tokens refer to them. */
+function _dnaTokJSON(t){
+  t=t||_dnaTokFlat(); const prim={ color:{}, font:{}, radius:{} }, sem={ color:{}, font:{}, radius:{} };
+  const pal=[]; Object.keys(t).forEach(k=>{ if(k.indexOf('color.')===0 && pal.indexOf(t[k])<0) pal.push(t[k]); });
+  pal.forEach((h,i)=>{ prim.color['c'+(i+1)]={ $type:'color', $value:h }; });
+  Object.keys(t).forEach(k=>{
+    const v=t[k];
+    if(k.indexOf('color.')===0) sem.color[k.slice(6)]={ $type:'color', $value:'{primitive.color.c'+(pal.indexOf(v)+1)+'}' };
+    else if(k==='font.weight.heading') sem.font['heading-weight']={ $type:'fontWeight', $value:+v||v };
+    else if(k.indexOf('font.')===0){ const id=v.toLowerCase().replace(/[^a-z0-9]+/g,'-'); prim.font[id]={ $type:'fontFamily', $value:v }; sem.font[k.slice(5)]={ $type:'fontFamily', $value:'{primitive.font.'+id+'}' }; }
+    else if(k==='radius.base'){ prim.radius[v]={ $type:'dimension', $value:DNA_RADIUS_PX[v]||v }; sem.radius.base={ $type:'dimension', $value:'{primitive.radius.'+v+'}' }; }
+  });
+  return { $description:'AMV brand tokens'+(_DNA.tv?' v'+_DNA.tv:''), primitive:prim, semantic:sem };
+}
+function _dnaTokCSS(t){
+  t=t||_dnaTokFlat();
+  return ':root{\n'+Object.keys(t).map(k=>{
+    const v=t[k], name='--'+k.replace(/\./g,'-');
+    return '  '+name+': '+(k==='radius.base' ? (DNA_RADIUS_PX[v]||v) : k.indexOf('font.')===0 && k!=='font.weight.heading' ? '"'+v.replace(/["\\]/g,'')+'"' : v)+';';
+  }).join('\n')+'\n}\n';
+}
+/* ---- Reading tokens somebody brings: design-token JSON (W3C, Tokens
+   Studio, Style Dictionary) or CSS custom properties. Nothing is applied
+   here; the review screen shows each one and applies what is ticked. */
+function _dnaTokColor(v){
+  v=String(v==null?'':v).trim();
+  const h=v.match(/^#([0-9a-f]{3}|[0-9a-f]{6}|[0-9a-f]{8})$/i);
+  if(h){ let x=h[1].toLowerCase(); if(x.length===3) x=x.split('').map(c=>c+c).join(''); return '#'+x.slice(0,6); }
+  if(/^(rgb|hsl)a?\(/i.test(v)){ const p=parseColorsFromText(v); return p[0]||null; }
+  return null;
+}
+function _dnaTokRead(text){
+  const out=[]; text=String(text||'');
+  if(text.length>2e6) return out;
+  let j=null; try{ j=JSON.parse(text); }catch(e){}
+  if(j && typeof j==='object'){
+    const leaves={};
+    const walk=(o,path,depth)=>{
+      if(!o || typeof o!=='object' || depth>12) return;
+      const val=('$value' in o) ? o.$value : (('value' in o) && typeof o.value!=='object') ? o.value : undefined;
+      if(val!==undefined){ leaves[path.join('.')]={ v:val, type:o.$type||o.type||'' }; return; }
+      Object.keys(o).slice(0,2000).forEach(k=>{ if(k[0]!=='$') walk(o[k], path.concat(k), depth+1); });
+    };
+    walk(j, [], 0);
+    const resolve=(v,n)=>{ const m=typeof v==='string' && v.match(/^\{([^}]+)\}$/); if(!m || n>8) return v; const t=leaves[m[1]]; return t ? resolve(t.v, n+1) : v; };
+    Object.keys(leaves).forEach(name=>{ const l=leaves[name]; out.push({ name, value:resolve(l.v,0), type:String(l.type) }); });
+  } else {
+    const css=text.replace(/\/\*[\s\S]*?\*\//g,'');
+    const vars={}; let m; const re=/(--[\w-]+)\s*:\s*([^;}]+)/g;
+    while((m=re.exec(css)) && out.length<2000){ vars[m[1]]=m[2].trim(); out.push({ name:m[1].slice(2), value:m[2].trim(), type:'' }); }
+    out.forEach(o=>{ const r=String(o.value).match(/^var\((--[\w-]+)\)$/); if(r && vars[r[1]]) o.value=vars[r[1]]; });
+  }
+  /* What each one would become, guessed from its name; the review can change it. */
+  return out.slice(0,400).map(o=>{
+    const n=o.name.toLowerCase(), col=_dnaTokColor(o.value);
+    let to='';
+    if(col){
+      to=/background|(^|[.\-_])bg($|[.\-_])|canvas|page/.test(n)?'color.background'
+        :/surface|card|panel|raised/.test(n)?'color.surface'
+        :/muted|subtle|secondary-text|text-secondary|placeholder/.test(n)?'color.muted'
+        :/text|foreground|(^|[.\-_])fg($|[.\-_])|ink|on-/.test(n)?'color.text'
+        :/accent|secondary/.test(n)?'color.accent'
+        :/primary|brand|main/.test(n)?'color.primary':'';
+      return { name:o.name, kind:'color', value:col, to };
+    }
+    const fam=/font|family|typeface/.test(n) && !/size|weight|height|spacing/.test(n) && typeof o.value==='string';
+    if(fam){
+      const f=String(o.value).split(',')[0].replace(/["']/g,'').trim();
+      if(!/^[\w .-]{1,60}$/.test(f)) return null;
+      to=/head|display|title/.test(n)?'font.heading':/mono|code/.test(n)?'font.code':/body|text|base|sans|ui/.test(n)?'font.body':'';
+      return { name:o.name, kind:'font', value:f, to };
+    }
+    return null;
+  }).filter(Boolean).reduce((acc, r, i, all)=>{
+    /* One guess per role: the entry named for the role itself wins (color.text
+       over brand.ink); the others are offered unticked for the person to place. */
+    if(r.to){ const tail=r.to.split('.').pop(), mine=x=>x.name.toLowerCase().split(/[.\-_]/).pop()===tail;
+      const rival=all.find(x=>x!==r && x.to===r.to && (mine(x) && !mine(r) || mine(x)===mine(r) && all.indexOf(x)<i));
+      if(rival) r=Object.assign({}, r, { to:'' }); }
+    acc.push(r); return acc;
+  }, []);
+}
+function _dnaTokApplyImport(rows){
+  let n=0;
+  rows.forEach(r=>{
+    if(!r || !r.to) return;
+    if(r.to.indexOf('color.')===0 && /^#[0-9a-f]{6}$/.test(r.value)){
+      const role=r.to.slice(6), c=_DNA.colors.find(x=>x.role===role);
+      if(c) c.hex=r.value; else _DNA.colors.push({ role, hex:r.value }); n++;
+    } else if(r.to==='font.heading'){ _DNA.headingFont=r.value; n++; }
+    else if(r.to==='font.body'){ _DNA.bodyFont=r.value; n++; }
+    else if(r.to==='font.code'){ _DNA.codeFont=r.value; n++; }
+  });
+  if(n){ _DNA.paletteName=''; _saveDNA(); }
+  return n;
+}
+/* ---- Bringing a design up to a token version. Colours are changed
+   wherever they are written (any case, and their three-digit short form);
+   font names only inside styles and font links, never in the words of the
+   page. A value two tokens shared that now differ is left alone and said. */
+function _dnaTokUpdateHTML(html, diff){
+  html=String(html||'');
+  const res={ html, done:[], unused:[], left:[] };
+  const colMap={}, colBad={};
+  diff.forEach(d=>{
+    if(d.name.indexOf('color.')!==0) return;
+    if(!d.from || !d.to){ res.left.push({ name:d.name, why:d.from?'removed':'added' }); return; }
+    if(colMap[d.from] && colMap[d.from]!==d.to) colBad[d.from]=1; else colMap[d.from]=d.to;
+  });
+  const short=h=>(h[1]===h[2]&&h[3]===h[4]&&h[5]===h[6]) ? '#'+h[1]+h[3]+h[5] : null;
+  const keys=Object.keys(colMap).filter(k=>!colBad[k]);
+  const count={};
+  if(keys.length){
+    const alts=[]; keys.forEach(k=>{ alts.push(k.slice(1)); const s=short(k); if(s) alts.push(s.slice(1)); });
+    const re=new RegExp('#('+alts.join('|')+')(?![0-9a-f])','gi');
+    html=html.replace(re,(m,g)=>{ g=g.toLowerCase(); const full=g.length===3?'#'+g[0]+g[0]+g[1]+g[1]+g[2]+g[2]:'#'+g; const to=colMap[full]; if(!to) return m; count[full]=(count[full]||0)+1; return to; });
+  }
+  diff.forEach(d=>{
+    if(d.name.indexOf('color.')!==0 || !d.from || !d.to) return;
+    if(colBad[d.from]) res.left.push({ name:d.name, why:'shared' });
+    else if(count[d.from]) res.done.push({ name:d.name, from:d.from, to:d.to, n:count[d.from] });
+    else res.unused.push(d.name);
+  });
+  diff.forEach(d=>{
+    if(!/^font\.(heading|body|code)$/.test(d.name)) return;
+    if(!d.from || !d.to){ res.left.push({ name:d.name, why:d.from?'removed':'added' }); return; }
+    const esc=d.from.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+    const word=new RegExp('(^|[^\\w-])'+esc+'(?![\\w-])','g'), plus=new RegExp('family='+esc.replace(/ /g,'\\+')+'(?=[:&;"\'])','g');
+    const safe=String(d.to).replace(/[<>"'&]/g,'');
+    let n=0;
+    const inStyle=s=>s.replace(word,(m,p)=>{ n++; return p+safe; });
+    html=html.replace(/(<style\b[^>]*>)([\s\S]*?)(<\/style>)/gi,(m,a,b,c)=>a+inStyle(b)+c)
+      .replace(/(\sstyle\s*=\s*")([^"]*)(")/gi,(m,a,b,c)=>a+inStyle(b)+c)
+      .replace(/(<link\b[^>]*href\s*=\s*")([^"]*)(")/gi,(m,a,b,c)=>a+b.replace(plus,()=>{ n++; return 'family='+safe.replace(/ /g,'+'); })+c);
+    if(n) res.done.push({ name:d.name, from:d.from, to:safe, n }); else res.unused.push(d.name);
+  });
+  diff.forEach(d=>{ if(/^(radius\.|font\.weight\.)/.test(d.name)) res.left.push({ name:d.name, why:'hand' }); });
+  res.html=html;
+  return res;
+}
+/* Studio asks this for a design made with another version: the review, then
+   the update. It resolves with what changed, or null when nothing was done. */
+function _dnaTokSync(a){
+  return new Promise(resolve=>{
+    const from=_dnaTokVersion(a && a.tv), to=_dnaTokVersion(_DNA.tv);
+    if(!from || !to || !a.html){ resolve(null); return; }
+    const diff=_dnaTokDiff(from.t, to.t), res=_dnaTokUpdateHTML(a.html, diff);
+    const sw=v=>/^#[0-9a-f]{6}$/.test(v||'')?'<span class="dna-tok-sw" style="background:'+v+'"></span>':'';
+    const val=v=>v==null?'<i>'+escH(T('none'))+'</i>':sw(v)+escH(v);
+    const said=n=>{ const d=res.done.find(x=>x.name===n); if(d) return escH(T('{0} places').replace('{0}', d.n));
+      const l=res.left.find(x=>x.name===n); if(l) return escH(l.why==='shared'?T('Two tokens shared this value; change it by hand'):l.why==='hand'?T('Not changed automatically'):T('Not changed automatically'));
+      return escH(T('Not used in this design')); };
+    const rows=diff.map(d=>'<tr><td><code>'+escH(d.name)+'</code></td><td>'+val(d.from)+'</td><td>'+val(d.to)+'</td><td>'+said(d.name)+'</td></tr>').join('');
+    const can=res.done.length>0;
+    _ghModal(T('Brand tokens v{0} to v{1}').replace('{0}', from.v).replace('{1}', to.v),
+      '<p class="ob-sub">'+escH(T('This design was made with version {0}. It stays as it is until you update it.').replace('{0}', from.v))+'</p>'
+      +'<div class="dna-tok-diff"><table><thead><tr><th>'+escH(T('Token'))+'</th><th>v'+from.v+'</th><th>v'+to.v+'</th><th>'+escH(T('In this design'))+'</th></tr></thead><tbody>'+rows+'</tbody></table></div>'
+      +(can?'':'<p class="ob-sub">'+escH(T('None of the changed values appear in this design, so updating changes nothing.'))+'</p>')
+      +'<div class="ghp-acts"><button class="btn bs" id="dtk-no" type="button">'+escH(T('Not now'))+'</button><button class="btn bp" id="dtk-go" type="button">'+escH(can?T('Update this design'):T('Mark as up to date'))+'</button></div>',
+      ()=>{
+        on($('dtk-no'),'click',()=>{ closeOvr(); resolve(null); });
+        on($('dtk-go'),'click',()=>{ closeOvr(); resolve({ v:to.v, html:res.html, res }); });
+      });
+  });
+}
+function _dnaTokSection(c){
+  const cur=_dnaTokVersion(_DNA.tv), now=_dnaTokFlat(), list=_dnaTokVersions();
+  const changed=cur ? _dnaTokDiff(cur.t, now) : [];
+  const next=(list.length ? list[list.length-1].v : 0)+1;
+  const sw=v=>/^#[0-9a-f]{6}$/.test(v||'')?'<span class="dna-tok-sw" style="background:'+v+'"></span>':'';
+  const when=t=>{ try{ return new Date(t).toLocaleDateString(); }catch(e){ return ''; } };
+  c.innerHTML=`<div class="dna-sec-t">${escH(T('Tokens & versions'))}</div><div class="dna-sec-d">${escH(T('Your colours, fonts and corners as named tokens. Publish them as a version; each design remembers the version it was made with and only changes when you update it.'))}</div>
+    <div class="dna-field"><label>${escH(T('In use'))}</label>
+      <p class="dna-tok-now" id="dna-tok-now">${cur ? escH(T('Version {0}').replace('{0}', cur.v))+(changed.length ? ' · '+escH(T('{0} changed since it was published').replace('{0}', changed.length)) : '') : escH(T('No version published yet.'))}</p>
+      ${changed.length ? '<ul class="dna-tok-ch">'+changed.map(d=>'<li><code>'+escH(d.name)+'</code> '+sw(d.from)+escH(d.from||'-')+' → '+sw(d.to)+escH(d.to||'-')+'</li>').join('')+'</ul>' : ''}
+      <button class="btn bp" id="dna-tok-pub" type="button" ${cur && !changed.length ? 'disabled' : ''}>${escH(T('Publish as version {0}').replace('{0}', next))}</button>
+    </div>
+    ${list.length ? `<div class="dna-field"><label>${escH(T('Versions'))}</label><div class="dna-tok-list">${list.slice().reverse().map(x=>`<div class="dna-tok-v"><span>v${x.v} · ${escH(when(x.at))} · ${Object.keys(x.t).length} ${escH(T('tokens'))}</span>${x.v===_DNA.tv ? `<b>${escH(T('In use'))}</b>` : `<button class="btn bs" type="button" data-tokuse="${x.v}">${escH(T('Use this version'))}</button>`}</div>`).join('')}</div></div>` : ''}
+    <div class="dna-field"><label>${escH(T('Download'))}</label><div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button class="btn" id="dna-tok-json" type="button">${escH(T('Tokens (JSON)'))}</button><button class="btn" id="dna-tok-css" type="button">${escH(T('CSS variables'))}</button></div></div>
+    <div class="dna-field"><label for="dna-tok-paste">${escH(T('Bring in tokens (JSON or CSS)'))}</label>
+      <input type="file" id="dna-tok-file" class="sr-only" tabindex="-1" aria-hidden="true" accept=".json,.css,.txt,application/json,text/css">
+      <textarea class="dna-paste-box" id="dna-tok-paste" aria-label="${escH(T('Or paste them here'))}" placeholder="${escH(T('Or paste them here'))}"></textarea>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px"><button class="btn" id="dna-tok-read" type="button">${escH(T('Read them'))}</button><button class="btn" id="dna-tok-pickf" type="button">${escH(T('Choose a file'))}</button></div>
+      <div id="dna-tok-review" aria-live="polite"></div>
+    </div>`;
+  const redraw=()=>{ _dnaTokSection(c); _dnaFoot(); };
+  on($('dna-tok-pub'),'click',()=>{ const v=_dnaTokPublish(); toast(T('Published as version {0}.').replace('{0}', v.v),'success'); redraw(); });
+  c.querySelectorAll('[data-tokuse]').forEach(b=>on(b,'click',()=>{ if(_dnaTokUse(+b.dataset.tokuse)){ toast(T('Version {0} is in use. Designs made with another version change only when you update them.').replace('{0}', b.dataset.tokuse),'success',6000); redraw(); } }));
+  const name='brand-tokens'+(_DNA.tv?'-v'+_DNA.tv:'');
+  on($('dna-tok-json'),'click',()=>_saveBlob(new Blob([JSON.stringify(_dnaTokJSON(now), null, 2)+'\n'],{type:'application/json'}), name+'.json'));
+  on($('dna-tok-css'),'click',()=>_saveBlob(new Blob([_dnaTokCSS(now)],{type:'text/css'}), name+'.css'));
+  const review=text=>{
+    const box=$('dna-tok-review'), rows=_dnaTokRead(text);
+    if(!rows.length){ box.innerHTML='<p class="dna-mini" role="alert">'+escH(T('No colours or font families were found in that. AMV reads design-token JSON and CSS custom properties.'))+'</p>'; return; }
+    const targets=['color.primary','color.accent','color.background','color.surface','color.text','color.muted'];
+    _DNA.colors.forEach(x=>{ if(targets.indexOf('color.'+x.role)<0) targets.push('color.'+x.role); });
+    const opts=(r)=>'<option value="">'+escH(T('Leave out'))+'</option>'+(r.kind==='color'?targets:['font.heading','font.body','font.code']).map(t=>'<option value="'+t+'"'+(t===r.to?' selected':'')+'>'+escH(t)+'</option>').join('');
+    box.innerHTML='<div class="dna-tok-diff"><table><thead><tr><th>'+escH(T('Use'))+'</th><th>'+escH(T('Token'))+'</th><th>'+escH(T('Value'))+'</th><th>'+escH(T('Becomes'))+'</th><th>'+escH(T('Now'))+'</th></tr></thead><tbody>'
+      +rows.map((r,i)=>'<tr><td><input type="checkbox" data-tokrow="'+i+'" aria-label="'+escH(r.name)+'"'+(r.to?' checked':'')+'></td><td><code>'+escH(r.name)+'</code></td><td>'+sw(r.value)+escH(r.value)+'</td><td><select data-tokto="'+i+'" aria-label="'+escH(T('Becomes'))+'">'+opts(r)+'</select></td><td data-toknow="'+i+'"></td></tr>').join('')
+      +'</tbody></table></div><button class="btn bp" id="dna-tok-apply" type="button">'+escH(T('Apply the ticked ones'))+'</button>';
+    const showNow=i=>{ const sel=box.querySelector('[data-tokto="'+i+'"]'), cell=box.querySelector('[data-toknow="'+i+'"]'); const v=sel.value ? now[sel.value] : ''; cell.innerHTML=v ? sw(v)+escH(v) : ''; };
+    rows.forEach((r,i)=>{ showNow(i); on(box.querySelector('[data-tokto="'+i+'"]'),'change',e=>{ r.to=e.target.value; box.querySelector('[data-tokrow="'+i+'"]').checked=!!r.to; showNow(i); }); });
+    on($('dna-tok-apply'),'click',()=>{
+      const pick=rows.filter((r,i)=>box.querySelector('[data-tokrow="'+i+'"]').checked && r.to);
+      const n=_dnaTokApplyImport(pick);
+      toast(n ? T('{0} applied. Publish a version when you are happy with them.').replace('{0}', n) : T('Nothing was ticked.'), n?'success':'info', 6000);
+      if(n) redraw();
+    });
+  };
+  on($('dna-tok-read'),'click',()=>review($('dna-tok-paste').value));
+  on($('dna-tok-pickf'),'click',()=>$('dna-tok-file').click());
+  on($('dna-tok-file'),'change',e=>{ const f=e.target.files && e.target.files[0]; if(!f) return;
+    if(f.size>2e6){ toast(T('That file is larger than 2 MB.'),'error'); return; }
+    f.text().then(review).catch(()=>toast(T('That file could not be read.'),'error')); });
+}
+try{ Object.assign(window, { _dnaTokSync, _dnaTokFlat, _dnaTokDiff, _dnaTokPublish, _dnaTokUse, _dnaTokJSON, _dnaTokCSS, _dnaTokRead, _dnaTokApplyImport, _dnaTokUpdateHTML }); }catch(e){}
 
 try{ window._openDNANow = _openDNANow; window.resetDNA = resetDNA; }catch(e){}

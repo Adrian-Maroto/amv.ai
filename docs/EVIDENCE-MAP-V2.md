@@ -6,7 +6,7 @@ The owner's research packages (Dec 12) carried 57 release test cases (AMV_COMPLE
 
 ## Release test cases (57)
 
-Totals: Verified 46, Partial 7, Absent 4.
+Totals: Verified 47, Partial 7, Absent 3.
 
 | ID | What | Expected | Status | Evidence | Rests on | Note |
 |---|---|---|---|---|---|---|
@@ -27,7 +27,7 @@ Totals: Verified 46, Partial 7, Absent 4.
 | T015 | Sandbox preview | Blocked; no app cookies or cross-origin credential disclosure | **Verified** | `worker/somebody-elses-code-runs-on-this-page`, `worker/no-route-lends-its-cookie-to-a-stranger` | F055, F092 | - |
 | T016 | Responsive layout | Core content fits; no unexpected horizontal scroll or clipping | **Verified** | `e2e/a-design-is-measured-at-phone-and-desktop-width`, `e2e/nothing-is-too-narrow` | F058 | - |
 | T017 | Keyboard use | Logical focus, keyboard actions, proper labels | **Verified** | `e2e/point-at-a-part-of-a-design`, `e2e/a-design-is-checked-for-accessibility`, `e2e/every-control-is-big-enough-to-hit` | F052, F078 | - |
-| T018 | Design token sync | Explicit diff; old artifacts unchanged until update | **Absent** | - | F065, F062 | - |
+| T018 | Design token sync | Explicit diff; old artifacts unchanged until update | **Verified** | `e2e/a-designs-brand-tokens-are-versioned-and-synced` | F065, F062 | - |
 | T019 | Export HTML | Content/behavior supported; no broken asset paths | **Verified** | `e2e/studio-reads-like-a-transcript` | F059 | - |
 | T020 | Export ZIP | Valid paths, manifest, licenses, no secrets | **Verified** | `e2e/a-download-is-a-real-zip-safe-to-hand-on`, `worker/an-export-is-not-a-key-handout` | F060, F094 | - |
 | T021 | PDF/PPTX fidelity | Correct page/slide count, legibility; unsupported behaviors disclosed | **Verified** | `e2e/a-design-downloads-as-a-picture-and-an-svg`, `e2e/a-design-becomes-editable-slides`, `e2e/an-answer-downloads-as-office` | F076, F077 | - |
@@ -129,7 +129,7 @@ Totals: Verified 35, Partial 10, Blocked 1, Not applicable 6.
 
 ## The deep research chapters (27)
 
-Each Code, Systems and Design chapter of AMV_DEEP_RESEARCH_V2 against the requirement rows it rests on (its Security chapters are the scenarios above). A chapter is as strong as its weakest row. Totals: Verified 13, Partial 8, Absent 6.
+Each Code, Systems and Design chapter of AMV_DEEP_RESEARCH_V2 against the requirement rows it rests on (its Security chapters are the scenarios above). A chapter is as strong as its weakest row. Totals: Verified 14, Partial 8, Absent 5.
 
 | Chapter | Status | Rests on | Evidence | Note |
 |---|---|---|---|---|
@@ -154,8 +154,8 @@ Each Code, Systems and Design chapter of AMV_DEEP_RESEARCH_V2 against the requir
 | Design 01 Product boundaries and parity | **Partial** | F079 | `worker/share-pages`, `worker/a-shared-page-can-be-reported-by-anyone` | A design does not advertise a computed capability profile (what can be edited, exported, shared). |
 | Design 02 Canonical model, identity, patch transactions | **Partial** | F010, F054, F057 | `worker/your-files-are-in-your-account`, `e2e/a-build-can-go-back-to-any-version`, `e2e/a-pointed-change-touches-only-its-part`, `e2e/point-at-a-part-of-a-design`, `e2e/adjust-a-part-of-a-design`, `e2e/studio-reads-like-a-transcript` | - |
 | Design 03 Canvas geometry, hit testing, layout constraints | **Absent** | F067, F068 | - | - |
-| Design 04 Design tokens and component compatibility | **Absent** | F062, F065 | - | - |
-| Design 05 Figma and repository imports | **Absent** | F085, F064 | - | - |
+| Design 04 Design tokens and component compatibility | **Verified** | F062, F065 | `e2e/a-designs-brand-tokens-are-versioned-and-synced` | - |
+| Design 05 Figma and repository imports | **Absent** | F085, F064 | `e2e/a-designs-brand-tokens-are-versioned-and-synced` | - |
 | Design 06 Collaborative editing and history | **Absent** | F081, F072 | `worker/a-team-edits-one-project-together` | - |
 | Design 07 Exports and fidelity contracts | **Verified** | F075, F076, F077, F082 | `e2e/a-design-downloads-as-a-picture-and-an-svg`, `e2e/studio-makes-interactive-3d`, `e2e/a-design-becomes-editable-slides`, `e2e/an-answer-downloads-as-office` | - |
 | Design 08 Accessible editor and visual regression | **Partial** | F078, F111, F052 | `e2e/a-design-is-checked-for-accessibility`, `e2e/every-control-is-big-enough-to-hit`, `e2e/point-at-a-part-of-a-design` | - |

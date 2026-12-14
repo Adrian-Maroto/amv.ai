@@ -1258,6 +1258,25 @@
         if (res.a11y && res.a11y.charts) chartNotes(res.a11y.charts, hist.map(x => x.brief || '').concat(a.brief || '')).forEach(note);
         if (Array.isArray(res.errors) && res.errors.length) note(fill('{0} script error(s):', res.errors.length) + ' ' + res.errors.slice(0, 2).map(x => '“' + x + '”').join(', ') + '.');
       });
+      /* MADE WITH ANOTHER TOKEN VERSION (research T018): said, and changed
+         only when the person has seen the difference and asked for it. */
+      const vs = (typeof _DNA !== 'undefined' && Array.isArray(_DNA.tokenVersions)) ? _DNA.tokenVersions : [];
+      if (a.tv && _DNA.tv && a.tv !== _DNA.tv && vs.some(x => x.v === a.tv) && vs.some(x => x.v === _DNA.tv)) {
+        const t = el('div', 'st-note', fill('Made with brand tokens v{0}.', a.tv) + ' ' + fill('Version {0} is in use.', _DNA.tv) + ' ');
+        const b = el('button', 'st-undo', tr('Review the change')); b.type = 'button';
+        b.addEventListener('click', async () => {
+          const ok = await _lazyLoad('dna-editor.js', () => typeof window._dnaTokSync === 'function');
+          if (!ok) { toast(tr('That could not be loaded. Check your connection and try again.'), 'error', 5000); return; }
+          const r = await window._dnaTokSync(a);
+          if (!r) return;
+          const n = r.res.done.reduce((s, d) => s + d.n, 0);
+          a.tv = r.v;
+          _studioSetHTML(r.html, fill('Update to brand tokens v{0}', r.v), a, n ? fill('Updated to brand tokens v{0}:', r.v) + ' ' + fill('{0} changes', n) + ' (' + r.res.done.map(d => d.name).join(', ') + ').' : fill('Marked as made with brand tokens v{0}. Nothing in it needed changing.', r.v));
+          if (_studioIsShown(a)) _studioRenderPreview(r.html);
+          _studioRenderArtifacts();
+        });
+        t.appendChild(b); notes.appendChild(t);
+      }
       /* Marked once both have looked, so silence means checked and fine. */
       Promise.allSettled([fitP, ctlP]).then(() => { notes.dataset.checked = '1'; });
       if (i > 0) {
@@ -1265,6 +1284,7 @@
         u.setAttribute('aria-label', tr('Undo the last change'));
         u.addEventListener('click', () => {
           const prev = hist[i - 1]; if (!prev) return;
+          a.tv = prev.tv;
           _studioSetHTML(prev.html, '', a, tr('Put back how it was before that change.'));
           if (_studioIsShown(a)) _studioRenderPreview(prev.html);
           _studioRenderArtifacts();

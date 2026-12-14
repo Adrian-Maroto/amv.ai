@@ -18922,3 +18922,15 @@ textarea.run-in{resize:vertical;min-height:88px;line-height:1.5}
 body.light .mb.u{background:var(--s2)!important}
 .dev-msg-u{border:0;border-radius:20px;background:var(--s3)}
 .dev-fold-s{font-size:var(--t-sm)}
+
+/* LAYER A496 - brand tokens (research F062, F064, T018): the versions, the
+   import review and the diff a design is updated from. */
+.dna-tok-sw{display:inline-block;width:12px;height:12px;border-radius:var(--r-xs);border:1px solid var(--bd);vertical-align:-2px;margin-right:6px}
+.dna-tok-now{margin:0 0 var(--sp-2);color:var(--tx)}
+.dna-tok-ch{margin:0 0 var(--sp-3);padding-left:18px;font-size:var(--t-sm);color:var(--mu)}
+.dna-tok-list{display:flex;flex-direction:column;gap:var(--sp-2)}
+.dna-tok-v{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-2);font-size:var(--t-sm)}
+.dna-tok-diff{max-height:50vh;overflow:auto;margin:var(--sp-3) 0}
+.dna-tok-diff table{width:100%;border-collapse:collapse;font-size:var(--t-sm)}
+.dna-tok-diff th,.dna-tok-diff td{text-align:left;padding:6px 8px;border-bottom:1px solid var(--bd);vertical-align:middle}
+.dna-tok-diff th{color:var(--mu);font-weight:500}

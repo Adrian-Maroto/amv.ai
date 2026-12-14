@@ -27273,7 +27273,7 @@ function _studioSetHTML(html, brief, target, said){
      that undoes it; a reload right after lost the undo. */
   a.html=html; if(brief) a.brief=brief;
   if(!Array.isArray(a.history)) a.history=[];
-  a.history.push(said ? {brief:brief||'', html, ts:Date.now(), said:String(said).slice(0,400)} : {brief:brief||'', html, ts:Date.now()});
+  a.history.push(said ? {brief:brief||'', html, ts:Date.now(), said:String(said).slice(0,400), tv:a.tv} : {brief:brief||'', html, ts:Date.now(), tv:a.tv});
   if(a.history.length>30) a.history=a.history.slice(-30);
   if(a === _studioActive()) _STUDIO.html=html; // keep legacy field in sync
   const here = _STUDIO.artifacts.indexOf(a) >= 0;
@@ -27321,7 +27321,7 @@ async function _studioCreate(brief){
     _studioStatus('Designing…');
     const resp=await aiComplete(dnaPromptBlock()+'\n\nDesign this, obeying the DESIGN DNA exactly. Make it breathtaking - award-tier, finished:\n'+brief, sys, {max_tokens:16000, model:_sectionModel('design')});
     const html=extractCode(resp,'html')||extractCode(resp)||resp;
-    _studioSetHTML(html, brief, mine);
+    mine.tv=_DNA.tv; _studioSetHTML(html, brief, mine);
     if(_studioIsShown(mine)) _studioRenderPreview(html);
     _studioRenderArtifacts();
     _studioStatus('');
@@ -27339,7 +27339,7 @@ async function _studioRefine(){
     /* What it said about the change, outside the code: shown in the
        conversation as its reply (owner, Dec 12). */
     const said=String(resp||'').replace(/```[\s\S]*?(```|$)/g,' ').replace(/\s+/g,' ').trim().slice(0,400);
-    _studioSetHTML(html, msg, a, said);
+    a.tv=_DNA.tv; _studioSetHTML(html, msg, a, said);
     if(_studioIsShown(a)) _studioRenderPreview(html);
     _studioRenderArtifacts(); _studioStatus('');
   }catch(err){ _studioStatus(_errText(err)); }

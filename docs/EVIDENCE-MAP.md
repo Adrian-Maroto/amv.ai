@@ -2,7 +2,7 @@
 
 Each requirement from the research library's feature backlog (`08_implementation_master_plan/feature_backlog.csv`), with where AMV stands. **Verified** means a suite in this repository whose stated purpose covers the acceptance criterion passes in `npm run check` (first pass, Dec 12: matched by each suite's own description; reading every Verified row assertion by assertion against the acceptance text is the next pass, and a row that does not hold moves to Partial); **Partial** says what is missing; **Absent** is not built; **Blocked** needs the owner. Suites are linked by name under `tests/`. Reviewed Dec 12 2026 against the code, not inferred from the research.
 
-Totals: Verified 94, Partial 16, Absent 12, Blocked 3.
+Totals: Verified 97, Partial 14, Absent 11, Blocked 3.
 
 ## Core
 
@@ -79,10 +79,10 @@ Totals: Verified 94, Partial 16, Absent 12, Blocked 3.
 | F059 | P0 | HTML export | **Verified** | `e2e/studio-reads-like-a-transcript` | Downloads the design as a standalone .html. |
 | F060 | P0 | ZIP export | **Verified** | `e2e/a-download-is-a-real-zip-safe-to-hand-on` | Built Dec 12. |
 | F061 | P0 | Build handoff | **Absent** | — | Removed Dec 12 on the owner's direction: Studio is a plain chat, so there are no panels for this. A design no longer opens in Coding from Studio; the code is still under Code and Download. |
-| F062 | P1 | Design tokens | **Partial** | - | Design DNA holds brand values; no versioned primitive/semantic tokens. |
+| F062 | P1 | Design tokens | **Verified** | `e2e/a-designs-brand-tokens-are-versioned-and-synced` | Dec 14: the Design DNA's brand values are named tokens (a colour per role, the three font families, the heading weight, the corner radius), downloaded in the W3C design-token format as primitives holding values and semantic tokens referring to them, or as CSS custom properties. Publishing freezes them as a numbered version (publishing nothing new makes no new version) and any version can be put back in use. Versions are kept with the DNA in the browser's saved settings, not on the server. |
 | F063 | P1 | Component mapping | **Absent** | - | - |
-| F064 | P1 | Brand import | **Partial** | - | Brand values entered by hand; no import with review. |
-| F065 | P1 | Design sync | **Absent** | - | - |
+| F064 | P1 | Brand import | **Verified** | `e2e/a-designs-brand-tokens-are-versioned-and-synced` | Dec 14: design-token JSON (W3C, Tokens Studio, Style Dictionary, references followed) or CSS custom properties (var() followed) is read into a review table: each colour or font family, its value, the role it would become (guessed from its name, one guess per role) and the current value. Only the ticked rows are applied, and applying does not publish. Markup posing as a font and values that are not colours or families are not offered. Importing from a live website or Figma is not built (F085). |
+| F065 | P1 | Design sync | **Verified** | `e2e/a-designs-brand-tokens-are-versioned-and-synced` | Dec 14: each Studio design remembers the token version it was made with. With another version in use it says so in one line under the newest reply; the review lists every changed token with both values and how many places in this design use it, and the design changes only on Update: colours wherever written (any case, short form), fonts only in its styles and font links, never the page's words. A value two tokens shared is left and named; radius and weight are named as not changed automatically. Every other design stays byte for byte as it was; Undo restores the design and its version. Sync to Figma or to a code repository is not built. |
 | F066 | P1 | Layer controls | **Absent** | — | Removed Dec 12 on the owner's direction: Studio is a plain chat, so there are no panels for this. Moving or hiding a part is a request in words, followed by Undo if it is wrong. |
 | F067 | P1 | Drag resize | **Absent** | — | Not planned (owner, Dec 12: Studio is a plain chat with no panels). Size is changed by asking, followed by Undo if it is wrong. |
 | F068 | P1 | Alignment guides | **Absent** | — | Not planned (owner, Dec 12: Studio is a plain chat with no panels). There is no canvas to drag on, so there is nothing to align. |
