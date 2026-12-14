@@ -49,15 +49,19 @@ section('My handoffs is top right, counting what is new');
   ok(r.text === 'My handoffs 2' && r.label === 'My handoffs, 2 new', 'the two not yet opened are counted, and said', r);
 }
 
-section('It shows the three groups, and the way back');
+section('It shows Mine and Sent, and the way back');
 {
   await page.click('[data-dact="hoMine"]');
-  await page.waitForSelector('#ho-g-in', { timeout: 3000 });
+  await page.waitForSelector('#ho-g-in', { timeout: 5000 });
   const r = await page.evaluate(() => ({ h2: document.getElementById('ho-h').textContent, focus: document.activeElement && document.activeElement.id,
     groups: [...document.querySelectorAll('.ho-sec h3')].map(h => h.childNodes[0].textContent.trim()),
     form: !!document.getElementById('ho-new'), back: (document.querySelector('.ho-top [data-dact="hoNew"]') || {}).textContent || '' }));
   ok(r.h2 === 'My handoffs' && r.focus === 'ho-h', 'the page says where it is, and focus goes there', r);
-  ok(JSON.stringify(r.groups) === JSON.stringify(['Sent to you', 'Sent by you', 'Resolved']), 'Sent to you, Sent by you, Resolved', r.groups);
+  ok(JSON.stringify(r.groups) === JSON.stringify(['Sent to you']), 'Mine opens first: what was sent to you', r.groups);
+  await page.click('#ho-tab-sent');
+  const g2 = await page.evaluate(() => [...document.querySelectorAll('.ho-sec h3')].map(h => h.childNodes[0].textContent.trim()));
+  ok(JSON.stringify(g2) === JSON.stringify(['Waiting', 'Resolved']), 'and Sent: waiting, then resolved', g2);
+  await page.click('#ho-tab-mine');
   ok(!r.form && r.back === 'Hand something off', 'the form gives way, and Hand something off is top right', r);
   await page.click('.ho-top [data-dact="hoNew"]');
   await page.waitForTimeout(400);

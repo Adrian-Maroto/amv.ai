@@ -73,10 +73,10 @@ font. Suite: `e2e/a-big-project-opens-and-stays`.
     the best "connected" screens.
 
 ### Handoff
-21. **A back arrow** from a handoff to the main Handoff page; pressing Handoff
+21. **(Done Dec 14.)** **A back arrow** from a handoff to the main Handoff page; pressing Handoff
     in the toolbar while inside one returns to the main page.
-22. **A short loader** when opening, not an instant jump.
-23. **My handoffs reads like an inbox**: a Sent tab - everything sent, with
+22. **(Done Dec 14.)** **A short loader** when opening, not an instant jump.
+23. **(Done Dec 14.)** **My handoffs reads like an inbox**: a Sent tab - everything sent, with
     what is resolved - and a Mine tab: what was sent to me on top, done ones
     further down and faded.
 
@@ -228,7 +228,15 @@ items), to the full standard. Items 1-4 and 6 are done:
   account (e.g. the email) is NOT shown: the server does not store it, and
   storing it is a change to saved data - the owner's call. Suite
   `e2e/connected-accounts-read-as-one-list`.
-Next: item 21 (Handoff back arrow), then 22 onwards.
+- **21-23** My handoffs has a back arrow to Handoff, and Handoff in the
+  sidebar always lands on Handoff (from My handoffs, or from work opened out
+  of one). Opening My handoffs shows a short loader while the list is brought
+  up to date (at least a moment, never more than a few seconds), instead of
+  the cards jumping in and redrawing. Two tabs: Mine - sent to you, open ones
+  first, done ones below and faded - and Sent - waiting, then resolved;
+  sending one opens Sent with it on top; arrow keys move between the tabs.
+  Suite `e2e/my-handoffs-reads-like-an-inbox`.
+Next: item 24 (what a Crew job asks for fits the job), then 25 onwards.
 
 ## Re-verify: earlier requests (Dec 8, 11, 12) - check each ON SCREEN, fix what is not true
 

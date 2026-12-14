@@ -24,7 +24,10 @@ const r = await page.evaluate(async () => {
   /* Since Dec 11 the form is the page and the lists are behind My handoffs. */ S._hoView = 'mine';
   setTab('handoff');
   for (let i = 0; i < 60 && !document.querySelector('.ho-card'); i++) await new Promise(x => setTimeout(x, 100));
-  const cards = [...document.querySelectorAll('.ho-card')].map(c => ({ id: c.getAttribute('data-ho-id'), when: (c.querySelector('.ho-when') || {}).textContent || '', ctx: (c.querySelector('.ho-ctx') || {}).textContent || '' }));
+  /* Since Dec 14 My handoffs has two tabs: what came to you (Mine) and what you sent (Sent). */
+  const read = () => [...document.querySelectorAll('.ho-card')].map(c => ({ id: c.getAttribute('data-ho-id'), when: (c.querySelector('.ho-when') || {}).textContent || '', ctx: (c.querySelector('.ho-ctx') || {}).textContent || '' }));
+  S._hoLoading = false; S._hoTab = 'mine'; renderHandoffView(); const mineCards = read();
+  S._hoTab = 'sent'; renderHandoffView(); const cards = mineCards.concat(read());
   // A refresh that fails keeps what was there.
   AMV_API.listHandoff = async () => { throw new Error('offline'); };
   await _hoSyncNow();
@@ -45,7 +48,7 @@ section('An undelivered transfer is not headed "Sent" (Build 21 audit AMV21-92)'
     try { Object.defineProperty(AMV_API, 'live', { configurable: true, get: () => false }); } catch (e) {}
     store('amv_handoffs_out', [{ id: 'hf1', to: 'alex@x.com', title: 'Draft', context: 'x', status: 'failed' }, { id: 'hf2', to: 'sam@x.com', title: 'Done one', context: 'y', status: 'waiting' }]);
     store('amv_handoffs_in', []);
-    S._hoView = 'mine'; renderHandoffView();
+    S._hoView = 'mine'; S._hoTab = 'sent'; S._hoLoading = false; renderHandoffView();
     const head = (id) => { const c = document.querySelector('.ho-card[data-ho-id="' + id + '"]'); return c ? c.querySelector('.ho-dir').textContent + ' | ' + c.textContent.replace(/\s+/g, ' ') : ''; };
     return { failed: head('hf1'), ok: head('hf2') };
   });

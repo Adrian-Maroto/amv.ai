@@ -38,20 +38,22 @@ const open = () => page.evaluate(async () => {
   await _hoSyncNow(); S._hoView = 'new'; setTab('handoff');
   for (let i = 0; i < 30 && !document.querySelector('[data-dact="hoMine"]'); i++) await new Promise(x => setTimeout(x, 100));
   document.querySelector('[data-dact="hoMine"]').click();
-  for (let i = 0; i < 60 && !document.querySelector('.ho-card'); i++) await new Promise(x => setTimeout(x, 100));
+  for (let i = 0; i < 60 && (!document.querySelector('.ho-card') || document.querySelector('.ho-skel')); i++) await new Promise(x => setTimeout(x, 100));
 });
+/* My handoffs has two tabs since Dec 14 (owner, Dec 13): Mine and Sent. */
+const tab = (k) => page.evaluate(async (k) => { document.getElementById('ho-tab-' + k).click(); await new Promise(x => setTimeout(x, 50)); }, k);
 const group = (id) => page.evaluate((id) => [...document.querySelectorAll('#' + id + ' .ho-card')].map(c => ({
   id: c.getAttribute('data-ho-id'), title: c.querySelector('.ho-t').textContent, status: (c.querySelector('.ho-h .ho-status') || {}).textContent || '',
   res: (c.querySelector('.ho-res-h') || {}).textContent || '', note: (c.querySelector('.ho-res-note') || {}).textContent || '', none: !!c.querySelector('.ho-res-none'),
   done: !!c.querySelector('[data-dact="hoDone"]') })), id);
 
-section('Three groups, each newest first');
+section('Mine, then Sent: each group newest first');
 await open();
-const inn = await group('ho-g-in'), wait = await group('ho-g-wait'), res = await group('ho-g-done');
+const inn = await group('ho-g-in'); await tab('sent'); const wait = await group('ho-g-wait'), res = await group('ho-g-done'); await tab('mine');
 ok(inn.map(x => x.title).join(' | ') === 'Fix the pricing page | Old review', 'sent to you, newest first', inn.map(x => x.title));
 ok(wait.map(x => x.title).join(' | ') === 'Q3 report intro | Logo files', 'what you sent that is not resolved, newest first', wait.map(x => x.title));
 ok(res.map(x => x.title).join(' | ') === 'Quick yes | Launch checklist', 'what you sent that is resolved, most recently resolved first', res.map(x => x.title));
-ok(!(await page.evaluate(() => !!document.querySelector('.ho-f, .is-latest'))), 'no mixed list, no filters - the three groups are the page');
+ok(!(await page.evaluate(() => !!document.querySelector('.ho-f, .is-latest'))), 'no mixed list, no filters - two tabs, and the groups under them');
 
 section('"Opened" only when it was');
 ok(/^Opened · /.test(wait[0].status) && wait[1].status === 'Not opened yet', 'a sent one says Opened with the day, or Not opened yet', wait.map(x => x.status));
