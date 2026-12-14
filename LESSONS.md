@@ -16766,3 +16766,16 @@ person sets on an element is read from the element before replacing it; an
 event that reports it later is a second source, not the only one. And a
 suite that fails "sometimes" on untouched code is reporting a race in the
 product until shown otherwise.
+
+## 699 (Dec 14) - "nothing has focus" is not the same as "focus was lost"
+The owner could not set a Crew job to 4 in the morning: typing the hour sent
+the keyboard to the window's X. The window's focus keeper moved focus to its
+first control on any change inside the window whenever `document.activeElement`
+was not in it - and as a time field takes a complete value, Chrome reports the
+BODY as focused for the length of the change event, while the field still has
+focus. The job window updates a label on that change, so the keeper fired in
+exactly that moment. It now also remembers the control that had focus in the
+window and leaves the focus alone while that control still exists; it still
+gives focus to a window that opens, and back to the window when the focused
+control is removed. Rule: a guard that infers "the user lost focus" must look
+at what the user was in, not only at what the browser reports this instant.

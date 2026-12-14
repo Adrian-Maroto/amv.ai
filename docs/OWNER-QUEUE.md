@@ -87,7 +87,7 @@ font. Suite: `e2e/a-big-project-opens-and-stays`.
     so on. Go through EVERY job in EVERY country.
 25. **A job's own screen looks bad** - hard to use, not clean. Make it as good
     as Crew's main screen.
-26. **The time picker jumps to the X button** while you set the time. You must
+26. **(Done Dec 14.)** **The time picker jumps to the X button** while you set the time. You must
     be able to pick e.g. 4 in the morning, a minute later, etc.
 27. **Thousands of tests**: every country, niche jobs typed into the main chat
     and into Crew. Does AMV recognise what to do when the job is not in the
@@ -236,7 +236,11 @@ items), to the full standard. Items 1-4 and 6 are done:
   first, done ones below and faded - and Sent - waiting, then resolved;
   sending one opens Sent with it on top; arrow keys move between the tabs.
   Suite `e2e/my-handoffs-reads-like-an-inbox`.
-Next: item 24 (what a Crew job asks for fits the job), then 25 onwards.
+- **26** The keyboard stays in the time field: 4:01 in the morning is set
+  key by key, a minute later with the arrow. The cause was the window's focus
+  keeper (LESSONS 699), so every window with a time or date field is fixed.
+  Suite `e2e/the-time-picker-keeps-its-place`.
+Next: item 24 (what a Crew job asks for fits the job), then 25 and 27.
 
 ## Re-verify: earlier requests (Dec 8, 11, 12) - check each ON SCREEN, fix what is not true
 

@@ -2180,10 +2180,15 @@ function _ovrDialogRole(ovr){
 function _initOverlayFocus(){
   try{
     const ovr=$('ovr'); if(!ovr || typeof MutationObserver==='undefined') return;
+    /* The field that had focus in the window. While it is still there, a change
+       inside the window is not a lost focus: Chrome reports no focus at all for
+       a moment as a time field takes its value, and this used to send the
+       person to the X mid-time (queue item 26). */
+    let last=null; ovr.addEventListener('focusin',e=>{ last=e.target; });
     new MutationObserver(()=>{
       if(!ovr.children.length) return;
       _ovrDialogRole(ovr);
-      if(ovr.contains(document.activeElement)) return;   // it already has focus
+      if(ovr.contains(document.activeElement) || (last && last.isConnected && ovr.contains(last))) return;   // it already has focus
       const cur=document.activeElement;
       if(!_ovrReturnFocus && cur && cur!==document.body) _ovrReturnFocus=cur;
       const f=_ovrFocusables(ovr)[0];
