@@ -224,7 +224,7 @@ const _TOOL_DEFAULTS = {
          deploySlug:'', deployedOnce:false, lastHTML:'', name:'', files:[], gh:null, fromDesign:null,
          handoff:null, dirHandle:null, usingWorkspace:false, busy:false,
          compact:null, atHome:false, queue:[], stop:false, ctrl:null,
-         problems:[], turnStartedAt:0, turnEndedAt:0, turnNote:null },
+         problems:[], turnStartedAt:0, turnEndedAt:0, turnNote:null, assets:{}, assetsFor:'' },
   /* `atHome` is the same view intent Dev declares above and Studio below, and
      Lab is the one of the three that did not have it until the sidebar's Build
      entry needed a way home that does not delete somebody's code. A new session

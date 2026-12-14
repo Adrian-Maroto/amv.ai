@@ -29885,5 +29885,43 @@
   "it": "Il browser ha bloccato la copia. Seleziona il codice e copialo tu.",
   "ko": "브라우저가 복사를 막았어요. 코드를 선택해 직접 복사하세요.",
   "ta": "உலாவி நகலெடுப்பதைத் தடுத்தது. குறியீட்டைத் தேர்ந்தெடுத்து நீங்களே நகலெடுங்கள்."
+ },
+ "This project needs a build step before a browser can show it (its page loads {0}). Build it - for example npm run build - and upload the built folder (dist), or open the project on your computer with AMV.": {
+  "es": "Este proyecto necesita compilarse antes de que un navegador pueda mostrarlo (su página carga {0}). Compílalo - por ejemplo con npm run build - y sube la carpeta compilada (dist), o abre el proyecto en tu ordenador con AMV.",
+  "zh": "这个项目需要先构建，浏览器才能显示（它的页面加载了 {0}）。请先构建（例如 npm run build），再上传构建好的文件夹（dist），或在你的电脑上用 AMV 打开这个项目。",
+  "hi": "इस प्रोजेक्ट को ब्राउज़र में दिखाने से पहले बिल्ड करना ज़रूरी है (इसका पेज {0} लोड करता है)। इसे बिल्ड करें - जैसे npm run build - और बना हुआ फ़ोल्डर (dist) अपलोड करें, या प्रोजेक्ट को अपने कंप्यूटर पर AMV से खोलें।",
+  "ar": "يحتاج هذا المشروع إلى خطوة بناء قبل أن يعرضه المتصفح (صفحته تحمّل {0}). ابنِه - مثلًا بالأمر npm run build - وارفع المجلد المبني (dist)، أو افتح المشروع على حاسوبك باستخدام AMV.",
+  "pt": "Este projeto precisa ser compilado antes que um navegador possa mostrá-lo (a página dele carrega {0}). Compile-o - por exemplo com npm run build - e envie a pasta compilada (dist), ou abra o projeto no seu computador com o AMV.",
+  "fr": "Ce projet doit être compilé avant qu’un navigateur puisse l’afficher (sa page charge {0}). Compilez-le - par exemple avec npm run build - et importez le dossier compilé (dist), ou ouvrez le projet sur votre ordinateur avec AMV.",
+  "de": "Dieses Projekt muss erst gebaut werden, bevor ein Browser es zeigen kann (seine Seite lädt {0}). Baue es - zum Beispiel mit npm run build - und lade den gebauten Ordner (dist) hoch, oder öffne das Projekt mit AMV auf deinem Computer.",
+  "ja": "このプロジェクトはブラウザーで表示する前にビルドが必要です（ページが {0} を読み込んでいます）。npm run build などでビルドして、できたフォルダー（dist）をアップロードするか、AMV でパソコン上のプロジェクトを開いてください。",
+  "ru": "Этот проект нужно сначала собрать, чтобы браузер мог его показать (его страница загружает {0}). Соберите его - например, командой npm run build - и загрузите собранную папку (dist) или откройте проект на своём компьютере с AMV.",
+  "id": "Proyek ini perlu di-build dulu sebelum browser bisa menampilkannya (halamannya memuat {0}). Build proyeknya - misalnya dengan npm run build - lalu unggah folder hasil build (dist), atau buka proyek di komputer Anda dengan AMV.",
+  "bn": "ব্রাউজারে দেখানোর আগে এই প্রজেক্টটি বিল্ড করতে হবে (এর পেজ {0} লোড করে)। এটি বিল্ড করুন - যেমন npm run build - এবং তৈরি ফোল্ডার (dist) আপলোড করুন, অথবা AMV দিয়ে আপনার কম্পিউটারে প্রজেক্টটি খুলুন।",
+  "ur": "اس پروجیکٹ کو براؤزر میں دکھانے سے پہلے بلڈ کرنا ضروری ہے (اس کا صفحہ {0} لوڈ کرتا ہے)۔ اسے بلڈ کریں - مثلاً npm run build - اور بنا ہوا فولڈر (dist) اپلوڈ کریں، یا AMV کے ساتھ اپنے کمپیوٹر پر پروجیکٹ کھولیں۔",
+  "tr": "Bu projenin tarayıcıda görünebilmesi için önce derlenmesi gerekiyor (sayfası {0} dosyasını yüklüyor). Derle - örneğin npm run build ile - ve derlenmiş klasörü (dist) yükle ya da projeyi bilgisayarında AMV ile aç.",
+  "vi": "Dự án này cần được build trước khi trình duyệt có thể hiển thị (trang của nó tải {0}). Hãy build - ví dụ bằng npm run build - rồi tải lên thư mục đã build (dist), hoặc mở dự án trên máy tính của bạn bằng AMV.",
+  "it": "Questo progetto va compilato prima che un browser possa mostrarlo (la sua pagina carica {0}). Compilalo - per esempio con npm run build - e carica la cartella compilata (dist), oppure apri il progetto sul tuo computer con AMV.",
+  "ko": "이 프로젝트는 브라우저에 보이기 전에 빌드가 필요해요(페이지가 {0}을(를) 불러와요). npm run build 등으로 빌드한 뒤 만들어진 폴더(dist)를 올리거나, AMV로 내 컴퓨터에서 프로젝트를 여세요.",
+  "ta": "இந்தத் திட்டத்தை உலாவி காட்டுவதற்கு முன் அதை உருவாக்க (build) வேண்டும் (அதன் பக்கம் {0} ஐ ஏற்றுகிறது). உருவாக்குங்கள் - உதாரணமாக npm run build - பிறகு உருவான கோப்புறையை (dist) பதிவேற்றுங்கள், அல்லது AMV மூலம் உங்கள் கணினியில் திட்டத்தைத் திறங்கள்."
+ },
+ "The pictures show in this tab, but could not be kept on this device for later.": {
+  "es": "Las imágenes se ven en esta pestaña, pero no se pudieron guardar en este dispositivo para más tarde.",
+  "zh": "图片在此标签页中可以显示，但无法保存在此设备上供以后使用。",
+  "hi": "तस्वीरें इस टैब में दिखती हैं, लेकिन बाद के लिए इस डिवाइस पर नहीं रखी जा सकीं।",
+  "ar": "تظهر الصور في هذه العلامة، لكن تعذّر حفظها على هذا الجهاز لاحقًا.",
+  "pt": "As imagens aparecem nesta aba, mas não puderam ser guardadas neste dispositivo para depois.",
+  "fr": "Les images s’affichent dans cet onglet, mais n’ont pas pu être conservées sur cet appareil pour plus tard.",
+  "de": "Die Bilder werden in diesem Tab angezeigt, konnten aber für später nicht auf diesem Gerät gespeichert werden.",
+  "ja": "画像はこのタブでは表示されますが、後で使えるようにこのデバイスに保存できませんでした。",
+  "ru": "Изображения видны в этой вкладке, но сохранить их на этом устройстве на потом не удалось.",
+  "id": "Gambar tampil di tab ini, tetapi tidak dapat disimpan di perangkat ini untuk nanti.",
+  "bn": "ছবিগুলো এই ট্যাবে দেখা যাচ্ছে, কিন্তু পরে দেখার জন্য এই ডিভাইসে রাখা গেল না।",
+  "ur": "تصویریں اس ٹیب میں دکھ رہی ہیں، لیکن بعد کے لیے اس ڈیوائس پر محفوظ نہیں ہو سکیں۔",
+  "tr": "Resimler bu sekmede görünüyor ama daha sonrası için bu cihazda saklanamadı.",
+  "vi": "Ảnh hiển thị trong thẻ này, nhưng không thể lưu trên thiết bị này để dùng sau.",
+  "it": "Le immagini si vedono in questa scheda, ma non è stato possibile conservarle su questo dispositivo per dopo.",
+  "ko": "사진은 이 탭에서는 보이지만, 나중을 위해 이 기기에 보관할 수 없었어요.",
+  "ta": "படங்கள் இந்தத் தாவலில் தெரிகின்றன, ஆனால் பின்னர் பயன்படுத்த இந்தச் சாதனத்தில் வைக்க முடியவில்லை."
  }
 }

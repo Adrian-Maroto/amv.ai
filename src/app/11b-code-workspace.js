@@ -429,28 +429,9 @@ function _errAskToken(msg){
 try{ window.openErrors=openErrors; }catch(e){}
 // build a runnable preview from the whole project (bundles html+css+js)
 /* A saved project can be bundled too (Coding's library draws each one). */
-function _devProjectPreviewHTML(proj){
-  const P=proj||_DEV.project, files=proj?Object.keys(proj).filter(k=>proj[k]&&typeof proj[k].content==='string').sort():_devProjectFiles();
-  const htmlPath=files.find(p=>/\.html$/i.test(p));
-  if(!htmlPath) return null;
-  let doc=P[htmlPath].content;
-  // helper: find a tag containing `needle`, from `open` to `close`, replace with `repl`
-  const swap=(open, needleName, closeStr, repl)=>{
-    let idx=0;
-    while(true){
-      const start=doc.toLowerCase().indexOf(open, idx);
-      if(start<0) break;
-      const end=doc.indexOf(closeStr, start);
-      if(end<0) break;
-      const tag=doc.slice(start, end+closeStr.length);
-      if(tag.indexOf(needleName)>=0){ doc=doc.slice(0,start)+repl+doc.slice(end+closeStr.length); idx=start+repl.length; }
-      else idx=end+closeStr.length;
-    }
-  };
-  files.filter(p=>/\.css$/i.test(p)).forEach(p=>{ const name=p.split('/').pop(); swap('<link', name, '>', '<style>\n'+P[p].content+'\n</style>'); });
-  files.filter(p=>/\.js$/i.test(p)).forEach(p=>{ const name=p.split('/').pop(); swap('<script', name, '</scr'+'ipt>', '<script>\n'+P[p].content+'\n</scr'+'ipt>'); });
-  return doc;
-}
+/* A project as one page for its preview: built by workspace.js, which every
+   Coding screen has loaded (queue item 5, Dec 14). */
+function _devProjectPreviewHTML(proj){ return window._wsPreviewHTML ? window._wsPreviewHTML(proj) : null; }
 
 /* A PREVIEW THAT ACTUALLY RUNS THE THING.
 
@@ -648,7 +629,7 @@ function _devPaintPreview(){
     return true;
   }
   let files=[]; try{ files=_devProjectFiles(); }catch(e){}
-  pb.innerHTML = files.length
+  pb.innerHTML = window._wsPreviewWhy ? '<div class="lab-placeholder">'+escH(window._wsPreviewWhy)+'</div>' : files.length
     ? '<div class="lab-placeholder">There is no web page in these '+files.length+' file'+(files.length>1?'s':'')
       +', so there is nothing for a browser to draw. Run them and the output appears here.</div>'
     : '<div class="lab-placeholder">Your live result appears here.</div>';

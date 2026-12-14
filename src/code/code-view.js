@@ -225,10 +225,18 @@ function renderCodeView(){
       if(ZIP_SKIP.test(n)){ vendored++; continue; }
       if(n.split('/').some(seg=>seg==='..') || /^[a-z]:/i.test(n)) continue;
       out.push({ name:n.split('/').pop(), webkitRelativePath:n, size:e.usize, type:'',
-                 text:async()=>new TextDecoder().decode(await _zipEntry(z, e)) });
+                 text:async()=>new TextDecoder().decode(await _zipEntry(z, e)),
+                 arrayBuffer:async()=>(await _zipEntry(z, e)).slice().buffer });
     }
     if(vendored) said.push(vendored.toLocaleString()+' '+(vendored===1?'file':'files')+' in folders that are installed rather than written (node_modules, .git)');
     return out;
+  };
+  /* The kept pictures go beside the project on this device once the session
+     has its id (it is saved a moment after the files arrive). */
+  const saveAssets=()=>{
+    const go=(n)=>{ const id=_activeSession.dev; if(!id){ if(n<30) setTimeout(()=>go(n+1),500); return; }
+      _lazyLoad('big-project.js',()=>!!window._bpAssetsPut).then(k=>k&&window._bpAssetsPut(id,_DEV.assets)).then(ok=>{ if(ok) _DEV.assetsFor=id; }).catch(()=>{ toast(T('The pictures show in this tab, but could not be kept on this device for later.'),'info',6000); }); };
+    go(0);
   };
   const ingestFiles=async(fileList)=>{
     const said=[];
@@ -247,9 +255,23 @@ function renderCodeView(){
     }
     let chars=Object.values(_DEV.project||{}).reduce((n,f)=>n+((f&&f.content)||'').length,0);
     let added=0, over=0, full=0; const tooBig=[], notText=[];
+    /* PICTURES, FONTS AND SOUND ARE KEPT FOR THE PREVIEW (queue item 5): a
+       site's logo and photos are part of what it looks like. They are not
+       project files - AMV is never sent them and they are not counted - and
+       they are kept beside the project on this device (big-project.js). */
+    const ASSET=/\.(png|jpe?g|gif|webp|avif|ico|bmp|woff2?|ttf|otf|mp3|wav|ogg|mp4|webm)$/i, AS_ONE=10e6, AS_ALL=60e6;
+    if(!_DEV.assets) _DEV.assets={};
+    let kept=0, keptBytes=Object.values(_DEV.assets).reduce((n,d)=>n+d.length*0.75,0);
+    const asDataUrl=(buf, name)=>new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>res(r.result); r.onerror=()=>rej(r.error);
+      r.readAsDataURL(new Blob([buf],{ type:(window._wsMime&&window._wsMime(name))||'application/octet-stream' })); });
     for(const file of list){
       const isText=/\.(txt|md|csv|json|js|mjs|cjs|ts|jsx|tsx|html|htm|css|py|java|kt|swift|c|h|cpp|cs|go|rs|rb|php|sql|sh|xml|yml|yaml|toml|ini|env\.example|vue|svelte|scss|less|gitignore|ipynb|svg)$/i.test(file.name)||(file.type||'').startsWith('text');
-      if(!isText){ notText.push(file.name); continue; }
+      if(!isText){
+        if(ASSET.test(file.name) && (file.size||0)<=AS_ONE && keptBytes+(file.size||0)<=AS_ALL){
+          try{ const path=file.webkitRelativePath||file.name; _DEV.assets[path]=await asDataUrl(await file.arrayBuffer(), file.name); keptBytes+=file.size||0; kept++; continue; }catch(e){ /* named below as left out */ }
+        }
+        notText.push(file.name); continue;
+      }
       if(file.size>=DEV_MAX_FILE_BYTES){ tooBig.push(file.name); continue; }
       if(added>=room){ over++; continue; }
       if(chars+(file.size||0)>DEV_MAX_PROJECT_CHARS){ full++; continue; }
@@ -268,7 +290,9 @@ function renderCodeView(){
     if(over) skipped.push(files(over)+' past the '+num(CTX_MAX_FILES)+' a project holds');
     if(full) skipped.push(files(full)+' past the '+Math.round(DEV_MAX_PROJECT_CHARS/1e6)+' MB of text a project holds');
     skipped.push(...said);
-    if(added){ _devPushSys('Opened '+files(added)+(total>added?' - the project now has '+num(total)+'.':'.')+(skipped.length?' Left out: '+skipped.join('; ')+'.':'')); _devRenderLog(); }
+    const pics=kept?' '+num(kept)+' '+(kept===1?'picture, font or sound is':'pictures, fonts and sounds are')+' kept for the preview only.':'';
+    if(kept) saveAssets();
+    if(added){ _devPushSys('Opened '+files(added)+(total>added?' - the project now has '+num(total)+'.':'.')+pics+(skipped.length?' Left out: '+skipped.join('; ')+'.':'')); _devRenderLog(); }
     else if(skipped.length){ _devPushSys('Nothing was opened. Left out: '+skipped.join('; ')+'.'); _devRenderLog(); }
     /* The toast names what was left out too: it is where people look. */
     const left=skipped.slice(0,2).join('; ')+(skipped.length>2?'; …':'');
@@ -327,6 +351,10 @@ function renderCodeView(){
      screen first opened, and any later drawing (an upload, a session opened
      from the library) left a phone with no way to its Preview or Code. */
   try{ _mountMobilePaneToggle('dev'); }catch(e){ console.error('AMV: the phone switch could not be drawn', e); }
+  /* A project's kept pictures come back with it (queue item 5). */
+  const sid=_activeSession.dev;
+  if(sid && _DEV.assetsFor!==sid){ _DEV.assetsFor=sid;
+    _lazyLoad('big-project.js',()=>!!window._bpAssetsGet).then(k=>k?window._bpAssetsGet(sid):null).then(a=>{ if(a && _activeSession.dev===sid){ _DEV.assets=a; try{ _devPaintPreview(); }catch(e){} } }).catch(()=>{}); }
 }
 
 /* SCRIPT READS LIKE A TRANSCRIPT (owner, Dec 10; the reference was a coding

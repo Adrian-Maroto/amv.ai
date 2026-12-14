@@ -73,12 +73,16 @@
   }
   /* A project whose session is gone does not stay on the disk. */
   function _bpDrop(id){ wrote.delete(id); return tx('readwrite', o => o.delete(id)).catch(() => {}); }
+  /* A project's pictures, fonts and sound, kept for its preview only (queue
+     item 5), under "a:" and its session's id; they go when the session does. */
+  async function _bpAssetsPut(id, assets){ if (!id || !assets || !Object.keys(assets).length) return false; await tx('readwrite', o => o.put(assets, 'a:' + id)); return true; }
+  async function _bpAssetsGet(id){ try { return (await tx('readonly', o => o.get('a:' + id))) || null; } catch (e) { return null; } }
   async function prune(){
     let keys = [];
     try { keys = await tx('readonly', o => o.getAllKeys()); } catch (e) { return; }
     const live = new Set((typeof _SESSIONS !== 'undefined' ? _SESSIONS : []).map(s => s && s.id));
-    for (const k of keys || []) if (!live.has(k) && !reading.has(k)) await _bpDrop(k);
+    for (const k of keys || []) { const sid = String(k).replace(/^a:/, ''); if (!live.has(sid) && !reading.has(sid)) await tx('readwrite', o => o.delete(k)).catch(() => {}); }
   }
   setTimeout(prune, 2000);
-  try { Object.assign(window, { _bpOut, _bpIn, _bpDrop, BP_LIMIT }); } catch (e) { /* no window: nothing to expose */ }
+  try { Object.assign(window, { _bpOut, _bpIn, _bpDrop, _bpAssetsPut, _bpAssetsGet, BP_LIMIT }); } catch (e) { /* no window: nothing to expose */ }
 })();

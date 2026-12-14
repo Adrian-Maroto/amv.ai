@@ -413,6 +413,120 @@
     + MAP_DATA.map(l => l[0] + ': ' + l[1] + ' ' + l[2]).join('; ') + ' - then topojson.feature(data, data.objects.countries); each country has properties.name and an id that is its ISO 3166-1 numeric code as a string ("076" is Brazil). Credit "Boundaries: Natural Earth" on the map and say borders are shown as Natural Earth draws them. There are no street maps or map tiles. Nothing else from outside except Google Fonts. Anything interactive works with a mouse, a finger and the keyboard. A 3D renderer is sized with renderer.setPixelRatio(window.devicePixelRatio), so a still taken in 4K is sharp. Artwork meant to be edited later (an illustration, a diagram, a logo, an infographic) is drawn as ONE inline <svg> with a viewBox, alone in the body, so it downloads as shapes a vector editor can change. ';
   window._studioLibList = LIBS;
   window._studioMapData = MAP_DATA;
+  /* A PROJECT AS ONE PAGE, FOR ITS PREVIEW (owner, Dec 13, queue item 5:
+     "Preview does not work for the uploaded project"). The old builder took
+     the first .html file in the alphabet and swapped in any stylesheet or
+     script whose NAME appeared in a tag - so an uploaded site previewed its
+     docs page, or a stylesheet from the wrong folder, and a page made of
+     modules (`import ... from './x.js'`) ran none of them.
+
+     Now: the page is the built one if there is one (dist, build, out,
+     _site), else the shallowest index.html; every file it names is found
+     RELATIVE TO IT, as a browser would; stylesheets (and their @imports) are
+     put inside the page; classic scripts are put inside; module scripts and
+     everything they import are given to the page through an import map, each
+     module's own imports rewritten to the files they name; pictures, fonts
+     and sound come from the copies the upload kept for the preview
+     (_DEV.assets - never sent to AMV). A project that needs a build step
+     first (React, Vue, TypeScript source) is said plainly, not drawn blank. */
+  const PV_MIME = { svg: 'image/svg+xml', png: 'image/png', jpg: 'image/jpeg', jpeg: 'image/jpeg', gif: 'image/gif', webp: 'image/webp', avif: 'image/avif', ico: 'image/x-icon', bmp: 'image/bmp',
+    woff: 'font/woff', woff2: 'font/woff2', ttf: 'font/ttf', otf: 'font/otf', mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg', mp4: 'video/mp4', webm: 'video/webm',
+    css: 'text/css', js: 'text/javascript', mjs: 'text/javascript', json: 'application/json', txt: 'text/plain', html: 'text/html', xml: 'application/xml' };
+  window._wsMime = (name) => PV_MIME[(String(name).split('.').pop() || '').toLowerCase()] || '';
+  window._wsPreviewHTML = function(proj){
+    window._wsPreviewWhy = '';
+    const P = proj || _DEV.project || {}, A = (!proj && _DEV.assets) || {};
+    const files = Object.keys(P).filter(k => P[k] && typeof P[k].content === 'string');
+    const has = new Set(files);
+    const depth = (p) => p.split('/').length;
+    const by = (a, b) => depth(a) - depth(b) || a.localeCompare(b);
+    const htmls = files.filter(p => /\.html?$/i.test(p) && !/(^|\/)node_modules\//.test(p)).sort(by);
+    if (!htmls.length) return null;
+    const idx = htmls.filter(p => /(^|\/)index\.html?$/i.test(p));
+    const built = idx.find(p => /(^|\/)(dist|build|out|_site)\/index\.html?$/i.test(p));
+    const entry = built || idx[0] || htmls[0];
+    const dirOf = (p) => p.includes('/') ? p.slice(0, p.lastIndexOf('/') + 1) : '';
+    const root = dirOf(entry);
+    const norm = (path) => { const out = []; for (const seg of path.split('/')) { if (seg === '..') out.pop(); else if (seg && seg !== '.') out.push(seg); } return out.join('/'); };
+    const outside = (u) => /^(?:[a-z][a-z0-9+.-]*:|\/\/|#)/i.test(u);
+    /* A name as the browser would read it from `from`: relative to that file,
+       or from the site's top when it starts with "/". */
+    const find = (from, ref, pool) => {
+      if (!ref || outside(ref)) return null;
+      let clean = ref.split(/[?#]/)[0]; try { clean = decodeURI(clean); } catch (e) {}
+      const tries = clean.startsWith('/') ? [norm(root + clean.slice(1)), norm(clean.slice(1))] : [norm(dirOf(from) + clean)];
+      for (const t of tries) if (pool(t)) return t;
+      return null;
+    };
+    const text = (t) => has.has(t), asset = (t) => Object.prototype.hasOwnProperty.call(A, t);
+    const any = (t) => text(t) || asset(t);
+    const ext = (p) => (p.split('.').pop() || '').toLowerCase();
+    const dataOf = (p) => asset(p) ? A[p] : 'data:' + (PV_MIME[ext(p)] || 'text/plain') + ';charset=utf-8,' + encodeURIComponent(P[p].content);
+    const needsBuild = (name) => /\.(jsx|tsx|ts|vue|svelte)$/i.test(name.split(/[?#]/)[0]);
+    let needs = '';
+    /* Stylesheets, with their @imports and the pictures and fonts they name. */
+    const css = (from, src, seen) => String(src)
+      .replace(/@import\s+(?:url\(\s*)?(['"]?)([^'")\s;]+)\1\s*\)?\s*;/g, (m, q, u) => {
+        const f = find(from, u, text); if (!f) return m;
+        if (seen.has(f)) return ''; const s2 = new Set(seen); s2.add(f); return css(f, P[f].content, s2); })
+      .replace(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g, (m, q, u) => { if (/^data:/i.test(u)) return m; const f = find(from, u, any); return f ? 'url("' + dataOf(f) + '")' : m; });
+    /* Modules: each one's imports point at the files they name, through the
+       import map, so a page of modules runs as it would from a server. */
+    const imap = {}, made = new Set();
+    /* Names the page maps itself (a library from a CDN, say) are not build-tool names. */
+    let known = {};
+    const mapped = (u) => Object.prototype.hasOwnProperty.call(known, u) || Object.keys(known).some(k => k.endsWith('/') && u.startsWith(k));
+    const IMP = /(\bimport\s*(?:[\w$*{}\s,]+?\s*from\s*)?|\bexport\s*(?:[\w$*{}\s,]+?\s*)from\s*|\bimport\s*\(\s*)(['"])([^'"\n]+)\2/g;
+    const mod = (from, code) => String(code).replace(IMP, (m, pre, q, u) => {
+      if (!/^(\.{1,2}\/|\/)/.test(u)) { if (!needs && /^[@a-z]/i.test(u) && !/^(https?|data|blob):/i.test(u) && !mapped(u)) needs = u; return m; }
+      if (needsBuild(u)) { needs = needs || u; return m; }
+      const f = find(from, u, text) || find(from, u + '.js', text) || find(from, u.replace(/\/?$/, '/index.js'), text);
+      if (!f) return m;
+      if (!made.has(f)) { made.add(f); imap['@amv/' + f] = 'data:text/javascript;charset=utf-8,' + encodeURIComponent(/\.json$/i.test(f) ? 'export default ' + P[f].content : mod(f, P[f].content)); }
+      return pre + q + '@amv/' + f + q;
+    });
+    const safe = (js) => String(js).replace(/<\/script/gi, '<\\/script');
+    let doc;
+    try { doc = new DOMParser().parseFromString(P[entry].content, 'text/html'); } catch (e) { return P[entry].content; }
+    const ownMap = doc.querySelector('script[type="importmap"]');
+    if (ownMap) { try { known = (JSON.parse(ownMap.textContent) || {}).imports || {}; } catch (e) { known = {}; } }
+    doc.querySelectorAll('link[href]').forEach(l => {
+      const rel = (l.getAttribute('rel') || '').toLowerCase(), f = find(entry, l.getAttribute('href'), rel.includes('stylesheet') ? text : any);
+      if (!f) return;
+      if (rel.includes('stylesheet')) { const st = doc.createElement('style'); if (l.media) st.media = l.media; st.textContent = css(f, P[f].content, new Set([f])); l.replaceWith(st); }
+      else if (/icon|preload|apple-touch-icon/.test(rel)) l.setAttribute('href', dataOf(f));
+    });
+    doc.querySelectorAll('style').forEach(st => { st.textContent = css(entry, st.textContent, new Set()); });
+    doc.querySelectorAll('[style]').forEach(e => { e.setAttribute('style', css(entry, e.getAttribute('style'), new Set())); });
+    doc.querySelectorAll('script').forEach(sc => {
+      const src = sc.getAttribute('src'), isMod = (sc.getAttribute('type') || '').toLowerCase() === 'module';
+      if (src && needsBuild(src)) { needs = needs || src; return; }
+      if (src) {
+        const f = find(entry, src, text); if (!f) return;
+        const n = doc.createElement('script');
+        for (const at of [...sc.attributes]) if (at.name !== 'src' && at.name !== 'integrity' && at.name !== 'crossorigin') n.setAttribute(at.name, at.value);
+        n.textContent = safe(isMod ? mod(f, P[f].content) : P[f].content);
+        sc.replaceWith(n);
+      } else if (isMod) sc.textContent = safe(mod(entry, sc.textContent));
+    });
+    doc.querySelectorAll('img[src],source[src],video[src],audio[src],video[poster],input[type="image"][src],image[href]').forEach(e => {
+      for (const at of ['src', 'poster', 'href']) { const v = e.getAttribute(at); if (!v || /^data:/i.test(v)) continue; const f = find(entry, v, any); if (f) e.setAttribute(at, dataOf(f)); }
+    });
+    doc.querySelectorAll('img[srcset],source[srcset]').forEach(e => {
+      e.setAttribute('srcset', e.getAttribute('srcset').split(',').map(part => { const [u, ...rest] = part.trim().split(/\s+/); const f = find(entry, u, any); return [f ? dataOf(f) : u, ...rest].join(' '); }).join(', '));
+    });
+    if (needs && !built) {
+      window._wsPreviewWhy = fill('This project needs a build step before a browser can show it (its page loads {0}). Build it - for example npm run build - and upload the built folder (dist), or open the project on your computer with AMV.', needs);
+      return null;
+    }
+    if (Object.keys(imap).length) {
+      /* One import map per page: the page's own, with these added, or a new one first in its head. */
+      if (ownMap) { let own = {}; try { own = JSON.parse(ownMap.textContent) || {}; } catch (e) {} own.imports = Object.assign({}, own.imports || {}, imap); ownMap.textContent = JSON.stringify(own); }
+      else { const im = doc.createElement('script'); im.type = 'importmap'; im.textContent = JSON.stringify({ imports: imap }); const head = doc.head || doc.documentElement; head.insertBefore(im, head.firstChild); }
+    }
+    return '<!doctype html>\n' + doc.documentElement.outerHTML;
+  };
+
   window.renderWorkspaceView = function(){
     const p = place();
     frame(p);
