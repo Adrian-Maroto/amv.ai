@@ -35872,7 +35872,7 @@ function _connBodyHTML(){
       ? T('Last used')+' '+_connAgo(it.lastUsed)+(it.lastJob?' '+T('by')+' '+it.lastJob:'')
       : T('Connected')+' '+_connAgo(it.at)+' · '+T('not used yet');
     return '<div class="conn-row'+(it.broken?' broken':'')+'">'+
-      '<span class="conn-tile" aria-hidden="true">'+escH(nm.charAt(0).toUpperCase())+'</span>'+
+      '<span class="conn-tile" aria-hidden="true">'+_appMarkHTML(nm)+'</span>'+
       '<div class="conn-main">'+
         '<div class="conn-name">'+escH(nm)+
           /* A connection that stopped working wears no green badge

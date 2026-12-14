@@ -9,6 +9,31 @@
    beside stand-ins that this file's real renderers replace when it loads.
    A classic script, like the page.
    ═════════════════════════════════════════════════ */
+/* CONNECTED ACCOUNTS READ AS ONE CLEAR LIST (queue item 20, owner Dec 13:
+   "clear, not square boxes, like the best connected screens"). One rounded
+   list with a hairline between accounts instead of a box each; each account
+   marked by its letter in a round tile of its own colour - the same mark as
+   the apps below (a letter, never a brand's logo: see _appMarkHTML) - so
+   Google and GitHub no longer share one grey "G"; one that stopped working
+   carries a red edge as well as its sentence. */
+;(function(){
+  if (document.getElementById('iv-css')) return;
+  const st = document.createElement('style'); st.id = 'iv-css';
+  st.textContent = `
+#conn-sec .conn-grid{display:flex!important;flex-direction:column;align-items:stretch!important;gap:0!important;border:1px solid var(--bd);border-radius:var(--r-lg);background:var(--s1);overflow:hidden}
+#conn-sec .conn-grid .conn-row{flex-wrap:nowrap!important;width:auto!important;border:0!important;border-radius:0!important;background:none!important;box-shadow:none!important;padding:var(--sp-4)!important}
+#conn-sec .conn-grid .conn-row + .conn-row{border-top:1px solid var(--bd)!important}
+#conn-sec .conn-grid .conn-row.broken{box-shadow:inset 3px 0 0 var(--red)!important}
+#conn-sec .conn-grid .conn-row.broken{flex-wrap:wrap!important}
+#conn-sec .conn-row.broken .conn-main{flex:1 1 0!important;min-width:calc(100% - 40px - var(--sp-3))!important}
+@media (max-width:560px){#conn-sec .conn-grid .conn-row{flex-wrap:wrap!important}#conn-sec .conn-row .conn-main{flex:1 1 0!important;min-width:calc(100% - 40px - var(--sp-3))!important}#conn-sec .conn-row .conn-acts{flex:0 0 calc(100% - 40px - var(--sp-3));margin:0 0 0 calc(40px + var(--sp-3))!important;padding:0!important;display:flex;align-items:center;gap:var(--sp-3)}}
+#conn-sec .conn-row.broken .conn-acts{flex:0 0 calc(100% - 40px - var(--sp-3));margin:0 0 0 calc(40px + var(--sp-3))!important;padding:0!important;display:flex;align-items:center;gap:var(--sp-3)}
+#conn-sec .conn-tile{flex:none;display:grid;width:40px!important;height:40px!important;padding:0!important;border:0!important;border-radius:50%!important;background:none!important;overflow:hidden}
+#conn-sec .conn-tile .int-mono{display:grid;place-items:center;width:40px!important;height:40px!important;border-radius:50%;background:hsl(var(--mono-h,220) 55% 50% / .2);color:hsl(var(--mono-h,220) 60% 84%);font-weight:700}
+body.light #conn-sec .conn-tile .int-mono{background:hsl(var(--mono-h,220) 55% 50% / .14);color:hsl(var(--mono-h,220) 65% 24%)}
+`;
+  document.head.appendChild(st);
+})();
 /* WHERE AN APP WITHOUT A CONNECTOR IS USED (Nov 15, the owner: "how is Crew
    going to do it if it is not connected?"). AMV's own browser is how chat and
    Crew reach any service with a sign-in: the person signs in on the real

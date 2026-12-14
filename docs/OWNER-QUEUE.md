@@ -69,7 +69,7 @@ font. Suite: `e2e/a-big-project-opens-and-stays`.
     (possibly from the owner's other account) for anything else missed.
 
 ### Integrations
-20. **Connected accounts should look good** - clear, not square boxes, like
+20. **(Done Dec 14.)** **Connected accounts should look good** - clear, not square boxes, like
     the best "connected" screens.
 
 ### Handoff
@@ -220,7 +220,15 @@ items), to the full standard. Items 1-4 and 6 are done:
   requests on record (Nov 15 country chip, Nov 28 no company names) still
   hold. Research register row updated. Suite `e2e/tasks-are-universal-first`.
 - **18** waits for the owner's logo file.
-Next: item 20 (Connected accounts look good), then 21 onwards.
+- **20** Connected accounts are one rounded list with a hairline between
+  accounts instead of a box each; each account's mark is a round tile in its
+  own colour (Google and GitHub no longer one grey "G"; still a letter, never
+  a logo - the owner's rule); a broken one has a red edge and its Reconnect
+  under its words. On a narrow phone the actions go under the text. Which
+  account (e.g. the email) is NOT shown: the server does not store it, and
+  storing it is a change to saved data - the owner's call. Suite
+  `e2e/connected-accounts-read-as-one-list`.
+Next: item 21 (Handoff back arrow), then 22 onwards.
 
 ## Re-verify: earlier requests (Dec 8, 11, 12) - check each ON SCREEN, fix what is not true
 
