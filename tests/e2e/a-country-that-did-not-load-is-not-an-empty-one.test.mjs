@@ -97,7 +97,7 @@ section('A late failure for a country somebody left paints nothing (AMV21-32)');
       _cwSetCountry('ES'); renderTasksView(); await new Promise(x => setTimeout(x, 2200));
     } finally { window.ccTasks = real; window.ccLoad = realLoad; }
     const sub = document.getElementById('tk2-sub');
-    return { h: (document.querySelector('.tk2-h h1') || {}).textContent || '', err: sub && !sub.hidden ? sub.textContent : '', rows: document.querySelectorAll('#tk2-body .tk-row').length };
+    return { h: (document.querySelector('.cj-country') || {}).textContent || '', err: sub && !sub.hidden ? sub.textContent : '', rows: document.querySelectorAll('#tk2-body .tk-row').length };
   });
   ok(/Spain/.test(r.h) && r.rows > 0, 'Spain\'s tasks are on screen', r);
   ok(!/could not load/.test(r.err), 'and Japan\'s late failure did not paint an error over them', r.err);

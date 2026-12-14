@@ -477,20 +477,29 @@ function _tkListHTML(){
   const hit = (t) => !words.length || words.every(w => (t._h || (t._h = (t.title + ' ' + T(_tkCatOf(t))).toLowerCase())).indexOf(w) >= 0);
   /* A search or a category: one list, the first rows and Show more. */
   if(words.length || _tkC !== 'all'){
-    const rows = (_tkC === 'popular' ? (_tkPop.length ? _tkPop : _tkList.slice(0, TK_POPULAR_N)) : _tkList).filter(t => (_tkC === 'all' || _tkC === 'popular' || _tkCatOf(t) === _tkC) && hit(t));
+    const rows = (_tkC === 'popular' ? (_tkPop.length ? _tkPop : _tkList.slice(0, TK_POPULAR_N)) : _tkUniversalFirst(_tkList)).filter(t => (_tkC === 'all' || _tkC === 'popular' || _tkCatOf(t) === _tkC) && hit(t));
     if(!rows.length) return `<div class="cj-empty">${escH(T('No ready-made task for that. Ask AMV in your own words instead.'))} <button class="cj-link" id="tk-none-go">${escH(T('Ask in chat'))} →</button></div>`;
     const note = _tkC === 'popular' ? (_tkMeasured ? T('First, the tasks people here sent most on AMV; then what they visit most.') : (() => { try{ return window.ccPopularNote(String(_tkCc).split('|')[0]); }catch(e){ return ''; } })()) : '';
     return (note ? `<p class="cc-measure">${escH(note)}</p>` : '') + `<div class="tk2-list">${rows.slice(0, _tkN).map(_tkRow).join('')}</div>`
       + (rows.length > _tkN ? `<div class="cj-more-w"><button class="btn bs" id="tk-more">${escH(T('Show more'))} <span class="cj-n">${(rows.length - _tkN).toLocaleString()}</span></button></div>` : '');
   }
-  /* Everything: under each category, the first few and See all. */
-  const by = {}; _tkList.forEach(t => { const c = _tkCatOf(t); (by[c] = by[c] || []).push(t); });
+  /* Everything: under each category, the first few and See all - the
+     universal tasks first, the ones that name the country after them
+     (_tkUniversalFirst). */
+  const by = {}; _tkUniversalFirst(_tkList).forEach(t => { const c = _tkCatOf(t); (by[c] = by[c] || []).push(t); });
   return _tkCats().filter(c => by[c]).map(c => `<section class="tk2-cat">
       <div class="tk2-cat-h"><h2>${escH(T(c))}</h2><span>${escH(T('{0} examples').replace('{0}', by[c].length.toLocaleString()))}</span></div>
-      <div class="tk2-list">${by[c].slice(0, 6).map(_tkRow).join('')}</div>
-      ${by[c].length > 6 ? `<button class="cj-link tk2-all" data-tkcat="${escH(c)}">${escH(T('See all {0}').replace('{0}', by[c].length.toLocaleString()))}</button>` : ''}
+      <div class="tk2-list">${by[c].filter(t => !_tkNamesCountry(t)).slice(0, 6).map(_tkRow).join('')}</div>
+      ${by[c].length > by[c].filter(t => !_tkNamesCountry(t)).slice(0, 6).length ? `<button class="cj-link tk2-all" data-tkcat="${escH(c)}">${escH(T('See all {0}').replace('{0}', by[c].length.toLocaleString()))}</button>` : ''}
     </section>`).join('');
 }
+/* TASKS ARE UNIVERSAL FIRST (owner, Dec 13): money, travel and the rest as
+   anyone anywhere asks them; a task that names the country ("See a doctor in
+   the United States") comes after them in its section, so it shows only
+   when See all is pressed and the list scrolled. Its order is otherwise
+   kept (docs/RESEARCH.md). */
+const _tkNamesCountry = (t) => /\{c\}/.test(t.tpl || '');
+const _tkUniversalFirst = (list) => list.filter(t => !_tkNamesCountry(t)).concat(list.filter(_tkNamesCountry));
 /* POPULAR: THE COUNTRY'S FIFTY (Nov 17, the owner). Most visited from that
    country first (Chrome UX Report - _ccByPop, docs/RESEARCH.md); since Nov 23
    only the everyday kinds, each brand once, with its everyday task
@@ -537,7 +546,9 @@ function renderTasksView(){
        list is built now and drawn with the screen, not after a Loading line. */
     try{ const d = cc && window.ccLoadedNow ? window.ccLoadedNow(cc) : null;
       if(d){ const list = window.ccTasks(d); list.forEach(t => { _TASK_PROMPTS[t.id] = t.prompt; }); _tkList = list; _tkAnswered = key; _tkPop = window.ccTasksPopular ? window.ccTasksPopular(d, list) : []; if(list.length) _tkMeasure(cc, key); } }catch(e){} }
-  const head = row ? _cwSayPlace('For {country}', row[1], _cwThe(row[1])) : T('Tasks');
+  /* The page is Tasks, not "For the United States": the tasks are for
+     anyone; the country is the chip beside it (owner, Dec 13). */
+  const head = T('Tasks');
   vc.innerHTML = `<div class="sv fi"><div class="cj tk2">
     <div class="tk2-top">
       <div class="tk2-h"><h1>${escH(head)}</h1>

@@ -29,10 +29,11 @@ const openTasks = async (cc) => {
 section('Only the country’s own tasks');
 {
   await openTasks('ES');
-  const r = await page.evaluate(() => ({ h: document.querySelector('.tk2-h h1').textContent, sub: String([...document.querySelectorAll('#tk2-body .tk2-cat-h span')].reduce((s, e) => s + (+e.textContent.replace(/[^\d]/g, '') || 0), 0)), line: document.getElementById('tk2-sub'),
+  const r = await page.evaluate(() => ({ h: (document.querySelector('.cj-country') || {}).textContent || '', h1: document.querySelector('.tk2-h h1').textContent, sub: String([...document.querySelectorAll('#tk2-body .tk2-cat-h span')].reduce((s, e) => s + (+e.textContent.replace(/[^\d]/g, '') || 0), 0)), line: document.getElementById('tk2-sub'),
     text: document.querySelector('.tk2').textContent, cats: [...document.querySelectorAll('.tk2-cat-h h2')].map(h => h.textContent),
     uniq: document.querySelectorAll('.uniq-card').length, general: document.querySelectorAll('[data-darg^="x-"], .tasks-masonry').length }));
-  ok(/Spain/.test(r.h), 'headed for Spain', r.h);
+  /* Since Dec 14 the page is headed Tasks and the country is its chip (owner, Dec 13: tasks are universal first). */
+  ok(/Spain/.test(r.h) && r.h1 === 'Tasks', 'for Spain, said on the country chip; the page is headed Tasks', [r.h, r.h1]);
   const n = +r.sub.replace(/[^\d]/g, '');
   /* Each task once since Nov 28 (no company names), so about a hundred - the
      categories' counts add up to the tasks the country has. */
@@ -92,7 +93,7 @@ section('Not in Spain? Choose, by hand or by where you are');
   await page.waitForSelector('#ccp-list');
   await page.fill('#ccp-q', 'united states');
   await page.keyboard.press('Enter');
-  await page.waitForFunction(() => /United States/.test((document.querySelector('.tk2-h h1') || {}).textContent || ''), null, { timeout: 15000 });
+  await page.waitForFunction(() => /United States/.test((document.querySelector('.cj-country') || {}).textContent || ''), null, { timeout: 15000 });
   ok(true, 'choosing the United States redraws Tasks for it');
   /* A position in Madrid, given by the browser - resolved here, sent nowhere. */
   await page.context().grantPermissions(['geolocation']);
@@ -101,7 +102,7 @@ section('Not in Spain? Choose, by hand or by where you are');
   await page.click('[data-dact="tkCountry"]');
   await page.waitForSelector('#ccp-loc');
   await page.click('#ccp-loc');
-  await page.waitForFunction(() => /Spain/.test((document.querySelector('.tk2-h h1') || {}).textContent || ''), null, { timeout: 15000 });
+  await page.waitForFunction(() => /Spain/.test((document.querySelector('.cj-country') || {}).textContent || ''), null, { timeout: 15000 });
   ok(true, 'Use my location chooses Spain for a position in Madrid');
   ok(!sent.some(u => /40\.41|-3\.70/.test(u)), 'and the coordinates were sent nowhere', sent.filter(u => /40\.41|-3\.70/.test(u)).slice(0, 2));
   /* Lisbon, Lesotho (inside South Africa), and the sea. */

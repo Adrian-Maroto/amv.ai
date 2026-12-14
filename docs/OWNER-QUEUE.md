@@ -63,7 +63,7 @@ font. Suite: `e2e/a-big-project-opens-and-stays`.
     Needs the owner's logo file.
 
 ### Tasks
-19. **Tasks are universal** (money, travel, and so on), not country-specific
+19. **(Done Dec 14.)** **Tasks are universal** (money, travel, and so on), not country-specific
     first. Country-specific ones only further down, when you press See and
     scroll. The owner asked for this before - re-read the earlier requests
     (possibly from the owner's other account) for anything else missed.
@@ -214,7 +214,13 @@ items), to the full standard. Items 1-4 and 6 are done:
 - **17** It was Build: once opened, its menu was remembered and came back
   open on every load. It is no longer remembered (the bell's list never
   opened by itself - checked too). Suite `e2e/nothing-opens-by-itself-on-load`.
-Next: item 18 (the logo - needs the owner's file), then 19 onwards.
+- **19** Tasks is headed Tasks (the country is its chip); in each section
+  the first rows are universal tasks only, and a task that names the country
+  ("See a doctor in Germany") comes after them, behind See all. The earlier
+  requests on record (Nov 15 country chip, Nov 28 no company names) still
+  hold. Research register row updated. Suite `e2e/tasks-are-universal-first`.
+- **18** waits for the owner's logo file.
+Next: item 20 (Connected accounts look good), then 21 onwards.
 
 ## Re-verify: earlier requests (Dec 8, 11, 12) - check each ON SCREEN, fix what is not true
 
