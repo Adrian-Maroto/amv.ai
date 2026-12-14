@@ -524,6 +524,14 @@ function showAuthErr(msg, kind, code){
   e.style.display='block';
   // a success message must not be painted red
   e.classList.toggle('ae-ok', kind==='ok');
+  /* HEARD, AND WHERE TO FIX IT (release case T052): the box is an alert, and
+     focus goes to the field at fault - marked invalid and described by the
+     message - or to the message itself when no one field is. */
+  if(kind==='ok') return;
+  const why=(code||'')+' '+msg, f=$(/pass|charact/i.test(why)?'a-pass':/mail|address/i.test(why)?'a-email':/name/i.test(why)?'a-name':'');
+  ['a-email','a-pass','a-name'].forEach(i=>{ const x=$(i); if(x) x.removeAttribute('aria-invalid'); });
+  if(f && f.offsetParent){ f.setAttribute('aria-invalid','true'); f.setAttribute('aria-describedby','auth-err'); f.focus(); }
+  else { e.tabIndex=-1; e.focus(); }
 }
 
 /* Mount the Cloudflare Turnstile CAPTCHA widget - ONLY when a site key is

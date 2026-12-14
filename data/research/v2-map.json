@@ -335,8 +335,11 @@
    "f": [
     "F111"
    ],
-   "status": "Partial",
-   "note": "No suite checks that an error is announced to a screen reader and focus moves to it."
+   "status": "Verified",
+   "note": "Dec 14: the sign-in form, submitted wrongly from the keyboard, puts its message in an alert (read out as it appears) and moves focus to the field at fault, marked invalid and described by the message; the mark moves with the fault, and an error that belongs to no one field puts focus on the message. F111 stays Partial: there is still no recorded manual review with a screen reader.",
+   "suites": [
+    "e2e/a-form-error-is-heard-and-focused"
+   ]
   },
   "T053": {
    "f": [

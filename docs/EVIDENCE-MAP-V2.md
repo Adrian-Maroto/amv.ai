@@ -6,7 +6,7 @@ The owner's research packages (Dec 12) carried 57 release test cases (AMV_COMPLE
 
 ## Release test cases (57)
 
-Totals: Verified 49, Partial 6, Absent 2.
+Totals: Verified 50, Partial 5, Absent 2.
 
 | ID | What | Expected | Status | Evidence | Rests on | Note |
 |---|---|---|---|---|---|---|
@@ -61,7 +61,7 @@ Totals: Verified 49, Partial 6, Absent 2.
 | T049 | Mobile workspace | Usable tabs and controls; no hidden critical action | **Partial** | `e2e/every-control-is-big-enough-to-hit`, `e2e/nothing-is-too-narrow`, `e2e/mobile-sweep` | F106 | Every control is measured on a phone and nothing is cut off; the owner reported Coding's layout squashing on a laptop (docs/OWNER-QUEUE.md item 7). |
 | T050 | Spending controls | Actual ledger and policy; clear consent for increase | **Verified** | `worker/metering`, `worker/a-failed-attempt-is-not-a-charged-attempt`, `worker/a-purchase-is-held-against-your-limits-first`, `worker/spend-limits`, `worker/the-ceiling-is-decided-inside-the-counter`, `worker/a-ceiling-that-twenty-requests-cannot-walk-through` | F115, F008 | - |
 | T051 | Chat to Design to Build | Shared project and lineage; no disconnected copy | **Absent** | `e2e/a-page-from-chat-carries-on-in-studio` | F080, F061 | - |
-| T052 | Accessibility error | Error announced and focus managed | **Partial** | `e2e/every-control-is-big-enough-to-hit` | F111 | No suite checks that an error is announced to a screen reader and focus moves to it. |
+| T052 | Accessibility error | Error announced and focus managed | **Verified** | `e2e/every-control-is-big-enough-to-hit`, `e2e/a-form-error-is-heard-and-focused` | F111 | Dec 14: the sign-in form, submitted wrongly from the keyboard, puts its message in an alert (read out as it appears) and moves focus to the field at fault, marked invalid and described by the message; the mark moves with the fault, and an error that belongs to no one field puts focus on the message. F111 stays Partial: there is still no recorded manual review with a screen reader. |
 | T053 | Emergency disable | Capability disabled; existing run contained per policy | **Verified** | `worker/one-part-of-amv-can-be-switched-off`, `worker/a-compromised-publisher-is-switched-off` | F093 | - |
 | T054 | Audit trace | Actor, target, policy, approval, receipt and revision recorded | **Verified** | `worker/an-audit-line-names-the-action`, `worker/the-job-queue-logs-no-address` | F096 | - |
 | T055 | Load fairness | No tenant starvation; measured saturation and failures | **Verified** | `worker/load-is-staged-and-every-stage-holds`, `worker/a-thousand-people-at-once` | F109 | - |
@@ -158,5 +158,5 @@ Each Code, Systems and Design chapter of AMV_DEEP_RESEARCH_V2 against the requir
 | Design 05 Figma and repository imports | **Absent** | F085, F064 | `e2e/a-designs-brand-tokens-are-versioned-and-synced` | - |
 | Design 06 Collaborative editing and history | **Absent** | F081, F072 | `worker/a-team-edits-one-project-together`, `worker/a-design-changed-on-two-devices-keeps-both` | - |
 | Design 07 Exports and fidelity contracts | **Verified** | F075, F076, F077, F082 | `e2e/a-design-downloads-as-a-picture-and-an-svg`, `e2e/studio-makes-interactive-3d`, `e2e/a-design-becomes-editable-slides`, `e2e/an-answer-downloads-as-office` | - |
-| Design 08 Accessible editor and visual regression | **Partial** | F078, F111, F052 | `e2e/a-design-is-checked-for-accessibility`, `e2e/every-control-is-big-enough-to-hit`, `e2e/point-at-a-part-of-a-design` | - |
+| Design 08 Accessible editor and visual regression | **Partial** | F078, F111, F052 | `e2e/a-design-is-checked-for-accessibility`, `e2e/every-control-is-big-enough-to-hit`, `e2e/a-form-error-is-heard-and-focused`, `e2e/point-at-a-part-of-a-design` | - |
 | Design 09 Stateful prototypes and truthful data | **Verified** | F074, F056 | `e2e/a-designs-chart-is-checked-against-its-numbers`, `e2e/studio-reads-like-a-chat`, `e2e/a-designs-buttons-and-links-are-pressed-to-check-them` | - |
