@@ -213,11 +213,15 @@ function renderCodeView(){
      (_zipOpen, 05b-file-reader.js); folders that are installed rather than
      written are left out and said, and so is anything over the project's
      size. Paths that climb out of the archive are never written. */
+  /* The upload report is sentences with blanks, each translated (owner rule:
+     every sentence on the screen in all 17 languages). */
+  const tf=(s,...v)=>v.reduce((a,x,i)=>a.split('{'+i+'}').join(x),T(s));
+  const pl=(n,one,many,...v)=>n===1?tf(one,'1',...v):tf(many,Number(n).toLocaleString(),...v);
   const ZIP_SKIP=/(^|\/)(node_modules|\.git|__MACOSX|\.next|\.venv|venv|__pycache__)\//;
   const unzip=async(file, said)=>{
     let z;
     try{ z=_zipOpen(await file.arrayBuffer()); }
-    catch(e){ said.push(file.name+' ('+(e&&e.code==='locked'?'it is password-protected':e&&e.code==='too_big'?'it is too large to open':'it could not be opened')+')'); return []; }
+    catch(e){ said.push(tf(e&&e.code==='locked'?'{0} (it is password-protected)':e&&e.code==='too_big'?'{0} (it is too large to open)':'{0} (it could not be opened)', file.name)); return []; }
     const out=[]; let vendored=0;
     for(const e of z.list){
       const n=e.name;
@@ -228,7 +232,7 @@ function renderCodeView(){
                  text:async()=>new TextDecoder().decode(await _zipEntry(z, e)),
                  arrayBuffer:async()=>(await _zipEntry(z, e)).slice().buffer });
     }
-    if(vendored) said.push(vendored.toLocaleString()+' '+(vendored===1?'file':'files')+' in folders that are installed rather than written (node_modules, .git)');
+    if(vendored) said.push(pl(vendored,'1 file in folders that are installed rather than written (node_modules, .git)','{0} files in folders that are installed rather than written (node_modules, .git)'));
     return out;
   };
   /* The kept pictures go beside the project on this device once the session
@@ -254,7 +258,7 @@ function renderCodeView(){
       return;
     }
     let chars=Object.values(_DEV.project||{}).reduce((n,f)=>n+((f&&f.content)||'').length,0);
-    let added=0, over=0, full=0; const tooBig=[], notText=[];
+    let added=0, over=0, full=0; const tooBig=[], notText=[], bigAsset=[];
     /* PICTURES, FONTS AND SOUND ARE KEPT FOR THE PREVIEW (queue item 5): a
        site's logo and photos are part of what it looks like. They are not
        project files - AMV is never sent them and they are not counted - and
@@ -270,7 +274,7 @@ function renderCodeView(){
         if(ASSET.test(file.name) && (file.size||0)<=AS_ONE && keptBytes+(file.size||0)<=AS_ALL){
           try{ const path=file.webkitRelativePath||file.name; _DEV.assets[path]=await asDataUrl(await file.arrayBuffer(), file.name); keptBytes+=file.size||0; kept++; continue; }catch(e){ /* named below as left out */ }
         }
-        notText.push(file.name); continue;
+        (ASSET.test(file.name)?bigAsset:notText).push(file.name); continue;
       }
       if(file.size>=DEV_MAX_FILE_BYTES){ tooBig.push(file.name); continue; }
       if(added>=room){ over++; continue; }
@@ -285,23 +289,22 @@ function renderCodeView(){
     try{ _devPaintPreview(); }catch(e){}
     if(chars>1000000) _lazyLoad('big-project.js',()=>!!window._bpOut).then(k=>{ try{ _sessTouch('dev'); }catch(e){} if(!k) toast('This project is open, but too big to keep on this device after the tab closes.','error',8000); });
     const total=_devProjectFiles().length;
-    const files=(n)=>num(n)+' '+(n===1?'file':'files');
     const ex=(a)=>' ('+a.slice(0,3).join(', ')+(a.length>3?', …':'')+')';
     const skipped=[];
-    if(notText.length) skipped.push(files(notText.length)+' that '+(notText.length===1?'is':'are')+' not text, such as pictures and fonts'+ex(notText));
-    if(tooBig.length) skipped.push(files(tooBig.length)+' over '+Math.round(DEV_MAX_FILE_BYTES/1e6)+' MB each'+ex(tooBig));
-    if(over) skipped.push(files(over)+' past the '+num(CTX_MAX_FILES)+' a project holds');
-    if(full) skipped.push(files(full)+' past the '+Math.round(DEV_MAX_PROJECT_CHARS/1e6)+' MB of text a project holds');
+    if(notText.length) skipped.push(pl(notText.length,'1 file of a kind AMV does not open','{0} files of a kind AMV does not open')+ex(notText));
+    if(bigAsset.length) skipped.push(pl(bigAsset.length,'1 picture, font or sound too large to keep','{0} pictures, fonts and sounds too large to keep')+ex(bigAsset));
+    if(tooBig.length) skipped.push(pl(tooBig.length,'1 file over {1} MB','{0} files over {1} MB each',Math.round(DEV_MAX_FILE_BYTES/1e6))+ex(tooBig));
+    if(over) skipped.push(pl(over,'1 file past the {1} a project holds','{0} files past the {1} a project holds',num(CTX_MAX_FILES)));
+    if(full) skipped.push(pl(full,'1 file past the {1} MB of text a project holds','{0} files past the {1} MB of text a project holds',Math.round(DEV_MAX_PROJECT_CHARS/1e6)));
     skipped.push(...said);
-    const pics=kept?' '+num(kept)+' '+(kept===1?'picture, font or sound is':'pictures, fonts and sounds are')+' kept for the preview only.':'';
+    const opened=added?pl(added,'Opened 1 file.','Opened {0} files.')+(total>added?' '+tf('The project now has {0} files.',num(total)):''):kept?'':T('Nothing was opened.');
+    const pics=kept?(opened?' ':'')+pl(kept,'A picture, font or sound is kept for the preview only.','{0} pictures, fonts and sounds are kept for the preview only.'):'';
+    const out=(list)=>list.length?' '+tf('Left out: {0}.',list.join('; ')):'';
     if(kept) saveAssets();
-    if(added){ _devPushSys('Opened '+files(added)+(total>added?' - the project now has '+num(total)+'.':'.')+pics+(skipped.length?' Left out: '+skipped.join('; ')+'.':'')); _devRenderLog(); }
-    else if(skipped.length){ _devPushSys('Nothing was opened. Left out: '+skipped.join('; ')+'.'); _devRenderLog(); }
+    if(added||kept||skipped.length){ _devPushSys(opened+pics+out(skipped)); _devRenderLog(); }
     /* The toast names what was left out too: it is where people look. */
-    const left=skipped.slice(0,2).join('; ')+(skipped.length>2?'; …':'');
-    if(added && !skipped.length) toast('Opened '+files(added),'success',3500);
-    else if(added) toast('Opened '+files(added)+'. Left out: '+left+'.','info',7000);
-    else toast('Nothing was opened. Left out: '+left+'.','error',7000);
+    const left=skipped.slice(0,2).concat(skipped.length>2?['…']:[]);
+    toast(opened+(added?'':pics)+out(left), (added||kept)?(skipped.length?'info':'success'):'error', skipped.length?7000:3500);
   };
   const addMenu=$('dev-add-menu');
   on($('dev-add'),'click',(e)=>{ e.stopPropagation();

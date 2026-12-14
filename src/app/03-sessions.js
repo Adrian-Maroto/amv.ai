@@ -2838,7 +2838,6 @@ function renameConv(id){
   on($('rn-input'),'keydown',ev=>{ if(ev.key==='Enter') save(); });
   onBackdrop($('rn-bg'),closeOvr);
 }
-function exportConv(id){ const c=S.convs.find(x=>x.id===id); if(c) _exportConvMarkdown(c); }
 /* A MESSAGE AS IT LEAVES AMV - Markdown, a share link, a hosted page
    (B23-05). Its words in order: a caption saved beside a picture was written
    out as "[file]" or "[attachment]" and lost. A picture or document is never

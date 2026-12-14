@@ -18949,3 +18949,13 @@ body.light .mb.u{background:var(--s2)!important}
 .nb-img{display:block;max-width:100%;margin-top:var(--sp-1);background:#fff}
 .nb-md{color:var(--tx)}
 .nb-text{border-style:dashed}
+
+/* LAYER A498 - a chat's menu (owner, Dec 13): five entries on a solid surface
+   with line icons. The shared glass surface read as dark brown over the
+   page. */
+.ctxm.cm-menu{background:var(--s2)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;border:1px solid var(--bd)!important;min-width:200px;padding:4px}
+.cm-menu .ctxi{width:100%;min-height:36px;border:0;background:none;font:inherit;font-size:var(--t-base);color:var(--tx);text-align:left;gap:10px}
+.cm-menu svg{flex:none;width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;color:var(--mu)}
+.cm-menu .ctxi:hover,.cm-menu .ctxi:focus-visible{background:var(--s3);outline:none}
+.cm-menu.ctxm .danger,.cm-menu.ctxm .danger svg{color:var(--red-txt)!important}
+@media (pointer:coarse){.cm-menu .ctxi{min-height:44px}}

@@ -48,7 +48,10 @@ section('Study mode: a switch under the greeting, and it changes what is sent');
   ok(!/STUDY MODE/.test(off.sys) && !(await page.evaluate(() => !!document.querySelector('.study-banner'))), 'Turn off removes both the banner and the instructions');
 }
 
-section('Study mode belongs to one chat, and can be set from the chat’s menu');
+/* Since Dec 14 a chat's menu holds five things (owner, Dec 13: Rename, Star,
+   Add to project, Share, Delete); study mode is set from the chat's own
+   toggle, as above, and still belongs to that one chat. */
+section('Study mode belongs to one chat');
 {
   const r = await page.evaluate(() => {
     const id = S.cur;
@@ -59,10 +62,13 @@ section('Study mode belongs to one chat, and can be set from the chat’s menu')
   const fresh = await send('Hello');
   ok(!/STUDY MODE/.test(fresh.sys), 'a new chat starts without it');
   await page.evaluate((id) => showConvMenu({ preventDefault(){}, clientX: 200, clientY: 200 }, id), r.other);
-  await page.click('#cm-study');
+  ok(await page.evaluate(() => !document.getElementById('cm-study')), 'the chat’s menu no longer carries it');
+  await page.keyboard.press('Escape');
+  const next = await page.evaluate(() => { newChat(); renderChatMsgs(); return S.cur; });
+  await page.click('.chome-toggles [data-dact="toggleStudyMode"]');
   const on = await send('Teach me fractions');
-  ok(/STUDY MODE/.test(on.sys), 'the menu entry turns it on for that chat');
-  const kept = await page.evaluate((id) => (S.convs.find(c => c.id === id) || {}).study === true, r.other);
+  ok(/STUDY MODE/.test(on.sys), 'the new chat’s own switch turns it on for that chat');
+  const kept = await page.evaluate((id) => (S.convs.find(c => c.id === id) || {}).study === true, next);
   ok(kept, 'and it is stored on the conversation, so it survives a reload and syncs with it');
 }
 

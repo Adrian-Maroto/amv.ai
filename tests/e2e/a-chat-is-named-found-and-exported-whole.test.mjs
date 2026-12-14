@@ -211,7 +211,7 @@ section('B23-05 and B23-06: export and share keep every caption, in order, under
     const realURL = URL.createObjectURL, realClick = HTMLAnchorElement.prototype.click;
     URL.createObjectURL = (b) => { blob = b; return 'blob:x'; };
     HTMLAnchorElement.prototype.click = function(){ name = this.download; };
-    exportConv(c.id);
+    _exportConvMarkdown(c);
     URL.createObjectURL = realURL; HTMLAnchorElement.prototype.click = realClick;
     const md = blob ? await blob.text() : '';
     const link = _buildShareLink(c);

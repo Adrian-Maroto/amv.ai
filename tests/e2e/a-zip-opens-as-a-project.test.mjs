@@ -41,6 +41,7 @@ writeFileSync(good, zip([
   ['bakery/.git/HEAD', 'ref: refs/heads/main', false],
   ['__MACOSX/bakery/._index.html', 'x', false],
   ['bakery/logo.png', '\x89PNG not really', false],
+  ['bakery/setup.exe', 'MZ', false],
   ['bakery/../../escape.js', 'alert(1)', false],
   ['bakery/', '', false],
 ]));
@@ -71,15 +72,16 @@ section('The upload menu offers a .zip, and is on screen');
 section('A zipped project opens as that project');
 {
   await page.setInputFiles('#dev-files', good);
-  await page.waitForFunction(() => Object.keys(_DEV.project || {}).length >= 3, null, { timeout: 10000 });
-  const r = await page.evaluate(() => ({ files: Object.keys(_DEV.project).sort(), app: (_DEV.project['bakery/app.js'] || {}).content,
+  await page.waitForFunction(() => (_DEV.log || []).some(l => l.role === 'sys' && /^Opened /.test(l.text)), null, { timeout: 10000 });
+  const r = await page.evaluate(() => ({ assets: Object.keys(_DEV.assets || {}), files: Object.keys(_DEV.project).sort(), app: (_DEV.project['bakery/app.js'] || {}).content,
     said: (_DEV.log || []).filter(l => l.role === 'sys').map(l => l.text).join(' | ') }));
   ok(r.files.join() === 'bakery/app.js,bakery/index.html,bakery/styles/site.css', 'its text files, with their folder paths - stored and deflated alike', r.files);
   ok(r.app === 'document.getElementById("app").textContent = "Fresh bread daily";', 'read exactly', r.app);
   ok(!r.files.some(f => /node_modules|\.git|__MACOSX/.test(f)), 'nothing from node_modules, .git or a Mac’s resource folder', r.files);
   ok(!r.files.some(f => /escape/.test(f)), 'and a path that climbs out of the archive is never written', r.files);
-  ok(/^Opened 3 files\. Left out: 1 file that is not text/.test(r.said), 'it says what it opened, then what it left out, in plain words', r.said);
-  ok(/installed rather than written/.test(r.said) && /logo\.png/.test(r.said), 'and names what it left out, and why', r.said);
+  ok(/^Opened 3 files\. A picture, font or sound is kept for the preview only\. Left out: 1 file of a kind AMV does not open \(setup\.exe\); /.test(r.said), 'it says what it opened, what it keeps for the preview, then what it left out, in plain words', r.said);
+  ok(/installed rather than written/.test(r.said) && !/logo\.png/.test(r.said), 'and names what it left out, and why - the logo is not among them', r.said);
+  ok(r.assets.join() === 'bakery/logo.png', 'the logo is kept for the preview, under its folder path', r.assets);
 }
 
 section('A broken archive is named, not swallowed');
@@ -89,6 +91,16 @@ section('A broken archive is named, not swallowed');
   const said = await page.evaluate(() => (_DEV.log || []).filter(l => l.role === 'sys').map(l => l.text).pop());
   ok(/broken\.zip \(it could not be opened\)/.test(said || ''), 'it says the archive could not be opened', said);
   ok(await page.evaluate(() => Object.keys(_DEV.project).length === 3), 'and the project is untouched');
+}
+
+section('The report is in the language the person reads');
+{
+  await page.evaluate(async () => { saveStr('amv_lang', 'es'); await _i18nLoadPack('es'); });
+  await page.setInputFiles('#dev-files', broken);
+  await page.waitForTimeout(600);
+  const said = await page.evaluate(() => (_DEV.log || []).filter(l => l.role === 'sys').map(l => l.text).pop());
+  ok(said === 'No se abrió nada. Se dejó fuera: broken.zip (no se pudo abrir).', 'in Spanish, every part of it, with the file’s own name kept', said);
+  await page.evaluate(() => saveStr('amv_lang', 'en'));
 }
 
 section('On a phone the menu is on screen too');

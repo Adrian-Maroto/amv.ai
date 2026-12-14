@@ -84,7 +84,7 @@ section('A zipped site previews its own index page, as a server would serve it')
   await page.setInputFiles('#dev-files', site);
   await page.waitForFunction(() => Object.keys(_DEV.project || {}).length >= 6, null, { timeout: 10000 });
   const said = await page.evaluate(() => (_DEV.log || []).filter(l => l.role === 'sys').map(l => l.text).pop());
-  ok(/1 picture, font or sound is kept for the preview only/.test(said || ''), 'the logo is kept for the preview, and said', said);
+  ok(/A picture, font or sound is kept for the preview only\./.test(said || ''), 'the logo is kept for the preview, and said', said);
   ok(await page.evaluate(() => !Object.keys(_DEV.project).some(p => /logo\.png/.test(p))), 'and it is not a project file - AMV is never sent it');
   await page.evaluate(() => { const b = document.querySelector('.dev-tx-b[data-tx="preview"]'); if (b && b.getAttribute('aria-pressed') !== 'true') b.click(); });
   await page.waitForTimeout(400);

@@ -33,6 +33,7 @@ with zipfile.ZipFile(sys.argv[1], 'w', zipfile.ZIP_DEFLATED) as z:
     for i in range(12): z.writestr('repo/assets/icon%d.png' % i, b'\\x89PNG\\r\\n\\x1a\\n' + bytes(64))
     for i in range(3): z.writestr('repo/fonts/face%d.woff2' % i, bytes(64))
     for i in range(40): z.writestr('repo/node_modules/dep/f%d.js' % i, 'x')
+    for i in range(2): z.writestr('repo/bin/tool%d.exe' % i, bytes(64))
 `, zipPath], { encoding: 'utf8' });
 if (py.status !== 0) throw new Error('could not build the archive: ' + py.stderr);
 
@@ -52,12 +53,15 @@ let sid;
 {
   await page.setInputFiles('#dev-files', zipPath);
   await page.waitForFunction(() => Object.keys(_DEV.project || {}).length >= 3000, null, { timeout: 60000 });
-  const r = await page.evaluate(() => ({ n: Object.keys(_DEV.project).length, sys: _DEV.log.filter(l => l.role === 'sys').map(l => l.text) }));
+  /* The report is written once every file is read, pictures included. */
+  await page.waitForFunction(() => _DEV.log.some(l => l.role === 'sys' && /^Opened /.test(l.text)), null, { timeout: 60000 });
+  const r = await page.evaluate(() => ({ n: Object.keys(_DEV.project).length, assets: Object.keys(_DEV.assets || {}).length, sys: _DEV.log.filter(l => l.role === 'sys').map(l => l.text) }));
   ok(r.n === 3001, 'all 3,000 modules and the page are in the project, not the first 100', r.n);
   const line = r.sys[r.sys.length - 1] || '';
-  ok(/^Opened 3,001 files\. Left out: 15 files that are not text, such as pictures and fonts \(/.test(line), 'the report counts what opened, then names what did not, in plain words', line);
+  ok(/^Opened 3,001 files\. 15 pictures, fonts and sounds are kept for the preview only\. Left out: 2 files of a kind AMV does not open \(tool0\.exe, tool1\.exe\); /.test(line), 'the report counts what opened, what is kept for the preview, then names what did not, in plain words', line);
+  ok(r.assets === 15, 'the twelve pictures and three fonts are kept for the preview', r.assets);
   ok(/40 files in folders that are installed rather than written \(node_modules, \.git\)\.$/.test(line), 'and the installed folder, counted', line);
-  ok(!/past the|that is not text/.test(line), 'no ceiling was met, and no "files that is"', line);
+  ok(!/past the|(^|[^\d,])1 files|files that is/.test(line), 'no ceiling was met, and no "1 files"', line);
   await page.evaluate(async () => { _devRenderLog(); await new Promise(x => setTimeout(x, 100)); });
   const font = await page.evaluate(() => { const els = [...document.querySelectorAll('.dev-msg-sys')]; const e = els[els.length - 1]; return e ? { family: getComputedStyle(e).fontFamily, text: e.textContent.slice(0, 40) } : null; });
   ok(font && !/mono|courier|menlo|consolas/i.test(font.family), 'the report is in the normal font, not a code font', font);

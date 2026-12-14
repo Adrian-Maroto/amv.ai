@@ -54,7 +54,7 @@ font. Suite: `e2e/a-big-project-opens-and-stays`.
     rest.
 16. **A chat's three-dot menu**: the colour looks dark brownish and wrong. It
     should be simply Rename, Star, Add to project, Share, Delete - no study
-    mode or anything else.
+    mode or anything else. (Done Dec 14.)
 17. **Nothing opens by itself on first load** - the owner said "bill": most
     likely BUILD (its Coding/Studio menu shows open when AMV loads; it must
     open only when pressed), possibly the bell. Check both on a fresh load.
@@ -175,6 +175,14 @@ items), to the full standard. Items 1-4 and 6 are done:
   (marketplace.json) offers them to choose from, the chosen one read on its
   own. "Make a plugin from your own skills and prompts" is gone. Suites
   `e2e/plugins-stay-where-you-are`, `worker/a-plugin-comes-in-from-github`.
+- **16** A chat's menu is Rename, Star, Add to project, Share, Delete with
+  line icons, on a solid surface (dark and light), arrow keys and Escape like
+  the other menus; Delete keeps its red in light mode. Saving as Markdown is
+  still in Share. Study mode is switched on from a new chat's greeting and off
+  from its banner; switching it on in the middle of a chat went with the menu
+  entry - put to the owner. Suite `e2e/a-chats-menu-is-five-things`.
+- The upload report (Coding) is now translated, part by part, and says
+  pictures and fonts are kept for the preview rather than "left out".
 Next: item 7 (the layout holds its shape), 8-11, then 15 onwards.
 
 ## Re-verify: earlier requests (Dec 8, 11, 12) - check each ON SCREEN, fix what is not true

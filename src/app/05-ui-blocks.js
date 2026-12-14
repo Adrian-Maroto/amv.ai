@@ -5087,7 +5087,7 @@ function renderHist(){
       if(el._b) return; el._b=1;
       el.addEventListener('click',e=>{
         const dots=e.target.closest('.hidots');
-        if(dots){ e.stopPropagation(); const r=dots.getBoundingClientRect(); showConvMenu({preventDefault(){},clientX:r.right,clientY:r.bottom}, dots.dataset.hid); return; }
+        if(dots){ e.stopPropagation(); const r=dots.getBoundingClientRect(); showConvMenu({preventDefault(){},target:dots,clientX:r.right,clientY:r.bottom}, dots.dataset.hid); return; }
         loadConv(el.dataset.id);
       });
     });
@@ -5132,45 +5132,36 @@ function renderHist(){
   bind();
 }
 
+/* A CHAT'S MENU IS FIVE THINGS (owner, Dec 13): Rename, Star, Add to
+   project, Share, Delete - with the line icons the rest of AMV uses, on a
+   solid surface (it read as dark brown). Opening is a press on the chat;
+   study mode has the chat's own toggle. */
+const _CM_IC={rename:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',star:'<polygon points="12 2 15.1 8.3 22 9.3 17 14.1 18.2 21 12 17.8 5.8 21 7 14.1 2 9.3 8.9 8.3 12 2"/>',proj:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',share:'<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4M12 2v13"/>',del:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>'};
 function showConvMenu(e,id){
   e.preventDefault();
   document.querySelectorAll('.ctxm').forEach(m=>m.remove());
   const menu=document.createElement('div');
-  menu.className='ctxm';
+  menu.className='ctxm cm-menu'; menu.setAttribute('role','menu');
   menu.style.left=Math.min(e.clientX,window.innerWidth-200)+'px';
   menu.style.visibility='hidden';
   menu.style.top='0px';
   const c=S.convs.find(x=>x.id===id);
-  menu.innerHTML=
-    '<div class="ctxi" id="cm-open">📂 Open</div>'+
-    '<div class="ctxi" id="cm-rename">✏ Rename</div>'+
-    '<div class="ctxi" id="cm-star">'+(c?.starred?'☆ Unstar':'★ Star')+'</div>'+
-    '<div class="ctxi" id="cm-proj">📁 Add to project</div>'+
-    '<div class="ctxi" id="cm-export">⬇ Export as Markdown</div>'+
-    '<div class="ctxi" id="cm-share">🔗 Share</div>'+
-    '<div class="ctxi" id="cm-study">🎓 '+(c&&c.study?escH(T('Turn off study mode')):escH(T('Study mode')))+'</div>'+
-    '<div class="ctxi" id="cm-arch">🗄 Archive</div>'+
-    '<div class="ctxd"></div>'+
-    '<div class="ctxi danger" id="cm-del">🗑 Delete</div>';
+  menu.innerHTML=[['rename','Rename'],['star',c&&c.starred?'Unstar':'Star'],['proj','Add to project'],['share','Share'],0,['del','Delete']].map(x=>x
+    ? '<button type="button" role="menuitem" class="ctxi'+(x[0]==='del'?' danger':'')+'" id="cm-'+x[0]+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+_CM_IC[x[0]]+'</svg>'+escH(T(x[1]))+'</button>'
+    : '<div class="ctxd"></div>').join('');
+  const go={rename:renameConv,star:starConv,proj:addToProject,share:shareConv,del:deleteConv};
+  menu.onclick=ev=>{ const b=ev.target.closest('.ctxi'); if(b){ end(); go[b.id.slice(3)](id); } };
   document.body.appendChild(menu);
-  (function(){
-    const mh=menu.offsetHeight;
-    let top=e.clientY;
-    if(top+mh > window.innerHeight-8){ top=Math.max(8, e.clientY-mh); }
-    menu.style.top=top+'px';
-    menu.style.visibility='visible';
-  })();
-  on($('cm-open'),'click',()=>{ loadConv(id); menu.remove(); });
-  on($('cm-rename'),'click',()=>{ renameConv(id); menu.remove(); });
-  on($('cm-star'),'click',()=>{ starConv(id); menu.remove(); });
-  on($('cm-proj'),'click',()=>{ addToProject(id); menu.remove(); });
-  on($('cm-export'),'click',()=>{ exportConv(id); menu.remove(); });
-  on($('cm-share'),'click',()=>{ shareConv(id); menu.remove(); });
-  on($('cm-arch'),'click',()=>{ archiveConv(id); menu.remove(); });
-  on($('cm-study'),'click',()=>{ toggleStudyMode(id); menu.remove(); });
-  on($('cm-del'),'click',()=>{ deleteConv(id); menu.remove(); });
-  const close=e2=>{ if(!menu.contains(e2.target)){ menu.remove(); document.removeEventListener('click',close); } };
-  setTimeout(()=>document.addEventListener('click',close),50);
+  const mh=menu.offsetHeight;
+  let top=e.clientY;
+  if(top+mh > window.innerHeight-8){ top=Math.max(8, e.clientY-mh); }
+  menu.style.top=top+'px';
+  menu.style.visibility='visible';
+  /* Arrows, Home/End, and Escape back to the dots - as AMV's other menus. */
+  const end=()=>{ menu.remove(); document.removeEventListener('click',out); keysOff(); };
+  const out=e2=>{ if(!menu.contains(e2.target)) end(); };
+  const keysOff=_menuKeys(menu, e.target, '.ctxi', end);
+  setTimeout(()=>document.addEventListener('click',out),50);
 }
 
 
