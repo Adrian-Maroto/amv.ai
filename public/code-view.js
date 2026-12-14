@@ -992,10 +992,51 @@ window.renderCodeView=renderCodeView;
       const lines = String((_DEV.project[p] || {}).content || '').split('\n');
       for (let i = 0; i < lines.length && out.length < MAX; i++) if (by[k].some(re => re.test(lines[i]))) out.push({ p, n: i + 1, t: lines[i].trim().slice(0, 200) });
     }
-    return { hits: out, files: new Set(out.map(h => h.p)).size, defs: true };
+    return { hits: out.map(h => ({ ...h, d: 1 })), files: new Set(out.map(h => h.p)).size, defs: true };
+  }
+  /* ...and where it is USED (research F035: "every mention", not only the
+     definition): each place the name stands as code, read with the same
+     tokenizer that colours code (code-colour.js), so a mention inside a
+     string or a comment is not counted, and a definition is not counted
+     twice. JavaScript, TypeScript and Python; a CSS class or id is used where
+     an HTML class or id attribute names it. */
+  function uses(name, d){
+    /* Not after a dot: `item.price` is a property, not a use of a name. */
+    const out = [], seen = new Set(d.hits.map(h => h.p + ':' + h.n)), word = new RegExp('(^|[^\\w$.])' + esc(name) + '(?![\\w$-])');
+    /* A name defined only as a CSS class or id is used only where HTML names it. */
+    const styleOnly = d.hits.length > 0 && d.hits.every(h => /\.(css|scss|html?)$/i.test(h.p));
+    const lang = (p) => /\.(m?js|cjs|jsx)$/i.test(p) ? 'js' : /\.tsx?$/i.test(p) ? 'ts' : /\.py$/i.test(p) ? 'py' : /\.html?$/i.test(p) ? 'html' : '';
+    const tok = window._codeTokens;
+    for (const p of Object.keys(_DEV.project || {}).sort()) {
+      const L = lang(p); if (!L || out.length >= MAX || (styleOnly && L !== 'html')) continue;
+      const text = String((_DEV.project[p] || {}).content || ''), lines = text.split('\n');
+      const hit = new Set();
+      if (L === 'html') {
+        lines.forEach((ln, i) => { for (const m of ln.matchAll(/\b(?:class|id)\s*=\s*["']([^"']*)["']/gi)) if (m[1].split(/\s+/).includes(name)) hit.add(i); });
+      } else if (typeof tok === 'function') {
+        let toks = null; try { toks = tok(text, L); } catch (e) { toks = null; }
+        if (!toks) continue;
+        let line = 0;
+        for (const [cls, t] of toks) {
+          if (cls !== 't-str' && cls !== 't-com') t.split('\n').forEach((part, k) => { if (word.test(part)) hit.add(line + k); });
+          /* Inside a template string, the ${...} parts are code. */
+          else if (cls === 't-str' && t[0] === '`') {
+            let depth = 0, from = -1, ln = line;
+            for (let i = 0; i < t.length; i++) {
+              if (t[i] === '\n') ln++;
+              if (depth === 0 && t[i] === '$' && t[i + 1] === '{') { depth = 1; from = i + 2; i++; continue; }
+              if (depth > 0) { if (t[i] === '{') depth++; else if (t[i] === '}' && --depth === 0 && word.test(t.slice(from, i))) hit.add(ln); }
+            }
+          }
+          line += (t.match(/\n/g) || []).length;
+        }
+      }
+      for (const i of [...hit].sort((a, b) => a - b)) { if (out.length >= MAX) break; if (!seen.has(p + ':' + (i + 1))) out.push({ p, n: i + 1, t: lines[i].trim().slice(0, 200) }); }
+    }
+    return out;
   }
   function search(q){
-    if (/^@[A-Za-z_$][\w$-]*$/.test(q)) return defs(q.slice(1));
+    if (/^@[A-Za-z_$][\w$-]*$/.test(q)) { const d = defs(q.slice(1)), u = uses(q.slice(1), d); return { hits: d.hits.concat(u), defN: d.hits.length, useN: u.length, files: new Set(d.hits.concat(u).map(h => h.p)).size, defs: true }; }
     const files = Object.keys(_DEV.project || {}).sort(), hits = [];
     let re = null, m = /^\/(.+)\/([a-z]*)$/.exec(q);
     try { re = m ? new RegExp(m[1], m[2].replace(/[^imsu]/g, '').replace('i', '') + 'i') : null; } catch (e) { return { bad: true, hits }; }
@@ -1035,21 +1076,24 @@ window.renderCodeView=renderCodeView;
         : T('Searches the project as it is now.');
       const sub = document.createElement('p'); sub.className = 'ob-sub'; sub.textContent = where; ob.appendChild(sub);
       const inp = document.createElement('input'); inp.className = 'inp dev-find-in'; inp.id = 'dev-find-in'; inp.type = 'search';
-      inp.placeholder = T('Words, /a pattern/, or @name for where it is defined'); inp.setAttribute('aria-label', T('Find in project')); inp.autocomplete = 'off'; inp.spellcheck = false;
+      inp.placeholder = T('Words, /a pattern/, or @name for where it is defined and used'); inp.setAttribute('aria-label', T('Find in project')); inp.autocomplete = 'off'; inp.spellcheck = false;
       ob.appendChild(inp);
       const n = document.createElement('p'); n.className = 'dev-find-n'; n.setAttribute('role', 'status'); ob.appendChild(n);
       const list = document.createElement('ol'); list.className = 'dev-find-list'; list.setAttribute('data-no-i18n', ''); ob.appendChild(list);
       let tmr = 0;
-      const run = () => {
+      const run = async () => {
         const q = inp.value.trim(); list.replaceChildren();
         if (!q) { n.textContent = ''; return; }
+        /* Uses are read with the code tokenizer, fetched the first time. */
+        if (q[0] === '@' && typeof window._codeTokens !== 'function') await _lazyLoad('code-colour.js', () => typeof window._codeTokens === 'function');
+        if (inp.value.trim() !== q) return;
         const r = search(q);
         if (r.bad) { n.textContent = T('That pattern is not valid.'); return; }
-        n.textContent = !r.hits.length ? (r.defs ? T('No definition found.') : T('Nothing found.'))
-          : (r.defs ? T('{0} definitions in {1} files').replace('{0}', r.hits.length) : T('{0} lines in {1} files').replace('{0}', r.hits.length + (r.hits.length >= MAX ? '+' : ''))).replace('{1}', r.files);
+        n.textContent = !r.hits.length ? (r.defs ? T('Not defined or used in this project.') : T('Nothing found.'))
+          : (r.defs ? T('{0} definitions and {2} uses in {1} files').replace('{0}', r.defN).replace('{2}', r.useN) : T('{0} lines in {1} files').replace('{0}', r.hits.length + (r.hits.length >= MAX ? '+' : ''))).replace('{1}', r.files);
         for (const h of r.hits) {
           const li = document.createElement('li'); const b = document.createElement('button'); b.type = 'button'; b.className = 'dev-find-hit';
-          const w = document.createElement('span'); w.className = 'dev-find-at'; w.textContent = h.p + ':' + h.n;
+          const w = document.createElement('span'); w.className = 'dev-find-at'; w.textContent = h.p + ':' + h.n + (r.defs ? ' · ' + (h.d ? T('defined') : T('used')) : '');
           const c = document.createElement('code'); c.textContent = h.t;
           b.append(w, c); b.addEventListener('click', () => { closeOvr(); openAt(h.p, h.n); });
           li.appendChild(b); list.appendChild(li);

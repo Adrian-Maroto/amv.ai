@@ -74,6 +74,13 @@ section('It sits exactly behind the text you type, and stays there');
   await page.waitForTimeout(100);
   const t = await page.evaluate(() => { const pre = document.querySelector('.code-ed-hl'), ta = document.getElementById('dev-code-ed'); return { same: pre.textContent === ta.value + '\n', kw: [...pre.querySelectorAll('.t-kw')].some(x => x.textContent === 'let'), str: [...pre.querySelectorAll('.t-str')].some(x => x.textContent === '"new"'), saved: _DEV.project['app.js'].content.endsWith('let added = "new";') }; });
   ok(t.same && t.kw && t.str && t.saved, 'typing is coloured at once, and the file really changed', t);
+  /* Undo (the research's acceptance for this row: syntax, save, undo, dirty state). */
+  /* A synthetic keystroke is one undo step in Chromium (checked: the same on a
+     file with no coloured layer), so press undo until the typing is gone. */
+  for (let k = 0; k < 40 && await page.evaluate(() => /let added|\nlet|\n$/.test(document.getElementById('dev-code-ed').value.slice(-30))); k++) await page.keyboard.press('Control+z');
+  await page.waitForTimeout(1200);
+  const u = await page.evaluate(() => { const pre = document.querySelector('.code-ed-hl'), ta = document.getElementById('dev-code-ed'); return { gone: !/let added/.test(ta.value), same: pre.textContent === ta.value + '\n', saved: !/let added/.test(_DEV.project['app.js'].content) }; });
+  ok(u.gone && u.same && u.saved, 'undo takes the typing back, in the editor, in its colours and in the saved file', u);
   const s = await page.evaluate(async () => { const pre = document.querySelector('.code-ed-hl'), ta = document.getElementById('dev-code-ed'); ta.scrollTop = 300; ta.dispatchEvent(new Event('scroll')); await new Promise(x => setTimeout(x, 30)); return [ta.scrollTop, pre.scrollTop]; });
   ok(s[0] > 0 && s[0] === s[1], 'and it scrolls with the editor', s);
 }

@@ -70,18 +70,29 @@ section('A pattern, and a broken one');
   ok(await page.evaluate(() => document.querySelector('#ovr .dev-find-n').textContent) === 'Nothing found.', 'and nothing found is said');
 }
 
-section('@name finds where a name is defined, not every mention (research F035)');
+section('@name finds where a name is defined, and where it is used (research F035)');
 {
-  await page.fill('#dev-find-in', '@total');
-  await page.waitForTimeout(300);
-  const r = await page.evaluate(() => ({ n: document.querySelector('#ovr .dev-find-n').textContent, at: [...document.querySelectorAll('#ovr .dev-find-at')].map(x => x.textContent) }));
-  ok(r.n === '1 definitions in 1 files' && JSON.stringify(r.at) === '["app.js:1"]', 'the function total, not the line that calls it', r);
-  await page.fill('#dev-find-in', '@TAX');
-  await page.waitForTimeout(300);
-  ok(JSON.stringify(await page.evaluate(() => [...document.querySelectorAll('#ovr .dev-find-at')].map(x => x.textContent))) === '["app.js:4"]', 'a constant too');
-  await page.fill('#dev-find-in', '@nothingHere');
-  await page.waitForTimeout(300);
-  ok(await page.evaluate(() => document.querySelector('#ovr .dev-find-n').textContent) === 'No definition found.', 'and none is said as none');
+  const ask = async (q) => { await page.fill('#dev-find-in', q); await page.waitForTimeout(400);
+    return page.evaluate(() => ({ n: document.querySelector('#ovr .dev-find-n').textContent, at: [...document.querySelectorAll('#ovr .dev-find-at')].map(x => x.textContent) })); };
+  let r = await ask('@total');
+  ok(r.n === '1 definitions and 1 uses in 1 files' && JSON.stringify(r.at) === '["app.js:1 · defined","app.js:5 · used"]', 'the function total where it is written, then the line that calls it - not totalWithTax', r);
+  r = await ask('@TAX');
+  ok(JSON.stringify(r.at) === '["app.js:4 · defined","app.js:5 · used"]', 'a constant too', r);
+  r = await ask('@nothingHere');
+  ok(r.n === 'Not defined or used in this project.' && !r.at.length, 'and none is said as none', r);
+  /* A mention in a comment or a string is not a use; a CSS class is used where HTML names it. */
+  await page.evaluate(() => {
+    _devSetFile('notes.js', '// total is worked out in app.js\nconst label = "total";\nexport const sum = total;\nconst t = `total ${total([])}`;', 'js');
+    _devSetFile('style.css', '.price { color: brown }\n#price-note { margin: 0 }', 'css');
+    _devSetFile('menu.html', '<p class="price big">3.50</p>\n<p class="priced">x</p>\n<!-- price -->', 'html');
+  });
+  r = await ask('@total');
+  ok(JSON.stringify(r.at) === '["app.js:1 · defined","app.js:5 · used","notes.js:3 · used","notes.js:4 · used"]' && r.n === '1 definitions and 3 uses in 2 files',
+     'the comment and the plain string are left out; the use inside a template’s ${} counts', r);
+  r = await ask('@price');
+  ok(JSON.stringify(r.at) === '["style.css:1 · defined","menu.html:1 · used"]', 'a CSS class: where it is defined, and the HTML that uses it - not "priced", a comment, or a property called price', r);
+  /* Back as the sections below expect the project. */
+  await page.evaluate(() => { delete _DEV.project['notes.js']; delete _DEV.project['menu.html']; _devSetFile('style.css', 'h1 { color: brown }', 'css'); _devRenderTree(); });
 }
 
 section('A hit opens its file at that line');
