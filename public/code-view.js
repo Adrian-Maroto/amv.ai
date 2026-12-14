@@ -157,6 +157,12 @@ function renderCodeView(){
   try{ if(_devProjectFiles().length){ _devRenderTree(); _devShowActive(); } }catch(e){}
   /* Open in a new tab and Refresh were removed with the rest on Dec 11. */
   _wireSplit('dev-split', 'dev-shell');
+  /* The chat keeps a readable width beside the panel (queue item 7) until
+     the person sets the split themselves - then theirs wins, however big
+     they want the preview (a split they set is saved, so it holds later). */
+  { const sh0 = $('dev-shell'), dv = $('dev-split'); const own = () => sh0 && sh0.classList.add('dev-split-own');
+    try{ if(loadStr('amv_dev_split')) own(); }catch(e){}
+    if(dv){ dv.addEventListener('pointerdown', own); dv.addEventListener('keydown', own); } }
   /* Back to the page that lists the builds. The work is already saved and stays
      listed, so this is a navigation rather than a discard - which is the
      difference between it and the new-build control beside it. */
@@ -449,7 +455,10 @@ function _devTranscript(){
      panel), the choices fold behind one button and open above the box. */
   const more = document.createElement('button'); more.type = 'button'; more.className = 'dev-tx-more';
   more.setAttribute('aria-label', T('Settings')); more.title = T('Settings'); more.setAttribute('aria-expanded', 'false');
-  more.innerHTML = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="2.2" fill="var(--s2)"/><circle cx="15" cy="17" r="2.2" fill="var(--s2)"/></svg>';
+  { const NS = 'http://www.w3.org/2000/svg', g = document.createElementNS(NS, 'svg'), at = (n, o) => { Object.entries(o).forEach(([k, v]) => n.setAttribute(k, v)); return n; };
+    at(g, { width: '16', height: '16', viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor', 'stroke-width': '2', 'stroke-linecap': 'round', 'aria-hidden': 'true' });
+    g.append(at(document.createElementNS(NS, 'path'), { d: 'M4 7h16M4 17h16' }), at(document.createElementNS(NS, 'circle'), { cx: '9', cy: '7', r: '2.2', fill: 'var(--s2)' }), at(document.createElementNS(NS, 'circle'), { cx: '15', cy: '17', r: '2.2', fill: 'var(--s2)' }));
+    more.appendChild(g); }
   row.before(more);
   const shut = () => { if(dbar) dbar.classList.remove('dev-tx-shown'); more.setAttribute('aria-expanded', 'false'); };
   more.addEventListener('click', (e) => { e.stopPropagation(); const on = !dbar.classList.contains('dev-tx-shown');
