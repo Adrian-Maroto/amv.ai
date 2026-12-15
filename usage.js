@@ -9,10 +9,10 @@
    so they never drift. Returns inner HTML (no outer .sv/.vi wrapper). */
 function _usageContentHTML(){
   const mc=getMsgs().length;
-  const week=AMVValue.stats(7), all=AMVValue.stats(null);
+  const all=AMVValue.stats(null);
   const typeLabel={message:'Conversations',code:'Code tasks',document:'Documents',agent_action:'Autonomous actions',research:'Research',design:'Designs'};
   const breakdown=Object.entries(all.byType).sort((a,b)=>b[1]-a[1]).map(([t,n])=>
-    '<div class="vrow"><span>'+(typeLabel[t]||t)+'</span><span class="vrow-n">'+n+'</span></div>').join('')||'<div class="vrow"><span style="color:var(--mu)">Nothing yet - start a chat to see your impact grow.</span></div>';
+    '<div class="vrow"><span>'+(typeLabel[t]||t)+'</span><span class="vrow-n">'+n+'</span></div>').join('')||'<div class="vrow"><span style="color:var(--mu)">'+escH(T('Nothing yet.'))+'</span></div>';
   // --- Task #7: rolling usage window ---
   const us=AMVUsage.status();
   const srvOwned=_usageServerOwned();
@@ -60,15 +60,6 @@ function _usageContentHTML(){
   setTimeout(_paintServerUsage, 0);
   return ''+
       serverPanel+
-      '<div class="vhero">'+
-        /* Said as what they are (AMV21-60): an estimate, on this device, since
-           a date - and requests answered, not "tasks completed". */
-        '<div class="vcard vcard-accent" title="'+escH(T('An estimate: about 4 minutes for each answer, 12 for each action AMV took for you. Not measured.'))+'"><div class="vcard-n">~'+all.hoursSaved+'<span class="vcard-u">hrs</span></div><div class="vcard-l">'+escH(T('Estimated time saved'))+'</div>'
-          +'<div class="vcard-s">'+escH(T('On this device since {0}').replace('{0}', new Date(all.since || Date.now()).toLocaleDateString()))+'</div></div>'+
-        '<div class="vcard"><div class="vcard-n">'+all.total+'</div><div class="vcard-l">'+escH(T('Requests answered'))+'</div></div>'+
-        '<div class="vcard"><div class="vcard-n">~'+week.hoursSaved+'<span class="vcard-u">hrs</span></div><div class="vcard-l">'+escH(T('Estimated, this week'))+'</div></div>'+
-        '<div class="vcard"><div class="vcard-n">'+S.memory.length+'</div><div class="vcard-l">Things AMV remembers</div></div>'+
-      '</div>'+
       (srvOwned ? '' : usagePanel)+
       trendPanel+
       '<div class="ss2"><h3>What you\u2019ve used</h3><div class="vbreak">'+breakdown+'</div></div>'+

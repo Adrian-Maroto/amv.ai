@@ -31044,5 +31044,43 @@
   "it": "Istruzioni",
   "ko": "지침",
   "ta": "வழிமுறைகள்"
+ },
+ "What you have used, and what is left.": {
+  "es": "Lo que has usado y lo que te queda.",
+  "zh": "你已使用的和剩余的。",
+  "hi": "आपने कितना उपयोग किया और कितना बाकी है।",
+  "ar": "ما استخدمته وما تبقّى لك.",
+  "pt": "O que você usou e o que ainda resta.",
+  "fr": "Ce que vous avez utilisé et ce qu'il vous reste.",
+  "de": "Was Sie verbraucht haben und was noch übrig ist.",
+  "ja": "使った分と、残りの分。",
+  "ru": "Сколько вы использовали и сколько осталось.",
+  "id": "Yang sudah Anda pakai, dan yang tersisa.",
+  "bn": "আপনি কতটা ব্যবহার করেছেন এবং কতটা বাকি আছে।",
+  "ur": "آپ نے کتنا استعمال کیا اور کتنا باقی ہے۔",
+  "tr": "Ne kadar kullandığınız ve ne kadar kaldığı.",
+  "vi": "Những gì bạn đã dùng và những gì còn lại.",
+  "it": "Quanto hai usato e quanto ti resta.",
+  "ko": "사용한 양과 남은 양.",
+  "ta": "நீங்கள் பயன்படுத்தியதும், மீதமிருப்பதும்."
+ },
+ "Nothing yet.": {
+  "es": "Todavía nada.",
+  "zh": "暂无内容。",
+  "hi": "अभी कुछ नहीं।",
+  "ar": "لا شيء بعد.",
+  "pt": "Nada ainda.",
+  "fr": "Rien pour l'instant.",
+  "de": "Noch nichts.",
+  "ja": "まだありません。",
+  "ru": "Пока ничего.",
+  "id": "Belum ada.",
+  "bn": "এখনও কিছু নেই।",
+  "ur": "ابھی کچھ نہیں۔",
+  "tr": "Henüz bir şey yok.",
+  "vi": "Chưa có gì.",
+  "it": "Ancora niente.",
+  "ko": "아직 없습니다.",
+  "ta": "இன்னும் எதுவும் இல்லை."
  }
 }

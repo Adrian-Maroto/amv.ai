@@ -1,5 +1,6 @@
 /* TIME SAVED SAYS IT IS AN ESTIMATE, AND "ALL TIME" MEANS ALL TIME
-   (Build 21 audit AMV21-60).
+   (Build 21 audit AMV21-60). Since Dec 15 the Usage screen shows no
+   time-saved estimate at all (owner, queue 49); the counting is still held.
 
    "Time saved (all time)" was summed from the latest 2,000 events, so past
    2,000 it was not all time; and it was four assumed minutes per message,
@@ -13,22 +14,25 @@ const { page, errors } = app;
 section('2,001 answers');
 const r = await page.evaluate(async () => {
   store('amv_value', { events: [] });
-  const realSave = AMVValue._save.bind(AMVValue);
   for (let i = 0; i < 2001; i++) AMVValue.record('message');
   const all = AMVValue.stats(null);
   setTab('usage');
-  for (let i = 0; i < 60 && !document.querySelector('.vcard-accent'); i++) await new Promise(x => setTimeout(x, 100));
-  const card = document.querySelector('.vcard-accent');
-  const kept = (load('amv_value') || {}).events.length;
-  return { total: all.total, hours: all.hoursSaved, kept, card: card ? card.textContent.replace(/\s+/g, ' ').trim() : '', title: card ? card.getAttribute('title') : '',
-    second: (document.querySelectorAll('.vcard')[1] || {}).textContent || '' };
+  for (let i = 0; i < 60 && !document.querySelector('#vc .vi h2'); i++) await new Promise(x => setTimeout(x, 100));
+  await new Promise(x => setTimeout(x, 300));
+  const vi = document.querySelector('#vc .vi');
+  return { total: all.total, kept: (load('amv_value') || {}).events.length, h2: (vi.querySelector('h2') || {}).textContent, text: vi.innerText, cards: vi.querySelectorAll('.vcard').length };
 });
 ok(r.kept === 2000, 'the chart keeps the latest 2,000 events', r.kept);
 ok(r.total === 2001, 'all time counts all 2,001', r.total);
-ok(Math.abs(r.hours - 2001 * 4 / 60) < 0.1, 'and its hours are 2,001 x 4 minutes', r.hours);
-ok(/Estimated time saved/.test(r.card) && /since/.test(r.card) && /~/.test(r.card), 'the card says it is an estimate, on this device, since a date', r.card);
-ok(/Not measured/.test(r.title || '') && /4 minutes/.test(r.title || ''), 'and how it is estimated', r.title);
-ok(/Requests answered/.test(r.second) && /2001|2,001/.test(r.second.replace(/\s/g, '')), 'the count is requests answered, not tasks completed', r.second);
+
+/* Dec 15 (owner, queue 49: "remove What AMV has done for you - that's
+   horrible"): the Usage screen no longer claims hours saved at all. It says
+   what was used and what is left. */
+section('The Usage screen makes no claim about time saved');
+ok(r.h2 === 'Usage', 'it is headed Usage', r.h2);
+ok(!/What AMV has done for you|time saved|Your impact|hrs/i.test(r.text), 'no "What AMV has done for you", no hours saved', r.text.slice(0, 200));
+ok(r.cards === 0, 'and none of the tally cards', r.cards);
+ok(/What you have used, and what is left\./.test(r.text), 'it says what it shows', r.text.slice(0, 120));
 
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();

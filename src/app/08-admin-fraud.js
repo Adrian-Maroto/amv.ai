@@ -354,9 +354,10 @@ function renderUsageView(){
   const vc=$('vc'); if(!vc) return;
   vc.innerHTML=
     '<div class="sv fi"><div class="vi">'+
-      '<span class="eyebrow">Your impact</span>'+
-      '<h2>What AMV has done for you</h2>'+
-      '<p class="vsub">A running tally of the work AMV has handled and the time it\u2019s saved you.</p>'+
+      /* Usage is what you used and what is left - the "What AMV has done for
+         you" tally of estimated hours saved is gone (owner, Dec 15). */
+      '<h2>'+escH(T('Usage'))+'</h2>'+
+      '<p class="vsub">'+escH(T('What you have used, and what is left.'))+'</p>'+
       '<div id="usage-body"></div>'+
     '</div></div>';
   _usageFill($('usage-body'));

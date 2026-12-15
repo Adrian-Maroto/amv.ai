@@ -342,7 +342,7 @@ Next: item 27 (thousands of tests: niche jobs typed into chat and Crew), then th
     is open for other work, what looks wrong on it goes into
     `docs/SUGGESTIONS.md`, one line each, with the screen and why. The
     owner picks; nothing on that list is built without it being queued.
-49. **Remove "What AMV has done for you"** (owner, Dec 15: "that's
+49. **(Done Dec 15.)** **Remove "What AMV has done for you"** (owner, Dec 15: "that's
     horrible") - the Usage page's top: the time-saved / requests / "things
     AMV remembers" cards and the heading. Usage keeps what you have used and
     what is left.
