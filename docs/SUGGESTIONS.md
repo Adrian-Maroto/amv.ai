@@ -67,4 +67,6 @@ here is built until it is queued. Newest at the bottom. Started Dec 15.
 56. **Billing / Plans** - the plans page says "AMV Forge" and "AMV Apex" with no word on what they are: one line each ("fast", "the strongest") the first time they appear.
 57. **Integrations** - the long list of email providers under "Email" (Yahoo, AOL, AT&T, Mail worldwide...) before anything else: the three most used, then "More email providers".
 58. **Crew cards** - every card has a large empty band at the bottom: the cards could be a third shorter.
+59. **Tasks, See all** - the country rows repeat "in Germany" on every row: a small country heading over each country's run ("Germany") and the plain titles under it would read faster.
+60. **Tasks** - the order of the countries further down is the size of AMV's catalogue for each; a screenshot or export of DataReportal's "internet users by country" table would let it follow how many people are online there instead (the site is not reachable from here).
 
