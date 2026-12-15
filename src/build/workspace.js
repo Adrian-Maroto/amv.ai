@@ -61,7 +61,13 @@
   function sessionsOf(p){
     const kinds = PLACE[p].kinds;
     return (Array.isArray(_SESSIONS) ? _SESSIONS : []).filter(s => s && kinds.includes(s.kind))
-      .slice().sort((a, b) => (b.updated || 0) - (a.updated || 0));
+      .slice().sort((a, b) => (b.pinned ? 1 : 0) - (a.pinned ? 1 : 0) || (b.updated || 0) - (a.updated || 0));
+  }
+  /* Pinned work sits above the rest (owner, Dec 15), the same as chats. */
+  function pin(s){
+    s.pinned = !s.pinned;
+    _persistSessions();
+    side(place()); toast(tr(s.pinned ? 'Pinned' : 'Unpinned'), 'success', 2000);
   }
   /* The session the screen holds right now, if any. */
   function openId(p){
@@ -132,7 +138,8 @@
     }
     const rows = sessionsOf(p).slice(0, 40);
     const rec = el('div', 'ws-rec');
-    rec.appendChild(el('div', 'ws-rec-h', tr('Recents')));
+    const pinned = rows.filter(s => s.pinned).length;
+    rec.appendChild(el('div', 'ws-rec-h', tr(pinned ? 'Pinned' : 'Recents')));
     if (!rows.length) rec.appendChild(el('p', 'ws-rec-none', tr('What you make here is listed here.')));
     const cur = openId(p);
     for (const s of rows) {
@@ -144,6 +151,7 @@
       m.appendChild(svg(IC.more, 15));
       m.addEventListener('click', (e) => { e.stopPropagation(); sessMenu(m, s); });
       row.appendChild(b); row.appendChild(m); rec.appendChild(row);
+      if (pinned && s === rows[pinned - 1] && rows.length > pinned) rec.appendChild(el('div', 'ws-rec-h', tr('Recents')));
     }
     nav.replaceChildren(list, rec);
   }
@@ -193,6 +201,7 @@
   function sessMenu(at, s){
     menu(at, [
       { label: tr('Open'), go: () => openSession(s.id) },
+      { label: tr(s.pinned ? 'Unpin' : 'Pin'), go: () => pin(s) },
       null,
       { label: tr('Delete'), danger: true, go: () => {
           const del = () => { try { _sessDelete(s.id); } catch (e) {} if (S.tab === 'script' || S.tab === 'studio') renderBuildView(); toast(tr('Deleted'), 'info', 2000); };

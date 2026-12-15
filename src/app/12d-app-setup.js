@@ -25,18 +25,8 @@ function setupApp(){
   });
   try{ const bb=document.querySelector('#sb .snb[data-tab="build"]'); if(bb) bb.setAttribute('aria-expanded', String(document.documentElement.classList.contains('build-open'))); }catch(e){}
   on($('hist-search'),'input',renderHist);
-  /* The pressed state is one attribute rather than an inline colour, so what
-     the eye sees and what a screen reader announces cannot drift apart. */
-  on($('star-filter'),'click',()=>{
-    S.starFilter=!S.starFilter;
-    const b=$('star-filter');
-    if(b){
-      b.setAttribute('aria-pressed', S.starFilter?'true':'false');
-      const lbl = S.starFilter ? 'Showing starred chats only. Show all chats' : 'Show starred chats only';
-      b.setAttribute('title', lbl); b.setAttribute('aria-label', lbl);
-    }
-    renderHist();
-  });
+  /* Starred became Pinned (owner, Dec 15): pinned chats sit at the top of
+     Recents, so there is no filter to switch. */
   /* The sidebar's own profile button is gone: it opened the same menu as the
      avatar at the top right, and the space it took is Recents' now. */
 

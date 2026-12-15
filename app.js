@@ -7695,7 +7695,7 @@ function _openingChatId(convs){
 function deleteConv(id){ _shelveConv(id, 'trashed'); }
 function starConv(id){
   const c=S.convs.find(x=>x.id===id);
-  if(c){ c.starred=!c.starred; _autoSave(); renderHist(); toast(c.starred?'Chat starred':'Star removed','success'); }
+  if(c){ c.starred=!c.starred; _autoSave(); renderHist(); toast(T(c.starred?'Chat pinned':'Unpinned'),'success'); }
 }
 function addToProject(id){
   const conv=S.convs.find(x=>x.id===id); if(!conv) return;
@@ -13911,11 +13911,15 @@ function renderHist(){
   const convTime=(c)=>c._t||c.updated||c.ts||0;
   const chatRows=convs.map(c=>({type:'conv', t:convTime(c), c}));
   if(convs.some(c=>convTime(c)>0)) chatRows.sort((a,b)=>(b.t||0)-(a.t||0));
+  /* PINNED ON TOP (owner, Dec 15: "pin, not star - a pinned one shows above
+     all the others"). Kept in the chat's own `starred` field, so nothing
+     saved changes shape. */
+  chatRows.sort((a,b)=>(b.c.starred?1:0)-(a.c.starred?1:0));
 
   const itemHTML=(cv)=>
     '<div class="hi '+(cv.id===S.cur?'on':'')+(cv.starred?' star':'')+'" data-id="'+cv.id+'" data-cid="'+cv.id+'">'+
       '<svg class="hiic" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">'+
-        (cv.starred?'<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>':'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>') +
+        (cv.starred?'<path d="M12 17v5"/><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3z"/>':'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>') +
       '</svg>'+
       '<span class="hit">'+escH(cv.title||'New Conversation')+'</span>'+
       '<button class="hidots" title="More" data-hact="menu" data-hid="'+cv.id+'" aria-label="Options">'+
@@ -13949,7 +13953,7 @@ function renderHist(){
      gets lost. The rows are already newest first, so a heading goes wherever
      the period changes. Not while searching or showing starred chats: those
      answer a question, and headings would split the answer. */
-  const grouped = !search && !S.starFilter && chatRows.some(r=>r.t>0);
+  const grouped = !search && !S.starFilter && chatRows.some(r=>r.t>0||r.c.starred);
   const dayLabel = (t)=>{
     if(!t) return T('Older');
     const now=new Date(), start=new Date(now.getFullYear(),now.getMonth(),now.getDate()).getTime();
@@ -13965,7 +13969,7 @@ function renderHist(){
   let lastLabel='';
   const chatsHTML = chatRows.map(r=>{
     if(!grouped) return rowHTML(r);
-    const l=dayLabel(r.t);
+    const l=r.c.starred?T('Pinned'):dayLabel(r.t);
     const head = l!==lastLabel ? '<div class="sbl hist-day">'+escH(l)+'</div>' : '';
     lastLabel=l; return head+rowHTML(r);
   }).join('');
@@ -13977,7 +13981,7 @@ function renderHist(){
    project, Share, Delete - with the line icons the rest of AMV uses, on a
    solid surface (it read as dark brown). Opening is a press on the chat;
    study mode has the chat's own toggle. */
-const _CM_IC={rename:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',star:'<polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/>',proj:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',share:'<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4M12 2v13"/>',del:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>'};
+const _CM_IC={rename:'<path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>',star:'<path d="M12 17v5"/><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3z"/>',proj:'<path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>',share:'<path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><path d="M16 6l-4-4-4 4M12 2v13"/>',del:'<path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/>'};
 function showConvMenu(e,id){
   e.preventDefault();
   document.querySelectorAll('.ctxm').forEach(m=>m.remove());
@@ -13987,7 +13991,7 @@ function showConvMenu(e,id){
   menu.style.visibility='hidden';
   menu.style.top='0px';
   const c=S.convs.find(x=>x.id===id);
-  menu.innerHTML=[['rename','Rename'],['star',c&&c.starred?'Unstar':'Star'],['proj','Add to project'],['share','Share'],0,['del','Delete']].map(x=>x
+  menu.innerHTML=[['rename','Rename'],['star',c&&c.starred?'Unpin':'Pin'],['proj','Add to project'],['share','Share'],0,['del','Delete']].map(x=>x
     ? '<button type="button" role="menuitem" class="ctxi'+(x[0]==='del'?' danger':'')+'" id="cm-'+x[0]+'"><svg viewBox="0 0 24 24" aria-hidden="true">'+_CM_IC[x[0]]+'</svg>'+escH(T(x[1]))+'</button>'
     : '<div class="ctxd"></div>').join('');
   const go={rename:renameConv,star:starConv,proj:addToProject,share:shareConv,del:deleteConv};
@@ -33011,18 +33015,8 @@ function setupApp(){
   });
   try{ const bb=document.querySelector('#sb .snb[data-tab="build"]'); if(bb) bb.setAttribute('aria-expanded', String(document.documentElement.classList.contains('build-open'))); }catch(e){}
   on($('hist-search'),'input',renderHist);
-  /* The pressed state is one attribute rather than an inline colour, so what
-     the eye sees and what a screen reader announces cannot drift apart. */
-  on($('star-filter'),'click',()=>{
-    S.starFilter=!S.starFilter;
-    const b=$('star-filter');
-    if(b){
-      b.setAttribute('aria-pressed', S.starFilter?'true':'false');
-      const lbl = S.starFilter ? 'Showing starred chats only. Show all chats' : 'Show starred chats only';
-      b.setAttribute('title', lbl); b.setAttribute('aria-label', lbl);
-    }
-    renderHist();
-  });
+  /* Starred became Pinned (owner, Dec 15): pinned chats sit at the top of
+     Recents, so there is no filter to switch. */
   /* The sidebar's own profile button is gone: it opened the same menu as the
      avatar at the top right, and the space it took is Recents' now. */
 

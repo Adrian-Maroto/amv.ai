@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="amv-build" content="1e34d56c988d6dee">
+<meta name="amv-build" content="49b95ce10f378931">
 <!-- shell note 1: THE BACKEND THIS COPY OF THE APP TALKS TO - docs/THE-PAGE-SHELL.md -->
 <meta name="amv-api-base" content="https://amv.homes/api"><!-- BUILD:APIBASE -->
 <!-- shell note 2: SECURITY HEADERS - docs/THE-PAGE-SHELL.md -->
@@ -494,7 +494,6 @@ html,body{height:100%;overflow:hidden}
 #sb .sb-srch{display:block!important;padding:6px 6px 4px!important}
 #sb #hist-search{display:block!important;width:100%;background:rgba(255,255,255,.03);border:1px solid var(--glass-bd);border-radius:var(--r-md);padding:8px 11px;color:var(--tx);font-size:var(--t-sm)}
 #sb #hist-search::placeholder{color:var(--dim)}
-#star-filter{opacity:.5;border:none!important;background:none!important}
 #hist{display:flex;flex-direction:column;gap:1px;margin-top:2px}
 .hi,
 #hist > *{display:block;width:100%;text-align:left;padding:8px 12px!important;border-radius:var(--r-md);font-size:var(--t-base);color:var(--mu);background:none;border:none;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:background .14s var(--ease),color .14s var(--ease)}
@@ -5946,19 +5945,7 @@ line-gap-override:0%;
 #cm .mr:not(:last-child):not(.acts-open) .mwrap{ padding-bottom:0!important; }
 #cm > .mr{ margin-bottom:18px!important; }
 }
-#star-filter{
-display:inline-flex;align-items:center;justify-content:center;
-width:28px;height:28px;padding:0;flex:0 0 auto;
-border:none;background:none;border-radius:var(--r-sm);
-color:var(--mu);opacity:.55;cursor:pointer;
-transition:opacity .12s var(--ease),color .12s var(--ease),background-color .12s var(--ease);
-}
-#star-filter:hover{ opacity:1;background:var(--s2); }
-#star-filter:focus-visible{ outline:2px solid var(--accent);outline-offset:2px; }
-#sb #star-filter[aria-pressed="true"]{ opacity:1;color:var(--gold-txt); }
-#sb #star-filter[aria-pressed="true"] svg{ fill:currentColor; }
 @media (max-width:720px){
-#star-filter{ min-width:44px;min-height:44px;width:44px;height:44px; }
 }
 body:not(.sb-rail) #sb #hist-header{ display:flex!important;align-items:center;justify-content:space-between; }
 body:not(.sb-rail) #sb #hist-header.hh-off{ display:none!important; }
@@ -7630,7 +7617,7 @@ font-size:var(--t-xs); color:var(--mu); line-height:1.5; margin:0;
 #sb .snb{ min-height:44px!important; }
 #app button, #app a[href], #app [role="button"], #app summary,
 #app input:not([type="hidden"]), #app select, #app textarea{ min-height:44px; }
-.hidots,#star-filter,#snd,.sb-tool,.mc-mini,.dna-x,.cwp-x{ min-width:44px!important; }
+.hidots,#snd,.sb-tool,.mc-mini,.dna-x,.cwp-x{ min-width:44px!important; }
 .mk-filter,.hc-chip,.cw-chip,.mkt-tab{ min-width:44px!important; }
 }
 .int-card{ min-width:0; }
@@ -11215,7 +11202,6 @@ body.sb-rail #sb .snb-sub{justify-content:center;padding-left:0!important;paddin
            hiding it a moment later moved the whole list on every first visit. -->
       <div class="sbl hh-off" id="hist-header" style="display:flex;align-items:center;justify-content:space-between;padding-right:8px">
         <span data-i18n>Recent chats</span>
-        <button type="button" id="star-filter" aria-pressed="false" title="Show starred chats only" aria-label="Show starred chats only"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg></button>
       </div>
       <div id="hist"></div>
       <div class="sbfoot">
@@ -11244,7 +11230,7 @@ body.sb-rail #sb .snb-sub{justify-content:center;padding-left:0!important;paddin
 <div id="ovr"></div>
 
 <!-- BUILD:JS:START -->
-<script src="/app.c422b96a21c2.js" defer integrity="sha384-018wQOglMwGmjC425Rm8OaeVZrPWxBYlIAKM1FK6Rs/XooR6D3R4LQ87fuXb74Ub" data-amv-app></script>
+<script src="/app.5b4d244422a8.js" defer integrity="sha384-EWAk6zb1p1cIMvVnS5ftm3PWZ/ybG4fBYMiz0eZlwyBVH0zYDhcX8QhUcUR0Zl0q" data-amv-app></script>
 <script>(function(){try{var f=document.getElementById('amv-fonts');if(f&&f.media!=='all'){if(f.sheet){f.media='all';}else{f.addEventListener('load',function(){f.media='all';},{once:true});}}}catch(e){}})();(function(){var s=document.querySelector('script[data-amv-app]');if(!s)return;s.addEventListener('error',function(){try{if(document.getElementById('amv-load-failed'))return;var W={"es":["AMV no pudo terminar de cargarse. Revisa tu conexión y vuelve a cargar.","Volver a cargar"],"zh":["AMV 未能完成加载。请检查网络连接，然后重新加载。","重新加载"],"hi":["AMV पूरी तरह लोड नहीं हो सका। अपना कनेक्शन जाँचें, फिर दोबारा लोड करें।","दोबारा लोड करें"],"ar":["تعذّر إكمال تحميل AMV. تحقّق من اتصالك، ثم أعد التحميل.","إعادة التحميل"],"pt":["O AMV não conseguiu terminar de carregar. Verifique sua conexão e recarregue.","Recarregar"],"fr":["AMV n’a pas pu finir de se charger. Vérifiez votre connexion, puis rechargez.","Recharger"],"de":["AMV konnte nicht vollständig geladen werden. Prüfen Sie Ihre Verbindung und laden Sie neu.","Neu laden"],"ja":["AMV を最後まで読み込めませんでした。接続を確認してから再読み込みしてください。","再読み込み"],"ru":["AMV не удалось загрузить до конца. Проверьте подключение и перезагрузите страницу.","Перезагрузить"],"id":["AMV tidak dapat selesai dimuat. Periksa koneksi Anda, lalu muat ulang.","Muat ulang"],"bn":["AMV পুরোপুরি লোড হতে পারেনি। আপনার সংযোগ দেখে নিন, তারপর আবার লোড করুন।","আবার লোড করুন"],"ur":["AMV مکمل لوڈ نہیں ہو سکا۔ اپنا کنکشن چیک کریں، پھر دوبارہ لوڈ کریں۔","دوبارہ لوڈ کریں"],"tr":["AMV yüklenmeyi tamamlayamadı. Bağlantınızı kontrol edin, ardından yeniden yükleyin.","Yeniden yükle"],"vi":["AMV không thể tải xong. Hãy kiểm tra kết nối rồi tải lại.","Tải lại"],"it":["AMV non è riuscito a completare il caricamento. Controlla la connessione, poi ricarica.","Ricarica"],"ko":["AMV를 끝까지 불러오지 못했습니다. 연결을 확인한 다음 새로고침하세요.","새로고침"],"ta":["AMV முழுமையாக ஏற்றப்படவில்லை. உங்கள் இணைப்பைச் சரிபார்த்து, மீண்டும் ஏற்றவும்.","மீண்டும் ஏற்று"]},l='';try{l=localStorage.getItem('amv_lang')||'';}catch(e){}if(!W[l])l=String(navigator.language||'').toLowerCase().split('-')[0];var w=W[l]||["AMV could not finish loading. Check your connection, then reload.",'Reload'];var d=document.createElement('div');d.id='amv-load-failed';d.setAttribute('role','alert');d.dir='auto';if(W[l])d.lang=l;d.style.cssText='position:fixed;left:16px;right:16px;bottom:16px;z-index:2147483647;padding:14px 16px;border-radius:12px;background:#1c2128;color:#f2f1ee;font:15px/1.4 system-ui,sans-serif;display:flex;gap:12px;align-items:center;justify-content:space-between;box-shadow:0 8px 30px rgba(0,0,0,.35)';var t=document.createElement('span');t.textContent=w[0];var b=document.createElement('button');b.type='button';b.textContent=w[1];b.style.cssText='flex:none;min-height:44px;padding:0 18px;border-radius:10px;border:0;background:#f2f1ee;color:#1c2128;font:600 15px system-ui,sans-serif;cursor:pointer';b.addEventListener('click',function(){location.reload();});d.appendChild(t);d.appendChild(b);document.body.appendChild(d);}catch(e){}});})();</script>
 <!-- BUILD:JS:END -->
 </body>

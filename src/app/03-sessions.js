@@ -2793,7 +2793,7 @@ function _openingChatId(convs){
 function deleteConv(id){ _shelveConv(id, 'trashed'); }
 function starConv(id){
   const c=S.convs.find(x=>x.id===id);
-  if(c){ c.starred=!c.starred; _autoSave(); renderHist(); toast(c.starred?'Chat starred':'Star removed','success'); }
+  if(c){ c.starred=!c.starred; _autoSave(); renderHist(); toast(T(c.starred?'Chat pinned':'Unpinned'),'success'); }
 }
 function addToProject(id){
   const conv=S.convs.find(x=>x.id===id); if(!conv) return;

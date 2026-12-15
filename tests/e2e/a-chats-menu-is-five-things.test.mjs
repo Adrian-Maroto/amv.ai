@@ -47,8 +47,8 @@ const [gid, pid] = await page.evaluate(seed);
 section('Five entries, in the order asked, each with a line icon and no emoji');
 {
   const m = await openMenu(gid);
-  ok(m && m.ids.join() === 'cm-rename,cm-star,cm-proj,cm-share,cm-del', 'Rename, Star, Add to project, Share, Delete - and nothing else', m && m.ids);
-  ok(m && m.labels.join('|') === 'Rename|Star|Add to project|Share|Delete', 'the words are plain, with no emoji in front', m && m.labels);
+  ok(m && m.ids.join() === 'cm-rename,cm-star,cm-proj,cm-share,cm-del', 'Rename, Pin, Add to project, Share, Delete - and nothing else (Pin replaced Star, owner Dec 15)', m && m.ids);
+  ok(m && m.labels.join('|') === 'Rename|Pin|Add to project|Share|Delete', 'the words are plain, with no emoji in front', m && m.labels);
   ok(m && m.icons, 'every entry has a drawn line icon');
   ok(m && m.focus === 'cm-rename', 'the keyboard lands on the first entry', m && m.focus);
   const r = await page.evaluate(() => ({ role: document.querySelector('.ctxm').getAttribute('role'), items: [...document.querySelectorAll('.ctxm .ctxi')].every(x => x.tagName === 'BUTTON' && x.getAttribute('role') === 'menuitem'), sep: document.querySelectorAll('.ctxm .ctxd').length, danger: document.querySelector('#cm-del').classList.contains('danger') }));
@@ -91,11 +91,11 @@ section('Each entry does what it says');
 {
   await openMenu(gid);
   await page.click('#cm-star');
-  ok(await page.evaluate((id) => S.convs.find(x => x.id === id).starred === true && !document.querySelector('.ctxm'), gid), 'Star stars the chat and closes the menu');
+  ok(await page.evaluate((id) => S.convs.find(x => x.id === id).starred === true && !document.querySelector('.ctxm'), gid), 'Pin pins the chat and closes the menu');
   const again = await openMenu(gid);
-  ok(again && again.labels[1] === 'Unstar', 'a starred chat offers Unstar', again && again.labels);
+  ok(again && again.labels[1] === 'Unpin', 'a pinned chat offers Unpin', again && again.labels);
   await page.click('#cm-star');
-  ok(await page.evaluate((id) => !S.convs.find(x => x.id === id).starred, gid), 'Unstar takes the star away');
+  ok(await page.evaluate((id) => !S.convs.find(x => x.id === id).starred, gid), 'Unpin takes the pin away');
 
   await openMenu(gid);
   await page.click('#cm-rename');

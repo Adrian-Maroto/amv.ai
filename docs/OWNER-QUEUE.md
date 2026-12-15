@@ -330,7 +330,7 @@ Next: item 27 (thousands of tests: niche jobs typed into chat and Crew), then th
     replies (Source Serif or Georgia), a monospace for code (JetBrains Mono
     or Geist Mono). Research the leading assistants' type, with a dated
     source, and pick one set.
-45. **Pin, not star**, for a chat: a pinned chat sits above all the others.
+45. **(Done Dec 15.)** **Pin, not star**, for a chat: a pinned chat sits above all the others.
     The same in Coding's and Studio's recents.
 46. **The usage mark opens as fast as the leading assistants' does.**
 47. **(Done Dec 15.)** **Coding and Studio name only themselves** (owner, Dec 15): the top bar
