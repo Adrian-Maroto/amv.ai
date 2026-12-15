@@ -327,7 +327,7 @@ Next: item 27 (thousands of tests: niche jobs typed into chat and Crew), then th
     able to be on together.
 42. **(Done Dec 15.)** **Build sticks out** in the narrow (icon) sidebar: its arrow pokes out
     beside the icon. Make it sit like the other icons.
-43. **Handoff, again**: slow, hard to understand, not organised. Only
+43. **(Done Dec 15.)** **Handoff, again**: slow, hard to understand, not organised. Only
     Resolved / Not resolved (no Opened / Not opened); pressing one shows HOW
     it was resolved - what the other person added. No "Open the project"
     button on what you sent: pressing the item opens it.
@@ -363,7 +363,7 @@ Next: item 27 (thousands of tests: niche jobs typed into chat and Crew), then th
     named sites. A job hunt asks for: your CV, a cover letter, the roles,
     the place (or remote), and which sites to search (LinkedIn, Indeed, the
     country's own boards) - and shows each as a step you fill in. Write the
-    audit down (`docs/CREW-JOB-NEEDS.md`: job, what it asked for, what it
+    audit down (a CREW-JOB-NEEDS document in docs: job, what it asked for, what it
     needs, fixed). Goes with item 24 (the documents a job works from).
 
 - **From the other account's list (Dec 10), still open:** Billing - the

@@ -37,7 +37,7 @@ section('The page is the form, in the owner’s words');
   ok(r.h3 === 'Hand something off', 'it is headed Hand something off', r.h3);
   ok(JSON.stringify(r.labels) === JSON.stringify(['What are you handing off?', 'The work', 'Hand off to']), 'its three fields, in order', r.labels);
   ok(r.pull === 'a conversation, a design, a project or some code - it goes across as itself, and opens in AMV for them', 'what can be pulled in, word for word', r.pull);
-  ok(r.help === 'Whatever the next person - or the agent - picks up and continues: the draft, the code, the data, the email thread, the brief. Add anything they need to know to carry on.', 'and what goes in it, word for word', r.help);
+  ok(r.help === 'Anything they need to carry on.', 'and what goes in it, in one short line (Dec 15: the long paragraph made the page hard to read)', r.help);
   ok(r.cards === 0, 'no list on the form page', r.cards);
 }
 
@@ -46,7 +46,7 @@ section('My handoffs is top right, counting what is new');
   const r = await page.evaluate(() => { const b = document.querySelector('.ho-top [data-dact="hoMine"]'); const top = document.querySelector('.ho-top').getBoundingClientRect(); const bb = b && b.getBoundingClientRect();
     return { there: !!b, text: b && b.textContent.replace(/\s+/g, ' ').trim(), label: b && b.getAttribute('aria-label'), right: bb && Math.round(top.right - bb.right) }; });
   ok(r.there && r.right <= 2, 'the button sits at the top right', r);
-  ok(r.text === 'My handoffs 2' && r.label === 'My handoffs, 2 new', 'the two not yet opened are counted, and said', r);
+  ok(r.text === 'My handoffs 3' && r.label === 'My handoffs, 3 new', 'the three not resolved yet are counted, and said', r);
 }
 
 section('It shows Mine and Sent, and the way back');
@@ -57,10 +57,10 @@ section('It shows Mine and Sent, and the way back');
     groups: [...document.querySelectorAll('.ho-sec h3')].map(h => h.childNodes[0].textContent.trim()),
     form: !!document.getElementById('ho-new'), back: (document.querySelector('.ho-top [data-dact="hoNew"]') || {}).textContent || '' }));
   ok(r.h2 === 'My handoffs' && r.focus === 'ho-h', 'the page says where it is, and focus goes there', r);
-  ok(JSON.stringify(r.groups) === JSON.stringify(['Sent to you']), 'Mine opens first: what was sent to you', r.groups);
+  ok(JSON.stringify(r.groups) === JSON.stringify(['Not resolved', 'Resolved']), 'Mine opens first: what was sent to you, not resolved then resolved', r.groups);
   await page.click('#ho-tab-sent');
   const g2 = await page.evaluate(() => [...document.querySelectorAll('.ho-sec h3')].map(h => h.childNodes[0].textContent.trim()));
-  ok(JSON.stringify(g2) === JSON.stringify(['Waiting', 'Resolved']), 'and Sent: waiting, then resolved', g2);
+  ok(JSON.stringify(g2) === JSON.stringify(['Not resolved', 'Resolved']), 'and Sent: not resolved, then resolved', g2);
   await page.click('#ho-tab-mine');
   ok(!r.form && r.back === 'Hand something off', 'the form gives way, and Hand something off is top right', r);
   await page.click('.ho-top [data-dact="hoNew"]');

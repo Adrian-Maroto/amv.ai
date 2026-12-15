@@ -32,23 +32,19 @@ await page.evaluate(seed);
 await page.evaluate(() => { localStorage.setItem('amv_cookie_consent', JSON.stringify({ essential: true })); document.getElementById('cookie-consent-banner')?.remove(); setTab('handoff'); });
 await page.waitForSelector('[data-dact="hoMine"]', { timeout: 10000 });
 
-section('22 - opening My handoffs shows a short loader, then the list');
+section('22 - opening My handoffs shows what this device has at once (Dec 15: "Handoff takes too long")');
 {
-  await page.click('[data-dact="hoMine"]');
-  const at0 = await page.evaluate(() => ({ skel: !!document.querySelector('.ho-skel'), t: performance.now() }));
-  ok(at0.skel, 'a loader shows at once, saying what it is doing');
-  await page.waitForSelector('.ho-card', { timeout: 5000 });
-  const dt = await page.evaluate((t0) => performance.now() - t0, at0.t);
-  ok(dt >= 250 && dt < 4000, 'it lasts a moment, never long', Math.round(dt));
-  ok(await page.evaluate(() => !document.querySelector('.ho-skel')), 'and gives way to the list');
+  const t = await page.evaluate(async () => { const t0 = performance.now(); document.querySelector('[data-dact="hoMine"]').click(); return { cards: document.querySelectorAll('.ho-card').length, skel: !!document.querySelector('.ho-skel'), ms: Math.round(performance.now() - t0) }; });
+  ok(t.cards > 0 && !t.skel, 'the list is there at once - no loader in front of what is already here', t);
+  ok(t.ms < 300, 'drawn in a moment', t.ms);
 }
 
-section('23 - Mine: open ones on top, newest first; done ones below, faded');
+section('23 - Mine: not resolved on top, newest first; resolved below, faded');
 {
   const r = await page.evaluate(() => ({ sel: document.querySelector('.ho-tab[aria-selected="true"]').id, tabs: [...document.querySelectorAll('.ho-tab')].map(t => t.textContent.trim()), role: document.querySelector('.ho-tabs').getAttribute('role') }));
   ok(r.role === 'tablist' && r.sel === 'ho-tab-mine', 'two tabs, and Mine is open', r);
-  ok(/^Mine\s*1$/.test(r.tabs[0]) && r.tabs[1] === 'Sent', 'Mine counts what is new to you', r.tabs);
-  const m = await cards(page, '#ho-g-in');
+  ok(/^Mine\s*2$/.test(r.tabs[0]) && r.tabs[1] === 'Sent', 'Mine counts what is not resolved yet', r.tabs);
+  const m = (await cards(page, '#ho-g-in')).concat(await cards(page, '#ho-g-in-done'));
   ok(m.map(x => x.id).join() === 'i-new,i-seen,i-done-recent,i-old-done', 'open ones newest first, then the done ones newest first', m.map(x => x.id));
   const openOp = m.filter(x => !/done/.test(x.id)).map(x => x.op), doneOp = m.filter(x => /done/.test(x.id)).map(x => x.op);
   ok(openOp.every(o => o === 1) && doneOp.every(o => o <= 0.6), 'the done ones are faded', { openOp, doneOp });
@@ -62,7 +58,7 @@ section('23 - Sent: everything you sent, waiting then resolved; arrows move betw
     secs: [...document.querySelectorAll('#ho-panel .ho-sec h3')].map(h => h.childNodes[0].textContent.trim()),
     wait: [...document.querySelectorAll('#ho-g-wait .ho-card')].map(c => c.dataset.hoId), res: [...document.querySelectorAll('#ho-g-done .ho-card')].map(c => c.dataset.hoId) }));
   ok(r.sel === 'ho-tab-sent' && r.focus === 'ho-tab-sent', 'the arrow key opens Sent, and the keyboard is on it', r);
-  ok(r.secs.join() === 'Waiting,Resolved' && r.wait.join() === 'o-wait' && r.res.join() === 'o-done', 'waiting, then resolved', r);
+  ok(r.secs.join() === 'Not resolved,Resolved' && r.wait.join() === 'o-wait' && r.res.join() === 'o-done', 'not resolved, then resolved', r);
   await page.keyboard.press('ArrowLeft');
   ok(await page.evaluate(() => document.querySelector('.ho-tab[aria-selected="true"]').id) === 'ho-tab-mine', 'and back to Mine');
 }

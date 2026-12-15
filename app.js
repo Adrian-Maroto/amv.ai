@@ -7184,7 +7184,7 @@ try{ window._mountMobilePaneToggle=_mountMobilePaneToggle; }catch(e){}
    user sees the result without hunting for the toggle. */
 function _mobileShowOutput(tab){
   if(!window.matchMedia('(max-width:760px)').matches) return;
-  const shell = document.querySelector(tab==='dev' ? '.dev-shell' : '.lab-split');
+  const shell = document.querySelector(tab==='dev' ? '.dev-shell' : tab==='studio' ? '.studio-canvas' : '.lab-split');
   if(!shell) return;
   shell.classList.add('mv-show-out');
   const bar = shell.querySelector('.mv-toggle');

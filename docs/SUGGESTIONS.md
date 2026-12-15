@@ -57,4 +57,8 @@ here is built until it is queued. Newest at the bottom. Started Dec 15.
 46. **Main sidebar** - every chat row starts with the same speech-bubble icon: it tells nothing apart; the leading assistants show titles alone.
 47. **Main sidebar rail** - Coding and Studio under Build look exactly like top-level entries once the arrow is gone: a slightly smaller icon would say they belong to Build.
 48. **Main chat** - "Free plan · Upgrade" at the top left of every empty chat: once a day, or only near the limit, is enough.
+49. **Handoff form** - "Pull in your work..." sits under the notes box with a long sentence beside it: make it the first step ("Add your work"), then the note, then who.
+50. **Handoff** - "Hand something off" and "My handoffs" are two pages for one job: one page with the form at the top and your handoffs listed under it, the way an inbox with a compose button reads.
+51. **Handoff cards** - the "Sent" / "Incoming" tag repeats the tab you are on: drop it.
+52. **Handoff, phone** - the back pill is a full-width grey bar: a plain arrow and word, like the top bar's.
 

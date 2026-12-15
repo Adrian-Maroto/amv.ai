@@ -244,8 +244,11 @@ section('4. A design in Recents opens, and Your library goes to the library');
     const b = document.querySelector('#ws-side .ws-nav-i[data-ws="library"]');
     if (b) b.click();
     await new Promise(x => setTimeout(x, 700));
+    /* Leaving saves it to Recents and lets it go (Dec 15), so "kept" is
+       read where it now lives - its saved session. */
+    const rec = (_SESSIONS || []).find(s => s.id === id);
     return { opened, exit, home: (document.querySelector('#vc > *') || {}).className || '',
-             kept: (_STUDIO.artifacts || []).length };
+             kept: ((rec && rec.state && rec.state.artifacts) || []).length };
   });
   ok(r.opened, 'resuming a design opens its canvas, not the homepage', r.opened);
   ok(r.exit, 'and there is a way out of it', r.exit);

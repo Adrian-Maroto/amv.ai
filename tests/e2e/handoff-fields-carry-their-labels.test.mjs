@@ -17,7 +17,7 @@ for (const [label, id] of [['What are you handing off?', 'ho-title'], ['The work
   ok(found === id, '"' + label + '" names #' + id, found);
 }
 const desc = await page.evaluate(() => { const el = document.getElementById('ho-ctx'); const d = document.getElementById(el.getAttribute('aria-describedby') || ''); return d ? d.textContent.trim().slice(0, 40) : null; });
-ok(desc && /Whatever the next person/.test(desc), 'and the work\'s longer instructions describe it', desc);
+ok(desc && /Anything they need to carry on/.test(desc), 'and the line under it describes it', desc);
 
 section('Pressing a label puts the cursor in its field');
 for (const [label, id] of [['What are you handing off?', 'ho-title'], ['Hand off to', 'ho-to']]) {

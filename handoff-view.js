@@ -109,13 +109,19 @@ function renderHandoffView(){
   const pending=out.filter(h=>h.status!=='done').sort(byNew);
   const resolved=out.filter(h=>h.status==='done').sort((a,b)=>(+b.doneAt||_hoAt(b))-(+a.doneAt||_hoAt(a)));
   const chip=(cls,text)=>`<span class="ho-status ho-status-${escH(cls)}">${escH(text)}</span>`;
+  /* RESOLVED OR NOT RESOLVED (owner, Dec 15: "remove opened / not opened,
+     just resolved or not resolved"). Only what is not with the other person
+     yet - sending, not delivered, with your Crew - says so instead. */
   const statusOf=(h,dir)=>{
-    if(dir==='in') return h.status==='done' ? chip('done',T('Done')) : (h.status==='seen'||h.openedAt) ? chip('seen',T('Opened')) : chip('new',T('New'));
     if(h.status==='done') return chip('done',T('Resolved'));
-    if(h.status==='crew'||h.status==='sending'||_HO_UNSENT.indexOf(h.status)>=0) return chip(h.status, T(_HO_STATUS[h.status]));
-    return h.openedAt||h.status==='seen' ? chip('seen', T('Opened')+(h.openedAt?' · '+_hoDay(h.openedAt):'')) : chip('waiting', T('Not opened yet'));
+    if(dir==='out'&&(h.status==='crew'||h.status==='sending'||_HO_UNSENT.indexOf(h.status)>=0)) return chip(h.status, T(_HO_STATUS[h.status]));
+    return chip('open',T('Not resolved'));
   };
-  const card=(h,dir)=>`<div class="ho-card${h.status==='done'?' is-done':''}" data-ho-id="${escH(String(h.id||''))}">
+  /* PRESSING ONE OPENS IT (owner, Dec 15: "no Open the project button - you
+     should just be able to click on the thing"). The whole card is the way
+     in; a resolved one opens with what the other person added. */
+  const opens=(h,dir)=>dir==='in'||!!h.item;
+  const card=(h,dir)=>`<div class="ho-card${h.status==='done'?' is-done':''}${opens(h,dir)?' ho-opens':''}" data-ho-id="${escH(String(h.id||''))}"${opens(h,dir)?` role="button" tabindex="0" data-dact="hoOpen" data-darg="${escH(h.id)}" aria-label="${escH(T('Open {0}').replace('{0}', h.title||''))}"`:''}>
       <div class="ho-h">
         <span class="ho-dir ${dir}">${escH(T(_hoDirLabel(h,dir)))}</span>
         <span class="ho-to">${dir==='in'?(escH(T('from'))+' <span data-no-i18n>'+(h.from?escH(h.from):escH(T('someone')))+'</span>'):(escH(T('to'))+' <span data-no-i18n>'+escH(h.to)+'</span>')}</span>
@@ -126,15 +132,9 @@ function renderHandoffView(){
       ${h.item?_hoWorkCardHTML(h.item, h.id):''}
       ${dir==='out'&&h.manifest&&h.status!=='done'?`<p class="ho-manifest">${escH(h.manifest)}</p>`:''}
       ${h.context?`<div class="ho-ctx" data-no-i18n>${escH(_hoExcerpt(h.context))}</div>`:''}
-      ${h.status==='done'?`<div class="ho-res"><div class="ho-res-h">${escH(dir==='in'?T('You resolved it'):T('Resolved by {0}').replace('{0}', h.to||T('them')))}${h.doneAt?' · '+escH(_hoDay(h.doneAt)):''}${dir==='out'?' · '+escH(h.openedAt?T('Opened {0}').replace('{0}',_hoDay(h.openedAt)):T('Not opened')):''}</div>${h.resolution?`<blockquote class="ho-res-note" data-no-i18n>${escH(h.resolution)}</blockquote>`:`<div class="ho-res-none">${escH(T('No note on how.'))}</div>`}</div>`:''}
-      <div class="ho-act">
-        ${dir==='in'
-          ? `<button class="btn ${h.status==='done'?'bs':'bp'}" data-dact="hoOpen" data-darg="${escH(h.id)}">${h.item?escH(T(_HO_OPEN[h.item.kind]||'Open')):escH(T('Open & continue'))}</button>`
-            +(h.status==='done'?'':`<button class="btn bs" data-dact="hoDone" data-darg="${escH(h.id)}">${escH(T('Mark done'))}</button>`)
-          : (h.item?`<button class="btn bs" data-dact="hoOpen" data-darg="${escH(h.id)}">${escH(T(_HO_OPEN[h.item.kind]||'Open'))}</button>`:'')+
-            (_HO_UNSENT.indexOf(h.status)>=0
-              ? `<button class="btn bs" data-dact="hoResend" data-darg="${escH(h.id)}">${escH(T('Send again'))}</button>` : '')}
-      </div>
+      ${h.status==='done'?`<div class="ho-res"><div class="ho-res-h">${escH(dir==='in'?T('You resolved it'):T('Resolved by {0}').replace('{0}', h.to||T('them')))}${h.doneAt?' · '+escH(_hoDay(h.doneAt)):''}</div>${h.resolution?`<blockquote class="ho-res-note" data-no-i18n>${escH(h.resolution)}</blockquote>`:`<div class="ho-res-none">${escH(T('No note on how.'))}</div>`}${dir==='out'&&h.item?`<div class="ho-res-more">${escH(T('Press it to see what they added.'))}</div>`:''}</div>`:''}
+      ${dir==='in'&&h.status!=='done'?`<div class="ho-act"><button class="btn bs" data-dact="hoDone" data-darg="${escH(h.id)}">${escH(T('Mark resolved'))}</button></div>`
+        :dir==='out'&&_HO_UNSENT.indexOf(h.status)>=0?`<div class="ho-act"><button class="btn bs" data-dact="hoResend" data-darg="${escH(h.id)}">${escH(T('Send again'))}</button></div>`:''}
     </div>`;
   const group=(id,title,list,dir,empty)=>`<div class="ho-sec" id="${id}"><h3>${escH(T(title))}${list.length?` <span class="cw-badge">${list.length}</span>`:''}</h3>${list.length?list.map(h=>card(h,dir)).join(''):`<div class="cw-empty">${escH(T(empty))}</div>`}</div>`;
   /* THE FORM IS THE PAGE (owner, Dec 11): Handoff opens on "Hand something
@@ -147,25 +147,25 @@ function renderHandoffView(){
      resolved - a way back to Handoff, and a short loader while the list is
      brought up to date instead of the cards jumping in and redrawing. */
   const tab = S._hoTab === 'sent' ? 'sent' : 'mine';
-  const fresh = incoming.filter(h => h.status !== 'done' && h.status !== 'seen' && !h.openedAt).length;
+  const fresh = incoming.filter(h => h.status !== 'done').length;
   const topBtn = mine
     ? `<button class="btn bp" data-dact="hoNew" type="button">${escH(T('Hand something off'))}</button>`
     : `<button class="btn bs ho-mine" data-dact="hoMine" type="button" aria-label="${escH(fresh ? T('My handoffs, {0} new').replace('{0}', fresh) : T('My handoffs'))}">${escH(T('My handoffs'))}${fresh?` <span class="cw-badge">${fresh}</span>`:''}</button>`;
   const tabBtn = (k, label, n) => `<button type="button" role="tab" class="ho-tab" id="ho-tab-${k}" data-dact="hoTab" data-darg="${k}" aria-selected="${tab === k}" aria-controls="ho-panel" tabindex="${tab === k ? 0 : -1}">${escH(T(label))}${n ? ` <span class="cw-badge">${n}</span>` : ''}</button>`;
-  const loading = mine && S._hoLoading;
+  const loading = mine && S._hoLoading && !inb.length && !out.length;
   const skel = '<div class="ho-skel" role="status" aria-live="polite"><span class="ho-skel-t">' + escH(T('Bringing your handoffs up to date…')) + '</span>' + '<div class="ho-skel-card"><span></span><span></span></div>'.repeat(3) + '</div>';
   vc.innerHTML=`<div class="sv fi"><div class="vi ho-page">
       ${mine ? `<button type="button" class="ho-back" data-dact="hoNew">${'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>'}${escH(T('Handoff'))}</button>` : ''}
       <div class="ho-top">
-        <div><span class="eyebrow">${escH(T('Collaboration'))}</span><h2 id="ho-h" tabindex="-1">${mine ? escH(T('My handoffs')) : 'Handoff'}</h2></div>
+        <div><h2 id="ho-h" tabindex="-1">${mine ? escH(T('My handoffs')) : 'Handoff'}</h2></div>
         ${topBtn}
       </div>
       ${mine
         ? `<div class="ho-tabs" role="tablist" aria-label="${escH(T('My handoffs'))}">${tabBtn('mine', 'Mine', fresh)}${tabBtn('sent', 'Sent', 0)}</div>
            <div id="ho-panel" role="tabpanel" aria-labelledby="ho-tab-${tab}">${loading ? skel
-             : tab === 'mine' ? group('ho-g-in','Sent to you',incoming,'in','Nothing handed to you yet.')
-             : group('ho-g-wait','Waiting',pending,'out','Nothing you sent is waiting.') + group('ho-g-done','Resolved',resolved,'out','Nothing you sent is resolved yet.')}</div>`
-        : `<p class="vsub">Don\u2019t describe the work - hand over the work itself. Pull in a conversation, a design, an app or some code, or paste anything at all; your teammate or a Crew agent picks it up inside AMV with full context, makes the change, and hands it back.</p>
+             : tab === 'mine' ? group('ho-g-in','Not resolved',incoming.filter(h=>h.status!=='done'),'in','Nothing sent to you is waiting.') + group('ho-g-in-done','Resolved',incoming.filter(h=>h.status==='done'),'in','Nothing resolved yet.')
+             : group('ho-g-wait','Not resolved',pending,'out','Nothing you sent is waiting.') + group('ho-g-done','Resolved',resolved,'out','Nothing you sent is resolved yet.')}</div>`
+        : `<p class="vsub">${escH(T('Send a chat, a design or a project to someone, with a note. They pick it up in AMV and send it back.'))}</p>
       <div class="ho-sec ho-new" id="ho-new">
         <h3>Hand something off</h3>
         <div class="ho-form">
@@ -178,11 +178,7 @@ function renderHandoffView(){
             <div class="ho-pull">
               <button class="btn bs" data-dact="_hoPickChat">Pull in your work…</button>
               <span>${escH(T('a conversation, a design, a project or some code - it goes across as itself, and opens in AMV for them'))}</span></div>
-            <div id="ho-ctx-help" class="ho-help">
-              Whatever the next person - or the agent - picks up and continues: the draft,
-              the code, the data, the email thread, the brief. Add anything they need to
-              know to carry on.
-            </div></div>
+            <div id="ho-ctx-help" class="ho-help">${escH(T('Anything they need to carry on.'))}</div></div>
           <div><label class="lbl" for="ho-to">Hand off to</label>
             <input id="ho-to" class="ho-in" placeholder="teammate@email.com - or type: crew"></div>
           <button class="btn bp" data-dact="hoSend" style="align-self:flex-start">Send handoff</button>
@@ -202,10 +198,13 @@ function hoMine(){
   /* A short loader while the list is brought up to date from the server:
      at least a moment, so it reads as a step and not a flash, and never more
      than a few seconds - past that, what is on this device is shown. */
+  /* What this device has is drawn at once, and brought up to date behind it
+     (owner, Dec 15: "Handoff takes too long"). A loader shows only when there
+     is nothing here yet to draw. */
   S._hoLoading = true; renderHandoffView();
   try{ window.scrollTo(0, 0); const h=$('ho-h'); if(h) h.focus({ preventScroll:true }); }catch(e){}
-  const done = () => { if(!S._hoLoading) return; S._hoLoading = false; if(S.tab === 'handoff' && S._hoView === 'mine') renderHandoffView(); try{ const h=$('ho-h'); if(h) h.focus({ preventScroll:true }); }catch(e){} };
-  Promise.all([Promise.race([Promise.resolve(_hoSyncNow()).catch(() => {}), new Promise(r => setTimeout(r, 3000))]), new Promise(r => setTimeout(r, 300))]).then(done, done);
+  const done = () => { if(!S._hoLoading) return; S._hoLoading = false; if(S.tab === 'handoff' && S._hoView === 'mine' && !_hoIn().length && !_hoOut().length) renderHandoffView(); };
+  Promise.race([Promise.resolve(_hoSyncNow()).catch(() => {}), new Promise(r => setTimeout(r, 4000))]).then(done, done);
 }
 function hoTab(k){ S._hoTab = k === 'sent' ? 'sent' : 'mine'; renderHandoffView(); try{ const b=$('ho-tab-' + S._hoTab); if(b) b.focus({ preventScroll:true }); }catch(e){} }
 window.hoTab=hoTab;
@@ -217,6 +216,7 @@ window.hoTab=hoTab;
   if(window._hoChrome) return; window._hoChrome = true;
   document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('#sb [data-tab="handoff"], [data-stab="handoff"]'); if(b){ S._hoView = 'new'; S._hoLoading = false; } }, true);
   document.addEventListener('keydown', (e) => {
+    const c = e.target; if(c && c.classList && c.classList.contains('ho-opens') && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); c.click(); return; }
     const t = e.target; if(!t || !t.classList || !t.classList.contains('ho-tab')) return;
     if(e.key === 'ArrowRight' || e.key === 'ArrowLeft'){ e.preventDefault(); hoTab(S._hoTab === 'sent' ? 'mine' : 'sent'); }
   });
@@ -229,7 +229,12 @@ window.hoTab=hoTab;
 .ho-page .ho-tab{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:40px;padding:0 var(--sp-4);margin-bottom:-1px;border:0;border-bottom:2px solid transparent;background:none;color:var(--mu);font:inherit;font-size:var(--t-md);font-weight:500;cursor:pointer}
 .ho-page .ho-tab[aria-selected="true"]{color:var(--tx);border-bottom-color:var(--tx)}
 .ho-page .ho-tab:hover{color:var(--tx)}
-.ho-page #ho-g-in .ho-card.is-done{opacity:.55}
+.ho-page #ho-g-in-done .ho-card.is-done{opacity:.6}
+.ho-page .ho-card.ho-opens{cursor:pointer;transition:border-color .12s,background-color .12s}
+.ho-page .ho-card.ho-opens:hover{border-color:var(--bdl);background:var(--s2)}
+.ho-page .ho-card.ho-opens:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ho-page .ho-res-more{margin-top:var(--sp-1);color:var(--mu);font-size:var(--t-sm)}
+.ho-page .ho-status-open{color:var(--tx)}
 .ho-page .ho-skel{display:flex;flex-direction:column;gap:var(--sp-3)}
 .ho-page .ho-skel-t{color:var(--mu);font-size:var(--t-sm)}
 .ho-page .ho-skel-card{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-4);border:1px solid var(--bd);border-radius:var(--r-lg)}
@@ -558,26 +563,27 @@ function hoDone(id){
   if(!card || card.querySelector('.ho-done-row')) return _hoDoneNow(id, '');
   const row=document.createElement('div'); row.className='ho-done-row';
   const inp=document.createElement('input'); inp.className='ho-in'; inp.maxLength=500; inp.placeholder=T('How was it resolved? (optional)'); inp.setAttribute('aria-label', T('How was it resolved? (optional)'));
-  const go=document.createElement('button'); go.className='btn bp'; go.type='button'; go.textContent=T('Done');
+  const go=document.createElement('button'); go.className='btn bp'; go.type='button'; go.textContent=T('Mark resolved');
   const no=document.createElement('button'); no.className='btn bs'; no.type='button'; no.textContent=T('Cancel');
   go.onclick=()=>{ row.remove(); _hoDoneNow(id, inp.value); };
   no.onclick=()=>{ row.remove(); const b=card.querySelector('[data-dact="hoDone"]'); if(b) b.focus(); };
   inp.addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); go.click(); } else if(e.key==='Escape'){ no.click(); } });
+  /* Typing in the note, or pressing its buttons, is not a press on the card. */
+  row.addEventListener('click', e=>e.stopPropagation());
   row.append(inp, go, no); card.querySelector('.ho-act').after(row); inp.focus();
 }
 async function _hoDoneNow(id, note){
   note=String(note||'').trim().slice(0,500);
   const b=document.querySelector('.ho-card[data-ho-id="'+(window.CSS&&CSS.escape?CSS.escape(String(id)):String(id))+'"] [data-dact="hoDone"]');
-  if(b){ b.disabled=true; b.textContent=T('Marking done…'); }
+  if(b){ b.disabled=true; b.textContent=T('Marking resolved…'); }
   let res = { ok:false, code:'needs_service' };
   if(window.AMV_API && AMV_API.live){
     try{ await AMV_API.actHandoff(id,'done',note); res = { ok:true }; }
     catch(e){ res = { ok:false, code:'failed', error:(e&&e.message)||'' }; }
   }
   if(!res.ok && res.code==='failed'){
-    if(b){ b.disabled=false; b.textContent=T('Mark done'); }
-    toast('That was NOT marked done'+(res.error?' ('+res.error+')':'')+
-          ' - whoever sent it still sees it as waiting. Try again.','error',7000);
+    if(b){ b.disabled=false; b.textContent=T('Mark resolved'); }
+    toast(T('That was NOT marked resolved - whoever sent it still sees it as not resolved. Try again.')+(res.error?' ('+res.error+')':''),'error',7000);
     return;
   }
   const fin=Object.assign({ status:'done', doneAt:Date.now() }, note?{ resolution:note }:{});
@@ -585,8 +591,8 @@ async function _hoDoneNow(id, note){
   /* Handed to yourself: the sent copy on this device says done at once,
      without waiting for the next sync to bring the server's word back. */
   if(res.ok){ const o=_hoOut(); if(o.some(x=>x && x.id===id)) _hoSaveOut(o.map(x=>x && x.id===id ? Object.assign({}, x, fin) : x)); }
-  toast(res.ok ? 'Marked done'
-              : 'Marked done here. Whoever sent it will see that once AMV is connected to a backend.',
+  toast(res.ok ? T('Marked resolved')
+              : T('Marked resolved here. Whoever sent it will see that once AMV is connected to a server.'),
         'info', res.ok?2500:6000);
   renderHandoffView();
 }
@@ -609,7 +615,6 @@ window.hoSend=hoSend;window.hoOpen=hoOpen;window.hoDone=hoDone;
        kept beside it as "your version", so nothing is lost without a word.
    ============================================================ */
 const _HO_KIND = { chat:'Chat', studio:'Design', dev:'Project', lab:'Code' };
-const _HO_OPEN = { chat:'Open the chat', studio:'Open the design', dev:'Open the project', lab:'Open the code' };
 const _HO_ICON = { chat:'default', studio:'palette', dev:'app', lab:'code' };
 function _hoWorkCardHTML(item, hid, removable){
   const k = (item && item.kind) || 'chat';
