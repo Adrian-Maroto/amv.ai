@@ -31,7 +31,7 @@
   --fn:ui-sans-serif,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;--mn:'JetBrains Mono','SF Mono',ui-monospace,SFMono-Regular,Menlo,Consolas,'Liberation Mono',monospace;
   --sbw:252px;--nav-h:48px;
   --indigo:#5784da;--green:#5bb37f;--amber:#cfa851;--t2:#8a8a8a;--t3:#565656;--r:10px;--g-brand:#5784da;
---r-2xl:22px;--glass-soft:rgba(255,255,255,.025);--glass-soft2:rgba(255,255,255,.05);--panel:#111111;--accent:#5784da;--accent-d:#335fb3;--accent-soft:rgba(87, 132, 218,.16);--accent-grad:linear-gradient(135deg,#5784da 0%,#3f6bc4 100%);--accent-grad-soft:linear-gradient(135deg,rgba(87, 132, 218,.18) 0%,rgba(63, 107, 196,.18) 100%);--aura:radial-gradient(60% 60% at 50% 40%,rgba(87, 132, 218,.18) 0%,rgba(63, 107, 196,.10) 40%,transparent 72%);--fdisplay:'Space Grotesk','Space Grotesk fallback','Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;}
+--r-2xl:22px;--glass-soft:rgba(255,255,255,.025);--glass-soft2:rgba(255,255,255,.05);--panel:#111111;--accent:#5784da;--accent-d:#335fb3;--accent-soft:rgba(87, 132, 218,.16);--accent-grad:linear-gradient(135deg,#5784da 0%,#3f6bc4 100%);--accent-grad-soft:linear-gradient(135deg,rgba(87, 132, 218,.18) 0%,rgba(63, 107, 196,.18) 100%);--aura:radial-gradient(60% 60% at 50% 40%,rgba(87, 132, 218,.18) 0%,rgba(63, 107, 196,.10) 40%,transparent 72%);--fdisplay:ui-sans-serif,-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;--fread:ui-serif,Charter,'Iowan Old Style','Sitka Text',Georgia,Cambria,'Noto Serif',serif;}
 body.light{--bg:#ebe9e4;--s1:#faf9f6;--s2:#e7e5df;--s3:#dcd9d1;--s4:#ccc8be;--bd:rgba(24,23,21,.11);--bdl:#bbb7ad;--hair:rgba(24,23,21,.09);--ink:#181715;--tx:#181715;--mu:#5f5c56;--dim:#8e8a82;--glass-soft:rgba(0,0,0,.02);--glass-soft2:rgba(0,0,0,.04);--panel:#ffffff;--accent:#3366d4;--accent-d:#2f5bc0;--accent-soft:rgba(51,102,212,.14);--grn-txt:#267343;--gold-txt:#7b6224;--red-txt:#b83737;--accent-txt:#3060c7;--accent-fill:#3366d4;--accent-grad:linear-gradient(135deg,#3366d4 0%,#3f74e0 100%);--accent-grad-soft:linear-gradient(135deg,rgba(51,102,212,.14) 0%,rgba(63,116,224,.14) 100%);--aura:radial-gradient(60% 60% at 50% 40%,rgba(51,102,212,.12) 0%,rgba(63,116,224,.07) 40%,transparent 72%)}
 body{background:var(--bg);color:var(--tx);font-family:var(--fn);font-size:var(--t-md);line-height:1.6;-webkit-font-smoothing:antialiased;transition:background .2s,color .2s}
 ::-webkit-scrollbar{width:4px;height:4px}::-webkit-scrollbar-thumb{background:var(--bd);border-radius:var(--r-2xs)}
@@ -2647,7 +2647,7 @@ body.light .plnc{box-shadow:0 1px 2px rgba(30,28,35,.04),0 8px 24px -14px rgba(3
 /* headings: refined, tight, confident */
 h1,
 h2,
-.vi h2{font-family:'Space Grotesk','Inter',sans-serif!important;letter-spacing:-.025em!important;font-weight:600!important}
+.vi h2{font-family:var(--fdisplay)!important;letter-spacing:-.025em!important;font-weight:600!important}
 
 /* cards: clean surface + hairline, no muddy borders */
 .card,.ss2,.wsc,.dc,.memc{border:1px solid var(--hair)!important;background:var(--s1)!important}
@@ -8775,25 +8775,6 @@ a.skip-link:focus{ top:var(--sp-3); outline:2px solid var(--tx); outline-offset:
   size-adjust:101.5%;
   ascent-override:95.5%;
   descent-override:23.8%;
-  line-gap-override:0%;
-}
-@font-face{
-  font-family:'Space Grotesk fallback';
-  font-weight:100 500;
-  src:local('Arial'),local('Liberation Sans'),local('Arimo'),local('Helvetica Neue'),local('Roboto');
-  size-adjust:107.9%;
-  ascent-override:91.2%;
-  descent-override:27.1%;
-  line-gap-override:0%;
-}
-@font-face{
-  font-family:'Space Grotesk fallback';
-  font-weight:600 900;
-  src:local('Arial Bold'),local('Arial-BoldMT'),local('Liberation Sans Bold'),local('LiberationSans-Bold'),
-      local('Arimo Bold'),local('Arimo-Bold'),local('Helvetica Neue Bold'),local('HelveticaNeue-Bold'),local('Roboto Bold'),local('Roboto-Bold');
-  size-adjust:100.5%;
-  ascent-override:97.9%;
-  descent-override:29.1%;
   line-gap-override:0%;
 }
 
@@ -18977,3 +18958,15 @@ body.sb-rail #sb .snb-sub{justify-content:center;padding-left:0!important;paddin
 /* The menu (the three lines) opens and closes in about a tenth of a second,
    not a fifth - it read as lag. */
 #sb:not(.cl),#ws-side{transition-duration:.12s!important}
+
+/* LAYER A505 - one type family across AMV (owner, Dec 15, queue 44; sources
+   in docs/RESEARCH.md). The interface, what you type and every title - What
+   should we code, Handoff, Tell AMV what to do, Recents - are one face, the
+   device's own sans (the Space Grotesk titles are gone, and with them a font
+   download). AMV's answers in the main chat read in a serif, as the leading
+   assistants' do, so its words are told apart from yours at a glance: the
+   device's own reading serif (New York on Apple, Sitka on Windows, Noto Serif
+   on Android, Georgia elsewhere) - nothing to download, nothing that moves
+   when a font arrives. Code stays in JetBrains Mono. */
+#cm .mr:not(.u) .mb :is(p,li,blockquote,h1,h2,h3,h4,dt,dd,figcaption){font-family:var(--fread)!important}
+#cm .mr:not(.u) .mb :is(p,li,blockquote) :is(button,kbd,[class*="chip"],[class*="src"]){font-family:var(--fn)}

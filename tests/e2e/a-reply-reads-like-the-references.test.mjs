@@ -49,7 +49,10 @@ const m = await page.evaluate(() => {
 
 section('Text and headings');
 ok(m.p.fs === 16 && m.p.lh >= 27 && m.p.lh <= 29, 'body is 16px on about 1.75', m.p);
-ok(/^ui-sans-serif/.test(m.h1.ff) && /^ui-sans-serif/.test(m.h2.ff) && /^ui-sans-serif/.test(m.h3.ff), 'headings are in the body’s own face, not a display face', [m.h1.ff, m.h2.ff].map(x => x.slice(0, 20)));
+/* Dec 15 (owner, queue 44): AMV's answers read in a serif, as the leading
+   assistants' do - the body and its headings in the same face. */
+ok(/^ui-serif/.test(m.p.ff), 'the answer reads in the reading serif', m.p.ff.slice(0, 30));
+ok([m.h1, m.h2, m.h3].every(h => h.ff === m.p.ff), 'headings are in the body’s own face, not a display face', [m.h1.ff, m.h2.ff].map(x => x.slice(0, 20)));
 ok(m.h1.fs === 24 && m.h2.fs === 20 && m.h3.fs >= 16.5 && m.h3.fs <= 17.5, 'at about 24, 20 and 17px', [m.h1.fs, m.h2.fs, m.h3.fs]);
 ok([m.h1, m.h2, m.h3].every(h => h.fw >= 600 && h.fw < 700), 'semibold, not bold', [m.h1.fw, m.h2.fw, m.h3.fw]);
 

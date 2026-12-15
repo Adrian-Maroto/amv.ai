@@ -134,7 +134,10 @@ section('The fallback is ready on a machine with no Arial');
      to name them or it fails, and a failed fallback is the wide default font. */
   const css = readFileSync(join(ROOT, 'styles.css'), 'utf8');
   const faces = css.match(/@font-face\{[^}]*font-family:'(?:Inter|Space Grotesk) fallback'[^}]*\}/g) || [];
-  ok(faces.length >= 4, 'a regular and a bold fallback face for each font', faces.length);
+  /* Space Grotesk is no longer asked for (Dec 15, queue 44: every title is
+     in the device's own sans), so only Inter's pair is left. */
+  ok(faces.length >= 2, 'a regular and a bold fallback face for each font still used', faces.length);
+  ok(!/Space\+Grotesk/.test(readFileSync(join(ROOT, 'index.html'), 'utf8')), 'and the display face is no longer downloaded at all');
   ok(faces.every(f => /Liberation Sans/.test(f) && /Arimo/.test(f)), 'and every one names Arial’s Linux twins', faces.map(f => f.slice(0, 80)));
 }
 

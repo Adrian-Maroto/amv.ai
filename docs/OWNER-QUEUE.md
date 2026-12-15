@@ -331,7 +331,7 @@ Next: item 27 (thousands of tests: niche jobs typed into chat and Crew), then th
     Resolved / Not resolved (no Opened / Not opened); pressing one shows HOW
     it was resolved - what the other person added. No "Open the project"
     button on what you sent: pressing the item opens it.
-44. **One type family across AMV**, chosen on purpose: the same title font
+44. **(Done Dec 15.)** **One type family across AMV**, chosen on purpose: the same title font
     for every section title (What should we build, Handoff, Tell AMV what to
     do, Recents...). Owner's direction: a clean sans for the interface and
     what you type (Inter or IBM Plex Sans), a readable serif for AMV's
