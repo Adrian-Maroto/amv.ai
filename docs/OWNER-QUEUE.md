@@ -268,6 +268,39 @@ items), to the full standard. Items 1-4 and 6 are done:
   - **18** the logo file; **28-29** decisions as listed.
 Next: item 27 (thousands of tests: niche jobs typed into chat and Crew), then the Re-verify list.
 
+## Queued Dec 15 (owner: "go with your recommendations for all of them, continue")
+- **Decided:** items 10-11, 24 and 25 go ahead as recommended above (25 is the
+  window that opens on a job). Work goes straight to main - no new branches.
+30. **Usage, one small mark beside the box** in chat, Coding and Studio: pressed,
+    it shows how much is used this hour and this week, and when each resets -
+    the way the leading assistants show it.
+31. **Study mode, simply:** main chat only - a line drawing (a book) beside
+    the temporary-chat mark at the top right, no box around it, blending into
+    the background; pressing it really turns study mode on (and off).
+32. **Answers shaped like the owner's pictures:** short paragraphs, headings,
+    tables, a bold lead-in ("Why 90%?"), a score/estimate card, "Worked for
+    26s", diagrams in answers.
+33. **Models rented the way a search-first assistant does it:** every paid
+    plan reaches the top engines - the $20 plan a limited amount, the $100
+    plan a lot; main chat, Coding, Studio and the Billing page say which
+    engines a plan has and how much. Research how it is done, with a dated
+    source, before changing anything.
+34. **Look like the owner's pictures** (leading assistants' and coding tools'
+    web apps) in general sense - quiet sidebar, plain line icons with no boxes,
+    the composer, an environment chip above Coding's box - while keeping
+    AMV's own features. The bar: looks like a billion-dollar product.
+35. **Grey to white, everywhere** (item 15 was the chat screen): check every
+    screen, and icons drawn plain with no box behind them.
+- **From the other account's list (Dec 10), still open:** Billing - the
+  upgrade page scrolls as one page, Continue to payment shows the payment
+  step and the methods really offered (money: owner approves before it
+  ships); Team - My Team (members, roles, invites; an invitation opens
+  Accept / Decline; Accept updates the plan, verified on the server); Tasks
+  - one big list by topic, about 200 per section, popular first, the
+  country's own last, never saying where an item comes from; polish of every
+  piece; design output quality; the chat audit's remaining gaps
+  (docs/CHAT-AUDIT.md); country jobs.
+
 ## Re-verify: earlier requests (Dec 8, 11, 12) - check each ON SCREEN, fix what is not true
 
 These were worked on at the time, but "worked on" is not "done": open each in
