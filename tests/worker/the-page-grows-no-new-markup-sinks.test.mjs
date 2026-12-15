@@ -60,7 +60,11 @@ const CEILING = {
   /* 375 (Dec 8, Build 23 audit): DOWN twelve - the trip planner and the file
      task panel moved to trip-task.js, unchanged, their twelve writes with
      them; the fetched files' ceiling rises by the same twelve. */
-  'innerHTML assignments': [/\.innerHTML\s*\+?=(?!=)/g, 375],
+  /* 367 (Dec 15): DOWN eight - the job hunt profile and the job boards
+     moved to jobhunt-view.js with their writes (and the page lost others to
+     the Handoff and Tasks reworks); the Share window's waiting line is one
+     new write, fixed text through escH. */
+  'innerHTML assignments': [/\.innerHTML\s*\+?=(?!=)/g, 367],
   'insertAdjacentHTML calls': [/insertAdjacentHTML\s*\(/g, 11],
   'outerHTML assignments': [/\.outerHTML\s*=(?!=)/g, 7],
   'document.write (the checkout window’s own placeholder)': [/document\.write(ln)?\s*\(/g, 1],
@@ -99,7 +103,10 @@ section('The files fetched on demand are held to the same account');
   const all = files.map(f => readFileSync(join(dir, f), 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '')).join('\n');
   const n = (re) => (all.match(re) || []).length;
   ok(files.length >= 25, 'there are files to read - an empty folder would pass everything below', files.length);
-  const LAZY = { 'innerHTML assignments': [CEILING['innerHTML assignments'][0], 279], 'insertAdjacentHTML calls': [CEILING['insertAdjacentHTML calls'][0], 3], 'outerHTML assignments': [CEILING['outerHTML assignments'][0], 3] };
+  /* innerHTML 280 (Dec 15): up one, net - the job hunt screens' writes came
+     in with jobhunt-view.js (their values through escH, as before), and
+     Tasks lost its country line. */
+  const LAZY = { 'innerHTML assignments': [CEILING['innerHTML assignments'][0], 280], 'insertAdjacentHTML calls': [CEILING['insertAdjacentHTML calls'][0], 3], 'outerHTML assignments': [CEILING['outerHTML assignments'][0], 3] };
   /* innerHTML 279 (Dec 14): up one - a notebook's text cell (notebook.js)
      is drawn by the page's own md(), the renderer that draws everything the
      engine writes; nothing else in a notebook is drawn as markup. */
