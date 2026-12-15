@@ -18952,3 +18952,17 @@ body.light .mb.u{background:var(--s2)!important}
 .cv-mode:hover{background:var(--s2)}
 .cv-mode[aria-pressed="true"]{color:var(--accent)}
 @media (pointer:coarse){.cv-mode{width:44px;height:44px}}
+
+/* LAYER A500 - a job's window reads like Crew's main screen (owner, Dec 13 &
+   15): headings in plain sentence case, what a job connects to as a plain
+   list with no box around each row or icon, a plain close, and a footer that
+   fits a phone (the plan line on its own line, the buttons side by side). */
+.cj-p .cj-p-k{font-size:var(--t-md);font-weight:600;letter-spacing:0;text-transform:none;color:var(--tx)}
+.cj-p .cj-p-ic,.cj-p .cwp-u-ic{background:none!important}
+.cj-p .cwp-uses{gap:0}
+.cj-p .cwp-u{padding:var(--sp-2) 0;border:0;border-radius:0;background:none}
+.cj-p .cwp-u + .cwp-u{border-top:1px solid var(--bd)}
+.cj-p .cwp-x{border:0!important;box-shadow:none!important;background:none}
+.cj-p .cwp-x:focus:not(:focus-visible){outline:none}
+.cj-p .cwp-u-go{min-height:36px;padding:0 var(--sp-4)}
+@media (max-width:560px){.cj-p-f .cj-p-plan{flex-basis:100%;margin:0 0 var(--sp-1)}.cj-p .cwp-u{flex-wrap:nowrap}.cj-p .cwp-u-go{width:auto}}

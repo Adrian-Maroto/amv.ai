@@ -85,7 +85,7 @@ font. Suite: `e2e/a-big-project-opens-and-stays`.
     CV/cover letter; running a business asks for the plan; opening a bank
     account for ID and proof of address; rent for the lease and documents; and
     so on. Go through EVERY job in EVERY country.
-25. **A job's own screen looks bad** - hard to use, not clean. Make it as good
+25. **(Done Dec 15.)** **A job's own screen looks bad** - hard to use, not clean. Make it as good
     as Crew's main screen.
 26. **(Done Dec 14.)** **The time picker jumps to the X button** while you set the time. You must
     be able to pick e.g. 4 in the morning, a minute later, etc.
@@ -291,6 +291,12 @@ Next: item 27 (thousands of tests: niche jobs typed into chat and Crew), then th
     AMV's own features. The bar: looks like a billion-dollar product.
 35. **Grey to white, everywhere** (item 15 was the chat screen): check every
     screen, and icons drawn plain with no box behind them.
+36. **Tasks are the same for everyone** (owner, Dec 15): no country option on
+    Tasks at all. Everyone sees the general tasks first ("Compare savings
+    rates", "Check my bank account"...); See all opens 200+ per section, and
+    further down the list come tasks for particular countries ("Compare
+    savings rates in Germany", "How does this German bank..."), from many
+    countries, not the visitor's alone. Replaces item 19's country chip.
 - **From the other account's list (Dec 10), still open:** Billing - the
   upgrade page scrolls as one page, Continue to payment shows the payment
   step and the methods really offered (money: owner approves before it
