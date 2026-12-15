@@ -1006,7 +1006,41 @@ window.renderCodeView=renderCodeView;
       menu.appendChild(m);
     }
     paintTag();
+    paintEnv();
   }
+  /* WHERE THIS RUNS, ABOVE THE BOX (owner, Dec 15, queue 34 - the leading
+     coding tools show their environment over the box): in this browser,
+     on your computer (and which folder), or on AMV's cloud computer - and
+     the repository and branch when the session came from one. Pressed when
+     nothing is connected, it opens the place to connect your computer. */
+  function paintEnv(){
+    const box = document.querySelector('#dev-shell .dev-chat-pane > .dev-input'); if(!box) return;
+    let row = document.getElementById('dev-env-row');
+    if(!row){
+      row = mk('div', 'dev-env-row'); row.id = 'dev-env-row';
+      const b = mk('button', 'dev-env'); b.type = 'button'; b.id = 'dev-env';
+      b.addEventListener('click', () => {
+        if(bridgeLocal() || BRIDGE.cloud) return;
+        try{ _connMachineOpen = true; }catch(e){ /* the panel opens closed instead */ }
+        setTab('integrations');
+        setTimeout(() => { const d = document.querySelector('details.conn-machine'); if(d){ d.open = true; d.scrollIntoView({ block: 'start' }); } }, 250);
+      });
+      row.appendChild(b);
+    }
+    if(row.nextElementSibling !== box) box.before(row);
+    const b = row.firstChild, g = _DEV.gh, local = bridgeLocal(), cloud = !!BRIDGE.cloud;
+    const folder = String(BRIDGE.folder || '').split(/[\\/]/).filter(Boolean).pop() || '';
+    const where = cloud ? tr('AMV’s cloud computer') : local ? (folder ? fill('Your computer · {0}', folder) : tr('Your computer')) : tr('In this browser');
+    const ns = 'http://www.w3.org/2000/svg', ic = document.createElementNS(ns, 'svg');
+    ic.setAttribute('width', '14'); ic.setAttribute('height', '14'); ic.setAttribute('viewBox', '0 0 24 24'); ic.setAttribute('aria-hidden', 'true'); ic.setAttribute('fill', 'none'); ic.setAttribute('stroke', 'currentColor'); ic.setAttribute('stroke-width', '1.9'); ic.setAttribute('stroke-linecap', 'round'); ic.setAttribute('stroke-linejoin', 'round');
+    const d = document.createElementNS(ns, 'path'); d.setAttribute('d', cloud ? 'M17.5 19a4.5 4.5 0 1 0-1.4-8.8A6 6 0 0 0 4.5 13 3 3 0 0 0 6 19z' : local ? 'M3 5h18v11H3zM8 20h8M12 16v4' : 'M3 5h18v14H3zM3 9h18'); ic.appendChild(d);
+    const parts = [ic, mk('span', 'dev-env-w', where)];
+    if(g && g.repo) parts.push(mk('span', 'dev-env-r', g.repo + ' · ' + g.ref));
+    b.replaceChildren(...parts);
+    b.classList.toggle('dev-env-go', !local && !cloud);
+    b.title = (!local && !cloud) ? tr('Code runs in AMV’s sandbox in this browser. Press to connect your computer and run it there.') : where;
+  }
+  try{ window._devPaintEnv = paintEnv; }catch(e){}
   const render0 = window.renderCodeView;
   if(typeof render0 === 'function'){
     window.renderCodeView = function(){ const r = render0.apply(this, arguments); try{ decorate(); }catch(e){ console.error('[AMV] repository control', e); } return r; };

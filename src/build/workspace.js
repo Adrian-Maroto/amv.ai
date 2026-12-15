@@ -1819,6 +1819,15 @@ body.ws-on #nav-title{display:none}
 @media (min-width:761px) and (max-width:1000px){
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx:not(.dev-blank) .dev-chat-pane > .build-bar .bld-home,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .studio-bar .bld-home{font-size:0!important;gap:0!important;padding:0 var(--sp-2)!important}
 }
+/* Where Coding runs, over the box (queue 34): a quiet chip, left-aligned with the box. */
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-chat-pane > .dev-env-row{display:flex;width:100%;max-width:min(820px,calc(100% - 2 * var(--sp-4)))!important;margin:0 auto var(--sp-2)!important;padding:0}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-env{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:30px;max-width:100%;padding:0 var(--sp-3);border:1px solid var(--bd);border-radius:var(--r-pill);background:none;color:var(--tx);font:inherit;font-size:var(--t-sm);cursor:default;overflow:hidden;white-space:nowrap}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-env.dev-env-go{cursor:pointer}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-env.dev-env-go:hover{background:var(--s2)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-env:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-env-r{color:var(--mu);overflow:hidden;text-overflow:ellipsis}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-env-r::before{content:'·';margin-right:var(--sp-2)}
+@media (pointer:coarse),(max-width:720px){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-env{min-height:44px}}
 /* A phone shows one pane at a time: the conversation, or the design. */
 @media (max-width:760px){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx:has(> .mv-toggle):not(.mv-show-out) > .studio-stage{display:none!important}:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx:has(> .mv-toggle):not(.mv-show-out){height:100%!important;grid-template-rows:auto minmax(0,1fr)!important}:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx:has(> .mv-toggle):not(.mv-show-out) > .studio-side{min-height:0}}
 `;

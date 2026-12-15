@@ -297,10 +297,16 @@ Next: item 27 (thousands of tests: niche jobs typed into chat and Crew), then th
     light ones; it is the cost that ends the company). Owner decides: the
     prices, the allowances, and whether today's $15 / $75 plans move to them
     (people already paying keep their price until they choose to change).
-34. **Look like the owner's pictures** (leading assistants' and coding tools'
+34. **(Done Dec 15 - see below.)** **Look like the owner's pictures** (leading assistants' and coding tools'
     web apps) in general sense - quiet sidebar, plain line icons with no boxes,
     the composer, an environment chip above Coding's box - while keeping
     AMV's own features. The bar: looks like a billion-dollar product.
+    (Dec 15: the environment chip over Coding's box - in this browser, your
+    computer and its folder, or AMV's cloud computer, with the repository
+    and branch - suite `coding-says-where-it-runs`; together with 10-11 (one
+    bar), 35 (white, plain icons), 39-42 (sidebar), 44 (one type family)
+    and 45 (pin). What is left of the general look is in
+    `docs/SUGGESTIONS.md`, for the owner to pick from.)
 35. **(Done Dec 15.)** **Grey to white, everywhere** (item 15 was the chat screen): check every
     screen, and icons drawn plain with no box behind them.
 36. **Tasks are the same for everyone** (owner, Dec 15): no country option on

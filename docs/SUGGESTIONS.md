@@ -61,4 +61,10 @@ here is built until it is queued. Newest at the bottom. Started Dec 15.
 50. **Handoff** - "Hand something off" and "My handoffs" are two pages for one job: one page with the form at the top and your handoffs listed under it, the way an inbox with a compose button reads.
 51. **Handoff cards** - the "Sent" / "Incoming" tag repeats the tab you are on: drop it.
 52. **Handoff, phone** - the back pill is a full-width grey bar: a plain arrow and word, like the top bar's.
+53. **Coding** - the environment chip could switch places (this browser / your computer / the cloud computer) right there, as the leading coding tools' does, instead of sending you to Integrations.
+54. **Coding** - "Effort: engine default" sits in the box's own row, beside the engine: one "Auto" button that opens both is calmer.
+55. **Usage** - "Activity over time" for a new account is fourteen empty bars: hide it until there is a week of use.
+56. **Billing / Plans** - the plans page says "AMV Forge" and "AMV Apex" with no word on what they are: one line each ("fast", "the strongest") the first time they appear.
+57. **Integrations** - the long list of email providers under "Email" (Yahoo, AOL, AT&T, Mail worldwide...) before anything else: the three most used, then "More email providers".
+58. **Crew cards** - every card has a large empty band at the bottom: the cards could be a third shorter.
 
