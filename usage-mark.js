@@ -134,6 +134,9 @@
       pop.style.top = (r.top - h - 8 >= 8 ? r.top - h - 8 : Math.min(innerHeight - h - 8, r.bottom + 8)) + 'px';
     };
     place_();
+    /* What is known is shown at once, and brought up to date behind it - the
+       panel never waits on the server to open (owner, Dec 15, queue 46). */
+    if (last()) fill(last());
     refresh(true).then(d => fill(d || last()));
   }
   document.addEventListener('click', (e) => { if (pop && !pop.contains(e.target)) close(); });

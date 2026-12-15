@@ -2908,7 +2908,13 @@ async function _setShareListed(id, listed){
 try{ window._setShareListed=_setShareListed; }catch(e){}
 async function _openShareModal(c){
   const ovr=$('ovr'); if(!ovr) return;
+  /* The window opens at once; the link is made behind it (owner, Dec 15:
+     "it shouldn't take seconds"). Closed meanwhile, it stays closed. */
+  const tok={}; _openShareModal._t=tok;
+  ovr.innerHTML='<div class="share-modal" aria-busy="true"><div class="share-title">'+escH(T('Share this conversation'))+'</div><p class="share-sub share-wait" role="status"><span class="spin"></span> '+escH(T('Making the link\u2026'))+'</p></div>';
+  ovr.classList.add('on');
   const hosted=await _createHostedShare(c);
+  if(_openShareModal._t!==tok || !ovr.classList.contains('on')) return;
   const link=(hosted && hosted.url)||_buildShareLink(c);
   const tooBig=!hosted && link.length>8000;
   ovr.innerHTML=

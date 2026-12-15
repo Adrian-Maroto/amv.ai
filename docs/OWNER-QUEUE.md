@@ -309,6 +309,14 @@ Next: item 27 (thousands of tests: niche jobs typed into chat and Crew), then th
     loader shows within half a second, the way the leading assistants do -
     only on what really waits, not on everything. Measure each one before and
     after.
+    (Dec 15, first part done: Share opens its window at once and makes the
+    link inside it; the usage panel shows what is known at once; a screen
+    fetched on first use shows nothing for a third of a second, then a
+    spinner; Coding's code panel is fetched when Coding opens; the menu
+    slides in 0.12 s instead of 0.22 s. Suite `e2e/things-open-at-once`.
+    Measured locally only - the live site is not driven from here, so the
+    owner's own timings on amv.homes are the check. Handoff's wait goes with
+    item 43.)
 39. **(Done Dec 15.)** **The main chat's sidebar scrolls all the way** (every entry reachable).
 40. **(Done Dec 15.)** **Sidebars**: the main chat's sidebar a little wider (as the leading
     assistants' are) and its white text a touch less bright. Coding's and
@@ -332,7 +340,7 @@ Next: item 27 (thousands of tests: niche jobs typed into chat and Crew), then th
     source, and pick one set.
 45. **(Done Dec 15.)** **Pin, not star**, for a chat: a pinned chat sits above all the others.
     The same in Coding's and Studio's recents.
-46. **The usage mark opens as fast as the leading assistants' does.**
+46. **(Done Dec 15.)** **The usage mark opens as fast as the leading assistants' does.**
 47. **(Done Dec 15.)** **Coding and Studio name only themselves** (owner, Dec 15): the top bar
     says "Coding" or "Studio" - no "AMV.AI" before it. While you are
     working, no Library button and no "Dev" / "Studio" badge (the sidebar's

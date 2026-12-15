@@ -18480,9 +18480,9 @@ body:not(.light) .ob{background:var(--s1)!important}
    reached with Tab and read by a screen reader while nobody could see them.
    Hidden once it has finished sliding away; visible at once when it opens. */
 @media(max-width:720px){
-  #sb.cl{visibility:hidden!important;transition:transform .22s ease, visibility 0s linear .22s!important}
+  #sb.cl{visibility:hidden!important;transition:transform .12s ease, visibility 0s linear .12s!important}
   #sb.cl *{visibility:inherit!important}
-  #sb:not(.cl){transition:transform .22s ease, visibility 0s linear 0s!important}
+  #sb:not(.cl){transition:transform .12s ease, visibility 0s linear 0s!important}
 }
 
 /* LAYER A472 - which files are being read (Dec 8, DETAILS 293): one quiet
@@ -18967,3 +18967,13 @@ body:not(.sb-rail) #sb .sbfoot{position:sticky;bottom:0;margin-top:auto;z-index:
 body.sb-rail #sb .sb-chev{display:none!important}
 body.sb-rail #sb .sb-sub-in{border:0!important;margin:0!important;padding:0!important;align-items:center}
 body.sb-rail #sb .snb-sub{justify-content:center;padding-left:0!important;padding-right:0!important}
+
+/* LAYER A504 - a wait shows a spinner only past a third of a second (owner,
+   Dec 15, queue 38): a screen that arrives quickly flashes nothing. */
+.lz-wait{display:flex;align-items:center;justify-content:center;gap:var(--sp-2);opacity:0;animation:lzIn .15s .3s forwards}
+#vc > .lz-wait.vc-repaint{animation:lzIn .15s .3s forwards!important}
+.share-wait{display:flex;align-items:center;gap:var(--sp-2)}
+@keyframes lzIn{to{opacity:1}}
+/* The menu (the three lines) opens and closes in about a tenth of a second,
+   not a fifth - it read as lag. */
+#sb:not(.cl),#ws-side{transition-duration:.12s!important}

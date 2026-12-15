@@ -1819,6 +1819,9 @@ body.ws-on #nav-title{display:none}
 @media (max-width:760px){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx:has(> .mv-toggle):not(.mv-show-out) > .studio-stage{display:none!important}:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx:has(> .mv-toggle):not(.mv-show-out){height:100%!important;grid-template-rows:auto minmax(0,1fr)!important}:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx:has(> .mv-toggle):not(.mv-show-out) > .studio-side{min-height:0}}
 `;
     document.head.appendChild(st);
+    /* Coding's code panel and its colours, fetched now so pressing Code
+       opens at once instead of on a fetch (owner, Dec 15, queue 38). */
+    try { _lazyLoad('code-view.js', () => typeof window._devDeploy === 'function'); _lazyLoad('code-colour.js', () => !!window._codeEditor); } catch (e) { console.warn('[AMV] could not prefetch the code panel', e); }
     /* Where the top bar's two ends are, for the one bar that sits between them. */
     const fit = () => { const l = document.querySelector('#anav .nav-l'), r = document.querySelector('#anav .nav-r'), w = document.documentElement.clientWidth, d = document.documentElement.style;
       if (r) d.setProperty('--ws-bar-r', Math.max(0, Math.round(w - r.getBoundingClientRect().left + 8)) + 'px');

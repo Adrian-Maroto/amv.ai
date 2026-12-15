@@ -2055,7 +2055,9 @@ function _lazyLoad(file, here){
 function _lazyScreen(file, standIn, name, title){
   const vc = $('vc'); if(!vc) return;
   const tag = 'lz' + _rid(6);
-  const ph = '<div class="lab-placeholder" data-lazy="' + tag + '" role="status" aria-live="polite">' + escH(T('Loading\u2026')) + '</div>';
+  /* A spinner that shows only if the wait passes a third of a second - a
+     quick arrival flashes nothing (owner, Dec 15, queue 38). */
+  const ph = '<div class="lab-placeholder lz-wait" data-lazy="' + tag + '" role="status" aria-live="polite"><span class="spin"></span> ' + escH(T('Loading\u2026')) + '</div>';
   /* With a title, the rows-to-come are drawn as quiet placeholder lines
      (the .int-wait shape the screens use while their data arrives). */
   vc.innerHTML = title ? '<div class="sv fi"><div class="vi" aria-busy="true"><h2>' + escH(T(title)) + '</h2>'
@@ -2063,6 +2065,7 @@ function _lazyScreen(file, standIn, name, title){
   _lazyLoad(file, () => window[name] !== standIn).then(ok => {
     const ph = vc.querySelector('[data-lazy="' + tag + '"]'); if(!ph) return;
     if(ok){ window[name](); return; }
+    ph.classList.remove('lz-wait');
     ph.innerHTML = escH(T('That could not be loaded. Check your connection and try again.')) + ' <button class="btn bs" type="button" data-lazy-retry="1">' + escH(T('Try again')) + '</button>';
     on(ph.querySelector('[data-lazy-retry]'), 'click', () => window[name]());
   });

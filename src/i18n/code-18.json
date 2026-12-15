@@ -31177,5 +31177,43 @@
   "it": "Non più fissata",
   "ko": "고정 해제됨",
   "ta": "பின் நீக்கப்பட்டது"
+ },
+ "Making the link…": {
+  "es": "Creando el enlace…",
+  "zh": "正在生成链接…",
+  "hi": "लिंक बनाया जा रहा है…",
+  "ar": "جارٍ إنشاء الرابط…",
+  "pt": "Criando o link…",
+  "fr": "Création du lien…",
+  "de": "Link wird erstellt…",
+  "ja": "リンクを作成しています…",
+  "ru": "Создаём ссылку…",
+  "id": "Membuat tautan…",
+  "bn": "লিংক তৈরি হচ্ছে…",
+  "ur": "لنک بن رہا ہے…",
+  "tr": "Bağlantı oluşturuluyor…",
+  "vi": "Đang tạo liên kết…",
+  "it": "Creazione del link…",
+  "ko": "링크를 만드는 중…",
+  "ta": "இணைப்பு உருவாக்கப்படுகிறது…"
+ },
+ "Share this conversation": {
+  "es": "Compartir esta conversación",
+  "zh": "分享此对话",
+  "hi": "यह बातचीत साझा करें",
+  "ar": "مشاركة هذه المحادثة",
+  "pt": "Compartilhar esta conversa",
+  "fr": "Partager cette conversation",
+  "de": "Diese Unterhaltung teilen",
+  "ja": "この会話を共有",
+  "ru": "Поделиться этим разговором",
+  "id": "Bagikan percakapan ini",
+  "bn": "এই কথোপকথন শেয়ার করুন",
+  "ur": "یہ گفتگو شیئر کریں",
+  "tr": "Bu sohbeti paylaş",
+  "vi": "Chia sẻ cuộc trò chuyện này",
+  "it": "Condividi questa conversazione",
+  "ko": "이 대화 공유",
+  "ta": "இந்த உரையாடலைப் பகிரவும்"
  }
 }

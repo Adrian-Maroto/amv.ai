@@ -2055,7 +2055,9 @@ function _lazyLoad(file, here){
 function _lazyScreen(file, standIn, name, title){
   const vc = $('vc'); if(!vc) return;
   const tag = 'lz' + _rid(6);
-  const ph = '<div class="lab-placeholder" data-lazy="' + tag + '" role="status" aria-live="polite">' + escH(T('Loading\u2026')) + '</div>';
+  /* A spinner that shows only if the wait passes a third of a second - a
+     quick arrival flashes nothing (owner, Dec 15, queue 38). */
+  const ph = '<div class="lab-placeholder lz-wait" data-lazy="' + tag + '" role="status" aria-live="polite"><span class="spin"></span> ' + escH(T('Loading\u2026')) + '</div>';
   /* With a title, the rows-to-come are drawn as quiet placeholder lines
      (the .int-wait shape the screens use while their data arrives). */
   vc.innerHTML = title ? '<div class="sv fi"><div class="vi" aria-busy="true"><h2>' + escH(T(title)) + '</h2>'
@@ -2063,6 +2065,7 @@ function _lazyScreen(file, standIn, name, title){
   _lazyLoad(file, () => window[name] !== standIn).then(ok => {
     const ph = vc.querySelector('[data-lazy="' + tag + '"]'); if(!ph) return;
     if(ok){ window[name](); return; }
+    ph.classList.remove('lz-wait');
     ph.innerHTML = escH(T('That could not be loaded. Check your connection and try again.')) + ' <button class="btn bs" type="button" data-lazy-retry="1">' + escH(T('Try again')) + '</button>';
     on(ph.querySelector('[data-lazy-retry]'), 'click', () => window[name]());
   });
@@ -7810,7 +7813,13 @@ async function _setShareListed(id, listed){
 try{ window._setShareListed=_setShareListed; }catch(e){}
 async function _openShareModal(c){
   const ovr=$('ovr'); if(!ovr) return;
+  /* The window opens at once; the link is made behind it (owner, Dec 15:
+     "it shouldn't take seconds"). Closed meanwhile, it stays closed. */
+  const tok={}; _openShareModal._t=tok;
+  ovr.innerHTML='<div class="share-modal" aria-busy="true"><div class="share-title">'+escH(T('Share this conversation'))+'</div><p class="share-sub share-wait" role="status"><span class="spin"></span> '+escH(T('Making the link\u2026'))+'</p></div>';
+  ovr.classList.add('on');
   const hosted=await _createHostedShare(c);
+  if(_openShareModal._t!==tok || !ovr.classList.contains('on')) return;
   const link=(hosted && hosted.url)||_buildShareLink(c);
   const tooBig=!hosted && link.length>8000;
   ovr.innerHTML=
@@ -10214,7 +10223,7 @@ function _sysWorkspace(){
 }
 /* And the permission question (consent.js), so it is here before it is needed. */
 /* And Script and Studio's frame (workspace.js), so they open without a wait. */
-const _idleFetch = () => { if(S.user) _lazyLoad('market.js', () => !!window._amvTradeTools); _sysWorkspace(); _lazyLoad('consent.js', () => typeof window._consentAsk === 'function'); _lazyLoad('workspace.js', () => !!window._wsNew); _lazyLoad('select-menu.js', () => !!window._selMenuOpen); if(S.user) _lazyLoad('usage-mark.js', () => !!window._usageMarkOn); };
+const _idleFetch = () => { if(S.user) _lazyLoad('market.js', () => !!window._amvTradeTools); _sysWorkspace(); _lazyLoad('consent.js', () => typeof window._consentAsk === 'function'); _lazyLoad('workspace.js', () => !!window._wsNew); _lazyLoad('select-menu.js', () => !!window._selMenuOpen); if(S.user){ _lazyLoad('usage-mark.js', () => !!window._usageMarkOn); _hoView(); } };
 if(window.requestIdleCallback) requestIdleCallback(_idleFetch, { timeout: 4000 }); else setTimeout(_idleFetch, 1500);
 async function _callAITurn(msgs, _opts) {
   _opts = _opts || {};
