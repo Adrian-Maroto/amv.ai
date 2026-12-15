@@ -309,6 +309,7 @@ function _baseLimits(user) {
       monthTokens: per.monthTokens * seats,
       monthMessages: per.monthMessages * seats,
       topMessagesWeek: per.topMessagesWeek * seats,
+      apexMessagesWeek: per.apexMessagesWeek * seats,
       messages5h: per.messages5h,         // per person (counted by address, not pool)
       rpm: per.rpm,                       // per person: this is a burst control, not a pool
       allModels: true,                    // Apex included - it is what the seat price buys
@@ -329,6 +330,7 @@ function _baseLimits(user) {
       monthTokens: per.monthTokens * 2,
       monthMessages: per.monthMessages * 2,
       topMessagesWeek: per.topMessagesWeek * 2,
+      apexMessagesWeek: per.apexMessagesWeek * 2,
       messages5h: per.messages5h,
       rpm: per.rpm,
     });
@@ -351,6 +353,7 @@ function _baseLimits(user) {
          existing. A custom plan falls back to the cheapest paid tier's. */
       messages5h: c.messages5h || PLAN_LIMITS.pro.messages5h,
       topMessagesWeek: c.topMessagesWeek || PLAN_LIMITS.pro.topMessagesWeek,
+      apexMessagesWeek: c.apexMessagesWeek || PLAN_LIMITS.pro.apexMessagesWeek,
       allModels: true,
     };
   }

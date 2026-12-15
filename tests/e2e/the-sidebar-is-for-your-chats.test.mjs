@@ -35,10 +35,12 @@ section('Recents has the room');
 {
   const r = await page.evaluate(() => {
     const h = document.getElementById('hist').getBoundingClientRect();
-    const tools = document.getElementById('sb-tools').getBoundingClientRect();
-    return { top: Math.round(h.top), room: Math.round(tools.top - h.top) };
+    /* The tool row moved into the account menu (Dec 15), so Recents runs
+       down to the foot of the sidebar. */
+    const foot = document.querySelector('#sb .sbfoot').getBoundingClientRect();
+    return { top: Math.round(h.top), room: Math.round(foot.top - h.top) };
   });
-  ok(r.room >= 330, 'Recents runs down to the tool row - room for about nine chats at 800px tall', r);
+  ok(r.room >= 330, 'Recents runs down to the foot - room for about nine chats at 800px tall', r);
 }
 
 section('A problem still shows, and goes again when it is fixed');
@@ -57,8 +59,11 @@ section('A problem still shows, and goes again when it is fixed');
 section("What's New lives in the account menu");
 {
   const r = await page.evaluate(async () => {
-    localStorage.removeItem('amv_changelog_seen'); _checkWhatsNew();
-    const dotOnAvatar = document.getElementById('nav-av').classList.contains('has-news');
+    localStorage.removeItem('amv_changelog_seen');
+    /* No dot on the avatar any more (owner, Dec 15): it was nearly always
+       there and never said what was new. The menu item says it instead. */
+    const av = document.getElementById('nav-av');
+    const dotOnAvatar = av.classList.contains('has-news') || getComputedStyle(av, '::after').content !== 'none';
     document.getElementById('nav-av').click();
     await new Promise(r => setTimeout(r, 100));
     const item = document.getElementById('pm-whatsnew');
@@ -67,11 +72,10 @@ section("What's New lives in the account menu");
     await new Promise(r => setTimeout(r, 200));
     const modal = !!document.querySelector('.wn-modal');
     try { closeOvr(); } catch (e) {}
-    return { item: !!item, badge, modal, dotOnAvatar, after: document.getElementById('nav-av').classList.contains('has-news') };
+    return { item: !!item, badge, modal, dotOnAvatar, after: !!document.querySelector('#pm-whatsnew .smi-badge') };
   });
   ok(r.item && r.modal, "What's New is in the menu and opens", r);
-  ok(r.dotOnAvatar && r.badge, 'an unread note shows on the avatar and on the item', r);
-  ok(!r.after, 'and reading it clears the dot', r);
+  ok(!r.dotOnAvatar && r.badge, 'an unread note shows on the item, and the avatar carries no dot', r);
 }
 
 section('Help and What\u2019s New say where things are now');

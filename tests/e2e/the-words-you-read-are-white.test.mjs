@@ -29,7 +29,7 @@ const read = () => page.evaluate(() => {
     'the engine picker': col(document.querySelector('.inp-model-sel')), 'the line under the box': col(document.querySelector('.amv-disclaimer')), 'the plan line': col(document.querySelector('.cv-plan')) };
   const icon = (sel) => { const b = document.querySelector(sel); return b ? col(b) : null; };
   const icons = { 'sidebar toggle': icon('[aria-label="Toggle sidebar"]'), 'theme': icon('[aria-label="Toggle light/dark mode"]'), 'keyboard shortcuts': icon('[aria-label="Keyboard shortcuts"]'),
-    '+': icon('[aria-label="Add files and more"]'), 'dictate': icon('[aria-label="Dictate"]'), 'settings and the other tools': [...document.querySelectorAll('#sb .sb-tool')].filter(b => b.offsetParent).map(col).join(),
+    '+': icon('[aria-label="Add files and more"]'), 'dictate': icon('[aria-label="Dictate"]'),
     'sidebar entry icons': (() => { const s = document.querySelector('#sb .snb svg'); return s ? col(s) + '@' + getComputedStyle(s).opacity : null; })() };
   const heading = col(textOf('Recent chats') || textOf('RECENT CHATS') || textOf('Recent'));
   return { TX, MU, words, icons, heading };
@@ -47,8 +47,9 @@ for (const theme of ['dark', 'light']) {
   const SIDE = ['New chat', 'Crew', 'Handoff', 'the chat list'];
   for (const [k, v] of Object.entries(r.words)) ok(SIDE.includes(k) ? near(v) : v === r.TX, k + (SIDE.includes(k) ? ' is a soft white, near the text colour and nowhere near grey' : ' is in the text colour'), [v, r.TX]);
   for (const [k, v] of Object.entries(r.icons)) {
-    if (k === 'settings and the other tools') ok(v && v.split('),').length >= 4 && v.split(/\),?/).filter(Boolean).every(x => near(x.endsWith(')') ? x : x + ')')), k + ' are a soft white', v);
-    else if (k === 'sidebar entry icons') ok(near(v.split('@')[0]) && v.endsWith('@1'), k + ' are a soft white, not faded', v);
+    /* (The row of tool icons under the sidebar moved into the account menu,
+       Dec 15 - there is no row left to measure.) */
+    if (k === 'sidebar entry icons') ok(near(v.split('@')[0]) && v.endsWith('@1'), k + ' are a soft white, not faded', v);
     else ok(v === r.TX, 'the ' + k + ' icon is in the text colour', [v, r.TX]);
   }
   ok(r.heading && r.heading !== r.TX, 'a section heading stays quieter than what it heads', [r.heading, r.TX]);

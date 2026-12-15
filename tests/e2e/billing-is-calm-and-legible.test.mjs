@@ -125,8 +125,9 @@ for (const light of [false, true]) {
   {
     /* Five since extra usage: its balance is a fact about what this account
        has paid for, so it sits with the others rather than in a panel of its
-       own. */
-    ok(r.facts === 5, 'five facts', r.facts);
+       own. Six since Dec 15: Apex's week is on every paid plan, and what is
+       left of it is a fact about this account too. */
+    ok(r.facts === 6, 'six facts', r.facts);
     ok(r.factCols === 2, 'laid out in two columns', r.factCols);
   }
 }

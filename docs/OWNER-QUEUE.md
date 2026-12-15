@@ -280,7 +280,7 @@ Next: item 27 (thousands of tests: niche jobs typed into chat and Crew), then th
 32. **(Done Dec 15.)** **Answers shaped like the owner's pictures:** short paragraphs, headings,
     tables, a bold lead-in ("Why 90%?"), a score/estimate card, "Worked for
     26s", diagrams in answers.
-33. **Models rented the way a search-first assistant does it:** every paid
+33. **(Done Dec 15 - owner approved: Free, $20, $100, $200; see below.)** **Models rented the way a search-first assistant does it:** every paid
     plan reaches the top engines - the $20 plan a limited amount, the $100
     plan a lot; main chat, Coding, Studio and the Billing page say which
     engines a plan has and how much. Research how it is done, with a dated
@@ -297,6 +297,17 @@ Next: item 27 (thousands of tests: niche jobs typed into chat and Crew), then th
     light ones; it is the cost that ends the company). Owner decides: the
     prices, the allowances, and whether today's $15 / $75 plans move to them
     (people already paying keep their price until they choose to change).
+    **Built:** Pro $20, Elite $100, Ultra $200. Apex 50 / 250 / 1,000 a week
+    (inside the top-engine week, 130 / 650 / 1,300), then Forge, which says
+    why. The picker's Apex line, the usage mark's panel (chat, Coding,
+    Studio) and Billing say "N of M left this week" from the server.
+    **Owner's step in Stripe:** a price cannot change its amount, so create
+    new $20 and $100 prices, put their ids in STRIPE_PRICE_PRO and
+    STRIPE_PRICE_ELITE (and the yearly ones if used), and put the OLD ids in
+    STRIPE_PRICE_LEGACY as pro=price_...,elite=price_... - the people on them
+    keep paying $15 / $75 and keep their plan. Until the ids change, checkout
+    charges whatever the current Stripe price says, and the plan page quotes
+    Stripe's own amount.
 34. **(Done Dec 15 - see below.)** **Look like the owner's pictures** (leading assistants' and coding tools'
     web apps) in general sense - quiet sidebar, plain line icons with no boxes,
     the composer, an environment chip above Coding's box - while keeping

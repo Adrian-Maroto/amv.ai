@@ -1,9 +1,10 @@
-/* MY HANDOFFS READS LIKE AN INBOX (queue items 21-23, owner Dec 13).
+/* MY HANDOFFS READS LIKE AN INBOX (queue items 21-23, owner Dec 13; one
+   page since Dec 15, suggestion 50).
 
-   21 - a back arrow from My handoffs to Handoff, and Handoff in the sidebar
-        always lands on Handoff itself, even from work opened out of one;
-   22 - a short loader while the list is brought up to date, not an instant
-        jump;
+   21 - Handoff in the sidebar always lands on Handoff itself, even from work
+        opened out of one - and since Dec 15 it is one page, so there is no
+        second page and no back arrow: the form on top, My handoffs under it;
+   22 - what this device has is shown at once, not behind a loader;
    23 - two tabs: Mine (what was sent to you - open ones on top, done ones
         below and faded) and Sent (everything you sent: waiting, then
         resolved). Checked by pressing things, in dark and light, in Spanish
@@ -30,11 +31,11 @@ const app = await bootApp({ tab: 'chat', viewport: { width: 1280, height: 900 },
 const { page, errors } = app;
 await page.evaluate(seed);
 await page.evaluate(() => { localStorage.setItem('amv_cookie_consent', JSON.stringify({ essential: true })); document.getElementById('cookie-consent-banner')?.remove(); setTab('handoff'); });
-await page.waitForSelector('[data-dact="hoMine"]', { timeout: 10000 });
+await page.waitForSelector('#ho-list', { timeout: 10000 });
 
-section('22 - opening My handoffs shows what this device has at once (Dec 15: "Handoff takes too long")');
+section('22 - opening Handoff shows what this device has at once (Dec 15: "Handoff takes too long")');
 {
-  const t = await page.evaluate(async () => { const t0 = performance.now(); document.querySelector('[data-dact="hoMine"]').click(); return { cards: document.querySelectorAll('.ho-card').length, skel: !!document.querySelector('.ho-skel'), ms: Math.round(performance.now() - t0) }; });
+  const t = await page.evaluate(async () => { const t0 = performance.now(); setTab('chat'); setTab('handoff'); return { cards: document.querySelectorAll('.ho-card').length, skel: !!document.querySelector('.ho-skel'), ms: Math.round(performance.now() - t0) }; });
   ok(t.cards > 0 && !t.skel, 'the list is there at once - no loader in front of what is already here', t);
   ok(t.ms < 300, 'drawn in a moment', t.ms);
 }
@@ -63,26 +64,15 @@ section('23 - Sent: everything you sent, waiting then resolved; arrows move betw
   ok(await page.evaluate(() => document.querySelector('.ho-tab[aria-selected="true"]').id) === 'ho-tab-mine', 'and back to Mine');
 }
 
-section('21 - the way back to Handoff');
+section('21 - one page, and Handoff in the sidebar lands on it');
 {
-  const back = await page.$('.ho-back');
-  ok(!!back && /Handoff/.test(await back.textContent()), 'My handoffs has a back arrow to Handoff');
-  await back.click();
-  await page.waitForTimeout(400);
-  ok(await page.evaluate(() => !!document.getElementById('ho-new') && document.getElementById('ho-h').textContent === 'Handoff'), 'it lands on Handoff, the form');
-  await page.click('[data-dact="hoMine"]');
-  await page.waitForSelector('.ho-card', { timeout: 5000 });
-  await page.click('#sb .snb[data-tab="handoff"]');
-  await page.waitForTimeout(400);
-  ok(await page.evaluate(() => !!document.getElementById('ho-new')), 'Handoff in the sidebar, pressed from My handoffs, lands on Handoff');
-  await page.click('[data-dact="hoMine"]');
-  await page.waitForSelector('.ho-card', { timeout: 5000 });
+  ok(await page.evaluate(() => !document.querySelector('.ho-back, [data-dact="hoMine"]') && !!document.getElementById('ho-new') && !!document.getElementById('ho-list')), 'the form and My handoffs on one page - no back arrow, no second page');
   await page.evaluate(() => hoOpen('i-new'));
   await page.waitForTimeout(400);
   ok(await page.evaluate(() => S.tab) !== 'handoff', 'opening one takes you to it');
   await page.click('#sb .snb[data-tab="handoff"]');
   await page.waitForTimeout(400);
-  ok(await page.evaluate(() => S.tab === 'handoff' && !!document.getElementById('ho-new')), 'and Handoff in the sidebar from there lands on Handoff too');
+  ok(await page.evaluate(() => S.tab === 'handoff' && !!document.getElementById('ho-new') && !!document.getElementById('ho-list')), 'and Handoff in the sidebar from there lands on Handoff');
 }
 
 section('After sending, Sent is open with it on top');
@@ -97,7 +87,7 @@ section('Light mode, and Spanish');
   await page.evaluate(() => _themeApply('light'));
   await page.waitForTimeout(600);
   await page.screenshot({ path: '/tmp/claude-0/s/637679912587/scratchpad/handoff-inbox-light.png' });
-  await page.evaluate(async () => { _themeApply('dark'); saveStr('amv_lang', 'es'); await _i18nLoadPack('es'); _applyDir(); S._hoTab = 'mine'; S._hoLoading = false; renderHandoffView(); });
+  await page.evaluate(async () => { _themeApply('dark'); saveStr('amv_lang', 'es'); await _i18nLoadPack('es'); _applyDir(); S._hoTab = 'mine'; renderHandoffView(); });
   await page.waitForTimeout(300);
   const t = await page.evaluate(() => [...document.querySelectorAll('.ho-tab')].map(x => x.textContent.trim()));
   ok(/^Para mí/.test(t[0]) && t[1] === 'Enviado', 'the tabs read in Spanish', t);
@@ -106,16 +96,14 @@ section('Light mode, and Spanish');
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 
-section('On a phone the tabs and the back arrow fit and are big enough');
+section('On a phone the tabs fit and are big enough');
 {
   const ph = await bootApp({ tab: 'chat', viewport: { width: 390, height: 844 }, hasTouch: true, user: { name: 'Sam', email: 'sam@example.com', ini: 'S' } });
   await ph.page.evaluate(seed);
   await ph.page.evaluate(() => { localStorage.setItem('amv_cookie_consent', JSON.stringify({ essential: true })); document.getElementById('cookie-consent-banner')?.remove(); setTab('handoff'); });
-  await ph.page.waitForSelector('[data-dact="hoMine"]', { timeout: 10000 });
-  await ph.page.evaluate(() => hoMine());
-  await ph.page.waitForSelector('.ho-card', { timeout: 5000 });
-  const r = await ph.page.evaluate(() => [...document.querySelectorAll('.ho-tab, .ho-back')].map(b => { const q = b.getBoundingClientRect(); return { h: Math.round(q.height), right: Math.round(q.right) }; }));
-  ok(r.length === 3 && r.every(x => x.h >= 44 && x.right <= 390), 'each at least 44 pixels tall, all on screen', r);
+  await ph.page.waitForSelector('.ho-card', { timeout: 10000 });
+  const r = await ph.page.evaluate(() => [...document.querySelectorAll('.ho-tab')].map(b => { const q = b.getBoundingClientRect(); return { h: Math.round(q.height), right: Math.round(q.right) }; }));
+  ok(r.length === 2 && r.every(x => x.h >= 44 && x.right <= 390), 'each at least 44 pixels tall, all on screen', r);
   await ph.page.screenshot({ path: '/tmp/claude-0/s/637679912587/scratchpad/handoff-inbox-phone.png' });
   ok(ph.errors.length === 0, 'no page errors', ph.errors.slice(0, 3));
   await ph.close();

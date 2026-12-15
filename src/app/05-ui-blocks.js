@@ -1744,6 +1744,9 @@ async function _callAITurn(msgs, _opts) {
         // A quota 429 is NOT transient. If the server says we're out of usage,
         // stop the chat with the quota card + live countdown instead of
         // retrying or showing a generic error.
+        /* Two turns raced for the week's last Apex message: sent once more,
+           the server answers it with Forge and says so. */
+        if(res.status===429 && srvCode==='quota_apex_week' && !_opts?._apexAgain){ _opts=Object.assign({}, _opts||{}, { _apexAgain:true }); continue; }
         if(res.status===429 && (srvCode==='quota_day'||srvCode==='quota_month'||srvCode==='family_cap'||srvCode==='quota_window'||srvCode==='quota_top_week')){
           /* AN HOUR WAS NOT A GUESS, IT WAS AN ANSWER, AND IT WAS WRONG.
 
@@ -2842,11 +2845,13 @@ function showModelPicker(){
     ';right:'+right+'px'+
     ';max-height:'+room+'px;overflow-y:auto';
   const bars=(c)=>{ if(c===0) return '<span class="mp-auto">\u21c6</span>'; let h=''; for(let i=1;i<=4;i++) h+='<span class="mp-bar'+(i<=c?' on':'')+'"></span>'; return h; };
+  /* Apex says what is left of its week, from the server's count (usage-mark.js). */
+  const apexLeft=window._apexLeftWords?window._apexLeftWords():'';
   const item=k=>{ const v=MODELS[k]; const sel=k===S.model; const teamOff=!_teamAllowsModel(k);
       return '<button class="mp-item'+(sel?' sel':'')+(teamOff?' mp-teamoff':'')+'" data-mk="'+escH(k)+'">'+
         '<span class="mp-dot" style="background:'+escH(v.color)+'"></span>'+
         '<span class="mp-body"><span class="mp-name">'+escH(v.label)+(sel?'<span class="mp-check">✓</span>':'')+'</span>'+
-        '<span class="mp-desc">'+escH(teamOff?T('Turned off by your team'):(v.descParts?v.descParts.map(x=>T(x)).join(' \u00b7 '):T(v.desc)))+'</span></span>'+
+        '<span class="mp-desc">'+escH(teamOff?T('Turned off by your team'):(k==='smart'&&apexLeft)?apexLeft:(v.descParts?v.descParts.map(x=>T(x)).join(' \u00b7 '):T(v.desc)))+'</span></span>'+
         '<span class="mp-meta"><span class="mp-bars" title="'+escH(T(COST_LABEL[v.cost]))+'">'+bars(v.cost)+'</span>'+
         '<span class="mp-cost">'+escH(T(COST_LABEL[v.cost]))+'</span></span>'+
       '</button>'; };
@@ -5222,6 +5227,16 @@ function showProfMenu(trigger) {
     '<button class="prof-item" id="pm-team">'+
       '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>'+
       'Team</button>'+
+    /* THE FOUR THAT SAT UNDER THE SIDEBAR AS BARE ICONS (owner, Dec 15,
+       suggestion 31: nobody could tell them apart without hovering). Here
+       they have their names; Admin joins them for the owner. */
+    '<div class="prof-divider"></div>'+
+    '<button class="prof-item" data-ptab="tasks"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Tasks</button>'+
+    '<button class="prof-item" data-ptab="integrations"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>Integrations</button>'+
+    '<button class="prof-item" data-ptab="memory"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg>Memory</button>'+
+    '<button class="prof-item" data-ptab="spend"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>Spending</button>'+
+    ((typeof isAdmin==='function'&&isAdmin())?'<button class="prof-item" data-ptab="admin" id="pm-admin"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Admin</button>':'')+
+    '<div class="prof-divider"></div>'+
     /* Your files left this menu (owner, Nov 25). The library is still where a
        project adds a file from (07b-projects.js, "pj-lib"). */
     '<button class="prof-item" id="pm-learn">'+
@@ -5258,6 +5273,7 @@ function showProfMenu(trigger) {
   document.getElementById('pm-settings')?.addEventListener('click',()=>{ close(); S.settingsPane='account'; setTab('settings'); });
   document.getElementById('pm-billing')?.addEventListener('click',()=>{ close(); setTab('billing'); });
   document.getElementById('pm-team')?.addEventListener('click',()=>{ close(); setTab('team'); });
+  menu.querySelectorAll('[data-ptab]').forEach(b=>b.addEventListener('click',()=>{ close(); setTab(b.dataset.ptab); }));
   document.getElementById('pm-signout')?.addEventListener('click',()=>{ close(); signOut(); });
   document.getElementById('pm-signout-erase')?.addEventListener('click',()=>{ close(); signOutAndErase(); });
   document.getElementById('pm-delete-account')?.addEventListener('click',()=>{ close(); _confirmDeleteAccount(); });
@@ -5550,12 +5566,12 @@ function _planPitch(key){
          "5x the usage" compared token counts across engines of completely
          different cost. What is actually better about paying is WHICH ENGINE
          runs, and the cheapest paid plan is where it starts. */
-      [1,t('<b>AMV Forge</b> - a frontier engine, on the cheapest paid plan')],
+      /* Apex on every paid plan (owner, Dec 15): a weekly allowance, then
+         Forge for the rest of the week - the server's apexMessagesWeek. */
+      [1,t('<b>AMV Apex</b>, our best engine - {n} messages a week, then Forge',{n:_apexWeekLabel('pro')})],
       [1,t('<b>Monthly usage</b> that renews on your billing date - Usage shows exactly what is left')],
       [1,t('<b>{n} every {h} hours</b>, not one monthly cliff',{n:_msg5hLabel('pro'),h:H})],
-      /* Forge only: Apex starts at Elite (PLAN_TIERS, and the server's minPlan),
-         so naming it here sold Pro something Pro cannot use. */
-      [1,t('<b>Up to {n} Forge messages a week</b>',{n:_topWeekLabel('pro')})],
+      [1,t('<b>Up to {n} Forge &amp; Apex messages a week</b>',{n:_topWeekLabel('pro')})],
       [1,t('Autonomous agents &amp; Crew, run from <b>Mission Control</b>')],
       [1,t('<b>Preview &amp; approve</b> every action before it runs')],
       [1,t('Build &amp; ship real apps in Dev, connect mail, calendar &amp; files')],
@@ -5569,7 +5585,7 @@ function _planPitch(key){
          window each person's. Each member signs in to their own account and
          nobody, the payer included, can read anybody else's chats. */
       [1,t('<b>You and up to five people</b> you invite, each with their own account')],
-      [1,t('<b>Everything in Pro</b> for every person, AMV Forge included')],
+      [1,t('<b>Everything in Pro</b> for every person, AMV Apex included')],
       [1,t('<b>One shared allowance</b>, twice Pro\u2019s, that renews on your billing date')],
       [1,t('<b>{n} every {h} hours</b> for each person',{n:_msg5hLabel('family'),h:H})],
       [1,t('<b>A monthly limit for each person</b> that you set')],
@@ -5581,7 +5597,7 @@ function _planPitch(key){
     anchor: t('For founders, builders &amp; power users'),
     feats: [
       [1,t('<b>Everything in Pro</b>, plus:')],
-      [1,t('<b>AMV Apex</b> - the flagship engine')],
+      [1,t('<b>{n} Apex messages a week</b> - five times Pro\u2019s',{n:_apexWeekLabel('elite')})],
       [1,t('<b>{m} messages every {h} hours</b>, and monthly usage that renews on your billing date',{m:_msg5hLabel('elite'),h:H})],
       [1,t('<b>Up to {n} Forge &amp; Apex messages a week</b>',{n:_topWeekLabel('elite')})],
       [1,t('<b>Full-stack app builder</b> + one-click deploy')],
@@ -5594,6 +5610,7 @@ function _planPitch(key){
     anchor: t('For serious operators'),
     feats: [
       [1,t('<b>Everything in Elite</b>, plus:')],
+      [1,t('<b>{n} Apex messages a week</b> - twenty times Pro\u2019s',{n:_apexWeekLabel('ultra')})],
       [1,t('<b>{m} messages every {h} hours</b>, and monthly usage that renews on your billing date',{m:_msg5hLabel('ultra'),h:H})],
       [1,t('<b>Up to {n} Forge &amp; Apex messages a week</b>',{n:_topWeekLabel('ultra')})],
       [1,t('<b>Highest throughput</b> - {rpm} requests a minute',{rpm:_rpmForPlan('ultra')})],

@@ -48,7 +48,7 @@ section('Its button is the plans page checkout, monthly or yearly');
     closeOvr();
     return { m, y, calls };
   });
-  ok(/Upgrade to Pro for \$15\/month/.test(r.m), 'monthly says the monthly price', r.m);
+  ok(/Upgrade to Pro for \$20\/month/.test(r.m), 'monthly says the monthly price', r.m);
   ok(/billed yearly/.test(r.y) && !/\$/.test(r.y), 'yearly invents no figure', r.y);
   ok(r.calls.length === 1 && r.calls[0][0] === 'pro' && r.calls[0][2] === 'year', 'and opens checkout for Pro, yearly', r.calls);
 }

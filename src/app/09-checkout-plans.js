@@ -9,9 +9,13 @@
    ============================================================ */
 const PLANS={
   free:{name:'Free',price:0,blurb:'A monthly allowance, enough to explore everything',get allowance(){return _allowanceLabel('free');}},
-  pro:{name:'Pro',price:15,blurb:'AMV Forge and Swift, autonomous agents, and the app sandbox',get allowance(){return _allowanceLabel('pro');}},
-  elite:{name:'Elite',price:75,blurb:'Ship real apps to a live URL, on our most capable engine',get allowance(){return _allowanceLabel('elite');}},
-  ultra:{name:'Ultra',price:200,blurb:'The highest limits, autonomous projects, and a team around them',get allowance(){return _allowanceLabel('ultra');}},
+  /* Owner, Dec 15: $20 / $100 / $200, AMV Apex on every paid plan with a
+     weekly allowance (about five times Pro's on Elite, twenty times on
+     Ultra), then Forge for the rest of the week. No plan says "unlimited".
+     Somebody already paying keeps the price they signed up at. */
+  pro:{name:'Pro',price:20,blurb:'AMV Apex every week, Forge and Swift, autonomous agents, and the app sandbox',get allowance(){return _allowanceLabel('pro');}},
+  elite:{name:'Elite',price:100,blurb:'Five times Pro\u2019s Apex, and real apps shipped to a live URL',get allowance(){return _allowanceLabel('elite');}},
+  ultra:{name:'Ultra',price:200,blurb:'Twenty times Pro\u2019s Apex, the highest limits, and a team around them',get allowance(){return _allowanceLabel('ultra');}},
   /* Priced PER SEAT, so `price` here is the price of one seat and the card that
      sells it multiplies. Every seat adds its own allowance to a shared pool
      rather than dividing a fixed one, which is why adding a teammate is worth
@@ -128,7 +132,10 @@ const PLAN_MESSAGES_5H={free:25,pro:1000,elite:3000,ultra:10000};
 /* Free's light messages (owner, Nov 25): after the 25, up to 100 more on the
    lightest engine in the same five hours. Mirrored from messages5hLight. */
 const PLAN_MESSAGES_5H_LIGHT={free:100};
-const PLAN_TOP_WEEK={free:0,pro:100,elite:500,ultra:1300};
+const PLAN_TOP_WEEK={free:0,pro:130,elite:650,ultra:1300};
+/* Apex's own week, inside the one above (owner, Dec 15): one, five and twenty
+   times Pro's. Mirrored from apexMessagesWeek. */
+const PLAN_APEX_WEEK={free:0,pro:50,elite:250,ultra:1000};
 /* Five hours, named once. It is the shape of the window, not a number to tune
    on a page. */
 const USAGE_WINDOW_HOURS=5;
@@ -145,6 +152,7 @@ function _planMsgNum(tbl,p){
 function _msgMonthLabel(p){ return _planMsgNum(PLAN_MONTH_MESSAGES,p).toLocaleString(); }
 function _msg5hLabel(p){ const n=_planMsgNum(PLAN_MESSAGES_5H,p).toLocaleString(); const l=PLAN_MESSAGES_5H_LIGHT[p]; return l ? n+' + '+l.toLocaleString() : n; }
 function _topWeekLabel(p){ return _planMsgNum(PLAN_TOP_WEEK,p).toLocaleString(); }
+function _apexWeekLabel(p){ return _planMsgNum(PLAN_APEX_WEEK,p).toLocaleString(); }
 
 function _rpmForPlan(p){
   if(p==='team') return PLAN_RPM.elite;      // a seat carries Elite capability
@@ -208,7 +216,7 @@ function _autoMaxLabel(p){
      is the most it can ever cost us. PRICE > WORST_COST always.
    ============================================================ */
 const CUSTOM_PLAN = {
-  MIN_PRICE: 15,           // $15 is the floor - matches everything the $15 Pro plan includes
+  MIN_PRICE: 20,           // $20 is the floor - matches everything the $20 Pro plan includes
   APEX_MIN_PRICE: 20,      // the top models (Apex) unlock at $20+
   MAX_PRICE: 5000,
   // Which models a custom plan can use for a given price. Below $20 you get the

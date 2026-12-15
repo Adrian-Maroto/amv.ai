@@ -137,35 +137,19 @@ function renderHandoffView(){
         :dir==='out'&&_HO_UNSENT.indexOf(h.status)>=0?`<div class="ho-act"><button class="btn bs" data-dact="hoResend" data-darg="${escH(h.id)}">${escH(T('Send again'))}</button></div>`:''}
     </div>`;
   const group=(id,title,list,dir,empty)=>`<div class="ho-sec" id="${id}"><h3>${escH(T(title))}${list.length?` <span class="cw-badge">${list.length}</span>`:''}</h3>${list.length?list.map(h=>card(h,dir)).join(''):`<div class="cw-empty">${escH(T(empty))}</div>`}</div>`;
-  /* THE FORM IS THE PAGE (owner, Dec 11): Handoff opens on "Hand something
-     off", and My handoffs - top right, with what is new to you counted on it
-     - shows the three groups, newest first, on one page (Dec 9: sent to you;
-     sent by you and not resolved; resolved, with how). */
-  const mine = S._hoView === 'mine';
-  /* MY HANDOFFS READS LIKE AN INBOX (owner, Dec 13): two tabs - Mine, what
-     was sent to you; Sent, everything you sent, waiting first and then
-     resolved - a way back to Handoff, and a short loader while the list is
-     brought up to date instead of the cards jumping in and redrawing. */
+  /* ONE PAGE (owner, Dec 15, suggestion 50: "Hand something off" and "My
+     handoffs" were two pages for one job). The form is at the top, the way
+     an inbox has its compose box, and your handoffs are listed under it -
+     two tabs: Mine, what was sent to you, and Sent, what you sent, each
+     with what is not resolved first and then what is, with how. */
   const tab = S._hoTab === 'sent' ? 'sent' : 'mine';
   const fresh = incoming.filter(h => h.status !== 'done').length;
-  const topBtn = mine
-    ? `<button class="btn bp" data-dact="hoNew" type="button">${escH(T('Hand something off'))}</button>`
-    : `<button class="btn bs ho-mine" data-dact="hoMine" type="button" aria-label="${escH(fresh ? T('My handoffs, {0} new').replace('{0}', fresh) : T('My handoffs'))}">${escH(T('My handoffs'))}${fresh?` <span class="cw-badge">${fresh}</span>`:''}</button>`;
   const tabBtn = (k, label, n) => `<button type="button" role="tab" class="ho-tab" id="ho-tab-${k}" data-dact="hoTab" data-darg="${k}" aria-selected="${tab === k}" aria-controls="ho-panel" tabindex="${tab === k ? 0 : -1}">${escH(T(label))}${n ? ` <span class="cw-badge">${n}</span>` : ''}</button>`;
-  const loading = mine && S._hoLoading && !inb.length && !out.length;
-  const skel = '<div class="ho-skel" role="status" aria-live="polite"><span class="ho-skel-t">' + escH(T('Bringing your handoffs up to date…')) + '</span>' + '<div class="ho-skel-card"><span></span><span></span></div>'.repeat(3) + '</div>';
   vc.innerHTML=`<div class="sv fi"><div class="vi ho-page">
-      ${mine ? `<button type="button" class="ho-back" data-dact="hoNew">${'<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>'}${escH(T('Handoff'))}</button>` : ''}
       <div class="ho-top">
-        <div><h2 id="ho-h" tabindex="-1">${mine ? escH(T('My handoffs')) : 'Handoff'}</h2></div>
-        ${topBtn}
+        <div><h2 id="ho-h" tabindex="-1">Handoff</h2></div>
       </div>
-      ${mine
-        ? `<div class="ho-tabs" role="tablist" aria-label="${escH(T('My handoffs'))}">${tabBtn('mine', 'Mine', fresh)}${tabBtn('sent', 'Sent', 0)}</div>
-           <div id="ho-panel" role="tabpanel" aria-labelledby="ho-tab-${tab}">${loading ? skel
-             : tab === 'mine' ? group('ho-g-in','Not resolved',incoming.filter(h=>h.status!=='done'),'in','Nothing sent to you is waiting.') + group('ho-g-in-done','Resolved',incoming.filter(h=>h.status==='done'),'in','Nothing resolved yet.')
-             : group('ho-g-wait','Not resolved',pending,'out','Nothing you sent is waiting.') + group('ho-g-done','Resolved',resolved,'out','Nothing you sent is resolved yet.')}</div>`
-        : `<p class="vsub">${escH(T('Send a chat, a design or a project to someone, with a note. They pick it up in AMV and send it back.'))}</p>
+      <p class="vsub">${escH(T('Send a chat, a design or a project to someone, with a note. They pick it up in AMV and send it back.'))}</p>
       <div class="ho-sec ho-new" id="ho-new">
         <h3>Hand something off</h3>
         <div class="ho-form">
@@ -184,37 +168,31 @@ function renderHandoffView(){
           <button class="btn bp" data-dact="hoSend" style="align-self:flex-start">Send handoff</button>
         </div>
       </div>
-`}
+      <div class="ho-list" id="ho-list">
+        <h3 id="ho-list-h" tabindex="-1">${escH(T('My handoffs'))}</h3>
+        <div class="ho-tabs" role="tablist" aria-label="${escH(T('My handoffs'))}">${tabBtn('mine', 'Mine', fresh)}${tabBtn('sent', 'Sent', 0)}</div>
+        <div id="ho-panel" role="tabpanel" aria-labelledby="ho-tab-${tab}">${tab === 'mine' ? group('ho-g-in','Not resolved',incoming.filter(h=>h.status!=='done'),'in','Nothing sent to you is waiting.') + group('ho-g-in-done','Resolved',incoming.filter(h=>h.status==='done'),'in','Nothing resolved yet.')
+          : group('ho-g-wait','Not resolved',pending,'out','Nothing you sent is waiting.') + group('ho-g-done','Resolved',resolved,'out','Nothing you sent is resolved yet.')}</div>
+      </div>
     </div></div>`;
-  if(!mine){ try{ on($('ho-to'),'input',_hoShowManifest); _hoShowManifest(); }catch(e){} }
+  try{ on($('ho-to'),'input',_hoShowManifest); _hoShowManifest(); }catch(e){}
 }
 function hoNew(){
-  if(S._hoView === 'mine'){ S._hoView = 'new'; renderHandoffView(); }
+  S._hoView = 'new';
   const n=$('ho-new'); if(n) n.scrollIntoView({ behavior:'smooth', block:'start' }); const t=$('ho-title'); if(t) setTimeout(()=>t.focus({ preventScroll:true }), 250);
 }
 window.hoNew=hoNew;
-function hoMine(){
-  S._hoView = 'mine';
-  /* A short loader while the list is brought up to date from the server:
-     at least a moment, so it reads as a step and not a flash, and never more
-     than a few seconds - past that, what is on this device is shown. */
-  /* What this device has is drawn at once, and brought up to date behind it
-     (owner, Dec 15: "Handoff takes too long"). A loader shows only when there
-     is nothing here yet to draw. */
-  S._hoLoading = true; renderHandoffView();
-  try{ window.scrollTo(0, 0); const h=$('ho-h'); if(h) h.focus({ preventScroll:true }); }catch(e){}
-  const done = () => { if(!S._hoLoading) return; S._hoLoading = false; if(S.tab === 'handoff' && S._hoView === 'mine' && !_hoIn().length && !_hoOut().length) renderHandoffView(); };
-  Promise.race([Promise.resolve(_hoSyncNow()).catch(() => {}), new Promise(r => setTimeout(r, 4000))]).then(done, done);
-}
+/* What was just sent is shown where it now lives: the list under the form. */
+function _hoToList(){ try{ const l=$('ho-list'); if(l) l.scrollIntoView({ block:'start' }); }catch(e){} }
 function hoTab(k){ S._hoTab = k === 'sent' ? 'sent' : 'mine'; renderHandoffView(); try{ const b=$('ho-tab-' + S._hoTab); if(b) b.focus({ preventScroll:true }); }catch(e){} }
 window.hoTab=hoTab;
-/* Handoff in the sidebar always lands on Handoff itself - from My handoffs,
-   or from work opened out of a handoff (owner, Dec 13). The arrow keys move
-   between the two tabs, as tabs do. And the look of the back arrow, the tabs
-   and the loader, in this screen's own file. */
+/* Handoff in the sidebar always lands on Handoff itself, at the top - from
+   work opened out of a handoff too (owner, Dec 13). The arrow keys move
+   between the two tabs, as tabs do. And the look of the list, the tabs and
+   the loader, in this screen's own file. */
 ;(function(){
   if(window._hoChrome) return; window._hoChrome = true;
-  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('#sb [data-tab="handoff"], [data-stab="handoff"]'); if(b){ S._hoView = 'new'; S._hoLoading = false; } }, true);
+  document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('#sb [data-tab="handoff"], [data-stab="handoff"]'); if(b){ S._hoView = 'new'; } }, true);
   document.addEventListener('keydown', (e) => {
     const c = e.target; if(c && c.classList && c.classList.contains('ho-opens') && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); c.click(); return; }
     const t = e.target; if(!t || !t.classList || !t.classList.contains('ho-tab')) return;
@@ -222,9 +200,10 @@ window.hoTab=hoTab;
   });
   const st = document.createElement('style'); st.id = 'ho-css';
   st.textContent = `
-.ho-page .ho-back{display:inline-flex;align-items:center;gap:var(--sp-2);margin:0 0 var(--sp-3);padding:6px 10px 6px 6px;border:0;border-radius:var(--r-pill);background:none;color:var(--tx);font:inherit;font-size:var(--t-base);cursor:pointer}
-.ho-page .ho-back:hover{background:var(--s2)}
-.ho-page .ho-back:focus-visible,.ho-page .ho-tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ho-page .ho-tab:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.ho-page .ho-list{margin-top:var(--sp-7);scroll-margin-top:var(--sp-4)}
+.ho-page .ho-list>h3{margin:0}
+.ho-page .ho-list>h3:focus{outline:none}
 .ho-page .ho-tabs{display:flex;gap:var(--sp-1);margin:var(--sp-2) 0 var(--sp-4);border-bottom:1px solid var(--bd)}
 .ho-page .ho-tab{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:40px;padding:0 var(--sp-4);margin-bottom:-1px;border:0;border-bottom:2px solid transparent;background:none;color:var(--mu);font:inherit;font-size:var(--t-md);font-weight:500;cursor:pointer}
 .ho-page .ho-tab[aria-selected="true"]{color:var(--tx);border-bottom-color:var(--tx)}
@@ -235,18 +214,10 @@ window.hoTab=hoTab;
 .ho-page .ho-card.ho-opens:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .ho-page .ho-res-more{margin-top:var(--sp-1);color:var(--mu);font-size:var(--t-sm)}
 .ho-page .ho-status-open{color:var(--tx)}
-.ho-page .ho-skel{display:flex;flex-direction:column;gap:var(--sp-3)}
-.ho-page .ho-skel-t{color:var(--mu);font-size:var(--t-sm)}
-.ho-page .ho-skel-card{display:flex;flex-direction:column;gap:var(--sp-2);padding:var(--sp-4);border:1px solid var(--bd);border-radius:var(--r-lg)}
-.ho-page .ho-skel-card span{display:block;height:12px;border-radius:6px;background:var(--s2);animation:hoPulse 1.2s var(--ease) infinite}
-.ho-page .ho-skel-card span:first-child{width:45%}.ho-page .ho-skel-card span:last-child{width:75%}
-@keyframes hoPulse{0%,100%{opacity:.45}50%{opacity:1}}
-@media (prefers-reduced-motion:reduce){.ho-page .ho-skel-card span{animation:none}}
-@media (pointer:coarse){.ho-page .ho-tab,.ho-page .ho-back{min-height:44px}}
+@media (prefers-reduced-motion:reduce){@media (pointer:coarse){.ho-page .ho-tab{min-height:44px}}
 `;
   document.head.appendChild(st);
 })();
-window.hoMine=hoMine;
 /* Pick ANY of your chats to hand off (not just the last one). Selecting one
    pulls its content into the handoff and remembers which conversation it is, so
    whoever opens the handoff continues on that same chat. */
@@ -482,7 +453,7 @@ async function hoSend(){
     const out=_hoOut(); out.unshift(rec); _hoSaveOut(out);
     const ap=_cwApprovals(); ap.unshift({id:'a'+Date.now(),icon:'\u{1F91D}',title:'Handoff: '+rec.title,preview:rec.context||'(no notes)'}); _cwSaveApprovals(ap);
     toast('Handed off to your Crew agent','info');
-    S._hoView='mine'; S._hoTab='sent'; renderHandoffView();
+    S._hoView='mine'; S._hoTab='sent'; renderHandoffView(); _hoToList();
     return;
   }
 
@@ -495,7 +466,7 @@ async function hoSend(){
   const out=_hoOut(); out.unshift(rec); _hoSaveOut(out);
   /* Shown where it now lives, so its status - sending, then sent or not - is
      in front of the person who just sent it. */
-  S._hoView='mine'; S._hoTab='sent'; renderHandoffView();
+  S._hoView='mine'; S._hoTab='sent'; renderHandoffView(); _hoToList();
 
   _HO_SENDING=true;
   let r;

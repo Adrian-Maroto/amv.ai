@@ -43,7 +43,10 @@ decision is weighed against profitability and scale, not just features.
 ## 3. BUSINESS MODEL / MONEY
 
 ### Plans (monthly)
-Free · Pro **$15** · Elite **$75** · Ultra **$200** · Custom (owner-priced).
+Free · Pro **$20** · Elite **$100** · Ultra **$200** · Custom (owner-priced).
+Since Dec 15 (owner): AMV Apex on every paid plan, 50 / 250 / 1,000 messages a
+week, then Forge; people who subscribed at $15 / $75 keep that price
+(`STRIPE_PRICE_LEGACY`).
 
 ### Usage = own model tiers, NOT dollar passthrough
 Users see **named model tiers** and a **Claude-style "% remaining on your plan"**

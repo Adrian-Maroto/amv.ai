@@ -58,7 +58,7 @@ section('Continue to payment shows the payment step');
     acc: document.querySelector('.upg-pay-acc').textContent, secret: window.__secret, pk: window.__pk, mounted: window.__mounted, hosted: window.__hosted.slice(),
     inHost: !!document.querySelector('#upg-pay-host .fake-stripe'), wait: !!document.getElementById('upg-pay-wait'), focus: document.activeElement && document.activeElement.className }));
   ok(r.asked && r.asked.b.embedded === true && r.asked.b.plan === 'pro', 'an embedded session is asked for, for this plan', r.asked);
-  ok(r.h === 'Payment' && /Pro monthly - \$15 a month/.test(r.plan), 'the step says what is being bought', r.plan);
+  ok(r.h === 'Payment' && /Pro monthly - \$20 a month/.test(r.plan), 'the step says what is being bought', r.plan);
   ok(/We accept cards/.test(r.acc) && /Apple Pay and Google Pay/.test(r.acc), 'and what is accepted', r.acc);
   ok(r.mounted === 1 && r.inHost && r.secret === 'cs_1_secret' && r.pk === 'pk_test_1' && !r.wait, 'Stripe’s form is in AMV’s page, from the server’s session', r);
   ok(r.hosted.length === 0, 'nobody was sent away to another page', r.hosted);

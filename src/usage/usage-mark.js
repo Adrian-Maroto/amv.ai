@@ -27,8 +27,18 @@
       { label: '5-hour window', pct: pct(d.window5h && d.window5h.used, d.window5h && d.window5h.limit), at: d.window5h && d.window5h.resetAt },
       { label: 'Today', pct: pct(d.day.used, d.day.limit), at: d.day.resetAt },
       { label: 'This month', pct: d.included ? d.included.pct : pct(d.month.used, d.month.limit), at: (d.included && d.included.resetAt) || d.month.resetAt },
-    ].filter(w => w.pct >= 0);
+    ].concat(apexRow(d)).filter(w => w.pct >= 0);
   };
+  /* AMV Apex's week (owner, Dec 15: "Apex: 40 of 50 left this week"), from
+     the counter the server reserves against. Said as what is LEFT, because
+     that is the question somebody choosing an engine is asking. */
+  const apexRow = (d) => {
+    const a = d && d.apexWeek; if (!a || !(a.limit > 0)) return [];
+    const left = Math.max(0, a.limit - (a.used || 0));
+    return [{ label: 'AMV Apex', pct: Math.min(100, Math.round(((a.used || 0) / a.limit) * 100)), at: a.resetAt,
+              note: tr('{0} of {1} left this week').split('{0}').join(left.toLocaleString()).split('{1}').join(a.limit.toLocaleString()) }];
+  };
+  window._apexLeftWords = () => { const r = apexRow(last()); return r.length ? r[0].note : ''; };
   /* _srvUsage is the page's top-level `let`: a script binding, never a window
      property (LESSONS 371), so it is read by name. */
   const last = () => { try { return typeof _srvUsage !== 'undefined' ? _srvUsage : null; } catch (e) { return null; } };
@@ -117,8 +127,8 @@
         const row = document.createElement('div'); row.className = 'usage-pop-row';
         const top = document.createElement('div'); top.className = 'usage-pop-top';
         const l = document.createElement('span'); l.textContent = tr(w.label);
-        const r = document.createElement('span'); r.className = 'usage-pop-reset'; r.textContent = resetWords(w.at);
-        const p = document.createElement('span'); p.className = 'usage-pop-pct'; p.textContent = w.pct + '%';
+        const r = document.createElement('span'); r.className = 'usage-pop-reset'; r.textContent = w.note || resetWords(w.at);
+        const p = document.createElement('span'); p.className = 'usage-pop-pct'; p.textContent = w.note ? '' : w.pct + '%';
         top.append(l, r, p);
         const bar = document.createElement('div'); at(bar, { class: 'usage-pop-bar', role: 'meter', 'aria-valuemin': '0', 'aria-valuemax': '100', 'aria-valuenow': String(w.pct), 'aria-label': tr(w.label) });
         const f = document.createElement('div'); f.className = 'usage-pop-fill' + (w.pct >= 100 ? ' full' : w.pct >= 80 ? ' near' : ''); f.style.width = w.pct + '%';

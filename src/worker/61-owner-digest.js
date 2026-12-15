@@ -652,6 +652,12 @@ function _paypalTierOf(env, planId, claimed) {
     [env.PAYPAL_PLAN_ELITE || '\u0000none-elite']: 'elite',
     [env.PAYPAL_PLAN_ULTRA || '\u0000none-ultra']: 'ultra',
   };
+  /* The billing plans people already pay on keep their tier (Dec 15, the
+     same rule as STRIPE_PRICE_LEGACY): `tier=P-...` pairs, commas between. */
+  for (const pair of String(env.PAYPAL_PLAN_LEGACY || '').split(',')) {
+    const m = /^\s*(pro|elite|ultra)\s*=\s*([A-Za-z0-9-]+)\s*$/.exec(pair);
+    if (m && !byId[m[2]]) byId[m[2]] = m[1];
+  }
   const fromId = planId ? byId[String(planId)] : null;
   if (fromId) return fromId;
   const c = String(claimed || '').toLowerCase();

@@ -214,7 +214,7 @@ const ENGINES = {
   'amv-pulse': { model: 'claude-haiku-5-5',          minPlan: 'free', context: ENGINE_CONTEXT_TOKENS,  inCost: 0.5, outCost: 2.5, maxOut: 16000, cacheMin: 4096, thinking: true, effort: 'low' },
   'amv-core':  { model: 'claude-sonnet-5-5',         minPlan: 'free', context: ENGINE_CONTEXT_TOKENS,  inCost: 2,  outCost: 10,  maxOut: 16000, cacheMin: 1024, thinking: true, effort: 'medium' },
   'amv-forge': { model: 'claude-fable-5',            minPlan: 'pro', context: ENGINE_CONTEXT_TOKENS,   inCost: 10, outCost: 50,  maxOut: 32000, cacheMin: 512,  thinking: true, effort: 'high' },
-  'amv-apex':  { model: 'claude-fable-5-1',          minPlan: 'elite', context: ENGINE_CONTEXT_TOKENS, inCost: 10, outCost: 50,  maxOut: 32000, cacheMin: 512,  thinking: true, effort: 'high' },
+  'amv-apex':  { model: 'claude-fable-5-1',          minPlan: 'pro',   context: ENGINE_CONTEXT_TOKENS, inCost: 10, outCost: 50,  maxOut: 32000, cacheMin: 512,  thinking: true, effort: 'high' },
   /* SWIFT: a top engine answering at up to two and a half times the speed.
      Fast mode exists on one model family only and costs twice its standard
      rate, which is what these prices are. Still below Forge, so it sits on

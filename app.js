@@ -4180,7 +4180,7 @@ const MODELS = {
   core:   { label:'AMV Core',  desc:'Balanced performance for most work', color:'#5784da', model:'amv-core', ctx:1000000, tokens:16000, cost:2, rec:'free', search:3 },
   swift:  { label:'AMV Swift', desc:'A top engine at its fastest', color:'#22c3e6', model:'amv-swift', ctx:1000000, tokens:32000, cost:3, rec:'pro', search:3 },
   coding: { label:'AMV Forge', desc:'Built for complex coding and engineering', color:'#e06464', model:'amv-forge', ctx:1000000, tokens:32000, cost:3, rec:'pro', search:5 },
-  smart:  { label:'AMV Apex',  desc:'The most capable model, for the hardest problems', color:'var(--indigo)', model:'amv-apex', ctx:1000000, tokens:32000, cost:4, rec:'elite', search:5 },
+  smart:  { label:'AMV Apex',  desc:'The most capable model, for the hardest problems', color:'var(--indigo)', model:'amv-apex', ctx:1000000, tokens:32000, cost:4, rec:'pro', search:5 },
   /* "AMV Vision - Image generation" lived here behind hidden:true, which kept
      it out of the picker and kept it in the product's own idea of what it can
      do. Nothing reads it: MODEL_ORDER never listed it, and the only other
@@ -4943,9 +4943,29 @@ function _persistSessions(){
     try{ window.dispatchEvent(new Event("amv:sessions-changed")); }catch(e){}
   }catch(e){ if(_isQuotaErr(e)) _notifyStorageFull(); }
 }
+/* The <title> of what was built, when it names something: the entry page
+   first, then any page. Placeholders a template leaves are not names. */
+function _sessMadeTitle(project){
+  try{
+    const paths=Object.keys(project||{}).filter(p=>/\.html?$/i.test(p)).sort((a,b)=>(/(^|\/)index\.html?$/i.test(b)?1:0)-(/(^|\/)index\.html?$/i.test(a)?1:0));
+    for(const p of paths){
+      const m=/<title[^>]*>([^<]{2,80})<\/title>/i.exec(String((project[p]&&project[p].content)||''));
+      const t=m&&m[1].replace(/&amp;/g,'&').replace(/&#39;|&apos;/g,"'").replace(/&quot;/g,'"').replace(/\s+/g,' ').trim();
+      if(t && !/^(document|untitled|index|home|my\s(app|site|page|website)|react app|vite app|new page)$/i.test(t)) return t.slice(0,42);
+    }
+  }catch(e){}
+  return '';
+}
 function _sessTitleFor(kind, state){
   try{
     if(kind==='dev'){
+      /* NAMED BY WHAT WAS MADE (owner, Dec 15, suggestion 23): the page's own
+         title once there is one - "Rosa Bakery", not "Make a bakery site
+         with a me..." - and the first thing typed until then. A name the
+         person gave, or a repository's, still wins. */
+      if(state.name) return String(state.name).slice(0,42);
+      const made=_sessMadeTitle(state.project);
+      if(made) return made;
       const firstUser=(state.log||[]).find(l=>l.role==='user'&&l.text);
       if(firstUser) return firstUser.text.slice(0,42);
       if(state.name||state.activePath) return state.name||state.activePath.split('/').pop();
@@ -6489,7 +6509,7 @@ function _applyBootTab(){
   try{ if(S.tab!==t) setTab(t); }catch(e){}
   finally{ try{ _NAV.popping=was; _navPaint(); }catch(e){} }
 }
-function goApp(){ try{ _wireHdrAuth(); }catch(e){} try{ const cy=document.getElementById('copy-year'); if(cy) cy.textContent=String(new Date().getFullYear()); }catch(e){} document.getElementById('land').classList.add('hidden'); document.getElementById('app').classList.add('on'); updateSbUser(); _initMobileSidebar(); _restoreSidebarState(); try{ _vcSettleObserve(); }catch(e){} try{ _applyReduceMotion(); }catch(e){} /* An address beats a remembered tab: somebody who opened #/billing asked for billing, not for wherever they were last time. But the FIRST goApp() runs at the top level of 12-handoff, while modules 13 and up are still evaluating - so a renderer that reads one of their top-level bindings throws, and `typeof x!=='undefined'` does NOT save it: typeof on a let/const still in its temporal dead zone throws too. Boot therefore always renders the tab it always rendered, and the address is applied on the next turn of the loop, once the bundle is whole. That turn is before the first paint, so there is nothing to see. */  try{ const _u=_tabFromURL(); if(_u){ if(window._BUNDLE_READY) S.tab=_u; else _showWhenReady(_u); } }catch(e){} setTab(S.tab); _ensureBackendSession(); try{ _applyFontSize(); }catch(e){} try{ _initOfflineWatch(); }catch(e){} try{ _initErrorBoundary(); }catch(e){} try{ syncEntitlement(); _checkUpgradeReturn(); }catch(e){} try{ _loadPartnerEngines(); }catch(e){} try{ _crewPrefetch(); }catch(e){} /* Something shared into AMV, or the icon's New chat - applied on the next turn, once the whole bundle (43-apps) has run. */ setTimeout(()=>{ try{ _applyLaunchIntent(); }catch(e){ _logErr('applyLaunchIntent', e); } try{ _iosInstallHint(); }catch(e){ _logErr('iosInstallHint', e); } },0); /* Whether a bank account is linked is the server's answer, and three different screens read it. Refreshed once on start so Crew and the chat tool are not left showing 'not connected' on a device that simply has an empty cache. */ try{ if(typeof AMVFinance!=='undefined') AMVFinance.refresh(); }catch(e){} try{ _checkTeamInvite(); }catch(e){} try{ _initKeyboardNav(); _initOverlayFocus(); _initA11y(); }catch(e){} try{ _revealAdminNav(); }catch(e){} try{ _revealTeamNav(); }catch(e){} try{ _localizePrices(document); }catch(e){} try{ const sbtn=$('sb-status'); if(sbtn) sbtn.addEventListener('click',openStatusPanel); _checkStatus(); }catch(e){} try{ _initI18nObserver(); }catch(e){} try{ _translateUI(); setTimeout(_translateUI,120); }catch(e){ console.error('Translate UI error in goApp', e); } }
+function goApp(){ try{ _wireHdrAuth(); }catch(e){} try{ const cy=document.getElementById('copy-year'); if(cy) cy.textContent=String(new Date().getFullYear()); }catch(e){} document.getElementById('land').classList.add('hidden'); document.getElementById('app').classList.add('on'); updateSbUser(); _initMobileSidebar(); _restoreSidebarState(); try{ _vcSettleObserve(); }catch(e){} try{ _applyReduceMotion(); }catch(e){} /* An address beats a remembered tab: somebody who opened #/billing asked for billing, not for wherever they were last time. But the FIRST goApp() runs at the top level of 12-handoff, while modules 13 and up are still evaluating - so a renderer that reads one of their top-level bindings throws, and `typeof x!=='undefined'` does NOT save it: typeof on a let/const still in its temporal dead zone throws too. Boot therefore always renders the tab it always rendered, and the address is applied on the next turn of the loop, once the bundle is whole. That turn is before the first paint, so there is nothing to see. */  try{ const _u=_tabFromURL(); if(_u){ if(window._BUNDLE_READY) S.tab=_u; else _showWhenReady(_u); } }catch(e){} setTab(S.tab); _ensureBackendSession(); try{ _applyFontSize(); }catch(e){} try{ _initOfflineWatch(); }catch(e){} try{ _initErrorBoundary(); }catch(e){} try{ syncEntitlement(); _checkUpgradeReturn(); }catch(e){} try{ _loadPartnerEngines(); }catch(e){} try{ _crewPrefetch(); }catch(e){} /* Something shared into AMV, or the icon's New chat - applied on the next turn, once the whole bundle (43-apps) has run. */ setTimeout(()=>{ try{ _applyLaunchIntent(); }catch(e){ _logErr('applyLaunchIntent', e); } try{ _iosInstallHint(); }catch(e){ _logErr('iosInstallHint', e); } },0); /* Whether a bank account is linked is the server's answer, and three different screens read it. Refreshed once on start so Crew and the chat tool are not left showing 'not connected' on a device that simply has an empty cache. */ try{ if(typeof AMVFinance!=='undefined') AMVFinance.refresh(); }catch(e){} try{ _checkTeamInvite(); }catch(e){} try{ _initKeyboardNav(); _initOverlayFocus(); _initA11y(); }catch(e){} try{ _localizePrices(document); }catch(e){} try{ const sbtn=$('sb-status'); if(sbtn) sbtn.addEventListener('click',openStatusPanel); _checkStatus(); }catch(e){} try{ _initI18nObserver(); }catch(e){} try{ _translateUI(); setTimeout(_translateUI,120); }catch(e){ console.error('Translate UI error in goApp', e); } }
 
 /* The sidebar's "More" group was replaced by the tool rail in #sb-tools, so
    the collapsible it managed no longer exists. The function stayed behind,
@@ -6510,46 +6530,8 @@ function goApp(){ try{ _wireHdrAuth(); }catch(e){} try{ const cy=document.getEle
    sync all went with it rather than being left as machinery with nothing to
    manage. All three still open the one Build surface and pick a mode inside
    it, which is what they have done since the surfaces were merged. */
-function _revealAdminNav(){
-  try{
-    const existing=document.getElementById('nav-admin');
-    if(isAdmin()){
-      if(existing) return;   // already present
-      /* Anchored to the tool rail, which is where Tasks actually lives. This
-         used to look for `.snb[data-tab="tasks"]` - a selector the sidebar
-         stopped matching when Tasks moved into the rail - so the injection
-         silently found nothing and the Admin tab, whose ONLY entry point this
-         is, could not be reached from the app at all. */
-      const rail=document.getElementById('sb-tools');
-      if(!rail) return;
-      const b=document.createElement('button');
-      b.className='sb-tool'; b.setAttribute('data-tab','admin'); b.id='nav-admin';
-      b.title='Admin'; b.setAttribute('aria-label','Admin');
-      b.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span class="sb-tool-tip">Admin</span>';
-      b.addEventListener('click',()=>setTab('admin'));
-      rail.appendChild(b);
-    } else {
-      // not the owner - the element must not exist in the DOM at all
-      if(existing) existing.remove();
-    }
-  }catch(e){}
-}
-
-/* Teams is packaged with Elite and above, so the entry point appears for the
-   people who have it - and for anyone who was invited onto a team, whatever
-   they are on themselves, because the team is paying for their seat. Hidden
-   rather than injected: a nav item that has to be built at runtime is a nav
-   item that can silently fail to appear, which is what happened to Admin. */
-function _revealTeamNav(){
-  try{
-    const btn=document.getElementById('nav-team');
-    if(!btn) return;
-    const allowed=(typeof _planAllowsTeams==='function' && _planAllowsTeams())
-      || !!(window.AMVTeam && AMVTeam._cache);
-    btn.hidden=!allowed;
-  }catch(e){}
-}
-try{ window._revealTeamNav=_revealTeamNav; }catch(e){}
+/* Admin and Team are in the account menu (05-ui-blocks.js), drawn each time
+   it opens: there is no tool rail left to inject them into (owner, Dec 15). */
 /* On mobile the sidebar is a fixed overlay - start it collapsed so it
    never covers the content on load. On desktop it stays open. */
 function _initMobileSidebar(){
@@ -7080,12 +7062,11 @@ function setTab(t){
   }catch(e){}
   /* New chat is an action, not a place: the open conversation is marked in
      Recents, so this entry is never shown as the one you are on. */
-  document.querySelectorAll('.snb, .sb-tool').forEach(b=>b.classList.toggle('on',b.dataset.tab===t && b.dataset.tab!=='chat'));
+  document.querySelectorAll('.snb').forEach(b=>b.classList.toggle('on',b.dataset.tab===t && b.dataset.tab!=='chat'));
   try{ _bnPaint(); }catch(e){ console.error('AMV: the phone bar could not be drawn', e); }
   /* (old 'More' section removed - tools now live in the bottom-left row) */
-  const _titles={dashboard:'Dashboard',chat:'',prompts:'Prompt Library',workspaces:'Projects',memory:'Memory',usage:'Usage',billing:'Billing',plans:'Plans',upgrade:'Upgrade',spend:'Spending',settings:'Settings',help:'Help Center',apps:'Integrations',tasks:'Tasks',integrations:'Integrations',extensions:'Extensions',crew:'Crew',script:'Coding',studio:'Studio',dev:'Script',handoff:'Handoff',lab:'Script',market:'Marketplace'};
-  const _nt=document.getElementById('nav-title');
-  if(_nt){ const lbl=_titles[t]!==undefined?_titles[t]:''; _nt.textContent=lbl; _nt.style.opacity=lbl?'1':'0'; }
+  /* (The page's name used to be repeated in the middle of the top bar, right
+     above the page's own title - removed Dec 15, owner-approved suggestion 2.) */
   // On mobile, close the overlay sidebar after picking a destination
   try{
     if(window.matchMedia('(max-width:720px)').matches){
@@ -10595,6 +10576,9 @@ async function _callAITurn(msgs, _opts) {
         // A quota 429 is NOT transient. If the server says we're out of usage,
         // stop the chat with the quota card + live countdown instead of
         // retrying or showing a generic error.
+        /* Two turns raced for the week's last Apex message: sent once more,
+           the server answers it with Forge and says so. */
+        if(res.status===429 && srvCode==='quota_apex_week' && !_opts?._apexAgain){ _opts=Object.assign({}, _opts||{}, { _apexAgain:true }); continue; }
         if(res.status===429 && (srvCode==='quota_day'||srvCode==='quota_month'||srvCode==='family_cap'||srvCode==='quota_window'||srvCode==='quota_top_week')){
           /* AN HOUR WAS NOT A GUESS, IT WAS AN ANSWER, AND IT WAS WRONG.
 
@@ -11693,11 +11677,13 @@ function showModelPicker(){
     ';right:'+right+'px'+
     ';max-height:'+room+'px;overflow-y:auto';
   const bars=(c)=>{ if(c===0) return '<span class="mp-auto">\u21c6</span>'; let h=''; for(let i=1;i<=4;i++) h+='<span class="mp-bar'+(i<=c?' on':'')+'"></span>'; return h; };
+  /* Apex says what is left of its week, from the server's count (usage-mark.js). */
+  const apexLeft=window._apexLeftWords?window._apexLeftWords():'';
   const item=k=>{ const v=MODELS[k]; const sel=k===S.model; const teamOff=!_teamAllowsModel(k);
       return '<button class="mp-item'+(sel?' sel':'')+(teamOff?' mp-teamoff':'')+'" data-mk="'+escH(k)+'">'+
         '<span class="mp-dot" style="background:'+escH(v.color)+'"></span>'+
         '<span class="mp-body"><span class="mp-name">'+escH(v.label)+(sel?'<span class="mp-check">✓</span>':'')+'</span>'+
-        '<span class="mp-desc">'+escH(teamOff?T('Turned off by your team'):(v.descParts?v.descParts.map(x=>T(x)).join(' \u00b7 '):T(v.desc)))+'</span></span>'+
+        '<span class="mp-desc">'+escH(teamOff?T('Turned off by your team'):(k==='smart'&&apexLeft)?apexLeft:(v.descParts?v.descParts.map(x=>T(x)).join(' \u00b7 '):T(v.desc)))+'</span></span>'+
         '<span class="mp-meta"><span class="mp-bars" title="'+escH(T(COST_LABEL[v.cost]))+'">'+bars(v.cost)+'</span>'+
         '<span class="mp-cost">'+escH(T(COST_LABEL[v.cost]))+'</span></span>'+
       '</button>'; };
@@ -14073,6 +14059,16 @@ function showProfMenu(trigger) {
     '<button class="prof-item" id="pm-team">'+
       '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>'+
       'Team</button>'+
+    /* THE FOUR THAT SAT UNDER THE SIDEBAR AS BARE ICONS (owner, Dec 15,
+       suggestion 31: nobody could tell them apart without hovering). Here
+       they have their names; Admin joins them for the owner. */
+    '<div class="prof-divider"></div>'+
+    '<button class="prof-item" data-ptab="tasks"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Tasks</button>'+
+    '<button class="prof-item" data-ptab="integrations"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>Integrations</button>'+
+    '<button class="prof-item" data-ptab="memory"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg>Memory</button>'+
+    '<button class="prof-item" data-ptab="spend"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>Spending</button>'+
+    ((typeof isAdmin==='function'&&isAdmin())?'<button class="prof-item" data-ptab="admin" id="pm-admin"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Admin</button>':'')+
+    '<div class="prof-divider"></div>'+
     /* Your files left this menu (owner, Nov 25). The library is still where a
        project adds a file from (07b-projects.js, "pj-lib"). */
     '<button class="prof-item" id="pm-learn">'+
@@ -14109,6 +14105,7 @@ function showProfMenu(trigger) {
   document.getElementById('pm-settings')?.addEventListener('click',()=>{ close(); S.settingsPane='account'; setTab('settings'); });
   document.getElementById('pm-billing')?.addEventListener('click',()=>{ close(); setTab('billing'); });
   document.getElementById('pm-team')?.addEventListener('click',()=>{ close(); setTab('team'); });
+  menu.querySelectorAll('[data-ptab]').forEach(b=>b.addEventListener('click',()=>{ close(); setTab(b.dataset.ptab); }));
   document.getElementById('pm-signout')?.addEventListener('click',()=>{ close(); signOut(); });
   document.getElementById('pm-signout-erase')?.addEventListener('click',()=>{ close(); signOutAndErase(); });
   document.getElementById('pm-delete-account')?.addEventListener('click',()=>{ close(); _confirmDeleteAccount(); });
@@ -14401,12 +14398,12 @@ function _planPitch(key){
          "5x the usage" compared token counts across engines of completely
          different cost. What is actually better about paying is WHICH ENGINE
          runs, and the cheapest paid plan is where it starts. */
-      [1,t('<b>AMV Forge</b> - a frontier engine, on the cheapest paid plan')],
+      /* Apex on every paid plan (owner, Dec 15): a weekly allowance, then
+         Forge for the rest of the week - the server's apexMessagesWeek. */
+      [1,t('<b>AMV Apex</b>, our best engine - {n} messages a week, then Forge',{n:_apexWeekLabel('pro')})],
       [1,t('<b>Monthly usage</b> that renews on your billing date - Usage shows exactly what is left')],
       [1,t('<b>{n} every {h} hours</b>, not one monthly cliff',{n:_msg5hLabel('pro'),h:H})],
-      /* Forge only: Apex starts at Elite (PLAN_TIERS, and the server's minPlan),
-         so naming it here sold Pro something Pro cannot use. */
-      [1,t('<b>Up to {n} Forge messages a week</b>',{n:_topWeekLabel('pro')})],
+      [1,t('<b>Up to {n} Forge &amp; Apex messages a week</b>',{n:_topWeekLabel('pro')})],
       [1,t('Autonomous agents &amp; Crew, run from <b>Mission Control</b>')],
       [1,t('<b>Preview &amp; approve</b> every action before it runs')],
       [1,t('Build &amp; ship real apps in Dev, connect mail, calendar &amp; files')],
@@ -14420,7 +14417,7 @@ function _planPitch(key){
          window each person's. Each member signs in to their own account and
          nobody, the payer included, can read anybody else's chats. */
       [1,t('<b>You and up to five people</b> you invite, each with their own account')],
-      [1,t('<b>Everything in Pro</b> for every person, AMV Forge included')],
+      [1,t('<b>Everything in Pro</b> for every person, AMV Apex included')],
       [1,t('<b>One shared allowance</b>, twice Pro\u2019s, that renews on your billing date')],
       [1,t('<b>{n} every {h} hours</b> for each person',{n:_msg5hLabel('family'),h:H})],
       [1,t('<b>A monthly limit for each person</b> that you set')],
@@ -14432,7 +14429,7 @@ function _planPitch(key){
     anchor: t('For founders, builders &amp; power users'),
     feats: [
       [1,t('<b>Everything in Pro</b>, plus:')],
-      [1,t('<b>AMV Apex</b> - the flagship engine')],
+      [1,t('<b>{n} Apex messages a week</b> - five times Pro\u2019s',{n:_apexWeekLabel('elite')})],
       [1,t('<b>{m} messages every {h} hours</b>, and monthly usage that renews on your billing date',{m:_msg5hLabel('elite'),h:H})],
       [1,t('<b>Up to {n} Forge &amp; Apex messages a week</b>',{n:_topWeekLabel('elite')})],
       [1,t('<b>Full-stack app builder</b> + one-click deploy')],
@@ -14445,6 +14442,7 @@ function _planPitch(key){
     anchor: t('For serious operators'),
     feats: [
       [1,t('<b>Everything in Elite</b>, plus:')],
+      [1,t('<b>{n} Apex messages a week</b> - twenty times Pro\u2019s',{n:_apexWeekLabel('ultra')})],
       [1,t('<b>{m} messages every {h} hours</b>, and monthly usage that renews on your billing date',{m:_msg5hLabel('ultra'),h:H})],
       [1,t('<b>Up to {n} Forge &amp; Apex messages a week</b>',{n:_topWeekLabel('ultra')})],
       [1,t('<b>Highest throughput</b> - {rpm} requests a minute',{rpm:_rpmForPlan('ultra')})],
@@ -16650,7 +16648,6 @@ function renderTeamView(){
      the plan, which is the same rule the server enforces. */
   AMVTeam.get().then(team=>{
     // a member on any plan has a team, so the nav item follows membership too
-    try{ if(typeof _revealTeamNav==='function') _revealTeamNav(); }catch(e){}
     if(team){ _renderTeamManage(vc, team); return; }
     if(!hasTeamPlan){ landing(); return; }
     _renderTeamCreate(vc);
@@ -20158,7 +20155,8 @@ const PLAN_TIERS={
      names, in its other direction: it would let somebody spend past the point
      the server stops them, so the stop arrives as a refusal rather than as the
      limit they were shown. */
-  pro:   { dailyTokenCap:325000,   rpmMax:20, models:['fast','core','swift','coding'] },
+  /* Apex on every paid plan (owner, Dec 15), within its weekly allowance. */
+  pro:   { dailyTokenCap:325000,   rpmMax:20, models:['fast','core','swift','coding','smart'] },
   elite: { dailyTokenCap:1170000,  rpmMax:40, models:['fast','core','swift','coding','smart'] },
   ultra: { dailyTokenCap:2860000,  rpmMax:80, models:['fast','core','swift','coding','smart'] },
   /* The server's fallback for a custom plan with no explicit dayTokens is
@@ -20216,7 +20214,6 @@ function _setPlan(plan){
   }catch(e){}
   updateSbUser&&updateSbUser();
   // Teams is packaged with Elite and above, so its entry point follows the plan.
-  try{ if(typeof _revealTeamNav==='function') _revealTeamNav(); }catch(e){}
   try{ if(typeof renderView==='function' && S.tab) renderView(); }catch(e){}
 }
 /* Reads the plan the SERVER confirmed, not the value in local storage.
@@ -20539,9 +20536,13 @@ function _switchPlan(target){
    ============================================================ */
 const PLANS={
   free:{name:'Free',price:0,blurb:'A monthly allowance, enough to explore everything',get allowance(){return _allowanceLabel('free');}},
-  pro:{name:'Pro',price:15,blurb:'AMV Forge and Swift, autonomous agents, and the app sandbox',get allowance(){return _allowanceLabel('pro');}},
-  elite:{name:'Elite',price:75,blurb:'Ship real apps to a live URL, on our most capable engine',get allowance(){return _allowanceLabel('elite');}},
-  ultra:{name:'Ultra',price:200,blurb:'The highest limits, autonomous projects, and a team around them',get allowance(){return _allowanceLabel('ultra');}},
+  /* Owner, Dec 15: $20 / $100 / $200, AMV Apex on every paid plan with a
+     weekly allowance (about five times Pro's on Elite, twenty times on
+     Ultra), then Forge for the rest of the week. No plan says "unlimited".
+     Somebody already paying keeps the price they signed up at. */
+  pro:{name:'Pro',price:20,blurb:'AMV Apex every week, Forge and Swift, autonomous agents, and the app sandbox',get allowance(){return _allowanceLabel('pro');}},
+  elite:{name:'Elite',price:100,blurb:'Five times Pro\u2019s Apex, and real apps shipped to a live URL',get allowance(){return _allowanceLabel('elite');}},
+  ultra:{name:'Ultra',price:200,blurb:'Twenty times Pro\u2019s Apex, the highest limits, and a team around them',get allowance(){return _allowanceLabel('ultra');}},
   /* Priced PER SEAT, so `price` here is the price of one seat and the card that
      sells it multiplies. Every seat adds its own allowance to a shared pool
      rather than dividing a fixed one, which is why adding a teammate is worth
@@ -20658,7 +20659,10 @@ const PLAN_MESSAGES_5H={free:25,pro:1000,elite:3000,ultra:10000};
 /* Free's light messages (owner, Nov 25): after the 25, up to 100 more on the
    lightest engine in the same five hours. Mirrored from messages5hLight. */
 const PLAN_MESSAGES_5H_LIGHT={free:100};
-const PLAN_TOP_WEEK={free:0,pro:100,elite:500,ultra:1300};
+const PLAN_TOP_WEEK={free:0,pro:130,elite:650,ultra:1300};
+/* Apex's own week, inside the one above (owner, Dec 15): one, five and twenty
+   times Pro's. Mirrored from apexMessagesWeek. */
+const PLAN_APEX_WEEK={free:0,pro:50,elite:250,ultra:1000};
 /* Five hours, named once. It is the shape of the window, not a number to tune
    on a page. */
 const USAGE_WINDOW_HOURS=5;
@@ -20675,6 +20679,7 @@ function _planMsgNum(tbl,p){
 function _msgMonthLabel(p){ return _planMsgNum(PLAN_MONTH_MESSAGES,p).toLocaleString(); }
 function _msg5hLabel(p){ const n=_planMsgNum(PLAN_MESSAGES_5H,p).toLocaleString(); const l=PLAN_MESSAGES_5H_LIGHT[p]; return l ? n+' + '+l.toLocaleString() : n; }
 function _topWeekLabel(p){ return _planMsgNum(PLAN_TOP_WEEK,p).toLocaleString(); }
+function _apexWeekLabel(p){ return _planMsgNum(PLAN_APEX_WEEK,p).toLocaleString(); }
 
 function _rpmForPlan(p){
   if(p==='team') return PLAN_RPM.elite;      // a seat carries Elite capability
@@ -20738,7 +20743,7 @@ function _autoMaxLabel(p){
      is the most it can ever cost us. PRICE > WORST_COST always.
    ============================================================ */
 const CUSTOM_PLAN = {
-  MIN_PRICE: 15,           // $15 is the floor - matches everything the $15 Pro plan includes
+  MIN_PRICE: 20,           // $20 is the floor - matches everything the $20 Pro plan includes
   APEX_MIN_PRICE: 20,      // the top models (Apex) unlock at $20+
   MAX_PRICE: 5000,
   // Which models a custom plan can use for a given price. Below $20 you get the
@@ -33032,7 +33037,7 @@ function setupApp(){
   on($('nav-new'),'click',()=>{ if(S.sbOpen && window.matchMedia('(max-width:720px)').matches) toggleSb(); openFreshChat(); });
 
   // All data-tab buttons in icon rail - includes the bottom-left tools row
-  document.querySelectorAll('.snb[data-tab], .sb-tool[data-tab]').forEach(btn=>{
+  document.querySelectorAll('.snb[data-tab]').forEach(btn=>{
     on(btn,'click',()=>{ const t=btn.dataset.tab; if(!t) return;
       /* Build does not change the screen: it opens Script and Studio under
          it (owner, Dec 10), remembered from the first frame of the next visit.
@@ -33256,10 +33261,8 @@ function _latestVersion(){ return CHANGELOG.length?CHANGELOG[0].v:''; }
 function _whatsNewUnread(){ try{ return (loadStr('amv_changelog_seen')||'')!==_latestVersion(); }catch(e){ return false; } }
 /* The unread dot is drawn with the account menu each time it opens
    (_whatsNewUnread), so there is no standing element to keep in step. The
-   avatar carries it too, so an unread note is visible before the menu is. */
-function _checkWhatsNew(){
-  try{ const av=$('nav-av'); if(av) av.classList.toggle('has-news', _whatsNewUnread()); }catch(e){}
-}
+   avatar no longer carries one (owner, Dec 15): a dot that was nearly always
+   there never said what was new, so it read as a fault. */
 function openWhatsNew(){
   const ovr=$('ovr'); if(!ovr) return;
   ovr.innerHTML=
@@ -33275,7 +33278,6 @@ function openWhatsNew(){
   on($('wn-close'),'click',closeOvr);
   // mark newest as seen → clears the notification dot
   try{ saveStr('amv_changelog_seen', _latestVersion()); }catch(e){}
-  _checkWhatsNew();
 }
 try{ window.openWhatsNew=openWhatsNew; }catch(e){}
 
@@ -33832,8 +33834,6 @@ function _countVisit(){
   }catch(e){}
 }
 try{ _countVisit(); window._countVisit=_countVisit; }catch(e){}
-// Show a "new" dot on What's New if there are unseen updates
-try{ setTimeout(()=>{ try{ _checkWhatsNew(); }catch(e){} }, 800); }catch(e){}
 
 // Boot logic
 /* FIRST, because everything after it renders something worth clicking.

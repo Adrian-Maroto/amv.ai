@@ -32,7 +32,7 @@ mkdirSync(join(__dir, '.build'), { recursive: true });
 const harness = join(__dir, '.build', 'windows.harness.mjs');
 writeFileSync(harness, src + `
 export { PLAN_LIMITS, ENGINES, weekKey, WINDOW_5H_MS,
-         _DEAREST_ENGINE_IN_COST, _baseLimits, COHORT_OVERHEAD_SHARE };
+         _DEAREST_ENGINE_IN_COST, _baseLimits, COHORT_OVERHEAD_SHARE, _planPriceUSD };
 `);
 const W = await import(harness + '?t=' + Date.now());
 
@@ -125,7 +125,8 @@ section('The weekly allowance is what the plan can actually fund');
                + OUT * dearest.outCost / 1e6;
   ok(perMsg > 0.005 && perMsg < 0.1,
      'a message on the best engine costs cents, not dollars', '$' + perMsg.toFixed(5));
-  for (const [plan, price] of [['pro', 15], ['elite', 75], ['ultra', 200]]) {
+  /* The plan's own price, from the one table (Dec 15: $20 / $100 / $200). */
+  for (const [plan, price] of ['pro', 'elite', 'ultra'].map(p => [p, W._planPriceUSD(p)])) {
     const budget = price * (1 - W.COHORT_OVERHEAD_SHARE);
     const monthly = W.PLAN_LIMITS[plan].topMessagesWeek * (52 / 12);
     const cost = monthly * perMsg;

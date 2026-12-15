@@ -13,7 +13,7 @@ function setupApp(){
   on($('nav-new'),'click',()=>{ if(S.sbOpen && window.matchMedia('(max-width:720px)').matches) toggleSb(); openFreshChat(); });
 
   // All data-tab buttons in icon rail - includes the bottom-left tools row
-  document.querySelectorAll('.snb[data-tab], .sb-tool[data-tab]').forEach(btn=>{
+  document.querySelectorAll('.snb[data-tab]').forEach(btn=>{
     on(btn,'click',()=>{ const t=btn.dataset.tab; if(!t) return;
       /* Build does not change the screen: it opens Script and Studio under
          it (owner, Dec 10), remembered from the first frame of the next visit.
@@ -237,10 +237,8 @@ function _latestVersion(){ return CHANGELOG.length?CHANGELOG[0].v:''; }
 function _whatsNewUnread(){ try{ return (loadStr('amv_changelog_seen')||'')!==_latestVersion(); }catch(e){ return false; } }
 /* The unread dot is drawn with the account menu each time it opens
    (_whatsNewUnread), so there is no standing element to keep in step. The
-   avatar carries it too, so an unread note is visible before the menu is. */
-function _checkWhatsNew(){
-  try{ const av=$('nav-av'); if(av) av.classList.toggle('has-news', _whatsNewUnread()); }catch(e){}
-}
+   avatar no longer carries one (owner, Dec 15): a dot that was nearly always
+   there never said what was new, so it read as a fault. */
 function openWhatsNew(){
   const ovr=$('ovr'); if(!ovr) return;
   ovr.innerHTML=
@@ -256,7 +254,6 @@ function openWhatsNew(){
   on($('wn-close'),'click',closeOvr);
   // mark newest as seen → clears the notification dot
   try{ saveStr('amv_changelog_seen', _latestVersion()); }catch(e){}
-  _checkWhatsNew();
 }
 try{ window.openWhatsNew=openWhatsNew; }catch(e){}
 
@@ -813,8 +810,6 @@ function _countVisit(){
   }catch(e){}
 }
 try{ _countVisit(); window._countVisit=_countVisit; }catch(e){}
-// Show a "new" dot on What's New if there are unseen updates
-try{ setTimeout(()=>{ try{ _checkWhatsNew(); }catch(e){} }, 800); }catch(e){}
 
 // Boot logic
 /* FIRST, because everything after it renders something worth clicking.

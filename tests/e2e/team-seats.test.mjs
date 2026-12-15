@@ -305,22 +305,21 @@ section('Settings answers "what is spending", before asking for numbers');
 section('The entry points exist, because a screen nobody can reach is not shipped');
 {
   await page.setViewportSize({ width: 1280, height: 900 });
-  /* Team appears for the plans that include it, and for anyone in a team on any
-     plan. It is static markup that gets unhidden rather than a node built at
-     runtime - see the Admin case immediately below for why that matters. */
+  /* Which plans include a team: the rule the sidebar's Team tool used to be
+     shown by, asked directly now that the tools are in the account menu
+     (Dec 15). Teams can be bought from any plan, so the menu's Team entry is
+     there for everybody - it is where a team is bought, too. */
   const teamNav = async (plan, cached) => page.evaluate(([p2, c]) => {
     saveStr('amv_plan', p2);
     window.AMVTeam._cache = c ? { id: 't' } : null;
-    _revealTeamNav();
-    const b = document.getElementById('nav-team');
-    return !!b && !b.hidden;
+    return !!(_planAllowsTeams() || (window.AMVTeam && AMVTeam._cache));
   }, [plan, cached]);
 
-  ok((await teamNav('free', false)) === false, 'a free solo account is not shown a tab it cannot use');
-  ok((await teamNav('elite', false)) === true, 'Elite, which includes teams, is');
-  ok((await teamNav('ultra', false)) === true, 'and so is Ultra');
+  ok((await teamNav('free', false)) === false, 'a free solo account does not have a team included');
+  ok((await teamNav('elite', false)) === true, 'Elite, which includes teams, does');
+  ok((await teamNav('ultra', false)) === true, 'and so does Ultra');
   ok((await teamNav('free', true)) === true,
-     'and so is a free member of somebody else\u2019s team, whose seat is paid for');
+     'and so does a free member of somebody else\u2019s team, whose seat is paid for');
 
   /* A custom plan is a price, not a tier, so the rank lookup returned undefined
      and refused every one of them - including the enterprise plans the copy on
@@ -329,38 +328,39 @@ section('The entry points exist, because a screen nobody can reach is not shippe
     saveStr('amv_plan', 'custom');
     store('amv_custom_cfg', { price: p2 });
     window.AMVTeam._cache = null;
-    _revealTeamNav();
-    return !document.getElementById('nav-team').hidden;
+    return !!_planAllowsTeams();
   }, price);
   ok((await customNav(300)) === true, 'an enterprise custom plan gets the team it was sold');
   ok((await customNav(90)) === true, 'and so does one priced at the Elite tier');
   ok((await customNav(20)) === false, 'while one priced below it does not');
 
-  const reaches = await page.evaluate(() => {
-    saveStr('amv_plan', 'elite'); _revealTeamNav();
-    document.getElementById('nav-team').click();
+  const reaches = await page.evaluate(async () => {
+    saveStr('amv_plan', 'elite');
+    document.getElementById('nav-av').click(); await new Promise(r => setTimeout(r, 150));
+    const b = document.getElementById('pm-team'); if (!b) return 'no entry';
+    b.click(); await new Promise(r => setTimeout(r, 150));
     return S.tab;
   });
-  ok(reaches === 'team', 'and clicking it actually opens the team screen', reaches);
+  ok(reaches === 'team', 'the account menu\u2019s Team opens the team screen', reaches);
 
   /* The Admin tab had exactly one entry point and it was anchored to a selector
      the sidebar had stopped matching, so the owner could not reach the operator
-     view from the app at all. */
-  const adminNav = await page.evaluate(() => {
+     view from the app at all. In the account menu since Dec 15. */
+  const adminNav = await page.evaluate(async () => {
     window.isAdmin = () => true;
-    _revealAdminNav();
-    const b = document.getElementById('nav-admin');
+    document.getElementById('nav-av').click(); await new Promise(r => setTimeout(r, 150));
+    const b = document.getElementById('pm-admin');
     if (!b) return { there: false };
-    b.click();
+    b.click(); await new Promise(r => setTimeout(r, 150));
     return { there: true, tab: S.tab };
   });
   ok(adminNav.there, 'the operator view has a way in', adminNav);
   ok(adminNav.tab === 'admin', 'and it goes where it says', adminNav.tab);
 
-  const gone = await page.evaluate(() => {
+  const gone = await page.evaluate(async () => {
     window.isAdmin = () => false;
-    _revealAdminNav();
-    return !document.getElementById('nav-admin');
+    document.getElementById('nav-av').click(); await new Promise(r => setTimeout(r, 150));
+    const g = !document.getElementById('pm-admin'); document.body.click(); return g;
   });
   ok(gone, 'and it is absent from the DOM entirely for everybody else');
 }

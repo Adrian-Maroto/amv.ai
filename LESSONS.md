@@ -16779,3 +16779,18 @@ window and leaves the focus alone while that control still exists; it still
 gives focus to a window that opens, and back to the window when the focused
 control is removed. Rule: a guard that infers "the user lost focus" must look
 at what the user was in, not only at what the browser reports this instant.
+
+## 700 (Dec 15) - a sentence that travels in a header is bytes, not text
+Apex's weekly allowance says why Forge answered ("This week's 50 Apex
+messages are used...") in the X-AMV-Engine-Why header, as the free plan's
+light messages already did. Written with a curly apostrophe, as every
+sentence in this repository is, it made `new Response()` throw - a header
+value may only hold bytes up to 255 - so the turn that should have quietly
+gone to Forge became a 500 after the model had already been called. The
+suite written for the feature (`apex-on-every-paid-plan`) caught it on its
+first run; nothing else would have, because the light messages' sentence
+happened to be plain ASCII. The header is now made safe where it is set,
+for every reason anyone writes later. Rule: anything put in a header is
+reduced to printable ASCII at the one place it is set, not trusted to have
+been written that way.
+

@@ -214,7 +214,7 @@ const ENGINES = {
   'amv-pulse': { model: 'claude-haiku-5-5',          minPlan: 'free', context: ENGINE_CONTEXT_TOKENS,  inCost: 0.5, outCost: 2.5, maxOut: 16000, cacheMin: 4096, thinking: true, effort: 'low' },
   'amv-core':  { model: 'claude-sonnet-5-5',         minPlan: 'free', context: ENGINE_CONTEXT_TOKENS,  inCost: 2,  outCost: 10,  maxOut: 16000, cacheMin: 1024, thinking: true, effort: 'medium' },
   'amv-forge': { model: 'claude-fable-5',            minPlan: 'pro', context: ENGINE_CONTEXT_TOKENS,   inCost: 10, outCost: 50,  maxOut: 32000, cacheMin: 512,  thinking: true, effort: 'high' },
-  'amv-apex':  { model: 'claude-fable-5-1',          minPlan: 'elite', context: ENGINE_CONTEXT_TOKENS, inCost: 10, outCost: 50,  maxOut: 32000, cacheMin: 512,  thinking: true, effort: 'high' },
+  'amv-apex':  { model: 'claude-fable-5-1',          minPlan: 'pro',   context: ENGINE_CONTEXT_TOKENS, inCost: 10, outCost: 50,  maxOut: 32000, cacheMin: 512,  thinking: true, effort: 'high' },
   /* SWIFT: a top engine answering at up to two and a half times the speed.
      Fast mode exists on one model family only and costs twice its standard
      rate, which is what these prices are. Still below Forge, so it sits on
@@ -1981,7 +1981,7 @@ const PLAN_LIMITS = {
      the cap, never under a fortnight (see the note above on the tier that
      died on day six). */
   free:  { dayTokens: 45000,    monthTokens: 650000,    rpm: 8,   monthMessages: 6000,
-           messages5h: 25,     messages5hLight: 100,   costWeighted: true,  topMessagesWeek: 0 },
+           messages5h: 25,     messages5hLight: 100,   costWeighted: true,  topMessagesWeek: 0, apexMessagesWeek: 0 },
   /* WHAT THESE ARE MEASURED AGAINST, WRITTEN DOWN THIS TIME.
 
      The note above calls the dollar backstop a floor "normal users never
@@ -2021,12 +2021,28 @@ const PLAN_LIMITS = {
      The five-hour number is not a rationing device and is not meant to bind.
      It is set where only a burst reaches it, so a person working hard for an
      afternoon never meets it. */
+  /* APEX ON EVERY PAID PLAN (owner, Dec 15: Pro $20, Elite $100, Ultra
+     $200; "every paid plan gets AMV Apex", a weekly allowance on each, about
+     five times Pro's on Elite and twenty times on Ultra, then Forge for the
+     rest of the week, and no "unlimited" anywhere).
+
+     apexMessagesWeek is that allowance, 50 / 250 / 1,000 - one to five to
+     twenty. It sits INSIDE topMessagesWeek, which still counts every message
+     on the dearest engines (Apex and Forge cost the same per token), so the
+     money a plan can spend in a week is bounded by one number exactly as
+     before. That number moved with the price and nothing else: 100 on $15 is
+     130 on $20, 500 on $75 is 650 on $100, Ultra's price did not change.
+
+     When the Apex allowance is used, a turn asked of Apex is answered by
+     Forge and the page is told why (X-AMV-Engine-Why) - not refused, because
+     the person can still work, and never passed off as the engine chosen.
+     When the whole week is used, the refusal below says so, as before. */
   pro:   { dayTokens: 325000,   monthTokens: 2340000,   rpm: 20,  monthMessages: 100000,
-           messages5h: 1000,   topMessagesWeek: 100 },
+           messages5h: 1000,   topMessagesWeek: 130,   apexMessagesWeek: 50 },
   elite: { dayTokens: 1170000,  monthTokens: 9100000,   rpm: 40,  monthMessages: 300000,
-           messages5h: 3000,   topMessagesWeek: 500 },
+           messages5h: 3000,   topMessagesWeek: 650,   apexMessagesWeek: 250 },
   ultra: { dayTokens: 2860000,  monthTokens: 23400000,  rpm: 80,  monthMessages: 1000000,
-           messages5h: 10000,  topMessagesWeek: 1300 },
+           messages5h: 10000,  topMessagesWeek: 1300,  apexMessagesWeek: 1000 },
 };
 /* The ratio above, named so it is a decision rather than a magic number. If the
    engine line changes again, re-measure with count_tokens rather than guessing. */
@@ -8491,7 +8507,7 @@ const RUN_LIST_MAX = 3100;
 const RUN_KEEP_DAYS = 30;
 const RUN_CHILD_MAX_ROUNDS = 15;
 const RUN_CHILDREN_MAX = 5;
-const RUN_WAIT_CODES = new Set(['quota_window', 'quota_top_week', 'busy', 'overloaded', 'rate_limited']);
+const RUN_WAIT_CODES = new Set(['quota_window', 'quota_top_week', 'quota_apex_week', 'busy', 'overloaded', 'rate_limited']);
 const RUN_TOOLS = [
   { name: 'run_command', description: 'Run a shell command in the cloud workspace, in the project folder, and get back stdout, stderr and the exit code. Use it to install, build, test and inspect. Prefer the smallest command that answers the question.',
     input_schema: { type: 'object', properties: { command: { type: 'string' }, cwd: { type: 'string', description: 'Folder inside the project. Defaults to the project folder.' }, timeout: { type: 'number', description: 'Milliseconds, at most 120000.' } }, required: ['command'] } },
@@ -26341,7 +26357,11 @@ function _teamPlanPrice(cfg){ return _teamSeatCount(cfg) * TEAM_SEAT_PRICE_USD; 
    one of them to be a month out of date while still looking authoritative, and
    the number they compute is the profit guarantee. A per-seat plan would have
    had to be added to all three, correctly, forever. */
-const PLAN_PRICE_USD = { pro: 15, family: 30, elite: 75, ultra: 200 };
+/* Dec 15 (owner): Pro $20, Elite $100, Ultra $200. Somebody already paying
+   keeps the price they signed up at (STRIPE_PRICE_LEGACY, 44-payments.js);
+   the ceiling below is the plan's, which on an older, cheaper price is a
+   larger share of what they pay - still under two thirds of it. */
+const PLAN_PRICE_USD = { pro: 20, family: 30, elite: 100, ultra: 200 };
 function _planPriceUSD(plan, cfg){
   if(plan === 'team') return _teamPlanPrice(cfg);
   if(plan === 'custom') return (cfg && +cfg.price) || 0;
@@ -26354,6 +26374,10 @@ function _planPriceUSD(plan, cfg){
    cleared the Elite-and-above gate and would have had team rights costing more
    than the plan. Ranking it by what was actually paid is the only version that
    does not sell Elite for less than Elite. */
+/* At the prices before Dec 15 ($15 / $75): Pro and Elite cost more now, and
+   everybody already paying keeps their price - a custom plan sold at what
+   Elite cost is not demoted by a change its owner did not make. Whether new
+   custom plans should rank against $20 / $100 is the owner's call. */
 const PLAN_PRICE_TIERS = [[200, 3], [75, 2], [15, 1]];
 function _customRank(cfg){
   const price = (cfg && +cfg.price) || 0;
@@ -27954,6 +27978,7 @@ function _baseLimits(user) {
       monthTokens: per.monthTokens * seats,
       monthMessages: per.monthMessages * seats,
       topMessagesWeek: per.topMessagesWeek * seats,
+      apexMessagesWeek: per.apexMessagesWeek * seats,
       messages5h: per.messages5h,         // per person (counted by address, not pool)
       rpm: per.rpm,                       // per person: this is a burst control, not a pool
       allModels: true,                    // Apex included - it is what the seat price buys
@@ -27974,6 +27999,7 @@ function _baseLimits(user) {
       monthTokens: per.monthTokens * 2,
       monthMessages: per.monthMessages * 2,
       topMessagesWeek: per.topMessagesWeek * 2,
+      apexMessagesWeek: per.apexMessagesWeek * 2,
       messages5h: per.messages5h,
       rpm: per.rpm,
     });
@@ -27996,6 +28022,7 @@ function _baseLimits(user) {
          existing. A custom plan falls back to the cheapest paid tier's. */
       messages5h: c.messages5h || PLAN_LIMITS.pro.messages5h,
       topMessagesWeek: c.topMessagesWeek || PLAN_LIMITS.pro.topMessagesWeek,
+      apexMessagesWeek: c.apexMessagesWeek || PLAN_LIMITS.pro.apexMessagesWeek,
       allModels: true,
     };
   }
@@ -28752,7 +28779,7 @@ async function _retentionSweepSlice(env, atMs){
    Results are kept for seven days. */
 const BATCH_MAX = 100, BATCH_ACTIVE_MAX = 5, BATCH_TTL_MS = 24 * 3600000, BATCH_KEEP_S = 7 * 86400;
 const BATCH_TICK_MS = 25000, BATCH_STALE_MS = 10 * 60000;
-const BATCH_WAIT_CODES = new Set(['rate_limited', 'quota_window', 'quota_top_week', 'global_cap', 'acct_busy', 'provider_error']);
+const BATCH_WAIT_CODES = new Set(['rate_limited', 'quota_window', 'quota_top_week', 'quota_apex_week', 'global_cap', 'acct_busy', 'provider_error']);
 
 async function batchCreate(request, env, ctx) {
   const user = await requireUser(request, env);
@@ -29316,6 +29343,23 @@ async function aiProxy(request, env, ctx, principal) {
       }
     }
   }
+  /* APEX'S WEEK (owner, Dec 15). Every paid plan has a weekly Apex
+     allowance (PLAN_LIMITS.apexMessagesWeek); once it is used, a turn asked
+     of Apex is answered by Forge for the rest of the week and the page is
+     told why - the same shape as the light messages above. Read here, booked
+     below with the rest, so a refusal later on hands it back. */
+  if (!partnerEng && !routed && Number(limits.apexMessagesWeek) > 0
+      && (RAW_TO_KEY[rawModel] || rawModel) === 'amv-apex' && ENGINES['amv-forge']) {
+    let usedA = 0;
+    try { usedA = (await counter(env, `msgapex:${user.billingSubject || user.email}:${weekKey(Date.now())}`, { op: 'get' })).value || 0; } catch (e) { usedA = 0; }
+    if (usedA >= Number(limits.apexMessagesWeek)) {
+      routed = { key: 'amv-forge',
+                 /* Plain ASCII: this travels in a response header, which
+                    cannot carry a curly apostrophe - one turned the whole
+                    answer into a 500 (caught by apex-on-every-paid-plan). */
+                 why: 'This week\'s ' + Number(limits.apexMessagesWeek) + ' Apex messages are used, so this answer comes from Forge. Apex comes back on Monday.' };
+    }
+  }
   const key = routed ? routed.key : partnerEng ? partnerEng.key
             : (RAW_TO_KEY[rawModel] || (ENGINES[rawModel] ? rawModel : 'amv-core'));
   // Carry the engine's own name with it, so metering can bucket by engine
@@ -29572,6 +29616,8 @@ async function aiProxy(request, env, ctx, principal) {
     + (key === LIGHT_ENGINE_KEY && Number(limits.messages5hLight) > 0 ? Number(limits.messages5hLight) : 0);
   const topName = `msgtop:${subject}:${weekKey(nowMs)}`;
   const topCap = Number(limits.topMessagesWeek) || 0;
+  const apexName = `msgapex:${subject}:${weekKey(nowMs)}`;
+  const apexCap = Number(limits.apexMessagesWeek) || 0;
   /* Only the engines that actually cost the money are counted weekly. The
      cheaper ones are what everyday use runs on, and metering those against a
      weekly ceiling would be rationing the thing that is nearly free.
@@ -29630,6 +29676,19 @@ async function aiProxy(request, env, ctx, principal) {
         'quota_top_week', resetAt);
       if (refused) return refused;
     } else booked.push({ name: topName, amount: 1, ttlMs: 86400000 * 21 });
+  }
+
+  /* Apex's own week, inside the one above. Read before the engine was chosen,
+     so this only refuses when two turns raced for the last Apex message: the
+     person is told, and the next one goes to Forge by itself. */
+  if (apexCap > 0 && key === 'amv-apex') {
+    const ra = await counter(env, apexName, { op: 'reserve', amount: 1, cap: apexCap, ttlMs: 86400000 * 21 });
+    if (!ra.allowed) {
+      const resetAt = new Date(weekKey(nowMs) + 'T00:00:00Z').getTime() + 7 * 86400000;
+      return await refuseWindow('That was this week\u2019s last Apex message. Send it again and Forge answers it - Apex comes back on '
+        + new Date(resetAt).toUTCString().replace(/ GMT$/, ' UTC') + '.', 'quota_apex_week', resetAt);
+    }
+    booked.push({ name: apexName, amount: 1, ttlMs: 86400000 * 21 });
   }
 
   let msgRes = { allowed: true };
@@ -30016,7 +30075,10 @@ async function aiProxy(request, env, ctx, principal) {
       'X-AMV-Engine': key,
       'X-AMV-Effort': _effort || '',
       'X-AMV-Speed': _speed,
-      'X-AMV-Engine-Why': routed ? routed.why : '',
+      /* A header carries bytes up to 255 only: anything else throws and the
+         answer becomes a 500, so the sentence is made safe here for every
+         reason anyone writes later. */
+      'X-AMV-Engine-Why': routed ? String(routed.why || '').replace(/[\u2018\u2019]/g, "'").replace(/[\u2013\u2014]/g, '-').replace(/[^\x20-\x7E]/g, '') : '',
       'X-AMV-Answer-Cap': _capByAllowance ? 'allowance' : '', 'X-AMV-Answer-Cap-Scope': _capByAllowance || '', ..._rlHead },
   });
 }
@@ -31831,6 +31893,9 @@ async function usageReport(request, env) {
   const win5 = await counter(env, `msgs5h:${user.email || subject}`, { op: 'sessionGet', windowMs: WINDOW_5H_MS });
   const win5Used = (win5 && win5.value) || 0;
   const topUsed = (await counter(env, `msgtop:${subject}:${weekKey(nowMs)}`, { op: 'get' })).value || 0;
+  /* Apex's week, from the counter the proxy reserves against (owner, Dec 15:
+     every screen says "Apex: 40 of 50 left this week" from the server). */
+  const apexUsed = (await counter(env, `msgapex:${subject}:${weekKey(nowMs)}`, { op: 'get' })).value || 0;
   /* THE COST OF A MESSAGE, MEASURED RATHER THAN ASSUMED.
 
      What a month of messages really costs decides whether a large cap is
@@ -31888,6 +31953,10 @@ async function usageReport(request, env) {
     },
     topEngineWeek: {
       used: topUsed, limit: limits.topMessagesWeek || 0,
+      resetAt: new Date(weekKey(nowMs) + 'T00:00:00Z').getTime() + 7 * 86400000,
+    },
+    apexWeek: {
+      used: Math.min(apexUsed, limits.apexMessagesWeek || 0), limit: limits.apexMessagesWeek || 0,
       resetAt: new Date(weekKey(nowMs) + 'T00:00:00Z').getTime() + 7 * 86400000,
     },
     // `bonus` is the referral capacity folded into the monthly limit above, sent
@@ -33744,6 +33813,20 @@ const PLAN_FROM_PRICE = (env) => {
   add(env.STRIPE_PRICE_ULTRA_YEAR, 'ultra');
   add(env.STRIPE_PRICE_TEAM_SEAT_YEAR, 'team');
   add(env.STRIPE_PRICE_FAMILY_YEAR, 'family');
+  /* THE PRICES PEOPLE ALREADY PAY (owner, Dec 15: Pro $20, Elite $100, and
+     "people already paying keep their current price"). A Stripe price cannot
+     change its amount, so a new price is a new id - and the subscriptions on
+     the old one renew on the old id. Unknown here, every one of those
+     renewals would grant nothing, and a tie read back from Stripe would make
+     it free: the customers who were here first would lose the plan they pay
+     for. So the old ids are kept, as `plan=price_id` pairs separated by commas
+     in STRIPE_PRICE_LEGACY. Checkout never sells them; they only grant the
+     plan they always granted. A pair naming a plan AMV does not sell is
+     ignored, and never overrides a current price. */
+  for (const pair of String(env.STRIPE_PRICE_LEGACY || '').split(',')) {
+    const m = /^\s*([a-z]+)\s*=\s*(price_[A-Za-z0-9]+)\s*$/.exec(pair);
+    if (m && SELLABLE_PLANS.has(m[1]) && !out[m[2]]) out[m[2]] = m[1];
+  }
   return out;
 };
 
@@ -35946,6 +36029,11 @@ async function stripeInvoices(request, env) {
     currency: (inv.currency || 'usd').toUpperCase(),
     status: inv.status,
     pdf: inv.invoice_pdf || inv.hosted_invoice_url || null,
+    /* Why it was billed and for how long, so Billing can state the price
+       somebody really pays - an older price they kept (Dec 15) - from
+       Stripe's own invoice rather than the list price. */
+    reason: String(inv.billing_reason || ''),
+    interval: String((inv.lines && inv.lines.data && inv.lines.data[0] && inv.lines.data[0].price && inv.lines.data[0].price.recurring && inv.lines.data[0].price.recurring.interval) || ''),
   }));
   return json({ ok: true, invoices });
 }
@@ -42434,7 +42522,7 @@ function _readinessReport(env, seen) {
     support: 'Reaching people', alerts: 'Reaching people', auditHook: 'Reaching people',
     googleAuth: 'Signing in', captcha: 'Signing in', pepper: 'Signing in', pepperPrev: 'Signing in', apiOrigin: 'Signing in',
     connectKey: 'Connected accounts', connectKeyPrev: 'Connected accounts', mailCredKeyPrev: 'Connected accounts',
-    connectGoogle: 'Connected accounts', googlePicker: 'Connected accounts', cloudComputer: 'Core', cloudRuns: 'Core', cloudLibrary: 'Core', jobQueue: 'Core', queueKey: 'Core', queueKeyPrev: 'Core', opsPerRun: 'Core', nightlyBackup: 'Core', backupSign: 'Core', auditIdKey: 'Core', inviteOnly: 'Core', controlPlane: 'Core', pgShadow: 'Core', pgRead: 'Core', partnerCap: 'Core', meaning: 'Core', fileIndex: 'Core', connectMicrosoft: 'Connected accounts',
+    connectGoogle: 'Connected accounts', googlePicker: 'Connected accounts', cloudComputer: 'Core', cloudRuns: 'Core', cloudLibrary: 'Core', jobQueue: 'Core', queueKey: 'Core', queueKeyPrev: 'Core', opsPerRun: 'Core', nightlyBackup: 'Core', backupSign: 'Core', auditIdKey: 'Core', inviteOnly: 'Core', controlPlane: 'Core', pgShadow: 'Core', pgRead: 'Core', partnerCap: 'Core', legacyPrices: 'Taking money', legacyPaypal: 'Taking money', meaning: 'Core', fileIndex: 'Core', connectMicrosoft: 'Connected accounts',
     connectGithub: 'Connected accounts', mailCredKey: 'Connected accounts',
     connect_slack: 'Connected accounts', connect_discord: 'Connected accounts', connect_spotify: 'Connected accounts', connect_dropbox: 'Connected accounts', connect_hubspot: 'Connected accounts', connect_asana: 'Connected accounts', connect_zoom: 'Connected accounts', connect_box: 'Connected accounts', connect_strava: 'Connected accounts', connect_reddit: 'Connected accounts', connect_pinterest: 'Connected accounts', connect_calendly: 'Connected accounts',
     finance: 'Connected accounts',
@@ -42458,6 +42546,13 @@ function _readinessReport(env, seen) {
      a secret, but a screen that prints one env var's value is a screen that
      will print the next one's. */
   const tuning = [
+    /* THE OLDER PRICES (Dec 15: Pro $15 -> $20, Elite $75 -> $100, and the
+       people already paying keep their price). Needed only once a plan's
+       price id has been replaced; until then there is nothing to keep. */
+    { id: 'legacyPrices', name: 'Prices people already pay (Stripe)', env: 'STRIPE_PRICE_LEGACY', set: _has(env, 'STRIPE_PRICE_LEGACY'),
+      effect: 'A price in Stripe cannot change its amount, so a new price is a new id. When you replace a plan\u2019s price id, put the old one here as plan=price_id (several separated by commas, e.g. pro=price_123,elite=price_456): those subscriptions go on renewing at the price they signed up at, with the plan they pay for. Unset, nothing is kept - and a subscription on a replaced price would renew without its plan.' },
+    { id: 'legacyPaypal', name: 'Prices people already pay (PayPal)', env: 'PAYPAL_PLAN_LEGACY', set: _has(env, 'PAYPAL_PLAN_LEGACY'),
+      effect: 'The same for PayPal billing plans: tier=P-... pairs, commas between, for plans you have replaced with new ones.' },
     { id: 'publicApiUrl', name: 'Unsubscribe links: this Worker\u2019s public address', env: 'PUBLIC_API_URL', set: _has(env, 'PUBLIC_API_URL'),
       effect: 'The https address this Worker answers at, used for the one-click unsubscribe link in job results, \u201cAMV is done\u201d and other optional mail. Unset, the address the last request came in on is used; until the first request after a restart, such mail goes without the link rather than with a wrong one.' },
     { id: 'pepperPrev', name: 'Passwords: the previous pepper', env: 'PASSWORD_PEPPER_PREVIOUS', set: _has(env, 'PASSWORD_PEPPER_PREVIOUS'),
@@ -43415,6 +43510,12 @@ function _paypalTierOf(env, planId, claimed) {
     [env.PAYPAL_PLAN_ELITE || '\u0000none-elite']: 'elite',
     [env.PAYPAL_PLAN_ULTRA || '\u0000none-ultra']: 'ultra',
   };
+  /* The billing plans people already pay on keep their tier (Dec 15, the
+     same rule as STRIPE_PRICE_LEGACY): `tier=P-...` pairs, commas between. */
+  for (const pair of String(env.PAYPAL_PLAN_LEGACY || '').split(',')) {
+    const m = /^\s*(pro|elite|ultra)\s*=\s*([A-Za-z0-9-]+)\s*$/.exec(pair);
+    if (m && !byId[m[2]]) byId[m[2]] = m[1];
+  }
   const fromId = planId ? byId[String(planId)] : null;
   if (fromId) return fromId;
   const c = String(claimed || '').toLowerCase();

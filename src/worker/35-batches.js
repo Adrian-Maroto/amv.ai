@@ -26,7 +26,7 @@
    Results are kept for seven days. */
 const BATCH_MAX = 100, BATCH_ACTIVE_MAX = 5, BATCH_TTL_MS = 24 * 3600000, BATCH_KEEP_S = 7 * 86400;
 const BATCH_TICK_MS = 25000, BATCH_STALE_MS = 10 * 60000;
-const BATCH_WAIT_CODES = new Set(['rate_limited', 'quota_window', 'quota_top_week', 'global_cap', 'acct_busy', 'provider_error']);
+const BATCH_WAIT_CODES = new Set(['rate_limited', 'quota_window', 'quota_top_week', 'quota_apex_week', 'global_cap', 'acct_busy', 'provider_error']);
 
 async function batchCreate(request, env, ctx) {
   const user = await requireUser(request, env);
@@ -590,6 +590,23 @@ async function aiProxy(request, env, ctx, principal) {
       }
     }
   }
+  /* APEX'S WEEK (owner, Dec 15). Every paid plan has a weekly Apex
+     allowance (PLAN_LIMITS.apexMessagesWeek); once it is used, a turn asked
+     of Apex is answered by Forge for the rest of the week and the page is
+     told why - the same shape as the light messages above. Read here, booked
+     below with the rest, so a refusal later on hands it back. */
+  if (!partnerEng && !routed && Number(limits.apexMessagesWeek) > 0
+      && (RAW_TO_KEY[rawModel] || rawModel) === 'amv-apex' && ENGINES['amv-forge']) {
+    let usedA = 0;
+    try { usedA = (await counter(env, `msgapex:${user.billingSubject || user.email}:${weekKey(Date.now())}`, { op: 'get' })).value || 0; } catch (e) { usedA = 0; }
+    if (usedA >= Number(limits.apexMessagesWeek)) {
+      routed = { key: 'amv-forge',
+                 /* Plain ASCII: this travels in a response header, which
+                    cannot carry a curly apostrophe - one turned the whole
+                    answer into a 500 (caught by apex-on-every-paid-plan). */
+                 why: 'This week\'s ' + Number(limits.apexMessagesWeek) + ' Apex messages are used, so this answer comes from Forge. Apex comes back on Monday.' };
+    }
+  }
   const key = routed ? routed.key : partnerEng ? partnerEng.key
             : (RAW_TO_KEY[rawModel] || (ENGINES[rawModel] ? rawModel : 'amv-core'));
   // Carry the engine's own name with it, so metering can bucket by engine
@@ -846,6 +863,8 @@ async function aiProxy(request, env, ctx, principal) {
     + (key === LIGHT_ENGINE_KEY && Number(limits.messages5hLight) > 0 ? Number(limits.messages5hLight) : 0);
   const topName = `msgtop:${subject}:${weekKey(nowMs)}`;
   const topCap = Number(limits.topMessagesWeek) || 0;
+  const apexName = `msgapex:${subject}:${weekKey(nowMs)}`;
+  const apexCap = Number(limits.apexMessagesWeek) || 0;
   /* Only the engines that actually cost the money are counted weekly. The
      cheaper ones are what everyday use runs on, and metering those against a
      weekly ceiling would be rationing the thing that is nearly free.
@@ -904,6 +923,19 @@ async function aiProxy(request, env, ctx, principal) {
         'quota_top_week', resetAt);
       if (refused) return refused;
     } else booked.push({ name: topName, amount: 1, ttlMs: 86400000 * 21 });
+  }
+
+  /* Apex's own week, inside the one above. Read before the engine was chosen,
+     so this only refuses when two turns raced for the last Apex message: the
+     person is told, and the next one goes to Forge by itself. */
+  if (apexCap > 0 && key === 'amv-apex') {
+    const ra = await counter(env, apexName, { op: 'reserve', amount: 1, cap: apexCap, ttlMs: 86400000 * 21 });
+    if (!ra.allowed) {
+      const resetAt = new Date(weekKey(nowMs) + 'T00:00:00Z').getTime() + 7 * 86400000;
+      return await refuseWindow('That was this week\u2019s last Apex message. Send it again and Forge answers it - Apex comes back on '
+        + new Date(resetAt).toUTCString().replace(/ GMT$/, ' UTC') + '.', 'quota_apex_week', resetAt);
+    }
+    booked.push({ name: apexName, amount: 1, ttlMs: 86400000 * 21 });
   }
 
   let msgRes = { allowed: true };
@@ -1290,7 +1322,10 @@ async function aiProxy(request, env, ctx, principal) {
       'X-AMV-Engine': key,
       'X-AMV-Effort': _effort || '',
       'X-AMV-Speed': _speed,
-      'X-AMV-Engine-Why': routed ? routed.why : '',
+      /* A header carries bytes up to 255 only: anything else throws and the
+         answer becomes a 500, so the sentence is made safe here for every
+         reason anyone writes later. */
+      'X-AMV-Engine-Why': routed ? String(routed.why || '').replace(/[\u2018\u2019]/g, "'").replace(/[\u2013\u2014]/g, '-').replace(/[^\x20-\x7E]/g, '') : '',
       'X-AMV-Answer-Cap': _capByAllowance ? 'allowance' : '', 'X-AMV-Answer-Cap-Scope': _capByAllowance || '', ..._rlHead },
   });
 }

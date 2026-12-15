@@ -190,7 +190,7 @@ section('Every meter says when it comes back, and the month counts what it cost'
 
   const ent = await W.DB.get(env, 'ent', USER);
   const costName = `cost:${USER}:${W._periodKeyOf({ email: USER, plan: 'pro', billingRenewedAt: ent.renewedAt })}`;
-  env._counters.set(costName, 15 * 0.45 * 0.9);   // nine tenths of the Pro month's cost ceiling, almost no tokens
+  env._counters.set(costName, 20 * 0.45 * 0.9);  // Pro is $20 (Dec 15)   // nine tenths of the Pro month's cost ceiling, almost no tokens
   u = (await post(env, '/v1/usage', {}, tok)).body;
   ok(u.month.costPct === 90, 'the share of the cost ceiling spent is reported as a share, not as dollars of ceiling', u.month.costPct);
   ok(u.included.pct === 90 && u.included.by === 'cost', 'and the month the screen shows is the one that will refuse: 90%, by cost', u.included);

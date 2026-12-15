@@ -62,7 +62,11 @@ function _teamPlanPrice(cfg){ return _teamSeatCount(cfg) * TEAM_SEAT_PRICE_USD; 
    one of them to be a month out of date while still looking authoritative, and
    the number they compute is the profit guarantee. A per-seat plan would have
    had to be added to all three, correctly, forever. */
-const PLAN_PRICE_USD = { pro: 15, family: 30, elite: 75, ultra: 200 };
+/* Dec 15 (owner): Pro $20, Elite $100, Ultra $200. Somebody already paying
+   keeps the price they signed up at (STRIPE_PRICE_LEGACY, 44-payments.js);
+   the ceiling below is the plan's, which on an older, cheaper price is a
+   larger share of what they pay - still under two thirds of it. */
+const PLAN_PRICE_USD = { pro: 20, family: 30, elite: 100, ultra: 200 };
 function _planPriceUSD(plan, cfg){
   if(plan === 'team') return _teamPlanPrice(cfg);
   if(plan === 'custom') return (cfg && +cfg.price) || 0;
@@ -75,6 +79,10 @@ function _planPriceUSD(plan, cfg){
    cleared the Elite-and-above gate and would have had team rights costing more
    than the plan. Ranking it by what was actually paid is the only version that
    does not sell Elite for less than Elite. */
+/* At the prices before Dec 15 ($15 / $75): Pro and Elite cost more now, and
+   everybody already paying keeps their price - a custom plan sold at what
+   Elite cost is not demoted by a change its owner did not make. Whether new
+   custom plans should rank against $20 / $100 is the owner's call. */
 const PLAN_PRICE_TIERS = [[200, 3], [75, 2], [15, 1]];
 function _customRank(cfg){
   const price = (cfg && +cfg.price) || 0;

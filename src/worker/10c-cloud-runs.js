@@ -45,7 +45,7 @@ const RUN_LIST_MAX = 3100;
 const RUN_KEEP_DAYS = 30;
 const RUN_CHILD_MAX_ROUNDS = 15;
 const RUN_CHILDREN_MAX = 5;
-const RUN_WAIT_CODES = new Set(['quota_window', 'quota_top_week', 'busy', 'overloaded', 'rate_limited']);
+const RUN_WAIT_CODES = new Set(['quota_window', 'quota_top_week', 'quota_apex_week', 'busy', 'overloaded', 'rate_limited']);
 const RUN_TOOLS = [
   { name: 'run_command', description: 'Run a shell command in the cloud workspace, in the project folder, and get back stdout, stderr and the exit code. Use it to install, build, test and inspect. Prefer the smallest command that answers the question.',
     input_schema: { type: 'object', properties: { command: { type: 'string' }, cwd: { type: 'string', description: 'Folder inside the project. Defaults to the project folder.' }, timeout: { type: 'number', description: 'Milliseconds, at most 120000.' } }, required: ['command'] } },

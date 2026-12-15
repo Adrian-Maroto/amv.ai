@@ -1435,6 +1435,10 @@ function renderBillingView(targetEl){
                long before. That allowance is what a month actually is, so it
                is not called secondary. */
             ? _bfact(T('Messages'), escH(T('{0} messages every {1} hours').replace('{0}', _msg5hLabel(plan)).replace('{1}', String(USAGE_WINDOW_HOURS))))
+              + (_planMsgNum(PLAN_APEX_WEEK, plan)
+                  ? _bfact('AMV Apex', escH(T('{0} Apex messages a week, then Forge').replace('{0}', _apexWeekLabel(plan))
+                      + (window._apexLeftWords && window._apexLeftWords() ? ' \u00b7 ' + window._apexLeftWords() : '')))
+                  : '')
               + (_planMsgNum(PLAN_TOP_WEEK, plan)
                   ? _bfact('Top engines', escH(T('{0} top-engine messages a week').replace('{0}', _topWeekLabel(plan))))
                   : '')
@@ -1862,6 +1866,17 @@ async function _loadInvoices(){
     if(!el) return;
     const inv=(d&&d.invoices)||[];
     if(!inv.length){ el.innerHTML='<div class="bill-inv-empty">No invoices yet. Your first payment will show up here.</div>'; return; }
+    /* THE PRICE YOU PAY, NOT THE LIST PRICE (Dec 15: Pro $20, Elite $100, and
+       people already paying keep their price). The newest full monthly
+       charge, in dollars, is what this subscription costs - a prorated
+       change or a yearly charge says nothing about the month, so neither is
+       read. */
+    try{
+      const full=inv.find(v=>v.status==='paid' && v.interval==='month' && /^subscription_(cycle|create)$/.test(v.reason||'') && v.currency==='USD' && v.amount>0);
+      const pe=document.querySelector('.bill-sum-p');
+      if(full && pe && Math.abs(full.amount-(+(PLANS[loadStr('amv_plan')]||{}).price||0))>=0.01)
+        pe.innerHTML='$'+escH(String(+full.amount.toFixed(2)))+' <span>/ month</span>';
+    }catch(e){ _logErr('billPrice',e); }
     el.innerHTML='<div class="bill-inv-list">'+inv.map(v=>{
       const dt=new Date(v.date).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'});
       const paid=v.status==='paid';
@@ -1910,7 +1925,8 @@ function openPlanCompare(highlight){
     ['AMV Pulse (fast)', p=>'\u2713'],
     ['AMV Core (balanced)', p=>'\u2713'],
     ['AMV Forge (coding)', p=>isC(p)?'\u2713':(PLAN_RANK[p]>=1?'\u2713':'-')],
-    ['AMV Apex (flagship)', p=>isC(p)?'\u2713':(PLAN_RANK[p]>=2?'\u2713':'-')],
+    /* Every paid plan, by its weekly allowance (owner, Dec 15). */
+    ['AMV Apex (flagship)', p=>isC(p)?'\u2713':(PLAN_RANK[p]>=1?T('{0} a week').replace('{0}', _apexWeekLabel(p)):'-')],
     ['Autonomous agents & Crew', p=>p==='free'?'-':'\u2713'],
     ['Full-stack builder (frontend + backend + auth)', p=>isC(p)?'\u2713':(PLAN_RANK[p]>=2?'\u2713':(p==='pro'?'Frontend':'-'))],
     ['One-click deploy to a live URL', p=>isC(p)?'\u2713':(PLAN_RANK[p]>=2?'\u2713':'-')],
@@ -2343,6 +2359,8 @@ function renderUpgradeView(){
           + ((P.allowance || jobs)
               ? '<div class="upg-figs">'
                 + '<div class="upg-fig"><b>' + escH(_msg5hLabel(key)) + '</b><span>' + escH(T('messages every 5 hours')) + '</span></div>'
+                + (_planMsgNum(PLAN_APEX_WEEK, key)
+                    ? '<div class="upg-fig"><b>' + escH(_apexWeekLabel(key)) + '</b><span>' + escH(T('Apex messages a week')) + '</span></div>' : '')
                 + (_planMsgNum(PLAN_TOP_WEEK, key)
                     ? '<div class="upg-fig"><b>' + escH(_topWeekLabel(key)) + '</b><span>' + escH(T('top-engine messages a week')) + '</span></div>' : '')
                 + (jobs ? '<div class="upg-fig"><b>' + jobs + '</b><span>' + escH(T('scheduled jobs running for you')) + '</span></div>' : '')

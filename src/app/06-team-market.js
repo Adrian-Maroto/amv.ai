@@ -224,7 +224,6 @@ function renderTeamView(){
      the plan, which is the same rule the server enforces. */
   AMVTeam.get().then(team=>{
     // a member on any plan has a team, so the nav item follows membership too
-    try{ if(typeof _revealTeamNav==='function') _revealTeamNav(); }catch(e){}
     if(team){ _renderTeamManage(vc, team); return; }
     if(!hasTeamPlan){ landing(); return; }
     _renderTeamCreate(vc);

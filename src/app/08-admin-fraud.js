@@ -393,7 +393,8 @@ const PLAN_TIERS={
      names, in its other direction: it would let somebody spend past the point
      the server stops them, so the stop arrives as a refusal rather than as the
      limit they were shown. */
-  pro:   { dailyTokenCap:325000,   rpmMax:20, models:['fast','core','swift','coding'] },
+  /* Apex on every paid plan (owner, Dec 15), within its weekly allowance. */
+  pro:   { dailyTokenCap:325000,   rpmMax:20, models:['fast','core','swift','coding','smart'] },
   elite: { dailyTokenCap:1170000,  rpmMax:40, models:['fast','core','swift','coding','smart'] },
   ultra: { dailyTokenCap:2860000,  rpmMax:80, models:['fast','core','swift','coding','smart'] },
   /* The server's fallback for a custom plan with no explicit dayTokens is
@@ -451,7 +452,6 @@ function _setPlan(plan){
   }catch(e){}
   updateSbUser&&updateSbUser();
   // Teams is packaged with Elite and above, so its entry point follows the plan.
-  try{ if(typeof _revealTeamNav==='function') _revealTeamNav(); }catch(e){}
   try{ if(typeof renderView==='function' && S.tab) renderView(); }catch(e){}
 }
 /* Reads the plan the SERVER confirmed, not the value in local storage.

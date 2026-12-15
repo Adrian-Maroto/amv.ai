@@ -54,7 +54,8 @@ const { page, errors } = app;
 section('The worker’s own plan floors were read');
 {
   ok(Object.keys(engineMinPlan).length >= 4, 'every engine has a minimum plan', engineMinPlan);
-  ok(engineMinPlan['amv-apex'] === 'elite', 'and Apex is an Elite engine', engineMinPlan['amv-apex']);
+  /* Every paid plan has Apex since Dec 15 (owner). */
+  ok(engineMinPlan['amv-apex'] === 'pro', 'and Apex is on every paid plan', engineMinPlan['amv-apex']);
 }
 
 /* THE SECTION KEYS THE PRODUCT REALLY USES, read from the calls that render the
@@ -191,15 +192,19 @@ section('Auto is safe from every plan, which is what makes it a safe default');
 
 section('Choosing a tier above the plan runs, rather than failing');
 {
-  /* The picker is not filtered - somebody on Pro can select Apex, and the point
-     is that it works on the best engine they have instead of erroring. */
+  /* The picker is not filtered - somebody on Free can select Apex, and the
+     point is that it works on the best engine they have instead of erroring.
+     (Pro has Apex since Dec 15, so the account above which it sits is Free.) */
   const r = await page.evaluate(() => {
+    saveStr('amv_plan', 'free');
+    _setSectionModel('code', 'smart');            // Apex, above Free
+    const free = _sectionModel('code');
     saveStr('amv_plan', 'pro');
-    _setSectionModel('code', 'smart');            // Apex, above Pro
-    return { resolved: _sectionModel('code'), stored: loadStr('amv_secmodel_code') };
+    return { resolved: free, pro: _sectionModel('code'), stored: loadStr('amv_secmodel_code') };
   });
   ok(r.stored === 'smart', 'the choice is remembered', r.stored);
-  ok(r.resolved === 'amv-forge', 'and runs on the best engine Pro has', r.resolved);
+  ok(r.resolved !== 'amv-apex' && r.resolved !== 'amv-forge', 'and on Free it runs on the best engine Free has', r.resolved);
+  ok(r.pro === 'amv-apex', 'while on Pro it runs on Apex', r.pro);
 }
 
 section('The chip names what will actually run');

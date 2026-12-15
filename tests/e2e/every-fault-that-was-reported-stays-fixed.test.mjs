@@ -318,7 +318,7 @@ section('7. Billing says the plan once, and Help promises nothing removed');
     for (let i = 0; i < 100 && !Array.isArray(window._FAQS); i++) await new Promise(x => setTimeout(x, 50));
     await new Promise(x => setTimeout(x, 600));
     const h = ((document.getElementById('set-modal') || document.getElementById('vc')).textContent || '').replace(/\s+/g, ' ');
-    return { dup: (t.match(/\$15/g) || []).length, manage: /Manage billing/.test(t),
+    return { dup: (t.match(new RegExp('\\$' + PLANS.pro.price + '\\b', 'g')) || []).length, manage: /Manage billing/.test(t),
              dash: /Started -|Renews -/.test(t), cards, boxed,
              promises: /image and video generation|Images, video/i.test(h), faqs: document.querySelectorAll('.faq-q').length };
   });

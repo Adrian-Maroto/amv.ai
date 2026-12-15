@@ -51,7 +51,7 @@
   const NAV_IC = { search: 'search', new: 'add', library: 'library', plugins: 'plugins', more: 'more' };
   /* What the main area shows when it is not a session: the library, or
      Plugins. Kept per place, in memory only. */
-  const ST = { pane: { script: 'library', studio: 'library' }, q: { script: '', studio: '' },
+  const ST = { pane: { script: 'library', studio: 'library' }, q: { script: '', studio: '' }, rq: { script: '', studio: '' },
                type: { script: '', studio: '' }, who: { script: '', studio: '' }, sort: 'recent' };
   const layout = () => { try { return localStorage.getItem('amv_ws_layout') === 'list' ? 'list' : 'grid'; } catch (e) { return 'grid'; } };
 
@@ -140,11 +140,24 @@
       b.addEventListener('click', (e) => act(p, k, b, e));
       list.appendChild(b);
     }
-    const rows = sessionsOf(p).slice(0, 40);
+    /* SEARCH ONCE THE LIST IS LONG (owner, Dec 15, suggestion 37): past ten,
+       a box above Recents narrows them by name as you type - every one this
+       device keeps, not only the forty drawn. */
+    const all = sessionsOf(p), q = String(ST.rq[p] || '').trim().toLowerCase();
+    const rows = (q ? all.filter(s => String(s.title || '').toLowerCase().includes(q)) : all).slice(0, 40);
     const rec = el('div', 'ws-rec');
+    if (all.length > 10 || q) {
+      const box = el('div', 'ws-rec-q');
+      box.appendChild(svg(IC.search, 15));
+      const inp = el('input'); inp.type = 'search'; inp.id = 'ws-rec-q-' + p; inp.value = ST.rq[p] || '';
+      inp.placeholder = tr(p === 'studio' ? 'Search designs' : 'Search projects'); inp.setAttribute('aria-label', inp.placeholder);
+      inp.addEventListener('input', () => { const at = inp.selectionStart; ST.rq[p] = inp.value; side(p); const again = document.getElementById(inp.id); if (again) { again.focus(); try { again.setSelectionRange(at, at); } catch (e) {} } });
+      inp.addEventListener('keydown', (e) => { if (e.key === 'Escape' && inp.value) { e.stopPropagation(); ST.rq[p] = ''; side(p); const again = document.getElementById(inp.id); if (again) again.focus(); } });
+      box.appendChild(inp); rec.appendChild(box);
+    }
     const pinned = rows.filter(s => s.pinned).length;
     rec.appendChild(el('div', 'ws-rec-h', tr(pinned ? 'Pinned' : 'Recents')));
-    if (!rows.length) rec.appendChild(el('p', 'ws-rec-none', tr('What you make here is listed here.')));
+    if (!rows.length) rec.appendChild(el('p', 'ws-rec-none', tr(q ? 'Nothing here matches that.' : 'What you make here is listed here.')));
     const cur = openId(p);
     for (const s of rows) {
       const row = el('div', 'ws-rec-row' + (s.id === cur ? ' on' : ''));
@@ -1545,6 +1558,12 @@ body.ws-side-cl #ws-side{display:none!important}
 .ws-rec{display:flex;flex-direction:column;gap:1px;min-height:0}
 .ws-rec-h{padding:0 var(--sp-3) var(--sp-2);font-size:var(--t-xs);font-weight:600;color:var(--dim);letter-spacing:.02em}
 .ws-rec-none{margin:0;padding:0 var(--sp-3);font-size:var(--t-sm);color:var(--dim);line-height:1.45}
+.ws-rec-q{display:flex;align-items:center;gap:var(--sp-2);margin:0 0 var(--sp-3);padding:0 var(--sp-3);min-height:34px;border:1px solid var(--bd);border-radius:var(--r-sm);background:var(--s1);color:var(--mu)}
+.ws-rec-q:focus-within{border-color:var(--bdl)}
+.ws-rec-q svg{flex:none}
+.ws-rec-q input{flex:1;min-width:0;height:32px;padding:0;border:0;background:none;color:var(--tx);font:inherit;font-size:var(--t-sm);outline:none}
+.ws-rec-q input::-webkit-search-cancel-button{filter:grayscale(1)}
+@media (pointer:coarse), (max-width:720px){.ws-rec-q{min-height:44px}.ws-rec-q input{height:42px}}
 .ws-rec-row{display:flex;align-items:center;border-radius:var(--r-sm)}
 .ws-rec-row:hover,.ws-rec-row.on{background:var(--s2)}
 .ws-rec-i{flex:1;min-width:0;min-height:28px;padding:0 var(--sp-3);border:0;background:none;color:var(--mu);font:inherit;font-size:var(--t-sm);text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;border-radius:var(--r-sm)}

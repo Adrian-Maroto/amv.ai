@@ -402,8 +402,8 @@ input,select,textarea{border-radius:var(--r-sm)!important}
 
 /* toolbar centered title */
 #anav{position:relative;gap:12px}
-#nav-title{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:var(--t-md);font-weight:600;letter-spacing:-.2px;color:var(--tx);opacity:0;transition:opacity .25s var(--ease);pointer-events:none;white-space:nowrap;z-index:0}
-.nav-l{order:1}#nav-title{order:0}#ncb{order:5;margin-left:auto;border-radius:var(--r-pill)!important;background:var(--surface-2)!important;border:1px solid var(--hair)!important}.nav-r{order:6}
+
+.nav-l{order:1}#ncb{order:5;margin-left:auto;border-radius:var(--r-pill)!important;background:var(--surface-2)!important;border:1px solid var(--hair)!important}.nav-r{order:6}
 /* structural: centered chat column */
 #mc{padding:0!important;overflow:hidden!important}
 #vc{display:flex!important;flex-direction:column;align-items:stretch;overflow:hidden}
@@ -493,7 +493,7 @@ html,body{height:100%;overflow:hidden}
 #anav .ib:hover{background:rgba(255,255,255,.06);color:var(--tx)}
 #anav .ua{width:32px;height:32px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:var(--t-sm);font-weight:700;background:var(--accent-fill);color:#fff;cursor:pointer;margin-left:4px;transition:transform .15s var(--ease)}
 #anav .ua:hover{transform:scale(1.06)}
-#nav-title{order:0;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:var(--t-md);font-weight:600;color:var(--tx);opacity:0;transition:opacity .25s var(--ease);pointer-events:none;white-space:nowrap}
+
 
 /* === LAYER 10 - labeled sidebar + airy toolbar + history === */
 :root{ --sbw:250px; }
@@ -525,7 +525,7 @@ html,body{height:100%;overflow:hidden}
 #anav #ncb{padding:6px 13px!important;font-size:var(--t-sm)!important;font-weight:500!important;background:transparent!important;border:1px solid var(--bd)!important;color:var(--mu)!important}
 #anav #ncb:hover{background:rgba(255,255,255,.05)!important;color:var(--tx)!important}
 #anav .ua{width:30px!important;height:30px!important;font-size:var(--t-xs)!important}
-#nav-title{font-size:var(--t-base)!important;font-weight:600!important;color:var(--tx)!important}
+
 /* tighten content top so toolbar feels light */
 .sv{padding-top:40px!important}
 
@@ -882,7 +882,6 @@ html,body{height:100%;overflow:hidden}
    Applies across every view, chrome, and component.
    ============================================================ *//* ---- Display headings site-wide (AMV signature type) ---- */
 .vi h2,
-#nav-title,
 .ss2 h2,
 .sec-head h2{
   font-family:var(--fdisplay);
@@ -1807,13 +1806,6 @@ hr,.mb hr,.plndiv{border-color:var(--hair)!important;background:none!important}
 #anav .logo-wm{font-size:var(--t-md)!important;font-weight:650!important;letter-spacing:-.3px;color:var(--tx)!important}
 #anav .logo-wm span{color:var(--accent-txt)!important}
 
-/* centered page title: quiet, tracks the active view, fades in */
-#anav #nav-title{
-  order:0;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
-  font-size:var(--t-sm)!important;font-weight:600!important;letter-spacing:.02em;
-  color:var(--mu)!important;pointer-events:none;white-space:nowrap;
-  transition:opacity .25s ease;
-}
 
 /* New chat: refined primary control, not a chunky button */
 #anav #ncb{
@@ -1844,7 +1836,7 @@ hr,.mb hr,.plndiv{border-color:var(--hair)!important;background:none!important}
   box-shadow:inset 0 1px 0 rgba(255,255,255,.2);transition:transform .15s,box-shadow .15s;
 }
 #anav .ua:hover{transform:none!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.2), 0 0 0 3px var(--surface)}
-@media(max-width:720px){#anav #nav-title{display:none!important}#anav .nav-r{border-left:none!important;padding-left:0!important}}
+@media(max-width:720px){#anav .nav-r{border-left:none!important;padding-left:0!important}}
 
 /* ============================================================
    MASTER REFINEMENT - applied last, hits every in-app view.
@@ -5065,57 +5057,19 @@ body.light #ovr.on:has(> .wn-modal){ background:rgba(40,40,50,.55); }
 /* ── Bottom-left tools row (Memory, Tasks, Integrations, Marketplace) ──
    Secondary tools kept present but quiet.
    Small icons, a label on hover, an active state when you're on that tab. */
-.sb-tools{
-  display:flex;
-  align-items:center;
-  gap:2px;
-  padding:6px 4px;
-  margin-bottom:2px;
-  border-top:1px solid var(--hair);
-}
-.sb-tool{
-  position:relative;
-  flex:1;
-  display:flex;align-items:center;justify-content:center;
-  height:34px;
-  border:none;background:none;border-radius:var(--r-sm);
-  color:var(--tx);cursor:pointer;
-  transition:background .13s, color .13s;
-}
-.sb-tool:hover{ background:var(--s2); color:var(--tx); }
-.sb-tool.on{ background:color-mix(in srgb,var(--accent) 14%,transparent); color:var(--accent-txt); }
-.sb-tool-tip{
-  position:absolute;
-  bottom:calc(100% + 7px);
-  left:50%;
-  transform:translateX(-50%) translateY(3px);
-  padding:4px 9px;
-  background:var(--tx);color:var(--bg);
-  font-size:var(--t-xs);font-weight:600;white-space:nowrap;
-  border-radius:var(--r-xs);
-  opacity:0;pointer-events:none;
-  transition:opacity .14s, transform .14s;
-  z-index:60;
-}
-.sb-tool:hover .sb-tool-tip{ opacity:1; transform:translateX(-50%) translateY(0); }
+
+
+
+
+
+
 /* rail (collapsed) mode: stack them so they still fit */
-body.sb-rail .sb-tools{
-  flex-direction:column; gap:4px;
-  width:44px; margin:0 auto 2px; padding:6px 0;
-  border-top:1px solid var(--hair);
-}
-body.sb-rail .sb-tool{
-  flex:none; width:44px; height:40px;
-}
+
+
 /* the hover label would overflow the 64px rail - show it as a floating tooltip
    instead, matching the nav-icon tooltips */
-body.sb-rail .sb-tool .sb-tool-tip{
-  left:52px; bottom:auto; top:50%;
-  transform:translateY(-50%) translateX(-4px);
-}
-body.sb-rail .sb-tool:hover .sb-tool-tip{
-  transform:translateY(-50%) translateX(0);
-}
+
+
 /* ── Collapsed-rail FOOTER fix (the bottom-left "block" glitch) ──
    In rail mode the footer (user profile / status) was 150px+ wide and spilled
    left out of the 64px rail. Collapse it to a centered avatar-only control and
@@ -8804,7 +8758,7 @@ a.skip-link:focus{ top:var(--sp-3); outline:2px solid var(--tx); outline-offset:
   /* Wide but short: give them height, leave the width alone. */
   .sb-status,.mk-report,.sbl{ min-height:44px!important; }
   /* Icon and pill controls: both dimensions. */
-  .hidots,.ncb,.sb-tool{ min-width:44px!important;min-height:44px!important; }
+  .hidots,.ncb{ min-width:44px!important;min-height:44px!important; }
   /* Chip rows - the height comes up, the row still reads as chips. */
 .cw-chip,
 .hc-chip,
@@ -12986,7 +12940,7 @@ p.bill-leave-s{
   #app button, #app a[href], #app [role="button"], #app summary,
   #app input:not([type="hidden"]), #app select, #app textarea{ min-height:44px; }
   /* Square by nature: an icon with no label has nothing to make it wider. */
-  .hidots,#snd,.sb-tool,.mc-mini,.dna-x,.cwp-x{ min-width:44px!important; }
+  .hidots,#snd,.mc-mini,.dna-x,.cwp-x{ min-width:44px!important; }
   /* A two-character chip - "All", "New" - is 39px wide on its own text. */
   .mk-filter,.hc-chip,.cw-chip,.mkt-tab{ min-width:44px!important; }
 }
@@ -13574,16 +13528,11 @@ p.bill-leave-s{
    205/4 and 256/4 both clear the tap floor with room to spare. The collapsed
    rail is one column, as it already was.
    ══════════════════════════════════════════════════════════════════════════ */
-.sb-tools{
-  display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr));
-  gap:2px;
-  align-items:stretch;
-}
-.sb-tool{ flex:none; width:auto; }
 
-body.sb-rail .sb-tools{ grid-template-columns:minmax(0,1fr); }
-body.sb-rail .sb-tool{ width:44px; margin:0 auto; }
+
+
+
+
 
 /* ── `hidden` on a tool meant nothing, so Team was in everybody's rail ──────
 
@@ -13597,7 +13546,7 @@ body.sb-rail .sb-tool{ width:44px; margin:0 auto; }
 
    The kind of defect that survives because both halves look right. The
    JavaScript is not wrong and does not need changing. */
-.sb-tool[hidden]{ display:none !important; }
+
 
 /* ══════════════════════════════════════════════════════════════════════════
    LAYER A236 - how the limit works, on the page that sells it
@@ -14689,7 +14638,7 @@ h2,
 /* The sidebar's tools were a four-column grid holding five, so the fifth sat
    alone on a second row. Every visible tool on one row, however many there
    are - a hidden one (Team, until there is a team) takes no column. */
-body:not(.sb-rail) .sb-tools{ grid-template-columns:none; grid-auto-flow:column; grid-auto-columns:minmax(0,1fr); }
+
 @media(prefers-reduced-motion:reduce){ .mc-quiet-on input{ transition:none; } }
 /* An empty holder in the column (filled later, or never) still took a full
    gap on each side, which is where the 60px holes under the command box came
@@ -14767,7 +14716,7 @@ body:not(.sb-rail) .sb-tools{ grid-template-columns:none; grid-auto-flow:column;
 #sb .sbfoot{ position:sticky!important; bottom:0; z-index:2; }
 /* One line above the tools, not two: the footer already draws its own top
    border, and the tool row's second hairline 12px below it read as a glitch. */
-#sb .sbfoot .sb-tools{ border-top:0!important; }
+
 
 /* ════════════════════════════════════════════════════════════════════════
    LAYER A273 - Section pass: three things that looked unfinished
@@ -15109,8 +15058,6 @@ body.set-open{ overflow:hidden; }
    [hidden], only when something is degraded or offline. */
 #sb .sb-status[hidden]{ display:none!important; }
 .prof-item .smi-badge{ margin-left:auto; }
-#nav-av.has-news{ position:relative; }
-#nav-av.has-news::after{ content:''; position:absolute; top:2px; right:2px; z-index:1; width:9px; height:9px; border-radius:50%; background:var(--gold); box-shadow:0 0 0 2px var(--bg); }
 
 /* ── LAYER A284: "Email me when AMV is done" ──────────────────────────────
    Asked once, beside the work it is about, not as a pop-up over it. */
@@ -17670,15 +17617,14 @@ body.light #app .tk2 .tk-ic .int-mono{background:hsl(var(--mono-h,220) 55% 50% /
      screen's height started under the bar, which pushed its last rows off. */
   #sb{ height:auto!important; bottom:0!important; }
   .cc-banner{ bottom:calc(8px + env(safe-area-inset-bottom,0px)); }
-  #sb .sb-tools{ display:flex; flex-direction:column; align-items:stretch; gap:2px; padding:var(--sp-2) 0; }
-  #sb .sb-tool{ justify-content:flex-start; gap:var(--sp-3); width:100%; height:auto; min-height:44px; padding:0 var(--sp-1); }
+  
+  
   /* The plan line keeps its tap height on a phone but reads as a link. */
   .cv-plan{ top:var(--sp-2); }
   .cv-plan-up{ background:none; padding:0 var(--sp-2); }
-  #sb .sb-tool[hidden]{ display:none; }
-  #sb .sb-tool .sb-tool-tip{ position:static; opacity:1; transform:none; padding:0; background:none; color:inherit;
-    font-size:var(--t-base); font-weight:500; pointer-events:none; }
-  #sb .sb-tool:hover .sb-tool-tip{ transform:none; }
+  
+  
+  
 }
 
 /* ═══ LAYER A408 - a cleaner light page (owner, Nov 24: "light mode looks
@@ -17754,7 +17700,7 @@ body.light #anav{ background:var(--bg); }
   .bn-item:focus-visible{ outline:2px solid var(--accent); outline-offset:-2px; }
   .bn-ic{ display:flex; }
   .bn-lbl{ white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:100%; }
-  #sb .snb[data-tab="build"], #sb .snb[data-tab="crew"], #sb .sb-tool[data-tab="tasks"]{ display:none!important; }
+  #sb .snb[data-tab="build"], #sb .snb[data-tab="crew"]{ display:none!important; }
   /* Not hidden while typing: a phone's keyboard already covers the bottom of
      the page, and hiding it moved the whole layout between a tap landing and
      its click firing - so a tap on "+" missed. */
@@ -18943,8 +18889,8 @@ body.light .mb.u{background:var(--s2)!important}
 body:not(.sb-rail) #sb{overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;scrollbar-width:thin}
 body:not(.sb-rail) #sb #hist{flex:none!important;overflow:visible!important;height:auto!important;max-height:none!important}
 body:not(.sb-rail) #sb .sbfoot{position:sticky;bottom:0;margin-top:auto;z-index:2;background:var(--bg)}
-:root:not(#_a):not(#_b) #sb :is(.snb,.hi .hit,.sb-tool){color:#e7e7e9!important}
-:root:not(#_a):not(#_b) body.light #sb :is(.snb,.hi .hit,.sb-tool){color:#2c2b28!important}
+:root:not(#_a):not(#_b) #sb :is(.snb,.hi .hit){color:#e7e7e9!important}
+:root:not(#_a):not(#_b) body.light #sb :is(.snb,.hi .hit){color:#2c2b28!important}
 body.sb-rail #sb .sb-chev{display:none!important}
 body.sb-rail #sb .sb-sub-in{border:0!important;margin:0!important;padding:0!important;align-items:center}
 body.sb-rail #sb .snb-sub{justify-content:center;padding-left:0!important;padding-right:0!important}
@@ -19042,3 +18988,9 @@ body.sb-rail #sb .snb-sub{justify-content:center;padding-left:0!important;paddin
 @font-face{font-family:'JetBrains Mono';font-style:italic;font-weight:100 800;font-display:optional;src:url(/fonts/jetbrains-mono-vietnamese-wght-italic.woff2) format('woff2');unicode-range:U+0102-0103,U+0110-0111,U+0128-0129,U+0168-0169,U+01A0-01A1,U+01AF-01B0,U+0300-0301,U+0303-0304,U+0308-0309,U+0323,U+0329,U+1EA0-1EF9,U+20AB}
 @font-face{font-family:'JetBrains Mono';font-style:italic;font-weight:100 800;font-display:optional;src:url(/fonts/jetbrains-mono-latin-ext-wght-italic.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:'JetBrains Mono';font-style:italic;font-weight:100 800;font-display:optional;src:url(/fonts/jetbrains-mono-latin-wght-italic.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+
+/* ── LAYER A507: THE ACCOUNT MENU IS PRESSED BY A THUMB TOO ───────────────
+   Tasks, Integrations, Memory and Spending moved into the account menu
+   (owner, Dec 15, suggestion 31), and on a phone its rows were 33px tall:
+   every one of them now clears the 44px the rest of AMV's controls do. */
+@media (pointer:coarse), (max-width:720px){ .prof-item{ min-height:44px; } }

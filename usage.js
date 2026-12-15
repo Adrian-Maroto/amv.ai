@@ -25,8 +25,10 @@ function _usageContentHTML(){
         '<div class="usage-reset"><div class="usage-reset-n">'+AMVUsage.resetLabel()+'</div><div class="usage-reset-l">until usage resets</div></div>'+
       '</div>'+
       '<div class="usage-meta">'+
-        '<span>'+us.used.toLocaleString()+' / '+us.cap.toLocaleString()+' used this window</span>'+
-        '<span>'+us.reqs+' request'+(us.reqs===1?'':'s')+' &middot; resets every '+us.windowHours+'h</span>'+
+        /* ONE UNIT (owner, Dec 15, suggestion 22): a window is counted in
+           messages everywhere - Billing, the plan cards and the server's own
+           panel - so this says messages too, not a token count beside them. */
+        '<span>'+escH(T('{0} messages this window').replace('{0}', us.reqs.toLocaleString()))+' &middot; resets every '+us.windowHours+'h</span>'+
       '</div>'+
       (us.pct>=90?'<div class="usage-warn">You\u2019re nearly out for this window. It refreshes in '+AMVUsage.resetLabel()+', or <a data-stab="plans" style="color:var(--accent-txt);cursor:pointer">upgrade for more &rarr;</a></div>':'')+
       '<p class="usage-note">'+escH(T('Counted on this device, because this AMV has no server to count it.'))+'</p>'+
@@ -170,7 +172,7 @@ function _paintServerUsage(){
     const bonus = +(d.month.bonus || 0);
     const when = at => '<div class="srv-when">'+escH(_usageResetWords(at))+'</div>';
     const inc = d.included || { pct: d.month.limit > 0 ? Math.min(100, Math.round(d.month.used / d.month.limit * 100)) : 0, resetAt: d.month.resetAt };
-    const w5 = d.window5h || {}, top = d.topEngineWeek || {};
+    const w5 = d.window5h || {}, top = d.topEngineWeek || {}, ax = d.apexWeek || {};
     host.innerHTML =
       '<h3>Your plan allowance</h3>'+
       '<p class="srv-sub">Counted by AMV\u2019s servers - these are the limits that actually apply.</p>'+
@@ -179,9 +181,14 @@ function _paintServerUsage(){
       (w5.limit > 0 ? '<div class="srv-row"><div class="srv-lbl"><span>'+escH(T('5-hour window'))+'</span><span>'+escH(T('{0} of {1} messages').replace('{0}', n(w5.used)).replace('{1}', n(w5.limit)))+'</span></div>'+bar(w5.used, w5.limit)+
         (w5.resetAt ? when(w5.resetAt) : '<div class="srv-when">'+escH(T('Starts with your next message and lasts 5 hours'))+'</div>')+
         (w5.light > 0 ? '<div class="srv-why">'+escH(T('The first {0} use the standard engine; the rest use the lighter one.').replace('{0}', n(w5.standard)))+'</div>' : '')+'</div>' : '')+
-      '<div class="srv-row"><div class="srv-lbl"><span>'+escH(T('Today'))+'</span><span>'+escH(T('{0} of {1} tokens').replace('{0}', n(d.day.used)).replace('{1}', n(d.day.limit)))+'</span></div>'+bar(d.day.used, d.day.limit)+when(d.day.resetAt)+'</div>'+
+      /* A day is a share, as the month is; windows and weeks are messages
+         (owner, Dec 15, suggestion 22: one unit for one allowance). The token
+         counts stay under Details for anybody comparing carefully. */
+      '<div class="srv-row"><div class="srv-lbl"><span>'+escH(T('Today'))+'</span><span>'+escH(T('{0}% used').replace('{0}', d.day.limit > 0 ? Math.min(100, Math.round(d.day.used / d.day.limit * 100)) : 0))+'</span></div>'+bar(d.day.used, d.day.limit)+when(d.day.resetAt)+'</div>'+
+      (ax.limit > 0 ? '<div class="srv-row"><div class="srv-lbl"><span>AMV Apex</span><span>'+escH(T('{0} of {1} messages').replace('{0}', n(ax.used)).replace('{1}', n(ax.limit)))+'</span></div>'+bar(ax.used, ax.limit)+when(ax.resetAt)+'</div>' : '')+
       (top.limit > 0 ? '<div class="srv-row"><div class="srv-lbl"><span>'+escH(T('Top engine this week'))+'</span><span>'+escH(T('{0} of {1} messages').replace('{0}', n(top.used)).replace('{1}', n(top.limit)))+'</span></div>'+bar(top.used, top.limit)+when(top.resetAt)+'</div>' : '')+
       '<details class="srv-more"><summary>'+escH(T('Details'))+'</summary>'+
+        '<div class="srv-lbl"><span>'+escH(T('Tokens today'))+'</span><span>'+n(d.day.used)+' / '+n(d.day.limit)+'</span></div>'+
         '<div class="srv-lbl"><span>'+escH(T('Tokens this month'))+'</span><span>'+n(d.month.used)+' / '+n(d.month.limit)+'</span></div>'+
         '<div class="srv-lbl"><span>'+escH(T('Messages this month'))+'</span><span>'+n(d.messages && d.messages.used)+'</span></div>'+
         _whereHTML(d.breakdown, n)+

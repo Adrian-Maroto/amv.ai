@@ -364,6 +364,11 @@ async function stripeInvoices(request, env) {
     currency: (inv.currency || 'usd').toUpperCase(),
     status: inv.status,
     pdf: inv.invoice_pdf || inv.hosted_invoice_url || null,
+    /* Why it was billed and for how long, so Billing can state the price
+       somebody really pays - an older price they kept (Dec 15) - from
+       Stripe's own invoice rather than the list price. */
+    reason: String(inv.billing_reason || ''),
+    interval: String((inv.lines && inv.lines.data && inv.lines.data[0] && inv.lines.data[0].price && inv.lines.data[0].price.recurring && inv.lines.data[0].price.recurring.interval) || ''),
   }));
   return json({ ok: true, invoices });
 }

@@ -199,32 +199,34 @@ await page.evaluate(() => { try { closeOvr(); } catch (e) {} });
    became a compact icon row at the bottom-left. This guards all of it. */
 section('Sidebar is simplified - Team gone, tools in bottom row, Projects in Settings');
 
-const sb = await page.evaluate(() => {
-  const tools = document.getElementById('sb-tools');
-  const toolTabs = tools ? [...tools.querySelectorAll('.sb-tool[data-tab]')].map(b => b.dataset.tab) : [];
+/* Since Dec 15 (owner, suggestion 31) the tools are not a row of bare icons
+   under the sidebar: they are in the account menu, by name. */
+const sb = await page.evaluate(async () => {
+  document.getElementById('nav-av').click(); await new Promise(r => setTimeout(r, 150));
+  const toolTabs = [...document.querySelectorAll('.prof-item[data-ptab]')].map(b => b.dataset.ptab);
+  document.body.click();
   return {
     hasTeam: !!document.querySelector('.snb[data-tab="team"]'),
     projectsInSidebar: !!document.querySelector('.snb[data-tab="workspaces"]'),
-    hasToolsRow: !!tools,
+    noRow: !document.getElementById('sb-tools'),
     toolTabs,
   };
 });
 ok(!sb.hasTeam, 'Team is removed from the sidebar');
 ok(!sb.projectsInSidebar, 'Projects is no longer a sidebar tab (it moved to Settings)');
-ok(sb.hasToolsRow, 'a compact bottom-left tools row exists');
+ok(sb.noRow, 'no row of bare tool icons under the sidebar');
 ok(sb.toolTabs.includes('memory') && sb.toolTabs.includes('tasks') &&
    sb.toolTabs.includes('integrations') && !sb.toolTabs.includes('market'),
-   'Memory / Tasks / Integrations live in the tools row, and the retired Marketplace does not', sb.toolTabs);
+   'Memory / Tasks / Integrations are in the account menu, and the retired Marketplace is not', sb.toolTabs);
 
 const toolNav = await page.evaluate(async () => {
-  document.querySelector('.sb-tool[data-tab="tasks"]').click();
+  document.getElementById('nav-av').click(); await new Promise(r => setTimeout(r, 150));
+  document.querySelector('.prof-item[data-ptab="tasks"]').click();
   await new Promise(r => setTimeout(r, 120));
-  const active = S.tab;
-  const marked = document.querySelector('.sb-tool[data-tab="tasks"]').classList.contains('on');
-  return { active, marked };
+  return { active: S.tab, closed: !document.querySelector('.prof-item[data-ptab]') };
 });
-ok(toolNav.active === 'tasks', 'clicking a tool navigates to it', toolNav.active);
-ok(toolNav.marked, 'and the tool shows an active state');
+ok(toolNav.active === 'tasks', 'pressing one navigates to it', toolNav.active);
+ok(toolNav.closed, 'and the menu closes');
 
 const projectsPane = await page.evaluate(async () => {
   goSettings('projects');
@@ -382,18 +384,7 @@ const setClose = await page.evaluate(() => {
 ok(setClose.exists, 'the settings close control exists');
 ok(setClose.hasLabel, 'and it is clearly labeled "Close" (not a bare X)');
 
-const rail = await page.evaluate(async () => {
-  document.body.classList.add('sb-rail');
-  await new Promise(r => setTimeout(r, 100));
-  const tools = document.getElementById('sb-tools');
-  const sb = document.getElementById('sb');
-  const tr = tools.getBoundingClientRect();
-  const sr = sb.getBoundingClientRect();
-  const overflows = tr.right > sr.right + 2 || tr.left < sr.left - 2;
-  document.body.classList.remove('sb-rail');
-  return { overflows, toolsWidth: Math.round(tr.width), railWidth: Math.round(sr.width) };
-});
-ok(!rail.overflows, 'in collapsed rail mode the tools row fits inside the rail (no block bug)', rail);
+/* (The collapsed rail used to have to fit the tool row; the row is gone.) */
 
 /* Unknown routes used to silently show chat. Now there's a real 404 view. */
 section('Unknown routes render a real 404 page');

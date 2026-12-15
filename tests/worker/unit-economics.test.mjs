@@ -45,10 +45,10 @@ section('Every tier reports its own revenue, cost and margin');
   const byPlan = Object.fromEntries(d.margin.byPlan.map(p => [p.plan, p]));
 
   ok(byPlan.pro.users === 2, 'the Pro cohort is counted', byPlan.pro.users);
-  ok(byPlan.pro.revenue === 30, 'with its real revenue', byPlan.pro.revenue);
+  ok(byPlan.pro.revenue === 40, 'with its real revenue', byPlan.pro.revenue);
   ok(byPlan.pro.cost === 5.5, 'and its real AI cost', byPlan.pro.cost);
-  ok(byPlan.pro.grossMargin === 24.5, 'so the margin is arithmetic, not a guess', byPlan.pro.grossMargin);
-  ok(byPlan.pro.grossMarginPct === 81.7, 'reported as a percentage too', byPlan.pro.grossMarginPct);
+  ok(byPlan.pro.grossMargin === 34.5, 'so the margin is arithmetic, not a guess', byPlan.pro.grossMargin);
+  ok(byPlan.pro.grossMarginPct === 86.3, 'reported as a percentage too', byPlan.pro.grossMarginPct);
   ok(byPlan.pro.costPerUser === 2.75, 'and per user, which is the number that scales', byPlan.pro.costPerUser);
 }
 
@@ -178,7 +178,9 @@ section('Past the scan limit it reports a sample as a sample');
   ok(/first /.test(d.scan.note), 'and says which part it did see', d.scan.note);
   ok(d.users.total === 2100, 'the total comes from the counters and is exact', d.users.total);
   ok(d.users.paying === 700, 'so does the paying count', d.users.paying);
-  ok(d.revenue.estMRR === 700 * 15, 'and revenue, which is the number nobody may guess at', d.revenue.estMRR);
+  /* At the list price (Dec 15: Pro $20); an account on an older price is
+     estimated at today's. */
+  ok(d.revenue.estMRR === 700 * 20, 'and revenue, which is the number nobody may guess at', d.revenue.estMRR);
   ok(d.margin.unprofitableAccounts.length >= 0, 'the per-account lists still work, bounded');
 }
 

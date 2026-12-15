@@ -57,9 +57,13 @@ section('And so do the tiers a custom plan is ranked against');
   const m = worker.match(/const PLAN_PRICE_TIERS = (\[[\s\S]*?\]\];)/);
   ok(!!m, 'the tier table was found', !!m);
   const tiers = [...(m ? m[1] : '').matchAll(/\[\s*(\d+)\s*,\s*\d+\s*\]/g)].map(x => +x[1]).sort((a, b) => a - b);
-  const paid = [client.pro, client.elite, client.ultra].sort((a, b) => a - b);
+  /* Dec 15: Pro $20 and Elite $100, and everybody already paying keeps their
+     price - so a custom plan priced at what Pro or Elite cost until today
+     ($15, $75) keeps the rank it was sold at, and nobody is demoted by a
+     price change they did not make. Ultra did not move. */
+  const paid = [15, 75, client.ultra].sort((a, b) => a - b);
   ok(JSON.stringify(tiers) === JSON.stringify(paid),
-     'a custom plan is ranked against the real prices', { tiers, paid });
+     'a custom plan is ranked against the prices it was sold at', { tiers, paid });
 }
 
 section('Nothing in the shipped copy states a price of its own');
@@ -124,7 +128,10 @@ section('Change the price and every one of them follows');
       big: (card.querySelector('.pl2-amt') || {}).textContent.replace(/[^\d]/g, ''),
       usd: (card.querySelector('.px-local') || {}).getAttribute('data-usd'),
     } : null;
-    const stale = /\$15\b/.test(html);
+    /* Read from Pro's own card: since Dec 15 Pro and a Teams seat are both
+       $20, so the old Pro price can rightly appear on the page - on the
+       Teams row - and only Pro's card must have let it go. */
+    const stale = card ? new RegExp("\\$" + was + "\\b").test(card.innerHTML) : true;
     PLANS.pro.price = was;
     setTab('plans');
     return { out, stale };

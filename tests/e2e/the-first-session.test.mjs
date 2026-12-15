@@ -113,10 +113,15 @@ section('A brand new account, created against a real server');
    `querySelector('[data-tab="automation"], [data-tab="tasks"]')`. It rendered
    404, correctly, for a tab nobody can reach, and read like a product bug for
    twenty minutes. Asking the DOM cannot make that mistake. */
-const TABS = await page.evaluate(() =>
-  [...document.querySelectorAll('.snb[data-tab], .sb-tool[data-tab]')]
-    .map(b => b.dataset.tab)
-    .filter((t, i, a) => t && a.indexOf(t) === i));
+/* The sidebar's entries, and - since Dec 15 - the account menu's (Tasks,
+   Integrations, Memory, Spending moved there from a row of bare icons). */
+const TABS = await page.evaluate(async () => {
+  const side = [...document.querySelectorAll('.snb[data-tab]')].map(b => b.dataset.tab);
+  document.getElementById('nav-av').click(); await new Promise(x => setTimeout(x, 150));
+  const menu = [...document.querySelectorAll('.prof-item[data-ptab]')].map(b => b.dataset.ptab);
+  document.body.click();
+  return side.concat(menu).filter((t, i, a) => t && a.indexOf(t) === i);
+});
 const seen = {};
 
 section('The navigation was read from the page, not guessed');

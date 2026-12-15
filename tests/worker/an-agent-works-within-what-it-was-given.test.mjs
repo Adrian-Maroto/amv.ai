@@ -240,10 +240,16 @@ section('An agent can have its own engine, priced as that engine, and be kept of
   const bad = await call('/v1/agents/save', { id: agentId, engine: 'amv-nothing' });
   ok(bad.status === 400 && bad.d.code === 'agent_engine', 'an engine that does not exist is refused', bad.d);
   const freeAcct = await W.issueTokens(env, 'cy@test.com', 'Cy');
+  /* Apex is on every paid plan since Dec 15 (owner), and agents are part
+     of Pro, so there is no AMV engine an agent's plan can lack any more:
+     Pro may give an agent Apex, and a free account has no agents at all. */
   store.set('ent:cy@test.com', JSON.stringify({ plan: 'pro', updatedAt: Date.now(), renewedAt: Date.now(), source: 'stripe' }));
   const fa = await call('/v1/agents/save', { name: 'Cy agent' }, freeAcct.token);
-  const notPlan = fa.d.agent ? await call('/v1/agents/save', { id: fa.d.agent.id, engine: 'amv-apex' }, freeAcct.token) : { status: 0, d: {} };
-  ok(notPlan.status === 403 && notPlan.d.code === 'agent_engine_plan', 'one the plan does not include is refused', notPlan.d);
+  const onPro = fa.d.agent ? await call('/v1/agents/save', { id: fa.d.agent.id, engine: 'amv-apex' }, freeAcct.token) : { status: 0, d: {} };
+  ok(onPro.status === 200 && onPro.d.agent && onPro.d.agent.engine === 'amv-apex', 'on Pro, an agent may run on Apex', onPro.d);
+  store.set('ent:cy@test.com', JSON.stringify({ plan: 'free', updatedAt: Date.now() }));
+  const onFree = await call('/v1/agents/save', { name: 'Cy agent 2' }, freeAcct.token);
+  ok(onFree.status === 402 && onFree.d.code === 'plan_required', 'and a free account has no agents to give an engine to', onFree.d);
   const set = await call('/v1/agents/save', { id: agentId, engine: 'amv-forge', web: false });
   ok(set.status === 200 && set.d.agent.engine === 'amv-forge' && set.d.agent.web === false, 'saved, and read back', set.d.agent);
   /* Its job runs on that engine, without the web, and is charged at that engine's prices. */
@@ -259,10 +265,10 @@ section('An agent can have its own engine, priced as that engine, and be kept of
   /* The plan lapses: the next run is on the everyday engine. */
   unthrottle();
   await call('/v1/agents/save', { id: agentId, engine: 'amv-apex' });
-  store.set('ent:' + ME, JSON.stringify({ plan: 'pro', updatedAt: Date.now(), renewedAt: Date.now(), source: 'stripe' }));
+  store.set('ent:' + ME, JSON.stringify({ plan: 'free', updatedAt: Date.now() }));
   due(); lastBody = null;
   await W.runDueAutomations(env, Date.now() + 7);
-  ok(lastBody && lastBody.model && !/fable-5-1/.test(lastBody.model), 'on a plan without that engine, the run goes ahead on the everyday one', lastBody && lastBody.model);
+  ok(lastBody === null, 'a plan that lapses to free runs nothing in the background, Apex included', lastBody && lastBody.model);
   store.set('ent:' + ME, JSON.stringify({ plan: 'ultra' }));
   unthrottle();
   await call('/v1/agents/save', { id: agentId, engine: '', web: true });

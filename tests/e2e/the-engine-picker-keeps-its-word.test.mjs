@@ -117,7 +117,7 @@ section('An engine the plan cannot run is not offered as though it could');
   ok(by.coding.dis, 'Forge is disabled on Free rather than pickable-then-ignored');
   ok(by.smart.dis, 'and so is Apex');
   ok(/Pro/.test(by.coding.text), 'a disabled engine names the plan that unlocks it', by.coding.text);
-  ok(/Elite/.test(by.smart.text), 'Apex points at Elite', by.smart.text);
+  ok(/Pro/.test(by.smart.text), 'Apex points at Pro - every paid plan has it since Dec 15', by.smart.text);
 
   /* And the same control, on the surfaces that always had one. */
   await page.evaluate(() => { setTab('dev'); });

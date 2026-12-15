@@ -130,6 +130,20 @@ const PLAN_FROM_PRICE = (env) => {
   add(env.STRIPE_PRICE_ULTRA_YEAR, 'ultra');
   add(env.STRIPE_PRICE_TEAM_SEAT_YEAR, 'team');
   add(env.STRIPE_PRICE_FAMILY_YEAR, 'family');
+  /* THE PRICES PEOPLE ALREADY PAY (owner, Dec 15: Pro $20, Elite $100, and
+     "people already paying keep their current price"). A Stripe price cannot
+     change its amount, so a new price is a new id - and the subscriptions on
+     the old one renew on the old id. Unknown here, every one of those
+     renewals would grant nothing, and a tie read back from Stripe would make
+     it free: the customers who were here first would lose the plan they pay
+     for. So the old ids are kept, as `plan=price_id` pairs separated by commas
+     in STRIPE_PRICE_LEGACY. Checkout never sells them; they only grant the
+     plan they always granted. A pair naming a plan AMV does not sell is
+     ignored, and never overrides a current price. */
+  for (const pair of String(env.STRIPE_PRICE_LEGACY || '').split(',')) {
+    const m = /^\s*([a-z]+)\s*=\s*(price_[A-Za-z0-9]+)\s*$/.exec(pair);
+    if (m && SELLABLE_PLANS.has(m[1]) && !out[m[2]]) out[m[2]] = m[1];
+  }
   return out;
 };
 

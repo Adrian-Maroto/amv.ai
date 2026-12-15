@@ -38,9 +38,29 @@ function _persistSessions(){
     try{ window.dispatchEvent(new Event("amv:sessions-changed")); }catch(e){}
   }catch(e){ if(_isQuotaErr(e)) _notifyStorageFull(); }
 }
+/* The <title> of what was built, when it names something: the entry page
+   first, then any page. Placeholders a template leaves are not names. */
+function _sessMadeTitle(project){
+  try{
+    const paths=Object.keys(project||{}).filter(p=>/\.html?$/i.test(p)).sort((a,b)=>(/(^|\/)index\.html?$/i.test(b)?1:0)-(/(^|\/)index\.html?$/i.test(a)?1:0));
+    for(const p of paths){
+      const m=/<title[^>]*>([^<]{2,80})<\/title>/i.exec(String((project[p]&&project[p].content)||''));
+      const t=m&&m[1].replace(/&amp;/g,'&').replace(/&#39;|&apos;/g,"'").replace(/&quot;/g,'"').replace(/\s+/g,' ').trim();
+      if(t && !/^(document|untitled|index|home|my\s(app|site|page|website)|react app|vite app|new page)$/i.test(t)) return t.slice(0,42);
+    }
+  }catch(e){}
+  return '';
+}
 function _sessTitleFor(kind, state){
   try{
     if(kind==='dev'){
+      /* NAMED BY WHAT WAS MADE (owner, Dec 15, suggestion 23): the page's own
+         title once there is one - "Rosa Bakery", not "Make a bakery site
+         with a me..." - and the first thing typed until then. A name the
+         person gave, or a repository's, still wins. */
+      if(state.name) return String(state.name).slice(0,42);
+      const made=_sessMadeTitle(state.project);
+      if(made) return made;
       const firstUser=(state.log||[]).find(l=>l.role==='user'&&l.text);
       if(firstUser) return firstUser.text.slice(0,42);
       if(state.name||state.activePath) return state.name||state.activePath.split('/').pop();
@@ -1584,7 +1604,7 @@ function _applyBootTab(){
   try{ if(S.tab!==t) setTab(t); }catch(e){}
   finally{ try{ _NAV.popping=was; _navPaint(); }catch(e){} }
 }
-function goApp(){ try{ _wireHdrAuth(); }catch(e){} try{ const cy=document.getElementById('copy-year'); if(cy) cy.textContent=String(new Date().getFullYear()); }catch(e){} document.getElementById('land').classList.add('hidden'); document.getElementById('app').classList.add('on'); updateSbUser(); _initMobileSidebar(); _restoreSidebarState(); try{ _vcSettleObserve(); }catch(e){} try{ _applyReduceMotion(); }catch(e){} /* An address beats a remembered tab: somebody who opened #/billing asked for billing, not for wherever they were last time. But the FIRST goApp() runs at the top level of 12-handoff, while modules 13 and up are still evaluating - so a renderer that reads one of their top-level bindings throws, and `typeof x!=='undefined'` does NOT save it: typeof on a let/const still in its temporal dead zone throws too. Boot therefore always renders the tab it always rendered, and the address is applied on the next turn of the loop, once the bundle is whole. That turn is before the first paint, so there is nothing to see. */  try{ const _u=_tabFromURL(); if(_u){ if(window._BUNDLE_READY) S.tab=_u; else _showWhenReady(_u); } }catch(e){} setTab(S.tab); _ensureBackendSession(); try{ _applyFontSize(); }catch(e){} try{ _initOfflineWatch(); }catch(e){} try{ _initErrorBoundary(); }catch(e){} try{ syncEntitlement(); _checkUpgradeReturn(); }catch(e){} try{ _loadPartnerEngines(); }catch(e){} try{ _crewPrefetch(); }catch(e){} /* Something shared into AMV, or the icon's New chat - applied on the next turn, once the whole bundle (43-apps) has run. */ setTimeout(()=>{ try{ _applyLaunchIntent(); }catch(e){ _logErr('applyLaunchIntent', e); } try{ _iosInstallHint(); }catch(e){ _logErr('iosInstallHint', e); } },0); /* Whether a bank account is linked is the server's answer, and three different screens read it. Refreshed once on start so Crew and the chat tool are not left showing 'not connected' on a device that simply has an empty cache. */ try{ if(typeof AMVFinance!=='undefined') AMVFinance.refresh(); }catch(e){} try{ _checkTeamInvite(); }catch(e){} try{ _initKeyboardNav(); _initOverlayFocus(); _initA11y(); }catch(e){} try{ _revealAdminNav(); }catch(e){} try{ _revealTeamNav(); }catch(e){} try{ _localizePrices(document); }catch(e){} try{ const sbtn=$('sb-status'); if(sbtn) sbtn.addEventListener('click',openStatusPanel); _checkStatus(); }catch(e){} try{ _initI18nObserver(); }catch(e){} try{ _translateUI(); setTimeout(_translateUI,120); }catch(e){ console.error('Translate UI error in goApp', e); } }
+function goApp(){ try{ _wireHdrAuth(); }catch(e){} try{ const cy=document.getElementById('copy-year'); if(cy) cy.textContent=String(new Date().getFullYear()); }catch(e){} document.getElementById('land').classList.add('hidden'); document.getElementById('app').classList.add('on'); updateSbUser(); _initMobileSidebar(); _restoreSidebarState(); try{ _vcSettleObserve(); }catch(e){} try{ _applyReduceMotion(); }catch(e){} /* An address beats a remembered tab: somebody who opened #/billing asked for billing, not for wherever they were last time. But the FIRST goApp() runs at the top level of 12-handoff, while modules 13 and up are still evaluating - so a renderer that reads one of their top-level bindings throws, and `typeof x!=='undefined'` does NOT save it: typeof on a let/const still in its temporal dead zone throws too. Boot therefore always renders the tab it always rendered, and the address is applied on the next turn of the loop, once the bundle is whole. That turn is before the first paint, so there is nothing to see. */  try{ const _u=_tabFromURL(); if(_u){ if(window._BUNDLE_READY) S.tab=_u; else _showWhenReady(_u); } }catch(e){} setTab(S.tab); _ensureBackendSession(); try{ _applyFontSize(); }catch(e){} try{ _initOfflineWatch(); }catch(e){} try{ _initErrorBoundary(); }catch(e){} try{ syncEntitlement(); _checkUpgradeReturn(); }catch(e){} try{ _loadPartnerEngines(); }catch(e){} try{ _crewPrefetch(); }catch(e){} /* Something shared into AMV, or the icon's New chat - applied on the next turn, once the whole bundle (43-apps) has run. */ setTimeout(()=>{ try{ _applyLaunchIntent(); }catch(e){ _logErr('applyLaunchIntent', e); } try{ _iosInstallHint(); }catch(e){ _logErr('iosInstallHint', e); } },0); /* Whether a bank account is linked is the server's answer, and three different screens read it. Refreshed once on start so Crew and the chat tool are not left showing 'not connected' on a device that simply has an empty cache. */ try{ if(typeof AMVFinance!=='undefined') AMVFinance.refresh(); }catch(e){} try{ _checkTeamInvite(); }catch(e){} try{ _initKeyboardNav(); _initOverlayFocus(); _initA11y(); }catch(e){} try{ _localizePrices(document); }catch(e){} try{ const sbtn=$('sb-status'); if(sbtn) sbtn.addEventListener('click',openStatusPanel); _checkStatus(); }catch(e){} try{ _initI18nObserver(); }catch(e){} try{ _translateUI(); setTimeout(_translateUI,120); }catch(e){ console.error('Translate UI error in goApp', e); } }
 
 /* The sidebar's "More" group was replaced by the tool rail in #sb-tools, so
    the collapsible it managed no longer exists. The function stayed behind,
@@ -1605,46 +1625,8 @@ function goApp(){ try{ _wireHdrAuth(); }catch(e){} try{ const cy=document.getEle
    sync all went with it rather than being left as machinery with nothing to
    manage. All three still open the one Build surface and pick a mode inside
    it, which is what they have done since the surfaces were merged. */
-function _revealAdminNav(){
-  try{
-    const existing=document.getElementById('nav-admin');
-    if(isAdmin()){
-      if(existing) return;   // already present
-      /* Anchored to the tool rail, which is where Tasks actually lives. This
-         used to look for `.snb[data-tab="tasks"]` - a selector the sidebar
-         stopped matching when Tasks moved into the rail - so the injection
-         silently found nothing and the Admin tab, whose ONLY entry point this
-         is, could not be reached from the app at all. */
-      const rail=document.getElementById('sb-tools');
-      if(!rail) return;
-      const b=document.createElement('button');
-      b.className='sb-tool'; b.setAttribute('data-tab','admin'); b.id='nav-admin';
-      b.title='Admin'; b.setAttribute('aria-label','Admin');
-      b.innerHTML='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg><span class="sb-tool-tip">Admin</span>';
-      b.addEventListener('click',()=>setTab('admin'));
-      rail.appendChild(b);
-    } else {
-      // not the owner - the element must not exist in the DOM at all
-      if(existing) existing.remove();
-    }
-  }catch(e){}
-}
-
-/* Teams is packaged with Elite and above, so the entry point appears for the
-   people who have it - and for anyone who was invited onto a team, whatever
-   they are on themselves, because the team is paying for their seat. Hidden
-   rather than injected: a nav item that has to be built at runtime is a nav
-   item that can silently fail to appear, which is what happened to Admin. */
-function _revealTeamNav(){
-  try{
-    const btn=document.getElementById('nav-team');
-    if(!btn) return;
-    const allowed=(typeof _planAllowsTeams==='function' && _planAllowsTeams())
-      || !!(window.AMVTeam && AMVTeam._cache);
-    btn.hidden=!allowed;
-  }catch(e){}
-}
-try{ window._revealTeamNav=_revealTeamNav; }catch(e){}
+/* Admin and Team are in the account menu (05-ui-blocks.js), drawn each time
+   it opens: there is no tool rail left to inject them into (owner, Dec 15). */
 /* On mobile the sidebar is a fixed overlay - start it collapsed so it
    never covers the content on load. On desktop it stays open. */
 function _initMobileSidebar(){
@@ -2175,12 +2157,11 @@ function setTab(t){
   }catch(e){}
   /* New chat is an action, not a place: the open conversation is marked in
      Recents, so this entry is never shown as the one you are on. */
-  document.querySelectorAll('.snb, .sb-tool').forEach(b=>b.classList.toggle('on',b.dataset.tab===t && b.dataset.tab!=='chat'));
+  document.querySelectorAll('.snb').forEach(b=>b.classList.toggle('on',b.dataset.tab===t && b.dataset.tab!=='chat'));
   try{ _bnPaint(); }catch(e){ console.error('AMV: the phone bar could not be drawn', e); }
   /* (old 'More' section removed - tools now live in the bottom-left row) */
-  const _titles={dashboard:'Dashboard',chat:'',prompts:'Prompt Library',workspaces:'Projects',memory:'Memory',usage:'Usage',billing:'Billing',plans:'Plans',upgrade:'Upgrade',spend:'Spending',settings:'Settings',help:'Help Center',apps:'Integrations',tasks:'Tasks',integrations:'Integrations',extensions:'Extensions',crew:'Crew',script:'Coding',studio:'Studio',dev:'Script',handoff:'Handoff',lab:'Script',market:'Marketplace'};
-  const _nt=document.getElementById('nav-title');
-  if(_nt){ const lbl=_titles[t]!==undefined?_titles[t]:''; _nt.textContent=lbl; _nt.style.opacity=lbl?'1':'0'; }
+  /* (The page's name used to be repeated in the middle of the top bar, right
+     above the page's own title - removed Dec 15, owner-approved suggestion 2.) */
   // On mobile, close the overlay sidebar after picking a destination
   try{
     if(window.matchMedia('(max-width:720px)').matches){

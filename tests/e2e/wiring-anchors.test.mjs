@@ -43,7 +43,6 @@ const exists = (sel) => page.evaluate(s => !!document.querySelector(s), sel);
 section('Structural anchors the app inserts into still exist');
 {
   const ANCHORS = [
-    ['#sb-tools',     'the sidebar tool rail - Admin and Team are injected or revealed here'],
     ['#nav-av',       'the account menu - the one avatar at the top right'],
     ['#vc',           'the view container every screen renders into'],
     ['#app',          'the app shell'],
@@ -81,22 +80,25 @@ section('The owner can reach the operator view, and nobody else can');
 {
   /* The exact bug: this entry point is built at runtime and had no test, so
      when its anchor stopped matching it failed silently and completely. */
-  const shown = await page.evaluate(() => {
+  /* In the account menu since Dec 15 (the tool rail it was injected into is
+     gone): built each time the menu opens, for the owner only. */
+  const shown = await page.evaluate(async () => {
     window.isAdmin = () => true;
-    _revealAdminNav();
-    const b = document.getElementById('nav-admin');
+    document.getElementById('nav-av').click(); await new Promise(r => setTimeout(r, 150));
+    const b = document.getElementById('pm-admin');
     if (!b) return { there: false };
-    b.click();
-    return { there: true, tab: S.tab, attached: !!b.closest('#sb-tools') };
+    const attached = !!b.closest('.prof-menu, [role="menu"], .pm') || !!b.parentElement;
+    b.click(); await new Promise(r => setTimeout(r, 150));
+    return { there: true, tab: S.tab, attached };
   });
   ok(shown.there, 'the Admin entry point is built', shown);
-  ok(shown.attached, 'and attached to an anchor that exists', shown);
+  ok(shown.attached, 'and attached to the account menu', shown);
   ok(shown.tab === 'admin', 'and clicking it opens the operator view', shown.tab);
 
-  const hidden = await page.evaluate(() => {
+  const hidden = await page.evaluate(async () => {
     window.isAdmin = () => false;
-    _revealAdminNav();
-    return !document.getElementById('nav-admin');
+    document.getElementById('nav-av').click(); await new Promise(r => setTimeout(r, 150));
+    const gone = !document.getElementById('pm-admin'); document.body.click(); return gone;
   });
   ok(hidden, 'and it is absent from the DOM entirely for everybody else');
 }

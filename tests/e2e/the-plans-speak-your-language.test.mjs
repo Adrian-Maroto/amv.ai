@@ -63,14 +63,14 @@ section('In English, every slot is filled and the claims are true');
   const r = await read();
   ok(!/\{plan\}|\{model\}/.test(JSON.stringify(r)), 'no {placeholder} reaches the screen', r);
   ok(r.plans.ctas.includes('Get Pro'), 'the button still reads "Get Pro"', r.plans.ctas);
-  ok(/^AMV Apex is included from Elite up\./.test(r.modal && r.modal.line), 'the window says which plan includes the engine', r.modal);
+  /* Every paid plan has Apex since Dec 15 (owner). */
+  ok(/^AMV Apex is included from Pro up\./.test(r.modal && r.modal.line), 'the window says which plan includes the engine', r.modal);
   const t = await page.evaluate(() => ({
     proHasApex: PLAN_TIERS.pro.models.indexOf('smart') >= 0,
     proCard: _planPitch('pro').feats.map(f => f[1]).join(' | '),
   }));
-  ok(!t.proHasApex && !/same engine on every paid plan/i.test(r.plans.sub),
-     'the plans page no longer says every paid plan runs the same engine', r.plans.sub);
-  ok(!t.proHasApex && !/Apex/.test(t.proCard), 'and the Pro card does not offer Apex, which Pro does not include', t.proCard);
+  ok(t.proHasApex && /Apex/.test(t.proCard), 'the Pro card offers Apex, which every paid plan now includes', t.proCard);
+  ok(/then Forge/.test(t.proCard), 'and says Forge answers after its week', t.proCard);
 }
 
 section('Every plan line is something the server does');
@@ -108,8 +108,7 @@ section('How the limit works names the engines the plan really has');
     _setPlan('free');
     return out;
   });
-  ok(!/Apex/.test(band.pro) && /Forge is the expensive one/.test(band.pro), 'Pro is told about Forge, the one it has', band.pro);
-  ok(/Forge and Apex/.test(band.elite) && /Forge and Apex/.test(band.ultra), 'Elite and Ultra about both', [band.elite.length, band.ultra.length]);
+  ok(/Forge and Apex/.test(band.pro) && /Forge and Apex/.test(band.elite) && /Forge and Apex/.test(band.ultra), 'every paid plan is told about both - each has both since Dec 15', [band.pro.length, band.elite.length, band.ultra.length]);
   ok(/about 7 a minute/.test(band.pro) && /about 21 a minute/.test(band.elite) && /about 69 a minute/.test(band.ultra),
      'and each monthly total in its own plan\'s numbers', [band.pro, band.elite, band.ultra].map(t => (t.match(/about \d+ a minute/) || [''])[0]));
   ok(!/nine seconds/.test(Object.values(band).join(' ')), 'with no fixed figure left over');

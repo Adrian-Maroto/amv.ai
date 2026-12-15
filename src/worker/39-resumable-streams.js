@@ -625,6 +625,9 @@ async function usageReport(request, env) {
   const win5 = await counter(env, `msgs5h:${user.email || subject}`, { op: 'sessionGet', windowMs: WINDOW_5H_MS });
   const win5Used = (win5 && win5.value) || 0;
   const topUsed = (await counter(env, `msgtop:${subject}:${weekKey(nowMs)}`, { op: 'get' })).value || 0;
+  /* Apex's week, from the counter the proxy reserves against (owner, Dec 15:
+     every screen says "Apex: 40 of 50 left this week" from the server). */
+  const apexUsed = (await counter(env, `msgapex:${subject}:${weekKey(nowMs)}`, { op: 'get' })).value || 0;
   /* THE COST OF A MESSAGE, MEASURED RATHER THAN ASSUMED.
 
      What a month of messages really costs decides whether a large cap is
@@ -682,6 +685,10 @@ async function usageReport(request, env) {
     },
     topEngineWeek: {
       used: topUsed, limit: limits.topMessagesWeek || 0,
+      resetAt: new Date(weekKey(nowMs) + 'T00:00:00Z').getTime() + 7 * 86400000,
+    },
+    apexWeek: {
+      used: Math.min(apexUsed, limits.apexMessagesWeek || 0), limit: limits.apexMessagesWeek || 0,
       resetAt: new Date(weekKey(nowMs) + 'T00:00:00Z').getTime() + 7 * 86400000,
     },
     // `bonus` is the referral capacity folded into the monthly limit above, sent

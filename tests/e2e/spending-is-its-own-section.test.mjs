@@ -83,11 +83,12 @@ section('Spending is its own tab, and is only Spending');
       /* With nothing bought the month says so: spent $0.00. */
       purchases: /Spent this month/i.test(t) && (document.getElementById('spx-spent') || {}).textContent === '$0.00',
       chars: t.length,
-      rail: !!document.querySelector('.sb-tool[data-tab="spend"]'),
+      /* In the account menu, by name, since Dec 15 (suggestion 31). */
+      rail: (() => { document.getElementById('nav-av').click(); const b = document.querySelector('.prof-item[data-ptab="spend"]'); const t = b && b.textContent.trim(); document.body.click(); return t === 'Spending'; })(),
     };
   });
   ok(v.title === 'Spending', 'titled Spending', v.title);
-  ok(v.rail, 'with its own entry in the side menu', v.rail);
+  ok(v.rail, 'with its own entry, by name, in the account menu', v.rail);
   ok(!v.planBlock && v.plans === 0, 'no plan block and no plan grid on it', v);
   ok(v.whatFolded, 'the explanation of what it is folded behind one line', v.whatFolded);
   ok(v.gate && !v.gateFolded, 'while the consent step stays in plain sight - a decision is never folded', v);

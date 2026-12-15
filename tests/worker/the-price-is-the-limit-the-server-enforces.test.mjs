@@ -73,6 +73,7 @@ const MIRRORS = [
   ['PLAN_MONTH_MESSAGES', 'monthMessages', 'how many messages a month'],
   ['PLAN_MESSAGES_5H',    'messages5h',    'how many in a five-hour window'],
   ['PLAN_TOP_WEEK',       'topMessagesWeek', 'how many top-engine messages a week'],
+  ['PLAN_APEX_WEEK',      'apexMessagesWeek', 'how many of those may be Apex'],
 ];
 
 section('Every number the cards print is the number the server refuses on');
@@ -125,9 +126,8 @@ section('The engine claim is the one the ladder can keep');
   ok(!/same model as the most expensive/i.test(code),
      'the page does not claim the cheapest paid plan runs the same MODEL');
 
-  const paid = Object.values(ENGINES).filter(e => PLAN_RANK[e.minPlan] > 0)
-    .sort((a, b) => PLAN_RANK[a.minPlan] - PLAN_RANK[b.minPlan]);
-  const floor = paid[0], top = paid[paid.length - 1];
+  /* Forge and Apex: two engines, one price per token. */
+  const floor = ENGINES['amv-forge'], top = ENGINES['amv-apex'];
   ok(floor.model !== top.model, 'because they are genuinely different engines',
      [floor.model, top.model]);
   ok(floor.inCost === top.inCost && floor.outCost === top.outCost,
@@ -137,26 +137,27 @@ section('The engine claim is the one the ladder can keep');
      'and the page makes that claim in those terms');
 }
 
-section('A tier is not sold a top engine its plan floor refuses');
+section('Apex is on every paid plan, by a weekly allowance the cards state');
 {
-  /* Forge is Pro and above, Apex is Elite and above, and the cards say so. The
-     cheap way to get this wrong is to promise Apex on the Pro card because the
-     sentence sounds better. */
-  const forge = Object.values(ENGINES).find(e => /forge/i.test(e.model) || false);
-  const apexRung = Object.entries(ENGINES).find(([k]) => k === 'amv-apex');
-  const forgeRung = Object.entries(ENGINES).find(([k]) => k === 'amv-forge');
-  ok(!!apexRung && !!forgeRung, 'both named rungs exist',
-     Object.keys(ENGINES));
-  if (apexRung && forgeRung) {
-    ok(forgeRung[1].minPlan === 'pro', 'Forge opens at Pro', forgeRung[1].minPlan);
-    ok(PLAN_RANK[apexRung[1].minPlan] > PLAN_RANK[forgeRung[1].minPlan],
-       'and Apex is above it, so the Pro card may not promise Apex alone',
-       { apex: apexRung[1].minPlan, forge: forgeRung[1].minPlan });
-  }
+  /* Owner, Dec 15: Pro $20, Elite $100, Ultra $200, every paid plan gets AMV
+     Apex - a weekly allowance, about five times Pro's on Elite and twenty
+     times on Ultra - then Forge for the rest of the week, and no "unlimited".
+     Before this, Apex opened at Elite and this section kept the Pro card from
+     promising it; now it keeps every card promising exactly the number the
+     server counts. */
+  ok(ENGINES['amv-apex'] && ENGINES['amv-apex'].minPlan === 'pro', 'Apex opens at Pro', ENGINES['amv-apex'] && ENGINES['amv-apex'].minPlan);
+  ok(ENGINES['amv-forge'].minPlan === 'pro', 'as Forge does', ENGINES['amv-forge'].minPlan);
+  const A = (p) => PLAN_LIMITS[p].apexMessagesWeek;
+  ok(PLAN_LIMITS.free.apexMessagesWeek === 0, 'Free has no Apex week');
+  ok(A('pro') > 0 && A('elite') === 5 * A('pro') && A('ultra') === 20 * A('pro'), 'Elite is five times Pro\u2019s Apex, Ultra twenty', [A('pro'), A('elite'), A('ultra')]);
+  for (const p of ['pro', 'elite', 'ultra'])
+    ok(A(p) <= PLAN_LIMITS[p].topMessagesWeek, `[${p}] Apex sits inside the top-engine week, so the money a week can cost is still one number`, [A(p), PLAN_LIMITS[p].topMessagesWeek]);
   const code = codeOnly(client);
   const proBlock = (code.match(/pro:\s*\{\s*anchor:[\s\S]{0,1400}?reassure:/) || [''])[0];
   ok(proBlock.length > 100, 'the Pro pitch is readable in the bundle', proBlock.length);
-  ok(/AMV Forge/.test(proBlock), 'and it names Forge', proBlock.slice(0, 200));
+  ok(/AMV Apex/.test(proBlock) && /_apexWeekLabel\('pro'\)/.test(proBlock), 'and it names Apex with Pro\u2019s weekly number', proBlock.slice(0, 240));
+  ok(/then Forge/.test(proBlock), 'and says Forge answers after it', proBlock.slice(0, 240));
+  ok(!/unlimited/i.test((code.match(/const PLANS=\{[\s\S]{0,2400}?\n\};/) || [''])[0]), 'and no plan is sold as unlimited');
 }
 
 process.exit(report() === 0 ? (done(), 0) : 1);

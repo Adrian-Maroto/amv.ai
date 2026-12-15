@@ -73,7 +73,7 @@ section('Change plan opens the plans, where each plan says what it includes');
              misses: document.querySelectorAll('#vc .pl2-card .fxx').length };
   });
   ok(r.tab === 'plans', 'it opens the plans', r.tab);
-  ok(/AMV Forge/.test(r.pro), 'and Pro says what it includes, from the same list everywhere else sells from', r.pro.slice(0, 160));
+  ok(/AMV Apex/.test(r.pro), 'and Pro says what it includes, from the same list everywhere else sells from', r.pro.slice(0, 160));
   ok(r.misses === 0, 'a card lists what a plan has - what it lacks is in the comparison', r.misses);
   ok(r.lead && r.lead.plan === 'pro', 'the one that leads is the NEXT step up, not the dearest', r.lead);
   ok(!/Most popular|Best value/i.test(r.text), 'with no invented social proof', r.text.slice(0, 200));

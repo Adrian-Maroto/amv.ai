@@ -239,6 +239,8 @@ if (backend && toml) {
     'STRIPE_PRICE_PRO', 'STRIPE_PRICE_ELITE', 'STRIPE_PRICE_ULTRA',
     // yearly prices (optional: a plan without one is sold monthly only)
     'STRIPE_PRICE_PRO_YEAR', 'STRIPE_PRICE_ELITE_YEAR', 'STRIPE_PRICE_ULTRA_YEAR', 'STRIPE_PRICE_TEAM_SEAT_YEAR',
+    // the older prices people already pay keep granting their plan (Dec 15)
+    'STRIPE_PRICE_LEGACY', 'PAYPAL_PLAN_LEGACY',
     'PAYPAL_CLIENT_ID', 'PAYPAL_SECRET', 'PAYPAL_MODE', 'PAYPAL_WEBHOOK_ID',
     'PAYPAL_PLAN_PRO', 'PAYPAL_PLAN_ELITE', 'PAYPAL_PLAN_ULTRA', 'TURNSTILE_SECRET',
     /* These were read by the Worker and missing from this list, so the deploy

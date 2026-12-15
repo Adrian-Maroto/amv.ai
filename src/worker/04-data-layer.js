@@ -942,7 +942,7 @@ const PLAN_LIMITS = {
      the cap, never under a fortnight (see the note above on the tier that
      died on day six). */
   free:  { dayTokens: 45000,    monthTokens: 650000,    rpm: 8,   monthMessages: 6000,
-           messages5h: 25,     messages5hLight: 100,   costWeighted: true,  topMessagesWeek: 0 },
+           messages5h: 25,     messages5hLight: 100,   costWeighted: true,  topMessagesWeek: 0, apexMessagesWeek: 0 },
   /* WHAT THESE ARE MEASURED AGAINST, WRITTEN DOWN THIS TIME.
 
      The note above calls the dollar backstop a floor "normal users never
@@ -982,12 +982,28 @@ const PLAN_LIMITS = {
      The five-hour number is not a rationing device and is not meant to bind.
      It is set where only a burst reaches it, so a person working hard for an
      afternoon never meets it. */
+  /* APEX ON EVERY PAID PLAN (owner, Dec 15: Pro $20, Elite $100, Ultra
+     $200; "every paid plan gets AMV Apex", a weekly allowance on each, about
+     five times Pro's on Elite and twenty times on Ultra, then Forge for the
+     rest of the week, and no "unlimited" anywhere).
+
+     apexMessagesWeek is that allowance, 50 / 250 / 1,000 - one to five to
+     twenty. It sits INSIDE topMessagesWeek, which still counts every message
+     on the dearest engines (Apex and Forge cost the same per token), so the
+     money a plan can spend in a week is bounded by one number exactly as
+     before. That number moved with the price and nothing else: 100 on $15 is
+     130 on $20, 500 on $75 is 650 on $100, Ultra's price did not change.
+
+     When the Apex allowance is used, a turn asked of Apex is answered by
+     Forge and the page is told why (X-AMV-Engine-Why) - not refused, because
+     the person can still work, and never passed off as the engine chosen.
+     When the whole week is used, the refusal below says so, as before. */
   pro:   { dayTokens: 325000,   monthTokens: 2340000,   rpm: 20,  monthMessages: 100000,
-           messages5h: 1000,   topMessagesWeek: 100 },
+           messages5h: 1000,   topMessagesWeek: 130,   apexMessagesWeek: 50 },
   elite: { dayTokens: 1170000,  monthTokens: 9100000,   rpm: 40,  monthMessages: 300000,
-           messages5h: 3000,   topMessagesWeek: 500 },
+           messages5h: 3000,   topMessagesWeek: 650,   apexMessagesWeek: 250 },
   ultra: { dayTokens: 2860000,  monthTokens: 23400000,  rpm: 80,  monthMessages: 1000000,
-           messages5h: 10000,  topMessagesWeek: 1300 },
+           messages5h: 10000,  topMessagesWeek: 1300,  apexMessagesWeek: 1000 },
 };
 /* The ratio above, named so it is a decision rather than a magic number. If the
    engine line changes again, re-measure with count_tokens rather than guessing. */

@@ -62,10 +62,11 @@ section('A screen opened from inside the one it replaces');
 section('Focus that is still on something is left alone');
 {
   const app = await fresh(); const { page } = app;
-  const tab = page.locator('#sb button:has-text("Tasks"), .sb-tool:has-text("Tasks"), button.snb:has-text("Tasks")').first();
+  /* Tasks moved into the account menu (Dec 15); Crew is still in the sidebar. */
+  const tab = page.locator('#sb button.snb[data-tab="crew"]').first();
   await tab.focus(); await page.keyboard.press('Enter'); await page.waitForTimeout(600);
   const a = await active(page);
-  ok(/Tasks/.test(a.text) && !/^H[12]$/.test(a.tag), 'opening a screen from the sidebar keeps focus on the sidebar', a);
+  ok(/Crew/.test(a.text) && !/^H[12]$/.test(a.tag), 'opening a screen from the sidebar keeps focus on the sidebar', a);
   errs.push(...app.errors); await app.close();
 }
 

@@ -33,7 +33,9 @@ section('On a computer');
     const at = document.elementFromPoint(last.left + 40, last.top + last.height / 2);
     return { lastText: rows[rows.length - 1].textContent.trim(), lastVisible: last.top >= 0 && last.bottom <= foot.top + 1, pressable: !!at && rows[rows.length - 1].contains(at), footVisible: foot.bottom <= innerHeight + 1 && foot.height > 20, newChatGone: document.querySelector('#sb .snb').getBoundingClientRect().bottom < 60 }; });
   ok(/Garden chat 60/.test(end.lastText) && end.lastVisible && end.pressable, 'scrolled down, the oldest chat is on screen and can be pressed', end);
-  ok(end.footVisible, 'and the tools stay at the foot', end);
+  /* The tools that sat at the foot are in the account menu since Dec 15
+     (suggestion 31), so nothing there may cover the last chat. */
+  ok(end.lastVisible, 'and nothing at the foot covers the last chat', end);
   ok(end.newChatGone, 'the entries at the top scrolled away with the rest', end);
   const col = await page.evaluate(() => { const p = document.createElement('i'); p.style.color = 'var(--tx)'; document.body.appendChild(p); const tx = getComputedStyle(p).color; p.remove();
     return { tx, row: getComputedStyle(document.querySelector('#hist .hi .hit')).color }; });
