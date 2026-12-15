@@ -10364,7 +10364,7 @@ async function _callAITurn(msgs, _opts) {
   const sysPrompt=(MODEL_SYSTEMS[_routeKey]||SYS)+_wsp+_agenticSys+_profileContext()+_chatToneContext(_turnConv)+_projCtx+_studyContext(_turnConv)+_skillsContext()+_pluginContext()+_localeContext()+_handoffContext('chat')+_langInstruction()+(_mems&&_mems.length?' Memory about you: '+_mems.join('; '):'')+_integrationStatusPrompt()+(_dnaShouldApply(msgs)?('\n\n'+dnaPromptBlock()+'\nApply this DESIGN DNA to any website, app, UI, HTML, or visual output you produce.'):'');
 
   // Add streaming placeholder message
-  const _turnT0 = Date.now();
+  const _turnT0 = Date.now(); let _worked=false;
   _streamBubbleReset();
   /* RESUMING A PAUSED ANSWER (Build 21 audit AMV21-117). The answer the
      engine paused carries its own blocks - its searches, what they found and
@@ -10818,7 +10818,7 @@ async function _callAITurn(msgs, _opts) {
               if(_u.output_tokens!=null && Number.isFinite(_o) && _o>=0) _outTok=_o; } }
           // ── Tool use: the model is asking AMV to actually DO something ──
           if(evt.type==='content_block_start' && evt.content_block?.type==='tool_use'){
-            _toolBlocks[evt.index]={ id:evt.content_block.id, name:evt.content_block.name, json:'' };
+            _worked=true; _toolBlocks[evt.index]={ id:evt.content_block.id, name:evt.content_block.name, json:'' };
             const t=_toolBlocks[evt.index];
             if(t.name && !String(t.name).startsWith('web_search')){
               /* PROPOSED, NOT STARTED (Build 21 audit AMV21-79): the engine has
@@ -10834,7 +10834,7 @@ async function _callAITurn(msgs, _opts) {
           //    the research happening - real counts, real queries, no faking. ──
           if(evt.type==='content_block_start' && evt.content_block?.type==='server_tool_use'
              && String(evt.content_block.name||'').startsWith('web_search')){
-            _research.active=true;
+            _research.active=true; _worked=true;
             _research.searches++;
             const _s={ id:String(evt.content_block.id||''), q:String((evt.content_block.input&&evt.content_block.input.query)||''), n:null, hosts:[], json:'' };
             _research.trail.push(_s);
@@ -11191,7 +11191,7 @@ async function _callAITurn(msgs, _opts) {
     /* How long it took, for the "Thought for 12s" line the leading assistants
        show over a considered answer (Dec 8). Only for a whole answer, timed
        from the moment it was asked to the moment it ended. */
-    if(!_stalled) _base._took = Date.now() - _turnT0;
+    if(!_stalled){ _base._took = Date.now() - _turnT0; if(_worked) _base._worked = true; }
     if(_webBudget.why) _base._noWeb=_webBudget.why;
     if(_recovered) _base._recovered=true;   // complete, just not delivered live
     if(_more) _base._more=_more;
@@ -12565,7 +12565,8 @@ let _streamActivity='';
 function _tookHTML(m, isU){
   if(isU || !m || m.streaming || !(m._took >= 5000)) return '';
   const s = Math.round(m._took / 1000), t = s < 60 ? s + 's' : Math.floor(s / 60) + 'm ' + (s % 60) + 's';
-  return '<span class="msg-took">' + escH(T('Thought for {0}').replace('{0}', t)) + '</span>';
+  /* "Worked for" when it used tools on the way - searched, ran code, read files - as the leading assistants say it (owner, Dec 15). */
+  return '<span class="msg-took">' + escH(T(m._worked ? 'Worked for {0}' : 'Thought for {0}').replace('{0}', t)) + '</span>';
 }
 function _thinkMarkHTML(){
   return '<svg class="ai-think-mark" viewBox="0 0 40 40" width="18" height="18" aria-hidden="true" focusable="false">'

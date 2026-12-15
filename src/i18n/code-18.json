@@ -31633,5 +31633,24 @@
   "it": "I siti di lavoro usati nel mio paese",
   "ko": "우리나라에서 많이 쓰는 채용 사이트",
   "ta": "என் நாட்டில் மக்கள் பயன்படுத்தும் வேலை தளங்கள்"
+ },
+ "Worked for {0}": {
+  "es": "Trabajó durante {0}",
+  "zh": "工作了 {0}",
+  "hi": "{0} तक काम किया",
+  "ar": "عمل لمدة {0}",
+  "pt": "Trabalhou por {0}",
+  "fr": "A travaillé {0}",
+  "de": "{0} gearbeitet",
+  "ja": "{0} 作業しました",
+  "ru": "Работал {0}",
+  "id": "Bekerja selama {0}",
+  "bn": "{0} ধরে কাজ করেছে",
+  "ur": "{0} تک کام کیا",
+  "tr": "{0} çalıştı",
+  "vi": "Đã làm việc {0}",
+  "it": "Ha lavorato per {0}",
+  "ko": "{0} 동안 작업함",
+  "ta": "{0} வேலை செய்தது"
  }
 }

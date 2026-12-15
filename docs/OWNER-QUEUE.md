@@ -81,7 +81,7 @@ font. Suite: `e2e/a-big-project-opens-and-stays`.
     further down and faded.
 
 ### Crew jobs (every job, every country)
-24. **What a job asks for must fit the job.** Applying for a job asks for a
+24. **(Done Dec 15, with 50.)** **What a job asks for must fit the job.** Applying for a job asks for a
     CV/cover letter; running a business asks for the plan; opening a bank
     account for ID and proof of address; rent for the lease and documents; and
     so on. Go through EVERY job in EVERY country.
@@ -277,7 +277,7 @@ Next: item 27 (thousands of tests: niche jobs typed into chat and Crew), then th
 31. **(Done Dec 15.)** **Study mode, simply:** main chat only - a line drawing (a book) beside
     the temporary-chat mark at the top right, no box around it, blending into
     the background; pressing it really turns study mode on (and off).
-32. **Answers shaped like the owner's pictures:** short paragraphs, headings,
+32. **(Done Dec 15.)** **Answers shaped like the owner's pictures:** short paragraphs, headings,
     tables, a bold lead-in ("Why 90%?"), a score/estimate card, "Worked for
     26s", diagrams in answers.
 33. **Models rented the way a search-first assistant does it:** every paid
@@ -285,6 +285,18 @@ Next: item 27 (thousands of tests: niche jobs typed into chat and Crew), then th
     plan a lot; main chat, Coding, Studio and the Billing page say which
     engines a plan has and how much. Research how it is done, with a dated
     source, before changing anything.
+    **Researched Dec 15 (docs/RESEARCH.md) - waiting on the owner, because it
+    is prices and plans.** Recommended: Free, $20 and $100 (and keep $200
+    for the heaviest users). Every paid plan reaches AMV Apex: $20 a weekly
+    allowance of it, then Forge for the rest of the week; $100 about five
+    times that; $200 about twenty. Each screen (chat's engine picker, Coding,
+    Studio, Billing) says "Apex: 40 of 100 left this week" from the server's
+    own count. Ruled out: keeping the top engine off the entry plan (every
+    leading assistant gives it at $20 - people leave for that), and
+    "unlimited" on any plan (one heavy user costs more than a hundred
+    light ones; it is the cost that ends the company). Owner decides: the
+    prices, the allowances, and whether today's $15 / $75 plans move to them
+    (people already paying keep their price until they choose to change).
 34. **Look like the owner's pictures** (leading assistants' and coding tools'
     web apps) in general sense - quiet sidebar, plain line icons with no boxes,
     the composer, an environment chip above Coding's box - while keeping

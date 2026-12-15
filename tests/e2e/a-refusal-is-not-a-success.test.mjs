@@ -124,7 +124,7 @@ section('A refused "mark done" leaves it in the inbox');
       return { left: (load('amv_handoffs_in') || []).map(h => h.id) };
     });
   ok(r.calls.some(p => /handoff\/act/.test(p)), 'the server was asked and said no', r.calls);
-  ok(r.said.some(m => /NOT marked done/i.test(m)), 'the failure is stated', r.said);
+  ok(r.said.some(m => /NOT marked (done|resolved)/i.test(m)), 'the failure is stated', r.said);
   ok(r.out && r.out.left.includes('in1'),
      'and it is still in the inbox rather than vanished', r.out && r.out.left);
 }

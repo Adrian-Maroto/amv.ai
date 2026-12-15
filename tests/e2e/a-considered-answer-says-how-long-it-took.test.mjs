@@ -82,6 +82,13 @@ section('Minutes read as minutes, and nothing shows while it is being written');
   ok(r[1] === '' && r[2] === '', 'not while streaming, and never on the person’s own message', r);
 }
 
+section('An answer that used tools on the way says Worked for (owner, Dec 15)');
+{
+  const r = await page.evaluate(() => [_tookHTML({ _took: 26000, _worked: true }, false), _tookHTML({ _took: 26000 }, false)]);
+  ok(/Worked for 26s/.test(r[0]), 'searched, ran code or read files: "Worked for 26s"', r[0]);
+  ok(/Thought for 26s/.test(r[1]), 'only thought: "Thought for 26s"', r[1]);
+}
+
 await L.close();
 if (report('a-considered-answer-says-how-long-it-took') > 0) process.exitCode = 1;
 done();

@@ -54,6 +54,9 @@ ok(/WHEN YOU MAKE OR PLAN SOMETHING/.test(sys) && /never a bare line like \\?"Mo
 ok(/why you chose it over the alternatives/.test(sys) && /what to book ahead/.test(sys), 'what to do, how, why, and the practical notes', true);
 ok(/short and bare only when the person asks for that/.test(sys), 'and short only when that is asked for', true);
 ok(/```chart/.test(sys) && /```quiz/.test(sys) && /ACCURACY/.test(sys), 'with the pieces and the core rules, all in the one prompt', true);
+/* Dec 15 (owner, queue 32): answers shaped like the leading assistants'. */
+ok(/THE SHAPE OF A LONGER ANSWER/.test(sys) && /short paragraphs of two to four sentences/.test(sys) && /\*\*Why 90%\?\*\*/.test(sys), 'a longer answer: short paragraphs, a heading per part, a bold lead-in like "Why 90%?"', true);
+ok(/estimate, a score or a chance is shown as a gauge/.test(sys) && /flowchart/.test(sys) && /A short answer stays short/.test(sys), 'an estimate as a gauge, steps as a flowchart, and a short answer left short', true);
 
 section('If the part cannot be fetched, the turn is still sent');
 /* Service workers blocked, so the refusal below is what the page meets. */
