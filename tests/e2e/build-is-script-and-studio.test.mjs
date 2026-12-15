@@ -117,9 +117,12 @@ section('Build opens Script and Studio under it, and the screen stays');
   ok(out.tab === 'chat' && !out.ws && out.sb !== 'none', 'the back arrow leaves Script for AMV, sidebar back', out);
   await p.evaluate(() => _wsLibrary('studio'));
   await p.waitForSelector('.ws-lib', { timeout: 10000 });
-  await p.click('#app-brand');
+  /* Owner, Dec 15 (queue 47): the top bar names only the place - no AMV
+     name in Coding or Studio; the back arrow is the way to the main chat. */
+  ok(await p.evaluate(() => document.getElementById('app-brand').getBoundingClientRect().width === 0 && document.getElementById('nav-crumb').innerText.trim() === 'Studio'), 'the top bar says only "Studio", with no AMV name');
+  await p.click('#nav-back');
   await p.waitForTimeout(400);
-  ok((await p.evaluate(() => S.tab)) === 'chat', 'the AMV name does the same');
+  ok((await p.evaluate(() => S.tab)) === 'chat', 'and the back arrow goes to the main chat');
 
   section('More opens and closes; the library stays in reach inside a session');
   await p.evaluate(() => _wsLibrary('script'));

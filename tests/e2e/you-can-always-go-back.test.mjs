@@ -26,16 +26,15 @@ await page.waitForSelector('.sn-btn[data-sp="billing"]');
 await page.click('.sn-btn[data-sp="billing"]');
 await page.evaluate(() => setTab('team'));
 ok((await where()).tab === 'team', 'on Team', await where());
-ok(await arrow(), 'with a Back arrow in the top bar', true);
+/* Owner, Dec 15: the top bar's arrow no longer retraces AMV's steps. It is
+   only in Coding and Studio, and goes to the main chat. */
+ok(!(await arrow()), 'no arrow in the top bar outside Coding and Studio', await arrow());
 
-section('Back walks the same path: Team, the section, the Settings page, chat');
-await page.click('#nav-back');
-await page.waitForTimeout(200);
+section('The browser Back walks the same path: Team, the section, the Settings page, chat');
+await page.goBack();
+await page.waitForTimeout(250);
 let w = await where();
-ok(w.tab === 'settings' && w.pane === 'billing', 'Back from Team lands on the Settings section it came from - this was the complaint', w);
-/* Settings is a panel over the page now, so the top bar's arrow is under its
-   backdrop. Inside it, Back is the browser's or the phone's, walking the same
-   path; X and Esc close it outright (the section after next). */
+ok(w.tab === 'settings' && w.pane === 'billing', 'Back from Team lands on the Settings section it came from', w);
 await page.goBack();
 await page.waitForTimeout(250);
 w = await where();
@@ -44,7 +43,17 @@ await page.goBack();
 await page.waitForTimeout(250);
 w = await where();
 ok(w.tab === 'chat', 'then chat', w);
-ok(!(await arrow()), 'and the arrow goes when there is nowhere left to go', await arrow());
+
+section('In Coding and Studio the arrow is there, and goes to the main chat - every time');
+for (const t of ['script', 'studio', 'script']) {
+  await page.evaluate((t) => _wsLibrary(t), t);
+  await page.waitForSelector('.ws-lib', { timeout: 45000 });
+  ok(await arrow(), 'in ' + t + ' the arrow shows', await arrow());
+  await page.click('#nav-back');
+  await page.waitForTimeout(300);
+  ok((await where()).tab === 'chat', 'and it goes to the main chat', await where());
+  ok(!(await arrow()), 'where it is gone again', await arrow());
+}
 
 section('The browser Back does the same');
 await page.evaluate(() => setTab('memory'));

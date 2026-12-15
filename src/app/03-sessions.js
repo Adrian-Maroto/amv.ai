@@ -2030,7 +2030,10 @@ function navBack(){
 }
 function _navPaint(){
   const b = document.getElementById('nav-back');
-  if(b) b.hidden = !_NAV.stack.length && !document.body.classList.contains('ws-on');
+  /* Only in Coding and Studio, and it goes to the main chat (owner, Dec 15:
+     "remove the arrow that retraces my steps"). The browser's own Back still
+     walks the path. */
+  if(b) b.hidden = !document.body.classList.contains('ws-on');
 }
 try{
   window.addEventListener('popstate', () => {

@@ -144,6 +144,25 @@ section('Prompts saved from the marketplace work like any other');
   await page.evaluate(() => closeOvr());
 }
 
+section('Temporary chat and Study mode can both be on (owner, Dec 15: "they cancel each other out")');
+{
+  await page.evaluate(() => { closeOvr?.(); setTab('chat'); openFreshChat(); });
+  await page.waitForTimeout(300);
+  const st = () => page.evaluate(() => ({ temp: document.getElementById('cv-temp').getAttribute('aria-pressed'), study: document.getElementById('cv-study').getAttribute('aria-pressed') }));
+  await page.click('#cv-study'); await page.waitForTimeout(200);
+  await page.click('#cv-temp'); await page.waitForTimeout(300);
+  let r = await st();
+  ok(r.temp === 'true' && r.study === 'true', 'Study on, then Temporary on: both stay on', r);
+  await page.click('#cv-temp'); await page.waitForTimeout(300);
+  r = await st();
+  ok(r.temp === 'false' && r.study === 'true', 'Temporary off again: Study is still on', r);
+  await page.click('#cv-study'); await page.waitForTimeout(200);
+  await page.click('#cv-temp'); await page.waitForTimeout(300);
+  await page.click('#cv-study'); await page.waitForTimeout(200);
+  r = await st();
+  ok(r.temp === 'true' && r.study === 'true', 'Temporary first, then Study: both on', r);
+}
+
 section('No JavaScript errors');
 ok(errors.length === 0, 'zero uncaught page errors', errors.slice(0, 3));
 

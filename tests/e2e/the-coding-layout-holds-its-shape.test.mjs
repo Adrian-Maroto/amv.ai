@@ -81,7 +81,9 @@ section('1024 wide, Code open: the chat keeps its width and its header is one li
   const m = await measure(page);
   ok(m.chat >= 379, 'the chat column is at least 380 pixels wide', m.chat);
   ok(m.oneLine && m.barH <= 49, 'its header is one 48-pixel line', m);
-  ok(await page.evaluate(() => !!document.querySelector('.dev-bar .bld-home') && document.querySelector('.dev-bar .bld-home').textContent.includes('Library')), 'the way back to the Library is still named for a screen reader');
+  /* Owner, Dec 15 (queue 47): no Library button while you work - the
+     sidebar's Your code and the back arrow are the ways out. */
+  ok(await page.evaluate(() => { const b = document.querySelector('.dev-bar .bld-home'); return !b || b.getBoundingClientRect().width === 0; }), 'no Library button in the bar while you work');
   ok(m.boxH === closed.boxH, 'the box you type in keeps its height, so nothing moves up', [closed.boxH, m.boxH]);
   ok(m.ph, 'its hint fits on one line');
   ok(m.whole, 'all three choices are whole and inside the box', m.labels);
@@ -145,8 +147,7 @@ section('1024 wide, in Tamil (long words): the header still holds one line, and 
   const m = await measure(page);
   ok(m.oneLine && m.barH <= 49, 'one 48-pixel line, even this narrow', m);
   ok(await pressable(page, '.dev-tx-b[data-tx="preview"]'), 'nothing lies over Preview');
-  const back = await page.evaluate(() => { const b = document.querySelector('.dev-bar .bld-home'); const r = b.getBoundingClientRect(); return { w: r.width, named: (b.textContent || '').trim().length > 0 }; });
-  ok(back.w <= 48 && back.named, 'the way back to the Library is its arrow, still named', back);
+  ok(await page.evaluate(() => { const b = document.querySelector('.dev-bar .bld-home'); return !b || b.getBoundingClientRect().width === 0; }), 'and no Library button here either');
   await page.screenshot({ path: SHOTS + 'shape-1024-ta.png' });
   ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
   await app.close();

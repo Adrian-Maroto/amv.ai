@@ -22,7 +22,12 @@
    Dev has had.
 
    Both go to the same place, because "Builds" should mean one thing whichever
-   surface you left and whatever size the screen is. */
+   surface you left and whatever size the screen is.
+
+   Dec 15 (owner, queue 47): no Library button while you work, on a phone
+   either. The ways out are the top bar's back arrow - outside every pane, so
+   no pane switch can hide it - which goes to the main chat, and the menu's
+   Your code. Both are held here, and the work is still saved on the way. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 
@@ -53,18 +58,13 @@ async function openBuildOnPhone() {
 }
 
 const backState = () => page.evaluate(() => {
-  const back = document.querySelector('.mv-toggle .mv-back');
+  const back = document.getElementById('nav-back');
   const pane = document.querySelector('.dev-chat-pane');
-  if (!back) return { found: false, paneDisplay: pane ? getComputedStyle(pane).display : null };
   const cs = getComputedStyle(back), b = back.getBoundingClientRect();
   return {
-    found: true,
-    visible: cs.display !== 'none' && cs.visibility !== 'hidden' && b.width > 0 && b.height > 0,
+    found: !!back, library: [...document.querySelectorAll('.mv-back, .bld-home')].some(e => e.getBoundingClientRect().width > 0),
+    visible: !back.hidden && cs.display !== 'none' && cs.visibility !== 'hidden' && b.width > 0 && b.height > 0,
     height: Math.round(b.height),
-    /* Measured with the harness comparator rather than by rounding here.
-       Rounding first turns 39.6 into 40 and calls it a pass; __under is the
-       one instrument every other suite uses for a rendered box, and
-       every-page-can-measure-itself exists to keep it that way. */
     bigEnough: !__under(b.height, 40),
     paneDisplay: pane ? getComputedStyle(pane).display : null,
   };
@@ -78,14 +78,16 @@ section('Inside a build on a phone, the way back is on screen');
   const b = await backState();
   ok(b.paneDisplay === 'none',
      'the pane that USED to hold the only back button is hidden - the original fault', b.paneDisplay);
-  ok(b.found, 'and there is still a way back, because it is not in that pane', b);
-  ok(b.visible, 'it is actually visible', b);
+  ok(!b.library, 'no Library button while you work (owner, Dec 15)', b);
+  ok(b.found && b.visible, 'the top bar\'s back arrow is there, outside every pane', b);
   ok(b.bigEnough, 'and big enough to hit with a thumb', b.height);
 }
 
-section('Pressing it lands on the page that lists your builds');
+section('The menu\'s Your code lands on the page that lists your builds');
 {
-  await page.click('.mv-toggle .mv-back');
+  await page.click('#tsb');
+  await page.waitForTimeout(400);
+  await page.click('#ws-side .ws-nav-i[data-ws="library"]');
   await page.waitForSelector('.ws-lib', { timeout: 10000 });
   const after = await page.evaluate(() => ({
     tab: S.tab, library: !!document.querySelector('.ws-lib'),
@@ -95,6 +97,13 @@ section('Pressing it lands on the page that lists your builds');
   ok(after.tab === 'script' && after.library, "Script's library - the page that lists them", after);
   ok(after.listed.includes('a landing page'), 'with the build just left on it, saved', after.listed);
   ok(after.canStart, 'and a way to start another one', after);
+}
+
+section('The back arrow goes to the main chat');
+{
+  await page.click('#nav-back');
+  await page.waitForTimeout(400);
+  ok(await page.evaluate(() => S.tab === 'chat'), 'the main chat', await page.evaluate(() => S.tab));
 }
 
 section('Lab has a way back at all, which it never did');

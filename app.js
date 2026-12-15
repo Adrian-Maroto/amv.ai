@@ -6932,7 +6932,10 @@ function navBack(){
 }
 function _navPaint(){
   const b = document.getElementById('nav-back');
-  if(b) b.hidden = !_NAV.stack.length && !document.body.classList.contains('ws-on');
+  /* Only in Coding and Studio, and it goes to the main chat (owner, Dec 15:
+     "remove the arrow that retraces my steps"). The browser's own Back still
+     walks the path. */
+  if(b) b.hidden = !document.body.classList.contains('ws-on');
 }
 try{
   window.addEventListener('popstate', () => {
@@ -8160,7 +8163,10 @@ function toggleStudyMode(id){
 /* The two marks at the top right of chat say whether each is on. Pressed in
    a temporary chat, the dashed bubble leaves it for an ordinary new chat. */
 function _cvModesPaint(){ const a=$('cv-temp'), b=$('cv-study'); if(a) a.setAttribute('aria-pressed', _isTempChat()); if(b) b.setAttribute('aria-pressed', _isStudyChat()); }
-function cvTemp(){ if(_isTempChat()) newChat(); else startTempChat(); }
+/* Either way, Study mode stays as it was: the two are separate switches
+   (owner, Dec 15: "they cancel each other out"). */
+function cvTemp(){ const st=_isStudyChat(); if(_isTempChat()) newChat(); else startTempChat();
+  const c=getCurConv(); if(st && c && !c.study){ c.study=true; try{ renderChatMsgs(); }catch(e){} } }
 try{ window.cvTemp=cvTemp; }catch(e){}
 function _studyBannerHTML(){
   return _isStudyChat()
@@ -32984,7 +32990,7 @@ function setupApp(){
   /* On Script and Studio the menu button opens their own left bar, and Back
      with nowhere left to go returns to AMV. */
   on($('tsb'),'click',()=>{ if(document.body.classList.contains('ws-on') && window._wsSideToggle) return window._wsSideToggle(); toggleSb(); });
-  on($('nav-back'),'click',()=>{ if(!navBack() && document.body.classList.contains('ws-on')) setTab('chat'); });
+  on($('nav-back'),'click',()=>setTab('chat'));
   try{ _navPaint(); }catch(e){}
   on($('theme-btn'),'click',function(){ _themeFlip(); });
   on($('nav-av'),'click',function(e){ e.stopPropagation(); showProfMenu(this); });

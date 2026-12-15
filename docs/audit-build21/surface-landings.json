@@ -10,8 +10,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good to see you, Dee.Good to see you, Dee.",
-   "drew": 256,
+   "heading": "Good morning, DeeGood morning, Dee",
+   "drew": 248,
    "overlayOpen": false,
    "menu": ""
   },
@@ -291,7 +291,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "What should we code?",
-   "drew": 589,
+   "drew": 585,
    "overlayOpen": false,
    "menu": ""
   },
@@ -305,7 +305,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "What code should we revise?",
-   "drew": 508,
+   "drew": 504,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1074,8 +1074,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good morning, DeeGood morning, Dee",
-   "drew": 193,
+   "heading": "Good to see you, Dee.Good to see you, Dee.",
+   "drew": 201,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1355,7 +1355,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "What should we code?",
-   "drew": 421,
+   "drew": 425,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1369,7 +1369,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "What code should we revise?",
-   "drew": 524,
+   "drew": 528,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1760,8 +1760,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good morning, DeeGood morning, Dee",
-   "drew": 193,
+   "heading": "Good to see you, Dee.Good to see you, Dee.",
+   "drew": 201,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1774,8 +1774,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good morning, DeeGood morning, Dee",
-   "drew": 193,
+   "heading": "Good to see you, Dee.Good to see you, Dee.",
+   "drew": 201,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1845,7 +1845,7 @@
    "pane": "account",
    "dialog": true,
    "heading": "All jobs",
-   "drew": 4578,
+   "drew": 4576,
    "overlayOpen": true,
    "menu": ""
   },
@@ -2124,8 +2124,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good morning, DeeGood morning, Dee",
-   "drew": 193,
+   "heading": "Good to see you, Dee.Good to see you, Dee.",
+   "drew": 201,
    "overlayOpen": false,
    "menu": "Research mode AMV searches many sources and writes a report with citations. Quick research ~10-20 sources, under a minute Deep research 50+ sources, a few minutes Exhaustive Hundreds of sources, several minutes"
   },

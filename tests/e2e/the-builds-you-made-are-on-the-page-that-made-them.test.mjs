@@ -106,7 +106,9 @@ section('Opening one gives you the project back');
   await openCard('a snake game');
   const r = await page.evaluate(() => ({ files: Object.keys(_DEV.project || {}), log: (_DEV.log || []).length,
     library: !!document.querySelector('.ws-lib'),
-    homeBtn: (() => { const e = document.getElementById('bld-home'); return !!(e && e.getBoundingClientRect().height > 0); })() }));
+    /* The way out is the sidebar's Your code (owner, Dec 15: no Library
+       button while you work). */
+    homeBtn: (() => { const e = document.querySelector('#ws-side .ws-nav-i[data-ws="library"]'); return !!(e && e.getBoundingClientRect().height > 0); })() }));
   ok(r.files.includes('index.html'), 'the files are there', r.files);
   ok(r.log === 1, 'and the conversation that made them', r.log);
   ok(!r.library, 'the library gives way to the work', r.library);
@@ -120,7 +122,7 @@ section('And you can always get back out, and into another one');
      with the flush deleted). */
   const back = await page.evaluate(async () => {
     _DEV.project['LAST_MINUTE.txt'] = 'written just before leaving';
-    document.getElementById('bld-home').click();
+    document.querySelector('#ws-side .ws-nav-i[data-ws="library"]').click();
     for (let i = 0; i < 40 && !document.querySelector('.ws-lib'); i++) await new Promise(r => setTimeout(r, 100));
     const listed = document.querySelectorAll('.ws-card').length;
     const library = !!document.querySelector('.ws-lib');
@@ -132,7 +134,7 @@ section('And you can always get back out, and into another one');
       restored = Object.keys(_DEV.project || {}).length;
       restoredLog = (_DEV.log || []).length;
       lastMinute = Object.keys(_DEV.project || {}).includes('LAST_MINUTE.txt');
-      const h = document.getElementById('bld-home');
+      const h = document.querySelector('#ws-side .ws-nav-i[data-ws="library"]');
       if (h) { h.click(); for (let i = 0; i < 40 && !document.querySelector('.ws-lib'); i++) await new Promise(r => setTimeout(r, 100)); }
     }
     return { library, rows: listed, restored, restoredLog, lastMinute, backOnList: document.querySelectorAll('.ws-card').length };

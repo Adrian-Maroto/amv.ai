@@ -1,0 +1,55 @@
+# Suggestions spotted while working (queue item 48)
+
+What looked wrong, out of place or missing on a screen that was open for
+other work. One line each: the screen, what, and why. The owner picks; nothing
+here is built until it is queued. Newest at the bottom. Started Dec 15.
+
+## Remove
+1. **Settings > Account** - the "Email Account" pill under the email says nothing the email does not.
+2. **Top bar** - the page name in the middle ("Usage", "Settings", "Help Center") repeats the page's own big title right under it.
+3. **Main sidebar** - the "Create" and "Agents" labels: the leading assistants' sidebars have no group labels above four entries.
+4. **Top bar** - the keyboard-shortcuts icon: few people use it daily; it belongs in the account menu (and on "?").
+5. **Top bar** - the light/dark switch: one press people make once; Settings > Appearance and the account menu are enough.
+6. **Avatar** - the orange dot that is always there: it never says what is new, so it reads as a fault.
+7. **Usage page** - "Things AMV remembers" is a Memory fact, not usage.
+8. **Usage page** - for a new account, four cards of "~0 hrs" / "0" and a chart of empty bars: show one sentence until there is something to count.
+9. **Studio** - the gold "Accessibility: the page does not say its language" under nearly every first design: AMV should fix that in the design itself, not report it.
+10. **Integrations** - the country picker: the same question the owner took off Tasks (item 36); services can be ordered without asking.
+11. **Crew** - "Jobs for the United States" and its country picker, for the same reason.
+12. **Coding composer** - "Auto · picks for you": "Auto" is enough.
+13. **Plans** - the greyed "Your current plan" button looks broken; a quiet "Current plan" label reads right.
+14. **Settings** - the "Close" pill: an × in the corner is what every leading app uses.
+
+## Change
+15. **Integrations** - letter tiles in coloured squares (G, O, Y): real logos, or the name alone - a coloured letter looks like a placeholder.
+16. **Integrations** - the two-line intro about keys and addresses: one short line; the detail belongs on the connect window.
+17. **Crew cards** - with the icon tile gone, the icon still has a 48px column: tighten it so the title starts closer.
+18. **Crew cards** - "Every day" sits alone at the bottom of a tall card: put it beside the title, smaller.
+19. **Help center** - the "How can we help?" title is in a different face from every other page title (item 44).
+20. **Plans** - each plan lists 8-10 bold fragments: five plain lines each, and "Compare every feature" below.
+21. **Plans page** - no sidebar, unlike every other page: it feels like leaving the app.
+22. **Billing vs Usage** - Billing says "25 messages every 5 hours", Usage says "0 / 15,000 used this window": two units for one allowance. One number, one word, everywhere (the usage mark too).
+23. **Coding** - a project is named by the first thing typed ("Make a bakery site with a me..."): name it by what was made ("Rosa Bakery site").
+24. **Coding composer** - "Effort: engine default" and "Ask before changes" read like settings: "Thinks: normal", "Asks first" - or one settings icon.
+25. **Phone Coding** - the switch says Library | Build | Preview; "Build" is the conversation: call it Chat.
+26. **Phone Studio** - Design | Preview: "Design" is the conversation: call it Chat.
+27. **Phone Studio** - the Library button is a large boxed row of its own above the conversation (item 47 removes it).
+28. **Studio library** - "All types" / "Most recent" look like text boxes: plain words with a small arrow.
+29. **Studio** - "Nothing painted yet.": "No designs yet."
+30. **Top bar** - the bell sits on the left by the logo; the leading apps keep notifications with the account, on the right.
+31. **Main sidebar foot** - four icons with no words (Tasks, Integrations, Memory, Spending): nobody can tell them apart without hovering. Words, or into the account menu.
+32. **Settings** - five sections, while Memory, Spending and Integrations live elsewhere: one Settings with all of them listed.
+33. **Handoff** - an accent "Collaboration" label above the title that no other page has.
+34. **Help center** - the category chips and the category cards say the same list twice.
+35. **Settings > Account** - a pencil emoji on the avatar: a line icon like the rest.
+36. **Usage page** - "remaining on your Free plan" and "until usage resets" in two corners of one card: one sentence ("100% left - starts over in 4 h 59 min").
+
+## Add
+37. **Coding / Studio recents** - a search box once there are more than ten.
+38. **Main chat** - a pinned group at the top of Recents (item 45).
+39. **Every list screen** (Crew, Tasks, Integrations, Help) - a keyboard shortcut to focus its search ("/").
+40. **Usage page** - which engine used how much, for people on the top plans (item 33 needs it anyway).
+41. **Phone Studio** - a whole row holds only Download and GitHub: put them at the end of the Design / Preview row.
+42. **Phone Coding** - Download and GitHub cannot be reached on a phone at all (their bar is hidden there): a small "..." at the end of the Build / Preview row.
+43. **Coding preview** - its own 48px strip holds only a close ×: a thin strip with the page's address and a reload, the way a browser frame reads, or nothing.
+44. **Coding / Studio** - Preview pressed again closes the panel, which nobody guesses: the pressed state should look pressed (filled), so a second press reads as "off".

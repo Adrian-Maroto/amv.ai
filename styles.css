@@ -18960,3 +18960,7 @@ body.light .mb.u{background:var(--s2)!important}
 :root:not(#_a):not(#_b):not(#_c) :is(#vc,#set-modal,#app) :is(.dev-upload-btn,.dev-repo){color:var(--tx)!important}
 #app :is(.cj-card-ic,.cw-job-ic,.dsn-tile-ic){background:none!important;box-shadow:none!important}
 #app :is(.cj-card-ic,.cj-p-ic,.cw-job-ic,.dsn-tile-ic) .line-ic{opacity:1}
+
+/* LAYER A502 - Coding and Studio name only themselves (owner, Dec 15, queue
+   47): the top bar says "Coding" or "Studio", with no AMV name before it. */
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #anav #app-brand,:root:not(#_a):not(#_b):not(#_c) body.ws-on #anav #nav-crumb .nav-crumb-sep{display:none!important}

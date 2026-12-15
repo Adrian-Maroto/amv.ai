@@ -54,7 +54,10 @@ function toggleStudyMode(id){
 /* The two marks at the top right of chat say whether each is on. Pressed in
    a temporary chat, the dashed bubble leaves it for an ordinary new chat. */
 function _cvModesPaint(){ const a=$('cv-temp'), b=$('cv-study'); if(a) a.setAttribute('aria-pressed', _isTempChat()); if(b) b.setAttribute('aria-pressed', _isStudyChat()); }
-function cvTemp(){ if(_isTempChat()) newChat(); else startTempChat(); }
+/* Either way, Study mode stays as it was: the two are separate switches
+   (owner, Dec 15: "they cancel each other out"). */
+function cvTemp(){ const st=_isStudyChat(); if(_isTempChat()) newChat(); else startTempChat();
+  const c=getCurConv(); if(st && c && !c.study){ c.study=true; try{ renderChatMsgs(); }catch(e){} } }
 try{ window.cvTemp=cvTemp; }catch(e){}
 function _studyBannerHTML(){
   return _isStudyChat()

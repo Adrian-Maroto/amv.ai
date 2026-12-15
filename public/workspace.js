@@ -150,6 +150,11 @@
   function act(p, k, b){
     closeSide();
     if (k === 'new') return window._wsNew(p);
+    /* Leaving work for the library goes the way the old Library button did
+       - saved to Recents and let go - now that the button is gone while you
+       work (owner, Dec 15). Its handler is the surface's own leave. */
+    const home = document.getElementById('bld-home');
+    if (k === 'library' && home && !_WS_HOME[p]) { ST.pane[p] = 'library'; home.click(); return; }
     if (k === 'search' || k === 'library') { ST.pane[p] = 'library'; _wsLibrary(p); if (k === 'search') setTimeout(() => { const i = document.getElementById('ws-q'); if (i) i.focus(); }, 0); return; }
     if (k === 'plugins') { ST.pane[p] = 'plugins'; _wsLibrary(p); return; }
     if (k === 'more') return moreMenu(p, b);
@@ -1618,7 +1623,11 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-chip-x{flex:none;width:24px;height:24px;border:0;border-radius:50%;background:none;color:var(--mu);font-size:16px;line-height:1;cursor:pointer}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-chip-x:hover{background:var(--s3);color:var(--tx)}
 /* On a phone the Build/Preview switch carries its own Library button, so Coding's bar (which holds only that) would say it twice. */
-@media (max-width:760px){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell:has(> .mv-toggle .mv-back) .dev-chat-pane .dev-bar{display:none!important}}
+@media (max-width:760px){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell:has(> .mv-toggle) .dev-chat-pane .dev-bar{display:none!important}}
+/* While you work there is no Library button and no badge (owner, Dec 15,
+   queue 47): the sidebar's Your code / Your designs and the back arrow are
+   the ways out. */
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx:not(.dev-blank) .bld-home,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .bld-home,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc :is(.dev-shell,.studio-canvas) > .mv-toggle .mv-back{display:none!important}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tune{flex:none;display:grid;gap:var(--sp-1);margin:0 var(--sp-4) var(--sp-2);padding:var(--sp-3);border:1px solid var(--bd);border-radius:var(--r-lg);background:var(--s1);font-size:var(--t-sm);color:var(--tx)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tune-h{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-tune-r{display:grid;grid-template-columns:96px 1fr 44px;align-items:center;gap:var(--sp-2);color:var(--mu)}
@@ -1780,8 +1789,33 @@ body.ws-on #nav-title{display:none}
 @media (pointer:coarse){.cv-ic,.cv-back{min-width:44px;min-height:44px}}
 /* The file's path as it is written - the name a person looks for - not in capitals. */
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-code-layout .dev-code-h{text-transform:none!important;letter-spacing:0!important;font-size:var(--t-sm)!important;color:var(--mu)!important}
+/* ONE BAR (owner, Dec 13, queue 10-11; approved Dec 15). In a project, the
+   session's own bar - Library, Preview / Code, Download, GitHub - sits in
+   AMV's top bar, at its right, so the work starts under one 48px bar instead
+   of two. Placed against the measured edges of the top bar's two ends
+   (--ws-bar-l, --ws-bar-r), so a longer word in another language or an extra
+   icon never runs under it. A phone keeps its own switch. */
+@media (min-width:761px){
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx:not(.dev-blank) .dev-chat-pane > .build-bar,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .studio-bar{position:fixed!important;top:0!important;left:auto!important;right:var(--ws-bar-r,140px)!important;z-index:61;container-type:normal!important;width:auto!important;max-width:calc(100vw - var(--ws-bar-l,330px) - var(--ws-bar-r,140px));height:var(--nav-h,48px)!important;min-height:0!important;margin:0!important;padding:0!important;border:0!important;background:none!important;box-shadow:none!important;display:flex!important;align-items:center;justify-content:flex-end;gap:var(--sp-2)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx:not(.dev-blank) .dev-chat-pane > .build-bar .dev-bar-l,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .studio-bar .dev-bar-l{flex:0 1 auto!important;min-width:0}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx:not(.dev-blank) .dev-chat-pane > .build-bar :is(.dev-bar-l,.dev-bar-r),:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .studio-bar .st-bar-r{flex:none!important;width:auto!important;min-width:max-content}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx:not(.dev-blank) .dev-chat-pane > .build-bar .dev-badge{display:none!important}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx #studio-rb{display:none!important}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx.st-open{grid-template-columns:minmax(320px,360px) minmax(0,1fr)!important}
+}
+@media (min-width:761px) and (max-width:1000px){
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx:not(.dev-blank) .dev-chat-pane > .build-bar .bld-home,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .studio-bar .bld-home{font-size:0!important;gap:0!important;padding:0 var(--sp-2)!important}
+}
+/* A phone shows one pane at a time: the conversation, or the design. */
+@media (max-width:760px){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx:has(> .mv-toggle):not(.mv-show-out) > .studio-stage{display:none!important}:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx:has(> .mv-toggle):not(.mv-show-out){height:100%!important;grid-template-rows:auto minmax(0,1fr)!important}:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx:has(> .mv-toggle):not(.mv-show-out) > .studio-side{min-height:0}}
 `;
     document.head.appendChild(st);
+    /* Where the top bar's two ends are, for the one bar that sits between them. */
+    const fit = () => { const l = document.querySelector('#anav .nav-l'), r = document.querySelector('#anav .nav-r'), w = document.documentElement.clientWidth, d = document.documentElement.style;
+      if (r) d.setProperty('--ws-bar-r', Math.max(0, Math.round(w - r.getBoundingClientRect().left + 8)) + 'px');
+      if (l) d.setProperty('--ws-bar-l', Math.round(l.getBoundingClientRect().right + 12) + 'px'); };
+    fit(); window.addEventListener('resize', fit);
+    try { const ro = new ResizeObserver(fit); document.querySelectorAll('#anav .nav-l, #anav .nav-r').forEach(x => ro.observe(x)); } catch (e) { /* the resize listener still places it */ }
     /* The box grows with what is typed, and shrinks back once it is sent. */
     const grow = (t) => { if (!t || (t.id !== 'dev-msg' && t.id !== 'studio-refine')) return; t.rows = 1; t.style.height = '0px'; t.style.height = Math.min(Math.max(t.scrollHeight, 26), 200) + 'px'; };
     window._amvBoxGrow = grow;

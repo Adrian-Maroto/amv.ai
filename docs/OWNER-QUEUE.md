@@ -37,9 +37,9 @@ font. Suite: `e2e/a-big-project-opens-and-stays`.
    their text gets small. Must hold its shape.
 8. **(Done Dec 14.)** **Preview cannot be clicked while in Code.**
 9. **(Done Dec 14.)** **Your code / Your designs show a preview** of each item.
-10. **Coding and Studio must look and work differently** - in their structure
+10. **(Done Dec 15.)** **Coding and Studio must look and work differently** - in their structure
     and in what they produce - so it is obvious which one to use and why.
-11. **The top bars in Coding and Studio are too tall and clunky**; they should
+11. **(Done Dec 15.)** **The top bars in Coding and Studio are too tall and clunky**; they should
     be as clean as the best design and coding tools.
 
 ### Plugins
@@ -297,6 +297,67 @@ Next: item 27 (thousands of tests: niche jobs typed into chat and Crew), then th
     further down the list come tasks for particular countries ("Compare
     savings rates in Germany", "How does this German bank..."), from many
     countries, not the visitor's alone. Replaces item 19's country chip.
+
+## Queued Dec 15, second message (owner: "add this to queue ... these are many things")
+37. **(Done Dec 15.)** **The back arrow at the top left**: no more "go back one step" through
+    AMV's history. It shows only in Coding and Studio, and it takes you to
+    the main chat - every time, including after you have left a design or a
+    project and come back (it used to vanish then).
+38. **Everything opens at once.** Opening the code ("see code"), a new
+    project, Share, the three-dot menus, the usage mark - each takes seconds
+    now and must take a moment. Where something really has to wait, a small
+    loader shows within half a second, the way the leading assistants do -
+    only on what really waits, not on everything. Measure each one before and
+    after.
+39. **The main chat's sidebar scrolls all the way** (every entry reachable).
+40. **Sidebars**: the main chat's sidebar a little wider (as the leading
+    assistants' are) and its white text a touch less bright. Coding's and
+    Studio's recents stay as they look now (owner: "I like how Coding and
+    Studio recent chats look"); they were raised as grey first, so check
+    them beside the main chat's once it changes.
+41. **(Done Dec 15.)** **Temporary chat and Study mode cancel each other out** - both must be
+    able to be on together.
+42. **Build sticks out** in the narrow (icon) sidebar: its arrow pokes out
+    beside the icon. Make it sit like the other icons.
+43. **Handoff, again**: slow, hard to understand, not organised. Only
+    Resolved / Not resolved (no Opened / Not opened); pressing one shows HOW
+    it was resolved - what the other person added. No "Open the project"
+    button on what you sent: pressing the item opens it.
+44. **One type family across AMV**, chosen on purpose: the same title font
+    for every section title (What should we build, Handoff, Tell AMV what to
+    do, Recents...). Owner's direction: a clean sans for the interface and
+    what you type (Inter or IBM Plex Sans), a readable serif for AMV's
+    replies (Source Serif or Georgia), a monospace for code (JetBrains Mono
+    or Geist Mono). Research the leading assistants' type, with a dated
+    source, and pick one set.
+45. **Pin, not star**, for a chat: a pinned chat sits above all the others.
+    The same in Coding's and Studio's recents.
+46. **The usage mark opens as fast as the leading assistants' does.**
+47. **(Done Dec 15.)** **Coding and Studio name only themselves** (owner, Dec 15): the top bar
+    says "Coding" or "Studio" - no "AMV.AI" before it. While you are
+    working, no Library button and no "Dev" / "Studio" badge (the sidebar's
+    Your code / Your designs and the back arrow are the ways out).
+48. **Suggestions as I work** (owner, Dec 15: "keep spotting mistakes ...
+    what looks bad, what to remove, what to add - 50+"): every time a screen
+    is open for other work, what looks wrong on it goes into
+    `docs/SUGGESTIONS.md`, one line each, with the screen and why. The
+    owner picks; nothing on that list is built without it being queued.
+49. **Remove "What AMV has done for you"** (owner, Dec 15: "that's
+    horrible") - the Usage page's top: the time-saved / requests / "things
+    AMV remembers" cards and the heading. Usage keeps what you have used and
+    what is left.
+50. **Every Crew job asks for what that job really needs** (owner, Dec 15:
+    "how does a find-a-job thing have a working website as a connector? It
+    should just need your cover letter and resume, the jobs you want, and
+    where to search - LinkedIn etc."). Go through EVERY job in the
+    catalogue, one by one, and check what its window says it works with:
+    no generic "a working website" where the job needs documents, choices or
+    named sites. A job hunt asks for: your CV, a cover letter, the roles,
+    the place (or remote), and which sites to search (LinkedIn, Indeed, the
+    country's own boards) - and shows each as a step you fill in. Write the
+    audit down (`docs/CREW-JOB-NEEDS.md`: job, what it asked for, what it
+    needs, fixed). Goes with item 24 (the documents a job works from).
+
 - **From the other account's list (Dec 10), still open:** Billing - the
   upgrade page scrolls as one page, Continue to payment shows the payment
   step and the methods really offered (money: owner approves before it

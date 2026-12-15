@@ -5,7 +5,7 @@ function setupApp(){
   /* On Script and Studio the menu button opens their own left bar, and Back
      with nowhere left to go returns to AMV. */
   on($('tsb'),'click',()=>{ if(document.body.classList.contains('ws-on') && window._wsSideToggle) return window._wsSideToggle(); toggleSb(); });
-  on($('nav-back'),'click',()=>{ if(!navBack() && document.body.classList.contains('ws-on')) setTab('chat'); });
+  on($('nav-back'),'click',()=>setTab('chat'));
   try{ _navPaint(); }catch(e){}
   on($('theme-btn'),'click',function(){ _themeFlip(); });
   on($('nav-av'),'click',function(e){ e.stopPropagation(); showProfMenu(this); });
