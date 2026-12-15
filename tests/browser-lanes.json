@@ -271,7 +271,7 @@
     "storage-keys-are-paired.test.mjs",
     "study-mode-and-how-amv-talks.test.mjs",
     "sync-client.test.mjs",
-    "tasks-know-where-you-are.test.mjs",
+    "tasks-are-the-same-for-everyone.test.mjs",
     "tasks-server-jobs.test.mjs",
     "team-reads-honest.test.mjs",
     "team-seats.test.mjs",

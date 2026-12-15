@@ -155,7 +155,7 @@ ok(/Mexico/.test(await head(page)), 'Mexico’s list', await head(page));
 await page.evaluate(() => setTab('settings'));
 await settle(page);
 /* Tasks asks a visitor to sign up first, so here it is the one setting it
-   reads that is checked; tasks-know-where-you-are opens Tasks itself. */
+   reads that is checked; Tasks has no country since Dec 15 (tasks-are-the-same-for-everyone). */
 ok(await page.evaluate(() => _cwCountryGuess()) === 'MX', 'the country Tasks reads is Mexico too', await page.evaluate(() => _cwCountryGuess()));
 await page.evaluate(() => setTab('crew'));
 await listReady(page);

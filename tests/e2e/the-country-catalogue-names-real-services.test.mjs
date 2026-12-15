@@ -48,14 +48,14 @@ section('Not in the page: its own file, fetched when needed');
    a task is text put in a new chat, and a company under it was wrong as
    often as the data's guess at a kind). The file still decides which tasks
    a country has; Integrations and Crew still name its services. */
-section('Tasks: each task once, naming no entry from the file');
+section('Tasks: each task once, naming no entry from the file (one list for everyone since Dec 15)');
 {
   await page.evaluate(() => setTab('tasks'));
   await page.waitForFunction(() => document.querySelector('#tk2-body .tk2-cat-h span') && document.querySelector('#tk2-body .tk-row'), null, { timeout: 15000 });
-  const exp = await page.evaluate(f => window.ccTasks(f).length, { ...file, kinds: { ...file.kinds, bank: file.kinds.bank.filter(e => !BAD.includes(e)) } });
+  const exp = await page.evaluate(() => { const w = window.ccWorldTasks(); return w.general.length + w.local.length; });
   /* The categories' "N examples" add up to every task (the chips carry no counts). */
   const head = await page.evaluate(() => [...document.querySelectorAll('#tk2-body .tk2-cat-h span')].reduce((s, e) => s + (+e.textContent.replace(/[^\d]/g, '') || 0), 0));
-  ok(head === exp && exp >= 40, 'the count is of every task the country has', { head, exp });
+  ok(head === exp && exp >= 200, 'the count is of every task on the list', { head, exp });
   /* Every one reachable: each category opened whole, Show more until there is no more. */
   const all = await page.evaluate(async () => {
     const seen = new Map();
@@ -77,7 +77,7 @@ section('Tasks: each task once, naming no entry from the file');
   await page.waitForTimeout(400);
   const v = await page.evaluate(() => ({ tab: S.tab, cur: S.cur, msgs: ((S.convs.find(c => c.id === S.cur) || {}).msgs || []).length, val: (document.getElementById('mta') || {}).value || '' }));
   ok(v.tab === 'chat' && v.cur !== before && v.msgs === 0, 'pressing one opens a new chat, not the last one', v);
-  ok(v.val.length > 20 && !/Banco Prueba|example\.es/.test(v.val) && /Spain/.test(v.val), 'with the task about the country, naming no bank', v.val.slice(0, 90));
+  ok(v.val.length > 20 && !/Banco Prueba|example\.es/.test(v.val) && /the country I live in/.test(v.val), 'with the task about where you live, naming no bank', v.val.slice(0, 90));
 }
 
 section('An entry that is not a plain name and a bare host is dropped');

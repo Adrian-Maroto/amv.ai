@@ -1,5 +1,6 @@
-/* A TASK COUNTS WHEN IT IS SENT, AND THE LEADER REACHES POPULAR
-   (Build 21 audit AMV21-55, 56).
+/* A TASK COUNTS WHEN IT IS SENT (Build 21 audit AMV21-56). Since Dec 15
+   (queue 36) Tasks is the same list for everyone, so the counts no longer
+   reorder Popular for a country (AMV21-55's part is retired with it).
 
    56: pressing a task counted it at once, though it only fills the composer -
    somebody who reads it and leaves was counted the same as somebody who sent
@@ -83,23 +84,17 @@ section('The answer arriving is counted as the second step, and only a real answ
   ok(r.other === 0, 'nor a turn ending in some other chat', r);
 }
 
-section('A measured leader outside the seed enters Popular');
+section('Popular is the same for everyone (owner, Dec 15, queue 36)');
 {
+  /* Counted for the record, but no country's counts reorder the list any
+     more: Tasks shows everyone the same tasks. */
   const r = await page.evaluate(async () => {
     setTab('chat'); _cwSetCountry('PT'); setTab('tasks');
     for (let i = 0; i < 80 && !_tkList.length; i++) await new Promise(x => setTimeout(x, 100));
-    const seedIds = new Set(_tkPop.map(t => t.id));
-    const outsider = _tkList.find(t => !seedIds.has(t.id));
-    const inSeed = _tkPop.slice(0, 2);
-    window.__pop = { enough: true, people: 40, counts: { [_tkSlug(outsider)]: 30, [_tkSlug(inSeed[0])]: 4, [_tkSlug(inSeed[1])]: 1 } };
-    _tkMeasured = false;
-    await _tkMeasure('PT', _tkCc);
-    return { first: _tkPop[0] && _tkPop[0].id, outsider: outsider.id, size: _tkPop.length, seedSize: seedIds.size,
-             note: (() => { _tkC = 'popular'; _tkPaint(); return document.getElementById('tk2-body') ? document.getElementById('tk2-body').textContent : ''; })() };
+    const w = window.ccWorldTasks();
+    return { same: JSON.stringify(_tkPop.map(t => t.id)) === JSON.stringify(w.popular.map(t => t.id)), measure: typeof window._tkMeasure };
   });
-  ok(r.first === r.outsider, 'the task sent most is first in Popular, though it was not in the seed list', r);
-  ok(r.size === r.seedSize, 'and Popular keeps its size', [r.size, r.seedSize]);
-  ok(/sent most/.test(r.note), 'the list says what it measures: tasks people here sent', r.note.slice(0, 200));
+  ok(r.same && r.measure === 'undefined', 'Popular is the one everyday list, not reordered by one country', r);
 }
 
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));

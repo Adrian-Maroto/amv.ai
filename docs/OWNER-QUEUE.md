@@ -218,7 +218,7 @@ items), to the full standard. Items 1-4 and 6 are done:
   the first rows are universal tasks only, and a task that names the country
   ("See a doctor in Germany") comes after them, behind See all. The earlier
   requests on record (Nov 15 country chip, Nov 28 no company names) still
-  hold. Research register row updated. Suite `e2e/tasks-are-universal-first`.
+  hold. Research register row updated. Suite `e2e/tasks-are-universal-first` (replaced Dec 15 by `tasks-are-the-same-for-everyone`, item 36).
 - **18** waits for the owner's logo file.
 - **20** Connected accounts are one rounded list with a hairline between
   accounts instead of a box each; each account's mark is a round tile in its
@@ -309,7 +309,7 @@ Next: item 27 (thousands of tests: niche jobs typed into chat and Crew), then th
     `docs/SUGGESTIONS.md`, for the owner to pick from.)
 35. **(Done Dec 15.)** **Grey to white, everywhere** (item 15 was the chat screen): check every
     screen, and icons drawn plain with no box behind them.
-36. **Tasks are the same for everyone** (owner, Dec 15): no country option on
+36. **(Done Dec 15.)** **Tasks are the same for everyone** (owner, Dec 15): no country option on
     Tasks at all. Everyone sees the general tasks first ("Compare savings
     rates", "Check my bank account"...); See all opens 200+ per section, and
     further down the list come tasks for particular countries ("Compare

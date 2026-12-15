@@ -392,7 +392,7 @@ let _tkPending = null;
 function _tkCountStart(key){
   try{
     if(!(window.AMV_API && AMV_API.live && AMV_API.hasSession)) return;
-    const t = _tkList.find(x => x.id === key); const cc = String(_tkCc).split('|')[0];
+    const t = _tkList.find(x => x.id === key); let cc = t && t.cc; if(!cc){ try{ cc = _cwCountryGuess(); }catch(e){ cc = ''; } }
     if(!t || !t.lead || !cc) return;
     _tkPending = { slug: _tkSlug(t), cc, conv: null, at: Date.now() };
   }catch(e){ /* a count, never a reason to stop a task */ }
@@ -426,28 +426,6 @@ function _tkOnTurnEnd(cid, stopped){
   }catch(e){ /* a count, never a reason to stop anything */ }
 }
 try{ window._tkOnSend = _tkOnSend; window._tkOnTurnEnd = _tkOnTurnEnd; }catch(e){}
-/* WHAT PEOPLE HERE START MOST, once enough people are behind it (the server's
-   floors). Measured tasks lead each section and Popular, most-started first;
-   the rest keep their order. Until then nothing moves. */
-let _tkMeasured = false;
-async function _tkMeasure(cc, key){
-  let d = null;
-  try{ const r = await AMV_API._fetch('/v1/tasks/popular?country=' + encodeURIComponent(cc)); d = await r.json().catch(() => null); }catch(e){ d = null; }
-  if(key !== _tkCc || !d || !d.enough || !d.counts) return;
-  const n = (t) => (d.counts[_tkSlug(t)] | 0);
-  const lead = (list) => list.map((t, i) => [t, i]).sort((a, b) => (n(b[0]) - n(a[0])) || (a[1] - b[1])).map(z => z[0]);
-  /* THE POOL FIRST, THEN THE TOP (Build 21 audit AMV21-55). Popular used to
-     re-sort only its own seed list, so a task people here send most could
-     never enter it. Now the pool is the seed plus every measured task in the
-     country's list; it is ranked by the measurement (seed order, then list
-     order, break ties) and the first N are Popular. */
-  const seed = _tkPop.length ? _tkPop : _tkList.slice(0, TK_POPULAR_N);
-  const seen = new Set(seed.map(t => t.id));
-  const pool = seed.concat(_tkList.filter(t => !seen.has(t.id) && n(t) > 0));
-  _tkList = lead(_tkList); _tkPop = lead(pool).slice(0, seed.length || TK_POPULAR_N);
-  _tkMeasured = true;
-  _tkPaint();
-}
 function launchTask(key){
   const prompt=TASKS[key]||_TASK_PROMPTS[key];
   if(!prompt){ toast('Task not found','error'); return; }
@@ -504,7 +482,7 @@ function _tkListHTML(){
   if(words.length || _tkC !== 'all'){
     const rows = (_tkC === 'popular' ? (_tkPop.length ? _tkPop : _tkList.slice(0, TK_POPULAR_N)) : _tkUniversalFirst(_tkList)).filter(t => (_tkC === 'all' || _tkC === 'popular' || _tkCatOf(t) === _tkC) && hit(t));
     if(!rows.length) return `<div class="cj-empty">${escH(T('No ready-made task for that. Ask AMV in your own words instead.'))} <button class="cj-link" id="tk-none-go">${escH(T('Ask in chat'))} →</button></div>`;
-    const note = _tkC === 'popular' ? (_tkMeasured ? T('First, the tasks people here sent most on AMV; then what they visit most.') : (() => { try{ return window.ccPopularNote(String(_tkCc).split('|')[0]); }catch(e){ return ''; } })()) : '';
+    const note = '';
     return (note ? `<p class="cc-measure">${escH(note)}</p>` : '') + `<div class="tk2-list">${rows.slice(0, _tkN).map(_tkRow).join('')}</div>`
       + (rows.length > _tkN ? `<div class="cj-more-w"><button class="btn bs" id="tk-more">${escH(T('Show more'))} <span class="cj-n">${(rows.length - _tkN).toLocaleString()}</span></button></div>` : '');
   }
@@ -523,7 +501,7 @@ function _tkListHTML(){
    the United States") comes after them in its section, so it shows only
    when See all is pressed and the list scrolled. Its order is otherwise
    kept (docs/RESEARCH.md). */
-const _tkNamesCountry = (t) => /\{c\}/.test(t.tpl || '');
+const _tkNamesCountry = (t) => !!t.local;
 const _tkUniversalFirst = (list) => list.filter(t => !_tkNamesCountry(t)).concat(list.filter(_tkNamesCountry));
 /* POPULAR: THE COUNTRY'S FIFTY (Nov 17, the owner). Most visited from that
    country first (Chrome UX Report - _ccByPop, docs/RESEARCH.md); since Nov 23
@@ -552,34 +530,22 @@ function _tkPaint(){
   on($('tk-more'), 'click', () => { _tkN += 120; _tkPaint(); });
   on($('tk-none-go'), 'click', () => { const v = _tkQ; setTab('chat'); setTimeout(() => { const ta = $('mta'); if(ta){ ta.value = v; fitChatComposer(ta); ta.focus(); } }, 150); });
 }
-function tkCountry(){
-  const fail = () => { try{ toast(T('The country list could not be loaded. Check your connection and try again.'), 'error', 5000); }catch(e){} };
-  _ccReady().then(ok => { if(ok && window.ccPickCountry) window.ccPickCountry(() => { _tkQ = ''; _tkC = 'all'; _tkN = 60; renderTasksView(); }); else fail(); }).catch(fail);
-}
-try{ window.tkCountry = tkCountry; }catch(e){}
 function renderTasksView(){
   const vc=$('vc'); if(!vc) return;
-  const cc0=(typeof _cwCountryGuess==='function')?_cwCountryGuess():'';
-  const row=(typeof _cwCountryRow==='function')?_cwCountryRow(cc0):null;
-  /* The list holds titles already in a language, so it is kept per country
-     AND language (Build 16 audit D16-12): switching language draws the
-     country's tasks again in the new one. */
+  /* THE SAME LIST FOR EVERYONE (owner, Dec 15, queue 36): no country to
+     choose; the general tasks first, the same tasks in particular countries
+     further down each section (ccWorldTasks, country-catalog.js). Kept per
+     language: the titles are in one. */
   let lang = ''; try{ lang = typeof _lang === 'function' ? _lang() : ''; }catch(e){}
-  const cc = cc0, key = cc0 + '|' + lang;
-  if(key !== _tkCc){ _tkList = []; _tkPop = []; _tkCc = key; _tkAnswered = ''; _tkMeasured = false;
-    /* The country's file already here (read while the app was idle): the
-       list is built now and drawn with the screen, not after a Loading line. */
-    try{ const d = cc && window.ccLoadedNow ? window.ccLoadedNow(cc) : null;
-      if(d){ const list = window.ccTasks(d); list.forEach(t => { _TASK_PROMPTS[t.id] = t.prompt; }); _tkList = list; _tkAnswered = key; _tkPop = window.ccTasksPopular ? window.ccTasksPopular(d, list) : []; if(list.length) _tkMeasure(cc, key); } }catch(e){} }
-  /* The page is Tasks, not "For the United States": the tasks are for
-     anyone; the country is the chip beside it (owner, Dec 13). */
+  const key = 'world|' + lang;
+  if(key !== _tkCc){ _tkList = []; _tkPop = []; _tkCc = key; _tkAnswered = '';
+    try{ if(window.ccWorldTasks) _tkTake(window.ccWorldTasks(), key); }catch(e){ console.warn('[AMV] tasks could not be built', e); } }
   const head = T('Tasks');
   vc.innerHTML = `<div class="sv fi"><div class="cj tk2">
     <div class="tk2-top">
       <div class="tk2-h"><h1>${escH(head)}</h1>
         <p class="tk2-sub" id="tk2-sub" hidden></p>
-        ${row ? `<p class="tk2-go">${escH(T('Examples to start from - AMV can do far more than what is listed here. Ask for anything in chat.'))} ${escH(T('Pick one to open it in chat, ready for you to send.'))}</p>` : ''}</div>
-      <button class="cj-country" data-dact="tkCountry">${row ? `<span aria-hidden="true">${row[2]}</span> ${escH(_cwSayPlace('Not in {country}?', row[1], _cwThe(row[1])))}` : escH(T('Choose your country'))}</button>
+        <p class="tk2-go">${escH(T('Examples to start from - AMV can do far more than what is listed here. Ask for anything in chat.'))} ${escH(T('Pick one to open it in chat, ready for you to send.'))}</p></div>
     </div>
     ${_autoServerHTML()}
     <div class="cj-find"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
@@ -598,47 +564,30 @@ function renderTasksView(){
   on($('tk2-cats'), 'click', (e) => { const b = e.target.closest && e.target.closest('[data-tkcat]'); if(b){ _tkC = b.dataset.tkcat; _tkN = 60; _tkPaint(); } });
   on($('tk2-body'), 'click', (e) => { const b = e.target.closest && e.target.closest('.tk2-all[data-tkcat]'); if(b){ _tkC = b.dataset.tkcat; _tkN = 60; _tkPaint(); try{ $('tk2-cats').scrollIntoView({ block:'nearest' }); }catch(_){} } });
   on($('tk-more'), 'click', () => { _tkN += 120; _tkPaint(); });
-  if(!_tkList.length) _tkLoad(cc, key);
+  if(!_tkList.length) _tkLoad(key);
 }
-/* The country's tasks, from its file (country-catalog.js). */
-async function _tkLoad(cc, key){
-  key = key || cc;
+/* The tasks, once the catalogue's code is here (country-catalog.js). */
+function _tkTake(w, key){
+  const list = w.general.concat(w.local);
+  list.forEach(t => { _TASK_PROMPTS[t.id] = t.prompt; });
+  _tkList = list; _tkPop = w.popular; _tkAnswered = key;
+}
+async function _tkLoad(key){
   try{
-    const d = (cc && await _ccReady()) ? await window.ccLoad(cc) : null;
-    const list = d ? window.ccTasks(d) : [];
-    /* An answer for a country somebody has already left changes nothing -
-       not the list, and not the prompts a press reads (Build 19 audit
-       NEW-07: they were stored before this check). */
+    const ok = await _ccReady();
     if(key !== _tkCc) return;
-    list.forEach(t => { _TASK_PROMPTS[t.id] = t.prompt; });
-    _tkList = list; _tkAnswered = key;
-    _tkPop = (d && window.ccTasksPopular) ? window.ccTasksPopular(d, list) : [];
-    if(list.length && !_tkMeasured) _tkMeasure(cc, key);
-    const sub = $('tk2-sub');
-    /* No grand total (the owner: "don't write 5000"): the line is only for
-       the things worth saying. A download that failed is NOT "no tasks for
-       this country" (Build 21 audit AMV21-21): it says so and offers to try
-       again, for this country, in the language on screen. A country AMV has
-       no catalogue for says that, plainly (AMV21-20). */
-    const why = (!d && cc && window.ccLoadFailure) ? window.ccLoadFailure(cc) : null;
-    if(sub){
-      sub.hidden = !!list.length;
-      if(list.length) sub.innerHTML = '';
-      else if(why === 'unavailable'){
-        sub.innerHTML = escH(T('The tasks for this country could not load just now. This is not the same as no tasks.'))
-          + ' <button type="button" class="btn bs" id="tk2-retry">' + escH(T('Try again')) + '</button>';
-        on($('tk2-retry'), 'click', () => { _tkAnswered = ''; sub.textContent = T('Loading…'); _tkLoad(cc, key); });
-      }
-      else if(why === 'missing') sub.innerHTML = escH(T('AMV does not have a task catalogue for this country yet. You can still type any task in chat.'));
-      else sub.innerHTML = escH(cc ? T('AMV has no tasks for this country yet.') : T('Choose your country to see its tasks.'));
+    if(ok && window.ccWorldTasks) _tkTake(window.ccWorldTasks(), key);
+    else{
+      _tkAnswered = key;
+      const sub = $('tk2-sub');
+      if(sub){ sub.hidden = false; sub.innerHTML = escH(T('The tasks could not load just now.')) + ' <button type="button" class="btn bs" id="tk2-retry">' + escH(T('Try again')) + '</button>';
+        on($('tk2-retry'), 'click', () => { _tkCc = ''; renderTasksView(); }); }
     }
     _tkPaint();
   }catch(e){
-    /* A failure for a country somebody has already left paints nothing
-       (Build 21 audit AMV21-32), the same rule as the answer above. */
     if(key !== _tkCc) return;
     _tkAnswered = key; try{ _tkPaint(); }catch(_){}
-    const sub = $('tk2-sub'); if(sub){ sub.hidden = false; sub.textContent = T('The tasks could not load. Check your connection and try again.'); }
+    console.warn('[AMV] tasks could not be built', e);
   }
 }
 /* launchUnique (the "Only on AMV" cards' doors) left with that section, Nov 15. */

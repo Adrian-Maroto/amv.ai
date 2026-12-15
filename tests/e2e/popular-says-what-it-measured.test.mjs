@@ -13,20 +13,8 @@ const app = await bootApp({ tab: 'chat', user: { name: 'O', email: 'o@x.com', in
 const { page, errors } = app;
 const note = () => page.evaluate(() => { const n = document.querySelector('.cc-measure'); return n ? n.textContent : null; });
 
-section('Tasks');
-{
-  await page.evaluate(() => { saveStr('amv_plan', 'pro'); _cwSetCountry('ES'); setTab('tasks'); });
-  await page.waitForFunction(() => document.querySelectorAll('#tk2-body .tk-row').length > 5, null, { timeout: 20000 });
-  ok(await note() === null, 'All has no such line - it is not a ranking claim', await note());
-  await page.click('#tk2-cats [data-tkcat="popular"]');
-  const n = await note();
-  /* Since Nov 28 Popular is everyday tasks naming no company, in turns
-     across the parts of life; inside each, the kinds of service people in
-     the country visit most first. */
-  ok(/what people in Spain visit most/.test(n || '') && /Chrome UX Report, October 2026/.test(n || ''), 'Popular says it is what people in Spain visit, and from which month', n);
-  ok(/not how often a task is run in AMV/.test(n || ''), 'and that it is not use in AMV', n);
-}
-
+/* Tasks' Popular note went with the country choice (owner, Dec 15, queue 36):
+   Tasks is one list for everyone. The note itself is still held below. */
 section('A country whose file has no visit data');
 {
   const n = await page.evaluate(async () => {

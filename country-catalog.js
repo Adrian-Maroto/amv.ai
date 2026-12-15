@@ -1031,6 +1031,40 @@ function ccLeads(d){
   return out;
 }
 function ccTasks(d){ return ccLeads(d); }
+/* TASKS ARE THE SAME FOR EVERYONE (owner, Dec 15, queue 36: "there
+   shouldn't be the country option. It should show the same thing for
+   everyone - general tasks, and when you press See all, 200 per section, and
+   as you scroll down, different countries"). One list, built from the task
+   templates alone - no country file is read: first every task as anyone
+   anywhere asks it ("Compare savings rates"), then, for the tasks that depend
+   on the country, the same task in each country ("Compare savings rates in
+   Germany"). Countries in the order of how much AMV's catalogue holds for
+   them (docs/COUNTRY-DATA.md, data of 2026-12-07; docs/RESEARCH.md). */
+const CC_TASK_COUNTRIES = ["GB", "DE", "CA", "US", "AU", "FR", "NL", "IT", "ES", "JP", "CH", "BE", "SE", "AT", "DK", "RU", "NZ", "IE", "MX", "IN", "IL", "CN", "PL", "NO", "UA", "BR", "FI", "CZ", "KR", "NG", "TR", "SG", "AR", "PT", "ID", "GH", "GR", "RO", "ZA", "TW", "AE", "EG", "PH", "UG", "MY", "MA", "EE", "HU", "CL", "CO", "BG", "HR", "NA", "SA", "GE", "TN", "BW", "HK", "KE", "AM", "ZW", "TH", "BD", "SN", "RS", "PK", "CM", "DZ", "PE", "RW", "LV", "KZ", "AZ", "QA", "LT", "LB", "SK", "VN", "VE", "LK", "BH", "CR", "DO", "TZ", "UZ", "SI", "EC", "ET", "KW", "MZ", "JO", "AO", "NP", "OM", "UY", "ZM", "BO", "PA", "IQ", "GT", "MN", "KH", "PY", "MM", "CI"];
+const CC_TASK_GENERAL_TITLE = { 'See a doctor in {c}':'See a doctor', 'Today’s top news in {c}':'Today’s top news', 'Apply to a university in {c}':'Apply to a university' };
+function ccWorldTasks(){
+  const here = T('the country I live in'), general = [], local = [];
+  CC_LEADS.forEach(([kind, title, prompt], i) => {
+    const gt = CC_TASK_GENERAL_TITLE[title] || title, ic = CC_LEAD_ICON[title] || '';
+    general.push({ id:'cw-' + i, kind, lead:true, tpl:title, ic, title:T(gt), prompt:prompt.replace(/\{c\}/g, here) });
+  });
+  CC_TASK_COUNTRIES.forEach(cc => {
+    if(!_cwCountryRow(cc)) return;
+    CC_LEADS.forEach(([kind, title, prompt], i) => {
+      if(!/\{c\}/.test(prompt)) return;
+      const tr = T(title), name = _ccPlace(cc, tr === title);
+      const t = /\{c\}/.test(title) ? tr.replace(/\{c\}/g, () => name) : T('{0} in {1}').replace('{0}', tr).replace('{1}', name);
+      local.push({ id:'cl-' + cc + '-' + i, kind, lead:true, local:true, cc, tpl:title, ic:CC_LEAD_ICON[title] || '', title:t, prompt:prompt.replace(/\{c\}/g, () => _ccPlace(cc, true)) });
+    });
+  });
+  /* Popular: a turn across the everyday areas (CC_POP_AREAS), each taking
+     that area's next general task - so the bank, a shop and a way to travel
+     are in the first ten. */
+  const queues = CC_POP_AREAS.map(kinds => general.filter(t => kinds.indexOf(t.kind) >= 0)), popular = [], at = queues.map(() => 0);
+  for(let more = true; more && popular.length < 50;){ more = false; queues.forEach((q, k) => { if(at[k] < q.length && popular.length < 50){ popular.push(q[at[k]++]); more = true; } }); }
+  return { general, local, popular };
+}
+try{ window.ccWorldTasks = ccWorldTasks; }catch(e){}
 /* TASKS' POPULAR: WHAT PEOPLE DO EVERY DAY (Nov 23). The owner, of Popular:
    "make them things people can do every day ... this applies to all
    countries". The fifty most visited services in the country, of the kinds

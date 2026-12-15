@@ -19,29 +19,8 @@ const { page, errors } = app;
 await page.waitForFunction(() => typeof window._ccReady === 'function', null, { timeout: 15000 });
 await page.evaluate(() => _ccReady());
 
-section('Tasks: the old country\'s late answer changes nothing');
-{
-  const r = await page.evaluate(async () => {
-    const real = window.ccLoad;
-    /* Japan answers 1.5 s late; Bangladesh at once. Japan's file is not one
-       the page read ahead of time, so its answer really is the late one. */
-    const pre = !!(window.ccLoadedNow && window.ccLoadedNow('JP'));
-    window.ccLoad = async (cc) => { if (String(cc).toUpperCase() === 'JP') await new Promise(x => setTimeout(x, 1500)); return real(cc); };
-    try { _cwSetCountry('JP'); setTab('tasks'); await new Promise(x => setTimeout(x, 200));
-          _cwSetCountry('BD'); renderTasksView(); await new Promise(x => setTimeout(x, 2600)); }
-    finally { window.ccLoad = real; }
-    const first = document.querySelector('#tk2-body .tk-row');
-    const id = first && first.dataset.darg;
-    first && first.click(); await new Promise(x => setTimeout(x, 400));
-    return { h: (document.querySelector('.tk2-h h1') || {}).textContent || '', id, tab: S.tab,
-             val: (document.getElementById('mta') || {}).value || '',
-             pre, jpIds: Object.keys(_TASK_PROMPTS).filter(k => /^cl-JP-/.test(k)).length };
-  });
-  ok(/^cl-BD-/.test(r.id || ''), 'Bangladesh\'s rows carry Bangladesh\'s ids', r.id);
-  ok(r.tab === 'chat' && /Bangladesh/.test(r.val) && !/Japan/.test(r.val), 'and the task opens with Bangladesh in it, not Japan', r.val.slice(0, 120));
-  ok(!r.pre && r.jpIds === 0, 'Japan\'s late answer stored nothing', r);
-}
-
+/* Tasks no longer loads a country's file (owner, Dec 15, queue 36): one
+   list for everyone, so there is no late answer to mix in. */
 section('Integrations: every button opens the site its own row shows');
 {
   const r = await page.evaluate(async () => {
