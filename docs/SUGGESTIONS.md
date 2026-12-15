@@ -53,3 +53,8 @@ here is built until it is queued. Newest at the bottom. Started Dec 15.
 42. **Phone Coding** - Download and GitHub cannot be reached on a phone at all (their bar is hidden there): a small "..." at the end of the Build / Preview row.
 43. **Coding preview** - its own 48px strip holds only a close ×: a thin strip with the page's address and a reload, the way a browser frame reads, or nothing.
 44. **Coding / Studio** - Preview pressed again closes the panel, which nobody guesses: the pressed state should look pressed (filled), so a second press reads as "off".
+45. **Main sidebar** - a chat's title is cut off about 30px before the edge, to leave room for its three dots, even when the dots are not showing: let the title run to the edge and the dots appear over its end on hover.
+46. **Main sidebar** - every chat row starts with the same speech-bubble icon: it tells nothing apart; the leading assistants show titles alone.
+47. **Main sidebar rail** - Coding and Studio under Build look exactly like top-level entries once the arrow is gone: a slightly smaller icon would say they belong to Build.
+48. **Main chat** - "Free plan · Upgrade" at the top left of every empty chat: once a day, or only near the limit, is enough.
+

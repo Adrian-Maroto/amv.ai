@@ -104,13 +104,18 @@ section('The left bar goes to the library, from any open work');
 
 section('Going home does not destroy the work');
 {
-  const r = await page.evaluate(() => ({
-    lab: (_LAB.code || '').length,
-    dev: (_DEV.log || []).length,
-    studio: (_STUDIO.artifacts || []).length,
-    listed: (_SESSIONS || []).length,
-  }));
-  ok(r.lab > 0 && r.dev > 0 && r.studio > 0, 'every surface still holds what it had', JSON.stringify(r));
+  /* Since Dec 15 the left bar's library press leaves the work the way the
+     old Library button did: saved to Recents, then let go. So "not
+     destroyed" is measured where the work now lives - its saved session -
+     and by opening it again. */
+  const r = await page.evaluate(async () => {
+    const got = (k) => (_SESSIONS || []).find(s => s.kind === k);
+    const st = { lab: ((got('lab') || {}).state || {}).code || '', dev: (((got('dev') || {}).state || {}).log || []).length, studio: (((got('studio') || {}).state || {}).artifacts || []).length };
+    _sessResume(got('dev').id); await new Promise(x => setTimeout(x, 600));
+    return { lab: st.lab.length, dev: st.dev, studio: st.studio, reopened: (_DEV.log || []).length, listed: (_SESSIONS || []).length };
+  });
+  ok(r.lab > 0 && r.dev > 0 && r.studio > 0, 'every surface\'s work is still saved', JSON.stringify(r));
+  ok(r.reopened > 0, 'and opening one brings it back', JSON.stringify(r));
   ok(r.listed >= 3, 'and all three are still in Recents', String(r.listed));
 }
 

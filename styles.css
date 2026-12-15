@@ -18964,3 +18964,18 @@ body.light .mb.u{background:var(--s2)!important}
 /* LAYER A502 - Coding and Studio name only themselves (owner, Dec 15, queue
    47): the top bar says "Coding" or "Studio", with no AMV name before it. */
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #anav #app-brand,:root:not(#_a):not(#_b):not(#_c) body.ws-on #anav #nav-crumb .nav-crumb-sep{display:none!important}
+
+/* LAYER A503 - the main sidebar (owner, Dec 15, queue 39, 40, 42). The whole
+   list scrolls as one - the entries, search and every chat - with the tools
+   held at its foot; it is a little wider, as the leading assistants' are, and
+   its white a touch softer. In the narrow rail Build is an icon like the
+   others: no arrow beside it, and its two places sit under it, centred. */
+@media (min-width:721px){body:not(.sb-rail) #sb{width:272px!important;min-width:272px!important}}
+body:not(.sb-rail) #sb{overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;scrollbar-width:thin}
+body:not(.sb-rail) #sb #hist{flex:none!important;overflow:visible!important;height:auto!important;max-height:none!important}
+body:not(.sb-rail) #sb .sbfoot{position:sticky;bottom:0;margin-top:auto;z-index:2;background:var(--bg)}
+:root:not(#_a):not(#_b) #sb :is(.snb,.hi .hit,.sb-tool){color:#e7e7e9!important}
+:root:not(#_a):not(#_b) body.light #sb :is(.snb,.hi .hit,.sb-tool){color:#2c2b28!important}
+body.sb-rail #sb .sb-chev{display:none!important}
+body.sb-rail #sb .sb-sub-in{border:0!important;margin:0!important;padding:0!important;align-items:center}
+body.sb-rail #sb .snb-sub{justify-content:center;padding-left:0!important;padding-right:0!important}

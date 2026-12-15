@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="amv-build" content="b9f02c029f4f58b5">
+<meta name="amv-build" content="2bb2f6e3ba719845">
 <!-- shell note 1: THE BACKEND THIS COPY OF THE APP TALKS TO - docs/THE-PAGE-SHELL.md -->
 <meta name="amv-api-base" content="https://amv.homes/api"><!-- BUILD:APIBASE -->
 <!-- shell note 2: SECURITY HEADERS - docs/THE-PAGE-SHELL.md -->
@@ -10961,6 +10961,15 @@ body.light .mb.u{background:var(--s2)!important}
 #app :is(.cj-card-ic,.cw-job-ic,.dsn-tile-ic){background:none!important;box-shadow:none!important}
 #app :is(.cj-card-ic,.cj-p-ic,.cw-job-ic,.dsn-tile-ic) .line-ic{opacity:1}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #anav #app-brand,:root:not(#_a):not(#_b):not(#_c) body.ws-on #anav #nav-crumb .nav-crumb-sep{display:none!important}
+@media (min-width:721px){body:not(.sb-rail) #sb{width:272px!important;min-width:272px!important}}
+body:not(.sb-rail) #sb{overflow-y:auto!important;overflow-x:hidden!important;overscroll-behavior:contain;scrollbar-width:thin}
+body:not(.sb-rail) #sb #hist{flex:none!important;overflow:visible!important;height:auto!important;max-height:none!important}
+body:not(.sb-rail) #sb .sbfoot{position:sticky;bottom:0;margin-top:auto;z-index:2;background:var(--bg)}
+:root:not(#_a):not(#_b) #sb :is(.snb,.hi .hit,.sb-tool){color:#e7e7e9!important}
+:root:not(#_a):not(#_b) body.light #sb :is(.snb,.hi .hit,.sb-tool){color:#2c2b28!important}
+body.sb-rail #sb .sb-chev{display:none!important}
+body.sb-rail #sb .sb-sub-in{border:0!important;margin:0!important;padding:0!important;align-items:center}
+body.sb-rail #sb .snb-sub{justify-content:center;padding-left:0!important;padding-right:0!important}
 </style>
 <!-- BUILD:CSS:END -->
 <script>

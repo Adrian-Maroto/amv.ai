@@ -309,15 +309,15 @@ Next: item 27 (thousands of tests: niche jobs typed into chat and Crew), then th
     loader shows within half a second, the way the leading assistants do -
     only on what really waits, not on everything. Measure each one before and
     after.
-39. **The main chat's sidebar scrolls all the way** (every entry reachable).
-40. **Sidebars**: the main chat's sidebar a little wider (as the leading
+39. **(Done Dec 15.)** **The main chat's sidebar scrolls all the way** (every entry reachable).
+40. **(Done Dec 15.)** **Sidebars**: the main chat's sidebar a little wider (as the leading
     assistants' are) and its white text a touch less bright. Coding's and
     Studio's recents stay as they look now (owner: "I like how Coding and
     Studio recent chats look"); they were raised as grey first, so check
     them beside the main chat's once it changes.
 41. **(Done Dec 15.)** **Temporary chat and Study mode cancel each other out** - both must be
     able to be on together.
-42. **Build sticks out** in the narrow (icon) sidebar: its arrow pokes out
+42. **(Done Dec 15.)** **Build sticks out** in the narrow (icon) sidebar: its arrow pokes out
     beside the icon. Make it sit like the other icons.
 43. **Handoff, again**: slow, hard to understand, not organised. Only
     Resolved / Not resolved (no Opened / Not opened); pressing one shows HOW

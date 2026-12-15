@@ -40,10 +40,15 @@ for (const theme of ['dark', 'light']) {
   await page.evaluate((t) => _themeApply(t), theme);
   await page.waitForTimeout(250);
   const r = await read();
-  for (const [k, v] of Object.entries(r.words)) ok(v === r.TX, k + ' is in the text colour', [v, r.TX]);
+  /* The main sidebar's white is a touch softer than the page's (owner, Dec
+     15: "a bit less shiny") - still far nearer the text colour than grey. */
+  const rgb = (c) => (c || '').match(/[\d.]+/g).slice(0, 3).map(Number);
+  const near = (c) => { const a = rgb(c), t = rgb(r.TX), m = rgb(r.MU); const d = (x, y) => Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]); return d(a, t) < d(a, m) && d(a, t) < 48; };
+  const SIDE = ['New chat', 'Crew', 'Handoff', 'the chat list'];
+  for (const [k, v] of Object.entries(r.words)) ok(SIDE.includes(k) ? near(v) : v === r.TX, k + (SIDE.includes(k) ? ' is a soft white, near the text colour and nowhere near grey' : ' is in the text colour'), [v, r.TX]);
   for (const [k, v] of Object.entries(r.icons)) {
-    if (k === 'settings and the other tools') ok(v && v.split('),').length >= 4 && v.split(/\),?/).filter(Boolean).every(x => x + ')' === r.TX || x === r.TX), k + ' are in the text colour', v);
-    else if (k === 'sidebar entry icons') ok(v === r.TX + '@1', k + ' are in the text colour, not faded', v);
+    if (k === 'settings and the other tools') ok(v && v.split('),').length >= 4 && v.split(/\),?/).filter(Boolean).every(x => near(x.endsWith(')') ? x : x + ')')), k + ' are a soft white', v);
+    else if (k === 'sidebar entry icons') ok(near(v.split('@')[0]) && v.endsWith('@1'), k + ' are a soft white, not faded', v);
     else ok(v === r.TX, 'the ' + k + ' icon is in the text colour', [v, r.TX]);
   }
   ok(r.heading && r.heading !== r.TX, 'a section heading stays quieter than what it heads', [r.heading, r.TX]);
