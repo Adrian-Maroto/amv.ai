@@ -177,11 +177,6 @@ function renderHandoffView(){
     </div></div>`;
   try{ on($('ho-to'),'input',_hoShowManifest); _hoShowManifest(); }catch(e){}
 }
-function hoNew(){
-  S._hoView = 'new';
-  const n=$('ho-new'); if(n) n.scrollIntoView({ behavior:'smooth', block:'start' }); const t=$('ho-title'); if(t) setTimeout(()=>t.focus({ preventScroll:true }), 250);
-}
-window.hoNew=hoNew;
 /* What was just sent is shown where it now lives: the list under the form. */
 function _hoToList(){ try{ const l=$('ho-list'); if(l) l.scrollIntoView({ block:'start' }); }catch(e){} }
 function hoTab(k){ S._hoTab = k === 'sent' ? 'sent' : 'mine'; renderHandoffView(); try{ const b=$('ho-tab-' + S._hoTab); if(b) b.focus({ preventScroll:true }); }catch(e){} }

@@ -45,8 +45,10 @@ section('The cheapest paid rung runs the same family as the top one');
   ok(paid.length >= 2, 'there is more than one paid rung', paid.map(([k]) => k));
 
   paid.sort((a, b) => PLAN_RANK[a[1].minPlan] - PLAN_RANK[b[1].minPlan]);
-  const floor = paid[0][1];
-  const top = paid[paid.length - 1][1];
+  /* Since Dec 15 every paid engine opens at Pro, so the rungs are named:
+     Forge, the everyday top engine, and Apex, the one above it. */
+  const floor = ENGINES['amv-forge'];
+  const top = ENGINES['amv-apex'];
 
   ok(floor.minPlan === 'pro', 'the paid floor is the first plan somebody can buy', floor.minPlan);
   /* The claim is not "the same model" - the rung above is its successor. It is

@@ -51,7 +51,7 @@ section('Text and headings');
 ok(m.p.fs === 16 && m.p.lh >= 27 && m.p.lh <= 29, 'body is 16px on about 1.75', m.p);
 /* Dec 15 (owner, queue 44): AMV's answers read in a serif, as the leading
    assistants' do - the body and its headings in the same face. */
-ok(/^ui-serif/.test(m.p.ff), 'the answer reads in the reading serif', m.p.ff.slice(0, 30));
+ok(/^"?Source Serif 4"?,/.test(m.p.ff), 'the answer reads in the reading serif', m.p.ff.slice(0, 30));
 ok([m.h1, m.h2, m.h3].every(h => h.ff === m.p.ff), 'headings are in the body’s own face, not a display face', [m.h1.ff, m.h2.ff].map(x => x.slice(0, 20)));
 ok(m.h1.fs === 24 && m.h2.fs === 20 && m.h3.fs >= 16.5 && m.h3.fs <= 17.5, 'at about 24, 20 and 17px', [m.h1.fs, m.h2.fs, m.h3.fs]);
 ok([m.h1, m.h2, m.h3].every(h => h.fw >= 600 && h.fw < 700), 'semibold, not bold', [m.h1.fw, m.h2.fw, m.h3.fw]);
@@ -89,7 +89,7 @@ const blocks = async () => page.evaluate(async (md) => {
 let k = await blocks();
 ok(k.mbW === 768 && k.statsW === 768, 'the answer and its figures take the full measure, not a shrunk-to-fit box', [k.mbW, k.statsW]);
 ok(/rgba\(0, 0, 0, 0\)|transparent/.test(k.statBg) && k.statBorder === '0px', 'a figure is plain type, not a tile', [k.statBg, k.statBorder]);
-ok(k.valFs >= 34 && /^ui-sans-serif/.test(k.valFf), 'its number is large, in the body’s face', [k.valFs, k.valFf.slice(0, 12)]);
+ok(k.valFs >= 34 && /^"?Inter"?,/.test(k.valFf), 'its number is large, in the body’s face', [k.valFs, k.valFf.slice(0, 12)]);
 ok(k.cols === 2 && /rgba\(0, 0, 0, 0\)|transparent/.test(k.cardBg) && k.cardBorder === '0px', 'plain points sit in two clean columns, without boxes', [k.cols, k.cardBg, k.cardBorder]);
 ok(k.bodyMb === 0 && k.rowGap >= 16 && k.rowGap <= 32, 'with an even row gap, no paragraph margin piling under each', [k.bodyMb, k.rowGap]);
 ok(k.brAfter === 0, 'no empty line breaks left between blocks', k.brAfter);

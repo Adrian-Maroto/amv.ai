@@ -37,7 +37,7 @@ await app0.close();
 
 for (const [vp, theme] of [[{ width: 1280, height: 860 }, 'dark'], [{ width: 390, height: 844 }, 'light']]) {
   for (const p of ['script', 'studio']) {
-    const where = p + ', ' + (vp.width < 500 ? 'phone' : 'computer') + ', ' + theme;
+    const where = p + ', ' + (vp.width === 390 ? 'phone' : 'computer') + ', ' + theme;
     section('37 - Recents can be searched (' + where + ')');
     const app = await bootApp({ tab: 'chat', viewport: vp, user: { name: 'Sam', email: 'sam@example.com', ini: 'S' } });
     const { page, errors } = app;
@@ -54,7 +54,7 @@ for (const [vp, theme] of [[{ width: 1280, height: 860 }, 'dark'], [{ width: 390
     await page.waitForTimeout(900);
     /* On a phone the bar is a drawer: opened with the menu button once, and
        kept open (pressing it again would close it). */
-    const open = async () => { if (vp.width < 500) { await page.evaluate(() => { if (!document.body.classList.contains('ws-side-open')) document.querySelector('#tsb').click(); }); await page.waitForTimeout(300); } };
+    const open = async () => { if (vp.width === 390) { await page.evaluate(() => { if (!document.body.classList.contains('ws-side-open')) document.querySelector('#tsb').click(); }); await page.waitForTimeout(300); } };
     await open();
     const few = await page.evaluate((p) => !!document.getElementById('ws-rec-q-' + p), p);
     ok(!few, 'with ten or fewer there is no box', few);
@@ -81,7 +81,7 @@ for (const [vp, theme] of [[{ width: 1280, height: 860 }, 'dark'], [{ width: 390
       const back = await page.evaluate(() => document.querySelectorAll('#ws-side .ws-rec-i').length);
       ok(back === 40, 'Escape clears it, and Recents are back', back);
       const h = await page.evaluate((sel) => Math.round(document.querySelector(sel).closest('.ws-rec-q').getBoundingClientRect().height), inp);
-      if (vp.width < 500) ok(h >= 44, 'big enough to press on a phone', h);
+      if (vp.width === 390) ok(h >= 44, 'big enough to press on a phone', h);
       await page.screenshot({ path: '/tmp/claude-0/s/637679912587/scratchpad/recq-' + p + '-' + vp.width + '.png' });
     }
     ok(errors.length === 0, 'no page errors', errors.slice(0, 3));

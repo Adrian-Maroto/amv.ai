@@ -72,8 +72,7 @@ const y1 = await page.evaluate(() => document.getElementById('att-btn').getBound
 ok(Math.abs(y1 - y0) < 1, 'focusing the box moves nothing', { y0, y1 });
 await page.evaluate(() => document.activeElement.blur());
 
-const PLACES = [['chat', 'New chat'], ['handoff', 'Handoff'],
-                ['integrations', 'Integrations'], ['memory', 'Memory'], ['spend', 'Spending']];
+const PLACES = [['chat', 'New chat'], ['handoff', 'Handoff']];
 
 section('Every other place in the menu is on screen, labelled, and takes the tap');
 for (const [tab, label] of PLACES) {
@@ -93,6 +92,29 @@ for (const [tab, label] of PLACES) {
   await page.waitForTimeout(350);
   const now = await page.evaluate(() => ({ tab: S.tab, open: !!S.sbOpen }));
   ok(now.tab === tab && !now.open, '... and goes to ' + label + ', closing the menu', now);
+}
+
+/* Integrations, Memory and Spending moved from a row of bare icons under the
+   sidebar into the account menu, by name (owner, Dec 15, suggestion 31): one
+   press on the avatar away, on a phone as anywhere. */
+section('Integrations, Memory and Spending are in the account menu, by name');
+for (const [tab, label] of [['integrations', 'Integrations'], ['memory', 'Memory'], ['spend', 'Spending']]) {
+  await page.evaluate(() => { if (S.sbOpen) toggleSb(); setTab('help'); });
+  await page.click('#nav-av');
+  await page.waitForTimeout(250);
+  const r = await page.evaluate((tab) => {
+    const el = document.querySelector('.prof-item[data-ptab="' + tab + '"]');
+    if (!el) return { found: false };
+    const b = el.getBoundingClientRect();
+    const hit = document.elementFromPoint(Math.round(b.x + b.width / 2), Math.round(b.y + b.height / 2));
+    return { found: true, onScreen: b.top >= 0 && b.bottom <= innerHeight && b.left >= 0 && b.right <= innerWidth,
+      label: (el.innerText || '').trim(), takes: !!(hit && (hit === el || el.contains(hit))), h: Math.round(b.height) };
+  }, tab);
+  ok(r.found && r.onScreen && r.label === label && r.takes && r.h >= 40, label + ': on screen, labelled, takes the tap', r);
+  await page.click('.prof-item[data-ptab="' + tab + '"]');
+  await page.waitForTimeout(350);
+  const now = await page.evaluate(() => ({ tab: S.tab, menu: !!document.querySelector('.prof-item[data-ptab]') }));
+  ok(now.tab === tab && !now.menu, '... and goes to ' + label + ', closing the menu', now);
 }
 
 section('New chat in the top bar, Settings behind the avatar');

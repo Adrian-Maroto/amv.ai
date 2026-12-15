@@ -72,8 +72,8 @@ section('Break-even is computed from the plan that funds it');
      of the same fifteen dollars. */
   const pro = W._breakEvenMessages({ plan: 'pro' });
   ok(pro > 0, 'a paid plan has a break-even at all', pro);
-  /* $15, less 30% overhead, at the stated cost per message. */
-  const expect = Math.floor((15 * (1 - W.COHORT_OVERHEAD_SHARE)) / W.COHORT_COST_PER_MESSAGE_USD);
+  /* Pro's price ($20 since Dec 15), less 30% overhead, at the stated cost per message. */
+  const expect = Math.floor((20 * (1 - W.COHORT_OVERHEAD_SHARE)) / W.COHORT_COST_PER_MESSAGE_USD);
   ok(pro === expect, 'and it is the plan price less overhead, divided by the cost of a message', [pro, expect]);
   ok(pro < W.PLAN_LIMITS.pro.monthMessages,
      'break-even sits far below the published cap, which is why the cap is not the protection',

@@ -16,7 +16,7 @@ import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 
 for (const [vp, theme] of [[{ width: 1280, height: 860 }, 'dark'], [{ width: 390, height: 844 }, 'light']]) {
-  const where = (vp.width < 500 ? 'phone' : 'computer') + ', ' + theme;
+  const where = (vp.width === 390 ? 'phone' : 'computer') + ', ' + theme;
   const app = await bootApp({ tab: 'chat', viewport: vp, user: { name: 'Sam', email: 'sam@example.com', ini: 'S' } });
   const { page, errors } = app;
   await page.evaluate((t) => { localStorage.setItem('amv_cookie_consent', JSON.stringify({ essential: true })); document.getElementById('cookie-consent-banner')?.remove(); _themeApply(t); }, theme);
@@ -79,7 +79,7 @@ for (const [vp, theme] of [[{ width: 1280, height: 860 }, 'dark'], [{ width: 390
         return { label, h: box ? Math.round(box.height) : 0, tab: S.tab, menu: !!document.querySelector('.prof-item[data-ptab]') };
       }, [tab, name]);
       ok(got.label === name && got.tab === tab && !got.menu, name + ': in the menu by name, and it opens ' + name, got);
-      if (vp.width < 500) ok(got.h >= 40, name + ': big enough to press on a phone', got.h);
+      if (vp.width === 390) ok(got.h >= 40, name + ': big enough to press on a phone', got.h);
     }
     const admin = await page.evaluate(async () => {
       document.getElementById('nav-av').click(); await new Promise(x => setTimeout(x, 150));

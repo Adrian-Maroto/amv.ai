@@ -1875,7 +1875,7 @@ async function _loadInvoices(){
       const full=inv.find(v=>v.status==='paid' && v.interval==='month' && /^subscription_(cycle|create)$/.test(v.reason||'') && v.currency==='USD' && v.amount>0);
       const pe=document.querySelector('.bill-sum-p');
       if(full && pe && Math.abs(full.amount-(+(PLANS[loadStr('amv_plan')]||{}).price||0))>=0.01)
-        pe.innerHTML='$'+escH(String(+full.amount.toFixed(2)))+' <span>/ month</span>';
+        { const per=document.createElement('span'); per.textContent='/ month'; pe.replaceChildren(document.createTextNode('$'+String(+full.amount.toFixed(2))+' '), per); }
     }catch(e){ _logErr('billPrice',e); }
     el.innerHTML='<div class="bill-inv-list">'+inv.map(v=>{
       const dt=new Date(v.date).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'});

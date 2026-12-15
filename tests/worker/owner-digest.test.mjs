@@ -70,7 +70,7 @@ section('The first digest does not invent a week to compare against');
   const d = W._buildDigest(m, null);
   ok(/nothing to compare/i.test(d.html), 'it says there is no previous week');
   ok(!/\(\+|\(-/.test(d.text), 'and shows no deltas at all', d.text.slice(0, 120));
-  ok(d.text.includes('MRR: $30.00'), 'the figures themselves are still there', d.text.match(/MRR:[^\n]*/)[0]);
+  ok(d.text.includes('MRR: $40.00'), 'the figures themselves are still there', d.text.match(/MRR:[^\n]*/)[0]);
 }
 
 section('The second one reports the change, which is the point of it');
@@ -84,7 +84,7 @@ section('The second one reports the change, which is the point of it');
   const second = W._buildDigest(m2, first.snapshot);
 
   ok(/Paying accounts: 3 \(\+1\)/.test(second.text), 'a gain is shown with its direction', second.text.match(/Paying accounts:[^\n]*/)[0]);
-  ok(/MRR: \$45\.00 \(\+\$15\.00\)/.test(second.text), 'in money where it is money', second.text.match(/MRR:[^\n]*/)[0]);
+  ok(/MRR: \$60\.00 \(\+\$20\.00\)/.test(second.text), 'in money where it is money', second.text.match(/MRR:[^\n]*/)[0]);
   ok(/Compared with the week before/.test(second.html), 'and the email says what it is comparing to');
 }
 

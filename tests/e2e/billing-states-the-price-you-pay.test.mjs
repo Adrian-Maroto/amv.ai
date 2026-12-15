@@ -20,7 +20,7 @@ const CASES = [
   ['an unpaid invoice is not what you pay', [inv(15, 'subscription_cycle', 'month', 'open')], '$20'],
 ];
 for (const [vp, theme] of [[{ width: 1280, height: 860 }, 'dark'], [{ width: 390, height: 844 }, 'light']]) {
-  section('Billing on a ' + (vp.width < 500 ? 'phone' : 'computer') + ', ' + theme);
+  section('Billing on a ' + (vp.width === 390 ? 'phone' : 'computer') + ', ' + theme);
   for (const [what, invoices, want] of CASES) {
     const app = await bootApp({ tab: 'chat', viewport: vp, user: { name: 'Sam', email: 'sam@example.com', ini: 'S' } });
     const { page, errors } = app;
