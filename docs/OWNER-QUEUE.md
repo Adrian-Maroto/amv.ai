@@ -274,7 +274,7 @@ Next: item 27 (thousands of tests: niche jobs typed into chat and Crew), then th
 30. **Usage, one small mark beside the box** in chat, Coding and Studio: pressed,
     it shows how much is used this hour and this week, and when each resets -
     the way the leading assistants show it.
-31. **Study mode, simply:** main chat only - a line drawing (a book) beside
+31. **(Done Dec 15.)** **Study mode, simply:** main chat only - a line drawing (a book) beside
     the temporary-chat mark at the top right, no box around it, blending into
     the background; pressing it really turns study mode on (and off).
 32. **Answers shaped like the owner's pictures:** short paragraphs, headings,

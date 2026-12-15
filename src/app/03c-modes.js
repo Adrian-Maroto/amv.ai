@@ -51,6 +51,11 @@ function toggleStudyMode(id){
   try{ if(c.id === S.cur) renderChatMsgs(); }catch(e){}
   try{ toast(c.study ? T('Study mode is on for this chat.') : T('Study mode is off.'), 'success', 2500); }catch(e){}
 }
+/* The two marks at the top right of chat say whether each is on. Pressed in
+   a temporary chat, the dashed bubble leaves it for an ordinary new chat. */
+function _cvModesPaint(){ const a=$('cv-temp'), b=$('cv-study'); if(a) a.setAttribute('aria-pressed', _isTempChat()); if(b) b.setAttribute('aria-pressed', _isStudyChat()); }
+function cvTemp(){ if(_isTempChat()) newChat(); else startTempChat(); }
+try{ window.cvTemp=cvTemp; }catch(e){}
 function _studyBannerHTML(){
   return _isStudyChat()
     ? '<div class="temp-row"><div class="temp-banner study-banner" role="note"><b>' + escH(T('Study mode')) + '</b> · '

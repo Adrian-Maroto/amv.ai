@@ -2678,6 +2678,10 @@ function renderChatView() {
       /* "You're on Free · Upgrade", top left of the chat (owner, Nov 24). */
       '<div class="cv-plan" id="cv-plan" hidden><span>'+escH(T('Free plan'))+'</span><span aria-hidden="true">\u00b7</span>'+
         '<button type="button" class="cv-plan-up" data-stab="plans">'+escH(T('Upgrade'))+'</button></div>'+
+      /* Temporary chat and Study mode: plain drawings at the top right, no box
+         (owner, Dec 15); each says when it is on (_cvModesPaint). */
+      '<div class="cv-modes"><button type="button" class="cv-mode" id="cv-temp" data-dact="cvTemp" aria-pressed="false" aria-label="'+escH(T('Temporary chat'))+'" title="'+escH(T('Temporary chat'))+'"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-dasharray="3 3" d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button>'+
+        '<button type="button" class="cv-mode" id="cv-study" data-dact="toggleStudyMode" aria-pressed="false" aria-label="'+escH(T('Study mode'))+'" title="'+escH(T('Study mode'))+'"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/></svg></button></div>'+
       '<div id="cm" data-no-i18n></div>'+
       '<div id="cia">'+
         /* What was sent while this chat was answering (_chatQ). */
@@ -3806,7 +3810,7 @@ function renderChatMsgs() {
   const cm=$('cm');
   if(!cm) return;
   const _quiet = S.cur!==_cmShownConv; _cmShownConv=S.cur;
-  try{ _syncModelBtn(); }catch(e){}
+  try{ _syncModelBtn(); _cvModesPaint(); }catch(e){}
   const msgs=getMsgs();
   /* A REDRAW KEEPS YOUR PLACE (Dec 8). Every redraw jumped to the bottom, so
      somebody scrolled up to read an earlier answer was thrown down when the
@@ -3862,20 +3866,15 @@ function renderChatMsgs() {
          carried are not lost: the chips below say the same things in the form
          somebody can actually click into the composer.
 
-         _firstRunHTML and _wireFirstRun stay in 31-firstrun.js rather than
-         being deleted - they are a coherent piece of onboarding and this is a
-         placement decision, not a judgement that the content is wrong. */
+         _firstRunHTML and _wireFirstRun, kept for a while in 31-firstrun.js,
+         were removed on Dec 15: nothing called them, and the page paid for
+         them on every visit. */
       '';
     try{ if(typeof _wireAwayCard==='function') _wireAwayCard(cm); }catch(e){}
     const chips=$('chome-chips');
-    /* The two switches sit under the suggestions, out of the greeting's way. */
-    const toggles='<div class="chome-toggles">'+
-          (_isTempChat() ? '' : '<button type="button" class="temp-toggle" data-dact="startTempChat">'+escH(T('Temporary chat'))+'</button>')+
-          (_isStudyChat() ? '' : '<button type="button" class="temp-toggle" data-dact="toggleStudyMode" title="'+escH(T('AMV teaches step by step instead of handing over answers'))+'">'+escH(T('Study mode'))+'</button>')+
-        '</div>';
     const sugs=_homeSuggestHTML();
     if(chips && sugs){
-      chips.innerHTML=sugs+toggles;
+      chips.innerHTML=sugs;
       chips.querySelectorAll('[data-sug]').forEach(b=>b.addEventListener('click',()=>{
         if(b.dataset.conv){ if(typeof loadConv==='function') loadConv(b.dataset.conv); return; }
         const ta=$('mta'); if(!ta) return;
@@ -3895,7 +3894,7 @@ function renderChatMsgs() {
         _chip('research','Look up','Find out the current facts on something I need to know, with the sources and the date of each. Ask me what it is first.')+
         _chip('write','Edit','Improve something I have written - clearer and tighter, without changing what I mean or how I sound. I will paste it next.')+
         _chip('build','Build','Build me a small working app I can actually use, run it, and show me the result. Ask me what it should do first.')+
-        _chip('automate','Automate','Every morning at 7, find what changed overnight in the things I follow and have a short brief ready. Ask me what to follow first.')+toggles;
+        _chip('automate','Automate','Every morning at 7, find what changed overnight in the things I follow and have a short brief ready. Ask me what to follow first.');
       chips.querySelectorAll('[data-q]').forEach(p=>p.addEventListener('click',()=>{
         /* The first chip this person ever clicks, by its name only, so the
            owner learns which starting point turns into people who stay

@@ -345,7 +345,7 @@ function stopAutonomous(){ _AUTO.running=false; _autoSetStatus('Stopping…'); }
 
    _startOnboarding built a four-path welcome overlay and _finishOnboarding
    wrote amv_onboarded. Nothing called either. The first run people actually
-   see is _firstRunHTML in 31-firstrun.js, reached from the empty chat state,
+   see was _firstRunHTML (removed Dec 15), reached from the empty chat state,
    and it records itself under a different key - so there were two onboarding
    systems with two notions of "has this person been welcomed", one of them
    invisible, and a storage key written only by code that never ran. */

@@ -6804,13 +6804,9 @@ html,body{height:100%;height:100dvh}
 }
 .fr-x:hover{color:var(--tx)}
 .fr-list{display:flex;flex-direction:column;gap:var(--sp-2)}
-.fr-item{
-  display:block;width:100%;text-align:left;cursor:pointer;font:inherit;color:inherit;
-  padding:var(--sp-3);border-radius:var(--r-md);background:var(--s3);
-  border:1px solid var(--bd);transition:border-color .15s var(--ease);
-}
-.fr-item:hover{border-color:var(--accent-txt)}
-.fr-item:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+
+
 .fr-t{display:block;font-size:var(--t-sm);font-weight:650;color:var(--tx)}
 
 @media (max-width:520px){ .fr-card{margin-top:var(--sp-4);padding:var(--sp-3)} }
@@ -8196,14 +8192,9 @@ body.light{ --on-accent:#ffffff; }
 .fr-top{ align-items:center;margin-bottom:var(--sp-3); }
 .fr-h{ font-size:var(--t-sm);font-weight:600;color:var(--mu); }
 .fr-list{ flex-direction:row;flex-wrap:wrap;gap:var(--sp-2); }
-.fr-item{
-  display:inline-flex;align-items:center;width:auto;min-height:34px;
-  padding:var(--sp-2) var(--sp-3);border-radius:var(--r-pill);
-}
+
 .fr-t{ font-size:var(--t-sm);font-weight:600;white-space:normal; }
-@media(max-width:700px){
-  .fr-item{ min-height:44px; }
-}
+
 
 /* ── LAYER A94: HELP HAS TOPICS, NOT JUST A SEARCH BOX (AMV-D056) ────────
    Twenty questions in one undifferentiated accordion. They are grouped under
@@ -15312,10 +15303,6 @@ html[dir="rtl"] .oc{ right:auto; left:11px; }
 /* ── LAYER A292: temporary chat ─────────────────────────────────────────────
    The switch under the greeting is quiet; the banner once it is on is plain
    words, so whether this chat is being kept is never a guess. */
-.temp-toggle{ display:inline-flex; align-items:center; gap:var(--sp-1); margin-top:var(--sp-2); padding:6px 12px; min-height:36px;
-  background:none; border:1px dashed var(--bd); border-radius:var(--r-pill); color:var(--mu); font-family:var(--fn);
-  font-size:var(--t-sm); cursor:pointer; }
-.temp-toggle:hover,.temp-toggle:focus-visible{ color:var(--tx); border-color:var(--bdl); }
 /* The row takes the conversation column (#cm > div); it only needs to not
    add space of its own. */
 .temp-row{ padding-top:0; padding-bottom:0; }
@@ -15438,7 +15425,6 @@ html[dir="rtl"] .oc{ right:auto; left:11px; }
 /* ── LAYER A297: study mode and templates ──────────────────────────────────
    The two quiet switches under the greeting sit side by side; the template
    form is the project panel's narrow column. */
-.chome-toggles{ display:flex; flex-wrap:wrap; justify-content:center; gap:var(--sp-2); }
 .study-banner{ border-style:solid; }
 /* Under the greeting the banner has no conversation column to sit in, so it
    keeps its own distance from the screen's edges. */
@@ -16867,7 +16853,6 @@ body.light .vi-help #faq-search:focus{box-shadow:0 0 0 4px var(--accent-soft)!im
 .chome-sug svg{flex:0 0 auto;color:var(--mu)}
 .chome-sug-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 html[dir="rtl"] .chome-sug{text-align:right}
-#chome-chips .chome-toggles{display:flex;justify-content:center;gap:var(--sp-2);width:100%;margin-top:var(--sp-3)}
 /* The sweep's band rests just past the end of the greeting. With the longer
    greetings (A377) and a wider fallback font that pushed a 390px page 17px
    sideways (CI, linking-a-bank). Clipped across only, so nothing outside the
@@ -17123,24 +17108,24 @@ body.light .plnpop-elite{color:#fff!important}
   opacity:.45!important; cursor:not-allowed!important; filter:none!important;
 }
 /* Filter chips: one shape. */
-:root:not(#_a):not(#_b) .cj-chip, :root:not(#_a):not(#_b) .hc-chip, :root:not(#_a):not(#_b) .chome-chip, :root:not(#_a):not(#_b) .team-cyc, :root:not(#_a):not(#_b) .temp-toggle, :root:not(#_a):not(#_b) .cj-country {
+:root:not(#_a):not(#_b) .cj-chip, :root:not(#_a):not(#_b) .hc-chip, :root:not(#_a):not(#_b) .chome-chip, :root:not(#_a):not(#_b) .team-cyc, :root:not(#_a):not(#_b) .cj-country {
   min-height:32px!important; padding:0 14px!important; border-radius:var(--r-pill)!important;
   font-size:var(--t-sm)!important; font-weight:500!important; line-height:1.2!important;
   background:transparent!important; border:1px solid var(--bd)!important; color:var(--tx)!important;
   transition:background-color .15s var(--ease),border-color .15s var(--ease),color .15s var(--ease)!important;
 }
-:root:not(#_a):not(#_b) .cj-chip:hover, :root:not(#_a):not(#_b) .hc-chip:hover, :root:not(#_a):not(#_b) .chome-chip:hover, :root:not(#_a):not(#_b) .team-cyc:hover, :root:not(#_a):not(#_b) .temp-toggle:hover, :root:not(#_a):not(#_b) .cj-country:hover {
+:root:not(#_a):not(#_b) .cj-chip:hover, :root:not(#_a):not(#_b) .hc-chip:hover, :root:not(#_a):not(#_b) .chome-chip:hover, :root:not(#_a):not(#_b) .team-cyc:hover, :root:not(#_a):not(#_b) .cj-country:hover {
   background:var(--s2)!important; border-color:var(--bdl)!important;
 }
-:root:not(#_a):not(#_b) .cj-chip.on, :root:not(#_a):not(#_b) .hc-chip.on, :root:not(#_a):not(#_b) .team-cyc.on, :root:not(#_a):not(#_b) .temp-toggle.on {
+:root:not(#_a):not(#_b) .cj-chip.on, :root:not(#_a):not(#_b) .hc-chip.on, :root:not(#_a):not(#_b) .team-cyc.on {
   background:var(--tx)!important; border-color:var(--tx)!important; color:var(--bg)!important;
 }
 /* Everything inside a chosen chip takes its colour (Build's "Design it" kept
    its own grey on the white fill: 2.2:1). On light, the chosen chip is the
    blue fill with white text - a near-black chip is a dark panel on a light
    page. */
-:root:not(#_a):not(#_b) :is(.cj-chip,.hc-chip,.team-cyc,.temp-toggle).on * { color:inherit!important }
-body.light:not(#_a):not(#_b) :is(.cj-chip,.hc-chip,.team-cyc,.temp-toggle).on {
+:root:not(#_a):not(#_b) :is(.cj-chip,.hc-chip,.team-cyc).on * { color:inherit!important }
+body.light:not(#_a):not(#_b) :is(.cj-chip,.hc-chip,.team-cyc).on {
   background:var(--accent-fill)!important; border-color:var(--accent-fill)!important; color:#fff!important;
 }
 /* The suggestions under the chat box read as suggestions: smaller than the
@@ -17155,7 +17140,7 @@ body.light:not(#_a):not(#_b) :is(.cj-chip,.hc-chip,.team-cyc,.temp-toggle).on {
    38px and 32px above are for a mouse. */
 @media (pointer:coarse), (max-width:1100px) {
   :root:not(#_a):not(#_b) :is(.btn,.bp,.bs,.bd2,.cj-all,.int-seemore,.set-close,.dev-upload-btn,.mc-cmd-go,
-    .cj-chip,.hc-chip,.chome-chip,.team-cyc,.temp-toggle,.cj-country,#cw-where) { min-height:44px!important; min-width:44px }
+    .cj-chip,.hc-chip,.chome-chip,.team-cyc,.cj-country,#cw-where) { min-height:44px!important; min-width:44px }
 }
 @media (max-width:640px) {
   :root:not(#_a):not(#_b) :is(.btn,.bp,.bs,.bd2) { padding:0 14px!important }
@@ -18959,3 +18944,11 @@ body.light .mb.u{background:var(--s2)!important}
 .cm-menu .ctxi:hover,.cm-menu .ctxi:focus-visible{background:var(--s3);outline:none}
 .cm-menu.ctxm .danger,.cm-menu.ctxm .danger svg{color:var(--red-txt)!important}
 @media (pointer:coarse){.cm-menu .ctxi{min-height:44px}}
+
+/* LAYER A499 - Temporary chat and Study mode at the top right of chat: plain
+   line drawings, no box (owner, Dec 15); on shows in the accent. */
+.cv-modes{position:absolute;top:var(--sp-3);right:var(--sp-4);z-index:2;display:flex;gap:2px}
+.cv-mode{display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:50%;background:none;color:var(--tx);cursor:pointer}
+.cv-mode:hover{background:var(--s2)}
+.cv-mode[aria-pressed="true"]{color:var(--accent)}
+@media (pointer:coarse){.cv-mode{width:44px;height:44px}}

@@ -35,9 +35,10 @@ await page.evaluate(() => {
 section('Turning it on says so, in words');
 {
   await page.evaluate(() => { newChat(); renderChatMsgs(); });
-  const before = await page.evaluate(() => !!document.querySelector('.temp-toggle'));
-  ok(before, 'a new chat offers a temporary one');
-  await page.click('.temp-toggle');
+  const before = await page.evaluate(() => !!document.querySelector('#cv-temp'));
+  ok(before, 'chat offers a temporary one, at the top right (Dec 15)');
+  await page.click('#cv-temp');
+  ok(await page.evaluate(() => document.getElementById('cv-temp').getAttribute('aria-pressed')) === 'true', 'and its mark says it is on');
   await page.waitForTimeout(150);
   const s = await page.evaluate(() => ({ temp: _isTempChat(), banner: (document.querySelector('.temp-banner') || {}).textContent || '' }));
   ok(s.temp, 'pressing it opens a temporary chat');

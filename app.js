@@ -8157,6 +8157,11 @@ function toggleStudyMode(id){
   try{ if(c.id === S.cur) renderChatMsgs(); }catch(e){}
   try{ toast(c.study ? T('Study mode is on for this chat.') : T('Study mode is off.'), 'success', 2500); }catch(e){}
 }
+/* The two marks at the top right of chat say whether each is on. Pressed in
+   a temporary chat, the dashed bubble leaves it for an ordinary new chat. */
+function _cvModesPaint(){ const a=$('cv-temp'), b=$('cv-study'); if(a) a.setAttribute('aria-pressed', _isTempChat()); if(b) b.setAttribute('aria-pressed', _isStudyChat()); }
+function cvTemp(){ if(_isTempChat()) newChat(); else startTempChat(); }
+try{ window.cvTemp=cvTemp; }catch(e){}
 function _studyBannerHTML(){
   return _isStudyChat()
     ? '<div class="temp-row"><div class="temp-banner study-banner" role="note"><b>' + escH(T('Study mode')) + '</b> · '
@@ -11509,6 +11514,10 @@ function renderChatView() {
       /* "You're on Free · Upgrade", top left of the chat (owner, Nov 24). */
       '<div class="cv-plan" id="cv-plan" hidden><span>'+escH(T('Free plan'))+'</span><span aria-hidden="true">\u00b7</span>'+
         '<button type="button" class="cv-plan-up" data-stab="plans">'+escH(T('Upgrade'))+'</button></div>'+
+      /* Temporary chat and Study mode: plain drawings at the top right, no box
+         (owner, Dec 15); each says when it is on (_cvModesPaint). */
+      '<div class="cv-modes"><button type="button" class="cv-mode" id="cv-temp" data-dact="cvTemp" aria-pressed="false" aria-label="'+escH(T('Temporary chat'))+'" title="'+escH(T('Temporary chat'))+'"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path stroke-dasharray="3 3" d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></button>'+
+        '<button type="button" class="cv-mode" id="cv-study" data-dact="toggleStudyMode" aria-pressed="false" aria-label="'+escH(T('Study mode'))+'" title="'+escH(T('Study mode'))+'"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/></svg></button></div>'+
       '<div id="cm" data-no-i18n></div>'+
       '<div id="cia">'+
         /* What was sent while this chat was answering (_chatQ). */
@@ -12637,7 +12646,7 @@ function renderChatMsgs() {
   const cm=$('cm');
   if(!cm) return;
   const _quiet = S.cur!==_cmShownConv; _cmShownConv=S.cur;
-  try{ _syncModelBtn(); }catch(e){}
+  try{ _syncModelBtn(); _cvModesPaint(); }catch(e){}
   const msgs=getMsgs();
   /* A REDRAW KEEPS YOUR PLACE (Dec 8). Every redraw jumped to the bottom, so
      somebody scrolled up to read an earlier answer was thrown down when the
@@ -12693,20 +12702,15 @@ function renderChatMsgs() {
          carried are not lost: the chips below say the same things in the form
          somebody can actually click into the composer.
 
-         _firstRunHTML and _wireFirstRun stay in 31-firstrun.js rather than
-         being deleted - they are a coherent piece of onboarding and this is a
-         placement decision, not a judgement that the content is wrong. */
+         _firstRunHTML and _wireFirstRun, kept for a while in 31-firstrun.js,
+         were removed on Dec 15: nothing called them, and the page paid for
+         them on every visit. */
       '';
     try{ if(typeof _wireAwayCard==='function') _wireAwayCard(cm); }catch(e){}
     const chips=$('chome-chips');
-    /* The two switches sit under the suggestions, out of the greeting's way. */
-    const toggles='<div class="chome-toggles">'+
-          (_isTempChat() ? '' : '<button type="button" class="temp-toggle" data-dact="startTempChat">'+escH(T('Temporary chat'))+'</button>')+
-          (_isStudyChat() ? '' : '<button type="button" class="temp-toggle" data-dact="toggleStudyMode" title="'+escH(T('AMV teaches step by step instead of handing over answers'))+'">'+escH(T('Study mode'))+'</button>')+
-        '</div>';
     const sugs=_homeSuggestHTML();
     if(chips && sugs){
-      chips.innerHTML=sugs+toggles;
+      chips.innerHTML=sugs;
       chips.querySelectorAll('[data-sug]').forEach(b=>b.addEventListener('click',()=>{
         if(b.dataset.conv){ if(typeof loadConv==='function') loadConv(b.dataset.conv); return; }
         const ta=$('mta'); if(!ta) return;
@@ -12726,7 +12730,7 @@ function renderChatMsgs() {
         _chip('research','Look up','Find out the current facts on something I need to know, with the sources and the date of each. Ask me what it is first.')+
         _chip('write','Edit','Improve something I have written - clearer and tighter, without changing what I mean or how I sound. I will paste it next.')+
         _chip('build','Build','Build me a small working app I can actually use, run it, and show me the result. Ask me what it should do first.')+
-        _chip('automate','Automate','Every morning at 7, find what changed overnight in the things I follow and have a short brief ready. Ask me what to follow first.')+toggles;
+        _chip('automate','Automate','Every morning at 7, find what changed overnight in the things I follow and have a short brief ready. Ask me what to follow first.');
       chips.querySelectorAll('[data-q]').forEach(p=>p.addEventListener('click',()=>{
         /* The first chip this person ever clicks, by its name only, so the
            owner learns which starting point turns into people who stay
@@ -40539,7 +40543,7 @@ function stopAutonomous(){ _AUTO.running=false; _autoSetStatus('Stopping…'); }
 
    _startOnboarding built a four-path welcome overlay and _finishOnboarding
    wrote amv_onboarded. Nothing called either. The first run people actually
-   see is _firstRunHTML in 31-firstrun.js, reached from the empty chat state,
+   see was _firstRunHTML (removed Dec 15), reached from the empty chat state,
    and it records itself under a different key - so there were two onboarding
    systems with two notions of "has this person been welcomed", one of them
    invisible, and a storage key written only by code that never ran. */
@@ -45344,114 +45348,6 @@ function notifToggle(){
     toast(T('That could not be loaded. Check your connection and try again.'), 'error');
   }).catch(e => { try{ console.error('AMV: notifications could not be opened', e); }catch(_){} });
 }
-/* ============================================================
-   AMV-099  THE FIRST SCREEN.
-
-   A new account lands on an empty chat box. Everything that makes AMV
-   different from a chat window - work that runs while you are away, agents
-   that do the task rather than describe it, builds that actually run - is
-   invisible from there. So AMV gets judged as a chatbot by people who never
-   saw the rest of it, and the judgement is fair, because a chat box is all
-   they were shown.
-
-   The intrusive first-run modal was removed from this product on purpose, and
-   this does not bring it back. It is one card, on the home screen, that a new
-   account sees once. It states what AMV can do that a chat box cannot, and
-   each line is a real starting point rather than a description - tapping one
-   fills the composer with a prompt that produces the thing being described.
-
-   Rules:
-     - Shown to a NEW account only, and never after it has been used or
-       dismissed. Nothing that reappears is a welcome.
-     - It disappears the moment there is a conversation. Someone who has
-       already started does not need to be told where to start.
-     - Every line does the thing it claims. None of them open a tour.
-   ============================================================ */
-
-const FIRSTRUN_KEY = 'amv_firstrun_done';
-function _firstRunDone(){ try{ return loadStr(FIRSTRUN_KEY)==='1'; }catch(e){ return true; } }
-function _firstRunFinish(){ try{ saveStr(FIRSTRUN_KEY,'1'); }catch(e){} }
-try{ window._firstRunDone=_firstRunDone; window._firstRunFinish=_firstRunFinish; }catch(e){}
-
-/* Each entry is a real prompt, chosen so the answer demonstrates the capability
-   rather than talking about it. */
-const _FIRSTRUN_STARTS = [
-  { t:'Have it work while you are away',
-    d:'Set something up once and AMV runs it on its own, with the answer waiting when you come back.',
-    p:'Keep me up to date on what is changing in my industry. Ask me which industry first, then give me a short brief I could read over coffee.' },
-  { t:'Give it a job, not a question',
-    d:'Multi-step work AMV plans and carries out, showing you exactly what it did.',
-    p:'Research the three best options for something I need to buy, compare them on price and quality, and tell me which you would pick and why. Ask me what I am buying first.' },
-  { t:'Have it build and run something',
-    d:'Real software, written and running in a live sandbox, not a code sample.',
-    p:'Build me a small working web app I can actually use, run it, and show me the result. Ask me what it should do first.' },
-];
-
-function _firstRunHTML(){
-  try{
-    if(_firstRunDone()) return '';
-    // Someone already talking to AMV does not need to be told where to start.
-    if(typeof getMsgs==='function' && (getMsgs()||[]).length) return '';
-    if(typeof S!=='undefined' && Array.isArray(S.convs)
-       && S.convs.some(c => (c.msgs||[]).length)) return '';
-
-    /* HOW MUCH OF THE FIRST SCREEN THIS IS ALLOWED TO TAKE (AMV-D022).
-
-       Measured before changing anything: the card was 310px on a 1440x900
-       desktop (34% of the viewport), 310px on a 1366x768 laptop (40%) and
-       371px on a 390x844 phone (44%). The composer stayed reachable without
-       scrolling at all three - that half of the finding did not reproduce -
-       but a third to a half of somebody's first screen was instruction.
-
-       Each item is a real starting point and every one of them still is, so
-       none were removed. What went is the layout: three stacked blocks with a
-       title AND a paragraph became three pills carrying the title only, and
-       the "Or just ask it anything" footer went with them - the composer sits
-       directly below with a cursor in it, which says that better.
-
-       The paragraph is not deleted, it moves. Each pill carries it as its
-       accessible name and as its hover title, so a screen reader still hears
-       what the line does before choosing it, and nothing is explained only by
-       a tooltip - the visible title already stands on its own. */
-    return '<div class="fr-card" data-i18n role="region" aria-label="What AMV can do">'+
-      '<div class="fr-top">'+
-        '<div class="fr-h">AMV does the work, not just the talking</div>'+
-        '<button class="fr-x" type="button" data-fr-skip="1" aria-label="Dismiss">&#215;</button>'+
-      '</div>'+
-      '<div class="fr-list">'+
-        _FIRSTRUN_STARTS.map((s,i)=>
-          '<button class="fr-item" type="button" data-fr-go="'+i+'"'+
-            ' title="'+escH(s.d)+'" aria-label="'+escH(s.t+'. '+s.d)+'">'+
-            '<span class="fr-t">'+escH(s.t)+'</span>'+
-          '</button>').join('')+
-      '</div>'+
-    '</div>';
-  }catch(e){ return ''; }
-}
-
-function _wireFirstRun(root){
-  const el = root || document;
-  el.querySelectorAll('[data-fr-go]').forEach(b=>b.addEventListener('click',()=>{
-    const s = _FIRSTRUN_STARTS[+b.dataset.frGo]; if(!s) return;
-    /* Retired the moment it is used. It has done its job, and a welcome that
-       comes back is not a welcome. */
-    _firstRunFinish();
-    try{
-      const ta = document.getElementById('mta');
-      if(ta){
-        ta.value = s.p;
-        ta.dispatchEvent(new Event('input'));
-        ta.focus();
-      }
-      const card = b.closest('.fr-card'); if(card) card.remove();
-    }catch(e){}
-  }));
-  el.querySelectorAll('[data-fr-skip]').forEach(b=>b.addEventListener('click',()=>{
-    _firstRunFinish();
-    const card = b.closest('.fr-card'); if(card) card.remove();
-  }));
-}
-try{ window._firstRunHTML=_firstRunHTML; window._wireFirstRun=_wireFirstRun; }catch(e){}
 /* ============================================================
    TIERED WORK, AND MAKING THE CHEAP TIER NOT FEEL CHEAP.
 

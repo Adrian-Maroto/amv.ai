@@ -38,7 +38,12 @@ section('Study mode: a switch under the greeting, and it changes what is sent');
   const plain = await send('What is the derivative of x^3?');
   ok(plain.sent > 0 && !/STUDY MODE/.test(plain.sys), 'an ordinary chat is not told to tutor', plain.sent);
   await page.evaluate(() => { newChat(); renderChatMsgs(); });
-  await page.click('.chome-toggles [data-dact="toggleStudyMode"]');
+  /* Since Dec 15 study mode is a book drawn at the top right of chat, with no
+     box around it (owner): pressed, it is on, and says so. */
+  const look = await page.evaluate(() => { const b = document.getElementById('cv-study'), cs = getComputedStyle(b), r = b.getBoundingClientRect(); return { pressed: b.getAttribute('aria-pressed'), bg: cs.backgroundColor, border: cs.borderTopWidth, right: innerWidth - r.right, top: r.top, svg: !!b.querySelector('svg path') }; });
+  ok(look.svg && look.pressed === 'false' && (look.bg === 'rgba(0, 0, 0, 0)' || look.bg === 'transparent') && look.border === '0px' && look.top < 140 && look.right < 60, 'a book drawn at the top right, no box, off to start', look);
+  await page.click('#cv-study');
+  ok(await page.evaluate(() => document.getElementById('cv-study').getAttribute('aria-pressed')) === 'true', 'pressed, its mark says it is on');
   const banner = await page.evaluate(() => (document.querySelector('.study-banner') || {}).textContent || '');
   ok(/Study mode/.test(banner) && /step by step/.test(banner), 'turning it on says so on the screen', banner);
   const r = await send('What is the derivative of x^3?');
@@ -65,9 +70,11 @@ section('Study mode belongs to one chat');
   ok(await page.evaluate(() => !document.getElementById('cm-study')), 'the chat’s menu no longer carries it');
   await page.keyboard.press('Escape');
   const next = await page.evaluate(() => { newChat(); renderChatMsgs(); return S.cur; });
-  await page.click('.chome-toggles [data-dact="toggleStudyMode"]');
+  await send('Hello');
+  /* In the middle of a chat too: the book is at the top right in a conversation. */
+  await page.click('#cv-study');
   const on = await send('Teach me fractions');
-  ok(/STUDY MODE/.test(on.sys), 'the new chat’s own switch turns it on for that chat');
+  ok(/STUDY MODE/.test(on.sys), 'the book turns it on in the middle of a chat, for that chat');
   const kept = await page.evaluate((id) => (S.convs.find(c => c.id === id) || {}).study === true, next);
   ok(kept, 'and it is stored on the conversation, so it survives a reload and syncs with it');
 }
