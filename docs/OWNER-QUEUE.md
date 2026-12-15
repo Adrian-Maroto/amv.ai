@@ -396,6 +396,18 @@ Next: item 27 (thousands of tests: niche jobs typed into chat and Crew), then th
 
 ## Re-verify: earlier requests (Dec 8, 11, 12) - check each ON SCREEN, fix what is not true
 
+**Checked on screen Dec 15** (computer and phone, dark and light, local
+build): the plan page and a chosen plan read as one checkout with the total,
+the renewal date and the consent before payment; Build opens Coding and
+Studio smaller under it; the engine picker is AMV's own menu, not the
+computer's; Coding and Studio read like a chat (bubbles, plain replies, the
+preview at the end) with one bar and the box that grows; the library shows
+each piece as itself; More opens and closes on a press. The registers named
+below (DETAILS.md, the 500+ made things, the trading video's checks) are as
+they were. Item 27 (thousands of niche jobs typed into chat and Crew) needs
+a live engine, which this environment does not have - it stays open until
+it can be run against one.
+
 These were worked on at the time, but "worked on" is not "done": open each in
 a real browser (desktop, dark and light, and a phone) and fix any that do not
 hold. Do this after the numbered items, or sooner when an item touches the
