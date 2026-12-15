@@ -66,6 +66,11 @@ const EXEMPT = {
   '/v1/game/join':       'called by the served /g/<id> page, which is not this bundle',
   '/v1/game/answer':     'the same page',
   '/v1/game/state':      'the same page',
+  /* Dec 15 (owner, queue 36): Tasks became one list for everyone and stopped
+     reading this. The counts behind it are still collected, behind the same
+     privacy floors, so the owner can decide whether a worldwide order should
+     replace the catalogue's (docs/RESEARCH.md); remove with them if not. */
+  '/v1/tasks/popular':   'aggregate task counts behind the privacy floors, kept for the owner\u2019s decision on a worldwide order (queue 36)',
 };
 
 /* Paths the client composes at runtime rather than writing out. */

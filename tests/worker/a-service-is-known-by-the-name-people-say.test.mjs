@@ -71,7 +71,7 @@ section('An everyday word is never taken for a service');
   ok(!pie.some(x => /apple/i.test(x.site)), 'a site’s short name counts only when written as a name', names(pie));
 }
 
-const pop = async (cc) => vm.runInContext(`(async () => { const d = await ccLoad('${cc}'); const t = ccTasks(d);
+const pop = async (cc) => vm.runInContext(`(async () => { const d = await ccLoad('${cc}'); const t = ccLeads(d);
   const names = ccServices(d).map(x => x.e.n).filter(n => n && n.length > 3);
   return { pop: ccTasksPopular(d, t).map(x => ({ kind: x.kind, title: x.title })), names,
            leads: ccLeads(d).map(x => ({ kind: x.kind, title: x.title, prompt: x.prompt })) }; })()`, ctx);

@@ -176,7 +176,9 @@ section('The page counts a press and orders by the ranking');
 {
   const view = readFileSync(join(ROOT, 'src', 'integrations', 'integrations-view.js'), 'utf8');
   ok(/function launchTask\(key\)\{[\s\S]{0,200}_tkCountStart\(key\)/.test(view) && /_tkOnSend/.test(view), 'a started task is counted when it is sent (tests/e2e/a-task-counts-when-it-is-sent)');
-  ok(/\/v1\/tasks\/popular\?country=/.test(view) && /_tkList = lead\(_tkList\)/.test(view), 'and the list is ordered by what the server publishes');
+  /* Dec 15 (owner, queue 36): one list for everyone - the counts no longer
+     reorder Tasks for a country. */
+  ok(!/\/v1\/tasks\/popular/.test(view) && !/_tkMeasure/.test(view), 'and the list is the same for everyone - no country\u2019s counts reorder it');
 }
 
 report();

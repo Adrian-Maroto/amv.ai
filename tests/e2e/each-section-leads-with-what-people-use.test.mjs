@@ -15,7 +15,7 @@ import { ok, section, report, done } from '../lib/assert.mjs';
 const app = await bootApp({ tab: 'chat', viewport: { width: 1280, height: 900 } });
 const { page, errors } = app;
 await page.evaluate(() => setTab('integrations'));
-await page.waitForFunction(() => typeof window.ccLoad === 'function' && typeof window.ccTasks === 'function', null, { timeout: 15000 });
+await page.waitForFunction(() => typeof window.ccLoad === 'function' && typeof window.ccLeads === 'function', null, { timeout: 15000 });
 
 /* A named company after it: "Contact a government office" is an everyday
    task; "Contact Tesla" was a company's contact page. */
@@ -26,7 +26,7 @@ const r = await page.evaluate(async () => {
   for (const cc of ['US', 'ES', 'DE', 'IN', 'GB']) {
     const d = await ccLoad(cc); if (!d) continue;
     const cat = (x) => _cjCat({ ccKind: x.kind });
-    const tasks = ccTasks(d), jobs = ccJobs(d), by = {}, jb = {};
+    const tasks = ccLeads(d), jobs = ccJobs(d), by = {}, jb = {};
     for (const t of tasks) (by[cat(t)] = by[cat(t)] || []).push(t);
     for (const j of jobs) (jb[cat(j)] = jb[cat(j)] || []).push(j);
     const work = by['Work & career'] || [];

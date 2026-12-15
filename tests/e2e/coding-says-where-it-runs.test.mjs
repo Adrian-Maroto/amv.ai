@@ -18,13 +18,13 @@ for (const [vp, theme] of [[{ width: 1280, height: 860 }, 'dark'], [{ width: 390
   await page.waitForSelector('#dev-env', { timeout: 30000 });
   const chip = () => page.evaluate(() => { const b = document.getElementById('dev-env'), box = document.querySelector('#dev-shell .dev-chat-pane > .dev-input');
     const r = b.getBoundingClientRect(), x = box.getBoundingClientRect();
-    return { text: b.textContent.replace(/\s+/g, ' ').trim(), above: r.bottom <= x.top + 1 && x.top - r.bottom < 24, left: Math.abs(r.left - x.left) <= 2, h: Math.round(r.height) }; });
+    return { text: b.textContent.replace(/\s+/g, ' ').trim(), above: r.bottom <= x.top + 1 && x.top - r.bottom < 24, left: Math.abs(r.left - x.left) <= 2, h: r.height }; });
 
   section('In this browser (' + vp.width + 'px, ' + theme + ')');
   let c = await chip();
   ok(c.text === 'In this browser', 'it says the code runs in this browser', c.text);
   ok(c.above && c.left, 'just above the box, lined up with it', c);
-  if (vp.width < 500) ok(c.h >= 44, 'big enough to press on a phone', c.h);
+  if (vp.width === 390) ok(!(await page.evaluate((h) => __under(h, 44), c.h)), 'big enough to press on a phone', c.h);
   await page.screenshot({ path: '/tmp/claude-0/s/637679912587/scratchpad/coding-env-' + vp.width + '.png' });
 
   section('On your computer, on the cloud computer, and from a repository');
