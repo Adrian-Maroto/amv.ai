@@ -271,7 +271,7 @@ Next: item 27 (thousands of tests: niche jobs typed into chat and Crew), then th
 ## Queued Dec 15 (owner: "go with your recommendations for all of them, continue")
 - **Decided:** items 10-11, 24 and 25 go ahead as recommended above (25 is the
   window that opens on a job). Work goes straight to main - no new branches.
-30. **Usage, one small mark beside the box** in chat, Coding and Studio: pressed,
+30. **(Done Dec 15.)** **Usage, one small mark beside the box** in chat, Coding and Studio: pressed,
     it shows how much is used this hour and this week, and when each resets -
     the way the leading assistants show it.
 31. **(Done Dec 15.)** **Study mode, simply:** main chat only - a line drawing (a book) beside

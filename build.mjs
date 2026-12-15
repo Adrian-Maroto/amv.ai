@@ -240,6 +240,8 @@ function emitSandbox() {
   writeFileSync('library.js', readFileSync('src/library/library.js'));
   /* The usage screen, fetched the first time it is opened. */
   writeFileSync('usage.js', readFileSync('src/usage/usage.js'));
+  /* The usage mark beside the box, fetched when the page is idle. */
+  writeFileSync('usage-mark.js', readFileSync('src/usage/usage-mark.js'));
   /* The widget's chat panel, fetched inside a site's widget frame. */
   writeFileSync('embed.js', readFileSync('src/embed/embed.js'));
   /* Code colours, fetched when an answer or the code panel shows code that
@@ -1334,6 +1336,7 @@ const PUBLISH = [
   'api-keys.js',           // the API keys pane and its docs, fetched when it is opened
   'library.js',            // the file library screen, fetched when it is opened
   'usage.js',              // the usage screen, fetched when it is opened
+  'usage-mark.js',         // the usage mark beside the box and its panel, fetched when idle
   'pieces.js',             // flashcards and practice tests, fetched when an answer holds one
   'code-colour.js',        // code colours, fetched when an answer or the code panel shows code in a named language
   'workspace.js',          // Script and Studio: the page's own left bar and its library, fetched when either opens
