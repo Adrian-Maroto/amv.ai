@@ -333,6 +333,7 @@ function _cwFindJob(id){
    the panel says it in one line, from what the job declares it needs. */
 function _cwMethod(j){
   const needs = _cwNeedsList(j);
+  if(needs.indexOf('Job hunt profile') >= 0) return T('It searches the job sites you choose and prepares each application from your CV and cover letter, for you to send.');
   if(needs.indexOf('Web automation') >= 0) return T('It works on websites in AMV’s browser on your computer, where you are signed in. It asks you before paying for anything.');
   if(_cwUseRows(j).some(u => !u.optional && !u.web)) return T('It works through the accounts below, with only the access you give.');
   if(needs.indexOf('Web research') >= 0) return _cwUseRows(j).some(u => u.optional)
@@ -346,7 +347,14 @@ function cwPeek(id){
   const miss = _cwNeedsMissing(j);
   const allowed = _planAllowsCrew();
   const P = (typeof PLANS!=='undefined' && PLANS[CREW_REQUIRED_PLAN]) || { name:'Pro', price:15 };
-  const uses = _cwUseRows(j);
+  /* The web is how AMV works, not something to connect (owner, Dec 15: "how
+     does a find-a-job thing have a working website as a connector?"), so it
+     is not listed. A job hunt lists what it works from instead: the CV, a
+     cover letter, the jobs, where, and which sites - each done or to add. */
+  const jhNeed = _cwNeedsList(j), jhAll = jhNeed.indexOf('Job hunt profile') >= 0, jhCV = jhNeed.indexOf('Your CV') >= 0;
+  const jhParts = (jhAll || jhCV) && typeof AMVJobs !== 'undefined' ? AMVJobs.parts().filter(x => jhAll || x.k === 'resume') : null;
+  const uses = _cwUseRows(j).filter(u => !u.web && !(jhParts && (u.name === 'Job hunt profile' || u.name === 'Your CV')));
+  const jhRows = jhParts ? `<div class="cj-p-row${jhParts.some(x => !x.ok) ? ' cwp-need' : ''}"><div class="cj-p-k">${escH(T('What it works from'))}</div><ul class="cwp-uses">${jhParts.map(x => `<li class="cwp-u${x.ok ? ' met' : ''}"><span class="cwp-u-t"><b>${escH(T(x.label))}</b>${x.ok && x.v ? `<small class="cwp-u-shared" data-no-i18n>${escH(x.v)}</small>` : ''}</span>${x.ok ? `<button type="button" class="btn bs cwp-u-go" data-jh-part="${x.k}">${escH(T('Change'))}</button>` : `<button type="button" class="btn ${x === jhParts.find(y => !y.ok) ? 'bp' : 'bs'} cwp-u-go" data-jh-part="${x.k}">${escH(T('Add'))}</button>`}</li>`).join('')}</ul></div>` : '';
   const ic = (n) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${_CW_USE_IC[n] || (/bank|card/i.test(n) ? _CW_USE_IC.Bank : /mail/i.test(n) ? _CW_USE_IC.Email : /calendar/i.test(n) ? _CW_USE_IC.Calendar : '') || '<circle cx="12" cy="12" r="9"/><path d="M8 12h8M12 8v8"/>'}</svg>`;
   let firstGo = true;
   /* The words a person uses for each: the school account, not "Classroom". */
@@ -413,6 +421,7 @@ function cwPeek(id){
       <div class="cj-p-row cwp-how"><div class="cj-p-k">${escH(T('How it works'))}</div><p class="cj-p-v">${escH(_cwMethod(j))}<small>${escH(_cwWhereLabel(j))}</small></p></div>
       <div class="cj-p-row"><div class="cj-p-k">${escH(T('Schedule'))}</div>${when}</div>
       ${j.on && j.autoId && typeof window._crewRunsHTML === 'function' ? `<div class="cj-p-row">${window._crewRunsHTML(j.autoId)}</div>` : ''}
+      ${jhRows}
       ${uses.length ? `<div class="cj-p-row${miss.length ? ' cwp-need' : ''}"><div class="cj-p-k">${escH(T('Connects to'))}</div><ul class="cwp-uses">${uses.map(useRow).join('')}</ul></div>` : ''}
       ${asks}
       ${sample || prompt ? `<details class="cwp-more cj-p-more"><summary>${escH(T('Details'))}</summary>${sample}${prompt}</details>` : ''}
@@ -451,6 +460,7 @@ function cwPeek(id){
   const toNeeds = () => { pick(); try{ cwNeeds(j.id); }catch(e){} };
   const req = uses.filter(u => !u.met && !u.optional);
   r.querySelectorAll('[data-cwp-connect]').forEach(b => on(b, 'click', () => { pick(); try{ _cwConnectNeed(j, b.dataset.cwpConnect); }catch(e){ toNeeds(); } }));
+  r.querySelectorAll('[data-jh-part]').forEach(b => on(b, 'click', () => { pick(); _cwResumeJob(j.id); openJobHunt(b.dataset.jhPart); }));
   on($('cwp-need-go2'),'click',() => req.length === 1 ? (pick(), (() => { try{ _cwConnectNeed(j, req[0].name); }catch(e){ toNeeds(); } })()) : toNeeds());
   on($('cwp-cad'),'change',function(){
     const v = this.value;

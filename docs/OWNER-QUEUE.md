@@ -354,7 +354,7 @@ Next: item 27 (thousands of tests: niche jobs typed into chat and Crew), then th
     horrible") - the Usage page's top: the time-saved / requests / "things
     AMV remembers" cards and the heading. Usage keeps what you have used and
     what is left.
-50. **Every Crew job asks for what that job really needs** (owner, Dec 15:
+50. **(Done Dec 15.)** **Every Crew job asks for what that job really needs** (owner, Dec 15:
     "how does a find-a-job thing have a working website as a connector? It
     should just need your cover letter and resume, the jobs you want, and
     where to search - LinkedIn etc."). Go through EVERY job in the
@@ -363,7 +363,7 @@ Next: item 27 (thousands of tests: niche jobs typed into chat and Crew), then th
     named sites. A job hunt asks for: your CV, a cover letter, the roles,
     the place (or remote), and which sites to search (LinkedIn, Indeed, the
     country's own boards) - and shows each as a step you fill in. Write the
-    audit down (a CREW-JOB-NEEDS document in docs: job, what it asked for, what it
+    audit down (`docs/CREW-JOB-NEEDS.md`: job, what it asked for, what it
     needs, fixed). Goes with item 24 (the documents a job works from).
 
 - **From the other account's list (Dec 10), still open:** Billing - the

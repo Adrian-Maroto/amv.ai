@@ -15,8 +15,8 @@
    ══════════════════════════════════════════════════════════════════════ */
 window.AMV_CREW_DATA = {
  jobs: [  { id:'job_hunt', cat:'Work & career', icon:'\uD83D\uDCBC', title:'Job hunt - find and prepare applications', needs:'Job hunt profile, Web research', on:false,
-    desc:'AMV finds roles matched to your resume and prepares a tailored application for each one, ready for you to review and send. If a posting asks something you have not specified, it asks you first. Submitting on its own is not switched on - nothing reaches an employer without you.',
-    prompt:'Find current job openings matching the roles, locations and salary floor in my Job Hunt profile. For each one: the title, company, location, pay if stated, why it fits me, and the direct link. Then draft a tailored application for the strongest matches, using my resume and stated preferences. Do not submit anything - present each as a finished draft for me to review. If a posting asks for something my profile does not answer, list the question instead of inventing an answer.' },
+    desc:'AMV searches the job sites you choose for the jobs you want, and prepares a tailored application for each one - your CV and cover letter - ready for you to review and send. If a posting asks something you have not specified, it asks you first. Submitting on its own is not switched on - nothing reaches an employer without you.',
+    prompt:'Find current job openings matching the roles, locations and salary floor in my Job Hunt profile, searching the job sites it names (and, where it says so, the job sites people use in my country). For each one: the title, company, location, pay if stated, why it fits me, and the direct link. Then draft a tailored application for the strongest matches - my CV and my cover letter, each tailored to the posting - using my stated preferences. Do not submit anything - present each as a finished draft for me to review. If a posting asks for something my profile does not answer, list the question instead of inventing an answer.' },
   { id:'morning_brief', cat:'Watching the world', icon:'\u2600\uFE0F', title:'Morning news & markets brief', needs:'Web research', on:false,
     desc:'Every morning, AMV researches what happened overnight and emails you a short brief on the moves that matter and why - facts and figures, never a recommendation.',
     /* IT HAS TO BE TOLD WHAT TO FOLLOW, and it never was. This job claimed a
@@ -276,11 +276,11 @@ window.AMV_CREW_DATA = {
     asks:{ q:'Which employer and industry?', ph:'The company name and the sector it operates in' },
     prompt:'Monitor public signals for the user’s employer and industry: funding and earnings news, hiring or freeze signals, layoff reports, leadership departures, notable customer wins or losses, analyst and press coverage. Report what changed and what it plausibly indicates, separating confirmed facts from interpretation. Do not speculate about individuals. If nothing meaningful changed, say so.' },
 
-  { id:'interview_pack', cat:'Work & career', icon:'🎓', title:'Interview prep pack', needs:'Calendar, Email, Web research', on:false,
+  { id:'interview_pack', cat:'Work & career', icon:'🎓', title:'Interview prep pack', needs:'Your CV, Calendar, Email, Web research', on:false,
     desc:'Before each interview: the company’s real position, who is interviewing you and what they work on, the questions this company actually asks, and answers built from your own history.',
     prompt:'For each upcoming interview found in the calendar or mail: research the company’s business, recent news, products and competitors; identify the interviewer’s role and public professional background only; gather commonly reported interview questions for this company and role. Draft answers grounded in the user’s real experience, and list strong questions for them to ask. Never fabricate a fact about an interviewer and never use non-professional personal information.' },
 
-  { id:'portfolio_fresh', cat:'Work & career', icon:'✒️', title:'Keep my CV and profile current', needs:'Email, Calendar', on:false,
+  { id:'portfolio_fresh', cat:'Work & career', icon:'✒️', title:'Keep my CV and profile current', needs:'Your CV, Email, Calendar', on:false,
     desc:'Your best work disappears because you update your CV once every three years. AMV notices what you actually shipped and drafts the line for it while you still remember the numbers.',
     prompt:'From recent mail and calendar activity, identify accomplishments worth recording: projects completed, things shipped, measurable results, new responsibilities, tools learned, recognition received. For each, draft one strong CV or profile line in the user’s voice with the concrete result. Maintain the running list between runs. Only include achievements with real evidence.' },
 

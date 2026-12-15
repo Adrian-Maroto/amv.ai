@@ -35,6 +35,7 @@ const CW_NEED_KIND = {
   /* A form the person fills in once (`openJobHunt`), not a connector: the
      directory has nothing by that name, so searching it found nothing. */
   'Job hunt profile':'profile',
+  'Your CV':'profile',
 };
 function _cwNeedKind(n){
   if(CW_NEED_KIND[n]) return CW_NEED_KIND[n];
@@ -232,7 +233,7 @@ function _cwConnectNeed(j, need, kind, fromList){
     try{ openBankLink(j.id); }catch(e){}
     return;
   }
-  if(kind === 'profile'){ try{ openJobHunt(); }catch(e){} return; }
+  if(kind === 'profile'){ try{ openJobHunt(need === 'Your CV' ? 'resume' : undefined); }catch(e){} return; }
   if(kind === 'always'){ try{ cwPeek(j.id); }catch(e){} return; }
   /* An app: the directory, searched for the one it wants, so the thing they
      came for is the first thing on the screen. */

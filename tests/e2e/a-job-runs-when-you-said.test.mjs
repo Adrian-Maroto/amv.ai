@@ -79,7 +79,8 @@ section('What is missing is listed, and what is already connected is not');
 {
   const r = await page.evaluate(async () => {
     closeOvr(); await new Promise(s => setTimeout(s, 100));
-    const j = (_cwAllJobs() || []).find(x => _cwNeedsMissing(x).length);
+    /* An account to connect (a job hunt lists what it works from instead). */
+    const j = (_cwAllJobs() || []).find(x => _cwNeedsMissing(x).length && _cwNeedsList(x).indexOf('Job hunt profile') < 0);
     if (!j) return { none: true };
     cwPeek(j.id); await new Promise(s => setTimeout(s, 300));
     return { rows: document.querySelectorAll('.cwp-uses .cwp-u:not(.met) [data-cwp-connect].bp').length, missing: _cwNeedsMissing(j).length,

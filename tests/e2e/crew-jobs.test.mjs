@@ -516,8 +516,8 @@ section('Job Hunt promises only what it does');
   const r = await page.evaluate(async () => {
     const c = AMVJobs.cfg();
     c.on = true; c.contact = { name: 'A', email: 'a@x.com' };
-    c.targets = { roles: ['Designer'], locations: [], remote: 'any', salaryMin: 0 };
-    c.resumes = [{ id: 'r1', name: 'R', text: 'resume text' }];
+    c.targets = { roles: ['Designer'], locations: [], remote: 'remote', salaryMin: 0, sites: ['LinkedIn'] };
+    c.resumes = [{ id: 'r1', name: 'R', text: 'resume text' }]; c.cover = 'Dear team';
     AMVJobs.save(c);
     window._aiBackendReady = () => true;
     const out = await AMVJobs.run();

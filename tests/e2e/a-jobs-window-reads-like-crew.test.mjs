@@ -35,7 +35,7 @@ for (const [name, opts] of [['a computer', { viewport: { width: 1280, height: 86
   await page.waitForTimeout(2000);
   for (const theme of ['dark', 'light']) {
     section('On ' + name + ', ' + theme + ': the job hunt’s window');
-    await page.evaluate((t) => { _themeApply(t); cwPeek('job_hunt'); }, theme);
+    await page.evaluate((t) => { _themeApply(t); cwPeek('travel_guardian'); }, theme);
     await page.waitForSelector('.cj-p .cwp-u', { timeout: 5000 });
     const r = await look(page);
     ok(r.heads.length >= 3 && r.heads.every(h => h.tt === 'none' && h.col === r.tx && /^[A-Z][a-z]/.test(h.t)), 'headings in plain sentence case, in the text colour', r.heads);

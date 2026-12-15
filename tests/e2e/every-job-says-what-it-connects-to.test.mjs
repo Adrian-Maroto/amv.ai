@@ -55,7 +55,8 @@ section('The panel always says what it connects to');
     try { closeOvr(); } catch (e) {}
     return out;
   });
-  ok((rows.newspaper || []).some(t => /^The web/.test(t)), 'a web job lists the web, built in', rows.newspaper);
+  /* Dec 15 (owner, queue 50): the web is how AMV works, not a connection. */
+  ok(!(rows.newspaper || []).some(t => /^The web/.test(t)), 'a web job lists nothing to connect - not "the web"', rows.newspaper);
   ok((rows.university || []).some(t => /^School account/.test(t)), 'a university job offers the school account', rows.university);
   ok((rows.bank || []).some(t => /^Bank account/.test(t)), 'a bank job offers the bank account', rows.bank);
 }

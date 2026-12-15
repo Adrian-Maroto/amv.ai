@@ -174,6 +174,9 @@ const CW_NEEDS_CHECK = {
      unattended - because not every need is web research any more. No `cap`,
      for the same reason the bank link has none: there is no grant to request,
      it is a screen the person fills in. */
+  /* A job that writes from your CV (owner, Dec 15): the one in the job hunt
+     profile, entered once and shared. */
+  'Your CV': { label:'your CV', has:()=>{ try{ return AMVJobs.parts().find(x => x.k === 'resume').ok; }catch(e){ return false; } } },
   'Job hunt profile': { label:'your job hunt profile',
     has:()=>{ try{ return typeof AMVJobs !== 'undefined'
       && !AMVJobs.missingInfo({}, AMVJobs.cfg()).length; }catch(e){ return false; } } },

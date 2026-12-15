@@ -12,9 +12,9 @@ const r = await page.evaluate(() => {
   const J = window.AMVJobs;
   if (!J) return { missing: true };
   const complete = {
-    mode: 'auto', resumes: [{ id: 'r1', text: 'x' }],
+    mode: 'auto', resumes: [{ id: 'r1', text: 'x' }], cover: 'Dear team',
     contact: { name: 'Alex', email: 'alex@x.com' },
-    targets: { roles: ['Engineer'], locations: [], remote: 'any', salaryMin: 0 },
+    targets: { roles: ['Engineer'], locations: [], remote: 'remote', salaryMin: 0, sites: ['LinkedIn'] },
     prefs: { authorization: 'citizen', start: 'now', hours: 'full-time' }
   };
   const emailJob = { applyEmail: 'jobs@co.com', asks: [] };
@@ -46,7 +46,9 @@ ok(r.chPortal === 'portal', 'a job with only a portal URL -> portal channel', r.
 ok(r.chNone === 'unknown', 'neither -> unknown', r.chNone);
 
 section('Missing-info detection drives ask-vs-apply');
-ok(['resume', 'name', 'email', 'roles'].every(k => r.missEmpty.includes(k)), 'an empty profile is missing the base requirements', r.missEmpty);
+/* Dec 15 (owner, queue 50): a job hunt works from your CV, a cover letter,
+   the jobs, where and which sites; name and email come from the account. */
+ok(['resume', 'cover', 'roles', 'where', 'sites'].every(k => r.missEmpty.includes(k)), 'an empty profile is missing the base requirements', r.missEmpty);
 ok(r.missComplete === 0, 'a complete profile is missing nothing');
 
 section('The decision engine (the core UX rule)');
@@ -69,8 +71,8 @@ const batch = await page.evaluate(() => {
   const J = window.AMVJobs;
   const profile = {
     reviewCount: 10, autoCount: 5, runAt: '09:00',
-    resumes: [{ id: 'r', text: 'x' }], contact: { name: 'Teen', email: 't@x.com' },
-    targets: { roles: ['Barista'], locations: ['Local'] },
+    resumes: [{ id: 'r', text: 'x' }], cover: 'Hello', contact: { name: 'Teen', email: 't@x.com' },
+    targets: { roles: ['Barista'], locations: ['Local'], sites: ['Indeed'] },
     prefs: { authorization: 'citizen', start: 'now', hours: 'part-time after school' }
   };
   const jobs = [];
@@ -93,8 +95,8 @@ ok(batch.rep.results[0].kind === 'interview', 'and any results that came back (i
 section('Auto lane never silently drops a job it cannot submit');
 const fallback = await page.evaluate(() => {
   const J = window.AMVJobs;
-  const profile = { reviewCount: 5, autoCount: 5, resumes: [{ id: 'r', text: 'x' }],
-    contact: { name: 'A', email: 'a@x.com' }, targets: { roles: ['X'] }, prefs: {} };
+  const profile = { reviewCount: 5, autoCount: 5, resumes: [{ id: 'r', text: 'x' }], cover: 'Hi',
+    contact: { name: 'A', email: 'a@x.com' }, targets: { roles: ['X'], remote: 'remote', sites: ['LinkedIn'] }, prefs: {} };
   // portal-only jobs, and web automation is NOT enabled in this environment
   const jobs = [1, 2, 3].map(i => ({ title: 'P' + i, company: 'C' + i, applyUrl: 'https://p' + i + '.com/apply', asks: [] }));
   const b = J.planBatch(jobs, profile);
