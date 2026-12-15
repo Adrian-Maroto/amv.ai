@@ -36,7 +36,7 @@ export const BACKEND = 'https://amv-e2e.workers.dev';
 
 const TYPES = { '.html': 'text/html', '.css': 'text/css', '.js': 'text/javascript',
                 '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png',
-                '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon' };
+                '.webmanifest': 'application/manifest+json', '.ico': 'image/x-icon', '.woff2': 'font/woff2' };
 
 /* An in-memory KV with the surface the worker actually uses. TTLs are ignored:
    no test here runs long enough for one to matter, and pretending to honour
@@ -148,7 +148,7 @@ export async function serveArtifact(port, apiBase) {
     const file = rel === '/' ? 'index.html' : rel.replace(/^\/+/, '');
     /* The country files are published under public/ only (build.mjs), as the
        host serves them - the same mapping serveApp in harness.mjs makes. */
-    const abs = file.startsWith('countries/') ? join(ROOT, 'public', file) : join(ROOT, file);
+    const abs = /^(countries|fonts)\//.test(file) ? join(ROOT, 'public', file) : join(ROOT, file);
     if (!abs.startsWith(ROOT) || !/\.[a-z0-9]+$/i.test(file)) { res.writeHead(404); res.end(); return; }
     let body;
     try { body = readFileSync(abs); } catch (e) { res.writeHead(404); res.end(); return; }

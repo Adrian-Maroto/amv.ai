@@ -108,6 +108,21 @@ section('The maths renderer is the pinned package, unchanged');
   ok(/^\d+\.\d+\.\d+$/.test(pinned || ''), 'and the package is pinned to one exact version', pinned);
 }
 
+/* The type (fonts/, LAYER A506): Inter, Source Serif 4 and JetBrains Mono
+   from src/fonts with their licences, byte-identical, and nothing else - and
+   every file a @font-face rule names is there, or that face silently falls
+   back for everybody. */
+section('The type is exactly src/fonts, and every face it names is there');
+{
+  const built = readdirSync(R('src', 'fonts')).filter(f => /^[a-z0-9-]+\.(woff2|txt)$/.test(f)).sort();
+  const pub = existsSync(R(DIR, 'fonts')) ? readdirSync(R(DIR, 'fonts')).sort() : [];
+  ok(built.length > 3 && JSON.stringify(pub) === JSON.stringify(built), `${DIR}/fonts holds exactly src/fonts`, { built: built.length, published: pub.length });
+  ok(built.every(f => pub.includes(f) && readFileSync(R('src', 'fonts', f)).equals(readFileSync(R(DIR, 'fonts', f)))), 'each byte-identical');
+  ok(['inter', 'source-serif-4', 'jetbrains-mono'].every(n => built.includes(n + '-ofl.txt')), 'with each family\'s licence beside it');
+  const named = [...readFileSync(R('styles.css'), 'utf8').matchAll(/url\(\/fonts\/([a-z0-9-]+\.woff2)\)/g)].map(m => m[1]);
+  ok(named.length > 3 && named.every(f => pub.includes(f)), 'every file a @font-face names is published', named.filter(f => !pub.includes(f)));
+}
+
 /* The country catalogue: one file per country, exactly the ones built. */
 const ccBuilt = existsSync(R('data', 'countries')) ? readdirSync(R('data', 'countries')).filter(f => /^[A-Z]{2}\.json$/.test(f)).sort() : [];
 const ccPub = existsSync(R(DIR, 'countries')) ? readdirSync(R(DIR, 'countries')).sort() : [];
@@ -159,7 +174,7 @@ ok(!!kept[0] && readFileSync(R(DIR, 'index.html'), 'utf8').includes('src="/' + k
 ok(!existsSync(R(DIR, 'app-files.json')), 'the list itself is not published');
 
 section('Nothing else is in it');
-const extra = present.filter(n => !PUBLISH.includes(n) && n !== I18N_DIR && n !== 'countries' && n !== 'global-reach' && n !== 'service-find' && n !== 'katex' && n !== '.well-known' && !codeFiles.includes(n));
+const extra = present.filter(n => !PUBLISH.includes(n) && n !== I18N_DIR && n !== 'countries' && n !== 'global-reach' && n !== 'service-find' && n !== 'katex' && n !== 'fonts' && n !== '.well-known' && !codeFiles.includes(n));
 ok(extra.length === 0,
    `${DIR}/ holds only what a visitor needs`, extra);
 /* .well-known holds the two files that belong there and nothing else: the
@@ -207,7 +222,7 @@ const ASSET_REF = /(?:href|src|content)\s*=\s*["']\/([^"'/\s][^"'\s]*)["']/g;
 for (const text of [page, readFileSync(R('app.js'), 'utf8')])
   for (const m of text.matchAll(ASSET_REF)) if (!/^v\d|^api\/|^auth\/|^admin\//.test(m[1]) && /\.[a-z0-9]{2,12}$/i.test(m[1].split(/[?#]/)[0])) refs.add(m[1].split(/[?#]/)[0]);
 for (const r of [...refs].sort()) {
-  ok(PUBLISH.includes(r) || r === kept[0], `the page asks for /${r}, and it is published`);
+  ok(PUBLISH.includes(r) || r === kept[0] || (/^fonts\/[a-z0-9-]+\.woff2$/.test(r) && existsSync(R(DIR, r))), `the page asks for /${r}, and it is published`);
 }
 ok(refs.size > 0, 'the scan found the page’s own assets at all', [...refs]);
 

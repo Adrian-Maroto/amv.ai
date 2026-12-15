@@ -613,17 +613,13 @@ async function rebuild() {
   writeFileSync(appFile, app);
   for (const f of readdirSync('.')) if (/^app\.[a-f0-9]{12}\.js$/.test(f) && f !== appFile) unlinkSync(f);
   APP_FILES.current = appFile;
-  /* The font stylesheet ships as media="print" so it blocks nothing; this is
-     what applies it. It has to live here rather than in an inline onload=
-     attribute, because script-src carries no 'unsafe-inline' and the browser
-     refuses those - the usual recipe would have loaded the font never. Done
-     first and guarded, so a failure here cannot stop the app booting.
-     Then: if the code file does not arrive - offline on a first visit, a
+  /* (This used to switch on a font stylesheet from a third-party host. The
+     type is served from AMV's own address now, its @font-face rules inline
+     in the page - LAYER A506 - so there is no stylesheet to switch on.)
+     If the code file does not arrive - offline on a first visit, a
      blocked request, bytes that fail their integrity check - the page says
      so and offers a reload, instead of sitting there looking finished. */
   const launcher =
-    "(function(){try{var f=document.getElementById('amv-fonts');" +
-    "if(f&&f.media!=='all'){if(f.sheet){f.media='all';}else{f.addEventListener('load',function(){f.media='all';},{once:true});}}}catch(e){}})();" +
     "(function(){var s=document.querySelector('script[data-amv-app]');if(!s)return;" +
     "s.addEventListener('error',function(){try{if(document.getElementById('amv-load-failed'))return;" +
     "var W=" + JSON.stringify(LOAD_FAILED_WORDS).replace(/</g, '\\u003c') + ",l='';try{l=localStorage.getItem('amv_lang')||'';}catch(e){}" +
@@ -1465,6 +1461,17 @@ function emitPublishDir() {
     for (const f of readdirSync(d)) { const rel = sub ? `${sub}/${f}` : f; if (f === 'fonts' && !sub) continue; if (!KATEX_FILES.includes(rel)) { unlinkSync(`${d}/${f}`); console.warn(`  - removed ${d}/${f} (not part of KaTeX's published set)`); } }
   }
 
+  /* The type (fonts/): Inter, Source Serif 4 and JetBrains Mono, variable
+     woff2 split by script, served from AMV's own address so no visitor's
+     address goes to a font host. Copied byte for byte from src/fonts with
+     their licences, and kept in step like the folders above. The @font-face
+     rules that name them are in styles.css (LAYER A506). */
+  const pubFT = `${PUBLISH_DIR}/fonts`;
+  if (!existsSync(pubFT)) mkdirSync(pubFT, { recursive: true });
+  const ftFiles = readdirSync('src/fonts').filter(f => /^[a-z0-9-]+\.(woff2|txt)$/.test(f));
+  for (const f of ftFiles) writeFileSync(`${pubFT}/${f}`, readFileSync(`src/fonts/${f}`));
+  for (const f of readdirSync(pubFT)) if (!ftFiles.includes(f)) { unlinkSync(`${pubFT}/${f}`); console.warn(`  - removed ${pubFT}/${f} (no longer built)`); }
+
   /* The search index (service-find/), kept in step the same way. */
   const pubSF = `${PUBLISH_DIR}/service-find`;
   if (!existsSync(pubSF)) mkdirSync(pubSF, { recursive: true });
@@ -1486,7 +1493,7 @@ function emitPublishDir() {
      delete a tree is a build one typo away from deleting the wrong one. */
   const keep = new Set(PUBLISH.concat(appKept));
   for (const name of readdirSync(PUBLISH_DIR)) {
-    if (keep.has(name) || name === I18N_DIR || name === 'countries' || name === 'global-reach' || name === 'service-find' || name === 'katex') continue;
+    if (keep.has(name) || name === I18N_DIR || name === 'countries' || name === 'global-reach' || name === 'service-find' || name === 'katex' || name === 'fonts') continue;
     const path = `${PUBLISH_DIR}/${name}`;
     if (statSync(path).isDirectory()) {
       console.warn(`  ! ${path} is a directory this build did not create - leaving it alone`);

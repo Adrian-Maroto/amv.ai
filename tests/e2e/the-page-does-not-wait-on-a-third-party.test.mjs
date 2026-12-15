@@ -28,10 +28,10 @@
    failure, a country where it does not resolve. They do not get an ugly font -
    they get nothing at all, for as long as their browser is willing to wait.
 
-   The font is loaded at `media="print"` now, which blocks nothing, and the
-   hash-pinned launcher switches it to `all`. Both halves are asserted: the page
-   must be fast when the host is dead, AND the font must really apply when it is
-   alive. A "fix" that quietly dropped the typography everywhere would pass the
+   The font was loaded at `media="print"` after that, switched on by a
+   hash-pinned launcher; since Dec 15 the type is served from AMV's own address
+   and there is no font host at all. Both halves are still asserted: the page
+   must be fast with every third party dead, AND the type must really apply. A "fix" that quietly dropped the typography everywhere would pass the
    first half on its own. */
 import { chromium } from 'playwright';
 import { LAUNCH } from '../lib/harness.mjs';
@@ -53,6 +53,10 @@ const gz = gzipSync(Buffer.from(html));
 const CODE = '/' + shippedCodeName(ROOT), gzCode = gzipSync(readFileSync(join(ROOT, CODE.slice(1))));
 const server = createServer((q, res) => {
   if ((q.url || '').split('?')[0] === CODE) { res.writeHead(200, { 'Content-Type': 'text/javascript', 'Content-Encoding': 'gzip' }); return res.end(gzCode); }
+  /* The type is served from AMV's own address (LAYER A506), so the page's
+     own server answers for it, as the host does. */
+  const fm = /^\/fonts\/([a-z0-9-]+\.woff2)$/.exec((q.url || '').split('?')[0]);
+  if (fm) { try { const b = readFileSync(join(ROOT, 'public', 'fonts', fm[1])); res.writeHead(200, { 'Content-Type': 'font/woff2' }); return res.end(b); } catch (e) { res.writeHead(404); return res.end(); } }
   res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Encoding': 'gzip' });
   res.end(gz);
 });
@@ -82,7 +86,6 @@ section('No stylesheet in the head can block the first paint');
 {
   const links = [...head.matchAll(/<link\b[^>]*>/g)].map(m => m[0])
     .filter(t => /rel=["']?stylesheet/i.test(t));
-  ok(links.length > 0, 'the head really does carry stylesheet links', links.length);
 
   /* Render-blocking means: a stylesheet link with no media, or one whose media
      applies to the screen. `media="print"` is the escape hatch precisely
@@ -94,25 +97,17 @@ section('No stylesheet in the head can block the first paint');
   ok(blocking.length === 0,
      'not one of them is render-blocking - the page cannot wait on a third party to appear', blocking);
 
-  /* And the thing that turns it back on has to exist, or this is not a fix,
-     it is a deletion of the typography. */
-  ok(/id=["']amv-fonts["']/.test(head), 'the font link is addressable by the launcher', true);
-  ok(/getElementById\('amv-fonts'\)/.test(html),
-     'and something in the page actually switches it on', true);
-
-  /* NOT an inline onload=, which is the recipe everyone reaches for and which
-     would silently never run here: script-src carries no 'unsafe-inline'. */
-  const fontLink = (head.match(/<link[^>]*amv-fonts[^>]*>/) || [''])[0];
-  ok(!/onload=/i.test(fontLink),
-     'and not through an inline handler, which our own CSP refuses', fontLink.slice(0, 80));
-  /* Read from the CSP META TAG, not from the file. The words "script-src" also
-     appear inside the app's own help text, and matching those made this
-     assertion answer a question about a sentence. */
-  const csp = (html.match(/<meta[^>]+http-equiv=["']Content-Security-Policy["'][^>]*>/i) || [''])[0];
-  const scriptSrc = (csp.match(/script-src([^;]*)/) || [, ''])[1];
-  ok(scriptSrc.length > 0, '(the CSP names a script-src)', scriptSrc.slice(0, 40));
-  ok(!/'unsafe-inline'/.test(scriptSrc),
-     '(which it does refuse - script-src has no unsafe-inline)', scriptSrc.slice(0, 60));
+  /* Dec 15: the type moved to AMV's own address (LAYER A506), which ends the
+     question this section was written for - there is no font host left to
+     wait on, and no visitor's address goes to one. Held here so a font link
+     to a host cannot come back without somebody deciding it. */
+  const hosts = [...head.matchAll(/<link\b[^>]*>/g)].map(m => m[0]).filter(t => /fonts\.(googleapis|gstatic)\.com|use\.typekit|fonts\.bunny/.test(t));
+  ok(hosts.length === 0, 'no link in the head reaches a font host', hosts);
+  const pre = (head.match(/<link\b[^>]*rel="preload"[^>]*as="font"[^>]*>/) || [''])[0];
+  ok(/href="\/fonts\/inter-latin-wght-normal\.woff2"/.test(pre), 'the interface face is preloaded from AMV\'s own address', pre);
+  /* A font preload without crossorigin is fetched twice - the preload, then
+     the real request in CORS mode that cannot use it. */
+  ok(/\bcrossorigin\b/.test(pre), 'with crossorigin, or the preload is a wasted second download', pre);
 }
 
 section('Every font token names something the machine already has');
@@ -154,28 +149,19 @@ section('With the font host unreachable, the page still appears at once');
   await page.close();
 }
 
-section('And when the host IS reachable, the typography really applies');
+section('And the typography really applies');
 {
   /* The other half. Making the page fast by quietly losing the brand font
      would pass everything above and be a worse product. */
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 } });
-  await ctx.route('https://fonts.googleapis.com/**', r => r.fulfill({
-    status: 200, contentType: 'text/css',
-    body: "@font-face{font-family:'Inter';font-style:normal;font-weight:400;font-display:swap;src:local('Arial')}",
-  }));
   const page = await ctx.newPage();
   await page.goto(`http://localhost:${PORT}`, { waitUntil: 'load', timeout: 60000 });
-  await page.waitForFunction(() => {
-    const l = document.getElementById('amv-fonts');
-    return l && l.media === 'all';
-  }, null, { timeout: 20000 }).catch(() => {});
-  const m = await page.evaluate(() => {
-    const l = document.getElementById('amv-fonts');
-    return { media: l ? l.media : '(no link)',
-             applied: [...document.styleSheets].filter(s => /fonts\.googleapis/.test(s.href || '')).length };
-  });
-  ok(m.media === 'all', 'the launcher switched the stylesheet on', m.media);
-  ok(m.applied === 1, 'and the browser is really applying it', m.applied);
+  await page.waitForFunction(() => [...document.fonts].some(f => f.family === 'Inter' && f.status === 'loaded'), null, { timeout: 20000 }).catch(() => {});
+  const m = await page.evaluate(() => ({ body: getComputedStyle(document.body).fontFamily,
+    inter: [...document.fonts].filter(f => f.family === 'Inter' && f.status === 'loaded').length,
+    used: document.fonts.check("16px 'Inter'", 'AMV') }));
+  ok(/^"?Inter"?,/.test(m.body), 'the interface asks for Inter first', m.body.slice(0, 40));
+  ok(m.inter > 0 && m.used, 'and Inter really arrives from AMV\'s own address and is used', m);
   await ctx.close();
 }
 
