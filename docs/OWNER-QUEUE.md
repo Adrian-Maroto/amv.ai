@@ -289,7 +289,7 @@ Next: item 27 (thousands of tests: niche jobs typed into chat and Crew), then th
     web apps) in general sense - quiet sidebar, plain line icons with no boxes,
     the composer, an environment chip above Coding's box - while keeping
     AMV's own features. The bar: looks like a billion-dollar product.
-35. **Grey to white, everywhere** (item 15 was the chat screen): check every
+35. **(Done Dec 15.)** **Grey to white, everywhere** (item 15 was the chat screen): check every
     screen, and icons drawn plain with no box behind them.
 36. **Tasks are the same for everyone** (owner, Dec 15): no country option on
     Tasks at all. Everyone sees the general tasks first ("Compare savings

@@ -31006,5 +31006,43 @@
   "it": "Riparte {0}",
   "ko": "{0} 다시 시작",
   "ta": "{0} மீண்டும் தொடங்கும்"
+ },
+ "Task name": {
+  "es": "Nombre de la tarea",
+  "zh": "任务名称",
+  "hi": "कार्य का नाम",
+  "ar": "اسم المهمة",
+  "pt": "Nome da tarefa",
+  "fr": "Nom de la tâche",
+  "de": "Name der Aufgabe",
+  "ja": "タスク名",
+  "ru": "Название задачи",
+  "id": "Nama tugas",
+  "bn": "কাজের নাম",
+  "ur": "کام کا نام",
+  "tr": "Görev adı",
+  "vi": "Tên tác vụ",
+  "it": "Nome dell'attività",
+  "ko": "작업 이름",
+  "ta": "பணியின் பெயர்"
+ },
+ "Instructions": {
+  "es": "Instrucciones",
+  "zh": "说明",
+  "hi": "निर्देश",
+  "ar": "التعليمات",
+  "pt": "Instruções",
+  "fr": "Instructions",
+  "de": "Anweisungen",
+  "ja": "指示",
+  "ru": "Инструкции",
+  "id": "Instruksi",
+  "bn": "নির্দেশনা",
+  "ur": "ہدایات",
+  "tr": "Talimatlar",
+  "vi": "Hướng dẫn",
+  "it": "Istruzioni",
+  "ko": "지침",
+  "ta": "வழிமுறைகள்"
  }
 }
