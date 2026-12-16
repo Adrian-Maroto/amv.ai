@@ -72,7 +72,7 @@ await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2); await page.waitFor
 const eb = await page.locator('#cm .mr.u [data-action="edit"]').boundingBox();
 await page.mouse.move(eb.x + eb.width / 2, eb.y + eb.height / 2, { steps: 6 }); await page.waitForTimeout(250);
 await page.mouse.click(eb.x + eb.width / 2, eb.y + eb.height / 2); await page.waitForTimeout(300);
-ok(await page.evaluate(() => /Edit your message/.test((document.getElementById('ovr') || {}).textContent || '')), 'your message’s buttons still appear on hover and can be pressed', true);
+ok(await page.evaluate(() => /Edit message/.test((document.getElementById('ovr') || {}).textContent || '')), 'your message’s buttons still appear on hover and can be pressed', true);
 
 section('The blocks in an answer read as part of it');
 const BLOCKS = 'Lead.\n\n```stats\n' + JSON.stringify({ items: [{ value: '$4.4 trillion', label: 'Upper-end estimate, McKinsey 2023.' }] }) + '\n```\n\n```cards\n' + JSON.stringify({ title: 'Where it lands', items: [{ title: 'Education', body: 'Personalized learning.' }, { title: 'Healthcare', body: 'Earlier diagnoses.' }, { title: 'Finance', body: 'Better risk work.' }, { title: 'Creativity', body: 'New possibilities.' }] }) + '\n```\n\n```steps\n' + JSON.stringify({ title: 'The cycle', steps: [{ title: 'First', detail: 'One.' }, { title: 'Second', detail: 'Two.' }] }) + '\n```';

@@ -22,7 +22,8 @@ await page.evaluate(() => {
   window.__n = 0;
   /* The engine: answers "Answer N", one more each time it is asked. */
   window._callAI = async (msgs) => { window.__n++; msgs.push({ r: 'a', c: 'Answer ' + window.__n }); setMsgs(msgs); (_TURNS.clear(), S.busy = false); renderChatMsgs(); };
-  window.showTextPromptAsync = async () => window.__edit;
+  /* Editing asks through its own dialog since Dec 16 (Build 24 audit A23). */
+  window.showTextPromptAsync = window._showModalAsync = async () => window.__edit;
   const c = newConvObj('t'); S.convs.unshift(c); S.cur = c.id;
   setMsgs([{ r: 'u', c: 'What is a lease?', d: 'What is a lease?' }, { r: 'a', c: 'Answer 0' }]);
   renderChatMsgs();

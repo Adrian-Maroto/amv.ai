@@ -8,9 +8,9 @@
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 
-for (const width of [390, 1280]) {
-  section(width + 'px');
-  const app = await bootApp({ tab: 'chat', viewport: { width, height: 860 }, user: { name: 'Ana', email: 'ana@x.com', ini: 'A' } });
+for (const vpw of [390, 1280]) {
+  section(vpw + 'px');
+  const app = await bootApp({ tab: 'chat', viewport: { width: vpw, height: 860 }, user: { name: 'Ana', email: 'ana@x.com', ini: 'A' } });
   const { page, errors } = app;
   await page.evaluate(() => document.getElementById('cookie-consent-banner')?.remove());
   for (const id of ['projects', 'security', 'invite']) {
@@ -24,7 +24,7 @@ for (const width of [390, 1280]) {
     }, id);
     ok(r.found && r.focus, id + ': focus is on its heading (' + r.heading + ')', r);
     ok(r.current === 'page' && r.name && r.name.indexOf(r.heading) >= 0, id + ': the menu item is current and named with it', r.name);
-    if (width < 700) ok(r.picker && r.picker.indexOf('›') > 0 && r.picker.indexOf(r.heading) > 0, id + ': the picker says ' + r.picker, r.picker);
+    if (vpw < 700) ok(!!r.picker && r.picker.includes(' › ') && r.picker.includes(r.heading), id + ': the picker says ' + r.picker, r.picker);
   }
   const plain = await page.evaluate(async () => { S.settingsPane = 'appearance'; renderSettingsView(); await new Promise(x => setTimeout(x, 300)); const nb = document.querySelector('.sn-btn.on'); return { cur: nb && nb.getAttribute('aria-current'), name: nb && nb.getAttribute('aria-label'), others: document.querySelectorAll('.sn-btn[aria-current]').length }; });
   ok(plain.cur === 'page' && !plain.name && plain.others === 1, 'an ordinary section: only its own item is current, under its own name', plain);
