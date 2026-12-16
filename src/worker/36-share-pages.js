@@ -362,13 +362,7 @@ async function gameMine(request, env) {
    the game's owner, and every answer shown after the reveal was written by
    somebody with no account at all. */
 async function gamePage(request, env, id) {
-  const gone = (msg) => new Response(
-    '<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">' +
-    '<title>Not available - AMV.AI</title>' +
-    '<div style="font:15px/1.6 system-ui;padding:60px 24px;max-width:600px;margin:auto;text-align:center">' +
-    '<h1 style="font-size:20px">' + _shareEsc(msg) + '</h1>' +
-    '<p style="color:#666">This game may have finished, or the link may be wrong.</p></div>',
-    { status: 404, headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow' } });
+  const gone = (msg) => _gonePage(env, msg, 'This game may have finished, or the link may be mistyped.');
 
   if (!GAME_ID_RE.test(String(id || ''))) return gone('That link is not valid');
   const g = await DB.get(env, 'game', id);

@@ -224,9 +224,13 @@ async function deployDelete(request, env){
    its own scripts but cannot touch cookies, storage, or any AMV API on this
    origin - so hosting user code can't be turned into an attack on AMV. */
 async function serveSite(request, env, slug){
-  if(!SLUG_RE.test(slug||'')) return new Response('Not found', { status:404 });
+  /* A missing or deleted site: AMV's own small page, still a 404, naming
+     nothing (Build 24 audit A53). A site that exists is served exactly as
+     its author made it, never themed. */
+  const none = () => _gonePage(env, 'There is no site here', 'It may have been taken down by whoever published it, or the address may be mistyped.');
+  if(!SLUG_RE.test(slug||'')) return none();
   const rec = await DB.get(env, 'site', slug);
-  if(!rec || !rec.html) return new Response('Not found', { status:404 });
+  if(!rec || !rec.html) return none();
 
   // AMV-030: count views in an ATOMIC counter instead of rewriting the whole
   // site record on every read - that was write-amplification on a read-heavy

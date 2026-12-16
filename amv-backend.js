@@ -16134,9 +16134,13 @@ async function deployDelete(request, env){
    its own scripts but cannot touch cookies, storage, or any AMV API on this
    origin - so hosting user code can't be turned into an attack on AMV. */
 async function serveSite(request, env, slug){
-  if(!SLUG_RE.test(slug||'')) return new Response('Not found', { status:404 });
+  /* A missing or deleted site: AMV's own small page, still a 404, naming
+     nothing (Build 24 audit A53). A site that exists is served exactly as
+     its author made it, never themed. */
+  const none = () => _gonePage(env, 'There is no site here', 'It may have been taken down by whoever published it, or the address may be mistyped.');
+  if(!SLUG_RE.test(slug||'')) return none();
   const rec = await DB.get(env, 'site', slug);
-  if(!rec || !rec.html) return new Response('Not found', { status:404 });
+  if(!rec || !rec.html) return none();
 
   // AMV-030: count views in an ATOMIC counter instead of rewriting the whole
   // site record on every read - that was write-amplification on a read-heavy
@@ -30495,13 +30499,7 @@ async function gameMine(request, env) {
    the game's owner, and every answer shown after the reveal was written by
    somebody with no account at all. */
 async function gamePage(request, env, id) {
-  const gone = (msg) => new Response(
-    '<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">' +
-    '<title>Not available - AMV.AI</title>' +
-    '<div style="font:15px/1.6 system-ui;padding:60px 24px;max-width:600px;margin:auto;text-align:center">' +
-    '<h1 style="font-size:20px">' + _shareEsc(msg) + '</h1>' +
-    '<p style="color:#666">This game may have finished, or the link may be wrong.</p></div>',
-    { status: 404, headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow' } });
+  const gone = (msg) => _gonePage(env, msg, 'This game may have finished, or the link may be mistyped.');
 
   if (!GAME_ID_RE.test(String(id || ''))) return gone('That link is not valid');
   const g = await DB.get(env, 'game', id);
@@ -31189,15 +31187,83 @@ async function shareRevoke(request, env){
   else if(rec) audit(env, 'share_revoke_refused', { by: user.email, id, why: 'not_owner' });
   return json({ ok:true });
 }
+/* ONE PAGE FOR "THIS IS NOT HERE" (Build 24 audit A52, A53). The game and
+   share pages had no viewport line, so a phone drew them at desktop width,
+   and a missing site answered two words. Now one small page: readable on a
+   phone, in either theme, with a way back to AMV on its own address. It
+   names nothing private - not the title, not the owner - and stays a 404. */
+function _gonePage(env, heading, line, status){
+  let home = '';
+  try { const u = new URL(String((env && (env.APP_URL || env.APP_ORIGIN)) || '')); if (u.protocol === 'https:' || u.hostname === 'localhost') home = u.origin + '/'; } catch (e) {}
+  return new Response('<!doctype html><html lang="en"><head><meta charset="utf-8">' +
+    '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">' +
+    '<title>' + _shareEsc(heading) + ' - AMV.AI</title><style>:root{color-scheme:light dark}' +
+    'body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;font:16px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;background:#0d0d0f;color:#e8e8ea}' +
+    '@media(prefers-color-scheme:light){body{background:#fbfbfc;color:#18181b}p{color:#55555e}}' +
+    'main{max-width:520px;padding:32px 24px;text-align:center}h1{font-size:22px;line-height:1.3;margin:0 0 10px}p{color:#9a9aa3;margin:0 0 24px}' +
+    'a{display:inline-block;min-height:44px;line-height:44px;padding:0 22px;border-radius:999px;background:#2f5fd0;color:#fff;text-decoration:none;font-weight:600}' +
+    'a:focus-visible{outline:2px solid #7aa2f0;outline-offset:2px}</style></head><body><main>' +
+    '<h1>' + _shareEsc(heading) + '</h1><p>' + _shareEsc(line) + '</p>' +
+    (home ? '<a href="' + _shareEsc(home) + '">Go to AMV</a>' : '') + '</main></body></html>',
+    { status: status || 404, headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' } });
+}
+
+/* A SHARED ANSWER READS AS IT DID IN CHAT (Build 24 audit A51): the public
+   copy showed #, ** and list dashes as typed. The same safe subset chat
+   draws - headings, lists, bold and italic, code, tables, quotes, and links
+   to http(s) addresses only - built from escaped text, so nothing written
+   in a conversation becomes markup of its own. A chart becomes its numbers
+   as a table; any other interactive piece says to open it in AMV. */
+function _shareMd(src){
+  const esc = _shareEsc;
+  const inline = (t) => {
+    const codes = [];
+    let o = esc(t).replace(/`([^`\n]+)`/g, (m, c) => { codes.push('<code>' + c + '</code>'); return '\u0000' + (codes.length - 1) + '\u0000'; });
+    o = o.replace(/\[([^\]\n]+)\]\((https?:\/\/[^\s)]+)\)/g, (m, x, u) => '<a href="' + u + '" rel="noopener noreferrer nofollow ugc" target="_blank">' + x + '</a>');
+    o = o.replace(/\*\*([^*\n]+)\*\*/g, '<strong>$1</strong>').replace(/(^|[^*\w])\*([^*\n]+)\*(?![\w*])/g, '$1<em>$2</em>');
+    return o.replace(/\u0000(\d+)\u0000/g, (m, i) => codes[+i]);
+  };
+  const lines = String(src == null ? '' : src).replace(/\r\n?/g, '\n').split('\n'), out = [];
+  let para = [], list = null;
+  const flush = () => { if (para.length) { out.push('<p>' + para.map(inline).join('<br>') + '</p>'); para = []; } if (list) { out.push('</' + list + '>'); list = null; } };
+  const cells = (l) => l.trim().replace(/^\|/, '').replace(/\|$/, '').split('|').map(c => c.trim());
+  for (let i = 0; i < lines.length; i++) {
+    const l = lines[i], f = /^\s*(`{3,}|~{3,})\s*([\w+-]*)/.exec(l);
+    if (f) {
+      flush(); const body = []; let j = i + 1;
+      for (; j < lines.length && !new RegExp('^\\s*' + f[1][0] + '{' + f[1].length + ',}\\s*$').test(lines[j]); j++) body.push(lines[j]);
+      i = j; const lang = f[2].toLowerCase();
+      if (lang === 'chart') {
+        let rows = null; try { const c = JSON.parse(body.join('\n')); if (Array.isArray(c.data)) rows = c.data.filter(x => x && typeof x === 'object').slice(0, 200); out.push(c.title ? '<p><strong>' + esc(c.title) + '</strong></p>' : ''); } catch (e) {}
+        out.push(rows && rows.length ? '<table><tbody>' + rows.map(r => '<tr><td>' + esc(r.label != null ? r.label : r.x) + '</td><td>' + esc(r.value != null ? r.value : r.y) + '</td></tr>').join('') + '</tbody></table>'
+          : '<p class="pc">A chart - open this answer in AMV to see it.</p>');
+      } else if (/^(stats|compare|steps|cards|calc|choices|form|quiz|map|graph|flow|mindmap|timeline|gantt|sequence|piece)$/.test(lang)) out.push('<p class="pc">An interactive part of this answer - open it in AMV to use it.</p>');
+      else out.push('<pre><code>' + esc(body.join('\n')) + '</code></pre>');
+      continue;
+    }
+    if (/^\s*$/.test(l)) { flush(); continue; }
+    const h = /^(#{1,6})\s+(.*)$/.exec(l);
+    if (h) { flush(); const n = Math.min(4, h[1].length + 1); out.push('<h' + n + '>' + inline(h[2]) + '</h' + n + '>'); continue; }
+    if (/\|/.test(l) && i + 1 < lines.length && /^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/.test(lines[i + 1])) {
+      flush(); const head = cells(l); let j = i + 2; const rows = [];
+      for (; j < lines.length && /\|/.test(lines[j]) && lines[j].trim(); j++) rows.push(cells(lines[j]));
+      out.push('<table><thead><tr>' + head.map(c => '<th>' + inline(c) + '</th>').join('') + '</tr></thead><tbody>' + rows.map(r => '<tr>' + r.map(c => '<td>' + inline(c) + '</td>').join('') + '</tr>').join('') + '</tbody></table>');
+      i = j - 1; continue;
+    }
+    const q = /^\s*>\s?(.*)$/.exec(l);
+    if (q) { flush(); out.push('<blockquote>' + inline(q[1]) + '</blockquote>'); continue; }
+    const li = /^\s*(?:([-*+])|(\d+)[.)])\s+(.*)$/.exec(l);
+    if (li) { const k = li[1] ? 'ul' : 'ol'; if (para.length) { out.push('<p>' + para.map(inline).join('<br>') + '</p>'); para = []; } if (list !== k) { if (list) out.push('</' + list + '>'); out.push('<' + k + '>'); list = k; } out.push('<li>' + inline(li[3]) + '</li>'); continue; }
+    if (list) { out.push('</' + list + '>'); list = null; }
+    para.push(l);
+  }
+  flush();
+  return out.join('');
+}
+
 /* The public page. No auth, no JavaScript, everything escaped. */
 async function sharePage(request, env, id){
-  const notFound = (msg) => new Response(
-    '<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex,nofollow">' +
-    '<title>Not available - AMV.AI</title>' +
-    '<div style="font:15px/1.6 system-ui;padding:60px 24px;max-width:600px;margin:auto;text-align:center">' +
-    '<h1 style="font-size:20px">' + _shareEsc(msg) + '</h1>' +
-    '<p style="color:#666">This link may have been revoked by its owner.</p></div>',
-    { status: 404, headers: { 'Content-Type':'text/html; charset=utf-8', 'X-Robots-Tag':'noindex, nofollow' } });
+  const notFound = (msg) => _gonePage(env, msg, 'This link may have been revoked by its owner, or it may be mistyped.');
 
   if(!SHARE_ID_RE.test(String(id||''))) return notFound('That link is not valid');
   const rec = await DB.get(env, 'share', id);
@@ -31229,7 +31295,7 @@ async function sharePage(request, env, id){
   const turns = rec.msgs.map(m =>
     '<div class="m ' + (m.r === 'u' ? 'u' : 'a') + '">' +
       '<div class="who">' + (m.r === 'u' ? 'Asked' : 'AMV') + '</div>' +
-      '<div class="t">' + _shareEsc(m.c) + '</div></div>').join('');
+      (m.r === 'u' ? '<div class="t">' + _shareEsc(m.c) + '</div>' : '<div class="t md">' + _shareMd(m.c) + '</div>') + '</div>').join('');
 
   const html = '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1">' +
@@ -31258,6 +31324,12 @@ async function sharePage(request, env, id){
     '.m.u{background:none;border-style:dashed}' +
     '.who{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#8a8a92;margin-bottom:6px}' +
     '.t{white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere}' +
+    '.md{white-space:normal}.md>:first-child{margin-top:0}.md>:last-child{margin-bottom:0}.md p,.md ul,.md ol,.md blockquote,.md pre,.md table{margin:0 0 12px}' +
+    '.md h2,.md h3,.md h4{line-height:1.3;margin:18px 0 8px}.md h2{font-size:19px}.md h3{font-size:17px}.md h4{font-size:15px}.md ul,.md ol{padding-left:22px}.md li{margin:3px 0}' +
+    '.md a{color:#5784da}.md code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:rgba(127,127,140,.16);padding:1px 5px;border-radius:5px}' +
+    '.md pre{overflow:auto;padding:12px;border-radius:10px;background:rgba(127,127,140,.12)}.md pre code{background:none;padding:0}' +
+    '.md blockquote{border-left:3px solid rgba(127,127,140,.4);padding-left:12px;color:inherit;opacity:.85}' +
+    '.md table{border-collapse:collapse;display:block;overflow-x:auto}.md th,.md td{border:1px solid rgba(127,127,140,.3);padding:6px 10px;text-align:left}.md .pc{font-style:italic;opacity:.8}' +
     '.foot{margin-top:34px;padding-top:20px;border-top:1px solid #26262b;font-size:13.5px;color:#8a8a92}' +
     '.foot a{color:#5784da}' +
     '.rep{margin-top:14px}.rep summary{cursor:pointer;color:#5784da;min-height:44px;display:flex;align-items:center}' +

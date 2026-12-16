@@ -104,11 +104,11 @@ Order of work follows the audit's own: Main Chat and Handoff, payments and conne
 | A46 | P2 | Handoff | Validation is easy to miss on the empty form | Open |  |
 | A47 | P1 | Handoff | Sender, recipient and Crew need separate end-to-end receipts | Open |  |
 | A48 | P2 | Build | The local runner reports misleading singular and file size | Fixed | The Lab says '1 line', counts size in real bytes (Unicode included): bytes under 1 KB, then KB and MB, lines grouped. the-code-lab-counts-truthfully (mutation -> fails) |
-| A49 | P1 | Build | A passing local calculation does not certify cloud builds | Open |  |
-| A50 | P1 | Build | Studio entry and plugin browsing are not a generated deliverable | Open |  |
-| A51 | P2 | Public pages | A shared answer loses its report hierarchy | Open |  |
-| A52 | P2 | Public pages | Expired game and share responses omit the mobile viewport | Open |  |
-| A53 | P2 | Public pages | Missing site returns only two words | Open |  |
+| A49 | P1 | Build | A passing local calculation does not certify cloud builds | Blocked | Needs a staging cloud workspace with build tooling to import the release archive and record install, build, preview, tests and rollback; local suites cover transfer. Owner: staging cloud workspace. |
+| A50 | P1 | Build | Studio entry and plugin browsing are not a generated deliverable | Blocked | Needs live design generation on staging (multi-screen design, one-element change, mobile reopen, export, restore); the Studio UI and merge are covered locally. Owner: staging with a model key. |
+| A51 | P2 | Public pages | A shared answer loses its report hierarchy | Fixed | The shared page draws an answer with the same safe subset as chat (headings, lists, bold/italic, code, tables, quotes, http(s) links marked nofollow ugc), from escaped text; a chart becomes its numbers, other pieces say to open AMV; the question stays as typed; revoked, the link is a 404 naming nothing. a-public-page-reads-as-it-should. Not done: reading the public copy on a physical phone. |
+| A52 | P2 | Public pages | Expired game and share responses omit the mobile viewport | Fixed | Expired game and revoked/invalid share pages are one small page with viewport, language, readable type in either theme, a Go to AMV link on the app's own address, still 404, no title or owner named. a-public-page-reads-as-it-should |
+| A53 | P2 | Public pages | Missing site returns only two words | Fixed | A missing or malformed site slug answers the same 404 page with a reason and a way back; a real site is served exactly as its author made it. a-public-page-reads-as-it-should (mutation: old Worker pages -> 12 failures) |
 | A54 | P1 | Accounts | Offline device clearing uses the account deletion heading | Open |  |
 | A55 | P2 | Accounts | Sign-in smoke coverage can be green on the wrong dialog | Open |  |
 | A56 | P2 | Accounts | The registered-screen test cannot prove that routing is correct | Open |  |
