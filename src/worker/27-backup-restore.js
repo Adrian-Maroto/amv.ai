@@ -469,10 +469,66 @@ async function _adminRateLimit(request, env, what, perMin, perDay) {
    The numbers are unchanged on purpose: this separates the buckets and names
    the actions, it does not decide that an operator may do less. Tightening a
    limit an operator depends on is a different change and it is the owner's. */
+/* A NAMED, SHORT-LIVED OPERATOR SESSION (Build 24 audit A72, owner-approved
+   Dec 16). The console asked the owner to paste the Worker's ADMIN_TOKEN -
+   one broad secret, copied into a form, with no name on what it did. Now the
+   owner signs in as usual, confirms it is them (password, authenticator,
+   recovery code or passkey - the same step-up as a security change), and
+   gets a 30-minute session tied to their email. Every action under it is
+   audited with that email. Staff listed in STAFF_READ_EMAILS get the same,
+   limited to reading. The ADMIN_TOKEN still works, as the break-glass for
+   scripts and for a day the sign-in itself is broken. */
+const ADMIN_SESSION_S = 30 * 60;
+function _adminSessHdr(request){
+  return String(request.headers.get('X-Admin-Token') || (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''));
+}
+async function _adminWho(request, env){
+  if (_adminTokenOK(request, env)) return { role: 'owner', by: 'admin-token' };
+  const t = _adminSessHdr(request);
+  if (!/^amvop_[A-Za-z0-9_-]{40,60}$/.test(t)) return null;
+  let rec = null;
+  try { rec = JSON.parse((await env.AMV_KV.get('adminsess:' + await _sha256Hex(t))) || 'null'); } catch (e) { rec = null; }
+  if (!rec || !(+rec.exp > Date.now())) return rec ? { expired: true } : null;
+  return { role: rec.role === 'owner' ? 'owner' : 'read', by: rec.email };
+}
+function _staffReadEmails(env){
+  return String((env && env.STAFF_READ_EMAILS) || '').split(',').map(x => x.trim().toLowerCase()).filter(x => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(x));
+}
+async function adminSessionStart(request, env){
+  if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
+  const user = await requireUser(request, env);
+  if (!user) return json({ error: 'unauthorized' }, 401);
+  const em = String(user.email || '').toLowerCase();
+  const owner = String(env.OWNER_EMAIL || '').trim().toLowerCase();
+  const role = owner && em === owner ? 'owner' : (_staffReadEmails(env).includes(em) ? 'read' : '');
+  if (!role) { audit(env, 'admin_session_refused', { email: em }); return json({ error: 'forbidden', code: 'not_operator' }, 403); }
+  let body = {}; try { body = await request.json(); } catch (e) { body = {}; }
+  const refused = await _stepUp(env, request, user, body && body.proof);
+  if (refused) return refused;
+  const raw = new Uint8Array(32); crypto.getRandomValues(raw);
+  const token = 'amvop_' + btoa(String.fromCharCode(...raw)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const exp = Date.now() + ADMIN_SESSION_S * 1000;
+  await env.AMV_KV.put('adminsess:' + await _sha256Hex(token), JSON.stringify({ email: em, role, exp, created: Date.now() }), { expirationTtl: ADMIN_SESSION_S + 60 });
+  audit(env, 'admin_session_start', { email: em, role });
+  return json({ ok: true, token, role, expiresAt: exp });
+}
+async function adminSessionEnd(request, env){
+  if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
+  const t = _adminSessHdr(request);
+  if (/^amvop_[A-Za-z0-9_-]{40,60}$/.test(t)) { try { await env.AMV_KV.delete('adminsess:' + await _sha256Hex(t)); } catch (e) { /* it expires on its own within the half hour */ } }
+  return json({ ok: true });
+}
 async function _adminGate(request, env, what, perMin, perDay) {
   const limited = await _adminRateLimit(request, env, what, perMin, perDay);
   if (limited) return limited;
-  if (!_adminTokenOK(request, env)) {
+  const who = await _adminWho(request, env);
+  if (who && who.expired) return json({ error: 'Your operator session has ended. Confirm it is you again to carry on.', code: 'admin_session_expired' }, 403);
+  if (who && who.role === 'read' && what !== 'read') {
+    audit(env, 'admin_denied', { what, by: who.by, why: 'read_only' });
+    return json({ error: 'Your operator access is read-only.', code: 'admin_read_only' }, 403);
+  }
+  if (who) { if (what !== 'read') audit(env, 'admin_action', { what, by: who.by }); return null; }
+  {
     /* A wrong token is worth knowing about: it is either an operator with a
        stale copy or somebody trying. Either way it should not be silent. */
     audit(env, 'admin_denied', { what, ip: await _adminIp(request, env) });
@@ -485,7 +541,6 @@ async function _adminGate(request, env, what, perMin, perDay) {
        means a caller has to know which route it is talking to. */
     return json({ error: 'forbidden' }, 403);
   }
-  return null;
 }
 
 /* A known key must be backed up from its committed value, not a stale

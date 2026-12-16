@@ -1253,6 +1253,8 @@ async function _route(request, env, ctx) {
     case '/v1/market/threads': return marketplaceRetired(request, env);
     case '/v1/market/thread/read': return marketplaceRetired(request, env);
     // --- FOUNDER ADMIN (token-gated) ---
+    case '/v1/admin/session':   return adminSessionStart(request, env);   // owner/staff: step-up, then a 30-minute operator session
+    case '/v1/admin/session/end': return adminSessionEnd(request, env);
     case '/v1/admin/stats':     return adminStats(request, env);
     case '/v1/admin/finance':   return adminFinance(request, env);
     case '/v1/admin/refunds':   return adminRefunds(request, env);

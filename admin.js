@@ -112,16 +112,39 @@ function _admBars(obj, emptyMsg){
 
 /* The prompt the Command Center shows when it has no token yet. Rendered into
    the page rather than a modal so it cannot be missed behind other UI. */
+/* CONFIRM IT IS YOU, NOT PASTE A SECRET (Build 24 audit A72). The owner -
+   or staff named on the Worker, read-only - confirms with the account's own
+   password or authenticator code, and the server opens a 30-minute operator
+   session in their name. The Worker's ADMIN_TOKEN still works, behind a
+   link, for the day signing in is what is broken. */
 function _admTokenPromptHTML(msg){
   return '<div class="adm-tokwrap">'+
-    '<div class="adm-tokmsg">'+escH(msg || 'Platform-wide figures are gated on your Worker’s ADMIN_TOKEN secret.')+'</div>'+
+    '<div class="adm-tokmsg">'+escH(msg || T('Confirm it is you to open the platform figures. The session lasts 30 minutes and everything done in it is recorded under your name.'))+'</div>'+
     '<div class="adm-tokrow">'+
-      '<label class="sr-only" for="adm-tok">Admin token</label>'+
-      '<input id="adm-tok" type="password" autocomplete="new-password" class="inp" placeholder="Admin token">'+
-      '<button class="btn bp" id="adm-tok-go" type="button">Load</button>'+
+      '<label class="sr-only" for="adm-pw">'+escH(T('Your password or authenticator code'))+'</label>'+
+      '<input id="adm-pw" type="password" autocomplete="current-password" class="inp" placeholder="'+escH(T('Your password or authenticator code'))+'">'+
+      '<button class="btn bp" id="adm-pw-go" type="button">'+escH(T('Confirm'))+'</button>'+
     '</div>'+
-    '<div class="adm-toknote">Kept in memory for this tab only - never written to this device.</div>'+
+    '<div class="adm-toknote"><button type="button" class="lnk-inline" id="adm-tok-show" aria-expanded="false" aria-controls="adm-tok-box">'+escH(T('Use the Worker token instead'))+'</button>'+
+      '<div id="adm-tok-box" style="display:none"><div class="adm-tokrow">'+
+        '<label class="sr-only" for="adm-tok">Admin token</label>'+
+        '<input id="adm-tok" type="password" autocomplete="new-password" class="inp" placeholder="Admin token">'+
+        '<button class="btn bs" id="adm-tok-go" type="button">Load</button>'+
+      '</div>Kept in memory for this tab only - never written to this device.</div></div>'+
   '</div>';
+}
+async function _admSessionStart(){
+  const v = ((document.getElementById('adm-pw') || {}).value || '').trim();
+  if(!v) return;
+  const proof = /^\d{6}$/.test(v) ? { totp: v } : { password: v };
+  S._admStatsError = '';
+  try{
+    const r = await AMV_API._fetch('/v1/admin/session', { method: 'POST', body: JSON.stringify({ proof }) });
+    const d = await r.json().catch(() => ({}));
+    if(r.ok && d.token){ _setAdminToken(d.token); S._admRole = d.role; _admFetchStats(); return; }
+    S._admStatsError = d.code === 'not_operator' ? T('This account is not an operator of this AMV.') : (d.error || T('That did not confirm it is you.'));
+  }catch(e){ S._admStatsError = T('Could not reach the backend.'); }
+  try{ if(S.tab==='admin') renderAdminView(); }catch(e){}
 }
 function _wireAdmTokenPrompt(root){
   const go = () => {
@@ -132,6 +155,11 @@ function _wireAdmTokenPrompt(root){
     _admFetchStats();
   };
   const b = (root || document).querySelector('#adm-tok-go'); if(b) on(b,'click',go);
+  const pb = (root || document).querySelector('#adm-pw-go'); if(pb) on(pb,'click',_admSessionStart);
+  const sh = (root || document).querySelector('#adm-tok-show'), bx = (root || document).querySelector('#adm-tok-box');
+  if(sh && bx) on(sh,'click',()=>{ const open = bx.style.display === 'none'; bx.style.display = open ? '' : 'none'; sh.setAttribute('aria-expanded', String(open)); if(open){ const i = document.getElementById('adm-tok'); if(i) i.focus(); } });
+  const pi = (root || document).querySelector('#adm-pw');
+  if(pi) on(pi,'keydown',(e)=>{ if(e.key==='Enter'){ e.preventDefault(); _admSessionStart(); } });
   const i = (root || document).querySelector('#adm-tok');
   if(i) on(i,'keydown',(e)=>{ if(e.key==='Enter'){ e.preventDefault(); go(); } });
 }
@@ -193,7 +221,8 @@ async function _admFetchStats(){
       // A wrong token is a wrong token - say so, and drop it so the next
       // attempt asks again instead of retrying something already rejected.
       _clearAdminToken();
-      S._admStatsError='That admin token was rejected.';
+      const d = await r.json().catch(() => ({}));
+      S._admStatsError = d.code === 'admin_session_expired' ? T('Your operator session has ended. Confirm it is you again to carry on.') : 'That admin token was rejected.';
     }
     else { _logErr('adminStats', new Error('HTTP '+r.status)); S._admStatsError='Could not load platform stats ('+r.status+').'; }
   }catch(e){ _logErr('adminStats', e); S._admStatsError='Could not reach the backend.'; }

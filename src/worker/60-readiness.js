@@ -61,8 +61,11 @@ function _readinessReport(env, seen) {
       turnsOn: 'Sign-in, sync and every authenticated route. Without it no token can be issued or verified.',
       how: put('JWT_SECRET') },
     { id: 'admin', name: 'Operator access', blocking: false, on: _has(env, 'ADMIN_TOKEN'),
-      turnsOn: 'The founder dashboard, platform stats, the kill switch and the weekly digest.',
+      turnsOn: 'The break-glass key for scripts and the weekly digest. The owner opens the console by signing in and confirming it is them (OWNER_EMAIL), not by pasting this.',
       how: put('ADMIN_TOKEN') },
+    { id: 'staffread', name: 'Read-only operator access for staff', blocking: false, on: _has(env, 'STAFF_READ_EMAILS'),
+      turnsOn: 'People listed here (comma-separated emails) can open the operator console read-only, after confirming it is them, for 30 minutes at a time. Nothing they do can change an account, a payout or a switch.',
+      how: put('STAFF_READ_EMAILS') },
     { id: 'pepper', name: 'Passwords keyed with a secret the store does not hold', blocking: false, on: _has(env, 'PASSWORD_PEPPER'),
       turnsOn: 'Every password hash is also keyed with this secret, so a stolen copy of the store cannot be guessed against offline. Existing passwords move to it at their next sign-in. Keep a copy offline: losing it means those people reset their passwords.',
       how: put('PASSWORD_PEPPER') },
@@ -530,7 +533,7 @@ function _readinessReport(env, seen) {
      stage can check that every row landed in a real group instead of the
      'Other' bucket, which is how a row goes quietly missing from a heading. */
   const GROUPS = {
-    ai: 'Core', auth: 'Core', appUrl: 'Core', admin: 'Core', ownerEmail: 'Core',
+    ai: 'Core', auth: 'Core', appUrl: 'Core', admin: 'Core', staffread: 'Core', ownerEmail: 'Core',
     partnerUrl: 'Core', partnerKey: 'Core', partnerEngines: 'Core',
     partnerUrl2: 'Core', partnerKey2: 'Core', partnerUrl3: 'Core', partnerKey3: 'Core', partnerUrl4: 'Core', partnerKey4: 'Core',
     speech: 'Core', speechUrl: 'Core', speechKey: 'Core', speechListenModel: 'Core', speechListenPrice: 'Core',

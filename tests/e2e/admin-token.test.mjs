@@ -139,6 +139,11 @@ section('It works on a phone');
   await page.evaluate(() => { _clearAdminToken(); S._admStats = null; S._admStatsError = ''; });
   await openAdmin();
   const m = await page.evaluate(() => {
+    /* The token sits behind "Use the Worker token instead" since the owner
+       confirms who they are instead (Build 24 audit A72); opened, it fits. */
+    const sh = document.getElementById('adm-tok-show'); if (sh && sh.getAttribute('aria-expanded') !== 'true') sh.click();
+    const pw = document.getElementById('adm-pw'); if (pw) { const r = pw.getBoundingClientRect(); if (!(r.right <= window.innerWidth + 1 && r.width > 100)) return { fits: false };
+    }
     const i = document.getElementById('adm-tok');
     const r = i.getBoundingClientRect();
     return {
