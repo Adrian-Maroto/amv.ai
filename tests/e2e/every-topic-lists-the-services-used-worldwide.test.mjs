@@ -87,6 +87,8 @@ writeFileSync(join(sfDir, 'global-services.json'), JSON.stringify(FIX));
 const SF = buildServiceFind(sfDir);
 const app = await bootApp({ tab: 'chat', blockServiceWorkers: true });
 const { page } = app;
+/* AMV's browser opens on the person's own computer (Build 24 audit A37). */
+await page.evaluate(() => { BRIDGE.connected = true; BRIDGE.cloud = false; });
 await page.route('**/service-find/*', r => { const f = r.request().url().split('?')[0].split('/').pop();
   return SF[f] ? r.fulfill({ status: 200, contentType: 'application/json', body: SF[f] }) : r.fulfill({ status: 404, body: '' }); });
 let served = 0, failFirst = true;

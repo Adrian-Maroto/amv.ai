@@ -10,6 +10,10 @@ import { ok, section, report, done } from '../lib/assert.mjs';
 
 const app = await bootApp({ tab: 'chat' });
 const { page, errors } = app;
+
+/* AMV's browser opens on the person's own computer (Build 24 audit A37); these
+   cases are about what happens once one is connected. */
+await page.evaluate(() => { BRIDGE.connected = true; BRIDGE.cloud = false; });
 await page.evaluate(() => document.getElementById('cookie-consent-banner')?.remove());
 
 section('The row says what each control does');

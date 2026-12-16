@@ -32564,5 +32564,43 @@
   "it": "Aggiungila sotto",
   "ko": "아래에 추가",
   "ta": "கீழே சேர்"
+ },
+ "AMV’s browser opens on your computer, so your password never leaves it. Connect your computer first, or use Open website to go there yourself.": {
+  "es": "El navegador de AMV se abre en tu ordenador, así tu contraseña nunca sale de él. Conecta primero tu ordenador o usa Abrir el sitio web para ir tú mismo.",
+  "zh": "AMV 的浏览器在你的电脑上打开，密码不会离开你的电脑。请先连接电脑，或用“打开网站”自己前往。",
+  "hi": "AMV का ब्राउज़र आपके कंप्यूटर पर खुलता है, इसलिए आपका पासवर्ड कभी उससे बाहर नहीं जाता। पहले अपना कंप्यूटर जोड़ें, या खुद जाने के लिए वेबसाइट खोलें का उपयोग करें।",
+  "ar": "يُفتح متصفح AMV على حاسوبك، فلا تغادره كلمة مرورك أبدًا. اربط حاسوبك أولًا، أو استخدم فتح الموقع للذهاب إليه بنفسك.",
+  "pt": "O navegador da AMV abre no seu computador, então sua senha nunca sai dele. Conecte seu computador primeiro ou use Abrir o site para ir até lá você mesmo.",
+  "fr": "Le navigateur d’AMV s’ouvre sur votre ordinateur, votre mot de passe n’en sort donc jamais. Connectez d’abord votre ordinateur, ou utilisez Ouvrir le site pour y aller vous-même.",
+  "de": "Der Browser von AMV öffnet sich auf Ihrem Computer, Ihr Passwort verlässt ihn also nie. Verbinden Sie zuerst Ihren Computer oder gehen Sie mit „Website öffnen“ selbst hin.",
+  "ja": "AMV のブラウザはあなたのコンピューターで開くため、パスワードが外に出ることはありません。先にコンピューターを接続するか、「ウェブサイトを開く」でご自身でアクセスしてください。",
+  "ru": "Браузер AMV открывается на вашем компьютере, поэтому пароль никогда его не покидает. Сначала подключите компьютер или откройте сайт сами кнопкой «Открыть сайт».",
+  "id": "Browser AMV terbuka di komputer Anda, jadi kata sandi Anda tidak pernah keluar darinya. Hubungkan komputer Anda dulu, atau gunakan Buka situs web untuk ke sana sendiri.",
+  "bn": "AMV-এর ব্রাউজার আপনার কম্পিউটারে খোলে, তাই আপনার পাসওয়ার্ড কখনো সেখান থেকে বের হয় না। আগে আপনার কম্পিউটার যুক্ত করুন, অথবা নিজে যেতে ওয়েবসাইট খুলুন ব্যবহার করুন।",
+  "ur": "AMV کا براؤزر آپ کے کمپیوٹر پر کھلتا ہے، اس لیے آپ کا پاس ورڈ کبھی وہاں سے باہر نہیں جاتا۔ پہلے اپنا کمپیوٹر جوڑیں، یا خود جانے کے لیے ویب سائٹ کھولیں استعمال کریں۔",
+  "tr": "AMV’nin tarayıcısı bilgisayarınızda açılır, böylece parolanız oradan hiç çıkmaz. Önce bilgisayarınızı bağlayın ya da oraya kendiniz gitmek için Web sitesini aç’ı kullanın.",
+  "vi": "Trình duyệt của AMV mở trên máy tính của bạn, nên mật khẩu không bao giờ rời khỏi đó. Hãy kết nối máy tính trước, hoặc dùng Mở trang web để tự truy cập.",
+  "it": "Il browser di AMV si apre sul tuo computer, così la password non ne esce mai. Collega prima il computer, oppure usa Apri il sito per andarci tu.",
+  "ko": "AMV 브라우저는 내 컴퓨터에서 열리므로 비밀번호가 밖으로 나가지 않습니다. 먼저 컴퓨터를 연결하거나, 웹사이트 열기로 직접 이동하세요.",
+  "ta": "AMV உலாவி உங்கள் கணினியில் திறக்கும், எனவே உங்கள் கடவுச்சொல் அதை விட்டு வெளியேறாது. முதலில் உங்கள் கணினியை இணைக்கவும், அல்லது நீங்களே செல்ல இணையதளத்தைத் திற என்பதைப் பயன்படுத்தவும்."
+ },
+ "Connect your computer": {
+  "es": "Conectar tu ordenador",
+  "zh": "连接你的电脑",
+  "hi": "अपना कंप्यूटर जोड़ें",
+  "ar": "اربط حاسوبك",
+  "pt": "Conectar seu computador",
+  "fr": "Connecter votre ordinateur",
+  "de": "Computer verbinden",
+  "ja": "コンピューターを接続",
+  "ru": "Подключить компьютер",
+  "id": "Hubungkan komputer Anda",
+  "bn": "আপনার কম্পিউটার যুক্ত করুন",
+  "ur": "اپنا کمپیوٹر جوڑیں",
+  "tr": "Bilgisayarınızı bağlayın",
+  "vi": "Kết nối máy tính",
+  "it": "Collega il computer",
+  "ko": "컴퓨터 연결",
+  "ta": "உங்கள் கணினியை இணை"
  }
 }

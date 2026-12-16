@@ -35476,7 +35476,20 @@ function _intUse(use){
   }
   setTab(use||'chat'); toast('Upload your file with the \uD83D\uDCCE button, or just describe what you need.','info',4500);
 }
+/* AMV'S BROWSER OPENS ON THE PERSON'S OWN COMPUTER (Build 24 audit A37).
+   Without one connected, an instruction to use it is a request nothing can
+   carry out - so nothing is drafted, the reason is said first, and the one
+   place that connects a computer is a press away. Open website, beside Ask
+   AMV on the row, still goes to the site directly. */
+function _siteNeedsComputer(){
+  if(bridgeLocal()) return false;
+  toastAction(BRIDGE.cloud ? BRIDGE_CLOUD_LOCAL_ONLY : T('AMV’s browser opens on your computer, so your password never leaves it. Connect your computer first, or use Open website to go there yourself.'),
+    T('Connect your computer'), ()=>{ _connMachineOpen=true; setTab('integrations');
+      setTimeout(()=>{ const d=document.querySelector('details.conn-machine'); if(d){ d.open=true; d.scrollIntoView({ block:'start' }); } }, 250); }, 9000);
+  return true;
+}
 function amvUseSite(name, host){
+  if(_siteNeedsComputer()) return;
   const text='Using AMV\u2019s browser, open '+host+' ('+name+'). I will sign in myself if it asks. Then help me [what you want to do there].';
   /* A DRAFT IS NEVER WRITTEN OVER (Build 23 audit B23-20). An unsent message -
      in the box, or kept for the chat that is open - stays with its chat, and
@@ -35505,7 +35518,7 @@ function _siteIntoBox(text, name){
     put(text); }, 150);
 }
 let _useSiteSeq=0;
-try{ window._intConnect=_intConnect; window._intUse=_intUse; window.amvUseSite=amvUseSite; window._siteIntoBox=_siteIntoBox; }catch(e){}
+try{ window._intConnect=_intConnect; window._intUse=_intUse; window.amvUseSite=amvUseSite; window._siteIntoBox=_siteIntoBox; window._siteNeedsComputer=_siteNeedsComputer; }catch(e){}
 
 function _wireIntegrationCatalog(root){
   root=root||document;

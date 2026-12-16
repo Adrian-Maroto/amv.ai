@@ -1988,7 +1988,7 @@ async function ccFindServices(text, max){
 }
 try{ window.ccFindServices = ccFindServices; }catch(e){}
 function ccUseService(key){
-  const x = _ccSvc[key]; if(!x || x.kind === 'bank' || (x.kind === 'global' && x.topic === 'money')) return;
+  const x = _ccSvc[key]; if(!x || x.kind === 'bank' || (x.kind === 'global' && x.topic === 'money') || _siteNeedsComputer()) return;
   /* What the request says it will and will not do (Build 19 audit NEW-08):
      the site is checked for the person's country first, the sign-in is
      theirs, and nothing is bought, submitted or sent without their OK. */

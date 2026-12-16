@@ -13,6 +13,10 @@ import { ok, section, report, done } from '../lib/assert.mjs';
 
 const app = await bootApp({ tab: 'chat', user: { name: 'S', email: 's@x.com', ini: 'S' } });
 const { page, errors } = app;
+
+/* AMV's browser opens on the person's own computer (Build 24 audit A37); these
+   cases are about what happens once one is connected. */
+await page.evaluate(() => { BRIDGE.connected = true; BRIDGE.cloud = false; });
 await page.evaluate(() => { localStorage.setItem('amv_cookie_consent', JSON.stringify({ essential: true })); document.getElementById('cookie-consent-banner')?.remove(); });
 const fresh = () => page.evaluate(async () => { newChat(); await new Promise(r => setTimeout(r, 60)); document.getElementById('mta').value = ''; _draftSave && _draftSave(''); document.querySelectorAll('.toast').forEach(t => t.remove()); return S.cur; });
 const settle = () => page.waitForTimeout(400);
@@ -69,6 +73,30 @@ section('D45: two sites chosen quickly - only the second is offered');
   await settle();
   const r = await box();
   ok(/calendly\.com/.test(r.v) && !/outlook\.office\.com/.test(r.v), 'the box holds the latest choice only', r.v);
+}
+
+section('A37: with no computer connected nothing is drafted, and the reason comes first');
+{
+  await fresh();
+  const r = await page.evaluate(async () => {
+    BRIDGE.connected = false;
+    amvUseSite('Microsoft Bookings', 'outlook.office.com'); await new Promise(x => setTimeout(x, 400));
+    const t = [...document.querySelectorAll('.toast')].map(e => e.textContent).join(' | ');
+    const v = document.getElementById('mta').value;
+    const b = document.querySelector('.toast-act .toast-btn'); if (b) b.click();
+    await new Promise(x => setTimeout(x, 500));
+    const out = { v, t, tab: S.tab, machine: !!document.querySelector('details.conn-machine[open]') };
+    BRIDGE.connected = true; BRIDGE.cloud = true;
+    document.querySelectorAll('.toast').forEach(e => e.remove());
+    amvUseSite('Microsoft Bookings', 'outlook.office.com'); await new Promise(x => setTimeout(x, 300));
+    out.cloud = [...document.querySelectorAll('.toast')].map(e => e.textContent).join(' | ');
+    BRIDGE.cloud = false; setTab('chat');
+    return out;
+  });
+  ok(r.v === '', 'no instruction is written for a browser that is not there', r.v);
+  ok(/opens on your computer/.test(r.t) && /Open website/.test(r.t) && /Connect your computer/.test(r.t), 'it says why, names Open website, and offers to connect the computer', r.t);
+  ok(r.tab === 'integrations' && r.machine, 'Connect your computer opens the place that does it', r);
+  ok(/cloud workspace/.test(r.cloud), 'on the cloud workspace it says the browser needs your own computer', r.cloud);
 }
 
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));

@@ -17,6 +17,10 @@ import { ok, section, report, done } from '../lib/assert.mjs';
 const app = await bootApp({ tab: 'chat', viewport: { width: 1280, height: 900 }, user: { name: 'U', email: 'u@x.com', ini: 'U' } });
 const { page, errors } = app;
 
+/* AMV's browser opens on the person's own computer (Build 24 audit A37); these
+   cases are about what happens once one is connected. */
+await page.evaluate(() => { BRIDGE.connected = true; BRIDGE.cloud = false; });
+
 section('Each address is the app’s own, and each app is in the catalogue');
 {
   /* The map lives in the Integrations screen's own file, fetched when it opens. */
