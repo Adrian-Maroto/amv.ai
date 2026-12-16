@@ -39,6 +39,7 @@ for (const width of [390, 320]) {
     { type: 'donut', title: 'Ring', data: RING },
     { type: 'pie', title: 'Signed', data: [{ label: 'Loss', value: -5 }, { label: 'Gain', value: 2 }, { label: 'Other', value: 7 }] },
     { type: 'pie', title: 'Thirds', data: [{ label: 'A', value: 1 }, { label: 'B', value: 1 }, { label: 'C', value: 1 }] },
+    { type: 'donut', title: 'Zeros', data: [{ label: 'Rent', value: 0 }, { label: 'Food', value: 0 }] },
   ]);
   const tiny = await read(page, 'Tiny');
   const axis = tiny.texts.filter(t => /^[\d.,\-e]+$/.test(t));
@@ -59,6 +60,9 @@ for (const width of [390, 320]) {
   ok(signed && signed.notes.some(n => /below zero/.test(n)) && !signed.notes.some(n => /could not be read/.test(n)), 'A14: and it says why, not that a number was unreadable', signed && signed.notes);
   const thirds = await read(page, 'Thirds');
   ok(thirds.notes.some(n => /rounded/.test(n)), 'A14: 1, 1, 1 says its 33% shares are rounded', thirds.notes);
+  const zeros = await read(page, 'Zeros');
+  ok(zeros.texts.includes('0') && !zeros.texts.includes('1') && !zeros.legend.some(t => /%/.test(t)), 'A09: a ring of zeros says Total 0, and no share', zeros);
+  ok(zeros.marks.length === 2 && zeros.marks.every(m => /: 0$/.test(m)), 'A09: both rows are read by the keys, as 0', zeros.marks);
   ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
   await app.close();
 }

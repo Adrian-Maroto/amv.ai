@@ -488,9 +488,15 @@
     const marks = [];   // [element, label, text] - what the arrow keys read
     const mark = (n, label, text) => { if (n.tagName !== 'text') n.append(sv('title', {}, label + ': ' + text)); n.setAttribute('data-i', marks.length); marks.push([n, label, text]); svg.append(n); return n; };
     if (t === 'pie' || t === 'donut') {
-      const total = d.reduce((a, x) => a + x.value, 0) || 1, R = Math.min(120, (W / 2) - 30), cx = pieNarrow ? W / 2 : R + 20, cy = 150, r = t === 'donut' ? R * 0.57 : 0;
+      /* A RING OF ZEROS IS ZERO (Build 24 audit A09): the sum is the real
+         sum, and when it is 0 nothing is divided - an empty ring, Total 0,
+         and each row's 0 without a made-up share. */
+      const sum = d.reduce((a, x) => a + x.value, 0), total = sum || 1, R = Math.min(120, (W / 2) - 30), cx = pieNarrow ? W / 2 : R + 20, cy = 150, r = t === 'donut' ? R * 0.57 : 0;
+      const pct = (v) => sum ? '  ' + Math.round(100 * v / total) + '%' : '';
+      if (!sum) svg.append(sv('circle', { cx, cy, r: r ? (R + r) / 2 : R, fill: 'none', stroke: C.edge, 'stroke-width': r ? String(R - r) : '1.5' }));
       let a0 = -Math.PI / 2;
       d.forEach((x, i) => {
+        if (!sum) return;
         const a1 = a0 + 2 * Math.PI * (x.value / total), big = a1 - a0 > Math.PI ? 1 : 0;
         const p = (rad, a) => [cx + rad * Math.cos(a), cy + rad * Math.sin(a)];
         const [x0, y0] = p(R, a0), [x1, y1] = p(R, a1 - 1e-6), [x2, y2] = p(r, a1 - 1e-6), [x3, y3] = p(r, a0);
@@ -501,15 +507,16 @@
       /* The number in the middle says what it is (Dec 9): a bare "2170" read as
          a year as easily as a sum. */
       if (r) {
-        svg.append(sv('text', { x: cx, y: cy + 2, 'text-anchor': 'middle', fill: C.tx, 'font-size': '22', 'font-weight': '650', 'font-family': 'Inter, system-ui, sans-serif' }, withUnit(total, u)));
+        svg.append(sv('text', { x: cx, y: cy + 2, 'text-anchor': 'middle', fill: C.tx, 'font-size': '22', 'font-weight': '650', 'font-family': 'Inter, system-ui, sans-serif' }, withUnit(sum, u)));
         svg.append(sv('text', Object.assign({ x: cx, y: cy + 22, 'text-anchor': 'middle' }, AX, { fill: C.t2 }), tr('Total')));
       }
       const lx = pieNarrow ? 20 : cx + R + 24, ly = pieNarrow ? cy + R + 36 : 40, room = Math.max(8, Math.floor((W - lx - 10) / 7));
       const legNames = shortAll(d.map(x => x.label), room - 5);
       d.forEach((x, i) => {
         const y = ly + i * (pieNarrow ? 22 : 20);
-        svg.append(sv('rect', { x: lx, y: y - 9, width: 10, height: 10, rx: 2, fill: PAL[i % PAL.length] }));
-        svg.append(sv('text', Object.assign({ x: lx + 18, y, 'data-leg': i }, AX, { fill: C.t2 }), legNames[i] + '  ' + Math.round(100 * x.value / total) + '%'));
+        const sq = sv('rect', { x: lx, y: y - 9, width: 10, height: 10, rx: 2, fill: PAL[i % PAL.length] });
+        if (sum) svg.append(sq); else mark(sq, x.label, withUnit(x.value, u));
+        svg.append(sv('text', Object.assign({ x: lx + 18, y, 'data-leg': i }, AX, { fill: C.t2 }), legNames[i] + (sum ? pct(x.value) : '  ' + full(x.value))));
       });
       return { svg, marks };
     }

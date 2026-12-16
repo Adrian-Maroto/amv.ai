@@ -64,7 +64,7 @@ Order of work follows the audit's own: Main Chat and Handoff, payments and conne
 | A06 | P2 | Chat | Research title can extend above the window on a fresh chat | Fixed | Measured once drawn: above its button only when it fits, below otherwise, held inside the visual viewport - checked at 320x568, 568x320 and 1280x860 on an empty chat. Same suite. |
 | A07 | P1 | Chat | Real response quality has no acceptance score from this run | Blocked - needs the live engines | Scoring real answers (writing, long reading, maths, code, sources, revision) needs each offered engine running with the owner's keys; nothing here can call it. The rendering of what such an answer contains is covered by the suites above. |
 | A08 | P1 | Chat | Interruptions, limits and actual run length still need proof | Partly in place; live proof blocked | The usage mark and Usage screen show each window, when it resets and Apex's week from the server's count; interrupted answers keep what arrived (D10-D11). A disconnect, reopen and cap run with one charge needs the deployed Worker and a real provider. |
-| A09 | P1 | Charts | A zero-only donut invents a total of one | Open |  |
+| A09 | P1 | Charts | A zero-only donut invents a total of one | Fixed | A ring whose values sum to 0 divides nothing: an empty ring, Total 0, each row's 0 with no share, each a keyboard stop. a-chart-names-every-value (mutation -> fails) |
 | A10 | P1 | Charts | Nonzero bars are all labeled zero | Fixed | A small value keeps two significant digits (0.0003, not 0); a value's own label and what the keys read are the number in full; axis ticks show the decimals their step needs. a-chart-names-every-value (390 and 320px) |
 | A11 | P1 | Charts | Abbreviating large values hides real movement | Fixed | The axis drops K/M/B when it would make ticks alike (100,001.0 to 100,003.0), and value labels switch to full numbers when the short form would collide. a-chart-names-every-value |
 | A12 | P2 | Charts | Narrow charts erase the distinctive part of category names | Fixed | When shortening would make names the same, the middle is cut instead, keeping the end that tells them apart ('Central...trict 1' to 8). a-chart-names-every-value |
@@ -103,7 +103,7 @@ Order of work follows the audit's own: Main Chat and Handoff, payments and conne
 | A45 | P1 | Handoff | A handoff loses its title and work when leaving the page | Open |  |
 | A46 | P2 | Handoff | Validation is easy to miss on the empty form | Open |  |
 | A47 | P1 | Handoff | Sender, recipient and Crew need separate end-to-end receipts | Open |  |
-| A48 | P2 | Build | The local runner reports misleading singular and file size | Open |  |
+| A48 | P2 | Build | The local runner reports misleading singular and file size | Fixed | The Lab says '1 line', counts size in real bytes (Unicode included): bytes under 1 KB, then KB and MB, lines grouped. the-code-lab-counts-truthfully (mutation -> fails) |
 | A49 | P1 | Build | A passing local calculation does not certify cloud builds | Open |  |
 | A50 | P1 | Build | Studio entry and plugin browsing are not a generated deliverable | Open |  |
 | A51 | P2 | Public pages | A shared answer loses its report hierarchy | Open |  |

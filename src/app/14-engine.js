@@ -1585,10 +1585,11 @@ function renderLabView(){
   const labCount=()=>{
     const el=$('lab-count'); if(!el) return;
     const v=codeEl.value||''; if(!v.trim()){ el.textContent=''; return; }
-    const lines=v.split('\n').length;
-    const kb=v.length/1024;
+    /* "1 line", and the size in real bytes (Build 24 audit A48: "1 lines",
+       and 0KB for a file that was not empty). */
+    const lines=v.split('\n').length, b=new Blob([v]).size, kb=b/1024;
     const chunks=(typeof _labChunks==='function')?_labChunks(v).length:1;
-    el.textContent = lines.toLocaleString()+' lines \u00b7 '+(kb<1000?kb.toFixed(0)+'KB':(kb/1024).toFixed(1)+'MB')+(chunks>1?' \u00b7 '+chunks+' passes':'');
+    el.textContent = (lines===1?T('1 line'):T('{0} lines').replace('{0}',_num(lines)))+' \u00b7 '+(b<1024?T('{0} bytes').replace('{0}',_num(b)):kb<1000?_num(Math.round(kb))+' KB':(kb/1024).toFixed(1)+' MB')+(chunks>1?' \u00b7 '+T('{0} passes').replace('{0}',chunks):'');
     el.classList.toggle('lab-count-big', lines>2000);
   };
   labCount();
