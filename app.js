@@ -32402,18 +32402,20 @@ function _confirmDeleteAccount(){
   ovr.innerHTML=
     '<div class="ov" id="del-bg"><div class="ob">'+
       '<button class="oc" data-dact="closeOvr">&#215;</button>'+
-      '<h2 style="color:var(--red-txt)">Delete your account</h2>'+
+      /* Offline it can only clear this browser, so it says that in its title
+         and its button, not "Delete your account" (Build 24 audit A54). */
+      '<h2 style="color:var(--red-txt)">'+(connected?'Delete your account':T('Clear AMV from this browser'))+'</h2>'+
       '<p class="ob-sub">This permanently removes '+(connected
         ? 'your account, chats, projects, automations, and subscription from AMV\u2019s servers'
         : 'all AMV data stored in this browser')+'. <b>This cannot be undone.</b></p>'+
-      (connected?'':'<div class="fp-warn" style="margin-bottom:12px">\u26a0 You\u2019re not connected to the AMV engine, so only this browser\u2019s data will be cleared.</div>')+
+      (connected?'':'<div class="fp-warn" style="margin-bottom:12px">\u26a0 '+escH(T('You are not connected to AMV, so your account is not deleted - only what this browser holds. To delete the account itself, sign in again and come back here.'))+'</div>')+
       '<p style="font-size:var(--t-sm);color:var(--mu);margin-bottom:6px">Tip: you can <button class="lnk-inline" id="del-export">export your data</button> first.</p>'+
       '<label class="lbl">Type <b>DELETE</b> to confirm</label>'+
       '<input type="text" id="del-confirm" placeholder="DELETE" autocomplete="off">'+
       '<div id="del-proof"></div><p class="ob-sub" id="del-msg" role="alert"></p>'+
       '<div style="display:flex;gap:9px;margin-top:14px">'+
         '<button class="btn bs" data-dact="closeOvr" style="flex:1">Cancel</button>'+
-        '<button class="btn bd2" id="del-go" style="flex:1" disabled>Delete account</button>'+
+        '<button class="btn bd2" id="del-go" style="flex:1" disabled>'+(connected?'Delete account':escH(T('Clear this browser')))+'</button>'+
       '</div>'+
     '</div></div>';
   ovr.classList.add('on');
