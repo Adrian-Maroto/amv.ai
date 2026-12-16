@@ -32830,5 +32830,43 @@
   "it": "In attesa: AMV non è connesso, quindi non è stato eseguito. Verrà eseguito appena lo sarà.",
   "ko": "대기 중 - AMV가 연결되지 않아 아직 실행되지 않았습니다. 연결되면 실행됩니다.",
   "ta": "காத்திருக்கிறது - AMV இணைக்கப்படவில்லை, எனவே இது இயங்கவில்லை. இணைந்தவுடன் இயங்கும்."
+ },
+ "Add a title for the handoff": {
+  "es": "Añade un título para el traspaso",
+  "zh": "为这次交接添加标题",
+  "hi": "हैंडऑफ़ के लिए शीर्षक जोड़ें",
+  "ar": "أضف عنوانًا للتسليم",
+  "pt": "Adicione um título para a passagem",
+  "fr": "Ajoutez un titre au transfert",
+  "de": "Geben Sie der Übergabe einen Titel",
+  "ja": "引き継ぎのタイトルを入力してください",
+  "ru": "Добавьте название передачи",
+  "id": "Tambahkan judul untuk serah terima",
+  "bn": "হ্যান্ডঅফের একটি শিরোনাম দিন",
+  "ur": "ہینڈ آف کے لیے عنوان شامل کریں",
+  "tr": "Devir için bir başlık ekleyin",
+  "vi": "Thêm tiêu đề cho lần bàn giao",
+  "it": "Aggiungi un titolo al passaggio",
+  "ko": "인계 제목을 입력하세요",
+  "ta": "ஒப்படைப்புக்கு ஒரு தலைப்பைச் சேர்க்கவும்"
+ },
+ "Who are you handing off to? An email address, or crew.": {
+  "es": "¿A quién se lo pasas? Una dirección de correo, o crew.",
+  "zh": "要交给谁？填写邮箱地址，或输入 crew。",
+  "hi": "आप किसे सौंप रहे हैं? एक ईमेल पता, या crew।",
+  "ar": "لمن تسلّم العمل؟ عنوان بريد إلكتروني، أو crew.",
+  "pt": "Para quem você está passando? Um endereço de e-mail, ou crew.",
+  "fr": "À qui le transmettez-vous ? Une adresse e-mail, ou crew.",
+  "de": "An wen übergeben Sie? Eine E-Mail-Adresse oder crew.",
+  "ja": "誰に引き継ぎますか？メールアドレス、または crew。",
+  "ru": "Кому вы передаёте? Адрес электронной почты или crew.",
+  "id": "Diserahkan kepada siapa? Alamat email, atau crew.",
+  "bn": "কাকে হস্তান্তর করছেন? একটি ইমেল ঠিকানা, অথবা crew।",
+  "ur": "آپ کس کے حوالے کر رہے ہیں؟ ایک ای میل پتہ، یا crew۔",
+  "tr": "Kime devrediyorsunuz? Bir e-posta adresi ya da crew.",
+  "vi": "Bạn bàn giao cho ai? Một địa chỉ email, hoặc crew.",
+  "it": "A chi lo passi? Un indirizzo email, oppure crew.",
+  "ko": "누구에게 인계하나요? 이메일 주소 또는 crew.",
+  "ta": "யாரிடம் ஒப்படைக்கிறீர்கள்? ஒரு மின்னஞ்சல் முகவரி, அல்லது crew."
  }
 }

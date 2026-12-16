@@ -2514,7 +2514,11 @@ function _cwWireCmd(vc){
   if(!vc) return;
   // Command bar: type any goal - the real agent recognizes intent and does it.
   try{
-    var _mcRun=function(){ var el=$('mc-cmd-input'); var v=el?el.value.trim():''; if(!v){ el&&el.focus(); return; } crewConverse(v); };
+    /* AN UNSENT INSTRUCTION WAITS FOR YOU (Build 24 audit A42). Leaving Crew
+       for Chat emptied the box. It is kept as typed - per account, through
+       the same storage the chat box's drafts use - put back when Crew is
+       drawn again, and cleared when Run takes it. */
+    var _mcRun=function(){ var el=$('mc-cmd-input'); var v=el?el.value.trim():''; if(!v){ el&&el.focus(); return; } saveStr('amv_crew_draft',''); crewConverse(v); };
     on($('mc-cmd-go'),'click',_mcRun);
     /* Enter runs it, as it always did; Shift+Enter is a new line, the way
        the chat box works, because the box now takes a paragraph. An Enter
@@ -2522,7 +2526,8 @@ function _cwWireCmd(vc){
        is the input method's, not a Run. */
     var _ci=$('mc-cmd-input'); if(_ci){
       on(_ci,'keydown',function(e){ if(e.key==='Enter' && !e.shiftKey && !e.isComposing && e.keyCode!==229){ e.preventDefault(); _mcRun(); } });
-      on(_ci,'input',function(){ _mcCmdFit(_ci); });
+      if(!_ci.value){ var _cd=loadStr('amv_crew_draft')||''; if(_cd){ _ci.value=_cd; } }
+      on(_ci,'input',function(){ _mcCmdFit(_ci); saveStr('amv_crew_draft', _ci.value.trim() ? _ci.value.slice(0, 8000) : ''); });
       /* In the next frame, not now: measuring here forced the whole freshly
          drawn Crew page to be laid out inside the click that opened it (130ms
          at a phone's speed), and the frame then laid it out again. */

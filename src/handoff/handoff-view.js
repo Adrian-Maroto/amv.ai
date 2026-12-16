@@ -176,6 +176,35 @@ function renderHandoffView(){
       </div>
     </div></div>`;
   try{ on($('ho-to'),'input',_hoShowManifest); _hoShowManifest(); }catch(e){}
+  _hoDraftWire();
+}
+/* AN UNSENT HANDOFF WAITS FOR YOU (Build 24 audit A45). Leaving for Chat and
+   coming back emptied the title, the notes and who it was for. They are kept
+   as they are typed - for this account only, through the same per-account
+   storage the chat box's drafts use - put back whenever the form is drawn
+   again, and cleared once the handoff is sent. */
+const HO_DRAFT = 'amv_ho_draft';
+function _hoDraftWire(){
+  let d = {}; try{ d = JSON.parse(loadStr(HO_DRAFT) || '{}') || {}; }catch(e){}
+  const f = { title: $('ho-title'), ctx: $('ho-ctx'), to: $('ho-to') };
+  for(const k in f){ const el = f[k]; if(!el) continue;
+    if(!el.value && typeof d[k] === 'string') el.value = d[k];
+    on(el, 'input', () => { _hoFieldOk(el); const o = {}; for(const j in f) if(f[j]) o[j] = f[j].value; saveStr(HO_DRAFT, (o.title || o.ctx || o.to) ? JSON.stringify(o) : ''); });
+  }
+  try{ _hoShowManifest(); }catch(e){}
+}
+/* A missing field says so beside itself, is marked invalid, and gets the
+   focus - not a passing toast with focus left on the heading (A46). */
+function _hoFieldErr(el, msg){
+  if(!el) return; el.setAttribute('aria-invalid', 'true');
+  let p = document.getElementById(el.id + '-err');
+  if(!p){ p = document.createElement('p'); p.id = el.id + '-err'; p.className = 'ho-err'; el.insertAdjacentElement('afterend', p); }
+  p.textContent = msg; el.setAttribute('aria-describedby', p.id); el.focus();
+}
+function _hoFieldOk(el){
+  if(!el || el.getAttribute('aria-invalid') !== 'true') return;
+  el.removeAttribute('aria-invalid'); el.removeAttribute('aria-describedby');
+  const p = document.getElementById(el.id + '-err'); if(p) p.remove();
 }
 /* What was just sent is shown where it now lives: the list under the form. */
 function _hoToList(){ try{ const l=$('ho-list'); if(l) l.scrollIntoView({ block:'start' }); }catch(e){} }
@@ -429,8 +458,8 @@ let _HO_SENDING=false;
 async function hoSend(){
   if(_HO_SENDING) return;
   const t=($('ho-title')||{}).value, ctx=($('ho-ctx')||{}).value, to=($('ho-to')||{}).value;
-  if(!t||!t.trim()){ toast('Add a title for the handoff','error'); return; }
-  if(!to||!to.trim()){ toast('Who are you handing off to?','error'); return; }
+  if(!t||!t.trim()){ _hoFieldErr($('ho-title'), T('Add a title for the handoff')); return; }
+  if(!to||!to.trim()){ _hoFieldErr($('ho-to'), T('Who are you handing off to? An email address, or crew.')); return; }
   const work=S._hoPulled||null;
   const _k='h'+Date.now().toString(36)+_rid(8);
   const rec={ id:_k, key:_k, title:t.trim(), context:(ctx||'').trim(), to:to.trim(),
@@ -438,6 +467,7 @@ async function hoSend(){
     ...(work ? { work:{ kind:work.kind, ref:work.ref, title:work.title }, item:{ kind:work.kind, title:work.title } } : {}) };
   if(work){ const mf=_hoManifestFor(work, to); if(mf) rec.manifest=mf; }
   try{ S._hoPulled=null; }catch(e){}
+  saveStr(HO_DRAFT, '');
 
   // Handing to Crew is local by design - it lands in your OWN approvals queue,
   // so there is nothing to deliver and nothing that can fail to arrive.

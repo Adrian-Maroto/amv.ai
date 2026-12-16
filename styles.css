@@ -19050,3 +19050,9 @@ body.sb-rail #sb .snb-sub{justify-content:center;padding-left:0!important;paddin
 .ape-time{ display:flex; gap:var(--sp-2); }
 .ape-time select{ flex:1 1 0; min-width:0; }
 .ape-next{ margin:0; font-size:var(--t-sm); color:var(--mu); }
+
+/* ── LAYER A514: A HANDOFF FIELD THAT IS MISSING SAYS SO BESIDE ITSELF ─────
+   Build 24 audit A46: the message sat in a toast and focus stayed on the
+   heading. It is under the field now, and the field is marked. */
+.ho-err{ margin:var(--sp-1) 0 0; font-size:var(--t-sm); color:var(--red); }
+.ho-in[aria-invalid="true"]{ border-color:var(--red); }
