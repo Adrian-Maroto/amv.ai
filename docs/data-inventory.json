@@ -393,6 +393,13 @@
    "backup": false,
    "authority": "kv"
   },
+  "adminsess": {
+   "class": "security",
+   "holds": "an operator session: its holder, role and end, keyed by a hash of its token",
+   "kept": "thirty minutes",
+   "backup": false,
+   "authority": "kv"
+  },
   "mfachal": {
    "class": "security",
    "holds": "a second-step challenge",
