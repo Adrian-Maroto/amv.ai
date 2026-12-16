@@ -175,6 +175,23 @@ function _renderFamilyPaneNow(pane){
      painting it shows the person nothing. */
   try{ pane.setAttribute('data-fam-pane', '1'); }catch(e){}
   const pend = (_FAM_PENDING && _FAM_PENDING.invitations) || [];
+  /* FAMILY HAS CLOSED TO NEW FAMILIES (owner, Dec 16; Build 24 audit A35).
+     An account already in one - on the plan, with people added, added by
+     somebody, or holding an invitation - keeps every control here. Anybody
+     else reaching this pane by an old link is told so, plainly, and pointed
+     at Team; nothing here starts a family for them. Decided only once the
+     server has answered, so a family is never shown the notice by mistake. */
+  const st = _FAM_STATE;
+  const known = online ? (!needState && !needPending) : true;
+  const member = (typeof _inFamily === 'function' && _inFamily()) || pend.length > 0
+    || !!(st && (st.payer || st.childOf || (st.parentOf && (st.parentOf.members || []).length)));
+  if(known && !member){
+    pane.innerHTML = '<h2 class="set-title">' + escH(T('Family')) + '</h2>'
+      + '<div class="ss2 fam-closed"><h3>' + escH(T('Family is no longer offered')) + '</h3>'
+      + '<p class="fam-p">' + escH(T('The Family plan has closed to new families. Families already on it keep it, with every control to manage it. To share one bill across several people, Team does that.')) + '</p>'
+      + '<button type="button" class="btn bp" data-stab="team">' + escH(T('See Team')) + '</button></div>';
+    return;
+  }
 
   pane.innerHTML =
     '<h2 class="set-title">Family</h2>'+

@@ -68,6 +68,16 @@ const inv = await pane({ ok: true, parentOf: null, childOf: null }, { invitation
 ok(/a@example.com wants to add you to their family. Their Family plan would pay for your AMV/.test(inv), 'an invitation from a payer says the plan would pay', inv.slice(0, 300));
 ok(/b@example.com wants to add you to their family. They would set what your AMV may spend/.test(inv) && !/b@example.com wants to add you to their family. Their Family/.test(inv), 'one from somebody without the plan does not');
 
+section('Build 24 audit A35: an old link to Family, for an account not in one');
+{
+  const none = await pane({ ok: true, payer: false, parentOf: null, childOf: null });
+  ok(/Family is no longer offered/.test(none) && /Families already on it keep it/.test(none) && /See Team/.test(none), 'it says Family has closed and points to Team', none.slice(0, 300));
+  const form = await page.evaluate(() => ({ invite: !!document.getElementById('fam-inv-send'), add: /Add someone to your family/.test(document.querySelector('[data-fam-pane]') ? document.querySelector('[data-fam-pane]').innerText : document.body.innerText) }));
+  ok(!form.invite && !form.add, 'and offers no way to start a family', form);
+  ok(/Your Family plan covers everyone here/.test(payer) && /Add someone to your family/.test(payer), 'a family on the plan keeps every control, adding people included');
+  ok(/Their Family plan pays for your AMV/.test(kidCovered) && /wants to add you to their family/.test(inv), 'a member and somebody with an invitation keep theirs too');
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 report();
 await app.close();
