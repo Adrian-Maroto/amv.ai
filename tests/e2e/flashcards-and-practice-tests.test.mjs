@@ -112,5 +112,31 @@ section('Thinking says more than one word, and claims nothing');
   await app.close();
 }
 
+section('Build 24 audit D15: the same deck in another chat starts fresh; each chat keeps its own');
+{
+  const app = await bootApp();
+  const { page } = app;
+  await page.evaluate(() => document.getElementById('cookie-consent-banner')?.remove());
+  await show(page);
+  const a = await page.evaluate(async () => {
+    const d = document.querySelector('#cm .gui-lazy[data-kind="flashcards"]');
+    [...d.querySelectorAll('.pc-b')].find(b => b.textContent === 'Got it').click();
+    const q = document.querySelector('#cm .gui-lazy[data-kind="quiz"]');
+    q.querySelector('.qz-opt').click();
+    return { id: S.cur, card: d.querySelector('.fc-text').textContent };
+  });
+  await show(page);                                   // a second chat holding the very same blocks
+  const b = await page.evaluate(() => {
+    const d = document.querySelector('#cm .gui-lazy[data-kind="flashcards"]'), q = document.querySelector('#cm .gui-lazy[data-kind="quiz"]');
+    return { card: d.querySelector('.fc-text').textContent, n: d.querySelector('.pc-n').textContent, disabled: [...q.querySelectorAll('.qz-opt')].filter(o => o.disabled).length, feedback: !!q.querySelector('.qz-why, .qz-fb, .right, .wrong') };
+  });
+  ok(b.card === 'to eat' && b.n === 'Card 1 of 3', 'the other chat\u2019s deck starts on card one', b);
+  ok(b.disabled === 0 && !b.feedback, 'and its test has no answer chosen and no feedback showing', b);
+  const back = await page.evaluate(async (id) => { loadConv(id); await new Promise(x => setTimeout(x, 400)); const d = document.querySelector('#cm .gui-lazy[data-kind="flashcards"]'); return d && d.querySelector('.fc-text').textContent; }, a.id);
+  ok(back === a.card, 'back in the first chat, it is where it was left', { was: a.card, now: back });
+  ok(app.errors.length === 0, 'no page errors', app.errors.slice(0, 3));
+  await app.close();
+}
+
 if (report('flashcards-and-practice-tests') > 0) process.exitCode = 1;
 done();

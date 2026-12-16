@@ -1748,7 +1748,17 @@
     spec = _pieceSpec(node.dataset.kind, spec || {});
     /* A piece that does not have the shape it claims stays as its plain lines. */
     if (!spec) { node.dataset.done = 'kept'; return; }
-    const key = keyOf(node.dataset.kind + raw);
+    /* WHERE IT IS, NOT ONLY WHAT IT SAYS (Build 24 audit D15). Progress was
+       keyed by the piece's content alone, so the same deck in another chat
+       opened on the other chat's card, with its quiz already answered. It is
+       kept per chat, per message and per piece now. */
+    let where = '';
+    try {
+      const mr = node.closest('.mr'), cm = mr && mr.parentElement;
+      const mi = cm ? [...cm.children].indexOf(mr) : -1, pi = mr ? [...mr.querySelectorAll('[data-kind]')].indexOf(node) : -1;
+      where = '|' + ((typeof S !== 'undefined' && S.cur) || '') + '|' + mi + '|' + pi;
+    } catch (e) {}
+    const key = keyOf(node.dataset.kind + raw) + where;
     C = document.body.classList.contains('light') ? LIGHT : DARK; AX.fill = C.mu;
     if (node.dataset.kind === 'flashcards') flashcards(node, spec, key);
     else if (node.dataset.kind === 'quiz') quiz(node, spec, key);
