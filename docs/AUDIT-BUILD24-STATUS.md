@@ -43,8 +43,8 @@ Order of work follows the audit's own: Main Chat and Handoff, payments and conne
 | D35 | P1 | Crew schedules | An unavailable engine still advances the last-run timestamp | Open |  |
 | D36 | P2 | Crew schedules | Month-end dates differ between the local and server calendars | Open |  |
 | D37 | P1 | Crew schedules | Some skipped clock times resolve earlier than requested | Open |  |
-| D38 | P1 | Chat sync | The server merge can lose a manual title the browser preserves | Open |  |
-| D39 | P1 | Chat sync | Equal timestamps and equal weights leave a chat conflict order-dependent | Open |  |
+| D38 | P1 | Chat sync | The server merge can lose a manual title the browser preserves | Fixed | The server's merge now keeps a name typed on either device whichever copy wins the rest - the browser's rule since B23-03. Suite `two-devices-agree-on-a-chat` runs both merges side by side, both orders (broken on purpose: fails). |
+| D39 | P1 | Chat sync | Equal timestamps and equal weights leave a chat conflict order-dependent | Fixed | A true tie (same time, same size, different contents) is settled the same on every device by a digest of the contents, and the other version is kept beside it as a marked copy whose id comes from its contents, so repeated deliveries and three devices land on the same two chats with no duplicates. Same suite. |
 | D40 | P1 | Studio sync | Two different revisions collapse when timestamp and length match | Open |  |
 | D41 | P1 | Checkout | A late checkout response replaces Chat after navigation | Open |  |
 | D42 | P1 | Checkout | A rejected mount after Back still initiates the fallback | Open |  |

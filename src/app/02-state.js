@@ -298,6 +298,22 @@ function _syncWeight(it){
   if(typeof it.text==='string') w += Math.min(5, it.text.length/500);
   return w;
 }
+/* The same tie rule and the same kept copy as the Worker's _mergeSyncList
+   (Build 24 audit D38, D39): byte for byte the same decisions, so a merge
+   here and a merge there land on the same list. */
+function _syncDigest(it){
+  const s = JSON.stringify(it && (it.msgs || it.state || it.text || it) || '');
+  let h = 2166136261 >>> 0;
+  for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return s.length.toString(36) + '.' + h.toString(36);
+}
+function _syncConflict(w, o){
+  if(!w || !o || w === o || !Array.isArray(w.msgs) || !Array.isArray(o.msgs)) return null;
+  if(_syncStamp(w) !== _syncStamp(o) || _syncDigest(w) === _syncDigest(o)) return null;
+  if(o.msgs.length < w.msgs.length && JSON.stringify(o.msgs) === JSON.stringify(w.msgs.slice(0, o.msgs.length))) return null;
+  const id = String(w.id || w.key || w.name) + '~' + _syncDigest(o);
+  return Object.assign({}, o, { id, conflictOf: (w.id || w.key || w.name), title: (o.title || 'Chat') + ' (2)', titleBy: 'auto' });
+}
 function _mergeById(localList, remoteList){
   const byId=new Map(), loose=[];
   const add=it=>{
@@ -306,12 +322,14 @@ function _mergeById(localList, remoteList){
     if(!byId.has(id)){ byId.set(id,it); return; }
     const a=byId.get(id);
     const sa=_syncStamp(a), sb=_syncStamp(it);
-    let w = sa!==sb ? (sa>sb?a:it) : (_syncWeight(it)>_syncWeight(a)?it:a);
+    const wa=_syncWeight(a), wi=_syncWeight(it);
+    let w = sa!==sb ? (sa>sb?a:it) : wa!==wi ? (wi>wa?it:a) : (_syncDigest(a)>=_syncDigest(it)?a:it);
     /* A name typed on either device wins, whichever copy wins the rest, so a
        rename is never undone by an older copy arriving (B23-03). */
     const o = w===a ? it : a;
     if((o.titleAt||0) > (w.titleAt||0)) w = Object.assign({}, w, { title:o.title, titleBy:o.titleBy, titleAt:o.titleAt });
     if(window._designMerge) w = window._designMerge(w, o);   /* design-merge.js */
+    const cf=_syncConflict(w, o); if(cf && !byId.has(cf.id)) byId.set(cf.id, cf);
     byId.set(id, w);
   };
   (localList||[]).forEach(add); (remoteList||[]).forEach(add);

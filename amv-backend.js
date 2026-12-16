@@ -27715,12 +27715,40 @@ function _syncWeight(it){
 }
 /* Pick the survivor for one id. Newer wins; on a tie the one carrying more
    content wins, because the alternative is throwing away a user's work. */
+/* A TIE IS SETTLED BY WHAT THE TWO HOLD, NOT BY WHICH ARRIVED FIRST (Build
+   24 audit D39). Same age and same substance used to keep the incoming copy
+   here and the local one in the browser, so two devices could each keep the
+   other's version for ever. Both now keep the copy whose contents sort
+   higher - the same on every device, in either order - and a chat whose
+   other copy says something different is kept beside it (_syncConflict),
+   never dropped. The browser's _mergeById does exactly the same. */
+function _syncDigest(it){
+  const s = JSON.stringify(it && (it.msgs || it.state || it.text || it) || '');
+  let h = 2166136261 >>> 0;
+  for(let i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return s.length.toString(36) + '.' + h.toString(36);
+}
 function _syncPick(a, b){
   const sa = _syncStamp(a), sb = _syncStamp(b);
   if(sa !== sb) return sa > sb ? a : b;
   const wa = _syncWeight(a), wb = _syncWeight(b);
   if(wa !== wb) return wa > wb ? a : b;
-  return b;                                   // same age, same substance: incoming
+  return _syncDigest(a) >= _syncDigest(b) ? a : b;
+}
+/* The chat that lost a true tie, kept under an id made from its own
+   contents, so a second sync finds it again instead of adding another. */
+function _syncConflict(w, o){
+  if(!w || !o || w === o || !Array.isArray(w.msgs) || !Array.isArray(o.msgs)) return null;
+  if(_syncStamp(w) !== _syncStamp(o) || _syncDigest(w) === _syncDigest(o)) return null;
+  if(o.msgs.length < w.msgs.length && JSON.stringify(o.msgs) === JSON.stringify(w.msgs.slice(0, o.msgs.length))) return null;
+  const id = String(_syncId(w)) + '~' + _syncDigest(o);
+  return Object.assign({}, o, { id, conflictOf: _syncId(w), title: (o.title || 'Chat') + ' (2)', titleBy: 'auto' });
+}
+/* A name typed on either device wins, whichever copy wins the rest (Build 24
+   audit D38) - the rule the browser has had since B23-03, now here too. */
+function _syncKeepTitle(w, o){
+  if(!w || !o || w === o) return w;
+  return (o.titleAt || 0) > (w.titleAt || 0) ? Object.assign({}, w, { title: o.title, titleBy: o.titleBy, titleAt: o.titleAt }) : w;
 }
 /* Two copies of one Studio project: their designs are merged, not one copy
    kept whole (src/design/design-merge.js says how; this is the same text). */
@@ -27762,8 +27790,10 @@ function _mergeSyncList(currentList, incomingList){
   const loose = [];                            // items with no id at all
   const add = it => { const id = _syncId(it); if(id == null){ loose.push(it); return; }
     if(!byId.has(id)){ byId.set(id, it); return; }
-    const was = byId.get(id), w = _syncPick(was, it);
-    byId.set(id, _designMerge(w, w === was ? it : was)); };
+    const was = byId.get(id), w = _syncPick(was, it), o = w === was ? it : was;
+    const cf = _syncConflict(w, o);
+    if(cf && !byId.has(cf.id)) byId.set(cf.id, cf);
+    byId.set(id, _designMerge(_syncKeepTitle(w, o), o)); };
   cur.forEach(add); inc.forEach(add);
   // Newest first, which is the order every one of these lists is displayed in.
   const out = [...byId.values()].sort((x, y) => _syncStamp(y) - _syncStamp(x));
