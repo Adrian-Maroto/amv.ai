@@ -32507,5 +32507,24 @@
   "it": "La data è calcolata da oggi; il checkout la conferma.",
   "ko": "날짜는 오늘부터 계산되며, 결제 단계에서 확정됩니다.",
   "ta": "தேதி இன்றிலிருந்து கணக்கிடப்படுகிறது; செக்அவுட் அதை உறுதிப்படுத்தும்."
+ },
+ "AMV’s top engine, Apex, every week - within the limits below": {
+  "es": "El motor principal de AMV, Apex, cada semana, dentro de los límites de abajo",
+  "zh": "每周使用 AMV 的顶级引擎 Apex，额度见下方",
+  "hi": "AMV का शीर्ष इंजन, Apex, हर हफ़्ते - नीचे दी गई सीमाओं के भीतर",
+  "ar": "محرك AMV الأفضل، Apex، كل أسبوع - ضمن الحدود أدناه",
+  "pt": "O principal motor da AMV, Apex, toda semana - dentro dos limites abaixo",
+  "fr": "Le meilleur moteur d’AMV, Apex, chaque semaine - dans les limites ci-dessous",
+  "de": "AMVs Spitzen-Engine Apex, jede Woche - innerhalb der Grenzen unten",
+  "ja": "AMV の最上位エンジン Apex を毎週 - 下記の上限内で",
+  "ru": "Лучший движок AMV, Apex, каждую неделю - в пределах лимитов ниже",
+  "id": "Mesin teratas AMV, Apex, setiap minggu - dalam batas di bawah",
+  "bn": "AMV-এর সেরা ইঞ্জিন, Apex, প্রতি সপ্তাহে - নিচের সীমার মধ্যে",
+  "ur": "AMV کا اعلیٰ ترین انجن، Apex، ہر ہفتے - نیچے دی گئی حدود کے اندر",
+  "tr": "AMV’nin en iyi motoru Apex, her hafta - aşağıdaki sınırlar içinde",
+  "vi": "Công cụ hàng đầu của AMV, Apex, mỗi tuần - trong giới hạn bên dưới",
+  "it": "Il miglior motore di AMV, Apex, ogni settimana - entro i limiti qui sotto",
+  "ko": "AMV 최상위 엔진 Apex를 매주 - 아래 한도 내에서",
+  "ta": "AMV-இன் சிறந்த எஞ்சின், Apex, ஒவ்வொரு வாரமும் - கீழே உள்ள வரம்புகளுக்குள்"
  }
 }

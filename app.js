@@ -14466,7 +14466,10 @@ function _planPitch(key){
     reassure: '',
   },
   pro: {
-    anchor: t('A frontier engine at the lowest price anyone charges for one'),
+    /* Said as what the plan gives, not as a price comparison nobody here
+       measures (Build 24 audit A34): which engine, and the limits are the
+       figures right under it, from the same tables Billing shows. */
+    anchor: t('AMV’s top engine, Apex, every week - within the limits below'),
     feats: [
       /* THE HEADLINE IS THE ENGINE, NOT A MULTIPLE.
 

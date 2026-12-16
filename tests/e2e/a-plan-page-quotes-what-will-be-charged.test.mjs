@@ -133,6 +133,14 @@ section('Build 24 audit A33: Custom’s figures and seat totals are grouped in t
   ok(/tabular-nums/.test(r.tab || ''), 'with digits of one width, so the line does not shift while dragging', r.tab);
 }
 
+section('Build 24 audit A34: no plan claims a price comparison nobody here measures');
+{
+  const r = await page.evaluate(() => ['free', 'pro', 'elite', 'ultra'].map(k => { const p = _planPitch(k) || {}; return k + ': ' + [p.anchor, ...(p.feats || []), p.reassure].join(' | '); }));
+  const claim = /lowest price|cheapest|nobody charges|anyone charges|less than (anyone|any other)|best price|unbeatable/i;
+  ok(r.every(x => !claim.test(x)), 'no pitch says it is the cheapest anywhere', r.filter(x => claim.test(x)));
+  ok(/Apex/.test(r[1]), 'Pro leads with what it gives: Apex', r[1].slice(0, 120));
+}
+
 section('The plan somebody already has: Manage billing, never a second checkout');
 {
   const r = await open('pro', 'month', PRICES, 'pro');
