@@ -421,9 +421,7 @@ function md(text) {  if(!text) return '';
   /* The house rule on dashes runs first, as it always did, over everything
      EXCEPT code: fenced blocks and inline spans are masked for it and put back
      untouched. (Running it later reached the interactive blocks' own markup.) */
-  const _masked = [];
-  let t = String(text).replace(/```[\s\S]*?```|`[^`\n]+`/g, m => { _masked.push(m); return '\u0001' + (_masked.length - 1) + '\u0001'; });
-  t = _noDash(t).replace(/\u0001(\d+)\u0001/g, (_, i) => _masked[+i]);
+  let t = _noDashProse(text);   /* code and quoted words kept exactly (D14) */
   t = t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 
   // Full HTML pages become an artifact (opens in the side panel with a live

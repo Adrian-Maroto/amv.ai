@@ -160,7 +160,7 @@ async function _aiReadStream(res, onText){
   const reader = res.body.getReader();
   const dec = new TextDecoder();
   const blocks = [];
-  let buffer = '', stopReason = null, model = '', ended = false, events = 0;
+  let buffer = '', stopReason = null, model = '', ended = false, events = 0, damaged = '';
   const usage = { input_tokens:0, output_tokens:0 }, _seenU = {};
 
   /* SILENCE ENDS A STREAM; LENGTH DOES NOT.
@@ -193,7 +193,10 @@ async function _aiReadStream(res, onText){
       if(!line.startsWith('data:')) continue;
       const raw = line.slice(5).trim();
       if(!raw || raw === '[DONE]') continue;
-      let evt; try{ evt = JSON.parse(raw); }catch(e){ continue; }
+      /* A FRAME THAT CANNOT BE READ IS DAMAGE, NOT NOTHING (Build 24 audit
+         D10). It was skipped, so a broken text frame followed by a clean end
+         came back as an empty, finished answer. */
+      let evt; try{ evt = JSON.parse(raw); }catch(e){ damaged = damaged || 'an unreadable frame'; continue; }
       events++;
       if(evt.type === 'message_stop') ended = true;
 
@@ -218,7 +221,7 @@ async function _aiReadStream(res, onText){
           : (b.type === 'text' ? { type:'text', text:b.text || '' } : Object.assign({}, b));
       }
       if(evt.type === 'content_block_delta'){
-        const b = blocks[evt.index]; if(!b) continue;
+        const b = blocks[evt.index]; if(!b){ damaged = damaged || 'text for a block that never started'; continue; }
         const d = evt.delta || {};
         if(d.type === 'text_delta'){ b.text = (b.text || '') + (d.text || ''); if(onText) onText(d.text || ''); }
         else if(d.type === 'input_json_delta'){ b._json = (b._json || '') + (d.partial_json || ''); }
@@ -236,7 +239,10 @@ async function _aiReadStream(res, onText){
          reading only `res.ok` can never see. */
       if(evt.type === 'error' && evt.error){
         const e = new Error(evt.error.message || 'The engine stopped part way through.');
-        try{ if(evt.error.message) e._saidPlainly = true; e.code = evt.error.type || ''; }catch(x){}
+        /* What had arrived goes with it, as it does for a cut connection
+           (D11): one interrupted shape, whatever interrupted it. */
+        try{ if(evt.error.message) e._saidPlainly = true; e.code = evt.error.type || ''; e.interrupted = true;
+          e.partial = blocks.filter(b => b && b.type === 'text').map(b => b.text || '').join(''); }catch(x){}
         throw e;
       }
     }
@@ -251,9 +257,9 @@ async function _aiReadStream(res, onText){
      did arrive, so a surface can show them as cut off - never as finished,
      and never as permission to act. */
   const STOPS = /^(end_turn|tool_use|max_tokens|stop_sequence|pause_turn|refusal)$/;
-  if(events && (!ended || !STOPS.test(String(stopReason || '')))){
+  if(events && (!ended || !STOPS.test(String(stopReason || '')) || damaged)){
     const e = new Error('The answer was cut off before it finished, so AMV did not act on it. Please try again.');
-    try{ e._saidPlainly = true; e.code = 'stream_incomplete';
+    try{ e._saidPlainly = true; e.code = 'stream_incomplete'; e.interrupted = true; if(damaged) e.damaged = damaged;
       e.partial = blocks.filter(b => b && b.type === 'text').map(b => b.text || '').join(''); }catch(x){}
     throw e;
   }
@@ -378,8 +384,10 @@ async function aiCompleteLong(prompt, system, opts){
     // usage accounting, same as aiComplete
     try{
       const u=data.usage||{};
-      const inTok=u.input_tokens||Math.ceil(JSON.stringify(messages).length/4);
-      const outTok=u.output_tokens||Math.ceil(chunk.length/4);
+      /* A count of 0 the engine reported is 0; only a count it did not send
+         is estimated (Build 24 audit D13). */
+      const inTok=u.input_tokens!=null?u.input_tokens:Math.ceil(JSON.stringify(messages).length/4);
+      const outTok=u.output_tokens!=null?u.output_tokens:Math.ceil(chunk.length/4);
       if(typeof AEGIS!=='undefined') AEGIS.recordUsage(modelStr, inTok, outTok);
       if(typeof AMVUsage!=='undefined') AMVUsage.record((inTok||0)+(outTok||0));
     }catch(e){}
@@ -396,7 +404,10 @@ async function aiCompleteLong(prompt, system, opts){
     messages.push({ role:'user', content:
       'Continue exactly where you left off. Do not repeat any code you already wrote, do not re-open a fenced block you already opened, and do not add commentary - just continue the output from the exact character you stopped at.' });
   }
-  if(outcome === 'complete' && lastReason === 'max_tokens') outcome = 'incomplete';
+  /* EVERY WAY A RUN ENDS, BY NAME (Build 24 audit D12). A pause, a refusal,
+     a turn waiting on a tool and a missing reason were all reported
+     'complete', and saved as the finished thing. Only a real end is. */
+  if(outcome === 'complete') outcome = ({ end_turn:'complete', stop_sequence:'complete', max_tokens:'incomplete', pause_turn:'paused', refusal:'declined', tool_use:'awaiting_tool' })[lastReason] || 'unknown';
   try{ _AI_LAST.longOutcome = outcome; }catch(e){}
   try{ if(typeof opts.onOutcome === 'function') opts.onOutcome(outcome, { rounds: round }); }catch(e){}
   return full.trim();
@@ -725,10 +736,10 @@ async function aiComplete(prompt, system, opts){
     try{ _AI_LAST.effort = res.headers.get('X-AMV-Effort') || ''; }catch(e){}
     data = await _aiReadStream(res);
   } finally { link.end(); }
-  const text=_noDash((data.content||[]).map(b=>b.text||'').join('').trim());
+  const text=_noDashProse((data.content||[]).map(b=>b.text||'').join('').trim());
   // record usage for EVERY call (Lab, Dev, Studio, Cowork, agents) - not just chat
   try{
-    const u=data.usage||{}; const inTok=u.input_tokens||Math.ceil(prompt.length/4); const outTok=u.output_tokens||Math.ceil(text.length/4);
+    const u=data.usage||{}; const inTok=u.input_tokens!=null?u.input_tokens:Math.ceil(prompt.length/4); const outTok=u.output_tokens!=null?u.output_tokens:Math.ceil(text.length/4);
     if(typeof AEGIS!=='undefined') AEGIS.recordUsage(modelStr, inTok, outTok);
     if(typeof AMVUsage!=='undefined') AMVUsage.record((inTok||0)+(outTok||0));
   }catch(e){}

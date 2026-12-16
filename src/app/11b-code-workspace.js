@@ -1062,7 +1062,8 @@ async function _devSend(given){
       const entry={role:'ai',text:(summary||'Updated the project.')
         /* A file block left open when the run ran out is not written (the
            pattern needs its closing fence); the log says the turn is partial. */
-        + (_howM==='incomplete' ? '\n\n'+T('It reached the length limit before it finished, so only the files it completed were changed. Ask for the rest.') : '')};
+        + (_howM==='incomplete' ? '\n\n'+T('It reached the length limit before it finished, so only the files it completed were changed. Ask for the rest.')
+          : (_howM!=='complete' && _howM!=='stopped') ? '\n\n'+T(_howM==='declined' ? 'The engine declined this request, so nothing was changed.' : 'The answer did not finish, so only the files it completed were changed. Try again.') : '')};
       /* ASK BEFORE CHANGES MEANS NOTHING HAS MOVED YET.
 
          Not a confirmation on top of a change that already happened - the
@@ -1110,9 +1111,11 @@ async function _devSend(given){
     /* Stopped part way: a program cut off mid-block is not a program, so it is
        neither run nor shown as code - the log says it was stopped instead. */
     /* Ran out of room the same way (B20-C09): neither run nor saved as code. */
-    if(_DEV.stop===true || _how==='incomplete'){
+    if(_DEV.stop===true || (_how!=='complete' && _how!=='stopped')){
       if(((resp.match(/```/g)||[]).length % 2) === 1) resp=resp.slice(0, resp.lastIndexOf('```')).trim();
-      resp=(resp ? resp+'\n\n' : '')+(_how==='incomplete' ? T('It reached the length limit before it finished, so nothing was run. Ask for a smaller change, or for the rest.') : 'Stopped before it finished.');
+      resp=(resp ? resp+'\n\n' : '')+(_how==='incomplete' ? T('It reached the length limit before it finished, so nothing was run. Ask for a smaller change, or for the rest.')
+        : _how==='declined' ? T('The engine declined this request, so nothing was run.')
+        : _DEV.stop===true || _how==='stopped' ? 'Stopped before it finished.' : T('The answer did not finish, so nothing was run. Try again.'));
     }
     const code=extractCode(resp,_DEV.lang)||extractCode(resp);
     const txt=resp.replace(/```[\s\S]*?```/g,'').trim();

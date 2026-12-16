@@ -1839,6 +1839,16 @@ function escH(t) {
 /* Zero em/en dashes anywhere AMV produces text - so nothing reads as
    AI-generated and the site uses only a plain hyphen. */
 function _noDash(t){ return (t==null?'':String(t)).replace(/[\u2014\u2013]/g,'-'); }
+/* THE HOUSE RULE IS FOR AMV'S OWN PROSE (Build 24 audit D14). Applied to a
+   whole reply it also rewrote code, and words inside quotation marks - a
+   quote that said "a—b" came back saying something else. Code (fenced and
+   inline) and quoted passages keep every character; the rest follows the
+   rule as before. */
+function _noDashProse(t){
+  const keep = [];
+  const s = (t==null?'':String(t)).replace(/```[\s\S]*?```|`[^`\n]+`|"[^"\n]{1,400}"|\u201c[^\u201d\n]{1,400}\u201d|\u00ab[^\u00bb\n]{1,400}\u00bb/g, m => { keep.push(m); return '\u0001' + (keep.length - 1) + '\u0001'; });
+  return _noDash(s).replace(/\u0001(\d+)\u0001/g, (_, i) => keep[+i]);
+}
 
 /* ============================================================
    A URL THAT CAME FROM SOMEWHERE ELSE, ON ITS WAY INTO A LINK

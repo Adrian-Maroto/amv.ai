@@ -1839,6 +1839,16 @@ function escH(t) {
 /* Zero em/en dashes anywhere AMV produces text - so nothing reads as
    AI-generated and the site uses only a plain hyphen. */
 function _noDash(t){ return (t==null?'':String(t)).replace(/[\u2014\u2013]/g,'-'); }
+/* THE HOUSE RULE IS FOR AMV'S OWN PROSE (Build 24 audit D14). Applied to a
+   whole reply it also rewrote code, and words inside quotation marks - a
+   quote that said "a—b" came back saying something else. Code (fenced and
+   inline) and quoted passages keep every character; the rest follows the
+   rule as before. */
+function _noDashProse(t){
+  const keep = [];
+  const s = (t==null?'':String(t)).replace(/```[\s\S]*?```|`[^`\n]+`|"[^"\n]{1,400}"|\u201c[^\u201d\n]{1,400}\u201d|\u00ab[^\u00bb\n]{1,400}\u00bb/g, m => { keep.push(m); return '\u0001' + (keep.length - 1) + '\u0001'; });
+  return _noDash(s).replace(/\u0001(\d+)\u0001/g, (_, i) => keep[+i]);
+}
 
 /* ============================================================
    A URL THAT CAME FROM SOMEWHERE ELSE, ON ITS WAY INTO A LINK
@@ -9253,9 +9263,7 @@ function md(text) {  if(!text) return '';
   /* The house rule on dashes runs first, as it always did, over everything
      EXCEPT code: fenced blocks and inline spans are masked for it and put back
      untouched. (Running it later reached the interactive blocks' own markup.) */
-  const _masked = [];
-  let t = String(text).replace(/```[\s\S]*?```|`[^`\n]+`/g, m => { _masked.push(m); return '\u0001' + (_masked.length - 1) + '\u0001'; });
-  t = _noDash(t).replace(/\u0001(\d+)\u0001/g, (_, i) => _masked[+i]);
+  let t = _noDashProse(text);   /* code and quoted words kept exactly (D14) */
   t = t.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 
   // Full HTML pages become an artifact (opens in the side panel with a live
@@ -28786,7 +28794,8 @@ async function _devSend(given){
       const entry={role:'ai',text:(summary||'Updated the project.')
         /* A file block left open when the run ran out is not written (the
            pattern needs its closing fence); the log says the turn is partial. */
-        + (_howM==='incomplete' ? '\n\n'+T('It reached the length limit before it finished, so only the files it completed were changed. Ask for the rest.') : '')};
+        + (_howM==='incomplete' ? '\n\n'+T('It reached the length limit before it finished, so only the files it completed were changed. Ask for the rest.')
+          : (_howM!=='complete' && _howM!=='stopped') ? '\n\n'+T(_howM==='declined' ? 'The engine declined this request, so nothing was changed.' : 'The answer did not finish, so only the files it completed were changed. Try again.') : '')};
       /* ASK BEFORE CHANGES MEANS NOTHING HAS MOVED YET.
 
          Not a confirmation on top of a change that already happened - the
@@ -28834,9 +28843,11 @@ async function _devSend(given){
     /* Stopped part way: a program cut off mid-block is not a program, so it is
        neither run nor shown as code - the log says it was stopped instead. */
     /* Ran out of room the same way (B20-C09): neither run nor saved as code. */
-    if(_DEV.stop===true || _how==='incomplete'){
+    if(_DEV.stop===true || (_how!=='complete' && _how!=='stopped')){
       if(((resp.match(/```/g)||[]).length % 2) === 1) resp=resp.slice(0, resp.lastIndexOf('```')).trim();
-      resp=(resp ? resp+'\n\n' : '')+(_how==='incomplete' ? T('It reached the length limit before it finished, so nothing was run. Ask for a smaller change, or for the rest.') : 'Stopped before it finished.');
+      resp=(resp ? resp+'\n\n' : '')+(_how==='incomplete' ? T('It reached the length limit before it finished, so nothing was run. Ask for a smaller change, or for the rest.')
+        : _how==='declined' ? T('The engine declined this request, so nothing was run.')
+        : _DEV.stop===true || _how==='stopped' ? 'Stopped before it finished.' : T('The answer did not finish, so nothing was run. Try again.'));
     }
     const code=extractCode(resp,_DEV.lang)||extractCode(resp);
     const txt=resp.replace(/```[\s\S]*?```/g,'').trim();
@@ -38036,7 +38047,7 @@ async function _aiReadStream(res, onText){
   const reader = res.body.getReader();
   const dec = new TextDecoder();
   const blocks = [];
-  let buffer = '', stopReason = null, model = '', ended = false, events = 0;
+  let buffer = '', stopReason = null, model = '', ended = false, events = 0, damaged = '';
   const usage = { input_tokens:0, output_tokens:0 }, _seenU = {};
 
   /* SILENCE ENDS A STREAM; LENGTH DOES NOT.
@@ -38069,7 +38080,10 @@ async function _aiReadStream(res, onText){
       if(!line.startsWith('data:')) continue;
       const raw = line.slice(5).trim();
       if(!raw || raw === '[DONE]') continue;
-      let evt; try{ evt = JSON.parse(raw); }catch(e){ continue; }
+      /* A FRAME THAT CANNOT BE READ IS DAMAGE, NOT NOTHING (Build 24 audit
+         D10). It was skipped, so a broken text frame followed by a clean end
+         came back as an empty, finished answer. */
+      let evt; try{ evt = JSON.parse(raw); }catch(e){ damaged = damaged || 'an unreadable frame'; continue; }
       events++;
       if(evt.type === 'message_stop') ended = true;
 
@@ -38094,7 +38108,7 @@ async function _aiReadStream(res, onText){
           : (b.type === 'text' ? { type:'text', text:b.text || '' } : Object.assign({}, b));
       }
       if(evt.type === 'content_block_delta'){
-        const b = blocks[evt.index]; if(!b) continue;
+        const b = blocks[evt.index]; if(!b){ damaged = damaged || 'text for a block that never started'; continue; }
         const d = evt.delta || {};
         if(d.type === 'text_delta'){ b.text = (b.text || '') + (d.text || ''); if(onText) onText(d.text || ''); }
         else if(d.type === 'input_json_delta'){ b._json = (b._json || '') + (d.partial_json || ''); }
@@ -38112,7 +38126,10 @@ async function _aiReadStream(res, onText){
          reading only `res.ok` can never see. */
       if(evt.type === 'error' && evt.error){
         const e = new Error(evt.error.message || 'The engine stopped part way through.');
-        try{ if(evt.error.message) e._saidPlainly = true; e.code = evt.error.type || ''; }catch(x){}
+        /* What had arrived goes with it, as it does for a cut connection
+           (D11): one interrupted shape, whatever interrupted it. */
+        try{ if(evt.error.message) e._saidPlainly = true; e.code = evt.error.type || ''; e.interrupted = true;
+          e.partial = blocks.filter(b => b && b.type === 'text').map(b => b.text || '').join(''); }catch(x){}
         throw e;
       }
     }
@@ -38127,9 +38144,9 @@ async function _aiReadStream(res, onText){
      did arrive, so a surface can show them as cut off - never as finished,
      and never as permission to act. */
   const STOPS = /^(end_turn|tool_use|max_tokens|stop_sequence|pause_turn|refusal)$/;
-  if(events && (!ended || !STOPS.test(String(stopReason || '')))){
+  if(events && (!ended || !STOPS.test(String(stopReason || '')) || damaged)){
     const e = new Error('The answer was cut off before it finished, so AMV did not act on it. Please try again.');
-    try{ e._saidPlainly = true; e.code = 'stream_incomplete';
+    try{ e._saidPlainly = true; e.code = 'stream_incomplete'; e.interrupted = true; if(damaged) e.damaged = damaged;
       e.partial = blocks.filter(b => b && b.type === 'text').map(b => b.text || '').join(''); }catch(x){}
     throw e;
   }
@@ -38254,8 +38271,10 @@ async function aiCompleteLong(prompt, system, opts){
     // usage accounting, same as aiComplete
     try{
       const u=data.usage||{};
-      const inTok=u.input_tokens||Math.ceil(JSON.stringify(messages).length/4);
-      const outTok=u.output_tokens||Math.ceil(chunk.length/4);
+      /* A count of 0 the engine reported is 0; only a count it did not send
+         is estimated (Build 24 audit D13). */
+      const inTok=u.input_tokens!=null?u.input_tokens:Math.ceil(JSON.stringify(messages).length/4);
+      const outTok=u.output_tokens!=null?u.output_tokens:Math.ceil(chunk.length/4);
       if(typeof AEGIS!=='undefined') AEGIS.recordUsage(modelStr, inTok, outTok);
       if(typeof AMVUsage!=='undefined') AMVUsage.record((inTok||0)+(outTok||0));
     }catch(e){}
@@ -38272,7 +38291,10 @@ async function aiCompleteLong(prompt, system, opts){
     messages.push({ role:'user', content:
       'Continue exactly where you left off. Do not repeat any code you already wrote, do not re-open a fenced block you already opened, and do not add commentary - just continue the output from the exact character you stopped at.' });
   }
-  if(outcome === 'complete' && lastReason === 'max_tokens') outcome = 'incomplete';
+  /* EVERY WAY A RUN ENDS, BY NAME (Build 24 audit D12). A pause, a refusal,
+     a turn waiting on a tool and a missing reason were all reported
+     'complete', and saved as the finished thing. Only a real end is. */
+  if(outcome === 'complete') outcome = ({ end_turn:'complete', stop_sequence:'complete', max_tokens:'incomplete', pause_turn:'paused', refusal:'declined', tool_use:'awaiting_tool' })[lastReason] || 'unknown';
   try{ _AI_LAST.longOutcome = outcome; }catch(e){}
   try{ if(typeof opts.onOutcome === 'function') opts.onOutcome(outcome, { rounds: round }); }catch(e){}
   return full.trim();
@@ -38601,10 +38623,10 @@ async function aiComplete(prompt, system, opts){
     try{ _AI_LAST.effort = res.headers.get('X-AMV-Effort') || ''; }catch(e){}
     data = await _aiReadStream(res);
   } finally { link.end(); }
-  const text=_noDash((data.content||[]).map(b=>b.text||'').join('').trim());
+  const text=_noDashProse((data.content||[]).map(b=>b.text||'').join('').trim());
   // record usage for EVERY call (Lab, Dev, Studio, Cowork, agents) - not just chat
   try{
-    const u=data.usage||{}; const inTok=u.input_tokens||Math.ceil(prompt.length/4); const outTok=u.output_tokens||Math.ceil(text.length/4);
+    const u=data.usage||{}; const inTok=u.input_tokens!=null?u.input_tokens:Math.ceil(prompt.length/4); const outTok=u.output_tokens!=null?u.output_tokens:Math.ceil(text.length/4);
     if(typeof AEGIS!=='undefined') AEGIS.recordUsage(modelStr, inTok, outTok);
     if(typeof AMVUsage!=='undefined') AMVUsage.record((inTok||0)+(outTok||0));
   }catch(e){}

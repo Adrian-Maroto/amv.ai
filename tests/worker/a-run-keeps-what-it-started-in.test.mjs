@@ -240,7 +240,8 @@ section('A long generation says when it ran out of room (B20-C09)');
   await run(c, "aiCompleteLong('make it','',{maxRounds:2,onOutcome:o=>{globalThis.__how=o}})");
   ok(c.__how === 'complete', 'a run that finished is reported as complete', c.__how);
   const dev = readFileSync(join(ROOT, 'src/app/11b-code-workspace.js'), 'utf8');
-  ok(/_DEV\.stop===true \|\| _how==='incomplete'/.test(dev), 'and Build neither runs nor saves a program cut off that way');
+  /* Since Build 24 audit D12 every way of not finishing counts, not only the length limit. */
+  ok(/_DEV\.stop===true \|\| \(_how!=='complete' && _how!=='stopped'\)/.test(dev), 'and Build neither runs nor saves a program cut off that way - or any run that did not finish');
 }
 
 /* ── Handoff and Team ─────────────────────────────────────────────────── */

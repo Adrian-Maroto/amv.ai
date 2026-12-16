@@ -10,8 +10,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good morning, DeeGood morning, Dee",
-   "drew": 248,
+   "heading": "Good to see you, Dee.Good to see you, Dee.",
+   "drew": 207,
    "overlayOpen": false,
    "menu": ""
   },
@@ -25,7 +25,7 @@
    "pane": "account",
    "dialog": false,
    "heading": "Good morning, Dee",
-   "drew": 408,
+   "drew": 349,
    "overlayOpen": false,
    "menu": ""
   },
@@ -39,7 +39,7 @@
    "pane": "account",
    "dialog": false,
    "heading": "Prompt Library",
-   "drew": 2717,
+   "drew": 2653,
    "overlayOpen": false,
    "menu": ""
   },
@@ -67,7 +67,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "AI Memory",
-   "drew": 947,
+   "drew": 891,
    "overlayOpen": false,
    "menu": ""
   },
@@ -81,7 +81,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "AMV for your team",
-   "drew": 2696,
+   "drew": 2647,
    "overlayOpen": false,
    "menu": ""
   },
@@ -94,8 +94,8 @@
    "tab": "usage",
    "pane": "projects",
    "dialog": false,
-   "heading": "What AMV has done for you",
-   "drew": 832,
+   "heading": "Usage",
+   "drew": 537,
    "overlayOpen": false,
    "menu": ""
   },
@@ -109,7 +109,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Billing",
-   "drew": 580,
+   "drew": 523,
    "overlayOpen": false,
    "menu": ""
   },
@@ -123,7 +123,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Configure your plan",
-   "drew": 1165,
+   "drew": 1191,
    "overlayOpen": false,
    "menu": ""
   },
@@ -137,7 +137,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Spending",
-   "drew": 930,
+   "drew": 872,
    "overlayOpen": false,
    "menu": ""
   },
@@ -151,7 +151,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Upgrade your plan",
-   "drew": 1845,
+   "drew": 1869,
    "overlayOpen": false,
    "menu": ""
   },
@@ -179,7 +179,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "How can we help?",
-   "drew": 1896,
+   "drew": 1835,
    "overlayOpen": false,
    "menu": ""
   },
@@ -193,7 +193,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Integrations",
-   "drew": 1286,
+   "drew": 1224,
    "overlayOpen": false,
    "menu": ""
   },
@@ -207,7 +207,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Tasks",
-   "drew": 2391,
+   "drew": 2334,
    "overlayOpen": false,
    "menu": ""
   },
@@ -221,7 +221,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Integrations",
-   "drew": 1286,
+   "drew": 1224,
    "overlayOpen": false,
    "menu": ""
   },
@@ -235,7 +235,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Tell AMV what to do",
-   "drew": 3453,
+   "drew": 3393,
    "overlayOpen": false,
    "menu": ""
   },
@@ -249,7 +249,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Tell AMV what to do",
-   "drew": 3447,
+   "drew": 3393,
    "overlayOpen": false,
    "menu": ""
   },
@@ -263,7 +263,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Your code",
-   "drew": 246,
+   "drew": 235,
    "overlayOpen": false,
    "menu": ""
   },
@@ -277,7 +277,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Your designs",
-   "drew": 250,
+   "drew": 239,
    "overlayOpen": false,
    "menu": ""
   },
@@ -291,7 +291,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "What should we code?",
-   "drew": 585,
+   "drew": 592,
    "overlayOpen": false,
    "menu": ""
   },
@@ -305,7 +305,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "What code should we revise?",
-   "drew": 504,
+   "drew": 495,
    "overlayOpen": false,
    "menu": ""
   },
@@ -319,7 +319,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Handoff",
-   "drew": 743,
+   "drew": 478,
    "overlayOpen": false,
    "menu": ""
   },
@@ -333,7 +333,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Tasks",
-   "drew": 2391,
+   "drew": 2334,
    "overlayOpen": false,
    "menu": ""
   },
@@ -347,7 +347,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Admin",
-   "drew": 134,
+   "drew": 85,
    "overlayOpen": false,
    "menu": ""
   },
@@ -361,7 +361,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Page not found",
-   "drew": 183,
+   "drew": 134,
    "overlayOpen": false,
    "menu": ""
   },
@@ -641,7 +641,7 @@
    "pane": "",
    "dialog": false,
    "heading": "Spending",
-   "drew": 930,
+   "drew": 872,
    "overlayOpen": false,
    "menu": ""
   },
@@ -697,7 +697,7 @@
    "pane": "account",
    "dialog": false,
    "heading": "Good morning, DeeGood morning, Dee",
-   "drew": 248,
+   "drew": 199,
    "overlayOpen": false,
    "menu": ""
   },
@@ -711,7 +711,7 @@
    "pane": "account",
    "dialog": false,
    "heading": "Good morning, DeeGood morning, Dee",
-   "drew": 248,
+   "drew": 199,
    "overlayOpen": false,
    "menu": ""
   },
@@ -963,7 +963,7 @@
    "pane": "account",
    "dialog": false,
    "heading": "Configure your plan",
-   "drew": 1256,
+   "drew": 1282,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1061,7 +1061,7 @@
    "pane": "account",
    "dialog": false,
    "heading": "Good morning, DeeGood morning, Dee",
-   "drew": 248,
+   "drew": 199,
    "overlayOpen": false,
    "menu": "Research mode AMV searches many sources and writes a report with citations. Quick research ~10-20 sources, under a minute Deep research 50+ sources, a few minutes Exhaustive Hundreds of sources, several minutes"
   },
@@ -1158,8 +1158,8 @@
    "tab": "usage",
    "pane": "projects",
    "dialog": false,
-   "heading": "What AMV has done for you",
-   "drew": 771,
+   "heading": "Usage",
+   "drew": 531,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1187,7 +1187,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Configure your plan",
-   "drew": 1179,
+   "drew": 1213,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1215,7 +1215,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Upgrade your plan",
-   "drew": 1861,
+   "drew": 1891,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1271,7 +1271,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Tasks",
-   "drew": 2330,
+   "drew": 2328,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1327,7 +1327,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Your code",
-   "drew": 266,
+   "drew": 257,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1341,7 +1341,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Your designs",
-   "drew": 270,
+   "drew": 261,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1355,7 +1355,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "What should we code?",
-   "drew": 425,
+   "drew": 432,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1369,7 +1369,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "What code should we revise?",
-   "drew": 528,
+   "drew": 517,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1383,7 +1383,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Handoff",
-   "drew": 680,
+   "drew": 472,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1397,7 +1397,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Tasks",
-   "drew": 2330,
+   "drew": 2328,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1845,7 +1845,7 @@
    "pane": "account",
    "dialog": true,
    "heading": "All jobs",
-   "drew": 4576,
+   "drew": 4578,
    "overlayOpen": true,
    "menu": ""
   },
@@ -2027,7 +2027,7 @@
    "pane": "account",
    "dialog": false,
    "heading": "Configure your plan",
-   "drew": 1270,
+   "drew": 1304,
    "overlayOpen": false,
    "menu": ""
   },
