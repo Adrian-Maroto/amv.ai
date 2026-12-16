@@ -589,7 +589,10 @@ function _renderSetPaneInner0(only, into){
         '<div class="accent-picker">'+
           ACCENT_THEMES.map(a=>{
             const cur=(loadStr('amv_accent')||'')===a.id;
-            return '<button class="accent-sw'+(cur?' on':'')+'" data-accent="'+a.id+'" title="'+a.name+'" style="background:'+a.dot+'"></button>';
+            /* The button is the 44px target; the round dot inside it is the
+               colour, so a phone's taller target no longer stretches it into
+               an oval (Build 24 audit A19). Named, and says which is chosen. */
+            return '<button type="button" class="accent-sw'+(cur?' on':'')+'" data-accent="'+a.id+'" title="'+escH(a.name)+'" aria-label="'+escH(a.name)+'" aria-pressed="'+(cur?'true':'false')+'"><span class="accent-dot" style="background:'+a.dot+'"></span></button>';
           }).join('')+
         '</div>'+
       '</div>'+
@@ -643,7 +646,7 @@ function _renderSetPaneInner0(only, into){
     pane.querySelectorAll('[data-theme-opt]').forEach(b=>on(b,'click',()=>_themeApply(b.dataset.themeOpt)));
     pane.querySelectorAll('[data-accent]').forEach(sw=>on(sw,'click',()=>{
       applyAccent(sw.dataset.accent);
-      pane.querySelectorAll('.accent-sw').forEach(x=>x.classList.toggle('on',x===sw));
+      pane.querySelectorAll('.accent-sw').forEach(x=>{ x.classList.toggle('on',x===sw); x.setAttribute('aria-pressed', x===sw?'true':'false'); });
     }));
     pane.querySelectorAll('[data-fs]').forEach(btn=>on(btn,'click',()=>setFontSize(parseInt(btn.dataset.fs,10))));
 

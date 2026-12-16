@@ -19088,3 +19088,27 @@ body.sb-rail #sb .snb-sub{justify-content:center;padding-left:0!important;paddin
 .prof-menu{ overflow-y:auto; overscroll-behavior:contain; }
 button#nav-av{ border:0; padding:0; font:inherit; appearance:none; }
 button#nav-av:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }
+
+/* ── LAYER A518: AN ACCENT SWATCH STAYS ROUND ──────────────────────────────
+   Build 24 audit A19: on a phone the swatch is held to 44px tall for touch,
+   and with the colour painted on the button itself every one became a 34x44
+   oval. The button is now an invisible 44px target; the colour is a round
+   dot inside it, and the chosen one carries a ring. */
+.accent-sw{ width:44px; height:44px; min-height:44px; display:grid; place-items:center; border:0; border-radius:50%; background:transparent!important; }
+.accent-sw .accent-dot{ width:30px; height:30px; border-radius:50%; display:block; }
+.accent-sw.on .accent-dot{ box-shadow:0 0 0 2px var(--bg), 0 0 0 4px var(--tx); }
+.accent-sw:focus-visible{ outline:2px solid var(--accent); outline-offset:1px; }
+
+/* ── LAYER A519: SMALL TEXT THAT READS AT 4.5:1 ────────────────────────────
+   Build 24 audit A20. The usage count was the fill blue used as text on its
+   own tint (3.67:1 at 11px), and the selected plan tab's price was muted grey
+   on the darker selected surface in light mode (3.99:1). Text accent and
+   full text colour instead. */
+.vrow-n{ color:var(--accent-txt); }
+.upg .upg-pick.on .upg-pick-p, .upg .upg-pick.on .upg-pick-p i{ color:var(--tx)!important; }
+/* The avatar is a button now, so it is held to 44px like every control
+   (every-control-is-big-enough-to-hit). The same 30px circle shows: the colour
+   is painted inside 7px of padding (17px corners outside leave the 10px the
+   square always had), and the margins give the bar back its space. On a
+   phone it had been stretched to 30x44; it is 30x30 again. */
+#anav button#nav-av{ width:44px!important; height:44px!important; padding:7px!important; margin:-7px -7px -7px -3px; background-clip:content-box!important; border-radius:17px!important; }
