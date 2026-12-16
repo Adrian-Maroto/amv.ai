@@ -17062,37 +17062,6 @@ function _teamEngineNames(list){
   const ids=String(list).split(',');
   return ids.map(id=>{ const k=MODEL_ORDER.find(x=>MODELS[x]&&MODELS[x].model===id); return k?MODELS[k].label:id; }).join(', ');
 }
-function _teamEnginesHTML(team, canManage){
-  const chosen=(team.policy&&Array.isArray(team.policy.engines))?team.policy.engines:null;
-  const on=id=>!chosen || chosen.indexOf(id)>=0;
-  if(!canManage){
-    const dlpLine=(team.policy&&team.policy.dlp==='block')?'<p class="vsub" style="margin:0">Your team does not send credentials or card numbers to AMV.</p>':'';
-    if(!chosen) return dlpLine?'<div class="ss2">'+dlpLine+'</div>':'';
-    const names=MODEL_ORDER.filter(k=>MODELS[k]&&k!=='auto'&&(_TEAM_BASE_ENGINES.indexOf(MODELS[k].model)>=0||on(MODELS[k].model))).map(k=>MODELS[k].label);
-    return '<div class="ss2"><h3>Engines</h3><p class="vsub" style="margin:0">Your team uses '+escH(names.join(', '))+
-      '. The owner or an admin chooses these.</p></div>';
-  }
-  return '<div class="ss2 team-eng"><h3>Engines</h3>'+
-    '<p class="vsub">Choose which engines your team can use. It applies to everyone, you included, '+
-      'and AMV refuses the others rather than swapping one in.</p>'+
-    '<div class="team-eng-mode" role="radiogroup" aria-label="Which engines">'+
-      '<label><input type="radio" name="team-eng-mode" value="all"'+(chosen?'':' checked')+'> Every engine on your plan</label>'+
-      '<label><input type="radio" name="team-eng-mode" value="some"'+(chosen?' checked':'')+'> Only the ones ticked</label>'+
-    '</div>'+
-    '<div class="team-eng-list" id="team-eng-list"'+(chosen?'':' hidden')+'>'+
-      MODEL_ORDER.filter(k=>MODELS[k]&&_TEAM_BASE_ENGINES.indexOf(MODELS[k].model)>=0).map(k=>
-        '<label class="team-eng-row is-fixed"><input type="checkbox" checked disabled> <b>'+escH(MODELS[k].label)+'</b><span>Always on</span></label>').join('')+
-      _teamChoosable().map(k=>
-        '<label class="team-eng-row"><input type="checkbox" data-team-eng="'+escH(MODELS[k].model)+'"'+(on(MODELS[k].model)?' checked':'')+'> <b>'+escH(MODELS[k].label)+'</b><span>'+escH(MODELS[k].desc||'')+'</span></label>').join('')+
-    '</div>'+
-    '<button class="btn bp" id="team-eng-save" style="font-size:var(--t-sm)">Save</button>'+
-    '<div class="team-eng-say" id="team-eng-say" role="status" aria-live="polite"></div>'+
-    '<label class="team-eng-row"><input type="checkbox" id="team-dlp"'+(team.policy&&team.policy.dlp==='block'?' checked':'')+'> <b>Refuse credentials and card numbers</b><span>A message carrying an access key, a private key or a card number is not sent to AMV.</span></label>'+
-    (function(){ const cur=(team.policy&&+team.policy.retentionDays)||0; const o=(v,l)=>'<option value="'+v+'"'+(cur===v||(!cur&&!v)?' selected':'')+'>'+escH(T(l))+'</option>';
-      return '<label class="team-eng-row"><b>'+escH(T('Keep members\u2019 conversations'))+'</b> <select class="inp" id="team-ret" style="width:auto">'+o(0,'Forever')+o(365,'1 year')+o(180,'6 months')+o(90,'90 days')+o(30,'30 days')+'</select>'+
-        '<span>'+escH(T('Older ones are deleted for every member, on AMV and on their devices. A member can choose a shorter period, never a longer one.'))+'</span></label>'; })()+
-  '</div>';
-}
 function _teamEnginesWire(vc, team){
   const list=$('team-eng-list'), save=$('team-eng-save'); if(!save) return;
   const ret=$('team-ret');
@@ -38689,12 +38658,25 @@ async function aiComplete(prompt, system, opts){
   return text;
 }
 
-// --- Extract first fenced code block of a given lang (or any) ---
+/* THE FIRST FENCED BLOCK IN A LANGUAGE (or any), READ BY ITS WHOLE TAG
+   (Build 24 audit D28). The tag was matched as a prefix, so asking for js
+   on a json block left "on" in the code, py on python left "thon", and c++
+   made an invalid pattern and threw. Now the opening line is read whole,
+   its first word compared against the language's names, and the body runs
+   to a closing fence of the same kind; nothing matching gives ''. */
+const CODE_TAGS = { js: 'js javascript mjs cjs node', ts: 'ts typescript', py: 'py python python3', sh: 'sh bash shell zsh', cpp: 'cpp c++ cxx cc', rb: 'rb ruby', md: 'md markdown', yml: 'yml yaml' };
+function _codeNames(l){ l = String(l).toLowerCase(); for(const k in CODE_TAGS){ const n = CODE_TAGS[k].split(' '); if(n.includes(l)) return n; } return [l]; }
 function extractCode(text, lang){
   if(!text) return '';
-  const re = lang ? new RegExp('```'+lang+'\\s*([\\s\\S]*?)```','i') : /```[a-z]*\s*([\s\S]*?)```/i;
-  const m = text.match(re);
-  return m ? m[1].trim() : '';
+  const want = lang ? _codeNames(lang) : null, lines = String(text).split('\n');
+  for(let i = 0; i < lines.length; i++){
+    const m = /^[ \t]*(`{3,}|~{3,})[ \t]*([^\s`{]*)/.exec(lines[i]); if(!m) continue;
+    const close = new RegExp('^[ \\t]*' + m[1][0] + '{' + m[1].length + ',}[ \\t]*$'), body = [];
+    let j = i + 1; for(; j < lines.length && !close.test(lines[j]); j++) body.push(lines[j]);
+    if(!want || want.includes(m[2].toLowerCase())) return body.join('\n').trim();
+    i = j;
+  }
+  return '';
 }
 
 // --- REAL multi-language code execution sandbox ---
@@ -39011,9 +38993,14 @@ function _labChunks(code, maxChars){
        of 250,000 - six times the bound every caller relies on. It is cut into
        pieces that fit, each saying which part of which line it is. */
     if(l.length + 1 > maxChars){
-      const parts = Math.ceil(l.length / maxChars);
+      /* Never between the two halves of one character (Build 24 audit D29):
+         a cut after a high surrogate moves back one, so every piece is
+         whole text on its own and the pieces rejoin to the line. */
+      const cuts = [0];
+      for(let at = 0; at < l.length;){ let e = Math.min(l.length, at + maxChars); const h = l.charCodeAt(e - 1); if(e < l.length && h >= 0xD800 && h <= 0xDBFF) e--; cuts.push(e); at = e; }
+      const parts = cuts.length - 1;
       for(let p=0; p<parts; p++)
-        chunks.push({ start: i + 1, end: i + 1, part: p + 1, parts, text: l.slice(p * maxChars, (p + 1) * maxChars) });
+        chunks.push({ start: i + 1, end: i + 1, part: p + 1, parts, text: l.slice(cuts[p], cuts[p + 1]) });
       start = i + 2;
       continue;
     }
@@ -39051,13 +39038,22 @@ async function analyzeCodeLarge(code, lang, kind, onProgress){
      merged in rounds - each round a set that fits - until one is left. A
      single section's report longer than a round is shortened, and says so. */
   const BUDGET = 110000;
-  const mergeOnce = async (text) => aiComplete(
-    'Merge these per-section findings into ONE clean report for the whole file. Deduplicate repeated issues, keep the exact line numbers, and order by severity (most serious first). Do not invent anything that is not in the findings.\n\n' + text,
-    'You merge multiple code-analysis reports into a single precise, well-organized report.',
-    { model: _sectionModel('debug'), max_tokens: 14000 }
-  );
+  /* THE TASK ASKED FOR IS THE TASK MERGED (Build 24 audit D30). Tests are
+     combined into one runnable suite and a refactor into one ordered set of
+     changes - only a review becomes a report ordered by severity. */
+  const MERGE = {
+    tests: ['Combine these per-section test suites into ONE complete, runnable test suite for the whole file, in a single fenced code block. Keep every test, remove duplicated imports and helpers, and keep the line ranges each part covers in comments. Do not invent tests that are not in the sections.',
+            'You combine test suites written for parts of one file into one runnable suite.'],
+    refactor: ['Combine these per-section refactors into ONE coherent result for the whole file: each section\u2019s changed code in a fenced block headed by its original line range, in order, then one short list of what changed. Keep every change and invent none.',
+               'You combine refactors made to parts of one file into one consistent set of changes.'],
+  }[kind] || ['Merge these per-section findings into ONE clean report for the whole file. Deduplicate repeated issues, keep the exact line numbers, and order by severity (most serious first). Do not invent anything that is not in the findings.',
+              'You merge multiple code-analysis reports into a single precise, well-organized report.'];
+  const mergeOnce = async (text) => aiComplete(MERGE[0] + '\n\n' + text, MERGE[1], { model: _sectionModel('debug'), max_tokens: 14000 });
   let reports = parts.map(p => p.length > BUDGET ? p.slice(0, BUDGET) + '\n[This section\u2019s report was cut at '+BUDGET.toLocaleString()+' characters.]' : p);
-  while(reports.length > 1 && reports.join('\n\n').length > BUDGET){
+  /* Bounded (Build 24 audit D31): a merge that cannot make the text smaller
+     is not repeated, and nothing larger than the budget is ever sent. */
+  let rounds = 0;
+  while(reports.length > 1 && reports.join('\n\n').length > BUDGET && rounds++ < 6){
     const groups = []; let g = [], len = 0;
     for(const r of reports){
       if(g.length && len + r.length + 2 > BUDGET){ groups.push(g); g = []; len = 0; }
@@ -39071,7 +39067,7 @@ async function analyzeCodeLarge(code, lang, kind, onProgress){
     if(groups.length >= reports.length){
       const half = Math.floor(BUDGET / 2) - 200;
       const next = [];
-      for(const r of reports) next.push(r.length > half ? await mergeOnce(r) : r);
+      for(const r of reports){ const hd = /^--- [^\n]* ---\n/.exec(r); next.push(r.length > half ? (hd ? hd[0] : '') + await mergeOnce(r) : r); }
       if(next.every((r, k) => r.length >= reports[k].length)) break;   // nothing condensed: merge what there is
       reports = next;
       continue;
@@ -39079,9 +39075,12 @@ async function analyzeCodeLarge(code, lang, kind, onProgress){
     reports = [];
     for(const grp of groups) reports.push(grp.length === 1 ? grp[0] : await mergeOnce(grp.join('\n\n')));
   }
-  return await mergeOnce(reports.join('\n\n'));
+  const all = reports.join('\n\n');
+  if(all.length + MERGE[0].length > BUDGET)
+    return 'This file was too large to combine into one result, so here are its ' + reports.length + ' sections in order, each with the lines it covers. Nothing was left out.\n\n' + all;
+  return await mergeOnce(all);
 }
-try{ window.analyzeCodeLarge=analyzeCodeLarge; }catch(e){}
+try{ window.analyzeCodeLarge=analyzeCodeLarge; window.extractCode=extractCode; }catch(e){}
 
 /* Lightweight syntax highlighter for the Lab editor.
    Tokenises the RAW source, escapes every token, then wraps it - so no user

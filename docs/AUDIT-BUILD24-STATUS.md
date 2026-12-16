@@ -33,10 +33,10 @@ Order of work follows the audit's own: Main Chat and Handoff, payments and conne
 | D25 | P2 | Spreadsheets | Decimal rounding behaves asymmetrically at ties | Fixed | ROUND is half away from zero on the decimal written: -3, 3, 1.01, -1.13, negative places too. a-spreadsheet-keeps-every-value |
 | D26 | P1 | Spreadsheets | Conditional aggregates silently omit a matching error | Fixed | A matching error makes SUMIF/AVERAGEIF that error, as SUM does; non-matching errors change nothing and IFERROR still falls back. a-spreadsheet-keeps-every-value |
 | D27 | P2 | Spreadsheets | Unsupported criteria produce plausible zero counts | Fixed | Criteria: * and ? wildcards with ~ escapes, text compared alphabetically case aside, numbers never against text. a-spreadsheet-keeps-every-value (mutation: old sheet.js -> 12 failures) |
-| D28 | P1 | Code tools | Fenced-code extraction consumes only part of the language name | Open |  |
-| D29 | P2 | Code tools | A long source line can split a Unicode character | Open |  |
-| D30 | P1 | Code tools | A large test or refactor request ends with a findings report instruction | Open |  |
-| D31 | P2 | Code tools | Nonshrinking merge output exceeds the helper’s own budget | Open |  |
+| D28 | P1 | Code tools | Fenced-code extraction consumes only part of the language name | Fixed | extractCode reads each opening fence's whole tag and compares its first word with the language's names (js/javascript, py/python, c++/cpp ...); thirteen recorded tags give their body or nothing, none throws; longer fences and extra metadata handled. a-large-code-task-keeps-its-shape |
+| D29 | P2 | Code tools | A long source line can split a Unicode character | Fixed | A long line is never cut between the halves of one character; every piece encodes alone and the pieces rejoin to the line (emoji and combining marks around each cut). a-large-code-task-keeps-its-shape |
+| D30 | P1 | Code tools | A large test or refactor request ends with a findings report instruction | Fixed | The final merge carries the task: tests become one runnable suite, a refactor one ordered set of changes; only a review is a report by severity. a-large-code-task-keeps-its-shape (prompts captured) |
+| D31 | P2 | Code tools | Nonshrinking merge output exceeds the helper’s own budget | Fixed | Merging is bounded to six rounds and never sends more than the budget; when nothing shrinks the result is every section in order, each still headed by its lines, and says so. a-large-code-task-keeps-its-shape (mutation: old engine -> 8 failures incl. 420,970-character prompt) |
 | D32 | P1 | Crew schedules | Saving midnight changes the hour to eight | Open |  |
 | D33 | P1 | Crew schedules | A no-change save drops minutes and changes the time zone | Open |  |
 | D34 | P2 | Crew schedules | Editing a legacy weekday task turns it into a daily task | Open |  |

@@ -541,3 +541,38 @@ window._teamInviteAsk = async function(token){
   });
   setTimeout(() => yes.focus(), 0);
 };
+
+/* Which engines a team allows, drawn only on the team screen in this file -
+   kept here rather than on the page every visitor downloads. */
+function _teamEnginesHTML(team, canManage){
+  const chosen=(team.policy&&Array.isArray(team.policy.engines))?team.policy.engines:null;
+  const on=id=>!chosen || chosen.indexOf(id)>=0;
+  if(!canManage){
+    const dlpLine=(team.policy&&team.policy.dlp==='block')?'<p class="vsub" style="margin:0">Your team does not send credentials or card numbers to AMV.</p>':'';
+    if(!chosen) return dlpLine?'<div class="ss2">'+dlpLine+'</div>':'';
+    const names=MODEL_ORDER.filter(k=>MODELS[k]&&k!=='auto'&&(_TEAM_BASE_ENGINES.indexOf(MODELS[k].model)>=0||on(MODELS[k].model))).map(k=>MODELS[k].label);
+    return '<div class="ss2"><h3>Engines</h3><p class="vsub" style="margin:0">Your team uses '+escH(names.join(', '))+
+      '. The owner or an admin chooses these.</p></div>';
+  }
+  return '<div class="ss2 team-eng"><h3>Engines</h3>'+
+    '<p class="vsub">Choose which engines your team can use. It applies to everyone, you included, '+
+      'and AMV refuses the others rather than swapping one in.</p>'+
+    '<div class="team-eng-mode" role="radiogroup" aria-label="Which engines">'+
+      '<label><input type="radio" name="team-eng-mode" value="all"'+(chosen?'':' checked')+'> Every engine on your plan</label>'+
+      '<label><input type="radio" name="team-eng-mode" value="some"'+(chosen?' checked':'')+'> Only the ones ticked</label>'+
+    '</div>'+
+    '<div class="team-eng-list" id="team-eng-list"'+(chosen?'':' hidden')+'>'+
+      MODEL_ORDER.filter(k=>MODELS[k]&&_TEAM_BASE_ENGINES.indexOf(MODELS[k].model)>=0).map(k=>
+        '<label class="team-eng-row is-fixed"><input type="checkbox" checked disabled> <b>'+escH(MODELS[k].label)+'</b><span>Always on</span></label>').join('')+
+      _teamChoosable().map(k=>
+        '<label class="team-eng-row"><input type="checkbox" data-team-eng="'+escH(MODELS[k].model)+'"'+(on(MODELS[k].model)?' checked':'')+'> <b>'+escH(MODELS[k].label)+'</b><span>'+escH(MODELS[k].desc||'')+'</span></label>').join('')+
+    '</div>'+
+    '<button class="btn bp" id="team-eng-save" style="font-size:var(--t-sm)">Save</button>'+
+    '<div class="team-eng-say" id="team-eng-say" role="status" aria-live="polite"></div>'+
+    '<label class="team-eng-row"><input type="checkbox" id="team-dlp"'+(team.policy&&team.policy.dlp==='block'?' checked':'')+'> <b>Refuse credentials and card numbers</b><span>A message carrying an access key, a private key or a card number is not sent to AMV.</span></label>'+
+    (function(){ const cur=(team.policy&&+team.policy.retentionDays)||0; const o=(v,l)=>'<option value="'+v+'"'+(cur===v||(!cur&&!v)?' selected':'')+'>'+escH(T(l))+'</option>';
+      return '<label class="team-eng-row"><b>'+escH(T('Keep members\u2019 conversations'))+'</b> <select class="inp" id="team-ret" style="width:auto">'+o(0,'Forever')+o(365,'1 year')+o(180,'6 months')+o(90,'90 days')+o(30,'30 days')+'</select>'+
+        '<span>'+escH(T('Older ones are deleted for every member, on AMV and on their devices. A member can choose a shorter period, never a longer one.'))+'</span></label>'; })()+
+  '</div>';
+}
+try{ window._teamEnginesHTML = _teamEnginesHTML; }catch(e){}
