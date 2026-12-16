@@ -41214,10 +41214,14 @@ async function _runDueAuto(){
         t.next = quietEnd; t.heldUntil = quietEnd; changed = true;
         continue;
       }
-      // always advance the schedule so a past-due task can't re-fire every load
+      /* NO ENGINE, NO RUN - AND NOTHING SAYS IT RAN (Build 24 audit D35). It
+         used to stamp lastRun and move next on before asking whether it could
+         run at all. Now a due job with no engine is marked as waiting, keeps
+         this missed time and its last real run, and runs once when the
+         engine is back - a reload included, since the mark is saved. */
+      if(!canRun){ if(!t.blocked){ t.blocked='engine'; t.blockedAt=now; changed=true; } continue; }
       t.lastRun=now; t.next=(t.sched?_schedNext(t.sched,now):_freqNext(t.freq,now)); changed=true;
-      t.heldUntil = 0;
-      if(!canRun) continue;                    // can't run without the engine - just reschedule
+      t.heldUntil = 0; delete t.blocked; delete t.blockedAt;
       ranAny=true;
       try{
         /* THE WHOLE AUTONOMY DECISION USED TO BE `t.approval==='auto'`.
@@ -41485,6 +41489,7 @@ function _smRow(t){
   let nextTxt='';
   try{ nextTxt = t.paused ? 'Paused' : new Date(t.next).toLocaleString([], {weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }catch(e){ nextTxt = t.paused?'Paused':''; }
   const lastTxt = t.lastRun ? new Date(t.lastRun).toLocaleString([], {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}) : 'Not run yet';
+  if(t.blocked && !t.paused) nextTxt = T('Waiting - AMV is not connected, so this has not run. It runs once it is.');
   const auto = t.approval==='auto';
   const mode = t.paused
     ? '<span class="mc-sched-mode paused">Paused</span>'

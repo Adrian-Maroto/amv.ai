@@ -1,8 +1,8 @@
 {
  "note": "The app code files the host keeps: the current one first. Written by build.mjs.",
  "files": [
+  "app.23843767228d.js",
   "app.4f0935acb3c4.js",
-  "app.a2d5bcd97883.js",
-  "app.f4deb0468fec.js"
+  "app.a2d5bcd97883.js"
  ]
 }

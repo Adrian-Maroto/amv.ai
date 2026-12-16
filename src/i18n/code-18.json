@@ -32811,5 +32811,24 @@
   "it": "{0} passaggi",
   "ko": "{0}회",
   "ta": "{0} முறை"
+ },
+ "Waiting - AMV is not connected, so this has not run. It runs once it is.": {
+  "es": "En espera: AMV no está conectado, así que no se ha ejecutado. Se ejecutará en cuanto lo esté.",
+  "zh": "等待中 - AMV 未连接，因此尚未运行。连接后会运行。",
+  "hi": "प्रतीक्षा में - AMV जुड़ा नहीं है, इसलिए यह नहीं चला। जुड़ते ही चलेगा।",
+  "ar": "في الانتظار - AMV غير متصل، لذا لم يُنفَّذ بعد. سيُنفَّذ فور اتصاله.",
+  "pt": "Aguardando - a AMV não está conectada, então isto não foi executado. Será executado assim que estiver.",
+  "fr": "En attente : AMV n’est pas connecté, donc rien n’a été exécuté. Ce sera fait dès qu’il le sera.",
+  "de": "Wartet – AMV ist nicht verbunden, daher lief dies noch nicht. Es läuft, sobald die Verbindung steht.",
+  "ja": "待機中 - AMV に接続されていないため、まだ実行されていません。接続され次第実行されます。",
+  "ru": "Ожидание: AMV не подключён, поэтому это ещё не выполнялось. Выполнится, как только подключится.",
+  "id": "Menunggu - AMV belum terhubung, jadi ini belum berjalan. Akan berjalan begitu terhubung.",
+  "bn": "অপেক্ষমাণ - AMV যুক্ত নয়, তাই এটি চলেনি। যুক্ত হলেই চলবে।",
+  "ur": "انتظار - AMV منسلک نہیں، اس لیے یہ نہیں چلا۔ منسلک ہوتے ہی چلے گا۔",
+  "tr": "Bekliyor - AMV bağlı değil, bu yüzden henüz çalışmadı. Bağlanır bağlanmaz çalışacak.",
+  "vi": "Đang chờ - AMV chưa được kết nối nên việc này chưa chạy. Sẽ chạy ngay khi kết nối.",
+  "it": "In attesa: AMV non è connesso, quindi non è stato eseguito. Verrà eseguito appena lo sarà.",
+  "ko": "대기 중 - AMV가 연결되지 않아 아직 실행되지 않았습니다. 연결되면 실행됩니다.",
+  "ta": "காத்திருக்கிறது - AMV இணைக்கப்படவில்லை, எனவே இது இயங்கவில்லை. இணைந்தவுடன் இயங்கும்."
  }
 }
