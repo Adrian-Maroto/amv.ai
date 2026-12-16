@@ -23752,10 +23752,20 @@ async function _pwNeedsUpgrade(env, acct){
    school needs: thirty a minute, a thousand a day. Without it, nothing has
    changed - five and forty - because then the address is the only signal
    there is. The verification is checked after the ceiling either way, so a
-   flood of attempts costs a counter call, never a call to the verifier. */
-const SIGNUP_PER_ADDR = { verified: [30, 1000], unverified: [5, 40] };
+   flood of attempts costs a counter call, never a call to the verifier.
+
+   CITY SCALE (Build 24 audit A65, owner-approved Dec 16). Thirty a minute
+   still turned away a lecture hall signing up together, and a thousand a day
+   was one campus's first morning. With the verification on, an address now
+   takes three hundred in a minute and five thousand in a day: every one of
+   them still has to pass the verification, confirm an email address, and
+   draw on the free tier's share of the day's spending ceiling, which is
+   where abuse is actually stopped. Without the verification nothing changed.
+   An IPv6 address is counted by its /64 (_ipNet), so a device cannot step
+   around the ceiling by picking a new address inside its own network. */
+const SIGNUP_PER_ADDR = { verified: [300, 5000], unverified: [5, 40] };
 async function _signupGate(env, request, body){
-  const sIp = (await _ipHash(env, request)) || _rlIp(request);
+  const sIp = (await _ipHash(env, request, true)) || _ipNet(_rlIp(request));
   /* Both halves: with only the secret set, _verifyCaptcha lets everybody
      through unverified (no browser can make a token), so that is not a
      verification and does not earn the higher ceiling. */
@@ -34337,7 +34347,29 @@ function _rlIp(request){
   }catch(e){ return 'noip'; }
 }
 
-async function _ipHash(env, request) {
+/* ONE HOME OR PHONE, NOT ONE DEVICE ADDRESS (Build 24 audit A65, owner-approved Dec 16).
+   An IPv6 provider hands each home line or phone a whole /64 network, and a
+   device picks addresses inside it at will - so counting the full address
+   counted every new choice as a new person, and anybody could step around a
+   per-address ceiling for free. With `net`, an IPv6 address counts as its
+   /64; an IPv4 address (and one written in IPv6's IPv4 form) is unchanged.
+   Anything that does not parse as either is used as given. */
+function _ipNet(ip) {
+  const s = String(ip || '').trim().toLowerCase();
+  if (s.indexOf(':') < 0) return s;
+  const v4 = s.match(/^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/);
+  if (v4) return v4[1];
+  const halves = s.split('::');
+  if (halves.length > 2) return s;
+  const a = halves[0] ? halves[0].split(':') : [];
+  const b = halves.length === 2 && halves[1] ? halves[1].split(':') : [];
+  const fill = 8 - a.length - b.length;
+  if (halves.length === 1 ? fill !== 0 : fill < 1) return s;
+  const g = [...a, ...Array(halves.length === 2 ? fill : 0).fill('0'), ...b];
+  if (g.length !== 8 || !g.every(x => /^[0-9a-f]{1,4}$/.test(x))) return s;
+  return g.slice(0, 4).map(x => x.replace(/^0+(?=.)/, '')).join(':') + '::/64';
+}
+async function _ipHash(env, request, net) {
   try {
     /* CF-Connecting-IP is set by the edge and cannot be forged from outside.
        X-Forwarded-For is a caller-supplied LIST and is only a fallback for
@@ -34345,7 +34377,8 @@ async function _ipHash(env, request) {
        header, or somebody appending junk gets a fresh rate-limit bucket per
        request just by lengthening the string. */
     const fwd = String(request.headers.get('X-Forwarded-For') || '').split(',')[0].trim();
-    const ip = request.headers.get('CF-Connecting-IP') || fwd || '';
+    const raw = request.headers.get('CF-Connecting-IP') || fwd || '';
+    const ip = net ? _ipNet(raw) : raw;
     if (!ip || !env.JWT_SECRET) return '';
     const key = await _hmacKey(env.JWT_SECRET);
     const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, new TextEncoder().encode('ip:' + ip)));

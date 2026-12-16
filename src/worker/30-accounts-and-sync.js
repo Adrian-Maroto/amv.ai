@@ -387,10 +387,20 @@ async function _pwNeedsUpgrade(env, acct){
    school needs: thirty a minute, a thousand a day. Without it, nothing has
    changed - five and forty - because then the address is the only signal
    there is. The verification is checked after the ceiling either way, so a
-   flood of attempts costs a counter call, never a call to the verifier. */
-const SIGNUP_PER_ADDR = { verified: [30, 1000], unverified: [5, 40] };
+   flood of attempts costs a counter call, never a call to the verifier.
+
+   CITY SCALE (Build 24 audit A65, owner-approved Dec 16). Thirty a minute
+   still turned away a lecture hall signing up together, and a thousand a day
+   was one campus's first morning. With the verification on, an address now
+   takes three hundred in a minute and five thousand in a day: every one of
+   them still has to pass the verification, confirm an email address, and
+   draw on the free tier's share of the day's spending ceiling, which is
+   where abuse is actually stopped. Without the verification nothing changed.
+   An IPv6 address is counted by its /64 (_ipNet), so a device cannot step
+   around the ceiling by picking a new address inside its own network. */
+const SIGNUP_PER_ADDR = { verified: [300, 5000], unverified: [5, 40] };
 async function _signupGate(env, request, body){
-  const sIp = (await _ipHash(env, request)) || _rlIp(request);
+  const sIp = (await _ipHash(env, request, true)) || _ipNet(_rlIp(request));
   /* Both halves: with only the secret set, _verifyCaptcha lets everybody
      through unverified (no browser can make a token), so that is not a
      verification and does not earn the higher ceiling. */

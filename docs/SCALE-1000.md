@@ -61,8 +61,10 @@ The smaller run in the gate: `tests/worker/a-thousand-people-at-once.test.mjs`
 2. **Can 1,000 people sign in at the same moment?** OK - measured, 1,000 of 1,000, no errors.
 3. **What if 300 of them are at one school, behind one address?** FIXED. Sign-up allowed 5 a
    minute and 40 a day per address; 260 of 300 were told to try tomorrow. With the
-   verification (Turnstile) on, the ceiling is 30 a minute and 1,000 a day
-   (`_signupGate`, 30-accounts-and-sync.js); measured 300 of 300.
+   verification (Turnstile) on, the ceiling is 300 a minute and 5,000 a day
+   (`_signupGate`, 30-accounts-and-sync.js; raised from 30 and 1,000 with the owner's
+   approval, Dec 16, Build 24 audit A65, so a lecture hall can sign up in the same
+   minute); measured 300 of 300 over a morning and 300 of 300 inside one minute.
 4. **And with the verification off?** OK, deliberately unchanged - 5 and 40. Without it the
    address is the only signal that a person is asking. **OWNER: switch Turnstile on
    (`TURNSTILE_SITE_KEY` + `TURNSTILE_SECRET`) before any school or company signs up.**
@@ -70,7 +72,10 @@ The smaller run in the gate: `tests/worker/a-thousand-people-at-once.test.mjs`
    through unverified, so it must not earn the higher ceiling; it now needs both halves.
    A test breaks this on purpose and is caught.
 6. **What if a phone carrier puts thousands of customers behind one address?** Same as 3:
-   the higher ceiling applies only with the verification on.
+   the higher ceiling applies only with the verification on. On IPv6, which most phones
+   in a large city use, each home line or phone has its own /64 network, and sign-ups
+   are counted per /64 (`_ipNet`, Dec 16): a device cannot dodge the ceiling by
+   picking a new address inside its own network, and two phones never share one.
 7. **Can that school then sign in on Monday morning?** FIXED. Sign-in counted every attempt,
    right or wrong, against 30 a minute and 600 a day per address. Now attempts are
    120 a minute and 5,000 a day (still bounding the hashing to ~10 CPU-seconds a

@@ -29,7 +29,7 @@ const ROOT = join(__dir, '..', '..');
 mkdirSync(join(__dir, '.build'), { recursive: true });
 const harness = join(__dir, '.build', 'oneaddr.' + process.pid + '.harness.mjs');
 writeFileSync(harness, readFileSync(join(ROOT, 'amv-backend.js'), 'utf8') + `
-export { _switchesStrong, _claimOnceDetail, _releaseClaim, LOGIN_FAILS_PER_ADDR, SIGNUP_PER_ADDR };
+export { _switchesStrong, _claimOnceDetail, _releaseClaim, LOGIN_FAILS_PER_ADDR, SIGNUP_PER_ADDR, _ipNet };
 export function __resetSwitches(){ _swStrongAsked = 0; _swStrong = { at: 0, map: null }; _swStrongPending = null; }
 `);
 const W = await import(harness + '?t=' + Date.now());
@@ -106,9 +106,31 @@ let f1;
   ok(bot.status === 400 && bot.d.code === 'captcha_required', 'and one that fails the verification is still refused', bot);
   captchaOk = true;
   shift += 60000 - (Date.now() % 60000) + 50;   // the start of a fresh minute
-  const burst = []; for (let i = 0; i < 40; i++) burst.push(await signup(f1, 5000 + i));
-  ok(made(burst) === W.SIGNUP_PER_ADDR.verified[0] && burst[burst.length - 1].status === 429,
-     'a burst inside one minute still meets a minute ceiling', made(burst));
+  /* A lecture hall at once (A65, owner-approved Dec 16): three hundred in
+     one minute from one address all get through, and the minute ceiling is
+     still there just past them. */
+  const burst = []; for (let i = 0; i < W.SIGNUP_PER_ADDR.verified[0] + 5; i++) burst.push(await signup(f1, 5000 + i));
+  ok(W.SIGNUP_PER_ADDR.verified[0] === 300 && made(burst) === 300 && burst[burst.length - 1].status === 429,
+     'three hundred inside one minute all sign up, and the minute ceiling is still there after them', made(burst));
+  ok(W.SIGNUP_PER_ADDR.verified[1] === 5000 && W.SIGNUP_PER_ADDR.unverified[0] === 5 && W.SIGNUP_PER_ADDR.unverified[1] === 40,
+     'five thousand a day with the verification on; five and forty without it, unchanged', W.SIGNUP_PER_ADDR);
+}
+
+section('An IPv6 home or phone is one address, whichever address its device picks');
+{
+  const n = W._ipNet;
+  const cases = [
+    ['2001:db8:1:2::1', '2001:db8:1:2::/64'], ['2001:0db8:0001:0002:abcd:ef01:2345:6789', '2001:db8:1:2::/64'],
+    ['2001:DB8:1:2:ffff::9', '2001:db8:1:2::/64'], ['2001:db8::1', '2001:db8:0:0::/64'], ['::1', '0:0:0:0::/64'],
+    ['203.0.113.7', '203.0.113.7'], ['::ffff:203.0.113.7', '203.0.113.7'], ['not an address', 'not an address'], ['1:2:3:4:5:6:7:8:9', '1:2:3:4:5:6:7:8:9'],
+  ];
+  const wrong = cases.filter(([a, want]) => n(a) !== want).map(([a, want]) => [a, n(a), want]);
+  ok(wrong.length === 0, 'every form of an IPv6 address reads as its /64; IPv4 is unchanged; anything else is used as given', wrong);
+  const f = fixture();
+  const rs = await morning(45, 3 * 3600e3, (i) => call(f, '/auth/signup', { email: 'v6-' + i + '@home.example', name: 'H' + i, password: 'a long pass phrase ' + i }, '2001:db8:aa:bb:' + (i + 1).toString(16) + '::' + (i * 7 + 3).toString(16)));
+  ok(made(rs) === W.SIGNUP_PER_ADDR.unverified[1], 'a new device address inside the same /64 for every sign-up still meets the ceiling', made(rs));
+  const next = await call(f, '/auth/signup', { email: 'v6-other@home.example', name: 'O', password: 'a long pass phrase other' }, '2001:db8:aa:cc::1');
+  ok(next.status === 200 || next.status === 201, 'and the next network along is its own', next.status);
 }
 
 section('The next morning, all of them sign in within ten minutes');

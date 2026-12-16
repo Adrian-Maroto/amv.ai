@@ -16794,3 +16794,16 @@ for every reason anyone writes later. Rule: anything put in a header is
 reduced to printable ASCII at the one place it is set, not trusted to have
 been written that way.
 
+
+## 701 (Dec 16) - a test store that counts a refusal and then accepts the write hides what the refusal does
+
+The thousand-person load run listed two storage keys written faster than the
+real store allows and called both harmless, because its store counted those
+writes and then kept them. One of them was the due-work index. Run with the
+store refusing them as the real one does (`--strict-kv=1`), 84 of 100 Crew jobs
+created in the same second lost their booking and ran 55 minutes late. The
+check "every job runs on the day it is due" still passed, because the hourly
+sweep found them in the end. Refused bookings are now written again a moment
+later (Build 24 audit A63). Rule: a fake of a real service refuses what the
+real one refuses, and a timing claim is checked as a time ("within ten
+minutes"), not as "eventually", which a fallback can always satisfy.
