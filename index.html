@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="amv-build" content="f9c007d2de2dae17">
+<meta name="amv-build" content="f93ab66c047e1ba7">
 <!-- shell note 1: THE BACKEND THIS COPY OF THE APP TALKS TO - docs/THE-PAGE-SHELL.md -->
 <meta name="amv-api-base" content="https://amv.homes/api"><!-- BUILD:APIBASE -->
 <!-- shell note 2: SECURITY HEADERS - docs/THE-PAGE-SHELL.md -->
@@ -10920,6 +10920,11 @@ body.sb-rail #sb .snb-sub{justify-content:center;padding-left:0!important;paddin
 .pay-modal{ margin-block:auto; }
 .pay-head{ position:sticky; top:calc(-1 * var(--sp-5)); z-index:1; background:var(--s1); padding-block:var(--sp-2); margin-top:calc(-1 * var(--sp-2)); }
 .cp-price, .cp-stat-n, .seat-total, #tsu-total, #tsu-line-r, .team-plan-price b{ font-variant-numeric:tabular-nums; }
+#int-catalog .int-card, .cdir-found .int-card{ flex-wrap:wrap; row-gap:var(--sp-2); }
+#int-catalog .int-card > .int-body, .cdir-found .int-card > .int-body{ flex:1 1 0; min-width:150px; }
+#int-catalog .int-card > .int-act, .cdir-found .int-card > .int-act{ display:flex; flex-wrap:wrap; justify-content:flex-end; gap:var(--sp-2); margin-left:auto; max-width:100%; }
+.int-desc, .int-name{ overflow-wrap:anywhere; }
+#app .vi-conn .int-desc .cc-where{ white-space:normal; }
 </style>
 <!-- BUILD:CSS:END -->
 <script>

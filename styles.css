@@ -19026,3 +19026,20 @@ body.sb-rail #sb .snb-sub{justify-content:center;padding-left:0!important;paddin
    change on every step of a slider or a stepper; in proportional digits the
    line shifted sideways each time. Same-width digits hold it in place. */
 .cp-price, .cp-stat-n, .seat-total, #tsu-total, #tsu-line-r, .team-plan-price b{ font-variant-numeric:tabular-nums; }
+
+/* ── LAYER A512: A CARD'S DESCRIPTION IS NEVER SQUEEZED BY ITS BUTTONS ─────
+   Build 24 audit A38. At 1440 a topic lays its cards three across, 339px
+   each, and a website row's two buttons (Open website, Ask AMV) took all but
+   20px of it: Microsoft Bookings' line was one letter wide, and at 1024 some
+   were 0px. Measured: 278 cards at 1440, 649 at 1024. Now the description
+   keeps at least 150px; when the buttons do not fit beside that they move
+   to their own line under it, by themselves - whatever the screen, the
+   language or the number of buttons. A word longer than the line breaks
+   instead of running out of the card. */
+#int-catalog .int-card, .cdir-found .int-card{ flex-wrap:wrap; row-gap:var(--sp-2); }
+#int-catalog .int-card > .int-body, .cdir-found .int-card > .int-body{ flex:1 1 0; min-width:150px; }
+#int-catalog .int-card > .int-act, .cdir-found .int-card > .int-act{ display:flex; flex-wrap:wrap; justify-content:flex-end; gap:var(--sp-2); margin-left:auto; max-width:100%; }
+.int-desc, .int-name{ overflow-wrap:anywhere; }
+/* "Not confirmed in United States" is one phrase, but on a 155px line it is
+   wider than the line - it wraps between its words rather than run out. */
+#app .vi-conn .int-desc .cc-where{ white-space:normal; }
