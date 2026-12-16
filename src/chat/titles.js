@@ -41,12 +41,17 @@
      temporary chat - nothing extra leaves for one - and not offline;
      whatever goes wrong, the provisional title stays. The person's own name
      typed meanwhile wins. */
+  /* THE REPLY TO THAT QUESTION (Build 24 audit D05): the first answer AFTER
+     the message being named - not the first answer in the chat, which after
+     a greeting was the reply to "hi". An answer that failed or was refused
+     for the limit is not a reply. */
+  const replyTo = (ms, u) => { const i = u ? ms.indexOf(u) : -1; return ms.slice(i + 1).find(m => m && m.r === 'a' && typeof m.c === 'string' && m.c.trim() && !m._err && !m._quota && !m.error); };
   async function topic(c){
     try {
       if (!c || c.temp || c.titled || !provisional(c) || !_aiBackendReady() || navigator.onLine === false) return;
       const ms = c.msgs || [];
       const u = ms.find(m => m && m.r === 'u' && subject(m));
-      const a = ms.find(m => m && m.r === 'a' && typeof m.c === 'string' && m.c.trim());
+      const a = replyTo(ms, u || ms.find(m => m && m.r === 'u'));
       const pic = ms.some(m => m && m.r === 'u' && Array.isArray(m.c) && m.c.some(x => x && x.type !== 'text'));
       if (!a || !(u || pic)) return;
       /* A first message short enough to be its own title already names the
@@ -54,11 +59,16 @@
          to be cut, or when there were no words at all. */
       if (u && c.title === cut(subject(u)) && !c.title.endsWith('\u2026')) return;
       c.titled = 1;
-      let t = await aiComplete('Message: ' + (u ? said(u).slice(0, 600) : '(a picture or file, no words)') + '\nReply: ' + a.c.slice(0, 600),
+      /* ONE MORE TRY, LATER (D06): a call that failed or named nothing frees
+         the next answer to ask again - twice is the most it is asked. A name
+         the person typed meanwhile still wins (provisional). */
+      let t = '';
+      try { t = await aiComplete('Message: ' + (u ? said(u).slice(0, 600) : '(a picture or file, no words)') + '\nReply: ' + a.c.slice(0, 600),
         'Name the subject of this conversation in 2 to 6 words, in the language the person wrote in. Reply with the name only: no quotes, no full stop.',
-        { model: qModel('title'), max_tokens: 30, noFloor: true, noLang: true, surface: 'chat' });
+        { model: qModel('title'), max_tokens: 30, noFloor: true, noLang: true, surface: 'chat' }); } catch (e) { t = ''; }
       t = String(t || '').split('\n')[0].replace(/^[\s"'“”‘’«»*#]+|[\s"'“”‘’«»*.。]+$/gu, '');
       if (t && t.length <= 80 && provisional(c)) { c.title = cut(t); c.titleBy = 'topic'; _autoSave(); renderHist(); }
+      else if (!t && (c.titleFails = (c.titleFails || 0) + 1) < 2) delete c.titled;
     } catch (e) {}
   }
   window._ttl = { auto, topic, cut, subject };

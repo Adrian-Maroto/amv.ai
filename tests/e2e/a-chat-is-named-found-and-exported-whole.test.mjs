@@ -41,6 +41,10 @@ await page.evaluate(() => {
       window.__titleCalls.push(b);
       return new Response(sse(window.__titleReply), { status: 200, headers: { 'content-type': 'text/event-stream' } });
     }
+    /* A greeting gets its own reply, so the naming call can be checked for
+       pairing the question with ITS answer (Build 24 audit D05). */
+    const lastU = JSON.stringify((b.messages || []).slice(-1));
+    if (/"Hi"|\bHi\b"/.test(lastU) && !/Madrid/.test(lastU)) return new Response(sse('WELCOME - what can I do for you?'), { status: 200, headers: { 'content-type': 'text/event-stream' } });
     return new Response(sse('Rents differ a lot between the two cities, and here is how.'), { status: 200, headers: { 'content-type': 'text/event-stream' } });
   };
 });
@@ -67,6 +71,7 @@ section('B23-01: a greeting does not name the chat; the subject does');
   ok(q.title === 'Rent in Madrid and Boston' && q.by === 'topic', 'the substantive question is named by its subject once it is answered', q);
   const call = await page.evaluate(() => window.__titleCalls[0] && window.__titleCalls[0].messages[0].content);
   ok(q.calls === 1 && /Madrid and Boston/.test(call) && !/^Message: Hi\b/.test(call), 'one naming call, about the question, not the greeting', call);
+  ok(/Reply: Rents differ/.test(call) && !/WELCOME/.test(call), 'paired with the answer to that question, not the reply to "Hi" (D05)', call);
   const again = await send('And what about utilities?');
   ok(again.title === 'Rent in Madrid and Boston' && again.calls === 1, 'it is named once, not on every answer', again);
 }
@@ -74,9 +79,20 @@ section('B23-01: a greeting does not name the chat; the subject does');
   await fresh();
   await page.evaluate(() => { window.__titleReply = ''; });   // the engine names nothing
   const first = await send('Which plants grow well on a north-facing balcony?');
-  await page.evaluate(() => { window.__titleReply = 'Should not be asked'; });
   const second = await send('And in pots?');
-  ok(first.title === 'Which plants grow well on a north-facing…' && second.title === first.title && second.calls === 1, 'a naming that came back empty keeps the provisional title, and is not asked again on every answer', { first, second });
+  const third = await send('And in shade?');
+  /* Build 24 audit D06: one failure frees ONE more try, on a later answer;
+     a second failure stops it for good. */
+  ok(first.title === 'Which plants grow well on a north-facing…' && second.title === first.title, 'a naming that came back empty keeps the provisional title', { first, second });
+  ok(second.calls === 2 && third.calls === 2, 'and is asked once more on the next answer, then never again', { first: first.calls, second: second.calls, third: third.calls });
+}
+{
+  await fresh();
+  await page.evaluate(() => { window.__titleReply = ''; });
+  const first = await send('Which plants grow well on a north-facing balcony?');
+  await page.evaluate(() => { window.__titleReply = 'Balcony plants'; });
+  const second = await send('And in pots?');
+  ok(second.title === 'Balcony plants' && second.by === 'topic' && second.calls === 2, 'one failure, then a good answer: the chat is named, once (D06)', second);
 }
 {
   await fresh();

@@ -145,8 +145,13 @@ try{ window._ctxMsgTokens=_ctxMsgTokens; }catch(e){}
    Walks backwards, which is the only direction that answers the
    question being asked - "what still fits" - and stops at the budget or
    at the start. */
-function _ctxSplit(msgs, budget){
+/* `hard` is the room the request really has (Build 24 audit D08): the
+   keep-six preference gives way to it. Six long turns kept against a budget
+   they could never fit made a request the engine would refuse; now only
+   what fits goes verbatim, and the rest is the brief's job. */
+function _ctxSplit(msgs, budget, hard){
   budget = budget || CTX_HISTORY_BUDGET;
+  hard = hard > 0 ? hard : Infinity;
   const n = msgs.length;
   let used = 0, wire = 0, i = n - 1;
   for(; i >= 0; i--){
@@ -160,6 +165,7 @@ function _ctxSplit(msgs, budget){
     /* The minimum is honoured even when a single turn blows the budget:
        sending nothing at all is worse than sending one long turn. */
     if(used + t > budget && (n - 1 - i) >= CTX_KEEP_MIN_TURNS) break;
+    if(used + t > hard && i < n - 1) break;
     used += t; wire += w;
   }
   return { from: Math.max(0, i + 1), tokens: used };
@@ -179,11 +185,27 @@ function _ctxOlderText(msgs, from){
    that now says "winter"). Every brief is now stamped with a digest of the
    exact messages it covers, and a few are kept: the one used is the longest
    whose messages are still the ones in the chat. */
+/* A picture or a document is in the digest by what it IS, not only by its
+   name (Build 24 audit D09): replacing chart.png with a different chart.png
+   is a different conversation, and a brief of the old one no longer
+   applies. A file renamed but unchanged reads the same. */
+function _ctxFileMark(m){
+  const c = m && m.c; if(!Array.isArray(c)) return '';
+  let s = '';
+  for(const b of c){
+    const d = b && b.source && (b.source.data || b.source.url || b.source.file_id);
+    if(!d) continue;
+    const t = String(d); let h = 2166136261 >>> 0;
+    for(let k = 0; k < t.length; k += Math.max(1, t.length >> 12)){ h ^= t.charCodeAt(k); h = Math.imul(h, 16777619) >>> 0; }
+    s += '\u0003' + t.length + '.' + h.toString(16);
+  }
+  return s;
+}
 function _ctxSig(msgs, n){
   let h = 2166136261 >>> 0;
   const lim = Math.min(n, msgs.length);
   for(let i = 0; i < lim; i++){
-    const s = (msgs[i] && msgs[i].r || '') + '\u0001' + _ctxMsgText(msgs[i]) + '\u0002';
+    const s = (msgs[i] && msgs[i].r || '') + '\u0001' + _ctxMsgText(msgs[i]).replace(/ \([^)]*\) was shared here/g, ' was shared here') + _ctxFileMark(msgs[i]) + '\u0002';
     for(let k = 0; k < s.length; k++){ h ^= s.charCodeAt(k); h = Math.imul(h, 16777619) >>> 0; }
   }
   return lim + ':' + h.toString(16);
@@ -247,24 +269,34 @@ async function _ctxCompact(conv, from){
   /* A failure a moment ago: not asked again until the wait is over. */
   if(old.pending && old.pending.retryAt > Date.now() && old.pending.from === base.upto) return old;
 
+  /* PROGRESS INSIDE ONE MESSAGE IS KEPT (Build 24 audit D07). A message
+     longer than one request's six parts was read from its first character on
+     every attempt - six calls each time, and the cursor never moved. Where
+     the last attempt stopped inside a message is recorded with a digest of
+     that message; the next attempt starts there, and starts over only if
+     the message changed. */
+  const lineAt = (i) => _ctxLine(msgs[i]) + '\n';
+  const lineSig = (t) => { let h = 2166136261 >>> 0; for(let k = 0; k < t.length; k++){ h ^= t.charCodeAt(k); h = Math.imul(h, 16777619) >>> 0; } return t.length + ':' + h.toString(16); };
+  const pt = old.partial;
+  const resume = !!(pt && pt.idx === base.upto && pt.base === base.sig && pt.idx < from && pt.line === lineSig(lineAt(pt.idx)) && pt.off > 0);
   /* The parts, in order, each ending at a known place: a message index and,
      inside a message too long for one part, the character it reached. */
   const parts = [];
   let cur = '', curEnd = null;
   for(let i = base.upto; i < from; i++){
-    const line = _ctxLine(msgs[i]) + '\n';
-    for(let off = 0; off < line.length; ){
+    const line = lineAt(i);
+    for(let off = (resume && i === pt.idx) ? pt.off : 0; off < line.length; ){
       const take = Math.min(line.length - off, CTX_PART_CHARS - cur.length);
       cur += line.slice(off, off + take); off += take;
-      curEnd = { idx: i, whole: off >= line.length };
+      curEnd = { idx: i, whole: off >= line.length, off };
       if(cur.length >= CTX_PART_CHARS){ parts.push({ text: cur, end: curEnd }); cur = ''; }
     }
   }
   if(cur.trim()) parts.push({ text: cur, end: curEnd });
   if(!parts.length) return old;
 
-  let summary = base.summary, upto = base.upto, sig = base.sig;
-  let boundarySummary = summary, why = '';
+  let summary = resume ? pt.summary : base.summary, upto = base.upto, sig = base.sig;
+  let boundarySummary = base.summary, why = '', inside = null;
   let calls = 0;
   for(const part of parts){
     if(calls >= CTX_MAX_PARTS){ why = 'more to read than one request reads'; break; }
@@ -284,13 +316,18 @@ async function _ctxCompact(conv, from){
     }catch(e){ why = String((e && e.message) || e || 'failed').slice(0, 120); }
     if(!out || !String(out).trim()){ if(!why) why = 'empty'; break; }
     summary = String(out).trim();
-    /* Only a message read to its end moves coverage. */
+    /* Only a message read to its end moves coverage; one read part way is
+       remembered, so the next attempt goes on from there. */
     if(part.end && part.end.whole){
-      upto = part.end.idx + 1; sig = _ctxSig(msgs, upto); boundarySummary = summary;
+      upto = part.end.idx + 1; sig = _ctxSig(msgs, upto); boundarySummary = summary; inside = null;
+    } else if(part.end){
+      inside = { idx: part.end.idx, off: part.end.off, summary };
     }
   }
   const next = Object.assign({}, old, { summary: boundarySummary, upto, sig, at: Date.now(), degraded: false, pending: null });
   delete next.part;
+  if(inside && inside.idx === upto) next.partial = { idx: inside.idx, off: inside.off, summary: inside.summary, base: sig, line: lineSig(lineAt(inside.idx)) };
+  else delete next.partial;
   if(boundarySummary && upto) _ctxKeepBrief(next, { summary: boundarySummary, upto, sig });
   if(upto < from){
     /* Nothing invented in its place: the gap is recorded, and the request
@@ -364,7 +401,8 @@ async function _ctxPrepare(conv, upto, opts){
   const msgs = (upto == null) ? all : all.slice(0, upto);
   /* Sized to the request being built when the caller says what is in it;
      otherwise the standing budget, as before. */
-  const split = _ctxSplit(msgs, opts ? (_ctxRoom(opts).budget || 1) : undefined);
+  const _room = opts ? _ctxRoom(opts) : null;
+  const split = _ctxSplit(msgs, _room ? (_room.budget || 1) : undefined, _room ? Math.max(1, _room.room) : undefined);
   if(split.from <= 0) return { from: 0, brief: '' };
   const view = { msgs, compact: conv.compact };
   let base = _ctxVerified(view, msgs);
