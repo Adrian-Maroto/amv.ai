@@ -65,11 +65,11 @@ Order of work follows the audit's own: Main Chat and Handoff, payments and conne
 | A07 | P1 | Chat | Real response quality has no acceptance score from this run | Blocked - needs the live engines | Scoring real answers (writing, long reading, maths, code, sources, revision) needs each offered engine running with the owner's keys; nothing here can call it. The rendering of what such an answer contains is covered by the suites above. |
 | A08 | P1 | Chat | Interruptions, limits and actual run length still need proof | Partly in place; live proof blocked | The usage mark and Usage screen show each window, when it resets and Apex's week from the server's count; interrupted answers keep what arrived (D10-D11). A disconnect, reopen and cap run with one charge needs the deployed Worker and a real provider. |
 | A09 | P1 | Charts | A zero-only donut invents a total of one | Open |  |
-| A10 | P1 | Charts | Nonzero bars are all labeled zero | Open |  |
-| A11 | P1 | Charts | Abbreviating large values hides real movement | Open |  |
-| A12 | P2 | Charts | Narrow charts erase the distinctive part of category names | Open |  |
-| A13 | P2 | Charts | A sixteen-slice ring has only twelve named legend items | Open |  |
-| A14 | P2 | Charts | A negative share is reported as unreadable | Open |  |
+| A10 | P1 | Charts | Nonzero bars are all labeled zero | Fixed | A small value keeps two significant digits (0.0003, not 0); a value's own label and what the keys read are the number in full; axis ticks show the decimals their step needs. a-chart-names-every-value (390 and 320px) |
+| A11 | P1 | Charts | Abbreviating large values hides real movement | Fixed | The axis drops K/M/B when it would make ticks alike (100,001.0 to 100,003.0), and value labels switch to full numbers when the short form would collide. a-chart-names-every-value |
+| A12 | P2 | Charts | Narrow charts erase the distinctive part of category names | Fixed | When shortening would make names the same, the middle is cut instead, keeping the end that tells them apart ('Central...trict 1' to 8). a-chart-names-every-value |
+| A13 | P2 | Charts | A sixteen-slice ring has only twelve named legend items | Fixed | The legend names every slice (16 of 16) and the drawing grows to hold them; every slice is a keyboard stop. a-chart-names-every-value |
+| A14 | P2 | Charts | A negative share is reported as unreadable | Fixed | A pie or ring with a value below zero is drawn as signed bars with every value kept, and says why; whole-percent shares that do not add to 100 say they are rounded. a-chart-names-every-value (mutation: old pieces.js -> 18 failures) |
 | A15 | P1 | Design | Profile actions fall below the viewport | Open |  |
 | A16 | P1 | Design | The account avatar is outside normal keyboard navigation | Open |  |
 | A17 | P1 | Design | Password reset action is too narrow | Open |  |

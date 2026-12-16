@@ -32697,5 +32697,43 @@
   "it": "Totale delle righe mostrate",
   "ko": "표시된 행의 합계",
   "ta": "காட்டப்பட்ட வரிசைகளின் மொத்தம்"
+ },
+ "Some values are below zero, and a share cannot be, so these are drawn as bars with every value kept.": {
+  "es": "Algunos valores son negativos y una proporción no puede serlo, así que se dibujan como barras con todos los valores.",
+  "zh": "有些数值小于零，而占比不能为负，因此改用柱状图显示，保留所有数值。",
+  "hi": "कुछ मान शून्य से कम हैं, और हिस्सा ऋणात्मक नहीं हो सकता, इसलिए इन्हें सभी मानों के साथ बार के रूप में दिखाया गया है।",
+  "ar": "بعض القيم أقل من الصفر، والحصة لا يمكن أن تكون كذلك، لذا رُسمت أعمدةً مع الإبقاء على كل القيم.",
+  "pt": "Alguns valores estão abaixo de zero, e uma fatia não pode estar, então são desenhados como barras com todos os valores.",
+  "fr": "Certaines valeurs sont négatives, ce qu’une part ne peut pas être : elles sont donc tracées en barres, toutes conservées.",
+  "de": "Einige Werte liegen unter null, was ein Anteil nicht kann, daher werden sie als Balken gezeigt, alle Werte bleiben erhalten.",
+  "ja": "0 未満の値があり、割合は負になれないため、すべての値を残して棒グラフで表示しています。",
+  "ru": "Некоторые значения меньше нуля, а доля такой быть не может, поэтому они показаны столбцами, все значения сохранены.",
+  "id": "Beberapa nilai di bawah nol, dan sebuah bagian tidak bisa begitu, jadi digambar sebagai batang dengan semua nilai tetap ada.",
+  "bn": "কিছু মান শূন্যের নিচে, আর অংশ তা হতে পারে না, তাই সব মান রেখে এগুলো বার হিসেবে আঁকা হয়েছে।",
+  "ur": "کچھ قدریں صفر سے کم ہیں، اور حصہ ایسا نہیں ہو سکتا، اس لیے انہیں تمام قدروں کے ساتھ بارز کی صورت میں دکھایا گیا ہے۔",
+  "tr": "Bazı değerler sıfırın altında ve bir pay öyle olamaz, bu yüzden tüm değerler korunarak çubuk olarak çizildi.",
+  "vi": "Một số giá trị nhỏ hơn 0, mà tỉ lệ thì không thể âm, nên chúng được vẽ thành cột và giữ nguyên mọi giá trị.",
+  "it": "Alcuni valori sono sotto lo zero, cosa che una quota non può essere, quindi sono disegnati come barre mantenendo ogni valore.",
+  "ko": "일부 값이 0보다 작고 비율은 음수일 수 없으므로, 모든 값을 유지한 채 막대로 그렸습니다.",
+  "ta": "சில மதிப்புகள் பூஜ்ஜியத்திற்குக் குறைவாக உள்ளன, பங்கு அப்படி இருக்க முடியாது, எனவே அனைத்து மதிப்புகளுடனும் பட்டைகளாக வரையப்பட்டுள்ளன."
+ },
+ "Shares are rounded to whole percents, so they may not add up to 100%.": {
+  "es": "Las proporciones se redondean a porcentajes enteros, así que pueden no sumar 100%.",
+  "zh": "占比已四舍五入到整数百分比，合计可能不等于 100%。",
+  "hi": "हिस्से पूर्ण प्रतिशत में पूर्णांकित हैं, इसलिए उनका योग 100% न भी हो।",
+  "ar": "الحصص مقرّبة إلى نسب مئوية صحيحة، لذا قد لا يكون مجموعها 100%.",
+  "pt": "As fatias são arredondadas para porcentagens inteiras, então podem não somar 100%.",
+  "fr": "Les parts sont arrondies au pourcent près, leur somme peut donc différer de 100 %.",
+  "de": "Anteile sind auf ganze Prozent gerundet und ergeben daher nicht immer 100 %.",
+  "ja": "割合は整数のパーセントに丸めているため、合計が 100% にならない場合があります。",
+  "ru": "Доли округлены до целых процентов, поэтому в сумме могут дать не 100%.",
+  "id": "Bagian dibulatkan ke persen bulat, jadi jumlahnya mungkin tidak 100%.",
+  "bn": "অংশগুলো পূর্ণ শতাংশে রাউন্ড করা, তাই যোগফল 100% নাও হতে পারে।",
+  "ur": "حصے پورے فیصد تک گول کیے گئے ہیں، اس لیے ان کا مجموعہ 100% نہیں بھی ہو سکتا۔",
+  "tr": "Paylar tam yüzdeye yuvarlandığından toplamları %100 etmeyebilir.",
+  "vi": "Các tỉ lệ được làm tròn đến phần trăm nguyên, nên tổng có thể không bằng 100%.",
+  "it": "Le quote sono arrotondate a percentuali intere, quindi la somma può non fare 100%.",
+  "ko": "비율은 정수 퍼센트로 반올림되어 합계가 100%가 아닐 수 있습니다.",
+  "ta": "பங்குகள் முழு சதவீதத்திற்கு முழுமையாக்கப்பட்டுள்ளன, எனவே மொத்தம் 100% ஆகாமல் இருக்கலாம்."
  }
 }

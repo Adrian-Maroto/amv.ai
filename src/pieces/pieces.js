@@ -423,7 +423,21 @@
   let C = DARK;
   const PAL = ['#5784da', '#5bb37f', '#cfa851', '#e06464', '#4fa3b8', '#d97fb0', '#9aa5b1', '#7aa86a'];
   const sv = (tag, at, text) => { const n = document.createElementNS(NS, tag); for (const k in at) n.setAttribute(k, at[k]); if (at.fill && tag !== 'text') n.style.fill = at.fill; if (text != null) n.textContent = String(text); return n; };
-  const fmt = (v) => { const a = Math.abs(v); return a >= 1e9 ? +(v / 1e9).toFixed(1) + 'B' : a >= 1e6 ? +(v / 1e6).toFixed(1) + 'M' : a >= 1e4 ? +(v / 1e3).toFixed(1) + 'K' : String(+(+v).toFixed(2)); };
+  /* NUMBERS THAT SAY WHAT THEY ARE (Build 24 audit A10, A11). 0.0003 read 0
+     on the axis, the bar and its title, and 100001, 100002 and 100003 all
+     read 100K. A short label now keeps two significant digits for a small
+     value; the axis shows as many decimals as its step needs and gives up
+     the K/M/B when that would make two ticks alike; a value's own label
+     and what the keys read are the number in full. */
+  const fmt = (v) => { const a = Math.abs(v); return a >= 1e9 ? +(v / 1e9).toFixed(1) + 'B' : a >= 1e6 ? +(v / 1e6).toFixed(1) + 'M' : a >= 1e4 ? +(v / 1e3).toFixed(1) + 'K' : a > 0 && a < 0.01 ? String(+(+v).toPrecision(2)) : String(+(+v).toFixed(2)); };
+  const full = (v) => { const a = Math.abs(v); if (a > 0 && a < 1e-4) return (+v).toExponential(2); try { return new Intl.NumberFormat(undefined, { maximumSignificantDigits: 12 }).format(v); } catch (e) { return String(v); } };
+  const tickFmt = (v, st) => {
+    const a = Math.abs(v), unit = a >= 1e9 ? 1e9 : a >= 1e6 ? 1e6 : a >= 1e4 ? 1e3 : 0;
+    if (a < st * 1e-9) return '0';
+    if (unit && st >= unit / 10) return fmt(v);
+    const dec = st < 1 ? Math.min(12, Math.ceil(-Math.log10(st) - 1e-9)) : 0;
+    try { return new Intl.NumberFormat(undefined, { minimumFractionDigits: dec, maximumFractionDigits: dec }).format(v); } catch (e) { return (+v).toFixed(dec); }
+  };
   const AX = { fill: C.mu, 'font-size': '12', 'font-family': 'Inter, system-ui, sans-serif' };
   /* A CHART IS A CLAIM ABOUT DATA (Build 23 audit B23-10 to B23-14).
      - Every bar is measured from zero: from y(0) to y(value). -5, 0, +10 had
@@ -443,9 +457,17 @@
   const ticks = (lo, hi, st) => { const out = []; for (let v = lo; v <= hi + st / 2 && out.length < 12; v += st) out.push(+v.toFixed(10)); return out; };
   /* Room on the left for the widest value, so a y-axis title never sits on
      four-digit numbers. */
-  const padL = (lo, hi, st, label, base) => label ? Math.max(base || 52, 30 + Math.max(...ticks(lo, hi, st).map(v => Array.from(fmt(v)).length)) * 7) : (base || 52);
+  const padL = (lo, hi, st, label, base) => Math.max(base || 52, (label ? 30 : 12) + Math.max(...ticks(lo, hi, st).map(v => Array.from(tickFmt(v, st)).length)) * 7);
   const short = (s, n) => { const a = Array.from(String(s)); return a.length > n ? a.slice(0, Math.max(1, n - 1)).join('') + '…' : a.join(''); };
-  const withUnit = (v, u) => v == null ? tr('No data') : (u ? fmt(v) + ' ' + u : fmt(v));
+  const withUnit = (v, u) => v == null ? tr('No data') : (u ? full(v) + ' ' + u : full(v));
+  /* NAMES THAT STAY APART (A12): eight "Central Station district 1..8" were
+     all "Central Stati…". When shortening would make two the same, the
+     middle goes instead, so the end that tells them apart stays. */
+  const shortAll = (names, n) => {
+    const a = names.map(x => short(x, n));
+    if (new Set(a).size === new Set(names).size) return a;
+    return names.map(x => { const c = Array.from(String(x)); if (c.length <= n) return c.join(''); const h = Math.max(1, Math.ceil((n - 1) * 0.5)), t = Math.max(1, n - 1 - h); return c.slice(0, h).join('') + '…' + c.slice(-t).join(''); });
+  };
   function chartSVG(spec, W){
     const t = spec.type, d = spec.data, u = spec.unit || '';
     const isCat = t === 'bar' || t === 'line' || t === 'area' || t === 'hbar';
@@ -455,10 +477,14 @@
     /* A pie on a narrow screen puts its legend UNDER the ring (Dec 9): beside
        it there was room for "Re…", "Fo…" and nothing a person could read. */
     const pieNarrow = (t === 'pie' || t === 'donut') && W < 480;
-    const H = kind === 'hbar' ? 24 + d.length * 30 + 30 : (t === 'pie' || t === 'donut') ? (pieNarrow ? 300 + Math.min(d.length, 13) * 22 : 300) : (W < 480 ? 260 : 300);
+    /* Every slice is named in the legend (A13: sixteen slices, twelve names
+       and "+4 more"); the drawing grows to hold them. */
+    const H = kind === 'hbar' ? 24 + d.length * 30 + 30 : (t === 'pie' || t === 'donut') ? (pieNarrow ? 300 + d.length * 22 : Math.max(300, 50 + d.length * 20)) : (W < 480 ? 260 : 300);
     const svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, class: 'cht-svg', role: 'img' });
     const ttl = sv('title', {}, spec.title || tr('Chart'));
     svg.append(ttl);
+    const dv = d.map(x => x.value != null ? x.value : x.y).filter(v => v != null);
+    const vfmt = new Set(dv.map(fmt)).size < new Set(dv).size ? full : fmt;
     const marks = [];   // [element, label, text] - what the arrow keys read
     const mark = (n, label, text) => { if (n.tagName !== 'text') n.append(sv('title', {}, label + ': ' + text)); n.setAttribute('data-i', marks.length); marks.push([n, label, text]); svg.append(n); return n; };
     if (t === 'pie' || t === 'donut') {
@@ -479,12 +505,12 @@
         svg.append(sv('text', Object.assign({ x: cx, y: cy + 22, 'text-anchor': 'middle' }, AX, { fill: C.t2 }), tr('Total')));
       }
       const lx = pieNarrow ? 20 : cx + R + 24, ly = pieNarrow ? cy + R + 36 : 40, room = Math.max(8, Math.floor((W - lx - 10) / 7));
-      d.slice(0, 12).forEach((x, i) => {
+      const legNames = shortAll(d.map(x => x.label), room - 5);
+      d.forEach((x, i) => {
         const y = ly + i * (pieNarrow ? 22 : 20);
         svg.append(sv('rect', { x: lx, y: y - 9, width: 10, height: 10, rx: 2, fill: PAL[i % PAL.length] }));
-        svg.append(sv('text', Object.assign({ x: lx + 18, y }, AX, { fill: C.t2 }), short(x.label, room - 5) + '  ' + Math.round(100 * x.value / total) + '%'));
+        svg.append(sv('text', Object.assign({ x: lx + 18, y, 'data-leg': i }, AX, { fill: C.t2 }), legNames[i] + '  ' + Math.round(100 * x.value / total) + '%'));
       });
-      if (d.length > 12) svg.append(sv('text', Object.assign({ x: lx + 18, y: ly + 12 * (pieNarrow ? 22 : 20) }, AX), fill('+{0} more', d.length - 12)));
       return { svg, marks };
     }
     const vals = isCat ? d.map(x => x.value).filter(v => v != null) : d.map(x => x.y);
@@ -493,15 +519,16 @@
     const [ymin, ymax, ystep] = nice(Math.min(...vals, zero ? 0 : Infinity), Math.max(...vals, zero ? 0 : -Infinity)), yr = (ymax - ymin) || 1;
     if (kind === 'hbar') {
       const labW = Math.min(Math.max(80, Math.round(W * 0.34)), 220), pR = 56, iw = W - labW - pR - 8, X = (v) => labW + 8 + iw * ((v - ymin) / yr), x0 = X(0), rowH = 30, top = 16;
-      for (const v of ticks(ymin, ymax, ystep)) { svg.append(sv('line', { x1: X(v), y1: top - 6, x2: X(v), y2: top + d.length * rowH, stroke: 'rgba(139,146,154,.18)' })); svg.append(sv('text', Object.assign({ x: X(v), y: top + d.length * rowH + 16, 'text-anchor': 'middle' }, AX), fmt(v))); }
+      for (const v of ticks(ymin, ymax, ystep)) { svg.append(sv('line', { x1: X(v), y1: top - 6, x2: X(v), y2: top + d.length * rowH, stroke: 'rgba(139,146,154,.18)' })); svg.append(sv('text', Object.assign({ x: X(v), y: top + d.length * rowH + 16, 'text-anchor': 'middle' }, AX), tickFmt(v, ystep))); }
+      const names = shortAll(d.map(x => x.label), Math.floor(labW / 7));
       d.forEach((x, i) => {
         const y = top + i * rowH, bh = 18;
-        svg.append(sv('text', Object.assign({ x: labW, y: y + bh / 2 + 4, 'text-anchor': 'end' }, AX, { fill: C.t2 }), short(x.label, Math.floor(labW / 7))));
+        svg.append(sv('text', Object.assign({ x: labW, y: y + bh / 2 + 4, 'text-anchor': 'end' }, AX, { fill: C.t2 }), names[i]));
         if (x.value == null) { mark(sv('text', Object.assign({ x: x0 + 6, y: y + bh / 2 + 4 }, AX, { 'font-style': 'italic' }), tr('No data')), x.label, tr('No data')); return; }
         const xa = X(Math.min(0, x.value)), xb = X(Math.max(0, x.value));
         mark(sv('rect', { x: xa, y, width: xb - xa, height: bh, rx: 3, fill: x.value < 0 ? PAL[3] : PAL[0] }), x.label, withUnit(x.value, u));
         const inside = x.value < 0 && xa - (labW + 8) < 34 && xb - xa >= 34;
-        svg.append(sv('text', Object.assign({ x: inside ? xa + 6 : x.value < 0 ? xa - 6 : xb + 6, y: y + bh / 2 + 4, 'text-anchor': x.value < 0 && !inside ? 'end' : 'start' }, AX, { fill: inside ? '#fff' : C.t2 }), fmt(x.value)));
+        svg.append(sv('text', Object.assign({ x: inside ? xa + 6 : x.value < 0 ? xa - 6 : xb + 6, y: y + bh / 2 + 4, 'text-anchor': x.value < 0 && !inside ? 'end' : 'start' }, AX, { fill: inside ? '#fff' : C.t2 }), vfmt(x.value)));
       });
       svg.append(sv('line', { x1: x0, y1: top - 6, x2: x0, y2: top + d.length * rowH, stroke: C.line, 'stroke-width': '1.5' }));
       return { svg, marks, shape: kind };
@@ -510,7 +537,7 @@
     const Y = (v) => pT + ih * (1 - (v - ymin) / yr);
     for (const v of ticks(ymin, ymax, ystep)) {
       svg.append(sv('line', { x1: pL, y1: Y(v), x2: W - pR, y2: Y(v), stroke: 'rgba(139,146,154,.18)' }));
-      svg.append(sv('text', Object.assign({ x: pL - 8, y: Y(v) + 4, 'text-anchor': 'end' }, AX), fmt(v)));
+      svg.append(sv('text', Object.assign({ x: pL - 8, y: Y(v) + 4, 'text-anchor': 'end' }, AX), tickFmt(v, ystep)));
     }
     if (spec.yLabel || u) svg.append(sv('text', Object.assign({ x: 12, y: pT + ih / 2, 'text-anchor': 'middle', transform: `rotate(-90 12 ${pT + ih / 2})` }, AX), spec.yLabel || u));
     if (t === 'scatter') {
@@ -537,7 +564,7 @@
         /* A negative bar that reaches the bottom of the chart carries its
            value inside its end, clear of the category names under it. */
         const inside = x.value < 0 && Y(ymin) - yb < 16 && yb - ya >= 20;
-        svg.append(sv('text', Object.assign({ x: cx(i), y: inside ? yb - 6 : x.value < 0 ? yb + 14 : ya - 6, 'text-anchor': 'middle' }, AX, { fill: inside ? '#fff' : C.t2 }), fmt(x.value)));
+        svg.append(sv('text', Object.assign({ x: cx(i), y: inside ? yb - 6 : x.value < 0 ? yb + 14 : ya - 6, 'text-anchor': 'middle' }, AX, { fill: inside ? '#fff' : C.t2 }), vfmt(x.value)));
       });
     } else {
       const runs = []; let cur = null;
@@ -1481,6 +1508,8 @@
     if (spec.series && spec.dropped) root.append(el('div', 'cht-src', fill('{0} series had no numbers and are not shown.', spec.dropped)));
     else if (spec.dropped) root.append(el('div', 'cht-src', fill('{0} points could not be read as a number and are not shown.', spec.dropped)));
     if (spec.missing) root.append(el('div', 'cht-src', fill('Missing values: {0}, marked “No data”.', spec.missing)));
+    if (spec.signed) root.append(el('div', 'cht-src', tr('Some values are below zero, and a share cannot be, so these are drawn as bars with every value kept.')));
+    if ((spec.type === 'pie' || spec.type === 'donut') && spec.data) { const tot = spec.data.reduce((a, x) => a + x.value, 0); if (tot && spec.data.reduce((a, x) => a + Math.round(100 * x.value / tot), 0) !== 100) root.append(el('div', 'cht-src', tr('Shares are rounded to whole percents, so they may not add up to 100%.'))); }
     if (spec.source) {
       const src = el('div', 'cht-src', tr('Source:') + ' ');
       if (/^https?:\/\/[^\s]+$/i.test(spec.source)) { const a = el('a', '', spec.source); a.href = spec.source; a.target = '_blank'; a.rel = 'noopener noreferrer nofollow'; src.append(a); }
@@ -1701,6 +1730,10 @@
       }
       if (!/^(bar|line|area|hbar|scatter|pie|donut)$/.test(type)) return raw.length ? Object.assign(base, { unsupported: true, rows: rows() }) : null;
       let data, dropped = 0, missing = 0;
+      /* A SHARE CANNOT BE NEGATIVE (A14): -5, 2, 7 became two slices of 22%
+         and 78% with the -5 called unreadable. With a value below zero the
+         chart is drawn as signed bars, every value kept, and says why. */
+      if ((type === 'pie' || type === 'donut') && raw.some(d => num(d.value) !== null && num(d.value) < 0)) { base.type = type = 'bar'; base.signed = true; }
       if (type === 'scatter') data = raw.map(d => num(d.x) !== null && num(d.y) !== null ? { label: _PC_STR(d.label, 60), x: num(d.x), y: num(d.y) } : null).filter(Boolean);
       else if (type === 'pie' || type === 'donut') data = raw.map(d => num(d.value) !== null && num(d.value) >= 0 ? { label: _PC_STR(d.label, 60), value: num(d.value) } : null).filter(Boolean);
       else { data = raw.map(d => ({ label: _PC_STR(d.label, 60) || '', value: num(d.value) })); missing = data.filter(x => x.value === null).length; }
