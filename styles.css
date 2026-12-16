@@ -19056,3 +19056,13 @@ body.sb-rail #sb .snb-sub{justify-content:center;padding-left:0!important;paddin
    heading. It is under the field now, and the field is marked. */
 .ho-err{ margin:var(--sp-1) 0 0; font-size:var(--t-sm); color:var(--red); }
 .ho-in[aria-invalid="true"]{ border-color:var(--red); }
+
+/* ── LAYER A515: A JOB'S MAIN BUTTON GETS THE WHOLE LINE ON A PHONE ─────────
+   Build 24 audit A43: beside Close, "Connect what it needs" had 115px for
+   161px of words at 320 and its text ran out of the button. On a narrow
+   screen the main action takes the full width, first, and may wrap; Close
+   sits under it. */
+@media (max-width:560px){
+  .cj-p-f .btn.bp{ flex:1 1 100%; order:-1; white-space:normal; min-height:44px; height:auto; line-height:1.3; padding-block:var(--sp-2); }
+  .cj-p-f .btn.bs{ flex:1 1 100%; }
+}
