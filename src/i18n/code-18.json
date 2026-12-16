@@ -33286,5 +33286,24 @@
   "it": "Impossibile raggiungere il backend.",
   "ko": "백엔드에 연결할 수 없습니다.",
   "ta": "பின்தளத்தை அடைய முடியவில்லை."
+ },
+ "Answer again": {
+  "es": "Responder de nuevo",
+  "zh": "重新填写",
+  "hi": "फिर से जवाब दें",
+  "ar": "أجب مرة أخرى",
+  "pt": "Responder de novo",
+  "fr": "Répondre à nouveau",
+  "de": "Erneut beantworten",
+  "ja": "もう一度回答する",
+  "ru": "Ответить снова",
+  "id": "Jawab lagi",
+  "bn": "আবার উত্তর দিন",
+  "ur": "دوبارہ جواب دیں",
+  "tr": "Yeniden yanıtla",
+  "vi": "Trả lời lại",
+  "it": "Rispondi di nuovo",
+  "ko": "다시 답하기",
+  "ta": "மீண்டும் பதிலளி"
  }
 }

@@ -19119,3 +19119,8 @@ button#nav-av:focus-visible{ outline:2px solid var(--accent); outline-offset:2px
    Build 24 audit A57: each shipped change leads to its screen; on a phone the
    wrapped link is held to 44px like every control. */
 .wn-items .lnk-inline{ display:inline-block; min-height:44px; text-align:start; padding:var(--sp-1) 0; }
+
+/* ── LAYER A521: A GUESSED ANSWER CAN BE OPENED AGAIN ───────────────────────
+   Build 24 audit D19: under a form an older chat marked Answered from its own
+   text, "Answer again" is a full-size target like every control. */
+.gui-form-again{ display:inline-block; min-height:44px; padding:var(--sp-1) 0; font-size:var(--t-sm); }

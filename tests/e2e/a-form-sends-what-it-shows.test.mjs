@@ -69,6 +69,28 @@ section('D19: one shared label does not answer another form');
   await mount({ title: 'Trip A', fields: [{ id: 'seats', label: 'Seats', type: 'number' }] }, later);
   const own = await page.evaluate(() => !!window.__f.dataset.sent);
   ok(own, 'the form that sent it reads Answered', own);
+  /* Answered by a guess from the chat's text, so it can be opened again. */
+  const again = await page.evaluate(() => {
+    const a = window.__f.parentNode.querySelector('[data-form-again]');
+    if(!a) return { offered: false };
+    const label = a.textContent;
+    a.click();
+    const b = window.__f.querySelector('.gui-form-send');
+    return { offered: true, label, sent: !!window.__f.dataset.sent, inert: window.__f.hasAttribute('inert'), enabled: !b.disabled, send: b.textContent,
+      gone: !window.__f.parentNode.querySelector('[data-form-again]'), focus: document.activeElement === window.__f.querySelector('input') };
+  });
+  ok(again.offered && again.label === 'Answer again', 'a form marked Answered by a guess offers Answer again', again);
+  ok(!again.sent && !again.inert && again.enabled && again.send !== 'Answered' && again.gone && again.focus,
+    'pressing it opens the form to answer, with the send button back and the cursor in the first field', again);
+  /* Answered by its own record: that answer is in the chat, nothing to reopen. */
+  const recorded = await page.evaluate(() => {
+    const raw = { title: 'Trip A', fields: [{ id: 'seats', label: 'Seats', type: 'number' }] };
+    const fid = 'c1:0:0:' + _formHash(JSON.stringify(raw));
+    _formCtx = { cv: 'c1', mi: 0, m: { _forms: { [fid]: { sent: 1, v: { seats: '2' } } } }, ord: 0, later: 'Trip A\n- Seats: 2' };
+    const d = document.createElement('div'); d.innerHTML = _guiForm(raw); _formCtx = null;
+    return { sent: !!d.querySelector('form').dataset.sent, offered: !!d.querySelector('[data-form-again]') };
+  });
+  ok(recorded.sent && !recorded.offered, 'a form with a record of being sent offers nothing to reopen', recorded);
 }
 
 section('D20 and D21: fine steps keep their value, and nonzero never reads 0');

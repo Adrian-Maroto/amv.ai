@@ -16066,13 +16066,14 @@ function _guiForm(raw){
   const fid = ctx ? (String(ctx.cv || '') + ':' + ctx.mi + ':' + (ctx.ord++) + ':' + _formHash(JSON.stringify(raw))) : '';
   /* Sent before: by its record, or - for a chat from before the record - by
      a later message that carries this form's own answer lines. */
-  let done = !!(fid && _formSentRecord(fid));
+  let done = !!(fid && _formSentRecord(fid)), guessed = false;
   if(!done && ctx && ctx.later && !(ctx.m && ctx.m._forms && ctx.m._forms[fid])){
     /* Only when the later message is clearly this form's answer (Build 24
        audit D19): its title line, or a line for every one of its fields -
        one shared label such as "Seats" is not enough. */
     done = (spec0.title && ctx.later.indexOf(spec0.title + '\n- ') >= 0)
       || spec0.fields.every(f => ctx.later.indexOf('- ' + f.label + ': ') >= 0);
+    guessed = done;
   }
   /* The draft, put back over the defaults - or, once sent, what was sent. */
   const rec = (fid && ctx && ctx.m && ctx.m._forms && ctx.m._forms[fid]) || null;
@@ -16118,7 +16119,11 @@ function _guiForm(raw){
         : T('{0} questions').replace('{0}', spec.fields.length)) + '</p>' : '')
     + '<div class="gui-calc-ins">' + body + '</div>'
     + '<p class="gui-form-err" role="alert" aria-live="assertive"></p>'
-    + '<div class="gui-form-act"><button type="submit" class="btn bp gui-form-send"' + (done ? ' disabled' : '') + '>' + escH(done ? T('Answered') : spec.submit) + '</button></div></form>';
+    + '<div class="gui-form-act"><button type="submit" class="btn bp gui-form-send"' + (done ? ' disabled' : '') + '>' + escH(done ? T('Answered') : spec.submit) + '</button></div></form>'
+    /* Answered by a guess from an older chat's text, not by a record, so it
+       can be wrong: the person can open it again (Build 24 audit D19). A form
+       with a record of being sent offers nothing - that answer is in the chat. */
+    + (guessed ? '<button type="button" class="lnk-inline gui-form-again" data-form-again="' + key + '">' + escH(T('Answer again')) + '</button>' : '');
 }
 
 /* What was filled in, checked, as the lines of a message - or the first
@@ -16212,6 +16217,16 @@ try{
     const fid = f.getAttribute('data-fid');
     if(fid && f.getAttribute('data-sent') !== '1') _formDraftSave(fid, _formValues(f));
   };
+  document.addEventListener('click', (e) => {
+    const a = e.target && e.target.closest && e.target.closest('[data-form-again]');
+    const f = a && document.querySelector('form[data-form="' + a.getAttribute('data-form-again') + '"]');
+    const spec = f && _FORM_SPECS.get(f.getAttribute('data-form'));
+    if(!spec) return;
+    f.removeAttribute('inert'); f.removeAttribute('data-sent');
+    const b = f.querySelector('.gui-form-send'); b.disabled = false; b.textContent = spec.submit;
+    a.remove();
+    try{ f.querySelector('input,select,textarea').focus(); }catch(_){ /* a form with no field still sends */ }
+  });
   document.addEventListener('input', _keep);
   document.addEventListener('change', _keep);
 }catch(e){}
