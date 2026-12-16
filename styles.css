@@ -19114,3 +19114,8 @@ button#nav-av:focus-visible{ outline:2px solid var(--accent); outline-offset:2px
    square always had), and the margins give the bar back its space. On a
    phone it had been stretched to 30x44; it is 30x30 again. */
 #anav button#nav-av{ width:44px!important; height:44px!important; padding:7px!important; margin:-7px -7px -7px -3px; background-clip:content-box!important; border-radius:17px!important; }
+
+/* ── LAYER A520: A WHAT'S NEW LINE THAT LINKS IS A FULL-SIZE TARGET ─────────
+   Build 24 audit A57: each shipped change leads to its screen; on a phone the
+   wrapped link is held to 44px like every control. */
+.wn-items .lnk-inline{ display:inline-block; min-height:44px; text-align:start; padding:var(--sp-1) 0; }

@@ -91,10 +91,10 @@ section('Help and What\u2019s New say where things are now');
     await new Promise(r => setTimeout(r, 300));
     const t = document.getElementById('vc').textContent;
     return { avatar: /avatar at the top right/.test(t), team: /per person a month/.test(t) && !/Teams unlocks on/.test(t),
-             mail: /email me when it is done/i.test(t), news: /Settings opens in the middle/.test(CHANGELOG[0].items.join(' ')) };
+             mail: /email me when it is done/i.test(t), news: CHANGELOG.some(c => /Settings opens in the middle/.test(c.items.join(' '))) };
   });
   ok(r.avatar && r.team && r.mail, 'Help answers where the account menu is, how Team is sold, and the done email', r);
-  ok(r.news, 'and What\u2019s New leads with this round', r);
+  ok(r.news, 'and What\u2019s New still lists that round', r);
 }
 
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));

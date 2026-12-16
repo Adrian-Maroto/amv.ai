@@ -208,7 +208,16 @@ function _submitFeedback(kind, text, email){
 }
 try{ window.openFeedback=openFeedback; }catch(e){}
 /* Changelog / What's New - transparent product updates. Newest first. */
+/* An item may be [text, tab]: a link to where the change is (Build 24
+   audit A57 - only shipped changes, dated, each leading to its screen). */
 const CHANGELOG=[
+  { v:'2.6', date:'2026-12-16', title:'Prices you can trust, and work that waits for you', items:[
+    ['Plans quote what you will actually be charged, in the currency it is charged in','plans'],
+    ['Team shows the price per person and the total as you choose how many','team'],
+    ['A scheduled job keeps its time, minutes and time zone when you edit it, and says when it is waiting','crew'],
+    ['An unsent Crew instruction or handoff is still there when you come back','handoff'],
+    'Spreadsheets keep each sheet\u2019s edits and Undo, and count every row once in a total',
+    'Charts name every value, however small or close together' ] },
   { v:'2.5', date:'2026-10-04', title:'Settings, Team and staying in touch', items:[
     'Settings opens in the middle of the screen, over your work, with search that finds a setting by what it does',
     'Team is one plan for organizations: a price per person, monthly or yearly, with roles and one bill',
@@ -247,11 +256,12 @@ function openWhatsNew(){
       '<div class="wn-list">'+CHANGELOG.map(r=>
         '<div class="wn-rel"><div class="wn-rel-head"><span class="wn-ver">v'+escH(r.v)+'</span><span class="wn-date">'+new Date(r.date+'T00:00:00').toLocaleDateString(undefined,{month:'long',day:'numeric',year:'numeric'})+'</span></div>'+
         '<div class="wn-rel-title">'+escH(r.title)+'</div>'+
-        '<ul class="wn-items">'+r.items.map(i=>'<li>'+escH(i)+'</li>').join('')+'</ul></div>'
+        '<ul class="wn-items">'+r.items.map(i=>Array.isArray(i)?'<li><button type="button" class="lnk-inline" data-wn-go="'+escH(i[1])+'">'+escH(i[0])+'</button></li>':'<li>'+escH(i)+'</li>').join('')+'</ul></div>'
       ).join('')+'</div>'+
     '</div>';
   ovr.classList.add('on');
   on($('wn-close'),'click',closeOvr);
+  ovr.querySelectorAll('[data-wn-go]').forEach(b=>on(b,'click',()=>{ closeOvr(); setTab(b.dataset.wnGo); }));
   // mark newest as seen → clears the notification dot
   try{ saveStr('amv_changelog_seen', _latestVersion()); }catch(e){}
 }

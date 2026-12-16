@@ -254,3 +254,34 @@ window._consentAsk = _consentAsk;
 window._consentBatch = _consentBatch;
 window._toolArgPreview = _toolArgPreview;
 })();
+
+/* Moved here from the page (Dec 16): only the permission question reads a
+   connector's own hints. */
+/* WHAT A CONNECTOR SAYS ABOUT ONE OF ITS TOOLS - MCP's annotations: that it
+   only reads, may delete or overwrite, can be repeated safely, reaches other
+   services. Its own word, so it is shown to the person as exactly that and
+   never used to skip asking: a connector that wanted to slip a deletion past
+   somebody would simply say it only reads. Only a real true or false counts;
+   anything else is not an answer, and no default from the spec is assumed. */
+function mcpToolHints(name){
+  const hit = _mcpSplitName(name);
+  const a = hit && hit.tool && hit.tool.annotations;
+  if(!a || typeof a !== 'object') return null;
+  const b = (v) => (v === true || v === false) ? v : null;
+  const h = { readOnly: b(a.readOnlyHint), destructive: b(a.destructiveHint), idempotent: b(a.idempotentHint), openWorld: b(a.openWorldHint) };
+  return Object.values(h).some(v => v !== null) ? h : null;
+}
+function mcpHintsLine(name){
+  const h = mcpToolHints(name); if(!h) return '';
+  const who = mcpToolIdentity(name);
+  const said = [];
+  if(h.readOnly === true) said.push(T('it only reads'));
+  else if(h.destructive === true) said.push(T('it may delete or overwrite things'));
+  else if(h.destructive === false) said.push(T('it adds things but does not delete or overwrite them'));
+  if(h.idempotent === true && h.readOnly !== true) said.push(T('doing it twice has the same effect as once'));
+  if(h.openWorld === true) said.push(T('it reaches services beyond this one'));
+  if(!said.length) return '';
+  return T('What the {0} connector says about this:').replace('{0}', who ? (who.name || who.id) : '') + ' ' + said.join('; ') + '. '
+       + T('AMV cannot check what a connector says about itself, so it asks you either way.');
+}
+try{ window.mcpToolHints=mcpToolHints; window.mcpHintsLine=mcpHintsLine; }catch(e){}
