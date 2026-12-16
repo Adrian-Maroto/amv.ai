@@ -134,7 +134,8 @@ section('Integrations: every entry, in its topic, through AMV’s browser');
   /* A bank is never opened in AMV's browser, where a signed-in session could
      move money: its row is Link, the read-only bank connection. */
   ok(r.bankBtns.length === 1 && r.bankBtns[0] === 'openBankLink:Link', 'except a bank, which says Link and opens the read-only bank link', r.bankBtns);
-  await page.evaluate(() => document.querySelector('#int-catalog .cc-svc[data-cc="airline"] .cc-use').click());
+  /* AMV's browser opens on the person's own computer (Build 24 audit A37). */
+  await page.evaluate(() => { BRIDGE.connected = true; BRIDGE.cloud = false; document.querySelector('#int-catalog .cc-svc[data-cc="airline"] .cc-use').click(); });
   await page.waitForTimeout(400);
   const v = await page.evaluate(() => ({ tab: S.tab, val: (document.getElementById('mta') || {}).value || '' }));
   ok(v.tab === 'chat' && /AMV’s browser/.test(v.val) && /Aerolínea Prueba 1\b/.test(v.val) && /sign in myself/.test(v.val), 'Use opens a chat naming the site, the person signs in', v.val.slice(0, 100));

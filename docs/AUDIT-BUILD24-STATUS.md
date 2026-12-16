@@ -21,12 +21,12 @@ Order of work follows the audit's own: Main Chat and Handoff, payments and conne
 | D13 | P2 | Usage | Explicit zero usage gets replaced by estimates | Fixed | A count of zero the engine reported is recorded as zero; only a missing count is estimated (both helpers). Same suite. |
 | D14 | P2 | Response fidelity | The standard completion path rewrites literal punctuation | Fixed (code and quotes); house dash rule kept for prose | The short helper and the renderer keep code and words inside quotation marks exactly; AMV's own prose still follows the house rule on long dashes (an owner rule). Same suite. |
 | D15 | P2 | Study tools | New flashcards and tests inherit an earlier attempt | Fixed | Progress in a deck, a test, a glossary or a recipe is kept per chat, per message and per piece, not by content alone: the same blocks in another chat start on card one with nothing answered, and the first chat keeps its place. A retake after a revision is a different piece (its content differs). Suite `flashcards-and-practice-tests` (broken on purpose: fails). |
-| D16 | P2 | Interactive forms | Option limits silently remove selected and distinct choices | Open |  |
-| D17 | P1 | Interactive forms | A slider can show 20 while submitting 10 | Open |  |
-| D18 | P2 | Interactive forms | An invalid numeric step reaches the answer text | Open |  |
-| D19 | P2 | Interactive forms | A repeated label can lock an unrelated form | Open |  |
-| D20 | P2 | Calculators | Valid fine-grained slider values lose precision | Open |  |
-| D21 | P2 | Calculators | Formatting makes nonzero values look exactly zero | Open |  |
+| D16 | P2 | Interactive forms | Option limits silently remove selected and distinct choices | Fixed | Choices kept whole (160 chars) and distinct, up to 60; more, or two identical, and the block is shown as written rather than as a form missing some; a preselected 27th of 31 stays chosen. a-form-sends-what-it-shows |
+| D17 | P1 | Interactive forms | A slider can show 20 while submitting 10 | Fixed | A slider's default is put inside its ends and on a step once, so label and sent value are one number (20 on 0-10 shows and sends 10); drafts too. a-form-sends-what-it-shows |
+| D18 | P2 | Interactive forms | An invalid numeric step reaches the answer text | Fixed | The reader refuses a number between its steps ('Cars goes in steps of 1.') and a field the browser could not read, with focus returned; 1.5 is fine for a half-unit field. a-form-sends-what-it-shows |
+| D19 | P2 | Interactive forms | A repeated label can lock an unrelated form | Fixed | An older chat marks a form Answered only for its own title line or a line for every one of its fields - one shared 'Seats' no longer locks Compare tickets. a-form-sends-what-it-shows. Not done: an explicit reset offer for uncertain old matches. |
+| D20 | P2 | Calculators | Valid fine-grained slider values lose precision | Fixed | Slider steps written as 1e-7 keep their decimals: 0.0000003 and 1.0000004 hold. a-form-sends-what-it-shows |
+| D21 | P2 | Calculators | Formatting makes nonzero values look exactly zero | Fixed | A nonzero value too small for the usual decimals is shown to two significant digits (0.00001, 0.004%, $0.003); only zero reads 0. a-form-sends-what-it-shows (mutation: old 05f/05g -> 11 failures) |
 | D22 | P1 | Spreadsheets | Changing sheets discards an edited cell and undo history | Open |  |
 | D23 | P1 | Spreadsheets | A formula in another column removes a real row from totals | Open |  |
 | D24 | P2 | Spreadsheets | An import can lose its original delimiter on download | Open |  |

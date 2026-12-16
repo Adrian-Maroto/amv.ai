@@ -15826,21 +15826,31 @@ function _calcSpec(raw){
   return { title: String(raw.title || '').slice(0, 80), currency: cur, ins, outs, note: String(raw.note || '').slice(0, 200) };
 }
 
+/* How many decimals a number is written with - 1e-7 included, which
+   String() writes in exponent form (Build 24 audit D20: a 0.0000001 step
+   counted as whole numbers, so 0.0000003 became 0). */
+function _decs(x){ const m = /^-?\d*(?:\.(\d+))?(?:e([-+]\d+))?$/i.exec(String(x)) || []; return Math.max(0, (m[1] || '').length - (+m[2] || 0)); }
 function _calcRangeValue(v, min, max, step){
   if(!isFinite(v)) v = min + (max - min) / 2;
   v = Math.min(max, Math.max(min, v));
   if(step !== undefined && step > 0){
-    const dp = (String(step).split('.')[1] || '').length;
     let n = Math.round((v - min) / step);
     let r = min + n * step;
-    if(r > max + 1e-9) r = min + (n - 1) * step;
-    v = +r.toFixed(Math.min(10, dp + ((String(min).split('.')[1] || '').length)));
+    if(r > max + step * 1e-6) r = min + (n - 1) * step;
+    v = +r.toFixed(Math.min(20, Math.max(_decs(step), _decs(min))));
   }
   return v;
 }
 function _calcFormat(v, o, cur){
   if(typeof v !== 'number' || !isFinite(v)) return '—';
+  /* NOT ZERO UNLESS IT IS (Build 24 audit D21). 0.00001 read 0 and 0.004%
+     read 0%: a value too small for the usual decimals is shown to two
+     significant digits instead, so only a real zero reads as one. */
+  const tiny = (d) => v !== 0 && Math.abs(v) < 0.5 * Math.pow(10, -d);
   try{
+    if(o.format === 'money' && tiny(2)) return (cur ? new Intl.NumberFormat(undefined, { style: 'currency', currency: cur, maximumSignificantDigits: 2 }) : new Intl.NumberFormat(undefined, { maximumSignificantDigits: 2 })).format(v) + (!cur && o.unit ? ' ' + o.unit : '');
+    if(o.format !== 'money' && o.format !== 'integer' && tiny(o.format === 'percent' ? 2 : 4))
+      return new Intl.NumberFormat(undefined, { maximumSignificantDigits: 2 }).format(v) + (o.format === 'percent' ? '%' : (o.unit ? ' ' + o.unit : ''));
     if(o.format === 'money'){
       if(cur) return new Intl.NumberFormat(undefined, { style: 'currency', currency: cur }).format(v);
       return (o.unit && o.unit.length <= 3 && !/^[a-z]/i.test(o.unit) ? o.unit : '') + new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v) + (o.unit && /^[a-z]/i.test(o.unit) ? ' ' + o.unit : '');
@@ -15928,7 +15938,7 @@ try{ window._guiCalc = _guiCalc; window._calcCompile = _calcCompile; window._cal
    ══════════════════════════════════════════════════════════════════════ */
 const FORM_TYPES = new Set(['text', 'longtext', 'number', 'select', 'multi', 'range', 'toggle', 'date']);
 const FORM_ID = /^[A-Za-z][A-Za-z0-9_]{0,23}$/;
-const FORM_MAX = 40;
+const FORM_MAX = 40, FORM_OPTS = 60;
 /* A form in a chat is no place for a secret. The model is told never to ask
    for one, and this holds when it does: a field that reads like a password, a
    card, a bank account or an identity number means the block is not drawn. */
@@ -15953,9 +15963,16 @@ function _formSpec(raw){
     ids.add(f.id);
     const o = { id: f.id, type, label: s(f.label || f.id, 80), required: !!f.required, help: s(f.help, 140) };
     if(type === 'select' || type === 'multi'){
-      o.options = (Array.isArray(f.options) ? f.options : []).slice(0, 20).map(x => s(typeof x === 'object' && x ? (x.label ?? x.value) : x, 60)).filter(Boolean);
-      if(o.options.length < 2) return null;
-      const d = Array.isArray(f.value) ? f.value.map(String) : f.value != null ? [String(f.value)] : [];
+      /* EVERY CHOICE, WHOLE AND DISTINCT (Build 24 audit D16). Twenty were
+         kept and the rest dropped - a preselected 27th with them - and two
+         labels alike for their first 60 characters became one. Up to
+         FORM_OPTS are kept at full length; more, or two the same, and the
+         block is not a form AMV can draw honestly, so it is shown as written. */
+      const raw0 = Array.isArray(f.options) ? f.options : [];
+      if(raw0.length > FORM_OPTS) return null;
+      o.options = raw0.map(x => s(typeof x === 'object' && x ? (x.label ?? x.value) : x, 160)).filter(Boolean);
+      if(o.options.length < 2 || new Set(o.options).size !== o.options.length) return null;
+      const d = Array.isArray(f.value) ? f.value.map(v => s(v, 160)) : f.value != null ? [s(f.value, 160)] : [];
       o.value = d.filter(v => o.options.includes(v));
       if(type === 'select') o.value = o.value.slice(0, 1);
     } else if(type === 'number' || type === 'range'){
@@ -15964,6 +15981,10 @@ function _formSpec(raw){
       o.unit = s(f.unit, 10);
       const v = num(f.value);
       o.value = v !== undefined ? v : type === 'range' ? o.min : undefined;
+      /* A slider shows and sends one number (D17): a default outside its
+         ends, or between its steps, is put where the slider can be - once,
+         here - so the label never says 20 while 10 is sent. */
+      if(type === 'range') o.value = _calcRangeValue(o.value, o.min, o.max, o.step);
     } else if(type === 'toggle'){
       o.value = !!f.value;
     } else if(type === 'date'){
@@ -16032,7 +16053,11 @@ function _guiForm(raw){
      a later message that carries this form's own answer lines. */
   let done = !!(fid && _formSentRecord(fid));
   if(!done && ctx && ctx.later && !(ctx.m && ctx.m._forms && ctx.m._forms[fid])){
-    done = spec0.fields.some(f => ctx.later.indexOf('- ' + f.label + ': ') >= 0);
+    /* Only when the later message is clearly this form's answer (Build 24
+       audit D19): its title line, or a line for every one of its fields -
+       one shared label such as "Seats" is not enough. */
+    done = (spec0.title && ctx.later.indexOf(spec0.title + '\n- ') >= 0)
+      || spec0.fields.every(f => ctx.later.indexOf('- ' + f.label + ': ') >= 0);
   }
   /* The draft, put back over the defaults - or, once sent, what was sent. */
   const rec = (fid && ctx && ctx.m && ctx.m._forms && ctx.m._forms[fid]) || null;
@@ -16044,7 +16069,7 @@ function _guiForm(raw){
     if(f.type === 'multi') g.value = (Array.isArray(v) ? v : []).filter(x => f.options.includes(x));
     else if(f.type === 'select') g.value = f.options.includes(String(v)) ? [String(v)] : [];
     else if(f.type === 'toggle') g.value = !!v;
-    else if(f.type === 'number' || f.type === 'range'){ const n = v === '' ? undefined : +v; g.value = (n !== undefined && isFinite(n)) ? n : (f.type === 'range' ? f.value : undefined); }
+    else if(f.type === 'number' || f.type === 'range'){ const n = v === '' ? undefined : +v; g.value = (n !== undefined && isFinite(n)) ? n : (f.type === 'range' ? f.value : undefined); if(f.type === 'range') g.value = _calcRangeValue(g.value, f.min, f.max, f.step); }
     else g.value = String(v == null ? '' : v);
     return g;
   }) }) : spec0;
@@ -16092,10 +16117,14 @@ function _formRead(form, spec){
       const el = form.querySelector('[name="' + f.id + '"]'); if(!el) continue;
       if(f.type === 'toggle') v = el.checked ? T('Yes') : T('No');
       else v = String(el.value || '').trim();
-      if(f.type === 'number' && v !== ''){
+      if(f.type === 'number' && (v !== '' || (el.validity && el.validity.badInput))){
         const n = +v;
-        if(!isFinite(n) || (f.min !== undefined && n < f.min) || (f.max !== undefined && n > f.max))
+        if(v === '' || !isFinite(n) || (f.min !== undefined && n < f.min) || (f.max !== undefined && n > f.max))
           return { error: T('{0} needs a number in range.').replace('{0}', f.label), at: el };
+        /* In its steps too (D18): 1.5 cars where cars come whole is said, not sent. */
+        const k = (n - (f.min || 0)) / f.step;
+        if(f.step > 0 && Math.abs(k - Math.round(k)) > 1e-6)
+          return { error: T('{0} goes in steps of {1}.').replace('{0}', f.label).replace('{1}', String(f.step)), at: el };
       }
     }
     if(!v && f.required) return { error: T('{0} is needed.').replace('{0}', f.label), at: form.querySelector('[name="' + f.id + '"]') };

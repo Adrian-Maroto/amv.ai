@@ -139,21 +139,31 @@ function _calcSpec(raw){
   return { title: String(raw.title || '').slice(0, 80), currency: cur, ins, outs, note: String(raw.note || '').slice(0, 200) };
 }
 
+/* How many decimals a number is written with - 1e-7 included, which
+   String() writes in exponent form (Build 24 audit D20: a 0.0000001 step
+   counted as whole numbers, so 0.0000003 became 0). */
+function _decs(x){ const m = /^-?\d*(?:\.(\d+))?(?:e([-+]\d+))?$/i.exec(String(x)) || []; return Math.max(0, (m[1] || '').length - (+m[2] || 0)); }
 function _calcRangeValue(v, min, max, step){
   if(!isFinite(v)) v = min + (max - min) / 2;
   v = Math.min(max, Math.max(min, v));
   if(step !== undefined && step > 0){
-    const dp = (String(step).split('.')[1] || '').length;
     let n = Math.round((v - min) / step);
     let r = min + n * step;
-    if(r > max + 1e-9) r = min + (n - 1) * step;
-    v = +r.toFixed(Math.min(10, dp + ((String(min).split('.')[1] || '').length)));
+    if(r > max + step * 1e-6) r = min + (n - 1) * step;
+    v = +r.toFixed(Math.min(20, Math.max(_decs(step), _decs(min))));
   }
   return v;
 }
 function _calcFormat(v, o, cur){
   if(typeof v !== 'number' || !isFinite(v)) return '—';
+  /* NOT ZERO UNLESS IT IS (Build 24 audit D21). 0.00001 read 0 and 0.004%
+     read 0%: a value too small for the usual decimals is shown to two
+     significant digits instead, so only a real zero reads as one. */
+  const tiny = (d) => v !== 0 && Math.abs(v) < 0.5 * Math.pow(10, -d);
   try{
+    if(o.format === 'money' && tiny(2)) return (cur ? new Intl.NumberFormat(undefined, { style: 'currency', currency: cur, maximumSignificantDigits: 2 }) : new Intl.NumberFormat(undefined, { maximumSignificantDigits: 2 })).format(v) + (!cur && o.unit ? ' ' + o.unit : '');
+    if(o.format !== 'money' && o.format !== 'integer' && tiny(o.format === 'percent' ? 2 : 4))
+      return new Intl.NumberFormat(undefined, { maximumSignificantDigits: 2 }).format(v) + (o.format === 'percent' ? '%' : (o.unit ? ' ' + o.unit : ''));
     if(o.format === 'money'){
       if(cur) return new Intl.NumberFormat(undefined, { style: 'currency', currency: cur }).format(v);
       return (o.unit && o.unit.length <= 3 && !/^[a-z]/i.test(o.unit) ? o.unit : '') + new Intl.NumberFormat(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(v) + (o.unit && /^[a-z]/i.test(o.unit) ? ' ' + o.unit : '');
