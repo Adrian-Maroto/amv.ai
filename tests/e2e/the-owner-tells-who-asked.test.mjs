@@ -19,7 +19,8 @@ const picked = await page.evaluate(() => {
 
 section('Only an app that connects now offers to tell the people who asked');
 {
-  const r = await page.evaluate(([live, waiting]) => {
+  const r = await page.evaluate(async ([live, waiting]) => {
+    await _lazyLoad('settings-panes.js', () => typeof window._founderDashHTML === 'function');
     const host = document.createElement('div');
     let html = '';
     try { html = _founderDashHTML({ spend: { today: 0, cap: 500, killed: false }, plans: {}, users: [], appRequests: { top: [{ app: live.slug, people: 3 }, { app: waiting.slug, people: 5 }], complete: true } }); }

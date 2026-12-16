@@ -736,6 +736,11 @@ function _integrationsCatalogHTML(opts){
      every word, each with its own Connect or Use - shown whole, no See more. */
   const qWords=(opts && opts.query) ? String(opts.query).toLowerCase().split(/\s+/).filter(Boolean) : null;
   const hit=(a)=>{ const h=(a.name+' '+a.desc+' '+T(a.desc)).toLowerCase(); return qWords.every(w=>h.indexOf(w)>=0); };
+  /* THE NAME SEARCHED FOR COMES FIRST (Build 24 audit D46: X was 29th
+     behind Cox, Notion Calendar beat Notion, Canvas LMS beat Canva). The
+     exact name, then a name that starts with it, then one with a word that
+     does, then the name holding it, then the line under it - across topics. */
+  const qs=qWords&&qWords.join(' '), sc=(a)=>{ const n=a.name.toLowerCase(); return n===qs?0:!n.indexOf(qs)?1:(' '+n).indexOf(' '+qs)>=0?2:n.indexOf(qs)>=0?3:4; };
   const sections=_appCats().map(c=>{
     /* Connected, then connectable, then the rest - so a connection somebody
        has is never hidden behind Show all, and Settings (which keeps only the
@@ -765,7 +770,7 @@ function _integrationsCatalogHTML(opts){
         return { a, o, rank, k:(k==null?0:k), i:(k==null&&local(a))?1.5:i }; })
       .sort((x,y)=>x.rank-y.rank||x.k-y.k||x.i-y.i);
     let list=rows;
-    if(qWords){ list=rows.filter(r=>hit(r.a)); if(!list.length) return ''; }
+    if(qWords){ list=rows.filter(r=>hit(r.a)).sort((x,y)=>sc(x.a)-sc(y.a)); if(!list.length) return ''; }
     if(only){
       /* One row per grant. A Google connection lights Gmail, Calendar, Drive,
          Docs, Sheets, Slides and Classroom, and Settings listing seven rows
@@ -812,8 +817,8 @@ function _integrationsCatalogHTML(opts){
           +escH(open ? T('Show fewer') : T('See the remaining {0}').replace('{0}', rest))
           +'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
           +(open ? '<path d="M6 15l6-6 6 6"/>' : '<path d="M5 12h14M13 6l6 6-6 6"/>')+'</svg></button></div>' : '';
-    return cat(c.t, html, only?'':c.q, req+more, only?'':c.id);
-  }).join('');
+    return [cat(c.t, html, only?'':c.q, req+more, only?'':c.id), qWords?sc(list[0].a):0];
+  }).filter(x=>x).sort((x,y)=>x[1]-y[1]).map(x=>x[0]).join('');
   return ''+
     (guest && !only
       ? '<div class="int-guest">'+

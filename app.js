@@ -31705,67 +31705,6 @@ function _scanNoteHTML(d){
   return '<div class="fd-scan">'+escH(sc.note||'')+'</div>';
 }
 
-/* The connector catalogue entry for a waitlist slug, if it is one. */
-function _fdApp(slug){
-  try{ for(const c of _appCats()) for(const a of c.apps) if(a.slug===slug) return a; }catch(e){}
-  return null;
-}
-/* Render the founder dashboard from the /v1/admin/stats payload. */
-function _founderDashHTML(d){
-  const fmt=n=>(n||0).toLocaleString();
-  const money=n=>'$'+(n||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
-  const sp=d.spend||{}, us=d.users||{}, rev=d.revenue||{}, mg=d.margin||{};
-  const byPlan=us.byPlan||{};
-  const spendPct=Math.min(100, sp.pctOfCap||0);
-  const spendColor = spendPct>=90?'#e06464':(spendPct>=70?'#cfa851':'var(--accent)');
-  const rows=(d.topSpenders||[]).slice(0,12).map(u=>
-    '<div class="fd-row"><span class="fd-row-email">'+_esc(u.email)+'</span><span class="fd-row-plan">'+u.plan+'</span><span class="fd-row-cost">'+money(u.monthCostUSD)+'</span></div>').join('')
-    || '<div class="fd-row"><span style="color:var(--mu)">No usage yet.</span></div>';
-  const estProfit=(rev.estMRR||0)-(mg.estMonthlyCost||0);
-  return ''+
-    _scanNoteHTML(d)+
-    // hero metrics
-    '<div class="fd-grid">'+
-      '<div class="fd-card"><div class="fd-n">'+money(rev.estMRR)+'</div><div class="fd-l">Est. MRR</div><div class="fd-sub">'+money(rev.estARR)+' ARR</div></div>'+
-      '<div class="fd-card"><div class="fd-n">'+fmt(us.paying)+'</div><div class="fd-l">Paying users</div><div class="fd-sub">'+fmt(us.total)+' total</div></div>'+
-      '<div class="fd-card"><div class="fd-n">'+money(estProfit)+'</div><div class="fd-l">Est. gross profit / mo</div><div class="fd-sub">after AI cost '+money(mg.estMonthlyCost)+'</div></div>'+
-      '<div class="fd-card"><div class="fd-n">'+money(sp.today)+'</div><div class="fd-l">AI spend today</div><div class="fd-sub">cap '+money(sp.cap)+'</div></div>'+
-      /* Work actually done: actions on people's accounts AMV checked were done. */
-      (d.outcomes?'<div class="fd-card"><div class="fd-n">'+fmt(d.outcomes.verified)+'</div><div class="fd-l">Actions confirmed done</div><div class="fd-sub">'+(d.outcomes.verifiedRatePct==null?'none yet this month':d.outcomes.verifiedRatePct+'% confirmed')+' \u00b7 '+fmt(d.outcomes.failed+d.outcomes.not_confirmed)+' failed \u00b7 '+fmt(d.outcomes.undone)+' undone</div></div>':'')+
-    '</div>'+
-    // spend bar + kill switch
-    '<div class="ss2"><h3>Today\u2019s global spend</h3>'+
-      '<div class="usage-bar"><div class="usage-bar-f" style="width:'+spendPct+'%;background:'+spendColor+'"></div></div>'+
-      '<div class="usage-meta"><span>'+money(sp.today)+' of '+money(sp.cap)+' ('+spendPct+'%)</span><span>'+(sp.killed?'\u26D4 Service PAUSED':'\u2705 Service live')+'</span></div>'+
-      '<button class="btn '+(sp.killed?'bp':'bs')+'" id="fd-kill" style="margin-top:12px;font-size:var(--t-sm)">'+(sp.killed?'Resume service':'Pause service (kill switch)')+'</button>'+
-    '</div>'+
-    // one part at a time (80-switches.js on the server; drawn by settings-panes.js)
-    '<div class="ss2" id="fd-switches"><h3>Switch off one part</h3><div class="fd-sw-body fd-loading">Loading\u2026</div></div>'+
-    // plan breakdown
-    '<div class="ss2"><h3>Users by plan</h3><div class="fd-plans">'+
-      ['free','pro','elite','ultra','custom'].map(p=>'<div class="fd-plan"><div class="fd-plan-n">'+fmt(byPlan[p]||0)+'</div><div class="fd-plan-l">'+p+'</div></div>').join('')+
-    '</div></div>'+
-    // top spenders (abuse / margin watch)
-    '<div class="ss2"><h3>Top spenders this month <span style="font-weight:400;color:var(--mu);font-size:var(--t-xs)">(margin &amp; abuse watch)</span></h3>'+
-      '<div class="fd-table"><div class="fd-row fd-head"><span>User</span><span>Plan</span><span>AI cost</span></div>'+rows+'</div>'+
-    '</div>'+
-    /* What to connect next: the apps people pressed Notify me on. */
-    (function(){
-      const ar=d.appRequests||{}, top=ar.top||[];
-      return '<div class="ss2"><h3>Apps people asked for <span style="font-weight:400;color:var(--mu);font-size:var(--t-xs)">(Notify me - connect these next)</span></h3>'+
-        '<div class="fd-table"><div class="fd-row fd-head"><span>App</span><span></span><span>People</span></div>'+
-        (top.length ? top.slice(0,20).map(a=>{
-            /* Once an app connects, the people who asked are told - by one press here. */
-            const slug=String(a.app||'').replace(/^app-/,''), app=_fdApp(slug);
-            return '<div class="fd-row"><span class="fd-row-email">'+_esc(app?app.name:slug)+'</span>'
-              +'<span>'+(app&&app.how?'<button class="btn bs fd-tell" data-fd-tell="'+_esc(slug)+'" data-fd-name="'+_esc(app.name)+'" data-fd-n="'+(+a.people||0)+'">'+_esc(T('It connects now - tell them'))+'</button>':'')+'</span>'
-              +'<span class="fd-row-cost">'+fmt(a.people)+'</span></div>';
-          }).join('')
-                    : '<div class="fd-row"><span style="color:var(--mu)">'+(ar.error?_esc(ar.error):'Nobody has asked yet.')+'</span></div>')+
-        '</div>'+(ar.complete===false&&!ar.error?'<p class="fd-sub">A sample: there are more requests than one read covers.</p>':'')+
-      '</div>';
-    })();
-}
 
 // Leave settings and go back where you came from - the last screen that was
 // not Settings, however many Settings sections were opened on the way.
@@ -35173,6 +35112,11 @@ function _integrationsCatalogHTML(opts){
      every word, each with its own Connect or Use - shown whole, no See more. */
   const qWords=(opts && opts.query) ? String(opts.query).toLowerCase().split(/\s+/).filter(Boolean) : null;
   const hit=(a)=>{ const h=(a.name+' '+a.desc+' '+T(a.desc)).toLowerCase(); return qWords.every(w=>h.indexOf(w)>=0); };
+  /* THE NAME SEARCHED FOR COMES FIRST (Build 24 audit D46: X was 29th
+     behind Cox, Notion Calendar beat Notion, Canvas LMS beat Canva). The
+     exact name, then a name that starts with it, then one with a word that
+     does, then the name holding it, then the line under it - across topics. */
+  const qs=qWords&&qWords.join(' '), sc=(a)=>{ const n=a.name.toLowerCase(); return n===qs?0:!n.indexOf(qs)?1:(' '+n).indexOf(' '+qs)>=0?2:n.indexOf(qs)>=0?3:4; };
   const sections=_appCats().map(c=>{
     /* Connected, then connectable, then the rest - so a connection somebody
        has is never hidden behind Show all, and Settings (which keeps only the
@@ -35202,7 +35146,7 @@ function _integrationsCatalogHTML(opts){
         return { a, o, rank, k:(k==null?0:k), i:(k==null&&local(a))?1.5:i }; })
       .sort((x,y)=>x.rank-y.rank||x.k-y.k||x.i-y.i);
     let list=rows;
-    if(qWords){ list=rows.filter(r=>hit(r.a)); if(!list.length) return ''; }
+    if(qWords){ list=rows.filter(r=>hit(r.a)).sort((x,y)=>sc(x.a)-sc(y.a)); if(!list.length) return ''; }
     if(only){
       /* One row per grant. A Google connection lights Gmail, Calendar, Drive,
          Docs, Sheets, Slides and Classroom, and Settings listing seven rows
@@ -35249,8 +35193,8 @@ function _integrationsCatalogHTML(opts){
           +escH(open ? T('Show fewer') : T('See the remaining {0}').replace('{0}', rest))
           +'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
           +(open ? '<path d="M6 15l6-6 6 6"/>' : '<path d="M5 12h14M13 6l6 6-6 6"/>')+'</svg></button></div>' : '';
-    return cat(c.t, html, only?'':c.q, req+more, only?'':c.id);
-  }).join('');
+    return [cat(c.t, html, only?'':c.q, req+more, only?'':c.id), qWords?sc(list[0].a):0];
+  }).filter(x=>x).sort((x,y)=>x[1]-y[1]).map(x=>x[0]).join('');
   return ''+
     (guest && !only
       ? '<div class="int-guest">'+
