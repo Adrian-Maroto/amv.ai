@@ -180,9 +180,10 @@ function _renderFamilyPaneNow(pane){
      somebody, or holding an invitation - keeps every control here. Anybody
      else reaching this pane by an old link is told so, plainly, and pointed
      at Team; nothing here starts a family for them. Decided only once the
-     server has answered, so a family is never shown the notice by mistake. */
+     server has answered - not when it could not be reached - so a family is
+     never shown the notice by mistake. */
   const st = _FAM_STATE;
-  const known = online ? (!needState && !needPending) : true;
+  const known = online ? (!needState && !needPending && !(st && st.failed)) : true;
   const member = (typeof _inFamily === 'function' && _inFamily()) || pend.length > 0
     || !!(st && (st.payer || st.childOf || (st.parentOf && (st.parentOf.members || []).length)));
   if(known && !member){
@@ -287,7 +288,7 @@ function _renderFamilyPaneNow(pane){
     _FAM_BUSY = true;
     AMV_API.familyGet()
       .then(d => { _FAM_BUSY = false; _FAM_STATE = d; _famRedraw(pane); })
-      .catch(() => { _FAM_BUSY = false; _FAM_STATE = { parentOf:null, childOf:null }; _famRedraw(pane); });
+      .catch(() => { _FAM_BUSY = false; _FAM_STATE = { parentOf:null, childOf:null, failed:true }; _famRedraw(pane); });
   }
   if(needPending && !_FAM_PEND_BUSY && online){
     _FAM_PEND_BUSY = true;

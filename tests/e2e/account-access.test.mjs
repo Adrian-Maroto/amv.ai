@@ -26,8 +26,10 @@ const { page, errors } = app;
 await page.evaluate(() => document.getElementById('cookie-consent-banner')?.remove());
 
 /* `serve(path, body)` decides every server answer for the pane. */
+/* A parent on Family: since Dec 16 the pane's controls are for accounts in a
+   family (Build 24 audit A35). */
 const openPane = (serveSrc) => page.evaluate(async (src) => {
-  window.__calls = [];
+  window.__calls = []; saveStr('amv_plan', 'family');
   saveStr('amv_api_base', 'https://x.test'); saveStr('amv_api_token', 't');
   window.AMV_API.live = true; window.AMV_API.token = 't';
   window.AMV_API._fetch = async (path, init) => {

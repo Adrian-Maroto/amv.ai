@@ -75,6 +75,13 @@ section('Build 24 audit A35: an old link to Family, for an account not in one');
   const form = await page.evaluate(() => ({ invite: !!document.getElementById('fam-inv-send'), add: /Add someone to your family/.test(document.querySelector('[data-fam-pane]') ? document.querySelector('[data-fam-pane]').innerText : document.body.innerText) }));
   ok(!form.invite && !form.add, 'and offers no way to start a family', form);
   ok(/Your Family plan covers everyone here/.test(payer) && /Add someone to your family/.test(payer), 'a family on the plan keeps every control, adding people included');
+  const down = await page.evaluate(async () => {
+    Object.defineProperty(AMV_API, 'live', { configurable: true, get: () => true }); Object.defineProperty(AMV_API, 'hasSession', { configurable: true, get: () => true });
+    _FAM_STATE = { parentOf: null, childOf: null, failed: true }; _FAM_PENDING = { invitations: [] };
+    _renderFamilyPane(document.querySelector('[data-fam-pane]'));
+    return (document.querySelector('[data-fam-pane]').innerText || '').replace(/\s+/g, ' ');
+  });
+  ok(!/no longer offered/.test(down), 'when the server could not be reached, nobody is told Family has closed', down.slice(0, 160));
   ok(/Their Family plan pays for your AMV/.test(kidCovered) && /wants to add you to their family/.test(inv), 'a member and somebody with an invitation keep theirs too');
 }
 
