@@ -175,14 +175,24 @@ const toS = v => typeof v === 'boolean' ? (v ? 'TRUE' : 'FALSE') : typeof v === 
 const truthy = v => typeof v === 'boolean' ? v : typeof v === 'number' ? v !== 0 : !!num(v);
 const flat = a => Array.isArray(a) ? a : [a];
 const nums = args => { const o = []; for(const a of args){ if(Array.isArray(a)){ for(const x of a){ if(x instanceof Err) return x; if(typeof x === 'number') o.push(x); } } else { const n = toN(a); if(n instanceof Err) return n; o.push(n); } } return o; };
+/* The criteria spreadsheets accept (Build 24 audit D27): numbers compared
+   as numbers; text equal, unequal or in alphabetical order, case aside;
+   * and ? as wildcards, ~ before one to mean the character itself. A number
+   is never compared with text, and text never with a number. */
 function crit(c){
-  const m = /^(<>|<=|>=|=|<|>)?(.*)$/.exec(String(c));
+  if(c instanceof Err) return c;
+  const m = /^(<>|<=|>=|=|<|>)?([\s\S]*)$/.exec(String(c));
   const op = m[1] || '=', rhs = m[2], rn = num(rhs);
+  const wild = rn === null && /(^|[^~])[*?]/.test(rhs) && (op === '=' || op === '<>');
+  const re = wild ? new RegExp('^' + rhs.toLowerCase().replace(/~([*?~])|([*?])|([.+^${}()|[\]\\])/g, (x, lit, w, sp) => lit ? '\\' + lit : w ? (w === '*' ? '[\\s\\S]*' : '[\\s\\S]') : '\\' + sp) + '$') : null;
+  const lit = rhs.replace(/~([*?~])/g, '$1').toLowerCase();
   return v => {
     const vn = typeof v === 'number' ? v : num(v);
-    if(rn !== null && vn !== null){ return op === '=' ? vn === rn : op === '<>' ? vn !== rn : op === '<' ? vn < rn : op === '>' ? vn > rn : op === '<=' ? vn <= rn : vn >= rn; }
-    const a = toS(v).toLowerCase(), b = rhs.toLowerCase();
-    return op === '=' ? a === b : op === '<>' ? a !== b : false;
+    if(rn !== null){ if(vn === null) return op === '<>'; return op === '=' ? vn === rn : op === '<>' ? vn !== rn : op === '<' ? vn < rn : op === '>' ? vn > rn : op === '<=' ? vn <= rn : vn >= rn; }
+    if(typeof v === 'number' && rhs !== '') return op === '<>';
+    const a = toS(v).toLowerCase();
+    if(re) return op === '=' ? re.test(a) : !re.test(a);
+    return op === '=' ? a === lit : op === '<>' ? a !== lit : op === '<' ? a < lit : op === '>' ? a > lit : op === '<=' ? a <= lit : a >= lit;
   };
 }
 const FN = {
@@ -193,7 +203,11 @@ const FN = {
   MEDIAN: a => { const n = nums(a); if(n instanceof Err) return n; if(!n.length) return E('#NUM!'); const s = n.slice().sort((x, y) => x - y), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; },
   COUNT: a => a.reduce((s, x) => s + flat(x).filter(v => typeof v === 'number').length, 0),
   COUNTA: a => a.reduce((s, x) => s + flat(x).filter(v => v !== '' && v != null).length, 0),
-  ROUND: a => { const x = toN(a[0]), d = a.length > 1 ? toN(a[1]) : 0; if(x instanceof Err) return x; if(d instanceof Err) return d; const f = Math.pow(10, d); return Math.round(x * f) / f; },
+  /* Half away from zero, the spreadsheet rule, on the decimal written: 2.5 -> 3,
+     -2.5 -> -3, 1.005 -> 1.01, -1.125 -> -1.13 (Build 24 audit D25). */
+  ROUND: a => { const x = toN(a[0]), d0 = a.length > 1 ? toN(a[1]) : 0; if(x instanceof Err) return x; if(d0 instanceof Err) return d0;
+    const d = Math.trunc(d0), y = d >= 0 ? Math.abs(x) * Math.pow(10, d) : Math.abs(x) / Math.pow(10, -d), r = Math.round(+y.toPrecision(15));
+    return (x < 0 ? -1 : 1) * (d >= 0 ? r / Math.pow(10, d) : r * Math.pow(10, -d)); },
   ABS: a => { const x = toN(a[0]); return x instanceof Err ? x : Math.abs(x); },
   IF: a => { if(a[0] instanceof Err) return a[0]; return truthy(a[0]) ? (a.length > 1 ? a[1] : true) : (a.length > 2 ? a[2] : false); },
   IFERROR: a => a[0] instanceof Err ? (a.length > 1 ? a[1] : '') : a[0],
@@ -205,9 +219,11 @@ const FN = {
   UPPER: a => toS(a[0]).toUpperCase(),
   LOWER: a => toS(a[0]).toLowerCase(),
   TRIM: a => toS(a[0]).trim().replace(/\s+/g, ' '),
-  SUMIF: a => { const r = flat(a[0]), s = a.length > 2 ? flat(a[2]) : r, t = crit(a[1]); let n = 0; r.forEach((v, i) => { if(t(v) && typeof s[i] === 'number') n += s[i]; }); return n; },
-  COUNTIF: a => { const t = crit(a[1]); return flat(a[0]).filter(t).length; },
-  AVERAGEIF: a => { const r = flat(a[0]), s = a.length > 2 ? flat(a[2]) : r, t = crit(a[1]); let n = 0, k = 0; r.forEach((v, i) => { if(t(v) && typeof s[i] === 'number'){ n += s[i]; k++; } }); return k ? n / k : E('#DIV/0!'); },
+  /* A matching value that is an error makes the result that error, as SUM
+     does - 3, #DIV/0! and 5 never add up to 8 (Build 24 audit D26). */
+  SUMIF: a => { const r = flat(a[0]), s = a.length > 2 ? flat(a[2]) : r, t = crit(a[1]); if(t instanceof Err) return t; let n = 0; for(let i = 0; i < r.length; i++){ if(!(r[i] instanceof Err) && t(r[i])){ if(s[i] instanceof Err) return s[i]; if(typeof s[i] === 'number') n += s[i]; } } return n; },
+  COUNTIF: a => { const t = crit(a[1]); if(t instanceof Err) return t; return flat(a[0]).filter(v => !(v instanceof Err) && t(v)).length; },
+  AVERAGEIF: a => { const r = flat(a[0]), s = a.length > 2 ? flat(a[2]) : r, t = crit(a[1]); if(t instanceof Err) return t; let n = 0, k = 0; for(let i = 0; i < r.length; i++){ if(!(r[i] instanceof Err) && t(r[i])){ if(s[i] instanceof Err) return s[i]; if(typeof s[i] === 'number'){ n += s[i]; k++; } } } return k ? n / k : E('#DIV/0!'); },
 };
 FN.AVG = FN.AVERAGE; FN.CONCATENATE = FN.CONCAT;
 
@@ -326,7 +342,20 @@ function book(){
 /* Rows that summarise other rows - a "Total" whose cells are =SUM(C2:C6).
    They stay put when sorting, and they are left out of anything that adds a
    column up again, or the total would be counted twice. */
+/* A SUBTOTAL ROW AGGREGATES OTHER ROWS (Build 24 audit D23). It used to be
+   any row with a formula naming another row, so =B2 in a Prior column took
+   that row's Spend out of the Spend total (12 instead of 26). Now only a
+   row that adds up, averages or counts a range of others is one. */
+const AGG = /\b(SUM|AVERAGE|AVG|COUNT|COUNTA|MIN|MAX|MEDIAN|SUMIF|COUNTIF|AVERAGEIF)\s*\(/i;
 function summaryRows(){
+  const out = new Set();
+  for(let r = 1; r < st.grid.length; r++)
+    if(st.grid[r].some(s => typeof s === 'string' && s[0] === '=' && AGG.test(s.split(/("(?:[^"]|"")*")/).filter((x, i) => i % 2 === 0).join('')) && [...rowsUsed(s)].some(x => x !== r + 1))) out.add(r);
+  return out;
+}
+/* Rows that stay where they are when sorting: any whose formulas name
+   another row, since the reference would not follow the row. */
+function pinnedRows(){
   const out = new Set();
   for(let r = 1; r < st.grid.length; r++)
     if(st.grid[r].some(s => typeof s === 'string' && s[0] === '=' && [...rowsUsed(s)].some(x => x !== r + 1))) out.add(r);
@@ -340,9 +369,13 @@ function isNumCol(b, c){
 }
 
 function open(vc, rows, name, opts){
+  /* The separator is read before the rows are copied - the copy does not
+     carry it, so a tab or semicolon file used to go back out with commas
+     (Build 24 audit D24). */
+  const d0 = rows && rows.delim;
   rows = (rows || []).map(r => r.map(c => c == null ? '' : String(c)));
-  EU = decideEU(rows, rows.delim);
-  st = { ver: 0, delim: rows.delim === ';' || rows.delim === '\t' ? rows.delim : (EU ? ';' : ','), name: name || t('Spreadsheet'), grid: rows, undo: [], filter: '', totals: false, dups: null, pivot: null, focus: null,
+  EU = decideEU(rows, d0);
+  st = { ver: 0, delim: d0 === ';' || d0 === '\t' || d0 === ',' ? d0 : (EU ? ';' : ','), name: name || t('Spreadsheet'), grid: rows, undo: (opts && opts.undo) || [], filter: '', totals: false, dups: null, pivot: null, focus: null,
          sheets: (opts && opts.sheets) || null, sheetIx: (opts && opts.sheetIx) || 0 };
   const box = vc.querySelector('.sh-body');
   if(!box) return;
@@ -372,7 +405,14 @@ function open(vc, rows, name, opts){
   on('sh-addcol', 'click', () => { snapshot(); const w = width(); st.grid.forEach((r, i) => { while(r.length < w) r.push(''); r.push(i === 0 ? t('Column') + ' ' + colName(w) : ''); }); paint(); });
   on('sh-undo', 'click', undo);
   on('sh-xlsx', 'click', downloadXlsx);
-  on('sh-sheet', 'change', e => { const s = st.sheets[+e.target.value]; if(s) open(vc, s.rows, name, { sheets: st.sheets, sheetIx: +e.target.value }); });
+  /* ANOTHER SHEET KEEPS THIS ONE AS IT IS (Build 24 audit D22). A cell
+     still being typed in is committed first, and this sheet's rows and Undo
+     go back into the workbook, so returning to it finds both. */
+  on('sh-sheet', 'change', e => {
+    const a = document.activeElement; if(a && a.classList && a.classList.contains('sh-cell')) a.blur();
+    const here = st.sheets[st.sheetIx]; if(here){ st.grid.delim = st.delim; here.rows = st.grid; here.undo = st.undo; }
+    const s = st.sheets[+e.target.value]; if(s) open(vc, s.rows, name, { sheets: st.sheets, sheetIx: +e.target.value, undo: s.undo });
+  });
   paint();
 }
 
@@ -391,6 +431,7 @@ function paint(){
     if(q && !g[r].some((_, c) => disp(b, c, r).toLowerCase().includes(q))) continue;
     rows.push(r);
   }
+  st.visible = rows;
   const shown = rows.slice(0, SHOW_ROWS);
   const head = '<tr><th class="sh-rn" scope="col"><span class="sr-only">' + esc(t('Row')) + '</span></th>' + Array.from({ length: w }, (_, c) =>
     '<th scope="col"' + (st.sorted && st.sorted.c === c ? ' aria-sort="' + (st.sorted.d > 0 ? 'ascending' : 'descending') + '"' : '') + '><div class="sh-th"><span class="sh-cell" contenteditable="true" data-c="' + c + '" data-r="0" spellcheck="false">' + esc(disp(b, c, 0)) + '</span>'
@@ -455,12 +496,19 @@ function refresh(){
   const ub = $('sh-undo'); if(ub) ub.disabled = !st.undo.length;
   if(st.pivot) paintPivot();
 }
+/* The rows the totals line adds: every data row, or - while a filter is on -
+   the data rows it shows, and the label says which (D23). */
+function totalRows(){
+  if(!st.filter.trim() || !st.visible) return dataRows();
+  const skip = summaryRows(); return st.visible.filter(r => !skip.has(r));
+}
 function footHTML(b){
   const g = st.grid, w = width();
   if(!st.totals || g.length < 2) return '';
+  const rs = totalRows(), lab = st.filter.trim() ? t('Total of shown rows') : t('Total');
   return '<tfoot><tr><th class="sh-rn" scope="row">Σ</th>' + Array.from({ length: w }, (_, c) => {
-    if(isNumCol(b, c)){ const v = FN.SUM([dataRows().map(r => b.val(c, r))]); return '<td class="sh-n">' + esc(show(v)) + '</td>'; }
-    return c === 0 ? '<td><b>' + esc(t('Total')) + '</b></td>' : '<td></td>';
+    if(isNumCol(b, c)){ const v = FN.SUM([rs.map(r => b.val(c, r))]); return '<td class="sh-n">' + esc(show(v)) + '</td>'; }
+    return c === 0 ? '<td><b>' + esc(lab) + '</b></td>' : '<td></td>';
   }).join('') + '</tr></tfoot>';
 }
 function focusCell(c, r){
@@ -483,7 +531,9 @@ function colStats(c){
 function sortBy(c){
   const g = st.grid, b = book();
   const d = st.sorted && st.sorted.c === c ? -st.sorted.d : 1;
-  const free = dataRows(), slots = free.slice();
+  const pin = pinnedRows(), free = [];
+  for(let r = 1; r < g.length; r++) if(!pin.has(r)) free.push(r);
+  const slots = free.slice();
   const key = r => b.val(c, r);
   const coll = (() => { try{ return new Intl.Collator(undefined, { numeric: true, sensitivity: 'base' }); }catch(e){ return null; } })();
   const order = free.slice().sort((x, y) => {
@@ -593,7 +643,7 @@ function csv(){
     }
     rows.push(cells.join(D));
   }
-  if(st.totals){ rows.push(Array.from({ length: w }, (_, c) => c === 0 && !isNumCol(b, 0) ? t('Total') : isNumCol(b, c) ? q(plain(FN.SUM([dataRows().map(r => b.val(c, r))]))) : '').join(D)); }
+  if(st.totals){ rows.push(Array.from({ length: w }, (_, c) => c === 0 && !isNumCol(b, 0) ? t('Total') : isNumCol(b, c) ? q(plain(FN.SUM([totalRows().map(r => b.val(c, r))]))) : '').join(D)); }
   return rows.join('\r\n');
 }
 function downloadCSV(){
@@ -688,5 +738,5 @@ function fromReaderText(text){
   return out;
 }
 
-window.amvSheet = { parse, open, ask, downloadCSV, fromReaderText, _test: { num, Book, parseFormula, safeFormula, show, setEU: v => { EU = v; } } };
+window.amvSheet = { parse, open, ask, downloadCSV, fromReaderText, _test: { num, Book, parseFormula, csv, safeFormula, show, setEU: v => { EU = v; } } };
 })();

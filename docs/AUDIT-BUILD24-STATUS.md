@@ -27,12 +27,12 @@ Order of work follows the audit's own: Main Chat and Handoff, payments and conne
 | D19 | P2 | Interactive forms | A repeated label can lock an unrelated form | Fixed | An older chat marks a form Answered only for its own title line or a line for every one of its fields - one shared 'Seats' no longer locks Compare tickets. a-form-sends-what-it-shows. Not done: an explicit reset offer for uncertain old matches. |
 | D20 | P2 | Calculators | Valid fine-grained slider values lose precision | Fixed | Slider steps written as 1e-7 keep their decimals: 0.0000003 and 1.0000004 hold. a-form-sends-what-it-shows |
 | D21 | P2 | Calculators | Formatting makes nonzero values look exactly zero | Fixed | A nonzero value too small for the usual decimals is shown to two significant digits (0.00001, 0.004%, $0.003); only zero reads 0. a-form-sends-what-it-shows (mutation: old 05f/05g -> 11 failures) |
-| D22 | P1 | Spreadsheets | Changing sheets discards an edited cell and undo history | Open |  |
-| D23 | P1 | Spreadsheets | A formula in another column removes a real row from totals | Open |  |
-| D24 | P2 | Spreadsheets | An import can lose its original delimiter on download | Open |  |
-| D25 | P2 | Spreadsheets | Decimal rounding behaves asymmetrically at ties | Open |  |
-| D26 | P1 | Spreadsheets | Conditional aggregates silently omit a matching error | Open |  |
-| D27 | P2 | Spreadsheets | Unsupported criteria produce plausible zero counts | Open |  |
+| D22 | P1 | Spreadsheets | Changing sheets discards an edited cell and undo history | Fixed | Changing sheets commits a cell still being typed in and keeps each sheet's rows and Undo in the workbook; returning to A shows 45 and undoes only A. a-spreadsheet-keeps-every-value |
+| D23 | P1 | Spreadsheets | A formula in another column removes a real row from totals | Fixed | A subtotal row is one that aggregates a range of others; =B2 elsewhere no longer drops its row (26, not 12). A real subtotal row is not counted twice; with a filter on the totals line adds the shown rows and says 'Total of shown rows' (CSV follows). Sorting keeps its own pinned-row rule. a-spreadsheet-keeps-every-value |
+| D24 | P2 | Spreadsheets | An import can lose its original delimiter on download | Fixed | The separator is read before the rows are copied, so tab and semicolon files are written back with tabs and semicolons. a-spreadsheet-keeps-every-value |
+| D25 | P2 | Spreadsheets | Decimal rounding behaves asymmetrically at ties | Fixed | ROUND is half away from zero on the decimal written: -3, 3, 1.01, -1.13, negative places too. a-spreadsheet-keeps-every-value |
+| D26 | P1 | Spreadsheets | Conditional aggregates silently omit a matching error | Fixed | A matching error makes SUMIF/AVERAGEIF that error, as SUM does; non-matching errors change nothing and IFERROR still falls back. a-spreadsheet-keeps-every-value |
+| D27 | P2 | Spreadsheets | Unsupported criteria produce plausible zero counts | Fixed | Criteria: * and ? wildcards with ~ escapes, text compared alphabetically case aside, numbers never against text. a-spreadsheet-keeps-every-value (mutation: old sheet.js -> 12 failures) |
 | D28 | P1 | Code tools | Fenced-code extraction consumes only part of the language name | Open |  |
 | D29 | P2 | Code tools | A long source line can split a Unicode character | Open |  |
 | D30 | P1 | Code tools | A large test or refactor request ends with a findings report instruction | Open |  |
