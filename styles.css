@@ -19080,3 +19080,11 @@ body.sb-rail #sb .snb-sub{justify-content:center;padding-left:0!important;paddin
 .share-actions .btn{ flex:1 1 150px; white-space:normal; min-height:44px; height:auto; }
 .ho-paste-acts{ display:flex; flex-wrap:wrap; gap:var(--sp-2); margin-top:var(--sp-2); }
 .ho-paste-acts .btn{ flex:1 1 180px; white-space:normal; min-height:44px; height:auto; }
+
+/* ── LAYER A517: THE ACCOUNT MENU SCROLLS INSIDE ITSELF; ITS BUTTON IS ONE ─
+   Build 24 audit A15, A16. The menu's height is set to the room below its
+   button, and its list scrolls; the avatar is a real button now, so it
+   loses the browser's button frame and keeps a visible focus ring. */
+.prof-menu{ overflow-y:auto; overscroll-behavior:contain; }
+button#nav-av{ border:0; padding:0; font:inherit; appearance:none; }
+button#nav-av:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; }

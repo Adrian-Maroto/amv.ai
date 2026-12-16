@@ -84,7 +84,10 @@ section('Every word search answers to is really in that section');
   const bad = await page.evaluate(async () => {
     const out = [];
     for (const s of USER_SET_SECTIONS) {
+      /* Family's controls are for an account in a family (Build 24 audit A35). */
+      const was = loadStr('amv_plan'); if (s.id === 'family') saveStr('amv_plan', 'family');
       S.settingsPane = s.id; renderSettingsView(); await new Promise(r => setTimeout(r, 500));
+      if (s.id === 'family') saveStr('amv_plan', was);
       const t = ((document.querySelector('#set-modal .settings-content') || {}).textContent || '').toLowerCase();
       for (const w of (s.find || [])) if (!t.includes(w)) out.push(s.id + ':' + w);
       if (!(s.find || []).length) out.push(s.id + ': no words');

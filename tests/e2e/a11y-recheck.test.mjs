@@ -98,7 +98,9 @@ ok(spendLive.barNamed, 'the spend bar is not a mute graphic - it carries the num
 section('Family pane');
 /* The Family pane is fetched on first use (family.js): audit it once it is
    drawn, never its loading line. */
-await page.evaluate(async () => { await _familyLoad(); S.settingsPane = 'family'; renderSetPane();
+/* As an account on Family: since Dec 16 nobody else is shown this pane's
+   controls (Build 24 audit A35). */
+await page.evaluate(async () => { saveStr('amv_plan', 'family'); await _familyLoad(); S.settingsPane = 'family'; renderSetPane();
   for(let i = 0; i < 100 && !document.getElementById('fam-inv-email'); i++) await new Promise(r => setTimeout(r, 50)); });
 ok(await page.evaluate(() => !!document.getElementById('fam-inv-email')), 'the real Family pane is drawn, not its loading line');
 const fam = await audit('.set-pane');

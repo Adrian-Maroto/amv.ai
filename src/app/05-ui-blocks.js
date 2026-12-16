@@ -5210,7 +5210,13 @@ function showProfMenu(trigger) {
   const pfp=u.email?loadStr('amv_pfp_'+u.email):'';
   const menu=document.createElement('div');
   menu.className='prof-menu';
-  menu.style.cssText='top:'+(rect.bottom+8)+'px;right:'+(window.innerWidth-rect.right)+'px';
+  /* EVERY ITEM REACHABLE ON A SMALL SCREEN (Build 24 audit A15). The menu is
+     750px tall and was cut off at the window's foot - Sign out and Delete
+     account sat below it, unreachable on a 568px phone. It is as tall as
+     the room below its button and scrolls inside. */
+  const vh=(window.visualViewport&&window.visualViewport.height)||window.innerHeight;
+  menu.style.cssText='top:'+(rect.bottom+8)+'px;right:'+(window.innerWidth-rect.right)+'px;max-height:'+Math.max(160,vh-rect.bottom-16)+'px';
+  menu.setAttribute('role','menu'); menu.setAttribute('aria-label',T('Your account'));
   
   const _pk=loadStr('amv_plan')||'free';
   const plan=(PLANS[_pk]&&PLANS[_pk].name)||'Free';
@@ -5288,8 +5294,13 @@ function showProfMenu(trigger) {
       '<span>Delete account<small class="prof-note">Permanent. Cannot be undone</small></span></button>';
   document.body.appendChild(menu);
   
+  /* A real button opens it, says it is open, and gets focus back (A16). */
+  menu.querySelectorAll('.prof-item').forEach(b=>b.setAttribute('role','menuitem'));
+  try{ trigger.setAttribute('aria-expanded','true'); }catch(e){}
+  let keysOff=null;
   // Wire items
-  const close=()=>menu.remove();
+  const close=()=>{ menu.remove(); try{ trigger.setAttribute('aria-expanded','false'); }catch(e){} if(keysOff) keysOff(); };
+  keysOff=_menuKeys(menu, trigger, '.prof-item', close);
   document.getElementById('pm-upgrade')?.addEventListener('click',()=>{ close(); setTab('plans'); });
   document.getElementById('pm-learn')?.addEventListener('click',()=>{ close(); setTab('help'); });
   document.getElementById('pm-whatsnew')?.addEventListener('click',()=>{ close(); openWhatsNew(); });

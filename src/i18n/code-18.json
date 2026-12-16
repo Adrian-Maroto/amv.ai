@@ -33001,5 +33001,24 @@
   "it": "Link a questa conversazione",
   "ko": "이 대화의 링크",
   "ta": "இந்த உரையாடலுக்கான இணைப்பு"
+ },
+ "Your account": {
+  "es": "Tu cuenta",
+  "zh": "你的账户",
+  "hi": "आपका खाता",
+  "ar": "حسابك",
+  "pt": "Sua conta",
+  "fr": "Votre compte",
+  "de": "Ihr Konto",
+  "ja": "アカウント",
+  "ru": "Ваш аккаунт",
+  "id": "Akun Anda",
+  "bn": "আপনার অ্যাকাউন্ট",
+  "ur": "آپ کا اکاؤنٹ",
+  "tr": "Hesabınız",
+  "vi": "Tài khoản của bạn",
+  "it": "Il tuo account",
+  "ko": "내 계정",
+  "ta": "உங்கள் கணக்கு"
  }
 }
