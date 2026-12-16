@@ -110,8 +110,10 @@ section('The files fetched on demand are held to the same account');
      in with jobhunt-view.js (their values through escH, as before), and
      Tasks lost its country line. */
   /* innerHTML 281 (Dec 16): up one - the Handoff manager's dialog moved
-     here from the page, unchanged, its values through escH. */
-  const LAZY = { 'innerHTML assignments': [CEILING['innerHTML assignments'][0], 281], 'insertAdjacentHTML calls': [CEILING['insertAdjacentHTML calls'][0], 3], 'outerHTML assignments': [CEILING['outerHTML assignments'][0], 3] };
+     here from the page, unchanged, its values through escH. 282 (Dec 16):
+     up one - the Family pane's notice that Family has closed (family.js),
+     fixed sentences through escH. */
+  const LAZY = { 'innerHTML assignments': [CEILING['innerHTML assignments'][0], 282], 'insertAdjacentHTML calls': [CEILING['insertAdjacentHTML calls'][0], 3], 'outerHTML assignments': [CEILING['outerHTML assignments'][0], 3] };
   /* innerHTML 279 (Dec 14): up one - a notebook's text cell (notebook.js)
      is drawn by the page's own md(), the renderer that draws everything the
      engine writes; nothing else in a notebook is drawn as markup. */
