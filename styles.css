@@ -19003,3 +19003,9 @@ body.sb-rail #sb .snb-sub{justify-content:center;padding-left:0!important;paddin
 .brief-chip button{ flex:none; min-height:32px; padding:0 var(--sp-1); border:0; background:none; color:var(--tx); font:inherit; text-decoration:underline; text-underline-offset:2px; cursor:pointer; }
 .brief-chip button:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; border-radius:var(--r-xs); }
 @media (pointer:coarse), (max-width:720px){ .brief-chip button{ min-height:44px; } }
+
+/* ── LAYER A509: THE JOB HUNT'S SITE CHOICES ARE BOXES, NOT BARS ──────────
+   Found when every-dialog-can-be-reached began fetching lazy screens: the
+   checkboxes for LinkedIn, Indeed and Glassdoor took the inputs' full width
+   and stood 13px tall. A box of its own size, beside its label. */
+.jh-site-c{ flex:none; width:24px; height:24px; margin:0; accent-color:var(--accent); }

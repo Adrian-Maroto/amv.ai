@@ -16,7 +16,7 @@
    counted (an accent stays on its letter, a flag stays a flag), a wide
    character counts twice, and the cut prefers the last space. */
 (function(){
-  const SKIP = /^(?:(?:hi|hello|hey|hiya|howdy|greetings|good\s+(?:morning|afternoon|evening|day)|hola|buenas(?:\s+(?:tardes|noches))?|buenos\s+d[ií]as|bonjour|bonsoir|salut|hallo|guten\s+(?:morgen|tag|abend)|ciao|buongiorno|ol[áa]|oi|bom\s+dia|boa\s+(?:tarde|noite)|namaste|merhaba|selam|xin\s+ch[àa]o|привет|здравствуйте|你好|您好|こんにちは|안녕하세요|مرحبا|السلام\s+عليكم|thanks|thank\s+you|please|ok(?:ay)?|quick\s+question|i\s+have\s+a\s+question(?:\s+about)?)(?:\s+(?:there|amv|everyone|all|again))?(?=[\s,.!?¡¿:;،，、]|$)[\s,.!?¡¿:;،，、！]*)+/iu;
+  const SKIP = /^(?:[¡¿\s]*(?:hi|hello|hey|hiya|howdy|greetings|good\s+(?:morning|afternoon|evening|day)|hola|buenas(?:\s+(?:tardes|noches))?|buenos\s+d[ií]as|bonjour|bonsoir|salut|hallo|guten\s+(?:morgen|tag|abend)|ciao|buongiorno|ol[áa]|oi|bom\s+dia|boa\s+(?:tarde|noite)|namaste|merhaba|selam|xin\s+ch[àa]o|привет|здравствуйте|你好|您好|こんにちは|안녕하세요|مرحبا|السلام\s+عليكم|thanks|thank\s+you|please|ok(?:ay)?|quick\s+question|i\s+have\s+a\s+question(?:\s+about)?)(?:\s+(?:there|amv|everyone|all|again))?(?=[\s,.!?¡¿:;،，、！？。؟]|$)[\s,.!?¡¿:;،，、！？。؟]*)+/iu;
   const WIDE = /[ᄀ-ᅟ⺀-꓏가-힣豈-﫿︰-﹏＀-｠￠-￦]|\p{Extended_Pictographic}/u;
   const MAX = 42;
   function cut(t){
@@ -32,7 +32,9 @@
   }
   const said = m => _msgSaid(m).replace(/\s+/g, ' ');
   const subject = m => said(m).replace(SKIP, '').trim().replace(/^\p{Ll}/u, x => x.toLocaleUpperCase());
-  const provisional = c => !c.title || c.title === 'New chat' || c.title === 'New Conversation' || c.titleBy === 'auto';
+  /* A name the person typed is theirs even when it is "New chat" (Build 24
+     audit A01): titleBy 'you' is asked first, the placeholder text after. */
+  const provisional = c => c.titleBy !== 'you' && (!c.title || c.title === 'New chat' || c.title === 'New Conversation' || c.titleBy === 'auto');
   function auto(c){
     if (!c || !provisional(c)) return;
     for (const m of c.msgs || []) if (m && m.r === 'u') { const t = subject(m); if (t) { c.title = cut(t); c.titleBy = 'auto'; return; } }

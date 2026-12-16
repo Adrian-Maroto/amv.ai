@@ -32336,5 +32336,24 @@
   "it": "La risposta non è terminata, quindi sono stati modificati solo i file completati. Riprova.",
   "ko": "답변이 끝나지 않아 완성된 파일만 바뀌었습니다. 다시 시도하세요.",
   "ta": "பதில் முடிவடையவில்லை, அதனால் முடிந்த கோப்புகள் மட்டுமே மாற்றப்பட்டன. மீண்டும் முயலவும்."
+ },
+ "Handoff could not load. Check your connection and try again.": {
+  "es": "No se pudo cargar Traspaso. Revisa tu conexión e inténtalo de nuevo.",
+  "zh": "无法加载交接。请检查网络连接后重试。",
+  "hi": "हैंडऑफ़ लोड नहीं हो सका। अपना कनेक्शन जाँचें और फिर से कोशिश करें।",
+  "ar": "تعذّر تحميل التسليم. تحقّق من اتصالك وحاول مرة أخرى.",
+  "pt": "Não foi possível carregar a Passagem. Verifique sua conexão e tente novamente.",
+  "fr": "Impossible de charger Passation. Vérifiez votre connexion et réessayez.",
+  "de": "Übergabe konnte nicht geladen werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+  "ja": "引き継ぎを読み込めませんでした。接続を確認してもう一度お試しください。",
+  "ru": "Не удалось загрузить передачу. Проверьте подключение и попробуйте ещё раз.",
+  "id": "Serah terima tidak dapat dimuat. Periksa koneksi Anda lalu coba lagi.",
+  "bn": "হ্যান্ডঅফ লোড করা যায়নি। আপনার সংযোগ দেখে আবার চেষ্টা করুন।",
+  "ur": "ہینڈ آف لوڈ نہیں ہو سکا۔ اپنا کنکشن چیک کریں اور دوبارہ کوشش کریں۔",
+  "tr": "Devir yüklenemedi. Bağlantınızı kontrol edip tekrar deneyin.",
+  "vi": "Không tải được Bàn giao. Hãy kiểm tra kết nối rồi thử lại.",
+  "it": "Impossibile caricare il passaggio di consegne. Controlla la connessione e riprova.",
+  "ko": "인계를 불러오지 못했습니다. 연결을 확인하고 다시 시도하세요.",
+  "ta": "கைமாற்றத்தை ஏற்ற முடியவில்லை. உங்கள் இணைப்பைச் சரிபார்த்து மீண்டும் முயலவும்."
  }
 }

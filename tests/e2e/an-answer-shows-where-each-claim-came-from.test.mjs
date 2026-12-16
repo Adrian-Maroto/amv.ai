@@ -177,6 +177,28 @@ section('Each cited sentence ends with a chip naming its source (Dec 9 chat audi
   ok(moved.chips === 0 && moved.list, 'an answer whose text moved gets no chip rather than one on the wrong sentence - and keeps its list', moved);
 }
 
+section('Build 24 audit A03 and A04: each passage once, and a stale sentence is not called supported');
+{
+  const r = await page.evaluate(() => {
+    const A = 'https://transit.example.org/notice', B = 'https://city.example.org/news';
+    const text = 'Transit starts on Friday. The fare stays the same.';
+    setMsgs([{ r: 'u', c: 'When does it start?' }, { r: 'a', c: text, cites: [
+      { url: A, title: 'Notice', quote: 'Service begins Friday.', claim: 'Transit starts on Friday.', at: { from: 0, to: 25 } },
+      { url: A, title: 'Notice', quote: 'Service begins Friday.', claim: 'Transit starts on Friday.', at: { from: 0, to: 25 } },
+      { url: A, title: 'Notice', quote: 'Fares are unchanged.', claim: 'The fare stays the same.', at: { from: 26, to: 50 } },
+      { url: B, title: 'News', quote: 'It opens Saturday.', claim: 'On Saturday', at: { from: 0, to: 11 } },
+    ] }]);
+    renderChatMsgs();
+    const cards = [...document.querySelectorAll('#cm .cite-card')].map(c => ({ quotes: [...c.querySelectorAll('.cite-q')].map(q => q.textContent), fors: [...c.querySelectorAll('.cite-for')].map(f => f.textContent) }));
+    const chips = document.querySelectorAll('#cm .cite-n').length;
+    return { cards, chips };
+  });
+  const [a, b] = r.cards;
+  ok(r.cards.length === 2, 'two sources', r.cards);
+  ok(a && a.fors.filter(f => /Transit starts on Friday/.test(f)).length === 1 && a.quotes.length === 2 && a.fors.length === 2, 'the same passage backing the same sentence is shown once; a second passage from the same page stays', a);
+  ok(b && b.fors.length === 0 && b.quotes.length === 1, 'a passage whose sentence the answer no longer says is listed, but not called support', b);
+}
+
 section('An answer that used no sources has no box');
 {
   const n = await page.evaluate(() => { setMsgs([{ r: 'u', c: 'hi' }, { r: 'a', c: 'Hello!' }]); renderChatMsgs(); return document.querySelectorAll('#cm .cite-box').length; });

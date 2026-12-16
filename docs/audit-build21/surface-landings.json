@@ -10,8 +10,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good to see you, Dee.Good to see you, Dee.",
-   "drew": 207,
+   "heading": "Good morning, DeeGood morning, Dee",
+   "drew": 199,
    "overlayOpen": false,
    "menu": ""
   },
@@ -291,7 +291,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "What should we code?",
-   "drew": 592,
+   "drew": 588,
    "overlayOpen": false,
    "menu": ""
   },
@@ -305,7 +305,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "What code should we revise?",
-   "drew": 495,
+   "drew": 491,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1074,8 +1074,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good to see you, Dee.Good to see you, Dee.",
-   "drew": 201,
+   "heading": "Good morning, DeeGood morning, Dee",
+   "drew": 193,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1355,7 +1355,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "What should we code?",
-   "drew": 432,
+   "drew": 428,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1369,7 +1369,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "What code should we revise?",
-   "drew": 517,
+   "drew": 513,
    "overlayOpen": false,
    "menu": ""
   },

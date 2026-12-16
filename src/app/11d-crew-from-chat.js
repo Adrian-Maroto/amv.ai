@@ -889,65 +889,10 @@ function _ctxDownload(token, title){
 }
 try{ window._ctxDownload=_ctxDownload; }catch(e){}
 
-// The handoff manager: download past handoffs, or paste one in to resume.
-function openHandoffManager(){
-  const r=$('ovr'); if(!r) return;
-  const all=(()=>{ try{ return load('amv_handoffs')||[]; }catch(e){ return []; } })();
-  const rows = all.length
-    ? all.map(h=>'<div class="ho-row">'+
-        '<div class="ho-row-l"><div class="ho-row-t">'+escH(h.title||'Session')+'</div>'+
-          '<div class="ho-row-m">'+escH(h.kind==='dev'?'Dev session':'Chat')+' \u00b7 '+new Date(h.at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+'</div></div>'+
-        '<div class="ho-row-r">'+
-          '<button class="btn bs" data-ho-dl="'+escH(h.id)+'" style="font-size:var(--t-sm)">Download</button>'+
-          '<button class="btn bp" data-ho-use="'+escH(h.id)+'" style="font-size:var(--t-sm)">Resume</button>'+
-        '</div></div>').join('')
-    : '<div class="ho-empty">No handoffs yet. When a chat or Dev session fills up, AMV creates one automatically.</div>';
-  r.innerHTML='<div class="ov" id="ho-bg"><div class="ob" style="max-width:560px">'+
-    '<div style="font-size:var(--t-lg);font-weight:600;margin-bottom:4px">Context handoffs</div>'+
-    '<div style="font-size:var(--t-sm);color:var(--mu);line-height:1.6;margin-bottom:16px">A handoff is a compressed snapshot of a conversation - the goal, every decision, the current state, and the next steps. Load one into a fresh chat and AMV picks up exactly where you left off.</div>'+
-    '<div class="ho-list">'+rows+'</div>'+
-    '<div class="ho-paste">'+
-      '<label class="lbl">Paste a handoff</label>'+
-      '<textarea id="ho-paste-in" rows="3" placeholder="Paste an AMVCTX1:\u2026 handoff here (or the contents of a .amvctx file)" style="width:100%;resize:vertical;font-family:var(--mn,monospace);font-size:var(--t-sm)"></textarea>'+
-      '<div style="display:flex;gap:8px;margin-top:9px">'+
-        '<button class="btn bs" id="ho-file-btn" style="font-size:var(--t-sm)">Load a .amvctx file</button>'+
-        '<button class="btn bp" id="ho-paste-go" style="font-size:var(--t-sm)">Resume from this handoff</button>'+
-      '</div>'+
-      '<input type="file" id="ho-file" accept=".amvctx,.txt" style="display:none">'+
-    '</div>'+
-    '<div style="display:flex;justify-content:flex-end;margin-top:16px"><button class="btn bs" id="ho-close" style="font-size:var(--t-sm)">Close</button></div>'+
-  '</div></div>';
-  r.classList.add('on');
-  on($('ho-close'),'click',closeOvr);
-  onBackdrop($('ho-bg'),closeOvr);
-  r.querySelectorAll('[data-ho-dl]').forEach(b=>on(b,'click',()=>{
-    const h=all.find(x=>x.id===b.dataset.hoDl); if(h) _ctxDownload(h.token, h.title);
-  }));
-  r.querySelectorAll('[data-ho-use]').forEach(b=>on(b,'click',()=>{
-    const h=all.find(x=>x.id===b.dataset.hoUse); if(!h) return;
-    const decoded=_ctxDecode(h.token);
-    if(!decoded){ toast('That handoff is corrupted.','error',4000); return; }
-    closeOvr(); _ctxResume(decoded, decoded.kind||'chat', h.token);
-  }));
-  // paste a handoff
-  on($('ho-paste-go'),'click',()=>{
-    const raw=($('ho-paste-in')?.value||'').trim();
-    if(!raw){ toast('Paste a handoff first.','error',3000); return; }
-    const decoded=_ctxDecode(raw);
-    if(!decoded || !decoded.summary){ toast('That doesn\u2019t look like a valid AMV handoff.','error',4500); return; }
-    closeOvr(); _ctxResume(decoded, decoded.kind||'chat', raw);
-  });
-  // load from a file
-  on($('ho-file-btn'),'click',()=>$('ho-file')?.click());
-  on($('ho-file'),'change',function(){
-    const f=this.files&&this.files[0]; if(!f) return;
-    const rd=new FileReader();
-    rd.onload=(e)=>{ const t=$('ho-paste-in'); if(t) t.value=String(e.target.result||'').trim(); };
-    rd.readAsText(f);
-    this.value='';
-  });
-}
-try{ window.openHandoffManager=openHandoffManager; }catch(e){}
+/* The handoff manager - past handoffs to download, or one to paste in and
+   resume - lives with the Handoff screen in handoff-view.js and is fetched
+   when it is opened (Build 24 audit: room in the page for the fixes). */
+function openHandoffManager(){ _hoView().then(ok => ok ? window.openHandoffManager() : toast(T('Handoff could not load. Check your connection and try again.'),'error',5000)); }
 
 /* The brief this chat carries, said above the box with a way to let it go
    (Build 24 audit D01): somebody can see it is there, and drop it. */

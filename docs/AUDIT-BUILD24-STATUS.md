@@ -56,14 +56,14 @@ Order of work follows the audit's own: Main Chat and Handoff, payments and conne
 | D48 | P2 | Handoff design | Two narrow handoff buttons let their text overlap | Open |  |
 | D49 | P2 | Share design | Export as Markdown extends past both button edges | Open |  |
 | D50 | P2 | Localization | Handoff and export actions remain English after locale changes | Open |  |
-| A01 | P2 | Chat | Manual titles can be overwritten | Open |  |
-| A02 | P2 | Chat | Greeting punctuation becomes the subject | Open |  |
-| A03 | P2 | Chat | The source drawer repeats identical evidence | Open |  |
-| A04 | P1 | Chat | Stale citations can still be described as supporting a claim | Open |  |
-| A05 | P2 | Chat | Research menu does not follow model picker keyboard behavior | Open |  |
-| A06 | P2 | Chat | Research title can extend above the window on a fresh chat | Open |  |
-| A07 | P1 | Chat | Real response quality has no acceptance score from this run | Open |  |
-| A08 | P1 | Chat | Interruptions, limits and actual run length still need proof | Open |  |
+| A01 | P2 | Chat | Manual titles can be overwritten | Fixed | A name the person typed (titleBy 'you') is never replaced, even when it is the placeholder's words ('New chat', 'New Conversation'). Suite `a-chat-is-named-found-and-exported-whole` (broken on purpose: fails). |
+| A02 | P2 | Chat | Greeting punctuation becomes the subject | Fixed | One separator rule for recognising and removing a greeting, with full-width ！？。, Arabic ؟ and a leading ¡/¿: a greeting alone names nothing, the topic after it wins - Chinese, Japanese, Arabic, Spanish and English checked. Same suite. |
+| A03 | P2 | Chat | The source drawer repeats identical evidence | Fixed | The source list shows each passage once and each sentence it backs once under it; two different passages from one page stay separate. Suite `an-answer-shows-where-each-claim-came-from` (broken on purpose: fails). |
+| A04 | P1 | Chat | Stale citations can still be described as supporting a claim | Fixed | One decision (`_citeValid`) for the chips and the list: a passage whose sentence the answer no longer says is listed but not called support. Same suite. |
+| A05 | P2 | Chat | Research menu does not follow model picker keyboard behavior | Fixed | The research menu uses the model picker's keyboard (`_menuKeys`): focus on the first choice, arrows, Escape closes and returns focus to its button. Suite `the-research-menu-stays-in-view-and-takes-keys` (broken on purpose: fails). |
+| A06 | P2 | Chat | Research title can extend above the window on a fresh chat | Fixed | Measured once drawn: above its button only when it fits, below otherwise, held inside the visual viewport - checked at 320x568, 568x320 and 1280x860 on an empty chat. Same suite. |
+| A07 | P1 | Chat | Real response quality has no acceptance score from this run | Blocked - needs the live engines | Scoring real answers (writing, long reading, maths, code, sources, revision) needs each offered engine running with the owner's keys; nothing here can call it. The rendering of what such an answer contains is covered by the suites above. |
+| A08 | P1 | Chat | Interruptions, limits and actual run length still need proof | Partly in place; live proof blocked | The usage mark and Usage screen show each window, when it resets and Apex's week from the server's count; interrupted answers keep what arrived (D10-D11). A disconnect, reopen and cap run with one charge needs the deployed Worker and a real provider. |
 | A09 | P1 | Charts | A zero-only donut invents a total of one | Open |  |
 | A10 | P1 | Charts | Nonzero bars are all labeled zero | Open |  |
 | A11 | P1 | Charts | Abbreviating large values hides real movement | Open |  |

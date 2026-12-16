@@ -26,7 +26,7 @@
    laptop window are four different products. */
 import { chromium } from 'playwright';
 import { createServer } from 'http';
-import { readFileSync } from 'fs';
+import { readFileSync, existsSync } from 'fs';
 import { armGeom } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 import { shippedCodeName } from '../lib/source.mjs';
@@ -40,7 +40,15 @@ const CODE = '/' + shippedCodeName(), CODE_JS = readFileSync(CODE.slice(1));
    That is not a product failure but it reads exactly like one, and a gate
    that goes red for reasons of its own is a gate people stop believing. */
 let PORT = 0;
-const server = createServer((q, s) => { if ((q.url || '').split('?')[0] === CODE) { s.writeHead(200, { 'Content-Type': 'text/javascript' }); return s.end(CODE_JS); } s.writeHead(200, { 'Content-Type': 'text/html' }); s.end(HTML); });
+/* A screen fetched when it is first opened (handoff-view.js, jobhunt-view.js)
+   is served as the host serves it, so an opener that fetches its screen is
+   measured too. */
+const server = createServer((q, s) => {
+  const u = (q.url || '').split('?')[0];
+  if (u === CODE) { s.writeHead(200, { 'Content-Type': 'text/javascript' }); return s.end(CODE_JS); }
+  if (/^\/[a-z0-9-]+\.js$/.test(u) && existsSync(u.slice(1))) { s.writeHead(200, { 'Content-Type': 'text/javascript' }); return s.end(readFileSync(u.slice(1))); }
+  s.writeHead(200, { 'Content-Type': 'text/html' }); s.end(HTML);
+});
 await new Promise(r => server.listen(0, r));
 PORT = server.address().port;
 
@@ -108,8 +116,12 @@ for (const [label, w, h] of SIZES) {
       if (r) r.innerHTML = '';
       if (typeof window[fn] !== 'function') return { skip: 'no such opener' };
       try { window[fn](); } catch (e) { return { threw: String(e.message || e).slice(0, 90) }; }
+      /* Some openers fetch their screen first (the handoff manager, the job
+         hunt profile): waited for, up to three seconds. */
+      const SEL = '#ovr .ob, #ovr .ovr-card, #ovr .cmdk, #ovr .ksheet, #ovr .dna-modal, #ovr .tp-modal, #ovr .upg-modal, #ovr .pay-modal, #ovr .cwp, #ovr .ml-modal, #ovr .status-modal, #ovr .pc-modal, #ovr .cp-modal';
       await new Promise(s => setTimeout(s, 260));
-      const panel = document.querySelector('#ovr .ob, #ovr .ovr-card, #ovr .cmdk, #ovr .ksheet, #ovr .dna-modal, #ovr .tp-modal, #ovr .upg-modal, #ovr .pay-modal, #ovr .cwp, #ovr .ml-modal, #ovr .status-modal, #ovr .pc-modal, #ovr .cp-modal');
+      for (let i = 0; i < 28 && !document.querySelector(SEL); i++) await new Promise(s => setTimeout(s, 100));
+      const panel = document.querySelector(SEL);
       if (!panel) return { none: true };
       /* REACHABILITY, measured rather than inferred. The first version of this
          asked whether the PANEL scrolls, which says nothing about whether the

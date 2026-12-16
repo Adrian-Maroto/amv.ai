@@ -244,6 +244,25 @@ section('B23-05 and B23-06: export and share keep every caption, in order, under
   ok(r.names[1] === 'a b c d' && r.names[2] === 'AMV chat' && r.names[3] === 'AMV chat' && r.names[4] === 'CON chat' && [...r.names[5]].length === 80, 'only what a file system refuses is taken out, a name too long is cut, an empty one has a fallback', r.names);
 }
 
+section('Build 24 audit A01 and A02: a typed "New chat" is a name; a greeting in any script is not');
+{
+  const r = await page.evaluate(async () => {
+    await _lazyLoad('titles.js', () => window._ttl);
+    const named = { title: 'New chat', titleBy: 'you', msgs: [{ r: 'u', c: 'Transit schedule for the weekend' }] };
+    _ttl.auto(named);
+    const conv = { title: 'New Conversation', titleBy: 'you', msgs: [{ r: 'u', c: 'Transit schedule' }] };
+    _ttl.auto(conv);
+    const g = (first, next) => { const c = { title: 'New chat', msgs: [{ r: 'u', c: first }].concat(next ? [{ r: 'u', c: next }] : []) }; _ttl.auto(c); return c.title; };
+    return { named: named.title, conv: conv.title,
+      zh1: g('你好！', '地铁换乘怎么走'), zh2: g('你好？', '地铁换乘怎么走'), ja: g('こんにちは。', '新幹線の予約'), ar: g('مرحبا؟', 'جدول القطارات'), es: g('¡Hola!', 'Horario del tren'), en: g('Hi!', 'Train times'),
+      alone: g('你好！'), real: g('Hi there, the Q3 budget review') };
+  });
+  ok(r.named === 'New chat' && r.conv === 'New Conversation', 'a name the person typed stays, even when it is the placeholder\u2019s words (A01)', r);
+  ok(r.zh1 === '地铁换乘怎么走' && r.zh2 === '地铁换乘怎么走' && r.ja === '新幹線の予約' && r.ar === 'جدول القطارات' && r.es === 'Horario del tren' && r.en === 'Train times',
+     'a greeting with full-width or Arabic punctuation gives way to the topic after it (A02)', r);
+  ok(/^New/.test(r.alone) && r.real === 'The Q3 budget review', 'a greeting alone names nothing, and a real subject after one is kept', r);
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('a-chat-is-named-found-and-exported-whole') > 0) process.exitCode = 1;

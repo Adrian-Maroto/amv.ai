@@ -3400,29 +3400,39 @@ function _openResearchMenu(){
   const btn=(rb.offsetParent ? rb : ($('att-btn')||rb));
   const menu=document.createElement('div');
   menu.className='research-menu';
+  menu.setAttribute('role','menu'); menu.setAttribute('aria-label','Research mode');
   menu.innerHTML=
     '<div class="rm-title">Research mode</div>'+
     '<div class="rm-sub">AMV searches many sources and writes a report with citations.</div>'+
     Object.entries(_RESEARCH_TIERS).map(([k,v])=>
-      '<button class="rm-opt" data-tier="'+k+'">'+
+      '<button class="rm-opt" role="menuitem" data-tier="'+k+'">'+
         '<span class="rm-opt-l">'+escH(v.label)+'</span>'+
         '<span class="rm-opt-s">'+escH(v.sub)+'</span>'+
       '</button>'
     ).join('');
   document.body.appendChild(menu);
-  const r=btn.getBoundingClientRect();
-  menu.style.left=r.left+'px';
-  menu.style.bottom=(window.innerHeight-r.top+8)+'px';
+  /* PLACED AFTER IT IS MEASURED, INSIDE WHAT CAN BE SEEN (Build 24 audit
+     A06): above the button when there is room, below it when there is not,
+     and held inside the visible area either way - on an empty chat its
+     heading went 30-40px above the window. */
+  const r=btn.getBoundingClientRect(), vv=window.visualViewport, vh=vv?vv.height:window.innerHeight, vw=vv?vv.width:window.innerWidth;
+  const h=menu.offsetHeight, w=menu.offsetWidth;
+  menu.style.left=Math.max(8, Math.min(r.left, vw-w-8))+'px';
+  if(r.top-8-h >= 8){ menu.style.bottom=(window.innerHeight-r.top+8)+'px'; menu.style.top='auto'; }
+  else { menu.style.bottom='auto'; menu.style.top=Math.max(8, Math.min(r.bottom+8, vh-h-8))+'px'; if(h > vh-16){ menu.style.maxHeight=(vh-16)+'px'; menu.style.overflowY='auto'; } }
+  /* The keyboard the model picker has (A05): focus on the first choice,
+     arrows move, Escape closes and gives focus back to the button. */
+  const _keysDone=_menuKeys(menu, btn, '.rm-opt', ()=>menu.remove());
   menu.querySelectorAll('[data-tier]').forEach(o=>on(o,'click',(e)=>{
     e.stopPropagation();
     S._researchDepth=_RESEARCH_TIERS[o.dataset.tier].depth;
     S._researchTier=o.dataset.tier;
-    menu.remove();
+    menu.remove(); try{ _keysDone(); }catch(x){}
     _syncResearchBtn();
     const ta=$('mta'); if(ta) ta.focus();
   }));
   setTimeout(()=>{
-    const close=(e)=>{ if(!menu.contains(e.target) && e.target!==btn && !btn.contains(e.target)){ menu.remove(); document.removeEventListener('click',close); } };
+    const close=(e)=>{ if(!menu.contains(e.target) && e.target!==btn && !btn.contains(e.target)){ menu.remove(); try{ _keysDone(); }catch(x){} document.removeEventListener('click',close); } };
     document.addEventListener('click',close);
   },0);
 }
@@ -3485,14 +3495,23 @@ function _collectCites(list, cites, claim, span){
    wrong sentence. The list underneath is unchanged. */
 const _CITE_MARK = (ns) => '' + ns.join('.') + '';
 function _citeNorm(t){ return String(t || '').replace(/[*_`#>]+/g, '').replace(/\s+/g, ' ').trim(); }
+/* ONE DECISION ABOUT WHETHER A SOURCE STILL BACKS A SENTENCE (Build 24
+   audit A04), used by the chips and by the list alike. The list said
+   "Supports: On Saturday" for a passage the answer no longer said - the
+   chip had rightly gone, the list had not. A citation backs a sentence only
+   while the answer still reads, where it said, what it was attached to. */
+function _citeValid(c, text){
+  const claim = _citeNorm(c && c.claim);
+  if(!claim) return false;
+  if(c.at){ if(!(c.at.to > c.at.from) || c.at.to > text.length) return false; return _citeNorm(text.slice(c.at.from, c.at.to)).indexOf(claim.slice(0, 120)) === 0; }
+  return _citeNorm(text).indexOf(claim.slice(0, 120)) >= 0;
+}
 function _citeMarked(m){
   const text = String(m.c || ''), cites = (m.cites || []).filter(c => c && /^https?:\/\//i.test(String(c.url || '')));
   const urls = []; cites.forEach(c => { if(urls.indexOf(c.url) < 0) urls.push(c.url); });
   const at = new Map();
   cites.forEach(c => {
-    if(!c.at || !(c.at.to > c.at.from) || c.at.to > text.length) return;
-    const span = _citeNorm(text.slice(c.at.from, c.at.to)), claim = _citeNorm(c.claim);
-    if(!claim || span.indexOf(claim.slice(0, 120)) !== 0) return;
+    if(!c.at || !_citeValid(c, text)) return;
     let to = c.at.to; while(to > c.at.from && /\s/.test(text[to - 1])) to--;
     if(!at.has(to)) at.set(to, []);
     const n = urls.indexOf(c.url) + 1; if(at.get(to).indexOf(n) < 0) at.get(to).push(n);
@@ -3530,8 +3549,14 @@ function _citesHTML(m){
        that the person did not ask for (an-image-in-an-answer-is-not-fetched-unasked). */
     + [...by.entries()].map(([url, cs]) => '<li class="cite-card"><span class="cite-ico" aria-hidden="true">' + escH((host(url).replace(/[^\p{L}\p{N}]/gu, '')[0] || '•').toUpperCase()) + '</span><a class="cite-t" href="' + escH(safeUrl(url)) + '" target="_blank" rel="noopener noreferrer">'
       + escH(cs[0].title || host(url)) + '</a> <span class="cite-host">' + escH(host(url)) + '</span>'
-      + cs.map((c, k) => ((c.quote && !cs.slice(0, k).some(p => p.quote === c.quote)) ? '<blockquote class="cite-q">“' + escH(c.quote) + '”</blockquote>' : '')
-        + (c.claim ? '<div class="cite-for">' + escH(T('Supports:')) + ' ' + escH(c.claim) + '</div>' : '')).join('')
+      /* Each passage once, each sentence it backs once under it (A03); a
+         sentence the answer no longer says is not called supported (A04). */
+      + (() => { const text = String(m.c || ''), seen = new Set(), seenQ = new Set(); return cs.map(c => {
+          const ok = _citeValid(c, text), key = (c.quote || '') + '\u0001' + (ok ? c.claim : '');
+          if(seen.has(key)) return ''; seen.add(key);
+          const q = (c.quote && !seenQ.has(c.quote)) ? (seenQ.add(c.quote), '<blockquote class="cite-q">“' + escH(c.quote) + '”</blockquote>') : '';
+          return q + (c.claim && ok ? '<div class="cite-for">' + escH(T('Supports:')) + ' ' + escH(c.claim) + '</div>' : '');
+        }).join(''); })()
       + '</li>').join('') + '</ol></details>';
 }
 /* A folded research line holds the sources list too, so a researched answer
