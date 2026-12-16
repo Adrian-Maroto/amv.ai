@@ -167,3 +167,31 @@ function _mktSell(body){
   });
 }
 window._mktSell = _mktSell;
+
+/* Moved here from the page (Dec 16): only the sell form uses it. */
+// Shown when the automated review blocks a listing (or requires verification).
+function _mktBlockedDialog(reason, action, category){
+  const needsVer = action==='needs_verification';
+  const r=$('ovr'); if(!r){ toast(reason,'error',7000); return; }
+  const tint = needsVer ? 'var(--gold,#f5a623)' : 'var(--red)';
+  const icon = needsVer
+    ? '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>'
+    : '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>';
+  r.innerHTML='<div class="ov" id="mkb-bg"><div class="ob" style="max-width:470px">'+
+    '<div style="display:flex;gap:12px;align-items:flex-start">'+
+      '<span style="width:38px;height:38px;flex-shrink:0;border-radius:var(--r-md);display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,'+tint+' 13%,transparent);color:'+tint+'">'+
+        '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icon+'</svg></span>'+
+      '<div><div style="font-size:var(--t-prose);font-weight:600;margin-bottom:6px">'+(needsVer?'Verification required':'Listing blocked by review')+'</div>'+
+        '<div style="font-size:var(--t-base);color:var(--mu);line-height:1.6">'+escH(reason)+'</div></div>'+
+    '</div>'+
+    '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px">'+
+      (needsVer?'<button class="btn bs" id="mkb-apply" style="font-size:var(--t-sm)">Apply for verification</button>':'<button class="btn bs" id="mkb-rules" style="font-size:var(--t-sm)">See the terms</button>')+
+      '<button class="btn bp" id="mkb-ok" style="font-size:var(--t-sm)">Got it</button>'+
+    '</div></div></div>';
+  r.classList.add('on');
+  on($('mkb-ok'),'click',closeOvr);
+  onBackdrop($('mkb-bg'),closeOvr);
+  on($('mkb-rules'),'click',()=>{ closeOvr(); const b=$('mkt-rules-body'); if(b){ b.style.display='block'; b.scrollIntoView({behavior:'smooth',block:'center'}); } });
+  on($('mkb-apply'),'click',()=>{ closeOvr(); toast('Verification for '+(category||'this category')+' is reviewed by our team. We\u2019ll email you once your seller account is approved.','info',5500); });
+}
+try{ window._mktBlockedDialog=_mktBlockedDialog; }catch(e){}

@@ -11012,20 +11012,20 @@ function _zoneParts(tz, ms){
   return { y: +p.year, mo: +p.month, d: +p.day, h: (+p.hour) % 24, mi: +p.minute,
            wd: { Sun:0, Mon:1, Tue:2, Wed:3, Thu:4, Fri:5, Sat:6 }[p.weekday] };
 }
-/* The instant the clock in `tz` reads that date and time. Corrected against
-   the zone's own answer rather than computed from an offset, so a clock
-   change between the guess and the answer is absorbed. A time that does not
-   exist that day (the hour skipped in spring) lands just after the gap. */
+/* The instant the clock in `tz` reads that date and time (Build 24 audit
+   D37). The zone's offset is read a day before and a day after, giving two
+   candidates. One that the clock really shows is the answer - in an hour
+   that repeats in autumn, the first of the two, so it runs once. When
+   neither exists (the hour skipped in spring) it is the later one: read
+   with the offset from before the gap, so moved forward by the gap's length
+   (the iCalendar rule, RFC 5545) - never before it. 02:00 in Madrid on 29
+   March 2026 runs at 03:00, where the old correction had settled on 01:00. */
 function _zoneInstant(tz, y, mo, d, h, mi){
   const want = Date.UTC(y, mo - 1, d, h, mi);
-  let t = want;
-  for(let k = 0; k < 3; k++){
-    const p = _zoneParts(tz, t);
-    const diff = want - Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi);
-    if(!diff) return t;
-    t += diff;
-  }
-  return t;
+  const wall = (t) => { const p = _zoneParts(tz, t); return Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi); };
+  const a = want - (wall(want - 864e5) - (want - 864e5)), b = want - (wall(want + 864e5) - (want + 864e5));
+  const real = [a, b].filter(t => wall(t) === want);
+  return real.length ? Math.min.apply(null, real) : Math.max(a, b);
 }
 /* The first time after `afterMs` that the schedule is due. Walks the
    person's calendar a day at a time - bounded, so a schedule that somehow
@@ -11042,7 +11042,7 @@ function _schedNextAt(sc, afterMs){
     const t = _zoneInstant(tz, y, mo, d, sc.hour, sc.minute || 0);
     if(t > afterMs) return t;
   }
-  return afterMs + AUTO_INTERVALS.daily;
+  return afterMs + 864e5;
 }
 /* A ONE-TIME JOB, AFTER ITS TIME HAS COME.
 

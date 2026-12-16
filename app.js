@@ -18641,32 +18641,6 @@ try{ window._mktDeliverableOK=_mktDeliverableOK; }catch(e){}
 function _mktVerifiedFor(){ try{ return load('amv_mkt_verified')||[]; }catch(e){ return []; } }
 try{ window._mktVerifiedFor=_mktVerifiedFor; }catch(e){}
 
-// Shown when the automated review blocks a listing (or requires verification).
-function _mktBlockedDialog(reason, action, category){
-  const needsVer = action==='needs_verification';
-  const r=$('ovr'); if(!r){ toast(reason,'error',7000); return; }
-  const tint = needsVer ? 'var(--gold,#f5a623)' : 'var(--red)';
-  const icon = needsVer
-    ? '<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>'
-    : '<circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>';
-  r.innerHTML='<div class="ov" id="mkb-bg"><div class="ob" style="max-width:470px">'+
-    '<div style="display:flex;gap:12px;align-items:flex-start">'+
-      '<span style="width:38px;height:38px;flex-shrink:0;border-radius:var(--r-md);display:flex;align-items:center;justify-content:center;background:color-mix(in srgb,'+tint+' 13%,transparent);color:'+tint+'">'+
-        '<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+icon+'</svg></span>'+
-      '<div><div style="font-size:var(--t-prose);font-weight:600;margin-bottom:6px">'+(needsVer?'Verification required':'Listing blocked by review')+'</div>'+
-        '<div style="font-size:var(--t-base);color:var(--mu);line-height:1.6">'+escH(reason)+'</div></div>'+
-    '</div>'+
-    '<div style="display:flex;gap:8px;justify-content:flex-end;margin-top:18px">'+
-      (needsVer?'<button class="btn bs" id="mkb-apply" style="font-size:var(--t-sm)">Apply for verification</button>':'<button class="btn bs" id="mkb-rules" style="font-size:var(--t-sm)">See the terms</button>')+
-      '<button class="btn bp" id="mkb-ok" style="font-size:var(--t-sm)">Got it</button>'+
-    '</div></div></div>';
-  r.classList.add('on');
-  on($('mkb-ok'),'click',closeOvr);
-  onBackdrop($('mkb-bg'),closeOvr);
-  on($('mkb-rules'),'click',()=>{ closeOvr(); const b=$('mkt-rules-body'); if(b){ b.style.display='block'; b.scrollIntoView({behavior:'smooth',block:'center'}); } });
-  on($('mkb-apply'),'click',()=>{ closeOvr(); toast('Verification for '+(category||'this category')+' is reviewed by our team. We\u2019ll email you once your seller account is approved.','info',5500); });
-}
-try{ window._mktBlockedDialog=_mktBlockedDialog; }catch(e){}
 
 /* REPORTING A LISTING - IT LEAVES THE BROWSER NOW.
 
@@ -41392,14 +41366,22 @@ window._schedTogglePause=_schedTogglePause; window._schedToggleApproval=_schedTo
 function _schedEdit(id){
   const l=_loadSched(); const t=l.find(x=>x.id===id); if(!t){ if(typeof toast==='function') toast('That task is no longer scheduled','info'); return; }
   const r=$('ovr'); if(!r) return;
-  const cad = t.sched ? t.sched.cad : ({daily:'daily',weekdays:'daily',weekly:'weekly',weekly_mon:'weekly',hourly:'hourly'}[t.freq]||'daily');
-  const hour = (t.sched&&t.sched.hour!=null)?t.sched.hour:8;
-  const days = (t.sched&&t.sched.days)?t.sched.days:[1];
+  /* WHAT IS SAVED IS WHAT WAS THERE, UNLESS IT WAS CHANGED (Build 24 audit
+     D32-D34): midnight stays midnight, the job's own minute and time zone are
+     shown and kept, and an older "weekdays" job opens as Monday to Friday -
+     it was opened as every day, and saving made it one. */
+  const cad = t.sched ? t.sched.cad : ({daily:'daily',weekdays:'weekly',weekly:'weekly',weekly_mon:'weekly',hourly:'hourly'}[t.freq]||'daily');
+  const hour = (t.sched&&t.sched.hour!=null)?t.sched.hour:8, minute = (t.sched&&+t.sched.minute)||0;
+  let tz = (t.sched&&t.sched.tz)||_myTimeZone()||'UTC', zones = [];
+  try{ zones = Intl.supportedValuesOf('timeZone'); }catch(e){}
+  if(!zones.includes(tz)) zones = [tz].concat(zones);
+  const days = (t.sched&&t.sched.days)?t.sched.days:(t.freq==='weekdays'?[1,2,3,4,5]:[1]);
   const dom = (t.sched&&t.sched.dom)||1;
   const appr = t.approval==='auto'?'auto':'require';
   const hourOpts = Array.from({length:24},(_,h)=>`<option value="${h}"${h===hour?' selected':''}>${_hourLabel(h)}</option>`).join('');
   const dayChk = _DOWNAMES.map((d,i)=>`<label class="ape-day"><input type="checkbox" data-schday="${i}"${days.includes(i)?' checked':''}> ${d}</label>`).join('');
-  const domOpts = Array.from({length:28},(_,i)=>`<option value="${i+1}"${(i+1)===dom?' selected':''}>${i+1}</option>`).join('');
+  /* 29 to 31 run on a shorter month's last day, as the server runs them (D36). */
+  const domOpts = Array.from({length:31},(_,i)=>`<option value="${i+1}"${(i+1)===dom?' selected':''}>${i+1}${i>=28?' (or the month\u2019s last day)':''}</option>`).join('');
   r.innerHTML=`<div class="ov ape-ov" id="sce-bg"><div class="ape" role="dialog" aria-modal="true" aria-label="Edit scheduled work">
     <header class="ape-top">
       <button class="pvw-back ape-back" data-dact="apvClose" aria-label="Back">← <span>Back</span></button>
@@ -41413,9 +41395,11 @@ function _schedEdit(id){
         <option value="monthly"${cad==='monthly'?' selected':''}>Monthly</option>
         <option value="hourly"${cad==='hourly'?' selected':''}>Every hour</option>
       </select></label>
-      <label class="ape-f" id="sce-hour-f"><span>Time</span><select id="sce-hour">${hourOpts}</select></label>
+      <div class="ape-f" id="sce-hour-f"><span>Time</span><div class="ape-time"><select id="sce-hour" aria-label="Hour">${hourOpts}</select><select id="sce-min" aria-label="Minute">${Array.from({length:60},(_,m)=>m).filter(m=>m%5===0||m===minute).map(m=>`<option value="${m}"${m===minute?' selected':''}>:${String(m).padStart(2,'0')}</option>`).join('')}</select></div></div>
+      <label class="ape-f" id="sce-tz-f"><span>Time zone</span><select id="sce-tz">${zones.map(z=>`<option${z===tz?' selected':''}>${escH(z)}</option>`).join('')}</select></label>
       <div class="ape-f" id="sce-days-f"><span>Days</span><div class="ape-days">${dayChk}</div></div>
       <label class="ape-f" id="sce-dom-f"><span>Day of month</span><select id="sce-dom">${domOpts}</select></label>
+      <p class="ape-next" id="sce-next" role="status"></p>
       <label class="ape-f"><span>Approval</span><select id="sce-appr">
         <option value="require"${appr==='require'?' selected':''}>Wait for my approval</option>
         <option value="auto"${appr==='auto'?' selected':''}>Auto-approve</option>
@@ -41429,9 +41413,22 @@ function _schedEdit(id){
     </footer>
   </div></div>`;
   onBackdrop($('sce-bg'),apvClose);
-  const sync=()=>{ const c=$('sce-cad').value; const hf=$('sce-hour-f'),df=$('sce-days-f'),mf=$('sce-dom-f'); if(hf)hf.style.display=(c==='hourly')?'none':'flex'; if(df)df.style.display=(c==='weekly')?'block':'none'; if(mf)mf.style.display=(c==='monthly')?'flex':'none'; };
-  on($('sce-cad'),'change',sync); sync();
+  const sync=()=>{ const c=$('sce-cad').value; const hf=$('sce-hour-f'),df=$('sce-days-f'),mf=$('sce-dom-f'),zf=$('sce-tz-f'); if(hf)hf.style.display=(c==='hourly')?'none':'flex'; if(zf)zf.style.display=(c==='hourly')?'none':'flex'; if(df)df.style.display=(c==='weekly')?'block':'none'; if(mf)mf.style.display=(c==='monthly')?'flex':'none';
+    /* The next run, in the job's own zone, before anything is saved. */
+    const s=_schedEditRead(t), n=$('sce-next'); if(n) n.textContent = s ? 'Next run: '+new Date(_schedNext(s, Date.now())).toLocaleString(undefined,{timeZone:s.tz,weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})+' ('+s.tz+')' : ''; };
+  r.querySelectorAll('select,input').forEach(x=>on(x,'change',sync)); sync();
   setTimeout(()=>{ try{ $('sce-goal').focus(); }catch(e){} },30);
+}
+/* The calendar as the form shows it: an hour 0-23 and a minute 0-59 read
+   as numbers (0 is midnight, not "missing"), the zone chosen, and what the
+   job already had wherever the form has no field for it. */
+function _schedEditRead(t){
+  const cad=($('sce-cad')||{}).value||'daily'; if(cad==='hourly') return null;
+  const n=(id, lo, hi, dflt)=>{ const v=parseInt(($(id)||{}).value,10); return Number.isInteger(v)&&v>=lo&&v<=hi ? v : dflt; };
+  const was=t.sched||{}, s={ cad, hour:n('sce-hour',0,23,was.hour!=null?was.hour:8), minute:n('sce-min',0,59,+was.minute||0), tz:($('sce-tz')||{}).value||was.tz||_myTimeZone() };
+  if(cad==='weekly'){ s.days=[...document.querySelectorAll('[data-schday]:checked')].map(x=>+x.dataset.schday); if(!s.days.length) s.days=[1]; }
+  if(cad==='monthly') s.dom=n('sce-dom',1,31,was.dom||1);
+  return s;
 }
 function _schedEditSave(id){
   const l=_loadSched(); const t=l.find(x=>x.id===id); if(!t){ apvClose(); return; }
@@ -41439,13 +41436,7 @@ function _schedEditSave(id){
   const cad=($('sce-cad')||{}).value||'daily';
   t.approval=($('sce-appr')||{}).value==='auto'?'auto':'require';
   if(cad==='hourly'){ delete t.sched; t.freq='hourly'; t.next=_freqNext('hourly',Date.now()); }
-  else{
-    const hour=parseInt(($('sce-hour')||{}).value,10)||8;
-    const s={cad,hour};
-    if(cad==='weekly'){ s.days=[...document.querySelectorAll('[data-schday]:checked')].map(x=>+x.dataset.schday); if(!s.days.length) s.days=[1]; }
-    if(cad==='monthly'){ s.dom=parseInt(($('sce-dom')||{}).value,10)||1; }
-    t.sched=s; delete t.freq; t.next=_schedNext(s,Date.now());
-  }
+  else{ const s=_schedEditRead(t); t.sched=s; delete t.freq; t.next=_schedNext(s,Date.now()); }
   _saveSched(l);
   apvClose();
   /* The server keeps its own copy and runs from it. This edit was sent and
@@ -41470,7 +41461,7 @@ function _schedEditSave(id){
             body:JSON.stringify({ id:t.autoId, action:'edit', detail:t.goal,
               repeat:(typeof _mcRepeatFor==='function'?_mcRepeatFor(t):'daily'),
               sched:(t.sched ? Object.assign({ minute:0 }, t.sched) : null),
-              tz:(typeof _myTimeZone==='function'?_myTimeZone():''),
+              tz:(t.sched&&t.sched.tz)||(typeof _myTimeZone==='function'?_myTimeZone():''),
               approval:t.approval })});
           const d = await r.json().catch(()=>({}));
           res = (!r.ok || d.error) ? { ok:false, code:'failed', error:d.error||'' } : { ok:true };
@@ -41552,14 +41543,54 @@ function _schedHuman(){
   if(_SCHED.cad==='monthly') return 'Day '+_SCHED.dom+' of each month '+t;
   return '';
 }
+/* ONE CALENDAR FOR THE PREVIEW AND THE RUN (Build 24 audit D36, D37). The
+   next run was worked out here in this device's zone, and the 31st after
+   January became 3 March while the server ran it on 28 February. These
+   three are the Worker's own (13-schedules-and-approvals.js), the same text,
+   held so by a suite: the job's zone, its minute, short months, clock gaps. */
+/* The calendar in a zone at an instant: date, time and weekday. */
+function _zoneParts(tz, ms){
+  const f = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric',
+    day: 'numeric', hour: 'numeric', minute: 'numeric', weekday: 'short' });
+  const p = {}; for(const x of f.formatToParts(new Date(ms))) p[x.type] = x.value;
+  return { y: +p.year, mo: +p.month, d: +p.day, h: (+p.hour) % 24, mi: +p.minute,
+           wd: { Sun:0, Mon:1, Tue:2, Wed:3, Thu:4, Fri:5, Sat:6 }[p.weekday] };
+}
+/* The instant the clock in `tz` reads that date and time (Build 24 audit
+   D37). The zone's offset is read a day before and a day after, giving two
+   candidates. One that the clock really shows is the answer - in an hour
+   that repeats in autumn, the first of the two, so it runs once. When
+   neither exists (the hour skipped in spring) it is the later one: read
+   with the offset from before the gap, so moved forward by the gap's length
+   (the iCalendar rule, RFC 5545) - never before it. 02:00 in Madrid on 29
+   March 2026 runs at 03:00, where the old correction had settled on 01:00. */
+function _zoneInstant(tz, y, mo, d, h, mi){
+  const want = Date.UTC(y, mo - 1, d, h, mi);
+  const wall = (t) => { const p = _zoneParts(tz, t); return Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi); };
+  const a = want - (wall(want - 864e5) - (want - 864e5)), b = want - (wall(want + 864e5) - (want + 864e5));
+  const real = [a, b].filter(t => wall(t) === want);
+  return real.length ? Math.min.apply(null, real) : Math.max(a, b);
+}
+/* The first time after `afterMs` that the schedule is due. Walks the
+   person's calendar a day at a time - bounded, so a schedule that somehow
+   never matches still returns something. */
+function _schedNextAt(sc, afterMs){
+  const tz = sc.tz || 'UTC';
+  const base = _zoneParts(tz, afterMs);
+  for(let i = 0; i <= 62; i++){
+    const day = new Date(Date.UTC(base.y, base.mo - 1, base.d + i));
+    const y = day.getUTCFullYear(), mo = day.getUTCMonth() + 1, d = day.getUTCDate(), wd = day.getUTCDay();
+    if(sc.cad === 'weekly' && sc.days.indexOf(wd) < 0) continue;
+    /* "The 31st" in a thirty-day month is its last day, not a skipped month. */
+    if(sc.cad === 'monthly' && d !== Math.min(sc.dom, new Date(Date.UTC(y, mo, 0)).getUTCDate())) continue;
+    const t = _zoneInstant(tz, y, mo, d, sc.hour, sc.minute || 0);
+    if(t > afterMs) return t;
+  }
+  return afterMs + 864e5;
+}
 function _schedNext(s, from){
-  const now=new Date(from||Date.now());
-  /* The minute too: "every day at 6:30" ran at 6:00. */
-  const mi=+s.minute||0;
-  if(s.cad==='daily'){ const d=new Date(now); d.setHours(s.hour,mi,0,0); if(d<=now) d.setDate(d.getDate()+1); return d.getTime(); }
-  if(s.cad==='weekly'){ const days=(s.days&&s.days.length)?s.days:[1]; let best=null; for(let i=0;i<14;i++){ const d=new Date(now); d.setDate(d.getDate()+i); d.setHours(s.hour,mi,0,0); if(days.includes(d.getDay()) && d>now){ best=d.getTime(); break; } } return best||(from+6048e5); }
-  if(s.cad==='monthly'){ const d=new Date(now); d.setDate(s.dom); d.setHours(s.hour,mi,0,0); if(d<=now){ d.setMonth(d.getMonth()+1); d.setDate(s.dom); } return d.getTime(); }
-  return from+864e5;
+  let tz = (s && s.tz) || ''; try{ tz = tz || _myTimeZone() || 'UTC'; new Intl.DateTimeFormat('en-US', { timeZone: tz }); }catch(e){ tz = 'UTC'; }
+  return _schedNextAt(Object.assign({ days: [1], minute: 0, dom: 1 }, s, { tz }), from || Date.now());
 }
 
 

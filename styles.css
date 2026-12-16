@@ -19043,3 +19043,10 @@ body.sb-rail #sb .snb-sub{justify-content:center;padding-left:0!important;paddin
 /* "Not confirmed in United States" is one phrase, but on a 155px line it is
    wider than the line - it wraps between its words rather than run out. */
 #app .vi-conn .int-desc .cc-where{ white-space:normal; }
+
+/* ── LAYER A513: THE SCHEDULE EDITOR SAYS EXACTLY WHEN ─────────────────────
+   Build 24 audit D32-D34: hour and minute side by side, the time zone the
+   job runs in, and its next run in that zone before saving. */
+.ape-time{ display:flex; gap:var(--sp-2); }
+.ape-time select{ flex:1 1 0; min-width:0; }
+.ape-next{ margin:0; font-size:var(--t-sm); color:var(--mu); }

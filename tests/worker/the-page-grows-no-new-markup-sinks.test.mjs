@@ -67,7 +67,9 @@ const CEILING = {
   /* 365 (Dec 16): DOWN two - the Handoff manager moved to handoff-view.js
      with its one write (the fetched files' ceiling rises by that one), and
      the page lost another in the Build 24 fixes. */
-  'innerHTML assignments': [/\.innerHTML\s*\+?=(?!=)/g, 365],
+  /* 364 (Dec 16): DOWN one - the marketplace's blocked-listing dialog moved
+     to sell.js with its write. */
+  'innerHTML assignments': [/\.innerHTML\s*\+?=(?!=)/g, 364],
   'insertAdjacentHTML calls': [/insertAdjacentHTML\s*\(/g, 11],
   'outerHTML assignments': [/\.outerHTML\s*=(?!=)/g, 7],
   'document.write (the checkout window’s own placeholder)': [/document\.write(ln)?\s*\(/g, 1],
@@ -113,7 +115,8 @@ section('The files fetched on demand are held to the same account');
      here from the page, unchanged, its values through escH. 282 (Dec 16):
      up one - the Family pane's notice that Family has closed (family.js),
      fixed sentences through escH. */
-  const LAZY = { 'innerHTML assignments': [CEILING['innerHTML assignments'][0], 282], 'insertAdjacentHTML calls': [CEILING['insertAdjacentHTML calls'][0], 3], 'outerHTML assignments': [CEILING['outerHTML assignments'][0], 3] };
+  /* 283 (Dec 16): up one - that dialog, in sell.js, unchanged. */
+  const LAZY = { 'innerHTML assignments': [CEILING['innerHTML assignments'][0], 283], 'insertAdjacentHTML calls': [CEILING['insertAdjacentHTML calls'][0], 3], 'outerHTML assignments': [CEILING['outerHTML assignments'][0], 3] };
   /* innerHTML 279 (Dec 14): up one - a notebook's text cell (notebook.js)
      is drawn by the page's own md(), the renderer that draws everything the
      engine writes; nothing else in a notebook is drawn as markup. */
