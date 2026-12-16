@@ -69,5 +69,24 @@ section('Build 24 audit A25, A26, A29: only a price that can be quoted as it is'
   ok(!(d.planPrices && d.planPrices.ultra), 'a tiered price and a currency AMV does not know are left to checkout', d.planPrices && d.planPrices.ultra);
 }
 
+section('Build 24 audit A66: the prices are read together, and one refresh is shared');
+{
+  const realFetch = globalThis.fetch; let inflight = 0, peak = 0, calls = 0;
+  globalThis.fetch = async (url) => { calls++; inflight++; peak = Math.max(peak, inflight); await new Promise(r => setTimeout(r, 100)); inflight--; return realFetch(url); };
+  const env = mkEnv(); env.STRIPE_PRICE_ELITE_YEAR = 'price_pro_y'; env.STRIPE_PRICE_ULTRA = 'price_pro_m'; env.STRIPE_PRICE_ULTRA_YEAR = 'price_pro_y';
+  const t0 = Date.now(); await Promise.all([cfg(env), cfg(env)]); const took = Date.now() - t0;
+  globalThis.fetch = realFetch;
+  ok(peak >= 4 && took < 400, 'six lookups overlap: ' + took + 'ms, at most ' + peak + ' at once', { peak, took });
+  ok(calls === 6, 'and two pages asking at once share one refresh (' + calls + ' calls for six prices)', calls);
+}
+section('Build 24 audit A67: a plan moved to a new price is quoted at once');
+{
+  const env = mkEnv(); await cfg(env);
+  STRIPE.price_pro_m2 = { unit_amount: 2600, currency: 'usd', recurring: { interval: 'month' } };
+  env.STRIPE_PRICE_PRO = 'price_pro_m2';
+  const d = await cfg(env);
+  ok(d.planPrices && d.planPrices.pro.month.amount === 2600, 'the new $26 price is quoted, not the cached $15', d.planPrices && d.planPrices.pro);
+}
+
 if (report('plan-prices-come-from-the-processor') > 0) process.exitCode = 1;
 done();

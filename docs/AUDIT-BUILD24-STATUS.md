@@ -121,8 +121,8 @@ Order of work follows the audit's own: Main Chat and Handoff, payments and conne
 | A63 | P1 | Operations | The synthetic load fixture records writes it does not reject | Open |  |
 | A64 | P1 | Operations | The 1,000-account result cannot certify 100,000 users | Open |  |
 | A65 | P2 | Operations | The shared-network signup scenario admits 40 of 300 | Open |  |
-| A66 | P2 | Operations | Price discovery serializes independent requests | Open |  |
-| A67 | P2 | Operations | Changing the price does not refresh a warm quote immediately | Open |  |
+| A66 | P2 | Operations | Price discovery serializes independent requests | Fixed | Plan prices are read from the processor together (six lookups: 101ms instead of 605ms in the fixture), and a refresh already under way is shared (6 calls for two pages, not 12). plan-prices-come-from-the-processor (mutation -> fails) |
+| A67 | P2 | Operations | Changing the price does not refresh a warm quote immediately | Fixed | The cached quotes are filed under a fingerprint of the configured price ids, so a plan moved to a new price is quoted at once ($26, not the cached $15); a processor price's amount cannot change in place. Checkout still shows the processor's amount before payment. plan-prices-come-from-the-processor |
 | A68 | P2 | Operations | The initial HTML and selected script already total 630,001 gzip bytes | Open |  |
 | A69 | P1 | Operations | The archive did not produce a verified clean build here | Open |  |
 | A70 | P1 | Operations | Full regression signoff is missing | Open |  |

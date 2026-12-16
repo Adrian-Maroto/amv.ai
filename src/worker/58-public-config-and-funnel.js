@@ -104,34 +104,54 @@ const CUR_EXP0 = new Set(['bif','clp','djf','gnf','jpy','kmf','krw','mga','pyg',
 const CUR_EXP3 = new Set(['bhd','jod','kwd','omr','tnd']);
 const CUR_EXP2 = new Set(['usd','eur','gbp','cad','aud','nzd','chf','sek','nok','dkk','pln','czk','huf','ron','bgn','mxn','brl','inr','sgd','hkd','zar','aed','sar','ils','thb','myr','php','idr','try','cny','twd','cop','pen','ars','egp','ngn','kes','pkr','bdt','lkr']);
 function _curExp(c){ return CUR_EXP0.has(c) ? 0 : CUR_EXP3.has(c) ? 3 : CUR_EXP2.has(c) ? 2 : null; }
+/* ONE LOOKUP AT A TIME NO LONGER, AND A NEW PRICE SEEN AT ONCE (Build 24
+   audit A66, A67). The prices were read one after another - eight at up to
+   three seconds each on a cold start - and kept six hours under one key, so a
+   plan moved to a new price kept quoting the old one until it expired. They
+   are read together now, a refresh already under way is shared, and the copy
+   is filed under a fingerprint of the configured price ids: a different id
+   is a different key, read fresh. (A Stripe price's amount cannot be edited;
+   a new amount is a new id.) */
+let _planPricesFlight = null;
+function _planPriceIds(env){
+  const ids = [];
+  for (const plan of ['pro', 'elite', 'ultra', 'team']) for (const cycle of ['month', 'year']) { const id = _stripePriceId(env, plan, cycle); if (id) ids.push([plan, cycle, id]); }
+  return ids;
+}
 async function _planPricesCached(env) {
   if (!env.STRIPE_SECRET_KEY) return null;
-  try { const hit = await env.AMV_KV.get(PLAN_PRICES_KEY); if (hit) return JSON.parse(hit); } catch (e) {}
-  const out = {};
-  for (const plan of ['pro', 'elite', 'ultra', 'team']) {
-    for (const cycle of ['month', 'year']) {
-      const id = _stripePriceId(env, plan, cycle);
-      if (!id) continue;
+  const ids = _planPriceIds(env);
+  if (!ids.length) return null;
+  let h = 2166136261 >>> 0; const sig = ids.map(x => x.join(':')).join('|');
+  for (let i = 0; i < sig.length; i++) { h ^= sig.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  const key = PLAN_PRICES_KEY + ':' + h.toString(36);
+  try { const hit = await env.AMV_KV.get(key); if (hit) return JSON.parse(hit); } catch (e) { /* an unreadable copy is read again from Stripe below */ }
+  if (_planPricesFlight && _planPricesFlight.key === key) return _planPricesFlight.p;
+  const p = (async () => {
+    const out = {};
+    await Promise.all(ids.map(async ([plan, cycle, id]) => {
       try {
         const r = await fetchDeadline('https://api.stripe.com/v1/prices/' + encodeURIComponent(id), { headers: { 'Authorization': 'Bearer ' + env.STRIPE_SECRET_KEY } }, 3000);
-        if (!r || !r.ok) continue;
-        const p = await r.json();
+        if (!r || !r.ok) return;
+        const pr = await r.json();
         /* ONLY A PRICE THAT CAN BE QUOTED AS IT IS (Build 24 audit A26, A29).
            A null unit_amount became 0 here and the page said Ultra renews at
            $0.00; a quarterly price was quoted as monthly and an archived one
            as yearly. Published only when active, per unit, one interval of
            the cadence asked for, with a whole amount actually present. */
-        const rec = p && p.recurring, currency = String((p && p.currency) || '').toLowerCase(), exp = _curExp(currency);
-        if (!p || p.active === false || p.unit_amount === null || p.unit_amount === undefined || !Number.isInteger(p.unit_amount) || p.unit_amount < 0) continue;
-        if ((p.billing_scheme && p.billing_scheme !== 'per_unit') || (p.type && p.type !== 'recurring') || !rec || rec.interval !== cycle || (rec.interval_count != null && rec.interval_count !== 1)) continue;
-        if (!/^[a-z]{3}$/.test(currency) || exp === null) continue;
-        (out[plan] = out[plan] || {})[cycle] = { amount: p.unit_amount, currency, exp };
-      } catch (e) {}
-    }
-  }
-  if (!Object.keys(out).length) return null;
-  try { await env.AMV_KV.put(PLAN_PRICES_KEY, JSON.stringify(out), { expirationTtl: 6 * 3600 }); } catch (e) {}
-  return out;
+        const rec = pr && pr.recurring, currency = String((pr && pr.currency) || '').toLowerCase(), exp = _curExp(currency);
+        if (!pr || pr.active === false || pr.unit_amount === null || pr.unit_amount === undefined || !Number.isInteger(pr.unit_amount) || pr.unit_amount < 0) return;
+        if ((pr.billing_scheme && pr.billing_scheme !== 'per_unit') || (pr.type && pr.type !== 'recurring') || !rec || rec.interval !== cycle || (rec.interval_count != null && rec.interval_count !== 1)) return;
+        if (!/^[a-z]{3}$/.test(currency) || exp === null) return;
+        (out[plan] = out[plan] || {})[cycle] = { amount: pr.unit_amount, currency, exp };
+      } catch (e) { /* this one price is left out; the page says checkout shows it */ }
+    }));
+    if (!Object.keys(out).length) return null;
+    try { await env.AMV_KV.put(key, JSON.stringify(out), { expirationTtl: 6 * 3600 }); } catch (e) { /* not kept: read again next time */ }
+    return out;
+  })();
+  _planPricesFlight = { key, p };
+  try { return await p; } finally { if (_planPricesFlight && _planPricesFlight.p === p) _planPricesFlight = null; }
 }
 async function publicConfig(request, env) {
   /* Unauthenticated by necessity - it is read before anybody has an account -
