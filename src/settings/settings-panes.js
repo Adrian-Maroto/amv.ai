@@ -238,7 +238,24 @@ function _renderSetPaneInner0(only, into){
       const t=document.getElementById('set-sec-'+_wantSection);
       if(t){ const d=t.closest('details'); if(d) d.open=true; }
       if(t) t.scrollIntoView({ block:'start', behavior:'auto' });
+      /* WHERE YOU LANDED IS WHAT IT SAYS (Build 24 audit A24). Projects opened
+         inside Account with the menu and the phone's picker saying only
+         "Account". The picker now reads "Account › Projects", the menu item
+         is marked current and named with the subsection, and focus is on the
+         subsection's heading. */
+      const h=t && (t.querySelector('h2,h3,summary') || t);
+      const sub=h ? String(h.textContent||'').replace(/\s+/g,' ').trim().slice(0,60) : '';
+      const par=(typeof _curSetSection==='function') ? _curSetSection() : null;
+      if(sub && par){
+        const lbl=document.querySelector('#set-picker .set-picker-lbl'); if(lbl) lbl.textContent=T(par.label)+' \u203a '+sub;
+        const nb=document.querySelector('.sn-btn.on'); if(nb){ nb.setAttribute('aria-current','page'); nb.setAttribute('aria-label', T(par.label)+', '+sub); }
+        if(h && h.tagName !== 'SUMMARY'){ if(!h.hasAttribute('tabindex')) h.setAttribute('tabindex','-1'); }
+        try{ h.focus({ preventScroll:true }); }catch(e){}
+      }
     }catch(e){} }, 60);
+  } else {
+    /* An ordinary section: the item that is open is the current one. */
+    setTimeout(()=>{ try{ document.querySelectorAll('.sn-btn').forEach(b=>{ if(b.classList.contains('on')) b.setAttribute('aria-current','page'); else b.removeAttribute('aria-current'); b.removeAttribute('aria-label'); }); }catch(e){} }, 0);
   }
   // Billing renders its full content INSIDE the settings pane (stays in Settings).
   if(sp==='billing'){

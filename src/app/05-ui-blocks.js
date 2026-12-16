@@ -2627,7 +2627,11 @@ async function editMsg(idx) {
   const msgs=getMsgs();
   const msg=msgs[idx];
   if(!msg||msg.r!=='u') return;
-  const text=await showTextPromptAsync('Edit your message:', msg.d||msg.c);
+  /* SAYS WHAT EDITING DOES (Build 24 audit A23): it was headed "Input
+     required". The reply under it is written again; the earlier version is
+     kept, one press away. */
+  const text=await _showModalAsync({ title:T('Edit message'), body:T('AMV answers your edited message again. The earlier message and its answer stay as a version you can go back to.'),
+    placeholder:'', defaultValue:msg.d||msg.c, okText:T('Save and send'), cancelText:T('Cancel') });
   if(!text||!text.trim()) return;
   /* What was asked before, and everything after it, stays as a version. */
   _verKeep(msgs, idx);
