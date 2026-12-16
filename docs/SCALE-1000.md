@@ -42,7 +42,7 @@ not the network's.
 | Deepest queue on one counter object | **200** (the switchboard) | 2 |
 | Lock releases writing to storage | 1 KV delete each | none |
 | KV deletes in the run | 4,090 | 2,645 |
-| Keys written faster than once a second | kindempty 398, duehour 168, rmut 168 | kindempty 398, duehour 168 (both harmless, Q34-Q35) |
+| Keys written faster than once a second | kindempty 398, duehour 168, rmut 168 | kindempty 398, duehour 168 (Q34 harmless; Q35 retried, measured with the store refusing them) |
 
 Cost of the Worker's own code, one request alone (no queueing): a chat message
 1.3 ms median, sign-up 17 ms, sign-in 16 ms (the password hashing). Per person
@@ -153,9 +153,20 @@ The smaller run in the gate: `tests/worker/a-thousand-people-at-once.test.mjs`
     job save so the next sweep looks again. When there are jobs, the marker is not there to
     delete, so a refused delete changes nothing; when it is there (nobody had a job), the
     first save is not contended. Cost: about 10,000 extra writes a month at 1,000 people.
-35. **`duehour:` (168 a second when 100 people create jobs in the same second)?** The due-work
-    index. A refused booking is not a lost job: the hourly sweep books every account due
-    within three hours. Worst case a job created in that second is booked by the next sweep.
+35. **`duehour:` (168 a second when 100 people create jobs in the same second)?** FIXED (Dec 16,
+    Build 24 audit A63). The due-work index. This answer used to say a refused booking was
+    harmless because the hourly sweep books every account due within three hours. That was
+    reasoning, and the load run never tested it: the store it ran on counted those writes and
+    then accepted them. Run with `--strict-kv=1`, which refuses the second write to a key
+    within a second, as the real store does, 84 of 100 jobs created in the same second ran
+    55 minutes late. The "runs on the day" check still passed. A refused booking is now
+    held and written again after a wait of a little over a second, different for each, with
+    bookings for the same bucket merged into one write (`_autoBucketRetryLater`). The run
+    now also checks that every job runs within ten minutes of being due. Mutation-checked:
+    with the retry removed, that check fails with jobs on tick 8. The hourly sweep is still
+    underneath if every try is refused, audited as `auto_bucket_retry_gave_up`.
+    `kindempty` (Q34) needs no such change: when jobs exist, a refused delete of its absent
+    marker changes nothing.
 36. **Is any record read and written back from a stale copy?** The record lock serialises
     writers, but KV copies can be up to a minute old in another region. Records that hold
     money or identity use the revision authority (`REV_PUT_KINDS`); the due-work index does

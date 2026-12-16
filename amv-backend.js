@@ -14451,9 +14451,61 @@ async function _autoBucketAddMany(env, list) {
     } catch (e) {
       unbooked += g.emails.length;
       audit(env, 'auto_bucket_write_failed', { count: g.emails.length, hour, shard, error: String((e && e.message) || e) });
+      _autoBucketRetryLater(env, hour, shard, g.emails);
     }
   }
   return { unbooked };
+}
+
+/* A REFUSED BOOKING IS TRIED AGAIN A MOMENT LATER (Build 24 audit A63).
+
+   The store takes one write a second to the same key, and an hour has only
+   sixteen buckets. A hundred people saving a Crew job in the same second land
+   about six to a bucket, so the first write in each bucket is accepted and the
+   rest are refused. Each refused one was counted and audited, and then its job
+   waited for the hourly sweep: measured with the load harness refusing writes
+   as the real store does, 84 of 100 jobs ran 55 minutes late, while the check
+   that every job runs on its day still passed.
+
+   A refusal of that kind passes once the second is over. So the bookings
+   are held here and written again after a wait that is longer than a second
+   and different for each one, under the same lock, from a fresh read. Bookings refused in
+   the same bucket while one is waiting join it, so a burst becomes one write
+   per bucket rather than a second burst. The caller is still told what was
+   refused (`unbooked`): the dead-letter queue keeps its own copy and books
+   again, and a second booking of the same account changes nothing. If every
+   try is refused, the hourly sweep is still underneath, as before, and the
+   audit says how many were given up. */
+const AUTO_BUCKET_RETRIES = 5;
+const _autoBucketWaiting = new Map(); // 'hour|shard' -> Set of emails waiting for a write
+function _autoBucketRetryLater(env, hour, shard, emails) {
+  const k = hour + '|' + shard;
+  const held = _autoBucketWaiting.get(k);
+  if (held) { for (const em of emails) held.add(em); return; }
+  const set = new Set(emails);
+  _autoBucketWaiting.set(k, set);
+  _bg((async () => {
+    for (let attempt = 1; attempt <= AUTO_BUCKET_RETRIES; attempt++) {
+      await new Promise(r => setTimeout(r, 1100 + Math.floor(Math.random() * 900) + (attempt - 1) * 500));
+      const batch = [...set];
+      try {
+        await _withKV(env, `duehour:${hour}`, String(shard), (r) => {
+          r.emails = Array.isArray(r.emails) ? r.emails : [];
+          for (const em of batch) if (!r.emails.includes(em)) r.emails.push(em);
+          if (r.emails.length > AUTO_BUCKET_MAX) r.emails = r.emails.slice(-AUTO_BUCKET_MAX);
+          return r;
+        }, { emails: [] }, AUTO_BUCKET_TTL_S);
+        for (const em of batch) set.delete(em);
+        audit(env, 'auto_bucket_rebooked', { count: batch.length, hour, shard, attempt });
+        if (!set.size) { _autoBucketWaiting.delete(k); return; }
+      } catch (e) {
+        if (attempt === AUTO_BUCKET_RETRIES) {
+          audit(env, 'auto_bucket_retry_gave_up', { count: set.size, hour, shard, error: String((e && e.message) || e) });
+        }
+      }
+    }
+    _autoBucketWaiting.delete(k);
+  })());
 }
 
 /* EVERY WRITE OF AN AUTOMATION RECORD GOES THROUGH HERE.

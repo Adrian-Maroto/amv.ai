@@ -55,9 +55,18 @@ export async function runLoad(opts = {}) {
   const hot = new Map(); // prefix -> refusals the real store would have given
   const prefixOf = k => String(k).split(':')[0];
   const bump = (op) => { ops[op]++; (opsBy[phase] = opsBy[phase] || { get: 0, put: 0, delete: 0, list: 0 })[op]++; };
+  /* --strict-kv=1: the second write inside the second is REFUSED, as the real
+     store refuses it, instead of only counted - so a run shows what each hot
+     key's refusal does to the person, not just that it happens (Build 24
+     audit A63). */
+  const STRICT = String(opts.strictKv || arg('strict-kv', '')) === '1';
+  const refusedBy = new Map(); // prefix -> refusals actually thrown
   const wrote = (k) => {
     const now = Date.now(), prev = lastWrite.get(k);
-    if (prev !== undefined && now - prev < 1000) hot.set(prefixOf(k), (hot.get(prefixOf(k)) || 0) + 1);
+    if (prev !== undefined && now - prev < 1000) {
+      hot.set(prefixOf(k), (hot.get(prefixOf(k)) || 0) + 1);
+      if (STRICT) { refusedBy.set(prefixOf(k), (refusedBy.get(prefixOf(k)) || 0) + 1); throw new Error('KV PUT failed: 429 Too Many Requests'); }
+    }
     lastWrite.set(k, now);
   };
   const KV = {
@@ -248,6 +257,11 @@ export async function runLoad(opts = {}) {
   /* 7. A day passes; the scheduler runs until every job has run once. */
   phase = 'scheduler';
   shift += 25 * 3600e3;
+  /* Twenty minutes past an hour, never in the first five: those ticks run the
+     hourly full sweep, which finds every due job whether it was booked in the
+     index or not - and a run that started there could not tell a booked job
+     from one the index lost. */
+  { const m = Date.now() % 3600e3; shift += (20 * 60e3 - m + 3600e3) % 3600e3; }
   const ticks = []; const modelBefore = modelCalls;
   for (let t = 0; t < 60; t++) {
     const t0 = performance.now();
@@ -261,6 +275,11 @@ export async function runLoad(opts = {}) {
   const ran = ticks.reduce((n, x) => n + x.ran, 0);
   R.scheduler = { jobs: created, ran, ticksNeeded: ticks.length, minutesNeeded: ticks.length * 5, perTick: ticks.map(t => t.ran), slowestTickMs: Math.max(...ticks.map(t => t.ms)), modelCalls: modelCalls - modelBefore, threw: ticks.find(t => t.threw) };
   check('every Crew job runs on the day it is due', ran >= created, R.scheduler);
+  /* ON TIME, not just on the day (Build 24 audit A63). A job whose booking in
+     the due-work index was lost still runs - the hourly sweep finds it - but
+     up to an hour late, and the check above passed while 84 of 100 did. */
+  let cum = 0; const onTimeTick = ticks.findIndex(t => (cum += t.ran) >= created);
+  check('every Crew job runs within ten minutes of being due (found by the index, not the hourly sweep)', onTimeTick >= 0 && onTimeTick <= 1, { lastJobRanOnTick: onTimeTick, perTick: R.scheduler.perTick.slice(0, 13) });
 
   /* 8. Ten people export their data at once (signed in again: a day passed). */
   phase = 'export';
@@ -276,6 +295,7 @@ export async function runLoad(opts = {}) {
   R.kvPerPerson = { reads: +(ops.get / PEOPLE).toFixed(1), writes: +(ops.put / PEOPLE).toFixed(1), lists: +(ops.list / PEOPLE).toFixed(2) };
   R.chatPerMessage = opsBy.chat ? { reads: +(opsBy.chat.get / order.length).toFixed(2), writes: +(opsBy.chat.put / order.length).toFixed(2), lists: +(opsBy.chat.list / order.length).toFixed(3) } : null;
   R.hotKeys = Object.fromEntries([...hot.entries()].sort((a, b) => b[1] - a[1]));
+  R.strictKv = STRICT; if (STRICT) R.kvRefused = Object.fromEntries([...refusedBy.entries()].sort((a, b) => b[1] - a[1]));
   R.counter = { calls: doTotal, perPerson: +(doTotal / PEOPLE).toFixed(1), objects: objects.size, deepestQueue: maxDepth, deepestQueueKind: maxDepthName,
     byKind: Object.fromEntries(Object.entries(doCalls).sort((a, b) => b[1] - a[1]).slice(0, 15)) };
   R.mails = mails; R.outside = urls;
