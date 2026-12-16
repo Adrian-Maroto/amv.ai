@@ -18994,3 +18994,12 @@ body.sb-rail #sb .snb-sub{justify-content:center;padding-left:0!important;paddin
    (owner, Dec 15, suggestion 31), and on a phone its rows were 33px tall:
    every one of them now clears the 44px the rest of AMV's controls do. */
 @media (pointer:coarse), (max-width:720px){ .prof-item{ min-height:44px; } }
+
+/* ── LAYER A508: THE HANDOFF A CHAT CARRIES ───────────────────────────────
+   Build 24 audit D01: a resumed brief belongs to the chat it was resumed
+   into, said in one quiet line above the box, with Detach beside it. */
+.brief-chip{ display:flex; align-items:center; gap:var(--sp-2); width:100%; max-width:768px; margin:0 auto var(--sp-2); font-size:var(--t-sm); color:var(--mu); }
+.brief-chip span{ min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.brief-chip button{ flex:none; min-height:32px; padding:0 var(--sp-1); border:0; background:none; color:var(--tx); font:inherit; text-decoration:underline; text-underline-offset:2px; cursor:pointer; }
+.brief-chip button:focus-visible{ outline:2px solid var(--accent); outline-offset:2px; border-radius:var(--r-xs); }
+@media (pointer:coarse), (max-width:720px){ .brief-chip button{ min-height:44px; } }

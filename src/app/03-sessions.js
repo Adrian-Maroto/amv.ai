@@ -82,7 +82,7 @@ function _sessSnapshot(kind){
     /* deploySlug is saved WITH the session (Build 20 audit L20-01): it is
        which site this build publishes to, and it belongs to this build only. */
     if(kind==='dev')    return { log:(_DEV.log||[]).slice(-40), lang:_DEV.lang, project:_DEV.project, activePath:_DEV.activePath, curCode:_DEV.curCode, curLang:_DEV.curLang,
-                                 deploySlug:_DEV.deploySlug||'', deployedOnce:!!_DEV.deployedOnce, name:_DEV.name||'', gh:_DEV.gh||null, fromDesign:_DEV.fromDesign||null };
+                                 deploySlug:_DEV.deploySlug||'', deployedOnce:!!_DEV.deployedOnce, name:_DEV.name||'', gh:_DEV.gh||null, fromDesign:_DEV.fromDesign||null, handoff:_DEV.handoff||null };
     if(kind==='lab')    return { lang:_LAB.lang, code:_LAB.code, files:_LAB.files||[], chat:(_LAB.chat||[]).slice(-30), deploySlug:_LAB.deploySlug||'' };
     if(kind==='studio') return { artifacts:_STUDIO.artifacts, activeId:_STUDIO.activeId, prompt:_STUDIO.prompt };
   }catch(e){}
@@ -338,7 +338,7 @@ function _sessResume(id){
   _resetToolState(k);
   try{
     if(k==='dev'){
-      _DEV.deploySlug = st.deploySlug||''; _DEV.deployedOnce = !!st.deployedOnce; _DEV.name = st.name||''; _DEV.gh = st.gh||null; _DEV.fromDesign = st.fromDesign||null;
+      _DEV.deploySlug = st.deploySlug||''; _DEV.deployedOnce = !!st.deployedOnce; _DEV.name = st.name||''; _DEV.gh = st.gh||null; _DEV.fromDesign = st.fromDesign||null; _DEV.handoff = st.handoff||null;
       _DEV.log = Array.isArray(st.log)?st.log:[];
       _DEV.lang = st.lang||'js';
       _DEV.project = st.project||{};
@@ -2321,7 +2321,7 @@ function _wipeAccountState(){
     S._focusAuto='';
     /* "Back to the job" on Plans points at this account's job. */
     S.plansFrom=null;
-    S._chatFiles=[]; S._labFiles=[]; S._chatHandoff=null; S._preSettingsTab=null;
+    S._chatFiles=[]; S._labFiles=[]; S._preSettingsTab=null;
     /* The screens this account visited are not a path the next one can walk. */
     try{ _NAV.stack.length=0; _navPaint(); }catch(e){}
     S.workspaces=getDefaultWorkspaces(); S.prompts=getDefaultPrompts(); S.mk='';

@@ -1,0 +1,133 @@
+# Build 24 audit - status by ID
+
+The owner's Build 24 deep audit (Dec 15, 2026; 125 entries: D01-D50 new, A01-A75 earlier) was run on `main` at `6aedab7`. Each row says what happened to it: **Fixed** (with the suite that proves it, and that it fails when the fix is undone), **Gated**, **Owner decision**, **Blocked** (a named dependency), **Superseded**, or **Open**.
+
+Order of work follows the audit's own: Main Chat and Handoff, payments and connections, sheets/code/Studio/charts, Crew schedules, the 225 states, operations and security.
+
+| ID | P | Area | Issue | Status | Evidence |
+|---|---|---|---|---|---|
+| D01 | P1 | Chat & Handoff | A resumed brief follows the user into a different chat | Fixed | The brief is kept on the conversation it was resumed into (`conv.brief`), saved with it, read from the chat a message is sent in; a line above the box says it is there, with Detach. Suite `a-handoff-brief-stays-in-its-chat` (new chat, temporary chat, project chat, return, saved and read back, Detach; broken on purpose: 3 fail). |
+| D02 | P1 | Chat & Handoff | Switching chats during export mixes the source title and ID | Fixed | Source id, title and text named when the brief is asked for; a chat deleted while its brief was written is carried nowhere, and the person is told. Suite `a-handoff-is-made-from-one-chat-and-says-what-it-holds`. |
+| D03 | P1 | Chat & Handoff | A blank summary is labeled as covering everything | Fixed | A blank or spaces-only brief carries the chat's own words labelled `raw` ("word for word"); a refused one the last 8,000 characters with its range; an empty chat makes nothing. Same suite. |
+| D04 | P1 | Chat & Handoff | Portable handoffs include saved memories by default | Fixed (default); opt-in not built | No memories in a package; an older package that holds some is read without them. Choosing a note to include is not offered - a product decision if wanted. Same suite, and `a-run-keeps-what-it-started-in` updated. |
+| D05 | P2 | Chat titles | Topic generation pairs the right question with the wrong reply | Open |  |
+| D06 | P3 | Chat titles | One temporary failure exhausts the automatic title attempt | Open |  |
+| D07 | P1 | Chat context | The same large message can consume repeated compaction calls without progress | Open |  |
+| D08 | P2 | Chat context | The minimum history can overwhelm a small context budget | Open |  |
+| D09 | P3 | Chat context | A changed file can keep the same summary signature | Open |  |
+| D10 | P1 | Response streaming | Damaged text frames can finish as an empty success | Open |  |
+| D11 | P2 | Response streaming | A midstream error discards text that a disconnect preserves | Open |  |
+| D12 | P1 | Response completion | Paused, refused and tool-dependent responses look complete | Open |  |
+| D13 | P2 | Usage | Explicit zero usage gets replaced by estimates | Open |  |
+| D14 | P2 | Response fidelity | The standard completion path rewrites literal punctuation | Open |  |
+| D15 | P2 | Study tools | New flashcards and tests inherit an earlier attempt | Open |  |
+| D16 | P2 | Interactive forms | Option limits silently remove selected and distinct choices | Open |  |
+| D17 | P1 | Interactive forms | A slider can show 20 while submitting 10 | Open |  |
+| D18 | P2 | Interactive forms | An invalid numeric step reaches the answer text | Open |  |
+| D19 | P2 | Interactive forms | A repeated label can lock an unrelated form | Open |  |
+| D20 | P2 | Calculators | Valid fine-grained slider values lose precision | Open |  |
+| D21 | P2 | Calculators | Formatting makes nonzero values look exactly zero | Open |  |
+| D22 | P1 | Spreadsheets | Changing sheets discards an edited cell and undo history | Open |  |
+| D23 | P1 | Spreadsheets | A formula in another column removes a real row from totals | Open |  |
+| D24 | P2 | Spreadsheets | An import can lose its original delimiter on download | Open |  |
+| D25 | P2 | Spreadsheets | Decimal rounding behaves asymmetrically at ties | Open |  |
+| D26 | P1 | Spreadsheets | Conditional aggregates silently omit a matching error | Open |  |
+| D27 | P2 | Spreadsheets | Unsupported criteria produce plausible zero counts | Open |  |
+| D28 | P1 | Code tools | Fenced-code extraction consumes only part of the language name | Open |  |
+| D29 | P2 | Code tools | A long source line can split a Unicode character | Open |  |
+| D30 | P1 | Code tools | A large test or refactor request ends with a findings report instruction | Open |  |
+| D31 | P2 | Code tools | Nonshrinking merge output exceeds the helper’s own budget | Open |  |
+| D32 | P1 | Crew schedules | Saving midnight changes the hour to eight | Open |  |
+| D33 | P1 | Crew schedules | A no-change save drops minutes and changes the time zone | Open |  |
+| D34 | P2 | Crew schedules | Editing a legacy weekday task turns it into a daily task | Open |  |
+| D35 | P1 | Crew schedules | An unavailable engine still advances the last-run timestamp | Open |  |
+| D36 | P2 | Crew schedules | Month-end dates differ between the local and server calendars | Open |  |
+| D37 | P1 | Crew schedules | Some skipped clock times resolve earlier than requested | Open |  |
+| D38 | P1 | Chat sync | The server merge can lose a manual title the browser preserves | Open |  |
+| D39 | P1 | Chat sync | Equal timestamps and equal weights leave a chat conflict order-dependent | Open |  |
+| D40 | P1 | Studio sync | Two different revisions collapse when timestamp and length match | Open |  |
+| D41 | P1 | Checkout | A late checkout response replaces Chat after navigation | Open |  |
+| D42 | P1 | Checkout | A rejected mount after Back still initiates the fallback | Open |  |
+| D43 | P1 | Checkout | An older form can appear under a newer order label | Open |  |
+| D44 | P1 | Integrations | Ask AMV can overwrite text typed after the click | Open |  |
+| D45 | P1 | Integrations | A delayed website draft can land in another chat | Open |  |
+| D46 | P2 | Integrations | Exact service searches can put a different service first | Open |  |
+| D47 | P3 | Integrations | The site map repeats four service keys | Open |  |
+| D48 | P2 | Handoff design | Two narrow handoff buttons let their text overlap | Open |  |
+| D49 | P2 | Share design | Export as Markdown extends past both button edges | Open |  |
+| D50 | P2 | Localization | Handoff and export actions remain English after locale changes | Open |  |
+| A01 | P2 | Chat | Manual titles can be overwritten | Open |  |
+| A02 | P2 | Chat | Greeting punctuation becomes the subject | Open |  |
+| A03 | P2 | Chat | The source drawer repeats identical evidence | Open |  |
+| A04 | P1 | Chat | Stale citations can still be described as supporting a claim | Open |  |
+| A05 | P2 | Chat | Research menu does not follow model picker keyboard behavior | Open |  |
+| A06 | P2 | Chat | Research title can extend above the window on a fresh chat | Open |  |
+| A07 | P1 | Chat | Real response quality has no acceptance score from this run | Open |  |
+| A08 | P1 | Chat | Interruptions, limits and actual run length still need proof | Open |  |
+| A09 | P1 | Charts | A zero-only donut invents a total of one | Open |  |
+| A10 | P1 | Charts | Nonzero bars are all labeled zero | Open |  |
+| A11 | P1 | Charts | Abbreviating large values hides real movement | Open |  |
+| A12 | P2 | Charts | Narrow charts erase the distinctive part of category names | Open |  |
+| A13 | P2 | Charts | A sixteen-slice ring has only twelve named legend items | Open |  |
+| A14 | P2 | Charts | A negative share is reported as unreadable | Open |  |
+| A15 | P1 | Design | Profile actions fall below the viewport | Open |  |
+| A16 | P1 | Design | The account avatar is outside normal keyboard navigation | Open |  |
+| A17 | P1 | Design | Password reset action is too narrow | Open |  |
+| A18 | P1 | Design | The privacy page clips the destructive action label | Open |  |
+| A19 | P2 | Design | Mobile accent circles stretch into ovals | Open |  |
+| A20 | P2 | Design | Two small text styles need contrast verification | Open |  |
+| A21 | P2 | Design | The font option is still Default for a fresh profile | Open |  |
+| A22 | P2 | Design | Two important inputs have no explicit accessible name in the inspected markup | Open |  |
+| A23 | P3 | Design | The edit dialog opens with a generic title | Open |  |
+| A24 | P2 | Design | Merged settings can name the parent while showing a different section | Open |  |
+| A25 | P1 | Billing | A yen price is understated by a factor of 100 | Open |  |
+| A26 | P1 | Billing | An unavailable unit amount becomes a free-looking quote | Open |  |
+| A27 | P1 | Billing | Offer selector and selected price disagree | Open |  |
+| A28 | P1 | Billing | Team seat estimates ignore the supplied seat price | Open |  |
+| A29 | P1 | Billing | The quote loader accepts incompatible plan definitions | Open |  |
+| A30 | P1 | Billing | Total due today can exclude an unknown tax | Open |  |
+| A31 | P2 | Billing | Renewal date is projected from this device’s clock | Open |  |
+| A32 | P1 | Billing | Custom payment close button opens outside the window | Open |  |
+| A33 | P2 | Billing | Custom payment and plan views need a common display contract | Open |  |
+| A34 | P2 | Billing | An unsupported lowest-price claim sits in checkout | Open |  |
+| A35 | P2 | Billing | A retired Family link still opens a management form for a Pro fixture | Open |  |
+| A36 | P1 | Billing | Processor settlement and entitlement remain unproven | Open |  |
+| A37 | P1 | Connections | Hosted browsing is missing in the supplied deployment | Open |  |
+| A38 | P2 | Connections | A desktop integration description gets only 17 pixels | Open |  |
+| A39 | P2 | Connections | The directory mixes account links, website drafts and requests | Open |  |
+| A40 | P1 | Connections | Representative Connect clicks stop at unverified prerequisites | Open |  |
+| A41 | P2 | Connections | The country lists are directories, not verified account connections | Open |  |
+| A42 | P1 | Crew | Unsent Crew instructions disappear on tab change | Open |  |
+| A43 | P1 | Crew | The setup prerequisite button does not fit | Open |  |
+| A44 | P1 | Crew | A schedule preview does not prove background execution | Open |  |
+| A45 | P1 | Handoff | A handoff loses its title and work when leaving the page | Open |  |
+| A46 | P2 | Handoff | Validation is easy to miss on the empty form | Open |  |
+| A47 | P1 | Handoff | Sender, recipient and Crew need separate end-to-end receipts | Open |  |
+| A48 | P2 | Build | The local runner reports misleading singular and file size | Open |  |
+| A49 | P1 | Build | A passing local calculation does not certify cloud builds | Open |  |
+| A50 | P1 | Build | Studio entry and plugin browsing are not a generated deliverable | Open |  |
+| A51 | P2 | Public pages | A shared answer loses its report hierarchy | Open |  |
+| A52 | P2 | Public pages | Expired game and share responses omit the mobile viewport | Open |  |
+| A53 | P2 | Public pages | Missing site returns only two words | Open |  |
+| A54 | P1 | Accounts | Offline device clearing uses the account deletion heading | Open |  |
+| A55 | P2 | Accounts | Sign-in smoke coverage can be green on the wrong dialog | Open |  |
+| A56 | P2 | Accounts | The registered-screen test cannot prove that routing is correct | Open |  |
+| A57 | P2 | Accounts | Release notes provide an older first impression | Open |  |
+| A58 | P1 | Operations | Unavailable operator metrics can look like healthy zeroes | Open |  |
+| A59 | P1 | Operations | The full consumer release fails five configuration checks | Open |  |
+| A60 | P1 | Operations | Team infrastructure has two unresolved dependencies | Open |  |
+| A61 | P1 | Operations | Saved cloud workspaces and scale limits need their own test | Open |  |
+| A62 | P2 | Operations | Semantic retrieval needs a deployment decision | Open |  |
+| A63 | P1 | Operations | The synthetic load fixture records writes it does not reject | Open |  |
+| A64 | P1 | Operations | The 1,000-account result cannot certify 100,000 users | Open |  |
+| A65 | P2 | Operations | The shared-network signup scenario admits 40 of 300 | Open |  |
+| A66 | P2 | Operations | Price discovery serializes independent requests | Open |  |
+| A67 | P2 | Operations | Changing the price does not refresh a warm quote immediately | Open |  |
+| A68 | P2 | Operations | The initial HTML and selected script already total 630,001 gzip bytes | Open |  |
+| A69 | P1 | Operations | The archive did not produce a verified clean build here | Open |  |
+| A70 | P1 | Operations | Full regression signoff is missing | Open |  |
+| A71 | P1 | Security | Production secret custody and publication boundaries are unverified | Open |  |
+| A72 | P1 | Security | The operational console needs a safer privileged workflow | Open |  |
+| A73 | P1 | Security | Recovery and tenant isolation require production-like evidence | Open |  |
+| A74 | P2 | Security | The disclosure contact is empty | Open |  |
+| A75 | P1 | Security | The running container has no verified release identity in this audit | Open |  |

@@ -659,6 +659,10 @@ function _tok(str){ return Math.ceil(String(str||'').length / 4); }
 async function _ctxBuildHandoff(kind){
   kind = kind || 'chat';
   let convo = '', projectManifest = '', title = '';
+  /* THE SOURCE IS NAMED ONCE, NOW (Build 24 audit D02). The id was read
+     after the summary came back, so switching chats while it was written
+     gave A's title and text with B's id. */
+  const srcId = kind === 'chat' ? (S.cur || null) : null;
   if(kind === 'dev'){
     title = 'Dev session';
     convo = (_DEV.log||[]).map(m=>(m.role==='user'?'User: ':'AMV: ')+(m.text||'')).join('\n');
@@ -672,9 +676,9 @@ async function _ctxBuildHandoff(kind){
        not exist, so every brief was titled "Conversation". Each message goes
        through the typed serializer, so a message with an attachment is its
        text and its caption, never "[object Object]". */
-    const c = (S.convs||[]).find(c=>c.id===S.cur);
+    const c = (S.convs||[]).find(c=>c.id===srcId);
     title = (c && c.title) || 'Conversation';
-    convo = ((typeof getMsgs==='function'?getMsgs():[])||[]).map(m=>(m.r==='u'?'User: ':'AMV: ')+(m.d && typeof m.c !== 'string' ? String(m.d) : _ctxMsgText(m))).join('\n');
+    convo = ((c && c.msgs) || (typeof getMsgs==='function'?getMsgs():[]) || []).map(m=>(m.r==='u'?'User: ':'AMV: ')+(m.d && typeof m.c !== 'string' ? String(m.d) : _ctxMsgText(m))).join('\n');
   }
   /* TAKEN NOW, BEFORE THE MODEL IS ASKED (Build 20 audit L20-12). The files
      and memory used to be read after the summary came back, so switching
@@ -682,7 +686,10 @@ async function _ctxBuildHandoff(kind){
      files and memory. Everything in the handoff is from the moment it was
      asked for. */
   const files = kind==='dev' ? Object.keys(_DEV.project||{}) : [];
-  const memory = (S.memory||[]).slice(0, 40).map(m => (m && typeof m === 'object') ? Object.assign({}, m) : m);
+  /* NO MEMORIES IN A HANDOFF (Build 24 audit D04). Up to forty of the
+     person's saved memories rode along in every package - a package that is
+     made to be pasted to somebody else. A handoff carries the brief and the
+     work; an older package that still holds memories is read without them. */
   /* WHAT WAS ACTUALLY DELIVERED, ON EVERY BRANCH (AMV21-64). The offline
      fallback kept the last 8,000 characters and still said "all". `covered`
      is computed from what each branch really passes on, with the exact range
@@ -701,6 +708,16 @@ async function _ctxBuildHandoff(kind){
     summary = convo.slice(-8000);   // offline fallback: keep the tail
     cover = span(8000);
   }
+  /* AN EMPTY BRIEF IS NOT A BRIEF OF EVERYTHING (Build 24 audit D03). A
+     summary that came back blank was passed on labelled as covering the
+     whole chat. It is the conversation's own end instead, said as such; and
+     with nothing to hand on at all, nothing is made. */
+  if(!String(summary||'').trim()){
+    if(!convo.trim()) throw new Error(T('There is nothing in this chat to hand on yet.'));
+    summary = convo.slice(-8000);
+    cover = span(8000);
+    if(cover.covered === 'all') cover = { covered: 'raw', range: cover.range };
+  }
   return {
     v: 1,
     kind,
@@ -709,11 +726,10 @@ async function _ctxBuildHandoff(kind){
     summary,
     manifest: projectManifest,
     files,
-    memory,
     /* Said, not hidden: a long conversation is briefed from its end. */
     covered: cover.covered,
     range: cover.range,
-    convId: kind === 'chat' ? (S.cur || null) : null,
+    convId: srcId,
   };
 }
 
@@ -733,7 +749,10 @@ function _ctxDecode(str){
     const bin = atob(s);
     const bytes = new Uint8Array(bin.length);
     for(let i=0;i<bin.length;i++) bytes[i]=bin.charCodeAt(i);
-    return JSON.parse(new TextDecoder().decode(bytes));
+    const h = JSON.parse(new TextDecoder().decode(bytes));
+    /* An older package may still hold memories (D04): read without them. */
+    if(h && typeof h === 'object') delete h.memory;
+    return h;
   }catch(e){ return null; }
 }
 /* WHAT THE CHAT SAYS ABOUT ITS OWN LENGTH, WHICH IS ALMOST NOTHING NOW.
@@ -797,6 +816,9 @@ async function _ctxHandoffFlow(kind){
   r.classList.add('on');
   try{
     const h = await _ctxBuildHandoff(kind);
+    /* The chat it was made from was deleted while the brief was written: it
+       is not carried anywhere (D02). */
+    if(kind==='chat' && h.convId && !(S.convs||[]).some(c=>c && c.id===h.convId)) throw new Error(T('That chat was deleted while its handoff was being made, so nothing was carried over.'));
     const token = _ctxEncode(h);
     const st=$('ctx-step'); const an=$('ctx-anim');
     if(an) an.style.width='100%';
@@ -825,12 +847,21 @@ function _ctxResume(h, kind, token){
     try{ _devPushSys('Picked up from your last session. I have the full handoff - goal, decisions, current state, and next steps. Tell me what to do next, or say "continue".'); _devRenderLog(); }catch(e){}
   } else {
     try{ newChat(); }catch(e){}
-    S._chatHandoff = h;                     // rides along in the next prompt
+    /* THE BRIEF BELONGS TO THE CHAT IT WAS RESUMED INTO (Build 24 audit D01).
+       It sat on S, so it rode along in every later request - a brand-new
+       chat about something else carried the old brief to the engine. It is
+       kept on the conversation, saved with it, and read from the conversation
+       a message is sent in; "Detach" in the chip above the box drops it. */
+    try{ const c=_ensureConv(); c.brief={ title:String(h&&h.title||''), summary:String(h&&h.summary||''), manifest:String(h&&h.manifest||''), covered:(h&&h.covered)||'', range:(h&&h.range)||null }; }catch(e){}
     setTab('chat');
     try{
       const msgs=getMsgs();
       const whole = !h || !h.covered || h.covered === 'all';
-      msgs.push({r:'a', c:(whole
+      /* 'raw': no brief could be written, so the conversation itself was
+         carried - all of it, uncompressed (D03). */
+      msgs.push({r:'a', c:(h && h.covered === 'raw'
+        ? '**Picked up where we left off.** A brief could not be written, so I carried the previous chat itself, word for word.'
+        : whole
         ? '**Picked up where we left off.** I have a compressed handoff of the previous chat - the goal, every decision, the current state, and the next steps.'
         : '**Picked up where we left off.** The previous chat was long, so this handoff covers only its most recent part - earlier decisions may be missing. Tell me anything from the start that still matters.')+'\n\nTell me what you want next, or just say "continue".\n\n*You can download this handoff or reuse it later from Handoffs (\u2318K \u2192 "handoff").*', _t:Date.now()});
       /* _autoSave, not saveConvs - which is defined nowhere. It threw a
@@ -918,14 +949,28 @@ function openHandoffManager(){
 }
 try{ window.openHandoffManager=openHandoffManager; }catch(e){}
 
-// Inject the handoff into the next request so the model actually has it.
-function _handoffContext(kind){
+/* The brief this chat carries, said above the box with a way to let it go
+   (Build 24 audit D01): somebody can see it is there, and drop it. */
+function _briefChip(){
   try{
-    const h = kind==='dev' ? _DEV.handoff : S._chatHandoff;
+    const old=$('brief-chip'), cia=$('cia'), c=(S.convs||[]).find(x=>x&&x.id===S.cur), b=S.tab==='chat'&&c&&c.brief;
+    if(!b||!cia||!cia.parentElement){ if(old) old.remove(); return; }
+    const el=old||document.createElement('div');
+    if(el.nextElementSibling!==cia){ el.id='brief-chip'; el.className='brief-chip'; cia.parentElement.insertBefore(el,cia); }
+    const t=document.createElement('span'); t.textContent=T('Carrying a handoff')+(b.title?': '+b.title:'');
+    const x=document.createElement('button'); x.type='button'; x.textContent=T('Detach');
+    x.addEventListener('click',()=>{ delete c.brief; _autoSave(); _briefChip(); toast(T('This chat no longer carries the handoff.'),'info',3500); });
+    el.replaceChildren(t,x);
+  }catch(e){ _logErr('briefChip',e); }
+}
+// Inject the handoff into the next request so the model actually has it.
+function _handoffContext(kind, conv){
+  try{
+    const h = kind==='dev' ? _DEV.handoff : (conv && conv.brief);
     if(!h) return '';
     /* A brief made from the end of a long conversation says so (AMV21-64),
        so the engine does not treat a tail as the whole history. */
-    const part = (h.covered && h.covered !== 'all' && h.range)
+    const part = (h.covered && h.covered !== 'all' && h.covered !== 'raw' && h.range)
       ? '\n[This brief covers only the last '+(h.range.to-h.range.from)+' of '+h.range.of+' characters of that conversation; earlier details may be missing - ask rather than assume.]'
       : '';
     return '\n\n[Handoff from the previous '+(kind==='dev'?'session':'chat')+' - continue seamlessly]'+part+'\n'+

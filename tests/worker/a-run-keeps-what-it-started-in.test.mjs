@@ -252,7 +252,8 @@ section('A handoff is all from the project it was asked for (L20-12)');
   const p = run(c, "_ctxBuildHandoff('dev')");
   c._DEV.project = { 'b.js': { content: '// B' } }; c.S.memory = ['B memory']; finish('Project A brief');
   const r = await p;
-  ok(r.summary === 'Project A brief' && r.files[0] === 'a.js' && r.memory[0] === 'A memory', 'summary, files and memory are all A\'s', { files: r.files, memory: r.memory });
+  /* No memories in a handoff since Build 24 audit D04. */
+  ok(r.summary === 'Project A brief' && r.files[0] === 'a.js' && r.memory === undefined, 'summary and files are A\'s, and no memory travels', { files: r.files, memory: r.memory });
   ok(r.covered === 'all', 'and it says how much of the conversation it covers', r.covered);
 }
 

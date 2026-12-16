@@ -24,8 +24,9 @@ const build = (n) => page.evaluate(async (n) => {
   aiComplete = window.aiComplete;
   let h;
   try { h = await _ctxBuildHandoff('chat'); } finally { window.aiComplete = real; aiComplete = real; }
-  S._chatHandoff = h;
-  const ctx = _handoffContext('chat');
+  /* Since Build 24 audit D01 the brief is the conversation's, not a global. */
+  window.__lastBrief = h;
+  const ctx = _handoffContext('chat', { brief: h });
   return { title: h.title, covered: h.covered, range: h.range, convId: h.convId, obj: /\[object Object\]/.test(h.summary),
     caption: /plan\.pdf/.test(h.summary), len: h.summary.length, ctx };
 }, n);
@@ -47,7 +48,7 @@ ok(/covers only the last 8000 of \d+ characters/.test(r.ctx), 'the engine is tol
 
 section('resumed');
 const said = await page.evaluate(() => {
-  _ctxResume(S._chatHandoff, 'chat');
+  _ctxResume(window.__lastBrief, 'chat');
   const m = getMsgs(); return String((m[m.length - 1] || {}).c || '');
 });
 ok(/only its most recent part/.test(said) && !/every decision/.test(said), 'the resumed chat says the start may be missing', said.slice(0, 200));
