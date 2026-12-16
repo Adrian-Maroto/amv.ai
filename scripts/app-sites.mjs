@@ -96,9 +96,9 @@ export const APP_SITES = {
   'Arlo': 'arlo.com', 'TP-Link Kasa': 'kasasmart.com', 'iRobot': 'irobot.com',
   // Work
   'Notion': ['notion.com', 'notion.so'], 'Asana': 'asana.com', 'Monday.com': 'monday.com', 'Todoist': 'todoist.com',
-  'Google Tasks': 'tasks.google.com', 'Miro': 'miro.com', 'Confluence': 'atlassian.net', 'Things': 'culturedcode.com', 'Craft': 'craft.do',
+  'Google Tasks': 'tasks.google.com', 'Miro': 'miro.com', 'Confluence': 'atlassian.net', 'Craft': 'craft.do',
   // Design
-  'Canva': 'canva.com', 'Figma': 'figma.com', 'Adobe Photoshop': 'photoshop.adobe.com', 'Adobe Illustrator': 'illustrator.adobe.com',
+  'Canva': 'canva.com', 'Figma': 'figma.com', 'Adobe Photoshop': 'photoshop.adobe.com',
   'Adobe Lightroom': 'lightroom.adobe.com', 'Procreate': 'procreate.com', 'Sketch': 'sketch.com', 'Webflow': 'webflow.com',
   'Wix': 'wix.com', 'VSCO': 'vsco.co', 'Snapseed': null, 'Affinity': ['affinity.studio', 'affinity.serif.com'], 'Blender': 'blender.org', 'GIMP': 'gimp.org',
   // Video
@@ -112,7 +112,7 @@ export const APP_SITES = {
   'Shopify': 'shopify.com',
   // Maps and rides
   'Apple Maps': 'maps.apple.com', 'Waze': 'waze.com', 'Uber': 'uber.com', 'Lyft': 'lyft.com', 'Grab': 'grab.com',
-  'DiDi': 'didiglobal.com', 'Ola': 'olacabs.com', 'Gojek': 'gojek.com', 'Lime': 'li.me',
+  'Ola': 'olacabs.com', 'Gojek': 'gojek.com', 'Lime': 'li.me',
   // Food
   'Zomato': 'zomato.com',
   // Health
@@ -133,7 +133,7 @@ export const APP_SITES = {
   // Data
   'Airtable': 'airtable.com', 'Tableau': 'tableau.com', 'Snowflake': 'snowflake.com', 'BigQuery': 'console.cloud.google.com',
   'Databricks': 'databricks.com', 'MongoDB Atlas': 'mongodb.com', 'PostgreSQL': 'postgresql.org', 'MySQL': 'mysql.com',
-  'Metabase': 'metabase.com', 'Amplitude': 'amplitude.com', 'Segment': 'segment.com',
+  'Metabase': 'metabase.com', 'Amplitude': 'amplitude.com',
   // Cloud
   'Amazon Web Services': 'console.aws.amazon.com', 'Google Cloud': 'console.cloud.google.com', 'Microsoft Azure': 'portal.azure.com',
   'Cloudflare': 'cloudflare.com', 'DigitalOcean': 'digitalocean.com', 'Heroku': 'heroku.com', 'Render': 'render.com',
@@ -160,3 +160,18 @@ export const APP_SITES = {
   'Roblox': 'roblox.com', 'Epic Games': 'epicgames.com', 'Minecraft': 'minecraft.net', 'Chess.com': 'chess.com',
   'Lichess': 'lichess.org', 'Battle.net': 'battle.net', 'EA app': 'ea.com', 'Riot Games': 'riotgames.com',
 };
+
+/* ONE ENTRY PER APP (Build 24 audit D47). An object literal keeps the LAST
+   of two equal keys without a word, so a second 'Things' further down could
+   send the measurement somewhere else and nothing would say so. Read the
+   literal as written and refuse to load if a name is declared twice. */
+{
+  const src = (await import('fs')).readFileSync(new URL(import.meta.url), 'utf8');
+  const body = src.slice(src.indexOf('export const APP_SITES = {'), src.indexOf('\n};', src.indexOf('export const APP_SITES = {')));
+  const seen = new Map(), twice = [];
+  for (const m of body.matchAll(/^\s*(?:'((?:[^'\\]|\\.)*)'|"([^"]*)")\s*:|,\s*(?:'((?:[^'\\]|\\.)*)'|"([^"]*)")\s*:/gm)) {
+    const k = m[1] ?? m[2] ?? m[3] ?? m[4];
+    if (seen.has(k)) twice.push(k); else seen.set(k, 1);
+  }
+  if (twice.length) throw new Error('scripts/app-sites.mjs declares these apps twice: ' + twice.join(', '));
+}
