@@ -1527,7 +1527,7 @@ function _autoBucketRetryLater(env, hour, shard, emails) {
   _bg((async () => {
     let last = '';
     for (let attempt = 1; attempt <= AUTO_BUCKET_RETRIES; attempt++) {
-      await new Promise(r => setTimeout(r, 1100 + Math.floor(Math.random() * 900) + (attempt - 1) * 500));
+      await new Promise(r => setTimeout(r, 1100 + (crypto.getRandomValues(new Uint16Array(1))[0] % 900) + (attempt - 1) * 500));
       const batch = [...set];
       try {
         await _withKV(env, `duehour:${hour}`, String(shard), (r) => {

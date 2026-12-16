@@ -81,6 +81,8 @@ section('A staff session can only read');
 }
 section('It ends, and the token still works');
 {
+  const anonEnd = await call('/v1/admin/session/end', {});
+  ok(anonEnd.status === 403, 'ending needs a session that is still good: nobody else can call it', anonEnd.status);
   const end = await call('/v1/admin/session/end', {}, os.token);
   const after = await call('/v1/admin/stats', null, os.token, 'GET');
   ok(end.status === 200 && after.status === 403, 'ended, it opens nothing', after.status);

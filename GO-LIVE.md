@@ -216,6 +216,7 @@ one except the two in the first table.
 |---|---|---|
 | Operator dashboard, kill switch, digest | `ADMIN_TOKEN` | Nothing - a random string. |
 | Owner notices and the weekly digest | `OWNER_EMAIL` | Nothing. |
+| Read-only operator access for staff (the console opens a 30-minute session after they confirm it is them; they can look, not change) | `STAFF_READ_EMAILS` (comma-separated sign-in addresses) | Nothing. |
 | Correct links in every email and invite | `APP_URL` | Nothing. |
 | Passwords a stolen copy of the store cannot crack | `PASSWORD_PEPPER` | Nothing - a long random secret (32+ characters). Keep a copy offline: if it is lost, everyone with a password resets it. To rotate, move the old value to `PASSWORD_PEPPER_PREVIOUS` first. |
 | Encrypted connected-account tokens | `CONNECT_KEY` | Nothing - a random 32+ char value. Without it AMV refuses to connect an account at all. |

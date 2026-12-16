@@ -189,6 +189,9 @@ const BACKUP_NEVER = [
      with this deployment's key. Restoring any of them would put a spent or
      expired step back into circulation. */
   'pkchal:', 'mfachal:', 'totpset:', 'totpans:',
+  /* An operator session (Build 24 audit A72): half an hour of privilege.
+     Restoring one would hand it back after it was ended. */
+  'adminsess:',
   /* Mail waiting to be retried (61-owner-digest.js, _outboxDrain): three
      days at most, and restoring it would send an old message again. */
   'outbox:',
@@ -482,8 +485,9 @@ const ADMIN_SESSION_S = 30 * 60;
 function _adminSessHdr(request){
   return String(request.headers.get('X-Admin-Token') || (request.headers.get('Authorization') || '').replace(/^Bearer\s+/i, ''));
 }
+/* A named operator session, or null. The break-glass token is checked by the
+   gate itself, in plain sight, before this is asked. */
 async function _adminWho(request, env){
-  if (_adminTokenOK(request, env)) return { role: 'owner', by: 'admin-token' };
   const t = _adminSessHdr(request);
   if (!/^amvop_[A-Za-z0-9_-]{40,60}$/.test(t)) return null;
   let rec = null;
@@ -514,6 +518,10 @@ async function adminSessionStart(request, env){
 }
 async function adminSessionEnd(request, env){
   if (request.method !== 'POST') return json({ error: 'method not allowed' }, 405);
+  /* Only a session that is still good can end itself; one that has run out
+     or never existed has nothing left to end. */
+  const denied = await _adminGate(request, env, 'read');
+  if (denied) return denied;
   const t = _adminSessHdr(request);
   if (/^amvop_[A-Za-z0-9_-]{40,60}$/.test(t)) { try { await env.AMV_KV.delete('adminsess:' + await _sha256Hex(t)); } catch (e) { /* it expires on its own within the half hour */ } }
   return json({ ok: true });
@@ -521,7 +529,7 @@ async function adminSessionEnd(request, env){
 async function _adminGate(request, env, what, perMin, perDay) {
   const limited = await _adminRateLimit(request, env, what, perMin, perDay);
   if (limited) return limited;
-  const who = await _adminWho(request, env);
+  const who = _adminTokenOK(request, env) ? { role: 'owner', by: 'admin-token' } : await _adminWho(request, env);
   if (who && who.expired) return json({ error: 'Your operator session has ended. Confirm it is you again to carry on.', code: 'admin_session_expired' }, 403);
   if (who && who.role === 'read' && what !== 'read') {
     audit(env, 'admin_denied', { what, by: who.by, why: 'read_only' });

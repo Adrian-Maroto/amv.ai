@@ -3820,6 +3820,25 @@
    "ko": "4fa210a06f9f",
    "ta": "8a4a190bcb22"
   },
+  "Your password or authenticator code": {
+   "es": "42a40c11eaa8",
+   "zh": "712b96bc0fb9",
+   "hi": "fe4eae08c585",
+   "ar": "d3fc84ad8893",
+   "pt": "21b672aec11e",
+   "fr": "c07af3173d48",
+   "de": "2c4e6bf944ef",
+   "ja": "d5eee134a3c7",
+   "ru": "844d5cc0b4b2",
+   "id": "8b9a7ba9e0d7",
+   "bn": "7d6f25967bba",
+   "ur": "920e3a4522e6",
+   "tr": "d9d9aec3900a",
+   "vi": "fd8a255da08a",
+   "it": "220586e82ec5",
+   "ko": "a26fc70cbc76",
+   "ta": "d0533672e33a"
+  },
   "Your password was changed, but devices that were already signed in may still be signed in.": {
    "es": "b57c1f38791d",
    "zh": "bb4cdca2362c",

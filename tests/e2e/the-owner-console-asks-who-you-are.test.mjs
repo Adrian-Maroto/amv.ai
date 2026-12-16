@@ -35,6 +35,19 @@ section('An authenticator code, and a refusal');
   ok(s.asked[0].body.proof.totp === '123456', 'six digits are sent as an authenticator code', s.asked[0].body);
   ok(/did not confirm it is you/.test(s.msg) && s.stats === 0, 'a refusal is said, and nothing is loaded', s);
 }
+section('Signing out ends the session on the server, not only in the tab');
+{
+  const s = await page.evaluate(async () => {
+    const sent = []; const real = window.fetch;
+    window.fetch = async (url, init) => { sent.push({ url: String(url), method: init && init.method, auth: init && init.headers && init.headers.Authorization }); return new Response('{"ok":true}', { status: 200 }); };
+    _setAdminToken('amvop_' + 'a'.repeat(43)); _clearAdminToken();
+    const glass = sent.length; _setAdminToken('break-glass-token-value'); _clearAdminToken();
+    await new Promise(r => setTimeout(r, 20)); window.fetch = real;
+    return { sent, glass, held: _adminToken() };
+  });
+  ok(s.sent[0] && /\/v1\/admin\/session\/end$/.test(s.sent[0].url) && s.sent[0].method === 'POST' && s.sent[0].auth === 'Bearer amvop_' + 'a'.repeat(43), 'an operator session is ended at the server when it is dropped', s.sent);
+  ok(s.sent.length === 1 && s.held === '', 'the break-glass token is simply forgotten - it is not a session to end', s);
+}
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 report();
 await app.close();

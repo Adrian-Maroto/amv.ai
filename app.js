@@ -20172,7 +20172,9 @@ window.AMVFraud=AMVFraud;
 let _ADMIN_TOK = '';
 function _adminToken(){ return _ADMIN_TOK; }
 function _setAdminToken(v){ _ADMIN_TOK = String(v || '').trim(); return _ADMIN_TOK; }
-function _clearAdminToken(){ _ADMIN_TOK = ''; }
+/* A named operator session (Build 24 audit A72) is ended on the server too,
+   so signing out or a refusal leaves nothing usable behind for its half hour. */
+function _clearAdminToken(){ const t = _ADMIN_TOK; _ADMIN_TOK = ''; if(/^amvop_/.test(t)) fetch(apiBase() + '/v1/admin/session/end', { method: 'POST', headers: { Authorization: 'Bearer ' + t } }).catch(() => {}); }
 /* Anything a previous build left on disk is a live secret in the wrong place.
    Remove it once, on load, rather than waiting for someone to notice. */
 try{
