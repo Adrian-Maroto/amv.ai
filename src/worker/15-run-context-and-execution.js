@@ -1525,6 +1525,7 @@ function _autoBucketRetryLater(env, hour, shard, emails) {
   const set = new Set(emails);
   _autoBucketWaiting.set(k, set);
   _bg((async () => {
+    let last = '';
     for (let attempt = 1; attempt <= AUTO_BUCKET_RETRIES; attempt++) {
       await new Promise(r => setTimeout(r, 1100 + Math.floor(Math.random() * 900) + (attempt - 1) * 500));
       const batch = [...set];
@@ -1539,12 +1540,13 @@ function _autoBucketRetryLater(env, hour, shard, emails) {
         audit(env, 'auto_bucket_rebooked', { count: batch.length, hour, shard, attempt });
         if (!set.size) { _autoBucketWaiting.delete(k); return; }
       } catch (e) {
-        if (attempt === AUTO_BUCKET_RETRIES) {
-          audit(env, 'auto_bucket_retry_gave_up', { count: set.size, hour, shard, error: String((e && e.message) || e) });
-        }
+        last = String((e && e.message) || e);
       }
     }
+    /* Whatever is still held - refused every time, or joined after the last
+       try began - is said, and left to the hourly sweep. */
     _autoBucketWaiting.delete(k);
+    if (set.size) audit(env, 'auto_bucket_retry_gave_up', { count: set.size, hour, shard, error: last });
   })());
 }
 
