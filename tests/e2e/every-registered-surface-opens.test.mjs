@@ -24,8 +24,17 @@ import { ok, section, report, done } from '../lib/assert.mjs';
 const __dir = dirname(fileURLToPath(import.meta.url));
 const OUT = join(__dir, '..', '..', 'docs', 'audit-build21');
 
+import { readFileSync } from 'fs';
 const ROUTES = ['chat', 'dashboard', 'prompts', 'workspaces', 'memory', 'team', 'usage', 'billing', 'upgrade', 'spend', 'plans', 'settings', 'help',
-  'apps', 'tasks', 'integrations', 'extensions', 'crew', 'build', 'studio', 'dev', 'lab', 'handoff', 'market', 'admin', 'notfound'];
+  'apps', 'tasks', 'integrations', 'extensions', 'crew', 'build', 'script', 'studio', 'dev', 'lab', 'handoff', 'market', 'admin', 'notfound'];
+/* WHERE EACH ROUTE MUST LAND (Build 24 audit A56): drawing something is not
+   landing in the right place. A route lands on its own tab unless the router
+   sends it on, and the ones it sends on are named here. */
+const LANDS = { workspaces: 'settings', apps: 'integrations', extensions: 'crew', market: 'tasks',
+  /* Build became Script and Studio (owner, Dec 10); the old coding routes open Script. */
+  build: 'script', dev: 'script', lab: 'script' };
+const ROUTER_CASES = [...readFileSync(join(__dir, '..', '..', 'src', 'app', '12a-view-router-help.js'), 'utf8')
+  .slice(0).matchAll(/^\s*case '([a-z]+)':/gm)].map(m => m[1]).filter((v, i, a) => a.indexOf(v) === i);
 const PANES = ['about', 'account', 'api', 'apikeys', 'appearance', 'backend', 'billing', 'capabilities', 'dashboard', 'family', 'integrations', 'investing',
   'invite', 'language', 'platform', 'privacy', 'projects', 'security', 'skills', 'spending', 'teamset', 'usage', 'widget'];
 /* Each dialog by the function its own button calls. */
@@ -36,10 +45,15 @@ const OVERLAYS = {
   'whats-new': 'openWhatsNew()', 'feedback': 'openFeedback()', 'terms': 'openTerms()', 'privacy-notice': "_legalOpen('openPrivacy', 'Privacy')",
   'accessibility': 'openAccessibility()', 'research-watch': "openResearchWatch('Mortgage rates in Spain')", 'cowork': 'openCowork()',
   'bank-link': 'openBankLink()', 'checkout': "openCheckout('pro')", 'status': 'openStatusPanel()', 'signup': "openAuth('signup')",
-  'signin': "openAuth('signin')", 'forgot': 'openForgot()',
+  'signin': "openAuth('login')", 'forgot': 'openForgot()',
   'shared-links': 'openSharedChatsManager()', 'usage-policy': 'openUsage()', 'research-depth': "(setTab('chat'), _openResearchMenu())",
 };
 
+section('Every route the router knows is opened here (A56)');
+{
+  const missing = ROUTER_CASES.filter(c => !ROUTES.includes(c));
+  ok(ROUTER_CASES.length >= 27 && missing.length === 0, ROUTER_CASES.length + ' router cases, none left out', missing);
+}
 const results = [];
 for (const vp of [{ name: 'desktop', width: 1280, height: 860 }, { name: 'phone', width: 390, height: 844 }]) {
   const app = await bootApp({ tab: 'chat', viewport: { width: vp.width, height: vp.height }, user: { name: 'Dee', email: 'dee@example.com', ini: 'D' } });
@@ -84,6 +98,13 @@ for (const vp of [{ name: 'desktop', width: 1280, height: 860 }, { name: 'phone'
   ok(broke.length === 0, vp.name + ': no entry raises a page error or calls something missing (' + mine.length + ' opened)', broke.map(r => ({ key: r.key, threw: r.threw, errors: r.errors })));
   const depth = mine.find(r => r.key === 'overlay/research-depth');
   ok(depth && /Deep research/.test(depth.menu), vp.name + ': the research effort menu opens with its choices', depth && depth.menu);
+  /* Sign-in and sign-up are told apart by what they say (A55): the old
+     entry called openAuth('signin'), a mode nothing reads, and so opened
+     sign-UP while the test passed. */
+  const si = mine.find(r => r.key === 'overlay/signin'), su = mine.find(r => r.key === 'overlay/signup');
+  ok(si && si.heading === 'Welcome back' && su && su.heading === 'Create your account', vp.name + ': sign-in and sign-up open as themselves', { signin: si && si.heading, signup: su && su.heading });
+  const wrong = mine.filter(r => r.key.startsWith('route/')).map(r => ({ key: r.key, want: LANDS[r.key.slice(6)] || r.key.slice(6), tab: r.tab })).filter(x => x.tab !== x.want);
+  ok(wrong.length === 0, vp.name + ': every route lands on its own tab, or the one the router sends it to', wrong);
   const blank = mine.filter(r => r.drew < 20);
   ok(blank.length === 0, vp.name + ': every entry draws something a person can read', blank.map(r => r.key));
   await app.close();

@@ -61,7 +61,9 @@ section('The worker’s own plan floors were read');
 /* THE SECTION KEYS THE PRODUCT REALLY USES, read from the calls that render the
    pickers rather than typed here. A roster typed by hand is how this suite came
    to test 'lab' and 'studio', which are not section keys at all. */
-const client = readFileSync(join(ROOT, 'app.js'), 'utf8');
+/* The page and the screens fetched later (the code view's composer, with its
+   picker, moved into code-view.js on Dec 16). */
+const client = readFileSync(join(ROOT, 'app.js'), 'utf8') + '\n' + readFileSync(join(ROOT, 'src', 'code', 'code-view.js'), 'utf8');
 const SECTIONS = [...new Set([...client.matchAll(/_sectionModelSelect\('([a-z]+)'/g)].map(m => m[1]))];
 
 section('The section keys were read from the code, not guessed');

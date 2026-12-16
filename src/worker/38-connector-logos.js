@@ -393,7 +393,7 @@ async function shareRevoke(request, env){
    names nothing private - not the title, not the owner - and stays a 404. */
 function _gonePage(env, heading, line, status){
   let home = '';
-  try { const u = new URL(String((env && (env.APP_URL || env.APP_ORIGIN)) || '')); if (u.protocol === 'https:' || u.hostname === 'localhost') home = u.origin + '/'; } catch (e) {}
+  try { const u = new URL(String((env && (env.APP_URL || env.APP_ORIGIN)) || '')); if (u.protocol === 'https:' || u.hostname === 'localhost') home = u.origin + '/'; } catch (e) { /* no app address set: the page shows no link rather than a wrong one */ }
   return new Response('<!doctype html><html lang="en"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow">' +
     '<title>' + _shareEsc(heading) + ' - AMV.AI</title><style>:root{color-scheme:light dark}' +
@@ -433,7 +433,7 @@ function _shareMd(src){
       for (; j < lines.length && !new RegExp('^\\s*' + f[1][0] + '{' + f[1].length + ',}\\s*$').test(lines[j]); j++) body.push(lines[j]);
       i = j; const lang = f[2].toLowerCase();
       if (lang === 'chart') {
-        let rows = null; try { const c = JSON.parse(body.join('\n')); if (Array.isArray(c.data)) rows = c.data.filter(x => x && typeof x === 'object').slice(0, 200); out.push(c.title ? '<p><strong>' + esc(c.title) + '</strong></p>' : ''); } catch (e) {}
+        let rows = null; try { const c = JSON.parse(body.join('\n')); if (Array.isArray(c.data)) rows = c.data.filter(x => x && typeof x === 'object').slice(0, 200); out.push(c.title ? '<p><strong>' + esc(c.title) + '</strong></p>' : ''); } catch (e) { /* a chart that is not JSON: the line below says to open it in AMV */ }
         out.push(rows && rows.length ? '<table><tbody>' + rows.map(r => '<tr><td>' + esc(r.label != null ? r.label : r.x) + '</td><td>' + esc(r.value != null ? r.value : r.y) + '</td></tr>').join('') + '</tbody></table>'
           : '<p class="pc">A chart - open this answer in AMV to see it.</p>');
       } else if (/^(stats|compare|steps|cards|calc|choices|form|quiz|map|graph|flow|mindmap|timeline|gantt|sequence|piece)$/.test(lang)) out.push('<p class="pc">An interactive part of this answer - open it in AMV to use it.</p>');

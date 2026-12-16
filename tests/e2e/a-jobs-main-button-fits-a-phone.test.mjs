@@ -21,11 +21,11 @@ for (const [w, zoom] of [[320, 1], [390, 1], [390, 1.5]]) {
     const b = document.getElementById('cwp-need-go2'), c = document.getElementById('cwp-cancel');
     if (!b) return { job: true, button: false };
     const bb = b.getBoundingClientRect(), cb = c && c.getBoundingClientRect();
-    return { job: true, button: true, text: b.textContent.trim(), fits: b.scrollWidth <= b.clientWidth + 1, left: bb.left, right: bb.right, vw: innerWidth, first: !cb || bb.top < cb.top, wide: bb.width };
+    return { job: true, button: true, text: b.textContent.trim(), fits: b.scrollWidth <= b.clientWidth + 1, left: bb.left, right: bb.right, vw: innerWidth, first: !cb || bb.bottom <= cb.top + 1, same: !!cb && Math.abs(bb.top - cb.top) < 2 && (bb.left >= cb.right - 1 || cb.left >= bb.right - 1), wide: bb.width };
   }, zoom);
   ok(r.job && r.button, 'the inbox summary job asks to connect what it needs', r);
   ok(r.fits && r.left >= 0 && r.right <= r.vw + 1, 'its whole label is inside the button and the button inside the screen', r);
-  ok(r.first && r.wide > w * 0.6, 'it comes first, across the line', r);
+  ok(r.first || r.same, 'it is beside Close when both fit, and above it when they do not', r);
   ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
   await app.close();
 }
