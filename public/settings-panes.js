@@ -2446,6 +2446,16 @@ try{ window.renderUpgradeView = renderUpgradeView; }catch(e){}
    they are typed into Stripe's own frame. */
 const STRIPE_JS = 'https://js.stripe.com/dahlia/stripe.js';
 let _upgEmbed = null, _upgPayBusy = false;
+/* EACH ATTEMPT OWNS THE PAGE ONLY WHILE IT IS THE ONE IN PROGRESS (Build 24
+   audit D41-D43). A checkout answer that arrived after somebody had gone to
+   Chat replaced Chat with the payment form; one that failed after Back still
+   opened the processor's page; an abandoned attempt that finished last
+   mounted its form under the newer order. Every attempt now has a number;
+   Back, and leaving the screen it started on, end it; and after every wait
+   it checks it is still the one in progress before touching anything. */
+let _payAttempt = 0;
+function _payCancel(){ _payAttempt++; _upgPayBusy = false; _upgEmbedEnd(); }
+try{ window._payCancel = _payCancel; }catch(e){}
 function _upgEmbedEnd(){ try{ if(_upgEmbed && _upgEmbed.destroy) _upgEmbed.destroy(); }catch(e){} _upgEmbed = null; }
 try{ window._upgEmbedEnd = _upgEmbedEnd; }catch(e){}
 function _stripeJsLoad(){
@@ -2464,21 +2474,27 @@ function _stripeJsLoad(){
    payment (already owned, say) - true means handled. */
 async function _payStepOpen(o){
   if(_upgPayBusy) return;
-  const busy = (b) => { _upgPayBusy = b; try{ o.busy && o.busy(b); }catch(e){} };
+  const me = ++_payAttempt, tab0 = (typeof S !== 'undefined' && S.tab) || '';
+  const gone = () => me !== _payAttempt || ((typeof S !== 'undefined' && S.tab) || '') !== tab0;
+  const busy = (b) => { if(me !== _payAttempt && b) return; if(me === _payAttempt) _upgPayBusy = b; try{ o.busy && o.busy(b); }catch(e){} };
+  const drop = () => { if(me === _payAttempt) _upgPayBusy = false; };
   const ask = async (embedded) => AMV_API._withAge(async () => {
     const r = await AMV_API._fetch(o.route, { method: 'POST', body: JSON.stringify(Object.assign({}, o.body, embedded ? { embedded: true } : {})) });
     const j = await r.json().catch(() => ({})); j._ok = r.ok; return j;
   });
   const fail = (m) => { busy(false); try{ o.onFail && o.onFail(m); }catch(e){} };
   const hosted = async () => {
-    let h; try{ h = await ask(false); }catch(e){ return fail((e && e.message) || T('Checkout could not open. Nothing was charged - please try again.')); }
+    if(gone()) return drop();
+    let h; try{ h = await ask(false); }catch(e){ if(gone()) return drop(); return fail((e && e.message) || T('Checkout could not open. Nothing was charged - please try again.')); }
+    if(gone()) return drop();
     if(!h || !h._ok || !h.url) return fail(_refusalText(h || {}, T('Checkout could not open. Nothing was charged - please try again.')));
     busy(false); return o.onHosted(h.url);
   };
   busy(true);
   let d;
   try{ d = await ask(true); }
-  catch(e){ return fail((e && e.message) || T('Checkout could not open. Nothing was charged - please try again.')); }
+  catch(e){ if(gone()) return drop(); return fail((e && e.message) || T('Checkout could not open. Nothing was charged - please try again.')); }
+  if(gone()) return drop();
   if(d && o.onAnswer && o.onAnswer(d)){ busy(false); return; }
   if(!d || !d._ok){
     if(d && (d.code === 'needs_service' || d.code === 'not_configured')) return fail(T('Payments are not connected here yet, so nothing can be charged and your plan has not changed.'));
@@ -2487,18 +2503,28 @@ async function _payStepOpen(o){
   /* The deployment has no publishable key: the processor's own page. */
   if(!d.clientSecret || !d.pk){ if(!d.url) return hosted(); busy(false); return o.onHosted(d.url); }
   const ok = await _stripeJsLoad();
+  if(gone()) return drop();
   if(!ok || typeof window.Stripe !== 'function') return hosted();
   busy(false);
-  _payDraw(o);
+  _payDraw(o, me);
   _upgEmbedEnd();
+  let ec = null;
   try{
     const stripe = window.Stripe(d.pk);
-    _upgEmbed = await stripe.createEmbeddedCheckoutPage({ fetchClientSecret: async () => d.clientSecret });
-    const host = $('upg-pay-host'); if(!host){ _upgEmbedEnd(); return; }
+    ec = await stripe.createEmbeddedCheckoutPage({ fetchClientSecret: async () => d.clientSecret });
+    /* Finished after Back, or after a newer attempt: thrown away, never
+       mounted - not into the newer attempt's page either. */
+    const host = $('upg-pay-host');
+    if(gone() || !host || host.dataset.attempt !== String(me)){ try{ ec && ec.destroy && ec.destroy(); }catch(x){} return drop(); }
+    _upgEmbed = ec;
     _upgEmbed.mount(host);
     const w = $('upg-pay-wait'); if(w) w.remove();
     try{ o.onOpen && o.onOpen(); }catch(e){}
   }catch(e){
+    try{ ec && ec.destroy && ec.destroy(); }catch(x){}
+    /* The person has already gone Back or elsewhere: nothing more happens
+       for this attempt - no second Back, no processor page (D42). */
+    if(gone()) return drop();
     _upgEmbedEnd();
     try{ console.error('[AMV] embedded checkout', e); }catch(_){}
     /* Never a dead end: the same purchase on the processor's own page. */
@@ -2533,7 +2559,7 @@ async function _upgPayStep(plan, cycle){
   });
 }
 try{ window._upgPayStep = _upgPayStep; }catch(e){}
-function _payDraw(o){
+function _payDraw(o, me){
   const vc = $('vc'); if(!vc) return;
   /* Bought from a dialog (extra usage, a marketplace item): the step is the
      page now, so the dialog closes rather than sitting on top of it. */
@@ -2543,13 +2569,16 @@ function _payDraw(o){
   const back = mk('button', 'upg-back upg-pay-back'); back.type = 'button'; back.id = 'upg-pay-back';
   { const ns = 'http://www.w3.org/2000/svg', ic = document.createElementNS(ns, 'svg'); ic.setAttribute('width', '15'); ic.setAttribute('height', '15'); ic.setAttribute('viewBox', '0 0 24 24'); ic.setAttribute('fill', 'none'); ic.setAttribute('stroke', 'currentColor'); ic.setAttribute('stroke-width', '2'); ic.setAttribute('stroke-linecap', 'round'); ic.setAttribute('stroke-linejoin', 'round'); ic.setAttribute('aria-hidden', 'true');
     const pth = document.createElementNS(ns, 'path'); pth.setAttribute('d', 'M19 12H5M12 19l-7-7 7-7'); ic.appendChild(pth); back.append(ic, mk('span', '', o.backLabel || T('Back'))); }
-  back.addEventListener('click', () => { _upgEmbedEnd(); try{ o.onBack && o.onBack(); }catch(e){} });
+  /* Back ends this attempt, once: a second press, or a late failure, does
+     not go back again (D42). */
+  let backed = false;
+  back.addEventListener('click', () => { if(backed) return; backed = true; _payCancel(); try{ o.onBack && o.onBack(); }catch(e){} });
   const h = mk('h1', 'upg-pay-h', o.title || T('Payment'));
   const line = mk('p', 'upg-pay-plan', o.line || '');
   const acc = mk('p', 'upg-pay-acc', T('We accept cards, and any other way to pay that our payment processor offers where you are - wallets like Apple Pay and Google Pay, bank transfers and local methods appear below when they are available to you.'));
   const sec = mk('p', 'upg2-secure', T('Card details go into our payment processor’s secure form - AMV never sees them. Your plan starts when the payment is confirmed.'));
   if(o.secure) sec.textContent = o.secure;
-  const host = mk('div', 'upg-pay-host'); host.id = 'upg-pay-host';
+  const host = mk('div', 'upg-pay-host'); host.id = 'upg-pay-host'; host.dataset.attempt = String(me || '');
   const wait = mk('p', 'upg-pay-wait', T('Loading secure checkout…')); wait.id = 'upg-pay-wait'; wait.setAttribute('role', 'status');
   wrap.append(back, h, line, acc, wait, host, sec); sv.appendChild(wrap);
   vc.replaceChildren(sv);

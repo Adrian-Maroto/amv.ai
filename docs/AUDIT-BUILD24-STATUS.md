@@ -46,9 +46,9 @@ Order of work follows the audit's own: Main Chat and Handoff, payments and conne
 | D38 | P1 | Chat sync | The server merge can lose a manual title the browser preserves | Fixed | The server's merge now keeps a name typed on either device whichever copy wins the rest - the browser's rule since B23-03. Suite `two-devices-agree-on-a-chat` runs both merges side by side, both orders (broken on purpose: fails). |
 | D39 | P1 | Chat sync | Equal timestamps and equal weights leave a chat conflict order-dependent | Fixed | A true tie (same time, same size, different contents) is settled the same on every device by a digest of the contents, and the other version is kept beside it as a marked copy whose id comes from its contents, so repeated deliveries and three devices land on the same two chats with no duplicates. Same suite. |
 | D40 | P1 | Studio sync | Two different revisions collapse when timestamp and length match | Open |  |
-| D41 | P1 | Checkout | A late checkout response replaces Chat after navigation | Open |  |
-| D42 | P1 | Checkout | A rejected mount after Back still initiates the fallback | Open |  |
-| D43 | P1 | Checkout | An older form can appear under a newer order label | Open |  |
+| D41 | P1 | Checkout | A late checkout response replaces Chat after navigation | Fixed | Each checkout attempt has a number and the screen it started on; after every wait it checks it is still current before touching the page. A late answer after going to Chat leaves Chat, the draft and the focus alone. Suite `a-checkout-attempt-owns-the-page-only-while-it-is-current` (broken on purpose: 5 fail). |
+| D42 | P1 | Checkout | A rejected mount after Back still initiates the fallback | Fixed | Back ends the attempt once (a second press does nothing); a form that fails after Back opens nothing - no second Back, no processor page. A form that fails while the person is still on the step still falls back to the processor's page. Same suite. |
+| D43 | P1 | Checkout | An older form can appear under a newer order label | Fixed | Each attempt draws into its own container (marked with its number); a late form from an abandoned attempt is destroyed, never mounted under a newer order. Same suite. |
 | D44 | P1 | Integrations | Ask AMV can overwrite text typed after the click | Open |  |
 | D45 | P1 | Integrations | A delayed website draft can land in another chat | Open |  |
 | D46 | P2 | Integrations | Exact service searches can put a different service first | Open |  |
