@@ -35540,11 +35540,28 @@ function amvUseSite(name, host){
   const box=$('mta'), had=((box && box.value) || _draftLoad() || '').trim();
   if(had && had!==text){ if(box && box.value.trim()) _draftSave(box.value); newChat(); }
   else setTab('chat');
-  setTimeout(()=>{ const ta=$('mta'); if(!ta) return;
-    ta.value=text; try{ fitChatComposer(ta); }catch(e){} ta.focus();
-    const a=text.indexOf('['); if(a>=0) ta.setSelectionRange(a, text.indexOf(']')+1); }, 150);
+  /* IT LANDS IN THE CHAT IT WAS MEANT FOR, AND OVER NOTHING TYPED (Build 24
+     audit D44, D45). The box is filled a moment later, once chat is drawn,
+     and in that moment somebody can type, open another chat, or pick a
+     second site. So it belongs to the chat open now and to this press only:
+     another chat or a later press drops it, and text typed since stays where
+     it is - the instruction is offered to add below it, never written over. */
+  _siteIntoBox(text, name);
 }
-try{ window._intConnect=_intConnect; window._intUse=_intUse; window.amvUseSite=amvUseSite; }catch(e){}
+function _siteIntoBox(text, name){
+  const seq=++_useSiteSeq, conv=S.cur, was=(($('mta')||{}).value)||'';
+  setTimeout(()=>{ const ta=$('mta'); if(!ta || seq!==_useSiteSeq || S.cur!==conv) return;
+    const put=(v)=>{ ta.value=v; try{ fitChatComposer(ta); }catch(e){} ta.focus();
+      const a=v.lastIndexOf('['); if(a>=0) ta.setSelectionRange(a, v.indexOf(']', a)+1); };
+    if(ta.value!==was && ta.value.trim()){
+      toastAction(T('What you typed is kept. The instruction for {0} was not added.').replace('{0}', name), T('Add it below'),
+        ()=>{ if(S.cur===conv && $('mta')===ta) put(ta.value.replace(/\s+$/,'')+'\n\n'+text); }, 8000);
+      return;
+    }
+    put(text); }, 150);
+}
+let _useSiteSeq=0;
+try{ window._intConnect=_intConnect; window._intUse=_intUse; window.amvUseSite=amvUseSite; window._siteIntoBox=_siteIntoBox; }catch(e){}
 
 function _wireIntegrationCatalog(root){
   root=root||document;

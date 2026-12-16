@@ -1995,8 +1995,9 @@ function ccUseService(key){
   const text = 'Using AMV\u2019s browser, open ' + x.e.s + ' (' + x.e.n + '). First check that it serves my country and can do what I want. I will sign in myself if it asks. Then help me [what you want to do there]. Do not buy, submit or send anything without asking me.';
   /* A new chat, like every Task (Nov 28). */
   try{ openFreshChat(); }catch(e){ setTab('chat'); }
-  setTimeout(() => { const ta = document.getElementById('mta'); if(!ta) return;
-    ta.value = text; fitChatComposer(ta); ta.focus(); const a = text.indexOf('['); if(a >= 0) ta.setSelectionRange(a, text.indexOf(']') + 1); }, 150);
+  /* Into that chat only, and never over text typed meanwhile (Build 24
+     audit D44, D45) - the same step Integrations' Ask AMV uses. */
+  _siteIntoBox(text, x.e.n);
 }
 try{ window.ccTasksPopular = ccTasksPopular; window.ccGlobalLoad = ccGlobalLoad; window.ccGlobalHereLoad = ccGlobalHereLoad; window.ccFillIntegrationsNow = ccFillIntegrationsNow;
   /* A country's file when it is already here, else null - for screens that

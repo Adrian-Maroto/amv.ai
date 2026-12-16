@@ -52,6 +52,21 @@ section('The same organisation in two countries opens each country\'s site');
   ok(/serves my country/.test(r.val) && /Do not buy, submit or send anything without asking me/.test(r.val), 'and the request says it checks the country and acts on nothing unasked', r.val.slice(0, 200));
 }
 
+section('Build 24 audit D44: Ask AMV from a country row never writes over what was typed');
+{
+  const r = await page.evaluate(async () => {
+    const gb = await ccLoad('GB');
+    const b = Object.entries(gb.kinds).flatMap(([kind, l]) => l.map(e => ({ kind, e }))).find(x => x.e.q === 'Q11149');
+    if (!b) return { missing: true };
+    const kb = _ccRegisterService(b);
+    newChat(); await new Promise(x => setTimeout(x, 50)); document.getElementById('mta').value = '';
+    ccUseService(kb); await new Promise(x => setTimeout(x, 20));
+    document.getElementById('mta').value = 'Mine'; await new Promise(x => setTimeout(x, 400));
+    return { val: document.getElementById('mta').value };
+  });
+  ok(!r.missing && r.val === 'Mine', 'typed 20 ms after the press, the text stays', r);
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 report();

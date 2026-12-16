@@ -32526,5 +32526,43 @@
   "it": "Il miglior motore di AMV, Apex, ogni settimana - entro i limiti qui sotto",
   "ko": "AMV 최상위 엔진 Apex를 매주 - 아래 한도 내에서",
   "ta": "AMV-இன் சிறந்த எஞ்சின், Apex, ஒவ்வொரு வாரமும் - கீழே உள்ள வரம்புகளுக்குள்"
+ },
+ "What you typed is kept. The instruction for {0} was not added.": {
+  "es": "Lo que escribiste se conserva. No se añadió la instrucción para {0}.",
+  "zh": "你输入的内容已保留，未添加 {0} 的指令。",
+  "hi": "आपने जो लिखा वह रखा गया है। {0} का निर्देश नहीं जोड़ा गया।",
+  "ar": "ما كتبته محفوظ. لم تُضف التعليمات الخاصة بـ {0}.",
+  "pt": "O que você digitou foi mantido. A instrução para {0} não foi adicionada.",
+  "fr": "Ce que vous avez saisi est conservé. L’instruction pour {0} n’a pas été ajoutée.",
+  "de": "Ihre Eingabe bleibt erhalten. Die Anweisung für {0} wurde nicht hinzugefügt.",
+  "ja": "入力した内容はそのままです。{0} の指示は追加されていません。",
+  "ru": "Введённый текст сохранён. Инструкция для {0} не добавлена.",
+  "id": "Yang Anda ketik tetap disimpan. Instruksi untuk {0} tidak ditambahkan.",
+  "bn": "আপনি যা লিখেছেন তা রাখা হয়েছে। {0}-এর নির্দেশ যোগ করা হয়নি।",
+  "ur": "آپ نے جو لکھا وہ محفوظ ہے۔ {0} کی ہدایت شامل نہیں کی گئی۔",
+  "tr": "Yazdıklarınız korundu. {0} için talimat eklenmedi.",
+  "vi": "Nội dung bạn đã gõ được giữ nguyên. Chưa thêm hướng dẫn cho {0}.",
+  "it": "Quello che hai scritto è conservato. L’istruzione per {0} non è stata aggiunta.",
+  "ko": "입력한 내용은 그대로 유지됩니다. {0}에 대한 지시는 추가되지 않았습니다.",
+  "ta": "நீங்கள் தட்டச்சு செய்தது வைக்கப்பட்டுள்ளது. {0}க்கான அறிவுறுத்தல் சேர்க்கப்படவில்லை."
+ },
+ "Add it below": {
+  "es": "Añadirla debajo",
+  "zh": "添加到下方",
+  "hi": "नीचे जोड़ें",
+  "ar": "أضفها أدناه",
+  "pt": "Adicionar abaixo",
+  "fr": "L’ajouter en dessous",
+  "de": "Darunter einfügen",
+  "ja": "下に追加",
+  "ru": "Добавить ниже",
+  "id": "Tambahkan di bawah",
+  "bn": "নিচে যোগ করুন",
+  "ur": "نیچے شامل کریں",
+  "tr": "Altına ekle",
+  "vi": "Thêm bên dưới",
+  "it": "Aggiungila sotto",
+  "ko": "아래에 추가",
+  "ta": "கீழே சேர்"
  }
 }
