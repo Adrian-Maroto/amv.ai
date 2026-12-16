@@ -19020,3 +19020,9 @@ body.sb-rail #sb .snb-sub{justify-content:center;padding-left:0!important;paddin
 .pay-ov{ align-items:flex-start; }
 .pay-modal{ margin-block:auto; }
 .pay-head{ position:sticky; top:calc(-1 * var(--sp-5)); z-index:1; background:var(--s1); padding-block:var(--sp-2); margin-top:calc(-1 * var(--sp-2)); }
+
+/* ── LAYER A511: FIGURES THAT CHANGE AS YOU DRAG KEEP STILL ─────────────────
+   Build 24 audit A33. The Custom price, its four figures and the seat totals
+   change on every step of a slider or a stepper; in proportional digits the
+   line shifted sideways each time. Same-width digits hold it in place. */
+.cp-price, .cp-stat-n, .seat-total, #tsu-total, #tsu-line-r, .team-plan-price b{ font-variant-numeric:tabular-nums; }

@@ -110,6 +110,29 @@ section('Build 24 audit A31: the renewal date is the processor’s for a subscri
   ok(/on Feb 28, 2033\./.test(r || ''), 'bought on 29 February: a year on is 28 February, not 1 March', r);
 }
 
+section('Build 24 audit A33: Custom’s figures and seat totals are grouped in the reader’s language');
+{
+  const r = await page.evaluate(async () => {
+    await _lazyLoad('settings-panes.js', () => typeof window.openCustomPlan === 'function');
+    const read = () => [...document.querySelectorAll('.cp-stat-n')].map(e => e.textContent);
+    const out = {};
+    saveStr('amv_custom_cfg', ''); store('amv_custom_cfg', { price: 40 }); openCustomPlan(); await new Promise(x => setTimeout(x, 80));
+    out.at40 = read(); const sl = document.getElementById('cp-slider'); out.vt40 = sl && sl.getAttribute('aria-valuetext');
+    sl.value = '500'; sl.dispatchEvent(new Event('input')); out.at500 = read(); out.vt500 = sl.getAttribute('aria-valuetext');
+    out.tab = getComputedStyle(document.querySelector('.cp-stat-n')).fontVariantNumeric;
+    closeOvr();
+    _PLAN_PRICES = {}; out.seats500 = _seatCost(500);
+    const was = loadStr('amv_lang'); saveStr('amv_lang', 'de'); out.de = _num(1333000); saveStr('amv_lang', was || 'auto');
+    return out;
+  });
+  const grouped = (v) => !/\d{4}/.test(v.replace(/^~/, ''));
+  ok(r.at40.length === 4 && r.at40.every(grouped) && r.at500.every(grouped), 'no figure shows four digits in a row, at $40 or $500', r);
+  ok(r.vt40 === '$40 a month' && r.vt500 === '$500 a month', 'the slider says its value as money, and follows it', [r.vt40, r.vt500]);
+  ok(r.seats500 === '$10,000', '500 seats at the table price read $10,000, not $10000', r.seats500);
+  ok(r.de === '1.333.000', 'and German groups the German way', r.de);
+  ok(/tabular-nums/.test(r.tab || ''), 'with digits of one width, so the line does not shift while dragging', r.tab);
+}
+
 section('The plan somebody already has: Manage billing, never a second checkout');
 {
   const r = await open('pro', 'month', PRICES, 'pro');

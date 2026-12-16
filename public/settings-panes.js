@@ -1385,7 +1385,7 @@ function renderBillingView(targetEl){
     const cfg=load('amv_custom_cfg')||{};
     const price=cfg.price||30;
     customSummary=_customPlanSummary(price);
-    P={name:'Custom',price:price,allowance:'',blurb:'Your custom plan - '+customSummary.monthlyTokens.toLocaleString()+' tokens/mo of usage'};
+    P={name:'Custom',price:price,allowance:'',blurb:'Your custom plan - '+_num(customSummary.monthlyTokens)+' tokens/mo of usage'};
   }
   const since=loadStr('amv_plan_since');
   const sinceDate=since?new Date(parseInt(since,10)):null;
@@ -1427,7 +1427,7 @@ function renderBillingView(targetEl){
     /* One line (owner, Nov 25: "it has a second line"): the window's messages
        standard messages only; the lighter engine's further 100 are said on
        the plan card and the Usage meters. */
-    ? _bfact(T('Messages'), escH(T('{0} messages every {1} hours').replace('{0}', _planMsgNum(PLAN_MESSAGES_5H, 'free').toLocaleString()).replace('{1}', String(USAGE_WINDOW_HOURS))))
+    ? _bfact(T('Messages'), escH(T('{0} messages every {1} hours').replace('{0}', _num(_planMsgNum(PLAN_MESSAGES_5H, 'free'))).replace('{1}', String(USAGE_WINDOW_HOURS))))
     : ((plan!=='custom'
             /* The same figures as the plan cards: the window that binds a
                burst, and the month as an allowance - never the 100,000-a-month
@@ -1447,8 +1447,8 @@ function renderBillingView(targetEl){
       /* Extra usage: the balance is the server's, filled in once it answers,
          and the button opens the packs. */
       + _bfact(T('Extra usage'), '<span id="bill-credit">\u2026</span> <button type="button" class="bill-credit-add" data-dact="_creditOpen">'+escH(T('Add'))+'</button>')
-      + (customSummary?_bfact('Monthly usage',customSummary.monthlyTokens.toLocaleString()+' tokens (credit-metered)'):'')
-      + (customSummary?_bfact('Daily limit',customSummary.dailyCap.toLocaleString()+' tokens/day'):'');
+      + (customSummary?_bfact('Monthly usage',_num(customSummary.monthlyTokens)+' tokens (credit-metered)'):'')
+      + (customSummary?_bfact('Daily limit',_num(customSummary.dailyCap)+' tokens/day'):'');
   /* Where the server counts, its own meters are the usage - this month, the
      five-hour window, today and top engines, each with when it resets. */
   let srvOwned = false; try{ srvOwned = _usageServerOwned(); }catch(e){}
@@ -1917,7 +1917,7 @@ function openPlanCompare(highlight){
        they are still the secondary guard and somebody comparing carefully will
        want them. */
     ['Messages every '+USAGE_WINDOW_HOURS+' hours (it resets)', p=>_msg5hLabel(isC(p)?'custom':p)],
-    ['Top-engine messages a week', p=>{ const n=_planMsgNum(PLAN_TOP_WEEK,isC(p)?'custom':p); return n?n.toLocaleString():'-'; }],
+    ['Top-engine messages a week', p=>{ const n=_planMsgNum(PLAN_TOP_WEEK,isC(p)?'custom':p); return n?_num(n):'-'; }],
     /* The month is the token allowance; the monthly MESSAGE ceiling is an
        anti-abuse number that allowance runs out long before, so it is not a
        row anybody should compare plans on. */
@@ -1984,13 +1984,13 @@ function openCustomPlan(){
         '<p>Set your monthly budget. You get a guaranteed pool of usage for that price - all models included, hard-capped so there are never surprise charges.</p></div>'+
       '<div class="cp-price-row"><span class="cp-cur">$</span><span class="cp-price" id="cp-price">'+price+'</span><span class="cp-per">/month</span></div>'+
       '<div class="cp-local" id="cp-local"></div>'+
-      '<input type="range" id="cp-slider" min="'+CUSTOM_PLAN.MIN_PRICE+'" max="500" step="5" value="'+price+'" class="cp-range">'+
+      '<input type="range" id="cp-slider" min="'+CUSTOM_PLAN.MIN_PRICE+'" max="500" step="5" value="'+price+'" class="cp-range" aria-label="Monthly budget" aria-valuetext="$'+price+' a month">'+
       '<div class="cp-range-lbls"><span>$'+CUSTOM_PLAN.MIN_PRICE+'</span><span>$500</span></div>'+
       '<div class="cp-grid">'+
-        _cpStat(s.monthlyTokens.toLocaleString(),'tokens on Core')+
-        (s.hasApex?_cpStat(s.apexTokens.toLocaleString(),'tokens on Apex'):_cpStat('$'+CUSTOM_PLAN.APEX_MIN_PRICE+'+','unlocks top models'))+
-        _cpStat('~'+s.approxMessages.toLocaleString(),'AI messages')+
-        _cpStat(s.dailyCap.toLocaleString(),'daily limit')+
+        _cpStat(_num(s.monthlyTokens),'tokens on Core')+
+        (s.hasApex?_cpStat(_num(s.apexTokens),'tokens on Apex'):_cpStat('$'+CUSTOM_PLAN.APEX_MIN_PRICE+'+','unlocks top models'))+
+        _cpStat('~'+_num(s.approxMessages),'AI messages')+
+        _cpStat(_num(s.dailyCap),'daily limit')+
       '</div>'+
       '<div class="cp-note">Usage is metered as credits - faster models use fewer, the most powerful use more. Mix and match however you like; your pool is yours.</div>'+
       '<div class="cp-incl"><div class="cp-incl-h">Everything included</div>'+
@@ -2004,9 +2004,9 @@ function openCustomPlan(){
     _cpLocal();
     const sl=$('cp-slider');
     on(sl,'input',()=>{ price=parseInt(sl.value,10); const ps=_customPlanSummary(price);
-      $('cp-price').textContent=price; _cpLocal();
+      $('cp-price').textContent=price; sl.setAttribute('aria-valuetext','$'+price+' a month'); _cpLocal();
       const g=r.querySelectorAll('.cp-stat-n');
-      if(g.length>=4){ g[0].textContent=ps.monthlyTokens.toLocaleString(); g[1].textContent=ps.hasApex?ps.apexTokens.toLocaleString():('$'+CUSTOM_PLAN.APEX_MIN_PRICE+'+'); g[2].textContent='~'+ps.approxMessages.toLocaleString(); g[3].textContent=ps.dailyCap.toLocaleString(); }
+      if(g.length>=4){ g[0].textContent=_num(ps.monthlyTokens); g[1].textContent=ps.hasApex?_num(ps.apexTokens):('$'+CUSTOM_PLAN.APEX_MIN_PRICE+'+'); g[2].textContent='~'+_num(ps.approxMessages); g[3].textContent=_num(ps.dailyCap); }
       const gl=r.querySelectorAll('.cp-stat-l'); if(gl.length>=2) gl[1].textContent=ps.hasApex?'tokens on Apex':'unlocks top models';
       const incl=$('cp-incl-list'); if(incl) incl.innerHTML=_cpInclFeatures(ps.hasApex).map(f=>'<span>✓ '+escH(T(f))+'</span>').join('');
       const buy=$('cp-buy'); if(buy) buy.textContent='Get Custom - $'+price+'/mo';

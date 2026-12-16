@@ -535,7 +535,13 @@ function _quoteText(q, div, times){
    one (Build 24 audit A28), the plan table's only when it did not. */
 function _seatCost(n){
   const q = _planQuote('team', 'month');
-  return q ? _quoteText(q, 0, n) : '$' + n * (+((typeof PLANS !== 'undefined' && PLANS.team && PLANS.team.price) || 20));
+  return q ? _quoteText(q, 0, n) : '$' + _num(n * (+((typeof PLANS !== 'undefined' && PLANS.team && PLANS.team.price) || 20)));
+}
+/* A count grouped the way the reader's language groups it - 1,333,000, not
+   1333000 (Build 24 audit A33). */
+function _num(v){
+  try { const l = _lang(); return new Intl.NumberFormat(l && l !== 'auto' ? l : undefined).format(v); }
+  catch (e) { return String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
 }
 /* Server speech, as /v1/public-config describes it. Both false until it says
    otherwise, so nothing is offered that the server has not confirmed. */

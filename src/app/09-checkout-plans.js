@@ -381,7 +381,7 @@ function openCheckout(plan, customPrice, cycle){
   if(plan==='custom'){
     const cfg=load('amv_custom_cfg')||{}; const price=customPrice||cfg.price||30;
     store('amv_custom_cfg',{price, ts:Date.now()});
-    PLANS.custom.price=price; PLANS.custom.allowance=''; PLANS.custom.blurb='Your custom plan - '+_customPlanSummary(price).monthlyTokens.toLocaleString()+' tokens/mo';
+    PLANS.custom.price=price; PLANS.custom.allowance=''; PLANS.custom.blurb='Your custom plan - '+_num(_customPlanSummary(price).monthlyTokens)+' tokens/mo';
     openPaymentSheet('custom');
     return;
   }
