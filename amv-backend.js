@@ -27756,7 +27756,18 @@ function _designMerge(w, o){
   const ws = w && w.state, os = o && o.state;
   if(!w || !o || w.kind !== 'studio' || !ws || !os || !Array.isArray(ws.artifacts) || !Array.isArray(os.artifacts)) return w;
   const arts = ws.artifacts.slice(), at = (id) => arts.findIndex((x) => x && x.id === id);
-  const key = (h) => (h && h.ts) + ':' + String((h && h.html) || '').length;
+  /* A version is its time, its length AND its contents (Build 24 audit
+     D40): blue and gold made at the same moment, the same length, were one
+     version by time and length alone, and one of them was lost. */
+  const K = new WeakMap();
+  const key = (h) => {
+    if(h && typeof h === 'object' && K.has(h)) return K.get(h);
+    const s = String((h && h.html) || ''); let x = 2166136261 >>> 0;
+    for(let i = 0; i < s.length; i++){ x ^= s.charCodeAt(i); x = Math.imul(x, 16777619) >>> 0; }
+    const k = (h && h.ts) + ':' + s.length + ':' + x.toString(36);
+    if(h && typeof h === 'object') K.set(h, k);
+    return k;
+  };
   const hist = (x) => (x && Array.isArray(x.history)) ? x.history : [];
   /* Everything y holds from x's earliest kept version on is in x (each copy
      keeps only its last thirty, so older ones are not evidence). */

@@ -117,5 +117,21 @@ section('Everything that is not a Studio project merges as before');
   ok(W._designMerge(same, JSON.parse(JSON.stringify(same))) === same, 'two equal Studio copies: the winner, unchanged');
 }
 
+section('Build 24 audit D40: two versions at the same moment and the same length are two versions');
+{
+  const blue = v(14, '<p style="color:blue">x</p>'), gold = v(14, '<p style="color:gold">x</p>');
+  const lines = (m) => m.state.artifacts.map(a => a.history[a.history.length - 1].html).sort();
+  for (const [name, a, b] of [['blue then gold', blue, gold], ['gold then blue', gold, blue]]) {
+    const w = project(1000, [design('art_c', [v(10, '<p>x</p>'), a])]), o = project(1000, [design('art_c', [v(10, '<p>x</p>'), b])]);
+    const m = W._designMerge(w, o);
+    ok(m.state.artifacts.length === 2 && JSON.stringify(lines(m)) === JSON.stringify(lines(W._designMerge(o, w))) && lines(m).some(h => /blue/.test(h)) && lines(m).some(h => /gold/.test(h)),
+      name + ': both are kept, the same pair either way', lines(m));
+    const again = W._designMerge(m, o);
+    ok(again.state.artifacts.length === 2, name + ': merging again adds nothing', again.state.artifacts.length);
+  }
+  const same = W._designMerge(project(1000, [design('art_d', [v(14, '<p>same</p>')])]), project(1000, [design('art_d', [v(14, '<p>same</p>')])]));
+  ok(same.state.artifacts.length === 1, 'the same version on both is still one', same.state.artifacts.length);
+}
+
 if (report('a-design-changed-on-two-devices-keeps-both') > 0) process.exitCode = 1;
 done();
