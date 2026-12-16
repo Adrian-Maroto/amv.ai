@@ -19009,3 +19009,14 @@ body.sb-rail #sb .snb-sub{justify-content:center;padding-left:0!important;paddin
    checkboxes for LinkedIn, Indeed and Glassdoor took the inputs' full width
    and stood 13px tall. A box of its own size, beside its label. */
 .jh-site-c{ flex:none; width:24px; height:24px; margin:0; accent-color:var(--accent); }
+
+/* ── LAYER A510: THE PAYMENT SHEET'S CLOSE IS ALWAYS ON SCREEN ─────────────
+   Build 24 audit A32. The sheet was centred in a scrolling backdrop, and a
+   centred box taller than the window overflows at BOTH ends - the part above
+   the top cannot be scrolled to. At 320x568 Close sat 35px above the window,
+   at 844x390 57px. Now the sheet starts at the top when it does not fit (auto
+   margins centre it when it does), and its heading, with Close, stays pinned
+   while the rest scrolls under it. */
+.pay-ov{ align-items:flex-start; }
+.pay-modal{ margin-block:auto; }
+.pay-head{ position:sticky; top:calc(-1 * var(--sp-5)); z-index:1; background:var(--s1); padding-block:var(--sp-2); margin-top:calc(-1 * var(--sp-2)); }
