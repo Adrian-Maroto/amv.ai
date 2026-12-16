@@ -160,6 +160,11 @@ function renderAdminView(){
        separate credential from the user session - requiring a session here
        would hide the prompt from an operator who has one but not the other. */
     ((apiBase()||'') && !live && !S._admStatsLoading ? _admTokenPromptHTML(S._admStatsError) : '')+
+    /* UNKNOWN IS NOT ZERO (Build 24 audit A58). Without the platform's data
+       every figure below is this browser's own log, and $0 spend or 0.0%
+       errors from it said nothing about production while looking healthy. */
+    (live ? '' : '<div class="fp-warn" role="status" style="margin:12px 0"><b>Not the platform\u2019s figures.</b> '+(backendLive ? 'Live data has not loaded yet' : 'AMV\u2019s servers are not connected')+
+      ', so what follows is this browser\u2019s own log. A zero here does not mean nothing happened; a dash means it is not known.</div>')+
     '<div id="adm-body"></div>'+
   '</div></div>';
   vc.querySelectorAll('[data-atab]').forEach(b=>on(b,'click',()=>{ S._adminTab=b.dataset.atab; renderAdminView(); }));
@@ -300,8 +305,8 @@ function _admRenderTab(tab, backendLive, live){
         _admStat(m.errors24h.toLocaleString(),'Errors (24h)', m.errors24h>0?sev.warn:'')+
         _admStat(m.authFails24h.toLocaleString(),'Failed logins (24h)', m.authFails24h>3?sev.warn:'')+
         _admStat((typeof AEGIS!=='undefined'&&AEGIS._loadLog)?AEGIS._loadLog().length:0,'Audit events')+
-      '</div>')+
-      _admCard('Safety signals','<div class="adm-mini-signals">'+(ab.signals.length?ab.signals.map(s=>'<div class="adm-signal '+s.sev+'"><span class="adm-signal-dot" style="background:'+sev[s.sev]+'"></span><div><b>'+escH(s.title)+'</b><span>'+escH(s.detail)+'</span></div></div>').join(''):'<div class="adm-allclear"><span class="adm-signal-dot" style="background:'+sev.ok+'"></span> All clear - no anomalies in the last hour.</div>')+'</div>','last hour')+
+      '</div>', live?'':'this browser only')+
+      _admCard('Safety signals','<div class="adm-mini-signals">'+(ab.signals.length?ab.signals.map(s=>'<div class="adm-signal '+s.sev+'"><span class="adm-signal-dot" style="background:'+sev[s.sev]+'"></span><div><b>'+escH(s.title)+'</b><span>'+escH(s.detail)+'</span></div></div>').join(''):'<div class="adm-allclear"><span class="adm-signal-dot" style="background:'+sev.ok+'"></span> '+(live?'All clear - no anomalies in the last hour.':'Nothing in this browser\u2019s log in the last hour. Platform alerts need the servers.')+'</div>')+'</div>','last hour')+
       _admCard('Live KPIs','<div class="adm-kpi-grid">'+
         _admKpi('MRR', live?'$'+live.revenue.estMRR.toLocaleString():(backendLive?'…':'-'), 'Monthly recurring')+
         _admKpi('ARR', live?'$'+live.revenue.estARR.toLocaleString():(backendLive?'…':'-'), 'Annual recurring')+
@@ -358,9 +363,9 @@ function _admRenderTab(tab, backendLive, live){
   else if(tab==='users'){
     el.innerHTML=
       _admCard('User base','<div class="adm-stats">'+
-        _admStat(live?live.users.total.toLocaleString():(backendLive?'…':'1'),'Total users')+
-        _admStat(live?live.users.paying.toLocaleString():(backendLive?'…':'1'),'Paying users')+
-        _admStat(live?('$'+live.margin.estMonthlyCost.toLocaleString()):(backendLive?'…':'$0'),'AI cost (mo)')+
+        _admStat(live?live.users.total.toLocaleString():(backendLive?'…':'\u2014'),'Total users')+
+        _admStat(live?live.users.paying.toLocaleString():(backendLive?'…':'\u2014'),'Paying users')+
+        _admStat(live?('$'+live.margin.estMonthlyCost.toLocaleString()):(backendLive?'…':'\u2014'),'AI cost (mo)')+
         _admStat(live?('$'+live.revenue.estMRR.toLocaleString()):(backendLive?'…':'-'),'MRR')+
       '</div>'+(live?'':backendLive?'':_admPending('Live/daily/monthly user counts, retention cohorts')))+
       _admCard('Accounts','<div id="adm-users"><div class="adm-users-loading">'+(backendLive?'Loading users\u2026':'Connect the backend to manage all users. Showing this device\u2019s account below.')+'</div></div>')+
@@ -373,10 +378,10 @@ function _admRenderTab(tab, backendLive, live){
     const tierBar=(label,key)=>{ const n=bp?(bp[key]||0):0; const w=Math.max(2,(n/totalUsers*100)); return '<div class="adm-brow"><span class="adm-brow-l">'+label+'</span><div class="adm-brow-track"><div class="adm-brow-fill" style="width:'+w+'%"></div></div><span class="adm-brow-v">'+(live?n:(key==='free'?'1':'0'))+'</span></div>'; };
     el.innerHTML=
       _admCard('Recurring revenue','<div class="adm-stats">'+
-        _admStat(live?'$'+live.revenue.estMRR.toLocaleString():(backendLive?'…':'$0'),'MRR')+
-        _admStat(live?'$'+live.revenue.estARR.toLocaleString():(backendLive?'…':'$0'),'ARR')+
-        _admStat(live?'$'+live.margin.estMonthlyCost.toLocaleString():(backendLive?'…':'$0'),'AI cost (mo)')+
-        _admStat(live?'$'+Math.max(0,live.revenue.estMRR-live.margin.estMonthlyCost).toLocaleString():(backendLive?'…':'$0'),'Gross margin (mo)')+
+        _admStat(live?'$'+live.revenue.estMRR.toLocaleString():(backendLive?'…':'\u2014'),'MRR')+
+        _admStat(live?'$'+live.revenue.estARR.toLocaleString():(backendLive?'…':'\u2014'),'ARR')+
+        _admStat(live?'$'+live.margin.estMonthlyCost.toLocaleString():(backendLive?'…':'\u2014'),'AI cost (mo)')+
+        _admStat(live?'$'+Math.max(0,live.revenue.estMRR-live.margin.estMonthlyCost).toLocaleString():(backendLive?'…':'\u2014'),'Gross margin (mo)')+
         _admStat(live&&live.margin.grossMarginPct!=null?live.margin.grossMarginPct+'%':(backendLive?'…':'-'),'Gross margin %')+
       '</div>'+(live?'':backendLive?'':_admPending('MRR, ARR, revenue and margin from Stripe')))+
       /* AMV-071: the numbers you steer on. A blended cost figure cannot tell

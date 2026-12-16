@@ -113,7 +113,7 @@ Order of work follows the audit's own: Main Chat and Handoff, payments and conne
 | A55 | P2 | Accounts | Sign-in smoke coverage can be green on the wrong dialog | Fixed | The smoke test opened openAuth('signin'), a mode nothing reads, so it opened sign-up and passed; it now opens 'login' and requires the headings 'Welcome back' and 'Create your account'. every-registered-surface-opens (mutation: old entry -> fails) |
 | A56 | P2 | Accounts | The registered-screen test cannot prove that routing is correct | Fixed | The suite reads the router's 27 cases and fails on any it does not open, and every route must land on its own tab or its named alias (workspaces->settings, apps->integrations, extensions->crew, market->tasks, build/dev/lab->script). every-registered-surface-opens |
 | A57 | P2 | Accounts | Release notes provide an older first impression | Open |  |
-| A58 | P1 | Operations | Unavailable operator metrics can look like healthy zeroes | Open |  |
+| A58 | P1 | Operations | Unavailable operator metrics can look like healthy zeroes | Fixed | Without platform data the console says so at the top (this browser's own log; a zero does not mean nothing happened, a dash means unknown), labels the summary 'this browser only', shows platform user counts, MRR, ARR, cost and margin as a dash instead of 1 or $0, and the all-clear names the log it read. an-unknown-figure-is-not-shown-as-zero (mutation -> 5 failures) |
 | A59 | P1 | Operations | The full consumer release fails five configuration checks | Open |  |
 | A60 | P1 | Operations | Team infrastructure has two unresolved dependencies | Open |  |
 | A61 | P1 | Operations | Saved cloud workspaces and scale limits need their own test | Open |  |
