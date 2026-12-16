@@ -37,7 +37,7 @@ section('Each plan price, as Stripe holds it');
 {
   const env = mkEnv(); asked = 0;
   const d = await cfg(env);
-  ok(JSON.stringify(d.planPrices) === JSON.stringify({ pro: { month: { amount: 1500, currency: 'usd' }, year: { amount: 15000, currency: 'usd' } } }), 'Pro monthly and yearly are published in minor units and currency', d.planPrices);
+  ok(JSON.stringify(d.planPrices) === JSON.stringify({ pro: { month: { amount: 1500, currency: 'usd', exp: 2 }, year: { amount: 15000, currency: 'usd', exp: 2 } } }), 'Pro monthly and yearly are published in minor units, with the currency and how many decimals it carries', d.planPrices);
   ok(!JSON.stringify(d).includes('price_pro'), 'no price id is sent', JSON.stringify(d).slice(0, 120));
   ok(!(d.planPrices.elite), 'a price whose interval does not match its cadence is left out', d.planPrices);
   const before = asked; await cfg(env);
@@ -49,5 +49,25 @@ section('Stripe unreachable: nothing invented');
   const d = await cfg(env); DOWN = false;
   ok(d.ok && !d.planPrices, 'no prices are published, and the config still answers', d);
 }
+section('Build 24 audit A25, A26, A29: only a price that can be quoted as it is');
+{
+  const env = mkEnv();
+  env.STRIPE_PRICE_PRO = 'p_jpy'; env.STRIPE_PRICE_PRO_YEAR = 'p_null'; env.STRIPE_PRICE_ELITE = 'p_quarter'; env.STRIPE_PRICE_ELITE_YEAR = 'p_archived';
+  env.STRIPE_PRICE_ULTRA = 'p_tiered'; env.STRIPE_PRICE_ULTRA_YEAR = 'p_odd';
+  Object.assign(STRIPE, {
+    p_jpy: { active: true, unit_amount: 2000, currency: 'jpy', type: 'recurring', billing_scheme: 'per_unit', recurring: { interval: 'month', interval_count: 1 } },
+    p_null: { active: true, unit_amount: null, currency: 'usd', type: 'recurring', recurring: { interval: 'year', interval_count: 1 } },
+    p_quarter: { active: true, unit_amount: 4000, currency: 'usd', type: 'recurring', recurring: { interval: 'month', interval_count: 3 } },
+    p_archived: { active: false, unit_amount: 90000, currency: 'usd', type: 'recurring', recurring: { interval: 'year', interval_count: 1 } },
+    p_tiered: { active: true, unit_amount: null, billing_scheme: 'tiered', currency: 'usd', type: 'recurring', recurring: { interval: 'month', interval_count: 1 } },
+    p_odd: { active: true, unit_amount: 500, currency: 'xyz', type: 'recurring', recurring: { interval: 'year', interval_count: 1 } },
+  });
+  const d = await cfg(env);
+  ok(d.planPrices && d.planPrices.pro && JSON.stringify(d.planPrices.pro.month) === JSON.stringify({ amount: 2000, currency: 'jpy', exp: 0 }), '2000 yen is published as 2000 with no decimals - ¥2,000, not ¥20 (A25)', d.planPrices && d.planPrices.pro);
+  ok(!(d.planPrices && d.planPrices.pro && d.planPrices.pro.year), 'a price with no amount is not published as free (A26)', d.planPrices);
+  ok(!(d.planPrices && d.planPrices.elite), 'a quarterly price is not quoted as monthly, an archived one not at all (A29)', d.planPrices && d.planPrices.elite);
+  ok(!(d.planPrices && d.planPrices.ultra), 'a tiered price and a currency AMV does not know are left to checkout', d.planPrices && d.planPrices.ultra);
+}
+
 if (report('plan-prices-come-from-the-processor') > 0) process.exitCode = 1;
 done();

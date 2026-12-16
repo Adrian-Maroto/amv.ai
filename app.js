@@ -519,6 +519,24 @@ let _YEARLY_PLANS = [];
    (minor units), currency}}}, from public config (B23-31). Empty when the
    server could not read them; the plans page then says so. */
 let _PLAN_PRICES = {};
+/* The processor's quote for a plan and cadence: whole amount, three-letter
+   currency, and how many decimals it carries - or null, never a guess. */
+function _planQuote(plan, c){
+  const q = _PLAN_PRICES && _PLAN_PRICES[plan] && _PLAN_PRICES[plan][c];
+  return q && Number.isInteger(q.amount) && q.amount >= 0 && /^[a-z]{3}$/.test(q.currency || '') && Number.isInteger(q.exp) && q.exp >= 0 && q.exp <= 3 ? q : null;
+}
+/* A quote as money, divided (a year as a month) or multiplied (seats). */
+function _quoteText(q, div, times){
+  const d = div ? Math.min(2, q.exp) : q.exp, v = q.amount * (times || 1) / Math.pow(10, q.exp) / (div || 1);
+  try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: q.currency.toUpperCase(), minimumFractionDigits: d, maximumFractionDigits: d }).format(v); }
+  catch (e) { return q.currency.toUpperCase() + ' ' + v.toFixed(d); }
+}
+/* What n Team seats cost a month: the processor's seat price when it gave
+   one (Build 24 audit A28), the plan table's only when it did not. */
+function _seatCost(n){
+  const q = _planQuote('team', 'month');
+  return q ? _quoteText(q, 0, n) : '$' + n * (+((typeof PLANS !== 'undefined' && PLANS.team && PLANS.team.price) || 20));
+}
 /* Server speech, as /v1/public-config describes it. Both false until it says
    otherwise, so nothing is offered that the server has not confirmed. */
 let _SPEECH = { listen: false, speak: false };
@@ -16627,7 +16645,6 @@ function renderTeamView(){
      price per person, a minimum, monthly or yearly, one button, and what it
      includes. What Elite and Ultra include is one line of fine print, said as
      the comparison it is. */
-  const P=(typeof PLANS!=='undefined'&&PLANS.team)||{price:20,name:'Teams'};
   const min=(typeof TEAM_SEAT_MIN!=='undefined')?TEAM_SEAT_MIN:3;
   const ck='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
   const teamPlanCard=(function(){
@@ -16645,7 +16662,7 @@ function renderTeamView(){
     return '<div class="team-plan" aria-labelledby="team-plan-h">'+
       '<div class="team-plan-top">'+
         '<h3 id="team-plan-h">Team</h3>'+
-        '<div class="team-plan-price"><b>$'+P.price+'</b> per person / month</div>'+
+        '<div class="team-plan-price"><b>'+escH(_seatCost(1))+'</b> per person / month</div>'+
         '<div class="team-cycle" role="group" aria-label="Billing">'+
           '<button type="button" class="team-cyc'+(yearly?'':' on')+'" data-team-cycle="month" aria-pressed="'+(!yearly)+'">Monthly</button>'+
           '<button type="button" class="team-cyc'+(yearly?' on':'')+'" data-team-cycle="year" aria-pressed="'+yearly+'">Yearly</button>'+
@@ -16715,7 +16732,6 @@ function renderTeamView(){
    that is not the user's fault: the seat price is not configured yet. */
 function _wireSeatBuy(){
   const el=$('seat-n'); if(!el) return;
-  const P=(typeof PLANS!=='undefined'&&PLANS.team)||{price:20};
   const min=(typeof TEAM_SEAT_MIN!=='undefined')?TEAM_SEAT_MIN:3;
   const max=(typeof TEAM_SEAT_MAX!=='undefined')?TEAM_SEAT_MAX:500;
   const clamp=v=>Math.max(min,Math.min(max,Math.floor(+v||0)||min));
@@ -16727,7 +16743,7 @@ function _wireSeatBuy(){
     /* No yearly figure is made up here: that price lives in the processor. */
     if(t) t.textContent=loadStr('amv_team_cycle')==='year'
       ? n+' people, billed yearly'
-      : '$'+(n*P.price)+'/month for '+n+' people';
+      : T('{0} a month for {1} people, before tax').replace('{0}',_seatCost(n)).replace('{1}',String(n));
   };
   on(el,'input',paint); on(el,'change',paint); paint();
   document.querySelectorAll('.seat-step').forEach(b=>on(b,'click',()=>{
@@ -16766,7 +16782,6 @@ function _teamSetupGo(){
    upgrade wall, and neither said how many people fit, what a seat gets them, or
    what happens to the allowance when somebody joins. */
 function _renderTeamSettingsPane(pane){
-  const P=(typeof PLANS!=='undefined'&&PLANS.team)||{price:20};
   const min=(typeof TEAM_SEAT_MIN!=='undefined')?TEAM_SEAT_MIN:3;
   const team=(window.AMVTeam&&AMVTeam._cache)||null;
   const seats=team&&team.seats;
@@ -16789,7 +16804,7 @@ function _renderTeamSettingsPane(pane){
           '<div class="set-fact-s">Ten people sharing that one plan\u2019s allowance</div></div>'+
         '<div class="set-fact"><div class="set-fact-k">Ultra</div><div class="set-fact-v">25</div>'+
           '<div class="set-fact-s">Same idea, twenty-five of them</div></div>'+
-        '<div class="set-fact"><div class="set-fact-k">Teams</div><div class="set-fact-v">$'+P.price+'/person</div>'+
+        '<div class="set-fact"><div class="set-fact-k">Teams</div><div class="set-fact-v">'+escH(_seatCost(1))+'/person</div>'+
           '<div class="set-fact-s">From '+min+' people. Every seat adds its OWN allowance to the shared pool</div></div>'+
       '</div>'+
       '<p class="set-fact-s" style="margin-top:12px">The difference that matters: on Elite and Ultra a bigger '+

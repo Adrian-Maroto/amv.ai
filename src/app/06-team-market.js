@@ -152,7 +152,6 @@ function renderTeamView(){
      price per person, a minimum, monthly or yearly, one button, and what it
      includes. What Elite and Ultra include is one line of fine print, said as
      the comparison it is. */
-  const P=(typeof PLANS!=='undefined'&&PLANS.team)||{price:20,name:'Teams'};
   const min=(typeof TEAM_SEAT_MIN!=='undefined')?TEAM_SEAT_MIN:3;
   const ck='<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
   const teamPlanCard=(function(){
@@ -170,7 +169,7 @@ function renderTeamView(){
     return '<div class="team-plan" aria-labelledby="team-plan-h">'+
       '<div class="team-plan-top">'+
         '<h3 id="team-plan-h">Team</h3>'+
-        '<div class="team-plan-price"><b>$'+P.price+'</b> per person / month</div>'+
+        '<div class="team-plan-price"><b>'+escH(_seatCost(1))+'</b> per person / month</div>'+
         '<div class="team-cycle" role="group" aria-label="Billing">'+
           '<button type="button" class="team-cyc'+(yearly?'':' on')+'" data-team-cycle="month" aria-pressed="'+(!yearly)+'">Monthly</button>'+
           '<button type="button" class="team-cyc'+(yearly?' on':'')+'" data-team-cycle="year" aria-pressed="'+yearly+'">Yearly</button>'+
@@ -240,7 +239,6 @@ function renderTeamView(){
    that is not the user's fault: the seat price is not configured yet. */
 function _wireSeatBuy(){
   const el=$('seat-n'); if(!el) return;
-  const P=(typeof PLANS!=='undefined'&&PLANS.team)||{price:20};
   const min=(typeof TEAM_SEAT_MIN!=='undefined')?TEAM_SEAT_MIN:3;
   const max=(typeof TEAM_SEAT_MAX!=='undefined')?TEAM_SEAT_MAX:500;
   const clamp=v=>Math.max(min,Math.min(max,Math.floor(+v||0)||min));
@@ -252,7 +250,7 @@ function _wireSeatBuy(){
     /* No yearly figure is made up here: that price lives in the processor. */
     if(t) t.textContent=loadStr('amv_team_cycle')==='year'
       ? n+' people, billed yearly'
-      : '$'+(n*P.price)+'/month for '+n+' people';
+      : T('{0} a month for {1} people, before tax').replace('{0}',_seatCost(n)).replace('{1}',String(n));
   };
   on(el,'input',paint); on(el,'change',paint); paint();
   document.querySelectorAll('.seat-step').forEach(b=>on(b,'click',()=>{
@@ -291,7 +289,6 @@ function _teamSetupGo(){
    upgrade wall, and neither said how many people fit, what a seat gets them, or
    what happens to the allowance when somebody joins. */
 function _renderTeamSettingsPane(pane){
-  const P=(typeof PLANS!=='undefined'&&PLANS.team)||{price:20};
   const min=(typeof TEAM_SEAT_MIN!=='undefined')?TEAM_SEAT_MIN:3;
   const team=(window.AMVTeam&&AMVTeam._cache)||null;
   const seats=team&&team.seats;
@@ -314,7 +311,7 @@ function _renderTeamSettingsPane(pane){
           '<div class="set-fact-s">Ten people sharing that one plan\u2019s allowance</div></div>'+
         '<div class="set-fact"><div class="set-fact-k">Ultra</div><div class="set-fact-v">25</div>'+
           '<div class="set-fact-s">Same idea, twenty-five of them</div></div>'+
-        '<div class="set-fact"><div class="set-fact-k">Teams</div><div class="set-fact-v">$'+P.price+'/person</div>'+
+        '<div class="set-fact"><div class="set-fact-k">Teams</div><div class="set-fact-v">'+escH(_seatCost(1))+'/person</div>'+
           '<div class="set-fact-s">From '+min+' people. Every seat adds its OWN allowance to the shared pool</div></div>'+
       '</div>'+
       '<p class="set-fact-s" style="margin-top:12px">The difference that matters: on Elite and Ultra a bigger '+

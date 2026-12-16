@@ -2059,8 +2059,6 @@ window.openUpgradeModal=openUpgradeModal;
    button says what it does: it opens checkout, it does not charge. */
 function _teamSetupPage(vc){
   vc = vc || document.getElementById('vc'); if(!vc) return false;
-  const P = (typeof PLANS !== 'undefined' && PLANS.team) || { price: 20 };
-  const price = +P.price || 20;
   const min = (typeof TEAM_SEAT_MIN !== 'undefined') ? TEAM_SEAT_MIN : 3;
   const max = (typeof TEAM_SEAT_MAX !== 'undefined') ? TEAM_SEAT_MAX : 500;
   const clamp = v => Math.max(min, Math.min(max, Math.floor(+v || 0) || min));
@@ -2125,10 +2123,10 @@ function _teamSetupPage(vc){
       + (n - 1 > shown ? '<li class="tsu-more">' + escH(T('and {0} more seats').replace('{0}', String(n - 1 - shown))) + '</li>' : '');
     $i('tsu-ws-sub').textContent = T('{0} seats · Team plan').replace('{0}', String(n));
     $i('tsu-line-l').textContent = T('Team × {0} people').replace('{0}', String(n));
-    $i('tsu-line-r').textContent = T('${0} each a month').replace('{0}', String(price));
+    $i('tsu-line-r').textContent = T('{0} each a month').replace('{0}', _seatCost(1));
     /* No yearly figure is made up here: that price lives in the processor,
        and checkout shows it before anything is paid. */
-    $i('tsu-total').textContent = yearly ? T('Shown at checkout, billed yearly') : T('${0} a month').replace('{0}', String(n * price));
+    $i('tsu-total').textContent = yearly ? T('Shown at checkout, billed yearly') : T('{0} a month, before tax').replace('{0}', _seatCost(n));
   };
   paint();
   const inp = $i('tsu-n');
@@ -2267,15 +2265,19 @@ function renderUpgradeView(){
      "Current" where its price would be, which is what the eyebrow line
      above the name used to say - "You are on Free" over "Elite" read as one
      phrase, "Free Elite". */
+  /* The same quote on the tabs as in the summary (A27): a plan whose price
+     the processor gave is shown in that amount and currency everywhere on
+     this page, never $ beside € for one offer. */
   const ladder = ['free', 'pro', 'elite', 'ultra'].map((k) => {
     const P2 = PLANS[k]; if (!P2) return '';
+    const q2 = _planQuote(k, 'month');
     const isNow = k === now, isPick = k === key;
     return '<button type="button" class="upg-pick' + (isPick ? ' on' : '') + (isNow ? ' now' : '') + '"'
       + ' data-upg-pick="' + escH(k) + '" aria-pressed="' + (isPick ? 'true' : 'false') + '">'
       + '<span class="upg-pick-n">' + escH(P2.name) + '</span>'
       + (isNow
           ? '<span class="upg-pick-p upg-pick-tag">' + escH(T('Your plan')) + '</span>'
-          : '<span class="upg-pick-p">' + (P2.price ? '$' + P2.price + '<i>/mo</i>'
+          : '<span class="upg-pick-p">' + (q2 ? escH(_quoteText(q2)) + '<i>/mo</i>' : P2.price ? '$' + P2.price + '<i>/mo</i>'
               : '<i>' + escH(T('No card')) + '</i>') + '</span>')
     + '</button>';
   }).join('');
@@ -2314,8 +2316,11 @@ function renderUpgradeView(){
      Stripe will charge for the cadence chosen, read from public config;
      where the server could not read it, the monthly figure is AMV's own and
      the yearly one says it is shown at checkout - never a figure made up. */
-  const quote = (c) => { const q = _PLAN_PRICES && _PLAN_PRICES[key] && _PLAN_PRICES[key][c]; return q && +q.amount >= 0 && /^[a-z]{3}$/.test(q.currency) ? q : null; };
-  const fmtQ = (q, div) => { try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: q.currency.toUpperCase() }).format(q.amount / 100 / (div || 1)); } catch (e) { return q.currency.toUpperCase() + ' ' + (q.amount / 100 / (div || 1)).toFixed(2); } };
+  /* A quote is the processor's amount in its smallest unit and how many
+     decimals that unit carries (A25): ¥2,000 is 2000 with none. One without
+     the decimals said is not used - the page says checkout shows it. */
+  const quote = (c) => _planQuote(key, c);
+  const fmtQ = _quoteText;
   const qm = quote('month'), qy = quote('year');
   const monthTxt = qm ? fmtQ(qm) : money(P.price), yearTxt = qy ? fmtQ(qy) : '';
   const sumTxt = yearly ? (yearTxt || T('Shown at checkout')) : monthTxt;
@@ -2375,7 +2380,10 @@ function renderUpgradeView(){
             + '<div class="upg2-row"><dt>' + escH(P.name + ' ' + (yearly ? T('yearly') : T('monthly'))) + '</dt><dd>' + escH(sumTxt) + '</dd></div>'
             + '<div class="upg2-row"><dt>' + escH(T('Subtotal')) + '</dt><dd>' + escH(sumTxt) + '</dd></div>'
             + '<div class="upg2-row"><dt>' + escH(T('Tax')) + '</dt><dd>' + escH(T('Calculated at checkout')) + '</dd></div>'
-            + '<div class="upg2-row upg2-total"><dt>' + escH(T('Total due today')) + '</dt><dd>' + escH(due) + '</dd></div>'
+            /* An estimate is called one until the processor adds the tax
+               (A30): this page cannot know the tax, so it does not call
+               the amount the total. */
+            + '<div class="upg2-row upg2-total"><dt>' + escH(T('Estimated today, before tax')) + '</dt><dd>' + escH(due) + '</dd></div>'
           + '</dl>'
           + '<p class="upg2-renew"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span>' + escH(renewLine) + '</span></p>'
           + (current
@@ -2626,21 +2634,25 @@ function renderPlansView() {
   const card = k => {
     const P = PLANS[k] || { name: 'Free', price: 0 };
     const price = k === 'free' ? 0 : P.price;
+    const q = k === 'free' ? null : _planQuote(k, 'month');
     /* Three parts and always three - heading block, button, list - so the
        cards can share their rows and every button sits level. */
     return '<div class="pl2-card' + (k === lead ? ' lead' : '') + (k === now ? ' cur' : '') + '" data-plan="' + k + '">'
       + '<div class="pl2-top"><div class="pl2-name">' + escH(P.name || 'Free')
         + (k === lead ? '<span class="pl2-tag">' + escH(now === 'free' ? T('Start here') : T('Next step up')) + '</span>' : '')
       + '</div>'
-      + '<div class="pl2-price"><span class="pl2-amt">$' + price + '</span><span class="pl2-per">' + escH(T('/ month')) + '</span></div>'
+      /* The processor's quote when there is one (Build 24 audit A27): the
+         same amount and currency the checkout will charge, and no converted
+         figure beside it. */
+      + (q ? '<div class="pl2-price"><span class="pl2-amt">' + escH(_quoteText(q)) + '</span><span class="pl2-per">' + escH(T('/ month')) + '</span></div>'
+           : '<div class="pl2-price"><span class="pl2-amt">$' + price + '</span><span class="pl2-per">' + escH(T('/ month')) + '</span></div>')
       /* Present on every card, empty on Free, so the cards share their rows. */
-      + (k === 'free' ? '<div class="pl2-local"></div>' : '<div class="pl2-local px-local" data-usd="' + price + '" data-per="mo"></div>')
+      + (k === 'free' || q ? '<div class="pl2-local"></div>' : '<div class="pl2-local px-local" data-usd="' + price + '" data-per="mo"></div>')
       + '<p class="pl2-line">' + (pitch(k).anchor || '') + '</p></div>'
       + cta(k)
       + '<ul class="pl2-feats">' + feats(k) + '</ul>'
     + '</div>';
   };
-  const teamP = (PLANS.team && PLANS.team.price) || 20;
   vc.innerHTML =
     '<div class="sv fi"><div class="vi pl2">'
       + '<div class="pl2-head">'
@@ -2658,7 +2670,7 @@ function renderPlansView() {
            row is shown only to an account already on it, as its current plan. */
         + (now === 'family' ? '<button type="button" class="pl2-row" id="pl2-family" disabled aria-disabled="true"><span class="pl2-row-t"><b>' + escH(T('Family')) + '</b> · $' + PLANS.family.price + ' ' + escH(T('/ month')) + '</span>'
           + '<span class="pl2-row-d">' + escH(T('Your current plan')) + '</span></button>' : '')
-        + '<button type="button" class="pl2-row" data-stab="team"><span class="pl2-row-t"><b>' + escH(T('Team')) + '</b> · $' + teamP + ' ' + escH(T('per person / month')) + '</span>'
+        + '<button type="button" class="pl2-row" data-stab="team"><span class="pl2-row-t"><b>' + escH(T('Team')) + '</b> · ' + escH(_seatCost(1)) + ' ' + escH(T('per person / month')) + '</span>'
           + '<span class="pl2-row-d">' + escH(T('One bill and a shared pool for everyone you work with')) + ' →</span></button>'
         + '<button type="button" class="pl2-row" data-dact="openCustomPlan"><span class="pl2-row-t"><b>' + escH(T('Custom')) + '</b> · ' + escH(T('from $10 / month')) + '</span>'
           + '<span class="pl2-row-d">' + escH(T('Pick an exact monthly budget, hard-capped')) + ' →</span></button>'

@@ -80,12 +80,12 @@ Order of work follows the audit's own: Main Chat and Handoff, payments and conne
 | A22 | P2 | Design | Two important inputs have no explicit accessible name in the inspected markup | Open |  |
 | A23 | P3 | Design | The edit dialog opens with a generic title | Open |  |
 | A24 | P2 | Design | Merged settings can name the parent while showing a different section | Open |  |
-| A25 | P1 | Billing | A yen price is understated by a factor of 100 | Open |  |
-| A26 | P1 | Billing | An unavailable unit amount becomes a free-looking quote | Open |  |
-| A27 | P1 | Billing | Offer selector and selected price disagree | Open |  |
-| A28 | P1 | Billing | Team seat estimates ignore the supplied seat price | Open |  |
-| A29 | P1 | Billing | The quote loader accepts incompatible plan definitions | Open |  |
-| A30 | P1 | Billing | Total due today can exclude an unknown tax | Open |  |
+| A25 | P1 | Billing | A yen price is understated by a factor of 100 | Fixed | Worker publishes exp (0/2/3 decimals by ISO 4217); page divides by 10^exp - 2000 JPY reads ¥2,000. tests/worker/plan-prices-come-from-the-processor, e2e a-plan-page-quotes-what-will-be-charged |
+| A26 | P1 | Billing | An unavailable unit amount becomes a free-looking quote | Fixed | A price without an integer unit_amount (tiered, metered, custom) is not published; the page shows 'shown at checkout'. plan-prices-come-from-the-processor |
+| A27 | P1 | Billing | Offer selector and selected price disagree | Fixed | Plan tabs and plans grid draw the same quote as the summary; no table price beside a quote. a-plan-page-quotes-what-will-be-charged |
+| A28 | P1 | Billing | Team seat estimates ignore the supplied seat price | Partly fixed | Team card, seat total, setup step, plans grid and Team settings use the processor's seat price x people, recalculated on every change and marked before tax ($18 -> $54 for 3, $144 for 8). Not done: a proration preview from the processor and a quantity check on the returned receipt - no live processor here (see A36). |
+| A29 | P1 | Billing | The quote loader accepts incompatible plan definitions | Fixed | Only active, per-unit, recurring prices with matching interval and interval_count 1 are published. plan-prices-come-from-the-processor |
+| A30 | P1 | Billing | Total due today can exclude an unknown tax | Fixed | The last line reads 'Estimated today, before tax'; tax is computed at checkout. a-plan-page-quotes-what-will-be-charged |
 | A31 | P2 | Billing | Renewal date is projected from this device’s clock | Open |  |
 | A32 | P1 | Billing | Custom payment close button opens outside the window | Open |  |
 | A33 | P2 | Billing | Custom payment and plan views need a common display contract | Open |  |

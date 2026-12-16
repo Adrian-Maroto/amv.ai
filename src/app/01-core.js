@@ -519,6 +519,24 @@ let _YEARLY_PLANS = [];
    (minor units), currency}}}, from public config (B23-31). Empty when the
    server could not read them; the plans page then says so. */
 let _PLAN_PRICES = {};
+/* The processor's quote for a plan and cadence: whole amount, three-letter
+   currency, and how many decimals it carries - or null, never a guess. */
+function _planQuote(plan, c){
+  const q = _PLAN_PRICES && _PLAN_PRICES[plan] && _PLAN_PRICES[plan][c];
+  return q && Number.isInteger(q.amount) && q.amount >= 0 && /^[a-z]{3}$/.test(q.currency || '') && Number.isInteger(q.exp) && q.exp >= 0 && q.exp <= 3 ? q : null;
+}
+/* A quote as money, divided (a year as a month) or multiplied (seats). */
+function _quoteText(q, div, times){
+  const d = div ? Math.min(2, q.exp) : q.exp, v = q.amount * (times || 1) / Math.pow(10, q.exp) / (div || 1);
+  try { return new Intl.NumberFormat(undefined, { style: 'currency', currency: q.currency.toUpperCase(), minimumFractionDigits: d, maximumFractionDigits: d }).format(v); }
+  catch (e) { return q.currency.toUpperCase() + ' ' + v.toFixed(d); }
+}
+/* What n Team seats cost a month: the processor's seat price when it gave
+   one (Build 24 audit A28), the plan table's only when it did not. */
+function _seatCost(n){
+  const q = _planQuote('team', 'month');
+  return q ? _quoteText(q, 0, n) : '$' + n * (+((typeof PLANS !== 'undefined' && PLANS.team && PLANS.team.price) || 20));
+}
 /* Server speech, as /v1/public-config describes it. Both false until it says
    otherwise, so nothing is offered that the server has not confirmed. */
 let _SPEECH = { listen: false, speak: false };

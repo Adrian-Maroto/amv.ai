@@ -41766,7 +41766,17 @@ async function recordVisit(request, env) {
    Stripe cannot be read, nothing is published and the page says the price is
    shown at checkout, as before. Prices are public facts (they are on every
    checkout page); the ids are not sent. */
-const PLAN_PRICES_KEY = 'cfg:planprices:v1';
+const PLAN_PRICES_KEY = 'cfg:planprices:v2';
+/* HOW MANY DECIMALS A CURRENCY'S AMOUNT CARRIES (Build 24 audit A25). Stripe
+   sends amounts in the currency's smallest unit, and that is not always a
+   hundredth: 2000 JPY is ¥2,000, not ¥20. Stripe's own lists of zero- and
+   three-decimal currencies (docs.stripe.com/currencies); a currency on
+   neither list and not a common two-decimal one is not published, and the
+   page says the price is shown at checkout instead of guessing. */
+const CUR_EXP0 = new Set(['bif','clp','djf','gnf','jpy','kmf','krw','mga','pyg','rwf','ugx','vnd','vuv','xaf','xof','xpf']);
+const CUR_EXP3 = new Set(['bhd','jod','kwd','omr','tnd']);
+const CUR_EXP2 = new Set(['usd','eur','gbp','cad','aud','nzd','chf','sek','nok','dkk','pln','czk','huf','ron','bgn','mxn','brl','inr','sgd','hkd','zar','aed','sar','ils','thb','myr','php','idr','try','cny','twd','cop','pen','ars','egp','ngn','kes','pkr','bdt','lkr']);
+function _curExp(c){ return CUR_EXP0.has(c) ? 0 : CUR_EXP3.has(c) ? 3 : CUR_EXP2.has(c) ? 2 : null; }
 async function _planPricesCached(env) {
   if (!env.STRIPE_SECRET_KEY) return null;
   try { const hit = await env.AMV_KV.get(PLAN_PRICES_KEY); if (hit) return JSON.parse(hit); } catch (e) {}
@@ -41779,9 +41789,16 @@ async function _planPricesCached(env) {
         const r = await fetchDeadline('https://api.stripe.com/v1/prices/' + encodeURIComponent(id), { headers: { 'Authorization': 'Bearer ' + env.STRIPE_SECRET_KEY } }, 3000);
         if (!r || !r.ok) continue;
         const p = await r.json();
-        const amount = +p.unit_amount, currency = String(p.currency || '').toLowerCase(), interval = String((p.recurring && p.recurring.interval) || '');
-        if (!(amount >= 0) || !/^[a-z]{3}$/.test(currency) || interval !== cycle) continue;
-        (out[plan] = out[plan] || {})[cycle] = { amount, currency };
+        /* ONLY A PRICE THAT CAN BE QUOTED AS IT IS (Build 24 audit A26, A29).
+           A null unit_amount became 0 here and the page said Ultra renews at
+           $0.00; a quarterly price was quoted as monthly and an archived one
+           as yearly. Published only when active, per unit, one interval of
+           the cadence asked for, with a whole amount actually present. */
+        const rec = p && p.recurring, currency = String((p && p.currency) || '').toLowerCase(), exp = _curExp(currency);
+        if (!p || p.active === false || p.unit_amount === null || p.unit_amount === undefined || !Number.isInteger(p.unit_amount) || p.unit_amount < 0) continue;
+        if ((p.billing_scheme && p.billing_scheme !== 'per_unit') || (p.type && p.type !== 'recurring') || !rec || rec.interval !== cycle || (rec.interval_count != null && rec.interval_count !== 1)) continue;
+        if (!/^[a-z]{3}$/.test(currency) || exp === null) continue;
+        (out[plan] = out[plan] || {})[cycle] = { amount: p.unit_amount, currency, exp };
       } catch (e) {}
     }
   }
