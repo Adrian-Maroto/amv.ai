@@ -86,7 +86,7 @@ Order of work follows the audit's own: Main Chat and Handoff, payments and conne
 | A28 | P1 | Billing | Team seat estimates ignore the supplied seat price | Partly fixed | Team card, seat total, setup step, plans grid and Team settings use the processor's seat price x people, recalculated on every change and marked before tax ($18 -> $54 for 3, $144 for 8). Not done: a proration preview from the processor and a quantity check on the returned receipt - no live processor here (see A36). |
 | A29 | P1 | Billing | The quote loader accepts incompatible plan definitions | Fixed | Only active, per-unit, recurring prices with matching interval and interval_count 1 are published. plan-prices-come-from-the-processor |
 | A30 | P1 | Billing | Total due today can exclude an unknown tax | Fixed | The last line reads 'Estimated today, before tax'; tax is computed at checkout. a-plan-page-quotes-what-will-be-charged |
-| A31 | P2 | Billing | Renewal date is projected from this device’s clock | Open |  |
+| A31 | P2 | Billing | Renewal date is projected from this device’s clock | Fixed | A subscriber reads the processor's renewal date (or 'ends on' with auto-renew off), or 'Manage billing shows the date' when none is on record; a purchase shows a date counted from today, called an estimate checkout confirms; 31 Jan -> 28 Feb, 29 Feb -> 28 Feb next year. a-plan-page-quotes-what-will-be-charged (mutations: subscriber branch, leap-day clamp) |
 | A32 | P1 | Billing | Custom payment close button opens outside the window | Open |  |
 | A33 | P2 | Billing | Custom payment and plan views need a common display contract | Open |  |
 | A34 | P2 | Billing | An unsupported lowest-price claim sits in checkout | Open |  |

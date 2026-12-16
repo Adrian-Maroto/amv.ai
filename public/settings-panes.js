@@ -2305,13 +2305,25 @@ function renderUpgradeView(){
   const yearly = _upgradeCycle === 'year';
   const money = (n) => '$' + Number(n || 0).toFixed(2);
   const nowPaid = !!(PLANS[now] && PLANS[now].price) && now !== key;
-  const renewOn = (() => {
-    const d = new Date(); const day = d.getDate();
-    if (yearly) d.setFullYear(d.getFullYear() + 1);
-    else { d.setDate(1); d.setMonth(d.getMonth() + 1); const last = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); d.setDate(Math.min(day, last)); }
+  /* THE RENEWAL DATE (Build 24 audit A31). Somebody already on this plan is
+     told the processor's own date (S.renewal), or that it ends there when
+     auto-renew is off - never one projected from this device's clock. For a
+     purchase the date is counted from today and called an estimate the
+     checkout confirms. A month or a year on from a day the next period does
+     not have (the 31st, 29 February) lands on its last day, as the processor
+     bills it. */
+  const dateTxt = (d) => {
     try { return d.toLocaleDateString((typeof _lang === 'function' && _lang() !== 'auto') ? _lang() : undefined, { year: 'numeric', month: 'short', day: 'numeric' }); }
     catch (e) { return d.toDateString(); }
+  };
+  const renewOn = (() => {
+    const d = new Date(); const day = d.getDate();
+    d.setDate(1);
+    if (yearly) d.setFullYear(d.getFullYear() + 1); else d.setMonth(d.getMonth() + 1);
+    d.setDate(Math.min(day, new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate()));
+    return dateTxt(d);
   })();
+  const rn = (typeof S !== 'undefined' && S.renewal && typeof S.renewal === 'object' && +S.renewal.renewsAt > Date.now()) ? S.renewal : null;
   /* THE PROCESSOR'S QUOTE (Build 23 audit B23-31): the amount and currency
      Stripe will charge for the cadence chosen, read from public config;
      where the server could not read it, the monthly figure is AMV's own and
@@ -2336,10 +2348,14 @@ function renderUpgradeView(){
       + '<span class="upg2-cyc-p">' + escH(price) + '</span>'
       + '<span class="upg2-cyc-s">' + escH(sub) + '</span></span>'
     + '</button>';
-  const renewLine = yearly
+  const renewLine = current
+    ? (rn ? (rn.autoRenew === false ? T('Your plan ends on {0} and will not renew.') : T('Your plan renews automatically on {0}.')).replace('{0}', dateTxt(new Date(+rn.renewsAt)))
+          : T('Manage billing shows the date your plan renews.'))
+    : (yearly
     ? (yearTxt ? T('Renews automatically on {0}. You will be charged {1} each year until you cancel.').replace('{0}', renewOn).replace('{1}', yearTxt)
                : T('Renews automatically on {0}. You will be charged the yearly price each year until you cancel.').replace('{0}', renewOn))
-    : T('Renews automatically on {0}. You will be charged {1} each month until you cancel.').replace('{0}', renewOn).replace('{1}', monthTxt);
+    : T('Renews automatically on {0}. You will be charged {1} each month until you cancel.').replace('{0}', renewOn).replace('{1}', monthTxt))
+      + ' ' + T('The date is counted from today; checkout confirms it.');
   const agreeLine = yearly
     ? (yearTxt ? T('I agree that AMV will charge my payment method the amount above now and again every year until I cancel, under the Terms. I can cancel anytime in Settings.')
                : T('I agree that AMV will charge my payment method the amount shown at checkout now and again every year until I cancel, under the Terms. I can cancel anytime in Settings.'))

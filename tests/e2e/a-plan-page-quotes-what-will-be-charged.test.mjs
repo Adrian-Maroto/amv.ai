@@ -87,6 +87,29 @@ section('Build 24 audit A28: a Team seat costs what the processor says, times th
   ok(/^\$60 a month for 3 people, before tax$/.test(r.none || ''), 'with no quote it falls back to the plan table, still marked before tax', r.none);
 }
 
+section('Build 24 audit A31: the renewal date is the processor’s for a subscriber, and an estimate for a purchase');
+{
+  const renewFor = (plan, cycle, now, renewal) => page.evaluate(async ([plan, cycle, now, renewal]) => {
+    _PLAN_PRICES = {}; _YEARLY_PLANS = ['pro', 'elite']; S.plan = now; saveStr('amv_plan', now); S.renewal = renewal;
+    await _lazyLoad('settings-panes.js', () => typeof window._renderSetPaneInner === 'function');
+    openUpgrade(plan, undefined, cycle); await new Promise(r => setTimeout(r, 200));
+    const e = document.querySelector('.upg2-renew'); return e ? e.textContent.replace(/\s+/g, ' ').trim() : null;
+  }, [plan, cycle, now, renewal]);
+  const at = Date.UTC(2031, 6, 9, 12);   /* 9 July 2031, midway through somebody's cycle */
+  let r = await renewFor('pro', 'month', 'pro', { autoRenew: true, renewsAt: at, cycle: 'month', manageable: true });
+  ok(/^Your plan renews automatically on Jul 9, 2031\.$/.test(r || ''), 'a subscriber reads the processor’s date, not one counted from today', r);
+  r = await renewFor('pro', 'month', 'pro', { autoRenew: false, renewsAt: at, cycle: 'month', manageable: true });
+  ok(/^Your plan ends on Jul 9, 2031 and will not renew\.$/.test(r || ''), 'with auto-renew off it says the plan ends then', r);
+  r = await renewFor('pro', 'month', 'pro', null);
+  ok(r === 'Manage billing shows the date your plan renews.', 'with no billing period on record no date is made up', r);
+  await page.clock.setFixedTime(new Date(2031, 0, 31, 10));
+  r = await renewFor('pro', 'month', 'free', null);
+  ok(/on Feb 28, 2031\./.test(r || '') && /counted from today; checkout confirms it/.test(r || ''), 'bought on 31 January: 28 February, called an estimate', r);
+  await page.clock.setFixedTime(new Date(2032, 1, 29, 10));
+  r = await renewFor('pro', 'year', 'free', null);
+  ok(/on Feb 28, 2033\./.test(r || ''), 'bought on 29 February: a year on is 28 February, not 1 March', r);
+}
+
 section('The plan somebody already has: Manage billing, never a second checkout');
 {
   const r = await open('pro', 'month', PRICES, 'pro');
