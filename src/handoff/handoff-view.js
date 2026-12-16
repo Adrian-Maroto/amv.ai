@@ -879,15 +879,17 @@ function openHandoffManager(){
         '</div></div>').join('')
     : '<div class="ho-empty">No handoffs yet. When a chat or Dev session fills up, AMV creates one automatically.</div>';
   r.innerHTML='<div class="ov" id="ho-bg"><div class="ob" style="max-width:560px">'+
-    '<div style="font-size:var(--t-lg);font-weight:600;margin-bottom:4px">Context handoffs</div>'+
+    '<div style="font-size:var(--t-lg);font-weight:600;margin-bottom:4px">'+escH(T('Context handoffs'))+'</div>'+
     '<div style="font-size:var(--t-sm);color:var(--mu);line-height:1.6;margin-bottom:16px">A handoff is a compressed snapshot of a conversation - the goal, every decision, the current state, and the next steps. Load one into a fresh chat and AMV picks up exactly where you left off.</div>'+
     '<div class="ho-list">'+rows+'</div>'+
     '<div class="ho-paste">'+
-      '<label class="lbl">Paste a handoff</label>'+
+      '<label class="lbl" for="ho-paste-in">'+escH(T('Paste a handoff'))+'</label>'+
       '<textarea id="ho-paste-in" rows="3" placeholder="Paste an AMVCTX1:\u2026 handoff here (or the contents of a .amvctx file)" style="width:100%;resize:vertical;font-family:var(--mn,monospace);font-size:var(--t-sm)"></textarea>'+
-      '<div style="display:flex;gap:8px;margin-top:9px">'+
-        '<button class="btn bs" id="ho-file-btn" style="font-size:var(--t-sm)">Load a .amvctx file</button>'+
-        '<button class="btn bp" id="ho-paste-go" style="font-size:var(--t-sm)">Resume from this handoff</button>'+
+      /* Translated as they are drawn, and allowed to wrap and stack on a narrow
+         screen (Build 24 audit D48, D50). */
+      '<div class="ho-paste-acts">'+
+        '<button class="btn bs" id="ho-file-btn" style="font-size:var(--t-sm)">'+escH(T('Load a .amvctx file'))+'</button>'+
+        '<button class="btn bp" id="ho-paste-go" style="font-size:var(--t-sm)">'+escH(T('Resume from this handoff'))+'</button>'+
       '</div>'+
       '<input type="file" id="ho-file" accept=".amvctx,.txt" style="display:none">'+
     '</div>'+

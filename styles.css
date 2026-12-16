@@ -19066,3 +19066,17 @@ body.sb-rail #sb .snb-sub{justify-content:center;padding-left:0!important;paddin
   .cj-p-f .btn.bp{ flex:1 1 100%; order:-1; white-space:normal; min-height:44px; height:auto; line-height:1.3; padding-block:var(--sp-2); }
   .cj-p-f .btn.bs{ flex:1 1 100%; }
 }
+
+/* ── LAYER A516: A ROW'S BUTTON MOVES UNDER ITS WORDS BEFORE IT SQUEEZES ────
+   Build 24 audit D48, D49, A17, A18. At 320 "Send reset link" got 53px for
+   96px of words, "Delete everything" 73 for 115, "Export as Markdown" ran
+   10px out of each side, and the two handoff buttons' words overlapped. A
+   description keeps at least 200px; a button that does not fit beside it
+   goes under it, whole; paired buttons take a line each when they must. */
+.br2, .prv-data-row, .prv-pref{ flex-wrap:wrap; }
+.br2 > div:first-child, .prv-data-row > div:first-child, .prv-pref > div:first-child{ flex:1 1 200px; min-width:0; }
+.br2 > .btn, .prv-data-row > .btn{ flex:0 0 auto; max-width:100%; white-space:normal; }
+.share-actions{ flex-wrap:wrap; }
+.share-actions .btn{ flex:1 1 150px; white-space:normal; min-height:44px; height:auto; }
+.ho-paste-acts{ display:flex; flex-wrap:wrap; gap:var(--sp-2); margin-top:var(--sp-2); }
+.ho-paste-acts .btn{ flex:1 1 180px; white-space:normal; min-height:44px; height:auto; }

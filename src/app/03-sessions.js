@@ -2914,10 +2914,10 @@ async function _openShareModal(c){
           '</label><div class="share-say" id="share-listed-say" role="status" aria-live="polite"></div>'
         : '')+
       (tooBig?'<div class="share-warn">This conversation is long, so the link is large and may not work in every app. Exporting as a file may work better.</div>':'')+
-      '<div class="share-link-row"><input id="share-link" class="inp" readonly value="'+escH(link)+'"><button class="btn bp" id="share-copy">Copy</button></div>'+
+      '<div class="share-link-row"><input id="share-link" class="inp" readonly aria-label="'+escH(T('Link to this conversation'))+'" value="'+escH(link)+'"><button class="btn bp" id="share-copy">'+escH(T('Copy'))+'</button></div>'+
       '<div class="share-actions">'+
-        '<button class="btn bs" id="share-native">Share via\u2026</button>'+
-        '<button class="btn bs" id="share-md">Export as Markdown</button>'+
+        '<button class="btn bs" id="share-native">'+escH(T('Share via\u2026'))+'</button>'+
+        '<button class="btn bs" id="share-md">'+escH(T('Export as Markdown'))+'</button>'+
       '</div>'+
     '</div>';
   ovr.classList.add('on');

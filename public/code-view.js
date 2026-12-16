@@ -1375,3 +1375,53 @@ window._devWatchChecks = async function _devWatchChecks(gh, stat){
     if(f && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); f.click(); setTimeout(() => { const b = document.querySelector('#dev-code-main .cv-back'); if(b) b.focus(); }, 0); }
   });
 })();
+
+/* Moved here from the page (Dec 16): only this view draws the composer bar. */
+function _devComposerBarHTML(){
+  const mode = _devApplyMode();
+  const eff = _devEffort();
+  const effOpts = '<option value=""' + (eff ? '' : ' selected') + '>Effort: engine default</option>'
+    + _DEV_EFFORTS.map(([v, label]) => {
+        /* The steps that cost more are the ones a plan can withhold, and
+           each says which plan it needs. Quick and Balanced are always
+           selectable because asking for less can only reduce the bill. */
+        const locked = !_devEffortAllowed(v);
+        return '<option value="' + v + '"' + (v === eff ? ' selected' : '') + (locked ? ' disabled' : '') + '>'
+          + 'Effort: ' + label + (locked ? ' · ' + _DEV_EFFORT_PLAN[v] : '') + '</option>';
+      }).join('');
+  return '<div class="dvi-bar">'
+    + '<div class="dvi-l">'
+      + '<div class="dev-addwrap">'
+        + '<button class="dvi-plus" id="dev-add" type="button" aria-label="Add files, a folder or a .zip" aria-haspopup="true" aria-expanded="false" title="Add files, a folder or a .zip">'
+          + '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>'
+        + '</button>'
+        + '<div class="dev-add-menu" id="dev-add-menu" style="display:none">'
+          + '<button data-add="files" type="button"><b>Files or a .zip</b><span>A few files, or a whole project zipped</span></button>'
+          + '<button data-add="folder" type="button"><b>Folder</b><span>A whole project</span></button>'
+          + '<button data-add="connect" type="button"><b>Connect folder</b><span>Also save edits back &middot; Chrome/Edge</span></button>'
+        + '</div>'
+      + '</div>'
+      + '<button class="dvi-optbtn" id="dev-opts" type="button" aria-expanded="false" aria-controls="dev-apply-mode dev-model dev-effort">'
+        + '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="17" x2="20" y2="17"/><circle cx="9" cy="7" r="2.2" fill="var(--s1)"/><circle cx="15" cy="17" r="2.2" fill="var(--s1)"/></svg>'
+        + '<span>Settings</span></button>'
+      + '<select id="dev-apply-mode" class="dvi-sel" aria-label="What happens to the changes">'
+        + '<option value="ask"' + (mode === 'ask' ? ' selected' : '') + '>Ask before changes</option>'
+        + '<option value="auto"' + (mode === 'auto' ? ' selected' : '') + '>Apply automatically</option>'
+      + '</select>'
+    + '</div>'
+    + '<div class="dvi-r">'
+      + '<span class="dvi-busy" id="dev-busy" role="status" aria-live="polite" hidden>'
+        + '<span class="dvi-spin" aria-hidden="true"></span><span class="dvi-busy-t"></span></span>'
+      + _sectionModelSelect('code', 'dev-model')
+      + '<select id="dev-effort" class="dvi-sel" aria-label="How hard the engine thinks">' + effOpts + '</select>'
+      + '<button class="dev-send" id="dev-send" type="button" title="Build (Enter)" aria-label="Build">'
+        + '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>'
+      + '</button>'
+      /* Hidden until a turn is running, and it REPLACES Send rather than
+         sitting beside it: a Send button that does nothing while AMV works is
+         a control lying about being available. */
+      + _agentStopBtnHTML()
+    + '</div>'
+  + '</div>';
+}
+try{ window._devComposerBarHTML=_devComposerBarHTML; }catch(e){}

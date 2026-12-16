@@ -53,9 +53,9 @@ Order of work follows the audit's own: Main Chat and Handoff, payments and conne
 | D45 | P1 | Integrations | A delayed website draft can land in another chat | Fixed | Another chat opened before it lands, or a second site chosen, drops the earlier instruction; only the latest press fills the box, in its own chat. a-website-instruction-lands-where-it-was-asked |
 | D46 | P2 | Integrations | Exact service searches can put a different service first | Fixed | Search orders by the name: exact, starts with, a word starting with, holds it, then the line under it - topics follow their best match. All 517 unique names come first when searched exactly, in English and Spanish. a-service-searched-by-name-comes-first (mutation: no ordering -> fails). The owner dashboard moved to settings-panes.js to make room on the page. |
 | D47 | P3 | Integrations | The site map repeats four service keys | Fixed | Things, Adobe Illustrator, DiDi and Segment are declared once (the dropped copies had the same hosts, so 351 apps and every destination are unchanged); the file refuses to load if any name is declared twice, which stops app-reach and every-integration-is-ordered-by-what-people-use. |
-| D48 | P2 | Handoff design | Two narrow handoff buttons let their text overlap | Open |  |
-| D49 | P2 | Share design | Export as Markdown extends past both button edges | Open |  |
-| D50 | P2 | Localization | Handoff and export actions remain English after locale changes | Open |  |
+| D48 | P2 | Handoff design | Two narrow handoff buttons let their text overlap | Fixed | The two handoff buttons wrap and stack on a narrow screen, Resume primary; label boxes measured inside their buttons, no overlap, at 320/360/390/768 and larger text. every-label-fits-its-button (mutation: old row -> fails at 4 widths) |
+| D49 | P2 | Share design | Export as Markdown extends past both button edges | Fixed | The share window's buttons wrap to a line each when needed, full label inside. every-label-fits-its-button (mutation: layer removed -> fails) |
+| D50 | P2 | Localization | Handoff and export actions remain English after locale changes | Fixed | The handoff manager's title, label and buttons and the share window's buttons are drawn through T(); Spanish, Arabic, German and Chinese measured. every-label-fits-its-button |
 | A01 | P2 | Chat | Manual titles can be overwritten | Fixed | A name the person typed (titleBy 'you') is never replaced, even when it is the placeholder's words ('New chat', 'New Conversation'). Suite `a-chat-is-named-found-and-exported-whole` (broken on purpose: fails). |
 | A02 | P2 | Chat | Greeting punctuation becomes the subject | Fixed | One separator rule for recognising and removing a greeting, with full-width ！？。, Arabic ؟ and a leading ¡/¿: a greeting alone names nothing, the topic after it wins - Chinese, Japanese, Arabic, Spanish and English checked. Same suite. |
 | A03 | P2 | Chat | The source drawer repeats identical evidence | Fixed | The source list shows each passage once and each sentence it backs once under it; two different passages from one page stay separate. Suite `an-answer-shows-where-each-claim-came-from` (broken on purpose: fails). |
@@ -72,12 +72,12 @@ Order of work follows the audit's own: Main Chat and Handoff, payments and conne
 | A14 | P2 | Charts | A negative share is reported as unreadable | Fixed | A pie or ring with a value below zero is drawn as signed bars with every value kept, and says why; whole-percent shares that do not add to 100 say they are rounded. a-chart-names-every-value (mutation: old pieces.js -> 18 failures) |
 | A15 | P1 | Design | Profile actions fall below the viewport | Open |  |
 | A16 | P1 | Design | The account avatar is outside normal keyboard navigation | Open |  |
-| A17 | P1 | Design | Password reset action is too narrow | Open |  |
-| A18 | P1 | Design | The privacy page clips the destructive action label | Open |  |
+| A17 | P1 | Design | Password reset action is too narrow | Fixed | LAYER A516: a row's button moves under its description when it does not fit; Send reset link whole at 320/360/390/768 and larger text. every-label-fits-its-button. Busy/sent state already existed. |
+| A18 | P1 | Design | The privacy page clips the destructive action label | Fixed | Export data, Open memory and Delete everything fit at every width (same layer); deleting still asks first. every-label-fits-its-button |
 | A19 | P2 | Design | Mobile accent circles stretch into ovals | Open |  |
 | A20 | P2 | Design | Two small text styles need contrast verification | Open |  |
 | A21 | P2 | Design | The font option is still Default for a fresh profile | Open |  |
-| A22 | P2 | Design | Two important inputs have no explicit accessible name in the inspected markup | Open |  |
+| A22 | P2 | Design | Two important inputs have no explicit accessible name in the inspected markup | Fixed | The share link field is named ('Link to this conversation'); the Custom budget slider got its name and money value with A33. every-label-fits-its-button, a-plan-page-quotes-what-will-be-charged |
 | A23 | P3 | Design | The edit dialog opens with a generic title | Open |  |
 | A24 | P2 | Design | Merged settings can name the parent while showing a different section | Open |  |
 | A25 | P1 | Billing | A yen price is understated by a factor of 100 | Fixed | Worker publishes exp (0/2/3 decimals by ISO 4217); page divides by 10^exp - 2000 JPY reads ¥2,000. tests/worker/plan-prices-come-from-the-processor, e2e a-plan-page-quotes-what-will-be-charged |
