@@ -26593,7 +26593,7 @@ function _parseWhen(raw){
     return {hour:9, minute:0};
   };
   const DOW={sunday:0,sun:0,monday:1,mon:1,tuesday:2,tue:2,tues:2,wednesday:3,wed:3,thursday:4,thu:4,thurs:4,friday:5,fri:5,saturday:6,sat:6};
-  const recurring=/\b(every|each|daily|weekly|hourly|monthly|weekdays|weekends|nightly|overnight)\b/.test(s);
+  const recurring=/\b(every|each|daily|weekly|hourly|monthly|weekdays|weekends|nightly|overnight|once a (week|month))\b/.test(s);
   /* "EVERY TIME" IS A WATCH, NOT A DAY (Nov 17). "Tell me every time Trump
      posts about finance" read as "every day at 9:00", so it looked once a
      day and missed most of what it was asked to catch. Every time, each
@@ -26611,8 +26611,9 @@ function _parseWhen(raw){
     if(/\bweekends?\b/.test(s)) days=days.concat([0,6]);
     days=[...new Set(days)].sort((a,b)=>a-b);
     if(days.length){ const sc={cad:'weekly',days,hour:t.hour,minute:t.minute}; return {kind:'recurring', sched:sc, label:_schedHumanOf(sc)}; }
-    if(/\bweek/.test(s)){ const sc={cad:'weekly',days:[1],hour:t.hour,minute:t.minute}; return {kind:'recurring', sched:sc, label:_schedHumanOf(sc)}; }
-    if(/\bmonth/.test(s)){
+    /* A cadence, not a mention: "this week's specials" in a daily job is not weekly. */
+    if(/\b(weekly|(every|each|a)( \w+)? weeks?\b)/.test(s)){ const sc={cad:'weekly',days:[1],hour:t.hour,minute:t.minute}; return {kind:'recurring', sched:sc, label:_schedHumanOf(sc)}; }
+    if(/\b(monthly|(every|each|a)( \w+)? months?\b)/.test(s)){
       /* "on the 15th", "the 1st of every month" - the first one by default. */
       const dm=s.match(/\b(?:on\s+)?(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)\b/);
       const dom=dm?Math.min(31,Math.max(1,parseInt(dm[1],10))):1;

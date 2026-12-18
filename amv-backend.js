@@ -45467,8 +45467,11 @@ const AUTO_CAPABILITIES = [
        posted in Slack", "from #orders" - so a job STARTED by a Slack message
        (a signed hook, 70-hooks.js) stopped on its first run asking for a
        Slack connection it never needed: the message was already in hand. Only
-       sending something to Slack needs the connection. */
-    match: /\b(?:(?:post|send|share|forward|announce)\s+(?:(?:it|this|that|them|the\s+\w+|a\s+\w+|an\s+\w+)\s+)?(?:to|in|on|into)\s+(?:slack|the\s+channel|#[a-z0-9_-]{2,})|slack\s+(?:it|this|me|the\s+team)|(?:message|notify|tell|ping)\s+(?:the\s+)?(?:team|channel|everyone)\s+(?:on|in)\s+slack)\b/i,
+       sending something to Slack needs the connection. Up to eight words may
+       sit between the verb and its target ("post this week's specials to the
+       team Slack channel" was missed), but never across about/from/of, so
+       "send me an email about what's new on Slack" is not a post. */
+    match: /\b(?:(?:post|send|share|forward|announce)\s+(?:(?!(?:about|from|of|to|in|on|into)\b)[\w'\u2019-]+\s+){0,8}(?:to|in|on|into)\s+(?:(?:(?:the|our|my)\s+(?:[\w-]+\s+)?)?slack|the\s+(?:team\s+)?channel|#[a-z0-9_-]{2,})|slack\s+(?:it|this|me|the\s+team)|(?:message|notify|tell|ping)\s+(?:the\s+)?(?:team|channel|everyone)\s+(?:on|in)\s+slack)\b/i,
     has: () => false, browserOnly: true },
 
   /* THE ONE CAPABILITY WITH NO TEXT MATCHER, and that is deliberate.

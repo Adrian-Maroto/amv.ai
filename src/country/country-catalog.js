@@ -1950,20 +1950,33 @@ async function ccFindServices(text, max){
   let own = '';
   try{ own = (typeof _cwCountryGuess === 'function' && _cwCountryGuess()) || ''; if(own) codes.push(own); }catch(e){}
   const idx = await _ccNamesLoad();
+  /* The LONGEST names said first, then the cap. Walking the index A to Z
+     and stopping at thirteen countries let short names that also appear
+     fill every place, so "Yerevan State University" - under Y - never got
+     Armenia read, and the answer was a "State" from somewhere else (queue
+     item 27, found by typing every country's services from another one). */
+  const hits = [];
   if(idx) for(const [name, ccs] of Object.entries(idx)){
-    if(name.charAt(0) === '@'){ const a = name.slice(1); if(a.length < 4 || _CC_FIND_COMMON.has(a) || !caps.has(a)) continue; }
-    else { const n = _ccFindNorm(name); if(n.length < 4 || _CC_FIND_COMMON.has(n) || hay.indexOf(' ' + n + ' ') < 0) continue; }
+    let n;
+    if(name.charAt(0) === '@'){ n = name.slice(1); if(n.length < 4 || _CC_FIND_COMMON.has(n) || !caps.has(n)) continue; }
+    else { n = _ccFindNorm(name); if(n.length < 4 || _CC_FIND_COMMON.has(n) || hay.indexOf(' ' + n + ' ') < 0) continue; }
+    hits.push([n.length, ccs]);
+  }
+  for(const [, ccs] of hits.sort((a, b) => b[0] - a[0])){
     for(const cc of String(ccs).split(',')) if(/^[A-Z]{2}$/.test(cc) && codes.indexOf(cc) < 0) codes.push(cc);
     if(codes.length > 12) break;
   }
   const by = new Map();
   const consider = (kind, e, cc, topic) => {
     const n = _ccFindNorm(e.n);
-    let tok = (n.length >= 4 && !_CC_FIND_COMMON.has(n) && hay.indexOf(' ' + n + ' ') >= 0) ? n : '';
-    if(!tok){ const a = _ccSiteName(e.s); if(a && caps.has(a)) tok = a; }
+    let tok = (n.length >= 4 && !_CC_FIND_COMMON.has(n) && hay.indexOf(' ' + n + ' ') >= 0) ? n : '', named = !!tok;
+    if(!tok){ const a = _ccSiteName(e.s); if(a && caps.has(a)){ tok = a; named = (' ' + n + ' ').indexOf(' ' + a + ' ') >= 0; } }
     if(!tok) return;
     const k = e.s; let x = by.get(k);
-    if(!x){ x = { name: e.n, site: e.s, kind, topic: topic || CC_KIND_TOPIC[kind] || '', cc: [], r: 1e9, ro: 1e9, len: tok.length, tok }; by.set(k, x); }
+    if(!x){ x = { name: e.n, site: e.s, kind, topic: topic || CC_KIND_TOPIC[kind] || '', cc: [], r: 1e9, ro: 1e9, len: tok.length, tok, named, exact: n === tok }; by.set(k, x); }
+    /* Two hundred clubs give plain facebook.com as their site: the row
+       keyed by it takes the name of the service actually called that. */
+    else if(n === tok && !x.exact){ Object.assign(x, { name: e.n, named: true, exact: true, len: tok.length, tok }); }
     if(cc && x.cc.indexOf(cc) < 0) x.cc.push(cc);
     if(+e.r > 0){ x.r = Math.min(x.r, +e.r); if(cc && cc === own) x.ro = Math.min(x.ro, +e.r); }
   };
@@ -1983,8 +1996,16 @@ async function ccFindServices(text, max){
      from their country - Spain's BBVA, not BBVA Colombia, which Spain's
      file also lists. */
   const said = new Set();
-  return [...by.values()].sort((a, b) => (b.len - a.len) || (mine(b) - mine(a)) || (a.ro - b.ro) || (a.r - b.r) || (b.cc.length - a.cc.length))
-    .filter(x => !said.has(x.tok) && said.add(x.tok)).slice(0, max || 3).map(x => { delete x.tok; delete x.ro; return x; });
+  /* Where something is CALLED the word said ("Facebook"), a row that only
+     has its page on a site going by it, and is not called it either, is not
+     an answer: a club whose page is on m.facebook.com is not what
+     "Facebook" means. Banco Santander, at santander.com, still is
+     "Santander"; and where nothing is called just "BBVA", Spain's own BBVA
+     is still found by its site (queue item 27). */
+  const called = new Set([...by.values()].filter(x => x.exact).map(x => x.tok));
+  return [...by.values()].filter(x => x.named || !called.has(x.tok))
+    .sort((a, b) => (b.len - a.len) || (mine(b) - mine(a)) || (a.ro - b.ro) || (a.r - b.r) || (b.cc.length - a.cc.length))
+    .filter(x => !said.has(x.tok) && said.add(x.tok)).slice(0, max || 3).map(x => { delete x.tok; delete x.ro; delete x.named; delete x.exact; return x; });
 }
 try{ window.ccFindServices = ccFindServices; }catch(e){}
 function ccUseService(key){

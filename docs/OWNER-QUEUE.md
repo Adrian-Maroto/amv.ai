@@ -89,9 +89,29 @@ font. Suite: `e2e/a-big-project-opens-and-stays`.
     as Crew's main screen.
 26. **(Done Dec 14.)** **The time picker jumps to the X button** while you set the time. You must
     be able to pick e.g. 4 in the morning, a minute later, etc.
-27. **Thousands of tests**: every country, niche jobs typed into the main chat
+27. **(Done Dec 18.)** **Thousands of tests**: every country, niche jobs typed into the main chat
     and into Crew. Does AMV recognise what to do when the job is not in the
     catalogue?
+    Done as three suites with the right answer known in advance, no engine
+    needed: 4,800 jobs from 60 trades no catalogue lists x 8 things to do x
+    10 ways to say when (`tests/lib/typed-jobs.mjs`), and every country's
+    most visited services typed into a job (2,625 from home, 630 from another
+    country when measured; the suite keeps 5 per country).
+    - `a-typed-job-is-understood-anywhere` (page): none refused as
+      impossible, none taken for "connect an account", every schedule read to
+      the minute.
+    - `a-typed-job-asks-for-what-it-needs` (server): each asks for exactly
+      the connections it needs.
+    - `a-service-from-any-country-is-found-from-any-other` (finder).
+    Fixed what they found: "post this week's specials to the team Slack
+    channel" asked for no Slack (600 of 4,800); "every morning ... this
+    week's" became a weekly job and "this month's" a monthly one (240);
+    "once a month" was not a schedule at all; "Yerevan State University" and
+    "Tbilisi State University" were not found from abroad (the finder chose
+    which countries to read A to Z); and a club whose page is on Facebook beat
+    Facebook itself. Left as designed: a typed phrase never asks for the bank
+    (only a job that declares a bank read does), and a service nobody visits
+    is found from its own country only.
 
 ### Generation (owner, Dec 13 - would reverse the earlier removal; decide first)
 28. **If images and video generation come back**, they must match the best
@@ -266,7 +286,7 @@ items), to the full standard. Items 1-4 and 6 are done:
     after it ran? The window was checked on screen Dec 14 and reads cleanly;
     the results page is the likelier one.
   - **18** the logo file; **28-29** decisions as listed.
-Next: item 27 (thousands of tests: niche jobs typed into chat and Crew), then the Re-verify list.
+Next: the Re-verify list (item 27 done Dec 18).
 
 ## Queued Dec 15 (owner: "go with your recommendations for all of them, continue")
 - **Decided:** items 10-11, 24 and 25 go ahead as recommended above (25 is the

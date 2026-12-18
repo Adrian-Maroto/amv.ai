@@ -16807,3 +16807,19 @@ sweep found them in the end. Refused bookings are now written again a moment
 later (Build 24 audit A63). Rule: a fake of a real service refuses what the
 real one refuses, and a timing claim is checked as a time ("within ten
 minutes"), not as "eventually", which a fallback can always satisfy.
+
+
+## 702 (Dec 18) - a check that stops at a limit must choose what fills it, or the alphabet does
+
+The service finder reads at most thirteen countries' files for one request,
+and it chose them by walking its name index from A to Z. So any short name
+that also appeared in the sentence ("State", "University") took the places
+first, and "Yerevan State University", typed from anywhere but Armenia, came
+back as the United States Department of State. Nobody saw it because every
+test asked for a well-known name early in the alphabet. Typing every
+country's top services from another country found it (queue item 27). The
+same corpus found a schedule reader that took any "week" in a sentence as
+"weekly" ("every morning, post this week's specials"). Rule: where a loop
+stops at a cap, sort by what matters before the cap, never by the order the
+data happens to be stored in; and test a parser with sentences that use its
+key words for something else.
