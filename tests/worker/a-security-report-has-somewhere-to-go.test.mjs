@@ -18,6 +18,7 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 section('With an address, a file RFC 9116 accepts');
 {
   const now = Date.UTC(2026, 10, 29);
+  ok(/^Expires: \d{4}-\d\d-\d\dT00:00:00\.000Z$/m.test(securityTxt({ contact: ['mailto:a@example.com'] }, now + 12345678)), 'Expires is to the day, so two builds on one day publish the same file');
   const t = securityTxt({ contact: ['mailto:security@example.com', 'https://example.com/report'], policy: 'https://example.com/security', languages: 'en, es' }, now);
   const lines = t.trim().split('\n');
   ok(lines.filter(l => l.startsWith('Contact: ')).length === 2, 'every address is a Contact line', lines);
@@ -39,6 +40,9 @@ section('What is published is what the config says');
   const cfg = JSON.parse(readFileSync(join(ROOT, 'config', 'security-contact.json'), 'utf8'));
   const want = securityTxt(cfg);
   const path = join(ROOT, 'public', '.well-known', 'security.txt');
+  /* The owner named the address Dec 18 (Build 24 audit A74): from now on
+     an empty config is a regression, not a choice. */
+  ok(!!want, 'an address is configured, so a researcher has somewhere to report', cfg.contact);
   if (!want) ok(!existsSync(path), 'no address configured, so no file is published');
   else {
     const got = existsSync(path) ? readFileSync(path, 'utf8') : '';

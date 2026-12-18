@@ -1392,7 +1392,8 @@ export function securityTxt(cfg, now = Date.now()) {
   const contact = (Array.isArray(cfg && cfg.contact) ? cfg.contact : []).filter(ok).map(u => u.trim());
   if (!contact.length) return null;
   const lines = contact.map(u => 'Contact: ' + u);
-  lines.push('Expires: ' + new Date(now + 180 * 864e5).toISOString().replace(/\.\d{3}Z$/, '.000Z'));
+  /* To the day, so a rebuild on the same day writes the same file. */
+  lines.push('Expires: ' + new Date(Math.floor((now + 180 * 864e5) / 864e5) * 864e5).toISOString());
   if (ok(cfg.policy) && /^https:/i.test(cfg.policy)) lines.push('Policy: ' + cfg.policy.trim());
   const langs = String((cfg && cfg.languages) || '').split(',').map(x => x.trim().toLowerCase()).filter(x => /^[a-z]{2,3}(-[a-z0-9]{2,8})?$/.test(x));
   if (langs.length) lines.push('Preferred-Languages: ' + langs.join(', '));
