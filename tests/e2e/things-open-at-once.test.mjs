@@ -99,6 +99,57 @@ section('The menu (the three lines) slides in about a tenth of a second');
   await page.evaluate(() => document.getElementById('tsb').click());
 }
 
+/* Dec 18, the rest of item 38, timed slowed four times: a chat's three-dot
+   menu about 60 ms with 300 chats in the list, New project 60-90 ms, New
+   chat 150-220 ms,
+   and Code with a 3,000-file project 311 ms to the whole list and 269 ms to
+   a file. Nothing there waits on the network, so none needs a loader; the
+   budgets below are tripwires several times those numbers. */
+const shown = (fn, sel) => page.evaluate(async ([fn, sel]) => {
+  const t0 = performance.now(); (new Function(fn))();
+  for (let i = 0; i < 400; i++) { const el = document.querySelector(sel); if (el && getComputedStyle(el).visibility !== 'hidden' && el.getBoundingClientRect().height > 0) break; await new Promise(r => requestAnimationFrame(r)); }
+  await new Promise(r => requestAnimationFrame(r));
+  return Math.round(performance.now() - t0);
+}, [fn, sel]);
+
+section('A chat’s three-dot menu, New project and New chat open in a moment');
+{
+  await page.evaluate(() => { const now = Date.now(); for (let i = 0; i < 300; i++) { const c = newConvObj('Chat ' + i + ' about invoices'); c.msgs = [{ r: 'u', c: 'hello ' + i }, { r: 'a', c: 'Hi.' }]; c.ts = now - i * 36e5; S.convs.push(c); } renderHist(); });
+  const menu = await shown("document.querySelector('.hidots').click()", '.cm-menu');
+  ok(menu < 300, 'the three-dot menu, with 300 chats in the list', menu);
+  await page.evaluate(() => document.querySelectorAll('.ctxm').forEach(m => m.remove()));
+  const proj = await shown('newProjectCTA()', '#ws-bg .ob #ws-name');
+  ok(proj < 600, 'the New project window', proj);
+  await page.evaluate(() => closeOvr());
+  const chat = await shown('newChat()', '#inp, textarea');
+  ok(chat < 1200, 'a new chat, ready to type in', chat);
+}
+
+section('Code, with a project of 3,000 files, shows them all in a moment');
+{
+  await page.evaluate(async () => {
+    _wsNew('script');
+    for (let i = 0; i < 80 && !document.getElementById('dev-shell'); i++) await new Promise(r => setTimeout(r, 100));
+    _DEV.log = [{ role: 'user', text: 'Tidy it' }, { role: 'ai', text: 'Done.' }];
+    for (let i = 0; i < 3000; i++) _devSetFile('repo/src/area' + (i % 40) + '/file' + i + '.js', 'export const v' + i + ' = ' + i + ';\n');
+    _DEV.activePath = ''; renderCodeView();
+    for (let i = 0; i < 120 && !document.querySelector('#dev-shell:not(.dev-blank) .dev-tx-b[data-tx="code"]'); i++) await new Promise(r => setTimeout(r, 100));
+  });
+  await page.waitForTimeout(800);
+  const r = await page.evaluate(async () => {
+    const b = document.querySelector('.dev-tx-b[data-tx="code"]'); if (!b) return { none: true };
+    if (b.getAttribute('aria-pressed') === 'true') { document.querySelector('.dev-tx-b[data-tx="preview"]').click(); await new Promise(r => setTimeout(r, 400)); }
+    const t0 = performance.now(); b.click();
+    let list = -1; for (let i = 0; i < 900; i++) { if (document.querySelectorAll('#dev-tree .dev-tree-f').length) { list = performance.now() - t0; break; } await new Promise(r => requestAnimationFrame(r)); }
+    const f = document.querySelector('#dev-tree .dev-tree-f'); if (!f) return { list, rows: 0 };
+    const t1 = performance.now(); f.click();
+    let file = -1; for (let i = 0; i < 900; i++) { const l = document.querySelector('#dev-code-body .dev-code-layout'); if (l && l.classList.contains('cv-file')) { file = performance.now() - t1; break; } await new Promise(r => requestAnimationFrame(r)); }
+    return { rows: document.querySelectorAll('#dev-tree .dev-tree-f').length, list: Math.round(list), file: Math.round(file) };
+  });
+  ok(r.rows === 3000 && r.list >= 0 && r.list < 1500, 'every file listed within a second and a half, even slowed four times', r);
+  ok(r.file >= 0 && r.file < 1500, 'and a file opens from it in a moment', r);
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('things-open-at-once') > 0) process.exitCode = 1;

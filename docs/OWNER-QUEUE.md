@@ -352,7 +352,7 @@ Next: the Re-verify list (item 27 done Dec 18).
     AMV's history. It shows only in Coding and Studio, and it takes you to
     the main chat - every time, including after you have left a design or a
     project and come back (it used to vanish then).
-38. **Everything opens at once.** Opening the code ("see code"), a new
+38. **(Done Dec 18.)** **Everything opens at once.** Opening the code ("see code"), a new
     project, Share, the three-dot menus, the usage mark - each takes seconds
     now and must take a moment. Where something really has to wait, a small
     loader shows within half a second, the way the leading assistants do -
@@ -366,6 +366,12 @@ Next: the Re-verify list (item 27 done Dec 18).
     Measured locally only - the live site is not driven from here, so the
     owner's own timings on amv.homes are the check. Handoff's wait goes with
     item 43.)
+    (Dec 18, the rest, timed with the CPU slowed four times: a chat's
+    three-dot menu about 60 ms with 300 chats listed, New project 60-90 ms,
+    New chat 150-220 ms, and Code with a 3,000-file project 311 ms to the
+    whole list and 269 ms to a file. None waits on the network, so none needs
+    a loader. Added to `e2e/things-open-at-once` as tripwires; a one-second
+    stall put into the menu on purpose fails it.)
 39. **(Done Dec 15.)** **The main chat's sidebar scrolls all the way** (every entry reachable).
 40. **(Done Dec 15.)** **Sidebars**: the main chat's sidebar a little wider (as the leading
     assistants' are) and its white text a touch less bright. Coding's and
@@ -435,9 +441,10 @@ computer's; Coding and Studio read like a chat (bubbles, plain replies, the
 preview at the end) with one bar and the box that grows; the library shows
 each piece as itself; More opens and closes on a press. The registers named
 below (DETAILS.md, the 500+ made things, the trading video's checks) are as
-they were. Item 27 (thousands of niche jobs typed into chat and Crew) needs
-a live engine, which this environment does not have - it stays open until
-it can be run against one.
+they were. Item 27 (thousands of niche jobs typed into chat and Crew): done
+Dec 18 for every step before the engine (see the item). What the engine then
+plans for each job still needs a live engine, which this environment does
+not have.
 
 These were worked on at the time, but "worked on" is not "done": open each in
 a real browser (desktop, dark and light, and a phone) and fix any that do not

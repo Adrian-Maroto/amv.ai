@@ -76,3 +76,5 @@ breakdown on Usage (40 - not done, on purpose). The rest wait.
 59. **Tasks, See all** - the country rows repeat "in Germany" on every row: a small country heading over each country's run ("Germany") and the plain titles under it would read faster.
 60. **Tasks** - the order of the countries further down is the size of AMV's catalogue for each; a screenshot or export of DataReportal's "internet users by country" table would let it follow how many people are online there instead (the site is not reachable from here).
 
+61. **New project window** - the icon choice is twelve emoji in coloured squares, where the rest of AMV uses its own line icons; one line-icon set, or no icon choice at all (the leading assistants' projects have none), would match.
+62. **New project window** - "Bring an assistant from another app" sits above the name field as a link, before the person has typed anything; it reads as the main action. Below the Create button it would be found by the few who need it.
