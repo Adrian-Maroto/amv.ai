@@ -19124,3 +19124,11 @@ button#nav-av:focus-visible{ outline:2px solid var(--accent); outline-offset:2px
    Build 24 audit D19: under a form an older chat marked Answered from its own
    text, "Answer again" is a full-size target like every control. */
 .gui-form-again{ display:inline-block; min-height:44px; padding:var(--sp-1) 0; font-size:var(--t-sm); }
+
+/* ── LAYER A522: A WRONG SUM OR WEEKDAY IS SAID IN ONE SMALL LINE ───────────
+   CHAT-AUDIT finding 17: answer-check.js recomputes the arithmetic and the
+   weekdays in a finished answer and, only when one is wrong, says so under
+   the reply - one small muted line, no box (owner, Dec 12), marked by a
+   small gold dot as the other "worth a look" notes are. */
+.ai-chk{ margin:var(--sp-2) 0 0; font-size:var(--t-sm); line-height:1.5; color:var(--mu); max-width:72ch; }
+.ai-chk::before{ content:''; display:inline-block; width:6px; height:6px; border-radius:var(--r-pill); background:var(--gold); margin-inline-end:var(--sp-2); vertical-align:middle; }

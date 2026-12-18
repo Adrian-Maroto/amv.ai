@@ -86,6 +86,8 @@ function _piecesRender(root){
 function _codeRender(root){
   /* A market chart comes back interactive, live and replayable (market.js). */
   if(root && root.querySelector('figure.mkc[data-mk]:not([data-live])')) _lazyLoad('market.js', () => typeof window._amvMarketHydrate === 'function').then(ok => { if(ok && root.isConnected) window._amvMarketHydrate(root); });
+  /* Sums and weekdays in a finished answer, checked by answer-check.js (finding 17). */
+  if(root && root.querySelector('.mb.ai:not(.mb-streaming)')) _lazyLoad('answer-check.js', () => !!window._ansCheck).then(k => { k && root.isConnected && window._ansCheck(root); });
   if(!root || !root.querySelector('code[data-lang]:not([data-hl])')) return;
   _lazyLoad('code-colour.js', () => typeof window._codeColour === 'function').then(ok => { if(ok && root.isConnected) window._codeColour(root); });
 }
