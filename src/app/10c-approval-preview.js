@@ -399,8 +399,8 @@ function _parseWhen(raw){
     days=[...new Set(days)].sort((a,b)=>a-b);
     if(days.length){ const sc={cad:'weekly',days,hour:t.hour,minute:t.minute}; return {kind:'recurring', sched:sc, label:_schedHumanOf(sc)}; }
     /* A cadence, not a mention: "this week's specials" in a daily job is not weekly. */
-    if(/\b(weekly|(every|each|a)( \w+)? weeks?\b)/.test(s)){ const sc={cad:'weekly',days:[1],hour:t.hour,minute:t.minute}; return {kind:'recurring', sched:sc, label:_schedHumanOf(sc)}; }
-    if(/\b(monthly|(every|each|a)( \w+)? months?\b)/.test(s)){
+    if(/\b(weekly|(every|each|once a)( \w+)? weeks?\b)/.test(s)){ const sc={cad:'weekly',days:[1],hour:t.hour,minute:t.minute}; return {kind:'recurring', sched:sc, label:_schedHumanOf(sc)}; }
+    if(/\b(monthly|(every|each|once a)( \w+)? months?\b)/.test(s)){
       /* "on the 15th", "the 1st of every month" - the first one by default. */
       const dm=s.match(/\b(?:on\s+)?(?:the\s+)?(\d{1,2})(?:st|nd|rd|th)\b/);
       const dom=dm?Math.min(31,Math.max(1,parseInt(dm[1],10))):1;

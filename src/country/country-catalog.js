@@ -1976,7 +1976,7 @@ async function ccFindServices(text, max){
     if(!x){ x = { name: e.n, site: e.s, kind, topic: topic || CC_KIND_TOPIC[kind] || '', cc: [], r: 1e9, ro: 1e9, len: tok.length, tok, named, exact: n === tok }; by.set(k, x); }
     /* Two hundred clubs give plain facebook.com as their site: the row
        keyed by it takes the name of the service actually called that. */
-    else if(n === tok && !x.exact){ Object.assign(x, { name: e.n, named: true, exact: true, len: tok.length, tok }); }
+    else if(n === tok && !x.exact){ Object.assign(x, { name: e.n, kind, topic: topic || CC_KIND_TOPIC[kind] || '', named: true, exact: true, len: tok.length, tok }); }
     if(cc && x.cc.indexOf(cc) < 0) x.cc.push(cc);
     if(+e.r > 0){ x.r = Math.min(x.r, +e.r); if(cc && cc === own) x.ro = Math.min(x.ro, +e.r); }
   };

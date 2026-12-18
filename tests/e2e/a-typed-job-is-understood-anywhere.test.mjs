@@ -38,6 +38,9 @@ const res = await app.page.evaluate(([corpus, imp]) => {
     twoWeeks: cad('every two weeks, review the budget'),
     thisMonth: cad("every evening, total this month's sales"),
     nextWeek: cad('every morning at 8, list the deliveries due next week'),
+    inAWeek: cad('every morning, tell me what is due in a week'),
+    forAWeek: cad('every day for a week, check the tracking page'),
+    onceAWeek: cad('once a week, tidy the shared folder'),
   };
   return out;
 }, [corpus, IMPOSSIBLE]);
@@ -55,8 +58,9 @@ section('The schedule is read exactly');
 ok(res.when.length === 0, 'every day, hour and minute as said', res.when.length + ': ' + res.when.slice(0, 3).join(' | '));
 ok(res.extra.weekly === 'weekly' && res.extra.monthly === 'monthly:15' && res.extra.twoWeeks === 'weekly',
    'a cadence word still sets the cadence', res.extra);
-ok(res.extra.thisMonth === 'daily' && res.extra.nextWeek === 'daily',
-   'a mention of "this month" or "next week" does not', res.extra);
+ok(res.extra.thisMonth === 'daily' && res.extra.nextWeek === 'daily' && res.extra.inAWeek === 'daily' && res.extra.forAWeek === 'daily',
+   'a mention of "this month", "next week" or "in a week" does not', res.extra);
+ok(res.extra.onceAWeek === 'weekly', '"once a week" is weekly', res.extra);
 
 report();
 done();

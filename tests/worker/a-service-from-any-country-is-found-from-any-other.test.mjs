@@ -90,6 +90,9 @@ section('The defects this found stay fixed');
   for (const cc of ['GT', 'IQ', 'MA', 'CO']) {
     const fb = await find(cc, 'Every Monday at 9am, check my Facebook account and tell me what changed');
     ok(fb[0] && fb[0].name === 'Facebook' && fb[0].site === 'facebook.com', '"my Facebook" is Facebook in ' + cc + ', not a club whose page is on it', fb.map(x => x.name + ' ' + x.site));
+    const real = [...new Set(ccs.flatMap(c => Object.entries(JSON.parse(fs.readFileSync(path.join(PUB, 'countries', c + '.json'), 'utf8')).kinds || {})
+      .filter(([, l]) => (l || []).some(e => e.n === 'Facebook')).map(([k]) => k)))];
+    ok(fb[0] && real.includes(fb[0].kind), 'and filed as the catalogue files Facebook (' + real.join(', ') + '), not as a library or club whose page it is', fb[0] && fb[0].kind + ' / ' + fb[0].topic);
   }
   const es = await find('ES', 'compare Santander and BBVA savings');
   ok(es.some(x => x.site === 'santander.com') && es.some(x => x.site === 'bbva.es'),
