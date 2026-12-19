@@ -110,6 +110,22 @@ for (const w of [390, 768, 1280]) {
   ok(!/rgba\(0, 0, 0, 0\)|transparent/.test(r.behind), w + 'px: the icons have the page behind them, so scrolled words do not run through them', r.behind);
 }
 
+section('Right to left: the main screens in Arabic, on a phone');
+{
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.evaluate(async () => { _themeApply('dark'); saveStr('amv_lang', 'ar'); try { _i18nRoots().forEach(x => _restoreI18nDOM(x)); } catch (e) {} _translateUI();
+    for (let i = 0; i < 50 && !_i18nPackHave('ar'); i++) await new Promise(r => setTimeout(r, 100)); await new Promise(r => setTimeout(r, 500)); });
+  ok(await page.evaluate(() => document.documentElement.dir) === 'rtl', 'the page is right to left');
+  for (const tab of ['chat', 'crew', 'tasks', 'integrations', 'build', 'settings', 'handoff']) {
+    await page.evaluate(async (t) => { try { closeOvr(); } catch (e) {} setTab(t); await new Promise(x => setTimeout(x, 1200)); }, tab);
+    const v = await probe(); ok(flat(v).length === 0, tab + ': every control whole, on screen and uncovered', flat(v).slice(0, 4));
+  }
+  const m = await page.evaluate(async () => { setTab('chat'); await new Promise(x => setTimeout(x, 400)); const c = newConvObj('ar'); c.msgs = [{ r: 'u', c: 'مرحبا' }, { r: 'a', c: 'أهلا' }]; S.convs = [c]; S.cur = c.id; renderHist(); renderChatMsgs(); await new Promise(x => setTimeout(x, 400));
+    return { plan: Math.round(document.getElementById('cv-plan').getBoundingClientRect().right), modes: Math.round(document.querySelector('.cv-modes').getBoundingClientRect().right) }; });
+  ok(m.plan > m.modes, 'the plan line and the two icons swap sides, as the rest of the page does', m);
+  await page.evaluate(() => { saveStr('amv_lang', 'en'); try { _i18nRoots().forEach(x => _restoreI18nDOM(x)); } catch (e) {} _translateUI(); });
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 
