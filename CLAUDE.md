@@ -336,14 +336,14 @@ Companion docs (do not duplicate them here - read them):
 
 ## Verify like this
 - `npm run check` is the shippability gate (syntax, worker load, build fresh,
-  all suites, deploy preflight -> "SHIPPABLE"). Roughly 20 MINUTES: the suites
+  all suites, deploy preflight -> "SHIPPABLE"). Roughly 30 MINUTES: the suites
   run several at a time (`tests/run.mjs`, default four, `--jobs=N` to change it,
-  `--serial` to reproduce something that might be about ordering). The 401
-  suites take ~20 minutes together; serially they took hours, which is why the
+  `--serial` to reproduce something that might be about ordering). The 1,226
+  suites (496 Worker, 730 browser; Dec 19) take ~29 minutes together; serially they took hours, which is why the
   runner is parallel now. Output is buffered per suite and printed in selection
   order, so a parallel transcript reads exactly like a serial one - and a slow
   suite early in the list holds back the printing of everything behind it, which
-  is what the `[n/401]` counter on stderr is for (it counts whatever was
+  is what the `[n/1226]` counter on stderr is for (it counts whatever was
   selected, so the number moves as suites are added).
   `AMV_TEST_RETRY_ALONE=1` runs a suite that failed in the pool once more with
   the machine to itself and NAMES it in the summary if it then passes - for a
@@ -354,7 +354,7 @@ Companion docs (do not duplicate them here - read them):
   which was left on hand-picked numbers until a collision showed up as
   EADDRINUSE from inside a suite - so nothing binds a fixed one and two runs no
   longer collide.
-- `npm run check:fast` is the ITERATION loop: ~8 seconds, twenty-two stages
+- `npm run check:fast` is the ITERATION loop: ~15 seconds, twenty-two stages
   (syntax, worker loads, build fresh, committed credentials, stylesheet comments, unstyled classes, styles nothing uses,
   response shapes, window reads, secrets on the readiness screen, removed
   features in translations, untranslated strings, the capability record (docs/capabilities.json), dead guards, screens that replace page functions, stores nothing writes, swallowed money writes, failures turned into answers (`docs/silenced-failures.json`), page weight,
@@ -362,6 +362,10 @@ Companion docs (do not duplicate them here - read them):
   deliberately SKIPS the suites and the workerd stage, so it catches a broken
   build and a stale artifact but NOT a behavioural regression. Use it between
   edits; use the full `npm run check` before calling anything done.
+- **Before a push that adds, moves or removes code**, run the Worker suites
+  too (`node tests/run.mjs worker`, ~3 minutes): the quick check skips the
+  source-reading suites, and twice in one day a push it passed turned main
+  red (LESSONS 703). The full check still comes before calling anything done.
 - The WINDOW READS stage exists because of LESSONS 371-372. The bundle is one
   classic script, so its top-level `let` and `const` are script bindings and are
   NEVER properties of `window` - `window.S`, `window._SESSIONS`,
