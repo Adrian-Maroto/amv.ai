@@ -55,8 +55,13 @@ function _hoFromServer(h, dir, prev){
   else base.to = h.to_email || prev.to || '';
   /* When it was opened and done, and how it was resolved (Dec 9). */
   if(+h.openedAt) base.openedAt = +h.openedAt; else if(prev.openedAt) base.openedAt = prev.openedAt;
-  if(+h.doneAt) base.doneAt = +h.doneAt; else if(prev.doneAt) base.doneAt = prev.doneAt;
-  if(h.resolution) base.resolution = String(h.resolution).slice(0, 500); else if(prev.resolution) base.resolution = prev.resolution;
+  /* A reopened one (A105) is not done: its old date and note live in history,
+     never carried over from this device's last copy. */
+  const isDone = base.status === 'done';
+  if(+h.doneAt) base.doneAt = +h.doneAt; else if(isDone && prev.doneAt) base.doneAt = prev.doneAt;
+  if(h.resolution) base.resolution = String(h.resolution).slice(0, 500); else if(isDone && prev.resolution) base.resolution = prev.resolution;
+  if(Array.isArray(h.history)) base.history = h.history.slice(-10);
+  if(+h.reopenedAt) base.reopenedAt = +h.reopenedAt;
   if(prev.manifest) base.manifest = prev.manifest;
   if(prev.work) base.work = prev.work;
   return base;
@@ -84,8 +89,14 @@ async function _hoSyncNow(){
        the common case, and redrawing the whole screen to display what is
        already on it is the entire complaint this round started with. */
     const after = JSON.stringify([load('amv_handoffs_in') || [], load('amv_handoffs_out') || []]);
-    if(S.tab === 'handoff' && after !== before) _reRenderSoon(renderHandoffView, 'handoff');
-  }catch(e){}
+    const hadErr = !!S._hoSyncErr; S._hoSyncErr = '';
+    if((after !== before || hadErr) && S.tab === 'handoff') _reRenderSoon(renderHandoffView, 'handoff');
+    if((after !== before || hadErr) && S.tab === 'handoffs') _reRenderSoon(renderHandoffInbox, 'handoffs');
+  }catch(e){
+    /* A list that could not be fetched is not an empty one (A096). */
+    S._hoSyncErr = String((e && e.message) || 'failed').slice(0, 120);
+    if(S.tab === 'handoffs') _reRenderSoon(renderHandoffInbox, 'handoffs');
+  }
 }
 /* What the RECIPIENT sees about something handed to them (owner, Dec 9:
    "see like approved or no"). An incoming card had no status at all, and
@@ -99,55 +110,52 @@ const _hoDay = (t) => t ? new Date(t).toLocaleDateString(undefined, { month:'sho
    stamped by the server when they do), for done and not-done alike. Every
    hook the suites rely on is kept: ho-card, data-ho-id, ho-when, ho-ctx,
    ho-status, the ho- fields and the data-dact names. */
-function renderHandoffView(){
-  const vc=$('vc'); if(!vc) return;
-  const out=_hoOut(), inb=_hoIn();
-  const byNew=(a,b)=>_hoAt(b)-_hoAt(a);
-  /* Mine (owner, Dec 13): what was sent to you that is still open on top,
-     newest first; what is done below it, faded. */
-  const incoming=inb.filter(h=>h.status!=='done').sort(byNew).concat(inb.filter(h=>h.status==='done').sort(byNew));
-  const pending=out.filter(h=>h.status!=='done').sort(byNew);
-  const resolved=out.filter(h=>h.status==='done').sort((a,b)=>(+b.doneAt||_hoAt(b))-(+a.doneAt||_hoAt(a)));
-  const chip=(cls,text)=>`<span class="ho-status ho-status-${escH(cls)}">${escH(text)}</span>`;
-  /* RESOLVED OR NOT RESOLVED (owner, Dec 15: "remove opened / not opened,
-     just resolved or not resolved"). Only what is not with the other person
-     yet - sending, not delivered, with your Crew - says so instead. */
-  const statusOf=(h,dir)=>{
-    if(h.status==='done') return chip('done',T('Resolved'));
-    if(dir==='out'&&(h.status==='crew'||h.status==='sending'||_HO_UNSENT.indexOf(h.status)>=0)) return chip(h.status, T(_HO_STATUS[h.status]));
-    return chip('open',T('Not resolved'));
-  };
-  /* PRESSING ONE OPENS IT (owner, Dec 15: "no Open the project button - you
-     should just be able to click on the thing"). The whole card is the way
-     in; a resolved one opens with what the other person added. */
-  const opens=(h,dir)=>dir==='in'||!!h.item;
-  const card=(h,dir)=>`<div class="ho-card${h.status==='done'?' is-done':''}${opens(h,dir)?' ho-opens':''}" data-ho-id="${escH(String(h.id||''))}"${opens(h,dir)?` role="button" tabindex="0" data-dact="hoOpen" data-darg="${escH(h.id)}" aria-label="${escH(T('Open {0}').replace('{0}', h.title||''))}"`:''}>
+/* ONE ROW, FOR BOTH SCREENS (Build 26 audit A091-A094, A102-A105): who it is
+   from or for, what it is (a chat, a design, a project), its status in plain
+   words - To do or Done for what was sent to you, Waiting or Done for what you
+   sent - and when it last changed. Pressing it opens the work; opening is
+   never completing it. */
+const _hoLast = (h) => Math.max(_hoAt(h), +(h && h.openedAt) || 0, +(h && h.doneAt) || 0, +(h && h.reopenedAt) || 0);
+function _hoChip(cls, text){ return `<span class="ho-status ho-status-${escH(cls)}">${escH(text)}</span>`; }
+function _hoStatusOf(h, dir){
+  if(h.status==='done') return _hoChip('done', T('Done'));
+  if(dir==='out'&&(h.status==='crew'||h.status==='sending'||_HO_UNSENT.indexOf(h.status)>=0)) return _hoChip(h.status, T(_HO_STATUS[h.status]));
+  return _hoChip('open', dir==='in' ? T('To do') : T('Waiting'));
+}
+function _hoCard(h, dir){
+  const opens = dir==='in' || !!h.item;
+  const kind = h.item && _HO_KIND[h.item.kind] ? T(_HO_KIND[h.item.kind]) : T('Note');
+  const last = _hoLast(h);
+  const hist = (Array.isArray(h.history) ? h.history : []).map(x => `<li>${escH(T('Done {0}').replace('{0}', _hoDay(x.doneAt)))}${x.resolution?' - <span data-no-i18n>'+escH(x.resolution)+'</span>':''} · ${escH(T('reopened {0}').replace('{0}', _hoDay(x.reopenedAt)))}</li>`).join('');
+  return `<div class="ho-card${h.status==='done'?' is-done':''}${opens?' ho-opens':''}" data-ho-id="${escH(String(h.id||''))}"${opens?` role="button" tabindex="0" data-dact="hoOpen" data-darg="${escH(h.id)}" aria-label="${escH(T('Open {0}').replace('{0}', h.title||''))}"`:''}>
       <div class="ho-h">
         <span class="ho-dir ${dir}">${escH(T(_hoDirLabel(h,dir)))}</span>
         <span class="ho-to">${dir==='in'?(escH(T('from'))+' <span data-no-i18n>'+(h.from?escH(h.from):escH(T('someone')))+'</span>'):(escH(T('to'))+' <span data-no-i18n>'+escH(h.to)+'</span>')}</span>
-        <span class="ho-when" data-no-i18n${h.at?' title="'+escH(new Date(h.at).toLocaleString())+'"':''}>${escH(h.when||'')}</span>
-        ${statusOf(h,dir)}
+        <span class="ho-kind">${escH(kind)}</span>
+        <span class="ho-when" data-no-i18n${last?' title="'+escH(new Date(last).toLocaleString())+'"':''}>${escH(last?_hoDay(last):(h.when||''))}</span>
+        ${_hoStatusOf(h,dir)}
       </div>
       <div class="ho-t" data-no-i18n>${escH(h.title)}</div>
       ${h.item?_hoWorkCardHTML(h.item, h.id):''}
       ${dir==='out'&&h.manifest&&h.status!=='done'?`<p class="ho-manifest">${escH(h.manifest)}</p>`:''}
       ${h.context?`<div class="ho-ctx" data-no-i18n>${escH(_hoExcerpt(h.context))}</div>`:''}
-      ${h.status==='done'?`<div class="ho-res"><div class="ho-res-h">${escH(dir==='in'?T('You resolved it'):T('Resolved by {0}').replace('{0}', h.to||T('them')))}${h.doneAt?' · '+escH(_hoDay(h.doneAt)):''}</div>${h.resolution?`<blockquote class="ho-res-note" data-no-i18n>${escH(h.resolution)}</blockquote>`:`<div class="ho-res-none">${escH(T('No note on how.'))}</div>`}${dir==='out'&&h.item?`<div class="ho-res-more">${escH(T('Press it to see what they added.'))}</div>`:''}</div>`:''}
-      ${dir==='in'&&h.status!=='done'?`<div class="ho-act"><button class="btn bs" data-dact="hoDone" data-darg="${escH(h.id)}">${escH(T('Mark resolved'))}</button></div>`
+      ${h.status==='done'?`<div class="ho-res"><div class="ho-res-h">${escH(dir==='in'?T('You marked it done'):T('Marked done by {0}').replace('{0}', h.to||T('them')))}${h.doneAt?' · '+escH(_hoDay(h.doneAt)):''}</div>${h.resolution?`<blockquote class="ho-res-note" data-no-i18n>${escH(h.resolution)}</blockquote>`:`<div class="ho-res-none">${escH(T('No note on how.'))}</div>`}${dir==='out'&&h.item?`<div class="ho-res-more">${escH(T('Press it to see what they added.'))}</div>`:''}</div>`:''}
+      ${hist?`<ul class="ho-hist" aria-label="${escH(T('Earlier'))}">${hist}</ul>`:''}
+      ${dir==='in'&&h.status!=='done'?`<div class="ho-act"><button class="btn bs" data-dact="hoDone" data-darg="${escH(h.id)}">${escH(T('Mark as done'))}</button></div>`
+        :dir==='in'&&h.status==='done'?`<div class="ho-act"><button class="btn bs" data-dact="hoReopen" data-darg="${escH(h.id)}">${escH(T('Reopen'))}</button></div>`
         :dir==='out'&&_HO_UNSENT.indexOf(h.status)>=0?`<div class="ho-act"><button class="btn bs" data-dact="hoResend" data-darg="${escH(h.id)}">${escH(T('Send again'))}</button></div>`:''}
     </div>`;
-  const group=(id,title,list,dir,empty)=>`<div class="ho-sec" id="${id}"><h3>${escH(T(title))}${list.length?` <span class="cw-badge">${list.length}</span>`:''}</h3>${list.length?list.map(h=>card(h,dir)).join(''):`<div class="cw-empty">${escH(T(empty))}</div>`}</div>`;
-  /* ONE PAGE (owner, Dec 15, suggestion 50: "Hand something off" and "My
-     handoffs" were two pages for one job). The form is at the top, the way
-     an inbox has its compose box, and your handoffs are listed under it -
-     two tabs: Mine, what was sent to you, and Sent, what you sent, each
-     with what is not resolved first and then what is, with how. */
-  const tab = S._hoTab === 'sent' ? 'sent' : 'mine';
-  const fresh = incoming.filter(h => h.status !== 'done').length;
-  const tabBtn = (k, label, n) => `<button type="button" role="tab" class="ho-tab" id="ho-tab-${k}" data-dact="hoTab" data-darg="${k}" aria-selected="${tab === k}" aria-controls="ho-panel" tabindex="${tab === k ? 0 : -1}">${escH(T(label))}${n ? ` <span class="cw-badge">${n}</span>` : ''}</button>`;
+}
+function renderHandoffView(){
+  const vc=$('vc'); if(!vc) return;
+  const fresh = _hoIn().filter(h => h.status !== 'done').length;
+  /* SEE MY HANDOFFS BESIDE THE TITLE (Build 26 audit A089, A090): the list was
+     under the form, below the bottom of every screen measured. It is its own
+     screen now, a press away from the top. */
   vc.innerHTML=`<div class="sv fi"><div class="vi ho-page">
       <div class="ho-top">
         <div><h2 id="ho-h" tabindex="-1">Handoff</h2></div>
+        <button type="button" class="btn bs ho-see" data-dact="setTab" data-darg="handoffs">${escH(T('See my handoffs'))}${fresh ? ` <span class="cw-badge">${fresh}</span>` : ''}</button>
       </div>
       <p class="vsub">${escH(T('Send a chat, a design or a project to someone, with a note. They pick it up in AMV and send it back.'))}</p>
       <div class="ho-sec ho-new" id="ho-new">
@@ -168,16 +176,69 @@ function renderHandoffView(){
           <button class="btn bp" data-dact="hoSend" style="align-self:flex-start">Send handoff</button>
         </div>
       </div>
-      <div class="ho-list" id="ho-list">
-        <h3 id="ho-list-h" tabindex="-1">${escH(T('My handoffs'))}</h3>
-        <div class="ho-tabs" role="tablist" aria-label="${escH(T('My handoffs'))}">${tabBtn('mine', 'Mine', fresh)}${tabBtn('sent', 'Sent', 0)}</div>
-        <div id="ho-panel" role="tabpanel" aria-labelledby="ho-tab-${tab}">${tab === 'mine' ? group('ho-g-in','Not resolved',incoming.filter(h=>h.status!=='done'),'in','Nothing sent to you is waiting.') + group('ho-g-in-done','Resolved',incoming.filter(h=>h.status==='done'),'in','Nothing resolved yet.')
-          : group('ho-g-wait','Not resolved',pending,'out','Nothing you sent is waiting.') + group('ho-g-done','Resolved',resolved,'out','Nothing you sent is resolved yet.')}</div>
-      </div>
     </div></div>`;
   try{ on($('ho-to'),'input',_hoShowManifest); _hoShowManifest(); }catch(e){}
   _hoDraftWire();
 }
+/* MY HANDOFFS (Build 26 audit A090-A096). Its own screen and address.
+   Received is everything sent to you; To do and Done divide it; Sent is what
+   you sent. To do opens first while something is unfinished, and a tab you
+   chose is remembered. A list that could not be fetched says so and offers
+   Try again - it never reads as everything being finished. */
+const HO_INBOX_TABS = [['received','Received'],['todo','To do'],['done','Done'],['sent','Sent']];
+function renderHandoffInbox(){
+  const vc=$('vc'); if(!vc) return;
+  /* Unfinished first, then done, each newest first (owner, Dec 9 and 13). */
+  const byNew=(a,b)=>((a.status==='done')-(b.status==='done')) || (_hoLast(b)-_hoLast(a));
+  const inb=_hoIn().slice().sort(byNew), out=_hoOut().slice().sort(byNew);
+  const lists={ received:inb, todo:inb.filter(h=>h.status!=='done'), done:inb.filter(h=>h.status==='done'), sent:out };
+  let tab = S._hoInbox || loadStr('amv_ho_inbox') || '';
+  if(!lists[tab]) tab = lists.todo.length ? 'todo' : 'received';
+  S._hoInbox = tab;
+  const empty={ received:'Nothing has been handed to you yet.', todo:'Nothing handed to you is waiting.', done:'Nothing handed to you is done yet.', sent:'You have not handed anything off yet.' };
+  const err = S._hoSyncErr, list = lists[tab];
+  const tabs = HO_INBOX_TABS.map(([k,label]) => `<button type="button" role="tab" class="ho-tab" id="ho-tab-${k}" data-dact="hoInboxTab" data-darg="${k}" aria-selected="${tab===k}" aria-controls="ho-panel" tabindex="${tab===k?0:-1}">${escH(T(label))} <span class="cw-badge">${lists[k].length}</span></button>`).join('');
+  const body = err && !list.length
+    ? `<div class="ho-err" role="alert"><p>${escH(T('Your handoffs could not be loaded just now, so this list may not be complete.'))}</p><button type="button" class="btn bs" data-dact="hoInboxRetry">${escH(T('Try again'))}</button></div>`
+    : (err ? `<p class="ho-err-line" role="status">${escH(T('Your handoffs could not be refreshed just now - this is what this device last had.'))} <button type="button" class="mc-sec-link" data-dact="hoInboxRetry">${escH(T('Try again'))}</button></p>` : '')
+      + (list.length ? list.map(h => _hoCard(h, tab==='sent'?'out':'in')).join('') : `<div class="cw-empty">${escH(T(empty[tab]))}</div>`);
+  vc.innerHTML=`<div class="sv fi"><div class="vi ho-page">
+      <div class="ho-top">
+        <div><h2 id="ho-inbox-h" tabindex="-1">${escH(T('My handoffs'))}</h2></div>
+        <button type="button" class="btn bs ho-see" data-dact="setTab" data-darg="handoff">${escH(T('Hand something off'))}</button>
+      </div>
+      <div class="ho-tabs" role="tablist" aria-label="${escH(T('My handoffs'))}">${tabs}</div>
+      <div id="ho-panel" role="tabpanel" aria-labelledby="ho-tab-${tab}">${body}</div>
+    </div></div>`;
+  try{ $('ho-panel').closest('.ho-page').querySelector('.ho-tabs').addEventListener('keydown', (e) => {
+    if(e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return; e.preventDefault();
+    const ks = HO_INBOX_TABS.map(x => x[0]), i = ks.indexOf(S._hoInbox);
+    hoInboxTab(ks[(i + (e.key === 'ArrowRight' ? 1 : ks.length - 1)) % ks.length]);
+  }); }catch(e){}
+}
+/* Whichever Handoff screen is open is the one redrawn - the form is never
+   drawn over My handoffs. */
+function _hoRedraw(){ if(S.tab === 'handoffs') renderHandoffInbox(); else if(S.tab === 'handoff') renderHandoffView(); }
+function hoInboxTab(k){
+  S._hoInbox = k; try{ saveStr('amv_ho_inbox', k); }catch(e){}
+  renderHandoffInbox();
+  try{ const b=$('ho-tab-' + k); if(b) b.focus({ preventScroll:true }); }catch(e){}
+}
+async function hoInboxRetry(){ await _hoSyncNow(); renderHandoffInbox(); }
+async function hoReopen(id){
+  const b=document.querySelector('.ho-card[data-ho-id="'+(window.CSS&&CSS.escape?CSS.escape(String(id)):String(id))+'"] [data-dact="hoReopen"]');
+  if(b){ b.disabled=true; }
+  if(window.AMV_API && AMV_API.live){
+    try{ await AMV_API.actHandoff(id,'reopen'); }
+    catch(e){ if(b) b.disabled=false; toast(T('That was NOT reopened - it is still done for both of you. Try again.')+(e&&e.message?' ('+e.message+')':''),'error',7000); return; }
+  }
+  const re=(x)=>{ if(!x || x.id!==id || x.status!=='done') return x; const { doneAt, resolution, ...rest } = x; const now=Date.now();
+    return Object.assign(rest, { status:'seen', reopenedAt:now, history:(Array.isArray(x.history)?x.history:[]).concat([{ doneAt:+doneAt||0, resolution:resolution||'', reopenedAt:now }]).slice(-10) }); };
+  _hoSaveIn(_hoIn().map(re));
+  toast(T('Reopened - it is back in To do.'),'info',3000);
+  _hoRedraw();
+}
+window.renderHandoffInbox=renderHandoffInbox; window.hoInboxTab=hoInboxTab; window.hoInboxRetry=hoInboxRetry; window.hoReopen=hoReopen;
 /* AN UNSENT HANDOFF WAITS FOR YOU (Build 24 audit A45). Leaving for Chat and
    coming back emptied the title, the notes and who it was for. They are kept
    as they are typed - for this account only, through the same per-account
@@ -207,9 +268,6 @@ function _hoFieldOk(el){
   const p = document.getElementById(el.id + '-err'); if(p) p.remove();
 }
 /* What was just sent is shown where it now lives: the list under the form. */
-function _hoToList(){ try{ const l=$('ho-list'); if(l) l.scrollIntoView({ block:'start' }); }catch(e){} }
-function hoTab(k){ S._hoTab = k === 'sent' ? 'sent' : 'mine'; renderHandoffView(); try{ const b=$('ho-tab-' + S._hoTab); if(b) b.focus({ preventScroll:true }); }catch(e){} }
-window.hoTab=hoTab;
 /* Handoff in the sidebar always lands on Handoff itself, at the top - from
    work opened out of a handoff too (owner, Dec 13). The arrow keys move
    between the two tabs, as tabs do. And the look of the list, the tabs and
@@ -219,8 +277,6 @@ window.hoTab=hoTab;
   document.addEventListener('click', (e) => { const b = e.target.closest && e.target.closest('#sb [data-tab="handoff"], [data-stab="handoff"]'); if(b){ S._hoView = 'new'; } }, true);
   document.addEventListener('keydown', (e) => {
     const c = e.target; if(c && c.classList && c.classList.contains('ho-opens') && (e.key === 'Enter' || e.key === ' ')){ e.preventDefault(); c.click(); return; }
-    const t = e.target; if(!t || !t.classList || !t.classList.contains('ho-tab')) return;
-    if(e.key === 'ArrowRight' || e.key === 'ArrowLeft'){ e.preventDefault(); hoTab(S._hoTab === 'sent' ? 'mine' : 'sent'); }
   });
   const st = document.createElement('style'); st.id = 'ho-css';
   st.textContent = `
@@ -238,7 +294,19 @@ window.hoTab=hoTab;
 .ho-page .ho-card.ho-opens:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .ho-page .ho-res-more{margin-top:var(--sp-1);color:var(--mu);font-size:var(--t-sm)}
 .ho-page .ho-status-open{color:var(--tx)}
-@media (prefers-reduced-motion:reduce){@media (pointer:coarse){.ho-page .ho-tab{min-height:44px}}
+/* The tabs are big enough to press on any screen (the touch rule above this
+   one was never closed, so it never applied). */
+.ho-page .ho-tab{min-height:44px}
+.ho-page .ho-tabs{flex-wrap:wrap}
+.ho-page .ho-top{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);flex-wrap:wrap}
+.ho-page .ho-see{min-height:44px}
+.ho-page .ho-kind{font-size:var(--t-xs);color:var(--mu);border:1px solid var(--bd);border-radius:var(--r-pill);padding:1px 8px}
+.ho-page .ho-hist{margin:var(--sp-2) 0 0;padding-left:var(--sp-4);color:var(--mu);font-size:var(--t-sm)}
+.ho-page .ho-err{padding:var(--sp-4);border:1px solid var(--bd);border-radius:var(--r-md);display:flex;gap:var(--sp-3);align-items:center;flex-wrap:wrap}
+.ho-page .ho-err p{margin:0}
+.ho-page .ho-err-line{color:var(--mu);font-size:var(--t-sm);margin:0 0 var(--sp-3)}
+/* On a phone the four tabs sit two by two, in even columns. */
+@media (max-width:520px){.ho-page .ho-tabs{display:grid;grid-template-columns:1fr 1fr;gap:0}.ho-page .ho-tab{justify-content:center;padding:0 var(--sp-2)}}
 `;
   document.head.appendChild(st);
 })();
@@ -478,7 +546,7 @@ async function hoSend(){
     const out=_hoOut(); out.unshift(rec); _hoSaveOut(out);
     const ap=_cwApprovals(); ap.unshift({id:'a'+Date.now(),icon:'\u{1F91D}',title:'Handoff: '+rec.title,preview:rec.context||'(no notes)'}); _cwSaveApprovals(ap);
     toast('Handed off to your Crew agent','info');
-    S._hoView='mine'; S._hoTab='sent'; renderHandoffView(); _hoToList();
+    S._hoInbox='sent'; S._hoNoSync=true; setTab('handoffs');
     return;
   }
 
@@ -491,14 +559,14 @@ async function hoSend(){
   const out=_hoOut(); out.unshift(rec); _hoSaveOut(out);
   /* Shown where it now lives, so its status - sending, then sent or not - is
      in front of the person who just sent it. */
-  S._hoView='mine'; S._hoTab='sent'; renderHandoffView(); _hoToList();
+  S._hoInbox='sent'; S._hoNoSync=true; setTab('handoffs');
 
   _HO_SENDING=true;
   let r;
   try{ r=await _hoDeliver(rec); }finally{ _HO_SENDING=false; }
   _hoSetStatus(rec.id, r.status);
   if(r.id){ const o=_hoOut(); const x=o.find(y=>y.id===rec.id); if(x){ x.id=r.id; _hoSaveOut(o); } }
-  renderHandoffView();
+  _hoRedraw();
 
   if(r.status==='waiting'){ toast('Handoff sent to '+rec.to,'success'); }
   else if(r.code==='needs_service'){
@@ -510,12 +578,12 @@ async function hoSend(){
 /* Retry a handoff that never left. */
 async function hoResend(id){
   const rec=_hoOut().find(x=>x.id===id); if(!rec) return;
-  _hoSetStatus(id,'sending'); renderHandoffView();
+  _hoSetStatus(id,'sending'); _hoRedraw();
   const r=await _hoDeliver(rec);
   _hoSetStatus(id, r.status);
   /* Linked to the server's copy once it arrives, as a first send is. */
   if(r.id){ const o=_hoOut(); const x=o.find(y=>y.id===id); if(x){ x.id=r.id; _hoSaveOut(o); } }
-  renderHandoffView();
+  _hoRedraw();
   if(r.status==='waiting') toast('Handoff sent to '+rec.to,'success');
   else if(r.code==='needs_service') toast('Still not connected to the AMV backend, so nothing was sent.','info',5000);
   else toast((r.error?r.error+' ':'')+'Still not delivered.','error',5000);
@@ -559,7 +627,7 @@ function hoDone(id){
   if(!card || card.querySelector('.ho-done-row')) return _hoDoneNow(id, '');
   const row=document.createElement('div'); row.className='ho-done-row';
   const inp=document.createElement('input'); inp.className='ho-in'; inp.maxLength=500; inp.placeholder=T('How was it resolved? (optional)'); inp.setAttribute('aria-label', T('How was it resolved? (optional)'));
-  const go=document.createElement('button'); go.className='btn bp'; go.type='button'; go.textContent=T('Mark resolved');
+  const go=document.createElement('button'); go.className='btn bp'; go.type='button'; go.textContent=T('Mark as done');
   const no=document.createElement('button'); no.className='btn bs'; no.type='button'; no.textContent=T('Cancel');
   go.onclick=()=>{ row.remove(); _hoDoneNow(id, inp.value); };
   no.onclick=()=>{ row.remove(); const b=card.querySelector('[data-dact="hoDone"]'); if(b) b.focus(); };
@@ -571,15 +639,15 @@ function hoDone(id){
 async function _hoDoneNow(id, note){
   note=String(note||'').trim().slice(0,500);
   const b=document.querySelector('.ho-card[data-ho-id="'+(window.CSS&&CSS.escape?CSS.escape(String(id)):String(id))+'"] [data-dact="hoDone"]');
-  if(b){ b.disabled=true; b.textContent=T('Marking resolved…'); }
+  if(b){ b.disabled=true; b.textContent=T('Marking as done…'); }
   let res = { ok:false, code:'needs_service' };
   if(window.AMV_API && AMV_API.live){
     try{ await AMV_API.actHandoff(id,'done',note); res = { ok:true }; }
     catch(e){ res = { ok:false, code:'failed', error:(e&&e.message)||'' }; }
   }
   if(!res.ok && res.code==='failed'){
-    if(b){ b.disabled=false; b.textContent=T('Mark resolved'); }
-    toast(T('That was NOT marked resolved - whoever sent it still sees it as not resolved. Try again.')+(res.error?' ('+res.error+')':''),'error',7000);
+    if(b){ b.disabled=false; b.textContent=T('Mark as done'); }
+    toast(T('That was NOT marked done - whoever sent it still sees it as to do. Try again.')+(res.error?' ('+res.error+')':''),'error',7000);
     return;
   }
   const fin=Object.assign({ status:'done', doneAt:Date.now() }, note?{ resolution:note }:{});
@@ -587,10 +655,10 @@ async function _hoDoneNow(id, note){
   /* Handed to yourself: the sent copy on this device says done at once,
      without waiting for the next sync to bring the server's word back. */
   if(res.ok){ const o=_hoOut(); if(o.some(x=>x && x.id===id)) _hoSaveOut(o.map(x=>x && x.id===id ? Object.assign({}, x, fin) : x)); }
-  toast(res.ok ? T('Marked resolved')
-              : T('Marked resolved here. Whoever sent it will see that once AMV is connected to a server.'),
+  toast(res.ok ? T('Marked as done')
+              : T('Marked as done here. Whoever sent it will see that once AMV is connected to a server.'),
         'info', res.ok?2500:6000);
-  renderHandoffView();
+  _hoRedraw();
 }
 window.hoSend=hoSend;window.hoOpen=hoOpen;window.hoDone=hoDone;
 

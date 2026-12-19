@@ -1915,7 +1915,7 @@ const _URL_TABS={ billing:'billing', plans:'plans', upgrade:'upgrade',
                   settings:'settings', help:'help', crew:'crew', market:'market',
                   integrations:'integrations', tasks:'tasks', spend:'spending',
                   memory:'memory', team:'team',
-                  script:'coding', studio:'studio', build:'build', dev:'code', lab:'lab', handoff:'handoff',
+                  script:'coding', studio:'studio', build:'build', dev:'code', lab:'lab', handoff:'handoff', handoffs:'handoffs',
                   usage:'usage' };
 const _tabForSlug=(slug)=>slug==='design'?'studio':slug==='script'?'script':(Object.keys(_URL_TABS).find(k=>_URL_TABS[k]===slug)||'');
 
@@ -2098,7 +2098,7 @@ function setTab(t){
      The rest stay gated. They are not descriptions of the product, they are
      the product: they write data, spend money, or show something that belongs
      to an account. */
-  const _gatedTabs=['build','script','studio','dev','lab','handoff','workspaces','memory','team','market','tasks','integrations','apps','extensions','prompts'];
+  const _gatedTabs=['build','script','studio','dev','lab','handoff','handoffs','workspaces','memory','team','market','tasks','integrations','apps','extensions','prompts'];
   if((!S.user||!S.user.email) && _gatedTabs.indexOf(t)>=0){
     try{ openAuth('signup', T('Create a free account to use {0}.').replace('{0}', T({script:'Coding',dev:'Coding'}[t]||t.charAt(0).toUpperCase()+t.slice(1)))); }catch(e){}
     return;
@@ -2156,7 +2156,8 @@ function setTab(t){
   }catch(e){}
   /* New chat is an action, not a place: the open conversation is marked in
      Recents, so this entry is never shown as the one you are on. */
-  document.querySelectorAll('.snb').forEach(b=>b.classList.toggle('on',b.dataset.tab===t && b.dataset.tab!=='chat'));
+  /* My handoffs lights Handoff (Build 26 A090). */
+  document.querySelectorAll('.snb').forEach(b=>b.classList.toggle('on',(b.dataset.tab===t || (t==='handoffs' && b.dataset.tab==='handoff')) && b.dataset.tab!=='chat'));
   try{ _bnPaint(); }catch(e){ console.error('AMV: the phone bar could not be drawn', e); }
   /* (old 'More' section removed - tools now live in the bottom-left row) */
   /* (The page's name used to be repeated in the middle of the top bar, right

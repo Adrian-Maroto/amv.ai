@@ -19990,7 +19990,7 @@ async function handoffAct(request, env){
      lost to a handoff arriving in the same inbox at the same moment. The entry
      is found inside it too - deciding on a copy read beforehand is the same
      race with an extra step. */
-  const status = action === 'done' ? 'done' : 'seen';
+  const status = action === 'done' ? 'done' : action === 'reopen' ? 'reopened' : 'seen';
   /* WHEN IT WAS OPENED, WHEN IT WAS DONE, AND HOW (owner, Dec 9: the sender
      should see how a handoff was resolved, and "Opened" only when it was).
      Opening stamps openedAt once; done stamps doneAt and keeps the
@@ -20003,6 +20003,15 @@ async function handoffAct(request, env){
   const apply = (h) => {
     if (h.id !== id) return h;
     if (status === 'seen') return h.status === 'done' ? { ...h, openedAt: h.openedAt || now } : { ...h, status, openedAt: h.openedAt || now };
+    /* REOPENED (Build 26 audit A105): the same record goes back to open, and
+       the completion it had - when, and the note - is kept in its history,
+       never wiped. Only something done can be reopened. */
+    if (status === 'reopened') {
+      if (h.status !== 'done') return h;
+      const { doneAt, resolution: was, ...rest } = h;
+      return { ...rest, status: 'seen', reopenedAt: now,
+               history: [...(Array.isArray(h.history) ? h.history : []).slice(-9), { doneAt: +doneAt || 0, resolution: was || '', reopenedAt: now }] };
+    }
     return { ...h, status, doneAt: now, ...(resolution ? { resolution } : {}) };
   };
   let entry = null;

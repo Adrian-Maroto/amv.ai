@@ -21,25 +21,25 @@ const r = await page.evaluate(async () => {
   });
   await _hoSyncNow();
   const out = load('amv_handoffs_out')[0], inn = load('amv_handoffs_in')[0];
-  /* Since Dec 11 the form is the page and the lists are behind My handoffs. */ S._hoView = 'mine';
-  setTab('handoff');
+  /* The lists are on My handoffs, its own screen (Build 26 audit A090). */
+  setTab('handoffs');
   for (let i = 0; i < 60 && !document.querySelector('.ho-card'); i++) await new Promise(x => setTimeout(x, 100));
-  /* Since Dec 14 My handoffs has two tabs: what came to you (Mine) and what you sent (Sent). */
+  /* Received and Sent. */
   const read = () => [...document.querySelectorAll('.ho-card')].map(c => ({ id: c.getAttribute('data-ho-id'), when: (c.querySelector('.ho-when') || {}).textContent || '', ctx: (c.querySelector('.ho-ctx') || {}).textContent || '' }));
-  S._hoLoading = false; S._hoTab = 'mine'; renderHandoffView(); const mineCards = read();
-  S._hoTab = 'sent'; renderHandoffView(); const cards = mineCards.concat(read());
+  S._hoInbox = 'received'; renderHandoffInbox(); const mineCards = read();
+  S._hoInbox = 'sent'; renderHandoffInbox(); const cards = mineCards.concat(read());
   // A refresh that fails keeps what was there.
   AMV_API.listHandoff = async () => { throw new Error('offline'); };
   await _hoSyncNow();
   const after = load('amv_handoffs_out')[0];
-  return { out, inn, cards, after, expectWhen: new Date(at).toLocaleDateString() };
+  return { out, inn, cards, after, expectWhen: new Date(at).toLocaleDateString(), expectDay: new Date(at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) };
 });
 
 section('After a refresh');
 ok(r.out.context === 'Finish the intro' && r.out.at > 0 && r.out.when === r.expectWhen, 'the sent card keeps its note and its original time', r.out);
 ok(r.out.manifest && r.out.work && r.out.work.ref === 'c1', 'and what only this device knew about it', r.out);
 ok(r.inn.context === 'Check row 12' && r.inn.when === r.expectWhen && r.inn.from === 'ana@x.com', 'the incoming card has its note, sender and time', r.inn);
-ok(r.cards.length === 2 && r.cards.every(c => c.when === r.expectWhen) && r.cards.some(c => c.ctx === 'Finish the intro'), 'both cards show them', r.cards);
+ok(r.cards.length === 2 && r.cards.every(c => c.when === r.expectDay) && r.cards.some(c => c.ctx === 'Finish the intro'), 'both cards show them - the day it last changed (Build 26 audit A093)', r.cards);
 ok(r.after && r.after.context === 'Finish the intro' && r.after.when === r.expectWhen, 'a refresh that fails leaves the last snapshot', r.after);
 
 section('An undelivered transfer is not headed "Sent" (Build 21 audit AMV21-92)');
@@ -48,7 +48,7 @@ section('An undelivered transfer is not headed "Sent" (Build 21 audit AMV21-92)'
     try { Object.defineProperty(AMV_API, 'live', { configurable: true, get: () => false }); } catch (e) {}
     store('amv_handoffs_out', [{ id: 'hf1', to: 'alex@x.com', title: 'Draft', context: 'x', status: 'failed' }, { id: 'hf2', to: 'sam@x.com', title: 'Done one', context: 'y', status: 'waiting' }]);
     store('amv_handoffs_in', []);
-    S._hoView = 'mine'; S._hoTab = 'sent'; S._hoLoading = false; renderHandoffView();
+    S._hoInbox = 'sent'; renderHandoffInbox();
     const head = (id) => { const c = document.querySelector('.ho-card[data-ho-id="' + id + '"]'); return c ? c.querySelector('.ho-dir').textContent + ' | ' + c.textContent.replace(/\s+/g, ' ') : ''; };
     return { failed: head('hf1'), ok: head('hf2') };
   });

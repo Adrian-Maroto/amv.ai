@@ -12,6 +12,7 @@
    device (a chat or design with `ho`), so nobody who never uses Handoff ever
    downloads it. */
 function renderHandoffView(){ _lazyScreen('handoff-view.js', renderHandoffView, 'renderHandoffView', 'Handoff'); }
+function renderHandoffInbox(){ _lazyScreen('handoff-view.js', renderHandoffInbox, 'renderHandoffInbox', 'My handoffs'); }
 function _hoView(){ return _lazyLoad('handoff-view.js', () => typeof window._hoPushSoon === 'function'); }
 function _hoHasLinked(){
   return (S.convs||[]).some(c => c && c.ho) || ((typeof _SESSIONS !== 'undefined' && _SESSIONS) || []).some(x => x && x.ho);

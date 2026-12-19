@@ -286,6 +286,9 @@ function renderView(){
        client, inside _handoffSyncLive, which nothing called. A handoff sent to
        you was invisible until you happened to be on the device that sent it. */
     case 'handoff': renderHandoffView(); _handoffSyncLive(); break;
+    /* Not refreshed when a send brought you here: the refresh would race the
+       delivery and could write its old status back over the result. */
+    case 'handoffs': renderHandoffInbox(); if(S._hoNoSync) S._hoNoSync=false; else _handoffSyncLive(); break;
     case 'market': setTab('tasks'); break;
     /* Its own section, because it was a row inside Integrations and that is
        the reason nobody knew any of this existed. */

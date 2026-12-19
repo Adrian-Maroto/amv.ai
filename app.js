@@ -2434,7 +2434,7 @@ window._newPromptCTA=_newPromptCTA;
    Runs after render so it covers dynamically-created controls too.
    Enterprise buyers audit this; it also helps every keyboard user.
    ============================================================ */
-const _TAB_LABELS={dashboard:'Dashboard',chat:'Chat',workspaces:'Projects',memory:'Memory',team:'Team',usage:'Usage',billing:'Billing',plans:'Plans',upgrade:'Upgrade',settings:'Settings',help:'Help Center',apps:'Integrations',tasks:'Tasks',integrations:'Integrations',crew:'Crew',build:'Build',script:'Coding',dev:'Script',lab:'Script',studio:'Studio',handoff:'Handoff',market:'Marketplace'};
+const _TAB_LABELS={dashboard:'Dashboard',chat:'Chat',workspaces:'Projects',memory:'Memory',team:'Team',usage:'Usage',billing:'Billing',plans:'Plans',upgrade:'Upgrade',settings:'Settings',help:'Help Center',apps:'Integrations',tasks:'Tasks',integrations:'Integrations',crew:'Crew',build:'Build',script:'Coding',dev:'Script',lab:'Script',studio:'Studio',handoff:'Handoff',handoffs:'My handoffs',market:'Marketplace'};
 function _initA11y(){
   try{
     // landmark roles
@@ -6879,7 +6879,7 @@ const _URL_TABS={ billing:'billing', plans:'plans', upgrade:'upgrade',
                   settings:'settings', help:'help', crew:'crew', market:'market',
                   integrations:'integrations', tasks:'tasks', spend:'spending',
                   memory:'memory', team:'team',
-                  script:'coding', studio:'studio', build:'build', dev:'code', lab:'lab', handoff:'handoff',
+                  script:'coding', studio:'studio', build:'build', dev:'code', lab:'lab', handoff:'handoff', handoffs:'handoffs',
                   usage:'usage' };
 const _tabForSlug=(slug)=>slug==='design'?'studio':slug==='script'?'script':(Object.keys(_URL_TABS).find(k=>_URL_TABS[k]===slug)||'');
 
@@ -7062,7 +7062,7 @@ function setTab(t){
      The rest stay gated. They are not descriptions of the product, they are
      the product: they write data, spend money, or show something that belongs
      to an account. */
-  const _gatedTabs=['build','script','studio','dev','lab','handoff','workspaces','memory','team','market','tasks','integrations','apps','extensions','prompts'];
+  const _gatedTabs=['build','script','studio','dev','lab','handoff','handoffs','workspaces','memory','team','market','tasks','integrations','apps','extensions','prompts'];
   if((!S.user||!S.user.email) && _gatedTabs.indexOf(t)>=0){
     try{ openAuth('signup', T('Create a free account to use {0}.').replace('{0}', T({script:'Coding',dev:'Coding'}[t]||t.charAt(0).toUpperCase()+t.slice(1)))); }catch(e){}
     return;
@@ -7120,7 +7120,8 @@ function setTab(t){
   }catch(e){}
   /* New chat is an action, not a place: the open conversation is marked in
      Recents, so this entry is never shown as the one you are on. */
-  document.querySelectorAll('.snb').forEach(b=>b.classList.toggle('on',b.dataset.tab===t && b.dataset.tab!=='chat'));
+  /* My handoffs lights Handoff (Build 26 A090). */
+  document.querySelectorAll('.snb').forEach(b=>b.classList.toggle('on',(b.dataset.tab===t || (t==='handoffs' && b.dataset.tab==='handoff')) && b.dataset.tab!=='chat'));
   try{ _bnPaint(); }catch(e){ console.error('AMV: the phone bar could not be drawn', e); }
   /* (old 'More' section removed - tools now live in the bottom-left row) */
   /* (The page's name used to be repeated in the middle of the top bar, right
@@ -30906,6 +30907,7 @@ try{ window._ctxUsage=_ctxUsage; window._ctxUsageDev=_ctxUsageDev; window._ctxBu
    device (a chat or design with `ho`), so nobody who never uses Handoff ever
    downloads it. */
 function renderHandoffView(){ _lazyScreen('handoff-view.js', renderHandoffView, 'renderHandoffView', 'Handoff'); }
+function renderHandoffInbox(){ _lazyScreen('handoff-view.js', renderHandoffInbox, 'renderHandoffInbox', 'My handoffs'); }
 function _hoView(){ return _lazyLoad('handoff-view.js', () => typeof window._hoPushSoon === 'function'); }
 function _hoHasLinked(){
   return (S.convs||[]).some(c => c && c.ho) || ((typeof _SESSIONS !== 'undefined' && _SESSIONS) || []).some(x => x && x.ho);
@@ -31219,6 +31221,9 @@ function renderView(){
        client, inside _handoffSyncLive, which nothing called. A handoff sent to
        you was invisible until you happened to be on the device that sent it. */
     case 'handoff': renderHandoffView(); _handoffSyncLive(); break;
+    /* Not refreshed when a send brought you here: the refresh would race the
+       delivery and could write its old status back over the result. */
+    case 'handoffs': renderHandoffInbox(); if(S._hoNoSync) S._hoNoSync=false; else _handoffSyncLive(); break;
     case 'market': setTab('tasks'); break;
     /* Its own section, because it was a row inside Integrations and that is
        the reason nobody knew any of this existed. */
@@ -37562,8 +37567,6 @@ function _appCats(){
   }) }));
   return _APP_ROWS;
 }
-/* How many apps are listed, counted rather than claimed. */
-function _appCount(){ return _appCats().reduce((n, c) => n + c.apps.length, 0); }
 try{ window.AMV_APP_CATS = AMV_APP_CATS; window._appCats = _appCats; }catch(e){}
 /* ══════════════════════════════════════════════════════════════
    CONNECTING WHATEVER SOMEBODY NAMES, FROM CHAT OR THE CREW

@@ -153,6 +153,38 @@ section('Opened, done, and how it was resolved (owner, Dec 9)');
   ok(d2.status === 'done' && !d2.openedAt && !d2.resolution, 'done without opening says nothing about opening, and adds no note', d2);
 }
 
+section('Reopen brings it back for both, and keeps what was said (Build 26 audit A103-A105)');
+{
+  asUser = 'erin@test.com';
+  const rec = JSON.parse(store.get('handoff:erin@test.com')).incoming.find(h => h.title === 'Fix row 12');
+  const was = { doneAt: rec.doneAt, resolution: rec.resolution };
+  const t0 = Date.now();
+  r = await W.handoffAct(req({ id: rec.id, action:'reopen' }), env);
+  ok(r.status === 200 && (await r.json()).status === 'reopened', 'erin reopens what she marked done', r.status);
+  const erin = JSON.parse(store.get('handoff:erin@test.com')).incoming.find(h => h.id === rec.id);
+  const dana = JSON.parse(store.get('handoff:dana@test.com')).sent.find(h => h.id === rec.id);
+  for (const [who, h] of [['erin', erin], ['dana', dana]]) {
+    ok(h.status === 'seen' && !h.doneAt && !h.resolution && h.reopenedAt >= t0, who + ': open again, with when it was reopened', h);
+    ok(Array.isArray(h.history) && h.history.length === 1 && h.history[0].doneAt === was.doneAt && h.history[0].resolution === was.resolution && h.history[0].reopenedAt === h.reopenedAt, who + ': the earlier done and its note are kept', h.history);
+  }
+  /* Reopening something that is not done changes nothing. */
+  await W.handoffAct(req({ id: rec.id, action:'reopen' }), env);
+  const again = JSON.parse(store.get('handoff:erin@test.com')).incoming.find(h => h.id === rec.id);
+  ok(again.history.length === 1 && again.reopenedAt === erin.reopenedAt, 'reopening an open one adds nothing', again);
+  /* Done again, reopened again: both rounds are kept, and only the last ten. */
+  await W.handoffAct(req({ id: rec.id, action:'done', note:'Second pass' }), env);
+  await W.handoffAct(req({ id: rec.id, action:'reopen' }), env);
+  const two = JSON.parse(store.get('handoff:dana@test.com')).sent.find(h => h.id === rec.id);
+  ok(two.history.length === 2 && two.history[1].resolution === 'Second pass', 'each round is kept, in order', two.history);
+  for (let i = 0; i < 12; i++) { await W.handoffAct(req({ id: rec.id, action:'done' }), env); await W.handoffAct(req({ id: rec.id, action:'reopen' }), env); }
+  const capped = JSON.parse(store.get('handoff:erin@test.com')).incoming.find(h => h.id === rec.id);
+  ok(capped.history.length === 10, 'and the history is bounded at ten', capped.history.length);
+  /* Only the person it was handed to can reopen it. */
+  asUser = 'mallory@test.com';
+  r = await W.handoffAct(req({ id: rec.id, action:'reopen' }), env);
+  ok(r.status === 404, 'nobody else can reopen it', r.status);
+}
+
 section('Input validation');
 asUser = 'alice@test.com';
 r = await W.handoffCreate(req({ title:'', to:'' }), env);

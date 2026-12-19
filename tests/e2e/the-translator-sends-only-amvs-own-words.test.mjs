@@ -38,7 +38,7 @@ async function openHandoffIn(lang) {
     for (let i = 0; i < 60 && !_i18nPackHave(l); i++) { _translateUI(); await new Promise(s => setTimeout(s, 100)); }
     /* Strings the dictionary has no entry for, so the fallback is really asked:
        AMV's own words, written into the screen the way a render would. */
-    /* Since Dec 11 the lists are behind My handoffs. */ S._hoView = 'mine'; setTab('handoff'); await new Promise(s => setTimeout(s, 300));
+    /* The lists are on My handoffs (Build 26 audit A090). */ S._hoInbox = 'received'; setTab('handoffs'); await new Promise(s => setTimeout(s, 300));
     _translateUI();
     for (let i = 0; i < 30; i++) await new Promise(s => setTimeout(s, 100));
     return true;

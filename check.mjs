@@ -1350,7 +1350,7 @@ step('No screen loaded later replaces a function the page already has', () => {
      The view stubs are the one deliberate case: the page defines
      render<X>View to fetch its screen, and the screen's own render<X>View
      replaces the stub on purpose. */
-  const ALLOWED = new Set(['renderCodeView', 'renderCrewView', 'renderTasksView', 'renderIntegrationsView', 'renderAutomationView', 'renderHandoffView', 'renderBillingView', 'renderUpgradeView', 'renderPlansView', '_renderEmbedView', 'openPlanCompare', 'openCustomPlan', 'renderHelpView', 'openTerms', 'openPrivacy', 'openAccessibility', 'openUsage', 'openJobHunt', 'openJobBoards', 'openHandoffManager']);
+  const ALLOWED = new Set(['renderCodeView', 'renderCrewView', 'renderTasksView', 'renderIntegrationsView', 'renderAutomationView', 'renderHandoffView', 'renderHandoffInbox', 'renderBillingView', 'renderUpgradeView', 'renderPlansView', '_renderEmbedView', 'openPlanCompare', 'openCustomPlan', 'renderHelpView', 'openTerms', 'openPrivacy', 'openAccessibility', 'openUsage', 'openJobHunt', 'openJobBoards', 'openHandoffManager']);
   const top = (t) => new Set([...codeOnly(t, { blankStrings: true }).matchAll(/^(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)\s*\(/gm)].map(m => m[1]));
   const page = top(readFileSync(R('app.js'), 'utf8'));
   const build = readFileSync(R('build.mjs'), 'utf8');
@@ -1774,7 +1774,11 @@ step('Page weight is under control', () => {
      trimming the viewer's decoration; the remaining candidates were a
      screen nothing opens but a suite still calls (deleting it is the
      owner's call) and splitting a 1KB feature into its own file. */
-  const CEILING = 619 * 1024;   // gzipped, which is what actually crosses the network
+  /* 619 -> 620, 2026-12-19, UP by under 100 bytes: the Build 26 audit's
+     own My handoffs screen (A089-A096) needs a route, a sign-in gate entry, a
+     back-button name and a stand-in in the page; the screen itself is in
+     handoff-view.js. Trimmed first: _appCount, which nothing called. */
+  const CEILING = 620 * 1024;   // gzipped, which is what actually crosses the network
   if (wire > CEILING)
     throw new Error(`index.html and its code file are ${KB(wire)} gzipped (${KB(buf.length)} raw) - over the ${KB(CEILING)} ceiling. `
       + 'Trim it, or raise the ceiling deliberately and say why.');
