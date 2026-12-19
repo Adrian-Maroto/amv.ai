@@ -125,5 +125,13 @@ section('The Total row of a table is added up');
   quiet.forEach((rows, i) => ok(totals(rows).length === 0, 'quiet: ' + ['a right total', 'thousands commas', 'a negative in brackets', 'a percentage column', 'a table with a subtotal', 'a cell that is not a number', 'an Average row, not a Total', 'a total rounded from its parts'][i], totals(rows)));
 }
 
+section('A very long answer is checked in a moment, not seconds');
+{
+  /* Each statement's guard used to search back to the start of the answer, so
+     140,000 characters with no sentence break took 1.5 s - the tab frozen. */
+  const cases = { 'one long unbroken run': ('5 km is about ').repeat(10000), 'a long real answer': ('The total is 12 × 15 = 180 and 5 miles = 8 km on Tuesday, March 3, 2026. ').repeat(3000), 'digits': '1'.repeat(100000) };
+  for (const [k, t] of Object.entries(cases)) { const a = performance.now(); check(t); const ms = Math.round(performance.now() - a); ok(ms < 500, k + ' (' + t.length.toLocaleString() + ' characters) in under half a second', ms + ' ms'); }
+}
+
 report();
 done();

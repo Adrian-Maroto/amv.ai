@@ -38,7 +38,11 @@
   const HEDGE_BEFORE = /\b(?:if|suppose|supposing|imagine|say|says|said|writes?|wrote|claim\w*|believ\w*|think\w*|wrong\w*|incorrect\w*|mistak\w*|error|slip|false\w*|not|isn['’]t|wasn['’]t|doesn['’]t|never|myth\w*|typo\w*|instead of|rather than|students? (?:often )?writes?)\b|[“"«]/i;
   const HEDGE_AFTER = /^[^.!?\n]{0,40}?(?:\(?\b(?:wrong|incorrect|false|a mistake|an error|not right|not true)\b|[”"»])/i;
   const hedged = (text, at, end) => {
-    let from = Math.max(text.lastIndexOf('. ', at - 1), text.lastIndexOf('!', at - 1), text.lastIndexOf('?', at - 1), text.lastIndexOf('\n', at - 1), text.lastIndexOf(';', at - 1)) + 1;
+    /* Only the 300 characters before it: a sentence that frames a sum is
+       never longer, and searching back to the start of the answer for every
+       match made a 140,000-character answer take a second and a half. */
+    const w0 = Math.max(0, at - 300), back = text.slice(w0, at);
+    let from = w0 + Math.max(back.lastIndexOf('. '), back.lastIndexOf('!'), back.lastIndexOf('?'), back.lastIndexOf('\n'), back.lastIndexOf(';')) + 1;
     /* "Many think it is 10, but 0.15 × 80 = 13": a "but" starts the claim. */
     const but = text.slice(from, at).search(/\bbut\b(?![\s\S]*\bbut\b)/i);
     if(but >= 0) from += but + 3;
