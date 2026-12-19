@@ -123,7 +123,7 @@ section('In Spanish, the money screens are Spanish');
   ok(r.plans.per === '/ mes' && /dólares/.test(r.plans.fine), 'the price unit and the fine print', [r.plans.per, r.plans.fine]);
   ok(/^Mejora tu plan para usar AMV Apex$/.test(r.modal && r.modal.title), 'the upgrade window', r.modal);
   ok(r.modal.btns.includes('Obtener Elite'), 'and its buttons', r.modal.btns);
-  ok(['Uso', 'Pago', 'Facturas'].every(h => r.bill.heads.includes(h)), 'Billing’s sections', r.bill.heads);
+  ok(['Lo que obtienes', 'Pago', 'Facturas'].every(h => r.bill.heads.includes(h)), 'Billing’s sections (usage moved to its own tab)', r.bill.heads);
   ok(r.bill.change === 'Ver planes', 'and its See plans button', r.bill.change);
   ok(!/\{plan\}|\{model\}/.test(JSON.stringify(r)), 'no {placeholder} reaches the screen');
   const cards = await page.evaluate(async () => {
