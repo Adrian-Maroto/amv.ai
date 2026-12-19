@@ -2828,11 +2828,11 @@ function _reportsPaint(host, d){
         '<div class="rp-sub">'+escH(r.seller||'unknown seller')+' \u00b7 '+escH((r.reasons||[]).join(', '))+' \u00b7 '+escH(when(r.lastAt))+'</div>'+
         ((r.notes||[]).length?'<div class="rp-note">'+escH(String(r.notes[0]).slice(0,220))+'</div>':'')+
       '</div>'+
-      '<div class="rp-count'+((r.count||0)>=(d.autoHideAt||3)?' hot':'')+'">'+(r.count||0)+'</div>'+
+      '<div class="rp-count'+((+r.count||0)>=(+d.autoHideAt||3)?' hot':'')+'">'+(+r.count||0)+'</div>'+
     '</div>').join('');
   host.innerHTML='<h3>Reported listings</h3>'+
-    '<div class="rp-total'+(list.length?' hot':'')+'">'+(d.openCount||0)+' open'+
-      '<span class="rp-sub2">hidden automatically at '+(d.autoHideAt||3)+' reports from different people</span></div>'+
+    '<div class="rp-total'+(list.length?' hot':'')+'">'+(+d.openCount||0)+' open'+
+      '<span class="rp-sub2">hidden automatically at '+(+d.autoHideAt||3)+' reports from different people</span></div>'+
     (rows||'<div class="fd-empty">Nothing has been reported.</div>')+
     (d.truncated?'<div class="rp-fine">More reports exist than this screen reads, so this is the busiest part of a longer list.</div>':'')+
     _shareReportsHTML(d);

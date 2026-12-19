@@ -69,7 +69,9 @@ const CEILING = {
      the page lost another in the Build 24 fixes. */
   /* 364 (Dec 16): DOWN one - the marketplace's blocked-listing dialog moved
      to sell.js with its write. */
-  'innerHTML assignments': [/\.innerHTML\s*\+?=(?!=)/g, 364],
+  /* 360 (Dec 19): DOWN four - the reported listings card moved to
+     settings-panes.js with its four writes (counted there now, below). */
+  'innerHTML assignments': [/\.innerHTML\s*\+?=(?!=)/g, 360],
   'insertAdjacentHTML calls': [/insertAdjacentHTML\s*\(/g, 11],
   'outerHTML assignments': [/\.outerHTML\s*=(?!=)/g, 7],
   'document.write (the checkout window’s own placeholder)': [/document\.write(ln)?\s*\(/g, 1],
@@ -116,7 +118,10 @@ section('The files fetched on demand are held to the same account');
      up one - the Family pane's notice that Family has closed (family.js),
      fixed sentences through escH. */
   /* 283 (Dec 16): up one - that dialog, in sell.js, unchanged. */
-  const LAZY = { 'innerHTML assignments': [CEILING['innerHTML assignments'][0], 283], 'insertAdjacentHTML calls': [CEILING['insertAdjacentHTML calls'][0], 3], 'outerHTML assignments': [CEILING['outerHTML assignments'][0], 3] };
+  /* 287 (Dec 19): up four - the reported listings card's writes, moved from
+     the page (its ceiling went down four); every text in them is escaped and
+     its counts are made numbers. */
+  const LAZY = { 'innerHTML assignments': [CEILING['innerHTML assignments'][0], 287], 'insertAdjacentHTML calls': [CEILING['insertAdjacentHTML calls'][0], 3], 'outerHTML assignments': [CEILING['outerHTML assignments'][0], 3] };
   /* innerHTML 279 (Dec 14): up one - a notebook's text cell (notebook.js)
      is drawn by the page's own md(), the renderer that draws everything the
      engine writes; nothing else in a notebook is drawn as markup. */
