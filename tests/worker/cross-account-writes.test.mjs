@@ -34,7 +34,10 @@ const src = readFileSync(join(ROOT, 'amv-backend.js'), 'utf8');
    account deletion's erasure is a function of its own so the cron can finish
    one that failed part-way (OPS-004), and a check that read only the route
    would go blind to every write it makes. */
-const HANDS_OFF = { authDeleteAccount: ['_eraseAccount'] };
+/* Joining a team, by invitation or by a domain join link, is one routine
+   (_teamAddMember, Dec 19): both routes are read with it, so its membership
+   and pointer writes stay in view. */
+const HANDS_OFF = { authDeleteAccount: ['_eraseAccount'], teamJoin: ['_teamAddMember'] };
 const bodyOf = (fn) => [functionBody(src, fn), ...(HANDS_OFF[fn] || []).map(f => functionBody(src, f))].filter(Boolean).join('\n');
 
 /* Keys that ARE the caller, however the code spells it. */

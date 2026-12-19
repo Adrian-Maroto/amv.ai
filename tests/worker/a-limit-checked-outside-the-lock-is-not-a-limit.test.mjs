@@ -323,12 +323,16 @@ section('The decision is made inside the lock, not beside it');
   ok(/_withKV\(env, 'teamlog'/.test(codeOnly(functionBody(src, '_teamAudit'))),
      'and so is the audit log', true);
 
+  /* The seat and its pointers are written in _teamAddMember (Dec 19), which
+     the invitation and the domain join link share. */
+  const add = codeOnly(functionBody(src, '_teamAddMember'));
   const join = codeOnly(functionBody(src, 'teamJoin'));
-  const iPtr = join.indexOf('userteam:');
-  const iRollback = join.indexOf('team_join_rolled_back');
+  const iPtr = add.indexOf('userteam:');
+  const iRollback = add.indexOf('team_join_rolled_back');
+  ok(iPtr > 0 && iRollback > iPtr, 'a pointer failure rolls the seat back', { ptr: iPtr, rollback: iRollback });
+  const iAdd = join.indexOf('_teamAddMember(');
   const iInvite = join.indexOf('AMV_KV.delete(`invite:');
-  ok(iRollback > iPtr, 'a pointer failure rolls the seat back', { ptr: iPtr, rollback: iRollback });
-  ok(iInvite > iPtr, 'and the invite is consumed last, so a retry is possible', { ptr: iPtr, invite: iInvite });
+  ok(iAdd > 0 && iInvite > iAdd, 'and the invite is consumed last, so a retry is possible', { add: iAdd, invite: iInvite });
 }
 
 globalThis.fetch = realFetch;

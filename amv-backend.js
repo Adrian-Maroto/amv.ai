@@ -26865,6 +26865,83 @@ async function teamInvite(request, env){
   await _teamAudit(env, team, user.email, 'member_invited', { invitee, role:inviteRole });
   return json({ ok:true, inviteToken: token, inviteLink: `?invite=${token}` });
 }
+/* ONE WAY INTO A TEAM (Dec 19). An invitation and a domain join link
+   (33a-team-join-link.js) both end here, so the seat check inside the lock
+   and the pointer writes with their rollback are written once. Returns
+   { team } on success (already a member included) or { res } with the
+   refusal; the caller gives back whatever it claimed. */
+async function _teamAddMember(env, teamId, email, role, auditAction, auditDetail){
+  const team0 = await DB.get(env, 'team', teamId);
+  if(!team0) return { res: json({ error:'team gone' }, 404) };
+  let team = team0;
+  if(!team.members.find(m=>m.email===email)){
+    /* AMV-197: the seat check and the seat itself are one operation. Two people
+       redeeming the last invite together both saw room and both wrote, so the
+       team ended up one seat over its limit - or, when the writes landed the
+       other way, one of them joined and then vanished. */
+    let joined;
+    try{
+      joined = await _withTeam(env, team.id, (fresh) => {
+        if(!fresh) return { error:'team gone', status:404 };
+        fresh.members = fresh.members || [];
+        if(fresh.members.find(m=>m.email===email)) return { already:true };
+        /* Re-checked at redemption AND inside the lock: the invite may have
+           been sent when there was room and redeemed after the plan was
+           downgraded, or after somebody else took the last seat a moment ago.
+           Letting either through hands out a seat nobody is paying for. */
+        const limit = _teamSeatLimit(_teamPlan(fresh), fresh.customCfg);
+        if(fresh.members.length >= limit){
+          return { error:'This team has no free seats right now. Ask the owner to upgrade or free one up.',
+                   status:402, code:'seat_limit' };
+        }
+        fresh.members.push({ email, role, joinedAt:Date.now() });
+        team = fresh;
+        return { joined:true };
+      });
+    }catch(e){ if(!_isBusy(e)) throw e; return { res: _busyJson('team') }; }
+    if(joined && joined.error) return { res: json({ error: joined.error, code: joined.code }, joined.status||400) };
+    if(joined && joined.joined) await _teamAudit(env, team, email, auditAction, auditDetail);
+  }
+  /* AMV-034: A SEAT WITHOUT A POINTER IS A SEAT THE OWNER PAYS FOR AND NOBODY HOLDS.
+
+     Joining is three writes: the member goes into the team, then two pointers
+     say which team they are in. The membership is what the owner is BILLED for;
+     the pointers are what lets the member reach it and what makes their requests
+     spend the team's allowance.
+
+     A failure between them leaves the worst of both. The person is in the
+     members array, so a seat is counted and charged. They have no pointer, so
+     they cannot open the team and their usage draws on their own allowance
+     instead. And because `teamCreate` decides "are you already in a team" from
+     the pointer, they can go on to create their own - which is exactly the
+     abandoned-team billing hole its comment describes, reached without anybody
+     doing anything unusual.
+
+     KV has no transaction, so the answer is to compensate: if the pointers
+     cannot be written, give the seat back. A join that failed and left nothing
+     behind is a join somebody can simply retry.
+
+     The invite (or the link's use) is consumed LAST, so a retry is possible at all. */
+  try {
+    await env.AMV_KV.put(`userteam:${email}`, team.id);
+    await _setUserTeam(env, email, team.id);
+  } catch (e) {
+    try {
+      await _withTeam(env, team.id, (fresh) => {
+        if (!fresh) return;
+        fresh.members = (fresh.members || []).filter(m => String(m.email||'').toLowerCase() !== String(email||'').toLowerCase());
+      });
+    } catch (_) {
+      /* Said (Nov 3 audit SEC-001): "nothing was changed" is only true if this took. */
+      audit(env, 'team_join_rollback_failed', { team: team.id, email });
+      try { await alertOnce(env, 'team_join_rollback_failed', 'A team join was rolled back and the rollback did not take: a member may be listed who was told they were not added. See team_join_rollback_failed in the audit log.', 60); } catch (e) { /* logging */ }
+    }
+    audit(env, 'team_join_rolled_back', { team: team.id, email });
+    return { res: json({ error: 'AMV could not finish adding you to the team. Nothing was changed - please try again.',
+                  code: 'join_incomplete' }, 503) };
+  }
+  return { team };
+}
 async function teamJoin(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);
@@ -26894,76 +26971,9 @@ async function teamJoin(request, env){
      is safe: the invite record itself is what proves they were invited, and it
      is only deleted at the end, on success. */
   const _unspend = async () => { try { await _releaseClaim(env, 'inviteused', token); } catch (_) { /* a lock that expires on its own if this fails */ } };
-  const team0 = await DB.get(env, 'team', inv.teamId);
-  if(!team0) { await _unspend(); return json({ error:'team gone' }, 404); }
-  let team = team0;
-  if(!team.members.find(m=>m.email===user.email)){
-    /* AMV-197: the seat check and the seat itself are one operation. Two people
-       redeeming the last invite together both saw room and both wrote, so the
-       team ended up one seat over its limit - or, when the writes landed the
-       other way, one of them joined and then vanished. */
-    let joined;
-    try{
-      joined = await _withTeam(env, team.id, (fresh) => {
-        if(!fresh) return { error:'team gone', status:404 };
-        fresh.members = fresh.members || [];
-        if(fresh.members.find(m=>m.email===user.email)) return { already:true };
-        /* Re-checked at redemption AND inside the lock: the invite may have
-           been sent when there was room and redeemed after the plan was
-           downgraded, or after somebody else took the last seat a moment ago.
-           Letting either through hands out a seat nobody is paying for. */
-        const limit = _teamSeatLimit(_teamPlan(fresh), fresh.customCfg);
-        if(fresh.members.length >= limit){
-          return { error:'This team has no free seats right now. Ask the owner to upgrade or free one up.',
-                   status:402, code:'seat_limit' };
-        }
-        fresh.members.push({ email:user.email, role:inv.role||'member', joinedAt:Date.now() });
-        team = fresh;
-        return { joined:true };
-      });
-    }catch(e){ await _unspend(); if(!_isBusy(e)) throw e; return _busyJson('team'); }
-    if(joined && joined.error) { await _unspend(); return json({ error: joined.error, code: joined.code }, joined.status||400); }
-    if(joined && joined.joined) await _teamAudit(env, team, user.email, 'member_joined', { role: inv.role||'member' });
-  }
-  /* AMV-034: A SEAT WITHOUT A POINTER IS A SEAT THE OWNER PAYS FOR AND NOBODY HOLDS.
-
-     Joining is three writes: the member goes into the team, then two pointers
-     say which team they are in. The membership is what the owner is BILLED for;
-     the pointers are what lets the member reach it and what makes their requests
-     spend the team's allowance.
-
-     A failure between them leaves the worst of both. The person is in the
-     members array, so a seat is counted and charged. They have no pointer, so
-     they cannot open the team and their usage draws on their own allowance
-     instead. And because `teamCreate` decides "are you already in a team" from
-     the pointer, they can go on to create their own - which is exactly the
-     abandoned-team billing hole its comment describes, reached without anybody
-     doing anything unusual.
-
-     KV has no transaction, so the answer is to compensate: if the pointers
-     cannot be written, give the seat back. A join that failed and left nothing
-     behind is a join somebody can simply retry.
-
-     The invite is consumed LAST, so a retry is possible at all. */
-  try {
-    await env.AMV_KV.put(`userteam:${user.email}`, team.id);
-    await _setUserTeam(env, user.email, team.id);
-  } catch (e) {
-    try {
-      await _withTeam(env, team.id, (fresh) => {
-        if (!fresh) return;
-        fresh.members = (fresh.members || []).filter(m => String(m.email||'').toLowerCase() !== String(user.email||'').toLowerCase());
-      });
-    } catch (_) {
-      /* Said (Nov 3 audit SEC-001): "nothing was changed" is only true if this took. */
-      audit(env, 'team_join_rollback_failed', { team: team.id, email: user.email });
-      try { await alertOnce(env, 'team_join_rollback_failed', 'A team join was rolled back and the rollback did not take: a member may be listed who was told they were not added. See team_join_rollback_failed in the audit log.', 60); } catch (e) { /* logging */ }
-    }
-    await _unspend();
-    audit(env, 'team_join_rolled_back', { team: team.id, email: user.email });
-    return json({ error: 'AMV could not finish adding you to the team. Nothing was changed - please try the invite again.',
-                  code: 'join_incomplete' }, 503);
-  }
+  const added = await _teamAddMember(env, inv.teamId, user.email, inv.role || 'member', 'member_joined', { role: inv.role || 'member' });
+  if(added.res){ await _unspend(); return added.res; }
+  const team = added.team;
   await env.AMV_KV.delete(`invite:${token}`);
   return json({ ok:true, team });
 }

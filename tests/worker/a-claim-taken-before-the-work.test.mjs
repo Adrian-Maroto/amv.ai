@@ -273,11 +273,15 @@ section('An invitation is spent only if somebody actually joined');
   /* Named individually, because the general statement above is satisfied by
      releasing on ONE path, and the transient one is the reason this matters:
      the team record being briefly busy must not consume somebody's invite. */
-  const busy = src2.indexOf('_busyJson');
-  ok(busy > 0 && /_unspend\(\)/.test(src2.slice(Math.max(0, busy - 120), busy)),
+  /* Since Dec 19 the seat is taken in _teamAddMember, shared with the domain
+     join link; every refusal it returns comes back as { res }, and teamJoin
+     gives the claim back on that before returning it. */
+  const add = codeOnly(functionBody(src, '_teamAddMember') || '');
+  ok(/if\(added\.res\)\{\s*await _unspend\(\);/.test(src2),
+     'every refusal from the shared join step gives the claim back', true);
+  ok(/return \{ res: _busyJson\('team'\) \}/.test(add),
      'including when the team record was momentarily busy - which resolves in a second', true);
-  const seat = src2.indexOf('joined.error');
-  ok(seat > 0 && /_unspend\(\)/.test(src2.slice(seat, seat + 120)),
+  ok(/if\(joined && joined\.error\) return \{ res:/.test(add) && /seat_limit/.test(add),
      'and when the team turned out to have no free seat', true);
 }
 
