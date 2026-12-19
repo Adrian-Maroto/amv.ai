@@ -344,6 +344,7 @@ const BACKUP_NEVER = [
   'emailhealth:',           // the provider's last refusal of the sender, re-learned on the next send
   'smsverify:',             // a phone confirmation code, same reason
   'invite:',                // a pending invitation with its code, like link: above
+  'teamjoin:',              // a team's join link (Dec 19): restoring one would reopen a link its owner turned off
   'resume:',                // a half-finished answer, held for minutes
   /* apikey: was briefly on the OTHER list, reasoned as "these are only
      hashes". That is true about reading the file and wrong about restoring

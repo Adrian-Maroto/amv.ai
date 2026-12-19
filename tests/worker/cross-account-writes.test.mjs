@@ -37,7 +37,7 @@ const src = readFileSync(join(ROOT, 'amv-backend.js'), 'utf8');
 /* Joining a team, by invitation or by a domain join link, is one routine
    (_teamAddMember, Dec 19): both routes are read with it, so its membership
    and pointer writes stay in view. */
-const HANDS_OFF = { authDeleteAccount: ['_eraseAccount'], teamJoin: ['_teamAddMember'] };
+const HANDS_OFF = { authDeleteAccount: ['_eraseAccount'], teamJoin: ['_teamAddMember'], teamJoinLinkUse: ['_teamAddMember'] };
 const bodyOf = (fn) => [functionBody(src, fn), ...(HANDS_OFF[fn] || []).map(f => functionBody(src, f))].filter(Boolean).join('\n');
 
 /* Keys that ARE the caller, however the code spells it. */
@@ -98,6 +98,8 @@ const CLASSIFIED = {
   teamCreate:        'the team is keyed by an id generated here',
   teamInvite:        'the invite is keyed by its own token',
   teamJoin:          'the team the invite names',
+  teamJoinLink:      'the caller\'s own team, resolved from their membership and checked for the right to invite (the domain: owner only); the one-team-per-domain index is claimed only when free or already this team\'s, as company sign-in does',
+  teamJoinLinkUse:   'the team the link names, only when the link is the team\'s current one, its domain is proved, and the caller\'s own PROVED address is at that domain; the seat is taken in the team\'s lock',
   teamRemove:        'role-checked team membership',
   teamLeave:         'the caller removing themselves',
   teamSetRole:       'role-checked',

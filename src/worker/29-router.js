@@ -1173,6 +1173,9 @@ async function _route(request, env, ctx) {
     case '/team/join':       return teamJoin(request, env);
     case '/team/invite/peek':    return teamInvitePeek(request, env);
     case '/team/invite/decline': return teamInviteDecline(request, env);
+    case '/team/joinlink':       return teamJoinLink(request, env);
+    case '/team/joinlink/peek':  return teamJoinLinkPeek(request, env);
+    case '/team/joinlink/use':   return teamJoinLinkUse(request, env);
     case '/team/members':    return teamMembers(request, env);
     case '/team/remove':     return teamRemove(request, env);
     case '/team/leave':      return teamLeave(request, env);

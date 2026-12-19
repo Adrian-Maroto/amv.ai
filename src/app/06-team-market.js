@@ -607,6 +607,8 @@ function _teamSsoLoad(vc, team){
 
 /* Auto-redeem a team invite from ?invite=token */
 function _checkTeamInvite(){
+  /* A school's join link (?join=, Dec 19): handled in team-projects.js. */
+  if(/[?&]join=/.test(location.search)||loadStr('amv_pending_join')) _teamProjLoad().then(k=>k&&window._teamJoinLinkGo());
   try{
     /* An invite arriving before Teams is available was written to
        'amv_pending_invite' and never read by anything, so it was simply lost:

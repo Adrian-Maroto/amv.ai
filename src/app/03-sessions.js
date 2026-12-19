@@ -2537,6 +2537,7 @@ try{ window.signOutAndErase = signOutAndErase; }catch(e){}
 const _SIGNOUT_CLEAR_GLOBAL = [
   'amv_gtoken','amv_gtoken_exp','amv_oauth_return','amv_oauth_state',
   'amv_owner','amv_credits','amv_credits_autoreload',
+  'amv_pending_invite','amv_pending_join',
   'amv_market_local','amv_market_purchases','amv_market_wallet',
   'amv_market_ratings','amv_market_reviews','amv_market_installed','amv_market_threads',
   /* Which server issued the tokens sign-out just gave up: nothing left to bind. */

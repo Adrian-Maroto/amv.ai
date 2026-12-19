@@ -152,7 +152,10 @@ const _GLOBAL_KEYS = new Set(['amv_cookie_session','amv_links','amv_user','amv_t
      tokens arrive before the account is on screen) and read back as empty
      once the account was - which disabled the binding and lost the record of
      where the session lived (LESSONS 551). */
-  'amv_api_token_origin']);
+  'amv_api_token_origin',
+  /* A team invite or join link opened signed out waits for the account it
+     brings: scoped, it was filed under 'guest' and read back empty (Dec 19). */
+  'amv_pending_invite','amv_pending_join']);
 /* These were global, and should never have been. They are one person's
    profile and choices - the nickname AMV calls you, what you do, and the custom
    instructions that go into the system prompt - so on a shared device the

@@ -284,6 +284,7 @@ function _renderTeamManageNow(vc, team){
       '<div id="team-shared"><div style="color:var(--mu);font-size:var(--t-sm);padding:6px 0">Loading\u2026</div></div>'+
     '</div>'+
     (canManage?'<div class="ss2"><h3>Invite a teammate</h3><div class="sf" style="max-width:480px"><div class="team-inv-row"><div class="team-inv-mail"><label class="lbl">Email</label><input type="email" id="team-invite-email" placeholder="teammate@company.com" autocomplete="off"></div><div><label class="lbl">Role</label><select id="team-invite-role" class="sel"><option value="member">'+escH(T('Member'))+'</option><option value="admin">'+escH(T('Admin'))+'</option><option value="viewer">'+escH(T('Viewer'))+'</option></select></div><button class="btn bp" id="team-invite-btn" style="font-size:var(--t-sm)">Invite</button></div></div><div id="team-invite-result"></div></div>':'')+
+    (canManage?'<div class="ss2" id="team-joinlink"><h3>'+escH(T('Join link for a whole school or company'))+'</h3><div id="tjl-body" aria-live="polite"><div style="color:var(--mu);font-size:var(--t-sm);padding:6px 0">'+escH(T('Loading\u2026'))+'</div></div></div>':'')+
     '<div class="ss2"><h3>Members</h3><div class="vbreak">'+memberRows+'</div></div>'+
     (canManage?'<div class="ss2"><h3>'+escH(T('Usage this month'))+'</h3>'+
       '<p style="font-size:var(--t-sm);color:var(--mu);line-height:1.6;margin:0 0 10px">'+escH(T('Totals only, never what anybody asked. Counted from what the team pays for, by calendar month (UTC).'))+'</p>'+
@@ -305,7 +306,7 @@ function _renderTeamManageNow(vc, team){
       '<button class="btn bs" id="team-leave" style="font-size:var(--t-sm);color:var(--red-txt);border-color:var(--red-txt)">Leave team</button></div>')+
     (canManage?'<div class="ss2"><h3>Activity log <span style="font-weight:400;color:var(--mu);font-size:var(--t-xs)">(who did what)</span></h3><div id="team-audit"><div style="color:var(--mu);font-size:var(--t-sm);padding:8px 0">Loading\u2026</div></div></div>':'')+
   '</div></div>';
-  if(canManage) _teamUsageLoad();
+  if(canManage){ _teamUsageLoad(); _teamJoinLinkLoad(isOwner); }
   on($('team-invite-btn'),'click',async()=>{
     const email=$('team-invite-email')?.value.trim(); const r=$('team-invite-role')?.value||'member';
     if(!email){ toast('Enter an email','error'); return; }
@@ -477,6 +478,158 @@ function _teamUsageLoad(){
   });
 }
 try{ window._renderTeamManageNow = _renderTeamManageNow; }catch(e){}
+/* THE JOIN LINK, FOR A WHOLE SCHOOL OR COMPANY (owner, Dec 19). Four states,
+   one at a time: choose the domain (the owner), prove it with one DNS record,
+   make the link, and then copy it once, make a new one, or turn it off. The
+   server (33a-team-join-link.js) decides every one of them; this draws what
+   it says. The link itself is shown only when it is made - the server keeps
+   only its hash - so a link copied once is copied from here, once. */
+let _tjlFresh = '';
+async function _teamJoinLinkCall(body){
+  const r = await AMV_API._fetch('/team/joinlink', { method: 'POST', body: JSON.stringify(body) });
+  const d = await r.json().catch(() => ({}));
+  if(!r.ok || d.error){ const e = new Error(_refusalText(d) || T('That did not work. Try again.')); e.code = d.code; throw e; }
+  return d;
+}
+/* Its styles travel with it, as workspace.js's do: the Team screen is the
+   only place they are used, and the page itself is at its size limit. */
+function _tjlCss(){
+  if(document.getElementById('tjl-css')) return;
+  const st = document.createElement('style'); st.id = 'tjl-css';
+  st.textContent = `.tjl-say{ font-size:var(--t-sm); color:var(--mu); line-height:1.6; margin:0 0 var(--sp-3); max-width:62ch; }
+.tjl-row{ display:grid; gap:var(--sp-2); max-width:480px; }
+.tjl-rec{ background:var(--s2); border:1px solid var(--bd); border-radius:var(--r-md); padding:var(--sp-3); display:grid; gap:var(--sp-2); max-width:560px; }
+.tjl-rec-l{ display:flex; gap:var(--sp-3); align-items:baseline; flex-wrap:wrap; min-width:0; }
+.tjl-rec-k{ color:var(--mu); font-size:var(--t-xs); min-width:52px; }
+.tjl-rec-l code{ font-family:var(--mn); font-size:var(--t-sm); color:var(--tx); word-break:break-all; }
+.tjl-acts{ display:flex; gap:var(--sp-2); flex-wrap:wrap; margin-top:var(--sp-3); }
+.tjl-url{ display:block; font-family:var(--mn); font-size:var(--t-sm); word-break:break-all; margin:var(--sp-2) 0; }
+.tjl-msg{ font-size:var(--t-sm); color:var(--tx); margin:var(--sp-2) 0 0; }`;
+  document.head.appendChild(st);
+}
+function _teamJoinLinkDraw(j, isOwner, msg){
+  const host = $('tjl-body'); if(!host) return;
+  _tjlCss();
+  const mk = (tag, cls, text) => { const n = document.createElement(tag); if(cls) n.className = cls; if(text != null) n.textContent = String(text); return n; };
+  const btn = (label, cls, fn) => { const b = mk('button', 'btn ' + (cls || 'bs'), label); b.type = 'button'; b.addEventListener('click', async () => {
+    b.disabled = true; try{ await fn(); }catch(e){ b.disabled = false; _teamJoinLinkDraw(j, isOwner, (e && e.message) || ''); } }); return b; };
+  const act = async (body) => { const d = await _teamJoinLinkCall(body); if(d.link) _tjlFresh = location.origin + location.pathname + d.link; _teamJoinLinkDraw(d.join, isOwner, d.message || ''); };
+  const kids = [mk('p', 'tjl-say', T('One link for a class or an office: only people with a confirmed address at your domain can join, up to your seats.'))];
+  if(!j.domain){
+    if(!isOwner){ kids.push(mk('p', 'tjl-say', T('The team\u2019s owner chooses the domain first.'))); }
+    else {
+      const row = mk('div', 'sf tjl-row'); const lab = mk('label', 'lbl', T('Your domain, like yourschool.edu')); lab.htmlFor = 'tjl-domain';
+      const inp = mk('input'); inp.type = 'text'; inp.id = 'tjl-domain'; inp.autocomplete = 'off'; inp.spellcheck = false; inp.placeholder = 'yourschool.edu';
+      row.append(lab, inp, btn(T('Save domain'), 'bp', () => act({ action: 'domain', domain: inp.value.trim() })));
+      kids.push(row);
+    }
+  } else if(!j.verified){
+    kids.push(mk('p', 'tjl-say', T('Prove you own {0}: add this TXT record in your domain\u2019s DNS, then press Check.').replace('{0}', j.domain)));
+    if(j.record){
+      const rec = mk('div', 'tjl-rec');
+      for(const [k, v] of [[T('Name'), j.record.name], [T('Value'), j.record.value]]){ const line = mk('div', 'tjl-rec-l'); line.append(mk('span', 'tjl-rec-k', k), mk('code', '', v)); rec.appendChild(line); }
+      kids.push(rec);
+    }
+    const row = mk('div', 'tjl-acts');
+    if(isOwner){ row.append(btn(T('Check'), 'bp', () => act({ action: 'verify' })), btn(T('Change domain'), 'bs', () => act({ action: 'forget' }))); }
+    else row.appendChild(mk('p', 'tjl-say', T('The team\u2019s owner proves the domain.')));
+    kids.push(row);
+  } else {
+    kids.push(mk('p', 'tjl-say', T('Anyone with a confirmed {0} address can join, up to {1} seats ({2} used).').replace('{0}', j.domain).replace('{1}', j.seats.limit).replace('{2}', j.seats.used)));
+    const row = mk('div', 'tjl-acts');
+    if(j.link && j.link.on){
+      if(_tjlFresh){
+        const box = mk('div', 'team-invite-link'); box.append(mk('p', 'tjl-say', T('This link is shown once. Copy it now and share it with your class or team.')), mk('code', 'tjl-url', _tjlFresh));
+        const copy = mk('button', 'btn bs', T('Copy link')); copy.type = 'button'; const url = _tjlFresh;
+        copy.addEventListener('click', async () => { try{ await navigator.clipboard.writeText(url); toast(T('Link copied'), 'success'); }catch(e){ toast(T('Copy was blocked by your browser - select the link above and copy it.'), 'info', 6000); } });
+        box.appendChild(copy); kids.push(box);
+      } else kids.push(mk('p', 'tjl-say', T('A link is on. AMV shows it only when it is made: make a new one to copy it again.')));
+      row.append(btn(T('Make a new link'), 'bs', () => act({ action: 'create' })), btn(T('Turn off'), 'bs', () => { _tjlFresh = ''; return act({ action: 'revoke' }); }));
+    } else row.appendChild(btn(T('Make a link'), 'bp', () => act({ action: 'create' })));
+    if(isOwner) row.appendChild(btn(T('Change domain'), 'bs', () => { _tjlFresh = ''; return act({ action: 'forget' }); }));
+    kids.push(row);
+  }
+  if(msg){ const m = mk('p', 'tjl-msg', msg); m.setAttribute('role', 'status'); kids.push(m); }
+  host.replaceChildren(...kids);
+}
+async function _teamJoinLinkLoad(isOwner){
+  try{ const d = await _teamJoinLinkCall({ action: 'get' }); _teamJoinLinkDraw(d.join, isOwner, ''); }
+  catch(e){ const host = $('tjl-body'); if(host) host.textContent = (e && e.message) || T('That could not be loaded. Check your connection and try again.'); }
+}
+
+/* JOINING BY A LINK: asked, never joined on load, like an invitation. Who
+   the team is and which domain it admits come from the server; a reason it
+   cannot work for this person is said in the same window, with nothing to
+   press but OK. */
+/* From the address or kept through sign-in: a signed-out visitor is asked to
+   sign in or create an account first, and the link waits for them. */
+window._teamJoinLinkGo = function(){
+  let t = '';
+  try{ t = new URLSearchParams(location.search).get('join') || loadStr('amv_pending_join') || ''; }catch(e){}
+  if(!t) return;
+  try{ const u = new URL(location.href); if(u.searchParams.has('join')){ u.searchParams.delete('join'); history.replaceState(history.state, '', u.pathname + u.search + u.hash); } }catch(e){}
+  if(!AMVTeam.enabled()){
+    try{ saveStr('amv_pending_join', t); }catch(e){}
+    try{ openAuth('signup', T('Create your account or sign in with your school or work address to join the team.')); }catch(e){}
+    return;
+  }
+  try{ saveStr('amv_pending_join', ''); }catch(e){}
+  window._teamJoinLinkAsk(t);
+};
+window._teamJoinLinkAsk = async function(token){
+  const post = async (path) => {
+    const r = await AMV_API._fetch(path, { method: 'POST', body: JSON.stringify({ token }) });
+    const d = await r.json().catch(() => ({}));
+    if(!r.ok || d.error) throw new Error(_refusalText(d) || T('This join link has been turned off or replaced. Ask for the new one.'));
+    return d;
+  };
+  let info;
+  try{ info = await post('/team/joinlink/peek'); }
+  catch(e){ toast(e.message, 'error', 6000); return; }
+  const name = String((info.team && info.team.name) || T('a team'));
+  if(info.already){ toast(T('You are already in {0}.').replace('{0}', name), 'info', 5000); return; }
+  const ovr = $('ovr'); if(!ovr) return;
+  const mk = (tag, cls, text) => { const n = document.createElement(tag); if(cls) n.className = cls; if(text != null) n.textContent = String(text); return n; };
+  const ov = mk('div', 'ov'); ov.id = 'tjl-bg';
+  const ob = mk('div', 'ob ti-ob'); ob.setAttribute('role', 'dialog'); ob.setAttribute('aria-modal', 'true'); ob.setAttribute('aria-labelledby', 'tjl-t');
+  const x = mk('button', 'oc', '\u00d7'); x.type = 'button'; x.setAttribute('aria-label', T('Close'));
+  const h = mk('h2', '', T('Join {0}?').replace('{0}', name)); h.id = 'tjl-t';
+  const blocked = info.refusal ? info.refusal.error : (info.full ? T('This team is full right now. Ask its owner to free a seat or add more.') : '');
+  const p = mk('p', 'ob-sub', blocked || T('Anyone at {0} can join this team with this link. Teammates see what is shared into the team library - never your chats, what AMV remembers about you, or your connected accounts.').replace('{0}', info.domain));
+  const acts = mk('div', 'ghp-acts');
+  const close = () => closeOvr();
+  x.addEventListener('click', close);
+  ov.addEventListener('click', (e) => { if(e.target === e.currentTarget) close(); });
+  ob.addEventListener('keydown', (e) => { if(e.key === 'Escape'){ e.preventDefault(); close(); } });
+  if(blocked){
+    const okb = mk('button', 'btn bp', T('OK')); okb.type = 'button'; okb.id = 'tjl-ok'; okb.addEventListener('click', close); acts.appendChild(okb);
+  } else {
+    const no = mk('button', 'btn bs', T('Not now')); no.type = 'button'; no.id = 'tjl-no'; no.addEventListener('click', close);
+    const yes = mk('button', 'btn bp', T('Join')); yes.type = 'button'; yes.id = 'tjl-yes';
+    yes.addEventListener('click', async () => {
+      yes.disabled = no.disabled = true;
+      try{
+        const t0 = Date.now();
+        const joined = await post('/team/joinlink/use');
+        /* The page's own idea of the team, as an invitation's join sets it. */
+        if(joined.team) AMVTeam._cache = joined.team;
+        try{ if(typeof syncEntitlement === 'function') await syncEntitlement(); }catch(e){}
+        const v = S._entVerified, planNow = v && v.at >= t0 && v.plan && v.plan !== 'free' && PLANS[v.plan] ? PLANS[v.plan].name : '';
+        h.textContent = T('Welcome to {0}').replace('{0}', name);
+        p.textContent = planNow ? T('Congratulations - you are in. Your account is now on {0}, through the team.').replace('{0}', planNow)
+                                : T('Congratulations - you are in. Your plan shows here as soon as AMV confirms it.');
+        const go = mk('button', 'btn bp', T('Go to AMV')); go.type = 'button'; go.id = 'tjl-go';
+        go.addEventListener('click', () => { closeOvr(); try{ setTab('chat'); }catch(e){} });
+        acts.replaceChildren(go); setTimeout(() => go.focus(), 0);
+      }catch(e){ yes.disabled = no.disabled = false; p.textContent = e.message; }
+    });
+    acts.append(no, yes);
+  }
+  ob.append(x, h, p, acts); ov.appendChild(ob);
+  ovr.replaceChildren(ov); ovr.classList.add('on');
+  setTimeout(() => (acts.querySelector('.bp') || x).focus(), 0);
+};
+
 
 /* ACCEPT OR DECLINE AN INVITATION (owner, Dec 11). An invite link used to
    join the moment the page opened. Now it asks: which team, as what, and

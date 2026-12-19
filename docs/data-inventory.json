@@ -337,6 +337,13 @@
    "backup": false,
    "authority": "kv"
   },
+  "teamjoin": {
+   "class": "security",
+   "holds": "a team's domain join link, as the SHA-256 of its secret",
+   "kept": "until the link is replaced, turned off or its domain changes",
+   "backup": false,
+   "authority": "kv"
+  },
   "invsnap": {
    "class": "financial",
    "holds": "an investing snapshot",
