@@ -8975,7 +8975,8 @@ function renderChartSVG(spec){ return _guiLazy('chart', spec); }
    Substantial AI output (code files, full HTML pages, documents) is
    captured as an "artifact" and shown in the chat as a compact card.
    Clicking the card opens a rich side panel with Preview/Code tabs,
-   copy, download, and "Open in Dev". Small snippets stay inline.
+   download, share, and "Open in Coding" (owner, Dec 19: there is no Dev,
+   and no Copy here). Small snippets stay inline.
    ============================================================ */
 window._artifacts = window._artifacts || {};
 let _artifactSeq = 0;
@@ -9027,7 +9028,7 @@ function _artifactCardHTML(art){
 
 // ── Artifact side panel ───────────────────────────────────────
 // Opens a slide-in panel on the right showing the artifact with Preview/Code
-// tabs (Preview only for HTML), plus copy, download, and Open in Dev.
+// tabs (Preview only for HTML), plus download, share and Open in Coding.
 let _artifactPanelOpen=false, _artifactActiveTab='code';
 /* The blob URL currently behind the preview frame. Each render made a new one
    and none were ever released, so every tab switch and every reopen left
@@ -9117,11 +9118,10 @@ function _renderArtifactPanel(art){
     (tabs?'<div class="art-tabs">'+tabs+'</div>':'')+
     '<div class="art-body">'+body+'</div>'+
     '<div class="art-foot">'+
-      '<button class="btn" id="art-copy">Copy</button>'+
       '<button class="btn" id="art-download">Download</button>'+
       '<button class="btn" id="art-share">Share</button>'+
       (art.isHtml?'<button class="btn" id="art-studio">'+escH(T('Open in Studio'))+'</button>':'')+
-      (art.isHtml||/^(js|javascript|jsx|ts|typescript|tsx|html|css|py|python|react)$/i.test(art.lang)?'<button class="btn bp" id="art-dev">Open in Dev</button>':'')+
+      (art.isHtml||/^(js|javascript|jsx|ts|typescript|tsx|html|css|py|python|react)$/i.test(art.lang)?'<button class="btn bp" id="art-dev">'+escH(T('Open in Coding'))+'</button>':'')+
     '</div>';
   /* Filled after the markup is in the document, because the frame has to exist
      before it can be handed a page. */
@@ -9133,7 +9133,6 @@ function _renderArtifactPanel(art){
   // wire controls
   panel.querySelector('#art-x')?.addEventListener('click', closeArtifact);
   panel.querySelectorAll('[data-arttab]').forEach(b=>b.addEventListener('click',()=>{ _artifactActiveTab=b.dataset.arttab; _renderArtifactPanel(art); }));
-  panel.querySelector('#art-copy')?.addEventListener('click',()=>{ try{ navigator.clipboard.writeText(art.raw); toast('Copied','success',1500); }catch(e){} });
   panel.querySelector('#art-download')?.addEventListener('click',()=>_artifactDownload(art));
   panel.querySelector('#art-share')?.addEventListener('click',()=>_shareArtifact(art));
   /* A PAGE FROM CHAT, CARRIED ON IN STUDIO (Dec 12, research F080): it is
@@ -14509,7 +14508,7 @@ function _planPitch(key){
       [1,t('<b>Up to {n} Forge &amp; Apex messages a week</b>',{n:_topWeekLabel('pro')})],
       [1,t('Autonomous agents &amp; Crew, run from <b>Mission Control</b>')],
       [1,t('<b>Preview &amp; approve</b> every action before it runs')],
-      [1,t('Build &amp; ship real apps in Dev, connect mail, calendar &amp; files')],
+      [1,t('Build &amp; ship real apps in Coding, connect mail, calendar &amp; files')],
     ],
     reassure: t('One price, cancel anytime'),
   },
@@ -18519,7 +18518,7 @@ function _ownedForPage(page){ return _ownedMarketItems().filter(it=>_mktHome(it)
    so it only appears when the user actually owns something usable there. */
 function _ownedMarketHTML(page){
   const items=_ownedForPage(page); if(!items.length) return '';
-  const label={studio:'Use in Studio',dev:'Open in Dev',chat:'Try in chat'}[page]||'Use it';
+  const label=escH(T({studio:'Use in Studio',dev:'Open in Coding',chat:'Try in chat'}[page]||'Use it'));
   return `<div class="mc-sec mc-bought owned-plugins" id="owned-${page}">
     <div class="sec-head"><h3>${escH(T('Saved from others'))}</h3><span class="sec-sub">${escH(T('Made by somebody else and saved by you. Open one to put it in the box, ready to change before you send it.'))}</span></div>
     <div class="mc-grid">${items.slice(0,8).map(it=>`<div class="mc-card">

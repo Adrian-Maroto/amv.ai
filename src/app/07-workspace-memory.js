@@ -800,7 +800,7 @@ function _ownedForPage(page){ return _ownedMarketItems().filter(it=>_mktHome(it)
    so it only appears when the user actually owns something usable there. */
 function _ownedMarketHTML(page){
   const items=_ownedForPage(page); if(!items.length) return '';
-  const label={studio:'Use in Studio',dev:'Open in Dev',chat:'Try in chat'}[page]||'Use it';
+  const label=escH(T({studio:'Use in Studio',dev:'Open in Coding',chat:'Try in chat'}[page]||'Use it'));
   return `<div class="mc-sec mc-bought owned-plugins" id="owned-${page}">
     <div class="sec-head"><h3>${escH(T('Saved from others'))}</h3><span class="sec-sub">${escH(T('Made by somebody else and saved by you. Open one to put it in the box, ready to change before you send it.'))}</span></div>
     <div class="mc-grid">${items.slice(0,8).map(it=>`<div class="mc-card">
