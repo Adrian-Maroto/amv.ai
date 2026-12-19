@@ -8,7 +8,8 @@
    after the page appeared; the usage meters opened empty and grew. Held:
      · from the first frame to the last, the Usage card does not move;
      · the Refund section sits in the Payment card, after Usage;
-     · the meters paint from the answer the tab already holds;
+     · the meters are on the Usage tab now (Build 26 audit A130), and paint
+       there from the answer the tab already holds;
      · and the plan has room under the "Billing" title. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
@@ -45,16 +46,24 @@ const r = await page.evaluate(async () => {
   const rf = document.getElementById('bill-refund');
   const order = (a, b) => { const x = document.querySelector(a), y = document.querySelector(b); return !!(x && y && (x.compareDocumentPosition(y) & Node.DOCUMENT_POSITION_FOLLOWING)); };
   const h = document.querySelector('.vi-bill .bill-h'), n = document.querySelector('.vi-bill .bill-sum-n');
-  return { tops, firstMeters, refundShown: !!rf && !rf.hidden, refundInPayment: !!(rf && rf.closest('.bill-pm')),
+  const h0 = document.querySelector('.vi-bill .bill-h'), n0 = document.querySelector('.vi-bill .bill-sum-n');
+  const gap0 = h0 && n0 ? Math.round(n0.getBoundingClientRect().top - h0.getBoundingClientRect().bottom) : -1;
+  const billMeters = !!document.querySelector('.vi-bill #srv-usage .srv-row');
+  /* The Usage tab, from the same held answer, in its first frames. */
+  S.settingsPane = 'usage'; setTab('settings');
+  let usageMeters = false;
+  for (let i = 0; i < 8 && !usageMeters; i++) { usageMeters = !!document.querySelector('#srv-usage .srv-row'); if (!usageMeters) await new Promise(res => setTimeout(res, 25)); }
+  S.settingsPane = 'billing'; setTab('settings'); await new Promise(res => setTimeout(res, 100));
+  return { tops, firstMeters: !billMeters && usageMeters, refundShown: !!rf && !rf.hidden, refundInPayment: !!(rf && rf.closest('.bill-pm')),
     usageBeforeRefund: order('#set-sec-usage', '#bill-refund'),
-    gap: h && n ? Math.round(n.getBoundingClientRect().top - h.getBoundingClientRect().bottom) : -1 };
+    gap: gap0 };
 });
 
 section('Nothing you are reading moves after the page appears');
 {
   const seen = [...new Set(r.tops.filter(t => t !== null))];
   ok(seen.length === 1, 'the Usage card is in the same place in every frame of the first 600ms', r.tops);
-  ok(r.firstMeters, 'and its meters are there in the first frame, from the answer the tab already had', r.firstMeters);
+  ok(r.firstMeters, 'Billing shows no meters, and the Usage tab has them within its first frames, from the answer the tab already had', r.firstMeters);
 }
 
 section('Refunds belong with payment, below what you came to read');

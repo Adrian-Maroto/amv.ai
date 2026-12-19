@@ -44,9 +44,11 @@ section('The sections, in the order every billing screen people know uses');
      all the way down See plans"): the plan, Usage, then Payment - with
      invoices and leaving inside it - and See plans at the foot. */
   const r = await show('pro');
-  const want = ['Usage', 'Payment', 'Invoices'];
+  /* Since Dec 19 the used-so-far meters are on their own Usage tab (Build 26
+     audit A130); what the plan allows stays here, as What you get. */
+  const want = ['What you get', 'Payment', 'Invoices'];
   const idx = want.map(h => r.headings.indexOf(h));
-  ok(idx.every(i => i >= 0), 'usage, payment and its invoices are on the page', r.headings);
+  ok(idx.every(i => i >= 0), 'what the plan gives, payment and its invoices are on the page', r.headings);
   ok(idx[0] < idx[1] && idx[1] < idx[2], 'usage, then payment, then invoices', r.headings);
   ok(r.cancel, 'and cancelling is there, inside Payment', r.cancel);
   ok(r.headings[0] === 'Billing', 'under one heading', r.headings[0]);

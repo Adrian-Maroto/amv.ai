@@ -41,9 +41,10 @@ section('Six short sections, in the order the owner chose');
     groups: USER_SET_SECTIONS.filter(s => s.group !== undefined).length,
     navGroups: (renderSettingsView(), document.querySelectorAll('.sn-group').length),
   }));
-  ok(JSON.stringify(g.ids) === JSON.stringify(['account','billing','family','integrations','privacy','appearance']),
-     'Account, Plan & billing, Family, Connectors, Privacy, Appearance', g.ids);
-  ok(JSON.stringify(g.labels) === JSON.stringify(['Account','Plan & billing','Family','Connectors','Privacy','Appearance']),
+  /* Usage is its own tab beside Plan & billing (Build 26 audit A130). */
+  ok(JSON.stringify(g.ids) === JSON.stringify(['account','billing','usage','family','integrations','privacy','appearance']),
+     'Account, Plan & billing, Usage, Family, Connectors, Privacy, Appearance', g.ids);
+  ok(JSON.stringify(g.labels) === JSON.stringify(['Account','Plan & billing','Usage','Family','Connectors','Privacy','Appearance']),
      'named as a person would look for them', g.labels);
   ok(g.groups === 0 && g.navGroups === 0, 'and no headings over them', g);
 }
@@ -55,7 +56,7 @@ section('Every old address still goes where its content now lives');
      menu. A retired id that stopped resolving is a dead link somewhere nobody
      would think to look. Each one lands on the section that now holds it, with
      that row lit, and opens the folded part it asked for. */
-  const want = { security:'Privacy', usage:'Plan & billing', skills:'Connectors', language:'Appearance',
+  const want = { security:'Privacy', skills:'Connectors', language:'Appearance',
                  invite:'Account', teamset:'Account', about:'Account', capabilities:'Privacy',
                  api:'Connectors', projects:'Account' };
   const r = await page.evaluate(async (want) => {
@@ -71,6 +72,10 @@ section('Every old address still goes where its content now lives');
     }
     return out;
   }, want);
+  /* `usage` is a tab of its own again: it lights Usage and draws it. */
+  const u = await page.evaluate(async () => { S.settingsPane = 'usage'; renderSettingsView(); await new Promise(s => setTimeout(s, 350));
+    return { on: [...document.querySelectorAll('.sn-btn.on')].map(b => b.textContent.trim()).join('|'), body: !!document.getElementById('usage-body') }; });
+  ok(u.on === 'Usage' && u.body, 'usage lights Usage, and the Usage screen is drawn there', u);
   for (const x of r) {
     ok(x.on === want[x.id], x.id + ' lights ' + want[x.id], x.on);
     ok(x.anchored && x.visible, 'and its part is on screen', x);

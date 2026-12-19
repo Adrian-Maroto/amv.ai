@@ -90,8 +90,8 @@ Order of work (the audit's own): Connections; work stays where it was left; the 
 | A082 | P1 | Design proposal | Code and Studio | When a project is deleted or inaccessible, explain the problem and offer the existing library. | open | |
 | A083 | P1 | Observed issue | Code and Studio | Make truncated histories explicit and load older entries on demand. | open | |
 | A084 | P1 | Design proposal | Code and Studio | Show the last successful save and a recoverable unsynced state if persistence fails. | open | |
-| A085 | P0 | Observed issue | Navigation | Make the AMV AI wordmark a semantic, keyboard-accessible New chat action. | open | |
-| A086 | P1 | Design proposal | Navigation | Make the collapsed mobile A mark use the same action and accessible label as the full wordmark. | open | |
+| A085 | P0 | Observed issue | Navigation | Make the AMV AI wordmark a semantic, keyboard-accessible New chat action. | implemented | The mark is a button called New chat: click, Enter or Space opens an empty chat; the open conversation stays in Recents; an empty chat is reused. `the-mark-starts-a-new-chat`. |
+| A086 | P1 | Design proposal | Navigation | Make the collapsed mobile A mark use the same action and accessible label as the full wordmark. | implemented | At 320px only the A shows; it is the same button and starts a new chat. Same suite. |
 | A087 | P1 | Preserve and test | Navigation | Keep one global Back arrow in Code and Studio that always returns to Main Chat. | open | |
 | A088 | P1 | Design proposal | Navigation | Distinguish contextual controls such as undo, close and panel collapse from global navigation. | open | |
 | A089 | P0 | Observed issue | Handoff | Place See my handoffs beside the page title, above every composer field. | open | |
@@ -119,8 +119,8 @@ Order of work (the audit's own): Connections; work stays where it was left; the 
 | A111 | P1 | Design proposal | Plans and checkout | Give comparison actions a plan-specific accessible name and an explicit visible outcome. | open | |
 | A112 | P1 | Design proposal | Plans and checkout | Make the current subscription visibly selected and move management to a distinct action. | open | |
 | A113 | P1 | Design proposal | Plans and checkout | Keep Custom beside the consumer plan options and keep team purchasing clearly labeled per seat. | open | |
-| A114 | P0 | Observed issue | Plans and checkout | Route Get Custom to the same Configure your plan page as paid individual upgrades. | open | |
-| A115 | P0 | Design proposal | Plans and checkout | Carry one validated Custom quote through selection, configuration, review and hosted checkout. | open | |
+| A114 | P0 | Observed issue | Plans and checkout | Route Get Custom to the same Configure your plan page as paid individual upgrades. | blocked | The server does not sell the Custom plan at all (SELLABLE_PLANS has no custom), so Get Custom ends in "unknown plan". Moving the button would make a fake feature look real. Needs the owner’s billing decision: price Custom server-side from the validated amount, or hide it. |
+| A115 | P0 | Design proposal | Plans and checkout | Carry one validated Custom quote through selection, configuration, review and hosted checkout. | blocked | Same as A114. |
 | A116 | P1 | Design proposal | Plans and checkout | Offer a labeled numeric amount alongside the slider with synchronized keyboard steps. | open | |
 | A117 | P1 | Design proposal | Plans and checkout | Show exactly what the selected amount buys and recalculate entitlements from the same quote as the price. | open | |
 | A118 | P1 | Design proposal | Plans and checkout | Include Edit amount on the shared page and preserve the previous Custom selection on navigation. | open | |
@@ -135,8 +135,8 @@ Order of work (the audit's own): Connections; work stays where it was left; the 
 | A127 | P0 | Live validation | Plans and checkout | Activate the plan only after confirmation from the billing system. | open | |
 | A128 | P0 | Live validation | Plans and checkout | Test a real team purchase in a billing sandbox, including invited seats, seat quantity changes and permissions. | open | |
 | A129 | P1 | Design proposal | Plans and checkout | Remove the legacy Family offering from navigation, search and marketing while preserving access to needed account history. | open | |
-| A130 | P0 | Observed issue | Billing and usage | Create separate sibling Billing and Usage tabs in Settings. Remove the usage-to-billing alias. | open | |
-| A131 | P1 | Observed issue | Billing and usage | Use the existing Usage renderer in its own pane. Remove repeated quota meters from Billing. | open | |
+| A130 | P0 | Observed issue | Billing and usage | Create separate sibling Billing and Usage tabs in Settings. Remove the usage-to-billing alias. | implemented | Usage is its own Settings tab beside Plan & billing; the usage-to-billing alias is gone; `usage` lights Usage and draws the Usage screen. `settings-has-groups-that-do-work`, `settings-ends-where-its-items-end`. |
+| A131 | P1 | Observed issue | Billing and usage | Use the existing Usage renderer in its own pane. Remove repeated quota meters from Billing. | implemented | The one Usage renderer draws the tab; Billing keeps what the plan allows (What you get) and one line pointing to Usage, with no meters. `billing-opens-in-its-final-shape`, `billing-reads-in-the-order-you-decide-in`, `money-is-one-screen-not-four`. |
 | A132 | P1 | Observed issue | Billing and usage | Tighten the Billing header to the same 20–28 px content inset as Plans. | open | |
 | A133 | P1 | Design proposal | Billing and usage | Group current plan, renewal date and amount, masked payment method, receipt history and cancellation under Billing. | open | |
 | A134 | P1 | Observed issue | Billing and usage | Enlarge the 16 px-high cancellation control and show the effective date before final confirmation. | open | |
@@ -215,7 +215,7 @@ Order of work (the audit's own): Connections; work stays where it was left; the 
 | A207 | P1 | Design proposal | Dialogs and accessibility | Use consistent loading placeholders that reserve the final card or dialog height. | open | |
 | A208 | P1 | Design proposal | Dialogs and accessibility | Review help, privacy, terms and usage policy dialogs as readable documents. | open | |
 | A209 | P1 | Design proposal | Dialogs and accessibility | Keep optional analytics choice separate from required consent and make both options readable on phones. | open | |
-| A210 | P0 | Observed issue | Dialogs and accessibility | Mount Feedback in the shared modal layer with its own backdrop, dialog semantics and reliable stacking above the composer. | open | |
+| A210 | P0 | Observed issue | Dialogs and accessibility | Mount Feedback in the shared modal layer with its own backdrop, dialog semantics and reliable stacking above the composer. | implemented | Feedback is a real dialog on the modal layer: at six layouts, guest and signed in, the centre of all six controls is that control under real pointer input; typing reaches the report; Cancel and Escape close it back to the opener; a failed send keeps the form and the text and says so; a received one closes it. `the-feedback-form-takes-its-own-clicks`. |
 | A211 | P1 | Design proposal | Sharing and public pages | Preview exactly what a shared conversation will expose and identify its audience before creating a link. | open | |
 | A212 | P0 | Live validation | Sharing and public pages | Make link revocation observable on both account and public views. | open | |
 | A213 | P1 | Design proposal | Sharing and public pages | Show upload and history-import progress with accepted, skipped and unreadable files separated. | open | |

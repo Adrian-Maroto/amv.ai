@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="amv-build" content="1bd567eb3f2c25d8">
+<meta name="amv-build" content="877d1010eed7622b">
 <!-- shell note 1: THE BACKEND THIS COPY OF THE APP TALKS TO - docs/THE-PAGE-SHELL.md -->
 <meta name="amv-api-base" content="https://amv.homes/api"><!-- BUILD:APIBASE -->
 <!-- shell note 2: SECURITY HEADERS - docs/THE-PAGE-SHELL.md -->
@@ -9791,10 +9791,6 @@ padding:var(--sp-4) 0!important;margin:0!important}
 :is(#vc,#set-modal) .vi-bill .bill-sum-sub{margin-top:var(--sp-2)!important}
 :is(#vc,#set-modal) .vi-bill .bill-facts{margin:var(--sp-3) 0 0!important;gap:var(--sp-3) var(--sp-5)!important}
 :is(#vc,#set-modal) .vi-bill .bill-sum .bill-facts{border-top:1px solid var(--bd);padding-top:var(--sp-3)}
-.bill-meter{margin:0 0 var(--sp-3)}
-.bill-meter-bar{height:8px;border-radius:var(--r-pill);background:var(--s3);overflow:hidden}
-.bill-meter-bar span{display:block;height:100%;border-radius:inherit;background:var(--accent)}
-.bill-meter-t{margin-top:var(--sp-2);font-size:var(--t-sm);color:var(--mu)}
 .bill-link{margin-top:var(--sp-3);padding:0;border:0;background:none;color:var(--accent);font:500 var(--t-base)/1.4 var(--fn);cursor:pointer;min-height:32px}
 .bill-link:hover{text-decoration:underline}
 .bill-link:focus-visible{outline:2px solid var(--accent);outline-offset:2px;border-radius:var(--r-xs)}
@@ -9808,7 +9804,6 @@ padding:var(--sp-4) 0!important;margin:0!important}
 :is(#vc,#set-modal) .vi-bill .bill-facts > .bill-fact:nth-child(-n+2){padding-top:0!important}
 :is(#vc,#set-modal) .vi-bill .bill-sum{padding-bottom:var(--sp-4)!important}
 :is(#vc,#set-modal) .vi-bill .bill-sec-line{max-width:none!important;margin:0 auto!important}
-:is(#vc,#set-modal) .vi-bill .bill-srv{margin:0 0 var(--sp-3)}
 .upg{max-width:560px!important;padding:var(--sp-4) var(--sp-4) var(--sp-8)!important;text-align:center}
 .upg .upg-back{align-self:center!important;margin:0 auto var(--sp-4)!important;min-height:44px;padding:0 var(--sp-3)!important}
 .upg .upg-ladder{display:grid!important;grid-template-columns:repeat(4,minmax(0,1fr))!important;gap:2px!important;width:100%;margin:0 0 var(--sp-6)!important;padding:3px;background:var(--s2);border:1px solid var(--bd);border-radius:var(--r-lg)}
@@ -10957,6 +10952,10 @@ button#nav-av:focus-visible{ outline:2px solid var(--accent); outline-offset:2px
 .int-q:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .int-none-box{display:flex;flex-wrap:wrap;align-items:center;gap:var(--sp-3);padding:var(--sp-5) 0}
 .int-none-box .int-none{margin:0;color:var(--mu);max-width:60ch}
+.fb-err{margin:var(--sp-3) 0 0;font-size:var(--t-sm);color:var(--red);line-height:1.5}
+@media (max-height:480px){ .fb-modal{padding:16px} .fb-modal .fb-sub{display:none} .fb-modal textarea.inp{min-height:72px;height:72px} }
+button#app-brand{background:none;border:0;padding:0;margin:0;color:inherit;font:inherit;cursor:pointer;min-height:44px;border-radius:var(--r-sm)}
+button#app-brand:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </style>
 <!-- BUILD:CSS:END -->
 <script>
@@ -11146,10 +11145,13 @@ button#nav-av:focus-visible{ outline:2px solid var(--accent); outline-offset:2px
       <button class="ib" id="tsb" type="button" aria-label="Toggle sidebar" title="Toggle sidebar">
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
       </button>
-      <div class="logo-g" id="app-brand">
-        <div class="logo-mark logo-letter">A</div>
-        <span class="logo-wm">AMV<span class="logo-wm-dot">.</span>AI</span>
-      </div>
+      <!-- The mark is New chat (Build 26 audit A085, A086): a button, so a click,
+           Enter or Space starts an empty chat; the conversation that was open
+           stays in Recents. On a narrow phone only the A shows, same button. -->
+      <button type="button" class="logo-g" id="app-brand" data-dact="openFreshChat" aria-label="New chat" title="New chat">
+        <span class="logo-mark logo-letter" aria-hidden="true">A</span>
+        <span class="logo-wm" aria-hidden="true">AMV<span class="logo-wm-dot">.</span>AI</span>
+      </button>
       <span class="nav-crumb" id="nav-crumb"></span>
       <!-- Notifications: Crew results, work handed to you, approvals, security
            alerts (29b-notifications.js; the list is notifications.js). -->
@@ -11222,7 +11224,7 @@ button#nav-av:focus-visible{ outline:2px solid var(--accent); outline-offset:2px
 <div id="ovr"></div>
 
 <!-- BUILD:JS:START -->
-<script src="/app.f1fd43ca53ec.js" defer integrity="sha384-mPSenhRGBgV9qDMBEu8v2PvKUFGlx9+O8l5RJ/vCfveDGOkNnBAUzBmhM165bIjR" data-amv-app></script>
+<script src="/app.4016081b34fe.js" defer integrity="sha384-DP/t2yZGPt0uuRKSeDKVUgR+eXFJAFYqfG9d8ee3B/mxF7a/rbmrJtBqIXmVQHRy" data-amv-app></script>
 <script>(function(){var s=document.querySelector('script[data-amv-app]');if(!s)return;s.addEventListener('error',function(){try{if(document.getElementById('amv-load-failed'))return;var W={"es":["AMV no pudo terminar de cargarse. Revisa tu conexión y vuelve a cargar.","Volver a cargar"],"zh":["AMV 未能完成加载。请检查网络连接，然后重新加载。","重新加载"],"hi":["AMV पूरी तरह लोड नहीं हो सका। अपना कनेक्शन जाँचें, फिर दोबारा लोड करें।","दोबारा लोड करें"],"ar":["تعذّر إكمال تحميل AMV. تحقّق من اتصالك، ثم أعد التحميل.","إعادة التحميل"],"pt":["O AMV não conseguiu terminar de carregar. Verifique sua conexão e recarregue.","Recarregar"],"fr":["AMV n’a pas pu finir de se charger. Vérifiez votre connexion, puis rechargez.","Recharger"],"de":["AMV konnte nicht vollständig geladen werden. Prüfen Sie Ihre Verbindung und laden Sie neu.","Neu laden"],"ja":["AMV を最後まで読み込めませんでした。接続を確認してから再読み込みしてください。","再読み込み"],"ru":["AMV не удалось загрузить до конца. Проверьте подключение и перезагрузите страницу.","Перезагрузить"],"id":["AMV tidak dapat selesai dimuat. Periksa koneksi Anda, lalu muat ulang.","Muat ulang"],"bn":["AMV পুরোপুরি লোড হতে পারেনি। আপনার সংযোগ দেখে নিন, তারপর আবার লোড করুন।","আবার লোড করুন"],"ur":["AMV مکمل لوڈ نہیں ہو سکا۔ اپنا کنکشن چیک کریں، پھر دوبارہ لوڈ کریں۔","دوبارہ لوڈ کریں"],"tr":["AMV yüklenmeyi tamamlayamadı. Bağlantınızı kontrol edin, ardından yeniden yükleyin.","Yeniden yükle"],"vi":["AMV không thể tải xong. Hãy kiểm tra kết nối rồi tải lại.","Tải lại"],"it":["AMV non è riuscito a completare il caricamento. Controlla la connessione, poi ricarica.","Ricarica"],"ko":["AMV를 끝까지 불러오지 못했습니다. 연결을 확인한 다음 새로고침하세요.","새로고침"],"ta":["AMV முழுமையாக ஏற்றப்படவில்லை. உங்கள் இணைப்பைச் சரிபார்த்து, மீண்டும் ஏற்றவும்.","மீண்டும் ஏற்று"]},l='';try{l=localStorage.getItem('amv_lang')||'';}catch(e){}if(!W[l])l=String(navigator.language||'').toLowerCase().split('-')[0];var w=W[l]||["AMV could not finish loading. Check your connection, then reload.",'Reload'];var d=document.createElement('div');d.id='amv-load-failed';d.setAttribute('role','alert');d.dir='auto';if(W[l])d.lang=l;d.style.cssText='position:fixed;left:16px;right:16px;bottom:16px;z-index:2147483647;padding:14px 16px;border-radius:12px;background:#1c2128;color:#f2f1ee;font:15px/1.4 system-ui,sans-serif;display:flex;gap:12px;align-items:center;justify-content:space-between;box-shadow:0 8px 30px rgba(0,0,0,.35)';var t=document.createElement('span');t.textContent=w[0];var b=document.createElement('button');b.type='button';b.textContent=w[1];b.style.cssText='flex:none;min-height:44px;padding:0 18px;border-radius:10px;border:0;background:#f2f1ee;color:#1c2128;font:600 15px system-ui,sans-serif;cursor:pointer';b.addEventListener('click',function(){location.reload();});d.appendChild(t);d.appendChild(b);document.body.appendChild(d);}catch(e){}});})();</script>
 <!-- BUILD:JS:END -->
 </body>

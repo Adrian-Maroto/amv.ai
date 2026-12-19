@@ -31394,7 +31394,8 @@ function renderHelpView(){
      projects   -> teamset       both are the shared workspace */
 const SET_MERGED_INTO = {
   security: 'privacy',
-  usage: 'billing',
+  /* `usage` is its own tab again (Build 26 audit A130): what you pay and what
+     you have used are two questions. */
   skills: 'integrations',
   language: 'appearance',
   invite: 'account',
@@ -31449,7 +31450,8 @@ const USER_SET_SECTIONS=[
      it - and a suite renders every pane and fails on a word it does not show,
      so search never sends anybody to a section that is not about it. */
   {id:'account',label:'Account',find:['name','photo','profile','instructions','email','notifications','email me when amv is done','team','invite','seats','projects','about','terms','support','keyboard shortcuts','sign out'],icon:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'},
-  {id:'billing',label:'Plan & billing',find:['plan','usage','plans','payment','invoices'],icon:'<rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>'},
+  {id:'billing',label:'Plan & billing',find:['plan','plans','payment','invoices'],icon:'<rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>'},
+  {id:'usage',label:'Usage',find:['usage','messages','reset','activity'],icon:'<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>'},
   {id:'family',label:'Family',find:['family','invitation'],icon:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'},
   {id:'integrations',label:'Connectors',find:['connectors','skills','api keys','presets'],icon:'<circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" y1="9" x2="6" y2="21"/>'},
   {id:'privacy',label:'Privacy',find:['export','delete','memory','clear chats','password','security','account activity','web search','analytics','location','sign out'],icon:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'},
@@ -33107,19 +33109,29 @@ function openFeedback(kind){
   kind=(kind==='idea')?'idea':'bug';
   const ovr=$('ovr'); if(!ovr) return;
   const isBug=kind==='bug';
+  /* A REAL DIALOG ON THE MODAL LAYER (Build 26 audit A210). It went into the
+     overlay bare - no backdrop, no dialog - so in seven layouts the chat and
+     its composer sat over all six of its controls. Now it is the same layer
+     every other dialog uses, above the composer, focus starts in the report,
+     and Escape or the backdrop closes it back to what opened it. */
+  const opener=document.activeElement;
   ovr.innerHTML=
-    '<div class="fb-modal">'+
-      '<div class="fb-title">'+(isBug?'Report a bug':'Suggest a feature')+'</div>'+
+    '<div class="ov" id="fb-bg"><div class="fb-modal" role="dialog" aria-modal="true" aria-labelledby="fb-t">'+
+      '<div class="fb-title" id="fb-t">'+(isBug?'Report a bug':'Suggest a feature')+'</div>'+
       '<p class="fb-sub">'+(isBug?'What went wrong? The more detail, the faster we can fix it.':'What would make AMV better for you?')+'</p>'+
       '<div class="fb-types"><button class="fb-type'+(isBug?' on':'')+'" data-fbk="bug">\uD83D\uDC1E Bug</button><button class="fb-type'+(!isBug?' on':'')+'" data-fbk="idea">\uD83D\uDCA1 Idea</button></div>'+
       '<textarea id="fb-text" class="inp" rows="5" placeholder="'+(isBug?'When I click\u2026 I expected\u2026 but instead\u2026':'It would be great if AMV could\u2026')+'"></textarea>'+
       '<input id="fb-email" class="inp" style="margin-top:10px" placeholder="Your email (optional - so we can follow up)" value="'+escH((S.user&&S.user.email)||'')+'">'+
+      '<p class="fb-err" id="fb-err" role="alert" hidden></p>'+
       '<div class="fb-actions"><button class="btn bs" id="fb-cancel">Cancel</button><button class="btn bp" id="fb-send">Send feedback</button></div>'+
-    '</div>';
-  ovr.classList.add('on');
+    '</div></div>';
+  const fbClose=()=>{ closeOvr(); if(opener && opener.isConnected){ try{ opener.focus(); }catch(e){} } };
+  onBackdrop($('fb-bg'), fbClose);
+  on($('fb-bg'),'keydown',(e)=>{ if(e.key==='Escape'){ e.preventDefault(); fbClose(); } });
+  setTimeout(()=>{ try{ $('fb-text').focus(); }catch(e){} },0);
   let curKind=kind;
   ovr.querySelectorAll('[data-fbk]').forEach(b=>on(b,'click',()=>{ curKind=b.dataset.fbk; ovr.querySelectorAll('.fb-type').forEach(x=>x.classList.remove('on')); b.classList.add('on'); }));
-  on($('fb-cancel'),'click',closeOvr);
+  on($('fb-cancel'),'click',fbClose);
   on($('fb-send'),'click',async ()=>{
     const text=($('fb-text')?$('fb-text').value:'').trim();
     if(!text){ $('fb-text')&&$('fb-text').focus(); return; }
@@ -33144,7 +33156,15 @@ function openFeedback(kind){
     let sent=null;
     try{ sent = await AMV_API.support(curKind, text, { plan: loadStr('amv_plan')||'free', tab: S.tab }); }
     catch(e){ sent = { error: e && e.message }; }
-    closeOvr();
+    /* NOT SENT: THE REPORT STAYS (A210). The form stays open with what was
+       typed, says what happened, and the button tries again. */
+    if(!(sent && sent.ok)){
+      const er=$('fb-err');
+      if(er){ er.hidden=false; er.textContent=T('That could not be sent')+(sent&&sent.error?' ('+sent.error+')':'')+'. '+(_supportEmail()?T('What you wrote is still here, and saved on this device. Try again, or email {0}.').replace('{0}', _supportEmail()):T('What you wrote is still here, and saved on this device. Try again in a moment.')); }
+      if(btn){ btn.disabled=false; btn.textContent=T('Try again'); }
+      return;
+    }
+    fbClose();
 
     if(sent && sent.ok && sent.notified){
       toast('Thank you - your report is with the team.','success',4000);
@@ -33152,10 +33172,6 @@ function openFeedback(kind){
       /* It IS on the server and an operator will see it in the inbox; what we
          cannot promise is that anybody was paged about it tonight. */
       toast('Thank you - your report was received.'+(_supportEmail()?' If it is urgent, email '+_supportEmail()+' as well.':''),'success',6000);
-    } else if(_supportEmail()){
-      toast('That could not be sent'+(sent&&sent.error?' ('+sent.error+')':'')+'. It is saved on this device - to reach a person now, email '+_supportEmail()+'.','info',9000);
-    } else {
-      toast('That could not be sent, so it is saved on this device only and nobody has seen it. AMV has no support address configured - ask the operator to set one.','info',9000);
     }
     void res;
   });

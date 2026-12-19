@@ -1482,16 +1482,16 @@ function renderBillingView(targetEl){
   /* Where the server counts, its own meters are the usage - this month, the
      five-hour window, today and top engines, each with when it resets. */
   let srvOwned = false; try{ srvOwned = _usageServerOwned(); }catch(e){}
-  const usageCard = '<div class="ss2 bill-use" id="set-sec-usage"><h3>' + escH(T('Usage')) + '</h3>'
-    + (srvOwned ? '<div id="srv-usage" class="bill-srv"></div>' : '')
-    + (!srvOwned && usagePct !== null
-        ? '<div class="bill-meter" role="img" aria-label="' + escH(T('{0}% used this window').replace('{0}', usagePct)) + '">'
-            + '<div class="bill-meter-bar"><span style="width:' + usagePct + '%"></span></div>'
-            + '<div class="bill-meter-t">' + escH(T('{0}% used this window').replace('{0}', usagePct)) + (usageReset ? ' \u00b7 ' + escH(T('resets in {0}').replace('{0}', usageReset)) : '') + '</div>'
-          + '</div>'
-        : '')
+  /* USAGE HAS ITS OWN TAB (Build 26 audit A130, A131): the meters live there,
+     drawn by the one Usage renderer, so Billing no longer shows a second copy
+     of them. One line here says where they are. */
+  /* What the plan ALLOWS stays here, with the plan; what has been USED is on
+     the Usage tab. */
+  void usagePct; void usageReset; void srvOwned;
+  const usageCard = '<div class="ss2 bill-use" id="set-sec-usage"><h3>' + escH(T('What you get')) + '</h3>'
     + '<dl class="bill-facts">' + usageRows + '</dl>'
-    + '<button type="button" class="bill-link" data-stab="usage">' + escH(T('See your usage')) + '</button>'
+    + '<p class="set-sub">' + escH(T('How much of each limit you have used, and when it resets, is on the Usage tab.')) + '</p>'
+    + '<button type="button" class="bill-link" data-dact="goSettings" data-darg="usage">' + escH(T('See your usage')) + '</button>'
   + '</div>';
 
   vc.innerHTML=
