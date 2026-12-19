@@ -19159,3 +19159,17 @@ button#nav-av:focus-visible{ outline:2px solid var(--accent); outline-offset:2px
    screen, and at 1280px "Open in Dev" was cut by the panel's edge. */
 .art-foot{ flex-wrap:wrap; }
 .art-foot .btn{ flex:0 0 auto; white-space:nowrap; }
+
+/* ── LAYER A525: A CONVERSATION STARTS BELOW THE TOP STRIP ──────────────────
+   "Free plan · Upgrade" and the temporary-chat and study icons float over
+   the top of a conversation (they fade once it scrolls). On a phone the
+   first message started 28px under them, so the bubble covered "Upgrade"
+   and the icons sat on the bubble (found by the controls sweep,
+   `nothing-on-screen-is-cut-off-or-covered`). The conversation now starts
+   below the strip: 12px from the top plus the icons' 44px, plus a gap. */
+#cv:not(.cv-home) #cm{ padding-top:64px!important; }
+/* Scrolled, the conversation passes under the temporary-chat and study
+   icons; they had nothing behind them, so a message's words ran through
+   them ("x" under the book). The page's own colour behind them, as the plan
+   line has (SUGGESTIONS 63). */
+.cv-modes{ background:var(--bg); border-radius:var(--r-pill); }

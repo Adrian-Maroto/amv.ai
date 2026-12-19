@@ -108,7 +108,7 @@ comparisons, authorised access to the other assistants) to measure or finish.
 | 69 | Streaming look | Finding 16. |
 | 70-71 | Activity, actions | See 35 and 37. |
 | 72-74 | Screens, access, speed | In AMV, suites exist: `a-320-screen-shows-everything-whole`, `every-control-is-big-enough-to-hit`, the performance suites. |
-| 75 | Visual regression | Screenshots are taken and looked at by eye for each change; there is no automated screenshot comparison. Gap. |
+| 75 | Visual regression | Dec 19 - measured, not compared: `nothing-on-screen-is-cut-off-or-covered` walks every main screen, an answer with code and a table, the side panel, a chat's menu, the New project window, Coding, Studio and 18 Settings panes, at 390px and 1280px, and fails on any visible control that is off screen, cut by its box, or under something else (asked of the page at its centre). Pixel comparison against saved pictures was left out on purpose - it fails on a font hint, and a flaky check gets deleted. Its first run found the first message of every phone chat covering "Upgrade" and the study icon, and it catches the side panel's buttons running off a phone screen. |
 | 76 | Design comparison | Done by eye against published screenshots on Dec 8; a measured comparison needs access. |
 | 77-78 | Deliverables, acceptance | This file; acceptance needs the measurements above. |
 
