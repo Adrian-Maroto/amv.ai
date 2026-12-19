@@ -33362,5 +33362,24 @@
   "it": "Versione {0} di {1}",
   "ko": "버전 {0}/{1}",
   "ta": "பதிப்பு {0} / {1}"
+ },
+ "Check: the {0} column adds up to {1}, not {2}.": {
+  "es": "Comprobación: la columna {0} suma {1}, no {2}.",
+  "zh": "核对：“{0}”一列合计为 {1}，不是 {2}。",
+  "hi": "जाँच: {0} कॉलम का जोड़ {1} है, {2} नहीं।",
+  "ar": "تحقّق: مجموع عمود {0} هو {1}، وليس {2}.",
+  "pt": "Verificação: a coluna {0} soma {1}, não {2}.",
+  "fr": "Vérification : la colonne {0} fait {1} au total, pas {2}.",
+  "de": "Prüfung: Die Spalte {0} ergibt {1}, nicht {2}.",
+  "ja": "確認: 「{0}」列の合計は {1} です（{2} ではありません）。",
+  "ru": "Проверка: сумма столбца «{0}» — {1}, а не {2}.",
+  "id": "Cek: kolom {0} berjumlah {1}, bukan {2}.",
+  "bn": "যাচাই: {0} কলামের যোগফল {1}, {2} নয়।",
+  "ur": "جانچ: {0} کالم کا مجموعہ {1} ہے، {2} نہیں۔",
+  "tr": "Kontrol: {0} sütununun toplamı {1}, {2} değil.",
+  "vi": "Kiểm tra: cột {0} cộng lại là {1}, không phải {2}.",
+  "it": "Verifica: la colonna {0} somma {1}, non {2}.",
+  "ko": "확인: {0} 열의 합계는 {2}이(가) 아니라 {1}입니다.",
+  "ta": "சரிபார்ப்பு: {0} நெடுவரிசையின் கூட்டுத்தொகை {1}, {2} அல்ல."
  }
 }

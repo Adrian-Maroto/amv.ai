@@ -426,8 +426,7 @@ Next: the Re-verify list (item 27 done Dec 18).
   step and the methods really offered (money: owner approves before it
   ships); Team - My Team (members, roles, invites; an invitation opens
   Accept / Decline; Accept updates the plan, verified on the server); Tasks
-  - one big list by topic, about 200 per section, popular first, the
-  country's own last, never saying where an item comes from; polish of every
+  (done - item 36, Dec 15, replaced this); polish of every
   piece; design output quality; the chat audit's remaining gaps
   (docs/CHAT-AUDIT.md); country jobs.
 

@@ -9,6 +9,9 @@
      rounding its own decimals imply ("1/3 = 0.33" is right). A chain
      ("2 + 3 + 4 = 9") is left alone rather than half read: its middle step
      alone would look wrong when the whole is right.
+   - A unit conversion - "5 miles = 8.05 km", "20°C (68°F)", "100 lb is
+     about 45 kg" - allowing rounding and "about" (Dec 19).
+   - The "Total" row of a table, added up column by column (Dec 19).
    - A weekday given for a date - "Tuesday, March 3, 2026", "March 3, 2026 is
      a Tuesday", "3 March 2026 falls on a Friday" - against the calendar
      (Gregorian, 1583 to 2999).
@@ -106,7 +109,102 @@
     return out;
   }
 
-  function check(text){ return sums(text).concat(dates(text)); }
+
+  /* UNIT CONVERSIONS (Dec 19): "5 miles = 8.05 km", "20°C (68°F)", "100 lb is
+     about 45 kg". Loose on purpose - rounding and "about" are allowed, 1.5%
+     or half the last digit written, whichever is wider - so only a real
+     mistake ("5 miles = 10 km") is said. A UK gallon is a gallon too. */
+  const U = {};
+  const unit = (names, dim, f) => names.split('|').forEach(n => { U[n] = { dim, f }; });
+  unit('km|kilometer|kilometers|kilometre|kilometres', 'len', [1000]);
+  unit('m|meter|meters|metre|metres', 'len', [1]);
+  unit('cm|centimeter|centimeters|centimetre|centimetres', 'len', [0.01]);
+  unit('mm|millimeter|millimeters|millimetre|millimetres', 'len', [0.001]);
+  unit('mi|mile|miles', 'len', [1609.344]);
+  unit('yd|yard|yards', 'len', [0.9144]);
+  unit('ft|foot|feet', 'len', [0.3048]);
+  unit('in|inch|inches', 'len', [0.0254]);
+  unit('kg|kilogram|kilograms|kilo|kilos', 'mass', [1]);
+  unit('g|gram|grams', 'mass', [0.001]);
+  unit('lb|lbs|pound|pounds', 'mass', [0.45359237]);
+  unit('oz|ounce|ounces', 'mass', [0.028349523125]);
+  unit('st|stone', 'mass', [6.35029318]);
+  unit('l|liter|liters|litre|litres', 'vol', [1]);
+  unit('ml|milliliter|milliliters|millilitre|millilitres', 'vol', [0.001]);
+  unit('gal|gallon|gallons', 'vol', [3.785411784, 4.54609]);
+  unit('°c|celsius|degrees celsius|degrees c', 'temp', ['C']);
+  unit('°f|fahrenheit|degrees fahrenheit|degrees f', 'temp', ['F']);
+  const UNAME = Object.keys(U).sort((a, b) => b.length - a.length).map(n => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, '\\s+')).join('|');
+  const QTY = '(-?\\d{1,3}(?:,\\d{3})+(?:\\.\\d+)?|-?\\d+(?:\\.\\d+)?)\\s?(' + UNAME + ')(?![\\w²³])';
+  const LINK = '\\s*(?:=|≈|~|→|->|is|are|equals|is equal to|converts to|works out to|comes to|is about|is roughly|is approximately|is around|is nearly|or)\\s*(?:about\\s+|roughly\\s+|approximately\\s+|around\\s+|nearly\\s+|~\\s*|≈\\s*)?';
+  const CONV = [new RegExp('(?<![\\w.,])' + QTY + LINK + QTY, 'gi'), new RegExp('(?<![\\w.,])' + QTY + '\\s*\\(\\s*(?:about\\s+|roughly\\s+|approx\\.?\\s+|~\\s*|≈\\s*)?' + QTY + '\\s*\\)', 'gi')];
+  const toC = (v, u) => u === 'C' ? v : (v - 32) * 5 / 9;
+  const fromC = (v, u) => u === 'C' ? v : v * 9 / 5 + 32;
+  const sig = (x) => { const a = Math.abs(x); const r = a >= 100 ? Math.round(x) : a >= 10 ? Math.round(x * 10) / 10 : Math.round(x * 100) / 100; return r.toLocaleString('en-US', { maximumFractionDigits: 2 }); };
+  function units(text){
+    const out = [], seen = new Set();
+    for(const re of CONV){
+      re.lastIndex = 0;
+      let m;
+      while((m = re.exec(text)) && out.length < 20){
+        if(hedged(text, m.index, m.index + m[0].length)) continue;
+        const a = U[m[2].toLowerCase().replace(/\s+/g, ' ')], b = U[m[4].toLowerCase().replace(/\s+/g, ' ')];
+        if(!a || !b || a.dim !== b.dim || a === b) continue;
+        const va = num(m[1]), vb = num(m[3]);
+        if(!isFinite(va) || !isFinite(vb)) continue;
+        const key = m.index + ':' + m[0]; if(seen.has(key)) continue; seen.add(key);
+        let truths;
+        if(a.dim === 'temp') truths = [fromC(toC(va, a.f[0]), b.f[0])];
+        else { truths = []; for(const fa of a.f) for(const fb of b.f) truths.push(va * fa / fb); }
+        const tol = (t) => a.dim === 'temp' ? Math.max(1, 0.5 * Math.pow(10, -decs(m[3]))) : Math.max(0.5 * Math.pow(10, -decs(m[3])), 0.015 * Math.abs(t));
+        if(truths.some(t => Math.abs(t - vb) <= tol(t))) continue;
+        out.push({ kind: 'sum', said: m[1] + ' ' + m[2], right: sig(truths[0]) + ' ' + m[4], wrong: m[3] + ' ' + m[4] });
+      }
+    }
+    return out;
+  }
+
+  /* TOTALS IN A TABLE (Dec 19): a table whose last row is "Total" has each
+     number column added up. Only when every cell above is a plain number
+     (money signs and thousands commas allowed), no other row is a subtotal
+     or an average, and the column is not a percentage. */
+  const cellNum = (s) => {
+    let t = String(s || '').trim().replace(/[\u00a0\u202f\s]/g, '');
+    if(!t || /%/.test(t)) return NaN;
+    let neg = false;
+    if(/^\(.*\)$/.test(t)){ neg = true; t = t.slice(1, -1); }
+    t = t.replace(/^[-−]/, (x) => { neg = !neg; return ''; }).replace(/^(?:[$€£¥]|US\$|USD|EUR|GBP)/i, '').replace(/^[-−]/, (x) => { neg = !neg; return ''; });
+    if(!/^(\d{1,3}(,\d{3})+|\d+)(\.\d+)?$/.test(t)) return NaN;
+    const v = parseFloat(t.replace(/,/g, ''));
+    return neg ? -v : v;
+  };
+  const cellDecs = (s) => { const m = String(s).match(/\.(\d+)\)?\s*$/); return m ? m[1].length : 0; };
+  function totals(head, rows){
+    const out = [];
+    if(!rows || rows.length < 3) return out;
+    const last = rows[rows.length - 1];
+    if(!/^\s*(?:\*\*)?(grand\s+)?totals?\b/i.test(String(last[0] || ''))) return out;
+    const body = rows.slice(0, -1);
+    if(body.some(r => /\b(sub-?total|total|average|avg|mean|median)\b/i.test(String(r[0] || '')))) return out;
+    for(let j = 1; j < last.length; j++){
+      const name = String((head && head[j]) || '').trim();
+      if(!name || /%|percent|share|rate|average|avg|per\b|price|unit|each/i.test(name)) continue;
+      const t = cellNum(last[j]);
+      if(!isFinite(t)) continue;
+      const vals = body.map(r => cellNum(r[j]));
+      if(vals.length < 2 || vals.some(v => !isFinite(v))) continue;
+      const sum = vals.reduce((a, b) => a + b, 0);
+      const tol = 0.5 * Math.pow(10, -cellDecs(last[j])) + 1e-9 * Math.max(1, Math.abs(sum));
+      if(Math.abs(sum - t) <= tol) continue;
+      const d = Math.max(cellDecs(last[j]), ...body.map(r => cellDecs(r[j])));
+      const sign = (String(last[j]).trim().match(/^\(?([$€£¥]|US\$)/) || [])[1] || '';
+      const abs = Math.abs(sum).toLocaleString('en-US', { minimumFractionDigits: d, maximumFractionDigits: d });
+      out.push({ kind: 'total', col: name, right: (sum < 0 ? '-' : '') + sign + abs, wrong: String(last[j]).trim() });
+    }
+    return out;
+  }
+
+  function check(text){ return sums(text).concat(units(text), dates(text)); }
 
   /* The prose of one answer, without code, formulas or quotes. */
   function prose(el){
@@ -120,6 +218,7 @@
 
   function say(p){
     const tr = (k) => (typeof T === 'function' ? T(k) : k);
+    if(p.kind === 'total') return tr('Check: the {0} column adds up to {1}, not {2}.').replace('{0}', p.col).replace('{1}', p.right).replace('{2}', p.wrong);
     if(p.kind === 'sum') return tr('Check: {0} is {1}, not {2}.').replace('{0}', p.said).replace('{1}', p.right).replace('{2}', p.wrong);
     const lang = (document.documentElement.getAttribute('lang') || 'en');
     const at = new Date(Date.UTC(p.y, p.m, p.d));
@@ -144,6 +243,11 @@
       const old = b.parentNode && b.parentNode.querySelector(':scope > .ai-chk');
       if(old) old.remove();
       const found = check(text);
+      for(const tb of b.querySelectorAll('table')){
+        const trs = [...tb.querySelectorAll('tr')].map(r => [...r.children].map(c => c.textContent));
+        const hasHead = !!tb.querySelector('thead, th');
+        if(trs.length) found.push(...totals(hasHead ? trs[0] : null, hasHead ? trs.slice(1) : trs));
+      }
       if(!found.length) continue;
       const line = document.createElement('p');
       line.className = 'ai-chk';
@@ -155,4 +259,5 @@
 
   window._ansCheck = decorate;
   window._ansCheckText = check;
+  window._ansCheckTotals = totals;
 })();

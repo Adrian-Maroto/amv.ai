@@ -80,5 +80,50 @@ section('Thousands of generated sums and dates: no false alarm, no miss');
   ok(da === 0 && dm === 0, '5,000 dates from 1600 to 2899: none wrongly doubted, none wrong let through', { alarms: da, misses: dm });
 }
 
+section('A unit conversion is checked, allowing rounding and "about"');
+{
+  const r = check('So 5 miles = 10 km of running.');
+  ok(r.length === 1 && r[0].said === '5 miles' && r[0].right === '8.05 km' && r[0].wrong === '10 km', '5 miles is 8.05 km, not 10 km', r);
+  for (const t of ['30°C is 76°F', '100 lb is about 54 kg', '6 ft = 3 m', '1 gallon = 6 L', '500 g is 2 lb', '2 m = 20 cm', '1 kg = 3 lb'])
+    ok(says(t), 'caught: ' + t, check(t));
+  for (const t of ['5 miles = 8.05 km', '5 miles = 8 km', '20°C (68°F)', '37 °C = 98.6 °F', '-40 °C = -40 °F', '100 lb is about 45 kg', '6 ft (2 m)', '1 gallon = 4.55 litres', '1 gallon = 3.79 L',
+    '12 in = 30.48 cm', 'a 10 km run is 6.2 miles', 'I walked 5 km in 50 minutes', 'It costs 50 pounds (about $63)', 'If 1 mile = 2 km, then...', '1 stone = 6.35 kg'])
+    ok(!says(t), 'quiet: ' + t, check(t));
+  let s = 11; const rnd = () => { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; };
+  const P = [['miles', 'km', 1.609344], ['km', 'miles', 1 / 1.609344], ['kg', 'lb', 2.20462262], ['lb', 'kg', 0.45359237], ['ft', 'm', 0.3048], ['m', 'ft', 3.2808399], ['in', 'cm', 2.54], ['cm', 'in', 1 / 2.54], ['litres', 'gallons', 1 / 3.785411784], ['oz', 'g', 28.349523125]];
+  let alarms = [], misses = [];
+  for (let i = 0; i < 10000; i++) {
+    const [a, b, f] = P[i % P.length]; const d = i % 3; const v = +(1 + rnd() * 500).toFixed(d), t = v * f;
+    if (says(`That is ${v} ${a} = ${t.toFixed(d)} ${b} in all.`)) alarms.push(`${v} ${a} = ${t.toFixed(d)} ${b}`);
+    /* Wrong by far more than rounding or "about" allows. */
+    const w = t * (1.25 + rnd()) + 2;
+    if (!says(`That is ${v} ${a} = ${w.toFixed(d)} ${b} in all.`)) misses.push(`${v} ${a} = ${w.toFixed(d)} ${b}`);
+  }
+  ok(alarms.length === 0, '10,000 right conversions, no false alarm', alarms.slice(0, 3));
+  ok(misses.length === 0, 'and the same made clearly wrong, every one caught', misses.slice(0, 3));
+  let ta = 0, tm = 0;
+  for (let i = 0; i < 3000; i++) { const C = Math.round(-40 + rnd() * 140), F = Math.round(C * 9 / 5 + 32); if (says(`${C}°C (${F}°F)`)) ta++; if (!says(`${C}°C (${F + 10}°F)`)) tm++; }
+  ok(ta === 0 && tm === 0, '3,000 temperatures: none wrongly doubted, none wrong let through', { alarms: ta, misses: tm });
+}
+
+section('The Total row of a table is added up');
+{
+  const totals = (rows) => JSON.parse(JSON.stringify(ctx.window._ansCheckTotals(['Item', 'Qty', 'Cost'], rows)));
+  const r = totals([['Bread', '2', '$4.00'], ['Milk', '1', '$1.50'], ['Total', '3', '$6.50']]);
+  ok(r.length === 1 && r[0].col === 'Cost' && r[0].right === '$5.50' && r[0].wrong === '$6.50', 'the Cost column adds up to $5.50, not $6.50', r);
+  ok(totals([['Bread', '2', '$4'], ['Milk', '1', '$1'], ['**Total**', '4', '$5']]).length === 1, 'a wrong count in another column is caught too');
+  const quiet = [
+    [['Bread', '2', '$4.00'], ['Milk', '1', '$1.50'], ['Total', '3', '$5.50']],
+    [['Bread', '2', '1,200'], ['Milk', '1', '3,400'], ['Total', '3', '4,600']],
+    [['Bread', '2', '(100)'], ['Milk', '1', '300'], ['Total', '3', '200']],
+    [['Bread', '50%', '$4'], ['Milk', '50%', '$1'], ['Total', '100%', '$5']],
+    [['Bread', '2', '$4'], ['Subtotal', '2', '$4'], ['Milk', '1', '$1'], ['Total', '3', '$5']],
+    [['Bread', '2', 'n/a'], ['Milk', '1', '$1'], ['Total', '3', '$9']],
+    [['Bread', '2', '$4'], ['Milk', '1', '$1'], ['Average', '1.5', '$2.5']],
+    [['Bread', '2', '$4.004'], ['Milk', '1', '$1.004'], ['Total', '3', '$5.01']],
+  ];
+  quiet.forEach((rows, i) => ok(totals(rows).length === 0, 'quiet: ' + ['a right total', 'thousands commas', 'a negative in brackets', 'a percentage column', 'a table with a subtotal', 'a cell that is not a number', 'an Average row, not a Total', 'a total rounded from its parts'][i], totals(rows)));
+}
+
 report();
 done();

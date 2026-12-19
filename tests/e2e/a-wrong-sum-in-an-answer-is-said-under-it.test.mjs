@@ -20,6 +20,8 @@ const ANSWERS = [
   ['Show it as code', 'Here it is:\n\n```js\nconst total = 12 * 15; // 12 × 15 = 170\n```'],
   ['What is the classic wrong sum?', 'In 1984, Winston writes 2 + 2 = 5 to show he has given in.'],
   ['When is the launch?', 'The launch is on Wednesday, March 3, 2026, at nine.'],
+  ['The shopping list?', '| Item | Qty | Cost |\n|---|---|---|\n| Bread | 2 | $4.00 |\n| Milk | 1 | $1.50 |\n| Total | 3 | $6.50 |'],
+  ['How far is the delivery run?', 'The route is 5 miles (10 km) each way.'],
 ];
 const draw = (streamingLast) => page.evaluate(([answers, streamingLast]) => {
   localStorage.setItem('amv_cookie_consent', JSON.stringify({ essential: true })); document.getElementById('cookie-consent-banner')?.remove();
@@ -45,6 +47,8 @@ section('Only the wrong ones get a line, with the right figure');
   ok(l[2] === '', 'a sum inside code: nothing', l[2]);
   ok(l[3] === '', 'a sum that is wrong on purpose: nothing', l[3]);
   ok(/March 3, 2026 is a Tuesday, not a Wednesday/.test(l[4]), 'a wrong weekday: the day it really is', l[4]);
+  ok(l[5] === 'Check: the Cost column adds up to $5.50, not $6.50.', 'a table whose Total row is wrong: the column and what it adds up to', l[5]);
+  ok(l[6] === 'Check: 5 miles is 8.05 km, not 10 km.', 'a wrong conversion: what it really is', l[6]);
   const look = await page.evaluate(() => { const n = document.querySelector('.ai-chk'); const cs = getComputedStyle(n); return { size: parseFloat(cs.fontSize), border: cs.borderTopWidth, bg: cs.backgroundColor, tag: n.tagName }; });
   ok(look.size <= 13 && look.border === '0px' && /rgba\(0, 0, 0, 0\)|transparent/.test(look.bg), 'one small line, no box', look);
 }
