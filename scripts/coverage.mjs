@@ -92,17 +92,58 @@ if (retried.length) console.error('re-ran ' + retried.length + ' alone; ' + fail
 const covered = new Uint8Array(N), seen = new Uint8Array(N);
 const calledAt = new Set();
 const ours = (url) => /\/amv-backend\.js(\?|$)/.test(url) || /\/tests\/worker\/\.build\/[^/]+\.harness\.mjs(\?|$)/.test(url);
+/* NOT EVERY COPY IS THE BUNDLE PLUS A LINE (Dec 19). Some suites put a
+   line INTO their copy - queued-work-survives-a-key-rotation hooks the run
+   function - and every offset after it then pointed at the wrong source, so
+   _qUnreadable read as never called while that suite called it, and a
+   function nothing calls could as easily have read as called. Each copy is
+   read from disk: one inserted run is found and offsets past it are moved
+   back; a copy that differs any other way is left out and named. */
+const mapCache = new Map(), unmapped = new Set();
+function mapperFor(url){
+  const path = String(url).replace(/^file:\/\//, '').replace(/[?#].*$/, '');
+  if (mapCache.has(path)) return mapCache.get(path);
+  let text = ''; try { text = readFileSync(decodeURIComponent(path), 'utf8'); } catch (e) { text = ''; }
+  let m = null;
+  if (!text || /\/amv-backend\.js$/.test(path) || text.startsWith(backend)) m = (o) => o;
+  else {
+    /* Walk both: equal runs map one to one; at a difference, find where the
+       bundle picks up again (the next 200 characters of it, within 20,000
+       characters of the copy) and carry on. Text the suite put in or
+       replaced maps to nothing. */
+    const segs = []; let i = 0, j = 0, ok = true;   /* i in the copy, j in the bundle */
+    while (j < N) {
+      let k = 0; while (j + k < N && i + k < text.length && text.charCodeAt(i + k) === backend.charCodeAt(j + k)) k++;
+      if (k) { segs.push([i, j, k]); i += k; j += k; }
+      if (j >= N) break;
+      let found = -1, jj = j;
+      for (; jj < Math.min(N, j + 20000) && found < 0; jj += 50) { const probe = backend.slice(jj, jj + 200); if (probe.length < 50) break; const at2 = text.indexOf(probe, i); if (at2 >= 0 && at2 - i < 20000) found = at2; }
+      if (found < 0) { ok = false; break; }
+      jj -= 50;
+      /* Step back to the exact first character where they agree again. */
+      while (jj > j && found > i && text.charCodeAt(found - 1) === backend.charCodeAt(jj - 1)) { found--; jj--; }
+      i = found; j = jj;
+    }
+    if (ok && segs.length < 200) m = (o) => { for (const [a, b, k] of segs) if (o >= a && o <= a + k) return b + (o - a); return -1; };
+  }
+  if (!m) unmapped.add(path.split('/').pop());
+  mapCache.set(path, m);
+  return m;
+}
 for (const f of readdirSync(COV)) {
   let data; try { data = JSON.parse(readFileSync(join(COV, f), 'utf8')); } catch (e) { continue; }
   for (const sc of (data.result || [])) {
     if (!ours(String(sc.url || ''))) continue;
+    const at = mapperFor(sc.url); if (!at) continue;
     const local = new Int8Array(N).fill(-1);
     for (const fn of (sc.functions || [])) {
       const r0 = (fn.ranges || [])[0];
-      if (r0 && r0.count > 0 && r0.startOffset < N) calledAt.add(r0.startOffset);
+      if (r0 && r0.count > 0) { const s0 = at(r0.startOffset); if (s0 >= 0 && s0 < N) calledAt.add(s0); }
       /* Ranges come outermost first; an inner block overrides its parent. */
       for (const r of (fn.ranges || [])) {
-        const a = Math.max(0, r.startOffset), b = Math.min(N, r.endOffset);
+        const a0 = at(r.startOffset), b0 = at(r.endOffset);
+        if (a0 < 0 || b0 < 0) continue;
+        const a = Math.max(0, a0), b = Math.min(N, b0);
         if (a >= b) continue;
         local.fill(r.count > 0 ? 1 : 0, a, b);
       }
@@ -155,6 +196,7 @@ md += '## Every file\n\n| File | Functions called | Code |\n|---|---|---|\n'
   + '\n## Never called, outside the trust areas\n\n'
   + (perFile.filter(x => x.never.length && !TRUST.some(([, re]) => re.test(x.file))).map(x => '- `' + x.file + '`: ' + x.never.map(n => '`' + n + '`').join(', ')).join('\n') || 'None.') + '\n';
 mkdirSync(join(ROOT, 'docs'), { recursive: true });
+if (unmapped.size) md = md.replace('\n\n', '\n\nLeft out, because their copy of the Worker differs from it too much to be mapped back exactly: ' + [...unmapped].sort().join(', ') + '.\n\n');
 writeFileSync(join(ROOT, 'docs', 'COVERAGE.md'), md);
 rmSync(COV, { recursive: true, force: true });
 /* The ratchet. */
@@ -180,4 +222,4 @@ if (want || raise) {
   if (want && problems.length) { console.error('Coverage is below what this repository holds itself to:\n  - ' + problems.join('\n  - ')); process.exitCode = 1; }
   else if (want) console.log('every file is at or above its floor, and every trust-area function is called');
 }
-console.log('functions ' + sum.called + '/' + sum.fns + ' (' + pct(sum.called, sum.fns) + '), code ' + pct(sum.cov, sum.tot) + ' - docs/COVERAGE.md written' + (failed.length ? '; ' + failed.length + ' suites exited non-zero' : ''));
+console.log('functions ' + sum.called + '/' + sum.fns + ' (' + pct(sum.called, sum.fns) + '), code ' + pct(sum.cov, sum.tot) + ' - docs/COVERAGE.md written' + (unmapped.size ? '; ' + unmapped.size + ' copies left out (named in the report)' : '') + (failed.length ? '; ' + failed.length + ' suites exited non-zero' : ''));
