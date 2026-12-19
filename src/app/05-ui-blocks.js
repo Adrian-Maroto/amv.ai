@@ -114,14 +114,17 @@ function _artifactMeta(raw, lang, isHtml){
 }
 // Store an artifact, returning its record. Dedupes identical content within a
 // render pass so re-renders don't multiply artifacts.
-function _artifactStore(raw, lang, isHtml){
+function _artifactStore(raw, lang, isHtml, file){
   window._artifacts = window._artifacts || {};
   // reuse an existing artifact with identical content (stable across re-renders)
   for(const k in window._artifacts){ if(window._artifacts[k].raw===raw) return window._artifacts[k]; }
   const id='art'+(++_artifactSeq)+_rid(3);
   const meta=_artifactMeta(raw, lang, isHtml);
   const lines=raw.split('\n').length;
-  const rec={ id, raw, lang:lang||'', isHtml:!!isHtml, ...meta, lines };
+  const rec={ id, raw, lang:lang||'', isHtml:!!isHtml, ...meta, lines, file:file||'' };
+  /* Named by its file when the fence gives one (Dec 19): that name is also
+     what ties its versions together (art-versions.js). */
+  if(file) rec.title=file.split('/').pop().slice(0,48);
   window._artifacts[id]=rec;
   return rec;
 }
@@ -241,6 +244,8 @@ function _renderArtifactPanel(art){
   if(art.isHtml && _artifactActiveTab==='preview'){
     try{ _previewSend(panel.querySelector('.art-frame'), art.raw); }catch(e){}
   } else _codeRender(panel);
+  /* Earlier and later versions of this one in the chat (CHAT-AUDIT row 64). */
+  _lazyLoad('art-versions.js', () => !!window._artVersions).then(k => { k && panel.isConnected && window._artVersions(panel, art); });
   // wire controls
   panel.querySelector('#art-x')?.addEventListener('click', closeArtifact);
   panel.querySelectorAll('[data-arttab]').forEach(b=>b.addEventListener('click',()=>{ _artifactActiveTab=b.dataset.arttab; _renderArtifactPanel(art); }));
@@ -458,7 +463,7 @@ function md(text) {  if(!text) return '';
     // chars). Short snippets, one-liners, and shell commands stay inline.
     const worthy = isFullHtml || ((lines>=14 || raw.length>600) && lang && lang!=='text' && lang!=='');
     if(worthy && typeof _artifactStore==='function'){
-      const art=_artifactStore(raw, lang, isFullHtml);
+      const art=_artifactStore(raw, lang, isFullHtml, fm);
       return _hold(_artifactCardHTML(art), true);
     }
     /* NOTHING KEPT ASIDE (Build 21 audit AMV21-122). Every render filed the

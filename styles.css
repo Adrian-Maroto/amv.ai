@@ -19140,3 +19140,22 @@ button#nav-av:focus-visible{ outline:2px solid var(--accent); outline-offset:2px
    than pushing Copy off a phone screen. */
 .chdr .cfile{ font-family:var(--mn); color:var(--tx); min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; margin-inline-end:var(--sp-2); text-transform:none; }
 .chdr .cfile + span{ margin-inline-end:auto; flex:none; }
+
+/* ── LAYER A524: A PANEL ITEM'S OTHER VERSIONS ──────────────────────────────
+   CHAT-AUDIT row 64: under the title, "‹ Version 2 of 3 ›" when the chat
+   holds other versions of the same page or file. The arrows are full-size
+   targets; the count is the small muted text the subtitle uses. */
+.art-ver{ display:flex; align-items:center; gap:var(--sp-1); margin-top:2px; font-size:var(--t-xs); color:var(--mu); }
+.art-ver-b{ min-width:44px; min-height:44px; margin:-12px 0; display:inline-flex; align-items:center; justify-content:center; border:0; background:none; color:var(--tx); font-size:var(--t-lg); border-radius:var(--r-sm); cursor:pointer; }
+.art-ver-b:hover:not([disabled]){ background:var(--s2); }
+.art-ver-b:focus-visible{ outline:2px solid var(--accent); outline-offset:-4px; }
+.art-ver-b[disabled]{ color:var(--dim); cursor:default; }
+.art-ver-n{ font-variant-numeric:tabular-nums; }
+/* The arrow's 44px target is padded around its glyph; pulled back so the
+   glyph lines up with the subtitle above it. */
+.art-ver .art-ver-b:first-child{ margin-inline-start:-15px; }
+/* The panel's buttons wrap instead of running off the edge: on a phone
+   "Open in Studio" and "Open in Dev" ran into each other and past the
+   screen, and at 1280px "Open in Dev" was cut by the panel's edge. */
+.art-foot{ flex-wrap:wrap; }
+.art-foot .btn{ flex:0 0 auto; white-space:nowrap; }
