@@ -121,7 +121,10 @@ section('The files fetched on demand are held to the same account');
   /* 287 (Dec 19): up four - the reported listings card's writes, moved from
      the page (its ceiling went down four); every text in them is escaped and
      its counts are made numbers. */
-  const LAZY = { 'innerHTML assignments': [CEILING['innerHTML assignments'][0], 287], 'insertAdjacentHTML calls': [CEILING['insertAdjacentHTML calls'][0], 3], 'outerHTML assignments': [CEILING['outerHTML assignments'][0], 3] };
+  /* 289 (Dec 19): up two - art-versions.js reads the chat's own answers
+     through md(), the renderer the chat itself draws them with, into a
+     detached element; and draws its arrow row, every text in it escaped. */
+  const LAZY = { 'innerHTML assignments': [CEILING['innerHTML assignments'][0], 289], 'insertAdjacentHTML calls': [CEILING['insertAdjacentHTML calls'][0], 3], 'outerHTML assignments': [CEILING['outerHTML assignments'][0], 3] };
   /* innerHTML 279 (Dec 14): up one - a notebook's text cell (notebook.js)
      is drawn by the page's own md(), the renderer that draws everything the
      engine writes; nothing else in a notebook is drawn as markup. */
