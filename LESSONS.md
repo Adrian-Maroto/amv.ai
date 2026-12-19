@@ -16823,3 +16823,16 @@ same corpus found a schedule reader that took any "week" in a sentence as
 stops at a cap, sort by what matters before the cap, never by the order the
 data happens to be stored in; and test a parser with sentences that use its
 key words for something else.
+
+
+## 703 (Dec 19) - the quick check is not the check before a push
+
+Twice in one day main went red after a push that passed the quick check:
+code moved into a fetched file, then a new fetched file, each carried
+innerHTML writes past `the-page-grows-no-new-markup-sinks`, a source-reading
+suite the quick check does not run. The push came before the full check
+because the auto-push hook asks for one at the end of every turn. Running
+every Worker suite (`node tests/run.mjs worker`, 496 suites, about three
+minutes) caught both, and would have before the push. Rule: before any push
+that adds, moves or removes code, run the Worker suites as well as the quick
+check; the full check still follows before anything is called done.
