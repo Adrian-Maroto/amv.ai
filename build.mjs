@@ -263,6 +263,10 @@ function emitSandbox() {
   writeFileSync('art-versions.js', readFileSync('src/chat/art-versions.js'));
   /* Flashcards and practice tests, fetched when an answer holds one. */
   writeFileSync('pieces.js', readFileSync('src/pieces/pieces.js'));
+  /* A chart map's boundaries: Natural Earth 4.1.0 (public domain) at 1:110m, the
+     world-atlas 2.0.2 countries-110m.json byte for byte (sha384-yOCJ+8ShBm8U...,
+     the hash Studio's maps pin), fetched only when an answer holds a map. */
+  writeFileSync('world-110m.json', readFileSync('src/pieces/world-110m.json'));
   /* Deep research's plan card, fetched when deep research is sent. */
   writeFileSync('research-plan.js', readFileSync('src/research/research-plan.js'));
   /* What a chat is called, fetched with the first message. */
@@ -1338,6 +1342,7 @@ const PUBLISH = [
   'usage.js',              // the usage screen, fetched when it is opened
   'usage-mark.js',         // the usage mark beside the box and its panel, fetched when idle
   'pieces.js',             // flashcards and practice tests, fetched when an answer holds one
+  'world-110m.json',       // country boundaries for a map in an answer, fetched when one is drawn
   'code-colour.js',        // code colours, fetched when an answer or the code panel shows code in a named language
   'workspace.js',          // Script and Studio: the page's own left bar and its library, fetched when either opens
   'select-menu.js',        // AMV's own list for a <select> on a computer, fetched on the first press and when idle

@@ -728,6 +728,213 @@
     if (ymin < 0) svg.append(sv('line', { x1: pL, y1: Y(0), x2: W - pR, y2: Y(0), stroke: C.line, 'stroke-width': '1.5' }));
     return { svg, marks, shape: 'waterfall' };
   }
+  /* BOX PLOTS, BUBBLES, RADAR, CANDLESTICKS AND NETWORKS (finding 15, Dec 19).
+     The same rule as the histogram: what the drawing claims is worked out
+     here - quartiles, whiskers and outliers from the raw values; a candle
+     whose high or low does not hold its open and close is refused, not
+     drawn; a bubble's AREA, not its radius, is proportional to its size. */
+  function frameY(svg, W, H, lo, hi, label, u, pB){
+    const [ymin, ymax, ystep] = nice(lo, hi), yr = (ymax - ymin) || 1, pL = padL(ymin, ymax, ystep, label || u), pR = 16, pT = 16, iw = W - pL - pR, ih = H - pT - pB;
+    const Y = (v) => pT + ih * (1 - (v - ymin) / yr);
+    for (const v of ticks(ymin, ymax, ystep)) {
+      svg.append(sv('line', { x1: pL, y1: Y(v), x2: W - pR, y2: Y(v), stroke: 'rgba(139,146,154,.18)' }));
+      svg.append(sv('text', Object.assign({ x: pL - 8, y: Y(v) + 4, 'text-anchor': 'end' }, AX), tickFmt(v, ystep)));
+    }
+    if (label || u) svg.append(sv('text', Object.assign({ x: 12, y: pT + ih / 2, 'text-anchor': 'middle', transform: `rotate(-90 12 ${pT + ih / 2})` }, AX), label || u));
+    return { Y, pL, pR, pT, iw, ih };
+  }
+  function newSVG(W, H, name){
+    const svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, class: 'cht-svg', role: 'img' });
+    svg.append(sv('title', {}, name));
+    const marks = [];
+    const mark = (node, label, text) => { if (node.tagName !== 'text') node.append(sv('title', {}, label + ': ' + text)); node.setAttribute('data-i', marks.length); marks.push([node, label, text]); svg.append(node); return node; };
+    return { svg, marks, mark };
+  }
+  const catLabels = (svg, names, cx, slot, y) => {
+    const room = Math.max(4, Math.floor(slot / 7)), every = Math.max(1, Math.ceil(names.length / Math.max(1, Math.floor(names.length * slot / 56))));
+    const sh = shortAll(names, room);
+    names.forEach((_, i) => { if (i % every === 0) svg.append(sv('text', Object.assign({ x: cx(i), y, 'text-anchor': 'middle' }, AX), sh[i])); });
+  };
+  function boxSVG(spec, W){
+    const u = spec.unit || '', B = spec.boxes, H = W < 480 ? 280 : 320;
+    const { svg, marks, mark } = newSVG(W, H, spec.title || tr('Box plot'));
+    const lo = Math.min(...B.map(b => Math.min(b.min, ...b.out))), hi = Math.max(...B.map(b => Math.max(b.max, ...b.out)));
+    const { Y, pL, iw } = frameY(svg, W, H, lo, hi, spec.yLabel, u, 46);
+    const slot = iw / B.length, cx = (i) => pL + slot * (i + 0.5), bw = Math.max(8, Math.min(56, slot * 0.5));
+    B.forEach((b, i) => {
+      const col = PAL[i % PAL.length], x = cx(i);
+      svg.append(sv('line', { x1: x, y1: Y(b.max), x2: x, y2: Y(b.q3), stroke: C.line, 'stroke-width': '1.5' }));
+      svg.append(sv('line', { x1: x, y1: Y(b.q1), x2: x, y2: Y(b.min), stroke: C.line, 'stroke-width': '1.5' }));
+      [b.min, b.max].forEach(v => svg.append(sv('line', { x1: x - bw / 4, y1: Y(v), x2: x + bw / 4, y2: Y(v), stroke: C.line, 'stroke-width': '1.5' })));
+      mark(sv('rect', { x: x - bw / 2, y: Y(b.q3), width: bw, height: Math.max(1, Y(b.q1) - Y(b.q3)), rx: 2, fill: col, 'fill-opacity': '.35', stroke: col, 'stroke-width': '1.5' }), b.label,
+        fill('median {0}, middle half {1} to {2}, whiskers {3} to {4}, {5} values', withUnit(b.med, u), full(b.q1), full(b.q3), full(b.min), full(b.max), b.n) + (b.out.length ? '; ' + fill('outliers: {0}', b.out.slice(0, 12).map(full).join(', ') + (b.out.length > 12 ? '…' : '')) : ''));
+      svg.append(sv('line', { x1: x - bw / 2, y1: Y(b.med), x2: x + bw / 2, y2: Y(b.med), stroke: C.tx, 'stroke-width': '2.5' }));
+      b.out.slice(0, 200).forEach(v => svg.append(sv('circle', { cx: x, cy: Y(v), r: 3, fill: 'none', stroke: col, 'stroke-width': '1.5' })));
+    });
+    catLabels(svg, B.map(b => b.label), cx, slot, H - 46 + 18);
+    if (spec.xLabel) svg.append(sv('text', Object.assign({ x: pL + iw / 2, y: H - 8, 'text-anchor': 'middle' }, AX), spec.xLabel));
+    return { svg, marks, shape: 'box' };
+  }
+  function bubbleSVG(spec, W){
+    const u = spec.unit || '', D = spec.bubbles, H = W < 480 ? 300 : 340;
+    const { svg, marks, mark } = newSVG(W, H, spec.title || tr('Bubble chart'));
+    const big = Math.max(...D.map(d => d.size)) || 1, Rmax = Math.max(10, Math.min(36, W / 16)), R = (s) => Math.max(2, Rmax * Math.sqrt(s / big));
+    const { Y, pL, iw, ih, pT } = frameY(svg, W, H, Math.min(...D.map(d => d.y)), Math.max(...D.map(d => d.y)), spec.yLabel, u, 46);
+    const [xmin, xmax, xstep] = nice(Math.min(...D.map(d => d.x)), Math.max(...D.map(d => d.x))), xr = (xmax - xmin) || 1, X = (v) => pL + iw * ((v - xmin) / xr);
+    for (const v of ticks(xmin, xmax, xstep)) svg.append(sv('text', Object.assign({ x: X(v), y: H - 46 + 18, 'text-anchor': 'middle' }, AX), tickFmt(v, xstep)));
+    /* Largest first, so a small bubble is never hidden under a big one. */
+    D.map((d, i) => [d, i]).sort((a, b) => b[0].size - a[0].size).forEach(([d, i]) => {
+      const cy = Math.max(pT, Math.min(pT + ih, Y(d.y)));
+      mark(sv('circle', { cx: X(d.x), cy, r: R(d.size), fill: PAL[i % PAL.length], 'fill-opacity': '.55', stroke: PAL[i % PAL.length], 'stroke-width': '1.5' }), d.label || fmt(d.x),
+        (spec.xLabel || 'x') + ' ' + full(d.x) + ', ' + (spec.yLabel || 'y') + ' ' + withUnit(d.y, u) + ', ' + (spec.sizeLabel || tr('size')) + ' ' + full(d.size));
+    });
+    if (spec.xLabel) svg.append(sv('text', Object.assign({ x: pL + iw / 2, y: H - 8, 'text-anchor': 'middle' }, AX), spec.xLabel));
+    return { svg, marks, shape: 'bubble' };
+  }
+  function radarSVG(spec, W, off){
+    const u = spec.unit || '', L = spec.labels, S = spec.radar, n = L.length, vis = S.map((_, k) => k).filter(k => !off || !off.has(k));
+    const H = W < 480 ? 340 : 380, cx = W / 2, cy = H / 2 + 4, R = Math.min(W / 2 - 70, H / 2 - 44);
+    const { svg, marks, mark } = newSVG(W, H, spec.title || tr('Radar chart'));
+    const [, top, st] = nice(0, spec.max || Math.max(...[].concat(...S.map(x => x.values)))), at = (i, v) => { const a = -Math.PI / 2 + 2 * Math.PI * i / n, r = R * v / (top || 1); return [cx + r * Math.cos(a), cy + r * Math.sin(a)]; };
+    for (const v of ticks(0, top, st)) {
+      if (!v) continue;
+      svg.append(sv('path', { d: 'M' + L.map((_, i) => at(i, v).join(' ')).join('L') + 'Z', fill: 'none', stroke: 'rgba(139,146,154,.25)' }));
+      /* The outer ring is the scale's top, and its number would sit on the first axis's name. */
+      if (v < top) svg.append(sv('text', Object.assign({ x: cx + 4, y: at(0, v)[1] - 3 }, AX, { 'font-size': '10' }), tickFmt(v, st)));
+    }
+    const room = Math.max(6, Math.floor((W / 2 - R - 12) / 6.5));
+    L.forEach((l, i) => {
+      const [x, y] = at(i, top), [lx, ly] = at(i, top * 1.08), a = Math.cos(-Math.PI / 2 + 2 * Math.PI * i / n);
+      svg.append(sv('line', { x1: cx, y1: cy, x2: x, y2: y, stroke: 'rgba(139,146,154,.3)' }));
+      svg.append(sv('text', Object.assign({ x: lx, y: ly + 4, 'text-anchor': Math.abs(a) < 0.2 ? 'middle' : a > 0 ? 'start' : 'end' }, AX, { fill: C.t2 }), short(l, room)));
+    });
+    vis.forEach(k => {
+      const col = PAL[k % PAL.length], pts = S[k].values.map((v, i) => at(i, v));
+      svg.append(sv('path', { d: 'M' + pts.map(p => p.join(' ')).join('L') + 'Z', fill: col, 'fill-opacity': '.15', stroke: col, 'stroke-width': '2', 'stroke-dasharray': DASH[k % DASH.length] }));
+      pts.forEach((p, i) => mark(sv('circle', { cx: p[0], cy: p[1], r: 3.5, fill: col }), (S.length > 1 ? S[k].name + ' - ' : '') + L[i], withUnit(S[k].values[i], u)));
+    });
+    return { svg, marks, shape: 'radar' };
+  }
+  function candleSVG(spec, W){
+    const u = spec.unit || '', K = spec.candles, n = K.length, H = W < 480 ? 280 : 320;
+    const { svg, marks, mark } = newSVG(W, H, spec.title || tr('Candlestick chart'));
+    const { Y, pL, iw } = frameY(svg, W, H, Math.min(...K.map(k => k.l)), Math.max(...K.map(k => k.h)), spec.yLabel, u, 46);
+    const slot = iw / n, cx = (i) => pL + slot * (i + 0.5), bw = Math.max(1, Math.min(14, slot * 0.7));
+    K.forEach((k, i) => {
+      const up = k.c >= k.o, col = up ? PAL[1] : PAL[3], x = cx(i);
+      svg.append(sv('line', { x1: x, y1: Y(k.h), x2: x, y2: Y(k.l), stroke: col, 'stroke-width': '1.2' }));
+      mark(sv('rect', { x: x - bw / 2, y: Y(Math.max(k.o, k.c)), width: bw, height: Math.max(1, Math.abs(Y(k.o) - Y(k.c))), fill: up ? C.bg : col, stroke: col, 'stroke-width': '1.2' }), k.label || String(i + 1),
+        fill('open {0}, high {1}, low {2}, close {3}', withUnit(k.o, u), full(k.h), full(k.l), full(k.c)) + ' (' + (up ? '+' : '−') + full(Math.abs(+(k.c - k.o).toFixed(10))) + ')');
+    });
+    catLabels(svg, K.map((k, i) => k.label || String(i + 1)), cx, slot, H - 46 + 18);
+    return { svg, marks, shape: 'candlestick' };
+  }
+  function netSVG(spec, W){
+    const N = spec.nodes, E = spec.edges, n = N.length, H = W < 480 ? 340 : 400;
+    const { svg, marks, mark } = newSVG(W, H, spec.title || tr('Network diagram'));
+    /* A circle, in the order given: the same data always draws the same
+       picture, and no two names sit on each other. The most connected are
+       the largest. */
+    const deg = N.map(() => 0); E.forEach(e => { deg[e.a]++; deg[e.b]++; });
+    const cx = W / 2, cy = H / 2, R = Math.min(W / 2 - 64, H / 2 - 36), top = Math.max(1, ...deg);
+    const P = N.map((_, i) => { const a = -Math.PI / 2 + 2 * Math.PI * i / n; return [cx + R * Math.cos(a), cy + R * Math.sin(a), Math.cos(a)]; });
+    if (spec.directed) { const df = sv('defs', {}); const m = sv('marker', { id: 'nwa', viewBox: '0 0 10 10', refX: '10', refY: '5', markerWidth: '7', markerHeight: '7', orient: 'auto-start-reverse' }); m.append(sv('path', { d: 'M0 0L10 5L0 10Z', fill: C.line })); df.append(m); svg.append(df); }
+    const rad = (i) => 5 + 7 * Math.sqrt(deg[i] / top);
+    E.forEach(e => {
+      const [x1, y1] = P[e.a], [x2, y2] = P[e.b], d = Math.hypot(x2 - x1, y2 - y1) || 1, r2 = rad(e.b) + 2;
+      const ln = sv('line', Object.assign({ x1, y1, x2: x2 - (x2 - x1) * r2 / d, y2: y2 - (y2 - y1) * r2 / d, stroke: C.line, 'stroke-width': String(e.w ? 1 + 3 * e.w / spec.wmax : 1.5) }, spec.directed ? { 'marker-end': 'url(#nwa)' } : {}));
+      mark(ln, N[e.a].label + (spec.directed ? ' → ' : ' – ') + N[e.b].label, e.label || (e.w != null ? full(e.w) : tr('connected')));
+    });
+    const room = Math.max(6, Math.floor((W / 2 - R - 14) / 6.5));
+    N.forEach((v, i) => {
+      const [x, y, c] = P[i];
+      mark(sv('circle', { cx: x, cy: y, r: rad(i), fill: PAL[(v.group || 0) % PAL.length], stroke: C.bg, 'stroke-width': '1.5' }), v.label, fill(deg[i] === 1 ? '{0} connection' : '{0} connections', deg[i]));
+      svg.append(sv('text', Object.assign({ x: x + (Math.abs(c) < 0.2 ? 0 : c > 0 ? 1 : -1) * (rad(i) + 5), y: y + (Math.abs(c) < 0.2 ? (y < cy ? -rad(i) - 6 : rad(i) + 14) : 4), 'text-anchor': Math.abs(c) < 0.2 ? 'middle' : c > 0 ? 'start' : 'end' }, AX, { fill: C.t2 }), short(v.label, room)));
+    });
+    return { svg, marks, shape: 'network' };
+  }
+  /* A MAP OF COUNTRIES (finding 15, Dec 19). The boundaries are Natural Earth
+     4.1.0 at 1:110m (public domain), the world-atlas 2.0.2 file byte for byte
+     - the one Studio's maps pin by hash - published from AMV's own address
+     as world-110m.json and fetched only when an answer holds a map. Each
+     value is matched to a country by its ISO code (two or three letters, or
+     the number) or its name; one that matches nothing, or a country too small
+     to draw at this scale, is named under the map, never placed by guess.
+     The projection is Equal Earth, which keeps areas true, so a big country
+     is not made to look like more than it is. */
+  const ISO = 'AFAFG004ALALB008DZDZA012ASASM016ADAND020AOAGO024AIAIA660AQATA010AGATG028ARARG032AMARM051AWABW533AUAUS036ATAUT040AZAZE031BSBHS044BHBHR048BDBGD050BBBRB052BYBLR112BEBEL056BZBLZ084BJBEN204BMBMU060BTBTN064BOBOL068BABIH070BWBWA072BVBVT074BRBRA076IOIOT086BNBRN096BGBGR100BFBFA854BIBDI108KHKHM116CMCMR120CACAN124CVCPV132KYCYM136CFCAF140TDTCD148CLCHL152CNCHN156CXCXR162CCCCK166COCOL170KMCOM174CGCOG178CDCOD180CKCOK184CRCRI188CICIV384HRHRV191CUCUB192CYCYP196CZCZE203DKDNK208DJDJI262DMDMA212DODOM214ECECU218EGEGY818SVSLV222GQGNQ226ERERI232EEEST233ETETH231FKFLK238FOFRO234FJFJI242FIFIN246FRFRA250GFGUF254PFPYF258TFATF260GAGAB266GMGMB270GEGEO268DEDEU276GHGHA288GIGIB292GRGRC300GLGRL304GDGRD308GPGLP312GUGUM316GTGTM320GNGIN324GWGNB624GYGUY328HTHTI332HMHMD334VAVAT336HNHND340HKHKG344HUHUN348ISISL352ININD356IDIDN360IRIRN364IQIRQ368IEIRL372ILISR376ITITA380JMJAM388JPJPN392JOJOR400KZKAZ398KEKEN404KIKIR296KPPRK408KRKOR410KWKWT414KGKGZ417LALAO418LVLVA428LBLBN422LSLSO426LRLBR430LYLBY434LILIE438LTLTU440LULUX442MOMAC446MGMDG450MWMWI454MYMYS458MVMDV462MLMLI466MTMLT470MHMHL584MQMTQ474MRMRT478MUMUS480YTMYT175MXMEX484FMFSM583MDMDA498MCMCO492MNMNG496MSMSR500MAMAR504MZMOZ508MMMMR104NANAM516NRNRU520NPNPL524NLNLD528NCNCL540NZNZL554NINIC558NENER562NGNGA566NUNIU570NFNFK574MPMNP580MKMKD807NONOR578OMOMN512PKPAK586PWPLW585PSPSE275PAPAN591PGPNG598PYPRY600PEPER604PHPHL608PNPCN612PLPOL616PTPRT620PRPRI630QAQAT634REREU638ROROU642RURUS643RWRWA646SHSHN654KNKNA659LCLCA662PMSPM666VCVCT670WSWSM882SMSMR674STSTP678SASAU682SNSEN686SCSYC690SLSLE694SGSGP702SKSVK703SISVN705SBSLB090SOSOM706ZAZAF710GSSGS239ESESP724LKLKA144SDSDN729SRSUR740SJSJM744SZSWZ748SESWE752CHCHE756SYSYR760TWTWN158TJTJK762TZTZA834THTHA764TLTLS626TGTGO768TKTKL772TOTON776TTTTO780TNTUN788TRTUR792TMTKM795TCTCA796TVTUV798UGUGA800UAUKR804AEARE784GBGBR826USUSA840UMUMI581UYURY858UZUZB860VUVUT548VEVEN862VNVNM704VGVGB092VIVIR850WFWLF876EHESH732YEYEM887ZMZMB894ZWZWE716AXALA248BQBES535CWCUW531GGGGY831IMIMN833JEJEY832MEMNE499BLBLM652MFMAF663RSSRB688SXSXM534SSSSD728XKXKK983';
+  const isoOf = (() => { let m = null; return (k) => { if (!m) { m = new Map(); for (let i = 0; i < ISO.length; i += 8) { const a2 = ISO.slice(i, i + 2), a3 = ISO.slice(i + 2, i + 5), n = ISO.slice(i + 5, i + 8), r = { a2, a3, n }; m.set(a2, r); m.set(a3, r); m.set(n, r); } } return m.get(k); }; })();
+  let WORLD = null, worldP = null;
+  function loadWorld(){
+    if (worldP) return worldP;
+    worldP = fetch('world-110m.json', { credentials: 'same-origin' }).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); }).then(w => {
+      const t = w.transform, arcs = w.arcs.map(a => { let x = 0, y = 0; return a.map(p => { x += p[0]; y += p[1]; return [x * t.scale[0] + t.translate[0], y * t.scale[1] + t.translate[1]]; }); });
+      const ring = (ids) => { const out = []; ids.forEach((i, k) => { const a = i < 0 ? arcs[~i].slice().reverse() : arcs[i]; (k ? a.slice(1) : a).forEach(p => out.push(p)); });
+        /* Unwrapped across the date line, then clipped to the map's outline. */
+        let off = 0, prev = null; const u = out.map(([lo, la]) => { if (prev !== null) { if (lo + off - prev > 180) off -= 360; else if (lo + off - prev < -180) off += 360; } prev = lo + off; return [lo + off, la]; });
+        const mean = u.reduce((s, p) => s + p[0], 0) / u.length, sh = mean > 180 ? -360 : mean < -180 ? 360 : 0;
+        return sh ? u.map(p => [p[0] + sh, p[1]]) : u; };
+      WORLD = w.objects.countries.geometries.filter(g => g.id !== '010').map(g => ({ id: g.id || '', name: (g.properties && g.properties.name) || '',
+        rings: g.type === 'Polygon' ? g.arcs.map(ring) : g.type === 'MultiPolygon' ? [].concat(...g.arcs.map(pg => pg.map(ring))) : [] }));
+      return WORLD;
+    });
+    worldP.catch(() => { worldP = null; });
+    return worldP;
+  }
+  const EE = (lo, la) => { const A1 = 1.340264, A2 = -0.081106, A3 = 0.000893, A4 = 0.003796, l = lo * Math.PI / 180, th = Math.asin(Math.sqrt(3) / 2 * Math.sin(la * Math.PI / 180)), t2 = th * th, t6 = t2 * t2 * t2;
+    return [2 * Math.sqrt(3) * l * Math.cos(th) / (3 * (9 * A4 * t6 * t2 + 7 * A3 * t6 + 3 * A2 * t2 + A1)), th * (A1 + A2 * t2 + t6 * (A3 + A4 * t2))]; };
+  /* Which country each value is for. Names are compared without case or
+     accents, against the map's own names and English names from the codes. */
+  function placeOnMap(spec){
+    const fold = (x) => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+    let dn = null; try { dn = new Intl.DisplayNames(['en'], { type: 'region' }); } catch (e) {}
+    const byId = new Map(WORLD.map(c => [c.id, c])), byName = new Map(), isoByName = new Map();
+    WORLD.forEach(c => byName.set(fold(c.name), c));
+    if (dn) for (let i = 0; i < ISO.length; i += 8) { const r = isoOf(ISO.slice(i, i + 2)); try { isoByName.set(fold(dn.of(r.a2)), r); } catch (e) {} }
+    const got = new Map(), notFound = [], tooSmall = [];
+    spec.places.forEach(p => {
+      const code = String(p.code || '').toUpperCase();
+      let r = /^[A-Z]{2,3}$/.test(code) ? isoOf(code) : /^\d{1,3}$/.test(code) ? isoOf(code.padStart(3, '0')) : null, c = r ? byId.get(r.n) : null;
+      if (!c && !r) { c = byName.get(fold(p.label)) || null; if (!c) { r = isoByName.get(fold(p.label)) || null; c = r ? byId.get(r.n) : null; } }
+      const name = p.label || p.code;
+      if (c) { if (!got.has(c.id)) got.set(c.id, { c, p }); }
+      else (r ? tooSmall : notFound).push(name);
+    });
+    return { got, notFound, tooSmall };
+  }
+  function mapSVG(spec, W){
+    const u = spec.unit || '', H = Math.round(W * 0.52) + 54;
+    const { svg, marks, mark } = newSVG(W, H, spec.title || tr('Map'));
+    if (!WORLD) { svg.append(sv('text', Object.assign({ x: W / 2, y: H / 2, 'text-anchor': 'middle' }, AX), spec.mapFailed ? tr('The map could not be loaded. Its numbers are in the table below.') : tr('Loading the map…'))); return { svg, marks, shape: 'map' }; }
+    const P = spec._placed || (spec._placed = placeOnMap(spec));
+    const vals = [...P.got.values()].map(g => g.p.value), lo = vals.length ? Math.min(...vals) : 0, hi = vals.length ? Math.max(...vals) : 0, K = 5;
+    const note = [P.tooSmall.length ? fill('Too small to draw at this scale, so only in the table: {0}.', P.tooSmall.join(', ')) : '', P.notFound.length ? fill('Not found on the map: {0}.', P.notFound.join(', ')) : ''].filter(Boolean).join(' ');
+    const [mx] = EE(180, 0), [, my] = EE(0, 90), s = Math.min((W - 16) / (2 * mx), (H - 70) / (2 * my)), ox = W / 2, oy = 8 + my * s;
+    const pr = (p) => { const [x, y] = EE(p[0], p[1]); return (ox + x * s).toFixed(1) + ' ' + (oy - y * s).toFixed(1); };
+    const out = []; for (let la = -90; la <= 90; la += 5) out.push([180, la]); for (let la = 90; la >= -90; la -= 5) out.push([-180, la]);
+    const id = 'mc' + keyOf(JSON.stringify(spec.places) + W), clip = sv('clipPath', { id }); clip.append(sv('path', { d: 'M' + out.map(pr).join('L') + 'Z' }));
+    const df = sv('defs', {}); df.append(clip); svg.append(df);
+    svg.append(sv('path', { d: 'M' + out.map(pr).join('L') + 'Z', fill: 'none', stroke: C.edge }));
+    const g = sv('g', { 'clip-path': 'url(#' + id + ')' }); svg.append(g);
+    const cls = (v) => hi === lo ? K - 1 : Math.min(K - 1, Math.floor((v - lo) / (hi - lo) * K));
+    const shade = (k) => 0.3 + 0.7 * k / (K - 1);
+    const dPath = (c) => c.rings.map(r => 'M' + r.map(pr).join('L') + 'Z').join('');
+    /* No data is an outline on the background - never a fill that could be read as the lowest step. */
+    WORLD.forEach(c => { if (!P.got.has(c.id)) g.append(sv('path', { d: dPath(c), fill: C.bg, stroke: C.edge, 'stroke-width': '0.6' })); });
+    /* Marks in the order the values were given, so the arrow keys follow it. */
+    [...P.got.values()].forEach(({ c, p }) => { const n = mark(sv('path', { d: dPath(c), fill: PAL[0], 'fill-opacity': shade(cls(p.value)).toFixed(2), stroke: C.bg, 'stroke-width': '0.6' }), p.label || c.name, withUnit(p.value, u)); g.append(n); });
+    /* The key: five equal steps from the lowest value to the highest. */
+    const ky = H - 30, kw = Math.min(56, (W - 40) / (K + 1));
+    for (let k = 0; k < (vals.length ? K : 0); k++) {
+      const a = lo + (hi - lo) * k / K, b = lo + (hi - lo) * (k + 1) / K;
+      svg.append(sv('rect', { x: 16 + k * kw, y: ky, width: kw - 2, height: 10, fill: PAL[0], 'fill-opacity': shade(k).toFixed(2) }));
+      if (k === 0 || hi !== lo) svg.append(sv('text', Object.assign({ x: 16 + k * kw, y: ky + 24 }, AX, { 'font-size': '10' }), fmt(a)));
+      if (k === K - 1 && hi !== lo) svg.append(sv('text', Object.assign({ x: 16 + (k + 1) * kw - 2, y: ky + 24, 'text-anchor': 'end' }, AX, { 'font-size': '10' }), fmt(b)));
+    }
+    svg.append(sv('rect', { x: 16 + K * kw + 12, y: ky, width: 10, height: 10, fill: C.bg, stroke: C.edge }));
+    svg.append(sv('text', Object.assign({ x: 16 + K * kw + 26, y: ky + 9 }, AX, { 'font-size': '10' }), tr('No data') + (u ? '  ·  ' + u : '')));
+    return { svg, marks, shape: 'map', note };
+  }
   /* A FORMULA, READ WITHOUT eval (finding 15). Numbers, x, the chart's own
      parameters, + - * / ^, brackets and a fixed set of functions - nothing
      else is accepted, so a formula can only ever compute a number. "2x" is
@@ -886,6 +1093,12 @@
     }
     if (spec.bins) return [[tr('From') + un, tr('To') + un, tr('Count')], spec.bins.map(b => [b.a, b.b, b.n])];
     if (spec.steps) return [[tr('Label'), tr('Change') + un, tr('Running total') + un], spec.steps.map(x => [x.label, x.total ? '' : +(x.to - x.from).toFixed(10), +x.to.toFixed(10)])];
+    if (spec.boxes) return [[tr('Group'), tr('Count'), tr('Lowest') + un, tr('Lower quartile') + un, tr('Median') + un, tr('Upper quartile') + un, tr('Highest') + un, tr('Outliers')], spec.boxes.map(b => [b.label, b.n, Math.min(b.min, ...b.out), round4(b.q1), round4(b.med), round4(b.q3), Math.max(b.max, ...b.out), b.out.join(' ')])];
+    if (spec.bubbles) return [[tr('Label'), spec.xLabel || 'x', (spec.yLabel || 'y') + un, spec.sizeLabel || tr('size')], spec.bubbles.map(x => [x.label, x.x, x.y, x.size])];
+    if (spec.radar) return [[tr('Label')].concat(spec.radar.map(x => x.name + un)), spec.labels.map((l, i) => [l].concat(spec.radar.map(x => x.values[i])))];
+    if (spec.candles) return [[tr('Label'), tr('Open') + un, tr('High') + un, tr('Low') + un, tr('Close') + un], spec.candles.map(k => [k.label, k.o, k.h, k.l, k.c])];
+    if (spec.places) return [[tr('Country'), tr('Code'), tr('Value') + un], spec.places.map(x => [x.label, x.code.toUpperCase(), x.value])];
+    if (spec.nodes) return [[tr('From'), tr('To'), tr('Label')], spec.edges.map(e => [spec.nodes[e.a].label, spec.nodes[e.b].label, e.label || (e.w != null ? e.w : '')])];
     if (spec.type === 'scatter') return [[tr('Label'), spec.xLabel || 'x', spec.yLabel || 'y'], spec.data.map(x => [x.label, x.x, x.y])];
     return [[tr('Label'), tr('Value') + un], spec.data.map(x => [x.label, x.value])];
   }
@@ -910,6 +1123,13 @@
       if (spec.source) s += ' ' + tr('Source:') + ' ' + spec.source;
       return s;
     }
+    const src_ = spec.source ? ' ' + tr('Source:') + ' ' + spec.source : '';
+    if (spec.boxes) return tr('Box plot') + '. ' + fill('{0} groups, {1} values.', spec.boxes.length, spec.boxes.reduce((a, b) => a + b.n, 0)) + ' ' + spec.boxes.map(b => b.label + ': ' + fill('median {0}', withUnit(b.med, spec.unit))).join('; ') + '.' + src_;
+    if (spec.bubbles) return tr('Bubble chart') + '. ' + fill('{0} points; the area of each bubble shows {1}.', spec.bubbles.length, spec.sizeLabel || tr('size')) + src_;
+    if (spec.radar) return tr('Radar chart') + '. ' + fill('{0} series over {1} axes: {2}.', spec.radar.length, spec.labels.length, spec.labels.join(', ')) + src_;
+    if (spec.candles) { const K = spec.candles; return tr('Candlestick chart') + '. ' + fill('{0} periods, from {1} to {2}; lowest {3}, highest {4}.', K.length, K[0].label, K[K.length - 1].label, withUnit(Math.min(...K.map(k => k.l)), spec.unit), withUnit(Math.max(...K.map(k => k.h)), spec.unit)) + src_; }
+    if (spec.places) { const v = spec.places.map(x => x.value); return tr('Map') + '. ' + fill('{0} countries, from {1} to {2}.', spec.places.length, withUnit(Math.min(...v), spec.unit), withUnit(Math.max(...v), spec.unit)) + src_; }
+    if (spec.nodes) return tr('Network diagram') + '. ' + fill('{0} nodes and {1} links.', spec.nodes.length, spec.edges.length) + src_;
     if (spec.series) {
       const all = [].concat(...spec.series.map(x => x.values)).filter(x => x != null);
       const kind = { bar: spec.stacked ? 'Stacked bar chart' : 'Grouped bar chart', line: 'Line chart', area: spec.stacked ? 'Stacked area chart' : 'Area chart' }[spec.type] || 'Chart';
@@ -1415,6 +1635,7 @@
       return;
     }
     const box = el('div', 'cht-box'), read = el('div', 'cht-read');
+    const mnote = spec.places ? el('div', 'cht-src') : null;
     read.setAttribute('aria-live', 'polite');
     let W = 0, sel = -1, cur = null;
     /* A legend that does what it shows: pressing a series switches it off
@@ -1454,17 +1675,18 @@
       }
       setTimeout(sayCross, 0);
     }
-    if (spec.series) {
+    const SER = spec.series || (spec.radar && spec.radar.length > 1 ? spec.radar : null);
+    if (SER) {
       leg = el('div', 'cht-leg');
       leg.setAttribute('role', 'group'); leg.setAttribute('aria-label', tr('Series'));
-      spec.series.forEach((x, k) => {
+      SER.forEach((x, k) => {
         const b = btn('cht-leg-b', '');
         b.setAttribute('aria-pressed', 'true');
         const sw = sv('svg', { width: 18, height: 10, viewBox: '0 0 18 10', 'aria-hidden': 'true', class: 'cht-leg-sw' });
-        sw.append(spec.type === 'line' ? sv('line', { x1: 0, y1: 5, x2: 18, y2: 5, stroke: PAL[k % PAL.length], 'stroke-width': '2.5', 'stroke-dasharray': DASH[k % DASH.length] }) : sv('rect', { x: 4, y: 0, width: 10, height: 10, rx: 2, fill: PAL[k % PAL.length] }));
+        sw.append(spec.type === 'line' || spec.radar ? sv('line', { x1: 0, y1: 5, x2: 18, y2: 5, stroke: PAL[k % PAL.length], 'stroke-width': '2.5', 'stroke-dasharray': DASH[k % DASH.length] }) : sv('rect', { x: 4, y: 0, width: 10, height: 10, rx: 2, fill: PAL[k % PAL.length] }));
         b.append(sw, el('span', '', x.name));
         b.onclick = () => {
-          if (!off.has(k) && off.size >= spec.series.length - 1) { read.textContent = tr('At least one series stays on.'); return; }
+          if (!off.has(k) && off.size >= SER.length - 1) { read.textContent = tr('At least one series stays on.'); return; }
           off.has(k) ? off.delete(k) : off.add(k);
           b.setAttribute('aria-pressed', String(!off.has(k)));
           sel = -1; draw();
@@ -1475,7 +1697,9 @@
     }
     const draw = () => {
       W = Math.round(Math.max(260, Math.min(760, box.clientWidth || 560)));
-      cur = spec.series ? multiSVG(spec, W, off) : spec.fns ? fnSVG(spec, W, P) : spec.bins ? binSVG(spec, W) : spec.steps ? fallSVG(spec, W) : chartSVG(spec, W); lit = null;
+      cur = spec.series ? multiSVG(spec, W, off) : spec.fns ? fnSVG(spec, W, P) : spec.bins ? binSVG(spec, W) : spec.steps ? fallSVG(spec, W)
+        : spec.boxes ? boxSVG(spec, W) : spec.bubbles ? bubbleSVG(spec, W) : spec.radar ? radarSVG(spec, W, off) : spec.candles ? candleSVG(spec, W) : spec.nodes ? netSVG(spec, W) : spec.places ? mapSVG(spec, W) : chartSVG(spec, W); lit = null;
+      if (mnote) { mnote.textContent = cur.note || ''; mnote.hidden = !cur.note; }
       const desc = sv('desc', {}, chartDesc(spec, cur.shape));
       desc.id = 'chd' + keyOf(JSON.stringify(spec) + W);
       cur.svg.insertBefore(desc, cur.svg.firstChild.nextSibling);
@@ -1510,10 +1734,14 @@
     };
     const pick = (e) => { const m = e.target.closest && e.target.closest('[data-i]'); if (m) show(+m.getAttribute('data-i')); };
     root.append(box, read);
+    if (mnote) root.append(mnote);
     if (leg) root.insertBefore(leg, box);
     if (pars) root.append(pars);
     if (spec.series && spec.dropped) root.append(el('div', 'cht-src', fill('{0} series had no numbers and are not shown.', spec.dropped)));
+    else if (spec.candles && spec.dropped) root.append(el('div', 'cht-src', fill('{0} candles are not shown: a high below the open or close, a low above them, or a value that is not a number.', spec.dropped)));
+    else if (spec.nodes && spec.dropped) root.append(el('div', 'cht-src', fill('{0} links name a node that is not in the list and are not shown.', spec.dropped)));
     else if (spec.dropped) root.append(el('div', 'cht-src', fill('{0} points could not be read as a number and are not shown.', spec.dropped)));
+    if (spec.emptyGroups) root.append(el('div', 'cht-src', fill('{0} groups had no numbers and are not shown.', spec.emptyGroups)));
     if (spec.missing) root.append(el('div', 'cht-src', fill('Missing values: {0}, marked “No data”.', spec.missing)));
     if (spec.signed) root.append(el('div', 'cht-src', tr('Some values are below zero, and a share cannot be, so these are drawn as bars with every value kept.')));
     if ((spec.type === 'pie' || spec.type === 'donut') && spec.data) { const tot = spec.data.reduce((a, x) => a + x.value, 0); if (tot && spec.data.reduce((a, x) => a + Math.round(100 * x.value / tot), 0) !== 100) root.append(el('div', 'cht-src', tr('Shares are rounded to whole percents, so they may not add up to 100%.'))); }
@@ -1525,6 +1753,8 @@
     }
     root.append(el('div', 'cht-hint', tr('Use the arrow keys, or point at a mark, to read each value.')));
     draw();
+    /* A map's boundaries arrive after the card is on screen; it says so until then. */
+    if (spec.places && !WORLD) loadWorld().then(() => draw(), () => { spec.mapFailed = true; draw(); });
     /* Redrawn in place when the theme changes, keeping what was chosen. */
     root._pcRedraw = draw;
     chartTools(root, spec, cur.svg);
@@ -1734,6 +1964,63 @@
         if (!steps.some(x => !x.total)) return raw.length ? Object.assign(base, { empty: true, rows: rows() }) : null;
         if (!steps[steps.length - 1].total) steps.push({ label: _PC_STR(s.totalLabel, 60) || tr('Total'), from: 0, to: run, total: true });
         return Object.assign(base, { type, steps });
+      }
+      /* A box plot: each group's raw values; the quartiles are worked out here
+         by linear interpolation (the method of spreadsheets' QUARTILE.INC),
+         whiskers reach the furthest values within 1.5 box heights, and
+         anything beyond is an outlier, drawn as a dot (Tukey's rule). */
+      if (type === 'box' || type === 'boxplot') {
+        const groups = raw.slice(0, 24).map(d => { const src = (Array.isArray(d.values) ? d.values : []).slice(0, 5000), v = src.map(num).filter(x => x !== null).sort((a, b) => a - b); return { label: _PC_STR(d.label, 60) || '', v, bad: src.length - v.length }; });
+        const q = (v, p) => { const h = (v.length - 1) * p, lo = Math.floor(h); return lo + 1 < v.length ? v[lo] + (h - lo) * (v[lo + 1] - v[lo]) : v[lo]; };
+        const boxes = groups.filter(g => g.v.length).map(g => {
+          const q1 = q(g.v, 0.25), med = q(g.v, 0.5), q3 = q(g.v, 0.75), lf = q1 - 1.5 * (q3 - q1), hf = q3 + 1.5 * (q3 - q1), inn = g.v.filter(x => x >= lf && x <= hf);
+          return { label: g.label, n: g.v.length, min: inn[0], q1, med, q3, max: inn[inn.length - 1], out: g.v.filter(x => x < lf || x > hf) };
+        });
+        if (!boxes.length) return raw.length ? Object.assign(base, { empty: true, rows: rows() }) : null;
+        return Object.assign(base, { type: 'box', boxes, dropped: groups.reduce((a, g) => a + g.bad, 0), emptyGroups: groups.length - boxes.length });
+      }
+      if (type === 'bubble') {
+        const bubbles = raw.map(d => num(d.x) !== null && num(d.y) !== null && num(d.size) !== null && num(d.size) >= 0 ? { label: _PC_STR(d.label, 60), x: num(d.x), y: num(d.y), size: num(d.size) } : null).filter(Boolean);
+        if (!bubbles.length) return raw.length ? Object.assign(base, { empty: true, rows: rows() }) : null;
+        return Object.assign(base, { type, bubbles, dropped: raw.length - bubbles.length, sizeLabel: _PC_STR(s.sizeLabel, 40) });
+      }
+      /* A radar: 3 to 12 axes ("labels"), up to 6 series, every value a number
+         of zero or more - a spoke cannot point backwards. */
+      if (type === 'radar' || type === 'spider') {
+        let labels = (Array.isArray(s.labels) ? s.labels : raw.map(d => d.label)).slice(0, 12).map(x => _PC_STR(x, 40) || '');
+        const list = Array.isArray(s.series) && s.series.length ? s.series : raw.length ? [{ name: title, values: raw.map(d => d.value) }] : [];
+        const radar = list.slice(0, 6).filter(x => x && typeof x === 'object').map((x, k) => ({ name: _PC_STR(x.name != null ? x.name : x.label, 40) || fill('Series {0}', k + 1), values: labels.map((_, i) => num((Array.isArray(x.values) ? x.values : Array.isArray(x.data) ? x.data : [])[i])) }));
+        const ok = labels.length >= 3 && labels.every(Boolean) && radar.length && radar.every(x => x.values.every(v => v !== null && v >= 0));
+        if (!ok) return labels.length ? Object.assign(base, { unsupported: true, rows: labels.map((l, i) => [l, radar.map(x => x.name + ': ' + (x.values[i] == null ? '' : x.values[i])).join(', ')]) }) : null;
+        return Object.assign(base, { type: 'radar', labels, radar, max: num(s.max) > 0 ? num(s.max) : null });
+      }
+      /* Candlesticks: open, high, low, close per period. A candle whose high is
+         below its open or close, or whose low is above them, is not a price
+         that happened - it is left out and counted, never drawn. */
+      if (type === 'candlestick' || type === 'ohlc') {
+        const candles = raw.slice(0, 400).map(d => { const o = num(d.open), h = num(d.high), l = num(d.low), c = num(d.close);
+          return o !== null && h !== null && l !== null && c !== null && h >= Math.max(o, c) && l <= Math.min(o, c) ? { label: _PC_STR(d.label != null ? d.label : d.date, 30) || '', o, h, l, c } : null; }).filter(Boolean);
+        if (!candles.length) return raw.length ? Object.assign(base, { empty: true, rows: raw.map(d => [_PC_STR(d.label != null ? d.label : d.date, 60) || '', [d.open, d.high, d.low, d.close].join(', ')]) }) : null;
+        return Object.assign(base, { type: 'candlestick', candles, dropped: raw.length - candles.length });
+      }
+      /* A network: up to 40 nodes and 120 links between them. A link to a
+         name that is not a node is left out and counted. */
+      if (type === 'network') {
+        const ids = new Map(), nodes = [];
+        (Array.isArray(s.nodes) ? s.nodes : []).slice(0, 40).forEach(v => { const o = v && typeof v === 'object' ? v : { id: v }; const id = _PC_STR(o.id != null ? o.id : o.label, 60); if (!id || ids.has(id)) return; ids.set(id, nodes.length); nodes.push({ label: _PC_STR(o.label, 60) || id, group: Number.isInteger(o.group) && o.group >= 0 ? o.group : 0 }); });
+        const list = (Array.isArray(s.edges) ? s.edges : Array.isArray(s.links) ? s.links : []).slice(0, 120);
+        const edges = list.map(e => { if (!e) return null; const a = ids.get(_PC_STR(e.from != null ? e.from : e.source, 60)), b = ids.get(_PC_STR(e.to != null ? e.to : e.target, 60)); const w = num(e.weight);
+          return a != null && b != null && a !== b ? { a, b, label: _PC_STR(e.label, 40), w: w !== null && w > 0 ? w : null } : null; }).filter(Boolean);
+        if (nodes.length < 2) return nodes.length ? Object.assign(base, { empty: true, rows: nodes.map(v => [v.label, '']) }) : null;
+        const wmax = Math.max(0, ...edges.map(e => e.w || 0));
+        return Object.assign(base, { type: 'network', nodes, edges: wmax ? edges : edges.map(e => Object.assign(e, { w: null })), wmax, directed: s.directed === true, dropped: list.length - edges.length });
+      }
+      /* A map: a value per country, by ISO code or name (placed on the map
+         once its boundaries arrive - see placeOnMap). */
+      if (type === 'map' || type === 'choropleth') {
+        const places = raw.slice(0, 300).map(d => { const code = _PC_STR(d.code != null ? d.code : d.iso, 8); return num(d.value) !== null && (code || _PC_STR(d.label, 60)) ? { label: _PC_STR(d.label, 60), code: /^([A-Za-z]{2,3}|\d{1,3})$/.test(code) ? code : '', value: num(d.value) } : null; }).filter(p => p && (p.label || p.code));
+        if (!places.length) return raw.length ? Object.assign(base, { empty: true, rows: rows() }) : null;
+        return Object.assign(base, { type: 'map', places, dropped: raw.length - places.length });
       }
       if (!/^(bar|line|area|hbar|scatter|pie|donut)$/.test(type)) return raw.length ? Object.assign(base, { unsupported: true, rows: rows() }) : null;
       let data, dropped = 0, missing = 0;
