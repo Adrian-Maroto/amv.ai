@@ -9,7 +9,7 @@
    anti-aliased edge fails it), and a flaky check is one somebody deletes.
    This measures the thing itself instead: on every main screen, the common
    windows, Coding, Studio and each Settings pane, at a phone's width and a
-   computer's, every visible control is
+   computer's (and a tablet's, in light), every visible control is
    - on screen (or in a row that scrolls sideways, or a closed drawer),
    - not cut by a box that hides its overflow,
    - and not under anything else, asked of the page at the control's centre -
@@ -69,8 +69,10 @@ const SCEN = {
   studio: async () => { _wsLibrary('studio'); for (let i = 0; i < 50 && !window._wsNew; i++) await new Promise(x => setTimeout(x, 100)); _wsNew('studio'); },
 };
 const PANES = ['account', 'appearance', 'billing', 'capabilities', 'family', 'integrations', 'language', 'privacy', 'projects', 'security', 'skills', 'spending', 'usage', 'widget', 'apikeys', 'invite', 'teamset', 'about'];
-for (const w of [390, 1280]) {
-  await page.setViewportSize({ width: w, height: w === 390 ? 844 : 860 });
+/* A phone in dark, a tablet in light, a computer in dark. */
+for (const [w, theme] of [[390, 'dark'], [768, 'light'], [1280, 'dark']]) {
+  await page.setViewportSize({ width: w, height: w === 390 ? 844 : w === 768 ? 1024 : 860 });
+  await page.evaluate((t) => _themeApply(t), theme);
   section('At ' + w + 'px: the main screens');
   for (const tab of ['chat', 'crew', 'tasks', 'integrations', 'build', 'settings', 'handoff']) {
     await page.evaluate(async (t) => { try { closeOvr(); } catch (e) {} try { closeArtifact(); } catch (e) {} setTab(t); await new Promise(x => setTimeout(x, 1200)); }, tab);
