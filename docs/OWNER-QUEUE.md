@@ -477,6 +477,31 @@ same screen.
   the trading video's 100 checks (`docs/VIDEO-TRADING-CAPABILITIES.md`) - "all
   the no's have to be yes": what is still no is listed there with why.
 
+## Night audit, Dec 19 (owner: "when you think you are done, run a full audit, then execute it")
+What was audited, and what it found and fixed (each with a suite that fails
+when the fix is undone; the full check passed after):
+- **Speed under hostile input:** the answer check froze the tab for 1.5 s on a
+  140,000-character answer; now 14 ms, with a time limit in its suite.
+- **The coverage report was wrong in both directions:** suites that edit their
+  copy of the Worker shifted every offset after the edit. Fixed; every Worker
+  function is really called (proved by breaking two of them).
+- **Screens, signed out** (never swept before): on a phone the account
+  button ran 15px off screen at 360-430px; a notice covered the bottom bar of
+  four; and the sign-up reason floated over Sign in, in English in every
+  language. All fixed; the reason is now the sheet's own first line.
+- **Right to left (Arabic, Urdu):** the plan line and the two round icons did
+  not swap sides. Fixed.
+- **Tablet width and light mode:** clean.
+- **Keyboard:** every stop on the main screens shows where focus is. Clean.
+- **Screen readers:** every visible control on every screen and Settings pane
+  has a name. Clean.
+- **Docs:** CLAUDE.md's suite count and times were stale (1,226 suites, ~29
+  min, not 401 in 20) and now carry the push rule from LESSONS 703.
+The controls sweep (`nothing-on-screen-is-cut-off-or-covered`) now covers
+phone/tablet/computer, dark and light, signed in and out, and Arabic: 153
+checks. Not measurable here: Safari and Firefox engines (only Chromium is
+installed; the nightly lane runs them), and the live site.
+
 ## How this queue is used
 - Nothing here starts until the earlier Coding/Design audit work is done AND
   the owner has said yes.
