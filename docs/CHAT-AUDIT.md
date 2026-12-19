@@ -101,7 +101,7 @@ comparisons, authorised access to the other assistants) to measure or finish.
 | 57-59 | Typography, tokens, rich text | Checked Dec 8 (see 16-17). |
 | 60-63 | Charts and interactive pieces | Finding 15. |
 | 64 | Artifact workspace | The side panel for long code and pages, with preview, copy, download, share and Open in Dev. Editing in place and version history in the panel: Gap. |
-| 65 | Code | Colours, language, copy: checked Dec 9. Line numbers, file names, expand/collapse: Gap. |
+| 65 | Code | Colours, language, copy: checked Dec 9. File names: Dec 19 - the fence's whole info line is read, so ```js src/app.js, ```ts:src/x.ts and title="clean.py" name the file in the header, and c++, objective-c and c# keep their names; before, everything after the first other character fell into the code and Copy carried it into the person's file (`a-code-block-holds-only-its-code`). Line numbers: not added on purpose - chat snippets are under 14 lines (longer code opens in the side panel) and the leading assistants' chat blocks have none. Expand/collapse: not needed for the same reason. |
 | 66 | Maths | Checked Dec 9 (finding 7). |
 | 67 | Pictures in answers | `an-image-in-an-answer-is-not-fetched-unasked`, `a-picture-opens-full-size`. |
 | 68 | Sources | Checked Dec 9 (finding 12). |

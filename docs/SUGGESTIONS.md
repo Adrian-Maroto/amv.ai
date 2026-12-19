@@ -78,3 +78,4 @@ breakdown on Usage (40 - not done, on purpose). The rest wait.
 
 61. **New project window** - the icon choice is twelve emoji in coloured squares, where the rest of AMV uses its own line icons; one line-icon set, or no icon choice at all (the leading assistants' projects have none), would match.
 62. **New project window** - "Bring an assistant from another app" sits above the name field as a link, before the person has typed anything; it reads as the main action. Below the Create button it would be found by the few who need it.
+63. **Chat, scrolled** - the two round icons at the top right (temporary chat, study mode) float over the conversation, so a code block's Copy or the end of a line can sit under them; a solid strip behind them, or letting them scroll away with the top of the chat, would keep them off the content.

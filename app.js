@@ -9329,7 +9329,12 @@ function md(text) {  if(!text) return '';
   // Code blocks. Substantial ones (long code, full HTML pages, documents)
   // become an ARTIFACT CARD that opens in the side panel; short snippets stay
   // inline so the conversation reads naturally.
-  t = t.replace(/```(\w*)\n?([\s\S]*?)```/g, (_, lang, code) => {
+  /* The whole info line (Dec 19): "c++", "objective-c", and a file name -
+     ```js src/app.js, ```ts:src/x.ts, ```py title="clean.py" - used to end
+     the language at the first other character and leave the rest inside the
+     code, where Copy carried it into the person's file. */
+  t = t.replace(/```([\w+#.-]*)(?::(\S+)|[ \t]+([^\n`]*))?\n?([\s\S]*?)```/g, (_, lang, fp, info, code) => {
+    const fm = fp || ((info || '').match(/(?:title|file(?:name)?)=(?:&quot;|")?([^"&\s]+)|^([\w./-]*[./][\w./-]+)$/) || []).slice(1).find(Boolean) || '';
     const raw=code.replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&amp;/g,'&');
     const lines=raw.split('\n').length;
     const isFullHtml=/^\s*<(!doctype|html)[\s>]/i.test(raw);
@@ -9345,7 +9350,7 @@ function md(text) {  if(!text) return '';
        answer re-renders on every chunk, so one snippet was kept dozens of
        times for as long as the tab lived, any chat's. Copy reads the code
        node it sits next to, which is the snippet as shown and nothing else. */
-    const lb=lang?'<span>'+escH(lang.toUpperCase())+'</span>':'';
+    const lb=(fm?'<span class="cfile">'+fm+'</span>':'')+(lang?'<span>'+escH(lang.toUpperCase())+'</span>':'');
     /* data-lang: what code-colour.js colours it as (CHAT-AUDIT finding 9). */
     return _hold('<pre><div class="chdr">'+lb+'<button class="ccopy" type="button">'+escH(T('Copy'))+'</button></div><code'+(lang?' data-lang="'+escH(lang.toLowerCase())+'"':'')+'>'+code+'</code></pre>', true);
   });
