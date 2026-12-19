@@ -583,21 +583,15 @@ function _integrationsCatalogHTML(opts){
        forcing a choice between the wrong badge and a second copy of a money
        flow. It also means a CONNECTED bank offers Manage rather than a
        Disconnect this page could not carry out. */
-    const action=o.goto
-      ? '<button class="btn '+(connected?'':'bp')+'" data-int-use="'+escH(o.goto)+'" style="font-size:var(--t-sm)">'
-          +escH(connected ? (o.manageLabel||'Manage') : (o.useLabel||'Set up'))+'</button>'
-      : connected
-      ? ((o.run?'<button class="btn bp" data-int-run="'+o.run+'" style="font-size:var(--t-sm)">'+escH(o.runLabel||'Run')+'</button>':'')+
-         '<button class="btn int-disc" data-int-disc="'+o.id+'"'+(o.preset?' data-int-preset="'+escH(o.preset)+'"':'')+' style="font-size:var(--t-sm)">Disconnect</button>')
-      : (o.auto
-          ? '<button class="btn bp" data-int-conn="'+o.id+'"'+(o.preset?' data-int-preset="'+escH(o.preset)+'"':'')+' style="font-size:var(--t-sm)">'+(o.partial?escH(T('Add permission')):'Connect')+'</button>'
-          /* The same button as every other Connect: the difference it used to
-             show was the Manual badge's, and the badge is gone. */
-          /* Three different things, three different controls (B23-20): Connect
-             only where there is a sign-in to grant, Ask AMV for a chat about
-             it, Open website for the site itself in a new tab. */
-          : (o.site?'<a class="btn bs" href="https://'+escH(o.site)+'/" target="_blank" rel="noopener noreferrer" style="font-size:var(--t-sm)">'+escH(T('Open website'))+'</a>':'')
-            +'<button class="btn '+(o.web?'bs':'bp')+'" data-int-use="'+escH(o.use||'chat')+'" style="font-size:var(--t-sm)">'+escH(o.useLabel||'Open in chat')+'</button>');
+    /* ONE BUTTON, AND IT IS CONNECT (Build 26 audit A001). Every row drawn
+       here was offered by the server's register (09c-connection-registry.js),
+       so a row that is not connected has exactly one thing to press, and it
+       is the provider's own sign-in. A connected row offers what manages it. */
+    const action=connected
+      ? (o.goto ? '<button class="btn" data-int-use="'+escH(o.goto)+'" style="font-size:var(--t-sm)">'+escH(T('Manage'))+'</button>'
+          : (o.run?'<button class="btn bp" data-int-run="'+o.run+'" style="font-size:var(--t-sm)">'+escH(o.runLabel||'Run')+'</button>':'')+
+            '<button class="btn int-disc" data-int-disc="'+o.id+'"'+(o.preset?' data-int-preset="'+escH(o.preset)+'"':'')+' style="font-size:var(--t-sm)">Disconnect</button>')
+      : '<button class="btn bp" data-int-conn="'+o.id+'"'+(o.preset?' data-int-preset="'+escH(o.preset)+'"':'')+(o.reg?' data-int-reg="'+escH(o.reg)+'"':'')+' style="font-size:var(--t-sm)">'+escH(T('Connect'))+'</button>';
     return '<div class="int-card">'+
       '<div class="int-ic" style="background:'+(o.bg||'var(--s3)')+'">'+o.icon+'</div>'+
       '<div class="int-body">'+
@@ -711,132 +705,109 @@ function _integrationsCatalogHTML(opts){
     else return null;
     return o;
   };
-  /* An app with no connector but a real website (AMV_APP_WEB, integrations-view.js): Use opens
-     it in AMV's browser, where the person signs in. A quiet button, because
-     it is not a connection AMV holds - the intro above says the difference. */
-  const webRow=(a)=>{
-    const host=(typeof AMV_APP_WEB!=='undefined') && Object.prototype.hasOwnProperty.call(AMV_APP_WEB, a.name) ? AMV_APP_WEB[a.name] : '';
-    if(!host) return null;
-    return { id:'web', web:true, name:escH(a.name), desc:escH(a.desc||''), auto:false, icon:_appMarkHTML(a.name),
-             use:'web:'+host+'|'+a.name, useLabel:T('Ask AMV'), site:/^[a-z0-9.-]+\.[a-z]{2,}(\/[\w\-.\/]*)?$/i.test(host)?host:'', connected:false };
-  };
-  /* A row AMV cannot connect yet. It says what the app is and offers the one
-     honest action: tell me when. */
-  const notified=_appNotifiedSet();
-  const notifyRow=(a)=>'<div class="int-card int-notify">'+
-      '<div class="int-ic">'+_appMarkHTML(a.name)+'</div>'+
-      '<div class="int-body"><div class="int-top"><span class="int-name" data-no-i18n>'+escH(a.name)+'</span></div>'+
-        '<div class="int-desc">'+escH(a.desc)+'</div></div>'+
-      '<div class="int-act">'+(notified.has(a.slug)
-        ? '<span class="int-onlist">✓ '+escH(T('On the list'))+'</span>'
-        : '<button class="btn bs" data-app-notify="'+escH(a.slug)+'" data-app-name="'+escH(a.name)+'" style="font-size:var(--t-sm)">'+escH(T('Notify me'))+'</button>')+
-      '</div></div>';
+  /* WHAT IS DRAWN (Build 26 audit A001-A009, A012, A041).
+     · A row the server's register offers on this deployment, in this
+       country, that is not connected yet: a card with Connect.
+     · A connection somebody already has that the Connected accounts block
+       above does not list (a mailbox, Canvas, a bank, an app's own
+       connector): kept, with what manages it, so nothing they hold becomes
+       something they cannot see or undo.
+     · Nothing else. Ask AMV, Notify me, Open in chat, website links, mailbox
+       passwords, calendar feeds, Telegram, SMS, the job boards and the
+       country's directory of services are not connections, and are not on
+       this screen. */
   const only=!!(opts && opts.connectedOnly), seen={};
-  /* A search (opts.query): every app in every topic whose name or line holds
-     every word, each with its own Connect or Use - shown whole, no See more. */
-  const qWords=(opts && opts.query) ? String(opts.query).toLowerCase().split(/\s+/).filter(Boolean) : null;
-  const hit=(a)=>{ const h=(a.name+' '+a.desc+' '+T(a.desc)).toLowerCase(); return qWords.every(w=>h.indexOf(w)>=0); };
-  /* THE NAME SEARCHED FOR COMES FIRST (Build 24 audit D46: X was 29th
-     behind Cox, Notion Calendar beat Notion, Canvas LMS beat Canva). The
-     exact name, then a name that starts with it, then one with a word that
-     does, then the name holding it, then the line under it - across topics. */
-  const qs=qWords&&qWords.join(' '), sc=(a)=>{ const n=a.name.toLowerCase(); return n===qs?0:!n.indexOf(qs)?1:(' '+n).indexOf(' '+qs)>=0?2:n.indexOf(qs)>=0?3:4; };
-  const sections=_appCats().map(c=>{
-    /* Connected, then connectable, then the rest - so a connection somebody
-       has is never hidden behind Show all, and Settings (which keeps only the
-       connected rows of the first screenful) always finds it. */
-    /* In Email, the national mailboxes of where the visitor is come straight
-       after Gmail and Outlook - inside the first screenful - ahead of every
-       other country's. */
-    const here=(()=>{ try{ return c.id==='email' ? _cwCountryGuess() : ''; }catch(e){ return ''; } })();
-    const local=(a)=>{ const m=/^mail:(.+)$/.exec(a.how||''); return !!(here && m && AMV_MAIL_CC[m[1]]===here); };
-    /* Connected, then what connects, then what is used in AMV's browser,
-       then what AMV cannot reach yet. */
-    /* Inside each of those, the order people in the visitor's country use
-       the apps in (Chrome UX Report, app-reach.json - integrations-view.js),
-       then the written order. Until it has arrived, the written order, with
-       the visitor's own mailboxes first. */
-    const cc=(()=>{ try{ return _cwCountryGuess(); }catch(e){ return ''; } })();
-    const reach=(a)=>{ try{ return (typeof window._appReachKey==='function') ? window._appReachKey(a, cc) : null; }catch(e){ return null; } };
-    /* An app people in the country do not use - outside its 100,000 most
-       visited sites - follows the ones they do, however well it connects
-       (Nov 27: Zomato, India's, opened Food in the United States above
-       DoorDash, because it connects and DoorDash opens in the browser).
-       Connected stays first: it is somebody's own. */
-    const usedHere=(a)=>{ try{ return (typeof window._appUsedHere==='function') ? window._appUsedHere(a, cc) : null; }catch(e){ return null; } };
-    const rows=c.apps.map((a,i)=>{ const o=a.how?native(a):webRow(a); const k=reach(a);
-        let rank=(o&&o.connected)?0:o?(o.web?1.5:1):2;
-        if(rank>0 && rank<2 && usedHere(a)===false) rank=1.75;
-        return { a, o, rank, k:(k==null?0:k), i:(k==null&&local(a))?1.5:i }; })
-      .sort((x,y)=>x.rank-y.rank||x.k-y.k||x.i-y.i);
-    let list=rows;
-    if(qWords){ list=rows.filter(r=>hit(r.a)).sort((x,y)=>sc(x.a)-sc(y.a)); if(!list.length) return ''; }
-    if(only){
-      /* One row per grant. A Google connection lights Gmail, Calendar, Drive,
-         Docs, Sheets, Slides and Classroom, and Settings listing seven rows
-         with seven Disconnect buttons for one sign-in would read as seven
-         things to undo. */
-      list=rows.filter(r=>{ const k=r.o && (r.o.dedupe||r.o.id); return r.rank===0 && !seen[k] && (seen[k]=1); });
-      list.forEach(r=>{ const g=APP_GRANT_NAMES[r.o.id]; if(g) r.o.name=escH(g); });
-      if(!list.length) return '';
-    }
-    const open=only || !!qWords || _appOpen.has(c.id);
-    /* WHAT CONNECTS, FIRST AND ONLY, UNTIL SOMEBODY ASKS FOR THE REST.
-
-       The first screen of a topic used to be its first six apps whatever they
-       were, and 119 of the 191 rows people saw first were Notify me - apps AMV
-       cannot connect. A page that is two-thirds "not yet" reads as a product
-       that mostly does not work, and buries the rows that do. So a topic opens
-       on the apps that really connect; See all shows everything it lists, with
-       Notify me on the rest. A topic where nothing connects yet says so in one
-       line rather than six cards. */
-    const live=list.filter(r=>r.o);
-    /* THREE STATES, NOT TWO KINDS OF CARD. Opened, a topic used to list its
-       Notify me rows as cards the same size as the ones that connect, so the
-       page still read as half "not yet". Connected and connectable rows stay
-       cards; what AMV cannot connect goes underneath, under its own heading,
-       as a compact list whose one action is to ask for it. */
-    const shown=open ? live : live.slice(0, APP_ROWS_SHOWN);
-    const asks=open ? list.filter(r=>!r.o) : [];
-    const req=asks.length
-      ? '<div class="int-req"><h4 class="int-req-h">'+escH(T('Request an integration'))+'</h4>'
-          +'<p class="int-req-s">'+escH(T('AMV cannot connect these yet. Ask for one and you will be told when it can.'))+'</p>'
-          +'<div class="int-list">'+asks.map(r=>notifyRow(r.a)).join('')+'</div></div>'
-      : '';
-    const html=shown.length ? shown.map(r=>{ const h=intRow(r.o); return r.rank===1.75 ? h.replace('<div class="int-card','<div data-far="1" class="int-card') : h; }).join('')
-      : (req ? '' : '<p class="int-none">'+escH(T('Nothing here connects yet.'))+' '+escH(T('See all to ask for one.'))+'</p>');
-    /* ONE BUTTON, FOR WHAT IS NOT ON SCREEN (Nov 17, the owner: "it should
-       appear 9 then see the remaining"). A topic shows nine cards - its apps,
-       then the country's own services filling the rows (country-catalog.js,
-       ccFillIntegrations, which adds its count to this button rather than a
-       second button of its own) - and one button for the rest of both. */
-    const rest=list.length-shown.length;
-    const more=(!only && !qWords && (open || rest>0))
+  const offer=_connOfferFor;
+  const FRAMEWORK=/^(g|ms|gh|p:.*)$/, OFFERABLE=/^(g|ms|gh|p:.*|r:.*)$/, KEPT=/^(mail(:.*)?|canvas|bank|r:.*)$/;
+  /* A search matches the name, the product and the other names people call it
+     (A014: Hotmail finds Outlook), without case or accents; the exact name
+     first (A013). */
+  const fold=(x)=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+  const qs=(opts && opts.query) ? fold(opts.query).trim() : '';
+  const names=(a,f)=>[a.name].concat((f&&f.aliases)||[]).map(fold);
+  const sc=(a,f)=>Math.min(...names(a,f).map(n=>n===qs?0:!n.indexOf(qs)?1:(' '+n).indexOf(' '+qs)>=0?2:n.indexOf(qs)>=0?3:9));
+  const cc=(()=>{ try{ return _cwCountryGuess(); }catch(e){ return ''; } })();
+  /* One card per register record (A010): Jira and Confluence are one
+     Atlassian sign-in, named as the record names it; both names still find it. */
+  const reach=(a)=>{ try{ return (typeof window._appReachKey==='function') ? window._appReachKey(a, cc) : null; }catch(e){ return null; } };
+  const kept=[], topics=[], regSeen={};
+  _appCats().forEach(c=>{
+    const rows=[];
+    c.apps.forEach(a=>{
+      const h=a.how||''; if(!h) return;
+      const o=native(a); if(!o) return;
+      if(o.connected){
+        /* On Connections, framework grants are listed with their permissions in
+           Connected accounts above; Settings (only) has no such block, so it
+           lists every connection, one row per grant. */
+        if((only || !FRAMEWORK.test(h)) && (FRAMEWORK.test(h) || KEPT.test(h))){
+          const k=o.dedupe||o.id+(FRAMEWORK.test(h)?'':(o.preset||''));
+          if(!seen[k]){ seen[k]=1; if(only && APP_GRANT_NAMES[o.id]) o.name=escH(APP_GRANT_NAMES[o.id]); kept.push(o); }
+        }
+        return;
+      }
+      if(only || !OFFERABLE.test(h)) return;
+      const f=offer(a, cc); if(!f) return;
+      o.reg=f.id;
+      if(qs && sc(a,f)>8) return;
+      if(regSeen[f.id]) return; regSeen[f.id]=1;
+      if(f.product && f.product!==a.name) o.name=escH(f.product);
+      rows.push({ a, o, f, k:qs?sc(a,f):0, u:reach(a), i:rows.length });
+    });
+    /* Most used in the visitor's country first (Chrome UX Report, app-reach.json,
+       A046), then the written order - a search puts the best match first. */
+    if(rows.length) topics.push({ c, rows: rows.sort((x,y)=>x.k-y.k || (x.u==null?1e9:x.u)-(y.u==null?1e9:y.u) || x.i-y.i) });
+  });
+  if(only) return kept.length ? '<div class="ss2"><div class="int-list">'+kept.map(intRow).join('')+'</div></div>' : '';
+  const keptHTML=kept.length&&!qs ? '<div class="ss2 int-kept"><h3>'+escH(T('Also connected'))+'</h3><div class="int-list">'+kept.map(intRow).join('')+'</div></div>' : '';
+  if(qs) topics.sort((x,y)=>x.rows[0].k-y.rows[0].k);
+  const sections=topics.map(({c,rows})=>{
+    const open=!!qs || _appOpen.has(c.id), shown=open ? rows : rows.slice(0, APP_ROWS_SHOWN), rest=rows.length-shown.length;
+    const label=T(String(c.t).replace(/&amp;/g,'&'));
+    const more=(!qs && (open && rows.length>APP_ROWS_SHOWN || rest>0))
       ? '<div class="int-more"><button class="int-seemore" data-app-more="'+escH(c.id)+'" data-rest="'+(open?0:rest)+'" aria-expanded="'+(open?'true':'false')+'"'
-          +' aria-label="'+escH(open ? T('Show fewer in {0}').replace('{0}', T(String(c.t).replace(/&amp;/g,'&'))) : T('See the remaining {0} in {1}').replace('{1}', T(String(c.t).replace(/&amp;/g,'&'))).replace('{0}', rest))+'">'
-          +escH(open ? T('Show fewer') : T('See the remaining {0}').replace('{0}', rest))
-          +'<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'
-          +(open ? '<path d="M6 15l6-6 6 6"/>' : '<path d="M5 12h14M13 6l6 6-6 6"/>')+'</svg></button></div>' : '';
-    return [cat(c.t, html, only?'':c.q, req+more, only?'':c.id), qWords?sc(list[0].a):0];
-  }).filter(x=>x).sort((x,y)=>x[1]-y[1]).map(x=>x[0]).join('');
+          +' aria-label="'+escH(open ? T('Show fewer in {0}').replace('{0}', label) : T('See the remaining {0} in {1}').replace('{1}', label).replace('{0}', rest))+'">'
+          +escH(open ? T('Show fewer') : T('See the remaining {0}').replace('{0}', rest))+'</button></div>' : '';
+    return cat(c.t, shown.map(r=>intRow(r.o)).join(''), '', more, c.id);
+  }).join('');
+  /* Nothing offered, or nothing found: said, with the country, never an
+     empty page or another country's list (A015, A045). */
+  const none=sections ? '' : '<div class="int-none-box" role="status">'+
+      (qs ? '<p class="int-none">'+escH(T('No connection matches “{0}”.').replace('{0}', String(opts.query).trim()))+'</p><button class="btn bs" type="button" data-dact="intClearSearch">'+escH(T('Clear search'))+'</button>'
+          /* The country is named by the picker beside the title, so the sentence
+             never has to get a country's article right in every language. */
+          : '<p class="int-none">'+escH(T('No connections are offered here yet.'))+' '+escH(T('AMV lists a service only after its sign-in has been tested on this deployment.'))+'</p>')+
+    '</div>';
   return ''+
-    (guest && !only
+    (guest && sections
       ? '<div class="int-guest">'+
-          '<div class="int-guest-t">Create a free account to connect these</div>'+
-          '<div class="int-guest-s">Browse what each one does. Connecting keeps a token against your account, '+
-            'so it needs an account first - it is free and takes a moment.</div>'+
-          /* `data-auth` is the delegation that already exists for this - the
-             dispatcher calls openAuth with its value. */
-          '<button class="btn bp" data-auth="signup">Create a free account</button>'+
+          '<div class="int-guest-t">'+escH(T('Create a free account to connect these'))+'</div>'+
+          '<div class="int-guest-s">'+escH(T('Connecting keeps a key to the account against yours, so it needs an account first - it is free and takes a moment.'))+'</div>'+
+          '<button class="btn bp" data-auth="signup">'+escH(T('Create a free account'))+'</button>'+
         '</div>'
       : '')+
-    sections;
+    keptHTML+sections+none;
 }
+/* WHAT THE SERVER OFFERS (publicConfig.connect, 09c-connection-registry.js).
+   A row's register id is its slug, or r:<slug> for an app's own connector. */
+function _appRegId(a){ return /^r:/.test(a.how||'') ? a.how : a.slug; }
+function _connOfferFor(a, cc){
+  const id=_appRegId(a);
+  const f=(_CONN_OFFER||[]).find(r=>r && r.id===id);
+  if(!f) return null;
+  const m=f.markets;
+  return (m==='*' || (Array.isArray(m) && cc && m.indexOf(String(cc).toUpperCase())>=0)) ? f : null;
+}
+try{ window._connOfferFor=_connOfferFor; window._appRegId=_appRegId; }catch(e){}
+function intClearSearch(){ const q=document.getElementById('int-q'); if(q){ q.value=''; q.focus(); } if(window._intSearch) window._intSearch(''); }
+try{ window.intClearSearch=intClearSearch; }catch(e){}
 /* The name a connection is known by when one grant covers several rows. */
 const APP_GRANT_NAMES = { google:'Google - Gmail, Calendar, Drive and Classroom', outlook:'Microsoft - Outlook mail and calendar' };
 /* Nine: three full rows on a laptop, and what a topic shows before its one
    See the remaining button (Nov 17, the owner). */
-const APP_ROWS_SHOWN = 9;
+/* `let`, so a suite can show paging with the few services offered today -
+   no topic holds more than nine of them yet (Build 26 audit A001). */
+let APP_ROWS_SHOWN = 9;
 /* Which topics somebody opened with Show all. Kept across repaints, because a
    list that snaps shut when a mailbox finishes connecting is a list you lose
    your place in. */
@@ -858,7 +829,7 @@ function _appScroller(el){
    own country services; nothing else on the page is touched, so nothing
    else moves. The whole-page path stays for anything this cannot do. */
 function _appToggleInPlace(id, sec){
-  if(S.tab !== 'integrations' || !sec || !sec.parentNode || typeof window.ccFillTopicNow !== 'function') return false;
+  if(S.tab !== 'integrations' || !sec || !sec.parentNode) return false;
   const tpl = document.createElement('template');
   tpl.innerHTML = _integrationsCatalogHTML();
   const fresh = tpl.content.querySelector('.ss2[data-topic="' + String(id).replace(/["\\]/g, '') + '"]');
@@ -867,10 +838,6 @@ function _appToggleInPlace(id, sec){
      services added - which wire the button they add themselves. */
   sec.replaceWith(fresh);
   try{ _wireIntegrationCatalog(fresh); }catch(e){}
-  /* Not loaded yet, or the country has no file of its own: the same async
-     fill the whole page uses, which still adds the worldwide services. */
-  let now = false; try{ now = window.ccFillTopicNow(fresh, id); }catch(e){}
-  if(!now){ try{ _ccReady().then(ok => { if(ok && window.ccFillIntegrations) window.ccFillIntegrations(); }); }catch(e){} }
   return true;
 }
 /* WHERE THE KEYBOARD GOES (Nov 30, Build 20 audit A17). The section is
@@ -1007,13 +974,13 @@ function _connOwnsProvider(id){
 }
 /* Take them to the section that does it, and open the scope picker so the
    press does something rather than scrolling and stopping. */
-function _connGoTo(id){
+function _connGoTo(id, offer){
   try{
     const sec=document.getElementById('conn-sec');
     if(sec) sec.scrollIntoView({behavior:'smooth',block:'start'});
   }catch(e){}
   try{ if(typeof announce==='function') announce('Connected accounts'); }catch(e){}
-  try{ return connAdd(id); }catch(e){}
+  try{ return connAdd(id, offer); }catch(e){}
 }
 try{ window._connOwnsProvider=_connOwnsProvider; window._connGoTo=_connGoTo; }catch(e){}
 
@@ -1060,11 +1027,17 @@ try{ window._intName=_intName; }catch(e){}
    row, and the card chat draws when somebody asks it to connect something.
    A second copy of this would be a second place where Google's row runs a
    sign-in that grants nothing, which is exactly what one of them used to do. */
-function _intConnect(conn, preset){
+function _intConnect(conn, preset, reg){
   /* FIRST, before any provider branch. Put after them and the mail and
      Telegram rows would open their own connect sheets to somebody with no
      account to attach a mailbox to. */
-  if(_intNeedsAccount(_intName(conn))) return;
+  const f=reg ? (_CONN_OFFER||[]).find(r=>r && r.id===reg) || null : null;
+  if(_intNeedsAccount(f ? f.product : _intName(conn))) return;
+  /* An app's own connector: the same panel first - who, where you sign in,
+     where to disconnect - then its sign-in (Build 26 audit A023, A028-A030). */
+  if(conn==='rmcp' && f) return _connScopePick({ name:f.product, scopes:[] }, f).then(v=>{ if(v) return rmcpConnect(preset||''); });
+  /* The register names the provider the server knows (Outlook rows are Microsoft). */
+  if(f && f.provider && !/^remote:/.test(f.provider)) return connAddWhenReady(f.provider, f);
   if(conn==='mail') return openMailConnect(preset||'');
   if(conn==='rmcp') return rmcpConnect(preset||'');
   if(conn==='prov') return connAddWhenReady(preset||'');
@@ -1147,7 +1120,7 @@ function _wireIntegrationCatalog(root){
   root=root||document;
   /* Mail is connected with a password rather than an OAuth round trip, so it
      has its own flow instead of being pushed through connectIntegration. */
-  root.querySelectorAll('[data-int-conn]').forEach(btn=>on(btn,'click',()=>_intConnect(btn.dataset.intConn, btn.dataset.intPreset||'')));
+  root.querySelectorAll('[data-int-conn]').forEach(btn=>on(btn,'click',()=>_intConnect(btn.dataset.intConn, btn.dataset.intPreset||'', btn.dataset.intReg||'')));
   /* The bridge card is not a row, so it wires itself. Wired in the same
      pass as everything else, because a control that is drawn by one function
      and wired by another is how a button comes to do nothing. */
@@ -1345,7 +1318,7 @@ function _connScopeWords(list){
   return (Array.isArray(list)?list:[]).map(k => _CONN_SCOPE_WORDS[k] || k);
 }
 
-async function connAdd(provider){
+async function connAdd(provider, offer){
   const d = _connState.data || {};
   const p = (d.providers||[]).find(x => x.id === provider);
   if(!p) return;
@@ -1356,7 +1329,7 @@ async function connAdd(provider){
   /* ASKED FOR, NOT ASSUMED. The person chooses what this connection may do,
      and the list is what the provider actually offers. Connecting for a
      calendar digest must not quietly request permission to send mail. */
-  const pick = await _connScopePick(p);
+  const pick = await _connScopePick(p, offer);
   if(!pick || !pick.length) return;
   return _connStartWith(provider, pick);
 }
@@ -1384,7 +1357,7 @@ async function _connStartWith(provider, pick){
    connAdd returns quietly when it does not know the provider - which, from a
    row that says Connect, is a button that does nothing. So the list is asked
    for if it is not here, and a failure is said. */
-async function connAddWhenReady(provider){
+async function connAddWhenReady(provider, offer){
   /* ASKED FRESH, EVERY PRESS. A list already on screen says nothing about
      whether the sign-in still holds: with one cached, Connect went straight to
      the permission choice on an ended session, the next request asked for a
@@ -1397,7 +1370,7 @@ async function connAddWhenReady(provider){
     /* Not signed in on this device any more: ask for the sign-in right here and
        carry on with this Connect once it is done - never "sign out and back in". */
     if(_connState && _connState.code==='unauthorized' && typeof _askToSignInAgain==='function'){
-      _askToSignInAgain(()=>connAddWhenReady(provider), true);
+      _askToSignInAgain(()=>connAddWhenReady(provider, offer), true);
       return;
     }
     const why=(_connState && _connState.err) ? ' ('+_connState.err+')' : '';
@@ -1406,7 +1379,7 @@ async function connAddWhenReady(provider){
   }
   if(!d.configured){ toast('Connecting apps is not switched on for this deployment yet.','info',7000); return; }
   if(!(d.providers||[]).some(x=>x.id===provider)){ toast('That app cannot be connected on this deployment.','info',6000); return; }
-  return _connGoTo(provider);
+  return _connGoTo(provider, offer);
 }
 try{ window.connAddWhenReady=connAddWhenReady; }catch(e){}
 
@@ -1420,53 +1393,65 @@ try{ window.connAddWhenReady=connAddWhenReady; }catch(e){}
    is always on screen - a sheet from the bottom on a phone. Anything that can
    change something at the provider says so beside it. */
 const _CONN_SCOPE_CHANGES = /\.(write|send|all)$/;
-function _connScopePick(p){
+/* CONNECT TO [THE NAME] (Build 26 audit A021-A023, A028-A030). One short
+   panel before the provider's own sign-in: who it is, where the person will
+   sign in, what AMV may read or do there - the permission the row is about
+   already chosen - and where to take it back. Cancel and Connect, the close
+   button inside the panel's own header. Pressed once: the second press of
+   Connect starts nothing (A034). */
+function _connScopePick(p, offer){
   return new Promise(resolve => {
     const r = $('ovr'); if(!r){ resolve(null); return; }
     const cap = (t) => { t = String(t||''); return t.charAt(0).toUpperCase() + t.slice(1); };
-    const rows = (p.scopes||[]).map((k,i) =>
-      '<label class="cpk-opt"><input type="checkbox" data-scope="'+escH(k)+'"'+(i===0?' checked':'')+'>'+
+    const want = offer && Array.isArray(offer.grants) && offer.grants.length ? offer.grants : null;
+    const scopes = p.scopes||[];
+    const rows = scopes.map((k,i) =>
+      '<label class="cpk-opt"><input type="checkbox" data-scope="'+escH(k)+'"'+((want ? want.indexOf(k)>=0 : i===0)?' checked':'')+'>'+
         '<span class="cpk-lbl">'+escH(cap(_CONN_SCOPE_WORDS[k] || k))+'</span>'+
         (_CONN_SCOPE_CHANGES.test(k) ? '<span class="cpk-tag">'+escH(T('Can make changes'))+'</span>' : '')+
       '</label>').join('');
+    const title = (offer && offer.product) || p.name, host = offer && offer.consent;
     r.innerHTML =
       '<div class="ov cpk-ov" id="conn-bg"><div class="cpk" role="dialog" aria-modal="true" aria-labelledby="conn-t" aria-describedby="conn-d">'+
         '<div class="cpk-head">'+
-          '<span class="cpk-mark" aria-hidden="true">'+escH(String(p.name||'?').charAt(0))+'</span>'+
-          '<div class="cpk-titles"><div class="cpk-eyebrow">'+escH(T('Connect'))+'</div>'+
-            '<h2 class="cpk-t" id="conn-t">'+escH(p.name)+'</h2></div>'+
+          '<span class="cpk-mark" aria-hidden="true">'+escH(String(title||'?').charAt(0))+'</span>'+
+          '<div class="cpk-titles"><h2 class="cpk-t" id="conn-t">'+escH(T('Connect to {0}').replace('{0}', title))+'</h2>'+
+            (host ? '<div class="cpk-eyebrow">'+escH(T('You will sign in at {0}').replace('{0}', host))+'</div>' : '')+'</div>'+
           '<button class="cpk-x" id="conn-x" aria-label="'+escH(T('Close'))+'">'+
             '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>'+
           '</button>'+
         '</div>'+
         '<div class="cpk-body">'+
-          '<p class="cpk-d" id="conn-d">'+escH(T('Choose only what you need. You can disconnect at any time, and AMV revokes it with')+' '+p.name+'.')+'</p>'+
-          '<div class="cpk-list-h"><span id="conn-lh">'+escH(T('What AMV may do'))+'</span><span class="cpk-count" id="conn-count"></span></div>'+
-          '<div class="cpk-list" role="group" aria-labelledby="conn-lh">'+rows+'</div>'+
-          '<div class="cpk-note">'+
-            '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>'+
-            '<div><b>'+escH(T('Works while you are away.'))+'</b> '+escH(T('AMV’s servers keep a key to this account until you disconnect it, and every time a job uses it is recorded here.'))+'</div>'+
-          '</div>'+
+          (scopes.length
+            ? '<div class="cpk-list-h"><span id="conn-lh">'+escH(T('What AMV may do'))+'</span><span class="cpk-count" id="conn-count"></span></div>'+
+              '<div class="cpk-list" role="group" aria-labelledby="conn-lh">'+rows+'</div>'
+            : '<p class="cpk-d">'+escH(T('AMV asks you before each action it takes in {0}.').replace('{0}', title))+'</p>')+
+          '<p class="cpk-d" id="conn-d" style="margin-top:var(--sp-3)">'+escH(T('You can disconnect it at any time under Connected accounts, and AMV asks {0} to revoke the key.').replace('{0}', p.name))+'</p>'+
         '</div>'+
         '<div class="cpk-foot"><button class="btn cpk-cancel" id="conn-cancel">'+escH(T('Cancel'))+'</button>'+
-          '<button class="btn bp cpk-go" id="conn-go">'+escH(T('Continue to')+' '+p.name)+'</button></div>'+
+          '<button class="btn bp cpk-go" id="conn-go">'+escH(T('Connect'))+'</button></div>'+
       '</div></div>';
     const boxes = [...r.querySelectorAll('[data-scope]')];
     const count = () => {
       const n = boxes.filter(c=>c.checked).length;
       const c = $('conn-count'); if(c) c.textContent = n+' '+T('of')+' '+boxes.length+' '+T('selected');
-      const go = $('conn-go'); if(go) go.disabled = !n;
+      const go = $('conn-go'); if(go) go.disabled = boxes.length ? !n : false;
     };
     boxes.forEach(b => on(b,'change',count)); count();
-    const done = (v) => { r.innerHTML=''; resolve(v); };
+    const opener = document.activeElement;
+    let sent = false;
+    const done = (v) => { r.innerHTML=''; if(!v && opener && opener.isConnected){ try{ opener.focus(); }catch(e){} } resolve(v); };
     on($('conn-x'),'click',()=>done(null));
     on($('conn-cancel'),'click',()=>done(null));
     onBackdrop($('conn-bg'),()=>done(null));
     on($('conn-go'),'click',()=>{
+      if(sent) return;
       const picked=boxes.filter(c=>c.checked).map(c=>c.dataset.scope);
-      if(!picked.length){ toast('Pick at least one thing AMV may do, or cancel.','info',4000); return; }
+      if(boxes.length && !picked.length){ toast('Pick at least one thing AMV may do, or cancel.','info',4000); return; }
+      sent = true;
       done(picked);
     });
+    setTimeout(()=>{ try{ ($('conn-go')||{}).focus && $('conn-go').focus(); }catch(e){} }, 0);
   });
 }
 

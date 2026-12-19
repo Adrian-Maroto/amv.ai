@@ -9,14 +9,17 @@
    German, whose button labels are longer. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
+import { offerOnPage } from '../lib/offer.mjs';
 
 for (const [w, lang] of [[1440, 'en'], [1024, 'en'], [390, 'en'], [1440, 'de']]) {
   section(w + 'px, ' + lang);
   const app = await bootApp({ tab: 'chat', viewport: { width: w, height: 900 }, user: { name: 'S', email: 's@x.com', ini: 'S' } });
   const { page, errors } = app;
+/* What a deployment with every connection tested offers (Build 26 audit A009). */
+await offerOnPage(page, '*');
   const r = await page.evaluate(async (lang) => {
     localStorage.setItem('amv_cookie_consent', JSON.stringify({ essential: true })); document.getElementById('cookie-consent-banner')?.remove();
-    if (lang !== 'en') { saveStr('amv_lang', lang); _translateUI(); for (let i = 0; i < 40 && T('Open website') === 'Open website'; i++) await new Promise(x => setTimeout(x, 100)); }
+    if (lang !== 'en') { saveStr('amv_lang', lang); _translateUI(); for (let i = 0; i < 40 && T('Connect') === 'Connect'; i++) await new Promise(x => setTimeout(x, 100)); }
     setTab('integrations'); await new Promise(x => setTimeout(x, 2500));
     document.querySelectorAll('.int-seemore').forEach(b => b.getAttribute('aria-expanded') === 'false' && b.click());
     await new Promise(x => setTimeout(x, 1500));
@@ -27,15 +30,16 @@ for (const [w, lang] of [[1440, 'en'], [1024, 'en'], [390, 'en'], [1440, 'de']])
       if (d && (d.clientWidth < 120 || d.scrollWidth > d.clientWidth + 1)) bad.push((n && n.textContent) + ' ' + d.clientWidth + '/' + d.scrollWidth);
       if (a) { const cb = c.getBoundingClientRect(), ab = a.getBoundingClientRect(); if (ab.right > cb.right + 1 || ab.left < cb.left - 1) spill.push(n && n.textContent); }
     }
-    const book = cards.find(c => /Microsoft Bookings/.test(c.textContent));
-    return { n: cards.length, bad: bad.slice(0, 8), nb: bad.length, spill: spill.slice(0, 5), ns: spill.length, open: T('Open website'),
-      book: book ? book.querySelector('.int-desc').clientWidth : -1 };
+    const widths = cards.map(c => (c.querySelector('.int-desc') || {}).clientWidth || 0);
+    return { n: cards.length, bad: bad.slice(0, 8), nb: bad.length, spill: spill.slice(0, 5), ns: spill.length, open: T('Connect'),
+      book: widths.length ? Math.min(...widths) : -1 };
   }, lang);
-  ok(r.n > 1000, 'every topic opened (' + r.n + ' cards)', r.n);
-  if (lang !== 'en') ok(r.open !== 'Open website', 'the German labels are in use', r.open);
+  /* Build 26 audit A001: only offered connections are cards now (60 with every id offered). */
+  ok(r.n >= 60, 'every topic opened (' + r.n + ' cards)', r.n);
+  if (lang !== 'en') ok(r.open !== 'Connect', 'the German labels are in use', r.open);
   ok(r.nb === 0, 'no description is narrower than 120px or runs out of its card', r.bad);
   ok(r.ns === 0, 'no button sits outside its card', r.spill);
-  ok(r.book >= 200, 'Microsoft Bookings’ line is readable (' + r.book + 'px)', r.book);
+  ok(r.book >= 150, 'the narrowest description is still readable (' + r.book + 'px)', r.book);
   ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
   await app.close();
 }

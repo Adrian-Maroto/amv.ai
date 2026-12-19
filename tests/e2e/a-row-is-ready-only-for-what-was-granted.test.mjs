@@ -8,9 +8,11 @@
    than was asked for says so, instead of "connected". */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
+import { offerOnPage } from '../lib/offer.mjs';
 
 const app = await bootApp({ tab: 'chat' });
 const { page, errors } = app;
+await offerOnPage(page, 'gmail,google-calendar,google-drive,outlook-and-hotmail');
 
 section('B23-19: a calendar-only Google connection is not a connected Gmail or Drive');
 {
@@ -22,9 +24,12 @@ section('B23-19: a calendar-only Google connection is not a connected Gmail or D
     const state = (name) => { const c = row(name); return c ? { ok: !!c.querySelector('.int-ok'), btn: [...c.querySelectorAll('button')].map(b => b.textContent).join('|') } : null; };
     return { cal: state('Google Calendar'), gmail: state('Gmail'), drive: state('Google Drive'), outlook: state('Outlook and Hotmail') };
   });
-  ok(r.cal && r.cal.ok && /Disconnect/.test(r.cal.btn), 'Google Calendar, which was granted, is connected', r.cal);
-  ok(r.gmail && !r.gmail.ok && r.gmail.btn === 'Add permission', 'Gmail is not shown as connected; it offers Add permission', r.gmail);
-  ok(r.drive && !r.drive.ok && r.drive.btn === 'Add permission', 'nor is Drive', r.drive);
+  /* Build 26 audit A001, A012: a granted row is managed in Connected accounts
+     and not offered again; a row whose permission was not granted says
+     Connect, the one label, and its panel asks for that permission. */
+  ok(r.cal === null, 'Google Calendar, which was granted, is not offered again', r.cal);
+  ok(r.gmail && !r.gmail.ok && r.gmail.btn === 'Connect', 'Gmail is not shown as connected; it offers Connect', r.gmail);
+  ok(r.drive && !r.drive.ok && r.drive.btn === 'Connect', 'nor is Drive', r.drive);
   ok(r.outlook && !r.outlook.ok && r.outlook.btn === 'Connect', 'a provider not connected at all still says Connect', r.outlook);
 }
 

@@ -10,9 +10,12 @@
        puts the app's row on the page. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
+import { offerOnPage } from '../lib/offer.mjs';
 
 const app = await bootApp({ tab: 'chat', user: { name: 'O', email: 'o@x.com', ini: 'O' } });
 const { page, errors } = app;
+/* What a deployment with every connection tested offers (Build 26 audit A009). */
+await offerOnPage(page, '*');
 const list = () => page.evaluate(() => { const l = document.querySelector('.ta-list'); return l ? [...l.querySelectorAll('.ta-opt .ta-l')].map(x => x.textContent) : null; });
 const combo = (sel) => page.evaluate((sel) => { const i = document.querySelector(sel); return { role: i.getAttribute('role'), exp: i.getAttribute('aria-expanded'), act: i.getAttribute('aria-activedescendant') }; }, sel);
 
@@ -46,20 +49,17 @@ section('Escape closes it');
   ok(before && before.length && await page.evaluate(() => !document.querySelector('.ta-list')), 'open, then closed by Escape', before && before.length);
 }
 
-section('Integrations: "spot" finds Spotify, and picking it shows its row');
+section('Connections: "spot" narrows the list to Spotify as it is typed');
 {
+  /* Build 26 audit A013-A015: the box filters the offered connections in place,
+     on every keystroke - part of a word is enough, no Enter. */
   await page.evaluate(() => setTab('integrations'));
-  await page.waitForSelector('#cdir-find', { timeout: 15000 });
-  await page.waitForTimeout(1500);
-  await page.click('#cdir-find');
-  await page.keyboard.type('spot', { delay: 30 });
-  await page.waitForTimeout(250);
-  const l = await list();
-  ok(l && l.some(t => /Spotify/.test(t)), 'Spotify is in the list after four letters', l);
-  await page.evaluate(() => { const o = [...document.querySelectorAll('.ta-opt')].find(o => /Spotify/.test(o.textContent)); o.click(); });
-  await page.waitForTimeout(800);
-  const r = await page.evaluate(() => ({ val: document.getElementById('cdir-find').value, row: [...document.querySelectorAll('#vc .int-name, #vc .int-card')].some(e => /Spotify/.test(e.textContent)) }));
-  ok(r.val === 'Spotify' && r.row, 'its name is searched and its row is on the page', r);
+  await page.waitForSelector('#int-q', { timeout: 15000 });
+  await page.click('#int-q');
+  await page.keyboard.type('spot');
+  await page.waitForTimeout(300);
+  const r = await page.evaluate(() => ({ names: [...document.querySelectorAll('#int-catalog .int-name')].map(e => e.textContent.trim()), val: document.getElementById('int-q').value, focused: document.activeElement && document.activeElement.id }));
+  ok(r.names[0] === 'Spotify' && r.names.length <= 3 && r.val === 'spot' && r.focused === 'int-q', 'Spotify first, a short list, and the box keeps what was typed and the focus', r);
 }
 
 section('Tasks: the matching tasks, and picking one starts it');

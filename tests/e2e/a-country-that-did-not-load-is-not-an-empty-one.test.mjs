@@ -11,9 +11,12 @@
    is measured is the screen's answer to a 404, whichever country gets one. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
+import { offerOnPage } from '../lib/offer.mjs';
 
 const app = await bootApp({ tab: 'chat' });
 const { page, errors } = app;
+/* What a deployment with every connection tested offers (Build 26 audit A009). */
+await offerOnPage(page, '*');
 /* Portugal's file fails until the test lets it through; a made-up country
    code has no file at all. */
 let ptDown = true;
@@ -26,22 +29,18 @@ await page.evaluate(() => _ccReady());
    everyone), so its two sections went; its own failure is held in
    tasks-are-the-same-for-everyone. The loader's two answers are still held
    below, on Integrations and Crew. */
-section('Integrations says the same two things above the worldwide services');
+section('Connections does not depend on a country file at all');
 {
+  /* Build 26 audit A041, A045: Connections lists what is offered, not the
+     country's directory - so a country with no file shows the offered
+     connections, and no note about services it no longer lists. */
   ptDown = true;
   const r = await page.evaluate(async () => {
-    /* A fresh failure for Portugal: forget the file that loaded above. */
     window.ccLoad.__noop = 1;
-    const out = {};
-    for (const cc of ['CI']) {
-      _cwSetCountry(cc); setTab('integrations');
-      for (let i = 0; i < 60 && !document.querySelector('#int-catalog .int-cc-note'); i++) await new Promise(x => setTimeout(x, 100));
-      const n = document.querySelector('#int-catalog .int-cc-note');
-      out[cc] = { text: n ? n.textContent : '', retry: !!(n && n.querySelector('.int-cc-retry')), rows: document.querySelectorAll('#int-catalog .cc-svc').length };
-    }
-    return out;
+    _cwSetCountry('CI'); setTab('integrations'); await new Promise(x => setTimeout(x, 1500));
+    return { note: !!document.querySelector('#int-catalog .int-cc-note'), rows: document.querySelectorAll('#int-catalog .int-card').length };
   });
-  ok(/does not have a list of this country.s own services/.test(r.CI.text) && !r.CI.retry, 'a country with no file: said, with the worldwide services still there', r.CI);
+  ok(!r.note && r.rows >= 20, 'a country with no file: the offered connections, and no note about a directory', r);
 }
 
 section('Crew says it too');

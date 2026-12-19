@@ -332,6 +332,16 @@ function _renderSetPaneInner0(only, into){
             : escH(T('When an answer takes a while and you have gone to do something else, AMV emails your account address as soon as it is ready. Only then - never about something you watched finish.')))+'</div></div>'+
           '<label class="sw"><input type="checkbox" id="acct-done-mail" aria-label="Email me when AMV is done" '+(loadStr('amv_done_mail')==='1'?'checked':'')+'><span class="sw-sl"></span></label></div>'+
         '<div class="set-sub" id="acct-done-msg" role="status" aria-live="polite" style="margin:6px 0 0"></div>'+
+        /* Telegram and text messages tell you a job finished; they are not
+           accounts AMV signs in to, so they live here rather than on
+           Connections (Build 26 audit A007). */
+        ((window.AMV_API && AMV_API.live && AMV_API.hasSession) ?
+        '<div class="prv-pref" style="margin-top:12px"><div><div class="prv-pref-t">'+escH(T('Telegram'))+'</div>'+
+          '<div class="prv-pref-s">'+escH(T('Get results from background jobs in a Telegram chat with your own bot.'))+'</div></div>'+
+          '<button class="btn bs" type="button" data-dact="openTelegramConnect">'+escH(T('Set up'))+'</button></div>'+
+        '<div class="prv-pref" style="margin-top:12px"><div><div class="prv-pref-t">'+escH(T('Text messages'))+'</div>'+
+          '<div class="prv-pref-s">'+escH(T('Get a text message when a background job has a result or needs you.'))+'</div></div>'+
+          '<button class="btn bs" type="button" data-dact="connectSms">'+escH(T('Set up'))+'</button></div>' : '')+
         ((window.AMV_API && AMV_API.live && AMV_API.hasSession) ?
         '<div class="prv-pref" style="margin-top:12px"><div><div class="prv-pref-t">'+escH(T('Notify this device'))+'</div>'+
           '<div class="prv-pref-s">'+escH(T('When a background job has a result or is waiting for your OK, this phone or computer shows a notification - even with AMV closed. It names the job, never what it found.'))+'</div></div>'+

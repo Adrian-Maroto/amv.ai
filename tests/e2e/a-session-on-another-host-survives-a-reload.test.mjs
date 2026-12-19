@@ -67,7 +67,9 @@ outbound.on(/slack\.com\/api\/oauth\.v2\.access/, async () => { await new Promis
   team: { id: 'T1', name: 'Test' } }; });
 outbound.on(/slack\.com\/api\//, () => ({ ok: true }));
 const env = makeEnv({ APP_URL: SITE, ALLOWED_ORIGIN: SITE, CONNECT_KEY: 'k'.repeat(40),
-  SLACK_CLIENT_ID: 'slack-client', SLACK_CLIENT_SECRET: 'slack-secret' });
+  SLACK_CLIENT_ID: 'slack-client', SLACK_CLIENT_SECRET: 'slack-secret',
+  /* Slack tested on this deployment, so Connections offers it (Build 26 audit A009). */
+  CONNECT_VERIFIED: 'slack' });
 
 const browser = await chromium.launch(LAUNCH);
 const context = await browser.newContext({ viewport: { width: 1280, height: 900 } });
@@ -186,9 +188,10 @@ section('Back from the provider: connected, with no second sign-in');
   ok(!/expired|sign in again|could not be reached|did not complete/i.test(r.toasts), 'and nothing on screen says the session was lost', r.toasts);
   ok(r.tab === 'integrations', 'the page lands back on Integrations, where Connect was pressed', r.tab);
   ok(!r.pending && r.search === '', 'the code is spent and out of the address bar', r);
-  const shown = await page.evaluate(() =>
-    [...document.querySelectorAll('.int-card')].some(c => /Slack/.test(c.textContent) && c.querySelector('.int-ok')));
-  ok(shown, 'the Slack row on Integrations says Connected', shown);
+  /* Listed where it is managed, and not offered again (Build 26 audit A012). */
+  const shown = await page.evaluate(() => ({ managed: /Slack/.test((document.getElementById('conn-body') || {}).textContent || ''),
+    offered: [...document.querySelectorAll('#int-catalog .int-card')].some(c => /Slack/.test(c.textContent) && c.querySelector('[data-int-conn]')) }));
+  ok(shown.managed && !shown.offered, 'Slack is listed in Connected accounts on Integrations, and not offered again', shown);
 }
 
 section('Settings says it too');
@@ -233,8 +236,11 @@ const signInOn = async (pg) => {
      test gives up on it. */
   await until('the session', () => pg.evaluate(() => !!(S.user && AMV_API.token && !document.getElementById('auth-bg'))), 90000);
 };
+/* Connected shows as a ticked row in Settings, and on Connections as a row of
+   Connected accounts (Build 26 audit A012). */
 const slackShown = (pg, scope) => pg.evaluate((sc) =>
-  [...document.querySelectorAll(sc + ' .int-card')].some(c => /Slack/.test(c.textContent) && c.querySelector('.int-ok')), scope);
+  [...document.querySelectorAll(sc + ' .int-card')].some(c => /Slack/.test(c.textContent) && c.querySelector('.int-ok'))
+  || [...document.querySelectorAll(sc + ' #conn-body .conn-row')].some(c => /Slack/.test(c.textContent) && !c.classList.contains('broken')), scope);
 
 section('Signed in on another device, the connection is already there');
 {

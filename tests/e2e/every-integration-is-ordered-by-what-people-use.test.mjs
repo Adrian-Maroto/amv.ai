@@ -11,14 +11,15 @@
        measure is of the app's own site and nothing is left to a guess;
      · it measures what it says: facts anybody can check - Naver is Korea's
        mail, Mercado Libre and iFood are Brazil's, Swiggy is India's;
-     · the screen follows it, per country: in Korea Naver Mail comes before
-       Yahoo Mail, in the United States after it;
+     · the screen follows it, per country, for what is offered (Build 26
+       audit A046): in Brazil Monday.com comes before Asana, in Japan after;
      · without the data, the screen still draws, in the written order. */
 import { readFileSync } from 'fs';
 import { join, dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
+import { offerOnPage } from '../lib/offer.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const cat = readFileSync(join(ROOT, 'src/app/13c-app-catalog.js'), 'utf8');
@@ -53,28 +54,25 @@ section('It measures what it says - facts anybody can check');
   ok(b('Amazon', 'DE') === 1 && b('Indeed', 'GB') === 1, 'a brand with a site per country counts there (amazon.de, uk.indeed.com)', [b('Amazon', 'DE'), b('Indeed', 'GB')]);
 }
 
-const order = async (page, cc, topic) => page.evaluate(async ([cc, topic]) => {
+const order = async (page, cc, topic) => { await offerOnPage(page, '*'); return page.evaluate(async ([cc, topic]) => {
   _cwSetCountry(cc); setTab('integrations');
   for (let i = 0; i < 80 && !document.querySelector('.ss2[data-topic="' + topic + '"] .int-name'); i++) await new Promise(r => setTimeout(r, 50));
   const b = document.querySelector('.ss2[data-topic="' + topic + '"] [data-app-more]');
   if (b && b.getAttribute('aria-expanded') === 'false') { b.click(); await new Promise(r => setTimeout(r, 300)); }
   return [...document.querySelectorAll('.ss2[data-topic="' + topic + '"] .int-name')].map(e => e.textContent.trim());
-}, [cc, topic]);
+}, [cc, topic]); };
 
 section('The screen follows it, country by country');
 {
   const app = await bootApp({ tab: 'chat', user: { name: 'U', email: 'u@x.com', ini: 'U' } });
   const { page, errors } = app;
-  const kr = await order(page, 'KR', 'email');
-  ok(kr.indexOf('Naver Mail (네이버 메일)') >= 0 && kr.indexOf('Naver Mail (네이버 메일)') < kr.indexOf('Yahoo Mail'), 'in Korea, Naver Mail before Yahoo Mail', kr.slice(0, 6));
-  const us = await order(page, 'US', 'email');
-  ok(us.indexOf('Yahoo Mail') >= 0 && us.indexOf('Yahoo Mail') < us.indexOf('Naver Mail (네이버 메일)'), 'in the United States, Yahoo Mail before Naver Mail', us.slice(0, 6));
-  ok(us[0] === 'Gmail', 'and Gmail first in both', [kr[0], us[0]]);
   /* Where the written order and the measured one disagree: the catalogue
-     lists Walmart before Mercado Libre; people in Brazil use Mercado Libre. */
-  const br = await order(page, 'BR', 'shop'), us2 = await order(page, 'US', 'shop');
-  ok(br.indexOf('Mercado Libre') >= 0 && br.indexOf('Mercado Libre') < br.indexOf('Walmart'), 'in Brazil, Mercado Libre before Walmart', br.slice(0, 8));
-  ok(us2.indexOf('Walmart') >= 0 && us2.indexOf('Walmart') < us2.indexOf('Mercado Libre'), 'in the United States, Walmart before Mercado Libre', us2.slice(0, 8));
+     lists Asana before Monday.com; people in Brazil use Monday.com more. */
+  const br = await order(page, 'BR', 'work'), jp = await order(page, 'JP', 'work');
+  ok(br.indexOf('Monday.com') >= 0 && br.indexOf('Monday.com') < br.indexOf('Asana'), 'in Brazil, Monday.com before Asana', br.slice(0, 8));
+  ok(jp.indexOf('Asana') >= 0 && jp.indexOf('Asana') < jp.indexOf('Monday.com'), 'in Japan, Asana before Monday.com', jp.slice(0, 8));
+  const us = await order(page, 'US', 'email'), kr = await order(page, 'KR', 'email');
+  ok(us[0] === 'Gmail' && kr[0] === 'Gmail', 'and Gmail first in Email in both', [kr[0], us[0]]);
   const loaded = await page.evaluate(() => typeof window._appReachKey === 'function' && window._appReachKey({ name: 'Gmail', how: 'g' }, 'US') === 1);
   ok(loaded, 'the order came from the data (Gmail: top thousand in the United States)', loaded);
   ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
@@ -87,7 +85,7 @@ section('Without the data, the screen still draws, in the written order');
     blockServiceWorkers: true, beforeLoad: async (page) => { await page.route('**/app-reach.json', r => r.fulfill({ status: 404, body: '' })); } });
   const { page, errors } = app;
   const us = await order(page, 'US', 'email');
-  ok(us[0] === 'Gmail' && us.length > 5, 'Email is there, Gmail first', us.slice(0, 4));
+  ok(us[0] === 'Gmail' && us.length >= 2, 'Email is there, Gmail first', us.slice(0, 4));
   const none = await page.evaluate(() => window._appReachKey({ name: 'Gmail', how: 'g' }, 'US'));
   ok(none === null, 'and nothing claims an order it does not have', none);
   ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
@@ -104,6 +102,7 @@ section('While the order is on its way, the button still answers at once');
   const app = await bootApp({ tab: 'chat', blockServiceWorkers: true, user: { name: 'O', email: 'o@x.com', ini: 'O' },
     beforeLoad: async (page) => { await page.route('**/app-reach.json', async (r) => { await new Promise(x => setTimeout(x, 4000)); await r.continue(); }); } });
   const { page, errors } = app;
+  await offerOnPage(page, '*');
   const now = await page.evaluate(() => {
     const vc = document.getElementById('vc'); vc.innerHTML = '<span id="__left"></span>';
     setTab('integrations');

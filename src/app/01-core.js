@@ -551,6 +551,8 @@ function _num(v){
 let _SPEECH = { listen: false, speak: false };
 /* Whether this deployment can score search passages by meaning (79-meaning.js). */
 let _MEANING = false;
+/* Which connections this deployment offers (publicConfig.connect, Build 26 A009). */
+let _CONN_OFFER = [];
 function _yearlyAvailable(plan){
   try{ return _YEARLY_PLANS.indexOf(String(plan)) >= 0; }catch(e){ return false; }
 }
@@ -629,6 +631,8 @@ async function _loadPublicConfigOnce(){
        yearly plans: a fact about the server, re-read on every load. */
     try{ _SPEECH = { listen: !!(d.speech && d.speech.listen), speak: !!(d.speech && d.speech.speak) }; }catch(e){}
     _MEANING = d.meaning === true;
+    _CONN_OFFER = Array.isArray(d.connect) ? d.connect.slice(0, 200) : [];
+    try{ if(S.tab==='integrations') _paintIntegrations(); }catch(e){}
 
     /* Google's library is initialised at load with whatever id existed then,
        which was nothing on a first visit. Re-run it now one has arrived. */

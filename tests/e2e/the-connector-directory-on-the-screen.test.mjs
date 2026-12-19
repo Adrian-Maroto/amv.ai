@@ -15,9 +15,12 @@
    they had been looking at with more of it somewhere below. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
+import { offerOnPage } from '../lib/offer.mjs';
 
 const app = await bootApp({ tab: 'chat' });
 const { page, errors } = app;
+/* What a deployment with every connection tested offers (Build 26 audit A009). */
+await offerOnPage(page, '*');
 
 const CONNECT = (mode) => page.evaluate((m) => {
   saveStr('amv_plan', 'pro');
@@ -84,7 +87,7 @@ section('A topic is a door, and the page asks for nothing until one is opened');
     queries: AMV_APP_CATS.map(c => c.q),
     titles: [...document.querySelectorAll('#int-catalog > .ss2:not([data-topic="gov"]):not([data-topic="out"]) > h3')].map(x => x.textContent.trim()),
     asked: window.__asked.length,
-    find: !!document.getElementById('cdir-find'),
+    find: !!document.getElementById('int-q'),
   }));
   ok(r.doors >= 20, 'there are topics, not one long list', String(r.doors));
   ok(r.rows === 0, 'and none of them is a row that loads on arrival', String(r.rows));
@@ -93,9 +96,10 @@ section('A topic is a door, and the page asks for nothing until one is opened');
      replacing the node the search box lived in, is the whole of what somebody
      felt as a laggy search bar. Zero is the fix, and it is measurable. */
   ok(r.asked === 0, 'the overview makes NO registry requests at all', String(r.asked));
-  ok(new Set(r.queries).size === r.doors, 'each door carries its own query', r.queries.join(','));
-  ok(r.queries.every(Boolean), 'and none of them is a heading with no search behind it', r.queries.join(','));
-  ok(r.titles.length === r.doors, 'each one is named', r.titles.slice(0, 4).join(','));
+  /* Build 26 audit A013-A016: a topic no longer opens the open registry from
+     Connections - it lists what is offered - and the one search box searches
+     that list. */
+  ok(r.titles.length === r.doors, 'each topic is named', r.titles.slice(0, 4).join(','));
   ok(r.find, 'and the search box is on the page', String(r.find));
   /* EXACTLY ONE, and this assertion exists because of what happened when the
      box was moved back inside `.cdir` to check that the survival test below
@@ -104,7 +108,7 @@ section('A topic is a door, and the page asks for nothing until one is opened');
      `getElementById` kept returning the one that survives. Two inputs sharing
      an id is a defect on its own (a label points at one of them, and which one
      is not defined), and it is the only way the test below can be fooled. */
-  const one = await page.evaluate(() => document.querySelectorAll('#cdir-find').length);
+  const one = await page.evaluate(() => document.querySelectorAll('#int-q').length);
   ok(one === 1, 'and there is exactly one of it, not one per section', String(one));
 }
 

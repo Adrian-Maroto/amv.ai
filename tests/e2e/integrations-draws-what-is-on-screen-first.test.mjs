@@ -6,9 +6,12 @@
    skipped, and a topic scrolled to is drawn - its rows are there to click. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
+import { offerOnPage } from '../lib/offer.mjs';
 
 const app = await bootApp({ viewport: { width: 1280, height: 860 }, user: { name: 'Ana', email: 'a@x.com', ini: 'A' } });
 const { page, errors } = app;
+/* What a deployment with every connection tested offers (Build 26 audit A009). */
+await offerOnPage(page, '*');
 await page.waitForTimeout(400);
 await page.evaluate(() => { document.querySelectorAll('.cc-banner').forEach(b => b.remove()); setTab('integrations'); });
 await page.waitForFunction(() => document.querySelectorAll('#int-catalog > .ss2').length > 10, null, { timeout: 15000 });

@@ -140,6 +140,20 @@ function _readinessReport(env, seen) {
       on: _has(env, 'CONNECT_KEY'),
       turnsOn: 'Holding account tokens so Crew jobs run with the tab closed. The key seals every stored token with AES-GCM, so a stolen copy of the database is ciphertext rather than mailboxes. Without it AMV refuses to connect an account at all - it will not store a token unencrypted.',
       how: put('CONNECT_KEY') },
+    /* WHICH CONNECTIONS ARE OFFERED (Build 26 audit A009). A provider with
+       its keys set is configured, not offered: Connections lists it only once
+       its sign-in was tested live here and its id is in CONNECT_VERIFIED.
+       The row names what is offered and what is configured but untested, so
+       the next one to test is on the screen. */
+    (() => {
+      const listed = String(env.CONNECT_VERIFIED || '').trim(), offered = connOffered(env).map(r => r.id);
+      const ready = Object.keys(CONN_REGISTRY).filter(id => !offered.includes(id) && _connRecordConfigured(env, CONN_REGISTRY[id]));
+      return { id: 'connectOffered', name: 'Connections offered', blocking: false, on: !!listed && offered.length > 0,
+        turnsOn: (offered.length ? 'Offered now: ' + offered.join(', ') + '. ' : 'Nothing is offered on Connections yet. ')
+          + (ready.length ? 'Configured but not yet tested here: ' + ready.join(', ') + '. ' : '')
+          + 'To offer one: connect a real test account through it, confirm the right account came back and its first read worked, disconnect it, then add its id. Record the date and evidence in docs/CONNECTIONS.md.',
+        how: put('CONNECT_VERIFIED', 'ids separated by commas, each optionally with its test date, e.g. gmail@2026-12-20,github@2026-12-20') };
+    })(),
     /* A ROTATION IN PROGRESS IS A STATE, AND STATES BELONG ON THIS SCREEN.
 
        CONNECT_KEY_PREV being set is not a missing capability - it is a rotation
@@ -546,7 +560,7 @@ function _readinessReport(env, seen) {
     email: 'Reaching people', emailSender: 'Reaching people', publicApiUrl: 'Reaching people', sms: 'Reaching people', push: 'Reaching people',
     support: 'Reaching people', alerts: 'Reaching people', auditHook: 'Reaching people',
     googleAuth: 'Signing in', captcha: 'Signing in', pepper: 'Signing in', pepperPrev: 'Signing in', apiOrigin: 'Signing in',
-    connectKey: 'Connected accounts', connectKeyPrev: 'Connected accounts', mailCredKeyPrev: 'Connected accounts',
+    connectKey: 'Connected accounts', connectOffered: 'Connected accounts', connectKeyPrev: 'Connected accounts', mailCredKeyPrev: 'Connected accounts',
     connectGoogle: 'Connected accounts', googlePicker: 'Connected accounts', cloudComputer: 'Core', cloudRuns: 'Core', cloudLibrary: 'Core', jobQueue: 'Core', queueKey: 'Core', queueKeyPrev: 'Core', opsPerRun: 'Core', nightlyBackup: 'Core', backupSign: 'Core', auditIdKey: 'Core', inviteOnly: 'Core', controlPlane: 'Core', pgShadow: 'Core', pgRead: 'Core', partnerCap: 'Core', legacyPrices: 'Taking money', legacyPaypal: 'Taking money', meaning: 'Core', fileIndex: 'Core', connectMicrosoft: 'Connected accounts',
     connectGithub: 'Connected accounts', mailCredKey: 'Connected accounts',
     connect_slack: 'Connected accounts', connect_discord: 'Connected accounts', connect_spotify: 'Connected accounts', connect_dropbox: 'Connected accounts', connect_hubspot: 'Connected accounts', connect_asana: 'Connected accounts', connect_zoom: 'Connected accounts', connect_box: 'Connected accounts', connect_strava: 'Connected accounts', connect_reddit: 'Connected accounts', connect_pinterest: 'Connected accounts', connect_calendly: 'Connected accounts',

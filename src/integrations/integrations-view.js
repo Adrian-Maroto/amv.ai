@@ -593,6 +593,15 @@ async function _tkLoad(key){
 /* launchUnique (the "Only on AMV" cards' doors) left with that section, Nov 15. */
 let _taskCat=null;
 
+let _intQ = '';
+/* Redraw only the list, from the same register, for what was typed. */
+function _intSearch(q){
+  _intQ = String(q || '');
+  const cat = document.getElementById('int-catalog'); if(!cat) return;
+  cat.innerHTML = _integrationsCatalogHTML(_intQ.trim() ? { query: _intQ } : undefined);
+  _wireIntegrationCatalog(cat);
+}
+try{ window._intSearch = _intSearch; }catch(e){}
 function _connSectionHTML(){
   try{ setTimeout(()=>_connLoad(false), 0); }catch(e){}
   return '<section class="conn-sec" id="conn-sec"'+(_connSecShown()?'':' hidden')+'>'+
@@ -730,21 +739,10 @@ function renderIntegrationsView(){
       /* Two ways in, said once (Nov 15): Connect is a key AMV holds and you can
          take back; Use is AMV's browser on the real site, where you sign in
          yourself. Nothing on this page claims more than that. */
-      '<p class="vsub int2-sub">'+escH(T('Connect gives AMV a key to the account that you can take back at any time. Ask AMV starts a new chat about that service, and AMV does nothing there without asking you.'))+' '+
-        /* The sites come from a source anybody can edit, and a site is where
-           somebody types a password - so the one habit that protects them is
-           said where they meet the sites. */
-        escH(T('Check the address before you sign in.'))+'</p>'+
-      /* THE SEARCH FIRST, AND OUTSIDE THE DIRECTORY.
-
-         Asked for in that order - "it has to be search bar, then the main
-         ones" - and it is also the fix for "the search bar is very laggy".
-         It used to be rendered by connectorDirectoryHTML, inside the `.cdir`
-         node that `_cdirPaint` replaces wholesale, so the element somebody was
-         typing into was destroyed and rebuilt under them while the topic rows
-         filled in. Up here it belongs to this view, and nothing the directory
-         repaints can reach it. See cdirSearchBarHTML. */
-      ((typeof cdirSearchBarHTML === 'function') ? cdirSearchBarHTML() : '')+
+      /* ONE SENTENCE, AND ONLY WHAT THIS SCREEN DOES (Build 26 audit A011). */
+      '<p class="vsub int2-sub">'+escH(T('Connect signs you in at the service itself and gives AMV a key to that account, which you can take back here at any time.'))+'</p>'+
+      /* A search of what is offered here, and nothing else (A013-A015). */
+      '<div class="int-find"><input id="int-q" type="search" class="int-q" autocomplete="off" placeholder="'+escH(T('Search connections'))+'" aria-label="'+escH(T('Search connections'))+'"></div>'+
       _connSectionHTML()+
       /* THE SETUP, FOLDED AWAY UNTIL IT IS WANTED.
 
@@ -767,7 +765,7 @@ function renderIntegrationsView(){
           '</span></summary>'+
         '<div class="conn-machine-b">'+_bridgeCardHTML()+_neverRunHTML()+_mcpCardHTML()+'</div>'+
       '</details>'+
-      '<div id="int-catalog">'+_integrationsCatalogHTML()+'</div>'+
+      '<div id="int-catalog">'+_integrationsCatalogHTML(_intQ.trim() ? { query: _intQ } : undefined)+'</div>'+
       /* NOTHING AFTER THE TOPICS. There used to be a last section called
          "Everything else, by topic" - a wall of doors into the open registry.
          Asked for: "no part should say everything else by topic, it should
@@ -775,37 +773,8 @@ function renderIntegrationsView(){
          same registry, and the search box at the top reaches all of it. */
     '</div></div>';
   _wireIntegrationCatalog(vc);
-  /* In this frame when the services are already here; otherwise as they come. */
-  let drawn = false; try{ drawn = !!(window.ccFillIntegrationsNow && window.ccFillIntegrationsNow()); }catch(e){}
-  if(!drawn){
-    /* NOTHING ON SCREEN TURNS INTO SOMETHING ELSE (Nov 27, the owner:
-       "it lags for a quick second... I don't want it to show something and
-       then something else"). Opened before the country's services had
-       arrived, each topic drew its apps and a count, then a moment later
-       the country's services pushed in, the count jumped (47 to 221) and
-       News and Jobs swapped their rows for the country's own. Now the slots
-       they will fill are held by placeholders of the same size, the count
-       waits, and they are filled in one draw (ccFillIntegrations clears
-       the placeholders in the frame it draws). */
-    const cat = document.getElementById('int-catalog');
-    const free = () => { try{ if(cat){ cat.classList.remove('int-filling'); cat.querySelectorAll('.int-ph').forEach(n => n.remove()); } }catch(e){} };
-    if(cat){
-      cat.classList.add('int-filling');
-      const ph = document.createElement('div'); ph.className = 'int-card int-ph'; ph.setAttribute('aria-hidden', 'true');
-      ph.innerHTML = '<div class="int-ic"></div><div class="int-body"><div class="int-top"><span class="int-name">&nbsp;</span></div><div class="int-desc">&nbsp;</div></div><div class="int-act"><span class="btn bs">&nbsp;</span></div>';
-      cat.querySelectorAll('.ss2[data-topic]').forEach(sec => {
-        const t = sec.dataset.topic, list = sec.querySelector('.int-list');
-        if(!list || (typeof _appOpen !== 'undefined' && _appOpen.has(t))) return;
-        /* News and Jobs lead with the country's own outlets and job sites, so
-           every slot there is the country's to fill. */
-        if(t === 'news' || t === 'jobs') list.classList.add('int-wait-all');
-        for(let i = list.querySelectorAll('.int-card').length; i < APP_ROWS_SHOWN; i++) list.appendChild(ph.cloneNode(true));
-      });
-    }
-    /* A catalogue that cannot be fetched (offline) leaves the apps as they
-       are rather than placeholders that never fill. */
-    _ccReady().then(ok=>{ if(ok) return window.ccFillIntegrations(); free(); }).catch(free).then(() => setTimeout(free, 0));
-  }
+  /* The search filters the list in place; the box is never redrawn under the typing. */
+  try{ const q=document.getElementById('int-q'); if(q){ q.value=_intQ; q.addEventListener('input', ()=>_intSearch(q.value)); } }catch(e){}
   try{
     const d=vc.querySelector('details.conn-machine');
     if(d) on(d,'toggle',()=>{ _connMachineOpen = !!d.open; });

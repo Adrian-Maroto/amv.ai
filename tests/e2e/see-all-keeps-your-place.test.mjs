@@ -9,15 +9,20 @@
    card you were looking at where it was. Measured, desktop and phone. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
+import { offerOnPage } from '../lib/offer.mjs';
 
 for (const [w, h, label] of [[1280, 900, 'desktop'], [390, 844, 'phone']]) {
   const app = await bootApp({ tab: 'chat', viewport: { width: w, height: h }, user: { name: 'A', email: 'a@x.com', ini: 'A' } });
   const { page, errors } = app;
+/* What a deployment with every connection tested offers (Build 26 audit A009). */
+await offerOnPage(page, '*');
+/* No topic offers more than nine services yet, so paging is shown at three. */
+await page.evaluate(() => { APP_ROWS_SHOWN = 3; });
   section('Integrations, ' + label);
   await page.evaluate(() => { saveStr('amv_cw_country', 'US'); setTab('integrations'); });
-  await page.waitForFunction(() => document.querySelector('.ss2[data-topic="email"] [data-app-more]'), null, { timeout: 20000 });
+  await page.waitForFunction(() => document.querySelector('.ss2[data-topic="files"] [data-app-more]'), null, { timeout: 20000 });
   await page.waitForTimeout(1500);
-  for (const topic of ['email', 'dev', 'money']) {
+  for (const topic of ['files', 'dev', 'work']) {
     const r = await page.evaluate(async (topic) => {
       const sec = () => document.querySelector('.ss2[data-topic="' + topic + '"]');
       const b = sec() && sec().querySelector('[data-app-more][aria-expanded="false"]'); if (!b) return { none: true };
@@ -27,7 +32,7 @@ for (const [w, h, label] of [[1280, 900, 'desktop'], [390, 844, 'phone']]) {
       return { before: Math.round(before), after: Math.round(sec().querySelector('h3').getBoundingClientRect().top), n0, n1: sec().querySelectorAll('.int-card').length };
     }, topic);
     ok(!r.none && r.n1 > r.n0, `${topic}: See the remaining shows the rest of the topic`, r);
-    ok(!r.none && Math.abs(r.after - r.before) <= 2, `${topic}: and the topic stays where it was on the screen` + (topic === 'email' ? '' : ' (with a topic above it already open)'), r);
+    ok(!r.none && Math.abs(r.after - r.before) <= 2, `${topic}: and the topic stays where it was on the screen` + (topic === 'files' ? '' : ' (with a topic above it already open)'), r);
   }
   section('Crew, ' + label);
   await page.evaluate(() => setTab('crew'));

@@ -1421,26 +1421,8 @@ const CC_FACT_KIND = { banks: 'bank', cards: 'bank', pay: 'bank', jobs: 'employe
 /* Drawn in the same frame as the screen when everything is already here
    (fetched while the app was idle): no topic grows after it appears. Says
    whether it drew; the screen falls back to ccFillIntegrations otherwise. */
-/* One topic's country services, into its section - for See the remaining,
-   which opens one topic in place instead of drawing the page again. */
-function ccFillTopicNow(sec, topic){
-  const cc = (typeof _cwCountryGuess === 'function') ? String(_cwCountryGuess() || '').toUpperCase() : '';
-  const d = _ccDone[cc]; if(!d || !_ccGlobalDone || !sec) return false;
-  const here = _ccHereDone[cc] || null;
-  const by = (_ccByMemo && _ccByMemo.d === d && _ccByMemo.g === _ccGlobalDone && _ccByMemo.here === here) ? _ccByMemo.by
-    : (_ccByMemo = { d, g: _ccGlobalDone, here, by: _ccFillBy(d, _ccGlobalDone, here) }).by;
-  if(by[topic] && sec.parentNode) _ccFillDraw(sec.parentNode, { [topic]: by[topic] });
-  return true;
-}
-try{ window.ccFillTopicNow = ccFillTopicNow; }catch(e){}
-function ccFillIntegrationsNow(){
-  const root = document.getElementById('int-catalog'); if(!root) return false;
-  const cc = (typeof _cwCountryGuess === 'function') ? _cwCountryGuess() : '';
-  const d = _ccDone[String(cc || '').toUpperCase()];
-  if(!d || !_ccGlobalDone) return false;
-  _ccFillWith(root, d, _ccGlobalDone, _ccHereDone[String(cc || '').toUpperCase()] || null);
-  return true;
-}
+/* Connections no longer draws the country's services (Build 26 audit A041):
+   the in-frame fills that drew them into its topics are gone. */
 async function ccFillIntegrations(){
   const root = document.getElementById('int-catalog'); if(!root) return;
   const cc = (typeof _cwCountryGuess === 'function') ? _cwCountryGuess() : '';
@@ -2020,7 +2002,7 @@ function ccUseService(key){
      audit D44, D45) - the same step Integrations' Ask AMV uses. */
   _siteIntoBox(text, x.e.n);
 }
-try{ window.ccTasksPopular = ccTasksPopular; window.ccGlobalLoad = ccGlobalLoad; window.ccGlobalHereLoad = ccGlobalHereLoad; window.ccFillIntegrationsNow = ccFillIntegrationsNow;
+try{ window.ccTasksPopular = ccTasksPopular; window.ccGlobalLoad = ccGlobalLoad; window.ccGlobalHereLoad = ccGlobalHereLoad;
   /* A country's file when it is already here, else null - for screens that
      can draw it in the frame they open. */
   window.ccLoadedNow = (cc) => _ccDone[String(cc || '').toUpperCase()] || null; }catch(e){}

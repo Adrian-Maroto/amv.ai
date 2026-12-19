@@ -202,6 +202,10 @@ async function publicConfig(request, env) {
   if (_speechListenOn(env) || _speechSpeakOn(env)) out.speech = { listen: _speechListenOn(env), speak: _speechSpeakOn(env) };
   /* Whether searches can score passages by meaning too (79-meaning.js). */
   if (_meaningOn(env)) out.meaning = true;
+  /* WHICH CONNECTIONS ARE OFFERED HERE (Build 26 audit A001, A009): only what
+     is configured and was tested on this deployment. The page draws Connect
+     from this list and nothing else. */
+  try{ const offered = connOffered(env); if (offered.length) out.connect = offered; }catch(e){}
   /* Built directly rather than through json(), which takes only a body and a
      status - a third argument would have been silently ignored and the cache
      header would never have been sent. Five minutes is long enough to spare

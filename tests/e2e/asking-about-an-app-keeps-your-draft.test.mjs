@@ -16,17 +16,15 @@ const { page, errors } = app;
 await page.evaluate(() => { BRIDGE.connected = true; BRIDGE.cloud = false; });
 await page.evaluate(() => document.getElementById('cookie-consent-banner')?.remove());
 
-section('The row says what each control does');
+section('Connections does not offer it at all (Build 26 audit A002)');
 {
+  /* Microsoft Bookings has no sign-in AMV holds: Connections lists no row for
+     it, so nothing there can start a chat or fill the box. */
   const r = await page.evaluate(() => {
     const box = document.createElement('div'); box.innerHTML = _integrationsCatalogHTML({});
-    const row = [...box.querySelectorAll('.int-card')].find(c => (c.querySelector('.int-name') || {}).textContent === 'Microsoft Bookings');
-    if (!row) return null;
-    const a = row.querySelector('a.btn'), b = row.querySelector('[data-int-use]');
-    return { link: a && [a.textContent, a.getAttribute('href'), a.target, a.rel], ask: b && b.textContent, connect: !!row.querySelector('[data-int-conn]') };
+    return [...box.querySelectorAll('.int-card')].some(c => (c.querySelector('.int-name') || {}).textContent === 'Microsoft Bookings');
   });
-  ok(r && r.link && r.link[0] === 'Open website' && r.link[1] === 'https://outlook.office.com/bookings/' && r.link[2] === '_blank' && /noopener/.test(r.link[3]), 'Open website goes to the site itself, in a new tab', r);
-  ok(r && r.ask === 'Ask AMV' && !r.connect, 'Ask AMV is a chat about it; there is no Connect where there is nothing to grant', r);
+  ok(r === false, 'Microsoft Bookings is not on Connections', r);
 }
 
 section('A draft in the box stays with its chat');

@@ -328,9 +328,10 @@ section('A student can actually get in, which is the part that was missing');
   ok(off.calls.some(p => /school\/disconnect/.test(p)),
      'disconnecting asks the server to delete the token rather than clearing a local key', off.calls);
 
-  /* Not connected, so the row offers the way to connect. */
-  ok(/data-int-conn="canvas"/.test(wired.catalog),
-     'before connecting, the row offers Connect', /data-int-conn="canvas"/.test(wired.catalog));
+  /* Withdrawn from Connections until a school offers browser consent (Build 26
+     audit A008): a token copied by hand is not a sign-in at the provider. */
+  ok(!/data-int-conn="canvas"/.test(wired.catalog),
+     'before connecting, Connections offers no Canvas card', /data-int-conn="canvas"/.test(wired.catalog));
 
   /* And once connected it offers the way IN. This is the half that could never
      happen: the marker the row reads was written by nothing, so the run
@@ -353,13 +354,11 @@ section('What the catalog promises is what the feature does');
      answers from your notes. Works overnight." That automation was removed
      for being impossible, and the sentence stayed - which is the same lie the
      old Canvas modal told, moved one screen back. */
+  /* Build 26 audit A008: Connections has no Canvas row to make promises -
+     a school whose only door is a token copied by hand returns no card. */
   const html = await L.page.evaluate(() => _integrationsCatalogHTML());
-  const row = (html.match(/<div class="int-card">(?:(?!<div class="int-card">)[\s\S])*?Canvas LMS[\s\S]*?<\/div>\s*<\/div>\s*<\/div>/) || [''])[0];
-  ok(row.length > 0, 'the Canvas row was found', row.length);
-  ok(!/overnight/i.test(row), 'it no longer promises overnight work', row.slice(0, 200));
-  ok(!/drafts answers/i.test(row), 'nor drafting answers, which it does not do', row.slice(0, 200));
-  ok(/copy/i.test(row) && /share/i.test(row),
-     'and it says the two things it really does: make your copy, share it with your teacher', row.slice(0, 240));
+  ok(!/Canvas LMS/.test(html), 'Connections has no Canvas row', /Canvas LMS/.test(html));
+  ok(!/overnight/i.test(html) && !/drafts answers/i.test(html), 'and nothing there promises overnight work or drafted answers', '');
 }
 
 section('Nothing broke');

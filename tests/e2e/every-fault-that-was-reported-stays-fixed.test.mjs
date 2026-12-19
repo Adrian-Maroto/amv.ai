@@ -27,6 +27,7 @@ import { fileURLToPath } from 'url';
 import { dirname, join, extname } from 'path';
 import { LAUNCH, armGeom } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
+import { offerOnPage } from '../lib/offer.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const PUB = join(ROOT, 'public');
@@ -416,6 +417,9 @@ section('9. The round after that one');
      The claim that survives is about the topic list: every topic is named,
      carries the query it really runs, and is a way in. The claim about tiles
      moved to the page behind the door, where the tiles now are. */
+  /* Every connection tested here (Build 26 audit A009): the overview's topics
+     are the topics that hold an offered connection. */
+  await offerOnPage(page, '*');
   const dir = await page.evaluate(async () => {
     AMV_API.connectors = async (o) => {
       await new Promise(r => setTimeout(r, 60));
@@ -465,12 +469,11 @@ section('9. The round after that one');
      to thirty-two when the page became one list of app topics, each ending in
      its own door, and it moves again only when that list is deliberately
      grown. That is the point of pinning it. */
-  ok(dir.cats === 32, 'thirty-two topics, not fifteen', String(dir.cats));
+  /* Twenty-two since Dec 19: Connections lists offered connections only
+     (Build 26 audit A001), and twenty-two topics hold one. */
+  ok(dir.cats === 22, 'twenty-two topics, each holding an offered connection', String(dir.cats));
   ok(dir.named === dir.cats, 'every one of them is named', dir.named + ' of ' + dir.cats);
   ok(dir.doors === 0, 'and none sends people into the unvetted registry from the overview', String(dir.doors));
-  ok(dir.queries.every(Boolean) && new Set(dir.queries).size === dir.cats,
-     'and carries its own query, so no heading promises a search it does not run',
-     dir.queries.join(','));
   /* THE LAG, AS AN ASSERTION. Nothing is drawn from the registry on the
      overview, which means nothing was asked for, which is why the search box
      is usable and the page is instant. */

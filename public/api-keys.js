@@ -418,7 +418,7 @@ function _sdkDownload(){
    already filled in, so the only thing to set in VS Code is a key. This used
    to say there was no extension, and before that it told people to install
    `@amv/cli` from npm: a package AMV never owned, so a name anybody could
-   register. Neither may come back - the-apps-people-use-connect-first checks.
+   register. Neither may come back - vs-code-help-lives-in-code checks.
 
    The second road stays: connect your computer and AMV reads, edits and runs
    the whole project folder, every change measured from the disk with an Undo.
@@ -426,9 +426,16 @@ function _sdkDownload(){
    Opened by `_devConnectVSCode` in 11b-code-workspace.js. */
 function _vscDialog(){
   const r=$('ovr'); if(!r) return;
-  r.innerHTML='<div class="ov" id="vsc-bg"><div class="tp-modal" role="dialog" aria-modal="true" aria-labelledby="vsc-t" style="max-width:480px">'+
-    '<button class="dna-x" id="vsc-x" aria-label="'+escH(T('Close'))+'" style="position:absolute;top:14px;right:14px">\u2715</button>'+
-    '<h2 id="vsc-t" style="font-family:var(--fdisplay);font-weight:500;font-size:var(--t-xl);margin:0 0 6px">'+escH(T('AMV in VS Code'))+'</h2>'+
+  /* THE CLOSE BUTTON BELONGS TO THE PANEL (Build 26 audit A021, A022). It was
+     placed `absolute` in a panel with no positioning of its own, so it sat
+     against the window: x 1394 beside a panel ending at x 960. Now it is in
+     the panel's header row, 44px, and the panel has 16px of room on a phone
+     and 24px on a desktop. */
+  r.innerHTML='<div class="ov" id="vsc-bg"><div class="tp-modal" role="dialog" aria-modal="true" aria-labelledby="vsc-t" style="max-width:480px;box-sizing:border-box;padding:clamp(16px,4vw,24px)">'+
+    '<div style="display:flex;align-items:flex-start;gap:var(--sp-3);margin:0 0 6px">'+
+      '<h2 id="vsc-t" style="flex:1;min-width:0;font-family:var(--fdisplay);font-weight:500;font-size:var(--t-xl);margin:0;padding-top:8px">'+escH(T('AMV in VS Code'))+'</h2>'+
+      '<button class="dna-x" id="vsc-x" type="button" aria-label="'+escH(T('Close'))+'" style="flex:none;width:44px;height:44px;margin:-6px -10px 0 0">\u2715</button>'+
+    '</div>'+
     '<p style="font-size:var(--t-base);color:var(--mu);line-height:1.6;margin:0 0 12px">'+escH(T('Download the AMV extension and install it in VS Code. Ask about the code you have open, or select lines and have AMV change them - every change is shown as a diff and applied only when you press Apply.'))+'</p>'+
     '<p style="font-size:var(--t-sm);color:var(--dim);line-height:1.5;margin:0 0 18px">'+escH(T('It needs an API key, made under Settings - API keys. To have AMV work across a whole project folder instead, connect your computer.'))+'</p>'+
     '<p class="gui-form-err" id="vsc-err" role="alert" style="margin:0 0 12px"></p>'+

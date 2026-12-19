@@ -51,6 +51,7 @@
    worked at all. Insurance that makes a defect untestable is not insurance. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
+import { offerOnPage } from '../lib/offer.mjs';
 
 const BASE = 'https://backend.example.workers.dev';
 /* A 1x1 PNG, so a logo that "loads" really did decode. */
@@ -60,6 +61,8 @@ const PNG = Buffer.from(
 
 const app = await bootApp({ apiBase: BASE, user: { name: 'A', email: 'a@x.com', ini: 'A' } });
 const { page, errors } = app;
+/* Every connection tested on this deployment (Build 26 audit A009), so the overview has its topics. */
+await offerOnPage(page, '*');
 
 let calls = 0, inflight = 0, peak = 0;
 const asked = [];

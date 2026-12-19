@@ -241,12 +241,12 @@ section('Integrations, from Spain: Spain’s services are used, never falsely co
     cls: window.__cls, src: (window.__src || []).slice(0, 4),
   }));
   ok(!/Services in Spain|Popular in Spain/.test(d.text), 'no "Services in" or "Popular in" Spain block', '');
-  ok(d.svc.length >= 20, 'Spain’s own services are in the topics', d.svc.length);
-  ok(d.svc.filter(x => x.k !== 'bank').every(x => x.b === 'Ask AMV'), 'each one is Ask AMV - opened in AMV’s browser - never a Connect it cannot keep', d.svc.filter(x => x.k !== 'bank' && x.b !== 'Ask AMV').slice(0, 3));
-  /* A bank is never opened in AMV's browser: Link opens the read-only bank
-     connection, which says itself whether linking works in Spain. */
-  const banks = d.svc.filter(x => x.k === 'bank');
-  ok(banks.length > 0 && banks.every(x => x.b === 'Link' && x.act === 'openBankLink'), 'and a Spanish bank says Link, the read-only connection - never Use, never Connect', banks.slice(0, 3));
+  /* Build 26 audit A024, A041: a country's directory entry is research, not a
+     connection, and a bank is listed only as a named institution with its own
+     tested sign-in - so Connections draws none of Spain's services and no
+     generic bank card. */
+  ok(d.svc.length === 0, 'Connections lists none of Spain’s directory services - not a connection', d.svc.length);
+  ok(!/Link a bank|Bank account/.test(d.text), 'and offers no generic bank card', '');
   ok(d.cls < 0.001, 'and learning the country moved nothing on the page', { cls: +d.cls.toFixed(4), src: d.src });
   await ctx.close();
 }

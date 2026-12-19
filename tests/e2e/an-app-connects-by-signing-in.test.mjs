@@ -14,9 +14,12 @@
      · a computer connector cannot take an app's name. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
+import { offerOnPage } from '../lib/offer.mjs';
 
 const app = await bootApp({ tab: 'integrations', apiBase: 'https://api.example.workers.dev', user: { name: 'Alex', email: 'alex@x.com', ini: 'A' } });
 const { page, errors } = app;
+/* What a deployment with every connection tested offers (Build 26 audit A009). */
+await offerOnPage(page, '*');
 await page.evaluate(() => {
   document.getElementById('cookie-consent-banner')?.remove();
   window.__rm = { started: [], finished: [], removed: [], listed: 0, calls: [], toolsAsked: 0, apps: { notion: { connected: false, broken: false } } };
@@ -46,14 +49,21 @@ section('An app with an official connector says Connect, and Connect goes to its
   ok(canva && canva.conn && canva.conn.intPreset === 'canva', 'and so does Canva', canva);
   /* Work & projects has more apps that connect than fit before Show all. */
   await page.evaluate(() => { _appOpen.add('work'); _appOpen.add('dev'); });
-  const jira = await row('Jira'), conf = await row('Confluence');
-  ok(jira && conf && jira.conn.intPreset === 'atlassian' && conf.conn.intPreset === 'atlassian', 'Jira and Confluence share their one Atlassian sign-in', [jira && jira.conn, conf && conf.conn]);
+  /* One card for the one Atlassian sign-in (Build 26 audit A010), named for both. */
+  const both = await row('Jira and Confluence');
+  const cards = await page.evaluate(() => [...document.querySelectorAll('#int-catalog [data-int-preset="atlassian"]')].length);
+  ok(both && both.conn.intPreset === 'atlassian' && cards === 1, 'Jira and Confluence are one card for their one Atlassian sign-in', [both && both.conn, cards]);
   const went = await page.evaluate(async () => {
     const b = [...document.querySelectorAll('#int-catalog [data-int-conn="rmcp"][data-int-preset="notion"]')][0];
     b.click(); await new Promise(r => setTimeout(r, 300));
-    return { started: window.__rm.started, hash: location.hash };
+    /* The panel first (Build 26 audit A023): Connect to Notion, then its Connect. */
+    const title = (document.getElementById('conn-t') || {}).textContent || '';
+    const go = document.getElementById('conn-go'); if (go) go.click();
+    await new Promise(r => setTimeout(r, 300));
+    return { started: window.__rm.started, hash: location.hash, title };
   });
   ok(went.started.length === 1 && went.started[0].a === 'notion' && /^https?:\/\/[^/]+\/?$/.test(went.started[0].redirect.replace(/index\.html$/, '')), 'the server is asked to start Notion, returning here', went.started);
+  ok(went.title === 'Connect to Notion', 'a panel named for Notion comes first', went.title);
   ok(went.hash === '#signed-in-at-notion', 'and the page goes to the address it handed back', went.hash);
 }
 

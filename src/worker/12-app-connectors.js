@@ -382,6 +382,10 @@ async function remoteStart(request, env){
   const slug = String(body.app || '');
   const app = Object.prototype.hasOwnProperty.call(REMOTE_APPS, slug) ? REMOTE_APPS[slug] : null;
   if (!app) return json({ error: 'unknown_app' }, 400);
+  /* Offered, not only listed (Build 26 audit A009, A040): a connector's public
+     page is a lead; it is offered once its sign-in was tested here. */
+  if (!connProviderOffered(env, 'remote:' + slug))
+    return json({ error: 'not_offered', code: 'not_offered', message: app.name + ' is not offered on this deployment yet. AMV lists a connection only after its sign-in has been tested here, so nothing was started.' }, 403);
   const back = _connReturnAddress(env, body);
   if (back.error) return back.error;
   const redirect = back.redirect;

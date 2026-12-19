@@ -13,6 +13,7 @@
      · an app with no website still says Notify me. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
+import { offerOnPage } from '../lib/offer.mjs';
 
 const app = await bootApp({ tab: 'chat', viewport: { width: 1280, height: 900 }, user: { name: 'U', email: 'u@x.com', ini: 'U' } });
 const { page, errors } = app;
@@ -45,39 +46,33 @@ section('Each address is the app’s own, and each app is in the catalogue');
   ok(r.risky.length === 0, 'and none is a money, health, cloud, database or security app - dashboards are, pipelines are not', r.risky);
 }
 
-section('On the page: Use for those, Notify me for the rest, Link for a bank');
+section('Connections offers none of them (Build 26 audit A002, A003, A024, A041)');
 {
+  /* Connections lists only what signs in at the provider. Website use, waiting
+     lists, the country's services and the generic bank card are not there,
+     even with every register id offered. */
   await page.evaluate(() => { document.getElementById('ck')?.remove(); _cwSetCountry('ES'); setTab('integrations'); });
-  await page.waitForFunction(() => document.querySelector('#int-catalog .cc-svc'), null, { timeout: 15000 }).catch(() => {});
+  await offerOnPage(page, '*');
+  await page.evaluate(() => _paintIntegrations());
+  await page.waitForTimeout(600);
   const r = await page.evaluate(async () => {
-    /* Every topic opened whole. */
     for (const b of [...document.querySelectorAll('#int-catalog [data-app-more][aria-expanded="false"]')]) { b.click(); await new Promise(r => setTimeout(r, 20)); }
-    const rows = [...document.querySelectorAll('#int-catalog .int-card')].map(c => ({
-      n: (c.querySelector('.int-name') || {}).textContent, use: (c.querySelector('[data-int-use]') || {}).dataset?.intUse || '',
-      notify: !!c.querySelector('[data-app-notify]'), svc: c.classList.contains('cc-svc'), kind: c.dataset.cc || '',
-      act: ((c.querySelector('.int-act') || {}).textContent || '').trim() }));
-    const web = rows.filter(x => x.use.indexOf('web:') === 0);
-    return { web: web.length, want: Object.keys(AMV_APP_WEB).length,
-             wrong: web.filter(x => x.use !== 'web:' + AMV_APP_WEB[x.n] + '|' + x.n).map(x => x.n).slice(0, 3),
-             revolut: rows.find(x => x.n === 'Revolut' && !x.svc), signal: rows.find(x => x.n === 'Signal' && !x.svc),
-             banks: rows.filter(x => x.svc && x.kind === 'bank').map(x => x.act) };
+    const acts = [...document.querySelectorAll('#int-catalog .int-card .int-act')].map(a => a.textContent.trim());
+    return { n: acts.length, other: acts.filter(a => a !== 'Connect'), web: document.querySelectorAll('#int-catalog [data-int-use^="web:"], #int-catalog a[href^="http"]').length,
+             notify: document.querySelectorAll('#int-catalog [data-app-notify]').length, svc: document.querySelectorAll('#int-catalog .cc-svc').length };
   });
-  ok(r.web === r.want, 'every app with a website offers Use - ' + r.web, r);
-  ok(r.wrong.length === 0, 'each pointing at its own address', r.wrong);
-  ok(r.revolut && r.revolut.notify && !r.revolut.use, 'a money app is still Notify me', r.revolut);
-  ok(r.signal && r.signal.notify && !r.signal.use, 'and so is an app with no website', r.signal);
-  ok(r.banks.length > 0 && r.banks.every(a => a === 'Link'), 'and a country’s bank is Link, never opened in the browser', r.banks.slice(0, 3));
+  ok(r.n >= 60 && r.other.length === 0, 'every card on Connections says exactly Connect - ' + r.n + ' cards', r.other.slice(0, 5));
+  ok(r.web === 0 && r.notify === 0 && r.svc === 0, 'and none offers a website, a waiting list or a country service', r);
 }
 
-section('Use writes the sentence, naming the address, in chat');
+section('AMV’s browser still writes the sentence, naming the address, in chat');
 {
+  /* Where it is used (chat asked to use a site), the same sentence. */
   const v = await page.evaluate(async () => {
-    const b = document.querySelector('#int-catalog [data-int-use="web:web.whatsapp.com|WhatsApp"]');
-    if (!b) return { missing: true };
-    b.click(); await new Promise(r => setTimeout(r, 450));
+    window._siteNeedsComputer = () => false;
+    amvUseSite('WhatsApp', AMV_APP_WEB['WhatsApp']); await new Promise(r => setTimeout(r, 450));
     return { tab: S.tab, val: (document.getElementById('mta') || {}).value || '' };
   });
-  ok(!v.missing, 'WhatsApp has a Use button', v);
   ok(v.tab === 'chat' && /AMV’s browser/.test(v.val) && /web\.whatsapp\.com \(WhatsApp\)/.test(v.val) && /sign in myself/.test(v.val),
      'chat opens with AMV’s browser, the official address, and the person signing in', v.val);
 }

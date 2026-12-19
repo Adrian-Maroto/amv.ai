@@ -18,9 +18,12 @@
    press. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
+import { offerOnPage } from '../lib/offer.mjs';
 
 const app = await bootApp({ tab: 'settings' });
 const { page, errors } = app;
+/* What a deployment with every connection tested offers (Build 26 audit A009). */
+await offerOnPage(page, '*');
 
 /* Genuinely signed out, and re-rendered afterwards - the catalogue reads
    S.user while it builds, so clearing it without re-rendering would leave the
@@ -112,7 +115,10 @@ section('Every connect path, not just the OAuth ones');
   /* Mail and Telegram open their own connect sheets and are branched on BEFORE
      connectIntegration, so a gate placed after those branches would have let
      both through - somebody with no account attaching a mailbox password. */
-  for (const [id, label] of [['mail', 'mailbox'], ['telegram', 'Telegram'], ['google', 'Google']]) {
+  /* Connections has no mailbox or Telegram row any more (Build 26 audit A005,
+     A007), but their connect paths still exist behind other doors - so they
+     are called directly, and the rows that are on the page are pressed. */
+  for (const [id, label] of [['mail', 'mailbox'], ['telegram', 'Telegram'], ['google', 'Google'], ['rmcp', 'Notion']]) {
     const r = await page.evaluate(async (which) => {
       window.__opened = null;
       const realOpen = window.openAuth;
@@ -121,11 +127,12 @@ section('Every connect path, not just the OAuth ones');
     window.openAuth = (m, why) => { window.__opened = m; window.__why = why || ''; };
       const before = document.querySelectorAll('.ov, .ovr-card, #ovr > *').length;
       const b = document.querySelector('[data-int-conn="' + which + '"]');
-      if (b) b.click();
+      const direct = which === 'mail' || which === 'telegram';
+      if (direct) _intConnect(which, ''); else if (b) b.click();
       await new Promise(r => setTimeout(r, 350));
       const after = document.querySelectorAll('.ov, .ovr-card, #ovr > *').length;
       window.openAuth = realOpen;
-      return { found: !!b, opened: window.__opened, sheetGrew: after > before };
+      return { found: direct || !!b, opened: window.__opened, sheetGrew: after > before };
     }, id);
     ok(r.found, `the ${label} row is there to press`, r.found);
     ok(r.opened === 'signup', `pressing ${label} asks for an account`, r.opened);

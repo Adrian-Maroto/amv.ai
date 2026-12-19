@@ -6,52 +6,52 @@ Order of work (the audit's own): Connections; work stays where it was left; the 
 
 | ID | Pri | Basis | Area | Change | Status | Evidence |
 |---|---|---|---|---|---|---|
-| A001 | P0 | Observed issue | Connections | Filter the directory before rendering, then give every eligible disconnected card exactly one primary button, Connect. | open | |
-| A002 | P0 | Observed issue | Connections | Exclude website prompts from Connections, including the four direct chat shortcuts. | open | |
-| A003 | P0 | Observed issue | Connections | Remove waitlists from this surface, including delivery notices left over from a prior session. | open | |
-| A004 | P0 | Observed issue | Connections | Move coverage and account-management shortcuts out of the provider grid. | open | |
-| A005 | P0 | Observed issue | Connections | Hide all 49 current mailbox setup cards until each provider has its own eligible redirect. | open | |
-| A006 | P0 | Observed issue | Connections | Keep both calendar feed imports in import settings only. | open | |
-| A007 | P0 | Observed issue | Connections | Separate the SMS number check and Telegram bot wizard from account authorization. | open | |
-| A008 | P0 | Observed issue | Connections | Withdraw Canvas LMS until the selected school has an approved browser consent path. | open | |
-| A009 | P0 | Live validation | Connections | Hold the 62 remaining candidates behind a server-supplied availability decision for each deployment. | open | |
-| A010 | P1 | Design proposal | Connections | Use one provider record for product aliases with the same grant. Group capabilities underneath. | open | |
-| A011 | P1 | Design proposal | Connections | Replace the legacy explanation of three actions with one sentence describing account authorization. | open | |
-| A012 | P1 | Design proposal | Connections | Put connected accounts first in a separate compact list with a quiet Connected status. | open | |
-| A013 | P1 | Preserve and test | Connections | Keep exact provider matches first after applying the filter. | open | |
-| A014 | P1 | Design proposal | Connections | Index alternate spellings, familiar local names and parent brands without duplicating cards. | open | |
-| A015 | P1 | Design proposal | Connections | Show a short no-results message, clear-search control and the current country. | open | |
-| A016 | P1 | Design proposal | Connections | Page or virtualize the directory by category while keeping all authorized items discoverable. | open | |
+| A001 | P0 | Observed issue | Connections | Filter the directory before rendering, then give every eligible disconnected card exactly one primary button, Connect. | implemented | Register of 62 candidates (src/worker/09c-connection-registry.js); the catalog draws only offered records, one button, Connect (13-integrations.js). `a-connection-is-offered-only-once-tested`, `an-app-without-a-connector-opens-in-amvs-browser` (every card says Connect), `a-service-searched-by-name-comes-first`. |
+| A002 | P0 | Observed issue | Connections | Exclude website prompts from Connections, including the four direct chat shortcuts. | implemented | No Ask AMV, Open in chat or website link on Connections; a provider never fills the composer from there. `asking-about-an-app-keeps-your-draft`, `an-app-without-a-connector-opens-in-amvs-browser`. Chat’s own “use a site” sentence is kept for chat. |
+| A003 | P0 | Observed issue | Connections | Remove waitlists from this surface, including delivery notices left over from a prior session. | implemented | No Notify me, waiting list or request section on Connections. The chat card for “connect X” (13d) still offers Notify me - a different surface, left as it was. |
+| A004 | P0 | Observed issue | Connections | Move coverage and account-management shortcuts out of the provider grid. | implemented | See coverage and See yours are not rows; nothing but offered connections is a card or a search result. |
+| A005 | P0 | Observed issue | Connections | Hide all 49 current mailbox setup cards until each provider has its own eligible redirect. | implemented | The 49 mailbox password cards are gone from Connections; a mailbox already connected stays listed with Disconnect. Crew prerequisites still open the mailbox setup - see A055/A171. |
+| A006 | P0 | Observed issue | Connections | Keep both calendar feed imports in import settings only. | partly | Calendar feeds are no longer a card or a connection. The import-settings entry the item asks for is not built yet. |
+| A007 | P0 | Observed issue | Connections | Separate the SMS number check and Telegram bot wizard from account authorization. | implemented | Telegram and Text messages moved to Settings - Account - Notifications (`telegram-and-texts-live-in-notifications`); never a Connected badge on Connections. |
+| A008 | P0 | Observed issue | Connections | Withdraw Canvas LMS until the selected school has an approved browser consent path. | implemented | Canvas has no card; a school already connected keeps Disconnect. `it-reads-school-and-cannot-submit`. |
+| A009 | P0 | Live validation | Connections | Hold the 62 remaining candidates behind a server-supplied availability decision for each deployment. | implemented (switch); live tests blocked | A record is offered only when configured AND listed in CONNECT_VERIFIED; checked again in connStart and remoteStart. Readiness row and GO-LIVE row added; how to test one: docs/CONNECTIONS.md. Blocked on the owner testing each provider live - nothing is offered until then. |
+| A010 | P1 | Design proposal | Connections | Use one provider record for product aliases with the same grant. Group capabilities underneath. | implemented | One card per register record: Jira and Confluence are one Atlassian card, the two Airtable rows one card; both names still find it. `an-app-connects-by-signing-in`. |
+| A011 | P1 | Design proposal | Connections | Replace the legacy explanation of three actions with one sentence describing account authorization. | implemented | One sentence: Connect signs you in at the service itself and gives AMV a key you can take back. |
+| A012 | P1 | Design proposal | Connections | Put connected accounts first in a separate compact list with a quiet Connected status. | implemented | Connected accounts (with permissions, last use, Disconnect) sits above the catalog; a granted permission is not offered again; other held connections are listed as Also connected. `a-connect-button-connects`, `a-connection-you-made-is-one-amv-can-see`. |
+| A013 | P1 | Preserve and test | Connections | Keep exact provider matches first after applying the filter. | already met, kept | Exact name first, hidden providers absent, in English and Spanish. `a-service-searched-by-name-comes-first`. |
+| A014 | P1 | Design proposal | Connections | Index alternate spellings, familiar local names and parent brands without duplicating cards. | implemented | Register aliases (Hotmail, outlook.com, google mail...), case and accent insensitive; one card. Same suite. |
+| A015 | P1 | Design proposal | Connections | Show a short no-results message, clear-search control and the current country. | implemented | No match: a sentence and Clear search. Nothing offered: a truthful sentence; the country is on the picker beside the title. |
+| A016 | P1 | Design proposal | Connections | Page or virtualize the directory by category while keeping all authorized items discoverable. | already met | At most 60 cards (from 517); paging per topic kept and tested at a lower threshold. `see-all-keeps-your-place`, `see-the-remaining-keeps-the-keyboard-in-place`. |
 | A017 | P2 | Design proposal | Connections | Use one square logo slot with an optical center, balanced padding and a named text fallback. | open | |
 | A018 | P2 | Design proposal | Connections | Align title, one verified benefit and action to consistent rows across neighboring cards. | open | |
-| A019 | P0 | Observed issue | Consent | Remove the Set up entry for VS Code now. Keep installation instructions in the Code help menu. | open | |
-| A020 | P0 | Live validation | Consent | Reintroduce VS Code only after an official pairing experience can prove the signed-in extension and AMV account belong together. | open | |
-| A021 | P1 | Observed issue | Consent | Anchor the close control to the header of the panel itself with a 44 px hit area. | open | |
-| A022 | P1 | Observed issue | Consent | Give the dialog body 24 px padding on desktop and 16 px on phones. Reserve width for the close button. | open | |
-| A023 | P1 | Observed issue | Consent | Replace the three-button setup footer with one primary Connect and a secondary Cancel on every qualifying consent panel. | open | |
-| A024 | P0 | Observed issue | Consent | Remove the generic bank card. List only named institutions that have a working direct handoff in the selected market. | open | |
+| A019 | P0 | Observed issue | Consent | Remove the Set up entry for VS Code now. Keep installation instructions in the Code help menu. | implemented | No VS Code card; Coding - More - AMV in VS Code opens the help. `vs-code-help-lives-in-code`. |
+| A020 | P0 | Live validation | Consent | Reintroduce VS Code only after an official pairing experience can prove the signed-in extension and AMV account belong together. | blocked | Needs a pairing flow AMV can read back. |
+| A021 | P1 | Observed issue | Consent | Anchor the close control to the header of the panel itself with a 44 px hit area. | implemented | VS Code help: close button in the panel header, 44px, inside at 320/390/1440. Same suite. |
+| A022 | P1 | Observed issue | Consent | Give the dialog body 24 px padding on desktop and 16 px on phones. Reserve width for the close button. | implemented | 16px padding on a phone, 24px on a desktop; title never under the close button. Same suite. |
+| A023 | P1 | Observed issue | Consent | Replace the three-button setup footer with one primary Connect and a secondary Cancel on every qualifying consent panel. | implemented | The connect panel ends in Cancel and Connect. The VS Code help is developer help, not consent. |
+| A024 | P0 | Observed issue | Consent | Remove the generic bank card. List only named institutions that have a working direct handoff in the selected market. | partly | The generic bank card is gone from Connections. Named institutions with their own tested sign-in need a provider agreement - blocked on the owner. |
 | A025 | P0 | Live validation | Consent | Bind country, product and verified provider institution ID to the same session. | open | |
 | A026 | P0 | Live validation | Consent | Require an institution-approved bank site or bank app to collect consent. Decline generic portals and homepage links. | open | |
 | A027 | P0 | Observed issue | Consent | Do not silently fall back to the US when a selected market is unsupported. | open | |
-| A028 | P1 | Design proposal | Consent | Use a shared title pattern such as Connect to Chase Bank, with the market and verified destination underneath. | open | |
-| A029 | P1 | Design proposal | Consent | Explain the exact permitted data and excluded actions in short verbs derived from the requested access. | open | |
-| A030 | P1 | Design proposal | Consent | Explain where to disconnect and what will happen to future syncs before the user continues. | open | |
+| A028 | P1 | Design proposal | Consent | Use a shared title pattern such as Connect to Chase Bank, with the market and verified destination underneath. | partly | The panel is titled Connect to [product] and names the sign-in host; banks are not offered yet. |
+| A029 | P1 | Design proposal | Consent | Explain the exact permitted data and excluded actions in short verbs derived from the requested access. | partly | The panel lists what AMV may do, with the row’s own permission already chosen; banks not yet. |
+| A030 | P1 | Design proposal | Consent | Explain where to disconnect and what will happen to future syncs before the user continues. | implemented | The panel says where to disconnect and that AMV asks the provider to revoke the key, before Connect. |
 | A031 | P1 | Live validation | Consent | Show the registered intermediary by name when it handles any step of consent. | open | |
 | A032 | P1 | Design proposal | Consent | Localize bank handoff language separately from country and display currency. | open | |
 | A033 | P0 | Live validation | Consent | Open the official authorization destination from the user’s Connect gesture and support an accessible same-tab return. | open | |
-| A034 | P0 | Live validation | Consent | Use a single pending state with the provider name and prevent repeated authorization launches. | open | |
+| A034 | P0 | Live validation | Consent | Use a single pending state with the provider name and prevent repeated authorization launches. | partly | The panel’s Connect starts once per press; a second press starts nothing. Stale-callback handling is unchanged. |
 | A035 | P0 | Live validation | Consent | Render Connected only after the server resolves the intended account and a minimum allowed read succeeds. | open | |
 | A036 | P1 | Design proposal | Consent | Return cancellation and expired requests to the same provider, query, scroll and country. | open | |
 | A037 | P1 | Observed issue | Consent | Replace repeated global connection failures with one inline error attached to the initiating row. | open | |
 | A038 | P1 | Design proposal | Consent | Give management a recognizable account label and one place to review permissions, freshness and revocation. | open | |
 | A039 | P0 | Live validation | Consent | Apply revocation to saved automations as well as the account badge. | open | |
-| A040 | P1 | Live validation | Consent | Verify each eligible remote connector can accept AMV as a client and expose the intended read operation. | open | |
-| A041 | P0 | Observed issue | Countries and jobs | Remove website-only country results from Connections even when the local directory has a famous name. | open | |
+| A040 | P1 | Live validation | Consent | Verify each eligible remote connector can accept AMV as a client and expose the intended read operation. | implemented | An app’s own connector is offered only when its id is in CONNECT_VERIFIED; remoteStart refuses otherwise. `a-connection-is-offered-only-once-tested`. |
+| A041 | P0 | Observed issue | Countries and jobs | Remove website-only country results from Connections even when the local directory has a famous name. | implemented | No country directory entry is drawn on Connections. `the-country-catalogue-names-real-services`, `a-country-switch-never-mixes-two-countries`, `every-job-answers-for-where-you-are`. |
 | A042 | P1 | Design proposal | Countries and jobs | Apply the country choice to categories, search, recommendations and Crew suggestions in one update. | open | |
 | A043 | P1 | Design proposal | Countries and jobs | Keep country choice explicit and separate from interface language. | open | |
 | A044 | P1 | Design proposal | Countries and jobs | Name the country in the selector and expose a type-to-find list with native and translated names. | open | |
-| A045 | P1 | Design proposal | Countries and jobs | Cover the complete market index with a truthful empty state for markets awaiting verification. | open | |
-| A046 | P1 | Design proposal | Countries and jobs | Rank eligible services within each category using the best available local tier, with ties visibly neutral. | open | |
+| A045 | P1 | Design proposal | Countries and jobs | Cover the complete market index with a truthful empty state for markets awaiting verification. | implemented | A country with nothing offered says so; no other country’s list. `a-country-that-did-not-load-is-not-an-empty-one`. |
+| A046 | P1 | Design proposal | Countries and jobs | Rank eligible services within each category using the best available local tier, with ties visibly neutral. | already met, kept | Offered services ordered by the country’s Chrome UX Report tier, then written order. `every-integration-is-ordered-by-what-people-use`. |
 | A047 | P1 | Design proposal | Countries and jobs | Record the source date, category and market beside each ranking input in the internal editor. | open | |
 | A048 | P1 | Design proposal | Countries and jobs | Use local product usage or surveys to supplement domains used mostly through mobile apps. | open | |
 | A049 | P1 | Design proposal | Countries and jobs | Treat GitHub developer counts as a signal for developer research only. | open | |

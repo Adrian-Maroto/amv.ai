@@ -230,6 +230,9 @@
   function moreMenu(p, at){
     const items = [];
     if (p === 'studio' && typeof openDNA === 'function') items.push({ label: tr('Design DNA'), go: () => openDNA() });
+    /* VS Code help lives with Code, not on Connections (Build 26 audit A019):
+       the extension and its key, or the whole folder through your computer. */
+    if (p === 'script' && typeof _devConnectVSCode === 'function') items.push({ label: tr('AMV in VS Code'), go: () => _devConnectVSCode() });
     items.push({ label: tr('Settings'), go: () => goSettings() });
     if (typeof openShortcuts === 'function') items.push({ label: tr('Keyboard shortcuts'), go: () => openShortcuts() });
     items.push({ label: tr('Help'), go: () => setTab('help') });

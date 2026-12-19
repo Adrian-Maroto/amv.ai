@@ -27,6 +27,10 @@ import { dirname, join } from 'path';
 import { webcrypto } from 'crypto';
 import { ok, section, report, done } from '../lib/assert.mjs';
 import { withAuthOps } from '../lib/auth-object.mjs';
+import { allIds } from '../lib/offer.mjs';
+/* Every register id tested on this deployment (Build 26 audit A009): this suite
+   is about what a connection does once it is offered. */
+const VERIFIED = await allIds();
 
 const __dir = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dir, '..', '..');
@@ -55,6 +59,7 @@ function mkEnv(extra) {
     AMV_COUNTER: withAuthOps({ idFromName: (n) => n, get: () => ({ async fetch() { return new Response(JSON.stringify({ allowed: true, value: 0 })); } }) }),
     JWT_SECRET: 'j'.repeat(40), ADMIN_TOKEN: 'a', APP_URL: 'https://amv.test',
     CONNECT_KEY: 'the-secret-this-deployment-seals-connections-with',
+    CONNECT_VERIFIED: VERIFIED,
   }, extra || {});
 }
 const tok = async (env, email) => (await W.issueTokens(env, email, email.split('@')[0])).token;

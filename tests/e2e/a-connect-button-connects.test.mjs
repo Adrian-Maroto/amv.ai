@@ -23,6 +23,7 @@
    delivers it, which is the difference between a catalogue and a promise. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
+import { offerOnPage } from '../lib/offer.mjs';
 
 const app = await bootApp({ tab: 'chat' });
 const { page, errors } = app;
@@ -54,6 +55,8 @@ await page.evaluate(() => {
   };
 });
 await app.connect();
+/* Gmail and Google Calendar tested on this deployment (CONNECT_VERIFIED). */
+await offerOnPage(page, 'gmail,google-calendar');
 await page.evaluate(() => setTab('integrations'));
 await page.waitForTimeout(900);
 
@@ -82,6 +85,18 @@ section('Pressing Connect on the Google row starts the real handshake');
     if (b) b.click();
   });
   await page.waitForTimeout(600);
+  /* The panel first (Build 26 A023, A028): who, where you sign in, the row's
+     own permission already chosen, Cancel and Connect. */
+  const panel = await page.evaluate(() => ({
+    title: (document.getElementById('conn-t') || {}).textContent || '',
+    host: (document.querySelector('#conn-bg .cpk-eyebrow') || {}).textContent || '',
+    checked: [...document.querySelectorAll('#conn-bg [data-scope]')].filter(c => c.checked).map(c => c.dataset.scope),
+    buttons: [...document.querySelectorAll('#conn-bg .cpk-foot button')].map(b => b.textContent),
+    xInside: (() => { const x = document.getElementById('conn-x'), d = document.querySelector('#conn-bg .cpk'); if (!x || !d) return false; const a = x.getBoundingClientRect(), r = d.getBoundingClientRect(); return a.left >= r.left && a.right <= r.right && a.top >= r.top && a.bottom <= r.bottom; })(),
+  }));
+  ok(panel.title === 'Connect to Gmail' && panel.host === 'You will sign in at accounts.google.com', 'the panel is titled for the row and names where the sign-in happens', panel);
+  ok(panel.checked.join() === 'mail.read' && panel.buttons.join('|') === 'Cancel|Connect', 'the row’s own permission is chosen, and the choices are Cancel and Connect', panel);
+  ok(panel.xInside, 'the close button sits inside the panel', panel.xInside);
 
   const state = await page.evaluate(() => ({
     started: window.__started.length,
@@ -151,15 +166,20 @@ section('A connection is what marks it connected, not a sign-in');
   ok(withSignInOnly.tick === false,
      'and the row does NOT claim to be connected - signing in is not granting access', withSignInOnly);
 
+  /* A REAL GRANT IS LISTED WHERE IT IS MANAGED (Build 26 audit A012): in
+     Connected accounts, with what it may do and Disconnect - and the catalogue
+     stops offering Connect for the same permission. */
   const withGrant = await page.evaluate(() => {
-    _connState.data.items = [{ id: 'c1', provider: 'google', scopes: ['mail.read'] }];
+    _connState.data.items = [{ id: 'c1', provider: 'google', name: 'Google', scopes: ['mail.read'], at: Date.now() }];
+    _connState.state = 'done';
     const host = document.getElementById('int-catalog');
     if (host) host.innerHTML = _integrationsCatalogHTML();
-    const row = [...document.querySelectorAll('.int-card')]
+    const row = [...document.querySelectorAll('#int-catalog .int-card')]
       .find(c => /^Gmail\b/.test((c.querySelector('.int-name') || {}).textContent || ''));
-    return !!(row && row.querySelector('.int-ok'));
+    const body = _connBodyHTML();
+    return { offered: !!row, managed: /Google/.test(body) && /connRemove/.test(body) };
   });
-  ok(withGrant === true, 'while a real grant does show as connected', withGrant);
+  ok(withGrant.offered === false && withGrant.managed === true, 'while a real grant is listed in Connected accounts, with Disconnect, and is not offered again', withGrant);
 }
 
 section('And the general entry point routes it too, not just the row');

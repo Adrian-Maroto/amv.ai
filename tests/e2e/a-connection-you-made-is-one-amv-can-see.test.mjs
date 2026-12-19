@@ -26,13 +26,16 @@
    claim is about what the ROW RENDERS, not about which expression it holds. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
+import { offerOnPage } from '../lib/offer.mjs';
 
 const app = await bootApp({ tab: 'chat' });
 const { page, errors } = app;
+await offerOnPage(page, 'github,outlook-and-hotmail');
 
 /* What the real endpoint answers: the three providers the Worker's
    CONN_PROVIDERS actually defines, and a GitHub grant this account holds. */
 const serve = (items) => page.evaluate((items) => {
+  _connState.state = 'done';
   _connState.data = {
     configured: true,
     providers: [{ id: 'google', name: 'Google', ready: true },
@@ -45,7 +48,9 @@ const serve = (items) => page.evaluate((items) => {
   const row = (id) => {
     const c = [...d.querySelectorAll('.int-card')].find(x =>
       x.querySelector('[data-int-conn="' + id + '"],[data-int-disc="' + id + '"]'));
-    if (!c) return 'no-row';
+    /* A held grant is listed in Connected accounts, not offered again in the
+       catalogue (Build 26 audit A012). */
+    if (!c) return /connRemove/.test(_connBodyHTML()) && items.some(i => i && !i.broken && (i.provider === id || (id === 'outlook' && i.provider === 'microsoft'))) ? 'connected' : 'no-row';
     return c.querySelector('[data-int-disc="' + id + '"]') ? 'connected' : 'not-connected';
   };
   const cap = (id) => {

@@ -15,6 +15,7 @@
    broken trigger cannot pass by drawing nothing. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
+import { offerOnPage } from '../lib/offer.mjs';
 
 const WIDTHS = [{ w: 320, h: 640 }, { w: 390, h: 844 }, { w: 768, h: 1024 }, { w: 1440, h: 900 }, { w: 1920, h: 1080 }];
 
@@ -31,8 +32,8 @@ const STATES = [
     await p.evaluate(() => cjDirectory()); }, '.cxd'],
   ['Tasks: a search that finds nothing', async (p) => { await p.evaluate(() => setTab('tasks')); await p.waitForSelector('#tk-find', { timeout: 15000 });
     await p.evaluate(() => { const i = document.getElementById('tk-find'); i.value = 'zzqxjv nothing'; i.dispatchEvent(new Event('input', { bubbles: true })); }); }, '.cj-empty'],
-  ['Integrations: a search typed in', async (p) => { await p.evaluate(() => setTab('integrations')); await p.waitForSelector('#cdir-find', { timeout: 15000 });
-    await p.evaluate(() => { const i = document.getElementById('cdir-find'); i.focus(); i.value = 'gmail'; i.dispatchEvent(new Event('input', { bubbles: true })); }); }, '#cdir-find'],
+  ['Integrations: a search typed in', async (p) => { await p.evaluate(() => setTab('integrations')); await p.waitForSelector('#int-q', { timeout: 15000 });
+    await p.evaluate(() => { const i = document.getElementById('int-q'); i.focus(); i.value = 'gmail'; i.dispatchEvent(new Event('input', { bubbles: true })); }); }, '#int-q'],
   ['The bell\'s list', async (p) => { await p.evaluate(() => setTab('chat')); await p.waitForSelector('#notif-btn', { timeout: 15000 });
     await p.evaluate(() => document.getElementById('notif-btn').click()); }, '[role="dialog"], .notif-pop, #notif-pop, .np'],
   ['Offline', async (p) => { await p.evaluate(() => setTab('chat')); await p.evaluate(() => window.dispatchEvent(new Event('offline'))); }, null],
@@ -72,6 +73,8 @@ const MEASURE = () => {
 for (const v of WIDTHS) {
   const app = await bootApp({ tab: 'chat', viewport: { width: v.w, height: v.h }, hasTouch: v.w < 1024, user: { name: 'Sam', email: 'sam@example.com', ini: 'S' } });
   const { page, errors } = app;
+/* What a deployment with every connection tested offers (Build 26 audit A009). */
+await offerOnPage(page, '*');
   await page.waitForFunction(() => typeof window._ccReady === 'function', null, { timeout: 15000 }).catch(() => {});
   section('Every state fits at ' + v.w + 'x' + v.h);
   for (const [name, go, proof] of STATES) {

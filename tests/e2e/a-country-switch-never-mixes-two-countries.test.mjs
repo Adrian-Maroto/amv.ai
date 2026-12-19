@@ -13,9 +13,12 @@
    Each is driven here with the old country's answer arriving LAST. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
+import { offerOnPage } from '../lib/offer.mjs';
 
 const app = await bootApp({ tab: 'chat' });
 const { page, errors } = app;
+/* What a deployment with every connection tested offers (Build 26 audit A009). */
+await offerOnPage(page, '*');
 
 /* AMV's browser opens on the person's own computer (Build 24 audit A37); these
    cases are about what happens once one is connected. */
@@ -25,19 +28,19 @@ await page.evaluate(() => _ccReady());
 
 /* Tasks no longer loads a country's file (owner, Dec 15, queue 36): one
    list for everyone, so there is no late answer to mix in. */
-section('Integrations: every button opens the site its own row shows');
+section('Connections: switching country adds no country services, and mixes nothing');
 {
+  /* Build 26 audit A041: Connections lists offered connections only, so the
+     country's services are not drawn there at all - a slow file for the
+     country somebody just left has nothing to draw into. */
   const r = await page.evaluate(async () => {
     _cwSetCountry('US'); setTab('integrations'); await new Promise(x => setTimeout(x, 2500));
+    const us = [...document.querySelectorAll('#int-catalog .int-name')].map(n => n.textContent).sort().join('|');
     _cwSetCountry('GB'); renderIntegrationsView(); await new Promise(x => setTimeout(x, 2500));
-    const rows = [...document.querySelectorAll('#int-catalog .cc-svc')].map(c => {
-      const b = c.querySelector('[data-dact="ccUseService"]');
-      return b ? { site: ((c.querySelector('.int-desc') || {}).textContent || '').split(/\s/)[0], key: b.dataset.darg } : null;
-    }).filter(Boolean);
-    const wrong = rows.filter(x => x.key.split('|')[1] !== x.site);
-    return { n: rows.length, wrong: wrong.slice(0, 3) };
+    const gb = [...document.querySelectorAll('#int-catalog .int-name')].map(n => n.textContent).sort().join('|');
+    return { svc: document.querySelectorAll('#int-catalog .cc-svc, #int-catalog [data-dact="ccUseService"]').length, same: us === gb, n: gb.split('|').length };
   });
-  ok(r.n >= 20 && r.wrong.length === 0, 'after the United States then the United Kingdom, all ' + r.n + ' buttons name their own row\'s site', r.wrong);
+  ok(r.svc === 0 && r.same && r.n >= 20, 'after the United States then the United Kingdom, the same ' + r.n + ' offered connections (each in that country’s order) and no country service', r);
 }
 
 section('The same organisation in two countries opens each country\'s site');
