@@ -87,14 +87,15 @@ section('Pressing Connect leads to sign-up, not to an operator instruction');
   const r = await page.evaluate(async () => {
     window.__opened = null;
     const realOpen = window.openAuth;
-    window.openAuth = (m) => { window.__opened = m; };
+    /* The reason travels into the sign-up sheet now (Dec 19), not a notice
+       floating over it. */
+    window.openAuth = (m, why) => { window.__opened = m; window.__why = why || ''; };
     /* A row that really connects. Slack used to be the example, and it is
        Notify me now - its Connect only ever said the sign-in was unfinished. */
     const b = document.querySelector('[data-int-conn="github"]');
     b.click();
     await new Promise(r => setTimeout(r, 400));
-    const toast = [...document.querySelectorAll('.toast, #toast, [class*="toast"]')]
-      .map(t => t.textContent).join(' ');
+    const toast = window.__why;
     window.openAuth = realOpen;
     return { opened: window.__opened, toast };
   });
@@ -115,7 +116,9 @@ section('Every connect path, not just the OAuth ones');
     const r = await page.evaluate(async (which) => {
       window.__opened = null;
       const realOpen = window.openAuth;
-      window.openAuth = (m) => { window.__opened = m; };
+      /* The reason travels into the sign-up sheet now (Dec 19), not a notice
+       floating over it. */
+    window.openAuth = (m, why) => { window.__opened = m; window.__why = why || ''; };
       const before = document.querySelectorAll('.ov, .ovr-card, #ovr > *').length;
       const b = document.querySelector('[data-int-conn="' + which + '"]');
       if (b) b.click();
@@ -139,7 +142,9 @@ section('Signed in, none of this is in the way');
     await new Promise(r => setTimeout(r, 400));
     window.__opened = null;
     const realOpen = window.openAuth;
-    window.openAuth = (m) => { window.__opened = m; };
+    /* The reason travels into the sign-up sheet now (Dec 19), not a notice
+       floating over it. */
+    window.openAuth = (m, why) => { window.__opened = m; window.__why = why || ''; };
     const b = document.querySelector('[data-int-conn="slack"]');
     if (b) b.click();
     await new Promise(r => setTimeout(r, 300));

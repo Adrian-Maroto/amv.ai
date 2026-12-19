@@ -7057,8 +7057,7 @@ function setTab(t){
      to an account. */
   const _gatedTabs=['build','script','studio','dev','lab','handoff','workspaces','memory','team','market','tasks','integrations','apps','extensions','prompts'];
   if((!S.user||!S.user.email) && _gatedTabs.indexOf(t)>=0){
-    try{ openAuth('signup'); }catch(e){}
-    if(typeof toast==='function') toast('Create a free account to use '+(t.charAt(0).toUpperCase()+t.slice(1)),'info',3500);
+    try{ openAuth('signup', T('Create a free account to use {0}.').replace('{0}', T({script:'Coding',dev:'Coding'}[t]||t.charAt(0).toUpperCase()+t.slice(1)))); }catch(e){}
     return;
   }
   try{ if(t!=='team'){ sessionStorage.removeItem('amv_team_setup'); if(window.AMVTeam && AMVTeam.stopPresence) AMVTeam.stopPresence(); } }catch(e){}
@@ -9917,8 +9916,7 @@ async function sendMsg(_opts) {
   // an account. Preserve what they typed so it sends right after they sign up.
   if(!S.user || !S.user.email){
     _pendingMessage = txt;
-    try{ openAuth('signup'); }catch(e){}
-    if(typeof toast==='function') toast('Create a free account to start chatting','info',3500);
+    try{ openAuth('signup', T('Create a free account to start chatting.')); }catch(e){}
     return;
   }
   // Out-of-usage: the chat stops here - BEFORE any routing or
@@ -33310,7 +33308,10 @@ function openUsage(){ _legalOpen('openUsage', 'Usage Policy'); }
 try{ window.openTerms=openTerms; window.openPrivacy=openPrivacy; window.openAccessibility=openAccessibility; window.openUsage=openUsage; }catch(e){}
 
 /* -- Auth modal -- */
-function openAuth(mode){
+/* why: the reason the sheet opened ("Create a free account to use Build."),
+   shown as its first line. It used to be a notice floating over the sheet,
+   in English whatever the language, covering Sign in on a phone (Dec 19). */
+function openAuth(mode, why){
   const r=document.getElementById('ovr'); if(!r) return;
   const isL=(mode==='login');
   r.innerHTML=
@@ -33320,6 +33321,7 @@ function openAuth(mode){
     '<div class="ov" id="auth-bg"><div class="ob" role="dialog" aria-modal="true" aria-labelledby="auth-t">'+
       '<button class="oc" id="auth-x" aria-label="'+escH(T('Close'))+'">&#215;</button>'+
       '<h2 id="auth-t">'+(isL?'Welcome back':'Create your account')+'</h2>'+
+      (why?'<p class="ob-sub auth-why" data-no-i18n>'+escH(why)+'</p>':'')+
       '<p class="ob-sub">'+(isL?'Sign in to your AMV.AI account.':'Free forever. No credit card required.')+'</p>'+
       '<div id="auth-err" class="ae" role="alert"></div>'+
       '<div class="af">'+
@@ -35360,8 +35362,7 @@ try{ window._connOwnsProvider=_connOwnsProvider; window._connGoTo=_connGoTo; }ca
    up - the same reasoning that keeps Crew browsable. */
 function _intNeedsAccount(what){
   if(typeof S!=='undefined' && S && S.user && S.user.email) return false;
-  try{ openAuth('signup'); }catch(e){}
-  try{ toast('Create a free account to connect '+(what||'this'),'info',3500); }catch(e){}
+  try{ openAuth('signup', what ? T('Create a free account to connect {0}.').replace('{0}', what) : T('Create a free account to connect this.')); }catch(e){}
   return true;
 }
 try{ window._intNeedsAccount=_intNeedsAccount; }catch(e){}

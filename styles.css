@@ -19173,3 +19173,20 @@ button#nav-av:focus-visible{ outline:2px solid var(--accent); outline-offset:2px
    them ("x" under the book). The page's own colour behind them, as the plan
    line has (SUGGESTIONS 63). */
 .cv-modes{ background:var(--bg); border-radius:var(--r-pill); }
+
+/* ── LAYER A526: SIGNED OUT, ON A PHONE ─────────────────────────────────────
+   Found by sweeping the screens signed out (the controls sweep had only ever
+   run signed in):
+   - The header carries Sign up as well, so at 360-430px the account button
+     ran 15px off the right edge. The light/dark switch gives way while Sign
+     up shows (Settings, Appearance still has it), as it already did at 340px.
+   - A notice sat over the bottom bar of four, so Chat, Build, Crew and Tasks
+     could not be pressed until it faded. Notices sit above the bar on a
+     phone, as the cookie notice already did. */
+@media (max-width:430px){ #anav:has(#hdr-signup:not([hidden])) #theme-btn{ display:none; } }
+@media (max-width:720px){ #toast-wrap{ bottom:calc(72px + env(safe-area-inset-bottom,0px)); right:var(--sp-4); left:var(--sp-4); align-items:flex-end; } }
+/* The reason the sign-up sheet opened, and the line under it, read as one. */
+.ob-sub.auth-why{ margin-bottom:0; color:var(--tx); }
+.ob-sub.auth-why + .ob-sub{ margin-top:2px; }
+/* At 360-380px the Sign up button needs the wordmark's room too; the A mark stays. */
+@media (max-width:380px){ #anav:has(#hdr-signup:not([hidden])) #app-brand .logo-wm{ display:none; } }

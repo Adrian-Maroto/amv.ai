@@ -1033,8 +1033,7 @@ async function sendMsg(_opts) {
   // an account. Preserve what they typed so it sends right after they sign up.
   if(!S.user || !S.user.email){
     _pendingMessage = txt;
-    try{ openAuth('signup'); }catch(e){}
-    if(typeof toast==='function') toast('Create a free account to start chatting','info',3500);
+    try{ openAuth('signup', T('Create a free account to start chatting.')); }catch(e){}
     return;
   }
   // Out-of-usage: the chat stops here - BEFORE any routing or

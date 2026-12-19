@@ -23,7 +23,7 @@ import { ok, section, report, done } from '../lib/assert.mjs';
 const app = await bootApp({ tab: 'chat', viewport: { width: 1280, height: 860 }, user: { name: 'Sam', email: 's@x.com', ini: 'S' } });
 const { page, errors } = app;
 await page.evaluate(() => { localStorage.setItem('amv_cookie_consent', JSON.stringify({ essential: true })); document.getElementById('cookie-consent-banner')?.remove(); });
-const probe = () => page.evaluate(() => {
+const probe = (pg = page) => pg.evaluate(() => {
   const vis = (e) => { const s = getComputedStyle(e); const r = e.getBoundingClientRect(); if (s.display === 'none' || s.visibility === 'hidden' || r.width <= 2 || r.height <= 2) return false; for (let p = e; p && p !== document.documentElement; p = p.parentElement) { const q = getComputedStyle(p); if (+q.opacity < 0.05 || q.pointerEvents === 'none') return false; } return true; };
   const name = (e) => (e.id ? '#' + e.id : '') + (e.className && typeof e.className === 'string' ? '.' + e.className.trim().split(/\s+/).slice(0, 2).join('.') : '') + ' "' + (e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 24) + '"';
   const out = { off: [], clipped: [], covered: [] };
@@ -112,5 +112,39 @@ for (const w of [390, 768, 1280]) {
 
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
+
+/* SIGNED OUT (Dec 19). The sweep had only run signed in; signed out, the
+   header also carries Sign up, and at 360-390px the account button ran 15px
+   off the edge, while a notice explaining the sign-up sheet sat over the
+   phone's bottom bar - and, lifted, over the sheet's own Sign in. */
+const guest = await bootApp({ tab: 'chat', user: null, viewport: { width: 1280, height: 860 } });
+{
+  const page = guest.page;
+  await page.evaluate(() => { localStorage.setItem('amv_cookie_consent', JSON.stringify({ essential: true })); document.getElementById('cookie-consent-banner')?.remove(); });
+  for (const [w, theme] of [[390, 'dark'], [768, 'light'], [1280, 'dark']]) {
+    await page.setViewportSize({ width: w, height: 900 });
+    await page.evaluate((t) => _themeApply(t), theme);
+    section('Signed out, at ' + w + 'px');
+    for (const tab of ['chat', 'crew', 'tasks', 'integrations', 'build', 'handoff']) {
+      await page.evaluate(async (t) => { try { closeOvr(); } catch (e) {} setTab(t); await new Promise(x => setTimeout(x, 1200)); }, tab);
+      const v = await probe(page);
+      ok(flat(v).length === 0, tab + ': every control whole, on screen and uncovered', flat(v).slice(0, 4));
+    }
+  }
+  section('Signed out: the header fits, and the sign-up sheet says why itself');
+  for (const w of [360, 375, 390, 414, 430]) {
+    await page.setViewportSize({ width: w, height: 800 });
+    await page.evaluate(() => { try { closeOvr(); } catch (e) {} setTab('chat'); });
+    await page.waitForTimeout(300);
+    const r = await page.evaluate(() => { const b = document.getElementById('nav-av').getBoundingClientRect(); return { right: Math.round(b.right), vw: innerWidth }; });
+    ok(r.right <= r.vw, w + 'px: the account button is whole on screen', r);
+  }
+  const r = await page.evaluate(async () => { setTab('build'); await new Promise(x => setTimeout(x, 600));
+    return { why: (document.querySelector('#auth-bg .auth-why') || {}).textContent || '', notices: [...document.querySelectorAll('#toast-wrap .toast')].map(t => t.textContent) }; });
+  ok(r.why === 'Create a free account to use Build.', 'opening Build signed out: the sheet\u2019s first line says why', r.why);
+  ok(r.notices.length === 0, 'and no notice floats over it', r.notices);
+  ok(guest.errors.length === 0, 'no page errors signed out', guest.errors.slice(0, 3));
+}
+await guest.close();
 if (report('nothing-on-screen-is-cut-off-or-covered') > 0) process.exitCode = 1;
 done();

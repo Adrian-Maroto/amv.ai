@@ -1038,8 +1038,7 @@ try{ window._connOwnsProvider=_connOwnsProvider; window._connGoTo=_connGoTo; }ca
    up - the same reasoning that keeps Crew browsable. */
 function _intNeedsAccount(what){
   if(typeof S!=='undefined' && S && S.user && S.user.email) return false;
-  try{ openAuth('signup'); }catch(e){}
-  try{ toast('Create a free account to connect '+(what||'this'),'info',3500); }catch(e){}
+  try{ openAuth('signup', what ? T('Create a free account to connect {0}.').replace('{0}', what) : T('Create a free account to connect this.')); }catch(e){}
   return true;
 }
 try{ window._intNeedsAccount=_intNeedsAccount; }catch(e){}

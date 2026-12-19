@@ -10,8 +10,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good evening, DeeGood evening, Dee",
-   "drew": 199,
+   "heading": "Good to see you, Dee.Good to see you, Dee.",
+   "drew": 207,
    "overlayOpen": false,
    "menu": ""
   },
@@ -24,7 +24,7 @@
    "tab": "dashboard",
    "pane": "account",
    "dialog": false,
-   "heading": "Good evening, Dee",
+   "heading": "Good morning, Dee",
    "drew": 349,
    "overlayOpen": false,
    "menu": ""
@@ -95,7 +95,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Usage",
-   "drew": 537,
+   "drew": 540,
    "overlayOpen": false,
    "menu": ""
   },
@@ -123,7 +123,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Configure your plan",
-   "drew": 1257,
+   "drew": 1260,
    "overlayOpen": false,
    "menu": ""
   },
@@ -151,7 +151,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Upgrade your plan",
-   "drew": 1869,
+   "drew": 1872,
    "overlayOpen": false,
    "menu": ""
   },
@@ -305,7 +305,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "What should we code?",
-   "drew": 588,
+   "drew": 592,
    "overlayOpen": false,
    "menu": ""
   },
@@ -319,7 +319,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "What code should we revise?",
-   "drew": 491,
+   "drew": 495,
    "overlayOpen": false,
    "menu": ""
   },
@@ -445,7 +445,7 @@
    "pane": "appearance",
    "dialog": true,
    "heading": "Appearance",
-   "drew": 1435,
+   "drew": 1438,
    "overlayOpen": false,
    "menu": ""
   },
@@ -571,7 +571,7 @@
    "pane": "language",
    "dialog": true,
    "heading": "Appearance",
-   "drew": 1435,
+   "drew": 1438,
    "overlayOpen": false,
    "menu": ""
   },
@@ -710,8 +710,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good evening, DeeGood evening, Dee",
-   "drew": 199,
+   "heading": "Good to see you, Dee.Good to see you, Dee.",
+   "drew": 207,
    "overlayOpen": false,
    "menu": ""
   },
@@ -724,8 +724,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good evening, DeeGood evening, Dee",
-   "drew": 199,
+   "heading": "Good to see you, Dee.Good to see you, Dee.",
+   "drew": 207,
    "overlayOpen": false,
    "menu": ""
   },
@@ -795,7 +795,7 @@
    "pane": "account",
    "dialog": true,
    "heading": "All jobs",
-   "drew": 4578,
+   "drew": 4556,
    "overlayOpen": true,
    "menu": ""
   },
@@ -977,7 +977,7 @@
    "pane": "account",
    "dialog": false,
    "heading": "Configure your plan",
-   "drew": 1348,
+   "drew": 1351,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1074,8 +1074,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good evening, DeeGood evening, Dee",
-   "drew": 199,
+   "heading": "Good to see you, Dee.Good to see you, Dee.",
+   "drew": 207,
    "overlayOpen": false,
    "menu": "Research mode AMV searches many sources and writes a report with citations. Quick research ~10-20 sources, under a minute Deep research 50+ sources, a few minutes Exhaustive Hundreds of sources, several minutes"
   },
@@ -1102,7 +1102,7 @@
    "tab": "dashboard",
    "pane": "account",
    "dialog": false,
-   "heading": "Good evening, Dee",
+   "heading": "Good morning, Dee",
    "drew": 343,
    "overlayOpen": false,
    "menu": ""
@@ -1173,7 +1173,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Usage",
-   "drew": 531,
+   "drew": 534,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1201,7 +1201,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Configure your plan",
-   "drew": 1279,
+   "drew": 1282,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1229,7 +1229,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Upgrade your plan",
-   "drew": 1891,
+   "drew": 1894,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1523,7 +1523,7 @@
    "pane": "appearance",
    "dialog": true,
    "heading": "Appearance",
-   "drew": 1387,
+   "drew": 1390,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1649,7 +1649,7 @@
    "pane": "language",
    "dialog": true,
    "heading": "Appearance",
-   "drew": 1398,
+   "drew": 1401,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1788,7 +1788,7 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good evening, DeeGood evening, Dee",
+   "heading": "Good morning, DeeGood morning, Dee",
    "drew": 193,
    "overlayOpen": false,
    "menu": ""
@@ -1802,7 +1802,7 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good evening, DeeGood evening, Dee",
+   "heading": "Good morning, DeeGood morning, Dee",
    "drew": 193,
    "overlayOpen": false,
    "menu": ""
@@ -1873,7 +1873,7 @@
    "pane": "account",
    "dialog": true,
    "heading": "All jobs",
-   "drew": 4578,
+   "drew": 4556,
    "overlayOpen": true,
    "menu": ""
   },
@@ -2055,7 +2055,7 @@
    "pane": "account",
    "dialog": false,
    "heading": "Configure your plan",
-   "drew": 1370,
+   "drew": 1373,
    "overlayOpen": false,
    "menu": ""
   },
@@ -2152,7 +2152,7 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good evening, DeeGood evening, Dee",
+   "heading": "Good morning, DeeGood morning, Dee",
    "drew": 193,
    "overlayOpen": false,
    "menu": "Research mode AMV searches many sources and writes a report with citations. Quick research ~10-20 sources, under a minute Deep research 50+ sources, a few minutes Exhaustive Hundreds of sources, several minutes"

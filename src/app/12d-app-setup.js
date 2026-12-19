@@ -343,7 +343,10 @@ function openUsage(){ _legalOpen('openUsage', 'Usage Policy'); }
 try{ window.openTerms=openTerms; window.openPrivacy=openPrivacy; window.openAccessibility=openAccessibility; window.openUsage=openUsage; }catch(e){}
 
 /* -- Auth modal -- */
-function openAuth(mode){
+/* why: the reason the sheet opened ("Create a free account to use Build."),
+   shown as its first line. It used to be a notice floating over the sheet,
+   in English whatever the language, covering Sign in on a phone (Dec 19). */
+function openAuth(mode, why){
   const r=document.getElementById('ovr'); if(!r) return;
   const isL=(mode==='login');
   r.innerHTML=
@@ -353,6 +356,7 @@ function openAuth(mode){
     '<div class="ov" id="auth-bg"><div class="ob" role="dialog" aria-modal="true" aria-labelledby="auth-t">'+
       '<button class="oc" id="auth-x" aria-label="'+escH(T('Close'))+'">&#215;</button>'+
       '<h2 id="auth-t">'+(isL?'Welcome back':'Create your account')+'</h2>'+
+      (why?'<p class="ob-sub auth-why" data-no-i18n>'+escH(why)+'</p>':'')+
       '<p class="ob-sub">'+(isL?'Sign in to your AMV.AI account.':'Free forever. No credit card required.')+'</p>'+
       '<div id="auth-err" class="ae" role="alert"></div>'+
       '<div class="af">'+
