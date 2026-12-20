@@ -1492,9 +1492,30 @@
      the end. No version lines, no panels. What the checks find speaks up only
      when something is wrong, as one small line under the reply, and Undo is a
      small word under the newest reply. */
+  /* ONLY WHAT CHANGED IS REDRAWN, AND THE VIEW FOLLOWS ONLY FROM THE BOTTOM
+     (Build 26 audit A060, A061). Every status line and every list refresh
+     emptied the conversation and drew it again, and scrolled it to the end:
+     somebody reading an earlier request was pulled away, and the checks
+     flickered. It is drawn into a copy, and only the lines that differ are
+     put in; the checks under the newest version are kept while they are for
+     the same version. */
   function drawLog(log){
+    const near = !log.childElementCount || log.scrollHeight - log.scrollTop - log.clientHeight < 120;
+    const asks = log.querySelectorAll('.st-u').length;
+    const tmp = document.createElement('div');
+    buildLog(tmp);
+    const olds = [...log.children], news = [...tmp.children];
+    news.forEach((n, i) => {
+      const o = olds[i];
+      if (o && (o.outerHTML === n.outerHTML || (o.classList.contains('st-notes') && n.classList.contains('st-notes') && o.dataset.key === n.dataset.key))) return;
+      if (o) log.replaceChild(n, o); else log.appendChild(n);
+    });
+    while (log.children.length > news.length) log.lastElementChild.remove();
+    if (near || log.querySelectorAll('.st-u').length > asks) log.scrollTop = log.scrollHeight;
+    if (window._amvBoxGrow) window._amvBoxGrow(document.getElementById('studio-refine'));
+  }
+  function buildLog(log){
     const a = typeof _studioActive === 'function' ? _studioActive() : null;
-    log.replaceChildren();
     if (!a) return;
     const hist = Array.isArray(a.history) ? a.history : [];
     const ask = (t) => log.appendChild(el('div', 'st-u', t));
@@ -1560,6 +1581,9 @@
         });
         t.appendChild(b); notes.appendChild(t);
       }
+      /* What it says now, before the slower checks answer: kept on screen
+         only while this is the same (drawLog). */
+      notes.dataset.key = key + '|' + notes.innerHTML;
       /* Marked once both have looked, so silence means checked and fine. */
       Promise.allSettled([fitP, ctlP]).then(() => { notes.dataset.checked = '1'; });
       if (i > 0) {
@@ -1591,8 +1615,6 @@
     const st = document.getElementById('studio-status');
     if (st && st.textContent && !shownWork && !/…$/.test(st.textContent)) small(st.textContent, 'st-note-bad');
     else if (st && /…$/.test(st.textContent || '') && !shownWork) small(st.textContent, 'st-working');
-    log.scrollTop = log.scrollHeight;
-    if (window._amvBoxGrow) window._amvBoxGrow(document.getElementById('studio-refine'));
   }
 
   /* Whatever changes the designs or what is being done redraws the transcript. */
