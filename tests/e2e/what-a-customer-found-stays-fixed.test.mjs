@@ -160,6 +160,45 @@ section('Handoff takes an email address or crew, and nothing else');
   await page.fill('#ho-title', ''); await page.fill('#ho-to', '');
 }
 
+section('Help answers the questions people leaving ask, by their words');
+{
+  await page.evaluate(() => { try { closeOvr(); } catch (e) {} setTab('help'); });
+  await page.waitForSelector('#faq-search', { timeout: 15000 });
+  const shown = async (q) => { await page.fill('#faq-search', q); await page.waitForTimeout(250); return page.evaluate(() => [...document.querySelectorAll('.faq-item:not([hidden]) .faq-q')].map(x => x.textContent.trim())); };
+  const del = await shown('delete my account');
+  ok(del.some(q => /delete my account/i.test(q)), '"delete my account" finds the answer, not "no answer matches"', del);
+  const cancel = await shown('cancel');
+  ok(cancel.some(q => /cancel my subscription/i.test(q)), '"cancel" finds how to cancel a subscription', cancel);
+  const two = await shown('refund days');
+  ok(two.some(q => /refund/i.test(q)), 'words that are apart in the answer still find it', two);
+  const none = await shown('zzqx');
+  ok(none.length === 0 && await page.evaluate(() => !document.getElementById('faq-none').hidden), 'a word in no answer says so', none);
+  const dev = await page.evaluate(() => FAQS.filter(f => /\bDev\b/.test(f.q + ' ' + f.a)).map(f => f.q));
+  ok(dev.length === 0, 'no answer calls Coding "Dev"', dev);
+  await page.fill('#faq-search', '');
+}
+
+section('The browser’s Forward goes forward');
+{
+  const r = await page.evaluate(async () => {
+    try { closeOvr(); } catch (e) {}
+    const w = () => new Promise(x => setTimeout(x, 400));
+    setTab('chat'); await w(); setTab('crew'); await w(); setTab('handoff'); await w();
+    history.back(); await w(); const a = S.tab;
+    history.forward(); await w(); const b = S.tab;
+    history.back(); await w(); history.back(); await w(); const c = S.tab;
+    history.forward(); await w(); history.forward(); await w(); const d = S.tab;
+    return [a, b, c, d];
+  });
+  ok(r.join() === 'crew,handoff,chat,handoff', 'Back, Forward, Back twice, Forward twice: Crew, Handoff, Chat, Handoff', r);
+}
+
+section('Email when done, with no server, says the server is missing');
+{
+  const why = await page.evaluate(async () => { const live = AMV_API.live; const base = AMV_API.base; AMV_API.base = ''; const r = await _doneMailSet(true); AMV_API.base = base; return r.why; });
+  ok(/needs AMV’s server/.test(why), 'not "Sign in first" to somebody signed in', why);
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 section('Sign-up with no server says the account is on this device only');

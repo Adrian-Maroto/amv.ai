@@ -82,7 +82,10 @@ function _doneMailAsk(){
 /* Turning it on is checked with the server first; turning it off never is. */
 async function _doneMailSet(want){
   if(!want){ saveStr('amv_done_mail', '0'); return { ok: true }; }
-  if(!_doneMailPossible()) return { ok: false, why: 'Sign in first - the email goes to your account.' };
+  /* With no server there is nobody to sign in to; saying "Sign in first" to
+     somebody already signed in on this device sent them looking for a step
+     that does not exist. */
+  if(!_doneMailPossible()) return { ok: false, why: (window.AMV_API && AMV_API.live) ? 'Sign in first - the email goes to your account.' : _srvWhy('') };
   try{
     const d = await AMV_API.notifyDone({ probe: true });
     /* The owner's readiness screen (Settings -> Platform, "Email actually

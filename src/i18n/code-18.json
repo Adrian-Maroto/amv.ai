@@ -35965,5 +35965,43 @@
   "it": "Non è un indirizzo email. Scrivine uno, oppure crew.",
   "ko": "이메일 주소가 아닙니다. 주소를 입력하거나 crew를 입력하세요.",
   "ta": "இது மின்னஞ்சல் முகவரி அல்ல. ஒன்றை உள்ளிடுங்கள், அல்லது crew என உள்ளிடுங்கள்."
+ },
+ "How do I cancel my subscription?": {
+  "es": "¿Cómo cancelo mi suscripción?",
+  "zh": "如何取消我的订阅？",
+  "hi": "मैं अपनी सदस्यता कैसे रद्द करूँ?",
+  "ar": "كيف ألغي اشتراكي؟",
+  "pt": "Como cancelo minha assinatura?",
+  "fr": "Comment annuler mon abonnement ?",
+  "de": "Wie kündige ich mein Abo?",
+  "ja": "サブスクリプションを解約するには？",
+  "ru": "Как отменить подписку?",
+  "id": "Bagaimana cara membatalkan langganan saya?",
+  "bn": "আমি কীভাবে আমার সাবস্ক্রিপশন বাতিল করব?",
+  "ur": "میں اپنی سبسکرپشن کیسے منسوخ کروں؟",
+  "tr": "Aboneliğimi nasıl iptal ederim?",
+  "vi": "Làm thế nào để hủy gói đăng ký của tôi?",
+  "it": "Come annullo il mio abbonamento?",
+  "ko": "구독은 어떻게 취소하나요?",
+  "ta": "என் சந்தாவை எப்படி ரத்து செய்வது?"
+ },
+ "How do I delete my account?": {
+  "es": "¿Cómo elimino mi cuenta?",
+  "zh": "如何删除我的账户？",
+  "hi": "मैं अपना खाता कैसे हटाऊँ?",
+  "ar": "كيف أحذف حسابي؟",
+  "pt": "Como excluo minha conta?",
+  "fr": "Comment supprimer mon compte ?",
+  "de": "Wie lösche ich mein Konto?",
+  "ja": "アカウントを削除するには？",
+  "ru": "Как удалить аккаунт?",
+  "id": "Bagaimana cara menghapus akun saya?",
+  "bn": "আমি কীভাবে আমার অ্যাকাউন্ট মুছব?",
+  "ur": "میں اپنا اکاؤنٹ کیسے حذف کروں؟",
+  "tr": "Hesabımı nasıl silerim?",
+  "vi": "Làm thế nào để xóa tài khoản của tôi?",
+  "it": "Come elimino il mio account?",
+  "ko": "계정은 어떻게 삭제하나요?",
+  "ta": "என் கணக்கை எப்படி நீக்குவது?"
  }
 }

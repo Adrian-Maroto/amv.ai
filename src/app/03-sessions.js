@@ -1975,7 +1975,7 @@ try{ window._tabFromURL=_tabFromURL; window._URL_TABS=_URL_TABS;
    change is also a browser history entry, so the phone's Back button walks
    the same path. Both go through `navBack`, which moves without recording -
    otherwise Back would record where you left and Back again would bounce. */
-const _NAV = { stack: [], popping: false, MAX: 40 };
+const _NAV = { stack: [], fwd: [], popping: false, MAX: 40 };
 /* A pane is the page inside a tab: the Settings section, or Crew's country
    pages (S.crewPage). */
 function _navPane(t){
@@ -1991,6 +1991,8 @@ const _navSame = (a, b) => !!(a && b && a.tab === b.tab && (a.pane || null) === 
 function _navRecord(from, to){
   if(_NAV.popping || !from || !from.tab || _navSame(from, to)) return;
   if(_navSame(_NAV.stack[_NAV.stack.length - 1], from)) return;
+  /* A new step ends the road ahead, as it does in the browser. */
+  _NAV.fwd.length = 0;
   _NAV.stack.push(from);
   if(_NAV.stack.length > _NAV.MAX) _NAV.stack.shift();
   try{ history.pushState({ amvNav: _NAV.stack.length }, '', location.href); }catch(e){}
@@ -2024,9 +2026,19 @@ function _navPaint(){
   if(b) b.hidden = !document.body.classList.contains('ws-on');
 }
 try{
+  /* BACK AND FORWARD. Every popstate used to be read as Back, so the browser's
+     Forward popped the stack once more and landed on whatever came before -
+     Crew, Handoff, Back, Forward went to Chat. Each entry AMV writes carries
+     its place in the walk (amvNav, kept by setTab's address rewrites), so the
+     entry the browser lands on says which way it moved, and how far. */
   window.addEventListener('popstate', () => {
-    const to = _NAV.stack.pop();
-    if(to) _navGo(to);
+    let at = 0;
+    try{ at = (history.state && +history.state.amvNav) || 0; }catch(e){}
+    const was = _navHere();
+    let cur = was;
+    while(at < _NAV.stack.length){ const t = _NAV.stack.pop(); if(cur) _NAV.fwd.push(cur); cur = t; }
+    while(at > _NAV.stack.length && _NAV.fwd.length){ const t = _NAV.fwd.pop(); if(cur) _NAV.stack.push(cur); cur = t; }
+    if(cur && cur !== was) _navGo(cur);
   });
 }catch(e){}
 try{ window.navBack = navBack; window._NAV = _NAV; window._navRecord = _navRecord; }catch(e){}
@@ -2152,17 +2164,17 @@ function setTab(t){
          refresh anywhere. */
       if(_pathRouting){
         const want='/'+_slug;
-        if(location.pathname!==want) history.replaceState(null,'',want+_q);
+        if(location.pathname!==want) history.replaceState(history.state,'',want+_q);
       } else {
         const want='#/'+_slug;
-        if(location.hash!==want) history.replaceState(null,'',location.pathname+_q+want);
+        if(location.hash!==want) history.replaceState(history.state,'',location.pathname+_q+want);
       }
     } else if(_pathRouting && _slugFromPath()){
-      history.replaceState(null,'','/'+_q);
+      history.replaceState(history.state,'','/'+_q);
     } else if(/^#\/[a-z]+$/.test(location.hash||'')){
-      history.replaceState(null,'',location.pathname+_q);
+      history.replaceState(history.state,'',location.pathname+_q);
     }
-    if(location.search!==_q) history.replaceState(null,'',location.pathname+_q+location.hash);
+    if(location.search!==_q) history.replaceState(history.state,'',location.pathname+_q+location.hash);
   }catch(e){}
   /* New chat is an action, not a place: the open conversation is marked in
      Recents, so this entry is never shown as the one you are on. */
