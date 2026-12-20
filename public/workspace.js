@@ -219,13 +219,29 @@
     menu(at, [
       { label: tr('Open'), go: () => openSession(s.id) },
       { label: tr(s.pinned ? 'Unpin' : 'Pin'), go: () => pin(s) },
+      /* RENAME, AS A CHAT CAN BE (customer test 45, Dec 20): a project kept the
+         name of its first request or page, with no way to change it. A name
+         the person types is theirs and is never recomputed (userTitle). */
+      { label: tr('Rename'), go: () => rename(s) },
       null,
       { label: tr('Delete'), danger: true, go: () => {
           const del = () => { try { _sessDelete(s.id); } catch (e) {} if (S.tab === 'script' || S.tab === 'studio') renderBuildView(); toast(tr('Deleted'), 'info', 2000); };
-          if (typeof confirmDestructive === 'function') confirmDestructive(tr('Delete this session?'), tr('It is removed from this device and from your account. This cannot be undone.'), del, { confirm: tr('Delete') });
+          if (typeof confirmDestructive === 'function') confirmDestructive(tr(s.kind === 'studio' ? 'Delete this design?' : 'Delete this project?'), tr('It is removed from this device and from your account. This cannot be undone.'), del, { confirm: tr('Delete') });
           else del();
         } },
     ]);
+  }
+  async function rename(s){
+    let v = '';
+    try { v = await _showModalAsync({ title: tr(s.kind === 'studio' ? 'Rename design' : 'Rename project'), body: '', placeholder: tr('Name'), defaultValue: s.title || '', okText: tr('Save'), cancelText: tr('Cancel') }); } catch (e) { return; }
+    v = String(v || '').replace(/\s+/g, ' ').trim().slice(0, 80);
+    if (!v || v === s.title) return;
+    s.userTitle = v; s.title = v;
+    if (s.kind === 'dev') { s.state = Object.assign({}, s.state, { name: v }); try { if (_activeSession.dev === s.id) _DEV.name = v; } catch (e) {} }
+    _persistSessions();
+    try { renderHist(); } catch (e) {}
+    side(place()); if (_WS_HOME[place()]) library(place());
+    toast(tr('Renamed'), 'success', 2000);
   }
   function moreMenu(p, at){
     const items = [];

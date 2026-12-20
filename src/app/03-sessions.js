@@ -111,7 +111,7 @@ function _sessTouch(kind){
       _activeSession[kind]=id;
     }
     rec.state=snap;
-    rec.title=_sessTitleFor(kind, snap);
+    rec.title=rec.userTitle||_sessTitleFor(kind, snap);
     rec.updated=Date.now();
     _persistSessions();
     try{ renderHist(); }catch(e){}
@@ -134,7 +134,7 @@ function _sessFlush(kind){
       _SESSIONS.push(rec);
       _activeSession[kind]=id;
     }
-    rec.state=snap; rec.title=_sessTitleFor(kind, snap); rec.updated=Date.now();
+    rec.state=snap; rec.title=rec.userTitle||_sessTitleFor(kind, snap); rec.updated=Date.now();
     _persistSessions();
     try{ renderHist(); }catch(e){}
   }catch(e){}

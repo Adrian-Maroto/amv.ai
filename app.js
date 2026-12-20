@@ -3056,7 +3056,9 @@ function _showModalAsync({title, body, okText='OK', cancelText, placeholder, def
       obs = new MutationObserver(()=>{ if(!document.getElementById('modal-ok')) done(null); });
       obs.observe(r, { childList:true, subtree:true, attributes:true, attributeFilter:['class'] });
     }catch(e){}
-    const input=$('modal-input'); if(input){ input.focus(); input.select(); }
+    /* ENTER SAVES (customer test 45, Dec 20): typing a name or a code and
+       pressing Enter did nothing - in every one of the dialogs built here. */
+    const input=$('modal-input'); if(input){ input.focus(); input.select(); on(input,'keydown',e=>{ if(e.key==='Enter'&&!e.isComposing){ e.preventDefault(); $('modal-ok').click(); } }); }
   });
 }
 async function showConfirmAsync(message){
@@ -5085,7 +5087,7 @@ function _sessTouch(kind){
       _activeSession[kind]=id;
     }
     rec.state=snap;
-    rec.title=_sessTitleFor(kind, snap);
+    rec.title=rec.userTitle||_sessTitleFor(kind, snap);
     rec.updated=Date.now();
     _persistSessions();
     try{ renderHist(); }catch(e){}
@@ -5108,7 +5110,7 @@ function _sessFlush(kind){
       _SESSIONS.push(rec);
       _activeSession[kind]=id;
     }
-    rec.state=snap; rec.title=_sessTitleFor(kind, snap); rec.updated=Date.now();
+    rec.state=snap; rec.title=rec.userTitle||_sessTitleFor(kind, snap); rec.updated=Date.now();
     _persistSessions();
     try{ renderHist(); }catch(e){}
   }catch(e){}

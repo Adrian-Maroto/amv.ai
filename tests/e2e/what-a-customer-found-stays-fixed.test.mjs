@@ -87,6 +87,47 @@ section('Hands-free voice mode is a dialog that Escape ends');
   ok(!off.on && !off.mode, 'Escape ends voice mode and the screen is usable again', off);
 }
 
+section('Enter saves a typed dialog');
+{
+  const r = await page.evaluate(async () => { try { closeOvr(); } catch (e) {} const p = _showModalAsync({ title: 'Name it', body: '', placeholder: 'Name', defaultValue: '', okText: 'Save', cancelText: 'Cancel' }); await new Promise(x => setTimeout(x, 100)); const i = document.getElementById('modal-input'); i.value = 'Typed name'; i.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true })); return await Promise.race([p, new Promise(x => setTimeout(() => x('STILL OPEN'), 800))]); });
+  ok(r === 'Typed name', 'typing and pressing Enter saves what was typed', r);
+}
+
+section('A project or design can be renamed, and the name stays');
+{
+  await page.evaluate(() => { const now = Date.now(); _SESSIONS = [{ id: 'sess_r', kind: 'dev', title: 'Make a gym site', updated: now, state: { log: [{ role: 'user', text: 'Make a gym site' }], project: { 'index.html': { content: '<h1>Gym</h1>' } }, activePath: 'index.html' } }, { id: 'sess_q', kind: 'studio', title: 'A poster', updated: now - 1, state: { artifacts: [{ id: 'a1', type: 'graphic', brief: 'A poster', html: '<h1>P</h1>', history: [{ brief: 'A poster', html: '<h1>P</h1>', ts: now }] }], activeId: 'a1' } }]; _persistSessions(); _WS_HOME.script = true; setTab('script'); renderBuildView(); });
+  await page.waitForSelector('#vc [aria-label="More for Make a gym site"]', { timeout: 15000 });
+  await page.click('#vc [aria-label="More for Make a gym site"]');
+  await page.click('.ws-menu button:has-text("Rename")');
+  await page.waitForSelector('#modal-input');
+  await page.fill('#modal-input', 'Gym website'); await page.keyboard.press('Enter');
+  await page.waitForTimeout(500);
+  await page.evaluate(() => _sessResume('sess_r')); await page.waitForTimeout(1500);
+  await page.evaluate(() => _sessFlush('dev'));
+  const t1 = await page.evaluate(() => (_SESSIONS.find(s => s.id === 'sess_r') || {}).title);
+  ok(t1 === 'Gym website', 'the project keeps the name after it is opened and saved again', t1);
+  await page.evaluate(() => { _WS_HOME.studio = true; setTab('studio'); renderBuildView(); });
+  await page.waitForSelector('#vc [aria-label="More for A poster"]', { timeout: 15000 });
+  await page.click('#vc [aria-label="More for A poster"]');
+  const items = await page.evaluate(() => [...document.querySelectorAll('.ws-menu button')].map(b => b.textContent.trim()));
+  ok(items.includes('Rename'), 'designs have Rename too', items);
+  await page.click('.ws-menu button:has-text("Rename")');
+  await page.waitForSelector('#modal-input');
+  await page.fill('#modal-input', 'Jazz poster'); await page.keyboard.press('Enter');
+  await page.waitForTimeout(500);
+  await page.evaluate(() => _sessResume('sess_q')); await page.waitForTimeout(1500);
+  await page.evaluate(() => _sessFlush('studio'));
+  const t2 = await page.evaluate(() => (_SESSIONS.find(s => s.id === 'sess_q') || {}).title);
+  ok(t2 === 'Jazz poster', 'a design keeps the name after it is opened and saved again', t2);
+  await page.evaluate(() => { _WS_HOME.studio = true; setTab('studio'); renderBuildView(); });
+  await page.waitForSelector('#vc [aria-label="More for Jazz poster"]', { timeout: 15000 });
+  await page.click('#vc [aria-label="More for Jazz poster"]');
+  await page.evaluate(() => { window.__asked = ''; window.__rd = window.confirmDestructive; window.confirmDestructive = (a) => { window.__asked = a; }; });
+  await page.click('.ws-menu button:has-text("Delete")');
+  const asked = await page.evaluate(() => { const a = window.__asked; window.confirmDestructive = window.__rd; return a; });
+  ok(asked === 'Delete this design?', 'deleting says what is deleted, not "session"', asked);
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 section('Sign-up with no server says the account is on this device only');

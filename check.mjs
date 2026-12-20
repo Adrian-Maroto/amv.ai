@@ -1778,7 +1778,12 @@ step('Page weight is under control', () => {
      own My handoffs screen (A089-A096) needs a route, a sign-in gate entry, a
      back-button name and a stand-in in the page; the screen itself is in
      handoff-view.js. Trimmed first: _appCount, which nothing called. */
-  const CEILING = 620 * 1024;   // gzipped, which is what actually crosses the network
+  /* 620 -> 621, 2026-12-20, UP by about 300 bytes: what 100 customer tests
+     found on the page - the status panel answering what chat answers, voice
+     mode ending on Escape, an account with no server said to be on this
+     device only, and Enter saving every typed dialog (31 of them, the SMS
+     code among them). The rest of what they found went into fetched files. */
+  const CEILING = 621 * 1024;   // gzipped, which is what actually crosses the network
   if (wire > CEILING)
     throw new Error(`index.html and its code file are ${KB(wire)} gzipped (${KB(buf.length)} raw) - over the ${KB(CEILING)} ceiling. `
       + 'Trim it, or raise the ceiling deliberately and say why.');
