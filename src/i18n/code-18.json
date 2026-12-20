@@ -35623,5 +35623,43 @@
   "it": "I piani personalizzati non sono ancora in vendita. Questi sono i piani che puoi scegliere oggi.",
   "ko": "맞춤 요금제는 아직 판매하지 않습니다. 오늘 선택할 수 있는 요금제는 다음과 같습니다.",
   "ta": "தனிப்பயன் திட்டங்கள் இன்னும் விற்பனைக்கு இல்லை. இன்று நீங்கள் தேர்ந்தெடுக்கக்கூடிய திட்டங்கள் இவை."
+ },
+ "Back to chat": {
+  "es": "Volver al chat",
+  "zh": "返回聊天",
+  "hi": "चैट पर वापस जाएँ",
+  "ar": "العودة إلى الدردشة",
+  "pt": "Voltar ao chat",
+  "fr": "Retour au chat",
+  "de": "Zurück zum Chat",
+  "ja": "チャットに戻る",
+  "ru": "Назад в чат",
+  "id": "Kembali ke obrolan",
+  "bn": "চ্যাটে ফিরুন",
+  "ur": "چیٹ پر واپس جائیں",
+  "tr": "Sohbete dön",
+  "vi": "Quay lại trò chuyện",
+  "it": "Torna alla chat",
+  "ko": "채팅으로 돌아가기",
+  "ta": "அரட்டைக்குத் திரும்பு"
+ },
+ "Back to the job": {
+  "es": "Volver a la tarea",
+  "zh": "返回任务",
+  "hi": "काम पर वापस जाएँ",
+  "ar": "العودة إلى المهمة",
+  "pt": "Voltar à tarefa",
+  "fr": "Retour à la tâche",
+  "de": "Zurück zum Auftrag",
+  "ja": "ジョブに戻る",
+  "ru": "Назад к заданию",
+  "id": "Kembali ke tugas",
+  "bn": "কাজে ফিরুন",
+  "ur": "کام پر واپس جائیں",
+  "tr": "İşe dön",
+  "vi": "Quay lại công việc",
+  "it": "Torna al lavoro",
+  "ko": "작업으로 돌아가기",
+  "ta": "பணிக்குத் திரும்பு"
  }
 }

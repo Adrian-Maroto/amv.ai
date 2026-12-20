@@ -188,8 +188,10 @@ section('Back goes back to where they actually came from');
     await new Promise(r => setTimeout(r, 400));
     return { label, tab: S.tab };
   });
-  ok(fromPlans.label === 'Plans', 'the control says where it goes', fromPlans.label);
-  ok(fromPlans.tab === 'plans', 'and goes there', fromPlans.tab);
+  /* Build 26 audit A122: one Back to Main Chat throughout the upgrade flow,
+     wherever it began - the plan switcher on the page is the step back. */
+  ok(fromPlans.label === 'Back to chat', 'the control says where it goes', fromPlans.label);
+  ok(fromPlans.tab === 'chat', 'and goes there', fromPlans.tab);
 
   const fromBilling = await page.evaluate(async () => {
     /* Billing no longer lists the plans itself - its one plan control opens
@@ -208,8 +210,10 @@ section('Back goes back to where they actually came from');
     await new Promise(r => setTimeout(r, 400));
     return { label, tab: S.tab };
   });
-  ok(fromBilling.label === 'Billing', 'and Billing still says Billing', fromBilling.label);
-  ok(fromBilling.tab === 'billing', 'and still returns there', fromBilling.tab);
+  ok(fromBilling.label === 'Back to chat', 'from Billing too, the same one way back', fromBilling.label);
+  ok(fromBilling.tab === 'chat', 'to Main Chat', fromBilling.tab);
+  const plansBack = await page.evaluate(async () => { setTab('plans'); await new Promise(r => setTimeout(r, 300)); const b = document.getElementById('pl2-back'); const label = b ? b.textContent.trim() : ''; const q = b ? b.getBoundingClientRect() : { top: 9e9, height: 0 }; if (b) b.click(); await new Promise(r => setTimeout(r, 300)); return { label, top: Math.round(q.top), h: Math.round(q.height), tab: S.tab }; });
+  ok(plansBack.label === 'Back to chat' && plansBack.top < 200 && plansBack.h >= 44 && plansBack.tab === 'chat', 'and Plans, which had no way out, has it at the top', plansBack);
 
   const change = await page.evaluate(async () => {
     setTab('billing'); await new Promise(r => setTimeout(r, 400));

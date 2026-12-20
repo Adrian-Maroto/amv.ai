@@ -1387,15 +1387,6 @@ function openUpgrade(key, from, cycle){
 function closeUpgrade(){ _upgradeFor = ''; try{ setTab(_upgradeFrom || 'billing'); }catch(e){} }
 try{ window.openUpgrade = openUpgrade; window.closeUpgrade = closeUpgrade; }catch(e){}
 
-/* The label on the back button. `_TAB_LABELS` is the one place tab names live,
-   so this cannot drift from what the tab is actually called. */
-function _upgBackLabel(){
-  try{
-    const t = _upgradeFrom || 'billing';
-    if(typeof _TAB_LABELS !== 'undefined' && _TAB_LABELS[t]) return _TAB_LABELS[t];
-  }catch(e){}
-  return 'Billing';
-}
 
 /* THE PLAN PAGE IS FETCHED WITH SETTINGS (settings-panes.js, prefetched once
    the page is idle), the way Billing's screen is: only somebody choosing a

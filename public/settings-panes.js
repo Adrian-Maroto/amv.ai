@@ -2398,7 +2398,7 @@ function renderUpgradeView(){
     '<div class="sv fi upg-sv"><div class="upg upg2">'
       + '<button class="upg-back" id="upg-back">'
         + '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>'
-        + escH(T(_upgBackLabel())) + '</button>'
+        + escH(T('Back to chat')) + '</button>'
       + '<h1 class="upg2-title" id="upg-t">' + escH(T('Configure your plan')) + '</h1>'
       + '<div class="upg2-grid">'
         + '<div class="upg2-main">'
@@ -2449,7 +2449,8 @@ function renderUpgradeView(){
       + '</div>'
     + '</div></div>';
 
-  on($('upg-back'), 'click', closeUpgrade);
+  /* Back to Main Chat, wherever the upgrade began (A122). */
+  on($('upg-back'), 'click', () => { _upgradeFor = ''; setTab('chat'); });
   vc.querySelectorAll('[data-upg-pick]').forEach(b => on(b, 'click', () => {
     const k = b.dataset.upgPick;
     if (k === 'free') { try { setTab('spend'); } catch (e) {} return; }
@@ -2705,7 +2706,10 @@ function renderPlansView() {
   vc.innerHTML =
     '<div class="sv fi"><div class="vi pl2">'
       + '<div class="pl2-head">'
-        + (S.plansFrom && S.plansFrom.job ? '<button type="button" class="btn bs pl2-back" id="pl2-back">← ' + escH(T('Back to the job')) + '</button>' : '')
+        /* ONE WAY BACK, ALWAYS (Build 26 audit A122): the menu steps aside on
+           this page, and nothing led back out of it. A job that sent you here
+           is gone back to; otherwise Main Chat. Configure has the same row. */
+        + '<button type="button" class="upg-back pl2-back" id="pl2-back">' + '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>' + escH(T(S.plansFrom && S.plansFrom.job ? 'Back to the job' : 'Back to chat')) + '</button>'
         + '<h1 class="pl2-t">' + escH(now === 'free' ? T('Upgrade your plan') : T('Change your plan')) + '</h1>'
         /* What each step buys, as PLAN_TIERS and the server have it. It used to
            say every paid plan ran the same engine, which Pro does not: Apex
@@ -2735,6 +2739,7 @@ function renderPlansView() {
   });
   on($('pl2-back'), 'click', () => {
     const from = S.plansFrom; S.plansFrom = null;
+    if (!(from && from.job)) { setTab('chat'); return; }
     setTab('crew');
     if (from && from.job) setTimeout(() => { try { cwPeek(from.job); } catch (e) {} }, 0);
   });
