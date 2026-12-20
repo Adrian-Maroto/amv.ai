@@ -1329,28 +1329,34 @@ async function connAdd(provider, offer){
   /* ASKED FOR, NOT ASSUMED. The person chooses what this connection may do,
      and the list is what the provider actually offers. Connecting for a
      calendar digest must not quietly request permission to send mail. */
-  const pick = await _connScopePick(p, offer);
-  if(!pick || !pick.length) return;
-  return _connStartWith(provider, pick);
+  /* The panel stays open while the sign-in is started, and a failure is said
+     inside it, beside its own Connect (Build 26 A034, A037). */
+  const pick = await _connScopePick(p, offer, (picked) => _connStartWith(provider, picked, true));
+  /* A picker that hands the choice back instead of starting it (anything
+     other than the panel above) is still started here. */
+  if(pick && pick.length) return _connStartWith(provider, pick);
 }
 try{ window.connAdd=connAdd; }catch(e){}
 /* The provider's own sign-in, for exactly these permissions - the person's
    choice from the screen above, or, from a Crew job, the one thing that job
    needs and nothing more (Nov 27, the owner: "when you press connect it
    should not show this screen, it should connect"). */
-async function _connStartWith(provider, pick){
+async function _connStartWith(provider, pick, inPanel){
+  /* inPanel: the reason is handed back for the panel to show beside its own
+     Connect, instead of a toast that outlives the row it was about. */
+  const fail = (m) => { if(inPanel) return m; toast(m,'error',7000); };
   try{
     const r = await AMV_API.connectStart(provider, pick, _connReturnTo());
-    if(r && safeUrl(r.url)){ saveStr('amv_conn_return', S.tab||'integrations'); window.location.href = safeUrl(r.url); return; }
-    toast('That connection could not be started.','error',5000);
+    if(r && safeUrl(r.url)){ saveStr('amv_conn_return', S.tab||'integrations'); _connSavePlace(provider); window.location.href = safeUrl(r.url); return; }
+    return fail(T('That connection could not be started.'));
   }catch(e){
     /* The sign-in ended while the permissions were being chosen: ask for it,
        and pick this Connect up again afterwards rather than dropping it. */
     if(/session expired|sign in again/i.test(String((e&&e.message)||'')) && typeof _askToSignInAgain==='function'){
       _askToSignInAgain(()=>_connStartWith(provider, pick), true);
-      return;
+      return inPanel ? '' : undefined;
     }
-    toast(String((e&&e.message)||'That connection could not be started.'),'error',7000);
+    return fail(String((e&&e.message)||T('That connection could not be started.')));
   }
 }
 /* Connect, from a row, without depending on the list having loaded first.
@@ -1399,7 +1405,7 @@ const _CONN_SCOPE_CHANGES = /\.(write|send|all)$/;
    already chosen - and where to take it back. Cancel and Connect, the close
    button inside the panel's own header. Pressed once: the second press of
    Connect starts nothing (A034). */
-function _connScopePick(p, offer){
+function _connScopePick(p, offer, start){
   return new Promise(resolve => {
     const r = $('ovr'); if(!r){ resolve(null); return; }
     const cap = (t) => { t = String(t||''); return t.charAt(0).toUpperCase() + t.slice(1); };
@@ -1428,6 +1434,7 @@ function _connScopePick(p, offer){
             : '<p class="cpk-d">'+escH(T('AMV asks you before each action it takes in {0}.').replace('{0}', title))+'</p>')+
           '<p class="cpk-d" id="conn-d" style="margin-top:var(--sp-3)">'+escH(T('You can disconnect it at any time under Connected accounts, and AMV asks {0} to revoke the key.').replace('{0}', p.name))+'</p>'+
         '</div>'+
+        '<p class="cpk-err" id="conn-err" role="alert" hidden></p>'+
         '<div class="cpk-foot"><button class="btn cpk-cancel" id="conn-cancel">'+escH(T('Cancel'))+'</button>'+
           '<button class="btn bp cpk-go" id="conn-go">'+escH(T('Connect'))+'</button></div>'+
       '</div></div>';
@@ -1444,12 +1451,25 @@ function _connScopePick(p, offer){
     on($('conn-x'),'click',()=>done(null));
     on($('conn-cancel'),'click',()=>done(null));
     onBackdrop($('conn-bg'),()=>done(null));
-    on($('conn-go'),'click',()=>{
+    const say = (m) => { const e=$('conn-err'); if(e){ e.textContent=m||''; e.hidden=!m; } };
+    on($('conn-go'),'click',async ()=>{
       if(sent) return;
       const picked=boxes.filter(c=>c.checked).map(c=>c.dataset.scope);
-      if(boxes.length && !picked.length){ toast('Pick at least one thing AMV may do, or cancel.','info',4000); return; }
+      if(boxes.length && !picked.length){ say(T('Pick at least one thing AMV may do, or cancel.')); return; }
       sent = true;
-      done(picked);
+      if(!start){ done(picked); return; }
+      /* ONE WAITING STATE, NAMED (A034): the button says where it is going and
+         cannot be pressed again; a second press starts nothing. */
+      const go=$('conn-go'), label=go?go.textContent:'';
+      say('');
+      if(go){ go.disabled=true; go.textContent=T('Opening {0}…').replace('{0}', p.name); go.setAttribute('aria-busy','true'); }
+      const why = await start(picked);
+      /* undefined: the page is leaving for the provider - stay waiting. */
+      if(why === undefined || !$('conn-go')) return;
+      if(why === ''){ done(null); return; }
+      if(go){ go.disabled=false; go.textContent=label; go.removeAttribute('aria-busy'); }
+      sent = false;
+      say(why);
     });
     setTimeout(()=>{ try{ ($('conn-go')||{}).focus && $('conn-go').focus(); }catch(e){} }, 0);
   });
@@ -1513,6 +1533,27 @@ async function connRemove(id){
    return address never needs to say it. */
 function _connReturnTo(){ return window.location.origin + '/'; }
 try{ window._connReturnTo=_connReturnTo; }catch(e){}
+/* WHERE THE PERSON WAS (Build 26 A036). A cancel, a refusal or an expired
+   request at the provider came back to the right screen but an empty search
+   at the top of the list - so somebody who had searched "notion", scrolled to
+   it and pressed Connect had to find it again. The search and the scroll go
+   with them for this tab only (sessionStorage), and are put back when the
+   screen is drawn; the country is already kept on the device. */
+function _connSavePlace(provider){
+  try{
+    const q = document.getElementById('int-q'), vc = document.getElementById('vc');
+    sessionStorage.setItem('amv_conn_place', JSON.stringify({ at: Date.now(), provider: String(provider || ''),
+      q: q ? String(q.value || '').slice(0, 200) : '', y: vc ? vc.scrollTop : 0, wy: window.scrollY || 0 }));
+  }catch(e){}
+}
+function _connTakePlace(){
+  try{
+    const pl = JSON.parse(sessionStorage.getItem('amv_conn_place') || 'null');
+    sessionStorage.removeItem('amv_conn_place');
+    return (pl && Date.now() - (pl.at || 0) < 30 * 60 * 1000) ? pl : null;
+  }catch(e){ return null; }
+}
+try{ window._connSavePlace = _connSavePlace; window._connTakePlace = _connTakePlace; }catch(e){}
 function _connGoBack(){
   try{ const back=loadStr('amv_conn_return')||'integrations'; saveStr('amv_conn_return',''); setTab(back); }catch(e){}
 }
@@ -1574,6 +1615,9 @@ function _connBodyHTML(){
             ? '<span class="conn-tag bg"><span class="conn-dot" aria-hidden="true"></span>'+escH(T('works with AMV closed'))+'</span>'
             : '<span class="conn-tag open"><span class="conn-dot" aria-hidden="true"></span>'+escH(T('only while AMV is open'))+'</span>')+
         '</div>'+
+        /* Which account, as the provider named it when AMV read it back (A038):
+           two Google connections are told apart by their address, not a date. */
+        (it.account?'<div class="conn-acct">'+escH(String(it.account))+'</div>':'')+
         (words.length?'<div class="conn-can">'+escH(T('Can'))+' '+escH(words.join(', '))+'</div>':'')+
         '<div class="conn-used">'+escH(used)+'</div>'+
         (it.broken

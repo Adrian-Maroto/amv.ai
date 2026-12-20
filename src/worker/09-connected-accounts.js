@@ -460,6 +460,67 @@ async function _connRevokeRequest(env, p, tok){
   return { tried:true, ok: !!(r && r.ok), status: r ? r.status : 0 };
 }
 
+/* ── THE ONE READ THAT PROVES A CONNECTION WORKS (Build 26 A035, A038) ──────
+
+   A connection used to be recorded - and shown as Connected - the moment the
+   provider handed over a token. A token proves the provider said yes; it does
+   not prove the token opens the account, or WHICH account it opens. So before
+   anything is kept, AMV makes one harmless read with it, using only what was
+   just granted, and takes from the answer a label the person recognises (an
+   address, a username, a workspace). If the read fails, the token is handed
+   back and nothing is stored.
+
+   Each probe was chosen to need nothing beyond the permissions its row asks
+   for: Google's tokeninfo reads any token, and also says which app the token
+   was issued to, so a token minted for somebody else's app is refused here;
+   Microsoft has no read common to every grant, so the read follows the grant
+   (mail, calendar or files). docs/CONNECTIONS.md: the live test of a provider
+   is this read succeeding with the right account named. */
+const _CONN_PROBES = {
+  google:    (g) => ({ url: 'https://oauth2.googleapis.com/tokeninfo', query: 'access_token', label: (d) => d.email || '', aud: true }),
+  microsoft: (g) => g.some(k => /^mail\./.test(k) && k !== 'mail.send') ? { url: 'https://graph.microsoft.com/v1.0/me/mailFolders/inbox?$select=displayName', label: () => '' }
+               : g.some(k => /^calendar\./.test(k)) ? { url: 'https://graph.microsoft.com/v1.0/me/calendar?$select=owner', label: (d) => (d.owner && (d.owner.address || d.owner.name)) || '' }
+               : g.indexOf('files.read') >= 0 ? { url: 'https://graph.microsoft.com/v1.0/me/drive?$select=owner', label: (d) => (d.owner && d.owner.user && d.owner.user.displayName) || '' }
+               : null,
+  github:    () => ({ url: 'https://api.github.com/user', label: (d) => d.login || '' }),
+  slack:     () => ({ url: 'https://slack.com/api/auth.test', label: (d) => [d.user, d.team].filter(Boolean).join(' · '), okField: true }),
+  discord:   () => ({ url: 'https://discord.com/api/v10/users/@me', label: (d) => d.username || '' }),
+  spotify:   () => ({ url: 'https://api.spotify.com/v1/me', label: (d) => d.display_name || d.id || '' }),
+  dropbox:   () => ({ url: 'https://api.dropboxapi.com/2/users/get_current_account', method: 'POST', label: (d) => d.email || (d.name && d.name.display_name) || '' }),
+  hubspot:   () => ({ url: 'https://api.hubapi.com/oauth/v1/access-tokens/', inPath: true, label: (d) => [d.user, d.hub_domain].filter(Boolean).join(' · ') }),
+  asana:     () => ({ url: 'https://app.asana.com/api/1.0/users/me', label: (d) => (d.data && (d.data.email || d.data.name)) || '' }),
+  zoom:      () => ({ url: 'https://api.zoom.us/v2/users/me', label: (d) => d.email || '' }),
+  box:       () => ({ url: 'https://api.box.com/2.0/users/me', label: (d) => d.login || '' }),
+  strava:    () => ({ url: 'https://www.strava.com/api/v3/athlete', label: (d) => d.username || [d.firstname, d.lastname].filter(Boolean).join(' ') }),
+  reddit:    () => ({ url: 'https://oauth.reddit.com/api/v1/me', label: (d) => d.name ? 'u/' + d.name : '' }),
+  pinterest: () => ({ url: 'https://api.pinterest.com/v5/user_account', label: (d) => d.username || '' }),
+  calendly:  () => ({ url: 'https://api.calendly.com/users/me', label: (d) => (d.resource && (d.resource.email || d.resource.name)) || '' }),
+};
+/* Returns { ok:true, account } or { ok:false, why }. A provider with no probe,
+   or a grant with no read in it (Microsoft send-only), cannot be read back,
+   and says so rather than passing. */
+async function _connProbe(env, pid, p, scopes, access){
+  const mk = _CONN_PROBES[pid];
+  const pr = mk ? mk(scopes || []) : null;
+  if(!pr) return { ok:false, why:'no_read' };
+  let url = pr.url;
+  const headers = Object.assign({ 'User-Agent': 'AMV', Accept: 'application/json' }, (p.api && p.api.headers) || {});
+  if(pr.query) url += (url.indexOf('?') < 0 ? '?' : '&') + pr.query + '=' + encodeURIComponent(access);
+  else if(pr.inPath) url += encodeURIComponent(access);
+  else headers.Authorization = 'Bearer ' + access;
+  const r = await fetchDeadline(url, { method: pr.method || 'GET', headers }, 12000).catch(() => null);
+  if(!r) return { ok:false, why:'unreachable' };
+  if(!r.ok) return { ok:false, why:'refused_' + r.status };
+  const d = await r.json().catch(() => null);
+  if(!d || typeof d !== 'object') return { ok:false, why:'unreadable' };
+  if(pr.okField && d.ok !== true) return { ok:false, why:'refused' };
+  if(pr.aud && env[p.idEnv] && (d.aud || d.azp) && d.aud !== env[p.idEnv] && d.azp !== env[p.idEnv]) return { ok:false, why:'other_app' };
+  let account = '';
+  try{ account = String(pr.label(d) || ''); }catch(e){ account = ''; }
+  account = account.replace(/[\u0000-\u001f\u007f<>]/g, '').trim().slice(0, 120);
+  return { ok:true, account };
+}
+
 /* What registering one of the API apps switches on, said once for all of them. */
 function _apiAppTurnsOn(n){
   return n + ' as a connected app: chat can use its API, asking before each call. Needs an app registered with ' + n
@@ -669,6 +730,17 @@ async function connFinish(request, env){
     audit(env, 'conn_nothing_granted', { by:user.email, provider:st.provider, asked:st.scopes });
     return json({ error:'nothing_granted', provider:st.provider, message:'Nothing AMV asked ' + p.name + ' for was allowed, so it is not connected.' }, 400);
   }
+  /* Read it back before it counts (A035). Nothing is kept on a failed read:
+     the token goes back to the provider and the person is told, in words. */
+  const probe = await _connProbe(env, st.provider, p, scopes, d.access_token);
+  if(!probe.ok){
+    await _connRevokeRequest(env, p, { access: d.access_token, refresh: d.refresh_token || '' }).catch(() => null);
+    audit(env, 'conn_read_failed', { by:user.email, provider:st.provider, why:probe.why });
+    return json({ error:'read_failed', code:'read_failed', provider:st.provider,
+      message: probe.why === 'other_app'
+        ? 'That sign-in was issued to a different app, so ' + p.name + ' is not connected. Nothing was kept.'
+        : 'AMV could not read your ' + p.name + ' account with what was allowed, so it is not connected. Nothing was kept. Try again.' }, 400);
+  }
   /* A provider that returned no refresh token cannot do the thing this whole
      feature exists for, and saying so now beats a job that quietly stops
      working in an hour. */
@@ -681,13 +753,15 @@ async function connFinish(request, env){
       exp: _connExpiry(d),
     }),
     lastUsed: 0, lastJob: '',
+    /* Which account this is, as the provider named it (A038). */
+    account: probe.account || '',
   };
   try{ await _connMerge(env, user.email, (rec) => { rec[connId] = entry; }); }
   catch(e){ if(_isBusy(e)) return _busyJson('connections'); throw e; }
   const lasting = !!d.refresh_token || !_connExpiry(d);
   audit(env, 'conn_added', { by:user.email, provider:st.provider, scopes, missing, unattended:lasting });
 
-  return json({ ok:true, id:connId, provider:st.provider, name:p.name, scopes, missing,
+  return json({ ok:true, id:connId, provider:st.provider, name:p.name, scopes, missing, account: probe.account || '',
     unattended: lasting,
     note: lasting ? null
       : p.name+' did not return a long-lived token, so this connection only works while AMV is open. Disconnect and reconnect to try again.' });
@@ -890,7 +964,7 @@ async function connList(request, env){
     const p = CONN_PROVIDERS[c.provider] || {};
     return { id, provider:c.provider, name:p.name || c.provider, scopes:c.scopes || [],
              at:c.at || 0, lastUsed:c.lastUsed || 0, lastJob:c.lastJob || '',
-             unattended: !!c.unattended, broken: c.broken || null,
+             unattended: !!c.unattended, broken: c.broken || null, account: c.account || '',
              revokeNote: p.revoke ? null : (p.revokeNote || null) };
   }).sort((a,b) => (b.at||0) - (a.at||0));
   const providers = Object.keys(CONN_PROVIDERS).map(id => ({

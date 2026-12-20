@@ -196,6 +196,12 @@ function _finCountries(env){
     .filter(c => FINANCE_COVERED.indexOf(c) >= 0);
   return set.length ? Array.from(new Set(['US'].concat(set))) : FINANCE_COUNTRIES.slice();
 }
+/* THE LANGUAGE OF THE BANK'S SIGN-IN, apart from the country (Build 26 A032).
+   It was always English. The provider's hosted sign-in is offered in these
+   (its published list of Link languages); any other falls back to English,
+   which is what the provider would do with an unknown one anyway. */
+const FINANCE_LANGS = ['en','fr','es','nl','de','it','pl','da','no','sv','et','lt','lv','pt'];
+function _finLang(l){ l = String(l || '').toLowerCase().split('-')[0]; return FINANCE_LANGS.indexOf(l) >= 0 ? l : 'en'; }
 /* Investments are a US product at the provider; elsewhere a link that asks for
    them fails outright, so only transactions are asked for there. */
 function _finProductsFor(cc){ return cc === 'US' ? FINANCE_PRODUCTS : ['transactions']; }
@@ -282,7 +288,7 @@ async function financeLinkStart(request, env){
                   code:'country_unsupported', country: want, countries: allowed }, 409);
   const cc = want || 'US';
   const body = {
-    client_name: 'AMV', language: 'en', country_codes: [cc],
+    client_name: 'AMV', language: _finLang(reqBody.lang), country_codes: [cc],
     products: _finProductsFor(cc),
     user: { client_user_id: await _finUserId(env, user.email) },
     hosted_link: appUrl ? { completion_redirect_uri: appUrl + '/?finlink=done' } : {},

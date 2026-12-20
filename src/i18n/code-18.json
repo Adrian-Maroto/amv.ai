@@ -36041,5 +36041,24 @@
   "it": "Aggiungi qualsiasi calendario che offra un link di iscrizione, come Apple o Proton. AMV lo legge e non lo modifica mai.",
   "ko": "Apple이나 Proton처럼 구독 링크를 주는 캘린더를 추가하세요. AMV는 읽기만 하고 절대 바꾸지 않습니다.",
   "ta": "Apple அல்லது Proton போன்ற சந்தா இணைப்பைத் தரும் எந்த நாள்காட்டியையும் சேர்க்கவும். AMV அதைப் படிக்கும், ஒருபோதும் மாற்றாது."
+ },
+ "Pick at least one thing AMV may do, or cancel.": {
+  "es": "Elige al menos una cosa que AMV pueda hacer, o cancela.",
+  "zh": "请至少选择一项 AMV 可以做的事，或取消。",
+  "hi": "कम से कम एक काम चुनें जो AMV कर सके, या रद्द करें।",
+  "ar": "اختر شيئًا واحدًا على الأقل يمكن لـ AMV فعله، أو ألغِ.",
+  "pt": "Escolha pelo menos uma coisa que o AMV possa fazer, ou cancele.",
+  "fr": "Choisissez au moins une chose qu’AMV peut faire, ou annulez.",
+  "de": "Wähle mindestens eine Sache, die AMV tun darf, oder brich ab.",
+  "ja": "AMV に許可することを少なくとも 1 つ選ぶか、キャンセルしてください。",
+  "ru": "Выберите хотя бы одно, что может делать AMV, или отмените.",
+  "id": "Pilih setidaknya satu hal yang boleh dilakukan AMV, atau batalkan.",
+  "bn": "AMV করতে পারবে এমন অন্তত একটি কাজ বেছে নিন, অথবা বাতিল করুন।",
+  "ur": "کم از کم ایک کام چنیں جو AMV کر سکے، یا منسوخ کریں۔",
+  "tr": "AMV’nin yapabileceği en az bir şey seçin ya da iptal edin.",
+  "vi": "Chọn ít nhất một việc AMV được làm, hoặc hủy.",
+  "it": "Scegli almeno una cosa che AMV può fare, oppure annulla.",
+  "ko": "AMV가 할 수 있는 일을 하나 이상 고르거나 취소하세요.",
+  "ta": "AMV செய்யக்கூடிய குறைந்தது ஒன்றைத் தேர்ந்தெடுக்கவும், அல்லது ரத்து செய்யவும்."
  }
 }

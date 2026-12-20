@@ -106,6 +106,19 @@ section('A country that is not switched on cannot sneak in from the page');
   ok(JSON.stringify((linkCalls[0] || {}).country_codes) === '["US"]', 'with no country known at all, it is the US, as before', linkCalls[0]);
 }
 
+section('The bank’s sign-in is in the person’s language, apart from the country (A032)');
+{
+  const env = mkEnv(); const tok = await signIn(env); linkCalls = [];
+  await call(env, '/v1/finance/link/start', { country: 'US', lang: 'es' }, tok, 'US');
+  ok((linkCalls[0] || {}).language === 'es', 'somebody in the US reading AMV in Spanish gets it in Spanish', linkCalls[0] && linkCalls[0].language);
+  linkCalls = [];
+  await call(env, '/v1/finance/link/start', { country: 'US', lang: 'ja' }, tok, 'US');
+  ok((linkCalls[0] || {}).language === 'en', 'a language the provider does not offer is English, not an error', linkCalls[0] && linkCalls[0].language);
+  linkCalls = [];
+  await call(env, '/v1/finance/link/start', { country: 'US', lang: '<script>' }, tok, 'US');
+  ok((linkCalls[0] || {}).language === 'en', 'and anything else sent is never passed on', linkCalls[0] && linkCalls[0].language);
+}
+
 section('The page is told the truth about where a bank can be linked');
 {
   const on = mkEnv({ FINANCE_COUNTRIES: 'US,ES' }), off = mkEnv();

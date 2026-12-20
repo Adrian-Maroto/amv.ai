@@ -57,7 +57,11 @@ const AMVFinance = {
       method:'POST', headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer ' + this._tok() },
       /* Which country's banks to offer. The server accepts it only where this
          deployment may link banks, and otherwise uses the network's country. */
-      body: JSON.stringify({ country: (typeof _cwCountryGuess === 'function' ? _cwCountryGuess() : '') || '' }) });
+      body: JSON.stringify({ country: (typeof _cwCountryGuess === 'function' ? _cwCountryGuess() : '') || '',
+        /* The language AMV is shown in, apart from the country: somebody in the
+           US who reads AMV in Spanish gets the bank's sign-in in Spanish where
+           the provider offers it (Build 26 A032). */
+        lang: (typeof _lang === 'function' ? _lang() : '') || '' }) });
     const d = await r.json().catch(()=>({}));
     if(!r.ok || !d.url){ const e=new Error(_refusalText(d, 'Could not start the link.')); e.code=d.code||'provider_error'; throw e; }
     return d.url;

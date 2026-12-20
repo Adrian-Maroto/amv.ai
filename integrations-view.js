@@ -775,6 +775,14 @@ function renderIntegrationsView(){
   _wireIntegrationCatalog(vc);
   /* The search filters the list in place; the box is never redrawn under the typing. */
   try{ const q=document.getElementById('int-q'); if(q){ q.value=_intQ; q.addEventListener('input', ()=>_intSearch(q.value)); } }catch(e){}
+  /* Back from a provider: the search and the place in the list as they were (A036). */
+  try{
+    const pl = (typeof _connTakePlace === 'function') ? _connTakePlace() : null;
+    if(pl){
+      if(pl.q){ const q=document.getElementById('int-q'); if(q) q.value=pl.q; _intSearch(pl.q); }
+      requestAnimationFrame(()=>{ try{ if(pl.y && vc) vc.scrollTop=pl.y; if(pl.wy) window.scrollTo(0, pl.wy); }catch(e){} });
+    }
+  }catch(e){}
   try{
     const d=vc.querySelector('details.conn-machine');
     if(d) on(d,'toggle',()=>{ _connMachineOpen = !!d.open; });
