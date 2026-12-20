@@ -1046,7 +1046,7 @@ window.renderCodeView=renderCodeView;
   try{ window._devPaintEnv = paintEnv; }catch(e){}
   const render0 = window.renderCodeView;
   if(typeof render0 === 'function'){
-    window.renderCodeView = function(){ const r = render0.apply(this, arguments); try{ decorate(); }catch(e){ console.error('[AMV] repository control', e); } return r; };
+    window.renderCodeView = function(){ const r = render0.apply(this, arguments); try{ decorate(); }catch(e){ console.error('[AMV] repository control', e); } try{ _devViewKeep(); _devSavedPaint(); }catch(e){} return r; };
   }
   try{ decorate(); }catch(e){}
 
@@ -1428,3 +1428,61 @@ function _devComposerBarHTML(){
   + '</div>';
 }
 try{ window._devComposerBarHTML=_devComposerBarHTML; }catch(e){}
+
+/* HOW A PROJECT WAS BEING LOOKED AT COMES BACK WITH IT (Build 26 A080).
+   The open file and panel were already saved; the place in the conversation
+   and the split were not, so reopening a project put you at the bottom of
+   its conversation in the last project's split. _DEV.view is saved with the
+   project (03-sessions); this keeps it current and, once after a project is
+   reopened, puts it back. */
+function _devViewKeep(){
+  const v = _DEV.view || (_DEV.view = {});
+  const sh = $('dev-shell'), lg = $('dev-log'), dv = $('dev-split');
+  if(!sh || !lg) return;
+  /* WHAT IS NOT KEPT IS SAID (Build 26 A083): a project keeps its latest forty
+     turns on this device, and the conversation says how many came before. */
+  let cut = document.getElementById('dev-cut');
+  if(_DEV.logCut > 0){
+    if(!cut){ cut = document.createElement('p'); cut.className = 'dev-cut'; cut.id = 'dev-cut'; cut.setAttribute('role', 'note'); }
+    cut.textContent = _DEV.logCut === 1 ? T('1 earlier turn of this project is not kept on this device.') : T('{0} earlier turns of this project are not kept on this device.').replace('{0}', _DEV.logCut);
+    if(lg.previousElementSibling !== cut) lg.before(cut);
+  } else if(cut) cut.remove();
+  if(!lg._viewBound){
+    lg._viewBound = 1;
+    let q = 0;
+    lg.addEventListener('scroll', () => { if(q) return; q = requestAnimationFrame(() => { q = 0;
+      (_DEV.view || (_DEV.view = {})).y = lg.scrollHeight - lg.scrollTop - lg.clientHeight < 8 ? -1 : Math.round(lg.scrollTop); }); }, { passive: true });
+    const keepSplit = () => { const n = parseFloat(getComputedStyle(sh).getPropertyValue('--dev-split')); if(isFinite(n)) (_DEV.view || (_DEV.view = {})).split = n; };
+    if(dv){ dv.addEventListener('pointerup', keepSplit); dv.addEventListener('keyup', keepSplit); }
+  }
+  if(!v.back) return;
+  delete v.back;
+  if(v.split){ _splitApply('dev-shell', v.split); sh.classList.add('dev-split-own'); }
+  if(typeof v.y === 'number' && v.y >= 0) requestAnimationFrame(() => { lg.scrollTop = v.y; });
+}
+
+/* WHEN IT WAS LAST SAVED, AND WHAT TO DO IF IT WAS NOT (Build 26 A084).
+   A full device used to say so once, in a toast, and then every later change
+   failed to save in silence. Coding now says when the project was last saved
+   on this device; if the last save failed it says so, and offers the
+   project's download so nothing has to be lost. */
+function _devSavedPaint(){
+  const left = document.querySelector('#dev-shell .dev-bar-l'); if(!left) return;
+  const sv = window._SAVED || {};
+  let el = document.getElementById('dev-saved');
+  if(!el){ el = document.createElement('span'); el.id = 'dev-saved'; el.className = 'dev-saved'; el.setAttribute('role', 'status'); left.appendChild(el); }
+  el.replaceChildren();
+  el.classList.toggle('bad', !!sv.bad);
+  if(sv.bad){
+    el.appendChild(document.createTextNode(T('Not saved on this device - its storage is full.') + ' '));
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'dev-saved-dl'; b.textContent = T('Download it');
+    b.addEventListener('click', () => { try{ _devDownloadProject(); }catch(e){} });
+    el.appendChild(b);
+  } else if(sv.at){
+    const m = Math.floor((Date.now() - sv.at) / 60000);
+    el.textContent = m < 1 ? T('Saved just now') : m === 1 ? T('Saved 1 minute ago') : T('Saved {0} minutes ago').replace('{0}', Math.min(m, 59) + (m > 59 ? '+' : ''));
+  }
+}
+try{ window._devSavedPaint = _devSavedPaint;
+  window.addEventListener('amv:sessions-changed', () => { if(S.tab === 'script') _devSavedPaint(); });
+  setInterval(() => { if(S.tab === 'script' && !document.hidden) _devSavedPaint(); }, 30000); }catch(e){}

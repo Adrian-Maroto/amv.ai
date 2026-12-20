@@ -23,6 +23,8 @@ function _loadSessions(){
   try{ const v=load(_sessKey()); _SESSIONS = Array.isArray(v)?v:[]; }catch(e){ _SESSIONS=[]; }
   return _SESSIONS;
 }
+const _SAVED={ at:0, bad:0 };
+try{ window._SAVED=_SAVED; }catch(e){}
 function _persistSessions(){
   try{
     _SESSIONS.sort((a,b)=>(b.updated||0)-(a.updated||0));
@@ -33,7 +35,8 @@ function _persistSessions(){
        limit what they DRAW; storage keeps them all. When the device is out of
        room, the save fails loudly (_notifyStorageFull) instead of choosing
        what to throw away. */
-    store(_sessKey(), window._bpOut ? window._bpOut(_SESSIONS) : _SESSIONS);   /* big projects live in IndexedDB (big-project.js) */
+    /* When it last worked, and whether the last try did (A084, shown in Coding). */
+    if(store(_sessKey(), window._bpOut ? window._bpOut(_SESSIONS) : _SESSIONS)) _SAVED.at=Date.now(), _SAVED.bad=0; else _SAVED.bad=1;   /* big projects live in IndexedDB (big-project.js) */
     // Recents/Dev/Lab aren't AMVState keys, so tell the sync layer explicitly.
     try{ window.dispatchEvent(new Event("amv:sessions-changed")); }catch(e){}
   }catch(e){ if(_isQuotaErr(e)) _notifyStorageFull(); }
@@ -82,7 +85,7 @@ function _sessSnapshot(kind){
     /* deploySlug is saved WITH the session (Build 20 audit L20-01): it is
        which site this build publishes to, and it belongs to this build only. */
     if(kind==='dev')    return { log:(_DEV.log||[]).slice(-40), lang:_DEV.lang, project:_DEV.project, activePath:_DEV.activePath, curCode:_DEV.curCode, curLang:_DEV.curLang,
-                                 deploySlug:_DEV.deploySlug||'', deployedOnce:!!_DEV.deployedOnce, name:_DEV.name||'', gh:_DEV.gh||null, fromDesign:_DEV.fromDesign||null, handoff:_DEV.handoff||null };
+                                 deploySlug:_DEV.deploySlug||'', deployedOnce:!!_DEV.deployedOnce, name:_DEV.name||'', gh:_DEV.gh||null, fromDesign:_DEV.fromDesign||null, handoff:_DEV.handoff||null, view:Object.assign({},_DEV.view,{panel:_DEV.txPanel||''}), cut:(_DEV.logCut||0)+Math.max(0,(_DEV.log||[]).length-40) };
     if(kind==='lab')    return { lang:_LAB.lang, code:_LAB.code, files:_LAB.files||[], chat:(_LAB.chat||[]).slice(-30), deploySlug:_LAB.deploySlug||'' };
     if(kind==='studio') return { artifacts:_STUDIO.artifacts, activeId:_STUDIO.activeId, prompt:_STUDIO.prompt };
   }catch(e){}
@@ -240,7 +243,7 @@ const _TOOL_DEFAULTS = {
      about this session's app: carried over, a new build would open with the
      last one's errors and could be told a change broke something it never
      ran. */
-  dev: { log:[], project:{}, activePath:'', curCode:'', curLang:'', curRun:null,
+  dev: { log:[], project:{}, activePath:'', curCode:'', curLang:'', curRun:null, logCut:0, view:null, txPanel:'',
          deploySlug:'', deployedOnce:false, lastHTML:'', name:'', files:[], gh:null, fromDesign:null,
          handoff:null, dirHandle:null, usingWorkspace:false, busy:false,
          compact:null, atHome:false, queue:[], stop:false, ctrl:null,
@@ -340,10 +343,13 @@ function _sessResume(id){
     if(k==='dev'){
       _DEV.deploySlug = st.deploySlug||''; _DEV.deployedOnce = !!st.deployedOnce; _DEV.name = st.name||''; _DEV.gh = st.gh||null; _DEV.fromDesign = st.fromDesign||null; _DEV.handoff = st.handoff||null;
       _DEV.log = Array.isArray(st.log)?st.log:[];
+      _DEV.logCut = st.cut|0;   // earlier turns not kept, said above the conversation (A083)
       _DEV.lang = st.lang||'js';
       _DEV.project = st.project||{};
       if(st.projectRef) _lazyLoad('big-project.js',()=>!!window._bpIn).then(k=>k&&window._bpIn(id));
       _DEV.activePath = st.activePath||'';
+      /* How it was being looked at - panel, place in the conversation, split (A080; code-view.js). */
+      _DEV.view = st.view ? Object.assign({}, st.view, { back:1 }) : null; _DEV.txPanel = (st.view && st.view.panel) || '';
       _DEV.curCode = st.curCode||''; _DEV.curLang = st.curLang||'';
     } else if(k==='lab'){
       _LAB.lang = st.lang||'js'; _LAB.deploySlug = st.deploySlug||'';

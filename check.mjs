@@ -1783,7 +1783,13 @@ step('Page weight is under control', () => {
      mode ending on Escape, an account with no server said to be on this
      device only, and Enter saving every typed dialog (31 of them, the SMS
      code among them). The rest of what they found went into fetched files. */
-  const CEILING = 621 * 1024;   // gzipped, which is what actually crosses the network
+  /* 621 -> 622, 2026-12-20, UP by under 50 bytes: a saved Coding project now
+     carries how it was being looked at - the open panel, the place in the
+     conversation, the split (Build 26 A080) - and saving sessions lives in the
+     page. The rest of it went into code-view.js, as did about 3KB of this
+     round's other Coding work. Searched first for page functions nothing
+     calls: none. */
+  const CEILING = 622 * 1024;   // gzipped, which is what actually crosses the network
   if (wire > CEILING)
     throw new Error(`index.html and its code file are ${KB(wire)} gzipped (${KB(buf.length)} raw) - over the ${KB(CEILING)} ceiling. `
       + 'Trim it, or raise the ceiling deliberately and say why.');

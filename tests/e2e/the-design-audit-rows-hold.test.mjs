@@ -349,6 +349,83 @@ section('A073: an empty library is one thing to do');
   await page.evaluate(() => setTab('chat'));
 }
 
+section('A080: a project comes back as it was being looked at');
+{
+  const r = await page.evaluate(async () => {
+    const now = Date.now(), log = []; for (let i = 0; i < 30; i++) { log.push({ role: 'user', text: 'Ask ' + i }); log.push({ role: 'ai', text: 'Answer ' + i + ' with enough words to give the turn some height on the screen.' }); }
+    _SESSIONS = [{ id: 'sess_a', kind: 'dev', title: 'Bakery', updated: now, state: { log, project: { 'index.html': { content: '<h1>Bakery</h1>' }, 'menu.html': { content: '<h1>Menu</h1>' } }, activePath: 'menu.html' } },
+                 { id: 'sess_b', kind: 'dev', title: 'Gym', updated: now - 1, state: { log: log.slice(), project: { 'index.html': { content: '<h1>Gym</h1>' } }, activePath: 'index.html' } }];
+    _persistSessions(); _sessResume('sess_a');
+    for (let i = 0; i < 80 && !document.getElementById('dev-log'); i++) await new Promise(x => setTimeout(x, 100));
+    await new Promise(x => setTimeout(x, 400));
+    const lg = document.getElementById('dev-log'); lg.scrollTop = 200; lg.dispatchEvent(new Event('scroll')); await new Promise(x => requestAnimationFrame(() => requestAnimationFrame(x)));
+    _splitApply('dev-shell', 40); document.getElementById('dev-split').dispatchEvent(new Event('pointerup'));
+    _sessFlush('dev');
+    _sessResume('sess_b'); await new Promise(x => setTimeout(x, 600));
+    /* Somewhere else in the other project, so nothing but A's own memory can
+       put A back at 200. */
+    const lb = document.getElementById('dev-log'); lb.scrollTop = 520; lb.dispatchEvent(new Event('scroll', { bubbles: true })); await new Promise(x => requestAnimationFrame(() => requestAnimationFrame(x)));
+    _sessFlush('dev');
+    const bSplit = getComputedStyle(document.getElementById('dev-shell')).getPropertyValue('--dev-split').trim();
+    _sessResume('sess_a'); await new Promise(x => setTimeout(x, 800));
+    const lg2 = document.getElementById('dev-log');
+    return { y: lg2.scrollTop, split: getComputedStyle(document.getElementById('dev-shell')).getPropertyValue('--dev-split').trim(), file: _DEV.activePath, bSplit, saved: (_SESSIONS.find(x => x.id === 'sess_a').state.view || {}) };
+  });
+  ok(Math.abs(r.y - 200) < 4, 'back at the same place in the conversation', r);
+  ok(r.split === '40%' && r.file === 'menu.html', 'with its own split and the file that was open', r);
+  ok(r.saved.y === 200 && r.saved.split === 40, 'kept with the project, not with the device', r.saved);
+  await page.evaluate(() => setTab('chat'));
+}
+
+section('A083: a project that keeps only its latest turns says how many came before');
+{
+  const r = await page.evaluate(async () => {
+    const now = Date.now(), log = []; for (let i = 0; i < 30; i++) { log.push({ role: 'user', text: 'Ask ' + i }); log.push({ role: 'ai', text: 'Answer ' + i }); }
+    _SESSIONS = [{ id: 'sess_c', kind: 'dev', title: 'Long one', updated: now, state: { log: [], project: { 'index.html': { content: '<h1>x</h1>' } }, activePath: 'index.html' } }];
+    _persistSessions(); _sessResume('sess_c'); for (let i = 0; i < 80 && !document.getElementById('dev-log'); i++) await new Promise(x => setTimeout(x, 100));
+    _DEV.log = log; _sessFlush('dev');
+    const st0 = _SESSIONS.find(x => x.id === 'sess_c').state, saved = { log: { length: st0.log.length }, cut: st0.cut };
+    _sessResume('sess_c'); await new Promise(x => setTimeout(x, 600));
+    const note = (document.getElementById('dev-cut') || {}).textContent || '';
+    const above = document.getElementById('dev-cut') && document.getElementById('dev-cut').nextElementSibling === document.getElementById('dev-log');
+    _DEV.log.push({ role: 'user', text: 'one more' }); _DEV.log.push({ role: 'ai', text: 'ok' }); _sessFlush('dev');
+    const again = _SESSIONS.find(x => x.id === 'sess_c').state.cut;
+    _SESSIONS = [{ id: 'sess_d', kind: 'dev', title: 'Short', updated: now, state: { log: log.slice(0, 4), project: { 'a.html': { content: 'x' } }, activePath: 'a.html' } }]; _persistSessions(); _sessResume('sess_d'); await new Promise(x => setTimeout(x, 600));
+    return { kept: saved.log.length, cut: saved.cut, note, above, again, short: !!document.getElementById('dev-cut') };
+  });
+  ok(r.kept === 40 && r.cut === 20, 'sixty turns: the latest forty kept, twenty counted', r);
+  ok(/20 earlier turns of this project are not kept on this device/.test(r.note) && r.above, 'and the conversation says so, above it', r);
+  ok(r.again === 22, 'the count adds up as the project goes on', r.again);
+  ok(!r.short, 'a project that lost nothing says nothing', r.short);
+  await page.evaluate(() => setTab('chat'));
+}
+
+section('A084: Coding says when it last saved, and offers a way out when it cannot');
+{
+  const r = await page.evaluate(async () => {
+    const now = Date.now();
+    _SESSIONS = [{ id: 'sess_s', kind: 'dev', title: 'Bakery', updated: now, state: { log: [{ role: 'user', text: 'x' }], project: { 'index.html': { content: '<h1>x</h1>' } }, activePath: 'index.html' } }];
+    _persistSessions(); _sessResume('sess_s'); for (let i = 0; i < 80 && !document.getElementById('dev-shell'); i++) await new Promise(x => setTimeout(x, 100));
+    await new Promise(x => setTimeout(x, 400));
+    _devSetFile('index.html', '<h1>Bakery</h1>'); _sessFlush('dev'); await new Promise(x => setTimeout(x, 100));
+    const ok1 = (document.getElementById('dev-saved') || {}).textContent || '';
+    const real = Storage.prototype.setItem; const t0 = window.toast; window.toast = () => {};
+    Storage.prototype.setItem = function () { const e = new Error('full'); e.name = 'QuotaExceededError'; e.code = 22; throw e; };
+    _devSetFile('index.html', '<h1>Bakery 2</h1>'); _sessFlush('dev'); await new Promise(x => setTimeout(x, 100));
+    Storage.prototype.setItem = real; window.toast = t0;
+    const bad = document.getElementById('dev-saved'); const badText = bad.textContent;
+    let downloaded = 0; const rd = window._devDownloadProject; window._devDownloadProject = () => { downloaded++; };
+    bad.querySelector('button').click(); window._devDownloadProject = rd;
+    _sessFlush('dev'); await new Promise(x => setTimeout(x, 100));
+    const back = document.getElementById('dev-saved').textContent;
+    return { ok1, badText, downloaded, back };
+  });
+  ok(/Saved just now/.test(r.ok1), 'a save that worked says so', r.ok1);
+  ok(/Not saved on this device - its storage is full/.test(r.badText) && r.downloaded === 1, 'a save that failed says so, and Download it keeps the work', r);
+  ok(/Saved just now/.test(r.back), 'and once a save works again, it says that', r.back);
+  await page.evaluate(() => setTab('chat'));
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold') > 0) process.exitCode = 1;
