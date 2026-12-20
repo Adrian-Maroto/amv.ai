@@ -874,6 +874,8 @@ function quotaUnlock(){
   const n=$('quota-notice'); if(n) n.remove();
   const ta=$('mta'); if(ta){ ta.disabled=false; ta.placeholder=ta.dataset.ph||ta.placeholder; }
   toast('Your usage has reset - you\u2019re good to go.','success',3500);
+  /* The card under a refused message now offers to send it (A138). */
+  try{ if(S.tab==='chat' && getMsgs().some(m=>m&&m._quota)) renderChatMsgs(); }catch(e){}
 }
 function quotaLocked(){
   if(!_quotaLocked) return false;

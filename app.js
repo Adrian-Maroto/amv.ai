@@ -4118,6 +4118,8 @@ function quotaUnlock(){
   const n=$('quota-notice'); if(n) n.remove();
   const ta=$('mta'); if(ta){ ta.disabled=false; ta.placeholder=ta.dataset.ph||ta.placeholder; }
   toast('Your usage has reset - you\u2019re good to go.','success',3500);
+  /* The card under a refused message now offers to send it (A138). */
+  try{ if(S.tab==='chat' && getMsgs().some(m=>m&&m._quota)) renderChatMsgs(); }catch(e){}
 }
 function quotaLocked(){
   if(!_quotaLocked) return false;
@@ -12020,6 +12022,10 @@ function bindChatEvents() {
     else if(action==='credit-use'){ const m2=getMsgs(); const q=m2[idx];
       if(q&&q._quota){ _creditConsentGive(q._resetAt); try{ quotaUnlock(); }catch(e){} retryLastAI(); } }
     else if(action==='quota-later'){ const m2=getMsgs(); if(m2[idx]&&m2[idx]._quota){ m2.splice(idx,1); setMsgs(m2); renderChatMsgs(); } }
+    /* THE MESSAGE WAITED, AND NOW IT GOES (Build 26 audit A138): once the
+       usage is back, the message that was refused is sent again as it was -
+       nothing to retype. */
+    else if(action==='quota-resend'){ const m2=getMsgs(); if(m2[idx]&&m2[idx]._quota){ try{ quotaUnlock(); }catch(e){} retryLastAI(); } }
   });
   on($('att-btn'),'click',function(){ _attachMenu(this); });
   on($('voice-btn'),'click',toggleVoice);
@@ -12912,6 +12918,7 @@ function renderChatMsgs() {
             '<div class="quota-actions">'+(topPlan?'':'<button class="quota-upgrade" data-action="quota-upgrade" data-plan="'+escH(nextKey)+'" data-idx="'+i+'">Upgrade to '+nextPlan+'</button>')+
             (m._creditHeld==='ask'?'<button class="quota-upgrade quota-credit" data-action="credit-use" data-idx="'+i+'">'+escH(T('Use extra usage'))+'</button>'
               :paidPlan?'<button class="quota-upgrade quota-credit" data-action="credit-buy" data-idx="'+i+'">'+escH(T('Add extra usage'))+'</button>':'')+
+            (when && when<=Date.now() && i===msgs.length-1?'<button class="quota-upgrade" data-action="quota-resend" data-idx="'+i+'">'+escH(T('Send it again'))+'</button>':'')+
             '<button class="quota-later" data-action="quota-later" data-idx="'+i+'">'+escH(T(when>Date.now()?'I’ll wait':'Got it'))+'</button></div>')+
         '</div></div>';
     } else if(!isU && m._capMiss){

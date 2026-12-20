@@ -35699,5 +35699,24 @@
   "it": "Da {0}",
   "ko": "{0}님이 보냄",
   "ta": "{0} அனுப்பியது"
+ },
+ "Send it again": {
+  "es": "Enviarlo de nuevo",
+  "zh": "再次发送",
+  "hi": "फिर से भेजें",
+  "ar": "إرسالها مرة أخرى",
+  "pt": "Enviar de novo",
+  "fr": "Le renvoyer",
+  "de": "Erneut senden",
+  "ja": "もう一度送信",
+  "ru": "Отправить снова",
+  "id": "Kirim lagi",
+  "bn": "আবার পাঠান",
+  "ur": "دوبارہ بھیجیں",
+  "tr": "Yeniden gönder",
+  "vi": "Gửi lại",
+  "it": "Invialo di nuovo",
+  "ko": "다시 보내기",
+  "ta": "மீண்டும் அனுப்பு"
  }
 }
