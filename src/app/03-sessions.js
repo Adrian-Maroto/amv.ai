@@ -822,7 +822,9 @@ async function doSignupForm() {
     }
   }
   const acct=await createAccount(nm,em,pw);
-  if(acct){ closeOvr(); _completeIntroLogin(acct); try{ AEGIS.log('signup_complete',{provider:'email'}); }catch(e){} }
+  /* SAID, NOT ASSUMED (customer test 4, Dec 20): with no server the account
+     exists in this browser only - it does not follow you to another device. */
+  if(acct){ closeOvr(); _completeIntroLogin(acct); toast(T('This account is on this device only, because this AMV is not connected to its server.'),'info',9000); try{ AEGIS.log('signup_complete',{provider:'email'}); }catch(e){} }
   else { const b=$('auth-submit');if(b){b.disabled=false;b.textContent='Create Free Account';} showAuthErr('Could not create account. Try again.'); }
 }
 

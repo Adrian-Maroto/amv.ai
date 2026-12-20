@@ -35813,5 +35813,24 @@
   "it": "Serve il server di AMV, e questa copia non è collegata a uno.",
   "ko": "AMV 서버가 필요한데 이 사본은 서버에 연결되어 있지 않습니다.",
   "ta": "இதற்கு AMV சேவையகம் தேவை, இந்த நகல் எந்தச் சேவையகத்துடனும் இணைக்கப்படவில்லை."
+ },
+ "This account is on this device only, because this AMV is not connected to its server.": {
+  "es": "Esta cuenta está solo en este dispositivo, porque este AMV no está conectado a su servidor.",
+  "zh": "此账户仅在此设备上，因为此 AMV 未连接到其服务器。",
+  "hi": "यह खाता केवल इसी डिवाइस पर है, क्योंकि यह AMV अपने सर्वर से जुड़ा नहीं है।",
+  "ar": "هذا الحساب على هذا الجهاز فقط، لأن AMV هذا غير متصل بخادمه.",
+  "pt": "Esta conta está apenas neste dispositivo, porque este AMV não está conectado ao seu servidor.",
+  "fr": "Ce compte n’existe que sur cet appareil, car cet AMV n’est pas relié à son serveur.",
+  "de": "Dieses Konto gibt es nur auf diesem Gerät, weil dieses AMV nicht mit seinem Server verbunden ist.",
+  "ja": "この AMV はサーバーに接続されていないため、このアカウントはこの端末にのみあります。",
+  "ru": "Эта учётная запись есть только на этом устройстве, потому что этот AMV не подключён к своему серверу.",
+  "id": "Akun ini hanya ada di perangkat ini, karena AMV ini tidak terhubung ke servernya.",
+  "bn": "এই অ্যাকাউন্টটি শুধু এই ডিভাইসে আছে, কারণ এই AMV তার সার্ভারে যুক্ত নয়।",
+  "ur": "یہ اکاؤنٹ صرف اسی ڈیوائس پر ہے، کیونکہ یہ AMV اپنے سرور سے منسلک نہیں ہے۔",
+  "tr": "Bu hesap yalnızca bu cihazda, çünkü bu AMV sunucusuna bağlı değil.",
+  "vi": "Tài khoản này chỉ có trên thiết bị này, vì AMV này chưa kết nối với máy chủ.",
+  "it": "Questo account è solo su questo dispositivo, perché questo AMV non è collegato al suo server.",
+  "ko": "이 AMV가 서버에 연결되어 있지 않아 이 계정은 이 기기에만 있습니다.",
+  "ta": "இந்த AMV அதன் சேவையகத்துடன் இணைக்கப்படாததால், இந்தக் கணக்கு இந்தச் சாதனத்தில் மட்டுமே உள்ளது."
  }
 }

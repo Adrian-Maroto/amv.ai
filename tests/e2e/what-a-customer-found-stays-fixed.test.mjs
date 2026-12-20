@@ -89,5 +89,20 @@ section('Hands-free voice mode is a dialog that Escape ends');
 
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
+section('Sign-up with no server says the account is on this device only');
+{
+  const so = await bootApp({ viewport: { width: 1280, height: 860 }, user: null });
+  await so.page.evaluate(() => { localStorage.setItem('amv_cookie_consent', JSON.stringify({ essential: true })); document.getElementById('cookie-consent-banner')?.remove(); window.__t = []; const o = window.toast; window.toast = function(m){ window.__t.push(String(m)); try { return o.apply(this, arguments); } catch (e) {} }; openAuth('signup'); });
+  await so.page.waitForTimeout(500);
+  await so.page.fill('#ovr input[type="text"]', 'Real Person'); await so.page.fill('#ovr input[type="email"]', 'real@example.com');
+  const alt = await so.page.$('#ovr :text("Use a password instead")'); if (alt && await alt.isVisible()) { await alt.click(); await so.page.waitForTimeout(300); }
+  await so.page.fill('#ovr input[type="password"]', 'a long enough passphrase here');
+  await so.page.click('#ovr button:has-text("Create Free Account")'); await so.page.waitForTimeout(1500);
+  const r = await so.page.evaluate(() => ({ signed: !!(S.user && S.user.email), said: window.__t }));
+  ok(r.signed && r.said.some(m => /on this device only, because this AMV is not connected to its server/.test(m)), 'signed in on this device, and told so', r);
+  ok(so.errors.length === 0, 'no page errors', so.errors.slice(0, 3));
+  await so.close();
+}
+
 if (report('what-a-customer-found-stays-fixed') > 0) process.exitCode = 1;
 done();
