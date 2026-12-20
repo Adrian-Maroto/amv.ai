@@ -672,7 +672,7 @@ function _devFold(m, inner){
   const k=_devFoldN++, open=bad||waiting||_devFoldOpen.has(k);
   return '<details class="dev-fold'+(bad?' dev-fold-bad':'')+'" data-fold="'+k+'"'+(open?' open':'')+'><summary class="dev-fold-s">'+escH(sum)+'</summary><div class="dev-fold-b">'+inner+'</div></details>';
 }
-let _devFoldN=0;
+let _devFoldN=0, _devKeySeq=0;
 const _devFoldOpen=new Set();
 function _devRenderLog(){
   try{ const sh=$('dev-shell'); if(sh){ const wasBlank=sh.classList.contains('dev-blank'); const nowBlank=_devIsHome(); sh.classList.toggle('dev-blank', nowBlank); if(wasBlank && !nowBlank){ try{ _mountMobilePaneToggle('dev'); }catch(e){} } } }catch(e){}
@@ -684,7 +684,16 @@ function _devRenderLog(){
   const keep=d=>_devFoldOpen[d.open?'add':'delete'](+d.dataset.fold);
   el.querySelectorAll('details.dev-fold').forEach(keep);
   _devFoldN=0;
-  el.innerHTML=_DEV.log.map(m=>{
+  /* EACH TURN BY ITS OWN KEY, ONLY WHAT CHANGED REDRAWN (Build 26 audit
+     A059, A061). The whole transcript was rebuilt with every streamed word
+     and the view forced to the bottom: open folds flickered, a selection was
+     lost, and somebody reading an earlier turn was pulled away from it. Each
+     turn now keeps a key, is drawn to a string, and is replaced only when its
+     string differs; the view follows new output only when the reader was
+     already at the bottom, or has just sent something. */
+  const near=!el._devHtml || el.scrollHeight-el.scrollTop-el.clientHeight<120;
+  const keys=_DEV.log.map(m=>m._k||(m._k='t'+(++_devKeySeq).toString(36)+_rid(3)));
+  const html=_DEV.log.map(m=>{
     if(m.role==='user') return '<div class="dev-msg-u">'+escH(m.text)+'</div>';
     if(m.role==='sys') return '<div class="dev-msg-sys">'+escH(m.text)+'</div>';
     if(m._snag){
@@ -757,22 +766,40 @@ function _devRenderLog(){
     if(m.changes) fold+=_devChangeCardHTML(m);
     if(fold) h+=_devFold(m, fold);
     h+='</div>'; return h;
-  }).join('');
-  try{ _devWireChangeCards(el); }catch(e){}
-  el.querySelectorAll('details.dev-fold').forEach(d=>on(d,'toggle',()=>keep(d)));
-  el.querySelectorAll('[data-ghpr]').forEach(b=>on(b,'click',()=>{
+  }).map((h,i)=>h.replace(/^<div /,'<div data-k="'+keys[i]+'" '));
+  /* Compared without which folds are open: that is already on the screen,
+     and redrawing for it would drop a selection in the turn. */
+  const bare=h=>h.replace(/(<details class="dev-fold[^"]*" data-fold="\d+") open/g,'$1');
+  const prev=el._devHtml||[], kids=[...el.children], fresh=[];
+  html.forEach((h,i)=>{
+    const cur=kids[i];
+    if(cur && prev[i]===bare(h) && cur.dataset.k===keys[i]) return;
+    const t=document.createElement('template'); t.innerHTML=h;
+    const n=t.content.firstElementChild; if(!n) return;
+    if(cur) el.replaceChild(n,cur); else el.appendChild(n);
+    fresh.push(n);
+  });
+  while(el.children.length>html.length) el.lastElementChild.remove();
+  el._devHtml=html.map(bare);
+  const sent=fresh.length && _DEV.log.length && _DEV.log[_DEV.log.length-1].role==='user' && fresh[fresh.length-1].dataset.k===keys[keys.length-1];
+  for(const n of fresh){
+  try{ _devWireChangeCards(n); }catch(e){}
+  n.querySelectorAll('details.dev-fold').forEach(d=>on(d,'toggle',()=>keep(d)));
+  n.querySelectorAll('[data-ghpr]').forEach(b=>on(b,'click',()=>{
     let gh=null; try{ gh=JSON.parse(decodeURIComponent(b.dataset.ghpr)); }catch(e){}
     b.disabled=true; _devOpenPR(gh);
   }));
-  el.scrollTop=el.scrollHeight; if(window._amvBoxGrow) window._amvBoxGrow($('dev-msg'));
-  el.querySelectorAll('.dev-copy').forEach(btn=>on(btn,'click',()=>{navigator.clipboard&&navigator.clipboard.writeText(decodeURIComponent(btn.dataset.code));btn.textContent='copied';}));
-  el.querySelectorAll('[data-dev-retry]').forEach(btn=>on(btn,'click',()=>{
+  n.querySelectorAll('.dev-copy').forEach(btn=>on(btn,'click',()=>{navigator.clipboard&&navigator.clipboard.writeText(decodeURIComponent(btn.dataset.code));btn.textContent='copied';}));
+  n.querySelectorAll('[data-dev-retry]').forEach(btn=>on(btn,'click',()=>{
     // drop the snag entry, resend the most recent user message
     const lastUser=[..._DEV.log].reverse().find(x=>x.role==='user');
     _DEV.log=_DEV.log.filter(x=>!x._snag);
     if(lastUser){ const ta=$('dev-msg'); if(ta){ ta.value=lastUser.text; _devSend(); } }
     _devRenderLog();
   }));
+  }
+  if(near || sent) el.scrollTop=el.scrollHeight;
+  if(window._amvBoxGrow) window._amvBoxGrow($('dev-msg'));
 }
 /* Does this Dev request want a TOOL - shipping it - rather than code? Dev used
    to be able to do neither: you had to leave and find another tab.

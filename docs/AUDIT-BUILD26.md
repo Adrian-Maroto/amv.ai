@@ -64,9 +64,9 @@ Order of work (the audit's own): Connections; work stays where it was left; the 
 | A056 | P1 | Design proposal | Countries and jobs | Start each market with a small set of useful read-only tasks and a sample output next to the schedule. | open | |
 | A057 | P1 | Live validation | Countries and jobs | Rank local jobs by measured successful completions and repeat use, with a minimum sample and recency window. | open | |
 | A058 | P2 | Design proposal | Countries and jobs | Separate job popularity by intent and local day of week. | open | |
-| A059 | P0 | Observed issue | Code and Studio | Update Code turns by stable ID and patch only changed content. | open | |
+| A059 | P0 | Observed issue | Code and Studio | Update Code turns by stable ID and patch only changed content. | implemented | Each Coding turn has a stable key and is replaced only when its own content changes; earlier turns keep their elements, open folds and selections while a later turn streams, and their buttons are wired once. `coding-redraws-only-what-changed`. |
 | A060 | P0 | Observed issue | Code and Studio | Preserve Studio conversation nodes when refreshing the artifact list or preview. | open | |
-| A061 | P0 | Observed issue | Code and Studio | Follow new output only when the reader was already near the bottom before a mutation. | open | |
+| A061 | P0 | Observed issue | Code and Studio | Follow new output only when the reader was already near the bottom before a mutation. | partly | Coding follows new output only when the reader was already near the bottom, or has just sent something; someone reading an earlier turn stays where they are. Studio not yet. `coding-redraws-only-what-changed`. |
 | A062 | P1 | Design proposal | Code and Studio | Provide a single unobtrusive New messages control when reading earlier turns. | open | |
 | A063 | P1 | Design proposal | Code and Studio | Insert the user message once immediately, then reconcile the server acknowledgment in place. | open | |
 | A064 | P1 | Design proposal | Code and Studio | Reserve stable geometry for the pending assistant row and status line. | open | |

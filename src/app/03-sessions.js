@@ -2329,6 +2329,8 @@ function _wipeAccountState(){
     S._focusAuto='';
     /* "Back to the job" on Plans points at this account's job. */
     S.plansFrom=null;
+    /* Which handoff tab was open, and whether its list failed, were this account's. */
+    S._hoInbox=''; S._hoSyncErr=''; S._hoNoSync=false;
     S._chatFiles=[]; S._labFiles=[]; S._preSettingsTab=null;
     /* The screens this account visited are not a path the next one can walk. */
     try{ _NAV.stack.length=0; _navPaint(); }catch(e){}
