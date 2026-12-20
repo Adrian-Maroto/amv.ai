@@ -4518,6 +4518,10 @@ function _voiceOverlay(){
       '</div>';
     document.body.appendChild(el);
     el.querySelector('#voice-exit').addEventListener('click',()=>{ if(_voiceMode) toggleVoiceMode(); });
+    /* A dialog like any other (customer walk, Dec 20): announced, and Escape
+       ends it - it covered the whole screen with one way out. */
+    el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label','Voice mode');
+    el.addEventListener('keydown',e=>{ if(e.key==='Escape'&&_voiceMode){ e.preventDefault(); toggleVoiceMode(); } });
   }
   return el;
 }
@@ -4529,7 +4533,7 @@ function _voiceSetState(state, transcript){
   if(label){ label.textContent = state==='listening'?'Listening\u2026' : state==='thinking'?'Thinking\u2026' : 'Speaking\u2026'; }
   if(tr && transcript!=null){ tr.textContent=transcript; }
 }
-function _showVoiceOverlay(){ const el=_voiceOverlay(); requestAnimationFrame(()=>el.classList.add('on')); _voiceSetState('listening',''); }
+function _showVoiceOverlay(){ const el=_voiceOverlay(); requestAnimationFrame(()=>{ el.classList.add('on'); const b=$('voice-exit'); if(b) b.focus(); }); _voiceSetState('listening',''); }
 function _hideVoiceOverlay(){ const el=document.getElementById('voice-ov'); if(el) el.classList.remove('on'); }
 
 /* LIVE VOICE lives in live-voice.js, fetched the first time somebody starts

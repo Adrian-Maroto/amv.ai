@@ -73,6 +73,20 @@ section('No server is said as no server, not as a bad connection');
   ok(/This needs AMV’s server/.test(r.every), 'and so does Everyday life', r.every.slice(0, 200));
 }
 
+section('Hands-free voice mode is a dialog that Escape ends');
+{
+  await page.evaluate(() => { try { closeOvr(); } catch (e) {} setTab('chat'); });
+  await page.waitForTimeout(500);
+  await page.click('[aria-label="Hands-free voice mode"]');
+  await page.waitForTimeout(800);
+  const on = await page.evaluate(() => { const v = document.getElementById('voice-ov'); return { on: !!(v && v.classList.contains('on')), role: v && v.getAttribute('role'), modal: v && v.getAttribute('aria-modal'), focus: document.activeElement && document.activeElement.id }; });
+  ok(on.on && on.role === 'dialog' && on.modal === 'true' && on.focus === 'voice-exit', 'it opens as a dialog, with the keyboard on End voice', on);
+  await page.keyboard.press('Escape');
+  await page.waitForTimeout(500);
+  const off = await page.evaluate(() => ({ on: !!document.querySelector('#voice-ov.on'), mode: typeof _voiceMode !== 'undefined' ? _voiceMode : null }));
+  ok(!off.on && !off.mode, 'Escape ends voice mode and the screen is usable again', off);
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('what-a-customer-found-stays-fixed') > 0) process.exitCode = 1;
