@@ -599,6 +599,26 @@ section('A192, A196: sign-in’s small links are real targets; Show keeps its st
   await ph.close();
 }
 
+section('A199: every dialog close is a 44px box inside its panel, with a mouse too');
+{
+  const res = [];
+  for (const fn of ['openWhatsNew', 'openCalendarFeeds', 'openStatusPanel', 'openHistoryImport']) {
+    res.push(await app.page.evaluate(async f => {
+      try { closeOvr(); } catch (e) {}
+      if (typeof window[f] !== 'function') return { f, missing: true };
+      try { window[f](); } catch (e) { return { f, threw: String(e) }; }
+      await new Promise(x => setTimeout(x, 400));
+      const b = [...document.querySelectorAll('#ovr button')].find(x => x.offsetParent && (/^(close|dismiss)/i.test(x.getAttribute('aria-label') || '') || /^[×✕]$/.test(x.textContent.trim())));
+      if (!b) return { f, none: true };
+      const r = b.getBoundingClientRect(), p = (b.closest('[role="dialog"]') || document.querySelector('#ovr > *')).getBoundingClientRect();
+      return { f, w: Math.round(r.width), h: Math.round(r.height), small: __under(r.width, 44) || __under(r.height, 44), out: __under(r.left, p.left) || __over(r.right, p.right) || __under(r.top, p.top) };
+    }, fn));
+  }
+  await app.page.evaluate(() => { try { closeOvr(); } catch (e) {} });
+  const bad = res.filter(x => !x.f || x.missing || x.threw || x.none || x.small || x.out);
+  ok(bad.length === 0, 'What’s New, calendar feeds, status and import closes are 44px and inside their panel', res);
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold') > 0) process.exitCode = 1;
