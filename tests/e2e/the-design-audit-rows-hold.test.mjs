@@ -566,6 +566,21 @@ section('A137: the activity bars have their numbers behind them');
   await page.keyboard.press('Escape'); await page.waitForTimeout(300);
 }
 
+section('A162: Crew’s box, its running summary and its jobs share the same edges');
+{
+  const r = await page.evaluate(async () => { const was = loadStr('amv_plan'); saveStr('amv_plan', 'pro'); S.plan = 'pro'; setTab('crew'); await new Promise(x => setTimeout(x, 2000));
+    const framed = (el) => { while (el && el !== document.body && getComputedStyle(el).borderTopWidth === '0px') el = el.parentElement; return el; };
+    const e = (el) => { el = framed(el); if (!el || el === document.body) return null; const b = el.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.right)]; };
+    const wide = (re) => [...document.querySelectorAll('#vc div')].filter(d => re.test(d.textContent.trim()) && d.getBoundingClientRect().width > 500).sort((a, b) => a.textContent.length - b.textContent.length)[0];
+    const box = e(document.querySelector('#vc textarea, #vc input[type=text]'));
+    const run = e(wide(/^Running now/));
+    const jobs = e(document.querySelector('#vc input[type=search], #vc [placeholder="Search jobs"]'));
+    saveStr('amv_plan', was || 'free'); S.plan = was || 'free'; setTab('chat'); return { box, run, jobs }; });
+  const same = (a, b) => a && b && Math.abs(a[0] - b[0]) <= 2 && Math.abs(a[1] - b[1]) <= 2;
+  ok(same(r.run, r.jobs), 'the running summary and the job search line up, edge to edge', r);
+  ok(r.box && r.box[0] >= r.run[0] - 2 && r.box[1] <= r.run[1] + 2, 'inside the same column as the box', r);
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold') > 0) process.exitCode = 1;
