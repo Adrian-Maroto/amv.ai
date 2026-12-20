@@ -499,12 +499,19 @@ async function connRemove(request, env){
   try{ await _connMerge(env, user.email, (rec) => { delete rec[id]; }); }
   catch(e){ if(_isBusy(e)) return _busyJson('connections'); throw e; }
   audit(env, 'conn_removed', { by:user.email, provider:c.provider, revoked, why });
+  /* Its saved jobs learn now, not at their next run (A039). Told as a count;
+     a failure here leaves them to the gate at their next run, which stops
+     them all the same. */
+  let waiting = 0;
+  try{ waiting = await _autoAfterDisconnect(env, user.email); }
+  catch(e){ audit(env, 'conn_removed_jobs_unchecked', { by:user.email, why: String((e && e.message) || e).slice(0, 80) }); }
+  const jobs = waiting ? ' ' + (waiting === 1 ? '1 scheduled job used it and will wait until it is connected again.' : waiting + ' scheduled jobs used it and will wait until it is connected again.') : '';
 
-  return json({ ok:true, revoked,
-    message: revoked
+  return json({ ok:true, revoked, jobsWaiting: waiting,
+    message: (revoked
       ? 'Disconnected, and the grant was revoked at ' + (p.name||c.provider) + '.'
       : (p.revoke
           ? 'AMV forgot this account, but ' + (p.name||c.provider) + ' did not confirm the grant was revoked' + (why?' ('+why+')':'') + '. Remove it in your ' + (p.name||c.provider) + ' account to be certain.'
-          : 'AMV forgot this account and can no longer use it. ' + (p.revokeNote || (p.name||c.provider) + ' has no revoke endpoint, so end it there too if you want the grant gone.')) });
+          : 'AMV forgot this account and can no longer use it. ' + (p.revokeNote || (p.name||c.provider) + ' has no revoke endpoint, so end it there too if you want the grant gone.'))) + jobs });
 }
 

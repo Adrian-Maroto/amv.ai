@@ -170,7 +170,11 @@ async function _autoConnected(env, email) {
   const scopes = new Set();
   for(const k of Object.keys(conns || {})){
     const c = conns[k];
-    if(!c) continue;
+    /* A connection whose sign-in stopped working (`broken`, set when its
+       refresh is refused) opens nothing, so it is not counted (Build 26 audit
+       A039): the job waits and says to reconnect, rather than paying for a run
+       that can see none of it. */
+    if(!c || c.broken) continue;
     if(c.provider) byProvider.add(String(c.provider));
     if(Array.isArray(c.scopes)) c.scopes.forEach(s => scopes.add(String(s)));
   }
@@ -216,6 +220,38 @@ function _autoNeedsFor(item, connected, extra) {
                    why: asked.has(cap.id) ? 'discovered' : 'instruction' });
   }
   return { ready: missing.length === 0, missing };
+}
+
+/* WHEN AN ACCOUNT GOES, THE JOBS THAT USE IT SAY SO AT ONCE (Build 26 audit
+   A039). The gate above already stops a run that needs it - before anything
+   is spent - but only when that run comes round, which can be tomorrow. So a
+   disconnect checks this account's saved jobs straight away: each that now
+   cannot run gets the same "needs a connection" result a run would have
+   written, once, and waits. Returns how many. Reconnecting clears it on the
+   next run, as it always has. */
+async function _autoAfterDisconnect(env, email) {
+  const connected = await _autoConnected(env, email);
+  const now = Date.now();
+  let n = 0;
+  await _withAuto(env, _autoKey(email), (rec) => {
+    if (!rec || !Array.isArray(rec.items)) return;
+    for (const item of rec.items) {
+      if (!item || !item.active || item.done) continue;
+      const needs = _autoNeedsFor(item, connected, item.discoveredNeeds);
+      if (needs.ready) continue;
+      const was = Array.isArray(item.lastNeeds) ? item.lastNeeds : [];
+      const ids = needs.missing.map(m => m.id);
+      n++;
+      if (!ids.some(id => was.indexOf(id) < 0)) continue;
+      item.lastNeeds = ids;
+      rec.results = (rec.results || []).concat({
+        id: _resultId(now), autoId: item.id, detail: item.detail, at: now, read: false,
+        kind: 'needs_access', outcome: 'needs_access', costUSD: 0,
+        needs: needs.missing, out: _autoNeedsMessage(item, needs.missing, now),
+      }).slice(-AUTO_MAX_RESULTS);
+    }
+  }, null);
+  return n;
 }
 
 /* The sentence somebody reads against the run that stopped.
