@@ -60,7 +60,7 @@ const STATES = [
   ['upgrade', `openUpgrade('elite')`, MAIN],
   ['modal: upgrade', `setTab('chat'); openUpgradeModal('smart')`, ['#ovr']],
   ['modal: compare plans', `setTab('chat'); openPlanCompare('pro')`, ['#ovr']],
-  ['modal: custom plan', `setTab('chat'); openCustomPlan()`, ['#ovr']],
+  ['modal: custom plan', `setTab('chat'); _CUSTOM_SOLD = true; openCustomPlan()`, ['#ovr']],
   ['menu: profile', `setTab('chat'); showProfMenu(document.querySelector('#nav-av') || document.body)`, ['.prof-menu']],
   ['modal: shortcuts', `setTab('chat'); openShortcuts()`, ['#ovr', 'body > .ov', '.kbd-modal']],
   ['modal: command palette', `setTab('chat'); openCommandPalette()`, ['#ovr', '.cmdk', '.cp-modal', 'body > .ov']],

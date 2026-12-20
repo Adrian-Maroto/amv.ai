@@ -86,7 +86,9 @@ section('The billing pane reads in the order somebody uses it');
   for (const plan of ['free', 'elite']) {
     const hs = await headings(plan);
     const current = at(hs, /^SECTION:current-plan$/);
-    const usage   = at(hs, /^Usage$/);
+    /* Usage has its own tab since the Build 26 audit (A040); Billing keeps
+       what the plan includes, in the same place. */
+    const usage   = at(hs, /^What you get$/);
     /* What you could move to is the Change plan control on the plan itself
        now; after usage come how you pay and what you were charged. */
     const change  = at(hs, /^Payment$/);

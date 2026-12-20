@@ -87,6 +87,17 @@ section('No plan is sold something the server refuses');
      'and the one function that puts the number into a sentence is still there', true);
 }
 
+section('Custom is offered only when checkout would accept it (Build 26 audit A114, A115)');
+{
+  const srv = codeOnly(server), code = codeOnly(client);
+  const sellable = /const SELLABLE_PLANS = new Set\(\[([^\]]*)\]\)/.exec(srv);
+  ok(!!sellable && /if \(SELLABLE_PLANS\.has\('custom'\)\) out\.customPlan = true/.test(srv), 'the server says whether Custom can be bought from the same list checkout refuses by', !!sellable);
+  ok(/_CUSTOM_SOLD = d\.customPlan === true/.test(code), 'and the page believes only an explicit yes', true);
+  const offered = (code.match(/data-upg="custom"|data-dact="openCustomPlan"|_customPlanBanner\(false\)/g) || []).length;
+  const gated = (code.match(/_CUSTOM_SOLD[^;]{0,120}(?:data-upg="custom"|_customPlanBanner)/g) || []).length;
+  ok(offered >= 2 && gated >= 2, 'the banner and the upgrade window\'s link are drawn only when it can', { offered, gated });
+}
+
 section('The page prints the number the server would actually grant')
 {
   const code = codeOnly(client);

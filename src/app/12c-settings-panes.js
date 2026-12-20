@@ -849,7 +849,7 @@ function setupLanding(){
      Teams belongs here too - it was only on a tab you have to sign in to
      reach, which is a strange place to keep the plan worth ten times the
      others. Guarded on .cpb so a re-render does not stack duplicates. */
-  const lp=$('land-pricing'); if(lp){ lp.classList.add('pg-4'); lp.innerHTML=planCards(false); if(lp.parentNode && !lp.parentNode.querySelector('.cpb')){ lp.insertAdjacentHTML('afterend', _teamPlanBanner(false) + _customPlanBanner(false)); } }
+  const lp=$('land-pricing'); if(lp){ lp.classList.add('pg-4'); lp.innerHTML=planCards(false); if(lp.parentNode && !lp.parentNode.querySelector('.cpb')){ lp.insertAdjacentHTML('afterend', _teamPlanBanner(false) + (_CUSTOM_SOLD ? _customPlanBanner(false) : '')); } }
   // Hero tags
   const tags=[
     ['Research my competitors','Research my top 5 competitors and build a comparison table with pricing, positioning, and weaknesses'],

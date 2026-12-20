@@ -1934,7 +1934,7 @@ function _bfact(k,v){ return '<div class="bill-fact"><dt>'+escH(k)+'</dt><dd>'+v
    08-admin-fraud.js (Nov 25); the page keeps stand-ins that fetch this file. ══════ */
 function openPlanCompare(highlight){
   const r=$('ovr'); if(!r) return;
-  const plans=['free','pro','elite','ultra','custom'];
+  const plans=['free','pro','elite','ultra'].concat(_CUSTOM_SOLD?['custom']:[]);
   const isC=p=>p==='custom';
   const rows=[
     ['Price', p=>isC(p)?'From $10':(p==='free'?'$0':'$'+PLANS[p].price+'/mo')],
@@ -2002,6 +2002,9 @@ window.openPlanCompare=openPlanCompare;
 /* ===== CUSTOM PLAN BUILDER - interactive, abuse-proof ===== */
 function openCustomPlan(){
   const r=$('ovr'); if(!r) return;
+  /* Not on sale (Build 26 audit A114): said, and the plans that are, shown -
+     never a builder whose checkout answers "unknown plan". */
+  if(!_CUSTOM_SOLD){ try{ toast(T('Custom plans are not on sale yet. These are the plans you can choose today.'),'info',5000); }catch(e){} try{ setTab('plans'); }catch(e){} return; }
   const saved=load('amv_custom_cfg');
   let price=(saved&&saved.price)||30;
   const render=()=>{
@@ -2718,8 +2721,8 @@ function renderPlansView() {
           + '<span class="pl2-row-d">' + escH(T('Your current plan')) + '</span></button>' : '')
         + '<button type="button" class="pl2-row" data-stab="team"><span class="pl2-row-t"><b>' + escH(T('Team')) + '</b> · ' + escH(_seatCost(1)) + ' ' + escH(T('per person / month')) + '</span>'
           + '<span class="pl2-row-d">' + escH(T('One bill and a shared pool for everyone you work with')) + ' →</span></button>'
-        + '<button type="button" class="pl2-row" data-dact="openCustomPlan"><span class="pl2-row-t"><b>' + escH(T('Custom')) + '</b> · ' + escH(T('from $10 / month')) + '</span>'
-          + '<span class="pl2-row-d">' + escH(T('Pick an exact monthly budget, hard-capped')) + ' →</span></button>'
+        + (_CUSTOM_SOLD || now === 'custom' ? '<button type="button" class="pl2-row" data-dact="openCustomPlan"><span class="pl2-row-t"><b>' + escH(T('Custom')) + '</b> · ' + escH(T('from $10 / month')) + '</span>'
+          + '<span class="pl2-row-d">' + escH(T('Pick an exact monthly budget, hard-capped')) + ' →</span></button>' : '')
       + '</div>'
       + '<div class="pl2-foot"><button type="button" class="pl2-link" id="pln-compare">' + escH(T('Compare all plans in detail')) + '</button>'
         + '<p class="pl2-fine">' + escH(T('Prices in US dollars \u00b7 Cancel anytime \u00b7 Secure checkout')) + '</p></div>'

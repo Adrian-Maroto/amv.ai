@@ -553,6 +553,8 @@ let _SPEECH = { listen: false, speak: false };
 let _MEANING = false;
 /* Which connections this deployment offers (publicConfig.connect, Build 26 A009). */
 let _CONN_OFFER = [];
+/* Custom is offered only when the server can sell it (publicConfig.customPlan). */
+let _CUSTOM_SOLD = false;
 function _yearlyAvailable(plan){
   try{ return _YEARLY_PLANS.indexOf(String(plan)) >= 0; }catch(e){ return false; }
 }
@@ -632,6 +634,7 @@ async function _loadPublicConfigOnce(){
     try{ _SPEECH = { listen: !!(d.speech && d.speech.listen), speak: !!(d.speech && d.speech.speak) }; }catch(e){}
     _MEANING = d.meaning === true;
     _CONN_OFFER = Array.isArray(d.connect) ? d.connect.slice(0, 200) : [];
+    _CUSTOM_SOLD = d.customPlan === true;
     try{ if(S.tab==='integrations') _paintIntegrations(); }catch(e){}
 
     /* Google's library is initialised at load with whatever id existed then,
@@ -20582,7 +20585,7 @@ function openUpgradeModal(lockedModel){
     '</div>'+
     '<div class="upg2-grid">'+order.map(card).join('')+'</div>'+
     '<div class="upg2-foot"><button type="button" class="pl2-link" id="upg-compare">'+escH(T('Compare all plans'))+'</button>'+
-      '<span aria-hidden="true">·</span><button type="button" class="pl2-link" data-upg="custom">'+escH(T('Build a custom plan'))+'</button></div>'+
+      (_CUSTOM_SOLD?'<span aria-hidden="true">·</span><button type="button" class="pl2-link" data-upg="custom">'+escH(T('Build a custom plan'))+'</button>':'')+'</div>'+
   '</div></div>';
   const close=()=>{ r.innerHTML=''; };
   onBackdrop($('upg-bg'),close); on($('upg-x'),'click',close);
@@ -32961,7 +32964,7 @@ function setupLanding(){
      Teams belongs here too - it was only on a tab you have to sign in to
      reach, which is a strange place to keep the plan worth ten times the
      others. Guarded on .cpb so a re-render does not stack duplicates. */
-  const lp=$('land-pricing'); if(lp){ lp.classList.add('pg-4'); lp.innerHTML=planCards(false); if(lp.parentNode && !lp.parentNode.querySelector('.cpb')){ lp.insertAdjacentHTML('afterend', _teamPlanBanner(false) + _customPlanBanner(false)); } }
+  const lp=$('land-pricing'); if(lp){ lp.classList.add('pg-4'); lp.innerHTML=planCards(false); if(lp.parentNode && !lp.parentNode.querySelector('.cpb')){ lp.insertAdjacentHTML('afterend', _teamPlanBanner(false) + (_CUSTOM_SOLD ? _customPlanBanner(false) : '')); } }
   // Hero tags
   const tags=[
     ['Research my competitors','Research my top 5 competitors and build a comparison table with pricing, positioning, and weaknesses'],

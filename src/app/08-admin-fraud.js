@@ -715,7 +715,7 @@ function openUpgradeModal(lockedModel){
     '</div>'+
     '<div class="upg2-grid">'+order.map(card).join('')+'</div>'+
     '<div class="upg2-foot"><button type="button" class="pl2-link" id="upg-compare">'+escH(T('Compare all plans'))+'</button>'+
-      '<span aria-hidden="true">·</span><button type="button" class="pl2-link" data-upg="custom">'+escH(T('Build a custom plan'))+'</button></div>'+
+      (_CUSTOM_SOLD?'<span aria-hidden="true">·</span><button type="button" class="pl2-link" data-upg="custom">'+escH(T('Build a custom plan'))+'</button>':'')+'</div>'+
   '</div></div>';
   const close=()=>{ r.innerHTML=''; };
   onBackdrop($('upg-bg'),close); on($('upg-x'),'click',close);

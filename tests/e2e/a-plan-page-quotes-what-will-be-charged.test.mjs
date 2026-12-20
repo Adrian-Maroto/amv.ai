@@ -116,6 +116,7 @@ section('Build 24 audit A33: Custom’s figures and seat totals are grouped in t
     await _lazyLoad('settings-panes.js', () => typeof window.openCustomPlan === 'function');
     const read = () => [...document.querySelectorAll('.cp-stat-n')].map(e => e.textContent);
     const out = {};
+    _CUSTOM_SOLD = true; /* as the server says once Custom can be sold */
     saveStr('amv_custom_cfg', ''); store('amv_custom_cfg', { price: 40 }); openCustomPlan(); await new Promise(x => setTimeout(x, 80));
     out.at40 = read(); const sl = document.getElementById('cp-slider'); out.vt40 = sl && sl.getAttribute('aria-valuetext');
     sl.value = '500'; sl.dispatchEvent(new Event('input')); out.at500 = read(); out.vt500 = sl.getAttribute('aria-valuetext');
@@ -147,6 +148,23 @@ section('The plan somebody already has: Manage billing, never a second checkout'
   ok(!r.pay && !r.other && r.manage === 'Manage billing' && /already on this plan/.test(r.current || ''), 'no Continue to payment, no other ways to pay - Manage billing, and why', r);
   const y = await open('pro', 'year', PRICES, 'pro');
   ok(!y.pay && y.manage === 'Manage billing', 'switching it to yearly is done in Manage billing too, which shows the price first', y);
+}
+
+section('Build 26 audit A114/A115: Custom is not offered while it cannot be bought');
+{
+  const r = await page.evaluate(async () => {
+    _CUSTOM_SOLD = false; const said = []; const t = window.toast; window.toast = (m) => said.push(String(m));
+    setTab('plans'); await new Promise(x => setTimeout(x, 400));
+    const row = !!document.querySelector('.pl2-row[data-dact="openCustomPlan"]');
+    openPlanCompare('pro'); await new Promise(x => setTimeout(x, 100));
+    const col = !!document.querySelector('[data-pcgo="custom"]'); closeOvr();
+    openCustomPlan(); await new Promise(x => setTimeout(x, 300));
+    const builder = !!document.querySelector('.cp-modal');
+    window.toast = t;
+    return { row, col, builder, said, tab: S.tab };
+  });
+  ok(!r.row && !r.col, 'no Custom row on Plans and no Custom column in the comparison', r);
+  ok(!r.builder && r.tab === 'plans' && r.said.some(m => /not on sale yet/.test(m)), 'an old link to it says so and shows the plans that can be bought', r);
 }
 
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));

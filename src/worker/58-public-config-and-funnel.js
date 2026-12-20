@@ -206,6 +206,11 @@ async function publicConfig(request, env) {
      is configured and was tested on this deployment. The page draws Connect
      from this list and nothing else. */
   try{ const offered = connOffered(env); if (offered.length) out.connect = offered; }catch(e){}
+  /* WHETHER A CUSTOM PLAN CAN BE BOUGHT (Build 26 audit A114, A115). The page
+     offers Custom only when checkout would accept it: an offer that ends in
+     "unknown plan" is worse than no offer. It turns on by itself once custom
+     is priced here and added to SELLABLE_PLANS. */
+  if (SELLABLE_PLANS.has('custom')) out.customPlan = true;
   /* Built directly rather than through json(), which takes only a body and a
      status - a third argument would have been silently ignored and the cache
      header would never have been sent. Five minutes is long enough to spare

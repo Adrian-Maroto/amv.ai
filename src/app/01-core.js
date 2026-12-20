@@ -553,6 +553,8 @@ let _SPEECH = { listen: false, speak: false };
 let _MEANING = false;
 /* Which connections this deployment offers (publicConfig.connect, Build 26 A009). */
 let _CONN_OFFER = [];
+/* Custom is offered only when the server can sell it (publicConfig.customPlan). */
+let _CUSTOM_SOLD = false;
 function _yearlyAvailable(plan){
   try{ return _YEARLY_PLANS.indexOf(String(plan)) >= 0; }catch(e){ return false; }
 }
@@ -632,6 +634,7 @@ async function _loadPublicConfigOnce(){
     try{ _SPEECH = { listen: !!(d.speech && d.speech.listen), speak: !!(d.speech && d.speech.speak) }; }catch(e){}
     _MEANING = d.meaning === true;
     _CONN_OFFER = Array.isArray(d.connect) ? d.connect.slice(0, 200) : [];
+    _CUSTOM_SOLD = d.customPlan === true;
     try{ if(S.tab==='integrations') _paintIntegrations(); }catch(e){}
 
     /* Google's library is initialised at load with whatever id existed then,

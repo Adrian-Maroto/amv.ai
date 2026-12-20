@@ -30,7 +30,11 @@ section('Only the plans that include the engine, the cheapest leading');
 {
   const forge = await open('coding');
   ok(forge && /AMV Forge/.test(forge.title), 'it names the engine that was picked', forge && forge.title);
-  ok(forge.plans.join() === 'pro,elite,ultra,custom', 'Pro, Elite and Ultra, and a custom plan', forge.plans);
+  ok(forge.plans.join() === 'pro,elite,ultra', 'Pro, Elite and Ultra - and no custom plan while it cannot be bought (Build 26 A114)', forge.plans);
+  await page.evaluate(() => { _CUSTOM_SOLD = true; });
+  const sold = await open('coding');
+  ok(sold.plans.join() === 'pro,elite,ultra,custom', 'once the server sells it, a custom plan too', sold.plans);
+  await page.evaluate(() => { _CUSTOM_SOLD = false; });
   ok(forge.lead.join() === 'pro' && forge.primary.join() === 'pro', 'Pro leads, and is the only filled button', forge);
   ok(!forge.emoji, 'no emoji padlock - the icon is drawn like every other icon', forge.emoji);
   ok(forge.labelled, 'and it is announced as a dialog with its title', forge.labelled);
