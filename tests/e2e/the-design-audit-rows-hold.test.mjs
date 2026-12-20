@@ -335,6 +335,20 @@ section('A070: the conversation redrawing never rebuilds the preview');
   await page.evaluate(() => setTab('chat'));
 }
 
+section('A073: an empty library is one thing to do');
+{
+  const look = () => page.evaluate(() => { const v = (e) => !!(e && e.offsetParent);
+    return { news: [...document.querySelectorAll('#vc button')].filter(b => v(b) && /New design/.test(b.textContent)).length,
+             search: v(document.getElementById('ws-q')), sort: v(document.querySelector('#vc .ws-lib-bar')) }; });
+  await page.evaluate(async () => { const keep = _SESSIONS; window.__keep = keep; _SESSIONS = []; _persistSessions(); _wsLibrary('studio'); await new Promise(x => setTimeout(x, 800)); });
+  const empty = await look();
+  await page.evaluate(async () => { const now = Date.now(); _SESSIONS = [{ id: 'sess_l', kind: 'studio', title: 'A poster', updated: now, state: { artifacts: [{ id: 'a1', type: 'graphic', brief: 'A poster', html: '<h1>P</h1>', history: [] }], activeId: 'a1' } }]; _persistSessions(); _wsLibrary('studio'); await new Promise(x => setTimeout(x, 800)); });
+  const one = await look();
+  ok(empty.news === 1 && !empty.search && !empty.sort, 'nothing made yet: one New design, and no search, filters or sort over nothing', empty);
+  ok(one.news === 1 && one.search && one.sort, 'with a design, the tools are there, with one New design', one);
+  await page.evaluate(() => setTab('chat'));
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold') > 0) process.exitCode = 1;

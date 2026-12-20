@@ -57,7 +57,7 @@ function _logJumpBind(log){
     if(!up) b.classList.remove('new');
     else if(log.scrollHeight > lastH + 4) b.classList.add('new');
     lastH = log.scrollHeight;
-    b.classList.toggle('on', up); b.tabIndex = up ? 0 : -1; b.setAttribute('aria-hidden', up ? 'false' : 'true');
+    b.classList.toggle('on', up); b.hidden = !up; b.tabIndex = up ? 0 : -1; b.setAttribute('aria-hidden', up ? 'false' : 'true');
   };
   b.addEventListener('click', () => {
     const far = log.scrollHeight - log.scrollTop - log.clientHeight > log.clientHeight * 4;
@@ -371,6 +371,10 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
     bar.appendChild(left); bar.appendChild(right);
     root.appendChild(bar);
 
+    /* EMPTY IS ONE THING TO DO (Build 26 A073): with nothing made yet there is
+       nothing to search, filter, sort or lay out, and a second New button
+       beside the one in the empty space is two answers to one question. */
+    if (!all.length) { sw.hidden = true; bar.hidden = true; sw.style.display = 'none'; bar.style.display = 'none'; }
     const out = el('div', 'ws-out'); out.setAttribute('aria-live', 'polite');
     root.appendChild(out);
     q.addEventListener('input', () => { ST.q[p] = q.value; draw(); });
@@ -2036,6 +2040,7 @@ body.ws-on #nav-title{display:none}
 /* Build 26 audit, Dec 20: the way down (A062), one conversation style (A067), a new row fades in (A068). */
 .log-jump-w{position:relative;height:0;display:flex;justify-content:center;z-index:5;overflow:visible}
 .log-jump-w .log-jump{position:absolute;bottom:10px;transform:none}
+.log-jump[hidden]{display:none!important}
 .log-jump.new::after{content:"";position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-ai-txt{font-size:var(--t-md);line-height:1.55}
 @keyframes row-in{from{opacity:0}to{opacity:1}}
