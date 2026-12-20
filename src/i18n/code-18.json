@@ -36535,5 +36535,24 @@
   "it": "Puoi chiedere a {0} di passartelo di nuovo.",
   "ko": "{0}에게 다시 넘겨 달라고 요청할 수 있습니다.",
   "ta": "{0} அவர்களிடம் இதை மீண்டும் ஒப்படைக்கச் சொல்லலாம்."
+ },
+ "Manage your subscription in Billing": {
+  "es": "Gestiona tu suscripción en Facturación",
+  "zh": "在账单中管理你的订阅",
+  "hi": "बिलिंग में अपनी सदस्यता प्रबंधित करें",
+  "ar": "أدر اشتراكك من الفوترة",
+  "pt": "Gerencie sua assinatura em Faturamento",
+  "fr": "Gérer votre abonnement dans Facturation",
+  "de": "Abo unter Abrechnung verwalten",
+  "ja": "請求でサブスクリプションを管理",
+  "ru": "Управлять подпиской в разделе «Оплата»",
+  "id": "Kelola langganan Anda di Penagihan",
+  "bn": "বিলিংয়ে আপনার সাবস্ক্রিপশন পরিচালনা করুন",
+  "ur": "بلنگ میں اپنی سبسکرپشن کا انتظام کریں",
+  "tr": "Aboneliğinizi Faturalandırma’da yönetin",
+  "vi": "Quản lý gói đăng ký trong Thanh toán",
+  "it": "Gestisci l’abbonamento in Fatturazione",
+  "ko": "결제에서 구독 관리",
+  "ta": "பில்லிங்கில் உங்கள் சந்தாவை நிர்வகிக்கவும்"
  }
 }

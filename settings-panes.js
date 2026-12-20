@@ -2680,7 +2680,7 @@ function renderPlansView() {
     const P = PLANS[k] || { name: 'Free' };
     if (k === now) return '<button type="button" class="btn bs pl2-cta" disabled aria-disabled="true">' + escH(T('Your current plan')) + '</button>';
     /* Moving to Free is cancelling, and cancelling goes through Billing. */
-    if (k === 'free') return '<button type="button" class="btn bs pl2-cta" data-gs="billing">' + escH(T('Manage in Billing')) + '</button>';
+    if (k === 'free') return '<button type="button" class="btn bs pl2-cta" data-gs="billing">' + escH(T('Switch to {plan}').replace('{plan}', () => T('Free'))) + '</button>';
     const up = nowR < 0 || rank(k) > nowR;
     return '<button type="button" class="btn ' + (k === lead ? 'bp' : 'bs') + ' pl2-cta" data-dact="openUpgrade" data-darg="' + escH(k) + '">'
       + escH((up ? T('Get {plan}') : T('Switch to {plan}')).replace('{plan}', () => P.name)) + '</button>';
@@ -2694,6 +2694,8 @@ function renderPlansView() {
     return '<div class="pl2-card' + (k === lead ? ' lead' : '') + (k === now ? ' cur' : '') + '" data-plan="' + k + '">'
       + '<div class="pl2-top"><div class="pl2-name">' + escH(P.name || 'Free')
         + (k === lead ? '<span class="pl2-tag">' + escH(now === 'free' ? T('Start here') : T('Next step up')) + '</span>' : '')
+        /* THE PLAN YOU ARE ON IS MARKED (Build 26 A112), not only its button greyed. */
+        + (k === now ? '<span class="pl2-tag pl2-tag-cur">' + escH(T('Your plan')) + '</span>' : '')
       + '</div>'
       /* The processor's quote when there is one (Build 24 audit A27): the
          same amount and currency the checkout will charge, and no converted
@@ -2720,6 +2722,9 @@ function renderPlansView() {
            starts at Elite. */
         + '<p class="pl2-sub">' + escH(T('You are on {plan}').replace('{plan}', () => nowName)) + '. '
           + escH(T('Pro unlocks AMV Forge. Elite and Ultra add AMV Apex, and each step up gives you more usage.')) + '</p>'
+        /* Managing what you pay for is its own action, not a plan card's
+           button (A112): payment method, invoices and cancelling live in Billing. */
+        + (now !== 'free' ? '<button type="button" class="pl2-link pl2-manage" data-gs="billing">' + escH(T('Manage your subscription in Billing')) + '</button>' : '')
       + '</div>'
       + '<div class="pl2-grid">' + ladder.map(card).join('') + '</div>'
       + '<div class="pl2-more">'

@@ -506,6 +506,23 @@ section('A106: work that cannot be opened says so on its card, with a way on');
   await page.evaluate(() => { AMV_API.base = window.__was.base; AMV_API.handoffItem = window.__was.item; AMV_API.token = window.__was.tok; store('amv_handoffs_in', []); setTab('chat'); });
 }
 
+section('A107, A112, A121: Plans starts near the top, on one row, and marks the plan you are on');
+{
+  const r = await page.evaluate(async () => { const was = loadStr('amv_plan'); saveStr('amv_plan', 'pro'); S.plan = 'pro'; setTab('plans'); await new Promise(x => setTimeout(x, 700));
+    const bar = document.getElementById('anav') || document.querySelector('header');
+    const back = document.getElementById('pl2-back').getBoundingClientRect(), t = document.querySelector('.pl2-t').getBoundingClientRect();
+    const cur = document.querySelector('.pl2-card.cur'), free = document.querySelector('.pl2-card[data-plan="free"] .pl2-cta');
+    const manage = document.querySelector('.pl2-manage');
+    const out = { gap: Math.round(back.top - bar.getBoundingClientRect().bottom), sameRow: Math.abs((back.top + back.height / 2) - (t.top + t.height / 2)) < 8,
+      cur: cur && cur.dataset.plan, curTag: cur && (cur.querySelector('.pl2-tag-cur') || {}).textContent, free: free && free.textContent, manage: manage && manage.getAttribute('data-gs') };
+    saveStr('amv_plan', was || 'free'); S.plan = was || 'free'; return out; });
+  ok(r.gap >= 16 && r.gap <= 32, 'the page starts about 24px under the bar, not 100', r.gap);
+  ok(r.sameRow, 'Back and the title share one row', r);
+  ok(r.cur === 'pro' && r.curTag === 'Your plan', 'the plan you are on is marked as yours', r);
+  ok(r.free === 'Switch to Free' && r.manage === 'billing', 'managing the subscription is its own link, not a plan card’s button', r);
+  await page.evaluate(() => setTab('chat'));
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold') > 0) process.exitCode = 1;
