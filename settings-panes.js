@@ -1718,7 +1718,11 @@ function renderBillingView(targetEl){
          a subscription. */
         '<div class="bill-leave">'+
         '<button class="bill-cancel-link" id="bill-cancel">'+escH(T('Cancel subscription'))+'</button>'+
-        '<p class="bill-leave-s">'+escH(T('You keep {0} until the end of the period you have already paid for, and nothing you have made is deleted.').replace('{0}', () => P.name))+'</p>'+
+        /* The date it would end, when the processor has said (A134): somebody
+           deciding whether to cancel is deciding about a day, not a period. */
+        '<p class="bill-leave-s">'+escH(nextDate
+          ? T('If you cancel, you keep {0} until {1}, and nothing you have made is deleted.').replace('{0}', () => P.name).replace('{1}', () => fmt(nextDate))
+          : T('You keep {0} until the end of the period you have already paid for, and nothing you have made is deleted.').replace('{0}', () => P.name))+'</p>'+
         '<div class="seat-say" id="bill-cancel-say" role="status" aria-live="polite"></div>'+
         '</div>':'')+
       '</div>'+

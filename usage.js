@@ -49,7 +49,15 @@ function _usageContentHTML(){
   const trendPanel=
     '<div class="ss2"><h3>Activity over time</h3>'+
       '<p class="vsub" style="margin-bottom:14px">Your last 14 days \u00b7 '+_totalDays+' task'+(_totalDays===1?'':'s')+' total</p>'+
-      '<div class="trend-chart">'+_trendBars+'</div>'+
+      '<div class="trend-chart" role="img" aria-label="'+escH(T('Tasks per day over the last 14 days, {0} in all. The same numbers are in the table below.').replace('{0}', _totalDays))+'">'+_trendBars+'</div>'+
+      /* THE NUMBERS BEHIND THE BARS (Build 26 A137): the same fourteen days as
+         a table, for reading exactly and for a screen reader - the bars alone
+         gave a height, and a date only on hover. */
+      '<details class="trend-tbl"><summary>'+escH(T('Show as a table'))+'</summary>'+
+        '<table><thead><tr><th scope="col">'+escH(T('Day'))+'</th><th scope="col">'+escH(T('Tasks'))+'</th></tr></thead><tbody>'+
+        _daily.map(d=>{ let l=''; try{ const c=_lang(); l=new Date(d.day+'T00:00:00').toLocaleDateString(c&&c!=='en'&&c!=='auto'?c:undefined,{weekday:'short',month:'short',day:'numeric'}); }catch(e){ l=d.day; }
+          return '<tr><th scope="row">'+escH(l)+'</th><td>'+d.count+'</td></tr>'; }).join('')+
+        '</tbody></table></details>'+
     '</div>';
   /* The server's own numbers, filled in asynchronously. These are the limits
      that can actually refuse a request; everything else on this screen is a

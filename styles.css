@@ -19266,3 +19266,13 @@ button#app-brand:focus-visible{outline:2px solid var(--accent);outline-offset:2p
   .upg2 .upg-ladder{order:1}.upg2 .upg2-anchor{order:2}.upg2 .upg2-h{order:3}.upg2 .upg2-cycles{order:4}
   .upg2 .upg2-side{order:5}.upg2 .upg-figs{order:6}.upg2 .upg-feats{order:7}
 }
+
+/* ── LAYER A545 - Cancelling is a real target (Build 26 audit A134) ── */
+.bill-leave .bill-cancel-link{min-height:44px;padding:0 var(--sp-2);display:inline-flex;align-items:center}
+
+/* ── LAYER A546 - The numbers behind the activity bars (Build 26 audit A137) ── */
+.trend-tbl{margin-top:var(--sp-3);font-size:var(--t-sm)}
+.trend-tbl summary{cursor:pointer;color:var(--mu);min-height:32px;display:inline-flex;align-items:center}
+.trend-tbl table{border-collapse:collapse;margin-top:var(--sp-2)}
+.trend-tbl th,.trend-tbl td{text-align:left;padding:4px var(--sp-4) 4px 0;font-weight:400;border-bottom:1px solid var(--bd)}
+.trend-tbl td{text-align:right;font-variant-numeric:tabular-nums}

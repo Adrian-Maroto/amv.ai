@@ -540,6 +540,32 @@ section('A120, A121, A123: Configure has no sticky panel, one header row, and on
   await ph.close();
 }
 
+section('A134: cancelling is a real target, and says the day it would end');
+{
+  const r = await page.evaluate(async () => { const was = loadStr('amv_plan'); saveStr('amv_plan', 'pro'); S.plan = 'pro';
+    const d = new Date(2027, 0, 20, 12); S.renewal = { renewsAt: d.getTime(), autoRenew: true };
+    goSettings('billing'); await new Promise(x => setTimeout(x, 900));
+    const b = document.getElementById('bill-cancel').getBoundingClientRect();
+    const line = document.querySelector('.bill-leave-s').textContent;
+    S.renewal = null; document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    saveStr('amv_plan', was || 'free'); S.plan = was || 'free'; return { h: Math.round(b.height), line, want: d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' }) }; });
+  ok(r.h >= 44, 'Cancel subscription is at least 44px tall', r.h);
+  ok(r.line.includes('If you cancel, you keep Pro until ' + r.want), 'and says the day the plan would end', r);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+}
+
+section('A137: the activity bars have their numbers behind them');
+{
+  const r = await page.evaluate(async () => { const real = AMVValue.daily; const days = []; for (let i = 13; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5); days.push({ day: d.toISOString().slice(0, 10), count: i === 0 ? 7 : (i % 3) }); }
+    AMVValue.daily = () => days; goSettings('usage'); await new Promise(x => setTimeout(x, 900));
+    const m = document.getElementById('set-modal'); const chart = m.querySelector('.trend-chart'); const tbl = m.querySelector('.trend-tbl table');
+    const rows = tbl ? [...tbl.querySelectorAll('tbody tr')].map(r => r.querySelector('td').textContent) : [];
+    AMVValue.daily = real; return { label: chart && chart.getAttribute('aria-label'), role: chart && chart.getAttribute('role'), rows, total: days.reduce((a, d) => a + d.count, 0) }; });
+  ok(r.role === 'img' && r.label.includes(String(r.total) + ' in all'), 'the chart says what it shows, with the total', r.label);
+  ok(r.rows.length === 14 && r.rows[13] === '7', 'and a table gives each of the fourteen days its number', r.rows);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold') > 0) process.exitCode = 1;
