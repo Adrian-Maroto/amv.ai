@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="amv-build" content="4a8acccafa8b9124">
+<meta name="amv-build" content="8e445ea0ceea7aff">
 <!-- shell note 1: THE BACKEND THIS COPY OF THE APP TALKS TO - docs/THE-PAGE-SHELL.md -->
 <meta name="amv-api-base" content="https://amv.homes/api"><!-- BUILD:APIBASE -->
 <!-- shell note 2: SECURITY HEADERS - docs/THE-PAGE-SHELL.md -->
@@ -7590,13 +7590,6 @@ background:var(--s2); color:var(--mu);
 font-size:var(--t-xs); font-weight:700;
 }
 @media(hover:none){
-#ovr .oc, #ovr .dna-x, #ovr .tp-x, #ovr .cwp-x, #ovr .art-x, #ovr .team-x,
-#ovr .wn-close, #ovr .whybad-x, #ovr .trip-x, #ovr .prj-x, #ovr .next-step-x,
-#ovr .habit-x, #ovr .fr-x, #ovr .emb-x, #ovr .bill-x, #ovr .sl-file-x,
-#ovr .set-close{
-min-width:44px!important; min-height:44px!important;
-display:inline-flex!important; align-items:center; justify-content:center;
-}
 #ovr .rw-opt,
 #ovr .pay-tab,
 #ovr .fb-type,
@@ -11019,12 +11012,15 @@ button#app-brand:focus-visible{outline:2px solid var(--accent);outline-offset:2p
 #ovr p.an button{min-height:44px;padding:0 var(--sp-1);display:inline-flex;align-items:center;vertical-align:middle}
 #ovr .oc, #ovr .dna-x, #ovr .tp-x, #ovr .cwp-x, #ovr .art-x, #ovr .team-x,
 #ovr .wn-close, #ovr .whybad-x, #ovr .trip-x, #ovr .prj-x, #ovr .next-step-x,
-#ovr .habit-x, #ovr .fr-x, #ovr .emb-x, #ovr .bill-x, #ovr .set-close{
+#ovr .habit-x, #ovr .fr-x, #ovr .emb-x, #ovr .bill-x, #ovr .sl-file-x, #ovr .set-close{
 min-width:44px!important; min-height:44px!important;
 display:inline-flex!important; align-items:center; justify-content:center;
 flex-shrink:0;
 }
 #cfm-yes.cfm-arming{pointer-events:none}
+.ov,#ovr.on:has(>.wn-modal),#ovr.on:has(>.share-modal),#ovr.on:has(>.rw-modal){padding:max(16px,env(safe-area-inset-top) + 8px) max(16px,env(safe-area-inset-right) + 8px) max(16px,env(safe-area-inset-bottom) + 8px) max(16px,env(safe-area-inset-left) + 8px)}
+.cwc .cwp-x{ top:calc(var(--sp-4) + env(safe-area-inset-top)); right:calc(var(--sp-4) + env(safe-area-inset-right)); }
+.cwc{ padding-top:env(safe-area-inset-top); padding-bottom:env(safe-area-inset-bottom); }
 </style>
 <!-- BUILD:CSS:END -->
 <script>

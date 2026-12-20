@@ -13146,14 +13146,7 @@ p.bill-leave-s{
    gets the floor; the line it is on grows a little, which is the right trade.
    ============================================================ */
 @media(hover:none){
-  /* Every close control, by every name the product gives them. */
-  #ovr .oc, #ovr .dna-x, #ovr .tp-x, #ovr .cwp-x, #ovr .art-x, #ovr .team-x,
-  #ovr .wn-close, #ovr .whybad-x, #ovr .trip-x, #ovr .prj-x, #ovr .next-step-x,
-  #ovr .habit-x, #ovr .fr-x, #ovr .emb-x, #ovr .bill-x, #ovr .sl-file-x,
-  #ovr .set-close{
-    min-width:44px!important; min-height:44px!important;
-    display:inline-flex!important; align-items:center; justify-content:center;
-  }
+  /* Every close control: LAYER A548 sizes them on every device. */
   /* Option chips and segmented choices inside a dialog. */
 #ovr .rw-opt,
 #ovr .pay-tab,
@@ -19287,7 +19280,7 @@ button#app-brand:focus-visible{outline:2px solid var(--accent);outline-offset:2p
    its size; only the box it sits in grows, and it stays inside the panel. */
 #ovr .oc, #ovr .dna-x, #ovr .tp-x, #ovr .cwp-x, #ovr .art-x, #ovr .team-x,
 #ovr .wn-close, #ovr .whybad-x, #ovr .trip-x, #ovr .prj-x, #ovr .next-step-x,
-#ovr .habit-x, #ovr .fr-x, #ovr .emb-x, #ovr .bill-x, #ovr .set-close{
+#ovr .habit-x, #ovr .fr-x, #ovr .emb-x, #ovr .bill-x, #ovr .sl-file-x, #ovr .set-close{
   min-width:44px!important; min-height:44px!important;
   display:inline-flex!important; align-items:center; justify-content:center;
   flex-shrink:0;
@@ -19296,3 +19289,16 @@ button#app-brand:focus-visible{outline:2px solid var(--accent);outline-offset:2p
 /* ── LAYER A549 - A double click is not a yes (Build 26 audit A206) ──
    _askDestructive gives Continue this class for its first 400ms. */
 #cfm-yes.cfm-arming{pointer-events:none}
+
+/* ── LAYER A550 - A dialog clears the notch and the home bar (Build 26 audit A201) ──
+   The page draws under both (viewport-fit=cover), but `.ov` padded a flat
+   16px, so on a notched phone a dialog taller than the screen had its x under
+   the status bar at the top of its scroll and its last button on the home bar
+   at the bottom. The backdrop is the one thing that scrolls, so it is the one
+   place that needs the inset. Sheets with their own padding (.cpk-ov, .cv-bg)
+   are more specific and keep it. */
+.ov,#ovr.on:has(>.wn-modal),#ovr.on:has(>.share-modal),#ovr.on:has(>.rw-modal){padding:max(16px,env(safe-area-inset-top) + 8px) max(16px,env(safe-area-inset-right) + 8px) max(16px,env(safe-area-inset-bottom) + 8px) max(16px,env(safe-area-inset-left) + 8px)}
+/* The full-bleed connect step fills the screen itself, so its own x and its
+   scrolling body take the inset; What's New is drawn straight into #ovr. */
+.cwc .cwp-x{ top:calc(var(--sp-4) + env(safe-area-inset-top)); right:calc(var(--sp-4) + env(safe-area-inset-right)); }
+.cwc{ padding-top:env(safe-area-inset-top); padding-bottom:env(safe-area-inset-bottom); }

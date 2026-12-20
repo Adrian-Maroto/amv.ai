@@ -637,6 +637,37 @@ section('A206: a destructive confirmation names its action, and a double click i
   ok(await page.evaluate(() => window.__cfm) === true, 'a click after that is a yes', await page.evaluate(() => window.__cfm));
 }
 
+section('A201: on a notched phone a dialog’s close and its last control clear the notch and the home bar');
+{
+  const ph = await bootApp({ viewport: { width: 390, height: 664 } });
+  await ph.page.route(/amv\.homes/, r => r.abort());
+  const cdp = await ph.page.context().newCDPSession(ph.page);
+  await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { top: 47, bottom: 34, left: 0, right: 0 } });
+  const res = [];
+  for (const f of ['openWhatsNew', 'openJobHunt', 'openTerms', 'openCowork', 'createWorkspaceModal']) {
+    res.push(await ph.page.evaluate(async f => {
+      try { closeOvr(); } catch (e) {}
+      document.getElementById('cookie-consent-banner')?.remove();
+      if (typeof window[f] !== 'function') return { f, missing: true };
+      try { await window[f](); } catch (e) { return { f, threw: String(e) }; }
+      await new Promise(x => setTimeout(x, 700));
+      const ovr = document.getElementById('ovr'); if (!ovr.firstElementChild) return { f, nothing: true };
+      const sc = [ovr, ...ovr.querySelectorAll('*')].filter(e => e.scrollHeight > e.clientHeight + 2 && /auto|scroll/.test(getComputedStyle(e).overflowY));
+      const ctl = [...ovr.querySelectorAll('button,a[href],input,select,textarea')].filter(e => e.offsetParent);
+      const close = ctl.find(x => /^(close|dismiss)/i.test(x.getAttribute('aria-label') || '') || /^[×✕]$/.test(x.textContent.trim()));
+      sc.forEach(e => e.scrollTop = 0); await new Promise(x => setTimeout(x, 50));
+      const top = close ? close.getBoundingClientRect().top : 999;
+      sc.forEach(e => e.scrollTop = 1e6); await new Promise(x => setTimeout(x, 50));
+      const outer = ctl.filter(e => !sc.some(s => s !== ovr && s !== ovr.firstElementChild && s.contains(e)));
+      const bottom = outer.length ? Math.max(...outer.map(e => e.getBoundingClientRect().bottom)) : 0;
+      return { f, top: Math.round(top), bottom: Math.round(bottom), under: __under(top, 47), onBar: __over(bottom, innerHeight - 34) };
+    }, f));
+  }
+  const bad = res.filter(x => x.missing || x.threw || x.nothing || x.under || x.onBar);
+  ok(bad.length === 0, 'What’s New, Job Hunt, Terms, Cowork and New project clear a 47px notch and a 34px home bar', res);
+  await ph.close();
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold') > 0) process.exitCode = 1;
