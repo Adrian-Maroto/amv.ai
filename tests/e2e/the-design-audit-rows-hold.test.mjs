@@ -426,6 +426,24 @@ section('A084: Coding says when it last saved, and offers a way out when it cann
   await page.evaluate(() => setTab('chat'));
 }
 
+section('A074: Preview, Code and the actions sit in the same places in Coding and Studio');
+{
+  const place = () => page.evaluate(() => { const r = (el) => { if (!el) return null; const b = el.getBoundingClientRect(); return [Math.round(b.left), Math.round(b.top), Math.round(b.width)]; };
+    const btn = (t) => [...document.querySelectorAll('button')].find(b => b.offsetParent && b.textContent.trim() === t);
+    return { prev: r(btn('Preview')), code: r(btn('Code')), dl: r([...document.querySelectorAll('button')].find(b => b.offsetParent && /Download/i.test(b.getAttribute('aria-label') || b.title || ''))), box: r(document.querySelector('#dev-msg, #studio-refine')) }; });
+  await page.evaluate(async () => { const now = Date.now(); _SESSIONS = [{ id: 'p1', kind: 'dev', title: 'Bakery', updated: now, state: { log: [{ role: 'user', text: 'x' }, { role: 'ai', text: 'Done.' }], project: { 'index.html': { content: '<h1>B</h1>' } }, activePath: 'index.html', view: { panel: 'preview' } } },
+    { id: 'p2', kind: 'studio', title: 'Poster', updated: now - 1, state: { artifacts: [{ id: 'a1', type: 'graphic', brief: 'A poster', html: '<h1>P</h1>', history: [{ brief: 'A poster', html: '<h1>P</h1>', ts: now, said: 'Made it.' }] }], activeId: 'a1' } }];
+    _persistSessions(); _sessResume('p1'); await new Promise(x => setTimeout(x, 1200)); });
+  const c = await place();
+  await page.evaluate(async () => { _sessResume('p2'); await new Promise(x => setTimeout(x, 1500)); });
+  const st = await place();
+  const near = (a, b) => a && b && Math.abs(a[1] - b[1]) <= 2 && Math.abs((a[0] + a[2]) - (b[0] + b[2])) <= 40;
+  ok(near(c.prev, st.prev) && near(c.code, st.code), 'Preview and Code: same row, same place at the right', { c, st });
+  ok(near(c.dl, st.dl), 'download: the same place in both', { c: c.dl, st: st.dl });
+  ok(c.box && st.box && Math.abs(c.box[0] - st.box[0]) <= 24, 'and the box you type in starts in the same column', { c: c.box, st: st.box });
+  await page.evaluate(() => setTab('chat'));
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold') > 0) process.exitCode = 1;

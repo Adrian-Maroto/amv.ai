@@ -36421,5 +36421,24 @@
   "it": "Salvato {0} minuti fa",
   "ko": "{0}분 전에 저장됨",
   "ta": "{0} நிமிடங்கள் முன்பு சேமிக்கப்பட்டது"
+ },
+ "Download the project: a .zip copy for your computer. Nothing is published.": {
+  "es": "Descargar el proyecto: una copia .zip para tu ordenador. No se publica nada.",
+  "zh": "下载项目：一个保存在你电脑上的 .zip 副本。不会发布任何内容。",
+  "hi": "प्रोजेक्ट डाउनलोड करें: आपके कंप्यूटर के लिए एक .zip प्रति। कुछ भी प्रकाशित नहीं होता।",
+  "ar": "تنزيل المشروع: نسخة .zip لحاسوبك. لا يُنشر شيء.",
+  "pt": "Baixar o projeto: uma cópia .zip para o seu computador. Nada é publicado.",
+  "fr": "Télécharger le projet : une copie .zip pour votre ordinateur. Rien n’est publié.",
+  "de": "Projekt herunterladen: eine .zip-Kopie für deinen Computer. Nichts wird veröffentlicht.",
+  "ja": "プロジェクトをダウンロード：コンピューター用の .zip コピーです。何も公開されません。",
+  "ru": "Скачать проект: копия .zip для вашего компьютера. Ничего не публикуется.",
+  "id": "Unduh proyek: salinan .zip untuk komputer Anda. Tidak ada yang dipublikasikan.",
+  "bn": "প্রকল্প ডাউনলোড করুন: আপনার কম্পিউটারের জন্য একটি .zip কপি। কিছুই প্রকাশিত হয় না।",
+  "ur": "پروجیکٹ ڈاؤن لوڈ کریں: آپ کے کمپیوٹر کے لیے ایک .zip نقل۔ کچھ بھی شائع نہیں ہوتا۔",
+  "tr": "Projeyi indir: bilgisayarınız için bir .zip kopyası. Hiçbir şey yayımlanmaz.",
+  "vi": "Tải dự án xuống: một bản sao .zip cho máy tính của bạn. Không có gì được xuất bản.",
+  "it": "Scarica il progetto: una copia .zip per il tuo computer. Non viene pubblicato nulla.",
+  "ko": "프로젝트 다운로드: 내 컴퓨터용 .zip 사본입니다. 아무것도 게시되지 않습니다.",
+  "ta": "திட்டத்தைப் பதிவிறக்கு: உங்கள் கணினிக்கான .zip நகல். எதுவும் வெளியிடப்படாது."
  }
 }
