@@ -52,7 +52,7 @@
   /* What the main area shows when it is not a session: the library, or
      Plugins. Kept per place, in memory only. */
   const ST = { pane: { script: 'library', studio: 'library' }, q: { script: '', studio: '' }, rq: { script: '', studio: '' },
-               type: { script: '', studio: '' }, who: { script: '', studio: '' }, sort: 'recent' };
+               type: { script: '', studio: '' }, who: { script: '', studio: '' }, sort: 'recent', missing: {} };
   const layout = () => { try { return localStorage.getItem('amv_ws_layout') === 'list' ? 'list' : 'grid'; } catch (e) { return 'grid'; } };
 
   css();
@@ -253,6 +253,12 @@
     q.setAttribute('aria-label', fill('Search {0}', tr(PLACE[p].lib)));
     sw.appendChild(q); head.appendChild(sw);
     root.appendChild(head);
+    /* A link to work that is not here (Build 26 audit A082): said, with the
+       library under it, never a blank screen or somebody else's project. */
+    if (ST.missing[p]) {
+      const m = el('p', 'ws-missing', tr(p === 'studio' ? 'That design is not on this account or this device, so your designs are shown instead.' : 'That project is not on this account or this device, so your projects are shown instead.'));
+      m.setAttribute('role', 'status'); root.appendChild(m); ST.missing[p] = false;
+    }
 
     /* Filters come from what is there, so none of them can ever be empty. */
     const bar = el('div', 'ws-lib-bar');
@@ -589,10 +595,61 @@
     return '<!doctype html>\n' + doc.documentElement.outerHTML;
   };
 
+  /* WHERE YOU WERE IS IN THE ADDRESS (Build 26 audit A077, A078, A081).
+     The open project or design is written into the address as ?w=<id>, so a
+     refresh comes back to it, a link opens it, and two browser tabs each keep
+     their own - nothing shared between tabs is overwritten. The id is only
+     looked up in this account's own saved work. */
+  function addr(id){
+    try {
+      const u = new URL(location.href);
+      if (id) u.searchParams.set('w', id); else u.searchParams.delete('w');
+      const to = u.pathname + u.search + u.hash;
+      if (to !== location.pathname + location.search + location.hash) history.replaceState(history.state, '', to);
+    } catch (e) {}
+  }
+  let asked = null;
+  window.addEventListener('amv:sessions-changed', () => { if (S.tab === 'script' || S.tab === 'studio') addr(openId(place())); });
+  /* UNSENT TEXT IS KEPT (A079): what is typed in Coding's, Lab's or Studio's
+     box is kept for this account and this project or design, put back when it
+     is drawn again - after a refresh, a crash or a trip elsewhere - with one
+     quiet line saying so. It is let go once the box is empty again, which is
+     what sending does. */
+  const DRAFT = ['dev-msg', 'dsn-prompt', 'studio-refine', 'lab-ask'];
+  const dKey = (id) => 'amv_wsdraft_' + id + '_' + (openId(place()) || 'new');
+  document.addEventListener('input', (e) => {
+    const t = e.target; if (!t || !DRAFT.includes(t.id)) return;
+    saveStr(dKey(t.id), t.value);
+    const k = document.querySelector('.ws-kept'); if (k) k.remove();
+  }, true);
+  const settle = () => setTimeout(() => DRAFT.forEach(id => { const t = document.getElementById(id); if (t && !t.value.trim() && loadStr(dKey(id))) saveStr(dKey(id), ''); }), 80);
+  document.addEventListener('click', settle, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Enter') settle(); }, true);
+  function draftsBack(){
+    DRAFT.forEach(id => {
+      const t = document.getElementById(id); if (!t || t.value) return;
+      const v = loadStr(dKey(id)) || ''; if (!v) return;
+      t.value = v;
+      try { t.dispatchEvent(new Event('input', { bubbles: true })); } catch (e) {}
+      saveStr(dKey(id), v);
+      if (!document.querySelector('.ws-kept') && t.parentElement) {
+        const n = el('p', 'ws-kept', tr('Your unsent message was kept.')); n.setAttribute('role', 'status');
+        t.parentElement.insertAdjacentElement('beforebegin', n);
+      }
+    });
+  }
   window.renderWorkspaceView = function(){
     const p = place();
+    if (asked === null) asked = (typeof _W0 === 'string' && _W0) || new URLSearchParams(location.search).get('w') || '';
+    if (asked) {
+      const want = asked; asked = '';
+      const rec = (Array.isArray(_SESSIONS) ? _SESSIONS : []).find(x => x && x.id === want);
+      if (rec && PLACE[p].kinds.includes(rec.kind)) { if (openId(p) !== want) { _sessResume(want); return; } }
+      else { ST.missing[p] = true; _WS_HOME[p] = true; addr(''); }
+    }
     frame(p);
-    if (_WS_HOME[p]) return ST.pane[p] === 'plugins' ? plugins(p) : library(p);
+    if (_WS_HOME[p]) { addr(''); return ST.pane[p] === 'plugins' ? plugins(p) : library(p); }
+    addr(openId(p));
     ST.pane[p] = 'library';
     const kind = p === 'studio' ? 'studio' : _wsKind('script');
     (kind === 'studio' ? renderDesignView : kind === 'lab' ? renderLabView : renderCodeView)();
@@ -613,7 +670,7 @@
       if (dp && kind === 'studio') dp.placeholder = tr('An interactive 3D model of a coffee machine you can spin and take apart…');
     };
     purpose(); setTimeout(purpose, 0);
-    const mount = () => { try { purpose(); _mountMobilePaneToggle(kind); } catch (e) {} };
+    const mount = () => { try { purpose(); _mountMobilePaneToggle(kind); draftsBack(); } catch (e) {} };
     if (kind === 'dev' && !document.getElementById('dev-shell')) _lazyLoad('code-view.js', () => !!document.getElementById('dev-shell')).then(mount);
     else mount();
   };
@@ -1551,6 +1608,8 @@
     if (document.getElementById('ws-css')) return;
     const st = document.createElement('style'); st.id = 'ws-css';
     st.textContent = `
+.ws-missing{margin:0 0 var(--sp-4);padding:var(--sp-3) var(--sp-4);border:1px solid var(--bd);border-radius:var(--r-md);color:var(--tx);font-size:var(--t-base)}
+.ws-kept{margin:0 0 var(--sp-2);color:var(--mu);font-size:var(--t-sm)}
 #ws-side{flex-direction:column;width:var(--sbw);min-width:var(--sbw);height:100%;padding:var(--sp-3) var(--sp-2);gap:var(--sp-4);border-right:1px solid var(--bd);background:var(--bg);overflow-y:auto;box-sizing:border-box}
 body.ws-side-cl #ws-side{display:none!important}
 .ws-nav{display:flex;flex-direction:column;gap:2px}

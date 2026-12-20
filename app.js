@@ -6897,6 +6897,10 @@ const _tabForSlug=(slug)=>slug==='design'?'studio':slug==='script'?'script':(Obj
    address that works until somebody refreshes is worse than no address - and
    on a host with no rewrite every one of those links would 404 the moment it
    was shared. */
+/* The work the address names (?w=), read once as the page starts - before
+   boot draws the remembered tab, which takes it out of the address. Coding
+   and Studio open it the first time they are drawn (workspace.js). */
+const _W0=(()=>{ try{ return new URLSearchParams(location.search).get('w')||''; }catch(e){ return ''; } })();
 let _pathRouting=false;
 function _slugFromPath(){
   try{
@@ -7100,6 +7104,9 @@ function setTab(t){
      index.html - and that is the owner's to add, not something this file can
      assert from here. */
   try{
+    /* The open project or design (?w=, workspace.js) belongs to Coding and
+       Studio only; anywhere else it is taken out of the address. */
+    const _q=(()=>{ const q=new URLSearchParams(location.search); if(!/^(script|studio|dev|lab|build)$/.test(t)) q.delete('w'); const s=q.toString(); return s?'?'+s:''; })();
     const _slug=_URL_TABS[t];
     if(_slug){
       /* Paths only once this host has shown it serves them (see _tabFromURL).
@@ -7107,16 +7114,17 @@ function setTab(t){
          refresh anywhere. */
       if(_pathRouting){
         const want='/'+_slug;
-        if(location.pathname!==want) history.replaceState(null,'',want+location.search);
+        if(location.pathname!==want) history.replaceState(null,'',want+_q);
       } else {
         const want='#/'+_slug;
-        if(location.hash!==want) history.replaceState(null,'',location.pathname+location.search+want);
+        if(location.hash!==want) history.replaceState(null,'',location.pathname+_q+want);
       }
     } else if(_pathRouting && _slugFromPath()){
-      history.replaceState(null,'','/'+location.search);
+      history.replaceState(null,'','/'+_q);
     } else if(/^#\/[a-z]+$/.test(location.hash||'')){
-      history.replaceState(null,'',location.pathname+location.search);
+      history.replaceState(null,'',location.pathname+_q);
     }
+    if(location.search!==_q) history.replaceState(null,'',location.pathname+_q+location.hash);
   }catch(e){}
   /* New chat is an action, not a place: the open conversation is marked in
      Recents, so this entry is never shown as the one you are on. */
