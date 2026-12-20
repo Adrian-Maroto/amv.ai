@@ -128,6 +128,38 @@ section('A project or design can be renamed, and the name stays');
   ok(asked === 'Delete this design?', 'deleting says what is deleted, not "session"', asked);
 }
 
+section('With no server, nothing claims to have been saved or connected');
+{
+  const r = await page.evaluate(async () => {
+    try { closeOvr(); } catch (e) {}
+    const said = []; const o = window.toast; window.toast = (m) => said.push(String(m));
+    openTelegramConnect(); await new Promise(x => setTimeout(x, 500));
+    document.getElementById('tg-go').click(); await new Promise(x => setTimeout(x, 800));
+    const tg = { said: said.splice(0), err: (document.getElementById('tg-err') || {}).textContent || '', open: !!document.getElementById('tg-go') };
+    try { closeOvr(); } catch (e) {}
+    await openCalendarFeeds(); await new Promise(x => setTimeout(x, 500));
+    const cal = (document.getElementById('ovr').innerText || '').replace(/\s+/g, ' ');
+    try { closeOvr(); } catch (e) {}
+    window.toast = o;
+    let threw = ''; try { await AMV_API._fetch('/v1/anything', { method: 'POST', body: '{}' }); } catch (e) { threw = e.code; }
+    return { tg, cal, threw };
+  });
+  ok(!r.tg.said.some(m => /connected/i.test(m)) && /not connected to a backend/.test(r.tg.err) && r.tg.open, 'Telegram does not say it connected, and says why', r.tg);
+  ok(/This needs AMV’s server/.test(r.cal), 'the calendar list says it needs the server', r.cal.slice(0, 160));
+  ok(r.threw === 'no_backend', 'a request with no server stops, rather than reaching the page’s own host', r.threw);
+}
+
+section('Handoff takes an email address or crew, and nothing else');
+{
+  await page.evaluate(() => { try { closeOvr(); } catch (e) {} setTab('handoff'); });
+  await page.waitForSelector('#ho-title', { timeout: 15000 });
+  await page.fill('#ho-title', 'Q3 intro'); await page.fill('#ho-to', 'not an email');
+  await page.click('[data-dact="hoSend"]'); await page.waitForTimeout(600);
+  const r = await page.evaluate(() => ({ err: [...document.querySelectorAll('.ho-err')].map(x => x.textContent).join(' '), saved: load('amv_handoffs_out') ? load('amv_handoffs_out').filter(x => x.title === 'Q3 intro').length : 0 }));
+  ok(/not an email address/.test(r.err) && r.saved === 0, 'it says so, and nothing is saved', r);
+  await page.fill('#ho-title', ''); await page.fill('#ho-to', '');
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 section('Sign-up with no server says the account is on this device only');

@@ -25,9 +25,11 @@ const run = (plan) => page.evaluate(async (plan) => {
   };
   const live = AMV_API.live; AMV_API.live = true;
   const tok = AMV_API.token; AMV_API.token = AMV_API.token || 't';
+  /* A deployment always has a server address; with none, AMV refuses to call at all. */
+  const base = AMV_API.base; AMV_API.base = AMV_API.base || location.origin;
   let out = null, err = null;
   try { out = await AMV_API.connectAct('slack.post', { channel: '#team', text: 'hi' }); } catch (e) { err = e.message; }
-  window.fetch = real; AMV_API.live = live; AMV_API.token = tok;
+  window.fetch = real; AMV_API.live = live; AMV_API.token = tok; AMV_API.base = base;
   return { bodies, out, err };
 }, plan);
 

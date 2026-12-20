@@ -35946,5 +35946,24 @@
   "it": "Eliminare questo progetto?",
   "ko": "이 프로젝트를 삭제할까요?",
   "ta": "இந்தத் திட்டத்தை நீக்கவா?"
+ },
+ "That is not an email address. Type one, or crew.": {
+  "es": "Eso no es una dirección de correo. Escribe una, o crew.",
+  "zh": "这不是电子邮件地址。请输入一个，或输入 crew。",
+  "hi": "यह ईमेल पता नहीं है। एक लिखें, या crew लिखें।",
+  "ar": "هذا ليس عنوان بريد إلكتروني. اكتب عنوانًا، أو crew.",
+  "pt": "Isso não é um endereço de e-mail. Digite um, ou crew.",
+  "fr": "Ce n’est pas une adresse e-mail. Saisissez-en une, ou crew.",
+  "de": "Das ist keine E-Mail-Adresse. Gib eine ein, oder crew.",
+  "ja": "メールアドレスではありません。アドレスか crew を入力してください。",
+  "ru": "Это не адрес электронной почты. Введите адрес или crew.",
+  "id": "Itu bukan alamat email. Ketik alamat email, atau crew.",
+  "bn": "এটি ইমেল ঠিকানা নয়। একটি লিখুন, অথবা crew লিখুন।",
+  "ur": "یہ ای میل پتہ نہیں ہے۔ ایک لکھیں، یا crew لکھیں۔",
+  "tr": "Bu bir e-posta adresi değil. Bir adres ya da crew yazın.",
+  "vi": "Đó không phải là địa chỉ email. Hãy nhập một địa chỉ, hoặc crew.",
+  "it": "Non è un indirizzo email. Scrivine uno, oppure crew.",
+  "ko": "이메일 주소가 아닙니다. 주소를 입력하거나 crew를 입력하세요.",
+  "ta": "இது மின்னஞ்சல் முகவரி அல்ல. ஒன்றை உள்ளிடுங்கள், அல்லது crew என உள்ளிடுங்கள்."
  }
 }

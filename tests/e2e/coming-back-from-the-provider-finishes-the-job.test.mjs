@@ -83,10 +83,12 @@ section('And the code actually reaches the server');
        the toast without clearing first found that one and reported this run as a
        failure, which is a test measuring the previous step. */
     document.querySelectorAll('.toast, #toast, [class*="toast"]').forEach(e => e.remove());
+    /* A deployment always has a server address; with none, AMV refuses to call at all. */
+    const wasBase = AMV_API.base; if (!AMV_API.base) AMV_API.base = location.origin;
     history.replaceState(null, '', location.pathname + '?code=' + encodeURIComponent(args.code) + '&state=' + args.state);
     checkOAuthCallback();
     await new Promise(r => setTimeout(r, 500));
-    window.fetch = realFetch;
+    window.fetch = realFetch; AMV_API.base = wasBase;
     return { calls: seenCalls, search: location.search,
              toast: (document.querySelector('.toast, #toast, [class*="toast"]') || {}).textContent || '' };
   }, { code: CODE, state: STATE });
@@ -161,11 +163,12 @@ section('A return that is not ours is left completely alone');
       if (String(u).includes('/v1/connect/finish')) { called++; }
       return realFetch(u, o);
     };
+    const wasBase = AMV_API.base; if (!AMV_API.base) AMV_API.base = location.origin;
     history.replaceState(null, '', location.pathname + '?code=somebody-elses&state=not-ours');
     checkOAuthCallback();
     await new Promise(r => setTimeout(r, 200));
     const out = { called, search: location.search };
-    window.fetch = realFetch;
+    window.fetch = realFetch; AMV_API.base = wasBase;
     history.replaceState(null, '', location.pathname);
     return out;
   });

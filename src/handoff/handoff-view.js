@@ -566,11 +566,16 @@ async function _hoDeliver(rec){
 /* One send at a time. The button stays on screen while the request is in
    flight, and a second click would hand the same work over twice. */
 let _HO_SENDING=false;
+/* A recipient is crew or one email address; anything else would be sent nowhere. */
+function _hoToOk(to){ to=String(to||'').trim(); return /^crew$/i.test(to) || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to); }
 async function hoSend(){
   if(_HO_SENDING) return;
   const t=($('ho-title')||{}).value, ctx=($('ho-ctx')||{}).value, to=($('ho-to')||{}).value;
   if(!t||!t.trim()){ _hoFieldErr($('ho-title'), T('Add a title for the handoff')); return; }
   if(!to||!to.trim()){ _hoFieldErr($('ho-to'), T('Who are you handing off to? An email address, or crew.')); return; }
+  /* An address, or crew - nothing else is saved as a recipient (customer
+     test 67, Dec 20): "not an email" was kept as one, waiting to be sent. */
+  if(!_hoToOk(to)){ _hoFieldErr($('ho-to'), T('That is not an email address. Type one, or crew.')); return; }
   const work=S._hoPulled||null;
   const _k='h'+Date.now().toString(36)+_rid(8);
   const rec={ id:_k, key:_k, title:t.trim(), context:(ctx||'').trim(), to:to.trim(),

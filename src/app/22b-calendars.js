@@ -33,7 +33,7 @@ async function openCalendarFeeds() {
   try { d = await AMV_API.calFeeds(); } catch (e) { d = null; }
   const b = $('cf-body'); if (!b) return;
   if (!d) {
-    b.innerHTML = '<div class="ml-err">' + escH(T('Could not reach AMV just now. Try again in a moment.')) + '</div>';
+    b.innerHTML = '<div class="ml-err">' + escH(_srvWhy('Could not reach AMV just now. Try again in a moment.')) + '</div>';
     return;
   }
 

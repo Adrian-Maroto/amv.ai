@@ -78,7 +78,12 @@ section('The controls that were fixed still wait');
   const fn = (name) => {
     const at = bundle.indexOf('function ' + name + '(');
     if(at < 0) return '';
-    return bundle.slice(at, at + 2600);
+    /* To the next top-level function, not a fixed length: a fixed window lost
+       the call when a line was added above it, and could also reach into the
+       NEXT function and find the await there. */
+    const rest = bundle.slice(at + 1);
+    const m = rest.search(/\n(?:async )?function [\w$]+\(/);
+    return bundle.slice(at, m < 0 ? bundle.length : at + 1 + m);
   };
   const waits = [
     ['pauseAllAutonomous', /await _setAutonomyEverywhere\(/],

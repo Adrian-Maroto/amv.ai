@@ -819,6 +819,11 @@ const AMV_API = {
   get live(){ return !!this.base; },
 
   async _fetch(path, opts, _retried){
+    /* NO SERVER IS NOT A SUCCESS (customer test 79, Dec 20): with no server
+       address the request went to the page's own host, which answers with a
+       page - so a caller reading r.ok said "Telegram connected" for a token
+       that was never sent anywhere. It stops here, saying why. */
+    if(!this.base) throw Object.assign(new Error('AMV is not connected to a backend on this device.'),{code:'no_backend'});
     const o = opts||{};
     if(!o.credentials && /^\/auth\//.test(path)) o.credentials = _authCreds();
     o.headers = Object.assign({'Content-Type':'application/json'}, o.headers||{});
@@ -43759,7 +43764,7 @@ async function openCalendarFeeds() {
   try { d = await AMV_API.calFeeds(); } catch (e) { d = null; }
   const b = $('cf-body'); if (!b) return;
   if (!d) {
-    b.innerHTML = '<div class="ml-err">' + escH(T('Could not reach AMV just now. Try again in a moment.')) + '</div>';
+    b.innerHTML = '<div class="ml-err">' + escH(_srvWhy('Could not reach AMV just now. Try again in a moment.')) + '</div>';
     return;
   }
 
