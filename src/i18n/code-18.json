@@ -36497,5 +36497,43 @@
   "it": "Lavoro",
   "ko": "작업",
   "ta": "பணி"
+ },
+ "AMV could not open this work. It may have been removed or no longer be shared with you, or the connection dropped.": {
+  "es": "AMV no pudo abrir este trabajo. Puede que se haya eliminado, que ya no se comparta contigo o que la conexión se haya cortado.",
+  "zh": "AMV 无法打开这项工作。它可能已被删除、不再与你共享，或者连接中断了。",
+  "hi": "AMV यह काम नहीं खोल सका। हो सकता है इसे हटा दिया गया हो, अब आपके साथ साझा न हो, या कनेक्शन टूट गया हो।",
+  "ar": "تعذّر على AMV فتح هذا العمل. ربما حُذف أو لم يعد مشاركًا معك، أو انقطع الاتصال.",
+  "pt": "O AMV não conseguiu abrir este trabalho. Pode ter sido removido, não estar mais compartilhado com você ou a conexão caiu.",
+  "fr": "AMV n’a pas pu ouvrir ce travail. Il a peut-être été supprimé, n’est plus partagé avec vous, ou la connexion a été coupée.",
+  "de": "AMV konnte diese Arbeit nicht öffnen. Sie wurde vielleicht entfernt, wird nicht mehr mit dir geteilt, oder die Verbindung ist abgebrochen.",
+  "ja": "AMV はこの作業を開けませんでした。削除された、共有が解除された、または接続が切れた可能性があります。",
+  "ru": "AMV не удалось открыть эту работу. Возможно, её удалили, она больше не доступна вам или прервалось соединение.",
+  "id": "AMV tidak dapat membuka pekerjaan ini. Mungkin sudah dihapus, tidak lagi dibagikan dengan Anda, atau koneksinya terputus.",
+  "bn": "AMV এই কাজটি খুলতে পারেনি। হয়তো এটি সরানো হয়েছে, আর আপনার সঙ্গে শেয়ার করা নেই, বা সংযোগ বিচ্ছিন্ন হয়েছে।",
+  "ur": "AMV یہ کام نہیں کھول سکا۔ شاید اسے ہٹا دیا گیا ہو، اب آپ کے ساتھ شیئر نہ ہو، یا کنکشن ٹوٹ گیا ہو۔",
+  "tr": "AMV bu işi açamadı. Kaldırılmış, artık sizinle paylaşılmıyor ya da bağlantı kopmuş olabilir.",
+  "vi": "AMV không mở được công việc này. Có thể nó đã bị xóa, không còn được chia sẻ với bạn, hoặc kết nối bị ngắt.",
+  "it": "AMV non è riuscito ad aprire questo lavoro. Potrebbe essere stato rimosso, non essere più condiviso con te, o la connessione si è interrotta.",
+  "ko": "AMV가 이 작업을 열 수 없습니다. 삭제되었거나 더 이상 공유되지 않거나 연결이 끊겼을 수 있습니다.",
+  "ta": "AMV இந்தப் பணியைத் திறக்க முடியவில்லை. அது நீக்கப்பட்டிருக்கலாம், இனி உங்களுடன் பகிரப்படாமல் இருக்கலாம், அல்லது இணைப்பு துண்டிக்கப்பட்டிருக்கலாம்."
+ },
+ "You can ask {0} to hand it over again.": {
+  "es": "Puedes pedir a {0} que te lo vuelva a pasar.",
+  "zh": "你可以请 {0} 再交接一次。",
+  "hi": "आप {0} से इसे फिर से सौंपने को कह सकते हैं।",
+  "ar": "يمكنك أن تطلب من {0} تسليمه مرة أخرى.",
+  "pt": "Você pode pedir a {0} que o entregue novamente.",
+  "fr": "Vous pouvez demander à {0} de vous le transmettre à nouveau.",
+  "de": "Du kannst {0} bitten, es dir noch einmal zu übergeben.",
+  "ja": "{0} にもう一度引き継いでもらうよう頼めます。",
+  "ru": "Можно попросить {0} передать её снова.",
+  "id": "Anda bisa meminta {0} untuk menyerahkannya lagi.",
+  "bn": "আপনি {0}-কে এটি আবার হস্তান্তর করতে বলতে পারেন।",
+  "ur": "آپ {0} سے اسے دوبارہ حوالے کرنے کو کہہ سکتے ہیں۔",
+  "tr": "{0} kişisinden bunu yeniden devretmesini isteyebilirsiniz.",
+  "vi": "Bạn có thể nhờ {0} bàn giao lại.",
+  "it": "Puoi chiedere a {0} di passartelo di nuovo.",
+  "ko": "{0}에게 다시 넘겨 달라고 요청할 수 있습니다.",
+  "ta": "{0} அவர்களிடம் இதை மீண்டும் ஒப்படைக்கச் சொல்லலாம்."
  }
 }

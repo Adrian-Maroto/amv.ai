@@ -891,12 +891,30 @@ function _hoShowIfOpen(kind, rec){
 const _hoWho = item => (item && item.by && item.by !== ((S.user && S.user.email) || '')) ? item.by : '';
 
 /* Open handed-over work as itself. */
+/* WORK THAT CANNOT BE OPENED SAYS SO ON ITS CARD, WITH A WAY ON (Build 26
+   A106). A toast said "That work could not be opened" and was gone; the card
+   looked as openable as before. Now the card itself says why it may be -
+   removed, no longer shared with you, or the connection - and offers Try
+   again, and asking the sender to hand it over again. */
+function _hoGone(hid){
+  const card = document.querySelector('.ho-card[data-ho-id="' + CSS.escape(String(hid)) + '"]');
+  const h = (_hoIn().concat(_hoOut())).find(x => x && x.id === hid) || {};
+  const who = h.from || h.to || '';
+  const say = T('AMV could not open this work. It may have been removed or no longer be shared with you, or the connection dropped.') + (who ? ' ' + T('You can ask {0} to hand it over again.').replace('{0}', who) : '');
+  if(!card){ toast(say, 'error', 7000); return; }
+  let box = card.querySelector('.ho-gone');
+  if(!box){ box = document.createElement('div'); box.className = 'ho-gone'; box.setAttribute('role', 'alert'); card.appendChild(box); }
+  box.replaceChildren(document.createTextNode(say + ' '));
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'btn bs'; b.textContent = T('Try again');
+  b.addEventListener('click', (e) => { e.stopPropagation(); box.remove(); _hoOpenItem(hid); });
+  box.appendChild(b);
+}
 async function _hoOpenItem(hid){
   let found = _hoFindLocal(hid);
   let item = null;
   if(window.AMV_API && AMV_API.live){
     try{ item = await AMV_API.handoffItem(hid); }
-    catch(e){ if(!found){ toast((e && e.message) || T('That work could not be opened.'), 'error', 6000); return; } }
+    catch(e){ if(!found){ _hoGone(hid); return; } }
   } else if(!found){
     toast(T('Opening handed-over work needs AMV’s server, and this copy is not connected to one.'), 'info', 6000); return;
   }

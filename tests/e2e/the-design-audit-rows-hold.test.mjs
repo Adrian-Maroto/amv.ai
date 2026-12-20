@@ -464,6 +464,48 @@ section('A097: before Send, the form says who gets what');
   await page.evaluate(() => { S._hoPulled = null; document.getElementById('ho-title').value = ''; document.getElementById('ho-to').value = ''; setTab('chat'); });
 }
 
+section('A099: handed-over work opens on a device that never had it, as itself');
+{
+  const r = await page.evaluate(async () => {
+    const was = { base: AMV_API.base, item: AMV_API.handoffItem, tok: AMV_API.token };
+    AMV_API.base = 'https://stub.amv.test'; AMV_API.token = AMV_API.token || 't';
+    const items = {
+      hd1: { id: 'hd1', kind: 'studio', title: 'Jazz poster', v: 3, from: 'dana@example.com', to: 'sam@example.com', data: { state: { artifacts: [{ id: 'a9', type: 'graphic', brief: 'Jazz poster', html: '<h1>Jazz</h1>', history: [{ brief: 'Jazz poster', html: '<h1>Jazz</h1>', ts: 1 }] }], activeId: 'a9' } } },
+      hd2: { id: 'hd2', kind: 'dev', title: 'Gym site', v: 2, from: 'dana@example.com', to: 'sam@example.com', data: { state: { log: [{ role: 'user', text: 'Make a gym site' }], project: { 'index.html': { content: '<h1>Gym</h1>' } }, activePath: 'index.html' } } },
+    };
+    AMV_API.handoffItem = async (id) => items[id];
+    _SESSIONS = []; _persistSessions();
+    await _hoOpenItem('hd1'); await new Promise(x => setTimeout(x, 1200));
+    const studio = { tab: S.tab, design: (_studioActive() || {}).brief, ho: (_SESSIONS.find(x => x.ho && x.ho.id === 'hd1') || {}).ho };
+    await _hoOpenItem('hd2'); await new Promise(x => setTimeout(x, 1200));
+    const code = { tab: S.tab, file: (_DEV.project['index.html'] || {}).content, ho: (_SESSIONS.find(x => x.ho && x.ho.id === 'hd2') || {}).ho };
+    const before = _SESSIONS.length; await _hoOpenItem('hd1'); await new Promise(x => setTimeout(x, 600));
+    const again = _SESSIONS.length;
+    AMV_API.base = was.base; AMV_API.handoffItem = was.item; AMV_API.token = was.tok;
+    return { studio, code, before, again };
+  });
+  ok(r.studio.tab === 'studio' && r.studio.design === 'Jazz poster' && r.studio.ho.role === 'to' && r.studio.ho.v === 3, 'a design opens in Studio, as the version it is, marked as received', r.studio);
+  ok(r.code.tab === 'script' && r.code.file === '<h1>Gym</h1>' && r.code.ho.v === 2, 'a project opens in Coding with its files', r.code);
+  ok(r.again === r.before, 'opening it again opens the same copy, not a second one', r);
+  await page.evaluate(() => setTab('chat'));
+}
+
+section('A106: work that cannot be opened says so on its card, with a way on');
+{
+  await page.evaluate(() => { store('amv_handoffs_in', [{ id: 'hgone', from: 'dana@example.com', to: 'sam@example.com', title: 'Q3 deck', status: 'open', at: Date.now(), item: { kind: 'studio', title: 'Jazz poster' } }]);
+    window.__was = { base: AMV_API.base, item: AMV_API.handoffItem, tok: AMV_API.token }; AMV_API.base = 'https://stub.amv.test'; AMV_API.token = AMV_API.token || 't';
+    AMV_API.handoffItem = async () => { throw new Error('That work could not be opened.'); };
+    S._hoInbox = 'received'; S._hoNoSync = true; setTab('handoffs'); });
+  await page.waitForSelector('.ho-card[data-ho-id="hgone"]', { timeout: 15000 });
+  await page.click('.ho-card[data-ho-id="hgone"]'); await page.waitForTimeout(500);
+  const r = await page.evaluate(() => { const g = document.querySelector('.ho-card[data-ho-id="hgone"] .ho-gone'); return { text: g ? g.textContent : '', retry: !!(g && g.querySelector('button')) }; });
+  ok(/may have been removed or no longer be shared with you/.test(r.text) && /ask dana@example.com to hand it over again/.test(r.text), 'the card says why it may be, and who to ask', r.text);
+  let opened = await page.evaluate(async () => { let n = 0; AMV_API.handoffItem = async () => { n++; return { id: 'hgone', kind: 'studio', title: 'Jazz poster', v: 1, from: 'dana@example.com', to: 'sam@example.com', data: { state: { artifacts: [{ id: 'z', type: 'graphic', brief: 'Jazz poster', html: '<h1>J</h1>', history: [] }], activeId: 'z' } } }; };
+    document.querySelector('.ho-card[data-ho-id="hgone"] .ho-gone button').click(); await new Promise(x => setTimeout(x, 1200)); return { n, tab: S.tab }; });
+  ok(r.retry && opened.n >= 1 && opened.tab === 'studio', 'Try again tries again, and opens it when it can', opened);
+  await page.evaluate(() => { AMV_API.base = window.__was.base; AMV_API.handoffItem = window.__was.item; AMV_API.token = window.__was.tok; store('amv_handoffs_in', []); setTab('chat'); });
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold') > 0) process.exitCode = 1;
