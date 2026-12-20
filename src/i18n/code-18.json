@@ -36003,5 +36003,43 @@
   "it": "Come elimino il mio account?",
   "ko": "계정은 어떻게 삭제하나요?",
   "ta": "என் கணக்கை எப்படி நீக்குவது?"
+ },
+ "Import a calendar": {
+  "es": "Importar un calendario",
+  "zh": "导入日历",
+  "hi": "कैलेंडर आयात करें",
+  "ar": "استيراد تقويم",
+  "pt": "Importar um calendário",
+  "fr": "Importer un calendrier",
+  "de": "Kalender importieren",
+  "ja": "カレンダーを取り込む",
+  "ru": "Импортировать календарь",
+  "id": "Impor kalender",
+  "bn": "একটি ক্যালেন্ডার আমদানি করুন",
+  "ur": "کیلنڈر درآمد کریں",
+  "tr": "Takvim içe aktar",
+  "vi": "Nhập lịch",
+  "it": "Importa un calendario",
+  "ko": "캘린더 가져오기",
+  "ta": "நாள்காட்டியை இறக்குமதி செய்"
+ },
+ "Add any calendar that gives you a subscription link, such as Apple or Proton. AMV reads it and never changes it.": {
+  "es": "Añade cualquier calendario que te dé un enlace de suscripción, como Apple o Proton. AMV lo lee y nunca lo cambia.",
+  "zh": "添加任何提供订阅链接的日历，例如 Apple 或 Proton。AMV 只读取，从不更改。",
+  "hi": "कोई भी कैलेंडर जोड़ें जो सदस्यता लिंक देता हो, जैसे Apple या Proton। AMV उसे पढ़ता है और कभी नहीं बदलता।",
+  "ar": "أضف أي تقويم يمنحك رابط اشتراك، مثل Apple أو Proton. يقرؤه AMV ولا يغيّره أبدًا.",
+  "pt": "Adicione qualquer calendário que ofereça um link de assinatura, como Apple ou Proton. O AMV lê e nunca o altera.",
+  "fr": "Ajoutez tout calendrier qui fournit un lien d’abonnement, comme Apple ou Proton. AMV le lit et ne le modifie jamais.",
+  "de": "Füge jeden Kalender hinzu, der einen Abo-Link anbietet, etwa Apple oder Proton. AMV liest ihn und ändert ihn nie.",
+  "ja": "Apple や Proton など、購読リンクを提供するカレンダーを追加できます。AMV は読み取るだけで、変更しません。",
+  "ru": "Добавьте любой календарь со ссылкой для подписки, например Apple или Proton. AMV читает его и никогда не изменяет.",
+  "id": "Tambahkan kalender apa pun yang memberi tautan langganan, seperti Apple atau Proton. AMV membacanya dan tidak pernah mengubahnya.",
+  "bn": "সাবস্ক্রিপশন লিংক দেয় এমন যেকোনো ক্যালেন্ডার যোগ করুন, যেমন Apple বা Proton। AMV এটি পড়ে, কখনও বদলায় না।",
+  "ur": "کوئی بھی کیلنڈر شامل کریں جو سبسکرپشن لنک دیتا ہو، جیسے Apple یا Proton۔ AMV اسے پڑھتا ہے اور کبھی نہیں بدلتا۔",
+  "tr": "Apple veya Proton gibi abonelik bağlantısı veren herhangi bir takvimi ekleyin. AMV onu okur, asla değiştirmez.",
+  "vi": "Thêm bất kỳ lịch nào có liên kết đăng ký, như Apple hoặc Proton. AMV chỉ đọc và không bao giờ thay đổi.",
+  "it": "Aggiungi qualsiasi calendario che offra un link di iscrizione, come Apple o Proton. AMV lo legge e non lo modifica mai.",
+  "ko": "Apple이나 Proton처럼 구독 링크를 주는 캘린더를 추가하세요. AMV는 읽기만 하고 절대 바꾸지 않습니다.",
+  "ta": "Apple அல்லது Proton போன்ற சந்தா இணைப்பைத் தரும் எந்த நாள்காட்டியையும் சேர்க்கவும். AMV அதைப் படிக்கும், ஒருபோதும் மாற்றாது."
  }
 }

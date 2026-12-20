@@ -269,8 +269,18 @@ async function financeLinkStart(request, env){
      must be one this deployment may link in. */
   const reqBody = await request.clone().json().catch(() => ({}));
   const allowed = _finCountries(env);
-  const cc = [String(reqBody.country || '').toUpperCase(), String((request.cf && request.cf.country) || '').toUpperCase()]
-    .find(c => allowed.indexOf(c) >= 0) || 'US';
+  /* NEVER A QUIET US LINK (Build 26 A027). The chosen country, else the
+     network's, used to fall through to 'US' when it was not allowed - so
+     somebody in Mexico was sent to a list of American banks with no word
+     about why their own was missing. A known country that is not allowed is
+     refused by name; only a request with no country at all starts in the US. */
+  const asked = String(reqBody.country || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2);
+  const net = String((request.cf && request.cf.country) || '').toUpperCase();
+  const want = asked || net;
+  if(want && allowed.indexOf(want) < 0)
+    return json({ error: 'Linking a bank is not available for ' + want + ' on this AMV yet. It is available for: ' + allowed.join(', ') + '.',
+                  code:'country_unsupported', country: want, countries: allowed }, 409);
+  const cc = want || 'US';
   const body = {
     client_name: 'AMV', language: 'en', country_codes: [cc],
     products: _finProductsFor(cc),

@@ -89,10 +89,21 @@ section('In the US it is the US link it always was');
 
 section('A country that is not switched on cannot sneak in from the page');
 {
+  /* It used to be given a US link instead - never an unapproved market, but
+     a list of American banks to somebody in Spain with no word of why. Now it
+     is refused by name (Build 26 A027), and no link is started at all. */
   const env = mkEnv(); const tok = await signIn(env); linkCalls = [];
-  await call(env, '/v1/finance/link/start', { country: 'ES' }, tok, 'ES');
-  const c = linkCalls[0] || {};
-  ok(JSON.stringify(c.country_codes) === '["US"]', 'Spain not approved: the page asking for it gets the US, never an unapproved market', c.country_codes);
+  const r = await call(env, '/v1/finance/link/start', { country: 'ES' }, tok, 'ES');
+  const d = await r.json();
+  ok(r.status === 409 && d.code === 'country_unsupported' && d.country === 'ES', 'Spain not approved: refused, naming Spain', { status: r.status, d });
+  ok(/not available for ES/.test(d.error) && /US/.test(d.error), 'and it says where a bank can be linked', d.error);
+  ok(linkCalls.length === 0, 'no link is started, so no American bank list appears', linkCalls.length);
+  linkCalls = [];
+  const r2 = await call(env, '/v1/finance/link/start', {}, tok, 'MX');
+  ok(r2.status === 409 && linkCalls.length === 0, 'the same from the network alone: somebody in Mexico is not sent to US banks', r2.status);
+  linkCalls = [];
+  await call(env, '/v1/finance/link/start', {}, tok);
+  ok(JSON.stringify((linkCalls[0] || {}).country_codes) === '["US"]', 'with no country known at all, it is the US, as before', linkCalls[0]);
 }
 
 section('The page is told the truth about where a bank can be linked');

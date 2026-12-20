@@ -509,6 +509,9 @@ function _renderSetPaneInner0(only, into){
       '<div class="ss2"><h3>Your data</h3>'+
         '<div class="prv-data-row"><div><div class="prv-pref-t">Export data</div><div class="prv-pref-s">Download everything AMV has for you as a JSON file.</div></div><button class="btn bs" id="prv-export" style="font-size:var(--t-sm)">Export data</button></div>'+
         '<div class="prv-data-row"><div><div class="prv-pref-t">Import chats</div><div class="prv-pref-s">Bring your chats from another assistant, using the data export it gives you.</div></div><button class="btn bs" id="prv-import" style="font-size:var(--t-sm)">Import</button></div>'+
+        /* Calendar links live with the other imports, not on Connections: a
+           link AMV reads is not an account it signs in to (Build 26 A006). */
+        '<div class="prv-data-row"><div><div class="prv-pref-t">'+escH(T('Import a calendar'))+'</div><div class="prv-pref-s">'+escH(T('Add any calendar that gives you a subscription link, such as Apple or Proton. AMV reads it and never changes it.'))+'</div></div><button class="btn bs" id="prv-calendar" style="font-size:var(--t-sm)">'+escH(T('Import'))+'</button></div>'+
         '<div class="prv-data-row"><div><div class="prv-pref-t">Shared chats</div><div class="prv-pref-s">Manage conversations you\u2019ve shared with a public link.</div></div><button class="btn bs" id="prv-shared" style="font-size:var(--t-sm)">Manage</button></div>'+
         '<div class="prv-data-row"><div><div class="prv-pref-t">Memory preferences</div><div class="prv-pref-s">Control what AMV remembers about you across chats.</div></div><button class="btn bs" id="prv-memory" style="font-size:var(--t-sm)">Open memory</button></div>'+
         (AMV_API.hasSession?'<div class="prv-data-row"><div><div class="prv-pref-t">Keep conversations</div><div class="prv-pref-s" id="prv-ret-s">Older ones are deleted from AMV and from this device. Anything you are still using is never old.</div></div>'+
@@ -554,6 +557,7 @@ function _renderSetPaneInner0(only, into){
     });
     on($('prv-export'),'click',()=>_exportUserData());
     on($('prv-import'),'click',()=>openHistoryImport());
+    on($('prv-calendar'),'click',()=>openCalendarFeeds());
     /* How long conversations are kept (the server enforces it; 34a-retention.js). */
     if($('prv-ret')){
       const sel=$('prv-ret'), sub=$('prv-ret-s');
