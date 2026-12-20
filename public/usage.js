@@ -154,8 +154,18 @@ function _paintServerUsage(){
   };
   try{ if(typeof _srvUsage !== 'undefined' && _srvUsage && _srvUsage.day && _srvUsage.month
          && _srvUsageWho === ((S && S.user && S.user.email) || '')) paint(_srvUsage); }catch(e){}
-  _srvUsageRefresh(true).then(d => { if(d || !shown) paint(d); }).catch(()=>{
-    if(shown) return;
+  /* OLD FIGURES SAY THEY ARE OLD (Build 26 audit A136). The last answer is
+     drawn first; when the fresh one does not come, that answer stayed on
+     screen reading as live. It now says when it is from. */
+  const stale = () => {
+    if(!host.isConnected || host.querySelector('.srv-stale')) return;
+    let at = ''; try{ at = _srvUsageAt ? new Date(_srvUsageAt).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }) : ''; }catch(e){}
+    const p = document.createElement('p'); p.className = 'srv-stale'; p.setAttribute('role', 'status');
+    p.textContent = (at ? T('These are AMV’s figures from {0}.').replace('{0}', at) + ' ' : '') + T('They could not be refreshed just now.');
+    const h = host.querySelector('h3'); if(h) h.after(p); else host.prepend(p);
+  };
+  _srvUsageRefresh(true).then(d => { if(d || !shown) paint(d); else stale(); }).catch(()=>{
+    if(shown){ stale(); return; }
     host.innerHTML = '<h3>Your plan allowance</h3><div class="srv-off">Could not reach the server, so your real allowance is not shown. The figures below are this device\u2019s own tally.</div>';
   });
   function draw(d){
@@ -170,7 +180,9 @@ function _paintServerUsage(){
     };
     const n = v => (+v || 0).toLocaleString();
     const bonus = +(d.month.bonus || 0);
-    const when = at => '<div class="srv-when">'+escH(_usageResetWords(at))+'</div>';
+    /* The reset as a time and a time zone too, not only "in 3 hours" (A135). */
+    const when = at => { let t = ''; try{ t = +at ? new Date(+at).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit', timeZoneName:'short' }) : ''; }catch(e){}
+      return '<div class="srv-when">'+escH(_usageResetWords(at))+(t ? ' ('+escH(t)+')' : '')+'</div>'; };
     const inc = d.included || { pct: d.month.limit > 0 ? Math.min(100, Math.round(d.month.used / d.month.limit * 100)) : 0, resetAt: d.month.resetAt };
     const w5 = d.window5h || {}, top = d.topEngineWeek || {}, ax = d.apexWeek || {};
     host.innerHTML =

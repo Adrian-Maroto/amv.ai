@@ -35718,5 +35718,43 @@
   "it": "Invialo di nuovo",
   "ko": "다시 보내기",
   "ta": "மீண்டும் அனுப்பு"
+ },
+ "These are AMV’s figures from {0}.": {
+  "es": "Estas son las cifras de AMV del {0}.",
+  "zh": "这些是 AMV 在 {0} 的数据。",
+  "hi": "ये AMV के {0} के आँकड़े हैं।",
+  "ar": "هذه أرقام AMV من {0}.",
+  "pt": "Estes são os números do AMV de {0}.",
+  "fr": "Ce sont les chiffres d’AMV du {0}.",
+  "de": "Das sind AMVs Zahlen vom {0}.",
+  "ja": "これは {0} 時点の AMV の数値です。",
+  "ru": "Это данные AMV на {0}.",
+  "id": "Ini angka AMV dari {0}.",
+  "bn": "এগুলো {0}-এর AMV-এর হিসাব।",
+  "ur": "یہ {0} کے AMV کے اعداد ہیں۔",
+  "tr": "Bunlar AMV’nin {0} tarihli rakamları.",
+  "vi": "Đây là số liệu của AMV lúc {0}.",
+  "it": "Questi sono i dati di AMV del {0}.",
+  "ko": "{0} 기준 AMV 수치입니다.",
+  "ta": "இவை {0} அன்றைய AMV எண்ணிக்கைகள்."
+ },
+ "They could not be refreshed just now.": {
+  "es": "No se pudieron actualizar ahora.",
+  "zh": "暂时无法刷新。",
+  "hi": "इन्हें अभी ताज़ा नहीं किया जा सका।",
+  "ar": "تعذّر تحديثها الآن.",
+  "pt": "Não foi possível atualizá-los agora.",
+  "fr": "Ils n’ont pas pu être actualisés pour l’instant.",
+  "de": "Sie konnten gerade nicht aktualisiert werden.",
+  "ja": "今は更新できませんでした。",
+  "ru": "Сейчас их не удалось обновить.",
+  "id": "Angka ini tidak dapat diperbarui saat ini.",
+  "bn": "এখন এগুলো রিফ্রেশ করা যায়নি।",
+  "ur": "انہیں ابھی تازہ نہیں کیا جا سکا۔",
+  "tr": "Şu anda yenilenemedi.",
+  "vi": "Không thể làm mới lúc này.",
+  "it": "Non è stato possibile aggiornarli ora.",
+  "ko": "지금은 새로 고칠 수 없습니다.",
+  "ta": "இவற்றை இப்போது புதுப்பிக்க முடியவில்லை."
  }
 }
