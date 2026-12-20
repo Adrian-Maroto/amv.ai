@@ -3961,8 +3961,12 @@ function track(event, props){
   try{
     if(loadStr('amv_analytics_opt_out')==='1') return;           // user opted out
     if(window.AEGIS && AEGIS.log) AEGIS.log('track', { name:event, ...(props||{}) });
+    /* Sent anywhere only with the analytics answer from the cookie choice
+       (Build 26 audit A209): "Essential only" used to stop the cookies and
+       leave this beacon running, because it read a different switch. */
     const ep=loadStr('amv_analytics_endpoint');                  // operator-configured sink
-    if(ep){ try{ navigator.sendBeacon(ep, JSON.stringify({ event, props:props||{}, ts:Date.now(), anon:_anonId() })); }catch(e){} }
+    const c=_cookieConsent();
+    if(ep && c && c.analytics){ try{ navigator.sendBeacon(ep, JSON.stringify({ event, props:props||{}, ts:Date.now(), anon:_anonId() })); }catch(e){} }
   }catch(e){}
 }
 function _anonId(){ let id=loadStr('amv_anon_id'); if(!id){ id='a_'+_rid(10); saveStr('amv_anon_id',id); } return id; }

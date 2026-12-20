@@ -3,6 +3,10 @@
    once the page is idle (_crewPrefetch). A classic script in the page's own
    scope, so it uses the page's helpers and state directly; nothing outside
    Settings calls into it. Moved here whole from 12c (audit: code splitting). */
+/* One answer for analytics (Build 26 audit A209): the cookie choice. This
+   switch used to read its own opt-out flag, so after "Essential only" - or
+   Manage, which says analytics are off - it showed analytics on. */
+function _prvAnalyticsOn(){ try{ const c=_cookieConsent(); return !!(c && c.analytics) && loadStr('amv_analytics_opt_out')!=='1'; }catch(e){ return false; } }
 /* THIS DEVICE, AND THE CONTROL THAT REVOKES THE REST.
 
    Two things were wrong here, and both were in the Security pane - the screen
@@ -503,7 +507,7 @@ function _renderSetPaneInner0(only, into){
          so it offered a choice that did not exist. */
       '<div class="ss2"><h3>Preferences</h3>'+
         '<div class="prv-pref"><div><div class="prv-pref-t">Location metadata</div><div class="prv-pref-s">Allow AMV to use coarse location (city/region) to improve results like local search and time-aware answers.</div></div><label class="sw"><input type="checkbox" id="prv-location" '+(loadStr('amv_location_opt')==='1'?'checked':'')+'><span class="sw-sl"></span></label></div>'+
-        '<div class="prv-pref"><div><div class="prv-pref-t">Usage analytics</div><div class="prv-pref-s">Anonymous product analytics that help improve AMV. Never sold or shared.</div></div><label class="sw"><input type="checkbox" id="prv-analytics" '+(loadStr('amv_analytics_opt_out')==='1'?'':'checked')+'><span class="sw-sl"></span></label></div>'+
+        '<div class="prv-pref"><div><div class="prv-pref-t">Usage analytics</div><div class="prv-pref-s">Anonymous product analytics that help improve AMV. Never sold or shared.</div></div><label class="sw"><input type="checkbox" id="prv-analytics" '+(_prvAnalyticsOn()?'checked':'')+'><span class="sw-sl"></span></label></div>'+
       '</div>'+
       // Your data
       '<div class="ss2"><h3>Your data</h3>'+
@@ -584,7 +588,7 @@ function _renderSetPaneInner0(only, into){
       else toast('Analytics disabled','info');
       renderSetPane();
     });
-    on($('prv-analytics'),'change',function(){ saveStr('amv_analytics_opt_out', this.checked?'':'1'); toast(this.checked?'Analytics on - thank you for helping improve AMV':'Analytics off - no product data will be collected','success'); });
+    on($('prv-analytics'),'change',function(){ saveStr('amv_analytics_opt_out', this.checked?'':'1'); try{ _setCookieConsent({analytics:this.checked}); }catch(e){} toast(this.checked?'Analytics on - thank you for helping improve AMV':'Analytics off - no product data will be collected','success'); });
     on($('prv-location'),'change',function(){ saveStr('amv_location_opt', this.checked?'1':'0'); toast(this.checked?'Location metadata on':'Location metadata off','info',2200); });
     on($('prv-shared'),'click',()=>{ openSharedChatsManager(); });
     on($('prv-memory'),'click',()=>{ S.settingsPane=null; setTab('memory'); });

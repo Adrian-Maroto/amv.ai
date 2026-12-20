@@ -668,6 +668,35 @@ section('A201: on a notched phone a dialog’s close and its last control clear 
   await ph.close();
 }
 
+section('A209: the analytics choice is one answer, kept apart from what is required, and readable on a phone');
+{
+  const ph = await bootApp({ viewport: { width: 320, height: 700 } });
+  const p = ph.page;
+  await p.route(/amv\.homes/, r => r.abort());
+  await p.evaluate(() => { localStorage.removeItem('amv_cookie_consent'); document.getElementById('cookie-consent-banner')?.remove(); _initCookieConsent(); });
+  await p.waitForSelector('#cc-decline');
+  const look = await p.evaluate(() => [...document.querySelectorAll('#cookie-consent-banner button')].map(b => ({ t: b.textContent.trim(), small: __under(b.getBoundingClientRect().height, 44), cut: __over(b.scrollWidth, b.clientWidth + 1) })));
+  ok(look.length === 3 && look.every(b => !b.small && !b.cut), 'at 320px each option is a whole word on a 44px button', look);
+  await p.click('#cc-decline');
+  const sent = await p.evaluate(async () => {
+    saveStr('amv_analytics_endpoint', 'https://beacon.invalid/b'); window.__beacons = 0;
+    navigator.sendBeacon = () => { window.__beacons++; return true; };
+    track('test_event');
+    S.settingsPane = 'privacy'; setTab('settings');
+    for (let i = 0; i < 40 && !document.getElementById('prv-analytics'); i++) await new Promise(x => setTimeout(x, 100));
+    const sw = document.getElementById('prv-analytics');
+    const shownOff = sw && !sw.checked;
+    const before = window.__beacons;
+    sw.checked = true; sw.dispatchEvent(new Event('change', { bubbles: true }));
+    track('test_event');
+    return { before, shownOff, consent: (_cookieConsent() || {}).analytics, after: window.__beacons };
+  });
+  ok(sent.before === 0, 'after Essential only, nothing is sent', sent);
+  ok(sent.shownOff === true, 'and Privacy shows analytics off - the same answer', sent);
+  ok(sent.consent === true && sent.after === 1, 'turning it on there is the same answer as Accept, and only then is anything sent', sent);
+  await ph.close();
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold') > 0) process.exitCode = 1;
