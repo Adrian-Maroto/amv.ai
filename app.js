@@ -2355,6 +2355,14 @@ function _askDestructive(title, body, confirmLabel, opts){
     on($('cfm-no'), 'click', no);
     on($('cfm-x'), 'click', no);
     on($('cfm-yes'), 'click', () => { closeOvr(); done(true); });
+    /* A DOUBLE CLICK IS NOT A YES (Build 26 audit A206). The second half of a
+       double click on the button that opened this lands wherever the pointer
+       is, and when the dialog draws Continue there, that was a yes nobody
+       gave. For its first 400ms Continue takes no pointer events, so that
+       click falls through to the panel and does nothing; a person moving to
+       it takes longer than that. Cancel has the keyboard focus, so a held
+       Enter cancels. */
+    try{ const y=$('cfm-yes'); y.classList.add('cfm-arming'); setTimeout(()=>{ try{ y.classList.remove('cfm-arming'); }catch(e){} }, 400); }catch(e){}
     try{
       obs = new MutationObserver(() => { if(!document.getElementById('cfm-yes')) done(false); });
       obs.observe(ovr, { childList:true, subtree:true, attributes:true, attributeFilter:['class'] });

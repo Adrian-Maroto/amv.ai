@@ -619,6 +619,24 @@ section('A199: every dialog close is a 44px box inside its panel, with a mouse t
   ok(bad.length === 0, 'What’s New, calendar feeds, status and import closes are 44px and inside their panel', res);
 }
 
+section('A206: a destructive confirmation names its action, and a double click is not a yes');
+{
+  const page = app.page;
+  await page.evaluate(() => { try { closeOvr(); } catch (e) {} window.__cfm = 'open'; _askDestructive('Delete this job?', 'It stops running.', 'Delete job').then(v => { window.__cfm = v; }); });
+  await page.waitForSelector('#cfm-yes');
+  const label = await page.evaluate(() => document.getElementById('cfm-yes').textContent);
+  const b = await page.evaluate(() => { const r = document.getElementById('cfm-yes').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; });
+  await page.mouse.click(b.x, b.y);                       // the second half of a double click, straight away
+  await page.waitForTimeout(80);
+  const early = await page.evaluate(() => ({ v: window.__cfm, open: !!document.getElementById('cfm-yes') }));
+  ok(label === 'Delete job', 'the button says what it does', label);
+  ok(early.v === 'open' && early.open, 'a click the moment it opens does nothing', early);
+  await page.waitForTimeout(450);
+  await page.mouse.click(b.x, b.y);
+  await page.waitForTimeout(80);
+  ok(await page.evaluate(() => window.__cfm) === true, 'a click after that is a yes', await page.evaluate(() => window.__cfm));
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold') > 0) process.exitCode = 1;
