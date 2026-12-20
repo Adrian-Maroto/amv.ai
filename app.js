@@ -28657,6 +28657,10 @@ function _devRenderLog(){
     if(m.verify) fold+=_devVerifyHTML(m);
     if(m.changes) fold+=_devChangeCardHTML(m);
     if(fold) h+=_devFold(m, fold);
+    /* UNFINISHED, SAID OUTSIDE THE FOLD, WITH A WAY ON (Build 26 A069). What
+       the turn did stays above and can be undone; why it stopped is one small
+       line; Keep going asks for the rest - on the latest turn only. */
+    if(m.why && window._devUnfinHTML) h+=window._devUnfinHTML(m, m===_DEV.log[_DEV.log.length-1]);
     h+='</div>'; return h;
   }).map((h,i)=>h.replace(/^<div /,'<div data-k="'+keys[i]+'" '));
   /* Compared without which folds are open: that is already on the screen,
@@ -28678,6 +28682,7 @@ function _devRenderLog(){
   const sent=fresh.length && _DEV.log.length && _DEV.log[_DEV.log.length-1].role==='user' && fresh[fresh.length-1].dataset.k===keys[keys.length-1];
   for(const n of fresh){
   try{ _devWireChangeCards(n); }catch(e){}
+  if(window._devUnfinWire) window._devUnfinWire(n);
   n.querySelectorAll('details.dev-fold').forEach(d=>on(d,'toggle',()=>keep(d)));
   n.querySelectorAll('[data-ghpr]').forEach(b=>on(b,'click',()=>{
     let gh=null; try{ gh=JSON.parse(decodeURIComponent(b.dataset.ghpr)); }catch(e){}

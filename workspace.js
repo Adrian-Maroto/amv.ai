@@ -1,3 +1,17 @@
+/* An unfinished Coding turn (Build 26 A069): why it stopped, and Keep going
+   on the latest turn. Drawn by _devRenderLog, which lives in the page. */
+function _devUnfinHTML(m, last){
+  const why = { stopped:'You stopped this before it finished.', rounds:'It reached the most steps one request may take.', time:'It reached its time limit.', disconnected:'Your computer stopped answering.' }[m.why];
+  if(!why) return '';
+  return '<div class="dev-unfin" role="status"><span>' + escH(T(why)) + '</span>'
+    + (last ? '<button type="button" class="dev-more" data-dev-more="1">' + escH(T('Keep going')) + '</button>' : '') + '</div>';
+}
+function _devUnfinWire(n){
+  n.querySelectorAll('[data-dev-more]').forEach(b => b.addEventListener('click', () => {
+    if(_DEV.busy) return; b.disabled = true; _devSend(T('Keep going with the rest of my last request.'));
+  }));
+}
+try{ window._devUnfinHTML = _devUnfinHTML; window._devUnfinWire = _devUnfinWire; }catch(e){}
 /* One Coding redraw per frame while a turn works (Build 26 A065). */
 let _devPaintQ = 0;
 function _devRenderLogSoon(){
@@ -1581,6 +1595,8 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
      flickered. It is drawn into a copy, and only the lines that differ are
      put in; the checks under the newest version are kept while they are for
      the same version. */
+  /* Redraws the transcript alone - what a status line or a new version does. */
+  try { window._stRedrawLog = () => { const lg = document.getElementById('st-log'); if (lg) drawLog(lg); }; } catch (e) {}
   function drawLog(log){
     const near = !log.childElementCount || log.scrollHeight - log.scrollTop - log.clientHeight < 120;
     const asks = log.querySelectorAll('.st-u').length;

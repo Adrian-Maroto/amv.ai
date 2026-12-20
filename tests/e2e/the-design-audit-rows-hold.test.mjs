@@ -289,6 +289,52 @@ section('A068: only a new row fades in, briefly, and not with reduced motion');
   await page.evaluate(() => setTab('chat'));
 }
 
+section('A069: an unfinished turn keeps its work, says why, and offers to keep going');
+{
+  const r = await page.evaluate(async () => {
+    _wsNew('script'); for (let i = 0; i < 80 && !document.getElementById('dev-shell'); i++) await new Promise(x => setTimeout(x, 100));
+    _DEV.log = [{ role: 'user', text: 'Add a menu page' }, { role: 'ai', text: 'Added the page; the prices were next.', why: 'stopped', steps: [{ name: 'write_file', input: { path: 'menu.html' }, ok: true }] }];
+    renderCodeView(); await new Promise(x => setTimeout(x, 300));
+    const line = (document.querySelector('#dev-log .dev-unfin') || {}).textContent || '';
+    const kept = /Added the page/.test(document.getElementById('dev-log').textContent);
+    let sent = ''; const real = window._devSend; window._devSend = (t) => { sent = t; };
+    document.querySelector('#dev-log [data-dev-more]').click();
+    window._devSend = real;
+    _DEV.log.push({ role: 'user', text: 'Something else' }); _devRenderLog();
+    const older = !!document.querySelector('#dev-log [data-dev-more]');
+    _DEV.log = [{ role: 'user', text: 'x' }, { role: 'ai', text: 'Done.', why: 'done' }]; _devRenderLog();
+    const finished = document.querySelectorAll('#dev-log .dev-unfin').length;
+    return { line, kept, sent, older, finished };
+  });
+  ok(r.kept && /You stopped this before it finished/.test(r.line), 'the work so far stays, with why it stopped', r);
+  ok(/Keep going with the rest/.test(r.sent), 'Keep going asks for the rest', r.sent);
+  ok(!r.older, 'only the latest turn offers it', r);
+  ok(r.finished === 0, 'a finished turn says nothing of the kind', r);
+  await page.evaluate(() => setTab('chat'));
+}
+
+section('A070: the conversation redrawing never rebuilds the preview');
+{
+  const r = await page.evaluate(async () => {
+    const now = Date.now();
+    _SESSIONS = [{ id: 'sess_p', kind: 'studio', title: 'A poster', updated: now, state: { artifacts: [{ id: 'a1', type: 'graphic', brief: 'A poster', html: '<h1>Poster</h1>', history: [{ brief: 'A poster', html: '<h1>Poster</h1>', ts: now, said: 'Made it.' }] }], activeId: 'a1' } }];
+    _persistSessions(); _sessResume('sess_p');
+    for (let i = 0; i < 60 && !document.querySelector('#vc iframe'); i++) await new Promise(x => setTimeout(x, 100));
+    const f0 = document.querySelector('#vc iframe'), s0 = f0 && (f0.srcdoc || f0.src);
+    let changed = 0; const mo = new MutationObserver(ms => { changed += ms.length; });
+    if (f0) mo.observe(f0, { attributes: true, attributeFilter: ['srcdoc', 'src'] });
+    const a = _studioActive(); const log = document.getElementById('st-log');
+    let drawn = 0;
+    for (let i = 0; i < 20; i++) { a.history[a.history.length - 1].said = 'Made it' + '.'.repeat(i + 1); window._stRedrawLog(); if (document.getElementById('st-log').textContent.includes('Made it' + '.'.repeat(i + 1))) drawn++; await new Promise(x => setTimeout(x, 15)); }
+    await new Promise(x => setTimeout(x, 300)); mo.disconnect();
+    const f1 = document.querySelector('#vc iframe');
+    return { had: !!f0, same: f0 === f1, changed, drawn, kept: f1 && (f1.srcdoc || f1.src) === s0 };
+  });
+  ok(r.drawn === 20, 'the transcript really redrew twenty times', r);
+  ok(r.had && r.same && r.changed === 0 && r.kept, 'Studio: the design’s frame is the same element, never reloaded, while the transcript changes', r);
+  await page.evaluate(() => setTab('chat'));
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold') > 0) process.exitCode = 1;
