@@ -210,8 +210,13 @@ function _apvInspectArtifact(art){
 /* Approve straight from a card (no preview) with a confirm on the consequence. */
 async function apvQuickApprove(id){
   const a=_cwApprovals().find(x=>x.id===id); if(!a){ renderCrewView(); return; }
-  const act=_apvAction(a);
-  if(!await showConfirmAsync(act.line)) return;
+  const act=_apvAction(a), r=a.result||{};
+  /* WHAT IS ABOUT TO HAPPEN, IN FULL (Build 26 audit A168): approving from a
+     card asked only "Approve to send this email." - not to whom, from which
+     account, when or under what subject. The same facts the full preview
+     shows are asked here. */
+  const f=[[T('To'),r.to||a.destination],[T('From'),r.from||a.account],[T('When'),a.scheduledAt],[T('Subject'),r.subject]].filter(x=>x[1]).map(x=>x[0]+': '+x[1]);
+  if(!await showConfirmAsync(act.line+(f.length?'\n\n'+f.join('\n'):''))) return;
   await _apvDoApprove(a);
 }
 async function apvApprove(id){

@@ -173,7 +173,7 @@ Order of work (the audit's own): Connections; work stays where it was left; the 
 | A165 | P0 | Live validation | Crew and tasks | Require setup to explain whether a run needs AMV’s servers or an online paired computer. | open | |
 | A166 | P1 | Preserve and test | Crew and tasks | Preserve weekday selections, local time and time zone when editing a schedule. | open | |
 | A167 | P1 | Design proposal | Crew and tasks | Distinguish queued, running, awaiting approval, paused, failed and finished jobs by label and icon. | open | |
-| A168 | P0 | Design proposal | Crew and tasks | Make approval previews show recipient, exact proposed action, changes and cost before confirmation. | open | |
+| A168 | P0 | Design proposal | Crew and tasks | Make approval previews show recipient, exact proposed action, changes and cost before confirmation. | implemented | The full preview already showed the result, recipient, destination, account and time. Approving straight from a card asked only "Approve to send this email."; it now names To, From, When and Subject too, only those that are known, and saying no sends nothing. Cost: approvals carry no amount, because unattended Crew runs cannot spend or write - nothing is invented in its place. `approving-from-a-card-says-what-happens`. |
 | A169 | P1 | Design proposal | Crew and tasks | Keep rejection, revision and approval visually distinct and return focus to the correct job. | open | |
 | A170 | P1 | Design proposal | Crew and tasks | Show a run history with source account, timestamps, output and one retry route. | open | |
 | A171 | P1 | Design proposal | Crew and tasks | Make missing prerequisites actionable directly on the relevant job. | open | |
