@@ -1,3 +1,54 @@
+/* Where a Coding turn ran (Build 26 A072), used only inside Coding. */
+function _devWhereNow(){
+  try{
+    if(BRIDGE.cloud) return { k:'cloud' };
+    if(bridgeLocal()) return { k:'local', f:String(BRIDGE.folder||'').split(/[\\/]/).filter(Boolean).pop()||'' };
+  }catch(e){}
+  return { k:'browser' };
+}
+function _devWhereWords(w){
+  if(!w) return '';
+  if(w.k==='cloud') return T('on AMV’s cloud computer');
+  if(w.k==='local') return w.f ? T('in {0} on your computer').replace('{0}', w.f) : T('on your computer');
+  return T('in this browser’s sandbox');
+}
+try{ window._devWhereNow = _devWhereNow; window._devWhereWords = _devWhereWords; }catch(e){}
+/* (Lives here, with Coding and Studio, so the page nobody else uses them on
+   does not carry it.)
+   THE SAME WAY BACK DOWN IN CODING AND STUDIO (Build 26 audit A062). Their
+   transcripts follow new output only when the reader is at the bottom (A061),
+   so somebody reading an earlier turn needs one quiet way to the latest -
+   the arrow chat has, beside the log rather than inside it (both logs are
+   redrawn by key, and a stranger among their children would be redrawn away).
+   It shows a dot when something new arrived while the reader was up there. */
+function _logJumpBind(log){
+  if(!log || log._jump) return;
+  const w = document.createElement('div'); w.className = 'log-jump-w';
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'cm-jump log-jump';
+  b.setAttribute('aria-label', T('Jump to the latest message')); b.title = T('Jump to the latest message');
+  { const ns = 'http://www.w3.org/2000/svg', ic = document.createElementNS(ns, 'svg'), d = document.createElementNS(ns, 'path');
+    [['width','16'],['height','16'],['viewBox','0 0 24 24'],['fill','none'],['stroke','currentColor'],['stroke-width','2.2'],['stroke-linecap','round'],['stroke-linejoin','round'],['aria-hidden','true']].forEach(a => ic.setAttribute(a[0], a[1]));
+    d.setAttribute('d', 'M12 5v14M5 12l7 7 7-7'); ic.appendChild(d); b.appendChild(ic); }
+  w.appendChild(b); log.after(w);
+  let lastH = log.scrollHeight;
+  const sync = () => {
+    const up = log.scrollHeight - log.scrollTop - log.clientHeight > log.clientHeight / 2;
+    if(!up) b.classList.remove('new');
+    else if(log.scrollHeight > lastH + 4) b.classList.add('new');
+    lastH = log.scrollHeight;
+    b.classList.toggle('on', up); b.tabIndex = up ? 0 : -1; b.setAttribute('aria-hidden', up ? 'false' : 'true');
+  };
+  b.addEventListener('click', () => {
+    const far = log.scrollHeight - log.scrollTop - log.clientHeight > log.clientHeight * 4;
+    try{ log.scrollTo({ top: log.scrollHeight, behavior: (far || matchMedia('(prefers-reduced-motion: reduce)').matches) ? 'auto' : 'smooth' }); }catch(e){ log.scrollTop = log.scrollHeight; }
+  });
+  log.addEventListener('scroll', sync, { passive: true });
+  try{ new MutationObserver(sync).observe(log, { childList: true, subtree: true, characterData: true }); }catch(e){}
+  log._jump = { sync };
+  sync();
+}
+try{ window._logJumpBind = _logJumpBind; }catch(e){}
+
 /* ═════════════════════════════════════════════════
    SCRIPT AND STUDIO - published as workspace.js (see build.mjs) and fetched
    the first time either opens, or when Build's entries are shown.
@@ -1537,6 +1588,7 @@
     while (log.children.length > news.length) log.lastElementChild.remove();
     if (near || log.querySelectorAll('.st-u').length > asks) log.scrollTop = log.scrollHeight;
     if (window._amvBoxGrow) window._amvBoxGrow(document.getElementById('studio-refine'));
+    try { if (window._logJumpBind) window._logJumpBind(log); } catch (e) {}
   }
   function buildLog(log){
     const a = typeof _studioActive === 'function' ? _studioActive() : null;

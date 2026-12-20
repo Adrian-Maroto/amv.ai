@@ -142,6 +142,48 @@ section('A055: Crew offers a sign-in only when this AMV offers that connection')
   ok(r.job && /cannot connect a calendar yet, so this job cannot run here/.test(r.sheet) && !/Connect Google Calendar/.test(r.sheet), 'a calendar job says it cannot run here, with no button that would be refused', { job: r.job, sheet: r.sheet.slice(0, 200) });
 }
 
+section('A062: Coding has one quiet way back to the latest, and marks what is new');
+{
+  await page.evaluate(async () => { try { closeOvr(); } catch (e) {}
+    _wsLibrary('script'); for (let i = 0; i < 80 && !window._wsNew; i++) await new Promise(r => setTimeout(r, 100));
+    _wsNew('script'); for (let i = 0; i < 80 && !document.getElementById('dev-shell'); i++) await new Promise(r => setTimeout(r, 100));
+    _DEV.log = []; for (let i = 0; i < 40; i++) { _DEV.log.push({ role: 'user', text: 'Question ' + i }); _DEV.log.push({ role: 'ai', text: 'Answer ' + i + ' '.repeat(1) + 'with a few words of reply so the turn has some height.' }); }
+    renderCodeView(); await new Promise(r => setTimeout(r, 300)); });
+  const st = () => page.evaluate(() => { const b = document.querySelector('#dev-shell .log-jump'), l = document.getElementById('dev-log'); return { n: document.querySelectorAll('#dev-shell .log-jump').length, on: !!(b && b.classList.contains('on')), isNew: !!(b && b.classList.contains('new')), bottom: l.scrollHeight - l.scrollTop - l.clientHeight < 4 }; });
+  let r = await st();
+  ok(r.n === 1 && !r.on, 'at the bottom: one arrow, hidden', r);
+  await page.evaluate(() => { document.getElementById('dev-log').scrollTop = 0; });
+  await page.waitForTimeout(150);
+  r = await st();
+  ok(r.on && !r.isNew, 'reading earlier turns: it appears', r);
+  await page.evaluate(() => { _DEV.log.push({ role: 'ai', text: 'Something new arrived.' }); _devRenderLog(); });
+  await page.waitForTimeout(150);
+  r = await st();
+  ok(r.on && r.isNew && !r.bottom, 'a new turn does not pull the reader away, and the arrow marks it', r);
+  await page.click('#dev-shell .log-jump');
+  await page.waitForTimeout(700);
+  r = await st();
+  ok(r.bottom && !r.on && !r.isNew, 'pressed: at the latest, and the arrow goes', r);
+  await page.evaluate(() => { _devRenderLog(); });
+  ok((await st()).n === 1, 'a redraw does not add a second arrow', 1);
+  await page.evaluate(() => setTab('chat'));
+}
+
+section('A062: Studio has the same arrow');
+{
+  await page.evaluate(() => { const now = Date.now();
+    const hist = []; for (let i = 0; i < 30; i++) hist.push({ brief: 'Change ' + i + ': make the heading larger and the colours warmer', html: '<h1>P' + i + '</h1>', ts: now - (30 - i) * 1000, said: 'Made the heading larger and the colours warmer, step ' + i + '.' });
+    _SESSIONS = [{ id: 'sess_j', kind: 'studio', title: 'A poster', updated: now, state: { artifacts: [{ id: 'a1', type: 'graphic', brief: 'A poster', html: '<h1>P</h1>', history: hist }], activeId: 'a1' } }];
+    _persistSessions(); _sessResume('sess_j'); });
+  await page.waitForSelector('#st-log', { timeout: 20000 });
+  await page.waitForTimeout(500);
+  const r = await page.evaluate(async () => { const l = document.getElementById('st-log'); l.scrollTop = 0; await new Promise(x => setTimeout(x, 150));
+    const b = document.querySelector('.log-jump-w .log-jump'); return { n: document.querySelectorAll('#st-log ~ .log-jump-w').length, scrolls: l.scrollHeight > l.clientHeight, on: !!(b && b.classList.contains('on')) }; });
+  ok(r.n === 1, 'Studio’s transcript has one arrow beside it', r);
+  ok(r.scrolls && r.on, 'and it appears once the reader scrolls up', r);
+  await page.evaluate(() => setTab('chat'));
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold') > 0) process.exitCode = 1;

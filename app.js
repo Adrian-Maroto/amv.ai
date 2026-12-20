@@ -28551,6 +28551,10 @@ function _devFold(m, inner){
   if(!bits.length) bits.push(T('Details'));
   let sum=bits.join(', ');
   sum=sum.charAt(0).toUpperCase()+sum.slice(1);
+  /* WHERE IT RAN, ON THE TURN THAT RAN IT (Build 26 A072): this browser's
+     sandbox, your computer (and which folder), or AMV's cloud computer -
+     recorded when it ran, so connecting a computer later does not relabel it. */
+  if((cmds||m.run) && m.where && window._devWhereWords) sum+=' · '+window._devWhereWords(m.where);
   if(bad) sum+=' · '+T(bad===1?'1 did not work':'{0} did not work').replace('{0}',bad);
   if(waiting) sum+=' · '+T('waiting for you to apply');
   /* A fold somebody opened stays open when the transcript redraws (an Undo
@@ -28565,6 +28569,7 @@ function _devRenderLog(){
   try{ const sh=$('dev-shell'); if(sh){ const wasBlank=sh.classList.contains('dev-blank'); const nowBlank=_devIsHome(); sh.classList.toggle('dev-blank', nowBlank); if(wasBlank && !nowBlank){ try{ _mountMobilePaneToggle('dev'); }catch(e){} } } }catch(e){}
   try{ _ctxRenderMeter('ctx-dev','dev'); }catch(e){}
   const el=$('dev-log'); if(!el) return;
+  try{ if(window._logJumpBind) window._logJumpBind(el); }catch(e){}
   /* Which folds are open is read from the screen before it is redrawn: the
      browser reports a press on a fold a moment later, so a redraw in that
      moment (one arrives with every streamed word) closed it again. */
@@ -29037,7 +29042,7 @@ async function _devSend(given){
     if(code){
       _DEV.curCode=code; _DEV.curLang=_DEV.lang;
       const run=await runCode(code,_DEV.lang,s=>{ if(stat) stat.textContent=s; });
-      entry.run=run; _DEV.curRun=run;
+      entry.run=run; entry.where=window._devWhereNow&&window._devWhereNow(); _DEV.curRun=run;
       _devShowResult(code,_DEV.lang,run);
       if(stat) stat.textContent=run.ok?'✓ ran ('+run.ms+'ms)':'✗ error';
     } else { if(stat) stat.textContent=''; }
@@ -49534,7 +49539,7 @@ async function _devSendAgent(msg, stat){
   /* What it says while working, each with the number of steps taken before
      it - kept apart from the steps, which other parts of AMV count. */
   _AGENT.said = [];
-  const entry = { role:'ai', text:'', steps:_AGENT.steps, said:_AGENT.said };
+  const entry = { role:'ai', text:'', steps:_AGENT.steps, said:_AGENT.said, where:window._devWhereNow&&window._devWhereNow() };
   _DEV.log.push(entry);
   _devRenderLog();
 

@@ -1030,7 +1030,10 @@ window.renderCodeView=renderCodeView;
     if(row.nextElementSibling !== box) box.before(row);
     const b = row.firstChild, g = _DEV.gh, local = bridgeLocal(), cloud = !!BRIDGE.cloud;
     const folder = String(BRIDGE.folder || '').split(/[\\/]/).filter(Boolean).pop() || '';
-    const where = cloud ? tr('AMV’s cloud computer') : local ? (folder ? fill('Your computer · {0}', folder) : tr('Your computer')) : tr('In this browser');
+    /* NOT A STANDING "IN THIS BROWSER" (Build 26 A071). With nothing
+       connected the row is the way to connect a computer, and says that;
+       where each turn actually ran is said on that turn (A072, _devFold). */
+    const where = cloud ? tr('AMV’s cloud computer') : local ? (folder ? fill('Your computer · {0}', folder) : tr('Your computer')) : tr('Run on your computer');
     const ns = 'http://www.w3.org/2000/svg', ic = document.createElementNS(ns, 'svg');
     ic.setAttribute('width', '14'); ic.setAttribute('height', '14'); ic.setAttribute('viewBox', '0 0 24 24'); ic.setAttribute('aria-hidden', 'true'); ic.setAttribute('fill', 'none'); ic.setAttribute('stroke', 'currentColor'); ic.setAttribute('stroke-width', '1.9'); ic.setAttribute('stroke-linecap', 'round'); ic.setAttribute('stroke-linejoin', 'round');
     const d = document.createElementNS(ns, 'path'); d.setAttribute('d', cloud ? 'M17.5 19a4.5 4.5 0 1 0-1.4-8.8A6 6 0 0 0 4.5 13 3 3 0 0 0 6 19z' : local ? 'M3 5h18v11H3zM8 20h8M12 16v4' : 'M3 5h18v14H3zM3 9h18'); ic.appendChild(d);

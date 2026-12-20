@@ -530,7 +530,7 @@ async function _devSendAgent(msg, stat){
   /* What it says while working, each with the number of steps taken before
      it - kept apart from the steps, which other parts of AMV count. */
   _AGENT.said = [];
-  const entry = { role:'ai', text:'', steps:_AGENT.steps, said:_AGENT.said };
+  const entry = { role:'ai', text:'', steps:_AGENT.steps, said:_AGENT.said, where:window._devWhereNow&&window._devWhereNow() };
   _DEV.log.push(entry);
   _devRenderLog();
 
