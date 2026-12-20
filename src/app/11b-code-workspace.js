@@ -781,7 +781,9 @@ function _devRenderLog(){
     if(cur && prev[i]===bare(h) && cur.dataset.k===keys[i]) return;
     const t=document.createElement('template'); t.innerHTML=h;
     const n=t.content.firstElementChild; if(!n) return;
-    if(cur) el.replaceChild(n,cur); else el.appendChild(n);
+    /* Only a row that was not there before fades in (A068); one redrawn in
+       place, or a transcript opened whole, does not. */
+    if(cur) el.replaceChild(n,cur); else { if(prev.length) n.classList.add('row-in'); el.appendChild(n); }
     fresh.push(n);
   });
   while(el.children.length>html.length) el.lastElementChild.remove();

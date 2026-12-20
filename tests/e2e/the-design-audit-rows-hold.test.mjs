@@ -184,6 +184,111 @@ section('A062: Studio has the same arrow');
   await page.evaluate(() => setTab('chat'));
 }
 
+section('A063: what you send appears once, at once, and stays one message');
+{
+  const r = await page.evaluate(async () => {
+    _wsNew('script'); for (let i = 0; i < 80 && !document.getElementById('dev-shell'); i++) await new Promise(x => setTimeout(x, 100));
+    _DEV.log = []; renderCodeView();
+    const realReady = window._agentReady, realAgent = window._devSendAgent;
+    let release; const gate = new Promise(x => release = x);
+    window._agentReady = () => true;
+    window._devSendAgent = async () => { await gate; _DEV.log.push({ role: 'ai', text: 'Done - the page has a menu now.' }); _devRenderLog(); };
+    const count = () => [...document.querySelectorAll('#dev-log .dev-msg-u')].filter(e => e.textContent === 'Add a menu page').length;
+    const p = _devSend('Add a menu page');
+    await new Promise(x => setTimeout(x, 50));
+    const during = count();
+    release(); await p; await new Promise(x => setTimeout(x, 100));
+    const after = count(), reply = /menu now/.test(document.getElementById('dev-log').textContent);
+    window._agentReady = realReady; window._devSendAgent = realAgent;
+    return { during, after, reply };
+  });
+  ok(r.during === 1, 'on screen before any answer arrives', r);
+  ok(r.after === 1 && r.reply, 'and still one message once the answer is in', r);
+  await page.evaluate(() => setTab('chat'));
+}
+
+section('A064: nothing jumps while a Coding answer arrives (measured, not looked at)');
+{
+  const r = await page.evaluate(async () => {
+    _wsNew('script'); for (let i = 0; i < 80 && !document.getElementById('dev-shell'); i++) await new Promise(x => setTimeout(x, 100));
+    _DEV.log = [{ role: 'user', text: 'Make a site' }, { role: 'ai', text: 'Done.' }]; renderCodeView(); await new Promise(x => setTimeout(x, 400));
+    const shifts = []; const po = new PerformanceObserver(l => { for (const e of l.getEntries()) shifts.push(e.value); }); po.observe({ type: 'layout-shift' });
+    const realReady = window._agentReady, realAgent = window._devSendAgent;
+    let release; const gate = new Promise(x => release = x);
+    window._agentReady = () => true;
+    window._devSendAgent = async () => { const e = { role: 'ai', text: '' }; _DEV.log.push(e); _devRenderLog(); await gate;
+      for (const w of 'Adding a menu page with the dishes and prices now.'.split(' ')) { e.text += (e.text ? ' ' : '') + w; _devRenderLog(); await new Promise(x => setTimeout(x, 30)); } };
+    const p = _devSend('Add a menu page'); await new Promise(x => setTimeout(x, 300));
+    const at = () => [...document.querySelectorAll('#dev-log .dev-msg-u')].pop().getBoundingClientRect().top;
+    const u = at(); release(); await p; await new Promise(x => setTimeout(x, 300));
+    const u2 = at(); po.disconnect();
+    window._agentReady = realReady; window._devSendAgent = realAgent;
+    return { cls: shifts.reduce((a, b) => a + b, 0), moved: Math.abs(u2 - u) };
+  });
+  ok(r.cls < 0.01, 'layout shift while the answer streams in stays near zero', r);
+  ok(r.moved < 1, 'the message you sent does not move when the answer starts', r);
+  await page.evaluate(() => setTab('chat'));
+}
+
+section('A065: steps that land together are drawn once');
+{
+  const r = await page.evaluate(async () => {
+    _wsNew('script'); for (let i = 0; i < 80 && !document.getElementById('dev-shell'); i++) await new Promise(x => setTimeout(x, 100));
+    const real = window._devRenderLog; let n = 0;
+    window._devRenderLog = function () { n++; return real.apply(this, arguments); };
+    for (let i = 0; i < 20; i++) _devRenderLogSoon();
+    const sync = n;
+    await new Promise(x => requestAnimationFrame(() => requestAnimationFrame(x)));
+    window._devRenderLog = real;
+    return { sync, frames: n };
+  });
+  ok(r.sync === 0 && r.frames === 1, 'twenty redraw requests in one moment: one redraw, on the next frame', r);
+  await page.evaluate(() => setTab('chat'));
+}
+
+section('A067: one conversation style in chat, Coding and Studio');
+{
+  const st = (sel) => page.evaluate((sel) => { const e = document.querySelector(sel); if (!e) return null; const c = getComputedStyle(e);
+    return { font: c.fontFamily.split(',')[0].replace(/"/g, ''), size: c.fontSize, lh: c.lineHeight, pad: c.padding, rad: c.borderRadius, bg: c.backgroundColor }; }, sel);
+  await page.evaluate(() => { try { closeOvr(); } catch (e) {} setTab('chat'); setMsgs([{ r: 'u', c: 'Make a site for my bakery' }, { r: 'a', c: 'Here is a plan.' }]); renderChatMsgs(); });
+  await page.waitForTimeout(300);
+  const chat = await st('#cm .mb.u');
+  await page.evaluate(async () => { _wsNew('script'); for (let i = 0; i < 80 && !document.getElementById('dev-shell'); i++) await new Promise(x => setTimeout(x, 100));
+    _DEV.log = [{ role: 'user', text: 'Make a site for my bakery' }, { role: 'ai', text: 'Here is a plan.' }]; renderCodeView(); });
+  await page.waitForTimeout(400);
+  const cu = await st('#dev-log .dev-msg-u'), ca = await st('#dev-log .dev-ai-txt p');
+  await page.evaluate(() => { const now = Date.now(); _SESSIONS = [{ id: 'sess_s', kind: 'studio', title: 'A poster', updated: now, state: { artifacts: [{ id: 'a1', type: 'graphic', brief: 'Make a site for my bakery', html: '<h1>P</h1>', history: [{ brief: 'Make a site for my bakery', html: '<h1>P</h1>', ts: now, said: 'Here is a plan.' }] }], activeId: 'a1' } }]; _persistSessions(); _sessResume('sess_s'); });
+  await page.waitForSelector('#st-log .st-u'); await page.waitForTimeout(300);
+  const su = await st('#st-log .st-u'), sa = await st('#st-log .st-said');
+  ok(cu.pad === chat.pad && su.pad === chat.pad && cu.rad === chat.rad && su.rad === chat.rad && cu.bg === chat.bg && su.bg === chat.bg, 'your message is chat’s bubble in Coding and Studio: padding, corners, colour', { chat, cu, su });
+  ok(ca.font === 'Inter' && sa.font === 'Inter' && ca.size === sa.size && ca.lh === sa.lh, 'AMV’s reply is set the same in Coding and Studio', { ca, sa });
+  await page.evaluate(() => setTab('chat'));
+}
+
+section('A068: only a new row fades in, briefly, and not with reduced motion');
+{
+  const r = await page.evaluate(async () => {
+    _wsNew('script'); for (let i = 0; i < 80 && !document.getElementById('dev-shell'); i++) await new Promise(x => setTimeout(x, 100));
+    _DEV.log = [{ role: 'user', text: 'One' }, { role: 'ai', text: 'Two' }]; renderCodeView(); await new Promise(x => setTimeout(x, 300));
+    const opened = document.querySelectorAll('#dev-log .row-in').length;
+    const e = { role: 'ai', text: 'Three' }; _DEV.log.push(e); _devRenderLog();
+    const last = document.getElementById('dev-log').lastElementChild;
+    const added = last.classList.contains('row-in'), anim = getComputedStyle(last).animationName, dur = getComputedStyle(last).animationDuration;
+    e.text = 'Three, and more'; _devRenderLog();
+    const redrawn = document.getElementById('dev-log').lastElementChild.classList.contains('row-in');
+    document.documentElement.classList.add('reduce-motion');
+    _DEV.log.push({ role: 'ai', text: 'Four' }); _devRenderLog();
+    const calm = getComputedStyle(document.getElementById('dev-log').lastElementChild).animationName;
+    document.documentElement.classList.remove('reduce-motion');
+    return { opened, added, anim, dur, redrawn, calm };
+  });
+  ok(r.opened === 0, 'opening a project does not fade in its whole history', r);
+  ok(r.added && r.anim === 'row-in' && parseFloat(r.dur) <= 0.2, 'a new turn fades in, in under a fifth of a second', r);
+  ok(!r.redrawn, 'the same turn redrawn as it grows does not fade again', r);
+  ok(r.calm === 'none', 'with reduced motion, nothing fades', r);
+  await page.evaluate(() => setTab('chat'));
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold') > 0) process.exitCode = 1;

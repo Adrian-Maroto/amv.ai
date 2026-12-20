@@ -1,3 +1,10 @@
+/* One Coding redraw per frame while a turn works (Build 26 A065). */
+let _devPaintQ = 0;
+function _devRenderLogSoon(){
+  if(_devPaintQ) return;
+  _devPaintQ = requestAnimationFrame(() => { _devPaintQ = 0; try{ _devRenderLog(); }catch(e){} });
+}
+try{ window._devRenderLogSoon = _devRenderLogSoon; }catch(e){}
 /* Where a Coding turn ran (Build 26 A072), used only inside Coding. */
 function _devWhereNow(){
   try{
@@ -1583,7 +1590,7 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
     news.forEach((n, i) => {
       const o = olds[i];
       if (o && (o.outerHTML === n.outerHTML || (o.classList.contains('st-notes') && n.classList.contains('st-notes') && o.dataset.key === n.dataset.key))) return;
-      if (o) log.replaceChild(n, o); else log.appendChild(n);
+      if (o) log.replaceChild(n, o); else { if (olds.length) n.classList.add('row-in'); log.appendChild(n); }
     });
     while (log.children.length > news.length) log.lastElementChild.remove();
     if (near || log.querySelectorAll('.st-u').length > asks) log.scrollTop = log.scrollHeight;
@@ -1841,7 +1848,7 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-pick{flex:1 1 auto;min-width:72px;max-width:200px;min-height:30px;padding:0 var(--sp-2);border:1px solid var(--bd);border-radius:var(--r-sm);background:var(--s1);color:var(--tx);font:inherit;font-size:var(--t-sm);text-overflow:ellipsis}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-log{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:var(--sp-3);padding:var(--sp-5) var(--sp-5) var(--sp-3)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx:not(.st-open) .st-log,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx:not(.st-open) .st-box{width:100%;max-width:820px;margin-left:auto;margin-right:auto;box-sizing:border-box}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-u{align-self:flex-end;max-width:85%;padding:var(--sp-3) var(--sp-4);border:0;border-radius:20px;background:var(--s3);color:var(--tx);font-family:var(--fn);font-size:var(--t-md);white-space:pre-wrap;line-height:1.5;overflow-wrap:anywhere}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-u{align-self:flex-end;max-width:85%;padding:11px var(--sp-4);border:0;border-radius:20px;background:var(--s3);color:var(--tx);font-family:var(--fn);font-size:var(--t-md);white-space:pre-wrap;line-height:1.5;overflow-wrap:anywhere}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-notes{display:flex;flex-direction:column;gap:2px;margin-top:calc(var(--sp-1) * -1)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-note{color:var(--mu);font-family:var(--fn);font-size:var(--t-sm);line-height:1.45}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx .st-note-bad{color:var(--gold)}
@@ -1887,7 +1894,7 @@ body.ws-on #nav-title{display:none}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-b[aria-pressed="true"]{color:var(--tx);background:var(--s3)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-b:focus-visible,:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-tx-x:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-log{gap:var(--sp-3)!important}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-msg-u{align-self:flex-end!important;width:fit-content!important;max-width:85%!important;margin:var(--sp-2) 0 0 auto!important;padding:var(--sp-3) var(--sp-4)!important;border:0!important;border-radius:20px!important;background:var(--s3)!important;color:var(--tx)!important;font-family:var(--fn)!important;font-size:var(--t-md)!important;line-height:1.5!important;white-space:pre-wrap;overflow-wrap:anywhere;position:static!important}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-msg-u{align-self:flex-end!important;width:fit-content!important;max-width:85%!important;margin:var(--sp-2) 0 0 auto!important;padding:11px var(--sp-4)!important;border:0!important;border-radius:20px!important;background:var(--s3)!important;color:var(--tx)!important;font-family:var(--fn)!important;font-size:var(--t-md)!important;line-height:1.5!important;white-space:pre-wrap;overflow-wrap:anywhere;position:static!important}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-msg-sys{position:relative;margin:0!important;padding:0 0 0 18px!important;background:none!important;border:0!important;font-family:var(--fn)!important;font-size:var(--t-sm)!important;line-height:1.55;color:var(--mu)!important}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-msg-sys::before{content:"";position:absolute;left:4px;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--dim)}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell.dev-tx .dev-msg-ai{max-width:none!important}
@@ -2009,6 +2016,16 @@ body.ws-on #nav-title{display:none}
 @media (pointer:coarse),(max-width:720px){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-env{min-height:44px}}
 /* A phone shows one pane at a time: the conversation, or the design. */
 @media (max-width:760px){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx:has(> .mv-toggle):not(.mv-show-out) > .studio-stage{display:none!important}:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx:has(> .mv-toggle):not(.mv-show-out){height:100%!important;grid-template-rows:auto minmax(0,1fr)!important}:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx:has(> .mv-toggle):not(.mv-show-out) > .studio-side{min-height:0}}
+
+/* Build 26 audit, Dec 20: the way down (A062), one conversation style (A067), a new row fades in (A068). */
+.log-jump-w{position:relative;height:0;display:flex;justify-content:center;z-index:5;overflow:visible}
+.log-jump-w .log-jump{position:absolute;bottom:10px;transform:none}
+.log-jump.new::after{content:"";position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:var(--accent)}
+:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-ai-txt{font-size:var(--t-md);line-height:1.55}
+@keyframes row-in{from{opacity:0}to{opacity:1}}
+.row-in{animation:row-in .16s ease-out}
+.reduce-motion .row-in{animation:none}
+@media (prefers-reduced-motion:reduce){.row-in{animation:none}}
 `;
     document.head.appendChild(st);
     /* Where the top bar's two ends are, for the one bar that sits between them. */

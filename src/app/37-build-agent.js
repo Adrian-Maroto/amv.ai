@@ -534,7 +534,9 @@ async function _devSendAgent(msg, stat){
   _DEV.log.push(entry);
   _devRenderLog();
 
-  const paint = () => { try{ _devRenderLog(); }catch(e){} };
+  /* At most one redraw a frame while the turn works (Build 26 A065): steps
+     that land together are drawn together. The end of the turn draws at once. */
+  const paint = () => { try{ if(window._devRenderLogSoon) window._devRenderLogSoon(); else _devRenderLog(); }catch(e){} };
   const _hist = await _ctxDevHistory();
   const folder = (BRIDGE && BRIDGE.folder) || 'the project';
 
