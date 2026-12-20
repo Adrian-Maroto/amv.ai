@@ -581,6 +581,24 @@ section('A162: Crew’s box, its running summary and its jobs share the same edg
   ok(r.box && r.box[0] >= r.run[0] - 2 && r.box[1] <= r.run[1] + 2, 'inside the same column as the box', r);
 }
 
+section('A192, A196: sign-in’s small links are real targets; Show keeps its state and your place');
+{
+  const ph = await bootApp({ viewport: { width: 390, height: 844 }, user: null });
+  await ph.page.route(/amv\.homes/, r => r.abort());
+  await ph.page.evaluate(() => { document.getElementById('cookie-consent-banner')?.remove(); openAuth('login'); }); await ph.page.waitForTimeout(600);
+  const alt = await ph.page.$('#ovr :text("Use a password instead")'); if (alt && await alt.isVisible()) { await alt.click(); await ph.page.waitForTimeout(300); }
+  const small = await ph.page.evaluate(() => [...document.querySelectorAll('#ovr button')].filter(b => b.offsetParent && __under(b.getBoundingClientRect().height, 44)).map(b => b.textContent.trim()));
+  ok(small.length === 0, 'every control in the sign-in box is at least 44px tall', small);
+  await ph.page.fill('#ovr input[type="password"]', 'correct horse battery');
+  const r = await ph.page.evaluate(async () => { const i = document.querySelector('#ovr input[type="password"]'); i.focus(); i.setSelectionRange(7, 7);
+    const b = [...document.querySelectorAll('#ovr button')].find(x => x.getAttribute('aria-pressed') != null); b.click(); await new Promise(x => setTimeout(x, 100));
+    return { type: i.type, pressed: b.getAttribute('aria-pressed'), label: b.textContent.trim(), caret: i.selectionStart }; });
+  ok(r.type === 'text' && r.pressed === 'true' && r.label === 'Hide', 'Show becomes Hide, and says it is pressed', r);
+  ok(r.caret === 7, 'and the cursor stays where it was', r.caret);
+  ok(ph.errors.length === 0, 'no page errors on the sign-in box', ph.errors.slice(0, 3));
+  await ph.close();
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold') > 0) process.exitCode = 1;

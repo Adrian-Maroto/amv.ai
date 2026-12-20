@@ -766,10 +766,13 @@ function _pwEyeHTML(id){
 function pwShow(id){
   const i = document.getElementById(String(id||'')); if(!i || i.tagName !== 'INPUT') return;
   const show = i.type === 'password';
+  /* Where the cursor was (A196): switching what the field shows is not a
+     reason to move somebody to the end of what they were correcting. */
+  let a = null, z = null; try{ a = i.selectionStart; z = i.selectionEnd; }catch(e){}
   i.type = show ? 'text' : 'password';
   const b = document.querySelector('.pw-eye[data-darg="'+CSS.escape(String(id))+'"]');
   if(b){ b.setAttribute('aria-pressed', show ? 'true' : 'false'); b.textContent = T(show ? 'Hide' : 'Show'); b.setAttribute('aria-label', T(show ? 'Hide password' : 'Show password')); }
-  try{ i.focus(); const n = i.value.length; i.setSelectionRange(n, n); }catch(e){ /* a field that cannot take a caret still shows its text */ }
+  try{ i.focus(); const n = i.value.length; i.setSelectionRange(a == null ? n : a, z == null ? n : z); }catch(e){ /* a field that cannot take a caret still shows its text */ }
 }
 function _pwHideAll(){
   for(const b of document.querySelectorAll('.pw-eye[aria-pressed="true"]')) pwShow(b.dataset.darg);

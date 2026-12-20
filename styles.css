@@ -19276,3 +19276,7 @@ button#app-brand:focus-visible{outline:2px solid var(--accent);outline-offset:2p
 .trend-tbl table{border-collapse:collapse;margin-top:var(--sp-2)}
 .trend-tbl th,.trend-tbl td{text-align:left;padding:4px var(--sp-4) 4px 0;font-weight:400;border-bottom:1px solid var(--bd)}
 .trend-tbl td{text-align:right;font-variant-numeric:tabular-nums}
+
+/* ── LAYER A547 - Sign-in's small links are full-size targets (Build 26 audit A192) ── */
+#ovr .asw button{min-height:44px;padding:0 var(--sp-2);display:inline-flex;align-items:center}
+#ovr p.an button{min-height:44px;padding:0 var(--sp-1);display:inline-flex;align-items:center;vertical-align:middle}
