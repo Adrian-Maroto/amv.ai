@@ -868,12 +868,12 @@ function quotaLock(resetAt, serverMsg){
     }, 30000);                                     // update every 30s
   }
 }
-function quotaUnlock(){
+function quotaUnlock(quiet){
   _quotaLockUntil=0; _quotaLocked=false; _quotaMsg='';
   if(_quotaTimer){ clearInterval(_quotaTimer); _quotaTimer=null; }
   const n=$('quota-notice'); if(n) n.remove();
   const ta=$('mta'); if(ta){ ta.disabled=false; ta.placeholder=ta.dataset.ph||ta.placeholder; }
-  toast('Your usage has reset - you\u2019re good to go.','success',3500);
+  if(!quiet) toast('Your usage has reset - you\u2019re good to go.','success',3500);
   /* The card under a refused message now offers to send it (A138). */
   try{ if(S.tab==='chat' && getMsgs().some(m=>m&&m._quota)) renderChatMsgs(); }catch(e){}
 }

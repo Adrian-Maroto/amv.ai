@@ -4011,7 +4011,7 @@ function renderChatMsgs() {
             '<div class="quota-actions">'+(topPlan?'':'<button class="quota-upgrade" data-action="quota-upgrade" data-plan="'+escH(nextKey)+'" data-idx="'+i+'">Upgrade to '+nextPlan+'</button>')+
             (m._creditHeld==='ask'?'<button class="quota-upgrade quota-credit" data-action="credit-use" data-idx="'+i+'">'+escH(T('Use extra usage'))+'</button>'
               :paidPlan?'<button class="quota-upgrade quota-credit" data-action="credit-buy" data-idx="'+i+'">'+escH(T('Add extra usage'))+'</button>':'')+
-            (when && when<=Date.now() && i===msgs.length-1?'<button class="quota-upgrade" data-action="quota-resend" data-idx="'+i+'">'+escH(T('Send it again'))+'</button>':'')+
+            (m._quotaCode!=='quota_top_week' && !quotaLocked() && i===msgs.length-1?'<button class="quota-upgrade" data-action="quota-resend" data-idx="'+i+'">'+escH(T('Send it again'))+'</button>':'')+
             '<button class="quota-later" data-action="quota-later" data-idx="'+i+'">'+escH(T(when>Date.now()?'I’ll wait':'Got it'))+'</button></div>')+
         '</div></div>';
     } else if(!isU && m._capMiss){

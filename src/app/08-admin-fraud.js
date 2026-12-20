@@ -507,6 +507,10 @@ async function syncEntitlement(){
         _setPlan(serverPlan);
         if(serverPlan!=='free' && PLAN_RANK[serverPlan] > PLAN_RANK[localPlan]){
           try{ toast('Your '+(PLANS[serverPlan]?PLANS[serverPlan].name:serverPlan)+' plan is active.','success',4000); }catch(e){}
+          /* A bigger plan is a new allowance: the box is opened, and a message
+             refused for usage can be sent again (Build 26 audit A138). The
+             server still decides what this plan allows. */
+          try{ if(quotaLocked()) quotaUnlock(true); }catch(e){}
         }
       }
       try{ S._entVerified = { plan:serverPlan, at:Date.now() }; }catch(e){}

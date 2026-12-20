@@ -42,6 +42,28 @@ section('A138 - at the reset, the same message is a press away');
   ok(sent.length === 1 && sent[0] === 'Write the intro for the Q3 report', 'pressing it sends that message, once, as it was', sent);
 }
 
+section('A138 - a bigger plan opens it too, without saying the usage reset');
+{
+  const r = await page.evaluate(async () => {
+    const said = []; window.toast = (m) => said.push(String(m));
+    saveStr('amv_plan', 'free');
+    const at = Date.now() + 36e5;
+    setMsgs([{ r: 'u', c: 'Plan the launch week' }, { r: 'a', c: '', _quota: true, _resetAt: at, _quotaCode: 'quota_window', _quotaMsg: '' }]);
+    quotaLock(at, ''); renderChatMsgs();
+    const before = !!document.querySelector('[data-action="quota-resend"]');
+    const realFetch = window.fetch;
+    AMV_API.base = 'https://amv-stub.workers.dev'; AMV_API.token = 't';
+    window.fetch = async () => new Response(JSON.stringify({ ok: true, entitlement: { plan: 'pro' } }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+    try { await syncEntitlement(); } catch (e) {}
+    window.fetch = realFetch;
+    await new Promise(x => setTimeout(x, 200));
+    return { before, after: !!document.querySelector('[data-action="quota-resend"]'), locked: quotaLocked(), said };
+  });
+  ok(!r.before, 'before the plan changes, no Send it again', r);
+  ok(r.after && !r.locked, 'once the server confirms Pro, the box opens and the message can go', r);
+  ok(!r.said.some(m => /usage has reset/.test(m)), 'and nobody is told their usage reset', r.said);
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('a-refused-message-goes-when-usage-is-back') > 0) process.exitCode = 1;

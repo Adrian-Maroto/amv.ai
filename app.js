@@ -4112,12 +4112,12 @@ function quotaLock(resetAt, serverMsg){
     }, 30000);                                     // update every 30s
   }
 }
-function quotaUnlock(){
+function quotaUnlock(quiet){
   _quotaLockUntil=0; _quotaLocked=false; _quotaMsg='';
   if(_quotaTimer){ clearInterval(_quotaTimer); _quotaTimer=null; }
   const n=$('quota-notice'); if(n) n.remove();
   const ta=$('mta'); if(ta){ ta.disabled=false; ta.placeholder=ta.dataset.ph||ta.placeholder; }
-  toast('Your usage has reset - you\u2019re good to go.','success',3500);
+  if(!quiet) toast('Your usage has reset - you\u2019re good to go.','success',3500);
   /* The card under a refused message now offers to send it (A138). */
   try{ if(S.tab==='chat' && getMsgs().some(m=>m&&m._quota)) renderChatMsgs(); }catch(e){}
 }
@@ -12918,7 +12918,7 @@ function renderChatMsgs() {
             '<div class="quota-actions">'+(topPlan?'':'<button class="quota-upgrade" data-action="quota-upgrade" data-plan="'+escH(nextKey)+'" data-idx="'+i+'">Upgrade to '+nextPlan+'</button>')+
             (m._creditHeld==='ask'?'<button class="quota-upgrade quota-credit" data-action="credit-use" data-idx="'+i+'">'+escH(T('Use extra usage'))+'</button>'
               :paidPlan?'<button class="quota-upgrade quota-credit" data-action="credit-buy" data-idx="'+i+'">'+escH(T('Add extra usage'))+'</button>':'')+
-            (when && when<=Date.now() && i===msgs.length-1?'<button class="quota-upgrade" data-action="quota-resend" data-idx="'+i+'">'+escH(T('Send it again'))+'</button>':'')+
+            (m._quotaCode!=='quota_top_week' && !quotaLocked() && i===msgs.length-1?'<button class="quota-upgrade" data-action="quota-resend" data-idx="'+i+'">'+escH(T('Send it again'))+'</button>':'')+
             '<button class="quota-later" data-action="quota-later" data-idx="'+i+'">'+escH(T(when>Date.now()?'I’ll wait':'Got it'))+'</button></div>')+
         '</div></div>';
     } else if(!isU && m._capMiss){
@@ -20386,6 +20386,10 @@ async function syncEntitlement(){
         _setPlan(serverPlan);
         if(serverPlan!=='free' && PLAN_RANK[serverPlan] > PLAN_RANK[localPlan]){
           try{ toast('Your '+(PLANS[serverPlan]?PLANS[serverPlan].name:serverPlan)+' plan is active.','success',4000); }catch(e){}
+          /* A bigger plan is a new allowance: the box is opened, and a message
+             refused for usage can be sent again (Build 26 audit A138). The
+             server still decides what this plan allows. */
+          try{ if(quotaLocked()) quotaUnlock(true); }catch(e){}
         }
       }
       try{ S._entVerified = { plan:serverPlan, at:Date.now() }; }catch(e){}
