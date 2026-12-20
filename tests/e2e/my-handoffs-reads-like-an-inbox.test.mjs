@@ -151,6 +151,50 @@ section('Sending opens Sent, and the form is not drawn over it');
   ok(r.tab === 'handoffs' && r.sel === 'ho-tab-sent' && r.first === 'Budget sheet' && !r.form, 'Sent, it on top, and still My handoffs after the send finishes', r);
 }
 
+section('A098 - a handoff about a chat you have opens that chat, with nothing added to it');
+{
+  const r = await page.evaluate(async () => {
+    window.toast = () => {};
+    const conv = { id: 'c-src', title: 'Pricing thread', msgs: [{ role: 'user', content: 'What should Pro cost?' }, { role: 'assistant', content: 'Twenty a month.' }], at: Date.now() };
+    S.convs = [conv].concat(S.convs || []);
+    store('amv_handoffs_in', load('amv_handoffs_in').concat([{ id: 'i-conv', title: 'Finish the pricing thread', from: 'max@x.com', at: Date.now(), status: 'new', convId: 'c-src' }]));
+    hoOpen('i-conv');
+    await new Promise(x => setTimeout(x, 500));
+    const c = (S.convs || []).find(x => x.id === 'c-src');
+    return { cur: S.cur, tab: S.tab, n: c.msgs.length, box: (document.getElementById('mta') || {}).value || '', count: (S.convs || []).filter(x => /pricing/i.test(x.title || '')).length };
+  });
+  ok(r.cur === 'c-src' && r.tab === 'chat', 'the same chat is open', r);
+  ok(r.n === 2 && r.box === '' && r.count === 1, 'with its own two messages, nothing pasted into the box, and no second copy of it', r);
+  await page.evaluate(() => { S._hoInbox = 'todo'; setTab('handoffs'); });
+  await page.waitForSelector('#ho-panel');
+}
+
+section('A102 - Mark as done from the work itself');
+{
+  const r = await page.evaluate(async () => {
+    window.toast = () => {};
+    const wait = () => new Promise(x => setTimeout(x, 300));
+    const linked = { id: 'c-ho', title: 'Handed chat', msgs: [{ role: 'user', content: 'Start here' }], at: Date.now(), ho: { id: 'i-work', v: 1, role: 'to', sig: '' } };
+    const plain = { id: 'c-plain', title: 'My own chat', msgs: [{ role: 'user', content: 'Hi' }], at: Date.now() };
+    S.convs = [linked, plain].concat((S.convs || []).filter(c => c.id !== 'c-ho' && c.id !== 'c-plain'));
+    store('amv_handoffs_in', load('amv_handoffs_in').concat([{ id: 'i-work', title: 'Handed chat', from: 'max@x.com', at: Date.now(), status: 'seen' }]));
+    loadConv('c-ho'); await wait();
+    const bar = document.getElementById('ho-bar');
+    const on = { text: bar && bar.textContent, h: bar ? Math.round(bar.querySelector('button').getBoundingClientRect().height) : 0 };
+    loadConv('c-plain'); await wait();
+    const gone = !document.getElementById('ho-bar');
+    loadConv('c-ho'); await wait();
+    const back = !!document.getElementById('ho-bar');
+    document.querySelector('#ho-bar button').click(); await wait();
+    return { on, gone, back, status: load('amv_handoffs_in').find(h => h.id === 'i-work').status, after: !!document.getElementById('ho-bar') };
+  });
+  ok(/^From max@x\.com\s*Mark as done$/.test(r.on.text || '') && r.on.h >= 44, 'the handed-over chat says who it is from, with Mark as done', r.on);
+  ok(r.gone && r.back, 'another chat has no bar; back on the handed one, it is there again', r);
+  ok(r.status === 'done' && !r.after, 'pressing it marks it done, and the bar goes', r);
+  await page.evaluate(() => { S._hoInbox = 'todo'; setTab('handoffs'); });
+  await page.waitForSelector('#ho-panel');
+}
+
 section('Light mode, and Spanish');
 {
   await page.evaluate(() => { _themeApply('light'); S._hoInbox = 'todo'; renderHandoffInbox(); });

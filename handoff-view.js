@@ -238,6 +238,45 @@ async function hoReopen(id){
   toast(T('Reopened - it is back in To do.'),'info',3000);
   _hoRedraw();
 }
+/* MARK AS DONE FROM THE WORK ITSELF (Build 26 audit A102). A chat, project
+   or design handed to you, opened and not yet done, carries one small bar:
+   who it is from, and Mark as done. Opening it is never completing it. The
+   bar follows what is open - another chat, another tab, or done, and it goes. */
+function _hoOpenRec(){
+  try{
+    if(S.tab === 'chat') return (S.convs || []).find(c => c && c.id === S.cur && c.ho) || null;
+    if(S.tab === 'script' || S.tab === 'studio'){
+      const id = _activeSession[S.tab === 'studio' ? 'studio' : _wsKind('script')];
+      return id ? ((typeof _SESSIONS !== 'undefined' && _SESSIONS) || []).find(x => x && x.id === id && x.ho) || null : null;
+    }
+  }catch(e){}
+  return null;
+}
+function _hoBarSync(){
+  const rec = _hoOpenRec(), h = rec && rec.ho && rec.ho.role === 'to' ? _hoIn().find(x => x && x.id === rec.ho.id) : null;
+  let bar = document.getElementById('ho-bar');
+  if(!h || h.status === 'done'){ if(bar) bar.remove(); return; }
+  if(bar && bar.dataset.id === String(h.id)) return;
+  if(bar) bar.remove();
+  bar = document.createElement('div'); bar.id = 'ho-bar'; bar.className = 'ho-bar'; bar.dataset.id = String(h.id);
+  bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', T('Handed to you'));
+  bar.innerHTML = '<span class="ho-bar-t">' + escH(T('From {0}').replace('{0}', h.from || T('someone'))) + '</span>'
+    + '<button type="button" class="btn bs ho-bar-b" data-dact="hoBarDone">' + escH(T('Mark as done')) + '</button>';
+  document.body.appendChild(bar);
+}
+async function hoBarDone(){
+  const bar = $('ho-bar'); if(!bar) return;
+  const b = bar.querySelector('button'); if(b){ b.disabled = true; b.textContent = T('Marking as done…'); }
+  await _hoDoneNow(bar.dataset.id, '');
+  const left = _hoIn().find(x => x && String(x.id) === bar.dataset.id);
+  if(left && left.status !== 'done' && b){ b.disabled = false; b.textContent = T('Mark as done'); }
+  _hoBarSync();
+}
+let _hoBarQ = 0;
+try{ new MutationObserver(() => { if(_hoBarQ) return; _hoBarQ = requestAnimationFrame(() => { _hoBarQ = 0; _hoBarSync(); }); })
+  .observe(document.getElementById('vc') || document.body, { childList: true, subtree: true }); }catch(e){}
+setTimeout(_hoBarSync, 0);
+window.hoBarDone = hoBarDone; window._hoBarSync = _hoBarSync;
 window.renderHandoffInbox=renderHandoffInbox; window.hoInboxTab=hoInboxTab; window.hoInboxRetry=hoInboxRetry; window.hoReopen=hoReopen;
 /* AN UNSENT HANDOFF WAITS FOR YOU (Build 24 audit A45). Leaving for Chat and
    coming back emptied the title, the notes and who it was for. They are kept
@@ -305,6 +344,9 @@ function _hoFieldOk(el){
 .ho-page .ho-err{padding:var(--sp-4);border:1px solid var(--bd);border-radius:var(--r-md);display:flex;gap:var(--sp-3);align-items:center;flex-wrap:wrap}
 .ho-page .ho-err p{margin:0}
 .ho-page .ho-err-line{color:var(--mu);font-size:var(--t-sm);margin:0 0 var(--sp-3)}
+.ho-bar{position:fixed;top:calc(var(--nav-h,56px) + 8px);left:50%;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:var(--sp-3);max-width:calc(100vw - 32px);padding:4px 4px 4px var(--sp-4);border:1px solid var(--bd);border-radius:var(--r-pill);background:var(--s1);box-shadow:var(--sh-md);font-size:var(--t-sm);color:var(--tx)}
+.ho-bar-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ho-bar .ho-bar-b{flex:none;min-height:44px;border-radius:var(--r-pill)}
 /* On a phone the four tabs sit two by two, in even columns. */
 @media (max-width:520px){.ho-page .ho-tabs{display:grid;grid-template-columns:1fr 1fr;gap:0}.ho-page .ho-tab{justify-content:center;padding:0 var(--sp-2)}}
 `;
