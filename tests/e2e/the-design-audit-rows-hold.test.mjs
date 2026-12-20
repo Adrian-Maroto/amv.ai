@@ -82,6 +82,66 @@ section('A036: back from the provider, the search is as it was');
   await page.evaluate(() => intClearSearch());
 }
 
+section('A043: the country is its own choice, never the interface language');
+{
+  const r = await page.evaluate(async () => {
+    const was = { lang: loadStr('amv_lang'), cc: loadStr('amv_cw_country') };
+    _cwSetCountry('JP');
+    goSettings('appearance'); await new Promise(x => setTimeout(x, 600));
+    document.querySelector('#set-modal [data-lang="es"]').click(); await new Promise(x => setTimeout(x, 900));
+    const chosen = _cwCountryGuess();
+    _cwSetCountry('');
+    const unchosen = _cwCountryGuess();
+    document.querySelector('#set-modal [data-lang="en"]').click(); await new Promise(x => setTimeout(x, 600));
+    const unchosenEn = _cwCountryGuess();
+    saveStr('amv_cw_country', was.cc || ''); _cwSetCountry(was.cc || '');
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    return { chosen, unchosen, unchosenEn, lang: loadStr('amv_lang') };
+  });
+  ok(r.chosen === 'JP', 'Japan stays Japan when AMV is switched to Spanish', r);
+  ok(r.unchosen === r.unchosenEn, 'with nothing chosen, the guess does not follow the interface language either', r);
+  await page.keyboard.press('Escape'); await page.waitForTimeout(300);
+}
+
+section('A044: the country list finds a country by its own name as well');
+{
+  await page.evaluate(() => { try { closeOvr(); } catch (e) {} ccPickCountry(() => {}); });
+  await page.waitForSelector('#ccp-q');
+  const find = async (q) => { await page.fill('#ccp-q', q); await page.waitForTimeout(150); return page.evaluate(() => [...document.querySelectorAll('#ccp-list [data-ccp]:not([hidden])')].map(b => b.dataset.ccp)); };
+  const de = await find('deutschland'), jp = await find('日本'), en = await find('germany');
+  ok(de.includes('DE'), 'Deutschland finds Germany', de);
+  ok(jp.includes('JP'), '日本 finds Japan', jp);
+  ok(en.includes('DE'), 'and the reader’s own name still does', en);
+  await page.fill('#ccp-q', '');
+  const row = await page.evaluate(() => document.querySelector('#ccp-list [data-ccp="DE"]').innerText.replace(/\s+/g, ' ').trim());
+  ok(/Germany/.test(row) && /Deutschland/.test(row), 'Germany’s row shows both names', row);
+  const us = await page.evaluate(() => document.querySelector('#ccp-list [data-ccp="US"] .ccp-own'));
+  ok(us === null, 'a country whose own name is the same shows it once', us);
+  await page.keyboard.press('Escape'); await page.evaluate(() => { try { closeOvr(); } catch (e) {} });
+}
+
+section('A055: Crew offers a sign-in only when this AMV offers that connection');
+{
+  const r = await page.evaluate(async () => {
+    await _loadCrewData();
+    const was = _CONN_OFFER;
+    _CONN_OFFER = [];
+    const none = { mail: _cwConnectWays('mail.read').map(w => w[0] + ':' + w[1]), cal: _cwConnectWays('calendar.read').map(w => w[0] + ':' + w[1]) };
+    _CONN_OFFER = [{ id: 'gmail', provider: 'google', grants: ['mail.read'] }];
+    const gmail = { mail: _cwConnectWays('mail.read').map(w => w[0] + ':' + w[1]), cal: _cwConnectWays('calendar.read').map(w => w[0] + ':' + w[1]) };
+    _CONN_OFFER = [];
+    const job = (_cwJobs() || []).concat(_cwUniversalJobs() || []).find(j => (j.needs || []).includes('Calendar'));
+    let sheet = '';
+    if (job) { openCrewConnect(job.id, 'calendar.read'); await new Promise(x => setTimeout(x, 200)); sheet = (document.getElementById('ovr').innerText || '').replace(/\s+/g, ' '); try { closeOvr(); } catch (e) {} }
+    _CONN_OFFER = was;
+    return { none, gmail, sheet, job: job && job.id };
+  });
+  ok(!r.none.mail.some(w => /^oauth:/.test(w)) && r.none.mail.includes('mail:icloud'), 'nothing offered: no Gmail or Outlook button, mailboxes by app password stay', r.none.mail);
+  ok(r.gmail.mail.includes('oauth:google') && !r.gmail.mail.includes('oauth:microsoft'), 'Gmail offered: Gmail appears, Outlook does not', r.gmail.mail);
+  ok(r.gmail.cal.length === 0, 'Gmail offered for mail does not make Google Calendar a way', r.gmail.cal);
+  ok(r.job && /cannot connect a calendar yet, so this job cannot run here/.test(r.sheet) && !/Connect Google Calendar/.test(r.sheet), 'a calendar job says it cannot run here, with no button that would be refused', { job: r.job, sheet: r.sheet.slice(0, 200) });
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold') > 0) process.exitCode = 1;

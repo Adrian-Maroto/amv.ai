@@ -277,8 +277,18 @@ const CW_CONNECT_WAYS = {
   'drive.read':    [['oauth', 'google', 'Google Drive']],
   'school.read':   [['oauth', 'google', 'Google Classroom']],
 };
+/* OFFERED HERE, OR NOT A WAY (Build 26 A055). A sign-in is a way to meet a
+   job's need only when this deployment offers a tested connection for that
+   provider with that permission - the same rule Connections follows, and the
+   rule connStart enforces. The sheet used to list Gmail and Outlook whenever
+   their apps were registered, so the press reached a server that refused it.
+   A mailbox by app password stays: the server logs in and reads the inbox
+   before it keeps one, so each is verified when it is made. */
+function _cwOffered(provider, cap){
+  try{ return (_CONN_OFFER || []).some(r => r && r.provider === provider && (!cap || (r.grants || []).indexOf(cap) >= 0)); }catch(e){ return false; }
+}
 function _cwConnectWays(cap){
-  const ways = (CW_CONNECT_WAYS[cap] || []).slice();
+  const ways = (CW_CONNECT_WAYS[cap] || []).filter(w => w[0] !== 'oauth' || _cwOffered(w[1], cap));
   if(cap === 'mail.read'){
     /* The country's own mailboxes next (WEB.DE in Germany, Naver in Korea),
        then any other by its IMAP address. */
@@ -290,7 +300,7 @@ function _cwConnectWays(cap){
     ways.push(['mail', '', T('Another email account'), 'Any other mailbox, by its server address']);
   }
   /* A capability nobody listed above: whatever the server says can grant it. */
-  if(!ways.length) _cwProvidersFor(cap).forEach(p => ways.push(['oauth', p.id, p.name]));
+  if(!ways.length) _cwProvidersFor(cap).filter(p => _cwOffered(p.id, cap)).forEach(p => ways.push(['oauth', p.id, p.name]));
   return ways;
 }
 function openCrewConnect(jobId, cap, fromList){
@@ -318,8 +328,12 @@ function openCrewConnect(jobId, cap, fromList){
       '<div class="cwc-inner">'+
         '<h1 class="cwc-t" id="cwc-t">'+escH(T('Connect {0}').replace('{0}', T(m.label)))+'</h1>'+
         '<p class="cwc-lead">'+escH(T('For “{0}”. Pick the one you use - one is enough, and every job that needs it uses the same one.').replace('{0}', j.title))+'</p>'+
-        '<div class="cwk-list">'+ways.map(row).join('')+'</div>'+
-        '<p class="cwk-note">'+escH(T('You sign in on their own page; AMV never sees your password. Disconnect any time in Integrations.'))+'</p>'+
+        (ways.length
+          ? '<div class="cwk-list">'+ways.map(row).join('')+'</div>'+
+            '<p class="cwk-note">'+escH(T('You sign in on their own page; AMV never sees your password. Disconnect any time in Integrations.'))+'</p>'
+          /* Nothing this AMV has tested can provide it: said, not a list of
+             buttons that would each be refused. */
+          : '<p class="cwk-none" role="status">'+escH(T('This AMV cannot connect {0} yet, so this job cannot run here. It is offered once a way to connect it has been tested.').replace('{0}', T(m.label)))+'</p>')+
         (fromList?'<div class="cwk-acts"><button class="btn bs" id="cwk-back" type="button">\u2190 '+escH(T('Back'))+'</button></div>':'')+
       '</div>'+
     '</div></div>';

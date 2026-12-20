@@ -23,9 +23,13 @@
    sake switches nothing on. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
+import { offerOnPage } from '../lib/offer.mjs';
 
 const app = await bootApp({ tab: 'chat' });
 const { page, errors } = app;
+/* A deployment that has tested its connections (Build 26 A009): Crew offers a
+   sign-in only when the deployment offers it (A055). */
+await offerOnPage(page, '*');
 
 /* A deployment with real providers registered, answered from here. `.live` is
    a getter over `.base`, so the base is what has to be set. */

@@ -21,6 +21,7 @@
    the pages, on a laptop and on a phone. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
+import { offerOnPage } from '../lib/offer.mjs';
 
 const COUNTRIES = ['US', 'DE', 'JP', 'BR', 'IN', 'ES'];
 
@@ -28,6 +29,9 @@ for (const [w, h, phone] of [[1440, 900, false], [390, 844, true]]) {
   const app = await bootApp({ tab: 'chat', viewport: { width: w, height: h }, hasTouch: phone, user: { name: 'Maya', email: 'maya@x.com', ini: 'M' } });
   const { page, errors } = app;
   const tag = phone ? 'phone' : 'laptop';
+  /* A deployment that has tested its connections (Build 26 A009): Crew offers a
+     sign-in only when the deployment offers it (A055). */
+  await offerOnPage(page, '*');
 
   await page.evaluate(() => {
     saveStr('amv_plan', 'pro');

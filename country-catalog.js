@@ -2102,7 +2102,13 @@ function ccPickCountry(done){
   const list = (typeof CW_WORLD_COUNTRIES !== 'undefined' ? CW_WORLD_COUNTRIES : []).slice()
     .sort((a, b) => { try{ return nm(a).localeCompare(nm(b), lc); }catch(e){ return nm(a) < nm(b) ? -1 : 1; } });
   const cur = (typeof _cwCountryGuess === 'function') ? _cwCountryGuess() : '';
-  const item = (c) => `<button class="ccp-row${c[0] === cur ? ' on' : ''}" data-ccp="${c[0]}" data-n="${escH((nm(c) + ' ' + c[1]).toLowerCase())}"${c[0] === cur ? ' aria-current="true"' : ''}><span class="ccp-flag" aria-hidden="true">${c[2]}</span><span class="ccp-n">${escH(nm(c))}</span>${c[0] === cur ? `<span class="ccp-cur">${escH(T('Selected'))}</span>` : ''}</button>`;
+  /* AND BY ITS OWN NAME (Build 26 A044): Deutschland, 日本, España - what
+     somebody from there types first. The country's main language comes from
+     the browser's own likely-language data, and the name from Intl in that
+     language; shown beside the reader's name only when it differs. */
+  const own = (c) => { try{ const l = new Intl.Locale('und', { region: c[0] }).maximize().language; const n = l && new Intl.DisplayNames([l], { type: 'region' }).of(c[0]); return (n && n !== c[0]) ? n : ''; }catch(e){ return ''; } };
+  const item = (c) => { const o = own(c), shown = nm(c), extra = o && o.toLowerCase() !== shown.toLowerCase() && o.toLowerCase() !== String(c[1]).toLowerCase() ? o : '';
+    return `<button class="ccp-row${c[0] === cur ? ' on' : ''}" data-ccp="${c[0]}" data-n="${escH((shown + ' ' + c[1] + ' ' + o).toLowerCase())}"${c[0] === cur ? ' aria-current="true"' : ''}><span class="ccp-flag" aria-hidden="true">${c[2]}</span><span class="ccp-n">${escH(shown)}</span>${extra ? `<span class="ccp-own" lang="${escH((()=>{ try{ return new Intl.Locale('und', { region: c[0] }).maximize().language; }catch(e){ return ''; } })())}">${escH(extra)}</span>` : ''}${c[0] === cur ? `<span class="ccp-cur">${escH(T('Selected'))}</span>` : ''}</button>`; };
   r.innerHTML = `<div class="ov" id="ccp-bg"><div class="ccp" role="dialog" aria-modal="true" aria-labelledby="ccp-h">
     <header class="ccp-h"><h2 id="ccp-h">${escH(T('Choose your country'))}</h2><button class="cwp-x" id="ccp-x" aria-label="${escH(T('Close'))}">✕</button></header>
     <div class="ccp-tools">

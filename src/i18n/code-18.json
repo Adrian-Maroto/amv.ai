@@ -36060,5 +36060,24 @@
   "it": "Scegli almeno una cosa che AMV può fare, oppure annulla.",
   "ko": "AMV가 할 수 있는 일을 하나 이상 고르거나 취소하세요.",
   "ta": "AMV செய்யக்கூடிய குறைந்தது ஒன்றைத் தேர்ந்தெடுக்கவும், அல்லது ரத்து செய்யவும்."
+ },
+ "This AMV cannot connect {0} yet, so this job cannot run here. It is offered once a way to connect it has been tested.": {
+  "es": "Este AMV aún no puede conectar {0}, así que este trabajo no puede funcionar aquí. Se ofrecerá cuando se haya probado una forma de conectarlo.",
+  "zh": "此 AMV 还不能连接{0}，因此这项任务无法在这里运行。待一种连接方式经过测试后才会提供。",
+  "hi": "यह AMV अभी {0} कनेक्ट नहीं कर सकता, इसलिए यह काम यहाँ नहीं चल सकता। इसे जोड़ने का तरीका जाँचे जाने के बाद यह उपलब्ध होगा।",
+  "ar": "لا يستطيع AMV هذا ربط {0} بعد، لذا لا يمكن تشغيل هذه المهمة هنا. ستُتاح بعد اختبار طريقة لربطه.",
+  "pt": "Este AMV ainda não consegue conectar {0}, então esta tarefa não pode rodar aqui. Ela será oferecida quando uma forma de conectá-lo for testada.",
+  "fr": "Cet AMV ne peut pas encore connecter {0}, donc cette tâche ne peut pas s’exécuter ici. Elle sera proposée dès qu’un moyen de le connecter aura été testé.",
+  "de": "Dieses AMV kann {0} noch nicht verbinden, daher kann dieser Job hier nicht laufen. Er wird angeboten, sobald ein Weg zum Verbinden getestet wurde.",
+  "ja": "この AMV はまだ{0}に接続できないため、このジョブはここでは実行できません。接続方法のテストが済むと提供されます。",
+  "ru": "Этот AMV пока не может подключить {0}, поэтому эта задача здесь не запустится. Она появится, когда способ подключения будет проверен.",
+  "id": "AMV ini belum bisa menghubungkan {0}, jadi tugas ini tidak bisa berjalan di sini. Tugas ini ditawarkan setelah cara menghubungkannya diuji.",
+  "bn": "এই AMV এখনও {0} যুক্ত করতে পারে না, তাই এই কাজটি এখানে চলতে পারে না। যুক্ত করার একটি উপায় পরীক্ষা হলে এটি দেওয়া হবে।",
+  "ur": "یہ AMV ابھی {0} نہیں جوڑ سکتا، اس لیے یہ کام یہاں نہیں چل سکتا۔ جوڑنے کا طریقہ جانچ لیے جانے کے بعد یہ پیش کیا جائے گا۔",
+  "tr": "Bu AMV henüz {0} bağlayamıyor, bu yüzden bu iş burada çalışamaz. Bağlamanın bir yolu test edildiğinde sunulacak.",
+  "vi": "AMV này chưa thể kết nối {0}, nên công việc này không chạy được ở đây. Nó sẽ được cung cấp khi một cách kết nối đã được kiểm tra.",
+  "it": "Questo AMV non può ancora collegare {0}, quindi questo lavoro non può funzionare qui. Sarà offerto quando un modo per collegarlo sarà stato testato.",
+  "ko": "이 AMV는 아직 {0}을(를) 연결할 수 없어 이 작업을 여기서 실행할 수 없습니다. 연결 방법이 테스트되면 제공됩니다.",
+  "ta": "இந்த AMV இன்னும் {0} ஐ இணைக்க முடியாது, எனவே இந்தப் பணி இங்கே இயங்காது. இணைக்கும் வழி சோதிக்கப்பட்டதும் இது வழங்கப்படும்."
  }
 }
