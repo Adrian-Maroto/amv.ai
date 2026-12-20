@@ -1,0 +1,79 @@
+/* WHAT A CUSTOMER FOUND STAYS FIXED (customer walk, Dec 20).
+
+   A walk through every screen, dialog and journey as a customer, in a real
+   browser with no server connected, found four things that were not true or
+   not what a customer expects:
+     · the status panel said "All systems operational" while chat answered
+       "AMV isn't connected yet";
+     · Enter in Studio's new-design box only added a line, where Chat and
+       Coding send;
+     · searching Integrations for a service that is not offered said only
+       "No connection matches", with no reason;
+     · lists that come from AMV's server said "check your connection" when
+       there is no server at all. */
+import { bootApp } from '../lib/harness.mjs';
+import { ok, section, report, done } from '../lib/assert.mjs';
+
+const app = await bootApp({ viewport: { width: 1280, height: 860 }, user: { name: 'Sam', email: 'sam@example.com', ini: 'S' } });
+const { page, errors } = app;
+await page.evaluate(() => { localStorage.setItem('amv_cookie_consent', JSON.stringify({ essential: true })); document.getElementById('cookie-consent-banner')?.remove(); saveStr('amv_plan', 'elite'); });
+
+section('The status panel asks what chat asks');
+{
+  const r = await page.evaluate(async () => {
+    const ready = _aiBackendReady();
+    openStatusPanel(); await new Promise(x => setTimeout(x, 600));
+    const out = { ready, head: (document.getElementById('st-head-txt') || {}).textContent, chat: [...document.querySelectorAll('.st-svc')].map(x => x.textContent.replace(/\s+/g, ' ').trim()) };
+    closeStatusPanel(); return out;
+  });
+  ok(!r.ready && r.head === 'AMV is not connected yet', 'with no server and no engine, it says AMV is not connected yet', r);
+  ok(r.chat.some(x => /AMV chat & agents\s*Not connected/.test(x)) && !r.chat.some(x => /Operational/.test(x)), 'and chat is listed as not connected, not operational', r.chat);
+}
+
+section('Enter starts a design in Studio, as it sends in Chat and Coding');
+{
+  await page.evaluate(() => window._wsNew('studio'));
+  await page.waitForSelector('#dsn-prompt', { timeout: 15000 });
+  const r = await page.evaluate(async () => {
+    const asked = []; const real = window._studioCreate; window._studioCreate = (v) => asked.push(v);
+    const t = document.getElementById('dsn-prompt'); t.value = 'A poster for a jazz night'; t.focus();
+    t.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', shiftKey: true, bubbles: true, cancelable: true }));
+    const afterShift = asked.length;
+    t.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true, cancelable: true }));
+    window._studioCreate = real;
+    return { afterShift, asked };
+  });
+  ok(r.afterShift === 0, 'Shift+Enter does not start it', r);
+  ok(r.asked.length === 1 && r.asked[0] === 'A poster for a jazz night', 'Enter starts the design with what was typed', r.asked);
+}
+
+section('An empty search says why a service may be missing');
+{
+  await page.evaluate(() => setTab('integrations'));
+  await page.waitForSelector('#int-q', { timeout: 15000 });
+  await page.fill('#int-q', 'gmail'); await page.waitForTimeout(500);
+  const t = await page.evaluate(() => (document.querySelector('.int-none') || {}).textContent || '');
+  ok(/No connection matches “gmail”\. AMV lists a service only after its sign-in has been tested on this deployment\./.test(t), 'it names the search and the reason', t);
+}
+
+section('No server is said as no server, not as a bad connection');
+{
+  const r = await page.evaluate(async () => {
+    try { await openMailConnect(); } catch (e) {}
+    await new Promise(x => setTimeout(x, 1200));
+    const mail = ((document.getElementById('ovr') || {}).innerText || '').replace(/\s+/g, ' ');
+    try { closeOvr(); } catch (e) {}
+    try { await openEveryday(); } catch (e) {}
+    await new Promise(x => setTimeout(x, 1500));
+    const every = ((document.getElementById('ovr') || {}).innerText || '').replace(/\s+/g, ' ');
+    try { closeOvr(); } catch (e) {}
+    return { mail, every };
+  });
+  ok(/This needs AMV’s server, and this copy is not connected to one\./.test(r.mail) && !/Check your connection/.test(r.mail), 'the mailbox list says it needs the server', r.mail.slice(0, 200));
+  ok(/This needs AMV’s server/.test(r.every), 'and so does Everyday life', r.every.slice(0, 200));
+}
+
+ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
+await app.close();
+if (report('what-a-customer-found-stays-fixed') > 0) process.exitCode = 1;
+done();

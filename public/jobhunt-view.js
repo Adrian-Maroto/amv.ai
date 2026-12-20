@@ -107,7 +107,7 @@ async function openJobBoards(){
 
   const cat=await _jobBoardsLoad();
   const b=$('jb-body'); if(!b) return;
-  if(!cat||!cat.boards){ b.innerHTML='<div class="ml-err">Could not load the boards. Try again in a moment.</div>'; return; }
+  if(!cat||!cat.boards){ b.innerHTML='<div class="ml-err">'+escH(T(window.AMV_API&&AMV_API.live?'Could not load the boards. Try again in a moment.':'This needs AMV’s server, and this copy is not connected to one.'))+'</div>'; return; }
 
   const byC={};
   for(const x of cat.boards){ (byC[x.country]=byC[x.country]||[]).push(x); }

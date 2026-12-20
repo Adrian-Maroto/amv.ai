@@ -773,7 +773,7 @@ function _integrationsCatalogHTML(opts){
   /* Nothing offered, or nothing found: said, with the country, never an
      empty page or another country's list (A015, A045). */
   const none=sections ? '' : '<div class="int-none-box" role="status">'+
-      (qs ? '<p class="int-none">'+escH(T('No connection matches “{0}”.').replace('{0}', String(opts.query).trim()))+'</p><button class="btn bs" type="button" data-dact="intClearSearch">'+escH(T('Clear search'))+'</button>'
+      (qs ? '<p class="int-none">'+escH(T('No connection matches “{0}”.').replace('{0}', String(opts.query).trim()))+' '+escH(T('AMV lists a service only after its sign-in has been tested on this deployment.'))+'</p><button class="btn bs" type="button" data-dact="intClearSearch">'+escH(T('Clear search'))+'</button>'
           /* The country is named by the picker beside the title, so the sentence
              never has to get a country's article right in every language. */
           : '<p class="int-none">'+escH(T('No connections are offered here yet.'))+' '+escH(T('AMV lists a service only after its sign-in has been tested on this deployment.'))+'</p>')+
@@ -1488,6 +1488,8 @@ async function _connectFinish(code, state, scope){
 }
 try{ window._connectFinish=_connectFinish; }catch(e){}
 
+/* The cause, said: no server at all is not a bad connection (customer walk). */
+const _srvWhy=m=>T(window.AMV_API&&AMV_API.live?m:'This needs AMV’s server, and this copy is not connected to one.');
 async function connRemove(id){
   const d=_connState.data||{};
   const it=(d.items||[]).find(x=>x.id===id); if(!it) return;
@@ -1872,7 +1874,7 @@ async function openMailConnect(preset, back){
   }
   const cat = await _mailLoadProviders();
   if(!cat || !cat.providers){
-    r.innerHTML=_mlShell(T('Connect your mailbox'), T('AMV could not load the provider list. Check your connection and try again.'),
+    r.innerHTML=_mlShell(T('Connect your mailbox'), _srvWhy('AMV could not load the provider list. Check your connection and try again.'),
       '<div class="cwk-acts ml-foot">'+(back?'<button class="btn bs" id="ml-cancel" type="button">\u2190 '+escH(T('Back'))+'</button>':'')+
         '<button class="btn bp" id="ml-retry" type="button">'+escH(T('Try again'))+'</button></div>');
     r.classList.add('on');
@@ -2167,7 +2169,7 @@ async function openEveryday(){
   let d=null; try{ d=await AMV_API.everyday(code); }catch(e){ d=null; }
   const b=$('ed-body'); if(!b) return;
   if(!d||!Array.isArray(d.universal)){
-    b.innerHTML='<div class="ml-err">Could not load these. Try again in a moment.</div>'; return;
+    b.innerHTML='<div class="ml-err">'+escH(_srvWhy('Could not load these. Try again in a moment.'))+'</div>'; return;
   }
 
   const paint=(data)=>{

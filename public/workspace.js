@@ -622,6 +622,14 @@
     saveStr(dKey(t.id), t.value);
     const k = document.querySelector('.ws-kept'); if (k) k.remove();
   }, true);
+  /* ENTER STARTS A DESIGN, AS IT SENDS IN CHAT AND CODING (customer walk,
+     Dec 20): in Studio's new-design box it only added a line. Shift+Enter
+     still does; text being composed (an IME) is left alone. */
+  document.addEventListener('keydown', (e) => {
+    const t = e.target;
+    if (!t || t.id !== 'dsn-prompt' || e.key !== 'Enter' || e.shiftKey || e.isComposing || e.keyCode === 229) return;
+    e.preventDefault(); if (typeof designGo === 'function') designGo();
+  }, true);
   const settle = () => setTimeout(() => DRAFT.forEach(id => { const t = document.getElementById(id); if (t && !t.value.trim() && loadStr(dKey(id))) saveStr(dKey(id), ''); }), 80);
   document.addEventListener('click', settle, true);
   document.addEventListener('keydown', (e) => { if (e.key === 'Enter') settle(); }, true);

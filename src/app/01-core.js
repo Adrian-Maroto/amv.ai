@@ -2544,12 +2544,13 @@ try{ const _mq=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: re
    A status indicator + panel that transparently shows service
    health, connection state, and security/privacy posture.
    ============================================================ */
-let _statusState='ok'; // ok | degraded | offline
+let _statusState='ok'; // ok | degraded | off | offline
+const _stTxt=s=>s==='ok'?'All systems operational':s==='degraded'?'Some services degraded':s==='off'?'AMV is not connected yet':'You\u2019re offline';
 function _setStatusIndicator(state){
   _statusState=state;
   const dot=$('sb-status-dot'), txt=$('sb-status-txt'), btn=$('sb-status');
   if(dot) dot.className='sb-status-dot '+state;
-  if(txt) txt.textContent = state==='ok'?'All systems operational' : state==='degraded'?'Some services degraded' : 'You\u2019re offline';
+  if(txt) txt.textContent = _stTxt(state);
   /* A line saying everything is fine, always, is a line nobody reads - so the
      day it says something is not, nobody reads that either. It appears only
      when there is something to say. */
@@ -2579,7 +2580,11 @@ async function _checkStatus(){
      answering read as broken, and a Worker that was gone read as perfect.
      Direct mode, where no backend is CONFIGURED, is genuinely operational and
      is the 'unknown' case below. */
-  const state = (backend==='degraded' || backend==='unreachable') ? 'degraded' : 'ok';
+  /* NOT CONFIGURED AND NO ENGINE IS NOT "OPERATIONAL" (customer walk, Dec
+     20): with no backend set up and no engine connected, chat answers "AMV
+     isn't connected yet" - and this said all systems were operational. It
+     asks the same question chat asks. */
+  const state = (backend==='degraded' || backend==='unreachable') ? 'degraded' : (backend==='unknown' && !_aiBackendReady()) ? 'off' : 'ok';
   _setStatusIndicator(state);
   return { net:true, backend };
 }
@@ -2595,7 +2600,7 @@ function openStatusPanel(){
   r.insertAdjacentHTML('beforeend',
     '<div class="ov" id="status-modal-bg"><div class="status-modal">'+
       '<div class="st-head"><div class="st-head-l"><span class="sb-status-dot '+_statusState+'" style="width:11px;height:11px"></span>'+
-        '<span id="st-head-txt">'+(_statusState==='ok'?'All systems operational':_statusState==='degraded'?'Some services degraded':'You\u2019re offline')+'</span></div>'+
+        '<span id="st-head-txt">'+_stTxt(_statusState)+'</span></div>'+
         '<button class="art-x" id="st-x" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div>'+
       '<div class="st-body">'+
         '<div class="st-sec-h">Services</div>'+
@@ -2623,14 +2628,14 @@ async function _refreshStatusPanel(){
   const box=$('st-svcs'); if(!box) return;
   const res=await _checkStatus();
   const online=navigator.onLine;
-  const backendOk = res.backend==='ok' || res.backend==='unknown';
+  const backendOk = res.backend==='ok' || (res.backend==='unknown' && _aiBackendReady());
   const svc=(label,ok,note)=>'<div class="st-svc"><span class="st-svc-dot '+(ok?'ok':'down')+'"></span>'+
     '<span class="st-svc-name">'+escH(label)+'</span>'+
     '<span class="st-svc-state">'+escH(note)+'</span></div>';
   box.innerHTML=
-    svc('AMV chat & agents', online&&backendOk, online?(backendOk?'Operational':'Degraded'):'Offline')+
+    svc('AMV chat & agents', online&&backendOk, online?(backendOk?'Operational':_statusState==='off'?'Not connected':'Degraded'):'Offline')+
     svc('Your connection', online, online?'Connected':'Offline');
-  const ht=$('st-head-txt'); if(ht) ht.textContent=_statusState==='ok'?'All systems operational':_statusState==='degraded'?'Some services degraded':'You\u2019re offline';
+  const ht=$('st-head-txt'); if(ht) ht.textContent=_stTxt(_statusState);
   const hd=document.querySelector('#status-modal-bg .sb-status-dot'); if(hd) hd.className='sb-status-dot '+_statusState;
 }
 function closeStatusPanel(){ const el=$('status-modal-bg'); if(el) el.remove(); }
