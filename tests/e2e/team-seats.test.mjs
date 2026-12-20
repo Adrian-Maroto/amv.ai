@@ -477,7 +477,9 @@ section('Teams is on the pricing page, not only behind a tab');
   ok(/per person/.test(plans.text), 'the price is stated per person', /per person/.test(plans.text));
   ok(/ten plans/i.test(plans.text) || /shared pool/i.test(plans.text),
      'with what the money actually buys', plans.text.slice(0, 0));
-  ok(plans.banners >= 2, 'alongside Custom rather than replacing it', plans.banners);
+  /* Custom is listed only while checkout can sell it (Build 26 audit A114),
+     so Teams stands with it when it can and on its own when it cannot. */
+  ok(plans.banners >= 1 + (await page.evaluate(() => _CUSTOM_SOLD ? 1 : 0)), 'alongside Custom whenever Custom can be bought', plans.banners);
 
   const goes = await page.evaluate(() => {
     const b = [...document.querySelectorAll('.pl2-row[data-stab="team"]')][0];

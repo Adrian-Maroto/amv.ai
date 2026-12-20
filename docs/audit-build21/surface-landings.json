@@ -10,8 +10,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good to see you, Dee.Good to see you, Dee.",
-   "drew": 207,
+   "heading": "Good morning, DeeGood morning, Dee",
+   "drew": 199,
    "overlayOpen": false,
    "menu": ""
   },
@@ -53,7 +53,7 @@
    "pane": "projects",
    "dialog": true,
    "heading": "Account",
-   "drew": 1978,
+   "drew": 1984,
    "overlayOpen": false,
    "menu": ""
   },
@@ -95,7 +95,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Usage",
-   "drew": 540,
+   "drew": 541,
    "overlayOpen": false,
    "menu": ""
   },
@@ -109,7 +109,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Billing",
-   "drew": 523,
+   "drew": 558,
    "overlayOpen": false,
    "menu": ""
   },
@@ -123,7 +123,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Configure your plan",
-   "drew": 1260,
+   "drew": 1265,
    "overlayOpen": false,
    "menu": ""
   },
@@ -151,7 +151,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Upgrade your plan",
-   "drew": 1872,
+   "drew": 1815,
    "overlayOpen": false,
    "menu": ""
   },
@@ -165,7 +165,7 @@
    "pane": "projects",
    "dialog": true,
    "heading": "Account",
-   "drew": 1978,
+   "drew": 1984,
    "overlayOpen": false,
    "menu": ""
   },
@@ -193,7 +193,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Integrations",
-   "drew": 1224,
+   "drew": 377,
    "overlayOpen": false,
    "menu": ""
   },
@@ -221,7 +221,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Integrations",
-   "drew": 1224,
+   "drew": 377,
    "overlayOpen": false,
    "menu": ""
   },
@@ -305,7 +305,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "What should we code?",
-   "drew": 592,
+   "drew": 588,
    "overlayOpen": false,
    "menu": ""
   },
@@ -319,7 +319,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "What code should we revise?",
-   "drew": 495,
+   "drew": 491,
    "overlayOpen": false,
    "menu": ""
   },
@@ -333,7 +333,21 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Handoff",
-   "drew": 478,
+   "drew": 396,
+   "overlayOpen": false,
+   "menu": ""
+  },
+  {
+   "key": "route/handoffs",
+   "viewport": "desktop",
+   "how": "setTab('handoffs')",
+   "threw": "",
+   "errors": [],
+   "tab": "handoffs",
+   "pane": "projects",
+   "dialog": false,
+   "heading": "My handoffs",
+   "drew": 138,
    "overlayOpen": false,
    "menu": ""
   },
@@ -389,7 +403,7 @@
    "pane": "about",
    "dialog": true,
    "heading": "Account",
-   "drew": 2151,
+   "drew": 2157,
    "overlayOpen": false,
    "menu": ""
   },
@@ -403,7 +417,7 @@
    "pane": "account",
    "dialog": true,
    "heading": "Account",
-   "drew": 1430,
+   "drew": 1436,
    "overlayOpen": false,
    "menu": ""
   },
@@ -417,7 +431,7 @@
    "pane": "api",
    "dialog": true,
    "heading": "Connectors",
-   "drew": 5492,
+   "drew": 5498,
    "overlayOpen": false,
    "menu": ""
   },
@@ -431,7 +445,7 @@
    "pane": "account",
    "dialog": true,
    "heading": "Account",
-   "drew": 1430,
+   "drew": 1436,
    "overlayOpen": false,
    "menu": ""
   },
@@ -445,7 +459,7 @@
    "pane": "appearance",
    "dialog": true,
    "heading": "Appearance",
-   "drew": 1438,
+   "drew": 1444,
    "overlayOpen": false,
    "menu": ""
   },
@@ -459,7 +473,7 @@
    "pane": "account",
    "dialog": true,
    "heading": "Account",
-   "drew": 1430,
+   "drew": 1436,
    "overlayOpen": false,
    "menu": ""
   },
@@ -473,7 +487,7 @@
    "pane": "billing",
    "dialog": true,
    "heading": "Billing",
-   "drew": 543,
+   "drew": 584,
    "overlayOpen": false,
    "menu": ""
   },
@@ -487,7 +501,7 @@
    "pane": "capabilities",
    "dialog": true,
    "heading": "Privacy",
-   "drew": 1589,
+   "drew": 1595,
    "overlayOpen": false,
    "menu": ""
   },
@@ -501,7 +515,7 @@
    "pane": "account",
    "dialog": true,
    "heading": "Account",
-   "drew": 1430,
+   "drew": 1436,
    "overlayOpen": false,
    "menu": ""
   },
@@ -515,7 +529,7 @@
    "pane": "family",
    "dialog": true,
    "heading": "Family",
-   "drew": 268,
+   "drew": 274,
    "overlayOpen": false,
    "menu": ""
   },
@@ -529,7 +543,7 @@
    "pane": "integrations",
    "dialog": true,
    "heading": "Connectors",
-   "drew": 319,
+   "drew": 325,
    "overlayOpen": false,
    "menu": ""
   },
@@ -557,7 +571,7 @@
    "pane": "invite",
    "dialog": true,
    "heading": "Account",
-   "drew": 2999,
+   "drew": 3005,
    "overlayOpen": false,
    "menu": ""
   },
@@ -571,7 +585,7 @@
    "pane": "language",
    "dialog": true,
    "heading": "Appearance",
-   "drew": 1438,
+   "drew": 1444,
    "overlayOpen": false,
    "menu": ""
   },
@@ -585,7 +599,7 @@
    "pane": "account",
    "dialog": true,
    "heading": "Account",
-   "drew": 1430,
+   "drew": 1436,
    "overlayOpen": false,
    "menu": ""
   },
@@ -599,7 +613,7 @@
    "pane": "privacy",
    "dialog": true,
    "heading": "Privacy",
-   "drew": 1589,
+   "drew": 1595,
    "overlayOpen": false,
    "menu": ""
   },
@@ -613,7 +627,7 @@
    "pane": "projects",
    "dialog": true,
    "heading": "Account",
-   "drew": 1978,
+   "drew": 1984,
    "overlayOpen": false,
    "menu": ""
   },
@@ -627,7 +641,7 @@
    "pane": "security",
    "dialog": true,
    "heading": "Privacy",
-   "drew": 2204,
+   "drew": 2210,
    "overlayOpen": false,
    "menu": ""
   },
@@ -641,7 +655,7 @@
    "pane": "skills",
    "dialog": true,
    "heading": "Connectors",
-   "drew": 1893,
+   "drew": 1899,
    "overlayOpen": false,
    "menu": ""
   },
@@ -669,7 +683,7 @@
    "pane": "teamset",
    "dialog": true,
    "heading": "Account",
-   "drew": 2999,
+   "drew": 3005,
    "overlayOpen": false,
    "menu": ""
   },
@@ -682,8 +696,8 @@
    "tab": "settings",
    "pane": "usage",
    "dialog": true,
-   "heading": "Billing",
-   "drew": 543,
+   "heading": "Usage",
+   "drew": 607,
    "overlayOpen": false,
    "menu": ""
   },
@@ -697,7 +711,7 @@
    "pane": "account",
    "dialog": true,
    "heading": "Account",
-   "drew": 1430,
+   "drew": 1436,
    "overlayOpen": false,
    "menu": ""
   },
@@ -710,8 +724,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good to see you, Dee.Good to see you, Dee.",
-   "drew": 207,
+   "heading": "Good morning, DeeGood morning, Dee",
+   "drew": 199,
    "overlayOpen": false,
    "menu": ""
   },
@@ -724,8 +738,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good to see you, Dee.Good to see you, Dee.",
-   "drew": 207,
+   "heading": "Good morning, DeeGood morning, Dee",
+   "drew": 199,
    "overlayOpen": false,
    "menu": ""
   },
@@ -795,7 +809,7 @@
    "pane": "account",
    "dialog": true,
    "heading": "All jobs",
-   "drew": 4556,
+   "drew": 4578,
    "overlayOpen": true,
    "menu": ""
   },
@@ -977,7 +991,7 @@
    "pane": "account",
    "dialog": false,
    "heading": "Configure your plan",
-   "drew": 1351,
+   "drew": 1359,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1074,8 +1088,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good to see you, Dee.Good to see you, Dee.",
-   "drew": 207,
+   "heading": "Good morning, DeeGood morning, Dee",
+   "drew": 199,
    "overlayOpen": false,
    "menu": "Research mode AMV searches many sources and writes a report with citations. Quick research ~10-20 sources, under a minute Deep research 50+ sources, a few minutes Exhaustive Hundreds of sources, several minutes"
   },
@@ -1088,8 +1102,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good to see you, Dee.Good to see you, Dee.",
-   "drew": 201,
+   "heading": "Good morning, DeeGood morning, Dee",
+   "drew": 193,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1173,7 +1187,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Usage",
-   "drew": 534,
+   "drew": 535,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1187,7 +1201,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Billing",
-   "drew": 517,
+   "drew": 552,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1201,7 +1215,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Configure your plan",
-   "drew": 1282,
+   "drew": 1287,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1229,7 +1243,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Upgrade your plan",
-   "drew": 1894,
+   "drew": 1837,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1271,7 +1285,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Integrations",
-   "drew": 1179,
+   "drew": 371,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1299,7 +1313,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Integrations",
-   "drew": 1179,
+   "drew": 371,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1383,7 +1397,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "What should we code?",
-   "drew": 432,
+   "drew": 428,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1397,7 +1411,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "What code should we revise?",
-   "drew": 517,
+   "drew": 513,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1411,7 +1425,21 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Handoff",
-   "drew": 472,
+   "drew": 390,
+   "overlayOpen": false,
+   "menu": ""
+  },
+  {
+   "key": "route/handoffs",
+   "viewport": "phone",
+   "how": "setTab('handoffs')",
+   "threw": "",
+   "errors": [],
+   "tab": "handoffs",
+   "pane": "projects",
+   "dialog": false,
+   "heading": "My handoffs",
+   "drew": 132,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1551,7 +1579,7 @@
    "pane": "billing",
    "dialog": true,
    "heading": "Billing",
-   "drew": 499,
+   "drew": 534,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1760,8 +1788,8 @@
    "tab": "settings",
    "pane": "usage",
    "dialog": true,
-   "heading": "Billing",
-   "drew": 507,
+   "heading": "Usage",
+   "drew": 548,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1788,8 +1816,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good morning, DeeGood morning, Dee",
-   "drew": 193,
+   "heading": "Good to see you, Dee.Good to see you, Dee.",
+   "drew": 201,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1802,8 +1830,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good morning, DeeGood morning, Dee",
-   "drew": 193,
+   "heading": "Good to see you, Dee.Good to see you, Dee.",
+   "drew": 201,
    "overlayOpen": false,
    "menu": ""
   },
@@ -2055,7 +2083,7 @@
    "pane": "account",
    "dialog": false,
    "heading": "Configure your plan",
-   "drew": 1373,
+   "drew": 1381,
    "overlayOpen": false,
    "menu": ""
   },
@@ -2152,8 +2180,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good morning, DeeGood morning, Dee",
-   "drew": 193,
+   "heading": "Good to see you, Dee.Good to see you, Dee.",
+   "drew": 201,
    "overlayOpen": false,
    "menu": "Research mode AMV searches many sources and writes a report with citations. Quick research ~10-20 sources, under a minute Deep research 50+ sources, a few minutes Exhaustive Hundreds of sources, several minutes"
   },

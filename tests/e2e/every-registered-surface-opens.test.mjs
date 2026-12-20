@@ -26,7 +26,7 @@ const OUT = join(__dir, '..', '..', 'docs', 'audit-build21');
 
 import { readFileSync } from 'fs';
 const ROUTES = ['chat', 'dashboard', 'prompts', 'workspaces', 'memory', 'team', 'usage', 'billing', 'upgrade', 'spend', 'plans', 'settings', 'help',
-  'apps', 'tasks', 'integrations', 'extensions', 'crew', 'build', 'script', 'studio', 'dev', 'lab', 'handoff', 'market', 'admin', 'notfound'];
+  'apps', 'tasks', 'integrations', 'extensions', 'crew', 'build', 'script', 'studio', 'dev', 'lab', 'handoff', 'handoffs', 'market', 'admin', 'notfound'];
 /* WHERE EACH ROUTE MUST LAND (Build 24 audit A56): drawing something is not
    landing in the right place. A route lands on its own tab unless the router
    sends it on, and the ones it sends on are named here. */

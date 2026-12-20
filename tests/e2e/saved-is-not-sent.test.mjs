@@ -67,6 +67,11 @@ async function sendFeedback({ supportEmail = '', server = null }) {
     document.getElementById('fb-text').value = 'The thing broke when I clicked it.';
     document.getElementById('fb-send').click();
     await new Promise(r => setTimeout(r, 400));
+    /* A failed send says so inside the form since the Build 26 audit (A210),
+       not in a toast that disappears - read there too. */
+    const er = document.getElementById('fb-err');
+    if (er && !er.hidden && er.textContent) said.push(er.textContent);
+    try { if (document.getElementById('fb-bg')) fbClose(); } catch (e) {}
     let stored = [];
     try { stored = JSON.parse(loadStr('amv_feedback') || '[]'); } catch (e) {}
     window.toast = realToast; window.fetch = realFetch;

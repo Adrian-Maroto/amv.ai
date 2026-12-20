@@ -22023,8 +22023,7 @@ function openUpgrade(key, from, cycle){
   }catch(e){ _upgradeFrom = 'billing'; }
   try{ setTab('upgrade'); }catch(e){ _upgradeFor = ''; }
 }
-function closeUpgrade(){ _upgradeFor = ''; try{ setTab(_upgradeFrom || 'billing'); }catch(e){} }
-try{ window.openUpgrade = openUpgrade; window.closeUpgrade = closeUpgrade; }catch(e){}
+try{ window.openUpgrade = openUpgrade; }catch(e){}
 
 
 /* THE PLAN PAGE IS FETCHED WITH SETTINGS (settings-panes.js, prefetched once

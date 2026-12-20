@@ -52,7 +52,9 @@ section('From another screen, New chat opens a fresh conversation, not the old o
      button for one job - the top bar holds none. (On a phone, where the menu
      is closed, the top bar has the one New chat - see the phone section.) */
   const top = await page.evaluate(() => [...document.querySelectorAll('#anav button')]
-    .filter(b => b.getBoundingClientRect().width > 0 && /new chat/i.test(b.textContent + ' ' + (b.title || '') + ' ' + (b.getAttribute('aria-label') || '')))
+    /* The wordmark itself starts a new chat since the Build 26 audit (A085) -
+       it is the brand, not a second New chat pill, so it is not counted. */
+    .filter(b => b.id !== 'app-brand' && b.getBoundingClientRect().width > 0 && /new chat/i.test(b.textContent + ' ' + (b.title || '') + ' ' + (b.getAttribute('aria-label') || '')))
     .map(b => b.id || b.className));
   ok(top.length === 0, 'and there is no second New chat in the top bar', top);
 }
