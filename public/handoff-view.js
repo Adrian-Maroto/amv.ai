@@ -260,8 +260,9 @@ function _hoBarSync(){
   if(bar) bar.remove();
   bar = document.createElement('div'); bar.id = 'ho-bar'; bar.className = 'ho-bar'; bar.dataset.id = String(h.id);
   bar.setAttribute('role', 'region'); bar.setAttribute('aria-label', T('Handed to you'));
-  bar.innerHTML = '<span class="ho-bar-t">' + escH(T('From {0}').replace('{0}', h.from || T('someone'))) + '</span>'
-    + '<button type="button" class="btn bs ho-bar-b" data-dact="hoBarDone">' + escH(T('Mark as done')) + '</button>';
+  const t = document.createElement('span'); t.className = 'ho-bar-t'; t.textContent = T('From {0}').replace('{0}', h.from || T('someone'));
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'btn bs ho-bar-b'; b.dataset.dact = 'hoBarDone'; b.textContent = T('Mark as done');
+  bar.append(t, b);
   document.body.appendChild(bar);
 }
 async function hoBarDone(){
