@@ -444,6 +444,26 @@ section('A074: Preview, Code and the actions sit in the same places in Coding an
   await page.evaluate(() => setTab('chat'));
 }
 
+section('A097: before Send, the form says who gets what');
+{
+  await page.evaluate(() => { try { closeOvr(); } catch (e) {} S._hoPulled = null; setTab('handoff'); });
+  await page.waitForSelector('#ho-title', { timeout: 15000 });
+  const sum = () => page.evaluate(() => { const e = document.getElementById('ho-sum'); return e && !e.hidden ? e.textContent : ''; });
+  await page.fill('#ho-title', 'Q3 intro deck'); await page.fill('#ho-to', 'dana@exam');
+  const partial = await sum();
+  await page.fill('#ho-to', 'dana@example.com');
+  const plain = await sum();
+  await page.evaluate(() => { S._hoPulled = { kind: 'studio', ref: 'x', title: 'Jazz poster' }; _hoShowPulled(); });
+  const withWork = await sum();
+  await page.fill('#ho-to', 'crew');
+  const crew = await sum();
+  ok(partial === '', 'nothing is said while the address is not one', partial);
+  ok(plain === 'dana@example.com will get: Q3 intro deck', 'the recipient and the title', plain);
+  ok(withWork === 'dana@example.com will get: Q3 intro deck · Design: Jazz poster', 'and the piece of work that goes with it', withWork);
+  ok(/^Your Crew agent will get:/.test(crew), 'crew is named as your Crew agent', crew);
+  await page.evaluate(() => { S._hoPulled = null; document.getElementById('ho-title').value = ''; document.getElementById('ho-to').value = ''; setTab('chat'); });
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold') > 0) process.exitCode = 1;

@@ -173,11 +173,12 @@ function renderHandoffView(){
             <div id="ho-ctx-help" class="ho-help">${escH(T('Anything they need to carry on.'))}</div></div>
           <div><label class="lbl" for="ho-to">Hand off to</label>
             <input id="ho-to" class="ho-in" placeholder="teammate@email.com - or type: crew"></div>
+          <p id="ho-sum" class="ho-help" role="status" aria-live="polite" hidden></p>
           <button class="btn bp" data-dact="hoSend" style="align-self:flex-start">Send handoff</button>
         </div>
       </div>
     </div></div>`;
-  try{ on($('ho-to'),'input',_hoShowManifest); _hoShowManifest(); }catch(e){}
+  try{ on($('ho-to'),'input',_hoShowManifest); on($('ho-title'),'input',_hoShowSum); _hoShowManifest(); }catch(e){}
   _hoDraftWire();
 }
 /* MY HANDOFFS (Build 26 audit A090-A096). Its own screen and address.
@@ -414,9 +415,25 @@ function _hoManifestFor(work, to){
   return _hoManifestText(_hoConvPack(conv, dest), dest);
 }
 function _hoShowManifest(){
-  const el = $('ho-manifest'); if(!el) return;
-  const t = S._hoPulled ? _hoManifestFor(S._hoPulled, ($('ho-to') || {}).value) : '';
-  el.textContent = t; el.hidden = !t;
+  const el = $('ho-manifest');
+  if(el){ const t = S._hoPulled ? _hoManifestFor(S._hoPulled, ($('ho-to') || {}).value) : ''; el.textContent = t; el.hidden = !t; }
+  _hoShowSum();
+}
+/* WHO GETS WHAT, SAID BEFORE SEND (Build 26 A097). One line above the
+   button, as the form is filled in: the recipient, the title, and the piece
+   of work that goes with it - so a handoff is checked where it is sent, not
+   discovered in Sent afterwards. Nothing is said until there is a valid
+   recipient. */
+function _hoShowSum(){
+  const el = $('ho-sum'); if(!el) return;
+  const to = String(($('ho-to') || {}).value || '').trim(), title = String(($('ho-title') || {}).value || '').trim();
+  const ok = /^crew$/i.test(to) || /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to);
+  if(!ok){ el.hidden = true; el.textContent = ''; return; }
+  const who = /^crew$/i.test(to) ? T('Your Crew agent') : to;
+  const w = S._hoPulled;
+  const what = (title || T('Untitled')) + (w ? ' · ' + T(_HO_KIND[w.kind] || 'Work') + ': ' + (w.title || T('Untitled')) : '');
+  el.textContent = T('{0} will get: {1}').replace('{0}', who).replace('{1}', what);
+  el.hidden = false;
 }
 /* ============================================================
    AMV-103  HAND OFF THE ACTUAL WORK.
