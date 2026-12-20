@@ -523,6 +523,23 @@ section('A107, A112, A121: Plans starts near the top, on one row, and marks the 
   await page.evaluate(() => setTab('chat'));
 }
 
+section('A120, A121, A123: Configure has no sticky panel, one header row, and on a phone the order you decide in');
+{
+  const desk = await page.evaluate(async () => { const was = loadStr('amv_plan'); saveStr('amv_plan', 'free'); openUpgrade('pro'); await new Promise(x => setTimeout(x, 900));
+    const side = document.querySelector('.upg2-side'), back = document.querySelector('.upg2 > .upg-back').getBoundingClientRect(), t = document.querySelector('.upg2-title').getBoundingClientRect();
+    const out = { sticky: getComputedStyle(side).position, row: Math.abs((back.top + back.height / 2) - (t.top + t.height / 2)) < 10 };
+    saveStr('amv_plan', was || 'free'); setTab('chat'); return out; });
+  ok(desk.sticky !== 'sticky' && desk.row, 'the summary does not stick, and Back and the title share a row', desk);
+  const ph = await bootApp({ viewport: { width: 390, height: 844 }, user: { name: 'Sam', email: 'sam@example.com', ini: 'S' } });
+  await ph.page.route(/amv\.homes/, r => r.abort());
+  const r = await ph.page.evaluate(async () => { saveStr('amv_plan', 'free'); openUpgrade('pro'); await new Promise(x => setTimeout(x, 1200));
+    const top = (e) => e ? e.getBoundingClientRect().top : NaN;
+    const by = (re) => [...document.querySelectorAll('#vc h2,#vc h3,#vc div,#vc p')].find(e => e.children.length < 3 && re.test(e.textContent.trim()));
+    return { billing: top(by(/^Billing$/)), summary: top(document.querySelector('.upg2-side')), consent: top(document.querySelector('#vc input[type=checkbox]')), pay: top([...document.querySelectorAll('#vc button')].find(b => /Continue to payment/.test(b.textContent))), feats: top(by(/^What you get$/)) }; });
+  ok(r.billing < r.summary && r.summary < r.consent && r.consent < r.pay && r.pay < r.feats, 'plan, billing, the summary, the agreement, then pay - and what you get after', r);
+  await ph.close();
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold') > 0) process.exitCode = 1;

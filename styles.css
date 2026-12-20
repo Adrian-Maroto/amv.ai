@@ -19248,3 +19248,21 @@ button#app-brand:focus-visible{outline:2px solid var(--accent);outline-offset:2p
   .pl2 .pl2-head .pl2-sub,.pl2 .pl2-head .pl2-manage{justify-self:start}
   .pl2 .pl2-head .pl2-sub{margin:var(--sp-2) 0 0!important}
 }
+
+/* ── LAYER A544 - Configure: no sticky summary, one header row, and on a phone the order you decide in (Build 26 audit A120, A121, A123) ── */
+.upg2 .upg2-side{position:static!important;top:auto!important}
+#vc > .sv.upg-sv{padding-top:24px!important}
+.upg.upg2{padding-top:0!important;display:grid;grid-template-columns:auto 1fr;column-gap:var(--sp-3);align-items:center}
+.upg.upg2 > .upg-back{grid-column:1;margin:0!important}
+.upg.upg2 > .upg2-title{grid-column:2;margin:0;font-size:var(--t-2xl)}
+.upg.upg2 > :not(.upg-back):not(.upg2-title){grid-column:1 / -1}
+.upg.upg2 > .upg2-grid{margin-top:var(--sp-4)}
+@media (max-width:760px){
+  .upg.upg2 > .upg2-title{font-size:var(--t-xl)}
+  .upg2 .upg2-grid{display:flex!important;flex-direction:column}
+  .upg2 .upg2-main{display:contents}
+  .upg2 .upg2-grid{gap:var(--sp-4)!important}
+  .upg2 .upg2-grid > *,.upg2 .upg2-main > *{margin-top:0!important;margin-bottom:0!important;align-self:stretch}
+  .upg2 .upg-ladder{order:1}.upg2 .upg2-anchor{order:2}.upg2 .upg2-h{order:3}.upg2 .upg2-cycles{order:4}
+  .upg2 .upg2-side{order:5}.upg2 .upg-figs{order:6}.upg2 .upg-feats{order:7}
+}
