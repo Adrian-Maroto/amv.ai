@@ -715,6 +715,31 @@ section('A208: the Terms, Privacy Policy and Usage Policy read as documents');
   ok(res.every(r => !r.none && r.grows), 'and the reading window grows with the screen', res);
 }
 
+section('A203: a menu opens against the button that opened it, on screen, at desktop and phone width');
+for (const [w, h] of [[1280, 800], [390, 844]]) {
+  const ph = await bootApp({ viewport: { width: w, height: h }, tab: 'chat' });
+  await ph.page.route(/amv\.homes/, r => r.abort());
+  await ph.page.evaluate(() => document.getElementById('cookie-consent-banner')?.remove());
+  const res = [];
+  for (const [sel, menu] of [['#nav-av', '.prof-menu'], ['#att-btn', '.ctxm'], ['#notif-btn', '.ntf-panel']]) {
+    await ph.page.click(sel); await ph.page.waitForTimeout(400);
+    res.push(await ph.page.evaluate(([sel, menu]) => {
+      const t = document.querySelector(sel).getBoundingClientRect();
+      const m = [...document.querySelectorAll(menu)].find(x => __over(x.getBoundingClientRect().height, 20));
+      if (!m) return { sel, none: true };
+      const r = m.getBoundingClientRect();
+      const gap = Math.min(Math.abs(r.top - t.bottom), Math.abs(t.top - r.bottom));
+      const lined = __over(Math.min(r.right, t.right) - Math.max(r.left, t.left), 0);
+      const on = !__under(r.left, 0) && !__over(r.right, innerWidth) && !__under(r.top, 0) && !__over(r.bottom, innerHeight);
+      return { sel, gap: Math.round(gap), near: !__over(gap, 16), lined, on };
+    }, [sel, menu]));
+    await ph.page.keyboard.press('Escape'); await ph.page.waitForTimeout(200);
+    await ph.page.evaluate(() => { try { closeOvr(); } catch (e) {} document.querySelectorAll('.ctxm').forEach(m => m.remove()); });
+  }
+  ok(res.every(r => !r.none && r.near && r.lined && r.on), w + 'px: account, attach and notification menus sit against their button and on screen', res);
+  await ph.close();
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold') > 0) process.exitCode = 1;
