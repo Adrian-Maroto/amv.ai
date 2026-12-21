@@ -935,6 +935,25 @@ section('A147: finished, stopped, broken and cut-short answers each read differe
   ok(/Continue exactly where you stopped/.test(r.sent), 'Continue on the stopped answer asks for the rest in the same chat', r.sent);
 }
 
+section('A151: the picker says which plan an engine needs, and which one is chosen');
+{
+  const look = () => app.page.evaluate(async () => {
+    document.querySelectorAll('.model-picker').forEach(m => m.remove());
+    document.getElementById('inp-mdl-btn').click(); await new Promise(x => setTimeout(x, 300));
+    const m = document.querySelector('.model-picker');
+    const out = { role: m.getAttribute('role'), items: [...m.querySelectorAll('[data-mk]')].map(b => ({ k: b.dataset.mk, role: b.getAttribute('role'), on: b.getAttribute('aria-checked'), needs: (b.querySelector('.mp-plan') || {}).textContent || '' })) };
+    m.remove(); return out;
+  });
+  const free = await look();
+  const tagged = free.items.filter(i => i.needs).map(i => i.k).sort().join(',');
+  ok(free.role === 'menu' && free.items.every(i => i.role === 'menuitemradio') && free.items.filter(i => i.on === 'true').length === 1, 'a menu of choices, exactly one of them checked', free.items.map(i => i.k + ':' + i.on));
+  ok(tagged === 'coding,smart,swift' && free.items.filter(i => i.needs).every(i => i.needs === 'Needs Pro'), 'on Free, Swift, Forge and Apex say they need Pro; Auto, Pulse and Core say nothing', free.items.map(i => i.k + ':' + i.needs));
+  await app.page.evaluate(() => { window.__vp = window.verifiedPlan; window.verifiedPlan = () => 'pro'; });
+  const pro = await look();
+  await app.page.evaluate(() => { window.verifiedPlan = window.__vp; delete window.__vp; });
+  ok(pro.items.every(i => !i.needs), 'on Pro nothing is tagged', pro.items.filter(i => i.needs).map(i => i.k));
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold') > 0) process.exitCode = 1;

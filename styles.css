@@ -19317,3 +19317,7 @@ button#app-brand:focus-visible{outline:2px solid var(--accent);outline-offset:2p
 .voice-orb.is-interrupted .voice-orb-core{animation:voiceBreathe 2.4s ease-in-out infinite}
 .voice-orb.is-muted .voice-orb-core{animation:none;opacity:.4}
 .voice-orb.is-muted .voice-ring{animation:none;opacity:0}
+
+/* ── LAYER A555 - The picker says which plan an engine needs (Build 26 audit A151) ── */
+.mp-nl{display:flex;align-items:center;gap:var(--sp-2)}
+.mp-plan{padding:1px var(--sp-2);border:1px solid var(--bd);border-radius:var(--r-pill);font-size:var(--t-xs);font-weight:500;color:var(--mu);vertical-align:1px}

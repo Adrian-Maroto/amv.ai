@@ -2810,7 +2810,7 @@ function showModelPicker(){
   const rect=btn.getBoundingClientRect();
   document.querySelectorAll('.model-picker').forEach(m=>m.remove());
   const menu=document.createElement('div');
-  menu.className='model-picker';
+  menu.className='model-picker'; menu.setAttribute('role','menu'); menu.setAttribute('aria-label', T('Choose a model'));
   const GAP=8, EDGE=12;
   const above=Math.max(0, rect.top - GAP - EDGE);
   const below=Math.max(0, window.innerHeight - rect.bottom - GAP - EDGE);
@@ -2857,10 +2857,16 @@ function showModelPicker(){
   const bars=(c)=>{ if(c===0) return '<span class="mp-auto">\u21c6</span>'; let h=''; for(let i=1;i<=4;i++) h+='<span class="mp-bar'+(i<=c?' on':'')+'"></span>'; return h; };
   /* Apex says what is left of its week, from the server's count (usage-mark.js). */
   const apexLeft=window._apexLeftWords?window._apexLeftWords():'';
-  const item=k=>{ const v=MODELS[k]; const sel=k===S.model; const teamOff=!_teamAllowsModel(k);
-      return '<button class="mp-item'+(sel?' sel':'')+(teamOff?' mp-teamoff':'')+'" data-mk="'+escH(k)+'">'+
+  /* WHICH PLAN AN ENGINE NEEDS, SAID BEFORE IT IS PICKED (Build 26 audit
+     A151). An engine this plan does not include looked like every other one
+     until it was pressed and the upgrade sheet opened. */
+  const needs=k=>{ if(_planAllowsModel(k)) return ''; const v=MODELS[k]||{};
+    const p=v.partner ? v.rec : ['pro','elite','ultra'].find(n => PLAN_TIERS[n] && PLAN_TIERS[n].models.indexOf(k)>=0);
+    return p ? T('Needs {0}').replace('{0}', p.charAt(0).toUpperCase()+p.slice(1)) : ''; };
+  const item=k=>{ const v=MODELS[k]; const sel=k===S.model; const teamOff=!_teamAllowsModel(k); const nd=teamOff?'':needs(k);
+      return '<button class="mp-item'+(sel?' sel':'')+(teamOff?' mp-teamoff':'')+'" role="menuitemradio" aria-checked="'+(sel?'true':'false')+'" data-mk="'+escH(k)+'">'+
         '<span class="mp-dot" style="background:'+escH(v.color)+'"></span>'+
-        '<span class="mp-body"><span class="mp-name">'+escH(v.label)+(sel?'<span class="mp-check">✓</span>':'')+'</span>'+
+        '<span class="mp-body">'+(nd?'<span class="mp-nl">':'')+'<span class="mp-name">'+escH(v.label)+(sel?'<span class="mp-check" aria-hidden="true">✓</span>':'')+'</span>'+(nd?'<span class="mp-plan">'+escH(nd)+'</span></span>':'')+
         '<span class="mp-desc">'+escH(teamOff?T('Turned off by your team'):(k==='smart'&&apexLeft)?apexLeft:(v.descParts?v.descParts.map(x=>T(x)).join(' \u00b7 '):T(v.desc)))+'</span></span>'+
         '<span class="mp-meta"><span class="mp-bars" title="'+escH(T(COST_LABEL[v.cost]))+'">'+bars(v.cost)+'</span>'+
         '<span class="mp-cost">'+escH(T(COST_LABEL[v.cost]))+'</span></span>'+
