@@ -9396,7 +9396,7 @@ function _renderSharedArtifact(data){
     const f=document.querySelector('.shared-art-frame'), w=document.querySelector('.shared-wait');
     const slow=setTimeout(()=>{ w.textContent=T('The preview is taking longer than it should.')+' ';
       const b=document.createElement('button'); b.type='button'; b.className='btn bs'; b.textContent=T('Try again'); b.onclick=()=>_renderSharedArtifact(data); w.append(b); }, _SHARED_SLOW);
-    window.addEventListener('message',function up(e){ if(e.source!==f.contentWindow||!e.data||e.data.__amv!=='preview-ready') return; clearTimeout(slow); w.remove(); window.removeEventListener('message',up); });
+    window.addEventListener('message',function up(e){ if(e.source !== f.contentWindow) return; if(!e.data||e.data.__amv!=='preview-ready') return; clearTimeout(slow); w.remove(); window.removeEventListener('message',up); });
     try{ _previewSend(f, data.c||''); }catch(e){}
   }
 }
