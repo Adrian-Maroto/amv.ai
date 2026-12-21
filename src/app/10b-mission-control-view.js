@@ -250,6 +250,7 @@ function _cjWhenLabel(sc){
   const days = Array.isArray(sc.days) ? sc.days : null;
   if(cad === 'weekly' && days && days.join() === '1,2,3,4,5') return t('Every weekday at {0}');
   if(cad === 'weekly' && days && days.length === 1) return t('Every ' + _CX_DAYS[days[0]] + ' at {0}');
+  if(cad === 'weekly' && days && days.length) return days.map(d => T(_CX_DAYS[d]).slice(0, 3)).join(', ') + (at ? ' \u00b7 ' + at : '');
   if(cad === 'weekly') return t('Every week at {0}');
   if(cad === 'monthly') return (sc.dom ? T('Every month on day {1}').replace('{1}', sc.dom) : T('Every month')) + (at ? ' · ' + at : '');
   return t('Every day at {0}');
@@ -277,13 +278,19 @@ function _cwJobWhen(j){
 }
 /* The panel's controls, read into a schedule the server and this device both
    keep: 'weekdays' is a weekly schedule on Monday to Friday. */
+/* AN EDIT KEEPS WHAT IT DID NOT CHANGE (Build 26 audit A166). A job on Monday,
+   Wednesday and Friday opened as "Monday" and was saved as only that; and
+   changing the time while travelling moved the job to the hotel's time zone.
+   The days are offered as they are, and the job stays in its own zone, which
+   is named when it is not this device's. */
+let _cjWhenTz = '';
 function _cjReadWhen(){
   const cad = String(($('cwp-cad') || {}).value || 'daily');
   if(cad === 'hourly') return { cad: 'hourly' };
   const t = String(($('cwp-time') || {}).value || '08:00').split(':');
-  const sc = { cad: cad === 'weekdays' ? 'weekly' : cad, hour: Math.min(23, Math.max(0, +t[0] || 0)), minute: Math.min(59, Math.max(0, +t[1] || 0)), tz: _myTimeZone() };
+  const sc = { cad: cad === 'weekdays' ? 'weekly' : cad, hour: Math.min(23, Math.max(0, +t[0] || 0)), minute: Math.min(59, Math.max(0, +t[1] || 0)), tz: _cjWhenTz || _myTimeZone() };
   if(cad === 'weekdays') sc.days = [1, 2, 3, 4, 5];
-  if(cad === 'weekly') sc.days = [+(($('cwp-day') || {}).value || 1)];
+  if(cad === 'weekly') sc.days = String(($('cwp-day') || {}).value || '1').split(',').map(Number);
   if(cad === 'monthly') sc.dom = Math.min(28, Math.max(1, +(($('cwp-dom') || {}).value || 1)));
   return sc;
 }
@@ -294,7 +301,7 @@ async function _cwApplyWhen(j, sc){
   const repeat = sc.cad === 'hourly' ? 'hourly' : (sc.cad === 'monthly' ? 'weekly' : sc.cad);
   if(j.autoId){
     try{
-      await _autoApi('/auto/update', { id: j.autoId, action: 'edit', repeat, sched: sc.cad === 'hourly' ? null : sc, tz: _myTimeZone() });
+      await _autoApi('/auto/update', { id: j.autoId, action: 'edit', repeat, sched: sc.cad === 'hourly' ? null : sc, tz: sc.tz || _myTimeZone() });
       try{ const a = (_AUTOS || []).find(x => x && x.id === j.autoId); if(a){ a.repeat = repeat; if(sc.cad === 'hourly') delete a.sched; else a.sched = sc; } }catch(e){}
     }catch(e){
       toast(T('The schedule was not changed - AMV’s server could not be reached. The job still runs on its old schedule.'), 'error', 7000);
@@ -382,19 +389,21 @@ function cwPeek(id){
   const cadNow = sc.cad === 'weekly' && Array.isArray(sc.days) && sc.days.join() === '1,2,3,4,5' ? 'weekdays'
     : (['hourly', 'daily', 'weekly', 'monthly'].indexOf(sc.cad) >= 0 ? sc.cad : 'hourly');
   const hh = String(sc.hour != null ? sc.hour : 8).padStart(2, '0') + ':' + String(sc.minute || 0).padStart(2, '0');
-  const day0 = Array.isArray(sc.days) && sc.days.length ? sc.days[0] : 1;
+  const many = cadNow === 'weekly' && Array.isArray(sc.days) && sc.days.length > 1 ? sc.days : null;
+  const day0 = many ? -1 : Array.isArray(sc.days) && sc.days.length ? sc.days[0] : 1;
+  _cjWhenTz = j.on && sc.tz ? sc.tz : '';
   const when = `<div class="cwp-when cj-when">
       <select class="inp" id="cwp-cad" aria-label="${escH(T('How often'))}">
         ${_CX_CADS.map(o => `<option value="${o[0]}"${o[0] === cadNow ? ' selected' : ''}>${escH(T(o[1]))}</option>`).join('')}
       </select>
       <select class="inp" id="cwp-day" aria-label="${escH(T('Day'))}"${cadNow === 'weekly' ? '' : ' hidden'}>
-        ${_CX_DAYS.map((d, i) => `<option value="${i}"${i === day0 ? ' selected' : ''}>${escH(T(d))}</option>`).join('')}
+        ${many ? `<option value="${many.join(',')}" selected>${escH(many.map(d => T(_CX_DAYS[d]).slice(0, 3)).join(', '))}</option>` : ''}${_CX_DAYS.map((d, i) => `<option value="${i}"${i === day0 ? ' selected' : ''}>${escH(T(d))}</option>`).join('')}
       </select>
       <select class="inp" id="cwp-dom" aria-label="${escH(T('Day of the month'))}"${cadNow === 'monthly' ? '' : ' hidden'}>
         ${Array.from({ length: 28 }, (_, i) => `<option value="${i + 1}"${i + 1 === (+sc.dom || 1) ? ' selected' : ''}>${escH(T('Day {0}').replace('{0}', i + 1))}</option>`).join('')}
       </select>
       <input class="inp" id="cwp-time" type="time" value="${hh}" aria-label="${escH(T('Time'))}"${cadNow === 'hourly' ? ' hidden' : ''}>
-    </div>`;
+    </div>${_cjWhenTz && _cjWhenTz !== _myTimeZone() ? `<p class="cwp-tz">${escH(T('Times are in {0}, where this job was set up.').replace('{0}', _cjWhenTz.replace(/_/g, ' ')))}</p>` : ''}`;
   const asks = (j.asks && j.asks.q)
     ? `<div class="cj-p-row cwp-ask"><div class="cj-p-k">${escH(T('It will ask you once'))}</div><p class="cj-p-v">${escH(j.asks.q)}<small>${escH(T('So the job works from your answer, not from nothing.'))}</small></p></div>` : '';
   const sample = Array.isArray(j.sample) && j.sample.length

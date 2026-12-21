@@ -38340,5 +38340,43 @@
   "it": "{0} schede che già sapevi restano segnate, le altre vengono prima.",
   "ko": "이미 아는 카드 {0}장은 표시가 유지되고 나머지가 먼저 나옵니다.",
   "ta": "நீங்கள் ஏற்கனவே அறிந்த {0} அட்டைகள் குறிக்கப்பட்டே உள்ளன, மற்றவை முதலில் வரும்."
+ },
+ "Times are in {0}, where this job was set up.": {
+  "es": "Las horas son de {0}, donde se creó esta tarea.",
+  "zh": "时间按 {0} 计算，即创建此任务的地方。",
+  "hi": "समय {0} के अनुसार है, जहाँ यह काम बनाया गया था।",
+  "ar": "الأوقات بتوقيت {0} حيث أُعدّت هذه المهمة.",
+  "pt": "Os horários são de {0}, onde esta tarefa foi criada.",
+  "fr": "Les heures sont celles de {0}, où cette tâche a été créée.",
+  "de": "Die Zeiten gelten für {0}, wo dieser Auftrag eingerichtet wurde.",
+  "ja": "時刻は、このジョブを設定した {0} の時間です。",
+  "ru": "Время указано по {0}, где была создана эта задача.",
+  "id": "Waktu mengikuti {0}, tempat tugas ini dibuat.",
+  "bn": "সময় {0} অনুযায়ী, যেখানে কাজটি তৈরি হয়েছিল।",
+  "ur": "اوقات {0} کے مطابق ہیں، جہاں یہ کام بنایا گیا تھا۔",
+  "tr": "Saatler, bu işin kurulduğu {0} saatine göredir.",
+  "vi": "Giờ tính theo {0}, nơi công việc này được thiết lập.",
+  "it": "Gli orari sono quelli di {0}, dove è stata creata questa attività.",
+  "ko": "시간은 이 작업을 설정한 {0} 기준입니다.",
+  "ta": "நேரங்கள் {0} நேரப்படி, இந்தப் பணி அமைக்கப்பட்ட இடம்."
+ },
+ "in {0}": {
+  "es": "en {0}",
+  "zh": "单位：{0}",
+  "hi": "{0} में",
+  "ar": "بوحدة {0}",
+  "pt": "em {0}",
+  "fr": "en {0}",
+  "de": "in {0}",
+  "ja": "単位：{0}",
+  "ru": "в {0}",
+  "id": "dalam {0}",
+  "bn": "{0}-এ",
+  "ur": "{0} میں",
+  "tr": "{0} cinsinden",
+  "vi": "theo {0}",
+  "it": "in {0}",
+  "ko": "단위: {0}",
+  "ta": "{0}-இல்"
  }
 }

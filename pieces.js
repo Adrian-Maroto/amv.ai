@@ -540,6 +540,11 @@
     svg.append(ttl);
     const dv = d.map(x => x.value != null ? x.value : x.y).filter(v => v != null);
     const vfmt = new Set(dv.map(fmt)).size < new Set(dv).size ? full : fmt;
+    /* ONE THING STANDS OUT (Build 26 audit A158): the row the answer is about
+       keeps the colour and the rest step back. Named by its label; a name that
+       matches nothing changes nothing. */
+    const hot = spec.highlight && isCat ? d.findIndex(x => x.label === spec.highlight) : -1;
+    const tone = (x, i) => hot >= 0 && i !== hot ? C.edge : x.value < 0 ? PAL[3] : PAL[0];
     const marks = [];   // [element, label, text] - what the arrow keys read
     const mark = (n, label, text) => { if (n.tagName !== 'text') n.append(sv('title', {}, label + ': ' + text)); n.setAttribute('data-i', marks.length); marks.push([n, label, text]); svg.append(n); return n; };
     if (t === 'pie' || t === 'donut') {
@@ -588,7 +593,7 @@
         svg.append(sv('text', Object.assign({ x: labW, y: y + bh / 2 + 4, 'text-anchor': 'end' }, AX, { fill: C.t2 }), names[i]));
         if (x.value == null) { mark(sv('text', Object.assign({ x: x0 + 6, y: y + bh / 2 + 4 }, AX, { 'font-style': 'italic' }), tr('No data')), x.label, tr('No data')); return; }
         const xa = X(Math.min(0, x.value)), xb = X(Math.max(0, x.value));
-        mark(sv('rect', { x: xa, y, width: xb - xa, height: bh, rx: 3, fill: x.value < 0 ? PAL[3] : PAL[0] }), x.label, withUnit(x.value, u));
+        mark(sv('rect', { x: xa, y, width: xb - xa, height: bh, rx: 3, fill: tone(x, i) }), x.label, withUnit(x.value, u));
         const inside = x.value < 0 && xa - (labW + 8) < 34 && xb - xa >= 34;
         svg.append(sv('text', Object.assign({ x: inside ? xa + 6 : x.value < 0 ? xa - 6 : xb + 6, y: y + bh / 2 + 4, 'text-anchor': x.value < 0 && !inside ? 'end' : 'start' }, AX, { fill: inside ? '#fff' : C.t2 }), vfmt(x.value)));
       });
@@ -622,7 +627,7 @@
       d.forEach((x, i) => {
         if (x.value == null) { mark(sv('text', Object.assign({ x: cx(i), y: y0 - 6, 'text-anchor': 'middle' }, AX, { 'font-style': 'italic' }), tr('No data')), x.label, tr('No data')); return; }
         const ya = Y(Math.max(0, x.value)), yb = Y(Math.min(0, x.value));
-        mark(sv('rect', { x: cx(i) - bw / 2, y: ya, width: bw, height: yb - ya, rx: 3, fill: x.value < 0 ? PAL[3] : PAL[0] }), x.label, withUnit(x.value, u));
+        mark(sv('rect', { x: cx(i) - bw / 2, y: ya, width: bw, height: yb - ya, rx: 3, fill: tone(x, i) }), x.label, withUnit(x.value, u));
         /* A negative bar that reaches the bottom of the chart carries its
            value inside its end, clear of the category names under it. */
         const inside = x.value < 0 && Y(ymin) - yb < 16 && yb - ya >= 20;
@@ -653,6 +658,7 @@
   function multiSVG(spec, W, off){
     const t = spec.type, u = spec.unit || '', L = spec.labels, S = spec.series, n = L.length;
     const vis = S.map((x, k) => k).filter(k => !off.has(k));
+    const hot = spec.highlight ? S.findIndex(x => x.name === spec.highlight) : -1, dim = (k) => hot >= 0 && k !== hot ? '.35' : null;
     const H = W < 480 ? 260 : 300;
     const svg = sv('svg', { viewBox: '0 0 ' + W + ' ' + H, width: W, height: H, class: 'cht-svg', role: 'img' });
     svg.append(sv('title', {}, spec.title || tr('Chart')));
@@ -692,7 +698,7 @@
             const a = v >= 0 ? pos : neg, b = a + v;
             if (v >= 0) pos = b; else neg = b;
             const ya = Y(Math.max(a, b)), yb = Y(Math.min(a, b));
-            mark(sv('rect', { x: cx(i) - bw / 2, y: ya, width: bw, height: Math.max(1, yb - ya), fill: PAL[k % PAL.length], stroke: C.bg, 'stroke-width': '1' }), name(k, i), withUnit(v, u));
+            mark(sv('rect', { x: cx(i) - bw / 2, y: ya, width: bw, height: Math.max(1, yb - ya), fill: PAL[k % PAL.length], 'data-s': k, stroke: C.bg, 'stroke-width': '1' }), name(k, i), withUnit(v, u));
           }
         }
       } else {
@@ -700,7 +706,7 @@
         for (let i = 0; i < n; i++) vis.forEach((k, j) => {
           const v = S[k].values[i]; if (v == null) return;
           const x = cx(i) - gw / 2 + j * (gw / vis.length) + 1, ya = Y(Math.max(0, v)), yb = Y(Math.min(0, v));
-          mark(sv('rect', { x, y: ya, width: bw, height: Math.max(1, yb - ya), rx: 2, fill: PAL[k % PAL.length] }), name(k, i), withUnit(v, u));
+          mark(sv('rect', { x, y: ya, width: bw, height: Math.max(1, yb - ya), rx: 2, fill: PAL[k % PAL.length], 'data-s': k }), name(k, i), withUnit(v, u));
         });
       }
     } else {
@@ -712,14 +718,15 @@
         for (const r of runs) {
           if (t === 'area' && r.length > 1) {
             const up = r.map(i => cx(i) + ' ' + Y(top[i])), down = r.slice().reverse().map(i => cx(i) + ' ' + Y(stack ? base[i] : Math.max(ymin, Math.min(0, ymax))));
-            svg.append(sv('path', { d: 'M' + up.join('L') + 'L' + down.join('L') + 'Z', fill: PAL[k % PAL.length], 'fill-opacity': stack ? '.55' : '.18' }));
+            svg.append(sv('path', { d: 'M' + up.join('L') + 'L' + down.join('L') + 'Z', fill: PAL[k % PAL.length], 'data-s': k, 'fill-opacity': stack ? '.55' : '.18' }));
           }
-          if (r.length > 1) svg.append(sv('path', { d: 'M' + r.map(i => cx(i) + ' ' + Y(top[i])).join('L'), fill: 'none', stroke: PAL[k % PAL.length], 'stroke-width': '2.5', 'stroke-dasharray': t === 'line' ? DASH[k % DASH.length] : '' }));
+          if (r.length > 1) svg.append(sv('path', { d: 'M' + r.map(i => cx(i) + ' ' + Y(top[i])).join('L'), fill: 'none', 'data-s': k, stroke: PAL[k % PAL.length], 'stroke-width': '2.5', 'stroke-dasharray': t === 'line' ? DASH[k % DASH.length] : '' }));
         }
-        top.forEach((v, i) => { if (v != null) mark(sv('circle', { cx: cx(i), cy: Y(v), r: 3.5, fill: PAL[k % PAL.length] }), name(k, i), withUnit(S[k].values[i], u)); });
+        top.forEach((v, i) => { if (v != null) mark(sv('circle', { cx: cx(i), cy: Y(v), r: 3.5, fill: PAL[k % PAL.length], 'data-s': k }), name(k, i), withUnit(S[k].values[i], u)); });
         if (stack) S[k].values.forEach((v, i) => { if (v != null) base[i] += v; });
       }
     }
+    if (hot >= 0 && !off.has(hot)) svg.querySelectorAll('[data-s]').forEach(e => { const o = dim(+e.getAttribute('data-s')); if (o) e.setAttribute('opacity', o); });
     if (ymin < 0 || t === 'bar') svg.append(sv('line', { x1: pL, y1: y0, x2: W - pR, y2: y0, stroke: C.line, 'stroke-width': '1.5' }));
     return { svg, marks, shape: t };
   }
@@ -1800,6 +1807,8 @@
     if (spec.missing) root.append(el('div', 'cht-src', fill('Missing values: {0}, marked “No data”.', spec.missing)));
     if (spec.signed) root.append(el('div', 'cht-src', tr('Some values are below zero, and a share cannot be, so these are drawn as bars with every value kept.')));
     if ((spec.type === 'pie' || spec.type === 'donut') && spec.data) { const tot = spec.data.reduce((a, x) => a + x.value, 0); if (tot && spec.data.reduce((a, x) => a + Math.round(100 * x.value / tot), 0) !== 100) root.append(el('div', 'cht-src', tr('Shares are rounded to whole percents, so they may not add up to 100%.'))); }
+    /* The period and the unit under every chart that has them, with the source. */
+    if (spec.period || (spec.unit && !spec.yLabel)) root.append(el('div', 'cht-src cht-per', [spec.period, spec.unit && !spec.yLabel ? fill('in {0}', spec.unit) : ''].filter(Boolean).join(' \u00b7 ')));
     if (spec.source) {
       const src = el('div', 'cht-src', tr('Source:') + ' ');
       if (/^https?:\/\/[^\s]+$/i.test(spec.source)) { const a = el('a', '', spec.source); a.href = spec.source; a.target = '_blank'; a.rel = 'noopener noreferrer nofollow'; src.append(a); }
@@ -1950,7 +1959,7 @@
       let type = String(s.type || 'bar').toLowerCase();
       if (type === 'column') type = 'bar';
       const raw = (Array.isArray(s.data) ? s.data : []).slice(0, 200).filter(d => d && typeof d === 'object');
-      const base = { type, title, source: _PC_STR(s.source, 200), xLabel: _PC_STR(s.xLabel, 40), yLabel: _PC_STR(s.yLabel, 40), unit: _PC_STR(s.unit, 20) };
+      const base = { type, title, source: _PC_STR(s.source, 200), xLabel: _PC_STR(s.xLabel, 40), yLabel: _PC_STR(s.yLabel, 40), unit: _PC_STR(s.unit, 20), period: _PC_STR(s.period, 60), highlight: _PC_STR(s.highlight, 80) };
       const rows = () => raw.map(d => [_PC_STR(d.label, 60) || '', _PC_STR(d.value != null ? String(d.value) : d.x != null || d.y != null ? d.x + ', ' + d.y : '', 60) || '']);
       /* Several series: "labels" names the categories, each series has a name
          and one value per category (finding 15). Up to 8 series of 200. */

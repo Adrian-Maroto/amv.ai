@@ -1829,20 +1829,20 @@ function _crewNowHTML(){
   const live = (x) => x.active !== false && !x.done;
   const goal = (x) => String((x && (x.detail || x.title)) || T('Background job')).slice(0, 140);
   const rows = [];
-  st.active.forEach(t => rows.push({ bg: t.id, k: t.status === 'running' ? 'run' : 'wait', t: t.title || t.type || T('Task'),
+  st.active.forEach(t => rows.push({ bg: t.id, k: t.status === 'running' ? 'run' : 'wait', st: t.status === 'running' ? 'run' : 'queue', t: t.title || t.type || T('Task'),
     s: t.status === 'running' ? T('Running') : T('Queued'), p: t.status === 'running' ? (+t.progress || 0) : null }));
   /* DUE IS NOT STARTED (Build 21 audit AMV21-81). A job due within the
      minute was drawn as running, with "Starting", though nothing had picked
      it up - the schedule was the only evidence. It is listed as due, in the
      waiting style, until a run is actually reported (the results below). */
   st.server.filter(x => live(x) && !x.waiting && x.next && x.next <= now + 60e3)
-    .forEach(x => rows.push({ id: x.id, k: 'wait', t: goal(x), s: T('Due {0} · not started yet').replace('{0}', _crewAgo(x.next, true)) }));
+    .forEach(x => rows.push({ id: x.id, k: 'wait', st: 'queue', t: goal(x), s: T('Due {0} · not started yet').replace('{0}', _crewAgo(x.next, true)) }));
   const OUT = { emailed: ['done', 'Report emailed to you'], 'in-app': ['done', 'Report waiting in AMV'], waiting: ['wait', 'Ready for your approval'],
     failed: ['fail', 'Failed'], needs_access: ['fail', 'Needs a connection'], suggested: ['done', 'Suggestion ready'] };
   res.filter(r => r && +r.at > now - 864e5).sort((a, b) => b.at - a.at).slice(0, 3).forEach(r => {
     const oc = _mcOutcomeOf(r);
     const o = OUT[oc.key] || ['wait', oc.label];
-    rows.push({ k: o[0], t: r.detail || goal(st.server.find(x => x.id === r.autoId)), s: (OUT[oc.key] ? T(o[1]) : oc.label) + ' · ' + _crewAgo(r.at) });
+    rows.push({ k: o[0], st: oc.key === 'waiting' ? 'ask' : oc.key === 'unknown' ? 'unk' : o[0] === 'wait' ? 'queue' : o[0], t: r.detail || goal(st.server.find(x => x.id === r.autoId)), s: (OUT[oc.key] ? T(o[1]) : oc.label) + ' · ' + _crewAgo(r.at) });
   });
   /* EVERY JOB THAT IS SWITCHED ON, WITH WHEN IT RUNS (Nov 22). The owner:
      "they see it at their Crew as running - every day, or every morning at
@@ -1863,7 +1863,7 @@ function _crewNowHTML(){
   st.server.filter(x => live(x) && !shownIds.has(x.id)).sort((a, b) => (a.next || 9e15) - (b.next || 9e15)).slice(0, 8).forEach(x => {
     const w = schedOf(x);
     const nx = x.next && x.next > now ? T('next {0}').replace('{0}', _crewAgo(x.next, true)) : '';
-    rows.push({ id: x.id, k: x.waiting ? 'wait' : 'on', t: w.title, s: [w.when, x.waiting ? T('Ready for your approval') : nx].filter(Boolean).join(' \u00b7 ') });
+    rows.push({ id: x.id, k: x.waiting ? 'wait' : 'on', st: x.waiting ? 'ask' : 'on', t: w.title, s: [w.when, x.waiting ? T('Ready for your approval') : nx].filter(Boolean).join(' \u00b7 ') });
   });
   const on = st.server.filter(live).length + st.auton.length;
   const nextJob = st.server.filter(x => live(x) && !x.waiting && x.next > now + 60e3).sort((a, b) => a.next - b.next)[0];
@@ -1872,8 +1872,14 @@ function _crewNowHTML(){
     : st.serverError ? T('AMV’s servers could not be reached just now. Your jobs have not stopped.')
     : !st.serverLoaded ? T('Checking AMV’s servers…') : '';
   const busy = rows.some(r => r.k === 'run');
-  const row = (r) => `<li class="crew-now-row ${r.k}"${r.id ? ` data-auto-id="${escH(String(r.id))}"` : ''}>
-      <span class="crew-now-dot" aria-hidden="true"></span>
+  /* EACH STATE HAS ITS OWN SHAPE, NOT ONLY ITS OWN COLOUR (Build 26 audit
+     A167): a dot in one of four colours made "waiting for you" and "in the
+     queue" the same thing, and all four the same to somebody who does not
+     see them apart. The words beside it say it too. */
+  const IC = { run:'<path d="M12 3a9 9 0 1 1-9 9"/>', queue:'<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', ask:'<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>', unk:'<path d="M9 9a3 3 0 1 1 4 2.8c-.7.3-1 .8-1 1.7"/><path d="M12 17h.01"/><circle cx="12" cy="12" r="9.5"/>',
+    done:'<path d="m5 12.5 4.5 4.5L19 7.5"/>', fail:'<path d="M12 8v5"/><path d="M12 16.5h.01"/><path d="M12 3 2.5 20h19z"/>', on:'<path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/>' };
+  const row = (r) => `<li class="crew-now-row ${r.k}" data-st="${r.st}"${r.id ? ` data-auto-id="${escH(String(r.id))}"` : ''}>
+      <svg class="crew-now-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[r.st] || IC.queue}</svg>
       <span class="crew-now-b">${r.id ? `<button type="button" class="crew-now-t crew-now-open" data-dact="crewOpenAuto" data-darg="${escH(String(r.id))}">${escH(String(r.t))}</button>` : `<span class="crew-now-t">${escH(String(r.t))}</span>`}<span class="crew-now-s">${escH(r.s)}</span>
         ${r.p != null ? `<span class="crew-now-bar${r.p ? '' : ' indet'}" aria-hidden="true"><span style="width:${Math.max(6, Math.min(100, r.p || 30))}%"></span></span>` : ''}</span>${r.bg ? `<button type="button" class="btn mc-mini ghost crew-now-stop" data-dact="_bgStop" data-darg="${escH(String(r.bg))}" aria-label="${escH(T('Stop') + ' ' + r.t)}">${escH(T('Stop'))}</button>` : ''}</li>`;
   return `<div class="crew-now-head">

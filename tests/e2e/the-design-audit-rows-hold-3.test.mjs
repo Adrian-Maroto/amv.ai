@@ -163,6 +163,7 @@ section('A200: every dialog is one shape in one of four sizes, with a title, rea
       closeOvr(); f(); const o = document.getElementById('ovr'), q = ':is(.ob,.share-modal,.ml-modal,.tp-modal,.rw-modal,.wn-modal,.cp-modal,.pc-modal,.upg-modal)';
       for (let i = 0; i < 40 && !o.querySelector(q); i++) await new Promise(x => setTimeout(x, 100)); await new Promise(x => setTimeout(x, 150));
       const d = o.querySelector(q); if (!d) { out.push({ n, none: 1 }); continue; }
+      await Promise.all(d.getAnimations({ subtree: false }).map(a => a.finished.catch(() => {})));
       const h = d.querySelector('h1,h2,.share-title,.tp-title,.wn-title'), r = d.getBoundingClientRect(), x = [...d.querySelectorAll('button')].find(b => /close|×|✕|✖/i.test((b.getAttribute('aria-label') || '') + b.textContent)), hr = document.createRange(); if (h) hr.selectNodeContents(h);
       const a = h && hr.getBoundingClientRect(), b = x && x.getBoundingClientRect();
       out.push({ n, w: Math.round(r.width), fits: sizes.some(z => Math.abs(z - r.width) <= 2) || r.width >= innerWidth - 40, round: getComputedStyle(d).borderTopLeftRadius, title: h ? getComputedStyle(h).fontSize : '', hit: !!(a && b && a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom),
@@ -174,6 +175,58 @@ section('A200: every dialog is one shape in one of four sizes, with a title, rea
   ok(wide.length === 10 && wide.every(x => !x.none && x.fits), 'ten dialogs, each exactly small, medium, large or extra large', wide.map(x => x.n + ':' + x.w));
   ok(new Set(wide.map(x => x.round)).size === 1 && new Set(wide.map(x => x.title)).size === 1, 'with one corner and one title size', wide.map(x => [x.n, x.round, x.title].join(' ')));
   ok([...wide, ...phone].every(x => !x.hit && !x.out && !x.side), 'the title clears the close button and no button leaves the panel, on a phone too', [...wide, ...phone].filter(x => x.hit || x.out || x.side));
+}
+
+section('A158, A159, A160: a chart has one thing that stands out, says its period and source, thins its labels on a phone, and exports the numbers it shows');
+{
+  const show = (specs) => page.evaluate(async (specs) => {
+    const keep = [S.convs, S.cur]; S.convs = [{ id: 'ch', title: 't', msgs: [{ r: 'u', c: 'x' }, { r: 'a', c: specs.map(s => '```chart\n' + JSON.stringify(s) + '\n```').join('\n\n') }] }]; S.cur = 'ch'; setTab('chat'); renderChatMsgs();
+    for (let i = 0; i < 80 && document.querySelectorAll('#cm .cht svg.cht-svg').length < specs.length; i++) await new Promise(x => setTimeout(x, 100));
+    window.__ch = keep; return [...document.querySelectorAll('#cm .cht')].length;
+  }, specs);
+  const one = { type: 'bar', title: 'Sales', unit: 'USD', period: '2026', source: 'Company data', highlight: 'Q3', data: ['Q1', 'Q2', 'Q3', 'Q4'].map((label, i) => ({ label, value: [120, 90, 240, 100.5][i] })) };
+  const many = { type: 'line', title: 'Two', labels: ['a', 'b'], highlight: 'This year', series: [{ name: 'Last year', values: [1, 2] }, { name: 'This year', values: [2, 4] }] };
+  await show([one, many, { ...one, title: 'Plain', highlight: 'nothing by this name' }]);
+  const r = await page.evaluate(async () => {
+    const c = [...document.querySelectorAll('#cm .cht')], fills = [...c[0].querySelectorAll('rect[data-i]')].map(e => e.getAttribute('fill')), plain = [...c[2].querySelectorAll('rect[data-i]')].map(e => e.getAttribute('fill'));
+    const op = [...c[1].querySelectorAll('[data-s]')].map(e => e.getAttribute('data-s') + ':' + (e.getAttribute('opacity') || '1'));
+    let csv = ''; const mk = URL.createObjectURL; const got = new Promise(ok => { URL.createObjectURL = (b) => { if (/csv/.test(b.type)) b.text().then(ok); return mk.call(URL, b); }; });
+    const btn = t => [...c[0].querySelectorAll('button')].find(b => b.textContent === t); btn('Download CSV').click(); csv = await got; URL.createObjectURL = mk; btn('Show the numbers').click();
+    const marks = [...c[0].querySelectorAll('rect[data-i] title')].map(e => e.textContent), table = [...c[0].querySelectorAll('.cht-table tr')].slice(1).map(t => [...t.children].map(x => x.textContent).join('=')); 
+    return { fills, plain: new Set(plain).size, op, notes: [...c[0].querySelectorAll('.cht-src')].map(e => e.textContent), marks, table, csv: csv.replace('\uFEFF', '').split('\r\n').slice(1), grid: c[0].querySelectorAll('svg line').length };
+  });
+  ok(r.fills[2] !== r.fills[0] && r.fills[0] === r.fills[1] && r.fills[1] === r.fills[3] && r.plain === 1, 'the bar the answer is about keeps the colour, the rest step back, and a wrong name changes nothing', r.fills);
+  ok(r.op.every(x => x === '1:1' || x === '0:.35') && r.op.includes('0:.35') && r.op.includes('1:1'), 'the same for one series among several', r.op);
+  ok(r.notes.includes('2026 · in USD') && r.notes.some(n => /^Source: Company data$/.test(n)), 'its period, unit and source are under it', r.notes);
+  const v = ['120', '90', '240', '100.5'];
+  ok(v.every((x, i) => r.marks[i].includes(x) && r.table[i].includes(x) && r.csv[i].endsWith(',' + x)), 'the label, the keys, the table and the CSV give the same four numbers', { marks: r.marks, table: r.table, csv: r.csv });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await show([{ type: 'line', title: 'Days', data: Array.from({ length: 60 }, (_, i) => ({ label: 'Day ' + (i + 1), value: i % 9 })) }]);
+  const ph = await page.evaluate(() => { const c = document.querySelector('#cm .cht'), t = [...c.querySelectorAll('svg text')].filter(e => /^Day/.test(e.textContent)).map(e => e.getBoundingClientRect()).sort((a, b) => a.left - b.left);
+    let hit = 0; for (let i = 1; i < t.length; i++) if (t[i].left < t[i - 1].right) hit++; [S.convs, S.cur] = window.__ch; return { n: t.length, hit, marks: c.querySelectorAll('[data-i]').length, side: c.scrollWidth > c.clientWidth + 1 }; });
+  await page.setViewportSize({ width: 1280, height: 860 });
+  ok(ph.n >= 3 && ph.n <= 10 && ph.hit === 0 && ph.marks === 60 && !ph.side, 'on a phone sixty days show a few dates that never touch, with all sixty still readable', ph);
+}
+
+section('A166, A167: editing a schedule keeps its days and its time zone, and each running state has its own word and shape');
+{
+  const r = await page.evaluate(async () => {
+    saveStr('amv_plan', 'pro'); S.plan = 'pro'; setTab('crew'); for (let i = 0; i < 100 && !document.querySelector('#cj-grid .cj-card'); i++) await new Promise(x => setTimeout(x, 100));
+    const out = {}, all = _cwJobs(), j = all[0], was = [j.on, j.autoId], real = _autoApi; let sent = null;
+    _AUTOS.push({ id: 'zz', sched: { cad: 'weekly', days: [1, 3, 5], hour: 7, minute: 30, tz: 'Asia/Tokyo' } }); j.on = true; j.autoId = 'zz'; _cwSaveJobs(all); _autoApi = async (p, b) => { sent = b; return { ok: true }; };
+    cwPeek(j.id); for (let i = 0; i < 40 && !document.getElementById('cwp-day'); i++) await new Promise(x => setTimeout(x, 100));
+    out.day = document.getElementById('cwp-day').selectedOptions[0].textContent.trim(); out.tz = (document.querySelector('.cwp-tz') || {}).textContent; out.label = _cjWhenLabel(_cwJobWhen(j));
+    const t = document.getElementById('cwp-time'); t.value = '09:15'; t.dispatchEvent(new Event('change')); await _cwApplyWhen(j, _cjReadWhen()); out.sent = sent && { days: sent.sched.days, tz: sent.sched.tz, h: sent.sched.hour, m: sent.sched.minute, top: sent.tz };
+    [j.on, j.autoId] = was; _cwSaveJobs(all); _autoApi = real; _AUTOS.splice(_AUTOS.findIndex(x => x.id === 'zz'), 1); closeOvr();
+    const now = Date.now(), keepR = _AUTO_RESULTS.slice(); _AUTO_RESULTS.splice(0, _AUTO_RESULTS.length, { id: 'r1', detail: 'Failed one', at: now - 1000, kind: 'failed' }, { id: 'r2', detail: 'Done one', at: now - 2000, outcome: 'in-app' });
+    _bgQueue.tasks.push({ id: 'q1', title: 'Queued one', status: 'queued' }, { id: 'q2', title: 'Running one', status: 'running', progress: 30 }); _AUTOS.push({ id: 'aw', detail: 'Asking one', waiting: true, active: true, repeat: 'daily' });
+    const d = document.createElement('div'); d.innerHTML = _crewNowHTML(); out.rows = [...d.querySelectorAll('.crew-now-row')].map(e => [e.dataset.st, e.querySelector('.crew-now-t').textContent.trim(), e.querySelector('.crew-now-s').textContent.trim(), e.querySelector('.crew-now-ic').innerHTML]);
+    _AUTO_RESULTS.splice(0, _AUTO_RESULTS.length, ...keepR); _bgQueue.tasks = _bgQueue.tasks.filter(x => !/^q[12]$/.test(x.id)); _AUTOS.splice(_AUTOS.findIndex(x => x.id === 'aw'), 1); saveStr('amv_plan', 'free'); S.plan = 'free'; return out;
+  });
+  ok(r.day === 'Mon, Wed, Fri' && r.label.startsWith('Mon, Wed, Fri') && r.sent && r.sent.days.join() === '1,3,5' && r.sent.h === 9 && r.sent.m === 15, 'three days stay three days when only the time is changed', r);
+  ok(r.sent && r.sent.tz === 'Asia/Tokyo' && r.sent.top === 'Asia/Tokyo' && /Asia\/Tokyo/.test(r.tz || ''), 'and the job stays in the time zone it was set up in, which is named', { sent: r.sent, tz: r.tz });
+  const st = Object.fromEntries(r.rows.map(x => [x[0], x]));
+  ok(['run', 'queue', 'ask', 'fail', 'done'].every(k => st[k]) && new Set(['run', 'queue', 'ask', 'fail', 'done'].map(k => st[k][3])).size === 5 && /approval/.test(st.ask[2]) && /^Failed/.test(st.fail[2]) && /^Queued/.test(st.queue[2]) && /^Running/.test(st.run[2]), 'running, queued, waiting for you, failed and done are five words and five shapes', r.rows.map(x => x.slice(0, 3)));
 }
 
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
