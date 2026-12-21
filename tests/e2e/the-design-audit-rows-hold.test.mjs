@@ -740,6 +740,24 @@ for (const [w, h] of [[1280, 800], [390, 844]]) {
   await ph.close();
 }
 
+section('A205: the same notice shows and is announced once, and no more than three compete');
+{
+  const r = await app.page.evaluate(async () => {
+    const wrap = document.getElementById('toast-wrap'); [...wrap.children].forEach(x => x.remove());
+    let said = 0; const real = window.announce; window.announce = () => { said++; };
+    for (let i = 0; i < 5; i++) toast('Could not save. Try again.', 'error', 4000);
+    const copies = [...wrap.children].filter(x => /Could not save/.test(x.textContent)).length, saidOnce = said;
+    toastAction('Deleted', 'Undo', () => {}, 4000);
+    toast('One', 'info', 4000); toast('Two', 'info', 4000); toast('Three', 'success', 4000);
+    await new Promise(x => setTimeout(x, 300));
+    const live = [...wrap.children].map(x => x.textContent);
+    window.announce = real; [...wrap.children].forEach(x => x.remove());
+    return { copies, said: saidOnce, live };
+  });
+  ok(r.copies === 1 && r.said === 1, 'five presses of a failing button: one notice, said once', r);
+  ok(r.live.length === 3 && r.live.some(t => /Undo/.test(t)), 'at most three at once, and the one with Undo is kept', r.live);
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold') > 0) process.exitCode = 1;

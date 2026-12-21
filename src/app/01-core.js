@@ -2119,17 +2119,31 @@ function _lazyScreen(file, standIn, name, title){
     on(ph.querySelector('[data-lazy-retry]'), 'click', () => window[name]());
   });
 }
+/* ONE NOTICE PER THING, AND NOT A PILE OF THEM (Build 26 audit A205).
+   A button pressed five times while it fails stacked five copies of the same
+   sentence and had a screen reader say it five times. The same message while
+   it is still showing now keeps that one and restarts its time. Past three at
+   once the oldest plain notice goes first, an error only after those, and one
+   carrying an Undo is never pushed out. */
+function _toastOut(t){ clearTimeout(t._tm); t.classList.add('out'); setTimeout(() => t.remove(), 200); }
 function toast(msg, type='info', dur=3000) {
   const wrap = $('toast-wrap');
   if (!wrap) return;
+  const live = [...wrap.children].filter(x => !x.classList.contains('out'));
+  const same = live.find(x => x._msg === msg && x._type === type);
+  if (same){ clearTimeout(same._tm); same._tm = setTimeout(() => _toastOut(same), dur); return; }
+  if (live.length >= 3){
+    const old = live.find(x => !x.classList.contains('toast-act') && !x.classList.contains('error')) || live.find(x => !x.classList.contains('toast-act'));
+    if (old) _toastOut(old);
+  }
   const icons = {success:'✓', error:'✕', info:'ℹ'};
   const t = document.createElement('div');
-  t.className = 'toast ' + type;
+  t.className = 'toast ' + type; t._msg = msg; t._type = type;
   t.innerHTML = '<div class="ticon">' + (icons[type]||'ℹ') + '</div><span>' + escH(msg) + '</span>';
   wrap.appendChild(t);
   /* Toasts are the product's main feedback channel, so this is most of the fix. */
   announce(msg);
-  setTimeout(() => { t.classList.add('out'); setTimeout(() => t.remove(), 200); }, dur);
+  t._tm = setTimeout(() => _toastOut(t), dur);
 }
 /* A toast with a single action button (e.g. "Undo"). The action fires once,
    then the toast dismisses. Used so a Reject/Delete is recoverable. */

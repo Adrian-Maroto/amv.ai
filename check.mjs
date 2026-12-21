@@ -1789,7 +1789,12 @@ step('Page weight is under control', () => {
      page. The rest of it went into code-view.js, as did about 3KB of this
      round's other Coding work. Searched first for page functions nothing
      calls: none. */
-  const CEILING = 622 * 1024;   // gzipped, which is what actually crosses the network
+  /* 622 -> 623, 2026-12-21, UP by 133 bytes: toast() keeps one copy of a
+     notice that is already showing and holds at most three at once (Build 26
+     A205). Every visitor sees toasts, so it is page code, not a fetched file;
+     A208's document styles went into legal.js and A201 was trimmed to fit
+     before this. */
+  const CEILING = 623 * 1024;   // gzipped, which is what actually crosses the network
   if (wire > CEILING)
     throw new Error(`index.html and its code file are ${KB(wire)} gzipped (${KB(buf.length)} raw) - over the ${KB(CEILING)} ceiling. `
       + 'Trim it, or raise the ceiling deliberately and say why.');
