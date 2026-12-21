@@ -44,7 +44,8 @@ function _fraudCard(a){
     '<div class="fr-sec"><div class="fr-sec-h">Minimum evidence to decide</div><ul class="fr-list">'+a.minEvidence.map(x=>'<li>'+escH(x)+'</li>').join('')+'</ul></div>'+
     '<div class="fr-rec">Recommended: <b>'+escH(a.actionLabel)+'</b>'+(a.humanReview?' - send to a person, do not auto-enforce.':'')+'</div>'+
     '<div class="fr-acts">'+actBtns+'</div>'+
-    (resolved?'<div class="fr-resolved">Operator decision: <b>'+escH(resolved.label)+'</b> · '+_admAgo(new Date(resolved.ts).toISOString())+'</div>':'')+
+    '<div class="fr-sec"><div class="fr-sec-h">Who has it</div>'+(resolved?'Decided by you':a.humanReview?'Waiting for your decision':'Open - AMV took no action by itself')+'</div>'+
+    '<div class="fr-sec"><div class="fr-sec-h">Timeline</div><ol class="fr-list fr-time">'+[[a.ts,'Flagged: '+a.categoryLabel]].concat(resolved?[[resolved.ts,'You chose: '+resolved.label]]:[]).map(x=>'<li><time datetime="'+new Date(x[0]).toISOString()+'">'+escH(new Date(x[0]).toLocaleString())+'</time> '+escH(x[1])+'</li>').join('')+'</ol></div>'+
   '</div>';
 }
 
@@ -100,6 +101,34 @@ function _admMetrics(){
     reqs24h:since(86400000).filter(e=>e.event==='request').length,
     errors24h:since(86400000).filter(e=>e.event==='api_error'||e.event==='exception'||e.event==='error').length,
     authFails24h:since(86400000).filter(e=>e.event==='auth_fail').length };
+}
+/* WHAT A FIGURE COVERS, ON EVERY CARD (Build 26 audit A219): the period, the
+   currency when there is money, and where it came from - with the exact time
+   when that is the server. A number without them cannot be acted on. */
+function _admCovers(period, money, src){
+  const at=t=>t?new Date(t).toISOString().slice(0,16).replace('T',' ')+' UTC':'';
+  const from=src==='here'?'this browser only':src&&src.at?'as of '+at(src.at):'';
+  return [period, money?'US dollars':'', from].filter(Boolean).join(' \u00b7 ');
+}
+/* A LIST OF CASES (Build 26 audit A221): which filter is on and how many it
+   leaves, an empty state that says whether there are none or none like this,
+   and a way back to all. Rows are drawn by the caller. */
+function _admCases(host, o){
+  if(!host) return;
+  let f=o.start||o.filters[0][0], q='';
+  const paint=()=>{
+    const flt=o.filters.find(x=>x[0]===f), term=q.trim().toLowerCase();
+    const hits=o.items.filter(x=>flt[2](x)&&(!term||String(o.text(x)).toLowerCase().includes(term)));
+    host.querySelectorAll('[data-admf]').forEach(b=>{ const on=b.dataset.admf===f; b.setAttribute('aria-pressed',on); b.classList.toggle('on',on); });
+    host.querySelector('.adm-cases-n').textContent=hits.length+' of '+o.items.length+' '+o.noun+(flt[0]==='all'?'':', '+flt[1].toLowerCase())+(term?', matching \u201c'+q.trim()+'\u201d':'');
+    host.querySelector('.adm-cases-l').innerHTML=hits.length?hits.slice(0,o.max||200).map(o.row).join('')
+      : '<div class="adm-empty" role="status">'+escH(o.items.length?'None like this.':o.none)+(o.items.length?' <button type="button" class="pl2-link" data-admall="1">Show all</button>':'')+'</div>';
+  };
+  host.innerHTML='<div class="adm-cases-h"><div class="adm-cases-f" role="group" aria-label="Filter">'+o.filters.map(x=>'<button type="button" class="cj-chip" data-admf="'+x[0]+'">'+escH(x[1])+' '+o.items.filter(x[2]).length+'</button>').join('')+'</div>'+
+    (o.items.length>5?'<input type="search" id="'+o.id+'-q" class="inp" aria-label="Search" placeholder="Search">':'')+'<span class="adm-cases-n" role="status"></span></div><div class="adm-cases-l '+(o.cls||'')+'"></div>';
+  host.onclick=e=>{ const b=e.target.closest('[data-admf],[data-admall]'); if(!b) return; if(b.dataset.admall){ f=o.filters.find(x=>x[0]==='all')[0]; q=''; const i=$(o.id+'-q'); if(i) i.value=''; } else f=b.dataset.admf; paint(); };
+  const i=$(o.id+'-q'); if(i) on(i,'input',()=>{ q=i.value; paint(); });
+  paint();
 }
 function _admStat(v,l,accent){ return '<div class="adm-stat"><div class="adm-stat-v"'+(accent?' style="color:'+accent+'"':'')+'>'+v+'</div><div class="adm-stat-l">'+l+'</div></div>'; }
 function _admCard(title, body, sub, subCls){ return '<div class="ss2"><h3>'+title+(sub?' <span class="'+(subCls||'adm-live')+'">'+sub+'</span>':'')+'</h3>'+body+'</div>'; }
@@ -237,9 +266,11 @@ async function _admFetchFinance(){
   S._admFinanceLoading=true;
   try{
     const r=await fetchDeadline(base.replace(/\/$/,'')+'/v1/admin/finance',{headers:{'Authorization':'Bearer '+tok}},15000);
-    if(r.ok){ S._admFinance=await r.json(); }
-    else { _logErr('adminFinance', new Error('HTTP '+r.status)); S._admFinance={ configured:false, transactions:[], totals:{} }; }
-  }catch(e){ _logErr('adminFinance', e); }
+    if(r.ok){ S._admFinance=await r.json(); S._admFinanceAt=Date.now(); }
+    /* A failed answer is not "Stripe isn't connected", which is what this said,
+       and a dropped connection said "Loading" for ever. */
+    else { _logErr('adminFinance', new Error('HTTP '+r.status)); S._admFinanceErr='The transactions could not be loaded (the server answered '+r.status+').'; }
+  }catch(e){ _logErr('adminFinance', e); S._admFinanceErr='The transactions could not be loaded - the server did not answer.'; }
   S._admFinanceLoading=false;
   try{ if(S.tab==='admin') renderAdminView(); }catch(e){}
 }
@@ -303,6 +334,7 @@ function _admRenderTab(tab, backendLive, live){
   const sev={crit:'#e06464',warn:'#cfa851',ok:'#5bb37f'};
   const cap=(typeof AEGIS!=='undefined'&&AEGIS.cfg)?AEGIS.cfg.dailyTokenCap:2000000;
   const used=u.inTok+u.outTok; const pct=Math.min(used/cap*100,100);
+  const src=live?{at:live.generatedAt}:'';
   const errRate=u.reqs?((u.errors/u.reqs)*100):0;
 
   if(tab==='business'){
@@ -334,20 +366,22 @@ function _admRenderTab(tab, backendLive, live){
         _admStat(m.errors24h.toLocaleString(),'Errors (24h)', m.errors24h>0?sev.warn:'')+
         _admStat(m.authFails24h.toLocaleString(),'Failed logins (24h)', m.authFails24h>3?sev.warn:'')+
         _admStat((typeof AEGIS!=='undefined'&&AEGIS._loadLog)?AEGIS._loadLog().length:0,'Audit events')+
-      '</div>', live?'':'this browser only')+
+      '</div>', _admCovers('today and the last 24 hours',1,'here'))+
       _admCard('Safety signals','<div class="adm-mini-signals">'+(ab.signals.length?ab.signals.map(s=>'<div class="adm-signal '+s.sev+'"><span class="adm-signal-dot" style="background:'+sev[s.sev]+'"></span><div><b>'+escH(s.title)+'</b><span>'+escH(s.detail)+'</span></div></div>').join(''):'<div class="adm-allclear"><span class="adm-signal-dot" style="background:'+sev.ok+'"></span> '+(live?'All clear - no anomalies in the last hour.':'Nothing in this browser\u2019s log in the last hour. Platform alerts need the servers.')+'</div>')+'</div>','last hour')+
       _admCard('Live KPIs','<div class="adm-kpi-grid">'+
         _admKpi('MRR', live?'$'+live.revenue.estMRR.toLocaleString():(backendLive?'…':'-'), 'Monthly recurring')+
         _admKpi('ARR', live?'$'+live.revenue.estARR.toLocaleString():(backendLive?'…':'-'), 'Annual recurring')+
-        _admKpi('Paying users', live?live.users.paying.toLocaleString():'1', 'Active subscriptions')+
+        _admKpi('Paying users', live?live.users.paying.toLocaleString():(backendLive?'\u2026':'-'), 'Active subscriptions')+
         _admKpi('Total users', live?live.users.total.toLocaleString():(backendLive?'…':'-'), 'All time')+
-      '</div>'+(live?'':backendLive?'':_admPending('Revenue & user totals')))+
-      _admCard('Growth', _admGrowthBlock(live, backendLive), live&&live.growth?'last 30 days':'');
+      '</div>'+(live?'':backendLive?'':_admPending('Revenue & user totals')), live?_admCovers('right now',1,src):'')+
+      _admCard('Growth', _admGrowthBlock(live, backendLive), live&&live.growth?_admCovers('today, last 7 and last 30 days',1,src):'');
   }
   else if(tab==='finance'){
     const f=S._admFinance;
     let totalsHtml;
-    if(!f){
+    if(!f && S._admFinanceErr){
+      totalsHtml = '<div class="adm-empty" role="alert">'+escH(S._admFinanceErr)+' <button type="button" class="btn bs" id="adm-fin-again">Try again</button></div>';
+    } else if(!f){
       totalsHtml = backendLive
         ? '<div class="adm-users-loading">Loading transactions\u2026</div>'
         : _admPending('Real transactions (all payments, refunds, net) - connect the backend');
@@ -385,9 +419,10 @@ function _admRenderTab(tab, backendLive, live){
       tableHtml='<div class="adm-fin-note">No transactions yet. They\u2019ll appear here as customers pay.</div>';
     }
     el.innerHTML=
-      _admCard('Financial statement', totalsHtml, f&&f.configured!==false?'live from Stripe':'')+
+      _admCard('Financial statement', totalsHtml, f&&f.configured!==false?_admCovers((f.totals||{}).scope==='page'?'the transactions on this page':'all time',0,{at:S._admFinanceAt})+' \u00b7 each currency on its own row \u00b7 from Stripe':'')+
       (tableHtml?_admCard('All transactions', tableHtml):'');
-    if(backendLive && !f) _admFetchFinance();
+    if(backendLive && !f && !S._admFinanceErr) _admFetchFinance();
+    on($('adm-fin-again'),'click',()=>{ S._admFinanceErr=''; renderAdminView(); });
   }
   else if(tab==='users'){
     el.innerHTML=
@@ -396,7 +431,7 @@ function _admRenderTab(tab, backendLive, live){
         _admStat(live?live.users.paying.toLocaleString():(backendLive?'…':'\u2014'),'Paying users')+
         _admStat(live?('$'+live.margin.estMonthlyCost.toLocaleString()):(backendLive?'…':'\u2014'),'AI cost (mo)')+
         _admStat(live?('$'+live.revenue.estMRR.toLocaleString()):(backendLive?'…':'-'),'MRR')+
-      '</div>'+(live?'':backendLive?'':_admPending('Live/daily/monthly user counts, retention cohorts')))+
+      '</div>'+(live?'':backendLive?'':_admPending('Live/daily/monthly user counts, retention cohorts')), live?_admCovers('accounts right now, cost this month',1,src):'')+
       _admCard('Accounts','<div id="adm-users"><div class="adm-users-loading">'+(backendLive?'Loading users\u2026':'Connect the backend to manage all users. Showing this device\u2019s account below.')+'</div></div>')+
       _admCard('Geographic &amp; device distribution', _admPending('Country, language, device (mobile/web/desktop), browser, OS breakdowns'));
     _adminLoadUsers(backendLive);
@@ -412,7 +447,7 @@ function _admRenderTab(tab, backendLive, live){
         _admStat(live?'$'+live.margin.estMonthlyCost.toLocaleString():(backendLive?'…':'\u2014'),'AI cost (mo)')+
         _admStat(live?'$'+Math.max(0,live.revenue.estMRR-live.margin.estMonthlyCost).toLocaleString():(backendLive?'…':'\u2014'),'Gross margin (mo)')+
         _admStat(live&&live.margin.grossMarginPct!=null?live.margin.grossMarginPct+'%':(backendLive?'…':'-'),'Gross margin %')+
-      '</div>'+(live?'':backendLive?'':_admPending('MRR, ARR, revenue and margin from Stripe')))+
+      '</div>'+(live?'':backendLive?'':_admPending('MRR, ARR, revenue and margin from Stripe')), live?_admCovers('this month, at today\u2019s subscriptions',1,src):'')+
       /* AMV-071: the numbers you steer on. A blended cost figure cannot tell
          you whether a tier is profitable, which accounts cost more than they
          pay, or where the money is actually going. */
@@ -424,14 +459,14 @@ function _admRenderTab(tab, backendLive, live){
             '<td>'+(p.grossMarginPct==null?'-':p.grossMarginPct+'%')+'</td>'+
             '<td>$'+p.costPerUser+'</td></tr>').join('')+'</tbody></table>'+
           '<div class="adm-econ-note">Free users cost <b>$'+(live.margin.freeUserCost||0).toLocaleString()+'</b> this month - that is the price of the funnel.</div>'
-        : _admPending('Revenue, AI cost and gross margin for every tier'))+
+        : _admPending('Revenue, AI cost and gross margin for every tier'), live?_admCovers('this month',1,src):'')+
       _admCard('Accounts costing more than they pay', live
         ? (live.margin.unprofitableAccounts&&live.margin.unprofitableAccounts.length
           ? '<div class="adm-loglist">'+live.margin.unprofitableAccounts.map(u=>'<div class="adm-logrow">'+
               '<span class="adm-badge warn">'+escH(u.plan)+'</span><span>'+escH(u.email)+'</span>'+
               '<span class="adm-logtime adm-neg">-$'+u.lossUSD+'</span></div>').join('')+'</div>'
           : '<div class="adm-empty">None. Every paying account is profitable this month.</div>')
-        : _admPending('Paying accounts whose AI cost exceeds their subscription'))+
+        : _admPending('Paying accounts whose AI cost exceeds their subscription'), live?_admCovers('this month',1,src):'')+
       _admCard('Where the money goes', live
         ? (Object.keys(live.margin.featureCost||{}).length
           ? '<div class="adm-barlist">'+(()=>{ const fc=live.margin.featureCost; const max=Math.max(...Object.values(fc));
@@ -441,7 +476,7 @@ function _admRenderTab(tab, backendLive, live){
                 '<span class="adm-brow-v">$'+v.toLocaleString()+'</span></div>').join(''); })()+'</div>'+
             '<div class="adm-econ-note">Prompt caching saved <b>$'+(live.margin.cacheSavedUSD||0).toLocaleString()+'</b> this month.</div>'
           : '<div class="adm-empty">No spend recorded yet this month.</div>')
-        : _admPending('Cost split by feature, and what caching saved'))+
+        : _admPending('Cost split by feature, and what caching saved'), live?_admCovers('this month',1,src):'')+
       /* COST PER GOOD OUTCOME (Nov 1 audit USAGE-005): by kind of work, how
          much of it came out right and what each good one cost. */
       /* THE SERVICE OBJECTIVES (REL-010), measured from what happened. */
@@ -464,20 +499,20 @@ function _admRenderTab(tab, backendLive, live){
               + (o.goodPct==null?'-':o.goodPct+'%')+'</td><td>$'+(o.costUSD||0).toLocaleString()+'</td><td>'+(o.costPerGoodUSD==null?'-':'$'+o.costPerGoodUSD)+'</td></tr>').join('')
             + '</tbody></table></div><div class="adm-econ-note">Good means an answer delivered whole, a background or agent run that produced its result in the form promised, or an action AMV read back as done.</div>'
           : '<div class="adm-empty">No outcomes recorded yet this month.</div>')
-        : _admPending('How much of each kind of work came out right, and what each good one cost'))+
-      _admCard('Subscriptions by tier','<div class="adm-barlist">'+tierBar('Free','free')+tierBar('Pro','pro')+tierBar('Elite','elite')+tierBar('Ultra','ultra')+tierBar('Custom','custom')+'</div>')+
+        : _admPending('How much of each kind of work came out right, and what each good one cost'), live?_admCovers('this month',1,src):'')+
+      _admCard('Subscriptions by tier','<div class="adm-barlist">'+tierBar('Free','free')+tierBar('Pro','pro')+tierBar('Elite','elite')+tierBar('Ultra','ultra')+tierBar('Custom','custom')+'</div>', live?_admCovers('accounts right now',0,src):'')+
       _admCard('Top spenders (margin watch)', live&&live.topSpenders&&live.topSpenders.length?'<div class="adm-loglist">'+live.topSpenders.slice(0,10).map(u=>'<div class="adm-logrow"><span class="adm-badge '+(u.plan==='free'?'off':'ok')+'">'+escH(u.plan)+'</span><span>'+escH(u.email)+'</span><span class="adm-logtime">$'+u.monthCostUSD+'</span></div>').join('')+'</div>':(live?'<div class="adm-empty">No paying users yet.</div>':_admPending('Who costs the most this month - abuse & margin watch')))+
       _admCard('Financial forecast &amp; investor KPIs', _admPending('Growth-based ARR/MRR projections, CAC/LTV, burn, runway'));
   }
   else if(tab==='ai'){
     el.innerHTML=
-      _admCard('AI usage (today)','<div class="adm-stats">'+
+      _admCard('AI usage','<div class="adm-stats">'+
         _admStat(u.reqs.toLocaleString(),'Requests')+
         _admStat(u.inTok.toLocaleString(),'Input tokens')+
         _admStat(u.outTok.toLocaleString(),'Output tokens')+
         _admStat('$'+u.costUSD.toFixed(3),'Est. cost')+
       '</div>'+
-      '<div class="adm-bar-wrap" style="margin-top:14px"><div class="adm-bar-top"><span>Daily token budget</span><span>'+used.toLocaleString()+' / '+cap.toLocaleString()+'</span></div><div class="adm-bar"><div class="adm-bar-fill" style="width:'+pct+'%;background:'+(pct>90?sev.crit:pct>70?sev.warn:'var(--accent)')+'"></div></div></div>')+
+      '<div class="adm-bar-wrap" style="margin-top:14px"><div class="adm-bar-top"><span>Daily token budget</span><span>'+used.toLocaleString()+' / '+cap.toLocaleString()+'</span></div><div class="adm-bar"><div class="adm-bar-fill" style="width:'+pct+'%;background:'+(pct>90?sev.crit:pct>70?sev.warn:'var(--accent)')+'"></div></div></div>', _admCovers('today',1,'here'))+
       _admCard('Requests by model', _admBars(m.modelUse,'No model calls recorded yet this session.'))+
       _admCard('Model ops', _admPending('Avg response time, tokens/day trend, cost per request, queue length, hallucination/error tracking, model version comparison'));
   }
@@ -498,7 +533,7 @@ function _admRenderTab(tab, backendLive, live){
   }
   else if(tab==='security'){
     const ab=_adminAbuseSignals();
-    const recentLogins=m.log.filter(e=>e.event==='login'||e.event==='auth_fail').slice(-12).reverse();
+    const recentLogins=m.log.filter(e=>e.event==='login'||e.event==='auth_fail').slice(-50).reverse();
     el.innerHTML=
       _admCard('Threat overview','<div class="adm-stats">'+
         _admStat(m.authFails24h.toLocaleString(),'Failed logins (24h)', m.authFails24h>3?sev.warn:'')+
@@ -516,8 +551,12 @@ function _admRenderTab(tab, backendLive, live){
         : (live ? '<div class="adm-allclear"><span class="adm-signal-dot" style="background:'+sev.ok+'"></span> No security alerts from this browser\u2019s events. Platform-wide signals are in the server\u2019s audit log and alerts.</div>'
                 : '<div class="adm-empty" role="status">No alerts from this browser\u2019s own events. This is not a check of the service: platform-wide security data is '+(backendLive?'not loaded yet':'unavailable - the backend is not connected')+'.</div>'),
         live ? 'this browser' : 'this browser only', 'pj-note')+
-      _admCard('Login history', recentLogins.length?'<div class="adm-loglist">'+recentLogins.map(e=>'<div class="adm-logrow"><span class="adm-badge '+(e.event==='auth_fail'?'off':'ok')+'">'+(e.event==='auth_fail'?'failed':'ok')+'</span><span>'+escH(e.email||(e.data&&e.data.email)||'-')+'</span><span class="adm-logtime">'+_admAgo(e.ts)+'</span></div>').join('')+'</div>':'<div class="adm-empty">No recent sign-in events.</div>')+
+      _admCard('Sign-in history','<div id="adm-logins"></div>', _admCovers('the last 50 in this log',0,'here'))+
       _admCard('Moderation &amp; compliance', _admPending('Moderation queue, flagged conversations, spam/abuse detection, user reports, account verification, data export & privacy requests, compliance dashboard'));
+    const who=e=>e.email||(e.data&&e.data.email)||'-';
+    _admCases($('adm-logins'),{ id:'adm-lg', noun:'sign-ins', items:recentLogins, cls:'adm-loglist', text:who, none:'No sign-ins in this browser\u2019s log yet.',
+      filters:[['all','All',()=>true],['failed','Failed',e=>e.event==='auth_fail'],['ok','Signed in',e=>e.event!=='auth_fail']],
+      row:e=>'<div class="adm-logrow"><span class="adm-badge '+(e.event==='auth_fail'?'off':'ok')+'">'+(e.event==='auth_fail'?'failed':'ok')+'</span><span>'+escH(who(e))+'</span><time class="adm-logtime" datetime="'+escH(String(e.ts||''))+'" title="'+escH(new Date(Date.parse(e.ts||0)||0).toLocaleString())+'">'+_admAgo(e.ts)+'</time></div>' });
   }
   else if(tab==='fraud'){
     // ingestScan folds live scan-detected flags into the stored log with stable
@@ -548,8 +587,11 @@ function _admRenderTab(tab, backendLive, live){
         _admStat(onDevice+' / '+total,'Categories watched here')+
       '</div>'+
       '<p class="fr-fair">Fairness first: no one is scored on nationality, location, language, disability, age, or any protected trait. A refund or chargeback never auto-punishes on its own, high-impact calls go to a person, records are kept for appeal, and every flag lists its legitimate explanations. Full IP, payment-country and identity signals activate server-side once your keys are in'+(serverLive?' - live now.':'.')+'</p>')+
-      _admCard('Active flags', flags.length?'<div class="fr-cards">'+flags.slice(0,40).map(_fraudCard).join('')+'</div>':'<div class="adm-allclear"><span class="adm-signal-dot" style="background:'+sev.ok+'"></span> No fraud flags. Money-touching events are assessed as they happen and only real signals appear here.</div>','live')+
+      _admCard('Flags','<div id="adm-flags"></div>', _admCovers('kept on this device',0,'here'))+
       _admCard('Coverage - all '+total+' categories','<div class="fr-cov">'+coverage+'</div>','on-device vs server-side');
+    _admCases($('adm-flags'),{ id:'adm-fl', noun:'flags', items:flags, cls:'fr-cards', max:40, row:_fraudCard, start:open.length?'open':'all', text:a=>a.subject+' '+a.categoryLabel+' '+a.type,
+      none:'No fraud flags. Money-touching events are assessed as they happen, and only real signals appear here.',
+      filters:[['open','Open',f=>!f.resolution],['person','Needs a person',f=>!f.resolution&&f.humanReview],['resolved','Resolved',f=>!!f.resolution],['all','All',()=>true]] });
   }
   else if(tab==='product'){
     el.innerHTML=
@@ -637,15 +679,15 @@ function _admRenderTab(tab, backendLive, live){
         + '<p class="adm-note">Revenue per active person above cost per active person is a business that gets better as it grows. Below it, every new user is a loss to be paid for.</p>'
       : '<div class="adm-empty">Nobody counted as active this month yet.</div>';
     el.innerHTML =
-      _admCard('Who signs up, and who stays', live ? (f ? funnel : '<div class="adm-empty">Nothing counted yet.</div>') : _admPending('Sign-up, first answer, coming back and paying, across everybody'))
-      + _admCard('Retention by the week they started', live ? table : _admPending('Of each week\u2019s sign-ups, the share still here one, two, four, eight and twelve weeks later'))
-      + _admCard('What brought people back', live ? brought : _admPending('Opened from a notification or a result email, and how many of those were returns'))
+      _admCard('Who signs up, and who stays', live ? (f ? funnel : '<div class="adm-empty">Nothing counted yet.</div>') : _admPending('Sign-up, first answer, coming back and paying, across everybody'), live?_admCovers('all time',0,src):'')
+      + _admCard('Retention by the week they started', live ? table : _admPending('Of each week\u2019s sign-ups, the share still here one, two, four, eight and twelve weeks later'), live?_admCovers('by week',0,src):'')
+      + _admCard('What brought people back', live ? brought : _admPending('Opened from a notification or a result email, and how many of those were returns'), live?_admCovers('this month',0,src):'')
       + _admCard('Which first step keeps people', live ? goals : _admPending('For each starting chip, how many who clicked it first got an answer, made it recurring, came back and paid'))
       + _admCard('Invite links', '<p class="adm-note">With SIGNUP_INVITE_ONLY=1, a new account needs one of these or an existing person\u2019s referral link.</p>'
         + '<div class="adm-stats"><label class="adm-note" for="adm-inv-n">How many</label> <input id="adm-inv-n" type="number" min="1" max="200" value="10" style="width:70px"> '
         + '<label class="adm-note" for="adm-inv-u">Uses each</label> <input id="adm-inv-u" type="number" min="1" max="50" value="1" style="width:70px"> '
         + '<button class="btn bp" type="button" id="adm-inv-go">Make links</button> <button class="btn" type="button" id="adm-inv-ls">Show invites</button></div><pre id="adm-inv-out" class="adm-note" style="white-space:pre-wrap"></pre><div id="adm-inv-list"></div>')
-      + _admCard('What one active person costs', live ? perActive : _admPending('This month\u2019s AI cost and revenue per person who used AMV'));
+      + _admCard('What one active person costs', live ? perActive : _admPending('This month\u2019s AI cost and revenue per person who used AMV'), live?_admCovers('this month',1,src):'');
   }
 
 }
@@ -736,7 +778,7 @@ try{ window._admShowUser=_admShowUser; }catch(e){}
 
 async function _adminLoadUsers(backendLive){
   const el=$('adm-users'); if(!el) return;
-  let users=[]; let total=0, hasMore=false, note='';
+  let users=[]; let total=0, hasMore=false, note='', failed=false, flt='all';
   if(backendLive && window.AMV_API && AMV_API.base){
     /* AMV-198: a page at a time. The server does several storage reads per
        account and a Worker has a ceiling on how many it may make in one
@@ -746,8 +788,13 @@ async function _adminLoadUsers(backendLive){
     try{
       const d=await _admUsersPage(0);
       if(d){ users=d.users||[]; total=d.total||users.length; hasMore=!!d.hasMore; note=d.note||''; }
-    }catch(e){}
+      else failed=true;
+    }catch(e){ failed=true; }
   }
+  /* A LIST THAT DID NOT LOAD IS NOT A LIST OF ONE: this used to go on to show
+     this device's own account, as if AMV had a single user. */
+  if(failed){ el.innerHTML='<div class="adm-empty" role="alert">The accounts could not be loaded. <button type="button" class="btn bs" id="adm-users-again">Try again</button></div>';
+    on($('adm-users-again'),'click',()=>{ el.innerHTML='<div class="adm-users-loading">Loading users\u2026</div>'; _adminLoadUsers(backendLive); }); return; }
   if(!users.length){
     // local fallback: this device's account
     try{ const me=S.user||{}; if(me.email) users=[{email:me.email,name:me.name||me.email.split('@')[0],plan:(loadStr('amv_plan')||'free'),createdAt:null,local:true}]; }catch(e){}
@@ -783,12 +830,14 @@ async function _adminLoadUsers(backendLive){
   const moreBtn = () => hasMore
     ? '<button class="adm-user-more" id="adm-user-more">Show more accounts</button>'
     : '';
-  el.innerHTML=summary+'<div class="adm-user-search"><input id="adm-user-q" placeholder="Search users by name or email\u2026"></div>'+
+  el.innerHTML=summary+'<div class="adm-user-search"><input id="adm-user-q" aria-label="Search users by name or email" placeholder="Search users by name or email\u2026"></div>'+
+    '<div class="adm-cases-f" role="group" aria-label="Filter">'+[['all','All'],['paying','Paying'],['flagged','Flagged'],['free','Free']].map(x=>'<button type="button" class="cj-chip'+(x[0]==='all'?' on':'')+'" data-uf="'+x[0]+'" aria-pressed="'+(x[0]==='all')+'">'+x[1]+'</button>').join('')+'<span class="adm-cases-n" id="adm-user-n" role="status"></span></div>'+
     '<div class="adm-user-list" id="adm-user-list">'+users.map(row).join('')+'</div>'+moreBtn();
 
   /* Appends the next page in place, so the list the owner was reading does not
      jump back to the top and whatever they typed in the search box still
      applies to everything now loaded. */
+  let _repaint=()=>{};
   const wireMore = () => {
     const b=$('adm-user-more'); if(!b) return;
     on(b,'click',async ()=>{
@@ -796,7 +845,7 @@ async function _adminLoadUsers(backendLive){
       const d=await _admUsersPage(users.length).catch(()=>null);
       if(!d){ b.disabled=false; b.textContent='That did not load. Try again'; return; }
       users=users.concat(d.users); total=d.total||total; hasMore=d.hasMore; note=d.note||note;
-      const list=$('adm-user-list'); if(list) list.innerHTML=users.map(row).join('');
+      _repaint();
       const sum=el.querySelector('.adm-user-summary');
       if(sum) sum.innerHTML=shown()+' \u00b7 '+users.filter(u=>u.plan&&u.plan!=='free').length+' paying \u00b7 '+
         users.filter(u=>u.flagged).length+' flagged'+(note?' \u00b7 <span class="adm-user-note">'+escH(note)+'</span>':'');
@@ -844,7 +893,16 @@ async function _adminLoadUsers(backendLive){
       toast('That account could not be read. Check the connection and try again.','error',5000);
     }finally{ b.disabled=false; b.textContent=was; }
   });
-  const q=$('adm-user-q'); if(q) on(q,'input',()=>{ const term=q.value.toLowerCase(); const filtered=users.filter(u=>(u.email+' '+(u.name||'')).toLowerCase().includes(term)); const list=$('adm-user-list'); if(list) list.innerHTML=filtered.map(row).join('')||'<div class="adm-users-loading">No matches.</div>'; });
+  const q=$('adm-user-q');
+  const FLT={ all:()=>true, paying:u=>u.plan&&u.plan!=='free', flagged:u=>u.flagged, free:u=>!u.plan||u.plan==='free' };
+  const paint=()=>{ const term=q?q.value.trim().toLowerCase():'';
+    const hits=users.filter(u=>FLT[flt](u)&&(u.email+' '+(u.name||'')).toLowerCase().includes(term));
+    const list=$('adm-user-list'); if(list) list.innerHTML=hits.map(row).join('')||'<div class="adm-empty" role="status">No account like this among the '+users.length+' loaded.'+(hasMore?' There are more to load below.':'')+' <button type="button" class="pl2-link" data-uf="all">Show all</button></div>';
+    const n=$('adm-user-n'); if(n) n.textContent=(flt==='all'&&!term)?'':hits.length+' of '+users.length+' loaded';
+    el.querySelectorAll('.cj-chip[data-uf]').forEach(b=>{ const on=b.dataset.uf===flt; b.classList.toggle('on',on); b.setAttribute('aria-pressed',on); }); };
+  _repaint=paint;
+  if(q) on(q,'input',paint);
+  on(el,'click',e=>{ const b=e.target.closest('[data-uf]'); if(!b) return; flt=b.dataset.uf; if(!b.classList.contains('cj-chip')&&q) q.value=''; paint(); });
 }
 
 /* REFUNDS (68-refunds.js): every request, open first, with the usage beside

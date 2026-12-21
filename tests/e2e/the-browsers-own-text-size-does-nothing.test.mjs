@@ -66,7 +66,7 @@ try {
     });
     ok(Math.abs(r.answer - 17) < 0.05 && Math.abs(r.item - 17) < 0.05 && Math.abs(r.mine - 17) < 0.05, 'an answer, its lists and your own message are 17px with nothing chosen', r);
     ok(Math.abs(r.token - 14) < 0.05, 'while the interface’s own 14px step is unchanged', r.token);
-    ok(r.large > r.answer + 1 && Math.abs(r.back - 16) < 0.05 && Math.abs(r.backToken - 14) < 0.05, 'a larger size chosen in Appearance scales it, and going back to Default takes effect at once', r);
+    ok(r.large > r.answer + 1 && Math.abs(r.back - 17) < 0.05 && Math.abs(r.backToken - 14) < 0.05, 'a larger size chosen in Appearance scales it, and going back to Default takes effect at once', r);
   }
 
   section('And the browser setting now reaches the text');

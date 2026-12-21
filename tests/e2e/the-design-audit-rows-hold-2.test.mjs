@@ -411,6 +411,43 @@ section('A173: a saved search, a draft and an application that has gone are thre
   ok(r.b[2] === 'Applications you sent=1' && /Designer at Acme/.test(r.list) && r.kept.join() === 'you:Designer at Acme', 'one you add is counted as sent by you, and kept', r);
 }
 
+section('A219, A221: a console figure says what it covers, and a case list says its filter, who has it, when, and whether it loaded');
+{
+  const r = await page.evaluate(async () => {
+    const was = { user: S.user, pages: window.fetchDeadline, base: AMV_API.base }; S.user = { name: 'Owner', email: OWNER_EMAIL, ini: 'O', provider: 'email' };
+    await _loadAdmin(); S.tab = 'admin'; const wait = ms => new Promise(x => setTimeout(x, ms)), at = Date.UTC(2026, 11, 21, 9, 30), out = {};
+    const live = { generatedAt: at, users: { total: 9, paying: 2, byPlan: { free: 7, pro: 2 } }, revenue: { estMRR: 40, estARR: 480 }, margin: { estMonthlyCost: 5, byPlan: [], unprofitableAccounts: [], featureCost: {} }, outcomes: {}, slo: [] };
+    document.getElementById('vc').innerHTML = '<div id="adm-body"></div>';
+    const heads = () => [...document.querySelectorAll('#adm-body h3')].map(h => h.textContent);
+    _admRenderTab('revenue', false, live); out.rev = heads().filter(h => /Recurring revenue|Where the money goes/.test(h));
+    _admRenderTab('ai', false, live); out.ai = heads()[0]; _admRenderTab('overview', false, null); out.paying = [...document.querySelectorAll('.adm-kpi')].find(k => /Paying/.test(k.textContent)).textContent;
+    S._admFinance = null; S._admFinanceErr = 'The transactions could not be loaded (the server answered 500).'; _admRenderTab('finance', true, null); out.fin = document.getElementById('adm-body').textContent; S._admFinanceErr = '';
+    /* The accounts: a failure, then a real list. */
+    let mode = 'fail'; AMV_API.base = location.origin;
+    window.fetchDeadline = async (u, o) => /admin\/users/.test(u) ? (mode === 'fail' ? new Response('{}', { status: 500 }) : new Response(JSON.stringify({ users: [{ email: 'a@x.com', plan: 'pro' }, { email: 'b@x.com', plan: 'free', flagged: true }, { email: 'c@x.com', plan: 'free' }], total: 3 }), { status: 200 })) : was.pages(u, o);
+    _admRenderTab('users', true, null); await wait(150); out.failed = document.getElementById('adm-users').textContent; mode = 'ok';
+    document.getElementById('adm-users-again').click(); await wait(200); document.querySelector('[data-uf="flagged"]').click();
+    const el = document.getElementById('adm-users'), rows = () => [...el.querySelectorAll('.adm-user-main > span')].map(x => x.textContent).join();
+    out.flag = [rows(), document.getElementById('adm-user-n').textContent, el.querySelector('[data-uf="flagged"]').getAttribute('aria-pressed')];
+    const q = document.getElementById('adm-user-q'); q.value = 'a@'; q.dispatchEvent(new Event('input')); out.none = el.querySelector('.adm-empty').textContent; el.querySelector('.adm-empty [data-uf="all"]').click(); out.all = rows();
+    window.fetchDeadline = was.pages; AMV_API.base = was.base;
+    /* Fraud: open first, decided ones keep both moments. */
+    const mk = (id, res) => ({ id, ts: at, risk: 'high', riskLabel: 'High', categoryLabel: 'Card testing', group: 'payments', type: 'payment', subject: id + '@x.com', confidence: .8, humanReview: true, signals: [], context: [], legitimate: ['A gift'], minEvidence: ['Receipt'], action: 'allow', actionLabel: 'Allow', linked: {}, resolution: res });
+    const scan = AMVFraud.ingestScan; AMVFraud.ingestScan = () => [mk('one', null), mk('two', { action: 'allow', label: 'Allow', ts: at + 6e4 })];
+    _admRenderTab('fraud', false, null); const f = document.getElementById('adm-flags'); out.open = [f.querySelectorAll('.fr-card').length, f.querySelector('.adm-cases-n').textContent, f.textContent.includes('Waiting for your decision')];
+    f.querySelector('[data-admf="resolved"]').click(); out.done = [f.querySelectorAll('.fr-time li').length, /Decided by you/.test(f.textContent), /You chose: Allow/.test(f.textContent)];
+    AMVFraud.ingestScan = () => []; _admRenderTab('fraud', false, null); out.empty = document.getElementById('adm-flags').textContent; AMVFraud.ingestScan = scan;
+    _admRenderTab('security', false, null); out.sec = !!document.querySelector('#adm-logins [data-admf="failed"]');
+    S.user = was.user; setTab('chat'); return out;
+  });
+  ok(r.rev.length === 2 && r.rev.every(h => /this month.*US dollars · as of 2026-12-21 09:30 UTC$/.test(h)) && /today · US dollars · this browser only/.test(r.ai), 'period, currency and the moment it is from are on the card', r);
+  ok(!/\b1\b/.test(r.paying) && /could not be loaded \(the server answered 500\).*Try again/.test(r.fin), 'nothing is counted that was not read, and a failed statement says so', { paying: r.paying, fin: r.fin.slice(0, 200) });
+  ok(/^The accounts could not be loaded\. Try again$/.test(r.failed), 'accounts that did not load are not shown as one account', r.failed);
+  ok(r.flag.join('|') === 'b@x.com|1 of 3 loaded|true' && /No account like this among the 3 loaded/.test(r.none) && r.all === 'a@x.com,b@x.com,c@x.com', 'the filter in force and its count are shown, and an empty result has a way back', r);
+  ok(r.open.join('|') === '1|1 of 2 flags, open|true' && r.done.join() === '2,true,true', 'a flag says who has it and when each thing happened', r);
+  ok(/No fraud flags\./.test(r.empty) && r.sec, 'none at all reads differently from none like this, and sign-ins filter the same way', r.empty);
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold-2') > 0) process.exitCode = 1;

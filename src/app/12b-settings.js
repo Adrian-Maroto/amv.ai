@@ -170,7 +170,7 @@ function _payoutsPaint(host, d){
     '</div>').join('');
   const auto=+d.approvedCount||0;
   host.innerHTML='<h3>Payouts</h3>'+
-    '<div class="po-total'+(d.owed>0?' owe':'')+'">'+money(d.owed)+' owed'+
+    '<div class="po-total'+(d.owed>0?' owe':'')+'">'+money(d.owed)+' owed'+'<span class="po-sub">US dollars \u00b7 all time \u00b7 as of '+new Date().toISOString().slice(0,16).replace('T',' ')+' UTC</span>'+
       '<span class="po-sub">'+money(d.paidTotal)+' paid out so far'+
         (d.reservePct?' \u00b7 '+Math.round(d.reservePct*100)+'% of every sale held '+(d.reserveDays||120)+' days against late disputes':'')+
       '</span></div>'+
