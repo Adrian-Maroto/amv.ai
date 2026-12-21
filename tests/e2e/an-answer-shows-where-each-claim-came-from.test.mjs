@@ -22,7 +22,7 @@ const STREAM = [
   ev({ type: 'content_block_start', index: 0, content_block: { type: 'server_tool_use', id: 's1', name: 'web_search', input: {} } }),
   ev({ type: 'content_block_stop', index: 0 }),
   ev({ type: 'content_block_start', index: 1, content_block: { type: 'web_search_tool_result', tool_use_id: 's1', content: [
-    { type: 'web_search_result', url: 'https://www.ecb.europa.eu/press/pr/date/2026/html/rates.en.html', title: 'Monetary policy decisions' },
+    { type: 'web_search_result', url: 'https://www.ecb.europa.eu/press/pr/date/2026/html/rates.en.html', title: 'Monetary policy decisions', page_age: 'June 5, 2026' },
     { type: 'web_search_result', url: 'https://www.reuters.com/markets/ecb-holds', title: 'ECB holds rates' } ] } }),
   ev({ type: 'content_block_stop', index: 1 }),
   ev({ type: 'content_block_start', index: 2, content_block: { type: 'text', text: '' } }),
@@ -70,6 +70,7 @@ section('The answer keeps which passage backs which sentence');
 {
   const cites = await page.evaluate(() => { const m = getMsgs(); return m[m.length - 1].cites || []; });
   ok(cites.length === 3, 'every citation the stream carried is kept, the dangerous one included for now', cites.length);
+  ok(cites[0].age === 'June 5, 2026', 'Build 26 A142: the date the search gave for that page is kept on its citation', cites[0].age);
   ok(cites[0].quote === 'The Governing Council today decided to keep the three key ECB interest rates unchanged.' && /ECB kept its rates unchanged/.test(cites[0].claim) && !/\*/.test(cites[0].claim),
      'with the exact passage and the sentence it supports, markdown stripped', cites[0]);
   const ans = await page.evaluate(() => { const m = getMsgs(); return m[m.length - 1].c; });

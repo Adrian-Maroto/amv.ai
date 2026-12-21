@@ -11060,7 +11060,7 @@ async function _callAITurn(msgs, _opts) {
                 if(!url) continue;
                 if(_s){ _s.n++; const h=_rsHost(url); if(h && !_s.hosts.includes(h)) _s.hosts.push(h); }
                 if(!_research.sources.has(url)){
-                  _research.sources.set(url, { url, title: (r.title||r.page_title||url).slice(0,120) });
+                  _research.sources.set(url, { url, title: (r.title||r.page_title||url).slice(0,120), age: String(r.page_age||'').slice(0,40) });
                 }
               }
             }
@@ -11321,7 +11321,9 @@ async function _callAITurn(msgs, _opts) {
        be carried in: the frozen research panel (which this used to drop on
        every normal finish - it only survived a Stop) and the citations. */
     if(msgs[streamIdx] && msgs[streamIdx]._research) _base._research=msgs[streamIdx]._research;
-    if(_cites.length) _base.cites=_cites;
+    /* The date the search gave for each cited page, carried onto its
+       citation so the source can say when it is from (Build 26 audit A142). */
+    if(_cites.length) _base.cites=_cites.map(c=>{ const src=c && _research && _research.sources && _research.sources.get(c.url); return src && src.age && !c.age ? Object.assign({}, c, { age: src.age }) : c; });
     /* THE ENGINE THAT ANSWERED, NOT THE ONE ASKED FOR (Build 21 audit
        AMV21-114). Only Auto recorded the served engine, so a turn where
        somebody picked Core and the server answered with Pulse was labelled,
@@ -12564,7 +12566,7 @@ function _citesHTML(m){
        answers somebody is reading, and AMV fetches nothing from a third party
        that the person did not ask for (an-image-in-an-answer-is-not-fetched-unasked). */
     + [...by.entries()].map(([url, cs]) => '<li class="cite-card"><span class="cite-ico" aria-hidden="true">' + escH((host(url).replace(/[^\p{L}\p{N}]/gu, '')[0] || '•').toUpperCase()) + '</span><a class="cite-t" href="' + escH(safeUrl(url)) + '" target="_blank" rel="noopener noreferrer">'
-      + escH(cs[0].title || host(url)) + '</a> <span class="cite-host">' + escH(host(url)) + '</span>'
+      + escH(cs[0].title || host(url)) + '</a> <span class="cite-host">' + escH(host(url) + (cs[0].age ? ' \u00b7 ' + cs[0].age : '')) + '</span>'
       /* Each passage once, each sentence it backs once under it (A03); a
          sentence the answer no longer says is not called supported (A04). */
       + (() => { const text = String(m.c || ''), seen = new Set(), seenQ = new Set(); return cs.map(c => {

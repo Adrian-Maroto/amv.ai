@@ -98,6 +98,20 @@ section('A179: the command palette finds chats and projects too, each labelled w
   ok(r.none === 'Nothing matches “zzqx”', 'with nothing found it says so plainly', r.none);
 }
 
+section('A142: a source opens the exact page it came from and says whose it is and when');
+{
+  const r = await page.evaluate(async () => {
+    const url = 'https://www.example.org/report/2026/rents?id=7';
+    const c = newConvObj('Sources'); c.msgs = [{ r: 'u', c: 'rents?' }, { r: 'a', c: 'Rents rose 4% this year.', model: S.model,
+      cites: [{ url, title: 'Rent report 2026', cited_text: 'Rents rose 4%', age: 'March 3, 2026' }] }];
+    S.convs.unshift(c); S.cur = c.id; setTab('chat'); renderChatMsgs(); await new Promise(x => setTimeout(x, 300));
+    const card = document.querySelector('#cm .cite-card');
+    return { href: card && card.querySelector('a.cite-t') ? card.querySelector('a.cite-t').getAttribute('href') : '', meta: card ? (card.querySelector('.cite-host') || {}).textContent : '' };
+  });
+  ok(r.href === 'https://www.example.org/report/2026/rents?id=7', 'the link is the cited page itself, not its site', r.href);
+  ok(r.meta === 'example.org · March 3, 2026', 'and the card names the site and the date the search gave', r.meta);
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold-2') > 0) process.exitCode = 1;
