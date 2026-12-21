@@ -19337,3 +19337,35 @@ button#app-brand:focus-visible{outline:2px solid var(--accent);outline-offset:2p
    Centring put a one-line description's title 8px below its neighbour's. */
 #app .vi-conn .int-card > .int-ic,#app .vi-conn .int-card > .int-body{align-self:flex-start}
 .crew-run-uses{color:var(--mu);font-size:var(--t-sm);margin:var(--sp-1) 0}
+
+/* ── LAYER A559 - Plans: three differences a card, level rows, and a comparison that fits a phone (Build 26 audit A108-A111) ──
+   Name, price, line, button and list are each a shared row, so a label or a
+   sentence that wraps to two lines in one language moves every card together. */
+.pl2-has{display:flex;flex-direction:column;gap:var(--sp-2);min-width:0}
+.pl2-plus{margin:0;font-size:var(--t-base);color:var(--mu)}
+.pl2-rest > summary{cursor:pointer;min-height:44px;display:flex;align-items:center;gap:var(--sp-2);color:var(--accent-txt);font-size:var(--t-sm);list-style:none}
+.pl2-rest > summary::-webkit-details-marker{display:none}
+.pl2-rest > summary::after{content:'+';margin-left:auto;font-size:var(--t-lg)}
+.pl2-rest[open] > summary::after{content:'\2212'}
+@supports (grid-template-rows: subgrid){
+  .pl2-card{grid-row:span 5}
+  .pl2-card > .pl2-top{display:contents}
+  .pl2-card .pl2-name{align-self:start}
+}
+.pc-pick{display:none}
+.pc-table .pc-tag{font-size:var(--t-xs)}
+.pc-table th.pc-row{text-align:left;color:var(--mu);font-weight:500;line-height:1.3}
+.pc-table .pc-go{width:100%;min-height:44px;justify-content:center;font-size:var(--t-sm);padding:var(--sp-1) var(--sp-2);white-space:normal}
+.pc-table thead td,.pc-table thead th{position:sticky;top:0;z-index:1;background:var(--s1)}
+.pc-table thead th.pc-hl{background:linear-gradient(var(--accent-soft),var(--accent-soft)),var(--s1)}
+@media(max-width:700px){
+  .pc-modal{padding:var(--sp-5) var(--sp-3) var(--sp-3)}
+  .pc-head p{padding:0 var(--sp-2)}
+  .pc-head h2{padding:0 52px;font-size:var(--t-xl);overflow-wrap:anywhere}
+  .pc-pick{display:grid;grid-template-columns:1fr 1fr;gap:var(--sp-2);margin-bottom:var(--sp-3)}
+  .pc-pick-l{display:flex;flex-direction:column;gap:var(--sp-1);font-size:var(--t-sm);color:var(--mu);min-width:0}
+  .pc-pick-l select{min-height:44px;width:100%}
+  .pc-table{min-width:0;font-size:var(--t-sm)}
+  .pc-table .pc-off{display:none}
+  .pc-table th:first-child,.pc-table td:first-child{width:38%;min-width:0}
+}

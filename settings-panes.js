@@ -1948,16 +1948,14 @@ function openPlanCompare(highlight){
   const r=$('ovr'); if(!r) return;
   const plans=['free','pro','elite','ultra'].concat(_CUSTOM_SOLD?['custom']:[]);
   const isC=p=>p==='custom';
+  /* The plan somebody is ON is never "recommended" to them: the lead column is
+     the one asked for when it is above theirs, else their next step up. */
+  const now=loadStr('amv_plan')||'free', nowR=plans.indexOf(now);
+  const step=nowR>=0&&nowR<3?plans[nowR+1]:'';
+  highlight=(plans.indexOf(highlight)>nowR&&!isC(highlight))?highlight:step;
+  const quote=p=>{ const q=(p==='free'||isC(p))?null:_planQuote(p,'month'); return q?_quoteText(q):'$'+(p==='free'?0:(PLANS[p]||{}).price); };
   const rows=[
-    ['Price', p=>isC(p)?'From $10':(p==='free'?'$0':'$'+PLANS[p].price+'/mo')],
-    /* MESSAGES BEFORE TOKENS, AND THE WINDOWS BEFORE THE TOTAL.
-
-       "2.3M tokens a month" was the only usage row, and it is the figure
-       somebody is least able to act on. The three rows below are the ones that
-       decide what a day feels like, and all three are read from the tables the
-       Worker enforces rather than typed in here. Tokens stay, last, because
-       they are still the secondary guard and somebody comparing carefully will
-       want them. */
+    ['Price', p=>isC(p)?'From $10':escH(quote(p))+(p==='free'?'':escH(' '+T('/ month')))],
     ['Messages every '+USAGE_WINDOW_HOURS+' hours (it resets)', p=>_msg5hLabel(isC(p)?'custom':p)],
     ['Top-engine messages a week', p=>{ const n=_planMsgNum(PLAN_TOP_WEEK,isC(p)?'custom':p); return n?_num(n):'-'; }],
     /* The month is the token allowance; the monthly MESSAGE ceiling is an
@@ -1970,12 +1968,12 @@ function openPlanCompare(highlight){
     /* Every paid plan, by its weekly allowance (owner, Dec 15). */
     ['AMV Apex (flagship)', p=>isC(p)?'\u2713':(PLAN_RANK[p]>=1?T('{0} a week').replace('{0}', _apexWeekLabel(p)):'-')],
     ['Autonomous agents & Crew', p=>p==='free'?'-':'\u2713'],
-    ['Full-stack builder (frontend + backend + auth)', p=>isC(p)?'\u2713':(PLAN_RANK[p]>=2?'\u2713':(p==='pro'?'Frontend':'-'))],
-    ['One-click deploy to a live URL', p=>isC(p)?'\u2713':(PLAN_RANK[p]>=2?'\u2713':'-')],
-    ['Download full multi-file projects', p=>p==='free'?'-':'\u2713'],
-    ['Deploy & host multiple live apps', p=>isC(p)?'-':(PLAN_RANK[p]>=3?'\u2713':'-')],
-    ['Autonomous multi-step projects', p=>isC(p)?'\u2713':(PLAN_RANK[p]>=3?'\u2713':(PLAN_RANK[p]>=2?'Limited':'-'))],
-    ['Context window (how much it holds)', p=>p==='free'?'Standard':(PLAN_RANK[p]>=3?'Whole codebase':(PLAN_RANK[p]>=2?'Extra-large':'Large'))],
+    /* ONLY WHAT THE SERVER DECIDES BY PLAN (Dec 21). Rows here sold a full-stack
+       builder, project downloads, multi-step projects, connecting a mailbox and
+       a bigger context as paid extras. None is refused on any plan, and teams
+       were sold as Ultra's when the server opens them at Elite. */
+    ['Live apps at their own address', p=>isC(p)?'\u2713':(PLAN_RANK[p]>=3?T('Up to {0}').replace('{0}',SITE_MAX_ULTRA):(PLAN_RANK[p]>=2?'1':'-'))],
+    ['Cloud workspace', p=>p==='free'?'-':'\u2713'],
     /* No "Image generation" row. It sat here claiming a tick on every tier -
        on the detailed comparison somebody opens precisely when they are trying
        to work out what the money buys - for a feature that was removed from
@@ -1987,27 +1985,53 @@ function openPlanCompare(highlight){
     /* The number, not a word the server has never honoured. AUTO_MAX_BY_PLAN
        is the thing that decides, and it is what this row now reads. */
     ['Scheduled & background jobs', p=>String(_autoMaxForPlan(p))],
-    ['Connect Gmail, Drive, Calendar, GitHub', p=>p==='free'?'-':'\u2713'],
     /* "Early access to new features" and "Priority speed / Fastest hardware"
        were rows here. Nothing in AMV releases a feature to one plan first,
        and every plan runs on the same engines and the same hardware - the
        difference is how much, which the rows above already say in numbers. */
-    ['Team workspaces (roles, shared projects)', p=>isC(p)?'-':(PLAN_RANK[p]>=3?'\u2713':'-')],
+    ['Team workspaces (roles, shared projects)', p=>isC(p)?'-':(PLAN_RANK[p]>=2?'\u2713':'-')],
     ['Support', p=>isC(p)?'Priority':(PLAN_RANK[p]>=3?'Dedicated':(PLAN_RANK[p]>=2?'Priority 24/7':(p==='pro'?'Priority':'Community')))],
     ['Hard cap (no overage)', p=>p==='free'?'-':'\u2713'],
   ];
-  const colName=p=>isC(p)?'Custom':PLANS[p].name;
-  const head='<th></th>'+plans.map(p=>'<th class="'+(p===highlight?'pc-hl':'')+'">'+colName(p)+(p===highlight?'<span class="pc-tag">Recommended</span>':'')+'</th>').join('');
-  const body=rows.map(([label,fn])=>'<tr><td class="pc-row">'+label+'</td>'+plans.map(p=>'<td class="'+(p===highlight?'pc-hl':'')+'">'+fn(p)+'</td>').join('')+'</tr>').join('');
-  const cta='<tr><td></td>'+plans.map(p=>'<td class="'+(p===highlight?'pc-hl':'')+'">'+(p==='free'?'':'<button class="btn '+(p===highlight?'bp':'')+' pc-go" data-pcgo="'+p+'" style="font-size:var(--t-xs);padding:6px 9px">'+(isC(p)?'Build':'Get')+'</button>')+'</td>').join('')+'</tr>';
-  r.innerHTML='<div class="upg-ov" id="pc-bg"><div class="pc-modal">'+
-    '<button class="dna-x" id="pc-x" style="position:absolute;top:16px;right:16px;z-index:2">\u2715</button>'+
-    '<div class="pc-head"><h2>Compare plans</h2><p>Everything each plan includes - pick what fits how you work.</p></div>'+
-    '<div class="pc-scroll"><table class="pc-table"><thead><tr>'+head+'</tr></thead><tbody>'+body+cta+'</tbody></table></div>'+
+  const colName=p=>isC(p)?T('Custom'):p==='free'?T('Free'):(PLANS[p]||{}).name;
+  /* ON A PHONE, TWO PLANS SIDE BY SIDE (Build 26 A110): five columns in 390px
+     were a table scrolled sideways with the row names gone. Both choices are
+     labelled, and each opens on the plan you have and the next one up. */
+  const pair=[nowR>=0?now:'free', highlight||'ultra'];
+  if(pair[0]===pair[1]) pair[0]=plans[Math.max(0,plans.indexOf(pair[1])-1)];
+  const cls=p=>'class="'+(p===highlight?'pc-hl':'')+'" data-p="'+p+'"';
+  const tag=p=>p===now?'<span class="pc-tag">'+escH(T('Your plan'))+'</span>':(p===step&&p===highlight?'<span class="pc-tag">'+escH(now==='free'?T('Start here'):T('Next step up'))+'</span>':'');
+  const head='<td></td>'+plans.map(p=>'<th scope="col" '+cls(p)+'>'+escH(colName(p))+tag(p)+'</th>').join('');
+  /* Every button names its plan and says its price aloud (A111). */
+  const go=p=>{
+    if(p===now) return '<button type="button" class="btn bs pc-go" disabled>'+escH(T('Your plan'))+'</button>';
+    const say=isC(p)?T('Build a custom plan'):T((p==='free'||plans.indexOf(p)<nowR)?'Switch to {plan}':'Get {plan}').replace('{plan}',()=>colName(p));
+    return '<button type="button" class="btn '+(p===highlight?'bp':'bs')+' pc-go" data-pcgo="'+p+'"'+(isC(p)?'':' aria-label="'+escH(say+', '+quote(p)+' '+T('/ month'))+'"')+'>'+escH(say)+'</button>';
+  };
+  const cta='<tr class="pc-cta"><td></td>'+plans.map(p=>'<td '+cls(p)+'>'+go(p)+'</td>').join('')+'</tr>';
+  const line=([label,fn])=>'<tr><th scope="row" class="pc-row">'+label+'</th>'+plans.map(p=>'<td '+cls(p)+'>'+fn(p)+'</td>').join('')+'</tr>';
+  const pick=(i,label)=>'<label class="pc-pick-l"><span>'+escH(T(label))+'</span><select class="inp" data-pcpick="'+i+'">'+plans.map(p=>'<option value="'+p+'"'+(p===pair[i]?' selected':'')+'>'+escH(colName(p))+'</option>').join('')+'</select></label>';
+  r.innerHTML='<div class="upg-ov" id="pc-bg"><div class="pc-modal" role="dialog" aria-modal="true" aria-labelledby="pc-t">'+
+    '<button type="button" class="dna-x" id="pc-x" aria-label="'+escH(T('Close'))+'" style="position:absolute;top:16px;right:16px;z-index:2">✕</button>'+
+    '<div class="pc-head"><h2 id="pc-t">'+escH(T('Compare plans'))+'</h2><p>'+escH(T('Choosing a plan opens its page. Nothing is charged until you confirm the payment.'))+'</p></div>'+
+    '<div class="pc-pick">'+pick(0,'First plan')+pick(1,'Second plan')+'</div>'+
+    '<div class="pc-scroll" tabindex="0" role="region" aria-labelledby="pc-t"><table class="pc-table"><thead><tr>'+head+'</tr></thead><tbody>'+line(rows[0])+cta+rows.slice(1).map(line).join('')+'</tbody></table></div>'+
   '</div></div>';
+  const show=()=>r.querySelectorAll('.pc-table [data-p]').forEach(c=>c.classList.toggle('pc-off',pair.indexOf(c.dataset.p)<0));
+  show();
+  r.querySelectorAll('[data-pcpick]').forEach(sel=>on(sel,'change',()=>{
+    const i=+sel.dataset.pcpick, was=pair[i], other=1-i;
+    /* The same plan twice compares nothing, so the two change places. */
+    if(pair[other]===sel.value){ pair[other]=was; r.querySelector('[data-pcpick="'+other+'"]').value=was; }
+    pair[i]=sel.value; show();
+  }));
   const close=()=>{ r.innerHTML=''; };
   onBackdrop($('pc-bg'),close); on($('pc-x'),'click',close);
-  r.querySelectorAll('[data-pcgo]').forEach(btn=>on(btn,'click',()=>{ const k=btn.dataset.pcgo; close(); if(k==='custom'){ openCustomPlan(); } else if(typeof openUpgrade==='function'){ openUpgrade(k); } else { openCheckout(k); } }));
+  r.querySelectorAll('[data-pcgo]').forEach(btn=>on(btn,'click',()=>{ const k=btn.dataset.pcgo; close();
+    if(k==='custom'){ openCustomPlan(); return; }
+    /* Moving to Free is cancelling, and that is Billing's (as on the cards). */
+    if(k==='free'){ S.settingsPane='billing'; setTab('settings'); return; }
+    if(typeof openUpgrade==='function') openUpgrade(k); else openCheckout(k); }));
 }
 window.openPlanCompare=openPlanCompare;
 
@@ -2681,9 +2705,16 @@ function renderPlansView() {
   const nowR = rank(now);
   const lead = (nowR >= 0 && nowR < ladder.length - 1) ? ladder[nowR + 1] : '';
   const pitch = k => (typeof _planPitch === 'function' && _planPitch(k)) || { anchor: '', feats: [] };
-  /* What the plan HAS, only - the comparison is where what it lacks is said. */
-  const feats = k => pitch(k).feats.filter(f => f && f[0]).slice(0, 7)
-    .map(f => '<li>' + String(f[1]).replace(/\ud83d[\udc00-\udfff]\s*/g, '') + '</li>').join('');
+  /* THREE DIFFERENCES, THEN THE REST ON REQUEST (Build 26 A108). Seven bullets
+     a card gave nobody a reason; `f[2]` marks the three that decide it, and
+     everything else the plan has is one press away on the same card. */
+  const li = f => '<li>' + f[1] + '</li>';
+  const feats = k => {
+    const has = pitch(k).feats.filter(f => f && f[0]), plus = has.find(f => /^<b>[^<]*<\/b>[^<]*[:\uff1a]$/.test(f[1]));
+    const rest = has.filter(f => !f[2] && f !== plus);
+    return '<div class="pl2-has">' + (plus ? '<p class="pl2-plus">' + plus[1] + '</p>' : '') + '<ul class="pl2-feats">' + has.filter(f => f[2]).map(li).join('') + '</ul>'
+      + (rest.length ? '<details class="pl2-rest"><summary>' + escH(T('Everything else in {plan}').replace('{plan}', () => k === 'free' ? T('Free') : (PLANS[k] || {}).name)) + '</summary><ul class="pl2-feats">' + rest.map(li).join('') + '</ul></details>' : '') + '</div>';
+  };
   const cta = k => {
     const P = PLANS[k] || { name: 'Free' };
     if (k === now) return '<button type="button" class="btn bs pl2-cta" disabled aria-disabled="true">' + escH(T('Your current plan')) + '</button>';
@@ -2708,13 +2739,13 @@ function renderPlansView() {
       /* The processor's quote when there is one (Build 24 audit A27): the
          same amount and currency the checkout will charge, and no converted
          figure beside it. */
-      + (q ? '<div class="pl2-price"><span class="pl2-amt">' + escH(_quoteText(q)) + '</span><span class="pl2-per">' + escH(T('/ month')) + '</span></div>'
+      + '<div class="pl2-cost">' + (q ? '<div class="pl2-price"><span class="pl2-amt">' + escH(_quoteText(q)) + '</span><span class="pl2-per">' + escH(T('/ month')) + '</span></div>'
            : '<div class="pl2-price"><span class="pl2-amt">$' + price + '</span><span class="pl2-per">' + escH(T('/ month')) + '</span></div>')
       /* Present on every card, empty on Free, so the cards share their rows. */
       + (k === 'free' || q ? '<div class="pl2-local"></div>' : '<div class="pl2-local px-local" data-usd="' + price + '" data-per="mo"></div>')
-      + '<p class="pl2-line">' + (pitch(k).anchor || '') + '</p></div>'
+      + '</div><p class="pl2-line">' + (pitch(k).anchor || '') + '</p></div>'
       + cta(k)
-      + '<ul class="pl2-feats">' + feats(k) + '</ul>'
+      + feats(k)
     + '</div>';
   };
   vc.innerHTML =
@@ -2725,11 +2756,10 @@ function renderPlansView() {
            is gone back to; otherwise Main Chat. Configure has the same row. */
         + '<button type="button" class="upg-back pl2-back" id="pl2-back">' + '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>' + escH(T(S.plansFrom && S.plansFrom.job ? 'Back to the job' : 'Back to chat')) + '</button>'
         + '<h1 class="pl2-t">' + escH(now === 'free' ? T('Upgrade your plan') : T('Change your plan')) + '</h1>'
-        /* What each step buys, as PLAN_TIERS and the server have it. It used to
-           say every paid plan ran the same engine, which Pro does not: Apex
-           starts at Elite. */
+        /* What each step buys, as PLAN_TIERS and the server have it: every paid
+           plan has Forge and Apex since Dec 15; what grows is how much. */
         + '<p class="pl2-sub">' + escH(T('You are on {plan}').replace('{plan}', () => nowName)) + '. '
-          + escH(T('Pro unlocks AMV Forge. Elite and Ultra add AMV Apex, and each step up gives you more usage.')) + '</p>'
+          + escH(T('Every paid plan includes AMV Forge and Apex, and each step up gives you more usage.')) + '</p>'
         /* Managing what you pay for is its own action, not a plan card's
            button (A112): payment method, invoices and cancelling live in Billing. */
         + (now !== 'free' ? '<button type="button" class="pl2-link pl2-manage" data-gs="billing">' + escH(T('Manage your subscription in Billing')) + '</button>' : '')

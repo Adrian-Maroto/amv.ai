@@ -8,6 +8,7 @@
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 import { offerOnPage } from '../lib/offer.mjs';
+import { readFileSync } from 'node:fs';
 
 const app = await bootApp({ viewport: { width: 1280, height: 860 }, tab: 'crew', user: { name: 'Ana', email: 'ana@example.com', ini: 'A' } });
 const { page, errors } = app;
@@ -217,6 +218,66 @@ section('A176: every Settings entry in search names a section that exists, and w
     return _paletteCommands().filter(c => /^Settings: /.test(c.label)).map(c => ({ label: c.label, ok: names.includes(c.label.slice(10).split(' - ')[0]) }));
   });
   ok(r.length >= 8 && r.every(x => x.ok), 'no entry names a section that was merged away', r.filter(x => !x.ok));
+}
+
+section('A108, A109: a plan card leads with price, who it is for, the button and three differences, level with its neighbours');
+{
+  const read = () => page.evaluate(async () => {
+    saveStr('amv_plan', 'free'); S.plan = 'free'; setTab('plans');
+    for (let i = 0; i < 60 && !document.querySelector('.pl2-card'); i++) await new Promise(x => setTimeout(x, 100));
+    const cards = [...document.querySelectorAll('.pl2-card')];
+    const top = q => cards.map(c => Math.round(c.querySelector(q).getBoundingClientRect().top));
+    const spread = q => { const t = top(q); return Math.max(...t) - Math.min(...t); };
+    return { n: cards.length, order: cards.map(c => ['.pl2-name', '.pl2-price', '.pl2-line', '.pl2-cta', '.pl2-has'].every((q, i, a) => !i || !!(c.querySelector(a[i - 1]).compareDocumentPosition(c.querySelector(q)) & 4))),
+      three: cards.map(c => c.querySelectorAll('.pl2-has > .pl2-feats > li').length), rest: cards.map(c => { const d = c.querySelector('.pl2-rest'); return !!d && !d.open && d.querySelectorAll('li').length > 0; }),
+      line: cards.every(c => c.querySelector('.pl2-line').textContent.trim()), spread: { name: spread('.pl2-name'), price: spread('.pl2-price'), cta: spread('.pl2-cta') } };
+  });
+  const r = await read();
+  ok(r.n === 4 && r.order.every(Boolean) && r.line, 'name, price, who it is for, button, then what it has', r);
+  ok(r.three.every(n => n === 3) && r.rest.every(Boolean), 'three differences on every card, the rest closed behind one line', { three: r.three, rest: r.rest });
+  const long = await page.evaluate(async () => {
+    /* A translation that runs to two lines on ONE card only. */
+    const c = document.querySelectorAll('.pl2-card')[1];
+    c.querySelector('.pl2-tag').textContent = 'Ein sehr langes Etikett in einer anderen Sprache'; c.querySelector('.pl2-line').textContent = 'wort '.repeat(30);
+    const at = q => { const t = [...document.querySelectorAll('.pl2-card ' + q)].map(e => Math.round(e.getBoundingClientRect().top)); return Math.max(...t) - Math.min(...t); };
+    return { price: at('.pl2-price'), cta: at('.pl2-cta') };
+  });
+  ok([r.spread.name, r.spread.price, r.spread.cta, long.price, long.cta].every(d => d <= 1), 'names, prices and buttons stay level, a long translation included', { ...r.spread, long });
+}
+
+section('A110, A111: the comparison is two plans at a time on a phone, and each button says which plan and what it opens');
+{
+  const wide = await page.evaluate(async () => {
+    openPlanCompare('free'); await new Promise(x => setTimeout(x, 400));
+    const o = document.getElementById('ovr');
+    const vis = [...o.querySelectorAll('thead th[data-p]')].filter(t => t.offsetParent).map(t => t.dataset.p);
+    return { vis, tags: [...o.querySelectorAll('thead th')].map(t => t.textContent), says: [...o.querySelectorAll('[data-pcgo]')].map(b => b.getAttribute('aria-label')),
+      mine: o.querySelector('.pc-cta td[data-p="free"] button').disabled, line: o.querySelector('.pc-head p').textContent, pick: !!o.querySelector('.pc-pick').offsetParent,
+      text: o.querySelector('.pc-table').textContent };
+  });
+  ok(wide.vis.join() === 'free,pro,elite,ultra' && !wide.pick, 'a computer shows every plan', wide.vis);
+  ok(/Your plan/.test(wide.tags[0]) && /Start here/.test(wide.tags[1]) && wide.mine, 'the plan you are on is marked yours, never recommended to you', wide.tags);
+  ok(wide.says.join('|') === 'Get Pro, $20 / month|Get Elite, $100 / month|Get Ultra, $200 / month', 'every button names its plan and price', wide.says);
+  ok(/opens its page\. Nothing is charged until you confirm/.test(wide.line), 'and what pressing one does is on the screen', wide.line);
+  ok(!/Context window|Full-stack builder|multi-step projects|Connect Gmail/.test(wide.text), 'and nothing is sold as paid that no plan is refused', '');
+  const w16 = readFileSync('src/worker/16-site-deploys.js', 'utf8'), w32 = readFileSync('src/worker/32-teams.js', 'utf8');
+  const row = await page.evaluate(() => { const at = t => [...document.querySelectorAll('.pc-table tbody tr')].find(r => r.firstChild.textContent.startsWith(t)); return ['Live apps', 'Team workspaces'].map(t => [...at(t).querySelectorAll('td')].map(d => d.textContent)); });
+  const max = +(w16.match(/SITE_MAX_PER_USER\s*=\s*(\d+)/) || [])[1];
+  ok(max > 0 && row[0].join() === '-,-,1,Up to ' + max && /TEAM_MIN_PLAN = 'elite'/.test(w32) && row[1].join() === '-,-,✓,✓', 'live apps and teams are what the server allows', row);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const phone = await page.evaluate(async () => {
+    await new Promise(x => setTimeout(x, 200));
+    const o = document.getElementById('ovr'), sc = o.querySelector('.pc-scroll'), sel = [...o.querySelectorAll('[data-pcpick]')];
+    const vis = () => [...o.querySelectorAll('thead th[data-p]')].filter(t => t.offsetParent).map(t => t.dataset.p).join();
+    const out = { first: vis(), labels: sel.map(s => s.closest('label').textContent.trim().slice(0, 11)), sideways: sc.scrollWidth - sc.clientWidth };
+    const set = (i, v) => { sel[i].value = v; sel[i].dispatchEvent(new Event('change', { bubbles: true })); };
+    set(1, 'ultra'); out.second = vis(); set(0, 'ultra'); out.same = [vis(), sel.map(s => s.value).join()];
+    o.querySelector('[data-pcgo="ultra"]').click(); await new Promise(x => setTimeout(x, 400)); out.opened = S.tab; return out;
+  });
+  await page.setViewportSize({ width: 1280, height: 860 });
+  ok(phone.first === 'free,pro' && phone.second === 'free,ultra' && phone.sideways <= 1, 'a phone compares two plans, nothing off the side', phone);
+  ok(phone.labels[0].startsWith('First plan') && phone.labels[1].startsWith('Second plan') && phone.same[1] === 'ultra,free', 'both choices are labelled, and picking the same plan swaps them', phone);
+  ok(phone.opened === 'upgrade', 'and the button opens that plan’s page', phone.opened);
 }
 
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));

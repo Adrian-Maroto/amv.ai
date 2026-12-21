@@ -14606,6 +14606,8 @@ window._ovShell=_ovShell; window._ovWire=_ovWire; window._ovOpenLoading=_ovOpenL
 
    Built on demand instead, so anything it calls is called at render time, which
    is when it was always called before. */
+/* The Worker's SITE_MAX_PER_USER, held equal by the-plan-table-says-what-the-server-does. */
+const SITE_MAX_ULTRA=25;
 function _planPitch(key){
   /* Every line goes through T() as a whole sentence with its numbers in slots,
      so a plan reads in the person's language and each language keeps its own
@@ -14622,7 +14624,7 @@ function _planPitch(key){
   const H=USAGE_WINDOW_HOURS;
   const P = {
   free: {
-    anchor: t('Everything you need to explore'),
+    anchor: t('For trying AMV out'),
     feats: [
       /* NO MONTHLY MESSAGE COUNT ON ANY CARD. The server does enforce one, but
          it is an anti-abuse ceiling the month's token and cost allowance runs
@@ -14630,10 +14632,10 @@ function _planPitch(key){
          allowance funds. A number nobody can reach is not something to sell.
          The window and the weekly top-engine count are the ones that bind,
          and the month is shown as what is left, in Usage. */
-      [1,t('<b>A daily allowance</b> to try everything, no card')],
+      [1,t('<b>A daily allowance</b> to try everything, no card'),1],
       /* Owner, Nov 25: after the standard messages, more on the lighter engine. */
-      [1,t('<b>{n} every {h} hours</b>, then <b>{l} more</b> on the lighter engine',{n:PLAN_MESSAGES_5H.free.toLocaleString(),l:PLAN_MESSAGES_5H_LIGHT.free.toLocaleString(),h:H})],
-      [1,t('Chat, code &amp; interactive 3D models')],
+      [1,t('<b>{n} every {h} hours</b>, then <b>{l} more</b> on the lighter engine',{n:PLAN_MESSAGES_5H.free.toLocaleString(),l:PLAN_MESSAGES_5H_LIGHT.free.toLocaleString(),h:H}),1],
+      [1,t('Chat, code &amp; interactive 3D models'),1],
       [1,t('File analysis - PDF, images, code')],
       [0,t('AMV Forge and Apex, the top engines')],
       [0,t('Autonomous agents &amp; Crew')],
@@ -14645,7 +14647,7 @@ function _planPitch(key){
     /* Said as what the plan gives, not as a price comparison nobody here
        measures (Build 24 audit A34): which engine, and the limits are the
        figures right under it, from the same tables Billing shows. */
-    anchor: t('AMV’s top engine, Apex, every week - within the limits below'),
+    anchor: t('For everyday work with AMV’s best engine'),
     feats: [
       /* THE HEADLINE IS THE ENGINE, NOT A MULTIPLE.
 
@@ -14654,11 +14656,11 @@ function _planPitch(key){
          runs, and the cheapest paid plan is where it starts. */
       /* Apex on every paid plan (owner, Dec 15): a weekly allowance, then
          Forge for the rest of the week - the server's apexMessagesWeek. */
-      [1,t('<b>AMV Apex</b>, our best engine - {n} messages a week, then Forge',{n:_apexWeekLabel('pro')})],
+      [1,t('<b>AMV Apex</b>, our best engine - {n} messages a week, then Forge',{n:_apexWeekLabel('pro')}),1],
       [1,t('<b>Monthly usage</b> that renews on your billing date - Usage shows exactly what is left')],
-      [1,t('<b>{n} every {h} hours</b>, not one monthly cliff',{n:_msg5hLabel('pro'),h:H})],
+      [1,t('<b>{n} every {h} hours</b>, not one monthly cliff',{n:_msg5hLabel('pro'),h:H}),1],
       [1,t('<b>Up to {n} Forge &amp; Apex messages a week</b>',{n:_topWeekLabel('pro')})],
-      [1,t('Autonomous agents &amp; Crew, run from <b>Mission Control</b>')],
+      [1,t('Autonomous agents &amp; Crew, run from <b>Mission Control</b>'),1],
       [1,t('<b>Preview &amp; approve</b> every action before it runs')],
       [1,t('Build &amp; ship real apps in Coding, connect mail, calendar &amp; files')],
     ],
@@ -14683,11 +14685,15 @@ function _planPitch(key){
     anchor: t('For founders, builders &amp; power users'),
     feats: [
       [1,t('<b>Everything in Pro</b>, plus:')],
-      [1,t('<b>{n} Apex messages a week</b> - five times Pro\u2019s',{n:_apexWeekLabel('elite')})],
-      [1,t('<b>{m} messages every {h} hours</b>, and monthly usage that renews on your billing date',{m:_msg5hLabel('elite'),h:H})],
+      [1,t('<b>{n} Apex messages a week</b> - five times Pro\u2019s',{n:_apexWeekLabel('elite')}),1],
+      [1,t('<b>{m} messages every {h} hours</b>, and monthly usage that renews on your billing date',{m:_msg5hLabel('elite'),h:H}),1],
       [1,t('<b>Up to {n} Forge &amp; Apex messages a week</b>',{n:_topWeekLabel('elite')})],
-      [1,t('<b>Full-stack app builder</b> + one-click deploy')],
+      /* Publishing is what starts here (16-site-deploys.js refuses it below
+         Elite). Building is on every plan, so it is not sold as Elite's; and
+         teams start here too (TEAM_MIN_PLAN), not at Ultra. */
+      [1,t('<b>One live app</b> at its own address, published in one click'),1],
       [1,t('Multi-file projects, code review &amp; auto-debug')],
+      [1,t('Team workspaces, roles &amp; shared projects')],
       [1,t('<b>{rpm} requests a minute</b> and 24/7 support',{rpm:_rpmForPlan('elite')})],
     ],
     reassure: t('Full-power engines and agents, without a per-seat bill'),
@@ -14696,13 +14702,13 @@ function _planPitch(key){
     anchor: t('For serious operators'),
     feats: [
       [1,t('<b>Everything in Elite</b>, plus:')],
-      [1,t('<b>{n} Apex messages a week</b> - twenty times Pro\u2019s',{n:_apexWeekLabel('ultra')})],
-      [1,t('<b>{m} messages every {h} hours</b>, and monthly usage that renews on your billing date',{m:_msg5hLabel('ultra'),h:H})],
+      [1,t('<b>{n} Apex messages a week</b> - twenty times Pro\u2019s',{n:_apexWeekLabel('ultra')}),1],
+      [1,t('<b>{m} messages every {h} hours</b>, and monthly usage that renews on your billing date',{m:_msg5hLabel('ultra'),h:H}),1],
       [1,t('<b>Up to {n} Forge &amp; Apex messages a week</b>',{n:_topWeekLabel('ultra')})],
       [1,t('<b>Highest throughput</b> - {rpm} requests a minute',{rpm:_rpmForPlan('ultra')})],
-      [1,t('<b>{n} scheduled &amp; background jobs</b> running for you',{n:_autoMaxForPlan('ultra')})],
+      [1,t('<b>{n} scheduled &amp; background jobs</b> running for you',{n:_autoMaxForPlan('ultra')}),1],
       [1,t('Hand off a goal, get a finished result')],
-      [1,'\ud83d\udc65 '+t('Team workspaces, roles &amp; shared projects')],
+      [1,t('<b>Up to {n} live apps</b> at their own addresses',{n:SITE_MAX_ULTRA})],
     ],
     reassure: t('The highest limits AMV offers'),
   },

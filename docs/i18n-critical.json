@@ -951,6 +951,25 @@
    "ko": "daccf7fa9cfa",
    "ta": "8d47fde584d3"
   },
+  "Choosing a plan opens its page. Nothing is charged until you confirm the payment.": {
+   "es": "c46933a4db97",
+   "zh": "c4bf2f813126",
+   "hi": "9102d0fb28c8",
+   "ar": "becebe46a69e",
+   "pt": "05323e7f096e",
+   "fr": "8072c23cca19",
+   "de": "5d689dccfb33",
+   "ja": "ce6fa9b64245",
+   "ru": "acee9ac2777b",
+   "id": "46a6e9de51e4",
+   "bn": "1396a9a96f00",
+   "ur": "20aae362194d",
+   "tr": "fc5532559acc",
+   "vi": "93c52313b33c",
+   "it": "af601179ca76",
+   "ko": "50b9a8bc279f",
+   "ta": "ac5ff769bc21"
+  },
   "Confirm with a passkey": {
    "es": "40feed4b2f88",
    "zh": "dfa0eff7df5f",
@@ -2775,6 +2794,25 @@
    "ko": "f5a62758c2d7",
    "ta": "fc191bf0facd"
   },
+  "Settings: Plan & billing": {
+   "es": "3aeea9896cab",
+   "zh": "59eb709fcf1b",
+   "hi": "d078110568e6",
+   "ar": "8517f7a9a7d7",
+   "pt": "e95a241588e9",
+   "fr": "61c349d7d312",
+   "de": "014d06890879",
+   "ja": "a958db60613b",
+   "ru": "bf58dc8b8109",
+   "id": "4c1ad61ecdc4",
+   "bn": "e8646b4e5701",
+   "ur": "e4118183ffbd",
+   "tr": "6837d3874cb8",
+   "vi": "960cdb6a16a6",
+   "it": "875540ebd00e",
+   "ko": "bb268faf6063",
+   "ta": "ec1a755e95af"
+  },
   "Settings: Privacy": {
    "es": "f104b02cfb48",
    "zh": "83a4e4515a2e",
@@ -2793,6 +2831,25 @@
    "it": "d871a3dbe7e4",
    "ko": "84b2339f0560",
    "ta": "7b49c46ae32f"
+  },
+  "Settings: Privacy - web search and memory": {
+   "es": "071496fd1508",
+   "zh": "ab0f37d9323c",
+   "hi": "4c5f9a74afd3",
+   "ar": "2d0c76788e01",
+   "pt": "0fab408ae70a",
+   "fr": "640ab9477eea",
+   "de": "14f117f3254c",
+   "ja": "71640c081a6b",
+   "ru": "12ae07245a1c",
+   "id": "d82569831fea",
+   "bn": "0a6d4a90088d",
+   "ur": "bc28eef2f10f",
+   "tr": "4cceb1cc8057",
+   "vi": "aa911cc8466a",
+   "it": "117002645cfd",
+   "ko": "7ef98b134f39",
+   "ta": "6d563852f2e1"
   },
   "Show AMV the task: tap the picture to click there and type below. Each step is written down - except what goes into a password or code box. The browser stays open for ten minutes.": {
    "es": "a9c9ed3607a0",

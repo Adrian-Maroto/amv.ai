@@ -10,7 +10,7 @@
    Japanese puts the plan first.
 
    And one sentence was simply untrue: it said every paid plan ran the same
-   engine, while Apex starts at Elite. The Pro card said the same thing in
+   engine, while Apex then started at Elite (every paid plan has it since Dec 15). The Pro card said the same thing in
    another way. Both are checked against the plan tiers, not against a copy. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
@@ -131,7 +131,7 @@ section('In Spanish, the money screens are Spanish');
     const pro = document.querySelector('#vc .pl2-card[data-plan="pro"]');
     return { line: (pro.querySelector('.pl2-line') || {}).textContent || '', feats: [...pro.querySelectorAll('.pl2-feats li')].map(e => e.textContent) };
   });
-  ok(/motor principal de AMV, Apex/.test(cards.line), 'the card’s own line is Spanish (Build 24 audit A34: what Pro gives, not a price claim)', cards.line);
+  ok(/trabajo diario con el mejor motor de AMV/.test(cards.line), 'the card’s own line is Spanish (Build 24 audit A34: what Pro gives, not a price claim)', cards.line);
   ok(cards.feats.some(f => /Uso mensual/.test(f)) && cards.feats.some(f => /[\d,.]+ cada 5 horas/.test(f)) && cards.feats.some(f => /Hasta \d+ mensajes de Forge/.test(f)),
      'and so is what it includes, with the numbers in their places', cards.feats);
   ok(!cards.feats.some(f => /\{[a-z]+\}/.test(f)), 'with no slot left unfilled', cards.feats);
