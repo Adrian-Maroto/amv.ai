@@ -12,11 +12,29 @@
    characters. The spec was already checked for shape and size in the page.
 
    PROGRESS SURVIVES A REDRAW. The chat is redrawn whenever a message arrives;
-   where somebody was in a deck or a test is kept in memory, keyed by the
-   piece's own content, and put back. It is not saved: a deck is practice, and
-   reopening the chat starts it fresh, as the leading assistants' do. */
+   where somebody was in a deck or a test is kept, keyed by the piece's own
+   content, and put back. KEPT ACROSS A RELOAD (Build 26 audit A153, which
+   reversed "reopening starts fresh"): positions only - never a card's text -
+   in this account's own storage (saveStr scopes it per account), the last 100
+   pieces, written when the page is hidden or closed. Start over and Shuffle
+   are on every deck, so a kept place never traps anybody. */
 (function(){
-  const ST = window._PIECE_STATE || (window._PIECE_STATE = new Map());
+  const ST = window._PIECE_STATE || (window._PIECE_STATE = (() => {
+    const m = new Map();
+    try {
+      const o = JSON.parse(loadStr('amv_piece_state') || '[]');
+      if (Array.isArray(o)) for (const e of o.slice(-100)) {
+        if (!Array.isArray(e) || typeof e[0] !== 'string' || !e[1] || typeof e[1] !== 'object') continue;
+        const v = e[1], ints = (a) => Array.isArray(a) && a.every(n => Number.isInteger(n) && n >= 0);
+        if (v.order && !ints(v.order)) continue;
+        m.set(e[0], v);
+      }
+    } catch (e) { /* nothing kept, or unreadable: decks start at their first card */ }
+    const save = () => { try { saveStr('amv_piece_state', JSON.stringify([...m].slice(-100))); } catch (e) {} };
+    addEventListener('pagehide', save);
+    document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') save(); });
+    return m;
+  })());
   const keyOf = (s) => { let x = 0; for (let i = 0; i < s.length; i++) x = (x * 31 + s.charCodeAt(i)) | 0; return 'p' + (x >>> 0); };
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = String(text); return n; };
   const btn = (cls, text, label) => { const b = el('button', cls, text); b.type = 'button'; if (label) b.setAttribute('aria-label', label); return b; };

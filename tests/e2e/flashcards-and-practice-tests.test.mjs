@@ -19,6 +19,34 @@ const show = (page) => page.evaluate(async (ans) => {
   for (let i = 0; i < 50 && document.querySelectorAll('#cm .gui-lazy[data-done]').length < 2; i++) await new Promise(x => setTimeout(x, 100));
 }, ANS);
 
+section('Build 26 A153: the place in a deck is still there after a reload');
+{
+  const app = await bootApp({ user: { name: 'S', email: 'student@x.com', ini: 'S' } });
+  const { page } = app;
+  await page.evaluate(() => document.getElementById('cookie-consent-banner')?.remove());
+  await show(page);
+  const id = await page.evaluate(() => {
+    const d = document.querySelector('#cm .gui-lazy[data-kind="flashcards"]');
+    [...d.querySelectorAll('.pc-b')].find(b => b.textContent === 'Got it').click();
+    try { _autoSave(); if (typeof _streamSaveFlush === 'function') _streamSaveFlush(); } catch (e) {}
+    return S.cur;
+  });
+  await page.waitForTimeout(400);
+  await page.reload();
+  await page.waitForFunction(() => typeof renderChatMsgs === 'function' && Array.isArray(S.convs), null, { timeout: 15000 });
+  const r = await page.evaluate(async (id) => {
+    document.getElementById('cookie-consent-banner')?.remove();
+    S.user = { name: 'S', email: 'student@x.com', ini: 'S' }; S.convs = loadUserConvs('student@x.com') || [];
+    S.cur = id; setTab('chat'); renderChatMsgs();
+    for (let i = 0; i < 50 && !document.querySelector('#cm .gui-lazy[data-kind="flashcards"][data-done]'); i++) await new Promise(x => setTimeout(x, 100));
+    const d = document.querySelector('#cm .gui-lazy[data-kind="flashcards"]');
+    return { found: !!(S.convs || []).find(c => c.id === id), n: d && d.querySelector('.pc-n') ? d.querySelector('.pc-n').textContent : '', front: d && d.querySelector('.fc-text') ? d.querySelector('.fc-text').textContent : '' };
+  }, id);
+  ok(r.found && r.n === 'Card 2 of 3' && r.front === 'to drink', 'after a reload the deck opens on the card it was left at', r);
+  ok(app.errors.length === 0, 'no page errors', app.errors.slice(0, 3));
+  await app.close();
+}
+
 section('A deck: flip, know it or not, and review the ones missed');
 {
   const app = await bootApp();
