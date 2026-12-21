@@ -180,7 +180,7 @@ function renderAdminView(){
     '<span class="eyebrow">Operator</span>'+
     '<h2>Command Center</h2>'+
     '<p class="vsub">Everything running your platform - live metrics, revenue, infrastructure, security. '+
-      (live?'<span class="adm-livebadge">● Live · all users</span> updated '+_admAgo(live.generatedAt):
+      (live?'<span class="adm-livebadge">● Live · all users</span> updated '+_admAgo(live.generatedAt)+' <time datetime="'+escH(new Date(live.generatedAt||0).toISOString())+'">('+escH(new Date(live.generatedAt||0).toISOString().slice(0,16).replace('T',' '))+' UTC)</time>':
        backendLive?(S._admStatsLoading?'Loading live platform data…':'<button class="adm-refresh" data-admrefresh="1">Load live platform data</button>'):
        'Local metrics (this device). Connect the backend for platform-wide data.')+'</p>'+
     '<div class="adm-tabs">'+_ADMIN_TABS.map(t=>'<button class="adm-tab'+(t[0]===tab?' on':'')+'" data-atab="'+t[0]+'">'+t[1]+'</button>').join('')+'</div>'+

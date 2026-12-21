@@ -210,6 +210,15 @@ section('A170: a run shows what its job is set up to use, and one way to try aga
   ok(r.retry && r.sent === 'Summarise my unread mail' && r.tab === 'chat', 'and a failed run can be tried again now, in chat', r);
 }
 
+section('A176: every Settings entry in search names a section that exists, and where inside it');
+{
+  const r = await page.evaluate(() => {
+    const names = USER_SET_SECTIONS.map(x => x.label).concat(['Spending']);
+    return _paletteCommands().filter(c => /^Settings: /.test(c.label)).map(c => ({ label: c.label, ok: names.includes(c.label.slice(10).split(' - ')[0]) }));
+  });
+  ok(r.length >= 8 && r.every(x => x.ok), 'no entry names a section that was merged away', r.filter(x => !x.ok));
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold-2') > 0) process.exitCode = 1;
