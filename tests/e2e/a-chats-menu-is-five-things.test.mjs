@@ -110,6 +110,9 @@ section('Each entry does what it says');
 
   await openMenu(gid);
   await page.click('#cm-share');
+  /* Build 26 A211: sharing first shows what it exposes; the link is made on Create link. */
+  await page.click('#share-make');
+  await page.waitForSelector('#share-md', { timeout: 5000 }).catch(() => {});
   ok(await page.evaluate(() => !!document.getElementById('share-md')), 'Share opens sharing, where saving it as Markdown still is');
   await page.evaluate(() => closeOvr());
 

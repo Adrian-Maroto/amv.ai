@@ -1943,10 +1943,16 @@ function crewOpenRun(id){
     + '<p class="crew-run-ask">' + escH(String(r.detail || T('Background job')).slice(0, 600)) + '</p>'
     + '<p class="crew-run-meta"><span class="crew-run-st ' + escH(oc.cls) + '">' + escH(oc.label) + '</span> · <time datetime="' + escH(r.at ? new Date(r.at).toISOString() : '') + '">' + escH(when) + '</time> · ' + escH(_mcMoney(r.costUSD)) + '</p>'
     + _mcNeeds(r)
+    /* WHAT IT WAS SET UP TO USE, AND ONE WAY TO TRY AGAIN (Build 26 audit
+       A170). A run does not record which account it touched, so this says
+       what its job is set up to use - not that it used it. A run that did not
+       end well can be tried again now in chat, metered like any message. */
+    + (() => { const j = ((_mcState().server) || []).find(x => x && String(x.id) === String(r.autoId || '')); const u = j && (j.needs || '') ? _cwUsesLine(j) : ''; return u ? '<p class="crew-run-uses">' + escH(u) + '</p>' : ''; })()
     + '<div class="crew-run-out" data-no-i18n>' + (out ? (typeof md === 'function' ? md(out) : '<p>' + escH(out) + '</p>') : '<p class="away-empty">' + escH(T('This run produced no output.')) + '</p>') + '</div>'
     + _mcDraftsHTML(r)
     + '<div class="crew-run-f">' + (r.autoId ? '<button class="btn bs" type="button" data-dact="crewOpenAuto" data-darg="' + escH(String(r.autoId)) + '">' + escH(T('The job')) + '</button>' : '')
-    + (out ? '<button class="btn bs" type="button" data-dact="awayShare" data-darg="' + escH(id) + '">' + escH(T('Share')) + '</button>' : '') + '</div>'
+    + (out ? '<button class="btn bs" type="button" data-dact="awayShare" data-darg="' + escH(id) + '">' + escH(T('Share')) + '</button>' : '')
+    + (oc.cls === 'err' || oc.key === 'unknown' ? '<button class="btn bp" type="button" data-dact="crewRetryInChat" data-darg="' + escH(id) + '">' + escH(T('Try it now in chat')) + '</button>' : '') + '</div>'
     + '</div></div>';
   o.classList.add('on');
   try{ onBackdrop($('crew-run-bg'), closeOvr); }catch(e){}
@@ -1958,7 +1964,14 @@ function crewOpenRun(id){
     else if(++n > 3000) clearInterval(iv);
   }, 200);
 }
-try{ window.crewOpenRun = crewOpenRun; window._crewRunsHTML = _crewRunsHTML; }catch(e){}
+function crewRetryInChat(id){
+  const all = (typeof _AUTO_RESULTS !== 'undefined' && Array.isArray(_AUTO_RESULTS)) ? _AUTO_RESULTS : [];
+  const r = all.find(x => x && String(x.id) === String(id || '')); if(!r || !r.detail) return;
+  try{ closeOvr(); }catch(e){}
+  newChat(); setTab('chat');
+  setTimeout(() => { try{ sendMsg({ _text: String(r.detail) }); }catch(e){} }, 50);
+}
+try{ window.crewOpenRun = crewOpenRun; window._crewRunsHTML = _crewRunsHTML; window.crewRetryInChat = crewRetryInChat; }catch(e){}
 
 function crewNowAll(){
   const el = document.getElementById('mc-sched');

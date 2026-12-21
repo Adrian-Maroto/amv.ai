@@ -19336,3 +19336,4 @@ button#app-brand:focus-visible{outline:2px solid var(--accent);outline-offset:2p
 /* ── LAYER A558 - Neighbouring connection cards line up (Build 26 audit A018) ──
    Centring put a one-line description's title 8px below its neighbour's. */
 #app .vi-conn .int-card > .int-ic,#app .vi-conn .int-card > .int-body{align-self:flex-start}
+.crew-run-uses{color:var(--mu);font-size:var(--t-sm);margin:var(--sp-1) 0}
