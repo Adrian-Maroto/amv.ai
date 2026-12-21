@@ -697,6 +697,24 @@ section('A209: the analytics choice is one answer, kept apart from what is requi
   await ph.close();
 }
 
+section('A208: the Terms, Privacy Policy and Usage Policy read as documents');
+{
+  const res = [];
+  for (const f of ['openTerms', 'openPrivacy', 'openUsage']) {
+    res.push(await app.page.evaluate(async f => {
+      try { closeOvr(); } catch (e) {}
+      await window[f](); for (let i = 0; i < 30 && !document.querySelector('#ovr .ts'); i++) await new Promise(x => setTimeout(x, 100));
+      const box = document.querySelector('#ovr .ts'); if (!box) return { f, none: true };
+      const cs = getComputedStyle(box), h = getComputedStyle(box.querySelector('h4'));
+      const font = parseFloat(cs.fontSize), head = parseFloat(h.fontSize), lh = parseFloat(cs.lineHeight) / font;
+      return { f, font, head, win: Math.round(box.clientHeight), type: !__under(font, 14) && __over(head, font) && !__under(lh, 1.5), grows: !__under(box.clientHeight, Math.min(500, innerHeight - 300)) };
+    }, f));
+  }
+  await app.page.evaluate(() => { try { closeOvr(); } catch (e) {} });
+  ok(res.every(r => !r.none && r.type), 'body text at least 14px, headings larger than it, line height at least 1.5', res);
+  ok(res.every(r => !r.none && r.grows), 'and the reading window grows with the screen', res);
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold') > 0) process.exitCode = 1;

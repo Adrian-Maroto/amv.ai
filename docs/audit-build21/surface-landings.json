@@ -10,8 +10,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good to see you, Dee.Good to see you, Dee.",
-   "drew": 232,
+   "heading": "Good morning, DeeGood morning, Dee",
+   "drew": 224,
    "overlayOpen": false,
    "menu": ""
   },
@@ -24,7 +24,7 @@
    "tab": "dashboard",
    "pane": "account",
    "dialog": false,
-   "heading": "Good evening, Dee",
+   "heading": "Good morning, Dee",
    "drew": 374,
    "overlayOpen": false,
    "menu": ""
@@ -95,7 +95,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Usage",
-   "drew": 582,
+   "drew": 583,
    "overlayOpen": false,
    "menu": ""
   },
@@ -305,7 +305,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "What should we code?",
-   "drew": 597,
+   "drew": 593,
    "overlayOpen": false,
    "menu": ""
   },
@@ -319,7 +319,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "What code should we revise?",
-   "drew": 495,
+   "drew": 491,
    "overlayOpen": false,
    "menu": ""
   },
@@ -697,7 +697,7 @@
    "pane": "usage",
    "dialog": true,
    "heading": "Usage",
-   "drew": 623,
+   "drew": 624,
    "overlayOpen": false,
    "menu": ""
   },
@@ -724,7 +724,7 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good evening, DeeGood evening, Dee",
+   "heading": "Good morning, DeeGood morning, Dee",
    "drew": 224,
    "overlayOpen": false,
    "menu": ""
@@ -738,7 +738,7 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good evening, DeeGood evening, Dee",
+   "heading": "Good morning, DeeGood morning, Dee",
    "drew": 224,
    "overlayOpen": false,
    "menu": ""
@@ -1088,7 +1088,7 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good evening, DeeGood evening, Dee",
+   "heading": "Good morning, DeeGood morning, Dee",
    "drew": 224,
    "overlayOpen": false,
    "menu": "Research mode AMV searches many sources and writes a report with citations. Quick research ~10-20 sources, under a minute Deep research 50+ sources, a few minutes Exhaustive Hundreds of sources, several minutes"
@@ -1102,8 +1102,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good evening, DeeGood evening, Dee",
-   "drew": 193,
+   "heading": "Good to see you, Dee.Good to see you, Dee.",
+   "drew": 201,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1116,7 +1116,7 @@
    "tab": "dashboard",
    "pane": "account",
    "dialog": false,
-   "heading": "Good evening, Dee",
+   "heading": "Good morning, Dee",
    "drew": 343,
    "overlayOpen": false,
    "menu": ""
@@ -1187,7 +1187,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "Usage",
-   "drew": 551,
+   "drew": 552,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1397,7 +1397,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "What should we code?",
-   "drew": 433,
+   "drew": 437,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1411,7 +1411,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "What code should we revise?",
-   "drew": 513,
+   "drew": 517,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1789,7 +1789,7 @@
    "pane": "usage",
    "dialog": true,
    "heading": "Usage",
-   "drew": 564,
+   "drew": 565,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1816,7 +1816,7 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good evening, DeeGood evening, Dee",
+   "heading": "Good morning, DeeGood morning, Dee",
    "drew": 193,
    "overlayOpen": false,
    "menu": ""
@@ -1830,7 +1830,7 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good evening, DeeGood evening, Dee",
+   "heading": "Good morning, DeeGood morning, Dee",
    "drew": 193,
    "overlayOpen": false,
    "menu": ""
@@ -2180,7 +2180,7 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good evening, DeeGood evening, Dee",
+   "heading": "Good morning, DeeGood morning, Dee",
    "drew": 193,
    "overlayOpen": false,
    "menu": "Research mode AMV searches many sources and writes a report with citations. Quick research ~10-20 sources, under a minute Deep research 50+ sources, a few minutes Exhaustive Hundreds of sources, several minutes"

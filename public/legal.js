@@ -7,8 +7,19 @@
 /* The one writer of all three documents: each is a fixed text in this file,
    and every value it carries from elsewhere (the support address, the dates)
    is escaped where it is put in. */
+/* THE DOCUMENTS READ AS DOCUMENTS (Build 26 audit A208): they were 12px muted
+   text with 12px headings in a 280px window on any screen. Kept here, not in
+   the page, because only somebody reading one needs it. */
+function _legalCss(){
+  if(document.getElementById('legal-css')) return;
+  const st=document.createElement('style'); st.id='legal-css';
+  st.textContent='.ts{font-size:var(--t-md);line-height:1.65;color:var(--tx);max-height:max(280px,calc(100dvh - 300px))}'
+    +'.ts h4{font-size:var(--t-lg);margin:var(--sp-5) 0 var(--sp-1)}.ts h4:first-child{margin-top:0}';
+  document.head.appendChild(st);
+}
 function _legalShow(html, id){
   const r=document.getElementById('ovr'); if(!r) return;
+  _legalCss();
   r.innerHTML=html;
   onBackdrop($(id),closeOvr);
 }
