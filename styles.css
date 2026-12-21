@@ -19423,4 +19423,4 @@ html:not(.fs-scaled) .mb{font-size:1.0625rem!important}
 /* A hidden button is hidden. `.btn` sets display, which beats the browser's own
    rule for `hidden` - so sign-up showed "Create Free Account" beside the
    passkey button, with the password it needs not on the screen. */
-.btn[hidden]{display:none!important}
+:root:not(#_a):not(#_b):not(#_c) :is(.btn,.gbtn)[hidden]{display:none!important}
