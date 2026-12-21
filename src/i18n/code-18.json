@@ -36725,5 +36725,24 @@
   "it": "Il microfono è disattivato",
   "ko": "마이크가 음소거되어 있습니다",
   "ta": "உங்கள் மைக்ரோஃபோன் ஒலியடக்கப்பட்டுள்ளது"
+ },
+ "You stopped this answer here.": {
+  "es": "Detuviste esta respuesta aquí.",
+  "zh": "你在这里停止了这条回答。",
+  "hi": "आपने यह उत्तर यहाँ रोक दिया।",
+  "ar": "أوقفت هذه الإجابة هنا.",
+  "pt": "Parou esta resposta aqui.",
+  "fr": "Vous avez arrêté cette réponse ici.",
+  "de": "Du hast diese Antwort hier angehalten.",
+  "ja": "この回答はここで停止されました。",
+  "ru": "Вы остановили этот ответ здесь.",
+  "id": "Anda menghentikan jawaban ini di sini.",
+  "bn": "আপনি এই উত্তরটি এখানে থামিয়েছেন।",
+  "ur": "آپ نے یہ جواب یہاں روک دیا۔",
+  "tr": "Bu yanıtı burada durdurdunuz.",
+  "vi": "Bạn đã dừng câu trả lời này tại đây.",
+  "it": "Hai interrotto questa risposta qui.",
+  "ko": "여기서 이 답변을 멈췄습니다.",
+  "ta": "இந்தப் பதிலை இங்கே நிறுத்தினீர்கள்."
  }
 }

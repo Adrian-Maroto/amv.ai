@@ -4063,6 +4063,11 @@ function renderChatMsgs() {
              would continue the wrong thing. Retry stays for a fresh start. */
           (i===msgs.length-1 && typeof m.c==='string' && m.c.trim() ? '<button class="ai-snag-retry" data-action="continue-ai" type="button">'+escH(T('Continue'))+'</button>' : '')+
           '<button class="ai-snag-retry" data-action="retry-ai" type="button">'+escH(T('Retry'))+'</button></div>':'')+
+        /* STOPPED IS NOT FINISHED (Build 26 audit A147). An answer the person
+           stopped carried `_stopped` and drew nothing, so it looked exactly
+           like a whole one. It says so, quietly, with Continue on the last. */
+        (m._stopped && !m._interrupted && typeof m.c==='string' && m.c.trim() && m.c!=='(no response)'?'<div class="ai-cut ai-stopped"><span>'+escH(T('You stopped this answer here.'))+'</span>'+
+          (i===msgs.length-1?'<button class="ai-snag-retry" data-action="continue-ai" type="button">'+escH(T('Continue'))+'</button>':'')+'</div>':'')+
         // A complete answer that simply could not be delivered live.
         (m._recovered?'<div class="ai-recovered"><span>Your connection dropped, so AMV recovered this answer rather than making you wait for it again.</span></div>':''));
     }

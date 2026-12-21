@@ -909,6 +909,32 @@ section('A149: an answer’s actions are reachable by touch and by keyboard, wit
   await dk.close();
 }
 
+section('A147: finished, stopped, broken and cut-short answers each read differently, and the unfinished one continues');
+{
+  const r = await app.page.evaluate(async () => {
+    try { closeOvr(); } catch (e) {}
+    const lineOf = (msgs) => { const c = newConvObj('End states'); c.msgs = msgs; S.convs.unshift(c); S.cur = c.id; setTab('chat'); renderChatMsgs();
+      const rows = [...document.querySelectorAll('#cm .mr')]; const last = rows[rows.length - 1];
+      const cut = last.querySelector('.ai-cut'); return { said: cut ? cut.textContent.replace(/\s+/g, ' ').trim() : '', cont: !!last.querySelector('[data-action="continue-ai"]') }; };
+    const q = { r: 'u', c: 'Tell me about tides' };
+    const out = {
+      done: lineOf([q, { r: 'a', c: 'Tides follow the moon.', model: S.model }]),
+      stopped: lineOf([q, { r: 'a', c: 'Tides follow the moon, and', model: S.model, _stopped: true }]),
+      broken: lineOf([q, { r: 'a', c: 'Tides follow the moon, and', model: S.model, _interrupted: 'network' }]),
+      capped: lineOf([q, { r: 'a', c: 'Tides follow the moon, and', model: S.model, _more: 'max_tokens' }]),
+    };
+    let sent = ''; const real = window.sendMsg; window.sendMsg = (o) => { sent = (o && o._text) || ''; };
+    lineOf([q, { r: 'a', c: 'Tides follow the moon, and', model: S.model, _stopped: true }]);
+    { const rows = [...document.querySelectorAll('#cm .mr')], b = rows[rows.length - 1].querySelector('[data-action="continue-ai"]'); if (b) b.click(); else sent = 'no Continue button'; }
+    window.sendMsg = real; out.sent = sent;
+    return out;
+  });
+  ok(r.done.said === '' && !r.done.cont, 'a finished answer carries no note', r.done);
+  ok(/^You stopped this answer here\./.test(r.stopped.said) && r.stopped.cont, 'a stopped one says the person stopped it, with Continue', r.stopped);
+  ok(/connection dropped/.test(r.broken.said) && /reached the most AMV writes in one reply/.test(r.capped.said) && r.capped.cont, 'a broken one and a cut-short one each say their own reason, and the cut-short one continues', { broken: r.broken.said, capped: r.capped });
+  ok(/Continue exactly where you stopped/.test(r.sent), 'Continue on the stopped answer asks for the rest in the same chat', r.sent);
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold') > 0) process.exitCode = 1;
