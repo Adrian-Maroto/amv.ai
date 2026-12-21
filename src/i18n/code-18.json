@@ -36915,5 +36915,24 @@
   "it": "Nessun risultato per “{0}”",
   "ko": "“{0}”와 일치하는 항목이 없습니다",
   "ta": "“{0}” உடன் எதுவும் பொருந்தவில்லை"
+ },
+ "{0} could not be read - empty, or in a shape AMV does not know - and are not brought in.": {
+  "es": "{0} no se pudieron leer (vacíos o en un formato que AMV no conoce) y no se traen.",
+  "zh": "有 {0} 个无法读取（为空，或格式 AMV 无法识别），不会导入。",
+  "hi": "{0} पढ़े नहीं जा सके - खाली हैं या ऐसे रूप में हैं जिसे AMV नहीं जानता - और लाए नहीं जाएँगे।",
+  "ar": "تعذّرت قراءة {0} - فارغة أو بصيغة لا يعرفها AMV - ولن تُستورد.",
+  "pt": "{0} não puderam ser lidas - vazias ou num formato que o AMV não conhece - e não são importadas.",
+  "fr": "{0} n’ont pas pu être lues - vides ou dans un format qu’AMV ne connaît pas - et ne sont pas importées.",
+  "de": "{0} konnten nicht gelesen werden - leer oder in einer Form, die AMV nicht kennt - und werden nicht übernommen.",
+  "ja": "{0} 件は読み取れませんでした（空、または AMV が知らない形式）。取り込みません。",
+  "ru": "{0} не удалось прочитать - пустые или в формате, который AMV не знает, - и они не переносятся.",
+  "id": "{0} tidak dapat dibaca - kosong, atau dalam bentuk yang tidak dikenal AMV - dan tidak dibawa masuk.",
+  "bn": "{0}টি পড়া যায়নি - খালি, বা এমন আকারে যা AMV চেনে না - তাই আনা হবে না।",
+  "ur": "{0} پڑھی نہیں جا سکیں - خالی ہیں یا ایسی شکل میں ہیں جسے AMV نہیں جانتا - اس لیے نہیں لائی جائیں گی۔",
+  "tr": "{0} tanesi okunamadı - boş ya da AMV’nin tanımadığı bir biçimde - ve aktarılmıyor.",
+  "vi": "{0} mục không đọc được - trống hoặc ở dạng AMV không nhận ra - và sẽ không được nhập.",
+  "it": "{0} non è stato possibile leggerle - vuote o in un formato che AMV non conosce - e non vengono importate.",
+  "ko": "{0}개는 읽을 수 없어(비어 있거나 AMV가 모르는 형식) 가져오지 않습니다.",
+  "ta": "{0} படிக்க முடியவில்லை - வெறுமையானவை அல்லது AMV அறியாத வடிவில் உள்ளன - எனவே கொண்டுவரப்படவில்லை."
  }
 }

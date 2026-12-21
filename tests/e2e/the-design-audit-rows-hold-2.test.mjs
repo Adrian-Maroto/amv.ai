@@ -112,6 +112,21 @@ section('A142: a source opens the exact page it came from and says whose it is a
   ok(r.meta === 'example.org · March 3, 2026', 'and the card names the site and the date the search gave', r.meta);
 }
 
+section('A213: an import says what it read, what is already here and what it could not read');
+{
+  const chat = (id, name) => ({ uuid: id, name, created_at: '2026-11-01T10:00:00Z', updated_at: '2026-11-02T10:00:00Z',
+    chat_messages: [{ sender: 'human', text: 'Hello ' + name, created_at: '2026-11-01T10:00:00Z' }, { sender: 'assistant', text: 'Hi', created_at: '2026-11-01T10:00:05Z' }] });
+  const data = [chat('u1', 'Garden plan'), chat('u2', 'Tax notes'), { uuid: 'u3', name: 'Broken', chat_messages: [] }];
+  await page.evaluate(() => { try { closeOvr(); } catch (e) {} openHistoryImport(); });
+  await page.waitForSelector('#hi-file', { state: 'attached', timeout: 8000 });
+  await page.setInputFiles('#hi-file', { name: 'conversations.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
+  await page.waitForSelector('#hi-notes', { timeout: 8000 });
+  const r = await page.evaluate(() => ({ big: document.querySelector('.hi-big').textContent, notes: [...document.querySelectorAll('#hi-notes li')].map(l => l.textContent) }));
+  await page.evaluate(() => { try { closeOvr(); } catch (e) {} });
+  ok(r.big === '2 chats ready to bring in' && r.notes.includes('Found 2 chats.'), 'the readable ones are counted and ready', r);
+  ok(r.notes.includes('1 could not be read - empty, or in a shape AMV does not know - and are not brought in.'), 'and the one it could not read is named as such, not dropped', r.notes);
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold-2') > 0) process.exitCode = 1;

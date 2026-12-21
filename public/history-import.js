@@ -116,7 +116,9 @@ function _hiParse(data){
     else if(Array.isArray(c.chat_messages)){ x = _hiFromList(c); kind = kind || 'list'; }
     if(x && x.msgs.length) chats.push(x);
   }
-  return { kind, chats };
+  /* AN ENTRY THAT COULD NOT BE READ IS COUNTED, NOT DROPPED (Build 26 audit
+     A213): "Found 40 chats" from a file of 43 said nothing of the three. */
+  return { kind, chats, unread: list.length - chats.length };
 }
 
 /* A chat as AMV keeps it. The id comes from the export's own, so a second
@@ -229,16 +231,16 @@ async function _hiReadFile(file){
     if(!hits.length) throw new _HiStop('no_chats');
     for(const e of hits) texts.push(await _hiInflate(file, e));
   } else texts.push(await file.text());
-  const chats = []; let kind = '';
+  const chats = []; let kind = '', unread = 0;
   for(const t of texts){
     let data;
     try{ data = JSON.parse(t); }catch(e){ throw new _HiStop('not_json'); }
     const p = _hiParse(data);
     if(p.kind) kind = kind || p.kind;
-    chats.push(...p.chats);
+    chats.push(...p.chats); unread += p.unread || 0;
   }
   if(!chats.length) throw new _HiStop('no_chats');
-  return { kind, chats };
+  return { kind, chats, unread };
 }
 function _hiSay(code){
   return ({
@@ -278,7 +280,7 @@ function _histImportOpen(){
       const got = await _hiReadFile(f);
       const have = new Set((typeof _convsForStore === 'function' ? _convsForStore(S.convs || []) : (S.convs || [])).map(c => c && c.id));
       status('');
-      _hiReview(_hiPlan(got.chats, have, _hiRoom()));
+      _hiReview(Object.assign(_hiPlan(got.chats, have, _hiRoom()), { unread: +got.unread || 0 }));
     }catch(e){
       status('');
       err(_hiSay(e && e.code));
@@ -294,6 +296,7 @@ function _hiReview(plan){
   const lines = [];
   lines.push(T('Found {0} chats.').replace('{0}', plan.found.toLocaleString()));
   if(plan.dup) lines.push(T('{0} are already here and are left as they are.').replace('{0}', plan.dup.toLocaleString()));
+  if(plan.unread) lines.push(T('{0} could not be read - empty, or in a shape AMV does not know - and are not brought in.').replace('{0}', plan.unread.toLocaleString()));
   if(plan.left) lines.push(T('{0} older chats do not fit in what your account keeps and stay in your file.').replace('{0}', plan.left.toLocaleString()));
   if(n) lines.push(T('Long chats keep their last {0} messages.').replace('{0}', HI_KEEP_MSGS));
   const span = n ? [plan.take[n - 1].updated, plan.take[0].updated] : null;
