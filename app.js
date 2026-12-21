@@ -11666,8 +11666,17 @@ async function _exportOpen(idx, btn){
   if(!ok){ toast(T('The exporter could not be loaded. Check your connection and try again.'), 'error', 6000); return; }
   window._amvExportMenu(idx, btn);
 }
-function copyMsg(text) {
-  navigator.clipboard?.writeText(text).then(()=>toast('Copied to clipboard','success')).catch(()=>toast('Copy failed','error'));
+function copyMsg(text, rich) {
+  /* AN ANSWER KEEPS ITS SHAPE WHEN IT IS PASTED (Build 26 audit A148). Copy
+     gave only the source text, so a document or an email showed **bold** and
+     ## headings. An answer now goes as both: the formatted version for
+     anything that takes it, the plain text for anything that does not. */
+  const done = ()=>toast('Copied to clipboard','success'), fail = ()=>toast('Copy failed','error');
+  if(rich && window.ClipboardItem && navigator.clipboard && navigator.clipboard.write){
+    let html = ''; try{ html = md(text); }catch(e){}
+    if(html){ navigator.clipboard.write([new ClipboardItem({ 'text/plain': new Blob([text], { type:'text/plain' }), 'text/html': new Blob([html], { type:'text/html' }) })]).then(done).catch(()=>navigator.clipboard.writeText(text).then(done).catch(fail)); return; }
+  }
+  navigator.clipboard?.writeText(text).then(done).catch(fail);
 }
 
 
@@ -12070,7 +12079,7 @@ function bindChatEvents() {
     if(action==='edit') editMsg(idx);
     else if(action==='copy-u'||action==='copy-a'){
       const m=msgs[idx];
-      if(m) copyMsg(m.d||(typeof m.c==='string'?m.c:''));
+      if(m) copyMsg(m.d||(typeof m.c==='string'?m.c:''), action==='copy-a');
     }
     else if(action==='like-up') likeMsg(idx,'up');
     else if(action==='like-down') likeMsg(idx,'down');

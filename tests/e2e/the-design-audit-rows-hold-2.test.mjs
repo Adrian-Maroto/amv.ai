@@ -60,6 +60,22 @@ section('A197: two-step sign-in keeps app codes and recovery codes apart, and ha
   ok(!r.signup, 'and nothing sends the person back to sign up', r.signup);
 }
 
+section('A148: a copied answer keeps its headings, bold and lists when pasted');
+{
+  const r = await page.evaluate(async () => {
+    const got = {}; const realW = navigator.clipboard.write;
+    navigator.clipboard.write = async (items) => { for (const t of items[0].types) got[t] = await (await items[0].getType(t)).text(); };
+    const c = newConvObj('Copy'); c.msgs = [{ r: 'u', c: 'Plan' }, { r: 'a', c: '## Weekly plan\n\n**Monday**: run\n\n- one\n- two', model: S.model }];
+    S.convs.unshift(c); S.cur = c.id; setTab('chat'); renderChatMsgs(); await new Promise(x => setTimeout(x, 300));
+    const rows = [...document.querySelectorAll('#cm .mr')]; const b = rows[rows.length - 1].querySelector('[data-action="copy-a"]');
+    if (b) b.click(); await new Promise(x => setTimeout(x, 300));
+    navigator.clipboard.write = realW;
+    return { button: !!b, plain: got['text/plain'] || '', html: got['text/html'] || '' };
+  });
+  ok(r.button && /^## Weekly plan/.test(r.plain), 'the plain version is the text as written', r.plain.slice(0, 40));
+  ok(/<h\d[^>]*>Weekly plan<\/h\d>/.test(r.html) && /<strong>Monday<\/strong>/.test(r.html) && /<li>one<\/li>/.test(r.html), 'and the formatted version carries a real heading, bold and a list', r.html.slice(0, 200));
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold-2') > 0) process.exitCode = 1;
