@@ -20,7 +20,7 @@ for (const [w, h] of [[1280, 800], [390, 844]]) {
   await page.waitForTimeout(300);
   const info = await page.evaluate(() => [...document.querySelectorAll('[data-lcid]')].map(b => ({ tag: b.tagName, id: b.dataset.lcid })));
   ok(info.length >= 2 && info.every(x => x.tag === 'BUTTON'), 'each recent conversation is a button', info);
-  await page.focus('[data-lcid="rc-1"]');
+  await page.focus('.ait[data-lcid="rc-1"]')   /* the row; Continue above it carries the newest one too */;
   await page.keyboard.press('Tab');
   const focused = await page.evaluate(() => document.activeElement && document.activeElement.dataset.lcid);
   ok(focused === 'rc-2', 'Tab moves from the first to the second', focused);
