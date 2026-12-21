@@ -441,6 +441,7 @@ function paint(){
     return '<td class="' + (isN ? 'sh-n' : '') + (v instanceof Err ? ' sh-err' : '') + (b.isF(c, r) ? ' sh-f' : '') + '"><span class="sh-cell" contenteditable="true" data-c="' + c + '" data-r="' + r + '" spellcheck="false">' + esc(disp(b, c, r)) + '</span></td>';
   }).join('') + '</tr>').join('');
   const foot = footHTML(b);
+  const left = sc.scrollLeft, top = sc.scrollTop;
   sc.innerHTML = '<table class="sh-tbl" id="sheet-tbl"><thead>' + head + '</thead><tbody>' + body + '</tbody>' + foot + '</table>';
   const meta = $('sh-meta'); if(meta) meta.textContent = (g.length - 1).toLocaleString() + ' ' + t('rows') + ' · ' + w + ' ' + t('columns');
   const fb = $('sh-totals'); if(fb) fb.setAttribute('aria-pressed', st.totals ? 'true' : 'false');
@@ -448,7 +449,7 @@ function paint(){
   const stat = $('sh-stat');
   if(stat) stat.textContent = (rows.length > SHOW_ROWS ? t('Showing') + ' ' + SHOW_ROWS.toLocaleString() + ' ' + t('of') + ' ' + rows.length.toLocaleString() + ' ' + t('rows. Filter or sort to reach the rest; downloads include every row.')
     : q ? t('Showing') + ' ' + rows.length.toLocaleString() + ' ' + t('of') + ' ' + (g.length - 1).toLocaleString() + ' ' + t('rows') : '');
-  wire(sc);
+  wire(sc); sc.scrollLeft = left; sc.scrollTop = top;
   if(st.pivot) paintPivot();
 }
 
@@ -576,7 +577,8 @@ function findDups(){
 
 function undo(){
   const s = st.undo.pop(); if(!s) return;
-  st.grid = s.grid; st.ver++; st.dups = null; st.sorted = null; paint(); note('');
+  const f = st.focus; st.grid = s.grid; st.ver++; st.dups = null; st.sorted = null; paint(); note('');
+  if(f) focusCell(Math.min(f.c, width() - 1), Math.min(f.r, st.grid.length - 1));
 }
 
 /* ── Summarise by a column (a pivot table) ─────────────────────────────── */
@@ -628,6 +630,51 @@ function baseName(){ return String(st.name || 'AMV').replace(/\.[a-z0-9]{2,5}$/i
 /* A value that begins like a formula is written as text, so a spreadsheet
    app does not run what somebody else typed (CSV injection). */
 const guard = s => /^[=+\-@\t\r]/.test(s) && num(s) === null ? "'" + s : s;
+/* One cell as the text a CSV carries: a formula's answer, not the formula. */
+function cellText(b, c, r){
+  const v = b.val(c, r);
+  return v instanceof Err ? v.e : !b.isF(c, r) ? String(b.raw(c, r)) : typeof v === 'number' ? plain(v) : typeof v === 'boolean' ? (v ? 'TRUE' : 'FALSE') : String(v);
+}
+/* A REVISION KEEPS THE FORMULAS IT DID NOT CHANGE (Build 26 audit A161). AMV is
+   sent the table as values, so the changed table it returned came back as
+   values too, and Apply turned every formula in the sheet into a number that
+   never moved again. Each formula is put back where its cell came back with
+   the answer it had, or the answer it now works out to; a cell AMV really
+   changed is left changed. Where rows were added, removed or moved, a formula
+   that reads only its own row moves with it, and one that reads other rows
+   cannot be trusted there: it stays as the value returned, and is counted.
+   Returns { grid, kept, lost, at } - `at` is where each old row now is. */
+function reviseGrid(old, rows){
+  const b = new Book(old).warm(), W = old.reduce((m, r) => Math.max(m, r.length), 0), F = [];
+  old.forEach((row, r) => row.forEach((s, c) => { if(b.isF(c, r)) F.push([c, r, s]); }));
+  const same = (x, y) => { x = String(x == null ? '' : x).trim(); y = String(y == null ? '' : y).trim(); if(x === y) return true;
+    const p = num(x), q = num(y); if(typeof p !== 'number' || typeof q !== 'number') return false;
+    const dec = (x.split(EU ? ',' : '.')[1] || '').replace(/\D/g, '').length; return Math.abs(p - q) <= 0.5 * Math.pow(10, -dec) + 1e-9 || p === q; };
+  const grid = rows.map(r => r.slice()), at = new Map();
+  const cols = (rows[0] || []).length === W && old[0].every((h, c) => same((rows[0] || [])[c], cellText(b, c, 0)));
+  const plainOf = (get, r) => { const k = []; for(let c = 0; c < W; c++) if(!b.isF(c, r)) k.push(String(get(c)).trim()); return k.join('\u0001'); };
+  const square = cols && rows.length === old.length;
+  if(square) old.forEach((_, r) => at.set(r, r));
+  else if(cols){ let n = 0; old.forEach((_, r) => { const want = plainOf(c => cellText(b, c, r), r);
+    for(let k = n; k < rows.length; k++) if(plainOf(c => (rows[k][c] == null ? '' : rows[k][c]), r) === want){ at.set(r, k); n = k + 1; break; } }); }
+  let lost = 0; const put = [];
+  for(const [c, r, src] of F){
+    const to = at.get(r); if(to == null) { if(cols) lost++; continue; }
+    const used = [...rowsUsed(src)], own = used.every(x => x === r + 1);
+    if(!square && !own){ if(to !== r || at.size !== old.length || rows.length !== old.length) { lost++; continue; } }
+    put.push([c, r, to, own ? moveRow(src, r + 1, to + 1) : src]);
+  }
+  if(!cols) lost = F.length;
+  for(const [c, , to, s] of put) grid[to][c] = s;
+  const nb = new Book(grid).warm(); let kept = 0;
+  for(const [c, r, to] of put){
+    const got = (rows[to] || [])[c];
+    if(String(got || '')[0] === '=' ){ grid[to][c] = got; kept++; }
+    else if(same(got, cellText(b, c, r)) || same(got, cellText(nb, c, to))) kept++;
+    else { grid[to][c] = got; lost++; }
+  }
+  return { grid, kept, lost, at };
+}
 /* Written with the separator the file came with - a semicolon file goes back
    as one, which is what a spreadsheet app in that country expects. */
 function csv(){
@@ -636,10 +683,7 @@ function csv(){
   for(let r = 0; r < st.grid.length; r++){
     const cells = [];
     for(let c = 0; c < w; c++){
-      const v = b.val(c, r);
-      let s = v instanceof Err ? v.e : !b.isF(c, r) ? String(b.raw(c, r)) : typeof v === 'number' ? plain(v) : typeof v === 'boolean' ? (v ? 'TRUE' : 'FALSE') : String(v);
-      s = guard(s);
-      cells.push(q(s));
+      cells.push(q(guard(cellText(b, c, r))));
     }
     rows.push(cells.join(D));
   }
@@ -688,6 +732,7 @@ async function ask(query){
   const cut = sent.length < all.length ? sent.split('\n').length - 1 : 0;
   const formulas = [];
   st.grid.forEach((row, r) => row.forEach((s, c) => { if(typeof s === 'string' && s[0] === '=' && formulas.length < 300) formulas.push(colName(c) + (r + 1) + ' = ' + s.slice(1)); }));
+  const asked = st, ver = st.ver;
   if(btn){ btn.disabled = true; btn.textContent = t('Thinking…'); }
   if(res){ res.hidden = false; res.textContent = t('Reading the table…'); }
   try{
@@ -699,13 +744,17 @@ async function ask(query){
       null, { model: (typeof qModel === 'function' ? qModel('explain') : 'amv-core'), max_tokens: 4000, noLang: true });
     const m = /```csv\n([\s\S]*?)```/.exec(String(reply || ''));
     if(m){
-      const rows = parse(m[1]);
+      const rows = parse(m[1]), rev = reviseGrid(st.grid, rows);
       const rest = String(reply).replace(m[0], '').trim();
       pending = rows;
       if(res){
-        res.innerHTML = '<p>' + esc(t('AMV suggests a changed table:') + ' ' + Math.max(0, rows.length - 1) + ' ' + t('rows') + ', ' + (rows[0] || []).length + ' ' + t('columns') + '. ' + rest) + '</p>'
+        res.innerHTML = '<p>' + esc(t('AMV suggests a changed table:') + ' ' + Math.max(0, rows.length - 1) + ' ' + t('rows') + ', ' + (rows[0] || []).length + ' ' + t('columns') + '. ' + (rev.kept ? t('Formulas kept:') + ' ' + rev.kept + '. ' : '') + (rev.lost ? t('Formulas that become plain values:') + ' ' + rev.lost + '. ' : '') + rest) + '</p>'
           + '<button type="button" class="btn bp" id="sh-apply">' + esc(t('Apply')) + '</button> <button type="button" class="btn bs" id="sh-discard">' + esc(t('Discard')) + '</button>';
-        $('sh-apply').addEventListener('click', () => { if(!pending) return; snapshot(); st.grid = pending; pending = null; st.sorted = null; st.dups = null; paint(); res.textContent = t('Applied. Undo goes back.'); });
+        $('sh-apply').addEventListener('click', () => { if(!pending) return;
+          /* Typed into since it was asked: the answer is about a table that is gone. */
+          if(st !== asked || st.ver !== ver){ pending = null; res.textContent = t('The table has changed since you asked, so this was not applied. Ask again.'); return; }
+          const f = st.focus; snapshot(); st.grid = rev.grid; pending = null; st.sorted = null; st.dups = null; paint(); res.textContent = t('Applied. Undo goes back.');
+          if(f){ const to = rev.at.has(f.r) ? rev.at.get(f.r) : Math.min(f.r, st.grid.length - 1); focusCell(Math.min(f.c, width() - 1), to); } });
         $('sh-discard').addEventListener('click', () => { pending = null; res.textContent = t('Discarded. The table is unchanged.'); });
       }
     } else if(res){ res.textContent = String(reply || '') + (cut ? '\n\n' + t('(AMV read the first') + ' ' + cut + ' ' + t('rows of this table.)') : ''); }

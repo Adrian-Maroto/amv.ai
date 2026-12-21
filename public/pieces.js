@@ -54,6 +54,7 @@
 .pc-b:focus-visible,.fc-card:focus-visible,.qz-opt:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .pc-b[disabled]{opacity:.45;cursor:default}
 .pc-b.pc-pri{background:var(--accent);border-color:var(--accent);color:#fff}
+.pc-ver{display:inline-flex;align-items:center;gap:var(--sp-1)}
 .pc-row{display:flex;gap:var(--sp-2);flex-wrap:wrap;align-items:center;justify-content:center;margin-top:var(--sp-3)}
 .pc-bar{height:4px;border-radius:2px;background:var(--s3);overflow:hidden;margin-bottom:var(--sp-3)}
 .pc-bar i{display:block;height:100%;background:var(--accent);transition:width .2s var(--ease)}
@@ -193,10 +194,43 @@
     document.head.appendChild(st);
   }
 
+  /* ONE DECK, IN VERSIONS (Build 26 audit A152). "Add five harder ones" gave a
+     second deck with no word that it was the first one revised, and every card
+     already known had to be learnt again. Decks and tests with the same title
+     in this chat are versions of one: each says which it is, leads back to the
+     one before, and can be revised from here. */
+  function versions(node){
+    const kind = node.dataset.kind, title = (raw) => { try { return String(JSON.parse(raw).title || '').trim().toLowerCase(); } catch (e) { return ''; } };
+    const mine = title(node.getAttribute('data-spec')), cm = node.closest('#cm');
+    const all = mine && cm ? [...cm.querySelectorAll('[data-kind="' + kind + '"][data-spec]')].filter(n => title(n.getAttribute('data-spec')) === mine) : [node];
+    return { all, at: all.indexOf(node) };
+  }
+  function versionBar(top, node, spec, name){
+    const v = versions(node);
+    if (v.all.length > 1) {
+      const box = el('span', 'pc-ver'), back = btn('pc-b', '\u2039', tr('Previous version'));
+      back.disabled = v.at === 0;
+      back.onclick = () => { const p = v.all[v.at - 1]; p.scrollIntoView({ block: 'center' }); const f = p.querySelector('button:not([disabled])'); if (f) f.focus({ preventScroll: true }); };
+      box.append(back, el('span', 'pc-n', fill('Version {0} of {1}', v.at + 1, v.all.length)));
+      top.append(box);
+    }
+    const rev = btn('pc-b', tr('Revise'), tr('Revise') + ': ' + name);
+    rev.onclick = () => { const b = document.getElementById('mta'); if (!b) return; b.value = fill('Revise “{0}” (keep the same title):', name) + ' '; b.dispatchEvent(new Event('input')); b.focus(); };
+    top.append(rev);
+    return v;
+  }
   /* ── Flashcards ───────────────────────────────────────────────────────── */
   function flashcards(root, spec, key){
     const all = spec.cards.map((c, i) => ({ i, front: String(c.front), back: String(c.back) }));
+    const before = versions(root), was = !ST.get(key) && before.at > 0 ? before.all[before.at - 1] : null;
     const s = ST.get(key) || { order: all.map(c => c.i), at: 0, back: false, known: [], round: 1 };
+    let carried = 0;
+    if (was) { /* The cards that did not change are still known; the new ones come first. */
+      const o = ST.get(whereOf(was)), old = (_pieceSpec('flashcards', JSON.parse(was.getAttribute('data-spec'))) || {}).cards || [];
+      const knew = new Set(((o && o.known) || []).filter(i => old[i]).map(i => old[i].front + '\u0001' + old[i].back));
+      s.known = all.filter(c => knew.has(c.front + '\u0001' + c.back)).map(c => c.i); carried = s.known.length;
+      if (carried) s.order = s.order.filter(i => !s.known.includes(i)).concat(s.known);
+    }
     ST.set(key, s);
     root.textContent = '';
     root.className = 'gui-lazy pc fc';
@@ -208,6 +242,7 @@
     const shuffle = btn('pc-b', tr('Shuffle'));
     const dl = btn('pc-b', tr('Download'), tr('Download the cards as a CSV file (Anki and Quizlet import it)'));
     top.append(count, shuffle, dl);
+    versionBar(top, root, spec, String(spec.title || tr('Flashcards')));
     const bar = el('div', 'pc-bar'); const barI = el('i'); bar.append(barI);
     const card = btn('fc-card');
     const side = el('span', 'fc-side'), text = el('span', 'fc-text'), hint = el('span', 'fc-hint');
@@ -217,6 +252,7 @@
     row.append(prev, again, got, next);
     const end = el('div', 'fc-end');
     root.append(top, bar, card, row, end);
+    if (carried) root.insertBefore(el('p', 'pc-n', fill('{0} cards you already knew are still marked, and the rest come first.', carried)), bar);
 
     const cur = () => all[s.order[s.at]];
     function draw(){
@@ -293,6 +329,7 @@
     top.append(el('div', 'pc-t', spec.title || tr('Practice test')));
     const count = el('span', 'pc-n'); count.setAttribute('aria-live', 'polite');
     top.append(count);
+    versionBar(top, root, spec, String(spec.title || tr('Practice test')));
     const bar = el('div', 'pc-bar'); const barI = el('i'); bar.append(barI);
     const body = el('div', 'qz-body');
     root.append(top, bar, body);
@@ -2085,6 +2122,15 @@
     if (pinned) cm.scrollTop = cm.scrollHeight;
   };
 
+  function whereOf(node){
+    let where = '';
+    try {
+      const mr = node.closest('.mr'), cm = mr && mr.parentElement;
+      const mi = cm ? [...cm.children].indexOf(mr) : -1, pi = mr ? [...mr.querySelectorAll('[data-kind]')].indexOf(node) : -1;
+      where = '|' + ((typeof S !== 'undefined' && S.cur) || '') + '|' + mi + '|' + pi;
+    } catch (e) {}
+    return keyOf(node.dataset.kind + (node.getAttribute('data-spec') || '')) + where;
+  }
   window._piecesHydrate = function(node){
     if (!node || node.dataset.done) return;
     css();
@@ -2097,13 +2143,7 @@
        keyed by the piece's content alone, so the same deck in another chat
        opened on the other chat's card, with its quiz already answered. It is
        kept per chat, per message and per piece now. */
-    let where = '';
-    try {
-      const mr = node.closest('.mr'), cm = mr && mr.parentElement;
-      const mi = cm ? [...cm.children].indexOf(mr) : -1, pi = mr ? [...mr.querySelectorAll('[data-kind]')].indexOf(node) : -1;
-      where = '|' + ((typeof S !== 'undefined' && S.cur) || '') + '|' + mi + '|' + pi;
-    } catch (e) {}
-    const key = keyOf(node.dataset.kind + raw) + where;
+    const key = whereOf(node);
     C = document.body.classList.contains('light') ? LIGHT : DARK; AX.fill = C.mu;
     if (node.dataset.kind === 'flashcards') flashcards(node, spec, key);
     else if (node.dataset.kind === 'quiz') quiz(node, spec, key);

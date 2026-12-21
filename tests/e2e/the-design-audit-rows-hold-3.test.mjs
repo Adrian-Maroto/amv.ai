@@ -109,6 +109,51 @@ section('A184: one name, Connections, in the menu, Settings, search and every se
   ok(left.filter(x => !/^04-i18n/.test(x)).length === 0, 'and no sentence sends anybody to a place by its old name', left.slice(0, 6));
 }
 
+section('A152: a deck or a test revised in the chat is the next version of the same one');
+{
+  const deck = (cards) => '```flashcards\n' + JSON.stringify({ title: 'Verbs', cards: cards.map(([front, back]) => ({ front, back })) }) + '\n```';
+  const r = await page.evaluate(async ([a, b, other]) => {
+    const keep = [S.convs, S.cur]; S.convs = [{ id: 'dk', title: 't', msgs: [{ r: 'u', c: 'cards' }, { r: 'a', c: a }] }]; S.cur = 'dk'; setTab('chat'); renderChatMsgs();
+    const wait = async (n) => { for (let i = 0; i < 80 && document.querySelectorAll('#cm .fc .fc-card').length < n; i++) await new Promise(x => setTimeout(x, 100)); return [...document.querySelectorAll('#cm .fc')]; };
+    const by = (n, t) => [...n.querySelectorAll('button')].find(x => x.textContent === t), out = {};
+    let d = await wait(1); out.alone = /Version/.test(d[0].textContent); by(d[0], 'Got it').click(); by(d[0], 'Revise').click(); out.ask = document.getElementById('mta').value; document.getElementById('mta').value = '';
+    S.convs[0].msgs.push({ r: 'u', c: 'one more' }, { r: 'a', c: b }, { r: 'a', c: other }); renderChatMsgs(); d = await wait(3);
+    out.v = d.map(x => (x.querySelector('.pc-ver') || {}).textContent || ''); out.note = d[1].textContent.includes('1 cards you already knew'); out.first = d[1].querySelector('.fc-text').textContent; out.known = document.querySelectorAll('#cm .fc')[1].querySelector('.pc-ver button').disabled;
+    d[1].querySelector('.pc-ver button').click(); out.back = d[0].contains(document.activeElement); [S.convs, S.cur] = keep; return out;
+  }, [deck([['eat', 'comer'], ['go', 'ir']]), deck([['eat', 'comer'], ['go', 'ir'], ['see', 'ver']]), deck([['x', 'y']]).replace('Verbs', 'Nouns')]);
+  ok(!r.alone && r.v[0].endsWith('Version 1 of 2') && r.v[1].endsWith('Version 2 of 2') && r.v[2] === '', 'two decks of one title are versions 1 and 2; a different one is not', r);
+  ok(r.note && r.first === 'go', 'a card already known stays known, and the ones to learn come first', r);
+  ok(/^Revise “Verbs” \(keep the same title\): $/.test(r.ask) && r.back, 'Revise starts the request, and the arrow goes to the version before', r);
+}
+
+section('A161: a table revised by an answer keeps its formulas, your place and your own edits');
+{
+  const open = async (rows, reply) => page.evaluate(async ([rows, reply]) => {
+    openSheetEditor(rows, 's.csv'); for (let i = 0; i < 80 && !document.querySelector('#sh-scroll .sh-cell'); i++) await new Promise(x => setTimeout(x, 100));
+    window._aiBackendReady = () => true; window.aiComplete = async () => 'Done:\n```csv\n' + reply + '\n```'; document.getElementById('sheet-inp').value = 'change it';
+  }, [rows, reply]);
+  const go = async () => { await page.click('#sheet-ask'); await page.waitForSelector('#sh-apply'); };
+  const cell = (c, r) => page.evaluate(([c, r]) => { const e = document.querySelector('.sh-cell[data-c="' + c + '"][data-r="' + r + '"]'); const f = document.activeElement; e.focus(); const raw = e.textContent; if (f && f.isConnected) f.focus(); else e.blur(); return raw; }, [c, r]);
+  const T1 = [['Item', 'Price', 'Qty', 'Total'], ['Pens', '2', '3', '=B2*C2'], ['Ink', '5', '7', '=B3*C3'], ['Sum', '', '', '=SUM(D2:D3)']];
+  await open(T1, 'Item,Price,Qty,Total\nPens,4,3,12\nInk,5,7,35\nSum,,,47');
+  await page.focus('.sh-cell[data-c="2"][data-r="2"]'); await go();
+  const said = await page.evaluate(() => document.getElementById('sheet-res').textContent);
+  await page.click('#sh-apply'); await page.waitForTimeout(100);
+  const at = await page.evaluate(() => ({ c: document.activeElement.dataset.c, r: document.activeElement.dataset.r, bar: document.getElementById('sh-fbar').textContent }));
+  ok(at.c === '2' && at.r === '2' && /^C3 7$/.test(at.bar), 'the cell you were on is still the cell you are on', at);
+  const f1 = [await cell(1, 1), await cell(3, 1), await cell(3, 3)];
+  ok(f1.join('|') === '4|=B2*C2|=SUM(D2:D3)' && /Formulas kept: 3\./.test(said), 'the price changed and all three formulas are still formulas', { f1, said });
+  await open(T1.slice(0, 3), 'Item,Price,Qty,Total\nClips,1,1,1\nPens,2,3,6\nInk,5,7,35'); await go(); await page.click('#sh-apply'); await page.waitForTimeout(100);
+  const f2 = [await cell(3, 1), await cell(3, 2), await cell(3, 3)];
+  ok(f2.join('|') === '1|=B3*C3|=B4*C4', 'a row added above moves each row’s own formula with its row', f2);
+  await open(T1, 'Item,Price,Qty,Total\nPens,2,3,6\nSum,,,6'); await go();
+  const warn = await page.evaluate(() => document.getElementById('sheet-res').textContent);
+  ok(/Formulas that become plain values: 2\./.test(warn), 'and what cannot be kept is counted before Apply, not discovered after', warn);
+  await page.evaluate(() => { const e = document.querySelector('.sh-cell[data-c="1"][data-r="1"]'); e.focus(); e.textContent = '99'; e.blur(); });
+  await page.click('#sh-apply'); const mine = await cell(1, 1);
+  ok(mine === '99' && /changed since you asked/.test(await page.evaluate(() => document.getElementById('sheet-res').textContent)), 'typing after asking is never overwritten by the answer', mine);
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold-3') > 0) process.exitCode = 1;
