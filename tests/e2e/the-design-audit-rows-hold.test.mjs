@@ -970,6 +970,19 @@ section('A193: a long translated “Forgot password?” wraps inside the box at 
   await ph.close();
 }
 
+section('A198: the expired reset page’s button lands on “Forgot password”');
+{
+  const fg = await bootApp({ user: null, query: '?forgot=1' });
+  await fg.page.route(/amv\.homes/, r => r.abort());
+  const r = await fg.page.evaluate(async () => {
+    for (let i = 0; i < 40 && !/reset|Forgot/i.test((document.getElementById('ovr') || {}).textContent || ''); i++) await new Promise(x => setTimeout(x, 100));
+    return { ovr: ((document.getElementById('ovr') || {}).textContent || '').replace(/\s+/g, ' ').slice(0, 160), field: !!document.querySelector('#ovr input[type="email"]'), url: location.search };
+  });
+  ok(/reset|Forgot/i.test(r.ovr) && r.field, 'it opens asking for the email to send a new link to', r);
+  ok(!/forgot/.test(r.url), 'and the address is tidied', r.url);
+  await fg.close();
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold') > 0) process.exitCode = 1;

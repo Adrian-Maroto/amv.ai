@@ -29,6 +29,8 @@ const env = { JWT_SECRET: 'j'.repeat(40), APP_URL: 'https://amv.test', SUPPORT_E
 const GID = 'g'.repeat(24), SID = 'sharedpage1';
 await W.DB.put(env, 'game', GID, { title: 'Friday quiz', prompts: [{ id: 'p1', text: 'Best snack?', options: ['Crisps', 'Fruit'] }, { id: 'p2', text: 'Why?' }] });
 await W.DB.put(env, 'share', SID, { title: 'Trip plan', owner: 'a@amv.test', msgs: [{ r: 'u', c: 'Plan a weekend in Lisbon' }, { r: 'a', c: 'Day one: Alfama and the castle.' }] });
+/* A link that is still good: an unknown token opens the expired page (Build 26 A198). */
+kv.set('reset:abc', JSON.stringify({ email: 'reader@x.com', at: Date.now() }));
 const pages = {
   reset: await (await W.resetPage(new Request('https://api.amv.test/reset?token=abc'), env)).text(),
   game: await (await W.gamePage(new Request('https://api.amv.test/g/' + GID), env, GID)).text(),

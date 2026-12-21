@@ -17,7 +17,9 @@ mkdirSync(join(__dir, '.build'), { recursive: true });
 const harness = join(__dir, '.build', 'resetpage.' + process.pid + '.harness.mjs');
 writeFileSync(harness, readFileSync(join(ROOT, 'amv-backend.js'), 'utf8') + '\nexport { resetPage };\n');
 const W = await import(harness + '?t=' + Date.now());
-const env = { APP_URL: 'https://app.example.test', JWT_SECRET: 'x'.repeat(40) };
+/* A link that is still good: an unknown token opens the expired page (Build 26 A198). */
+const env = { APP_URL: 'https://app.example.test', JWT_SECRET: 'x'.repeat(40),
+  AMV_KV: { get: async (k) => k === 'reset:tok123' ? JSON.stringify({ email: 'reader@x.com', at: Date.now() }) : null, put: async () => {}, delete: async () => {} } };
 const html = await (await W.resetPage(new Request('https://api.example.test/reset?token=tok-123'), env)).text();
 
 const browser = await BROWSER.launch(LAUNCH);

@@ -153,6 +153,18 @@ ok(!!(await r.json()).error, 'a forged token is rejected');
 r = await W.authResetConfirm(post('/auth/reset/confirm', { token, password: 'short' }), env);
 ok(!!(await r.json()).error, 'a weak password is rejected');
 
+section('Build 26 A198: a used or expired link says so first, with one way on');
+{
+  const withHome = Object.assign({}, env, { APP_URL: 'https://amv.test' });
+  const gone = await W.resetPage(new Request('https://api.amv.dev/reset?token=' + token), withHome);
+  const html = await gone.text();
+  ok(gone.status === 410 && /This reset link has expired/.test(html), 'the used link opens on "This reset link has expired" (410), not on the form', gone.status);
+  ok(!/Set a new password/i.test(html) && !/auth\/reset\/confirm/.test(html), 'no password form is offered for a link that cannot work', '');
+  const links = html.match(/<a [^>]*href="([^"]*)"[^>]*>([^<]*)</g) || [];
+  ok(links.length === 1 && /href="https:\/\/amv\.test\/\?forgot=1"/.test(links[0]) && />Send me a new link</.test(links[0]), 'one button, and it goes straight to asking for a new email', links);
+  ok(!/amarotovaleria/.test(html), 'and it names no account', '');
+}
+
 section('Build 21 audit AMV21-01: one link, one password change - even when two submissions overlap');
 {
   store.set('reset:race-token-1', JSON.stringify({ email: 'amarotovaleria@gmail.com', at: Date.now() }));

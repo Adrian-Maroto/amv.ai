@@ -129,6 +129,9 @@ section('Every link the server hands out leads to a page that exists');
     const m = /fetch\('([^']+)'/.exec(html);
     return m ? new URL(m[1], pageUrl).href : '';
   };
+  /* A link that is still good: an unknown token now opens the expired page,
+     which has no form (Build 26 A198). */
+  await env.AMV_KV.put('reset:abc', JSON.stringify({ email: 'links@example.com', at: Date.now() }));
   ok(await target(SITE + '/api/reset?token=abc') === SITE + '/api/auth/reset/confirm', 'the reset page sends its form back through /api');
   ok(await target(OWN + '/reset?token=abc') === OWN + '/auth/reset/confirm', 'and on the server\u2019s own host, where it always did');
 

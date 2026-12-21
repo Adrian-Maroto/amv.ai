@@ -398,7 +398,7 @@ async function shareRevoke(request, env){
    and a missing site answered two words. Now one small page: readable on a
    phone, in either theme, with a way back to AMV on its own address. It
    names nothing private - not the title, not the owner - and stays a 404. */
-function _gonePage(env, heading, line, status){
+function _gonePage(env, heading, line, status, go){
   let home = '';
   try { const u = new URL(String((env && (env.APP_URL || env.APP_ORIGIN)) || '')); if (u.protocol === 'https:' || u.hostname === 'localhost') home = u.origin + '/'; } catch (e) { /* no app address set: the page shows no link rather than a wrong one */ }
   return new Response('<!doctype html><html lang="en"><head><meta charset="utf-8">' +
@@ -410,7 +410,10 @@ function _gonePage(env, heading, line, status){
     'a{display:inline-block;min-height:44px;line-height:44px;padding:0 22px;border-radius:999px;background:#2f5fd0;color:#fff;text-decoration:none;font-weight:600}' +
     'a:focus-visible{outline:2px solid #7aa2f0;outline-offset:2px}</style></head><body><main>' +
     '<h1>' + _shareEsc(heading) + '</h1><p>' + _shareEsc(line) + '</p>' +
-    (home ? '<a href="' + _shareEsc(home) + '">Go to AMV</a>' : '') + '</main></body></html>',
+    /* `go` points the one button somewhere more useful than home, on AMV's own
+       address only (a path, never a host): the expired reset page sends it
+       straight to "Forgot password" (Build 26 audit A198). */
+    (home ? '<a href="' + _shareEsc(home + (go && /^\?[a-z=0-9&]+$/.test(go.path || '') ? go.path : '')) + '">' + _shareEsc((go && go.label) || 'Go to AMV') + '</a>' : '') + '</main></body></html>',
     { status: status || 404, headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' } });
 }
 

@@ -22139,11 +22139,17 @@ async function resetPage(request, env){
   const token = (url.searchParams.get('token') || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 128);
   /* The minimum for the account this link resets, from the same function the
      server checks with. Unknown (no token, or an expired one): the stricter. */
-  let min = PASSWORD_MIN_ALONE;
+  let min = PASSWORD_MIN_ALONE, t = null;
   try {
-    const t = token ? JSON.parse((await env.AMV_KV.get('reset:' + token)) || 'null') : null;
+    t = token ? JSON.parse((await env.AMV_KV.get('reset:' + token)) || 'null') : null;
     if (t && t.email) min = _passwordMinFor(await DB.get(env, 'acct', t.email));
   } catch (e) { /* an unreadable record is treated as absent here, and the caller fails closed on absent */ }
+  /* A LINK THAT HAS ALREADY ENDED SAYS SO FIRST (Build 26 audit A198). The
+     form used to be shown for an expired or used link, so somebody typed a
+     new password twice and only then learned the link was dead. Now the page
+     says it at once, with one way on: a new email. Names no account. */
+  if (token && !(t && t.email))
+    return _gonePage(env, 'This reset link has expired', 'Reset links work once, for a limited time. Ask for a new one and use it from the newest email.', 410, { path: '?forgot=1', label: 'Send me a new link' });
   const appUrl = (env.APP_URL || env.APP_ORIGIN || '').replace(/\/$/, '');
 
   const html = `<!DOCTYPE html>
@@ -31799,7 +31805,7 @@ async function shareRevoke(request, env){
    and a missing site answered two words. Now one small page: readable on a
    phone, in either theme, with a way back to AMV on its own address. It
    names nothing private - not the title, not the owner - and stays a 404. */
-function _gonePage(env, heading, line, status){
+function _gonePage(env, heading, line, status, go){
   let home = '';
   try { const u = new URL(String((env && (env.APP_URL || env.APP_ORIGIN)) || '')); if (u.protocol === 'https:' || u.hostname === 'localhost') home = u.origin + '/'; } catch (e) { /* no app address set: the page shows no link rather than a wrong one */ }
   return new Response('<!doctype html><html lang="en"><head><meta charset="utf-8">' +
@@ -31811,7 +31817,10 @@ function _gonePage(env, heading, line, status){
     'a{display:inline-block;min-height:44px;line-height:44px;padding:0 22px;border-radius:999px;background:#2f5fd0;color:#fff;text-decoration:none;font-weight:600}' +
     'a:focus-visible{outline:2px solid #7aa2f0;outline-offset:2px}</style></head><body><main>' +
     '<h1>' + _shareEsc(heading) + '</h1><p>' + _shareEsc(line) + '</p>' +
-    (home ? '<a href="' + _shareEsc(home) + '">Go to AMV</a>' : '') + '</main></body></html>',
+    /* `go` points the one button somewhere more useful than home, on AMV's own
+       address only (a path, never a host): the expired reset page sends it
+       straight to "Forgot password" (Build 26 audit A198). */
+    (home ? '<a href="' + _shareEsc(home + (go && /^\?[a-z=0-9&]+$/.test(go.path || '') ? go.path : '')) + '">' + _shareEsc((go && go.label) || 'Go to AMV') + '</a>' : '') + '</main></body></html>',
     { status: status || 404, headers: { 'Content-Type': 'text/html; charset=utf-8', 'X-Robots-Tag': 'noindex, nofollow', 'X-Content-Type-Options': 'nosniff', 'Cache-Control': 'no-store' } });
 }
 

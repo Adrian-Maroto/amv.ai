@@ -44902,6 +44902,16 @@ function _refCapture(){
   }catch(e){ /* a malformed URL must never stop the app booting */ }
 }
 try{ _refCapture(); }catch(e){}
+/* ?forgot=1 is where the expired reset page sends somebody (Build 26 audit
+   A198): straight to "Forgot password", and out of the address bar. */
+try{
+  const q = new URLSearchParams(location.search || '');
+  if(q.get('forgot') === '1'){
+    q.delete('forgot'); const rest = q.toString();
+    history.replaceState(null, '', location.pathname + (rest ? '?' + rest : '') + (location.hash || ''));
+    window.addEventListener('load', () => setTimeout(() => { try{ openForgot(); }catch(e){} }, 300));
+  }
+}catch(e){ /* a malformed URL must never stop the app booting */ }
 
 /* WHAT BROUGHT THEM BACK (?via=push from a notification, ?via=email from a
    result email). Read once, taken out of the address for the same reason as

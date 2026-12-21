@@ -322,11 +322,17 @@ async function resetPage(request, env){
   const token = (url.searchParams.get('token') || '').replace(/[^a-zA-Z0-9]/g, '').slice(0, 128);
   /* The minimum for the account this link resets, from the same function the
      server checks with. Unknown (no token, or an expired one): the stricter. */
-  let min = PASSWORD_MIN_ALONE;
+  let min = PASSWORD_MIN_ALONE, t = null;
   try {
-    const t = token ? JSON.parse((await env.AMV_KV.get('reset:' + token)) || 'null') : null;
+    t = token ? JSON.parse((await env.AMV_KV.get('reset:' + token)) || 'null') : null;
     if (t && t.email) min = _passwordMinFor(await DB.get(env, 'acct', t.email));
   } catch (e) { /* an unreadable record is treated as absent here, and the caller fails closed on absent */ }
+  /* A LINK THAT HAS ALREADY ENDED SAYS SO FIRST (Build 26 audit A198). The
+     form used to be shown for an expired or used link, so somebody typed a
+     new password twice and only then learned the link was dead. Now the page
+     says it at once, with one way on: a new email. Names no account. */
+  if (token && !(t && t.email))
+    return _gonePage(env, 'This reset link has expired', 'Reset links work once, for a limited time. Ask for a new one and use it from the newest email.', 410, { path: '?forgot=1', label: 'Send me a new link' });
   const appUrl = (env.APP_URL || env.APP_ORIGIN || '').replace(/\/$/, '');
 
   const html = `<!DOCTYPE html>
