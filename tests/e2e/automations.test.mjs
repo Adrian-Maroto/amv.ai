@@ -81,7 +81,7 @@ section('Autonomy is a paid capability, said once and calmly');
   ok(free.toggles === 0, 'and no switch underneath it that would refuse them', free.toggles);
   /* One list now (Nov 15): its first rows drawn, the rest a search or Show
      more away - every one of them openable. */
-  ok(free.jobs >= 20 && free.all > 500 && free.openable === free.jobs,
+  ok(free.jobs >= 12 && free.all > 500 && free.openable === free.jobs,
      'while every job is there to be opened and read, which is what they are deciding about',
      { jobs: free.jobs, all: free.all, openable: free.openable });
   ok(free.cta, 'with the one control that resolves it');
@@ -152,7 +152,7 @@ ok(/say so plainly|If you find nothing/i.test(r.radar.prompt), 'and instructs ho
 
 section('Nothing runs until the user turns it on');
 ok(r.allOff, 'every automation ships OFF - AMV never starts acting uninvited');
-ok(r.toggles >= 20, 'each one has a real toggle in the UI', r.toggles);
+ok(r.toggles >= 12, 'each one has a real toggle in the UI', r.toggles);
 
 section('The signature services are present');
 ['opportunity_radar', 'change_digest', 'money_leaks', 'forgot_check', 'renewal_watchdog',

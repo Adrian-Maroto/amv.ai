@@ -1511,51 +1511,11 @@ function _relevantMemories(msgs, limit){
 
 
 /* === PROMPT LIBRARY === */
-const PL_CATS=['All','Writing','Coding','Business','Education','Creative','Math','Language','Analysis','Career','3D'];
-
-function renderPromptsView(){
-  const vc=$('vc'); if(!vc) return;
-  const cats=PL_CATS.map(c=>'<button class="stb '+(c==='All'?'on':'')+'" data-cat="'+c+'">'+c+'</button>').join('');
-  vc.innerHTML=
-    '<div class="sv fi"><div class="vi">'+
-      '<h2>Prompt Library</h2>'+
-      '<p class="vsub">Ready-to-use prompts for every task. Click any prompt to load it into chat, or create your own.</p>'+
-      '<div style="display:flex;gap:8px;margin-bottom:4px">'+
-        '<input type="text" id="pl-search" placeholder="Search prompts…" style="flex:1;font-size:var(--t-base)">'+
-        '<button class="btn bp" id="pl-new" style="font-size:var(--t-sm);white-space:nowrap">+ Create</button>'+
-      '</div>'+
-      '<div style="display:flex;gap:5px;flex-wrap:wrap" id="pl-cats">'+cats+'</div>'+
-      '<div id="pl-list" style="display:flex;flex-direction:column;gap:8px"></div>'+
-    '</div></div>';
-  
-  let activeCat='All';
-  document.querySelectorAll('#pl-cats .stb').forEach(b=>{
-    on(b,'click',()=>{ activeCat=b.dataset.cat; document.querySelectorAll('#pl-cats .stb').forEach(x=>x.classList.toggle('on',x===b)); renderPLList(activeCat); });
-  });
-  on($('pl-search'),'input',()=>renderPLList(activeCat));
-  on($('pl-new'),'click',createPromptModal);
-  renderPLList('All');
-}
-function renderPLList(cat){
-  const list=$('pl-list'); if(!list) return;
-  const search=($('pl-search')?.value||'').toLowerCase();
-  let prompts=S.prompts;
-  if(cat!=='All') prompts=prompts.filter(p=>p.cat===cat);
-  /* Prompts saved from the marketplace carry `body`, not `text`; every read goes through _promptText. */
-  if(search) prompts=prompts.filter(p=>String(p.title||'').toLowerCase().includes(search)||_promptText(p).toLowerCase().includes(search));
-  if(!prompts.length){list.innerHTML=emptyState({icon:'\uD83D\uDD0D',title:'No prompts found',sub:'Try a different search or category - or create your own prompt with the + Create button above.',btn:{label:'Create a prompt',act:'_newPromptCTA'}});return;}
-  list.innerHTML=prompts.map(p=>
-    '<div class="plc">'+
-      '<div class="plt"><span>'+escH(p.title||'')+'</span><span class="plcat">'+escH(p.cat||T('Saved'))+'</span></div>'+
-      '<div class="pltx">'+escH(_promptText(p))+'</div>'+
-      '<div style="display:flex;gap:5px;margin-top:9px">'+
-        '<button class="btn bp" style="font-size:var(--t-xs);padding:4px 11px" data-dact="usePrompt" data-darg="'+p.id+'">Use Prompt</button>'+
-        '<button class="btn bs" style="font-size:var(--t-xs);padding:4px 11px" data-dact="copyPrompt" data-darg="'+p.id+'">Copy</button>'+
-        (p.custom?'<button class="btn bd2" style="font-size:var(--t-xs);padding:4px 11px" data-dact="deletePrompt" data-darg="'+p.id+'">Delete</button>':'')+
-      '</div>'+
-    '</div>'
-  ).join('');
-}
+/* THE LIBRARY'S SCREEN IS FETCHED WITH SETTINGS (settings-panes.js, Dec 21):
+   a page few people open, out of the page everybody downloads. Using, copying
+   and deleting a prompt stay here - chat uses them too. */
+function renderPromptsView(){ _lazyScreen('settings-panes.js', renderPromptsView, 'renderPromptsView', 'Prompt Library'); }
+function createPromptModal(){ _plansLazy('createPromptModal', createPromptModal, []); }
 function usePrompt(id){
   const p=S.prompts.find(x=>x.id===id); if(!p) return;
   /* Blanks like [TOPIC] become a short form rather than brackets in the box. */
@@ -1571,32 +1531,7 @@ function deletePrompt(id){
   try{ _tombAdd('prompts', [id]); }catch(e){ _logErr('prompts.forget', e); }
   S.prompts=S.prompts.filter(p=>p.id!==id);
   store('amv_pl',S.prompts);
-  renderPLList('All');
-}
-function createPromptModal(){
-  const r=$('ovr'); if(!r) return;
-  r.innerHTML=
-    '<div class="ov" id="cp-bg"><div class="ob wide">'+
-      '<button class="oc" data-dact="closeOvr" aria-label="Close">×</button>'+
-      '<h2 style="margin-bottom:4px">Create Prompt</h2>'+
-      '<p class="ob-sub">Add a reusable prompt to your personal library.</p>'+
-      '<div class="af">'+
-        '<div><label class="lbl">Title</label><input type="text" id="cp-title" placeholder="e.g. Write a cover letter"></div>'+
-        '<div><label class="lbl">Category</label><select id="cp-cat">'+PL_CATS.filter(c=>c!=="All").map(c=>'<option>'+c+'</option>').join('')+'</select></div>'+
-        '<div><label class="lbl">Prompt Text</label><textarea id="cp-text" placeholder="Write your prompt here. Use [BRACKETS] for variables." rows="5" style="min-height:100px"></textarea></div>'+
-        '<button class="btn bp" id="cp-save" style="width:100%;padding:11px">Save to Library</button>'+
-      '</div>'+
-    '</div></div>';
-  onBackdrop($('cp-bg'),closeOvr);
-  on($('cp-save'),'click',()=>{
-    const t=$('cp-title')?.value.trim(),c=$('cp-cat')?.value,tx=$('cp-text')?.value.trim();
-    if(!t||!tx){toast('Title and prompt text required','error');return;}
-    S.prompts.unshift({id:'p'+Date.now(),title:t,cat:c,text:tx,custom:true});
-    store('amv_pl',S.prompts);
-    closeOvr();
-    renderPromptsView();
-    toast('Prompt saved to library','success');
-  });
+  if(S.tab==='prompts') renderPromptsView();
 }
 
 

@@ -58,7 +58,8 @@ section('What they get is the catalogue, not a pitch');
     };
   });
   ok(seen.locked === 1, 'they get the same screen somebody on the free plan gets', seen.locked);
-  ok(seen.jobs > 20, 'with real jobs on it, not a description of jobs', seen.jobs);
+  /* Twelve to begin with since Dec 21 (Build 26 A163), more on request. */
+  ok(seen.jobs >= 12, 'with real jobs on it, not a description of jobs', seen.jobs);
   ok(seen.picker, 'their country, a way to change it, and every job in every country, are there', seen.picker);
   ok(seen.find, 'and so are the box and the search', seen.find);
   ok(seen.universal > 0, 'the work that holds in every country is in the list', seen.universal);
@@ -99,7 +100,7 @@ section('The half that is only true where they live reaches them too');
       }
       return real(u, o);
     };
-    cwCountry('ES');
+    (_cwSetCountry('ES'), renderCrewView());
     const stop = Date.now() + 8000;
     while (Date.now() < stop && (_cwLocalState.ES || 'loading') === 'loading')
       await new Promise(r => setTimeout(r, 50));

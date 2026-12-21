@@ -5465,7 +5465,11 @@ try{ window._renderSbUsage=_renderSbUsage; }catch(e){}
 function renderDashboard(){
   const vc=$('vc'); if(!vc) return;
   const mc=getMsgs().length,cc=S.convs.length;
-  const recent=S.convs.slice(0,5);
+  /* THE WORK TO GO BACK TO (Build 26 audit A180): chats with something in
+     them, newest first - never an empty one, and the first is Continue. */
+  const at=c=>+c.updated||+c.created||0;
+  const recent=S.convs.filter(c=>c&&!c.temp&&!c.deletedAt&&!c.trashed&&(c.msgs||[]).length).sort((a,b)=>at(b)-at(a)).slice(0,5);
+  const last=recent[0];
   vc.innerHTML=
     '<div class="sv fi"><div class="dash-wrap" style="max-width:1000px;margin:0 auto;display:flex;flex-direction:column;gap:22px">'+
       '<div>'+
@@ -5477,6 +5481,7 @@ function renderDashboard(){
         '<div class="dc"><div class="dicon" style="background:rgba(16,185,129,.1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5bb37f" stroke-width="2" stroke-linecap="round"><path d="M12 2a5 5 0 1 0 5 5H7a5 5 0 0 0 5-5z"/><path d="M12 12v10"/></svg></div><div class="dn">'+S.memory.length+'</div><div class="dl">Memories Saved</div></div>'+
       '</div>'+
       '<div class="ss2"><h3>Quick Actions</h3>'+
+        (last?'<button type="button" class="btn bp dash-go" data-lcid="'+escH(last.id)+'">'+escH(T('Continue: {0}').replace('{0}',()=>last.title||T('New Conversation')))+'</button>':'')+
         '<div class="qa-g">'+
           '<button class="qab" data-qa="chat"><div class="qai">💬</div><div class="qat">New Chat</div><div class="qad">Start a conversation</div></button>'+
           '<button class="qab" data-qa="prompts"><div class="qai">📚</div><div class="qat">Prompt Library</div><div class="qad">Browse saved prompts</div></button>'+
@@ -5492,7 +5497,9 @@ function renderDashboard(){
               '<div><div class="aiit">'+escH(c.title||'New Conversation')+'</div><div class="aitm">'+c.msgs.length+' messages · '+(c.starred?'⭐ Starred · ':'')+new Date(c.created).toLocaleDateString()+'</div></div>'+
             '</button>').join('')+
           '</div>'+
-        '</div>':'')+ 
+        '</div>'
+        :'<div class="ss2"><h3>'+escH(T('Recent Conversations'))+'</h3>'+(_syncWaiting?_waitRows(2)
+          :'<p class="opt-desc">'+escH(T('No conversations yet. Your first one will be here to come back to.'))+'</p>')+'</div>')+ 
       (isAdmin()?'<div class="ss2"><h3>Platform Status</h3>'+
         '<div class="br2"><span style="color:var(--mu)">AI Engine</span><span style="color:'+(_aiBackendReady()?'var(--green)':'var(--red)')+';font-size:var(--t-sm);font-weight:500">'+(_aiBackendReady()?'✓ Online':'⚠ Backend required')+'</span></div>'+
         /* THE VIDEO ROW IS GONE, AND IT WAS TWO FAULTS IN ONE LINE.
@@ -5517,7 +5524,7 @@ function renderDashboard(){
      Space open it. The one opened is remembered so coming back to the
      dashboard puts focus where the person left. */
   vc.querySelectorAll('[data-lcid]').forEach(el=>on(el,'click',()=>{ _dashLastLcid = el.dataset.lcid; loadConv(el.dataset.lcid); }));
-  if(_dashLastLcid){ const back = [...vc.querySelectorAll('[data-lcid]')].find(x => x.dataset.lcid === _dashLastLcid); if(back) try{ back.focus({ preventScroll:false }); }catch(e){} }
+  if(_dashLastLcid){ const back = [...vc.querySelectorAll('.ait[data-lcid]')].find(x => x.dataset.lcid === _dashLastLcid); if(back) try{ back.focus({ preventScroll:false }); }catch(e){} }
 }
 let _dashLastLcid = '';
 function greeting(){ const h=new Date().getHours(); return h<12?'morning':h<17?'afternoon':'evening'; }

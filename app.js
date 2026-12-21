@@ -5501,18 +5501,21 @@ function loginUser(acct) {
    runs once per session either way. The flag is cleared on sign-out so the
    next account starts clean. start() is separately idempotent: its
    subscriptions are permanent, and a second set would double every push. */
-let _syncBooted = false;
+/* True from opening until the account's copy has answered (Build 26 A180): an
+   empty list means nothing yet, not that there is nothing. */
+let _syncBooted = false, _syncWaiting = false;
+function _syncAnswered(){ if(!_syncWaiting) return; _syncWaiting = false; if(S.tab === 'dashboard') renderDashboard(); }
 function _syncBootstrap(){
   try{
     if(_syncBooted) return false;
     if(typeof AMVSync === 'undefined' || !AMVSync.enabled()) return false;
-    _syncBooted = true;
+    _syncBooted = _syncWaiting = true;
     AMVSync.pull().then(pulled=>{
       /* The pull repaints what changed itself; a second, unconditional
          repaint here rebuilt the open screen again for nothing. */
       if(pulled){ try{ updateSbUser&&updateSbUser(); }catch(e){} }
       try{ AMVSync.push(); }catch(e){}
-    }).catch(e=>{ try{ _logErr('sync.bootstrap', e); }catch(_e){} });
+    }).catch(e=>{ try{ _logErr('sync.bootstrap', e); }catch(_e){} }).then(_syncAnswered);
     AMVSync.start();
     return true;
   }catch(e){ try{ _logErr('sync.bootstrap', e); }catch(_e){} return false; }
@@ -14466,7 +14469,11 @@ try{ window._renderSbUsage=_renderSbUsage; }catch(e){}
 function renderDashboard(){
   const vc=$('vc'); if(!vc) return;
   const mc=getMsgs().length,cc=S.convs.length;
-  const recent=S.convs.slice(0,5);
+  /* THE WORK TO GO BACK TO (Build 26 audit A180): chats with something in
+     them, newest first - never an empty one, and the first is Continue. */
+  const at=c=>+c.updated||+c.created||0;
+  const recent=S.convs.filter(c=>c&&!c.temp&&!c.deletedAt&&!c.trashed&&(c.msgs||[]).length).sort((a,b)=>at(b)-at(a)).slice(0,5);
+  const last=recent[0];
   vc.innerHTML=
     '<div class="sv fi"><div class="dash-wrap" style="max-width:1000px;margin:0 auto;display:flex;flex-direction:column;gap:22px">'+
       '<div>'+
@@ -14478,6 +14485,7 @@ function renderDashboard(){
         '<div class="dc"><div class="dicon" style="background:rgba(16,185,129,.1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5bb37f" stroke-width="2" stroke-linecap="round"><path d="M12 2a5 5 0 1 0 5 5H7a5 5 0 0 0 5-5z"/><path d="M12 12v10"/></svg></div><div class="dn">'+S.memory.length+'</div><div class="dl">Memories Saved</div></div>'+
       '</div>'+
       '<div class="ss2"><h3>Quick Actions</h3>'+
+        (last?'<button type="button" class="btn bp dash-go" data-lcid="'+escH(last.id)+'">'+escH(T('Continue: {0}').replace('{0}',()=>last.title||T('New Conversation')))+'</button>':'')+
         '<div class="qa-g">'+
           '<button class="qab" data-qa="chat"><div class="qai">💬</div><div class="qat">New Chat</div><div class="qad">Start a conversation</div></button>'+
           '<button class="qab" data-qa="prompts"><div class="qai">📚</div><div class="qat">Prompt Library</div><div class="qad">Browse saved prompts</div></button>'+
@@ -14493,7 +14501,9 @@ function renderDashboard(){
               '<div><div class="aiit">'+escH(c.title||'New Conversation')+'</div><div class="aitm">'+c.msgs.length+' messages · '+(c.starred?'⭐ Starred · ':'')+new Date(c.created).toLocaleDateString()+'</div></div>'+
             '</button>').join('')+
           '</div>'+
-        '</div>':'')+ 
+        '</div>'
+        :'<div class="ss2"><h3>'+escH(T('Recent Conversations'))+'</h3>'+(_syncWaiting?_waitRows(2)
+          :'<p class="opt-desc">'+escH(T('No conversations yet. Your first one will be here to come back to.'))+'</p>')+'</div>')+ 
       (isAdmin()?'<div class="ss2"><h3>Platform Status</h3>'+
         '<div class="br2"><span style="color:var(--mu)">AI Engine</span><span style="color:'+(_aiBackendReady()?'var(--green)':'var(--red)')+';font-size:var(--t-sm);font-weight:500">'+(_aiBackendReady()?'✓ Online':'⚠ Backend required')+'</span></div>'+
         /* THE VIDEO ROW IS GONE, AND IT WAS TWO FAULTS IN ONE LINE.
@@ -14518,7 +14528,7 @@ function renderDashboard(){
      Space open it. The one opened is remembered so coming back to the
      dashboard puts focus where the person left. */
   vc.querySelectorAll('[data-lcid]').forEach(el=>on(el,'click',()=>{ _dashLastLcid = el.dataset.lcid; loadConv(el.dataset.lcid); }));
-  if(_dashLastLcid){ const back = [...vc.querySelectorAll('[data-lcid]')].find(x => x.dataset.lcid === _dashLastLcid); if(back) try{ back.focus({ preventScroll:false }); }catch(e){} }
+  if(_dashLastLcid){ const back = [...vc.querySelectorAll('.ait[data-lcid]')].find(x => x.dataset.lcid === _dashLastLcid); if(back) try{ back.focus({ preventScroll:false }); }catch(e){} }
 }
 let _dashLastLcid = '';
 function greeting(){ const h=new Date().getHours(); return h<12?'morning':h<17?'afternoon':'evening'; }
@@ -19389,51 +19399,11 @@ function _relevantMemories(msgs, limit){
 
 
 /* === PROMPT LIBRARY === */
-const PL_CATS=['All','Writing','Coding','Business','Education','Creative','Math','Language','Analysis','Career','3D'];
-
-function renderPromptsView(){
-  const vc=$('vc'); if(!vc) return;
-  const cats=PL_CATS.map(c=>'<button class="stb '+(c==='All'?'on':'')+'" data-cat="'+c+'">'+c+'</button>').join('');
-  vc.innerHTML=
-    '<div class="sv fi"><div class="vi">'+
-      '<h2>Prompt Library</h2>'+
-      '<p class="vsub">Ready-to-use prompts for every task. Click any prompt to load it into chat, or create your own.</p>'+
-      '<div style="display:flex;gap:8px;margin-bottom:4px">'+
-        '<input type="text" id="pl-search" placeholder="Search prompts…" style="flex:1;font-size:var(--t-base)">'+
-        '<button class="btn bp" id="pl-new" style="font-size:var(--t-sm);white-space:nowrap">+ Create</button>'+
-      '</div>'+
-      '<div style="display:flex;gap:5px;flex-wrap:wrap" id="pl-cats">'+cats+'</div>'+
-      '<div id="pl-list" style="display:flex;flex-direction:column;gap:8px"></div>'+
-    '</div></div>';
-  
-  let activeCat='All';
-  document.querySelectorAll('#pl-cats .stb').forEach(b=>{
-    on(b,'click',()=>{ activeCat=b.dataset.cat; document.querySelectorAll('#pl-cats .stb').forEach(x=>x.classList.toggle('on',x===b)); renderPLList(activeCat); });
-  });
-  on($('pl-search'),'input',()=>renderPLList(activeCat));
-  on($('pl-new'),'click',createPromptModal);
-  renderPLList('All');
-}
-function renderPLList(cat){
-  const list=$('pl-list'); if(!list) return;
-  const search=($('pl-search')?.value||'').toLowerCase();
-  let prompts=S.prompts;
-  if(cat!=='All') prompts=prompts.filter(p=>p.cat===cat);
-  /* Prompts saved from the marketplace carry `body`, not `text`; every read goes through _promptText. */
-  if(search) prompts=prompts.filter(p=>String(p.title||'').toLowerCase().includes(search)||_promptText(p).toLowerCase().includes(search));
-  if(!prompts.length){list.innerHTML=emptyState({icon:'\uD83D\uDD0D',title:'No prompts found',sub:'Try a different search or category - or create your own prompt with the + Create button above.',btn:{label:'Create a prompt',act:'_newPromptCTA'}});return;}
-  list.innerHTML=prompts.map(p=>
-    '<div class="plc">'+
-      '<div class="plt"><span>'+escH(p.title||'')+'</span><span class="plcat">'+escH(p.cat||T('Saved'))+'</span></div>'+
-      '<div class="pltx">'+escH(_promptText(p))+'</div>'+
-      '<div style="display:flex;gap:5px;margin-top:9px">'+
-        '<button class="btn bp" style="font-size:var(--t-xs);padding:4px 11px" data-dact="usePrompt" data-darg="'+p.id+'">Use Prompt</button>'+
-        '<button class="btn bs" style="font-size:var(--t-xs);padding:4px 11px" data-dact="copyPrompt" data-darg="'+p.id+'">Copy</button>'+
-        (p.custom?'<button class="btn bd2" style="font-size:var(--t-xs);padding:4px 11px" data-dact="deletePrompt" data-darg="'+p.id+'">Delete</button>':'')+
-      '</div>'+
-    '</div>'
-  ).join('');
-}
+/* THE LIBRARY'S SCREEN IS FETCHED WITH SETTINGS (settings-panes.js, Dec 21):
+   a page few people open, out of the page everybody downloads. Using, copying
+   and deleting a prompt stay here - chat uses them too. */
+function renderPromptsView(){ _lazyScreen('settings-panes.js', renderPromptsView, 'renderPromptsView', 'Prompt Library'); }
+function createPromptModal(){ _plansLazy('createPromptModal', createPromptModal, []); }
 function usePrompt(id){
   const p=S.prompts.find(x=>x.id===id); if(!p) return;
   /* Blanks like [TOPIC] become a short form rather than brackets in the box. */
@@ -19449,32 +19419,7 @@ function deletePrompt(id){
   try{ _tombAdd('prompts', [id]); }catch(e){ _logErr('prompts.forget', e); }
   S.prompts=S.prompts.filter(p=>p.id!==id);
   store('amv_pl',S.prompts);
-  renderPLList('All');
-}
-function createPromptModal(){
-  const r=$('ovr'); if(!r) return;
-  r.innerHTML=
-    '<div class="ov" id="cp-bg"><div class="ob wide">'+
-      '<button class="oc" data-dact="closeOvr" aria-label="Close">×</button>'+
-      '<h2 style="margin-bottom:4px">Create Prompt</h2>'+
-      '<p class="ob-sub">Add a reusable prompt to your personal library.</p>'+
-      '<div class="af">'+
-        '<div><label class="lbl">Title</label><input type="text" id="cp-title" placeholder="e.g. Write a cover letter"></div>'+
-        '<div><label class="lbl">Category</label><select id="cp-cat">'+PL_CATS.filter(c=>c!=="All").map(c=>'<option>'+c+'</option>').join('')+'</select></div>'+
-        '<div><label class="lbl">Prompt Text</label><textarea id="cp-text" placeholder="Write your prompt here. Use [BRACKETS] for variables." rows="5" style="min-height:100px"></textarea></div>'+
-        '<button class="btn bp" id="cp-save" style="width:100%;padding:11px">Save to Library</button>'+
-      '</div>'+
-    '</div></div>';
-  onBackdrop($('cp-bg'),closeOvr);
-  on($('cp-save'),'click',()=>{
-    const t=$('cp-title')?.value.trim(),c=$('cp-cat')?.value,tx=$('cp-text')?.value.trim();
-    if(!t||!tx){toast('Title and prompt text required','error');return;}
-    S.prompts.unshift({id:'p'+Date.now(),title:t,cat:c,text:tx,custom:true});
-    store('amv_pl',S.prompts);
-    closeOvr();
-    renderPromptsView();
-    toast('Prompt saved to library','success');
-  });
+  if(S.tab==='prompts') renderPromptsView();
 }
 
 

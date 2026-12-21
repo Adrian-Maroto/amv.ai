@@ -266,9 +266,9 @@ section('5. Crew: the country changes the jobs, and its own lead them');
     const uni = new Set(_cwUniversalJobs().map(j => j.id));
     const lead = (cc) => [...document.querySelectorAll('#cj-grid .cj-card-b')].slice(0, 5).map(b => b.dataset.darg)
       .filter(id => !uni.has(id) && new RegExp('^(top|cc|ev)_' + cc + '_').test(id)).length;
-    cwCountry('UZ'); await new Promise(x => setTimeout(x, 900));
+    (_cwSetCountry('UZ'), renderCrewView()); await new Promise(x => setTimeout(x, 900));
     const uz = { h: (document.getElementById('cx-jobs-h') || {}).textContent || '', lead: lead('uz') };
-    cwCountry('JP'); await new Promise(x => setTimeout(x, 900));
+    (_cwSetCountry('JP'), renderCrewView()); await new Promise(x => setTimeout(x, 900));
     const jp = { h: (document.getElementById('cx-jobs-h') || {}).textContent || '', lead: lead('jp') };
     const page_ = document.querySelector('.crew-page');
     const kids = [...page_.children];

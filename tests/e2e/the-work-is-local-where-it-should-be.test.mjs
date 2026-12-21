@@ -49,7 +49,7 @@ const anonymous = await page.evaluate(() => !(window.AMV_API && window.AMV_API.h
 await page.evaluate(() => setTab('crew'));
 
 const pick = (code) => page.evaluate(async (cc) => {
-  cwCountry(cc);
+  (_cwSetCountry(cc), renderCrewView());
   const stop = Date.now() + 10000;
   while (Date.now() < stop && (_cwLocalState[cc] || 'loading') === 'loading')
     await new Promise(r => setTimeout(r, 50));
@@ -208,7 +208,7 @@ section('A lookup that fails asks once, then stops asking');
       }
       return real(u, o);
     };
-    cwCountry('FR');
+    (_cwSetCountry('FR'), renderCrewView());
     /* Waited on the condition, not on a clock. A GET is retried twice with a
        backoff, so "how long until it gives up" is a number that moves when the
        transport is tuned - and a fixed sleep would then read the screen

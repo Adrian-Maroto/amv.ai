@@ -19383,3 +19383,10 @@ html:not(.fs-scaled) .mb{font-size:1.0625rem!important}
    lost to a later rule for every button, and all four looked the same. */
 .apv-act .btn{min-height:44px}
 .apv-act .apv-reject{order:3}
+
+/* ── LAYER A562 - Work to go back to, and a prompt shown as it will be used (Build 26 audit A180, A181) ── */
+.dash-go{min-height:44px;max-width:100%;margin-bottom:var(--sp-3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl-from{margin-left:auto;font-size:var(--t-xs);font-weight:400;color:var(--mu);white-space:nowrap}
+.cp-live{display:flex;flex-direction:column;gap:var(--sp-1);padding:var(--sp-3);border:1px solid var(--bd);border-radius:var(--r-md);font-size:var(--t-sm);color:var(--mu)}
+.cp-live p{margin:0;color:var(--tx);white-space:pre-wrap;overflow-wrap:anywhere;max-height:7em;overflow:auto}
+.cp-live b{font-weight:600}

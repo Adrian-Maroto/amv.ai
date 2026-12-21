@@ -345,6 +345,58 @@ section('A169: reject does not look like edit, and a decision leaves you at the 
   ok(r.rejected === 'a3' && r.left === 'a1,a3' && r.last === 'a1' && r.none === 'mc-cmd-input', 'after a decision the next waiting job has the keyboard, and the box when none is left', r);
 }
 
+section('A178: the same six places, by the same names, on a computer and a phone');
+{
+  const doors = () => page.evaluate(async () => {
+    const shown = e => !!e && e.getClientRects().length > 0 && getComputedStyle(e).visibility !== 'hidden';
+    const out = {}, note = (k, e) => { if (shown(e) && !out[k]) out[k] = e.textContent.replace(/\s+/g, ' ').trim(); };
+    const scan = () => document.querySelectorAll('#sb .snb, #bottom-nav .bn-item, #bn-build .ctxi, #nav-new, .prof-item').forEach(e => {
+      const t = e.dataset.tab || e.dataset.bntab || e.dataset.ptab || (e.id === 'nav-new' ? 'chat' : '') || ({ Coding: 'script', Studio: 'studio' })[e.textContent.trim()]; if (t) note(t, e); });
+    setTab('chat'); await new Promise(x => setTimeout(x, 200)); scan();
+    const phone = innerWidth <= 720;
+    if (phone) { document.querySelector('[data-bntab="build"]').click(); await new Promise(x => setTimeout(x, 100)); scan(); document.getElementById('bn-build')?.remove(); if (!S.sbOpen) toggleSb(); await new Promise(x => setTimeout(x, 400)); scan(); toggleSb(); }
+    else { const b = document.querySelector('#sb [data-tab="build"]'); if (b.getAttribute('aria-expanded') !== 'true') b.click(); await new Promise(x => setTimeout(x, 400)); scan(); }
+    document.getElementById('nav-av').click(); await new Promise(x => setTimeout(x, 200)); scan(); document.body.click();
+    return out;
+  });
+  const wide = await doors(); await page.setViewportSize({ width: 390, height: 844 }); await page.waitForTimeout(300);
+  const phone = await doors(); await page.setViewportSize({ width: 1280, height: 860 }); await page.waitForTimeout(300);
+  const six = ['script', 'studio', 'crew', 'handoff', 'integrations'];
+  ok(wide.chat && phone.chat && six.every(k => wide[k] && phone[k]), 'chat, Coding, Studio, Crew, Handoff and connections are all reachable on both', { wide, phone });
+  ok(six.every(k => wide[k] === phone[k]) && !/\bdev\b/i.test(JSON.stringify([wide, phone])), 'each by one name, and never "Dev"', { wide, phone });
+}
+
+section('A180: Home goes back to the last real work, and an empty list is told apart from one still on its way');
+{
+  const r = await page.evaluate(async () => {
+    const keep = [S.convs, S.cur, _syncWaiting], now = Date.now();
+    S.convs = [{ id: 'e0', title: 'Empty one', msgs: [], created: now, updated: now }, { id: 'old', title: 'Old', msgs: [{ r: 'u', c: 'a' }], created: 1, updated: now - 9e6 },
+      { id: 'new', title: 'Lisbon trip', msgs: [{ r: 'u', c: 'a' }], created: 2, updated: now - 1000 }];
+    setTab('dashboard'); const go = document.querySelector('.dash-go'); const out = { go: go && go.textContent, rows: [...document.querySelectorAll('.ait .aiit')].map(e => e.textContent) };
+    go && go.click(); await new Promise(x => setTimeout(x, 300)); out.opened = [S.tab, S.cur];
+    S.convs = []; _syncWaiting = true; setTab('dashboard'); out.wait = [!!document.querySelector('#vc .dlg-wait'), /No conversations yet/.test(document.getElementById('vc').textContent)];
+    _syncAnswered(); out.empty = [!!document.querySelector('#vc .dlg-wait'), /No conversations yet/.test(document.getElementById('vc').textContent)];
+    [S.convs, S.cur, _syncWaiting] = keep; return out;
+  });
+  ok(r.go === 'Continue: Lisbon trip' && r.opened.join() === 'chat,new', 'Continue opens the newest chat that has something in it', r);
+  ok(r.rows.join() === 'Lisbon trip,Old', 'and an empty chat is not offered as work', r.rows);
+  ok(r.wait.join() === 'true,false' && r.empty.join() === 'false,true', 'waiting for the account shows waiting; only its answer says there are none', r);
+}
+
+section('A181: writing a prompt shows what using it will be like, and every prompt says whose it is');
+{
+  const r = await page.evaluate(async () => {
+    const keep = S.prompts; S.prompts = [{ id: 'p1', title: 'Essay', cat: 'Writing', text: 'x' }, { id: 'p1766', title: 'Mine', cat: 'Writing', text: 'y', custom: true }, { id: 'pt1', title: 'Team one', cat: 'Shared', text: 'z', custom: true }, { id: 'p1766200000000', title: 'Bought', cat: 'Imported', body: 'w' }];
+    setTab('prompts'); for (let i = 0; i < 60 && !document.querySelector('.pl-from'); i++) await new Promise(x => setTimeout(x, 100));
+    const out = { from: [...document.querySelectorAll('.pl-from')].map(e => e.textContent) };
+    document.getElementById('pl-new').click(); await new Promise(x => setTimeout(x, 200)); const live = () => document.getElementById('cp-live').textContent;
+    out.start = live(); const t = document.getElementById('cp-text'); t.value = 'Plan a week in [CITY] for [NUMBER OF PEOPLE]'; t.dispatchEvent(new Event('input')); out.typed = live();
+    out.labels = ['cp-title', 'cp-cat', 'cp-text'].every(id => document.querySelector('label[for="' + id + '"]')); closeOvr(); S.prompts = keep; return out;
+  });
+  ok(r.from.join('|') === 'From AMV|Only you|Shared by your team|From the marketplace', 'AMV’s, yours, the team’s and the marketplace’s are told apart', r.from);
+  ok(/^For example.*AMV asks for: Job title, Company$/.test(r.start) && /^When you use it.*AMV asks for: City, Number of people$/.test(r.typed) && r.labels, 'the example becomes your own words as you type', r);
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold-2') > 0) process.exitCode = 1;

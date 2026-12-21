@@ -59,6 +59,8 @@ const visit = async (from, width = 1280) => {
       dropdown: !!document.getElementById('cw-country'),
       more: !!document.querySelector('[data-dact="cjDirectory"]') && !!document.querySelector('[data-dact="cjCountry"]'),
       cls: window.__cls, src: window.__src.slice(0, 4),
+      /* The next ones, one press away (twelve first since Dec 21). Last, so the press is not counted as movement. */
+      next: (() => { const b = document.querySelector('#cj-grid .cj-more'); if (b) b.click(); return [...document.querySelectorAll('#cj-grid .cj-card-t')].map(e => e.textContent.trim()).slice(0, 24); })(),
     };
   });
   await ctx.close();
@@ -78,7 +80,7 @@ section('From Spain, with an English (US) browser');
      bottom, never the top ten; _cwOwnCovers). */
   ok(r.made.slice(0, 8).some(t => /^Renta/.test(t)) && !r.made.slice(0, 10).some(t => /^Tax deadlines and forms/.test(t)),
      'with Spain’s own tax job among the first on the page, not a template repeating it', r.made.slice(0, 10));
-  ok(r.titles.concat(r.made).some(t => /Renta/.test(t)) && r.made.some(t => /DNI|NIE/.test(t)), 'with the Renta and the DNI among the first on the page', r.made.slice(0, 6));
+  ok(r.titles.concat(r.made).some(t => /Renta/.test(t)) && r.next.some(t => /DNI|NIE/.test(t)), 'with the Renta among the first and the DNI in the next ones', { made: r.made.slice(0, 6), next: r.next });
   ok(!r.dropdown, 'with no country dropdown', r.dropdown);
   ok(r.more, 'with the country switch and every other country’s jobs one press away', r.more);
   ok(r.cls < 0.001, 'and the list arrives without moving the page', { cls: +r.cls.toFixed(4), src: r.src });

@@ -2943,3 +2943,89 @@ function _shareReportsWire(host){
   }));
 }
 try{ window._loadReports=_loadReports; }catch(e){}
+
+/* === PROMPT LIBRARY (moved here from 07-workspace-memory.js, Dec 21) === */
+const PL_CATS=['All','Writing','Coding','Business','Education','Creative','Math','Language','Analysis','Career','3D'];
+
+function renderPromptsView(){
+  const vc=$('vc'); if(!vc) return;
+  const cats=PL_CATS.map(c=>'<button class="stb '+(c==='All'?'on':'')+'" data-cat="'+c+'">'+c+'</button>').join('');
+  vc.innerHTML=
+    '<div class="sv fi"><div class="vi">'+
+      '<h2>Prompt Library</h2>'+
+      '<p class="vsub">Ready-to-use prompts for every task. Click any prompt to load it into chat, or create your own.</p>'+
+      '<div style="display:flex;gap:8px;margin-bottom:4px">'+
+        '<input type="text" id="pl-search" placeholder="Search prompts…" style="flex:1;font-size:var(--t-base)">'+
+        '<button class="btn bp" id="pl-new" style="font-size:var(--t-sm);white-space:nowrap">+ Create</button>'+
+      '</div>'+
+      '<div style="display:flex;gap:5px;flex-wrap:wrap" id="pl-cats">'+cats+'</div>'+
+      '<div id="pl-list" style="display:flex;flex-direction:column;gap:8px"></div>'+
+    '</div></div>';
+  
+  let activeCat='All';
+  document.querySelectorAll('#pl-cats .stb').forEach(b=>{
+    on(b,'click',()=>{ activeCat=b.dataset.cat; document.querySelectorAll('#pl-cats .stb').forEach(x=>x.classList.toggle('on',x===b)); renderPLList(activeCat); });
+  });
+  on($('pl-search'),'input',()=>renderPLList(activeCat));
+  on($('pl-new'),'click',createPromptModal);
+  renderPLList('All');
+}
+function renderPLList(cat){
+  const list=$('pl-list'); if(!list) return;
+  const search=($('pl-search')?.value||'').toLowerCase();
+  let prompts=S.prompts;
+  if(cat!=='All') prompts=prompts.filter(p=>p.cat===cat);
+  /* Prompts saved from the marketplace carry `body`, not `text`; every read goes through _promptText. */
+  if(search) prompts=prompts.filter(p=>String(p.title||'').toLowerCase().includes(search)||_promptText(p).toLowerCase().includes(search));
+  if(!prompts.length){list.innerHTML=emptyState({icon:'\uD83D\uDD0D',title:'No prompts found',sub:'Try a different search or category - or create your own prompt with the + Create button above.',btn:{label:'Create a prompt',act:'_newPromptCTA'}});return;}
+  list.innerHTML=prompts.map(p=>
+    '<div class="plc">'+
+      '<div class="plt"><span>'+escH(p.title||'')+'</span><span class="plcat">'+escH(p.cat||T('Saved'))+'</span><span class="pl-from">'+escH(T(_promptFrom(p)))+'</span></div>'+
+      '<div class="pltx">'+escH(_promptText(p))+'</div>'+
+      '<div style="display:flex;gap:5px;margin-top:9px">'+
+        '<button class="btn bp" style="font-size:var(--t-xs);padding:4px 11px" data-dact="usePrompt" data-darg="'+p.id+'">Use Prompt</button>'+
+        '<button class="btn bs" style="font-size:var(--t-xs);padding:4px 11px" data-dact="copyPrompt" data-darg="'+p.id+'">Copy</button>'+
+        (p.custom?'<button class="btn bd2" style="font-size:var(--t-xs);padding:4px 11px" data-dact="deletePrompt" data-darg="'+p.id+'">Delete</button>':'')+
+      '</div>'+
+    '</div>'
+  ).join('');
+}
+/* WHOSE IT IS (Build 26 audit A181): your own, a teammate's, or one that came
+   with AMV or the marketplace - so Delete and Edit never surprise anybody. */
+function _promptFrom(p){ return p.cat==='Shared' ? 'Shared by your team' : p.custom ? 'Only you' : /^p\d{1,3}$/.test(String(p.id)) ? 'From AMV' : 'From the marketplace'; }
+function createPromptModal(){
+  const r=$('ovr'); if(!r) return;
+  r.innerHTML=
+    '<div class="ov" id="cp-bg"><div class="ob wide">'+
+      '<button class="oc" data-dact="closeOvr" aria-label="Close">×</button>'+
+      '<h2 id="cp-h" style="margin-bottom:4px">Create Prompt</h2>'+
+      '<p class="ob-sub">'+escH(T('Only you see it. Put anything that changes each time in [CAPITALS] and AMV asks you for it.'))+'</p>'+
+      '<div class="af">'+
+        '<div><label class="lbl" for="cp-title">Title</label><input type="text" id="cp-title" placeholder="e.g. Write a cover letter"></div>'+
+        '<div><label class="lbl" for="cp-cat">Category</label><select id="cp-cat">'+PL_CATS.filter(c=>c!=="All").map(c=>'<option>'+c+'</option>').join('')+'</select></div>'+
+        '<div><label class="lbl" for="cp-text">Prompt Text</label><textarea id="cp-text" placeholder="Write your prompt here. Use [BRACKETS] for variables." rows="5" style="min-height:100px"></textarea></div>'+
+        '<div class="cp-live" id="cp-live" role="status"></div>'+
+        '<button class="btn bp" id="cp-save" style="width:100%;padding:11px">Save to Library</button>'+
+      '</div>'+
+    '</div></div>';
+  /* What using it will be like, as it is typed - an example until then. */
+  const live=()=>{ const box=$('cp-live'); if(!box) return;
+    const own=$('cp-text').value.trim(), tx=own||'Write a cover letter for a [JOB TITLE] role at [COMPANY].', q=_templateBlanks(tx);
+    const p=document.createElement('p'); p.textContent=tx;
+    const b=document.createElement('b'); b.textContent=T(own?'When you use it':'For example');
+    const s=document.createElement('span'); s.textContent=q.length?T('AMV asks for: {0}').replace('{0}',()=>q.map(x=>x.charAt(0)+x.slice(1).toLowerCase()).join(', ')):T('It goes into the chat box as it is.');
+    box.replaceChildren(b,p,s); };
+  on($('cp-text'),'input',live); live();
+  onBackdrop($('cp-bg'),closeOvr);
+  on($('cp-save'),'click',()=>{
+    const t=$('cp-title')?.value.trim(),c=$('cp-cat')?.value,tx=$('cp-text')?.value.trim();
+    if(!t||!tx){toast('Title and prompt text required','error');return;}
+    S.prompts.unshift({id:'p'+Date.now(),title:t,cat:c,text:tx,custom:true});
+    store('amv_pl',S.prompts);
+    closeOvr();
+    renderPromptsView();
+    toast('Prompt saved to library','success');
+  });
+}
+window.createPromptModal=createPromptModal;
+window.renderPromptsView=renderPromptsView;

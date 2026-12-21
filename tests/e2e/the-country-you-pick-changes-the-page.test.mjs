@@ -78,7 +78,7 @@ section('A server that never says where you are does not leave the list waiting'
   const r = await page.evaluate(async () => {
     const real = AMV_API.where;
     AMV_API.where = () => new Promise(() => {});        // asked, never answered
-    _cwHere = ''; _cwHereAsked = false; _cwHereDone = false; cwCountry('-');
+    _cwHere = ''; _cwHereAsked = false; _cwHereDone = false; (_cwSetCountry('-'), renderCrewView());
     try { sessionStorage.removeItem('amv_cw_here'); } catch (e) {}
     setTab('chat'); setTab('crew');
     await new Promise(res => setTimeout(res, 2200));
@@ -92,12 +92,12 @@ section('A server that never says where you are does not leave the list waiting'
 
 section('A different country changes the list');
 {
-  await page.evaluate(() => cwCountry('UZ'));
+  await page.evaluate(() => (_cwSetCountry('UZ'), renderCrewView()));
   await page.waitForTimeout(500);
   const a = await catalogue();
   ok(/Uzbekistan/.test(a.head), 'the heading names Uzbekistan', a.head);
   ok(a.top.some(t => /^UZ /.test(t)), 'led by work that only exists there', a.top);
-  await page.evaluate(() => cwCountry('JP'));
+  await page.evaluate(() => (_cwSetCountry('JP'), renderCrewView()));
   await page.waitForTimeout(500);
   const b = await catalogue();
   ok(/Japan/.test(b.head) && b.top.some(t => /^JP /.test(t)), 'and Japan’s own work when it is Japan', b.top);
@@ -106,7 +106,7 @@ section('A different country changes the list');
 
 section('A country with nothing written for it borrows nothing');
 {
-  await page.evaluate(() => cwCountry('MN'));
+  await page.evaluate(() => (_cwSetCountry('MN'), renderCrewView()));
   await page.waitForTimeout(500);
   const c = await catalogue();
   ok(/Mongolia/.test(c.head) && c.all.length > 0, 'Mongolia still gets a list', c.head);
@@ -116,7 +116,7 @@ section('A country with nothing written for it borrows nothing');
 section('Every other country is one press away');
 {
   const r = await page.evaluate(async () => {
-    cwCountry('US'); await new Promise(res => setTimeout(res, 300));
+    (_cwSetCountry('US'), renderCrewView()); await new Promise(res => setTimeout(res, 300));
     cjCountry(); for (let i = 0; i < 40 && !document.getElementById('ccp-list'); i++) await new Promise(res => setTimeout(res, 50));
     const n = document.querySelectorAll('#ccp-list [data-ccp]').length;
     document.querySelector('#ccp-list [data-ccp="JP"]').click();
@@ -124,7 +124,7 @@ section('Every other country is one press away');
     const titles = (_cjList() || []).map(j => j.title);
     const out = { n, titles: titles.slice(0, 8), jp: titles.filter(t => /^JP /.test(t)).length, other: titles.filter(t => /^(UZ|US) /.test(t)).length,
       mine: loadStr('amv_cw_country') === 'JP', head: document.getElementById('cx-jobs-h').textContent };
-    cwCountry('US');
+    (_cwSetCountry('US'), renderCrewView());
     return out;
   });
   ok(r.n === CW_N, 'every country with work written for it is listed', r.n);

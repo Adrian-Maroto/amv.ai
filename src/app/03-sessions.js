@@ -489,18 +489,21 @@ function loginUser(acct) {
    runs once per session either way. The flag is cleared on sign-out so the
    next account starts clean. start() is separately idempotent: its
    subscriptions are permanent, and a second set would double every push. */
-let _syncBooted = false;
+/* True from opening until the account's copy has answered (Build 26 A180): an
+   empty list means nothing yet, not that there is nothing. */
+let _syncBooted = false, _syncWaiting = false;
+function _syncAnswered(){ if(!_syncWaiting) return; _syncWaiting = false; if(S.tab === 'dashboard') renderDashboard(); }
 function _syncBootstrap(){
   try{
     if(_syncBooted) return false;
     if(typeof AMVSync === 'undefined' || !AMVSync.enabled()) return false;
-    _syncBooted = true;
+    _syncBooted = _syncWaiting = true;
     AMVSync.pull().then(pulled=>{
       /* The pull repaints what changed itself; a second, unconditional
          repaint here rebuilt the open screen again for nothing. */
       if(pulled){ try{ updateSbUser&&updateSbUser(); }catch(e){} }
       try{ AMVSync.push(); }catch(e){}
-    }).catch(e=>{ try{ _logErr('sync.bootstrap', e); }catch(_e){} });
+    }).catch(e=>{ try{ _logErr('sync.bootstrap', e); }catch(_e){} }).then(_syncAnswered);
     AMVSync.start();
     return true;
   }catch(e){ try{ _logErr('sync.bootstrap', e); }catch(_e){} return false; }

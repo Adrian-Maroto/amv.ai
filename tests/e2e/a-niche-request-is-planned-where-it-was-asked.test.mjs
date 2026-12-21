@@ -25,14 +25,14 @@ await page.evaluate(() => document.getElementById('ck')?.remove());
 section('Choosing a country puts it in the sentence');
 {
   const r = await page.evaluate(() => {
-    cwCountry('ES');
+    (_cwSetCountry('ES'), renderCrewView());
     const es = _feasWhere();
-    cwCountry('JP');
+    (_cwSetCountry('JP'), renderCrewView());
     const jp = _feasWhere();
     /* "Everywhere" had a control, and it is gone: Crew is for the country
        somebody is in. A stored "everywhere" from before is no choice at all,
        so the planner is told where they actually are, not nothing. */
-    cwCountry('-');
+    (_cwSetCountry('-'), renderCrewView());
     const none = _feasWhere();
     return { es, jp, none, here: (CW_WORLD_COUNTRIES.find(c => c[0] === _cwCountryGuess()) || [])[1] || '' };
   });
@@ -43,7 +43,7 @@ section('Choosing a country puts it in the sentence');
 
 section('It tells the planner an unfamiliar service is a thing to look up');
 {
-  const r = await page.evaluate(() => { cwCountry('BR'); return _feasWhere(); });
+  const r = await page.evaluate(() => { (_cwSetCountry('BR'), renderCrewView()); return _feasWhere(); });
   ok(/local service, tax, form/.test(r), 'it names what kinds of thing to resolve locally');
   ok(/not a reason to say it cannot be done/.test(r),
      'and says outright that an unfamiliar local service is not an impossibility');
@@ -52,7 +52,7 @@ section('It tells the planner an unfamiliar service is a thing to look up');
 section('It reaches the planner, on the data side of the turn');
 {
   const r = await page.evaluate(async () => {
-    cwCountry('ES');
+    (_cwSetCountry('ES'), renderCrewView());
     /* Stubbed at the two seams the planner actually uses, so what is captured
        is the real call this code makes rather than a re-reading of it. */
     const realReady = window._aiBackendReady, realComplete = window.aiComplete;
