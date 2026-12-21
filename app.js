@@ -2469,7 +2469,7 @@ window._newPromptCTA=_newPromptCTA;
    Runs after render so it covers dynamically-created controls too.
    Enterprise buyers audit this; it also helps every keyboard user.
    ============================================================ */
-const _TAB_LABELS={dashboard:'Dashboard',chat:'Chat',workspaces:'Projects',memory:'Memory',team:'Team',usage:'Usage',billing:'Billing',plans:'Plans',upgrade:'Upgrade',settings:'Settings',help:'Help Center',apps:'Integrations',tasks:'Tasks',integrations:'Integrations',crew:'Crew',build:'Build',script:'Coding',dev:'Script',lab:'Script',studio:'Studio',handoff:'Handoff',handoffs:'My handoffs',market:'Marketplace'};
+const _TAB_LABELS={dashboard:'Dashboard',chat:'Chat',workspaces:'Projects',memory:'Memory',team:'Team',usage:'Usage',billing:'Billing',plans:'Plans',upgrade:'Upgrade',settings:'Settings',help:'Help Center',apps:'Integrations',tasks:'Tasks',integrations:'Integrations',crew:'Crew',build:'Build',script:'Coding',dev:'Coding',lab:'Coding',studio:'Studio',handoff:'Handoff',handoffs:'My handoffs',market:'Marketplace'};
 function _initA11y(){
   try{
     // landmark roles
@@ -12394,7 +12394,8 @@ function _toggleResearch(){
 }
 
 function _openResearchMenu(){
-  document.querySelectorAll('.research-menu').forEach(m=>m.remove());
+  /* One menu at a time: a shortcut can open this while the engine list is up. */
+  document.querySelectorAll('.research-menu,.model-picker').forEach(m=>m.remove());
   const rb=$('research-btn'); if(!rb) return;
   /* Research lives in the "+" menu now, and its own button shows only while
      it is on - so the menu opens off whichever of the two is on screen. */

@@ -3415,7 +3415,8 @@ function _toggleResearch(){
 }
 
 function _openResearchMenu(){
-  document.querySelectorAll('.research-menu').forEach(m=>m.remove());
+  /* One menu at a time: a shortcut can open this while the engine list is up. */
+  document.querySelectorAll('.research-menu,.model-picker').forEach(m=>m.remove());
   const rb=$('research-btn'); if(!rb) return;
   /* Research lives in the "+" menu now, and its own button shows only while
      it is on - so the menu opens off whichever of the two is on screen. */

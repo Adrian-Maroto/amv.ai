@@ -724,8 +724,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good to see you, Dee.Good to see you, Dee.",
-   "drew": 232,
+   "heading": "Good morning, DeeGood morning, Dee",
+   "drew": 224,
    "overlayOpen": false,
    "menu": ""
   },
@@ -738,10 +738,10 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good to see you, Dee.Good to see you, Dee.",
-   "drew": 232,
+   "heading": "Good morning, DeeGood morning, Dee",
+   "drew": 224,
    "overlayOpen": false,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/command-palette",
@@ -755,7 +755,7 @@
    "heading": "",
    "drew": 732,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/shortcuts",
@@ -769,7 +769,7 @@
    "heading": "",
    "drew": 468,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/schedules",
@@ -783,7 +783,7 @@
    "heading": "Running jobs",
    "drew": 474,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/crew-settings",
@@ -797,7 +797,7 @@
    "heading": "Crew settings",
    "drew": 1525,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/crew-directory",
@@ -809,9 +809,9 @@
    "pane": "account",
    "dialog": true,
    "heading": "All jobs",
-   "drew": 4556,
+   "drew": 4578,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/handoff-picker",
@@ -825,7 +825,7 @@
    "heading": "",
    "drew": 360,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/files",
@@ -839,7 +839,7 @@
    "heading": "Your files",
    "drew": 187,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/history",
@@ -853,7 +853,7 @@
    "heading": "Archived & Trash",
    "drew": 168,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/history-import",
@@ -867,7 +867,7 @@
    "heading": "Bring your chats from another assistant",
    "drew": 280,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/whats-new",
@@ -881,7 +881,7 @@
    "heading": "",
    "drew": 1911,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/feedback",
@@ -895,7 +895,7 @@
    "heading": "",
    "drew": 108,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/terms",
@@ -909,7 +909,7 @@
    "heading": "Terms of Service",
    "drew": 2645,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/privacy-notice",
@@ -923,7 +923,7 @@
    "heading": "Privacy Policy",
    "drew": 5140,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/accessibility",
@@ -937,7 +937,7 @@
    "heading": "Accessibility",
    "drew": 1711,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/research-watch",
@@ -951,7 +951,7 @@
    "heading": "",
    "drew": 487,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/cowork",
@@ -965,7 +965,7 @@
    "heading": "Give AMV an outcome",
    "drew": 818,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/bank-link",
@@ -979,7 +979,7 @@
    "heading": "Link a bank",
    "drew": 471,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/checkout",
@@ -993,7 +993,7 @@
    "heading": "Configure your plan",
    "drew": 1359,
    "overlayOpen": false,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/status",
@@ -1007,7 +1007,7 @@
    "heading": "",
    "drew": 488,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/signup",
@@ -1021,7 +1021,7 @@
    "heading": "Create your account",
    "drew": 270,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/signin",
@@ -1035,7 +1035,7 @@
    "heading": "Welcome back",
    "drew": 253,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/forgot",
@@ -1049,7 +1049,7 @@
    "heading": "",
    "drew": 110,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/shared-links",
@@ -1063,7 +1063,7 @@
    "heading": "Shared conversations",
    "drew": 240,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/usage-policy",
@@ -1077,7 +1077,7 @@
    "heading": "Usage Policy",
    "drew": 2038,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/research-depth",
@@ -1088,8 +1088,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good to see you, Dee.Good to see you, Dee.",
-   "drew": 232,
+   "heading": "Good morning, DeeGood morning, Dee",
+   "drew": 224,
    "overlayOpen": false,
    "menu": "Research mode AMV searches many sources and writes a report with citations. Quick research ~10-20 sources, under a minute Deep research 50+ sources, a few minutes Exhaustive Hundreds of sources, several minutes"
   },
@@ -1102,8 +1102,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good morning, DeeGood morning, Dee",
-   "drew": 193,
+   "heading": "Good to see you, Dee.Good to see you, Dee.",
+   "drew": 201,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1397,7 +1397,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "What should we code?",
-   "drew": 433,
+   "drew": 437,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1411,7 +1411,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "What code should we revise?",
-   "drew": 513,
+   "drew": 517,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1833,7 +1833,7 @@
    "heading": "Good to see you, Dee.Good to see you, Dee.",
    "drew": 201,
    "overlayOpen": false,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/command-palette",
@@ -1847,7 +1847,7 @@
    "heading": "",
    "drew": 732,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/shortcuts",
@@ -1861,7 +1861,7 @@
    "heading": "",
    "drew": 468,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/schedules",
@@ -1875,7 +1875,7 @@
    "heading": "Running jobs",
    "drew": 474,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/crew-settings",
@@ -1889,7 +1889,7 @@
    "heading": "Crew settings",
    "drew": 1525,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/crew-directory",
@@ -1903,7 +1903,7 @@
    "heading": "All jobs",
    "drew": 4578,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/handoff-picker",
@@ -1917,7 +1917,7 @@
    "heading": "",
    "drew": 360,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/files",
@@ -1931,7 +1931,7 @@
    "heading": "Your files",
    "drew": 187,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/history",
@@ -1945,7 +1945,7 @@
    "heading": "Archived & Trash",
    "drew": 168,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/history-import",
@@ -1959,7 +1959,7 @@
    "heading": "Bring your chats from another assistant",
    "drew": 280,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/whats-new",
@@ -1973,7 +1973,7 @@
    "heading": "",
    "drew": 1911,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/feedback",
@@ -1987,7 +1987,7 @@
    "heading": "",
    "drew": 108,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/terms",
@@ -2001,7 +2001,7 @@
    "heading": "Terms of Service",
    "drew": 2645,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/privacy-notice",
@@ -2015,7 +2015,7 @@
    "heading": "Privacy Policy",
    "drew": 5140,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/accessibility",
@@ -2029,7 +2029,7 @@
    "heading": "Accessibility",
    "drew": 1711,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/research-watch",
@@ -2043,7 +2043,7 @@
    "heading": "",
    "drew": 487,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/cowork",
@@ -2057,7 +2057,7 @@
    "heading": "Give AMV an outcome",
    "drew": 818,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/bank-link",
@@ -2071,7 +2071,7 @@
    "heading": "Link a bank",
    "drew": 471,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/checkout",
@@ -2085,7 +2085,7 @@
    "heading": "Configure your plan",
    "drew": 1381,
    "overlayOpen": false,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/status",
@@ -2099,7 +2099,7 @@
    "heading": "",
    "drew": 488,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/signup",
@@ -2113,7 +2113,7 @@
    "heading": "Create your account",
    "drew": 270,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/signin",
@@ -2127,7 +2127,7 @@
    "heading": "Welcome back",
    "drew": 253,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/forgot",
@@ -2141,7 +2141,7 @@
    "heading": "",
    "drew": 110,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/shared-links",
@@ -2155,7 +2155,7 @@
    "heading": "Shared conversations",
    "drew": 240,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/usage-policy",
@@ -2169,7 +2169,7 @@
    "heading": "Usage Policy",
    "drew": 2038,
    "overlayOpen": true,
-   "menu": ""
+   "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
   {
    "key": "overlay/research-depth",
