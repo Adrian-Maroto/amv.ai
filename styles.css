@@ -19413,3 +19413,14 @@ html:not(.fs-scaled) .mb{font-size:1.0625rem!important}
 
 /* ── LAYER A565 - A shared page says it is loading (Build 26 audit A215) ── */
 .shared-wait{color:var(--mu);font-size:var(--t-sm);padding:var(--sp-3)}
+
+/* ── LAYER A566 - Every way in is the same size, and one of them is blue (Build 26 audit A194, A195) ── */
+#auth-bg .gbtn{min-height:44px;border-radius:var(--r-pill)!important}
+#auth-bg .af input:not([tabindex="-1"]),.fp-modal .fp-in{min-height:44px;border-radius:var(--r-md)!important}
+.fp-modal .fp-go{min-height:44px}
+#auth-bg .gbtn[aria-busy],#auth-sso[aria-busy]{opacity:.75}
+.auth-stop{align-self:center;min-height:44px;padding:0 var(--sp-3);background:none;border:0;color:var(--accent-txt);font:inherit;font-size:var(--t-sm);cursor:pointer}
+/* A hidden button is hidden. `.btn` sets display, which beats the browser's own
+   rule for `hidden` - so sign-up showed "Create Free Account" beside the
+   passkey button, with the password it needs not on the screen. */
+.btn[hidden]{display:none!important}

@@ -1301,14 +1301,14 @@ const AMV_API = {
   /* The device's passkey answering a challenge AMV minted for `purpose`:
      { cid, credential } as the server reads it. 'stepup' proves it is the
      signed-in person, for something that cannot be undone. */
-  async passkeyGet(purpose){
+  async passkeyGet(purpose, signal){
     const b = (s) => { const t = String(s).replace(/-/g, '+').replace(/_/g, '/'); const x = atob(t + '='.repeat((4 - t.length % 4) % 4)); const u = new Uint8Array(x.length); for(let i = 0; i < x.length; i++) u[i] = x.charCodeAt(i); return u.buffer; };
     const e = (buf) => { let s = ''; for(const x of new Uint8Array(buf)) s += String.fromCharCode(x); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
     const o = await (await this._fetch('/auth/passkey/options', {method:'POST', body:JSON.stringify({purpose})})).json().catch(()=>({}));
     if(!o.cid){ const er=new Error(_refusalText(o, 'Passkeys are not available right now.')); er.code=o.code; throw er; }
     const pk = Object.assign({}, o.publicKey, { challenge: b(o.publicKey.challenge) });
     if(Array.isArray(o.publicKey.allowCredentials)) pk.allowCredentials = o.publicKey.allowCredentials.map(c => ({ type: c.type, id: b(c.id) }));
-    const c = await navigator.credentials.get({ publicKey: pk });
+    const c = await navigator.credentials.get(signal ? { publicKey: pk, signal } : { publicKey: pk });
     const res = c.response;
     return { cid: o.cid, credential: { id:c.id, type:c.type, response:{ clientDataJSON:e(res.clientDataJSON), authenticatorData:e(res.authenticatorData),
       signature:e(res.signature), userHandle: res.userHandle ? e(res.userHandle) : '' } } };
@@ -1333,9 +1333,9 @@ const AMV_API = {
     if(d.token){ this._setTokens(d); return d; }
     { const er=new Error(_refusalText(d, 'That passkey did not create an account.')); if(d.code) er.code=d.code; throw er; }
   },
-  async passkeySignin(){
+  async passkeySignin(signal){
     if(!this.live) return null;
-    const r = await this._fetch('/auth/passkey/signin', {method:'POST', body:JSON.stringify(await this.passkeyGet('signin'))});
+    const r = await this._fetch('/auth/passkey/signin', {method:'POST', body:JSON.stringify(await this.passkeyGet('signin', signal))});
     const d = await r.json().catch(()=>({}));
     if(d.token){ if(d.deviceToken && d.email) _devTokSet(d.email, d.deviceToken); this._setTokens(d); return d; }
     { const er=new Error(_refusalText(d, 'That passkey did not sign you in.')); if(d.code) er.code=d.code; throw er; }

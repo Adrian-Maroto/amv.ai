@@ -50,6 +50,45 @@ section('A215: a shared page that is slow offers another try, and a cut link say
   await share.close();
 }
 
+section('A194: sign-in, sign-up and reset share one size of button and field, and one blue button');
+{
+  const r = await page.evaluate(async () => {
+    const see = root => { const v = e => e.getClientRects().length > 0; const btn = [...root.querySelectorAll('button')].filter(v), blue = getComputedStyle(document.documentElement).getPropertyValue('--accent-fill').trim();
+      const probe = document.createElement('i'); probe.style.background = 'var(--accent-fill)'; root.append(probe); const fill = getComputedStyle(probe).backgroundColor; probe.remove();
+      const box = [...root.querySelectorAll('.gbtn,.btn')].filter(v), f = [...root.querySelectorAll('input')].filter(e => v(e) && e.tabIndex >= 0);
+      return { blue: btn.filter(b => getComputedStyle(b).backgroundColor === fill).length, h: [...new Set(box.map(b => Math.round(b.getBoundingClientRect().height)))], round: [...new Set(box.map(b => parseFloat(getComputedStyle(b).borderTopLeftRadius) >= 22))], fh: [...new Set(f.map(b => Math.round(b.getBoundingClientRect().height)))], surface: getComputedStyle(root.querySelector('.ob') || root.querySelector('.fp-modal')).backgroundColor }; };
+    const out = {}, o = document.getElementById('ovr');
+    openAuth('login'); await new Promise(x => setTimeout(x, 300)); out.login = see(o); openAuth('signup'); await new Promise(x => setTimeout(x, 300)); out.signup = see(o);
+    openForgot('a@b.co'); await new Promise(x => setTimeout(x, 300)); out.reset = see(o); closeOvr(); return out;
+  });
+  const all = Object.values(r);
+  ok(all.every(x => x.blue === 1), 'each has exactly one blue button', r);
+  ok(all.every(x => x.h.join() === '44' && x.round.join() === 'true' && x.fh.length === 1) && new Set(all.map(x => x.fh[0])).size === 1, 'and every button and field is the same size', r);
+}
+
+section('A195: Google, a passkey and a company say they are waiting, can be cancelled, and can be tried again');
+{
+  const r = await page.evaluate(async () => {
+    const wait = ms => new Promise(x => setTimeout(x, ms)), out = {}; const b = id => document.getElementById(id), stop = () => document.querySelector('.auth-stop');
+    const st = id => ({ t: b(id).textContent.trim(), off: b(id).disabled, busy: b(id).getAttribute('aria-busy') });
+    const sso = AMV_API.ssoStart, pk = AMV_API.passkeySignin; const err = () => b('auth-err').textContent;
+    openAuth('login'); await wait(100); const label = st('pk-btn').t;
+    let aborted = false; AMV_API.passkeySignin = (sig) => new Promise((_, no) => sig.addEventListener('abort', () => { aborted = true; no(Object.assign(new Error('x'), { name: 'AbortError' })); }));
+    b('pk-btn').click(); await wait(30); out.pkWait = st('pk-btn'); stop().click(); await wait(30); out.pkAfter = [st('pk-btn'), aborted, err(), !!stop(), document.activeElement.id]; out.label = label;
+    AMV_API.passkeySignin = async () => { throw Object.assign(new Error('x'), { name: 'NotAllowedError' }); }; b('pk-btn').click(); await wait(50); out.pkFail = [err(), st('pk-btn').off];
+    b('a-email').value = 'ana@acme.com'; let went = 0, answer; AMV_API.ssoStart = () => new Promise(ok => { went++; answer = ok; });
+    b('auth-sso').click(); await wait(30); out.ssoWait = st('auth-sso'); b('auth-sso').click(); stop().click(); answer({ sso: true, url: 'https://login.example/' }); await wait(50); out.sso = [went, st('auth-sso').t, location.pathname];
+    let cb, cancelled = 0; window.google = { accounts: { id: { prompt: f => { cb = f; }, cancel: () => { cancelled++; } } } }; saveStr('amv_gauth', 'cid');
+    b('g-btn').click(); await wait(30); out.gWait = st('g-btn'); cb({ isNotDisplayed: () => true }); await wait(30); out.gFail = [err(), st('g-btn').off, !!b('g-btn').querySelector('svg')];
+    b('g-btn').click(); await wait(30); stop().click(); out.gCancel = cancelled; saveStr('amv_gauth', ''); delete window.google;
+    AMV_API.ssoStart = sso; AMV_API.passkeySignin = pk; closeOvr(); return out;
+  });
+  ok(r.pkWait.t === 'Waiting for your passkey…' && r.ssoWait.t === 'Opening your company’s sign-in…' && r.gWait.t === 'Waiting for Google…' && [r.pkWait, r.ssoWait, r.gWait].every(x => x.off && x.busy === 'true'), 'the one pressed says what it is waiting for, and cannot be pressed twice', r);
+  ok(r.pkAfter[0].t === r.label && !r.pkAfter[0].off && r.pkAfter[1] && r.pkAfter[2] === '' && !r.pkAfter[3] && r.pkAfter[4] === 'pk-btn', 'Cancel ends it, says nothing went wrong, and leaves you on the button', r.pkAfter);
+  ok(r.sso[0] === 1 && /company/.test(r.sso[1]) && r.gCancel === 1, 'a company’s answer after Cancel takes you nowhere, and Google’s window is closed', r);
+  ok(/prompt was closed/.test(r.pkFail[0]) && !r.pkFail[1] && /couldn’t open/.test(r.gFail[0]) && !r.gFail[1] && r.gFail[2], 'what went wrong is said in the form, with the button whole and ready again', r);
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold-3') > 0) process.exitCode = 1;

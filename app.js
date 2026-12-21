@@ -1301,14 +1301,14 @@ const AMV_API = {
   /* The device's passkey answering a challenge AMV minted for `purpose`:
      { cid, credential } as the server reads it. 'stepup' proves it is the
      signed-in person, for something that cannot be undone. */
-  async passkeyGet(purpose){
+  async passkeyGet(purpose, signal){
     const b = (s) => { const t = String(s).replace(/-/g, '+').replace(/_/g, '/'); const x = atob(t + '='.repeat((4 - t.length % 4) % 4)); const u = new Uint8Array(x.length); for(let i = 0; i < x.length; i++) u[i] = x.charCodeAt(i); return u.buffer; };
     const e = (buf) => { let s = ''; for(const x of new Uint8Array(buf)) s += String.fromCharCode(x); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
     const o = await (await this._fetch('/auth/passkey/options', {method:'POST', body:JSON.stringify({purpose})})).json().catch(()=>({}));
     if(!o.cid){ const er=new Error(_refusalText(o, 'Passkeys are not available right now.')); er.code=o.code; throw er; }
     const pk = Object.assign({}, o.publicKey, { challenge: b(o.publicKey.challenge) });
     if(Array.isArray(o.publicKey.allowCredentials)) pk.allowCredentials = o.publicKey.allowCredentials.map(c => ({ type: c.type, id: b(c.id) }));
-    const c = await navigator.credentials.get({ publicKey: pk });
+    const c = await navigator.credentials.get(signal ? { publicKey: pk, signal } : { publicKey: pk });
     const res = c.response;
     return { cid: o.cid, credential: { id:c.id, type:c.type, response:{ clientDataJSON:e(res.clientDataJSON), authenticatorData:e(res.authenticatorData),
       signature:e(res.signature), userHandle: res.userHandle ? e(res.userHandle) : '' } } };
@@ -1333,9 +1333,9 @@ const AMV_API = {
     if(d.token){ this._setTokens(d); return d; }
     { const er=new Error(_refusalText(d, 'That passkey did not create an account.')); if(d.code) er.code=d.code; throw er; }
   },
-  async passkeySignin(){
+  async passkeySignin(signal){
     if(!this.live) return null;
-    const r = await this._fetch('/auth/passkey/signin', {method:'POST', body:JSON.stringify(await this.passkeyGet('signin'))});
+    const r = await this._fetch('/auth/passkey/signin', {method:'POST', body:JSON.stringify(await this.passkeyGet('signin', signal))});
     const d = await r.json().catch(()=>({}));
     if(d.token){ if(d.deviceToken && d.email) _devTokSet(d.email, d.deviceToken); this._setTokens(d); return d; }
     { const er=new Error(_refusalText(d, 'That passkey did not sign you in.')); if(d.code) er.code=d.code; throw er; }
@@ -6026,19 +6026,42 @@ async function signUpWithPasskey(){
 }
 try{ window.signUpWithPasskey=signUpWithPasskey; }catch(e){}
 
+/* ONE BUSY STATE FOR EVERY OTHER WAY IN (Build 26 audit A195). Google, a
+   passkey and a company each wait on something outside AMV, and none of them
+   said so: the button looked unpressed, and a second press started a second
+   try. Now the pressed one says what it is waiting for and cannot be pressed
+   again, Cancel sits under it, and what went wrong is said in the form with
+   the button ready to try again. It changes nothing about how anybody is
+   signed in. */
+let _authTry = 0;
+async function _authWay(id, doing, run){
+  const b = $(id);
+  if(!b) return run(new AbortController().signal, () => true);
+  if(b.disabled) return;
+  const me = ++_authTry, live = () => me === _authTry && b.isConnected, was = [...b.childNodes], ctl = new AbortController();
+  const err = $('auth-err'); if(err){ err.textContent = ''; err.style.display = 'none'; }
+  const c = document.createElement('button'); c.type = 'button'; c.className = 'auth-stop'; c.textContent = T('Cancel');
+  const end = () => { b.disabled = false; b.removeAttribute('aria-busy'); b.replaceChildren(...was); c.remove(); };
+  b.disabled = true; b.setAttribute('aria-busy', 'true'); b.textContent = T(doing); b.after(c);
+  c.onclick = () => { _authTry++; ctl.abort(); end(); b.focus(); };
+  try{ return await run(ctl.signal, live); } finally { if(live()) end(); }
+}
 /* SIGN IN WITH A PASSKEY - from the sign-in form, where the browser can. */
 async function signInWithPasskey(){
   if(!(window.AMV_API && AMV_API.live)){ showAuthErr(T('Passkeys need AMV\u2019s server, and this copy is not connected to one.')); return; }
-  try{
-    const d = await AMV_API.passkeySignin();
+  return _authWay('pk-btn', 'Waiting for your passkey\u2026', async (signal) => { try{
+    const d = await AMV_API.passkeySignin(signal);
+    /* Signed in even if Cancel was pressed after the fingerprint: the person
+       did approve it, and the server has already opened the session. */
     if(d && d.token && d.email){
       const nm = d.name || d.email.split('@')[0];
       const ini = nm.split(' ').filter(Boolean).map(w => w[0]).join('').toUpperCase().slice(0, 2) || '??';
       closeOvr(); loginUser({ name: nm, email: d.email, ini, provider: 'passkey' });
     }
   }catch(e){
+    if(signal.aborted) return;
     showAuthErr(e && e.name === 'NotAllowedError' ? T('The passkey prompt was closed. Try again, or use your password.') : ((e && e.message) || T('That passkey did not sign you in.')));
-  }
+  } });
 }
 try{ window.signInWithPasskey = signInWithPasskey; }catch(e){}
 
@@ -6444,9 +6467,13 @@ async function ssoBegin(email){
     return false;
   }
   if(!(window.AMV_API && AMV_API.live)){ showAuthErr('Company sign-in needs AMV\u2019s server, and this copy is not connected to one.'); return false; }
+  return (await _authWay('auth-sso', 'Opening your company\u2019s sign-in\u2026', (signal, live) => _ssoGo(em, live))) === true;
+}
+async function _ssoGo(em, live){
   let d;
   try{ d = await AMV_API.ssoStart(em); }
-  catch(e){ showAuthErr(e.message || 'Company sign-in is not available right now.'); return false; }
+  catch(e){ if(live()) showAuthErr(e.message || 'Company sign-in is not available right now.'); return false; }
+  if(!live()) return false;
   if(!d.sso){
     showAuthErr('Your company has not set up sign-in with AMV. Use your password or Google, or ask whoever runs AMV at your company.');
     return false;
@@ -6553,22 +6580,26 @@ function initGAuth() {
   if(!cid||!window.google?.accounts?.id)return;
   try{ window.google.accounts.id.initialize({client_id:cid,callback:handleGoogleCred,auto_select:false,cancel_on_tap_outside:true}); }catch(e){}
 }
+/* In the form when it is open, where the button is; a notice otherwise. */
+function _googleSay(m, ms){ if($('auth-err')) showAuthErr(m); else toast(m, 'info', ms); }
 async function triggerGoogle() {
   const cid=loadStr('amv_gauth');
   // Real Google Sign-In: only works with a configured Client ID on a secure origin.
   if(cid && window.google?.accounts?.id){
-    try{
-      window.google.accounts.id.prompt(n=>{
-        // If Google itself can't show the one-tap (blocked, not on HTTPS, etc.),
-        // tell the user plainly instead of asking them to type an email.
-        if(n && (n.isNotDisplayed?.() || n.isSkippedMoment?.())){
-          toast('Google Sign-In couldn\u2019t open. Make sure you\u2019re on the live site, or sign up with email instead.','info',5000);
-        }
-      });
-    }catch(e){
-      toast('Google Sign-In is unavailable here. Please sign up with email.','info',5000);
-    }
-    return;
+    return _authWay('g-btn', 'Waiting for Google\u2026', (signal, live) => new Promise(done => {
+      signal.addEventListener('abort', () => { try{ window.google.accounts.id.cancel(); }catch(e){} done(); });
+      try{
+        window.google.accounts.id.prompt(n=>{
+          // If Google itself can't show the one-tap (blocked, not on HTTPS, etc.),
+          // tell the user plainly instead of asking them to type an email.
+          const shut = n && (n.isNotDisplayed?.() || n.isSkippedMoment?.());
+          if(shut && live()) _googleSay('Google Sign-In couldn\u2019t open. Make sure you\u2019re on the live site, or sign up with email instead.',5000);
+          if(shut || n?.isDismissedMoment?.()) done();
+        });
+      }catch(e){
+        _googleSay('Google Sign-In is unavailable here. Please sign up with email.',5000); done();
+      }
+    }));
   }
   /* TWO CAUSES REACH THIS LINE, AND IT USED TO NAME THE WRONG ONE.
 
@@ -6591,11 +6622,11 @@ async function triggerGoogle() {
      way - so the tap is where this belongs, and both messages end at the
      same working door. */
   if(cid){
-    toast('Google Sign-In could not load - this network is blocking accounts.google.com. '
-        + 'Sign up with your email instead; it works exactly the same.','info',6500);
+    _googleSay('Google Sign-In could not load - this network is blocking accounts.google.com. '
+        + 'Sign up with your email instead; it works exactly the same.',6500);
     return;
   }
-  toast('Google Sign-In isn\u2019t enabled yet. Please sign up with your email - it only takes a second.','info',5500);
+  _googleSay('Google Sign-In isn\u2019t enabled yet. Please sign up with your email - it only takes a second.',5500);
 }
 
 

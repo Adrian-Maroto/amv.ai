@@ -46,8 +46,9 @@ const tapGoogle = async (clientId) => {
     if (!g) return false; g.click(); return true;
   });
   await page.waitForTimeout(800);
+  /* Said in the form, by the button, since Dec 21 (Build 26 audit A195). */
   return { found, toast: await page.evaluate(() =>
-    [...document.querySelectorAll('#toast-wrap *')].map(t => (t.textContent || '').trim())
+    [document.getElementById('auth-err'), ...document.querySelectorAll('#toast-wrap *')].filter(Boolean).map(t => (t.textContent || '').trim())
       .filter(x => x.length > 3)[0] || '') };
 };
 
