@@ -89,6 +89,8 @@ section('The one-click POST stops that kind, and only that kind');
 {
   const r = await W.default.fetch(new Request(link, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, body: 'List-Unsubscribe=One-Click' }), env, ctx);
   ok(r.status === 200, 'the inbox\'s one-click is accepted', r.status);
+  const page = await r.text();
+  ok(/<a href="https:\/\/amv\.test\/settings"[^>]*>Open AMV Settings<\/a>/.test(page), 'Build 26 A217: the confirmation has a way back to the email settings, on AMV\u2019s own address', page.slice(-300));
   sent.length = 0;
   ok(await mail('auto') === false && sent.length === 0, 'the next job result is not sent', sent.length);
   ok(await mail('message') === true, 'messages from people still are - only that kind stopped');
