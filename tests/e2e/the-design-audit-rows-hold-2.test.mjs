@@ -76,6 +76,28 @@ section('A148: a copied answer keeps its headings, bold and lists when pasted');
   ok(/<h\d[^>]*>Weekly plan<\/h\d>/.test(r.html) && /<strong>Monday<\/strong>/.test(r.html) && /<li>one<\/li>/.test(r.html), 'and the formatted version carries a real heading, bold and a list', r.html.slice(0, 200));
 }
 
+section('A179: the command palette finds chats and projects too, each labelled with what it is');
+{
+  const r = await page.evaluate(async () => {
+    const c = newConvObj('Budget for the trip'); c.msgs = [{ r: 'u', c: 'budget' }]; S.convs.unshift(c); renderHist();
+    setTab('chat'); openCommandPalette(); await new Promise(x => setTimeout(x, 100));
+    const inp = document.getElementById('cmdk-inp'); inp.value = 'Budget for'; inp.dispatchEvent(new Event('input'));
+    await new Promise(x => setTimeout(x, 100));
+    const items = [...document.querySelectorAll('#cmdk-results .cmdk-item')].map(b => b.querySelector('.cmdk-item-label').textContent + ' | ' + b.querySelector('.cmdk-item-group').textContent);
+    const settings = (() => { inp.value = 'Billing'; inp.dispatchEvent(new Event('input')); return [...document.querySelectorAll('#cmdk-results .cmdk-item-group')].map(g => g.textContent); })();
+    inp.value = 'Budget for'; inp.dispatchEvent(new Event('input')); document.querySelector('#cmdk-results .cmdk-item')?.click();
+    await new Promise(x => setTimeout(x, 200));
+    const opened = S.cur === c.id;
+    openCommandPalette(); const i2 = document.getElementById('cmdk-inp'); i2.value = 'zzqx'; i2.dispatchEvent(new Event('input'));
+    const none = document.querySelector('#cmdk-results .cmdk-empty')?.textContent || ''; closeCommandPalette();
+    return { items, settings, opened, none };
+  });
+  ok(r.items.includes('Budget for the trip | Chat'), 'typing a chat’s name finds it, labelled Chat', r.items);
+  ok(r.settings.includes('Settings'), 'commands keep their own labels beside it', r.settings);
+  ok(r.opened, 'and choosing it opens that chat', r.opened);
+  ok(r.none === 'Nothing matches “zzqx”', 'with nothing found it says so plainly', r.none);
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold-2') > 0) process.exitCode = 1;

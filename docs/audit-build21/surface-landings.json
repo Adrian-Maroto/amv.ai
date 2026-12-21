@@ -10,8 +10,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good morning, DeeGood morning, Dee",
-   "drew": 224,
+   "heading": "Good to see you, Dee.Good to see you, Dee.",
+   "drew": 232,
    "overlayOpen": false,
    "menu": ""
   },
@@ -24,7 +24,7 @@
    "tab": "dashboard",
    "pane": "account",
    "dialog": false,
-   "heading": "Good morning, Dee",
+   "heading": "Good evening, Dee",
    "drew": 374,
    "overlayOpen": false,
    "menu": ""
@@ -179,7 +179,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "How can we help?",
-   "drew": 1925,
+   "drew": 2012,
    "overlayOpen": false,
    "menu": ""
   },
@@ -305,7 +305,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "What should we code?",
-   "drew": 593,
+   "drew": 597,
    "overlayOpen": false,
    "menu": ""
   },
@@ -319,7 +319,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "What code should we revise?",
-   "drew": 491,
+   "drew": 495,
    "overlayOpen": false,
    "menu": ""
   },
@@ -724,8 +724,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good morning, DeeGood morning, Dee",
-   "drew": 224,
+   "heading": "Good to see you, Dee.Good to see you, Dee.",
+   "drew": 232,
    "overlayOpen": false,
    "menu": ""
   },
@@ -738,8 +738,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good morning, DeeGood morning, Dee",
-   "drew": 224,
+   "heading": "Good to see you, Dee.Good to see you, Dee.",
+   "drew": 232,
    "overlayOpen": false,
    "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
@@ -809,7 +809,7 @@
    "pane": "account",
    "dialog": true,
    "heading": "All jobs",
-   "drew": 4578,
+   "drew": 4556,
    "overlayOpen": true,
    "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
@@ -1088,8 +1088,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good morning, DeeGood morning, Dee",
-   "drew": 224,
+   "heading": "Good to see you, Dee.Good to see you, Dee.",
+   "drew": 232,
    "overlayOpen": false,
    "menu": "Research mode AMV searches many sources and writes a report with citations. Quick research ~10-20 sources, under a minute Deep research 50+ sources, a few minutes Exhaustive Hundreds of sources, several minutes"
   },
@@ -1102,8 +1102,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good to see you, Dee.Good to see you, Dee.",
-   "drew": 201,
+   "heading": "Good evening, DeeGood evening, Dee",
+   "drew": 193,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1116,7 +1116,7 @@
    "tab": "dashboard",
    "pane": "account",
    "dialog": false,
-   "heading": "Good morning, Dee",
+   "heading": "Good evening, Dee",
    "drew": 343,
    "overlayOpen": false,
    "menu": ""
@@ -1271,7 +1271,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "How can we help?",
-   "drew": 1894,
+   "drew": 1981,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1397,7 +1397,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "What should we code?",
-   "drew": 437,
+   "drew": 433,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1411,7 +1411,7 @@
    "pane": "projects",
    "dialog": false,
    "heading": "What code should we revise?",
-   "drew": 517,
+   "drew": 513,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1816,8 +1816,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good to see you, Dee.Good to see you, Dee.",
-   "drew": 201,
+   "heading": "Good evening, DeeGood evening, Dee",
+   "drew": 193,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1830,8 +1830,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good to see you, Dee.Good to see you, Dee.",
-   "drew": 201,
+   "heading": "Good evening, DeeGood evening, Dee",
+   "drew": 193,
    "overlayOpen": false,
    "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
@@ -1901,7 +1901,7 @@
    "pane": "account",
    "dialog": true,
    "heading": "All jobs",
-   "drew": 4578,
+   "drew": 4556,
    "overlayOpen": true,
    "menu": "Choose a model AMV Auto ✓ Automatically picks the right model for each task ⇆ Smart - varies AMV Pulse Fast and efficient for everyday tasks Lowest usage AMV Core Balanced performance for most work Low usage AMV Swift Needs Pro A top engine at its fastest More usage AMV Forge Needs Pro Built for com"
   },
@@ -2180,8 +2180,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good to see you, Dee.Good to see you, Dee.",
-   "drew": 201,
+   "heading": "Good evening, DeeGood evening, Dee",
+   "drew": 193,
    "overlayOpen": false,
    "menu": "Research mode AMV searches many sources and writes a report with citations. Quick research ~10-20 sources, under a minute Deep research 50+ sources, a few minutes Exhaustive Hundreds of sources, several minutes"
   },

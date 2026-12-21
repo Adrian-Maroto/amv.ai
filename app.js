@@ -40934,13 +40934,21 @@ function _fuzzyScore(q, kw, label){
   return qi===q.length ? 20 : -1;
 }
 function _renderPalette(query){
-  const all=_paletteCommands();
+  /* CHATS AND PROJECTS TOO, EACH SAYING WHAT IT IS (Build 26 audit A179). The
+     palette found only commands, so typing a chat's name answered "No
+     commands match". With something typed, chats and projects are searched
+     beside them and labelled Chat and Project, like Settings and Go to. */
+  const q=String(query||'').trim(), all=_paletteCommands();
+  if(q.length>1){
+    (S.convs||[]).filter(c=>c && !c.temp && c.title).slice(0,300).forEach(c=>all.push({label:c.title, kw:'', group:T('Chat'), icon:'nav', run:()=>loadConv(c.id)}));
+    (S.workspaces||[]).filter(w=>w && w.name).forEach(w=>all.push({label:w.name, kw:'', group:T('Project'), icon:'nav', run:()=>openWorkspace(w.id)}));
+  }
   _palList = all.map(c=>({c,s:_fuzzyScore(query,c.kw,c.label)}))
                 .filter(x=>x.s>=0)
                 .sort((a,b)=>b.s-a.s)
                 .map(x=>x.c);
   const box=$('cmdk-results'); if(!box) return;
-  if(!_palList.length){ box.innerHTML='<div class="cmdk-empty">No commands match \u201c'+escH(query)+'\u201d</div>'; return; }
+  if(!_palList.length){ box.innerHTML='<div class="cmdk-empty">'+escH(T('Nothing matches “{0}”').replace('{0}', query))+'</div>'; return; }
   const ic=(k)=>({
     plus:'<path d="M12 5v14M5 12h14"/>',
     code:'<path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/>',
