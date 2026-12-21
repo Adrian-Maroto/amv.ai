@@ -996,6 +996,28 @@ section('A187: Help explains memory, chat history, a temporary chat and a projec
   await app.page.evaluate(() => setTab('chat'));
 }
 
+section('A182: an address that is not a page says so, and a Help search that finds nothing offers a way on');
+{
+  const said = async (query) => {
+    const a = await bootApp({ query });
+    await a.page.route(/amv\.homes/, r => r.abort());
+    const out = await a.page.evaluate(async () => { await new Promise(x => setTimeout(x, 900));
+      return { toast: [...document.querySelectorAll('#toast-wrap .toast')].map(t => t.textContent).join(' | '), path: location.pathname, tab: S.tab }; });
+    await a.close(); return out;
+  };
+  const bad = await said('/no-such-place-here');
+  ok(/There is no page at “no-such-place-here”, so this is Chat/.test(bad.toast) && bad.path === '/', 'a mistyped address is named, Chat opens, and the address is tidied', bad);
+  const good = await said('/plans');
+  ok(!/There is no page/.test(good.toast), 'a real page’s address raises no notice (the harness then opens Chat itself)', good);
+  await app.page.evaluate(() => { try { closeOvr(); } catch (e) {} setTab('help'); });
+  await app.page.waitForSelector('#faq-search', { timeout: 15000 });
+  await app.page.fill('#faq-search', 'zzqx flurbington');
+  await app.page.waitForTimeout(400);
+  const h = await app.page.evaluate(() => { const v = document.getElementById('vc'); return { text: v.innerText.replace(/\s+/g, ' '), ask: [...v.querySelectorAll('button')].some(b => b.offsetParent && /Ask AMV/.test(b.textContent)) }; });
+  ok(/No answer matches that\. Try a different word/.test(h.text) && h.ask, 'Help with no match says so and offers to ask AMV', h.text.slice(0, 160));
+  await app.page.evaluate(() => setTab('chat'));
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold') > 0) process.exitCode = 1;

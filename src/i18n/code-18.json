@@ -36763,5 +36763,24 @@
   "it": "Richiede {0}",
   "ko": "{0} 필요",
   "ta": "{0} தேவை"
+ },
+ "There is no page at “{0}”, so this is Chat. Use the menu or Help to find what you wanted.": {
+  "es": "No hay ninguna página en “{0}”, así que esto es el chat. Usa el menú o la Ayuda para encontrar lo que buscabas.",
+  "zh": "“{0}”没有对应的页面，所以这里是聊天。请使用菜单或帮助找到你想要的内容。",
+  "hi": "“{0}” पर कोई पेज नहीं है, इसलिए यह चैट है। जो चाहिए उसे खोजने के लिए मेनू या सहायता का उपयोग करें।",
+  "ar": "لا توجد صفحة في “{0}”، لذا هذه هي الدردشة. استخدم القائمة أو المساعدة للعثور على ما تريد.",
+  "pt": "Não existe nenhuma página em “{0}”, por isso isto é o chat. Use o menu ou a Ajuda para encontrar o que procurava.",
+  "fr": "Il n’y a pas de page à « {0} », vous êtes donc dans le chat. Utilisez le menu ou l’Aide pour trouver ce que vous cherchiez.",
+  "de": "Unter „{0}“ gibt es keine Seite, daher ist dies der Chat. Nutze das Menü oder die Hilfe, um zu finden, was du gesucht hast.",
+  "ja": "「{0}」というページはないため、チャットを表示しています。メニューかヘルプで目的のものを探してください。",
+  "ru": "Страницы «{0}» нет, поэтому открыт чат. Найдите нужное через меню или Справку.",
+  "id": "Tidak ada halaman di “{0}”, jadi ini Obrolan. Gunakan menu atau Bantuan untuk menemukan yang Anda cari.",
+  "bn": "“{0}”-এ কোনো পেজ নেই, তাই এটি চ্যাট। যা খুঁজছিলেন তা পেতে মেনু বা সাহায্য ব্যবহার করুন।",
+  "ur": "“{0}” پر کوئی صفحہ نہیں ہے، اس لیے یہ چیٹ ہے۔ جو آپ چاہتے تھے اسے تلاش کرنے کے لیے مینو یا مدد استعمال کریں۔",
+  "tr": "“{0}” adresinde bir sayfa yok, bu yüzden burası Sohbet. Aradığınızı bulmak için menüyü veya Yardım’ı kullanın.",
+  "vi": "Không có trang nào tại “{0}”, nên đây là Trò chuyện. Dùng menu hoặc Trợ giúp để tìm thứ bạn cần.",
+  "it": "Non esiste una pagina in “{0}”, quindi questa è la chat. Usa il menu o l’Aiuto per trovare ciò che cercavi.",
+  "ko": "“{0}”에는 페이지가 없어 채팅을 표시합니다. 메뉴나 도움말에서 원하는 것을 찾아보세요.",
+  "ta": "“{0}” என்பதில் பக்கம் இல்லை, எனவே இது அரட்டை. நீங்கள் தேடியதைக் கண்டுபிடிக்க மெனு அல்லது உதவியைப் பயன்படுத்துங்கள்."
  }
 }

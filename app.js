@@ -44912,6 +44912,18 @@ try{
     window.addEventListener('load', () => setTimeout(() => { try{ openForgot(); }catch(e){} }, 300));
   }
 }catch(e){ /* a malformed URL must never stop the app booting */ }
+/* AN ADDRESS THAT IS NOT A PAGE SAYS SO (Build 26 audit A182). A mistyped or
+   retired path opened Chat in silence and kept the wrong address, so a person
+   could not tell the page they wanted does not exist. It is named, the
+   address is tidied, and the notice says where they are and where to look. */
+try{
+  const p = location.pathname || '/';
+  if(p !== '/' && p !== '/index.html' && !_tabFromURL()){
+    const name = decodeURIComponent(p.replace(/^\/+|\/+$/g, '')).replace(/[^\p{L}\p{N} ._\/-]/gu, '').slice(0, 60);
+    history.replaceState(null, '', '/' + location.search + location.hash);
+    window.addEventListener('load', () => setTimeout(() => { try{ toast(T('There is no page at “{0}”, so this is Chat. Use the menu or Help to find what you wanted.').replace('{0}', name), 'info', 8000); }catch(e){} }, 400));
+  }
+}catch(e){ /* a malformed URL must never stop the app booting */ }
 
 /* WHAT BROUGHT THEM BACK (?via=push from a notification, ?via=email from a
    result email). Read once, taken out of the address for the same reason as
