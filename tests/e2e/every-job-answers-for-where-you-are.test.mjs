@@ -225,7 +225,7 @@ section('Another country: Mexico’s jobs, chosen from the top');
   await ctx.close();
 }
 
-section('Integrations, from Spain: Spain’s services are used, never falsely connected');
+section('Connections, from Spain: Spain’s services are used, never falsely connected');
 {
   /* "Services in Spain" was a card and a dialog of its own, removed at the
      owner's word (Nov 15) - Spain's services now sit in the topics they

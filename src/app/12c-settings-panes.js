@@ -96,7 +96,7 @@ async function connectIntegration(id){
   if(typeof _connOwnsProvider === 'function' && _connOwnsProvider(_pid)){
     if(typeof _connGoTo === 'function') return _connGoTo(_pid);
     if(typeof connAdd === 'function') return connAdd(_pid);
-    toast('Connected accounts are not loaded on this page.','error',5000);
+    toast('Connections are not loaded on this page.','error',5000);
     return;
   }
   /* And if the framework does not own it yet, say so rather than falling
@@ -104,7 +104,7 @@ async function connectIntegration(id){
      connected-accounts list has not loaded - which is a reason to wait, not a
      reason to run a different flow and call it connecting. */
   if(id==='google'){
-    toast('AMV could not reach the Connected accounts list, so it cannot start a Google connection yet. Reload and try again from Settings - Integrations.','info',7000);
+    toast('AMV could not reach the Connections list, so it cannot start a Google connection yet. Reload and try again from Settings - Connections.','info',7000);
     return;
   }
   // SMS uses the phone link flow

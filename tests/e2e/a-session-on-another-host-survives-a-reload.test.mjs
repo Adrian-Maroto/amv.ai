@@ -60,7 +60,7 @@ outbound.on(/resend|mail|sendgrid|postmark/i, () => ({ id: 'e1' }));
 /* Slack's side of the trip: the code AMV brings back is exchanged here for a
    token, exactly the reply Slack gives a user-token grant. */
 /* Answered slowly on purpose: the screen shown while a connection is still
-   finishing is what the owner saw, and it has to be Integrations already. */
+   finishing is what the owner saw, and it has to be Connections already. */
 outbound.on(/slack\.com\/api\/oauth\.v2\.access/, async () => { await new Promise(r => setTimeout(r, 2500)); return { ok: true,
   authed_user: { id: 'U1', access_token: 'xoxp-test-token', token_type: 'user',
     scope: 'channels:read,channels:history,groups:read,groups:history,im:read,im:history,users:read,search:read' },
@@ -129,7 +129,7 @@ section('A short-lived pass that runs out mid-visit is renewed, not reported');
   ok(r.list === true && r.renewed && !r.err, 'an expired pass is renewed from the cookie and the list still loads', r);
 }
 
-/* THE WHOLE TRIP, THE WAY THE OWNER TAKES IT. Signed in, on Integrations, press
+/* THE WHOLE TRIP, THE WAY THE OWNER TAKES IT. Signed in, on Connections, press
    Connect on Slack, choose what it may do, go to Slack, approve, come back. The
    provider's page is the one thing not real: it approves at once and sends the
    browser back with a code, as Slack does. Leaving the page drops everything
@@ -142,7 +142,7 @@ await context.route('https://slack.com/**', (route) => {
   return route.fulfill({ status: 302, headers: { location: back.toString() } });
 });
 
-section('Connect, from the Integrations page, goes to the provider');
+section('Connect, from the Connections page, goes to the provider');
 {
   await page.evaluate(() => setTab('integrations'));
   await until('the Slack row', () => page.evaluate(() =>
@@ -168,7 +168,7 @@ section('Connect, from the Integrations page, goes to the provider');
   const early = await page.evaluate(() => ({ tab: S.tab,
     finished: (((typeof _connState !== 'undefined' && _connState.data) || {}).items || []).some(i => i.provider === 'slack') }));
   ok(early.tab === 'integrations' && !early.finished,
-     'while it is still finishing, the screen is already Integrations - never the home screen', early);
+     'while it is still finishing, the screen is already Connections - never the home screen', early);
 }
 
 section('Back from the provider: connected, with no second sign-in');
@@ -186,12 +186,12 @@ section('Back from the provider: connected, with no second sign-in');
   }));
   ok(r.items.includes('slack'), 'Slack is connected on the server', r);
   ok(!/expired|sign in again|could not be reached|did not complete/i.test(r.toasts), 'and nothing on screen says the session was lost', r.toasts);
-  ok(r.tab === 'integrations', 'the page lands back on Integrations, where Connect was pressed', r.tab);
+  ok(r.tab === 'integrations', 'the page lands back on Connections, where Connect was pressed', r.tab);
   ok(!r.pending && r.search === '', 'the code is spent and out of the address bar', r);
   /* Listed where it is managed, and not offered again (Build 26 audit A012). */
   const shown = await page.evaluate(() => ({ managed: /Slack/.test((document.getElementById('conn-body') || {}).textContent || ''),
     offered: [...document.querySelectorAll('#int-catalog .int-card')].some(c => /Slack/.test(c.textContent) && c.querySelector('[data-int-conn]')) }));
-  ok(shown.managed && !shown.offered, 'Slack is listed in Connected accounts on Integrations, and not offered again', shown);
+  ok(shown.managed && !shown.offered, 'Slack is listed in Connected accounts on Connections, and not offered again', shown);
 }
 
 section('Settings says it too');
@@ -249,8 +249,8 @@ section('Signed in on another device, the connection is already there');
   await page2.evaluate(() => { try { localStorage.setItem('amv_cookie_consent', JSON.stringify({ essential: true })); } catch (e) {} openAuth('login'); });
   await signInOn(page2);
   await page2.evaluate(() => setTab('integrations'));
-  const onIntegrations = await until('Slack on Integrations', () => slackShown(page2, '#app'), 15000).catch(() => false);
-  ok(onIntegrations, 'Integrations on the second device says Slack is connected - it was never connected there', true);
+  const onIntegrations = await until('Slack on Connections', () => slackShown(page2, '#app'), 15000).catch(() => false);
+  ok(onIntegrations, 'Connections on the second device says Slack is connected - it was never connected there', true);
   await page2.evaluate(() => { S.settingsPane = 'integrations'; setTab('settings'); });
   const inSettings = await until('Slack in Settings', () => slackShown(page2, '.set-conn'), 15000).catch(() => false);
   ok(inSettings, 'and so does Settings → Connectors', true);
@@ -287,7 +287,7 @@ section('Closing "Sign in to continue" signs the device out - and opens nothing 
 {
   /* It used to leave the page looking signed in to an account the server no
      longer recognised, so every reload asked again (tests/e2e/an-ended-session-
-     is-ended). And signing out from Integrations went back to Integrations by
+     is-ended). And signing out from Connections went back to Connections by
      its address, whose gate opened "Create your account" over the top. */
   await page2.evaluate(() => setTab('integrations'));
   await device2.clearCookies();
@@ -323,7 +323,7 @@ section('Connect pressed after the sign-in ended mid-visit asks, then carries on
   await page2.evaluate(() => { const c = document.getElementById('conn-cancel'); if (c) c.click(); });
 }
 
-section('Settings → Connectors opened first, before Integrations, still shows it');
+section('Settings → Connectors opened first, before Connections, still shows it');
 {
   /* As on a device that goes straight to Settings: nothing loaded yet. */
   await page2.evaluate(() => { setTab('chat'); _connTried = ''; _connState = { state: 'idle', data: null, err: '' }; S.settingsPane = 'integrations'; setTab('settings'); });

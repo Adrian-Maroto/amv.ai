@@ -3,7 +3,7 @@
    single country possible - 500+ across every section").
 
    What is held, with a country file stubbed in the shape scripts/
-   country-data.mjs writes: Tasks, Crew and Integrations each draw a section
+   country-data.mjs writes: Tasks, Crew and Connections each draw a section
    built from it; every row names an entry from the file and nothing else;
    the counts on screen are the counts of rows; the catalogue arrives as its
    own file, not in the page; "Use in chat" opens a chat naming the site; and
@@ -50,7 +50,7 @@ section('Not in the page: its own file, fetched when needed');
 /* Tasks name no entry since Nov 28 (the owner: "remove where it's from" -
    a task is text put in a new chat, and a company under it was wrong as
    often as the data's guess at a kind). The file still decides which tasks
-   a country has; Integrations and Crew still name its services. */
+   a country has; Connections and Crew still name its services. */
 section('Tasks: each task once, naming no entry from the file (one list for everyone since Dec 15)');
 {
   await page.evaluate(() => setTab('tasks'));

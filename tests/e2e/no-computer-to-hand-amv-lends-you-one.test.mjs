@@ -45,7 +45,7 @@ const serve = (answers) => page.evaluate((answers) => {
 const setAnswer = (path, status, body) => page.evaluate(([p, s, b]) => { window.__answers[p] = { status: s, body: b }; }, [path, status, body]);
 const calls = () => page.evaluate(() => window.__calls);
 
-/* The card where people find it: Integrations, under "Your computer". */
+/* The card where people find it: Connections, under "Your computer". */
 const mountCard = () => page.evaluate(async () => {
   _connMachineOpen = true;
   if (S.tab !== 'integrations') setTab('integrations'); else renderIntegrationsView();

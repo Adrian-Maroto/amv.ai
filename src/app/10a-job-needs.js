@@ -199,7 +199,7 @@ function cwNeeds(jobId){
           ? T('Connect what it needs - one account for each is enough. Then it is ready to run.')
           : T('Everything this job needs is connected. It is ready to turn on.')) + '</p>'
       + '<div class="cwk-list cwn-list">' + plan.map(row).join('') + '</div>'
-      + (left.length ? '<p class="cwk-note">' + escH(T('You sign in on their own page; AMV never sees your password. Disconnect any time in Integrations.')) + '</p>' : '')
+      + (left.length ? '<p class="cwk-note">' + escH(T('You sign in on their own page; AMV never sees your password. Disconnect any time in Connections.')) + '</p>' : '')
       + '<div class="cwk-acts cwn-acts">'
         + '<button class="btn bs" id="cwn-back" type="button">← ' + escH(T('Back to the job')) + '</button>'
         + (left.length ? '' : '<button class="btn bp" id="cwn-on" type="button">'
@@ -330,7 +330,7 @@ function openCrewConnect(jobId, cap, fromList){
         '<p class="cwc-lead">'+escH(T('For “{0}”. Pick the one you use - one is enough, and every job that needs it uses the same one.').replace('{0}', j.title))+'</p>'+
         (ways.length
           ? '<div class="cwk-list">'+ways.map(row).join('')+'</div>'+
-            '<p class="cwk-note">'+escH(T('You sign in on their own page; AMV never sees your password. Disconnect any time in Integrations.'))+'</p>'
+            '<p class="cwk-note">'+escH(T('You sign in on their own page; AMV never sees your password. Disconnect any time in Connections.'))+'</p>'
           /* Nothing this AMV has tested can provide it: said, not a list of
              buttons that would each be refused. */
           : '<p class="cwk-none" role="status">'+escH(T('This AMV cannot connect {0} yet, so this job cannot run here. It is offered once a way to connect it has been tested.').replace('{0}', T(m.label)))+'</p>')+

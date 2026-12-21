@@ -43,8 +43,8 @@ section('Six short sections, in the order the owner chose');
   }));
   /* Usage is its own tab beside Plan & billing (Build 26 audit A130). */
   ok(JSON.stringify(g.ids) === JSON.stringify(['account','billing','usage','family','integrations','privacy','appearance']),
-     'Account, Plan & billing, Usage, Family, Connectors, Privacy, Appearance', g.ids);
-  ok(JSON.stringify(g.labels) === JSON.stringify(['Account','Plan & billing','Usage','Family','Connectors','Privacy','Appearance']),
+     'Account, Plan & billing, Usage, Family, Connections, Privacy, Appearance', g.ids);
+  ok(JSON.stringify(g.labels) === JSON.stringify(['Account','Plan & billing','Usage','Family','Connections','Privacy','Appearance']),
      'named as a person would look for them', g.labels);
   ok(g.groups === 0 && g.navGroups === 0, 'and no headings over them', g);
 }
@@ -56,9 +56,9 @@ section('Every old address still goes where its content now lives');
      menu. A retired id that stopped resolving is a dead link somewhere nobody
      would think to look. Each one lands on the section that now holds it, with
      that row lit, and opens the folded part it asked for. */
-  const want = { security:'Privacy', skills:'Connectors', language:'Appearance',
+  const want = { security:'Privacy', skills:'Connections', language:'Appearance',
                  invite:'Account', teamset:'Account', about:'Account', capabilities:'Privacy',
-                 api:'Connectors', projects:'Account' };
+                 api:'Connections', projects:'Account' };
   const r = await page.evaluate(async (want) => {
     const out = [];
     for (const id of Object.keys(want)) {
@@ -95,11 +95,11 @@ section('Each section fits: the secondary parts are one tap away');
     }
     return out;
   });
-  /* Measured before: Account 3,111 characters, Connectors 5,234 (the whole
+  /* Measured before: Account 3,111 characters, Connections 5,234 (the whole
      integrations catalogue a second time), Privacy 2,075. A ceiling set well
      above what they are now, so it trips on a regression and not on a word. */
   ok(r.account.chars < 1500 && r.account.folds >= 3, 'Account is short, with Team, projects and About folded', r.account);
-  ok(r.integrations.chars < 1500, 'Connectors lists what is connected, not the catalogue again', r.integrations);
+  ok(r.integrations.chars < 1500, 'Connections lists what is connected, not the catalogue again', r.integrations);
   ok(r.privacy.chars < 2000 && r.privacy.folds >= 1, 'Privacy folds the password and security detail', r.privacy);
   const fold = await page.evaluate(async () => {
     S.settingsPane = 'account'; renderSettingsView();

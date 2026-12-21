@@ -1,6 +1,6 @@
 /* NOTIFY ME IS COUNTED, IN PEOPLE, AND THE COUNT SAYS WHEN IT IS A SAMPLE.
 
-   The Integrations page tells somebody pressing Notify me that the most-asked-
+   The Connections page tells somebody pressing Notify me that the most-asked-
    for apps are connected next. That is only true if the owner can see which
    ones those are: this is the tally the dashboard shows. A request is one
    waitlist entry per person per app, so pressing twice is one person - and a

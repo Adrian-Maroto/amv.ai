@@ -41,12 +41,12 @@ function _paletteCommands(){
     setNav('set-usage','Settings: Usage','usage','usage limits tokens'),
     setNav('set-capabilities','Settings: Privacy - web search and memory','capabilities','capabilities web search memory toggles'),
     setNav('set-spending','Settings: Spending','spending','spending limits money budget purchases cap allowance'),
-    setNav('set-api','Settings: Connectors - API keys','api','api key developer integration programmatic token'),
+    setNav('set-api','Settings: Connections - API keys','api','api key developer integration programmatic token'),
     setNav('set-invite','Settings: Account - Invite','invite','invite referral refer friend share link bonus tokens'),
     ...(_inFamily() ? [setNav('set-family','Settings: Family','family','family parent child kids spending limits invite')] : []),
     setNav('set-appearance','Settings: Appearance','appearance','appearance theme accent font motion'),
-    setNav('set-skills','Settings: Connectors - Skills','skills','skills presets instructions'),
-    setNav('set-connectors','Settings: Connectors','integrations','connectors integrations connect apps gmail drive github'),
+    setNav('set-skills','Settings: Connections - Skills','skills','skills presets instructions'),
+    setNav('set-connectors','Settings: Connections','integrations','connectors integrations connect apps gmail drive github'),
   ];
   return cmds;
 }

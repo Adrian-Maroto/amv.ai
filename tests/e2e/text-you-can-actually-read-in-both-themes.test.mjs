@@ -40,7 +40,7 @@
    reads on. See LAYER A152.
 
    The list included "Start Pro - $15/mo" at 4.10:1, which is the button that
-   takes the money, and "Manual" on Integrations at 2.19:1. So the allowance is
+   takes the money, and "Manual" on Connections at 2.19:1. So the allowance is
    zero now, in both themes, and this file is a rule rather than a ratchet. */
 import { keepCrewSettingsOpen } from '../lib/crew-settings.mjs';
 import { bootApp } from '../lib/harness.mjs';

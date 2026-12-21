@@ -2,7 +2,7 @@
    jobs, tasks, crew by popularity for every country - I need these things to
    get the most users").
 
-   Held for every country's Crew jobs, Tasks and Integrations rows:
+   Held for every country's Crew jobs, Tasks and Connections rows:
      · the services are in the order people in that country visit them - the
        Chrome UX Report bucket, never a lower bucket ahead of a higher one -
        and inside a bucket the country's own before the world's;
@@ -116,7 +116,7 @@ section('Each section opens with what people most often want to do there, naming
   ok(r.all, 'every task is one of the everyday tasks, none service by service', r.all);
   ok(r.money[0] === 'Compare savings rates', 'Money opens with comparing savings rates, not one bank’s account', r.money);
   ok(r.usBanks.indexOf('Bank of America') >= 0 && r.usBanks.indexOf('Bank of America') < r.usBanks.indexOf('M&T Bank'),
-     'Bank of America still ranks above M&T Bank in the United States, where services are named (Integrations)', r.usBanks);
+     'Bank of America still ranks above M&T Bank in the United States, where services are named (Connections)', r.usBanks);
   ok(/the United States/.test(r.savePrompt || '') && !r.usBanks.some(n => (r.savePrompt || '').indexOf(n) >= 0), 'and the task is about the country’s banks, naming none', r.savePrompt);
   ok(/Spain/.test(r.esPrompt || '') && r.esPrompt !== r.savePrompt, 'Spain’s is about Spain', r.esPrompt);
 }

@@ -1,6 +1,6 @@
 /* EVERY CONNECT IN THE DIRECTORY REACHES A CONNECTOR THE SERVER HAS.
 
-   The Integrations directory (src/app/13c-app-catalog.js) says what each row's
+   The Connections directory (src/app/13c-app-catalog.js) says what each row's
    Connect does in a short code - r:<slug> for an app's own connector, p:<id>
    for its standard sign-in, mail:<id> to open the mailbox picker on one
    provider. The code is a NAME, and the server's tables are what the name has

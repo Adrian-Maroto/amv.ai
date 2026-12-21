@@ -204,7 +204,7 @@ section('A refusal at the provider is said out loud, not swallowed');
     history.replaceState(null, '', location.pathname);
     return S.tab;
   });
-  ok(back === 'integrations', 'and a cancel comes back to Integrations too, not the home screen', back);
+  ok(back === 'integrations', 'and a cancel comes back to Connections too, not the home screen', back);
 }
 
 section('No JavaScript errors');

@@ -6,7 +6,7 @@
     3. the main sidebar has no "Create" / "Agents" group labels;
     6. the avatar carries no dot that is always there (What's New says it is
        unread inside the account menu instead);
-   31. the four bare icons under the sidebar (Tasks, Integrations, Memory,
+   31. the four bare icons under the sidebar (Tasks, Connections, Memory,
        Spending) are in the account menu with their names - and Admin joins
        them only for the owner.
 
@@ -59,15 +59,15 @@ for (const [vp, theme] of [[{ width: 1280, height: 860 }, 'dark'], [{ width: 390
     ok(r.badge, 'What’s New still says it is unread, where it is', r);
   }
 
-  section('31 - Tasks, Integrations, Memory and Spending are named, in the account menu (' + where + ')');
+  section('31 - Tasks, Connections, Memory and Spending are named, in the account menu (' + where + ')');
   {
     const r = await page.evaluate(async () => { const rail = !!document.getElementById('sb-tools') || document.querySelectorAll('.sb-tool').length;
       document.getElementById('nav-av').click(); await new Promise(x => setTimeout(x, 150));
       const order = [...document.querySelectorAll('.prof-item[data-ptab]')].map(b => b.dataset.ptab); document.body.click(); return { rail, order }; });
     ok(!r.rail, 'no row of bare icons under the sidebar', r);
     /* The order the owner set for them (Nov 24), kept in their new place. */
-    ok(r.order.join() === 'tasks,integrations,memory,spend', 'in the owner\u2019s order: Tasks, Integrations, Memory, Spending', r.order);
-    for (const [tab, name] of [['tasks', 'Tasks'], ['integrations', 'Integrations'], ['memory', 'Memory'], ['spend', 'Spending']]) {
+    ok(r.order.join() === 'tasks,integrations,memory,spend', 'in the owner\u2019s order: Tasks, Connections, Memory, Spending', r.order);
+    for (const [tab, name] of [['tasks', 'Tasks'], ['integrations', 'Connections'], ['memory', 'Memory'], ['spend', 'Spending']]) {
       const got = await page.evaluate(async ([tab, name]) => {
         setTab('chat'); await new Promise(x => setTimeout(x, 100));
         document.getElementById('nav-av').click(); await new Promise(x => setTimeout(x, 150));

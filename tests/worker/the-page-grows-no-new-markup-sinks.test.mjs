@@ -151,7 +151,7 @@ section('The files fetched on demand are held to the same account');
      page (renderUpgradeView) is drawn by settings-panes.js now. Its text is
      T() sentences and plan data through escH, as it was in the page. */
   /* innerHTML 254 (Dec 7, Build 21): up ten. A country file that could not
-     load or does not exist says which, on Tasks and Integrations (four, plus
+     load or does not exist says which, on Tasks and Connections (four, plus
      one moved: AMV21-20/21) and spending.js's "could not load" line (one,
      moved within the file); Memory import's review shell and its two refusals
      (three: AMV21-128); Crew's activity "Show all" (AMV21-85), a job's own
@@ -181,7 +181,7 @@ section('The files fetched on demand are held to the same account');
      innerHTML 237 (Nov 28): down one - the search of every country draws
      its three one-line states (searching, could not, nothing) through one
      helper, every sentence through escH.
-     innerHTML 238 (Nov 27): one - the placeholder card Integrations holds
+     innerHTML 238 (Nov 27): one - the placeholder card Connections holds
      a slot with until the country's services arrive (integrations-view.js),
      fixed markup with no value in it at all.
      innerHTML 237 (Nov 25): one - the Team setup page (settings-panes.js),
@@ -218,14 +218,14 @@ section('The files fetched on demand are held to the same account');
      _connNoneHTML(), whose every part is escH(T()) or escH of the server's
      error text. The receipts table itself was rewritten, not added; each of
      its cells is through escH.
-     innerHTML 212 (Nov 17): Integrations' loading state while its order
+     innerHTML 212 (Nov 17): Connections' loading state while its order
      arrives (integrations-view.js) - a heading and two fixed sentences, each
      through escH(T()), and empty loading blocks; nothing from outside.
      innerHTML 211 (Nov 17): seven, every value through escH - Crew's Running
      now panel (two repaints of _crewNowHTML), the Crew conversation (its
      dialog shell, each message, the repaint after a job is made), and the
      cross-country service search (three states of one box) and the topic
-     rows it fills on Integrations (three). Read line by line; the one value
+     rows it fills on Connections (three). Read line by line; the one value
      that was not escaped (a service kind from the country files) is now.
      */
   /* innerHTML 204 (Nov 16): the refund card in Billing (settings-panes.js,

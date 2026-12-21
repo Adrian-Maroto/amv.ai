@@ -97,7 +97,7 @@ const arrive = (tab) => page.evaluate(async (t) => {
    THE TABS.
 
    `arrive` below only sees a replay where the view actually re-renders itself,
-   and that means where it FETCHES: Crew, Handoff and Integrations load data and
+   and that means where it FETCHES: Crew, Handoff and Connections load data and
    paint again when it lands. Build and Chat render synchronously and never
    repaint here, so "arrives once" was true for them whatever the code did -
    proved by deleting the suppression and watching only crew, handoff and
@@ -403,7 +403,7 @@ section('9. The round after that one');
   ok(bill.fineIsBlock === 'block' || bill.fineIsBlock === 'absent', 'the fine print sits under the button, not beside it',
      bill.fineIsBlock);
 
-  /* Integrations: a door per topic, and nothing fetched until one is opened.
+  /* Connections: a door per topic, and nothing fetched until one is opened.
 
      WHAT THIS BLOCK USED TO CHECK, since the requirement was replaced rather
      than met: five tiles per topic across twenty-six topics, with the way into

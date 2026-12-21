@@ -94,11 +94,11 @@ for (const [tab, label] of PLACES) {
   ok(now.tab === tab && !now.open, '... and goes to ' + label + ', closing the menu', now);
 }
 
-/* Integrations, Memory and Spending moved from a row of bare icons under the
+/* Connections, Memory and Spending moved from a row of bare icons under the
    sidebar into the account menu, by name (owner, Dec 15, suggestion 31): one
    press on the avatar away, on a phone as anywhere. */
-section('Integrations, Memory and Spending are in the account menu, by name');
-for (const [tab, label] of [['integrations', 'Integrations'], ['memory', 'Memory'], ['spend', 'Spending']]) {
+section('Connections, Memory and Spending are in the account menu, by name');
+for (const [tab, label] of [['integrations', 'Connections'], ['memory', 'Memory'], ['spend', 'Spending']]) {
   await page.evaluate(() => { if (S.sbOpen) toggleSb(); setTab('help'); });
   await page.click('#nav-av');
   await page.waitForTimeout(250);

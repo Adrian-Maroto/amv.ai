@@ -1,8 +1,8 @@
 /* SIGNED OUT, IN FRONT OF TWELVE CONNECT BUTTONS.
 
-   The Integrations TAB is gated: a signed-out visitor pressing it in the
+   The Connections TAB is gated: a signed-out visitor pressing it in the
    sidebar gets the sign-up sheet and "Create a free account to use
-   Integrations". The SAME catalogue reached through Settings had no gate,
+   Connections". The SAME catalogue reached through Settings had no gate,
    because the gate lives in the tab router and Settings does not go through
    it.
 

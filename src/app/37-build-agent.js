@@ -508,7 +508,7 @@ async function _devSendAgent(msg, stat){
       _AGENT.saidIgnoring = true;
       _DEV.log.push({ role:'ai', text:'Note: you have files loaded here, but a computer is connected, '
         + 'so I am working in **' + ((BRIDGE && BRIDGE.folder) || 'that folder') + '** on your machine '
-        + 'instead. Disconnect it in Integrations if you want me to work on the loaded files again.' });
+        + 'instead. Disconnect it in Connections if you want me to work on the loaded files again.' });
       _devRenderLog();
     }
   }catch(e){}

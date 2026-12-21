@@ -159,7 +159,7 @@ section('Use puts a prompt in the composer; an app opens the directory on it');
   await page.click('[data-pl-find="DocuSign"]');
   await page.waitForTimeout(300);
   const dir = await page.evaluate(() => ({ tab: S.tab, open: typeof _cdirOpenNow === 'function' && _cdirOpenNow() }));
-  ok(dir.tab === 'integrations' && dir.open, 'the app name opens Connectors on it', dir);
+  ok(dir.tab === 'integrations' && dir.open, 'the app name opens Connections on it', dir);
 }
 
 /* "Make a plugin from your own skills and prompts" was removed (owner,

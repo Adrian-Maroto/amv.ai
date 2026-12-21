@@ -1,6 +1,6 @@
 /* SEE THE REMAINING KEEPS THE KEYBOARD IN PLACE (Build 20 audit A14/A17).
 
-   Integrations draws nine services per topic and one "See the remaining N"
+   Connections draws nine services per topic and one "See the remaining N"
    button. Pressing it rebuilds that topic's section, so the button that had
    focus was thrown away and focus fell to the top of the document: a keyboard
    or switch user pressed Enter and was sent back to the start of the page,

@@ -150,7 +150,7 @@ section('Being signed in with Google is not having granted this');
 {
   /* The question "is Classroom available" was answered by "is somebody signed
      in with Google". Those are different questions and one was standing in for
-     the other, which is the same defect the Integrations row had. */
+     the other, which is the same defect the Connections row had. */
   /* The CW_NEEDS_CHECK row, not the job that names Classroom in its `needs`
      string hundreds of lines earlier.
 

@@ -1038,10 +1038,10 @@ function _renderSetPaneInner0(only, into){
        account. Signed in, only what is connected, one row per sign-in. */
     const _guest=!(S.user && S.user.email);
     pane.innerHTML =
-      '<h2 class="set-title">Connectors</h2>'+
-      '<div class="set-sub">What AMV is connected to. Add more from Integrations.</div>'+
+      '<h2 class="set-title">Connections</h2>'+
+      '<div class="set-sub">What AMV is connected to. Add more from Connections.</div>'+
       '<div class="set-conn">'+_integrationsCatalogHTML({ connectedOnly: !_guest })+'</div>'+
-      '<div class="set-conn-go"><button class="btn bp" data-stab="integrations">'+escH(T('Browse integrations'))+' \u2192</button></div>';
+      '<div class="set-conn-go"><button class="btn bp" data-stab="integrations">'+escH(T('Browse connections'))+' \u2192</button></div>';
     const _cl=pane.querySelector('.set-conn');
     if(_cl && !_guest){
       _cl.querySelectorAll('.ax-legend, .int-seeall, .int-guest').forEach(x=>x.remove());

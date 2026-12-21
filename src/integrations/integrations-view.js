@@ -605,7 +605,7 @@ try{ window._intSearch = _intSearch; }catch(e){}
 function _connSectionHTML(){
   try{ setTimeout(()=>_connLoad(false), 0); }catch(e){}
   return '<section class="conn-sec" id="conn-sec"'+(_connSecShown()?'':' hidden')+'>'+
-    '<div class="sec-head"><h3>'+escH(T('Connected accounts'))+'</h3>'+
+    '<div class="sec-head"><h3>'+escH(T('Your connections'))+'</h3>'+
       '<span class="sec-sub">'+escH(T('Accounts AMV holds a key to, so Crew jobs keep running with this tab closed. Every one shows what it may do and which job used it last.'))+'</span></div>'+
     '<div id="conn-body" class="conn-body">'+_connBodyHTML()+'</div>'+
   '</section>';
@@ -674,7 +674,7 @@ function intCountry(){
   _ccReady().then(ok => { if(ok && window.ccPickCountry) window.ccPickCountry(() => { try{ if(S.tab === 'integrations' || S.tab === 'apps') renderIntegrationsView(); }catch(e){} }); else fail(); }).catch(fail);
 }
 try{ window.intCountry = intCountry; }catch(e){}
-const _intHeadHTML = () => '<div class="int2-top"><h2 class="int2-h">' + escH(T('Integrations')) + '</h2>' + _intCountryBtnHTML() + '</div>';
+const _intHeadHTML = () => '<div class="int2-top"><h2 class="int2-h">' + escH(T('Connections')) + '</h2>' + _intCountryBtnHTML() + '</div>';
 
 function renderIntegrationsView(){
   const vc=$('vc'); if(!vc) return;

@@ -2,11 +2,11 @@
 
    Settings → Connectors said "Nothing is connected yet." whenever it had no
    connected row to draw - while the list was still loading, and when it
-   could not be read at all. Integrations hid the Connected accounts block
+   could not be read at all. Connections hid the Connected accounts block
    when the server was not switched on to hold account keys, which looked
    exactly like having none. Each of those is now said as what it is, and
    the line follows the list as it loads. Empty and read stays as the owner
-   asked: no block on Integrations, "Nothing is connected yet." in Settings. */
+   asked: no block on Connections, "Nothing is connected yet." in Settings. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 
@@ -49,7 +49,7 @@ section('Settings, when the list is read and empty');
   ok(/^Nothing is connected yet\./.test(t || '') && /when a job needs one/.test(t || ''), 'now, and only now, it says nothing is connected', t);
 }
 
-section('Integrations, when the server is not switched on to hold account keys');
+section('Connections, when the server is not switched on to hold account keys');
 {
   const r = await page.evaluate(async () => {
     window.__list = { hold: false, value: { configured: false, items: [] } };
@@ -62,7 +62,7 @@ section('Integrations, when the server is not switched on to hold account keys')
   ok(r.shown && /Not switched on yet/.test(r.text), 'the block is shown and says so - not hidden as if empty', r);
 }
 
-section('Integrations, read and empty: as the owner asked, no block');
+section('Connections, read and empty: as the owner asked, no block');
 {
   const r = await page.evaluate(async () => {
     window.__list = { hold: false, value: { configured: true, items: [] } };

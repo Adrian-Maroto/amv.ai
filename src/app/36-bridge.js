@@ -47,7 +47,7 @@ function bridgeLocal(){ return !!(BRIDGE.connected && !BRIDGE.cloud); }
    screen and the person in front of it. */
 function bridgeRunsConnectors(){ return !!BRIDGE.connected; }
 const BRIDGE_CLOUD_LOCAL_ONLY = 'Signing in to a website and the screen run on your own computer, and AMV is using its cloud workspace right now. '
-  + 'Disconnect it under Integrations \u203a Your computer, then connect this one.';
+  + 'Disconnect it under Connections \u203a Your computer, then connect this one.';
 try{ window.bridgeLocal = bridgeLocal; }catch(e){}
 
 const _bridgeBase = (port) => 'http://127.0.0.1:' + (port || BRIDGE.port);
@@ -1006,7 +1006,7 @@ function _bridgeWireCard(root){
           const bad = started.filter(r => !r.ok);
           const good = started.filter(r => r.ok);
           if(good.length) toast(good.length + ' connector' + (good.length === 1 ? '' : 's') + ' ready.', 'success', 4000);
-          if(bad.length) toast(bad.length + ' connector' + (bad.length === 1 ? '' : 's') + ' could not start. See Integrations.', 'error', 6000);
+          if(bad.length) toast(bad.length + ' connector' + (bad.length === 1 ? '' : 's') + ' could not start. See Connections.', 'error', 6000);
           if(started.length) try{ _refreshIntegrationsUI(); }catch(e){}
         }catch(e){}
       }

@@ -96,7 +96,7 @@ section('Signing out does not hand the next account your Google connection');
      Alice connects Google, signs out with the button in the profile menu, Bob
      signs in on the same browser, and Bob had her Google ACCESS TOKEN - the key
      AMV reads to reach Gmail, Calendar and Drive, and the same key the
-     Integrations screen reads to decide Google is connected. Also the owner flag
+     Connections screen reads to decide Google is connected. Also the owner flag
      and her credit balance.
 
      The list existed in eraseDeviceData, which even calls these keys "personal to

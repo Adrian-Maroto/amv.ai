@@ -319,7 +319,7 @@ async function _crewTool(name, input){
                     github:'Its first look only records what has already happened on the repository, so only new activity from now on can set it off. ' }[src];
     const needs = { mail:' It needs their Google mail connected to watch.', calendar:' It needs their Google calendar connected to watch.',
                     page:' It reads only the public page; it cannot see anything behind a sign-in.',
-                    github:' It needs their GitHub connected (Integrations) and only reads - it cannot comment, merge or push.' }[src];
+                    github:' It needs their GitHub connected (Connections) and only reads - it cannot comment, merge or push.' }[src];
     return { text:'Set up. It is in their Crew tab and ' + where + ' every ten minutes on AMV\u2019s servers, with their computer off. '
       + first + 'Checks that find nothing cost nothing and post nothing.' + needs + ' Do not say anything has matched yet.', render:null };
   }

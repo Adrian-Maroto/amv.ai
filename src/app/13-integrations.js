@@ -387,13 +387,13 @@ function taskRequirementMessage(analysis){
     });
   }
   (analysis.inChat||[]).forEach(c=>{
-    out+='\uD83D\uDCAC **'+c.integration+'** works in chat rather than here. Connect it in Integrations if you have not, '+
+    out+='\uD83D\uDCAC **'+c.integration+'** works in chat rather than here. Connect it in Connections if you have not, '+
          'then ask in chat - AMV shows each action and asks before it runs.\n\n';
   });
   if(analysis.missing.length){
     analysis.missing.forEach(m=>{
       out+='\uD83D\uDD0C This task needs the **'+m.api+'** to '+m.label+', which isn\u2019t connected yet. '+
-           'Connect **'+m.integration+'** in Integrations (it authorizes via '+m.auth+'), then I can run this automatically.\n\n';
+           'Connect **'+m.integration+'** in Connections (it authorizes via '+m.auth+'), then I can run this automatically.\n\n';
     });
   }
   return out.trim();
@@ -412,7 +412,7 @@ async function runAgentTask(instruction, opts){
     if(a.needs) return !!(window.AMV_API && AMV_API.live) && _connHasProvider(a.needs);
     return true;
   });
-  if(!available.length) throw new Error('No integrations connected yet. Connect an account in Settings, Integrations first.');
+  if(!available.length) throw new Error('No integrations connected yet. Connect an account in Settings, Connections first.');
   const toolList=available.map(([k,a])=>'- '+k+': '+a.desc).join('\n');
   const sys='You are AMV\u2019s autonomous agent. You can call tools to take real actions on the user\u2019s connected accounts. '+
     'Respond ONLY with a JSON array of steps to execute, in order. Each step: {"tool":"<name>","args":{...},"why":"<short reason>"}. '+
@@ -991,7 +991,7 @@ function _connGoTo(id, offer){
     const sec=document.getElementById('conn-sec');
     if(sec) sec.scrollIntoView({behavior:'smooth',block:'start'});
   }catch(e){}
-  try{ if(typeof announce==='function') announce('Connected accounts'); }catch(e){}
+  try{ if(typeof announce==='function') announce('Connections'); }catch(e){}
   try{ return connAdd(id, offer); }catch(e){}
 }
 try{ window._connOwnsProvider=_connOwnsProvider; window._connGoTo=_connGoTo; }catch(e){}
@@ -1392,7 +1392,7 @@ async function connAddWhenReady(provider, offer){
       return;
     }
     const why=(_connState && _connState.err) ? ' ('+_connState.err+')' : '';
-    toast('Connected accounts could not be loaded, so AMV cannot start a sign-in just now'+why+'. Try again in a moment.','error',9000);
+    toast('Connections could not be loaded, so AMV cannot start a sign-in just now'+why+'. Try again in a moment.','error',9000);
     return;
   }
   if(!d.configured){ toast('Connecting apps is not switched on for this deployment yet.','info',7000); return; }
@@ -1444,7 +1444,7 @@ function _connScopePick(p, offer, start){
             ? '<div class="cpk-list-h"><span id="conn-lh">'+escH(T('What AMV may do'))+'</span><span class="cpk-count" id="conn-count"></span></div>'+
               '<div class="cpk-list" role="group" aria-labelledby="conn-lh">'+rows+'</div>'
             : '<p class="cpk-d">'+escH(T('AMV asks you before each action it takes in {0}.').replace('{0}', title))+'</p>')+
-          '<p class="cpk-d" id="conn-d" style="margin-top:var(--sp-3)">'+escH(T('You can disconnect it at any time under Connected accounts, and AMV asks {0} to revoke the key.').replace('{0}', p.name))+'</p>'+
+          '<p class="cpk-d" id="conn-d" style="margin-top:var(--sp-3)">'+escH(T('You can disconnect it at any time under Connections, and AMV asks {0} to revoke the key.').replace('{0}', p.name))+'</p>'+
         '</div>'+
         '<p class="cpk-err" id="conn-err" role="alert" hidden></p>'+
         '<div class="cpk-foot"><button class="btn cpk-cancel" id="conn-cancel">'+escH(T('Cancel'))+'</button>'+
@@ -1583,7 +1583,7 @@ try{ window.connRemove=connRemove; }catch(e){}
 function _connBodyHTML(){
   const st=_connState;
   if(st.state==='off')
-    return '<div class="conn-note">'+escH(T('This copy of AMV is not connected to a backend, so there is nowhere safe to keep an account token. Connected accounts are off rather than pretending to work.'))+'</div>';
+    return '<div class="conn-note">'+escH(T('This copy of AMV is not connected to a backend, so there is nowhere safe to keep an account token. Connections are off rather than pretending to work.'))+'</div>';
   const had=!!(st.data && (st.data.items||[]).length);
   if((st.state==='idle'||st.state==='loading') && !had){
     /* As many cards as there were last time, held while the list loads - so
@@ -1686,7 +1686,7 @@ function _connSecShown(){
    and by Settings → Connectors, and repainted with the list. */
 function _connNoneHTML(){
   const st=_connState, d=st.data||{};
-  if(st.state==='off') return escH(T('This copy of AMV is not connected to a backend, so there is nowhere safe to keep an account token. Connected accounts are off rather than pretending to work.'));
+  if(st.state==='off') return escH(T('This copy of AMV is not connected to a backend, so there is nowhere safe to keep an account token. Connections are off rather than pretending to work.'));
   if(st.state==='error') return escH(T('Your connected accounts could not be loaded'))+(st.err?' ('+escH(st.err)+')':'')+'. '+escH(T('They have not been disconnected.'))+' <button class="mc-sec-link" data-dact="connReload">'+escH(T('Try again'))+'</button>';
   if(st.state!=='done') return '<span aria-busy="true">'+escH(T('Checking what is connected...'))+'</span>';
   if(!d.configured) return '<b>'+escH(T('Not switched on yet.'))+'</b> '+escH(T('AMV will not hold an account token until the server has an encryption key for it, because storing one unencrypted is not a trade worth making. Nothing here works until that is set.'));
@@ -2303,5 +2303,5 @@ window.openEveryday = openEveryday;
    a task. Each of these is a stand-in; the file declares the real ones,
    which replace them as it loads. */
 function renderTasksView(){ _lazyScreen('integrations-view.js', renderTasksView, 'renderTasksView', 'Tasks'); }
-function renderIntegrationsView(){ _lazyScreen('integrations-view.js', renderIntegrationsView, 'renderIntegrationsView', 'Integrations'); }
+function renderIntegrationsView(){ _lazyScreen('integrations-view.js', renderIntegrationsView, 'renderIntegrationsView', 'Connections'); }
 function renderAutomationView(){ _lazyScreen('integrations-view.js', renderAutomationView, 'renderAutomationView'); }

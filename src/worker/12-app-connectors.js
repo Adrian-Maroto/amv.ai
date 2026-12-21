@@ -339,7 +339,7 @@ function _rmcpFail(app, e, sent){
      is still known to have changed nothing. */
   if (sent && code !== 'unauthorized' && code !== 'forbidden')
     return json({ error: 'outcome_unknown', message: app.name + (code === 'rpc' ? ' reported an error' + (e && e.message ? ' (' + String(e.message).slice(0, 80) + ')' : '') : ' did not answer properly') + ' after the action was sent, so AMV cannot tell whether it was done. Look in ' + app.name + ' before trying again, so it does not happen twice.' }, 502);
-  if (code === 'unauthorized') return json({ error: 'reconnect', message: app.name + ' no longer accepts AMV’s sign-in. Reconnect it in Integrations.' }, 401);
+  if (code === 'unauthorized') return json({ error: 'reconnect', message: app.name + ' no longer accepts AMV’s sign-in. Reconnect it in Connections.' }, 401);
   if (code === 'forbidden') return json({ error: 'forbidden', message: app.name + ' did not allow that with the access it gave AMV. Nothing was changed.' }, 403);
   return json({ error: 'app_error', message: app.name + '’s connector did not answer properly' + (e && e.message ? ' (' + String(e.message).slice(0, 80) + ')' : '') + '. Nothing was changed; try again in a moment.' }, 502);
 }
@@ -506,7 +506,7 @@ async function remoteTools(request, env){
   if (!app) return json({ error: 'unknown_app' }, 400);
   const a = await _rmcpAccess(env, user.email, slug);
   if (a.error === 'not_connected') return json({ error: 'not_connected' }, 404);
-  if (a.error) return json({ error: 'reconnect', message: app.name + ' needs signing in again. Reconnect it in Integrations.' }, 401);
+  if (a.error) return json({ error: 'reconnect', message: app.name + ' needs signing in again. Reconnect it in Connections.' }, 401);
   let tools = [];
   try {
     await _rmcpOnce(env, user.email, slug, a.tok, async (access) => {
@@ -545,7 +545,7 @@ async function remoteCall(request, env){
   if (JSON.stringify(args).length > 50000) return json({ error: 'args_too_large' }, 413);
   const a = await _rmcpAccess(env, user.email, slug);
   if (a.error === 'not_connected') return json({ error: 'not_connected' }, 404);
-  if (a.error) return json({ error: 'reconnect', message: app.name + ' needs signing in again. Reconnect it in Integrations.' }, 401);
+  if (a.error) return json({ error: 'reconnect', message: app.name + ' needs signing in again. Reconnect it in Connections.' }, 401);
   let r, sent = false;
   try {
     /* Retried only when the app said 401 before doing anything - a refused

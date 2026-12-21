@@ -424,7 +424,7 @@ function _plAsk(pkg, meta){
       + pkg.jobs.map(j => '<details class="pl-item"><summary>' + escH(j.title) + ' <span class="pl-mode">' + escH(_plJobWhen(j)) + '</span></summary><pre class="skill-hist-t">' + escH(j.detail) + '</pre></details>').join('')
       + '<p class="pl-note">' + escH(T('Nothing is scheduled by adding the plugin. Each job starts only when you press Set up on it, and every result waits for your approval.')) + '</p>' : '')
     + (pkg.apps.length ? '<h3 class="pl-h">' + escH(T('Works with')) + '</h3><div class="pl-apps">' + pkg.apps.map(a => '<span class="pl-app">' + escH(a) + '</span>').join('') + '</div>'
-      + '<p class="pl-note">' + escH(T('You connect these yourself, under Connectors. A plugin cannot connect anything.')) + '</p>' : '')
+      + '<p class="pl-note">' + escH(T('You connect these yourself, under Connections. A plugin cannot connect anything.')) + '</p>' : '')
     + '<p class="pl-note">' + escH(T('A plugin’s instructions shape how AMV answers. They cannot change AMV’s rules, approve anything for you, or ask for a password or payment. Turn it off or remove it whenever you like.')) + '</p>'
     + '<div class="pl-btns"><button class="btn bs" id="pla-no">' + escH(T('Cancel')) + '</button><button class="btn bp" id="pla-yes">' + escH(T('Add plugin')) + '</button></div>'
     + '</div></div>';
@@ -587,7 +587,7 @@ function _pluginsPane(host){
       + (p.jobs || []).map((j, i) => '<div class="pl-pr"><span>' + escH(j.title) + ' <span class="pl-mode">' + escH(_plJobWhen(j)) + '</span></span>'
           + (p.setUp && p.setUp[i] ? '<button type="button" class="skill-link" data-dact="setTab" data-darg="crew">' + escH(T('Set up - see it in Crew')) + '</button>'
              : '<button type="button" class="skill-link" data-pl-job="' + escH(p.id) + '" data-i="' + i + '">' + escH(T('Set up')) + '</button>') + '</div>').join('')
-      + (p.apps.length ? '<div class="pl-apps">' + p.apps.map(a => '<button type="button" class="pl-app" data-pl-find="' + escH(a) + '" title="' + escH(T('Find it in Connectors')) + '">' + escH(a) + '</button>').join('') + '</div>' : '')
+      + (p.apps.length ? '<div class="pl-apps">' + p.apps.map(a => '<button type="button" class="pl-app" data-pl-find="' + escH(a) + '" title="' + escH(T('Find it in Connections')) + '">' + escH(a) + '</button>').join('') + '</div>' : '')
       + '<div class="skill-tools"><button type="button" class="skill-link" data-pl-exp="' + escH(p.id) + '">' + escH(T('Download file')) + '</button>'
       + '<button type="button" class="skill-link pl-del" data-pl-del="' + escH(p.id) + '">' + escH(T('Remove')) + '</button></div>'
     + '</details></div>';

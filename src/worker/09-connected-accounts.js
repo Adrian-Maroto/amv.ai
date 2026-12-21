@@ -1032,11 +1032,11 @@ async function connApi(request, env){
   }
   const all = (await DB.get(env, CONN_KV, user.email)) || {};
   const rec = Object.values(all).find(c => c && c.provider === pid);
-  if(!rec) return json({ error:'not_connected', message: p.name + ' is not connected. Connect it in Integrations.' }, 404);
+  if(!rec) return json({ error:'not_connected', message: p.name + ' is not connected. Connect it in Connections.' }, 404);
   const u = await connUse(env, user.email, rec.scopes || [], 'chat', { attended: true, provider: pid });
   if(!u.ok){
     const again = ['refresh_failed', 'expired_no_refresh', 'unreadable'].indexOf(u.code) >= 0;
-    return json({ error: u.code, message: again ? p.name + ' needs connecting again. Reconnect it in Integrations.'
+    return json({ error: u.code, message: again ? p.name + ' needs connecting again. Reconnect it in Connections.'
                                                  : p.name + ' could not be used just now (' + u.code + ').' }, again ? 401 : 503);
   }
   /* Asserted as well as asked for: a token goes only to its own provider. */
@@ -1904,7 +1904,7 @@ async function connAct(request, env){
        different fixes, and telling somebody the first when it is the second
        sends them to reconnect an account that is already fine. */
     const msg = got.code === 'not_connected'
-        ? 'No connected account can do that yet. Connect one under Settings, Integrations, and tick the permission this needs.'
+        ? 'No connected account can do that yet. Connect one under Settings, Connections, and tick the permission this needs.'
       : got.code === 'refresh_failed' || got.code === 'expired_no_refresh'
         ? 'That connection stopped working and needs reconnecting.'
       : got.code === 'unreadable'

@@ -3,6 +3,7 @@
    was seen to fail with the fix taken out. Its own file so it stays quick. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
+import { readFileSync, readdirSync } from 'node:fs';
 
 const app = await bootApp({ viewport: { width: 1280, height: 860 }, tab: 'chat', user: { name: 'Ana', email: 'ana@example.com', ini: 'A' } });
 const { page, errors } = app;
@@ -87,6 +88,25 @@ section('A195: Google, a passkey and a company say they are waiting, can be canc
   ok(r.pkAfter[0].t === r.label && !r.pkAfter[0].off && r.pkAfter[1] && r.pkAfter[2] === '' && !r.pkAfter[3] && r.pkAfter[4] === 'pk-btn', 'Cancel ends it, says nothing went wrong, and leaves you on the button', r.pkAfter);
   ok(r.sso[0] === 1 && /company/.test(r.sso[1]) && r.gCancel === 1, 'a company’s answer after Cancel takes you nowhere, and Google’s window is closed', r);
   ok(/prompt was closed/.test(r.pkFail[0]) && !r.pkFail[1] && /couldn’t open/.test(r.gFail[0]) && !r.gFail[1] && r.gFail[2], 'what went wrong is said in the form, with the button whole and ready again', r);
+}
+
+section('A184: one name, Connections, in the menu, Settings, search and every sentence');
+{
+  const r = await page.evaluate(async () => {
+    const out = {}; S.user = { name: 'Ana', email: 'ana@example.com', ini: 'A' };
+    document.getElementById('nav-av').click(); await new Promise(x => setTimeout(x, 200)); out.menu = document.querySelector('.prof-item[data-ptab="integrations"]').textContent.trim(); document.body.click();
+    out.settings = USER_SET_SECTIONS.find(x => x.id === 'integrations').label; out.search = _paletteCommands().filter(c => /onnections/.test(c.label)).map(c => c.label);
+    setTab('integrations'); for (let i = 0; i < 60 && !document.querySelector('.int2-h'); i++) await new Promise(x => setTimeout(x, 100)); out.page = document.querySelector('.int2-h').textContent; out.crumb = _TAB_LABELS.integrations;
+    setTab('chat'); return out;
+  });
+  ok([r.menu, r.settings, r.page, r.crumb].every(x => x === 'Connections') && r.search.includes('Settings: Connections'), 'the menu, the page, Settings and search all say Connections', r);
+  /* The words on every other screen, and in what the server answers. "Connector" stays the word for a program run on your computer. */
+  const left = [];
+  for (const dir of readdirSync('src').filter(d => !['i18n', 'fonts'].includes(d))) for (const f of readdirSync('src/' + dir).filter(x => x.endsWith('.js'))) {
+    const code = readFileSync('src/' + dir + '/' + f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+    for (const m of code.matchAll(/['"`>][^'"`<>\n]*\b(Integrations|(?:in|under|Settings,|Settings ->) Connect(?:ors|ed accounts))\b[^'"`<>\n]*/g)) if (!/^'Integrations$/.test(m[0]) || f !== '06-team-market.js') left.push(f + ': ' + m[0].slice(0, 90));
+  }
+  ok(left.filter(x => !/^04-i18n/.test(x)).length === 0, 'and no sentence sends anybody to a place by its old name', left.slice(0, 6));
 }
 
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));

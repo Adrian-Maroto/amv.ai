@@ -81,10 +81,10 @@ try {
     ...pageScriptFiles().map(f => '/' + f.published)]);
   keys.filter(k => /^\/i18n\/[a-z]{2,3}\.json$/.test(k)).forEach(k => allowed.add(k));
   /* How much each app is used, per country (app-reach.json, published by the
-     build) - public data, fetched with the Integrations screen, which the
+     build) - public data, fetched with the Connections screen, which the
      idle prefetch above brings in. */
   allowed.add('/app-reach.json');
-  /* And the services used worldwide per Integrations topic (global-services.json,
+  /* And the services used worldwide per Connections topic (global-services.json,
      built from data/global) - public data the idle prefetch reads (Nov 23). */
   allowed.add('/global-services.json');
   /* The page's own code file (Nov 22): public, named by its content. */

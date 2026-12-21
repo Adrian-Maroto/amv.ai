@@ -9,9 +9,9 @@
    The first lookup took a search's first answer and half of them were wrong
    (KRA as Krakow, FBR as Fortnite, Optus as a stadium). So this holds three
    things, from the files the build ships:
-   - nothing reaches Integrations that the checks do not believe
+   - nothing reaches Connections that the checks do not believe
      (trustedMatch: the service itself, in the country or visited from it);
-   - everything they do believe is in that country's Integrations;
+   - everything they do believe is in that country's Connections;
    - how much of what Crew names a person can find there, as a floor that
      only rises - measured, not claimed. What is not found yet is listed by
      scripts/crew-services-report.mjs in docs/CREW-SERVICES.md. */
@@ -30,7 +30,7 @@ const visited = visitsFrom(ROOT);
 section('The lookup covers every country Crew has facts for');
 ok(files.length >= Object.keys(countryFacts(ROOT)).length - 2, 'every country Crew has facts for has been looked up', files.length);
 
-section('Nothing reaches Integrations that the checks do not believe');
+section('Nothing reaches Connections that the checks do not believe');
 {
   const shipped = [], wrong = [];
   for (const f of files) {
@@ -63,10 +63,10 @@ section('The checks refuse the wrong answers the first lookup gave');
   ok(nameFits('Yonhap', 'Yonhap News Agency', 'yna.co.kr', 'KR'), 'and so is Yonhap as Yonhap News Agency');
 }
 
-section('How much of what Crew names a person can find in Integrations');
+section('How much of what Crew names a person can find in Connections');
 {
   const c = crewCoverage(ROOT, built);
-  console.log(`  ${c.found} of ${c.named} services Crew names are findable in their country’s Integrations (${(100 * c.found / c.named).toFixed(1)}%)`);
+  console.log(`  ${c.found} of ${c.named} services Crew names are findable in their country’s Connections (${(100 * c.found / c.named).toFixed(1)}%)`);
   /* A floor, raised as lookups land - never lowered to make a run pass. */
   ok(c.found / c.named >= 0.73, 'at least the measured share is findable', (100 * c.found / c.named).toFixed(1) + '%');
 }

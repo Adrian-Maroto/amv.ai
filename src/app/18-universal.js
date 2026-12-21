@@ -143,7 +143,7 @@ try{
          this page stopped being the question when the token stopped coming
          here, and would have reported no connectors on an account with every
          permission granted. */
-      connect: { name: 'Connected accounts', auth: 'server',
+      connect: { name: 'Connections', auth: 'server',
                  isLive: () => { try{ return typeof _connHasAny === 'function' && _connHasAny(); }catch(e){ return false; } } },
       /* Server-held, like 'connect'. These were tokenKey 'amv_github' and
          'amv_slack' - keys nothing writes - so both read as never live. */
@@ -677,14 +677,14 @@ const AMVUniversal = {
      Returns null when it can run. This is what makes the agent honest and
      auto-resuming: the blocker names the precise requirement. */
   blockerFor(step){
-    if(!step || !step.tool) return { code:'no_tool', need:'a connected service that can do this', how:'Connect an account or add the API in Settings -> Connectors.' };
+    if(!step || !step.tool) return { code:'no_tool', need:'a connected service that can do this', how:'Connect an account or add the API in Settings -> Connections.' };
     const [cid] = String(step.tool).split('.');
     const c = AMVConnectors.get(cid);
-    if(!c) return { code:'unknown_connector', need:cid, how:'Add this service in Settings -> Connectors.' };
+    if(!c) return { code:'unknown_connector', need:cid, how:'Add this service in Settings -> Connections.' };
     if(cid === 'browser' && !AMVConnectors.live('browser'))
       return { code:'needs_service', need:'the web automation service', how:'Deploy the browser service and set its URL in Settings. Everything else keeps working meanwhile.' };
     if(c.auth && c.auth !== 'none' && !AMVConnectors.live(cid))
-      return { code:'needs_auth', need:c.name, how:'Connect ' + c.name + ' in Settings -> Connectors.' };
+      return { code:'needs_auth', need:c.name, how:'Connect ' + c.name + ' in Settings -> Connections.' };
     return null;
   },
 

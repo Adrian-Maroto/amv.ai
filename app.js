@@ -2060,8 +2060,8 @@ const _ERR_SAY = {
   not_found: 'That could not be found. It may have been removed.',
   busy: 'That is being changed somewhere else right now. Try again in a moment.',
   too_large: 'That is larger than AMV accepts here.',
-  not_connected: 'That account is not connected. Connect it in Integrations.',
-  reconnect: 'That account needs signing in again. Reconnect it in Integrations.',
+  not_connected: 'That account is not connected. Connect it in Connections.',
+  reconnect: 'That account needs signing in again. Reconnect it in Connections.',
   bad_request: 'AMV could not read that request. Try again.',
   not_configured: 'That is not set up on this deployment yet.',
 };
@@ -2469,7 +2469,7 @@ window._newPromptCTA=_newPromptCTA;
    Runs after render so it covers dynamically-created controls too.
    Enterprise buyers audit this; it also helps every keyboard user.
    ============================================================ */
-const _TAB_LABELS={dashboard:'Dashboard',chat:'Chat',workspaces:'Projects',memory:'Memory',team:'Team',usage:'Usage',billing:'Billing',plans:'Plans',upgrade:'Upgrade',settings:'Settings',help:'Help Center',apps:'Integrations',tasks:'Tasks',integrations:'Integrations',crew:'Crew',build:'Build',script:'Coding',dev:'Coding',lab:'Coding',studio:'Studio',handoff:'Handoff',handoffs:'My handoffs',market:'Marketplace'};
+const _TAB_LABELS={dashboard:'Dashboard',chat:'Chat',workspaces:'Projects',memory:'Memory',team:'Team',usage:'Usage',billing:'Billing',plans:'Plans',upgrade:'Upgrade',settings:'Settings',help:'Help Center',apps:'Connections',tasks:'Tasks',integrations:'Connections',crew:'Crew',build:'Build',script:'Coding',dev:'Coding',lab:'Coding',studio:'Studio',handoff:'Handoff',handoffs:'My handoffs',market:'Marketplace'};
 function _initA11y(){
   try{
     // landmark roles
@@ -14361,7 +14361,7 @@ function showProfMenu(trigger) {
        they have their names; Admin joins them for the owner. */
     '<div class="prof-divider"></div>'+
     '<button class="prof-item" data-ptab="tasks"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><polyline points="9 11 12 14 22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>Tasks</button>'+
-    '<button class="prof-item" data-ptab="integrations"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>Integrations</button>'+
+    '<button class="prof-item" data-ptab="integrations"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/></svg>Connections</button>'+
     '<button class="prof-item" data-ptab="memory"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/></svg>Memory</button>'+
     '<button class="prof-item" data-ptab="spend"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></svg>Spending</button>'+
     ((typeof isAdmin==='function'&&isAdmin())?'<button class="prof-item" data-ptab="admin" id="pm-admin"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>Admin</button>':'')+
@@ -14634,7 +14634,7 @@ function _planPitch(key){
       [1,t('File analysis - PDF, images, code')],
       [0,t('AMV Forge and Apex, the top engines')],
       [0,t('Autonomous agents &amp; Crew')],
-      [0,t('Connected accounts (mail, calendar)')],
+      [0,t('Connections (mail, calendar)')],
     ],
     reassure: '',
   },
@@ -22785,7 +22785,7 @@ function cwNeeds(jobId){
           ? T('Connect what it needs - one account for each is enough. Then it is ready to run.')
           : T('Everything this job needs is connected. It is ready to turn on.')) + '</p>'
       + '<div class="cwk-list cwn-list">' + plan.map(row).join('') + '</div>'
-      + (left.length ? '<p class="cwk-note">' + escH(T('You sign in on their own page; AMV never sees your password. Disconnect any time in Integrations.')) + '</p>' : '')
+      + (left.length ? '<p class="cwk-note">' + escH(T('You sign in on their own page; AMV never sees your password. Disconnect any time in Connections.')) + '</p>' : '')
       + '<div class="cwk-acts cwn-acts">'
         + '<button class="btn bs" id="cwn-back" type="button">← ' + escH(T('Back to the job')) + '</button>'
         + (left.length ? '' : '<button class="btn bp" id="cwn-on" type="button">'
@@ -22916,7 +22916,7 @@ function openCrewConnect(jobId, cap, fromList){
         '<p class="cwc-lead">'+escH(T('For “{0}”. Pick the one you use - one is enough, and every job that needs it uses the same one.').replace('{0}', j.title))+'</p>'+
         (ways.length
           ? '<div class="cwk-list">'+ways.map(row).join('')+'</div>'+
-            '<p class="cwk-note">'+escH(T('You sign in on their own page; AMV never sees your password. Disconnect any time in Integrations.'))+'</p>'
+            '<p class="cwk-note">'+escH(T('You sign in on their own page; AMV never sees your password. Disconnect any time in Connections.'))+'</p>'
           /* Nothing this AMV has tested can provide it: said, not a list of
              buttons that would each be refused. */
           : '<p class="cwk-none" role="status">'+escH(T('This AMV cannot connect {0} yet, so this job cannot run here. It is offered once a way to connect it has been tested.').replace('{0}', T(m.label)))+'</p>')+
@@ -25772,7 +25772,7 @@ async function mcRunCommand(instruction, opts){
   // Needs an integration that isn't connected → explain here, stay in Crew.
   if(analysis.matched && !analysis.ready){
     const msg=(typeof taskRequirementMessage==='function')?taskRequirementMessage(analysis):'This task needs an app that isn’t connected yet.';
-    box.innerHTML='<div class="mc-cmd-msg warn"><div>'+escH(msg.replace(/\*\*/g,''))+'</div><div class="mc-cmd-actions"><button class="btn mc-mini" data-dact="_mcGoConnect">Open Connectors</button></div></div>';
+    box.innerHTML='<div class="mc-cmd-msg warn"><div>'+escH(msg.replace(/\*\*/g,''))+'</div><div class="mc-cmd-actions"><button class="btn mc-mini" data-dact="_mcGoConnect">Open Connections</button></div></div>';
     return;
   }
   box.innerHTML='<div class="mc-cmd-msg run"><span class="rr-dot"></span> Working on it…</div>';
@@ -25786,7 +25786,7 @@ async function mcRunCommand(instruction, opts){
   }catch(e){
     const m=String(e&&e.message||'');
     if(/No integrations connected/i.test(m) || m==='agent-unavailable'){
-      box.innerHTML='<div class="mc-cmd-msg warn"><div>To actually do this, connect an app (Google, Slack, or GitHub) in <b>Settings → Connectors</b>. The moment it’s connected, AMV performs the task for real - right here.</div><div class="mc-cmd-actions"><button class="btn mc-mini" data-dact="_mcGoConnect">Open Connectors</button></div></div>';
+      box.innerHTML='<div class="mc-cmd-msg warn"><div>To actually do this, connect an app (Google, Slack, or GitHub) in <b>Settings → Connections</b>. The moment it’s connected, AMV performs the task for real - right here.</div><div class="mc-cmd-actions"><button class="btn mc-mini" data-dact="_mcGoConnect">Open Connections</button></div></div>';
     } else {
       box.innerHTML='<div class="mc-cmd-msg warn"><div>'+escH(m||'Could not run that task.')+'</div></div>';
     }
@@ -26159,7 +26159,7 @@ async function _cwToggleReal(jobs, j){
       const said = await showTextPromptAsync(
         j.asks.q + '\n\n' + (j.asks.ph||'') +
         '\n\nDo not put passwords, card numbers or security codes here. AMV does not store them, '+
-        'and this is kept on the server and read on every run. Connect an account in Integrations instead.',
+        'and this is kept on the server and read on every run. Connect an account in Connections instead.',
         j.answer || '');
       if(said === null) return;                 // they backed out; nothing is created
       extra = String(said||'').trim();
@@ -27918,7 +27918,7 @@ function _integrationStatusPrompt(){
     let s='\n\nINTEGRATION REALITY (critical - never violate): You can only take real actions through integrations the user has actually connected. ';
     s+= uniq(connected).length ? 'Currently CONNECTED and usable: '+uniq(connected).join(', ')+'. ' : 'The user has NOT connected any action integrations yet. ';
     if(uniq(missing).length) s+='NOT connected: '+uniq(missing).join(', ')+'. ';
-    s+='If the user asks you to perform an action that needs an integration that is NOT connected, do NOT claim you did it. Instead, state plainly that it requires the specific API (name it) and that they need to connect it in Integrations first. Be specific and honest.';
+    s+='If the user asks you to perform an action that needs an integration that is NOT connected, do NOT claim you did it. Instead, state plainly that it requires the specific API (name it) and that they need to connect it in Connections first. Be specific and honest.';
     return s;
   }catch(e){ return ''; }
 }
@@ -30388,7 +30388,7 @@ async function _crewTool(name, input){
                     github:'Its first look only records what has already happened on the repository, so only new activity from now on can set it off. ' }[src];
     const needs = { mail:' It needs their Google mail connected to watch.', calendar:' It needs their Google calendar connected to watch.',
                     page:' It reads only the public page; it cannot see anything behind a sign-in.',
-                    github:' It needs their GitHub connected (Integrations) and only reads - it cannot comment, merge or push.' }[src];
+                    github:' It needs their GitHub connected (Connections) and only reads - it cannot comment, merge or push.' }[src];
     return { text:'Set up. It is in their Crew tab and ' + where + ' every ten minutes on AMV\u2019s servers, with their computer off. '
       + first + 'Checks that find nothing cost nothing and post nothing.' + needs + ' Do not say anything has matched yet.', render:null };
   }
@@ -31600,7 +31600,7 @@ const USER_SET_SECTIONS=[
   {id:'billing',label:'Plan & billing',find:['plan','plans','payment','invoices'],icon:'<rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>'},
   {id:'usage',label:'Usage',find:['usage','messages','reset','activity'],icon:'<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>'},
   {id:'family',label:'Family',find:['family','invitation'],icon:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'},
-  {id:'integrations',label:'Connectors',find:['connectors','skills','api keys','presets'],icon:'<circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" y1="9" x2="6" y2="21"/>'},
+  {id:'integrations',label:'Connections',find:['connectors','skills','api keys','presets'],icon:'<circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" y1="9" x2="6" y2="21"/>'},
   {id:'privacy',label:'Privacy',find:['export','import','calendar','delete','memory','clear chats','password','security','account activity','web search','analytics','location','sign out'],icon:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'},
   {id:'appearance',label:'Appearance',find:['theme','dark','light','accent','font size','motion','sound','language'],icon:'<circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/>'},
 ];
@@ -32342,7 +32342,7 @@ async function connectIntegration(id){
   if(typeof _connOwnsProvider === 'function' && _connOwnsProvider(_pid)){
     if(typeof _connGoTo === 'function') return _connGoTo(_pid);
     if(typeof connAdd === 'function') return connAdd(_pid);
-    toast('Connected accounts are not loaded on this page.','error',5000);
+    toast('Connections are not loaded on this page.','error',5000);
     return;
   }
   /* And if the framework does not own it yet, say so rather than falling
@@ -32350,7 +32350,7 @@ async function connectIntegration(id){
      connected-accounts list has not loaded - which is a reason to wait, not a
      reason to run a different flow and call it connecting. */
   if(id==='google'){
-    toast('AMV could not reach the Connected accounts list, so it cannot start a Google connection yet. Reload and try again from Settings - Integrations.','info',7000);
+    toast('AMV could not reach the Connections list, so it cannot start a Google connection yet. Reload and try again from Settings - Connections.','info',7000);
     return;
   }
   // SMS uses the phone link flow
@@ -34884,13 +34884,13 @@ function taskRequirementMessage(analysis){
     });
   }
   (analysis.inChat||[]).forEach(c=>{
-    out+='\uD83D\uDCAC **'+c.integration+'** works in chat rather than here. Connect it in Integrations if you have not, '+
+    out+='\uD83D\uDCAC **'+c.integration+'** works in chat rather than here. Connect it in Connections if you have not, '+
          'then ask in chat - AMV shows each action and asks before it runs.\n\n';
   });
   if(analysis.missing.length){
     analysis.missing.forEach(m=>{
       out+='\uD83D\uDD0C This task needs the **'+m.api+'** to '+m.label+', which isn\u2019t connected yet. '+
-           'Connect **'+m.integration+'** in Integrations (it authorizes via '+m.auth+'), then I can run this automatically.\n\n';
+           'Connect **'+m.integration+'** in Connections (it authorizes via '+m.auth+'), then I can run this automatically.\n\n';
     });
   }
   return out.trim();
@@ -34909,7 +34909,7 @@ async function runAgentTask(instruction, opts){
     if(a.needs) return !!(window.AMV_API && AMV_API.live) && _connHasProvider(a.needs);
     return true;
   });
-  if(!available.length) throw new Error('No integrations connected yet. Connect an account in Settings, Integrations first.');
+  if(!available.length) throw new Error('No integrations connected yet. Connect an account in Settings, Connections first.');
   const toolList=available.map(([k,a])=>'- '+k+': '+a.desc).join('\n');
   const sys='You are AMV\u2019s autonomous agent. You can call tools to take real actions on the user\u2019s connected accounts. '+
     'Respond ONLY with a JSON array of steps to execute, in order. Each step: {"tool":"<name>","args":{...},"why":"<short reason>"}. '+
@@ -35488,7 +35488,7 @@ function _connGoTo(id, offer){
     const sec=document.getElementById('conn-sec');
     if(sec) sec.scrollIntoView({behavior:'smooth',block:'start'});
   }catch(e){}
-  try{ if(typeof announce==='function') announce('Connected accounts'); }catch(e){}
+  try{ if(typeof announce==='function') announce('Connections'); }catch(e){}
   try{ return connAdd(id, offer); }catch(e){}
 }
 try{ window._connOwnsProvider=_connOwnsProvider; window._connGoTo=_connGoTo; }catch(e){}
@@ -35889,7 +35889,7 @@ async function connAddWhenReady(provider, offer){
       return;
     }
     const why=(_connState && _connState.err) ? ' ('+_connState.err+')' : '';
-    toast('Connected accounts could not be loaded, so AMV cannot start a sign-in just now'+why+'. Try again in a moment.','error',9000);
+    toast('Connections could not be loaded, so AMV cannot start a sign-in just now'+why+'. Try again in a moment.','error',9000);
     return;
   }
   if(!d.configured){ toast('Connecting apps is not switched on for this deployment yet.','info',7000); return; }
@@ -35941,7 +35941,7 @@ function _connScopePick(p, offer, start){
             ? '<div class="cpk-list-h"><span id="conn-lh">'+escH(T('What AMV may do'))+'</span><span class="cpk-count" id="conn-count"></span></div>'+
               '<div class="cpk-list" role="group" aria-labelledby="conn-lh">'+rows+'</div>'
             : '<p class="cpk-d">'+escH(T('AMV asks you before each action it takes in {0}.').replace('{0}', title))+'</p>')+
-          '<p class="cpk-d" id="conn-d" style="margin-top:var(--sp-3)">'+escH(T('You can disconnect it at any time under Connected accounts, and AMV asks {0} to revoke the key.').replace('{0}', p.name))+'</p>'+
+          '<p class="cpk-d" id="conn-d" style="margin-top:var(--sp-3)">'+escH(T('You can disconnect it at any time under Connections, and AMV asks {0} to revoke the key.').replace('{0}', p.name))+'</p>'+
         '</div>'+
         '<p class="cpk-err" id="conn-err" role="alert" hidden></p>'+
         '<div class="cpk-foot"><button class="btn cpk-cancel" id="conn-cancel">'+escH(T('Cancel'))+'</button>'+
@@ -36080,7 +36080,7 @@ try{ window.connRemove=connRemove; }catch(e){}
 function _connBodyHTML(){
   const st=_connState;
   if(st.state==='off')
-    return '<div class="conn-note">'+escH(T('This copy of AMV is not connected to a backend, so there is nowhere safe to keep an account token. Connected accounts are off rather than pretending to work.'))+'</div>';
+    return '<div class="conn-note">'+escH(T('This copy of AMV is not connected to a backend, so there is nowhere safe to keep an account token. Connections are off rather than pretending to work.'))+'</div>';
   const had=!!(st.data && (st.data.items||[]).length);
   if((st.state==='idle'||st.state==='loading') && !had){
     /* As many cards as there were last time, held while the list loads - so
@@ -36183,7 +36183,7 @@ function _connSecShown(){
    and by Settings → Connectors, and repainted with the list. */
 function _connNoneHTML(){
   const st=_connState, d=st.data||{};
-  if(st.state==='off') return escH(T('This copy of AMV is not connected to a backend, so there is nowhere safe to keep an account token. Connected accounts are off rather than pretending to work.'));
+  if(st.state==='off') return escH(T('This copy of AMV is not connected to a backend, so there is nowhere safe to keep an account token. Connections are off rather than pretending to work.'));
   if(st.state==='error') return escH(T('Your connected accounts could not be loaded'))+(st.err?' ('+escH(st.err)+')':'')+'. '+escH(T('They have not been disconnected.'))+' <button class="mc-sec-link" data-dact="connReload">'+escH(T('Try again'))+'</button>';
   if(st.state!=='done') return '<span aria-busy="true">'+escH(T('Checking what is connected...'))+'</span>';
   if(!d.configured) return '<b>'+escH(T('Not switched on yet.'))+'</b> '+escH(T('AMV will not hold an account token until the server has an encryption key for it, because storing one unencrypted is not a trade worth making. Nothing here works until that is set.'));
@@ -36800,7 +36800,7 @@ window.openEveryday = openEveryday;
    a task. Each of these is a stand-in; the file declares the real ones,
    which replace them as it loads. */
 function renderTasksView(){ _lazyScreen('integrations-view.js', renderTasksView, 'renderTasksView', 'Tasks'); }
-function renderIntegrationsView(){ _lazyScreen('integrations-view.js', renderIntegrationsView, 'renderIntegrationsView', 'Integrations'); }
+function renderIntegrationsView(){ _lazyScreen('integrations-view.js', renderIntegrationsView, 'renderIntegrationsView', 'Connections'); }
 function renderAutomationView(){ _lazyScreen('integrations-view.js', renderAutomationView, 'renderAutomationView'); }
 /* ══════════════════════════════════════════════════════════════════════════
    THE CONNECTOR DIRECTORY.
@@ -37375,7 +37375,7 @@ function cdirOpen(id){
       const short = (s.id.split('/').pop() || s.name || 'connector');
       _mcpAdd(short, s.command, s.args || [], null);
       closeOvr();
-      toast('Added. Start it from Connectors, and put any credential in its environment box - it stays in this tab.', 'success', 7000);
+      toast('Added. Start it from Connections, and put any credential in its environment box - it stays in this tab.', 'success', 7000);
       renderIntegrationsView();
     }catch(e){
       toast(String((e && e.message) || 'That could not be added.'), 'error', 7000);
@@ -37775,7 +37775,7 @@ try{ window.AMV_APP_CATS = AMV_APP_CATS; window._appCats = _appCats; }catch(e){}
 /* ══════════════════════════════════════════════════════════════
    CONNECTING WHATEVER SOMEBODY NAMES, FROM CHAT OR THE CREW
 
-   Asked for: "even if it isn't in Connectors, I can tell main chat to connect
+   Asked for: "even if it isn't in Connections, I can tell main chat to connect
    and it does - make sure main chat can connect to anything". Before this,
    chat had no way to connect anything at all: asked to "connect my Slack", it
    could only describe the Integrations page, and asked about an account AMV
@@ -40870,12 +40870,12 @@ function _paletteCommands(){
     setNav('set-usage','Settings: Usage','usage','usage limits tokens'),
     setNav('set-capabilities','Settings: Privacy - web search and memory','capabilities','capabilities web search memory toggles'),
     setNav('set-spending','Settings: Spending','spending','spending limits money budget purchases cap allowance'),
-    setNav('set-api','Settings: Connectors - API keys','api','api key developer integration programmatic token'),
+    setNav('set-api','Settings: Connections - API keys','api','api key developer integration programmatic token'),
     setNav('set-invite','Settings: Account - Invite','invite','invite referral refer friend share link bonus tokens'),
     ...(_inFamily() ? [setNav('set-family','Settings: Family','family','family parent child kids spending limits invite')] : []),
     setNav('set-appearance','Settings: Appearance','appearance','appearance theme accent font motion'),
-    setNav('set-skills','Settings: Connectors - Skills','skills','skills presets instructions'),
-    setNav('set-connectors','Settings: Connectors','integrations','connectors integrations connect apps gmail drive github'),
+    setNav('set-skills','Settings: Connections - Skills','skills','skills presets instructions'),
+    setNav('set-connectors','Settings: Connections','integrations','connectors integrations connect apps gmail drive github'),
   ];
   return cmds;
 }
@@ -42233,7 +42233,7 @@ try{
          this page stopped being the question when the token stopped coming
          here, and would have reported no connectors on an account with every
          permission granted. */
-      connect: { name: 'Connected accounts', auth: 'server',
+      connect: { name: 'Connections', auth: 'server',
                  isLive: () => { try{ return typeof _connHasAny === 'function' && _connHasAny(); }catch(e){ return false; } } },
       /* Server-held, like 'connect'. These were tokenKey 'amv_github' and
          'amv_slack' - keys nothing writes - so both read as never live. */
@@ -42767,14 +42767,14 @@ const AMVUniversal = {
      Returns null when it can run. This is what makes the agent honest and
      auto-resuming: the blocker names the precise requirement. */
   blockerFor(step){
-    if(!step || !step.tool) return { code:'no_tool', need:'a connected service that can do this', how:'Connect an account or add the API in Settings -> Connectors.' };
+    if(!step || !step.tool) return { code:'no_tool', need:'a connected service that can do this', how:'Connect an account or add the API in Settings -> Connections.' };
     const [cid] = String(step.tool).split('.');
     const c = AMVConnectors.get(cid);
-    if(!c) return { code:'unknown_connector', need:cid, how:'Add this service in Settings -> Connectors.' };
+    if(!c) return { code:'unknown_connector', need:cid, how:'Add this service in Settings -> Connections.' };
     if(cid === 'browser' && !AMVConnectors.live('browser'))
       return { code:'needs_service', need:'the web automation service', how:'Deploy the browser service and set its URL in Settings. Everything else keeps working meanwhile.' };
     if(c.auth && c.auth !== 'none' && !AMVConnectors.live(cid))
-      return { code:'needs_auth', need:c.name, how:'Connect ' + c.name + ' in Settings -> Connectors.' };
+      return { code:'needs_auth', need:c.name, how:'Connect ' + c.name + ' in Settings -> Connections.' };
     return null;
   },
 
@@ -43826,7 +43826,7 @@ try{ window._renderInvestPane=_renderInvestPane; }catch(e){}
    Spending is the monthly budget only now (the owner's call), so the link
    that used to sit at the bottom of it opens here instead: the same pane, the
    same flow at the institution's own sign-in, in a dialog that a Crew job
-   needing a bank and the Bank & money row in Integrations both open. One copy
+   needing a bank and the Bank & money row in Connections both open. One copy
    of the money flow, as before - this only gives it a door of its own. */
 /* The job it was opened for, kept across the pane's own redraws (it reopens
    this dialog after a confirm) so the line naming the job does not vanish. */
@@ -47026,9 +47026,9 @@ async function _ghConnection(){
 
 function _ghNotReadyMessage(why){
   if(why === 'engine') return 'AMV is not connected to its engine yet, so it cannot reach your GitHub account.';
-  if(why === 'scope')  return 'Your GitHub account is connected, but not for writing code. Reconnect it under Settings, Integrations and tick the permission that lets AMV push.';
+  if(why === 'scope')  return 'Your GitHub account is connected, but not for writing code. Reconnect it under Settings, Connections and tick the permission that lets AMV push.';
   if(why === 'unconfigured') return 'GitHub is not switched on for this deployment yet, so there is nothing for you to connect to. This one is on the operator, not on you.';
-  return 'Connect GitHub under Settings, Integrations first. AMV holds the token on the server, never in this browser.';
+  return 'Connect GitHub under Settings, Connections first. AMV holds the token on the server, never in this browser.';
 }
 
 /* THE MODAL IS BUILT HERE RATHER THAN THROUGH `confirmModal`, AND THE REASON
@@ -47803,7 +47803,7 @@ function bridgeLocal(){ return !!(BRIDGE.connected && !BRIDGE.cloud); }
    screen and the person in front of it. */
 function bridgeRunsConnectors(){ return !!BRIDGE.connected; }
 const BRIDGE_CLOUD_LOCAL_ONLY = 'Signing in to a website and the screen run on your own computer, and AMV is using its cloud workspace right now. '
-  + 'Disconnect it under Integrations \u203a Your computer, then connect this one.';
+  + 'Disconnect it under Connections \u203a Your computer, then connect this one.';
 try{ window.bridgeLocal = bridgeLocal; }catch(e){}
 
 const _bridgeBase = (port) => 'http://127.0.0.1:' + (port || BRIDGE.port);
@@ -48762,7 +48762,7 @@ function _bridgeWireCard(root){
           const bad = started.filter(r => !r.ok);
           const good = started.filter(r => r.ok);
           if(good.length) toast(good.length + ' connector' + (good.length === 1 ? '' : 's') + ' ready.', 'success', 4000);
-          if(bad.length) toast(bad.length + ' connector' + (bad.length === 1 ? '' : 's') + ' could not start. See Integrations.', 'error', 6000);
+          if(bad.length) toast(bad.length + ' connector' + (bad.length === 1 ? '' : 's') + ' could not start. See Connections.', 'error', 6000);
           if(started.length) try{ _refreshIntegrationsUI(); }catch(e){}
         }catch(e){}
       }
@@ -49604,7 +49604,7 @@ async function _devSendAgent(msg, stat){
       _AGENT.saidIgnoring = true;
       _DEV.log.push({ role:'ai', text:'Note: you have files loaded here, but a computer is connected, '
         + 'so I am working in **' + ((BRIDGE && BRIDGE.folder) || 'that folder') + '** on your machine '
-        + 'instead. Disconnect it in Integrations if you want me to work on the loaded files again.' });
+        + 'instead. Disconnect it in Connections if you want me to work on the loaded files again.' });
       _devRenderLog();
     }
   }catch(e){}
@@ -50074,7 +50074,7 @@ async function browserEnsure(){
   const at = MCP.servers.findIndex(s => s.id === MCP_BROWSER.id);
   if(at < 0){
     if(MCP.servers.length >= MCP_MAX_SERVERS){
-      throw Object.assign(new Error('Eight connectors are already set up, which is as many as AMV runs at once. Remove one in Connectors, then try again.'), { code: 'full' });
+      throw Object.assign(new Error('Eight connectors are already set up, which is as many as AMV runs at once. Remove one in Connections, then try again.'), { code: 'full' });
     }
     MCP.servers.push(want);
   }else{
@@ -50231,7 +50231,7 @@ async function runMcpTool(name, args){
        connector that is fine. */
     const who = mcpToolIdentity(name), live = who && MCP.live[who.id];
     if(live && !live.error) return { ok:false, text:'The ' + who.id + ' connector no longer offers "' + who.tool + '". Use one of the tools it lists now.' };
-    return { ok:false, text:'That connector is not running any more. Reconnect it in Integrations.' };
+    return { ok:false, text:'That connector is not running any more. Reconnect it in Connections.' };
   }
   const app = MCP.remote[hit.id];
   if(app && app.kind === 'api'){
@@ -50555,7 +50555,7 @@ async function remoteRefreshTools(){
   if(_RMCP.state !== 'done'){ _rmcpLoad(false).catch(() => {}); return; }
   const want = Object.keys(_RMCP.apps).filter(k => _RMCP.apps[k].connected && !_RMCP.apps[k].broken);
   /* Only app connectors are pruned here; API apps (api-*) are kept in step by
-     _apiRefreshTools from the Connected accounts list. */
+     _apiRefreshTools from the Connections list. */
   for(const id of Object.keys(MCP.remote)) if(id.indexOf('app-') === 0 && want.indexOf(MCP.remote[id].slug) < 0) delete MCP.remote[id];
   const due = want.filter(slug => { const e = MCP.remote['app-' + slug]; return !e || Date.now() - e.at > RMCP_TOOLS_TTL_MS; });
   if(!due.length) return;

@@ -1,7 +1,7 @@
 /* A SEARCH OF EVERY COUNTRY READS AN INDEX, AND FINDS WHAT A FULL SCAN DOES
    (Build 19 audit B19-P-02).
 
-   Integrations' search of every country's services used to read all 104
+   Connections' search of every country's services used to read all 104
    country files. It now reads the build's index (scripts/service-find.mjs):
    a word file per first letter and the services in files of a thousand. An
    index is only worth having if it answers exactly what reading everything

@@ -38,7 +38,7 @@ const LANDS = { chat: 'chat', dashboard: 'dashboard', memory: 'memory', usage: '
   help: 'help', tasks: 'tasks', integrations: 'integrations', crew: 'crew', team: 'team',
   workspaces: 'settings', /* alias: Workspaces lives in Settings */
   settings: 'settings',
-  apps: 'integrations',   /* alias: Apps became Integrations */
+  apps: 'integrations',   /* alias: Apps became Connections */
   market: 'tasks',        /* alias: the Market tab opens Tasks */
   /* Build is Script and Studio since Dec 10: each library, and each engine
      inside them (Lab only for sessions saved before). */

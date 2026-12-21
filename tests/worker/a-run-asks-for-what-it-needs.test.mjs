@@ -153,7 +153,7 @@ section('The request names the day and the job, because a job runs every day');
 {
   const msg = W._autoNeedsMessage(
     { detail: 'Check Canvas and do my assignments' },
-    [{ id: 'google', label: 'use your Google account', needs: 'your Google account connected', where: 'Integrations' }],
+    [{ id: 'google', label: 'use your Google account', needs: 'your Google account connected', where: 'Connections' }],
     Date.parse('2026-08-18T19:00:00Z'));
   ok(/2026-08-18/.test(msg), 'the run it applies to is dated', true);
   ok(/Check Canvas/.test(msg), 'the job is named', true);

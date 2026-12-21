@@ -982,7 +982,7 @@ const EXPORT_REDACTED = { fin: 'bank connection credential', finlink: 'bank link
      whom, with what permission - is what the connections screen already shows
      in words a person can act on. */
   conn: 'connected account tokens (see Connected accounts to review or disconnect them)',
-  rmcp: 'app connector sign-ins (see Integrations to review or disconnect them)' };
+  rmcp: 'app connector sign-ins (see Connections to review or disconnect them)' };
 
 /* GET /v1/account/export - everything the server holds about the caller.
 

@@ -28,7 +28,7 @@ section('The sentence is chosen, never the code');
     nothing: _refusalText({}, 'Could not load this.'),
   }));
   ok(r.withMessage === 'AMV does not store passwords.', 'a code with a message gives the message', r.withMessage);
-  ok(/Reconnect it in Integrations/.test(r.known), 'a code the server never explains gives a plain sentence', r.known);
+  ok(/Reconnect it in Connections/.test(r.known), 'a code the server never explains gives a plain sentence', r.known);
   ok(r.unknown === 'That could not be saved.', 'an unknown code gives the caller’s own words', r.unknown);
   ok(!/_/.test(r.unknownBare) && /did not work/i.test(r.unknownBare), 'and with no words of its own, a plain sentence - never the code', r.unknownBare);
   ok(r.sentence === 'Your plan runs 5 background jobs.', 'a sentence in error is kept as it is', r.sentence);

@@ -276,7 +276,7 @@ try{ window._renderInvestPane=_renderInvestPane; }catch(e){}
    Spending is the monthly budget only now (the owner's call), so the link
    that used to sit at the bottom of it opens here instead: the same pane, the
    same flow at the institution's own sign-in, in a dialog that a Crew job
-   needing a bank and the Bank & money row in Integrations both open. One copy
+   needing a bank and the Bank & money row in Connections both open. One copy
    of the money flow, as before - this only gives it a door of its own. */
 /* The job it was opened for, kept across the pane's own redraws (it reopens
    this dialog after a confirm) so the line naming the job does not vanish. */

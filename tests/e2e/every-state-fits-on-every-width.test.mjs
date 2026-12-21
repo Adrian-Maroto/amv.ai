@@ -32,7 +32,7 @@ const STATES = [
     await p.evaluate(() => cjDirectory()); }, '.cxd'],
   ['Tasks: a search that finds nothing', async (p) => { await p.evaluate(() => setTab('tasks')); await p.waitForSelector('#tk-find', { timeout: 15000 });
     await p.evaluate(() => { const i = document.getElementById('tk-find'); i.value = 'zzqxjv nothing'; i.dispatchEvent(new Event('input', { bubbles: true })); }); }, '.cj-empty'],
-  ['Integrations: a search typed in', async (p) => { await p.evaluate(() => setTab('integrations')); await p.waitForSelector('#int-q', { timeout: 15000 });
+  ['Connections: a search typed in', async (p) => { await p.evaluate(() => setTab('integrations')); await p.waitForSelector('#int-q', { timeout: 15000 });
     await p.evaluate(() => { const i = document.getElementById('int-q'); i.focus(); i.value = 'gmail'; i.dispatchEvent(new Event('input', { bubbles: true })); }); }, '#int-q'],
   ['The bell\'s list', async (p) => { await p.evaluate(() => setTab('chat')); await p.waitForSelector('#notif-btn', { timeout: 15000 });
     await p.evaluate(() => document.getElementById('notif-btn').click()); }, '[role="dialog"], .notif-pop, #notif-pop, .np'],

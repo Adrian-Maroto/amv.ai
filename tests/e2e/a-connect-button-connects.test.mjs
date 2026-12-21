@@ -1,6 +1,6 @@
 /* THE ROW SAID GMAIL AND THE BUTTON RAN A SIGN-IN.
 
-   The Integrations catalogue carried a Google row: badge "Autonomous", which
+   The Connections catalogue carried a Google row: badge "Autonomous", which
    the legend on the same screen defines as "runs on its own in the background
    after you connect", and the description "Reads & drafts email, organizes
    Drive, manages your calendar - automatically."

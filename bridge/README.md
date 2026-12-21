@@ -25,7 +25,7 @@ Or point it at a folder from anywhere:
 node bridge/amv-bridge.mjs ~/code/my-project
 ```
 
-It prints a port and a pairing code. In AMV, open **Integrations** and find
+It prints a port and a pairing code. In AMV, open **Connections** and find
 **Connect this computer** at the top, type both in, and connect. That is the
 whole setup.
 
@@ -58,7 +58,7 @@ connectors published for GitHub, databases, filesystems and hundreds of other
 services. They are programs, which is why they live here rather than in the
 browser.
 
-Add one under **Integrations → Connectors**: a short name, the command that
+Add one under **Connections → Connectors**: a short name, the command that
 starts it, and any environment it needs. AMV starts it when you connect and
 stops it when you disconnect.
 

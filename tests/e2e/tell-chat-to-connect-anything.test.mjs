@@ -3,7 +3,7 @@
    Asked for: even if it is not in Connectors, telling main chat (or the Crew)
    to connect something makes it connect - "make sure main chat can connect to
    anything". Chat had no way to connect anything at all: it could describe the
-   Integrations page and nothing more.
+   Connections page and nothing more.
 
    connect_account resolves a name in a fixed order and every step ends in
    something real: the directory row's own Connect, a mailbox's app-password

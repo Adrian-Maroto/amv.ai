@@ -33,13 +33,13 @@
 const AUTO_CAPABILITIES = [
   { id: 'google', label: 'use your Google account (Drive, Docs, Calendar or Gmail)',
     needs: 'your Google account connected to AMV',
-    where: 'Integrations, then Google',
+    where: 'Connections, then Google',
     match: /\b(gmail|google|drive|docs?|sheets?|spreadsheet|slides|calendar|meeting|appointment)\b/i,
     has: (c) => !!c.google },
 
   { id: 'mail', label: 'read your inbox or send from it',
     needs: 'your mailbox connected, using the app password your provider gives you',
-    where: 'Integrations, then Mail worldwide',
+    where: 'Connections, then Mail worldwide',
     /* NOT the bare word "email". "Email me a summary" is a DELIVERY
        instruction, already handled by the job's notify setting, and matching it
        blocked jobs that never needed a mailbox at all - which is how a
@@ -51,7 +51,7 @@ const AUTO_CAPABILITIES = [
 
   { id: 'school', label: 'read your Canvas coursework',
     needs: 'your school’s Canvas address and an access token',
-    where: 'Integrations, then Canvas LMS',
+    where: 'Connections, then Canvas LMS',
     match: /\b(canvas|assignment|homework|coursework|lms|my class(?:es)?|due (?:today|tomorrow|this week))\b/i,
     has: (c) => !!c.school },
 
@@ -75,14 +75,14 @@ const AUTO_CAPABILITIES = [
      decision #6), it writes text a person approves. */
   { id: 'github', label: 'read your GitHub repositories',
     needs: 'your GitHub account connected to AMV with permission to read repositories',
-    where: 'Integrations, then GitHub',
+    where: 'Connections, then GitHub',
     match: /\b(github|pull request|\bpr\b|repository|repo|commit|merge)\b/i,
     has: (c) => Array.isArray(c.scopes) && c.scopes.includes('repo.read') },
   /* Connected in the browser and nowhere else, so the cron genuinely cannot
      reach it. Stated rather than silently skipped. */
   { id: 'slack', label: 'post to Slack',
     needs: 'Slack connected on the server - today it is connected in your browser only, so scheduled runs cannot reach it',
-    where: 'Integrations, then Slack',
+    where: 'Connections, then Slack',
     /* POSTING, not the word. This fired on any mention - "summarise the order
        posted in Slack", "from #orders" - so a job STARTED by a Slack message
        (a signed hook, 70-hooks.js) stopped on its first run asking for a

@@ -6,7 +6,7 @@
      prompts before checking it was still wanted - and since Nov 28 task ids
      were the same in every country, so a Bangladesh task could open with
      "...in the United States";
-   - Integrations: a slow file for the old country could still be drawn;
+   - Connections: a slow file for the old country could still be drawn;
    - a service's button named it by Wikidata id alone, and the first country
      to draw it kept it, so the same organisation opened the old country's
      site.

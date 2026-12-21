@@ -6750,11 +6750,11 @@ async function connApi(request, env){
   }
   const all = (await DB.get(env, CONN_KV, user.email)) || {};
   const rec = Object.values(all).find(c => c && c.provider === pid);
-  if(!rec) return json({ error:'not_connected', message: p.name + ' is not connected. Connect it in Integrations.' }, 404);
+  if(!rec) return json({ error:'not_connected', message: p.name + ' is not connected. Connect it in Connections.' }, 404);
   const u = await connUse(env, user.email, rec.scopes || [], 'chat', { attended: true, provider: pid });
   if(!u.ok){
     const again = ['refresh_failed', 'expired_no_refresh', 'unreadable'].indexOf(u.code) >= 0;
-    return json({ error: u.code, message: again ? p.name + ' needs connecting again. Reconnect it in Integrations.'
+    return json({ error: u.code, message: again ? p.name + ' needs connecting again. Reconnect it in Connections.'
                                                  : p.name + ' could not be used just now (' + u.code + ').' }, again ? 401 : 503);
   }
   /* Asserted as well as asked for: a token goes only to its own provider. */
@@ -7622,7 +7622,7 @@ async function connAct(request, env){
        different fixes, and telling somebody the first when it is the second
        sends them to reconnect an account that is already fine. */
     const msg = got.code === 'not_connected'
-        ? 'No connected account can do that yet. Connect one under Settings, Integrations, and tick the permission this needs.'
+        ? 'No connected account can do that yet. Connect one under Settings, Connections, and tick the permission this needs.'
       : got.code === 'refresh_failed' || got.code === 'expired_no_refresh'
         ? 'That connection stopped working and needs reconnecting.'
       : got.code === 'unreadable'
@@ -8397,7 +8397,7 @@ function _ckPath(p){
 async function _ckEachFile(env, user, repo, ref, lim, onFile){
   const got = await connUse(env, user.email, 'repo.read', lim.purpose, { attended: true });
   if(!got.ok) return { res: json({ error: got.code, need: 'repo.read',
-    message: got.code === 'not_connected' ? 'Connect GitHub under Settings, Integrations, with permission to read your repositories.'
+    message: got.code === 'not_connected' ? 'Connect GitHub under Settings, Connections, with permission to read your repositories.'
                                           : 'That GitHub connection needs reconnecting.' }, 409) };
   const H = _ghHeaders(got.token);
 
@@ -8606,7 +8606,7 @@ async function githubBranches(request, env){
   if(o.res) return o.res;
   const got = await connUse(env, o.user.email, 'repo.read', 'branches', { attended: true });
   if(!got.ok) return json({ error: got.code, need: 'repo.read',
-    message: got.code === 'not_connected' ? 'Connect GitHub under Settings, Integrations, with permission to read your repositories.'
+    message: got.code === 'not_connected' ? 'Connect GitHub under Settings, Connections, with permission to read your repositories.'
                                           : 'That GitHub connection needs reconnecting.' }, 409);
   const H = _ghHeaders(got.token);
   try{
@@ -10213,7 +10213,7 @@ function _rmcpFail(app, e, sent){
      is still known to have changed nothing. */
   if (sent && code !== 'unauthorized' && code !== 'forbidden')
     return json({ error: 'outcome_unknown', message: app.name + (code === 'rpc' ? ' reported an error' + (e && e.message ? ' (' + String(e.message).slice(0, 80) + ')' : '') : ' did not answer properly') + ' after the action was sent, so AMV cannot tell whether it was done. Look in ' + app.name + ' before trying again, so it does not happen twice.' }, 502);
-  if (code === 'unauthorized') return json({ error: 'reconnect', message: app.name + ' no longer accepts AMV’s sign-in. Reconnect it in Integrations.' }, 401);
+  if (code === 'unauthorized') return json({ error: 'reconnect', message: app.name + ' no longer accepts AMV’s sign-in. Reconnect it in Connections.' }, 401);
   if (code === 'forbidden') return json({ error: 'forbidden', message: app.name + ' did not allow that with the access it gave AMV. Nothing was changed.' }, 403);
   return json({ error: 'app_error', message: app.name + '’s connector did not answer properly' + (e && e.message ? ' (' + String(e.message).slice(0, 80) + ')' : '') + '. Nothing was changed; try again in a moment.' }, 502);
 }
@@ -10380,7 +10380,7 @@ async function remoteTools(request, env){
   if (!app) return json({ error: 'unknown_app' }, 400);
   const a = await _rmcpAccess(env, user.email, slug);
   if (a.error === 'not_connected') return json({ error: 'not_connected' }, 404);
-  if (a.error) return json({ error: 'reconnect', message: app.name + ' needs signing in again. Reconnect it in Integrations.' }, 401);
+  if (a.error) return json({ error: 'reconnect', message: app.name + ' needs signing in again. Reconnect it in Connections.' }, 401);
   let tools = [];
   try {
     await _rmcpOnce(env, user.email, slug, a.tok, async (access) => {
@@ -10419,7 +10419,7 @@ async function remoteCall(request, env){
   if (JSON.stringify(args).length > 50000) return json({ error: 'args_too_large' }, 413);
   const a = await _rmcpAccess(env, user.email, slug);
   if (a.error === 'not_connected') return json({ error: 'not_connected' }, 404);
-  if (a.error) return json({ error: 'reconnect', message: app.name + ' needs signing in again. Reconnect it in Integrations.' }, 401);
+  if (a.error) return json({ error: 'reconnect', message: app.name + ' needs signing in again. Reconnect it in Connections.' }, 401);
   let r, sent = false;
   try {
     /* Retried only when the app said 401 before doing anything - a refused
@@ -25455,7 +25455,7 @@ const EXPORT_REDACTED = { fin: 'bank connection credential', finlink: 'bank link
      whom, with what permission - is what the connections screen already shows
      in words a person can act on. */
   conn: 'connected account tokens (see Connected accounts to review or disconnect them)',
-  rmcp: 'app connector sign-ins (see Integrations to review or disconnect them)' };
+  rmcp: 'app connector sign-ins (see Connections to review or disconnect them)' };
 
 /* GET /v1/account/export - everything the server holds about the caller.
 
@@ -38553,14 +38553,14 @@ async function pluginFromGitHub(request, env){
   }catch(e){}
   const limited = (r) => r.status === 403 || r.status === 429;
   const tooMany = connected ? 'GitHub is limiting requests from your account right now. Try again in a few minutes.'
-                            : 'GitHub limits how often AMV can read without an account. Connect GitHub under Integrations and try again.';
+                            : 'GitHub limits how often AMV can read without an account. Connect GitHub under Connections and try again.';
 
   let sha = '';
   try{
     const c = await fetchDeadline('https://api.github.com/repos/' + at.repo + '/commits/' + encodeURIComponent(at.ref || 'HEAD'), { headers: H }, 15000);
     if(limited(c)) return json({ error: 'github_limited', message: tooMany }, 429);
     if(!c.ok) return json({ error: 'github_' + c.status, message: c.status === 404 || c.status === 422
-      ? (connected ? 'GitHub has nothing at that address that your connection can see.' : 'GitHub has no public repository at that address. If it is private, connect GitHub under Integrations.')
+      ? (connected ? 'GitHub has nothing at that address that your connection can see.' : 'GitHub has no public repository at that address. If it is private, connect GitHub under Connections.')
       : 'GitHub did not answer. Nothing was read.' }, c.status === 404 || c.status === 422 ? 404 : 502);
     sha = String((await c.json().catch(() => ({}))).sha || '');
   }catch(e){ return json({ error: 'github_unreachable', message: 'GitHub did not answer. Nothing was read.' }, 502); }
@@ -45923,13 +45923,13 @@ async function mailSend(request, env) {
 const AUTO_CAPABILITIES = [
   { id: 'google', label: 'use your Google account (Drive, Docs, Calendar or Gmail)',
     needs: 'your Google account connected to AMV',
-    where: 'Integrations, then Google',
+    where: 'Connections, then Google',
     match: /\b(gmail|google|drive|docs?|sheets?|spreadsheet|slides|calendar|meeting|appointment)\b/i,
     has: (c) => !!c.google },
 
   { id: 'mail', label: 'read your inbox or send from it',
     needs: 'your mailbox connected, using the app password your provider gives you',
-    where: 'Integrations, then Mail worldwide',
+    where: 'Connections, then Mail worldwide',
     /* NOT the bare word "email". "Email me a summary" is a DELIVERY
        instruction, already handled by the job's notify setting, and matching it
        blocked jobs that never needed a mailbox at all - which is how a
@@ -45941,7 +45941,7 @@ const AUTO_CAPABILITIES = [
 
   { id: 'school', label: 'read your Canvas coursework',
     needs: 'your school’s Canvas address and an access token',
-    where: 'Integrations, then Canvas LMS',
+    where: 'Connections, then Canvas LMS',
     match: /\b(canvas|assignment|homework|coursework|lms|my class(?:es)?|due (?:today|tomorrow|this week))\b/i,
     has: (c) => !!c.school },
 
@@ -45965,14 +45965,14 @@ const AUTO_CAPABILITIES = [
      decision #6), it writes text a person approves. */
   { id: 'github', label: 'read your GitHub repositories',
     needs: 'your GitHub account connected to AMV with permission to read repositories',
-    where: 'Integrations, then GitHub',
+    where: 'Connections, then GitHub',
     match: /\b(github|pull request|\bpr\b|repository|repo|commit|merge)\b/i,
     has: (c) => Array.isArray(c.scopes) && c.scopes.includes('repo.read') },
   /* Connected in the browser and nowhere else, so the cron genuinely cannot
      reach it. Stated rather than silently skipped. */
   { id: 'slack', label: 'post to Slack',
     needs: 'Slack connected on the server - today it is connected in your browser only, so scheduled runs cannot reach it',
-    where: 'Integrations, then Slack',
+    where: 'Connections, then Slack',
     /* POSTING, not the word. This fired on any mention - "summarise the order
        posted in Slack", "from #orders" - so a job STARTED by a Slack message
        (a signed hook, 70-hooks.js) stopped on its first run asking for a

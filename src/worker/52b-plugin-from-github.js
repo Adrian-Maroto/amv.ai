@@ -177,14 +177,14 @@ async function pluginFromGitHub(request, env){
   }catch(e){}
   const limited = (r) => r.status === 403 || r.status === 429;
   const tooMany = connected ? 'GitHub is limiting requests from your account right now. Try again in a few minutes.'
-                            : 'GitHub limits how often AMV can read without an account. Connect GitHub under Integrations and try again.';
+                            : 'GitHub limits how often AMV can read without an account. Connect GitHub under Connections and try again.';
 
   let sha = '';
   try{
     const c = await fetchDeadline('https://api.github.com/repos/' + at.repo + '/commits/' + encodeURIComponent(at.ref || 'HEAD'), { headers: H }, 15000);
     if(limited(c)) return json({ error: 'github_limited', message: tooMany }, 429);
     if(!c.ok) return json({ error: 'github_' + c.status, message: c.status === 404 || c.status === 422
-      ? (connected ? 'GitHub has nothing at that address that your connection can see.' : 'GitHub has no public repository at that address. If it is private, connect GitHub under Integrations.')
+      ? (connected ? 'GitHub has nothing at that address that your connection can see.' : 'GitHub has no public repository at that address. If it is private, connect GitHub under Connections.')
       : 'GitHub did not answer. Nothing was read.' }, c.status === 404 || c.status === 422 ? 404 : 502);
     sha = String((await c.json().catch(() => ({}))).sha || '');
   }catch(e){ return json({ error: 'github_unreachable', message: 'GitHub did not answer. Nothing was read.' }, 502); }

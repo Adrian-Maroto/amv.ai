@@ -638,9 +638,9 @@ async function _ghConnection(){
 
 function _ghNotReadyMessage(why){
   if(why === 'engine') return 'AMV is not connected to its engine yet, so it cannot reach your GitHub account.';
-  if(why === 'scope')  return 'Your GitHub account is connected, but not for writing code. Reconnect it under Settings, Integrations and tick the permission that lets AMV push.';
+  if(why === 'scope')  return 'Your GitHub account is connected, but not for writing code. Reconnect it under Settings, Connections and tick the permission that lets AMV push.';
   if(why === 'unconfigured') return 'GitHub is not switched on for this deployment yet, so there is nothing for you to connect to. This one is on the operator, not on you.';
-  return 'Connect GitHub under Settings, Integrations first. AMV holds the token on the server, never in this browser.';
+  return 'Connect GitHub under Settings, Connections first. AMV holds the token on the server, never in this browser.';
 }
 
 /* THE MODAL IS BUILT HERE RATHER THAN THROUGH `confirmModal`, AND THE REASON

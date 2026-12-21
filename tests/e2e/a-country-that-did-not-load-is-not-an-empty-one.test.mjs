@@ -5,7 +5,7 @@
    country yet", and no way to try again. And Côte d'Ivoire could be chosen
    with no file at all, and was said the same way. Now there are three
    answers - could not load (with Retry), no catalogue for this country, and
-   loaded - on Tasks, Integrations and Crew. Driven with the download's answer
+   loaded - on Tasks, Connections and Crew. Driven with the download's answer
    chosen per country by the test. Côte d'Ivoire now has its file (AMV21-20),
    so the host's "no such file" answer is given for it here by the test: what
    is measured is the screen's answer to a 404, whichever country gets one. */
@@ -28,7 +28,7 @@ await page.evaluate(() => _ccReady());
 /* Tasks reads no country file since Dec 15 (owner, queue 36: one list for
    everyone), so its two sections went; its own failure is held in
    tasks-are-the-same-for-everyone. The loader's two answers are still held
-   below, on Integrations and Crew. */
+   below, on Connections and Crew. */
 section('Connections does not depend on a country file at all');
 {
   /* Build 26 audit A041, A045: Connections lists what is offered, not the

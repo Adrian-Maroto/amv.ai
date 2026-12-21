@@ -62,7 +62,7 @@ for (const [vp, theme] of [[{ width: 1280, height: 860 }, 'dark'], [{ width: 390
   await page.click('#dev-env');
   await page.waitForTimeout(800);
   const r = await page.evaluate(() => ({ tab: S.tab, open: !!(document.querySelector('details.conn-machine') || {}).open }));
-  ok(r.tab === 'integrations' && r.open, 'Integrations, with "Your computer" open', r);
+  ok(r.tab === 'integrations' && r.open, 'Connections, with "Your computer" open', r);
   ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
   await app.close();
 }

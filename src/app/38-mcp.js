@@ -305,7 +305,7 @@ async function browserEnsure(){
   const at = MCP.servers.findIndex(s => s.id === MCP_BROWSER.id);
   if(at < 0){
     if(MCP.servers.length >= MCP_MAX_SERVERS){
-      throw Object.assign(new Error('Eight connectors are already set up, which is as many as AMV runs at once. Remove one in Connectors, then try again.'), { code: 'full' });
+      throw Object.assign(new Error('Eight connectors are already set up, which is as many as AMV runs at once. Remove one in Connections, then try again.'), { code: 'full' });
     }
     MCP.servers.push(want);
   }else{
@@ -462,7 +462,7 @@ async function runMcpTool(name, args){
        connector that is fine. */
     const who = mcpToolIdentity(name), live = who && MCP.live[who.id];
     if(live && !live.error) return { ok:false, text:'The ' + who.id + ' connector no longer offers "' + who.tool + '". Use one of the tools it lists now.' };
-    return { ok:false, text:'That connector is not running any more. Reconnect it in Integrations.' };
+    return { ok:false, text:'That connector is not running any more. Reconnect it in Connections.' };
   }
   const app = MCP.remote[hit.id];
   if(app && app.kind === 'api'){
@@ -786,7 +786,7 @@ async function remoteRefreshTools(){
   if(_RMCP.state !== 'done'){ _rmcpLoad(false).catch(() => {}); return; }
   const want = Object.keys(_RMCP.apps).filter(k => _RMCP.apps[k].connected && !_RMCP.apps[k].broken);
   /* Only app connectors are pruned here; API apps (api-*) are kept in step by
-     _apiRefreshTools from the Connected accounts list. */
+     _apiRefreshTools from the Connections list. */
   for(const id of Object.keys(MCP.remote)) if(id.indexOf('app-') === 0 && want.indexOf(MCP.remote[id].slug) < 0) delete MCP.remote[id];
   const due = want.filter(slug => { const e = MCP.remote['app-' + slug]; return !e || Date.now() - e.at > RMCP_TOOLS_TTL_MS; });
   if(!due.length) return;

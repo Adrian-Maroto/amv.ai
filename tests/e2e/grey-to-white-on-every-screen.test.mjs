@@ -2,7 +2,7 @@
    colour, just white ... check every screen, and icons plain with no box").
 
    Item 15 did the chat screen. This goes through the rest - Settings, Usage,
-   Help, Team, Billing, Integrations, Crew, Coding - and holds three things:
+   Help, Team, Billing, Connections, Crew, Coding - and holds three things:
    no label is shouted in small spaced-out capitals any more (sentence case,
    as the leading assistants write theirs); what names a field, a card or a
    place you can go is in the text colour; and the quieter text in dark mode

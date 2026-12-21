@@ -1,7 +1,7 @@
 /* WHAT THIS FILE WAS, AND WHY ITS PREMISE IS GONE.
 
    It was `a-directory-of-thirty-that-all-load`, and it existed because two
-   categories on the Connectors page said "this could not be loaded" and
+   categories on the Connections page said "this could not be loaded" and
    neither was broken. Thirty rows each asked the registry as they painted; the
    route is rate limited per IP - deliberately, because it needs no account and
    one request there causes up to six reads of somebody else's server - so
@@ -118,7 +118,7 @@ await openConnectors();
 section('The overview asks for nothing, which is what the rows used to do wrong');
 {
   ok(calls === 0,
-     'arriving at Connectors makes no registry request at all - thirty at once was the defect this file was named for',
+     'arriving at Connections makes no registry request at all - thirty at once was the defect this file was named for',
      String(calls));
   const r = await page.evaluate(() => ({
     doors: document.querySelectorAll('#int-catalog > .ss2 > h3').length,

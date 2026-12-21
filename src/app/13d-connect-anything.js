@@ -1,7 +1,7 @@
 /* ══════════════════════════════════════════════════════════════
    CONNECTING WHATEVER SOMEBODY NAMES, FROM CHAT OR THE CREW
 
-   Asked for: "even if it isn't in Connectors, I can tell main chat to connect
+   Asked for: "even if it isn't in Connections, I can tell main chat to connect
    and it does - make sure main chat can connect to anything". Before this,
    chat had no way to connect anything at all: asked to "connect my Slack", it
    could only describe the Integrations page, and asked about an account AMV

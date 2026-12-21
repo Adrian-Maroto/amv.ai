@@ -114,7 +114,7 @@ section('A brand new account, created against a real server');
    404, correctly, for a tab nobody can reach, and read like a product bug for
    twenty minutes. Asking the DOM cannot make that mistake. */
 /* The sidebar's entries, and - since Dec 15 - the account menu's (Tasks,
-   Integrations, Memory, Spending moved there from a row of bare icons). */
+   Connections, Memory, Spending moved there from a row of bare icons). */
 const TABS = await page.evaluate(async () => {
   const side = [...document.querySelectorAll('.snb[data-tab]')].map(b => b.dataset.tab);
   document.getElementById('nav-av').click(); await new Promise(x => setTimeout(x, 150));

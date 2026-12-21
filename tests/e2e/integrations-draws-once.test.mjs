@@ -2,7 +2,7 @@
 
    The owner: "you click it and it shows something then instantly changes in
    the first second". The services used worldwide arrive in a file of their
-   own; read while the app is idle, Integrations draws every topic with them
+   own; read while the app is idle, Connections draws every topic with them
    in the frame it opens, instead of growing and recounting a moment later.
 
    Build 26 audit A041: Connections no longer adds the country's services -

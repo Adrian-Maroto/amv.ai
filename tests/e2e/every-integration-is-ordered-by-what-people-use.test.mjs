@@ -1,7 +1,7 @@
 /* EVERY INTEGRATION IS ORDERED BY WHAT PEOPLE USE (Nov 16, the owner: "all
    backed up by research - every section, every country, every integration").
 
-   Inside each topic on Integrations, after what is connected and what can
+   Inside each topic on Connections, after what is connected and what can
    connect, the apps go in the order people in the visitor's country load
    them (Chrome UX Report, data/app-reach.json, scripts/app-reach.mjs). Held:
 
@@ -33,7 +33,7 @@ const names = [...new Set(CATS.flatMap(c => c.apps.map(a => String(a).split('|')
 section('The data is in step with the screen, and every app’s site is recorded');
 {
   const missing = names.filter(n => !D.apps.includes(n)), extra = D.apps.filter(n => !names.includes(n));
-  ok(missing.length === 0 && extra.length === 0, 'every app on Integrations is measured, and nothing else - else run node scripts/app-reach.mjs', { missing, extra });
+  ok(missing.length === 0 && extra.length === 0, 'every app on Connections is measured, and nothing else - else run node scripts/app-reach.mjs', { missing, extra });
   const unrecorded = names.filter(n => !Object.prototype.hasOwnProperty.call(APP_SITES, n) && !WEB[n]);
   ok(unrecorded.length === 0, 'every app has its website recorded, or null for none', unrecorded);
   const cs = Object.keys(D.c);
@@ -108,7 +108,7 @@ section('While the order is on its way, the button still answers at once');
     setTab('integrations');
     return { left: !!document.getElementById('__left'), h: (vc.querySelector('h2') || {}).textContent || '', wait: !!vc.querySelector('.int-wait'), busy: !!vc.querySelector('[aria-busy="true"]') };
   });
-  ok(!now.left && /Integrations/.test(now.h), 'the press changes the screen at once, to Integrations', now);
+  ok(!now.left && /Connections/.test(now.h), 'the press changes the screen at once, to Connections', now);
   ok(now.wait && now.busy, 'with the list shown as on its way, not as empty', now);
   await page.waitForSelector('#vc .int-list', { timeout: 5000 });
   const later = await page.evaluate(() => ({ wait: !!document.querySelector('#vc .int-wait'), rows: document.querySelectorAll('#vc .int-card').length }));

@@ -174,7 +174,7 @@ section('A185: Account keeps personal settings, the workspace and developer tool
   });
   const i = (n) => r.acc.indexOf(n);
   ok(i('Account') === 0 && i('Team') > 0 && i('Invite') > i('Team') && i('About AMV.AI') > i('Projects'), 'your own settings first, then the workspace (Team, Invite, Projects) under its own headings, then About', r.acc);
-  ok(!r.acc.some(h => /API|developer/i.test(h)) && r.devKeys, 'and developer tools live under Connectors, not in Account', r);
+  ok(!r.acc.some(h => /API|developer/i.test(h)) && r.devKeys, 'and developer tools live under Connections, not in Account', r);
 }
 
 section('A171: a job that is missing an account says so on its own card, with Connect right there');

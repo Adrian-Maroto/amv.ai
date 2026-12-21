@@ -2,7 +2,7 @@
    things start showing up like a little tab below - the way ChatGPT and
    Claude do it. Don't make it so you have to type the full thing").
 
-   For Crew's jobs, Tasks and Integrations' apps:
+   For Crew's jobs, Tasks and Connections' apps:
      · part of a word is enough, and the list appears without pressing Enter;
      · it is a real combobox (role, expanded, the highlighted option);
      · arrows and Enter pick, Escape closes, a click picks;

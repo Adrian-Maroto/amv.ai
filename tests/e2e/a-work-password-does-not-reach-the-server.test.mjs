@@ -99,7 +99,7 @@ section('And describing ordinary work is not mistaken for one');
 
 section('The refusal does the safe thing rather than describing it');
 {
-  /* This used to assert that the word "Integrations" appeared in the body,
+  /* This used to assert that the word "Connections" appeared in the body,
      which is a check on prose: it passes for a dialog that names the right
      place and leaves somebody to go and find it among forty rows. What the
      person came here for is the job getting done, so the assertion is now

@@ -195,7 +195,7 @@ for (const [name, code] of modals) {
 await page.evaluate(() => { try { closeOvr(); } catch (e) {} });
 
 /* The sidebar was overwhelming new users. Team was removed, Projects moved into
-   Settings, and the secondary tools (Memory, Tasks, Integrations, Marketplace)
+   Settings, and the secondary tools (Memory, Tasks, Connections, Marketplace)
    became a compact icon row at the bottom-left. This guards all of it. */
 section('Sidebar is simplified - Team gone, tools in bottom row, Projects in Settings');
 
@@ -217,7 +217,7 @@ ok(!sb.projectsInSidebar, 'Projects is no longer a sidebar tab (it moved to Sett
 ok(sb.noRow, 'no row of bare tool icons under the sidebar');
 ok(sb.toolTabs.includes('memory') && sb.toolTabs.includes('tasks') &&
    sb.toolTabs.includes('integrations') && !sb.toolTabs.includes('market'),
-   'Memory / Tasks / Integrations are in the account menu, and the retired Marketplace is not', sb.toolTabs);
+   'Memory / Tasks / Connections are in the account menu, and the retired Marketplace is not', sb.toolTabs);
 
 const toolNav = await page.evaluate(async () => {
   document.getElementById('nav-av').click(); await new Promise(r => setTimeout(r, 150));

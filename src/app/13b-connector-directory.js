@@ -571,7 +571,7 @@ function cdirOpen(id){
       const short = (s.id.split('/').pop() || s.name || 'connector');
       _mcpAdd(short, s.command, s.args || [], null);
       closeOvr();
-      toast('Added. Start it from Connectors, and put any credential in its environment box - it stays in this tab.', 'success', 7000);
+      toast('Added. Start it from Connections, and put any credential in its environment box - it stays in this tab.', 'success', 7000);
       renderIntegrationsView();
     }catch(e){
       toast(String((e && e.message) || 'That could not be added.'), 'error', 7000);

@@ -197,7 +197,7 @@ function _ckPath(p){
 async function _ckEachFile(env, user, repo, ref, lim, onFile){
   const got = await connUse(env, user.email, 'repo.read', lim.purpose, { attended: true });
   if(!got.ok) return { res: json({ error: got.code, need: 'repo.read',
-    message: got.code === 'not_connected' ? 'Connect GitHub under Settings, Integrations, with permission to read your repositories.'
+    message: got.code === 'not_connected' ? 'Connect GitHub under Settings, Connections, with permission to read your repositories.'
                                           : 'That GitHub connection needs reconnecting.' }, 409) };
   const H = _ghHeaders(got.token);
 

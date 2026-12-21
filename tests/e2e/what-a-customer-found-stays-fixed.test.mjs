@@ -7,7 +7,7 @@
        "AMV isn't connected yet";
      · Enter in Studio's new-design box only added a line, where Chat and
        Coding send;
-     · searching Integrations for a service that is not offered said only
+     · searching Connections for a service that is not offered said only
        "No connection matches", with no reason;
      · lists that come from AMV's server said "check your connection" when
        there is no server at all. */

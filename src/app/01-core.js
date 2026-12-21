@@ -2060,8 +2060,8 @@ const _ERR_SAY = {
   not_found: 'That could not be found. It may have been removed.',
   busy: 'That is being changed somewhere else right now. Try again in a moment.',
   too_large: 'That is larger than AMV accepts here.',
-  not_connected: 'That account is not connected. Connect it in Integrations.',
-  reconnect: 'That account needs signing in again. Reconnect it in Integrations.',
+  not_connected: 'That account is not connected. Connect it in Connections.',
+  reconnect: 'That account needs signing in again. Reconnect it in Connections.',
   bad_request: 'AMV could not read that request. Try again.',
   not_configured: 'That is not set up on this deployment yet.',
 };
@@ -2469,7 +2469,7 @@ window._newPromptCTA=_newPromptCTA;
    Runs after render so it covers dynamically-created controls too.
    Enterprise buyers audit this; it also helps every keyboard user.
    ============================================================ */
-const _TAB_LABELS={dashboard:'Dashboard',chat:'Chat',workspaces:'Projects',memory:'Memory',team:'Team',usage:'Usage',billing:'Billing',plans:'Plans',upgrade:'Upgrade',settings:'Settings',help:'Help Center',apps:'Integrations',tasks:'Tasks',integrations:'Integrations',crew:'Crew',build:'Build',script:'Coding',dev:'Coding',lab:'Coding',studio:'Studio',handoff:'Handoff',handoffs:'My handoffs',market:'Marketplace'};
+const _TAB_LABELS={dashboard:'Dashboard',chat:'Chat',workspaces:'Projects',memory:'Memory',team:'Team',usage:'Usage',billing:'Billing',plans:'Plans',upgrade:'Upgrade',settings:'Settings',help:'Help Center',apps:'Connections',tasks:'Tasks',integrations:'Connections',crew:'Crew',build:'Build',script:'Coding',dev:'Coding',lab:'Coding',studio:'Studio',handoff:'Handoff',handoffs:'My handoffs',market:'Marketplace'};
 function _initA11y(){
   try{
     // landmark roles

@@ -1,6 +1,6 @@
 /* SEE ALL KEEPS YOUR PLACE (Nov 23).
 
-   The owner: pressing See the remaining (Developer tools, in Integrations)
+   The owner: pressing See the remaining (Developer tools, in Connections)
    "sends me all the way" - you had to scroll back to find what you opened.
    The page was drawn again and its scroll restored to an old offset, so the
    topic moved by thousands of pixels when one above it was open. Now the
@@ -18,7 +18,7 @@ for (const [w, h, label] of [[1280, 900, 'desktop'], [390, 844, 'phone']]) {
 await offerOnPage(page, '*');
 /* No topic offers more than nine services yet, so paging is shown at three. */
 await page.evaluate(() => { APP_ROWS_SHOWN = 3; });
-  section('Integrations, ' + label);
+  section('Connections, ' + label);
   await page.evaluate(() => { saveStr('amv_cw_country', 'US'); setTab('integrations'); });
   await page.waitForFunction(() => document.querySelector('.ss2[data-topic="files"] [data-app-more]'), null, { timeout: 20000 });
   await page.waitForTimeout(1500);

@@ -61,7 +61,7 @@ section('Settings > API keys offers it, and a copy with no server says so');
   ok(r, 'the button is on the API keys screen', r);
 }
 
-section('The VS Code card in Integrations hands over the same file');
+section('The VS Code card in Connections hands over the same file');
 {
   const [dl] = await Promise.all([
     page.waitForEvent('download', { timeout: 15000 }),
