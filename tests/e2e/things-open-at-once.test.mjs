@@ -25,18 +25,23 @@ await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
 section('Share opens its window at once, even when the server takes 3 seconds');
 {
   const r = await page.evaluate(async () => {
-    window._createHostedShare = () => new Promise(res => setTimeout(() => res({ url: 'https://amv.example/s/abc', id: 'abc' }), 3000));
+    window.__made = 0;
+    window._createHostedShare = () => { window.__made++; return new Promise(res => setTimeout(() => res({ url: 'https://amv.example/s/abc', id: 'abc' }), 3000)); };
     const t = performance.now(); shareConv(S.cur);
     const o = document.getElementById('ovr'); const at = Math.round(performance.now() - t);
-    const first = { at, open: o.classList.contains('on'), text: o.textContent.replace(/\s+/g, ' ').trim() };
+    const first = { at, open: o.classList.contains('on'), text: o.textContent.replace(/\s+/g, ' ').trim(), madeBefore: window.__made };
+    /* Build 26 A211: nothing exists until the person says Create link. */
+    document.getElementById('share-make').click(); await new Promise(x => setTimeout(x, 50));
+    first.making = o.textContent.replace(/\s+/g, ' ').trim();
     await new Promise(x => setTimeout(x, 3600));
     return { first, later: document.getElementById('share-link') ? document.getElementById('share-link').value : null };
   });
   ok(r.first.open && r.first.at < 150, 'the window is open within a moment', r.first);
-  ok(/Share this conversation/.test(r.first.text) && /Making the link/.test(r.first.text), 'it says it is making the link', r.first.text);
+  ok(/Share this conversation/.test(r.first.text) && /Anyone with the link will be able to read all/.test(r.first.text) && r.first.madeBefore === 0, 'it opens on who can read what, and nothing is made yet (A211)', r.first);
+  ok(/Making the link/.test(r.first.making), 'Create link says it is making the link', r.first.making);
   ok(r.later === 'https://amv.example/s/abc', 'and the link arrives in the same window', r.later);
   await page.evaluate(() => closeOvr());
-  const closed = await page.evaluate(async () => { shareConv(S.cur); closeOvr(); await new Promise(x => setTimeout(x, 3600)); return document.getElementById('ovr').classList.contains('on'); });
+  const closed = await page.evaluate(async () => { shareConv(S.cur); document.getElementById('share-make').click(); closeOvr(); await new Promise(x => setTimeout(x, 3600)); return document.getElementById('ovr').classList.contains('on'); });
   ok(!closed, 'closed while the link was being made, it stays closed');
 }
 

@@ -196,7 +196,7 @@ function awayShare(id){
     _openShareModal({ title: title, msgs: [
       { r:'u', c: String((rec && rec.detail) || title) },
       { r:'a', c: out },
-    ] });
+    ] }, { confirmed: true });
   });
 }
 try{ window.awayShare = awayShare; }catch(e){}

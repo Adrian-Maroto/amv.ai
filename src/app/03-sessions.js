@@ -2926,13 +2926,30 @@ async function _setShareListed(id, listed){
   }catch(e){ return false; }
 }
 try{ window._setShareListed=_setShareListed; }catch(e){}
-async function _openShareModal(c){
+async function _openShareModal(c, o){
   const ovr=$('ovr'); if(!ovr) return;
   /* The window opens at once; the link is made behind it (owner, Dec 15:
      "it shouldn't take seconds"). Closed meanwhile, it stays closed. */
   const tok={}; _openShareModal._t=tok;
-  ovr.innerHTML='<div class="share-modal" aria-busy="true"><div class="share-title">'+escH(T('Share this conversation'))+'</div><p class="share-sub share-wait" role="status"><span class="spin"></span> '+escH(T('Making the link\u2026'))+'</p></div>';
+  /* WHAT IT EXPOSES AND TO WHOM, BEFORE ANYTHING EXISTS (Build 26 audit A211).
+     The link - a copy on the server - was made the moment this opened, and
+     only then did the window say who could read it. It now opens at once on
+     what will be shared and who can read it; the copy is made on Create link. */
+  c=c||{};
+  /* A caller that has already shown what is in it and been told yes (a Crew
+     result's own preview, awayShare) goes straight to making the link. */
+  if(!(o && o.confirmed)){
+  const ms=(c.msgs||[]).filter(m=>m && (m.r==='u'||m.r==='a')), q=ms.find(m=>m.r==='u');
+  ovr.innerHTML='<div class="share-modal"><div class="share-title">'+escH(T('Share this conversation'))+'</div>'
+    +'<p class="share-sub">'+escH(T('Anyone with the link will be able to read all {0} messages in this conversation, starting with “{1}”.').replace('{0}', ms.length).replace('{1}', String(q ? _msgSaid(q) : c.title || '').replace(/\s+/g,' ').slice(0,80)))+'</p>'
+    +'<div class="share-acts"><button class="btn bp" id="share-make">'+escH(T('Create link'))+'</button><button class="btn bs" id="share-cancel">'+escH(T('Cancel'))+'</button></div></div>';
   ovr.classList.add('on');
+  on($('share-cancel'),'click',closeOvr);
+  await new Promise(res=>on($('share-make'),'click',res));
+  if(_openShareModal._t!==tok || !ovr.classList.contains('on')) return;
+  }
+  ovr.classList.add('on');
+  ovr.innerHTML='<div class="share-modal" aria-busy="true"><div class="share-title">'+escH(T('Share this conversation'))+'</div><p class="share-sub share-wait" role="status"><span class="spin"></span> '+escH(T('Making the link\u2026'))+'</p></div>';
   const hosted=await _createHostedShare(c);
   if(_openShareModal._t!==tok || !ovr.classList.contains('on')) return;
   const link=(hosted && hosted.url)||_buildShareLink(c);

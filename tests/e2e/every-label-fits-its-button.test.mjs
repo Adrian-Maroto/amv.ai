@@ -29,7 +29,7 @@ for (const [w, big] of [[320, false], [360, false], [390, false], [768, false], 
   await pane('privacy');
   const prv = await measure(page, ['prv-export', 'prv-memory', 'prv-clrall']);
   ok(prv.every(x => !x.missing && x.inside), 'Export data, Open memory and Delete everything fit (A18)', prv);
-  await page.evaluate(async () => { const c = newConvObj('Plan'); c.msgs = [{ r: 'u', c: 'Hi' }, { r: 'a', c: 'Hello' }]; S.convs.unshift(c); S.cur = c.id; setTab('chat'); _openShareModal(c); await new Promise(r => setTimeout(r, 400)); });
+  await page.evaluate(async () => { const c = newConvObj('Plan'); c.msgs = [{ r: 'u', c: 'Hi' }, { r: 'a', c: 'Hello' }]; S.convs.unshift(c); S.cur = c.id; setTab('chat'); _openShareModal(c); document.getElementById('share-make').click(); await new Promise(r => setTimeout(r, 400)); });
   const sh = await measure(page, ['share-copy', 'share-native', 'share-md']);
   ok(sh.every(x => !x.missing && x.inside) && !overlap(sh[1], sh[2]), 'the share buttons fit and do not overlap (D49)', sh);
   ok(await page.evaluate(() => !!(document.getElementById('share-link') || {}).getAttribute && document.getElementById('share-link').getAttribute('aria-label')), 'the link field has a name (A22)');
@@ -47,7 +47,7 @@ section('D50: in Spanish, Arabic, German and Chinese');
   for (const [lang, want] of [['es', 'Exportar como Markdown'], ['ar', 'تصدير بصيغة Markdown'], ['de', 'Als Markdown exportieren'], ['zh', '导出为 Markdown']]) {
     const r = await page.evaluate(async (lang) => {
       saveStr('amv_lang', lang); _translateUI(); for (let i = 0; i < 40 && T('Export as Markdown') === 'Export as Markdown'; i++) await new Promise(x => setTimeout(x, 100));
-      const c = newConvObj('Plan'); c.msgs = [{ r: 'u', c: 'Hi' }, { r: 'a', c: 'Hello' }]; S.convs.unshift(c); S.cur = c.id; _openShareModal(c); await new Promise(x => setTimeout(x, 300));
+      const c = newConvObj('Plan'); c.msgs = [{ r: 'u', c: 'Hi' }, { r: 'a', c: 'Hello' }]; S.convs.unshift(c); S.cur = c.id; _openShareModal(c); document.getElementById('share-make').click(); await new Promise(x => setTimeout(x, 300));
       const md = (document.getElementById('share-md') || {}).textContent; closeOvr();
       await _hoView(); window.openHandoffManager(); await new Promise(x => setTimeout(x, 200));
       const res = (document.getElementById('ho-paste-go') || {}).textContent; closeOvr();

@@ -127,6 +127,25 @@ section('A213: an import says what it read, what is already here and what it cou
   ok(r.notes.includes('1 could not be read - empty, or in a shape AMV does not know - and are not brought in.'), 'and the one it could not read is named as such, not dropped', r.notes);
 }
 
+section('A211: sharing shows what it exposes and to whom before any link exists');
+{
+  const r = await page.evaluate(async () => {
+    let made = 0; const real = window._createHostedShare; window._createHostedShare = async () => { made++; return null; };
+    const c = newConvObj('Trip'); c.msgs = [{ r: 'u', c: 'Plan a week in Lisbon for two' }, { r: 'a', c: 'Day one…' }, { r: 'u', c: 'cheaper?' }, { r: 'a', c: 'Sure…' }];
+    S.convs.unshift(c); S.cur = c.id; _openShareModal(c); await new Promise(x => setTimeout(x, 150));
+    const before = { made, text: document.getElementById('ovr').textContent.replace(/\s+/g, ' '), link: !!document.getElementById('share-link') };
+    document.getElementById('share-cancel')?.click(); await new Promise(x => setTimeout(x, 100));
+    const cancelled = { made, open: document.getElementById('ovr').classList.contains('on') };
+    _openShareModal(c); document.getElementById('share-make')?.click(); await new Promise(x => setTimeout(x, 300));
+    const after = { made, link: !!document.getElementById('share-link') };
+    try { closeOvr(); } catch (e) {} window._createHostedShare = real;
+    return { before, cancelled, after };
+  });
+  ok(/Anyone with the link will be able to read all 4 messages in this conversation, starting with “Plan a week in Lisbon for two”/.test(r.before.text) && r.before.made === 0 && !r.before.link, 'it says who can read how much, and nothing is made yet', r.before);
+  ok(r.cancelled.made === 0 && !r.cancelled.open, 'Cancel closes it with nothing made', r.cancelled);
+  ok(r.after.made === 1 && r.after.link, 'Create link makes it, once', r.after);
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold-2') > 0) process.exitCode = 1;
