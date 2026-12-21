@@ -111,6 +111,15 @@ async function _liveVoiceStart(){
   }
   try{
     LV.stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true } });
+    /* The microphone's own mute (a hardware switch, the system, another app):
+       said as muted, never as listening (A154). */
+    const mic = LV.stream.getAudioTracks()[0];
+    if(mic){
+      const was = () => LV.state === 'speaking' ? 'speaking' : (LV.state === 'hearing' ? 'thinking' : 'listening');
+      mic.onmute = () => { window.__voiceMuted = true; if(LV.state !== 'speaking') _voiceSetState('muted', ''); };
+      mic.onunmute = () => { window.__voiceMuted = false; _voiceSetState(was(), ''); };
+      window.__voiceMuted = !!mic.muted;
+    }
   }catch(e){
     toast(T('AMV needs the microphone for voice. Allow it in the browser, then try again.'), 'error', 8000);
     return false;
@@ -296,6 +305,7 @@ function _lvBargeIn(){
   try{ AMVSpeech.stop(); }catch(e){}
   LV.queue = []; LV.playing = null; LV.replyDone = true; LV.capped = true;
   _lvListen();
+  _voiceSetState('interrupted', '');
 }
 
 function _liveVoiceStop(){
@@ -311,7 +321,7 @@ function _liveVoiceStop(){
   try{ LV.rec && LV.rec.state !== 'inactive' && LV.rec.stop(); }catch(e){}
   LV.rec = null; LV.chunks = [];
   try{ LV.stream && LV.stream.getTracks().forEach(t => t.stop()); }catch(e){}
-  LV.stream = null;
+  LV.stream = null; window.__voiceMuted = false;
   try{ LV.ctx && LV.ctx.close(); }catch(e){}
   LV.ctx = null; LV.an = null;
   const btn = $('voicemode-btn'); if(btn) btn.classList.remove('on');

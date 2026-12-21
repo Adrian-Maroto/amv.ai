@@ -19312,3 +19312,8 @@ button#app-brand:focus-visible{outline:2px solid var(--accent);outline-offset:2p
 .shr-gone .shr-t,.shr-gone .shr-u{opacity:.55;text-decoration:line-through}
 .shr-gone{flex-wrap:wrap}
 .shr-gone-s{flex-basis:100%;color:var(--mu);font-size:var(--t-sm)}
+
+/* ── LAYER A554 - Voice says it stopped, and says when it cannot hear (Build 26 audit A154) ── */
+.voice-orb.is-interrupted .voice-orb-core{animation:voiceBreathe 2.4s ease-in-out infinite}
+.voice-orb.is-muted .voice-orb-core{animation:none;opacity:.4}
+.voice-orb.is-muted .voice-ring{animation:none;opacity:0}

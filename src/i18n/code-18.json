@@ -36687,5 +36687,43 @@
   "it": "Chiunque abbia uno di questi link può leggere quella conversazione. Revocare un link lo disattiva ovunque entro un minuto.",
   "ko": "이 링크 중 하나라도 가진 사람은 그 대화를 읽을 수 있습니다. 링크를 취소하면 1분 안에 모든 곳에서 작동이 중지됩니다.",
   "ta": "இந்த இணைப்புகளில் ஏதேனும் ஒன்று உள்ள எவரும் அந்த உரையாடலைப் படிக்கலாம். இணைப்பைத் திரும்பப் பெற்றால் ஒரு நிமிடத்தில் எல்லா இடங்களிலும் அது வேலை செய்வதை நிறுத்தும்."
+ },
+ "Stopped - go ahead…": {
+  "es": "Me detuve; adelante…",
+  "zh": "已停下——请说…",
+  "hi": "रुक गया - बोलिए…",
+  "ar": "توقفت - تفضل…",
+  "pt": "Parei - pode falar…",
+  "fr": "Arrêté - allez-y…",
+  "de": "Angehalten - sprich weiter…",
+  "ja": "止めました。どうぞ…",
+  "ru": "Остановился - говорите…",
+  "id": "Berhenti - silakan…",
+  "bn": "থেমেছি - বলুন…",
+  "ur": "رک گیا - بولیے…",
+  "tr": "Durdum - buyurun…",
+  "vi": "Đã dừng - bạn nói đi…",
+  "it": "Mi sono fermato - vai pure…",
+  "ko": "멈췄어요 - 말씀하세요…",
+  "ta": "நிறுத்தினேன் - சொல்லுங்கள்…"
+ },
+ "Your microphone is muted": {
+  "es": "Tu micrófono está silenciado",
+  "zh": "你的麦克风已静音",
+  "hi": "आपका माइक्रोफ़ोन म्यूट है",
+  "ar": "الميكروفون مكتوم",
+  "pt": "O seu microfone está silenciado",
+  "fr": "Votre micro est coupé",
+  "de": "Dein Mikrofon ist stummgeschaltet",
+  "ja": "マイクがミュートになっています",
+  "ru": "Микрофон выключен",
+  "id": "Mikrofon Anda dibisukan",
+  "bn": "আপনার মাইক্রোফোন মিউট করা আছে",
+  "ur": "آپ کا مائیکروفون میوٹ ہے",
+  "tr": "Mikrofonunuz sessizde",
+  "vi": "Micrô của bạn đang tắt tiếng",
+  "it": "Il microfono è disattivato",
+  "ko": "마이크가 음소거되어 있습니다",
+  "ta": "உங்கள் மைக்ரோஃபோன் ஒலியடக்கப்பட்டுள்ளது"
  }
 }

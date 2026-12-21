@@ -80,6 +80,7 @@ await page.evaluate(() => {
     const ctx = new AudioContext(); const osc = ctx.createOscillator(); const g = ctx.createGain(); g.gain.value = 0;
     const dest = ctx.createMediaStreamDestination(); osc.connect(g); g.connect(dest); osc.start();
     const s = dest.stream; s.getTracks().forEach(t => { const st = t.stop.bind(t); t.stop = () => { window.__trackStopped++; st(); }; });
+    window.__mic = s.getAudioTracks()[0];
     return s;
   };
   /* Each clip is read as it is handed to the speaker, so the order the
@@ -167,6 +168,15 @@ section('Talking over it stops the audio and everything waiting, and it listens'
   ok(spoken.length <= 4, 'only the sentence playing and the few fetched ahead were ever asked for - not all eight', spoken.length);
   const shown = await page.evaluate(() => { const m = getMsgs(); return String(m[m.length - 1].c || ''); });
   ok(/sentence number 8/.test(shown), 'the written answer is all still there', shown.slice(-60));
+  /* Build 26 A154: each state reads differently. */
+  const said = await page.evaluate(() => ({ label: document.getElementById('voice-state').textContent, orb: document.getElementById('voice-orb').className }));
+  ok(said.label === 'Stopped - go ahead…' && /is-interrupted/.test(said.orb), 'A154: talked over, it says it stopped and to go ahead - not a plain Listening', said);
+  const muted = await page.evaluate(() => { window.__mic.dispatchEvent(new Event('mute'));
+    const m = { label: document.getElementById('voice-state').textContent, orb: document.getElementById('voice-orb').className };
+    _voiceSetState('listening', ''); m.still = document.getElementById('voice-state').textContent;
+    window.__mic.dispatchEvent(new Event('unmute')); m.back = document.getElementById('voice-state').textContent; return m; });
+  ok(muted.label === 'Your microphone is muted' && /is-muted/.test(muted.orb) && muted.still === 'Your microphone is muted', 'A154: the microphone muting itself is said, and nothing then claims it is listening', muted);
+  ok(muted.back === 'Listening…', 'A154: and unmuted, it listens again', muted.back);
 }
 
 section('A long answer stops being spoken at the cap, and says the rest is on screen');

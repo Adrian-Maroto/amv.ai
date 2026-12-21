@@ -13508,8 +13508,12 @@ function _voiceSetState(state, transcript){
   const orb=document.getElementById('voice-orb');
   const label=document.getElementById('voice-state');
   const tr=document.getElementById('voice-transcript');
-  if(orb){ orb.classList.remove('is-listening','is-thinking','is-speaking'); orb.classList.add('is-'+state); }
-  if(label){ label.textContent = state==='listening'?'Listening\u2026' : state==='thinking'?'Thinking\u2026' : 'Speaking\u2026'; }
+  /* Five states that look and read differently (Build 26 audit A154): talked
+     over, it says it stopped; with the microphone muted it never claims to be
+     listening, because it cannot hear. */
+  if(state==='listening' && window.__voiceMuted) state='muted';
+  if(orb){ orb.classList.remove('is-listening','is-thinking','is-speaking','is-interrupted','is-muted'); orb.classList.add('is-'+state); }
+  if(label){ label.textContent = state==='listening'?'Listening\u2026' : state==='thinking'?'Thinking\u2026' : state==='interrupted'?T('Stopped - go ahead\u2026') : state==='muted'?T('Your microphone is muted'):'Speaking\u2026'; }
   if(tr && transcript!=null){ tr.textContent=transcript; }
 }
 function _showVoiceOverlay(){ const el=_voiceOverlay(); requestAnimationFrame(()=>{ el.classList.add('on'); const b=$('voice-exit'); if(b) b.focus(); }); _voiceSetState('listening',''); }
