@@ -484,17 +484,17 @@ function _admRenderTab(tab, backendLive, live){
   else if(tab==='infra'){
     const recentErrs=m.log.filter(e=>e.event==='error'||e.event==='api_error'||e.event==='exception'||e.event==='uncaught').slice(-15).reverse();
     el.innerHTML=
-      _admCard('System status','<div class="adm-health">'+
-        '<div class="adm-health-row"><span>AI engine</span><span class="adm-badge '+(backendLive?'ok':'off')+'">'+(backendLive?'Online':'Not connected')+'</span></div>'+
-        '<div class="adm-health-row"><span>Guardrails</span><span class="adm-badge ok">Active</span></div>'+
-        '<div class="adm-health-row"><span>Frontend</span><span class="adm-badge ok">Operational</span></div>'+
-        '<div class="adm-health-row"><span>Error boundary</span><span class="adm-badge ok">Armed</span></div>'+
-      '</div>')+
+      /* A LIVE, TIMED CHECK OR NOTHING (Build 26 audit A218). This card had
+         four green badges and three of them checked nothing - "Frontend:
+         Operational" was a constant - and "Online" meant only that an address
+         was set. It now shows what /v1/health/ready measured, and when. */
+      _admCard('System status','<div class="adm-health" id="adm-health" role="status">'+(apiBase()?_waitRows(2):'<div class="adm-empty">No server is set up for this deployment, so nothing is checked.</div>')+'</div>')+
       _admCard('Recent errors', recentErrs.length
         ? '<div class="adm-loglist">'+recentErrs.map(e=>'<div class="adm-logrow"><span class="adm-badge off">'+escH(e.where||e.event||'error')+'</span><span>'+escH(e.msg||e.raw||'-')+'</span><span class="adm-logtime">'+_admAgo(e.ts)+'</span></div>').join('')+'</div>'
-        : '<div class="adm-allclear"><span class="adm-signal-dot" style="background:#5bb37f"></span> No errors logged. Everything\u2019s running clean.</div>', 'last 15')+
+        : '<div class="adm-empty" role="status">No errors in this browser\u2019s own log since it opened. This is not a check of the service - the System status card above is.</div>', 'last 15')+
       _admCard('Infrastructure health', _admPending('Uptime, server health, GPU/CPU utilization, database health, storage usage, network latency by region, global server status'))+
       _admCard('Operations', _admPending('Deployment status, version rollout, model deployment, backup status, disaster recovery, incident management, predictive capacity planning'));
+    if(apiBase()) _admHealthCheck();
   }
   else if(tab==='security'){
     const ab=_adminAbuseSignals();
@@ -849,6 +849,25 @@ async function _adminLoadUsers(backendLive){
 
 /* REFUNDS (68-refunds.js): every request, open first, with the usage beside
    it - the number the policy turns on. */
+const _ADM_PROBE={ kv:'Store', counter:'Usage counter', d1:'Database' };
+async function _admHealthCheck(){
+  const box=$('adm-health'); if(!box) return;
+  const at=t=>{ try{ return new Date(t).toLocaleTimeString([], { hour:'numeric', minute:'2-digit', second:'2-digit' }); }catch(e){ return ''; } };
+  const el=(cls,txt)=>{ const n=document.createElement('div'); n.className=cls; if(txt!=null) n.textContent=txt; return n; };
+  const row=(name,ok,say)=>{ const r=el('adm-health-row'), a=document.createElement('span'), b=document.createElement('span');
+    a.textContent=name; b.className='adm-badge '+(ok?'ok':'off'); b.textContent=say; r.append(a,b); return r; };
+  let d=null, asked=Date.now();
+  try{
+    const r=await fetchDeadline(apiBase().replace(/\/$/,'')+'/v1/health/ready',{},8000);
+    d=await r.json().catch(()=>null);
+  }catch(e){ d=null; }
+  if(!$('adm-health')) return;
+  const got=!!(d && d.checks);
+  box.replaceChildren(...(!got ? [row('Server',false,'Did not answer'), el('adm-logtime','Asked at '+at(asked))]
+    : Object.keys(d.checks).map(k=>{ const c=d.checks[k]||{};
+        return row(_ADM_PROBE[k]||k, !!c.ok, c.skipped?'Not set up':c.ok?('Answered in '+c.ms+' ms'):('Failed: '+(c.why||'no answer'))); })
+      .concat(el('adm-logtime',(d.ready?'Ready':'Not ready')+' - checked by the server at '+at(d.ts||asked)))));
+}
 async function _admRefundsLoad(){
   const box=$('adm-rf'); if(!box) return;
   const base=apiBase()||''; const tok=_adminToken(); if(!base||!tok) return;

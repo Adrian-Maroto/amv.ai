@@ -56,7 +56,6 @@ const EXEMPT = {
   '/admin/support/account': 'operator: an account\u2019s details without its content, a reason required, recorded where the person sees it, admin token (Nov 1 audit OPS-001)',
   '/admin/auto/release': 'operator: lets a quarantined account\u2019s background work run again, admin token (Nov 1 audit TASK-005)',
   '/auth/reset/status':  'diagnostic for the reset flow; the flow itself works without it',
-  '/v1/health/ready':    'asked by the deploy workflow, preflight --live and uptime monitors, not the app',
   '/team/members':       'superseded by /team/get, which already returns the roster',
   '/team/data':          'superseded by /team/share and /team/shared',
   /* Called by the game page the WORKER serves at /g/<id>, not by this bundle -

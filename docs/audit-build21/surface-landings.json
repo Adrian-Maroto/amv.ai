@@ -809,7 +809,7 @@
    "pane": "account",
    "dialog": true,
    "heading": "All jobs",
-   "drew": 4578,
+   "drew": 4556,
    "overlayOpen": true,
    "menu": ""
   },
@@ -1816,8 +1816,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good morning, DeeGood morning, Dee",
-   "drew": 193,
+   "heading": "Good to see you, Dee.Good to see you, Dee.",
+   "drew": 201,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1830,8 +1830,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good morning, DeeGood morning, Dee",
-   "drew": 193,
+   "heading": "Good to see you, Dee.Good to see you, Dee.",
+   "drew": 201,
    "overlayOpen": false,
    "menu": ""
   },
@@ -1901,7 +1901,7 @@
    "pane": "account",
    "dialog": true,
    "heading": "All jobs",
-   "drew": 4556,
+   "drew": 4578,
    "overlayOpen": true,
    "menu": ""
   },
@@ -2180,8 +2180,8 @@
    "tab": "chat",
    "pane": "account",
    "dialog": false,
-   "heading": "Good morning, DeeGood morning, Dee",
-   "drew": 193,
+   "heading": "Good to see you, Dee.Good to see you, Dee.",
+   "drew": 201,
    "overlayOpen": false,
    "menu": "Research mode AMV searches many sources and writes a report with citations. Quick research ~10-20 sources, under a minute Deep research 50+ sources, a few minutes Exhaustive Hundreds of sources, several minutes"
   },
@@ -2286,7 +2286,7 @@
    "pane": "infra",
    "dialog": false,
    "heading": "Infrastructure",
-   "drew": 556,
+   "drew": 613,
    "wide": false
   },
   {
@@ -2442,7 +2442,7 @@
    "pane": "infra",
    "dialog": false,
    "heading": "Infrastructure",
-   "drew": 556,
+   "drew": 613,
    "wide": false
   },
   {

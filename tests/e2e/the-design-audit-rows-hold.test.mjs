@@ -849,6 +849,30 @@ section('A220: before a refund, the owner is shown the charge, its invoice, earl
   ok(/\$15\.00/.test(q.yes || ''), 'the button says the amount it sends', q.yes);
 }
 
+section('A218: the operator’s system status is a live, timed check, and a missing answer never reads as healthy');
+{
+  const OWNER = 'operator@example.com';
+  const op = await bootApp({ tab: 'chat', ownerEmail: OWNER, blockServiceWorkers: true, apiBase: 'https://backend.example.workers.dev', user: { name: 'Op', email: OWNER, ini: 'O' } });
+  await op.page.route(/amv\.homes/, r => r.abort());
+  let answer = { schema: 1, ready: false, ts: Date.UTC(2026, 11, 21, 15, 4, 5), checks: { kv: { ok: true, ms: 12 }, counter: { ok: false, ms: 3000, why: 'timed out after 3000ms' } } };
+  await op.page.route(/\/v1\/health\/ready$/, r => answer ? r.fulfill({ status: answer.ready ? 200 : 503, contentType: 'application/json', body: JSON.stringify(answer) }) : r.abort());
+  await op.page.route(/backend\.example\.workers\.dev\/(?!v1\/health\/ready)/, r => r.fulfill({ status: 403, contentType: 'application/json', body: '{"error":"no"}' }));
+  await op.page.evaluate(() => { localStorage.setItem('amv_cookie_consent', JSON.stringify({ essential: true })); document.getElementById('cookie-consent-banner')?.remove(); setTab('admin'); });
+  await op.page.waitForFunction(() => typeof window.renderAdminView === 'function' && !!document.getElementById('adm-body'), null, { timeout: 15000 });
+  const read = () => op.page.evaluate(async () => {
+    document.querySelector('[data-atab="infra"]').click();
+    for (let i = 0; i < 40 && !/Answered|Did not answer|Failed/.test((document.getElementById('adm-health') || {}).textContent || ''); i++) await new Promise(x => setTimeout(x, 100));
+    return { card: ((document.getElementById('adm-health') || {}).textContent || '').replace(/\s+/g, ' '), page: document.getElementById('adm-body').textContent.replace(/\s+/g, ' ') };
+  });
+  let r = await read();
+  ok(/Store\s*Answered in 12 ms/.test(r.card) && /Usage counter\s*Failed: timed out/.test(r.card) && /Not ready - checked by the server at/.test(r.card), 'each probe as measured, a failed one named, and when the server checked', r.card);
+  ok(!/Operational|Armed|running clean/.test(r.page), 'no fixed green badge and no all-clear that nothing checked', r.page.slice(0, 300));
+  answer = null;
+  r = await read();
+  ok(/Server\s*Did not answer/.test(r.card) && /Asked at/.test(r.card), 'no answer reads as no answer, with the time it was asked', r.card);
+  await op.close();
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold') > 0) process.exitCode = 1;
