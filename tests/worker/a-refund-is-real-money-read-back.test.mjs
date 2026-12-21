@@ -221,6 +221,17 @@ section('Anything else is a request the owner decides');
   const s = await get();
   ok(s.request === null, 'and the person can ask again', s.request);
   ok(s.answered && s.answered.status === 'declined', 'and their screen can say it was declined', s.answered);
+
+  /* Build 26 A220: the owner sees the earlier refund before approving another. */
+  /* No reseed: the declined request above stays, and an approved one from
+     earlier is put beside it, as the store would hold after both. */
+  await W.DB.put(env, 'refundreq', 'rr_0000000a', { id: 'rr_0000000a', email: EMAIL, status: 'approved', at: Date.now() - 40 * DAY, decidedAt: Date.now() - 39 * DAY, amount: 1500, currency: 'usd' });
+  const r4 = await post({ mode: 'request', reason: 'charged again' });
+  a = await W.adminRefunds(adm('/v1/admin/refunds', null, env.ADMIN_TOKEN), env);
+  const open4 = (await a.json()).requests.find(q => q.id === r4.d.request.id);
+  const kinds = (open4 && open4.prior || []).map(p => p.kind);
+  ok(open4 && open4.status === 'open' && kinds.includes('approved') && kinds.includes('declined'), 'A220: an open request lists the earlier approved refund and the declined request on the same account', open4 && open4.prior);
+  ok(open4 && typeof open4.invoice === 'string' && open4.invoice.length > 0, 'A220: and names its invoice', open4 && open4.invoice);
 }
 
 report();

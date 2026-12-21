@@ -318,7 +318,23 @@ async function adminRefunds(request, env){
     .sort((a, b) => ((a.status === 'open') === (b.status === 'open') ? (b.at || 0) - (a.at || 0) : (a.status === 'open' ? -1 : 1)))
     .map(r => ({ id: r.id, email: r.email, at: r.at, status: r.status, reason: r.reason, usedPercent: r.usedPercent,
       amount: _fromMinor(r.amount, r.currency), currency: String(r.currency || 'usd').toUpperCase(), paidAt: r.paidAt,
-      why: r.why || [], decidedAt: r.decidedAt || 0, refund: r.refund || null }));
+      why: r.why || [], decidedAt: r.decidedAt || 0, refund: r.refund || null, invoice: r.invoice || '' }));
+  /* WHAT THE OWNER SEES BEFORE SAYING YES (Build 26 audit A220): for an open
+     request, the earlier refunds on the same account - the automatic one and
+     every decided request - so a second refund to one person is never
+     approved without seeing the first. The decided requests are the rows
+     already read here (refundlast keeps only the latest, which would hide an
+     approval behind a later decline). Read only, open requests only. */
+  for (const x of rows) {
+    x.prior = [];
+    if (x.status !== 'open') continue;
+    const email = String(x.email || '').toLowerCase();
+    const auto = await DB.get(env, 'refundauto', email);
+    if (auto && auto.at) x.prior.push({ kind: 'automatic', at: auto.at, invoice: auto.invoice || '' });
+    for (const o of rows) if (o !== x && String(o.email || '').toLowerCase() === email && o.status !== 'open')
+      x.prior.push({ kind: o.status === 'approved' ? 'approved' : 'declined', at: o.decidedAt || o.at, amount: o.amount, currency: o.currency });
+    x.prior.sort((a, b) => (a.at || 0) - (b.at || 0));
+  }
   return json({ ok: true, requests: rows, truncated: !!truncated, unreadable: unreadable || 0 });
 }
 

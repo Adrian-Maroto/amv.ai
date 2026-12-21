@@ -881,9 +881,15 @@ async function _admRefundsLoad(){
     const id=approve?a.dataset.rfApprove:a.dataset.rfDecline;
     const go=()=>_admRefundDecide(id, approve, a);
     if(!approve) return go();
-    const asked=(typeof confirmModal==='function') && confirmModal('Refund this charge?',
-      'The whole charge goes back to their card at Stripe, and the plan it paid for ends. This cannot be undone.', go,
-      { confirm:'Refund it', cancel:'Not yet' });
+    /* The exact charge, earlier refunds and where this one stands, before the
+       yes (Build 26 audit A220) - it used to ask "Refund this charge?" alone. */
+    const x=rows.find(q=>q.id===id)||{};
+    const prior=(x.prior||[]).map(p=>(p.kind==='automatic'?'an automatic refund':p.kind==='approved'?'a refund you approved':'a request you declined')+' on '+day(p.at)).join('; ');
+    const asked=(typeof confirmModal==='function') && confirmModal('Refund '+_admMoney(x.amount,x.currency)+' to '+(x.email||'this account')+'?',
+      'Charged '+day(x.paidAt)+(x.invoice?' on invoice '+x.invoice:'')+'; '+(x.usedPercent!=null?x.usedPercent+'% of it used. ':'')
+      +'Earlier on this account: '+(prior||'no refunds')+'. Nothing has been refunded for this request yet. '
+      +'The whole charge goes back to their card at Stripe, and the plan it paid for ends. This cannot be undone.', go,
+      { confirm:'Refund '+_admMoney(x.amount,x.currency), cancel:'Not yet' });
     if(!asked) toast('Could not open the confirmation, so nothing was changed.','error',5000);
   };
 }

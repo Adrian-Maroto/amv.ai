@@ -823,6 +823,32 @@ section('A212: a revoked link stays in the list saying when, and the words are w
   ok(/within a minute/.test(r.said) && !/no longer works/.test(r.said), 'and the notice does not claim it stopped this instant', r.said);
 }
 
+section('A220: before a refund, the owner is shown the charge, its invoice, earlier refunds and that nothing has moved yet');
+{
+  const q = await app.page.evaluate(async () => {
+    try { closeOvr(); } catch (e) {}
+    await _lazyLoad('admin.js', () => typeof _admRefundsLoad === 'function');
+    _setAdminToken('owner-token');
+    const realBase = loadStr('amv_api_base'); saveStr('amv_api_base', 'https://backend.example.workers.dev');
+    const realFetch = window.fetch;
+    window.fetch = async (u, o) => /\/v1\/admin\/refunds$/.test(String(u)) ? new Response(JSON.stringify({ ok: true, requests: [
+      { id: 'rr_0000000b', email: 'payer@x.com', at: Date.UTC(2026, 11, 20), status: 'open', reason: 'charged twice', usedPercent: 60, amount: 15, currency: 'USD',
+        paidAt: Date.UTC(2026, 11, 18), invoice: 'in_1Q2w', prior: [{ kind: 'approved', at: Date.UTC(2026, 10, 5) }, { kind: 'declined', at: Date.UTC(2026, 11, 1) }] }] })) : realFetch(u, o);
+    const box = document.createElement('div'); box.id = 'adm-rf'; document.body.appendChild(box);
+    await _admRefundsLoad();
+    box.querySelector('[data-rf-approve]').click();
+    await new Promise(x => setTimeout(x, 200));
+    const text = (document.getElementById('ovr') || {}).textContent.replace(/\s+/g, ' ');
+    const yes = (document.getElementById('cfm-yes') || {}).textContent;
+    try { closeOvr(); } catch (e) {}
+    box.remove(); window.fetch = realFetch; _setAdminToken(''); saveStr('amv_api_base', realBase || '');
+    return { text, yes };
+  });
+  ok(/\$15\.00/.test(q.text) && /payer@x\.com/.test(q.text) && /in_1Q2w/.test(q.text), 'it names the amount, the account and the invoice', q.text);
+  ok(/a refund you approved/.test(q.text) && /a request you declined/.test(q.text) && /Nothing has been refunded for this request yet/.test(q.text), 'and the earlier refunds, and that nothing has moved yet', q.text);
+  ok(/\$15\.00/.test(q.yes || ''), 'the button says the amount it sends', q.yes);
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold') > 0) process.exitCode = 1;
