@@ -53,19 +53,24 @@ function _skillExport(id){
 function _renderSkillsPane(pane){
   const custom=_loadSkills();
   const active=_activeSkillIds();
-  const mode=s=>s.mode==='auto'?T('When relevant'):T('Always on');
   const row=(s,isCustom)=>{
     const on=active.indexOf(s.id)>=0;
-    return '<div class="skill-row"><div class="skill-info"><div class="skill-name">'+escH(s.name)+(on?' <span class="skill-on">'+escH(T('Active'))+'</span>':'')
-        +(isCustom?' <span class="skill-ver">v'+(s.v||1)+' · '+escH(mode(s))+'</span>':'')+'</div>'+
-      '<div class="skill-desc">'+escH(s.when||s.desc||'')+'</div>'+
+    /* THE WHOLE ROW IS THE SWITCH'S LABEL, AND THE MODE IS ITS OWN TAG (Build
+       26 audit A191). Only the small switch turned a skill on, and "Always
+       on" was folded into the version line. The name and description now
+       label the switch (its tools stay outside the label, so Edit never
+       flips it), and when it applies is said on its own. */
+    const sid='sk-'+String(s.id).replace(/[^a-zA-Z0-9_-]/g,'');
+    return '<div class="skill-row"><div class="skill-info"><label class="skill-lab" for="'+sid+'"><div class="skill-name">'+escH(s.name)+(on?' <span class="skill-on">'+escH(T('Active'))+'</span>':'')
+        +(isCustom?' <span class="skill-mode">'+escH(s.mode==='auto'?T('Only when relevant'):T('Always on'))+'</span> <span class="skill-ver">v'+(s.v||1)+'</span>':'')+'</div>'+
+      '<div class="skill-desc">'+escH(s.when||s.desc||'')+'</div></label>'+
       (isCustom?'<div class="skill-tools"><button type="button" class="skill-link" data-skedit="'+escH(s.id)+'">'+escH(T('Edit'))+'</button>'
         +((s.history||[]).length?'<button type="button" class="skill-link" data-skhist="'+escH(s.id)+'">'+escH(T('History'))+' ('+s.history.length+')</button>':'')
         +'<button type="button" class="skill-link" data-skexp="'+escH(s.id)+'">'+escH(T('Export'))+'</button>'
         +(s.taught&&Array.isArray(s.taught.steps)&&s.taught.steps.length?'<button type="button" class="skill-link" data-skrun="'+escH(s.id)+'">'+escH(T('Run it now'))+'</button>':'')+'</div>':'')+
       '</div><div class="skill-acts">'+
         (isCustom?'<button class="skill-del" data-skdel="'+escH(s.id)+'" title="'+escH(T('Delete'))+'" aria-label="'+escH(T('Delete')+' '+s.name)+'"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"/></svg></button>':'')+
-        '<label class="sw"><input type="checkbox" data-sktoggle="'+escH(s.id)+'" aria-label="'+escH(s.name)+'" '+(on?'checked':'')+'><span class="sw-sl"></span></label>'+
+        '<label class="sw"><input type="checkbox" id="'+sid+'" data-sktoggle="'+escH(s.id)+'" aria-label="'+escH(s.name+(isCustom?' - '+(s.mode==='auto'?T('Only when relevant'):T('Always on')):''))+'" '+(on?'checked':'')+'><span class="sw-sl"></span></label>'+
       '</div></div>';
   };
   pane.innerHTML=

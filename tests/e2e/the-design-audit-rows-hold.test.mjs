@@ -1018,6 +1018,32 @@ section('A182: an address that is not a page says so, and a Help search that fin
   await app.page.evaluate(() => setTab('chat'));
 }
 
+section('A191: a skill turns on from its whole row, and says on its own whether it is always on');
+{
+  const sk = await bootApp({ tab: 'chat', user: { name: 'Kai', email: 'kai@example.com', ini: 'K' } });
+  const p = sk.page;
+  await p.route(/amv\.homes/, r => r.abort());
+  await p.evaluate(() => { document.getElementById('cookie-consent-banner')?.remove(); goSettings('skills'); });
+  await p.waitForSelector('#sk-add', { timeout: 8000 });
+  await p.fill('#sk-name', 'Legal tone');
+  await p.fill('#sk-instr', 'Write formally and cite the clause you rely on.');
+  await p.click('#sk-add');
+  await p.waitForTimeout(300);
+  const id = await p.evaluate(() => _loadSkills()[0].id);
+  const before = await p.evaluate((id) => document.querySelector('[data-sktoggle="' + id + '"]').checked, id);
+  await p.click('.skill-row .skill-desc');
+  await p.waitForTimeout(250);
+  const r = await p.evaluate((id) => { const cb = document.querySelector('[data-sktoggle="' + id + '"]'); const row = cb.closest('.skill-row');
+    return { on: cb.checked, label: cb.getAttribute('aria-label'), mode: (row.querySelector('.skill-mode') || {}).textContent || '', ver: (row.querySelector('.skill-ver') || {}).textContent || '' }; }, id);
+  ok(before === false && r.on === true, 'pressing the skill’s description turns it on, not only the small switch', { before, after: r.on });
+  ok(r.mode === 'Always on' && r.ver === 'v1' && r.label === 'Legal tone - Always on', 'its mode is a tag of its own, apart from the version, and the switch is named with it', r);
+  await p.click('.skill-row [data-skedit]');
+  await p.waitForTimeout(250);
+  const still = await p.evaluate((id) => (document.querySelector('[data-sktoggle="' + id + '"]') || {}).checked, id);
+  ok(still !== false, 'pressing Edit does not flip it', still);
+  await sk.close();
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold') > 0) process.exitCode = 1;

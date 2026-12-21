@@ -19321,3 +19321,7 @@ button#app-brand:focus-visible{outline:2px solid var(--accent);outline-offset:2p
 /* ── LAYER A555 - The picker says which plan an engine needs (Build 26 audit A151) ── */
 .mp-nl{display:flex;align-items:center;gap:var(--sp-2)}
 .mp-plan{padding:0 var(--sp-2);line-height:1.2;border:1px solid var(--bd);border-radius:var(--r-pill);font-size:var(--t-xs);font-weight:500;color:var(--mu);vertical-align:1px}
+
+/* ── LAYER A556 - A skill's whole row is its switch's label; its mode is its own tag (Build 26 audit A191) ── */
+.skill-lab{display:block;cursor:pointer;min-height:44px}
+.skill-mode{display:inline-block;padding:0 var(--sp-2);border:1px solid var(--bd);border-radius:var(--r-pill);font-size:var(--t-xs);font-weight:500;color:var(--mu);line-height:1.5}
