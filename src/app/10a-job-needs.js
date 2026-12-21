@@ -1861,13 +1861,6 @@ let _cwCountry = (()=>{ try{ return loadStr('amv_cw_country') || ''; }catch(e){ 
 
    `-` is the stored form of "everywhere, on purpose". Never guessed, never a
    country code, and distinguishable from the first-visit blank. */
-function cwCountry(code){
-  _cwCountry = String(code || '-');
-  try{ saveStr('amv_cw_country', _cwCountry); }catch(e){}
-  /* Ranked for the country it was made for - a new country is a new list. */
-  _cwShowcaseCache = null;
-  renderCrewView();
-}
 /* WHERE SOMEBODY IS, FROM THE NETWORK.
 
    The country used to come from the browser's language alone, so somebody in

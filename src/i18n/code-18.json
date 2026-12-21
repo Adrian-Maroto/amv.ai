@@ -36820,5 +36820,43 @@
   "it": "Interrotto. La sua pianificazione, se c’è, resta invariata.",
   "ko": "중지했습니다. 일정이 있다면 그대로 유지됩니다.",
   "ta": "நிறுத்தப்பட்டது. அதன் அட்டவணை, இருந்தால், மாறவில்லை."
+ },
+ "Lost your phone and your recovery codes? Write to support from the address on this account. Access is restored only after it is checked to be you.": {
+  "es": "¿Perdiste el teléfono y los códigos de recuperación? Escribe a soporte desde la dirección de esta cuenta. El acceso solo se restablece tras comprobar que eres tú.",
+  "zh": "手机和恢复码都丢了？请用此账户的邮箱联系支持。确认是你本人后才会恢复访问。",
+  "hi": "फ़ोन और रिकवरी कोड दोनों खो गए? इस खाते के पते से सहायता को लिखें। यह जाँचने के बाद ही पहुँच लौटाई जाती है कि आप ही हैं।",
+  "ar": "فقدت هاتفك ورموز الاسترداد؟ راسل الدعم من عنوان هذا الحساب. لا تُستعاد إمكانية الدخول إلا بعد التحقق من أنك أنت.",
+  "pt": "Perdeu o telemóvel e os códigos de recuperação? Escreva ao suporte a partir do endereço desta conta. O acesso só é reposto depois de confirmado que é você.",
+  "fr": "Téléphone et codes de récupération perdus ? Écrivez au support depuis l’adresse de ce compte. L’accès n’est rétabli qu’après avoir vérifié que c’est bien vous.",
+  "de": "Handy und Wiederherstellungscodes verloren? Schreib dem Support von der Adresse dieses Kontos. Der Zugang wird erst wiederhergestellt, nachdem geprüft wurde, dass du es bist.",
+  "ja": "スマートフォンとリカバリーコードを両方なくしましたか？このアカウントのアドレスからサポートに連絡してください。本人確認の後にのみアクセスを復元します。",
+  "ru": "Потеряли телефон и коды восстановления? Напишите в поддержку с адреса этого аккаунта. Доступ восстанавливается только после проверки, что это вы.",
+  "id": "Kehilangan ponsel dan kode pemulihan? Tulis ke dukungan dari alamat akun ini. Akses dipulihkan hanya setelah dipastikan itu Anda.",
+  "bn": "ফোন আর রিকভারি কোড দুটোই হারিয়েছেন? এই অ্যাকাউন্টের ঠিকানা থেকে সাপোর্টে লিখুন। আপনি কিনা তা যাচাইয়ের পরেই প্রবেশাধিকার ফেরানো হয়।",
+  "ur": "فون اور ریکوری کوڈ دونوں کھو گئے؟ اس اکاؤنٹ کے پتے سے سپورٹ کو لکھیں۔ تصدیق کے بعد ہی رسائی بحال ہوتی ہے کہ یہ آپ ہیں۔",
+  "tr": "Telefonunuzu ve kurtarma kodlarınızı mı kaybettiniz? Bu hesabın adresinden desteğe yazın. Erişim ancak siz olduğunuz doğrulandıktan sonra geri verilir.",
+  "vi": "Mất cả điện thoại và mã khôi phục? Hãy viết cho bộ phận hỗ trợ từ địa chỉ của tài khoản này. Quyền truy cập chỉ được khôi phục sau khi xác minh đó là bạn.",
+  "it": "Hai perso il telefono e i codici di recupero? Scrivi all’assistenza dall’indirizzo di questo account. L’accesso viene ripristinato solo dopo aver verificato che sei tu.",
+  "ko": "휴대폰과 복구 코드를 모두 잃어버렸나요? 이 계정의 주소로 지원팀에 문의하세요. 본인임을 확인한 후에만 접근이 복구됩니다.",
+  "ta": "தொலைபேசியும் மீட்புக் குறியீடுகளும் தொலைந்துவிட்டதா? இந்தக் கணக்கின் முகவரியிலிருந்து ஆதரவுக்கு எழுதுங்கள். நீங்கள்தான் என்று சரிபார்த்த பிறகே அணுகல் மீட்டமைக்கப்படும்."
+ },
+ "Email support": {
+  "es": "Escribir a soporte",
+  "zh": "邮件联系支持",
+  "hi": "सहायता को ईमेल करें",
+  "ar": "راسل الدعم",
+  "pt": "Enviar email ao suporte",
+  "fr": "Écrire au support",
+  "de": "Support anschreiben",
+  "ja": "サポートにメール",
+  "ru": "Написать в поддержку",
+  "id": "Email dukungan",
+  "bn": "সাপোর্টে ইমেল করুন",
+  "ur": "سپورٹ کو ای میل کریں",
+  "tr": "Desteğe e-posta gönder",
+  "vi": "Gửi email hỗ trợ",
+  "it": "Scrivi all’assistenza",
+  "ko": "지원팀에 이메일",
+  "ta": "ஆதரவுக்கு மின்னஞ்சல்"
  }
 }

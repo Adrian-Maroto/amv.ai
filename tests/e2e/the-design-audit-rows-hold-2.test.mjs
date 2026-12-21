@@ -41,6 +41,25 @@ section('A172: one run is stopped from its card; the request ends and its schedu
   ok(/schedule, if it has one, is unchanged/.test(r.said), 'and it says the schedule is untouched', r.said);
 }
 
+section('A197: two-step sign-in keeps app codes and recovery codes apart, and has a way out when both are gone');
+{
+  const r = await page.evaluate(async () => {
+    saveStr('amv_support_email', 'help@amv.test');
+    _askForMfa({}, 'ana@example.com'); await new Promise(x => setTimeout(x, 200));
+    const sub = () => document.getElementById('mf-sub').textContent;
+    const out = { app: sub() };
+    document.getElementById('mf-rec').click(); out.rec = sub(); out.toggle = document.getElementById('mf-rec').textContent;
+    const lost = document.querySelector('.mf-lost'); out.lost = lost ? lost.textContent : '';
+    const mail = [...document.querySelectorAll('#ovr a[href^="mailto:"]')].map(a => a.getAttribute('href'));
+    out.mail = mail[0] || ''; out.signup = /sign ?up|create (an|your) account/i.test(document.getElementById('ovr').textContent);
+    try { closeOvr(); } catch (e) {} saveStr('amv_support_email', '');
+    return out;
+  });
+  ok(/authenticator app/.test(r.app) && /recovery codes you saved\. Each works once/.test(r.rec) && r.toggle === 'Use the authenticator app instead', 'one kind of code at a time, each named, with a switch between them', r);
+  ok(/Lost your phone and your recovery codes\?/.test(r.lost) && /^mailto:help@amv\.test/.test(r.mail), 'losing both leads to support, said to be checked first', { lost: r.lost, mail: r.mail });
+  ok(!r.signup, 'and nothing sends the person back to sign up', r.signup);
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold-2') > 0) process.exitCode = 1;

@@ -1794,7 +1794,14 @@ step('Page weight is under control', () => {
      A205). Every visitor sees toasts, so it is page code, not a fetched file;
      A208's document styles went into legal.js and A201 was trimmed to fit
      before this. */
-  const CEILING = 623 * 1024;   // gzipped, which is what actually crosses the network
+  /* 623 -> 624, 2026-12-21: two-step sign-in now has a way out when the phone
+     and the codes are both gone (A197), the expired reset link lands on Forgot
+     password (A198) and an address that is not a page says so (A182) - all
+     boot-time or sign-in code, which cannot wait on a fetched file. Two page
+     functions nothing called (cwCountry, _ctxBriefBlock) were removed first,
+     the screen-name table reused instead of copied, and Stop for a Crew run
+     put in the Crew file. */
+  const CEILING = 624 * 1024;   // gzipped, which is what actually crosses the network
   if (wire > CEILING)
     throw new Error(`index.html and its code file are ${KB(wire)} gzipped (${KB(buf.length)} raw) - over the ${KB(CEILING)} ceiling. `
       + 'Trim it, or raise the ceiling deliberately and say why.');
