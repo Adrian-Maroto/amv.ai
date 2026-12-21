@@ -798,6 +798,31 @@ section('A207: a list on its way is drawn as rows where the rows will be, and th
   ok(r.done && r.close, 'when three conversations arrive the rows are gone and the box moves under 120px', r);
 }
 
+section('A212: a revoked link stays in the list saying when, and the words are what is true');
+{
+  const r = await app.page.evaluate(async () => {
+    try { closeOvr(); } catch (e) {}
+    const was = { live: Object.getOwnPropertyDescriptor(AMV_API, 'live'), has: Object.getOwnPropertyDescriptor(AMV_API, 'hasSession'), f: AMV_API._fetch };
+    Object.defineProperty(AMV_API, 'live', { configurable: true, get: () => true });
+    Object.defineProperty(AMV_API, 'hasSession', { configurable: true, get: () => true });
+    let said = '';
+    const realToast = window.toast; window.toast = (m) => { said = m; };
+    AMV_API._fetch = async (path) => new Response(JSON.stringify(/revoke/.test(path)
+      ? { ok: true, at: Date.UTC(2026, 11, 21, 15, 4), settles: 60 }
+      : { ok: true, items: [{ id: 'c1', title: 'Budget plan', url: 'https://x.test/c/c1' }] }));
+    await openSharedChatsManager();
+    document.querySelector('.shr-rev').click();
+    for (let i = 0; i < 30 && !document.querySelector('.shr-gone'); i++) await new Promise(x => setTimeout(x, 50));
+    const row = document.querySelector('.shr-item');
+    const out = { kept: !!row, gone: !!document.querySelector('.shr-gone'), note: (document.querySelector('.shr-gone-s') || {}).textContent || '', button: !!document.querySelector('.shr-rev'), said };
+    window.toast = realToast; Object.defineProperty(AMV_API, 'live', was.live); Object.defineProperty(AMV_API, 'hasSession', was.has); AMV_API._fetch = was.f;
+    try { closeOvr(); } catch (e) {}
+    return out;
+  });
+  ok(r.kept && r.gone && !r.button && /^Revoked at .+no longer shared - within a minute everywhere\.$/.test(r.note), 'the row stays, marked revoked, with the time and what a visitor now sees', r);
+  ok(/within a minute/.test(r.said) && !/no longer works/.test(r.said), 'and the notice does not claim it stopped this instant', r.said);
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold') > 0) process.exitCode = 1;

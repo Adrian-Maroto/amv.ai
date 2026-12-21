@@ -31768,6 +31768,13 @@ async function shareRevoke(request, env){
   // leaking - either way the link no longer works for them.
   const mine = !!(rec && rec.owner === user.email.toLowerCase());
   if(mine) await DB.del(env, 'share', id);
+  /* READ BACK BEFORE SAYING IT IS GONE (Build 26 audit A212). A delete that
+     did not land must not reach the person as "revoked". Read here, in the
+     location that wrote it, a deleted key reads as gone at once; other
+     locations can serve the old record for up to a minute, and the page is
+     cached for sixty seconds - which is why the answer carries `settles`. */
+  if(mine && await DB.get(env, 'share', id))
+    return json({ error: 'The link could not be revoked. It is still working - try again.', code: 'not_revoked' }, 500);
   /* Under the lock, because shareCreate writes this same list. Revoking read
      it, filtered one out and wrote the whole thing back - so a share created
      in that window is erased from the index while its `share:` record lives
@@ -31785,7 +31792,7 @@ async function shareRevoke(request, env){
      not tell a stranger whether the link exists. */
   if(mine) audit(env, 'share_revoked', { by: user.email, id });
   else if(rec) audit(env, 'share_revoke_refused', { by: user.email, id, why: 'not_owner' });
-  return json({ ok:true });
+  return json({ ok:true, at: Date.now(), settles: 60 });
 }
 /* ONE PAGE FOR "THIS IS NOT HERE" (Build 24 audit A52, A53). The game and
    share pages had no viewport line, so a phone drew them at desktop width,

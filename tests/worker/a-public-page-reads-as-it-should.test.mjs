@@ -59,6 +59,21 @@ section('A51: revoked, the link stops serving that copy');
   ok(/name="viewport"/.test(t) && /lang="en"/.test(t) && /href="https:\/\/amv\.test\/">Go to AMV/.test(t), 'A52: readable on a phone, with a way back to AMV', t.slice(0, 200));
 }
 
+section('Build 26 A212: a revoke is read back before it is reported, and says how long it takes to settle');
+{
+  const d2 = await (await W.shareCreate(new Request('https://w/v1/share/create', { method: 'POST', headers: { Authorization: 'Bearer ' + token },
+    body: JSON.stringify({ title: 'Second', msgs: [{ r: 'u', c: 'q' }, { r: 'a', c: 'a' }] }) }), env)).json();
+  const del = env.AMV_KV.delete; env.AMV_KV.delete = async () => {};          // a delete that does not land
+  const r1 = await W.shareRevoke(new Request('https://w/v1/share/revoke', { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: JSON.stringify({ id: d2.id }) }), env);
+  const j1 = await r1.json();
+  env.AMV_KV.delete = del;
+  ok(r1.status === 500 && j1.code === 'not_revoked' && /still working/.test(j1.error), 'a delete that did not land is refused, never reported as revoked', { status: r1.status, j1 });
+  const r2 = await W.shareRevoke(new Request('https://w/v1/share/revoke', { method: 'POST', headers: { Authorization: 'Bearer ' + token }, body: JSON.stringify({ id: d2.id }) }), env);
+  const j2 = await r2.json();
+  ok(r2.status === 200 && j2.ok && j2.settles === 60 && Math.abs(Date.now() - j2.at) < 5000, 'a real revoke says when, and that it settles within a minute', j2);
+  ok((await W.sharePage(new Request(d2.url), env, d2.id)).status === 404, 'and the public page then says it is no longer shared');
+}
+
 section('A52: an invalid or finished game');
 for (const id of ['bad!', 'g' + 'a'.repeat(15)]) {
   const res = await W.gamePage(new Request('https://w/g/' + id), env, id), t = await res.text();

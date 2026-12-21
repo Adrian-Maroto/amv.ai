@@ -3033,7 +3033,7 @@ async function openSharedChatsManager(){
     return;
   }
   if(!items.length){ body.innerHTML='<p class="ob-sub">You have not shared any conversations.</p>'; return; }
-  body.innerHTML='<p class="ob-sub">Anyone with one of these links can read that conversation. Revoking a link stops it working immediately.</p>'+
+  body.innerHTML='<p class="ob-sub">'+escH(T('Anyone with one of these links can read that conversation. Revoking a link stops it working everywhere within a minute.'))+'</p>'+
     '<ul class="shr-list">'+items.map(i=>
       '<li class="shr-item"><div><div class="shr-t">'+escH(i.title||'Conversation')+'</div>'+
       '<a class="shr-u" href="'+escH(safeUrl(i.url))+'" target="_blank" rel="noopener noreferrer">'+escH(i.url)+'</a></div>'+
@@ -3053,9 +3053,15 @@ async function openSharedChatsManager(){
         toast((d.error?d.error+' ':'')+'That link is STILL WORKING. Please try again.','error',7000);
         return;
       }
-      b.closest('.shr-item')?.remove();
-      if(!body.querySelector('.shr-item')) body.innerHTML='<p class="ob-sub">You have not shared any conversations.</p>';
-      toast('Link revoked - it no longer works.','success',3000);
+      /* The row stays, saying so, and the words are what is true: the record
+         is deleted and read back, but a copy can be served for up to a
+         minute (Build 26 audit A212). */
+      const li=b.closest('.shr-item');
+      if(li){ li.classList.add('shr-gone'); b.remove();
+        const at=new Date(d.at||Date.now()).toLocaleTimeString([], { hour:'numeric', minute:'2-digit' });
+        const n=document.createElement('div'); n.className='shr-gone-s'; n.setAttribute('role','status');
+        n.textContent=T('Revoked at {0}. Anyone opening it is told it is no longer shared - within a minute everywhere.').replace('{0}', at); li.appendChild(n); }
+      toast(T('Link revoked. It stops working everywhere within a minute.'),'success',4000);
     }catch(e){ b.disabled=false; b.textContent='Revoke'; toast('Could not revoke that link, so it is still working.','error',6000); }
   }));
 }
