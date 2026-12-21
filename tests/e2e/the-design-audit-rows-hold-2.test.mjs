@@ -441,7 +441,7 @@ section('A219, A221: a console figure says what it covers, and a case list says 
     S.user = was.user; setTab('chat'); return out;
   });
   ok(r.rev.length === 2 && r.rev.every(h => /this month.*US dollars · as of 2026-12-21 09:30 UTC$/.test(h)) && /today · US dollars · this browser only/.test(r.ai), 'period, currency and the moment it is from are on the card', r);
-  ok(!/\b1\b/.test(r.paying) && /could not be loaded \(the server answered 500\).*Try again/.test(r.fin), 'nothing is counted that was not read, and a failed statement says so', { paying: r.paying, fin: r.fin.slice(0, 200) });
+  ok(!/^\d/.test(r.paying) && /could not be loaded \(the server answered 500\).*Try again/.test(r.fin), 'nothing is counted that was not read, and a failed statement says so', { paying: r.paying, fin: r.fin.slice(0, 200) });
   ok(/^The accounts could not be loaded\. Try again$/.test(r.failed), 'accounts that did not load are not shown as one account', r.failed);
   ok(r.flag.join('|') === 'b@x.com|1 of 3 loaded|true' && /No account like this among the 3 loaded/.test(r.none) && r.all === 'a@x.com,b@x.com,c@x.com', 'the filter in force and its count are shown, and an empty result has a way back', r);
   ok(r.open.join('|') === '1|1 of 2 flags, open|true' && r.done.join() === '2,true,true', 'a flag says who has it and when each thing happened', r);

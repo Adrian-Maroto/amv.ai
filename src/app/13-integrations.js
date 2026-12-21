@@ -104,11 +104,22 @@ async function _gPickFile(){
   if(go !== true) throw new Error('No file was chosen.');
   const frag = btoa(encodeURIComponent(JSON.stringify({ clientId: cfg.clientId, apiKey: cfg.apiKey, appId: cfg.appId,
                                                        hint: (S.user && S.user.email) || '' })));
-  const w = window.open('/picker.html#' + frag, 'amv-picker', 'popup,width=780,height=640');
+  const open = () => window.open('/picker.html#' + frag, 'amv-picker', 'popup,width=780,height=640');
+  let w = open();
   if(!w) throw new Error('Your browser blocked Google\u2019s file picker window. Allow pop-ups for AMV and try again.');
   return await new Promise((resolve, reject) => {
     let over = false, timer = null;
-    const end = (f) => { if(over) return; over = true; window.removeEventListener('message', onMsg); clearInterval(timer); f(); };
+    const end = (f) => { if(over) return; over = true; window.removeEventListener('message', onMsg); clearInterval(timer); if($('modal-ok') && waiting) closeOvr(); f(); };
+    /* WHILE GOOGLE'S WINDOW IS OPEN, AMV SAYS SO (Build 26 audit A215): it can
+       be behind this one, so there is a way to it and a way out. */
+    let waiting = false;
+    const wait = async () => {
+      waiting = true;
+      const again = await _showModalAsync({ title: T('Choose the file in Google\u2019s window'), body: T('It is open now, and may be behind this one. Nothing is shared with AMV until you pick a file there.'), okText: T('Show the window'), cancelText: T('Cancel') });
+      if(over) return;
+      if(again !== true){ try{ w.close(); }catch(e){} end(() => reject(new Error('No file was chosen.'))); return; }
+      w = open() || w; try{ w.focus(); }catch(e){} wait();
+    };
     function onMsg(e){
       if(e.origin !== location.origin || e.source !== w || !e.data || e.data.amvPicker !== true) return;
       const d = e.data;
@@ -120,6 +131,7 @@ async function _gPickFile(){
       else end(() => reject(new Error('No file was chosen.')));
     }
     window.addEventListener('message', onMsg);
+    wait();
     timer = setInterval(() => { if(w.closed) end(() => reject(new Error('No file was chosen.'))); }, 500);
   });
 }

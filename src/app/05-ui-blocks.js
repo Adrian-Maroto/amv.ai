@@ -318,8 +318,18 @@ function _checkSharedArtifact(){
     const data=JSON.parse(decodeURIComponent(escape(atob(m[1]))));
     _renderSharedArtifact(data);
     return true;
-  }catch(e){ return false; }
+  }catch(e){ return _sharedBroken(); }
 }
+/* A SHARED LINK THAT CANNOT BE READ SAYS SO (Build 26 audit A215). The page is
+   in the link itself, so one cut short in a message landed on AMV's front page
+   with no word about what the person had been sent. */
+function _sharedBroken(){
+  document.body.innerHTML='<div class="shared-view"><div class="shared-art-container"><h1 class="shared-art-h1">'+escH(T('This shared link is incomplete'))+'</h1>'+
+    '<p>'+escH(T('Part of it was lost when it was copied. Ask the person who sent it for the link again.'))+'</p>'+
+    '<a class="btn bp" href="'+location.origin+location.pathname+'">'+escH(T('Open AMV'))+'</a></div></div>';
+  return true;
+}
+let _SHARED_SLOW=8000;
 function _renderSharedArtifact(data){
   const isHtml=!!data.h;
   let bodyHTML;
@@ -327,7 +337,7 @@ function _renderSharedArtifact(data){
     /* Same defect as the artifact panel: a blob: document inherits this page's
        policy, so a shared artifact opened by its link ran none of its own
        script. Filled below, once the frame is in the document. */
-    bodyHTML='<iframe class="shared-art-frame" sandbox="allow-scripts"></iframe>';
+    bodyHTML='<p class="shared-wait" role="status">'+escH(T('Loading\u2026'))+'</p><iframe class="shared-art-frame" title="'+escH(data.t||'')+'" sandbox="allow-scripts"></iframe>';
   } else {
     bodyHTML='<pre class="shared-art-code"><code>'+escH(data.c||'')+'</code></pre>';
   }
@@ -347,7 +357,13 @@ function _renderSharedArtifact(data){
      document, or the shared artifact renders without its own script - which
      for anything built in JavaScript means an empty box with a title above
      it, shown to somebody who followed a link expecting to see the thing. */
-  if(isHtml){ try{ _previewSend(document.querySelector('.shared-art-frame'), data.c||''); }catch(e){} }
+  if(isHtml){
+    const f=document.querySelector('.shared-art-frame'), w=document.querySelector('.shared-wait');
+    const slow=setTimeout(()=>{ w.textContent=T('The preview is taking longer than it should.')+' ';
+      const b=document.createElement('button'); b.type='button'; b.className='btn bs'; b.textContent=T('Try again'); b.onclick=()=>_renderSharedArtifact(data); w.append(b); }, _SHARED_SLOW);
+    window.addEventListener('message',function up(e){ if(e.source!==f.contentWindow||!e.data||e.data.__amv!=='preview-ready') return; clearTimeout(slow); w.remove(); window.removeEventListener('message',up); });
+    try{ _previewSend(f, data.c||''); }catch(e){}
+  }
 }
 try{ window._shareArtifact=_shareArtifact; }catch(e){}
 
@@ -5461,72 +5477,9 @@ function _renderSbUsage(){
 try{ window._renderSbUsage=_renderSbUsage; }catch(e){}
 
 
-/* === DASHBOARD === */
-function renderDashboard(){
-  const vc=$('vc'); if(!vc) return;
-  const mc=getMsgs().length,cc=S.convs.length;
-  /* THE WORK TO GO BACK TO (Build 26 audit A180): chats with something in
-     them, newest first - never an empty one, and the first is Continue. */
-  const at=c=>+c.updated||+c.created||0;
-  const recent=S.convs.filter(c=>c&&!c.temp&&!c.deletedAt&&!c.trashed&&(c.msgs||[]).length).sort((a,b)=>at(b)-at(a)).slice(0,5);
-  const last=recent[0];
-  vc.innerHTML=
-    '<div class="sv fi"><div class="dash-wrap" style="max-width:1000px;margin:0 auto;display:flex;flex-direction:column;gap:22px">'+
-      '<div>'+
-        '<h2 style="font-size:var(--t-xl);font-weight:700;letter-spacing:-.4px;margin-bottom:3px">'+_greetHTML((loadStr('amv_nickname')||'').trim()||S.user?.name?.split(' ')[0]||'')+'</h2>'+
-        '<p style="font-size:var(--t-base);color:var(--mu)">Here&#39;s what&#39;s happening with your AMV.AI account.</p>'+
-      '</div>'+
-      '<div class="dg">'+
-        '<div class="dc"><div class="dicon" style="background:rgba(87, 132, 218,.1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--indigo)" stroke-width="2" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div><div class="dn">'+cc+'</div><div class="dl">Conversations</div></div>'+
-        '<div class="dc"><div class="dicon" style="background:rgba(16,185,129,.1)"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5bb37f" stroke-width="2" stroke-linecap="round"><path d="M12 2a5 5 0 1 0 5 5H7a5 5 0 0 0 5-5z"/><path d="M12 12v10"/></svg></div><div class="dn">'+S.memory.length+'</div><div class="dl">Memories Saved</div></div>'+
-      '</div>'+
-      '<div class="ss2"><h3>Quick Actions</h3>'+
-        (last?'<button type="button" class="btn bp dash-go" data-lcid="'+escH(last.id)+'">'+escH(T('Continue: {0}').replace('{0}',()=>last.title||T('New Conversation')))+'</button>':'')+
-        '<div class="qa-g">'+
-          '<button class="qab" data-qa="chat"><div class="qai">💬</div><div class="qat">New Chat</div><div class="qad">Start a conversation</div></button>'+
-          '<button class="qab" data-qa="prompts"><div class="qai">📚</div><div class="qat">Prompt Library</div><div class="qad">Browse saved prompts</div></button>'+
-          '<button class="qab" data-qa="workspaces"><div class="qai">📁</div><div class="qat">Workspaces</div><div class="qad">Organize projects</div></button>'+
-          '<button class="qab" data-qa="memory"><div class="qai">🧠</div><div class="qat">AI Memory</div><div class="qad">View saved facts</div></button>'+
-        '</div>'+
-      '</div>'+
-      (recent.length?
-        '<div class="ss2"><h3>Recent Conversations</h3>'+
-          '<div style="display:flex;flex-direction:column">'+
-                        recent.map(c=>'<button type="button" class="ait ait-btn" data-lcid="'+escH(c.id)+'">'+
-              '<div class="aiic" style="background:rgba(87, 132, 218,.1)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--indigo)" stroke-width="2" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>'+
-              '<div><div class="aiit">'+escH(c.title||'New Conversation')+'</div><div class="aitm">'+c.msgs.length+' messages · '+(c.starred?'⭐ Starred · ':'')+new Date(c.created).toLocaleDateString()+'</div></div>'+
-            '</button>').join('')+
-          '</div>'+
-        '</div>'
-        :'<div class="ss2"><h3>'+escH(T('Recent Conversations'))+'</h3>'+(_syncWaiting?_waitRows(2)
-          :'<p class="opt-desc">'+escH(T('No conversations yet. Your first one will be here to come back to.'))+'</p>')+'</div>')+ 
-      (isAdmin()?'<div class="ss2"><h3>Platform Status</h3>'+
-        '<div class="br2"><span style="color:var(--mu)">AI Engine</span><span style="color:'+(_aiBackendReady()?'var(--green)':'var(--red)')+';font-size:var(--t-sm);font-weight:500">'+(_aiBackendReady()?'✓ Online':'⚠ Backend required')+'</span></div>'+
-        /* THE VIDEO ROW IS GONE, AND IT WAS TWO FAULTS IN ONE LINE.
-
-           Video generation was removed from AMV end to end, and this status row
-           survived the removal - so the owner's own dashboard carried a
-           permanent line for a capability the product does not have, directly
-           under the AI engine, which is the one place a status panel must be
-           trustworthy.
-
-           It was also unable to say anything else. The row read `S.rl`, and
-           `S.rl` is assigned NOWHERE in the bundle - measured, zero writes - so
-           it was always undefined, always falsy, always "Not configured", in
-           grey, for ever. A status that cannot change is not a status; it is a
-           label pretending to be one. */
-        (isAdmin()&&!_aiBackendReady()?'<button class="btn bs" data-gs="apikeys" style="margin-top:10px;font-size:var(--t-sm)">Connect backend</button>':'')+
-      '</div>':'')+ 
-    '</div></div>';
-  vc.querySelectorAll('.qab[data-qa]').forEach(b=>on(b,'click',()=>{ if(b.dataset.qa==='chat')newChat(); else setTab(b.dataset.qa); }));
-  // Recent conv clicks
-  /* Real buttons (Build 21 audit AMV21-59): Tab reaches each, Enter and
-     Space open it. The one opened is remembered so coming back to the
-     dashboard puts focus where the person left. */
-  vc.querySelectorAll('[data-lcid]').forEach(el=>on(el,'click',()=>{ _dashLastLcid = el.dataset.lcid; loadConv(el.dataset.lcid); }));
-  if(_dashLastLcid){ const back = [...vc.querySelectorAll('.ait[data-lcid]')].find(x => x.dataset.lcid === _dashLastLcid); if(back) try{ back.focus({ preventScroll:false }); }catch(e){} }
-}
-let _dashLastLcid = '';
+/* === DASHBOARD === fetched with Settings (Dec 21): the screen after a missing
+   page, and little else, so not in the page everybody downloads. */
+function renderDashboard(){ _lazyScreen('settings-panes.js', renderDashboard, 'renderDashboard', 'Home'); }
 function greeting(){ const h=new Date().getHours(); return h<12?'morning':h<17?'afternoon':'evening'; }
 /* "Good evening, Kim" as one translated sentence with the name in its slot;
    without a name, the greeting on its own. Returns HTML. */

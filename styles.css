@@ -19410,3 +19410,6 @@ html:not(.fs-scaled) .mb{font-size:1.0625rem!important}
 .adm-cases-n{color:var(--mu);font-size:var(--t-sm)}
 .fr-time{list-style:none;padding:0}
 .fr-time time{color:var(--mu);font-size:var(--t-sm);margin-inline-end:var(--sp-2)}
+
+/* ── LAYER A565 - A shared page says it is loading (Build 26 audit A215) ── */
+.shared-wait{color:var(--mu);font-size:var(--t-sm);padding:var(--sp-3)}

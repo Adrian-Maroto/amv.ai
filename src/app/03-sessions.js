@@ -3015,7 +3015,7 @@ function _checkSharedView(){
     const data=JSON.parse(decodeURIComponent(escape(atob(m[1]))));
     _renderSharedView(data);
     return true;
-  }catch(e){ return false; }
+  }catch(e){ return _sharedBroken(); }
 }
 function _renderSharedView(data){
   const msgs=(data.m||[]).map(m=>

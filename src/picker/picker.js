@@ -28,16 +28,30 @@
   var load = function(src){ return new Promise(function(ok, no){
     var s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = no; document.head.appendChild(s); }); };
 
-  window.addEventListener('beforeunload', function(){ send({ cancelled: true }); });
+  /* A TIME LIMIT AND A WAY BACK (Build 26 audit A215): Google not answering
+     left "Opening..." on the screen for ever. Try again loads this window
+     again, which is not the person closing it, so nothing is sent. */
+  var again = false, done = false;
+  var stuck = function(t, err){
+    if(done) return; done = true;
+    say(t);
+    var mk = function(label, fn){ var b = document.createElement('button'); b.type = 'button'; b.textContent = label; b.onclick = fn; document.body.appendChild(b); };
+    mk('Try again', function(){ again = true; location.reload(); });
+    mk('Close', function(){ finish(err ? { error: err } : { cancelled: true }); });
+  };
+  var slow = setTimeout(function(){ stuck('Google has not answered yet.', 'load_failed'); }, 20000);
+  window.addEventListener('beforeunload', function(){ if(!again) send({ cancelled: true }); });
 
   Promise.all([load('https://apis.google.com/js/api.js'), load('https://accounts.google.com/gsi/client')]).then(function(){
     window.gapi.load('picker', function(){
+      clearTimeout(slow); if(done) return;
       var tc = window.google.accounts.oauth2.initTokenClient({
         client_id: cfg.clientId,
         scope: 'https://www.googleapis.com/auth/drive.file',
         login_hint: cfg.hint || undefined,
+        error_callback: function(){ stuck('Google\u2019s sign-in was closed, so no file was chosen.'); },
         callback: function(resp){
-          if(!resp || !resp.access_token){ say('Google did not sign in, so no file was chosen.'); finish({ cancelled: true }); return; }
+          if(!resp || !resp.access_token){ stuck('Google did not sign you in, so no file was chosen.'); return; }
           var P = window.google.picker;
           var docs = new P.DocsView(P.ViewId.DOCUMENTS).setMode(P.DocsViewMode.LIST);
           var sheets = new P.DocsView(P.ViewId.SPREADSHEETS).setMode(P.DocsViewMode.LIST);
@@ -64,7 +78,7 @@
       tc.requestAccessToken({ prompt: '' });
     });
   }, function(){
-    say('Google’s file picker could not load. Check the connection and try again.');
-    send({ error: 'load_failed' });
+    clearTimeout(slow);
+    stuck('Google\u2019s file picker could not load. Check the connection and try again.', 'load_failed');
   });
 })();
