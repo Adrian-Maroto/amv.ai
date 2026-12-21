@@ -3015,7 +3015,7 @@ async function openSharedChatsManager(){
   ovr.innerHTML='<div class="ov" id="shr-bg"><div class="ob">'+
     '<button class="oc" data-dact="closeOvr">&#215;</button>'+
     '<h2>Shared conversations</h2>'+
-    '<div id="shr-body"><p class="ob-sub">Loading\u2026</p></div></div></div>';
+    '<div id="shr-body">'+_waitRows(3)+'</div></div></div>';
   ovr.classList.add('on');
   onBackdrop($('shr-bg'),closeOvr);
   const body=document.getElementById('shr-body');

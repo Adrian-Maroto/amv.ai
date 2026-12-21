@@ -284,7 +284,7 @@ function _showDeployed(url, title, wasUpdate){
 /* "Host multiple live apps" - the place you manage them. */
 async function openMySites(){
   const ovr=$('ovr'); if(!ovr) return;
-  ovr.innerHTML='<div class="share-modal"><div class="share-title">My live sites</div><p class="share-sub">Loading\u2026</p></div>';
+  ovr.innerHTML='<div class="share-modal"><div class="share-title">My live sites</div>'+_waitRows(3)+'</div>';
   ovr.classList.add('on');
   let sites=[];
   try{ const d=await _deployApi('/deploy/list',{}); sites=d.sites||[]; }
@@ -322,7 +322,7 @@ async function openErrors(){
   const ovr=$('ovr'); if(!ovr) return;
   // In memory for this tab only (AMV-082) - it used to be written to disk.
   const token = (typeof _adminToken==='function') ? _adminToken() : '';
-  ovr.innerHTML='<div class="share-modal err-modal"><div class="share-title">Errors</div><p class="share-sub">Loading\u2026</p></div>';
+  ovr.innerHTML='<div class="share-modal err-modal"><div class="share-title">Errors</div>'+_waitRows(3)+'</div>';
   ovr.classList.add('on');
 
   if(!(window.AMV_API && AMV_API.live)){

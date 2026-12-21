@@ -775,6 +775,29 @@ section('A204: every dialog’s primary action is the one primary blue');
   ok(Object.keys(colours).length === 1 && colours[accent], 'one colour for every primary button, and it is the product’s own', colours);
 }
 
+section('A207: a list on its way is drawn as rows where the rows will be, and the box barely moves when they arrive');
+{
+  const r = await app.page.evaluate(async () => {
+    try { closeOvr(); } catch (e) {}
+    const was = { live: Object.getOwnPropertyDescriptor(AMV_API, 'live'), has: Object.getOwnPropertyDescriptor(AMV_API, 'hasSession'), f: AMV_API._fetch };
+    let release; const held = new Promise(x => { release = x; });
+    Object.defineProperty(AMV_API, 'live', { configurable: true, get: () => true });
+    Object.defineProperty(AMV_API, 'hasSession', { configurable: true, get: () => true });
+    AMV_API._fetch = async () => { await held; return new Response(JSON.stringify({ ok: true, items: [1, 2, 3].map(i => ({ id: 'c' + i, title: 'Conversation ' + i, createdAt: Date.now(), views: i })) })); };
+    const p = openSharedChatsManager(); await new Promise(x => setTimeout(x, 150));
+    const box = () => document.querySelector('#ovr .ob').getBoundingClientRect().height;
+    const wait = document.querySelector('#shr-body .dlg-wait');
+    const out = { rows: wait ? wait.querySelectorAll('.skel:not(.dlg-wait-l)').length : 0, says: wait && wait.getAttribute('role') === 'status' && /Loading/.test(wait.getAttribute('aria-label') || ''), h0: Math.round(box()) };
+    release(); await p; await new Promise(x => setTimeout(x, 150));
+    out.h1 = Math.round(box()); out.done = !document.querySelector('#shr-body .dlg-wait');
+    Object.defineProperty(AMV_API, 'live', was.live); Object.defineProperty(AMV_API, 'hasSession', was.has); AMV_API._fetch = was.f; try { closeOvr(); } catch (e) {}
+    out.close = !__over(Math.abs(out.h1 - out.h0), 120);
+    return out;
+  });
+  ok(r.rows === 3 && r.says, 'while it loads: three placeholder rows, and a screen reader hears Loading', r);
+  ok(r.done && r.close, 'when three conversations arrive the rows are gone and the box moves under 120px', r);
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold') > 0) process.exitCode = 1;

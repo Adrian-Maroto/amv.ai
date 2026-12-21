@@ -35,7 +35,7 @@ try {
     _mktEarnings(host);
     /* Wait for the render rather than sleeping on a guess - a fixed pause is
        how a suite comes to pass because it was slow enough. */
-    for (let i = 0; i < 100 && /Loading/.test(host.innerText); i++) await new Promise(r => setTimeout(r, 20));
+    for (let i = 0; i < 100 && (/Loading/.test(host.innerText) || host.querySelector('.dlg-wait')); i++) await new Promise(r => setTimeout(r, 20));
     return { text: host.innerText, html: host.innerHTML };
   }, payload);
 
@@ -88,7 +88,7 @@ try {
           window.__earn = Object.assign({ ok: true, balance: 1, available: 1, pending: 0, lifetime: 1, minWithdraw: 10, sellerPct: 80 }, payload);
           const host = document.createElement('div'); document.getElementById('ovr').innerHTML = ''; document.getElementById('ovr').appendChild(host);
           _mktEarnings(host);
-          for (let i = 0; i < 100 && /Loading/.test(host.innerText); i++) await new Promise(r => setTimeout(r, 20));
+          for (let i = 0; i < 100 && (/Loading/.test(host.innerText) || host.querySelector('.dlg-wait')); i++) await new Promise(r => setTimeout(r, 20));
           const sel = { warn: '.vrow-warn span', more: '.vrow-more span', in: '.vrow-in' }[key];
           const el = host.querySelector(sel);
           const k = (light ? 'light-' : 'dark-') + key;

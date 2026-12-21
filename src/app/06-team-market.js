@@ -583,7 +583,7 @@ function _teamSsoHTML(isOwner){
   return '<div class="ss2 team-sso" id="team-sso"><h3>Company sign-in</h3>'+
     '<p class="vsub">Let your people sign in to AMV with your company’s own system - Okta, Microsoft Entra, '+
       'Google Workspace or anything else that speaks OpenID Connect. They join this team the first time they sign in.</p>'+
-    '<div id="team-sso-body"><p class="team-sso-say">Loading…</p></div></div>';
+    '<div id="team-sso-body">'+_waitRows(3)+'</div></div>';
 }
 /* The rest of the panel lives in team-sso.js, fetched the first time an owner
    opens the team page: only owners ever see it, so nobody else downloads it. */

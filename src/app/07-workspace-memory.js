@@ -248,7 +248,7 @@ function _mktBrowse(body){
       '<select id="mkt-sort" class="sel mkt-sortsel" aria-label="Sort listings">'+Object.entries(_MKT_SORTS).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select>'+
     '</div>'+
     '<div class="mk-filters" id="mk-filters" style="margin-bottom:14px"></div>'+
-    '<div id="mk-grid" class="mk-grid"><div class="fd-loading">Loading marketplace\u2026</div></div>';
+    '<div id="mk-grid" class="mk-grid">'+_waitRows(3)+'</div>';
   let activeCat='All', sort='top', search='', items=[];
   const drawTop=()=>{
     const el=$('mkt-top'); if(!el) return;
@@ -708,7 +708,7 @@ function _mktReviewDialog(sellerEmail, sellerName, onDone){
 window._mktReviewDialog=_mktReviewDialog;
 function _mktPurchases(body){
   if(!body) return;
-  body.innerHTML='<div class="fd-loading">Loading your purchases\u2026</div>';
+  body.innerHTML=_waitRows(3);
   AMVMarket.purchases().then(items=>{
     if(!items.length){ body.innerHTML=emptyState({icon:'\uD83D\uDED2',title:'No purchases yet',sub:'Things you buy in the marketplace show up here - private to you, ready to use, forever.',btn:{label:'Browse the marketplace',act:'_mktGoBrowse'}}); return; }
     body.innerHTML='<p class="mkt-priv">\uD83D\uDD12 Private - only you can see your purchases.</p><div class="mk-grid">'+items.map(it=>{
@@ -1170,7 +1170,7 @@ function _downloadFile(f){
 window._downloadFile=_downloadFile;
 function _mktEarnings(body){
   if(!body) return;
-  body.innerHTML='<div class="fd-loading">Loading your earnings\u2026</div>';
+  body.innerHTML=_waitRows(3);
   AMVMarket.earnings().then(d=>{
     /* AMV-187: the card labelled "Available to withdraw" was the whole balance,
        which is now two different numbers. Money from a recent sale is held until

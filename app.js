@@ -2101,6 +2101,10 @@ function _lazyLoad(file, here){
    arrives - so a press lands on the screen it named at once, not on a bare
    "Loading" (in a browser with no idle time to prefetch it, WebKit, the file
    is often not here yet when the button is pressed). */
+/* ONE LOADING SHAPE FOR A LIST THAT IS ON ITS WAY (Build 26 audit A207):
+   quiet rows where the rows will be, so the box opens near its final height
+   instead of a word that is then replaced by a list. */
+function _waitRows(n){ return '<div class="dlg-wait" role="status" aria-label="' + escH(T('Loading\u2026')) + '">' + '<div class="skel dlg-wait-l"></div>' + '<div class="skel"></div>'.repeat(n || 3) + '</div>'; }
 function _lazyScreen(file, standIn, name, title){
   const vc = $('vc'); if(!vc) return;
   const tag = 'lz' + _rid(6);
@@ -8022,7 +8026,7 @@ async function openSharedChatsManager(){
   ovr.innerHTML='<div class="ov" id="shr-bg"><div class="ob">'+
     '<button class="oc" data-dact="closeOvr">&#215;</button>'+
     '<h2>Shared conversations</h2>'+
-    '<div id="shr-body"><p class="ob-sub">Loading\u2026</p></div></div></div>';
+    '<div id="shr-body">'+_waitRows(3)+'</div></div></div>';
   ovr.classList.add('on');
   onBackdrop($('shr-bg'),closeOvr);
   const body=document.getElementById('shr-body');
@@ -17247,7 +17251,7 @@ function _teamSsoHTML(isOwner){
   return '<div class="ss2 team-sso" id="team-sso"><h3>Company sign-in</h3>'+
     '<p class="vsub">Let your people sign in to AMV with your company’s own system - Okta, Microsoft Entra, '+
       'Google Workspace or anything else that speaks OpenID Connect. They join this team the first time they sign in.</p>'+
-    '<div id="team-sso-body"><p class="team-sso-say">Loading…</p></div></div>';
+    '<div id="team-sso-body">'+_waitRows(3)+'</div></div>';
 }
 /* The rest of the panel lives in team-sso.js, fetched the first time an owner
    opens the team page: only owners ever see it, so nobody else downloads it. */
@@ -18060,7 +18064,7 @@ function _mktBrowse(body){
       '<select id="mkt-sort" class="sel mkt-sortsel" aria-label="Sort listings">'+Object.entries(_MKT_SORTS).map(([k,v])=>'<option value="'+k+'">'+v+'</option>').join('')+'</select>'+
     '</div>'+
     '<div class="mk-filters" id="mk-filters" style="margin-bottom:14px"></div>'+
-    '<div id="mk-grid" class="mk-grid"><div class="fd-loading">Loading marketplace\u2026</div></div>';
+    '<div id="mk-grid" class="mk-grid">'+_waitRows(3)+'</div>';
   let activeCat='All', sort='top', search='', items=[];
   const drawTop=()=>{
     const el=$('mkt-top'); if(!el) return;
@@ -18520,7 +18524,7 @@ function _mktReviewDialog(sellerEmail, sellerName, onDone){
 window._mktReviewDialog=_mktReviewDialog;
 function _mktPurchases(body){
   if(!body) return;
-  body.innerHTML='<div class="fd-loading">Loading your purchases\u2026</div>';
+  body.innerHTML=_waitRows(3);
   AMVMarket.purchases().then(items=>{
     if(!items.length){ body.innerHTML=emptyState({icon:'\uD83D\uDED2',title:'No purchases yet',sub:'Things you buy in the marketplace show up here - private to you, ready to use, forever.',btn:{label:'Browse the marketplace',act:'_mktGoBrowse'}}); return; }
     body.innerHTML='<p class="mkt-priv">\uD83D\uDD12 Private - only you can see your purchases.</p><div class="mk-grid">'+items.map(it=>{
@@ -18982,7 +18986,7 @@ function _downloadFile(f){
 window._downloadFile=_downloadFile;
 function _mktEarnings(body){
   if(!body) return;
-  body.innerHTML='<div class="fd-loading">Loading your earnings\u2026</div>';
+  body.innerHTML=_waitRows(3);
   AMVMarket.earnings().then(d=>{
     /* AMV-187: the card labelled "Available to withdraw" was the whole balance,
        which is now two different numbers. Money from a recent sale is held until
@@ -28206,7 +28210,7 @@ function _showDeployed(url, title, wasUpdate){
 /* "Host multiple live apps" - the place you manage them. */
 async function openMySites(){
   const ovr=$('ovr'); if(!ovr) return;
-  ovr.innerHTML='<div class="share-modal"><div class="share-title">My live sites</div><p class="share-sub">Loading\u2026</p></div>';
+  ovr.innerHTML='<div class="share-modal"><div class="share-title">My live sites</div>'+_waitRows(3)+'</div>';
   ovr.classList.add('on');
   let sites=[];
   try{ const d=await _deployApi('/deploy/list',{}); sites=d.sites||[]; }
@@ -28244,7 +28248,7 @@ async function openErrors(){
   const ovr=$('ovr'); if(!ovr) return;
   // In memory for this tab only (AMV-082) - it used to be written to disk.
   const token = (typeof _adminToken==='function') ? _adminToken() : '';
-  ovr.innerHTML='<div class="share-modal err-modal"><div class="share-title">Errors</div><p class="share-sub">Loading\u2026</p></div>';
+  ovr.innerHTML='<div class="share-modal err-modal"><div class="share-title">Errors</div>'+_waitRows(3)+'</div>';
   ovr.classList.add('on');
 
   if(!(window.AMV_API && AMV_API.live)){

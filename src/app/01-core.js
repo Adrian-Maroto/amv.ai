@@ -2101,6 +2101,10 @@ function _lazyLoad(file, here){
    arrives - so a press lands on the screen it named at once, not on a bare
    "Loading" (in a browser with no idle time to prefetch it, WebKit, the file
    is often not here yet when the button is pressed). */
+/* ONE LOADING SHAPE FOR A LIST THAT IS ON ITS WAY (Build 26 audit A207):
+   quiet rows where the rows will be, so the box opens near its final height
+   instead of a word that is then replaced by a list. */
+function _waitRows(n){ return '<div class="dlg-wait" role="status" aria-label="' + escH(T('Loading\u2026')) + '">' + '<div class="skel dlg-wait-l"></div>' + '<div class="skel"></div>'.repeat(n || 3) + '</div>'; }
 function _lazyScreen(file, standIn, name, title){
   const vc = $('vc'); if(!vc) return;
   const tag = 'lz' + _rid(6);
