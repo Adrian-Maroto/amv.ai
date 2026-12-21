@@ -873,6 +873,42 @@ section('A218: the operator’s system status is a live, timed check, and a miss
   await op.close();
 }
 
+section('A149: an answer’s actions are reachable by touch and by keyboard, with More holding the rest on a phone');
+{
+  const seed = (p) => p.evaluate(async () => {
+    document.getElementById('cookie-consent-banner')?.remove();
+    const c = newConvObj('T'); c.msgs = [{ r: 'u', c: 'Explain tides' }, { r: 'a', c: 'Tides are caused by the moon.', model: S.model }, { r: 'u', c: 'more' }, { r: 'a', c: 'Second answer about the sun.', model: S.model }];
+    S.convs.unshift(c); S.cur = c.id; setTab('chat'); renderChatMsgs(); await new Promise(x => setTimeout(x, 500));
+  });
+  const shown = (p) => p.evaluate(() => [...document.querySelectorAll('#cm .mr')].filter(r => r.querySelector('.macts')).map(r => {
+    const b = r.querySelector('.macts .mact'); let o = 1, e = b; while (e) { o *= +getComputedStyle(e).opacity; e = e.parentElement; }
+    const q = b.getBoundingClientRect(); return __over(q.height, 0) && o > 0.5; }));
+  const ph = await bootApp({ viewport: { width: 390, height: 844 }, hasTouch: true });
+  await ph.page.route(/amv\.homes/, r => r.abort());
+  await seed(ph.page);
+  const before = await shown(ph.page);
+  const answers = await ph.page.evaluate(() => [...document.querySelectorAll('#cm .mr')].map((r, i) => r.querySelector('.macts') ? i : -1).filter(i => i >= 0));
+  const box = await (await ph.page.$$('#cm .mr'))[answers[0]].$('.mb');
+  await box.tap(); await ph.page.waitForTimeout(250);
+  const tapped = await shown(ph.page);
+  const more = await ph.page.evaluate(() => { const r = document.querySelector('#cm .mr.mr-last'); const m = [...r.querySelectorAll('.mact')].find(b => /More/.test(b.getAttribute('aria-label') || b.textContent)); return !!m; });
+  ok(before[0] === false && before[before.length - 1] === true, 'phone: the latest answer shows its actions, an older one keeps them tucked away', before);
+  ok(tapped[0] === true, 'phone: tapping the older answer brings its actions out', tapped);
+  ok(more, 'phone: and More holds the rest', more);
+  await ph.close();
+  const dk = await bootApp({ viewport: { width: 1280, height: 800 } });
+  await dk.page.route(/amv\.homes/, r => r.abort());
+  await seed(dk.page);
+  const kb = await dk.page.evaluate(async () => {
+    const row = [...document.querySelectorAll('#cm .mr')].find(r => r.querySelector('.macts') && !r.classList.contains('mr-last'));
+    const b = row.querySelector('.macts .mact'); b.focus(); await new Promise(x => setTimeout(x, 250));
+    let o = 1, e = b; while (e) { o *= +getComputedStyle(e).opacity; e = e.parentElement; }
+    return { focused: document.activeElement === b, visible: o > 0.5 };
+  });
+  ok(kb.focused && kb.visible, 'desktop: a keyboard reaching an older answer’s action sees it', kb);
+  await dk.close();
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold') > 0) process.exitCode = 1;
