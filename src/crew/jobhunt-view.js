@@ -2,6 +2,29 @@
    job hunt profile or the job boards (published as jobhunt-view.js). The
    engine (AMVJobs) stays in the page, in src/app/17-jobhunt.js, because Crew
    reads it to know whether a job hunt has what it needs. */
+/* THREE DIFFERENT THINGS, NEVER ONE (Build 26 audit A173): a search AMV keeps
+   running, a draft waiting for you, and an application that has gone. AMV does
+   not submit by itself, so only you can say one was sent - and that is what the
+   last row records. */
+function _jhStand(c){
+  const t=c.targets||{}, look=[(t.roles||[]).join(', '),(t.locations||[]).join(', ')||(t.remote==='remote'?T('Remote'):'')].filter(Boolean).join(' · ');
+  let drafts=0; try{ const mine=_cwJobs().filter(j=>/\bCV\b|job hunt/i.test(String(j.needs||''))||j.id==='job_hunt').map(j=>j.autoId).filter(Boolean); drafts=_cwApprovals().filter(a=>mine.indexOf(a.fromJob)>=0).length; }catch(e){}
+  const sent=(c.applied||[]).filter(a=>a&&a.lane==='you');
+  const row=(k,v,s)=>'<div class="jh-st"><dt>'+escH(T(k))+'</dt><dd>'+v+(s?'<span class="jh-st-s">'+escH(T(s))+'</span>':'')+'</dd></div>';
+  return '<dl class="jh-stand" id="jh-stand">'+
+    row('Saved search',escH(look||T('Nothing saved yet')))+
+    row('Drafts to review',String(drafts)+(drafts?' <button type="button" class="pl2-link" id="jh-drafts">'+escH(T('Open them in Crew'))+'</button>':''),'Written for you, not sent')+
+    row('Applications you sent',String(sent.length),'AMV never submits one by itself. Add each one you send, so it stays counted.')+
+    '</dl>'+(sent.length?'<ul class="jh-sent">'+sent.slice(0,5).map(a=>'<li data-no-i18n>'+escH(a.title)+' · '+escH(new Date(a.at).toLocaleDateString())+'</li>').join('')+'</ul>':'')+
+    '<div class="jh-add"><input id="jh-sent-t" class="inp" maxlength="120" aria-label="'+escH(T('Role and company you applied to'))+'" placeholder="'+escH(T('Role and company you applied to'))+'"><button type="button" class="btn bs" id="jh-sent-go">'+escH(T('Add'))+'</button></div>';
+}
+function _jhStandWire(){
+  const box=$('jh-standing'); if(!box) return;
+  box.innerHTML=_jhStand(AMVJobs.cfg());
+  on($('jh-drafts'),'click',()=>{ closeOvr(); setTab('crew'); });
+  const add=()=>{ const v=$('jh-sent-t').value.trim(); if(!v){ $('jh-sent-t').focus(); return; } AMVJobs.record([{ lane:'you', title:v.slice(0,120), at:Date.now() }]); _jhStandWire(); $('jh-sent-t').focus(); };
+  on($('jh-sent-go'),'click',add); on($('jh-sent-t'),'keydown',e=>{ if(e.key==='Enter'){ e.preventDefault(); add(); } });
+}
 /* Open the Job Hunt setup - captures the profile the engine needs. */
 function openJobHunt(focus){
   const r=typeof $==='function' && $('ovr'); if(!r) { try{ setTab('crew'); }catch(e){} return; }
@@ -21,6 +44,7 @@ function openJobHunt(focus){
     '<div class="cwc-inner">'+
     '<h1 class="cwc-t" id="jh-h">'+escH(T('Job hunt profile'))+'</h1>'+
     '<p class="cwc-lead">'+escH(forJob?T('For “{0}”.').replace('{0}', forJob.title)+' ':'')+escH(T('AMV finds roles that match it and prepares each application for you to review and send. Nothing goes to an employer without you.'))+'</p>'+
+    '<div class="ml-modal ml-card" id="jh-standing"></div>'+
     '<div class="ml-modal ml-card jh-modal">'+
     '<div class="jh-form" style="display:flex;flex-direction:column;gap:11px">'+
       '<label class="jh-l">Roles to target<input id="jh-roles" class="inp" placeholder="e.g. Product Designer, UX Lead" value="'+val((c.targets.roles||[]).join(', '))+'"></label>'+
@@ -49,6 +73,7 @@ function openJobHunt(focus){
     '<div style="display:flex;gap:9px;margin-top:16px"><button class="btn bs" id="jh-cancel" type="button">'+(forJob?'\u2190 '+escH(T('Back to the job')):escH(T('Cancel')))+'</button><button class="btn bp" id="jh-save" type="button" style="flex:1">'+escH(T('Save'))+'</button></div>'+
   '</div></div></div></div>';
   r.classList.add('on');
+  _jhStandWire();
   /* Opened from one of the job's rows: straight to that field. */
   try{ const f={resume:'jh-resume',cover:'jh-cover',roles:'jh-roles',where:'jh-loc',sites:'jh-sites'}[focus]; const el=f&&$(f); if(el){ el.scrollIntoView({block:'center'}); (el.matches('fieldset')?el.querySelector('input'):el).focus(); } }catch(e){}
   on($('jh-cancel'),'click',()=>{ if(forJob){ try{ cwPeek(forJob.id); return; }catch(e){} } closeOvr(); });
@@ -114,14 +139,13 @@ async function openJobBoards(){
   const codes=Object.keys(byC).sort();
   /* Three words, because this is the whole point of the list. */
   const badge=(x)=> x.autoApply
-    ? '<span class="jb-can">AMV can apply</span>'
-    : '<span class="jb-prep">AMV prepares it</span>';
+    ? '<span class="jb-can">'+escH(T('Can go by email, once you approve it'))+'</span>'
+    : '<span class="jb-prep">'+escH(T('AMV prepares it, you submit it'))+'</span>';
 
   b.innerHTML=
     '<p class="mu ml-intro">'+escH(String(cat.boards.length))+' boards across '+escH(String(cat.countries))+' countries. '+
-      'Where a posting publishes an address, AMV writes and sends the application from your own mailbox. '+
-      'Where the board only takes applications through its own form, AMV fills everything in and you tap send - '+
-      'those sites do not allow anything else, and AMV will not pretend otherwise.</p>'+
+      'Where a posting publishes an address, AMV writes the application and it goes from your own connected mailbox once you approve it. '+
+      'Where the board only takes applications through its own form, AMV prepares everything and you submit it there.</p>'+
     '<div class="jb-list">'+codes.map(c=>{
       const list=byC[c];
       return '<div class="jb-c"><div class="jb-c-h">'+escH(list[0].flag+' '+c)+'</div>'+

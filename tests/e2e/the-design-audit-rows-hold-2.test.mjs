@@ -397,6 +397,20 @@ section('A181: writing a prompt shows what using it will be like, and every prom
   ok(/^For example.*AMV asks for: Job title, Company$/.test(r.start) && /^When you use it.*AMV asks for: City, Number of people$/.test(r.typed) && r.labels, 'the example becomes your own words as you type', r);
 }
 
+section('A173: a saved search, a draft and an application that has gone are three different things');
+{
+  const r = await page.evaluate(async () => {
+    const was = AMVJobs.cfg(); AMVJobs.save({ ...was, applied: [], targets: { ...was.targets, roles: ['Designer'], locations: ['Lisbon'] } });
+    openJobHunt(); for (let i = 0; i < 60 && !document.getElementById('jh-stand'); i++) await new Promise(x => setTimeout(x, 100));
+    const rows = () => [...document.querySelectorAll('.jh-st')].map(e => e.querySelector('dt').textContent + '=' + e.querySelector('dd').firstChild.textContent.trim()), out = { a: rows() };
+    document.getElementById('jh-sent-t').value = 'Designer at Acme'; document.getElementById('jh-sent-go').click(); out.b = rows(); out.list = (document.querySelector('.jh-sent') || {}).textContent || '';
+    out.kept = AMVJobs.cfg().applied.map(a => a.lane + ':' + a.title); out.says = /never submits one by itself/.test(document.getElementById('jh-standing').textContent);
+    AMVJobs.save(was); closeOvr(); return out;
+  });
+  ok(r.a.join('|') === 'Saved search=Designer · Lisbon|Drafts to review=0|Applications you sent=0' && r.says, 'each has its own line and count, and AMV claims to have sent none', r);
+  ok(r.b[2] === 'Applications you sent=1' && /Designer at Acme/.test(r.list) && r.kept.join() === 'you:Designer at Acme', 'one you add is counted as sent by you, and kept', r);
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold-2') > 0) process.exitCode = 1;

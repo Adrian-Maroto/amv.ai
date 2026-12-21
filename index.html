@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="amv-build" content="52cd27e23848b17c">
+<meta name="amv-build" content="90614277c6cb3e01">
 <!-- shell note 1: THE BACKEND THIS COPY OF THE APP TALKS TO - docs/THE-PAGE-SHELL.md -->
 <meta name="amv-api-base" content="https://amv.homes/api"><!-- BUILD:APIBASE -->
 <!-- shell note 2: SECURITY HEADERS - docs/THE-PAGE-SHELL.md -->
@@ -11078,6 +11078,16 @@ html:not(.fs-scaled) .mb{font-size:1.0625rem!important}
 .cp-live{display:flex;flex-direction:column;gap:var(--sp-1);padding:var(--sp-3);border:1px solid var(--bd);border-radius:var(--r-md);font-size:var(--t-sm);color:var(--mu)}
 .cp-live p{margin:0;color:var(--tx);white-space:pre-wrap;overflow-wrap:anywhere;max-height:7em;overflow:auto}
 .cp-live b{font-weight:600}
+.jh-stand{display:grid;gap:var(--sp-3);margin:0}
+.jh-st{display:grid;grid-template-columns:minmax(0,10em) 1fr;gap:var(--sp-3);align-items:baseline}
+.jh-st dt{color:var(--mu);font-size:var(--t-sm)}
+.jh-st dd{margin:0;overflow-wrap:anywhere}
+.jh-st-s{display:block;color:var(--mu);font-size:var(--t-sm)}
+.jh-sent{margin:var(--sp-2) 0 0;padding-inline-start:var(--sp-5);font-size:var(--t-sm)}
+.jh-add{display:flex;gap:var(--sp-2);margin-top:var(--sp-3)}
+.jh-add .inp{flex:1;min-width:0;min-height:44px}
+.jh-add .btn{min-height:44px}
+@media(max-width:480px){.jh-st{grid-template-columns:1fr;gap:0}}
 </style>
 <!-- BUILD:CSS:END -->
 <script>

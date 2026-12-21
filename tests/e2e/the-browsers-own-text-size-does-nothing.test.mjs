@@ -49,7 +49,7 @@ try {
     }
   }
 
-  section('What people read is 16px by default (owner, B23-16); the controls keep their size');
+  section('What people read is 17px by default (owner, B23-16; 17 since the Dec 16 design audit, A141); the controls keep their size');
   {
     const r = await app.page.evaluate(async () => {
       saveStr('amv_fs', ''); _applyFontSize();
@@ -64,7 +64,7 @@ try {
       probe.remove(); saveStr('amv_fs', '');
       return out;
     });
-    ok(Math.abs(r.answer - 16) < 0.05 && Math.abs(r.item - 16) < 0.05 && Math.abs(r.mine - 16) < 0.05, 'an answer, its lists and your own message are 16px with nothing chosen', r);
+    ok(Math.abs(r.answer - 17) < 0.05 && Math.abs(r.item - 17) < 0.05 && Math.abs(r.mine - 17) < 0.05, 'an answer, its lists and your own message are 17px with nothing chosen', r);
     ok(Math.abs(r.token - 14) < 0.05, 'while the interface’s own 14px step is unchanged', r.token);
     ok(r.large > r.answer + 1 && Math.abs(r.back - 16) < 0.05 && Math.abs(r.backToken - 14) < 0.05, 'a larger size chosen in Appearance scales it, and going back to Default takes effect at once', r);
   }

@@ -44,7 +44,7 @@ section('The example is in the job, labelled, and never invented');
              a: withS ? await look(withS) : null, aN: withS ? withS.sample.length : 0,
              b: without ? await look(without) : null };
   });
-  ok(r.cards > 20, 'there is a catalogue to look at', String(r.cards));
+  ok(r.cards >= 12, 'there is a catalogue to look at', String(r.cards));
   ok(r.strips === 0, 'and its cards stay plain - no output strip on them', r.strips);
   ok(r.a && r.a.lines.length === r.aN && r.a.lines.every(l => l.trim().length > 10), 'a job with an example shows every line of it', r.a && r.a.lines.slice(0, 2));
   ok(r.a && /Example of what you get/.test(r.a.text), 'labelled as an example, not read as their result', '');

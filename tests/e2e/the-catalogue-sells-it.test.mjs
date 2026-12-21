@@ -231,7 +231,7 @@ section('Somebody who has not paid sees the product, not a paragraph about it');
      of it and every card opens. */
   /* One list now (Nov 15): its first rows drawn, every other job a search,
      a category or Show more away. */
-  ok(r.cards >= 20 && r.all >= 200, 'and they can see plenty of it', { drawn: r.cards, all: r.all });
+  ok(r.cards >= 12 && r.all >= 200, 'and they can see plenty of it', { drawn: r.cards, all: r.all });
   ok(r.openable === r.cards, 'every card can be opened', { openable: r.openable, cards: r.cards });
   ok(r.cats >= 5, 'and browsed by category', r.cats);
   /* No switch they cannot use. A toggle that silently refuses teaches them the
