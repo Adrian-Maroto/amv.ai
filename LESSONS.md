@@ -16836,3 +16836,37 @@ every Worker suite (`node tests/run.mjs worker`, 496 suites, about three
 minutes) caught both, and would have before the push. Rule: before any push
 that adds, moves or removes code, run the Worker suites as well as the quick
 check; the full check still follows before anything is called done.
+
+
+## 704 (Dec 21) - a class that sets `display` shows what `hidden` hides
+
+Sign-up drew two blue buttons for every visitor: "Create account with a
+passkey", and "Create Free Account", which was marked `hidden` and drawn
+anyway because `.btn` sets `display` with a stronger rule than the browser's
+own for `hidden`. Pressing it asked for a password whose box was not on the
+screen. The stylesheet had met this trap four times before, once per class,
+and each time fixed only that class. It was found by counting the blue buttons
+on each sign-in screen (Build 26 audit A194), not by looking at the markup,
+which said `hidden`. Rule: fix this for the shared class, not the instance,
+and test visibility by what is drawn (`getClientRects`), never by the
+attribute.
+
+
+## 705 (Dec 21) - sent as values, returned as values: the formulas were gone
+
+Asking AMV to change a spreadsheet sent the table as a CSV of answers, and
+Apply put the returned CSV back over the whole sheet - so every formula became
+a number that never moved again, in cells nobody asked to change. The suite
+applied a change only to a table with no formulas. Rule: when something is
+flattened to be sent, applying the reply must merge into the original, cell by
+cell, and say before Apply what cannot be kept; and test an edit on data that
+uses every feature the editor has.
+
+
+## 706 (Dec 21) - removing dead page code: the suites are callers too
+
+`cwCountry` was removed as dead because no page code called it. Five suites
+did, and they went on failing on main unseen, because the push ran the quick
+check and the Worker suites, and browser suites are in neither. Rule: before
+deleting a page function, grep `tests/` as well as `src/`, and run every suite
+that names it.

@@ -20,6 +20,13 @@
    it is a command and not a stage of the gate. The key is read from the
    environment only - a key on a command line is in the shell's history.
 
+     AMV_API_KEY=... node tools/evals.mjs --engine all
+
+   --engine all (Build 26 audit A150) runs the set on every engine a customer
+   can choose and prints a score for each area - writing, answers held to a
+   source, mathematics, putting a mistake right, and a long document - so a
+   weak spot has a name and not only a total.
+
      AMV_API_KEY=... node tools/evals.mjs --through-chat
 
    --through-chat (Build 21 audit AMV21-50) runs the same cases through the
@@ -75,10 +82,27 @@ export function grade(c, text) {
   return why;
 }
 
-async function ask(engine, question) {
+/* What is sent for a case: one question, a conversation (`turns`), or a long
+   document with one fact in it (`doc`), written the same way every time. */
+export const ENGINES = ['amv-pulse', 'amv-core', 'amv-forge', 'amv-apex'];
+export function messagesOf(c) {
+  if (c.turns) return c.turns.map((t, i) => ({ role: i % 2 ? 'assistant' : 'user', content: t }));
+  if (!c.doc) return [{ role: 'user', content: c.ask }];
+  const lines = [], n = c.doc.lines || 1200, at = Math.floor(n * (c.doc.at == null ? 0.5 : c.doc.at));
+  for (let i = 0; i < n; i++) lines.push(i === at ? c.doc.fact : 'Entry ' + (i + 1) + ': shipment ' + (1000 + (i * 7919) % 9000) + ' left depot ' + 'ABCDEFGH'[i % 8] + ' on schedule with ' + (3 + (i * 31) % 40) + ' crates.');
+  return [{ role: 'user', content: 'Here is a log.\n\n' + lines.join('\n') + '\n\n' + c.ask }];
+}
+/* Passed and run, for each area, in the order the set lists them. */
+export function scoreByArea(cases, results) {
+  const out = {};
+  cases.forEach((c, i) => { const a = c.area || 'basics', r = out[a] || (out[a] = { pass: 0, of: 0 }); r.of++; if (results[i].pass) r.pass++; });
+  return out;
+}
+
+async function ask(engine, c) {
   const res = await fetch(API + '/v1/messages', { method: 'POST',
     headers: { Authorization: 'Bearer ' + KEY, 'Content-Type': 'application/json', 'User-Agent': 'amv-evals/1' },
-    body: JSON.stringify({ model: engine, max_tokens: 400, stream: true, messages: [{ role: 'user', content: question }] }) });
+    body: JSON.stringify({ model: engine, max_tokens: c.maxTokens || 400, stream: true, messages: messagesOf(c) }) });
   if (!res.ok) { let m = ''; try { m = (await res.json()).error || ''; } catch (e) {} throw new Error('HTTP ' + res.status + (m ? ': ' + m : '')); }
   let text = '', buf = '', tokens = 0;
   const dec = new TextDecoder();
@@ -101,7 +125,7 @@ async function run(engine, cases) {
   const out = [];
   for (const c of cases) {
     let text = '', why;
-    try { ({ text } = await ask(engine, c.ask)); why = grade(c, text); }
+    try { ({ text } = await ask(engine, c)); why = grade(c, text); }
     catch (e) { why = ['request failed: ' + e.message]; }
     out.push({ id: c.id, pass: why.length === 0, why, text });
     console.log((why.length ? '  ✗ ' : '  ✓ ') + engine + '  ' + c.id + (why.length ? '  - ' + why.join('; ') : ''));
@@ -119,11 +143,24 @@ async function main() {
     const { bootApp } = await import('../tests/lib/harness.mjs');
     const app = await bootApp({ tab: 'chat', user: { name: 'Evals', email: 'evals@amv.local', ini: 'E' } });
     await app.page.evaluate(([base, key]) => { AMV_API.base = base; AMV_API.token = key; }, [API, KEY]);
-    const r = await runThroughChat(app.page, cases, grade, (l) => console.log(l));
+    /* The chat page is asked one question at a time; conversations and long documents go through the API run. */
+    const single = cases.filter(c => c.ask && !c.doc);
+    if (single.length < cases.length) console.log((cases.length - single.length) + ' multi-turn and long-document cases are left to the API run');
+    const r = await runThroughChat(app.page, single, grade, (l) => console.log(l));
     await app.close();
     const ok = r.filter(x => x.pass).length;
     console.log('\nthrough the chat: ' + ok + ' of ' + r.length);
     process.exit(ok / r.length < MIN ? 1 : 0);
+  }
+  if (ENGINE === 'all') {
+    const areas = [...new Set(cases.map(c => c.area || 'basics'))], rows = [];
+    for (const e of ENGINES) { const r = await run(e, cases); rows.push([e, scoreByArea(cases, r), r.filter(x => x.pass).length / r.length]); }
+    const cell = (x, w) => String(x).padEnd(w);
+    console.log('\n' + cell('engine', 12) + areas.map(a => cell(a, 13)).join('') + 'all');
+    for (const [e, by, rate] of rows) console.log(cell(e, 12) + areas.map(a => cell(by[a].pass + ' of ' + by[a].of, 13)).join('') + Math.round(rate * 100) + '%');
+    const low = rows.filter(r => r[2] < MIN).map(r => r[0]);
+    if (low.length) console.log('Below the bar of ' + Math.round(MIN * 100) + '%: ' + low.join(', '));
+    process.exit(low.length ? 1 : 0);
   }
   const a = await run(ENGINE, cases);
   const rate = a.filter(r => r.pass).length / a.length;

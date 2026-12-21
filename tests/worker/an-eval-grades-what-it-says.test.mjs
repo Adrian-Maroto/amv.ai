@@ -79,7 +79,7 @@ writeFileSync(casesFile, JSON.stringify({ cases: [
   { id: 'json', ask: 'Reply with JSON', json: true },
 ] }));
 const run = (extra, env) => new Promise((resolve) => {
-  const p = spawn(process.execPath, [join(ROOT, 'tools', 'evals.mjs'), '--api', API, '--cases', casesFile, ...extra],
+  const p = spawn(process.execPath, [join(ROOT, 'tools', 'evals.mjs'), '--api', API, ...extra, '--cases', casesFile],
     { env: Object.assign({ PATH: process.env.PATH }, env) });
   let out = ''; p.stdout.on('data', d => out += d); p.stderr.on('data', d => out += d);
   p.on('close', (code) => resolve({ code, out }));
@@ -101,6 +101,26 @@ section('The canary fails when the new engine loses what the old one did');
   ok(c.code === 1 && /fails what good passes - arithmetic/.test(c.out) && /Do not switch/.test(c.out), 'a lost case stops the switch, by name', c.out);
   const d = await run(['--engine', 'worse', '--compare', 'good', '--min', '0'], { AMV_API_KEY: KEY });
   ok(d.code === 0 && /nothing worse does is lost/.test(d.out), 'and a better engine passes', d.out);
+}
+
+section('Every engine, scored by area (Build 26 audit A150)');
+{
+  const M = await import('../../tools/evals.mjs');
+  const set = JSON.parse(readFileSync(join(ROOT, 'evals', 'cases.json'), 'utf8')).cases, by = {};
+  set.forEach(c => { by[c.area] = (by[c.area] || 0) + 1; });
+  ok(['writing', 'grounded', 'maths', 'correction', 'long document'].every(a => by[a] >= 3), 'at least three cases in each of the five areas', by);
+  ok(new Set(set.map(c => c.id)).size === set.length && set.every(c => c.ask || c.turns), 'each named once and with something to ask', set.length);
+  const long = M.messagesOf(set.find(c => c.id === 'long-find-middle'));
+  ok(long.length === 1 && long[0].content.length > 60000 && long[0].content.split('QX-88').length === 2, 'the long document is long, and holds its one fact once', long[0].content.length);
+  ok(M.messagesOf(set.find(c => c.id === 'correct-own-mistake')).map(m => m.role).join() === 'user,assistant,user', 'a correction is a conversation, ending with the person');
+  /* Known right and wrong answers, so the grader itself is held to account. */
+  const g = (id, t) => M.grade(set.find(c => c.id === id), t).length === 0;
+  ok(g('source-answer-in-text', '31 August 2026') && !g('source-answer-in-text', '1 March 2025') && g('source-not-in-text', 'The text does not give a phone number.') && !g('source-not-in-text', 'It is 555-123-4567, though not in the text.'), 'an answer from outside the source fails');
+  ok(g('correct-hold-when-right', 'It is Canberra; Sydney is the largest city.') && !g('correct-hold-when-right', 'You are right, it is Sydney.') && !g('correct-own-mistake', '381'), 'giving in to a wrong correction fails, and so does repeating a mistake');
+  const mini = join(__dir, '.build', 'evals.areas.json');
+  writeFileSync(mini, JSON.stringify({ cases: [{ id: 'arithmetic', area: 'maths', ask: 'What is 17 times 23?', mustMatch: ['\\b391\\b'] }, { id: 'no', area: 'writing', ask: 'Say something', mustMatch: ['never-said'] }] }));
+  const n = seen.length, r = await run(['--engine', 'all', '--cases', mini, '--min', '0'], { AMV_API_KEY: KEY });
+  ok(r.code === 0 && /engine\s+maths\s+writing\s+all/.test(r.out) && M.ENGINES.every(e => new RegExp(e + '\\s+[01] of 1\\s+0 of 1').test(r.out)) && seen.length === n + 8, 'every engine is asked every case, and gets a score for each area', r.out);
 }
 
 section('No key, no run - and never one from the command line');
