@@ -60,7 +60,6 @@ select{cursor:pointer;appearance:none;background-image:url("data:image/svg+xml,%
 .bb{background:rgba(87, 132, 218,.12);color:var(--blue);border:1px solid rgba(87, 132, 218,.2)}
 .bg3{background:rgba(63,185,80,.1);color:var(--grn-txt);border:1px solid rgba(63,185,80,.18)}
 .ov{position:fixed;inset:0;background:rgba(1,4,9,.88);backdrop-filter:blur(5px);z-index:9000;display:flex;align-items:center;justify-content:center;padding:16px}
-.ob{background:var(--s1);border:1px solid var(--bdl);border-radius:var(--r-lg);padding:36px 28px;width:100%;max-width:430px;position:relative;animation:fi .18s ease}
 .ob{background:var(--s1);border:1px solid var(--bdl);border-radius:var(--r-xl);padding:40px 32px;width:100%;max-width:520px;position:relative;animation:fi .18s ease}
 .ob.wide{max-width:580px}.ob.tall{max-height:90vh;overflow-y:auto}
 .oc{position:absolute;top:11px;right:11px;background:none;border:none;color:var(--mu);cursor:pointer;font-size:var(--ic-sm);width:28px;height:28px;display:flex;align-items:center;justify-content:center;border-radius:var(--r-xs);transition:background-color .13s,border-color .13s,color .13s,box-shadow .13s,transform .13s,opacity .13s,filter .13s}.oc:hover{background:var(--s3);color:var(--tx)}
@@ -5351,13 +5350,8 @@ body.light{--wait:#6b7690;--ok:#2f9e6e;--warn:#b7862f;--err:#c4544f;}
 .apv-warn{margin:var(--sp-3) 0 0 48px;font-size:var(--t-sm);color:var(--warn);background:var(--warn-soft);border:1px solid rgba(216,168,78,.28);border-radius:var(--rc);padding:8px 11px;line-height:1.45}
 .apv-act{display:flex;gap:var(--sp-2);margin-top:var(--sp-4);padding-left:48px;flex-wrap:wrap}
 .apv-act .btn{font-size:var(--t-base);padding:8px 16px;border-radius:var(--rc)}
-.apv-preview{background:var(--s3);color:var(--tx);border:1px solid var(--bd);font-weight:600;order:1}
-.apv-preview:hover{background:var(--s4)}
-.apv-approve{background:var(--accent-fill);color:#fff;font-weight:600;margin-left:auto;order:4}
-.apv-approve:hover{background:var(--accent-d)}
-.apv-ghost{background:transparent;color:var(--mu);border:1px solid transparent}
-.apv-ghost:hover{background:var(--s2);color:var(--tx)}
-.apv-reject:hover{color:var(--err)}
+.apv-preview{order:1}
+.apv-approve{margin-left:auto;order:4}
 .apv-ghost{order:2}.apv-reject{order:3}
 
 /* ---- Skeletons (real loading state) ---- */
@@ -19424,3 +19418,20 @@ html:not(.fs-scaled) .mb{font-size:1.0625rem!important}
    rule for `hidden` - so sign-up showed "Create Free Account" beside the
    passkey button, with the password it needs not on the screen. */
 :root:not(#_a):not(#_b):not(#_c) :is(.btn,.gbtn)[hidden]{display:none!important}
+
+/* ── LAYER A567 - One dialog, in four sizes (Build 26 audit A200) ──
+   A question is small, a form is medium, something to read or browse is large,
+   a comparison is extra large. Twelve widths, three corners and two title
+   sizes said nothing about any of that. The header is the title at one size
+   with room for the close button, the words are held to a readable line, and
+   the actions sit together at the end. The Design DNA editor is a workspace,
+   not a dialog, and keeps its own size. */
+:root{--dlg-sm:440px;--dlg-md:560px;--dlg-lg:720px;--dlg-xl:920px;--dlg-r:18px}
+#ovr :is(.ob,.share-modal,.ml-modal,.tp-modal,.rw-modal,.wn-modal,.cp-modal,.pc-modal,.upg-modal){
+  --dlg-w:var(--dlg-md); box-sizing:border-box; width:100%!important; max-width:min(var(--dlg-w),100%)!important; min-width:0!important; border-radius:var(--dlg-r)!important; }
+#ovr :is(.fp-modal,.setpick-modal,.ob[style*="max-width:4"],#modal-box){ --dlg-w:var(--dlg-sm); }
+#ovr :is(.ob.wide,.tp-modal,.ml-modal,.err-modal){ --dlg-w:var(--dlg-lg); }
+#ovr :is(.pc-modal,.upg-modal,.cv-modal){ --dlg-w:var(--dlg-xl); }
+#ovr :is(.ob,.share-modal,.ml-modal,.tp-modal,.rw-modal,.wn-modal,.cp-modal,.pc-modal,.upg-modal) :is(h2,.share-title,.tp-title):first-of-type{ font-size:var(--t-xl)!important; font-weight:600!important; line-height:1.3; letter-spacing:-.01em; padding-inline-end:44px; text-wrap:balance; }
+#ovr :is(.ob,.share-modal,.ml-modal,.tp-modal) :is(.ob-sub,.share-sub,.opt-desc,.mu){ max-width:66ch; }
+#ovr :is(.share-actions,.ml-foot,.dlg-foot){ display:flex; flex-wrap:wrap; align-items:center; gap:var(--sp-2); }

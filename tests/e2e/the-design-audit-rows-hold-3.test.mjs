@@ -154,6 +154,28 @@ section('A161: a table revised by an answer keeps its formulas, your place and y
   ok(mine === '99' && /changed since you asked/.test(await page.evaluate(() => document.getElementById('sheet-res').textContent)), 'typing after asking is never overwritten by the answer', mine);
 }
 
+section('A200: every dialog is one shape in one of four sizes, with a title, readable words and its actions inside');
+{
+  const measure = () => page.evaluate(async () => {
+    const out = [], sizes = ['sm', 'md', 'lg', 'xl'].map(k => parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--dlg-' + k)));
+    const open = { terms: () => openTerms(), prompt: () => createPromptModal(), project: () => createWorkspaceModal(), reset: () => openForgot('a@b.co'), signin: () => openAuth('login'), confirm: () => { showConfirmAsync('Remove this?\n\nIt is gone from every chat.'); }, outcome: () => openCowork(), compare: () => openPlanCompare('pro'), del: () => _confirmDeleteAccount(), hunt: () => openWhatsNew() };
+    for (const [n, f] of Object.entries(open)) {
+      closeOvr(); f(); const o = document.getElementById('ovr'), q = ':is(.ob,.share-modal,.ml-modal,.tp-modal,.rw-modal,.wn-modal,.cp-modal,.pc-modal,.upg-modal)';
+      for (let i = 0; i < 40 && !o.querySelector(q); i++) await new Promise(x => setTimeout(x, 100)); await new Promise(x => setTimeout(x, 150));
+      const d = o.querySelector(q); if (!d) { out.push({ n, none: 1 }); continue; }
+      const h = d.querySelector('h1,h2,.share-title,.tp-title,.wn-title'), r = d.getBoundingClientRect(), x = [...d.querySelectorAll('button')].find(b => /close|×|✕|✖/i.test((b.getAttribute('aria-label') || '') + b.textContent)), hr = document.createRange(); if (h) hr.selectNodeContents(h);
+      const a = h && hr.getBoundingClientRect(), b = x && x.getBoundingClientRect();
+      out.push({ n, w: Math.round(r.width), fits: sizes.some(z => Math.abs(z - r.width) <= 2) || r.width >= innerWidth - 40, round: getComputedStyle(d).borderTopLeftRadius, title: h ? getComputedStyle(h).fontSize : '', hit: !!(a && b && a.right > b.left && a.left < b.right && a.bottom > b.top && a.top < b.bottom),
+        out: [...d.querySelectorAll('.btn')].filter(e => e.getClientRects().length && (e.getBoundingClientRect().right > r.right + 1 || e.getBoundingClientRect().left < r.left - 1)).length, side: document.documentElement.scrollWidth > innerWidth });
+    }
+    closeOvr(); return out;
+  });
+  const wide = await measure(); await page.setViewportSize({ width: 390, height: 844 }); const phone = await measure(); await page.setViewportSize({ width: 1280, height: 860 });
+  ok(wide.length === 10 && wide.every(x => !x.none && x.fits), 'ten dialogs, each exactly small, medium, large or extra large', wide.map(x => x.n + ':' + x.w));
+  ok(new Set(wide.map(x => x.round)).size === 1 && new Set(wide.map(x => x.title)).size === 1, 'with one corner and one title size', wide.map(x => [x.n, x.round, x.title].join(' ')));
+  ok([...wide, ...phone].every(x => !x.hit && !x.out && !x.side), 'the title clears the close button and no button leaves the panel, on a phone too', [...wide, ...phone].filter(x => x.hit || x.out || x.side));
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold-3') > 0) process.exitCode = 1;

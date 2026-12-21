@@ -71,7 +71,7 @@ const CEILING = {
      to sell.js with its write. */
   /* 360 (Dec 19): DOWN four - the reported listings card moved to
      settings-panes.js with its four writes (counted there now, below). */
-  'innerHTML assignments': [/\.innerHTML\s*\+?=(?!=)/g, 356],
+  'innerHTML assignments': [/\.innerHTML\s*\+?=(?!=)/g, 352],
   'insertAdjacentHTML calls': [/insertAdjacentHTML\s*\(/g, 11],
   'outerHTML assignments': [/\.outerHTML\s*=(?!=)/g, 7],
   'document.write (the checkout window’s own placeholder)': [/document\.write(ln)?\s*\(/g, 1],
@@ -126,12 +126,13 @@ section('The files fetched on demand are held to the same account');
      detached element; and draws its arrow row, every text in it escaped. */
   /* 290 (Dec 19): up one - My handoffs, its own screen in handoff-view.js
      (Build 26 audit A090); every name, title and note in it through escH. */
-  /* 299 (Dec 21): the prompt library (four) and Home (one) moved out of the
+  /* 303 (Dec 21): the projects list and form (four) and, before them,
+     299: the prompt library (four) and Home (one) moved out of the
      page into settings-panes.js, whose own ceiling fell with them; the owner
      console's case list (two) and its two could-not-load states net two more
      after the search redraw they replaced, and the job hunt's standing (one) -
      every name, address and label in them goes through escH. */
-  const LAZY = { 'innerHTML assignments': [CEILING['innerHTML assignments'][0], 299], 'insertAdjacentHTML calls': [CEILING['insertAdjacentHTML calls'][0], 3], 'outerHTML assignments': [CEILING['outerHTML assignments'][0], 3] };
+  const LAZY = { 'innerHTML assignments': [CEILING['innerHTML assignments'][0], 303], 'insertAdjacentHTML calls': [CEILING['insertAdjacentHTML calls'][0], 3], 'outerHTML assignments': [CEILING['outerHTML assignments'][0], 3] };
   /* innerHTML 279 (Dec 14): up one - a notebook's text cell (notebook.js)
      is drawn by the page's own md(), the renderer that draws everything the
      engine writes; nothing else in a notebook is drawn as markup. */

@@ -3097,3 +3097,95 @@ function renderDashboard(){
 }
 let _dashLastLcid = '';
 window.renderDashboard=renderDashboard;
+
+/* === PROJECTS LIST AND FORM (moved here from 07-workspace-memory.js, Dec 21) === */
+function renderWorkspacesView(){
+  const vc=$('vc'); if(!vc) return;
+  vc.innerHTML=
+    '<div class="sv fi"><div class="vi">'+
+      '<span class="eyebrow">Projects</span>'+
+      '<h2>Projects</h2>'+
+      '<p class="vsub">A project gives its chats shared instructions, files and memory - set once, used in every chat inside it.</p>'+
+      '<button class="btn bp" id="ws-new" style="align-self:flex-start">+ New project</button>'+
+      '<div class="wg" id="ws-grid"></div>'+
+    '</div></div>';
+  on($('ws-new'),'click',createWorkspaceModal);
+  renderWsGrid();
+}
+function renderWsGrid(){
+  const g=$('ws-grid'); if(!g) return;
+  const allConvs=Array.isArray(S.convs)?S.convs:[];
+  if(!S.workspaces||!S.workspaces.length){
+    g.innerHTML='<div class="proj-empty">'+
+      '<div class="proj-empty-ic">📁</div>'+
+      '<div class="proj-empty-t">No projects yet</div>'+
+      '<div class="proj-empty-d">Start a project to give related chats the same instructions, files and memory - what AMV learns inside it stays with it.</div>'+
+      '<button class="btn bp" data-dact="newProjectCTA">+ Start new project</button>'+
+    '</div>';
+    return;
+  }
+  g.innerHTML=S.workspaces.map(ws=>{
+    const chats=allConvs.filter(c=>c.wsId===ws.id);
+    /* LESSONS #5, live: this row carried data-dact AND
+       onclick="event.stopPropagation()". The delegation that runs data-dact is a
+       single listener on `document`, so a stopPropagation on the row itself ran
+       first and the click never arrived - clicking a recent chat inside a
+       project card did nothing at all, silently, for as long as this has
+       shipped.
+
+       The stopPropagation was there to keep the click off the surrounding card,
+       which has its own data-dact="openWorkspace". It was never needed for that:
+       the dispatcher resolves with e.target.closest('[data-dact]'), which finds
+       the NEAREST one - the row - so the card's action does not fire anyway.
+       The guard was doing nothing except breaking the thing it was attached to. */
+    const preview=chats.slice(0,3).map(c=>'<div class="wsc-chat" data-dact="loadConv" data-darg="'+c.id+'" style="font-size:var(--t-sm);color:var(--mu);padding:4px 0;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">\u2022 '+escH(c.title||'Untitled')+'</div>').join('');
+    return '<div class="wsc" data-dact="openProjectPanel" data-darg="'+ws.id+'">'+
+      /* _safeIcon, like every other icon on a synced record. `workspaces` is in
+         _SYNC_KEYS, so this value arrives from the server and merges in from
+         other devices - and the picker that sets it locally says nothing about
+         what comes back. The same field is already read through _safeIcon in
+         the project switcher; these two disagreeing was the bug. */
+      '<div class="wsic" style="background:rgba(87, 132, 218,.1)">'+_safeIcon(ws.icon)+'</div>'+
+      '<div class="wsn">'+escH(ws.name)+'</div>'+
+      '<div class="wsd">'+escH(ws.desc||'')+'</div>'+
+      (preview?'<div style="margin:8px 0 4px">'+preview+(chats.length>3?'<div style="font-size:var(--t-xs);color:var(--dim);padding-top:2px">+'+(chats.length-3)+' more</div>':'')+'</div>':'<div class="wsc-empty">No chats yet - open to start one</div>')+
+      '<div class="wsm">'+escH(chats.length===1?T('1 chat'):T('{0} chats').replace('{0}',chats.length))+' \u00b7 '+escH(_dateIn(ws.created||Date.now()))+'</div>'+
+    '</div>';
+  }).join('')+'<button class="wsc wsc-add" data-dact="newProjectCTA"><div class="wsc-add-ic">+</div><div class="wsn">New project</div><div class="wsd">Start a fresh workspace</div></button>';
+}
+function createWorkspaceModal(){
+  const r=$('ovr'); if(!r) return;
+  const icons=['📁','💼','🔬','🎨','💻','📊','✍️','🏠','🎯','🚀','📚','⚡'];
+  r.innerHTML=
+    '<div class="ov" id="ws-bg"><div class="ob">'+
+      '<button class="oc" data-dact="closeOvr" aria-label="Close">×</button>'+
+      '<h2 style="margin-bottom:4px">New project</h2>'+
+      '<p class="ob-sub">Chats in a project share its instructions, files and memory.</p>'+
+      /* A custom assistant made somewhere else comes in from here. */
+      '<p class="ob-sub"><button type="button" class="mc-sec-link ws-import-link" id="ws-import">'+escH(T('Bring an assistant from another app'))+'</button></p>'+
+      '<div class="af">'+
+        '<div><label class="lbl">Name</label><input type="text" id="ws-name" placeholder="e.g. Research Project"></div>'+
+        '<div><label class="lbl">Description</label><input type="text" id="ws-desc" placeholder="What is this project for?"></div>'+
+        '<div><label class="lbl" for="ws-instr">Instructions (optional)</label><textarea id="ws-instr" rows="3" placeholder="How AMV should work here - who it is for, tone, what to always do"></textarea></div>'+
+        '<div><label class="lbl">Icon</label><div style="display:flex;gap:6px;flex-wrap:wrap">'+icons.map(ic=>'<button class="ws-ic-btn" data-ic="'+ic+'" style="width:34px;height:34px;border-radius:var(--r-sm);border:1px solid var(--bd);background:var(--s2);cursor:pointer;font-size:var(--t-xl);display:flex;align-items:center;justify-content:center;transition:background-color .12s,border-color .12s,color .12s,box-shadow .12s,transform .12s,opacity .12s">'+ic+'</button>').join('')+'</div></div>'+
+        '<button class="btn bp" id="ws-create" style="width:100%;padding:11px">Create project</button>'+
+      '</div>'+
+    '</div></div>';
+  let selIcon='📁';
+  document.querySelectorAll('.ws-ic-btn').forEach(b=>{
+    on(b,'click',()=>{ selIcon=b.dataset.ic; document.querySelectorAll('.ws-ic-btn').forEach(x=>x.style.borderColor=x===b?'var(--indigo)':''); });
+  });
+  onBackdrop($('ws-bg'),closeOvr);
+  on($('ws-import'),'click',()=>openAssistantImport());
+  on($('ws-create'),'click',()=>{
+    const n=$('ws-name')?.value.trim(),d=$('ws-desc')?.value.trim();
+    if(!n){toast('Name required','error');return;}
+    const instr=String($('ws-instr')?.value||'').slice(0,PROJ_INSTR_MAX);
+    const nw={id:'ws'+Date.now(),name:n,icon:selIcon,desc:d||'',instructions:instr,memory:[],created:Date.now(),updated:Date.now(),convs:[]};
+    _saveWorkspaces([nw].concat(S.workspaces||[]));
+    openProjectPanel(nw.id);
+    toast(T('Project created'),'success');
+  });
+}
+window.renderWorkspacesView=renderWorkspacesView;
+window.createWorkspaceModal=createWorkspaceModal;
