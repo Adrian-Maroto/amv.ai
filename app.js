@@ -26325,7 +26325,7 @@ async function cwReject(id){
       return false;
     }
   }
-  _cwSaveApprovals(_cwApprovals().filter(x=>x.id!==id)); renderCrewView();
+  _cwSaveApprovals(_cwApprovals().filter(x=>x.id!==id)); renderCrewView(); _apvFocus(id, idx);
   if(removed){ toastAction(T('Removed - it won\u2019t be sent.'),T('Return'),async ()=>{
     const list=_cwApprovals(); if(list.some(x=>x.id===removed.id)) return;
     if(live){
@@ -26333,7 +26333,7 @@ async function cwReject(id){
       catch(e){ toast(T('It could not be brought back - the server did not restore it, so it stays removed.'), 'error', 8000); return; }
     }
     const now=_cwApprovals(); now.splice(Math.min(idx,now.length),0,removed); _cwSaveApprovals(now);
-    toast(T('Brought back'),'success'); renderCrewView();
+    toast(T('Brought back'),'success'); renderCrewView(); _apvFocus(removed.id, idx);
   }); }
   else toast(T('Removed'),'info');
   return true;
@@ -26546,8 +26546,8 @@ function apvPreview(id){
       <div class="pvw-foot-act">
         <button class="btn pvw-revise" data-dact="apvRevise" data-darg="${escH(a.id)}">Ask AMV to revise</button>
         <button class="btn pvw-edit" data-dact="apvEdit" data-darg="${escH(a.id)}">Edit</button>
-        <button class="btn pvw-reject" data-dact="apvReject" data-darg="${escH(a.id)}">Reject</button>
-        <button class="btn pvw-approve" data-dact="apvApprove" data-darg="${escH(a.id)}">${escH(act.btn)}</button>
+        <button class="btn bd2 pvw-reject" data-dact="apvReject" data-darg="${escH(a.id)}">Reject</button>
+        <button class="btn bp pvw-approve" data-dact="apvApprove" data-darg="${escH(a.id)}">${escH(act.btn)}</button>
       </div>
       <button class="pvw-more" data-apvmore="1" aria-label="More actions">⋯</button>
     </footer>
@@ -26588,7 +26588,19 @@ function apvPreview(id){
     m.querySelectorAll('[data-apvart]').forEach(b=>on(b,'click',()=>{ const art=(a.artifacts||[])[+b.dataset.apvart]; if(art) _apvInspectArtifact(art); }));
   }));
 }
-function apvClose(){ const x=$('ovr'); if(x) x.innerHTML=''; }
+function apvClose(){ const x=$('ovr'), id=((x&&x.querySelector('[data-dact^="apv"][data-darg]'))||{dataset:{}}).dataset.darg; if(x) x.innerHTML=''; if(id) _apvFocus(id); }
+/* BACK TO THE JOB YOU WERE ON (Build 26 audit A169). Crew is drawn again after
+   every decision, which dropped the keyboard at the top of the page. The same
+   card if it is still waiting, else the one that took its place, else the box. */
+function _apvFocus(id, at){
+  setTimeout(()=>{ try{
+    if(S.tab!=='crew' || ($('ovr')&&$('ovr').firstChild)) return;
+    const cards=[...document.querySelectorAll('.apv-card')];
+    const c=cards.find(x=>x.dataset.apvId===String(id)) || (at>=0 ? cards[Math.min(at,cards.length-1)] : null);
+    const el=c ? c.querySelector('.apv-preview') : $('mc-cmd-input');
+    if(el) el.focus({preventScroll:!c});
+  }catch(e){} }, 60);
+}
 function _apvInspectArtifact(art){
   toast((art.name||'Artifact')+(art.note?(' - '+art.note):': intermediate work handed between agents'),'info',4200);
 }
@@ -26620,6 +26632,10 @@ const _APV_PAST={send:'Sent',publish:'Published',schedule:'Scheduled',post:'Post
    It now waits, and on failure the approval STAYS in the queue, because the one
    thing worse than not sending is not sending and losing the draft too. */
 async function _apvDoApprove(a){
+  const at=_cwApprovals().findIndex(x=>x.id===a.id);
+  try{ return await _apvSend(a); } finally { _apvFocus(a.id, at); }
+}
+async function _apvSend(a){
   const act=_apvAction(a);
   const past=_APV_PAST[act.verb]||'Done';
   if(!(window.AMV_API && AMV_API.live)){
@@ -26742,7 +26758,7 @@ function apvEdit(id){
       <button class="btn ape-del" data-dact="_apvEditDelete" data-darg="${escH(a.id)}">Delete</button>
       <div class="ape-foot-r">
         <button class="btn ape-save" data-dact="_apvEditSave" data-darg="${escH(a.id)}">Save changes</button>
-        <button class="btn pvw-approve" data-dact="_apvEditSend" data-darg="${escH(a.id)}">Save &amp; send</button>
+        <button class="btn bp pvw-approve" data-dact="_apvEditSend" data-darg="${escH(a.id)}">Save &amp; send</button>
       </div>
     </footer>
   </div></div>`;

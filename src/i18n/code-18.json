@@ -37314,5 +37314,43 @@
   "it": "Spazio di lavoro nel cloud",
   "ko": "클라우드 작업 공간",
   "ta": "கிளவுட் பணியிடம்"
+ },
+ "Nothing to connect": {
+  "es": "Nada que conectar",
+  "zh": "无需连接",
+  "hi": "कुछ जोड़ने की ज़रूरत नहीं",
+  "ar": "لا حاجة إلى ربط شيء",
+  "pt": "Nada para conectar",
+  "fr": "Rien à connecter",
+  "de": "Nichts zu verbinden",
+  "ja": "接続は不要",
+  "ru": "Ничего подключать не нужно",
+  "id": "Tidak perlu menghubungkan apa pun",
+  "bn": "কিছু সংযুক্ত করতে হবে না",
+  "ur": "کچھ جوڑنے کی ضرورت نہیں",
+  "tr": "Bağlanacak bir şey yok",
+  "vi": "Không cần kết nối gì",
+  "it": "Niente da collegare",
+  "ko": "연결할 것 없음",
+  "ta": "எதையும் இணைக்க வேண்டியதில்லை"
+ },
+ "Next: {0}": {
+  "es": "Próximo: {0}",
+  "zh": "下次：{0}",
+  "hi": "अगला: {0}",
+  "ar": "التالي: {0}",
+  "pt": "Próximo: {0}",
+  "fr": "Prochain : {0}",
+  "de": "Nächstes: {0}",
+  "ja": "次回: {0}",
+  "ru": "Следующий: {0}",
+  "id": "Berikutnya: {0}",
+  "bn": "পরবর্তী: {0}",
+  "ur": "اگلا: {0}",
+  "tr": "Sıradaki: {0}",
+  "vi": "Tiếp theo: {0}",
+  "it": "Prossimo: {0}",
+  "ko": "다음: {0}",
+  "ta": "அடுத்து: {0}"
  }
 }

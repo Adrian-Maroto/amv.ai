@@ -1429,7 +1429,7 @@ async function cwReject(id){
       return false;
     }
   }
-  _cwSaveApprovals(_cwApprovals().filter(x=>x.id!==id)); renderCrewView();
+  _cwSaveApprovals(_cwApprovals().filter(x=>x.id!==id)); renderCrewView(); _apvFocus(id, idx);
   if(removed){ toastAction(T('Removed - it won\u2019t be sent.'),T('Return'),async ()=>{
     const list=_cwApprovals(); if(list.some(x=>x.id===removed.id)) return;
     if(live){
@@ -1437,7 +1437,7 @@ async function cwReject(id){
       catch(e){ toast(T('It could not be brought back - the server did not restore it, so it stays removed.'), 'error', 8000); return; }
     }
     const now=_cwApprovals(); now.splice(Math.min(idx,now.length),0,removed); _cwSaveApprovals(now);
-    toast(T('Brought back'),'success'); renderCrewView();
+    toast(T('Brought back'),'success'); renderCrewView(); _apvFocus(removed.id, idx);
   }); }
   else toast(T('Removed'),'info');
   return true;

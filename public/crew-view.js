@@ -1403,7 +1403,12 @@ try{ window.mcNeverSave = mcNeverSave; }catch(e){}
    Xfinity first in the United States, public holidays first in Pakistan -
    was All's order without the server's facts, which is fixed in _cjList, and
    opening on the fifty would hide the country's researched ten. */
-let _cjQ = '', _cjC = 'all', _cjN = 24;
+/* A SHORT LIST FIRST (Build 26 audit A163). All opens on twelve - the ones
+   ranked first for the country - and Show more brings the rest; it no longer
+   prints how many thousand are left. A category or a search is somebody
+   already looking, so it keeps twenty-four. */
+const CJ_FIRST = 12;
+let _cjQ = '', _cjC = 'all', _cjN = CJ_FIRST;
 let _cjCache = null, _cjCacheKey = '';
 /* Every job for the country being shown, best first: anything switched on,
    then the country's own (written for it), then the jobs that work on a
@@ -1627,6 +1632,17 @@ function _cjEvery(j){
    browser (WebKit, nightly) showed long enough to see. A catalogue job's
    words are names from the country's own data and are left as they are. */
 function _cjSay(j, s){ return (j && j.ccKind) ? s : T(s); }
+/* THE SAME LINE ON EVERY CARD (Build 26 audit A164): what it uses, how often,
+   and - once it is on and can run - when the next result is due. */
+function _cjMeta(j, when, runs){
+  let uses = '';
+  const needs = String(j.needs || '').split(',').map(x => x.trim()).filter(Boolean);
+  if(needs.length) uses = _cwUsesLine(j).slice(T('Uses:').length).trim();
+  else uses = j.site ? String(j.site).replace(/^www\./, '') : T('Nothing to connect');
+  const bits = [uses, when];
+  if(runs){ try{ const sc = _cwJobWhen(j); if(sc && sc.hour != null && /^(daily|weekly|monthly)$/.test(sc.cad || '')) bits.push(T('Next: {0}').replace('{0}', new Date(_schedNext(sc, Date.now())).toLocaleString([], { weekday:'short', hour:'numeric', minute:'2-digit' }))); }catch(e){} }
+  return bits.filter(Boolean).join(' · ');
+}
 function _cjCard(j){
   const allowed = _planAllowsCrew();
   const when = _cjEvery(j);
@@ -1639,7 +1655,7 @@ function _cjCard(j){
       <span class="cj-card-ic" aria-hidden="true">${_lineIcon(j.cat)}</span>
       <span class="cj-card-t"${j.ccKind ? ' data-no-i18n' : ''}>${escH(_cjSay(j, j.title))}</span>
       <span class="cj-card-d"${j.ccKind ? ' data-no-i18n' : ''}>${escH(_cjSay(j, j.desc || ''))}</span>
-      <span class="cj-card-w">${wait ? `<span class="cj-wait">${escH(T('Waiting to be connected'))}</span>` : j.on ? `<span class="cj-on">${escH(T('On'))}</span>` : ''}${escH(when)}</span>
+      <span class="cj-card-w">${wait ? `<span class="cj-wait">${escH(T('Waiting to be connected'))}</span>` : j.on ? `<span class="cj-on">${escH(T('On'))}</span>` : ''}${escH(_cjMeta(j, when, j.on && !wait))}</span>
     </button>
     ${allowed ? `<button class="cw-toggle cj-tg ${j.on ? 'on' : ''}" data-dact="cwToggle" data-darg="${escH(j.id)}" aria-label="${escH((j.on ? T('Turn off') : T('Turn on')) + ': ' + _cjSay(j, j.title))}"><span class="cw-knob"></span></button>` : ''}
   </div>`;
@@ -1658,7 +1674,7 @@ function _cjGridHTML(){
     ? T('The jobs people here switch on most in AMV come first, counted once per account.') + ' ' + T('Everyday jobs, in order of how many people use each kind of service (GWI, Pew Research Center and the Reuters Institute, 2023-2025).')
     : T('Everyday jobs, in order of how many people use each kind of service (GWI, Pew Research Center and the Reuters Institute, 2023-2025).') + ' ' + T('Not yet enough people here have used AMV to say which jobs are most popular.')) : '';
   return (note ? `<p class="cc-measure">${escH(note)}</p>` : '') + `<div class="cj-grid">${shown.map(_cjCard).join('')}</div>`
-    + (list.length > shown.length ? `<div class="cj-more-w"><button class="btn bs cj-more" data-dact="cjMore">${escH(T('Show more'))} <span class="cj-n">${(list.length - shown.length).toLocaleString()}</span></button></div>` : '');
+    + (list.length > shown.length ? `<div class="cj-more-w"><button class="btn bs cj-more" data-dact="cjMore">${escH(T('Show more'))}</button></div>` : '');
 }
 /* THE CHIPS WAIT FOR THE COUNTRY'S LIST (Nov 22). Before a country's
    catalogue arrives the list is a small built-in one, so the chips read "All
@@ -1720,7 +1736,7 @@ function _cjRepaint(){
   try{ _cjTaWarm(); }catch(e){}
 }
 try{ window._cjRepaint = _cjRepaint; }catch(e){}
-function cjCat(c){ _cjC = c || 'all'; _cjN = 24; _cjPaint(); }
+function cjCat(c){ _cjC = c || 'all'; _cjN = _cjC === 'all' ? CJ_FIRST : 24; _cjPaint(); }
 function cjMore(){ _cjN += 48; _cjPaint(); }
 function cjAsk(){
   const el = document.getElementById('mc-cmd-input'); if(!el) return;
@@ -1734,7 +1750,7 @@ function cjAsk(){
    why instead of doing nothing. */
 function cjCountry(){
   const fail = () => { try{ toast(T('The country list could not be loaded. Check your connection and try again.'), 'error', 5000); }catch(e){} };
-  _ccReady().then(ok => { if(ok && window.ccPickCountry) window.ccPickCountry(() => { _cjQ = ''; _cjC = 'all'; _cjN = 24; renderCrewView(); }); else fail(); }).catch(fail);
+  _ccReady().then(ok => { if(ok && window.ccPickCountry) window.ccPickCountry(() => { _cjQ = ''; _cjC = 'all'; _cjN = CJ_FIRST; renderCrewView(); }); else fail(); }).catch(fail);
 }
 try{ window.cjCat = cjCat; window.cjMore = cjMore; window.cjAsk = cjAsk; window.cjCountry = cjCountry; }catch(e){}
 function _cjCountryBtnHTML(){
@@ -2432,8 +2448,8 @@ function renderCrewView(){
       <div class="apv-act">
         <button class="btn apv-preview" data-dact="apvPreview" data-darg="${escH(a.id)}">Preview</button>
         <button class="btn apv-ghost" data-dact="apvEdit" data-darg="${escH(a.id)}">Edit</button>
-        <button class="btn apv-ghost apv-reject" data-dact="apvReject" data-darg="${escH(a.id)}">Reject</button>
-        <button class="btn apv-approve" data-dact="apvQuickApprove" data-darg="${escH(a.id)}">${escH(act.btn)}</button>
+        <button class="btn bd2 apv-reject" data-dact="apvReject" data-darg="${escH(a.id)}">Reject</button>
+        <button class="btn bp apv-approve" data-dact="apvQuickApprove" data-darg="${escH(a.id)}">${escH(act.btn)}</button>
       </div>
     </div>`;
   };

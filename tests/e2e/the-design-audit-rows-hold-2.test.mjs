@@ -280,6 +280,71 @@ section('A110, A111: the comparison is two plans at a time on a phone, and each 
   ok(phone.opened === 'upgrade', 'and the button opens that plan’s page', phone.opened);
 }
 
+section('A141: an answer reads at 17px and about 72 characters a line, and a size somebody chose is left alone');
+{
+  const r = await page.evaluate(async () => {
+    const read = () => {
+      const p = [...document.querySelectorAll('#cm .mr:not(.u) .mb p')].sort((a, b) => b.textContent.length - a.textContent.length)[0];
+      const rg = document.createRange(); rg.selectNodeContents(p);
+      return { px: parseFloat(getComputedStyle(p).fontSize), cpl: Math.round(p.textContent.length / new Set([...rg.getClientRects()].map(x => Math.round(x.top))).size) };
+    };
+    saveStr('amv_fs', ''); _applyFontSize(); const keep = [S.convs, S.cur];
+    S.convs = [{ id: 'cr', title: 't', msgs: [{ r: 'u', c: 'Hi' }, { r: 'a', c: 'The quick brown fox jumps over the lazy dog and runs on. '.repeat(20) }] }]; S.cur = 'cr'; setTab('chat'); renderChatMsgs();
+    await new Promise(x => setTimeout(x, 500)); const out = { plain: read() };
+    saveStr('amv_fs', '13'); _applyFontSize(); out.small = read().px; saveStr('amv_fs', '16'); _applyFontSize(); out.large = read().px;
+    saveStr('amv_fs', ''); _applyFontSize(); [S.convs, S.cur] = keep; return out;
+  });
+  ok(r.plain.px === 17 && r.plain.cpl >= 65 && r.plain.cpl <= 75, 'an account that never chose a size, new or old, reads at 17px with 65-75 characters a line', r);
+  ok(Math.abs(r.small - 16 * 13 / 14) < 0.1 && Math.abs(r.large - 16 * 16 / 14) < 0.1, 'and Small and Large stay the sizes they were', r);
+}
+
+section('A163, A164, A175, A177: Crew opens on a short list, every card has the same line, and tasks are plainly examples');
+{
+  const r = await page.evaluate(async () => {
+    saveStr('amv_plan', 'pro'); S.plan = 'pro'; setTab('crew');
+    for (let i = 0; i < 100 && !(document.querySelector('#cj-grid .cj-card') && document.querySelector('#cj-cats .cj-chip')); i++) await new Promise(x => setTimeout(x, 100));
+    cjCat('all');
+    const cards = [...document.querySelectorAll('#cj-grid .cj-card')], more = document.querySelector('#cj-grid .cj-more');
+    const lines = cards.map(c => c.querySelector('.cj-card-w').textContent.trim());
+    const box = document.createElement('div'); const base = _cjList()[0];
+    box.innerHTML = _cjCard({ ...base, id: 'zz1', needs: '', site: '', every: 'daily', on: true, autoId: null }); const on = box.querySelector('.cj-card-w').textContent;
+    const cats = document.getElementById('cj-cats'), cs = getComputedStyle(cats);
+    const out = { n: cards.length, more: more && more.textContent.trim(), lines, on, fade: /gradient/.test(cs.maskImage || cs.webkitMaskImage || ''), hidden: cats.scrollWidth > cats.clientWidth,
+      arrows: [...cats.parentElement.querySelectorAll('button')].filter(b => /back|previous/i.test(b.getAttribute('aria-label') || '')).length };
+    const last = cats.lastElementChild; last.focus(); await new Promise(x => setTimeout(x, 400));
+    const a = last.getBoundingClientRect(), b = cats.getBoundingClientRect(); out.reach = a.left >= b.left - 1 && a.right <= b.right + 1;
+    more.click(); out.after = document.querySelectorAll('#cj-grid .cj-card').length;
+    setTab('tasks'); for (let i = 0; i < 80 && !document.querySelector('#vc .tk2-all, #vc .int-seemore'); i++) await new Promise(x => setTimeout(x, 100));
+    const v = document.getElementById('vc'); out.tasks = { sub: /Examples to start from/.test(v.textContent), switches: v.querySelectorAll('.cw-toggle').length, schedule: /Every (day|hour|week)/.test(v.textContent), connected: /Connected/.test(v.textContent) };
+    return out;
+  });
+  ok(r.n === 12 && r.after === 60 && r.more === 'Show more', 'twelve jobs first, then more on request, with no count of thousands', { n: r.n, after: r.after, more: r.more });
+  ok(r.lines.every(l => /^[^·]+ · Every /.test(l)), 'every card says what it uses, then how often', r.lines.filter(l => !/^[^·]+ · Every /.test(l)).slice(0, 4));
+  ok(/^On ?Nothing to connect · Every day.* · Next: /.test(r.on), 'and one that is on says when its next result is due', r.on);
+  ok(r.hidden && r.fade && r.arrows === 0 && r.reach, 'filters that run off the side fade there, with no arrow that looks like Back, and the keyboard brings the last one into view', r);
+  ok(r.tasks.sub && !r.tasks.switches && !r.tasks.schedule && !r.tasks.connected, 'Tasks says they are examples, and carries no switch, schedule or connection', r.tasks);
+}
+
+section('A169: reject does not look like edit, and a decision leaves you at the next job');
+{
+  const r = await page.evaluate(async () => {
+    const item = (id, t) => ({ id, title: t, actionType: 'send', result: { type: 'email', to: 'sam@x.com', subject: t, body: 'Hello' } });
+    store('amv_cw_approvals', [item('a1', 'One'), item('a2', 'Two'), item('a3', 'Three')]); setTab('crew');
+    for (let i = 0; i < 60 && document.querySelectorAll('.apv-card').length < 3; i++) { await new Promise(x => setTimeout(x, 100)); }
+    const c = document.querySelector('.apv-card[data-apv-id="a2"]'), look = q => { const s = getComputedStyle(c.querySelector(q)); return s.color + '|' + s.backgroundColor + '|' + s.borderTopColor; };
+    const out = { looks: new Set([look('.apv-reject'), look('.apv-approve'), look('[data-dact="apvEdit"]')]).size };
+    const at = () => { const e = document.activeElement; const k = e && e.closest('.apv-card'); return k ? k.dataset.apvId : (e && e.id) || ''; };
+    c.querySelector('.apv-preview').click(); await new Promise(x => setTimeout(x, 200)); document.querySelector('.pvw-back').click(); await new Promise(x => setTimeout(x, 250)); out.back = at();
+    document.querySelector('.apv-card[data-apv-id="a2"] .apv-reject').click(); await new Promise(x => setTimeout(x, 300)); out.rejected = at(); out.left = _cwApprovals().map(x => x.id).join();
+    await apvReject('a3'); await new Promise(x => setTimeout(x, 300)); out.last = at();
+    await apvReject('a1'); await new Promise(x => setTimeout(x, 300)); out.none = at();
+    store('amv_cw_approvals', []); saveStr('amv_plan', 'free'); S.plan = 'free'; return out;
+  });
+  ok(r.looks === 3, 'approve, edit and reject each look like themselves', r.looks);
+  ok(r.back === 'a2', 'Back from the preview returns to the same job', r.back);
+  ok(r.rejected === 'a3' && r.left === 'a1,a3' && r.last === 'a1' && r.none === 'mc-cmd-input', 'after a decision the next waiting job has the keyboard, and the box when none is left', r);
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold-2') > 0) process.exitCode = 1;
