@@ -7,6 +7,7 @@
    fix taken out. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
+import { offerOnPage } from '../lib/offer.mjs';
 
 const app = await bootApp({ viewport: { width: 1280, height: 860 }, tab: 'crew', user: { name: 'Ana', email: 'ana@example.com', ini: 'A' } });
 const { page, errors } = app;
@@ -144,6 +145,20 @@ section('A211: sharing shows what it exposes and to whom before any link exists'
   ok(/Anyone with the link will be able to read all 4 messages in this conversation, starting with “Plan a week in Lisbon for two”/.test(r.before.text) && r.before.made === 0 && !r.before.link, 'it says who can read how much, and nothing is made yet', r.before);
   ok(r.cancelled.made === 0 && !r.cancelled.open, 'Cancel closes it with nothing made', r.cancelled);
   ok(r.after.made === 1 && r.after.link, 'Create link makes it, once', r.after);
+}
+
+section('A017, A018: connection cards share one square logo slot with a named stand-in, and line up with their neighbours');
+{
+  try { await offerOnPage(page, '*'); } catch (e) {}
+  await page.evaluate(() => setTab('integrations'));
+  await page.waitForFunction(() => document.querySelectorAll('#vc .int-card').length > 3, null, { timeout: 15000 });
+  const r = await page.evaluate(() => [...document.querySelectorAll('#vc .int-card')].filter(c => c.offsetParent).slice(0, 12).map(c => {
+    const ic = c.querySelector('.int-ic'), q = ic.getBoundingClientRect(), t = c.querySelector('.int-name'), cr = c.getBoundingClientRect();
+    return { name: t.textContent.trim(), square: Math.round(q.width) === Math.round(q.height), stand: (ic.querySelector('img') ? ic.querySelector('img').getAttribute('alt') !== null : ic.textContent.trim().length > 0), top: Math.round(t.getBoundingClientRect().top - cr.top) };
+  }));
+  ok(r.length >= 4 && r.every(c => c.square && c.stand), 'every logo slot is square and shows the service’s initial when there is no picture', r.filter(c => !c.square || !c.stand));
+  ok(new Set(r.map(c => c.top)).size === 1, 'every title sits at the same height in its card, whatever its description’s length', r.map(c => c.name + ':' + c.top));
+  await page.evaluate(() => setTab('chat'));
 }
 
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
