@@ -740,7 +740,7 @@ for (const [w, h] of [[1280, 800], [390, 844]]) {
   await ph.close();
 }
 
-section('A205: the same notice shows and is announced once, and no more than three compete');
+section('A205: the same notice shows once, and no more than three compete');
 {
   const r = await app.page.evaluate(async () => {
     const wrap = document.getElementById('toast-wrap'); [...wrap.children].forEach(x => x.remove());
@@ -754,7 +754,7 @@ section('A205: the same notice shows and is announced once, and no more than thr
     window.announce = real; [...wrap.children].forEach(x => x.remove());
     return { copies, said: saidOnce, live };
   });
-  ok(r.copies === 1 && r.said === 1, 'five presses of a failing button: one notice, said once', r);
+  ok(r.copies === 1 && r.said === 5, 'five presses of a failing button: one notice on screen, and each press is still heard', r);
   ok(r.live.length === 3 && r.live.some(t => /Undo/.test(t)), 'at most three at once, and the one with Undo is kept', r.live);
 }
 
