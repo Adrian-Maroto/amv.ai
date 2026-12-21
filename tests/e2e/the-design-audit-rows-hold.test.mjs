@@ -954,6 +954,22 @@ section('A151: the picker says which plan an engine needs, and which one is chos
   ok(pro.items.every(i => !i.needs), 'on Pro nothing is tagged', pro.items.filter(i => i.needs).map(i => i.k));
 }
 
+section('A193: a long translated “Forgot password?” wraps inside the box at 320px instead of being cut');
+{
+  const ph = await bootApp({ viewport: { width: 320, height: 700 }, user: null });
+  await ph.page.route(/amv\.homes/, r => r.abort());
+  const r = await ph.page.evaluate(async () => {
+    document.getElementById('cookie-consent-banner')?.remove();
+    openAuth('login'); for (let i = 0; i < 30 && !document.getElementById('auth-forgot'); i++) await new Promise(x => setTimeout(x, 100));
+    const b = document.getElementById('auth-forgot'); if (!b) return { none: true };
+    b.textContent = 'Passwort vergessen? Wir senden Ihnen sofort einen Link zum Zurücksetzen per E-Mail';
+    const q = b.getBoundingClientRect(), box = b.closest('.ob, [role=dialog]').getBoundingClientRect();
+    return { cut: __over(b.scrollWidth, b.clientWidth + 1), out: __over(q.right, box.right + 1) || __under(q.left, box.left - 1), lines: Math.round(q.height / parseFloat(getComputedStyle(b).lineHeight || '18')), small: __under(q.height, 44) };
+  });
+  ok(!r.none && !r.cut && !r.out && !r.small, 'an 80-character label stays whole, inside the box, and still a 44px target', r);
+  await ph.close();
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold') > 0) process.exitCode = 1;
