@@ -14689,7 +14689,9 @@ function _planPitch(key){
       [1,t('<b>One live app</b> at its own address, published in one click'),1],
       [1,t('Multi-file projects, code review &amp; auto-debug')],
       [1,t('Team workspaces, roles &amp; shared projects')],
-      [1,t('<b>{rpm} requests a minute</b> and 24/7 support',{rpm:_rpmForPlan('elite')})],
+      /* It said "and 24/7 support" too. There is one way to reach AMV, the
+         same on every plan and answered when somebody reads it. */
+      [1,t('<b>{rpm} requests a minute</b>',{rpm:_rpmForPlan('elite')})],
     ],
     reassure: t('Full-power engines and agents, without a per-seat bill'),
   },
@@ -31519,12 +31521,14 @@ const USER_SET_SECTIONS=[
      `find` is what search matches besides the name: six names cannot answer
      "password" or "language", so each section lists the words of what is in
      it - and a suite renders every pane and fails on a word it does not show,
-     so search never sends anybody to a section that is not about it. */
+     so search never sends anybody to a section that is not about it. `was` is
+     what the section used to be called, here or in other assistants: found by
+     search, though the pane itself says only the current name. */
   {id:'account',label:'Account',find:['name','photo','profile','instructions','email','notifications','email me when amv is done','team','invite','seats','projects','about','terms','support','keyboard shortcuts','sign out'],icon:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>'},
   {id:'billing',label:'Plan & billing',find:['plan','plans','payment','invoices'],icon:'<rect x="1" y="4" width="22" height="16" rx="2"/><line x1="1" y1="10" x2="23" y2="10"/>'},
   {id:'usage',label:'Usage',find:['usage','messages','reset','activity'],icon:'<line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>'},
   {id:'family',label:'Family',find:['family','invitation'],icon:'<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>'},
-  {id:'integrations',label:'Connections',find:['connectors','skills','api keys','presets'],icon:'<circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" y1="9" x2="6" y2="21"/>'},
+  {id:'integrations',label:'Connections',find:['skills','api keys','presets'],was:['connectors','integrations'],icon:'<circle cx="18" cy="18" r="3"/><circle cx="6" cy="6" r="3"/><path d="M13 6h3a2 2 0 0 1 2 2v7"/><line x1="6" y1="9" x2="6" y2="21"/>'},
   {id:'privacy',label:'Privacy',find:['export','import','calendar','delete','memory','clear chats','password','security','account activity','web search','analytics','location','sign out'],icon:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>'},
   {id:'appearance',label:'Appearance',find:['theme','dark','light','accent','font size','motion','sound','language'],icon:'<circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/>'},
 ];
@@ -31779,7 +31783,7 @@ function _openSettingsPicker(){
   const rows=sections.map(s=>{
     if(s.group!==undefined) return s.group?'<div class="setpick-group">'+escH(T(s.group))+'</div>':'';
     if(s.type==='div') return '';
-    return '<button class="setpick-row '+(s.id===_setPaneFor(S.settingsPane)?'on':'')+'" data-setpick="'+s.id+'" data-lbl="'+escH([(s.label||''),T(s.label||'')].concat(s.find||[]).join(' ').toLowerCase())+'">'+
+    return '<button class="setpick-row '+(s.id===_setPaneFor(S.settingsPane)?'on':'')+'" data-setpick="'+s.id+'" data-lbl="'+escH([(s.label||''),T(s.label||'')].concat(s.find||[],s.was||[]).join(' ').toLowerCase())+'">'+
       '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">'+s.icon+'</svg>'+
       '<span>'+escH(T(s.label))+'</span></button>';
   }).join('');
@@ -31824,7 +31828,7 @@ function _setSearchHit(s,q){
   if(!q) return {};
   const lbl=(s.label||'').toLowerCase(), tl=String(T(s.label||'')).toLowerCase();
   if(lbl.includes(q) || tl.includes(q)) return {};
-  const k=(s.find||[]).find(f=>f.includes(q) || (q.length>=3 && q.includes(f)));
+  const k=[...(s.find||[]),...(s.was||[])].find(f=>f.includes(q) || (q.length>=3 && q.includes(f)));
   return k ? {by:k} : null;
 }
 function _settingsLayer(){

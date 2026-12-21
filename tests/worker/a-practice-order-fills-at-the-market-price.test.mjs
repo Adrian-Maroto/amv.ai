@@ -31,7 +31,11 @@ writeFileSync(harness, readFileSync(join(ROOT, 'amv-backend.js'), 'utf8') + '\ne
 
 /* The exchange: one-minute candles ending now, the last close is `px`; `extra` bars are appended. */
 let px = 50000, extra = [];
-const realNow = Date.now.bind(Date); let skew = 0; Date.now = () => realNow() + skew;
+/* The suite's clock starts five seconds into a minute. Its candles are one per
+   minute, and a run that crossed a real minute between setting a candle and
+   asking for it saw a market nobody had set. */
+const realNow = Date.now.bind(Date), t0 = realNow(), inMinute = Math.floor(t0 / 60000) * 60000 + 5000 - t0;
+let skew = 0; Date.now = () => realNow() + inMinute + skew;
 const minute = () => Math.floor(Date.now() / 60000) * 60;
 globalThis.fetch = async (input) => {
   const url = String(input && input.url ? input.url : input);

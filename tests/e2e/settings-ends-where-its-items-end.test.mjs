@@ -62,7 +62,7 @@ section('Search sits at the top of the list, and the list ends with the panel');
              found: [...document.querySelectorAll('#set-modal .sn-btn')].map(b => b.dataset.sp) };
   }, q);
   for (const [q, want] of [['password', 'privacy'], ['language', 'appearance'], ['dark mode', 'appearance'], ['team', 'account'],
-                           ['api keys', 'integrations'], ['invoice', 'billing'], ['export', 'privacy'], ['Platform', 'platform']]) {
+                           ['api keys', 'integrations'], ['connectors', 'integrations'], ['integrations', 'integrations'], ['invoice', 'billing'], ['export', 'privacy'], ['Platform', 'platform']]) {
     const r = await find(q);
     ok(r.layer && r.found[0] === want, 'searching "' + q + '" finds ' + want, r.found);
   }

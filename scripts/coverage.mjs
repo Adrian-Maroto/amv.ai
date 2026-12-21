@@ -34,6 +34,7 @@
    gets a floor the first time floors are updated; until then it is named.
 
    Options: --jobs=N (default 4), --only=<substring> to run a subset,
+   --show=<file> to list the lines of one source file no suite reached,
    --enforce, --update-floors. */
 import { spawn } from 'child_process';
 import { readFileSync, readdirSync, writeFileSync, mkdirSync, rmSync, existsSync } from 'fs';
@@ -60,31 +61,46 @@ const fileAt = (off) => { let lo = 0, hi = starts.length - 1; while (lo < hi) { 
 
 const suites = readdirSync(join(ROOT, 'tests', 'worker')).filter(f => f.endsWith('.test.mjs') && f.includes(ONLY)).sort();
 console.error('running ' + suites.length + ' worker suites with coverage, ' + JOBS + ' at a time…');
-let next = 0, doneN = 0; const failed = [];
-await new Promise((resolve) => {
-  const one = () => {
-    if (next >= suites.length) { if (doneN === suites.length) resolve(); return; }
-    const s = suites[next++];
-    const p = spawn(process.execPath, [join('tests', 'worker', s)], { cwd: ROOT, stdio: 'ignore',
-      env: { ...process.env, NODE_V8_COVERAGE: COV } });
-    const kill = setTimeout(() => p.kill('SIGKILL'), 300000);
-    p.on('exit', (code) => { clearTimeout(kill); if (code) failed.push(s); doneN++; process.stderr.write('\r[' + doneN + '/' + suites.length + ']'); one(); });
-  };
-  for (let i = 0; i < Math.min(JOBS, suites.length); i++) one();
-  if (!suites.length) resolve();
+/* A MEASUREMENT OF A FILE THAT MOVED IS NOT A MEASUREMENT (Dec 21). Two runs on
+   Dec 19 were made in a folder where the Worker was being edited and rebuilt.
+   V8 reports offsets, so every suite after a rebuild marked the wrong code, and
+   the marks of two different layouts laid over each other covered nearly
+   everything: Telegram's module read as 100% where every other run reads 75.7%.
+   Thirty-six floors were raised from those figures, no honest run could reach
+   them, and the server did not deploy for days. So the Worker is compared after
+   every suite, and a run it changed under stops there and writes nothing. */
+const unchanged = () => {
+  let now = ''; try { now = readFileSync(join(ROOT, 'amv-backend.js'), 'utf8'); } catch (e) { now = ''; }
+  if (now === backend) return;
+  console.error('\namv-backend.js changed while it was being measured, so these figures would be wrong. Nothing was written. Run this again in a folder nobody is editing.');
+  process.exit(2);
+};
+const failed = [];
+const runOne = (s) => new Promise((resolve) => {
+  const p = spawn(process.execPath, [join('tests', 'worker', s)], { cwd: ROOT, stdio: 'ignore', env: { ...process.env, NODE_V8_COVERAGE: COV } });
+  const kill = setTimeout(() => p.kill('SIGKILL'), 600000);
+  p.on('exit', (code) => { clearTimeout(kill); resolve(code); });
 });
+let doneN = 0;
+const count = (s, code) => { if (code) failed.push(s); doneN++; process.stderr.write('\r[' + doneN + '/' + suites.length + ']'); unchanged(); };
+/* A suite marked @exclusive breaks the repository's own files on purpose and
+   puts them back, so it runs with nothing beside it - as in tests/run.mjs. This
+   script used to ignore the marker, and the suites next to check.test.mjs were
+   loading a Worker with a deliberate error in it. */
+const alone = suites.filter(s => /@exclusive\b/.test(readFileSync(join(ROOT, 'tests', 'worker', s), 'utf8').slice(0, 4000)));
+for (const s of alone) count(s, await runOne(s));
+const pool = suites.filter(s => !alone.includes(s));
+let next = 0;
+await Promise.all(Array.from({ length: Math.min(JOBS, pool.length) }, async () => { while (next < pool.length) { const s = pool[next++]; count(s, await runOne(s)); } }));
 console.error('');
 /* A suite that failed in the pool runs once more with the machine to itself,
    as the gate's AMV_TEST_RETRY_ALONE does: several suites write helper files
    and bind ports, and four that sort next to each other collided when they
    started together - which read as their code never having run. */
 const retried = failed.splice(0);
-for (const s of retried) {
-  const code = await new Promise((r) => { const p = spawn(process.execPath, [join('tests', 'worker', s)], { cwd: ROOT, stdio: 'ignore',
-    env: { ...process.env, NODE_V8_COVERAGE: COV } }); const k = setTimeout(() => p.kill('SIGKILL'), 300000); p.on('exit', (c) => { clearTimeout(k); r(c); }); });
-  if (code) failed.push(s);
-}
-if (retried.length) console.error('re-ran ' + retried.length + ' alone; ' + failed.length + ' still failing');
+for (const s of retried) if (await runOne(s)) failed.push(s);
+unchanged();
+if (retried.length) console.error('re-ran ' + retried.length + ' alone; ' + failed.length + ' still failing' + (failed.length ? ': ' + failed.join(', ') : ''));
 
 /* covered[i] = 1 if byte i of the bundle was inside a block that ran in any
    suite; seen[i] = 1 if any suite loaded it at all. called: function start
@@ -149,6 +165,22 @@ for (const f of readdirSync(COV)) {
       }
     }
     for (let i = 0; i < N; i++) if (local[i] >= 0) { seen[i] = 1; if (local[i] === 1) covered[i] = 1; }
+  }
+}
+
+/* --show=<file>: the lines of one source file that no suite reached, so raising
+   a figure is reading a list, not guessing. */
+const SHOW = arg('show', '');
+if (SHOW) {
+  const i = files.findIndex(f => f.includes(SHOW));
+  if (i < 0) console.error('no source file matches ' + SHOW);
+  else {
+    let at = starts[i], from = 0;
+    const rows = texts[i].split('\n').map((line, k) => { const o = at; at += line.length + 1; let miss = 0, code = 0;
+      for (let c = 0; c < line.length; c++) { if (/\s/.test(line[c]) || !seen[o + c]) continue; code++; if (!covered[o + c]) miss++; }
+      return { n: k + 1, line, miss, code }; });
+    console.log('\n' + files[i] + ': lines no suite reached');
+    for (const r of rows) { if (!r.miss) { from = 0; continue; } if (!from) console.log('  --'); from = 1; console.log('  ' + String(r.n).padStart(4) + (r.miss < r.code ? ' ~ ' : '   ') + r.line.slice(0, 170)); }
   }
 }
 

@@ -84,6 +84,8 @@ section('Only Studio’s preview can send an edit');
   await page.evaluate(async () => { window.postMessage({ __amv: 'preview-edit', path: 'main:nth-of-type(1) > section:nth-of-type(1) > h2:nth-of-type(1)', before: 'Plans and prices', after: 'forged' }, '*'); await new Promise(x => setTimeout(x, 200)); });
   ok(await page.evaluate((b) => _studioActive().html === b, before), 'a message from anywhere else changes nothing');
   await page.keyboard.press('Escape');
+  /* The key can land in the design's own frame, which passes it on by message. */
+  await page.waitForFunction(() => document.getElementById('st-edit').getAttribute('aria-pressed') === 'false', null, { timeout: 8000 }).catch(() => {});
   ok(await page.evaluate(() => document.getElementById('st-edit').getAttribute('aria-pressed')) === 'false', 'Escape in AMV turns edit mode off');
 }
 

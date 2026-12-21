@@ -16870,3 +16870,43 @@ did, and they went on failing on main unseen, because the push ran the quick
 check and the Worker suites, and browser suites are in neither. Rule: before
 deleting a page function, grep `tests/` as well as `src/`, and run every suite
 that names it.
+
+## 707 (Dec 21) - a push is not a deploy, and "skipped" is not a failure
+
+The page deploys from main by itself; the server deploys only after the tests
+workflow passes on that commit. From Dec 8 to Dec 21, 199 runs in a row were
+red, so the live server stood still while 461 commits reached main - every
+security fix and every new route among them. Nothing said so: a skipped deploy
+is not a failure, and each push had passed the quick check and the Worker
+suites, which run none of the browser suites and none of the coverage floors.
+Main was "green" by a gate that was not the gate.
+**Rule:** after a push to main, read that commit's `tests` run to its end, and
+fix a red one before anything new. "Pushed" is reported as pushed; "live" only
+after `scripts/live-behind.mjs` says so. Both hooks now say how far behind the
+live server is.
+
+## 708 (Dec 21) - a measurement of a file that moved is not a measurement
+
+`scripts/coverage.mjs --update-floors` ran twice on Dec 19 in the folder being
+worked in. The Worker was rebuilt mid-run, V8's offsets then pointed at other
+code, and the two layouts laid over each other marked nearly everything as run:
+Telegram's module read as 100% where every other run reads 75.7%. The floors
+were raised from that, and a ratchet only goes up, so no honest run could pass
+again. Shown by doing it on purpose: 6,000 characters inserted mid-run take one
+suite's Telegram figure from 70% to 96%.
+**Rule:** a script that measures a file checks the file is still the one it
+started with, and writes nothing when it is not. A number that jumps with no
+change behind it is a fault in the measuring, not good news. And whatever runs
+the suites honours `@exclusive` - this one did not, and ran suites beside the
+one that breaks the Worker on purpose.
+
+## 709 (Dec 21) - a fault caught inside another step is given that step's name
+
+Opening a repository writes files to the cloud workspace while the archive is
+still being read. A dropped connection to the WORKSPACE therefore surfaced
+inside the GitHub read, whose catch said "The files could not be fetched from
+GitHub" - and one lost connection ended the copy. The suite had been showing it
+on CI for days as "flaky".
+**Rule:** mark an error with whose it is where it is thrown, not where it is
+caught. And read what an intermittent failure SAYS before calling it noise: of
+the ten that came and went in December, two were the product.

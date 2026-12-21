@@ -42,7 +42,8 @@ await page.screenshot({ path: '/tmp/claude-0/s/637679912587/scratchpad/tasks-wor
 section('See all: the general tasks first, then country after country');
 await page.click('#tk2-body .tk2-all[data-tkcat="Money"]');
 await page.waitForTimeout(300);
-for (let i = 0; i < 3; i++) { const m = await page.$('#tk-more'); if (m) { await m.click(); await page.waitForTimeout(200); } }
+/* Found again at the press: the list redraws, and a button held from before it is no longer on the page. */
+for (let i = 0; i < 3; i++) { const m = page.locator('#tk-more'); if (await m.count()) { await m.click(); await page.waitForTimeout(200); } }
 const all = await page.evaluate(() => [...document.querySelectorAll('#tk2-body .tk-row')].map(b => ({ id: b.dataset.darg, t: b.textContent.trim() })));
 const firstLocal = all.findIndex(r => /^cl-/.test(r.id));
 ok(all.length >= 200, 'more than 200 rows on the page after Show more', all.length);

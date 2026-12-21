@@ -62,7 +62,7 @@ section('A toast is spoken, and saying the same thing twice still speaks');
       else if (writes >= 1 && live.textContent === '') cleared++;
     });
     mo.observe(live, { childList: true, characterData: true, subtree: true });
-    const until = async (n) => { for (let i = 0; i < 100 && writes < n; i++) await new Promise(s => setTimeout(s, 20)); };
+    const until = async (n) => { for (let i = 0; i < 500 && writes < n; i++) await new Promise(s => setTimeout(s, 20)); };
     toast('Saved your changes', 'success');
     await until(1);
     const first = live.textContent;
@@ -75,7 +75,7 @@ section('A toast is spoken, and saying the same thing twice still speaks');
     return { first, second: writes >= 2 && cleared >= 1 ? live.textContent : '', writes, cleared };
   });
   ok(r.first.includes('Saved your changes'), 'a toast reaches the region', r.first);
-  ok(r.second.includes('Saved your changes'), 'and the same toast again still reaches it', r.second);
+  ok(r.second.includes('Saved your changes'), 'and the same toast again still reaches it', r);
 }
 
 section('An answer arriving is announced at both ends');

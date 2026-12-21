@@ -87,7 +87,8 @@ section('The controls that were fixed still wait');
   };
   const waits = [
     ['pauseAllAutonomous', /await _setAutonomyEverywhere\(/],
-    ['_apvDoApprove',      /await AMV_API\.actApproval\(/],
+    ['_apvDoApprove',      /return await _apvSend\(/],
+    ['_apvSend',           /await AMV_API\.actApproval\(/],
     ['hoSend',             /await _hoDeliver\(/],
     ['_mcScheduleServer',  /await AMV_API\._fetch\(/],
   ];

@@ -23,6 +23,9 @@ const harness = join(__dir, '.build', 'ratelimit-head.harness.mjs');
 writeFileSync(harness, src + '\nexport { DB };\n');
 const W = await import(harness + '?t=' + Date.now());
 const worker = W.default;
+/* The suite's clock starts five seconds into a minute: the limit is per minute,
+   and eighty requests that ran across a real one began counting again. */
+{ const realNow = Date.now.bind(Date), t0 = realNow(), shift = Math.floor(t0 / 60000) * 60000 + 5000 - t0; Date.now = () => realNow() + shift; }
 
 const USER = 'dev@example.com';
 const PW = 'A-real-Passw0rd!';

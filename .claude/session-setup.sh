@@ -1,4 +1,11 @@
 #!/bin/sh
+# THE FIRST LINE A SESSION READS: how far behind main the live server is. The
+# server deploys only after a green tests run, a red one skips it in silence,
+# and from Dec 8 to Dec 21 nobody noticed (LESSONS 707). Printed, never a gate.
+here="$(cd "$(dirname "$0")/.." 2>/dev/null && pwd)"
+if command -v node >/dev/null 2>&1 && [ -f "$here/scripts/live-behind.mjs" ]; then
+  timeout 40 node "$here/scripts/live-behind.mjs" 2>/dev/null || true
+fi
 # What the gate needs that a fresh container does not have.
 #
 # bubblewrap: `a-command-cannot-read-your-keys` measures the bridge's file fence,

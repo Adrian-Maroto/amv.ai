@@ -17,6 +17,9 @@ import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 
 const app = await bootApp({ tab: 'chat', user: { name: 'S', email: 's@x.com', ini: 'S' } });
+/* The brief a request carries: what is stored, once it is proved to belong to
+   these messages - the same two steps the product takes. */
+await app.page.evaluate(() => { window._ctxBriefBlock = (conv) => conv && conv.compact ? _ctxBriefText(_ctxVerified(conv, conv.msgs || []).summary) : ''; });
 const { page, errors } = app;
 
 await page.evaluate(() => {

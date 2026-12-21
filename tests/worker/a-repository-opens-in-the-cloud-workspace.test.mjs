@@ -38,6 +38,8 @@ const freePort = () => new Promise(res => { const s = createServer(); s.listen(0
 /* One real cloud bridge per container name, started the first time it is asked for. */
 const machines = new Map(), asked = [];
 let failStart = false, commandTakes = 0, oldMachine = false;
+/* How many of the next file writes lose their connection before they answer. */
+let dropWrites = 0;
 /* The clock the Worker reads, moved forward by a "long" command or a gap. */
 const realNow = Date.now.bind(Date); let skew = 0;
 Date.now = () => realNow() + skew;
@@ -67,6 +69,7 @@ const NS = {
       if (commandTakes) { skew += commandTakes; commandTakes = 0; }
       const m = await machine(id.name);
       const path = new URL(req.url).pathname;
+      if (dropWrites > 0 && /\/write(-many)?$/.test(path)) { dropWrites--; throw new TypeError('fetch failed'); }
       if (oldMachine && path === '/amv-bridge/write-many') return new Response(JSON.stringify({ error: 'unknown_route' }), { status: 404 });
       return fetch('http://127.0.0.1:' + m.port + path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'X-AMV-Bridge-Token': req.headers.get('X-AMV-Bridge-Token') || '' }, body: await req.text() });
     },
@@ -289,6 +292,21 @@ section('A copy refused part way is set aside under a name that says so, and sai
   ok(r.status === 413 && r.d.written >= 1 && /^repos\/hello\.incomplete-\d{4}-/.test(r.d.leftAt || '') && r.d.message.includes(r.d.leftAt), 'refused, with where the part that arrived was put', r.d);
   ok(existsSync(join(box, r.d.leftAt, 'a.txt')) && readFileSync(join(box, 'repos/hello/README.md'), 'utf8') === before, 'it is there, and the copy in repos/hello was not touched', true);
   rmSync(join(box, r.d.leftAt), { recursive: true, force: true });
+}
+
+section('The workspace dropping a connection is the workspace, not GitHub');
+{
+  /* Files are sent while the archive is still arriving, so this used to be
+     caught as a failed download and say so - and one lost connection was the
+     end of the copy (seen seven times on CI in December). */
+  dropWrites = 1;
+  const once = await jsonOf(await call(env, '/v1/computer/checkout', { repo: 'octo/hello' }, pat));
+  ok(once.status === 200 && once.d.ok === true && dropWrites === 0, 'one dropped write is asked again, and the copy finishes', { status: once.status, d: once.d });
+  dropWrites = 99;
+  const never = await jsonOf(await call(env, '/v1/computer/checkout', { repo: 'octo/hello' }, pat));
+  dropWrites = 0;
+  ok(never.status === 502 && never.d.error === 'checkout_partial' && /The copy stopped/.test(never.d.message), 'a workspace that keeps dropping says the copy stopped', never.d);
+  ok(!/GitHub/.test(never.d.message || ''), 'and does not blame GitHub, which answered', never.d.message);
 }
 
 section('AMV opens itself in the cloud workspace, and builds and checks there');

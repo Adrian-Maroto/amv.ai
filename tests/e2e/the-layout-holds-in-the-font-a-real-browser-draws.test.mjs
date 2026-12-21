@@ -121,20 +121,22 @@ section('The plan buttons stay level when the text is wider');
         const g = groups.find(g => Math.abs(g[0] - y) < 40);
         if (g) g.push(y); else groups.push([y]);
       });
-      const notes = [...document.querySelectorAll('.pl2-card .pl2-top')]
-        .filter(n => n.getBoundingClientRect().height > 0)
-        .map(n => Math.round(n.getBoundingClientRect().height));
+      /* Name, price, line, button and list are each a shared row (LAYER A559). */
+      const notes = ['.pl2-name', '.pl2-cost', '.pl2-line', '.pl2-cta', '.pl2-has'].map(s => {
+        const tops = [...document.querySelectorAll('.pl2-card ' + s)].map(n => Math.round(n.getBoundingClientRect().top));
+        return { part: s, cards: tops.length, apart: tops.length ? Math.max(...tops) - Math.min(...tops) : -1 };
+      });
       return { spreads: groups.map(g => Math.max(...g) - Math.min(...g)), notes };
     });
     await page.close();
     ok(r.spreads.length > 0, `there are plan buttons to check at ${width}px`, r.spreads);
     ok(r.spreads.every(s => s === 0), `and every row of them is level at ${width}px`, r.spreads);
     /* The cause, asserted directly: the buttons drift when the block above
-       them is a different height, so the cards share their rows - holding the
-       heading blocks equal is what holds the row level, and it says so when it
-       breaks. */
-    ok(new Set(r.notes).size === 1,
-       `the heading blocks above the buttons are all one height at ${width}px`, JSON.stringify(r.notes));
+       them is a different height, so the cards share their rows - every part of
+       a card starting level with its neighbours is what holds the button level,
+       and it says which part drifted when it breaks. */
+    ok(r.notes.every(n => n.cards === 4 && n.apart === 0),
+       `every part of the four cards starts level at ${width}px`, JSON.stringify(r.notes));
   }
 }
 

@@ -1990,7 +1990,9 @@ function openPlanCompare(highlight){
        and every plan runs on the same engines and the same hardware - the
        difference is how much, which the rows above already say in numbers. */
     ['Team workspaces (roles, shared projects)', p=>isC(p)?'-':(PLAN_RANK[p]>=2?'\u2713':'-')],
-    ['Support', p=>isC(p)?'Priority':(PLAN_RANK[p]>=3?'Dedicated':(PLAN_RANK[p]>=2?'Priority 24/7':(p==='pro'?'Priority':'Community')))],
+    /* No Support row (Dec 21). It sold Community, Priority, Priority 24/7 and
+       Dedicated; every message to AMV goes to the same place in the same
+       order, whatever the plan. It comes back when that is no longer true. */
     ['Hard cap (no overage)', p=>p==='free'?'-':'\u2713'],
   ];
   const colName=p=>isC(p)?T('Custom'):p==='free'?T('Free'):(PLANS[p]||{}).name;

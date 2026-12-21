@@ -29,6 +29,9 @@ const __dir = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dir, '..', '..');
 
 const app = await bootApp({ tab: 'chat' });
+/* The brief a request carries: what is stored, once it is proved to belong to
+   these messages - the same two steps the product takes. */
+await app.page.evaluate(() => { window._ctxBriefBlock = (conv) => conv && conv.compact ? _ctxBriefText(_ctxVerified(conv, conv.msgs || []).summary) : ''; });
 const { page, errors } = app;
 
 section('The split is by weight, not by a count of twenty');

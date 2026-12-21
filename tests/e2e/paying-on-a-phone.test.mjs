@@ -84,7 +84,8 @@ section('They can reach the button that starts an account');
   });
   ok(r.open === true, 'the sign-up sheet opens', r);
 
-  const submit = await reachable('#auth-submit');
+  /* The screen's one main button: a passkey where the device can make one. */
+  const submit = await reachable('#pk-signup');
   ok(submit.found && submit.onScreen,
      'its button is on the screen without hunting for it', submit);
   ok(!submit.covered,
@@ -100,6 +101,8 @@ section('The fields are usable, not just present');
      password, which is one press away. */
   await page.click('#a-use-pw');
   await page.waitForSelector('#a-pass', { state: 'visible' });
+  const go = await reachable('#auth-submit');
+  ok(go.found && go.onScreen && !go.covered && go.h >= 40, 'choosing a password brings its own button, on the screen and big enough to hit', go);
   const fields = [];
   for (const sel of ['#a-name', '#a-email', '#a-pass']) fields.push([sel, await reachable(sel)]);
   const bad = fields.filter(([, r]) => !r.found || !r.onScreen || r.covered);

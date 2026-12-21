@@ -279,12 +279,26 @@ async function computerCheckout(request, env){
   const incoming = 'repos/.' + name + '.incoming-' + crypto.randomUUID().slice(0, 8);
 
   await _computerBillAwake(env, user.email, Date.now());
+  /* THE MACHINE FAILING IS NOT GITHUB FAILING (Dec 21). Files are written
+     while the archive is still being read, so a dropped connection to the
+     workspace surfaced inside the GitHub read and was reported as "The files
+     could not be fetched from GitHub" - and one dropped connection ended the
+     copy. Every fault from the machine is marked as its own, and a write is
+     asked once more: the same bytes in the same place, so twice is the same
+     as once. A command is never repeated. */
   const call = async (route, payload) => {
-    const r = await _computerCall(env, stub, '/amv-bridge/' + route, {
+    const ask = () => _computerCall(env, stub, '/amv-bridge/' + route, {
       headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
+    const fault = (why, more) => Object.assign(new Error(why), { code: 'stop' }, more || {});
+    let r;
+    try{ r = await ask(); }
+    catch(e){
+      if(route !== 'write' && route !== 'write-many') throw fault('computer_dropped');
+      try{ r = await ask(); }catch(e2){ throw fault('computer_dropped'); }
+    }
     const d = await r.json().catch(() => ({}));
-    if(r.status === 401) throw new Error('computer_key');
-    if(!r.ok) throw Object.assign(new Error(String(d.error || ('status_' + r.status))), { status: r.status });
+    if(r.status === 401) throw fault('computer_key');
+    if(!r.ok) throw fault(String(d.error || ('status_' + r.status)), { status: r.status });
     return d;
   };
   /* A copy that stopped is not deleted - the machine refuses recursive

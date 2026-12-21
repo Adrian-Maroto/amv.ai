@@ -5654,7 +5654,9 @@ function _planPitch(key){
       [1,t('<b>One live app</b> at its own address, published in one click'),1],
       [1,t('Multi-file projects, code review &amp; auto-debug')],
       [1,t('Team workspaces, roles &amp; shared projects')],
-      [1,t('<b>{rpm} requests a minute</b> and 24/7 support',{rpm:_rpmForPlan('elite')})],
+      /* It said "and 24/7 support" too. There is one way to reach AMV, the
+         same on every plan and answered when somebody reads it. */
+      [1,t('<b>{rpm} requests a minute</b>',{rpm:_rpmForPlan('elite')})],
     ],
     reassure: t('Full-power engines and agents, without a per-seat bill'),
   },

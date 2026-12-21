@@ -234,7 +234,11 @@ const signInOn = async (pg) => {
      once took longer than 20s, and in a later gate longer than 45s. Still a
      wait for the session itself - the ceiling is only how long before the
      test gives up on it. */
-  await until('the session', () => pg.evaluate(() => !!(S.user && AMV_API.token && !document.getElementById('auth-bg'))), 90000);
+  await until('the session', () => pg.evaluate(() => !!(S.user && AMV_API.token && !document.getElementById('auth-bg'))), 90000)
+    .catch(async (e) => { throw new Error(e.message + ' - the sheet says: ' + JSON.stringify(await pg.evaluate(() => {
+      const v = (id) => document.getElementById(id);
+      return { open: !!v('auth-bg'), error: v('auth-err') ? v('auth-err').textContent : '', email: v('a-email') ? v('a-email').value : null, typedPassword: v('a-pass') ? v('a-pass').value.length : null,
+               button: v('auth-submit') ? v('auth-submit').textContent + (v('auth-submit').disabled ? ' (busy)' : '') : null, user: !!S.user, token: !!AMV_API.token }; }).catch(x => String(x)))); });
 };
 /* Connected shows as a ticked row in Settings, and on Connections as a row of
    Connected accounts (Build 26 audit A012). */

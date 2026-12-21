@@ -207,6 +207,64 @@ section('US stocks, once the owner adds a stock-price key');
   ok(noKey.status === 422 && noKey.d.error === 'no_source' && asked.length === 0, 'without the key, a stock is still answered with the truth and nothing is fetched', noKey.d);
 }
 
+section('Every other way a price source fails: said by name, and never a price');
+{
+  const fresh = async (extra, email, from) => {
+    const e = Object.assign(mkEnv(), extra);
+    const t = (await (await W.default.fetch(new Request('https://api.amv.test/auth/signup', { method: 'POST', headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': from },
+      body: JSON.stringify({ email, name: 'F', password: 'A-real-Passw0rd!', captchaToken: 'tok' }) }), e, ctx)).json()).token;
+    return (symbol, tf) => call(e, { symbol, tf: tf || '1d' }, t).then(jsonOf);
+  };
+  const crypto = await fresh({}, 'fails@example.com', '10.7.3.1');
+  const none = (r, status, code, say) => r.status === status && r.d.error === code && say.test(r.d.message) && !('candles' in r.d);
+  const html = () => new Response('<html>busy</html>', { status: 200 });
+  for (const [why, answers, status, code, say] of [
+    ['the exchange is having trouble (500)', () => J({ message: 'internal' }, 500), 502, 'market_500', /would not give prices just now\. No prices were shown/],
+    ['the exchange says slow down (429)', () => J({ message: 'slow down' }, 429), 502, 'market_429', /would not give prices just now/],
+    ['a web page where prices should be', html, 502, 'market_bad_answer', /not a price history\. Nothing was shown/],
+    ['a market with nothing in it', () => J([]), 502, 'market_bad_answer', /not a price history/],
+    ['a bar with half its numbers', () => J([[T0, 95, 100]]), 502, 'market_bad_answer', /not a price history/],
+    ['a bar whose price is a word', () => J([[T0, 95, 100, 96, 'n/a', 8]]), 502, 'market_bad_answer', /not a price history/],
+  ]) { store.clear(); answer = answers; const r = await crypto('ADA-USD'); ok(none(r, status, code, say), why, r); }
+
+  const stocks = await fresh({ ALPACA_KEY_ID: 'AKID', ALPACA_SECRET_KEY: 'SECRET' }, 'stockfails@example.com', '10.7.3.2');
+  const b = (i) => ({ t: new Date(Date.UTC(2026, 10, 2 + i)).toISOString(), o: 200, h: 203, l: 199, c: 202, v: 1 });
+  for (const [why, answers, status, code, say] of [
+    ['the stock source does not answer', () => { throw new Error('down'); }, 502, 'market_unreachable', /Alpaca did not answer\. No prices were shown/],
+    ['a ticker it does not know (404)', () => J({ message: 'not found' }, 404), 404, 'unknown_symbol', /no US stock called ABCD/],
+    ['a ticker it will not take (422)', () => J({ message: 'invalid' }, 422), 404, 'unknown_symbol', /no US stock called ABCD/],
+    ['the stock source is having trouble (503)', () => J({}, 503), 502, 'market_503', /would not give prices just now/],
+    ['a web page where stock prices should be', html, 502, 'market_bad_answer', /not a price history/],
+    ['bars that are not a list', () => J({ bars: 'soon' }), 502, 'market_bad_answer', /not a price history/],
+    ['the same day twice', () => J({ bars: [b(0), b(0)], next_page_token: null }), 502, 'market_bad_answer', /not a price history/],
+  ]) { store.clear(); stockAnswer = answers; const r = await stocks('ABCD'); ok(none(r, status, code, say), why, r); }
+
+  store.clear(); asked.length = 0; stockAnswer = () => J({ bars: [b(0), b(1)], next_page_token: null });
+  await stocks('IBM'); const again = await stocks('IBM');
+  ok(again.status === 200 && again.d.candles.length === 2 && asked.length === 1 && /Alpaca/.test(again.d.source), 'a stock asked again within the minute comes from the cache, its source still named', { asked: asked.length, source: again.d.source });
+
+  /* A cache that is broken costs a request, never an answer. */
+  const kept = globalThis.caches;
+  globalThis.caches = { default: { async match() { throw new Error('cache down'); }, async put() { throw new Error('cache down'); } } };
+  answer = () => J(good);
+  const c1 = await crypto('BTC-USD'), s1 = await stocks('IBM');
+  Object.defineProperty(globalThis, 'caches', { configurable: true, get() { throw new Error('no cache here'); } });
+  const c2 = await crypto('BTC-USD'), s2 = await stocks('IBM');
+  Object.defineProperty(globalThis, 'caches', { configurable: true, writable: true, value: kept });
+  ok([c1, c2].every(r => r.status === 200 && r.d.candles.length === 3) && [s1, s2].every(r => r.status === 200 && r.d.candles.length === 2), 'with the cache broken or missing, crypto and stocks are still answered from their source', [c1.status, s1.status, c2.status, s2.status]);
+}
+
+section('How often it was asked cannot be checked: it says that, not "slow down"');
+{
+  const e = mkEnv(), t = (await (await W.default.fetch(new Request('https://api.amv.test/auth/signup', { method: 'POST', headers: { 'Content-Type': 'application/json', 'CF-Connecting-IP': '10.7.3.3' },
+    body: JSON.stringify({ email: 'uncounted@example.com', name: 'U', password: 'A-real-Passw0rd!', captchaToken: 'tok' }) }), e, ctx)).json()).token;
+  store.clear(); asked.length = 0;
+  const get = e.AMV_COUNTER.get;
+  e.AMV_COUNTER.get = (n) => { const o = get(n); return { fetch: async (u, init) => { if (JSON.parse((init && init.body) || '{}').op === 'rateCheck') throw new Error('counter down'); return o.fetch(u, init); } }; };
+  const r = await jsonOf(await call(e, { symbol: 'BTC-USD', tf: '1d' }, t));
+  ok(r.status === 503 && /could not check how often/.test(r.d.message) && !/many times/.test(r.d.message) && asked.length === 0, 'said as AMV’s own trouble, and nothing fetched', r);
+}
+
 section('Limited per person');
 {
   answer = () => J(good);

@@ -338,12 +338,12 @@ Companion docs (do not duplicate them here - read them):
 - `npm run check` is the shippability gate (syntax, worker load, build fresh,
   all suites, deploy preflight -> "SHIPPABLE"). Roughly 30 MINUTES: the suites
   run several at a time (`tests/run.mjs`, default four, `--jobs=N` to change it,
-  `--serial` to reproduce something that might be about ordering). The 1,238
-  suites (500 Worker, 738 browser; Dec 21) take ~29 minutes together; serially they took hours, which is why the
+  `--serial` to reproduce something that might be about ordering). The 1,239
+  suites (501 Worker, 738 browser; Dec 21) take ~29 minutes together; serially they took hours, which is why the
   runner is parallel now. Output is buffered per suite and printed in selection
   order, so a parallel transcript reads exactly like a serial one - and a slow
   suite early in the list holds back the printing of everything behind it, which
-  is what the `[n/1238]` counter on stderr is for (it counts whatever was
+  is what the `[n/1239]` counter on stderr is for (it counts whatever was
   selected, so the number moves as suites are added).
   `AMV_TEST_RETRY_ALONE=1` runs a suite that failed in the pool once more with
   the machine to itself and NAMES it in the summary if it then passes - for a
@@ -362,6 +362,14 @@ Companion docs (do not duplicate them here - read them):
   deliberately SKIPS the suites and the workerd stage, so it catches a broken
   build and a stale artifact but NOT a behavioural regression. Use it between
   edits; use the full `npm run check` before calling anything done.
+- **A push is not a deploy.** Render serves the page from main at once; the
+  Worker goes live only after the `tests` workflow passes on that commit, and a
+  red run skips it in silence (from Dec 8 to Dec 21 nothing went live; LESSONS
+  707). After every push, read that run to its end (`gh api`, REST) and fix a
+  red one before starting anything new. `node scripts/live-behind.mjs` says how
+  far behind the live server is; the session start hook prints it first.
+  Coverage floors are part of that run: `node scripts/coverage.mjs --enforce`,
+  in a folder nobody is editing.
 - **Before a push that adds, moves or removes code**, run the Worker suites
   too (`node tests/run.mjs worker`, ~3 minutes): the quick check skips the
   source-reading suites, and twice in one day a push it passed turned main

@@ -33,7 +33,16 @@ case "$branch" in claude/*) ;; *) exit 0 ;; esac
 git fetch --quiet origin main 2>/dev/null || true
 head="$(git rev-parse HEAD 2>/dev/null)"
 base="$(git rev-parse origin/main 2>/dev/null || echo none)"
-[ "$head" != "$base" ] || exit 0
+if [ "$head" = "$base" ]; then
+  # Everything is on main - which is not the same as live. Said at most once
+  # every six hours, and only while main's tests are red (LESSONS 707).
+  said="$ROOT/.git/amv-live-said"
+  if [ ! -f "$said" ] || [ -n "$(find "$said" -mmin +360 2>/dev/null)" ]; then
+    line="$(timeout 40 node scripts/live-behind.mjs 2>/dev/null | tr -d '"\\' | head -1)"
+    case "$line" in *FAILED*) touch "$said" 2>/dev/null; printf '{"systemMessage":"%s"}\n' "$line" ;; esac
+  fi
+  exit 0
+fi
 
 # The branch always goes up: unproven is not the same as unwanted, and work that
 # only exists on one machine is the thing this hook was written to prevent.

@@ -19438,3 +19438,11 @@ html:not(.fs-scaled) .mb{font-size:1.0625rem!important}
 .crew-now-row.fail .crew-now-ic{color:var(--red-txt)}
 .cwp-tz{margin:var(--sp-2) 0 0;color:var(--mu);font-size:var(--t-sm)}
 @media (prefers-reduced-motion:reduce){.crew-now-row.run .crew-now-ic{animation:none}}
+
+/* ── LAYER A569 - The top bar holds still when the app starts; a table reads at the size of its answer ──
+   On a narrow phone the theme button gives way to Sign up. A visitor's Sign up is
+   drawn from the first paint (html.boot-guest) but the button only gave way once
+   the app had started, so the whole header jumped 35px on a slow phone.
+   And a table kept its old 15px when answers went to 17 (A560). */
+@media (max-width:430px){ html.boot-guest #anav #theme-btn{ display:none; } }
+html:not(.fs-scaled) #cm .mb.ai .mtbl-t :is(th,td){font-size:1rem}

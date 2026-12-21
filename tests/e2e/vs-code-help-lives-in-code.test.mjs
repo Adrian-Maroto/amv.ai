@@ -57,7 +57,8 @@ for (const [w, h, pad] of [[320, 568, 16], [390, 844, 16], [1440, 900, 24]]) {
     return { inside: x.left >= d.left && x.right <= d.right && x.top >= d.top && x.bottom <= d.bottom, w: x.width, h: x.height,
              padL: Math.round(first.left - d.left), apart: x.left - t.right >= 0 };
   });
-  ok(g.inside && g.w >= 44 && g.h >= 44, w + 'px: the close button is inside the panel and 44px', g);
+  /* 43.99994 is 44: a browser places boxes in 64ths of a pixel. */
+  ok(g.inside && Math.round(g.w) >= 44 && Math.round(g.h) >= 44, w + 'px: the close button is inside the panel and 44px', g);
   ok(g.padL >= pad && g.apart, w + 'px: the first action starts ' + g.padL + 'px in, and the title never runs under the close button', g);
 }
 

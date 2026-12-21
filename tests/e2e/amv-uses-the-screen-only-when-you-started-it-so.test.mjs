@@ -157,9 +157,14 @@ section('A click lands where it was aimed');
   /* Wait until the window demonstrably takes the pointer: move onto the box
      until the page sees the move, rather than clicking into a window that may
      not be ready (CI lost the first click three times; LESSONS 577). */
+  /* Up to half a minute: on a full machine the window is on the screen well
+     before the browser hands it the pointer. It is entered from outside the
+     box each time, since a pointer already resting there is not a move. */
   const p = await centre('#pad');
   let ready = false;
-  for (let i = 0; i < 20 && !ready; i++) {
+  const until = Date.now() + 30000;
+  for (let i = 0; Date.now() < until && !ready; i++) {
+    if (i) await b.call('screen/act', { kind: 'move', x: p.x + 90, y: p.y + 60 });
     await b.call('screen/act', { kind: 'move', x: p.x + (i % 2), y: p.y });
     ready = await page.evaluate(() => window.__seen.some(e => /^mousemove@.*:pad$/.test(e)));
     if (!ready) await page.waitForTimeout(250);

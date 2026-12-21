@@ -10,7 +10,49 @@ What still needs the owner's own hand is only what the repository cannot do:
 paying for something, or signing up for an account in the owner's name. Those
 are listed at the end, with exactly what to do.
 
-## FIRST: the AI is off on production (read on 2026-10-31)
+## The approval of 2026-12-21 - do not ask for these again
+
+Shown the list of what was waiting on them - stored data for team invitations
+and for ranking Crew jobs, timing how people use AMV, removing the Family plan,
+how Custom is priced, a bank-data provider, a source for local app usage, a
+separate environment for load tests, billing test keys, an API key to score the
+engines, live sign-in tests, and the support promises on Plans - the owner
+answered: "you have my approval, okay? Just remember, will it benefit the
+company? Will it get me closer to billions, right? ... Why do you need my
+approval? You know the goal. You know what you have to do."
+
+So the test is "does it move AMV closer to the goal", applied by whoever is
+doing the work, and written down here with the reason. It does not stretch to:
+charging anybody other than what the screen says, deleting people's data,
+giving an outside party new access, publishing in the owner's name, or
+loosening a check that decides what ships. And it cannot supply what only the
+owner can: an account, a key, a contract, a payment. Those are at the end.
+
+Decided under it:
+
+- **Paid support tiers - NOT PROMISED.** Plans sold "24/7 support", "Priority"
+  and "Dedicated". Every message to AMV goes to one place and is answered when
+  somebody reads it. The rows are gone. They come back the day a team answers
+  them, with the hours they really keep.
+- **The Custom plan - OFF THE TABLE.** A slider from $10 competes with Pro for
+  the same person at half the price, and is a second set of prices that has to
+  be right for ever: every limit, every engine and every refund computed from
+  whatever number somebody dragged to. The leading assistants sell a ladder and,
+  for companies, seats and a contract; AMV has the ladder and Team. It was
+  never sold - checkout refused it - so nobody loses anything. Revisit when
+  a real number of Ultra accounts hit their limit every month: the answer then
+  is a bigger rung, priced once, not a slider.
+- **Family - closed for good.** New members were already refused. It leaves
+  search, navigation and marketing; the people on it keep it, their allowance
+  and their history until they leave.
+- **Team invitations are listed.** A per-team list of who was invited, by whom
+  and what became of it. The secret in the link is still stored once and is
+  never shown again.
+- **Crew ranks jobs by what works**, not only by what people switch on.
+- **How long the main journeys take is measured** - times and outcomes only, no
+  content, no address, and only from people who accepted analytics.
+
+## FIRST: the AI is off on production (read on 2026-10-31, again on 2026-12-08)
 
 The live server's own readiness answer, read by the deploy on 2026-10-31,
 says `"model": false` and `"payments": false`. With no `AMV_MODEL_KEY` on the
@@ -38,6 +80,12 @@ Only the owner can fix this - it is an account and a bill in the owner's name:
 
 After step 2, the next deploy's summary shows "Chat and every AI feature:
 yes". Nothing else needs changing in the code.
+
+**Read again on 2026-12-08**, by the last deploy that went through (f21ed61):
+`model: false`, `payments: false`, `browser: false`, `cloud_computer: false`,
+`job_queue: false`, `postgres: false`; email, the file library, search by
+meaning, notifications and the nightly backup are on. Nothing has deployed
+between then and Dec 21 (LESSONS 707), so there is no newer reading.
 
 ## Decided
 
