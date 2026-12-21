@@ -983,6 +983,19 @@ section('A198: the expired reset page’s button lands on “Forgot password”'
   await fg.close();
 }
 
+section('A187: Help explains memory, chat history, a temporary chat and a project side by side');
+{
+  await app.page.evaluate(() => { try { closeOvr(); } catch (e) {} setTab('help'); });
+  await app.page.waitForSelector('#faq-search', { timeout: 15000 });
+  await app.page.fill('#faq-search', 'temporary');
+  await app.page.waitForTimeout(400);
+  const found = await app.page.evaluate(() => document.getElementById('vc').innerText.replace(/\s+/g, ' '));
+  ok(/difference between memory, chat history, a temporary chat and a project/i.test(found), 'searching "temporary" finds the answer', found.slice(0, 200));
+  const all = await app.page.evaluate(() => document.getElementById('vc').textContent.replace(/\s+/g, ' '));
+  ok(/temporary chat is not saved, does not appear in your history, and nothing from it is added to memory/i.test(all), 'and it says a temporary chat is not saved and adds nothing to memory', all.slice(0, 300));
+  await app.page.evaluate(() => setTab('chat'));
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold') > 0) process.exitCode = 1;
