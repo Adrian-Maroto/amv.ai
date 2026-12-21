@@ -119,6 +119,19 @@ function _mcActiveCard(t){
     : '';
   return `<div class="mc-card"><div class="mc-card-top"><span class="mc-card-t">${escH(t.title||t.type||'Task')}</span><span class="mc-pill ${running?'run':'wait'}">${running?'Running':'Queued'}</span></div>${bar}<div class="mc-card-sub">${running?'AMV is working on this now.':'Waiting to start.'}</div></div>`;
 }
+/* STOP ONE RUN, NOT THE SCHEDULE (Build 26 audit A172). A task running or
+   waiting in the background could only be dealt with by pausing or removing
+   the job that made it. Stop ends this one - the request is cancelled, so it
+   spends nothing more - and leaves any schedule exactly as it was. */
+function _bgStop(id){
+  const t=(_bgQueue.tasks||[]).find(x=>x.id===id); if(!t) return;
+  if(t.status==='queued'){ t.status='stopped'; }
+  else if(t.status==='running'){ t.stopped=true; try{ t._ctrl && t._ctrl.abort(); }catch(e){} }
+  else return;
+  toast(T('Stopped. Its schedule, if it has one, is unchanged.'),'info',5000);
+  try{ if(typeof renderCrewView==='function' && S.tab==='crew') renderCrewView(); }catch(e){}
+}
+try{ window._bgStop=_bgStop; }catch(e){}
 function _mcFailCard(t){
   return `<div class="mc-card fail"><div class="mc-card-top"><span class="mc-card-t">${escH(t.title||'Task')}</span><span class="mc-pill err">Needs you</span></div><div class="mc-card-sub">${escH(t.error||'This task could not complete.')}</div><div class="mc-card-act"><button class="btn mc-mini" data-dact="_mcRetry" data-darg="${escH(t.id)}">Retry</button></div></div>`;
 }
@@ -1800,7 +1813,7 @@ function _crewNowHTML(){
   const live = (x) => x.active !== false && !x.done;
   const goal = (x) => String((x && (x.detail || x.title)) || T('Background job')).slice(0, 140);
   const rows = [];
-  st.active.forEach(t => rows.push({ k: t.status === 'running' ? 'run' : 'wait', t: t.title || t.type || T('Task'),
+  st.active.forEach(t => rows.push({ bg: t.id, k: t.status === 'running' ? 'run' : 'wait', t: t.title || t.type || T('Task'),
     s: t.status === 'running' ? T('Running') : T('Queued'), p: t.status === 'running' ? (+t.progress || 0) : null }));
   /* DUE IS NOT STARTED (Build 21 audit AMV21-81). A job due within the
      minute was drawn as running, with "Starting", though nothing had picked
@@ -1846,7 +1859,7 @@ function _crewNowHTML(){
   const row = (r) => `<li class="crew-now-row ${r.k}"${r.id ? ` data-auto-id="${escH(String(r.id))}"` : ''}>
       <span class="crew-now-dot" aria-hidden="true"></span>
       <span class="crew-now-b">${r.id ? `<button type="button" class="crew-now-t crew-now-open" data-dact="crewOpenAuto" data-darg="${escH(String(r.id))}">${escH(String(r.t))}</button>` : `<span class="crew-now-t">${escH(String(r.t))}</span>`}<span class="crew-now-s">${escH(r.s)}</span>
-        ${r.p != null ? `<span class="crew-now-bar${r.p ? '' : ' indet'}" aria-hidden="true"><span style="width:${Math.max(6, Math.min(100, r.p || 30))}%"></span></span>` : ''}</span></li>`;
+        ${r.p != null ? `<span class="crew-now-bar${r.p ? '' : ' indet'}" aria-hidden="true"><span style="width:${Math.max(6, Math.min(100, r.p || 30))}%"></span></span>` : ''}</span>${r.bg ? `<button type="button" class="btn mc-mini ghost crew-now-stop" data-dact="_bgStop" data-darg="${escH(String(r.bg))}" aria-label="${escH(T('Stop') + ' ' + r.t)}">${escH(T('Stop'))}</button>` : ''}</li>`;
   return `<div class="crew-now-head">
       <h2 id="crew-now-h">${busy ? '<span class="crew-now-live" aria-hidden="true"></span>' : ''}${escH(T('Running now'))}</h2>
       ${on ? `<span class="crew-now-sum">${escH(T('{0} switched on').replace('{0}', on.toLocaleString()))}${nextJob ? ' \u00b7 ' + escH(T('next {0}').replace('{0}', _crewAgo(nextJob.next, true))) : ''}</span>` : ''}

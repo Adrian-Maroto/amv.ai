@@ -33833,7 +33833,7 @@ try {
     var b=e.target.closest && e.target.closest('.snb'); if(b) document.getElementById('amv-tip').classList.remove('on');
   });
   });
-  _idle(()=>{ try{ var _lbl={dashboard:'Dashboard',chat:'New chat',workspaces:'Projects',memory:'Memory',usage:'Usage',billing:'Billing',plans:'Plans',settings:'Settings',help:'Help Center',apps:'Integrations',tasks:'Tasks',integrations:'Integrations',extensions:'Extensions',crew:'Crew',build:'Build',script:'Coding',studio:'Studio',handoff:'Handoff',market:'Marketplace'}; document.querySelectorAll('.snb').forEach(function(b){var t=b.dataset.tab; if(_lbl[t]) b.setAttribute('data-label',_lbl[t]);}); }catch(e){} });
+  _idle(()=>{ try{ var _lbl=Object.assign({}, _TAB_LABELS, {chat:'New chat', extensions:'Extensions'}); document.querySelectorAll('.snb').forEach(function(b){var t=b.dataset.tab; if(_lbl[t]) b.setAttribute('data-label',_lbl[t]);}); }catch(e){} });
 
 } catch(e) {
   console.error('Boot error:', e);
@@ -36323,6 +36323,7 @@ async function _bgRunNext(){
   if(!task) return;
   _bgQueue.running=true;
   task.status='running';
+  task._ctrl=new AbortController();
   /* It used to ask for amv_mk, a key setting nothing has written since the
      engine moved behind the server - so every task failed as "not connected". */
   if(!_aiBackendReady()){task.status='failed';task.error='AMV isn’t connected yet';_bgQueue.running=false;return;}
@@ -36345,7 +36346,7 @@ async function _bgRunNext(){
       if(!msgs.length){task.status='done';task.result='Inbox clear - no unread emails.';}
       else{
         const summary=msgs.map(m=>'From: '+(m.from||'?')+'\nSubject: '+(m.subject||'(no subject)')).join('\n\n');
-        task.result=await aiComplete('Analyze '+msgs.length+' unread emails. What needs urgent attention?\n\n'+summary, null, {model:'amv-pulse', max_tokens:600, noLang:true})||summary;
+        task.result=await aiComplete('Analyze '+msgs.length+' unread emails. What needs urgent attention?\n\n'+summary, null, {model:'amv-pulse', max_tokens:600, noLang:true, signal:task._ctrl.signal})||summary;
         task.status='done';task.progress=100;
       }
     } else if(task.type==='calendar_check'){
@@ -36353,13 +36354,16 @@ async function _bgRunNext(){
       try{ ev=await _connActRun('calendar.list'); }
       catch(e){ task.status='failed'; task.error=String((e&&e.message)||'The calendar could not be read'); _bgQueue.running=false; return; }
       const events=(Array.isArray(ev)?ev:[]).map(e=>(e.start||e.when||'')+': '+(e.title||'')).join('\n');
-      task.result=await aiComplete('Analyze this week\'s calendar. Identify conflicts, suggest focus blocks:\n\n'+events, null, {model:'amv-pulse', max_tokens:600, noLang:true})||events;
+      task.result=await aiComplete('Analyze this week\'s calendar. Identify conflicts, suggest focus blocks:\n\n'+events, null, {model:'amv-pulse', max_tokens:600, noLang:true, signal:task._ctrl.signal})||events;
       task.status='done';task.progress=100;
     } else {
-      task.result=await aiComplete(task.prompt||task.topic||'Help me with: '+task.title, null, {model:(typeof qModel==='function'?qModel('step'):'amv-core'), max_tokens:2000, noLang:true});
+      task.result=await aiComplete(task.prompt||task.topic||'Help me with: '+task.title, null, {model:(typeof qModel==='function'?qModel('step'):'amv-core'), max_tokens:2000, noLang:true, signal:task._ctrl.signal});
       task.status='done';task.progress=100;
     }
-  }catch(e){task.status='failed';task.error=e.message;}
+  }catch(e){ if(!task.stopped){ task.status='failed'; task.error=e.message; } }
+  /* Stopped while it ran: what it was writing is discarded, not saved as a result. */
+  if(task.stopped){ task.status='stopped'; task.result=null; task.error=null; }
+  task._ctrl=null;
   _bgQueue.running=false;
   if(S.tab==='automation') renderAutomationView();
   setTimeout(_bgRunNext,500);

@@ -36801,5 +36801,24 @@
   "it": "Qual è la differenza tra memoria, cronologia delle chat, una chat temporanea e un progetto?",
   "ko": "메모리, 채팅 기록, 임시 채팅, 프로젝트의 차이는 무엇인가요?",
   "ta": "நினைவகம், அரட்டை வரலாறு, தற்காலிக அரட்டை மற்றும் திட்டம் ஆகியவற்றுக்கு என்ன வித்தியாசம்?"
+ },
+ "Stopped. Its schedule, if it has one, is unchanged.": {
+  "es": "Detenido. Su programación, si la tiene, no cambia.",
+  "zh": "已停止。它的计划（如果有）保持不变。",
+  "hi": "रोका गया। इसका शेड्यूल, अगर है, नहीं बदला।",
+  "ar": "تم الإيقاف. جدوله، إن وُجد، لم يتغيّر.",
+  "pt": "Parado. O agendamento, se existir, mantém-se.",
+  "fr": "Arrêté. Sa planification, s’il en a une, reste inchangée.",
+  "de": "Angehalten. Sein Zeitplan, falls vorhanden, bleibt unverändert.",
+  "ja": "停止しました。スケジュールがある場合はそのままです。",
+  "ru": "Остановлено. Расписание, если оно есть, не изменилось.",
+  "id": "Dihentikan. Jadwalnya, jika ada, tidak berubah.",
+  "bn": "থামানো হয়েছে। এর সময়সূচি, যদি থাকে, অপরিবর্তিত।",
+  "ur": "روک دیا گیا۔ اس کا شیڈول، اگر ہے، تبدیل نہیں ہوا۔",
+  "tr": "Durduruldu. Varsa zamanlaması değişmedi.",
+  "vi": "Đã dừng. Lịch chạy của nó, nếu có, vẫn giữ nguyên.",
+  "it": "Interrotto. La sua pianificazione, se c’è, resta invariata.",
+  "ko": "중지했습니다. 일정이 있다면 그대로 유지됩니다.",
+  "ta": "நிறுத்தப்பட்டது. அதன் அட்டவணை, இருந்தால், மாறவில்லை."
  }
 }
