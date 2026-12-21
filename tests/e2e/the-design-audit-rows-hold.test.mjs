@@ -1044,6 +1044,17 @@ section('A191: a skill turns on from its whole row, and says on its own whether 
   await sk.close();
 }
 
+section('A174: every See all on Tasks is a full-size target that names its category');
+{
+  const tk = await bootApp({ viewport: { width: 1280, height: 844 }, tab: 'tasks' });
+  await tk.page.route(/amv\.homes/, r => r.abort());
+  await tk.page.waitForFunction(() => document.querySelectorAll('.tk2-all').length > 0, null, { timeout: 15000 });
+  const r = await tk.page.evaluate(() => [...document.querySelectorAll('.tk2-all')].filter(b => b.offsetParent).map(b => ({ label: b.getAttribute('aria-label') || '', small: __under(b.getBoundingClientRect().height, 44) })));
+  ok(r.length >= 4 && r.every(b => !b.small), 'each one is at least 44px tall with a mouse', r.filter(b => b.small).length);
+  ok(r.every(b => /^See all [\d,.]+ in \S/.test(b.label)), 'and each one is announced with its category, not only a number', r.slice(0, 3).map(b => b.label));
+  await tk.close();
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold') > 0) process.exitCode = 1;

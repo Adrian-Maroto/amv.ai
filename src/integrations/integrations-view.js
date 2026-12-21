@@ -493,7 +493,7 @@ function _tkListHTML(){
   return _tkCats().filter(c => by[c]).map(c => `<section class="tk2-cat">
       <div class="tk2-cat-h"><h2>${escH(T(c))}</h2><span>${escH(T('{0} examples').replace('{0}', by[c].length.toLocaleString()))}</span></div>
       <div class="tk2-list">${by[c].filter(t => !_tkNamesCountry(t)).slice(0, 6).map(_tkRow).join('')}</div>
-      ${by[c].length > by[c].filter(t => !_tkNamesCountry(t)).slice(0, 6).length ? `<button class="cj-link tk2-all" data-tkcat="${escH(c)}">${escH(T('See all {0}').replace('{0}', by[c].length.toLocaleString()))}</button>` : ''}
+      ${by[c].length > by[c].filter(t => !_tkNamesCountry(t)).slice(0, 6).length ? `<button class="cj-link tk2-all" data-tkcat="${escH(c)}" aria-label="${escH(_seeAllLabel(false, by[c].length.toLocaleString(), c))}">${escH(T('See all {0}').replace('{0}', by[c].length.toLocaleString()))}</button>` : ''}
     </section>`).join('');
 }
 /* TASKS ARE UNIVERSAL FIRST (owner, Dec 13): money, travel and the rest as

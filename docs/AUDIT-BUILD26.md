@@ -179,7 +179,7 @@ Order of work (the audit's own): Connections; work stays where it was left; the 
 | A171 | P1 | Design proposal | Crew and tasks | Make missing prerequisites actionable directly on the relevant job. | open | |
 | A172 | P1 | Design proposal | Crew and tasks | Let a person pause a schedule separately from canceling a running job. | open | |
 | A173 | P1 | Design proposal | Crew and tasks | Make job-search assistance distinguish saved searches, drafts and submitted applications. | open | |
-| A174 | P1 | Observed issue | Navigation and discovery | Expand task-category See all hit areas and name the category in the accessible label. | open | |
+| A174 | P1 | Observed issue | Navigation and discovery | Expand task-category See all hit areas and name the category in the accessible label. | done | Tasks' See all was 19px tall with a mouse and was announced as 'See all 959' with no category. Now it is announced 'See all 959 in Money' (the _seeAllLabel Crew already used) and every See all on Tasks and Crew is at least 44px (layer A557). the-design-audit-rows-hold 'A174'; break (label and size off) caught on both; the Tasks suites pass. Also fixed: the A187 Help question was untranslated (every-screen-speaks-the-language-you-chose caught it). |
 | A175 | P1 | Design proposal | Navigation and discovery | Keep task examples clearly distinct from scheduled Crew jobs and live connections. | open | |
 | A176 | P1 | Design proposal | Navigation and discovery | Replace legacy route names in search and navigation with current destinations. | open | |
 | A177 | P1 | Design proposal | Navigation and discovery | Make hidden horizontal filters discoverable without a misleading Back arrow. | open | |

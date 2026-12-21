@@ -36782,5 +36782,24 @@
   "it": "Non esiste una pagina in “{0}”, quindi questa è la chat. Usa il menu o l’Aiuto per trovare ciò che cercavi.",
   "ko": "“{0}”에는 페이지가 없어 채팅을 표시합니다. 메뉴나 도움말에서 원하는 것을 찾아보세요.",
   "ta": "“{0}” என்பதில் பக்கம் இல்லை, எனவே இது அரட்டை. நீங்கள் தேடியதைக் கண்டுபிடிக்க மெனு அல்லது உதவியைப் பயன்படுத்துங்கள்."
+ },
+ "What is the difference between memory, chat history, a temporary chat and a project?": {
+  "es": "¿Qué diferencia hay entre la memoria, el historial de chats, un chat temporal y un proyecto?",
+  "zh": "记忆、聊天记录、临时聊天和项目有什么区别？",
+  "hi": "मेमोरी, चैट इतिहास, अस्थायी चैट और प्रोजेक्ट में क्या अंतर है?",
+  "ar": "ما الفرق بين الذاكرة وسجل الدردشات والدردشة المؤقتة والمشروع؟",
+  "pt": "Qual é a diferença entre memória, histórico de conversas, uma conversa temporária e um projeto?",
+  "fr": "Quelle est la différence entre la mémoire, l’historique des discussions, une discussion temporaire et un projet ?",
+  "de": "Was ist der Unterschied zwischen Erinnerungen, Chatverlauf, einem temporären Chat und einem Projekt?",
+  "ja": "メモリ、チャット履歴、一時チャット、プロジェクトの違いは何ですか？",
+  "ru": "Чем отличаются память, история чатов, временный чат и проект?",
+  "id": "Apa bedanya memori, riwayat obrolan, obrolan sementara, dan proyek?",
+  "bn": "মেমরি, চ্যাট ইতিহাস, অস্থায়ী চ্যাট এবং প্রজেক্টের মধ্যে পার্থক্য কী?",
+  "ur": "میموری، چیٹ ہسٹری، عارضی چیٹ اور پروجیکٹ میں کیا فرق ہے؟",
+  "tr": "Bellek, sohbet geçmişi, geçici sohbet ve proje arasındaki fark nedir?",
+  "vi": "Bộ nhớ, lịch sử trò chuyện, cuộc trò chuyện tạm thời và dự án khác nhau thế nào?",
+  "it": "Qual è la differenza tra memoria, cronologia delle chat, una chat temporanea e un progetto?",
+  "ko": "메모리, 채팅 기록, 임시 채팅, 프로젝트의 차이는 무엇인가요?",
+  "ta": "நினைவகம், அரட்டை வரலாறு, தற்காலிக அரட்டை மற்றும் திட்டம் ஆகியவற்றுக்கு என்ன வித்தியாசம்?"
  }
 }
