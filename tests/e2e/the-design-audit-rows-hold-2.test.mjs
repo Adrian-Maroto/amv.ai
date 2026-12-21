@@ -161,6 +161,21 @@ section('A017, A018: connection cards share one square logo slot with a named st
   await page.evaluate(() => setTab('chat'));
 }
 
+section('A185: Account keeps personal settings, the workspace and developer tools apart');
+{
+  const r = await page.evaluate(async () => {
+    goSettings('account'); for (let i = 0; i < 40 && ![...document.querySelectorAll('h2')].some(h => h.offsetParent && /^Team$/.test(h.textContent.trim())); i++) await new Promise(x => setTimeout(x, 100));
+    const acc = [...document.querySelectorAll('h2')].filter(h => h.offsetParent).map(h => h.textContent.trim());
+    goSettings('integrations'); await new Promise(x => setTimeout(x, 1000));
+    const dev = document.body.textContent;
+    setTab('chat');
+    return { acc, devKeys: /API keys/.test(dev) };
+  });
+  const i = (n) => r.acc.indexOf(n);
+  ok(i('Account') === 0 && i('Team') > 0 && i('Invite') > i('Team') && i('About AMV.AI') > i('Projects'), 'your own settings first, then the workspace (Team, Invite, Projects) under its own headings, then About', r.acc);
+  ok(!r.acc.some(h => /API|developer/i.test(h)) && r.devKeys, 'and developer tools live under Connectors, not in Account', r);
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold-2') > 0) process.exitCode = 1;
