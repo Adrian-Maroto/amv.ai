@@ -758,6 +758,23 @@ section('A205: the same notice shows and is announced once, and no more than thr
   ok(r.live.length === 3 && r.live.some(t => /Undo/.test(t)), 'at most three at once, and the one with Undo is kept', r.live);
 }
 
+section('A204: every dialog’s primary action is the one primary blue');
+{
+  const colours = {};
+  for (const f of ['openStatusPanel', 'openTerms', 'openPrivacy', 'openJobHunt', 'createWorkspaceModal', 'openUsage']) {
+    const got = await app.page.evaluate(async f => {
+      try { closeOvr(); } catch (e) {}
+      if (typeof window[f] !== 'function') return ['missing ' + f];
+      await window[f](); await new Promise(x => setTimeout(x, 700));
+      return [...document.querySelectorAll('#ovr .bp')].filter(b => b.offsetParent).map(b => getComputedStyle(b).backgroundColor);
+    }, f);
+    for (const c of got) (colours[c] = colours[c] || []).push(f);
+  }
+  await app.page.evaluate(() => { try { closeOvr(); } catch (e) {} });
+  const accent = await app.page.evaluate(() => { const b = document.createElement('button'); b.className = 'btn bp'; document.body.appendChild(b); const c = getComputedStyle(b).backgroundColor; b.remove(); return c; });
+  ok(Object.keys(colours).length === 1 && colours[accent], 'one colour for every primary button, and it is the product’s own', colours);
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 if (report('the-design-audit-rows-hold') > 0) process.exitCode = 1;
