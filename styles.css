@@ -15529,11 +15529,6 @@ html[dir="rtl"] .oc{ right:auto; left:11px; }
   max-width:100%;transition:border-color .15s var(--ease),background .15s var(--ease)}
 .as-starter:hover{border-color:var(--accent);background:var(--s2)}
 .as-starter:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
-.as-share{margin:var(--sp-2) 0 var(--sp-3)}
-.as-share summary{cursor:pointer;color:var(--accent);font-size:var(--t-sm);min-height:44px;display:flex;align-items:center}
-.as-share input[type=text]{width:100%;max-width:420px;margin-bottom:var(--sp-2)}
-.as-share .btn{min-height:44px;margin-right:var(--sp-2)}
-.as-files{display:flex;gap:var(--sp-2);align-items:center;font-size:var(--t-sm);margin:var(--sp-1) 0 var(--sp-3);min-height:44px}
 
 /* ═══ LAYER A313 - Extra usage: the packs and the Billing row ═════════════ */
 .cr-ob .cr-bal{margin:0 0 var(--sp-3);font-size:var(--t-md)}
@@ -19446,3 +19441,21 @@ html:not(.fs-scaled) .mb{font-size:1.0625rem!important}
    And a table kept its old 15px when answers went to 17 (A560). */
 @media (max-width:430px){ html.boot-guest #anav #theme-btn{ display:none; } }
 html:not(.fs-scaled) #cm .mb.ai .mtbl-t :is(th,td){font-size:1rem}
+
+/* ── LAYER A570 - Who was invited sits in the team roster (Build 26 audit A189) ── */
+.team-when{display:block;margin-top:2px;color:var(--mu);font-size:var(--t-sm);line-height:1.5}
+#team-invites:not(:empty){margin-top:4px}
+.team-inv-r{display:flex;align-items:center;gap:var(--sp-2);flex-wrap:wrap;justify-content:flex-end}
+.team-inv-s{font-size:var(--t-sm);color:var(--mu);white-space:nowrap}
+.team-inv-st{padding:1px var(--sp-2);border:1px solid var(--bd);border-radius:var(--r-pill)}
+.team-inv[data-state="pending"] .team-inv-st{color:var(--accent-txt);border-color:currentColor}
+/* A role beside a name is a word, not a box the size of a button. */
+.vrow .team-role{display:inline-block;padding:1px var(--sp-2);border-radius:var(--r-pill);background:none;font-size:var(--t-sm);color:var(--mu)}
+.team-inv .btn{min-height:44px;font-size:var(--t-sm)}
+@media (max-width:560px){ .team-inv{flex-direction:column;align-items:stretch!important} .team-inv-r{justify-content:flex-start} .team-inv-r .btn{margin-left:auto} }
+
+/* ── LAYER A571 - What of a project is not on the screen, said above it (Build 26 audit A083) ── */
+.dev-cut p{margin:0;text-wrap:balance}
+.dev-cut-b{min-height:44px;padding:0 var(--sp-3);border:0;background:none;color:var(--accent-txt);font:inherit;cursor:pointer}
+.dev-cut-b:hover{text-decoration:underline}
+#dev-log>[tabindex="-1"]:focus{outline:none}

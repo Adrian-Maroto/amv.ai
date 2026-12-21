@@ -23,6 +23,14 @@ function _loadSessions(){
   try{ const v=load(_sessKey()); _SESSIONS = Array.isArray(v)?v:[]; }catch(e){ _SESSIONS=[]; }
   return _SESSIONS;
 }
+/* The one way the list is written: a project past a megabyte goes to this
+   device's project store, and the list holds its pointer (big-project.js); a
+   design keeps its words and its recent pages (_studioTrim), so one saved
+   before that was so gets smaller the next time anything is. */
+function _sessStore(){
+  for(const s of _SESSIONS) if(s && s.kind==='studio') ((s.state||{}).artifacts||[]).forEach(_studioTrim);
+  return store(_sessKey(), window._bpOut ? window._bpOut(_SESSIONS) : _SESSIONS);
+}
 const _SAVED={ at:0, bad:0 };
 try{ window._SAVED=_SAVED; }catch(e){}
 function _persistSessions(){
@@ -36,7 +44,7 @@ function _persistSessions(){
        room, the save fails loudly (_notifyStorageFull) instead of choosing
        what to throw away. */
     /* When it last worked, and whether the last try did (A084, shown in Coding). */
-    if(store(_sessKey(), window._bpOut ? window._bpOut(_SESSIONS) : _SESSIONS)) _SAVED.at=Date.now(), _SAVED.bad=0; else _SAVED.bad=1;   /* big projects live in IndexedDB (big-project.js) */
+    if(_sessStore()) _SAVED.at=Date.now(), _SAVED.bad=0; else _SAVED.bad=1;
     // Recents/Dev/Lab aren't AMVState keys, so tell the sync layer explicitly.
     try{ window.dispatchEvent(new Event("amv:sessions-changed")); }catch(e){}
   }catch(e){ if(_isQuotaErr(e)) _notifyStorageFull(); }
@@ -54,7 +62,7 @@ function _sessMadeTitle(project){
   }catch(e){}
   return '';
 }
-function _sessTitleFor(kind, state){
+function _sessTitleFor(kind, state, was){
   try{
     if(kind==='dev'){
       /* NAMED BY WHAT WAS MADE (owner, Dec 15, suggestion 23): the page's own
@@ -64,6 +72,10 @@ function _sessTitleFor(kind, state){
       if(state.name) return String(state.name).slice(0,42);
       const made=_sessMadeTitle(state.project);
       if(made) return made;
+      /* Past its latest forty turns the first request is no longer here to be
+         read, and the project was renamed after whatever came forty turns
+         later. It keeps the name it has. */
+      if(state.cut>0 && was) return was;
       const firstUser=(state.log||[]).find(l=>l.role==='user'&&l.text);
       if(firstUser) return firstUser.text.slice(0,42);
       if(state.name||state.activePath) return state.name||state.activePath.split('/').pop();
@@ -73,19 +85,43 @@ function _sessTitleFor(kind, state){
       if(c) return c.trim().slice(0,42);
     }
     if(kind==='studio'){
-      const a=(state.artifacts||[]).find(x=>x.id===state.activeId)||(state.artifacts||[])[0];
+      /* As a Coding project is: by its first design's own title, or what was
+         first asked for. It took the latest change's words, so a coffee shop
+         was called "Add a price list" (found Dec 21). */
+      const a=(state.artifacts||[]).find(x=>x&&x.html)||(state.artifacts||[])[0];
+      const made=a&&_sessMadeTitle({'index.html':{content:a.html}}); if(made) return made;
+      const first=a&&((a.before||[])[0]||(a.history||[])[0]);
+      if(first&&first.brief) return first.brief.slice(0,42);
       if(a&&a.brief) return a.brief.slice(0,42);
       if(a&&a.name) return a.name;
     }
   }catch(e){}
   return (SESSION_KINDS[kind]?.label||'Session');
 }
+/* THE LATEST FORTY TURNS TRAVEL WITH THE PROJECT; the ones before them move to
+   this device's project store (big-project.js) and are let go here only once
+   they are there (`_DEV.kept`) - so closing the tab in between loses nothing.
+   A device whose store does not work keeps 120, and the count of what was let
+   go is said above the conversation (Build 26 A083). */
+const DEV_TURNS=40, DEV_TURNS_MAX=120;
+const _devTurnN=(m)=>(m&&m.gap)||1;   // a gap stands for the turns another device has
+function _devTurnsOut(){
+  const log=_DEV.log||[]; let k=0, cut=_DEV.logCut|0;
+  while(k<log.length-DEV_TURNS && (k<log.length-DEV_TURNS_MAX || cut<(_DEV.kept|0))){ cut+=_devTurnN(log[k]); k++; }
+  return { log:log.slice(k), cut };
+}
+function _devOlderKeep(id){
+  const old=(_DEV.log||[]).slice(0,-DEV_TURNS), base=_DEV.logCut|0; if(!old.length) return;
+  const to=base+old.reduce((n,m)=>n+_devTurnN(m),0);
+  _lazyLoad('big-project.js',()=>!!window._bpTurnsKeep).then(k=>k&&window._bpTurnsKeep(id,base,old)).then(ok=>{ if(ok && _activeSession.dev===id && (_DEV.kept|0)<to) _DEV.kept=to; });
+}
+const _devChars=(proj)=>{ let n=0; for(const k in proj||{}) n+=String((proj[k]||{}).content||'').length; return n; };
 function _sessSnapshot(kind){
   try{
     /* deploySlug is saved WITH the session (Build 20 audit L20-01): it is
        which site this build publishes to, and it belongs to this build only. */
-    if(kind==='dev')    return { log:(_DEV.log||[]).slice(-40), lang:_DEV.lang, project:_DEV.project, activePath:_DEV.activePath, curCode:_DEV.curCode, curLang:_DEV.curLang,
-                                 deploySlug:_DEV.deploySlug||'', deployedOnce:!!_DEV.deployedOnce, name:_DEV.name||'', gh:_DEV.gh||null, fromDesign:_DEV.fromDesign||null, handoff:_DEV.handoff||null, view:Object.assign({},_DEV.view,{panel:_DEV.txPanel||''}), cut:(_DEV.logCut||0)+Math.max(0,(_DEV.log||[]).length-40) };
+    if(kind==='dev')    return { ..._devTurnsOut(), ...(_DEV.projectRef?{projectRef:_DEV.projectRef}:{}), lang:_DEV.lang, project:_DEV.projectRef?Object.assign({},_DEV.project):_DEV.project, activePath:_DEV.activePath, curCode:_DEV.curCode, curLang:_DEV.curLang,
+                                 deploySlug:_DEV.deploySlug||'', deployedOnce:!!_DEV.deployedOnce, name:_DEV.name||'', gh:_DEV.gh||null, fromDesign:_DEV.fromDesign||null, handoff:_DEV.handoff||null, view:Object.assign({},_DEV.view,{panel:_DEV.txPanel||''}) };
     if(kind==='lab')    return { lang:_LAB.lang, code:_LAB.code, files:_LAB.files||[], chat:(_LAB.chat||[]).slice(-30), deploySlug:_LAB.deploySlug||'' };
     if(kind==='studio') return { artifacts:_STUDIO.artifacts, activeId:_STUDIO.activeId, prompt:_STUDIO.prompt };
   }catch(e){}
@@ -93,32 +129,49 @@ function _sessSnapshot(kind){
 }
 function _sessHasContent(kind, snap){
   try{
-    if(kind==='dev')    return (snap.log||[]).some(l=>l.role==='user') || Object.keys(snap.project||{}).length>0 || !!snap.curCode;
+    if(kind==='dev')    return snap.cut>0 || (snap.log||[]).some(l=>l.role==='user') || Object.keys(snap.project||{}).length>0 || !!snap.curCode;
     if(kind==='lab')    return !!(snap.code && snap.code.trim() && !snap.code.trim().startsWith(_LAB_DEFAULT_CODE));
     if(kind==='studio') return (snap.artifacts||[]).some(a=>a.html || a.brief);
   }catch(e){}
   return false;
 }
+/* Written down: the one place a workspace becomes a saved session. */
+function _sessSave(kind){
+  /* FILES MADE WHERE THE PROJECT'S OWN ARE NOT ARE A PROJECT OF THEIR OWN
+     (found Dec 21). Its files are on another device and only the conversation
+     is here; saved over it, one new file would be the newest copy of the whole
+     project, and replace the real one on the device that has it. */
+  if(kind==='dev' && _DEV.filesAt==='away' && Object.keys(_DEV.project||{}).length){
+    const was=_SESSIONS.find(s=>s.id===_activeSession.dev);
+    _DEV.name=(String((was&&was.title)||_DEV.name||'').slice(0,38)+' (2)').trim();
+    _DEV.projectRef=null; _DEV.filesAt=''; _activeSession.dev='';
+    toast(T('Saved as a separate project, so the one on your other device is not changed.'),'info',7000);
+  }
+  const snap=_sessSnapshot(kind);
+  if(!_sessHasContent(kind, snap)) return;
+  let id=_activeSession[kind];
+  let rec=id ? _SESSIONS.find(s=>s.id===id) : null;
+  if(!rec){
+    id='sess_'+Date.now().toString(36)+_rid(3);
+    rec={ id, kind, title:'', updated:0, state:{} };
+    _SESSIONS.push(rec);
+    _activeSession[kind]=id;
+  }
+  rec.state=snap;
+  rec.title=rec.userTitle||_sessTitleFor(kind, snap, rec.title);
+  rec.updated=Date.now();
+  /* A project past a megabyte goes to the device's project store, so what puts
+     it there is fetched before it is saved: saved without it, one repository
+     filled the five megabytes every chat on this device shares. */
+  if(kind==='dev' && !window._bpOut && _devChars(snap.project)>1000000) _lazyLoad('big-project.js',()=>!!window._bpOut).then(_persistSessions);
+  else _persistSessions();
+  if(kind==='dev') _devOlderKeep(id);
+  try{ renderHist(); }catch(e){}
+}
 function _sessTouch(kind){
   if(!SESSION_KINDS[kind]) return;
   clearTimeout(_sessSaveTimers[kind]);
-  _sessSaveTimers[kind]=setTimeout(()=>{
-    const snap=_sessSnapshot(kind);
-    if(!_sessHasContent(kind, snap)) return;
-    let id=_activeSession[kind];
-    let rec=id ? _SESSIONS.find(s=>s.id===id) : null;
-    if(!rec){
-      id='sess_'+Date.now().toString(36)+_rid(3);
-      rec={ id, kind, title:'', updated:0, state:{} };
-      _SESSIONS.push(rec);
-      _activeSession[kind]=id;
-    }
-    rec.state=snap;
-    rec.title=rec.userTitle||_sessTitleFor(kind, snap);
-    rec.updated=Date.now();
-    _persistSessions();
-    try{ renderHist(); }catch(e){}
-  }, 700);
+  _sessSaveTimers[kind]=setTimeout(()=>_sessSave(kind), 700);
 }
 function _sessNew(kind){ _activeSession[kind]=''; }
 // Save the active session for a kind RIGHT NOW (no debounce). Used when the
@@ -126,21 +179,7 @@ function _sessNew(kind){ _activeSession[kind]=''; }
 function _sessFlush(kind){
   if(!SESSION_KINDS[kind]) return;
   clearTimeout(_sessSaveTimers[kind]);   // only this kind's pending save
-  try{
-    const snap=_sessSnapshot(kind);
-    if(!_sessHasContent(kind, snap)) return;
-    let id=_activeSession[kind];
-    let rec=id ? _SESSIONS.find(s=>s.id===id) : null;
-    if(!rec){
-      id='sess_'+Date.now().toString(36)+_rid(3);
-      rec={ id, kind, title:'', updated:0, state:{} };
-      _SESSIONS.push(rec);
-      _activeSession[kind]=id;
-    }
-    rec.state=snap; rec.title=rec.userTitle||_sessTitleFor(kind, snap); rec.updated=Date.now();
-    _persistSessions();
-    try{ renderHist(); }catch(e){}
-  }catch(e){}
+  try{ _sessSave(kind); }catch(e){ _logErr('sessions.flush', e); }
 }
 // Called when leaving a workspace tool: flush its work to Recents, then clear
 // the active pointer so the NEXT visit starts a fresh session automatically
@@ -244,6 +283,9 @@ const _TOOL_DEFAULTS = {
      last one's errors and could be told a change broke something it never
      ran. */
   dev: { log:[], project:{}, activePath:'', curCode:'', curLang:'', curRun:null, logCut:0, view:null, txPanel:'',
+         /* Where this project's files and its earlier turns are when they are
+            not in the page (_devReadBack below). */
+         projectRef:null, filesAt:'', older:null, kept:0, opening:null,
          deploySlug:'', deployedOnce:false, lastHTML:'', name:'', files:[], gh:null, fromDesign:null,
          handoff:null, dirHandle:null, usingWorkspace:false, busy:false,
          compact:null, atHome:false, queue:[], stop:false, ctrl:null,
@@ -287,6 +329,22 @@ function _resetToolState(kind){
   }catch(e){}
 }
 try{ window._TOOL_DEFAULTS=_TOOL_DEFAULTS; window._TOOL_KEEP=_TOOL_KEEP; }catch(e){}
+/* WHAT A CODING SESSION KEEPS IN THIS DEVICE'S PROJECT STORE, READ BACK
+   (big-project.js): its files when they are past a megabyte, and the turns
+   before its latest forty. `filesAt` says how that went - 'reading', 'away'
+   (they are on another device), 'failed' (they could not be read just now) or
+   '' - and the note above the conversation says it in words. */
+function _devReadBack(id){
+  if(_DEV.projectRef) _DEV.filesAt='reading';
+  const paint=()=>{ if(_activeSession.dev===id && window._devNotes) window._devNotes(); };
+  return (_DEV.opening=_lazyLoad('big-project.js',()=>!!window._bpIn).then(async k=>{
+    const at=k ? await window._bpIn(id) : 'failed', older=k ? await window._bpTurnsGet(id) : null;
+    if(_activeSession.dev!==id) return;
+    _DEV.filesAt=_DEV.projectRef ? at : '';
+    _DEV.older=older && older.filter(t=>t.n<_DEV.logCut);
+    _DEV.opening=null; paint();
+  }).catch(e=>{ _logErr('project.readback', e); if(_activeSession.dev!==id) return; _DEV.filesAt=_DEV.projectRef?'failed':''; _DEV.opening=null; paint(); }));
+}
 async function _sessStopThenResume(k, id){
   const st = _toolStateObj(k); if(!st) return;
   try{ st.stop = true; }catch(e){}
@@ -343,10 +401,14 @@ function _sessResume(id){
     if(k==='dev'){
       _DEV.deploySlug = st.deploySlug||''; _DEV.deployedOnce = !!st.deployedOnce; _DEV.name = st.name||''; _DEV.gh = st.gh||null; _DEV.fromDesign = st.fromDesign||null; _DEV.handoff = st.handoff||null;
       _DEV.log = Array.isArray(st.log)?st.log:[];
-      _DEV.logCut = st.cut|0;   // earlier turns not kept, said above the conversation (A083)
+      _DEV.logCut = _DEV.kept = st.cut|0;   // the turns before these: _devReadBack finds them (A083)
       _DEV.lang = st.lang||'js';
-      _DEV.project = st.project||{};
-      if(st.projectRef) _lazyLoad('big-project.js',()=>!!window._bpIn).then(k=>k&&window._bpIn(id));
+      _DEV.project = Object.assign({}, st.project);   // a copy: what is made here reaches the saved one when it is saved
+      _DEV.projectRef = st.projectRef||null;
+      /* A session saved by a device that did not have its files may have lost
+         the pointer to them (before Dec 21 a look on a phone did that), so an
+         empty project is looked for as well. `noFiles`: the person removed them. */
+      if(st.projectRef || st.cut>0 || (!Object.keys(_DEV.project).length && !st.noFiles)) _devReadBack(id);
       _DEV.activePath = st.activePath||'';
       /* How it was being looked at - panel, place in the conversation, split (A080; code-view.js). */
       _DEV.view = st.view ? Object.assign({}, st.view, { back:1 }) : null; _DEV.txPanel = (st.view && st.view.panel) || '';
@@ -382,10 +444,43 @@ function _sessResume(id){
   setTab(tab);
   _resumingSession=false;
 }
+/* THE PROJECT STORE IS SHARED BY EVERYBODY WHO USES THIS BROWSER (found Dec
+   21: the second person to open Coding erased the first one's large projects,
+   and erasing the device left them all behind). It holds, by session id, a
+   large project's files, a project's pictures ("a:") and its earlier turns
+   ("t:"). These two are here rather than in big-project.js because deleting
+   and erasing must not depend on fetching anything.
+
+   Every session any account on this device lists. It throws when a list cannot
+   be read, and then nothing may be called a stray. */
+function _projLive(){
+  const ids=new Set();
+  for(let i=0;i<localStorage.length;i++){
+    const k=localStorage.key(i);
+    if(/(^|\|)amv_sessions(_guest)?$/.test(k)) (JSON.parse(localStorage.getItem(k))||[]).forEach(s=>s&&ids.add(s.id));
+  }
+  return ids;
+}
+/* Everything the store holds for the sessions `gone` names, removed. */
+function _projDrop(gone){
+  return new Promise(res=>{
+    if(typeof indexedDB==='undefined'){ res(); return; }
+    const r=indexedDB.open('amv-projects',1);
+    r.onupgradeneeded=()=>r.transaction.abort();   // nothing was ever kept here, so nothing is made
+    r.onerror=e=>{ e.preventDefault(); res(); };
+    r.onsuccess=()=>{
+      const db=r.result, t=db.transaction('p','readwrite'), o=t.objectStore('p'), q=o.getAllKeys();
+      q.onsuccess=()=>q.result.forEach(k=>{ if(gone(String(k).replace(/^[at]:/,''))) o.delete(k); });
+      t.oncomplete=()=>{ db.close(); res(); };
+      t.onabort=()=>{ db.close(); _logErr('projects.drop', t.error); res(); };
+    };
+  });
+}
 function _sessDelete(id){
   /* Remembered as deleted, so another device's copy cannot bring it back. */
   try{ _tombAdd('sessions', [id]); }catch(e){ _logErr('sessions.forget', e); }
   _SESSIONS = _SESSIONS.filter(s=>s.id!==id);
+  _projDrop(x=>x===id);
   /* DELETED MEANS GONE FROM THE SCREEN TOO (Build 20 audit L20-03). The open
      workspace still held the deleted session's work, so the next save - the
      700ms one, or leaving the tab - wrote it straight back under a new id.
@@ -1998,6 +2093,10 @@ function _slugFromPath(){
 function _tabFromURL(){
   try{
     const m=/^#\/([a-z]+)$/.exec(location.hash||'');
+    /* The address in a family invitation's email. Family is listed in Settings
+       only for a family's own members, and somebody just invited is not one
+       yet - "go to Settings, then Family" led them to a list without it. */
+    if(m && m[1]==='family'){ S.settingsPane='family'; return 'settings'; }
     if(m) return _tabForSlug(m[1]);
     /* No hash. A path we recognise means the host rewrote to get here. */
     const hit=_tabForSlug(_slugFromPath());
@@ -2501,12 +2600,21 @@ function eraseDeviceData(email){
      key goes first - without it what is left can never be read - then every
      record of this account's. Other accounts on the device keep theirs. */
   try{ _webJarErase(who); }catch(e){}
+  /* So are large projects, a project's pictures and its earlier turns. Read
+     before the lists go: whose they are is only written there. */
+  const mine = new Set((Array.isArray(_SESSIONS) ? _SESSIONS : []).map(s => s && s.id));
+  ['amv_sessions','amv_sessions_guest'].forEach(k => { try{ (JSON.parse(localStorage.getItem(prefix + k)) || []).forEach(s => s && mine.add(s.id)); }catch(e){ _logErr('erase.sessions', e); } });
   try{
     for(let i = localStorage.length - 1; i >= 0; i--){
       const k = localStorage.key(i);
       if(k && k.indexOf(prefix) === 0){ localStorage.removeItem(k); removed++; }
     }
   }catch(e){}
+  /* Everything there that nobody left on this device lists - theirs, and
+     anything no list names. If somebody else's list cannot be read, only what
+     is known to be theirs. */
+  let others = null; try{ others = _projLive(); }catch(e){ _logErr('erase.projects', e); }
+  _projDrop(id => others ? !others.has(id) : mine.has(id));
   // Keys that live OUTSIDE the per-account namespace but are still personal to
   // whoever was signed in. Device preferences (theme, accent, language, rail,
   // reduced motion, backend URL, cookie choice) are deliberately NOT here: they

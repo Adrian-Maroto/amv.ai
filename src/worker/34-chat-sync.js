@@ -40,7 +40,7 @@ function _syncWeight(it){
   if(!it || typeof it !== 'object') return 0;
   let w = 0;
   if(Array.isArray(it.msgs)) w += it.msgs.length * 10;
-  if(it.state) w += 5;
+  if(it.state) w += it.state.projectRef ? 4 : 5;   // a project by its pointer never beats the same one with its files
   if(typeof it.text === 'string') w += Math.min(5, it.text.length / 500);
   return w;
 }

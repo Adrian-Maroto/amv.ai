@@ -175,6 +175,26 @@ section('Someone already in a family is not offered to start one');
   ok(!(await page.evaluate(() => !!document.getElementById('fam-inv-send'))), 'and no invitation form', true);
 }
 
+section('Somebody only invited: the address in the email opens the invitation, and no menu offers Family');
+{
+  /* Not in a family, so Settings and search do not list it (Build 26 A129) -
+     and the email used to say "go to Settings, then Family". */
+  await page.evaluate(() => { saveStr('amv_plan', 'free'); S.settingsPane = 'account'; setTab('chat'); history.replaceState(null, '', location.pathname + '#/family'); });
+  await page.reload();
+  await page.waitForFunction(() => typeof window.setTab === 'function' && !!document.getElementById('set-pane'), null, { timeout: 15000 }).catch(() => {});
+  const at = await page.evaluate(() => ({ tab: S.tab, pane: S.settingsPane }));
+  ok(at.tab === 'settings' && at.pane === 'family', 'opened by its address, from a fresh load, for an account on Free', at);
+  await openPane(`function(path){
+    if(/family\\/get/.test(path)) return { ok:true, parentOf:null, childOf:null };
+    if(/family\\/pending/.test(path)) return { ok:true, invitations:[{ id:'fi_1', from:'mum@x.com', expiresAt: Date.now()+8e7, pays:true }] };
+    return { ok:true };
+  }`);
+  const r = await page.evaluate(async () => { saveStr('amv_plan', 'free'); renderSettingsView(); await new Promise(x => setTimeout(x, 500));
+    return { text: document.getElementById('set-pane').textContent, code: !!document.getElementById('fam-code-fi_1'), listed: [...document.querySelectorAll('.settings-nav .sn-btn')].map(b => b.dataset.sp) }; });
+  ok(/mum@x\.com/.test(r.text) && r.code, 'who asked, and the box for the code', r.text.slice(0, 200));
+  ok(r.listed.length > 3 && !r.listed.includes('family'), 'while the Settings list has no Family in it', r.listed);
+}
+
 section('It fits on a phone');
 {
   await page.setViewportSize({ width: 390, height: 844 });

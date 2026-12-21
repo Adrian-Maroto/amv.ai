@@ -1047,6 +1047,9 @@ async function autoCreate(request, env){
        evidence and a missing `use` is a broken job. */
     boosts,
     country,
+    /* Which catalogue job it came from, so finishing it can be counted
+       (90b-jobs-finished.js). Absent for anything typed from scratch. */
+    ...(srcId ? { src: srcId } : {}),
     ...(agent ? { agent } : {}),
     tier: budget.free ? 'free' : 'paid',
     created: Date.now(), runs: 0, lastError: null, active: true

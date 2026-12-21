@@ -983,6 +983,7 @@ async function _route(request, env, ctx) {
     case '/v1/tasks/popular': return tasksPopular(request, env);
     case '/v1/public-config': return publicConfig(request, env);
     case '/v1/visit':        return recordVisit(request, env);
+    case '/v1/journey':      return recordJourney(request, env);
     case '/auth/signup':     return authSignup(request, env);
     case '/auth/login':      return authLogin(request, env);
     case '/auth/login/verify': return authLoginVerify(request, env);
@@ -1173,6 +1174,7 @@ async function _route(request, env, ctx) {
     case '/team/join':       return teamJoin(request, env);
     case '/team/invite/peek':    return teamInvitePeek(request, env);
     case '/team/invite/decline': return teamInviteDecline(request, env);
+    case '/team/invite/revoke':  return teamInviteRevoke(request, env);
     case '/team/joinlink':       return teamJoinLink(request, env);
     case '/team/joinlink/peek':  return teamJoinLinkPeek(request, env);
     case '/team/joinlink/use':   return teamJoinLinkUse(request, env);

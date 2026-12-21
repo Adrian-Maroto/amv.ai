@@ -80,8 +80,16 @@ section('A child joins only by confirming in their own inbox');
   /* A parent cannot put somebody in their family by typing an address. The code
      is generated on the server and emailed to the account being added, and only
      that account can redeem it. */
+  let mail = null; const plain = globalThis.fetch;
+  globalThis.fetch = async (u, init) => { if (/resend/.test(String(u && u.url || u))) mail = JSON.parse(init.body); return plain(u, init); };
+  env.APP_URL = 'https://amv.test/';
   const inv = await W.linkInvite(req({ owner: 'kid@x.com', id: 'i1', scopes: ['family'] }, parentTok), env);
+  globalThis.fetch = plain;
   ok(inv.status === 200, 'the invitation is accepted for sending', inv.status);
+  /* Somebody invited is not in a family yet, and Settings lists Family only
+     for those who are - so the email gives the page's own address. */
+  ok(mail && /sign in to AMV as kid@x\.com, open https:\/\/amv\.test\/#\/family and enter this code: \d{6}/.test(mail.text) && !/go to Settings, then Family/.test(mail.text),
+     'the email opens the page itself, and does not send them to a menu that has no Family in it', mail && mail.text);
   const i1 = await inviteId('kid@x.com', kidTok);
   ok(/^fi_/.test(i1), 'the child finds it in their own pending list, on any device', i1);
   const pend = await jget(await W.familyPending(req({}, kidTok), env));

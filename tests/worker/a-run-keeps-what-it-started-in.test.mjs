@@ -33,14 +33,16 @@ function sessions(extra = {}) {
     _SESSIONS: [A, B], _activeSession: { dev: 'A' }, _sessSaveTimers: {}, _resumingSession: false,
     _DEV: { log: A.state.log.slice(), project: Object.assign({}, A.state.project), curCode: 'A saved', deploySlug: 'site-a', lastHTML: '<p>A</p>', name: 'A', busy: false, stop: false },
     _LAB: {}, _STUDIO: { artifacts: [] }, _LAB_DEFAULT_CODE: '', _rid: () => String(++seq), _persistSessions: () => {}, _sessTitleFor: () => 't',
-    renderHist: () => {}, _logErr: () => {}, _tombAdd: () => {}, setTab: (t) => { c.S.tab = t; }, toasts: [],
+    renderHist: () => {}, _logErr: (w, e) => { throw e; }, _tombAdd: () => {},
+    /* The device's project store (big-project.js) is not part of this. */
+    DEV_TURNS: 40, DEV_TURNS_MAX: 120, _devTurnN: m => (m && m.gap) || 1, _devChars: () => 0, _devOlderKeep: () => {}, _devReadBack: () => {}, _projDrop: () => {}, setTab: (t) => { c.S.tab = t; }, toasts: [],
     _TOOL_DEFAULTS: { dev: { log: [], project: {}, activePath: '', curCode: '', curLang: '', deploySlug: '', deployedOnce: false, lastHTML: '', name: '', busy: false, queue: [], stop: false, ctrl: null },
                       lab: { code: '', files: [], chat: [], busy: false, deploySlug: '' }, studio: { artifacts: [], activeId: '', prompt: '' } },
     ...extra });
   c.toast = (m) => c.toasts.push(m);
   c.setTimeout = (fn) => { const id = ++seq; timers.set(id, fn); return id; };
   c.clearTimeout = (id) => timers.delete(id);
-  run(c, fns('_sessSnapshot', '_sessHasContent', '_sessTouch', '_sessFlush', '_sessResume', '_sessDelete', '_toolStateObj', '_resetToolState'));
+  run(c, fns('_devTurnsOut', '_sessSnapshot', '_sessHasContent', '_sessSave', '_sessTouch', '_sessFlush', '_sessResume', '_sessDelete', '_toolStateObj', '_resetToolState'));
   return { c, A, B, timers, fire: () => { for (const [id, f] of [...timers]) { timers.delete(id); f(); } } };
 }
 
@@ -123,10 +125,10 @@ section('A message sent while routing is in flight stays in its chat (B20-C06)')
 function studio() {
   const pending = [];
   const c = ctx({ _rid: () => Math.random().toString(36).slice(2), _sessTouch: () => {}, _persistSessions: () => {}, _studioShowCanvas: () => {}, _studioStatus: () => {},
-    _studioRenderPreview: (h) => { c.shown = h; }, _studioRenderArtifacts: () => {}, dnaPromptBlock: () => '', _DNA: {} /* the page's DNA; a design remembers its token version from it */, _userStyle: () => '', _sectionModel: () => '', _QUALITY_UI: '', _STUDIO_HONEST: '',
+    _studioRenderPreview: (h) => { c.shown = h; }, _studioRenderArtifacts: () => {}, dnaPromptBlock: () => '', _DNA: {} /* the page's DNA; a design remembers its token version from it */, _userStyle: () => '', _sectionModel: () => '', _QUALITY_UI: '', _STUDIO_HONEST: '', _REPLY_RULE: '', _studioMade: () => '', _studioSaveAway: () => {}, DSN_VERSIONS: 30, DSN_CHARS: 400000, DSN_WORDS: 400,
     extractCode: (s) => s, $: () => ({ value: 'refine it' }), _errText: (e) => String(e), _STUDIO: { artifacts: [], activeId: '', prompt: '' },
     aiComplete: (prompt) => new Promise(resolve => pending.push(resolve)) });
-  run(c, fns('_studioActive', '_studioNewArtifact', '_studioSetHTML', '_studioIsShown', '_studioCreate', '_studioRefine'));
+  run(c, fns('_studioActive', '_studioNewArtifact', '_studioTrim', '_studioSetHTML', '_studioIsShown', '_studioRead', '_studioAsk', '_studioTalk', '_studioTake', '_studioFirst', '_studioCreate', '_studioRefine'));
   return { c, pending };
 }
 section('Two designs started together each get their own (B20-C01)');
@@ -176,7 +178,7 @@ section('Lab changes a large file by exact edits, never by a whole-file rewrite 
   const ta = { value: 'change start to 3', style: {} }, editor = { value: code, dispatchEvent() {} };
   const mk = (reply) => {
     const c = ctx({ _LAB: { busy: false, lang: 'js', code, chat: [] }, $: (id) => id === 'lab-ask' ? ta : id === 'lab-code' ? editor : null, _labChatRender: () => {},
-      _labBusy: () => {}, _labStat: () => {}, _sectionModel: () => '', _sessTouch: () => {}, Event: class {}, LAB_WHOLE_FILE_MAX: 24000, LAB_PROMPT_CODE_MAX: 120000,
+      _labBusy: () => {}, _labStat: () => {}, _sectionModel: () => '', _sessTouch: () => {}, Event: class {}, LAB_WHOLE_FILE_MAX: 24000, LAB_PROMPT_CODE_MAX: 120000, _REPLY_RULE: '',
       aiComplete: async (prompt, sys) => { c.sys = sys; return reply; } });
     run(c, fns('_labProposed', '_labAsk'));
     return c;

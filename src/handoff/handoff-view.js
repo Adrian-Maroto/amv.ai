@@ -143,7 +143,8 @@ function _hoCard(h, dir){
       ${hist?`<ul class="ho-hist" aria-label="${escH(T('Earlier'))}">${hist}</ul>`:''}
       ${dir==='in'&&h.status!=='done'?`<div class="ho-act"><button class="btn bs" data-dact="hoDone" data-darg="${escH(h.id)}">${escH(T('Mark as done'))}</button></div>`
         :dir==='in'&&h.status==='done'?`<div class="ho-act"><button class="btn bs" data-dact="hoReopen" data-darg="${escH(h.id)}">${escH(T('Reopen'))}</button></div>`
-        :dir==='out'&&_HO_UNSENT.indexOf(h.status)>=0?`<div class="ho-act"><button class="btn bs" data-dact="hoResend" data-darg="${escH(h.id)}">${escH(T('Send again'))}</button></div>`:''}
+        :dir==='out'&&_HO_UNSENT.indexOf(h.status)>=0?`<div class="ho-act"><button class="btn bs" data-dact="hoResend" data-darg="${escH(h.id)}">${escH(T('Send again'))}</button></div>`
+        :dir==='out'&&h.item&&h.status!=='sending'?`<div class="ho-act"><button class="btn bs" data-dact="hoAsSent" data-darg="${escH(h.id)}">${escH(T('As it was sent'))}</button></div>`:''}
     </div>`;
 }
 function renderHandoffView(){
@@ -566,6 +567,7 @@ async function _hoDeliver(rec){
   if(!(window.AMV_API && AMV_API.live)) return { status:'not_sent', code:'needs_service' };
   /* The work, read from where it lives NOW - a retry sends what is there at
      the retry, not a copy frozen when the first attempt failed. */
+  if(rec.work && !(await _hoLoad(rec.work.kind, _hoLocalByRef(rec.work.kind, rec.work.ref)))) return { status:'failed', error:T('This project’s files are not on this device. Hand it over from the device that has them.') };
   const work = rec.work ? _hoWorkData(rec.work) : null;
   if(rec.work && !work) return { status:'failed', error:'The attached work is no longer on this device.' };
   try{
@@ -607,7 +609,7 @@ async function hoSend(){
   if(to.trim().toLowerCase()==='crew'){
     rec.status='crew';
     /* An agent reads text, so the attached work goes to it as text. */
-    if(work){ const txt=_hoWorkText(work); if(txt) rec.context=(rec.context?rec.context+'\n\n':'')+txt; }
+    if(work){ await _hoLoad(work.kind, _hoLocalByRef(work.kind, work.ref)); const txt=_hoWorkText(work); if(txt) rec.context=(rec.context?rec.context+'\n\n':'')+txt; }
     const out=_hoOut(); out.unshift(rec); _hoSaveOut(out);
     const ap=_cwApprovals(); ap.unshift({id:'a'+Date.now(),icon:'\u{1F91D}',title:'Handoff: '+rec.title,preview:rec.context||'(no notes)'}); _cwSaveApprovals(ap);
     toast('Handed off to your Crew agent','info');
@@ -626,9 +628,10 @@ async function hoSend(){
      in front of the person who just sent it. */
   S._hoInbox='sent'; S._hoNoSync=true; setTab('handoffs');
 
-  _HO_SENDING=true;
+  _HO_SENDING=true; journey('handoff');
   let r;
   try{ r=await _hoDeliver(rec); }finally{ _HO_SENDING=false; }
+  journey('handoff', r.status==='waiting' ? 'ok' : 'fail');
   _hoSetStatus(rec.id, r.status);
   if(r.id){ const o=_hoOut(); const x=o.find(y=>y.id===rec.id); if(x){ x.id=r.id; _hoSaveOut(o); } }
   _hoRedraw();
@@ -798,6 +801,16 @@ function _hoDataOf(kind, rec){
   return rec.state ? { state: rec.state } : null;
 }
 function _hoWorkData(work){ return _hoDataOf(work.kind, _hoLocalByRef(work.kind, work.ref)); }
+/* A PROJECT GOES WITH ITS FILES (found Dec 21). A large one is saved as a
+   pointer to files in this device's project store (big-project.js); sent as it
+   was saved, the other person got an empty project and this side was told it
+   had been handed over. Read back first; false when they are not here. */
+async function _hoLoad(kind, rec){
+  if(kind !== 'dev' || !rec || !(rec.state || {}).projectRef) return true;
+  const w = (await _lazyLoad('big-project.js', () => !!window._bpWhole)) ? await window._bpWhole(rec) : null;
+  if(!w) return false;
+  rec.state = w.state; return true;
+}
 function _hoWorkText(work){
   const r = _hoLocalByRef(work.kind, work.ref); if(!r) return '';
   return work.kind === 'chat' ? _hoConvText(r) : _hoSessText(r);
@@ -909,6 +922,40 @@ function _hoGone(hid){
   b.addEventListener('click', (e) => { e.stopPropagation(); box.remove(); _hoOpenItem(hid); });
   box.appendChild(b);
 }
+/* The work, put on this device as itself: a chat, or a design or project. */
+function _hoMakeLocal(item, title){
+  let rec;
+  if(item.kind === 'chat'){
+    rec = newConvObj(title);
+    rec.msgs = ((item.data && item.data.msgs) || []).map(m => Object.assign({}, m));
+    S.convs.unshift(rec);
+  } else {
+    rec = { id:'sess_' + Date.now().toString(36) + _rid(3), kind:item.kind, title:title || 'Untitled', updated:Date.now(),
+            state:(item.data && item.data.state) || {} };
+    _SESSIONS.push(rec);
+  }
+  return rec;
+}
+/* AS IT WAS SENT (Build 26 audit A100). Opening a sent handoff opens the work
+   as it is now, with everything both people did since - and there was no way to
+   see what had actually been handed over. This opens that version as the
+   sender's own copy: it has no link back, so nothing done to it reaches the
+   shared work, and pressing again opens the same copy. */
+async function hoAsSent(hid){
+  const conv = (S.convs||[]).find(c => c && c.hoWas === hid), sess = ((typeof _SESSIONS !== 'undefined' && _SESSIONS) || []).find(x => x && x.hoWas === hid);
+  if(conv){ loadConv(conv.id); return; }
+  if(sess){ _sessResume(sess.id); return; }
+  let item;
+  try{ item = await AMV_API.handoffItem(hid, 'sent'); }
+  catch(e){ toast((e && e.message) || T('That work could not be opened.'), 'error', 6000); return; }
+  const day = _hoDay(+item.at || 0);
+  const rec = _hoMakeLocal(item, T('{0} (as sent {1})').replace('{0}', () => item.title || T('Untitled')).replace('{1}', () => day));
+  rec.hoWas = hid;
+  _hoSave(item.kind);
+  toast(T('This is your own copy of what you sent on {0}. Changing it does not change the shared work.').replace('{0}', () => day), 'info', 6000);
+  if(item.kind === 'chat') loadConv(rec.id); else _sessResume(rec.id);
+}
+window.hoAsSent = hoAsSent;
 async function _hoOpenItem(hid){
   let found = _hoFindLocal(hid);
   let item = null;
@@ -921,21 +968,13 @@ async function _hoOpenItem(hid){
   const me = (S.user && S.user.email) || '';
   if(!found && item){
     const role = item.from === me ? 'from' : 'to';
-    let rec;
-    if(item.kind === 'chat'){
-      rec = newConvObj(item.title);
-      rec.msgs = ((item.data && item.data.msgs) || []).map(m => Object.assign({}, m));
-      S.convs.unshift(rec);
-    } else {
-      rec = { id:'sess_' + Date.now().toString(36) + _rid(3), kind:item.kind, title:item.title || 'Untitled', updated:Date.now(),
-              state:(item.data && item.data.state) || {} };
-      _SESSIONS.push(rec);
-    }
+    const rec = _hoMakeLocal(item, item.title);
     rec.ho = { id:hid, v:item.v, role, sig:'' };
     rec.ho.sig = _hoSig(item.kind, rec);
     _hoSave(item.kind);
     found = { kind:item.kind, rec };
   } else if(found && item){
+    await _hoLoad(found.kind, found.rec);
     const r = _hoApply(found.kind, found.rec, item);
     if(r.changed){ _hoSave(found.kind); if(_hoWho(item)) toast(T('Updated with {0}’s latest work').replace('{0}', _hoWho(item)), 'success'); }
     if(r.ahead) _hoPushSoon(true);
@@ -956,6 +995,7 @@ async function _hoPullIntoNow(localId){
   const kind = c ? 'chat' : s.kind;
   let item; try{ item = await AMV_API.handoffItem(rec.ho.id); }catch(e){ return; }
   if(!(+item.v > +(rec.ho.v || 0))) return;
+  await _hoLoad(kind, rec);
   const r = _hoApply(kind, rec, item);
   if(r.changed){ _hoSave(kind); _hoShowIfOpen(kind, rec); if(_hoWho(item)) toast(T('Updated with {0}’s latest work').replace('{0}', _hoWho(item)), 'success'); }
   if(r.ahead) _hoPushSoon(true);
@@ -990,7 +1030,17 @@ async function _hoPushAll(){
     }
   } finally { _hoPushing = false; }
 }
+const HO_MAX_CHARS = 900000;   // what one shared copy holds on the server (HOITEM_MAX_BYTES)
 async function _hoPushOne(kind, rec, depth){
+  if(!(await _hoLoad(kind, rec))) return;
+  /* A project that outgrew what can be shared is said once, instead of being
+     refused by the server on every change with nobody told. */
+  const big = kind === 'dev' && _devChars((rec.state || {}).project) > HO_MAX_CHARS;
+  if(big !== !!rec.ho.big){
+    rec.ho = Object.assign({}, rec.ho, { big }); _hoSave(kind);
+    if(big) toast(T('“{0}” has grown too large to share, so your changes from here on stay with you. Hand over a smaller part to keep working on it together.').replace('{0}', () => rec.title || T('Untitled')), 'info', 10000);
+  }
+  if(big) return;
   const data = _hoDataOf(kind, rec); if(!data) return;
   /* THE SNAPSHOT THAT WAS SENT is what the server acknowledges (Build 21
      audit AMV21-52). The signature used to be taken when the answer came

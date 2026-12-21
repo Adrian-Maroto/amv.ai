@@ -502,6 +502,23 @@ phone/tablet/computer, dark and light, signed in and out, and Arabic: 153
 checks. Not measurable here: Safari and Firefox engines (only Chromium is
 installed; the nightly lane runs them), and the live site.
 
+## Queued Dec 21 (the owner, looking at pictures of Coding)
+
+1. **(Done Dec 21.) A reply says what was made, and never just "Done".** In the owner's words:
+   "when you say add a price list, it can't say done. This page now has what
+   you asked for. It should say like, okay, done, added a price list, or maybe
+   it may ask like, okay, like what color ... instead of saying like make a page
+   for a coffee shop, it just say, [okay], I made a page for a coffee shop. I
+   included this. Do you want to change this?" So, in Coding and in Studio: name
+   what was made or added, say what it includes, and ask one useful question
+   about it; ask first when something needed is missing. (The words in those
+   pictures were filler from a test, but Studio's own fallbacks are as empty:
+   "Done. The preview shows the change." and "Here is the first version. The
+   preview shows it.")
+2. **(Done Dec 21.) "Run on your computer" goes from the Coding screen.** "Additionally, it
+   shouldn't say run on computer." Connecting a computer stays where it is set
+   up, and Coding still says where code ran when that matters.
+
 ## How this queue is used
 - Nothing here starts until the earlier Coding/Design audit work is done AND
   the owner has said yes.

@@ -377,25 +377,25 @@ section('A080: a project comes back as it was being looked at');
   await page.evaluate(() => setTab('chat'));
 }
 
-section('A083: a project that keeps only its latest turns says how many came before');
+section('A083: a project saved before its earlier messages were kept says how many are missing');
 {
+  /* What is kept, and showing it, is in a-long-project-keeps-its-first-turns. */
   const r = await page.evaluate(async () => {
+    const wait = (ms) => new Promise(x => setTimeout(x, ms));
     const now = Date.now(), log = []; for (let i = 0; i < 30; i++) { log.push({ role: 'user', text: 'Ask ' + i }); log.push({ role: 'ai', text: 'Answer ' + i }); }
-    _SESSIONS = [{ id: 'sess_c', kind: 'dev', title: 'Long one', updated: now, state: { log: [], project: { 'index.html': { content: '<h1>x</h1>' } }, activePath: 'index.html' } }];
-    _persistSessions(); _sessResume('sess_c'); for (let i = 0; i < 80 && !document.getElementById('dev-log'); i++) await new Promise(x => setTimeout(x, 100));
-    _DEV.log = log; _sessFlush('dev');
-    const st0 = _SESSIONS.find(x => x.id === 'sess_c').state, saved = { log: { length: st0.log.length }, cut: st0.cut };
-    _sessResume('sess_c'); await new Promise(x => setTimeout(x, 600));
-    const note = (document.getElementById('dev-cut') || {}).textContent || '';
-    const above = document.getElementById('dev-cut') && document.getElementById('dev-cut').nextElementSibling === document.getElementById('dev-log');
-    _DEV.log.push({ role: 'user', text: 'one more' }); _DEV.log.push({ role: 'ai', text: 'ok' }); _sessFlush('dev');
-    const again = _SESSIONS.find(x => x.id === 'sess_c').state.cut;
-    _SESSIONS = [{ id: 'sess_d', kind: 'dev', title: 'Short', updated: now, state: { log: log.slice(0, 4), project: { 'a.html': { content: 'x' } }, activePath: 'a.html' } }]; _persistSessions(); _sessResume('sess_d'); await new Promise(x => setTimeout(x, 600));
-    return { kept: saved.log.length, cut: saved.cut, note, above, again, short: !!document.getElementById('dev-cut') };
+    _SESSIONS = [{ id: 'sess_c', kind: 'dev', title: 'Long one', updated: now, state: { log: log.slice(-40), cut: 20, project: { 'index.html': { content: '<h1>x</h1>' } }, activePath: 'index.html' } }];
+    const open = async (id) => { _sessResume(id); for (let i = 0; i < 80 && (_DEV.opening || !window._devNotes || !document.getElementById('dev-log')); i++) await wait(50); await wait(200); };
+    const said = () => { const b = document.getElementById('dev-cut'); return b ? { text: b.textContent, button: !!b.querySelector('button'), above: b.nextElementSibling === document.getElementById('dev-log') } : null; };
+    _persistSessions(); await open('sess_c'); const first = said();
+    _DEV.log.push({ role: 'user', text: 'one more' }); _DEV.log.push({ role: 'ai', text: 'ok' }); _sessFlush('dev'); await wait(400); _sessFlush('dev');
+    const st = _SESSIONS.find(x => x.id === 'sess_c').state, then = { log: st.log.length, cut: st.cut };
+    await open('sess_c'); const two = said(); document.querySelector('#dev-cut button').click(); await wait(300); const after = said(), n = _DEV.log.length;
+    _SESSIONS = [{ id: 'sess_d', kind: 'dev', title: 'Short', updated: now, state: { log: log.slice(0, 4), project: { 'a.html': { content: 'x' } }, activePath: 'a.html' } }]; _persistSessions(); await open('sess_d');
+    return { first, then, two, after, n, short: !!document.getElementById('dev-cut') };
   });
-  ok(r.kept === 40 && r.cut === 20, 'sixty turns: the latest forty kept, twenty counted', r);
-  ok(/20 earlier turns of this project are not kept on this device/.test(r.note) && r.above, 'and the conversation says so, above it', r);
-  ok(r.again === 22, 'the count adds up as the project goes on', r.again);
+  ok(r.first && /^20 earlier messages of this project are not kept on this device\.$/.test(r.first.text) && r.first.above && !r.first.button, 'the conversation says so, above it', r.first);
+  ok(r.then.log === 40 && r.then.cut === 22, 'the count adds up as the project goes on', r.then);
+  ok(r.two.button && r.n === 42 && /^20 earlier/.test(r.after.text) && !r.after.button, 'what is let go from now on is kept, and the twenty that are gone are still said', r);
   ok(!r.short, 'a project that lost nothing says nothing', r.short);
   await page.evaluate(() => setTab('chat'));
 }

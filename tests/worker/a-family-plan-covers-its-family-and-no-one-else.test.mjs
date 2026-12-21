@@ -106,5 +106,15 @@ section('Bought only where its price is set; the webhook grants it');
   ok(W.PLAN_FROM_PRICE(env)['price_fam'] === 'family', 'and a payment for that price grants Family');
 }
 
+section('Closed: nothing offers it to anybody new (Build 26 audit A129)');
+{
+  const env = mkEnv({ STRIPE_PRICE_FAMILY: 'price_fam', STRIPE_SECRET_KEY: 'sk_test' });
+  const cfg = await (await W.default.fetch(new Request('https://api.amv.test/v1/public-config'), env, { waitUntil() {}, passThroughOnException() {} })).json();
+  ok(!('familyPlan' in cfg), 'the page is not told Family can be bought, even with its price set', cfg.familyPlan);
+  const src = readFileSync(join(ROOT, 'src', 'worker', '60-readiness.js'), 'utf8');
+  const item = src.slice(src.indexOf("id: 'stripePriceFamily'"), src.indexOf("id: 'paypal'"));
+  ok(/Nothing for new customers: the Family plan is closed/.test(item) && !/Selling the Family plan/.test(item), 'and the owner’s setup screen no longer describes selling it', item.slice(0, 200));
+}
+
 report();
 done();

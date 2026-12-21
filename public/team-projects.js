@@ -250,9 +250,13 @@ function _renderTeamManageNow(vc, team){
        '<p style="font-size:var(--t-sm);color:var(--mu);margin:0">Only the owner can change the plan.</p>')+
       '</div>'
     : '';
+  /* When somebody came by an invitation, their own row says so (A189). */
+  const joinedLine=(em)=>{ const r=(team.invites||[]).find(x=>x.state==='accepted'&&x.email===em);
+    return r?'<span class="team-when">'+escH(T('Joined on {0}, invited by {1}.').replace('{0}',()=>_teamDay(r.done)).replace('{1}',()=>r.by||T('the team')))+'</span>':''; };
   const memberRows=(team.members||[]).map(m=>
     '<div class="vrow"><span>'+escH(m.email)+(m.email===myEmail?' <span style="color:var(--mu)">(you)</span>':'')+
-    (m.seated===false?' <span class="team-role" style="background:rgba(245,158,11,.14);color:var(--gold-txt)">no seat</span>':'')+'</span>'+
+    (m.seated===false?' <span class="team-role" style="background:rgba(245,158,11,.14);color:var(--gold-txt)">no seat</span>':'')+
+    joinedLine(m.email)+'</span>'+
     '<span style="display:flex;align-items:center;gap:10px">'+
     // the owner sets anyone else's role; everybody else sees it
     (isOwner&&m.role!=='owner'
@@ -285,7 +289,7 @@ function _renderTeamManageNow(vc, team){
     '</div>'+
     (canManage?'<div class="ss2"><h3>Invite a teammate</h3><div class="sf" style="max-width:480px"><div class="team-inv-row"><div class="team-inv-mail"><label class="lbl">Email</label><input type="email" id="team-invite-email" placeholder="teammate@company.com" autocomplete="off"></div><div><label class="lbl">Role</label><select id="team-invite-role" class="sel"><option value="member">'+escH(T('Member'))+'</option><option value="admin">'+escH(T('Admin'))+'</option><option value="viewer">'+escH(T('Viewer'))+'</option></select></div><button class="btn bp" id="team-invite-btn" style="font-size:var(--t-sm)">Invite</button></div></div><div id="team-invite-result"></div></div>':'')+
     (canManage?'<div class="ss2" id="team-joinlink"><h3>'+escH(T('Join link for a whole school or company'))+'</h3><div id="tjl-body" aria-live="polite"><div style="color:var(--mu);font-size:var(--t-sm);padding:6px 0">'+escH(T('Loading\u2026'))+'</div></div></div>':'')+
-    '<div class="ss2"><h3>Members</h3><div class="vbreak">'+memberRows+'</div></div>'+
+    '<div class="ss2"><h3>Members</h3><div class="vbreak">'+memberRows+'</div><div class="vbreak" id="team-invites"></div></div>'+
     (canManage?'<div class="ss2"><h3>'+escH(T('Usage this month'))+'</h3>'+
       '<p style="font-size:var(--t-sm);color:var(--mu);line-height:1.6;margin:0 0 10px">'+escH(T('Totals only, never what anybody asked. Counted from what the team pays for, by calendar month (UTC).'))+'</p>'+
       '<div id="team-usage"><div style="color:var(--mu);font-size:var(--t-sm);padding:8px 0">'+escH(T('Loading\u2026'))+'</div></div></div>':'')+
@@ -306,13 +310,17 @@ function _renderTeamManageNow(vc, team){
       '<button class="btn bs" id="team-leave" style="font-size:var(--t-sm);color:var(--red-txt);border-color:var(--red-txt)">Leave team</button></div>')+
     (canManage?'<div class="ss2"><h3>Activity log <span style="font-weight:400;color:var(--mu);font-size:var(--t-xs)">(who did what)</span></h3><div id="team-audit"><div style="color:var(--mu);font-size:var(--t-sm);padding:8px 0">Loading\u2026</div></div></div>':'')+
   '</div></div>';
-  if(canManage){ _teamUsageLoad(); _teamJoinLinkLoad(isOwner); }
-  on($('team-invite-btn'),'click',async()=>{
+  if(canManage){ _teamUsageLoad(); _teamJoinLinkLoad(isOwner); _teamInvitesDraw(team.invites, (em, r)=>sendInvite(em, r)); }
+  on($('team-invite-btn'),'click',()=>{
     const email=$('team-invite-email')?.value.trim(); const r=$('team-invite-role')?.value||'member';
     if(!email){ toast('Enter an email','error'); return; }
+    sendInvite(email, r);
+  });
+  async function sendInvite(email, r){
     const btn=$('team-invite-btn'); if(btn){btn.disabled=true;btn.textContent='Inviting\u2026';}
     try{
       const d=await AMVTeam.invite(email,r);
+      _teamInvitesDraw(d.invites, (em, r2)=>sendInvite(em, r2));
       const link=location.origin+location.pathname+(d.inviteLink||'');
       const res=$('team-invite-result');
       /* The link is passed to the handler through a closure rather than
@@ -329,6 +337,7 @@ function _renderTeamManageNow(vc, team){
       }
       if(btn){btn.disabled=false;btn.textContent='Invite';}
       if($('team-invite-email')) $('team-invite-email').value='';
+      if(res) res.scrollIntoView({block:'nearest'});
     }catch(e){
       if(btn){btn.disabled=false;btn.textContent='Invite';}
       /* Running out of seats is not an error the user did something wrong to
@@ -342,7 +351,7 @@ function _renderTeamManageNow(vc, team){
       }
       toast(e.message||'Invite failed','error');
     }
-  });
+  }
   on($('seat-manage'),'click',async()=>{
     const say=t=>{ const s2=$('seat-manage-say'); if(s2) s2.textContent=t||''; };
     const btn=$('seat-manage'); if(btn){ btn.disabled=true; btn.textContent='Opening\u2026'; }
@@ -636,6 +645,38 @@ window._teamJoinLinkAsk = async function(token){
    what teammates will and will not see - then Accept joins, Decline removes
    the invitation (the team's activity log records it), and closing the
    question decides nothing, so it is asked again next time. */
+/* WHO WAS ASKED, UNDER WHO IS HERE (Build 26 audit A189). An invitation existed
+   only as a link somebody had copied: no list, no answer, no way to take it
+   back. The people asked now sit in the same roster as the members, each with
+   what became of it and the one thing to do about it. Somebody who joined is a
+   member, so their own row says when. Built from text, never markup. */
+const _teamDay = (t) => { try{ const c = _lang(); return new Date(+t).toLocaleDateString(c && c !== 'auto' ? c : undefined, { day: 'numeric', month: 'short' }); }catch(e){ return ''; } };
+const _TEAM_INV = { pending: 'Invited', declined: 'Declined', expired: 'Expired', withdrawn: 'Withdrawn' };
+function _teamInvitesDraw(rows, again){
+  const box = $('team-invites'); if(!box || !Array.isArray(rows)) return;
+  const mk = (tag, cls, text) => { const n = document.createElement(tag); if(cls) n.className = cls; if(text != null) n.textContent = String(text); return n; };
+  const say = (r) => r.state === 'pending' ? T('Invited by {0} on {1}. The link works until {2}.').replace('{0}', () => r.by || T('the team')).replace('{1}', () => _teamDay(r.at)).replace('{2}', () => _teamDay(r.ends))
+    : r.state === 'expired' ? T('The link stopped working on {0}.').replace('{0}', () => _teamDay(r.ends))
+    : T(r.state === 'declined' ? 'Declined on {0}.' : 'Withdrawn on {0}.').replace('{0}', () => _teamDay(r.done));
+  /* One line a person: the newest thing that happened to their invitation. */
+  const seen = new Set();
+  const shown = rows.filter(r => { if(!_TEAM_INV[r.state] && r.state !== 'accepted') return false; if(seen.has(r.email)) return false; seen.add(r.email); return r.state !== 'accepted'; });
+  box.replaceChildren(...shown.map(r => {
+    const row = mk('div', 'vrow team-inv'), left = mk('span', '', r.email), right = mk('span', 'team-inv-r');
+    row.dataset.state = r.state;
+    left.appendChild(mk('span', 'team-when', say(r)));
+    right.append(mk('span', 'team-inv-s', T({ admin: 'Admin', viewer: 'Viewer' }[r.role] || 'Member')), mk('span', 'team-inv-s team-inv-st', T(_TEAM_INV[r.state])));
+    const b = mk('button', 'btn bs', T(r.state === 'pending' ? 'Withdraw' : 'Invite again')); b.type = 'button';
+    b.setAttribute('aria-label', b.textContent + ': ' + r.email);
+    b.addEventListener('click', async () => {
+      if(r.state !== 'pending'){ again(r.email, r.role); return; }
+      b.disabled = true;
+      try{ const d = await AMVTeam.withdraw(r.id); toast(T('Withdrawn. The link you sent no longer works.'), 'success', 5000); _teamInvitesDraw(d.invites, again); }
+      catch(e){ b.disabled = false; toast(e.message, 'error', 6000); }
+    });
+    right.appendChild(b); row.append(left, right); return row;
+  }));
+}
 window._teamInviteAsk = async function(token){
   const post = async (path) => {
     const r = await AMV_API._fetch(path, { method: 'POST', body: JSON.stringify({ token }) });

@@ -371,6 +371,7 @@ function _payCycle(c){ return String(c || '') === 'year' ? 'year' : 'month'; }
 function openCheckout(plan, customPrice, cycle){
   cycle = _payCycle(cycle);
   try{ track('upgrade_checkout_started', { plan, cycle }); }catch(e){}
+  journey('checkout');
   if(_needsAccountToPay(plan)){
     _rememberUpgrade(plan, cycle);
     try{ openAuth('signup'); }catch(e){}
@@ -939,6 +940,7 @@ async function handlePaymentSuccess(plan, opts){
   try{ if(typeof setTab==='function' && opts.goBilling) setTab('billing'); }catch(e){}
   const nm = (PLANS[plan] && PLANS[plan].name) || plan;
   try{ toast(opts.simulated ? ('Test: activated '+nm+' plan') : ('You\u2019re now on '+nm+'!'), 'success', 4000); }catch(e){}
+  if(!opts.simulated) journey('checkout','ok');
   try{ AEGIS.log('plan_upgrade',{plan, simulated:!!opts.simulated}); }catch(e){}
 }
 try{ window.handlePaymentSuccess=handlePaymentSuccess; }catch(e){}

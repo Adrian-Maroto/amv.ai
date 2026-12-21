@@ -1004,44 +1004,46 @@ window.renderCodeView=renderCodeView;
       m.append(mk('b', '', tr('GitHub repository')), mk('span', '', tr('Its files at a branch, sent back as a new branch')));
       m.addEventListener('click', (e) => { e.stopPropagation(); menu.style.display = 'none'; startFromRepo(); });
       menu.appendChild(m);
-    }
-    paintTag();
-    paintEnv();
-  }
-  /* WHERE THIS RUNS, ABOVE THE BOX (owner, Dec 15, queue 34 - the leading
-     coding tools show their environment over the box): in this browser,
-     on your computer (and which folder), or on AMV's cloud computer - and
-     the repository and branch when the session came from one. Pressed when
-     nothing is connected, it opens the place to connect your computer. */
-  function paintEnv(){
-    const box = document.querySelector('#dev-shell .dev-chat-pane > .dev-input'); if(!box) return;
-    let row = document.getElementById('dev-env-row');
-    if(!row){
-      row = mk('div', 'dev-env-row'); row.id = 'dev-env-row';
-      const b = mk('button', 'dev-env'); b.type = 'button'; b.id = 'dev-env';
-      b.addEventListener('click', () => {
-        if(bridgeLocal() || BRIDGE.cloud) return;
+      /* Your own computer, from here rather than from a button over the box. */
+      const pc = mk('button'); pc.type = 'button'; pc.setAttribute('data-add-pc', '1');
+      pc.append(mk('b', '', tr('Your computer')), mk('span', '', tr('AMV works in a folder on it')));
+      pc.addEventListener('click', (e) => { e.stopPropagation(); menu.style.display = 'none';
         try{ _connMachineOpen = true; }catch(e){ /* the panel opens closed instead */ }
         setTab('integrations');
         setTimeout(() => { const d = document.querySelector('details.conn-machine'); if(d){ d.open = true; d.scrollIntoView({ block: 'start' }); } }, 250);
       });
+      menu.appendChild(pc);
+    }
+    paintTag();
+    paintEnv();
+  }
+  /* WHERE THIS RUNS, ABOVE THE BOX (owner, Dec 15, queue 34), once it is
+     somewhere that matters: your own computer and which folder, or AMV's cloud
+     computer - and the repository and branch when the session came from one.
+     With nothing connected there is no row: it said "Run on your computer",
+     which the owner took off the screen (Dec 21). Connecting one is in the
+     plus menu and on Connections; where each turn ran is said on that turn
+     (A072, _devFold). */
+  function paintEnv(){
+    const box = document.querySelector('#dev-shell .dev-chat-pane > .dev-input'); if(!box) return;
+    let row = document.getElementById('dev-env-row');
+    if(!bridgeLocal() && !BRIDGE.cloud){ if(row) row.remove(); return; }
+    if(!row){
+      row = mk('div', 'dev-env-row'); row.id = 'dev-env-row';
+      const b = mk('span', 'dev-env'); b.id = 'dev-env';
       row.appendChild(b);
     }
     if(row.nextElementSibling !== box) box.before(row);
-    const b = row.firstChild, g = _DEV.gh, local = bridgeLocal(), cloud = !!BRIDGE.cloud;
+    const b = row.firstChild, g = _DEV.gh, cloud = !!BRIDGE.cloud;
     const folder = String(BRIDGE.folder || '').split(/[\\/]/).filter(Boolean).pop() || '';
-    /* NOT A STANDING "IN THIS BROWSER" (Build 26 A071). With nothing
-       connected the row is the way to connect a computer, and says that;
-       where each turn actually ran is said on that turn (A072, _devFold). */
-    const where = cloud ? tr('AMV’s cloud computer') : local ? (folder ? fill('Your computer · {0}', folder) : tr('Your computer')) : tr('Run on your computer');
+    const where = cloud ? tr('AMV’s cloud computer') : folder ? fill('Your computer · {0}', folder) : tr('Your computer');
     const ns = 'http://www.w3.org/2000/svg', ic = document.createElementNS(ns, 'svg');
     ic.setAttribute('width', '14'); ic.setAttribute('height', '14'); ic.setAttribute('viewBox', '0 0 24 24'); ic.setAttribute('aria-hidden', 'true'); ic.setAttribute('fill', 'none'); ic.setAttribute('stroke', 'currentColor'); ic.setAttribute('stroke-width', '1.9'); ic.setAttribute('stroke-linecap', 'round'); ic.setAttribute('stroke-linejoin', 'round');
-    const d = document.createElementNS(ns, 'path'); d.setAttribute('d', cloud ? 'M17.5 19a4.5 4.5 0 1 0-1.4-8.8A6 6 0 0 0 4.5 13 3 3 0 0 0 6 19z' : local ? 'M3 5h18v11H3zM8 20h8M12 16v4' : 'M3 5h18v14H3zM3 9h18'); ic.appendChild(d);
+    const d = document.createElementNS(ns, 'path'); d.setAttribute('d', cloud ? 'M17.5 19a4.5 4.5 0 1 0-1.4-8.8A6 6 0 0 0 4.5 13 3 3 0 0 0 6 19z' : 'M3 5h18v11H3zM8 20h8M12 16v4'); ic.appendChild(d);
     const parts = [ic, mk('span', 'dev-env-w', where)];
     if(g && g.repo) parts.push(mk('span', 'dev-env-r', g.repo + ' · ' + g.ref));
     b.replaceChildren(...parts);
-    b.classList.toggle('dev-env-go', !local && !cloud);
-    b.title = (!local && !cloud) ? tr('Code runs in AMV’s sandbox in this browser. Press to connect your computer and run it there.') : where;
+    b.title = where;
   }
   try{ window._devPaintEnv = paintEnv; }catch(e){}
   const render0 = window.renderCodeView;
@@ -1439,14 +1441,7 @@ function _devViewKeep(){
   const v = _DEV.view || (_DEV.view = {});
   const sh = $('dev-shell'), lg = $('dev-log'), dv = $('dev-split');
   if(!sh || !lg) return;
-  /* WHAT IS NOT KEPT IS SAID (Build 26 A083): a project keeps its latest forty
-     turns on this device, and the conversation says how many came before. */
-  let cut = document.getElementById('dev-cut');
-  if(_DEV.logCut > 0){
-    if(!cut){ cut = document.createElement('p'); cut.className = 'dev-cut'; cut.id = 'dev-cut'; cut.setAttribute('role', 'note'); }
-    cut.textContent = _DEV.logCut === 1 ? T('1 earlier turn of this project is not kept on this device.') : T('{0} earlier turns of this project are not kept on this device.').replace('{0}', _DEV.logCut);
-    if(lg.previousElementSibling !== cut) lg.before(cut);
-  } else if(cut) cut.remove();
+  _devNotes();
   if(!lg._viewBound){
     lg._viewBound = 1;
     let q = 0;
@@ -1459,6 +1454,56 @@ function _devViewKeep(){
   delete v.back;
   if(v.split){ _splitApply('dev-shell', v.split); sh.classList.add('dev-split-own'); }
   if(typeof v.y === 'number' && v.y >= 0) requestAnimationFrame(() => { lg.scrollTop = v.y; });
+}
+
+/* WHAT OF THIS PROJECT IS NOT ON THE SCREEN, SAID ABOVE IT. Its files, when
+   they are still being read, are on another device, or could not be read; and
+   the turns before the ones shown (Build 26 A083) - with a way to show the
+   ones this device kept, and a count of any it did not. Nothing is said while
+   that is still being looked up: "not kept", then a button, is a wrong answer
+   first. */
+function _devNotes(){
+  const lg = $('dev-log'); if(!lg) return;
+  const rows = [], id = _activeSession.dev;
+  if(_DEV.filesAt === 'reading') rows.push([T('Opening this project’s files…')]);
+  else if(_DEV.filesAt === 'away') rows.push([T('This project’s files are kept on the device that opened them, so they are not here. Open it on that device, or upload the files again.')]);
+  else if(_DEV.filesAt === 'failed') rows.push([T('This project’s files could not be read just now.'), T('Try again'), () => _devReadBack(id)]);
+  if((_DEV.older || []).length || (_DEV.logCut > 0 && !_DEV.older && !_DEV.opening)) rows.push(['', T('Show earlier messages'), _devOlderShow]);
+  else if(_DEV.logCut > 0 && _DEV.older) rows.push([_devCutText(_DEV.logCut)]);
+  let box = document.getElementById('dev-cut');
+  if(!rows.length){ if(box) box.remove(); return; }
+  if(!box){ box = document.createElement('div'); box.className = 'dev-cut'; box.id = 'dev-cut'; box.setAttribute('role', 'status'); }
+  box.replaceChildren(...rows.map(([text, label, go]) => {
+    const p = document.createElement('p'); if(text) p.textContent = text + (label ? ' ' : '');
+    if(label){ const b = document.createElement('button'); b.type = 'button'; b.className = 'dev-cut-b'; b.textContent = label; b.addEventListener('click', go); p.appendChild(b); }
+    return p;
+  }));
+  if(lg.previousElementSibling !== box) lg.before(box);
+}
+try{ window._devNotes = _devNotes; }catch(e){}
+/* Forty at a time, put above the ones already here without moving what is
+   being read. They join the conversation, so the count, the saved session and
+   the engine all see one list. */
+async function _devOlderShow(){
+  if(!_DEV.older){ await _devReadBack(_activeSession.dev); if(!_DEV.older){ toast(T('The earlier messages could not be loaded. Check your connection and try again.'), 'error', 5000); return; } }
+  const take = _DEV.older.splice(-DEV_TURNS), lg = $('dev-log');
+  if(take.length){
+    const add = []; let n = take[0].n;
+    for(const t of take){ if(t.n > n) add.push({ role: 'sys', gap: t.n - n }); add.push(t.m); n = t.n + 1; }
+    if(_DEV.logCut > n) add.push({ role: 'sys', gap: _DEV.logCut - n });
+    _DEV.log = add.concat(_DEV.log); _DEV.logCut = take[0].n;
+    if(lg){
+      const under = lg.scrollHeight - lg.scrollTop, folds = [..._devFoldOpen];
+      _devFoldOpen.clear(); lg._devHtml = null; lg.replaceChildren(); _devRenderLog();
+      /* Folds are numbered from the top, so the ones that were open are further down now. */
+      const all = [...lg.querySelectorAll('details.dev-fold')], f = all.filter(d => [...lg.children].indexOf(d.closest('[data-k]')) < add.length).length;
+      folds.forEach(k => { _devFoldOpen.add(k + f); if(all[k + f]) all[k + f].open = true; });
+      lg.scrollTop = lg.scrollHeight - under;
+      /* Somewhere to go on from for a keyboard: the first turn just shown. */
+      const first = lg.firstElementChild; if(first){ first.tabIndex = -1; first.focus({ preventScroll: true }); }
+    }
+  }
+  _devNotes();
 }
 
 /* WHEN IT WAS LAST SAVED, AND WHAT TO DO IF IT WAS NOT (Build 26 A084).

@@ -657,6 +657,31 @@ function _studioNewArtifact(name, type, brief){
   try{ _sessTouch('studio'); }catch(e){}
   return a;
 }
+/* EVERY REQUEST STAYS IN A DESIGN'S CONVERSATION; EVERY OLD PAGE DOES NOT
+   (Build 26 audit A083, found Dec 21). Each version is a whole page. Thirty of
+   them for each design took the few megabytes this browser shares between
+   every chat and project - three designs filled it, and then nothing more
+   could be saved - and the thirty-first dropped the oldest request without a
+   word. The latest versions keep their page: Undo needs the one before, and
+   two devices are merged by them. That is at most thirty and, past the newest
+   three, only what fits in 400,000 characters. Of the ones before them the
+   words stay (`before`), so the conversation reads whole on every device. */
+const DSN_VERSIONS=30, DSN_CHARS=400000, DSN_WORDS=400;
+function _studioTrim(a){
+  const h=(a&&a.history)||[], size=v=>String((v&&v.html)||'').length; let i=h.length, n=0, pages=0;
+  while(i>0 && h.length-i<DSN_VERSIONS && (pages<3 || n+size(h[i-1])<=DSN_CHARS)){ n+=size(h[--i]); if(h[i].html) pages++; }
+  if(!i) return;
+  let was=(a.before||[]).length||a.cut ? '-' : '';
+  a.before=(a.before||[]).concat(h.slice(0,i).map(v=>{ const said=v.said||(v.own?'':_studioMade(was, v.html, v.brief)); was=v.html||was;
+    return { brief:String(v.brief||'').slice(0,4000), said, ts:v.ts, ...(v.own?{own:1}:{}) }; }));
+  a.history=h.slice(i);
+  const over=a.before.length-DSN_WORDS;
+  if(over>0){ a.cut=(a.cut|0)+over; a.before=a.before.slice(over); }
+}
+/* How many versions a design has ever had. Counting the ones it still holds
+   stood still at thirty, so a change that arrived was taken for one that had
+   not, and the screen said it did not go through. */
+function _studioVersions(a){ return a ? (a.cut|0)+(a.before||[]).length+(a.history||[]).length : 0; }
 /* WRITTEN TO THE DESIGN IT WAS ASKED FOR (Build 20 audit B20-C01, B20-C02).
    This wrote to whichever design was selected when the answer came back, so
    two designs started together both landed in the second, and a refine of A
@@ -664,7 +689,7 @@ function _studioNewArtifact(name, type, brief){
    design they started for. If that design is no longer in the open project
    (another project was opened meanwhile), it is still the object the old
    project's saved session holds, so the write lands there and is saved. */
-function _studioSetHTML(html, brief, target, said){
+function _studioSetHTML(html, brief, target, said, own){
   const a=target || _studioActive(); if(!a) return;
   /* THE WHOLE REVISION, THEN ONE SAVE (Build 21 audit AMV21-63). The save
      used to run between the new markup and its history entry, so a design in
@@ -672,8 +697,8 @@ function _studioSetHTML(html, brief, target, said){
      that undoes it; a reload right after lost the undo. */
   a.html=html; if(brief) a.brief=brief;
   if(!Array.isArray(a.history)) a.history=[];
-  a.history.push(said ? {brief:brief||'', html, ts:Date.now(), said:String(said).slice(0,400), tv:a.tv} : {brief:brief||'', html, ts:Date.now(), tv:a.tv});
-  if(a.history.length>30) a.history=a.history.slice(-30);
+  a.history.push({brief:brief||'', html, ts:Date.now(), ...(said?{said:String(said).slice(0,800)}:{}), ...(own?{own:1}:{}), tv:a.tv});
+  _studioTrim(a);
   if(a === _studioActive()) _STUDIO.html=html; // keep legacy field in sync
   const here = _STUDIO.artifacts.indexOf(a) >= 0;
   try{ if(here) _sessTouch('studio'); else _studioSaveAway(a); }catch(e){}
@@ -686,7 +711,7 @@ function _studioSaveAway(a){
   const rec=(_SESSIONS||[]).find(s=>s && s.kind==='studio' && s.state && Array.isArray(s.state.artifacts) && s.state.artifacts.some(x=>x && x.id===a.id));
   if(rec){
     const i=rec.state.artifacts.findIndex(x=>x && x.id===a.id);
-    if(rec.state.artifacts[i]!==a) rec.state.artifacts[i]=Object.assign({}, rec.state.artifacts[i], { html:a.html, brief:a.brief, history:a.history.slice() });
+    if(rec.state.artifacts[i]!==a) rec.state.artifacts[i]=Object.assign({}, rec.state.artifacts[i], { html:a.html, brief:a.brief, history:a.history.slice(), before:a.before, cut:a.cut });
     rec.updated=Date.now();
   }
   _persistSessions();
@@ -701,6 +726,62 @@ function _studioIsShown(a){ return !!a && a === _studioActive(); }
    rules every Design, Build and Code instruction carries (docs/RESEARCH.md). */
 const _QUALITY_UI = ' DESIGN RULES: the first screen reads as one composition with one clear focal point; a real type scale (at most two families, tight headings, body at least 16px, lines of 60-75 characters); one spacing scale used everywhere; a small deliberate palette with WCAG AA contrast; no card inside a card, no decorative gradients or glows, no lorem ipsum or placeholder images - write real content; every control has hover, focus and disabled states; it works at phone width with no sideways scroll.';
 const _QUALITY_CODE = ' ENGINEERING RULES: read the code you change before changing it; for anything bigger than a small fix, decide which files change, what must not change and how you will check it; fix the cause, not the symptom - never weaken, skip or delete a test or an assertion, and never silence an error, to make something pass; handle the empty, loading and error cases; before you finish, re-read what you changed as a reviewer would and fix what you find.';
+/* HOW AMV ANSWERS WHEN IT HAS MADE SOMETHING (owner, Dec 21: "it can't say
+   done, this page now has what you asked for. It should say, okay, added a
+   price list ... I made a page for a coffee shop, I included this, do you want
+   to change this?"). One rule for Coding, Studio, Lab and your computer. */
+const _REPLY_RULE = ' HOW TO REPLY: talk like a good colleague in a chat, in one to three short plain sentences. Say what you made or changed by name and what is in it ("I made a page for your coffee shop. It has the menu, your opening hours and a map."), and which choice you made where they left one open. Then ask ONE short question about the thing they are most likely to want different ("Do you want prices on the menu?"). Never reply only "Done", never say it has what they asked for, never point them at the preview, no praise for your own work, no list, no headings, and nothing you did not do. ';
+/* WHAT WAS MADE, READ FROM THE PAGE ITSELF, for a version whose maker said
+   nothing: its name and sections, or what a change added and took out. */
+function _studioMade(was, html, brief){
+  const doc=h=>new DOMParser().parseFromString(String(h||''),'text/html'), words=e=>e.textContent.replace(/\s+/g,' ').trim();
+  const heads=d=>[...new Set([...d.querySelectorAll('h2,h3')].map(words).filter(t=>t&&t.length<48))];
+  const say=(k,v)=>T(k).replace('{0}',()=>v), d=doc(html), now=heads(d), ask=String(brief||'').replace(/\s+/g,' ').trim();
+  if(!was){ const name=words(d.querySelector('title')||d.querySelector('h1')||d.createElement('i')).slice(0,60)||ask.slice(0,60);
+    return (name?say('I made {0}.',name)+' ':'')+(now.length?say('It has {0}.',_listWords(now))+' ':'')+T('What would you like to change?'); }
+  const then=was==='-'?now:heads(doc(was)), add=now.filter(x=>!then.includes(x)), gone=then.filter(x=>!now.includes(x));
+  const did=[add.length?say('I added {0}.',_listWords(add)):'', gone.length?say('I took out {0}.',_listWords(gone)):''].filter(Boolean).join(' ');
+  return (did||(ask?say('I changed it as you asked: “{0}”.',ask.length>80?ask.slice(0,80)+'…':ask):T('I changed the design.')))+' '+T('Do you want anything different?');
+}
+/* Up to four names the way the person's language lists them. */
+function _listWords(a){
+  const l=a.length>4?a.slice(0,3).concat(T('{0} more').replace('{0}',a.length-3)):a;
+  try{ return new Intl.ListFormat(document.documentElement.lang||'en',{type:'conjunction'}).format(l); }catch(e){ return l.join(', '); }
+}
+/* WHAT CAME BACK: the page in it, if there is a whole one, and the words
+   around it. Anything without a page is an answer, not a design (found Dec 21:
+   asking "what font is this?" replaced the whole design with the answer). */
+function _studioRead(resp){
+  const s=String(resp||''), code=extractCode(s,'html')||extractCode(s)||(/^\s*<(!doctype|html|svg|main|section|div|style)\b/i.test(s)?s:'');
+  const whole=/<(!doctype|html|body|main|section|div|svg|h1|p)\b/i.test(code) && !(/<html[\s>]/i.test(code) && !/<\/html>/i.test(code));
+  let said=code===s?'':s.replace(/```[\s\S]*?(```|$)/g,' ').replace(/\s+/g,' ').trim();
+  if(said.length>700) said=said.slice(0,700).replace(/[^.!?。！？।]*$/,'')||said.slice(0,700);
+  return { page:whole?code:'', said, broke:!whole && (!!code || !said) };
+}
+/* A long page is finished rather than cut off: past one answer's length the
+   engine is handed what it wrote and carries on. */
+async function _studioAsk(prompt, sys){
+  const o={ max_tokens:16000, model:_sectionModel('design') }, out=await aiComplete(prompt, sys, o);
+  return /<html[\s>]/i.test(out) && !/<\/html>/i.test(out) ? aiCompleteLong(prompt, sys, Object.assign({ resume:out, maxRounds:4 }, o)) : out;
+}
+/* The conversation so far, or "yes" to a question it asked reaches the engine
+   as a request to change something to "yes". */
+function _studioTalk(a){
+  const t=(a.before||[]).concat(a.history||[]).slice(-16).map(v=>(v.brief?'User: '+v.brief+'\n':'')+(v.said?'You: '+v.said+'\n':'')).join('');
+  return t ? 'CONVERSATION SO FAR:\n'+t.slice(-6000)+'\n' : '';
+}
+/* An answer put where it belongs: a page as the new version, words as a reply
+   with the design left as it is. */
+function _studioTake(a, ask, resp){
+  const r=_studioRead(resp);
+  if(r.page){ a.tv=_DNA.tv; _studioSetHTML(r.page, ask, a, r.said); if(_studioIsShown(a)) _studioRenderPreview(r.page); }
+  else{
+    a.history.push({ brief:ask, html:'', ts:Date.now(), said:r.broke?T('That did not come back as a whole page, so your design was not changed. Try again, or ask for a smaller change.'):r.said });
+    if(_STUDIO.artifacts.indexOf(a)>=0) _sessTouch('studio'); else _studioSaveAway(a);
+  }
+  _studioRenderArtifacts(); _studioStatus('');
+  if(window._stRedrawLog) window._stRedrawLog();
+}
 /* Research F074, F083: made-up figures are labelled, and motion stops for people who ask. */
 const _STUDIO_HONEST='Label any figures, prices, names or chart data you invent as sample data where they appear. Any motion stops under prefers-reduced-motion. ';
 async function _studioCreate(brief){
@@ -710,37 +791,31 @@ async function _studioCreate(brief){
   const name=brief.slice(0,40)+(brief.length>40?'…':'');
   const mine=_studioNewArtifact(name, type, brief);
   _studioShowCanvas(brief);
+  await _studioFirst(mine, brief, brief);
+}
+/* The first version of a design - asked for again when the last try gave none. */
+async function _studioFirst(mine, brief, ask){
+  const type=mine.type;
   const typeGuide = type==='slides'
     ? 'Build a self-contained HTML slide deck: each slide is a full-viewport section (100vh) with keyboard arrow navigation between slides, a subtle slide counter, and a cohesive template applied across all slides. 6-10 slides with real, convincing content.'
     : type==='component' ? 'Build a polished, self-contained component demo - the component centered on a tasteful backdrop, with real states (hover/active) and a couple of variants shown.'
     : type==='graphic' ? 'Build a single high-impact graphic/poster as a self-contained HTML page sized like a social/print asset, with striking type and composition.'
     : 'Build a complete, multi-section responsive web page - every section finished with real convincing copy, no placeholders.';
-  const sys=_STUDIO_HONEST+(window._studioLibs||'')+'You are AMV Design - the most talented design AI ever built. Your output must look like a $50k agency deliverable that wins design awards: a distinctive concept (never a template), confident typography with real hierarchy, a cohesive intentional palette, generous deliberate whitespace, editorial layout, tasteful micro-interactions, pixel-perfect alignment. '+typeGuide+' Output a COMPLETE self-contained HTML document (inline <style>, no external assets except Google Fonts) - fully responsive, production-quality. The DESIGN DNA below is the sole source of truth for style. Return ONLY the HTML in a single ```html code block.'+_QUALITY_UI+_userStyle();
+  const sys=_STUDIO_HONEST+(window._studioLibs||'')+'You are AMV Design - the most talented design AI ever built. Your output must look like a $50k agency deliverable that wins design awards: a distinctive concept (never a template), confident typography with real hierarchy, a cohesive intentional palette, generous deliberate whitespace, editorial layout, tasteful micro-interactions, pixel-perfect alignment. '+typeGuide+' Output a COMPLETE self-contained HTML document (inline <style>, no external assets except Google Fonts) - fully responsive, production-quality. The DESIGN DNA below is the sole source of truth for style. Do not ask anything before making this first version: choose sensibly, and ask after. First write your reply to the person, then the COMPLETE HTML in one ```html block.'+_REPLY_RULE+_QUALITY_UI+_userStyle();
   try{
     _studioStatus('Designing…');
-    const resp=await aiComplete(dnaPromptBlock()+'\n\nDesign this, obeying the DESIGN DNA exactly. Make it breathtaking - award-tier, finished:\n'+brief, sys, {max_tokens:16000, model:_sectionModel('design')});
-    const html=extractCode(resp,'html')||extractCode(resp)||resp;
-    mine.tv=_DNA.tv; _studioSetHTML(html, brief, mine);
-    if(_studioIsShown(mine)) _studioRenderPreview(html);
-    _studioRenderArtifacts();
-    _studioStatus('');
+    _studioTake(mine, ask, await _studioAsk(dnaPromptBlock()+'\n\nDesign this, obeying the DESIGN DNA exactly. Make it breathtaking - award-tier, finished:\n'+brief, sys));
   }catch(err){ _studioStatus(_errText(err)); }
 }
 async function _studioRefine(){
   const inp=$('studio-refine'); const msg=inp?inp.value.trim():''; if(!msg) return;
   const a=_studioActive(); if(!a){ toast('Create a design first','error'); return; }
   if(inp) inp.value='';
+  if(!a.html){ await _studioFirst(a, String(a.brief||'')+'\n\n'+_studioTalk(a)+'User: '+msg, msg); return; }
   _studioStatus('Refining…');
-  const sys=_STUDIO_HONEST+(window._studioLibs||'')+'You are AMV Design, an expert design AI. Apply the user\u2019s change request to the existing HTML exactly and completely - do what they asked, even if it changes the style. Keep everything they did NOT ask to change intact. Maintain high visual quality and the DESIGN DNA where it doesn\u2019t conflict with their request. First write one or two short, plain sentences to the person saying what you changed - no list, no headings - then the COMPLETE updated HTML in one ```html block.'+_userStyle();
+  const sys=_STUDIO_HONEST+(window._studioLibs||'')+'You are AMV Design, an expert design AI. Apply the user\u2019s change request to the existing HTML exactly and completely - do what they asked, even if it changes the style. Keep everything they did NOT ask to change intact. Maintain high visual quality and the DESIGN DNA where it doesn\u2019t conflict with their request. First write your reply to the person, then the COMPLETE updated HTML in one ```html block. If they only asked a question, or what they want could mean very different things and a wrong guess would waste their time, reply in words alone with no code: the design then stays as it is.'+_REPLY_RULE+_userStyle();
   try{
-    const resp=await aiComplete(dnaPromptBlock()+'\n\nCurrent design HTML:\n```html\n'+a.html+'\n```\n\nChange request: '+msg+'\n\nReturn the full updated HTML, staying true to the DESIGN DNA.', sys, {max_tokens:16000, model:_sectionModel('design')});
-    const html=extractCode(resp,'html')||extractCode(resp)||resp;
-    /* What it said about the change, outside the code: shown in the
-       conversation as its reply (owner, Dec 12). */
-    const said=String(resp||'').replace(/```[\s\S]*?(```|$)/g,' ').replace(/\s+/g,' ').trim().slice(0,400);
-    a.tv=_DNA.tv; _studioSetHTML(html, msg, a, said);
-    if(_studioIsShown(a)) _studioRenderPreview(html);
-    _studioRenderArtifacts(); _studioStatus('');
+    _studioTake(a, msg, await _studioAsk(dnaPromptBlock()+'\n\nCurrent design HTML:\n```html\n'+a.html+'\n```\n\n'+_studioTalk(a)+'Change request: '+msg+'\n\nReturn the full updated HTML, staying true to the DESIGN DNA.', sys));
   }catch(err){ _studioStatus(_errText(err)); }
 }
 function _studioShowCanvas(brief){

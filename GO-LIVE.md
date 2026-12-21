@@ -400,7 +400,7 @@ Set each with `npx wrangler secret put NAME` (it prompts for the value).
 | `STRIPE_WEBHOOK_SECRET` | Confirms payments so upgrades/purchases actually apply |
 | `STRIPE_PRICE_PRO`, `STRIPE_PRICE_ELITE`, `STRIPE_PRICE_ULTRA` | The price IDs for each plan |
 | `STRIPE_PRICE_PRO_YEAR`, `STRIPE_PRICE_ELITE_YEAR`, `STRIPE_PRICE_ULTRA_YEAR`, `STRIPE_PRICE_TEAM_SEAT_YEAR` | Optional. The yearly price IDs, which is what makes the Monthly/Yearly choice appear |
-| `STRIPE_PRICE_FAMILY` (and optionally `STRIPE_PRICE_FAMILY_YEAR`) | The Family plan: a $30/month recurring price covering the payer and up to five invited people, sharing one allowance of twice Pro's. Without it the Plans screen says Family is not open yet |
+| `STRIPE_PRICE_FAMILY` (and optionally `STRIPE_PRICE_FAMILY_YEAR`) | Nothing for new customers. The Family plan is closed (owner, Dec 21); set it only on a deployment where families already pay for it. |
 | `STRIPE_PRICE_LEGACY`, `PAYPAL_PLAN_LEGACY` | Optional, and only after you replace a plan's price. Dec 15: Pro is $20 and Elite $100, and people already paying keep their price. A Stripe price cannot change its amount, so create new $20 and $100 prices, put their ids in `STRIPE_PRICE_PRO` / `STRIPE_PRICE_ELITE`, and put the OLD ids here as `pro=price_...,elite=price_...` - the subscriptions on them keep renewing at the old price with their plan. PayPal: `pro=P-...,elite=P-...` |
 
 > Prediction markets were removed (LESSONS 595). The Kalshi and Polymarket

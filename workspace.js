@@ -744,8 +744,11 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
     if (asked) {
       const want = asked; asked = '';
       const rec = (Array.isArray(_SESSIONS) ? _SESSIONS : []).find(x => x && x.id === want);
-      if (rec && PLACE[p].kinds.includes(rec.kind)) { if (openId(p) !== want) { _sessResume(want); return; } }
-      else { ST.missing[p] = true; _WS_HOME[p] = true; addr(''); }
+      /* A refresh with work open: how long until it is back, measured from the
+         moment the page was asked for (journey, 02-state.js). */
+      const back = (end) => { if (want === _W0) journey('restore', end, performance.now()); };
+      if (rec && PLACE[p].kinds.includes(rec.kind)) { back('ok'); if (openId(p) !== want) { _sessResume(want); return; } }
+      else { back('fail'); ST.missing[p] = true; _WS_HOME[p] = true; addr(''); }
     }
     frame(p);
     if (_WS_HOME[p]) { addr(''); return ST.pane[p] === 'plugins' ? plugins(p) : library(p); }
@@ -932,7 +935,7 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
       wrap.addEventListener('click', (e) => {
         if (!e.target.closest || !e.target.closest('#studio-refine-go') || !ta.value.trim()) return;
         const at = typeof _studioActive === 'function' ? _studioActive() : null;
-        const n0 = at ? (at.history || []).length : 0, raw = ta.value.trim();
+        const n0 = _studioVersions(at), raw = ta.value.trim();
         /* Read once the other capture handler has put the aimed part in front. */
         queueMicrotask(() => { if (at) stTx.pending = { id: at.id, n: n0, text: (ta.value.trim() || raw) }; const lg = document.getElementById('st-log'); if (lg) drawLog(lg); });
       }, true);
@@ -1045,7 +1048,7 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
     const html = (dt ? dt[0] + '\n' : '') + doc.documentElement.outerHTML;
     const label = aimLabel({ tag: tu.tag, text: tu.text, path: tu.path });
     stTx.tune = null; const p = document.getElementById('st-tune'); if (p) p.remove();
-    _studioSetHTML(html, fill('Adjusted {0}', label), a);
+    _studioSetHTML(html, fill('Adjusted {0}', label), a, '', true);
     if (_studioIsShown(a)) _studioRenderPreview(html);
     _studioRenderArtifacts();
   }
@@ -1078,7 +1081,7 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
     node.textContent = after;
     const dt = /^\s*<!doctype[^>]*>/i.exec(a.html);
     const html = (dt ? dt[0] + '\n' : '') + doc.documentElement.outerHTML;
-    _studioSetHTML(html, fill('Edited the text \u201c{0}\u201d', after.replace(/\s+/g, ' ').trim().slice(0, 60)), a);
+    _studioSetHTML(html, fill('Edited the text \u201c{0}\u201d', after.replace(/\s+/g, ' ').trim().slice(0, 60)), a, '', true);
     if (_studioIsShown(a)) _studioRenderPreview(html);
     _studioRenderArtifacts();
   }
@@ -1628,7 +1631,7 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
     const am = stTx.aimed;
     if (am && am.id === a.id) {
       const k = hist.findIndex(h => h.ts === am.ts);
-      if (k >= 0 && hist[k + 1]) { hist[k + 1].aim = { full: am.full, label: am.label }; stTx.aimed = null; try { _sessTouch('studio'); } catch (e) { /* saved with the next change */ } }
+      if (k >= 0 && hist[k + 1]) { if (hist[k + 1].html) hist[k + 1].aim = { full: am.full, label: am.label }; stTx.aimed = null; try { _sessTouch('studio'); } catch (e) { /* saved with the next change */ } }
     }
     if (!hist.length) {
       if (a.brief) ask(a.brief);
@@ -1636,10 +1639,20 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
       small((st && st.textContent) || tr('Designing…'), 'st-working');
       return;
     }
+    /* The words of the versions whose pages were let go come first (A083). */
+    const past = a.before || [], turn = (h) => { if (h.brief) ask(h.brief); if (h.said) say(h.said); };
+    if (a.cut > 0) small(_devCutText(a.cut));
+    past.forEach(turn);
+    /* An answer in words has no page: what is checked and undone is the last
+       version that has one, wherever the talk has got to since. */
+    const last = hist.reduce((k, h, i) => h.html ? i : k, -1), pageBefore = (i) => { while (--i >= 0) if (hist[i].html) return hist[i]; return null; };
     hist.forEach((h, i) => {
-      if (h.brief) ask(h.brief);
-      say(h.said || (i === 0 ? tr('Here is the first version. The preview shows it.') : tr('Done. The preview shows the change.')));
-      if (i !== hist.length - 1 || !h.html) return;
+      const was = pageBefore(i);
+      /* Said by whoever made it; read from the page when they said nothing;
+         and nothing is answered to a change the person made themselves. */
+      if (!h.said && h.html && !h.own) h.said = _studioMade(was ? was.html : (past.length || a.cut) ? '-' : '', h.html, h.brief);
+      turn(h);
+      if (i !== last) return;
       /* Only what is wrong, after the checks have looked. */
       const notes = el('div', 'st-notes'); notes.setAttribute('aria-live', 'polite'); log.appendChild(notes);
       const note = (t) => notes.appendChild(el('div', 'st-note st-note-bad', t));
@@ -1650,7 +1663,7 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
          Keyed by a fingerprint of the content, a result is reused only for
          the same markup. */
       const key = a.id + ':' + revOf(h.html) + ':' + h.html.length;
-      if (i > 0 && h.aim) { const r = aimCheck(hist[i - 1].html, h.html, h.aim.full); if (r.state === 'more' || r.state === 'elsewhere') note(fill('It also changed: {0}.', r.other.join(', ') || tr('elsewhere in the page')).replace(/([.!?。！？])”\.$/, '$1”')); }
+      if (was && h.aim) { const r = aimCheck(was.html, h.html, h.aim.full); if (r.state === 'more' || r.state === 'elsewhere') note(fill('It also changed: {0}.', r.other.join(', ') || tr('elsewhere in the page')).replace(/([.!?。！？])”\.$/, '$1”')); }
       /* A design that moves should stop for people who ask their device for
          less motion (research F083): said only when it moves and does not. */
       if (motionIgnored(h.html)) note(tr('It moves, but does not slow down for people who turn on Reduce motion.'));
@@ -1659,7 +1672,7 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
         if (!res || !notes.isConnected) return;
         const c = res.list ? ctlText(res) : null; if (c && !c.ok && !res.moving) note(c.t);
         if (res.a11y) { const t = a11yText(res.a11y); if (!t.ok) note(t.t); }
-        if (res.a11y && res.a11y.charts) chartNotes(res.a11y.charts, hist.map(x => x.brief || '').concat(a.brief || '')).forEach(note);
+        if (res.a11y && res.a11y.charts) chartNotes(res.a11y.charts, past.concat(hist).map(x => x.brief || '').concat(a.brief || '')).forEach(note);
         if (Array.isArray(res.errors) && res.errors.length) note(fill('{0} script error(s):', res.errors.length) + ' ' + res.errors.slice(0, 2).map(x => '“' + x + '”').join(', ') + '.');
       });
       /* THE OTHER OF TWO LINES (research T024): changed on two devices from
@@ -1689,14 +1702,13 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
       notes.dataset.key = key + '|' + notes.innerHTML;
       /* Marked once both have looked, so silence means checked and fine. */
       Promise.allSettled([fitP, ctlP]).then(() => { notes.dataset.checked = '1'; });
-      if (i > 0) {
+      if (was) {
         const u = el('button', 'st-undo', tr('Undo')); u.type = 'button';
         u.setAttribute('aria-label', tr('Undo the last change'));
         u.addEventListener('click', () => {
-          const prev = hist[i - 1]; if (!prev) return;
-          a.tv = prev.tv;
-          _studioSetHTML(prev.html, '', a, tr('Put back how it was before that change.'));
-          if (_studioIsShown(a)) _studioRenderPreview(prev.html);
+          a.tv = was.tv;
+          _studioSetHTML(was.html, '', a, tr('Put back how it was before that change.'));
+          if (_studioIsShown(a)) _studioRenderPreview(was.html);
           _studioRenderArtifacts();
         });
         log.appendChild(u);
@@ -1706,7 +1718,7 @@ try{ window._logJumpBind = _logJumpBind; }catch(e){}
        working line under it, until the new version arrives. */
     let shownWork = false;
     if (stTx.pending && stTx.pending.id === a.id) {
-      if (hist.length > stTx.pending.n) stTx.pending = null;
+      if (_studioVersions(a) > stTx.pending.n) stTx.pending = null;
       else {
         const stt = document.getElementById('studio-status'), busy = stt && /…$/.test(stt.textContent || '');
         ask(stTx.pending.text);
@@ -2028,12 +2040,8 @@ body.ws-on #nav-title{display:none}
 /* Where Coding runs, over the box (queue 34): a quiet chip, left-aligned with the box. */
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-chat-pane > .dev-env-row{display:flex;width:100%;max-width:min(820px,calc(100% - 2 * var(--sp-4)))!important;margin:0 auto var(--sp-2)!important;padding:0}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-env{display:inline-flex;align-items:center;gap:var(--sp-2);min-height:30px;max-width:100%;padding:0 var(--sp-3);border:1px solid var(--bd);border-radius:var(--r-pill);background:none;color:var(--tx);font:inherit;font-size:var(--t-sm);cursor:default;overflow:hidden;white-space:nowrap}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-env.dev-env-go{cursor:pointer}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-env.dev-env-go:hover{background:var(--s2)}
-:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-env:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-env-r{color:var(--mu);overflow:hidden;text-overflow:ellipsis}
 :root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-env-r::before{content:'·';margin-right:var(--sp-2)}
-@media (pointer:coarse),(max-width:720px){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .dev-shell .dev-env{min-height:44px}}
 /* A phone shows one pane at a time: the conversation, or the design. */
 @media (max-width:760px){:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx:has(> .mv-toggle):not(.mv-show-out) > .studio-stage{display:none!important}:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx:has(> .mv-toggle):not(.mv-show-out){height:100%!important;grid-template-rows:auto minmax(0,1fr)!important}:root:not(#_a):not(#_b):not(#_c) body.ws-on #vc .studio-canvas.st-tx:has(> .mv-toggle):not(.mv-show-out) > .studio-side{min-height:0}}
 

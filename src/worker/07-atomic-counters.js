@@ -393,6 +393,35 @@ export class AMVCounter {
       await this.state.storage.put('t', t);
       return json({ total: t.total });
     }
+    /* FINISHED JOBS, BY WEEK (90b-jobs-finished.js). One object per country,
+       one small record per week: how many people finished each job, how many
+       came back, and on which weekday. Weeks past `keep` are deleted as a new
+       one arrives, so the object holds eight and never grows. */
+    if (op === 'doneAdd' || op === 'doneGet') {
+      const week = Math.floor(Number(body.week)), keep = Math.max(1, Math.min(26, Number(body.keep) || 8));
+      if (!Number.isFinite(week) || week < 1) return json({ error: 'bad week' }, 400);
+      const all = await this.state.storage.list({ prefix: 'dw:' });
+      if (op === 'doneAdd') {
+        const k = 'dw:' + week, id = String(body.id || '').slice(0, 60), wd = Math.max(0, Math.min(6, Number(body.wd) | 0));
+        const w = all.get(k) || { j: {}, p: [0, 0, 0, 0, 0, 0, 0, 0] };
+        const cap = Math.max(1, Math.min(2000, Number(body.cap) || 300)), one = (x) => x ? 1 : 0;
+        if (id && (Object.prototype.hasOwnProperty.call(w.j, id) || Object.keys(w.j).length < cap)) {
+          const r = w.j[id] || [0, 0, 0, 0, 0, 0, 0, 0, 0];
+          r[0] += one(body.n); r[1] += one(body.b); r[2 + wd] += one(body.d); w.j[id] = r;
+        }
+        w.p[0] += one(body.p); w.p[1 + wd] += one(body.pd);
+        await this.state.storage.put(k, w);
+        for (const old of all.keys()) if (week - Number(old.slice(3)) >= keep) await this.state.storage.delete(old);
+        return json({ ok: true });
+      }
+      const out = { j: {}, p: [0, 0, 0, 0, 0, 0, 0, 0] };
+      for (const [k, w] of all) {
+        const n = Number(k.slice(3)); if (week - n >= keep || n > week + 1) continue;
+        (w.p || []).forEach((v, i) => { out.p[i] += v | 0; });
+        for (const id of Object.keys(w.j || {})) { const r = out.j[id] || (out.j[id] = [0, 0, 0, 0, 0, 0, 0, 0, 0]); w.j[id].forEach((v, i) => { r[i] += v | 0; }); }
+      }
+      return json(out);
+    }
     /* SEVERAL TALLIES IN ONE CALL (Nov 1 audit USAGE-001). The owner's
        month figures - cost, cost by feature, outcomes, caching saved, how
        fast answers start - were one object call each, up to seven per chat

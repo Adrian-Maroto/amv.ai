@@ -107,6 +107,32 @@ const both = await page.evaluate(async (hid) => {
 ok(both.server.some(c => /add the price/.test(c)) && both.server.some(c => /Friday/.test(c)), 'the shared copy has both new messages', both.server);
 ok(both.local.some(c => /add the price/.test(c)) && both.local.some(c => /Friday/.test(c)), 'and so does Alice’s chat', both.local);
 
+section('Alice can open it as she sent it, and that copy is hers (Build 26 audit A100)');
+{
+  const r = await page.evaluate(async (hid) => {
+    const srv = window.__srv, was = AMV_API.handoffItem; window.__asked = [];
+    AMV_API.handoffItem = async (id, as) => { window.__asked.push([id, as || '']); if (as !== 'sent') return was(id);
+      return { id, kind: 'chat', title: 'Launch email', v: 1, by: 'alice@x.com', from: 'alice@x.com', to: 'bob@x.com', at: Date.UTC(2026, 11, 19, 12), asSent: true,
+               data: { msgs: [{ id: 'a', r: 'u', c: 'Draft the launch email' }, { id: 'b', r: 'a', c: 'Here is a first draft of the launch email.' }] } }; };
+    const list = AMV_API.listHandoff; AMV_API.listHandoff = async () => ({ ok: true, incoming: [], sent: [{ id: hid, title: 'Finish the launch email', from_email: 'alice@x.com', to_email: 'bob@x.com', status: 'pending', at: Date.now(), context: '', item: { kind: 'chat', title: 'Launch email' } }] });
+    setTab('handoffs'); await new Promise(x => setTimeout(x, 800));
+    const tab = [...document.querySelectorAll('.ho-tab')].find(b => /Sent/.test(b.textContent)); if (tab) tab.click(); await new Promise(x => setTimeout(x, 300));
+    const b = document.querySelector('.ho-card[data-ho-id="' + hid + '"] [data-dact="hoAsSent"]');
+    const out = { button: b ? b.textContent.trim() : '', h: b ? Math.round(b.getBoundingClientRect().height) : 0 };
+    if (b) b.click(); await new Promise(x => setTimeout(x, 600));
+    const c = S.convs.find(x => x.id === S.cur), saves = srv.saves;
+    out.title = c.title; out.msgs = c.msgs.map(m => m.c); out.linked = !!c.ho; out.say = [...document.querySelectorAll('.toast')].map(t => t.textContent).join(' ');
+    c.msgs.push({ r: 'u', c: 'Only in my copy' }); renderHist(); await new Promise(x => setTimeout(x, 2200));
+    out.shared = srv.items[hid].data.msgs.some(m => /Only in my copy/.test(m.c)); out.saves = srv.saves - saves;
+    const n = S.convs.length; await hoAsSent(hid); out.again = S.convs.length === n && S.cur === c.id;
+    AMV_API.handoffItem = was; AMV_API.listHandoff = list; return out;
+  }, HID);
+  ok(r.button === 'As it was sent' && r.h >= 40, 'a sent row with work has the button', r);
+  ok(r.msgs.length === 2 && /Launch email \(as sent Dec 1?9?/.test(r.title), 'it opens the two messages she sent, named with the day', r);
+  ok(/your own copy of what you sent/.test(r.say) && !r.linked && !r.shared && r.saves === 0, 'it says it is her own copy, and what she adds never reaches the shared one', r);
+  ok(r.again, 'pressing again opens the same copy, not another');
+}
+
 section('A design goes across as a design');
 const design = await page.evaluate(async () => {
   const rec = { id: 'sess_test1', kind: 'studio', title: 'Bakery landing page', updated: Date.now(),

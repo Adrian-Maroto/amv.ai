@@ -86,6 +86,46 @@ async function recordVisit(request, env) {
   return json({ ok: true, counted: true });
 }
 
+/* HOW LONG THE FIVE MAIN JOURNEYS TAKE, AND WHETHER THEY FINISH (Build 26
+   audit A222; the owner's approval of Dec 21).
+
+   POST /v1/journey { j, end, ms } from the page's journey() (02-state.js),
+   which sends nothing unless the person accepted analytics. Counted here as a
+   journey, an outcome and one of fourteen lengths of time, by month: there is
+   no account, address, device or content in it, so nothing kept could be
+   turned back into a person. Its body is checked to be exactly that. The
+   address is used only to stop one caller inflating the figures, and is not
+   stored with them. */
+const JOURNEYS = { connect: 'Connecting an account', output: 'First words of an answer', restore: 'Work back after a refresh', checkout: 'Paying for a plan', handoff: 'Handing work to somebody' };
+const JOURNEY_MS = [250, 500, 1000, 2000, 3000, 5000, 8000, 15000, 30000, 60000, 120000, 300000, 900000];
+async function recordJourney(request, env){
+  const lim = await limitAction(env, 'journey:' + _rlIp(request), 60, 2000);
+  if(!lim.ok) return json({ ok: true, counted: false });
+  const raw = await request.text().catch(() => '');
+  let b = null; try{ b = raw.length <= 200 ? JSON.parse(raw) : null; }catch(e){ b = null; }
+  const ms = b && Number(b.ms);
+  if(!b || Object.keys(b).sort().join() !== 'end,j,ms' || !Object.prototype.hasOwnProperty.call(JOURNEYS, String(b.j)) || (b.end !== 'ok' && b.end !== 'fail') || !Number.isFinite(ms) || ms < 0 || ms > 86400000)
+    return json({ error: 'That is not a journey.', code: 'bad_journey' }, 400);
+  if(!env.AMV_COUNTER) return json({ ok: true, counted: false });
+  let i = JOURNEY_MS.findIndex(x => ms < x); if(i < 0) i = JOURNEY_MS.length;
+  try{ await _jobuseTally(env, 'journey:' + monthKey(), { op: 'tally', id: b.j + ':' + b.end + ':' + i, cap: 200 }); }
+  catch(e){ return json({ ok: true, counted: false }); }
+  return json({ ok: true, counted: true });
+}
+/* For the owner's console: how many, how many finished, and how long the
+   finished ones took - "under N", as fine as the lengths that counted them. */
+async function _journeyReport(env, month){
+  if(!env.AMV_COUNTER) return [];
+  const c = (await _jobuseTally(env, 'journey:' + month, { op: 'tallyGet' })).counts || {};
+  return Object.keys(JOURNEYS).map(j => {
+    const at = (end) => Array.from({ length: JOURNEY_MS.length + 1 }, (_, i) => c[j + ':' + end + ':' + i] | 0);
+    const ok = at('ok'), sum = (a) => a.reduce((x, y) => x + y, 0), done = sum(ok), n = done + sum(at('fail'));
+    const under = (q) => { if(!done) return null; let seen = 0; for(let i = 0; i < ok.length; i++){ seen += ok[i]; if(seen >= Math.ceil(q * done)) return i < JOURNEY_MS.length ? JOURNEY_MS[i] : Infinity; } return null; };
+    const p = (q) => { const v = under(q); return v === Infinity ? 'over ' + JOURNEY_MS[JOURNEY_MS.length - 1] : v; };
+    return { id: j, what: JOURNEYS[j], n, finishedPct: n ? +(done / n * 100).toFixed(1) : null, p50: p(0.5), p90: p(0.9) };
+  });
+}
+
 /* THE PROCESSOR'S PRICES, NOT THE PAGE'S (Build 23 audit B23-31). Each
    configured plan price is read from Stripe - amount in minor units, currency,
    interval - and kept for six hours, so a plan page quotes what will actually
@@ -178,9 +218,6 @@ async function publicConfig(request, env) {
        choice whose price it could only call "shown at checkout". */
     const prices = await _planPricesCached(env);
     if (prices) out.planPrices = prices;
-    /* Whether the Family plan can be bought here at all - drawn as a plan
-       only where its price exists, said as "not open yet" elsewhere. */
-    if (_stripePriceId(env, 'family', 'month')) out.familyPlan = true;
   }catch(e){}
   for (const [field, secret] of PUBLIC_CONFIG_KEYS) {
     const v = String((env && env[secret]) || '').trim();

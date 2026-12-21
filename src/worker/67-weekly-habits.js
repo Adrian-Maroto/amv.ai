@@ -2077,6 +2077,8 @@ async function everydayJobs(request, env) {
   let ranked = _jobusePublic(null);
   if(code && Object.prototype.hasOwnProperty.call(COUNTRY_NAME, code)){
     try{ ranked = _jobusePublic(await _jobuseRead(env, code)); }catch(_e){}
+    /* And, above the same floors, what they finish and come back to. */
+    ranked.finished = await _jobdonePublic(env, code, Date.now());
   }
   return json({
     ok: true, country: code, name: COUNTRY_NAME[code] || '',

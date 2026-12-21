@@ -87,6 +87,7 @@ const PUBLIC = {
   '/v1/game/state':      'the same token, reading only what that player may see',
   '/widget.js':          'the loader script itself',
   '/errors':             'a telemetry sink from browsers that may have no session',
+  '/v1/journey':         'how long one of six named journeys took, from a browser whose person allowed analytics; it says who nobody is, so it asks for no session and stores no address - exactly three fields, limited per IP, added to a monthly count',
   /* Read before anybody has an account - it is what tells a first-time
      visitor's browser that Google sign-in exists at all. It serves ONLY values
      that are public by design (a Google client id, a PayPal client id, a
@@ -303,6 +304,9 @@ section('The public writes are bounded');
      'the error sink is rate limited per IP', true);
   const wl = bodyOf('waitlistAdd');
   ok(/limitAction\(|guardAction\(/.test(wl), 'and so is the waitlist', true);
+  /* Before the body is read, so a flood costs one counter call and nothing else. */
+  const jr = bodyOf('recordJourney');
+  ok(/^[^]{0,120}limitAction\(env, 'journey:' \+ _rlIp\(request\)/.test(jr) && jr.indexOf('limitAction(') < jr.indexOf('request.text('), 'and a journey is limited per IP, before its body is read', jr.slice(0, 160));
   /* And the public READ. It writes nothing, which is why it is in this section
      rather than above it - but it costs a storage read per call, and an
      unauthenticated call that costs anything is somebody else's free amplifier

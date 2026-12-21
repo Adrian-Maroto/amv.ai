@@ -99,6 +99,7 @@ section('Extra usage takes the same payment step');
 section('A marketplace purchase takes it too');
 {
   await setup('embedded');
+  await page.evaluate(() => _lazyLoad('market-shop.js', () => typeof window._mktBrowse === 'function'));
   await page.evaluate(() => { setTab('chat'); AMVMarket._live = () => true; _mktDoBuy({ id: 'itm1', title: 'A template', price: 12 }); });
   await page.waitForSelector('.fake-stripe', { timeout: 5000 });
   const r = await page.evaluate(() => ({ asked: window.__asked.find(a => a.path === '/v1/market/buy'), line: document.querySelector('.upg-pay-plan').textContent }));

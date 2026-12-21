@@ -1350,7 +1350,7 @@ step('No screen loaded later replaces a function the page already has', () => {
      The view stubs are the one deliberate case: the page defines
      render<X>View to fetch its screen, and the screen's own render<X>View
      replaces the stub on purpose. */
-  const ALLOWED = new Set(['renderCodeView', 'renderCrewView', 'renderTasksView', 'renderIntegrationsView', 'renderAutomationView', 'renderHandoffView', 'renderHandoffInbox', 'renderBillingView', 'renderUpgradeView', 'renderPlansView', 'renderPromptsView', 'createPromptModal', 'renderDashboard', 'renderWorkspacesView', 'createWorkspaceModal', '_renderEmbedView', 'openPlanCompare', 'openCustomPlan', 'renderHelpView', 'openTerms', 'openPrivacy', 'openAccessibility', 'openUsage', 'openJobHunt', 'openJobBoards', 'openHandoffManager']);
+  const ALLOWED = new Set(['renderCodeView', 'renderCrewView', 'renderTasksView', 'renderIntegrationsView', 'renderAutomationView', 'renderHandoffView', 'renderHandoffInbox', 'renderBillingView', 'renderUpgradeView', 'renderPlansView', 'renderPromptsView', 'createPromptModal', 'renderDashboard', 'renderWorkspacesView', 'createWorkspaceModal', '_renderEmbedView', 'openPlanCompare', 'openCustomPlan', 'renderHelpView', 'openTerms', 'openPrivacy', 'openAccessibility', 'openUsage', 'openJobHunt', 'openJobBoards', 'openHandoffManager', '_exportUserData', 'renderMarketView']);
   const top = (t) => new Set([...codeOnly(t, { blankStrings: true }).matchAll(/^(?:async\s+)?function\s*\*?\s*([A-Za-z_$][\w$]*)\s*\(/gm)].map(m => m[1]));
   const page = top(readFileSync(R('app.js'), 'utf8'));
   const build = readFileSync(R('build.mjs'), 'utf8');
@@ -1801,7 +1801,11 @@ step('Page weight is under control', () => {
      functions nothing called (cwCountry, _ctxBriefBlock) were removed first,
      the screen-name table reused instead of copied, and Stop for a Crew run
      put in the Crew file. */
-  const CEILING = 624 * 1024;   // gzipped, which is what actually crosses the network
+  /* 624 -> 620, 2026-12-21: the retired marketplace's screens and the data
+     export left the page; how AMV answers when it has made something, and a
+     large project's files being read back, came in (616 now). Lowered so that
+     most of what was gained stays gained. */
+  const CEILING = 620 * 1024;   // gzipped, which is what actually crosses the network
   if (wire > CEILING)
     throw new Error(`index.html and its code file are ${KB(wire)} gzipped (${KB(buf.length)} raw) - over the ${KB(CEILING)} ceiling. `
       + 'Trim it, or raise the ceiling deliberately and say why.');

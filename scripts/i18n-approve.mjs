@@ -30,12 +30,15 @@ export function current(){
 }
 
 if (process.argv[1] && process.argv[1].endsWith('i18n-approve.mjs')) {
+  /* Approving is the one thing this does by default, so a word it does not
+     know must not count as a yes: `--help` used to approve everything. */
+  const odd = process.argv.slice(2).filter(a => a !== '--check');
+  if (odd.length) { console.error('Unknown: ' + odd.join(' ') + '. Nothing was approved.\n  node scripts/i18n-approve.mjs --check    say what changed, write nothing\n  node scripts/i18n-approve.mjs            approve the packs as they are now'); process.exit(2); }
   const now = current();
-  if (process.argv.includes('--check')) {
-    let was = {}; try { was = JSON.parse(readFileSync(FILE, 'utf8')).approved || {}; } catch (e) {}
-    const changed = Object.keys(now).filter(k => JSON.stringify(now[k]) !== JSON.stringify(was[k]));
-    console.log(changed.length ? 'Changed or new:\n' + changed.join('\n') : 'Nothing changed.');
-  } else {
+  let was = {}; try { was = JSON.parse(readFileSync(FILE, 'utf8')).approved || {}; } catch (e) {}
+  const changed = Object.keys(now).filter(k => JSON.stringify(now[k]) !== JSON.stringify(was[k]));
+  console.log(changed.length ? 'Changed or new:\n' + changed.join('\n') : 'Nothing changed.');
+  if (!process.argv.includes('--check')) {
     writeFileSync(FILE, JSON.stringify({ _about: 'Fingerprints of the approved translation of every sign-in, money and privacy sentence, in every language. Regenerate with node scripts/i18n-approve.mjs after reading the new wording.', approved: now }, null, 1) + '\n');
     console.log('Approved ' + Object.keys(now).length + ' sentences in ' + LANGS.length + ' languages.');
   }

@@ -677,6 +677,14 @@ function _devFold(m, inner){
   return '<details class="dev-fold'+(bad?' dev-fold-bad':'')+'" data-fold="'+k+'"'+(open?' open':'')+'><summary class="dev-fold-s">'+escH(sum)+'</summary><div class="dev-fold-b">'+inner+'</div></details>';
 }
 let _devFoldN=0, _devKeySeq=0;
+/* What a turn changed, read from the files themselves, for one whose engine
+   said nothing (it used to say "Updated the project." or "Done."). */
+function _devMade(rows){
+  const of=k=>rows.filter(r=>r.kind===k).map(r=>r.path.split('/').pop()), line=(k,l)=>l.length?T(k).replace('{0}',()=>_listWords(l)):'';
+  const did=[line('I added {0}.',of('added')),line('I changed {0}.',of('edited')),line('I took out {0}.',of('removed'))].filter(Boolean).join(' ');
+  return did?did+' '+T('Do you want anything different?'):T('I changed no files.');
+}
+const _devCutText=(n)=>n===1?T('1 earlier message of this project is not kept on this device.'):T('{0} earlier messages of this project are not kept on this device.').replace('{0}',n);
 const _devFoldOpen=new Set();
 function _devRenderLog(){
   try{ const sh=$('dev-shell'); if(sh){ const wasBlank=sh.classList.contains('dev-blank'); const nowBlank=_devIsHome(); sh.classList.toggle('dev-blank', nowBlank); if(wasBlank && !nowBlank){ try{ _mountMobilePaneToggle('dev'); }catch(e){} } } }catch(e){}
@@ -700,7 +708,7 @@ function _devRenderLog(){
   const keys=_DEV.log.map(m=>m._k||(m._k='t'+(++_devKeySeq).toString(36)+_rid(3)));
   const html=_DEV.log.map(m=>{
     if(m.role==='user') return '<div class="dev-msg-u">'+escH(m.text)+'</div>';
-    if(m.role==='sys') return '<div class="dev-msg-sys">'+escH(m.text)+'</div>';
+    if(m.role==='sys') return '<div class="dev-msg-sys">'+escH(m.gap?_devCutText(m.gap):m.text)+'</div>';
     if(m._snag){
       /* Retry answers a hiccup. A plan boundary gets the plan, on the same
          card, because retrying a tier is a loop with no exit. */
@@ -987,6 +995,9 @@ async function _devSend(given){
   _DEV.atHome=false;
   _DEV.log.push({role:'user',text:msg}); _devRenderLog(); _DEV.busy=true;
   try{ _devBusy(true,'Building'); }catch(e){}
+  /* A project still being read back is read first: asked a moment after it was
+     opened, AMV was sent a project with no files in it. */
+  if(_DEV.opening){ await _DEV.opening; if(_gone()) return; }
   try{ _sessTouch('dev'); }catch(e){}
   const stat=$('dev-prev-s'); if(stat) stat.textContent='building…';
   /* THERE IS A COMPUTER CONNECTED, SO THE COMPUTER IS THE PROJECT.
@@ -1054,9 +1065,10 @@ async function _devSend(given){
       const sys='You are AMV Forge - a principal-level software engineer working in a multi-file project. '+
         'Make the requested change with production quality: complete, correct, secure, performant, well-structured. '+
         'You may create or edit ANY files. For EACH file you write, output a fenced block whose FIRST line is "WRITE_FILE: <path>" followed by the COMPLETE file contents (never fragments/diffs). '+
-        'Only include files you actually changed or added. Before the file blocks, give a one or two sentence summary of what you changed. '+
+        'Only include files you actually changed or added. Before the file blocks, write your reply to the person; if they only asked a question, that is the whole answer. '+
+        (_devApplyMode()==='ask'?'They look at the change before it is applied, so say what it does ("This adds a price list"), not that it is done. ':'')+
         'When starting a NEW project, scaffold it as a REAL multi-file project the way a senior engineer would - separate files for markup, styles, scripts, components, config and a README - rather than cramming everything into one file. Use clear, conventional paths (index.html, styles/main.css, scripts/app.js, components/<name>.js). '+
-        'If any UI is involved, it must look like a top design agency built it.'+_QUALITY_CODE+_QUALITY_UI+_userStyle();
+        'If any UI is involved, it must look like a top design agency built it.'+_REPLY_RULE+_QUALITY_CODE+_QUALITY_UI+_userStyle();
       const _isUI=Object.keys(_DEV.project).some(p=>/\.(html|css|jsx|tsx)$/i.test(p))||/\b(html|css|ui|page|component|design|frontend)\b/i.test(msg);
       /* The conversation, which Dev never sent. Without it "make the button
          bigger" arrives as a request about a button the model has never
@@ -1098,7 +1110,7 @@ async function _devSend(given){
       const proposed=Object.assign({}, before);
       for(const w of writes) proposed[w.path]=w.body;
       const rows=_devChangeSet(before, proposed);
-      const entry={role:'ai',text:(summary||'Updated the project.')
+      const entry={role:'ai',text:(summary||(rows.length && _devApplyMode()==='ask' ? T('Here is the change, to look at before it is applied.') : _devMade(rows)))
         /* A file block left open when the run ran out is not written (the
            pattern needs its closing fence); the log says the turn is partial. */
         + (_howM==='incomplete' ? '\n\n'+T('It reached the length limit before it finished, so only the files it completed were changed. Ask for the rest.')
@@ -1135,9 +1147,9 @@ async function _devSend(given){
     const hasCurrent=!!_DEV.curCode;
     const sys='You are AMV Forge - a principal-level '+_DEV.lang+' engineer in a live code workspace. Your code must be the best version possible: production-ready, complete error handling, performance-aware, secure by default, elegantly structured. '+
       (hasCurrent?'You are EDITING existing code. Apply the user\u2019s requested change to the current code and return the COMPLETE updated program - never a fragment. ':'Write complete, runnable '+_DEV.lang+' code for the request. ')+
-      'If the request is UI, it must look like a top design agency built it - real hierarchy, deliberate spacing, polished interactions. Briefly explain what you did in one or two sentences, then give ONE fenced '+_DEV.lang+' code block with the full program. Keep it self-contained so it runs directly.'+_QUALITY_CODE+(/\b(html|css|ui|page|site|landing|component|button|form|layout|design|style|frontend|dashboard)\b/i.test(msg)?_QUALITY_UI:'')+_userStyle();
+      'If the request is UI, it must look like a top design agency built it - real hierarchy, deliberate spacing, polished interactions. First write your reply to the person, then give ONE fenced '+_DEV.lang+' code block with the full program. Keep it self-contained so it runs directly. If they only asked a question, reply in words alone, with no code block.'+_REPLY_RULE+_QUALITY_CODE+(/\b(html|css|ui|page|site|landing|component|button|form|layout|design|style|frontend|dashboard)\b/i.test(msg)?_QUALITY_UI:'')+_userStyle();
     const _isUI=/\b(html|css|ui|page|site|landing|component|button|form|card|layout|design|style|frontend|web ?app|dashboard)\b/i.test(msg)||/html/i.test(_DEV.curLang||'');
-    const prompt=(_isUI?dnaPromptBlock()+'\n\nApply the DESIGN DNA above to any UI/visual output.\n\n':'')+
+    const prompt=(_isUI?dnaPromptBlock()+'\n\nApply the DESIGN DNA above to any UI/visual output.\n\n':'')+await _ctxDevHistory()+
       (hasCurrent?('Current '+(_DEV.curLang||_DEV.lang)+' code:\n```\n'+_DEV.curCode+'\n```\n\nChange request: '+msg+'\n\nReturn the full updated program.'):msg);
     let _how='complete';
     let resp=await aiCompleteLong(prompt, sys+_handoffContext('dev'), {max_tokens:16000, model:_sectionModel('code'),

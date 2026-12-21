@@ -724,9 +724,8 @@ the repository.
     each person's). The parent's per-member monthly cap still applies. Chosen
     over "full Pro each" because six full Pro allowances could cost about $66
     a month in compute at full use on a $30 plan; a shared 2x pool tops out
-    near $22. **Still yours to do:** create the $30/month recurring price in
-    Stripe and set `STRIPE_PRICE_FAMILY` (optionally `STRIPE_PRICE_FAMILY_YEAR`).
-    Until then the Plans screen says Family is coming soon.
+    near $22. **Closed since** (Build 23, and for good on Dec 21): nobody new
+    can buy it, and there is no price to create.
 22. **The free plan grows (decided Nov 25)**: 25 messages every five hours on
     the standard engine, then up to 100 more in the same window on the
     lightest engine (AMV Pulse), said on the answer when it happens. Chosen

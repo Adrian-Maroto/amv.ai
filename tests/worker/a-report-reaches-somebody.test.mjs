@@ -37,7 +37,7 @@ const ROOT = join(__dir, '..', '..');
 const src = readFileSync(join(ROOT, 'amv-backend.js'), 'utf8');
 /* The page, and the Settings panes it fetches: the reports card moved there
    Dec 18 with the owner's dashboard that draws it. */
-const bundle = readFileSync(join(ROOT, 'app.js'), 'utf8') + '\n' + readFileSync(join(ROOT, 'public', 'settings-panes.js'), 'utf8');
+const bundle = ['app.js', 'public/settings-panes.js', 'public/market-shop.js'].map(f => readFileSync(join(ROOT, f), 'utf8')).join('\n');
 mkdirSync(join(__dir, '.build'), { recursive: true });
 const harness = join(__dir, '.build', 'report.harness.mjs');
 writeFileSync(harness, src + '\nexport { REPORT_AUTOHIDE };\n');

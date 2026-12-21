@@ -16910,3 +16910,68 @@ on CI for days as "flaky".
 **Rule:** mark an error with whose it is where it is thrown, not where it is
 caught. And read what an intermittent failure SAYS before calling it noise: of
 the ten that came and went in December, two were the product.
+
+## 710 (Dec 21) - a sweep that asks one person deletes everybody else's
+
+A Coding project past a megabyte lives in the browser's own database, by its
+session's id. Two seconds after that file loaded, whatever the SIGNED-IN
+person's list did not name was deleted as left over. On a shared computer the
+next person to open Coding wiped the first one's projects, and the message that
+followed told them the files were on "the device that opened them" - the one
+they were sitting at. "Erase this device" had the opposite fault: it never
+touched that database, so it left behind what it promised to remove.
+**Rule:** a store several people share is swept only against EVERY list on the
+device, a list that cannot be read stops the sweep, and nothing goes on first
+sight. What a person deletes is deleted then and there, by the code that
+deletes it - a sweep is for what that missed. And every new place work is kept
+is added to deleting, erasing, exporting, handing over and syncing in the same
+change: five of the five had been missed.
+
+## 711 (Dec 21) - test the pointer from the device that does not have the thing
+
+The saved session of a large project holds a pointer to its files. A phone
+opened one, showed "the files are on the other device" - correct - and on the
+way out saved the session from what was in memory: no files, and no pointer. It
+was the newest copy, so the computer that did have the files took it and opened
+an empty project. Every test ran on the one device that had everything.
+**Rule:** whenever something is saved as a reference, walk it from a device
+that cannot follow the reference: look, leave, come back on the first. What a
+device does not have it must hand back unchanged. And what a person makes there
+is a new thing beside the old one, never a replacement for what it cannot see.
+
+## 712 (Dec 21) - a tool that approves must not take an unknown word for yes
+
+`node scripts/i18n-approve.mjs --help` approved every translation of every
+sign-in, money and privacy sentence: approving is what it does by default, and
+it only looked for `--check`. `coverage.mjs --update-floors` likewise raised
+the floors from a run in which four suites had failed.
+**Rule:** a script that records a decision refuses an argument it does not
+know, names what it is about to record, and records nothing from a run that
+failed.
+
+## 713 (Dec 21) - a limit on what is held is not a count of what has been
+
+A design kept its last thirty versions. Three things counted versions by the
+length of that list: at thirty it stopped growing, so a change that had just
+arrived was "still working" and then "did not go through"; the oldest version
+left was introduced as "the first version"; and the thirty-first request
+vanished from the conversation unsaid. Each version was also a whole page, so
+three such designs filled the storage every chat on the device shares.
+**Rule:** when a list is given a ceiling, whatever counted it gets a count of
+its own that only goes up. Cap by what costs (the pages), keep what does not
+(the words), and measure what the ceiling adds up to across everything a real
+person has, not for one.
+
+## 714 (Dec 21) - an answer is not a page because a page was asked for
+
+Studio took whatever came back as the new design: the page in its code block,
+or, failing that, the whole answer. So "what font is this?" replaced the design
+with "The headings are in Georgia." A page cut off by its length was put up
+half-made the same way. And the first request asked for the page "ONLY", so
+every design was introduced by a line AMV had written in advance, which could
+only ever say nothing: "Here is the first version. The preview shows it."
+**Rule:** what comes back is read before it is used: a whole page is a version,
+words are a reply, half a page is finished or refused. Words shown as AMV's
+come from the one that did the work, or from the work itself - never from a
+sentence written before there was any. And before something is told to ask a
+question, check that the answer will reach it with the question attached.

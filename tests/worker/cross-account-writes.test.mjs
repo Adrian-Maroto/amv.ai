@@ -98,6 +98,8 @@ const CLASSIFIED = {
   teamCreate:        'the team is keyed by an id generated here',
   teamInvite:        'the invite is keyed by its own token',
   teamJoin:          'the team the invite names',
+  teamInviteDecline: 'marks refused, on the team the invite names, the one invitation whose link they hold - and only the signed-in address it was sent to can (_teamInviteFor); nothing else on the team changes',
+  teamInviteRevoke:  'role-checked (the right to invite, again inside the lock), on the caller\'s own team resolved from their membership; it marks one invitation on that team\'s own list',
   teamJoinLink:      'the caller\'s own team, resolved from their membership and checked for the right to invite (the domain: owner only); the one-team-per-domain index is claimed only when free or already this team\'s, as company sign-in does',
   teamJoinLinkUse:   'the team the link names, only when the link is the team\'s current one, its domain is proved, and the caller\'s own PROVED address is at that domain; the seat is taken in the team\'s lock',
   teamRemove:        'role-checked team membership',

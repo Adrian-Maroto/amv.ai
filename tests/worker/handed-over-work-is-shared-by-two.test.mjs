@@ -85,6 +85,26 @@ ok(r.status === 200 && r.d.v === 3, 'merged on top of 2, alice saves 3', r);
 r = await call(W.handoffItemGet, { id: HID });
 ok(r.d.item.data.msgs.map(m => m.id).join(',') === 'm1,m2,m3,m9' && r.d.item.by === 'alice@test.com', 'both people’s messages, in order', r.d.item.data.msgs.map(m => m.id));
 
+section('What was sent is still there after both of them changed it (Build 26 audit A100)');
+{
+  const ids = (x) => x.d.item && x.d.item.data.msgs.map(m => m.id).join();
+  let s = await call(W.handoffItemGet, { id: HID, as: 'sent' });
+  ok(s.status === 200 && ids(s) === 'm1,m2' && s.d.item.v === 1 && s.d.item.asSent === true && s.d.item.at === stored.at, 'two versions later, the one alice sent, with when', s.d.item);
+  asUser = 'bob@test.com'; s = await call(W.handoffItemGet, { id: HID, as: 'sent' });
+  ok(ids(s) === 'm1,m2', 'bob, who was sent it, can read it too');
+  asUser = 'mallory@test.com'; s = await call(W.handoffItemGet, { id: HID, as: 'sent' });
+  ok(s.status === 404 && s.d.error === 'not_found', 'and nobody else');
+  asUser = 'alice@test.com'; s = await call(W.handoffItemGet, { id: HID });
+  ok(!('sent' in s.d.item) && ids(s) === 'm1,m2,m3,m9', 'opening it normally still opens the latest, and does not carry a second copy', Object.keys(s.d.item));
+  const fresh = (await call(W.handoffCreate, { title:'Untouched', to:'bob@test.com', item:{ kind:'chat', title:'U', data:CHAT } })).d.id;
+  s = await call(W.handoffItemGet, { id: fresh, as: 'sent' });
+  ok(s.status === 200 && ids(s) === 'm1,m2', 'one nobody changed yet is what was sent');
+  /* Changed before this was kept: said, not guessed. */
+  const old = await W.DB.get(env, 'hoitem', fresh); old.v = 4; await W.DB.put(env, 'hoitem', fresh, old);
+  s = await call(W.handoffItemGet, { id: fresh, as: 'sent' });
+  ok(s.status === 404 && s.d.error === 'not_kept' && /only the latest version is left/.test(s.d.message), 'one changed before AMV kept it says so', s.d);
+}
+
 section('The shape and the size are checked before anything is delivered');
 /* Writes nobody waits for (an audit line) from the calls above can land at
    any time; under a loaded gate one landed between the two counts below and

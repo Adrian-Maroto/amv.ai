@@ -118,6 +118,56 @@ async function teamAuditExport(request, env){
     'Content-Disposition': 'attachment; filename="amv-team-activity-' + from + '-to-' + to + '.ndjson"',
     'Cache-Control': 'no-store', 'X-AMV-Events': String(events) } });
 }
+/* WHO WAS INVITED, AND WHAT BECAME OF IT (Build 26 audit A189; owner's approval
+   of Dec 21). An invitation used to exist only under the secret in its own
+   link, so an owner could not see who had been asked, whether they answered, or
+   take one back.
+
+   The list lives on the team's own record, so it is read with the team, changed
+   under the team's lock and gone with the team. A row says who, which role, by
+   whom, when and what became of it. It never holds the link's secret: the
+   invitation carries the row's id, and joining asks the row. So taking one back
+   is one change here, and the link then says it was withdrawn.
+
+   A new invitation to the same address ends the one before it - two live links
+   for one person is one nobody is watching. A row goes 30 days after it ended. */
+const TEAM_INVITE_DAYS = 7, TEAM_INVITES_WAITING = 200, TEAM_INVITE_KEEP_DAYS = 30;
+const _inviteEnds = (r) => (+r.at || 0) + TEAM_INVITE_DAYS * 86400000;
+const _inviteState = (r, now) => r.state === 'pending' && now >= _inviteEnds(r) ? 'expired' : r.state;
+function _invitesTidy(team, now){
+  team.invites = (Array.isArray(team.invites) ? team.invites : []).filter(r => {
+    const s = _inviteState(r, now);
+    return s === 'pending' || now - (s === 'expired' ? _inviteEnds(r) : +r.done || 0) < TEAM_INVITE_KEEP_DAYS * 86400000;
+  });
+  return team.invites;
+}
+/* As an owner or admin sees it, newest first. */
+function _invitesView(team){
+  const now = Date.now();
+  return (Array.isArray(team && team.invites) ? team.invites : [])
+    .map(r => ({ id: r.id, email: r.email, role: r.role, by: r.by, at: r.at, ends: _inviteEnds(r), state: _inviteState(r, now), done: r.done || null }))
+    .reverse();
+}
+function _inviteMark(team, id, state){
+  const r = id && (Array.isArray(team && team.invites) ? team.invites : []).find(x => x.id === id);
+  if(!r) return null;
+  r.state = state;
+  if(state === 'pending') delete r.done; else r.done = Date.now();
+  return r;
+}
+const _INVITE_OVER = {
+  withdrawn: 'This invitation was withdrawn by the team. Ask them for a new one.',
+  replaced: 'A newer invitation was sent to you. Use that link instead.',
+  declined: 'You declined this invitation. Ask the team for a new one.',
+  expired: 'This invitation has expired. Ask the team for a new one.',
+};
+/* Why an invitation can no longer be used, or null when it can. One with no row
+   was sent before the list existed; its own record is the proof, as it was. */
+function _inviteOver(team, id){
+  const r = id && (Array.isArray(team && team.invites) ? team.invites : []).find(x => x.id === id);
+  const s = r ? _inviteState(r, Date.now()) : 'pending';
+  return s === 'pending' || s === 'accepted' ? null : { error: _INVITE_OVER[s] || _INVITE_OVER.withdrawn, code: 'invite_' + s, status: 410 };
+}
 async function teamInvite(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);
@@ -127,6 +177,8 @@ async function teamInvite(request, env){
   if(!_can(team, user.email, 'invite')) return json({ error:'you don\u2019t have permission to invite' }, 403);
   const invitee = String(email||'').toLowerCase().trim();
   if(!invitee) return json({ error:'email required' }, 400);
+  const limited = await guardAction(env, 'teaminvite:' + user.email, 30, 300, 'invitations');
+  if(limited) return limited;
   /* Seats are what a team plan sells. Checked here so the person inviting finds
      out now, and again at join, because the plan can shrink in between. */
   const limit = _teamSeatLimit(_teamPlan(team), team.customCfg);
@@ -139,16 +191,64 @@ async function teamInvite(request, env){
   const inviteRole = _teamGrantRole(role);
   // create a high-entropy invite token (256 bits) bound to THIS recipient email
   const token = b64urlEncode(crypto.getRandomValues(new Uint8Array(32)));
-  await env.AMV_KV.put(`invite:${token}`, JSON.stringify({ teamId:team.id, email:invitee, role:inviteRole, ts:Date.now() }), { expirationTtl: 7*86400 });
+  const id = 'inv_' + crypto.randomUUID().replace(/-/g, '').slice(0, 16), now = Date.now();
+  await env.AMV_KV.put(`invite:${token}`, JSON.stringify({ id, teamId:team.id, email:invitee, role:inviteRole, ts:now }), { expirationTtl: TEAM_INVITE_DAYS*86400 });
+  /* Listed, or not sent: a link nobody can see is the thing this replaces. */
+  let listed;
+  try{
+    listed = await _withTeam(env, team.id, (fresh) => {
+      if(!fresh) return { error:'no team', status:404 };
+      if(!_can(fresh, user.email, 'invite')) return { error:'you don\u2019t have permission to invite', status:403 };
+      const rows = _invitesTidy(fresh, now);
+      rows.forEach(r => { if(r.email === invitee && _inviteState(r, now) === 'pending') _inviteMark(fresh, r.id, 'replaced'); });
+      if(rows.filter(r => _inviteState(r, now) === 'pending').length >= TEAM_INVITES_WAITING)
+        return { error: TEAM_INVITES_WAITING + ' invitations are already waiting for an answer. Withdraw some, or use a join link for a whole school or company.', status:409, code:'invites_full' };
+      rows.push({ id, email:invitee, role:inviteRole, by:user.email, at:now, state:'pending' });
+      return { invites: _invitesView(fresh) };
+    });
+  }catch(e){
+    await env.AMV_KV.delete(`invite:${token}`);
+    if(!_isBusy(e)) throw e;
+    return _busyJson('team');
+  }
+  if(!listed || listed.error){
+    await env.AMV_KV.delete(`invite:${token}`);
+    return json({ error: (listed && listed.error) || 'no team', code: listed && listed.code }, (listed && listed.status) || 400);
+  }
   await _teamAudit(env, team, user.email, 'member_invited', { invitee, role:inviteRole });
-  return json({ ok:true, inviteToken: token, inviteLink: `?invite=${token}` });
+  return json({ ok:true, inviteToken: token, inviteLink: `?invite=${token}`, invites: listed.invites });
+}
+/* POST /team/invite/revoke { id }: take back one nobody has answered. */
+async function teamInviteRevoke(request, env){
+  const user = await requireUser(request, env);
+  if(!user) return json({ error:'unauthorized' }, 401);
+  const { id } = await request.json().catch(()=>({}));
+  const team = await _teamOf(env, user.email);
+  if(!team) return json({ error:'no team' }, 404);
+  if(!_can(team, user.email, 'invite')) return json({ error:'Only a team owner or admin can withdraw an invitation.', code:'forbidden' }, 403);
+  let out;
+  try{
+    out = await _withTeam(env, team.id, (fresh) => {
+      if(!fresh) return { error:'no team', status:404 };
+      if(!_can(fresh, user.email, 'invite')) return { error:'Only a team owner or admin can withdraw an invitation.', code:'forbidden', status:403 };
+      const row = (Array.isArray(fresh.invites) ? fresh.invites : []).find(r => r.id === String(id || ''));
+      if(!row) return { error:'That invitation is not on this team\u2019s list.', code:'not_found', status:404 };
+      const s = _inviteState(row, Date.now());
+      if(s !== 'pending') return { error: s === 'accepted' ? row.email + ' has already joined. Remove them from the team instead.' : 'That invitation is no longer waiting for an answer.', code:'not_waiting', status:409 };
+      _inviteMark(fresh, row.id, 'withdrawn');
+      return { invitee: row.email, invites: _invitesView(fresh) };
+    });
+  }catch(e){ if(!_isBusy(e)) throw e; return _busyJson('team'); }
+  if(!out || out.error) return json({ error: (out && out.error) || 'no team', code: out && out.code }, (out && out.status) || 400);
+  await _teamAudit(env, team, user.email, 'invite_withdrawn', { invitee: out.invitee });
+  return json({ ok:true, invites: out.invites });
 }
 /* ONE WAY INTO A TEAM (Dec 19). An invitation and a domain join link
    (33a-team-join-link.js) both end here, so the seat check inside the lock
    and the pointer writes with their rollback are written once. Returns
    { team } on success (already a member included) or { res } with the
    refusal; the caller gives back whatever it claimed. */
-async function _teamAddMember(env, teamId, email, role, auditAction, auditDetail){
+async function _teamAddMember(env, teamId, email, role, auditAction, auditDetail, inviteId){
   const team0 = await DB.get(env, 'team', teamId);
   if(!team0) return { res: json({ error:'team gone' }, 404) };
   let team = team0;
@@ -163,6 +263,10 @@ async function _teamAddMember(env, teamId, email, role, auditAction, auditDetail
         if(!fresh) return { error:'team gone', status:404 };
         fresh.members = fresh.members || [];
         if(fresh.members.find(m=>m.email===email)) return { already:true };
+        /* Taken back a moment ago is taken back: asked in the same lock that
+           gives the seat, so a withdrawal and a join cannot both succeed. */
+        const over = _inviteOver(fresh, inviteId);
+        if(over) return over;
         /* Re-checked at redemption AND inside the lock: the invite may have
            been sent when there was room and redeemed after the plan was
            downgraded, or after somebody else took the last seat a moment ago.
@@ -173,6 +277,7 @@ async function _teamAddMember(env, teamId, email, role, auditAction, auditDetail
                    status:402, code:'seat_limit' };
         }
         fresh.members.push({ email, role, joinedAt:Date.now() });
+        _inviteMark(fresh, inviteId, 'accepted');
         team = fresh;
         return { joined:true };
       });
@@ -208,6 +313,7 @@ async function _teamAddMember(env, teamId, email, role, auditAction, auditDetail
       await _withTeam(env, team.id, (fresh) => {
         if (!fresh) return;
         fresh.members = (fresh.members || []).filter(m => String(m.email||'').toLowerCase() !== String(email||'').toLowerCase());
+        _inviteMark(fresh, inviteId, 'pending');   /* they can use it again */
       });
     } catch (_) {
       /* Said (Nov 3 audit SEC-001): "nothing was changed" is only true if this took. */
@@ -249,11 +355,12 @@ async function teamJoin(request, env){
      is safe: the invite record itself is what proves they were invited, and it
      is only deleted at the end, on success. */
   const _unspend = async () => { try { await _releaseClaim(env, 'inviteused', token); } catch (_) { /* a lock that expires on its own if this fails */ } };
-  const added = await _teamAddMember(env, inv.teamId, user.email, inv.role || 'member', 'member_joined', { role: inv.role || 'member' });
+  const added = await _teamAddMember(env, inv.teamId, user.email, inv.role || 'member', 'member_joined', { role: inv.role || 'member' }, inv.id);
   if(added.res){ await _unspend(); return added.res; }
-  const team = added.team;
   await env.AMV_KV.delete(`invite:${token}`);
-  return json({ ok:true, team });
+  /* What a member is shown, not the record: this answered with the whole of it,
+     the company sign-in's sealed secret and the directory's key hash included. */
+  return json({ ok:true, team: _teamView(added.team) });
 }
 /* AN INVITATION IS A QUESTION, NOT A JOIN (owner, Dec 11: accept or
    decline). Opening an invite link used to join on the spot. Now the page
@@ -270,6 +377,8 @@ async function _teamInviteFor(request, env, user){
   if(!inv.email || inv.email !== user.email) return { res: json({ error:'this invite was sent to a different email' }, 403) };
   const team = await DB.get(env, 'team', inv.teamId);
   if(!team) return { res: json({ error:'team gone' }, 404) };
+  const over = _inviteOver(team, inv.id);
+  if(over) return { res: json({ error: over.error, code: over.code }, over.status) };
   return { user, token, inv, team };
 }
 async function teamInvitePeek(request, env){
@@ -285,6 +394,10 @@ async function teamInviteDecline(request, env){
   if(!user) return json({ error:'unauthorized' }, 401);
   const o = await _teamInviteFor(request, env, user);
   if(o.res) return o.res;
+  /* On the list first: if that cannot be written the link still works and they
+     can decline again, rather than the team waiting for an answer it was given. */
+  try{ if(o.inv.id) await _withTeam(env, o.team.id, (fresh) => { if(fresh) _inviteMark(fresh, o.inv.id, 'declined'); return true; }); }
+  catch(e){ if(!_isBusy(e)) throw e; return _busyJson('team'); }
   await env.AMV_KV.delete(`invite:${o.token}`);
   await _teamAudit(env, o.team, o.user.email, 'invite_declined', { invitee: o.user.email });
   return json({ ok:true });

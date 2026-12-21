@@ -705,7 +705,7 @@ async function rmcpConnect(slug){
   }
   try{
     const r = await AMV_API.remoteStart(slug, _connReturnTo());
-    if(r && safeUrl(r.url)){ saveStr('amv_conn_return', S.tab || 'integrations'); try{ _connSavePlace(slug); }catch(e){} window.location.href = safeUrl(r.url); return; }
+    if(r && safeUrl(r.url)){ saveStr('amv_conn_return', S.tab || 'integrations'); try{ _connSavePlace(slug); }catch(e){} journey('connect'); window.location.href = safeUrl(r.url); return; }
     toast('That connection could not be started.', 'error', 6000);
   }catch(e){
     toast(String((e && e.message) || 'That connection could not be started.'), 'error', 8000);
@@ -714,8 +714,10 @@ async function rmcpConnect(slug){
 async function _rmcpFinish(code, state){
   try{
     const r = await AMV_API.remoteFinish(code, state);
+    journey('connect','ok');
     toast((r && r.name ? r.name : 'That app') + ' is connected. Ask for it in chat - AMV asks you before each action it takes there.', 'success', 7000);
   }catch(e){
+    journey('connect','fail');
     toast(String((e && e.message) || 'That connection did not complete.'), 'error', 8000);
   }
   _connGoBack();

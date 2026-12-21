@@ -74,9 +74,11 @@ section('Every surface that calls a model carries it');
   const engine = readFileSync(join(ROOT, 'src/app/14-engine.js'), 'utf8');
   const chat = readFileSync(join(ROOT, 'src/app/05-ui-blocks.js'), 'utf8');
 
-  const studioPrompts = (design.match(/const sys=(?:_STUDIO_HONEST\+)?(?:\(window\._studioLibs\|\|''\)\+)?'You are AMV Design[\s\S]*?;/g) || []);
-  const forgePrompts = (design.match(/const sys='You are AMV Forge[\s\S]*?;/g) || []);
-  const labPrompts = (engine.match(/const sys='You are AMV Apex[\s\S]*?;/g) || []);
+  /* To the end of the statement, not the first semicolon: a prompt is prose,
+     and one inside it cut the reading short of what was being looked for. */
+  const studioPrompts = (design.match(/const sys=(?:_STUDIO_HONEST\+)?(?:\(window\._studioLibs\|\|''\)\+)?'You are AMV Design[\s\S]*?;[ \t]*\n/g) || []);
+  const forgePrompts = (design.match(/const sys='You are AMV Forge[\s\S]*?;[ \t]*\n/g) || []);
+  const labPrompts = (engine.match(/const sys='You are AMV Apex[\s\S]*?;[ \t]*\n/g) || []);
 
   ok(studioPrompts.length >= 2, 'Studio prompts found to check', studioPrompts.length);
   ok(studioPrompts.every(p => p.includes('_userStyle()')), 'Studio sends it');

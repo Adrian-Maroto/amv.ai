@@ -342,13 +342,7 @@ function _assistantSectionHTML(ws){
       + '<button type="button" class="btn mc-mini" id="pj-as-save">' + escH(T('Save')) + '</button><span class="pj-note" id="pj-as-saved" role="status"></span></div>'
     + (ws.third ? '<p class="pj-note">' + escH(T('From the marketplace, made by')) + ' ' + escH((ws.author && ws.author.name) || T('someone else'))
         + '. ' + escH(T('Its instructions shape what it does; they can never approve anything for you.')) + '</p>'
-      : '<details class="as-share"><summary>' + escH(T('Share it in the marketplace')) + '</summary>'
-        + '<p class="pj-note">' + escH(T('People who install it get its name, instructions and starter questions as an assistant of their own. Files go only if you tick the box, and what it learned stays with you.')) + '</p>'
-        + '<label class="lbl" for="as-desc">' + escH(T('What it does, in a sentence')) + '</label><input id="as-desc" type="text" maxlength="280">'
-        + '<label class="lbl" for="as-price">' + escH(T('Price in whole dollars (0 for free)')) + '</label><input id="as-price" type="text" inputmode="numeric" value="0">'
-        + '<label class="as-files"><input type="checkbox" id="as-files"> ' + escH(T('Include its files')) + '</label>'
-        + '<button type="button" class="btn bp" id="as-publish">' + escH(T('Publish')) + '</button>'
-        + '<span class="pj-note" id="as-said" role="status" aria-live="polite"></span></details>');
+      : '');
 }
 function _assistantSectionWire(ws, id){
   on($('pj-as-save'), 'click', () => {
@@ -358,21 +352,6 @@ function _assistantSectionWire(ws, id){
     _wsTouch(ws);
     const s = $('pj-as-saved'); if(s) s.textContent = T('Saved.');
     try{ if(_curProject() && _curProject().id === id) renderChatMsgs(); }catch(e){}
-  });
-  on($('as-publish'), 'click', async () => {
-    const say = (t) => { const m = $('as-said'); if(m) m.textContent = t; };
-    const priceRaw = String(($('as-price') || {}).value || '0').trim();
-    if(!/^\d{1,3}$/.test(priceRaw)){ say(T('Prices are whole dollars, from 0 to 999.')); return; }
-    const files = ($('as-files') || {}).checked ? _projFiles(id).map(f => ({ name: f.name, type: 'text/plain', size: String(f.text || '').length, data: String(f.text || '') })) : [];
-    const item = { kind: 'agent', title: String(ws.name || '').slice(0, 100), cat: 'Assistants', desc: String(($('as-desc') || {}).value || '').trim().slice(0, 280),
-      text: String(ws.instructions || '').trim(), price: +priceRaw, files, icon: ws.icon || '\u2728',
-      assistant: { starters: (ws.starters || []).slice(0, ASSIST_STARTERS), engine: ws.engine || '' } };
-    const btn = $('as-publish'); if(btn) btn.disabled = true;
-    try{
-      await AMVMarket.publish(item);
-      say(item.price ? T('Listed. You keep 80% of each sale.') : T('Listed for free.'));
-    }catch(e){ say(e.message || T('It could not be listed.')); }
-    if(btn) btn.disabled = false;
   });
 }
 /* An assistant installed from the marketplace becomes a project of the

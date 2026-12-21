@@ -26,7 +26,8 @@ section('The conversation: each request, each reply');
   const r = await page.evaluate(() => ({ asks: [...document.querySelectorAll('#st-log .st-u')].map(e => e.textContent), b: !!document.querySelector('#st-log b'),
     said: [...document.querySelectorAll('#st-log .st-said')].map(e => e.textContent), undo: document.querySelectorAll('#st-log .st-undo').length }));
   ok(r.asks.join('|') === 'A landing page for a coffee brand|Make it <b>green</b>|Add pricing' && !r.b, 'every request, in order, as text', r.asks);
-  ok(r.said.join('|') === 'Here is the first version. The preview shows it.|Done. The preview shows the change.|Done. The preview shows the change.' && r.undo === 1, 'a plain reply to each, and one Undo under the newest', r);
+  /* What was made, read from the page, when its maker said nothing (owner, Dec 21: never just "Done"). */
+  ok(r.said.join('|') === 'I made one. What would you like to change?|I changed it as you asked: “Make it <b>green</b>”. Do you want anything different?|I changed it as you asked: “Add pricing”. Do you want anything different?' && r.undo === 1, 'a plain reply to each, and one Undo under the newest', r);
 }
 
 section('The header holds Preview, Code, Download and GitHub, and nothing else');

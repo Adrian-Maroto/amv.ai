@@ -1535,6 +1535,8 @@ async function _eraseAccount(env, email, opt) {
         if (!fresh) return false;
         const owner = fresh.ownerEmail === email;
         fresh.members = (fresh.members || []).filter(m => m.email !== email);
+        /* And their address on the list of who was invited, and as who asked. */
+        if (Array.isArray(fresh.invites)) fresh.invites = fresh.invites.filter(r => r.email !== email).map(r => r.by === email ? Object.assign({}, r, { by: '' }) : r);
         if (owner) {
           /* The OWNER is the one who pays. A team's plan is a cached copy of
              their entitlement, so deleting the owner used to leave

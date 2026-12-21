@@ -51,6 +51,14 @@ section('A trimmed upload can never erase the full copy');
   ok(W._mergeSyncList([trimmed], [full])[0].state !== null, 'regardless of order');
   ok(W._syncWeight(full) > W._syncWeight(trimmed), 'because substance breaks the tie', [W._syncWeight(full), W._syncWeight(trimmed)]);
 
+  /* A large project sent by its pointer - its files stay on the device that has
+     them - is a trimmed copy too. Twenty lengths, so that no accident of what
+     sorts higher can answer this. */
+  const ptr = { id: 's1', kind: 'dev', updated: 900, state: { project: {}, projectRef: { files: 30 } } };
+  const held = Array.from({ length: 20 }, (_, i) => ({ id: 's1', kind: 'dev', updated: 900, state: { project: { a: { content: 'x'.repeat(i * 7) } } } }));
+  ok(held.every(f => W._mergeSyncList([f], [ptr])[0] === f && W._mergeSyncList([ptr], [f])[0] === f), 'a copy with its files beats one that only points to them, in either order', true);
+  ok(W._mergeSyncList([ptr], [trimmed])[0] === ptr, 'and the pointer, with its conversation, beats nothing at all', true);
+
   // But a genuinely newer save still wins, even if it is smaller - the user may
   // have deleted messages on purpose.
   const shorter = { id: 's1', updated: 1000, state: null };

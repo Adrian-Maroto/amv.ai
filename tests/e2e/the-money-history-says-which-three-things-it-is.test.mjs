@@ -26,6 +26,7 @@ try {
     return { ok: true, json: async () => ({ ok: true }) };
   });
 
+  await app.page.evaluate(() => _lazyLoad('market-shop.js', () => typeof window._mktBrowse === 'function'));
   const render = async (payload) => app.page.evaluate(async (p) => {
     window.__earn = p;
     const host = document.createElement('div');

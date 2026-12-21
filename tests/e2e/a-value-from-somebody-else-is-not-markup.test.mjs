@@ -54,6 +54,7 @@ const r = await page.evaluate(async ({ NASTY, ATTR }) => {
     text: (g.querySelector('.wsic') || { textContent: '' }).textContent.trim(),
   };
 
+  await _lazyLoad('market-shop.js', () => typeof window._mktBrowse === 'function');   // not in the page since Dec 21
   AMVMarket.list = async () => ([{ id: 'm1', title: 'T', kind: ATTR, price: 0,
     author: 'a', rating: 0, ratings: 0, desc: 'd', icon: '📋', sales: 0 }]);
   const body = document.createElement('div');

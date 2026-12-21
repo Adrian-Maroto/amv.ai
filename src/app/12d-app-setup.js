@@ -1207,6 +1207,7 @@ function checkOAuthCallback(){
      failure to hide - somebody is waiting on a screen for something to happen. */
   const err = q.get('error');
   if(err){
+    journey('connect','fail');
     clear();
     showReturn();
     try{ setTimeout(()=>{ try{ saveStr('amv_conn_return',''); }catch(e){} }, 50); }catch(e){}

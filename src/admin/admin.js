@@ -105,6 +105,12 @@ function _admMetrics(){
 /* WHAT A FIGURE COVERS, ON EVERY CARD (Build 26 audit A219): the period, the
    currency when there is money, and where it came from - with the exact time
    when that is the server. A number without them cannot be acted on. */
+/* A bucket's upper edge, in words: "under 2 s". */
+function _admUnder(v){
+  if(v==null) return '-';
+  const over=/^over /.test(String(v)), n=+String(v).replace(/^over /,'');
+  return (over?'over ':'under ')+(n<1000?n+' ms':n<60000?(n/1000)+' s':(n/60000)+' min');
+}
 function _admCovers(period, money, src){
   const at=t=>t?new Date(t).toISOString().slice(0,16).replace('T',' ')+' UTC':'';
   const from=src==='here'?'this browser only':src&&src.at?'as of '+at(src.at):'';
@@ -492,6 +498,14 @@ function _admRenderTab(tab, backendLive, live){
                 ? '<div class="adm-note">Time to the first word: half of answers '+escH(String(f.p50))+' ms, 95% '+escH(String(f.p95))+' ms, 99% '+escH(String(f.p99))+' ms.</div>' : ''; })()
           : '<div class="adm-empty">Nothing measured yet this month.</div>')
         : _admPending('Each objective, what it actually was, and how much error budget is spent'))+
+      /* HOW LONG THE MAIN JOURNEYS TAKE (Build 26 audit A222). */
+      _admCard('How long the main journeys take', live
+        ? (!Array.isArray(live.journeys) ? '<div class="adm-empty">These could not be read just now. That is not the same as nothing being measured.</div>'
+          : !live.journeys.some(j=>j.n) ? '<div class="adm-empty">Nothing measured yet this month. Counted only for people who accept analytics.</div>'
+          : '<div class="adm-fin-table-wrap"><table class="adm-fin-table"><thead><tr><th>Journey</th><th>Counted</th><th>Finished</th><th>Half take</th><th>Nine in ten take</th></tr></thead><tbody>'
+            + live.journeys.map(j=>'<tr><td>'+escH(j.what)+'</td><td>'+(+j.n||0).toLocaleString()+'</td><td>'+(j.finishedPct==null?'-':j.finishedPct+'%')+'</td><td>'+escH(_admUnder(j.p50))+'</td><td>'+escH(_admUnder(j.p90))+'</td></tr>').join('')
+            + '</tbody></table></div><div class="adm-note">Only from people who accepted analytics: a time and whether it worked, with no account and nothing they typed.</div>')
+        : _admPending('Connecting, first words, reopening, paying and handing over: how long, and how many finish'))+
       _admCard('Cost per good outcome', live
         ? (Object.keys(live.outcomes||{}).length
           ? '<div class="adm-fin-table-wrap"><table class="adm-fin-table"><thead><tr><th>Work</th><th>Runs</th><th>Good</th><th>Cost</th><th>Per good one</th></tr></thead><tbody>'

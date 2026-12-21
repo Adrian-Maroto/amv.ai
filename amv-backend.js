@@ -4819,6 +4819,35 @@ export class AMVCounter {
       await this.state.storage.put('t', t);
       return json({ total: t.total });
     }
+    /* FINISHED JOBS, BY WEEK (90b-jobs-finished.js). One object per country,
+       one small record per week: how many people finished each job, how many
+       came back, and on which weekday. Weeks past `keep` are deleted as a new
+       one arrives, so the object holds eight and never grows. */
+    if (op === 'doneAdd' || op === 'doneGet') {
+      const week = Math.floor(Number(body.week)), keep = Math.max(1, Math.min(26, Number(body.keep) || 8));
+      if (!Number.isFinite(week) || week < 1) return json({ error: 'bad week' }, 400);
+      const all = await this.state.storage.list({ prefix: 'dw:' });
+      if (op === 'doneAdd') {
+        const k = 'dw:' + week, id = String(body.id || '').slice(0, 60), wd = Math.max(0, Math.min(6, Number(body.wd) | 0));
+        const w = all.get(k) || { j: {}, p: [0, 0, 0, 0, 0, 0, 0, 0] };
+        const cap = Math.max(1, Math.min(2000, Number(body.cap) || 300)), one = (x) => x ? 1 : 0;
+        if (id && (Object.prototype.hasOwnProperty.call(w.j, id) || Object.keys(w.j).length < cap)) {
+          const r = w.j[id] || [0, 0, 0, 0, 0, 0, 0, 0, 0];
+          r[0] += one(body.n); r[1] += one(body.b); r[2 + wd] += one(body.d); w.j[id] = r;
+        }
+        w.p[0] += one(body.p); w.p[1 + wd] += one(body.pd);
+        await this.state.storage.put(k, w);
+        for (const old of all.keys()) if (week - Number(old.slice(3)) >= keep) await this.state.storage.delete(old);
+        return json({ ok: true });
+      }
+      const out = { j: {}, p: [0, 0, 0, 0, 0, 0, 0, 0] };
+      for (const [k, w] of all) {
+        const n = Number(k.slice(3)); if (week - n >= keep || n > week + 1) continue;
+        (w.p || []).forEach((v, i) => { out.p[i] += v | 0; });
+        for (const id of Object.keys(w.j || {})) { const r = out.j[id] || (out.j[id] = [0, 0, 0, 0, 0, 0, 0, 0, 0]); w.j[id].forEach((v, i) => { r[i] += v | 0; }); }
+      }
+      return json(out);
+    }
     /* SEVERAL TALLIES IN ONE CALL (Nov 1 audit USAGE-001). The owner's
        month figures - cost, cost by feature, outcomes, caching saved, how
        fast answers start - were one object call each, up to seven per chat
@@ -10935,6 +10964,9 @@ async function autoCreate(request, env){
        evidence and a missing `use` is a broken job. */
     boosts,
     country,
+    /* Which catalogue job it came from, so finishing it can be counted
+       (90b-jobs-finished.js). Absent for anything typed from scratch. */
+    ...(srcId ? { src: srcId } : {}),
     ...(agent ? { agent } : {}),
     tier: budget.free ? 'free' : 'paid',
     created: Date.now(), runs: 0, lastError: null, active: true
@@ -15216,6 +15248,9 @@ async function _autoRunAccount(env, email, rec, now, deadline){
   /* What to tell this person's devices about at the end of the run, if they
      turned notifications on (81-web-push.js). One notification per run. */
   const pushes = [];
+  /* Jobs from the catalogue this pass finished, counted once their results are
+     saved (90b-jobs-finished.js). */
+  const finished = [];
   /* This account's agents (77-agents.js), read once and only when a due job
      names one. Unreadable is not "none": a job whose agent cannot be read
      waits rather than running without the budget and the pause it has. */
@@ -15640,6 +15675,9 @@ async function _autoRunAccount(env, email, rec, now, deadline){
          it, but it does not count toward the give-up counter: a bank having a
          bad week must not quietly switch off somebody's check-in. */
       item.lastError = (exec && exec.soft) ? exec.soft : (contractWhy ? 'last result did not have the form its agent promises' : null);
+      /* Finished, and with something to show: what Crew is ranked by. One that
+         waits for approval is counted when it is approved. */
+      if(item.src && level !== 'require' && !item.lastError && String(out || '').trim()) finished.push(item);
       ran++;
       // Deliver by approval mode. Auto-approve tasks complete on their
       // own (emailed if requested). Require-approval tasks stop before
@@ -15782,6 +15820,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
       if(fresher.length) fresh.results = (fresh.results||[]).concat(fresher).slice(-AUTO_RESULTS_KEEP);
     }, { items:[], results:[] });
   }
+  if(finished.length) await _jobsFinished(env, email, finished, now);
 
   /* ONLY NOW. The results are in the record the person reads them from, so
      the mail they were built out of has genuinely been reported and the next
@@ -18719,6 +18758,9 @@ async function linkInvite(request, env){
      over their money settings, so the email has to say so in those words.
      Consent to a thing you were not told about is not consent. */
   const isFamily = scopes.includes('family');
+  /* The page itself, by address (_tabFromURL): Settings does not list Family
+     for somebody who is not in one yet. */
+  const familyPage = String(env.APP_URL || env.APP_ORIGIN || '').replace(/\/$/, '');
   const familyBody = user.email + ' wants to add you to their AMV family.\n\n'
     + 'If you accept, they pay for your AMV - and they decide:\n'
     + '  - how much AMV may spend on your account each month\n'
@@ -18726,7 +18768,7 @@ async function linkInvite(request, env){
     + '  - whether you can withdraw money you earn\n\n'
     + 'They CANNOT read your conversations, see what you ask AMV, or see anything AMV writes for you.\n\n'
     + 'You can leave at any time from Settings, and everything goes back to normal.\n\n'
-    + 'To accept, open AMV, go to Settings, then Family, and enter this code: ' + code + '\n'
+    + 'To accept, sign in to AMV as ' + owner + ', open ' + (familyPage ? familyPage + '/#/family' : 'AMV with #/family at the end of its address') + ' and enter this code: ' + code + '\n'
     + 'It expires in 24 hours.\n\n'
     + 'If you were not expecting this, ignore this email - nothing changes unless you enter the code yourself.';
   const sent = await fetchDeadline('https://api.resend.com/emails', {
@@ -19871,6 +19913,7 @@ async function crewApprovalAct(request, env){
   await _withKind(env, 'approvals', user.email, (fresh) => {
     fresh.items = (fresh.items || []).filter(a => a.id !== id);   // approve/reject both resolve it
   }, { items: [] });
+  if(action === 'approve' && delivered !== false) await _jobApproved(env, user.email, item.fromJob);
   /* WHAT THEY SAID, against the job that asked. Only for a card a job produced:
      a one-off draft has no rule to offer and counting it would put somebody's
      answer about one thing onto a job they were not thinking about. */
@@ -20051,11 +20094,16 @@ async function handoffItemGet(request, env){
   if(!user) return json({ error:'unauthorized' }, 401);
   const blocked = await guardAction(env, 'hoitemget:' + user.email, 120, 2000, 'handoff reads');
   if(blocked) return blocked;
-  const { id } = await request.json().catch(() => ({}));
+  const { id, as } = await request.json().catch(() => ({}));
   if(!HOID_RE.test(String(id || ''))) return json({ error:'not_found' }, 404);
   const rec = await DB.get(env, 'hoitem', String(id));
   /* Not yours and not there are the same answer. */
   if(!_hoParty(rec, user.email)) return json({ error:'not_found' }, 404);
+  if(as === 'sent'){
+    const was = rec.sent || ((+rec.v || 1) === 1 ? { at: rec.at, data: rec.data } : null);
+    if(!was) return json({ error:'not_kept', message:'This was changed before AMV began keeping what was sent, so only the latest version is left.' }, 404);
+    return json({ ok:true, item: { id: rec.id, kind: rec.kind, title: rec.title, v: 1, by: rec.from, at: was.at, from: rec.from, to: rec.to, data: was.data, asSent: true } });
+  }
   return json({ ok:true, item: { id: rec.id, kind: rec.kind, title: rec.title, v: rec.v, by: rec.by, at: rec.at,
     from: rec.from, to: rec.to, data: rec.data } });
 }
@@ -20077,6 +20125,11 @@ async function handoffItemPut(request, env){
   await _withKind(env, 'hoitem', String(id), (fresh) => {
     if(!_hoParty(fresh, user.email)) { outcome = 'gone'; return; }
     if(+fresh.v !== +base) { outcome = 'stale'; current = fresh; return; }
+    /* WHAT WAS SENT IS KEPT (Build 26 audit A100; owner's approval of Dec 21).
+       The first version is what was handed over, and the first change used to
+       write over it. It is set aside once, on the same record, so it is backed
+       up, exported and erased with it, and read by the same two people. */
+    if(!fresh.sent && (+fresh.v || 1) === 1) fresh.sent = { at: fresh.at, data: fresh.data };
     fresh.v = (+fresh.v || 1) + 1; fresh.data = work.data; fresh.by = user.email; fresh.at = Date.now();
     outcome = 'ok'; v = fresh.v;
   }, null);
@@ -23262,6 +23315,7 @@ async function _route(request, env, ctx) {
     case '/v1/tasks/popular': return tasksPopular(request, env);
     case '/v1/public-config': return publicConfig(request, env);
     case '/v1/visit':        return recordVisit(request, env);
+    case '/v1/journey':      return recordJourney(request, env);
     case '/auth/signup':     return authSignup(request, env);
     case '/auth/login':      return authLogin(request, env);
     case '/auth/login/verify': return authLoginVerify(request, env);
@@ -23452,6 +23506,7 @@ async function _route(request, env, ctx) {
     case '/team/join':       return teamJoin(request, env);
     case '/team/invite/peek':    return teamInvitePeek(request, env);
     case '/team/invite/decline': return teamInviteDecline(request, env);
+    case '/team/invite/revoke':  return teamInviteRevoke(request, env);
     case '/team/joinlink':       return teamJoinLink(request, env);
     case '/team/joinlink/peek':  return teamJoinLinkPeek(request, env);
     case '/team/joinlink/use':   return teamJoinLinkUse(request, env);
@@ -26022,6 +26077,8 @@ async function _eraseAccount(env, email, opt) {
         if (!fresh) return false;
         const owner = fresh.ownerEmail === email;
         fresh.members = (fresh.members || []).filter(m => m.email !== email);
+        /* And their address on the list of who was invited, and as who asked. */
+        if (Array.isArray(fresh.invites)) fresh.invites = fresh.invites.filter(r => r.email !== email).map(r => r.by === email ? Object.assign({}, r, { by: '' }) : r);
         if (owner) {
           /* The OWNER is the one who pays. A team's plan is a cached copy of
              their entitlement, so deleting the owner used to leave
@@ -26853,7 +26910,7 @@ async function teamCreate(request, env){
     const prior = await DB.get(env, 'team', priorId);
     if(prior && _role(prior, user.email)){
       if(String(prior.ownerEmail||'').toLowerCase() === String(user.email||'').toLowerCase()){
-        return json({ ok:true, existing:true, team: prior,
+        return json({ ok:true, existing:true, team: _teamView(prior),
                       seats:{ used:(prior.members||[]).length,
                               limit:_teamSeatLimit(_teamPlan(prior), prior.customCfg) } });
       }
@@ -26898,7 +26955,7 @@ async function teamCreate(request, env){
                   code: 'create_incomplete' }, 503);
   }
   await _teamAudit(env, team, user.email, 'team_created', { name: team.name });
-  return json({ ok:true, team, seats: { used: 1, limit: _teamSeatLimit(_teamPlan(team), team.customCfg) } });
+  return json({ ok:true, team: _teamView(team), seats: { used: 1, limit: _teamSeatLimit(_teamPlan(team), team.customCfg) } });
   } finally { await _releaseClaim(env, 'teamnew', creator); }
 }
 async function teamGet(request, env){
@@ -26916,6 +26973,8 @@ async function teamGet(request, env){
     members: (team.members||[]).map(m => Object.assign({}, m, { seated: seated.has(m.email) })),
     seats: { used: (team.members||[]).length, limit, over: Math.max(0, (team.members||[]).length - limit) },
   });
+  /* Who was invited is for the people who can invite. */
+  if(_can(team, user.email, 'invite')) out.invites = _invitesView(team);
   return json({ ok:true, team: out });
 }
 /* WHAT A MEMBER IS SHOWN OF THE TEAM RECORD (Build 16 audit SEC-12). The
@@ -26925,7 +26984,7 @@ async function teamGet(request, env){
    are now shown as what they are (on or off, which domain, whether it is
    required), the owner's settings stay on their own screen (/team/sso), and
    the directory's internal fields are not shown to anybody here. */
-const _TEAM_HIDDEN = new Set(['sso', 'scim', 'scimGroups', 'scimAdminGroup', 'scimOff']);
+const _TEAM_HIDDEN = new Set(['sso', 'scim', 'scimGroups', 'scimAdminGroup', 'scimOff', 'invites']);
 function _teamView(team){
   const out = {};
   for(const k of Object.keys(team || {})) if(!_TEAM_HIDDEN.has(k)) out[k] = team[k];
@@ -27083,6 +27142,56 @@ async function teamAuditExport(request, env){
     'Content-Disposition': 'attachment; filename="amv-team-activity-' + from + '-to-' + to + '.ndjson"',
     'Cache-Control': 'no-store', 'X-AMV-Events': String(events) } });
 }
+/* WHO WAS INVITED, AND WHAT BECAME OF IT (Build 26 audit A189; owner's approval
+   of Dec 21). An invitation used to exist only under the secret in its own
+   link, so an owner could not see who had been asked, whether they answered, or
+   take one back.
+
+   The list lives on the team's own record, so it is read with the team, changed
+   under the team's lock and gone with the team. A row says who, which role, by
+   whom, when and what became of it. It never holds the link's secret: the
+   invitation carries the row's id, and joining asks the row. So taking one back
+   is one change here, and the link then says it was withdrawn.
+
+   A new invitation to the same address ends the one before it - two live links
+   for one person is one nobody is watching. A row goes 30 days after it ended. */
+const TEAM_INVITE_DAYS = 7, TEAM_INVITES_WAITING = 200, TEAM_INVITE_KEEP_DAYS = 30;
+const _inviteEnds = (r) => (+r.at || 0) + TEAM_INVITE_DAYS * 86400000;
+const _inviteState = (r, now) => r.state === 'pending' && now >= _inviteEnds(r) ? 'expired' : r.state;
+function _invitesTidy(team, now){
+  team.invites = (Array.isArray(team.invites) ? team.invites : []).filter(r => {
+    const s = _inviteState(r, now);
+    return s === 'pending' || now - (s === 'expired' ? _inviteEnds(r) : +r.done || 0) < TEAM_INVITE_KEEP_DAYS * 86400000;
+  });
+  return team.invites;
+}
+/* As an owner or admin sees it, newest first. */
+function _invitesView(team){
+  const now = Date.now();
+  return (Array.isArray(team && team.invites) ? team.invites : [])
+    .map(r => ({ id: r.id, email: r.email, role: r.role, by: r.by, at: r.at, ends: _inviteEnds(r), state: _inviteState(r, now), done: r.done || null }))
+    .reverse();
+}
+function _inviteMark(team, id, state){
+  const r = id && (Array.isArray(team && team.invites) ? team.invites : []).find(x => x.id === id);
+  if(!r) return null;
+  r.state = state;
+  if(state === 'pending') delete r.done; else r.done = Date.now();
+  return r;
+}
+const _INVITE_OVER = {
+  withdrawn: 'This invitation was withdrawn by the team. Ask them for a new one.',
+  replaced: 'A newer invitation was sent to you. Use that link instead.',
+  declined: 'You declined this invitation. Ask the team for a new one.',
+  expired: 'This invitation has expired. Ask the team for a new one.',
+};
+/* Why an invitation can no longer be used, or null when it can. One with no row
+   was sent before the list existed; its own record is the proof, as it was. */
+function _inviteOver(team, id){
+  const r = id && (Array.isArray(team && team.invites) ? team.invites : []).find(x => x.id === id);
+  const s = r ? _inviteState(r, Date.now()) : 'pending';
+  return s === 'pending' || s === 'accepted' ? null : { error: _INVITE_OVER[s] || _INVITE_OVER.withdrawn, code: 'invite_' + s, status: 410 };
+}
 async function teamInvite(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);
@@ -27092,6 +27201,8 @@ async function teamInvite(request, env){
   if(!_can(team, user.email, 'invite')) return json({ error:'you don\u2019t have permission to invite' }, 403);
   const invitee = String(email||'').toLowerCase().trim();
   if(!invitee) return json({ error:'email required' }, 400);
+  const limited = await guardAction(env, 'teaminvite:' + user.email, 30, 300, 'invitations');
+  if(limited) return limited;
   /* Seats are what a team plan sells. Checked here so the person inviting finds
      out now, and again at join, because the plan can shrink in between. */
   const limit = _teamSeatLimit(_teamPlan(team), team.customCfg);
@@ -27104,16 +27215,64 @@ async function teamInvite(request, env){
   const inviteRole = _teamGrantRole(role);
   // create a high-entropy invite token (256 bits) bound to THIS recipient email
   const token = b64urlEncode(crypto.getRandomValues(new Uint8Array(32)));
-  await env.AMV_KV.put(`invite:${token}`, JSON.stringify({ teamId:team.id, email:invitee, role:inviteRole, ts:Date.now() }), { expirationTtl: 7*86400 });
+  const id = 'inv_' + crypto.randomUUID().replace(/-/g, '').slice(0, 16), now = Date.now();
+  await env.AMV_KV.put(`invite:${token}`, JSON.stringify({ id, teamId:team.id, email:invitee, role:inviteRole, ts:now }), { expirationTtl: TEAM_INVITE_DAYS*86400 });
+  /* Listed, or not sent: a link nobody can see is the thing this replaces. */
+  let listed;
+  try{
+    listed = await _withTeam(env, team.id, (fresh) => {
+      if(!fresh) return { error:'no team', status:404 };
+      if(!_can(fresh, user.email, 'invite')) return { error:'you don\u2019t have permission to invite', status:403 };
+      const rows = _invitesTidy(fresh, now);
+      rows.forEach(r => { if(r.email === invitee && _inviteState(r, now) === 'pending') _inviteMark(fresh, r.id, 'replaced'); });
+      if(rows.filter(r => _inviteState(r, now) === 'pending').length >= TEAM_INVITES_WAITING)
+        return { error: TEAM_INVITES_WAITING + ' invitations are already waiting for an answer. Withdraw some, or use a join link for a whole school or company.', status:409, code:'invites_full' };
+      rows.push({ id, email:invitee, role:inviteRole, by:user.email, at:now, state:'pending' });
+      return { invites: _invitesView(fresh) };
+    });
+  }catch(e){
+    await env.AMV_KV.delete(`invite:${token}`);
+    if(!_isBusy(e)) throw e;
+    return _busyJson('team');
+  }
+  if(!listed || listed.error){
+    await env.AMV_KV.delete(`invite:${token}`);
+    return json({ error: (listed && listed.error) || 'no team', code: listed && listed.code }, (listed && listed.status) || 400);
+  }
   await _teamAudit(env, team, user.email, 'member_invited', { invitee, role:inviteRole });
-  return json({ ok:true, inviteToken: token, inviteLink: `?invite=${token}` });
+  return json({ ok:true, inviteToken: token, inviteLink: `?invite=${token}`, invites: listed.invites });
+}
+/* POST /team/invite/revoke { id }: take back one nobody has answered. */
+async function teamInviteRevoke(request, env){
+  const user = await requireUser(request, env);
+  if(!user) return json({ error:'unauthorized' }, 401);
+  const { id } = await request.json().catch(()=>({}));
+  const team = await _teamOf(env, user.email);
+  if(!team) return json({ error:'no team' }, 404);
+  if(!_can(team, user.email, 'invite')) return json({ error:'Only a team owner or admin can withdraw an invitation.', code:'forbidden' }, 403);
+  let out;
+  try{
+    out = await _withTeam(env, team.id, (fresh) => {
+      if(!fresh) return { error:'no team', status:404 };
+      if(!_can(fresh, user.email, 'invite')) return { error:'Only a team owner or admin can withdraw an invitation.', code:'forbidden', status:403 };
+      const row = (Array.isArray(fresh.invites) ? fresh.invites : []).find(r => r.id === String(id || ''));
+      if(!row) return { error:'That invitation is not on this team\u2019s list.', code:'not_found', status:404 };
+      const s = _inviteState(row, Date.now());
+      if(s !== 'pending') return { error: s === 'accepted' ? row.email + ' has already joined. Remove them from the team instead.' : 'That invitation is no longer waiting for an answer.', code:'not_waiting', status:409 };
+      _inviteMark(fresh, row.id, 'withdrawn');
+      return { invitee: row.email, invites: _invitesView(fresh) };
+    });
+  }catch(e){ if(!_isBusy(e)) throw e; return _busyJson('team'); }
+  if(!out || out.error) return json({ error: (out && out.error) || 'no team', code: out && out.code }, (out && out.status) || 400);
+  await _teamAudit(env, team, user.email, 'invite_withdrawn', { invitee: out.invitee });
+  return json({ ok:true, invites: out.invites });
 }
 /* ONE WAY INTO A TEAM (Dec 19). An invitation and a domain join link
    (33a-team-join-link.js) both end here, so the seat check inside the lock
    and the pointer writes with their rollback are written once. Returns
    { team } on success (already a member included) or { res } with the
    refusal; the caller gives back whatever it claimed. */
-async function _teamAddMember(env, teamId, email, role, auditAction, auditDetail){
+async function _teamAddMember(env, teamId, email, role, auditAction, auditDetail, inviteId){
   const team0 = await DB.get(env, 'team', teamId);
   if(!team0) return { res: json({ error:'team gone' }, 404) };
   let team = team0;
@@ -27128,6 +27287,10 @@ async function _teamAddMember(env, teamId, email, role, auditAction, auditDetail
         if(!fresh) return { error:'team gone', status:404 };
         fresh.members = fresh.members || [];
         if(fresh.members.find(m=>m.email===email)) return { already:true };
+        /* Taken back a moment ago is taken back: asked in the same lock that
+           gives the seat, so a withdrawal and a join cannot both succeed. */
+        const over = _inviteOver(fresh, inviteId);
+        if(over) return over;
         /* Re-checked at redemption AND inside the lock: the invite may have
            been sent when there was room and redeemed after the plan was
            downgraded, or after somebody else took the last seat a moment ago.
@@ -27138,6 +27301,7 @@ async function _teamAddMember(env, teamId, email, role, auditAction, auditDetail
                    status:402, code:'seat_limit' };
         }
         fresh.members.push({ email, role, joinedAt:Date.now() });
+        _inviteMark(fresh, inviteId, 'accepted');
         team = fresh;
         return { joined:true };
       });
@@ -27173,6 +27337,7 @@ async function _teamAddMember(env, teamId, email, role, auditAction, auditDetail
       await _withTeam(env, team.id, (fresh) => {
         if (!fresh) return;
         fresh.members = (fresh.members || []).filter(m => String(m.email||'').toLowerCase() !== String(email||'').toLowerCase());
+        _inviteMark(fresh, inviteId, 'pending');   /* they can use it again */
       });
     } catch (_) {
       /* Said (Nov 3 audit SEC-001): "nothing was changed" is only true if this took. */
@@ -27214,11 +27379,12 @@ async function teamJoin(request, env){
      is safe: the invite record itself is what proves they were invited, and it
      is only deleted at the end, on success. */
   const _unspend = async () => { try { await _releaseClaim(env, 'inviteused', token); } catch (_) { /* a lock that expires on its own if this fails */ } };
-  const added = await _teamAddMember(env, inv.teamId, user.email, inv.role || 'member', 'member_joined', { role: inv.role || 'member' });
+  const added = await _teamAddMember(env, inv.teamId, user.email, inv.role || 'member', 'member_joined', { role: inv.role || 'member' }, inv.id);
   if(added.res){ await _unspend(); return added.res; }
-  const team = added.team;
   await env.AMV_KV.delete(`invite:${token}`);
-  return json({ ok:true, team });
+  /* What a member is shown, not the record: this answered with the whole of it,
+     the company sign-in's sealed secret and the directory's key hash included. */
+  return json({ ok:true, team: _teamView(added.team) });
 }
 /* AN INVITATION IS A QUESTION, NOT A JOIN (owner, Dec 11: accept or
    decline). Opening an invite link used to join on the spot. Now the page
@@ -27235,6 +27401,8 @@ async function _teamInviteFor(request, env, user){
   if(!inv.email || inv.email !== user.email) return { res: json({ error:'this invite was sent to a different email' }, 403) };
   const team = await DB.get(env, 'team', inv.teamId);
   if(!team) return { res: json({ error:'team gone' }, 404) };
+  const over = _inviteOver(team, inv.id);
+  if(over) return { res: json({ error: over.error, code: over.code }, over.status) };
   return { user, token, inv, team };
 }
 async function teamInvitePeek(request, env){
@@ -27250,6 +27418,10 @@ async function teamInviteDecline(request, env){
   if(!user) return json({ error:'unauthorized' }, 401);
   const o = await _teamInviteFor(request, env, user);
   if(o.res) return o.res;
+  /* On the list first: if that cannot be written the link still works and they
+     can decline again, rather than the team waiting for an answer it was given. */
+  try{ if(o.inv.id) await _withTeam(env, o.team.id, (fresh) => { if(fresh) _inviteMark(fresh, o.inv.id, 'declined'); return true; }); }
+  catch(e){ if(!_isBusy(e)) throw e; return _busyJson('team'); }
   await env.AMV_KV.delete(`invite:${o.token}`);
   await _teamAudit(env, o.team, o.user.email, 'invite_declined', { invitee: o.user.email });
   return json({ ok:true });
@@ -28284,12 +28456,12 @@ async function teamJoinLinkUse(request, env){
   const { token } = await request.json().catch(() => ({}));
   const j = await _joinLinkFor(env, token);
   if(!j) return json({ error:'This join link has been turned off or replaced. Ask for the new one.', code:'link_gone' }, 404);
-  if((j.team.members || []).some(m => m.email === user.email)) return json({ ok:true, team: j.team, already:true });
+  if((j.team.members || []).some(m => m.email === user.email)) return json({ ok:true, team: _teamView(j.team), already:true });
   const refusal = await _joinRefusal(env, user, j);
   if(refusal) return json({ error: refusal.error, code: refusal.code }, refusal.status);
   const added = await _teamAddMember(env, j.team.id, user.email, 'member', 'member_joined_by_link', { domain: j.domain });
   if(added.res) return added.res;
-  return json({ ok:true, team: added.team });
+  return json({ ok:true, team: _teamView(added.team) });
 }
 /* =====================================================================
    AMV-069: SYNC MUST NOT LOSE CHATS.
@@ -28333,7 +28505,7 @@ function _syncWeight(it){
   if(!it || typeof it !== 'object') return 0;
   let w = 0;
   if(Array.isArray(it.msgs)) w += it.msgs.length * 10;
-  if(it.state) w += 5;
+  if(it.state) w += it.state.projectRef ? 4 : 5;   // a project by its pointer never beats the same one with its files
   if(typeof it.text === 'string') w += Math.min(5, it.text.length / 500);
   return w;
 }
@@ -42099,6 +42271,8 @@ async function adminStats(request, env) {
     spend: { today: +gSpend.toFixed(2), cap: gCap, pctOfCap: +(gSpend / gCap * 100).toFixed(1), killed },
     outcomes,
     slo: await _sloReport(env, month, { track: econTrack }).catch(() => []),
+    /* null, not an empty list, when it could not be read. */
+    journeys: await _journeyReport(env, month).catch(() => null),
     /* Whether the month's figures above are all of them. */
     figures: econTrack.partial
       ? { complete: false, missing: econTrack.missing || 0, readAt: Date.now(),
@@ -42495,6 +42669,46 @@ async function recordVisit(request, env) {
   return json({ ok: true, counted: true });
 }
 
+/* HOW LONG THE FIVE MAIN JOURNEYS TAKE, AND WHETHER THEY FINISH (Build 26
+   audit A222; the owner's approval of Dec 21).
+
+   POST /v1/journey { j, end, ms } from the page's journey() (02-state.js),
+   which sends nothing unless the person accepted analytics. Counted here as a
+   journey, an outcome and one of fourteen lengths of time, by month: there is
+   no account, address, device or content in it, so nothing kept could be
+   turned back into a person. Its body is checked to be exactly that. The
+   address is used only to stop one caller inflating the figures, and is not
+   stored with them. */
+const JOURNEYS = { connect: 'Connecting an account', output: 'First words of an answer', restore: 'Work back after a refresh', checkout: 'Paying for a plan', handoff: 'Handing work to somebody' };
+const JOURNEY_MS = [250, 500, 1000, 2000, 3000, 5000, 8000, 15000, 30000, 60000, 120000, 300000, 900000];
+async function recordJourney(request, env){
+  const lim = await limitAction(env, 'journey:' + _rlIp(request), 60, 2000);
+  if(!lim.ok) return json({ ok: true, counted: false });
+  const raw = await request.text().catch(() => '');
+  let b = null; try{ b = raw.length <= 200 ? JSON.parse(raw) : null; }catch(e){ b = null; }
+  const ms = b && Number(b.ms);
+  if(!b || Object.keys(b).sort().join() !== 'end,j,ms' || !Object.prototype.hasOwnProperty.call(JOURNEYS, String(b.j)) || (b.end !== 'ok' && b.end !== 'fail') || !Number.isFinite(ms) || ms < 0 || ms > 86400000)
+    return json({ error: 'That is not a journey.', code: 'bad_journey' }, 400);
+  if(!env.AMV_COUNTER) return json({ ok: true, counted: false });
+  let i = JOURNEY_MS.findIndex(x => ms < x); if(i < 0) i = JOURNEY_MS.length;
+  try{ await _jobuseTally(env, 'journey:' + monthKey(), { op: 'tally', id: b.j + ':' + b.end + ':' + i, cap: 200 }); }
+  catch(e){ return json({ ok: true, counted: false }); }
+  return json({ ok: true, counted: true });
+}
+/* For the owner's console: how many, how many finished, and how long the
+   finished ones took - "under N", as fine as the lengths that counted them. */
+async function _journeyReport(env, month){
+  if(!env.AMV_COUNTER) return [];
+  const c = (await _jobuseTally(env, 'journey:' + month, { op: 'tallyGet' })).counts || {};
+  return Object.keys(JOURNEYS).map(j => {
+    const at = (end) => Array.from({ length: JOURNEY_MS.length + 1 }, (_, i) => c[j + ':' + end + ':' + i] | 0);
+    const ok = at('ok'), sum = (a) => a.reduce((x, y) => x + y, 0), done = sum(ok), n = done + sum(at('fail'));
+    const under = (q) => { if(!done) return null; let seen = 0; for(let i = 0; i < ok.length; i++){ seen += ok[i]; if(seen >= Math.ceil(q * done)) return i < JOURNEY_MS.length ? JOURNEY_MS[i] : Infinity; } return null; };
+    const p = (q) => { const v = under(q); return v === Infinity ? 'over ' + JOURNEY_MS[JOURNEY_MS.length - 1] : v; };
+    return { id: j, what: JOURNEYS[j], n, finishedPct: n ? +(done / n * 100).toFixed(1) : null, p50: p(0.5), p90: p(0.9) };
+  });
+}
+
 /* THE PROCESSOR'S PRICES, NOT THE PAGE'S (Build 23 audit B23-31). Each
    configured plan price is read from Stripe - amount in minor units, currency,
    interval - and kept for six hours, so a plan page quotes what will actually
@@ -42587,9 +42801,6 @@ async function publicConfig(request, env) {
        choice whose price it could only call "shown at checkout". */
     const prices = await _planPricesCached(env);
     if (prices) out.planPrices = prices;
-    /* Whether the Family plan can be bought here at all - drawn as a plan
-       only where its price exists, said as "not open yet" elsewhere. */
-    if (_stripePriceId(env, 'family', 'month')) out.familyPlan = true;
   }catch(e){}
   for (const [field, secret] of PUBLIC_CONFIG_KEYS) {
     const v = String((env && env[secret]) || '').trim();
@@ -43082,13 +43293,13 @@ function _readinessReport(env, seen) {
       how: put('STRIPE_PRICE_PRO_YEAR') + ', ' + put('STRIPE_PRICE_ELITE_YEAR') + ' and ' + put('STRIPE_PRICE_ULTRA_YEAR')
            + ' (and ' + put('STRIPE_PRICE_TEAM_SEAT_YEAR') + ' for Teams)' },
 
-    /* THE FAMILY PLAN (owner, Nov 25): one flat recurring price, $30 a month,
-       for the payer and up to five people they invite. Optional like yearly -
-       without it the Plans screen says Family is not open yet and nobody is
-       walked into a refused checkout. */
-    { id: 'stripePriceFamily', name: 'Family plan price (Stripe)', blocking: false,
+    /* THE FAMILY PLAN IS CLOSED (owner, Build 23 and Dec 21). Nobody new can
+       buy it. Its price matters only to a deployment that already has families
+       paying for it: without it they could not switch between monthly and
+       yearly. */
+    { id: 'stripePriceFamily', name: 'Family plan price (Stripe), for families already on it', blocking: false,
       on: _has(env, 'STRIPE_PRICE_FAMILY'),
-      turnsOn: 'Selling the Family plan: one subscription that covers the payer and up to five people they invite, sharing one allowance worth twice Pro\u2019s. Create a $30/month recurring price in Stripe and paste its id; the yearly one is optional.',
+      turnsOn: 'Nothing for new customers: the Family plan is closed. Set this only if families already pay for it here, so they can change between monthly and yearly.',
       how: put('STRIPE_PRICE_FAMILY') + ' (and, optionally, ' + put('STRIPE_PRICE_FAMILY_YEAR') + ')' },
 
     { id: 'paypal', name: 'PayPal', blocking: false,
@@ -49135,6 +49346,8 @@ async function everydayJobs(request, env) {
   let ranked = _jobusePublic(null);
   if(code && Object.prototype.hasOwnProperty.call(COUNTRY_NAME, code)){
     try{ ranked = _jobusePublic(await _jobuseRead(env, code)); }catch(_e){}
+    /* And, above the same floors, what they finish and come back to. */
+    ranked.finished = await _jobdonePublic(env, code, Date.now());
   }
   return json({
     ok: true, country: code, name: COUNTRY_NAME[code] || '',
@@ -56599,6 +56812,106 @@ async function tasksPopular(request, env) {
 /* GENERATED by scripts/task-slugs.mjs from CC_LEADS (src/country/country-catalog.js).
    The only task names /v1/tasks/used counts (Build 20 audit L20-10). Do not edit by hand. */
 const TASKUSE_SLUGS = new Set(["apply-to-a-university-in-c","ask-for-a-raise","avoid-bank-fees","baggage-rules-for-my-flight","benefits-i-may-be-able-to-get","best-mobile-coverage-where-i-live","book-an-embassy-appointment","borrow-books-and-e-books-free","cancel-a-booking-for-free","cancel-an-insurance-policy","cancel-or-switch-a-contract","car-service-when-and-how-much","check-a-medicine","check-a-menu-for-allergens","check-and-raise-my-credit-score","check-in-for-a-flight","check-my-car-for-recalls","choose-a-car","compare-internet-plans","compare-savings-rates","complain-about-a-company","contact-a-government-office","cut-my-energy-bill","dispute-a-card-charge","donate-to-a-good-charity","enrol-my-child-in-a-school","entry-rules-for-another-country","explain-a-story-simply","explain-a-topic-simply","explain-my-bank-statement","explain-my-test-results","fact-check-a-claim","festivals-coming-up","file-my-taxes","fill-in-an-official-form","find-a-gift","find-a-hotel-within-my-budget","find-a-museum-or-exhibition","find-a-podcast-or-radio-show","find-a-restaurant","find-a-scholarship","find-cheap-flights","find-cheaper-insurance","find-jobs-near-me","find-the-best-price-for-something","find-tickets-for-a-show","fix-a-phone-or-internet-problem","fix-something-at-home","follow-a-topic","get-a-visa","get-from-the-airport-to-the-city","get-help-with-an-app","get-or-renew-a-driving-licence","get-to-a-stadium-or-venue","help-me-choose-what-to-buy","help-me-study-for-an-exam","improve-my-cv","is-my-flight-on-time","is-this-deal-real","know-my-rights-at-work","learn-a-language","lower-my-phone-bill","make-a-packing-list","make-an-insurance-claim","make-me-a-monthly-budget","make-me-a-workout-plan","make-my-job-profile-stand-out","my-flight-was-delayed-or-cancelled","open-a-bank-account","outline-my-essay","pay-less-interest-on-a-loan-or-card","pay-off-my-debt-faster","plan-a-day-out","plan-a-trip-day-by-day","plan-a-visit-to-a-zoo-or-park","plan-healthy-meals","plan-my-weekly-groceries","prepare-for-a-job-interview","rail-passes-and-discounts","refund-for-a-delayed-train-or-bus","renew-my-passport","report-a-power-or-water-cut","research-a-company-before-applying","return-an-order-and-get-a-refund","school-term-dates-and-holidays","see-a-doctor-in-c","send-money-abroad-for-less","this-week-in-the-news","this-week-s-best-offers","today-s-top-news-in-c","track-an-order","train-or-bus-between-two-cities","understand-my-energy-bill","university-application-deadlines","university-entry-requirements","volunteer-near-me","what-could-my-symptoms-mean","what-is-on-tv-tonight","what-my-insurance-covers","what-to-do-this-weekend","when-my-team-plays-next","write-a-cover-letter","write-a-professional-email"]);
+/* ══════════════════════════════════════════════════════════════
+   WHICH JOBS PEOPLE IN A COUNTRY FINISH, AND COME BACK TO (Build 26 audit
+   A057, A058; the owner's approval of Dec 21).
+
+   Crew was ordered by what people switch ON (_jobuseBump). Switching a job on
+   is a hope; a job that fails every morning and one that people keep for months
+   counted the same, for ever. This counts what happened after:
+
+     finished    a run delivered its result - not one that failed, was blocked,
+                 found nothing new, or still waits for the person's approval
+     came back   the same person finished it again on a later day
+     which day   the weekday it was, on the person's own clock
+
+   Each person counts once per job in eight weeks, and once as a person in the
+   country, so nobody can move a ranking alone. What has been counted for them
+   sits in their own automation record (`doneJobs`), exported and erased with
+   it; what is added up is a job's id and a number, per country and week.
+   Eight weeks are kept and older ones are deleted, so last winter's jobs do not
+   lead in summer.
+
+   Published only above the floors Crew already has: CREW_POPULAR_MIN different
+   people behind the country - and, for one weekday, behind that weekday - and
+   CREW_POPULAR_MIN_EACH behind a job. Below them nothing leaves the server. */
+const JOBDONE_WEEKS = 8, JOBDONE_PER_ACCOUNT = 400;
+/* The person's own day: its number, its Monday-first week's number, and the
+   weekday (Sunday 0). A job with no zone is counted on UTC's. */
+function _jobdoneDay(tz, now){
+  let y, mo, d, wd;
+  try{ const p = _zoneParts(tz || 'UTC', now); y = p.y; mo = p.mo; d = p.d; wd = p.wd; }
+  catch(e){ const t = new Date(now); y = t.getUTCFullYear(); mo = t.getUTCMonth() + 1; d = t.getUTCDate(); wd = t.getUTCDay(); }
+  const day = Math.floor(Date.UTC(y, mo - 1, d) / 86400000);
+  return { day, week: Math.floor((day + 3) / 7), wd };
+}
+/* What one finished run adds, decided against the account's own record inside
+   its lock. A row is [first week, weekdays seen (bits), last day, came back]. */
+function _jobdoneMark(rec, item, now){
+  const cc = String(item.country || ''), id = String(item.src || '');
+  const at = _jobdoneDay(item.sched && item.sched.tz, now), bit = 1 << at.wd;
+  const rows = rec.doneJobs && typeof rec.doneJobs === 'object' && !Array.isArray(rec.doneJobs) ? rec.doneJobs : (rec.doneJobs = {});
+  for(const k of Object.keys(rows)) if(!Array.isArray(rows[k]) || at.week - rows[k][0] >= JOBDONE_WEEKS) delete rows[k];
+  const key = cc + ':' + id, me = cc + ':';
+  let row = Object.prototype.hasOwnProperty.call(rows, key) ? rows[key] : null;
+  const add = { cc, week: at.week, id, wd: at.wd, n: 0, b: 0, d: 0, p: 0, pd: 0 };
+  if(!row){
+    if(Object.keys(rows).length >= JOBDONE_PER_ACCOUNT) return null;
+    row = rows[key] = [at.week, 0, at.day, 0]; add.n = 1;
+  } else if(at.day > row[2]){
+    if(!row[3]){ row[3] = 1; add.b = 1; }
+    row[2] = at.day;
+  }
+  if(!(row[1] & bit)){ row[1] |= bit; add.d = 1; }
+  let mine = Object.prototype.hasOwnProperty.call(rows, me) ? rows[me] : null;
+  if(!mine){ mine = rows[me] = [at.week, 0, at.day, 0]; add.p = 1; }
+  if(!(mine[1] & bit)){ mine[1] |= bit; add.pd = 1; }
+  return add.n || add.b || add.d || add.p || add.pd ? add : null;
+}
+/* Called once a run's result is in the person's record. Never fails the run: a
+   count that could not be made is a lost count. */
+async function _jobsFinished(env, email, items, now){
+  const list = (items || []).filter(i => i && i.src && /^[A-Z]{2}$/.test(String(i.country || '')) && Object.prototype.hasOwnProperty.call(COUNTRY_NAME, i.country));
+  if(!list.length || !env.AMV_COUNTER) return;
+  try{
+    let adds = [];
+    await _withAuto(env, email, (fresh) => { if(fresh) adds = list.map(i => _jobdoneMark(fresh, i, now)).filter(Boolean); }, { items:[], results:[] });
+    for(const a of adds) await _jobuseTally(env, 'jobdone:' + a.cc, Object.assign({ op: 'doneAdd', keep: JOBDONE_WEEKS, cap: JOBUSE_MAX_IDS_COUNTRY }, a));
+  }catch(e){ audit(env, 'jobdone_uncounted', { email, error: String((e && e.message) || e).slice(0, 120) }); }
+}
+/* A run that waited for the person is finished when they approve it. */
+async function _jobApproved(env, email, jobId){
+  if(!jobId || !env.AMV_COUNTER) return;
+  try{
+    const rec = await DB.get(env, 'auto', email);
+    const it = ((rec && rec.items) || []).find(i => i && i.id === jobId);
+    if(it && it.src) await _jobsFinished(env, email, [it], Date.now());
+  }catch(e){ audit(env, 'jobdone_uncounted', { email, error: String((e && e.message) || e).slice(0, 120) }); }
+}
+/* What may leave the server for one country. `days` holds only the weekdays
+   enough different people finished something on. */
+async function _jobdonePublic(env, cc, now){
+  const none = { enough: false, weeks: JOBDONE_WEEKS, jobs: {}, days: {} };
+  if(!env.AMV_COUNTER) return none;
+  let t = null;
+  try{ t = await _jobuseTally(env, 'jobdone:' + cc, { op: 'doneGet', keep: JOBDONE_WEEKS, week: _jobdoneDay('', now).week }); }
+  catch(e){
+    /* Unread is not "nobody": the page keeps ordering by what people switch
+       on, which is what it says it is doing, and this is on the record. */
+    audit(env, 'jobdone_unread', { cc, error: String((e && e.message) || e).slice(0, 120) });
+    return none;
+  }
+  const p = Array.isArray(t.p) ? t.p : [];
+  if((p[0] | 0) < CREW_POPULAR_MIN) return none;
+  const few = (n) => (n | 0) >= CREW_POPULAR_MIN_EACH ? n | 0 : 0;
+  const jobs = {}, days = {};
+  for(const id of Object.keys(t.j || {})){
+    const r = t.j[id]; if(!Array.isArray(r) || !few(r[0])) continue;
+    jobs[id] = [few(r[0]), few(r[1])];
+    for(let wd = 0; wd < 7; wd++) if((p[1 + wd] | 0) >= CREW_POPULAR_MIN && few(r[2 + wd])) (days[wd] = days[wd] || {})[id] = few(r[2 + wd]);
+  }
+  return { enough: true, weeks: JOBDONE_WEEKS, jobs, days };
+}
 /* ══ MARKET DATA: real candles for chat's market charts ═════════════════════
 
    POST /v1/market/candles { symbol, tf, bars? (up to 1500) } -> { symbol, tf, source, asOf,

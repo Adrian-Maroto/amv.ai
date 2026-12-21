@@ -477,7 +477,10 @@ function _ctxStepDigest(m){
 }
 function _ctxDevTurns(){
   try{
-    return (_DEV.log || [])
+    /* The turns before the latest forty come back from this device's project
+       store with the project (_devReadBack): a refresh used to make AMV forget
+       how a long one began. */
+    return (_DEV.older || []).map(t => t.m).concat(_DEV.log || [])
       .filter(m => m && !m._snag && (m.text || m.code || (m.steps && m.steps.length)))
       .map(m => ({ r: m.role === 'user' ? 'u' : 'a',
                    c: String(m.text || '') + (m.code ? '\n' + m.code : '') + _ctxStepDigest(m) }));
@@ -490,7 +493,11 @@ try{ window._ctxDevTurns=_ctxDevTurns; window._ctxStepDigest=_ctxStepDigest; }ca
    so a first build is not prefixed with an empty heading. */
 async function _ctxDevHistory(){
   const turns = _ctxDevTurns();
-  if(!turns.length) return '';
+  /* Its files are on another device: said to the engine too, or it answers
+     about files it has never seen. */
+  const away = _DEV.projectRef && _DEV.filesAt ? 'THIS PROJECT\u2019S ' + (_DEV.projectRef.files || '') + ' FILES ARE NOT HERE. They are kept on another device and you cannot see or change them. '
+    + 'Say so if the request needs them, and never describe or invent what is in them.\n\n' : '';
+  if(!turns.length) return away;
   const split = _ctxSplit(turns, CTX_DEV_HISTORY_BUDGET);
   let brief = '';
   if(split.from > 0){
@@ -513,7 +520,7 @@ async function _ctxDevHistory(){
   }
   const recent = turns.slice(split.from)
     .map(t => (t.r === 'u' ? 'User: ' : 'AMV: ') + t.c).join('\n\n');
-  return (brief ? brief + '\n' : '')
+  return away + (brief ? brief + '\n' : '')
     + (recent ? 'CONVERSATION SO FAR (what has been asked and done in this session):\n'
         + recent + '\n\n' : '');
 }

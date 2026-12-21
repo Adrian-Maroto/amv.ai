@@ -1008,6 +1008,25 @@
    "ko": "64884c0b923d",
    "ta": "c70fa8b43f25"
   },
+  "Could not withdraw the invitation.": {
+   "es": "d1a983bf7b60",
+   "zh": "e28604579447",
+   "hi": "f50cb9d2095d",
+   "ar": "984ab46ad9df",
+   "pt": "7a943c3a66ec",
+   "fr": "a35e97fec8d2",
+   "de": "2cdc4833184d",
+   "ja": "ea82829ac877",
+   "ru": "9fb7c0aaf11a",
+   "id": "62a55db8e07f",
+   "bn": "cd97094ce2d3",
+   "ur": "38c4e221fe04",
+   "tr": "1026942df594",
+   "vi": "80f30dbc1af0",
+   "it": "ab60e01e98e7",
+   "ko": "21ee4d309714",
+   "ta": "925b02fa68da"
+  },
   "Create account with a passkey": {
    "es": "2d42a8257d11",
    "zh": "066a6c7594f7",
@@ -1824,6 +1843,25 @@
    "it": "c7a5c62911f7",
    "ko": "f972cc910dad",
    "ta": "3719e0539476"
+  },
+  "Only a team owner or admin can withdraw an invitation.": {
+   "es": "8a336b1ed7e9",
+   "zh": "eb387efbdc66",
+   "hi": "17f8cc38ef7f",
+   "ar": "e8ce0d47dff3",
+   "pt": "a8fe5b9aa89a",
+   "fr": "b10fc98e73c7",
+   "de": "78ba6539100c",
+   "ja": "e3aad03ce255",
+   "ru": "a2b68e578753",
+   "id": "e305b138f07a",
+   "bn": "7f12b33d1749",
+   "ur": "392d0ac1ced4",
+   "tr": "4170ee3534d0",
+   "vi": "68020c201829",
+   "it": "3fa58a5dc7b5",
+   "ko": "f0ab58995fe4",
+   "ta": "3aac8d555bae"
   },
   "Only messages you send are paid from it, until your allowance comes back. You can change this in Plan & billing.": {
    "es": "9cf4e3a37579",
@@ -3629,6 +3667,25 @@
    "it": "a572b8519977",
    "ko": "a57bfd1edfbc",
    "ta": "fe97cfc67486"
+  },
+  "Withdraw": {
+   "es": "0eeac7f5e703",
+   "zh": "6b5819895525",
+   "hi": "efdacfeb20ed",
+   "ar": "c968c4f058f3",
+   "pt": "0eeac7f5e703",
+   "fr": "41e22ed93372",
+   "de": "53b0832683e3",
+   "ja": "3804deb71bca",
+   "ru": "b66927e0fc8e",
+   "id": "49360931c48c",
+   "bn": "601ba049129e",
+   "ur": "a069bc4c008c",
+   "tr": "c89fcd073633",
+   "vi": "602a8f29d30d",
+   "it": "17af9c2306cd",
+   "ko": "4c84afb1ab91",
+   "ta": "28ad7f3ace54"
   },
   "Wrong email or password. Try again, or use “Forgot password?” below.": {
    "es": "fc7d439a1f3c",

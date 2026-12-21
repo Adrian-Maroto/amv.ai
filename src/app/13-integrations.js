@@ -1359,7 +1359,7 @@ async function _connStartWith(provider, pick, inPanel){
   const fail = (m) => { if(inPanel) return m; toast(m,'error',7000); };
   try{
     const r = await AMV_API.connectStart(provider, pick, _connReturnTo());
-    if(r && safeUrl(r.url)){ saveStr('amv_conn_return', S.tab||'integrations'); _connSavePlace(provider); window.location.href = safeUrl(r.url); return; }
+    if(r && safeUrl(r.url)){ saveStr('amv_conn_return', S.tab||'integrations'); _connSavePlace(provider); journey('connect'); window.location.href = safeUrl(r.url); return; }
     return fail(T('That connection could not be started.'));
   }catch(e){
     /* The sign-in ended while the permissions were being chosen: ask for it,
@@ -1490,6 +1490,7 @@ function _connScopePick(p, offer, start){
 async function _connectFinish(code, state, scope){
   try{
     const r = await AMV_API.connectFinish(code, state, scope);
+    journey('connect', r && r.ok ? 'ok' : 'fail');
     /* Part of what was asked for was not allowed: connected for what was,
        and said so, so nobody expects a job that needs the rest to work. */
     if(r && r.ok && Array.isArray(r.missing) && r.missing.length){
@@ -1503,6 +1504,7 @@ async function _connectFinish(code, state, scope){
       toast('That connection did not complete.','error',6000);
     }
   }catch(e){
+    journey('connect','fail');
     toast(String((e&&e.message)||'That connection did not complete.'),'error',8000);
   }
   _connGoBack();

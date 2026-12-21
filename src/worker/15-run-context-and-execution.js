@@ -2048,6 +2048,9 @@ async function _autoRunAccount(env, email, rec, now, deadline){
   /* What to tell this person's devices about at the end of the run, if they
      turned notifications on (81-web-push.js). One notification per run. */
   const pushes = [];
+  /* Jobs from the catalogue this pass finished, counted once their results are
+     saved (90b-jobs-finished.js). */
+  const finished = [];
   /* This account's agents (77-agents.js), read once and only when a due job
      names one. Unreadable is not "none": a job whose agent cannot be read
      waits rather than running without the budget and the pause it has. */
@@ -2472,6 +2475,9 @@ async function _autoRunAccount(env, email, rec, now, deadline){
          it, but it does not count toward the give-up counter: a bank having a
          bad week must not quietly switch off somebody's check-in. */
       item.lastError = (exec && exec.soft) ? exec.soft : (contractWhy ? 'last result did not have the form its agent promises' : null);
+      /* Finished, and with something to show: what Crew is ranked by. One that
+         waits for approval is counted when it is approved. */
+      if(item.src && level !== 'require' && !item.lastError && String(out || '').trim()) finished.push(item);
       ran++;
       // Deliver by approval mode. Auto-approve tasks complete on their
       // own (emailed if requested). Require-approval tasks stop before
@@ -2614,6 +2620,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
       if(fresher.length) fresh.results = (fresh.results||[]).concat(fresher).slice(-AUTO_RESULTS_KEEP);
     }, { items:[], results:[] });
   }
+  if(finished.length) await _jobsFinished(env, email, finished, now);
 
   /* ONLY NOW. The results are in the record the person reads them from, so
      the mail they were built out of has genuinely been reported and the next

@@ -1,15 +1,14 @@
 /* AN ASSISTANT IS A PROJECT THAT CAN TRAVEL.
 
    Custom assistants, in a real browser: a project given starter questions and
-   an engine of its own, shared through the marketplace, and installed on the
-   other side as a project of the buyer's own.
+   an engine of its own; and one made by somebody else, installed as a project
+   of the person's own.
 
    - starters and an engine are saved on the project from its page;
    - a new chat in it offers the starters, and pressing one sends it;
    - its engine answers only when the plan and team allow it - otherwise the
      banner says so and the usual engine is used;
-   - publishing sends the instructions and starters as an assistant, and the
-     project's files only when the box is ticked;
+   - it is not offered for sale in a marketplace that is retired;
    - installing an assistant makes a project with its starters, engine and
      text files - not a line in the prompt library - and its author's
      instructions reach the engine marked as a third party's that cannot
@@ -69,22 +68,14 @@ section('Its engine answers only when the plan allows it');
   ok(r.smart === '' && /does not include, so your usual engine answers/.test(r.banner), 'one it does not have is passed over, and the banner says so', r);
 }
 
-section('Publishing sends an assistant, and files only when asked');
+section('Nothing offers to publish it where nothing can be published');
 {
-  await page.evaluate(() => { window.__pub = []; AMVMarket.publish = async (item) => { window.__pub.push(item); return item; }; openProjectPanel('wsA'); });
-  await page.click('.as-share summary');
-  await page.fill('#as-desc', 'Flags the clauses in a lease that cost you money.');
-  await page.click('#as-publish');
-  await page.waitForFunction(() => window.__pub.length === 1);
-  await page.check('#as-files');
-  await page.fill('#as-price', '4');
-  await page.click('#as-publish');
-  await page.waitForFunction(() => window.__pub.length === 2);
-  const [a, b] = await page.evaluate(() => window.__pub);
-  ok(a.kind === 'agent' && /clause/.test(a.text) && a.assistant.starters.length === 2 && a.assistant.engine === 'core' && a.price === 0,
-     'an assistant listing with its instructions, starters and engine', a);
-  ok(a.files.length === 0, 'without the files, until the box is ticked', a.files);
-  ok(b.files.length === 1 && b.files[0].name === 'checklist.txt' && b.price === 4, 'with them once it is, at the price given', { files: b.files, price: b.price });
+  /* The marketplace was retired in November. Its form stayed on every project
+     until Dec 21: a description, a price and a Publish button the server
+     answered with "Marketplace has been retired". */
+  const r = await page.evaluate(() => { openProjectPanel('wsA'); const p = document.getElementById('pj-starters').closest('.ob, .pj-panel, #vc, body'); return { starters: !!document.getElementById('pj-starters'), engine: !!document.getElementById('pj-engine'), form: !!document.querySelector('.as-share, #as-publish, #as-price'), said: /marketplace|publish|listed/i.test(p.textContent) }; });
+  ok(r.starters && r.engine, 'its starter questions and engine are there', r);
+  ok(!r.form && !r.said, 'and no form that can only be refused', r);
 }
 
 section('Installing one makes a project, with its author’s instructions marked as a third party’s');

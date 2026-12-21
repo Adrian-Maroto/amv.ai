@@ -1632,7 +1632,7 @@ const AMV_API = {
   async actHandoff(id,action,note){ return this._wrote('/api/handoff/act',note?{id,action,note}:{id,action},'That could not be updated.'); },
   /* The shared copy of handed-over work (26-crew-sync.js). A save answers
      { ok, v }, or { stale:true, item } when the other person saved first. */
-  async handoffItem(id){ const r=await this._fetch('/api/handoff/item',{method:'POST',body:JSON.stringify({id})}); const d=await r.json().catch(()=>({})); if(!r.ok||!d.item) throw new Error(d.message||'That work could not be opened.'); return d.item; },
+  async handoffItem(id,as){ const r=await this._fetch('/api/handoff/item',{method:'POST',body:JSON.stringify(as?{id,as}:{id})}); const d=await r.json().catch(()=>({})); if(!r.ok||!d.item) throw new Error(d.message||'That work could not be opened.'); return d.item; },
   async handoffItemSave(id,base,data){ const r=await this._fetch('/api/handoff/item/save',{method:'POST',body:JSON.stringify({id,base,data})}); const d=await r.json().catch(()=>({}));
     if(r.status===409&&d.item) return { stale:true, item:d.item };
     if(!r.ok||!d.ok) throw new Error(d.message||d.error||'That could not be saved.'); return d; },

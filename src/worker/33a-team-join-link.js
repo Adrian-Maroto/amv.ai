@@ -229,10 +229,10 @@ async function teamJoinLinkUse(request, env){
   const { token } = await request.json().catch(() => ({}));
   const j = await _joinLinkFor(env, token);
   if(!j) return json({ error:'This join link has been turned off or replaced. Ask for the new one.', code:'link_gone' }, 404);
-  if((j.team.members || []).some(m => m.email === user.email)) return json({ ok:true, team: j.team, already:true });
+  if((j.team.members || []).some(m => m.email === user.email)) return json({ ok:true, team: _teamView(j.team), already:true });
   const refusal = await _joinRefusal(env, user, j);
   if(refusal) return json({ error: refusal.error, code: refusal.code }, refusal.status);
   const added = await _teamAddMember(env, j.team.id, user.email, 'member', 'member_joined_by_link', { domain: j.domain });
   if(added.res) return added.res;
-  return json({ ok:true, team: added.team });
+  return json({ ok:true, team: _teamView(added.team) });
 }

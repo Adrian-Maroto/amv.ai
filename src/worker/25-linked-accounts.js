@@ -309,6 +309,9 @@ async function linkInvite(request, env){
      over their money settings, so the email has to say so in those words.
      Consent to a thing you were not told about is not consent. */
   const isFamily = scopes.includes('family');
+  /* The page itself, by address (_tabFromURL): Settings does not list Family
+     for somebody who is not in one yet. */
+  const familyPage = String(env.APP_URL || env.APP_ORIGIN || '').replace(/\/$/, '');
   const familyBody = user.email + ' wants to add you to their AMV family.\n\n'
     + 'If you accept, they pay for your AMV - and they decide:\n'
     + '  - how much AMV may spend on your account each month\n'
@@ -316,7 +319,7 @@ async function linkInvite(request, env){
     + '  - whether you can withdraw money you earn\n\n'
     + 'They CANNOT read your conversations, see what you ask AMV, or see anything AMV writes for you.\n\n'
     + 'You can leave at any time from Settings, and everything goes back to normal.\n\n'
-    + 'To accept, open AMV, go to Settings, then Family, and enter this code: ' + code + '\n'
+    + 'To accept, sign in to AMV as ' + owner + ', open ' + (familyPage ? familyPage + '/#/family' : 'AMV with #/family at the end of its address') + ' and enter this code: ' + code + '\n'
     + 'It expires in 24 hours.\n\n'
     + 'If you were not expecting this, ignore this email - nothing changes unless you enter the code yourself.';
   const sent = await fetchDeadline('https://api.resend.com/emails', {

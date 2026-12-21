@@ -656,6 +656,8 @@ async function adminStats(request, env) {
     spend: { today: +gSpend.toFixed(2), cap: gCap, pctOfCap: +(gSpend / gCap * 100).toFixed(1), killed },
     outcomes,
     slo: await _sloReport(env, month, { track: econTrack }).catch(() => []),
+    /* null, not an empty list, when it could not be read. */
+    journeys: await _journeyReport(env, month).catch(() => null),
     /* Whether the month's figures above are all of them. */
     figures: econTrack.partial
       ? { complete: false, missing: econTrack.missing || 0, readAt: Date.now(),

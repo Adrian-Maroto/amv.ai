@@ -294,7 +294,7 @@ function _syncWeight(it){
   if(!it || typeof it!=='object') return 0;
   let w=0;
   if(Array.isArray(it.msgs)) w += it.msgs.length*10;
-  if(it.state) w += 5;
+  if(it.state) w += it.state.projectRef ? 4 : 5;   // a project by its pointer never beats the same one with its files
   if(typeof it.text==='string') w += Math.min(5, it.text.length/500);
   return w;
 }
@@ -387,13 +387,25 @@ function _syncSessionList(){
   }catch(e){ return []; }
 }
 
-/* Keep the payload under the server's ceiling. Sheds the biggest, oldest
-   session bodies first; never sheds chats, memory, or session titles. */
+/* Keep the payload under the server's ceiling. Never sheds chats, memory, or
+   session titles.
+
+   THE LARGEST PROJECT GIVES WAY FIRST (found Dec 21). The oldest bodies went
+   first, so one repository open in Coding cost every other project its
+   contents on the server before it lost its own. A project past a megabyte
+   goes by its pointer - its conversation travels, its files stay in this
+   device's project store (big-project.js) - largest first, and only as many
+   as it takes. One that could never fit is not measured with the rest: that
+   is a hundred megabytes of text on every save. */
 function _syncTrim(out){
   try{
-    let size = JSON.stringify(out).length;
-    if(size <= SYNC_SOFT_LIMIT) return out;
     const sess = out.sessions || [];
+    const big = sess.map((s, i) => [_devChars(s && s.kind === 'dev' && s.state && s.state.project), i]).filter(b => b[0] > 1000000).sort((a, b) => b[0] - a[0]);
+    const slim = () => { const i = big.shift()[1]; sess[i] = window._bpOut ? window._bpOut([sess[i]])[0] : { ...sess[i], state:null, _trimmed:true }; };
+    while(big.length && big[0][0] > SYNC_SOFT_LIMIT) slim();
+    let size = JSON.stringify(out).length;
+    while(big.length && size > SYNC_SOFT_LIMIT){ slim(); size = JSON.stringify(out).length; }
+    if(size <= SYNC_SOFT_LIMIT) return out;
     // oldest first - those lose their heavy body first
     for(let i = sess.length - 1; i >= 0 && size > SYNC_SOFT_LIMIT; i--){
       if(sess[i] && sess[i].state){
@@ -431,7 +443,9 @@ function _retentionTrimLocal(r){
     }
     if(typeof _SESSIONS !== 'undefined' && Array.isArray(_SESSIONS)){
       const before = _SESSIONS.length; const keep = _SESSIONS.filter(x => !old(x));
-      if(keep.length !== before){ n += before - keep.length; _SESSIONS.length = 0; keep.forEach(x => _SESSIONS.push(x)); store(_sessKey(), _SESSIONS); }
+      if(keep.length !== before){ n += before - keep.length;
+        const gone = new Set(_SESSIONS.map(x => x && x.id)); keep.forEach(x => x && gone.delete(x.id));
+        _SESSIONS.length = 0; keep.forEach(x => _SESSIONS.push(x)); _sessStore(); _projDrop(id => gone.has(id)); }
     }
     const h = load('amv_handoffs');
     if(Array.isArray(h)){ const keep = h.filter(x => !old(x)); if(keep.length !== h.length){ n += h.length - keep.length; store('amv_handoffs', keep); } }
@@ -495,6 +509,9 @@ const AMVSync = {
           // Same rule for Recents: a Dev project that only exists on this
           // device must survive a pull, not be replaced out of existence.
           const merged=_splitTombs('sessions', _mergeById(_withTombs('sessions', Array.isArray(_SESSIONS)?_SESSIONS.slice():[]), data.sessions));
+          /* Deleted on another device: what it kept in this one's project store goes too. */
+          const gone=new Set(_SESSIONS.map(x=>x&&x.id)); merged.forEach(x=>x&&gone.delete(x.id));
+          if(gone.size) _projDrop(id=>gone.has(id));
           _SESSIONS.length = 0;
           /* Repair on the way in. Anything uploaded before the kind was sent
              has none, and a Recent with no kind is the bug somebody actually
@@ -503,7 +520,10 @@ const AMVSync = {
             if(x && !x.kind){ const k=_sessKindOf(x); if(k) x.kind=k; }
             _SESSIONS.push(x);
           });
-          store(_sessKey(), _SESSIONS);
+          /* As this device saves them itself: a project past a megabyte in the
+             project store, not in the few megabytes every chat here shares. */
+          if(_SESSIONS.some(x=>x&&x.kind==='dev'&&x.state&&_devChars(x.state.project)>1000000)) await _lazyLoad('big-project.js',()=>!!window._bpOut);
+          _sessStore();
         }catch(e){ _logErr('sync.sessions', e); }
       }
       /* Skills and handoffs get the same treatment as Recents. The server
@@ -705,8 +725,25 @@ function track(event, props){
     if(ep && c && c.analytics){ try{ navigator.sendBeacon(ep, JSON.stringify({ event, props:props||{}, ts:Date.now(), anon:_anonId() })); }catch(e){} }
   }catch(e){}
 }
+/* HOW LONG THE FIVE MAIN JOURNEYS TAKE (Build 26 audit A222; owner's approval of
+   Dec 21): connecting an account, the first words of an answer, work back after
+   a refresh, paying, handing work over. journey(j) starts one; journey(j,'ok')
+   or journey(j,'fail') ends it. What leaves is which one, how many milliseconds,
+   and whether it worked - no account, no address, nothing anybody typed - and
+   only from somebody who accepted analytics; without that nothing is even
+   timed. Kept in the tab, so it survives going to a provider and back. */
+function journey(j, end, ms){
+  try{
+    const c=_cookieConsent(), k='amv_jn_'+j;
+    if(!c || !c.analytics || loadStr('amv_analytics_opt_out')==='1') return;
+    if(!end){ sessionStorage.setItem(k, String(Date.now())); return; }
+    const t0=+sessionStorage.getItem(k)||0; sessionStorage.removeItem(k);
+    if(ms==null){ if(!t0) return; ms=Date.now()-t0; }
+    if(window.AMV_API && AMV_API.base) fetch(AMV_API.base.replace(/\/$/,'')+'/v1/journey',{ method:'POST', keepalive:true, credentials:'omit', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ j, end, ms:Math.round(ms) }) }).catch(()=>{});
+  }catch(e){}
+}
 function _anonId(){ let id=loadStr('amv_anon_id'); if(!id){ id='a_'+_rid(10); saveStr('amv_anon_id',id); } return id; }
-try{ window.track=track; window._anonId=_anonId; }catch(e){}
+try{ window.track=track; window.journey=journey; window._anonId=_anonId; }catch(e){}
 
 /* ============================================================
    AMVUsage - rolling usage window (Task #7)

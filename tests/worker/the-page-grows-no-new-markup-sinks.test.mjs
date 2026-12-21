@@ -71,8 +71,11 @@ const CEILING = {
      to sell.js with its write. */
   /* 360 (Dec 19): DOWN four - the reported listings card moved to
      settings-panes.js with its four writes (counted there now, below). */
-  'innerHTML assignments': [/\.innerHTML\s*\+?=(?!=)/g, 352],
-  'insertAdjacentHTML calls': [/insertAdjacentHTML\s*\(/g, 11],
+  /* 327 (Dec 21): DOWN twenty-five, and one insertAdjacentHTML - the retired
+     marketplace's screens moved to shop.js with their writes (the fetched
+     files' ceilings rise by the same twenty-five and one). */
+  'innerHTML assignments': [/\.innerHTML\s*\+?=(?!=)/g, 327],
+  'insertAdjacentHTML calls': [/insertAdjacentHTML\s*\(/g, 10],
   'outerHTML assignments': [/\.outerHTML\s*=(?!=)/g, 7],
   'document.write (the checkout window’s own placeholder)': [/document\.write(ln)?\s*\(/g, 1],
   'srcdoc assignments (both into sandboxed, opaque frames)': [/\.srcdoc\s*=/g, 2],
@@ -132,7 +135,10 @@ section('The files fetched on demand are held to the same account');
      console's case list (two) and its two could-not-load states net two more
      after the search redraw they replaced, and the job hunt's standing (one) -
      every name, address and label in them goes through escH. */
-  const LAZY = { 'innerHTML assignments': [CEILING['innerHTML assignments'][0], 303], 'insertAdjacentHTML calls': [CEILING['insertAdjacentHTML calls'][0], 3], 'outerHTML assignments': [CEILING['outerHTML assignments'][0], 3] };
+  /* 328 and 4 (Dec 21): the retired marketplace's screens, moved whole out of
+     the page (shop.js); the page's ceilings fell by the same twenty-five and
+     one, and nothing opens that file. */
+  const LAZY = { 'innerHTML assignments': [CEILING['innerHTML assignments'][0], 328], 'insertAdjacentHTML calls': [CEILING['insertAdjacentHTML calls'][0], 4], 'outerHTML assignments': [CEILING['outerHTML assignments'][0], 3] };
   /* innerHTML 279 (Dec 14): up one - a notebook's text cell (notebook.js)
      is drawn by the page's own md(), the renderer that draws everything the
      engine writes; nothing else in a notebook is drawn as markup. */

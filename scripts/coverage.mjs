@@ -238,6 +238,11 @@ if (want || raise) {
   if (process.argv.some(a => a.startsWith('--only='))) { console.error('--enforce and --update-floors need every suite; drop --only'); process.exit(2); }
   const floors = existsSync(FLOORS) ? JSON.parse(readFileSync(FLOORS, 'utf8')) : { about: '', files: {} };
   floors.about = 'Per-file floors for Worker code coverage, enforced by node scripts/coverage.mjs --enforce in CI. A floor only rises (--update-floors). Every function in a trust area (sign-in, SCIM, teams, money, spending, the action protocol, webhooks) must stay called by some suite.';
+  /* A floor is a promise about a whole run, so none is raised from a run that
+     failed: a suite that stopped early measured less than there is. The one
+     exception fails for exactly what this writes - a new file with no floor. */
+  const broke = failed.filter(f => f !== 'every-worker-file-has-a-coverage-floor.test.mjs');
+  if (raise && broke.length) { console.error('Floors not written: ' + broke.length + ' suite(s) failed, so this run is not a measurement: ' + broke.join(', ')); process.exit(1); }
   const problems = [];
   if (failed.length) problems.push(failed.length + ' suite(s) exited non-zero, so the figures are not a measurement: ' + failed.join(', '));
   for (const [title, re] of TRUST) for (const x of perFile.filter(r => re.test(r.file)))

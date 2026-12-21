@@ -31,6 +31,9 @@ const withDeadServer = (fn) => page.evaluate(async (body) => {
   return out;
 }, fn.toString());
 
+/* The retired marketplace's screens are not in the page (Dec 21): fetched here as anything that opened them would. */
+await page.evaluate(() => _lazyLoad('market-shop.js', () => typeof window._mktBrowse === 'function'));
+
 section('A balance that could not be read is not a balance of zero');
 {
   const r = await withDeadServer(async () => {

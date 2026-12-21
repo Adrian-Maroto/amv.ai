@@ -13,7 +13,7 @@
      · the project is kept in IndexedDB, and localStorage holds a reference,
        not five megabytes of files;
      · after a reload the session opens with all 3,000 files back;
-     · a project whose session is gone is removed from the device. */
+     · deleting it removes its files from the device at once. */
 import { spawnSync } from 'child_process';
 import { mkdtempSync, readFileSync } from 'fs';
 import { tmpdir } from 'os';
@@ -97,21 +97,16 @@ section('After a reload the session opens with every file');
   ok(n.n === 3001 && /export const value1234 = 1234;/.test(n.one), 'all 3,001 files are back, exactly', n.n);
 }
 
-section('A project whose session is gone is removed from the device');
+section('Deleting it removes it from the device at once');
 {
-  const gone = await page.evaluate(async (id) => {
-    _SESSIONS.splice(_SESSIONS.findIndex(s => s.id === id), 1); _persistSessions();
-    await new Promise(x => setTimeout(x, 300));
-    return true;
+  /* What a sweep may and may not take is in a-large-project-is-never-lost:
+     this used to delete anything the signed-in person's list did not name. */
+  const left = await page.evaluate(async (id) => {
+    const keys = () => new Promise(res => { const o = indexedDB.open('amv-projects'); o.onsuccess = () => { const t = o.result.transaction('p').objectStore('p').getAllKeys(); t.onsuccess = () => { o.result.close(); res(t.result.filter(k => String(k).includes(id))); }; }; });
+    const before = (await keys()).length; _sessDelete(id); await new Promise(x => setTimeout(x, 600));
+    return { before, after: await keys() };
   }, sid);
-  await page.reload();
-  await signIn();
-  const left = await page.evaluate(async () => {
-    await _lazyLoad('big-project.js', () => !!window._bpOut);
-    await new Promise(x => setTimeout(x, 3000));
-    return new Promise(res => { const o = indexedDB.open('amv-projects'); o.onsuccess = () => { const t = o.result.transaction('p').objectStore('p').getAllKeys(); t.onsuccess = () => res(t.result.length); }; });
-  });
-  ok(gone && left === 0, 'nothing of it stays in IndexedDB', left);
+  ok(left.before === 2 && left.after.length === 0, 'its files and its pictures: nothing of it stays in IndexedDB', left);
 }
 
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));

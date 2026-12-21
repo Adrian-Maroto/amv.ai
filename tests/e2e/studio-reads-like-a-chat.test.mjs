@@ -31,7 +31,7 @@ section('A request shows at once, working, then the reply');
   const w = await page.evaluate(() => ({ asks: [...document.querySelectorAll('#st-log .st-u')].map(x => x.textContent), work: (document.querySelector('#st-log .st-working') || {}).textContent, statusLines: [...document.querySelectorAll('#st-log .st-sys > span:first-child')].map(x => x.textContent) }));
   ok(w.asks[w.asks.length - 1] === 'Make the name bolder' && w.work === 'Working on it…', 'the request is in the conversation with a working line, before any answer', w);
   ok(!w.statusLines.some(x => /Refining/.test(x)), 'and no second status line repeats it', w.statusLines);
-  ok(/one or two short, plain sentences to the person saying what you changed/.test(await page.evaluate(() => window.__sys)), 'AMV is asked to say what it changed');
+  ok(/Say what you made or changed by name and what is in it/.test(await page.evaluate(() => window.__sys)), 'AMV is asked to say what it changed');
   ok(/invent as sample data/.test(await page.evaluate(() => window.__sys)) && /prefers-reduced-motion/.test(await page.evaluate(() => window.__sys)), 'and to label made-up figures as sample data, and stop motion for people who ask (research F074, F083)');
   await page.evaluate((html) => window.__answer('I made the name <b>bolder</b>.\n```html\n' + html.replace('<h1>', '<h1 style="font-weight:900">') + '\n```'), D);
   await page.waitForTimeout(500);

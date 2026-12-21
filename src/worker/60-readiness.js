@@ -292,13 +292,13 @@ function _readinessReport(env, seen) {
       how: put('STRIPE_PRICE_PRO_YEAR') + ', ' + put('STRIPE_PRICE_ELITE_YEAR') + ' and ' + put('STRIPE_PRICE_ULTRA_YEAR')
            + ' (and ' + put('STRIPE_PRICE_TEAM_SEAT_YEAR') + ' for Teams)' },
 
-    /* THE FAMILY PLAN (owner, Nov 25): one flat recurring price, $30 a month,
-       for the payer and up to five people they invite. Optional like yearly -
-       without it the Plans screen says Family is not open yet and nobody is
-       walked into a refused checkout. */
-    { id: 'stripePriceFamily', name: 'Family plan price (Stripe)', blocking: false,
+    /* THE FAMILY PLAN IS CLOSED (owner, Build 23 and Dec 21). Nobody new can
+       buy it. Its price matters only to a deployment that already has families
+       paying for it: without it they could not switch between monthly and
+       yearly. */
+    { id: 'stripePriceFamily', name: 'Family plan price (Stripe), for families already on it', blocking: false,
       on: _has(env, 'STRIPE_PRICE_FAMILY'),
-      turnsOn: 'Selling the Family plan: one subscription that covers the payer and up to five people they invite, sharing one allowance worth twice Pro\u2019s. Create a $30/month recurring price in Stripe and paste its id; the yearly one is optional.',
+      turnsOn: 'Nothing for new customers: the Family plan is closed. Set this only if families already pay for it here, so they can change between monthly and yearly.',
       how: put('STRIPE_PRICE_FAMILY') + ' (and, optionally, ' + put('STRIPE_PRICE_FAMILY_YEAR') + ')' },
 
     { id: 'paypal', name: 'PayPal', blocking: false,

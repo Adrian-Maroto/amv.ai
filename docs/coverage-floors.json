@@ -17,7 +17,7 @@
   "09a-action-protocol.js": 88,
   "09c-connection-registry.js": 97,
   "10-cloud-computer.js": 89,
-  "10a-cloud-checkout.js": 80,
+  "10a-cloud-checkout.js": 82,
   "10b-github-snapshot.js": 81,
   "10c-cloud-runs.js": 86,
   "11-company-sign-in.js": 77,
@@ -108,7 +108,8 @@
   "89-mail-prefs.js": 94,
   "90-task-use.js": 92,
   "90a-task-slugs.js": 98,
-  "91-market-data.js": 87,
+  "90b-jobs-finished.js": 86,
+  "91-market-data.js": 97,
   "91b-paper-trading.js": 86,
   "91c-price-alerts.js": 89
  }

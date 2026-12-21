@@ -91,6 +91,36 @@ section('Each section is ordered the same way (NEW-02, B19-R-11)');
   ok(r.plain !== r.last, 'and without the count it goes back to its place', r);
 }
 
+section('What people finish, and come back to, leads what they only switched on (Build 26 A057, A058)');
+{
+  const r = await page.evaluate(async () => {
+    _cwSetCountry('US'); setTab('crew'); await new Promise(x => setTimeout(x, 1500));
+    const fifty = new Set((_cwPopularJobs('US') || []).map(j => j.id));
+    const [a, b, c] = _cjRanked().filter(j => !fifty.has(j.id) && ['daily', 'weekly'].includes(String(j.every || 'daily')) && !CJ_ONE_OFF.test(j.title)).slice(-3).map(j => j.id);
+    const meta = _cwMeta.US || (_cwMeta.US = {}), keep = meta.ranked, today = new Date().getDay();
+    const show = async (finished) => { meta.ranked = { enough: true, total: 90, need: 25, each: 3, counts: { [a]: 60, [b]: 9, [c]: 9 }, finished };
+      cjCat('popular'); await new Promise(x => setTimeout(x, 250));
+      return { ids: _cjFiltered().slice(0, 3).map(j => j.id), note: (document.querySelector('.cc-measure') || {}).textContent || '' }; };
+    const jobs = { [b]: [5, 3], [c]: [6, 0] };
+    try{
+      const out = { a, b, c, all: await show({ enough: true, weeks: 8, jobs, days: {} }), day: await show({ enough: true, weeks: 8, jobs, days: { [today]: { [c]: 6, [b]: 4 } } }),
+        other: await show({ enough: true, weeks: 8, jobs, days: { [(today + 1) % 7]: { [c]: 6 } } }), none: await show(null), odd: await show({ enough: true, jobs: 'x' }) };
+      /* The same measure inside a category - by what the job is for. */
+      const cat = _cjCat(_cjRanked().find(j => j.id === b));
+      meta.ranked = { enough: true, total: 90, need: 25, each: 3, counts: { [a]: 60, [b]: 9 }, finished: { enough: true, weeks: 8, jobs: { [b]: [5, 3] }, days: {} } };
+      cjCat(cat); await new Promise(x => setTimeout(x, 250)); out.cat = [cat, _cjFiltered().find(j => !j.on).id];
+      return out;
+    } finally { meta.ranked = keep; cjCat('all'); }
+  });
+  ok(r.all.ids.join() === [r.b, r.c, r.a].join(), 'five finished it and three came back, then six who finished it once, then sixty who only switched it on', r.all.ids);
+  ok(/What people here finish, and come back to, comes first/.test(r.all.note) && !/day of the week/.test(r.all.note), 'and the note says so', r.all.note);
+  ok(r.day.ids[0] === r.c && /What they finish on this day of the week leads/.test(r.day.note), 'with enough people on this weekday, the one they finish today leads - and that is said', r.day);
+  ok(r.other.ids[0] === r.b && !/day of the week/.test(r.other.note), 'another weekday’s count changes nothing today', r.other);
+  ok(r.none.ids[0] === r.a && /switch on most/.test(r.none.note), 'without it, the order is what people switch on, as before', r.none);
+  ok(r.odd.ids[0] === r.a, 'an answer that is not a count is ignored', r.odd.ids);
+  ok(r.cat[1] === r.b, 'a category is ordered the same way', r.cat);
+}
+
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
 await app.close();
 report();

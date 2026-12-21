@@ -1474,7 +1474,7 @@ function _cjList(noOnFirst){
      most started first - counted by the server per country (meta.ranked),
      the same counts that order the top ten. Ahead of everything only
      researched, because a count is what people chose. */
-  if(rk) cat.map(j => [j, +rk.counts[j.id] || 0]).filter(x => x[1] > 0).sort((a, b) => b[1] - a[1]).forEach(x => push(x[0]));
+  _cjMeasured(cat, rk).forEach(push);
   /* The country's own, most used there first (_cwPopScore - counted where
      there are counts, researched where there are not). */
   safe(() => _cwMadeMore(cc)).map((j, i) => [j, (() => { try{ return _cwPopScore(j, cc); }catch(e){ return 0; } })(), i])
@@ -1528,11 +1528,20 @@ const CJ_ONE_OFF = /rights|rules|explained|new laws|elections|moving to|first em
 function _cjUsage(cc){
   try{ const m = _cwMeta[cc], r = m && m.ranked; return (r && r.enough && r.counts && typeof r.counts === 'object') ? r : null; }catch(e){ return null; }
 }
+/* FINISHED BEFORE SWITCHED ON (Build 26 audit A057, A058). Once the server has
+   counted enough people there finishing jobs (rk.finished, 90b-jobs-finished.js),
+   a job's place is: how many finished it on this weekday, then how many
+   finished it and came back in the last eight weeks, then how many switched it
+   on. The same measure orders Popular and every category. */
+function _cjFinished(rk){ const f = rk && rk.finished; return f && f.jobs && typeof f.jobs === 'object' ? f : null; }
+function _cjToday(rk){ const f = _cjFinished(rk), d = f && f.days && f.days[new Date().getDay()]; return d && typeof d === 'object' ? d : null; }
 function _cjMeasured(list, rk){
   if(!rk) return [];
-  const each = Math.max(1, +rk.each || 3);
-  return list.map((j, i) => [j, +rk.counts[j.id] || 0, i]).filter(x => x[1] >= each)
-    .sort((a, b) => (b[1] - a[1]) || (a[2] - b[2])).map(x => x[0]);
+  const each = Math.max(1, +rk.each || 3), jobs = (_cjFinished(rk) || {}).jobs || {}, today = _cjToday(rk) || {};
+  const own = (o, k) => Object.prototype.hasOwnProperty.call(o, k) ? o[k] : 0;
+  const score = (id) => { const r = own(jobs, id); return [+own(today, id) || 0, Array.isArray(r) ? (+r[0] || 0) + (+r[1] || 0) : 0, +own(rk.counts, id) || 0]; };
+  return list.map((j, i) => [j, score(j.id), i]).filter(x => x[1][1] > 0 || x[1][2] >= each)
+    .sort((a, b) => (b[1][0] - a[1][0]) || (b[1][1] - a[1][1]) || (b[1][2] - a[1][2]) || (a[2] - b[2])).map(x => x[0]);
 }
 function _cjEvidenceFirst(list, rk){
   const lead = _cjMeasured(list, rk); if(!lead.length) return list;
@@ -1670,8 +1679,10 @@ function _cjGridHTML(){
   /* Popular says what it is ranked by (Build 16 audit D16-07). Since Nov 23
      it is the researched everyday fifty (crew-data.js popular), so that is
      what it says; a search from it is a search of every job. */
-  const note = (_cjC === 'popular' && !_cjQ) ? (_cjUsage(_cwCountryGuess())
-    ? T('The jobs people here switch on most in AMV come first, counted once per account.') + ' ' + T('Everyday jobs, in order of how many people use each kind of service (GWI, Pew Research Center and the Reuters Institute, 2023-2025).')
+  const use = _cjUsage(_cwCountryGuess());
+  const note = (_cjC === 'popular' && !_cjQ) ? (use
+    ? (_cjFinished(use) ? T('What people here finish, and come back to, comes first - counted once per person over the last eight weeks.') + (_cjToday(use) ? ' ' + T('What they finish on this day of the week leads.') : '')
+        : T('The jobs people here switch on most in AMV come first, counted once per account.')) + ' ' + T('Everyday jobs, in order of how many people use each kind of service (GWI, Pew Research Center and the Reuters Institute, 2023-2025).')
     : T('Everyday jobs, in order of how many people use each kind of service (GWI, Pew Research Center and the Reuters Institute, 2023-2025).') + ' ' + T('Not yet enough people here have used AMV to say which jobs are most popular.')) : '';
   return (note ? `<p class="cc-measure">${escH(note)}</p>` : '') + `<div class="cj-grid">${shown.map(_cjCard).join('')}</div>`
     + (list.length > shown.length ? `<div class="cj-more-w"><button class="btn bs cj-more" data-dact="cjMore">${escH(T('Show more'))}</button></div>` : '');

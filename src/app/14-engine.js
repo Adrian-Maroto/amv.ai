@@ -329,7 +329,10 @@ async function aiCompleteLong(prompt, system, opts){
   const onProgress = opts.onProgress;
 
   const messages = [{ role:'user', content: prompt }];
-  let full = '';
+  const CARRY_ON = 'Continue exactly where you left off. Do not repeat any code you already wrote, do not re-open a fenced block you already opened, and do not add commentary - just continue the output from the exact character you stopped at.';
+  /* `resume`: an answer already cut off by its length, carried on from. */
+  let full = opts.resume || '';
+  if(full) messages.push({ role:'assistant', content: full }, { role:'user', content: CARRY_ON });
   let round = 0;
   const link = _aiStopLink(opts.signal);
 
@@ -401,8 +404,7 @@ async function aiCompleteLong(prompt, system, opts){
 
     // Truncated - hand the model its own output back and tell it to keep going.
     messages.push({ role:'assistant', content: chunk });
-    messages.push({ role:'user', content:
-      'Continue exactly where you left off. Do not repeat any code you already wrote, do not re-open a fenced block you already opened, and do not add commentary - just continue the output from the exact character you stopped at.' });
+    messages.push({ role:'user', content: CARRY_ON });
   }
   /* EVERY WAY A RUN ENDS, BY NAME (Build 24 audit D12). A pause, a refusal,
      a turn waiting on a tool and a missing reason were all reported
@@ -1859,11 +1861,11 @@ async function _labAsk(){
     const whole = code.length <= LAB_WHOLE_FILE_MAX;
     const sys = 'You are AMV Lab, working on the user\u2019s code with them. You can SEE their code and the last output.\n'+
       (whole
-        ? 'If the answer requires changing the code, return the COMPLETE updated file inside one fenced code block, then a short plain-English explanation of what you changed and why.\n'+
+        ? 'If the answer requires changing the code, return the COMPLETE updated file inside one fenced code block, then your reply to the person: what you changed and why.'+_REPLY_RULE+'\n'+
           'If no code change is needed, just answer clearly. Never return fragments or diffs - always the whole file when you change it.'
         : 'This file is too large to return whole. If the answer requires changing the code, give each change as an exact edit:\n'+
           '<<<<<<< FIND\n(the exact existing lines, copied character for character, enough to occur only once)\n=======\n(the lines that replace them)\n>>>>>>> REPLACE\n'+
-          'then a short plain-English explanation. Never rewrite the whole file. If no code change is needed, just answer clearly.');
+          'then your reply to the person: what you changed and why. Never rewrite the whole file. If no code change is needed, just answer clearly.'+_REPLY_RULE);
     const shown = code.slice(0, LAB_PROMPT_CODE_MAX);
     const prompt =
       'LANGUAGE: '+_LAB.lang+'\n\n'+
@@ -1889,7 +1891,7 @@ async function _labAsk(){
         try{ _sessTouch('lab'); }catch(e){}
       }
     }
-    const explanation = (String(out||'').replace(/```[a-z]*\n[\s\S]*?```/i,'').replace(/<<<<<<< FIND\n[\s\S]*?>>>>>>> REPLACE\n?/g,'').trim() || (applied?'Updated the code.':'Done.'))
+    const explanation = (String(out||'').replace(/```[a-z]*\n[\s\S]*?```/i,'').replace(/<<<<<<< FIND\n[\s\S]*?>>>>>>> REPLACE\n?/g,'').trim() || (applied?T('I changed the code in the editor.')+' '+T('Do you want anything different?'):T('That came back empty. Try again.')))
       + (note ? '\n\n' + note : '');
     _LAB.chat.push({role:'ai', text:explanation, applied});
     _labChatRender();

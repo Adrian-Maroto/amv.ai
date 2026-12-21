@@ -231,6 +231,7 @@ async function crewApprovalAct(request, env){
   await _withKind(env, 'approvals', user.email, (fresh) => {
     fresh.items = (fresh.items || []).filter(a => a.id !== id);   // approve/reject both resolve it
   }, { items: [] });
+  if(action === 'approve' && delivered !== false) await _jobApproved(env, user.email, item.fromJob);
   /* WHAT THEY SAID, against the job that asked. Only for a card a job produced:
      a one-off draft has no rule to offer and counting it would put somebody's
      answer about one thing onto a job they were not thinking about. */
@@ -411,11 +412,16 @@ async function handoffItemGet(request, env){
   if(!user) return json({ error:'unauthorized' }, 401);
   const blocked = await guardAction(env, 'hoitemget:' + user.email, 120, 2000, 'handoff reads');
   if(blocked) return blocked;
-  const { id } = await request.json().catch(() => ({}));
+  const { id, as } = await request.json().catch(() => ({}));
   if(!HOID_RE.test(String(id || ''))) return json({ error:'not_found' }, 404);
   const rec = await DB.get(env, 'hoitem', String(id));
   /* Not yours and not there are the same answer. */
   if(!_hoParty(rec, user.email)) return json({ error:'not_found' }, 404);
+  if(as === 'sent'){
+    const was = rec.sent || ((+rec.v || 1) === 1 ? { at: rec.at, data: rec.data } : null);
+    if(!was) return json({ error:'not_kept', message:'This was changed before AMV began keeping what was sent, so only the latest version is left.' }, 404);
+    return json({ ok:true, item: { id: rec.id, kind: rec.kind, title: rec.title, v: 1, by: rec.from, at: was.at, from: rec.from, to: rec.to, data: was.data, asSent: true } });
+  }
   return json({ ok:true, item: { id: rec.id, kind: rec.kind, title: rec.title, v: rec.v, by: rec.by, at: rec.at,
     from: rec.from, to: rec.to, data: rec.data } });
 }
@@ -437,6 +443,11 @@ async function handoffItemPut(request, env){
   await _withKind(env, 'hoitem', String(id), (fresh) => {
     if(!_hoParty(fresh, user.email)) { outcome = 'gone'; return; }
     if(+fresh.v !== +base) { outcome = 'stale'; current = fresh; return; }
+    /* WHAT WAS SENT IS KEPT (Build 26 audit A100; owner's approval of Dec 21).
+       The first version is what was handed over, and the first change used to
+       write over it. It is set aside once, on the same record, so it is backed
+       up, exported and erased with it, and read by the same two people. */
+    if(!fresh.sent && (+fresh.v || 1) === 1) fresh.sent = { at: fresh.at, data: fresh.data };
     fresh.v = (+fresh.v || 1) + 1; fresh.data = work.data; fresh.by = user.email; fresh.at = Date.now();
     outcome = 'ok'; v = fresh.v;
   }, null);

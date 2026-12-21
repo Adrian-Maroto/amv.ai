@@ -182,7 +182,7 @@ async function teamCreate(request, env){
     const prior = await DB.get(env, 'team', priorId);
     if(prior && _role(prior, user.email)){
       if(String(prior.ownerEmail||'').toLowerCase() === String(user.email||'').toLowerCase()){
-        return json({ ok:true, existing:true, team: prior,
+        return json({ ok:true, existing:true, team: _teamView(prior),
                       seats:{ used:(prior.members||[]).length,
                               limit:_teamSeatLimit(_teamPlan(prior), prior.customCfg) } });
       }
@@ -227,7 +227,7 @@ async function teamCreate(request, env){
                   code: 'create_incomplete' }, 503);
   }
   await _teamAudit(env, team, user.email, 'team_created', { name: team.name });
-  return json({ ok:true, team, seats: { used: 1, limit: _teamSeatLimit(_teamPlan(team), team.customCfg) } });
+  return json({ ok:true, team: _teamView(team), seats: { used: 1, limit: _teamSeatLimit(_teamPlan(team), team.customCfg) } });
   } finally { await _releaseClaim(env, 'teamnew', creator); }
 }
 async function teamGet(request, env){
@@ -245,6 +245,8 @@ async function teamGet(request, env){
     members: (team.members||[]).map(m => Object.assign({}, m, { seated: seated.has(m.email) })),
     seats: { used: (team.members||[]).length, limit, over: Math.max(0, (team.members||[]).length - limit) },
   });
+  /* Who was invited is for the people who can invite. */
+  if(_can(team, user.email, 'invite')) out.invites = _invitesView(team);
   return json({ ok:true, team: out });
 }
 /* WHAT A MEMBER IS SHOWN OF THE TEAM RECORD (Build 16 audit SEC-12). The
@@ -254,7 +256,7 @@ async function teamGet(request, env){
    are now shown as what they are (on or off, which domain, whether it is
    required), the owner's settings stay on their own screen (/team/sso), and
    the directory's internal fields are not shown to anybody here. */
-const _TEAM_HIDDEN = new Set(['sso', 'scim', 'scimGroups', 'scimAdminGroup', 'scimOff']);
+const _TEAM_HIDDEN = new Set(['sso', 'scim', 'scimGroups', 'scimAdminGroup', 'scimOff', 'invites']);
 function _teamView(team){
   const out = {};
   for(const k of Object.keys(team || {})) if(!_TEAM_HIDDEN.has(k)) out[k] = team[k];

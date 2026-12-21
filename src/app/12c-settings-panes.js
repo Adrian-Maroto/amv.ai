@@ -280,7 +280,7 @@ function _confirmDeleteAccount(){
   onBackdrop($('del-bg'),closeOvr);
   const inp=$('del-confirm'), go=$('del-go');
   on(inp,'input',()=>{ if(go) go.disabled = (inp.value.trim().toUpperCase()!=='DELETE'); });
-  on($('del-export'),'click',()=>{ try{ _exportUserData(); }catch(e){} });   // async; its own errors are reported inside
+  on($('del-export'),'click',()=>_exportUserData());   // async; its own errors are reported inside
   /* PROOF, ASKED FOR AS THE SERVER NAMES IT.
 
      This sent an empty request, and the server - rightly - refuses to erase an
@@ -376,88 +376,10 @@ function _confirmDeleteAccount(){
   };
 }
 try{ window._confirmDeleteAccount=_confirmDeleteAccount; }catch(e){}
+/* Export my data is in settings-panes.js; the delete-account box above offers
+   it too, from anywhere in AMV, so the page keeps the stand-in that fetches it. */
+function _exportUserData(){ _plansLazy('_exportUserData', _exportUserData, []); }
 
-/* Local-storage reads, kept OUT of the export function.
-
-   An empty list here means "none saved", which is the honest answer for a
-   local read that cannot fail any other way. Inside _exportUserData it stopped
-   being obviously that: the function now also reads over the NETWORK, where an
-   empty list would mean "the request failed and we are pretending it did not",
-   and reads-cannot-fabricate is right to refuse to distinguish them by eye. */
-function _exportSkills(){
-  const readList=(k)=>{ try{ return load(k)||[]; }catch(e){ return []; } };
-  return { custom: readList('amv_skills'), active: readList('amv_active_skills') };
-}
-
-async function _exportUserData(){
-  try{
-    const u=S.user||{};
-    /* What the SERVER holds, which is most of it. This file used to contain
-       only what lived in this browser and said so - honest about its scope, and
-       not the answer somebody is asking for when they press this next to
-       "Delete account". Automations, approvals, handoffs, purchases, the
-       wallet, listings and the activity log all live on the server. */
-    let server=null, serverError='';
-    if(window.AMV_API && AMV_API.live && AMV_API.hasSession){
-      try{
-        const r=await AMV_API._fetch('/v1/account/export', { method:'GET' });
-        const d=await r.json().catch(()=>null);
-        if(r.ok && d && d.ok) server=d;
-        else serverError=(d && d.error) || ('the server answered '+r.status);
-      }catch(e){ serverError=e.message||'the server could not be reached'; }
-    }
-    const collect=(k)=>{ try{ return loadStr(k); }catch(e){ return null; } };
-    const data={
-      export_info:{
-        product:'AMV.AI',
-        generated_at:new Date().toISOString(),
-        account:u.email||'(not signed in)',
-        scope: server ? 'Everything AMV holds for you: what is stored in this browser, and what is stored on the server.'
-             : serverError ? 'This browser only. AMV could not reach the server for the rest ('+serverError+') - try again to get the complete file.'
-             : 'This browser only, because this device is not connected to an AMV server. Nothing else is stored anywhere.',
-        note:'AMV never stores your payment card details or self-hosting credentials. Live credentials AMV does hold are listed by name under server.withheld rather than included - an export is not a way to read a key back out.'
-      },
-      server: server || (serverError ? { error: serverError } : null),
-      profile:{
-        name:u.name||'', email:u.email||'', provider:u.provider||'email',
-        nickname:collect('amv_nickname')||'', work:collect('amv_work')||'',
-        instructions:collect('amv_instructions')||''
-      },
-      conversations:S.convs||[],
-      memory:S.memory||[],
-      prompts:S.prompts||[],
-      workspaces:S.workspaces||[],
-      skills:_exportSkills(),
-      settings:{
-        theme:collect('amv_theme'), accent:collect('amv_accent'), language:collect('amv_lang'),
-        /* `amv_font_size` is a key nothing has ever written - setFontSize
-           stores `amv_fs` - so this field exported null for every user who had
-           ever changed their text size. A data export that quietly omits a
-           setting is the same class of wrong as one that invents a value. */
-        plan:collect('amv_plan'), fontSize:collect('amv_fs'),
-        privacy:{ locationMetadata:collect('amv_location_opt')==='1', analyticsOptOut:collect('amv_analytics_opt_out')==='1' },
-        capabilities:{ webSearch:collect('amv_cap_websearch')!=='0', memory:collect('amv_cap_memory')!=='0', interactiveBlocks:collect('amv_cap_suggestions')!=='0' }
-      }
-    };
-    const json=JSON.stringify(data,null,2);
-    const blob=new Blob([json],{type:'application/json'});
-    const url=URL.createObjectURL(blob);
-    const a=document.createElement('a');
-    const stamp=new Date().toISOString().slice(0,10);
-    a.href=url; a.download='amv-my-data-'+stamp+'.json';
-    document.body.appendChild(a); a.click();
-    setTimeout(()=>{ document.body.removeChild(a); URL.revokeObjectURL(url); },100);
-    /* Say which file they actually got. Reporting a complete export over a
-       partial one is the failure this whole change exists to stop. */
-    const conv=(S.convs||[]).length, mem=(S.memory||[]).length;
-    if(typeof toast==='function'){
-      if(server) toast('Exported everything AMV holds for you - '+conv+' chats, '+mem+' memories, plus your server records.','success',4000);
-      else if(serverError) toast('Exported what is on this device only - the server could not be reached. Try again for the complete file.','info',5000);
-      else toast('Your data was exported - '+conv+' chats, '+mem+' memories included.','success',3500);
-    }
-  }catch(e){ _logErr('exportData',e); if(typeof toast==='function') toast('Couldn\u2019t export right now. Please try again.','error'); }
-}
-try{ window._exportUserData=_exportUserData; }catch(e){}
 /* Importing chats from another assistant lives in history-import.js, fetched
    the first time somebody opens it. */
 let _histImportP = null;

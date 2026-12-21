@@ -261,7 +261,7 @@ function _renderArtifactPanel(art){
       _sessLeave('studio'); _resetToolState('studio');
       const a=_studioNewArtifact(art.title||'Design','page',from);
       a.fromChat=c?{ conv:c.id, title:String(c.title||'').slice(0,80) }:null;
-      _studioSetHTML(art.raw, from, a);
+      _studioSetHTML(art.raw, from, a, T('This is the page from your chat. What would you like to change?'));
       closeArtifact(); setTab('studio');
       for(let i=0;i<80 && !window._wsStudioTx;i++) await new Promise(r=>setTimeout(r,50));
       _studioShowCanvas('x'); _studioRenderPreview(art.raw); _studioRenderArtifacts();
@@ -269,8 +269,11 @@ function _renderArtifactPanel(art){
   });
   panel.querySelector('#art-dev')?.addEventListener('click',()=>{
     try{
-      _sessNew('dev');
-      _DEV.log=[]; _DEV.project={}; _DEV.activePath='';
+      /* A project of its own, started the way New starts one: the one that was
+         open is saved, then EVERYTHING of it goes - its name, its repository
+         and the address it publishes to (found Dec 21: they stayed, so
+         publishing this one wrote over the last one's site). */
+      _sessLeave('dev'); _resetToolState('dev');
       const ext = art.isHtml?'html':({js:'js',javascript:'js',jsx:'jsx',ts:'ts',typescript:'ts',tsx:'tsx',py:'py',python:'py',css:'css',json:'json'}[art.lang.toLowerCase()]||'txt');
       const fname=(art.title.replace(/[^\w.-]+/g,'_')||'file')+'.'+ext;
       _devSetFile(fname, art.raw, art.lang);
@@ -1553,6 +1556,7 @@ async function _callAITurn(msgs, _opts) {
   if(_resumeOf){
     msgs[msgs.length-1]=Object.assign({}, _resumeOf, { streaming:true, _status:'Thinking…', _more:'' });
   } else {
+    journey('output');
     msgs.push({r:'a',c:'',streaming:true,model:S.model,_status:'Thinking…'});
   }
   setMsgs(msgs); renderChatMsgs();
@@ -2139,6 +2143,7 @@ async function _callAITurn(msgs, _opts) {
           if(evt.type==='error'){ _engineErr=evt.error||{ type:'error' }; }
           if(evt.type==='content_block_delta'&&evt.delta?.type==='text_delta'){
             _clearStatus();
+            if(!fullText) journey('output','ok');
             fullText+=evt.delta.text;
             msgs[streamIdx]={...msgs[streamIdx],c:fullText,_status:null};
             // Fast path: update ONLY the streaming bubble in place rather than
@@ -2167,6 +2172,7 @@ async function _callAITurn(msgs, _opts) {
        cut - so a partial investigation read as a finished report. The end is
        chosen here, and only a run that ended on its own is called finished;
        a stopped or interrupted one keeps what it found and offers to go on. */
+    if(!fullText && !_T.stopped) journey('output','fail');   // a no-op once its first words were seen
     const _rsEnd = _T.stopped ? 'stopped'
       : _recovered ? ''
       : (_engineErr || !_sawEnd || _stalled) ? 'interrupted'
@@ -2421,6 +2427,7 @@ async function _callAITurn(msgs, _opts) {
        debug their own browser. The tag says which errors already know what
        they are; the word list stays only as a guess for the ones that do
        not. */
+    journey('output','fail');
     const friendly = (e && e._saidPlainly) ? e.message
       : (/api error|rejected|forbidden|rate-limit|malformed|too long|server error|network|timed out|stalled|offline|busy/i.test(e.message)
           ? e.message : aegisErrorMessage(0, e.message));
