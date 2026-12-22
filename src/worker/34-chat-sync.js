@@ -843,7 +843,7 @@ async function reconcilePayments(env) {
                                    amountCents: d.amount_total, currency: d.currency, ref: d.payment_intent || row.id });
         } else if (p.kind === 'credit') {
           await _creditGrant(env, { subject: p.subject || p.email, email: p.email,
-                                    usd: _packUSD(d), ref: _stripeId(d.payment_intent) || row.id });
+                                    usd: _packUSD(d), ref: _stripeId(d.payment_intent) || row.id, customer: _stripeId(d.customer) });
         } else if (p.plan) {
           /* What was asked for is AMV's own note of it; the rest is Stripe's
              session. Dated when it was opened, so anything heard since stands. */

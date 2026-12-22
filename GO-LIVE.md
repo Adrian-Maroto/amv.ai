@@ -171,10 +171,13 @@ told payments are not open yet, because that card number is one everybody knows.
    shows the day it starts, and nothing is charged or credited.
 6. Press Cancel subscription in Billing. It says the day the plan ends, Stripe shows
    the same day, and auto-renew can be turned back on until then.
-7. Refund from Billing. The money goes back, the plan ends, and in Stripe the
+7. Buy $10 of extra usage. Billing lists it beside the plan's invoice, and Receipt
+   opens Stripe's page for it. Refund it in Stripe: the balance goes back down, and
+   the list says Refunded.
+8. Refund from Billing. The money goes back, the plan ends, and in Stripe the
    subscription is cancelled. Do it once more with a team that added a seat: both
    payments go back.
-8. In Stripe, open a payment made with the card 4000 0000 0000 0259 (it is disputed
+9. In Stripe, open a payment made with the card 4000 0000 0000 0259 (it is disputed
    by itself). The plan ends, the subscription is cancelled, the account is on hold,
    and your alert says by which day to answer.
 

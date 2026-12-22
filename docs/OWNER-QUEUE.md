@@ -584,9 +584,11 @@ payments are off on the live site.
     whole plan. The refund button would have given a team back one seat's money and ended its
     plan, and told a team's owner to ask the team's owner. An account stopped for a chargeback
     could subscribe again through the card form.
-18. **Extra usage packs are not in Billing's list of invoices.** The balance is right and the
-    bank shows the charge, but there is no receipt inside AMV. Stripe can make an invoice for
-    each and charges for it; showing AMV's own record costs nothing and is the better way.
+18. **(Done Dec 22.) Billing lists every payment, with its receipt.** Extra usage was in no list:
+    it was sold to an email address, which Stripe files under nobody. It is bought as the same
+    customer as the plan now, and Billing reads it back with Stripe's own receipt, which costs
+    nothing. What was refunded says so. Somebody back on Free still finds last year's invoices,
+    and "No invoices yet" is no longer what Billing says when the server is down.
 19. **(Done Dec 22.) PayPal can be pressed.** Since the checkout became a page (Nov 23) no button
     led to it, though the readiness screen said its keys turn on a second way to pay. It is on
     the plan page now, only when PayPal is fully set up and charges the price the page shows.

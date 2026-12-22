@@ -73,8 +73,10 @@ function _creditEligible(user){
    written to a key the balance is never read from - lost without an error,
    so nothing would ever have retried it. Money is counted where it is read,
    or the attempt fails and says so. */
-async function _creditGrant(env, { subject, email, usd, ref }){
+async function _creditGrant(env, { subject, email, usd, ref, customer }){
   if(!subject || !(usd > 0) || !ref) return false;
+  /* First, because it is safe to do twice: when it fails the whole of this is asked again. */
+  await _creditCustomer(env, email, customer);
   const once = await _onceOrRetry(env, 'creditref', ref, CLAIM_ONCE_TTL_S, async () => {
     await env.AMV_KV.put('creditpay:' + ref, JSON.stringify({ subject, email, usd, at: Date.now() }));
     await counter(env, _creditBuyName(subject), { op: 'incr', amount: usd, keep: true, strict: true, once: 'buy:' + ref });
@@ -223,7 +225,12 @@ async function creditCheckout(request, env){
   form.set('line_items[0][price_data][unit_amount]', String(usd * 100));
   const embedded = _payEmbedded(env, body);
   _payReturnTo(form, embedded, origin + '/?credit=1', origin + '/');
-  form.set('customer_email', user.email);
+  /* THE SAME CUSTOMER THE PLAN IS ON (Dec 22). It was sold to an email address, which
+     Stripe files under nobody, so a pack was in no list its buyer could open. Somebody
+     with no customer yet - they pay by PayPal, or sit in a team - gets one. */
+  const cust = await env.AMV_KV.get(`stripecust:${user.email}`);
+  if(cust) form.set('customer', cust);
+  else { form.set('customer_email', user.email); form.set('customer_creation', 'always'); }
   form.set('metadata[kind]', 'usage_credit');
   form.set('metadata[subject]', subject);
   form.set('metadata[email]', user.email);
@@ -233,7 +240,7 @@ async function creditCheckout(request, env){
   /* One session per pack per attempt (B23-28): a double-click buys nothing twice. */
   const r = await fetchDeadline('https://api.stripe.com/v1/checkout/sessions', { method: 'POST',
     headers: { 'Authorization': 'Bearer ' + env.STRIPE_SECRET_KEY, 'Content-Type': 'application/x-www-form-urlencoded',
-               'Idempotency-Key': await _checkoutAttemptKey(['credit', user.email, subject, usd].concat(embedded ? ['embedded'] : [])), ..._payHeaders(embedded) },
+               'Idempotency-Key': await _checkoutAttemptKey(['credit', user.email, subject, usd, cust || ''].concat(embedded ? ['embedded'] : [])), ..._payHeaders(embedded) },
     body: form.toString() });
   const d = await r.json().catch(() => ({}));
   if(!r.ok || !(embedded ? d.client_secret : d.url)) return json({ error: (d.error && d.error.message) || 'The payment page could not be opened.', code: 'stripe_error' }, 502);
@@ -243,7 +250,7 @@ async function creditCheckout(request, env){
 }
 
 /* A PLAN PAID FOR AT CHECKOUT, whoever hears of it first: the webhook, or the
-   sweep when the webhook never came (runPendingSweep). One function, because the
+   sweep when the webhook never came (reconcilePayments). One function, because the
    sweep had a shorter copy of its own. It granted the plan and did not say which
    subscription pays for it - so auto-renew could not be changed, the plan it
    replaced went on being billed, and a team of twenty had three seats. */
@@ -353,7 +360,7 @@ async function stripeWebhook(request, env, ctx) {
         if (!(pack > 0)) await _paymentReview(env, evt, 'pack_size_unknown', { session: obj.id || '', amount: obj.amount_total || 0, currency: obj.currency || '' });
         else await _creditGrant(env, { subject: String(obj.metadata.subject || '').toLowerCase(),
           email: String(obj.metadata.email || obj.customer_email || '').toLowerCase(),
-          usd: pack, ref: _stripeId(obj.payment_intent) || obj.id });
+          usd: pack, ref: _stripeId(obj.payment_intent) || obj.id, customer: _stripeId(obj.customer) });
         await _pendDone(env, obj.id);
         return new Response('ok', { status: 200 });
       }
@@ -620,6 +627,15 @@ async function _linkCustomer(env, email, customerId) {
   } catch (e) { /* KV write failure is logged by the caller's audit trail */ }
 }
 
+/* The customer a pack was bought as becomes this account's, when it has none. Never in
+   place of one a plan is paid through: turning renewal off and cancelling look for the
+   plan on the customer kept here, and would refuse the person who is paying for it. */
+async function _creditCustomer(env, email, customer) {
+  if (!email || !customer || await env.AMV_KV.get(`stripecust:${email}`)) return;
+  const ent = (await DB.get(env, 'ent', email)) || {};
+  if (ent.subId && ent.lastEventSrc !== 'paypal') return;
+  await _linkCustomer(env, email, customer);
+}
 // resolve email from a Stripe customer id (we store the reverse map at checkout)
 /* STRIPE'S OWN RECORDS, READ WHEN AN EVENT DOES NOT CARRY THEM (Build 23
    audit B23-25, -26, -27, -29). Each throws when Stripe cannot be asked, so

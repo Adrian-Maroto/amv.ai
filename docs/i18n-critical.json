@@ -2129,6 +2129,25 @@
    "ko": "bf3e34e71161",
    "ta": "51cf4a0a3c70"
   },
+  "Partly refunded": {
+   "es": "744d1ceb785d",
+   "zh": "005f921e9f8d",
+   "hi": "4ec254f3bcf9",
+   "ar": "2fe790d09fcd",
+   "pt": "da8e6e36419c",
+   "fr": "5add62b69f03",
+   "de": "a68c15188e99",
+   "ja": "68750bf98b74",
+   "ru": "1a50d5b4c9da",
+   "id": "3c2364fa2b24",
+   "bn": "df9d81194c71",
+   "ur": "2b81ef142222",
+   "tr": "c4c149774cc0",
+   "vi": "0ec701a87c28",
+   "it": "953b21080f6d",
+   "ko": "a0f72b219fb2",
+   "ta": "c3f5aa6e1a7a"
+  },
   "Passkey": {
    "es": "90d1c989e65b",
    "zh": "102824e51a9d",
@@ -2964,6 +2983,25 @@
    "it": "6a371fb86fb1",
    "ko": "88e24960e324",
    "ta": "5c6ff77815f8"
+  },
+  "Refunded": {
+   "es": "9ceadf9e7265",
+   "zh": "9696e9a6176b",
+   "hi": "d163bf53aaf7",
+   "ar": "8cffee28885e",
+   "pt": "9ceadf9e7265",
+   "fr": "496cc955c537",
+   "de": "603db7866fe6",
+   "ja": "1a656ade3216",
+   "ru": "b62c75c219b9",
+   "id": "1ed75c7d002f",
+   "bn": "edb84269d89d",
+   "ur": "dd5e61fb3cee",
+   "tr": "70d28dd86689",
+   "vi": "d0d4c45f90e7",
+   "it": "0806107002c3",
+   "ko": "3cac52569763",
+   "ta": "a6faf081262c"
   },
   "Refunded {0}. It reaches your card in 5-10 days.": {
    "es": "cacc7e0d3dec",

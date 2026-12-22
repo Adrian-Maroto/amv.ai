@@ -70,8 +70,7 @@ async function _refundLatestCharge(env, email){
     /* The payment behind the invoice, in whichever shape this Stripe account's
        API version gives it: the invoice's own charge or payment intent, or its
        payments list. */
-    const pay = ((inv.payments && inv.payments.data) || [])[0], amount = +inv.amount_paid || 0;
-    const charge = typeof inv.charge === 'string' ? inv.charge : '', pi = _stripeId(inv.payment_intent) || _stripeId(pay && pay.payment && pay.payment.payment_intent);
+    const amount = +inv.amount_paid || 0, charge = typeof inv.charge === 'string' ? inv.charge : '', pi = _invoicePI(inv);
     if (amount > 0 && !charge && !pi) return { code: 'stripe_error', error: 'Stripe did not say which payment this charge was.' };
     /* A balance below zero is credit, and what an invoice used of it is how far it came up. */
     const credit = Math.max(0, Math.min(0, +inv.ending_balance || 0) - Math.min(0, +inv.starting_balance || 0));

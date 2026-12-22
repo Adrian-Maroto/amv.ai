@@ -17311,3 +17311,14 @@ before one. So Elite and Ultra opened on "Included too", above the plan and its 
 The suite that holds the order looked at Pro, which has nothing below it to list.
 **Rule:** where a layout is put in order by number, everything in it has one. Test an
 order on the fullest case, not the plainest.
+
+## 746 (Dec 22) - a payment that belonged to nobody, and an empty list that was not one
+
+Extra usage was sold to an email address. The plan beside it was sold to a customer.
+The money arrived, the balance was right, and every test of it passed, because each
+asked whether the credit was added. Nobody had asked what somebody asks a week later:
+where is my receipt? Stripe had it, under no customer, so there was nothing to list.
+And the list itself read any answer without invoices as "No invoices yet" - a server
+that was down, a question too many - and was never asked for by somebody back on Free.
+**Rule:** a purchase is tested to the place its buyer looks for it afterwards, not to
+the counter it changes. And a list says "none" only when it was answered with none.

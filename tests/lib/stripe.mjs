@@ -25,7 +25,7 @@ const J = (o, status = 200) => new Response(o === null ? null : JSON.stringify(o
 const refuse = (message, status = 400) => J({ error: { message } }, status);
 
 export function strictStripe() {
-  const S = { subs: {}, invoices: {}, sessions: {}, txns: [], calls: [], unpinned: [], alerts: [], keys: new Map(), n: 0, cash: 0,
+  const S = { subs: {}, invoices: {}, packs: {}, asked: {}, sessions: {}, txns: [], calls: [], unpinned: [], alerts: [], keys: new Map(), n: 0, cash: 0,
               fail: () => 0, lose: () => '', paypal: strictPaypal() };
   const sec = (t) => Math.floor((t === undefined ? Date.now() : t) / 1000);
 
@@ -48,6 +48,18 @@ export function strictStripe() {
     return s;
   };
 
+  /* A Checkout for a one-time payment, finished: the payment it leaves, and the session as
+     a message carries it. Whose it is comes from what was asked: a customer named, one made
+     for it, or nobody - a payment made as a guest is in no customer's list. */
+  S.finish = (id) => {
+    const a = S.asked[id], n = ++S.n, currency = a['line_items[0][price_data][currency]'], cash = +a['line_items[0][price_data][unit_amount]'] * (+a['line_items[0][quantity]'] || 1);
+    const meta = (at) => Object.fromEntries(Object.entries(a).filter(([k]) => k.startsWith(at + '[')).map(([k, v]) => [k.slice(at.length + 1, -1), v]));
+    const x = S.packs['pi_pack_' + n] = { pi: 'pi_pack_' + n, charge: 'ch_pack_' + n, customer: a.customer || (a.customer_creation === 'always' ? 'cus_made_' + n : null), cash, refunded: 0, currency, created: sec(), metadata: meta('payment_intent_data[metadata]') };
+    S.cash += cash;
+    return S.sessions[id] = { id, object: 'checkout.session', mode: 'payment', status: 'complete', payment_status: 'paid', customer: x.customer, customer_email: a.customer_email || null, payment_intent: x.pi, amount_total: cash, currency, created: x.created, metadata: meta('metadata') };
+  };
+  const payments = () => [...Object.values(S.invoices), ...Object.values(S.packs)];
+
   /* ---- one record, two shapes */
   S.sub = (s, shape = 'new') => {
     const item = { id: 'si_' + s.id, quantity: s.qty, price: { id: s.price, unit_amount: s.minor, currency: s.currency, recurring: { interval: s.every } } };
@@ -66,7 +78,7 @@ export function strictStripe() {
     if (expand.includes('data.payments')) o.payments = { data: [{ id: 'inpay_' + i.id, invoice: i.id, status: 'paid', payment: { type: 'payment_intent', payment_intent: i.pi } }] };
     return o;
   };
-  S.charge = (i, shape = 'new') => Object.assign({ id: i.charge, object: 'charge', customer: i.customer, payment_intent: i.pi, amount: i.cash, amount_refunded: i.refunded, refunded: i.refunded >= i.cash && i.cash > 0, currency: i.currency, metadata: {} }, shape === 'old' ? { invoice: i.id } : {});
+  S.charge = (i, shape = 'new') => Object.assign({ id: i.charge, object: 'charge', receipt_url: 'https://pay.stripe.com/receipts/' + i.charge, customer: i.customer, payment_intent: i.pi, amount: i.cash, amount_refunded: i.refunded, refunded: i.refunded >= i.cash && i.cash > 0, currency: i.currency, metadata: {} }, shape === 'old' ? { invoice: i.id } : {});
 
   /* ---- the API: [method, path, the parameters it knows, what it does] */
   const byId = (id) => S.subs[id] ? J(S.sub(S.subs[id])) : refuse('No such subscription', 404);
@@ -94,7 +106,7 @@ export function strictStripe() {
     ['GET', /^invoices$/, ['customer', 'limit', 'status', 'subscription', 'created', 'expand', 'starting_after'], (m, p) => J({ data: Object.values(S.invoices).filter(i => (!p.get('subscription') || i.sub === p.get('subscription')) && (!p.get('customer') || i.customer === p.get('customer')) && (!p.get('status') || i.status === p.get('status')) && i.created >= +(p.get('created[gte]') || 0)).reverse().slice(0, +(p.get('limit') || 10)).map(i => S.inv(i, 'new', p.getAll('expand[]'))) })],
     ['GET', /^invoices\/([^/]+)$/, ['expand'], (m) => S.invoices[m[1]] ? J(S.inv(S.invoices[m[1]])) : refuse('No such invoice', 404)],
     ['GET', /^invoice_payments$/, ['payment', 'invoice', 'limit', 'status'], (m, p) => p.get('payment[type]') !== 'payment_intent' ? refuse('Missing required param: payment[type].') : J({ data: Object.values(S.invoices).filter(i => i.pi === p.get('payment[payment_intent]')).map(i => ({ id: 'inpay_' + i.id, object: 'invoice_payment', invoice: i.id, status: 'paid' })) })],
-    ['GET', /^charges\/([^/]+)$/, ['expand'], (m) => { const i = Object.values(S.invoices).find(x => x.charge === m[1]); return i ? J(S.charge(i)) : refuse('No such charge', 404); }],
+    ['GET', /^charges\/([^/]+)$/, ['expand'], (m) => { const i = payments().find(x => x.charge === m[1]); return i ? J(S.charge(i)) : refuse('No such charge', 404); }],
     ['GET', /^customers\/([^/]+)\/balance_transactions$/, ['limit', 'created', 'invoice', 'expand', 'starting_after'], (m, p) => J({ data: S.txns.filter(t => t.customer === m[1]).slice(0, +(p.get('limit') || 10)) })],
     ['POST', /^customers\/([^/]+)\/balance_transactions$/, ['amount', 'currency', 'description', 'metadata', 'expand'], (m, p, key) => {
       if (key && S.keys.has(key)) return J(S.keys.get(key));
@@ -107,10 +119,16 @@ export function strictStripe() {
     ['POST', /^payment_methods\/([^/]+)\/attach$/, ['customer'], (m) => J({ id: m[1] })],
     ['POST', /^checkout\/sessions$/, CHECKOUT, (m, p) => p.has('customer') && p.has('customer_email') ? refuse('You may only specify one of these parameters: customer, customer_email.')
       : [...p.keys()].some(k => /^customer_update\[/.test(k)) && !p.has('customer') ? refuse('`customer_update` can only be used with `customer`.')
-      : p.get('automatic_tax[enabled]') === 'true' && p.has('customer') && p.get('customer_update[address]') !== 'auto' ? refuse('Automatic tax calculation in Checkout requires a valid address on the Customer.') : J({ id: 'cs_' + (++S.n), url: 'https://checkout.test/s', client_secret: 'cs_secret' })],
+      : p.get('automatic_tax[enabled]') === 'true' && p.has('customer') && p.get('customer_update[address]') !== 'auto' ? refuse('Automatic tax calculation in Checkout requires a valid address on the Customer.')
+      : p.has('customer_creation') && p.get('mode') === 'subscription' ? refuse('`customer_creation` can only be used in `payment` mode.')
+      : (S.asked['cs_' + (++S.n)] = Object.fromEntries(p), J({ id: 'cs_' + S.n, url: 'https://checkout.test/s', client_secret: 'cs_secret' }))],
     ['GET', /^checkout\/sessions\/([^/]+)$/, ['expand'], (m) => S.sessions[m[1]] ? J(S.sessions[m[1]]) : refuse('No such checkout.session', 404)],
     ['POST', /^billing_portal\/sessions$/, ['after_expiration', 'configuration', 'customer', 'customer_account', 'expand', 'flow_data', 'locale', 'on_behalf_of', 'return_url'], () => J({ id: 'bps_1', url: 'https://portal.test/s' })],
-    ['GET', /^payment_intents\/([^/]+)$/, ['expand', 'client_secret'], (m) => { const i = Object.values(S.invoices).find(x => x.pi === m[1]); return i ? J({ id: i.pi, object: 'payment_intent', latest_charge: Object.assign(S.charge(i), { payment_method_details: { card: { fingerprint: 'fpCARD0001' } } }) }) : refuse('No such payment_intent', 404); }],
+    ['GET', /^payment_intents$/, ['created', 'customer', 'customer_account', 'ending_before', 'expand', 'limit', 'starting_after'], (m, p) => {
+      const n = +(p.get('limit') || 10), all = payments().filter(x => x.cash > 0 && (!p.get('customer') || x.customer === p.get('customer'))).sort((a, b) => b.created - a.created), open = [...p].some(([k, v]) => /^expand\[/.test(k) && v === 'data.latest_charge');
+      if (n < 1 || n > 100) return refuse('Invalid integer: ' + n + ' is not between 1 and 100');
+      return J({ object: 'list', has_more: all.length > n, data: all.slice(0, n).map(x => ({ id: x.pi, object: 'payment_intent', customer: x.customer, amount: x.cash, amount_received: x.cash, currency: x.currency, created: x.created, status: 'succeeded', metadata: x.metadata || {}, latest_charge: open ? S.charge(x) : x.charge })) }); }],
+    ['GET', /^payment_intents\/([^/]+)$/, ['expand', 'client_secret'], (m) => { const i = payments().find(x => x.pi === m[1]); return i ? J({ id: i.pi, object: 'payment_intent', latest_charge: Object.assign(S.charge(i), { payment_method_details: { card: { fingerprint: 'fpCARD0001' } } }) }) : refuse('No such payment_intent', 404); }],
     ['POST', /^refunds$/, ['amount', 'charge', 'currency', 'customer', 'expand', 'instructions_email', 'metadata', 'origin', 'payment_intent', 'reason', 'refund_application_fee', 'reverse_transfer'], (m, p) => { const i = Object.values(S.invoices).find(x => x.pi === p.get('payment_intent') || x.charge === p.get('charge')); if (!i) return refuse('No such charge', 404); i.refunded = i.cash; return J({ id: 're_' + i.id, status: 'succeeded', amount: i.cash, currency: i.currency }); }],
     ['GET', /^refunds\/re_([^/]+)$/, ['expand'], (m) => J({ id: 're_' + m[1], status: 'succeeded', amount: S.invoices[m[1]].cash, currency: S.invoices[m[1]].currency })],
     ['GET', /^charges$/, ['limit', 'starting_after', 'ending_before', 'created', 'customer', 'payment_intent', 'transfer_group', 'expand'], () => J({ data: Object.values(S.invoices).map(i => S.charge(i)), has_more: false })],

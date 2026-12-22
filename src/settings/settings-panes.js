@@ -1284,6 +1284,7 @@ async function _billRefundFill(targetEl){
         b.disabled = true; b.textContent = T('Refunding\u2026');
         try{
           const d = await AMV_API.refund({ mode:'auto' });
+          _invAsked = null;      // the list says Paid until it is asked again
           toast(T('Refunded {0}. It reaches your card in 5-10 days.').replace('{0}', money(d.refund && d.refund.amount, d.refund && d.refund.currency)) + creditSay(d.credit), 'success', 7000);
           try{ if(typeof syncEntitlement === 'function') await syncEntitlement(); }catch(e){ try{ console.error('AMV: could not refresh the plan after a refund', e); }catch(_){} }
           renderBillingView(targetEl);
@@ -1668,7 +1669,7 @@ function renderBillingView(targetEl){
       '<div class="ss2 bill-pm"><h3>'+escH(T('Payment'))+'</h3>'+
         '<div id="bill-pm-body">'+
           '<p class="bill-pm-none">'+escH(T(!own
-            ? (via?'There is nothing for you to pay, so there is no card here.':'No card on file. You are on Free, so there is nothing to pay and nothing stored.')
+            ? (via?'There is nothing for you to pay, so there is no card here.':'You are on Free, so there is nothing to pay.')
             : byPaypal?'You pay through PayPal. How you pay, and your receipts, are in your PayPal account.'
             : 'Your card is held by our payment processor. Open billing to see it, change it, or download a receipt.'))+'</p>'+
         '</div>'+
@@ -1684,9 +1685,7 @@ function renderBillingView(targetEl){
          your usage, your payment") - inside the Payment card, not two more
          sections of their own. */
         '<div class="bill-tx"'+(via&&!own||byPaypal?' hidden':'')+'><h4 class="bill-sub">'+escH(T('Invoices'))+'</h4>'+
-        '<div id="bill-invoices">'+(plan==='free'
-          ? _invoiceTableHTML(plan)
-          : (liveBackend?'<div class="bill-inv-loading">'+escH(T('Loading your invoices\u2026'))+'</div>':_invoiceTableHTML(plan)))+'</div>'+
+        '<div id="bill-invoices">'+(liveBackend&&AMV_API.token?'<div class="bill-inv-loading">'+escH(T('Loading your invoices\u2026'))+'</div>':_invoiceTableHTML(plan))+'</div>'+
         '</div>'+
       /* REFUNDS: filled from the server's answer (_billRefundFill), which
          decides whether this charge can come back in one press. Hidden until
@@ -1885,26 +1884,38 @@ function renderBillingView(targetEl){
   /* The `.inv-view` buttons this used to wire were part of the invented
      invoice table and are gone with it. A real invoice carries its own PDF
      link from the processor, rendered by `_loadInvoices`. */
-  // load real invoice history when the backend is connected
-  if((plan!=='free'||own) && liveBackend && !byPaypal){ _loadInvoices(); }
+  /* Whatever plan they are on now: somebody back on Free needs last year's receipts, and
+     somebody who pays by PayPal may have bought extra usage with a card (Dec 22). */
+  if(liveBackend) _loadInvoices();
 }
-/* Fetch and render the user's invoice history into the billing view. */
+/* Fetch and render the user's invoice history into the billing view.
+   Billing is drawn again when the account's plan arrives, a moment after it opens:
+   the same question is not asked twice for that, nor "Loading" shown twice. */
+let _invAsked=null;
+function _invoicesAsk(base,tok){
+  if(_invAsked && _invAsked.tok===tok && Date.now()-_invAsked.at<10000) return _invAsked.p;
+  const p=fetchDeadline(base.replace(/\/$/,'')+'/v1/stripe/invoices',{headers:{'Authorization':'Bearer '+tok}},15000).then(r=>{
+    /* An answer that is not one was read as an empty list: "No invoices yet" while the
+       server was down, to somebody who had paid. */
+    if(!r.ok) throw new Error('invoices '+r.status);
+    return r.json();
+  });
+  _invAsked={ tok, at:Date.now(), p }; p.catch(()=>{ _invAsked=null; });
+  return p;
+}
 async function _loadInvoices(){
   const el=$('bill-invoices'); if(!el) return;
   const base=apiBase()||''; const tok=(window.AMV_API&&AMV_API.token)||'';
-  if(!base){ return; }
+  if(!base||!tok){ return; }
   try{
-    const r=await fetchDeadline(base.replace(/\/$/,'')+'/v1/stripe/invoices',{headers:{'Authorization':'Bearer '+tok}},15000);
-    const d=await r.json();
-    if(!el) return;
-    const inv=(d&&d.invoices)||[];
+    const d=await _invoicesAsk(base,tok), inv=(d&&d.invoices)||[], some=d&&d.partial?'<div class="bill-inv-empty">'+escH(T('Payments for extra usage could not be loaded just now.'))+'</div>':'';
     /* What a change of plan gave back, for as long as it is there to be spent. */
     const cr=d&&d.credit, had=$('bill-given'); if(had) had.remove();
     if(cr && Number.isInteger(cr.amount) && cr.amount>0){
       const p=document.createElement('p'); p.id='bill-given'; p.className='bill-given'; p.setAttribute('role','status');
       p.textContent=T('Credit on your account: {0}. It comes off your next payment.').replace('{0}',()=>_quoteText(cr)); el.before(p);
     }
-    if(!inv.length){ el.innerHTML='<div class="bill-inv-empty">'+escH(T('No invoices yet. Your first payment will show up here.'))+'</div>'; return; }
+    if(!inv.length){ el.innerHTML=some||'<div class="bill-inv-empty">'+escH(T('No invoices yet. Your first payment will show up here.'))+'</div>'; return; }
     /* Paid for once, and covered by somebody else's plan now: the receipts stay. */
     if(el.parentNode) el.parentNode.hidden=false;
     /* THE PRICE YOU PAY, NOT THE LIST PRICE (Dec 15: Pro $20, Elite $100, and
@@ -1921,14 +1932,14 @@ async function _loadInvoices(){
     }catch(e){ _logErr('billPrice',e); }
     el.innerHTML='<div class="bill-inv-list">'+inv.map(v=>{
       const dt=new Date(v.date).toLocaleDateString(_pageLang(),{year:'numeric',month:'short',day:'numeric'});
-      const paid=v.status==='paid';
+      const paid=v.status==='paid', pack=v.kind==='credit';
       return '<div class="bill-inv-row">'+
-        '<div class="bill-inv-main"><span class="bill-inv-num">'+escH(v.number)+'</span><span class="bill-inv-date">'+dt+'</span></div>'+
+        '<div class="bill-inv-main"><span class="bill-inv-num">'+escH(pack?T('Extra usage'):v.number)+'</span><span class="bill-inv-date">'+dt+'</span></div>'+
         '<div class="bill-inv-right"><span class="bill-inv-amt">'+v.currency+' '+v.amount.toFixed(Number.isInteger(v.exp)?v.exp:2)+'</span>'+
-        '<span class="bill-inv-status '+(paid?'ok':'')+'">'+escH(T({ paid:'Paid', open:'Not paid yet', uncollectible:'Not paid', void:'Not charged' }[v.status]||v.status))+'</span>'+
-        (safeUrl(v.pdf)?'<a class="bill-inv-dl" href="'+escH(safeUrl(v.pdf))+'" target="_blank" rel="noopener noreferrer">'+escH(T('Download'))+'</a>':'')+
+        '<span class="bill-inv-status '+(paid?'ok':'')+'">'+escH(T({ paid:'Paid', open:'Not paid yet', uncollectible:'Not paid', void:'Not charged', returned:'Refunded', part_returned:'Partly refunded' }[v.status]||v.status))+'</span>'+
+        (safeUrl(v.pdf)?'<a class="bill-inv-dl" href="'+escH(safeUrl(v.pdf))+'" target="_blank" rel="noopener noreferrer">'+escH(T(pack?'Receipt':'Download'))+'</a>':'')+
         '</div></div>';
-    }).join('')+'</div>';
+    }).join('')+'</div>'+some;
   }catch(e){ if(el) el.innerHTML='<div class="bill-inv-empty">'+escH(T('Your invoices could not be loaded just now.'))+'</div>'; _logErr('loadInvoices',e); }
 }
 /* A real definition list rather than rows of spans, because that is what these

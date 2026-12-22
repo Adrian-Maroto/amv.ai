@@ -29473,7 +29473,7 @@ async function reconcilePayments(env) {
                                    amountCents: d.amount_total, currency: d.currency, ref: d.payment_intent || row.id });
         } else if (p.kind === 'credit') {
           await _creditGrant(env, { subject: p.subject || p.email, email: p.email,
-                                    usd: _packUSD(d), ref: _stripeId(d.payment_intent) || row.id });
+                                    usd: _packUSD(d), ref: _stripeId(d.payment_intent) || row.id, customer: _stripeId(d.customer) });
         } else if (p.plan) {
           /* What was asked for is AMV's own note of it; the rest is Stripe's
              session. Dated when it was opened, so anything heard since stands. */
@@ -34996,6 +34996,11 @@ function _invoiceSub(inv) {
   const p = inv && inv.parent && inv.parent.subscription_details;
   return _stripeId(inv && inv.subscription) || _stripeId(p && p.subscription);
 }
+/* The payment behind an invoice: its own payment intent, or the first of its payments. */
+function _invoicePI(inv) {
+  const pay = ((inv && inv.payments && inv.payments.data) || [])[0];
+  return _stripeId(inv && inv.payment_intent) || _stripeId(pay && pay.payment && pay.payment.payment_intent);
+}
 function _linePrice(line) {
   const d = line && line.pricing && line.pricing.price_details;
   return _stripeId(line && line.price) || _stripeId(d && d.price);
@@ -37250,21 +37255,34 @@ async function stripeInvoices(request, env) {
      people who lose when that runs out are everybody else trying to check out.
      Reading your own billing history a hundred times a day is generous; the
      hundred-and-first is somebody testing what happens. */
-  const ib = await guardAction(env, `stripeinv:${user.email}`, 10, 100, 'billing history requests');
-  if (ib) return ib;
   if (!env.STRIPE_SECRET_KEY) return json({ ok: true, invoices: [] });
   const custId = await env.AMV_KV.get(`stripecust:${user.email}`);
-  if (!custId) return json({ ok: true, invoices: [] });
+  if (!custId) return json({ ok: true, invoices: [] });      // never paid here: Stripe is not asked, so nothing is counted
+  const ib = await guardAction(env, `stripeinv:${user.email}`, 10, 100, 'billing history requests');
+  if (ib) return ib;
   /* With them, any credit this customer holds - what a change of plan gave
-     back (50a-plan-change.js). Not read is not zero: it is simply not shown. */
-  const [r, cus] = await Promise.all([
-    fetchDeadline(`https://api.stripe.com/v1/invoices?customer=${encodeURIComponent(custId)}&limit=24`, {
+     back (50a-plan-change.js) - and every payment they made (Dec 22). Extra
+     usage has no invoice, so it was in no list here; its receipt is Stripe's
+     own. And an invoice goes on being called paid after its money went back,
+     which only the payment behind it says. Not read is not zero: the credit is
+     not shown, and `partial` says that the list is not all of it. */
+  const [r, cus, pis] = await Promise.all([
+    fetchDeadline(`https://api.stripe.com/v1/invoices?customer=${encodeURIComponent(custId)}&limit=24&expand[]=data.payments`, {
       headers: { 'Authorization': `Bearer ${env.STRIPE_SECRET_KEY}` },
     }),
     _stripeRead(env, 'customers/' + encodeURIComponent(custId)).catch(() => null),
+    _stripeRead(env, 'payment_intents?customer=' + encodeURIComponent(custId) + '&limit=50&expand[]=data.latest_charge').catch(() => null),
   ]);
   const d = await r.json();
   if (!r.ok) return json({ error: d.error?.message || 'stripe error' }, 502);
+  const paidBy = new Map(((pis && pis.data) || []).map(p => [p.id, p]));
+  const charge = (p) => (p && p.latest_charge && typeof p.latest_charge === 'object') ? p.latest_charge : {};
+  const kept = (status, amount, p) => { const back = +charge(p).amount_refunded || 0; return status !== 'paid' || !(back > 0) ? status : back >= amount ? 'returned' : 'part_returned'; };
+  const packs = [...paidBy.values()].filter(p => p.metadata && p.metadata.kind === 'usage_credit' && p.status === 'succeeded').map(p => {
+    const got = p.amount_received != null ? p.amount_received : p.amount, sum = _fromMinor(got, p.currency);
+    return { id: p.id, kind: 'credit', number: '', date: p.created * 1000, amount: sum, total: sum, currency: String(p.currency || 'usd').toUpperCase(), exp: _minorDigits(p.currency),
+      status: kept('paid', got, p), pdf: charge(p).receipt_url || null, reason: '', interval: '' };
+  });
   const invoices = (d.data || []).map(inv => ({
     id: inv.id,
     number: inv.number || inv.id,
@@ -37273,7 +37291,7 @@ async function stripeInvoices(request, env) {
     /* What it was for, before any credit paid part of it. */
     total: _fromMinor(inv.total != null ? inv.total : inv.amount_paid, inv.currency),
     currency: (inv.currency || 'usd').toUpperCase(), exp: _minorDigits(inv.currency),
-    status: inv.status,
+    status: kept(inv.status, inv.amount_paid, paidBy.get(_invoicePI(inv))),
     pdf: inv.invoice_pdf || inv.hosted_invoice_url || null,
     /* Why it was billed and for how long, so Billing can state the price
        somebody really pays - an older price they kept (Dec 15) - from
@@ -37282,7 +37300,8 @@ async function stripeInvoices(request, env) {
     interval: _lineEvery(_invoiceLine(inv)),
   }));
   const cur = String((cus && cus.currency) || 'usd').toLowerCase(), held = -(+(cus && cus.balance) || 0);
-  return json({ ok: true, invoices, credit: held > 0 ? { amount: held, currency: cur, exp: _minorDigits(cur) } : null });
+  return json({ ok: true, invoices: invoices.concat(packs).sort((a, b) => b.date - a.date), partial: !pis,
+    credit: held > 0 ? { amount: held, currency: cur, exp: _minorDigits(cur) } : null });
 }
 /* ── Atomic exactly-once guard ─────────────────────────────────────────────
    Money must never be credited, captured or withdrawn twice. Payment providers
@@ -37569,8 +37588,10 @@ function _creditEligible(user){
    written to a key the balance is never read from - lost without an error,
    so nothing would ever have retried it. Money is counted where it is read,
    or the attempt fails and says so. */
-async function _creditGrant(env, { subject, email, usd, ref }){
+async function _creditGrant(env, { subject, email, usd, ref, customer }){
   if(!subject || !(usd > 0) || !ref) return false;
+  /* First, because it is safe to do twice: when it fails the whole of this is asked again. */
+  await _creditCustomer(env, email, customer);
   const once = await _onceOrRetry(env, 'creditref', ref, CLAIM_ONCE_TTL_S, async () => {
     await env.AMV_KV.put('creditpay:' + ref, JSON.stringify({ subject, email, usd, at: Date.now() }));
     await counter(env, _creditBuyName(subject), { op: 'incr', amount: usd, keep: true, strict: true, once: 'buy:' + ref });
@@ -37719,7 +37740,12 @@ async function creditCheckout(request, env){
   form.set('line_items[0][price_data][unit_amount]', String(usd * 100));
   const embedded = _payEmbedded(env, body);
   _payReturnTo(form, embedded, origin + '/?credit=1', origin + '/');
-  form.set('customer_email', user.email);
+  /* THE SAME CUSTOMER THE PLAN IS ON (Dec 22). It was sold to an email address, which
+     Stripe files under nobody, so a pack was in no list its buyer could open. Somebody
+     with no customer yet - they pay by PayPal, or sit in a team - gets one. */
+  const cust = await env.AMV_KV.get(`stripecust:${user.email}`);
+  if(cust) form.set('customer', cust);
+  else { form.set('customer_email', user.email); form.set('customer_creation', 'always'); }
   form.set('metadata[kind]', 'usage_credit');
   form.set('metadata[subject]', subject);
   form.set('metadata[email]', user.email);
@@ -37729,7 +37755,7 @@ async function creditCheckout(request, env){
   /* One session per pack per attempt (B23-28): a double-click buys nothing twice. */
   const r = await fetchDeadline('https://api.stripe.com/v1/checkout/sessions', { method: 'POST',
     headers: { 'Authorization': 'Bearer ' + env.STRIPE_SECRET_KEY, 'Content-Type': 'application/x-www-form-urlencoded',
-               'Idempotency-Key': await _checkoutAttemptKey(['credit', user.email, subject, usd].concat(embedded ? ['embedded'] : [])), ..._payHeaders(embedded) },
+               'Idempotency-Key': await _checkoutAttemptKey(['credit', user.email, subject, usd, cust || ''].concat(embedded ? ['embedded'] : [])), ..._payHeaders(embedded) },
     body: form.toString() });
   const d = await r.json().catch(() => ({}));
   if(!r.ok || !(embedded ? d.client_secret : d.url)) return json({ error: (d.error && d.error.message) || 'The payment page could not be opened.', code: 'stripe_error' }, 502);
@@ -37739,7 +37765,7 @@ async function creditCheckout(request, env){
 }
 
 /* A PLAN PAID FOR AT CHECKOUT, whoever hears of it first: the webhook, or the
-   sweep when the webhook never came (runPendingSweep). One function, because the
+   sweep when the webhook never came (reconcilePayments). One function, because the
    sweep had a shorter copy of its own. It granted the plan and did not say which
    subscription pays for it - so auto-renew could not be changed, the plan it
    replaced went on being billed, and a team of twenty had three seats. */
@@ -37849,7 +37875,7 @@ async function stripeWebhook(request, env, ctx) {
         if (!(pack > 0)) await _paymentReview(env, evt, 'pack_size_unknown', { session: obj.id || '', amount: obj.amount_total || 0, currency: obj.currency || '' });
         else await _creditGrant(env, { subject: String(obj.metadata.subject || '').toLowerCase(),
           email: String(obj.metadata.email || obj.customer_email || '').toLowerCase(),
-          usd: pack, ref: _stripeId(obj.payment_intent) || obj.id });
+          usd: pack, ref: _stripeId(obj.payment_intent) || obj.id, customer: _stripeId(obj.customer) });
         await _pendDone(env, obj.id);
         return new Response('ok', { status: 200 });
       }
@@ -38116,6 +38142,15 @@ async function _linkCustomer(env, email, customerId) {
   } catch (e) { /* KV write failure is logged by the caller's audit trail */ }
 }
 
+/* The customer a pack was bought as becomes this account's, when it has none. Never in
+   place of one a plan is paid through: turning renewal off and cancelling look for the
+   plan on the customer kept here, and would refuse the person who is paying for it. */
+async function _creditCustomer(env, email, customer) {
+  if (!email || !customer || await env.AMV_KV.get(`stripecust:${email}`)) return;
+  const ent = (await DB.get(env, 'ent', email)) || {};
+  if (ent.subId && ent.lastEventSrc !== 'paypal') return;
+  await _linkCustomer(env, email, customer);
+}
 // resolve email from a Stripe customer id (we store the reverse map at checkout)
 /* STRIPE'S OWN RECORDS, READ WHEN AN EVENT DOES NOT CARRY THEM (Build 23
    audit B23-25, -26, -27, -29). Each throws when Stripe cannot be asked, so
@@ -51133,8 +51168,7 @@ async function _refundLatestCharge(env, email){
     /* The payment behind the invoice, in whichever shape this Stripe account's
        API version gives it: the invoice's own charge or payment intent, or its
        payments list. */
-    const pay = ((inv.payments && inv.payments.data) || [])[0], amount = +inv.amount_paid || 0;
-    const charge = typeof inv.charge === 'string' ? inv.charge : '', pi = _stripeId(inv.payment_intent) || _stripeId(pay && pay.payment && pay.payment.payment_intent);
+    const amount = +inv.amount_paid || 0, charge = typeof inv.charge === 'string' ? inv.charge : '', pi = _invoicePI(inv);
     if (amount > 0 && !charge && !pi) return { code: 'stripe_error', error: 'Stripe did not say which payment this charge was.' };
     /* A balance below zero is credit, and what an invoice used of it is how far it came up. */
     const credit = Math.max(0, Math.min(0, +inv.ending_balance || 0) - Math.min(0, +inv.starting_balance || 0));

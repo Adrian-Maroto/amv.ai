@@ -38,6 +38,11 @@ function _invoiceSub(inv) {
   const p = inv && inv.parent && inv.parent.subscription_details;
   return _stripeId(inv && inv.subscription) || _stripeId(p && p.subscription);
 }
+/* The payment behind an invoice: its own payment intent, or the first of its payments. */
+function _invoicePI(inv) {
+  const pay = ((inv && inv.payments && inv.payments.data) || [])[0];
+  return _stripeId(inv && inv.payment_intent) || _stripeId(pay && pay.payment && pay.payment.payment_intent);
+}
 function _linePrice(line) {
   const d = line && line.pricing && line.pricing.price_details;
   return _stripeId(line && line.price) || _stripeId(d && d.price);

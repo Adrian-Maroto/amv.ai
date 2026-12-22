@@ -47,7 +47,7 @@ store.set('consent:buyer@x.com', JSON.stringify({ birthYear: 1990, at: Date.now(
 
 /* A strict Checkout Sessions endpoint: the top-level parameters it takes, and
    Stripe's own idempotency behaviour. */
-const TAKES = new Set(['mode', 'line_items', 'customer', 'customer_email', 'client_reference_id', 'success_url', 'cancel_url',
+const TAKES = new Set(['mode', 'line_items', 'customer', 'customer_creation', 'customer_email', 'client_reference_id', 'success_url', 'cancel_url',
   'metadata', 'subscription_data', 'payment_intent_data', 'payment_method_types', 'allow_promotion_codes', 'locale', 'expires_at', 'automatic_tax']);
 const seen = new Map(); let made = 0; const sent = [];
 globalThis.fetch = async (url, opts) => {

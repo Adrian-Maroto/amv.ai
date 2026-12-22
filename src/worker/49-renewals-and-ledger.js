@@ -296,21 +296,34 @@ async function stripeInvoices(request, env) {
      people who lose when that runs out are everybody else trying to check out.
      Reading your own billing history a hundred times a day is generous; the
      hundred-and-first is somebody testing what happens. */
-  const ib = await guardAction(env, `stripeinv:${user.email}`, 10, 100, 'billing history requests');
-  if (ib) return ib;
   if (!env.STRIPE_SECRET_KEY) return json({ ok: true, invoices: [] });
   const custId = await env.AMV_KV.get(`stripecust:${user.email}`);
-  if (!custId) return json({ ok: true, invoices: [] });
+  if (!custId) return json({ ok: true, invoices: [] });      // never paid here: Stripe is not asked, so nothing is counted
+  const ib = await guardAction(env, `stripeinv:${user.email}`, 10, 100, 'billing history requests');
+  if (ib) return ib;
   /* With them, any credit this customer holds - what a change of plan gave
-     back (50a-plan-change.js). Not read is not zero: it is simply not shown. */
-  const [r, cus] = await Promise.all([
-    fetchDeadline(`https://api.stripe.com/v1/invoices?customer=${encodeURIComponent(custId)}&limit=24`, {
+     back (50a-plan-change.js) - and every payment they made (Dec 22). Extra
+     usage has no invoice, so it was in no list here; its receipt is Stripe's
+     own. And an invoice goes on being called paid after its money went back,
+     which only the payment behind it says. Not read is not zero: the credit is
+     not shown, and `partial` says that the list is not all of it. */
+  const [r, cus, pis] = await Promise.all([
+    fetchDeadline(`https://api.stripe.com/v1/invoices?customer=${encodeURIComponent(custId)}&limit=24&expand[]=data.payments`, {
       headers: { 'Authorization': `Bearer ${env.STRIPE_SECRET_KEY}` },
     }),
     _stripeRead(env, 'customers/' + encodeURIComponent(custId)).catch(() => null),
+    _stripeRead(env, 'payment_intents?customer=' + encodeURIComponent(custId) + '&limit=50&expand[]=data.latest_charge').catch(() => null),
   ]);
   const d = await r.json();
   if (!r.ok) return json({ error: d.error?.message || 'stripe error' }, 502);
+  const paidBy = new Map(((pis && pis.data) || []).map(p => [p.id, p]));
+  const charge = (p) => (p && p.latest_charge && typeof p.latest_charge === 'object') ? p.latest_charge : {};
+  const kept = (status, amount, p) => { const back = +charge(p).amount_refunded || 0; return status !== 'paid' || !(back > 0) ? status : back >= amount ? 'returned' : 'part_returned'; };
+  const packs = [...paidBy.values()].filter(p => p.metadata && p.metadata.kind === 'usage_credit' && p.status === 'succeeded').map(p => {
+    const got = p.amount_received != null ? p.amount_received : p.amount, sum = _fromMinor(got, p.currency);
+    return { id: p.id, kind: 'credit', number: '', date: p.created * 1000, amount: sum, total: sum, currency: String(p.currency || 'usd').toUpperCase(), exp: _minorDigits(p.currency),
+      status: kept('paid', got, p), pdf: charge(p).receipt_url || null, reason: '', interval: '' };
+  });
   const invoices = (d.data || []).map(inv => ({
     id: inv.id,
     number: inv.number || inv.id,
@@ -319,7 +332,7 @@ async function stripeInvoices(request, env) {
     /* What it was for, before any credit paid part of it. */
     total: _fromMinor(inv.total != null ? inv.total : inv.amount_paid, inv.currency),
     currency: (inv.currency || 'usd').toUpperCase(), exp: _minorDigits(inv.currency),
-    status: inv.status,
+    status: kept(inv.status, inv.amount_paid, paidBy.get(_invoicePI(inv))),
     pdf: inv.invoice_pdf || inv.hosted_invoice_url || null,
     /* Why it was billed and for how long, so Billing can state the price
        somebody really pays - an older price they kept (Dec 15) - from
@@ -328,7 +341,8 @@ async function stripeInvoices(request, env) {
     interval: _lineEvery(_invoiceLine(inv)),
   }));
   const cur = String((cus && cus.currency) || 'usd').toLowerCase(), held = -(+(cus && cus.balance) || 0);
-  return json({ ok: true, invoices, credit: held > 0 ? { amount: held, currency: cur, exp: _minorDigits(cur) } : null });
+  return json({ ok: true, invoices: invoices.concat(packs).sort((a, b) => b.date - a.date), partial: !pis,
+    credit: held > 0 ? { amount: held, currency: cur, exp: _minorDigits(cur) } : null });
 }
 /* ── Atomic exactly-once guard ─────────────────────────────────────────────
    Money must never be credited, captured or withdrawn twice. Payment providers
