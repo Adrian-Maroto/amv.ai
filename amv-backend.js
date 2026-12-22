@@ -23564,6 +23564,7 @@ async function _route(request, env, ctx) {
     case '/v1/stripe/portal':   return stripePortal(request, env);
     case '/v1/stripe/auto-renew': return stripeAutoRenew(request, env);
     case '/v1/billing/left':    return planLeft(request, env);
+    case '/v1/billing/cancel':  return billingCancel(request, env);      // whatever it is paid with (50c-cancelling.js)
     case '/v1/billing/refund':  return request.method === 'POST' ? billingRefund(request, env) : billingRefundState(request, env);
     case '/v1/stripe/invoices': return stripeInvoices(request, env);
     case '/v1/stripe/webhook':  return stripeWebhook(request, env, ctx);
@@ -29440,7 +29441,7 @@ async function reconcilePayments(env) {
           const tier = _paypalTierOf(env, d.plan_id, p.plan);
           if (tier) {
             /* The row is named by the subscription, so the plan is too. */
-            await setEntitlement(env, p.email, tier, { source: 'paypal', sub: row.id, eventAt: Date.parse(d.create_time || '') || Date.now() });
+            await setEntitlement(env, p.email, tier, Object.assign({ source: 'paypal', sub: row.id, eventAt: Date.parse(d.create_time || '') || Date.now() }, _paypalRenews(d, Date.now())));
             rescued++;
             audit(env, 'payment_reconciled', { provider: 'paypal', email: p.email, plan: tier });
             await alertOnce(env, 'pay_reconciled',
@@ -35953,7 +35954,7 @@ async function setEntitlement(env, email, plan, extra = {}) {
   }
   await DB.put(env, 'ent', em, ent);
   // Keep the population counters true at the one place a plan can change.
-  await _planPopShift(env, prev.plan ? _planOf(prev) : null, _planOf(ent),
+  await _planPopShift(env, prev.plan ? (_paidOut(prev) ? prev.plan : _planOf(prev)) : null, _planOf(ent),
     /* The number last counted, not the number now: a smaller one may have come
        into force by its date since. */
     _planOf(prev) === 'team' ? _teamSeatCount({ seats: (prev.custom || {}).seats }) : 0,
@@ -36022,6 +36023,7 @@ const PAST_DUE_RECOVER_MS = 21 * 24 * 60 * 60 * 1000;
 function _planOf(ent) {
   if (!ent || !ent.plan) return 'free';
   if (ent.pastDueSince && Date.now() > ent.pastDueSince + PAST_DUE_GRACE_MS) return 'free';
+  if (_paidOut(ent)) return 'free';      // cancelled, and its last paid day has come (50c-cancelling.js)
   return ent.plan;
 }
 /* What the app should tell the user about their billing, if anything.
@@ -36074,8 +36076,9 @@ function _renewalState(ent) {
     cycle: ent.cycle === 'year' ? 'year' : (ent.cycle === 'month' ? 'month' : ''),
     /* Whether the app may offer the switch at all. Without a subscription id
        there is nothing to write to, and a control that cannot act is one that
-       fails at the moment somebody presses it. */
-    manageable: !!ent.subId,
+       fails at the moment somebody presses it. PayPal has no such switch: a
+       subscription cancelled there is over for good. */
+    manageable: !!ent.subId && ent.lastEventSrc !== 'paypal',
   };
 }
 
@@ -36270,7 +36273,7 @@ async function runRenewalSweep(env, now = Date.now()) {
       pass = { day, cursor: null, paid: 0, stale: [], staleCount: 0 };
     }
     let read = 0;
-    const unsettled = [];
+    const unsettled = [], ended = [];
     /* Within the storage calls one run may make (_opsPerRun, Build 16 audit
        OPS-07): a record read is one call, and a fifth is left for the claims,
        the pass and what the decision writes. The pass carries on next tick. */
@@ -36289,6 +36292,7 @@ async function runRenewalSweep(env, now = Date.now()) {
         const e = row.value || {};
         /* A change of plan whose old half is still open (50a-plan-change.js). */
         if (unsettled.length < 10 && _planLeftWaiting(e, now - 3600000)) unsettled.push(row.id);
+        if (_paidOut(e)) { if (ended.length < 200) ended.push(row.id); continue; }      // cancelled, and its day has come: not a payment that failed
         if (_planPriceUSD(e.plan, e.custom) <= 0) continue;   // nothing is being paid for
         /* Comped, negotiated and owner accounts are granted by a person, not by a
            subscription, so there is no renewal to wait for and never will be. */
@@ -36315,6 +36319,7 @@ async function runRenewalSweep(env, now = Date.now()) {
       if (!pg.next) break;
     }
     for (const em of unsettled) await _settlePlanLeft(env, em);
+    for (const em of ended) await setEntitlement(env, em, 'free', { source: 'paid_out', canceled: true });
     if (pass.cursor) {
       await env.AMV_KV.put('renewsweep:pass', JSON.stringify(pass), { expirationTtl: 7 * 86400 });
       return { ran: true, partial: true, paid: pass.paid, stale: pass.staleCount, truncated: false };
@@ -36403,9 +36408,16 @@ async function getEntitlement(request, env) {
   const ent0 = (await DB.get(env, 'ent', user.email)) || { plan: 'free' };
   if (ent0.refPending) { try { converted = await _referralMaybeConvert(env, user.email); } catch (e) { /* a count for the owner's figures: never decides access or money */ } }
   const ent = converted ? ((await DB.get(env, 'ent', user.email)) || { plan: 'free' }) : ent0;
-  // The effective plan is what the client must reflect; `sold` and `billing`
-  // explain a mismatch so the app can ask them to fix their card.
-  const shown = Object.assign({}, ent, { plan: _planOf(ent), sold: ent.plan || 'free' });
+  /* THE PLAN THIS PERSON IS ON, which is not always one they bought (Dec 22).
+     Somebody sitting in a team's paid seat was told their own record's plan -
+     Free - so their screen offered them upgrades and locked the engines the seat
+     includes, while the server gave them the team's. It is the plan every request
+     is measured by (_billingSubjectOf), with who pays for it (`via`: '' is
+     themselves) and what they still pay for on their own (`own`). `sold`,
+     `billing` and `renewal` are about that last one. */
+  const on = await _billingSubjectOf(env, user.email, ent);
+  const via = on.subject === user.email || on.subject === 'family:' + user.email || on.teamRole === 'owner' ? '' : on.subject.split(':')[0];
+  const shown = Object.assign({}, ent, { plan: on.plan, via, own: _planOf(ent), sold: ent.plan || 'free' });
   delete shown.planLeft;                          // the server's own notes on an old plan
   return json({ ok: true, entitlement: shown,
                 billing: _billingState(ent),
@@ -36935,69 +36947,15 @@ async function stripeAutoRenew(request, env) {
 
   const ent = (await DB.get(env, 'ent', user.email)) || {};
   const subId = String(ent.subId || '');
-  if (!subId) return json({ error: 'No subscription to change.', code: 'no_subscription' }, 404);
+  if (!subId || ent.lastEventSrc === 'paypal') return json({ error: 'No subscription to change.', code: 'no_subscription' }, 404);
 
-  const url = 'https://api.stripe.com/v1/subscriptions/' + encodeURIComponent(subId);
-  const auth = { 'Authorization': `Bearer ${env.STRIPE_SECRET_KEY}` };
-  const custId = await env.AMV_KV.get(`stripecust:${user.email}`);
-  const ownerOf = (sub) => (typeof sub.customer === 'string' ? sub.customer : (sub.customer && sub.customer.id) || '');
-  const notOurs = (sub) => { const c = ownerOf(sub); return !!(custId && c && custId !== c); };
-
-  /* ASKED BEFORE IT IS TOUCHED, NOT AFTER.
-
-     This check used to run on the response to the UPDATE - which refused, and
-     returned 403, having already written cancel_at_period_end to whosever
-     subscription it was. The record was protected and the stranger's billing
-     was not, which is the wrong half: our record is recoverable and somebody
-     else's cancelled subscription is not.
-
-     Reaching that state needs `subId` to be wrong, and it is written only by
-     the signature-verified webhook for this account - so this is
-     defence-in-depth rather than a live hole. It is also one extra read on an
-     action somebody takes at most a few times in the life of an account, which
-     is about the cheapest a guarantee ever gets. */
-  const pre = await fetchDeadline(url, { method: 'GET', headers: auth });
-  const cur = await pre.json().catch(() => ({}));
-  if (!pre.ok) return json({ error: cur.error?.message || 'stripe error', code: 'stripe_error' }, 502);
-  if (notOurs(cur)) {
-    audit(env, 'autorenew_customer_mismatch', { email: user.email, sub: subId, expected: custId, got: ownerOf(cur), when: 'before' });
-    return json({ error: 'That subscription does not belong to this account.', code: 'forbidden' }, 403);
-  }
-
-  const r = await fetchDeadline(url, {
-    method: 'POST',
-    headers: Object.assign({ 'Content-Type': 'application/x-www-form-urlencoded' }, auth),
-    body: new URLSearchParams({ cancel_at_period_end: on ? 'false' : 'true' }).toString(),
+  /* How it is asked, and what is believed: 50c-cancelling.js. */
+  const out = await _stripeRenews(env, user.email, subId, on);
+  if (out.code) return json({ error: out.error, code: out.code }, out.status);
+  return await _stripeRenewsNoted(env, user.email, subId, on, out, async (what) => {
+    audit(env, 'autorenew_set', Object.assign({ email: user.email, sub: subId }, what));
+    await _userEvent(env, request, user.email, 'autorenew_changed', { on: what.on === true });
   });
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok) return json({ error: d.error?.message || 'stripe error', code: 'stripe_error' }, 502);
-
-  /* Asked again of what came back. The subscription cannot normally change
-     owner between two calls a moment apart, but the answer is in hand and a
-     record is the thing that outlives the request. */
-  if (notOurs(d)) {
-    audit(env, 'autorenew_customer_mismatch', { email: user.email, sub: subId, expected: custId, got: ownerOf(d), when: 'after' });
-    return json({ error: 'That subscription does not belong to this account.', code: 'forbidden' }, 403);
-  }
-
-  /* From the RESPONSE, so the record says what the subscription is rather than
-     what was asked of it. */
-  const rn = _renewalFromSub(d);
-  await _withEnt(env, user.email, (e) => {
-    if (!e) return null;
-    if (rn) {
-      e.autoRenew = rn.autoRenew;
-      e.renewsAt = rn.renewsAt;
-      if (rn.cycle) e.cycle = rn.cycle;
-    } else {
-      e.autoRenew = !d.cancel_at_period_end;
-    }
-    return e;
-  });
-
-  audit(env, 'autorenew_set', { email: user.email, sub: subId, on: rn ? rn.autoRenew : on });
-  await _userEvent(env, request, user.email, 'autorenew_changed', { on: rn ? rn.autoRenew : on });
-  return json({ ok: true, renewal: rn || { autoRenew: !d.cancel_at_period_end, renewsAt: 0, cycle: '', manageable: true } });
 }
 
 // ---- Stripe: list this user's invoices (for the in-app billing history) ----
@@ -38606,6 +38564,173 @@ async function teamSeats(request, env) {
       : e && e.unknown ? no('unknown', 'AMV did not hear back from Stripe, so the seats may or may not have changed. Look again in a minute before you try again.', 504)
       : no('stripe_error', 'The number of seats could not be changed, and nothing was charged. Try again in a moment.', 502);
   } finally { await _releaseClaim(env, 'teamseats', user.email); }
+}
+/* ============================================================
+   CANCELLING, WHATEVER IT IS PAID WITH (Dec 22)
+
+   "Cancel subscription" opened the payment company's own page. Stripe's is not
+   there until somebody switches it on in the Stripe account, so the first
+   customer who wanted to leave would have read "could not open billing"; and
+   whoever pays through PayPal has no Stripe page at all. Cancelling at PayPal
+   itself ended the plan the same minute, though the Billing screen and the
+   Terms both say it goes on to the end of what was paid for.
+
+   So it is done here, in one press. Whoever takes the payment is told to stop,
+   what they answer is read, and only that is shown:
+
+     STRIPE has "at the end of the period", and that is what is asked for. It can
+     be undone until the day. EXCEPT when the last payment failed: Stripe goes on
+     trying the card until the period ends, so somebody could be charged after
+     they had cancelled. Nothing is paid for then, so it ends at once.
+
+     PAYPAL has no such thing: a cancelled subscription is over there and then,
+     for good. Nothing more is taken, and AMV keeps the plan going to the day it
+     is paid to. The same when it is cancelled on PayPal's own site.
+   ============================================================ */
+
+/* The day a PayPal plan is paid to: what PayPal says, else a month after the
+   last payment PayPal or AMV knows of (what is sold through PayPal is monthly),
+   on the same day of the month, as PayPal bills. 0 when nobody can say. */
+function _paypalPaidTo(sub, ent) {
+  const b = (sub && sub.billing_info) || {}, at = (t) => Date.parse(t || '') || 0, next = at(b.next_billing_time);
+  if (next) return next;
+  const last = at(b.last_payment && b.last_payment.time) || +(ent && ent.renewedAt) || 0;
+  if (!last) return 0;
+  const d = new Date(last), day = d.getUTCDate();
+  d.setUTCDate(1); d.setUTCMonth(d.getUTCMonth() + 1);
+  d.setUTCDate(Math.min(day, new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate()));
+  return d.getTime();
+}
+/* What a PayPal payment says about the next one. */
+const _paypalRenews = (sub, paidAt) => ({ autoRenew: true, renewsAt: _paypalPaidTo(sub, { renewedAt: paidAt }), cycle: 'month' });
+/* Cancelled at PayPal, and the day it was paid to has come. _planOf asks this on
+   every read, so the plan ends on its day whether or not anything runs that day;
+   the daily sweep tidies the record. */
+const _paidOut = (ent) => !!ent && ent.autoRenew === false && ent.lastEventSrc === 'paypal' && +ent.renewsAt > 0 && Date.now() >= +ent.renewsAt;
+
+/* PayPal takes nothing more for `subId`: the plan goes on to `paidTo`, or ends now
+   when that is not ahead, or when the last payment failed. */
+async function _paypalStopped(env, email, subId, paidTo, eventAt) {
+  let keeps = 0;
+  await _withEnt(env, email, (e) => {
+    if (!e || e.lastEventSrc !== 'paypal' || e.subId !== subId || e.pastDueSince || !(_planPriceUSD(e.plan, e.custom) > 0)) return null;
+    if (e.autoRenew === false && +e.renewsAt > Date.now()) { keeps = +e.renewsAt; return null; }      // noted when it was cancelled here
+    if (!(paidTo > Date.now())) return null;
+    e.autoRenew = false; e.renewsAt = keeps = paidTo; e.cycle = 'month';
+    return e;
+  });
+  if (keeps) audit(env, 'paypal_plan_ends_on_its_day', { email, sub: subId, on: keeps });
+  else await setEntitlement(env, email, 'free', { source: 'paypal', canceled: true, eventAt, sub: subId });
+  return keeps;
+}
+
+/* One subscription as PayPal has it now: the record, null when there is none,
+   and it throws when PayPal could not be asked. */
+async function _paypalSub(env, subId) {
+  const token = env.PAYPAL_CLIENT_ID && env.PAYPAL_SECRET ? await _paypalToken(env) : null;
+  if (!token) throw new Error('PayPal could not be asked');
+  const r = await fetchDeadline(`${_paypalBase(env)}/v1/billing/subscriptions/${encodeURIComponent(subId)}`, { headers: { 'Authorization': `Bearer ${token}` } });
+  if (r.status === 404) return null;
+  if (!r.ok) throw new Error('PayPal answered ' + r.status);
+  return await r.json();
+}
+const _PAYPAL_OVER = new Set(['CANCELLED', 'EXPIRED']);
+
+/* Stripe told to renew, or not to. Returns { sub } as Stripe now has it, or
+   { ended: true }, or a refusal: { code, error, status }. */
+async function _stripeRenews(env, email, subId, on) {
+  const no = (code, error, status, more) => Object.assign({ code, error, status }, more);
+  const custId = await env.AMV_KV.get(`stripecust:${email}`);
+  const theirs = (s) => { const c = _stripeId(s && s.customer); return !!(custId && c && custId !== c); };
+  const stranger = (s, when) => {
+    audit(env, 'autorenew_customer_mismatch', { email, sub: subId, expected: custId, got: _stripeId(s && s.customer), when });
+    return no('forbidden', 'That subscription does not belong to this account.', 403);
+  };
+  const path = 'subscriptions/' + encodeURIComponent(subId);
+  const ask = (method, body) => fetchDeadline('https://api.stripe.com/v1/' + path, { method, body,
+    headers: { 'Authorization': 'Bearer ' + env.STRIPE_SECRET_KEY, 'Content-Type': 'application/x-www-form-urlencoded' } }).catch(() => null);
+
+  /* ASKED BEFORE IT IS TOUCHED, NOT AFTER. This check used to run on the answer
+     to the UPDATE - which refused, having already written to whosever
+     subscription it was. A record of ours is recoverable; somebody else's
+     cancelled subscription is not. */
+  let cur;
+  try { cur = await _stripeRead(env, path); }
+  catch (e) { return no('stripe_error', 'Stripe could not be reached, so nothing was changed. Try again in a moment.', 502); }
+  if (!cur) return no('no_subscription', 'The subscription for this plan could not be found.', 404);
+  if (theirs(cur)) return stranger(cur, 'before');
+
+  /* The card is being tried again, and would be until the period ends. */
+  const now = !on && (cur.status === 'past_due' || cur.status === 'unpaid');
+  const done = (s) => now ? !s || s.status === 'canceled' : !!s && !s.cancel_at_period_end === on;
+  const r = now ? await ask('DELETE') : await ask('POST', new URLSearchParams({ cancel_at_period_end: on ? 'false' : 'true' }).toString());
+  const d = r ? await r.json().catch(() => null) : null;
+  if (r && !r.ok && r.status < 500) return no('stripe_error', (d && d.error && d.error.message) || 'Stripe refused the change.', 502);
+  let sub = r && r.ok ? d : null;
+  /* No answer is not a no (LESSONS 728): what it is now is asked. */
+  if (!sub) {
+    try { sub = await _stripeRead(env, path); }
+    catch (e) { return no('unknown', 'AMV could not confirm whether this was done. Open this page again in a few minutes and look before you press it again.', 504); }
+    if (!done(sub)) return no('stripe_error', 'Stripe could not make the change, so nothing was changed. Try again in a moment.', 502);
+  }
+  if (sub && theirs(sub)) return stranger(sub, 'after');
+  return now ? { ended: true } : { sub };
+}
+
+/* POST /v1/billing/cancel - whoever pays, for the plan they pay for. */
+async function billingCancel(request, env) {
+  const user = await requireUser(request, env);
+  if (!user) return json({ error: 'unauthorized' }, 401);
+  const sp = await guardAction(env, `cancelplan:${user.email}`, 6, 40, 'cancellations');
+  if (sp) return sp;
+  const no = (code, error, status) => json({ ok: false, code, error }, status);
+  const ent = (await DB.get(env, 'ent', user.email)) || {}, subId = String(ent.subId || '');
+  if (!(_planPriceUSD(_planOf(ent), ent.custom) > 0) && !ent.pastDueSince) return no('no_plan', 'There is no paid plan on this account to cancel.', 404);
+  if (!subId || (ent.lastEventSrc !== 'stripe' && ent.lastEventSrc !== 'paypal')) return no('not_here', 'This plan is not paid for by card or PayPal here, so there is nothing to cancel.', 409);
+  if (!(ent.lastEventSrc === 'stripe' ? env.STRIPE_SECRET_KEY : env.PAYPAL_CLIENT_ID && env.PAYPAL_SECRET)) return no('needs_service', 'Payments are not connected on this deployment yet, so nothing can be cancelled here.', 503);
+  if (ent.autoRenew === false) return json({ ok: true, already: true, renewal: _renewalState(ent) });
+  const told = async (what) => { audit(env, 'plan_cancelled', Object.assign({ email: user.email, sub: subId, by: ent.lastEventSrc }, what)); await _userEvent(env, request, user.email, 'plan_cancelled', what); };
+
+  if (ent.lastEventSrc === 'stripe') {
+    const out = await _stripeRenews(env, user.email, subId, false);
+    if (out.code) return no(out.code, out.error, out.status);
+    return await _stripeRenewsNoted(env, user.email, subId, false, out, told);
+  }
+
+  let sub;
+  try { sub = await _paypalSub(env, subId); }
+  catch (e) { return no('unreachable', 'PayPal could not be reached, so nothing was changed. Try again in a moment.', 502); }
+  const owner = String((sub && sub.custom_id) || '').split('|')[0].toLowerCase();
+  if (owner && owner !== user.email) { audit(env, 'paypal_cancel_mismatch', { email: user.email, sub: subId }); return no('forbidden', 'That subscription does not belong to this account.', 403); }
+  /* Read first: PayPal drops the next payment's date with the subscription. */
+  const paidTo = _paypalPaidTo(sub, ent);
+  if (sub && !_PAYPAL_OVER.has(sub.status)) {
+    const how = await _endPaypalSub(env, subId, 'Cancelled in AMV');
+    let after; try { after = await _paypalSub(env, subId); } catch (e) { after = undefined; }
+    if (after === undefined && how === 'failed') return no('unknown', 'AMV could not confirm whether this was done. Open this page again in a few minutes and look before you press it again.', 504);
+    if (after && !_PAYPAL_OVER.has(after.status)) return no('not_cancelled', 'PayPal did not cancel it, so it is still being paid. Try again in a moment.', 502);
+  }
+  const keeps = await _paypalStopped(env, user.email, subId, paidTo, Date.now());
+  await told(keeps ? { until: keeps } : { ended: true });
+  return json({ ok: true, ended: !keeps, renewal: keeps ? { autoRenew: false, renewsAt: keeps, cycle: 'month', manageable: false } : null });
+}
+
+/* What Stripe answered, written down as it is - never as it was asked for. */
+async function _stripeRenewsNoted(env, email, subId, on, out, told) {
+  if (out.ended) {
+    await setEntitlement(env, email, 'free', { source: 'stripe', canceled: true, deleted: true, eventAt: Date.now(), sub: subId });
+    await told({ ended: true });
+    return json({ ok: true, ended: true, renewal: null });
+  }
+  const rn = _renewalFromSub(out.sub), renews = !out.sub.cancel_at_period_end;
+  await _withEnt(env, email, (e) => {
+    if (!e || e.subId !== subId) return null;
+    e.autoRenew = renews;
+    if (rn) { e.renewsAt = rn.renewsAt; if (rn.cycle) e.cycle = rn.cycle; }
+    return e;
+  });
+  await told({ on: renews, until: rn ? rn.renewsAt : 0 });
+  return json({ ok: true, ended: false, renewal: Object.assign({ autoRenew: renews, renewsAt: 0, cycle: '' }, rn, { manageable: true }) });
 }
 /* =====================================================================
    MARKETPLACE (auditor #12) - community template store.
@@ -45214,7 +45339,10 @@ async function paypalWebhook(request, env, ctx) {
     const ppSub = evt.resource?.billing_agreement_id
                || (/^BILLING\.SUBSCRIPTION\./.test(evt.event_type || '') ? (evt.resource?.id || '') : '')
                || '';
-    if (evt.event_type === 'PAYMENT.CAPTURE.REFUNDED' || evt.event_type === 'BILLING.SUBSCRIPTION.CANCELLED'
+    if (evt.event_type === 'BILLING.SUBSCRIPTION.CANCELLED' && ppSub) {
+      /* Nothing more is taken, and what was paid for is kept to its day. */
+      if (email) await _paypalStopped(env, email.toLowerCase(), ppSub, _paypalPaidTo(evt.resource, await DB.get(env, 'ent', email.toLowerCase())), evtAt);
+    } else if (evt.event_type === 'PAYMENT.CAPTURE.REFUNDED' || evt.event_type === 'BILLING.SUBSCRIPTION.CANCELLED'
         || evt.event_type === 'BILLING.SUBSCRIPTION.EXPIRED') {
       if (email) await setEntitlement(env, email.toLowerCase(), 'free', { source: 'paypal', canceled: true, eventAt: evtAt, sub: ppSub });
     } else if (evt.event_type === 'BILLING.SUBSCRIPTION.PAYMENT.FAILED'
@@ -45256,7 +45384,7 @@ async function paypalWebhook(request, env, ctx) {
           /* Paid by something else until now: this subscription takes the plan
              over, or the end of the old one would end what this one pays for. */
           if (!cur || cur.plan !== tier || cur.pastDueSince || (ppSub && cur.subId !== ppSub)) {
-            await setEntitlement(env, em, tier, { source: 'paypal', eventAt: evtAt, sub: ppSub });
+            await setEntitlement(env, em, tier, Object.assign({ source: 'paypal', eventAt: evtAt, sub: ppSub }, _paypalRenews(evt.resource, evtAt)));
           } else {
             /* AMV-202: a renewal touch-up is still an entitlement write, and a
                webhook is exactly when another one is likely to be in flight. */
@@ -45264,6 +45392,7 @@ async function paypalWebhook(request, env, ctx) {
               if (!rec) return null;
               rec.renewedAt = Date.now();
               delete rec.pastDueSince;
+              if (rec.autoRenew !== false) Object.assign(rec, _paypalRenews(evt.resource, evtAt));      // a late message never revives a cancelled one
             });
           }
           audit(env, 'paypal_grant', { email: em, plan: tier, event: evt.event_type });

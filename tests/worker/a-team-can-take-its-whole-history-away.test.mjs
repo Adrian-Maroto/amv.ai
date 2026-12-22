@@ -92,7 +92,7 @@ section('An API key pulls the same file, so a security tool can fetch it on a sc
 section('A member is refused; a bad range is refused and says why');
 {
   const r = await call('/team/audit/export', { from: today, to: today }, member);
-  ok(r.status === 403 && /owner or admin/.test((await r.json()).error), 'a member cannot export it');
+  ok(r.status === 403 && /owner or an admin/.test((await r.json()).error), 'a member cannot export it');
   ok((await call('/team/audit/export', { from: today, to: today })).status === 401, 'nobody signed in cannot either');
   const bad = async (b) => { const x = await call('/team/audit/export', b, owner); const t = await x.text(); let d = {}; try { d = JSON.parse(t); } catch (e) {} return { s: x.status, d }; };
   let x = await bad({ from: '2026-02-30', to: today });

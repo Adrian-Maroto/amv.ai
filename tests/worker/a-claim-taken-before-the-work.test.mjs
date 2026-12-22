@@ -279,9 +279,9 @@ section('An invitation is spent only if somebody actually joined');
   const add = codeOnly(functionBody(src, '_teamAddMember') || '');
   ok(/if\(added\.res\)\{\s*await _unspend\(\);/.test(src2),
      'every refusal from the shared join step gives the claim back', true);
-  ok(/return \{ res: _busyJson\('team'\) \}/.test(add),
+  ok(/return \{ res: _busyJson\('team'\), code:'busy'/.test(add),
      'including when the team record was momentarily busy - which resolves in a second', true);
-  ok(/if\(joined && joined\.error\) return \{ res:/.test(add) && /seat_limit/.test(add),
+  ok(/if\(joined && joined\.error\)\{[\s\S]{0,200}return no\(joined\.error, joined\.code/.test(add) && /seat_limit/.test(add) && /const no = \(error, code, status\) => \(\{ res:/.test(add),
      'and when the team turned out to have no free seat', true);
 }
 

@@ -407,10 +407,13 @@ const PLAN_TIERS={
      after changing it, not by looking for it. */
   custom:{ dailyTokenCap:65000,    rpmMax:16, models:['fast','core','swift','coding','smart'] }, // overridden per-user below
 };
-function _setPlan(plan){
+/* '' when this account pays for its own plan; 'team' or 'family' when the plan
+   comes with somebody else's, as the server says (/v1/entitlement). */
+function _planVia(){ return (loadStr('amv_plan')||'free')==='free' ? '' : (loadStr('amv_plan_via')||''); }
+function _setPlan(plan, via){
   if(!PLANS[plan]) plan='free';
   const prev=loadStr('amv_plan')||'free';
-  saveStr('amv_plan',plan);
+  saveStr('amv_plan',plan); saveStr('amv_plan_via',via||'');
   /* The "Free plan · Upgrade" line on the chat screen follows the plan. */
   try{ _cvPlanPaint(); }catch(e){ console.error('AMV: the plan line could not be drawn', e); }
   // record start date when the plan actually changes
@@ -502,9 +505,9 @@ async function syncEntitlement(){
       // store says (set only by a verified payment webhook). If a user spoofed
       // a paid plan in the console, this corrects it back down.
       const serverPlan = d.entitlement.plan || 'free';
-      const localPlan = loadStr('amv_plan')||'free';
-      if(localPlan !== serverPlan){
-        _setPlan(serverPlan);
+      const localPlan = loadStr('amv_plan')||'free', e = d.entitlement, via = e.via||'', drawn = JSON.stringify([localPlan, _planVia(), S.bill, S.renewal]);
+      if(localPlan !== serverPlan || via !== _planVia()){
+        _setPlan(serverPlan, via);
         if(serverPlan!=='free' && PLAN_RANK[serverPlan] > PLAN_RANK[localPlan]){
           try{ toast('Your '+(PLANS[serverPlan]?PLANS[serverPlan].name:serverPlan)+' plan is active.','success',4000); }catch(e){}
           /* A bigger plan is a new allowance: the box is opened, and a message
@@ -521,7 +524,10 @@ async function syncEntitlement(){
          relationship to the subscription, wrong on any second device and wrong
          by eleven months on a yearly plan. `renewal` is the processor's own
          answer, or null, and null means the screen says nothing. */
-      try{ S.renewal = (d.renewal && typeof d.renewal === 'object') ? d.renewal : null; }catch(e){}
+      S.renewal = (d.renewal && typeof d.renewal === 'object') ? d.renewal : null;
+      /* What this account pays for itself, who takes the payment, and whether the last one failed. */
+      S.bill = { own: e.own||'', sold: e.sold||'', by: e.lastEventSrc||'', state: (d.billing&&d.billing.state)||'' };
+      if(drawn !== JSON.stringify([serverPlan, _planVia(), S.bill, S.renewal]) && (S.tab==='billing' || (S.tab==='settings' && S.settingsPane==='billing'))) renderBillingView();
       /* A failed renewal is the one billing problem the user MUST hear about,
          and the only person who can fix it. Silence here means they lose the
          plan they wanted to keep and we lose the subscription. */
@@ -743,19 +749,6 @@ function _plansLazy(name, stand, args){
     if(ok) window[name].apply(null, args);
     else toast(T('That could not be loaded. Check your connection and try again.'), 'error', 5000);
   });
-}
-function _switchPlan(target){
-  if(target==='free'){
-    showConfirmAsync('Cancel your subscription and switch to Free? You\u2019ll keep access until the end of your billing period.').then(confirmed=>{
-      if(!confirmed) return;
-      _setPlan('free');
-      toast('Switched to Free','info');
-      renderBillingView();
-    });
-    return;
-  }
-  // downgrade to a lower paid plan → run checkout for that plan
-  openCheckout(target);
 }
 /* THE PAYMENT-METHOD CARD IS GONE, AND IT NEVER RENDERED ANYWAY.
 

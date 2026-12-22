@@ -9,7 +9,7 @@ const AMVTeam = {
   /* A refusal, as the error a screen shows. Somebody taken out of the team while
      its screen is open is told so, and the screen is drawn as it is for them now. */
   _no(d,say){ const e=new Error(_refusalText(d,say)); e.code=d&&d.code; e.seats=d&&d.seats;
-    if(e.code==='no_team'&&$('team-card')){ this._cache=null; this.stopPresence(); clearTimeout(this._again); this._again=setTimeout(renderTeamView,0); } return e; },
+    if(e.code==='no_team'&&$('team-card')){ this._cache=null; this.stopPresence(); clearTimeout(this._again); this._again=setTimeout(renderTeamView,0); syncEntitlement(); } return e; },
   enabled(){ try{ return !!(window.AMV_API && AMV_API.live && AMV_API.hasSession); }catch(e){ return false; } },
   /* Throws rather than returning null on failure. A network error is NOT "you
      have no team" - answering it that way showed an existing team's owner a

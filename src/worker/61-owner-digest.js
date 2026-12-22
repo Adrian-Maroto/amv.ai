@@ -549,7 +549,10 @@ async function paypalWebhook(request, env, ctx) {
     const ppSub = evt.resource?.billing_agreement_id
                || (/^BILLING\.SUBSCRIPTION\./.test(evt.event_type || '') ? (evt.resource?.id || '') : '')
                || '';
-    if (evt.event_type === 'PAYMENT.CAPTURE.REFUNDED' || evt.event_type === 'BILLING.SUBSCRIPTION.CANCELLED'
+    if (evt.event_type === 'BILLING.SUBSCRIPTION.CANCELLED' && ppSub) {
+      /* Nothing more is taken, and what was paid for is kept to its day. */
+      if (email) await _paypalStopped(env, email.toLowerCase(), ppSub, _paypalPaidTo(evt.resource, await DB.get(env, 'ent', email.toLowerCase())), evtAt);
+    } else if (evt.event_type === 'PAYMENT.CAPTURE.REFUNDED' || evt.event_type === 'BILLING.SUBSCRIPTION.CANCELLED'
         || evt.event_type === 'BILLING.SUBSCRIPTION.EXPIRED') {
       if (email) await setEntitlement(env, email.toLowerCase(), 'free', { source: 'paypal', canceled: true, eventAt: evtAt, sub: ppSub });
     } else if (evt.event_type === 'BILLING.SUBSCRIPTION.PAYMENT.FAILED'
@@ -591,7 +594,7 @@ async function paypalWebhook(request, env, ctx) {
           /* Paid by something else until now: this subscription takes the plan
              over, or the end of the old one would end what this one pays for. */
           if (!cur || cur.plan !== tier || cur.pastDueSince || (ppSub && cur.subId !== ppSub)) {
-            await setEntitlement(env, em, tier, { source: 'paypal', eventAt: evtAt, sub: ppSub });
+            await setEntitlement(env, em, tier, Object.assign({ source: 'paypal', eventAt: evtAt, sub: ppSub }, _paypalRenews(evt.resource, evtAt)));
           } else {
             /* AMV-202: a renewal touch-up is still an entitlement write, and a
                webhook is exactly when another one is likely to be in flight. */
@@ -599,6 +602,7 @@ async function paypalWebhook(request, env, ctx) {
               if (!rec) return null;
               rec.renewedAt = Date.now();
               delete rec.pastDueSince;
+              if (rec.autoRenew !== false) Object.assign(rec, _paypalRenews(evt.resource, evtAt));      // a late message never revives a cancelled one
             });
           }
           audit(env, 'paypal_grant', { email: em, plan: tier, event: evt.event_type });

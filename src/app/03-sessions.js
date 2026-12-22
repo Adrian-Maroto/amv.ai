@@ -2518,7 +2518,7 @@ function _wipeAccountState(){
        in on the same browser, and the billing screen shows him her renewal date
        and her auto-renew state until a sync happens to correct it. One
        account's billing is not a thing to leave lying about for the next. */
-    S.renewal=null;
+    S.renewal=null; S.bill=null;
     S._admFinance=null; S._admStats=null; S._admStatsError=null;
     S._admFinanceLoading=false; S._admStatsLoading=false;
     S._hoPulledConv=null;

@@ -252,7 +252,7 @@ function _renderTeamManageNow(vc, team){
         T('You go back to your own plan and your own allowance, and no longer see what the team shares. What you shared stays with the team.'),
         T('Leave team'))) return;
     const btn=$('team-leave'); if(btn) btn.disabled=true;
-    try{ await AMVTeam.leave(); toast(T('You have left the team.'),'info'); renderTeamView(); }
+    try{ await AMVTeam.leave(); toast(T('You have left the team.'),'info'); renderTeamView(); syncEntitlement(); }
     catch(e){ if(btn) btn.disabled=false; toast(e.message||T('That did not work. Try again.'),'error',6000); }
   });
   /* Who is here now: a dot on their own row, and the words for whoever cannot see it. */

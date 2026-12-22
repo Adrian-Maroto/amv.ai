@@ -378,7 +378,9 @@ function openCheckout(plan, customPrice, cycle){
     try{ toast('Create a free account first - your plan needs somewhere to live. It takes a moment and you will come straight back here.','info',6000); }catch(e){}
     return;
   }
-  if(plan==='free'){ _setPlan('free'); renderBillingView(); toast('Switched to Free','info'); return; }
+  /* Moving to Free is cancelling, and that is Billing's. This changed the plan on
+     the screen and said so, with the card still being charged. */
+  if(plan==='free'){ S.settingsPane='billing'; setTab('settings'); return; }
   if(plan==='custom'){
     const cfg=load('amv_custom_cfg')||{}; const price=customPrice||cfg.price||30;
     store('amv_custom_cfg',{price, ts:Date.now()});
@@ -1073,7 +1075,7 @@ function _checkPayReturn(){
              read by nothing; it is not a field that exists. */
           const ent=(d&&d.entitlement)||null;
           if(ent&&ent.plan&&PLANS[ent.plan]&&ent.plan!=='free'){
-            _setPlan(ent.plan);
+            _setPlan(ent.plan, ent.via);
             toast('Payment complete - welcome to '+PLANS[ent.plan].name+'!','success',5000);
             try{ if(typeof _showBillingNotice==='function') _showBillingNotice(d.billing||null); }catch(_e){}
             if(S.tab==='billing') renderBillingView();
@@ -1114,7 +1116,7 @@ async function _verifyEntitlement(){
     const ent=(d&&d.entitlement)||null;
     if(ent&&ent.plan&&PLANS[ent.plan]){
       const cur=loadStr('amv_plan')||'free';
-      if(ent.plan!==cur){ _setPlan(ent.plan); if(S.tab==='billing') renderBillingView(); }
+      if(ent.plan!==cur){ _setPlan(ent.plan, ent.via); if(S.tab==='billing') renderBillingView(); }
       try{ if(typeof _showBillingNotice==='function') _showBillingNotice(d.billing||null); }catch(_e){}
     }
   }catch(e){}

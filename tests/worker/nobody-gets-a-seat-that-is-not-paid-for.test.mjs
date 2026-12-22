@@ -199,6 +199,18 @@ section('One person, two teams');
   await a.invite(b.o); const boss = await a.accept(b.o); ok(boss.d.code === 'owns_other_team' && (await b.get()).name, 'somebody who runs a team never loses it to an invitation', boss.d);
 }
 
+section('A seat is a plan, and its holder is told so');
+{
+  const t = await team(3, 1), who = t.o + 'm0', told = async (n) => (await call('/v1/entitlement', {}, T[n])).d;
+  const a = await told(who); ok(a.entitlement.plan === 'team' && a.entitlement.via === 'team' && a.entitlement.own === 'free' && a.renewal === null && a.billing === null, 'the team’s plan, that the team pays, and nothing of theirs to pay', a.entitlement);
+  const b = await told(t.o); ok(b.entitlement.plan === 'team' && b.entitlement.via === '' && b.entitlement.own === 'team', 'the owner pays for it themselves', b.entitlement);
+  await person('own', { plan: 'pro', subId: 'sub_own', lastEventSrc: 'stripe', renewsAt: Date.now() + 9 * 86400000 }); await t.invite('own'); await t.accept('own'); const c = await told('own');
+  ok(c.entitlement.plan === 'team' && c.entitlement.via === 'team' && c.entitlement.own === 'pro' && c.renewal && c.renewal.renewsAt > Date.now(), 'somebody who had Pro is covered by the seat, and still told what they pay for', [c.entitlement, c.renewal]);
+  const rec = await t.rec(); rec.customCfg = { seats: 1 }; await person('late'); rec.members.push({ email: at('late'), role: 'member', joinedAt: Date.now() + 5000 }); await W.DB.put(env, 'team', t.id, Object.assign(rec, { customCfg: { seats: 3 } })); await W._setUserTeam(env, at('late'), t.id);
+  const d = await told('late'); ok(d.entitlement.plan === 'free' && d.entitlement.via === '', 'one person more than there are seats: their own plan, and it says so', d.entitlement);
+  await call('/team/leave', {}, T[who]); const e = await told(who); ok(e.entitlement.plan === 'free' && e.entitlement.via === '', 'and after leaving, their own again', e.entitlement);
+}
+
 section('Taken out while their screen is open: told so, whatever it asks for');
 {
   const t = await team(4, 2), who = t.o + 'm0'; await call('/team/role', { email: at(who), role: 'admin' }, T[t.o]); await call('/team/remove', { email: at(who) }, T[t.o]);

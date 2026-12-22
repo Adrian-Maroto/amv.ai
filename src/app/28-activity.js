@@ -42,6 +42,7 @@ const ACT_LABEL = {
      a subscription - and the person it belongs to finds out when their plan
      stops. The row says which way it went, below. */
   autorenew_changed:      ['Auto-renew changed', 'warn'],
+  plan_cancelled:         ['Subscription cancelled', 'warn'],
   refund_auto:            ['Refunded', 'warn'],
   purchase:               ['AMV bought something for you', 'warn'],
   /* The rest of what the server actually records. These were absent, so they

@@ -1798,6 +1798,8 @@ const AMV_API = {
   async calFeedAdd(url,label){ const r=await this._fetch('/v1/cal/feeds/add',{method:'POST',body:JSON.stringify({url,label})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not add that calendar.')),{code:d.code}); return d; },
   async calFeedRemove(id){ const r=await this._fetch('/v1/cal/feeds/remove',{method:'POST',body:JSON.stringify({id})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not remove that calendar.')),{code:d.code}); return d; },
   async calEvents(days){ const r=await this._fetch('/v1/cal/events',{method:'POST',body:JSON.stringify({days:days||7})}); const d=await r.json().catch(()=>({})); if(!r.ok) throw Object.assign(new Error(_refusalText(d, 'Could not read your week.')),{code:d.code}); return d; },
+  /* Ends what this account pays for, whoever takes the payment (50c-cancelling.js). */
+  async cancelPlan(){ const r=await this._fetch('/v1/billing/cancel',{method:'POST',body:'{}'}); const d=await r.json().catch(()=>({})); if(!r.ok||!d.ok) throw Object.assign(new Error(_refusalText(d)),{code:d.code}); return d; },
   async portal(customer){ const r=await this._fetch('/v1/stripe/portal',{method:'POST',body:JSON.stringify({customer})}); const d=await r.json(); if(!r.ok||!d.url) throw new Error(_refusalText(d, 'Could not open billing.')); return d.url; },
 };
 window.AMV_API = AMV_API;
@@ -7581,7 +7583,7 @@ function _wipeAccountState(){
        in on the same browser, and the billing screen shows him her renewal date
        and her auto-renew state until a sync happens to correct it. One
        account's billing is not a thing to leave lying about for the next. */
-    S.renewal=null;
+    S.renewal=null; S.bill=null;
     S._admFinance=null; S._admStats=null; S._admStatsError=null;
     S._admFinanceLoading=false; S._admStatsLoading=false;
     S._hoPulledConv=null;
@@ -16905,7 +16907,7 @@ const AMVTeam = {
   /* A refusal, as the error a screen shows. Somebody taken out of the team while
      its screen is open is told so, and the screen is drawn as it is for them now. */
   _no(d,say){ const e=new Error(_refusalText(d,say)); e.code=d&&d.code; e.seats=d&&d.seats;
-    if(e.code==='no_team'&&$('team-card')){ this._cache=null; this.stopPresence(); clearTimeout(this._again); this._again=setTimeout(renderTeamView,0); } return e; },
+    if(e.code==='no_team'&&$('team-card')){ this._cache=null; this.stopPresence(); clearTimeout(this._again); this._again=setTimeout(renderTeamView,0); syncEntitlement(); } return e; },
   enabled(){ try{ return !!(window.AMV_API && AMV_API.live && AMV_API.hasSession); }catch(e){ return false; } },
   /* Throws rather than returning null on failure. A network error is NOT "you
      have no team" - answering it that way showed an existing team's owner a
@@ -19569,10 +19571,13 @@ const PLAN_TIERS={
      after changing it, not by looking for it. */
   custom:{ dailyTokenCap:65000,    rpmMax:16, models:['fast','core','swift','coding','smart'] }, // overridden per-user below
 };
-function _setPlan(plan){
+/* '' when this account pays for its own plan; 'team' or 'family' when the plan
+   comes with somebody else's, as the server says (/v1/entitlement). */
+function _planVia(){ return (loadStr('amv_plan')||'free')==='free' ? '' : (loadStr('amv_plan_via')||''); }
+function _setPlan(plan, via){
   if(!PLANS[plan]) plan='free';
   const prev=loadStr('amv_plan')||'free';
-  saveStr('amv_plan',plan);
+  saveStr('amv_plan',plan); saveStr('amv_plan_via',via||'');
   /* The "Free plan · Upgrade" line on the chat screen follows the plan. */
   try{ _cvPlanPaint(); }catch(e){ console.error('AMV: the plan line could not be drawn', e); }
   // record start date when the plan actually changes
@@ -19664,9 +19669,9 @@ async function syncEntitlement(){
       // store says (set only by a verified payment webhook). If a user spoofed
       // a paid plan in the console, this corrects it back down.
       const serverPlan = d.entitlement.plan || 'free';
-      const localPlan = loadStr('amv_plan')||'free';
-      if(localPlan !== serverPlan){
-        _setPlan(serverPlan);
+      const localPlan = loadStr('amv_plan')||'free', e = d.entitlement, via = e.via||'', drawn = JSON.stringify([localPlan, _planVia(), S.bill, S.renewal]);
+      if(localPlan !== serverPlan || via !== _planVia()){
+        _setPlan(serverPlan, via);
         if(serverPlan!=='free' && PLAN_RANK[serverPlan] > PLAN_RANK[localPlan]){
           try{ toast('Your '+(PLANS[serverPlan]?PLANS[serverPlan].name:serverPlan)+' plan is active.','success',4000); }catch(e){}
           /* A bigger plan is a new allowance: the box is opened, and a message
@@ -19683,7 +19688,10 @@ async function syncEntitlement(){
          relationship to the subscription, wrong on any second device and wrong
          by eleven months on a yearly plan. `renewal` is the processor's own
          answer, or null, and null means the screen says nothing. */
-      try{ S.renewal = (d.renewal && typeof d.renewal === 'object') ? d.renewal : null; }catch(e){}
+      S.renewal = (d.renewal && typeof d.renewal === 'object') ? d.renewal : null;
+      /* What this account pays for itself, who takes the payment, and whether the last one failed. */
+      S.bill = { own: e.own||'', sold: e.sold||'', by: e.lastEventSrc||'', state: (d.billing&&d.billing.state)||'' };
+      if(drawn !== JSON.stringify([serverPlan, _planVia(), S.bill, S.renewal]) && (S.tab==='billing' || (S.tab==='settings' && S.settingsPane==='billing'))) renderBillingView();
       /* A failed renewal is the one billing problem the user MUST hear about,
          and the only person who can fix it. Silence here means they lose the
          plan they wanted to keep and we lose the subscription. */
@@ -19905,19 +19913,6 @@ function _plansLazy(name, stand, args){
     if(ok) window[name].apply(null, args);
     else toast(T('That could not be loaded. Check your connection and try again.'), 'error', 5000);
   });
-}
-function _switchPlan(target){
-  if(target==='free'){
-    showConfirmAsync('Cancel your subscription and switch to Free? You\u2019ll keep access until the end of your billing period.').then(confirmed=>{
-      if(!confirmed) return;
-      _setPlan('free');
-      toast('Switched to Free','info');
-      renderBillingView();
-    });
-    return;
-  }
-  // downgrade to a lower paid plan → run checkout for that plan
-  openCheckout(target);
 }
 /* THE PAYMENT-METHOD CARD IS GONE, AND IT NEVER RENDERED ANYWAY.
 
@@ -20311,7 +20306,9 @@ function openCheckout(plan, customPrice, cycle){
     try{ toast('Create a free account first - your plan needs somewhere to live. It takes a moment and you will come straight back here.','info',6000); }catch(e){}
     return;
   }
-  if(plan==='free'){ _setPlan('free'); renderBillingView(); toast('Switched to Free','info'); return; }
+  /* Moving to Free is cancelling, and that is Billing's. This changed the plan on
+     the screen and said so, with the card still being charged. */
+  if(plan==='free'){ S.settingsPane='billing'; setTab('settings'); return; }
   if(plan==='custom'){
     const cfg=load('amv_custom_cfg')||{}; const price=customPrice||cfg.price||30;
     store('amv_custom_cfg',{price, ts:Date.now()});
@@ -21006,7 +21003,7 @@ function _checkPayReturn(){
              read by nothing; it is not a field that exists. */
           const ent=(d&&d.entitlement)||null;
           if(ent&&ent.plan&&PLANS[ent.plan]&&ent.plan!=='free'){
-            _setPlan(ent.plan);
+            _setPlan(ent.plan, ent.via);
             toast('Payment complete - welcome to '+PLANS[ent.plan].name+'!','success',5000);
             try{ if(typeof _showBillingNotice==='function') _showBillingNotice(d.billing||null); }catch(_e){}
             if(S.tab==='billing') renderBillingView();
@@ -21047,7 +21044,7 @@ async function _verifyEntitlement(){
     const ent=(d&&d.entitlement)||null;
     if(ent&&ent.plan&&PLANS[ent.plan]){
       const cur=loadStr('amv_plan')||'free';
-      if(ent.plan!==cur){ _setPlan(ent.plan); if(S.tab==='billing') renderBillingView(); }
+      if(ent.plan!==cur){ _setPlan(ent.plan, ent.via); if(S.tab==='billing') renderBillingView(); }
       try{ if(typeof _showBillingNotice==='function') _showBillingNotice(d.billing||null); }catch(_e){}
     }
   }catch(e){}
@@ -44355,6 +44352,7 @@ const ACT_LABEL = {
      a subscription - and the person it belongs to finds out when their plan
      stops. The row says which way it went, below. */
   autorenew_changed:      ['Auto-renew changed', 'warn'],
+  plan_cancelled:         ['Subscription cancelled', 'warn'],
   refund_auto:            ['Refunded', 'warn'],
   purchase:               ['AMV bought something for you', 'warn'],
   /* The rest of what the server actually records. These were absent, so they
