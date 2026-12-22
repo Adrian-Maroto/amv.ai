@@ -479,7 +479,7 @@ async function paypalSubscribe(request, env) {
      the gate did. The client asks and retries, the same way buying already
      does, so an existing customer is asked once rather than walled out of
      renewing. 428 says "answer this first"; 403 is the actual no. */
-  { const no = await _buyerRefused(env, user); if (no) return no; }
+  { const no = await _buyerRefused(env, user, 'paypal'); if (no) return no; }
   /* The same bound the card path has had all along, for the same reason: one
      account hammering this burns AMV's rate limit at PayPal, and the people
      who then cannot check out are everybody else. It was missing here because

@@ -2376,6 +2376,25 @@
    "ko": "9061d8052e68",
    "ta": "026d268f8e6b"
   },
+  "PayPal has not taken the payment yet. Your plan starts as soon as it does, and Billing shows it.": {
+   "es": "2a5f9c157218",
+   "zh": "0822b52756c6",
+   "hi": "4cd7a9074e52",
+   "ar": "ea57329121a5",
+   "pt": "6cd3f95a2a76",
+   "fr": "8fb3d7f5c7d0",
+   "de": "b9af6566eb6f",
+   "ja": "3fa9cf90811d",
+   "ru": "076c10cdb908",
+   "id": "f612694a6a94",
+   "bn": "aff706bea078",
+   "ur": "92f565f485e9",
+   "tr": "cf82979daa25",
+   "vi": "721fd4ef88d5",
+   "it": "a2dd94c89864",
+   "ko": "f9e371ff3528",
+   "ta": "2978699f1b9e"
+  },
   "Payment": {
    "es": "94a22a6dcc07",
    "zh": "6f0546de73d1",
@@ -2432,6 +2451,25 @@
    "it": "98570331339b",
    "ko": "f828c7421217",
    "ta": "57b0cf05c32e"
+  },
+  "Payments are still being tried out here, so nothing can be bought yet. Nothing has been charged.": {
+   "es": "955c85f9ea47",
+   "zh": "5b5b80342b24",
+   "hi": "f1c1b252b290",
+   "ar": "a083cb1881c1",
+   "pt": "52b7d6a85df8",
+   "fr": "13e833e2bef3",
+   "de": "c80ae9831106",
+   "ja": "39d9f66d863b",
+   "ru": "59a21db58f96",
+   "id": "e88513418117",
+   "bn": "0ecc9bae4fdc",
+   "ur": "afa855b9a400",
+   "tr": "39c989557a1e",
+   "vi": "fa9f6daa17d8",
+   "it": "9b23a3fde513",
+   "ko": "ee4c31b9423b",
+   "ta": "88c52b2d9a85"
   },
   "Plan & billing": {
    "es": "f4e1597e0d87",
@@ -3401,6 +3439,25 @@
    "it": "2753c0e00fce",
    "ko": "7db97c82fed4",
    "ta": "e8c1d62f39ef"
+  },
+  "Thank you. Your plan starts when PayPal takes the first payment, usually within a minute.": {
+   "es": "e7ad19cff4e1",
+   "zh": "b1ff8b2914aa",
+   "hi": "b73617bd42fa",
+   "ar": "d341913c3b47",
+   "pt": "3ca73a722c9d",
+   "fr": "0676dc26ade9",
+   "de": "d05576a02fe8",
+   "ja": "2913a7b66cd9",
+   "ru": "ce442de241ce",
+   "id": "d1007779ed18",
+   "bn": "216406bafd69",
+   "ur": "d7435f670340",
+   "tr": "4a6b29479035",
+   "vi": "9ab5aa9e1f43",
+   "it": "df2f510f0e4a",
+   "ko": "351da281355f",
+   "ta": "5b3aa793e60e"
   },
   "That file is password-protected. Unzip it on your device and choose conversations.json.": {
    "es": "55987c2a3f6b",
@@ -4598,6 +4655,25 @@
    "it": "b499f2467d22",
    "ko": "17e04045e3cc",
    "ta": "cf71b149353d"
+  },
+  "Your plan is paid for by your family. Whoever pays for it can ask for a refund.": {
+   "es": "1a2452a97203",
+   "zh": "a2ea331ff18b",
+   "hi": "2130d8210e7d",
+   "ar": "898184d719ce",
+   "pt": "3a004e6a8e02",
+   "fr": "30cd7fff0eca",
+   "de": "6a40c26b03d7",
+   "ja": "df87ab58bc95",
+   "ru": "81b89afd0ee8",
+   "id": "0e259fa10b3c",
+   "bn": "cd9175b40ed8",
+   "ur": "535f160524eb",
+   "tr": "8cbff92dca06",
+   "vi": "3a51f409d872",
+   "it": "1d37f74d6b9a",
+   "ko": "429e6de48166",
+   "ta": "d42fd4c4c37f"
   },
   "Your plan is paid for by your team. The team owner can ask for a refund.": {
    "es": "d415e7bb9a18",

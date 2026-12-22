@@ -36,7 +36,7 @@ function fresh(at = '2026-12-05T12:00:00Z') {
   clock.at(at); store = new Map([['custemail:cus_1', ME], ['stripecust:' + ME, 'cus_1'], ['consent:' + ME, JSON.stringify({ birthYear: 1990 })]]);
   S = strictStripe(); P = S.paypal; evt = 0; audits.length = 0; globalThis.fetch = S.fetch; me('pro');
   env = { JWT_SECRET: 'x'.repeat(40), STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'w', APP_URL: 'https://amv.test', ALERT_WEBHOOK: 'https://alert.test/x', STRIPE_PRICE_PRO: 'price_pro', STRIPE_PRICE_PRO_YEAR: 'price_pro_y', STRIPE_PRICE_ELITE: 'price_elite', STRIPE_PRICE_TEAM_SEAT: 'price_seat',
-    PAYPAL_CLIENT_ID: 'pc', PAYPAL_SECRET: 'ps', PAYPAL_PLAN_PRO: 'P-PRO', PAYPAL_PLAN_ELITE: 'P-ELITE',
+    PAYPAL_CLIENT_ID: 'pc', PAYPAL_SECRET: 'ps', PAYPAL_MODE: 'live', PAYPAL_PLAN_PRO: 'P-PRO', PAYPAL_PLAN_ELITE: 'P-ELITE',
     AMV_KV: { get: async k => store.has(k) ? store.get(k) : null, put: async (k, v) => { store.set(k, String(v)); }, delete: async k => { store.delete(k); }, list: async ({ prefix } = {}) => ({ keys: [...store.keys()].filter(k => k.startsWith(prefix || '')).map(name => ({ name })), list_complete: true }) } };
 }
 const me = (plan) => W.__setUser(async () => ({ email: ME, plan, billingSubject: ME }));
@@ -236,6 +236,20 @@ section('Every way there is to start paying asks the same two things');
     fresh(); me(name === 'extra usage' ? 'pro' : 'free'); store.delete('consent:' + ME); r = await go(); d = await r.json(); ok(r.status === 428 && d.code === 'age_required', name + ': not before their age is known', d);
     store.set('consent:' + ME, JSON.stringify({ birthYear: 2012 })); r = await go(); d = await r.json(); ok(r.status === 403 && d.code === 'age_blocked', name + ': and not by a child', d);
   }
+}
+
+section('Test money buys nothing from anybody but the owner');
+{
+  /* Shaped like a real test key; the fixtures' own are not. */
+  const KEY = 'sk_test_' + 'a1B2c3D4'.repeat(3), ways = [['the checkout', () => W.stripeCheckout(post({ plan: 'pro' }), env)], ['the card form', () => W.stripeSubscribe(post({ plan: 'pro', payment_method: 'pm_1' }), env)], ['PayPal', () => W.paypalSubscribe(post({ plan: 'pro' }), env)], ['extra usage', () => W.creditCheckout(post({ usd: 10 }), env)]];
+  for (const [name, go] of ways) {
+    const set = () => { fresh(); me(name === 'extra usage' ? 'pro' : 'free'); env.STRIPE_SECRET_KEY = KEY; env.PAYPAL_MODE = 'sandbox'; env.OWNER_EMAIL = 'Boss@x.com'; };
+    set(); const no = await go(), d = await no.json(); ok(no.status === 503 && d.code === 'payments_testing' && /Nothing has been charged/.test(d.error) && !S.calls.some(c => c.method === 'POST') && !P.calls.some(c => !/oauth2/.test(c.path)), name + ': anybody else is told payments are not open, and nothing is started', d);
+    set(); env.OWNER_EMAIL = ME; const claimed = await (await go()).json(); ok(claimed.code === 'payments_testing', 'not even at the owner’s address, until it is confirmed', claimed);
+    await W.DB.put(env, 'acct', ME, { email: ME, emailVerifiedAt: Date.now() }); const mine = await (await go()).json().catch(() => ({})); ok(mine.code !== 'payments_testing', 'the owner can try it', mine);
+    set(); env.PAY_TEST_OPEN = '1'; const staging = await (await go()).json().catch(() => ({})); ok(staging.code !== 'payments_testing', 'and on a staging copy anybody can', staging);
+  }
+  fresh(); me('free'); env.STRIPE_SECRET_KEY = KEY.replace('_test_', '_live_'); ok((await (await W.stripeCheckout(post({ plan: 'pro' }), env)).json()).code !== 'payments_testing', 'with the real keys, everybody', 1);
 }
 
 section('Whose it is, as AMV wrote it');

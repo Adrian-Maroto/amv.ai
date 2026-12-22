@@ -107,7 +107,9 @@ function _readinessReport(env, seen) {
       turnsOn: 'Correct links in every email, invite links, and shared conversation URLs.',
       how: put('APP_URL') },
     { id: 'payments', name: 'Payments', blocking: false, on: _has(env, 'STRIPE_SECRET_KEY'),
-      turnsOn: 'Checkout, subscriptions and the billing portal. Nobody can pay you without it.',
+      turnsOn: _has(env, 'STRIPE_SECRET_KEY') && _payTesting(env, 'stripe')
+        ? 'These are TEST keys. No real money is taken, so only the owner can buy: signed in at OWNER_EMAIL, with that address confirmed. Everybody else is told payments are not open yet. Put in the live keys when you are ready to sell.'
+        : 'Checkout, subscriptions and the billing portal. Nobody can pay you without it.',
       how: put('STRIPE_SECRET_KEY') },
     { id: 'paymentsInPage', name: 'Payment step inside AMV', blocking: false, on: _has(env, 'STRIPE_PUBLISHABLE_KEY'),
       turnsOn: 'Continue to payment shows Stripe’s secure checkout inside AMV’s own page - card details go into Stripe’s frame, never to AMV - with every method your Stripe account has switched on. Without it, payment opens Stripe’s own page instead.',
@@ -342,7 +344,7 @@ function _readinessReport(env, seen) {
       on: String((env && env.PAYPAL_MODE) || '') === 'live',
       turnsOn: String((env && env.PAYPAL_MODE) || '') === 'live'
         ? 'PayPal is pointed at the live API. Real money moves.'
-        : 'PayPal is in SANDBOX, which is the default. Checkouts complete against PayPal\u2019s test servers and no real money arrives. Set it to live when you are ready to be paid - only after the webhook above is verified.',
+        : 'PayPal is in SANDBOX, which is the default. Checkouts complete against PayPal\u2019s test servers and no real money arrives, so only the owner can start one. Set it to live when you are ready to be paid - only after the webhook above is verified.',
       how: put('PAYPAL_MODE', 'live') },
 
     { id: 'speech', name: 'Voice: hearing audio and speaking answers', blocking: false,
@@ -601,6 +603,8 @@ function _readinessReport(env, seen) {
        price id has been replaced; until then there is nothing to keep. */
     { id: 'legacyPrices', name: 'Prices people already pay (Stripe)', env: 'STRIPE_PRICE_LEGACY', set: _has(env, 'STRIPE_PRICE_LEGACY'),
       effect: 'A price in Stripe cannot change its amount, so a new price is a new id. When you replace a plan\u2019s price id, put the old one here as plan=price_id (several separated by commas, e.g. pro=price_123,elite=price_456): those subscriptions go on renewing at the price they signed up at, with the plan they pay for. Unset, nothing is kept - and a subscription on a replaced price would renew without its plan.' },
+    { id: 'payTestOpen', name: 'Anybody may pay with test money', env: 'PAY_TEST_OPEN', set: String((env && env.PAY_TEST_OPEN) || '') === '1',
+      effect: 'For a staging copy only. With test payment keys only the owner can start a payment, because the test card is one everybody knows; this lets everybody. Never set it on the real site.' },
     { id: 'legacyPaypal', name: 'Prices people already pay (PayPal)', env: 'PAYPAL_PLAN_LEGACY', set: _has(env, 'PAYPAL_PLAN_LEGACY'),
       effect: 'The same for PayPal billing plans: tier=P-... pairs, commas between, for plans you have replaced with new ones.' },
     { id: 'publicApiUrl', name: 'Unsubscribe links: this Worker\u2019s public address', env: 'PUBLIC_API_URL', set: _has(env, 'PUBLIC_API_URL'),

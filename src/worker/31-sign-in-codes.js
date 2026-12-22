@@ -335,9 +335,7 @@ async function adminUsers(request, env) {
      the setting was moved to an address nobody had proved - read every
      account. Operator access needs the account's address confirmed by a code
      from its inbox, for the owner and for an account flagged admin alike. */
-  /* Proved by a code from the inbox, or by a provider that verified the
-     address itself (Google, the company's own sign-in). */
-  const proved = !!(acct && (acct.emailVerifiedAt || ((acct.provider || 'email') !== 'email' && !acct.pwHash)));
+  const proved = _addressProved(acct);
   const isOwner = !!ownerEmail && String(claims.email).toLowerCase() === ownerEmail && proved;
   if(!isOwner && !(acct && acct.admin && proved)) {
     if (ownerEmail && String(claims.email).toLowerCase() === ownerEmail && !proved)

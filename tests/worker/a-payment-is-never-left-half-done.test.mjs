@@ -70,7 +70,7 @@ function mkEnv() {
     },
     AMV_COUNTER: withAuthOps({ idFromName: (n) => n, get: () => ({ async fetch() { return new Response(JSON.stringify({ allowed: true, value: 0 })); } }) }),
     JWT_SECRET: 'j', ADMIN_TOKEN: 'a', APP_URL: 'https://amv.test',
-    STRIPE_SECRET_KEY: 'sk_test', PAYPAL_CLIENT_ID: 'c', PAYPAL_SECRET: 's',
+    STRIPE_SECRET_KEY: 'sk_test', PAYPAL_CLIENT_ID: 'c', PAYPAL_SECRET: 's', PAYPAL_MODE: 'live',
     STRIPE_PRICE_PRO: 'price_pro', STRIPE_PRICE_ELITE: 'price_elite', STRIPE_PRICE_ULTRA: 'price_ultra',
     PAYPAL_PLAN_PRO: 'P-PRO', ALERT_WEBHOOK: 'https://hooks.example/a',
   };

@@ -230,7 +230,7 @@ async function _refundAtStripe(env, inv, email, why){
   for (const p of pays.length ? pays : [inv]) {
     const r = await _refundOneAtStripe(env, Object.assign({ currency: inv.currency }, p), email, why);
     if (r.code === 'already_refunded') { had++; continue; }
-    if (r.code) return all || had ? Object.assign(r, { error: 'Part of the money was sent back and the rest was not (' + r.error + '). Your plan has not changed. Try again to finish it.' }) : r;
+    if (r.code) return all || had ? Object.assign(r, { why: r.error, error: 'Part of the money was sent back and the rest was not. Your plan has not changed. Try again to finish it.' }) : r;
     all = all ? Object.assign(r.refund, { amount: _moneyRound(all.amount + r.refund.amount, inv.currency), status: all.status === 'pending' ? 'pending' : r.refund.status }) : r.refund;
   }
   return all ? { refund: all } : { code: 'already_refunded', error: 'This charge has already been refunded.' };
@@ -343,7 +343,7 @@ async function billingRefund(request, env){
         error: 'This charge cannot be refunded automatically. You can ask for a refund instead, and it will be looked at.' }, 400);
     const r = await _refundAtStripe(env, s.inv, user.email, 'auto');
     if (r.code) {
-      audit(env, 'refund_failed', { email: user.email, invoice: s.inv.id, code: r.code });
+      audit(env, 'refund_failed', { email: user.email, invoice: s.inv.id, code: r.code, why: String(r.why || r.error || '').slice(0, 160) });
       return json({ ok: false, code: r.code, error: r.error }, r.code === 'already_refunded' ? 409 : 502);
     }
     await DB.put(env, 'refunddone', s.inv.id, { at: Date.now(), email: user.email, refund: r.refund.id, why: 'auto' });
@@ -389,7 +389,7 @@ async function adminRefunds(request, env){
     .sort((a, b) => ((a.status === 'open') === (b.status === 'open') ? (b.at || 0) - (a.at || 0) : (a.status === 'open' ? -1 : 1)))
     .map(r => ({ id: r.id, email: r.email, at: r.at, status: r.status, reason: r.reason, usedPercent: r.usedPercent,
       amount: _fromMinor(r.amount, r.currency), currency: String(r.currency || 'usd').toUpperCase(), paidAt: r.paidAt,
-      why: r.why || [], decidedAt: r.decidedAt || 0, refund: r.refund || null, invoice: r.invoice || '' }));
+      why: r.why || [], decidedAt: r.decidedAt || 0, refund: r.refund || null, invoice: r.src === 'paypal' ? '' : r.invoice || '', byHand: r.src === 'paypal' && r.status === 'open' ? _refundByHand(r) : '' }));
   /* WHAT THE OWNER SEES BEFORE SAYING YES (Build 26 audit A220): for an open
      request, the earlier refunds on the same account - the automatic one and
      every decided request - so a second refund to one person is never
@@ -409,6 +409,9 @@ async function adminRefunds(request, env){
   return json({ ok: true, requests: rows, truncated: !!truncated, unreadable: unreadable || 0 });
 }
 
+/* How the owner answers one that was paid through PayPal. */
+const _refundByHand = (rec) => 'This was paid through PayPal, so send it back there: open the payment of ' + _fromMinor(rec.amount, rec.currency) + ' ' + String(rec.currency || 'usd').toUpperCase()
+  + ' made on ' + new Date(rec.paidAt).toISOString().slice(0, 10) + ' for ' + rec.email + ' (subscription ' + rec.subId + ') and press Refund. The plan ends and this request closes by themselves.';
 /* POST /v1/admin/refunds/decide { id, approve } */
 async function adminRefundDecide(request, env){
   { const g = await _adminGate(request, env, 'write', 20, 200); if (g) return g; }
@@ -431,8 +434,7 @@ async function adminRefundDecide(request, env){
   }
   /* PayPal's is made there. This closes, and the plan ends, when PayPal says it was
      (_refundAnswered, from 50d-paypal-events.js). */
-  if (rec.src === 'paypal') return json({ error: 'This was paid through PayPal, so send it back there: open the payment of ' + _fromMinor(rec.amount, rec.currency) + ' ' + String(rec.currency || 'usd').toUpperCase()
-    + ' made on ' + new Date(rec.paidAt).toISOString().slice(0, 10) + ' for ' + rec.email + ' (subscription ' + rec.subId + ') and press Refund. The plan ends and this request closes by themselves.', code: 'by_hand' }, 409);
+  if (rec.src === 'paypal') return json({ error: _refundByHand(rec), code: 'by_hand' }, 409);
   if (!env.STRIPE_SECRET_KEY) return json({ error: 'Payments are not connected on this deployment.', code: 'needs_service' }, 503);
   const inv = { id: rec.invoice, subId: rec.subId, charge: rec.charge, pi: rec.pi, amount: rec.amount, currency: rec.currency, cust: rec.cust || (await env.AMV_KV.get(`stripecust:${rec.email}`)) || '', pays: rec.pays || [] };
   const r = await _refundAtStripe(env, inv, rec.email, 'approved');

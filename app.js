@@ -20976,6 +20976,28 @@ function _creditOpen(){
 }
 try{ window._creditOpen = _creditOpen; }catch(e){}
 
+/* Whether the plan PayPal was agreed for is there yet: by its own subscription where
+   PayPal named it, else any plan that was not there before. */
+async function _awaitPaypal(sub){
+  const had=loadStr('amv_plan')||'free';
+  toast(T('Thank you. Your plan starts when PayPal takes the first payment, usually within a minute.'),'info',9000);
+  for(let i=0;i<24;i++){
+    await new Promise(r=>setTimeout(r,i<12?2500:7500));
+    if(!(window.AMV_API&&AMV_API.live&&S.user&&S.user.email)) return false;
+    try{
+      const d=await AMV_API.entitlement(S.user.email), ent=(d&&d.entitlement)||{};
+      if(!(ent.plan&&PLANS[ent.plan]&&ent.plan!=='free'&&(sub?ent.subId===sub:ent.plan!==had))) continue;
+      _setPlan(ent.plan,ent.via);
+      toast(T('Your {0} plan has started.').replace('{0}',_planName(ent.plan)),'success',6000);
+      if(S.tab==='billing') renderBillingView();
+      return true;
+    }catch(e){ /* asked again below; the last message covers giving up */ }
+  }
+  toast(T('PayPal has not taken the payment yet. Your plan starts as soon as it does, and Billing shows it.'),'warn',12000);
+  return false;
+}
+try{ window._awaitPaypal=_awaitPaypal; }catch(e){}
+
 function _checkPayReturn(){
   try{
     const q=new URLSearchParams(window.location.search);
@@ -20985,6 +21007,17 @@ function _checkPayReturn(){
     if(q.get('credit')==='1'){
       history.replaceState(null,'',window.location.pathname);
       toast(T('Payment received. Your extra usage will be on your balance within a minute.'),'success',7000);
+      return;
+    }
+    /* BACK FROM PAYPAL (Dec 22). Nothing here listened, so somebody who had just
+       agreed to pay came back to a page that said Free, and said nothing about it.
+       The address is not a receipt: the server is asked, for as long as PayPal may
+       take over the first payment. */
+    const pps=q.get('paypal_sub');
+    if(pps){
+      history.replaceState(null,'',window.location.pathname+window.location.hash);
+      if(pps==='success') _awaitPaypal(q.get('subscription_id')||'');
+      else toast(T('Nothing was paid. Your plan has not changed.'),'info',6000);
       return;
     }
     // --- marketplace purchase return ---
@@ -21118,8 +21151,10 @@ function _mountStripe(pk,plan){
           // The SERVER decides whether the plan is granted. Never assume the
           // charge worked: an unchecked response here would hand out paid
           // plans for free whenever the request failed or needed 3-D Secure.
-          const r=await fetchDeadline(AMV_API.base.replace(/\/$/,'')+'/v1/subscribe',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+AMV_API.token},body:JSON.stringify({plan,payment_method:paymentMethod.id})});
-          const d=await r.json().catch(()=>({}));
+          const d=await AMV_API._withAge(async()=>{
+            const r=await fetchDeadline(AMV_API.base.replace(/\/$/,'')+'/v1/subscribe',{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+AMV_API.token},body:JSON.stringify({plan,payment_method:paymentMethod.id})});
+            const j=await r.json().catch(()=>({})); j._ok=r.ok; return j;
+          });
           const fail=(msg)=>{ const el=$('stripe-card-errors'); if(el) el.textContent=msg; sb.disabled=false; sb.textContent='Pay $'+PLANS[plan].price+' / month'; };
           /* THE BANK ASKS THE PERSON TO CONFIRM (3-D Secure). The server has
              started the subscription and handed back the payment to confirm.
@@ -21143,9 +21178,9 @@ function _mountStripe(pk,plan){
             toast('Your bank confirmed the payment. Your plan starts as soon as the payment clears - usually within a minute.','info',9000);
             return;
           }
-          if(!r.ok || !d.ok){ fail(d.need || d.error || 'Payment was not completed.'); return; }   // no plan, no payment method saved
+          if(!d._ok || !d.ok){ fail(d.need || _refusalText(d,'Payment was not completed.')); return; }   // no plan, no payment method saved
           _setPlan(plan); closePaySheet(); renderBillingView(); toast('You are now on '+PLANS[plan].name+'!','success');
-        }catch(e){ const el=$('stripe-card-errors'); if(el) el.textContent='Could not complete subscription. Try again.'; sb.disabled=false; sb.textContent='Pay $'+PLANS[plan].price+' / month'; }
+        }catch(e){ const el=$('stripe-card-errors'); if(el) el.textContent=e&&e.code==='age_required'?e.message:'Could not complete subscription. Try again.'; sb.disabled=false; sb.textContent='Pay $'+PLANS[plan].price+' / month'; }
       });
     }catch(e){ const b=$('pay-body'); if(b) b.innerHTML='<div class="pay-err">Could not load secure payment field. Check your Stripe key.</div>'; }
   };
@@ -43732,9 +43767,14 @@ try{ window.AMVCompliance = AMVCompliance; }catch(e){}
    broken. Returns true once the answer is recorded. */
 async function _askBirthYear(){
   try{
-    if(AMVCompliance.ageKnown()) return true;
-    if(typeof _showModalAsync !== 'function') return false;
-    const v = await _showModalAsync({
+    /* ASKED BY THE SERVER, SO THE SERVER DOES NOT KNOW (Dec 22). A year this
+       browser already had - given before there was an account, or while the server
+       could not be reached - was taken for one the server had too. Nothing was
+       sent, and every payment was refused for a question nobody was shown. It is
+       sent again. */
+    let v = AMVCompliance._rec().birthYear;
+    if(!v && typeof _showModalAsync !== 'function') return false;
+    if(!v) v = await _showModalAsync({
       title:'What year were you born?',
       body:'Anything involving money is for over-18s only, so AMV has to ask once. Only the year is stored.',
       okText:'Confirm', cancelText:'Not now', placeholder:'e.g. 1994'

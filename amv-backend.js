@@ -24896,9 +24896,7 @@ async function adminUsers(request, env) {
      the setting was moved to an address nobody had proved - read every
      account. Operator access needs the account's address confirmed by a code
      from its inbox, for the owner and for an account flagged admin alike. */
-  /* Proved by a code from the inbox, or by a provider that verified the
-     address itself (Google, the company's own sign-in). */
-  const proved = !!(acct && (acct.emailVerifiedAt || ((acct.provider || 'email') !== 'email' && !acct.pwHash)));
+  const proved = _addressProved(acct);
   const isOwner = !!ownerEmail && String(claims.email).toLowerCase() === ownerEmail && proved;
   if(!isOwner && !(acct && acct.admin && proved)) {
     if (ownerEmail && String(claims.email).toLowerCase() === ownerEmail && !proved)
@@ -34865,8 +34863,20 @@ function _seatCovers(user, plan) {
    checkout asked both, PayPal one and the card form neither - so "charge back,
    then subscribe again" was stopped at one door of three. Asked after everything
    that is about this deployment, because a checkout that cannot open has no
-   business asking for a birth year, and before anything is charged. */
-async function _buyerRefused(env, user) {
+   business asking for a birth year, and before anything is charged.
+
+   TEST MONEY BUYS NOTHING FROM ANYBODY BUT THE OWNER. The go-live guide says to
+   try payments with test keys first, and with those in place whoever typed the
+   test card everybody knows was given a real plan - a year of it if they chose a
+   year - that went on after the real keys were put in. `via` is who would take
+   the payment. A staging copy, where strangers are the point, says so itself
+   (PAY_TEST_OPEN, wrangler.staging.toml). */
+const _payTesting = (env, via) => env.PAY_TEST_OPEN !== '1' && (via === 'paypal' ? env.PAYPAL_MODE !== 'live' : /^[sr]k_test_[A-Za-z0-9]{16}/.test(String(env.STRIPE_SECRET_KEY || '')));
+async function _buyerRefused(env, user, via) {
+  if (_payTesting(env, via) && !(String(env.OWNER_EMAIL || '').trim().toLowerCase() === user.email && _addressProved(await DB.get(env, 'acct', user.email)))) {
+    audit(env, 'test_payment_refused', { email: user.email, via: via || 'stripe' });
+    return json({ error: 'Payments are still being tried out here, so nothing can be bought yet. Nothing has been charged.', code: 'payments_testing' }, 503);
+  }
   if (!(await _abuseCheckoutAllowed(env, user.email))) {
     audit(env, 'abuse_checkout_blocked', { email: user.email });
     return json({ error: 'This account can\u2019t start a new subscription. Please contact support.', code: 'account_flagged' }, 403);
@@ -44303,7 +44313,9 @@ function _readinessReport(env, seen) {
       turnsOn: 'Correct links in every email, invite links, and shared conversation URLs.',
       how: put('APP_URL') },
     { id: 'payments', name: 'Payments', blocking: false, on: _has(env, 'STRIPE_SECRET_KEY'),
-      turnsOn: 'Checkout, subscriptions and the billing portal. Nobody can pay you without it.',
+      turnsOn: _has(env, 'STRIPE_SECRET_KEY') && _payTesting(env, 'stripe')
+        ? 'These are TEST keys. No real money is taken, so only the owner can buy: signed in at OWNER_EMAIL, with that address confirmed. Everybody else is told payments are not open yet. Put in the live keys when you are ready to sell.'
+        : 'Checkout, subscriptions and the billing portal. Nobody can pay you without it.',
       how: put('STRIPE_SECRET_KEY') },
     { id: 'paymentsInPage', name: 'Payment step inside AMV', blocking: false, on: _has(env, 'STRIPE_PUBLISHABLE_KEY'),
       turnsOn: 'Continue to payment shows Stripe’s secure checkout inside AMV’s own page - card details go into Stripe’s frame, never to AMV - with every method your Stripe account has switched on. Without it, payment opens Stripe’s own page instead.',
@@ -44538,7 +44550,7 @@ function _readinessReport(env, seen) {
       on: String((env && env.PAYPAL_MODE) || '') === 'live',
       turnsOn: String((env && env.PAYPAL_MODE) || '') === 'live'
         ? 'PayPal is pointed at the live API. Real money moves.'
-        : 'PayPal is in SANDBOX, which is the default. Checkouts complete against PayPal\u2019s test servers and no real money arrives. Set it to live when you are ready to be paid - only after the webhook above is verified.',
+        : 'PayPal is in SANDBOX, which is the default. Checkouts complete against PayPal\u2019s test servers and no real money arrives, so only the owner can start one. Set it to live when you are ready to be paid - only after the webhook above is verified.',
       how: put('PAYPAL_MODE', 'live') },
 
     { id: 'speech', name: 'Voice: hearing audio and speaking answers', blocking: false,
@@ -44797,6 +44809,8 @@ function _readinessReport(env, seen) {
        price id has been replaced; until then there is nothing to keep. */
     { id: 'legacyPrices', name: 'Prices people already pay (Stripe)', env: 'STRIPE_PRICE_LEGACY', set: _has(env, 'STRIPE_PRICE_LEGACY'),
       effect: 'A price in Stripe cannot change its amount, so a new price is a new id. When you replace a plan\u2019s price id, put the old one here as plan=price_id (several separated by commas, e.g. pro=price_123,elite=price_456): those subscriptions go on renewing at the price they signed up at, with the plan they pay for. Unset, nothing is kept - and a subscription on a replaced price would renew without its plan.' },
+    { id: 'payTestOpen', name: 'Anybody may pay with test money', env: 'PAY_TEST_OPEN', set: String((env && env.PAY_TEST_OPEN) || '') === '1',
+      effect: 'For a staging copy only. With test payment keys only the owner can start a payment, because the test card is one everybody knows; this lets everybody. Never set it on the real site.' },
     { id: 'legacyPaypal', name: 'Prices people already pay (PayPal)', env: 'PAYPAL_PLAN_LEGACY', set: _has(env, 'PAYPAL_PLAN_LEGACY'),
       effect: 'The same for PayPal billing plans: tier=P-... pairs, commas between, for plans you have replaced with new ones.' },
     { id: 'publicApiUrl', name: 'Unsubscribe links: this Worker\u2019s public address', env: 'PUBLIC_API_URL', set: _has(env, 'PUBLIC_API_URL'),
@@ -45583,7 +45597,7 @@ async function paypalSubscribe(request, env) {
      the gate did. The client asks and retries, the same way buying already
      does, so an existing customer is asked once rather than walled out of
      renewing. 428 says "answer this first"; 403 is the actual no. */
-  { const no = await _buyerRefused(env, user); if (no) return no; }
+  { const no = await _buyerRefused(env, user, 'paypal'); if (no) return no; }
   /* The same bound the card path has had all along, for the same reason: one
      account hammering this burns AMV's rate limit at PayPal, and the people
      who then cannot check out are everybody else. It was missing here because
@@ -51196,7 +51210,7 @@ async function _refundAtStripe(env, inv, email, why){
   for (const p of pays.length ? pays : [inv]) {
     const r = await _refundOneAtStripe(env, Object.assign({ currency: inv.currency }, p), email, why);
     if (r.code === 'already_refunded') { had++; continue; }
-    if (r.code) return all || had ? Object.assign(r, { error: 'Part of the money was sent back and the rest was not (' + r.error + '). Your plan has not changed. Try again to finish it.' }) : r;
+    if (r.code) return all || had ? Object.assign(r, { why: r.error, error: 'Part of the money was sent back and the rest was not. Your plan has not changed. Try again to finish it.' }) : r;
     all = all ? Object.assign(r.refund, { amount: _moneyRound(all.amount + r.refund.amount, inv.currency), status: all.status === 'pending' ? 'pending' : r.refund.status }) : r.refund;
   }
   return all ? { refund: all } : { code: 'already_refunded', error: 'This charge has already been refunded.' };
@@ -51309,7 +51323,7 @@ async function billingRefund(request, env){
         error: 'This charge cannot be refunded automatically. You can ask for a refund instead, and it will be looked at.' }, 400);
     const r = await _refundAtStripe(env, s.inv, user.email, 'auto');
     if (r.code) {
-      audit(env, 'refund_failed', { email: user.email, invoice: s.inv.id, code: r.code });
+      audit(env, 'refund_failed', { email: user.email, invoice: s.inv.id, code: r.code, why: String(r.why || r.error || '').slice(0, 160) });
       return json({ ok: false, code: r.code, error: r.error }, r.code === 'already_refunded' ? 409 : 502);
     }
     await DB.put(env, 'refunddone', s.inv.id, { at: Date.now(), email: user.email, refund: r.refund.id, why: 'auto' });
@@ -51355,7 +51369,7 @@ async function adminRefunds(request, env){
     .sort((a, b) => ((a.status === 'open') === (b.status === 'open') ? (b.at || 0) - (a.at || 0) : (a.status === 'open' ? -1 : 1)))
     .map(r => ({ id: r.id, email: r.email, at: r.at, status: r.status, reason: r.reason, usedPercent: r.usedPercent,
       amount: _fromMinor(r.amount, r.currency), currency: String(r.currency || 'usd').toUpperCase(), paidAt: r.paidAt,
-      why: r.why || [], decidedAt: r.decidedAt || 0, refund: r.refund || null, invoice: r.invoice || '' }));
+      why: r.why || [], decidedAt: r.decidedAt || 0, refund: r.refund || null, invoice: r.src === 'paypal' ? '' : r.invoice || '', byHand: r.src === 'paypal' && r.status === 'open' ? _refundByHand(r) : '' }));
   /* WHAT THE OWNER SEES BEFORE SAYING YES (Build 26 audit A220): for an open
      request, the earlier refunds on the same account - the automatic one and
      every decided request - so a second refund to one person is never
@@ -51375,6 +51389,9 @@ async function adminRefunds(request, env){
   return json({ ok: true, requests: rows, truncated: !!truncated, unreadable: unreadable || 0 });
 }
 
+/* How the owner answers one that was paid through PayPal. */
+const _refundByHand = (rec) => 'This was paid through PayPal, so send it back there: open the payment of ' + _fromMinor(rec.amount, rec.currency) + ' ' + String(rec.currency || 'usd').toUpperCase()
+  + ' made on ' + new Date(rec.paidAt).toISOString().slice(0, 10) + ' for ' + rec.email + ' (subscription ' + rec.subId + ') and press Refund. The plan ends and this request closes by themselves.';
 /* POST /v1/admin/refunds/decide { id, approve } */
 async function adminRefundDecide(request, env){
   { const g = await _adminGate(request, env, 'write', 20, 200); if (g) return g; }
@@ -51397,8 +51414,7 @@ async function adminRefundDecide(request, env){
   }
   /* PayPal's is made there. This closes, and the plan ends, when PayPal says it was
      (_refundAnswered, from 50d-paypal-events.js). */
-  if (rec.src === 'paypal') return json({ error: 'This was paid through PayPal, so send it back there: open the payment of ' + _fromMinor(rec.amount, rec.currency) + ' ' + String(rec.currency || 'usd').toUpperCase()
-    + ' made on ' + new Date(rec.paidAt).toISOString().slice(0, 10) + ' for ' + rec.email + ' (subscription ' + rec.subId + ') and press Refund. The plan ends and this request closes by themselves.', code: 'by_hand' }, 409);
+  if (rec.src === 'paypal') return json({ error: _refundByHand(rec), code: 'by_hand' }, 409);
   if (!env.STRIPE_SECRET_KEY) return json({ error: 'Payments are not connected on this deployment.', code: 'needs_service' }, 503);
   const inv = { id: rec.invoice, subId: rec.subId, charge: rec.charge, pi: rec.pi, amount: rec.amount, currency: rec.currency, cust: rec.cust || (await env.AMV_KV.get(`stripecust:${rec.email}`)) || '', pays: rec.pays || [] };
   const r = await _refundAtStripe(env, inv, rec.email, 'approved');

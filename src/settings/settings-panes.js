@@ -1233,14 +1233,19 @@ async function _billRefundFill(targetEl){
   try{ s = await AMV_API.refundState(); }catch(e){ return; }
   if(!box.isConnected || !s) return;
   if(s.ok === false){
-    if(s.code === 'team_member'){ box.innerHTML = '<p class="bill-rf-w">' + escH(T('Your plan is paid for by your team. The team owner can ask for a refund.')) + '</p>'; box.hidden = false; }
+    const whose = { team_member: T('Your plan is paid for by your team. The team owner can ask for a refund.'), family_member: T('Your plan is paid for by your family. Whoever pays for it can ask for a refund.') }[s.code];
+    if(whose){ box.innerHTML = '<p class="bill-rf-w">' + escH(whose) + '</p>'; box.hidden = false; }
     return;
   }
   const money = (n, c) => { try{ return new Intl.NumberFormat(undefined, { style:'currency', currency:c || 'USD' }).format(+n || 0); }catch(e){ return '$' + (+n || 0).toFixed(2); } };
   const day = (ms) => { try{ return new Date(ms).toLocaleDateString(undefined, { month:'short', day:'numeric' }); }catch(e){ return ''; } };
   const amt = money(s.charge && s.charge.amount, s.charge && s.charge.currency);
   const head = '<div class="bill-rf-t"><span class="bill-ar-n">' + escH(T('Refund')) + '</span></div>';
+  /* The card is given what the card paid; what credit paid is credit again. */
+  const creditSay = (c) => c && c.amount > 0 ? ' ' + T('The {0} of credit you used on it goes back on your balance.').replace('{0}', money(c.amount, c.currency)) : '';
+  const others = +s.people > 1 ? ' ' + T(loadStr('amv_plan') === 'family' ? 'Everybody in your family goes back to their own plan that day.' : 'Everybody in your team goes back to their own plan that day.') : '';
   const WHY = {
+    paypal: T('You pay through PayPal, so a person sends the money back.'),
     over_14_days: T('The last charge was more than 14 days ago.'),
     used_20_percent: T('More than 20% of this period has been used.'),
     refunded_this_year: T('You already had an automatic refund in the last 12 months.'),
@@ -1253,7 +1258,7 @@ async function _billRefundFill(targetEl){
     body = '<p class="bill-rf-w">' + escH(T('Your refund request was sent on {0}. It will be answered here.').replace('{0}', day(s.request.at))) + '</p>';
   } else if(s.auto){
     body = '<p class="bill-rf-w">' + escH(T('You can get a full refund of {0} for your charge on {1}. Your plan ends as soon as it is refunded.')
-              .replace('{0}', amt).replace('{1}', day(s.charge.paidAt))) + ' '
+              .replace('{0}', amt).replace('{1}', day(s.charge.paidAt)) + creditSay(s.credit)) + ' '
          + escH(T('{0} days left to ask.').replace('{0}', String(s.daysLeft))) + '</p>'
          + '<button class="btn bs bill-rf-b" type="button" id="bill-rf-go">' + escH(T('Refund {0}').replace('{0}', amt)) + '</button>';
   } else {
@@ -1274,12 +1279,12 @@ async function _billRefundFill(targetEl){
     const b = $('bill-rf-go'); if(!b) return;
     const asked = (typeof confirmModal === 'function') && confirmModal(
       T('Refund {0}?').replace('{0}', amt),
-      T('The whole charge goes back to your card, and your plan ends now and moves to Free. This cannot be undone.'),
+      T('The whole charge goes back to your card, and your plan ends now and moves to Free. This cannot be undone.') + creditSay(s.credit) + others,
       async () => {
         b.disabled = true; b.textContent = T('Refunding\u2026');
         try{
           const d = await AMV_API.refund({ mode:'auto' });
-          toast(T('Refunded {0}. It reaches your card in 5-10 days.').replace('{0}', money(d.refund && d.refund.amount, d.refund && d.refund.currency)), 'success', 7000);
+          toast(T('Refunded {0}. It reaches your card in 5-10 days.').replace('{0}', money(d.refund && d.refund.amount, d.refund && d.refund.currency)) + creditSay(d.credit), 'success', 7000);
           try{ if(typeof syncEntitlement === 'function') await syncEntitlement(); }catch(e){ try{ console.error('AMV: could not refresh the plan after a refund', e); }catch(_){} }
           renderBillingView(targetEl);
         }catch(e){
