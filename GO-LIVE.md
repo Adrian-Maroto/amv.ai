@@ -127,9 +127,27 @@ checkout would refuse. Add one later and it appears on its own.
 Manage billing opens Stripe's own page to change a card, download a receipt or
 cancel. Its default settings are the right ones: cancelling takes effect at the
 end of the paid period, and customers cannot switch plans or change quantities
-there. Do not turn those two on. AMV changes plans itself, crediting only what
-was not used; Stripe's page credits the days whatever was used, and somebody
-could then spend a whole allowance and take the money back.
+there. Do not turn those two on. AMV changes plans and seats itself, giving back
+only what was not used; Stripe's page credits the days whatever was used, and
+somebody could then spend a whole allowance and take the money back.
+
+#### Three things to switch on in Stripe before the first real payment
+
+None of them is a key, nothing fails without them, and each is something a
+customer or a tax office notices later.
+
+1. **Tax.** Whoever sells owes sales tax and VAT whether or not it was charged. A
+   business outside the EU owes VAT from its first sale to a person there, and the
+   UK is the same; US states ask past a threshold. Ask an accountant where you have
+   to register. Then switch on Stripe Tax (Dashboard > Tax), say where the business
+   is, and set `STRIPE_TAX` to `on`: every payment adds the right tax by itself.
+   Your readiness screen says "NO TAX IS ADDED" until it is.
+2. **Emails to customers** (Dashboard > Settings > Customer emails): successful
+   payments and refunds. AMV sends no receipt of its own, and somebody who does not
+   know what a charge was asks their bank.
+3. **Subscription emails** (Dashboard > Settings > Billing > Subscriptions and
+   emails): upcoming renewals, failed payments and cards about to expire. Several
+   places require a notice before a yearly plan renews.
 
 #### Try it with test keys first (about 20 minutes)
 
@@ -144,7 +162,10 @@ against a stand-in that refuses what Stripe's own definitions refuse. With
    cancelled in Stripe, the customer has that credit, and Billing shows it.
 4. Try to buy with the card 4000 0000 0000 0341 (it attaches, then declines).
    The plan you have is untouched a week later (use a Stripe test clock).
-5. Refund from Billing. The money goes back and the plan ends.
+5. Buy Teams for three people, then add two on the Team page. The charge is the
+   one the button said, and Stripe shows five seats. Go down to three: Billing
+   shows the day it starts, and nothing is charged or credited.
+6. Refund from Billing. The money goes back and the plan ends.
 
 The webhook secret is the one that is BLOCKING once payments are on: nothing
 else grants a plan when somebody pays, and nothing else revokes one when they

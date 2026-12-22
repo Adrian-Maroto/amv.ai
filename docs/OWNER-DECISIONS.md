@@ -67,6 +67,11 @@ Stripe account (GO-LIVE.md has the twenty-minute test).
 - **The Terms, section 6, say the same**, in one new sentence. Its wording is the
   owner's to change; the date at the top of the Terms was not moved, because
   nobody has paid under the old wording.
+- **A team changes its number of seats on its own page.** More seats are charged
+  at once for the days left, and bring an allowance for the same days; fewer start
+  at the next renewal with nothing given back; never fewer than the people in it.
+  Taken off the table: switching quantities on in Stripe's own page, which credits
+  days whatever was used and gave a whole month's allowance for one day's price.
 - An allowance starts when a paid month does, not when Stripe sends a message;
   a yearly plan is kept for its year; a declined upgrade costs nothing already
   paid for; a payment a bank takes back takes its credit with it.

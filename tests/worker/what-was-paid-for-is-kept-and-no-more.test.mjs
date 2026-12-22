@@ -25,7 +25,7 @@ const __dir = dirname(fileURLToPath(import.meta.url)), ROOT = join(__dir, '..', 
 mkdirSync(join(__dir, '.build'), { recursive: true });
 const harness = join(__dir, '.build', 'kept-and-no-more.harness.mjs');
 writeFileSync(harness, readFileSync(join(ROOT, 'amv-backend.js'), 'utf8') + `
-export { stripeWebhook, setEntitlement, runRenewalSweep, stripeSubscribe, stripeAutoRenew, stripeInvoices, stripePortal, stripeCheckout, billingRefund, billingRefundState, publicConfig,
+export { stripeWebhook, setEntitlement, runRenewalSweep, stripeSubscribe, stripeAutoRenew, stripeInvoices, stripePortal, stripeCheckout, creditCheckout, reconcilePayments, _pendStart, _packUSD, _creditBuyName, counter, _readinessReport, billingRefund, billingRefundState, publicConfig,
   paypalWebhook, _markPastDue, _billingSubjectOf, _periodKeyFor, _planOf, _planPriceUSD, _renewalState, _stripePeriod, _invoiceLine, _linePrice, _lineEvery, _chargeSub, DB };
 export function __setUser(fn){ requireUser = fn; }
 export function __setVerify(fn){ verifyStripeSignature = fn; }
@@ -187,6 +187,49 @@ section('Every call names its version and says only what Stripe knows');
   await run('refund state', W.billingRefundState(new Request('https://x/r'), env)); ok(answers['refund state'][1].auto === true, 'whether a refund is due', answers['refund state']);
   await run('refund', W.billingRefund(post('/r', { mode: 'auto' }), env)); ok(answers.refund[1].ok && answers.refund[1].endedAtStripe && await inForce() === 'free', 'and the refund itself', answers.refund);
   ok(S.calls.length > 12 && S.unpinned.length === 0, S.calls.length + ' calls, each naming the version it was written for', S.unpinned);
+}
+
+section('A payment nobody told AMV about is found, and is the whole of it');
+{
+  const lost = (id, more) => { S.sessions[id] = Object.assign({ id, status: 'complete', payment_status: 'paid', customer: 'cus_1', currency: 'usd', created: Math.floor(Date.now() / 1000) }, more); };
+  fresh(); env.STRIPE_PRICE_TEAM_SEAT = 'price_seat'; const pro = await buy(); clock.days(10);
+  const t = S.subscribe({ id: 'sub_lost', price: 'price_seat', minor: 2000, qty: 20 });
+  await W._pendStart(env, 'cs_lost', { provider: 'stripe', kind: 'plan', email: ME, plan: 'team' }); lost('cs_lost', { subscription: 'sub_lost', amount_total: 40000, metadata: { email: ME, plan: 'team', seats: '20' } });
+  clock.mins(20); const r = await W.reconcilePayments(env), e = await ent();
+  ok(r.rescued === 1 && e.plan === 'team' && e.custom.seats === 20, 'a team of twenty is twenty, not three', [r, e.custom]);
+  ok(e.subId === 'sub_lost' && pro.status === 'canceled' && S.balance('cus_1') < 0, 'with the subscription that pays for it, the old plan ended and credited', [e.subId, pro.status, S.balance('cus_1')]);
+  const again = await W.reconcilePayments(env); ok(again.checked === 0, 'once', again); void t;
+  await W.stripeAutoRenew(post('/v1/stripe/auto-renew', { on: false }), env); ok(S.subs.sub_lost.off === true, 'so auto-renew can be turned off', S.subs.sub_lost.off);
+  fresh(); S.paypal.subs = { 'I-LOST': { id: 'I-LOST', status: 'ACTIVE', create_time: new Date().toISOString() } }; await W._pendStart(env, 'I-LOST', { provider: 'paypal', email: ME, plan: 'pro' });
+  clock.mins(20); await W.reconcilePayments(env); ok((await ent()).plan === 'pro' && (await ent()).subId === 'I-LOST', 'the same at PayPal', await ent());
+  await paypal('BILLING.SUBSCRIPTION.CANCELLED', 'I-LOST', 'pro'); ok(await inForce() === 'free', 'and ending it there ends it here', await inForce());
+}
+
+section('A pack is worth what was sold, whatever the total says');
+{
+  const had = async () => +(await W.counter(env, W._creditBuyName(ME), { op: 'get' })).value || 0;
+  const paid = async (n, more, meta = {}) => { fresh(); await hook('checkout.session.completed', Object.assign({ id: 'cs_p' + n, payment_status: 'paid', payment_intent: 'pi_p' + n, currency: 'usd', metadata: Object.assign({ kind: 'usage_credit', subject: ME, email: ME }, meta) }, more)); return had(); };
+  ok(await paid(1, { amount_total: 1210, total_details: { amount_tax: 210 } }, { usd: '10' }) === 10, 'with tax on it, $10 of usage and not $12.10', await had());
+  ok(await paid(2, { amount_total: 1500, currency: 'jpy' }, { usd: '10' }) === 10, 'shown in yen, $10 and not fifteen hundred', await had());
+  ok(await paid(3, { amount_total: 1210, total_details: { amount_tax: 210 } }) === 10 && await paid(4, { amount_total: 2500 }) === 25, 'one sold before its size was written: what was paid, less its tax', await had());
+  ok(await paid(5, { amount_total: 1500, currency: 'jpy' }) === 0 && S.alerts.some(a => /pack_size_unknown/.test(a)), 'and one whose size cannot be known goes to a person, never guessed', S.alerts);
+  fresh(); await W._pendStart(env, 'cs_pk', { provider: 'stripe', kind: 'credit', email: ME, subject: ME }); S.sessions.cs_pk = { id: 'cs_pk', status: 'complete', payment_status: 'paid', payment_intent: 'pi_pk', amount_total: 3025, currency: 'usd', metadata: { kind: 'usage_credit', usd: '25', subject: ME, email: ME }, total_details: { amount_tax: 525 } };
+  clock.mins(20); await W.reconcilePayments(env); ok(await had() === 25, 'the same when the sweep finds it', await had());
+  const p = await (async () => { await W.creditCheckout(post('/k', { usd: 25 }), env); return S.calls[S.calls.length - 1].p; })(); ok(p.get('metadata[usd]') === '25', 'because the size is written on what is sold', [...p]);
+}
+
+section('Tax: added everywhere once it is switched on, and nothing pretends when it is not');
+{
+  fresh(); await buy(); const last = () => S.calls[S.calls.length - 1].p;
+  const go = async (what) => { await (what === 'plan' ? W.stripeCheckout(post('/c', { plan: 'elite' }), env) : what === 'new' ? W.stripeCheckout(post('/c', { plan: 'pro' }), env) : W.creditCheckout(post('/k', { usd: 10 }), env)); clock.mins(31); return last(); };
+  for (const v of [undefined, '', 'off', 'yes please']) { env.STRIPE_TAX = v; const p = await go('plan'); ok(![...p.keys()].some(k => /tax|customer_update/.test(k)), 'STRIPE_TAX ' + JSON.stringify(v) + ': the checkout as it was', [...p.keys()]); }
+  env.STRIPE_TAX = ' On '; let p = await go('plan');
+  ok(p.get('automatic_tax[enabled]') === 'true' && p.get('tax_id_collection[enabled]') === 'true' && p.get('customer_update[address]') === 'auto' && p.get('customer') === 'cus_1', 'on: worked out for where they are, with a company’s number, kept on the customer', [...p]);
+  store.delete('stripecust:' + ME); p = await go('new'); ok(p.get('automatic_tax[enabled]') === 'true' && !p.has('customer') && !p.has('customer_update[address]'), 'a first purchase, with no customer yet to keep it on', [...p.keys()]);
+  p = await go('pack'); ok(p.get('mode') === 'payment' && p.get('automatic_tax[enabled]') === 'true' && !p.has('tax_id_collection[enabled]'), 'a pack of extra usage too', [...p.keys()]);
+  fresh(); env.STRIPE_TAX = 'on'; await W.stripeSubscribe(post('/v1/subscribe', { plan: 'elite', payment_method: 'pm_1' }), env); ok(S.calls.find(c => c.method === 'POST' && c.path === 'subscriptions').p.get('automatic_tax[enabled]') === 'true', 'and the card form', 1);
+  const row = (e) => { const r = W._readinessReport(e), all = Object.values(r).filter(Array.isArray).flat(); return all.find(c => c && c.id === 'stripeTax'); };
+  ok(row({ STRIPE_SECRET_KEY: 'x' }).on === false && /^NO TAX IS ADDED/.test(row({ STRIPE_SECRET_KEY: 'x' }).turnsOn) && row({ STRIPE_SECRET_KEY: 'x', STRIPE_TAX: 'on' }).on === true, 'the owner’s readiness screen says when none is added', row({ STRIPE_SECRET_KEY: 'x' }));
 }
 if (report() > 0) process.exitCode = 1;
 done();

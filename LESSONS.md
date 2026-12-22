@@ -17036,3 +17036,25 @@ no call can skip. What arrives unasked (a webhook) is read in every shape its
 sender may use. A stand-in is written from the provider's own definitions,
 refuses a parameter the provider would refuse, and is never derived from the
 code it is testing.
+
+## 720 (Dec 22) - part of a price buys part of the thing
+
+A team's allowance is so much a seat, and it was given for every seat there was,
+however long it had been paid for. Seats are charged by the day, so a hundred
+and fifty added on the last day of a month cost one day each and brought a
+month's allowance each. Only the processor's own page could add them, and by
+default it does not, so the button led nowhere and the hole waited for whoever
+fixed the button.
+**Rule:** whatever is charged for part of a period is given for the same part.
+When a button does nothing because of somebody else's setting, work out what
+happens when that setting is on before telling anybody to turn it on.
+
+## 721 (Dec 22) - a break is caught only if the suite passed first
+
+Two assertions were tightened to catch two deliberate breaks, and both breaks
+were then "caught" - by an assertion that failed on the unbroken page as well,
+because nobody had run it. The full run found it an hour later, and behind it a
+real fault: an amount that could not be read was told to the customer as
+"nothing is left".
+**Rule:** a break script runs the suite unbroken first and stops if it fails.
+After an assertion changes, the next thing run is the thing it asserts about.

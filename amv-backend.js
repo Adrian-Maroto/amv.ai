@@ -17821,7 +17821,7 @@ async function stripeSubscribe(request, env){
       body: form({ 'invoice_settings[default_payment_method]':pm }) });
 
     const sr = await fetchDeadline('https://api.stripe.com/v1/subscriptions', { method:'POST', headers:sk,
-      body: form({ customer, 'items[0][price]':priceId, 'expand[0]':'latest_invoice.confirmation_secret' }) });
+      body: form(Object.assign({ customer, 'items[0][price]':priceId, 'expand[0]':'latest_invoice.confirmation_secret' }, _taxOn(env) ? { 'automatic_tax[enabled]':'true' } : {})) });
     const sd = await sr.json();
     if(!sr.ok) return json({ error:sd.error?.message || 'subscription failed' }, 402);
 
@@ -29305,7 +29305,8 @@ async function reconcilePayments(env) {
         if (d.status === 'ACTIVE') {
           const tier = _paypalTierOf(env, d.plan_id, p.plan);
           if (tier) {
-            await setEntitlement(env, p.email, tier, { source: 'paypal' });
+            /* The row is named by the subscription, so the plan is too. */
+            await setEntitlement(env, p.email, tier, { source: 'paypal', sub: row.id, eventAt: Date.parse(d.create_time || '') || Date.now() });
             rescued++;
             audit(env, 'payment_reconciled', { provider: 'paypal', email: p.email, plan: tier });
             await alertOnce(env, 'pay_reconciled',
@@ -29340,9 +29341,11 @@ async function reconcilePayments(env) {
                                    amountCents: d.amount_total, currency: d.currency, ref: d.payment_intent || row.id });
         } else if (p.kind === 'credit') {
           await _creditGrant(env, { subject: p.subject || p.email, email: p.email,
-                                    usd: _fromMinor(Math.round(+d.amount_total || 0), d.currency), ref: d.payment_intent || row.id });
+                                    usd: _packUSD(d), ref: _stripeId(d.payment_intent) || row.id });
         } else if (p.plan) {
-          await setEntitlement(env, p.email, p.plan, { source: 'stripe' });
+          /* What was asked for is AMV's own note of it; the rest is Stripe's
+             session. Dated when it was opened, so anything heard since stands. */
+          await _checkoutPlanPaid(env, Object.assign({}, d, { id: row.id, metadata: Object.assign({ email: p.email, plan: p.plan }, d.metadata) }), 1000 * (+d.created || 0) || Date.now());
         }
         rescued++;
         audit(env, 'payment_reconciled', { provider: 'stripe', email: p.email, kind: p.kind || 'plan', plan: p.plan || '' });
@@ -36410,6 +36413,7 @@ async function stripeCheckout(request, env) {
     form.set('subscription_data[metadata][plan]', 'team');
   }
 
+  _payTax(env, form);
   const r = await fetchDeadline('https://api.stripe.com/v1/checkout/sessions', {
     method: 'POST',
     headers: { 'Authorization': `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded',
@@ -36441,6 +36445,22 @@ function _payEmbedded(env, body){ return !!(body && body.embedded === true && en
 function _payReturnTo(form, embedded, okUrl, cancelUrl){
   if(embedded){ form.set('ui_mode', 'embedded_page'); form.set('return_url', okUrl + (okUrl.indexOf('?') >= 0 ? '&' : '?') + 'session_id={CHECKOUT_SESSION_ID}'); }
   else { form.set('success_url', okUrl); form.set('cancel_url', cancelUrl); }
+}
+/* SALES TAX AND VAT (Dec 22). No payment added any, and nothing said so. Tax is
+   owed by whoever sells, charged or not: a business outside the EU owes VAT from
+   its first sale to a person there, so unadded it comes out of the price. Which
+   taxes, and where, is Stripe Tax's to know once the owner has told it where the
+   business is registered, so this is a switch and never a table of rates.
+   STRIPE_TAX=on: every checkout adds the tax of where the buyer is and a plan's
+   checkout takes a company's tax number; renewals and added seats follow the
+   subscription. Anything else: exactly as before. Stripe refuses the checkout
+   when Stripe Tax is not set up, so a sale is never made without its tax. */
+function _taxOn(env){ return String((env && env.STRIPE_TAX) || '').trim().toLowerCase() === 'on'; }
+function _payTax(env, form){
+  if(!_taxOn(env)) return;
+  form.set('automatic_tax[enabled]', 'true');
+  if(form.get('mode') === 'subscription') form.set('tax_id_collection[enabled]', 'true');
+  if(form.has('customer')){ form.set('customer_update[address]', 'auto'); form.set('customer_update[name]', 'auto'); }
 }
 function _payHeaders(embedded){ return embedded ? { 'Stripe-Version': STRIPE_EMBED_VERSION } : {}; }
 function _payAnswer(env, d, embedded, extra){
@@ -37565,7 +37585,9 @@ async function creditCheckout(request, env){
   form.set('metadata[kind]', 'usage_credit');
   form.set('metadata[subject]', subject);
   form.set('metadata[email]', user.email);
+  form.set('metadata[usd]', String(usd));             // what it is worth, whatever tax is added (_packUSD)
   form.set('payment_intent_data[metadata][kind]', 'usage_credit');
+  _payTax(env, form);
   /* One session per pack per attempt (B23-28): a double-click buys nothing twice. */
   const r = await fetchDeadline('https://api.stripe.com/v1/checkout/sessions', { method: 'POST',
     headers: { 'Authorization': 'Bearer ' + env.STRIPE_SECRET_KEY, 'Content-Type': 'application/x-www-form-urlencoded',
@@ -37576,6 +37598,51 @@ async function creditCheckout(request, env){
   await _pendStart(env, d.id, { provider: 'stripe', kind: 'credit', email: user.email, subject });
   audit(env, 'credit_checkout', { by: user.email, usd });
   return embedded ? _payAnswer(env, d, true) : json({ ok: true, url: d.url });
+}
+
+/* A PLAN PAID FOR AT CHECKOUT, whoever hears of it first: the webhook, or the
+   sweep when the webhook never came (runPendingSweep). One function, because the
+   sweep had a shorter copy of its own. It granted the plan and did not say which
+   subscription pays for it - so auto-renew could not be changed, the plan it
+   replaced went on being billed, and a team of twenty had three seats. */
+async function _checkoutPlanPaid(env, obj, at) {
+  const email = (obj.metadata?.email || obj.client_reference_id || obj.customer_email || '').toLowerCase();
+  const plan = obj.metadata?.plan || 'pro';
+  if (!email) return false;
+  await _pendDone(env, obj.id);        // finished the normal way
+  /* This metadata was written by AMV when it created the session, not by
+     the browser, so the seat count here is ours. It grants immediately so
+     somebody who just paid is not left waiting on a second event - and
+     the subscription event that follows reads the real quantity off
+     Stripe and corrects this if they ever diverge. */
+  const first = { source: 'stripe', sub: _stripeId(obj.subscription) };
+  if (plan === 'team') first.custom = { seats: _teamSeatCount({ seats: obj.metadata?.seats }) };
+  /* Bound first, both directions: what is left of a plan this one replaces is
+     credited to this customer (_settlePlanLeft). */
+  const customer = _stripeId(obj.customer);
+  if (customer) await _linkCustomer(env, email, customer);
+  await setEntitlement(env, email, plan, { ...first, eventAt: at });
+  /* The plan they just bought replaces the one they had. Stripe does not know
+     that - a Checkout upgrade is a second subscription, not an edit - so the
+     old one has to be stopped here or they pay twice. */
+  if (customer) await _cancelSupersededSubs(env, customer, first.sub, email);
+  // Record the initial subscription payment so it shows in admin finance
+  // even beyond Stripe's own retention window.
+  const amt = _fromMinor(obj.amount_total != null ? obj.amount_total : 0, obj.currency);   // minor units of ITS currency (Nov 8 audit FIN-029)
+  if (amt > 0) await _recordTxn(env, { provider: 'stripe', email, amount: amt,
+    currency: (obj.currency || 'usd').toUpperCase(), kind: plan, status: 'succeeded', ref: first.sub || obj.id || '' });
+  return true;
+}
+/* WHAT A PACK OF EXTRA USAGE IS WORTH: the size AMV sold, which it wrote on the
+   session itself. It was read from the total paid, so tax added at checkout
+   would have come back as usage, and a total shown in another currency counted
+   as that many dollars. A session made before the size was written is worth what
+   was paid without its tax, and only where that was dollars. */
+function _packUSD(o) {
+  const sold = +(o && o.metadata && o.metadata.usd) || 0;
+  if (sold > 0) return Math.min(sold, CREDIT_MAX_USD);
+  if (String((o && o.currency) || 'usd').toLowerCase() !== 'usd') return 0;
+  return _fromMinor(Math.max(0, Math.round(+(o && o.amount_total) || 0) - Math.round(+(o && o.total_details && o.total_details.amount_tax) || 0)), 'usd');
 }
 
 async function stripeWebhook(request, env, ctx) {
@@ -37640,9 +37707,11 @@ async function stripeWebhook(request, env, ctx) {
 
       /* Extra usage: credited from what Stripe says was paid, once. */
       if (obj.metadata?.kind === 'usage_credit') {
-        await _creditGrant(env, { subject: String(obj.metadata.subject || '').toLowerCase(),
+        const pack = _packUSD(obj);
+        if (!(pack > 0)) await _paymentReview(env, evt, 'pack_size_unknown', { session: obj.id || '', amount: obj.amount_total || 0, currency: obj.currency || '' });
+        else await _creditGrant(env, { subject: String(obj.metadata.subject || '').toLowerCase(),
           email: String(obj.metadata.email || obj.customer_email || '').toLowerCase(),
-          usd: _fromMinor(Math.round(+obj.amount_total || 0), obj.currency), ref: obj.payment_intent || obj.id });
+          usd: pack, ref: _stripeId(obj.payment_intent) || obj.id });
         await _pendDone(env, obj.id);
         return new Response('ok', { status: 200 });
       }
@@ -37659,34 +37728,7 @@ async function stripeWebhook(request, env, ctx) {
         await _pendDone(env, obj.id);          // finished the normal way
         return new Response('ok', { status: 200 });
       }
-      const email = (obj.metadata?.email || obj.client_reference_id || obj.customer_email || '').toLowerCase();
-      const plan = obj.metadata?.plan || 'pro';
-      if (email) {
-        await _pendDone(env, obj.id);        // finished the normal way
-        /* This metadata was written by AMV when it created the session, not by
-           the browser, so the seat count here is ours. It grants immediately so
-           somebody who just paid is not left waiting on a second event - and
-           the subscription event that follows reads the real quantity off
-           Stripe and corrects this if they ever diverge. */
-        const first = { source: 'stripe', sub: _stripeId(obj.subscription) };
-        if (plan === 'team') first.custom = { seats: _teamSeatCount({ seats: obj.metadata?.seats }) };
-        /* Bound first, both directions: what is left of a plan this one
-           replaces is credited to this customer (_settlePlanLeft). */
-        if (obj.customer) await _linkCustomer(env, email, obj.customer);
-        await setEntitlement(env, email, plan, { ...first, eventAt: evtAt });
-        if (obj.customer) {
-          /* The plan they just bought replaces the one they had. Stripe does
-             not know that - a Checkout upgrade is a second subscription, not an
-             edit - so the old one has to be stopped here or they pay twice. */
-          await _cancelSupersededSubs(env, obj.customer, _stripeId(obj.subscription), email);
-        }
-        // Record the initial subscription payment so it shows in admin finance
-        // even beyond Stripe's own retention window.
-        const amt = _fromMinor(obj.amount_total != null ? obj.amount_total : 0, obj.currency);   // minor units of ITS currency (Nov 8 audit FIN-029)
-        if (amt > 0) await _recordTxn(env, { provider: 'stripe', email, amount: amt,
-          currency: (obj.currency || 'usd').toUpperCase(), kind: plan, status: 'succeeded',
-          ref: _stripeId(obj.subscription) || obj.id || '' });
-      }
+      await _checkoutPlanPaid(env, obj, evtAt);
     } else if (type === 'checkout.session.async_payment_failed') {
       /* The voucher expired, or the direct debit came back. Nothing was granted
          when the session completed, so there is nothing to take away - what
@@ -38362,7 +38404,7 @@ async function teamSeats(request, env) {
   if (quote) {
     const left = Math.max(0, Math.min(1, (period.end - at) / Math.max(1, period.end - period.start)));
     return json({ ok: true, seats: held, to, people, every: price.recurring && price.recurring.interval === 'year' ? 'year' : 'month', each: money(each), total: money(each * to),
-      charge: to > held ? money(each * (to - held) * left) : null, days: Math.max(1, Math.ceil((period.end - at) / 86400000)), from: to < held ? period.end : 0, next: cut });
+      charge: to > held ? money(each * (to - held) * left) : null, days: Math.max(1, Math.ceil((period.end - at) / 86400000)), from: to < held ? period.end : 0, next: cut, tax: _taxOn(env) });
   }
 
   if (!(await _claimOnce(env, 'teamseats', user.email, 60))) return no('busy', 'The number of seats is being changed already. Give it a moment.', 409);
@@ -40123,6 +40165,7 @@ async function marketBuy(request, env) {
   form.set('metadata[itemId]', id);
   form.set('metadata[buyer]', user.email);
   form.set('metadata[seller]', it.authorEmail || '');
+  _payTax(env, form);
 
   const r = await fetchDeadline('https://api.stripe.com/v1/checkout/sessions', {
     method: 'POST',
@@ -43836,6 +43879,16 @@ function _readinessReport(env, seen) {
       turnsOn: 'Buying a plan by the year instead of by the month. Each is a second price object on the same product in Stripe, with a yearly interval - AMV never computes a yearly amount of its own, it opens checkout with whichever price you created, so the discount is whatever you set it to. Plans with no yearly price are simply not offered yearly.',
       how: put('STRIPE_PRICE_PRO_YEAR') + ', ' + put('STRIPE_PRICE_ELITE_YEAR') + ' and ' + put('STRIPE_PRICE_ULTRA_YEAR')
            + ' (and ' + put('STRIPE_PRICE_TEAM_SEAT_YEAR') + ' for Teams)' },
+
+    /* TAX IS OWED WHETHER OR NOT IT WAS CHARGED, and a checkout that adds none
+       looks finished. Said here because nowhere else would: no payment fails,
+       and the bill arrives with the first return. */
+    { id: 'stripeTax', name: 'Sales tax and VAT added at checkout (Stripe Tax)', blocking: false,
+      on: _taxOn(env),
+      turnsOn: _has(env, 'STRIPE_SECRET_KEY') && !_taxOn(env)
+        ? 'NO TAX IS ADDED TO ANY PAYMENT NOW. A business outside the EU owes VAT from its first sale to a person there, the UK is the same, and US states ask for sales tax past a threshold - owed by you whether or not the customer paid it. Ask an accountant where you have to register.'
+        : 'Adding the tax of where the buyer is to every payment, and taking a company\u2019s tax number. Without it tax is owed all the same and comes out of the price.',
+      how: 'Switch on Stripe Tax in the Stripe dashboard and say where the business is and where it is registered, then ' + put('STRIPE_TAX') + ' with the value on' },
 
     /* THE FAMILY PLAN IS CLOSED (owner, Build 23 and Dec 21). Nobody new can
        buy it. Its price matters only to a deployment that already has families

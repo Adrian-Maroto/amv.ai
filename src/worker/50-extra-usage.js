@@ -218,7 +218,9 @@ async function creditCheckout(request, env){
   form.set('metadata[kind]', 'usage_credit');
   form.set('metadata[subject]', subject);
   form.set('metadata[email]', user.email);
+  form.set('metadata[usd]', String(usd));             // what it is worth, whatever tax is added (_packUSD)
   form.set('payment_intent_data[metadata][kind]', 'usage_credit');
+  _payTax(env, form);
   /* One session per pack per attempt (B23-28): a double-click buys nothing twice. */
   const r = await fetchDeadline('https://api.stripe.com/v1/checkout/sessions', { method: 'POST',
     headers: { 'Authorization': 'Bearer ' + env.STRIPE_SECRET_KEY, 'Content-Type': 'application/x-www-form-urlencoded',
@@ -229,6 +231,51 @@ async function creditCheckout(request, env){
   await _pendStart(env, d.id, { provider: 'stripe', kind: 'credit', email: user.email, subject });
   audit(env, 'credit_checkout', { by: user.email, usd });
   return embedded ? _payAnswer(env, d, true) : json({ ok: true, url: d.url });
+}
+
+/* A PLAN PAID FOR AT CHECKOUT, whoever hears of it first: the webhook, or the
+   sweep when the webhook never came (runPendingSweep). One function, because the
+   sweep had a shorter copy of its own. It granted the plan and did not say which
+   subscription pays for it - so auto-renew could not be changed, the plan it
+   replaced went on being billed, and a team of twenty had three seats. */
+async function _checkoutPlanPaid(env, obj, at) {
+  const email = (obj.metadata?.email || obj.client_reference_id || obj.customer_email || '').toLowerCase();
+  const plan = obj.metadata?.plan || 'pro';
+  if (!email) return false;
+  await _pendDone(env, obj.id);        // finished the normal way
+  /* This metadata was written by AMV when it created the session, not by
+     the browser, so the seat count here is ours. It grants immediately so
+     somebody who just paid is not left waiting on a second event - and
+     the subscription event that follows reads the real quantity off
+     Stripe and corrects this if they ever diverge. */
+  const first = { source: 'stripe', sub: _stripeId(obj.subscription) };
+  if (plan === 'team') first.custom = { seats: _teamSeatCount({ seats: obj.metadata?.seats }) };
+  /* Bound first, both directions: what is left of a plan this one replaces is
+     credited to this customer (_settlePlanLeft). */
+  const customer = _stripeId(obj.customer);
+  if (customer) await _linkCustomer(env, email, customer);
+  await setEntitlement(env, email, plan, { ...first, eventAt: at });
+  /* The plan they just bought replaces the one they had. Stripe does not know
+     that - a Checkout upgrade is a second subscription, not an edit - so the
+     old one has to be stopped here or they pay twice. */
+  if (customer) await _cancelSupersededSubs(env, customer, first.sub, email);
+  // Record the initial subscription payment so it shows in admin finance
+  // even beyond Stripe's own retention window.
+  const amt = _fromMinor(obj.amount_total != null ? obj.amount_total : 0, obj.currency);   // minor units of ITS currency (Nov 8 audit FIN-029)
+  if (amt > 0) await _recordTxn(env, { provider: 'stripe', email, amount: amt,
+    currency: (obj.currency || 'usd').toUpperCase(), kind: plan, status: 'succeeded', ref: first.sub || obj.id || '' });
+  return true;
+}
+/* WHAT A PACK OF EXTRA USAGE IS WORTH: the size AMV sold, which it wrote on the
+   session itself. It was read from the total paid, so tax added at checkout
+   would have come back as usage, and a total shown in another currency counted
+   as that many dollars. A session made before the size was written is worth what
+   was paid without its tax, and only where that was dollars. */
+function _packUSD(o) {
+  const sold = +(o && o.metadata && o.metadata.usd) || 0;
+  if (sold > 0) return Math.min(sold, CREDIT_MAX_USD);
+  if (String((o && o.currency) || 'usd').toLowerCase() !== 'usd') return 0;
+  return _fromMinor(Math.max(0, Math.round(+(o && o.amount_total) || 0) - Math.round(+(o && o.total_details && o.total_details.amount_tax) || 0)), 'usd');
 }
 
 async function stripeWebhook(request, env, ctx) {
@@ -293,9 +340,11 @@ async function stripeWebhook(request, env, ctx) {
 
       /* Extra usage: credited from what Stripe says was paid, once. */
       if (obj.metadata?.kind === 'usage_credit') {
-        await _creditGrant(env, { subject: String(obj.metadata.subject || '').toLowerCase(),
+        const pack = _packUSD(obj);
+        if (!(pack > 0)) await _paymentReview(env, evt, 'pack_size_unknown', { session: obj.id || '', amount: obj.amount_total || 0, currency: obj.currency || '' });
+        else await _creditGrant(env, { subject: String(obj.metadata.subject || '').toLowerCase(),
           email: String(obj.metadata.email || obj.customer_email || '').toLowerCase(),
-          usd: _fromMinor(Math.round(+obj.amount_total || 0), obj.currency), ref: obj.payment_intent || obj.id });
+          usd: pack, ref: _stripeId(obj.payment_intent) || obj.id });
         await _pendDone(env, obj.id);
         return new Response('ok', { status: 200 });
       }
@@ -312,34 +361,7 @@ async function stripeWebhook(request, env, ctx) {
         await _pendDone(env, obj.id);          // finished the normal way
         return new Response('ok', { status: 200 });
       }
-      const email = (obj.metadata?.email || obj.client_reference_id || obj.customer_email || '').toLowerCase();
-      const plan = obj.metadata?.plan || 'pro';
-      if (email) {
-        await _pendDone(env, obj.id);        // finished the normal way
-        /* This metadata was written by AMV when it created the session, not by
-           the browser, so the seat count here is ours. It grants immediately so
-           somebody who just paid is not left waiting on a second event - and
-           the subscription event that follows reads the real quantity off
-           Stripe and corrects this if they ever diverge. */
-        const first = { source: 'stripe', sub: _stripeId(obj.subscription) };
-        if (plan === 'team') first.custom = { seats: _teamSeatCount({ seats: obj.metadata?.seats }) };
-        /* Bound first, both directions: what is left of a plan this one
-           replaces is credited to this customer (_settlePlanLeft). */
-        if (obj.customer) await _linkCustomer(env, email, obj.customer);
-        await setEntitlement(env, email, plan, { ...first, eventAt: evtAt });
-        if (obj.customer) {
-          /* The plan they just bought replaces the one they had. Stripe does
-             not know that - a Checkout upgrade is a second subscription, not an
-             edit - so the old one has to be stopped here or they pay twice. */
-          await _cancelSupersededSubs(env, obj.customer, _stripeId(obj.subscription), email);
-        }
-        // Record the initial subscription payment so it shows in admin finance
-        // even beyond Stripe's own retention window.
-        const amt = _fromMinor(obj.amount_total != null ? obj.amount_total : 0, obj.currency);   // minor units of ITS currency (Nov 8 audit FIN-029)
-        if (amt > 0) await _recordTxn(env, { provider: 'stripe', email, amount: amt,
-          currency: (obj.currency || 'usd').toUpperCase(), kind: plan, status: 'succeeded',
-          ref: _stripeId(obj.subscription) || obj.id || '' });
-      }
+      await _checkoutPlanPaid(env, obj, evtAt);
     } else if (type === 'checkout.session.async_payment_failed') {
       /* The voucher expired, or the direct debit came back. Nothing was granted
          when the session completed, so there is nothing to take away - what

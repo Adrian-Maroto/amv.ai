@@ -78,6 +78,12 @@ section('What did not happen is not claimed');
   ok(r.off && !/Add/.test(r.go), 'no figure, no button that takes money', r);
 }
 
+section('Where tax is added, it says so');
+{
+  const r = await page.evaluate(async () => { await draw(team()); answer = { quote: Object.assign(quote(9), { tax: true }) }; await pick(9); answer = null; return box(); });
+  ok(/Then \$180\.00 a month\. Tax is added where it applies\.$/.test(r.say), 'after the figure, which is before it', r.say);
+}
+
 section('A slow answer about another number is not shown');
 {
   const r = await page.evaluate(async () => { await draw(team()); let go; hold = new Promise(x => { go = x; }); pick(12); await wait(40); hold = null; await pick(8); go(); await wait(200); return box(); });

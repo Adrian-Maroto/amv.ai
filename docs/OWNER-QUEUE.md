@@ -534,11 +534,13 @@ payments are off on the live site.
 5. **(Done Dec 22.)** Changing plans lost what was left of the old one, and a replaced
    PayPal plan went on being billed. What was not used is now credited to the next
    payment, never more (A124).
-6. **Next: a team changes its seats inside AMV.** "Change seats" opens Stripe's page,
-   which does not allow it unless it is switched on there - and if it is, seats added
-   on the last day bring a whole month's allowance for one day's price. AMV should
-   charge for the days left, give an allowance for the same days, and let a smaller
-   number start at the next renewal.
+6. **(Done Dec 22.) A team changes its seats inside AMV.** "Change seats" opened
+   Stripe's page, which does not allow it unless it is switched on there - and if it
+   was, seats added on the last day brought a whole month's allowance for one day's
+   price. Now the owner picks a number on the Team page: more seats start at once, for
+   the days left, with an allowance for the same days, and the button says how much;
+   fewer start at the next renewal and can be taken back until then; never fewer than
+   the people in the team.
 7. **Needs test keys:** the twenty-minute run in GO-LIVE.md. Everything above is checked
    against a stand-in for Stripe, not against Stripe.
 

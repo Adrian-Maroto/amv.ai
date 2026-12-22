@@ -390,6 +390,7 @@ async function stripeCheckout(request, env) {
     form.set('subscription_data[metadata][plan]', 'team');
   }
 
+  _payTax(env, form);
   const r = await fetchDeadline('https://api.stripe.com/v1/checkout/sessions', {
     method: 'POST',
     headers: { 'Authorization': `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded',
@@ -421,6 +422,22 @@ function _payEmbedded(env, body){ return !!(body && body.embedded === true && en
 function _payReturnTo(form, embedded, okUrl, cancelUrl){
   if(embedded){ form.set('ui_mode', 'embedded_page'); form.set('return_url', okUrl + (okUrl.indexOf('?') >= 0 ? '&' : '?') + 'session_id={CHECKOUT_SESSION_ID}'); }
   else { form.set('success_url', okUrl); form.set('cancel_url', cancelUrl); }
+}
+/* SALES TAX AND VAT (Dec 22). No payment added any, and nothing said so. Tax is
+   owed by whoever sells, charged or not: a business outside the EU owes VAT from
+   its first sale to a person there, so unadded it comes out of the price. Which
+   taxes, and where, is Stripe Tax's to know once the owner has told it where the
+   business is registered, so this is a switch and never a table of rates.
+   STRIPE_TAX=on: every checkout adds the tax of where the buyer is and a plan's
+   checkout takes a company's tax number; renewals and added seats follow the
+   subscription. Anything else: exactly as before. Stripe refuses the checkout
+   when Stripe Tax is not set up, so a sale is never made without its tax. */
+function _taxOn(env){ return String((env && env.STRIPE_TAX) || '').trim().toLowerCase() === 'on'; }
+function _payTax(env, form){
+  if(!_taxOn(env)) return;
+  form.set('automatic_tax[enabled]', 'true');
+  if(form.get('mode') === 'subscription') form.set('tax_id_collection[enabled]', 'true');
+  if(form.has('customer')){ form.set('customer_update[address]', 'auto'); form.set('customer_update[name]', 'auto'); }
 }
 function _payHeaders(embedded){ return embedded ? { 'Stripe-Version': STRIPE_EMBED_VERSION } : {}; }
 function _payAnswer(env, d, embedded, extra){

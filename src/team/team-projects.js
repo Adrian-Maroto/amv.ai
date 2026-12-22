@@ -667,7 +667,7 @@ function _seatBoxWire(team){
     if(n < held) return show(T('{0} seats from {1}, at {2}. You keep {3} until then, and nothing is charged now.').replace('{0}', n).replace('{1}', () => _seatDay(q.from)).replace('{2}', () => per(q)).replace('{3}', held), T('Go down to {0} seats').replace('{0}', n), true);
     if(!q.charge) return show(_seatWhyNot(null), '', false);    // no figure, no button that takes money
     const cost = _quoteText(q.charge);
-    show(T('About {0} now for the {1} days left, with an allowance for the same days. Then {2}.').replace('{0}', () => cost).replace('{1}', q.days).replace('{2}', () => per(q)),
+    show(T('About {0} now for the {1} days left, with an allowance for the same days. Then {2}.').replace('{0}', () => cost).replace('{1}', q.days).replace('{2}', () => per(q)) + (q.tax ? ' ' + T('Tax is added where it applies.') : ''),
       (n - held === 1 ? T('Add 1 seat for about {0}').replace('{0}', () => cost) : T('Add {0} seats for about {1}').replace('{0}', n - held).replace('{1}', () => cost)), true);
   };
   on(el, 'input', () => { clearTimeout(timer); _seatAsk++; go.disabled = true; timer = setTimeout(paint, 350); });

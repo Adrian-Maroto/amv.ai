@@ -60,7 +60,7 @@ section('More seats start now, for the days left');
 {
   fresh(); const s = await buy(5, 3); clock.at('2026-12-21T00:00:00Z');       // 15.5 days left of 31
   const q = await seats(8, true), wrote = S.calls.filter(c => c.method !== 'GET').length;
-  ok(q.ok && q.seats === 5 && q.to === 8 && near(q.charge.amount, 3 * SEAT * (15.5 / 31)) && q.days === 16 && q.total.amount === 8 * SEAT && q.every === 'month' && wrote === 0, 'asked first: about $30 for three seats and half a month, then $160', q);
+  ok(q.ok && q.seats === 5 && q.to === 8 && near(q.charge.amount, 3 * SEAT * (15.5 / 31)) && q.days === 16 && q.total.amount === 8 * SEAT && q.every === 'month' && q.tax === false && wrote === 0, 'asked first: about $30 for three seats and half a month, then $160', q);
   const r = await seats(8);
   ok(r.ok && r.seats === 8 && near(r.paid.amount, q.charge.amount) && s.qty === 8, 'then charged that, now, by Stripe', [r, s.qty]);
   ok(S.calls.some(c => c.method === 'POST' && c.p.get('proration_behavior') === 'always_invoice' && c.p.get('payment_behavior') === 'error_if_incomplete'), 'at once, and not at all if the card will not pay', 1);

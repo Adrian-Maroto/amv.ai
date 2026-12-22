@@ -24,7 +24,7 @@ const J = (o, status = 200) => new Response(o === null ? null : JSON.stringify(o
 const refuse = (message, status = 400) => J({ error: { message } }, status);
 
 export function strictStripe() {
-  const S = { subs: {}, invoices: {}, txns: [], calls: [], unpinned: [], alerts: [], keys: new Map(), n: 0, cash: 0,
+  const S = { subs: {}, invoices: {}, sessions: {}, txns: [], calls: [], unpinned: [], alerts: [], keys: new Map(), n: 0, cash: 0,
               fail: () => 0, paypal: { token: true, cancel: 204, ended: [] } };
   const sec = (t) => Math.floor((t === undefined ? Date.now() : t) / 1000);
 
@@ -71,7 +71,7 @@ export function strictStripe() {
   const byId = (id) => S.subs[id] ? J(S.sub(S.subs[id])) : refuse('No such subscription', 404);
   const ROUTES = [
     ['GET', /^subscriptions$/, ['status', 'limit', 'customer', 'price', 'starting_after', 'expand'], (m, p) => J({ data: Object.values(S.subs).filter(s => s.customer === p.get('customer') && (p.get('status') === 'all' || s.status === (p.get('status') || 'active'))).map(s => S.sub(s)) })],
-    ['POST', /^subscriptions$/, ['customer', 'items', 'expand', 'metadata'], (m, p) => {
+    ['POST', /^subscriptions$/, ['customer', 'items', 'expand', 'metadata', 'automatic_tax'], (m, p) => {
       if (/payment_intent/.test(p.get('expand[0]') || '')) return refuse('This property cannot be expanded (payment_intent).');
       const s = S.subscribe({ id: 'sub_form', customer: p.get('customer'), price: p.get('items[0][price]'), minor: 7500, status: S.needsBank ? 'incomplete' : 'active', unpaid: !!S.needsBank });
       return J(Object.assign(S.sub(s), { latest_invoice: Object.assign(S.inv(S.invoices[s.latest]), { confirmation_secret: { type: 'payment_intent', client_secret: 'pi_secret_1' } }) })); }],
@@ -103,7 +103,10 @@ export function strictStripe() {
     ['GET', /^customers\/([^/]+)$/, ['expand'], (m) => J({ id: m[1], object: 'customer', balance: S.balance(m[1]), currency: 'usd', metadata: {} })],
     ['POST', /^customers(\/[^/]+)?$/, ['email', 'metadata', 'invoice_settings'], (m) => J({ id: m[1] ? m[1].slice(1) : 'cus_1' })],
     ['POST', /^payment_methods\/([^/]+)\/attach$/, ['customer'], (m) => J({ id: m[1] })],
-    ['POST', /^checkout\/sessions$/, CHECKOUT, (m, p) => p.has('customer') && p.has('customer_email') ? refuse('You may only specify one of these parameters: customer, customer_email.') : J({ id: 'cs_' + (++S.n), url: 'https://checkout.test/s', client_secret: 'cs_secret' })],
+    ['POST', /^checkout\/sessions$/, CHECKOUT, (m, p) => p.has('customer') && p.has('customer_email') ? refuse('You may only specify one of these parameters: customer, customer_email.')
+      : [...p.keys()].some(k => /^customer_update\[/.test(k)) && !p.has('customer') ? refuse('`customer_update` can only be used with `customer`.')
+      : p.get('automatic_tax[enabled]') === 'true' && p.has('customer') && p.get('customer_update[address]') !== 'auto' ? refuse('Automatic tax calculation in Checkout requires a valid address on the Customer.') : J({ id: 'cs_' + (++S.n), url: 'https://checkout.test/s', client_secret: 'cs_secret' })],
+    ['GET', /^checkout\/sessions\/([^/]+)$/, ['expand'], (m) => S.sessions[m[1]] ? J(S.sessions[m[1]]) : refuse('No such checkout.session', 404)],
     ['POST', /^billing_portal\/sessions$/, ['after_expiration', 'configuration', 'customer', 'customer_account', 'expand', 'flow_data', 'locale', 'on_behalf_of', 'return_url'], () => J({ id: 'bps_1', url: 'https://portal.test/s' })],
     ['GET', /^payment_intents\/([^/]+)$/, ['expand', 'client_secret'], (m) => { const i = Object.values(S.invoices).find(x => x.pi === m[1]); return i ? J({ id: i.pi, object: 'payment_intent', latest_charge: Object.assign(S.charge(i), { payment_method_details: { card: { fingerprint: 'fpCARD0001' } } }) }) : refuse('No such payment_intent', 404); }],
     ['POST', /^refunds$/, ['amount', 'charge', 'currency', 'customer', 'expand', 'instructions_email', 'metadata', 'origin', 'payment_intent', 'reason', 'refund_application_fee', 'reverse_transfer'], (m, p) => { const i = Object.values(S.invoices).find(x => x.pi === p.get('payment_intent') || x.charge === p.get('charge')); if (!i) return refuse('No such charge', 404); i.refunded = i.cash; return J({ id: 're_' + i.id, status: 'succeeded', amount: i.cash, currency: i.currency }); }],
@@ -116,6 +119,8 @@ export function strictStripe() {
     if (u.host === 'alert.test') { S.alerts.push(String(opts.body)); return J({}); }
     if (/paypal/.test(u.host)) {
       if (u.pathname === '/v1/oauth2/token') return S.paypal.token ? J({ access_token: 'T' }) : J({}, 401);
+      const g = method === 'GET' && /^\/v1\/billing\/subscriptions\/([^/]+)$/.exec(u.pathname);
+      if (g) return S.paypal.subs && S.paypal.subs[g[1]] ? J(S.paypal.subs[g[1]]) : J({}, 404);
       const c = /^\/v1\/billing\/subscriptions\/([^/]+)\/cancel$/.exec(u.pathname);
       if (!c) return J({}, 404);
       if (S.paypal.cancel === 204) S.paypal.ended.push(c[1]);

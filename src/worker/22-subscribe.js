@@ -51,7 +51,7 @@ async function stripeSubscribe(request, env){
       body: form({ 'invoice_settings[default_payment_method]':pm }) });
 
     const sr = await fetchDeadline('https://api.stripe.com/v1/subscriptions', { method:'POST', headers:sk,
-      body: form({ customer, 'items[0][price]':priceId, 'expand[0]':'latest_invoice.confirmation_secret' }) });
+      body: form(Object.assign({ customer, 'items[0][price]':priceId, 'expand[0]':'latest_invoice.confirmation_secret' }, _taxOn(env) ? { 'automatic_tax[enabled]':'true' } : {})) });
     const sd = await sr.json();
     if(!sr.ok) return json({ error:sd.error?.message || 'subscription failed' }, 402);
 

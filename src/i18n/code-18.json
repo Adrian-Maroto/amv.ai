@@ -39860,5 +39860,24 @@
   "it": "Tieni {0} posti.",
   "ko": "좌석 {0}개를 유지합니다.",
   "ta": "உங்களிடம் {0} இருக்கைகள் தொடரும்."
+ },
+ "Tax is added where it applies.": {
+  "es": "Se añaden impuestos donde corresponda.",
+  "zh": "适用地区将另加税费。",
+  "hi": "जहाँ लागू हो, कर जोड़ा जाता है।",
+  "ar": "تُضاف الضريبة حيثما تنطبق.",
+  "pt": "Impostos são adicionados onde se aplicam.",
+  "fr": "Les taxes sont ajoutées là où elles s’appliquent.",
+  "de": "Steuern kommen hinzu, wo sie anfallen.",
+  "ja": "該当する場合は税金が加算されます。",
+  "ru": "Там, где это положено, добавляется налог.",
+  "id": "Pajak ditambahkan jika berlaku.",
+  "bn": "যেখানে প্রযোজ্য, কর যোগ হয়।",
+  "ur": "جہاں لاگو ہو، ٹیکس شامل کیا جاتا ہے۔",
+  "tr": "Geçerli olan yerlerde vergi eklenir.",
+  "vi": "Thuế được cộng thêm ở nơi áp dụng.",
+  "it": "Dove previsto si aggiungono le imposte.",
+  "ko": "해당되는 경우 세금이 추가됩니다.",
+  "ta": "பொருந்தும் இடங்களில் வரி சேர்க்கப்படும்."
  }
 }

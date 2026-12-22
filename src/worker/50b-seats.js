@@ -102,7 +102,7 @@ async function teamSeats(request, env) {
   if (quote) {
     const left = Math.max(0, Math.min(1, (period.end - at) / Math.max(1, period.end - period.start)));
     return json({ ok: true, seats: held, to, people, every: price.recurring && price.recurring.interval === 'year' ? 'year' : 'month', each: money(each), total: money(each * to),
-      charge: to > held ? money(each * (to - held) * left) : null, days: Math.max(1, Math.ceil((period.end - at) / 86400000)), from: to < held ? period.end : 0, next: cut });
+      charge: to > held ? money(each * (to - held) * left) : null, days: Math.max(1, Math.ceil((period.end - at) / 86400000)), from: to < held ? period.end : 0, next: cut, tax: _taxOn(env) });
   }
 
   if (!(await _claimOnce(env, 'teamseats', user.email, 60))) return no('busy', 'The number of seats is being changed already. Give it a moment.', 409);

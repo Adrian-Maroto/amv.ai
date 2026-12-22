@@ -292,6 +292,16 @@ function _readinessReport(env, seen) {
       how: put('STRIPE_PRICE_PRO_YEAR') + ', ' + put('STRIPE_PRICE_ELITE_YEAR') + ' and ' + put('STRIPE_PRICE_ULTRA_YEAR')
            + ' (and ' + put('STRIPE_PRICE_TEAM_SEAT_YEAR') + ' for Teams)' },
 
+    /* TAX IS OWED WHETHER OR NOT IT WAS CHARGED, and a checkout that adds none
+       looks finished. Said here because nowhere else would: no payment fails,
+       and the bill arrives with the first return. */
+    { id: 'stripeTax', name: 'Sales tax and VAT added at checkout (Stripe Tax)', blocking: false,
+      on: _taxOn(env),
+      turnsOn: _has(env, 'STRIPE_SECRET_KEY') && !_taxOn(env)
+        ? 'NO TAX IS ADDED TO ANY PAYMENT NOW. A business outside the EU owes VAT from its first sale to a person there, the UK is the same, and US states ask for sales tax past a threshold - owed by you whether or not the customer paid it. Ask an accountant where you have to register.'
+        : 'Adding the tax of where the buyer is to every payment, and taking a company\u2019s tax number. Without it tax is owed all the same and comes out of the price.',
+      how: 'Switch on Stripe Tax in the Stripe dashboard and say where the business is and where it is registered, then ' + put('STRIPE_TAX') + ' with the value on' },
+
     /* THE FAMILY PLAN IS CLOSED (owner, Build 23 and Dec 21). Nobody new can
        buy it. Its price matters only to a deployment that already has families
        paying for it: without it they could not switch between monthly and
