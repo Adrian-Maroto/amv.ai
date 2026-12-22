@@ -58,7 +58,7 @@ ok(/Renfe y Ouigo/.test(all('esES')) && !/Renfe and/.test(all('esES')), 'Spain: 
 ok(/مرجان وكارفور وBIM/.test(all('arMA')), 'Morocco: the shops by the names on their signs, joined with the Arabic "and"', (all('arMA').match(/.*BIM.*/) || [])[0]);
 ok(/日本/.test(all('jaJP')) && !/Japan/.test(all('jaJP')), 'Japan is called 日本', (all('jaJP').match(/.*Japan.*/) || [])[0]);
 ok(/イオン、イトーヨーカドー/.test(all('jaJP')) && /大学入学共通テストの/.test(all('jaJP')) && /SmartEX の/.test(all('jaJP')), 'its shops are イオン and イトーヨーカドー, with a space beside a Latin name only', (all('jaJP').match(/.*(イオン|共通テスト|SmartEX).*/g) || []).slice(0, 3));
-ok(/쿠팡, 네이버 쇼핑/.test(all('koKR')) && !/Coupang|Naver Mail/.test(all('koKR')), 'Korea: 쿠팡, 네이버 쇼핑', (all('koKR').match(/.*(Coupang|Naver).*/) || [])[0]);
+ok(/쿠팡, 네이버 쇼핑, G마켓/.test(all('koKR')) && !/Coupang|Naver Mail/.test(all('koKR')), 'Korea: 쿠팡, 네이버 쇼핑, G마켓', (all('koKR').match(/.*(Coupang|Naver).*/) || [])[0]);
 {
   /* Every job of the two countries this was found in, not only the first forty. */
   const r = await page.evaluate(async () => { const out = {};
@@ -73,7 +73,7 @@ ok(/쿠팡, 네이버 쇼핑/.test(all('koKR')) && !/Coupang|Naver Mail/.test(al
   const r = await page.evaluate(() => ['the Income and Sales Tax Department', 'the Department of Hydrology and Meteorology', 'the O/L and A/L exams', 'NADRA and the passport office', 'the Immigration Department and JPN (MyKad)', 'your state DMV (registration and inspection)', 'Lidl, Carrefour and Mercadona', 'Excise and Taxation department, and the FBR']
     .map(x => _cwSplit(x)));
   ok(JSON.stringify(r) === JSON.stringify([['the Income and Sales Tax Department'], ['the Department of Hydrology and Meteorology'], ['the O/L and A/L exams'], ['NADRA', 'the passport office'], ['the Immigration Department', 'JPN (MyKad)'], ['your state DMV (registration and inspection)'], ['Lidl', 'Carrefour', 'Mercadona'], ['Excise and Taxation department', 'the FBR']]), 'an "and" inside a name stays there, between two names it parts them', r);
-  const free = await page.evaluate(async () => { await _setLanguage('es'); I18N['Free'] = Object.assign({}, I18N['Free'], { es: 'Gratis' }); _SAY_AS.clear(); return _tf('{0}', _cwSayFact('Orange, SFR, Bouygues, Free')); });
+  const free = await page.evaluate(async () => { await _setLanguage('es'); I18N['Free'] = Object.assign({}, I18N['Free'], { es: 'Gratis' }); _SAY_AS.clear(); return _SAY_AS.get(_cwSayFact('Orange, SFR, Bouygues, Free'))(); });
   ok(/Free/.test(free) && !/Gratis/.test(free), 'a network called Free is not translated to "Gratis"', free);
 }
 ok(/Türkiye/.test(all('trTR')) && /Brasil/.test(all('ptBR')) && !/Brazil/.test(all('ptBR')), 'and Brazil is Brasil', (all('ptBR').match(/.*Brazil.*/) || [])[0]);

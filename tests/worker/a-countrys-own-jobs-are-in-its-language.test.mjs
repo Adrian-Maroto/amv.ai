@@ -19,8 +19,8 @@ import { ok, section, report, done } from '../lib/assert.mjs';
 const __dir = dirname(fileURLToPath(import.meta.url)), ROOT = join(__dir, '..', '..');
 mkdirSync(join(__dir, '.build'), { recursive: true });
 const built = join(__dir, '.build', 'own-jobs.harness.mjs');
-writeFileSync(built, readFileSync(join(ROOT, 'amv-backend.js'), 'utf8') + '\nexport { EVERYDAY_BY_COUNTRY };\n');
-const { EVERYDAY_BY_COUNTRY: OWN } = await import(built + '?t=' + Date.now());
+writeFileSync(built, readFileSync(join(ROOT, 'amv-backend.js'), 'utf8') + '\nexport { EVERYDAY_BY_COUNTRY, COUNTRY_FACTS, MAIL_PROVIDERS, WORK_APPS };\n');
+const { EVERYDAY_BY_COUNTRY: OWN, COUNTRY_FACTS, MAIL_PROVIDERS, WORK_APPS } = await import(built + '?t=' + Date.now());
 const read = f => JSON.parse(readFileSync(join(ROOT, f), 'utf8'));
 const SPOKEN = read('src/i18n/local/spoken.json');
 const pack = {}; for (const f of readdirSync(join(ROOT, 'public', 'i18n'))) pack[f.slice(0, 2)] = read('public/i18n/' + f);
@@ -57,8 +57,14 @@ ok(wrong.length === 0, 'and each is written in the letters of its language', wro
 section('A sentence goes only to the people it is for');
 const everything = new Set(Object.values(OWN).flat().flatMap(j => [j.title, j.desc]));
 const own = {}; for (const f of readdirSync(join(ROOT, 'src/i18n/local'))) if (f !== 'spoken.json') own[f.slice(0, 2)] = read('src/i18n/local/' + f);
-const stale = Object.entries(own).flatMap(([l, d]) => Object.keys(d).filter(k => !everything.has(k)).map(k => l + ': ' + k.slice(0, 80)));
-ok(stale.length === 0, 'nothing is kept for a job that is not on the server any more', stale.slice(0, 12));
+/* What else is in there: how a country's offices, banks and shops are said ("your local
+   passport office", "name:MUFG"). Each has to be made of words its countries' facts still use. */
+const words = t => String(t).replace(/^name:/, '').split(/[\s,()\/]+/).filter(w => w && !/^(the|and|or)$/i.test(w));
+const factsOf = l => new Set([...SPOKEN[l]].flatMap(c => [...Object.values(COUNTRY_FACTS[c] || {}), WORK_APPS[c] || '']).concat(Object.values(MAIL_PROVIDERS).map(m => m.name)).flatMap(words));
+const stale = Object.entries(own).flatMap(([l, d]) => { const f = factsOf(l); return Object.keys(d).filter(k => !everything.has(k) && !(words(k).length && words(k).every(w => f.has(w)))).map(k => l + ': ' + k.slice(0, 80)); });
+ok(stale.length === 0, 'nothing is kept for a job, an office or a name that is not on the server any more', stale.slice(0, 12));
+const offices = Object.entries(own).flatMap(([l, d]) => Object.entries(d).filter(([k, v]) => !everything.has(k) && (ENGLISH.test(v) || /\b(office|department|authority|passport|inspection|insurer)\b/i.test(v))).map(([k, v]) => l + ': ' + k + ' => ' + v));
+ok(Object.values(own).flatMap(Object.keys).filter(k => /^name:/.test(k)).length > 200 && offices.length === 0, 'and an office or a shop is said in the language, not half of it', offices.slice(0, 8));
 const strays = [...everything].filter(k => own.es && own.es[k] && !(own.ko || {})[k] && pack.ko[k]);
 ok(strays.length === 0, 'a Spanish country’s job is not carried by the Korean pack', strays.slice(0, 5));
 const spaced = Object.entries(own).flatMap(([l, d]) => Object.entries(d).filter(([, v]) => v !== v.trim() || !v).map(([k]) => l + ': ' + k.slice(0, 60)));
