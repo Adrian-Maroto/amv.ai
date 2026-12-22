@@ -45,12 +45,12 @@ section('Inviting a teammate with a long address on a 320px screen');
     window.AMV_API._fetch = async (path) => ({ ok: true, status: 200, json: async () => path === '/team/get' ? { ok: true, team } : { ok: true } });
     saveStr('amv_plan', 'elite'); S.tab = 'team'; setTab('team');
   });
-  await page.waitForSelector('#team-invite-email', { timeout: 15000 });
+  await page.waitForSelector('[data-tseat-open="invite"]', { timeout: 15000 });
+  await page.click('[data-tseat-open="invite"]');
   const r = await page.evaluate(() => {
     const e = document.getElementById('team-invite-email'); e.value = 'a.very.long.name.for.a.teammate@subsidiary.example-company.com';
-    const box = e.closest('.sf').getBoundingClientRect();
     const rc = el => { const b = el.getBoundingClientRect(); return { left: b.left, right: b.right, top: b.top, w: b.width }; };
-    return { vw: innerWidth, box: rc(e.closest('.sf')), mail: rc(e), role: rc(document.getElementById('team-invite-role')), btn: rc(document.getElementById('team-invite-btn')) };
+    return { vw: innerWidth, box: rc(e.closest('.tseat-box')), mail: rc(e), role: rc(document.getElementById('team-invite-role')), btn: rc(document.getElementById('team-invite-btn')) };
   });
   ok([r.mail, r.role, r.btn].every(x => x.right <= r.vw + 1 && x.left >= -1), 'the address, the role and Invite are all on screen', r);
   ok(r.mail.w >= 200, 'and the address keeps room to be read, not squeezed beside the buttons', r.mail);

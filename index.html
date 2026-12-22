@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="amv-build" content="e7d33da1efff9c6b">
+<meta name="amv-build" content="93cc21ed672990fd">
 <!-- shell note 1: THE BACKEND THIS COPY OF THE APP TALKS TO - docs/THE-PAGE-SHELL.md -->
 <meta name="amv-api-base" content="https://amv.homes/api"><!-- BUILD:APIBASE -->
 <!-- shell note 2: SECURITY HEADERS - docs/THE-PAGE-SHELL.md -->
@@ -1826,13 +1826,6 @@ body.light #amv-working{background:#fff}
 .adm-badge{font-size:var(--t-xs);font-weight:600;padding:3px 10px;border-radius:var(--r-pill)}
 .adm-badge.ok{background:rgba(63,185,80,.14);color:var(--grn-txt)}
 .adm-badge.off{background:rgba(210,153,34,.14);color:#d29922}
-.team-presence{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px}
-.pres-chip{display:inline-flex;align-items:center;gap:7px;padding:5px 12px 5px 5px;border-radius:var(--r-pill);border:1px solid var(--ds-hair);background:var(--glass-soft);font-size:var(--t-sm);color:var(--mu);position:relative}
-.pres-chip.on{color:var(--tx);border-color:rgba(63,185,80,.3)}
-.pres-av{width:22px;height:22px;border-radius:50%;background:var(--accent-soft);color:var(--accent-txt);display:grid;place-items:center;font-size:var(--t-xs);font-weight:600}
-.pres-chip.on .pres-av{background:rgba(63,185,80,.16);color:var(--grn-txt)}
-.pres-dot{width:7px;height:7px;border-radius:50%;background:#3fb950;box-shadow:0 0 0 0 rgba(63,185,80,.5);animation:presPulse 2s ease-in-out infinite}
-@keyframes presPulse{0%{box-shadow:0 0 0 0 rgba(63,185,80,.45)}70%{box-shadow:0 0 0 6px rgba(63,185,80,0)}100%{box-shadow:0 0 0 0 rgba(63,185,80,0)}}
 .team-shared-list{display:flex;flex-direction:column;gap:2px}
 .team-shared-row{display:flex;align-items:center;gap:11px;padding:9px 4px;border-bottom:1px solid var(--ds-hair)}
 .team-shared-row:last-child{border-bottom:none}
@@ -1853,6 +1846,7 @@ body.light #amv-working{background:#fff}
 .adm-kpi-l{font-size:var(--t-sm);font-weight:600;margin-top:2px}
 .adm-kpi-s{font-size:var(--t-xs);color:var(--mu)}
 .adm-pending{display:flex;align-items:center;gap:9px;font-size:var(--t-sm);color:var(--mu);padding:10px 0 2px;line-height:1.5}
+@keyframes presPulse{0%{box-shadow:0 0 0 0 rgba(63,185,80,.45)}70%{box-shadow:0 0 0 6px rgba(63,185,80,0)}100%{box-shadow:0 0 0 0 rgba(63,185,80,0)}}
 .adm-pending-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);opacity:.5;flex-shrink:0;animation:presPulse 2.2s ease-in-out infinite}
 .adm-barlist{display:flex;flex-direction:column;gap:9px}
 .adm-brow{display:flex;align-items:center;gap:12px;font-size:var(--t-sm)}
@@ -4869,9 +4863,6 @@ font-variant-numeric:tabular-nums;min-width:0;flex:1 1 auto}
 .seat-say{font-size:var(--t-sm);color:var(--gold-txt);line-height:1.55;margin:var(--sp-2) 0 0;min-height:0}
 .seat-say:empty{display:none}
 .seat-fine{font-size:var(--t-xs);color:var(--mu);line-height:1.6;margin:var(--sp-3) 0 0}
-.seat-now{display:flex;align-items:baseline;gap:var(--sp-2);flex-wrap:wrap;
-font-size:var(--t-sm);color:var(--mu);margin:0 0 var(--sp-3)}
-.seat-now b{color:var(--tx);font-size:var(--t-md);font-variant-numeric:tabular-nums}
 @media (max-width:520px){
 .seat-total{flex:1 0 100%;order:3;margin-top:var(--sp-1)}
 .seat-n{width:72px}
