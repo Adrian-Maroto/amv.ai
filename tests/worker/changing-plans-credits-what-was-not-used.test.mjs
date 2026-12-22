@@ -181,8 +181,9 @@ section('What keeps failing reaches the owner');
 {
   fresh(); await buy('pro'); clock.days(10); S.fail = (m, p) => /balance_transactions/.test(p) ? 500 : 0; const el = await buy('elite', {}, 'subFirst');
   ok(S.alerts.length === 1 && /credit for sub_pro/.test(S.alerts[0]) && /3 tries/.test(S.alerts[0]), 'a credit, after the three messages one purchase brings', S.alerts);
-  fresh(); await buy('pro'); clock.days(10); S.fail = (m, p) => m === 'DELETE' ? 500 : 0; await buy('elite');
-  ok(S.alerts.some(a => /charged for two plans/.test(a)), 'a plan still billing, at once', S.alerts);
+  fresh(); await buy('pro'); clock.days(10); S.fail = (m, p) => m === 'DELETE' ? 500 : 0;
+  await hook('customer.subscription.updated', S.sub(S.subscribe({ id: 'sub_two', price: PRICE.elite, minor: minor('elite') })));
+  ok(S.alerts.length === 1 && /charged for two plans/.test(S.alerts[0]), 'a plan still billing, at the first message', S.alerts);
   ok((await ent()).planLeft[0].state === 'owed' && credit() === 0, 'and nothing is credited for a plan that has not ended', credit());
   S.fail = () => 0; clock.days(1); await W.runRenewalSweep(env, Date.now());
   ok((await ent()).planLeft[0].state === 'credited', 'it is finished when Stripe answers again', (await ent()).planLeft[0]);
