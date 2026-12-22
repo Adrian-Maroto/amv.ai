@@ -2494,13 +2494,10 @@ try{ window.confirmDestructive = confirmDestructive; }catch(e){}
    emptyState({icon,title,sub,btn:{label,act,arg}}) -> HTML string */
 function emptyState(o){
   o=o||{};
-  const btn = o.btn ? '<button class="es-btn" data-dact="'+(o.btn.act||'')+'" data-darg="'+(o.btn.arg||'')+'">'+escH(o.btn.label||'Get started')+'</button>' : '';
-  // icon can be an emoji (o.icon) or an SVG path (o.svg). SVG reads more premium.
-  const iconInner = o.svg
-    ? '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+o.svg+'</svg>'
-    : (o.icon||'\u2728');
+  const btn = o.btn ? '<button class="btn bp es-btn" data-dact="'+(o.btn.act||'')+'" data-darg="'+(o.btn.arg||'')+'">'+escH(o.btn.label||'Get started')+'</button>' : '';
+  /* A drawing in the line style of the rest, or none: never an emoji (Dec 22). */
   return '<div class="empty-state es-aura">'+
-    '<div class="es-icon'+(o.svg?' es-icon-svg':'')+'">'+iconInner+'</div>'+
+    (o.svg ? '<div class="es-icon es-icon-svg"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+o.svg+'</svg></div>' : '')+
     '<div class="es-title">'+escH(o.title||'Nothing here yet')+'</div>'+
     (o.sub?'<div class="es-sub">'+escH(o.sub)+'</div>':'')+
     btn+
@@ -21046,7 +21043,7 @@ function _preopenPay(){
       try{ w.opener=null; }catch(e){}
       try{ w.document.write('<!doctype html><meta charset="utf-8"><title>Opening secure checkout…</title>'+
         '<body style="margin:0;font:15px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;color:#111;background:#fff;display:flex;align-items:center;justify-content:center;height:100vh">'+
-        '<div style="text-align:center"><div style="font-weight:600;margin-bottom:6px">Opening secure checkout…</div>'+
+        '<div style="text-align:center"><div style="font-weight:500;margin-bottom:6px">Opening secure checkout…</div>'+
         '<div style="opacity:.65;font-size:var(--t-base)">One moment - do not close this tab.</div></div>'); }catch(e){}
     }
     return w||null;
@@ -21712,7 +21709,7 @@ function _payTop(id, label, go){
   b.type = 'button'; b.id = id; say.textContent = label || T(job ? 'Back to the job' : 'Back to chat');
   copy('nav-back', b); b.append(say); copy('app-brand', mark);
   mark.type = 'button'; mark.setAttribute('aria-label', 'AMV.AI, ' + T('Back to chat'));
-  on(mark, 'click', () => { S.plansFrom = null; _upgradeFor = ''; try{ if(typeof _payCancel === 'function') _payCancel(); }catch(e){} setTab('chat'); });
+  on(mark, 'click', () => { S.plansFrom = null; _upgradeFor = ''; if(window._payCancel) window._payCancel(); setTab('chat'); });
   on(b, 'click', go || (() => {
     S.plansFrom = null; _upgradeFor = '';
     if(!job){ setTab('chat'); return; }
@@ -27000,8 +26997,7 @@ function _studioDownload(a){
 // artifacts strip - switch between designs in the project
 function _studioRenderArtifacts(){
   const el=$('studio-arts'); if(!el) return;
-  const typeIc={page:'🖥️',slides:'🎞️',component:'🧩',graphic:'🎨'};
-  el.innerHTML=_STUDIO.artifacts.map(a=>'<div class="studio-art'+(a.id===_STUDIO.activeId?' on':'')+'" data-art="'+a.id+'"><span class="studio-art-ic">'+(typeIc[a.type]||'🖥️')+'</span><span class="studio-art-n">'+escH(a.name||'Design')+'</span></div>').join('');
+  el.innerHTML=_STUDIO.artifacts.map(a=>'<div class="studio-art'+(a.id===_STUDIO.activeId?' on':'')+'" data-art="'+a.id+'"><span class="studio-art-n">'+escH(a.name||'Design')+'</span></div>').join('');
   el.querySelectorAll('[data-art]').forEach(x=>on(x,'click',()=>{ _STUDIO.activeId=x.dataset.art; const a=_studioActive(); if(a){ _studioRenderPreview(a.html); const t=$('studio-frame-t'); if(t)t.textContent=a.name; } _studioRenderArtifacts(); }));
 }
 function _studioAddPrompt(){
@@ -30243,7 +30239,7 @@ function _ctxRenderMeter(hostId, kind){
 async function _ctxHandoffFlow(kind){
   const r=$('ovr'); if(!r) return;
   r.innerHTML='<div class="ov"><div class="ob" style="max-width:460px">'+
-    '<div style="font-size:var(--t-prose);font-weight:600;margin-bottom:6px">Carrying your context over\u2026</div>'+
+    '<div style="font-size:var(--t-prose);font-weight:500;margin-bottom:6px">Carrying your context over\u2026</div>'+
     '<div style="font-size:var(--t-base);color:var(--mu);line-height:1.6" id="ctx-step">Compressing everything important from this '+(kind==='dev'?'session':'chat')+'\u2026</div>'+
     '<div class="ctx-bar" style="margin-top:14px"><div class="ctx-fill" id="ctx-anim" style="width:15%"></div></div>'+
   '</div></div>';
@@ -30811,7 +30807,6 @@ function render404View(){
       '<p class="nf-sub">The page you\u2019re looking for doesn\u2019t exist or may have moved.</p>'+
       '<div class="nf-actions">'+
         '<button class="btn bp" data-stab="chat">Go to chat</button>'+
-        '<button class="btn bs" data-stab="dashboard">Home</button>'+
       '</div>'+
     '</div></div>';
 }
@@ -31350,7 +31345,6 @@ function renderSettingsView(){
     '<div class="settings-shell">'+
       '<button class="set-close" id="set-close" title="Close settings (Esc)" aria-label="Close settings">'+
         '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>'+
-        '<span class="set-close-lbl">Close</span>'+
       '</button>'+
       '<div class="settings-nav">'+
         pickerHtml+
@@ -32552,7 +32546,7 @@ function openFeedback(kind){
     '<div class="ov" id="fb-bg"><div class="fb-modal" role="dialog" aria-modal="true" aria-labelledby="fb-t">'+
       '<div class="fb-title" id="fb-t">'+(isBug?'Report a bug':'Suggest a feature')+'</div>'+
       '<p class="fb-sub">'+(isBug?'What went wrong? The more detail, the faster we can fix it.':'What would make AMV better for you?')+'</p>'+
-      '<div class="fb-types"><button class="fb-type'+(isBug?' on':'')+'" data-fbk="bug">\uD83D\uDC1E '+escH(T('Bug'))+'</button><button class="fb-type'+(!isBug?' on':'')+'" data-fbk="idea">\uD83D\uDCA1 '+escH(T('Idea'))+'</button></div>'+
+      '<div class="fb-types"><button class="fb-type'+(isBug?' on':'')+'" data-fbk="bug">'+escH(T('Bug'))+'</button><button class="fb-type'+(!isBug?' on':'')+'" data-fbk="idea">'+escH(T('Idea'))+'</button></div>'+
       '<textarea id="fb-text" class="inp" rows="5" placeholder="'+(isBug?'When I click\u2026 I expected\u2026 but instead\u2026':'It would be great if AMV could\u2026')+'"></textarea>'+
       '<input id="fb-email" class="inp" style="margin-top:10px" placeholder="Your email (optional - so we can follow up)" value="'+escH((S.user&&S.user.email)||'')+'">'+
       '<p class="fb-err" id="fb-err" role="alert" hidden></p>'+
@@ -34165,12 +34159,12 @@ function taskRequirementMessage(analysis){
     });
   }
   (analysis.inChat||[]).forEach(c=>{
-    out+='\uD83D\uDCAC **'+c.integration+'** works in chat rather than here. Connect it in Connections if you have not, '+
+    out+='**'+c.integration+'** works in chat rather than here. Connect it in Connections if you have not, '+
          'then ask in chat - AMV shows each action and asks before it runs.\n\n';
   });
   if(analysis.missing.length){
     analysis.missing.forEach(m=>{
-      out+='\uD83D\uDD0C This task needs the **'+m.api+'** to '+m.label+', which isn\u2019t connected yet. '+
+      out+='This task needs the **'+m.api+'** to '+m.label+', which isn\u2019t connected yet. '+
            'Connect **'+m.integration+'** in Connections (it authorizes via '+m.auth+'), then I can run this automatically.\n\n';
     });
   }
@@ -34860,7 +34854,7 @@ function _intUse(use){
     const v=String(use).slice(4), i=v.indexOf('|'), host=v.slice(0, i), name=v.slice(i + 1);
     return amvUseSite(name, host);
   }
-  setTab(use||'chat'); toast('Upload your file with the \uD83D\uDCCE button, or just describe what you need.','info',4500);
+  setTab(use||'chat'); toast('Upload your file with the + button, or just describe what you need.','info',4500);
 }
 /* AMV'S BROWSER OPENS ON THE PERSON'S OWN COMPUTER (Build 24 audit A37).
    Without one connected, an instruction to use it is a request nothing can
@@ -39435,7 +39429,6 @@ function openResearchWatch(topic){
   ovr.innerHTML=
     '<div class="rw-modal">'+
       '<div class="rw-head">'+
-        '<span class="rw-emoji">🔭</span>'+
         '<div><div class="rw-title">Set up a research watch</div>'+
         '<p class="rw-sub">AMV checks on your topic on a schedule and reports what\u2019s happening - the facts, the news, the sentiment. It never tells you to buy, sell, or short; that\u2019s your call.</p></div>'+
       '</div>'+
@@ -39845,7 +39838,7 @@ function _rrComplete(okCount){
 function _rrTogglePause(){
   _AUTO.paused=!_AUTO.paused;
   const b=document.getElementById('rr-pause');
-  if(b) b.textContent=_AUTO.paused?'▶ Resume':'⏸ Pause';
+  if(b) b.textContent=T(_AUTO.paused?'Resume':'Pause');
   const dot=document.getElementById('rr-dot'); if(dot) dot.classList.toggle('paused',_AUTO.paused);
   if(typeof _autoSetStatus==='function') _autoSetStatus(_AUTO.paused?'Paused - will stop after this step':'Working…');
 }
@@ -40038,7 +40031,7 @@ async function runAutonomous(goal, opts){
         const written=ws?ws.files.filter(f=>f.dirty||f.output||f.handle&&f._touched):[];
         const outCount=ws?ws.files.filter(f=>f.output||f.dirty).length:0;
         const wsLine=ws&&ws.files.some(f=>f.output||f.dirty||f.handle)
-          ? '<div class="auto-ws-summary">'+(ws.dirHandle?'✓ Files written back to your connected folder.':'')+(outCount?' <button class="btn bs" id="auto-dl">⬇ Download '+outCount+' output'+(outCount>1?'s':'')+'</button>':'')+'</div>'
+          ? '<div class="auto-ws-summary">'+(ws.dirHandle?'✓ Files written back to your connected folder.':'')+(outCount?' <button class="btn bs" id="auto-dl">Download '+outCount+' output'+(outCount>1?'s':'')+'</button>':'')+'</div>'
           : '';
         dv.style.display='block'; dv.innerHTML='<div class="auto-deliv-h">Deliverable</div><div class="auto-deliv-body">'+(typeof md==='function'?md(deliv):escH(deliv))+'</div>'+wsLine+'<div class="auto-deliv-act"><button class="btn" id="auto-save">Save to a chat</button><button class="btn" id="auto-new">New task</button></div>';
         on($('auto-save'),'click',()=>{ try{ S.cur=null; setMsgs([{r:'u',c:goal},{r:'a',c:deliv,model:S.model,ts:Date.now()}]); setTab('chat'); toast('Saved','success'); }catch(e){} });
@@ -40407,8 +40400,8 @@ function openCowork(){
         <div class="cw-ws" id="cw-ws">
           <div class="cw-ws-lead">AMV can do this with or without files. Adding files (a spreadsheet, PDF, doc - anything) just lets it work on your actual content. <b>Not sure? Skip this</b> - just describe what you want above.</div>
           <div class="cw-ws-actions">
-            <button type="button" class="btn bs" id="cw-upload">📎 Add files</button>
-            <button type="button" class="btn bs" id="cw-folder">📁 Use a whole folder</button>
+            <button type="button" class="btn bs" id="cw-upload">Add files</button>
+            <button type="button" class="btn bs" id="cw-folder">Use a whole folder</button>
             <input type="file" id="cw-files" multiple style="display:none">
           </div>
           <div class="cw-ws-note" id="cw-ws-note"></div>
@@ -40461,7 +40454,7 @@ function openCowork(){
           <div class="rr-status"><span class="rr-dot" id="rr-dot"></span><span id="auto-status" class="auto-status">Working…</span></div>
           <div class="rr-prog"><div class="rr-prog-bar"><span id="rr-bar"></span></div><span id="rr-prog-lbl"></span></div>
           <div class="rr-controls">
-            <button type="button" id="rr-pause" data-dact="_rrTogglePause">⏸ Pause</button>
+            <button type="button" id="rr-pause" data-dact="_rrTogglePause">Pause</button>
             <button type="button" id="rr-add" data-dact="_rrAddInstruction">Add instruction</button>
             <button type="button" class="btn" id="auto-stop">Cancel</button>
           </div>

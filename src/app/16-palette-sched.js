@@ -277,8 +277,8 @@ function openCowork(){
         <div class="cw-ws" id="cw-ws">
           <div class="cw-ws-lead">AMV can do this with or without files. Adding files (a spreadsheet, PDF, doc - anything) just lets it work on your actual content. <b>Not sure? Skip this</b> - just describe what you want above.</div>
           <div class="cw-ws-actions">
-            <button type="button" class="btn bs" id="cw-upload">📎 Add files</button>
-            <button type="button" class="btn bs" id="cw-folder">📁 Use a whole folder</button>
+            <button type="button" class="btn bs" id="cw-upload">Add files</button>
+            <button type="button" class="btn bs" id="cw-folder">Use a whole folder</button>
             <input type="file" id="cw-files" multiple style="display:none">
           </div>
           <div class="cw-ws-note" id="cw-ws-note"></div>
@@ -331,7 +331,7 @@ function openCowork(){
           <div class="rr-status"><span class="rr-dot" id="rr-dot"></span><span id="auto-status" class="auto-status">Working…</span></div>
           <div class="rr-prog"><div class="rr-prog-bar"><span id="rr-bar"></span></div><span id="rr-prog-lbl"></span></div>
           <div class="rr-controls">
-            <button type="button" id="rr-pause" data-dact="_rrTogglePause">⏸ Pause</button>
+            <button type="button" id="rr-pause" data-dact="_rrTogglePause">Pause</button>
             <button type="button" id="rr-add" data-dact="_rrAddInstruction">Add instruction</button>
             <button type="button" class="btn" id="auto-stop">Cancel</button>
           </div>

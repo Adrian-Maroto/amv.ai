@@ -152,7 +152,7 @@ function _skillFormHTML(id){
     '<input class="inp" id="sk-name" placeholder="'+escH(T('Skill name (e.g. “Legal tone”)'))+'" maxlength="60" value="'+escH(sk?sk.name:'')+'" aria-label="'+escH(T('Skill name'))+'">'+
     '<input class="inp" id="sk-when" placeholder="'+escH(T('What it is for (e.g. “contracts and formal letters”)'))+'" maxlength="200" value="'+escH(sk?sk.when||'':'')+'" aria-label="'+escH(T('What it is for'))+'" style="margin-top:8px">'+
     '<textarea id="sk-instr" rows="4" maxlength="'+SKILL_INSTR_MAX+'" placeholder="'+escH(T('What should AMV do? e.g. “Write in a formal, precise tone and cite sources.”'))+'" aria-label="'+escH(T('Instructions'))+'" style="width:100%;resize:vertical;margin-top:8px">'+escH(sk?sk.instr:'')+'</textarea>'+
-    '<div class="skill-mode" role="radiogroup" aria-label="'+escH(T('When AMV uses it'))+'">'+
+    '<div class="skill-when" role="radiogroup" aria-label="'+escH(T('When AMV uses it'))+'">'+
       '<label><input type="radio" name="sk-mode" value="always"'+(!sk||sk.mode!=='auto'?' checked':'')+'> '+escH(T('Always on'))+'</label>'+
       '<label><input type="radio" name="sk-mode" value="auto"'+(sk&&sk.mode==='auto'?' checked':'')+'> '+escH(T('Only when relevant'))+'</label></div>'+
     '<div class="pj-row"><button class="btn bp" id="sk-add" style="font-size:var(--t-sm)">'+escH(sk?T('Save new version'):T('Create skill'))+'</button>'+

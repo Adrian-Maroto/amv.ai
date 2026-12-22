@@ -169,7 +169,7 @@
 .usage-mark:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 .usage-mark.near{color:var(--gold)}.usage-mark.full{color:var(--red)}
 .usage-pop{position:fixed;z-index:10001;width:min(320px,calc(100vw - 16px));padding:var(--sp-3) var(--sp-4) var(--sp-2);background:var(--s2);border:1px solid var(--bd);border-radius:var(--r-lg);box-shadow:var(--sh-lg);color:var(--tx);font-family:var(--fn)}
-.usage-pop-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:var(--sp-3);font-size:var(--t-md);font-weight:600}
+.usage-pop-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:var(--sp-3);font-size:var(--t-md);font-weight:500}
 .usage-pop-plan{color:var(--mu);font-size:var(--t-sm);font-weight:500}
 .usage-pop-row{margin-bottom:var(--sp-3)}
 .usage-pop-top{display:flex;gap:var(--sp-2);align-items:baseline;font-size:var(--t-sm);margin-bottom:6px}

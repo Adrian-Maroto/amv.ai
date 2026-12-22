@@ -2098,7 +2098,6 @@ function openResearchWatch(topic){
   ovr.innerHTML=
     '<div class="rw-modal">'+
       '<div class="rw-head">'+
-        '<span class="rw-emoji">🔭</span>'+
         '<div><div class="rw-title">Set up a research watch</div>'+
         '<p class="rw-sub">AMV checks on your topic on a schedule and reports what\u2019s happening - the facts, the news, the sentiment. It never tells you to buy, sell, or short; that\u2019s your call.</p></div>'+
       '</div>'+

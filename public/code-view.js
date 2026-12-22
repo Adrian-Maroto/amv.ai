@@ -841,7 +841,7 @@ window.renderCodeView=renderCodeView;
       '.dvr-add .dvr-m{color:var(--grn)}',
       '.dvr-del{background:color-mix(in srgb,var(--red) 14%,transparent)}',
       '.dvr-del .dvr-m{color:var(--red)}',
-      '.dvr-c{position:sticky;right:0;width:22px;height:20px;margin:0 3px;padding:0;border:0;border-radius:var(--r-xs);background:var(--accent);color:#fff;font:inherit;font-weight:700;line-height:1;cursor:pointer;opacity:0}',
+      '.dvr-c{position:sticky;right:0;width:22px;height:20px;margin:0 3px;padding:0;border:0;border-radius:var(--r-xs);background:var(--accent);color:#fff;font:inherit;font-weight:500;line-height:1;cursor:pointer;opacity:0}',
       '.dvr-l:hover .dvr-c,.dvr-c:focus-visible{opacity:1}',
       '@media (hover:none){.dvr-c{opacity:.55}}',
       '.dvr-c:focus-visible{outline:2px solid var(--accent);outline-offset:1px}',

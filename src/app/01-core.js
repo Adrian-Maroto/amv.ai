@@ -2494,13 +2494,10 @@ try{ window.confirmDestructive = confirmDestructive; }catch(e){}
    emptyState({icon,title,sub,btn:{label,act,arg}}) -> HTML string */
 function emptyState(o){
   o=o||{};
-  const btn = o.btn ? '<button class="es-btn" data-dact="'+(o.btn.act||'')+'" data-darg="'+(o.btn.arg||'')+'">'+escH(o.btn.label||'Get started')+'</button>' : '';
-  // icon can be an emoji (o.icon) or an SVG path (o.svg). SVG reads more premium.
-  const iconInner = o.svg
-    ? '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+o.svg+'</svg>'
-    : (o.icon||'\u2728');
+  const btn = o.btn ? '<button class="btn bp es-btn" data-dact="'+(o.btn.act||'')+'" data-darg="'+(o.btn.arg||'')+'">'+escH(o.btn.label||'Get started')+'</button>' : '';
+  /* A drawing in the line style of the rest, or none: never an emoji (Dec 22). */
   return '<div class="empty-state es-aura">'+
-    '<div class="es-icon'+(o.svg?' es-icon-svg':'')+'">'+iconInner+'</div>'+
+    (o.svg ? '<div class="es-icon es-icon-svg"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">'+o.svg+'</svg></div>' : '')+
     '<div class="es-title">'+escH(o.title||'Nothing here yet')+'</div>'+
     (o.sub?'<div class="es-sub">'+escH(o.sub)+'</div>':'')+
     btn+

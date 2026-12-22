@@ -1094,7 +1094,7 @@ function openHandoffManager(){
         '</div></div>').join('')
     : '<div class="ho-empty">'+escH(T('No handoffs yet. When a chat or a Coding session fills up, AMV makes one by itself.'))+'</div>';
   r.innerHTML='<div class="ov" id="ho-bg"><div class="ob" style="max-width:560px">'+
-    '<div style="font-size:var(--t-lg);font-weight:600;margin-bottom:4px">'+escH(T('Context handoffs'))+'</div>'+
+    '<div style="font-size:var(--t-lg);font-weight:500;margin-bottom:4px">'+escH(T('Context handoffs'))+'</div>'+
     '<div style="font-size:var(--t-sm);color:var(--mu);line-height:1.6;margin-bottom:16px">'+escH(T('A handoff is a compressed snapshot of a conversation: the goal, every decision, the current state and the next steps. Load one into a fresh chat and AMV picks up where you left off.'))+'</div>'+
     '<div class="ho-list">'+rows+'</div>'+
     '<div class="ho-paste">'+

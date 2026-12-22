@@ -244,7 +244,8 @@ function _renderSetPaneInner0(only, into){
     setTimeout(()=>{ try{
       const t=document.getElementById('set-sec-'+_wantSection);
       if(t){ const d=t.closest('details'); if(d) d.open=true; }
-      if(t && landing) t.scrollIntoView({ block:'start', behavior:'auto' });
+      /* A folded part is found by the line that opens it: that line is its title. */
+      if(t && landing) (t.closest('details.set-fold') || t).scrollIntoView({ block:'start', behavior:'auto' });
       /* WHERE YOU LANDED IS WHAT IT SAYS (Build 24 audit A24). Projects opened
          inside Account with the menu and the phone's picker saying only
          "Account". The picker now reads "Account › Projects", the menu item
@@ -300,7 +301,7 @@ function _renderSetPaneInner0(only, into){
             '<div id="pfp-edit" style="position:absolute;bottom:0;inset-inline-end:0;width:22px;height:22px;background:var(--s2);border:1px solid var(--bd);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:var(--t-xs);transition:background-color .12s,border-color .12s,color .12s,box-shadow .12s,transform .12s,opacity .12s">&#x270F;</div>'+
             '<input type="file" id="pfp-fi" accept="image/*" style="display:none">'+
           '</div>'+
-          '<div><div style="font-size:var(--t-lg);font-weight:700;letter-spacing:-.3px">'+escH(S.user&&S.user.name?S.user.name:'Guest')+'</div>'+
+          '<div><div style="font-size:var(--t-lg);font-weight:500;letter-spacing:-.3px">'+escH(S.user&&S.user.name?S.user.name:'Guest')+'</div>'+
           '<div style="font-size:var(--t-sm);color:var(--mu);margin-top:2px">'+escH(S.user&&S.user.email?S.user.email:'')+'</div>'+
           '<span class="badge '+(S.user&&S.user.provider==='google'?'bb':'bg3')+'" style="margin-top:7px">'+(S.user&&S.user.provider==='google'?'Google Account':'Email Account')+'</span></div>'+
         '</div>'+
@@ -518,7 +519,7 @@ function _renderSetPaneInner0(only, into){
             ', and an ad-blocker would do the same. Add the host to <code>script-src</code> (and its beacon host to <code>connect-src</code>) in index.html to switch it on, or leave analytics off.</div>'
           : '')+
       '</div>'+
-      (function(){ const f=_funnel(); const step=(l,n)=>'<div style="display:flex;align-items:center;justify-content:space-between;padding:7px 0"><span style="font-size:var(--t-sm);color:var(--mu)">'+l+'</span><span style="font-size:var(--t-md);font-weight:600">'+(n||0)+'</span></div>';
+      (function(){ const f=_funnel(); const step=(l,n)=>'<div style="display:flex;align-items:center;justify-content:space-between;padding:7px 0"><span style="font-size:var(--t-sm);color:var(--mu)">'+l+'</span><span style="font-size:var(--t-md);font-weight:500">'+(n||0)+'</span></div>';
         const conv=(a,b)=>b?Math.round((a/b)*100):0;
         return '<div class="ss2"><h3>Conversion funnel <span style="font-weight:400;color:var(--mu);font-size:var(--t-xs)">(this device)</span></h3>'+
           '<div style="font-size:var(--t-xs);color:var(--mu);margin-bottom:8px">First-party aggregate counts, tracked with no third party. Full cross-device funnels live in your analytics provider.</div>'+
@@ -1115,7 +1116,7 @@ function _renderSetPaneInner0(only, into){
              out, this said "Version 2.0 - 2025" while the release notes one
              screen away listed 2.4, and the year had been wrong since January.
              A version number in two places is two version numbers. */
-          '<div><div style="font-size:var(--t-lg);font-weight:800;letter-spacing:-.4px">AMV<span style="color:var(--accent-txt)">.</span>AI</div><div style="font-size:var(--t-xs);color:var(--mu);margin-top:2px">Version '+escH(_latestVersion()||'2.0')+' &bull; '+new Date().getFullYear()+'</div></div>'+
+          '<div><div style="font-size:var(--t-lg);font-weight:600;letter-spacing:-.4px">AMV<span style="color:var(--accent-txt)">.</span>AI</div><div style="font-size:var(--t-xs);color:var(--mu);margin-top:2px">Version '+escH(_latestVersion()||'2.0')+' &bull; '+new Date().getFullYear()+'</div></div>'+
         '</div>'+
         '<p style="font-size:var(--t-sm);color:var(--mu);line-height:1.65;margin-bottom:13px">Your AI workforce - it does the work, not just answers it. Chat, agents, builds, research and automation in one place.</p>'+
         '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
@@ -3017,13 +3018,13 @@ function renderPLList(cat){
   if(cat!=='All') prompts=prompts.filter(p=>p.cat===cat);
   /* Prompts saved from the marketplace carry `body`, not `text`; every read goes through _promptText. */
   if(search) prompts=prompts.filter(p=>String(p.title||'').toLowerCase().includes(search)||_promptText(p).toLowerCase().includes(search));
-  if(!prompts.length){list.innerHTML=emptyState({icon:'\uD83D\uDD0D',title:'No prompts found',sub:'Try a different search or category - or create your own prompt with the + Create button above.',btn:{label:'Create a prompt',act:'_newPromptCTA'}});return;}
+  if(!prompts.length){list.innerHTML=emptyState({svg:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>',title:'No prompts found',sub:'Try a different search or category - or create your own prompt with the + Create button above.',btn:{label:'Create a prompt',act:'_newPromptCTA'}});return;}
   list.innerHTML=prompts.map(p=>
     '<div class="plc">'+
       '<div class="plt"><span>'+escH(p.title||'')+'</span><span class="plcat">'+escH(p.cat||T('Saved'))+'</span><span class="pl-from">'+escH(T(_promptFrom(p)))+'</span></div>'+
       '<div class="pltx">'+escH(_promptText(p))+'</div>'+
       '<div style="display:flex;gap:5px;margin-top:9px">'+
-        '<button class="btn bp" style="font-size:var(--t-xs);padding:4px 11px" data-dact="usePrompt" data-darg="'+escH(String(p.id))+'">Use Prompt</button>'+
+        '<button class="btn bs" style="font-size:var(--t-xs);padding:4px 11px" data-dact="usePrompt" data-darg="'+escH(String(p.id))+'">Use Prompt</button>'+
         '<button class="btn bs" style="font-size:var(--t-xs);padding:4px 11px" data-dact="copyPrompt" data-darg="'+escH(String(p.id))+'">Copy</button>'+
         (p.custom?'<button class="btn bd2" style="font-size:var(--t-xs);padding:4px 11px" data-dact="deletePrompt" data-darg="'+escH(String(p.id))+'">Delete</button>':'')+
       '</div>'+
@@ -3082,7 +3083,7 @@ function renderDashboard(){
   vc.innerHTML=
     '<div class="sv fi"><div class="dash-wrap" style="max-width:1000px;margin:0 auto;display:flex;flex-direction:column;gap:22px">'+
       '<div>'+
-        '<h2 style="font-size:var(--t-xl);font-weight:700;letter-spacing:-.4px;margin-bottom:3px">'+_greetHTML((loadStr('amv_nickname')||'').trim()||S.user?.name?.split(' ')[0]||'')+'</h2>'+
+        '<h2 style="font-size:var(--t-xl);font-weight:500;letter-spacing:-.4px;margin-bottom:3px">'+_greetHTML((loadStr('amv_nickname')||'').trim()||S.user?.name?.split(' ')[0]||'')+'</h2>'+
         '<p style="font-size:var(--t-base);color:var(--mu)">Here&#39;s what&#39;s happening with your AMV.AI account.</p>'+
       '</div>'+
       '<div class="dg">'+
@@ -3092,10 +3093,10 @@ function renderDashboard(){
       '<div class="ss2"><h3>Quick Actions</h3>'+
         (last?'<button type="button" class="btn bp dash-go" data-lcid="'+escH(last.id)+'">'+escH(T('Continue: {0}').replace('{0}',()=>last.title||T('New Conversation')))+'</button>':'')+
         '<div class="qa-g">'+
-          '<button class="qab" data-qa="chat"><div class="qai">💬</div><div class="qat">New Chat</div><div class="qad">Start a conversation</div></button>'+
-          '<button class="qab" data-qa="prompts"><div class="qai">📚</div><div class="qat">Prompt Library</div><div class="qad">Browse saved prompts</div></button>'+
-          '<button class="qab" data-qa="workspaces"><div class="qai">📁</div><div class="qat">Workspaces</div><div class="qad">Organize projects</div></button>'+
-          '<button class="qab" data-qa="memory"><div class="qai">🧠</div><div class="qat">AI Memory</div><div class="qad">View saved facts</div></button>'+
+          '<button class="qab" data-qa="chat"><div class="qat">New Chat</div><div class="qad">Start a conversation</div></button>'+
+          '<button class="qab" data-qa="prompts"><div class="qat">Prompt Library</div><div class="qad">Browse saved prompts</div></button>'+
+          '<button class="qab" data-qa="workspaces"><div class="qat">Workspaces</div><div class="qad">Organize projects</div></button>'+
+          '<button class="qab" data-qa="memory"><div class="qat">AI Memory</div><div class="qad">View saved facts</div></button>'+
         '</div>'+
       '</div>'+
       (recent.length?
@@ -3103,7 +3104,7 @@ function renderDashboard(){
           '<div style="display:flex;flex-direction:column">'+
                         recent.map(c=>'<button type="button" class="ait ait-btn" data-lcid="'+escH(c.id)+'">'+
               '<div class="aiic" style="background:rgba(87, 132, 218,.1)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--indigo)" stroke-width="2" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>'+
-              '<div><div class="aiit">'+escH(c.title||'New Conversation')+'</div><div class="aitm">'+escH((c.msgs.length===1?T('1 message'):_tf('{0} messages',c.msgs.length))+' \u00b7 '+(c.starred?'\u2b50 '+T('Starred')+' \u00b7 ':'')+_dateIn(c.created))+'</div></div>'+
+              '<div><div class="aiit">'+escH(c.title||'New Conversation')+'</div><div class="aitm">'+escH((c.msgs.length===1?T('1 message'):_tf('{0} messages',c.msgs.length))+' \u00b7 '+(c.starred?T('Starred')+' \u00b7 ':'')+_dateIn(c.created))+'</div></div>'+
             '</button>').join('')+
           '</div>'+
         '</div>'
@@ -3157,7 +3158,6 @@ function renderWsGrid(){
   const allConvs=Array.isArray(S.convs)?S.convs:[];
   if(!S.workspaces||!S.workspaces.length){
     g.innerHTML='<div class="proj-empty">'+
-      '<div class="proj-empty-ic">📁</div>'+
       '<div class="proj-empty-t">No projects yet</div>'+
       '<div class="proj-empty-d">Start a project to give related chats the same instructions, files and memory - what AMV learns inside it stays with it.</div>'+
       '<button class="btn bp" data-dact="newProjectCTA">+ Start new project</button>'+

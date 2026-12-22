@@ -884,115 +884,6 @@ const CC_LEADS = [
    A task is listed when the country has services of its kind, or of its
    category (a country with no airline in the data still has flights), so
    the list stays the country's - only the company names are gone. */
-/* A MARK FOR WHAT EACH TASK DOES (Dec 9). Every row took its kind's icon, so
-   Money read as six banks in a column and Travel as a row of planes - filler
-   beside the references. Each task now carries its own (savings, a budget, a
-   card, money abroad); a task added without one falls back to its kind's. */
-const CC_LEAD_ICON = {
-  "Compare savings rates":"💰",
-  "Make me a monthly budget":"📊",
-  "Pay less interest on a loan or card":"💳",
-  "Send money abroad for less":"🌍",
-  "Check and raise my credit score":"📈",
-  "Pay off my debt faster":"✂️",
-  "Explain my bank statement":"🧾",
-  "Find cheaper insurance":"🛡️",
-  "Find cheap flights":"✈️",
-  "Plan a trip, day by day":"🗺️",
-  "Entry rules for another country":"🛂",
-  "My flight was delayed or cancelled":"⏱️",
-  "Find a hotel within my budget":"🏨",
-  "Train or bus between two cities":"🚆",
-  "Get from the airport to the city":"🚕",
-  "Make a packing list":"🧳",
-  "Find the best price for something":"🏷️",
-  "Help me choose what to buy":"🤔",
-  "Plan my weekly groceries":"🛒",
-  "Return an order and get a refund":"↩️",
-  "Is this deal real?":"🔍",
-  "Find a gift":"🎁",
-  "What could my symptoms mean?":"🩺",
-  "Explain my test results":"🧪",
-  "See a doctor in {c}":"👩‍⚕️",
-  "Check a medicine":"💊",
-  "Make me a workout plan":"🏋️",
-  "Plan healthy meals":"🥗",
-  "Today’s top news in {c}":"📰",
-  "Explain a story simply":"💡",
-  "This week in the news":"🗞️",
-  "Follow a topic":"🔔",
-  "Fact-check a claim":"✅",
-  "Explain a topic simply":"💡",
-  "Help me study for an exam":"📚",
-  "Apply to a university in {c}":"🎓",
-  "Outline my essay":"📝",
-  "Learn a language":"🗣️",
-  "Find a scholarship":"🏅",
-  "Improve my CV":"📄",
-  "Write a cover letter":"✉️",
-  "Prepare for a job interview":"🎤",
-  "Write a professional email":"📧",
-  "Ask for a raise":"💵",
-  "Find jobs near me":"💼",
-  "Lower my phone bill":"📱",
-  "Cut my energy bill":"⚡",
-  "Compare internet plans":"📶",
-  "Fix something at home":"🔧",
-  "Choose a car":"🚗",
-  "Cancel or switch a contract":"🔁",
-  "Renew my passport":"🛂",
-  "File my taxes":"🧾",
-  "Get or renew a driving licence":"🪪",
-  "Benefits I may be able to get":"🤝",
-  "Get a visa":"🌐",
-  "Fill in an official form":"📋",
-  "What to do this weekend":"🎉",
-  "Find tickets for a show":"🎭",
-  "When my team plays next":"🏟️",
-  "Plan a day out":"🌳",
-  "Find a museum or exhibition":"🖼️",
-  "Festivals coming up":"🎪",
-  "Open a bank account":"🏦",
-  "Avoid bank fees":"🚫",
-  "Dispute a card charge":"⚖️",
-  "Make an insurance claim":"📨",
-  "What my insurance covers":"📑",
-  "Cancel an insurance policy":"❌",
-  "University entry requirements":"📐",
-  "University application deadlines":"📅",
-  "What is on TV tonight":"📺",
-  "Find a podcast or radio show":"🎧",
-  "Fix a phone or internet problem":"🛠️",
-  "Best mobile coverage where I live":"📡",
-  "Baggage rules for my flight":"🧳",
-  "Check in for a flight":"🎫",
-  "Is my flight on time?":"🕒",
-  "Rail passes and discounts":"🎟️",
-  "Refund for a delayed train or bus":"💸",
-  "Track an order":"📦",
-  "This week’s best offers":"🏷️",
-  "Find a restaurant":"🍽️",
-  "Check a menu for allergens":"🥜",
-  "Cancel a booking for free":"🗓️",
-  "Contact a government office":"🏛️",
-  "Understand my energy bill":"🔌",
-  "Report a power or water cut":"🚨",
-  "Check my car for recalls":"⚠️",
-  "Car service: when and how much":"🔩",
-  "Borrow books and e-books free":"📖",
-  "Make my job profile stand out":"⭐",
-  "Research a company before applying":"🔎",
-  "Enrol my child in a school":"🏫",
-  "School term dates and holidays":"🗓️",
-  "Get help with an app":"💬",
-  "Volunteer near me":"🙌",
-  "Donate to a good charity":"❤️",
-  "Book an embassy appointment":"📆",
-  "Know my rights at work":"⚖️",
-  "Complain about a company":"📣",
-  "Get to a stadium or venue":"🚇",
-  "Plan a visit to a zoo or park":"🦁"
-};
 function ccLeads(d){
   const have = new Set(), cats = new Set();
   const cat = k => (typeof CJ_KIND_CAT !== 'undefined' && CJ_KIND_CAT[k]) || '';
@@ -1004,7 +895,7 @@ function ccLeads(d){
     /* The country is in the id: one prompt per country, so an answer that
        arrives for the country somebody just left cannot replace this one's
        (Build 19 audit NEW-07). */
-    out.push({ id:'cl-' + d.cc + '-' + i, kind, lead:true, tpl:title, ic: CC_LEAD_ICON[title] || '',
+    out.push({ id:'cl-' + d.cc + '-' + i, kind, lead:true, tpl:title,
       title:tr.replace(/\{c\}/g, () => _ccPlace(d.cc, tr === title)),
       prompt:prompt.replace(/\{c\}/g, () => _ccPlace(d.cc, true)) });
   });
@@ -1024,8 +915,8 @@ const CC_TASK_GENERAL_TITLE = { 'See a doctor in {c}':'See a doctor', 'Today’s
 function ccWorldTasks(){
   const here = T('the country I live in'), general = [], local = [];
   CC_LEADS.forEach(([kind, title, prompt], i) => {
-    const gt = CC_TASK_GENERAL_TITLE[title] || title, ic = CC_LEAD_ICON[title] || '';
-    general.push({ id:'cw-' + i, kind, lead:true, tpl:title, ic, title:T(gt), prompt:prompt.replace(/\{c\}/g, here) });
+    const gt = CC_TASK_GENERAL_TITLE[title] || title;
+    general.push({ id:'cw-' + i, kind, lead:true, tpl:title, title:T(gt), prompt:prompt.replace(/\{c\}/g, here) });
   });
   CC_TASK_COUNTRIES.forEach(cc => {
     if(!_cwCountryRow(cc)) return;
@@ -1033,7 +924,7 @@ function ccWorldTasks(){
       if(!/\{c\}/.test(prompt)) return;
       const tr = T(title), name = _ccPlace(cc, tr === title);
       const t = /\{c\}/.test(title) ? tr.replace(/\{c\}/g, () => name) : T('{0} in {1}').replace('{0}', tr).replace('{1}', name);
-      local.push({ id:'cl-' + cc + '-' + i, kind, lead:true, local:true, cc, tpl:title, ic:CC_LEAD_ICON[title] || '', title:t, prompt:prompt.replace(/\{c\}/g, () => _ccPlace(cc, true)) });
+      local.push({ id:'cl-' + cc + '-' + i, kind, lead:true, local:true, cc, tpl:title, title:t, prompt:prompt.replace(/\{c\}/g, () => _ccPlace(cc, true)) });
     });
   });
   /* Popular: a turn across the everyday areas (CC_POP_AREAS), each taking

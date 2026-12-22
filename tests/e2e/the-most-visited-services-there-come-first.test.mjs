@@ -121,21 +121,13 @@ section('Each section opens with what people most often want to do there, naming
   ok(/Spain/.test(r.esPrompt || '') && r.esPrompt !== r.savePrompt, 'Spain’s is about Spain', r.esPrompt);
 }
 
-section('Each task carries a mark for what it does, not its kind’s (Dec 9)');
+section('A task is its words: no picture beside it (Dec 22, "minimalistic, professional")');
 {
-  /* Money read as six banks in a column and Travel as a row of planes. Each
-     row's mark is now its own, drawn on the page - checked there. */
   await page.evaluate(() => { setTab('tasks'); });
-  await page.waitForFunction(() => document.querySelectorAll('.tk2-row .tk-ic').length >= 12, null, { timeout: 15000 }).catch(() => {});
-  const r = await page.evaluate(async () => {
-    const t = ccLeads(await ccLoad('US'));
-    const bySec = {}; t.forEach(x => { const c = _cjCat({ ccKind: x.kind }); (bySec[c] = bySec[c] || []).push(x.ic); });
-    const shown = [...document.querySelectorAll('.tk2-row')].slice(0, 12).map(b => b.querySelector('.tk-ic').textContent);
-    return { all: t.every(x => x.ic), money: bySec.Money || [], shown, sameRun: shown.some((ic, i) => i > 0 && ic === shown[i - 1] && ic === shown[i + 1]) };
-  });
-  ok(r.all, 'every task has a mark of its own', r.all);
-  ok(new Set(r.money).size >= r.money.length - 1, 'Money’s are all different, not six banks', r.money);
-  ok(r.shown.length >= 12 && !r.sameRun, 'and on the page no three rows in a row share one', r.shown);
+  await page.waitForFunction(() => document.querySelectorAll('.tk2-row').length >= 12, null, { timeout: 15000 }).catch(() => {});
+  const r = await page.evaluate(() => { const rows = [...document.querySelectorAll('.tk2-row')]; return { n: rows.length, pictures: rows.filter(b => /\p{Extended_Pictographic}/u.test(b.textContent) || b.querySelector('img')).map(b => b.textContent).slice(0, 3), titles: rows.slice(0, 4).map(b => b.querySelector('.tk-t').textContent) }; });
+  ok(r.n >= 12, 'the tasks are there', r.n);
+  ok(!r.pictures.length && r.titles.every(t => t.length > 4), 'each row is its title', r);
 }
 
 section('What people there switch on goes first, the most switched on first');

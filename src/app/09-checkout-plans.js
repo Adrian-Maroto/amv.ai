@@ -808,7 +808,7 @@ function _preopenPay(){
       try{ w.opener=null; }catch(e){}
       try{ w.document.write('<!doctype html><meta charset="utf-8"><title>Opening secure checkout…</title>'+
         '<body style="margin:0;font:15px/1.6 system-ui,-apple-system,Segoe UI,sans-serif;color:#111;background:#fff;display:flex;align-items:center;justify-content:center;height:100vh">'+
-        '<div style="text-align:center"><div style="font-weight:600;margin-bottom:6px">Opening secure checkout…</div>'+
+        '<div style="text-align:center"><div style="font-weight:500;margin-bottom:6px">Opening secure checkout…</div>'+
         '<div style="opacity:.65;font-size:var(--t-base)">One moment - do not close this tab.</div></div>'); }catch(e){}
     }
     return w||null;
@@ -1474,7 +1474,7 @@ function _payTop(id, label, go){
   b.type = 'button'; b.id = id; say.textContent = label || T(job ? 'Back to the job' : 'Back to chat');
   copy('nav-back', b); b.append(say); copy('app-brand', mark);
   mark.type = 'button'; mark.setAttribute('aria-label', 'AMV.AI, ' + T('Back to chat'));
-  on(mark, 'click', () => { S.plansFrom = null; _upgradeFor = ''; try{ if(typeof _payCancel === 'function') _payCancel(); }catch(e){} setTab('chat'); });
+  on(mark, 'click', () => { S.plansFrom = null; _upgradeFor = ''; if(window._payCancel) window._payCancel(); setTab('chat'); });
   on(b, 'click', go || (() => {
     S.plansFrom = null; _upgradeFor = '';
     if(!job){ setTab('chat'); return; }

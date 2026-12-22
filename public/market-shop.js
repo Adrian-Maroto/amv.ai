@@ -445,7 +445,7 @@ function _mktChat(otherEmail, otherName, prefill, aboutItem){
     const bubbles = t.msgs.length ? t.msgs.map(m=>'<div class="mkt-bubble '+(m.from===me?'me':'them')+'">'+escH(m.text)+'<span class="mkt-bubble-t">'+_timeAgo(m.ts)+'</span></div>').join('') : '<div style="color:var(--mu);font-size:var(--t-sm);text-align:center;padding:20px">Say hello - ask about an item, a custom order, anything.</div>';
     r.innerHTML='<div class="ov" id="mkt-chat-bg"><div class="ob" style="max-width:460px;display:flex;flex-direction:column;max-height:80vh">'+
       '<button class="oc" data-dact="closeOvr">\u00d7</button>'+
-      '<div class="mkt-chat-head">'+_avatarHTML(otherEmail,36)+'<div><div style="font-weight:600;font-size:var(--t-md)">'+escH(name)+'</div><div style="font-size:var(--t-xs);color:var(--mu)">'+escH(otherEmail)+'</div></div>'+
+      '<div class="mkt-chat-head">'+_avatarHTML(otherEmail,36)+'<div><div style="font-weight:500;font-size:var(--t-md)">'+escH(name)+'</div><div style="font-size:var(--t-xs);color:var(--mu)">'+escH(otherEmail)+'</div></div>'+
         '<button class="btn bs" id="mkt-chat-prof" style="margin-left:auto;font-size:var(--t-xs)">Profile</button></div>'+
       '<div class="mkt-chat-body" id="mkt-chat-body">'+bubbles+'</div>'+
       '<div class="mkt-chat-input"><input type="text" id="mkt-chat-txt" placeholder="Message\u2026" autocomplete="off"'+(prefill?' value="'+escH(prefill)+'"':'')+'><button class="btn bp" id="mkt-chat-send">Send</button></div>'+
@@ -505,7 +505,7 @@ function _mktPurchases(body){
   if(!body) return;
   body.innerHTML=_waitRows(3);
   AMVMarket.purchases().then(items=>{
-    if(!items.length){ body.innerHTML=emptyState({icon:'\uD83D\uDED2',title:'No purchases yet',sub:'Things you buy in the marketplace show up here - private to you, ready to use, forever.',btn:{label:'Browse the marketplace',act:'_mktGoBrowse'}}); return; }
+    if(!items.length){ body.innerHTML=emptyState({title:'No purchases yet',sub:'Things you buy in the marketplace show up here - private to you, ready to use, forever.',btn:{label:'Browse the marketplace',act:'_mktGoBrowse'}}); return; }
     body.innerHTML='<p class="mkt-priv">\uD83D\uDD12 Private - only you can see your purchases.</p><div class="mk-grid">'+items.map(it=>{
       const fc=(it.files&&it.files.length)?'<span class="sl-mini">\uD83D\uDCCE '+it.files.length+' file'+(it.files.length>1?'s':'')+'</span>':'';
       return '<div class="mk-card">'+
@@ -563,7 +563,7 @@ function _mktReport(itemId, title){
     ['sexual','Sexual or abusive content'],['harassment','Hate or harassment'],
     ['other','Something else']];
   r.innerHTML='<div class="ov" id="mkr-bg"><div class="ob" style="max-width:430px">'+
-    '<div style="font-size:var(--t-prose);font-weight:600;margin-bottom:4px">'+T('Report this listing')+'</div>'+
+    '<div style="font-size:var(--t-prose);font-weight:500;margin-bottom:4px">'+T('Report this listing')+'</div>'+
     '<div style="font-size:var(--t-sm);color:var(--mu);margin-bottom:14px">'+escH(title||'')+'</div>'+
     '<label class="lbl">'+T('What\u2019s wrong with it?')+'</label>'+
     '<select id="mkr-reason" class="sel" style="width:100%;margin-bottom:10px">'+

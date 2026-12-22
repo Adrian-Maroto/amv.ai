@@ -168,7 +168,7 @@ async function _renderFileLibrary(){
   const day = ts => { try{ return new Date(ts).toLocaleDateString(_loc(), { month: 'short', day: 'numeric' }); }catch(e){ return ''; } };
   const label = f => [f.format && _FR_LABEL[f.format] ? T(_FR_LABEL[f.format]) : (f.kind === 'img' ? T('Picture') : f.kind === 'pdf' ? 'PDF' : T('Text')),
     f.kind === 'office' ? T('Can be edited') : '',
-    folderOf(f) ? '\u{1F4C1} ' + folderOf(f) : '', f.summary || '', f.size ? fmtSize(f.size) : '', T('Used') + ' ' + day(f.used),
+    folderOf(f) || '', f.summary || '', f.size ? fmtSize(f.size) : '', T('Used') + ' ' + day(f.used),
     cloud && cloud.configured ? (f.remote ? T('In your account') : cloudBySig.has(f.sig) ? '' : T('This device only')) : '',
     inside && inside.has(cloudIdOf(f)) ? _libGist(inside.get(cloudIdOf(f))[0]) : ''].filter(Boolean).join(' · ');
   body.innerHTML = (list.length

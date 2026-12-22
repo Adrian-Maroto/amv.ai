@@ -369,7 +369,6 @@ function render404View(){
       '<p class="nf-sub">The page you\u2019re looking for doesn\u2019t exist or may have moved.</p>'+
       '<div class="nf-actions">'+
         '<button class="btn bp" data-stab="chat">Go to chat</button>'+
-        '<button class="btn bs" data-stab="dashboard">Home</button>'+
       '</div>'+
     '</div></div>';
 }

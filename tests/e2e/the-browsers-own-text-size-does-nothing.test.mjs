@@ -22,7 +22,8 @@ const TABS = ['chat', 'build', 'crew', 'tasks', 'plans', 'settings', 'market', '
 
 /* The steps as they must render at the default root, in px. */
 const EXPECTED = {
-  '--t-3xs': 9, '--t-2xs': 10, '--t-xs': 11, '--t-sm': 12, '--t-base': 13.5,
+  /* Dec 22 (owner): no tiny text. The three steps under 12px were 9, 10 and 11. */
+  '--t-3xs': 11, '--t-2xs': 11, '--t-xs': 12, '--t-sm': 12, '--t-base': 13.5,
   '--t-md': 14, '--t-prose': 15, '--t-lg': 16, '--t-xl': 20, '--t-2xl': 26, '--t-3xl': 34,
 };
 
