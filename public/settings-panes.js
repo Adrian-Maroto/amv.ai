@@ -2486,7 +2486,7 @@ function renderUpgradeView(){
       + '</div>'
     + '</div></div>';
 
-  _payTop('upg-back');
+  _payTopPlans();
   if (nowPaid) _planLeftSay(paid, key);
   vc.querySelectorAll('[data-upg-pick]').forEach(b => on(b, 'click', () => {
     const k = b.dataset.upgPick;

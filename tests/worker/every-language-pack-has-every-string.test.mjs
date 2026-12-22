@@ -10,6 +10,8 @@ import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { ok, section, report, done } from '../lib/assert.mjs';
 
+import { LOCAL } from '../../scripts/i18n-approve.mjs';
+
 const DIR = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'public', 'i18n');
 const packs = Object.fromEntries(readdirSync(DIR).filter(f => f.endsWith('.json')).map(f => [f.slice(0, -5), JSON.parse(readFileSync(join(DIR, f), 'utf8'))]));
 const all = new Set(Object.values(packs).flatMap(p => Object.keys(p)));
@@ -17,8 +19,14 @@ const all = new Set(Object.values(packs).flatMap(p => Object.keys(p)));
 section('The same strings in every pack');
 ok(Object.keys(packs).length === 17, 'seventeen packs are published', Object.keys(packs));
 for (const [code, p] of Object.entries(packs)) {
-  const missing = [...all].filter(k => !(k in p));
+  /* A country's own jobs are only in the languages read there; each of those has them all. */
+  const missing = [...all].filter(k => !(k in p) && !(LOCAL[k] && !LOCAL[k].includes(code)));
   ok(missing.length === 0, code + ' has every string', missing.slice(0, 5));
+}
+
+{
+  const only = Object.keys(LOCAL).filter(k => Object.values(packs).some(p => !(k in p)));
+  ok(only.length > 500 && only.length < all.size / 8, 'only what is said for one country may be missing from a pack, and that is a small part of them', [only.length, all.size]);
 }
 
 section('With the same placeholders');

@@ -72711,5 +72711,24 @@
   "it": "Prima che la tua assicurazione si rinnovi, coperture più economiche ({C}) per la stessa auto.",
   "ko": "자동차 보험이 갱신되기 전에 {C}에서 같은 차로 더 싼 보장을.",
   "ta": "உங்கள் கார் காப்பீடு புதுப்பிக்கப்படும் முன், அதே காருக்கு {C} இல் மலிவான காப்பீடு."
+ },
+ "Back to plans": {
+  "es": "Volver a los planes",
+  "zh": "返回套餐",
+  "hi": "सभी प्लान पर वापस जाएँ",
+  "ar": "العودة إلى الخطط",
+  "pt": "Voltar aos planos",
+  "fr": "Retour aux forfaits",
+  "de": "Zurück zu den Tarifen",
+  "ja": "プラン一覧に戻る",
+  "ru": "Назад к тарифам",
+  "id": "Kembali ke daftar paket",
+  "bn": "সব প্ল্যানে ফিরুন",
+  "ur": "تمام پلانز پر واپس جائیں",
+  "tr": "Planlara dön",
+  "vi": "Quay lại các gói",
+  "it": "Torna ai piani",
+  "ko": "요금제 목록으로 돌아가기",
+  "ta": "திட்டங்களுக்குத் திரும்பு"
  }
 }

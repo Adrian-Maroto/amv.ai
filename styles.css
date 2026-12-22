@@ -19637,3 +19637,19 @@ html[dir="ltr"] [data-own][dir="rtl"]{text-align:left}
    The limits hide with the switch that makes them mean something. Each is a flex or a
    grid box, which beats the browser's own rule for [hidden]. */
 .spx [hidden]{display:none!important}
+
+/* ══ LAYER A586 - THE NAME AT THE TOP LEFT, THEN THE WAY BACK ══ (Dec 22)
+   On the plans, one plan, a team's order and the payment: AMV.AI first, which goes to
+   the chat, a hairline, and the arrow with the name of the page it goes back to. A phone
+   keeps the words and drops "AMV.AI" beside the mark - an arrow alone did not say where. */
+.pay-top{display:flex;gap:var(--sp-3)}
+.pay-mark{min-height:44px;margin-inline-start:-6px;padding:4px 6px;border:0;border-radius:var(--r-sm);background:none;color:inherit;font:inherit;cursor:pointer}
+.pay-mark:hover{background:var(--s2)}
+.pay-top .upg-back{position:relative;margin-inline-start:0;min-width:0}
+.pay-top .upg-back::before{content:'';position:absolute;inset-inline-start:calc(-1 * var(--sp-3) / 2);top:50%;width:1px;height:18px;margin-top:-9px;background:var(--bd)}
+@media (max-width:480px){
+  .pay-mark .logo-wm{display:none}
+  .pay-top .upg-back{justify-content:flex-start;margin-inline-start:0;color:var(--mu)}
+  .pay-top .upg-back svg{width:16px;height:16px}
+  .pay-back-t{position:static;width:auto;height:auto;overflow:visible;clip:auto;clip-path:none;white-space:normal}
+}
