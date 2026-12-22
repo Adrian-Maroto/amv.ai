@@ -87,7 +87,7 @@ section('Buttons in a redrawn turn still work, and nothing is wired twice');
     el.lastElementChild.querySelector('.dev-copy').click();
     return { writes, label: el.lastElementChild.querySelector('.dev-copy').textContent };
   });
-  ok(r.writes === 1 && r.label === 'copied', 'copy, pressed once after two redraws, copies once', r);
+  ok(r.writes === 1 && r.label === 'Copied', 'copy, pressed once after two redraws, copies once', r);
 }
 
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));

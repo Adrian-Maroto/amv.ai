@@ -179,22 +179,22 @@ let _devEditTimer = null;
 function _devShowActive(){
   const main=$('dev-code-main'); if(!main) return;
   const p=_DEV.activePath; const f=p&&_DEV.project[p];
-  if(!f){ main.innerHTML='<div class="lab-placeholder">Select a file.</div>'; return; }
+  if(!f){ main.innerHTML='<div class="lab-placeholder">'+escH(T('Select a file.'))+'</div>'; return; }
   main.innerHTML='<div class="dev-code-wrap"><div class="dev-code-h">'+escH(p)
     +'<span class="dev-code-saved" id="dev-code-saved" role="status" aria-live="polite"></span>'
-    +'<button class="dev-copy" data-code="'+encodeURIComponent(f.content)+'">copy</button></div>'
+    +'<button class="dev-copy" data-code="'+encodeURIComponent(f.content)+'">'+escH(T('Copy'))+'</button></div>'
     +'<textarea class="dev-code-ed" id="dev-code-ed" spellcheck="false" autocapitalize="off" autocorrect="off"'
     +' aria-label="'+escH(p)+' - editable"></textarea></div>';
   const ed=$('dev-code-ed');
   /* Set as a VALUE, never as markup: this is somebody's file and it is very
      often HTML. */
   if(ed){ ed.value=f.content; _lazyLoad('code-colour.js',()=>!!window._codeEditor).then(k=>{ k&&window._codeEditor(ed,p); /\.ipynb$/i.test(p)&&_lazyLoad('notebook.js',()=>!!window._nbView).then(n=>n&&window._nbView(ed,p)); }); }
-  main.querySelectorAll('.dev-copy').forEach(btn=>on(btn,'click',()=>{navigator.clipboard&&navigator.clipboard.writeText(decodeURIComponent(btn.dataset.code));btn.textContent='copied';setTimeout(()=>btn.textContent='copy',1200);}));
+  main.querySelectorAll('.dev-copy').forEach(btn=>on(btn,'click',()=>{navigator.clipboard&&navigator.clipboard.writeText(decodeURIComponent(btn.dataset.code));btn.textContent=T('Copied');setTimeout(()=>btn.textContent=T('Copy'),1200);}));
   on(ed,'input',()=>{
     const path=_DEV.activePath; const file=path&&_DEV.project[path];
     if(!file) return;
     file.content=ed.value; file.ts=Date.now();
-    const note=$('dev-code-saved'); if(note) note.textContent='editing\u2026';
+    const note=$('dev-code-saved'); if(note) note.textContent=T('Editing\u2026');
     clearTimeout(_devEditTimer);
     _devEditTimer=setTimeout(async ()=>{
       try{ _devPaintPreview(); }catch(e){}
@@ -205,7 +205,7 @@ function _devShowActive(){
       try{
         if(AMVWorkspace.dirHandle){ await AMVWorkspace.writeFile(path, file.content); saved=true; }
       }catch(e){}
-      const n=$('dev-code-saved'); if(n) n.textContent=saved?'saved to folder':'preview updated';
+      const n=$('dev-code-saved'); if(n) n.textContent=T(saved?'Saved to the folder':'Preview updated');
       setTimeout(()=>{ const x=$('dev-code-saved'); if(x) x.textContent=''; }, 2200);
     }, 300);
   });
@@ -641,7 +641,7 @@ function _devShowResult(code,lang,run){
   try{ if(run && run.html) _DEV.lastHTML = run.html; }catch(e){}
   // Code pane
   const cb=$('dev-code-body');
-  if(cb){ cb.innerHTML='<div class="dev-code-wrap"><div class="dev-code-h">'+escH(lang||'code')+'<button class="dev-copy" data-code="'+encodeURIComponent(code)+'">copy</button></div><pre>'+escH(code)+'</pre></div>'; cb.querySelectorAll('.dev-copy').forEach(btn=>on(btn,'click',()=>{navigator.clipboard&&navigator.clipboard.writeText(decodeURIComponent(btn.dataset.code));btn.textContent='copied';setTimeout(()=>btn.textContent='copy',1200);})); }
+  if(cb){ cb.innerHTML='<div class="dev-code-wrap"><div class="dev-code-h">'+escH(lang||'code')+'<button class="dev-copy" data-code="'+encodeURIComponent(code)+'">'+escH(T('Copy'))+'</button></div><pre>'+escH(code)+'</pre></div>'; cb.querySelectorAll('.dev-copy').forEach(btn=>on(btn,'click',()=>{navigator.clipboard&&navigator.clipboard.writeText(decodeURIComponent(btn.dataset.code));btn.textContent=T('Copied');setTimeout(()=>btn.textContent=T('Copy'),1200);})); }
   // Preview pane
   const pb=$('dev-prev-body');
   if(pb && run){
@@ -759,7 +759,7 @@ function _devRenderLog(){
        only when something needs the person: a step that failed, a check that
        did not pass, or changes waiting to be applied. */
     let fold='';
-    if(m.code) fold+='<div class="dev-code"><div class="dev-code-h">'+escH(m.lang||'code')+' <button class="dev-copy" data-code="'+encodeURIComponent(m.code)+'">copy</button></div><pre>'+escH(m.code.length>800?m.code.slice(0,800)+'\n…':m.code)+'</pre></div>';
+    if(m.code) fold+='<div class="dev-code"><div class="dev-code-h">'+escH(m.lang||'code')+' <button class="dev-copy" data-code="'+encodeURIComponent(m.code)+'">'+escH(T('Copy'))+'</button></div><pre>'+escH(m.code.length>800?m.code.slice(0,800)+'\n…':m.code)+'</pre></div>';
     if(m.run) fold+='<div class="dev-run '+(m.run.ok?'ok':'err')+'"><div class="dev-run-h">'+(m.run.ok?'✓ ran ('+m.run.ms+'ms)':'✗ error')+'</div><pre>'+escH(m.run.ok?(m.run.stdout||m.run.result||'(no output)'):m.run.stderr)+'</pre></div>';
     /* The changelist goes last, under whatever was said about the change,
        which is the order somebody reads it in: what happened, then what
@@ -809,7 +809,7 @@ function _devRenderLog(){
     let gh=null; try{ gh=JSON.parse(decodeURIComponent(b.dataset.ghpr)); }catch(e){}
     b.disabled=true; _devOpenPR(gh);
   }));
-  n.querySelectorAll('.dev-copy').forEach(btn=>on(btn,'click',()=>{navigator.clipboard&&navigator.clipboard.writeText(decodeURIComponent(btn.dataset.code));btn.textContent='copied';}));
+  n.querySelectorAll('.dev-copy').forEach(btn=>on(btn,'click',()=>{navigator.clipboard&&navigator.clipboard.writeText(decodeURIComponent(btn.dataset.code));btn.textContent=T('Copied');}));
   n.querySelectorAll('[data-dev-retry]').forEach(btn=>on(btn,'click',()=>{
     // drop the snag entry, resend the most recent user message
     const lastUser=[..._DEV.log].reverse().find(x=>x.role==='user');

@@ -563,6 +563,8 @@ function setupKeyboard(){
       if(S.tab==='settings' && !document.querySelector('.ovr.on, #ovr.on')){ e.preventDefault(); try{ closeSettings(); }catch(err){} return; }
       // While the AI is generating, Esc stops it (as chat apps do).
       if(_busyHere()){ e.preventDefault(); try{ stopGenerating(); }catch(err){} return; }
+      // A page open beside the chat closes, unless a window over it was what Esc closed.
+      if(!inInput && _artifactPanelOpen){ if(!e.defaultPrevented && !$('ovr')?.children.length){ e.preventDefault(); closeArtifact(); } return; }
       if(!inInput){ const ta=document.getElementById('mta'); if(ta)ta.focus(); return; }
     }
     if(_mod(e)&&e.shiftKey&&(e.key==='O'||e.key==='o')){e.preventDefault();newChat();return;}

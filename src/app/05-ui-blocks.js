@@ -96,23 +96,28 @@ function renderChartSVG(spec){ return _guiLazy('chart', spec); }
    ============================================================ */
 window._artifacts = window._artifacts || {};
 let _artifactSeq = 0;
-// Human title + friendly type label from the content.
+// Human title + friendly type label from the content. `made`: the title is one
+// AMV gave it, because nothing in the content names it - so it can be translated.
 function _artifactMeta(raw, lang, isHtml){
-  let type, title, icon;
+  let type, title, icon, made='', langName='';
   if(isHtml){
     type='Web page'; icon='page';
     const m=raw.match(/<title[^>]*>([^<]+)<\/title>/i) || raw.match(/<h1[^>]*>([^<]+)<\/h1>/i);
-    title=m?m[1].trim().slice(0,48):'Web page';
+    title=m?m[1].trim().slice(0,48):(made='Web page');
   } else {
     const L=(lang||'').toLowerCase();
-    const langName={js:'JavaScript',jsx:'React',ts:'TypeScript',tsx:'React',py:'Python',python:'Python',html:'HTML',css:'CSS',json:'JSON',sql:'SQL',sh:'Shell',bash:'Shell',go:'Go',rust:'Rust',rs:'Rust',java:'Java',cpp:'C++',c:'C',rb:'Ruby',php:'PHP',swift:'Swift',kt:'Kotlin'}[L]||(lang?lang.toUpperCase():'Code');
+    langName={js:'JavaScript',jsx:'React',ts:'TypeScript',tsx:'React',py:'Python',python:'Python',html:'HTML',css:'CSS',json:'JSON',sql:'SQL',sh:'Shell',bash:'Shell',go:'Go',rust:'Rust',rs:'Rust',java:'Java',cpp:'C++',c:'C',rb:'Ruby',php:'PHP',swift:'Swift',kt:'Kotlin'}[L]||(lang?lang.toUpperCase():'Code');
     type=langName+' file'; icon='code';
     // try to name it from a function/class/component/def
     const nm=raw.match(/(?:function|class|const|def|component)\s+([A-Za-z_$][\w$]*)/) || raw.match(/([A-Za-z_$][\w$]*)\s*=\s*\(/);
-    title=nm?nm[1]:(langName+' snippet');
+    title=nm?nm[1]:(made=langName+' snippet');
   }
-  return { type, title, icon };
+  return { type, title, icon, made, langName };
 }
+/* What the card and the panel call it. The record keeps the English, which its
+   file name and its versions (art-versions.js) go by. */
+function _artName(a){ return !a.made||a.title!==a.made ? a.title : a.isHtml ? T('Web page') : _tf('{0} snippet', a.langName); }
+function _artSub(a){ return a.isHtml ? T('Web page') : (a.langName==='Code'?T('Code'):_tf('{0} file', a.langName))+' \u00b7 '+(a.lines===1?T('1 line'):_tf('{0} lines', a.lines)); }
 // Store an artifact, returning its record. Dedupes identical content within a
 // render pass so re-renders don't multiply artifacts.
 function _artifactStore(raw, lang, isHtml, file){
@@ -121,7 +126,7 @@ function _artifactStore(raw, lang, isHtml, file){
   for(const k in window._artifacts){ if(window._artifacts[k].raw===raw) return window._artifacts[k]; }
   const id='art'+(++_artifactSeq)+_rid(3);
   const meta=_artifactMeta(raw, lang, isHtml);
-  const lines=raw.split('\n').length;
+  const lines=raw.replace(/\n$/,'').split('\n').length;   // the last line's end is not a line
   const rec={ id, raw, lang:lang||'', isHtml:!!isHtml, ...meta, lines, file:file||'' };
   /* Named by its file when the fence gives one (Dec 19): that name is also
      what ties its versions together (art-versions.js). */
@@ -134,10 +139,9 @@ function _artifactCardHTML(art){
   const icon = art.isHtml
     ? '<path d="M3 9h18M3 9l0 10a1 1 0 0 0 1 1h16a1 1 0 0 0 1-1V9M3 9V5a1 1 0 0 1 1-1h16a1 1 0 0 1 1 1v4"/><circle cx="6" cy="6.5" r=".6" fill="currentColor"/><circle cx="8.2" cy="6.5" r=".6" fill="currentColor"/>'
     : '<path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/>';
-  const sub = art.isHtml ? (art.type) : (art.type+' · '+art.lines+' lines');
   return '<button class="art-card" data-artopen="'+art.id+'">'+
       '<span class="art-card-ic"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+icon+'</svg></span>'+
-      '<span class="art-card-txt"><span class="art-card-title">'+escH(art.title)+'</span><span class="art-card-sub">'+escH(sub)+'</span></span>'+
+      '<span class="art-card-txt"><span class="art-card-title">'+escH(_artName(art))+'</span><span class="art-card-sub">'+escH(_artSub(art))+'</span></span>'+
       '<span class="art-card-open"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17L17 7M8 7h9v9"/></svg></span>'+
     '</button>';
 }
@@ -157,6 +161,19 @@ function _artReleaseFrameUrl(){
   try{ URL.revokeObjectURL(_artFrameUrl); }catch(e){}
   _artFrameUrl='';
 }
+/* THE CHAT STANDS BESIDE AN OPEN PAGE, NOT UNDER IT (Dec 22). The rule that moved the
+   chat aside had been switched off by a later one, so on every computer up to about
+   1600 wide the message box was half covered - and the page stayed on top of whatever
+   was opened next: another chat, Crew, Settings. Now the chat keeps the room that is
+   left (LAYER A583); where that is less than a column of text needs, the menu shows its
+   icons until the page is closed; and a page belongs to the chat it was opened from. */
+let _artFor='', _artRail=false, _artFrom='';
+function _artStay(){ if(_artifactPanelOpen && (S.tab!=='chat' || S.cur!==_artFor)) closeArtifact(); }
+function _artMakeRoom(){
+  const w=innerWidth, b=document.body, sb=$('sb');
+  if(w<=900 || _artRail || !sb || b.classList.contains('sb-rail')) return;
+  if(w-sb.offsetWidth-Math.min(560,w*.46)<560){ b.classList.add('sb-rail'); _artRail=true; }
+}
 function openArtifact(id){
   const art=window._artifacts && window._artifacts[id];
   if(!art) return;
@@ -165,17 +182,22 @@ function openArtifact(id){
     panel=document.createElement('div');
     panel.id='art-panel';
     panel.className='art-panel';
+    panel.tabIndex=-1; panel.setAttribute('role','region');
     document.body.appendChild(panel);
   }
   _artifactActiveTab = art.isHtml ? 'preview' : 'code';
-  _renderArtifactPanel(art);
+  _artFor=S.cur; _artFrom=id;
+  _renderArtifactPanel(art); _artMakeRoom();
   // allow layout to settle, then slide in + shift chat
-  requestAnimationFrame(()=>{ panel.classList.add('on'); document.body.classList.add('art-open'); });
+  requestAnimationFrame(()=>{ if(!_artifactPanelOpen) return; panel.classList.add('on'); document.body.classList.add('art-open'); panel.focus({preventScroll:true}); });
   _artifactPanelOpen=true;
 }
 let _artCloseSeq=0;
 function closeArtifact(){
   const panel=document.getElementById('art-panel');
+  /* Somebody in the panel is put back on the card they opened it from. */
+  if(panel && panel.contains(document.activeElement)){ const c=document.querySelector('#cm [data-artopen="'+_artFrom+'"]'); if(c) c.focus({preventScroll:true}); }
+  if(_artRail){ _artRail=false; document.body.classList.remove('sb-rail'); }
   /* The frame is leaving and its document has already loaded, so the URL can be
      released now. The markup stays until the slide-out finishes, or the panel
      would blank out mid-animation instead of sliding away with its content. */
@@ -193,8 +215,8 @@ function closeArtifact(){
 function _renderArtifactPanel(art){
   const panel=document.getElementById('art-panel'); if(!panel) return;
   const tabs = art.isHtml
-    ? '<button class="art-tab'+(_artifactActiveTab==='preview'?' on':'')+'" data-arttab="preview">Preview</button>'+
-      '<button class="art-tab'+(_artifactActiveTab==='code'?' on':'')+'" data-arttab="code">Code</button>'
+    ? '<button class="art-tab'+(_artifactActiveTab==='preview'?' on':'')+'" data-arttab="preview">'+escH(T('Preview'))+'</button>'+
+      '<button class="art-tab'+(_artifactActiveTab==='code'?' on':'')+'" data-arttab="code">'+escH(T('Code'))+'</button>'
     : '';
   let body;
   if(art.isHtml && _artifactActiveTab==='preview'){
@@ -221,21 +243,22 @@ function _renderArtifactPanel(art){
     const cl = art.lang || (art.isHtml ? 'html' : '');
     body='<pre class="art-code"><code'+(cl?' data-lang="'+escH(String(cl).toLowerCase())+'"':'')+'>'+escH(art.raw)+'</code></pre>';
   }
+  panel.setAttribute('aria-label', _artName(art));
   panel.innerHTML=
     '<div class="art-head">'+
       '<div class="art-head-l">'+
         '<span class="art-head-ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(art.isHtml?'<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18"/>':'<path d="M16 18l6-6-6-6M8 6l-6 6 6 6"/>')+'</svg></span>'+
-        '<div class="art-head-txt"><div class="art-head-title">'+escH(art.title)+'</div><div class="art-head-sub">'+escH(art.type+(art.isHtml?'':' · '+art.lines+' lines'))+'</div></div>'+
+        '<div class="art-head-txt"><div class="art-head-title">'+escH(_artName(art))+'</div><div class="art-head-sub">'+escH(_artSub(art))+'</div></div>'+
       '</div>'+
-      '<button class="art-x" id="art-x" aria-label="Close">'+
+      '<button class="art-x" id="art-x" aria-label="'+escH(T('Close'))+'">'+
         '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>'+
       '</button>'+
     '</div>'+
     (tabs?'<div class="art-tabs">'+tabs+'</div>':'')+
     '<div class="art-body">'+body+'</div>'+
     '<div class="art-foot">'+
-      '<button class="btn" id="art-download">Download</button>'+
-      '<button class="btn" id="art-share">Share</button>'+
+      '<button class="btn" id="art-download">'+escH(T('Download'))+'</button>'+
+      '<button class="btn" id="art-share">'+escH(T('Share'))+'</button>'+
       (art.isHtml?'<button class="btn" id="art-studio">'+escH(T('Open in Studio'))+'</button>':'')+
       (art.isHtml||/^(js|javascript|jsx|ts|typescript|tsx|html|css|py|python|react)$/i.test(art.lang)?'<button class="btn bp" id="art-dev">'+escH(T('Open in Coding'))+'</button>':'')+
     '</div>';
@@ -297,18 +320,18 @@ function _shareArtifact(art){
   const tooBig=link.length>18000;
   ovr.innerHTML=
     '<div class="share-modal">'+
-      '<div class="share-title">Share this '+(art.isHtml?'page':'artifact')+'</div>'+
-      '<p class="share-sub">Anyone with the link sees a clean, branded '+(art.isHtml?'live preview':'view')+'. It\u2019s encoded in the link - nothing is stored on a server.</p>'+
-      (tooBig?'<div class="share-warn">This artifact is large, so the link is long and may not work in every app. Downloading the file may work better.</div>':'')+
-      '<div class="share-link-row"><input id="art-share-link" class="inp" readonly value="'+escH(link)+'"><button class="btn bp" id="art-share-copy">Copy</button></div>'+
+      '<div class="share-title">'+escH(T(art.isHtml?'Share this page':'Share this file'))+'</div>'+
+      '<p class="share-sub">'+escH(T('Anyone with the link can open it. All of it is inside the link itself, so AMV keeps no copy.'))+'</p>'+
+      (tooBig?'<div class="share-warn">'+escH(T('This one is large, so its link is very long and some apps will cut it off. Sending the file is safer.'))+'</div>':'')+
+      '<div class="share-link-row"><input id="art-share-link" class="inp" readonly value="'+escH(link)+'" aria-label="'+escH(T('Copy link'))+'"><button class="btn bp" id="art-share-copy">'+escH(T('Copy'))+'</button></div>'+
       '<div class="share-actions">'+
-        '<button class="btn bs" id="art-share-native">Share via\u2026</button>'+
-        '<button class="btn bs" id="art-share-open">Open preview</button>'+
-        '<button class="btn bs" id="art-share-dl">Download file</button>'+
+        '<button class="btn bs" id="art-share-native">'+escH(T('Share via\u2026'))+'</button>'+
+        '<button class="btn bs" id="art-share-open">'+escH(T('Open preview'))+'</button>'+
+        '<button class="btn bs" id="art-share-dl">'+escH(T('Download file'))+'</button>'+
       '</div>'+
     '</div>';
   ovr.classList.add('on');
-  on($('art-share-copy'),'click',()=>{ _copyText(link).then(()=>{ const b=$('art-share-copy'); if(b){b.textContent='Copied!';setTimeout(()=>b.textContent='Copy',1500);} }); });
+  on($('art-share-copy'),'click',()=>{ _copyText(link).then(()=>{ const b=$('art-share-copy'); if(b){b.textContent=T('Copied');setTimeout(()=>b.textContent=T('Copy'),1500);} }); });
   on($('art-share-native'),'click',()=>{ if(navigator.share){ navigator.share({title:art.title||'AMV artifact',url:link}).catch(()=>{}); } else { _copyText(link).then(()=>toast('Link copied','success')); } });
   on($('art-share-open'),'click',()=>{ try{ window.open(link,'_blank','noopener'); }catch(e){} });
   on($('art-share-dl'),'click',()=>{ closeOvr(); _artifactDownload(art); });
@@ -377,7 +400,7 @@ function _artifactDownload(art){  try{
     const blob=new Blob([art.raw],{type:'text/plain'});
     const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download=fname; a.click();
     setTimeout(()=>URL.revokeObjectURL(a.href),2000);
-    toast('Downloaded '+fname,'success',2000);
+    toast(_tf('Downloaded {0}',fname),'success',2000);
   }catch(e){}
 }
 try{ window.openArtifact=openArtifact; window.closeArtifact=closeArtifact; }catch(e){}
@@ -3918,7 +3941,7 @@ let _cmUsers=0;
 function renderChatMsgs() {
   const cm=$('cm');
   if(!cm) return;
-  const _quiet = S.cur!==_cmShownConv; _cmShownConv=S.cur;
+  const _quiet = S.cur!==_cmShownConv; _cmShownConv=S.cur; _artStay();
   try{ _syncModelBtn(); _cvModesPaint(); _briefChip(); }catch(e){}
   const msgs=getMsgs();
   /* A REDRAW KEEPS YOUR PLACE (Dec 8). Every redraw jumped to the bottom, so

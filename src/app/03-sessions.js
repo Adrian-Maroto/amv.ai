@@ -1958,7 +1958,7 @@ function toggleSb(){
     return;
   }
   // Desktop: collapse to a slim icon rail (not fully hidden), remembered.
-  const rail=document.body.classList.toggle('sb-rail');
+  const rail=document.body.classList.toggle('sb-rail'); _artRail=false;   // their own choice now, not the open page's
   try{ saveStr('amv_sb_rail', rail?'1':'0'); }catch(e){}
 }
 /* SWIPE TO OPEN THE MENU ON A PHONE (Dec 8; the leading assistants' phone
@@ -2271,7 +2271,7 @@ function setTab(t){
   try{ if(t!=='crew' && S.crewPage) S.crewPage=''; }catch(e){}
   /* The old Build names are Script: moving inside it is not a step to go back through. */
   try{ _navRecord(_navFrom, { tab: /^(dev|lab|build)$/.test(t) ? 'script' : t, pane: _navPane(t) }); }catch(e){}
-  S.tab=t;
+  S.tab=t; _artStay();
   /* CHOOSING A PLAN IS A SCREEN OF ITS OWN (Nov 27, the owner: "the billing
      page is centred but when you click on Pro, Ultra etc. it is not"). Billing
      opens in the Settings panel, centred on the window; Plans and Upgrade were

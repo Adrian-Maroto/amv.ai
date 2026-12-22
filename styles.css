@@ -2957,7 +2957,7 @@ html[dir="rtl"] body{direction:rtl;text-align:start}
   background:var(--bg);border-inline-start:1px solid var(--bd);box-shadow:-8px 0 40px rgba(0,0,0,.28);
   display:flex;flex-direction:column;transform:translateX(100%);transition:transform .34s cubic-bezier(.4,0,.2,1)}
 .art-panel.on{transform:translateX(0)}
-@media(max-width:760px){.art-panel{width:100vw}}
+@media(max-width:900px){.art-panel{width:100vw}}
 .art-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:14px 16px;border-bottom:1px solid var(--bd);flex-shrink:0}
 .art-head-l{display:flex;align-items:center;gap:11px;min-width:0}
 .art-head-ic{width:34px;height:34px;border-radius:var(--r-sm);flex-shrink:0;display:flex;align-items:center;justify-content:center;background:var(--accent-grad);color:#fff}
@@ -2976,12 +2976,6 @@ html[dir="rtl"] body{direction:rtl;text-align:start}
 .art-code code{background:none;border:none;padding:0;font-family:inherit;font-size:inherit}
 .art-foot{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--bd);flex-shrink:0}
 .art-foot .btn{font-size:var(--t-base)}
-/* When the panel is open on wide screens, let the chat breathe (shift, not cover) */
-@media(min-width:1100px){
-  body.art-open #cv{transition:margin-right .34s cubic-bezier(.4,0,.2,1)}
-  body.art-open #cv{margin-inline-end:min(560px,46vw)}
-}
-
 /* ============================================================
    GENERATIVE UI BLOCKS (#4)
    ============================================================ */
@@ -19601,3 +19595,14 @@ html[dir="ltr"] [data-own][dir="rtl"]{text-align:left}
 .bn-lbl,.sb-status-txt{line-height:1.6;margin-block:-.25em}
 /* On a phone the Settings close button was wider than the room left beside the menu. */
 @media (max-width:720px){:root:not(#_a):not(#_b) .set-close{padding:0!important}}
+
+/* ══ LAYER A583 - THE CHAT STANDS BESIDE AN OPEN PAGE ══ (Dec 22)
+   The rule that moved the chat aside lost to a later `#cv{margin:0!important}`, so the
+   message box was half under the page on every computer up to about 1600 wide. The room
+   is kept inside #cv. Up to 900 the page is the whole screen: beside it there would be
+   no room to write in. */
+@media(min-width:901px){
+  #cv{transition:padding .34s cubic-bezier(.4,0,.2,1)}
+  body.art-open #app #cv{padding-inline-end:min(560px,46vw)!important;box-sizing:border-box}
+}
+.art-panel:focus{outline:none}
