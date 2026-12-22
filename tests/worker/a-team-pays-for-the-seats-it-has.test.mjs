@@ -67,7 +67,8 @@ section('More seats start now, for the days left');
   ok(W._teamSeatCount((await ent()).custom) === 8 && (await team()).customCfg.seats === 8, 'eight people can sit down today', (await ent()).custom);
   /* AMV's window is Dec 5 to Jan 5, midnight to midnight: 15 days of 31 left. */
   ok(near(await cap(), PER * (5 + 3 * 15 / 31), 0.02), 'and the pool grew by the part of the month they were paid for', [await cap(), PER * 8]);
-  const l = await limits(); ok(l.monthMessages < 8 * 300000 && l.dayTokens % 8 === 0, 'the month’s figures follow, the day’s are for eight', l);
+  const l = await limits(), one = W._baseLimits({ plan: 'pro' }), part = 5 + 3 * 15 / 31;
+  ok(near(l.monthMessages, one.monthMessages * part, 2) && near(l.monthTokens / one.monthTokens, part, 0.01) && l.dayTokens === one.dayTokens * 8 && l.apexMessagesWeek === one.apexMessagesWeek * 8, 'the month’s figures follow, the day’s and the week’s are for eight', [l, part]);
   await hook('invoice.paid', S.inv(S.invoices[s.latest])); await hook('customer.subscription.updated', S.sub(s)); await hook('customer.subscription.updated', S.sub(s));
   ok(near(await cap(), PER * (5 + 3 * 15 / 31), 0.02) && (await ent()).custom.seats === 8, 'Stripe’s own messages about it add nothing twice', (await ent()).custom);
   const i = await renew(s); ok(i.cash === 8 * SEAT && near(await cap(), PER * 8, 0.01), 'next month: eight paid for, eight months’ worth', [i.cash, await cap()]);
