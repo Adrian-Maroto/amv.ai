@@ -20,9 +20,10 @@ await page.evaluate(async () => {
   const real = AMV_API._fetch.bind(AMV_API);
   AMV_API._fetch = async (path, o) => {
     if (path !== '/v1/billing/left') return real(path, o);
+    const left = window.__left;                    // the answer to THIS question, however late it comes
     window.__asked.push(path); if (window.__hold) await window.__hold;
-    if (window.__left === 'down') throw new Error('offline');
-    return new Response(JSON.stringify(window.__left), { status: window.__left && window.__left.status || 200, headers: { 'Content-Type': 'application/json' } });
+    if (left === 'down') throw new Error('offline');
+    return new Response(JSON.stringify(left), { status: left && left.status || 200, headers: { 'Content-Type': 'application/json' } });
   };
   _PLAN_PRICES = { pro: { month: { amount: 2000, currency: 'usd', exp: 2 } }, elite: { month: { amount: 10000, currency: 'usd', exp: 2 } }, ultra: { month: { amount: 20000, currency: 'usd', exp: 2 } } }; _YEARLY_PLANS = [];
   await _lazyLoad('settings-panes.js', () => typeof window._renderSetPaneInner === 'function');
@@ -63,7 +64,7 @@ section('What is not known is not given a figure');
 {
   for (const [name, left] of [['the server could not ask Stripe', { ok: true, credit: null, why: 'unreadable' }], ['the server is unreachable', 'down'], ['the server refused', { status: 500 }], ['an amount that is not a whole number', credit('lots')], ['nothing at all', null]]) {
     const r = await open('elite', 'pro', left);
-    ok(!/[\d]/.test(r.figure || '') && r.today === '$100.00' && /ends when Elite starts/.test(r.say || ''), name + ': the words stand, without one', r);
+    ok(r.figure === 'Off your next payment' && r.today === '$100.00' && /ends when Elite starts/.test(r.say || ''), name + ': the words stand, without one', r);
   }
 }
 
