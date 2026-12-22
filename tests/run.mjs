@@ -296,7 +296,13 @@ const run = (s) => new Promise((resolve) => {
      than leaving a promise nobody settles and a run that hangs for ever with no
      output. */
   p.on('error', (e) => settle({ name: s.name, code: 1, out: Buffer.from(String(e && e.message || e) + '\n') }));
-  p.on('close', (code) => settle({ name: s.name, code, out: Buffer.concat(chunks), secs: Math.round((Date.now() - started) / 100) / 10 }));
+  /* ENDED FROM OUTSIDE, OR WITHOUT A WORD, IS SAID (Dec 22). A suite that something kills has no exit
+     code and prints nothing, so the transcript held its name and an empty space, and nobody could tell
+     a crash of the machine from a suite that failed. It fails either way; now it says which. */
+  p.on('close', (code, signal) => {
+    if (code === null) chunks.push(Buffer.from(`\nThis suite was ended by ${signal || 'the system'} after ${Math.round((Date.now() - started) / 100) / 10}s, before it finished.\n`));
+    else if (code !== 0 && !chunks.length) chunks.push(Buffer.from(`\nThis suite ended with code ${code} and printed nothing.\n`));
+    settle({ name: s.name, code: code === null ? 1 : code, out: Buffer.concat(chunks), secs: Math.round((Date.now() - started) / 100) / 10 }); });
 });
 
 /* WHICH TREE THIS IS. A record from another commit proves nothing about this one. */

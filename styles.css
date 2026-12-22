@@ -19479,5 +19479,9 @@ body.sb-rail #sb #hist-header{display:none!important}
    others are in Settings, under About. */
 @media (max-height:700px){.chome-legal{position:static;margin-top:var(--sp-2);padding-bottom:0}.chome-legal button:nth-child(n+3){display:none}}
 @media (max-height:600px) and (max-width:760px){.chome-legal{display:none}}
+/* The policy, inside the cookie question's own sentence: a word to read, and a thumb's height to press. */
+.cc-why{display:inline;background:none;border:0;margin:-13px -4px;padding:13px 4px;font:inherit;color:var(--accent-txt);text-decoration:underline;text-underline-offset:2px;cursor:pointer}
+/* On the narrowest phone the longer words of another language take a second row, not the space past the edge. */
+@media (max-width:360px){.cc-actions{flex-wrap:wrap}}
 /* Nobody signed in, nothing to notify: the bell carries `hidden`, and its own display drew it anyway. */
 .notif-btn[hidden]{display:none!important}

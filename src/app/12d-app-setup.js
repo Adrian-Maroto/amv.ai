@@ -909,9 +909,10 @@ function _initCookieConsent(){
          action rather than navigating - the change is presentation only, so
          keyboard and screen-reader behaviour are untouched. Three sentences
          are one: the same commitment, without the paragraph. */
-      '<div class="cc-text">Essential cookies keep AMV running; analytics cookies are optional, and you can change this any time in Settings.</div>'+
-      /* Asked before anybody can know what is meant, so what is meant is one press away. */
-      '<button type="button" class="cc-manage-link cc-why" data-dact="openPrivacy">'+escH(T('Privacy Policy'))+'</button>'+
+      /* Asked before anybody can know what is meant, so what is meant is one press away - in the
+         sentence, where it takes no room of its own from a phone. */
+      '<div class="cc-text"><span>Essential cookies keep AMV running; analytics cookies are optional, and you can change this any time in Settings.</span> '+
+        '<button type="button" class="cc-why" data-dact="openPrivacy">'+escH(T('Privacy Policy'))+'</button></div>'+
       '<div class="cc-actions">'+
         '<button class="cc-manage-link" id="cc-manage">Manage</button>'+
         '<button class="btn" id="cc-decline">Essential only</button>'+
