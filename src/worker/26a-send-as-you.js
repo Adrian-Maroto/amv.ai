@@ -119,7 +119,7 @@ const SEND_NOTE = 'NOTE TO SENDER:';
 function _sendDraftOf(text, by, warn){
   const all = String(text || '').trim(), at = all.search(/^[ \t>*_#-]*NOTE TO SENDER:/mi);
   let body = (at >= 0 ? all.slice(0, at) : all).trim();
-  const said = at >= 0 ? all.slice(at).replace(/^[ \t>*_#-]*NOTE TO SENDER:[ \t*_]*/i, '').trim() : '';
+  const said = at >= 0 ? all.slice(at).replace(/^[ \t>*_#-]*NOTE TO SENDER:[ \t*_]*/gim, '').replace(/\n{2,}/g, '\n').trim() : '';
   const note = [said, warn ? 'AMV marked this run: ' + warn + '.' : ''].filter(Boolean).join('\n').slice(0, 600);
   let subject = '';
   if(by === 'mail'){

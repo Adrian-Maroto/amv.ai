@@ -50,6 +50,18 @@ section('Post it in #team: the run writes, the press posts');
   ok(!w.astray().length, 'and Slack’s sign-in went only to Slack', w.astray());
 }
 
+section('A message that was cut off says so to them, and not to its reader');
+{
+  const w = await world('cut@test.com');
+  await w.connect('slack', ['slack.write']);
+  await w.job('Every Friday write what we shipped this week and post it in #team on Slack');
+  w.stop = 'max_tokens'; w.said = 'We shipped the shelves page, the search and the\n\n**NOTE TO SENDER:** Two numbers are from last week.';
+  await w.tick();
+  const a = await one(w);
+  ok(a.result.body === 'We shipped the shelves page, the search and the', 'the message is only what it wrote', a.result.body);
+  ok(a.note === 'Two numbers are from last week.\nThis reached its length limit, so it is cut off at the end. Finish it before you send it.', 'both things to know are beside it, in plain lines', a.note);
+}
+
 section('A page the run read cannot choose who gets it');
 {
   const w = await world('reader@test.com', { EMAIL_API_KEY: 'k', RESET_EMAIL_FROM: 'AMV <hi@amv.test>' });
