@@ -623,8 +623,25 @@ payments are off on the live site.
 28. **What is still only in English, everywhere else.** A chat's own answers are in the person's
     language already. The rest of the app is mostly translated, and what is not is put into their
     language by AMV itself once the AI key is there - a moment late the first time, and unread by
-    anybody. The words that decide something come first, by hand: the permission question and the
-    preview of what AMV is about to do, then Settings, then Connections.
+    anybody. The words that decide something came first, by hand (Dec 22): signing in, money, the
+    permission question, every job, draft and approval, and handing work over. Next: Settings,
+    then Connections, then what Crew shows while it works through a request.
+29. **(Done Dec 22.) A draft waiting for you says what it is and does what it says.** A job's email
+    was shown as "You can undo this" and approved with "Done"; it now says it goes to your own
+    address, that an email cannot be called back and how long it waits, and answers "Sent to ...".
+    The boxes for another address and a time are gone: neither was ever used. "Return" after
+    removing one really brings it back.
+30. **(Done Dec 22.) Handing work to Crew starts it.** "Handed off to your Crew agent" put a card
+    in the approvals that nobody read and the next refresh deleted. It is a job on AMV's servers now.
+31. **(Done Dec 22.) Two kinds of job that never ran, do.** One told to post in Slack waited for a
+    connection that could not satisfy it. One that ended "email it to me" waited for the address
+    to send it to.
+32. **(Done Dec 22.) "Dev" and "Lab" are gone from the last messages** that still said them (asked
+    for by the owner: "there is no dev, it is studio or code"). It is Coding everywhere.
+33. **An approved draft goes where it was meant to go.** Today a job's draft is emailed to you, and
+    you pass it on. It could go out from your own connected account at your press: the Slack
+    message to its channel, the email to the client - read back, and with Undo where the service
+    has one. Nothing would ever go without the press. Recommended as the next thing to build in Crew.
 
 ## How this queue is used
 - Nothing here starts until the earlier Coding/Design audit work is done AND

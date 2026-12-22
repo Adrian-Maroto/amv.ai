@@ -330,6 +330,14 @@ Companion docs (do not duplicate them here - read them):
   after ANY change to the country files, or
   `the-most-visited-services-there-come-first` fails), then place. Crew puts
   what people there actually switch on (server counts, `meta.ranked`) ahead.
+- **A job works while nobody is there, so it sends nothing by itself.** What it
+  makes waits as a draft (`_enqueueApproval`, 13-schedules-and-approvals.js); the
+  page keeps the server's draft WHOLE (`_apvMerge`, 10a-job-needs.js) and shows it
+  from the Crew file (`src/crew/mission-control.js`, `_apv...`). Approving emails it
+  to the account's own address and nowhere else, so another address or a time is
+  refused, not stored. A row in `AUTO_CAPABILITIES` (63-run-needs.js) may hold a job
+  only for something the person can actually give. The permission question
+  (consent.js) reads the same object the action will send. LESSONS 751-758.
 - **Every write on a connected account goes through the action protocol**
   (`src/worker/09a-action-protocol.js`): it reads its own result back
   (`verified`), and declares either an `undo` (a compensation that is itself
@@ -373,12 +381,12 @@ Companion docs (do not duplicate them here - read them):
 - `npm run check` is the shippability gate (syntax, worker load, build fresh,
   all suites, deploy preflight -> "SHIPPABLE"). Roughly 30 MINUTES: the suites
   run several at a time (`tests/run.mjs`, default four, `--jobs=N` to change it,
-  `--serial` to reproduce something that might be about ordering). The 1,267
-  suites (512 Worker, 755 browser; Dec 22) take ~29 minutes together; serially they took hours, which is why the
+  `--serial` to reproduce something that might be about ordering). The 1,272
+  suites (514 Worker, 758 browser; Dec 22) take ~29 minutes together; serially they took hours, which is why the
   runner is parallel now. Output is buffered per suite and printed in selection
   order, so a parallel transcript reads exactly like a serial one - and a slow
   suite early in the list holds back the printing of everything behind it, which
-  is what the `[n/1267]` counter on stderr is for (it counts whatever was
+  is what the `[n/1272]` counter on stderr is for (it counts whatever was
   selected, so the number moves as suites are added).
   `AMV_TEST_RETRY_ALONE=1` runs a suite that failed in the pool once more with
   the machine to itself and NAMES it in the summary if it then passes - for a

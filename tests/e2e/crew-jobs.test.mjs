@@ -211,8 +211,8 @@ section('Switching one on without the account does not claim it is running');
     const saved = (_cwJobs().find(x => x.id === j.id) || {}).on;
     return { said, saved, title: j.title };
   });
-  ok(/cannot run until you connect/.test(r.said),
-     'it says plainly that it will not run yet', r.said);
+  ok(/cannot run until this is connected: a bank connection/.test(r.said) && r.said.includes(r.title),
+     'it says plainly that this one will not run yet, and what it is waiting for', r.said);
   ok(/bank connection/.test(r.said), 'naming what to connect', r.said);
   ok(r.saved === true,
      'while still saving the choice, so it starts the moment the account is linked', r.saved);

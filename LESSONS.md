@@ -17363,3 +17363,74 @@ the difference between a fault, a slowdown and a decision.
 **Rule:** when a suite starts to fail on time, time the product before and after the last
 change, and only then touch the pause. Then replace the pause with what it was waiting for,
 in every suite that has one, not only the ones that lost today.
+
+## 751 (Dec 22) - the sync that kept five fields
+
+The server wrote a whole draft: what approving it does, who gets it, that it cannot be undone,
+when it lapses. The page's sync copied five of those fields into its own list. So the card
+of an email read "You can undo this" and "AMV cannot tell how old this is", the question was
+"Approve to complete this action." and the answer "Done". Every suite was green, because each
+one put a card in the list by hand, with the fields the screen wanted.
+**Rule:** a copy takes the thing whole or it takes a name for it, never a hand-picked few. And
+a screen of the server's data is tested once with data the server made.
+
+## 752 (Dec 22) - the editor offered what nobody keeps
+
+The draft's editor had boxes for the recipient, the number of people and the time. All three
+were stored, shown back, and ignored: AMV emails a draft to its own account, at the press. A
+person who typed their landlord's address read "Sent".
+**Rule:** for each field on a form, find the line that obeys it. If there is none, the field is
+a promise, and it goes - or it is refused in a sentence where it is saved.
+
+## 753 (Dec 22) - an undo the server had never heard of
+
+"Removed. Return" had been on screen for weeks. The server took any word it did not know as
+"take it off the list" and answered ok, so Return said "Brought back" about something it had
+just removed a second time.
+**Rule:** a route that decides on a word lists the words it knows and refuses the rest. An undo
+is tested by looking at the server afterwards, not at the screen that asked for it.
+
+## 754 (Dec 22) - handed to somebody who was not there
+
+"Handed off to your Crew agent" wrote a card in a list. Nothing read the list for that kind of
+card, approving it did nothing, and the next refresh deleted it. The work and the person's
+belief that somebody had it were both gone.
+**Rule:** when a message says somebody has the work, name the code that picks it up. If the
+sentence is true only of the sender's screen, it is not true.
+
+## 755 (Dec 22) - a question nobody could answer
+
+"Delete one of your background jobs for good?" did not say which. A job for the 14th of each
+month was shown as "every day". A watch on a repository was described as reading the mailbox.
+And outside English, all of it was in English. The gate was there, asked every time, and
+passed every check on whether it asks.
+**Rule:** a permission question is judged by what the person can know after reading it: which
+one, where, when, in their words. The text is made from the same object the action will send,
+never from a second reading of the request.
+
+## 756 (Dec 22) - waiting for what nobody could give
+
+A job that said "post it in our Slack channel" was held before every run for a Slack connection
+"in your browser only". That had stopped being true, and the check was written so that no
+connection could ever meet it. Another, "email it to me", was held for the address to send it
+to. Both looked careful and both meant the job never ran.
+**Rule:** every condition that can hold work back is tested from the other side: with everything
+connected and everything said, nothing may still be held. A condition nobody can meet is a
+feature that does not exist.
+
+## 757 (Dec 22) - every Sunday, every day
+
+In Chinese "every Sunday" read "every day", and the other six "every one", "every two". In
+Tamil none of the seven was a word. In Arabic, cutting a day's name to three letters left the
+word "the". Each had been translated, checked for its blanks and its alphabet, and approved.
+**Rule:** where the platform knows the word - a weekday, a month, a currency, a number - ask it,
+or hold the translation against it. And no name is ever cut to a number of letters: that is
+an English habit.
+
+## 758 (Dec 22) - what a real run found that a seeded one could not
+
+The suite that follows a draft from the server's own schedule to the screen was written to hold
+four fixes already made. Before it reached any of them it found the job that would not run
+because it said "email it to me", which no seeded suite could: they all began after that point.
+**Rule:** for each promise, one suite starts where the person starts and is allowed to seed
+nothing. It is slow, there are few of them, and they are the ones that find things.

@@ -111,12 +111,13 @@ section('After an hour it is gone for good, and "Return" says so');
   const it = await make(); await act(it.id, 'reject');
   ok(JSON.stringify(rec().gone || []).includes(it.id) && !(await list()).length, 'held for a while, and on no list', rec());
   const r0 = rec(); r0.gone[0].at = Date.now() - 3600001; store.set(KEY, JSON.stringify(r0));
+  /* The next change to the list takes it out of storage. A look does not: reading
+     a list never writes to it (a-link-is-not-a-command). Looked at here, before
+     anything else, because `act` looks at the list itself first. */
+  const was = store.get(KEY); await list();
+  ok(store.get(KEY) === was && was.includes(it.id), 'looking at the list changes nothing', rec());
   const r = await act(it.id, 'restore');
   ok(r.status === 404 && r.d.code === 'gone' && /^[A-Z].*\.$/.test(r.d.error || ''), 'refused in a sentence', r);
-  /* The next change to the list takes it out of storage. A look does not: reading
-     a list never writes to it (a-link-is-not-a-command). */
-  const was = store.get(KEY); await list();
-  ok(store.get(KEY) === was, 'looking at the list changes nothing', rec());
   await W._enqueueApproval(env, EMAIL, { id: 'j2', kind: 'task', detail: 'Another', notify: 'app' }, 'b');
   ok(!store.get(KEY).includes(it.id), 'and the next draft to arrive finds it gone from storage', rec());
 }
