@@ -15,6 +15,7 @@ import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { withAuthOps } from './auth-object.mjs';
 import { makeGraph } from './graph.mjs';
+import { makeSlack } from './slack.mjs';
 import { allIds } from './offer.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -50,7 +51,7 @@ export function __setMailConnector(fn){ _mailConnector = fn; }
     const store = new Map(), vals = new Map(), claims = new Set();
     const w = { email, store, claims, graph: makeGraph({ tokens: ['MS-AT'] }), gmail: [], gcal: [], letters: [], mailbox: [], own: [], prompts: [], systems: [], handed: [],
       dead: new Set(), said: 'Here is your summary.', gmailSend: null, ownMail: null,
-      slack: { channels: { team: { id: 'C0000TEAM1', in: true }, general: { id: 'C0000GEN01', in: true }, private: { id: 'C0000PRIV1', in: false }, old: { id: 'C0000OLD01', in: true, archived: true } }, posts: [], lose: 0, down: 0 } };
+      slack: makeSlack({ tokens: ['S-AT'] }) };
     w.env = Object.assign({ JWT_SECRET: 'a-long-random-secret-at-least-32-chars-xx', APP_URL: 'https://amv.test', ALLOWED_ORIGIN: 'https://amv.test', ADMIN_TOKEN: 'a',
       AMV_MODEL_KEY: 'k', CONNECT_KEY: 'the-secret-this-deployment-seals-connections-with', CONNECT_VERIFIED: VERIFIED,
       AMV_KV: {
@@ -113,7 +114,7 @@ export function __setMailConnector(fn){ _mailConnector = fn; }
     if (u.href.startsWith('https://oauth2.googleapis.com/tokeninfo')) return J({ aud: 'google-id', email: w.gname || 'alex@gmail.example' });
     if (u.hostname === 'api.resend.com') { if (w.ownMail) return w.ownMail(); w.own.push(JSON.parse(init.body)); return J({ id: 'own' + w.own.length }); }
     if (u.hostname === 'graph.microsoft.com') { const r = w.graph.handle(u.href, init); return r; }
-    if (u.hostname === 'slack.com') return slack(w, u, token, init);
+    if (u.hostname === 'slack.com') return w.slack.handle(u.href, init);
     if (/googleapis\.com$/.test(u.hostname)) return google(w, u, token, method, init);
     let b = {}; try { b = JSON.parse(String((init && init.body) || '{}')); } catch (e) { /* not a model call */ }
     const m = (b.messages || [])[0];
@@ -135,30 +136,6 @@ export function __setMailConnector(fn){ _mailConnector = fn; }
     }
     const m = w.gmail.find(x => x.id === decodeURIComponent(u.pathname.split('/').pop()));
     return m ? J({ id: m.id, internalDate: String(m.at), snippet: m.preview || '', labelIds: ['INBOX', 'UNREAD'], payload: { headers: [{ name: 'From', value: m.from }, { name: 'Subject', value: m.subject }, { name: 'Date', value: new Date(m.at).toUTCString() }] } }) : J({}, 404);
-  }
-  /* Slack answers 200 to nearly everything and says no in the body. */
-  function slack(w, u, token, init) {
-    const s = w.slack, path = u.pathname.replace('/api/', ''), b = init && init.body ? JSON.parse(init.body) : {};
-    if (!token.startsWith('S-')) return J({ ok: false, error: 'invalid_auth' });
-    if (path === 'auth.test') return J({ ok: true, user: 'alex', team: 'Shelves Ltd' });
-    if (s.down) return J({ ok: false }, s.down);
-    if (path === 'chat.postMessage') {
-      const ch = Object.entries(s.channels).find(([n, c]) => b.channel === '#' + n || b.channel === n || b.channel === c.id);
-      if (!ch) return J({ ok: false, error: 'channel_not_found' });
-      if (ch[1].archived) return J({ ok: false, error: 'is_archived' });
-      if (!ch[1].in) return J({ ok: false, error: 'not_in_channel' });
-      if (String(b.text || '').length > 40000) return J({ ok: false, error: 'msg_too_long' });
-      const ts = '17' + (s.posts.length + 1) + '.000100';
-      s.posts.push({ channel: ch[0], id: ch[1].id, text: b.text, ts });
-      if (s.lose) { s.lose--; throw new Error('the answer was lost'); }
-      return J({ ok: true, channel: ch[1].id, ts });
-    }
-    if (path === 'chat.getPermalink') {
-      const p = s.posts.find(x => x.id === u.searchParams.get('channel') && x.ts === u.searchParams.get('message_ts'));
-      return J(p ? { ok: true, permalink: 'https://shelves.slack.example/archives/' + p.id + '/p' + p.ts.replace('.', '') } : { ok: false, error: 'message_not_found' });
-    }
-    if (path === 'chat.delete') { const i = s.posts.findIndex(x => x.id === b.channel && x.ts === b.ts); if (i < 0) return J({ ok: false, error: 'message_not_found' }); s.posts.splice(i, 1); return J({ ok: true }); }
-    return J({ ok: false, error: 'unknown_method' });
   }
   /* A mail server that speaks SMTP to whoever connects: every letter it takes is in
      `mailbox`, and `after` is what it does once it has one. */

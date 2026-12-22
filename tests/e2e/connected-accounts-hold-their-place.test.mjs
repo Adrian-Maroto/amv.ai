@@ -28,7 +28,7 @@ section('The first visit learns how many; the next one holds that many places');
   await page.waitForSelector('#conn-sec:not([hidden]) .conn-grid .conn-row:not(.conn-skel)', { timeout: 15000 });
   ok(await page.evaluate(() => loadStr('amv_conn_n')) === '2', 'it keeps the count, and only the count', await page.evaluate(() => loadStr('amv_conn_n')));
   const card = await page.evaluate(() => { const r = [...document.querySelectorAll('#conn-sec .conn-row')]; const t = (e, s) => (e.querySelector(s) || {}).textContent || '';
-    return r.map(x => ({ can: t(x, '.conn-can'), used: t(x, '.conn-used'), re: !!x.querySelector('[data-dact="connAdd"]'), x: !!x.querySelector('.conn-x[data-dact="connRemove"]') })); });
+    return r.map(x => ({ can: t(x, '.conn-can'), used: t(x, '.conn-used'), re: !!x.querySelector('[data-dact="connReconnect"]'), x: !!x.querySelector('.conn-x[data-dact="connRemove"]') })); });
   ok(/read your mail/.test(card[0].can) && /Last used/.test(card[0].used) && /Daily inbox digest/.test(card[0].used), 'a card says what it may do and when it was last used, by which job', card[0]);
   ok(card.every(c => c.x) && card[1].re && !card[0].re, 'Disconnect on each, Reconnect only on the broken one', card.map(c => [c.x, c.re]));
 
