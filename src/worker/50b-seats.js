@@ -150,7 +150,10 @@ async function teamSeats(request, env) {
     }
     /* Seats already paid for are put back first, or they would be charged again. */
     if (cut) { sub = await _seatsAtStripe(env, sub, held, 'none'); await _seatsNote(env, user.email, (c) => { delete c.cut; }); }
-    if (to === held) return json({ ok: true, seats: held, kept: true });
+    if (to === held) {
+      if (team) await _teamAudit(env, team, user.email, 'seats_kept', { to: held });
+      return json({ ok: true, seats: held, kept: true });
+    }
     const before = _stripeId(sub.latest_invoice), now = await _seatsAtStripe(env, sub, to, 'always_invoice');
     await setEntitlement(env, user.email, 'team', Object.assign({ source: 'stripe', sub: sub.id, custom: { seats: to }, eventAt: at, periodAt: period.anchor }, _renewalFromSub(now)));
     audit(env, 'team_seats_raised', { email: user.email, sub: sub.id, from: held, to });

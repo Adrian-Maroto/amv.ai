@@ -59,7 +59,7 @@ section('Accept is there only when it would work');
     document.querySelector('.ti-ob .oc').click(); await new Promise(r => setTimeout(r, 100)); AMV_API._fetch = f0; return Object.assign(out, { kept: loadStr('amv_pending_invite'), open: !!document.getElementById('ti-t') }); }, more);
   const away = await ask({ refusal: { code: 'in_other_team', error: 'You are already in another team. Leave it first, then use this link again.' } });
   ok(away.why === 'You are already in another team. Leave it first, then use this link again.' && away.btns.join() === 'Decline' && away.kept === 'tokx' && !away.open, 'in another team: it says so, and the invitation goes on waiting', away);
-  const full = await ask({ full: true }); ok(/^This team is full right now\./.test(full.why) && full.btns.join() === 'Decline', 'no seat left: it says so', full);
+  const full = await ask({ full: true }); ok(full.why === 'Every seat in this team is taken. Ask its owner to add one.' && full.btns.join() === 'Decline', 'no seat left: it says so', full);
   const yes = await ask({ full: false, refusal: null }); ok(yes.why === undefined && yes.btns.join() === 'Decline,Accept', 'and otherwise both', yes);
   await page.evaluate(() => saveStr('amv_pending_invite', 'tok1'));
 }

@@ -9541,7 +9541,7 @@ async function teamSso(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);
   const team = await _teamOf(env, user.email);
-  if(!team) return json({ error:'no team' }, 404);
+  if(!team) return _teamNoRes('no_team');
   if(String(team.ownerEmail || '').toLowerCase() !== user.email)
     return json({ error:'Only the team’s owner can change how it signs in.', code:'owner_only' }, 403);
   const body = await request.json().catch(() => ({}));
@@ -27062,6 +27062,27 @@ const TEAM_PERMS = {
 /* A role somebody may be given: never owner, which is the one there is. */
 function _teamGrantRole(role){ return role === 'admin' || role === 'viewer' ? role : 'member'; }
 const _viewerNo = () => json({ error:'You can see this team\u2019s work as a viewer, but not change it. Ask an owner or admin for a member\u2019s role.', code:'viewer' }, 403);
+/* WHAT A REFUSAL ABOUT A TEAM SAYS (Dec 22). These were notes to a developer -
+   "no team", "forbidden", "member not found" - and they were what somebody
+   read when they had been taken out of the team with its screen still open.
+   One place, so a code and its sentence cannot drift apart; the page draws the
+   screen again on `no_team`. */
+const _TEAM_NO = {
+  no_team: [404, 'You are not in this team any more.'],
+  not_member: [404, 'They are not in this team.'],
+  manager_only: [403, 'Only the owner or an admin of the team can do that.'],
+  owner_only: [403, 'Only the owner can change or remove an admin.'],
+  owner_fixed: [400, 'The owner stays in the team, and their role stays as it is.'],
+  owner_cannot_leave: [400, 'You own this team, so you cannot leave it. You can remove the other people and cancel the plan.'],
+  invite_gone: [404, 'This invitation does not work any more. Ask for a new one.'],
+  invite_other: [403, 'This invitation was sent to a different email address. Sign in with that address to accept it.'],
+  invite_used: [409, 'This invitation has already been used.'],
+  task_gone: [404, 'That task is not there any more. Somebody may have deleted it.'],
+  task_theirs: [403, 'Only whoever added this task, the person it is assigned to, or an admin can change it.'],
+  shared_theirs: [403, 'Only whoever shared it, or an admin, can remove it.'],
+};
+const _teamNo = (code) => ({ error:_TEAM_NO[code][1], code, status:_TEAM_NO[code][0] });
+const _teamNoRes = (code, status) => json({ error:_TEAM_NO[code][1], code }, status || _TEAM_NO[code][0]);
 function _can(team, email, perm){
   const r = _role(team, email);
   return !!(r && TEAM_PERMS[r] && TEAM_PERMS[r].has(perm));
@@ -27116,8 +27137,8 @@ async function teamAuditExport(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);
   const team = await _teamOf(env, user.email);
-  if(!team) return json({ error:'no team' }, 404);
-  if(!_can(team, user.email, 'viewAudit')) return json({ error:'Only a team owner or admin can export the team\u2019s activity.', code:'forbidden' }, 403);
+  if(!team) return _teamNoRes('no_team');
+  if(!_can(team, user.email, 'viewAudit')) return _teamNoRes('manager_only');
   const url = new URL(request.url);
   const body = request.method === 'POST' ? await request.json().catch(()=>({})) : {};
   const pick = (k) => String(body[k] || url.searchParams.get(k) || '');
@@ -27212,8 +27233,8 @@ async function teamInvite(request, env){
   if(!user) return json({ error:'unauthorized' }, 401);
   const { email, role } = await request.json().catch(()=>({}));
   const team = await _teamOf(env, user.email);
-  if(!team) return json({ error:'no team' }, 404);
-  if(!_can(team, user.email, 'invite')) return json({ error:'you don\u2019t have permission to invite' }, 403);
+  if(!team) return _teamNoRes('no_team');
+  if(!_can(team, user.email, 'invite')) return _teamNoRes('manager_only');
   const invitee = String(email||'').toLowerCase().trim();
   if(!invitee) return json({ error:'email required' }, 400);
   /* An invitation holds a seat, so it has to be one somebody could answer. */
@@ -27230,8 +27251,8 @@ async function teamInvite(request, env){
   let listed;
   try{
     listed = await _withTeam(env, team.id, (fresh) => {
-      if(!fresh) return { error:'no team', status:404 };
-      if(!_can(fresh, user.email, 'invite')) return { error:'you don\u2019t have permission to invite', status:403 };
+      if(!fresh) return _teamNo('no_team');
+      if(!_can(fresh, user.email, 'invite')) return _teamNo('manager_only');
       if(_role(fresh, invitee)) return { error: invitee + ' is already in the team.', code:'already_member', status:409 };
       const rows = _invitesTidy(fresh, now);
       /* NO SEAT, NO INVITATION (33b-who-gets-a-seat.js). Counted here, under the
@@ -27251,7 +27272,7 @@ async function teamInvite(request, env){
   }
   if(!listed || listed.error){
     await env.AMV_KV.delete(`invite:${token}`);
-    return json({ error: (listed && listed.error) || 'no team', code: listed && listed.code, seats: listed && listed.seats }, (listed && listed.status) || 400);
+    return json({ error: (listed && listed.error) || _TEAM_NO.no_team[1], code: listed && listed.code, seats: listed && listed.seats }, (listed && listed.status) || 400);
   }
   await _teamAudit(env, team, user.email, 'member_invited', { invitee, role:inviteRole });
   return json({ ok:true, inviteToken: token, inviteLink: `?invite=${token}`, invites: listed.invites, seats: listed.seats, turned: listed.turned });
@@ -27269,12 +27290,12 @@ async function teamInviteRevoke(request, env){
   if(!user) return json({ error:'unauthorized' }, 401);
   const { id } = await request.json().catch(()=>({}));
   const team = await _teamOf(env, user.email);
-  if(!team) return json({ error:'no team' }, 404);
+  if(!team) return _teamNoRes('no_team');
   if(!_can(team, user.email, 'invite')) return json({ error:'Only a team owner or admin can withdraw an invitation.', code:'forbidden' }, 403);
   let out;
   try{
     out = await _withTeam(env, team.id, (fresh) => {
-      if(!fresh) return { error:'no team', status:404 };
+      if(!fresh) return _teamNo('no_team');
       if(!_can(fresh, user.email, 'invite')) return { error:'Only a team owner or admin can withdraw an invitation.', code:'forbidden', status:403 };
       const row = (Array.isArray(fresh.invites) ? fresh.invites : []).find(r => r.id === String(id || ''));
       if(!row) return { error:'That invitation is not on this team\u2019s list.', code:'not_found', status:404 };
@@ -27284,7 +27305,7 @@ async function teamInviteRevoke(request, env){
       return { invitee: row.email, invites: _invitesView(fresh), seats: _seatsView(fresh) };
     });
   }catch(e){ if(!_isBusy(e)) throw e; return _busyJson('team'); }
-  if(!out || out.error) return json({ error: (out && out.error) || 'no team', code: out && out.code }, (out && out.status) || 400);
+  if(!out || out.error) return json({ error: (out && out.error) || _TEAM_NO.no_team[1], code: out && out.code }, (out && out.status) || 400);
   await _teamAudit(env, team, user.email, 'invite_withdrawn', { invitee: out.invitee });
   return json({ ok:true, invites: out.invites, seats: out.seats });
 }
@@ -27305,7 +27326,7 @@ async function _teamAddMember(env, teamId, email, role, how = {}){
   const away = await _elsewhere(env, email, teamId);
   if(away) return no(away.error, away.code, away.status);
   const team0 = await DB.get(env, 'team', teamId);
-  if(!team0) return no('team gone', 'team_gone', 404);
+  if(!team0) return no(_TEAM_NO.invite_gone[1], 'team_gone', 404);
   let team = team0, settled = [], already = true;
   if(!team.members.find(m=>m.email===email)){
     /* AMV-197: the seat check and the seat itself are one operation. Two people
@@ -27315,14 +27336,14 @@ async function _teamAddMember(env, teamId, email, role, how = {}){
     let joined;
     try{
       joined = await _withTeam(env, team.id, (fresh) => {
-        if(!fresh) return { error:'team gone', code:'team_gone', status:404 };
+        if(!fresh) return Object.assign(_teamNo('invite_gone'), { code:'team_gone' });
         fresh.members = fresh.members || [];
         if(fresh.members.find(m=>m.email===email)) return { already:true };
         /* Taken back a moment ago is taken back: asked in the same lock that
            gives the seat, so a withdrawal and a join cannot both succeed. */
         const over = _inviteOver(fresh, how.inviteId);
         if(over) return over;
-        if(!_seatFor(fresh, email)) return { error:'This team is full right now. Ask its owner to free a seat or add more.', status:402, code:'seat_limit' };
+        if(!_seatFor(fresh, email)) return { error:'Every seat in this team is taken. Ask its owner to add one.', status:402, code:'seat_limit' };
         fresh.members.push(Object.assign({ email, role, joinedAt:Date.now() }, how.fields || {}));
         settled = _inviteSettled(fresh, email);
         if(fresh.turned) fresh.turned = _turnedLive(fresh).filter(t => t.email !== email);
@@ -27384,18 +27405,18 @@ async function teamJoin(request, env){
   if(!user) return json({ error:'unauthorized' }, 401);
   const { token } = await request.json().catch(()=>({}));
   const raw = token ? await env.AMV_KV.get(`invite:${token}`) : null;
-  if(!raw) return json({ error:'invalid or expired invite' }, 404);
+  if(!raw) return _teamNoRes('invite_gone');
   /* A malformed invite record is an INVALID invite, which is what the person
      needs to hear - not a server error that tells them nothing and tells the
      operator nothing either. */
   const inv = _safeJson(raw);
-  if(!inv) return json({ error:'invalid or expired invite' }, 404);
+  if(!inv) return _teamNoRes('invite_gone');
   // BIND to the recipient: only the authenticated user the invite was sent to may
   // redeem it. A leaked/forwarded invite link cannot grant a role to any other
   // account (this is how an admin invite became a transferable privilege grant).
-  if(!inv.email || inv.email !== user.email) return json({ error:'this invite was sent to a different email' }, 403);
+  if(!inv.email || inv.email !== user.email) return _teamNoRes('invite_other');
   // Consume atomically so two racers can't both redeem the same token.
-  if(!(await _claimOnce(env, 'inviteused', token, CLAIM_ONCE_TTL_S))) return json({ error:'this invite has already been used' }, 409);
+  if(!(await _claimOnce(env, 'inviteused', token, CLAIM_ONCE_TTL_S))) return _teamNoRes('invite_used');
   /* THE INVITE IS SPENT ONLY IF THEY ACTUALLY JOINED.
 
      The claim is permanent now, which is what stops a link being redeemed
@@ -27426,10 +27447,10 @@ async function _teamInviteFor(request, env, user){
   const { token } = await request.json().catch(()=>({}));
   const raw = token && typeof token === 'string' && token.length <= 100 ? await env.AMV_KV.get(`invite:${token}`) : null;
   const inv = raw ? _safeJson(raw) : null;
-  if(!inv) return { res: json({ error:'invalid or expired invite' }, 404) };
-  if(!inv.email || inv.email !== user.email) return { res: json({ error:'this invite was sent to a different email' }, 403) };
+  if(!inv) return { res: _teamNoRes('invite_gone') };
+  if(!inv.email || inv.email !== user.email) return { res: _teamNoRes('invite_other') };
   const team = await DB.get(env, 'team', inv.teamId);
-  if(!team) return { res: json({ error:'team gone' }, 404) };
+  if(!team) return { res: _teamNoRes('invite_gone') };
   const over = _inviteOver(team, inv.id);
   if(over) return { res: json({ error: over.error, code: over.code }, over.status) };
   return { user, token, inv, team };
@@ -27476,12 +27497,12 @@ async function teamRemove(request, env){
   if(!user) return json({ error:'unauthorized' }, 401);
   const { email } = await request.json().catch(()=>({}));
   let team = await _teamOf(env, user.email);
-  if(!team) return json({ error:'no team' }, 404);
-  if(!_can(team, user.email, 'remove')) return json({ error:'you don\u2019t have permission to remove members' }, 403);
+  if(!team) return _teamNoRes('no_team');
+  if(!_can(team, user.email, 'remove')) return _teamNoRes('manager_only');
   const target = String(email||'').toLowerCase().trim();
-  if(_role(team, target)==='owner') return json({ error:'the owner can\u2019t be removed' }, 400);
+  if(_role(team, target)==='owner') return _teamNoRes('owner_fixed');
   // admins can't remove other admins (only the owner can)
-  if(_role(team, target)==='admin' && _role(team, user.email)!=='owner') return json({ error:'only the owner can remove an admin' }, 403);
+  if(_role(team, target)==='admin' && _role(team, user.email)!=='owner') return _teamNoRes('owner_only');
   /* AMV-197: the removal itself happens against the team as it is now. Filtered
      from a copy read at the top of the request, a removal that raced anything
      else - somebody joining, a role change, another removal - could be written
@@ -27490,14 +27511,14 @@ async function teamRemove(request, env){
   let out;
   try{
     out = await _withTeam(env, team.id, (fresh) => {
-      if(!fresh) return { error:'no team', status:404 };
-      if(!_can(fresh, user.email, 'remove')) return { error:'you don’t have permission to remove members', status:403 };
+      if(!fresh) return _teamNo('no_team');
+      if(!_can(fresh, user.email, 'remove')) return _teamNo('manager_only');
       /* Not here, so not ours to remove. This answered "ok" and then cleared
          whatever team they WERE in: anybody who runs one could take a stranger
          off another, by typing their address. */
-      if(!_role(fresh, target)) return { error:'They are not in this team.', code:'not_member', status:404 };
-      if(_role(fresh, target)==='owner') return { error:'the owner can’t be removed', status:400 };
-      if(_role(fresh, target)==='admin' && _role(fresh, user.email)!=='owner') return { error:'only the owner can remove an admin', status:403 };
+      if(!_role(fresh, target)) return _teamNo('not_member');
+      if(_role(fresh, target)==='owner') return _teamNo('owner_fixed');
+      if(_role(fresh, target)==='admin' && _role(fresh, user.email)!=='owner') return _teamNo('owner_only');
       fresh.members = (fresh.members||[]).filter(m=>m.email!==target || m.role==='owner');
       team = fresh;
       return { members: fresh.members };
@@ -27525,21 +27546,18 @@ async function teamLeave(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);
   let team = await _teamOf(env, user.email);
-  if(!team) return json({ error:'no team' }, 404);
+  if(!team) return _teamNoRes('no_team');
   if(_role(team, user.email) === 'owner'){
-    return json({ error: 'You own this team, so leaving it would leave everyone else on a plan nobody is paying for. Transfer ownership first, or remove the other members.',
-                  code: 'owner_cannot_leave' }, 400);
+    return _teamNoRes('owner_cannot_leave');
   }
   let left;
   try{
     left = await _withTeam(env, team.id, (fresh) => {
-      if(!fresh) return { error:'no team', status:404 };
-      /* Re-checked inside the lock: ownership can have been transferred TO them
-         between the check above and this write, and an owner walking away
-         leaves everybody else on a plan nobody pays for. */
+      if(!fresh) return _teamNo('no_team');
+      /* Re-checked inside the lock: an owner walking away leaves everybody else
+         on a plan nobody pays for. */
       if(_role(fresh, user.email) === 'owner'){
-        return { error:'You own this team, so leaving it would leave everyone else on a plan nobody is paying for. Transfer ownership first, or remove the other members.',
-                 status:400, code:'owner_cannot_leave' };
+        return _teamNo('owner_cannot_leave');
       }
       fresh.members = (fresh.members||[]).filter(m => m.email !== user.email);
       team = fresh;
@@ -27559,27 +27577,27 @@ async function teamSetRole(request, env){
   if(!user) return json({ error:'unauthorized' }, 401);
   const { email, role } = await request.json().catch(()=>({}));
   let team = await _teamOf(env, user.email);
-  if(!team) return json({ error:'no team' }, 404);
-  if(!_can(team, user.email, 'setRole')) return json({ error:'you don\u2019t have permission to change roles' }, 403);
+  if(!team) return _teamNoRes('no_team');
+  if(!_can(team, user.email, 'setRole')) return _teamNoRes('manager_only');
   const target = String(email||'').toLowerCase().trim();
   const newRole = _teamGrantRole(role);
   const m = team.members.find(x=>x.email===target);
-  if(!m) return json({ error:'member not found' }, 404);
-  if(m.role==='owner') return json({ error:'the owner\u2019s role can\u2019t be changed' }, 400);
+  if(!m) return _teamNoRes('not_member');
+  if(m.role==='owner') return _teamNoRes('owner_fixed');
   // only the owner can create/demote admins
-  if(_role(team, user.email)!=='owner') return json({ error:'only the owner can change admin roles' }, 403);
+  if(_role(team, user.email)!=='owner') return _teamNoRes('owner_only');
   let changed;
   try{
     changed = await _withTeam(env, team.id, (fresh) => {
-      if(!fresh) return { error:'no team', status:404 };
-      if(!_can(fresh, user.email, 'setRole')) return { error:'you don’t have permission to change roles', status:403 };
-      if(_role(fresh, user.email)!=='owner') return { error:'only the owner can change admin roles', status:403 };
+      if(!fresh) return _teamNo('no_team');
+      if(!_can(fresh, user.email, 'setRole')) return _teamNo('manager_only');
+      if(_role(fresh, user.email)!=='owner') return _teamNo('owner_only');
       const mm = (fresh.members||[]).find(x=>x.email===target);
       /* Inside the lock, because the member may have left or been removed while
          this request was in flight - and promoting somebody who is no longer on
          the team would put them back on it. */
-      if(!mm) return { error:'member not found', status:404 };
-      if(mm.role==='owner') return { error:'the owner’s role can’t be changed', status:400 };
+      if(!mm) return _teamNo('not_member');
+      if(mm.role==='owner') return _teamNo('owner_fixed');
       const was = mm.role; mm.role = newRole;
       /* Set by a person in AMV: the directory's admin group no longer owns it (71-scim.js). */
       delete mm.roleBy;
@@ -27637,7 +27655,7 @@ async function teamSetPolicy(request, env){
   if(!user) return json({ error:'unauthorized' }, 401);
   const body = await request.json().catch(()=>({}));
   let team = await _teamOf(env, user.email);
-  if(!team) return json({ error:'no team' }, 404);
+  if(!team) return _teamNoRes('no_team');
   const setRules = Object.prototype.hasOwnProperty.call(body, 'agentRules');
   const setDlp = Object.prototype.hasOwnProperty.call(body, 'dlp');
   const setRet = Object.prototype.hasOwnProperty.call(body, 'retentionDays');
@@ -27651,8 +27669,7 @@ async function teamSetPolicy(request, env){
   const retDays = setRet && body.retentionDays != null ? +body.retentionDays : null;
   if(setRet && retDays !== null && !RETENTION_CHOICES.has(retDays))
     return json({ error:'Choose 30, 90, 180 or 365 days, or keep everything.', code:'bad_request' }, 400);
-  const deny = setRules ? 'Only the team\u2019s owner or an admin can set the team\u2019s rules.' : 'Only the team\u2019s owner or an admin can choose its engines.';
-  if(!_can(team, user.email, 'setPolicy')) return json({ error: deny, code:'forbidden' }, 403);
+  if(!_can(team, user.email, 'setPolicy')) return _teamNoRes('manager_only');
   let agentRules = null;
   if(setRules){
     const c = _agentRulesClean(body.agentRules);
@@ -27670,8 +27687,8 @@ async function teamSetPolicy(request, env){
   let r;
   try{
     r = await _withTeam(env, team.id, (fresh) => {
-      if(!fresh) return { error:'no team', status:404 };
-      if(!_can(fresh, user.email, 'setPolicy')) return { error: deny, status:403 };
+      if(!fresh) return _teamNo('no_team');
+      if(!_can(fresh, user.email, 'setPolicy')) return _teamNo('manager_only');
       const prev = _teamEngineList(fresh);
       /* Only what was sent changes: saving the rules leaves the engines as
          they were, and the other way round. */
@@ -27680,7 +27697,7 @@ async function teamSetPolicy(request, env){
       return { prev };
     });
   }catch(e){ if(!_isBusy(e)) throw e; return _busyJson('team'); }
-  if(r && r.error) return json({ error: r.error }, r.status || 400);
+  if(r && r.error) return json({ error: r.error, code: r.code }, r.status || 400);
   if(setSess){
     await _teamAudit(env, team, user.email, 'session_length_changed', { days: sessDays || 'none' });
     if(!setEngines && !setRules && !setDlp && !setRet) return json({ ok:true, sessionDays: sessDays });
@@ -27718,8 +27735,8 @@ async function teamUsage(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);
   const team = await _teamOf(env, user.email);
-  if(!team) return json({ error:'You are not on a team.' }, 404);
-  if(!_can(team, user.email, 'viewUsage')) return json({ error:'Only the team’s owner and admins can see its usage.', code:'forbidden' }, 403);
+  if(!team) return _teamNoRes('no_team');
+  if(!_can(team, user.email, 'viewUsage')) return _teamNoRes('manager_only');
   const now = monthKey();
   const d = new Date(now + '-01T00:00:00Z'); d.setUTCMonth(d.getUTCMonth() - 1);
   const prev = d.toISOString().slice(0, 7);
@@ -27746,7 +27763,7 @@ async function teamAuditLog(request, env){
   if(!user) return json({ error:'unauthorized' }, 401);
   const team = await _teamOf(env, user.email);
   if(!team) return json({ ok:true, log:[] });
-  if(!_can(team, user.email, 'viewAudit')) return json({ error:'forbidden' }, 403);
+  if(!_can(team, user.email, 'viewAudit')) return _teamNoRes('manager_only');
   const raw = await env.AMV_KV.get(`teamlog:${team.id}`);
   const log = raw ? JSON.parse(raw) : [];
   return json({ ok:true, log: log.slice().reverse() });   // newest first
@@ -27755,10 +27772,10 @@ async function teamData(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);
   const team = await _teamOf(env, user.email);
-  if(!team) return json({ error:'no team' }, 404);
+  if(!team) return _teamNoRes('no_team');
   if(request.method==='GET') return json({ ok:true, data: team.data||{} });
   // WRITE - enforce the role model: only owner/admin may edit shared team data.
-  if(!_can(team, user.email, 'editData')) return json({ error:'editing team data requires an admin or owner role' }, 403);
+  if(!_can(team, user.email, 'editData')) return _teamNoRes('manager_only');
   const body = await request.json().catch(()=>({}));
   const patch = body.data || {};
   const bad = _boundedJson(patch, 64*1024, 6);
@@ -27770,8 +27787,8 @@ async function teamData(request, env){
   let saved;
   try{
     saved = await _withTeam(env, team.id, (fresh) => {
-      if(!fresh) return { error:'no team', status:404 };
-      if(!_can(fresh, user.email, 'editData')) return { error:'editing team data requires an admin or owner role', status:403 };
+      if(!fresh) return _teamNo('no_team');
+      if(!_can(fresh, user.email, 'editData')) return _teamNo('manager_only');
       const next = Object.assign({}, fresh, { data: Object.assign({}, fresh.data, patch) });
       /* Bounding the PATCH is not bounding the record: repeated 64KB writes
          under different keys grow team.data without limit, and that record is
@@ -27815,7 +27832,7 @@ async function teamShare(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);
   let team = await _teamOf(env, user.email);
-  if(!team) return json({ error:'no team' }, 404);
+  if(!team) return _teamNoRes('no_team');
   if(!_can(team, user.email, 'contribute')) return _viewerNo();
   const { kind, item } = await request.json().catch(()=>({}));
   if(!kind || !item) return json({ error:'kind and item required' }, 400);
@@ -27832,7 +27849,7 @@ async function teamShare(request, env){
   let put;
   try{
     put = await _withTeam(env, team.id, (fresh) => {
-      if(!fresh) return { error:'no team', status:404 };
+      if(!fresh) return _teamNo('no_team');
       const shared = Array.isArray(fresh.data && fresh.data.shared) ? fresh.data.shared.slice() : [];
       /* A per-member quota, not just a global one. With a single FIFO list, one
          member sharing sixty things silently deletes everything their colleagues
@@ -27869,7 +27886,7 @@ async function teamUnshare(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);
   const team = await _teamOf(env, user.email);
-  if(!team) return json({ error:'no team' }, 404);
+  if(!team) return _teamNoRes('no_team');
   const { id } = await request.json().catch(()=>({}));
   /* AMV-197: removing one item rewrote the whole list from a copy read at the
      top of the request, so anything a colleague shared in between came back
@@ -27877,12 +27894,12 @@ async function teamUnshare(request, env){
   let cut;
   try{
     cut = await _withTeam(env, team.id, (fresh) => {
-      if(!fresh) return { error:'no team', status:404 };
+      if(!fresh) return _teamNo('no_team');
       let shared = (fresh.data && fresh.data.shared) || [];
       const entry = shared.find(s=>s.id===id);
       // only the sharer or an admin/owner can remove
       const role = _role(fresh, user.email);
-      if(entry && entry.by!==user.email && !TEAM_PERMS[role]?.has('editData')) return { error:'forbidden', status:403 };
+      if(entry && entry.by!==user.email && !TEAM_PERMS[role]?.has('editData')) return _teamNo('shared_theirs');
       shared = shared.filter(s=>s.id!==id);
       fresh.data = Object.assign({}, fresh.data, { shared });
       return { shared };
@@ -27943,7 +27960,7 @@ async function teamProjectGet(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);
   const team = await _teamOf(env, user.email);
-  if(!team) return json({ error:'no team' }, 404);
+  if(!team) return _teamNoRes('no_team');
   const { id } = await request.json().catch(()=>({}));
   const p = await DB.get(env, 'tproj', _tprojKey(team.id, id));
   if(!p) return json({ error:'That shared project no longer exists.', code:'gone' }, 404);
@@ -27953,7 +27970,7 @@ async function teamProjectCreate(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);
   const team = await _teamOf(env, user.email);
-  if(!team) return json({ error:'no team' }, 404);
+  if(!team) return _teamNoRes('no_team');
   if(!_can(team, user.email, 'contribute')) return _viewerNo();
   const blocked = await guardAction(env, 'tproj:' + user.email, 10, 100, 'shared project changes');
   if(blocked) return blocked;
@@ -27985,7 +28002,7 @@ async function teamProjectSave(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);
   const team = await _teamOf(env, user.email);
-  if(!team) return json({ error:'no team' }, 404);
+  if(!team) return _teamNoRes('no_team');
   if(!_can(team, user.email, 'contribute')) return _viewerNo();
   const blocked = await guardAction(env, 'tproj:' + user.email, 10, 100, 'shared project changes');
   if(blocked) return blocked;
@@ -28033,7 +28050,7 @@ async function teamProjectDelete(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);
   const team = await _teamOf(env, user.email);
-  if(!team) return json({ error:'no team' }, 404);
+  if(!team) return _teamNoRes('no_team');
   const { id } = await request.json().catch(()=>({}));
   const p = await DB.get(env, 'tproj', _tprojKey(team.id, id));
   if(!p) return json({ error:'That shared project no longer exists.', code:'gone' }, 404);
@@ -28054,7 +28071,7 @@ async function teamPresence(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);
   const team = await _teamOf(env, user.email);
-  if(!team) return json({ ok:true, present:[] });
+  if(!team) return _teamNoRes('no_team');      // the open screen asks every 25 seconds, and this is how it finds out
   const key = 'presence:'+team.id;
   let map = (await DB.get(env, 'presence', team.id)) || {};
   const now = Date.now();
@@ -28085,7 +28102,7 @@ async function teamTasks(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);
   const team = await _teamOf(env, user.email);
-  if(!team) return json({ error:'no team' }, 404);
+  if(!team) return _teamNoRes('no_team');
   return json({ ok:true, tasks: await _teamTasks(env, team.id), members: (team.members||[]).map(m=>({email:m.email, role:m.role})) });
 }
 
@@ -28093,13 +28110,13 @@ async function teamTaskCreate(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);
   const team = await _teamOf(env, user.email);
-  if(!team) return json({ error:'no team' }, 404);
+  if(!team) return _teamNoRes('no_team');
   if(!_can(team, user.email, 'contribute')) return _viewerNo();
   const { title, assignee, notes, priority } = await request.json().catch(()=>({}));
   if(!title || !String(title).trim()) return json({ error:'title required' }, 400);
   // assignee, if given, must be a real member of this team
   const asg = (assignee||'').toLowerCase().trim();
-  if(asg && !(team.members||[]).some(m=>m.email===asg)) return json({ error:'assignee is not a team member' }, 400);
+  if(asg && !(team.members||[]).some(m=>m.email===asg)) return _teamNoRes('not_member', 400);
   /* A viewer cannot change a task's status, so work given to one could never
      be marked done. */
   if(asg && _role(team, asg) === 'viewer') return json({ error:'A viewer cannot work on tasks. Give it to a member, or change their role first.', code:'assignee_viewer' }, 400);
@@ -28164,19 +28181,19 @@ async function teamTaskUpdate(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);
   const team = await _teamOf(env, user.email);
-  if(!team) return json({ error:'no team' }, 404);
+  if(!team) return _teamNoRes('no_team');
   if(!_can(team, user.email, 'contribute')) return _viewerNo();
   const { id, status, assignee, del } = await request.json().catch(()=>({}));
   const tasks = await _teamTasks(env, team.id);
   const i = tasks.findIndex(t=>t.id===id);
-  if(i<0) return json({ error:'task not found' }, 404);
+  if(i<0) return _teamNoRes('task_gone');
   const me = (team.members||[]).find(m=>m.email===user.email);
   const canManage = me && (me.role==='owner' || me.role==='admin');
   const isAssignee = tasks[i].assignee === user.email;
   const isCreator = tasks[i].createdBy === user.email;
   // delete: only managers or the creator
   if(del){
-    if(!canManage && !isCreator) return json({ error:'not allowed to delete this task' }, 403);
+    if(!canManage && !isCreator) return _teamNoRes('task_theirs');
     /* Re-found inside the lock. Splicing by an index read beforehand removes
        whatever is at that position NOW, which after somebody else's create is a
        different task entirely. */
@@ -28193,14 +28210,14 @@ async function teamTaskUpdate(request, env){
   // status change: assignee, creator, or a manager
   if(status){
     if(!TASK_STATUSES.has(status)) return json({ error:'invalid status' }, 400);
-    if(!canManage && !isAssignee && !isCreator) return json({ error:'not allowed to update this task' }, 403);
+    if(!canManage && !isAssignee && !isCreator) return _teamNoRes('task_theirs');
     tasks[i].status = status;
   }
   // reassign: managers only (or the creator)
   if(assignee !== undefined){
-    if(!canManage && !isCreator) return json({ error:'only managers can reassign' }, 403);
+    if(!canManage && !isCreator) return _teamNoRes('task_theirs');
     const asg = (assignee||'').toLowerCase().trim();
-    if(asg && !(team.members||[]).some(m=>m.email===asg)) return json({ error:'assignee is not a team member' }, 400);
+    if(asg && !(team.members||[]).some(m=>m.email===asg)) return _teamNoRes('not_member', 400);
     /* The same for reassigning. */
     if(asg && _role(team, asg) === 'viewer') return json({ error:'A viewer cannot work on tasks. Give it to a member, or change their role first.', code:'assignee_viewer' }, 400);
     await _teamAudit(env, team, user.email, 'task_reassigned', { target: asg||'(unassigned)', title: tasks[i].title });
@@ -28326,8 +28343,8 @@ async function teamJoinLink(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);
   const team = await _teamOf(env, user.email);
-  if(!team) return json({ error:'no team' }, 404);
-  if(!_can(team, user.email, 'invite')) return json({ error:'you don\u2019t have permission to invite', code:'no_permission' }, 403);
+  if(!team) return _teamNoRes('no_team');
+  if(!_can(team, user.email, 'invite')) return _teamNoRes('manager_only');
   const isOwner = String(team.ownerEmail || '').toLowerCase() === user.email;
   const body = await request.json().catch(() => ({}));
   const action = String(body.action || 'get');
@@ -28357,7 +28374,7 @@ async function teamJoinLink(request, env){
         return fresh;
       });
     }catch(e){ if(!_isBusy(e)) throw e; return _busyJson('team'); }
-    if(!out) return json({ error:'team gone' }, 404);
+    if(!out) return _teamNoRes('no_team');
     if(prev && prev.domain !== domain){
       if(team.joinLink && team.joinLink.hash) await env.AMV_KV.delete(TEAM_JOIN_KV + team.joinLink.hash);
       if(!(team.sso && team.sso.domain === prev.domain)) await _ssoReleaseDomain(env, prev.domain, team.id);
@@ -38570,7 +38587,10 @@ async function teamSeats(request, env) {
     }
     /* Seats already paid for are put back first, or they would be charged again. */
     if (cut) { sub = await _seatsAtStripe(env, sub, held, 'none'); await _seatsNote(env, user.email, (c) => { delete c.cut; }); }
-    if (to === held) return json({ ok: true, seats: held, kept: true });
+    if (to === held) {
+      if (team) await _teamAudit(env, team, user.email, 'seats_kept', { to: held });
+      return json({ ok: true, seats: held, kept: true });
+    }
     const before = _stripeId(sub.latest_invoice), now = await _seatsAtStripe(env, sub, to, 'always_invoice');
     await setEntitlement(env, user.email, 'team', Object.assign({ source: 'stripe', sub: sub.id, custom: { seats: to }, eventAt: at, periodAt: period.anchor }, _renewalFromSub(now)));
     audit(env, 'team_seats_raised', { email: user.email, sub: sub.id, from: held, to });

@@ -124,7 +124,7 @@ async function teamSso(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);
   const team = await _teamOf(env, user.email);
-  if(!team) return json({ error:'no team' }, 404);
+  if(!team) return _teamNoRes('no_team');
   if(String(team.ownerEmail || '').toLowerCase() !== user.email)
     return json({ error:'Only the team’s owner can change how it signs in.', code:'owner_only' }, 403);
   const body = await request.json().catch(() => ({}));

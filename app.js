@@ -16902,59 +16902,63 @@ try{ window.amvTypeahead = amvTypeahead; window._taMatch = _taMatch; }catch(e){}
    ============================================================ */
 const AMVTeam = {
   _cache:null,
+  /* A refusal, as the error a screen shows. Somebody taken out of the team while
+     its screen is open is told so, and the screen is drawn as it is for them now. */
+  _no(d,say){ const e=new Error(_refusalText(d,say)); e.code=d&&d.code; e.seats=d&&d.seats;
+    if(e.code==='no_team'&&$('team-card')){ this._cache=null; this.stopPresence(); clearTimeout(this._again); this._again=setTimeout(renderTeamView,0); } return e; },
   enabled(){ try{ return !!(window.AMV_API && AMV_API.live && AMV_API.hasSession); }catch(e){ return false; } },
   /* Throws rather than returning null on failure. A network error is NOT "you
      have no team" - answering it that way showed an existing team's owner a
      create-a-team form, and a member an upgrade wall, for a team that exists. */
-  async get(){ if(!this.enabled()) return null; const r=await AMV_API._fetch('/team/get',{method:'POST',body:'{}'}); const d=await r.json(); if(d.error) throw new Error(_refusalText(d)); this._cache=d.team; return d.team; },
+  async get(){ if(!this.enabled()) return null; const r=await AMV_API._fetch('/team/get',{method:'POST',body:'{}'}); const d=await r.json(); if(d.error) throw this._no(d); this._cache=d.team; return d.team; },
   /* Returns { team, existing }. The server answers a second create with the
      team the account already owns rather than making another one, so the
      caller has to be able to tell the difference - "Team created!" over a team
      that was already there is a claim about something that did not happen. */
-  async create(name){ const r=await AMV_API._fetch('/team/create',{method:'POST',body:JSON.stringify({name})}); const d=await r.json(); if(d.error) throw new Error(_refusalText(d)); this._cache=d.team; return { team:d.team, existing:!!d.existing }; },
-  async invite(email,role){ const r=await AMV_API._fetch('/team/invite',{method:'POST',body:JSON.stringify({email,role})}); const d=await r.json(); if(d.error){ const e=new Error(_refusalText(d)); e.code=d.code; e.seats=d.seats; throw e; } return d; },
+  async create(name){ const r=await AMV_API._fetch('/team/create',{method:'POST',body:JSON.stringify({name})}); const d=await r.json(); if(d.error) throw this._no(d); this._cache=d.team; return { team:d.team, existing:!!d.existing }; },
+  async invite(email,role){ const r=await AMV_API._fetch('/team/invite',{method:'POST',body:JSON.stringify({email,role})}); const d=await r.json(); if(d.error) throw this._no(d); return d; },
   /* How many seats: what a number would come to (`ask`), or the change. Its own refusals are the screen's to word. */
   async seats(seats,ask,was){ const r=await AMV_API._fetch('/team/seats',{method:'POST',body:JSON.stringify(ask?{seats,quote:true}:{seats,was})}); return await r.json().catch(()=>({})); },
-  async withdraw(id){ const r=await AMV_API._fetch('/team/invite/revoke',{method:'POST',body:JSON.stringify({id})}); const d=await r.json().catch(()=>({})); if(!r.ok||d.error) throw new Error(_refusalText(d, 'Could not withdraw the invitation.')); return d; },
-  async join(token){ const r=await AMV_API._fetch('/team/join',{method:'POST',body:JSON.stringify({token})}); const d=await r.json(); if(d.error) throw new Error(_refusalText(d)); this._cache=d.team; return d.team; },
-  async remove(email){ const r=await AMV_API._fetch('/team/remove',{method:'POST',body:JSON.stringify({email})}); const d=await r.json(); if(d.error) throw new Error(_refusalText(d)); return d.members; },
-  async leave(){ const r=await AMV_API._fetch('/team/leave',{method:'POST',body:'{}'}); const d=await r.json(); if(d.error){ const e=new Error(_refusalText(d)); e.code=d.code; throw e; } this._cache=null; return true; },
+  async withdraw(id){ const r=await AMV_API._fetch('/team/invite/revoke',{method:'POST',body:JSON.stringify({id})}); const d=await r.json().catch(()=>({})); if(!r.ok||d.error) throw this._no(d, 'Could not withdraw the invitation.'); return d; },
+  async join(token){ const r=await AMV_API._fetch('/team/join',{method:'POST',body:JSON.stringify({token})}); const d=await r.json(); if(d.error) throw this._no(d); this._cache=d.team; return d.team; },
+  async remove(email){ const r=await AMV_API._fetch('/team/remove',{method:'POST',body:JSON.stringify({email})}); const d=await r.json(); if(d.error) throw this._no(d); return d.members; },
+  async leave(){ const r=await AMV_API._fetch('/team/leave',{method:'POST',body:'{}'}); const d=await r.json(); if(d.error) throw this._no(d); this._cache=null; return true; },
   /* engines: a list of engine ids, or null for everything the plan includes. */
-  async setRetention(days){ const r=await AMV_API._fetch('/team/policy',{method:'POST',body:JSON.stringify({retentionDays:days||null})}); const d=await r.json().catch(()=>({})); if(!r.ok||d.error) throw new Error(_refusalText(d, 'Could not save how long the team keeps conversations.')); return d.retentionDays||null; },
-  async setDlp(on){ const r=await AMV_API._fetch('/team/policy',{method:'POST',body:JSON.stringify({dlp:on?'block':null})}); const d=await r.json().catch(()=>({})); if(!r.ok||d.error) throw new Error(_refusalText(d, 'Could not save the team\u2019s data rule.')); return d.dlp||null; },
-  async setPolicy(engines){ const r=await AMV_API._fetch('/team/policy',{method:'POST',body:JSON.stringify({engines})}); const d=await r.json().catch(()=>({})); if(!r.ok||d.error) throw new Error(_refusalText(d, 'Could not save the team\u2019s engines.')); return d.engines||null; },
+  async setRetention(days){ const r=await AMV_API._fetch('/team/policy',{method:'POST',body:JSON.stringify({retentionDays:days||null})}); const d=await r.json().catch(()=>({})); if(!r.ok||d.error) throw this._no(d, 'Could not save how long the team keeps conversations.'); return d.retentionDays||null; },
+  async setDlp(on){ const r=await AMV_API._fetch('/team/policy',{method:'POST',body:JSON.stringify({dlp:on?'block':null})}); const d=await r.json().catch(()=>({})); if(!r.ok||d.error) throw this._no(d, 'Could not save the team\u2019s data rule.'); return d.dlp||null; },
+  async setPolicy(engines){ const r=await AMV_API._fetch('/team/policy',{method:'POST',body:JSON.stringify({engines})}); const d=await r.json().catch(()=>({})); if(!r.ok||d.error) throw this._no(d); return d.engines||null; },
   /* Company sign-in, for the owner: {action:'get'|'set'|'verify'|'require'|'remove', ...}. */
-  async sso(body){ const r=await AMV_API._fetch('/team/sso',{method:'POST',body:JSON.stringify(body||{})}); const d=await r.json().catch(()=>({})); if(!r.ok||d.error){ const e=new Error(_refusalText(d, 'That did not work.')); if(d.code) e.code=d.code; throw e; } return d; },
-  async setRole(email,role){ const r=await AMV_API._fetch('/team/role',{method:'POST',body:JSON.stringify({email,role})}); const d=await r.json(); if(d.error) throw new Error(_refusalText(d)); return d.members; },
+  async sso(body){ const r=await AMV_API._fetch('/team/sso',{method:'POST',body:JSON.stringify(body||{})}); const d=await r.json().catch(()=>({})); if(!r.ok||d.error) throw this._no(d, 'That did not work.'); return d; },
+  async setRole(email,role){ const r=await AMV_API._fetch('/team/role',{method:'POST',body:JSON.stringify({email,role})}); const d=await r.json(); if(d.error) throw this._no(d); return d.members; },
   /* The audit log is the team's security record. "No activity yet" because the
      read failed would tell an owner checking who removed a member that nobody
      did anything. */
   /* Each member's usage this month, for owners and admins. Throws rather than
      returning an empty list, so a failed read never looks like nobody used it. */
-  async usage(){ const r=await AMV_API._fetch('/team/usage',{method:'POST',body:'{}'}); const d=await r.json().catch(()=>null); if(!d||d.error||!Array.isArray(d.members)) throw new Error((d&&d.error)||T('Team usage could not be loaded.')); return d; },
-  async audit(){ const r=await AMV_API._fetch('/team/audit',{method:'POST',body:'{}'}); const d=await r.json().catch(()=>null); if(!d||d.error||!Array.isArray(d.log)) throw new Error((d&&d.error)||'Could not load the team activity log.'); return d.log; },
+  async usage(){ const r=await AMV_API._fetch('/team/usage',{method:'POST',body:'{}'}); const d=await r.json().catch(()=>null); if(!d||d.error||!Array.isArray(d.members)) throw this._no(d, T('Team usage could not be loaded.')); return d; },
+  async audit(){ const r=await AMV_API._fetch('/team/audit',{method:'POST',body:'{}'}); const d=await r.json().catch(()=>null); if(!d||d.error||!Array.isArray(d.log)) throw this._no(d, T('The activity log could not be loaded.')); return d.log; },
   myRole(team){ if(!team||!S.user) return null; const m=(team.members||[]).find(x=>x.email===(S.user.email||'').toLowerCase()); return m?m.role:null; },
   /* Throws rather than answering an empty board. "No tasks yet - assign the
      first one above" to a team that HAS tasks is how two people end up doing
      the same piece of work. */
-  async tasks(){ const r=await AMV_API._fetch('/team/tasks',{method:'POST',body:'{}'}); const d=await r.json().catch(()=>null); if(!d||d.error||!Array.isArray(d.tasks)) throw new Error((d&&d.error)||'Could not load the team board.'); return d; },
-  async taskCreate(title,assignee,notes,priority){ const r=await AMV_API._fetch('/team/task/create',{method:'POST',body:JSON.stringify({title,assignee,notes,priority})}); const d=await r.json(); if(d.error) throw new Error(_refusalText(d)); return d.tasks; },
-  async taskUpdate(id,patch){ const r=await AMV_API._fetch('/team/task/update',{method:'POST',body:JSON.stringify(Object.assign({id},patch))}); const d=await r.json(); if(d.error) throw new Error(_refusalText(d)); return d.tasks; },
+  async tasks(){ const r=await AMV_API._fetch('/team/tasks',{method:'POST',body:'{}'}); const d=await r.json().catch(()=>null); if(!d||d.error||!Array.isArray(d.tasks)) throw this._no(d, T('The team\u2019s tasks could not be loaded.')); return d; },
+  async taskCreate(title,assignee,notes,priority){ const r=await AMV_API._fetch('/team/task/create',{method:'POST',body:JSON.stringify({title,assignee,notes,priority})}); const d=await r.json(); if(d.error) throw this._no(d); return d.tasks; },
+  async taskUpdate(id,patch){ const r=await AMV_API._fetch('/team/task/update',{method:'POST',body:JSON.stringify(Object.assign({id},patch))}); const d=await r.json(); if(d.error) throw this._no(d); return d.tasks; },
   // ── Shared library: push a project/prompt into the team's shared data ──
   async share(kind, item){
     const r=await AMV_API._fetch('/team/share',{method:'POST',body:JSON.stringify({kind,item})});
-    const d=await r.json(); if(d.error) throw new Error(_refusalText(d)); return d.shared||[];
+    const d=await r.json(); if(d.error) throw this._no(d); return d.shared||[];
   },
   /* Throws, so the handler written for this failure can actually run. It used
      to swallow the error and return [], which made that handler unreachable and
      left the panel quietly claiming the team had shared nothing. */
-  async shared(){ const r=await AMV_API._fetch('/team/shared',{method:'POST',body:'{}'}); const d=await r.json().catch(()=>null); if(!d||d.error||!Array.isArray(d.shared)) throw new Error((d&&d.error)||'Could not load the shared library.'); return d.shared; },
-  async unshare(id){ const r=await AMV_API._fetch('/team/unshare',{method:'POST',body:JSON.stringify({id})}); const d=await r.json(); if(d.error) throw new Error(_refusalText(d)); return d.shared||[]; },
+  async shared(){ const r=await AMV_API._fetch('/team/shared',{method:'POST',body:'{}'}); const d=await r.json().catch(()=>null); if(!d||d.error||!Array.isArray(d.shared)) throw this._no(d, T('What the team shared could not be loaded.')); return d.shared; },
+  async unshare(id){ const r=await AMV_API._fetch('/team/unshare',{method:'POST',body:JSON.stringify({id})}); const d=await r.json(); if(d.error) throw this._no(d); return d.shared||[]; },
   // ── Presence: lightweight heartbeat so teammates see who's active now ──
   /* null, not [] - an empty presence list renders as "everyone is offline", and
      the drawing code falls back to showing every member greyed out. A dropped
      heartbeat would therefore have told somebody their whole team had left. */
-  async heartbeat(){ try{ const r=await AMV_API._fetch('/team/presence',{method:'POST',body:JSON.stringify({ping:Date.now()})}); const d=await r.json(); return Array.isArray(d.present)?d.present:null; }catch(e){ return null; } },
+  async heartbeat(){ try{ const r=await AMV_API._fetch('/team/presence',{method:'POST',body:JSON.stringify({ping:Date.now()})}); const d=await r.json(); if(d.code==='no_team'&&$('team-card')) toast(this._no(d).message,'info',8000); return Array.isArray(d.present)?d.present:null; }catch(e){ return null; } },
   _presenceTimer:null,
   startPresence(onUpdate){
     if(!this.enabled()) return; this.stopPresence();
@@ -17127,7 +17131,7 @@ function renderTeamView(){
     _renderTeamCreate(vc);
   }).catch(()=>{
     vc.innerHTML='<div class="sv fi"><div class="vi">'+
-      '<span class="eyebrow">Collaboration</span><h2>Team workspaces</h2>'+
+      '<span class="eyebrow">Collaboration</span><h2>Your team</h2>'+
       '<p class="vsub">AMV could not reach the server, so this would be out of date. '+
       'Check your connection and try again.</p>'+
       '<button class="btn bs" data-dact="renderTeamView" style="font-size:var(--t-sm)">Retry</button>'+
@@ -17197,8 +17201,7 @@ function _renderTeamSettingsPane(pane){
     '<div class="set-sub">Sharing AMV with the people you work with.</div>'+
     '<div class="ss2 set-what"><h3>What a team is</h3>'+
       '<p>One AMV subscription that several people sign into with their own accounts. '+
-      'They share a project library, a prompt library, a task board and AMV\u2019s memory of your '+
-      'work - and you get one bill instead of one per person.</p>'+
+      'They share projects, prompts and a task board - and you get one bill instead of one per person.</p>'+
       '<p>Everyone keeps their own conversations. A team shares what you put in the shared '+
       'library, never what anybody types into chat.</p>'+
     '</div>'+
@@ -17210,7 +17213,7 @@ function _renderTeamSettingsPane(pane){
           '<div class="set-fact-s">Ten people sharing that one plan\u2019s allowance</div></div>'+
         '<div class="set-fact"><div class="set-fact-k">Ultra</div><div class="set-fact-v">25</div>'+
           '<div class="set-fact-s">Same idea, twenty-five of them</div></div>'+
-        '<div class="set-fact"><div class="set-fact-k">Teams</div><div class="set-fact-v">'+escH(_seatCost(1))+'/person</div>'+
+        '<div class="set-fact"><div class="set-fact-k">Teams</div><div class="set-fact-v">'+escH(T('{0}/person').replace('{0}',_seatCost(1)))+'</div>'+
           '<div class="set-fact-s">From '+min+' people. Every seat adds its OWN allowance to the shared pool</div></div>'+
       '</div>'+
       '<p class="set-fact-s" style="margin-top:12px">The difference that matters: on Elite and Ultra a bigger '+
@@ -17267,7 +17270,7 @@ function _renderTeamCreate(vc){
       toast(res.existing?'You already have a team - opening it.':'Team created!','success');
       renderTeamView();
     }
-    catch(e){ if(btn){btn.disabled=false;btn.textContent='Create team';} toast(e.message||'Could not create team','error'); }
+    catch(e){ if(btn){btn.disabled=false;btn.textContent='Create team';} toast(e.message,'error'); }
   });
 }
 /* THE TEAM'S OWN SCREEN - members, invites, roles, engines, the activity

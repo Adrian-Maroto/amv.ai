@@ -67,8 +67,8 @@ async function teamJoinLink(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);
   const team = await _teamOf(env, user.email);
-  if(!team) return json({ error:'no team' }, 404);
-  if(!_can(team, user.email, 'invite')) return json({ error:'you don\u2019t have permission to invite', code:'no_permission' }, 403);
+  if(!team) return _teamNoRes('no_team');
+  if(!_can(team, user.email, 'invite')) return _teamNoRes('manager_only');
   const isOwner = String(team.ownerEmail || '').toLowerCase() === user.email;
   const body = await request.json().catch(() => ({}));
   const action = String(body.action || 'get');
@@ -98,7 +98,7 @@ async function teamJoinLink(request, env){
         return fresh;
       });
     }catch(e){ if(!_isBusy(e)) throw e; return _busyJson('team'); }
-    if(!out) return json({ error:'team gone' }, 404);
+    if(!out) return _teamNoRes('no_team');
     if(prev && prev.domain !== domain){
       if(team.joinLink && team.joinLink.hash) await env.AMV_KV.delete(TEAM_JOIN_KV + team.joinLink.hash);
       if(!(team.sso && team.sso.domain === prev.domain)) await _ssoReleaseDomain(env, prev.domain, team.id);

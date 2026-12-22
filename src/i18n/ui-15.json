@@ -56,25 +56,6 @@
   "ko": "이 기기에서",
   "ta": "இந்தச் சாதனத்தில்"
  },
- "One AMV subscription that several people sign into with their own accounts. They share a project library, a prompt library, a task board and AMV’s memory of your work - and you get one bill instead of one per person.": {
-  "es": "Una suscripción de AMV a la que varias personas acceden con sus propias cuentas. Comparten una biblioteca de proyectos, una de prompts, un tablero de tareas y la memoria de AMV sobre vuestro trabajo, y recibes una sola factura en lugar de una por persona.",
-  "zh": "一个 AMV 订阅,多人用各自的账户登录。他们共享项目库、提示词库、任务看板以及 AMV 对你们工作的记忆——你只收到一张账单,而不是每人一张。",
-  "hi": "एक AMV सदस्यता जिसमें कई लोग अपने-अपने खाते से साइन इन करते हैं। वे प्रोजेक्ट लाइब्रेरी, प्रॉम्प्ट लाइब्रेरी, टास्क बोर्ड और आपके काम की AMV मेमोरी साझा करते हैं - और आपको हर व्यक्ति के बजाय एक ही बिल मिलता है।",
-  "ar": "اشتراك واحد في AMV يدخل إليه عدة أشخاص بحساباتهم الخاصة. يتشاركون مكتبة مشاريع ومكتبة موجِّهات ولوحة مهام وذاكرة AMV عن عملكم - وتحصل على فاتورة واحدة بدلًا من فاتورة لكل شخص.",
-  "pt": "Uma assinatura da AMV em que várias pessoas entram com as próprias contas. Elas compartilham uma biblioteca de projetos, uma de prompts, um quadro de tarefas e a memória da AMV sobre o trabalho de vocês - e você recebe uma fatura só, não uma por pessoa.",
-  "fr": "Un abonnement AMV auquel plusieurs personnes se connectent avec leur propre compte. Elles partagent une bibliothèque de projets, une de prompts, un tableau de tâches et la mémoire qu’AMV a de votre travail - et vous recevez une seule facture au lieu d’une par personne.",
-  "de": "Ein AMV-Abo, bei dem sich mehrere Personen mit eigenen Konten anmelden. Sie teilen eine Projektbibliothek, eine Prompt-Bibliothek, ein Aufgabenboard und AMVs Gedächtnis Ihrer Arbeit - und Sie erhalten eine Rechnung statt einer pro Person.",
-  "ja": "複数人がそれぞれのアカウントでサインインする 1 つの AMV サブスクリプション。プロジェクトライブラリ、プロンプトライブラリ、タスクボード、そして仕事に関する AMV のメモリーを共有し、請求書は一人ずつではなく 1 通にまとまります。",
-  "ru": "Одна подписка AMV, в которую несколько человек входят со своими аккаунтами. У них общая библиотека проектов, библиотека промптов, доска задач и память AMV о вашей работе - а счёт один, а не на каждого.",
-  "id": "Satu langganan AMV yang dimasuki beberapa orang dengan akun masing-masing. Mereka berbagi pustaka proyek, pustaka prompt, papan tugas, dan memori AMV tentang pekerjaan Anda - dan Anda menerima satu tagihan, bukan satu per orang.",
-  "bn": "একটি AMV সাবস্ক্রিপশন, যেখানে কয়েকজন নিজেদের অ্যাকাউন্টে সাইন ইন করেন। তাঁরা প্রজেক্ট লাইব্রেরি, প্রম্পট লাইব্রেরি, টাস্ক বোর্ড আর আপনাদের কাজ নিয়ে AMV-এর মেমরি শেয়ার করেন - আর আপনি প্রত্যেকের জন্য আলাদা নয়, একটি বিল পান।",
-  "ur": "ایک AMV سبسکرپشن جس میں کئی لوگ اپنے اپنے اکاؤنٹ سے سائن ان کرتے ہیں۔ وہ پروجیکٹ لائبریری، پرامپٹ لائبریری، ٹاسک بورڈ اور آپ کے کام کی AMV میموری شیئر کرتے ہیں - اور آپ کو ہر شخص کے بجائے ایک ہی بل ملتا ہے۔",
-  "tr": "Birkaç kişinin kendi hesaplarıyla girdiği tek bir AMV aboneliği. Bir proje kitaplığı, bir istem kitaplığı, bir görev panosu ve AMV’nin işinize dair hafızasını paylaşırlar - ve kişi başı değil, tek bir fatura alırsınız.",
-  "vi": "Một gói AMV mà nhiều người đăng nhập bằng tài khoản riêng. Họ dùng chung thư viện dự án, thư viện câu lệnh, bảng công việc và bộ nhớ của AMV về công việc của bạn - và bạn chỉ nhận một hóa đơn thay vì mỗi người một hóa đơn.",
-  "it": "Un abbonamento AMV a cui più persone accedono con il proprio account. Condividono una libreria di progetti, una di prompt, una bacheca attività e la memoria che AMV ha del vostro lavoro - e ricevi una sola fattura invece di una a testa.",
-  "ko": "여러 사람이 각자 계정으로 로그인하는 하나의 AMV 구독입니다. 프로젝트 라이브러리, 프롬프트 라이브러리, 작업 보드, 업무에 대한 AMV의 기억을 공유하며, 청구서는 사람마다가 아니라 하나만 받습니다.",
-  "ta": "பலர் தங்கள் சொந்தக் கணக்குகளுடன் உள்நுழையும் ஒரே AMV சந்தா. அவர்கள் திட்ட நூலகம், தூண்டல் நூலகம், பணிப் பலகை, உங்கள் வேலை பற்றிய AMV-இன் நினைவகம் ஆகியவற்றைப் பகிர்கிறார்கள் - ஒவ்வொருவருக்கும் அல்ல, ஒரே ஒரு பில் உங்களுக்கு வரும்."
- },
  "One bill, not one per person": {
   "es": "Una factura, no una por persona",
   "zh": "一张账单,而不是每人一张",

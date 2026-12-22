@@ -191,7 +191,7 @@ section('And the seat limit still holds when they arrive together');
   /* Guarded: with the seat check outside the lock BOTH are admitted and there
      is no refusal to read, and a file that crashes there reports nothing at
      all instead of the failure it just found. */
-  ok(/This team is full right now/.test(((refusals[0] || {}).body || {}).error || ''),
+  ok(/Every seat in this team is taken\. Ask its owner to add one\./.test(((refusals[0] || {}).body || {}).error || ''),
      'in words the person can act on', ((refusals[0] || {}).body || {}).error);
   ok(r1.status === 200 && after.members.some(m => m.email === 'last1@example.com'), 'and the seat is the one who was asked first', [r1.status, r2.status]);
 }

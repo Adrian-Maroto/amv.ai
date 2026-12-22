@@ -230,30 +230,30 @@ function _renderTeamManageNow(vc, team){
       '<div id="team-usage"><div style="color:var(--mu);font-size:var(--t-sm);padding:8px 0">'+escH(T('Loading\u2026'))+'</div></div></div>':'')+
     _teamEnginesHTML(team, canManage)+
     _teamSsoHTML(isOwner)+
-    '<div class="ss2"><h3>Assigned work <span style="font-weight:400;color:var(--mu);font-size:var(--t-xs)">(assign tasks to teammates and track them)</span></h3>'+
+    '<div class="ss2"><h3>Assigned work</h3>'+
       (canWork?'<div class="sf" style="max-width:560px;margin-bottom:14px"><div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">'+
-        '<div style="flex:1;min-width:180px"><label class="lbl">Task</label><input type="text" id="tt-title" placeholder="e.g. Draft the launch email" autocomplete="off"></div>'+
-        '<div><label class="lbl">Assign to</label><select id="tt-assignee" class="sel"><option value="">Unassigned</option>'+(team.members||[]).filter(m=>m.role!=='viewer').map(m=>'<option value="'+escH(m.email)+'">'+escH(m.email)+'</option>').join('')+'</select></div>'+
-        '<div><label class="lbl">Priority</label><select id="tt-priority" class="sel"><option value="normal">Normal</option><option value="high">High</option><option value="low">Low</option></select></div>'+
+        '<div style="flex:1;min-width:180px"><label class="lbl" for="tt-title">Task</label><input type="text" id="tt-title" placeholder="e.g. Draft the launch email" autocomplete="off"></div>'+
+        '<div><label class="lbl" for="tt-assignee">Assign to</label><select id="tt-assignee" class="sel"><option value="">Unassigned</option>'+(team.members||[]).filter(m=>m.role!=='viewer').map(m=>'<option value="'+escH(m.email)+'">'+escH(m.email)+'</option>').join('')+'</select></div>'+
+        '<div><label class="lbl" for="tt-priority">Task priority</label><select id="tt-priority" class="sel">'+['normal','high','low'].map(k=>'<option value="'+k+'">'+escH(T(_TASK_PRIO[k]))+'</option>').join('')+'</select></div>'+
         '<button class="btn bp" id="tt-add" style="font-size:var(--t-sm)">Assign</button>'+
       '</div></div>':'')+
-      '<div id="tt-board"><div style="color:var(--mu);font-size:var(--t-sm);padding:8px 0">Loading tasks\u2026</div></div>'+
+      '<div id="tt-board"><div style="color:var(--mu);font-size:var(--t-sm);padding:8px 0">Loading\u2026</div></div>'+
     '</div>'+
     (isOwner?'':'<div class="ss2"><h3>Leave this team</h3>'+
       '<p style="font-size:var(--t-sm);color:var(--mu);line-height:1.6;margin:0 0 10px">'+
-      'You go back to your own plan and your own allowance. Anything you shared with the team stays with the team.</p>'+
+      'You go back to your own plan and your own allowance, and no longer see what the team shares. What you shared stays with the team.</p>'+
       '<button class="btn bs" id="team-leave" style="font-size:var(--t-sm);color:var(--red-txt);border-color:var(--red-txt)">Leave team</button></div>')+
-    (canManage?'<div class="ss2"><h3>Activity log <span style="font-weight:400;color:var(--mu);font-size:var(--t-xs)">(who did what)</span></h3><div id="team-audit"><div style="color:var(--mu);font-size:var(--t-sm);padding:8px 0">Loading\u2026</div></div></div>':'')+
+    (canManage?'<div class="ss2"><h3>Activity log</h3><div id="team-audit"><div style="color:var(--mu);font-size:var(--t-sm);padding:8px 0">Loading\u2026</div></div></div>':'')+
   '</div></div>';
   _teamCard(team, role);
   if(canManage){ _teamUsageLoad(); _teamJoinLinkLoad(isOwner); }
   on($('team-leave'),'click',async()=>{
     if(!await _askDestructive(T('Leave {0}?').replace('{0}',()=>team.name),
-        T('You go back to your own plan and lose access to everything shared with the team.'),
+        T('You go back to your own plan and your own allowance, and no longer see what the team shares. What you shared stays with the team.'),
         T('Leave team'))) return;
-    const btn=$('team-leave'); if(btn){ btn.disabled=true; btn.textContent=T('Leaving\u2026'); }
+    const btn=$('team-leave'); if(btn) btn.disabled=true;
     try{ await AMVTeam.leave(); toast(T('You have left the team.'),'info'); renderTeamView(); }
-    catch(e){ if(btn){ btn.disabled=false; btn.textContent=T('Leave team'); } toast(e.message||T('You could not be taken off the team.'),'error',6000); }
+    catch(e){ if(btn) btn.disabled=false; toast(e.message||T('That did not work. Try again.'),'error',6000); }
   });
   /* Who is here now: a dot on their own row, and the words for whoever cannot see it. */
   const drawPresence=(present)=>{
@@ -272,7 +272,7 @@ function _renderTeamManageNow(vc, team){
     el.innerHTML='<div class="team-shared-list">'+shared.map(s=>'<div class="team-shared-row"><span class="tsr-ic">'+(kindIc[s.kind]||_tsvg('<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6"/>'))+'</span>'+
       '<div class="tsr-main"><b>'+escH(s.title)+'</b><span>'+escH(T(s.kind==='prompt'?'Prompt from {0}':'Project from {0}').replace('{0}',()=>s.byName||(s.by||'').split('@')[0]))+'</span></div>'+
       '<button class="btn bs tsr-use" data-tsr-use="'+s.id+'" style="font-size:var(--t-xs)">'+escH(T('Use'))+'</button>'+
-      '<button class="team-x" data-tsr-del="'+s.id+'" aria-label="'+escH(T('Remove')+': '+s.title)+'">\u00d7</button></div>').join('')+'</div>';
+      (canManage||s.by===myEmail?'<button class="team-x" data-tsr-del="'+s.id+'" aria-label="'+escH(T('Remove')+': '+s.title)+'">\u00d7</button>':'')+'</div>').join('')+'</div>';
     el.querySelectorAll('[data-tsr-use]').forEach(b=>on(b,'click',()=>{
       const s=shared.find(x=>x.id===b.dataset.tsrUse); if(!s) return;
       /* A COPY IS A COPY ALL THE WAY DOWN (Main Chat eval CHAT-E23). The copy
@@ -284,7 +284,7 @@ function _renderTeamManageNow(vc, team){
       else if(s.kind==='project' && s.item){ _saveWorkspaces([Object.assign(JSON.parse(JSON.stringify(s.item)),{id:'w'+Date.now().toString(36)+_rid(6)})].concat(S.workspaces||[])); toast(T('A copy is in your projects. What you change in it is yours alone.'),'success',5000); }
     }));
     el.querySelectorAll('[data-tsr-del]').forEach(b=>on(b,'click',async()=>{
-      try{ const ns=await AMVTeam.unshare(b.dataset.tsrDel); drawShared(ns); toast(T('Removed.'),'info'); }catch(e){ toast(e.message||T('That could not be removed.'),'error'); }
+      try{ const ns=await AMVTeam.unshare(b.dataset.tsrDel); drawShared(ns); toast(T('Removed.'),'info'); }catch(e){ toast(e.message||T('That did not work. Try again.'),'error'); }
     }));
   };
   // A rejected fetch here used to leave the panel blank with no explanation.
@@ -295,8 +295,8 @@ function _renderTeamManageNow(vc, team){
          the message. */
       const el=$('team-shared');
       if(el) el.innerHTML='<div style="color:var(--mu);font-size:var(--t-sm);padding:8px 0;line-height:1.6">'+
-        escH((e&&e.message)||T('What the team shared could not be loaded.'))+
-        ' '+escH(T('It is all still there.'))+' <button class="tt-mini" id="tsr-retry">'+escH(T('Try again'))+'</button></div>';
+        escH(T((e&&e.message)||'What the team shared could not be loaded.'))+
+        ' '+escH(T('Nothing has changed.'))+' <button class="tt-mini" id="tsr-retry">'+escH(T('Try again'))+'</button></div>';
       on($('tsr-retry'),'click',()=>{ AMVTeam.shared().then(drawShared).catch(()=>{}); });
       try{ _logErr('team.shared', e); }catch(_){}
     });
@@ -312,7 +312,7 @@ function _renderTeamManageNow(vc, team){
     r.querySelectorAll('[data-shp]').forEach(b=>on(b,'click',async()=>{
       const it=items[+b.dataset.shp]; closeOvr();
       try{ const ns=await AMVTeam.share(kind, it); drawShared(ns); toast(T('Shared with your team.'),'success'); }
-      catch(e){ toast(e.message||T('That could not be shared.'),'error'); }
+      catch(e){ toast(e.message||T('That did not work. Try again.'),'error'); }
     }));
   };
   on($('team-share-project'),'click',()=>_sharePicker('project'));
@@ -322,7 +322,7 @@ function _renderTeamManageNow(vc, team){
   _loadTeamTasks(team, role, myEmail);
 }
 const _TASK_LABEL={todo:'To do',in_progress:'In progress',done:'Done'};
-const _TASK_PRIO={high:'High',normal:'Normal',low:'Low'};
+const _TASK_PRIO={high:'High priority',normal:'Normal priority',low:'Low priority'};
 const _PRIO_C={high:'var(--red,#e06464)',normal:'var(--mu,#9a9085)',low:'var(--dim,#5f574d)'};
 async function _loadTeamTasks(team, role, myEmail){
   const canManage = role==='owner'||role==='admin';
@@ -333,7 +333,7 @@ async function _loadTeamTasks(team, role, myEmail){
     /* An empty board is a statement about the team's work. If it could not be
        read, the board says that instead of claiming there is nothing on it. */
     board.innerHTML='<div class="tt-failed" style="color:var(--mu);font-size:var(--t-sm);padding:8px 0;line-height:1.6">'+
-      escH((e&&e.message)||T('The team’s tasks could not be loaded.'))+
+      escH(T((e&&e.message)||'The team’s tasks could not be loaded.'))+
       ' '+escH(T('Nothing has changed.'))+' <button class="tt-mini" id="tt-retry">'+escH(T('Try again'))+'</button></div>';
     on($('tt-retry'),'click',()=>_loadTeamTasks(team, role, myEmail));
     return;
@@ -341,22 +341,22 @@ async function _loadTeamTasks(team, role, myEmail){
   const tasks=data.tasks||[];
   const render=()=>{
     const el=$('tt-board'); if(!el) return;
-    if(!tasks.length){ el.innerHTML='<div style="color:var(--mu);font-size:var(--t-sm);padding:8px 0">'+escH(T('No tasks yet - assign the first one above.'))+'</div>'; return; }
+    if(!tasks.length){ el.innerHTML='<div style="color:var(--mu);font-size:var(--t-sm);padding:8px 0">'+escH(T(role==='viewer'?'Nothing yet.':'No tasks yet - assign the first one above.'))+'</div>'; return; }
     const cols=['todo','in_progress','done'];
     el.innerHTML='<div class="tt-cols">'+cols.map(st=>{
       const items=tasks.filter(t=>t.status===st);
       return '<div class="tt-col"><div class="tt-col-h">'+escH(T(_TASK_LABEL[st]))+' <span class="tt-count">'+items.length+'</span></div>'+
         (items.length?items.map(t=>{
-          const mine=t.assignee===myEmail, canMove=canManage||mine||t.createdBy===myEmail;
+          const theirs=role!=='viewer'&&t.createdBy===myEmail, canMove=canManage||theirs||(role!=='viewer'&&t.assignee===myEmail), back=st==='done'?'in_progress':'todo';
           return '<div class="tt-card">'+
             '<div class="tt-card-t">'+escH(t.title)+'</div>'+
             (t.notes?'<div class="tt-card-n">'+escH(t.notes)+'</div>':'')+
-            '<div class="tt-card-m"><span class="tt-prio" style="color:'+(_PRIO_C[t.priority]||_PRIO_C.normal)+'">\u25cf '+escH(T(_TASK_PRIO[t.priority]||'Normal'))+'</span>'+
+            '<div class="tt-card-m"><span class="tt-prio" style="color:'+(_PRIO_C[t.priority]||_PRIO_C.normal)+'">\u25cf '+escH(T(_TASK_PRIO[t.priority]||_TASK_PRIO.normal))+'</span>'+
               '<span class="tt-asg">'+escH(t.assignee?t.assignee.split('@')[0]:T('Unassigned'))+'</span></div>'+
             (canMove?'<div class="tt-card-a">'+
-              (st!=='todo'?'<button class="tt-mini" data-tt-move="'+t.id+'" data-tt-to="'+(st==='done'?'in_progress':'todo')+'">\u2190</button>':'')+
+              (st!=='todo'?'<button class="tt-mini" data-tt-move="'+t.id+'" data-tt-to="'+back+'" aria-label="'+escH(T('Move back to: {0}').replace('{0}',()=>T(_TASK_LABEL[back])))+'">\u2190</button>':'')+
               (st!=='done'?'<button class="tt-mini" data-tt-move="'+t.id+'" data-tt-to="'+(st==='todo'?'in_progress':'done')+'">'+escH(T(st==='todo'?'Start':'Done'))+' \u2192</button>':'')+
-              ((canManage||t.createdBy===myEmail)?'<button class="tt-mini tt-del" data-tt-del="'+t.id+'" aria-label="'+escH(T('Delete')+': '+t.title)+'">\u00d7</button>':'')+
+              ((canManage||theirs)?'<button class="tt-mini tt-del" data-tt-del="'+t.id+'" aria-label="'+escH(T('Delete')+': '+t.title)+'">\u00d7</button>':'')+
             '</div>':'')+
           '</div>';
         }).join(''):'<div class="tt-empty">-</div>')+
@@ -364,12 +364,12 @@ async function _loadTeamTasks(team, role, myEmail){
     }).join('')+'</div>';
     el.querySelectorAll('[data-tt-move]').forEach(b=>on(b,'click',async()=>{
       try{ const nt=await AMVTeam.taskUpdate(b.dataset.ttMove,{status:b.dataset.ttTo}); tasks.length=0; tasks.push(...nt); render(); }
-      catch(e){ toast(e.message||T('That could not be changed.'),'error'); }
+      catch(e){ toast(e.message||T('That did not work. Try again.'),'error'); }
     }));
     el.querySelectorAll('[data-tt-del]').forEach(b=>on(b,'click',async()=>{
       if(!await showConfirmAsync(T('Delete this task?')+'\n\n'+T('It is removed for everybody on the team and cannot be brought back.'))) return;
       try{ const nt=await AMVTeam.taskUpdate(b.dataset.ttDel,{del:true}); tasks.length=0; tasks.push(...nt); render(); }
-      catch(e){ toast(e.message||T('That could not be deleted.'),'error'); }
+      catch(e){ toast(e.message||T('That did not work. Try again.'),'error'); }
     }));
   };
   render();
@@ -377,14 +377,14 @@ async function _loadTeamTasks(team, role, myEmail){
   on($('tt-add'),'click',async()=>{
     const title=$('tt-title')?.value.trim(), asg=$('tt-assignee')?.value||'', prio=$('tt-priority')?.value||'normal';
     if(!title){ toast(T('Write what the task is.'),'error'); return; }
-    const btn=$('tt-add'); if(btn){btn.disabled=true;btn.textContent=T('Assigning\u2026');}
+    const btn=$('tt-add'); if(btn){btn.disabled=true;btn.textContent=T('Saving\u2026');}
     try{
       const nt=await AMVTeam.taskCreate(title,asg,'',prio);
       tasks.length=0; tasks.push(...nt);
       if($('tt-title')) $('tt-title').value='';
       render();
       toast(asg?T('Assigned to {0}.').replace('{0}',()=>asg.split('@')[0]):T('Task added.'),'success');
-    }catch(e){ toast(e.message||T('That could not be added.'),'error'); }
+    }catch(e){ toast(e.message||T('That did not work. Try again.'),'error'); }
     if(btn){btn.disabled=false;btn.textContent=T('Assign');}
   });
   _teamEnginesWire(vc, team);
@@ -401,7 +401,7 @@ async function _loadTeamTasks(team, role, myEmail){
          one answer it must never give. */
       const el=$('team-audit'); if(!el) return;
       el.innerHTML='<div style="color:var(--mu);font-size:var(--t-sm);padding:8px 0;line-height:1.6">'+
-        escH((err&&err.message)||T('The activity log could not be loaded.'))+
+        escH(T((err&&err.message)||'The activity log could not be loaded.'))+
         ' '+escH(T('That does not mean nothing happened.'))+' <button class="tt-mini" id="tal-retry">'+escH(T('Try again'))+'</button></div>';
       on($('tal-retry'),'click',()=>_renderTeamManage(vc, team));
     }).finally(()=>_teamAuditExportWire());
@@ -463,7 +463,7 @@ function _teamEnginesWire(vc, team){
   if(dlp) on(dlp,'change',async()=>{
     dlp.disabled=true;
     try{ const v=await AMVTeam.setDlp(dlp.checked); team.policy=Object.assign({}, team.policy||{}, { dlp: v }); toast(v?T('Saved. Passwords, keys and card numbers are not sent to AMV.'):T('Saved. The rule about private data is off.'),'success',4000); }
-    catch(e){ dlp.checked=!dlp.checked; toast((e&&e.message)||T('That could not be saved.'),'error',5000); }
+    catch(e){ dlp.checked=!dlp.checked; toast((e&&e.message)||T('That did not work. Try again.'),'error',5000); }
     dlp.disabled=false;
   });
   document.querySelectorAll('input[name="team-eng-mode"]').forEach(r=>on(r,'change',()=>{
@@ -485,7 +485,7 @@ function _teamEnginesWire(vc, team){
       toast(now?T('Saved. Your team now uses {0}.').replace('{0}',()=>_teamEngineNames(now.join(','))):T('Saved. Your team can use every engine on its plan.'),'success',5000);
       _renderTeamManage(vc, team);
     }catch(e){
-      if(say) say.textContent=(e&&e.message)||T('That could not be saved.');
+      if(say) say.textContent=(e&&e.message)||T('That did not work. Try again.');
       save.disabled=false; save.textContent=T('Save');
     }
   });
@@ -500,7 +500,7 @@ function _teamSsoHTML(isOwner){
   if(!isOwner) return '';
   return '<div class="ss2 team-sso" id="team-sso"><h3>Company sign-in</h3>'+
     '<p class="vsub">Let your people sign in to AMV with your company’s own system - Okta, Microsoft Entra, '+
-      'Google Workspace or anything else that speaks OpenID Connect. They join this team the first time they sign in.</p>'+
+      'Google Workspace or anything else that speaks OpenID Connect. They join this team the first time they sign in, as long as a seat is left.</p>'+
     '<div id="team-sso-body">'+_waitRows(3)+'</div></div>';
 }
 /* The rest of the panel lives in team-sso.js, fetched the first time an owner
@@ -529,18 +529,19 @@ function _teamSsoLoad(vc, team){
    being drawn (found Dec 22, by adding seats). {who} is who it was done to. */
 const _TEAM_DID = {
   team_created: 'Created the team.', member_invited: 'Invited {who}.', invite_withdrawn: 'Took back the invitation to {who}.', invite_declined: 'Declined the invitation.',
-  member_joined: 'Joined the team.', member_joined_by_link: 'Joined with the link.', member_removed: 'Removed {who}.', member_left: 'Left the team.', role_changed: 'Made {who} {to}.', no_seat: 'Wanted to join. No seat was left.',
-  seats_raised: 'Went from {from} seats to {to}.', seats_lowered: 'Chose {to} seats from the next renewal.',
+  member_joined: 'Joined the team.', member_joined_by_link: 'Joined with the link.', member_removed: 'Removed {who}.', member_left: 'Left the team.', role_changed: 'Changed the role of {who} to {to}.', no_seat: 'Could not join. Every seat was taken.',
+  seats_raised: 'Added seats: from {from} to {to}.', seats_lowered: 'Chose {to} seats from the next renewal. There are {from} until then.', seats_kept: 'Kept all {to} seats.',
   engines_changed: 'Changed which engines the team uses: {engines}.', session_length_changed: 'Changed how long people stay signed in.', retention_changed: 'Changed how long conversations are kept.', data_rule_changed: 'Changed the rule about private data.', agent_rules_changed: 'Changed the rules for members’ computers.',
   item_shared: 'Shared “{title}”.', project_shared: 'Shared the project “{title}” for editing.', project_edited: 'Edited the project “{title}”.', project_removed: 'Stopped sharing the project “{title}”.',
-  task_created: 'Added the task “{title}”.', task_deleted: 'Deleted the task “{title}”.', task_reassigned: 'Gave the task “{title}” to somebody else.', task_status: 'Moved the task “{title}” to {to}.', audit_exported: 'Downloaded the activity log.',
-  join_domain_set: 'Chose {domain} for the join link.', join_domain_verified: 'Proved that {domain} is yours.', join_domain_removed: 'Removed {domain} from the join link.', join_link_created: 'Made a new join link.', join_link_revoked: 'Turned off the join link.',
-  sso_set: 'Set up company sign-in for {domain}.', sso_verified: 'Proved that {domain} is yours.', sso_required: 'Made company sign-in required for {domain}.', sso_optional: 'Made company sign-in optional for {domain}.', sso_removed: 'Removed company sign-in.',
-  scim_token_created: 'Made a key for the company directory.', scim_off: 'Turned off the company directory.', scim_user_added: 'Added {who} from the company directory.', scim_user_removed: 'Removed {who} from the company directory.', scim_role_changed: 'Made {who} {to}.',
+  task_created: 'Added the task “{title}”.', task_deleted: 'Deleted the task “{title}”.', task_reassigned: 'Gave the task “{title}” to {who}.', task_status: 'Moved the task “{title}” to: {to}.', audit_exported: 'Downloaded the activity log.',
+  join_domain_set: 'Chose {domain} for the join link.', join_domain_verified: 'Proved that the team owns {domain}.', join_domain_removed: 'Removed {domain} from the join link.', join_link_created: 'Made a new join link.', join_link_revoked: 'Turned off the join link.',
+  sso_set: 'Set up company sign-in for {domain}.', sso_verified: 'Proved that the team owns {domain}.', sso_required: 'Made company sign-in required for {domain}.', sso_optional: 'Made company sign-in optional for {domain}.', sso_removed: 'Turned off company sign-in.',
+  scim_token_created: 'Made a token for directory sync.', scim_off: 'Turned off directory sync.', scim_user_added: 'Added {who}.', scim_user_removed: 'Removed {who}.', scim_role_changed: 'Changed the role of {who} to {to}.',
   scim_group_created: 'Added the group “{title}”.', scim_group_deleted: 'Deleted the group “{title}”.', scim_group_changed: 'Changed the group “{title}”.',
 };
 const _teamDid = (e) => {
-  const to = { owner: 'the owner', admin: 'an admin', member: 'a member', viewer: 'a viewer', todo: 'To do', in_progress: 'In progress', done: 'Done' }[e.to], say = _TEAM_DID[e.action];
+  const to = { owner: 'Owner', admin: 'Admin', member: 'Member', viewer: 'Viewer', todo: 'To do', in_progress: 'In progress', done: 'Done' }[e.to];
+  const nobody = e.action === 'task_reassigned' && !/@/.test(e.target || ''), say = nobody ? 'Took the task “{title}” back. It is nobody’s now.' : _TEAM_DID[e.action];
   if(!say) return String(e.action || '').replace(/_/g, ' ');
   const v = { who: e.target || e.invitee || '', from: e.from, to: to ? T(to) : e.to, title: e.title, domain: e.domain, engines: e.action === 'engines_changed' ? _teamEngineNames(e.engines) : '' };
   return T(say).replace(/\{(\w+)\}/g, (_, k) => v[k] === undefined || v[k] === null ? '' : String(v[k]));
@@ -581,7 +582,7 @@ function _teamUsageLoad(){
   }).catch(err => {
     const host = $('team-usage'); if(!host) return;
     host.innerHTML = '<div style="color:var(--mu);font-size:var(--t-sm);padding:8px 0;line-height:1.6">'+
-      escH((err && err.message) || T('Team usage could not be loaded.'))+' '+escH(T('This is not a record of nothing being used.'))+
+      escH(T((err && err.message) || 'Team usage could not be loaded.'))+' '+escH(T('This is not a record of nothing being used.'))+
       ' <button class="tt-mini" id="tu-retry">'+escH(T('Try again'))+'</button></div>';
     on($('tu-retry'), 'click', _teamUsageLoad);
   });
@@ -644,7 +645,7 @@ function _teamJoinLinkDraw(j, isOwner, msg){
     else row.appendChild(mk('p', 'tjl-say', T('The team\u2019s owner proves the domain.')));
     kids.push(row);
   } else {
-    kids.push(mk('p', 'tjl-say', T('Anyone with a confirmed {0} address can join, up to {1} seats ({2} used).').replace('{0}', j.domain).replace('{1}', j.seats.limit).replace('{2}', j.seats.used)));
+    kids.push(mk('p', 'tjl-say', T('Anyone with a confirmed {0} address can join, as long as a seat is left.').replace('{0}', j.domain) + (j.seats && j.seats.left === 0 ? ' ' + T('Every seat is taken.') : '')));
     const row = mk('div', 'tjl-acts');
     if(j.link && j.link.on){
       if(_tjlFresh){
@@ -703,7 +704,7 @@ window._teamJoinLinkAsk = async function(token){
   const ob = mk('div', 'ob ti-ob'); ob.setAttribute('role', 'dialog'); ob.setAttribute('aria-modal', 'true'); ob.setAttribute('aria-labelledby', 'tjl-t');
   const x = mk('button', 'oc', '\u00d7'); x.type = 'button'; x.setAttribute('aria-label', T('Close'));
   const h = mk('h2', '', T('Join {0}?').replace('{0}', name)); h.id = 'tjl-t';
-  const blocked = info.refusal ? info.refusal.error : (info.full ? T('This team is full right now. Ask its owner to free a seat or add more.') : '');
+  const blocked = info.refusal ? info.refusal.error : (info.full ? T('Every seat in this team is taken. Ask its owner to add one.') : '');
   const p = mk('p', 'ob-sub', blocked || T('Anyone at {0} can join this team with this link. Teammates see what is shared into the team library - never your chats, what AMV remembers about you, or your connected accounts.').replace('{0}', info.domain));
   const acts = mk('div', 'ghp-acts');
   const close = () => closeOvr();
@@ -1041,9 +1042,10 @@ window._teamInviteAsk = async function(token){
   const yes = mk('button', 'btn bp', T('Accept')); yes.type = 'button'; yes.id = 'ti-yes';
   /* Accept only where it would work: in another team already, or no seat left,
      it says which, and the invitation goes on waiting. */
-  const why = info.refusal ? info.refusal.error : info.full ? 'This team is full right now. Ask its owner to free a seat or add more.' : '';
-  if(why){ const w = mk('p', 'ob-sub', T(why)); w.id = 'ti-why'; w.setAttribute('role', 'status'); yes.hidden = true; acts.append(no); ob.append(x, h, p, w, acts); }
-  else { acts.append(no, yes); ob.append(x, h, p, acts); }
+  const why = info.refusal ? info.refusal.error : info.full ? 'Every seat in this team is taken. Ask its owner to add one.' : '';
+  const w = mk('p', 'ob-sub'); w.id = 'ti-why'; w.hidden = true; w.setAttribute('role', 'status');
+  const cannot = (text) => { w.textContent = T(text); w.hidden = false; yes.hidden = true; };
+  acts.append(no, yes); ob.append(x, h, p, w, acts); if(why) cannot(why);
   ov.appendChild(ob);
   ovr.replaceChildren(ov); ovr.classList.add('on');
   let settled = false;
@@ -1070,7 +1072,13 @@ window._teamInviteAsk = async function(token){
       acts.replaceChildren(goAmv); x.remove();
       setTimeout(() => goAmv.focus(), 0);
     }
-    catch(e){ yes.disabled = no.disabled = false; toast((e && e.message) || T('That invite could not be used. Ask for a new one.'), 'error', 6000); }
+    catch(e){
+      yes.disabled = no.disabled = false;
+      /* Two people, one seat, the same moment: the server gave it to the first.
+         The other is told here, and the invitation goes on waiting. */
+      if(e && e.code === 'seat_limit'){ cannot(e.message); x.focus(); }
+      else toast((e && e.message) || T('That invite could not be used. Ask for a new one.'), 'error', 6000);
+    }
   });
   no.addEventListener('click', async () => {
     if(settled) return; yes.disabled = no.disabled = true;
@@ -1089,8 +1097,8 @@ function _teamEnginesHTML(team, canManage){
     const dlpLine=(team.policy&&team.policy.dlp==='block')?'<p class="vsub" style="margin:0">Your team does not send credentials or card numbers to AMV.</p>':'';
     if(!chosen) return dlpLine?'<div class="ss2">'+dlpLine+'</div>':'';
     const names=MODEL_ORDER.filter(k=>MODELS[k]&&k!=='auto'&&(_TEAM_BASE_ENGINES.indexOf(MODELS[k].model)>=0||on(MODELS[k].model))).map(k=>MODELS[k].label);
-    return '<div class="ss2"><h3>Engines</h3><p class="vsub" style="margin:0">Your team uses '+escH(names.join(', '))+
-      '. The owner or an admin chooses these.</p></div>';
+    return '<div class="ss2"><h3>Engines</h3><p class="vsub" style="margin:0">'+
+      escH(T('Your team uses {0}. The owner or an admin chooses these.').replace('{0}', () => names.join(', ')))+'</p></div>';
   }
   return '<div class="ss2 team-eng"><h3>Engines</h3>'+
     '<p class="vsub">Choose which engines your team can use. It applies to everyone, you included, '+

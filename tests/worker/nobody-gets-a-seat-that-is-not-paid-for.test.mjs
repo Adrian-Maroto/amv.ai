@@ -199,6 +199,16 @@ section('One person, two teams');
   await a.invite(b.o); const boss = await a.accept(b.o); ok(boss.d.code === 'owns_other_team' && (await b.get()).name, 'somebody who runs a team never loses it to an invitation', boss.d);
 }
 
+section('Taken out while their screen is open: told so, whatever it asks for');
+{
+  const t = await team(4, 2), who = t.o + 'm0'; await call('/team/role', { email: at(who), role: 'admin' }, T[t.o]); await call('/team/remove', { email: at(who) }, T[t.o]);
+  const said = {}; for (const [path, body] of [['/team/presence', {}], ['/team/tasks', {}], ['/team/usage', {}], ['/team/invite', { email: 'x@y.com' }], ['/team/invite/revoke', { id: 'inv_1' }], ['/team/remove', { email: at(t.o) }], ['/team/role', { email: at(t.o), role: 'viewer' }], ['/team/policy', { dlp: 'block' }], ['/team/share', { kind: 'prompt', item: { title: 'a' } }], ['/team/unshare', { id: 'x' }], ['/team/task/create', { title: 'a' }], ['/team/task/update', { id: 'x', del: true }], ['/team/project/save', { id: 'x', rev: 1 }], ['/team/project/delete', { id: 'x' }], ['/team/joinlink', { action: 'create' }], ['/team/sso', { action: 'get' }], ['/team/audit/export', { from: '2026-12-01', to: '2026-12-02' }], ['/team/leave', {}]]) { const r = await call(path, body, T[who]); said[path] = [r.status, r.d.code, r.d.error].join(' '); }
+  const wrong = Object.entries(said).filter(([, v]) => v !== '404 no_team You are not in this team any more.');
+  ok(wrong.length === 0, 'eighteen things the screen can ask, one answer, in words', wrong);
+  const seen = (await call('/team/get', {}, T[who])).d; ok(seen.team === null && !JSON.stringify(seen).includes(t.id), 'and nothing of the team is left for them to see', seen);
+  ok((await call('/team/seats', { seats: 9 }, T[who])).status === 403 && (await sound(t, 4)).length === 0, 'nor anything left for them to change', 1);
+}
+
 section('Taking somebody off a team they are not on');
 {
   const a = await team(3), b = await team(3, 1), v = b.o + 'm0';
