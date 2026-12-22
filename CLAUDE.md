@@ -182,6 +182,8 @@ Companion docs (do not duplicate them here - read them):
   for cards and PayPal: a plan ends when the payment that pays for it NOW goes back, and
   its subscription ends with it. What PayPal says is `50d-paypal-events.js`: a payment is
   followed to its subscription, and a plan starts with a payment, never with "active".
+  Choosing and paying is a page of its own: while its top row (`_payTop`, 09-checkout-plans.js)
+  is drawn, nothing of the app's frame is (LAYER A579), at any size.
   Every way to start paying calls `_buyerRefused` (flagged, age, and test money only for
   the owner). LESSONS 735-739. Which plan somebody is ON comes from
   `_billingSubjectOf`, for the screen as well (`via` and `own` in
@@ -365,12 +367,12 @@ Companion docs (do not duplicate them here - read them):
 - `npm run check` is the shippability gate (syntax, worker load, build fresh,
   all suites, deploy preflight -> "SHIPPABLE"). Roughly 30 MINUTES: the suites
   run several at a time (`tests/run.mjs`, default four, `--jobs=N` to change it,
-  `--serial` to reproduce something that might be about ordering). The 1,261
-  suites (510 Worker, 751 browser; Dec 22) take ~29 minutes together; serially they took hours, which is why the
+  `--serial` to reproduce something that might be about ordering). The 1,263
+  suites (510 Worker, 753 browser; Dec 22) take ~29 minutes together; serially they took hours, which is why the
   runner is parallel now. Output is buffered per suite and printed in selection
   order, so a parallel transcript reads exactly like a serial one - and a slow
   suite early in the list holds back the printing of everything behind it, which
-  is what the `[n/1261]` counter on stderr is for (it counts whatever was
+  is what the `[n/1263]` counter on stderr is for (it counts whatever was
   selected, so the number moves as suites are added).
   `AMV_TEST_RETRY_ALONE=1` runs a suite that failed in the pool once more with
   the machine to itself and NAMES it in the summary if it then passes - for a

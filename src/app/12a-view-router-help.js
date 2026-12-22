@@ -201,13 +201,11 @@ function _vcSettleObserve(){
        returning early and leaving `_vcTab` naming the tab before last. */
     const same = _vcTab === S.tab;
     if(!same){ _vcTab = S.tab; _vcScroll = null; }
-    const root = vc.firstElementChild;
-    if(!root) return;
     if(!same) return;
-    root.classList.add('vc-repaint');
+    /* Every part of the screen: the plan pages have a row of their own above what scrolls. */
+    for(const part of vc.children) part.classList.add('vc-repaint');
     if(_vcScroll){
-      const el = root.classList.contains(_vcScroll.cls)
-        ? root : root.querySelector('.' + _vcScroll.cls);
+      const el = vc.querySelector('.' + _vcScroll.cls);
       if(el) el.scrollTop = _vcScroll.top;
     }
   });

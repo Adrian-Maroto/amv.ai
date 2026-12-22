@@ -3048,9 +3048,26 @@ function _paginate(key, total, pageSize){
   return { shown, hasMore: shown < total, remaining: total - shown, pageSize };
 }
 function _pageMore(key, pageSize){ _PAGE[key] = (_PAGE[key]||30) + (pageSize||30); }
-function _showMoreBtn(key, remaining, pageSize){
-  const n = Math.min(remaining, pageSize||30);
-  return '<button class="show-more-btn" data-pagemore="'+key+'">Show '+n+' more <span class="show-more-count">'+remaining+' remaining</span></button>';
+function _showMoreBtn(key, remaining){
+  return '<button class="show-more-btn" data-pagemore="'+key+'">'+escH(T('Show more'))+' <span class="show-more-count">'+remaining.toLocaleString()+'</span></button>';
+}
+/* SHOW MORE ADDS (Dec 22). Four lists drew every row again on each press, the old
+   ones with the new: three thousand rows in, a press took a second on a fast
+   machine and longer on a phone, and the button just pressed was thrown away, which
+   sent a keyboard back to the top of the page. The new rows go in after the last
+   one; the button stays while there is `left`, and a keyboard moves on to the first
+   new row. False when the last row is not the one the list now has there (`id`: a job
+   switched on since moves to the front), and the caller draws the list afresh. `id`
+   null is a list that cannot have changed. */
+function _moreRows(list, id, btn, html, left){
+  const last = list && list.lastElementChild, at = last && (last.matches('[data-darg]') ? last : last.querySelector('[data-darg]'));
+  if(!list || !btn || (id !== null && (!at || at.dataset.darg !== String(id)))) return false;
+  const from = list.children.length, held = document.activeElement === btn;
+  list.insertAdjacentHTML('beforeend', html);
+  if(held){ const k = list.children[from], b = k && (k.matches('button') ? k : k.querySelector('button,a[href]')); if(b) b.focus({ preventScroll:true }); }
+  if(left > 0){ const n = btn.querySelector('.cj-n'); if(n) n.textContent = left.toLocaleString(); }
+  else btn.parentElement.remove();
+  return true;
 }
 try{ window._paginate=_paginate; window._pageMore=_pageMore; }catch(e){}
 

@@ -2142,7 +2142,6 @@ function _teamSetupPage(vc){
   const role = (name, what) => '<div class="tsu-role"><b>' + escH(T(name)) + '</b><span>' + escH(T(what)) + '</span></div>';
   const gets = ['AMV’s top models for every person', 'Each seat brings its own full allowance', 'A shared project and prompt library', 'Invite by email - no keys to hand out', 'One bill for the whole team', 'Teammates never see your chats'];
   vc.innerHTML = '<div class="sv fi"><div class="vi tsu">'
-    + '<button class="tsu-back" type="button" id="tsu-back"><span aria-hidden="true">←</span> ' + escH(T('Team')) + '</button>'
     + '<p class="tsu-step">' + escH(T('Step 1 of 2 · Your workspace')) + '</p>'
     + '<h2>' + escH(T('Set up your Team workspace')) + '</h2>'
     + '<p class="vsub">' + escH(T('This is what you are creating. Payment is the next step, on a secure checkout page, and nothing is charged before you confirm there.')) + '</p>'
@@ -2182,6 +2181,7 @@ function _teamSetupPage(vc){
         + '<p class="tsu-fine">' + escH(T('Minimum {0} people. Somebody added mid-month costs only the part of the month they are there for.').replace('{0}', String(min))) + '</p>'
       + '</aside>'
     + '</div></div></div>';
+  _payTop('tsu-back', T('Team'), () => { try{ sessionStorage.removeItem('amv_team_setup'); }catch(e){} try{ renderTeamView(); }catch(e){} });
   const $i = id => document.getElementById(id);
   const say = (t, kind) => { const s = $i('tsu-say'); if(s){ s.textContent = t || ''; s.className = 'tsu-say' + (kind ? ' ' + kind : ''); } };
   const paint = () => {
@@ -2205,7 +2205,6 @@ function _teamSetupPage(vc){
   inp.addEventListener('change', () => { n = clamp(inp.value); paint(); });
   document.querySelectorAll('[data-tsu-step]').forEach(b => b.addEventListener('click', () => { n = clamp(n + (+b.dataset.tsuStep || 0)); paint(); }));
   document.querySelectorAll('[data-tsu-cycle]').forEach(b => b.addEventListener('click', () => { yearly = b.dataset.tsuCycle === 'year'; say(''); paint(); }));
-  $i('tsu-back').addEventListener('click', () => { try{ sessionStorage.removeItem('amv_team_setup'); }catch(e){} try{ renderTeamView(); }catch(e){} });
   const go = $i('tsu-go');
   let busy = false;
   const label = b => { if(!go.isConnected) return; go.disabled = b; go.setAttribute('aria-busy', b ? 'true' : 'false'); go.textContent = T(b ? 'Opening secure checkout…' : 'Continue to secure checkout'); };
@@ -2442,9 +2441,6 @@ function renderUpgradeView(){
 
   vc.innerHTML =
     '<div class="sv fi upg-sv"><div class="upg upg2">'
-      + '<button class="upg-back" id="upg-back">'
-        + '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>'
-        + escH(T('Back to chat')) + '</button>'
       + '<h1 class="upg2-title" id="upg-t">' + escH(T('Configure your plan')) + '</h1>'
       + '<div class="upg2-grid">'
         + '<div class="upg2-main">'
@@ -2502,9 +2498,8 @@ function renderUpgradeView(){
       + '</div>'
     + '</div></div>';
 
+  _payTop('upg-back');
   if (nowPaid) _planLeftSay(paid, key);
-  /* Back to Main Chat, wherever the upgrade began (A122). */
-  on($('upg-back'), 'click', () => { _upgradeFor = ''; setTab('chat'); });
   vc.querySelectorAll('[data-upg-pick]').forEach(b => on(b, 'click', () => {
     const k = b.dataset.upgPick;
     if (k === 'free') { try { setTab('spend'); } catch (e) {} return; }
@@ -2724,13 +2719,10 @@ function _payDraw(o, me){
   try{ if(typeof closeOvr === 'function') closeOvr(); }catch(e){}
   const mk = (tag, cls, text) => { const n = document.createElement(tag); if(cls) n.className = cls; if(text != null) n.textContent = String(text); return n; };
   const sv = mk('div', 'sv fi upg-sv upg-paystep'), wrap = mk('div', 'upg-pay-wrap');
-  const back = mk('button', 'upg-back upg-pay-back'); back.type = 'button'; back.id = 'upg-pay-back';
-  { const ns = 'http://www.w3.org/2000/svg', ic = document.createElementNS(ns, 'svg'); ic.setAttribute('width', '15'); ic.setAttribute('height', '15'); ic.setAttribute('viewBox', '0 0 24 24'); ic.setAttribute('fill', 'none'); ic.setAttribute('stroke', 'currentColor'); ic.setAttribute('stroke-width', '2'); ic.setAttribute('stroke-linecap', 'round'); ic.setAttribute('stroke-linejoin', 'round'); ic.setAttribute('aria-hidden', 'true');
-    const pth = document.createElementNS(ns, 'path'); pth.setAttribute('d', 'M19 12H5M12 19l-7-7 7-7'); ic.appendChild(pth); back.append(ic, mk('span', '', o.backLabel || T('Back'))); }
   /* Back ends this attempt, once: a second press, or a late failure, does
      not go back again (D42). */
   let backed = false;
-  back.addEventListener('click', () => { if(backed) return; backed = true; _payCancel(); try{ o.onBack && o.onBack(); }catch(e){} });
+  const back = () => { if(backed) return; backed = true; _payCancel(); try{ o.onBack && o.onBack(); }catch(e){} };
   const h = mk('h1', 'upg-pay-h', o.title || T('Payment'));
   const line = mk('p', 'upg-pay-plan', o.line || '');
   const acc = mk('p', 'upg-pay-acc', T('We accept cards, and any other way to pay that our payment processor offers where you are - wallets like Apple Pay and Google Pay, bank transfers and local methods appear below when they are available to you.'));
@@ -2738,8 +2730,8 @@ function _payDraw(o, me){
   if(o.secure) sec.textContent = o.secure;
   const host = mk('div', 'upg-pay-host'); host.id = 'upg-pay-host'; host.dataset.attempt = String(me || '');
   const wait = mk('p', 'upg-pay-wait', T('Loading secure checkout…')); wait.id = 'upg-pay-wait'; wait.setAttribute('role', 'status');
-  wrap.append(back, h, line, acc, wait, host, sec); sv.appendChild(wrap);
-  vc.replaceChildren(sv);
+  wrap.append(h, line, acc, wait, host, sec); sv.appendChild(wrap);
+  vc.replaceChildren(sv); _payTop('upg-pay-back', o.backLabel || T('Back'), back);
   try{ window.scrollTo(0, 0); h.setAttribute('tabindex', '-1'); h.focus({ preventScroll: true }); }catch(e){}
 }
 
@@ -2818,10 +2810,6 @@ function renderPlansView() {
   vc.innerHTML =
     '<div class="sv fi"><div class="vi pl2">'
       + '<div class="pl2-head">'
-        /* ONE WAY BACK, ALWAYS (Build 26 audit A122): the menu steps aside on
-           this page, and nothing led back out of it. A job that sent you here
-           is gone back to; otherwise Main Chat. Configure has the same row. */
-        + '<button type="button" class="upg-back pl2-back" id="pl2-back">' + '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M12 19l-7-7 7-7"/></svg>' + escH(T(S.plansFrom && S.plansFrom.job ? 'Back to the job' : 'Back to chat')) + '</button>'
         + '<h1 class="pl2-t">' + escH(now === 'free' ? T('Upgrade your plan') : T('Change your plan')) + '</h1>'
         /* What each step buys, as PLAN_TIERS and the server have it: every paid
            plan has Forge and Apex since Dec 15; what grows is how much. */
@@ -2853,12 +2841,7 @@ function renderPlansView() {
   on($('pln-compare'), 'click', () => {
     try { openPlanCompare(loadStr('amv_plan') || 'pro'); } catch (e) {}
   });
-  on($('pl2-back'), 'click', () => {
-    const from = S.plansFrom; S.plansFrom = null;
-    if (!(from && from.job)) { setTab('chat'); return; }
-    setTab('crew');
-    if (from && from.job) setTimeout(() => { try { cwPeek(from.job); } catch (e) {} }, 0);
-  });
+  _payTop('pl2-back');
   try { _localizePrices(document); } catch (e) {}
 }
 try{ window.renderPlansView = renderPlansView; }catch(e){}

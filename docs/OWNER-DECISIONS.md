@@ -131,6 +131,12 @@ Stripe account (GO-LIVE.md has the twenty-minute test).
   webhook is in, and PayPal charges exactly the price the page shows. Not while AMV adds
   tax: PayPal cannot work out each buyer's, and the owner would owe it. Taken off the
   table: showing it whenever the keys are there.
+- **Choosing and paying is a page of its own** (the owner, Dec 22: "a whole new tab, no
+  sidebar or anything. That is not professional"). The plans, one plan, a team's order and
+  the payment fill the window at every size: the way back, AMV's name, and the page. It
+  opens in the tab somebody is in, at its own address. Taken off the table: a second
+  browser tab, which phones and the installed app handle badly, and which leaves the first
+  one showing the old plan after somebody has paid.
 - **With test keys only the owner can buy** (signed in at `OWNER_EMAIL`, confirmed).
   Everybody else reads that payments are not open yet.
 

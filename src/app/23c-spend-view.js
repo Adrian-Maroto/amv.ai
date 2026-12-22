@@ -58,6 +58,7 @@ function renderSpendView() {
    it as it loads. */
 function renderPlansView() {
   _lazyScreen('settings-panes.js', renderPlansView, 'renderPlansView', 'Plans');
+  _payTop('pl2-back');
 }
 try { window.renderPlansView = renderPlansView; } catch (e) {}
 try { window.renderSpendView = renderSpendView; } catch (e) {}

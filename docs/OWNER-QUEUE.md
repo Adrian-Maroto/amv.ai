@@ -597,6 +597,15 @@ payments are off on the live site.
     test card would have been given a real plan during the guide's own test run, and kept it.
 22. **(Done Dec 22.) Crew no longer shows one list and then another** on a slow phone: the cards
     hold their place until the country's jobs are in.
+23. **(Done Dec 22, asked for by the owner.) The plan page is a page of its own**: "it should be a
+    whole new tab, no sidebar or anything". The plans, one plan, a team's order and the payment
+    have nothing of the app around them at any size, only the way back and AMV's name. On a phone
+    the bar, the menu button and the four tabs were all still there. Found on the way: on a phone,
+    Elite and Ultra opened with what the smaller plans include, above the plan and its price.
+24. **(Done Dec 22.) "Show more" adds** to Crew's jobs, All jobs, Tasks and the search of every
+    country. It drew every row again each time, a second a press by the three thousandth, and
+    sent a keyboard back to the top of the page. In Tasks, "Ask in chat" under an empty search did
+    nothing if the screen was opened on it.
 
 ## How this queue is used
 - Nothing here starts until the earlier Coding/Design audit work is done AND

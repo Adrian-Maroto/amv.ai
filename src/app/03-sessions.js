@@ -2181,9 +2181,21 @@ try{
      Crew, Handoff, Back, Forward went to Chat. Each entry AMV writes carries
      its place in the walk (amvNav, kept by setTab's address rewrites), so the
      entry the browser lands on says which way it moved, and how far. */
+  if(!(history.state && 'amvNav' in history.state)) history.replaceState({ ...history.state, amvNav: 0 }, '');
   window.addEventListener('popstate', () => {
     let at = 0;
     try{ at = (history.state && +history.state.amvNav) || 0; }catch(e){}
+    /* AN ADDRESS TYPED OR PASTED OVER THIS ONE (Dec 22) has none of AMV's marks. It was
+       read as the first entry of all, so a link to Plans pasted into a tab already on
+       AMV opened chat, or changed nothing under an address that said Plans. It is one
+       more step of the walk; one that names no screen leaves you where you are. */
+    if(location.hash && !(history.state && 'amvNav' in history.state)){
+      const from = _navHere(), to = _tabFromURL(), go = !!(to && from && to !== from.tab);
+      if(go){ _NAV.fwd.length = 0; _NAV.stack.push(from); }
+      history.replaceState({ amvNav: _NAV.stack.length }, '');
+      if(go) _navGo({ tab: to, pane: _navPane(to) });
+      return;
+    }
     const was = _navHere();
     let cur = was;
     while(at < _NAV.stack.length){ const t = _NAV.stack.pop(); if(cur) _NAV.fwd.push(cur); cur = t; }
@@ -2288,6 +2300,9 @@ function setTab(t){
      screen's. They now take the whole window, as a checkout does - the menu
      steps aside while they are open and is back the moment you leave. */
   try{ document.body.classList.toggle('pay-full', t==='plans' || t==='upgrade'); }catch(e){}
+  /* The job that sent somebody to the plans is gone back to from there, not from a
+     visit to the plans made later from somewhere else. */
+  if(!/^(plans|upgrade|billing|settings)$/.test(t)) S.plansFrom=null;
   /* Script and Studio are pages of their own: AMV's sidebar steps aside. */
   try{ document.body.classList.toggle('ws-on', /^(script|studio|build|dev|lab)$/.test(t)); _navPaint(); }catch(e){}
   /* THE ADDRESS BAR SAYS WHERE YOU ARE - AS A HASH, AND THAT IS DELIBERATE.

@@ -17279,3 +17279,35 @@ the route, the messages, the box. Nobody had started where a customer starts.
 **Rule:** what a key promises is tested from the screen a customer opens: with the key
 the button is there and leads there, without it there is none. When a flow is rebuilt,
 list what the old one led to, and find each of them in the new one.
+
+## 743 (Dec 22) - asked for a page of its own, and the one thing named was taken away
+
+In November the plans sat beside the side menu, off the middle of the screen. The menu
+was hidden and the middle was measured, at three laptop widths, with "a phone is
+unchanged" held as a good thing. The bar with the bell and the account stayed over the
+page, and on a phone so did the menu button and the four tabs along the bottom. A month
+later the owner said it plainly: no sidebar **or anything**.
+**Rule:** when something is to stand alone, a test walks the screen for whatever is
+left around it, at every size, and does not look for the thing that was named. And what
+hides the way out is tied to the way back being drawn, never to the name of the screen:
+then there is no state with neither.
+
+## 744 (Dec 22) - the slow test was timing the product
+
+One suite pressed "Show more" until a section was whole and ran out of time, on some
+days and not on others. It had been called slow, given longer, and run again by itself.
+What was slow was the button: each press drew every row again, the old ones with the
+new, so the work grew with the square of the list. Four lists did it. The button that
+was pressed went too, and a keyboard with it.
+**Rule:** before a suite is given more time, find what it is waiting for. What grows by
+a press adds to what is there, and a test checks that the rows from before are the same
+ones, which holds on a machine of any speed.
+
+## 745 (Dec 22) - the one block without a place came first
+
+On a phone the plan page puts its blocks in the order somebody decides in, each with a
+number. The block that lists what the smaller plans carry had none, and no number sorts
+before one. So Elite and Ultra opened on "Included too", above the plan and its price.
+The suite that holds the order looked at Pro, which has nothing below it to list.
+**Rule:** where a layout is put in order by number, everything in it has one. Test an
+order on the fullest case, not the plainest.

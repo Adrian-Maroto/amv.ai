@@ -1684,7 +1684,7 @@ function _cjWaits(){
 }
 function _cjBlankHTML(){
   const card = '<div class="cj-blank"><div class="cj-card-b"><span class="cj-card-ic"></span><span class="cj-card-t"></span><span class="cj-card-d"></span><span class="cj-card-w">&nbsp;</span></div></div>';
-  return '<div class="cj-grid" aria-hidden="true">' + card.repeat(CJ_FIRST) + '</div><div class="cj-more-w cj-more-wait" aria-hidden="true"><span class="btn bs cj-more">&nbsp;</span></div>';
+  return '<div class="cj-grid" aria-hidden="true">' + card.repeat(CJ_FIRST) + '</div><div class="cj-more-w cj-more-wait" aria-hidden="true"><span class="btn bs">&nbsp;</span></div>';
 }
 function _cjGridHTML(){
   if(_cjWaits()) return _cjBlankHTML();
@@ -1767,7 +1767,11 @@ function _cjRepaint(){
 }
 try{ window._cjRepaint = _cjRepaint; }catch(e){}
 function cjCat(c){ _cjC = c || 'all'; _cjN = _cjC === 'all' ? CJ_FIRST : 24; _cjPaint(); }
-function cjMore(){ _cjN += 48; _cjPaint(); }
+function cjMore(){
+  const list = _cjFiltered(), from = Math.min(_cjN, list.length); _cjN += 48;
+  if(!_moreRows(document.querySelector('#cj-grid .cj-grid'), (list[from - 1] || {}).id, document.querySelector('#cj-grid .cj-more'),
+    list.slice(from, _cjN).map(_cjCard).join(''), list.length - _cjN)) _cjPaint();
+}
 function cjAsk(){
   const el = document.getElementById('mc-cmd-input'); if(!el) return;
   if(_cjQ && !el.value) el.value = _cjQ;
@@ -2311,20 +2315,27 @@ function _cjdRows(){
   for(const j of r.rows) window._cjdMade[j.id] = j;
   return { n: own.length + r.n, rows };
 }
+function _cjdRow(j){
+  const c = _cwCountryRow(j.country);
+  return `<button class="cxd-row" data-dact="cwPeek" data-darg="${escH(j.id)}">
+          <span class="cj-card-ic" aria-hidden="true">${_lineIcon(j.cat)}</span>
+          <span class="cxd-b"><span class="cxd-t" data-no-i18n>${escH(j.title)}</span>
+            <span class="cxd-s">${c ? `<span aria-hidden="true">${c[2]}</span> ${escH(T(c[1]))} · ` : ''}${escH(T(_cjCat(j)))} · ${escH(_cjEvery(j))}</span></span></button>`;
+}
 function _cjdPaint(){
   const box = document.getElementById('cxd-list'); if(!box) return;
   const { n: total, rows: shown } = _cjdRows();
   const n = document.getElementById('cxd-n');
   if(n) n.textContent = total.toLocaleString() + ' ' + T('jobs') + (_cjdLoading ? ' · ' + T('loading more countries…') : '');
   box.innerHTML = shown.length
-    ? shown.map(j => { const c = _cwCountryRow(j.country);
-        return `<button class="cxd-row" data-dact="cwPeek" data-darg="${escH(j.id)}">
-          <span class="cj-card-ic" aria-hidden="true">${_lineIcon(j.cat)}</span>
-          <span class="cxd-b"><span class="cxd-t" data-no-i18n>${escH(j.title)}</span>
-            <span class="cxd-s">${c ? `<span aria-hidden="true">${c[2]}</span> ${escH(T(c[1]))} · ` : ''}${escH(T(_cjCat(j)))} · ${escH(_cjEvery(j))}</span></span></button>`; }).join('')
+    ? '<div>' + shown.map(_cjdRow).join('') + '</div>'
       + (total > shown.length ? `<div class="cj-more-w"><button class="btn bs" id="cxd-more">${escH(T('Show more'))} <span class="cj-n">${(total - shown.length).toLocaleString()}</span></button></div>` : '')
     : `<div class="cj-empty">${_cjdLoading ? escH(T('Loading…')) : escH(T('No job matches that.'))}</div>`;
-  on(document.getElementById('cxd-more'), 'click', () => { _cjdN += 120; _cjdPaint(); });
+  on(document.getElementById('cxd-more'), 'click', function(){
+    const from = _cjdN; _cjdN += 120;
+    const { n: all, rows } = _cjdRows();
+    if(!_moreRows(box.firstElementChild, (rows[from - 1] || {}).id, this, rows.slice(from).map(_cjdRow).join(''), all - rows.length)) _cjdPaint();
+  });
 }
 async function _cjdLoad(){
   if(_cjdLoading) return;

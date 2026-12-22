@@ -3048,9 +3048,26 @@ function _paginate(key, total, pageSize){
   return { shown, hasMore: shown < total, remaining: total - shown, pageSize };
 }
 function _pageMore(key, pageSize){ _PAGE[key] = (_PAGE[key]||30) + (pageSize||30); }
-function _showMoreBtn(key, remaining, pageSize){
-  const n = Math.min(remaining, pageSize||30);
-  return '<button class="show-more-btn" data-pagemore="'+key+'">Show '+n+' more <span class="show-more-count">'+remaining+' remaining</span></button>';
+function _showMoreBtn(key, remaining){
+  return '<button class="show-more-btn" data-pagemore="'+key+'">'+escH(T('Show more'))+' <span class="show-more-count">'+remaining.toLocaleString()+'</span></button>';
+}
+/* SHOW MORE ADDS (Dec 22). Four lists drew every row again on each press, the old
+   ones with the new: three thousand rows in, a press took a second on a fast
+   machine and longer on a phone, and the button just pressed was thrown away, which
+   sent a keyboard back to the top of the page. The new rows go in after the last
+   one; the button stays while there is `left`, and a keyboard moves on to the first
+   new row. False when the last row is not the one the list now has there (`id`: a job
+   switched on since moves to the front), and the caller draws the list afresh. `id`
+   null is a list that cannot have changed. */
+function _moreRows(list, id, btn, html, left){
+  const last = list && list.lastElementChild, at = last && (last.matches('[data-darg]') ? last : last.querySelector('[data-darg]'));
+  if(!list || !btn || (id !== null && (!at || at.dataset.darg !== String(id)))) return false;
+  const from = list.children.length, held = document.activeElement === btn;
+  list.insertAdjacentHTML('beforeend', html);
+  if(held){ const k = list.children[from], b = k && (k.matches('button') ? k : k.querySelector('button,a[href]')); if(b) b.focus({ preventScroll:true }); }
+  if(left > 0){ const n = btn.querySelector('.cj-n'); if(n) n.textContent = left.toLocaleString(); }
+  else btn.parentElement.remove();
+  return true;
 }
 try{ window._paginate=_paginate; window._pageMore=_pageMore; }catch(e){}
 
@@ -7275,9 +7292,21 @@ try{
      Crew, Handoff, Back, Forward went to Chat. Each entry AMV writes carries
      its place in the walk (amvNav, kept by setTab's address rewrites), so the
      entry the browser lands on says which way it moved, and how far. */
+  if(!(history.state && 'amvNav' in history.state)) history.replaceState({ ...history.state, amvNav: 0 }, '');
   window.addEventListener('popstate', () => {
     let at = 0;
     try{ at = (history.state && +history.state.amvNav) || 0; }catch(e){}
+    /* AN ADDRESS TYPED OR PASTED OVER THIS ONE (Dec 22) has none of AMV's marks. It was
+       read as the first entry of all, so a link to Plans pasted into a tab already on
+       AMV opened chat, or changed nothing under an address that said Plans. It is one
+       more step of the walk; one that names no screen leaves you where you are. */
+    if(location.hash && !(history.state && 'amvNav' in history.state)){
+      const from = _navHere(), to = _tabFromURL(), go = !!(to && from && to !== from.tab);
+      if(go){ _NAV.fwd.length = 0; _NAV.stack.push(from); }
+      history.replaceState({ amvNav: _NAV.stack.length }, '');
+      if(go) _navGo({ tab: to, pane: _navPane(to) });
+      return;
+    }
     const was = _navHere();
     let cur = was;
     while(at < _NAV.stack.length){ const t = _NAV.stack.pop(); if(cur) _NAV.fwd.push(cur); cur = t; }
@@ -7382,6 +7411,9 @@ function setTab(t){
      screen's. They now take the whole window, as a checkout does - the menu
      steps aside while they are open and is back the moment you leave. */
   try{ document.body.classList.toggle('pay-full', t==='plans' || t==='upgrade'); }catch(e){}
+  /* The job that sent somebody to the plans is gone back to from there, not from a
+     visit to the plans made later from somewhere else. */
+  if(!/^(plans|upgrade|billing|settings)$/.test(t)) S.plansFrom=null;
   /* Script and Studio are pages of their own: AMV's sidebar steps aside. */
   try{ document.body.classList.toggle('ws-on', /^(script|studio|build|dev|lab)$/.test(t)); _navPaint(); }catch(e){}
   /* THE ADDRESS BAR SAYS WHERE YOU ARE - AS A HASH, AND THAT IS DELIBERATE.
@@ -18594,9 +18626,10 @@ function renderMemList(){
         +'</div>'+(m.src&&m.src.conv&&S.convs.some(c=>c.id===m.src.conv)?'<button class="memsrc" type="button" data-dact="_memOpenConv" data-darg="'+escH(m.src.conv)+'">'+escH(T('Open that chat'))+'</button>':'')+'</div>'+
       '<button class="memdel" data-dact="delMemory" data-darg="'+escH(m.id)+'" aria-label="Delete this memory">×</button>'+
     '</div>'
-  ).join('') + (pg.hasMore ? _showMoreBtn('memory', pg.remaining, 30) : '');
+  ).join('') + (pg.hasMore ? _showMoreBtn('memory', pg.remaining) : '');
   const mb=list.querySelector('[data-pagemore="memory"]');
-  if(mb) mb.addEventListener('click',()=>{ _pageMore('memory',30); renderMemList(); });
+  /* The button is drawn again below the new ones, so the keyboard goes to the first of them. */
+  if(mb) mb.addEventListener('click',()=>{ _pageMore('memory',30); renderMemList(); const f=list.querySelectorAll('.memdel')[pg.shown]; if(f) f.focus({preventScroll:true}); });
 }
 function delMemory(id){
   _memForget([id]);
@@ -21424,7 +21457,32 @@ try{ window.openUpgrade = openUpgrade; }catch(e){}
    the file's own renderUpgradeView replaces it as it loads. */
 function renderUpgradeView(){
   _lazyScreen('settings-panes.js', renderUpgradeView, 'renderUpgradeView', 'Configure your plan');
+  _payTop('upg-back');
 }
+/* CHOOSING AND PAYING IS A PAGE OF ITS OWN (Dec 22, the owner: "a whole new tab, no
+   sidebar or anything"). Nothing of AMV's frame is left around the plans, one plan, a
+   team's order or the payment (LAYER A579), so this row is theirs: the one way back
+   (Build 26 A122) and whose page it is. Made here rather than in the file that draws
+   those screens, because there is no other way out while that file is on its way, or
+   when it never arrives. With no label, back is to the job that asked for a plan, else
+   to Main Chat. */
+function _payTop(id, label, go){
+  const vc = $('vc'); if(!vc) return;
+  const job = S.plansFrom && S.plansFrom.job, mk = (tag, cls) => { const n = document.createElement(tag); n.className = cls; return n; };
+  const top = mk('header', 'pay-top'), b = mk('button', 'upg-back'), say = mk('span', 'pay-back-t'), mark = mk('span', 'pay-mark');
+  /* The app's own arrow and name, so both are drawn as they are everywhere else. */
+  const copy = (from, to) => { const n = $(from); if(n) [...n.children].forEach(k => to.append(k.cloneNode(true))); };
+  b.type = 'button'; b.id = id; say.textContent = label || T(job ? 'Back to the job' : 'Back to chat');
+  copy('nav-back', b); b.append(say); copy('app-brand', mark);
+  mark.setAttribute('role', 'img'); mark.setAttribute('aria-label', 'AMV.AI');
+  on(b, 'click', go || (() => {
+    S.plansFrom = null; _upgradeFor = '';
+    if(!job){ setTab('chat'); return; }
+    setTab('crew'); setTimeout(() => { try{ cwPeek(job); }catch(e){} }, 0);
+  }));
+  top.append(b, mark); vc.prepend(top);
+}
+try{ window._payTop = _payTop; }catch(e){}
 /* The line under the checkout button. Empty clears it. */
 function _upgNote(text, kind){
   const n = $('upg-note'); if(!n) return;
@@ -30687,13 +30745,11 @@ function _vcSettleObserve(){
        returning early and leaving `_vcTab` naming the tab before last. */
     const same = _vcTab === S.tab;
     if(!same){ _vcTab = S.tab; _vcScroll = null; }
-    const root = vc.firstElementChild;
-    if(!root) return;
     if(!same) return;
-    root.classList.add('vc-repaint');
+    /* Every part of the screen: the plan pages have a row of their own above what scrolls. */
+    for(const part of vc.children) part.classList.add('vc-repaint');
     if(_vcScroll){
-      const el = root.classList.contains(_vcScroll.cls)
-        ? root : root.querySelector('.' + _vcScroll.cls);
+      const el = vc.querySelector('.' + _vcScroll.cls);
       if(el) el.scrollTop = _vcScroll.top;
     }
   });
@@ -43633,6 +43689,7 @@ function renderSpendView() {
    it as it loads. */
 function renderPlansView() {
   _lazyScreen('settings-panes.js', renderPlansView, 'renderPlansView', 'Plans');
+  _payTop('pl2-back');
 }
 try { window.renderPlansView = renderPlansView; } catch (e) {}
 try { window.renderSpendView = renderSpendView; } catch (e) {}
@@ -45584,14 +45641,21 @@ async function schoolPrepare(index){
       copy = await _schoolCopyDoc(doc.id, (a.name || 'Assignment'));
     }catch(e){
       btn.disabled = false; btn.textContent = T('Try again');
-      const box = document.querySelector('.sch-ask');
-      if(box) box.insertAdjacentHTML('beforeend', '<div class="sch-err">' + escH(e.message) + '</div>');
+      _schoolSay(e.message);
       return;
     }
     await _schoolAfterCopy(a, copy);
   });
 }
 
+/* Why a step did not work, under the question it belongs to: once, not one line
+   more for every try. */
+function _schoolSay(msg){
+  const box = document.querySelector('.sch-ask'); if(!box) return;
+  const line = box.querySelector('.sch-err') || document.createElement('div');
+  line.className = 'sch-err'; line.setAttribute('role', 'alert'); line.textContent = msg;
+  box.appendChild(line);
+}
 /* The copy exists. Now the part that involves somebody else, so it is asked
    with the address visible rather than done and reported. */
 async function _schoolAfterCopy(a, copy){
@@ -45641,8 +45705,7 @@ async function _schoolAfterCopy(a, copy){
       await _schoolShareDoc(copy.id, who, ($('sch-edit') || {}).checked ? 'writer' : 'reader');
     }catch(e){
       btn.disabled = false; btn.textContent = T('Try again');
-      const box = document.querySelector('.sch-ask');
-      if(box) box.insertAdjacentHTML('beforeend', '<div class="sch-err">' + escH(e.message) + '</div>');
+      _schoolSay(e.message);
       return;
     }
     body.innerHTML =
