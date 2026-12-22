@@ -4225,7 +4225,7 @@ function quotaUnlock(quiet){
   _quotaLockUntil=0; _quotaLocked=false; _quotaMsg='';
   if(_quotaTimer){ clearInterval(_quotaTimer); _quotaTimer=null; }
   const n=$('quota-notice'); if(n) n.remove();
-  const ta=$('mta'); if(ta){ ta.disabled=false; ta.placeholder=ta.dataset.ph||ta.placeholder; }
+  const ta=$('mta'); if(ta){ ta.disabled=false; if(ta.dataset.ph){ _boxHint(ta,ta.dataset.ph); delete ta.dataset.ph; } }
   if(!quiet) toast(T('Your usage has reset. You can go on.'),'success',3500);
   /* The card under a refused message now offers to send it (A138). */
   try{ if(S.tab==='chat' && getMsgs().some(m=>m&&m._quota)) renderChatMsgs(); }catch(e){}
@@ -4233,6 +4233,14 @@ function quotaUnlock(quiet){
 function quotaLocked(){
   if(!_quotaLocked) return false;
   return _quotaLockUntil<=0 || Date.now()<_quotaLockUntil;
+}
+/* What a box says while it is empty. The page's translator remembers the English
+   of each and writes it back, so a closed box went back to "Ask anything" in
+   every other language: it is told which English this one is now. Returns the
+   one before. */
+function _boxHint(ta,en){
+  const was=ta.dataset.i18nPhSrc||ta._i18nPhSrc||ta.placeholder;
+  ta.dataset.i18nPhSrc=ta._i18nPhSrc=ta._i18nKey=en; ta.placeholder=T(en); return was;
 }
 function _renderQuotaNotice(){
   const cia=$('cia'); if(!cia) return;
@@ -4253,8 +4261,7 @@ function _renderQuotaNotice(){
     : '<button class="quota-notice-up" data-stab="plans">'+escH(T('Upgrade'))+'</button>');
   const ta=$('mta');
   if(ta && !ta.disabled){
-    ta.dataset.ph=ta.placeholder; ta.disabled=true;
-    ta.placeholder=T('You\u2019re out of usage for now.');
+    ta.disabled=true; ta.dataset.ph=_boxHint(ta,'Out of usage');
   }
 }
 try{ window.quotaLock=quotaLock; window.quotaLocked=quotaLocked; }catch(e){}

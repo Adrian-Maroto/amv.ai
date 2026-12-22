@@ -45180,5 +45180,24 @@
   "it": "Hai raggiunto il limite mensile impostato per il tuo account. Si azzera il mese prossimo, oppure chi gestisce la tua famiglia può alzarlo.",
   "ko": "계정에 정해진 월 한도를 모두 썼습니다. 다음 달에 초기화되며, 가족 관리자가 한도를 올릴 수도 있습니다.",
   "ta": "உங்கள் கணக்கிற்கு நிர்ணயிக்கப்பட்ட மாத வரம்பை அடைந்துவிட்டீர்கள். அது அடுத்த மாதம் மீட்டமைக்கப்படும், அல்லது உங்கள் குடும்பத்தை நிர்வகிப்பவர் அதை உயர்த்தலாம்."
+ },
+ "Out of usage": {
+  "es": "Sin uso disponible",
+  "zh": "用量已用完",
+  "hi": "उपयोग समाप्त",
+  "ar": "نفد الاستخدام",
+  "pt": "Uso esgotado",
+  "fr": "Utilisation épuisée",
+  "de": "Kontingent aufgebraucht",
+  "ja": "利用枠なし",
+  "ru": "Лимит исчерпан",
+  "id": "Penggunaan habis",
+  "bn": "ব্যবহার শেষ",
+  "ur": "استعمال ختم",
+  "tr": "Kullanım bitti",
+  "vi": "Hết mức sử dụng",
+  "it": "Utilizzo esaurito",
+  "ko": "사용량 소진",
+  "ta": "பயன்பாடு தீர்ந்தது"
  }
 }

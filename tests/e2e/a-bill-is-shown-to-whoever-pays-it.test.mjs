@@ -29,7 +29,7 @@ await page.evaluate(() => {
   window.bill = async (e, more = {}) => { ent = Object.assign({ ok: true, entitlement: Object.assign({ plan: 'free', via: '', own: 'free', sold: 'free', lastEventSrc: 'stripe' }, e), billing: null, renewal: null }, more); calls = []; closeOvr(); document.querySelectorAll('.toast').forEach(x => x.remove());
     S.tab = 'billing'; setTab('billing'); await syncEntitlement(); await wait(150); return look(); };
   window.look = () => { const vc = document.getElementById('vc'), t = (s) => { const n = vc.querySelector(s); return n && n.offsetParent ? n.textContent.replace(/\s+/g, ' ').trim() : ''; };
-    return { name: t('.bill-sum-n'), price: t('.bill-sum-p'), sub: t('.bill-sum-sub'), own: t('.bill-own'), card: t('.bill-pm-none'), manage: t('#portal-open-btn'), cancel: t('#bill-cancel'), leave: t('.bill-leave-s'), say: t('#bill-cancel-say'), inv: t('.bill-tx'), ar: t('.bill-ar'), all: vc.textContent }; };
+    return { name: t('.bill-sum-n'), price: t('.bill-sum-p'), sub: t('.bill-sum-sub'), own: t('.bill-own'), card: t('.bill-pm-none'), manage: t('#portal-open-btn'), cancel: t('#bill-cancel'), leave: t('.bill-leave-s'), say: t('#bill-cancel-say'), inv: t('.bill-tx'), ar: t('.bill-ar'), dot: getComputedStyle(vc.querySelector('.bill-dot')).backgroundColor, all: vc.textContent }; };
   window.press = async (yes = true) => { document.getElementById('bill-cancel').click(); await wait(120); const asked = (document.querySelector('#ovr') || {}).textContent || ''; const b = [...document.querySelectorAll('#ovr button')].find(x => (yes ? /^Cancel plan$/ : /^Keep my plan$/).test(x.textContent.trim())); if (b) b.click(); await wait(400); return { asked, toast: [...document.querySelectorAll('.toast')].map(x => x.textContent).join(' ') }; };
 });
 const run = (fn, arg) => page.evaluate(fn, arg);
@@ -102,7 +102,8 @@ section('Paying: one question, and what was read back');
 
 section('After a payment that failed');
 {
-  const r = await run(async () => { const l = await bill({ plan: 'pro', own: 'pro', sold: 'pro' }, { billing: { state: 'past_due', since: 1, message: 'x' } }); cancelAnswer = [{ ok: true, ended: true, renewal: null }, 200, { ok: true, entitlement: { plan: 'free', via: '', own: 'free', sold: 'free' }, billing: null, renewal: null }]; const p = await press(); return { l, p, after: look() }; });
+  const r = await run(async () => { const good = (await bill({ plan: 'pro', own: 'pro', sold: 'pro' })).dot, l = await bill({ plan: 'pro', own: 'pro', sold: 'pro' }, { billing: { state: 'past_due', since: 1, message: 'x' } }); cancelAnswer = [{ ok: true, ended: true, renewal: null }, 200, { ok: true, entitlement: { plan: 'free', via: '', own: 'free', sold: 'free' }, billing: null, renewal: null }]; const p = await press(); return { l, p, good, after: look() }; });
+  ok(/^The last payment for Pro did not go through\.$/.test(r.l.sub) && r.l.dot !== r.good && r.l.dot !== '', 'the plan says so where it said Active, and not with a green light', [r.l.sub, r.l.dot, r.good]);
   ok(/Pro ends now, your card is not tried again/.test(r.l.leave) && /Pro ends now, your card is not tried again/.test(r.p.asked), 'it is said before: it ends now, and the card is left alone', r.l.leave);
   ok(r.after.name === 'Free' && !r.after.cancel && /Cancelled\. Pro has ended, and nothing more will be charged\./.test(r.p.toast), 'and after', r.p.toast);
   const l = await run(() => bill({ plan: 'free', own: 'free', sold: 'elite' }, { billing: { state: 'lapsed', since: 1, message: 'x' } })); ok(l.name === 'Free' && /The last payment for Elite did not go through\./.test(l.sub) && l.cancel && /Elite ends now/.test(l.leave), 'fallen to Free while the bank is still being asked: it can still be stopped', l);

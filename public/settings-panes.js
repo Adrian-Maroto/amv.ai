@@ -1529,7 +1529,7 @@ function renderBillingView(targetEl){
              in every billing screen people already know. */
         '</div>'+
         '<div class="bill-sum-sub">'+
-          '<span class="bill-dot'+(plan==='free'?' free':'')+'"></span>'+
+          '<span class="bill-dot'+(late?' late':plan==='free'?' free':'')+'"></span>'+
           (via
             ? escH(T(via==='team'?'It comes with your seat in the team. The team’s owner pays for it, so there is nothing for you to pay.':'It comes with your family’s plan, so there is nothing for you to pay.'))
             :plan==='free'||late
