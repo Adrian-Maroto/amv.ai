@@ -16,7 +16,7 @@ await page.evaluate(() => {
   saveStr('amv_plan', 'pro');
   renderCrewView();
 });
-await page.waitForTimeout(350);
+await page.evaluate(() => __amvCards());
 
 const r = await page.evaluate(() => {
   const jobs = _cwJobs();

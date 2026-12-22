@@ -5,14 +5,11 @@
    a result without reading the answer" - found four more, and the worst two are
    the ones nobody would think to test.
 
-   1. PASSWORD RESET said "check your inbox" every single time. Two bugs on top
-      of each other: sendPasswordReset read `sent` off the Response object
-      rather than the parsed body, so it was `undefined` on every call including
-      the ones that really sent; and the caller then wrote `if (ok)` against a
-      RESULT OBJECT that is truthy in all four of its branches - including the
-      catch and the no-backend one. The failure message was unreachable code.
-      Somebody locked out of their account waits for an email that was never
-      sent.
+   1. PASSWORD RESET in Settings said "check your inbox" every single time. The
+      caller wrote `if (ok)` against a RESULT OBJECT that is truthy in all four
+      of its branches - including the catch and the no-backend one - so
+      somebody waits for an email that was never sent. It runs the code flow
+      now, and each outcome is still told apart below.
 
    2. THE PLATFORM KILL SWITCH threw its answer away. A rejected admin token
       resolved like a success: no message, and the button repainted in its old
@@ -34,100 +31,97 @@ import { ok, section, report, done } from '../lib/assert.mjs';
 const app = await bootApp({ tab: 'chat', user: { name: 'A', email: 'a@x.com', ini: 'A' } });
 const { page, errors } = app;
 
-/* Answer /auth/reset however the case needs, and collect what the screen says.
-   `calls` proves the stub was reached - without that a request escaping to a
-   hostname that does not resolve fails too, and a failure is one of the
-   outcomes under test. */
-async function resetWith({ status = 200, body = {}, throwIt = false }) {
-  return page.evaluate(async ({ status, body, throwIt }) => {
-    const calls = [];
-    const realFetch = AMV_API._fetch, realBase = AMV_API.base, realTok = AMV_API.token;
-    AMV_API.base = 'https://amv-stub.workers.dev'; AMV_API.token = 't';
-    AMV_API._fetch = async (path) => {
-      calls.push(path);
-      if (throwIt) throw new Error('network down');
-      return { ok: status >= 200 && status < 300, status, json: async () => body };
+/* CHANGING THE PASSWORD FROM SETTINGS. The button there emailed a link and said
+   "check your inbox" whatever happened; since Dec 22 it runs the same 6-digit
+   code as "Forgot password?", inside AMV, and says which of these it was.
+
+   Answers /auth/reset/code however the case needs. `calls` proves the stub was
+   reached - without that a request escaping to a hostname that does not resolve
+   fails too, and a failure is one of the outcomes under test. */
+async function changeWith(answer) {
+  return page.evaluate(async (a) => {
+    const calls = [], realFetch = window.fetch, realBase = AMV_API.base, realTok = AMV_API.token;
+    if (a.offline) { AMV_API.base = ''; AMV_API.token = ''; }
+    else { AMV_API.base = 'https://amv-stub.workers.dev'; AMV_API.token = 't'; }
+    window.fetch = async (u, o) => {
+      if (!String(u).includes('/auth/')) return realFetch(u, o);
+      calls.push({ path: String(u).replace(/^.*(\/auth\/)/, '$1'), body: JSON.parse((o && o.body) || '{}') });
+      if (a.throwIt) throw new TypeError('Failed to fetch');
+      return new Response(JSON.stringify(a.body || {}), { status: a.status || 200, headers: { 'Content-Type': 'application/json' } });
     };
-    const res = await sendPasswordReset('a@x.com');
-    AMV_API._fetch = realFetch; AMV_API.base = realBase; AMV_API.token = realTok;
-    return { calls, res };
-  }, { status, body, throwIt });
+    S.settingsPane = 'security'; setTab('settings');
+    for (let i = 0; i < 100 && !document.getElementById('reset-pw-btn'); i++) await new Promise(r => setTimeout(r, 50));
+    document.getElementById('reset-pw-btn').click();
+    /* Settled: on the code step, or on the first step with its button back and a reason. */
+    for (let i = 0; i < 100; i++) {
+      await new Promise(r => setTimeout(r, 50));
+      const b = document.getElementById('fp-send'), m = document.getElementById('fp-msg');
+      if (document.getElementById('fp-code') || (b && !b.disabled && m && m.textContent)) break;
+    }
+    const box = document.querySelector('.fp-modal');
+    const out = { calls, code: !!document.getElementById('fp-code'), text: box ? box.textContent.replace(/\s+/g, ' ') : '', msg: (document.getElementById('fp-msg') || {}).textContent || '',
+      canRetry: !!document.getElementById('fp-send') && !document.getElementById('fp-send').disabled,
+      otherAddress: !!document.getElementById('fp-email') || !!document.getElementById('fp-back') };
+    document.getElementById('fp-x')?.click();
+    await new Promise(r => setTimeout(r, 150));
+    out.closedToSignIn = !!document.getElementById('auth-submit'); out.tab = S.tab;
+    window.fetch = realFetch; AMV_API.base = realBase; AMV_API.token = realTok;
+    return out;
+  }, answer);
 }
 
-section('A reset email that really was sent says so');
+section('A code that really was sent asks for it');
 {
-  const r = await resetWith({ body: { ok: true, sent: true } });
-  ok(r.calls.some(p => /auth\/reset/.test(p)), 'the server was asked', r.calls);
-  ok(r.res.ok === true && r.res.sent === true,
-     'the body is read, so `sent` survives the trip', r.res);
+  const r = await changeWith({ body: { ok: true, emailConfigured: true } });
+  ok(r.calls.length === 1 && r.calls[0].path === '/auth/reset/code' && r.calls[0].body.email === 'a@x.com', 'one press asks the server, for the address signed in', r.calls);
+  ok(r.code && /a@x\.com/.test(r.text), 'the next thing on screen is the box for the code, naming where it went', r.text.slice(0, 160));
+  ok(!r.otherAddress, 'and no other address is offered - it is their own password', r.otherAddress);
+  ok(!r.closedToSignIn && /settings/.test(r.tab), 'closing it goes back to Settings, not to a sign-in form', [r.closedToSignIn, r.tab]);
 }
 
 section('One that was NOT sent does not say it was');
 {
-  /* The server answers ok:true whatever happens, so it cannot be used to
-     discover which addresses exist. `sent` is the only thing that distinguishes
-     "we emailed you" from "there is no email provider on this deployment", and
-     it was being read off the Response object where it does not exist. */
-  const r = await resetWith({ body: { ok: true, sent: false } });
-  ok(r.res.ok === true, 'the request itself succeeded', r.res);
-  ok(r.res.sent === false, 'and nothing was emailed', r.res);
+  const none = await changeWith({ body: { ok: true, emailConfigured: false } });
+  ok(!none.code && /not set up here yet/i.test(none.msg), 'with no email service it says so, and asks for no code', none.msg);
+  const down = await changeWith({ body: { ok: true, emailConfigured: true, unavailable: true } });
+  ok(!down.code && /could not email your code/i.test(down.msg) && down.canRetry, 'a mail service that is down is said, with the button back', down.msg);
 }
 
-section('A refused request is a failure, not a success');
+section('A refused request, a dropped connection and no server are failures');
 {
-  const r = await resetWith({ status: 429, body: { error: 'too many requests' } });
-  ok(r.res.ok === false, 'a 429 is not ok', r.res);
-  ok(/too many/i.test(r.res.error || ''), 'and it carries the reason', r.res.error);
+  const no = await changeWith({ status: 429, body: { error: 'You are doing that too fast. Give it a moment.', code: 'rate_limited' } });
+  ok(!no.code && /too fast/i.test(no.msg) && no.canRetry, 'a refusal carries its reason', no.msg);
+  const cut = await changeWith({ throwIt: true });
+  ok(!cut.code && cut.msg.length > 10 && cut.canRetry, 'a dropped connection claims nothing', cut.msg);
+  const off = await changeWith({ offline: true });
+  ok(!off.code && off.calls.length === 0 && /not connected to its server/i.test(off.msg), 'and with no server it says nothing was changed', off.msg);
 }
 
-section('So is a dropped connection');
-{
-  const r = await resetWith({ throwIt: true });
-  ok(r.res.ok === false && r.res.sent === false, 'nothing is claimed', r.res);
-}
-
-section('With no backend at all, nothing can have been sent');
+section('The code is answered with a new password, and the person stays signed in, where they were');
 {
   const r = await page.evaluate(async () => {
-    const realBase = AMV_API.base, realLive = AMV_API.live;
-    AMV_API.base = ''; try { AMV_API.live = false; } catch (e) {}
-    const res = await sendPasswordReset('a@x.com');
-    AMV_API.base = realBase; try { AMV_API.live = realLive; } catch (e) {}
-    return res;
+    const realFetch = window.fetch, realBase = AMV_API.base, realTok = AMV_API.token, calls = [], said = [];
+    const realToast = window.toast; window.toast = (m) => said.push(String(m));
+    AMV_API.base = 'https://amv-stub.workers.dev'; AMV_API.token = 'old';
+    const reply = { '/auth/reset/code': { ok: true, emailConfigured: true }, '/auth/reset/verify': { ok: true, token: 'tk', min: 15 },
+      '/auth/reset/confirm': { ok: true, sessionsRevoked: true }, '/auth/login': { token: 'new', refreshToken: 'r2', email: 'a@x.com', name: 'A' } };
+    window.fetch = async (u, o) => { const p = String(u).replace(/^.*(\/auth\/)/, '$1');
+      if (!(p in reply)) return String(u).includes('amv-stub') ? new Response('{}', { status: 200, headers: { 'Content-Type': 'application/json' } }) : realFetch(u, o);
+      calls.push(p); return new Response(JSON.stringify(reply[p]), { status: 200, headers: { 'Content-Type': 'application/json' } }); };
+    const until = async (f) => { for (let i = 0; i < 120 && !f(); i++) await new Promise(r => setTimeout(r, 50)); return !!f(); };
+    S.settingsPane = 'security'; setTab('settings'); await until(() => document.getElementById('reset-pw-btn'));
+    document.getElementById('reset-pw-btn').click(); await until(() => document.getElementById('fp-code'));
+    const ci = document.getElementById('fp-code'); ci.value = '123456'; ci.dispatchEvent(new Event('input'));
+    await until(() => document.getElementById('fp-pw'));
+    document.getElementById('fp-pw').value = document.getElementById('fp-pw2').value = 'a long phrase to remember';
+    document.getElementById('fp-save').click(); await until(() => said.length);
+    const out = { calls, said, tab: S.tab, user: S.user && S.user.email, token: AMV_API.token, open: !!document.querySelector('.fp-modal') };
+    window.fetch = realFetch; window.toast = realToast; AMV_API.base = realBase; AMV_API.token = realTok;
+    return out;
   });
-  ok(r && r.ok === false && r.sent === false, 'said plainly', r);
-}
-
-section('The three outcomes are told apart on screen');
-{
-  /* `if (ok)` on the result object was true for every one of them, so the
-     failure branch below it could never run. */
-  const r = await page.evaluate(async () => {
-    S.settingsPane = 'security'; setTab('settings');
-    await new Promise(r => setTimeout(r, 500));
-    const said = [];
-    const realSend = window.sendPasswordReset;
-    const run = async (res) => {
-      window.sendPasswordReset = async () => res;
-      const btn = document.getElementById('reset-pw-btn');
-      if (!btn) return '(no button)';
-      btn.click();
-      await new Promise(r => setTimeout(r, 250));
-      const m = document.getElementById('pw-msg');
-      return (m && m.textContent) || '';
-    };
-    said.push(await run({ ok: true, sent: true }));
-    said.push(await run({ ok: true, sent: false }));
-    said.push(await run({ ok: false, sent: false, error: 'boom' }));
-    window.sendPasswordReset = realSend;
-    return said;
-  });
-  ok(/check your inbox/i.test(r[0]), 'sent says check your inbox', r[0].slice(0, 90));
-  ok(!/check your inbox/i.test(r[1]),
-     'not-sent does NOT say check your inbox', r[1].slice(0, 110));
-  ok(/no email/i.test(r[1]), 'it says no email went out', r[1].slice(0, 110));
-  ok(/couldn|could not|try again/i.test(r[2]), 'and a failure says it failed', r[2].slice(0, 110));
-  ok(r[0] !== r[1] && r[1] !== r[2], 'three outcomes, three messages', r.map(s => s.slice(0, 40)));
+  ok(r.calls.join() === '/auth/reset/code,/auth/reset/verify,/auth/reset/confirm,/auth/login', 'the four steps, once each', r.calls);
+  ok(/Password updated/.test(r.said[0] || '') && !r.open, 'it says the password is changed, and the window closes', r.said);
+  ok(/settings/.test(r.tab) && r.user === 'a@x.com', 'they are still in Settings, still themselves', [r.tab, r.user]);
 }
 
 section('A Slack post that Slack refuses is not "posted"');

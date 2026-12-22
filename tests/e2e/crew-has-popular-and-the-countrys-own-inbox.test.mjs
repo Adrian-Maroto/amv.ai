@@ -21,7 +21,8 @@ section('Popular comes right after All, and is the first fifty');
 {
   await country('US');
   await page.waitForSelector('#cj-cats .cj-chip', { timeout: 20000 });
-  await page.waitForTimeout(1500);
+  await page.evaluate(() => __amvCards());
+  await page.waitForTimeout(500);
   const chips = await page.evaluate(() => [...document.querySelectorAll('#cj-cats .cj-chip')].map(c => c.dataset.darg));
   ok(chips[0] === 'all' && chips[1] === 'popular', 'All, then Popular', chips.slice(0, 3));
   const r = await page.evaluate(() => {

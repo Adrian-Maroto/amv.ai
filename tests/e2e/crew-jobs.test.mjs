@@ -21,7 +21,7 @@ const { page, errors } = app;
 const openCrew = () => page.evaluate(async () => {
   saveStr('amv_plan', 'elite');
   S.tab = 'crew'; setTab('crew');
-  await new Promise(r => setTimeout(r, 350));
+  await __amvCards();
   return document.getElementById('vc').textContent;
 });
 

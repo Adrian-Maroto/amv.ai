@@ -227,6 +227,15 @@ export async function armWait(pageOrContext) {
       () => (typeof S !== 'undefined') && S.user && S.user.email &&
             (!email || S.user.email === String(email).toLowerCase()),
       ms || 20000, 'the signup for ' + (email || 'somebody') + ' to complete');
+    /* Crew's jobs hold their place with blank cards until the country's own list
+       is in (Dec 22), so a suite that opens Crew the moment the page is up waits
+       for a real card. A pause of so many milliseconds counted nought on a busy
+       machine and called an empty shelf what was a shelf being filled. The
+       categories above them wait for the list itself, so both are waited for. */
+    window.__amvCards = (ms) => window.__amvWaitFor(
+      () => document.querySelector('#cj-grid .cj-card-b[data-darg]') &&
+            (!document.getElementById('cj-cats') || document.querySelector('#cj-cats .cj-chip[data-darg]')),
+      ms || 20000, 'the first job in Crew to be drawn');
   });
 }
 

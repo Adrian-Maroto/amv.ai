@@ -44,6 +44,7 @@ const EXEMPT = {
   '/v1/paypal/webhook':  'PayPal calls this, not a browser',
   '/sms/incoming':       'Twilio calls this, not a browser',
   '/auth/admin-reset':   'operator recovery, admin token, run by hand',
+  '/auth/reset':         'a tab opened before Dec 22 still asks for the emailed link; Settings uses the 6-digit code since then, and the link goes in a later update (OWNER-QUEUE 27)',
   '/v1/admin/support':   'operator inbox, admin token',
   '/admin/abuse/list':   'operator abuse review, admin token',
   '/admin/abuse/clear':  'operator abuse review, admin token',

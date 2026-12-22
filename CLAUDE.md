@@ -350,7 +350,13 @@ Companion docs (do not duplicate them here - read them):
   `document` click handler. Buttons inside a modal that calls
   `event.stopPropagation()` are DEAD for this delegation - guard the backdrop
   with `if(e.target===e.currentTarget)` instead (see LESSONS.md #5).
-- i18n: `T()` + the `I18N` dictionary with an AI-cache fallback (needs a key).
+- i18n: `T()` + the `I18N` dictionary with an AI-cache fallback (needs a key,
+  AND somebody signed in - so the words of signing in, resetting, inviting and
+  deleting an account are written by hand in all seventeen, and
+  `signing-in-is-said-in-every-language` reads them out of the code with
+  `tests/lib/sentences.mjs`; a refusal with a NAME in it goes through `_say` on
+  the server, which sends the pattern beside it). `toast()` looks its words up
+  itself.
   The dictionary is EDITED in `src/app/04-i18n.js` between `BUILD:I18N-DATA`
   markers and does NOT ship in the page: the build merges it language by
   language and writes `i18n/<code>.json` (published under `public/i18n/`), and
@@ -367,12 +373,12 @@ Companion docs (do not duplicate them here - read them):
 - `npm run check` is the shippability gate (syntax, worker load, build fresh,
   all suites, deploy preflight -> "SHIPPABLE"). Roughly 30 MINUTES: the suites
   run several at a time (`tests/run.mjs`, default four, `--jobs=N` to change it,
-  `--serial` to reproduce something that might be about ordering). The 1,265
-  suites (511 Worker, 754 browser; Dec 22) take ~29 minutes together; serially they took hours, which is why the
+  `--serial` to reproduce something that might be about ordering). The 1,267
+  suites (512 Worker, 755 browser; Dec 22) take ~29 minutes together; serially they took hours, which is why the
   runner is parallel now. Output is buffered per suite and printed in selection
   order, so a parallel transcript reads exactly like a serial one - and a slow
   suite early in the list holds back the printing of everything behind it, which
-  is what the `[n/1265]` counter on stderr is for (it counts whatever was
+  is what the `[n/1267]` counter on stderr is for (it counts whatever was
   selected, so the number moves as suites are added).
   `AMV_TEST_RETRY_ALONE=1` runs a suite that failed in the pool once more with
   the machine to itself and NAMES it in the summary if it then passes - for a

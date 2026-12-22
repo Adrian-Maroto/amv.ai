@@ -83,9 +83,9 @@ async function teamJoinLink(request, env){
 
   if(action === 'domain'){
     const domain = _ssoDomain(body.domain);
-    if(!domain) return json({ error:'That is not a domain, like yourschool.edu.', code:'bad_domain' }, 400);
+    if(!domain) return json({ error:'That is not a domain, like yourcompany.com.', code:'bad_domain' }, 400);
     if(SSO_PUBLIC_DOMAINS.has(domain))
-      return json({ error:'Anybody can make an address at ' + domain + ', so it cannot be a school\u2019s or a company\u2019s domain.', code:'public_domain' }, 400);
+      return json({ ..._say('Anybody can make an address at {0}, so it cannot be a school\u2019s or a company\u2019s domain.', domain), code:'public_domain' }, 400);
     const prev = _joinDomainOf(team);
     let out;
     try{
@@ -126,7 +126,7 @@ async function teamJoinLink(request, env){
        the same domain does not take it - the first has to let it go. */
     const holder = await env.AMV_KV.get('ssodom:' + cur.domain);
     if(holder && holder !== team.id)
-      return json({ error:'Another AMV team already uses ' + cur.domain + '.', code:'domain_taken' }, 409);
+      return json({ ..._say('Another AMV team already uses {0}.', cur.domain), code:'domain_taken' }, 409);
     await env.AMV_KV.put('ssodom:' + cur.domain, team.id);
     let out;
     try{ out = await _withTeam(env, team.id, (fresh) => { if(fresh && fresh.joinDomain && fresh.joinDomain.domain === cur.domain) fresh.joinDomain.verified = true; return fresh; }); }
@@ -136,7 +136,7 @@ async function teamJoinLink(request, env){
   }
 
   if(action === 'create'){
-    if(!cur.verified) return json({ error:'Prove the domain first, so only people at ' + cur.domain + ' can use the link.', code:'not_verified' }, 400);
+    if(!cur.verified) return json({ ..._say('Prove the domain first, so only people at {0} can use the link.', cur.domain), code:'not_verified' }, 400);
     const token = b64urlEncode(crypto.getRandomValues(new Uint8Array(32)));
     const hash = await _joinTokenHash(token);
     const old = team.joinLink && team.joinLink.hash;
@@ -192,7 +192,7 @@ async function _joinLinkFor(env, token){
    on or take to the team's owner. */
 async function _joinRefusal(env, user, j){
   if(_ssoDomainOf(user.email) !== j.domain)
-    return { code:'wrong_domain', status:403, error:'This link is for people at ' + j.domain + '. Sign in with your ' + j.domain + ' address to join.' };
+    return { code:'wrong_domain', status:403, ..._say('This link is for people at {0}. Sign in with your {0} address to join.', j.domain) };
   const acct = await DB.get(env, 'acct', user.email);
   if(!_addressProved(acct))
     return { code:'address_unproved', status:403, error:'Confirm your address first: sign out, then sign in with the code AMV emails you.' };
@@ -213,7 +213,7 @@ async function teamJoinLinkPeek(request, env){
   const refusal = already ? null : await _joinRefusal(env, user, j);
   return json({ ok:true, team: { name: String(j.team.name || '').slice(0, 80) }, domain: j.domain, already,
                 full: !already && !_seatFor(j.team, user.email),
-                refusal: refusal ? { code: refusal.code, error: refusal.error } : null });
+                refusal: refusal ? { code: refusal.code, error: refusal.error, errorT: refusal.errorT } : null });
 }
 
 /* POST /team/joinlink/use { token }: join. */
@@ -227,7 +227,7 @@ async function teamJoinLinkUse(request, env){
   if(!j) return json({ error:'This join link has been turned off or replaced. Ask for the new one.', code:'link_gone' }, 404);
   if((j.team.members || []).some(m => m.email === user.email)) return json({ ok:true, team: _teamView(j.team), already:true });
   const refusal = await _joinRefusal(env, user, j);
-  if(refusal) return json({ error: refusal.error, code: refusal.code }, refusal.status);
+  if(refusal) return json({ error: refusal.error, errorT: refusal.errorT, code: refusal.code }, refusal.status);
   const added = await _teamAddMember(env, j.team.id, user.email, 'member', { action:'member_joined_by_link', detail:{ domain: j.domain }, via:'link' });
   if(added.res) return added.res;
   return json({ ok:true, team: _teamView(added.team) });

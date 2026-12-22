@@ -262,18 +262,18 @@ function _confirmDeleteAccount(){
       '<button class="oc" data-dact="closeOvr">&#215;</button>'+
       /* Offline it can only clear this browser, so it says that in its title
          and its button, not "Delete your account" (Build 24 audit A54). */
-      '<h2 style="color:var(--red-txt)">'+(connected?'Delete your account':T('Clear AMV from this browser'))+'</h2>'+
-      '<p class="ob-sub">This permanently removes '+(connected
-        ? 'your account, chats, projects, automations, and subscription from AMV\u2019s servers'
-        : 'all AMV data stored in this browser')+'. <b>This cannot be undone.</b></p>'+
+      '<h2 style="color:var(--red-txt)">'+escH(T(connected?'Delete your account':'Clear AMV from this browser'))+'</h2>'+
+      '<p class="ob-sub">'+escH(T(connected
+        ? 'This removes your account, chats, projects, automations and subscription from AMV\u2019s servers for good.'
+        : 'This removes everything AMV has stored in this browser.'))+' <b>'+escH(T('This cannot be undone.'))+'</b></p>'+
       (connected?'':'<div class="fp-warn" style="margin-bottom:12px">\u26a0 '+escH(T('You are not connected to AMV, so your account is not deleted - only what this browser holds. To delete the account itself, sign in again and come back here.'))+'</div>')+
-      '<p style="font-size:var(--t-sm);color:var(--mu);margin-bottom:6px">Tip: you can <button class="lnk-inline" id="del-export">export your data</button> first.</p>'+
-      '<label class="lbl">Type <b>DELETE</b> to confirm</label>'+
+      '<p style="font-size:var(--t-sm);color:var(--mu);margin-bottom:6px">'+escH(T('Want a copy first?'))+' <button class="lnk-inline" id="del-export">'+escH(T('Download your data'))+'</button></p>'+
+      '<label class="lbl" for="del-confirm">'+escH(T('Type DELETE to confirm'))+'</label>'+
       '<input type="text" id="del-confirm" placeholder="DELETE" autocomplete="off">'+
       '<div id="del-proof"></div><p class="ob-sub" id="del-msg" role="alert"></p>'+
       '<div style="display:flex;gap:9px;margin-top:14px">'+
         '<button class="btn bs" data-dact="closeOvr" style="flex:1">Cancel</button>'+
-        '<button class="btn bd2" id="del-go" style="flex:1" disabled>'+(connected?'Delete account':escH(T('Clear this browser')))+'</button>'+
+        '<button class="btn bd2" id="del-go" style="flex:1" disabled>'+escH(T(connected?'Delete account':'Clear this browser'))+'</button>'+
       '</div>'+
     '</div></div>';
   ovr.classList.add('on');
@@ -312,7 +312,7 @@ function _confirmDeleteAccount(){
   on(go,'click',()=>send(null));
   send=async(passkey)=>{
     if(inp.value.trim().toUpperCase()!=='DELETE') return;
-    go.disabled=true; go.textContent='Deleting\u2026'; say('');
+    go.disabled=true; go.textContent=T('Deleting\u2026'); say('');
     // Purge server-side FIRST (while we still hold the token to authenticate it).
     if(connected){
       let retained=null;
@@ -325,7 +325,7 @@ function _confirmDeleteAccount(){
       try{
         const r=await AMV_API._fetch('/auth/delete',{method:'POST',body:JSON.stringify(body)});
         const d=await r.json().catch(()=>({}));
-        if(r.status===401&&d.need){ go.disabled=false; go.textContent='Delete account'; say(d.error||''); ask(d); return; }
+        if(r.status===401&&d.need){ go.disabled=false; go.textContent=T('Delete account'); say(T(d.error||'')); ask(d); return; }
         if(!r.ok){
           /* SAY WHAT THE SERVER SAID.
 
@@ -336,16 +336,16 @@ function _confirmDeleteAccount(){
              never reached anybody. They retried, it refused again for the same
              reason, and they contacted support about a wait that would have
              ended by itself. */
-          go.disabled=false; go.textContent='Delete account';
-          const msg=(d&&d.error)||'Couldn\u2019t delete on the server. Please try again or contact support.';
+          go.disabled=false; go.textContent=T('Delete account');
+          const msg=T(_refusalText(d,'AMV could not finish deleting your account. Try again, or contact support.'));
           if(typeof toast==='function') toast(msg,'error', d&&d.code==='payout_pending'?9000:5000);
           return;
         }
         retained=d&&d.retained||null;
         _accountErased=true;
       }catch(e){
-        go.disabled=false; go.textContent='Delete account';
-        if(typeof toast==='function') toast('Couldn\u2019t delete on the server. Please try again or contact support.','error');
+        go.disabled=false; go.textContent=T('Delete account');
+        if(typeof toast==='function') toast(T('AMV could not finish deleting your account. Try again, or contact support.'),'error');
         return;
       }
       /* What AMV keeps, and why, shown before the page goes. The server sends
@@ -360,9 +360,9 @@ function _confirmDeleteAccount(){
          them to close it before reloading. */
       if(retained&&retained.what){
         try{
-          await _askDestructive('Your account is deleted.',
-            retained.what + (retained.why ? '\n\n' + retained.why : ''),
-            'Close', { safe:true, cancel:'Close' });
+          await _askDestructive(T('Your account is deleted.'),
+            T(retained.what) + (retained.why ? '\n\n' + T(retained.why) : ''),
+            T('Close'), { safe:true, cancel:T('Close') });
         }catch(e){}
       }
     }

@@ -213,7 +213,7 @@ section('Somebody who has not paid sees the product, not a paragraph about it');
 
   const r = await page.evaluate(async () => {
     setTab('crew');
-    await new Promise(x => setTimeout(x, 900));
+    await __amvCards();
     const vc = document.getElementById('vc');
     return {
       plan: loadStr('amv_plan') || 'free',
@@ -343,7 +343,7 @@ section('It can be browsed without a mouse');
   const r = await page.evaluate(async () => {
     closeOvr();
     setTab('crew');
-    await new Promise(x => setTimeout(x, 700));
+    await __amvCards();
     const btn = document.querySelector('#cj-grid .cj-card-b');
     btn.focus();
     const focused = document.activeElement === btn;
@@ -378,7 +378,7 @@ section('On a paid plan the same panel turns the job on for real');
   const before = (await KV.get('auto:' + EMAIL)) || '';
   const r = await page.evaluate(async (jid) => {
     setTab('crew');
-    await new Promise(x => setTimeout(x, 800));
+    await __amvCards();
     /* Turning a job on may now open the question it needs answering. Answer
        the real dialog, so this exercises the path a person actually takes. */
     const answering = setInterval(() => {
@@ -489,7 +489,7 @@ section('And it works on a phone, which is where it will be read');
   const r = await page.evaluate(async () => {
     closeOvr();
     setTab('crew');
-    await new Promise(x => setTimeout(x, 800));
+    await __amvCards();
     const first = document.querySelector('#cj-grid .cj-card-b');
     const id = first ? first.dataset.darg : null;
     cwPeek(id);

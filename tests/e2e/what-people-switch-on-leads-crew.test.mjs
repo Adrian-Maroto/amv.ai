@@ -16,7 +16,7 @@ const { page, errors } = app;
 await page.waitForFunction(() => typeof window._ccReady === 'function', null, { timeout: 15000 });
 
 const view = (cc) => page.evaluate(async (cc) => {
-  _cwSetCountry(cc); setTab('crew'); await new Promise(x => setTimeout(x, 3000));
+  _cwSetCountry(cc); setTab('crew'); await __amvCards(); await new Promise(x => setTimeout(x, 800));
   return {
     on: (document.querySelector('.cj-chip.on') || {}).textContent || '',
     chips: [...document.querySelectorAll('.cj-chip')].map(b => b.textContent.trim()),
@@ -38,7 +38,7 @@ for (const cc of ['PK', 'US', 'BD']) {
 section('Without the server, All no longer leads with one named mailbox (B19-D-02)');
 {
   const r = await page.evaluate(async () => {
-    _cwSetCountry('US'); setTab('crew'); await new Promise(x => setTimeout(x, 1500));
+    _cwSetCountry('US'); setTab('crew'); await __amvCards(); await new Promise(x => setTimeout(x, 300));
     cjCat('all'); await new Promise(x => setTimeout(x, 300));
     return _cjFiltered().slice(0, 5).map(j => j.title);
   });
@@ -48,7 +48,7 @@ section('Without the server, All no longer leads with one named mailbox (B19-D-0
 section('A job enough people switch on enters position one (NEW-01)');
 {
   const r = await page.evaluate(async () => {
-    _cwSetCountry('US'); setTab('crew'); await new Promise(x => setTimeout(x, 1500));
+    _cwSetCountry('US'); setTab('crew'); await __amvCards(); await new Promise(x => setTimeout(x, 300));
     const fifty = new Set((_cwPopularJobs('US') || []).map(j => j.id));
     const pick = _cjRanked().filter(j => !fifty.has(j.id) && ['daily', 'weekly', 'hourly'].includes(String(j.every || 'daily')) && !CJ_ONE_OFF.test(j.title)).slice(-1)[0];
     const two = _cjRanked().filter(j => !fifty.has(j.id) && j !== pick && ['daily', 'weekly'].includes(String(j.every || 'daily')) && !CJ_ONE_OFF.test(j.title))[3];
@@ -71,7 +71,7 @@ section('A job enough people switch on enters position one (NEW-01)');
 section('Each section is ordered the same way (NEW-02, B19-R-11)');
 {
   const r = await page.evaluate(async () => {
-    _cwSetCountry('US'); setTab('crew'); await new Promise(x => setTimeout(x, 1500));
+    _cwSetCountry('US'); setTab('crew'); await __amvCards(); await new Promise(x => setTimeout(x, 300));
     const cats = {}; _cjList().forEach(j => { const c = _cjCat(j); (cats[c] = cats[c] || []).push(j); });
     const cat = Object.keys(cats).find(c => cats[c].length >= 6 && c !== 'all');
     const last = cats[cat][cats[cat].length - 1];
@@ -94,7 +94,7 @@ section('Each section is ordered the same way (NEW-02, B19-R-11)');
 section('What people finish, and come back to, leads what they only switched on (Build 26 A057, A058)');
 {
   const r = await page.evaluate(async () => {
-    _cwSetCountry('US'); setTab('crew'); await new Promise(x => setTimeout(x, 1500));
+    _cwSetCountry('US'); setTab('crew'); await __amvCards(); await new Promise(x => setTimeout(x, 300));
     const fifty = new Set((_cwPopularJobs('US') || []).map(j => j.id));
     const [a, b, c] = _cjRanked().filter(j => !fifty.has(j.id) && ['daily', 'weekly'].includes(String(j.every || 'daily')) && !CJ_ONE_OFF.test(j.title)).slice(-3).map(j => j.id);
     const meta = _cwMeta.US || (_cwMeta.US = {}), keep = meta.ranked, today = new Date().getDay();

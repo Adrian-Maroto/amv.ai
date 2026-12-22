@@ -465,7 +465,7 @@ async function authSignup(request, env){
   //  1. Honeypot: a hidden form field bots tend to fill. Works with zero config.
   //  2. Turnstile (Cloudflare's free CAPTCHA): verified when TURNSTILE_SECRET is
   //     set. Until you configure it, we rely on the honeypot + rate limits.
-  if (body.company || body.website) { audit(env,'bot_blocked',{where:'signup_honeypot'}); return json({ error:'signup failed' }, 400); }
+  if (body.company || body.website) { audit(env,'bot_blocked',{where:'signup_honeypot'}); return json({ error:'That did not work. Try again.' }, 400); }
   /* AMV-191: THIS WAS THE ONE AUTH ROUTE WITH NO CEILING.
      Login and password reset were both bounded; creating an account - the thing
      that makes something which then SPENDS - was not. The comment above claims
@@ -487,7 +487,7 @@ async function authSignup(request, env){
   const em = String(email||'').toLowerCase().trim();
   // Strict format: exactly one @, no whitespace/colons/control chars, sane length.
   // Emails go into KV key structures and audit logs - keep them clean by construction.
-  if(!em || em.length > 254 || !/^[^\s@:]{1,64}@[^\s@:]+\.[^\s@:]{2,}$/.test(em)) return json({ error:'valid email required' }, 400);
+  if(!em || em.length > 254 || !/^[^\s@:]{1,64}@[^\s@:]+\.[^\s@:]{2,}$/.test(em)) return json({ error:'Enter a valid email address.' }, 400);
   { const sso = await _ssoRequiredFor(env, em); if(sso) return _ssoRequiredJson(sso); }
   // AMV-051: raise the password baseline - 8+ chars and reject the most common
   // passwords so a leaked hash has meaningfully more offline resistance.
@@ -572,7 +572,7 @@ async function authSignup(request, env){
       const c = await _startSignInCode(env, request, em, safeName, 'claim', pending, undefined, body.lang);
       if (c) return c;
     }
-    return json({ error:'account exists' }, 409);
+    return json({ error:'There is already an account with this email. Sign in instead.', code:'account_exists' }, 409);
   }
   return _accountCreated(env, request, em, safeName, body);
 }
@@ -692,9 +692,9 @@ async function authLogin(request, env) {
   const body = await request.json().catch(()=>({}));
   const { email, name, password, provider } = body;
   // Honeypot - a hidden field only bots fill.
-  if (body.company || body.website) { audit(env,'bot_blocked',{where:'login_honeypot'}); return json({ error:'sign in failed' }, 400); }
+  if (body.company || body.website) { audit(env,'bot_blocked',{where:'login_honeypot'}); return json({ error:'That did not work. Try again.' }, 400); }
   const em = String(email||'').toLowerCase().trim();
-  if (!em) return json({ error: 'email required' }, 400);
+  if (!em) return json({ error: 'Enter a valid email address.' }, 400);
   /* A company that requires its own sign-in: before any hashing, because the
      password is not what decides here. */
   { const sso = await _ssoRequiredFor(env, em); if (sso) return _ssoRequiredJson(sso); }
@@ -739,7 +739,7 @@ async function authLogin(request, env) {
       if (lim.unavailable && _localAdmit('loginip:' + ip, 10)) audit(env, 'login_limit_unavailable', {});
       else {
         audit(env, 'auth_fail', { email: em, reason: 'ip_throttled' });
-        return json({ error: 'Too many sign-in attempts from here. Give it a moment and try again.',
+        return json({ error: 'Too many sign-in attempts from here. Give it a moment.',
                       code: 'rate_limited' }, 429, { 'Retry-After': '60' });
       }
     }
@@ -748,7 +748,7 @@ async function authLogin(request, env) {
   /* Wrong passwords from this address, whichever accounts they were for. */
   if (await _loginFailsAtAddrOver(env, ip)) {
     audit(env, 'auth_fail', { email: em, reason: 'ip_fail_throttled' });
-    return json({ error: 'Too many sign-in attempts from here. Give it a moment and try again.',
+    return json({ error: 'Too many sign-in attempts from here. Give it a moment.',
                   code: 'rate_limited' }, 429, { 'Retry-After': '600' });
   }
 

@@ -96,7 +96,7 @@ function _sessTitleFor(kind, state, was){
       if(a&&a.name) return a.name;
     }
   }catch(e){}
-  return (SESSION_KINDS[kind]?.label||'Session');
+  return (SESSION_KINDS[kind]?.label||'Project');
 }
 /* THE LATEST FORTY TURNS TRAVEL WITH THE PROJECT; the ones before them move to
    this device's project store (big-project.js) and are let go here only once
@@ -642,13 +642,14 @@ function showAuthErr(msg, kind, code){
   if(!e) return;
   if(code==='captcha_required' && _captchaUnusable()){
     let why=''; try{ why = (typeof configUnreachable==='function') ? configUnreachable() : ''; }catch(_){}
-    msg = 'This sign-up needs a verification step, and it could not be loaded'
-        + (why ? ' - ' + why : '')
-        + '. That is not something you can fix from this form: a school or office '
-        + 'network filter is the usual cause. Try a different network, or a phone '
-        + 'on mobile data.';
+    msg = T('The check that you are a person could not load.') + (why ? ' (' + T(why) + ')' : '') + ' '
+        + T('A network filter, extension or firewall is usually the cause. Try a different network, or a phone on mobile data.');
   }
-  e.textContent=msg;
+  /* In the reader's language as it is written: an alert is read out once, and one
+     put into another language a moment later is read out twice. The words are looked
+     at in English first, for the field that is at fault. */
+  const why=(code||'')+' '+msg;
+  e.textContent=T(msg);
   e.style.display='block';
   // a success message must not be painted red
   e.classList.toggle('ae-ok', kind==='ok');
@@ -656,7 +657,7 @@ function showAuthErr(msg, kind, code){
      focus goes to the field at fault - marked invalid and described by the
      message - or to the message itself when no one field is. */
   if(kind==='ok') return;
-  const why=(code||'')+' '+msg, f=$(/pass|charact/i.test(why)?'a-pass':/mail|address/i.test(why)?'a-email':/name/i.test(why)?'a-name':'');
+  const f=$(/pass|charact/i.test(why)?'a-pass':/mail|address/i.test(why)?'a-email':/name/i.test(why)?'a-name':'');
   ['a-email','a-pass','a-name'].forEach(i=>{ const x=$(i); if(x) x.removeAttribute('aria-invalid'); });
   if(f && f.offsetParent){ f.setAttribute('aria-invalid','true'); f.setAttribute('aria-describedby','auth-err'); f.focus(); }
   else { e.tabIndex=-1; e.focus(); }
@@ -705,10 +706,8 @@ function _mountTurnstile(){
     if(failed) return; failed = true;
     try{
       box.dataset.failed='1';
-      box.innerHTML = '<div class="ts-blocked" role="alert">Verification could not load'
-        + (why ? ' (' + escH(why) + ')' : '') + '.<br>'
-        + 'A network filter, extension or firewall is usually the cause. '
-        + 'Try a different network, or ask whoever runs this AMV to turn the check off.</div>';
+      box.innerHTML = '<div class="ts-blocked" role="alert">' + escH(T('The check that you are a person could not load.')) + (why ? ' (' + escH(T(why)) + ')' : '') + '<br>'
+        + escH(T('A network filter, extension or firewall is usually the cause. Try a different network, or a phone on mobile data.')) + '</div>';
       box.style.display='';
     }catch(e){}
   };
@@ -723,11 +722,8 @@ function _mountTurnstile(){
     if(failed) return; failed = true;
     try{
       box.dataset.failed='1';
-      box.innerHTML = '<div class="ts-blocked" role="alert">AMV could not reach its own server'
-        + (why ? ' - ' + escH(why) : '') + ', so the verification could not be set up.<br>'
-        + 'Sign-up needs it, so this has to be fixed rather than skipped. '
-        + 'A school or office network filter is the usual cause: try a different network, '
-        + 'or a phone on mobile data, to confirm.</div>';
+      box.innerHTML = '<div class="ts-blocked" role="alert">' + escH(T('AMV could not reach its own server, so an account cannot be made from here.')) + (why ? ' (' + escH(T(why)) + ')' : '') + '<br>'
+        + escH(T('A network filter, extension or firewall is usually the cause. Try a different network, or a phone on mobile data.')) + '</div>';
       box.style.display='';
     }catch(e){}
   };
@@ -891,11 +887,11 @@ async function doSignupForm() {
   if(!pw||[...pw].length<15){showAuthErr(T('Use at least 15 characters - a short phrase you will remember works well.'));return;}
   const existing=findAccount(em);
   if(existing){
-    const how = existing.provider==='google' ? 'Google' : 'email';
     // Switch straight to the sign-in form with the email filled in and focus on password.
     openAuth('login');
     const ef=$('a-email'); if(ef) ef.value=em;
-    showAuthErr('You already have an account (via '+how+'). Enter your password to sign in.');
+    /* An account made with Google has no password to be asked for. */
+    showAuthErr(existing.provider==='google' && !existing.pwHash ? 'This email uses Google sign-in. Tap \u201cContinue with Google\u201d above.' : 'You already have an account. Enter your password to sign in.');
     const pf=$('a-pass'); if(pf) pf.focus();
     return;
   }
@@ -920,15 +916,15 @@ async function doSignupForm() {
       }
       /* With a server, ONLY the server makes an account. Falling through to the
          local copy below would make one the server never confirmed. */
-      throw new Error('AMV could not finish creating your account. Nothing was created - please try again.');
+      throw new Error('AMV could not finish creating your account. Nothing was created. Try again in a moment.');
     }catch(e){
-      if(/exists/i.test(e.message||'')){
+      if((e && e.code === 'account_exists') || /exists/i.test(e.message||'')){
         openAuth('login'); const ef=$('a-email'); if(ef) ef.value=em;
         showAuthErr('You already have an account. Enter your password to sign in.');
         const pf=$('a-pass'); if(pf) pf.focus(); return;
       }
       if(btn){btn.disabled=false;btn.textContent='Create Free Account';}
-      showAuthErr(e.message||'Could not create account.', null, e && e.code); return;
+      showAuthErr(e.message||'Could not create account. Try again.', null, e && e.code); return;
     }
   }
   const acct=await createAccount(nm,em,pw);
@@ -976,7 +972,7 @@ function _askForCode(d, email, kind){
         '<p class="fp-sub" style="margin-top:12px;font-size:var(--t-xs)">It expires in 10 minutes. Can\u2019t find it? Check spam. Never share this code - AMV will never ask you for it.</p>'+
       '</div>';
     ovr.classList.add('on');
-    const msg = (t, k) => { const e = $('cv-msg'); if(e){ e.textContent = t || ''; e.className = 'fp-msg' + (t ? ' on ' + (k || 'err') : ''); } };
+    const msg = (t, k) => { const e = $('cv-msg'); if(e){ e.textContent = t ? T(t) : ''; e.className = 'fp-msg' + (t ? ' on ' + (k || 'err') : ''); } };
     const done = (v) => { resolve(v); };
     const go = async () => {
       if(busy) return;
@@ -1038,7 +1034,7 @@ function _askForMfa(d, email){
         (_supportEmail()?supportButton({label:escH(T('Email support')),cls:'btn bs',subject:'Two-step sign-in recovery'}):'')+
       '</div>';
     ovr.classList.add('on');
-    const msg = (t) => { const e = $('mf-msg'); if(e){ e.textContent = t || ''; e.className = 'fp-msg' + (t ? ' on err' : ''); } };
+    const msg = (t) => { const e = $('mf-msg'); if(e){ e.textContent = t ? T(t) : ''; e.className = 'fp-msg' + (t ? ' on err' : ''); } };
     const ci = $('mf-code');
     const go = async () => {
       if(busy) return;
@@ -1151,29 +1147,6 @@ async function signInWithPasskey(){
 }
 try{ window.signInWithPasskey = signInWithPasskey; }catch(e){}
 
-/* Password reset - sends a secure reset link via the backend's email service.
-   Real apps do exactly this: no "current password" needed. */
-async function sendPasswordReset(email){
-  const em=String(email||'').trim().toLowerCase();
-  if(!em||!em.includes('@')) return false;
-  if(window.AMV_API && AMV_API.live){
-    try{
-      const r=await AMV_API._fetch('/auth/reset',{method:'POST',body:JSON.stringify({email:em})});
-      /* The server always returns ok:true so this cannot be used to discover
-         which emails exist. `sent` is what says an email ACTUALLY went out.
-
-         It is in the BODY, and this used to read it off the Response - `r.sent`
-         on a Response is undefined, so `r.sent === true` was false on every
-         call including the ones that really did send. The body was never
-         parsed at all. */
-      const d=await r.json().catch(()=>({}));
-      if(!r.ok || d.error) return { ok:false, sent:false, error:d.error||('the server answered '+r.status) };
-      return { ok:true, sent: d.sent === true };
-    }
-    catch(e){ return { ok:false, sent:false, error:(e&&e.message)||'' }; }
-  }
-  return { ok:false, sent:false, error:'no backend connected' }; // nothing can send
-}
 /* ══════════════════════════════════════════════════════════════
    FORGOT PASSWORD  -  email, then a 6-digit code, then a new password.
 
@@ -1211,39 +1184,45 @@ function _localResetPossible(email){
   }catch(e){ return 'offline'; }
 }
 
-function openForgot(prefillEmail){
+/* `own`: opened from Settings by the person signed in. It is their address, so
+   the code goes out at once, no other address is offered, and closing it leaves
+   them where they were. */
+function openForgot(prefillEmail, own){
+  _RESET.own = own === true;
   _RESET.email = (prefillEmail || ($('a-email')?.value || '')).trim().toLowerCase();
   _RESET.token = '';
   _RESET.step = 1;
   _renderForgot();
+  if(_RESET.own) _forgotSend();
 }
 
 function _forgotMsg(text, kind){
   const e = $('fp-msg');
   if(!e) return;
-  e.textContent = text || '';
+  e.textContent = text ? T(text) : '';
   e.className = 'fp-msg' + (text ? (' on ' + (kind || 'err')) : '');
 }
 
 function _renderForgot(){
   const ovr = $('ovr'); if(!ovr) return;
-  const step = _RESET.step;
+  const step = _RESET.step, own = _RESET.own, who = '<p class="fp-sub cv-to" data-no-i18n><b><bdi>'+escH(_RESET.email)+'</bdi></b></p>';
 
   const body =
     step === 1 ? (
-      '<p class="fp-sub">Enter the email on your account and we\u2019ll send you a 6-digit code.</p>'+
-      '<label class="fp-lbl" for="fp-email">Email</label>'+
-      '<input id="fp-email" class="fp-in" type="email" autocomplete="email" placeholder="you@example.com" value="'+escH(_RESET.email)+'">'+
+      '<p class="fp-sub">'+(own ? 'We send a 6-digit code to:' : 'Enter the email on your account and we\u2019ll send you a 6-digit code.')+'</p>'+
+      (own ? who : '<label class="fp-lbl" for="fp-email">Email</label>'+
+      '<input id="fp-email" class="fp-in" type="email" autocomplete="email" placeholder="you@example.com" value="'+escH(_RESET.email)+'">')+
       '<button class="btn bp fp-go" id="fp-send">Send code</button>'
     ) : step === 2 ? (
-      '<p class="fp-sub">We sent a 6-digit code to <b>'+escH(_RESET.email)+'</b>. It expires in 15 minutes.</p>'+
+      /* Whole sentences, the address on a line of its own: see _askForCode. */
+      '<p class="fp-sub">We sent a 6-digit code to:</p>'+who+'<p class="fp-sub">It expires in 15 minutes.</p>'+
       '<label class="fp-lbl" for="fp-code">Verification code</label>'+
       '<input id="fp-code" class="fp-in fp-code" type="text" inputmode="numeric" autocomplete="one-time-code" maxlength="12" placeholder="000000">'+
       '<button class="btn bp fp-go" id="fp-verify">Verify code</button>'+
       '<div class="fp-alt"><button id="fp-resend">Didn\u2019t get it? Send again</button>'+
-      '<button id="fp-back">Use a different email</button></div>'
+      (own ? '' : '<button id="fp-back">Use a different email</button>')+'</div>'
     ) : (
-      '<p class="fp-sub">Code confirmed. Choose a new password for <b>'+escH(_RESET.email)+'</b>.</p>'+
+      '<p class="fp-sub">Code confirmed. Choose a new password for:</p>'+who+
       '<label class="fp-lbl" for="fp-pw">New password</label>'+
       '<div class="pw-field"><input id="fp-pw" class="fp-in" type="password" autocomplete="new-password" placeholder="'+escH(T('At least {0} characters').replace('{0}', _RESET.min || 8))+'">'+_pwEyeHTML('fp-pw')+'</div>'+
       '<label class="fp-lbl" for="fp-pw2">Confirm password</label>'+
@@ -1259,13 +1238,13 @@ function _renderForgot(){
         '<span class="'+(step>=2?'on':'')+'">2</span><i></i>'+
         '<span class="'+(step>=3?'on':'')+'">3</span>'+
       '</div>'+
-      '<div class="share-title">'+(step===1?'Reset your password':step===2?'Check your email':'Set a new password')+'</div>'+
+      '<div class="share-title">'+(step===1?(own?'Change your password':'Reset your password'):step===2?'Check your email':'Set a new password')+'</div>'+
       '<div id="fp-msg" class="fp-msg"></div>'+
       body+
     '</div>';
   ovr.classList.add('on');
 
-  on($('fp-x'),'click',()=>{ closeOvr(); try{ openAuth('login'); }catch(e){} });
+  on($('fp-x'),'click',()=>{ closeOvr(); if(!own) try{ openAuth('login'); }catch(e){} });
 
   if(step===1){
     const go=()=>_forgotSend();
@@ -1344,7 +1323,7 @@ async function _forgotSend(isResend){
     const d = await _resetApi('/auth/reset/code', { email: em, lang: _amvLangTag() });
     if(!d.emailConfigured){
       // Honest. Do NOT tell them to check an inbox that will stay empty.
-      _forgotMsg('Password reset isn\u2019t set up on this workspace yet, so no email can be sent. Contact the workspace owner'+(_supportEmail()?' at '+_supportEmail():'')+'.','err');
+      _forgotMsg(T('Password reset is not set up here yet, so no email can be sent.')+(_supportEmail()?' '+T('Write to {0} for help.').replace('{0}',()=>_supportEmail()):''),'err');
       if(btn){ btn.disabled=false; btn.textContent='Send code'; }
       return;
     }
@@ -1355,7 +1334,7 @@ async function _forgotSend(isResend){
        whether the address has an account: the limit counts the requests, not
        the accounts. The code step still opens, for a code already received. */
     if(d.unavailable){
-      _forgotMsg('AMV could not send a code just now. Please try again in a minute.','err');
+      _forgotMsg('AMV could not email your code just now. Try again in a minute.','err');
       if(btn){ btn.disabled=false; btn.textContent='Send code'; }
       return;
     }
@@ -1366,7 +1345,7 @@ async function _forgotSend(isResend){
   }catch(e){
     if(btn){ btn.disabled=false; btn.textContent='Send code'; }
     _forgotMsg(e.message==='not-connected'
-      ? 'AMV isn\u2019t connected to its engine, so it can\u2019t send email. The workspace owner needs to switch it on in Settings.'
+      ? 'This AMV cannot send email yet, so it cannot send you a code. Ask whoever runs it.'
       : e.message, 'err');
   }
 }
@@ -1442,7 +1421,7 @@ async function _forgotSave(){
              if(raw) known = (JSON.parse(raw).name || ''); }catch(e){}
         const nm = d.name || known || _RESET.email.split('@')[0];
         closeOvr();
-        _completeIntroLogin({ name:nm, email:_RESET.email,
+        if(!_RESET.own) _completeIntroLogin({ name:nm, email:_RESET.email,
                               ini:String(nm)[0].toUpperCase(), provider:'email' });
         if(_sopPending){ try{ _signoutPendingShow(); }catch(e){} }
         else if(typeof toast==='function') toast(T('Password updated - you\u2019re signed in. Every other device was signed out.'),'success',4000);
@@ -1491,7 +1470,7 @@ async function doLoginForm() {
       /* With a server, ONLY the server signs anybody in. An answer with no
          session in it used to fall through to the password copy kept in this
          browser below - a sign-in the server never agreed to, and no code. */
-      throw new Error('AMV could not finish signing you in. Nothing was signed in - please try again.');
+      throw new Error('AMV could not finish signing you in just now. Nothing was signed in. Try again in a moment.');
     }catch(e){
       if(btn){btn.disabled=false;btn.textContent='Sign In';}
       if(e && e.code==='sso_required'){ showAuthErr('Your company signs in to AMV through its own system. Taking you there\u2026'); ssoBegin(em); return; }
@@ -1502,7 +1481,7 @@ async function doLoginForm() {
         openAuth('signup');
         const ef=$('a-email'); if(ef) ef.value=em;
         const nf=$('a-name'); if(nf) nf.focus();
-        showAuthErr('No account found for '+em+'. Create one below.');
+        showAuthErr('There is no account with that email yet. Create one below.');
         return;
       }
       /* The server gives one answer for a wrong password and an unknown
@@ -1525,7 +1504,7 @@ async function doLoginForm() {
     openAuth('signup');
     const ef=$('a-email'); if(ef) ef.value=em;
     const nf=$('a-name'); if(nf) nf.focus();
-    showAuthErr('No account found for '+em+'. Create one below - it only takes a moment.');
+    showAuthErr('There is no account with that email yet. Create one below.');
     return;
   }
   // Account exists but only ever used Google (no password) - point them to Google.
@@ -1579,7 +1558,7 @@ async function ssoComplete(code, state){
     closeOvr(); accCk(); S.ck = true;
     document.getElementById('land')?.classList.add('hidden');
     loginUser({ name: nm, email: d.email, ini, provider: 'sso' });
-    toast('Signed in with ' + (d.team || 'your company') + '.', 'success', 4000);
+    toast(T('Signed in with {0}.').replace('{0}', () => d.team || T('your company')), 'success', 4000);
   }catch(e){
     openAuth('login');
     const ef = $('a-email'); if(ef) ef.value = loadStr('amv_sso_email') || '';
@@ -1602,24 +1581,29 @@ async function handleGoogleCred(resp) {
   // sensitive. We still read basic profile for instant UI, but the session of
   // record comes from the server.
   const p=parseGJWT(resp.credential);
-  if(!p||!p.email){ showError('Google sign-in failed. Try email signup.'); return; }
+  if(!p||!p.email){ showError(T('Google sign-in did not finish. Try again, or use your email.')); return; }
 
+  /* WITH A SERVER, ONLY THE SERVER SIGNS ANYBODY IN (Dec 22) - the rule email
+     sign-in already had. "Too many tries", a server in trouble and no connection
+     used to fall through to the offline path below: a person who looked signed in,
+     with no session, on screens where nothing then worked. */
   if(window.AMV_API && AMV_API.live && AMV_API.base){
-    try{
       try{ await Promise.race([_loadPublicConfig(), new Promise(r=>setTimeout(r,4000))]); }catch(e){}
-      const r=await fetchDeadline(AMV_API.base.replace(/\/$/,'')+'/auth/google', {
+      let r=null;
+      try{ r=await fetchDeadline(AMV_API.base.replace(/\/$/,'')+'/auth/google', {
         method:'POST', headers:{'Content-Type':'application/json'}, credentials:_authCreds(),
         // The invite code, if they arrived through one, so a Google sign-up is
         // attributed the same way an email one is. The server verifies the
         // credential itself with Google.
         body:JSON.stringify({ credential:resp.credential, ...((typeof _refPending==='function' && _refPending()) ? { ref:_refPending() } : {}),
           ...(_devTok(p.email) ? { deviceToken:_devTok(p.email) } : {}) })
-      });
+      }); }catch(e){ _googleSay('AMV could not reach its server just now. Check your connection and try again.', 6500); return; }
       if(r.ok){
         let data=await r.json();
         /* An authenticator app on the account: Google proved the address, the
            app's code proves the person. */
         if(data.needsMfa){ data = await _askForMfa(data, p.email); if(!data) return; }
+        if(!data || !data.token){ _googleSay('AMV could not finish signing you in just now. Nothing was signed in. Try again in a moment.', 6500); return; }
         // Spent - see doSignupForm for why it must not carry to the next account.
         try{ if(typeof _refClear==='function') _refClear(); }catch(e){}
         // server returns the verified profile + a session token
@@ -1640,14 +1624,10 @@ async function handleGoogleCred(resp) {
         document.getElementById('land')?.classList.add('hidden');
         loginUser(acct); return;
       }
-      // server rejected the token - do NOT fall back to trusting it locally
-      if(r.status===403){
-        const d403=await r.json().catch(()=>({}));
-        if(d403.code==='sso_required'){ showAuthErr('Your company signs in to AMV through its own system. Taking you there\u2026'); ssoBegin(p.email); return; }
-      }
-      if(r.status===401||r.status===403){ showError('Google sign-in couldn\u2019t be verified. Please try again or use email.'); return; }
-      // other server errors (500/offline) fall through to local demo behavior below
-    }catch(e){ /* network issue → local fallback below */ }
+      const no=await r.json().catch(()=>({}));
+      if(no.code==='sso_required'){ _googleSay('Your company signs in to AMV through its own system. Taking you there\u2026', 6500); ssoBegin(p.email); return; }
+      const did='Google sign-in did not finish. Try again, or use your email.';
+      _googleSay(no.code ? _refusalText(no, did) : did, 6500); return;
   }
 
   // LOCAL / DEMO PATH (no backend connected): profile is read client-side only.
@@ -1667,7 +1647,7 @@ function initGAuth() {
   try{ window.google.accounts.id.initialize({client_id:cid,callback:handleGoogleCred,auto_select:false,cancel_on_tap_outside:true}); }catch(e){}
 }
 /* In the form when it is open, where the button is; a notice otherwise. */
-function _googleSay(m, ms){ if($('auth-err')) showAuthErr(m); else toast(m, 'info', ms); }
+function _googleSay(m, ms){ if($('auth-err')) showAuthErr(m); else toast(T(m), 'info', ms); }
 async function triggerGoogle() {
   const cid=loadStr('amv_gauth');
   // Real Google Sign-In: only works with a configured Client ID on a secure origin.
@@ -1679,11 +1659,11 @@ async function triggerGoogle() {
           // If Google itself can't show the one-tap (blocked, not on HTTPS, etc.),
           // tell the user plainly instead of asking them to type an email.
           const shut = n && (n.isNotDisplayed?.() || n.isSkippedMoment?.());
-          if(shut && live()) _googleSay('Google Sign-In couldn\u2019t open. Make sure you\u2019re on the live site, or sign up with email instead.',5000);
+          if(shut && live()) _googleSay('Google sign-in is not available here. Use your email instead; it works exactly the same.',5000);
           if(shut || n?.isDismissedMoment?.()) done();
         });
       }catch(e){
-        _googleSay('Google Sign-In is unavailable here. Please sign up with email.',5000); done();
+        _googleSay('Google sign-in is not available here. Use your email instead; it works exactly the same.',5000); done();
       }
     }));
   }
@@ -1708,11 +1688,10 @@ async function triggerGoogle() {
      way - so the tap is where this belongs, and both messages end at the
      same working door. */
   if(cid){
-    _googleSay('Google Sign-In could not load - this network is blocking accounts.google.com. '
-        + 'Sign up with your email instead; it works exactly the same.',6500);
+    _googleSay('Google sign-in could not load: this network is blocking accounts.google.com. Use your email instead; it works exactly the same.',6500);
     return;
   }
-  _googleSay('Google Sign-In isn\u2019t enabled yet. Please sign up with your email - it only takes a second.',5500);
+  _googleSay('Google sign-in is not switched on yet. Use your email instead; it works exactly the same.',5500);
 }
 
 
@@ -2981,19 +2960,19 @@ function addToProject(id){
   const r=$('ovr'); if(!r) return;
   const list = ws.length
     ? ws.map(w=>'<button class="proj-pick" data-wid="'+w.id+'" style="display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 12px;border:1px solid var(--bd);background:var(--s2);border-radius:var(--r-md);color:var(--tx);cursor:pointer;margin-bottom:8px;font-size:var(--t-md)"><span style="font-size:var(--t-xl)">'+_safeIcon(w.icon||'\uD83D\uDCC1')+'</span>'+escH(w.name||'Project')+'</button>').join('')
-    : '<p class="ob-sub">No projects yet. Create one in the Projects tab first.</p>';
+    : '<p class="ob-sub">No projects yet. Create one in Projects first.</p>';
   r.innerHTML=
     '<div class="ov" id="ap-bg"><div class="ob">'+
       '<button class="oc" data-dact="closeOvr">\u00d7</button>'+
       '<h2 style="margin-bottom:4px">Add to project</h2>'+
-      '<p class="ob-sub">Move \u201c'+escH(conv.title||'chat')+'\u201d into a project.</p>'+
+      '<p class="ob-sub">'+escH(T('Move \u201c{0}\u201d into a project.').replace('{0}', ()=>conv.title||T('New chat')))+'</p>'+
       '<div class="af">'+list+'</div>'+
     '</div></div>';
   document.querySelectorAll('.proj-pick').forEach(btn=>{
     on(btn,'click',()=>{
       conv.wsId=btn.dataset.wid; _autoSave(); renderHist();
       const w=ws.find(x=>x.id===btn.dataset.wid);
-      toast('Added to '+(w?w.name:'project'),'success');
+      toast(T('Added to {0}').replace('{0}', ()=>w?w.name:T('Project')),'success');
       closeOvr();
     });
   });
@@ -3009,7 +2988,7 @@ function renameConv(id){
       '<h2 style="margin-bottom:4px">Rename chat</h2>'+
       '<p class="ob-sub">Give this conversation a clear name.</p>'+
       '<div class="af">'+
-        '<input type="text" id="rn-input" value="'+escH(conv.title||'')+'" placeholder="Chat name" style="width:100%">'+
+        '<input type="text" id="rn-input" value="'+escH(conv.title||'')+'" placeholder="Chat name" aria-label="Chat name" style="width:100%">'+
         '<button class="btn bp" id="rn-save" style="width:100%;padding:11px">Save</button>'+
       '</div>'+
     '</div></div>';
@@ -3053,7 +3032,7 @@ function shareConv(id){
 }
 function _buildShareLink(c){
   try{
-    const payload={ t:c.title||'AMV.AI chat', m:(c.msgs||[]).map(m=>({ r:m.r, c:_msgOut(m) })) };
+    const payload={ t:c.title||'', m:(c.msgs||[]).map(m=>({ r:m.r, c:_msgOut(m) })) };
     const b64=btoa(unescape(encodeURIComponent(JSON.stringify(payload))));
     return location.origin+location.pathname+'#share='+b64;
   }catch(e){ _logErr('buildShareLink',e); return ''; }
@@ -3137,7 +3116,7 @@ async function _openShareModal(c, o){
       '</div>'+
     '</div>';
   ovr.classList.add('on');
-  on($('share-copy'),'click',()=>{ _copyText(link).then(()=>{ const b=$('share-copy'); if(b){b.textContent='Copied!';setTimeout(()=>b.textContent='Copy',1500);} }); });
+  on($('share-copy'),'click',()=>{ _copyText(link).then(()=>{ const b=$('share-copy'); if(b){b.textContent=T('Copied');setTimeout(()=>b.textContent=T('Copy'),1500);} }); });
   /* The checkbox reflects what the SERVER accepted, not what was clicked - if
      the call fails it goes back, because a tick that did not take is a lie. */
   on($('share-listed'),'change',async function(){
@@ -3153,12 +3132,12 @@ async function _openShareModal(c, o){
       ? 'This page can now appear in search results.'
       : 'This page is hidden from search results again.';
   });
-  on($('share-native'),'click',()=>{ if(navigator.share){ navigator.share({title:c.title||'AMV.AI chat',url:link}).catch(()=>{}); } else { _copyText(link).then(()=>toast('Link copied','success')); } });
+  on($('share-native'),'click',()=>{ if(navigator.share){ navigator.share({title:c.title||T('Shared conversation'),url:link}).catch(()=>{}); } else { _copyText(link).then(()=>toast('Link copied','success')); } });
   on($('share-md'),'click',()=>{ closeOvr(); _exportConvMarkdown(c); });
 }
 function _exportConvMarkdown(c){
-  let md='# '+(c.title||'AMV.AI Chat')+'\n\n';
-  (c.msgs||[]).forEach(m=>{ md+='**'+(m.r==='u'?'You':'AMV')+':** '+_msgOut(m)+'\n\n'; });
+  let md='# '+(c.title||T('Shared conversation'))+'\n\n';
+  (c.msgs||[]).forEach(m=>{ md+='**'+(m.r==='u'?T('You'):'AMV')+':** '+_msgOut(m)+'\n\n'; });
   const blob=new Blob([md],{type:'text/markdown'});
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob);
   a.download=_fileName(c.title)+'.md';
@@ -3175,18 +3154,22 @@ function _checkSharedView(){
   }catch(e){ return _sharedBroken(); }
 }
 function _renderSharedView(data){
+  /* Whoever opens the link may never have seen AMV. Its own few words follow their
+     language (_translateUI knows this page, Dec 22); what was said in the chat does not. */
+  const home=location.origin+location.pathname, name=data.t||'Shared conversation';
   const msgs=(data.m||[]).map(m=>
-    '<div class="shared-msg '+(m.r==='u'?'u':'ai')+'"><div class="shared-role">'+(m.r==='u'?'You':'AMV')+'</div><div class="shared-body">'+md(String(m.c||''))+'</div></div>'
+    '<div class="shared-msg '+(m.r==='u'?'u':'ai')+'"><div class="shared-role">'+(m.r==='u'?'You':'AMV')+'</div><div class="shared-body" data-no-i18n>'+md(String(m.c||''))+'</div></div>'
   ).join('');
   document.body.innerHTML=
     '<div class="shared-view">'+
-      '<div class="shared-head"><div class="shared-brand">AMV.AI</div><a class="btn bp" href="'+location.origin+location.pathname+'">Try AMV free \u2192</a></div>'+
-      '<div class="shared-container"><h1 class="shared-h1">'+escH(data.t||'Shared conversation')+'</h1>'+
+      '<div class="shared-head"><div class="shared-brand">AMV.AI</div><a class="btn bp" href="'+home+'">Try AMV free</a></div>'+
+      '<div class="shared-container"><h1 class="shared-h1"'+(data.t?' data-no-i18n':'')+'>'+escH(name)+'</h1>'+
       '<div class="shared-msgs">'+(msgs||'<p>This conversation is empty.</p>')+'</div>'+
-      '<div class="shared-foot">Shared from <b>AMV.AI</b> - the AI workforce that does the work. <a href="'+location.origin+location.pathname+'">Start free</a></div>'+
+      '<div class="shared-foot"><span>Made with AMV.</span> <a href="'+home+'">Try AMV free</a></div>'+
       '</div>'+
     '</div>';
-  document.title=(data.t||'Shared conversation')+' - AMV.AI';
+  document.title=name+' - AMV.AI';
+  _translateUI();
 }
 /* Manage and revoke hosted share links. The privacy screen already promised
    this; until now the button fell back to a toast because nothing was stored
@@ -3202,7 +3185,7 @@ async function openSharedChatsManager(){
   onBackdrop($('shr-bg'),closeOvr);
   const body=document.getElementById('shr-body');
   if(!live){
-    body.innerHTML='<p class="ob-sub">Links you create right now hold the conversation inside the link itself, so there is nothing stored to revoke - deleting the link is enough. Connect the AMV engine in Settings for shareable pages you can revoke later.</p>';
+    body.innerHTML='<p class="ob-sub">Links you create right now hold the conversation inside the link itself, so there is nothing stored to revoke - deleting the link is enough. With AMV connected to its server you get pages you can revoke later.</p>';
     return;
   }
   let items=[];
@@ -3217,7 +3200,7 @@ async function openSharedChatsManager(){
   if(!items.length){ body.innerHTML='<p class="ob-sub">You have not shared any conversations.</p>'; return; }
   body.innerHTML='<p class="ob-sub">'+escH(T('Anyone with one of these links can read that conversation. Revoking a link stops it working everywhere within a minute.'))+'</p>'+
     '<ul class="shr-list">'+items.map(i=>
-      '<li class="shr-item"><div><div class="shr-t">'+escH(i.title||'Conversation')+'</div>'+
+      '<li class="shr-item"><div><div class="shr-t">'+escH(i.title||T('Shared conversation'))+'</div>'+
       '<a class="shr-u" href="'+escH(safeUrl(i.url))+'" target="_blank" rel="noopener noreferrer">'+escH(i.url)+'</a></div>'+
       '<button class="btn bs shr-rev" data-id="'+escH(i.id)+'">Revoke</button></li>').join('')+'</ul>';
   body.querySelectorAll('.shr-rev').forEach(b=>b.addEventListener('click',async()=>{
@@ -3232,7 +3215,7 @@ async function openSharedChatsManager(){
       const d=await r.json().catch(()=>({}));
       if(!r.ok || d.error){
         b.disabled=false; b.textContent='Revoke';
-        toast((d.error?d.error+' ':'')+'That link is STILL WORKING. Please try again.','error',7000);
+        toast('Could not revoke that link, so it is still working. Try again.','error',7000);
         return;
       }
       /* The row stays, saying so, and the words are what is true: the record
@@ -3244,7 +3227,7 @@ async function openSharedChatsManager(){
         const n=document.createElement('div'); n.className='shr-gone-s'; n.setAttribute('role','status');
         n.textContent=T('Revoked at {0}. Anyone opening it is told it is no longer shared - within a minute everywhere.').replace('{0}', at); li.appendChild(n); }
       toast(T('Link revoked. It stops working everywhere within a minute.'),'success',4000);
-    }catch(e){ b.disabled=false; b.textContent='Revoke'; toast('Could not revoke that link, so it is still working.','error',6000); }
+    }catch(e){ b.disabled=false; b.textContent='Revoke'; toast('Could not revoke that link, so it is still working. Try again.','error',7000); }
   }));
 }
 try{ window.openSharedChatsManager=openSharedChatsManager; }catch(e){}

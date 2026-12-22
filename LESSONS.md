@@ -17322,3 +17322,44 @@ And the list itself read any answer without invoices as "No invoices yet" - a se
 that was down, a question too many - and was never asked for by somebody back on Free.
 **Rule:** a purchase is tested to the place its buyer looks for it afterwards, not to
 the counter it changes. And a list says "none" only when it was answered with none.
+
+## 747 (Dec 22) - what goes wrong was in English, because no screen shows it
+
+One suite opens every screen in two languages and reads every word on it. It was green,
+and somebody in Madrid whose code had expired was told so in English. A refusal is on no
+screen until it happens. And these were the sentences that could least afford it: AMV
+translates what is missing by itself, but only for somebody signed in, and here there is
+nobody yet.
+**Rule:** what a screen can say is read from the code, not from the screen. A reader that
+follows an answer back to its words finds the ones nobody has triggered, and it says which
+it could not follow, because skipping those would call a file clean for being hard to read.
+
+## 748 (Dec 22) - the translation was there and nobody looked it up
+
+"Link copied" had been translated for months and was shown in English. Every caller of the
+notice had to remember to look its words up, most had not, and the box it is drawn in lies
+outside the part of the page that is translated. The bar that says the network blocks AMV,
+and the page a shared chat opens, had the same hole.
+**Rule:** words are looked up where they are drawn, once, not by each caller. And anything
+drawn outside the app's own box is a place to check for whatever the box gives for free:
+language, direction, theme.
+
+## 749 (Dec 22) - a refusal that fell through to yes
+
+After a Google sign-in the page knew what to do with "yes" and with two kinds of "no". Any
+other answer - too many tries, a server in trouble, no connection - went on to the code
+below, which signs people in on a computer with no server at all. So a refusal looked like
+success, and then nothing worked.
+**Rule:** where a yes lets somebody in, everything that is not that yes ends there. The
+list of refusals is never complete, so it is not what the way in is decided by.
+
+## 750 (Dec 22) - a change of my own, called a slow machine
+
+Three suites counted no jobs in Crew on a busy machine and passed alone, which is what a
+pause that is too short looks like. It was one. But the pause had been long enough for a
+year: what had changed was Crew, which since that morning holds its place with blank cards
+until the country's own jobs are in. Timing it before and after took two minutes and told
+the difference between a fault, a slowdown and a decision.
+**Rule:** when a suite starts to fail on time, time the product before and after the last
+change, and only then touch the pause. Then replace the pause with what it was waiting for,
+in every suite that has one, not only the ones that lost today.

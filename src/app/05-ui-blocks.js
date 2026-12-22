@@ -327,9 +327,10 @@ function _checkSharedArtifact(){
    in the link itself, so one cut short in a message landed on AMV's front page
    with no word about what the person had been sent. */
 function _sharedBroken(){
-  document.body.innerHTML='<div class="shared-view"><div class="shared-art-container"><h1 class="shared-art-h1">'+escH(T('This shared link is incomplete'))+'</h1>'+
-    '<p>'+escH(T('Part of it was lost when it was copied. Ask the person who sent it for the link again.'))+'</p>'+
-    '<a class="btn bp" href="'+location.origin+location.pathname+'">'+escH(T('Open AMV'))+'</a></div></div>';
+  document.body.innerHTML='<div class="shared-view"><div class="shared-art-container"><h1 class="shared-art-h1">This shared link is incomplete</h1>'+
+    '<p>Part of it was lost when it was copied. Ask the person who sent it for the link again.</p>'+
+    '<a class="btn bp" href="'+location.origin+location.pathname+'">Open AMV</a></div></div>';
+  _translateUI();   // drawn before the reader's language is here, so it is put into it once it is
   return true;
 }
 let _SHARED_SLOW=8000;
@@ -340,22 +341,23 @@ function _renderSharedArtifact(data){
     /* Same defect as the artifact panel: a blob: document inherits this page's
        policy, so a shared artifact opened by its link ran none of its own
        script. Filled below, once the frame is in the document. */
-    bodyHTML='<p class="shared-wait" role="status">'+escH(T('Loading\u2026'))+'</p><iframe class="shared-art-frame" title="'+escH(data.t||'')+'" sandbox="allow-scripts"></iframe>';
+    bodyHTML='<p class="shared-wait" role="status">Loading\u2026</p><iframe class="shared-art-frame" title="'+escH(data.t||'')+'" sandbox="allow-scripts"></iframe>';
   } else {
-    bodyHTML='<pre class="shared-art-code"><code>'+escH(data.c||'')+'</code></pre>';
+    bodyHTML='<pre class="shared-art-code" data-no-i18n><code>'+escH(data.c||'')+'</code></pre>';
   }
   document.body.innerHTML=
     '<div class="shared-view">'+
       '<div class="shared-head"><div class="shared-brand">'+(typeof amvMark==='function'?amvMark(22):'')+'<span>AMV.AI</span></div>'+
-        '<a class="btn bp" href="'+location.origin+location.pathname+'">Try AMV free \u2192</a></div>'+
+        '<a class="btn bp" href="'+location.origin+location.pathname+'">Try AMV free</a></div>'+
       '<div class="shared-art-container">'+
-        '<h1 class="shared-art-h1">'+escH(data.t||'Shared artifact')+'</h1>'+
-        '<div class="shared-art-meta">'+escH(isHtml?'Web page':((data.l||'code').toUpperCase()+' \u00b7 shared from AMV.AI'))+'</div>'+
+        '<h1 class="shared-art-h1" data-no-i18n>'+escH(data.t||'AMV')+'</h1>'+
+        '<div class="shared-art-meta">'+(isHtml?'Web page':'<span data-no-i18n>'+escH((data.l||'code').toUpperCase())+'</span>')+'</div>'+
         '<div class="shared-art-body">'+bodyHTML+'</div>'+
-        '<div class="shared-foot">Made with <b>AMV.AI</b> - the AI workforce that does the work. <a href="'+location.origin+location.pathname+'">Start free</a></div>'+
+        '<div class="shared-foot"><span>Made with AMV.</span> <a href="'+location.origin+location.pathname+'">Try AMV free</a></div>'+
       '</div>'+
     '</div>';
-  document.title=(data.t||'Shared artifact')+' - AMV.AI';
+  document.title=(data.t||'AMV')+' - AMV.AI';
+  _translateUI();
   /* The frame exists now, so it can be given the page. Through the preview
      document, or the shared artifact renders without its own script - which
      for anything built in JavaScript means an empty box with a title above

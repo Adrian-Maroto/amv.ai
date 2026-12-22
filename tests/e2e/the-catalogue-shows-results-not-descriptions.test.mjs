@@ -23,7 +23,7 @@ import { ok, section, report, done } from '../lib/assert.mjs';
 const app = await bootApp({ tab: 'crew', user: { name: 'Adrian', email: 'a@amv.dev', ini: 'A' } });
 const { page, errors } = app;
 await page.evaluate(() => document.getElementById('ck')?.remove());
-await page.waitForTimeout(900);
+await page.evaluate(() => __amvCards());
 
 /* THE EXAMPLE MOVED, AND STAYED REAL (Nov 15). It was a strip on every card;
    the owner asked for the cards to be plain - a title, one line, when it runs -

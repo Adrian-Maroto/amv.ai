@@ -39,6 +39,8 @@ const { page, errors } = app;
 
 section('Revoking a share link that the server refuses says so');
 {
+  /* The real window, opened on one shared link (until Dec 22 this drove a copy
+     of the handler written out in the test, which could only agree with itself). */
   const r = await page.evaluate(async () => {
     const said = [];
     const realToast = window.toast, realFetch = AMV_API._fetch,
@@ -46,50 +48,34 @@ section('Revoking a share link that the server refuses says so');
     window.toast = (m) => said.push(String(m));
     AMV_API.base = 'https://amv-stub.workers.dev'; AMV_API.token = 't';
     const calls = [];
-    AMV_API._fetch = async (p) => { calls.push(p); return { ok: false, status: 500, json: async () => ({ error: 'server error' }) }; };
-    /* Render the manager with one shared link, then press Revoke. */
-    const ovr = document.getElementById('ovr');
-    ovr.innerHTML = '<div class="ob"><div id="shr-body"></div></div>';
+    AMV_API._fetch = async (p) => { calls.push(p);
+      return p === '/v1/share/list' ? { ok: true, status: 200, json: async () => ({ ok: true, items: [{ id: 's1', title: 'A chat', url: 'https://example.com/s/s1' }] }) }
+        : { ok: false, status: 500, json: async () => ({ error: 'server error' }) }; };
+    await openSharedChatsManager();
     const body = document.getElementById('shr-body');
-    body.innerHTML = '<ul class="shr-list"><li class="shr-item"><div class="shr-t">A chat</div>' +
-      '<button class="btn bs shr-rev" data-id="s1">Revoke</button></li></ul>';
-    body.querySelectorAll('.shr-rev').forEach(b => b.addEventListener('click', async () => {
-      b.disabled = true; b.textContent = 'Revoking…';
-      try {
-        const rr = await AMV_API._fetch('/v1/share/revoke', { method: 'POST', body: JSON.stringify({ id: b.dataset.id }) });
-        const d = await rr.json().catch(() => ({}));
-        if (!rr.ok || d.error) {
-          b.disabled = false; b.textContent = 'Revoke';
-          window.toast((d.error ? d.error + ' ' : '') + 'That link is STILL WORKING. Please try again.', 'error', 7000);
-          return;
-        }
-        b.closest('.shr-item')?.remove();
-        window.toast('Link revoked - it no longer works.', 'success', 3000);
-      } catch (e) { b.disabled = false; b.textContent = 'Revoke'; window.toast('Could not revoke that link, so it is still working.', 'error', 6000); }
-    }));
-    body.querySelector('.shr-rev').click();
+    const shown = !!body.querySelector('.shr-item .shr-rev');
+    if (shown) body.querySelector('.shr-rev').click();
     await new Promise(r => setTimeout(r, 250));
-    const stillThere = !!body.querySelector('.shr-item');
+    const b = body.querySelector('.shr-item .shr-rev'), stillThere = !!b && !b.disabled && b.textContent === 'Revoke';
+    closeOvr();
     window.toast = realToast; AMV_API._fetch = realFetch;
     AMV_API.base = realBase; AMV_API.token = realTok;
-    return { said, calls, stillThere };
+    return { said, calls, shown, stillThere };
   });
-  ok(r.calls.some(p => /share\/revoke/.test(p)), 'the server was asked', r.calls);
-  ok(!r.said.some(m => /no longer works/i.test(m)),
+  ok(r.shown && r.calls.some(p => /share\/revoke/.test(p)), 'the server was asked', r.calls);
+  ok(!r.said.some(m => /stops working|no longer/i.test(m)),
      'it never claims the link stopped working', r.said);
-  ok(r.said.some(m => /STILL WORKING/.test(m)), 'it says the link is still live', r.said);
-  ok(r.stillThere, 'and the row stays, so it can be tried again', r.stillThere);
+  ok(r.said.some(m => /still working/.test(m)), 'it says the link is still live', r.said);
+  ok(r.stillThere, 'and the row stays with its button, so it can be tried again', r.stillThere);
 }
 
 section('The real handler is written the same way');
 {
-  /* The case above drives a copy of the handler, because the manager needs a
-     live share list to render. This is the shipped one. */
   const src = (readFileSync(join(ROOT, 'app.js'), 'utf8') + '\n' + readFileSync(join(ROOT, 'settings-panes.js'), 'utf8'));
   const at = src.indexOf("'/v1/share/revoke'");
   const around = src.slice(Math.max(0, at - 400), at + 700);
   ok(at > 0, 'the revoke call was located', at > 0);
-  ok(/STILL WORKING/.test(around), 'a refusal says the link is still live', /STILL WORKING/.test(around));
+  ok(/still working/.test(around), 'a refusal says the link is still live', /still working/.test(around));
   ok(/const\s+\w+\s*=\s*await AMV_API\._fetch\('\/v1\/share\/revoke'/.test(around),
      'and the answer is bound rather than discarded', true);
 }

@@ -561,9 +561,11 @@ payments are off on the live site.
     them. Settings no longer says a team shares "AMV's memory of your work": it does not.
 11. **German mixes formal and informal** ("Sie" and "du") across the product; about 470
     sentences say "du". One of the two should go.
-12. **Company sign-in still refuses in English** to somebody signing in through their
-    company (about 25 sentences, src/worker/11-company-sign-in.js). The owner's own
-    settings for it are in every language.
+12. **(Done Dec 22.) Everything that can go wrong while signing in is said in the person's
+    language**: company sign-in, codes, passwords, passkeys, the join link, and deleting an
+    account - about 220 sentences in seventeen languages, and a check that reads the code
+    and fails on the next one without. These screens cannot wait for the AI key: AMV's own
+    translator needs somebody signed in, so a sentence missing here stayed English for good.
 13. **Needs test keys:** the twenty-minute run in GO-LIVE.md. Everything above is checked
    against a stand-in for Stripe, not against Stripe.
 14. **(Done Dec 22.) A seat is worth what is paid for it, on the screen too.** Whoever sat
@@ -608,6 +610,21 @@ payments are off on the live site.
     country. It drew every row again each time, a second a press by the three thousandth, and
     sent a keyboard back to the top of the page. In Tasks, "Ask in chat" under an empty search did
     nothing if the screen was opened on it.
+25. **(Done Dec 22.) A Google sign-in that AMV's server refuses is a refusal.** "Too many tries",
+    a server in trouble and no connection left the person looking signed in, with no session, on
+    screens where nothing then worked. Signing in by email already had this rule.
+26. **(Done Dec 22.) Short notices and shared pages follow the language.** "Link copied" was
+    English in every language with its translation sitting unused, and the page a share link opens
+    was never translated at all: for most of its readers it is the first they see of AMV.
+27. **The emailed reset link can go.** Settings changes the password with the 6-digit code now,
+    inside AMV and in every language, like "Forgot password?". The link, its email and its page
+    are English only and serve nothing but tabs opened before this update: take them out in a
+    later one.
+28. **What is still only in English, everywhere else.** A chat's own answers are in the person's
+    language already. The rest of the app is mostly translated, and what is not is put into their
+    language by AMV itself once the AI key is there - a moment late the first time, and unread by
+    anybody. The words that decide something come first, by hand: the permission question and the
+    preview of what AMV is about to do, then Settings, then Connections.
 
 ## How this queue is used
 - Nothing here starts until the earlier Coding/Design audit work is done AND

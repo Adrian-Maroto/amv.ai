@@ -77,7 +77,8 @@ async function open(from, width = 1280) {
    built from the country's real services. */
 async function catalogue(page, cc) {
   await page.waitForFunction((cc) => typeof _cjList === 'function' && _cwLocalState[cc] === 'ok'
-      && (_cwMadeMore(cc) || []).length >= 100 && !!document.querySelector('#cj-grid .cj-card-b'), cc, { timeout: 15000 }).catch(() => {});
+      && (_cwMadeMore(cc) || []).length >= 100 && !!document.querySelector('#cj-grid .cj-card-b')
+      && !!document.querySelector('#cj-cats .cj-chip[data-darg]'), cc, { timeout: 30000 }).catch(() => {});
   await page.waitForTimeout(400);
   /* Crew opens on Popular since Nov 23; the country's whole list is All. */
   await page.evaluate(() => { if (_cjC !== 'all') cjCat('all'); });

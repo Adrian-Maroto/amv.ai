@@ -87,7 +87,7 @@ section('A195: Google, a passkey and a company say they are waiting, can be canc
   ok(r.pkWait.t === 'Waiting for your passkey…' && r.ssoWait.t === 'Opening your company’s sign-in…' && r.gWait.t === 'Waiting for Google…' && [r.pkWait, r.ssoWait, r.gWait].every(x => x.off && x.busy === 'true'), 'the one pressed says what it is waiting for, and cannot be pressed twice', r);
   ok(r.pkAfter[0].t === r.label && !r.pkAfter[0].off && r.pkAfter[1] && r.pkAfter[2] === '' && !r.pkAfter[3] && r.pkAfter[4] === 'pk-btn', 'Cancel ends it, says nothing went wrong, and leaves you on the button', r.pkAfter);
   ok(r.sso[0] === 1 && /company/.test(r.sso[1]) && r.gCancel === 1, 'a company’s answer after Cancel takes you nowhere, and Google’s window is closed', r);
-  ok(/prompt was closed/.test(r.pkFail[0]) && !r.pkFail[1] && /couldn’t open/.test(r.gFail[0]) && !r.gFail[1] && r.gFail[2], 'what went wrong is said in the form, with the button whole and ready again', r);
+  ok(/prompt was closed/.test(r.pkFail[0]) && !r.pkFail[1] && /not available here/.test(r.gFail[0]) && !r.gFail[1] && r.gFail[2], 'what went wrong is said in the form, with the button whole and ready again', r);
 }
 
 section('A184: one name, Connections, in the menu, Settings, search and every sentence');

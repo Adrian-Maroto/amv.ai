@@ -444,20 +444,15 @@ function _renderSetPaneInner0(only, into){
       (S.user&&S.user.provider==='google'?
         '<div class="ss2"><p style="font-size:var(--t-base);color:var(--mu)">Signed in with Google. Manage your password at <a href="https://myaccount.google.com" target="_blank" rel="noopener noreferrer" style="color:var(--accent-txt)">myaccount.google.com</a>.</p></div>':
         '<div class="ss2"><h3>Password</h3>'+
-          '<div class="br2"><div><div class="opt-name">Reset your password</div><div class="opt-desc">'+((S.user&&S.user.email)
-            ? escH(T('We\u2019ll send a secure reset link to {email}. No need to remember your current one.')).replace('{email}', escH(S.user.email))
-            : escH(T('We\u2019ll send a secure reset link to your email. No need to remember your current one.')))+'</div></div>'+
-          '<button class="btn bp" id="reset-pw-btn" style="font-size:var(--t-sm);white-space:nowrap">Send reset link</button></div>'+
-          '<div id="pw-msg" style="display:none;font-size:var(--t-sm);padding:9px 12px;border-radius:var(--r-sm);margin-top:12px"></div>'+
+          '<div class="br2"><div><div class="opt-name">Change your password</div><div class="opt-desc">'+
+            escH(T('We\u2019ll email a 6-digit code to {email}. No need to remember your current one.')).replace('{email}', ()=>'<bdi data-no-i18n>'+escH((S.user&&S.user.email)||'')+'</bdi>')+'</div></div>'+
+          '<button class="btn bp" id="reset-pw-btn" style="font-size:var(--t-sm);white-space:nowrap">Change password</button></div>'+
         '</div>')+
       /* Was a hardcoded "This browser - Active now" row wired to nothing. It is
          now the account's real event log; see 28-activity.js. */
       '<div class="ss2"><h3>Account activity</h3>'+
-        /* Naming the screen the control is on. "Sign out everywhere" lives in
-           Account, and telling somebody to do it without saying where is how a
-           worried person ends up hunting for it. */
-        '<div class="set-hint">'+escH(T('Where and when this account has been used. If something here was not you: send yourself a reset link above, then use {0} under {1} to end every session.'))
-          .replace('{0}', '<b>'+escH(T('Sign out everywhere'))+'</b>').replace('{1}', escH(T('Settings \u2192 Account')))+'</div>'+
+        /* One thing to do, and it does all of it: a new password ends every other session. */
+        '<div class="set-hint">'+escH(T('Where and when this account has been used. If something here was not you, change your password above: that signs out every other device.'))+'</div>'+
         '<div id="act-block"></div>'+
       '</div>'+
       '<div class="ss2"><h3>This device</h3>'+
@@ -465,30 +460,10 @@ function _renderSetPaneInner0(only, into){
         '<button class="btn bs" style="font-size:var(--t-sm);margin-top:12px" data-dact="signOut">Sign out of this device</button>'+
       '</div>';
     _renderActivityBlock(document.getElementById('act-block'));
-    on($('reset-pw-btn'),'click',async()=>{
-      const email=(S.user&&S.user.email)||'';
-      const msg=$('pw-msg');
-      const sm=(t,ok)=>{if(msg){msg.textContent=t;msg.style.display='block';msg.style.background=ok?'rgba(35,209,139,.07)':'rgba(255,95,87,.07)';msg.style.border='1px solid '+(ok?'rgba(35,209,139,.2)':'rgba(255,95,87,.2)');msg.style.color=ok?'var(--green)':'var(--red)';}};
-      const btn=$('reset-pw-btn'); if(btn){ btn.disabled=true; btn.textContent='Sending…'; }
-      /* `if(ok)` on the RESULT OBJECT was true for every outcome this function
-         has - including {ok:false} from the catch and from having no backend at
-         all - so the failure message below was unreachable and the button said
-         "check your inbox" whatever happened. Somebody locked out of their
-         account waits for an email that was never sent. Three real outcomes,
-         told apart. */
-      const res=await sendPasswordReset(email) || { ok:false, sent:false };
-      if(btn){ btn.disabled=false; btn.textContent='Send reset link'; }
-      if(res.ok && res.sent){
-        sm('Reset link sent to '+email+'. Check your inbox and follow the link to set a new password.',true);
-      } else if(res.ok){
-        /* The server accepted it and sent nothing, which is what it does with no
-           email provider configured. Saying "check your inbox" here is the same
-           lie with extra steps. */
-        sm('No email was sent - this deployment has no email provider connected, so AMV has no way to deliver the link. Nothing is wrong with your account.',false);
-      } else {
-        sm('Couldn\u2019t send the reset email'+(res.error?' ('+res.error+')':'')+'. Nothing was sent - please try again.',false);
-      }
-    });
+    /* THE SAME CODE AS "FORGOT PASSWORD", INSIDE AMV (Dec 22). This used to email a
+       link to a page of its own - English in every language, and it ended with
+       signing in again. Both prove the same thing, that the address is theirs. */
+    on($('reset-pw-btn'),'click',()=>openForgot(S.user&&S.user.email, true));
 
   } else if(sp==='privacy'){
     pane.innerHTML=

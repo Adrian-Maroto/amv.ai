@@ -374,7 +374,7 @@ async function adminUser(request, env) {
   { const g = await _adminGate(request, env, 'user.write', 60, 2000); if (g) return g; }
   const body = await request.json().catch(() => ({}));
   const email = String(body.email || '').toLowerCase().trim();
-  if (!email) return json({ error: 'email required' }, 400);
+  if (!email) return json({ error: 'Enter a valid email address.' }, 400);
   const month = monthKey(), today = todayKey();
 
   if (body.action === 'setPlan' && body.plan) {

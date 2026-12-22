@@ -1,23 +1,4 @@
 {
- "Send reset link": {
-  "es": "Enviar enlace de restablecimiento",
-  "zh": "发送重置链接",
-  "hi": "रीसेट लिंक भेजें",
-  "ar": "إرسال رابط إعادة التعيين",
-  "pt": "Enviar link de redefinição",
-  "fr": "Envoyer le lien de réinitialisation",
-  "de": "Link zum Zurücksetzen senden",
-  "ja": "リセットリンクを送信",
-  "ru": "Отправить ссылку для сброса",
-  "id": "Kirim tautan atur ulang",
-  "bn": "রিসেট লিংক পাঠান",
-  "ur": "ری سیٹ لنک بھیجیں",
-  "tr": "Sıfırlama bağlantısı gönder",
-  "vi": "Gửi liên kết đặt lại",
-  "it": "Invia link di reimpostazione",
-  "ko": "재설정 링크 보내기",
-  "ta": "மீட்டமைப்பு இணைப்பை அனுப்பு"
- },
  "Senior code reviewer": {
   "es": "Revisor de código sénior",
   "zh": "资深代码审查员",

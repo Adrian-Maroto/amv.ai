@@ -147,7 +147,7 @@ async function teamSso(request, env){
     const domain = _ssoDomain(body.domain);
     if(!domain) return json({ error:'That is not a domain, like yourcompany.com.', code:'bad_domain' }, 400);
     if(SSO_PUBLIC_DOMAINS.has(domain))
-      return json({ error:'Anybody can make an address at ' + domain + ', so it cannot be a company’s domain.', code:'public_domain' }, 400);
+      return json({ ..._say('Anybody can make an address at {0}, so it cannot be a school’s or a company’s domain.', domain), code:'public_domain' }, 400);
     const clientId = String(body.clientId || '').trim();
     const secret = String(body.clientSecret || '');
     if(!clientId || clientId.length > 300) return json({ error:'Put in the client ID your provider gave you.', code:'bad_client' }, 400);
@@ -159,7 +159,7 @@ async function teamSso(request, env){
     let sealed = cur && cur.sealed;
     if(secret){
       try{ sealed = await connSeal(env, { s: secret }); }
-      catch(e){ return json({ error:'Company sign-in needs this deployment’s connection key (CONNECT_KEY) to keep the secret safe.', code:'needs_service' }, 503); }
+      catch(e){ return json({ error:'Company sign-in is not ready on this AMV yet.', code:'needs_service' }, 503); }
     }
     /* Changing the domain un-proves it: the proof was for the old one. */
     const sameDomain = !!(cur && cur.domain === domain);
@@ -193,7 +193,7 @@ async function teamSso(request, env){
        take it - the first has to let it go. */
     const holder = await env.AMV_KV.get('ssodom:' + cur.domain);
     if(holder && holder !== team.id)
-      return json({ error:'Another AMV team already signs in with ' + cur.domain + '.', code:'domain_taken' }, 409);
+      return json({ ..._say('Another AMV team already signs in with {0}.', cur.domain), code:'domain_taken' }, 409);
     await env.AMV_KV.put('ssodom:' + cur.domain, team.id);
     let out;
     try{ out = await _withTeam(env, team.id, (fresh) => { if(fresh && fresh.sso && fresh.sso.domain === cur.domain){ fresh.sso.verified = true; } return fresh && fresh.sso; }); }
@@ -334,29 +334,29 @@ async function authSsoFinish(request, env){
      caller only, before anything is exchanged; one that cannot answer is a
      try-again, never a pass. */
   const spent = await _claimOnceDetail(env, 'ssost', state, SSO_STATE_TTL_S + 60);
-  if(spent.unavailable) return json({ error:'AMV could not finish signing you in just now. Start again in a moment.', code:'sso_busy' }, 503, { 'Retry-After':'5' });
+  if(spent.unavailable) return json({ error:'AMV could not finish signing you in just now. Nothing was signed in. Try again in a moment.', code:'sso_busy' }, 503, { 'Retry-After':'5' });
   if(!spent.claimed) return json({ error:'That sign-in expired or was already used. Start again.', code:'sso_bad_state' }, 400);
   const raw = await env.AMV_KV.get('ssost:' + state);
   if(!raw) return json({ error:'That sign-in expired or was already used. Start again.', code:'sso_bad_state' }, 400);
   try{ await env.AMV_KV.delete('ssost:' + state); }catch(e){ /* already spent by the claim above */ }
   const st = _safeJson(raw) || {};
-  if(Date.now() - (+st.at || 0) > SSO_STATE_TTL_S * 1000) return json({ error:'That sign-in expired. Start again.', code:'sso_bad_state' }, 400);
+  if(Date.now() - (+st.at || 0) > SSO_STATE_TTL_S * 1000) return json({ error:'That sign-in expired or was already used. Start again.', code:'sso_bad_state' }, 400);
   const team = await DB.get(env, 'team', String(st.teamId || ''));
   if(!team || !team.sso || !team.sso.verified) return json({ error:'Your company no longer signs in this way.', code:'sso_off' }, 400);
-  const refuse = (why, msg) => { audit(env, 'sso_refused', { team: team.id, why }); return json({ error: msg, code: why }, 401); };
+  const refuse = (why, msg) => { audit(env, 'sso_refused', { team: team.id, why }); return json({ ...(typeof msg === 'string' ? { error: msg } : msg), code: why }, 401); };
   let disc, secret;
-  try{ disc = await _ssoDiscover(team.sso.issuer); }catch(e){ return json({ error:'Your company’s sign-in could not be reached.', code:'sso_unavailable' }, 503); }
+  try{ disc = await _ssoDiscover(team.sso.issuer); }catch(e){ return json({ error:'Your company’s sign-in could not be reached. Try again, or tell whoever runs it.', code:'sso_unavailable' }, 503); }
   if(disc.issuer !== team.sso.issuer) return refuse('sso_wrong_issuer', 'Your company’s sign-in settings changed. Ask whoever runs it to check them in AMV.');
-  try{ secret = (await connOpen(env, team.sso.sealed)).s; }catch(e){ return json({ error:'Company sign-in is not set up correctly on this deployment.', code:'needs_service' }, 503); }
+  try{ secret = (await connOpen(env, team.sso.sealed)).s; }catch(e){ return json({ error:'Company sign-in is not ready on this AMV yet.', code:'needs_service' }, 503); }
   let tok;
   try{
     const g = await fetchGuarded(disc.token, { method:'POST', headers:{ 'Content-Type':'application/x-www-form-urlencoded', Accept:'application/json' },
       body: new URLSearchParams({ grant_type:'authorization_code', code, redirect_uri:_appRoot(env), client_id:team.sso.clientId,
                                   client_secret:secret, code_verifier:st.verifier }).toString() }, 15000);
-    if(g.blocked) return json({ error:'Your company’s sign-in could not be reached.', code:'sso_unavailable' }, 503);
+    if(g.blocked) return json({ error:'Your company’s sign-in could not be reached. Try again, or tell whoever runs it.', code:'sso_unavailable' }, 503);
     tok = _safeJson(await _rmcpText(g.response, 200000)) || {};
     if(!g.response.ok || !tok.id_token) return refuse('sso_exchange_failed', 'Your company’s system did not confirm the sign-in. Try again.');
-  }catch(e){ return json({ error:'Your company’s sign-in could not be reached.', code:'sso_unavailable' }, 503); }
+  }catch(e){ return json({ error:'Your company’s sign-in could not be reached. Try again, or tell whoever runs it.', code:'sso_unavailable' }, 503); }
   let claims;
   try{ claims = await _ssoVerifyIdToken(tok.id_token, { issuer: team.sso.issuer, clientId: team.sso.clientId, jwks: disc.jwks }, st.nonce); }
   catch(e){ return refuse(String(e.message || 'sso_bad_token'), 'Your company’s system sent a sign-in AMV could not verify, so you were not signed in.'); }
@@ -364,7 +364,7 @@ async function authSsoFinish(request, env){
   if(!email) return refuse('sso_no_email', 'Your company’s system did not say which email address this is. Whoever runs it needs to include the email claim.');
   if(claims.email_verified === false || claims.email_verified === 'false') return refuse('sso_unverified', 'Your company’s system says this address is not verified.');
   /* Only the proved domain. The provider is the team's; addresses elsewhere are not. */
-  if(_ssoDomainOf(email) !== team.sso.domain) return refuse('sso_wrong_domain', 'That account is not at ' + team.sso.domain + ', so it cannot sign in through this company.');
+  if(_ssoDomainOf(email) !== team.sso.domain) return refuse('sso_wrong_domain', _say('That account is not at {0}, so it cannot sign in through this company.', team.sso.domain));
   const prior = await env.AMV_KV.get('userteam:' + email);
   if(prior && prior !== team.id){
     const other = await DB.get(env, 'team', prior);
@@ -384,11 +384,11 @@ async function authSsoFinish(request, env){
   const verifiedClaim = claims.email_verified === true || claims.email_verified === 'true';
   const bindKey = 'ssosub:' + (await _sha256Hex(iss + '\n' + sub));
   let boundTo = null;
-  try{ boundTo = await env.AMV_KV.get(bindKey); }catch(e){ return json({ error:'AMV could not finish signing you in just now. Start again in a moment.', code:'sso_busy' }, 503, { 'Retry-After':'5' }); }
+  try{ boundTo = await env.AMV_KV.get(bindKey); }catch(e){ return json({ error:'AMV could not finish signing you in just now. Nothing was signed in. Try again in a moment.', code:'sso_busy' }, 503, { 'Retry-After':'5' }); }
   if(boundTo && boundTo !== email)
     return refuse('sso_email_changed', 'Your company’s system now gives this person a different email address than before, so AMV opened neither account. Ask whoever runs AMV for your company to contact support.');
   let existing = null;
-  try{ existing = await DB.getStrict(env, 'acct', email); }catch(e){ return json({ error:'AMV could not finish signing you in just now. Start again in a moment.', code:'sso_busy' }, 503, { 'Retry-After':'5' }); }
+  try{ existing = await DB.getStrict(env, 'acct', email); }catch(e){ return json({ error:'AMV could not finish signing you in just now. Nothing was signed in. Try again in a moment.', code:'sso_busy' }, 503, { 'Retry-After':'5' }); }
   const mismatch = 'This address belongs to an AMV account that your company’s system gave to a different person before, so AMV did not open it. Ask whoever runs AMV for your company to contact support.';
   if(existing){
     const b = existing.sso;
@@ -415,7 +415,7 @@ async function authSsoFinish(request, env){
     if(clash) return refuse('sso_subject_mismatch', mismatch);
   }
   try{ if(boundTo !== email) await env.AMV_KV.put(bindKey, email); }
-  catch(e){ return json({ error:'AMV could not finish signing you in just now. Start again in a moment.', code:'sso_busy' }, 503, { 'Retry-After':'5' }); }
+  catch(e){ return json({ error:'AMV could not finish signing you in just now. Nothing was signed in. Try again in a moment.', code:'sso_busy' }, 503, { 'Retry-After':'5' }); }
   if(fed.squatted) audit(env, 'sso_cleared_unconfirmed_password', { team: team.id });
   const acct = fed.acct, created = fed.created;
   if(created){
@@ -432,7 +432,7 @@ async function authSsoFinish(request, env){
         team_gone: ['Your company no longer signs in this way.', 400, 'sso_off'],
         in_other_team: ['This account is in another AMV team. Leave it first, then sign in with your company.', 409, 'already_in_team'],
         owns_other_team: ['This account runs another AMV team, so it cannot sign in through your company.', 409, 'already_in_team'],
-        join_incomplete: ['AMV could not finish signing you in. Nothing was changed - please try again.', 503] }[added.code];
+        join_incomplete: ['AMV could not finish signing you in just now. Nothing was signed in. Try again in a moment.', 503] }[added.code];
       return say ? json({ error: say[0], code: say[2] || added.code }, say[1]) : added.res;
     }
   }
