@@ -418,7 +418,7 @@ function renderSetPane(){
     });
     return;
   }
-  _renderSetPaneInner();
+  _renderSetPaneInner(); _dirFields($('set-pane'));
   try{ const sp = S.settingsPane || 'account';
        if(sp !== _setPaneShown){ _setPaneShown = sp; document.querySelectorAll('.settings-content').forEach(el => { el.scrollTop = 0; }); } }catch(e){}
   _killTokenAutofill(); try{ if(_lang()!=='auto'&&_lang()!=='en') _translateUI(); }catch(e){ console.error('Translate UI error in renderSetPane', e); } }

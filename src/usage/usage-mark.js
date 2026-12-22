@@ -140,7 +140,7 @@
     const place_ = () => {
       if (!pop) return;
       const r = b.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
-      pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, r.right - w)) + 'px';
+      pop.style.left = Math.max(8, Math.min(innerWidth - w - 8, document.documentElement.dir === 'rtl' ? r.left : r.right - w)) + 'px';
       pop.style.top = (r.top - h - 8 >= 8 ? r.top - h - 8 : Math.min(innerHeight - h - 8, r.bottom + 8)) + 'px';
     };
     place_();
@@ -179,7 +179,7 @@
 .usage-pop-bar{height:4px;border-radius:2px;background:var(--s4);overflow:hidden}
 .usage-pop-fill{height:100%;background:var(--accent)}.usage-pop-fill.near{background:var(--gold)}.usage-pop-fill.full{background:var(--red)}
 .usage-pop-note{margin:0 0 var(--sp-3);color:var(--mu);font-size:var(--t-sm)}
-.usage-pop-all{display:block;width:100%;margin-top:var(--sp-1);padding:var(--sp-2) 0;border:0;border-top:1px solid var(--bd);background:none;color:var(--tx);font:inherit;font-size:var(--t-sm);text-align:right;cursor:pointer}
+.usage-pop-all{display:block;width:100%;margin-top:var(--sp-1);padding:var(--sp-2) 0;border:0;border-top:1px solid var(--bd);background:none;color:var(--tx);font:inherit;font-size:var(--t-sm);text-align:end;cursor:pointer}
 .usage-pop-all:hover{color:var(--accent)}
 @media (pointer:coarse){.usage-mark{width:44px;height:44px}.usage-pop-all{min-height:44px}}
 #cib:has(.usage-mark){grid-template-columns:auto auto minmax(0,1fr) auto auto auto auto!important}

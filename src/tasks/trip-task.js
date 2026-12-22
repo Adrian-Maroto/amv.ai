@@ -85,7 +85,7 @@ async function _taskRun(mode){
   }catch(err){
     $('tp-status').style.display='none';
     $('tp-result').innerHTML='<div class="tp-err"><b>Could not complete.</b><br>'+escH(err.message)+(/key/i.test(err.message)?'<br><br>The AMV engine needs to be connected by the workspace owner.':'')+'</div>';
-    $('tp-actions').innerHTML='<button class="btn" id="tp-back2">← Back</button>';
+    $('tp-actions').innerHTML='<button class="btn" id="tp-back2"><span class="flip" aria-hidden="true">←</span> Back</button>';
     on($('tp-back2'),'click',()=>task(mode));
   }
 }

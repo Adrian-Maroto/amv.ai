@@ -343,11 +343,11 @@ function _hoFieldOk(el){
 .ho-page .ho-top{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);flex-wrap:wrap}
 .ho-page .ho-see{min-height:44px}
 .ho-page .ho-kind{font-size:var(--t-xs);color:var(--mu);border:1px solid var(--bd);border-radius:var(--r-pill);padding:1px 8px}
-.ho-page .ho-hist{margin:var(--sp-2) 0 0;padding-left:var(--sp-4);color:var(--mu);font-size:var(--t-sm)}
+.ho-page .ho-hist{margin:var(--sp-2) 0 0;padding-inline-start:var(--sp-4);color:var(--mu);font-size:var(--t-sm)}
 .ho-page .ho-err{padding:var(--sp-4);border:1px solid var(--bd);border-radius:var(--r-md);display:flex;gap:var(--sp-3);align-items:center;flex-wrap:wrap}
 .ho-page .ho-err p{margin:0}
 .ho-page .ho-err-line{color:var(--mu);font-size:var(--t-sm);margin:0 0 var(--sp-3)}
-.ho-bar{position:fixed;top:calc(var(--nav-h,56px) + 8px);left:50%;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:var(--sp-3);max-width:calc(100vw - 32px);padding:4px 4px 4px var(--sp-4);border:1px solid var(--bd);border-radius:var(--r-pill);background:var(--s1);box-shadow:var(--sh-md);font-size:var(--t-sm);color:var(--tx)}
+.ho-bar{position:fixed;top:calc(var(--nav-h,56px) + 8px);left:50%;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:var(--sp-3);max-width:calc(100vw - 32px);padding-block:4px;padding-inline:var(--sp-4) 4px;border:1px solid var(--bd);border-radius:var(--r-pill);background:var(--s1);box-shadow:var(--sh-md);font-size:var(--t-sm);color:var(--tx)}
 .ho-bar-t{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ho-bar .ho-bar-b{flex:none;min-height:44px;border-radius:var(--r-pill)}
 /* On a phone the four tabs sit two by two, in even columns. */

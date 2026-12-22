@@ -60,6 +60,7 @@ const on = (el, ev, fn) => {
    this dialog - even though the backdrop no longer calls it. */
 const onBackdrop = (el, fn) => {
   if(!el || typeof fn!=='function') return;
+  _dirFields(el);                         // what a field opens with reads its own way
   el.addEventListener('click', (e) => {
     if(e.target !== e.currentTarget) return;
     const panel = el.firstElementChild;
@@ -3100,7 +3101,7 @@ function _showModalAsync({title, body, okText='OK', cancelText, placeholder, def
     const r=$('ovr'); if(!r){ resolve(null); return; }
     r.innerHTML=
       '<div class="ov" id="modal-bg"><div class="ob" id="modal-box" style="max-width:520px;min-width:320px;cursor:auto;position:relative">'+
-        '<button class="oc" id="modal-close" aria-label="Close" style="position:absolute;top:10px;right:10px">×</button>'+
+        '<button class="oc" id="modal-close" aria-label="Close" style="position:absolute;top:10px;inset-inline-end:10px">×</button>'+
         (title?'<h2 style="margin-bottom:10px">'+escH(title)+'</h2>':'')+
         '<div class="ob-sub" style="margin-bottom:16px;white-space:pre-wrap;line-height:1.5">'+escH(body)+'</div>'+
         (figure && /^data:image\//.test(String(figure.src||'')) && safeMediaSrc(figure.src)
@@ -6955,7 +6956,7 @@ function _bnBuild(at){
   });
   document.body.appendChild(m);
   const r = at.getBoundingClientRect();
-  m.style.left = Math.max(8, Math.min(r.left, innerWidth - m.offsetWidth - 8)) + 'px';
+  m.style.left = _menuX(r, m.offsetWidth);
   m.style.top = (r.top - m.offsetHeight - 8) + 'px';
   setTimeout(() => document.addEventListener('click', function x(e){ if(!m.contains(e.target)){ m.remove(); document.removeEventListener('click', x); } }), 30);
   try{ m.firstChild.focus(); }catch(e){}
@@ -8090,7 +8091,7 @@ function addToProject(id){
   const ws=Array.isArray(S.workspaces)?S.workspaces:[];
   const r=$('ovr'); if(!r) return;
   const list = ws.length
-    ? ws.map(w=>'<button class="proj-pick" data-wid="'+w.id+'" style="display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 12px;border:1px solid var(--bd);background:var(--s2);border-radius:var(--r-md);color:var(--tx);cursor:pointer;margin-bottom:8px;font-size:var(--t-md)"><span style="font-size:var(--t-xl)">'+_safeIcon(w.icon||'\uD83D\uDCC1')+'</span>'+escH(w.name||'Project')+'</button>').join('')
+    ? ws.map(w=>'<button class="proj-pick" data-wid="'+w.id+'" style="display:flex;align-items:center;gap:10px;width:100%;text-align:start;padding:11px 12px;border:1px solid var(--bd);background:var(--s2);border-radius:var(--r-md);color:var(--tx);cursor:pointer;margin-bottom:8px;font-size:var(--t-md)"><span style="font-size:var(--t-xl)">'+_safeIcon(w.icon||'\uD83D\uDCC1')+'</span>'+escH(w.name||'Project')+'</button>').join('')
     : '<p class="ob-sub">No projects yet. Create one in Projects first.</p>';
   r.innerHTML=
     '<div class="ov" id="ap-bg"><div class="ob">'+
@@ -8907,7 +8908,45 @@ function T(s){ const code=_lang(); if(code==='auto'||code==='en') return s; let 
   return s; }
 /* T() for a sentence with things in it: _tf('Added to {0}', name). They go in after
    the look-up, so a name is never taken for a word to translate. */
-function _tf(s, ...v){ return v.reduce((o, x, i) => o.split('{' + i + '}').join(String(x)), T(s)); }
+function _tf(s, ...v){ return v.reduce((o, x, i) => o.split('{' + i + '}').join(_iso(x)), T(s)); }
+/* WHICH WAY A TEXT READS (Dec 22). Arabic, Urdu, Hebrew and Persian run right to left,
+   and nothing said so about what a person writes or AMV answers: on an English screen
+   an Arabic sentence had its full stop at the wrong end, on an Arabic one a list lost
+   its numbers and an English sentence began with its full stop.
+
+   The browser's own dir=auto looks at the first letter alone, so "AMV هي أداة" read as
+   English, and an empty box on an Arabic page turned to the left. Here the words are
+   counted: most of them decide, and only when they are nearly even does the first one.
+   `base` is what the text sits in: a list of Arabic words in an English answer stays
+   where the answer is until more than half of it is Arabic, and a short name in an
+   Arabic answer stays on the right. */
+const _RTL_CH=/[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/;
+const _rtlPage=()=>document.documentElement.dir==='rtl';
+function _dirOf(text, base){
+  const w=String(text||'').slice(0,6000).replace(/https?:\/\/\S+|\S+@\S+|`[^`\n]*`/g,' ').match(/[\p{L}\p{M}]+/gu)||[];
+  if(!w.length) return base||'';
+  const r=w.filter(x=>_RTL_CH.test(x)).length/w.length;
+  if(base==='ltr') return r>.5?'rtl':'ltr';
+  if(base==='rtl') return r<.1&&w.length>3?'ltr':'rtl';
+  return r>=.5?'rtl':r<=.15?'ltr':_RTL_CH.test(w[0])?'rtl':'ltr';
+}
+/* The attribute for an element that holds such a text - and nothing at all where every
+   word and the page run left to right, so those pages are what they were. */
+function _dirAttr(text){ const d=(_rtlPage()||_RTL_CH.test(String(text||'')))?_dirOf(text):''; return d?' dir="'+d+'"':''; }
+/* The same for a name in a list, which reads its own way and stays on the list's side
+   (LAYER A582): a title in English was cut off at its beginning on an Arabic page. */
+function _ownAttr(text){ const d=_dirAttr(text); return d?d+' data-own':''; }
+/* Where a menu opens under what was pressed: from its start edge, kept on the screen. */
+function _menuX(r, w){ return Math.max(8, Math.min(_rtlPage()?r.right-w:r.left, innerWidth-w-8))+'px'; }
+/* A name put into a right-to-left sentence keeps its own order: "#team", not "team#". */
+function _iso(x){ x=String(x); return _rtlPage()&&/[A-Za-z#@]/.test(x)?'\u2068'+x+'\u2069':x; }
+function _setDir(el, text){ const d=(_rtlPage()||_RTL_CH.test(String(text||'')))?_dirOf(text):''; if(d){ if(el.dir!==d) el.dir=d; } else if(el.dir) el.removeAttribute('dir'); }
+/* What is typed turns as it is typed; a box somebody has emptied goes back to the page's side. */
+function _fieldDir(e){
+  const f=e&&e.target; if(f&&f.matches&&f.matches('textarea,input:not([type]),input[type=text],input[type=search]')&&f.dataset.dir!=='keep') _setDir(f, f.value);
+}
+function _dirFields(root){ try{ if(root) root.querySelectorAll('textarea,input').forEach(f=>{ if(f.value) _fieldDir({target:f}); }); }catch(e){} }
+try{ ['input','focusin'].forEach(k=>document.addEventListener(k,_fieldDir,true)); }catch(e){}
 function _applyDir(){ try{ const code=_lang(); document.documentElement.dir=(RTL_LANGS.indexOf(code)>=0?'rtl':'ltr'); document.documentElement.lang=(code==='auto'?'en':code); }catch(e){} }
 /* Translate the static UI chrome. Stores each element's English source once,
    then re-applies T() on every language change so switching is reversible. */
@@ -9897,7 +9936,23 @@ function md(text) {  if(!text) return '';
      the line breaks that were only there to separate them. */
   t = t.replace(/(?:<br>\s*)*\u0000B(\d+)\u0000(?:\s*<br>)*/g, (_, i) => _keep[+i])
        .replace(/\u0000I(\d+)\u0000/g, (_, i) => _keep[+i]);
-  return t;
+  return _mdDir(t, text);
+}
+/* EACH PART OF AN ANSWER READS ITS OWN WAY (Dec 22): a paragraph, a whole list with
+   what is nested in it, a table, a quote; code always left to right. Nothing is touched
+   when neither the page nor the answer has a right-to-left letter in it. */
+function _mdDir(h, text){
+  if(!_rtlPage() && !_RTL_CH.test(text)) return h;
+  const base=_dirOf(String(text).replace(/```[\s\S]*?(?:```|$)/g,' '))||(_rtlPage()?'rtl':'ltr');
+  const set=(tag, inner)=>tag.slice(0,-1)+' dir="'+_dirOf(inner.replace(/<pre[\s\S]*?<\/pre>|<code[\s\S]*?<\/code>|<[^>]+>/g,' '), base)+'">';
+  h=h.replace(/(<(p|h[1-6]|blockquote|table)(?:\s[^>]*)?>)([\s\S]*?)(?=<\/\2>)/g, (_, tag, n, x)=>set(tag, x)+x).replace(/<(pre|code)(?=[\s>])/g, '<$1 dir="ltr"');
+  let deep=0, at=0, tag='', out='';
+  h.replace(/<(\/?)[uo]l\b[^>]*>/g, (m, close, i)=>{
+    if(!close){ if(!deep++){ out+=h.slice(at,i); tag=m; at=i+m.length; } }
+    else if(!--deep){ const x=h.slice(at,i); out+=set(tag,x)+x; at=i; }
+    return m;
+  });
+  return out+h.slice(at);
 }
 /* A run of markdown list lines as nested HTML lists, by indentation. Its own
    function so md() reads as a list of passes and this can be held to account. */
@@ -11802,7 +11857,7 @@ function _retryWithOpen(anchor){
     + '<span class="inp-model-dot" style="background:' + escH(MODELS[k].color || 'var(--accent)') + '"></span>' + escH(MODELS[k].label) + '</button>').join('');
   document.body.appendChild(menu);
   const r = (anchor || document.body).getBoundingClientRect();
-  menu.style.left = Math.max(8, Math.min(r.left, innerWidth - menu.offsetWidth - 8)) + 'px';
+  menu.style.left = _menuX(r, menu.offsetWidth);
   menu.style.top = Math.max(8, Math.min(r.bottom + 4, innerHeight - menu.offsetHeight - 8)) + 'px';
   menu.querySelectorAll('[data-rw]').forEach(b => b.addEventListener('click', () => {
     menu.remove();
@@ -11837,7 +11892,7 @@ function _rewriteOpen(anchor){
   _RW_ASKS.forEach((a, i) => { const x = document.createElement('button'); x.type = 'button'; x.className = 'ctxi'; x.setAttribute('role', 'menuitem'); x.setAttribute('data-rwa', i); x.textContent = T(a[0]); menu.append(x); });
   document.body.appendChild(menu);
   const r = (anchor || document.body).getBoundingClientRect();
-  menu.style.left = Math.max(8, Math.min(r.left, innerWidth - menu.offsetWidth - 8)) + 'px';
+  menu.style.left = _menuX(r, menu.offsetWidth);
   menu.style.top = Math.max(8, Math.min(r.bottom + 4, innerHeight - menu.offsetHeight - 8)) + 'px';
   menu.querySelectorAll('[data-rwa]').forEach(b => b.addEventListener('click', () => {
     menu.remove();
@@ -12152,7 +12207,7 @@ function showModelPicker(){
   menu.style.cssText=
     (up ? 'bottom:'+(window.innerHeight-rect.top+GAP)+'px'
         : 'top:'+(rect.bottom+GAP)+'px')+
-    ';right:'+right+'px'+
+    (_rtlPage() ? ';left:'+Math.max(EDGE, Math.min(rect.left, window.innerWidth-EDGE-width)) : ';right:'+right)+'px'+
     ';max-height:'+room+'px;overflow-y:auto';
   const bars=(c)=>{ if(c===0) return '<span class="mp-auto">\u21c6</span>'; let h=''; for(let i=1;i<=4;i++) h+='<span class="mp-bar'+(i<=c?' on':'')+'"></span>'; return h; };
   /* Apex says what is left of its week, from the server's count (usage-mark.js). */
@@ -12469,7 +12524,7 @@ function _openReactPicker(idx, anchorBtn){
   pick.innerHTML=_REACTION_SET.map(e=>'<button class="react-opt" data-emoji="'+escH(e)+'" data-idx="'+idx+'">'+e+'</button>').join('');
   document.body.appendChild(pick);
   const rect=anchorBtn.getBoundingClientRect();
-  pick.style.left=Math.max(8,Math.min(rect.left, window.innerWidth-pick.offsetWidth-8))+'px';
+  pick.style.left=_menuX(rect, pick.offsetWidth);
   pick.style.top=(rect.top-pick.offsetHeight-6+window.scrollY)+'px';
   pick.querySelectorAll('.react-opt').forEach(b=>{
     b.addEventListener('click',(ev)=>{ ev.stopPropagation(); _toggleReaction(parseInt(b.dataset.idx), b.dataset.emoji); pick.remove(); });
@@ -12740,7 +12795,7 @@ function _openResearchMenu(){
      heading went 30-40px above the window. */
   const r=btn.getBoundingClientRect(), vv=window.visualViewport, vh=vv?vv.height:window.innerHeight, vw=vv?vv.width:window.innerWidth;
   const h=menu.offsetHeight, w=menu.offsetWidth;
-  menu.style.left=Math.max(8, Math.min(r.left, vw-w-8))+'px';
+  menu.style.left=Math.max(8, Math.min(_rtlPage()?r.right-w:r.left, vw-w-8))+'px';
   if(r.top-8-h >= 8){ menu.style.bottom=(window.innerHeight-r.top+8)+'px'; menu.style.top='auto'; }
   else { menu.style.bottom='auto'; menu.style.top=Math.max(8, Math.min(r.bottom+8, vh-h-8))+'px'; if(h > vh-16){ menu.style.maxHeight=(vh-16)+'px'; menu.style.overflowY='auto'; } }
   /* The keyboard the model picker has (A05): focus on the first choice,
@@ -13042,6 +13097,7 @@ function _streamBubbleUpdate(streamIdx, text, activity){
     const el=_streamBubbleEl;
     if(!el || !el.isConnected){ _streamBubbleEl=null; return; }
     if(!el.classList.contains('mb-streaming')) el.classList.add('mb-streaming');
+    _setDir(el, _streamPending);
     el.innerHTML = md(_streamPending) + _activityHTML(_streamActivity) + '<span class="stream-cursor"></span>';
     // keep pinned to bottom only if the user is already near the bottom
     const nearBottom = cm.scrollHeight - cm.scrollTop - cm.clientHeight < 120;
@@ -13436,7 +13492,7 @@ function renderChatMsgs() {
       '</div>'+
       _reactionsHTML(m,i));    return '<div class="mr '+(isU?'u':'')+(_quiet?' mq':'')+'"><div class="mav '+(isU?'u':'ai')+'">'+(isU?ini:'A')+'</div>'+
       '<div class="mwrap">'+_tookHTML(m, isU)+(!isU&&m._noWeb?'<p class="msg-noweb">'+escH(m._noWeb)+'</p>':'')+
-      '<div class="mb '+(isU?'u':'ai')+(m.streaming&&typeof m.c==='string'&&m.c.length?' mb-streaming':'')+'">'+content+'</div>'+actions+'</div></div>';
+      '<div class="mb '+(isU?'u':'ai')+(m.streaming&&typeof m.c==='string'&&m.c.length?' mb-streaming':'')+'"'+_dirAttr(isU?_msgSaid(m):rawText)+'>'+content+'</div>'+actions+'</div></div>';
   }).join('')+
   (_busyHere()?'<div class="mr"><div class="mav ai">A</div><div class="mwrap"><div class="mb ai"><div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div></div></div>':'')+
   // One earned next step after a complete answer (AMV-073). Usually nothing.
@@ -13775,9 +13831,10 @@ function _answerMoreToggle(btn){
     /* Kept inside the window. The row sits wherever the answer ends, which on
        a phone can be the right-hand edge; a menu hanging off it is a menu
        half of which cannot be tapped. */
-    menu.style.left = '';
-    const r = menu.getBoundingClientRect(), edge = (window.innerWidth || 0) - 8;
-    if(r.right > edge) menu.style.left = Math.round(Math.max(8 - r.left, -(r.right - edge))) + 'px';
+    menu.style.insetInlineStart = '';
+    const r = menu.getBoundingClientRect(), edge = (window.innerWidth || 0) - 8, back = _rtlPage();
+    const over = back ? 8 - r.left : r.right - edge, room = back ? edge - r.right : r.left - 8;
+    if(over > 0) menu.style.insetInlineStart = -Math.round(Math.min(over, room)) + 'px';
     const first = menu.querySelector('.mact-mi'); if(first) first.focus();
   }
 }
@@ -14454,7 +14511,7 @@ function renderHist(){
       '<svg class="hiic" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">'+
         (cv.starred?'<path d="M12 17v5"/><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3z"/>':'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>') +
       '</svg>'+
-      '<span class="hit">'+escH(cv.title||'New Conversation')+'</span>'+
+      '<span class="hit"'+_ownAttr(cv.title)+'>'+escH(cv.title||'New Conversation')+'</span>'+
       '<button class="hidots" title="More" data-hact="menu" data-hid="'+cv.id+'" aria-label="Options">'+
         '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>'+
       '</button>'+
@@ -14520,7 +14577,7 @@ function showConvMenu(e,id){
   document.querySelectorAll('.ctxm').forEach(m=>m.remove());
   const menu=document.createElement('div');
   menu.className='ctxm cm-menu'; menu.setAttribute('role','menu');
-  menu.style.left=Math.min(e.clientX,window.innerWidth-200)+'px';
+  menu.style.left=(_rtlPage()?Math.max(8,e.clientX-200):Math.min(e.clientX,window.innerWidth-200))+'px';
   menu.style.visibility='hidden';
   menu.style.top='0px';
   const c=S.convs.find(x=>x.id===id);
@@ -14556,7 +14613,7 @@ function showProfMenu(trigger) {
      account sat below it, unreachable on a 568px phone. It is as tall as
      the room below its button and scrolls inside. */
   const vh=(window.visualViewport&&window.visualViewport.height)||window.innerHeight;
-  menu.style.cssText='top:'+(rect.bottom+8)+'px;right:'+(window.innerWidth-rect.right)+'px;max-height:'+Math.max(160,vh-rect.bottom-16)+'px';
+  menu.style.cssText='top:'+(rect.bottom+8)+'px;'+(_rtlPage()?'left:'+rect.left:'right:'+(window.innerWidth-rect.right))+'px;max-height:'+Math.max(160,vh-rect.bottom-16)+'px';
   menu.setAttribute('role','menu'); menu.setAttribute('aria-label',T('Your account'));
   
   const _pk=loadStr('amv_plan')||'free';
@@ -15980,7 +16037,7 @@ function _attachMenu(anchor){
     + (anchor && anchor.id === 'att-btn' && $('research-btn') ? '<button type="button" class="ctxi" role="menuitem" data-att="research">' + escH(T('Research')) + '</button>' : '');
   document.body.appendChild(menu);
   const r = anchor.getBoundingClientRect();
-  menu.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 240)) + 'px';
+  menu.style.left = _menuX(r, 232);
   const above = r.top - menu.offsetHeight - 6;
   menu.style.top = (above > 8 ? above : Math.min(r.bottom + 4, window.innerHeight - menu.offsetHeight - 8)) + 'px';
   let keysOff = null;
@@ -22168,7 +22225,7 @@ function cwNeeds(jobId){
       + '<div class="cwk-list cwn-list">' + plan.map(row).join('') + '</div>'
       + (left.length ? '<p class="cwk-note">' + escH(T('You sign in on their own page; AMV never sees your password. Disconnect any time in Connections.')) + '</p>' : '')
       + '<div class="cwk-acts cwn-acts">'
-        + '<button class="btn bs" id="cwn-back" type="button">← ' + escH(T('Back to the job')) + '</button>'
+        + '<button class="btn bs" id="cwn-back" type="button"><span class="flip" aria-hidden="true">←</span> ' + escH(T('Back to the job')) + '</button>'
         + (left.length ? '' : '<button class="btn bp" id="cwn-on" type="button">'
             + escH(j.on ? T('Turn it off') : T('Run')) + '</button>')
       + '</div>'
@@ -24686,7 +24743,7 @@ function cwPeek(id){
                <button class="btn bp" id="cwp-save">${escH(T('Save schedule'))}</button>`
             : `<button class="btn bs" id="cwp-cancel">${escH(T('Close'))}</button>
                ${miss.length
-                  ? `<button class="btn bp" id="cwp-need-go2">${escH(T('Connect what it needs'))} →</button>`
+                  ? `<button class="btn bp" id="cwp-need-go2">${escH(T('Connect what it needs'))} <span class="flip" aria-hidden="true">→</span></button>`
                   /* Owner, Dec 9: "it says we need this, but it already says
                      connected - so you just press Continue". "Run" read as a
                      one-off; this switches the job on, on its schedule. */
@@ -31757,7 +31814,7 @@ function renderSetPane(){
     });
     return;
   }
-  _renderSetPaneInner();
+  _renderSetPaneInner(); _dirFields($('set-pane'));
   try{ const sp = S.settingsPane || 'account';
        if(sp !== _setPaneShown){ _setPaneShown = sp; document.querySelectorAll('.settings-content').forEach(el => { el.scrollTop = 0; }); } }catch(e){}
   _killTokenAutofill(); try{ if(_lang()!=='auto'&&_lang()!=='en') _translateUI(); }catch(e){ console.error('Translate UI error in renderSetPane', e); } }
@@ -32820,7 +32877,7 @@ try {
     var b=e.target.closest && e.target.closest('.snb'); if(!b) return;
     var lbl=b.getAttribute('data-label')|| (b.dataset?b.dataset.tab:'') ||''; if(!lbl) return;
     var r=b.getBoundingClientRect();
-    tip.textContent=lbl; tip.style.left=(r.right+10)+'px'; tip.style.top=(r.top+r.height/2)+'px'; tip.classList.add('on');
+    tip.textContent=lbl; tip.style.insetInlineStart=((_rtlPage()?innerWidth-r.left:r.right)+10)+'px'; tip.style.top=(r.top+r.height/2)+'px'; tip.classList.add('on');
   });
   document.addEventListener('mouseout',function(e){
     var b=e.target.closest && e.target.closest('.snb'); if(b) document.getElementById('amv-tip').classList.remove('on');
@@ -36335,7 +36392,7 @@ function _cdirFullHTML(){
       + '<div id="cdir-cc" class="cdir-cc" data-q="' + escH(q) + '"></div>'
     : '';
   return '<section class="cdir cdir-full">'
-    + '<button class="cdir-back" data-dact="cdirBack">← ' + escH(T('All categories')) + '</button>'
+    + '<button class="cdir-back" data-dact="cdirBack"><span class="flip" aria-hidden="true">←</span> ' + escH(T('All categories')) + '</button>'
     + found
     + '<div class="sec-head"><h3>' + escH(_cdirOpen.title) + '</h3>'
       + '<span class="sec-sub">' + escH(T('Every one of these runs on your own computer through the bridge, and AMV drives it.')) + '</span></div>'
@@ -40628,7 +40685,7 @@ function _schedEdit(id, drawn){
   const domOpts = Array.from({length:31},(_,i)=>`<option value="${i+1}"${(i+1)===dom?' selected':''}>${i>=28?escH(_tf('{0} (or the month\u2019s last day)', i+1)):i+1}</option>`).join('');
   r.innerHTML=`<div class="ov ape-ov" id="sce-bg"><div class="ape" role="dialog" aria-modal="true" aria-label="${escH(T('Edit this job'))}">
     <header class="ape-top">
-      <button class="pvw-back ape-back" data-dact="apvClose" aria-label="${escH(T('Back'))}">← <span>${escH(T('Back'))}</span></button>
+      <button class="pvw-back ape-back" data-dact="apvClose" aria-label="${escH(T('Back'))}"><span class="flip" aria-hidden="true">←</span> <span>${escH(T('Back'))}</span></button>
       <div class="ape-top-t">${escH(T('Edit this job'))}</div>
     </header>
     <div class="ape-body">

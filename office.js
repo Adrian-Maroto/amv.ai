@@ -926,7 +926,7 @@ function _exportMenu(idx, anchor){
     + item('pptx', T('PowerPoint deck (.pptx)')) + item('md', T('Markdown (.md)'));
   document.body.appendChild(menu);
   const r = anchor.getBoundingClientRect();
-  menu.style.left = Math.max(8, Math.min(r.left, window.innerWidth - 240)) + 'px';
+  menu.style.left = _menuX(r, 232);
   menu.style.top = Math.min(r.bottom + 4, window.innerHeight - menu.offsetHeight - 8) + 'px';
   menu.querySelectorAll('[data-exp]').forEach(b => b.addEventListener('click', () => { menu.remove(); exportMsgAs(idx, b.dataset.exp); }));
   const close = e => { if(!menu.contains(e.target)){ menu.remove(); document.removeEventListener('click', close); } };

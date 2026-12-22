@@ -69,7 +69,7 @@
     const h = Math.min(menu.scrollHeight, 360), below = innerHeight - r.bottom - 8, above = r.top - 8;
     const up = below < h && above > below;
     menu.style.maxHeight = Math.max(120, Math.min(360, up ? above : below)) + 'px';
-    menu.style.left = Math.max(8, Math.min(r.left, innerWidth - menu.offsetWidth - 8)) + 'px';
+    menu.style.left = _menuX(r, menu.offsetWidth);
     menu.style.top = (up ? Math.max(8, r.top - menu.offsetHeight - 4) : r.bottom + 4) + 'px';
     let at = -1;
     function mark(i){

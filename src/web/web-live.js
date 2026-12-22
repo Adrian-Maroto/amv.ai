@@ -16,7 +16,7 @@
 /* Its styles travel with it rather than in styles.css: only somebody watching
    a run ever needs them, and the page is at its weight ceiling. Same tokens as
    everything else, added once. */
-const _WLV_CSS = '.wlv{ position:fixed; right:var(--sp-4); top:calc(var(--nav-h, 56px) + var(--sp-3)); z-index:900; width:min(360px, calc(100vw - 2*var(--sp-4)));\n' +
+const _WLV_CSS = '.wlv{ position:fixed; inset-inline-end:var(--sp-4); top:calc(var(--nav-h, 56px) + var(--sp-3)); z-index:900; width:min(360px, calc(100vw - 2*var(--sp-4)));\n' +
   '  background:var(--s1); border:1px solid var(--bd); border-radius:var(--r-lg); box-shadow:var(--sh-lg); padding:var(--sp-3);\n' +
   '  display:flex; flex-direction:column; gap:var(--sp-2); }\n' +
   '.wlv-h{ display:flex; align-items:center; gap:var(--sp-2); }\n' +
@@ -36,12 +36,12 @@ const _WLV_CSS = '.wlv{ position:fixed; right:var(--sp-4); top:calc(var(--nav-h,
   '.wlv-take-row{ display:flex; flex-wrap:wrap; gap:var(--sp-2); }\n' +
   '.wlv-take-row input{ flex:1; min-width:0; min-height:44px; }\n' +
   '.wlv-take .btn{ min-height:44px; }\n' +
-  '.wlv-steps{ margin:0; padding-left:var(--sp-5); max-height:140px; overflow:auto; font-size:var(--t-sm); color:var(--tx); display:flex; flex-direction:column; gap:2px; }\n' +
+  '.wlv-steps{ margin:0; padding-inline-start:var(--sp-5); max-height:140px; overflow:auto; font-size:var(--t-sm); color:var(--tx); display:flex; flex-direction:column; gap:2px; }\n' +
   '.wlvt-f{ display:flex; flex-direction:column; gap:var(--sp-1); margin-top:var(--sp-3); font-size:var(--t-sm); color:var(--mu); }\n' +
   '.wlvt-act{ display:flex; gap:var(--sp-2); margin-top:var(--sp-4); }\n' +
   '.wlvt-act .btn{ flex:1; min-height:44px; }\n' +
   '@media (max-width:560px){\n' +
-  '  .wlv{ right:0; left:0; top:auto; bottom:0; width:auto; border-radius:var(--r-lg) var(--r-lg) 0 0; border-bottom:0; }\n' +
+  '  .wlv{ inset-inline:0; top:auto; bottom:0; width:auto; border-radius:var(--r-lg) var(--r-lg) 0 0; border-bottom:0; }\n' +
   '}\n' +
   '.wj-list{ list-style:none; margin:0 0 var(--sp-2); padding:0; }\n' +
   '.wj-row{ display:flex; align-items:center; justify-content:space-between; gap:var(--sp-2); padding:var(--sp-2) 0; border-bottom:1px solid var(--bdl); }\n' +

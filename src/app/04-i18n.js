@@ -662,7 +662,45 @@ function T(s){ const code=_lang(); if(code==='auto'||code==='en') return s; let 
   return s; }
 /* T() for a sentence with things in it: _tf('Added to {0}', name). They go in after
    the look-up, so a name is never taken for a word to translate. */
-function _tf(s, ...v){ return v.reduce((o, x, i) => o.split('{' + i + '}').join(String(x)), T(s)); }
+function _tf(s, ...v){ return v.reduce((o, x, i) => o.split('{' + i + '}').join(_iso(x)), T(s)); }
+/* WHICH WAY A TEXT READS (Dec 22). Arabic, Urdu, Hebrew and Persian run right to left,
+   and nothing said so about what a person writes or AMV answers: on an English screen
+   an Arabic sentence had its full stop at the wrong end, on an Arabic one a list lost
+   its numbers and an English sentence began with its full stop.
+
+   The browser's own dir=auto looks at the first letter alone, so "AMV هي أداة" read as
+   English, and an empty box on an Arabic page turned to the left. Here the words are
+   counted: most of them decide, and only when they are nearly even does the first one.
+   `base` is what the text sits in: a list of Arabic words in an English answer stays
+   where the answer is until more than half of it is Arabic, and a short name in an
+   Arabic answer stays on the right. */
+const _RTL_CH=/[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/;
+const _rtlPage=()=>document.documentElement.dir==='rtl';
+function _dirOf(text, base){
+  const w=String(text||'').slice(0,6000).replace(/https?:\/\/\S+|\S+@\S+|`[^`\n]*`/g,' ').match(/[\p{L}\p{M}]+/gu)||[];
+  if(!w.length) return base||'';
+  const r=w.filter(x=>_RTL_CH.test(x)).length/w.length;
+  if(base==='ltr') return r>.5?'rtl':'ltr';
+  if(base==='rtl') return r<.1&&w.length>3?'ltr':'rtl';
+  return r>=.5?'rtl':r<=.15?'ltr':_RTL_CH.test(w[0])?'rtl':'ltr';
+}
+/* The attribute for an element that holds such a text - and nothing at all where every
+   word and the page run left to right, so those pages are what they were. */
+function _dirAttr(text){ const d=(_rtlPage()||_RTL_CH.test(String(text||'')))?_dirOf(text):''; return d?' dir="'+d+'"':''; }
+/* The same for a name in a list, which reads its own way and stays on the list's side
+   (LAYER A582): a title in English was cut off at its beginning on an Arabic page. */
+function _ownAttr(text){ const d=_dirAttr(text); return d?d+' data-own':''; }
+/* Where a menu opens under what was pressed: from its start edge, kept on the screen. */
+function _menuX(r, w){ return Math.max(8, Math.min(_rtlPage()?r.right-w:r.left, innerWidth-w-8))+'px'; }
+/* A name put into a right-to-left sentence keeps its own order: "#team", not "team#". */
+function _iso(x){ x=String(x); return _rtlPage()&&/[A-Za-z#@]/.test(x)?'\u2068'+x+'\u2069':x; }
+function _setDir(el, text){ const d=(_rtlPage()||_RTL_CH.test(String(text||'')))?_dirOf(text):''; if(d){ if(el.dir!==d) el.dir=d; } else if(el.dir) el.removeAttribute('dir'); }
+/* What is typed turns as it is typed; a box somebody has emptied goes back to the page's side. */
+function _fieldDir(e){
+  const f=e&&e.target; if(f&&f.matches&&f.matches('textarea,input:not([type]),input[type=text],input[type=search]')&&f.dataset.dir!=='keep') _setDir(f, f.value);
+}
+function _dirFields(root){ try{ if(root) root.querySelectorAll('textarea,input').forEach(f=>{ if(f.value) _fieldDir({target:f}); }); }catch(e){} }
+try{ ['input','focusin'].forEach(k=>document.addEventListener(k,_fieldDir,true)); }catch(e){}
 function _applyDir(){ try{ const code=_lang(); document.documentElement.dir=(RTL_LANGS.indexOf(code)>=0?'rtl':'ltr'); document.documentElement.lang=(code==='auto'?'en':code); }catch(e){} }
 /* Translate the static UI chrome. Stores each element's English source once,
    then re-applies T() on every language change so switching is reversible. */

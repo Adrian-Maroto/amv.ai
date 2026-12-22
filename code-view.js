@@ -852,7 +852,7 @@ window.renderCodeView=renderCodeView;
       '.dvr-form-a{display:flex;justify-content:flex-end;gap:var(--sp-2)}',
       '.dvr-form-a button,.dvr-bar button{min-height:30px;padding:0 var(--sp-3);border:1px solid var(--bd);border-radius:var(--r-md);background:var(--s2);color:var(--tx);font:inherit;font-size:var(--t-sm);cursor:pointer}',
       '.dvr-form-go,.dvr-bar-go{border-color:var(--accent)!important;background:var(--accent)!important;color:#fff!important}',
-      '.dvr-note{align-items:flex-start;border-left:3px solid var(--accent)}',
+      '.dvr-note{align-items:flex-start;border-inline-start:3px solid var(--accent)}',
       '.dvr-note-t{flex:1;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--tx)}',
       '.dvr-note-x{flex:none;width:24px;height:24px;border:0;border-radius:50%;background:none;color:var(--mu);font-size:16px;line-height:1;cursor:pointer}',
       '.dvr-note-x:hover{background:var(--s3);color:var(--tx)}',

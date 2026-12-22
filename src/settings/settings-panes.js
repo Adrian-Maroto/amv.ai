@@ -294,7 +294,7 @@ function _renderSetPaneInner0(only, into){
         '<div style="display:flex;align-items:center;gap:17px;margin-bottom:16px;flex-wrap:wrap">'+
           '<div style="position:relative;flex-shrink:0">'+
             '<div id="pfp-c" style="width:72px;height:72px;border-radius:50%;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid rgba(255,255,255,.1);cursor:pointer;transition:background-color .2s,border-color .2s,color .2s,box-shadow .2s,transform .2s,opacity .2s">'+pfpHtml+'</div>'+
-            '<div id="pfp-edit" style="position:absolute;bottom:0;right:0;width:22px;height:22px;background:var(--s2);border:1px solid var(--bd);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:var(--t-xs);transition:background-color .12s,border-color .12s,color .12s,box-shadow .12s,transform .12s,opacity .12s">&#x270F;</div>'+
+            '<div id="pfp-edit" style="position:absolute;bottom:0;inset-inline-end:0;width:22px;height:22px;background:var(--s2);border:1px solid var(--bd);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:var(--t-xs);transition:background-color .12s,border-color .12s,color .12s,box-shadow .12s,transform .12s,opacity .12s">&#x270F;</div>'+
             '<input type="file" id="pfp-fi" accept="image/*" style="display:none">'+
           '</div>'+
           '<div><div style="font-size:var(--t-lg);font-weight:700;letter-spacing:-.3px">'+escH(S.user&&S.user.name?S.user.name:'Guest')+'</div>'+
@@ -2001,7 +2001,7 @@ function openPlanCompare(highlight){
   const line=([label,fn])=>'<tr><th scope="row" class="pc-row">'+label+'</th>'+plans.map(p=>'<td '+cls(p)+'>'+fn(p)+'</td>').join('')+'</tr>';
   const pick=(i,label)=>'<label class="pc-pick-l"><span>'+escH(T(label))+'</span><select class="inp" data-pcpick="'+i+'">'+plans.map(p=>'<option value="'+p+'"'+(p===pair[i]?' selected':'')+'>'+escH(colName(p))+'</option>').join('')+'</select></label>';
   r.innerHTML='<div class="upg-ov" id="pc-bg"><div class="pc-modal" role="dialog" aria-modal="true" aria-labelledby="pc-t">'+
-    '<button type="button" class="dna-x" id="pc-x" aria-label="'+escH(T('Close'))+'" style="position:absolute;top:16px;right:16px;z-index:2">✕</button>'+
+    '<button type="button" class="dna-x" id="pc-x" aria-label="'+escH(T('Close'))+'" style="position:absolute;top:16px;inset-inline-end:16px;z-index:2">✕</button>'+
     '<div class="pc-head"><h2 id="pc-t">'+escH(T('Compare plans'))+'</h2><p>'+escH(T('Choosing a plan opens its page. Nothing is charged until you confirm the payment.'))+'</p></div>'+
     '<div class="pc-pick">'+pick(0,'First plan')+pick(1,'Second plan')+'</div>'+
     '<div class="pc-scroll" tabindex="0" role="region" aria-labelledby="pc-t"><table class="pc-table"><thead><tr>'+head+'</tr></thead><tbody>'+line(rows[0])+cta+rows.slice(1).map(line).join('')+'</tbody></table></div>'+
@@ -2036,7 +2036,7 @@ function openCustomPlan(){
     const s=_customPlanSummary(price);
     const marginPct=Math.round(s.margin*100);
     r.innerHTML='<div class="upg-ov" id="cp-bg"><div class="cp-modal">'+
-      '<button class="dna-x" id="cp-x" style="position:absolute;top:16px;right:16px">\u2715</button>'+
+      '<button class="dna-x" id="cp-x" style="position:absolute;top:16px;inset-inline-end:16px">\u2715</button>'+
       '<div class="cp-head"><span class="eyebrow" style="color:var(--accent-txt)">Custom plan</span>'+
         '<h2>Pay exactly for what you need</h2>'+
         '<p>Set your monthly budget. You get a guaranteed pool of usage for that price - all models included, hard-capped so there are never surprise charges.</p></div>'+
@@ -2814,9 +2814,9 @@ function renderPlansView() {
         + (now === 'family' ? '<button type="button" class="pl2-row" id="pl2-family" disabled aria-disabled="true"><span class="pl2-row-t"><b>' + escH(T('Family')) + '</b> · $' + PLANS.family.price + ' ' + escH(T('/ month')) + '</span>'
           + '<span class="pl2-row-d">' + escH(T('Your current plan')) + '</span></button>' : '')
         + '<button type="button" class="pl2-row" data-stab="team"><span class="pl2-row-t"><b>' + escH(T('Team')) + '</b> · ' + escH(_seatCost(1)) + ' ' + escH(T('per person / month')) + '</span>'
-          + '<span class="pl2-row-d">' + escH(T(now === 'team' ? 'Your current plan' : 'One bill and a shared pool for everyone you work with')) + ' →</span></button>'
+          + '<span class="pl2-row-d">' + escH(T(now === 'team' ? 'Your current plan' : 'One bill and a shared pool for everyone you work with')) + ' <span class="flip" aria-hidden="true">→</span></span></button>'
         + (_CUSTOM_SOLD || now === 'custom' ? '<button type="button" class="pl2-row" data-dact="openCustomPlan"><span class="pl2-row-t"><b>' + escH(T('Custom')) + '</b> · ' + escH(T('from $10 / month')) + '</span>'
-          + '<span class="pl2-row-d">' + escH(T('Pick an exact monthly budget, hard-capped')) + ' →</span></button>' : '')
+          + '<span class="pl2-row-d">' + escH(T('Pick an exact monthly budget, hard-capped')) + ' <span class="flip" aria-hidden="true">→</span></span></button>' : '')
       + '</div>'
       + '<div class="pl2-foot"><button type="button" class="pl2-link" id="pln-compare">' + escH(T('Compare all plans in detail')) + '</button>'
         + '<p class="pl2-fine">' + escH(T('Prices in US dollars \u00b7 Cancel anytime \u00b7 Secure checkout')) + '</p></div>'

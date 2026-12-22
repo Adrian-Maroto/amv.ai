@@ -632,7 +632,23 @@ function md(text) {  if(!text) return '';
      the line breaks that were only there to separate them. */
   t = t.replace(/(?:<br>\s*)*\u0000B(\d+)\u0000(?:\s*<br>)*/g, (_, i) => _keep[+i])
        .replace(/\u0000I(\d+)\u0000/g, (_, i) => _keep[+i]);
-  return t;
+  return _mdDir(t, text);
+}
+/* EACH PART OF AN ANSWER READS ITS OWN WAY (Dec 22): a paragraph, a whole list with
+   what is nested in it, a table, a quote; code always left to right. Nothing is touched
+   when neither the page nor the answer has a right-to-left letter in it. */
+function _mdDir(h, text){
+  if(!_rtlPage() && !_RTL_CH.test(text)) return h;
+  const base=_dirOf(String(text).replace(/```[\s\S]*?(?:```|$)/g,' '))||(_rtlPage()?'rtl':'ltr');
+  const set=(tag, inner)=>tag.slice(0,-1)+' dir="'+_dirOf(inner.replace(/<pre[\s\S]*?<\/pre>|<code[\s\S]*?<\/code>|<[^>]+>/g,' '), base)+'">';
+  h=h.replace(/(<(p|h[1-6]|blockquote|table)(?:\s[^>]*)?>)([\s\S]*?)(?=<\/\2>)/g, (_, tag, n, x)=>set(tag, x)+x).replace(/<(pre|code)(?=[\s>])/g, '<$1 dir="ltr"');
+  let deep=0, at=0, tag='', out='';
+  h.replace(/<(\/?)[uo]l\b[^>]*>/g, (m, close, i)=>{
+    if(!close){ if(!deep++){ out+=h.slice(at,i); tag=m; at=i+m.length; } }
+    else if(!--deep){ const x=h.slice(at,i); out+=set(tag,x)+x; at=i; }
+    return m;
+  });
+  return out+h.slice(at);
 }
 /* A run of markdown list lines as nested HTML lists, by indentation. Its own
    function so md() reads as a list of passes and this can be held to account. */
@@ -2537,7 +2553,7 @@ function _retryWithOpen(anchor){
     + '<span class="inp-model-dot" style="background:' + escH(MODELS[k].color || 'var(--accent)') + '"></span>' + escH(MODELS[k].label) + '</button>').join('');
   document.body.appendChild(menu);
   const r = (anchor || document.body).getBoundingClientRect();
-  menu.style.left = Math.max(8, Math.min(r.left, innerWidth - menu.offsetWidth - 8)) + 'px';
+  menu.style.left = _menuX(r, menu.offsetWidth);
   menu.style.top = Math.max(8, Math.min(r.bottom + 4, innerHeight - menu.offsetHeight - 8)) + 'px';
   menu.querySelectorAll('[data-rw]').forEach(b => b.addEventListener('click', () => {
     menu.remove();
@@ -2572,7 +2588,7 @@ function _rewriteOpen(anchor){
   _RW_ASKS.forEach((a, i) => { const x = document.createElement('button'); x.type = 'button'; x.className = 'ctxi'; x.setAttribute('role', 'menuitem'); x.setAttribute('data-rwa', i); x.textContent = T(a[0]); menu.append(x); });
   document.body.appendChild(menu);
   const r = (anchor || document.body).getBoundingClientRect();
-  menu.style.left = Math.max(8, Math.min(r.left, innerWidth - menu.offsetWidth - 8)) + 'px';
+  menu.style.left = _menuX(r, menu.offsetWidth);
   menu.style.top = Math.max(8, Math.min(r.bottom + 4, innerHeight - menu.offsetHeight - 8)) + 'px';
   menu.querySelectorAll('[data-rwa]').forEach(b => b.addEventListener('click', () => {
     menu.remove();
@@ -2887,7 +2903,7 @@ function showModelPicker(){
   menu.style.cssText=
     (up ? 'bottom:'+(window.innerHeight-rect.top+GAP)+'px'
         : 'top:'+(rect.bottom+GAP)+'px')+
-    ';right:'+right+'px'+
+    (_rtlPage() ? ';left:'+Math.max(EDGE, Math.min(rect.left, window.innerWidth-EDGE-width)) : ';right:'+right)+'px'+
     ';max-height:'+room+'px;overflow-y:auto';
   const bars=(c)=>{ if(c===0) return '<span class="mp-auto">\u21c6</span>'; let h=''; for(let i=1;i<=4;i++) h+='<span class="mp-bar'+(i<=c?' on':'')+'"></span>'; return h; };
   /* Apex says what is left of its week, from the server's count (usage-mark.js). */
@@ -3204,7 +3220,7 @@ function _openReactPicker(idx, anchorBtn){
   pick.innerHTML=_REACTION_SET.map(e=>'<button class="react-opt" data-emoji="'+escH(e)+'" data-idx="'+idx+'">'+e+'</button>').join('');
   document.body.appendChild(pick);
   const rect=anchorBtn.getBoundingClientRect();
-  pick.style.left=Math.max(8,Math.min(rect.left, window.innerWidth-pick.offsetWidth-8))+'px';
+  pick.style.left=_menuX(rect, pick.offsetWidth);
   pick.style.top=(rect.top-pick.offsetHeight-6+window.scrollY)+'px';
   pick.querySelectorAll('.react-opt').forEach(b=>{
     b.addEventListener('click',(ev)=>{ ev.stopPropagation(); _toggleReaction(parseInt(b.dataset.idx), b.dataset.emoji); pick.remove(); });
@@ -3475,7 +3491,7 @@ function _openResearchMenu(){
      heading went 30-40px above the window. */
   const r=btn.getBoundingClientRect(), vv=window.visualViewport, vh=vv?vv.height:window.innerHeight, vw=vv?vv.width:window.innerWidth;
   const h=menu.offsetHeight, w=menu.offsetWidth;
-  menu.style.left=Math.max(8, Math.min(r.left, vw-w-8))+'px';
+  menu.style.left=Math.max(8, Math.min(_rtlPage()?r.right-w:r.left, vw-w-8))+'px';
   if(r.top-8-h >= 8){ menu.style.bottom=(window.innerHeight-r.top+8)+'px'; menu.style.top='auto'; }
   else { menu.style.bottom='auto'; menu.style.top=Math.max(8, Math.min(r.bottom+8, vh-h-8))+'px'; if(h > vh-16){ menu.style.maxHeight=(vh-16)+'px'; menu.style.overflowY='auto'; } }
   /* The keyboard the model picker has (A05): focus on the first choice,
@@ -3777,6 +3793,7 @@ function _streamBubbleUpdate(streamIdx, text, activity){
     const el=_streamBubbleEl;
     if(!el || !el.isConnected){ _streamBubbleEl=null; return; }
     if(!el.classList.contains('mb-streaming')) el.classList.add('mb-streaming');
+    _setDir(el, _streamPending);
     el.innerHTML = md(_streamPending) + _activityHTML(_streamActivity) + '<span class="stream-cursor"></span>';
     // keep pinned to bottom only if the user is already near the bottom
     const nearBottom = cm.scrollHeight - cm.scrollTop - cm.clientHeight < 120;
@@ -4171,7 +4188,7 @@ function renderChatMsgs() {
       '</div>'+
       _reactionsHTML(m,i));    return '<div class="mr '+(isU?'u':'')+(_quiet?' mq':'')+'"><div class="mav '+(isU?'u':'ai')+'">'+(isU?ini:'A')+'</div>'+
       '<div class="mwrap">'+_tookHTML(m, isU)+(!isU&&m._noWeb?'<p class="msg-noweb">'+escH(m._noWeb)+'</p>':'')+
-      '<div class="mb '+(isU?'u':'ai')+(m.streaming&&typeof m.c==='string'&&m.c.length?' mb-streaming':'')+'">'+content+'</div>'+actions+'</div></div>';
+      '<div class="mb '+(isU?'u':'ai')+(m.streaming&&typeof m.c==='string'&&m.c.length?' mb-streaming':'')+'"'+_dirAttr(isU?_msgSaid(m):rawText)+'>'+content+'</div>'+actions+'</div></div>';
   }).join('')+
   (_busyHere()?'<div class="mr"><div class="mav ai">A</div><div class="mwrap"><div class="mb ai"><div class="dots"><div class="dot"></div><div class="dot"></div><div class="dot"></div></div></div></div></div>':'')+
   // One earned next step after a complete answer (AMV-073). Usually nothing.
@@ -4510,9 +4527,10 @@ function _answerMoreToggle(btn){
     /* Kept inside the window. The row sits wherever the answer ends, which on
        a phone can be the right-hand edge; a menu hanging off it is a menu
        half of which cannot be tapped. */
-    menu.style.left = '';
-    const r = menu.getBoundingClientRect(), edge = (window.innerWidth || 0) - 8;
-    if(r.right > edge) menu.style.left = Math.round(Math.max(8 - r.left, -(r.right - edge))) + 'px';
+    menu.style.insetInlineStart = '';
+    const r = menu.getBoundingClientRect(), edge = (window.innerWidth || 0) - 8, back = _rtlPage();
+    const over = back ? 8 - r.left : r.right - edge, room = back ? edge - r.right : r.left - 8;
+    if(over > 0) menu.style.insetInlineStart = -Math.round(Math.min(over, room)) + 'px';
     const first = menu.querySelector('.mact-mi'); if(first) first.focus();
   }
 }
@@ -5189,7 +5207,7 @@ function renderHist(){
       '<svg class="hiic" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">'+
         (cv.starred?'<path d="M12 17v5"/><path d="M9 4h6l-1 6 3 3v2H7v-2l3-3z"/>':'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>') +
       '</svg>'+
-      '<span class="hit">'+escH(cv.title||'New Conversation')+'</span>'+
+      '<span class="hit"'+_ownAttr(cv.title)+'>'+escH(cv.title||'New Conversation')+'</span>'+
       '<button class="hidots" title="More" data-hact="menu" data-hid="'+cv.id+'" aria-label="Options">'+
         '<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>'+
       '</button>'+
@@ -5255,7 +5273,7 @@ function showConvMenu(e,id){
   document.querySelectorAll('.ctxm').forEach(m=>m.remove());
   const menu=document.createElement('div');
   menu.className='ctxm cm-menu'; menu.setAttribute('role','menu');
-  menu.style.left=Math.min(e.clientX,window.innerWidth-200)+'px';
+  menu.style.left=(_rtlPage()?Math.max(8,e.clientX-200):Math.min(e.clientX,window.innerWidth-200))+'px';
   menu.style.visibility='hidden';
   menu.style.top='0px';
   const c=S.convs.find(x=>x.id===id);
@@ -5291,7 +5309,7 @@ function showProfMenu(trigger) {
      account sat below it, unreachable on a 568px phone. It is as tall as
      the room below its button and scrolls inside. */
   const vh=(window.visualViewport&&window.visualViewport.height)||window.innerHeight;
-  menu.style.cssText='top:'+(rect.bottom+8)+'px;right:'+(window.innerWidth-rect.right)+'px;max-height:'+Math.max(160,vh-rect.bottom-16)+'px';
+  menu.style.cssText='top:'+(rect.bottom+8)+'px;'+(_rtlPage()?'left:'+rect.left:'right:'+(window.innerWidth-rect.right))+'px;max-height:'+Math.max(160,vh-rect.bottom-16)+'px';
   menu.setAttribute('role','menu'); menu.setAttribute('aria-label',T('Your account'));
   
   const _pk=loadStr('amv_plan')||'free';

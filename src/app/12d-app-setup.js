@@ -681,7 +681,7 @@ try {
     var b=e.target.closest && e.target.closest('.snb'); if(!b) return;
     var lbl=b.getAttribute('data-label')|| (b.dataset?b.dataset.tab:'') ||''; if(!lbl) return;
     var r=b.getBoundingClientRect();
-    tip.textContent=lbl; tip.style.left=(r.right+10)+'px'; tip.style.top=(r.top+r.height/2)+'px'; tip.classList.add('on');
+    tip.textContent=lbl; tip.style.insetInlineStart=((_rtlPage()?innerWidth-r.left:r.right)+10)+'px'; tip.style.top=(r.top+r.height/2)+'px'; tip.classList.add('on');
   });
   document.addEventListener('mouseout',function(e){
     var b=e.target.closest && e.target.closest('.snb'); if(b) document.getElementById('amv-tip').classList.remove('on');

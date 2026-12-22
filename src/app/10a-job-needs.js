@@ -201,7 +201,7 @@ function cwNeeds(jobId){
       + '<div class="cwk-list cwn-list">' + plan.map(row).join('') + '</div>'
       + (left.length ? '<p class="cwk-note">' + escH(T('You sign in on their own page; AMV never sees your password. Disconnect any time in Connections.')) + '</p>' : '')
       + '<div class="cwk-acts cwn-acts">'
-        + '<button class="btn bs" id="cwn-back" type="button">← ' + escH(T('Back to the job')) + '</button>'
+        + '<button class="btn bs" id="cwn-back" type="button"><span class="flip" aria-hidden="true">←</span> ' + escH(T('Back to the job')) + '</button>'
         + (left.length ? '' : '<button class="btn bp" id="cwn-on" type="button">'
             + escH(j.on ? T('Turn it off') : T('Run')) + '</button>')
       + '</div>'
