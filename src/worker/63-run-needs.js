@@ -23,11 +23,9 @@
        towards switching a job off after five, and somebody who has not pasted
        a token yet has not broken anything.
 
-   And it only claims what the SERVER can actually check. Google, mail and
-   Canvas are held here and are genuinely verifiable. GitHub and Slack are
-   connected in the browser and nowhere else, so a scheduled run cannot use
-   them at all - and saying that plainly is better than a nightly job quietly
-   producing text that goes nowhere, which is what happened before.
+   And it only claims what the SERVER can actually check, and only asks for what
+   somebody can give: every row below is satisfied by a connection or an address
+   the person can add, never by something that cannot be done.
    ═══════════════════════════════════════════════════════════════════════ */
 
 const AUTO_CAPABILITIES = [
@@ -78,21 +76,18 @@ const AUTO_CAPABILITIES = [
     where: 'Connections, then GitHub',
     match: /\b(github|pull request|\bpr\b|repository|repo|commit|merge)\b/i,
     has: (c) => Array.isArray(c.scopes) && c.scopes.includes('repo.read') },
-  /* Connected in the browser and nowhere else, so the cron genuinely cannot
-     reach it. Stated rather than silently skipped. */
-  { id: 'slack', label: 'post to Slack',
-    needs: 'Slack connected on the server - today it is connected in your browser only, so scheduled runs cannot reach it',
-    where: 'Connections, then Slack',
-    /* POSTING, not the word. This fired on any mention - "summarise the order
-       posted in Slack", "from #orders" - so a job STARTED by a Slack message
-       (a signed hook, 70-hooks.js) stopped on its first run asking for a
-       Slack connection it never needed: the message was already in hand. Only
-       sending something to Slack needs the connection. Up to eight words may
-       sit between the verb and its target ("post this week's specials to the
-       team Slack channel" was missed), but never across about/from/of, so
-       "send me an email about what's new on Slack" is not a post. */
-    match: /\b(?:(?:post|send|share|forward|announce)\s+(?:(?!(?:about|from|of|to|in|on|into)\b)[\w'\u2019-]+\s+){0,8}(?:to|in|on|into)\s+(?:(?:(?:the|our|my)\s+(?:[\w-]+\s+)?)?slack|the\s+(?:team\s+)?channel|#[a-z0-9_-]{2,})|slack\s+(?:it|this|me|the\s+team)|(?:message|notify|tell|ping)\s+(?:the\s+)?(?:team|channel|everyone)\s+(?:on|in)\s+slack)\b/i,
-    has: () => false, browserOnly: true },
+  /* NO ROW FOR SLACK, AND THAT IS THE RULE (Dec 22). There was one: any job
+     that said "post it to our Slack channel" was stopped before every run and
+     told Slack was "connected in your browser only". Slack has been held by the
+     server since Connected accounts, so that was untrue - and connecting it
+     changed nothing, because the row could never be satisfied. The job simply
+     never ran.
+
+     Nothing unattended posts for anybody (owner decision, 14-renewal-finder.js),
+     so there is no connection for such a job to wait for. It runs, writes the
+     message, and hands it over marked as not posted (the rules in
+     15-run-context-and-execution.js); the person posts it, or asks in chat, where
+     AMV posts to a connected Slack and asks first. */
 
   /* THE ONE CAPABILITY WITH NO TEXT MATCHER, and that is deliberate.
 
@@ -113,7 +108,7 @@ const AUTO_CAPABILITIES = [
      other row has one and the shape is what the coverage suite reads. */
   { id: 'bank', label: 'read your real balances and transactions',
     needs: 'a bank account linked to AMV - the sign-in happens on your bank’s own page and AMV never sees your password',
-    where: 'Spending, then Link an account',
+    where: 'Connections, then Bank account',
     match: /(?!)/,
     has: (c) => !!c.bank },
 ];
@@ -216,7 +211,6 @@ function _autoNeedsFor(item, connected, extra) {
     if (!(asked.has(cap.id) || cap.match.test(text))) continue;
     if (cap.has(connected || {}, item)) continue;
     missing.push({ id: cap.id, label: cap.label, needs: cap.needs, where: cap.where,
-                   browserOnly: !!cap.browserOnly,
                    why: asked.has(cap.id) ? 'discovered' : 'instruction' });
   }
   return { ready: missing.length === 0, missing };

@@ -792,6 +792,19 @@ function _detailSecrets(text){
    thousand tokens a run. The refusal says why and where long material goes
    instead, rather than "detail too long". */
 const CREW_DETAIL_MAX = 8000;
+/* The refusals more than one door gives, each said one way. */
+const JOB_SAYS_NOTHING = 'Say what the job should do.';
+const JOB_RHYTHM = 'AMV can run a job every hour, day, week or month. Choose one of those.';
+const JOB_NEEDS_PRO = 'Running work in the background is part of Pro. Upgrade and AMV starts doing this on its own.';
+/* At the plan's ceiling: how many it runs, and the two ways out. (A line here
+   used to say the free plan runs one job a week. It runs none: the check above
+   each use answers a free account first.) */
+function _autoAtLimit(budget){
+  return json({ error: budget.max === 1
+      ? 'Your plan runs 1 background job. Remove one to add another, or upgrade for more.'
+      : 'Your plan runs ' + budget.max + ' background jobs. Remove one to add another, or upgrade for more.',
+    code:'job_limit', have: budget.max }, 429);
+}
 function _crewDetailTooLong(){
   return json({ error:'A running job keeps its instructions under ' + CREW_DETAIL_MAX.toLocaleString('en-US')
     + ' characters, because it re-reads them every time it runs. Shorten it, or paste the long material into chat and ask there.',
@@ -808,7 +821,7 @@ async function autoCreate(request, env){
      checks one against the other and writes the answer that survives. */
   if(body.pattern === 'second_opinion'){
     const q = String(body.detail || '').trim();
-    if(!q) return json({ error:'detail required' }, 400);
+    if(!q) return json({ error: JOB_SAYS_NOTHING }, 400);
     if(q.length > CREW_DETAIL_MAX - 400) return _crewDetailTooLong();
     body = Object.assign({}, body, { steps: [
       { title: 'Research', kind: 'research', detail: q + '\n\nWork from primary sources: official sites, filings, the people or organisations involved. Name every source.' },
@@ -884,7 +897,7 @@ async function autoCreate(request, env){
                 : ['page', 'hook'].includes(_whenSrc(when)) ? [] : ['mail.read'];
   /* An address another service can call needs the key it is sealed with. */
   if(when && _whenSrc(when) === 'hook' && !connConfigured(env))
-    return json({ error:'This deployment does not run jobs from other services.', code:'hook_unavailable' }, 503);
+    return json({ error:'Jobs that another service starts are not switched on here yet.', code:'hook_unavailable' }, 503);
   const uses = [...new Set(asked.concat(derived).concat(whenUse))].slice(0, 4);
   /* WHAT WOULD MAKE THE ANSWER BETTER, kept apart from what it needs.
 
@@ -895,7 +908,7 @@ async function autoCreate(request, env){
   const boosts = (Array.isArray(body.boosts)
     ? body.boosts.map(String).filter(u => AUTO_USES_ALLOWED.indexOf(u) >= 0 && uses.indexOf(u) < 0)
     : []).slice(0, 4);
-  if(!detail) return json({ error:'detail required' }, 400);
+  if(!detail) return json({ error: JOB_SAYS_NOTHING }, 400);
   if(detail.length > CREW_DETAIL_MAX) return _crewDetailTooLong();
   /* WHICH OF THE CALLER'S AGENTS DOES THIS (77-agents.js), if any. Looked
      up in the caller's own record, so another account's agent is not found
@@ -925,7 +938,7 @@ async function autoCreate(request, env){
   /* 'once' is a job with a time and no repeat: "remind me Friday at 9",
      "check the visa page on the 3rd". See _autoNextAfter for what happens to
      it once its time has come. */
-  if(!AUTO_INTERVALS[repeat] && repeat !== 'once') return json({ error:'invalid repeat interval' }, 400);
+  if(!AUTO_INTERVALS[repeat] && repeat !== 'once') return json({ error: JOB_RHYTHM }, 400);
 
   /* Every account can schedule background work; what differs is how much.
      A free account gets one, weekly, without web search - and is told exactly
@@ -944,7 +957,7 @@ async function autoCreate(request, env){
        us a user object without one. Reading the raw field here would refuse a
      paying customer whenever it happened to be missing. */
   if(_planRankOf(budget.plan, user.customCfg) < _planRankOf(AUTO_MIN_PLAN)){
-    return json({ error: 'Running work on a schedule is part of Pro. Upgrade and AMV starts doing this on its own.',
+    return json({ error: JOB_NEEDS_PRO,
                   code: 'plan_required', requires: AUTO_MIN_PLAN,
                   jobs: AUTO_MAX_BY_PLAN[AUTO_MIN_PLAN] }, 402);
   }
@@ -974,13 +987,7 @@ async function autoCreate(request, env){
     /* Name the number they have and the number the next plan gives, because
        "you have reached your limit" without either is an error a customer
        cannot act on. */
-    return budget.free
-      ? json({ error:'The free plan runs one job in the background, weekly. Pro runs '+AUTO_MAX_BY_PLAN.pro+
-                     ', as often as every ten minutes.',
-               code:'plan_limit', have: budget.max, next: AUTO_MAX_BY_PLAN.pro }, 402)
-      : json({ error:'Your plan runs '+budget.max+' background job'+(budget.max===1?'':'s')+
-                     '. Remove one to add another, or upgrade for more.',
-               code:'job_limit', have: budget.max }, 429);
+    return _autoAtLimit(budget);
   }
   /* Shaped, not refused. The free tier runs weekly and does not search the web,
      because searching is the expensive part - and it is told so rather than
@@ -1078,13 +1085,7 @@ async function autoCreate(request, env){
      not inflate the count. */
   if(srcId && !overBudget && first) await _jobuseBump(env, srcId, country, first);
   if(overBudget){
-    return budget.free
-      ? json({ error:'The free plan runs one job in the background, weekly. Pro runs '+AUTO_MAX_BY_PLAN.pro+
-                     ', as often as every ten minutes.',
-               code:'plan_limit', have: budget.max, next: AUTO_MAX_BY_PLAN.pro }, 402)
-      : json({ error:'Your plan runs '+budget.max+' background job'+(budget.max===1?'':'s')+
-                     '. Remove one to add another, or upgrade for more.',
-               code:'job_limit', have: budget.max }, 429);
+    return _autoAtLimit(budget);
   }
   /* THE HABIT STEP (Nov 8 audit GROWTH-010): the first job somebody set to
      run again on its own - the step between a first answer and coming back. */
@@ -1094,7 +1095,7 @@ async function autoCreate(request, env){
                 // true only when they asked for email and cannot have it
                 deliveryDowngraded: notify === 'email' && !emailReady,
                 free: budget.free, shaped,
-                shapedWhy: shaped ? 'Free accounts run one automation a week, without live web search. Upgrade for daily or ten-minute runs and live research.' : '' });
+                shapedWhy: shaped ? 'On your plan this runs once a week, without searching the web. Upgrade to run it more often, with live research.' : '' });
 }
 
 /* A TASK IN STEPS, created all at once or not at all.
@@ -1161,7 +1162,7 @@ async function _autoCreateSteps(request, env, user, body){
 
   const budget = await _budgetFor(env, user);
   if(_planRankOf(budget.plan, user.customCfg) < _planRankOf(AUTO_MIN_PLAN)){
-    return json({ error: 'Running work in the background is part of Pro. Upgrade and AMV starts doing this on its own.',
+    return json({ error: JOB_NEEDS_PRO,
                   code: 'plan_required', requires: AUTO_MIN_PLAN, jobs: AUTO_MAX_BY_PLAN[AUTO_MIN_PLAN] }, 402);
   }
   const approval = _autoApprovalOf(body.approval, 'require');

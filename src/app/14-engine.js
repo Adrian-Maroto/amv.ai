@@ -2245,9 +2245,9 @@ async function _scheduleTask(t){
        means it is waiting in Tasks and they do. */
     if(typeof toast==='function'){
       const emailed = d.item && d.item.notify === 'email';
-      toast(emailed
-        ? 'Scheduled - it runs on its own and the result is emailed to you.'
-        : 'Scheduled - it runs on its own, and the result will be waiting in Tasks.',
+      toast(T(emailed
+        ? 'Scheduled. It runs on its own and the result is emailed to you.'
+        : 'Scheduled. It runs on its own, and the result will be waiting in Tasks.'),
         'success', 4500);
     }
     return d.item;
@@ -2264,23 +2264,23 @@ async function _scheduleTask(t){
        plan without dragging them to the plans tab, and leaves scheduling
        enabled, because they can still schedule the moment they delete one. */
     if(e.code === 'job_limit'){
-      const m = e.message || 'You are at your plan\u2019s background-job limit.';
+      const m = T(e.message || 'You are at your plan\u2019s background-job limit.');
       if(typeof toastAction==='function')
-        toastAction(m, 'See plans', ()=>{ try{ setTab('plans'); }catch(_){} }, 9000);
+        toastAction(m, T('See plans'), ()=>{ try{ setTab('plans'); }catch(_){} }, 9000);
       else if(typeof toast==='function') toast(m,'info',7000);
       return null;
     }
     if((typeof _isPlanRefusal==='function' && _isPlanRefusal(e)) || /paid plan/i.test(e.message||'')){
       _AUTO_CAN_SCHEDULE = false;
-      if(typeof toast==='function') toast(e.message || 'Background automations need a paid plan.','info',7000);
+      if(typeof toast==='function') toast(T(e.message || 'Running work in the background is part of a paid plan.'),'info',7000);
       try{ if(typeof setTab==='function'){ S.tab='plans'; setTab('plans'); } }catch(_){}
       return null;
     }
     if(e.message === 'not-connected'){
       if(typeof toast==='function')
-        toast('Connect the AMV engine in Settings so automations can run in the background.','error',6000);
+        toast(T('Jobs in the background need AMV’s servers, and this copy of AMV is not connected to them. Nothing was set up.'),'error',6000);
     } else {
-      if(typeof toast==='function') toast('Could not schedule: '+e.message,'error',5000);
+      if(typeof toast==='function') toast(T('That was not scheduled.')+_whySaid(e),'error',6000);
     }
     return null;
   }

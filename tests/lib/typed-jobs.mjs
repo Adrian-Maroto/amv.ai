@@ -6,7 +6,7 @@
    must get is known too:
      · a NICHE trade or hobby nobody put in the catalogue;
      · an ACTION, which fixes what the job needs (inbox, calendar, bank,
-       Slack, GitHub, or nothing but the web);
+       GitHub, or nothing but the web);
      · a WHEN, which fixes the schedule (kind, cadence, days, hour, minute).
    A request phrased with "every time" is a watch (hourly), never a day. */
 
@@ -32,7 +32,10 @@ export const ACTIONS = [
      never be what starts an unattended bank read - only a job that declared
      bank.read is checked for it. */
   { say: (n) => `watch my bank account for payments from ${n} clients and list them`, needs: [] },
-  { say: (n) => `post this week's ${n} specials to the team Slack channel`, needs: ['slack'] },
+  /* Nothing to connect: no unattended job posts for anybody, so it writes the
+     message and hands it over. It was held for a Slack connection nobody could
+     give it, and never ran (Dec 22). */
+  { say: (n) => `post this week's ${n} specials to the team Slack channel`, needs: [] },
   { say: (n) => `find three ${n} competitors near me and summarize their reviews`, needs: [] },
   { say: (n) => `check my GitHub repository for the ${n} booking site and list open pull requests`, needs: ['github'] },
   { say: (n) => `research new regulations for ${n} businesses and write me a short summary`, needs: [] },

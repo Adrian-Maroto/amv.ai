@@ -527,8 +527,7 @@ async function autoUpdate(request, env){
     const bad = raw.filter(x => String(x || '').trim() && !_neverNorm(x))
                    .map(x => String(x).trim().slice(0, 60));
     if(bad.length)
-      return json({ error: 'AMV could not read ' + bad.join(', ')
-                         + ' as an address or a domain. Use somebody@example.com, or example.com for everyone there.',
+      return json({ ..._say('AMV could not read {0} as an address or a domain. Use somebody@example.com, or example.com for everyone there.', bad.join(', ')),
                     code: 'bad_never', rejected: bad }, 400);
     const list = [...new Set(raw.map(_neverNorm).filter(Boolean))].slice(0, NEVER_MAX);
     await _withAuto(env, key, (fresh) => { if(fresh) fresh.never = list; }, { items:[], results:[] });
@@ -621,7 +620,7 @@ async function autoUpdate(request, env){
       return json({ error:'A step of a task runs once, when the step before it finishes. Change what it does, or delete it.', code:'step_once' }, 409);
     if(typeof body.detail === 'string'){
       const detail = body.detail.trim();
-      if(!detail) return json({ error:'detail required' }, 400);
+      if(!detail) return json({ error: JOB_SAYS_NOTHING }, 400);
       if(detail.length > CREW_DETAIL_MAX) return _crewDetailTooLong();
       /* The same rule on the way in through the side door. A guard only on
          create is not a guard: edit writes to exactly the same field. */
@@ -634,7 +633,7 @@ async function autoUpdate(request, env){
     }
     if(body.repeat != null){
       const repeat = String(body.repeat).toLowerCase();
-      if(!AUTO_INTERVALS[repeat]) return json({ error:'invalid repeat interval' }, 400);
+      if(!AUTO_INTERVALS[repeat]) return json({ error: JOB_RHYTHM }, 400);
       items[i].repeat = repeat;
       items[i].interval = AUTO_INTERVALS[repeat];
       /* Next run moves with the new interval rather than keeping a time the old

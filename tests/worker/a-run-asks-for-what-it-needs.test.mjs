@@ -52,16 +52,13 @@ section('Every capability says what it wants, what it needs, and where');
 
 section('It only claims what the server can actually check');
 {
-  /* The honest half. Google, mail, Canvas and GitHub are held on the server
-     and are genuinely verifiable; Slack is connected in the browser and
-     nowhere else, so a scheduled run cannot reach it at all. Before this,
-     such a job produced text every night that went nowhere. */
-  const browserOnly = W.AUTO_CAPABILITIES.filter((c) => c.browserOnly).map((c) => c.id);
-  ok(browserOnly.includes('slack') && !browserOnly.includes('github'),
-     'the browser-only integration is marked as such, and GitHub - a server-held connection now - is not', browserOnly);
-  const sl = W.AUTO_CAPABILITIES.find((c) => c.id === 'slack');
-  ok(/browser/i.test(sl.needs),
-     'and it says plainly why a scheduled run cannot use it', sl.needs);
+  /* Every row is something a person can do something about. There was one for
+     posting to Slack that no connection could satisfy - it said Slack was "in
+     your browser only", which had stopped being true - so those jobs never ran
+     at all (Dec 22). No row may be one that cannot be met. */
+  const given = { google: true, mail: true, school: true, bank: true, scopes: ['repo.read'] };
+  const never = W.AUTO_CAPABILITIES.filter((c) => !c.has(given, { detail: 'send it to ana@example.com' })).map((c) => c.id);
+  ok(never.length === 0, 'no row stays unmet once its connection is made', never);
   /* GitHub is answered from the grant, not assumed either way: a repository
      job is held until the connection can read repositories, and runs once it
      can. It used to be refused for everybody, connected or not. */

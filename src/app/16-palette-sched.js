@@ -1024,8 +1024,17 @@ function _schedSaid(s){
   const ds=[...new Set(s.days||[])].sort((a,b)=>a-b);
   if(ds.join()==='1,2,3,4,5') return _tf('Every weekday at {0}', at);
   if(ds.join()==='0,6') return _tf('Every weekend day at {0}', at);
-  /* 7 January 2024 was a Sunday. */
-  return ds.length ? _tf('Every {0} at {1}', ds.map(d=>new Date(2024,0,7+d).toLocaleDateString(L,{weekday:'long'})).join(', '), at) : T('Every week');
+  /* One day has a sentence of its own: "every" changes with the day's gender in
+     Russian, and Tamil joins the two into one word. */
+  if(ds.length===1 && _EVERY_DAY_AT[ds[0]]) return _tf(_EVERY_DAY_AT[ds[0]], at);
+  return ds.length ? _tf('Every {0} at {1}', _daysSaid(ds, 'long'), at) : T('Every week');
+}
+const _EVERY_DAY_AT=['Every Sunday at {0}','Every Monday at {0}','Every Tuesday at {0}','Every Wednesday at {0}','Every Thursday at {0}','Every Friday at {0}','Every Saturday at {0}'];
+/* Weekdays by name in the page's language, in the order given: "Monday and
+   Friday". 7 January 2024 was a Sunday. */
+function _daysSaid(ds, width){
+  const L=_pageLang(), names=(ds||[]).map(d=>new Date(2024,0,7+(+d)).toLocaleDateString(L,{weekday:width||'long'}));
+  try{ return new Intl.ListFormat(L,{type:'conjunction',style:width==='short'?'narrow':'long'}).format(names); }catch(e){ return names.join(', '); }
 }
 /* How often, when there is no time of day. */
 function _everySaid(r){ r=String(r||''); return T({'10min':'Every 10 minutes','30min':'Every 30 minutes',hourly:'Every hour',daily:'Every day',weekly:'Every week',monthly:'Every month',weekdays:'Every weekday',weekly_mon:'Every Monday morning'}[r]||'On a schedule'); }
