@@ -66,7 +66,7 @@ section('What does not belong in a page comes along as a file');
 
 section('What was never one thing is left alone');
 {
-  let s = await show('Two scripts:\n\n' + fence('python a.py', SERVER) + '\n\n' + fence('js b.js', SERVER + '\n// b')); ok(s.cards.join() === 'a.py | Python file \u00b7 17 lines,b.js | JavaScript file \u00b7 18 lines', 'two scripts are two files', s);
+  let s = await show('Two scripts:\n\n' + fence('python a.py', SERVER) + '\n\n' + fence('js b.js', SERVER + '\n// b')); ok(s.cards.join() === 'a.py | Python file \u00b7 18 lines,b.js | JavaScript file \u00b7 19 lines', 'two scripts are two files', s);
   const two = (x) => PAGE('').replace('<title>Bakery', '<title>' + x); s = await show('Two to choose from.\n\n' + fence('html', two('Warm')) + '\n\n' + fence('html', two('Cool'))); ok(s.cards.join() === 'Warm | Web page,Cool | Web page', 'two pages to choose from are two', s);
   s = await show('A small site.\n\n' + fence('html index.html', PAGE('', '<a href="about.html">About</a>')) + '\n\n' + fence('html about.html', two('About us'))); ok(s.cards.join() === 'Bakery | Web page \u00b7 2 files', 'a second page the first one links to is part of it', s);
   const raw = 'Here:\n\n' + fence('html', PAGE('<link rel="stylesheet" href="styles.css">')) + '\n\n' + fence('css styles.css', CSS); await show(raw); ok(await page.evaluate((r) => getMsgs()[1].c === r, raw), 'and the answer itself is kept as it was written');

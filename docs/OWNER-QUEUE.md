@@ -668,6 +668,29 @@ payments are off on the live site.
 39. **Still in English only, for people without an account:** the page a shared game opens on, and
     the one that says a link is no longer there.
 
+### Asked for on Dec 22, by voice (two messages)
+To be done when the work above is finished, in the owner's own order.
+
+40. **The spending limits show only while AMV may pay for something.** Set to "AMV will not pay for
+    anything", the limits hide; switched on again, they come back as they were. With paying off,
+    no sentence and no notice may say that AMV buys anything under $50 on its own.
+41. **Every screen shows that it is loading.** On the first visit, on a refresh and on the way to
+    another section, so it is clear that something happened. Look up what the leading assistants
+    do before choosing how.
+42. **The arrow says where it goes.** From paying for a plan it says "Back to plans" and goes
+    there; from the plans it says "Back to chat". The AMV.ai name at the top left goes to the chat
+    from both.
+43. **Integrations is never empty, and finds everything.** The most used services in the world
+    come first; "See more" brings the rest and, further down, those of the different countries.
+    The country picker goes. The sentence about signing in at the service itself and giving AMV a
+    key goes too. The search finds every service that lets an app connect this way: press Connect,
+    say yes on the service's own site, come back to AMV and read "Connected". Safely, or not at all.
+    (Seen by the owner: "No connections are offered here yet.")
+44. **The button at the top right closes what it opened** when it is pressed again.
+45. **The sidebar is a little narrower.**
+46. **"Recent chats" reads as a heading**, larger and white; "Previous 30 days", "October" and
+    "September" are small labels under it that nobody could take for a chat.
+
 ## How this queue is used
 - Nothing here starts until the earlier Coding/Design audit work is done AND
   the owner has said yes.

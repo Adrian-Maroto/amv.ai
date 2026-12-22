@@ -23051,7 +23051,7 @@ function _cwFill(str, f, k, C, more){
    "Lidl, Carrefour and Mercadona". */
 function _cwSayCountry(cc, C){
   [C, _cwThe(C)].forEach(x => _sayAs(x, () => _regionSay(cc)));
-  Object.values(_cwFacts[cc] || {}).forEach(v => { if(typeof v !== 'string' || !/^the\s|\sthe\s|,\s|\sand\s/i.test(v)) return;
+  Object.values(_cwFacts[cc] || {}).concat((_cwMeta[cc] || {}).work || '').forEach(v => { if(typeof v !== 'string' || !/^the\s|\sthe\s|,\s|\sand\s/i.test(v)) return;
     _sayAs(v, () => { const l = v.replace(/\bthe\s+/gi, '').split(/\s*,\s*|\s+and\s+/).filter(Boolean); return l.length < 2 ? l.join('') : new Intl.ListFormat(_loc(), { type:'conjunction' }).format(l); }); });
 }
 /* NOTHING ON A COUNTRY'S PAGE IS CALLED SOMETHING IT COULD BE CALLED ANYWHERE.
