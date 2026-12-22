@@ -5610,7 +5610,10 @@ function _autoEffective(item, rec) {
      from autoCreate; old jobs keep what they had. */
   const want = (item && AUTO_APPROVALS.includes(item.approval)) ? item.approval : 'auto';
   const cap = _autoApprovalOf(rec && rec.ceiling, 'auto');
-  return AUTO_APPROVAL_RANK[want] <= AUTO_APPROVAL_RANK[cap] ? want : cap;
+  const got = AUTO_APPROVAL_RANK[want] <= AUTO_APPROVAL_RANK[cap] ? want : cap;
+  /* Work that goes to somebody else waits for the person, whatever the job and
+     the ceiling say (26a-send-as-you.js, owner decision #6). */
+  return item && item.sendTo && got === 'auto' ? 'require' : got;
 }
 const AUTO_MAX_RESULTS = 50;
 // The cron fires every 5 minutes, so the shortest meaningful interval is ~10min.
@@ -6431,7 +6434,7 @@ async function connStart(request, env){
   /* Sealed like the tokens themselves. A verifier in the clear in KV is a
      verifier available to anything that can read KV. */
   await DB.put(env, 'connstate', state, {
-    sealed: await connSeal(env, { verifier, email:user.email, provider:pid, scopes:granted, redirect }),
+    sealed: await connSeal(env, { verifier, email:user.email, provider:pid, scopes:granted, redirect, replaces: String(body.replaces || '').slice(0, 80) }),
     exp: Date.now() + CONN_STATE_TTL_MS,
   });
 
@@ -6529,7 +6532,15 @@ async function connFinish(request, env){
     /* Which account this is, as the provider named it (A038). */
     account: probe.account || '',
   };
-  try{ await _connMerge(env, user.email, (rec) => { rec[connId] = entry; }); }
+  /* RECONNECTING REPLACES WHAT STOPPED WORKING (Dec 22). "Reconnect" made a
+     second connection and left the dead one in the list, still marked as not
+     working and still the one the jobs were given. It goes when this sign-in is
+     the one that button started, or is plainly the same account and allows all
+     that it did; signing in to a different account never removes one. */
+  const same = (was) => !was.account || !entry.account || was.account === entry.account;
+  const over = (was, k) => !!was && !!was.broken && was.provider === entry.provider
+    && ((k === st.replaces && same(was)) || (!!was.account && was.account === entry.account && (was.scopes || []).every(x => scopes.indexOf(x) >= 0)));
+  try{ await _connMerge(env, user.email, (rec) => { for(const k of Object.keys(rec)) if(over(rec[k], k)) delete rec[k]; rec[connId] = entry; }); }
   catch(e){ if(_isBusy(e)) return _busyJson('connections'); throw e; }
   const lasting = !!d.refresh_token || !_connExpiry(d);
   audit(env, 'conn_added', { by:user.email, provider:st.provider, scopes, missing, unattended:lasting });
@@ -6609,21 +6620,36 @@ async function connUse(env, email, need, jobId, opts){
      operation - after the read, before the copy - which is the worst place for
      it. Asked as a set, refused as a set. */
   const needs = Array.isArray(need) ? need.filter(Boolean) : [need];
-  const id = Object.keys(all).find(k => {
+  const from = o.provider ? [].concat(o.provider) : null;
+  const fit = Object.keys(all).filter(k => {
     const c = all[k];
     return c && Array.isArray(c.scopes) && needs.every(n => c.scopes.indexOf(n) >= 0)
         && (o.attended || c.unattended)
-        /* Pinned to one provider when the caller names it. Capability names are
-           shared - Google and Microsoft both have mail.read - so without this a
-           call meant for one provider's API could be handed the other's token,
-           and send it there. */
-        && (!o.provider || c.provider === o.provider);
+        /* Pinned to the provider whose address the caller is about to use.
+           Capability names are shared - Google and Microsoft both have
+           mail.read - so without this a call meant for one was handed the
+           other's sign-in and sent it there: an Outlook inbox job gave
+           Microsoft's key to Google at every run, and never read a message
+           (Dec 22). So every caller names whose service it is about to ask. */
+        && (!from || from.indexOf(c.provider) >= 0)
+        && (!o.id || k === o.id);
   });
+  /* ONE THAT STOPPED WORKING IS TRIED LAST (Dec 22). Reconnecting puts the new
+     sign-in after the dead one, and the first in the list was the one used - so
+     somebody who had just signed in again was still told to. It is tried when it
+     is all there is: a refusal can be a provider's bad hour. */
+  const ids = fit.filter(k => !all[k].broken).concat(fit.filter(k => all[k].broken));
+  const id = ids[0];
   if(!id) return { ok:false, code:'not_connected', need: needs.join(' + ') };
+  /* The other ACCOUNTS that could answer too, for connUseEach. One account
+     connected twice is one account. */
+  const who = k => all[k].provider + ' ' + (all[k].account || k);
+  const also = ids.slice(1).filter((k, i, rest) => who(k) !== who(id) && rest.findIndex(x => who(x) === who(k)) === i);
+  const at = { id, provider: all[id].provider, account: String(all[id].account || ''), also };
 
   const c = all[id];
   const p = CONN_PROVIDERS[c.provider];
-  if(!p || !connProviderReady(env, c.provider)) return { ok:false, code:'provider_not_configured' };
+  if(!p || !connProviderReady(env, c.provider)) return Object.assign({ ok:false, code:'provider_not_configured' }, at);
 
   let tok;
   try{ tok = await connOpen(env, c.sealed); }
@@ -6640,7 +6666,7 @@ async function connUse(env, email, need, jobId, opts){
         + 'read. Put the previous value in CONNECT_KEY_PREV until every connection has been used once, '
         + 'then remove it. Nothing is lost while the old key exists.', 60); }catch(_a){ /* logging: it never decides anything */ }
     }
-    return { ok:false, code:'unreadable' };
+    return Object.assign({ ok:false, code:'unreadable' }, at);
   }
   /* LAZY ROTATION. This record is about to be written back anyway - the last
      used stamp below - so a record sealed under a retired key is re-sealed
@@ -6653,7 +6679,7 @@ async function connUse(env, email, need, jobId, opts){
   /* Refreshed with a minute to spare, so a token does not expire between this
      check and the request it is about to be used for. */
   if(tok.exp && tok.exp - 60000 < Date.now()){
-    if(!tok.refresh) return { ok:false, code:'expired_no_refresh', id };
+    if(!tok.refresh) return Object.assign({ ok:false, code:'expired_no_refresh' }, at);
     const d = await _connTokenRequest(env, p, { refresh_token: tok.refresh, grant_type:'refresh_token' });
     if(d.error){
       /* TWO AT ONCE IS NOT A REVOCATION.
@@ -6685,7 +6711,7 @@ async function connUse(env, email, need, jobId, opts){
         const why = String(d.error||'refresh_failed').slice(0,60);
         try{ await _connMerge(env, email, (rec) => { if(rec[id] && rec[id].sealed === c.sealed) rec[id].broken = why; }); }catch(_m) { /* not marked now; the next use finds the same answer */ }
         audit(env, 'conn_refresh_failed', { by:email, id, why });
-        return { ok:false, code:'refresh_failed', id, why };
+        return Object.assign({ ok:false, code:'refresh_failed', why }, at);
       }
       tok = won.t2; c.sealed = won.cur.sealed; reseal = false;
     } else {
@@ -6719,10 +6745,20 @@ async function connUse(env, email, need, jobId, opts){
   /* A renewed token that is not saved is a spent refresh token and a dead
      connection, so this write is not skipped when the lock is busy. */
   try{ await _connMerge(env, email, stamp); }
-  catch(e){ if(_isBusy(e)) return { ok:false, code:'conn_busy' }; throw e; }
+  catch(e){ if(_isBusy(e)) return Object.assign({ ok:false, code:'conn_busy' }, at); throw e; }
   audit(env, 'conn_used', { by:email, id, provider:c.provider, need, job:c.lastJob, attended:!!o.attended });
 
-  return { ok:true, id, provider:c.provider, token: tok.access };
+  return Object.assign({ ok:true, token: tok.access }, at);
+}
+/* EVERY ACCOUNT THAT CAN ANSWER, NOT ONLY THE FIRST (Dec 22). Somebody with a
+   mailbox at work and one of their own has connected two, and a job that reads
+   "my inbox" was given whichever came first and said nothing of the other. Each
+   is opened on its own terms: one that will not open does not hide the rest. */
+const CONN_EACH_MAX = 4;
+async function connUseEach(env, email, need, jobId, opts){
+  const first = await connUse(env, email, need, jobId, opts), out = [first];
+  for(const id of (first.also || []).slice(0, CONN_EACH_MAX - 1)) out.push(await connUse(env, email, need, jobId, Object.assign({}, opts, { id })));
+  return out;
 }
 
 /* What the account holder can see. Metadata only, and that is structural: there
@@ -6993,6 +7029,14 @@ async function _slackHas(token, channel, ts){
    on, bounded to the shape Slack uses, because "it did not work" sends
    somebody looking in the wrong place. */
 function _slackRefused(d){ const c = String((d && d.error) || ''); return 'slack_refused:' + (/^[a-z_]{1,40}$/.test(c) ? c : 'unknown'); }
+/* What to do about it, for the ones a person can do something about (Dec 22):
+   "Slack refused the message (not_in_channel)" is Slack's word, not an answer. */
+const SLACK_SAYS = {
+  channel_not_found: 'Slack has no channel called {0} that your account can post in. Nothing was posted.',
+  not_in_channel: 'Your Slack account is not in {0}. Join it in Slack, then try again. Nothing was posted.',
+  is_archived: '{0} is archived in Slack, so nobody can post in it. Nothing was posted.',
+  msg_too_long: 'This is longer than Slack takes in one message. Shorten it, then try again. Nothing was posted.',
+};
 
 async function _ghClose(token, ref){
   const u = 'https://api.github.com/repos/' + _ghRepo(ref.repo) + '/' + (ref.kind === 'pulls' ? 'pulls' : 'issues') + '/' + (+ref.number || 0);
@@ -7003,10 +7047,39 @@ async function _ghClose(token, ref){
   return (await g.json().catch(()=>({}))).state === 'closed';
 }
 
+const SENT_MAIL_STAYS_SENT = 'Sent mail cannot be called back. If it went to the wrong person, write to them.';
+/* Who an email is to: one address, or a few. Checked before anything is asked of
+   the mailbox. */
+function _mailTo(v){
+  const list = _mailToList(v);
+  if(!list.length || list.length > SEND_TO_MAX || list.some(a => a.length > 254 || !HANDOFF_TO_RE.test(a))) throw new Error('bad_recipient');
+  return list;
+}
+/* A MESSAGE THAT READS THE SAME WHERE IT ARRIVES (Dec 22). A header carries plain
+   letters only, and AMV put the subject in as it was: "Informe añadido" arrived as
+   "Informe aÃ±adido" in most mail apps, and so did every subject in Arabic, Hindi
+   or Japanese. Anything else is written the way mail writes it (RFC 2047), in
+   pieces that keep its lines as short as they must be. The text goes as base64: it survives every
+   server on the way, and a paragraph longer than a line may be is not cut in two. */
+function _mimeHeader(s){
+  const t = String(s == null ? '' : s);
+  if(/^[\x20-\x7e]*$/.test(t)) return t;
+  const enc = new TextEncoder(), out = [];
+  let cur = '', n = 0;
+  for(const ch of t){ const w = enc.encode(ch).length; if(n + w > 39){ out.push(cur); cur = ''; n = 0; } cur += ch; n += w; }
+  if(cur) out.push(cur);
+  return out.map(p => '=?UTF-8?B?' + _b64(enc.encode(p)) + '?=').join('\r\n ');
+}
+function _mimeMessage(headers, text){
+  const body = _b64(new TextEncoder().encode(String(text == null ? '' : text).replace(/\r?\n/g, '\r\n')));
+  return headers.concat('MIME-Version: 1.0', 'Content-Type: text/plain; charset=UTF-8', 'Content-Transfer-Encoding: base64', '', (body.match(/.{1,76}/g) || ['']).join('\r\n')).join('\r\n');
+}
+
 const CONN_ACTIONS = {
   'gmail.unread': {
-    need: 'mail.read', writes: false,
-    async run(token){
+    need: 'mail.read', provider: ['google', 'microsoft'], writes: false,
+    async run(token, args, provider){
+      if(provider === 'microsoft') return (await _fetchOutlookHeads(token, { unread: true, max: 8 })).items.map(m => ({ id: m.id, from: m.from, subject: m.subject }));
       const r = await fetchDeadline('https://gmail.googleapis.com/gmail/v1/users/me/messages?maxResults=10&labelIds=INBOX&q=is:unread',
         { headers: { Authorization: 'Bearer ' + token } }, 15000);
       if(!r.ok) throw new Error('gmail_' + r.status);
@@ -7026,18 +7099,16 @@ const CONN_ACTIONS = {
     },
   },
   'gmail.send': {
-    need: 'mail.send', writes: true,
+    need: 'mail.send', provider: 'google', writes: true,
     async run(token, args){
-      const to = String(args.to || '').slice(0, 320);
-      if(!HANDOFF_TO_RE.test(to)) throw new Error('bad_recipient');
+      const to = _mailTo(args.to);
       /* Header injection: a newline in a subject ends the header and starts
          another, which is how one message becomes a message with extra
          recipients nobody chose. The body is after the blank line and cannot
          do it; the subject is before it and can. */
       const subject = String(args.subject || '').replace(/[\r\n]+/g, ' ').slice(0, 200);
-      const body = String(args.body || '').slice(0, 20000);
-      const raw = ['To: ' + to, 'Subject: ' + subject, 'Content-Type: text/plain; charset=utf-8', '', body].join('\r\n');
-      const b64 = btoa(unescape(encodeURIComponent(raw))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
+      const raw = _mimeMessage(['To: ' + to.join(', '), 'Subject: ' + _mimeHeader(subject)], String(args.body || '').slice(0, 20000));
+      const b64 = btoa(raw).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
       const r = await fetchDeadline('https://gmail.googleapis.com/gmail/v1/users/me/messages/send',
         { method:'POST', headers:{ Authorization:'Bearer ' + token, 'Content-Type':'application/json' },
           body: JSON.stringify({ raw: b64 }) }, 20000);
@@ -7048,14 +7119,30 @@ const CONN_ACTIONS = {
       const verified = !!d.id && Array.isArray(d.labelIds) && d.labelIds.includes('SENT');
       return { sent: verified, id: d.id || '', verified };
     },
-    irreversible: 'Sent mail cannot be called back. If it went to the wrong person, write to them.',
+    irreversible: SENT_MAIL_STAYS_SENT,
+  },
+  'outlook.send': {
+    need: 'mail.send', provider: 'microsoft', writes: true,
+    async run(token, args){
+      const to = _mailTo(args.to);
+      const r = await fetchDeadline('https://graph.microsoft.com/v1.0/me/sendMail',
+        { method:'POST', headers:{ Authorization:'Bearer ' + token, 'Content-Type':'application/json' },
+          body: JSON.stringify({ message: { subject: String(args.subject || '').replace(/[\r\n]+/g, ' ').slice(0, 200),
+            body: { contentType: 'Text', content: String(args.body || '').slice(0, 20000) },
+            toRecipients: to.map(address => ({ emailAddress: { address } })) }, saveToSentItems: true }) }, 20000);
+      if(!r.ok) throw new Error('outlook_' + r.status);
+      /* Microsoft answers 202 with nothing in it: taken in, not sent yet, and no
+         id to look it up by. So it is asked for, never "done". */
+      return { sent: true, verified: null };
+    },
+    irreversible: SENT_MAIL_STAYS_SENT,
   },
   'calendar.list': {
-    need: 'calendar.read', writes: false,
-    async run(token){ return await _fetchCalendar(token); },
+    need: 'calendar.read', provider: ['google', 'microsoft'], writes: false,
+    async run(token, args, provider){ return await _calendarAhead({ token, provider }); },
   },
   'calendar.create': {
-    need: 'calendar.write', writes: true,
+    need: 'calendar.write', provider: 'google', writes: true,
     async run(token, args){
       const start = String(args.start || '');
       if(!start || isNaN(Date.parse(start))) throw new Error('bad_start');
@@ -7093,7 +7180,7 @@ const CONN_ACTIONS = {
       } },
   },
   'drive.list': {
-    need: 'drive.read', writes: false,
+    need: 'drive.read', provider: 'google', writes: false,
     async run(token){
       const r = await fetchDeadline('https://www.googleapis.com/drive/v3/files?pageSize=30&orderBy=modifiedTime%20desc&fields=files(name,mimeType,modifiedTime)',
         { headers: { Authorization: 'Bearer ' + token } }, 15000);
@@ -7104,7 +7191,7 @@ const CONN_ACTIONS = {
     },
   },
   'school.due': {
-    need: 'school.read', writes: false,
+    need: 'school.read', provider: 'google', writes: false,
     async run(token){ return await _fetchClassroom(token); },
   },
   /* TURN THE LINK A TEACHER SENT INTO A COPY YOU CAN WORK IN.
@@ -7115,7 +7202,7 @@ const CONN_ACTIONS = {
      them would mean a token that can do half the job and a refusal from Google
      arriving mid-operation. */
   'drive.copy': {
-    need: ['drive.read', 'drive.write'], writes: true,
+    need: ['drive.read', 'drive.write'], provider: 'google', writes: true,
     async run(token, args){
       const fileId = String(args.fileId || '').slice(0, 200);
       if(!/^[A-Za-z0-9_-]{5,}$/.test(fileId)) throw new Error('bad_file');
@@ -7157,7 +7244,7 @@ const CONN_ACTIONS = {
      the same scope that made the copy: there is no shape of arguments that
      turns this into sharing somebody's own documents. */
   'drive.share': {
-    need: 'drive.write', writes: true,
+    need: 'drive.write', provider: 'google', writes: true,
     async run(token, args){
       const fileId = String(args.fileId || '').slice(0, 200);
       if(!/^[A-Za-z0-9_-]{5,}$/.test(fileId)) throw new Error('bad_file');
@@ -7211,7 +7298,7 @@ const CONN_ACTIONS = {
      Every write is read back. What comes back to the person is what the file
      now says, not what the request said it would say. */
   'docs.read': {
-    need: 'drive.write', writes: false,
+    need: 'drive.write', provider: 'google', writes: false,
     async run(token, args){
       const id = _gFileId(args);
       const d = await _gJson(token, 'https://docs.googleapis.com/v1/documents/' + id + '?fields=title,body', 'docs');
@@ -7220,7 +7307,7 @@ const CONN_ACTIONS = {
     },
   },
   'docs.edit': {
-    need: 'drive.write', writes: true,
+    need: 'drive.write', provider: 'google', writes: true,
     async run(token, args){
       const id = _gFileId(args);
       const reps = (Array.isArray(args.replace) ? args.replace : []).slice(0, 20).map(r => ({
@@ -7252,7 +7339,7 @@ const CONN_ACTIONS = {
     irreversible: 'To go back, open the document and use File, Version history - Google keeps the version from before this change.',
   },
   'sheets.read': {
-    need: 'drive.write', writes: false,
+    need: 'drive.write', provider: 'google', writes: false,
     async run(token, args){
       const id = _gFileId(args);
       const meta = await _gJson(token, 'https://sheets.googleapis.com/v4/spreadsheets/' + id + '?fields=properties.title,sheets.properties.title', 'sheets');
@@ -7265,7 +7352,7 @@ const CONN_ACTIONS = {
     },
   },
   'sheets.write': {
-    need: 'drive.write', writes: true,
+    need: 'drive.write', provider: 'google', writes: true,
     async run(token, args){
       const id = _gFileId(args);
       const range = _gRange(args.range);
@@ -7345,7 +7432,7 @@ const CONN_ACTIONS = {
      ref call below only ever CREATES. A tool that can move somebody's main
      branch is a tool that will eventually move somebody's main branch. */
   'slack.post': {
-    need: 'slack.write', writes: true,
+    need: 'slack.write', provider: 'slack', writes: true,
     async run(token, args){
       const channel = String(args.channel || '').trim().slice(0, 100);
       if (!channel) throw new Error('no_channel');
@@ -7356,7 +7443,7 @@ const CONN_ACTIONS = {
           body: JSON.stringify({ channel, text: text.slice(0, 12000) }) }, 20000);
       if (!r.ok) throw new Error('slack_' + r.status);
       const d = await r.json().catch(() => ({}));
-      if (d.ok !== true || !d.ts) throw new Error(_slackRefused(d));
+      if (d.ok !== true || !d.ts) throw Object.assign(new Error(_slackRefused(d)), { where: channel });
       let link = null;
       try { link = await _slackHas(token, d.channel || channel, d.ts); } catch (e) { link = null; }
       return { posted: true, ts: d.ts, channel: d.channel || channel, link: typeof link === 'string' ? link : '',
@@ -7376,7 +7463,7 @@ const CONN_ACTIONS = {
       } },
   },
   'github.repos': {
-    need: 'repo.read', writes: false,
+    need: 'repo.read', provider: 'github', writes: false,
     async run(token){
       const r = await fetchDeadline(
         'https://api.github.com/user/repos?per_page=100&sort=pushed&affiliation=owner,collaborator,organization_member',
@@ -7397,7 +7484,7 @@ const CONN_ACTIONS = {
      passing / failing / running / none, with the names of what failed. Read
      only; nothing is re-run or changed. */
   'github.checks': {
-    need: 'repo.read', writes: false,
+    need: 'repo.read', provider: 'github', writes: false,
     async run(token, args){
       const repo = _ghRepo(args.repo);
       const ref = encodeURIComponent(_ghBranch(args.ref));
@@ -7419,7 +7506,7 @@ const CONN_ACTIONS = {
     },
   },
   'github.push': {
-    need: 'code.write', writes: true,
+    need: 'code.write', provider: 'github', writes: true,
     async run(token, args){
       const repo = _ghRepo(args.repo);
       const base = _ghBranch(args.base || 'main');
@@ -7530,7 +7617,7 @@ const CONN_ACTIONS = {
      every call threw "GitHub not connected" against an account that was.
      Rewired here, where the token actually lives. */
   'github.issues': {
-    need: 'repo.read', writes: false,
+    need: 'repo.read', provider: 'github', writes: false,
     async run(token, args){
       const repo = _ghRepo(args.repo);
       const r = await fetchDeadline('https://api.github.com/repos/' + repo + '/issues?state=open&per_page=20',
@@ -7541,7 +7628,7 @@ const CONN_ACTIONS = {
     },
   },
   'github.issue.create': {
-    need: 'issues.write', writes: true,
+    need: 'issues.write', provider: 'github', writes: true,
     async run(token, args){
       const repo = _ghRepo(args.repo);
       const title = String(args.title || '').trim().slice(0, 250);
@@ -7568,7 +7655,7 @@ const CONN_ACTIONS = {
       run: (token, ref) => _ghClose(token, ref) },
   },
   'github.pr': {
-    need: 'code.write', writes: true,
+    need: 'code.write', provider: 'github', writes: true,
     async run(token, args){
       const repo = _ghRepo(args.repo);
       const head = _ghBranch(args.head);
@@ -7670,7 +7757,16 @@ async function connAct(request, env){
     return json(obj, status);
   };
 
-  const got = await connUse(env, user.email, spec.need, 'action:' + name, { attended: true });
+  const r = await _connActDo(env, user.email, name, body.args || {});
+  return reply(r.body, r.status);
+}
+/* DO ONE ACTION, WITH THE PERSON THERE, AND SAY WHAT CAN BE SAID ABOUT IT. The one
+   path for chat and for a draft somebody approved (26a-send-as-you.js), so neither
+   can claim more than was read back. The caller has asked, counted and made sure
+   of once. `o.id` holds it to one connection - the account that was on the button. */
+async function _connActDo(env, email, name, args, o){
+  const spec = CONN_ACTIONS[name], reply = (body, status) => ({ status: status || 200, body });
+  const got = await connUse(env, email, spec.need, 'action:' + name, { attended: true, provider: spec.provider, ...(o && o.id ? { id: o.id } : {}) });
   if(!got.ok){
     /* The capability is the refusal, and it names itself. "Not connected" and
        "connected, but you did not grant that" are different problems with
@@ -7687,7 +7783,7 @@ async function connAct(request, env){
   }
 
   try{
-    const result = await spec.run(got.token, body.args || {});
+    const result = await spec.run(got.token, args, got.provider);
     /* VERIFY, THEN SAY IT HAPPENED.
 
        Every write reads its own result back from the provider and reports
@@ -7700,22 +7796,22 @@ async function connAct(request, env){
     if(spec.writes){
       const v = result && typeof result === 'object' ? result.verified : undefined;
       if(v === undefined){
-        await _actCount(env, 'unverifiable', user.email);
-        audit(env, 'conn_action_unverifiable', { by: user.email, action: name });
+        await _actCount(env, 'unverifiable', email);
+        audit(env, 'conn_action_unverifiable', { by: email, action: name });
         return reply({ error:'not_verifiable', action: name,
           message:'AMV has no way to check that, so it is not reporting it as done. Look in the account itself.' }, 500);
       }
       if(v === false){
-        await _actCount(env, 'not_confirmed', user.email);
-        audit(env, 'conn_action_not_confirmed', { by: user.email, action: name });
+        await _actCount(env, 'not_confirmed', email);
+        audit(env, 'conn_action_not_confirmed', { by: email, action: name });
         return reply({ error:'not_confirmed', action: name, result: _actShown(result),
           message:'The account said yes, but when AMV checked, the change was not there. Look in the account before trying again, so it does not happen twice.' }, 502);
       }
     }
     if(!spec.writes) return reply({ ok: true, action: name, result });
-    const receipt = await _actReceipt(env, user.email, name, spec, body.args || {}, result);
-    await _actCount(env, receipt.status === 'done' ? 'verified' : 'unchecked', user.email);
-    audit(env, 'action_receipt', { by: user.email, action: name, status: receipt.status, undo: !!receipt.undo });
+    const receipt = await _actReceipt(env, email, name, spec, args, result);
+    await _actCount(env, receipt.status === 'done' ? 'verified' : 'unchecked', email);
+    audit(env, 'action_receipt', { by: email, action: name, status: receipt.status, undo: !!receipt.undo });
     /* What only the server needed (an earlier copy of the cells, a full commit
        id) stays here; the receipt's ticket carries what the undo needs. */
     return reply({ ok: true, action: name, result: _actShown(result), receipt });
@@ -7734,8 +7830,8 @@ async function connAct(request, env){
     const st = +((errText.match(/_(\d{3})$/) || [])[1] || 0);
     const refused = st >= 400 && st < 500;
     const unknown = !!spec.writes && !refused;
-    if(spec.writes) await _actCount(env, unknown ? 'unverifiable' : 'failed', user.email);
-    audit(env, unknown ? 'conn_action_outcome_unknown' : 'conn_action_failed', { by: user.email, action: name,
+    if(spec.writes) await _actCount(env, unknown ? 'unverifiable' : 'failed', email);
+    audit(env, unknown ? 'conn_action_outcome_unknown' : 'conn_action_failed', { by: email, action: name,
       error: errText.slice(0, 120) });
     /* AMV's OWN refusals - raised before any request, or naming a file that
        was never handed over - are said as what they are. */
@@ -7751,10 +7847,14 @@ async function connAct(request, env){
       deletes_need_base: 'Removing files needs the commit the work started from, so AMV does not remove a file somebody else has changed since.',
       no_channel: 'Say which Slack channel to post in; there is no default.',
       no_text: 'There was no message to post.',
+      bad_recipient: 'That is not somewhere an email can be sent. Give one address, or a few separated by commas.',
     }[why];
     if (own) return reply({ error: why, action: name, message: own + ' Nothing was changed.' }, 400);
-    if (why.startsWith('slack_refused:'))
-      return reply({ error: 'slack_refused', action: name, message: 'Slack refused the message (' + why.slice(14) + '). Nothing was posted.' }, 502);
+    if (why.startsWith('slack_refused:')) {
+      const c = why.slice(14), known = Object.prototype.hasOwnProperty.call(SLACK_SAYS, c);
+      const t = _say(known ? SLACK_SAYS[c] : 'Slack refused the message ({0}). Nothing was posted.', known ? String((e && e.where) || '').slice(0, 100) : c);
+      return reply({ error: 'slack_refused', code: 'slack_' + c, action: name, message: t.error, messageT: t.errorT }, 502);
+    }
     if (unknown) return reply({ error: 'outcome_unknown', action: name,
       message: 'AMV could not tell whether that went through - the account did not answer clearly. Look in the account before trying again, so it does not happen twice.' }, 502);
     return reply({ error:'action_failed', action: name,
@@ -7808,6 +7908,9 @@ function _actContractProblems(reg){
   const out = [];
   for (const [name, a] of Object.entries(reg || {})) {
     if (!a || typeof a.run !== 'function') { out.push(name + ' has no run'); continue; }
+    /* Whose sign-in it uses. Left out, it was handed whichever account held the
+       permission, and sent one company's key to another's address (Dec 22). */
+    if (![].concat(a.provider || []).length || ![].concat(a.provider).every(x => CONN_PROVIDERS[x])) out.push(name + ' does not say whose service it is for');
     if (!a.writes) continue;
     const u = a.undo;
     const hasUndo = !!(u && typeof u.run === 'function' && typeof u.ref === 'function' && u.label);
@@ -7916,7 +8019,7 @@ async function connUndo(request, env){
     try { await env.AMV_KV.put('undoout:' + tid, JSON.stringify({ status, body }), { expirationTtl: Math.ceil(ACT_UNDO_TTL_MS / 1000) + 3600 }); } catch (e) { /* a repeat is then told the run is in progress, never run again */ }
     return json(body, status);
   };
-  const got = await connUse(env, user.email, spec.undo.need || spec.need, 'undo:' + name, { attended: true });
+  const got = await connUse(env, user.email, spec.undo.need || spec.need, 'undo:' + name, { attended: true, provider: spec.provider });
   if (!got.ok) {
     /* Nothing reached the provider: the ticket is given back for a later try. */
     try { await _releaseClaim(env, 'undotkt', tid); } catch (e) { /* the claim lapses with the ticket */ }
@@ -8450,7 +8553,7 @@ function _ckPath(p){
    and by Coding's start from a repository (10b-github-snapshot.js), so the
    bounds and what is refused are the same in both. */
 async function _ckEachFile(env, user, repo, ref, lim, onFile){
-  const got = await connUse(env, user.email, 'repo.read', lim.purpose, { attended: true });
+  const got = await connUse(env, user.email, 'repo.read', lim.purpose, { attended: true, provider: 'github' });
   if(!got.ok) return { res: json({ error: got.code, need: 'repo.read',
     message: got.code === 'not_connected' ? 'Connect GitHub under Settings, Connections, with permission to read your repositories.'
                                           : 'That GitHub connection needs reconnecting.' }, 409) };
@@ -8673,7 +8776,7 @@ async function githubBranches(request, env){
   if(limited) return limited;
   const o = await _ghReadArgs(request, user);
   if(o.res) return o.res;
-  const got = await connUse(env, o.user.email, 'repo.read', 'branches', { attended: true });
+  const got = await connUse(env, o.user.email, 'repo.read', 'branches', { attended: true, provider: 'github' });
   if(!got.ok) return json({ error: got.code, need: 'repo.read',
     message: got.code === 'not_connected' ? 'Connect GitHub under Settings, Connections, with permission to read your repositories.'
                                           : 'That GitHub connection needs reconnecting.' }, 409);
@@ -10965,15 +11068,20 @@ async function autoCreate(request, env){
     else if(sched.cad === 'weekly') sched = Object.assign({}, sched, { days: sched.days.slice(0, 1) });
   }
   if(sched) next = _schedNextAt(sched, Date.now());
+  const sendToSet = 'sendTo' in body;
+  const sendTo = sendToSet ? _sendToClean(body.sendTo, user.email) : when || kind === 'invest' ? null : _sendToFromText(detail, user.email);
+  if(sendTo && sendTo.error) return json({ error: sendTo.error, ...(sendTo.errorT ? { errorT: sendTo.errorT } : {}), code: sendTo.code }, 400);
   const item = {
     id: 'a' + Date.now().toString(36) + _randId(11),
     detail, repeat: shapedRepeat, interval, next, kind: shapedKind, notify: effectiveNotify, approval, scope,
-    ...(sched ? { sched } : {}),
+    ...(sched ? { sched } : tzHere ? { tz: tzHere } : {}),
     ...(shapedRepeat === 'once' ? { onceAt: next } : {}),
     /* Stored, so an unattended run knows which connected account it may open.
        Empty for the overwhelming majority of jobs, which are web research and
        need nobody's mailbox. */
     uses,
+    /* Where its work goes once approved, when that is not to them. */
+    ...(sendTo ? { sendTo } : {}), ...(sendToSet ? { sendToSet: true } : {}),
     ...(when ? { when } : {}),
     /* A job another service starts: the nonce sealed into its address, and
        no clock - it is booked when a request arrives. */
@@ -11868,6 +11976,17 @@ async function autoUpdate(request, env){
       }
     }
     if(AUTO_APPROVALS.includes(body.approval)) items[i].approval = body.approval;
+    /* Where its work goes once approved. Left out, a change to what it says to do is
+       read for one again - unless the person had set it themselves. */
+    if('sendTo' in body){
+      const st = _sendToClean(body.sendTo, user.email);
+      if(st && st.error) return json({ error: st.error, ...(st.errorT ? { errorT: st.errorT } : {}), code: st.code }, 400);
+      if(st) items[i].sendTo = st; else delete items[i].sendTo;
+      items[i].sendToSet = true;
+    } else if(typeof body.detail === 'string' && !items[i].sendToSet && !items[i].when){
+      const st = _sendToFromText(items[i].detail, user.email);
+      if(st) items[i].sendTo = st; else delete items[i].sendTo;
+    }
   }
   else return json({ error:'unknown action' }, 400);
 
@@ -11962,6 +12081,10 @@ function _autoScheduleLabel(item){
 }
 
 const AUTO_APPROVALS_MAX = 50;
+/* The most text a draft holds. A run writes up to about 12,000 letters, and a draft
+   kept the first 8,000 of them without a word: the end of a long report was missing
+   from what was approved and from what was emailed (Dec 22). */
+const APV_BODY_MAX = 16000;
 /* AN APPROVAL THAT EXPIRES IS A DENIAL - ON THIS QUEUE TOO.
 
    AUTONOMY.md states that rule and the web-agent path enforces it: a ticket
@@ -12028,8 +12151,8 @@ function _tickId(prefix, now){
   return prefix + Number(now || Date.now()).toString(36) +
          crypto.randomUUID().replace(/-/g, '');
 }
-async function _enqueueApproval(env, email, item, out){
-  const now = Date.now();
+async function _enqueueApproval(env, email, item, out, o){
+  const now = Date.now(), d = (o && o.draft) || null;
   /* AMV-206: the queue is one list on one record, written by an autonomous run
      on one side and by a person deciding on the other. Appended under the lock,
      or an enqueue lands on top of an approve and the decision is gone - which
@@ -12039,9 +12162,19 @@ async function _enqueueApproval(env, email, item, out){
     icon: item.kind === 'research' ? '\uD83D\uDD0D' : '\u2709\uFE0F',
     title: String(item.detail || 'Scheduled task').slice(0,140),
     actionType: item.notify === 'email' ? 'send' : 'review',
-    resultType: 'doc',
-    result: { type:'doc', title: String(item.detail||'').slice(0,140), body: String(out||'').slice(0,8000) },
-    preview: String(out||'').slice(0,4000),
+    /* One that is a message for somebody else (26a-send-as-you.js) is held as the
+       message: its subject, its text, and apart from both what AMV has to say about
+       it - a note in the text would have gone out to the client. */
+    ...(d ? {
+      resultType: item.sendTo.by === 'mail' ? 'email' : 'message', sendTo: item.sendTo,
+      result: { type: item.sendTo.by === 'mail' ? 'email' : 'message', body: d.body.slice(0, APV_BODY_MAX), ...(item.sendTo.by === 'mail' ? { subject: d.subject || _sendSubjectOf(d.body, item) } : {}) },
+      preview: d.body.slice(0, 4000), ...(d.note ? { note: d.note } : {}),
+    } : {
+      resultType: 'doc',
+      result: { type:'doc', title: String(item.detail||'').slice(0,140), body: String(out||'').slice(0, APV_BODY_MAX) },
+      preview: String(out||'').slice(0,4000),
+    }),
+    ...(o && o.resultId ? { fromResult: o.resultId } : {}),
     startedAt: now, readyAt: now, autoApprove: false,
     /* WHO GETS IT, ON THE PATH THAT MATTERS MOST.
 
@@ -13221,6 +13354,125 @@ async function _fetchCalendar(token){
 const AUTO_COURSES_MAX = 12;
 const AUTO_WORK_PER_COURSE = 30;
 
+/* ══════════════════════════════════════════════════════════════════════
+   OUTLOOK'S INBOX AND CALENDAR, READ THE WAY GOOGLE'S ARE (Dec 22).
+
+   Crew offers Outlook beside Gmail and the server counted it as connected, but
+   the only readers here spoke to Google. An Outlook person's inbox job sent
+   Microsoft's sign-in to Google, was refused, and reported that it could not see
+   the inbox - every morning.
+
+   These answer in the same shape as _fetchGmailHeads and _fetchCalendar, so the
+   place in the inbox, the catching up under a full page, the triggers and the
+   receipts all work on both. Who sent it, the subject and one line: the message
+   itself is never asked for.
+   ══════════════════════════════════════════════════════════════════════ */
+const GRAPH_ME = 'https://graph.microsoft.com/v1.0/me/';
+async function _graphList(token, path, query, prefer){
+  const url = GRAPH_ME + path + '?' + Object.keys(query).map(k => k + '=' + encodeURIComponent(query[k])).join('&');
+  const r = await fetchDeadline(url, { headers: Object.assign({ Authorization: 'Bearer ' + token, Accept: 'application/json' }, prefer ? { Prefer: prefer } : {}) }, 15000);
+  if(!r.ok) throw new Error('outlook_' + r.status);
+  const d = await r.json().catch(() => null);
+  /* An answer with no list in it is not an empty mailbox. */
+  if(!d || !Array.isArray(d.value)) throw new Error('outlook_unreadable');
+  return d.value;
+}
+/* Microsoft's ids run to a couple of hundred characters and many begin the same.
+   They are kept by the hundred to know what was already reported, so a short
+   fingerprint of the whole of each is kept instead of its first part. */
+async function _outlookId(id){ return 'o' + (await _sha256Hex(String(id || ''))).slice(0, 24); }
+
+async function _fetchOutlookHeads(token, opts){
+  const o = opts || {};
+  const max = Math.max(1, Math.min(AUTO_MAIL_MAX, Number(o.max) || AUTO_MAIL_MAX));
+  const since = Number(o.since) || 0, until = Number(o.until) || 0;
+  const at = (ms) => new Date(Math.floor(ms / 1000) * 1000).toISOString().replace('.000Z', 'Z');
+  const f = [];
+  /* The same two windows as Gmail's: forward from the place in the inbox, with
+     the overlap, or bounded from above to catch up under a full page. Outlook
+     keeps whole seconds, and two messages can share one - so the top of the
+     second window is included, and what was already reported is dropped by its id. */
+  if(since > 0) f.push('receivedDateTime ge ' + at(Math.max(0, until > 0 ? since : since - INGEST_OVERLAP_MS)));
+  if(until > 0) f.push('receivedDateTime le ' + at(until));
+  /* A filter must begin with what the list is sorted by, or Microsoft refuses it. */
+  if(o.unread) f.push(...(f.length ? [] : ['receivedDateTime ge 1970-01-02T00:00:00Z']), 'isRead eq false');
+  const rows = await _graphList(token, 'mailFolders/inbox/messages', Object.assign(
+    { $select: 'id,subject,from,receivedDateTime,isRead,bodyPreview', $orderby: 'receivedDateTime desc', $top: String(max) },
+    f.length ? { $filter: f.join(' and ') } : {}));
+  const items = await Promise.all(rows.slice(0, max).map(async m => {
+    const who = (m && m.from && m.from.emailAddress) || {}, address = String(who.address || ''), name = String(who.name || '');
+    const when = Date.parse(m && m.receivedDateTime) || 0;
+    return { id: await _outlookId(m && m.id), occurred_at: when,
+             from: (name && name !== address ? name + ' <' + address + '>' : address).slice(0, 120),
+             subject: String((m && m.subject) || '').slice(0, 160), date: when ? new Date(when).toUTCString().slice(0, 40) : '',
+             snippet: String((m && m.bodyPreview) || '').replace(/\s+/g, ' ').trim().slice(0, AUTO_SNIPPET_MAX),
+             unread: !!m && m.isRead === false };
+  }));
+  return { items, capped: rows.length >= max };
+}
+
+/* Google gives each event on the calendar's own clock. Outlook gives them in UTC,
+   so they are put on the person's: the same instant, with how far that is from
+   UTC beside it. With no zone known they stay in UTC and say so. */
+function _onClock(ms, tz){
+  if(!tz) return new Date(ms).toISOString().replace('.000Z', 'Z');
+  const p = _zoneParts(tz, ms), two = n => String(n).padStart(2, '0');
+  const off = Math.round((Date.UTC(p.y, p.mo - 1, p.d, p.h, p.mi) - Math.floor(ms / 60000) * 60000) / 60000), a = Math.abs(off);
+  return p.y + '-' + two(p.mo) + '-' + two(p.d) + 'T' + two(p.h) + ':' + two(p.mi) + ':00' + (off < 0 ? '-' : '+') + two(Math.floor(a / 60)) + ':' + two(a % 60);
+}
+async function _fetchOutlookCalendar(token, tz){
+  const now = Date.now(), rows = await _graphList(token, 'calendarView',
+    { startDateTime: new Date(now).toISOString(), endDateTime: new Date(now + 7 * 86400000).toISOString(),
+      $select: 'id,subject,start,end,location,attendees,isAllDay,isCancelled', $orderby: 'start/dateTime', $top: String(AUTO_EVENTS_MAX) },
+    'outlook.timezone="UTC"');
+  const when = (x, day) => {
+    const raw = String((x && x.dateTime) || '').slice(0, 19);
+    if(day) return raw.slice(0, 10);
+    const ms = Date.parse(raw + 'Z');
+    return Number.isFinite(ms) ? _onClock(ms, tz) : '';
+  };
+  /* A meeting somebody called off stays on an Outlook calendar until it is
+     removed by hand. It is not on the plan. */
+  return Promise.all(rows.filter(e => e && !e.isCancelled).slice(0, AUTO_EVENTS_MAX).map(async e => ({
+    id: await _outlookId(e.id), title: String(e.subject || '(no title)').slice(0, 140),
+    start: when(e.start, e.isAllDay), end: when(e.end, e.isAllDay),
+    where: String((e.location && e.location.displayName) || '').slice(0, 100),
+    guests: Array.isArray(e.attendees) ? e.attendees.length : 0,
+  })));
+}
+
+/* WHOSE SIGN-IN IT IS DECIDES WHOSE ADDRESS IT GOES TO. The only two places that
+   choose, and neither has an "otherwise": a provider nobody wrote a reader for is
+   an error here, not a key sent to somebody else. */
+async function _mailHeads(got, opts){
+  if(got.provider === 'microsoft') return _fetchOutlookHeads(got.token, opts);
+  if(got.provider === 'google') return _fetchGmailHeads(got.token, opts);
+  throw new Error('mail_no_reader');
+}
+async function _calendarAhead(got, tz){
+  if(got.provider === 'microsoft') return _fetchOutlookCalendar(got.token, tz);
+  if(got.provider === 'google') return _fetchCalendar(got.token);
+  throw new Error('calendar_no_reader');
+}
+/* What each permission a job may hold is read from. */
+const AUTO_USE_FROM = { 'mail.read': ['google', 'microsoft'], 'calendar.read': ['google', 'microsoft'], 'school.read': ['google'], 'repo.read': ['github'] };
+/* And which are read from every account that has it. A repository is the same one
+   whoever looks, so the first sign-in that can open it is enough. */
+const AUTO_USE_EACH = ['mail.read', 'calendar.read', 'school.read'];
+/* The name a person knows an account by, for a run that read more than one. */
+function _accountName(got, need){
+  const n = ({ google: { 'mail.read': 'Gmail', 'calendar.read': 'Google Calendar', 'school.read': 'Google Classroom' },
+               microsoft: { 'mail.read': 'Outlook', 'calendar.read': 'Outlook Calendar' } }[got.provider] || {})[need]
+    || (CONN_PROVIDERS[got.provider] || {}).name || '';
+  return n + (n && got.account ? ', ' : '') + (got.account || '');
+}
+/* WHICH MAILBOX A PLACE BELONGS TO: the account, by its address, or by the
+   connection when the provider gave none. Never by which came first - when one
+   of two stops working the other moves up, and taking over its place would step
+   past mail nobody was told about. */
+const INGEST_SRC_OUTLOOK = 'microsoft.mail';
+function _accountKey(got){ return got.account ? '@' + String(got.account).toLowerCase() : got.id ? '#' + got.id : ''; }
+function _ingestSrcPlain(got){ return got.provider === 'microsoft' ? INGEST_SRC_OUTLOOK : INGEST_SRC_MAIL; }
 /* WHAT A STUDENT HAS BEEN SET, AND WHEN IT IS DUE.
 
    Returns { items, unread }. `unread` is the list of classes that could not be
@@ -13486,6 +13738,7 @@ async function _autoAccountContext(env, item, email, never){
   const boosts = Array.isArray(item && item.boosts) ? item.boosts : [];
   if(!uses.length && !boosts.length) return { text: '', missing: [], soft: [] };
   const jobId = String((item && item.id) || '').slice(0, 40);
+  const tz = (item && ((item.sched && item.sched.tz) || item.tz)) || '';
   const parts = [];
   const missing = [];
   const soft = [];
@@ -13525,45 +13778,55 @@ async function _autoAccountContext(env, item, email, never){
     if(AUTO_USES_ALLOWED.indexOf(need) < 0) continue;
     /* A bank link is a `fin` record, not a scoped grant, so it has its own
        door - one that enforces the same pause. See `_bankUse`. */
-    let got = need === 'bank.read'
-      ? await _bankUse(env, email, jobId, { attended: false })
-      : await connUse(env, email, need, jobId, { attended: false });
+    /* EVERY ACCOUNT THEY CONNECTED FOR IT (Dec 22): a mailbox at work and one of
+       their own are two inboxes, and reading the first one alone was reported as
+       "your inbox". */
+    const tries = need === 'bank.read'
+      ? [await _bankUse(env, email, jobId, { attended: false })]
+      : await (AUTO_USE_EACH.indexOf(need) >= 0 ? connUseEach : async (...a) => [await connUse(...a)])(env, email, need, jobId, { attended: false, provider: AUTO_USE_FROM[need] });
+    let opened = tries.filter(t => t.ok);
     /* THE INBOX PEOPLE OUTSIDE GOOGLE ACTUALLY USE.
 
        mail.read used to mean Gmail only, so in China, Korea, Russia or
        Germany - where the inbox is QQ Mail, Naver, Mail.ru or WEB.DE - every
        "summarise my inbox" job ran on nothing even after the person connected
-       their mailbox. When no Google grant exists, the mailbox they connected
+       their mailbox. When no other mailbox opens, the one they connected
        with an app password is read instead, headers only, under the same
        pause as every other unattended read. */
-    if(!got.ok && need === 'mail.read' && (got.code === 'not_connected' || got.code === 'connect_key_missing')){
+    if(!opened.length && need === 'mail.read' && (tries[0].code === 'not_connected' || tries[0].code === 'connect_key_missing')){
       const box = await _mailboxUse(env, email, jobId);
-      if(box.ok) got = { ok:true, imap: box.cfg };
+      if(box.ok) opened = [{ ok:true, imap: box.cfg }];
     }
-    if(!got.ok){
-      /* Each reason gets its own sentence, because the fix is different for
-         each: reconnect, unpause, or connect for the first time. */
-      const why = got.code === 'autonomy_paused'
+    /* Each reason gets its own sentence, because the fix is different for
+       each: reconnect, unpause, or connect for the first time. One that will not
+       open is named beside the ones that did, or half an answer reads as all of it. */
+    for(const t of opened.length ? tries.filter(t => !t.ok && t.code !== 'not_connected' && t.code !== 'connect_key_missing') : tries.slice(0, 1)){
+      const why = t.code === 'autonomy_paused'
           ? 'autonomous work is paused, so AMV did not open it'
-        : got.code === 'refresh_failed' || got.code === 'expired_no_refresh'
+        : t.code === 'refresh_failed' || t.code === 'expired_no_refresh'
           ? 'the connection stopped working and needs reconnecting'
-        : got.code === 'not_connected'
+        : t.code === 'not_connected'
           ? 'no account is connected for this'
-        : got.code === 'connect_key_missing'
+        : t.code === 'connect_key_missing'
           ? 'connected accounts are not switched on for this deployment'
-        : got.code === 'bank_not_configured'
+        : t.code === 'bank_not_configured'
           ? 'bank data is not switched on for this deployment'
-        : 'it could not be opened (' + got.code + ')';
-      (optional ? soft : missing).push({ need, why });
-      continue;
+        : 'it could not be opened (' + t.code + ')';
+      const name = opened.length ? _accountName(t, need) : '';
+      (optional ? soft : missing).push({ need, why: (name ? name + ': ' : '') + why });
     }
+    /* What this need has already said, so an account connected twice under two
+       sign-ins - one mailbox, the same messages - is not reported twice. */
+    const told = new Set(), several = opened.length > 1;
+    for(const got of opened){
+    const name = _accountName(got, need);
     try{
       if(need === 'mail.read' && got.imap && item.when && _whenSrc(item.when) === 'mail'){
         /* A trigger has to know what is NEW, and a mailbox read by app password
            gives AMV the latest messages with no cursor to say which it has
            already acted on - so it would fire on the same mail every check.
            Said, rather than watched badly. */
-        missing.push({ need, why: 'watching for new mail needs a Google mailbox connected for now' });
+        missing.push({ need, why: 'watching for new mail needs a Gmail or Outlook mailbox connected for now' });
         continue;
       }
       if(need === 'mail.read' && got.imap){
@@ -13580,14 +13843,18 @@ async function _autoAccountContext(env, item, email, never){
            would let a digest and a trigger each mark mail as handled that the
            other has not seen. */
         const mailWhen = item.when && _whenSrc(item.when) === 'mail' ? item.when : null;
-        const srcKey = mailWhen ? INGEST_SRC_MAIL + ':' + jobId : INGEST_SRC_MAIL;
-        const st = (state.src && state.src[srcKey]) || {};
+        const plain = _ingestSrcPlain(got), of = mailWhen ? ':' + jobId : '';
+        const srcKey = plain + _accountKey(got) + of;
+        /* A place kept before mailboxes were told apart is the only mailbox's. */
+        const st = (state.src && (state.src[srcKey] || (!several && state.src[plain + of]))) || {};
         const cursor = Number(st.cursor) || 0;
         const seen = new Set(Array.isArray(st.seen) ? st.seen : []);
         const oldGap = st.gap && Number(st.gap.to) ? st.gap : null;
 
         /* PASS ONE: what is new. */
-        const live = await _fetchGmailHeads(got.token, { since: cursor });
+        const live = await _mailHeads(got, { since: cursor });
+        if(live.items.length && live.items.every(m => told.has(m.id))) continue;
+        live.items.forEach(m => told.add(m.id));
         /* Everything the overlap dragged back in, and every redelivery, drops
            out here. What is left is what this person has not been told about. */
         let fresh = live.items.filter(m => m.id && !seen.has(m.id));
@@ -13631,7 +13898,7 @@ async function _autoAccountContext(env, item, email, never){
         let backfilled = [];
         if(gap && Number(gap.to) > 0){
           try{
-            const back = await _fetchGmailHeads(got.token, { since: Number(gap.from) || 0, until: Number(gap.to) });
+            const back = await _mailHeads(got, { since: Number(gap.from) || 0, until: Number(gap.to) });
             backfilled = back.items.filter(m => m.id && !seen.has(m.id) && !fresh.some(f => f.id === m.id));
             /* WHAT CLOSES THE HOLE IS A SHORT PAGE, NOT AN EMPTY HARVEST.
 
@@ -13642,7 +13909,10 @@ async function _autoAccountContext(env, item, email, never){
                page that came back SHORT proves the bottom was reached. */
             if(back.capped && back.items.length){
               const low = back.items.reduce((a, m) => Math.min(a, Number(m.occurred_at) || 0), Infinity);
-              gap = { from: gap.from, to: Math.min(low, Number(gap.to)), at: Date.now() };
+              /* A page that was all one second moves down past it: asking for
+                 the same second again would bring back the same page for ever. */
+              const to = low < Number(gap.to) ? low : Number(gap.to) - 1000;
+              gap = to > (Number(gap.from) || 0) ? { from: gap.from, to, at: Date.now() } : null;
             } else {
               gap = null;
             }
@@ -13660,7 +13930,7 @@ async function _autoAccountContext(env, item, email, never){
         if(mailWhen){
           const first = cursor === 0;
           const matched = first ? [] : all.filter(m => _whenMatch(mailWhen, m));
-          trigger = { checked: all.length, matched: matched.length, first };
+          trigger = { checked: ((trigger && trigger.checked) || 0) + all.length, matched: ((trigger && trigger.matched) || 0) + matched.length, first: first && (!trigger || trigger.first) };
           if(first) gap = null;
           const reported = all;
           all = matched;
@@ -13679,12 +13949,16 @@ async function _autoAccountContext(env, item, email, never){
             });
           }
         }
-        mailRows = all;
+        mailRows = (mailRows || []).concat(all);
+        /* A mailbox with nothing for a trigger says nothing: only what matched
+           is acted on, and an empty list beside it reads as a second question. */
+        if(mailWhen && !all.length) continue;
+        const which = several || got.provider !== 'google' ? ' [' + name + ']' : '';
         const head = mailWhen
-          ? 'NEW MAIL THAT MATCHED WHAT THEY ASKED AMV TO WATCH FOR (' + all.length + ', headers and one-line previews only - you do not have the message bodies). Act on these and only these:'
+          ? 'NEW MAIL' + which + ' THAT MATCHED WHAT THEY ASKED AMV TO WATCH FOR (' + all.length + ', headers and one-line previews only - you do not have the message bodies). Act on these and only these:'
           : cursor > 0
-          ? 'REAL INBOX - NEW SINCE AMV LAST LOOKED (' + all.length + ', headers and one-line previews only - you do not have the message bodies):'
-          : 'REAL INBOX (' + all.length + ' most recent, headers and one-line previews only - you do not have the message bodies):';
+          ? 'REAL INBOX' + which + ' - NEW SINCE AMV LAST LOOKED (' + all.length + ', headers and one-line previews only - you do not have the message bodies):'
+          : 'REAL INBOX' + which + ' (' + all.length + ' most recent, headers and one-line previews only - you do not have the message bodies):';
 
         let block = head + '\n' + (all.length
           ? all.map(m => '- ' + (m.unread ? '[unread] ' : '') + 'From ' + m.from + ' | ' + m.subject + ' | ' + m.date + '\n  ' + m.snippet).join('\n')
@@ -13712,7 +13986,7 @@ async function _autoAccountContext(env, item, email, never){
           commits.push(async () => {
             await _withKind(env, 'ingest', String(email || '').toLowerCase(), (rec) => {
               if(!rec.src) rec.src = {};
-              const b = (rec.src[INGEST_SRC_MAIL] = rec.src[INGEST_SRC_MAIL] || {});
+              const b = (rec.src[srcKey] = rec.src[srcKey] || {});
               /* Never backwards. Two runs racing must not let the older one
                  rewind the newer one's cursor and replay a digest. */
               b.cursor = Math.max(Number(b.cursor) || 0, high);
@@ -13725,13 +13999,18 @@ async function _autoAccountContext(env, item, email, never){
       } else if(need === 'calendar.read' && item.when && _whenSrc(item.when) === 'calendar'){
         /* A CALENDAR TRIGGER: events new to it, matching its words. Its first
            look only remembers what is already there. */
-        const ev = await _fetchCalendar(got.token);
-        const prevSeen = item.watch && Array.isArray(item.watch.seen) ? item.watch.seen : null;
-        const seenSet = new Set(prevSeen || []);
+        const ev = await _calendarAhead(got, tz);
+        /* A calendar connected later is new to the job, so what is already on it
+           is learned, not acted on. One signed in to again is known by its events. */
+        const kept = watchOut || item.watch || {}, had = Array.isArray(kept.seen) ? kept.seen : null;
+        const known = had ? (Array.isArray(kept.from) ? kept.from : [_accountKey(opened[0])]) : [], key = _accountKey(got);
+        const seenSet = new Set(had || []);
+        const prevSeen = had && (known.indexOf(key) >= 0 || ev.some(e => seenSet.has(e.id))) ? had : null;
         const fresh = prevSeen ? ev.filter(e => e.id && !seenSet.has(e.id) && _whenMatchEvent(item.when, e)) : [];
-        trigger = { checked: ev.filter(e => e.id && !seenSet.has(e.id)).length, matched: fresh.length, first: !prevSeen };
-        watchOut = { seen: (prevSeen || []).concat(ev.map(e => e.id).filter(id => id && !seenSet.has(id))).slice(-300), at: Date.now() };
-        parts.push('NEW ON THEIR CALENDAR, MATCHING WHAT THEY ASKED AMV TO WATCH FOR (' + fresh.length + '). Act on these and only these:\n'
+        trigger = { checked: ((trigger && trigger.checked) || 0) + ev.filter(e => e.id && !seenSet.has(e.id)).length, matched: ((trigger && trigger.matched) || 0) + fresh.length, first: !prevSeen && (!trigger || trigger.first) };
+        watchOut = { seen: (had || []).concat(ev.map(e => e.id).filter(id => id && !seenSet.has(id))).slice(-300), from: [...new Set(known.concat(key))].slice(-12), at: Date.now() };
+        if(!fresh.length) continue;
+        parts.push('NEW ON THEIR CALENDAR' + (several ? ' [' + name + ']' : '') + ', MATCHING WHAT THEY ASKED AMV TO WATCH FOR (' + fresh.length + '). Act on these and only these:\n'
           + fresh.map(e => '- ' + e.start + ' to ' + e.end + ' | ' + e.title + (e.where ? ' | at ' + e.where : '') + (e.guests ? ' | ' + e.guests + ' people' : '')).join('\n'));
       } else if(need === 'repo.read' && item.when && _whenSrc(item.when) === 'github'){
         /* A GITHUB TRIGGER: events new to it on the one repository it names,
@@ -13755,8 +14034,10 @@ async function _autoAccountContext(env, item, email, never){
                 + (e.kind === 'push' ? ' (' + e.count + ' commit' + (e.count === 1 ? '' : 's') + ' to ' + e.ref + ')' : '') + (e.url ? ' ' + e.url : '')).join('\n'));
         }
       } else if(need === 'calendar.read'){
-        const ev = await _fetchCalendar(got.token);
-        parts.push('REAL CALENDAR (next 7 days, ' + ev.length + ' events):\n'
+        const all = await _calendarAhead(got, tz), ev = all.filter(e => !e.id || !told.has(e.id));
+        if(all.length && !ev.length) continue;
+        all.forEach(e => told.add(e.id));
+        parts.push('REAL CALENDAR' + (several ? ' [' + name + ']' : '') + ' (next 7 days, ' + ev.length + ' events' + (got.provider === 'microsoft' && !tz ? ', times in UTC' : '') + '):\n'
           + (ev.length ? ev.map(e => '- ' + e.start + ' to ' + e.end + ' | ' + e.title
               + (e.where ? ' | at ' + e.where : '') + (e.guests ? ' | ' + e.guests + ' people' : '')).join('\n')
             : '(nothing scheduled)'));
@@ -13766,7 +14047,7 @@ async function _autoAccountContext(env, item, email, never){
            not logged somewhere it cannot see. A model handed a partial list
            with no indication it is partial will summarise it as the whole
            week, which is the failure this whole path is shaped around. */
-        parts.push('REAL SCHOOL WORK (' + sc.items.length + ' pieces, read-only - you cannot turn anything in):\n'
+        parts.push('REAL SCHOOL WORK' + (several ? ' [' + name + ']' : '') + ' (' + sc.items.length + ' pieces, read-only - you cannot turn anything in):\n'
           + (sc.items.length
               ? sc.items.map(w => '- ' + (w.due ? 'due ' + w.due : 'NO DUE DATE GIVEN')
                   + ' | ' + w.course + ' | ' + w.title + (w.points ? ' | ' + w.points + ' points' : '')).join('\n')
@@ -13825,7 +14106,8 @@ async function _autoAccountContext(env, item, email, never){
         parts.push(bank);
       }
     }catch(e){
-      (optional ? soft : missing).push({ need, why: 'the provider refused the request (' + String((e&&e.message)||'error').slice(0,90) + ')' });
+      (optional ? soft : missing).push({ need, why: (several && name ? name + ': ' : '') + 'the provider refused the request (' + String((e&&e.message)||'error').slice(0,90) + ')' });
+    }
     }
   }
 
@@ -14006,7 +14288,7 @@ async function _autoExecute(env, item, budget, email, standing, never, agent){
         ? 'You can search the live web, and you MUST whenever the task depends on anything current - news, prices, listings, schedules, opening hours, weather, results, anything that changes. Name the sources you used. Never answer a question about today from memory. '
           + 'Apart from searching and reading pages, you can only produce text. You cannot send email, act on a website (sign in, click, fill in or submit anything), buy, book, post, or touch any account or file. '
         : 'You can only produce text. You cannot send email, browse, buy, book, post, or touch any account or file. ')
-      + 'If the task asks for an action like that, produce the finished thing ready to use (the email, the message, the filled-in application) and say plainly at the top that it is ready to send and has NOT been sent. '
+      + (item.sendTo ? '' : 'If the task asks for an action like that, produce the finished thing ready to use (the email, the message, the filled-in application) and say plainly at the top that it is ready to send and has NOT been sent. ')
       + 'Never state or imply that you have taken an action you cannot take, and never invent a result, a number, or a confirmation. '
       + 'Never use em or en dashes; use a plain hyphen (-) instead.';
 
@@ -14021,11 +14303,14 @@ async function _autoExecute(env, item, budget, email, standing, never, agent){
      claim an action it cannot take, and still may not invent a result. A
      standing instruction is about effort and style, not about permission. */
   const standingText = String(standing || '').trim().slice(0, AUTO_STANDING_MAX);
+  /* A run whose work is a message for somebody else writes that message and nothing
+     around it (26a-send-as-you.js). */
+  const systemOut = item.sendTo ? system + '\n\n' + _sendPrompt(item.sendTo) : system;
   const systemFull = standingText
-    ? system + '\n\nStanding instructions from the user, which apply to all of their background work: '
+    ? systemOut + '\n\nStanding instructions from the user, which apply to all of their background work: '
              + standingText
              + '\nFollow them wherever they do not conflict with the rules above. They never widen what you are allowed to do.'
-    : system;
+    : systemOut;
   /* And the agent this job belongs to, if any (77-agents.js) - after the
      rules too, for the same reason. */
   const systemAgent = systemFull + _agentRunText(agent);
@@ -14177,7 +14462,7 @@ async function _autoExecute(env, item, budget, email, standing, never, agent){
   if(acct.missing.length){
     userTurn += '\n\nIMPORTANT - AMV COULD NOT SEE SOME OF WHAT THIS JOB NEEDS:\n'
       + acct.missing.map(m => '- ' + m.need + ': ' + m.why).join('\n')
-      + '\nSay this plainly at the TOP of your answer, before anything else, and do not '
+      + '\n' + (item.sendTo ? 'Say this under the "' + SEND_NOTE + '" line, never in the message itself, and do not ' : 'Say this plainly at the TOP of your answer, before anything else, and do not ')
       + 'present the rest as complete. Never imply you checked something you could not see.';
   }
   /* AN OPTIONAL SOURCE THAT WAS NOT THERE IS NOT A BROKEN JOB.
@@ -14211,10 +14496,14 @@ async function _autoExecute(env, item, budget, email, standing, never, agent){
     throw new Error('model error ' + r.status + ': ' + t.slice(0,180));
   }
   const data = await r.json();
-  let text = _autoClaimCheck((data.content||[]).map(b=>b.text||'').join('').trim(), env, email);
+  /* "I've sent the invoice" is a lie from a job and an ordinary sentence in a letter
+     the person signs, so a message for somebody else is not marked with it. */
+  const checked = (t) => item.sendTo ? t : _autoClaimCheck(t, env, email);
+  let text = checked((data.content||[]).map(b=>b.text||'').join('').trim());
   /* A result that reached its length limit ends mid-thought. Read hours
      later, a cut-off list looks like a complete one, so it says so. */
-  if(data.stop_reason === 'max_tokens' && text) text += '\n\n_' + 'This result reached its length limit and is cut off here.' + '_';
+  if(data.stop_reason === 'max_tokens' && text) text += item.sendTo ? '\n\n' + SEND_NOTE + ' This reached its length limit, so it is cut off at the end. Finish it before you send it.'
+    : '\n\n_' + 'This result reached its length limit and is cut off here.' + '_';
   // Return usage too so the cron loop can charge automation spend against the
   // user's monthly cost cap - otherwise scheduled jobs would be a free way to
   // burn compute (a research watch every 10 min = thousands of calls/month).
@@ -14246,7 +14535,7 @@ async function _autoExecute(env, item, budget, email, standing, never, agent){
           const fd = await fix.json();
           const fu = fd.usage || {};
           inTok += fu.input_tokens || 0; outTok += fu.output_tokens || 0;
-          const fixed = _autoClaimCheck((fd.content || []).map(b => b.text || '').join('').trim(), env, email);
+          const fixed = checked((fd.content || []).map(b => b.text || '').join('').trim());
           const chk2 = fixed ? _agentContractCheck(agent.contract, fixed) : chk;
           if(fixed && chk2.ok && fd.stop_reason !== 'max_tokens') { text = fixed; chk = chk2; }
         }
@@ -15485,6 +15774,8 @@ async function _autoRunAccount(env, email, rec, now, deadline){
     /* What this run may actually do: the job's level, capped by the account's
        ceiling, decided HERE - at the point of spending and sending - so
        nothing that edits a job elsewhere can get past it. */
+    /* One whose work is for somebody else always waits: nothing here sends it, and
+       handed over "without asking" it would have gone nowhere (26a-send-as-you.js). */
     const level = _autoEffective(item, rec);
 
     /* SUGGEST ONLY: the runner is not called at all.
@@ -15663,8 +15954,9 @@ async function _autoRunAccount(env, email, rec, now, deadline){
       const outcome = (level === 'require') ? 'waiting'
                     : (item.notify === 'email' && env.EMAIL_API_KEY) ? 'emailed'
                     : 'in-app';
+      const resultId = _resultId();
       rec.results = (rec.results||[]).concat({
-        id: _resultId(),
+        id: resultId,
         autoId: item.id, detail: item.detail, out, at: Date.now(), read: false, kind: item.kind||'task',
         /* The level this run actually executed at, recorded rather than
            inferred later from the job's current setting - which is the one
@@ -15712,7 +16004,8 @@ async function _autoRunAccount(env, email, rec, now, deadline){
          one waiting for approval always is. */
       if(level === 'require' || !sameAgain) pushes.push({ detail: String(item.detail || ''), waiting: level === 'require' });
       if(level === 'require'){
-        try{ await _enqueueApproval(env, email, item, out); }catch(e){ /* best-effort */ }
+        try{ await _enqueueApproval(env, email, item, out, { resultId, ...(item.sendTo ? { draft: _sendDraftOf((exec && exec.text) || out, item.sendTo.by, contractWhy) } : {}) }); }
+        catch(e){ audit(env, 'approval_not_queued', { by: email, error: String((e && e.message) || e).slice(0, 120) }); }
       } else if(item.notify === 'email' && env.EMAIL_API_KEY && !sameAgain){
         /* HELD, NOT SENT - see `_autoEmailBatch`. Sending here meant one
            email per job, so five jobs due at seven in the morning were five
@@ -19750,9 +20043,12 @@ async function crewJobs(request, env){
    unseen. Each item is listed with a digest of everything that would be
    delivered; approving a send must hand the same digest back, or nothing is
    sent and the person is asked to read it again. */
-async function _apvDigest(item){
+/* One that goes out from the person's own account (26a-send-as-you.js) is also WHERE
+   and FROM WHICH ACCOUNT: `way` is what the card said about both. */
+async function _apvDigest(item, way){
   const i = item || {};
-  const canon = JSON.stringify([i.actionType || '', i.title || '', i.preview || '', i.result == null ? null : i.result, i.destination || '', i.recipients == null ? '' : i.recipients]);
+  const canon = JSON.stringify([i.actionType || '', i.title || '', i.preview || '', i.result == null ? null : i.result, i.destination || '', i.recipients == null ? '' : i.recipients]
+    .concat(way && way.ready ? [['out', way.by, way.to, way.via, way.account || '']] : []));
   const d = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(canon));
   return [...new Uint8Array(d)].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 32);
 }
@@ -19760,9 +20056,11 @@ async function crewApprovals(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);
   const rec = (await DB.get(env, 'approvals', user.email)) || { items:[] };
-  const items = await Promise.all((rec.items || []).map(async a => a && typeof a === 'object' ? Object.assign({}, a, { digest: await _apvDigest(a) }) : a));
-  return json({ ok:true, approvals: items });
+  const all = rec.items || [], ways = all.length ? await _sendWays(env, user.email) : [];
+  const items = await Promise.all(all.map(async a => a && typeof a === 'object' ? _apvShown(a, _apvWay(a, ways)) : a));
+  return json({ ok:true, approvals: items, ways });
 }
+async function _apvShown(a, way){ return Object.assign({}, a, way ? { way } : {}, { digest: await _apvDigest(a, way) }); }
 
 /* Editing a pending approval before you approve it.
 
@@ -19774,7 +20072,7 @@ async function crewApprovals(request, env){
    against somebody's real accounts, so a caller must not be able to reach in
    and set fields the UI never offers - most of all anything that could make it
    approve itself. */
-const APPROVAL_PATCH_KEYS = ['title', 'destination', 'recipients', 'scheduledAt', 'recurrence', 'from', 'result'];
+const APPROVAL_PATCH_KEYS = ['title', 'destination', 'recipients', 'scheduledAt', 'recurrence', 'from', 'result', 'sendTo'];
 const APPROVAL_ITEM_MAX = 64 * 1024;
 
 async function crewApprovalEdit(request, env){
@@ -19801,7 +20099,15 @@ async function crewApprovalEdit(request, env){
      back as the plan, and not followed: the screen said "Sent", and whoever it
      named had received nothing. */
   const sends = item.actionType === 'send', own = String(user.email).toLowerCase();
-  if(sends){
+  /* WHERE IT GOES, WHEN IT IS NOT TO THEM: a Slack channel, or somebody's address,
+     from their own account and at their press. Said apart from `destination`, which
+     is only ever the account's own address. */
+  let sendTo = item.sendTo || null;
+  if('sendTo' in patch){
+    sendTo = _sendToClean(patch.sendTo, own);
+    if(sendTo && sendTo.error) return json({ error: sendTo.error, ...(sendTo.errorT ? { errorT: sendTo.errorT } : {}), code: sendTo.code }, 400);
+  }
+  if(sends && !sendTo){
     const to = [patch.destination, patch.result && typeof patch.result === 'object' ? patch.result.to : ''].map(v => String(v || '').trim().toLowerCase()).filter(Boolean);
     if(to.some(v => v !== own)) return json({ error: APV_OWN_ADDRESS, code:'own_address_only' }, 400);
     if(patch.scheduledAt || patch.recurrence) return json({ error:'This is emailed the moment you approve it, so it cannot wait for a time. Approve it when you want it sent.', code:'no_send_time' }, 400);
@@ -19811,12 +20117,18 @@ async function crewApprovalEdit(request, env){
   for(const k of APPROVAL_PATCH_KEYS){
     if(!(k in patch)) continue;
     const v = patch[k];
+    if(k === 'sendTo'){ if(sendTo) next.sendTo = sendTo; else delete next.sendTo; continue; }
     if(k === 'recipients'){ next[k] = Math.max(0, Math.min(100000, Math.floor(+v) || 0)); continue; }
     if(k === 'scheduledAt'){ next[k] = v ? String(v).slice(0, 40) : null; continue; }
     if(typeof v === 'string'){ next[k] = v.slice(0, 4000); continue; }
     next[k] = v;
   }
   if(sends){ next.destination = user.email; next.recipients = 1; next.scheduledAt = null; }
+  delete next.unsure;
+  if('sendTo' in patch){
+    next.resultType = sendTo ? (sendTo.by === 'mail' ? 'email' : 'message') : 'doc';
+    next.result = Object.assign({}, next.result && typeof next.result === 'object' ? next.result : { body: String(next.preview || '') }, { type: next.resultType });
+  }
   /* A single approval must not be able to fill the record. Checked on the
      ASSEMBLED item, because the patch being small says nothing about the
      result of applying it. */
@@ -19842,14 +20154,24 @@ async function crewApprovalEdit(request, env){
     return next;
   }, { items: [] });
   if(!saved) return json({ error:'This is no longer waiting. It may have been decided on another device.', code:'not_waiting' }, 404);
-  return json({ ok:true, approval: Object.assign({}, saved, { digest: await _apvDigest(saved) }) });
+  /* The next one from the same job is for the same place - ready for it, and still
+     not sent until it is approved. Said once here rather than chosen every week. */
+  let forJob = false;
+  if('sendTo' in patch && saved.fromJob) await _withAuto(env, _autoKey(user.email), (fresh) => {
+    const it = ((fresh && fresh.items) || []).find(x => x && x.id === saved.fromJob);
+    if(!it || it.repeat === 'once' || JSON.stringify(it.sendTo || null) === JSON.stringify(sendTo)) return { commit: false };
+    if(sendTo) it.sendTo = sendTo; else delete it.sendTo;
+    it.sendToSet = true; forJob = true;
+  }, { items:[], results:[] });
+  return json({ ok:true, forJob, approval: await _apvShown(saved, await _apvWayOf(env, user.email, saved)) });
 }
 
+const APV_CHANGED = 'This changed after it was shown to you, so AMV did not send it. Read it again and approve what you see.';
 const APV_OWN_ADDRESS = 'AMV can only email this to your own address. To send it to somebody else, copy the text, or ask AMV in chat.';
 async function crewApprovalAct(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);
-  const { id, action, digest } = await request.json().catch(()=>({}));
+  const { id, action, digest, via } = await request.json().catch(()=>({}));
   if(!id) return json({ error:'id required' }, 400);
   /* FOUR WORDS, AND NOTHING ELSE TOUCHES THE LIST (Dec 22). Any other word used
      to take the item off it and answer ok - `restore` among them, which is how
@@ -19875,10 +20197,11 @@ async function crewApprovalAct(request, env){
       if(!fresh.gone.length) delete fresh.gone;
       fresh.items = fresh.items || [];
       fresh.items.splice(Math.min(g.i | 0, fresh.items.length), 0, g.item);
-      return { there: true, job: g.item.fromJob };
+      return { there: true, job: g.item.fromJob, item: g.item };
     }, { items: [] });
     if(!back || !back.there) return json({ error:'This can no longer be brought back.', code:'gone' }, 404);
     /* A "no" taken back is not a no: a run of them offers to pause the job. */
+    await _apvResultSays(env, user.email, back.item, { outcome: 'waiting' });
     if(back.job) await _withAuto(env, _autoKey(user.email), (fresh) => { const t = fresh && fresh.tally && fresh.tally[back.job]; if(t && t.no > 0) t.no--; }, { items:[], results:[] });
     audit(env, 'approval_act', { by:user.email, action });
     return json({ ok:true, action, found:true, delivered:null });
@@ -19913,10 +20236,11 @@ async function crewApprovalAct(request, env){
     }, 409);
   }
 
-  if(action === 'approve' && item.actionType === 'send' && String(digest || '') !== await _apvDigest(item)){
+  /* Out from their own Slack or mailbox, because that is the button they pressed. */
+  if(action === 'approve' && via) return _apvSendApproved(env, user, item, String(via), digest);
+  if(action === 'approve' && item.actionType === 'send' && String(digest || '') !== await _apvDigest(item, await _apvWayOf(env, user.email, item))){
     audit(env, 'approval_changed', { by: user.email, id, had: !!digest });
-    return json({ error: 'approval_changed', code: 'approval_changed',
-      message: 'This changed after it was shown to you, so AMV did not send it. Read it again and approve what you see.' }, 409);
+    return json({ error: 'approval_changed', code: 'approval_changed', message: APV_CHANGED }, 409);
   }
   /* One that names somebody else, from before an edit could be refused: they would
      not get it, so it does not go out as if they had. */
@@ -19965,7 +20289,7 @@ async function crewApprovalAct(request, env){
            person is told it is not confirmed yet. */
         if(!wentOut && (how.outcome === 'queued' || how.outcome === 'unknown')){
           audit(env, 'approval_send_unconfirmed', { by:user.email, id, outcome: how.outcome });
-          await _withKind(env, 'approvals', user.email, (fresh) => { fresh.items = (fresh.items || []).filter(a => a.id !== id); }, { items: [] });
+          await _apvSettled(env, user.email, item, { outcome: 'emailed' });
           return json({ ok:true, action:'approve', found:true, delivered:null, outcome: how.outcome,
             message: how.outcome === 'queued'
               ? 'The email provider did not answer clearly, so AMV is sending it again by itself. It will not arrive twice.'
@@ -19999,6 +20323,7 @@ async function crewApprovalAct(request, env){
     fresh.items = (fresh.items || []).filter(a => a.id !== id);   // approve/reject both resolve it
     _apvForget(fresh, now);
   }, { items: [] });
+  await _apvResultSays(env, user.email, item, { outcome: action === 'reject' ? 'discarded' : delivered === true ? 'emailed' : 'approved' });
   if(action === 'approve' && delivered !== false) await _jobApproved(env, user.email, item.fromJob);
   /* WHAT THEY SAID, against the job that asked. Only for a card a job produced:
      a one-off draft has no rule to offer and counting it would put somebody's
@@ -20310,6 +20635,255 @@ async function handoffAct(request, env){
                                  + 'tell them, or set it again in a moment.' }) });
 }
 
+/* ══════════════════════════════════════════════════════════════════════
+   AN APPROVED DRAFT GOES WHERE IT WAS MEANT TO GO (Dec 22).
+
+   A job told to "post the week's numbers in #team" wrote the message, waited to
+   be approved, and was then emailed to the person, who posted it by hand. Both
+   halves of the rest were here already: the drafts, and the actions that post to
+   Slack and send from a mailbox in chat. This joins them.
+
+   NOTHING GOES OUT WITHOUT A PRESS ON THAT ONE DRAFT. The run still only writes -
+   connUse refuses an unattended write - and no level, ceiling or rule makes a job
+   post by itself (owner decision #6). AMV never writes to anybody from its own
+   address: it goes from the person's Slack or mailbox, as them.
+
+   WHO IT GOES TO IS THE PERSON'S WORD, set on the job or on the draft. It is never
+   read out of what the job wrote: a web page or an email the run read can put any
+   address it likes into that text, and there it stays text.
+
+   WHAT WAS SHOWN IS WHAT GOES: the words, who it is to and which account it is
+   from are all in the fingerprint the approval hands back (_apvDigest). An account
+   connected or swapped after the card was drawn is a different thing to agree to.
+   ══════════════════════════════════════════════════════════════════════ */
+const SEND_BY = ['slack', 'mail'];
+const SEND_TO_MAX = 10;          // people on one email
+const SEND_SUBJECT_MAX = 200;
+const SLACK_CHANNEL_RE = /^[\p{L}\p{N}][\p{L}\p{N}_-]{0,79}$/u;
+
+/* Who an email is to, from a list or from "a@x.com, b@y.com". */
+function _mailToList(v){
+  return [...new Set((Array.isArray(v) ? v : String(v == null ? '' : v).split(/[,;]/)).map(x => String(x == null ? '' : x).trim().toLowerCase()).filter(Boolean))];
+}
+/* Where a job's work goes once approved: { by, to, via } - or null, which is "to
+   me", what approving has always done. An empty `to` is "not said yet": the card
+   asks, and nothing can be sent until it is answered. { error } names a place
+   nothing can be sent to. */
+function _sendToClean(raw, own){
+  if(raw == null || raw === '' || raw === false) return null;
+  const by = String((raw && raw.by) || '').toLowerCase(), v = String((raw && raw.via) || '').slice(0, 80), via = v ? { via: v } : {};
+  if(by === 'slack'){
+    const ch = String(raw.to == null ? '' : raw.to).trim().replace(/^#+/, '');
+    if(!ch) return { by, to: '', ...via };
+    if(/^[CG][A-Z0-9]{8,20}$/.test(ch)) return { by, to: ch, ...via };     // a channel's own id
+    if(!SLACK_CHANNEL_RE.test(ch)) return { error: 'That is not a Slack channel. It looks like #team.', code: 'bad_channel' };
+    return { by, to: '#' + ch.toLowerCase(), ...via };
+  }
+  if(by === 'mail'){
+    const list = _mailToList(raw.to), bad = list.find(a => a.length > 254 || !HANDOFF_TO_RE.test(a));
+    if(bad !== undefined) return { ..._say('{0} is not an email address.', bad.slice(0, 80)), code: 'bad_address' };
+    if(list.length > SEND_TO_MAX) return { ..._say('One email can go to {0} people at most.', SEND_TO_MAX), code: 'too_many' };
+    /* Only to themselves is not "to somebody": AMV emails that itself. */
+    if(list.length && list.every(a => a === String(own || '').toLowerCase())) return null;
+    return { by, to: list.join(', '), ...via };
+  }
+  return { error: 'AMV can send this to a Slack channel or by email.', code: 'bad_send_to' };
+}
+
+/* WHAT THE PERSON TYPED, READ FOR WHERE IT GOES. Only what is plain: a channel
+   written as #team beside the word Slack, or an address that "to" or "email" stands
+   directly in front of. An address after "from", or one whose own emails are the
+   subject ("what ana@x.com's order says"), is not a recipient - and a guess here
+   would put somebody's name on a button. Asked for through chat, the model fills it
+   in whatever the language, and the permission question shows it. */
+const _SEND_POST = /\b(post|share|send|write|publish|announce|message|put|drop)\b/i;
+const _SEND_READ = /\b(read|summari[sz]e|check|watch|monitor|look at|catch up|go through|what (?:is|was|people))\b/i;
+const _SEND_ADDR = '[^\\s@:,;<>()"\u201c\u201d]{1,64}@[^\\s@:,;<>()"\u201c\u201d\'\u2019]+\\.[^\\s@:,;<>()"\u201c\u201d\'\u2019.]{2,}(?=[\\s,;:<>()"\u201c\u201d.!?]|$)';
+function _sendToFromText(text, own){
+  const t = String(text || '');
+  for(const line of t.split(/[.;!?](?=\s|$)|\n+/)){
+    if(!/\bslack\b/i.test(line)) continue;
+    const ch = (/(?:^|[\s("\u201c])#([\p{L}\p{N}][\p{L}\p{N}_-]{0,79})/u.exec(line) || [])[1];
+    if(_SEND_READ.test(line) && !_SEND_POST.test(line)) continue;
+    if(ch) return _sendToClean({ by: 'slack', to: ch }, own);
+    if(_SEND_POST.test(line) && /\b(?:in|on|to|into)\b[^.]{0,60}\bslack\b/i.test(line)) return { by: 'slack', to: '' };
+  }
+  const found = [], add = (re) => { for(const m of t.matchAll(re)) for(const a of m[1].match(new RegExp(_SEND_ADDR, 'g')) || []) found.push(a); };
+  const more = '(?:\\s*(?:,|and|&)\\s*' + _SEND_ADDR + ')*';
+  /* "Summarise what I sent to ana@x.com" names nobody to write to. */
+  add(new RegExp('\\b(?:send|e-?mail|mail|forward|write|reply|deliver)\\b(?:(?!\\b(?:sent|wrote|written|addressed|said|replied|belongs?)\\b)[^\\n.!?]){0,160}?\\bto\\s+(' + _SEND_ADDR + more + ')', 'gi'));
+  add(new RegExp('\\b(?:e-?mail|mail|message)\\s+(' + _SEND_ADDR + more + ')', 'gi'));
+  if(!found.length) return null;
+  const c = _sendToClean({ by: 'mail', to: found }, own);
+  return c && c.error ? null : c;
+}
+
+/* The person's own accounts that can send, as they are at this moment. */
+async function _sendWays(env, email){
+  const [conns, box] = await Promise.all([DB.get(env, CONN_KV, email), DB.get(env, 'mailcfg', email)]);
+  const out = [], add = (w) => { if(!out.some(x => x.by === w.by && x.name === w.name && x.account && x.account === w.account)) out.push(w); };
+  for(const id of Object.keys(conns || {})){
+    const c = conns[id];
+    if(!c || c.broken || !Array.isArray(c.scopes) || !connProviderReady(env, c.provider)) continue;
+    const at = { via: id, account: String(c.account || '') };
+    if(c.provider === 'slack' && c.scopes.includes('slack.write')) add({ by: 'slack', name: 'Slack', ...at });
+    if(c.provider === 'google' && c.scopes.includes('mail.send')) add({ by: 'mail', name: 'Gmail', ...at });
+    if(c.provider === 'microsoft' && c.scopes.includes('mail.send')) add({ by: 'mail', name: 'Outlook', ...at });
+  }
+  if(box && box.secret && box.address) add({ by: 'mail', via: 'mailbox', name: (MAIL_PROVIDERS[box.provider] || {}).name || 'Email', account: String(box.address) });
+  return out;
+}
+/* How THIS draft would go out: from which account, and whether it can yet. */
+function _apvWay(item, ways){
+  const s = item && item.sendTo;
+  if(!s || !SEND_BY.includes(s.by)) return null;
+  const can = (ways || []).filter(w => w.by === s.by), w = can.find(x => x.via === s.via) || can[0];
+  if(!w) return { by: s.by, to: s.to || '', ready: false, why: 'connect' };
+  return { by: s.by, to: s.to || '', via: w.via, name: w.name, account: w.account, ready: !!s.to, ...(s.to ? {} : { why: 'where' }) };
+}
+async function _apvWayOf(env, email, item){ return item && item.sendTo ? _apvWay(item, await _sendWays(env, email)) : null; }
+/* The words that go out: the draft's text and, for an email, its subject. */
+function _apvLetterOf(item){
+  const r = (item && item.result) || {};
+  return { subject: String(r.subject || item.title || '').replace(/[\r\n]+/g, ' ').trim().slice(0, SEND_SUBJECT_MAX), text: String(r.body || item.preview || '').trim() };
+}
+
+/* A RUN'S ANSWER, SPLIT INTO THE MESSAGE AND WHAT IS ONLY FOR THE PERSON. The run is
+   asked for the message alone, with anything they should know first under one plain
+   line (SEND_NOTE) - so "I could not check the price" is on the card and never in the
+   client's inbox. Left out, the whole of it is the message, and they read it first. */
+const SEND_NOTE = 'NOTE TO SENDER:';
+function _sendDraftOf(text, by, warn){
+  const all = String(text || '').trim(), at = all.search(/^[ \t>*_#-]*NOTE TO SENDER:/mi);
+  let body = (at >= 0 ? all.slice(0, at) : all).trim();
+  const said = at >= 0 ? all.slice(at).replace(/^[ \t>*_#-]*NOTE TO SENDER:[ \t*_]*/gim, '').replace(/\n{2,}/g, '\n').trim() : '';
+  const note = [said, warn ? 'AMV marked this run: ' + warn + '.' : ''].filter(Boolean).join('\n').slice(0, 600);
+  let subject = '';
+  if(by === 'mail'){
+    const m = /^\s*(?:\*\*)?subject:(?:\*\*)?[ \t]*([^\n]*)\n+/i.exec(body);
+    if(m){ subject = m[1].replace(/\*\*/g, '').trim().slice(0, SEND_SUBJECT_MAX); body = body.slice(m[0].length).trim(); }
+  }
+  return { body, subject, note };
+}
+/* An email needs a subject. When the run gave none, the first line of the letter
+   that says something, or what the job is. */
+function _sendSubjectOf(body, item){
+  const line = String(body || '').split('\n').map(x => x.trim()).find(x => x.length > 12 && !/[,:]$/.test(x)) || String((item && item.detail) || '');
+  return line.length > 70 ? line.slice(0, 70).replace(/\s+\S*$/, '') : line;
+}
+/* What such a run is told, in place of the line about marking its work unsent. */
+function _sendPrompt(s){
+  const who = s.by === 'slack' ? (s.to ? 'a message for the ' + s.to + ' channel on Slack' : 'a Slack message') : (s.to ? 'an email to ' + s.to : 'an email');
+  return 'THIS RESULT IS ' + who.toUpperCase().slice(0, 1) + who.slice(1) + '. The user reads it, and sends it from their own account if they approve it. '
+    + 'Return ONLY the message itself, written as the user, in the first person, exactly as its reader should see it: plain text, no markdown, no heading, no introduction, and never a line about it being a draft or not yet sent. '
+    + (s.by === 'mail' ? 'Put "Subject: ..." on the first line, then an empty line, then the email. ' : '')
+    + 'Write it in the language the user would write to that reader in. Leave out anything you do not know - never a placeholder in brackets. '
+    + 'If there is something the user should know before sending it - a fact you could not check, a source you could not see - put it after the message, under a line that says exactly "' + SEND_NOTE + '". It is shown to them and never sent. ';
+}
+
+/* Send it, as them. Always one of three answers, because they call for three
+   different things: done, no (nothing left - say why, try again), and unsure (it may
+   have gone - look before trying again). */
+async function _sendAsThem(env, email, way, msg){
+  if(way.via === 'mailbox'){
+    const cfg = await _mailCfgFor(env, email);
+    if(!cfg) return { state: 'no', code: 'mail_not_connected', error: 'No mailbox is connected to AMV yet.' };
+    try{
+      await _smtpSend(cfg, { to: _mailToList(way.to), subject: msg.subject, text: msg.text });
+      audit(env, 'mail_sent', { by: email, to: _mailToList(way.to).length, provider: cfg.provider });
+      return { state: 'done', confirmed: true, result: {}, receipt: { undo: null } };
+    }catch(e){
+      const kind = (e && e.kind) || (String(e && e.message) === 'mail_timeout' ? 'timeout' : 'net');
+      audit(env, 'mail_failed', { by: email, what: 'approved draft', kind, after: !!(e && e.afterBody) });
+      if(e && e.afterBody) return { state: 'unsure' };
+      /* A no about THIS letter - an address that does not exist, a message it will not
+         take - is not a server that could not be reached. */
+      const no = /^[45]\d\d/.test(String((e && e.message) || '')) && kind !== 'auth';
+      const f = no ? { code: 'mail_refused', error: 'Your mail server would not take this email. Check who it is to. Nothing was sent.' } : _mailFailure(kind, cfg.provider);
+      return { state: 'no', code: f.code, error: f.code === 'mail_auth' ? MAIL_REFUSED : f.error };
+    }
+  }
+  const name = way.by === 'slack' ? 'slack.post' : way.name === 'Outlook' ? 'outlook.send' : 'gmail.send';
+  const off = await _switchedOff(env, 'connector:' + name.split('.')[0], 'write:' + name);
+  if(off) return { state: 'no', code: 'switched_off', error: 'Sending this way is switched off just now. Nothing was sent.' };
+  const args = way.by === 'slack' ? { channel: way.to, text: msg.text } : { to: way.to, subject: msg.subject, body: msg.text };
+  const r = await _connActDo(env, email, name, args, { id: way.via });
+  if(r.status === 200) return { state: 'done', confirmed: !!(r.body.receipt && r.body.receipt.status === 'done'), result: r.body.result || {}, receipt: r.body.receipt || null };
+  if(['outcome_unknown', 'not_confirmed', 'not_verifiable'].includes(r.body.error)) return { state: 'unsure' };
+  return { state: 'no', code: String(r.body.code || r.body.error || 'action_failed'), error: String(r.body.message || ''), ...(r.body.messageT ? { errorT: r.body.messageT } : {}) };
+}
+
+/* POST /api/approvals/act { action:'approve', via } - `via` is the account on the
+   button that was pressed. A page that does not know this way sends none, and its
+   approval does what it says there: it never posts anything. */
+async function _apvSendApproved(env, user, item, via, digest){
+  { const k = _refuseApiKey(user, 'send from your own accounts'); if(k) return k; }
+  const email = user.email, id = item.id, way = await _apvWayOf(env, email, item);
+  if(!way || !way.ready || way.via !== via || String(digest || '') !== await _apvDigest(item, way)){
+    audit(env, 'approval_changed', { by: email, id, had: !!digest, way: way ? way.why || way.by : 'none' });
+    return json({ error: 'approval_changed', code: 'approval_changed', message: APV_CHANGED }, 409);
+  }
+  const held = await _accountHold(env, user, 'send_as_you');
+  if(held) return held;
+  if(way.by === 'mail'){
+    /* Somebody the person told AMV never to write to is not written to because a
+       job was told to. */
+    const never = _neverList(await DB.get(env, 'auto', _autoKey(email)) || {});
+    const hit = _mailToList(way.to).map(a => _neverBlocks(never, a)).find(Boolean);
+    if(hit) return json({ ..._say('You told AMV never to write to {0}, so this was not sent. Change the address, or take it off that list.', hit), code: 'never' }, 409);
+  }
+  const msg = _apvLetterOf(item);
+  if(!msg.text) return json({ error: 'There is nothing in this to send.', code: 'empty' }, 400);
+  const blocked = await guardAction(env, 'connact:w:' + email, 10, 100, 'actions on your connected accounts');
+  if(blocked) return blocked;
+  /* ONE PRESS, ONE MESSAGE: the claim the emailed ones take, for the same reason.
+     It is given back when nothing went, and when nobody can tell - then the card
+     says to look first, and the next press is theirs to make. */
+  const sendKey = email + ':' + id;
+  if(!(await _claimOnce(env, 'apvsend', sendKey, 3600))){
+    audit(env, 'approval_duplicate', { by: email, id });
+    return json({ ok: true, action: 'approve', found: true, delivered: null, duplicate: true });
+  }
+  let out;
+  try{ out = await _sendAsThem(env, email, way, msg); }
+  catch(e){ out = { state: 'unsure' }; audit(env, 'approval_send_failed', { by: email, id, error: String((e && e.message) || e).slice(0, 200) }); }
+  if(out.state !== 'done'){
+    try{ await _releaseClaim(env, 'apvsend', sendKey); }catch(_e){ /* the claim lapses by itself within the hour */ }
+    const unsure = out.state === 'unsure';
+    audit(env, unsure ? 'approval_send_unconfirmed' : 'approval_send_failed', { by: email, id, by_way: way.name, code: out.code || '' });
+    /* Kept on the draft, so every device says "look first", not only this one. */
+    if(unsure) await _withKind(env, 'approvals', email, (fresh) => { const a = (fresh.items || []).find(x => x && x.id === id); if(!a) return { commit: false }; a.unsure = Date.now(); }, { items: [] });
+    return unsure
+      ? json({ ..._say('AMV could not tell whether this went out. Look in {0} before you press again, so it does not go twice.', way.name), code: 'outcome_unknown' }, 502)
+      : json({ error: out.error || 'That did not go out. Nothing was sent.', ...(out.errorT ? { errorT: out.errorT } : {}), code: out.code || 'send_failed' }, 502);
+  }
+  await _apvSettled(env, email, item, { outcome: way.by === 'slack' ? 'posted' : 'sent', to: way.to, from: way.name, link: out.result.link || '' });
+  await _jobApproved(env, email, item.fromJob);
+  audit(env, 'approval_act', { by: email, action: 'approve', delivered: true, by_way: way.name });
+  return json({ ok: true, action: 'approve', found: true, delivered: true, confirmed: out.confirmed,
+    sent: { by: way.by, to: way.to, name: way.name, account: way.account, link: out.result.link || '' }, receipt: out.receipt });
+}
+
+/* DECIDED: off the list, and the run that made it says what became of it. It said
+   "Waiting for your approval" in Crew's history for ever, whatever was decided. */
+async function _apvSettled(env, email, item, end){
+  await _withKind(env, 'approvals', email, (fresh) => { fresh.items = (fresh.items || []).filter(a => a.id !== item.id); _apvForget(fresh, Date.now()); }, { items: [] });
+  await _apvResultSays(env, email, item, end);
+}
+async function _apvResultSays(env, email, item, end){
+  if(!item || !item.fromJob) return;
+  try{
+    await _withAuto(env, _autoKey(email), (fresh) => {
+      const all = (fresh && fresh.results) || [];
+      /* By its own id; one made before drafts carried it, by its job and its minute. */
+      const r = item.fromResult ? all.find(x => x && x.id === item.fromResult)
+        : all.find(x => x && x.autoId === item.fromJob && x.outcome === 'waiting' && Math.abs(Number(x.at) - Number(item.readyAt)) < 60000);
+      if(!r) return;
+      r.outcome = end.outcome; r.decidedAt = Date.now();
+      for(const [k, v] of [['sentTo', end.to], ['sentFrom', end.from], ['sentLink', end.link]]){ if(v) r[k] = String(v).slice(0, 400); else delete r[k]; }
+    }, { items: [], results: [] });
+  }catch(e){ audit(env, 'approval_result_unsaid', { by: email, error: String((e && e.message) || e).slice(0, 120) }); }
+}
 /* ══════════════════════════════════════════════════════════════════════
    DATA SAFETY - backup & restore  (auditor #5)
 
@@ -40083,7 +40657,7 @@ async function pluginFromGitHub(request, env){
      public allowance, which is shared and small. */
   let H = { Accept: 'application/vnd.github+json', 'User-Agent': 'AMV' }, connected = false;
   try{
-    const got = await connUse(env, user.email, 'repo.read', 'plugin', { attended: true });
+    const got = await connUse(env, user.email, 'repo.read', 'plugin', { attended: true, provider: 'github' });
     if(got.ok){ H = _ghHeaders(got.token); connected = true; }
   }catch(e){}
   const limited = (r) => r.status === 403 || r.status === 429;
@@ -47029,11 +47603,12 @@ function _mailWire(socket) {
    they cannot tell a wrong code from IMAP being switched off from the provider
    being down, and those need three different actions. The provider's own
    refusal text is matched here so the answer names the actual cause. */
+const MAIL_REFUSED = 'That address and password were refused by your provider. Most providers need a separate app password here rather than the one you sign in with.';
 function _mailFailure(kind, provider) {
   const p = MAIL_PROVIDERS[provider];
   const how = p && p.setup ? ' ' + p.setup : '';
   if (kind === 'auth') {
-    return { code: 'mail_auth', error: 'That address and password were refused by your provider. Most providers need a separate app password here rather than the one you sign in with.' + how };
+    return { code: 'mail_auth', error: MAIL_REFUSED + how };
   }
   if (kind === 'disabled') {
     return { code: 'mail_imap_off', error: 'Your provider answered, but IMAP is switched off for this mailbox, so nothing can read it yet.' + how };
@@ -47258,16 +47833,13 @@ async function _smtpSend(cfg, msg) {
     await wire.write('DATA\r\n'); await expect(3);
     /* A line that is a single dot ends the message, so a message containing
        one has to have it escaped or the mail is truncated there. */
-    const body = String(msg.text || '').replace(/\r?\n/g, '\r\n').replace(/^\./gm, '..');
-    const headers =
-      'From: ' + cfg.address + '\r\n' +
-      'To: ' + msg.to.join(', ') + '\r\n' +
-      'Subject: =?UTF-8?B?' + b64(String(msg.subject || '')) + '?=\r\n' +
-      'MIME-Version: 1.0\r\n' +
-      'Content-Type: text/plain; charset=UTF-8\r\n\r\n';
-    await wire.write(headers + body + '\r\n.\r\n');
-    await expect(2);
-    await wire.write('QUIT\r\n');
+    const whole = _mimeMessage(['From: ' + cfg.address, 'To: ' + msg.to.join(', '), 'Date: ' + new Date().toUTCString().replace('GMT', '+0000'),
+      'Subject: ' + _mimeHeader(String(msg.subject || '').replace(/[\r\n]+/g, ' '))], msg.text).replace(/^\./gm, '..');
+    await wire.write(whole + '\r\n.\r\n');
+    /* From here the server has it. A clear no is a no; no answer is not. */
+    try { await expect(2); }
+    catch (e) { if (!/^[45]\d\d/.test(String((e && e.message) || ''))) e.afterBody = true; throw e; }
+    try { await wire.write('QUIT\r\n'); } catch (e) { /* it has been taken: how the line closes changes nothing */ }
     return { sent: true };
   } finally {
     try { if (wire) await wire.close(); } catch (e) {}
@@ -47486,8 +48058,19 @@ const AUTO_CAPABILITIES = [
   { id: 'google', label: 'use your Google account (Drive, Docs, Calendar or Gmail)',
     needs: 'your Google account connected to AMV',
     where: 'Connections, then Google',
-    match: /\b(gmail|google|drive|docs?|sheets?|spreadsheet|slides|calendar|meeting|appointment)\b/i,
+    match: /\b(gmail|google|drive|docs?|sheets?|spreadsheet|slides)\b/i,
     has: (c) => !!c.google },
+
+  /* A CALENDAR IS NOT ALWAYS GOOGLE'S (Dec 22). It was one of Google's words, so
+     somebody who had connected Outlook Calendar was told before every run to
+     connect a Google account, and the job never ran. And only their own: "write
+     the agenda for our weekly meeting" opens no calendar, and was held for one.
+     Somebody who says Google Calendar means Google's, which is the row above. */
+  { id: 'calendar', label: 'read your calendar',
+    needs: 'your calendar connected to AMV - Google or Outlook',
+    where: 'Connections, then your calendar',
+    match: /\b((?<!\bgoogle )calendar|my (?:next |upcoming |first |other )?(?:meetings?|appointments?))\b/i,
+    has: (c) => !!c.calendar },
 
   { id: 'mail', label: 'read your inbox or send from it',
     needs: 'your mailbox connected, using the app password your provider gives you',
@@ -47575,15 +48158,10 @@ const AUTO_CAPABILITIES = [
 ];
 /* The one bridge between a declared `use` and the gate's capabilities.
 
-   Only `bank.read` and `repo.read` are here, on purpose - each has exactly
-   one provider behind it, so the declared use and the row ask the same
-   question. Mapping the others would look tidier
-   and would break them: a calendar granted through Microsoft carries
-   `calendar.read` with no Google connection behind it, and the row that would
-   catch it asks for `c.google` - so the gate would tell somebody to connect an
-   account they do not need and do not have. The text matchers already answer
-   correctly for those. This exists for the one capability that has no text
-   matcher at all. */
+   Only where the declared use and the row ask the same question. Mail is not
+   here: a job that declares `mail.read` still runs with no mailbox connected
+   and says at the top that it could not see one, and the rows about mail ask
+   about more than that one permission. */
 const AUTO_USE_TO_CAPABILITY = { 'bank.read': 'bank', 'repo.read': 'github' };
 
 /* One pass over what this person has, so resolving a run's needs is a fixed
@@ -47638,6 +48216,7 @@ async function _autoConnected(env, email) {
   return {
     google: byProvider.has('google'),
     mail:   scopes.has('mail.read')  || !!(mail && mail.secret),
+    calendar: scopes.has('calendar.read'),
     school: scopes.has('school.read') || !!(school && school.token),
     /* Asked of the record that actually holds the aggregator token, which is
        the same record `_bankUse` opens. One store, one answer - the gate and

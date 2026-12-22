@@ -263,6 +263,7 @@ async function _autoAccountContext(env, item, email, never){
   const boosts = Array.isArray(item && item.boosts) ? item.boosts : [];
   if(!uses.length && !boosts.length) return { text: '', missing: [], soft: [] };
   const jobId = String((item && item.id) || '').slice(0, 40);
+  const tz = (item && ((item.sched && item.sched.tz) || item.tz)) || '';
   const parts = [];
   const missing = [];
   const soft = [];
@@ -302,45 +303,55 @@ async function _autoAccountContext(env, item, email, never){
     if(AUTO_USES_ALLOWED.indexOf(need) < 0) continue;
     /* A bank link is a `fin` record, not a scoped grant, so it has its own
        door - one that enforces the same pause. See `_bankUse`. */
-    let got = need === 'bank.read'
-      ? await _bankUse(env, email, jobId, { attended: false })
-      : await connUse(env, email, need, jobId, { attended: false });
+    /* EVERY ACCOUNT THEY CONNECTED FOR IT (Dec 22): a mailbox at work and one of
+       their own are two inboxes, and reading the first one alone was reported as
+       "your inbox". */
+    const tries = need === 'bank.read'
+      ? [await _bankUse(env, email, jobId, { attended: false })]
+      : await (AUTO_USE_EACH.indexOf(need) >= 0 ? connUseEach : async (...a) => [await connUse(...a)])(env, email, need, jobId, { attended: false, provider: AUTO_USE_FROM[need] });
+    let opened = tries.filter(t => t.ok);
     /* THE INBOX PEOPLE OUTSIDE GOOGLE ACTUALLY USE.
 
        mail.read used to mean Gmail only, so in China, Korea, Russia or
        Germany - where the inbox is QQ Mail, Naver, Mail.ru or WEB.DE - every
        "summarise my inbox" job ran on nothing even after the person connected
-       their mailbox. When no Google grant exists, the mailbox they connected
+       their mailbox. When no other mailbox opens, the one they connected
        with an app password is read instead, headers only, under the same
        pause as every other unattended read. */
-    if(!got.ok && need === 'mail.read' && (got.code === 'not_connected' || got.code === 'connect_key_missing')){
+    if(!opened.length && need === 'mail.read' && (tries[0].code === 'not_connected' || tries[0].code === 'connect_key_missing')){
       const box = await _mailboxUse(env, email, jobId);
-      if(box.ok) got = { ok:true, imap: box.cfg };
+      if(box.ok) opened = [{ ok:true, imap: box.cfg }];
     }
-    if(!got.ok){
-      /* Each reason gets its own sentence, because the fix is different for
-         each: reconnect, unpause, or connect for the first time. */
-      const why = got.code === 'autonomy_paused'
+    /* Each reason gets its own sentence, because the fix is different for
+       each: reconnect, unpause, or connect for the first time. One that will not
+       open is named beside the ones that did, or half an answer reads as all of it. */
+    for(const t of opened.length ? tries.filter(t => !t.ok && t.code !== 'not_connected' && t.code !== 'connect_key_missing') : tries.slice(0, 1)){
+      const why = t.code === 'autonomy_paused'
           ? 'autonomous work is paused, so AMV did not open it'
-        : got.code === 'refresh_failed' || got.code === 'expired_no_refresh'
+        : t.code === 'refresh_failed' || t.code === 'expired_no_refresh'
           ? 'the connection stopped working and needs reconnecting'
-        : got.code === 'not_connected'
+        : t.code === 'not_connected'
           ? 'no account is connected for this'
-        : got.code === 'connect_key_missing'
+        : t.code === 'connect_key_missing'
           ? 'connected accounts are not switched on for this deployment'
-        : got.code === 'bank_not_configured'
+        : t.code === 'bank_not_configured'
           ? 'bank data is not switched on for this deployment'
-        : 'it could not be opened (' + got.code + ')';
-      (optional ? soft : missing).push({ need, why });
-      continue;
+        : 'it could not be opened (' + t.code + ')';
+      const name = opened.length ? _accountName(t, need) : '';
+      (optional ? soft : missing).push({ need, why: (name ? name + ': ' : '') + why });
     }
+    /* What this need has already said, so an account connected twice under two
+       sign-ins - one mailbox, the same messages - is not reported twice. */
+    const told = new Set(), several = opened.length > 1;
+    for(const got of opened){
+    const name = _accountName(got, need);
     try{
       if(need === 'mail.read' && got.imap && item.when && _whenSrc(item.when) === 'mail'){
         /* A trigger has to know what is NEW, and a mailbox read by app password
            gives AMV the latest messages with no cursor to say which it has
            already acted on - so it would fire on the same mail every check.
            Said, rather than watched badly. */
-        missing.push({ need, why: 'watching for new mail needs a Google mailbox connected for now' });
+        missing.push({ need, why: 'watching for new mail needs a Gmail or Outlook mailbox connected for now' });
         continue;
       }
       if(need === 'mail.read' && got.imap){
@@ -357,14 +368,18 @@ async function _autoAccountContext(env, item, email, never){
            would let a digest and a trigger each mark mail as handled that the
            other has not seen. */
         const mailWhen = item.when && _whenSrc(item.when) === 'mail' ? item.when : null;
-        const srcKey = mailWhen ? INGEST_SRC_MAIL + ':' + jobId : INGEST_SRC_MAIL;
-        const st = (state.src && state.src[srcKey]) || {};
+        const plain = _ingestSrcPlain(got), of = mailWhen ? ':' + jobId : '';
+        const srcKey = plain + _accountKey(got) + of;
+        /* A place kept before mailboxes were told apart is the only mailbox's. */
+        const st = (state.src && (state.src[srcKey] || (!several && state.src[plain + of]))) || {};
         const cursor = Number(st.cursor) || 0;
         const seen = new Set(Array.isArray(st.seen) ? st.seen : []);
         const oldGap = st.gap && Number(st.gap.to) ? st.gap : null;
 
         /* PASS ONE: what is new. */
-        const live = await _fetchGmailHeads(got.token, { since: cursor });
+        const live = await _mailHeads(got, { since: cursor });
+        if(live.items.length && live.items.every(m => told.has(m.id))) continue;
+        live.items.forEach(m => told.add(m.id));
         /* Everything the overlap dragged back in, and every redelivery, drops
            out here. What is left is what this person has not been told about. */
         let fresh = live.items.filter(m => m.id && !seen.has(m.id));
@@ -408,7 +423,7 @@ async function _autoAccountContext(env, item, email, never){
         let backfilled = [];
         if(gap && Number(gap.to) > 0){
           try{
-            const back = await _fetchGmailHeads(got.token, { since: Number(gap.from) || 0, until: Number(gap.to) });
+            const back = await _mailHeads(got, { since: Number(gap.from) || 0, until: Number(gap.to) });
             backfilled = back.items.filter(m => m.id && !seen.has(m.id) && !fresh.some(f => f.id === m.id));
             /* WHAT CLOSES THE HOLE IS A SHORT PAGE, NOT AN EMPTY HARVEST.
 
@@ -419,7 +434,10 @@ async function _autoAccountContext(env, item, email, never){
                page that came back SHORT proves the bottom was reached. */
             if(back.capped && back.items.length){
               const low = back.items.reduce((a, m) => Math.min(a, Number(m.occurred_at) || 0), Infinity);
-              gap = { from: gap.from, to: Math.min(low, Number(gap.to)), at: Date.now() };
+              /* A page that was all one second moves down past it: asking for
+                 the same second again would bring back the same page for ever. */
+              const to = low < Number(gap.to) ? low : Number(gap.to) - 1000;
+              gap = to > (Number(gap.from) || 0) ? { from: gap.from, to, at: Date.now() } : null;
             } else {
               gap = null;
             }
@@ -437,7 +455,7 @@ async function _autoAccountContext(env, item, email, never){
         if(mailWhen){
           const first = cursor === 0;
           const matched = first ? [] : all.filter(m => _whenMatch(mailWhen, m));
-          trigger = { checked: all.length, matched: matched.length, first };
+          trigger = { checked: ((trigger && trigger.checked) || 0) + all.length, matched: ((trigger && trigger.matched) || 0) + matched.length, first: first && (!trigger || trigger.first) };
           if(first) gap = null;
           const reported = all;
           all = matched;
@@ -456,12 +474,16 @@ async function _autoAccountContext(env, item, email, never){
             });
           }
         }
-        mailRows = all;
+        mailRows = (mailRows || []).concat(all);
+        /* A mailbox with nothing for a trigger says nothing: only what matched
+           is acted on, and an empty list beside it reads as a second question. */
+        if(mailWhen && !all.length) continue;
+        const which = several || got.provider !== 'google' ? ' [' + name + ']' : '';
         const head = mailWhen
-          ? 'NEW MAIL THAT MATCHED WHAT THEY ASKED AMV TO WATCH FOR (' + all.length + ', headers and one-line previews only - you do not have the message bodies). Act on these and only these:'
+          ? 'NEW MAIL' + which + ' THAT MATCHED WHAT THEY ASKED AMV TO WATCH FOR (' + all.length + ', headers and one-line previews only - you do not have the message bodies). Act on these and only these:'
           : cursor > 0
-          ? 'REAL INBOX - NEW SINCE AMV LAST LOOKED (' + all.length + ', headers and one-line previews only - you do not have the message bodies):'
-          : 'REAL INBOX (' + all.length + ' most recent, headers and one-line previews only - you do not have the message bodies):';
+          ? 'REAL INBOX' + which + ' - NEW SINCE AMV LAST LOOKED (' + all.length + ', headers and one-line previews only - you do not have the message bodies):'
+          : 'REAL INBOX' + which + ' (' + all.length + ' most recent, headers and one-line previews only - you do not have the message bodies):';
 
         let block = head + '\n' + (all.length
           ? all.map(m => '- ' + (m.unread ? '[unread] ' : '') + 'From ' + m.from + ' | ' + m.subject + ' | ' + m.date + '\n  ' + m.snippet).join('\n')
@@ -489,7 +511,7 @@ async function _autoAccountContext(env, item, email, never){
           commits.push(async () => {
             await _withKind(env, 'ingest', String(email || '').toLowerCase(), (rec) => {
               if(!rec.src) rec.src = {};
-              const b = (rec.src[INGEST_SRC_MAIL] = rec.src[INGEST_SRC_MAIL] || {});
+              const b = (rec.src[srcKey] = rec.src[srcKey] || {});
               /* Never backwards. Two runs racing must not let the older one
                  rewind the newer one's cursor and replay a digest. */
               b.cursor = Math.max(Number(b.cursor) || 0, high);
@@ -502,13 +524,18 @@ async function _autoAccountContext(env, item, email, never){
       } else if(need === 'calendar.read' && item.when && _whenSrc(item.when) === 'calendar'){
         /* A CALENDAR TRIGGER: events new to it, matching its words. Its first
            look only remembers what is already there. */
-        const ev = await _fetchCalendar(got.token);
-        const prevSeen = item.watch && Array.isArray(item.watch.seen) ? item.watch.seen : null;
-        const seenSet = new Set(prevSeen || []);
+        const ev = await _calendarAhead(got, tz);
+        /* A calendar connected later is new to the job, so what is already on it
+           is learned, not acted on. One signed in to again is known by its events. */
+        const kept = watchOut || item.watch || {}, had = Array.isArray(kept.seen) ? kept.seen : null;
+        const known = had ? (Array.isArray(kept.from) ? kept.from : [_accountKey(opened[0])]) : [], key = _accountKey(got);
+        const seenSet = new Set(had || []);
+        const prevSeen = had && (known.indexOf(key) >= 0 || ev.some(e => seenSet.has(e.id))) ? had : null;
         const fresh = prevSeen ? ev.filter(e => e.id && !seenSet.has(e.id) && _whenMatchEvent(item.when, e)) : [];
-        trigger = { checked: ev.filter(e => e.id && !seenSet.has(e.id)).length, matched: fresh.length, first: !prevSeen };
-        watchOut = { seen: (prevSeen || []).concat(ev.map(e => e.id).filter(id => id && !seenSet.has(id))).slice(-300), at: Date.now() };
-        parts.push('NEW ON THEIR CALENDAR, MATCHING WHAT THEY ASKED AMV TO WATCH FOR (' + fresh.length + '). Act on these and only these:\n'
+        trigger = { checked: ((trigger && trigger.checked) || 0) + ev.filter(e => e.id && !seenSet.has(e.id)).length, matched: ((trigger && trigger.matched) || 0) + fresh.length, first: !prevSeen && (!trigger || trigger.first) };
+        watchOut = { seen: (had || []).concat(ev.map(e => e.id).filter(id => id && !seenSet.has(id))).slice(-300), from: [...new Set(known.concat(key))].slice(-12), at: Date.now() };
+        if(!fresh.length) continue;
+        parts.push('NEW ON THEIR CALENDAR' + (several ? ' [' + name + ']' : '') + ', MATCHING WHAT THEY ASKED AMV TO WATCH FOR (' + fresh.length + '). Act on these and only these:\n'
           + fresh.map(e => '- ' + e.start + ' to ' + e.end + ' | ' + e.title + (e.where ? ' | at ' + e.where : '') + (e.guests ? ' | ' + e.guests + ' people' : '')).join('\n'));
       } else if(need === 'repo.read' && item.when && _whenSrc(item.when) === 'github'){
         /* A GITHUB TRIGGER: events new to it on the one repository it names,
@@ -532,8 +559,10 @@ async function _autoAccountContext(env, item, email, never){
                 + (e.kind === 'push' ? ' (' + e.count + ' commit' + (e.count === 1 ? '' : 's') + ' to ' + e.ref + ')' : '') + (e.url ? ' ' + e.url : '')).join('\n'));
         }
       } else if(need === 'calendar.read'){
-        const ev = await _fetchCalendar(got.token);
-        parts.push('REAL CALENDAR (next 7 days, ' + ev.length + ' events):\n'
+        const all = await _calendarAhead(got, tz), ev = all.filter(e => !e.id || !told.has(e.id));
+        if(all.length && !ev.length) continue;
+        all.forEach(e => told.add(e.id));
+        parts.push('REAL CALENDAR' + (several ? ' [' + name + ']' : '') + ' (next 7 days, ' + ev.length + ' events' + (got.provider === 'microsoft' && !tz ? ', times in UTC' : '') + '):\n'
           + (ev.length ? ev.map(e => '- ' + e.start + ' to ' + e.end + ' | ' + e.title
               + (e.where ? ' | at ' + e.where : '') + (e.guests ? ' | ' + e.guests + ' people' : '')).join('\n')
             : '(nothing scheduled)'));
@@ -543,7 +572,7 @@ async function _autoAccountContext(env, item, email, never){
            not logged somewhere it cannot see. A model handed a partial list
            with no indication it is partial will summarise it as the whole
            week, which is the failure this whole path is shaped around. */
-        parts.push('REAL SCHOOL WORK (' + sc.items.length + ' pieces, read-only - you cannot turn anything in):\n'
+        parts.push('REAL SCHOOL WORK' + (several ? ' [' + name + ']' : '') + ' (' + sc.items.length + ' pieces, read-only - you cannot turn anything in):\n'
           + (sc.items.length
               ? sc.items.map(w => '- ' + (w.due ? 'due ' + w.due : 'NO DUE DATE GIVEN')
                   + ' | ' + w.course + ' | ' + w.title + (w.points ? ' | ' + w.points + ' points' : '')).join('\n')
@@ -602,7 +631,8 @@ async function _autoAccountContext(env, item, email, never){
         parts.push(bank);
       }
     }catch(e){
-      (optional ? soft : missing).push({ need, why: 'the provider refused the request (' + String((e&&e.message)||'error').slice(0,90) + ')' });
+      (optional ? soft : missing).push({ need, why: (several && name ? name + ': ' : '') + 'the provider refused the request (' + String((e&&e.message)||'error').slice(0,90) + ')' });
+    }
     }
   }
 
@@ -783,7 +813,7 @@ async function _autoExecute(env, item, budget, email, standing, never, agent){
         ? 'You can search the live web, and you MUST whenever the task depends on anything current - news, prices, listings, schedules, opening hours, weather, results, anything that changes. Name the sources you used. Never answer a question about today from memory. '
           + 'Apart from searching and reading pages, you can only produce text. You cannot send email, act on a website (sign in, click, fill in or submit anything), buy, book, post, or touch any account or file. '
         : 'You can only produce text. You cannot send email, browse, buy, book, post, or touch any account or file. ')
-      + 'If the task asks for an action like that, produce the finished thing ready to use (the email, the message, the filled-in application) and say plainly at the top that it is ready to send and has NOT been sent. '
+      + (item.sendTo ? '' : 'If the task asks for an action like that, produce the finished thing ready to use (the email, the message, the filled-in application) and say plainly at the top that it is ready to send and has NOT been sent. ')
       + 'Never state or imply that you have taken an action you cannot take, and never invent a result, a number, or a confirmation. '
       + 'Never use em or en dashes; use a plain hyphen (-) instead.';
 
@@ -798,11 +828,14 @@ async function _autoExecute(env, item, budget, email, standing, never, agent){
      claim an action it cannot take, and still may not invent a result. A
      standing instruction is about effort and style, not about permission. */
   const standingText = String(standing || '').trim().slice(0, AUTO_STANDING_MAX);
+  /* A run whose work is a message for somebody else writes that message and nothing
+     around it (26a-send-as-you.js). */
+  const systemOut = item.sendTo ? system + '\n\n' + _sendPrompt(item.sendTo) : system;
   const systemFull = standingText
-    ? system + '\n\nStanding instructions from the user, which apply to all of their background work: '
+    ? systemOut + '\n\nStanding instructions from the user, which apply to all of their background work: '
              + standingText
              + '\nFollow them wherever they do not conflict with the rules above. They never widen what you are allowed to do.'
-    : system;
+    : systemOut;
   /* And the agent this job belongs to, if any (77-agents.js) - after the
      rules too, for the same reason. */
   const systemAgent = systemFull + _agentRunText(agent);
@@ -954,7 +987,7 @@ async function _autoExecute(env, item, budget, email, standing, never, agent){
   if(acct.missing.length){
     userTurn += '\n\nIMPORTANT - AMV COULD NOT SEE SOME OF WHAT THIS JOB NEEDS:\n'
       + acct.missing.map(m => '- ' + m.need + ': ' + m.why).join('\n')
-      + '\nSay this plainly at the TOP of your answer, before anything else, and do not '
+      + '\n' + (item.sendTo ? 'Say this under the "' + SEND_NOTE + '" line, never in the message itself, and do not ' : 'Say this plainly at the TOP of your answer, before anything else, and do not ')
       + 'present the rest as complete. Never imply you checked something you could not see.';
   }
   /* AN OPTIONAL SOURCE THAT WAS NOT THERE IS NOT A BROKEN JOB.
@@ -988,10 +1021,14 @@ async function _autoExecute(env, item, budget, email, standing, never, agent){
     throw new Error('model error ' + r.status + ': ' + t.slice(0,180));
   }
   const data = await r.json();
-  let text = _autoClaimCheck((data.content||[]).map(b=>b.text||'').join('').trim(), env, email);
+  /* "I've sent the invoice" is a lie from a job and an ordinary sentence in a letter
+     the person signs, so a message for somebody else is not marked with it. */
+  const checked = (t) => item.sendTo ? t : _autoClaimCheck(t, env, email);
+  let text = checked((data.content||[]).map(b=>b.text||'').join('').trim());
   /* A result that reached its length limit ends mid-thought. Read hours
      later, a cut-off list looks like a complete one, so it says so. */
-  if(data.stop_reason === 'max_tokens' && text) text += '\n\n_' + 'This result reached its length limit and is cut off here.' + '_';
+  if(data.stop_reason === 'max_tokens' && text) text += item.sendTo ? '\n\n' + SEND_NOTE + ' This reached its length limit, so it is cut off at the end. Finish it before you send it.'
+    : '\n\n_' + 'This result reached its length limit and is cut off here.' + '_';
   // Return usage too so the cron loop can charge automation spend against the
   // user's monthly cost cap - otherwise scheduled jobs would be a free way to
   // burn compute (a research watch every 10 min = thousands of calls/month).
@@ -1023,7 +1060,7 @@ async function _autoExecute(env, item, budget, email, standing, never, agent){
           const fd = await fix.json();
           const fu = fd.usage || {};
           inTok += fu.input_tokens || 0; outTok += fu.output_tokens || 0;
-          const fixed = _autoClaimCheck((fd.content || []).map(b => b.text || '').join('').trim(), env, email);
+          const fixed = checked((fd.content || []).map(b => b.text || '').join('').trim());
           const chk2 = fixed ? _agentContractCheck(agent.contract, fixed) : chk;
           if(fixed && chk2.ok && fd.stop_reason !== 'max_tokens') { text = fixed; chk = chk2; }
         }
@@ -2262,6 +2299,8 @@ async function _autoRunAccount(env, email, rec, now, deadline){
     /* What this run may actually do: the job's level, capped by the account's
        ceiling, decided HERE - at the point of spending and sending - so
        nothing that edits a job elsewhere can get past it. */
+    /* One whose work is for somebody else always waits: nothing here sends it, and
+       handed over "without asking" it would have gone nowhere (26a-send-as-you.js). */
     const level = _autoEffective(item, rec);
 
     /* SUGGEST ONLY: the runner is not called at all.
@@ -2440,8 +2479,9 @@ async function _autoRunAccount(env, email, rec, now, deadline){
       const outcome = (level === 'require') ? 'waiting'
                     : (item.notify === 'email' && env.EMAIL_API_KEY) ? 'emailed'
                     : 'in-app';
+      const resultId = _resultId();
       rec.results = (rec.results||[]).concat({
-        id: _resultId(),
+        id: resultId,
         autoId: item.id, detail: item.detail, out, at: Date.now(), read: false, kind: item.kind||'task',
         /* The level this run actually executed at, recorded rather than
            inferred later from the job's current setting - which is the one
@@ -2489,7 +2529,8 @@ async function _autoRunAccount(env, email, rec, now, deadline){
          one waiting for approval always is. */
       if(level === 'require' || !sameAgain) pushes.push({ detail: String(item.detail || ''), waiting: level === 'require' });
       if(level === 'require'){
-        try{ await _enqueueApproval(env, email, item, out); }catch(e){ /* best-effort */ }
+        try{ await _enqueueApproval(env, email, item, out, { resultId, ...(item.sendTo ? { draft: _sendDraftOf((exec && exec.text) || out, item.sendTo.by, contractWhy) } : {}) }); }
+        catch(e){ audit(env, 'approval_not_queued', { by: email, error: String((e && e.message) || e).slice(0, 120) }); }
       } else if(item.notify === 'email' && env.EMAIL_API_KEY && !sameAgain){
         /* HELD, NOT SENT - see `_autoEmailBatch`. Sending here meant one
            email per job, so five jobs due at seven in the morning were five

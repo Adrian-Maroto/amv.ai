@@ -37,7 +37,7 @@ async function githubBranches(request, env){
   if(limited) return limited;
   const o = await _ghReadArgs(request, user);
   if(o.res) return o.res;
-  const got = await connUse(env, o.user.email, 'repo.read', 'branches', { attended: true });
+  const got = await connUse(env, o.user.email, 'repo.read', 'branches', { attended: true, provider: 'github' });
   if(!got.ok) return json({ error: got.code, need: 'repo.read',
     message: got.code === 'not_connected' ? 'Connect GitHub under Settings, Connections, with permission to read your repositories.'
                                           : 'That GitHub connection needs reconnecting.' }, 409);

@@ -1036,15 +1036,20 @@ async function autoCreate(request, env){
     else if(sched.cad === 'weekly') sched = Object.assign({}, sched, { days: sched.days.slice(0, 1) });
   }
   if(sched) next = _schedNextAt(sched, Date.now());
+  const sendToSet = 'sendTo' in body;
+  const sendTo = sendToSet ? _sendToClean(body.sendTo, user.email) : when || kind === 'invest' ? null : _sendToFromText(detail, user.email);
+  if(sendTo && sendTo.error) return json({ error: sendTo.error, ...(sendTo.errorT ? { errorT: sendTo.errorT } : {}), code: sendTo.code }, 400);
   const item = {
     id: 'a' + Date.now().toString(36) + _randId(11),
     detail, repeat: shapedRepeat, interval, next, kind: shapedKind, notify: effectiveNotify, approval, scope,
-    ...(sched ? { sched } : {}),
+    ...(sched ? { sched } : tzHere ? { tz: tzHere } : {}),
     ...(shapedRepeat === 'once' ? { onceAt: next } : {}),
     /* Stored, so an unattended run knows which connected account it may open.
        Empty for the overwhelming majority of jobs, which are web research and
        need nobody's mailbox. */
     uses,
+    /* Where its work goes once approved, when that is not to them. */
+    ...(sendTo ? { sendTo } : {}), ...(sendToSet ? { sendToSet: true } : {}),
     ...(when ? { when } : {}),
     /* A job another service starts: the nonce sealed into its address, and
        no clock - it is booked when a request arrives. */

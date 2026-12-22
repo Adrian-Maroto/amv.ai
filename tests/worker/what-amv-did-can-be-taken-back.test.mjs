@@ -105,6 +105,7 @@ function mkEnv() {
       return new Response(JSON.stringify({ allowed: true, value: 0 })); } }) }),
     JWT_SECRET: 'j'.repeat(40), ADMIN_TOKEN: 'a', APP_URL: 'https://amv.test',
     CONNECT_KEY: 'test-connect-key', GOOGLE_CLIENT_ID: 'gid', GOOGLE_CLIENT_SECRET: 'gsec',
+    GH_CLIENT_ID: 'ghid', GH_CLIENT_SECRET: 'ghsec', SLACK_CLIENT_ID: 'sid', SLACK_CLIENT_SECRET: 'ssec',
   };
 }
 const ctx = { waitUntil() {}, passThroughOnException() {} };
@@ -119,8 +120,13 @@ const env = mkEnv();
 async function account(email) {
   const tok = (await jsonOf(await req(env, '/auth/signup', { email, name: 'Me', password: 'A-real-Passw0rd!' }))).token;
   const sealed = await W.connSeal(env, { access: 'provider-token', exp: Date.now() + 3600e3 });
-  await W.DB.put(env, W.CONN_KV, email, { c1: { provider: 'google', sealed, unattended: false,
-    scopes: ['mail.send', 'calendar.write', 'drive.write', 'code.write', 'issues.write', 'slack.write'] } });
+  /* Three accounts, as it takes: this was one Google sign-in that could also push
+     to GitHub and post to Slack, which no provider gives - and it is how an action
+     using the wrong company's sign-in went unnoticed (Dec 22). */
+  await W.DB.put(env, W.CONN_KV, email, {
+    c1: { provider: 'google', sealed, unattended: false, scopes: ['mail.send', 'calendar.write', 'drive.write'] },
+    c2: { provider: 'github', sealed, unattended: false, scopes: ['code.write', 'issues.write'] },
+    c3: { provider: 'slack', sealed, unattended: false, scopes: ['slack.write'] } });
   return tok;
 }
 const ME = 'me@example.com', OTHER = 'other@example.com';
@@ -134,13 +140,14 @@ section('Every write answers "and how is this taken back?" - or does not load');
   const writes = Object.keys(W.CONN_ACTIONS).filter(n => W.CONN_ACTIONS[n].writes);
   ok(writes.length >= 9 && W._actContractProblems(W.CONN_ACTIONS).length === 0, 'the writes there are all answer it', [writes.length, W._actContractProblems(W.CONN_ACTIONS)]);
   const irr = writes.filter(n => W.CONN_ACTIONS[n].irreversible);
-  ok(irr.includes('gmail.send') && irr.includes('docs.edit') && irr.length === 2, 'only sending mail and a find-and-replace say they cannot be', irr);
+  ok(irr.includes('gmail.send') && irr.includes('outlook.send') && irr.includes('docs.edit') && irr.length === 3, 'only sending mail and a find-and-replace say they cannot be', irr);
   const bad = SRC.replace('const CONN_ACTIONS = {', "const CONN_ACTIONS = {\n  'test.forgot': { need: 'mail.send', writes: true, async run(){ return { verified: true }; } },");
   const p = join(__dir, '.build', 'takeback-bad.harness.mjs');
   writeFileSync(p, bad);
   let threw = '';
   try { await import(p + '?t=' + Date.now()); } catch (e) { threw = String(e.message || e); }
   ok(/test\.forgot writes, and neither declares an undo/.test(threw), 'a write added without one stops the Worker starting, naming it', threw.slice(0, 160));
+  ok(/test\.forgot does not say whose service it is for/.test(threw), 'and so does one that does not say whose sign-in it uses', threw.slice(0, 200));
 }
 
 section('Adding an event comes back with a way to take it back, and taking it back is checked');
@@ -256,7 +263,7 @@ section('A Slack message is posted, found again, and can be deleted - or Slack\'
   stubborn = true; u = await undo(r.d.receipt.undo.token); stubborn = false;
   ok(u.status === 502 && u.d.error === 'not_confirmed', 'a delete Slack accepted and did not do is not "undone"', [u.status, u.d]);
   r = await act('slack.post', { channel: '#nope', text: 'Hello' });
-  ok(r.status === 502 && /channel_not_found/.test(r.d.message || '') && /Nothing was posted/.test(r.d.message || ''), 'a refusal names Slack\'s reason and says nothing went out', r.d);
+  ok(r.status === 502 && r.d.code === 'slack_channel_not_found' && /no channel called #nope/.test(r.d.message || '') && /Nothing was posted/.test(r.d.message || ''), 'a refusal says what Slack said, in words, and that nothing went out', r.d);
   r = await act('slack.post', { text: 'Hello' });
   ok(r.status === 400 && /which Slack channel/.test(r.d.message || ''), 'and no channel is never a guessed one', r.d);
 }

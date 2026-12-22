@@ -44,7 +44,7 @@ const env = { JWT_SECRET: 'a-long-random-secret-at-least-32-chars-xx', AMV_KV: {
   async list({ prefix }){ return { keys: [...store.keys()].filter(k => k.startsWith(prefix)).map(name => ({ name })), list_complete: true }; }
 } };
 W.__setRequireUser(async () => ({ email: ME, plan: 'ultra' }));
-W.__setConnUse(async () => ({ ok: true, token: 'tok' }));
+W.__setConnUse(async () => ({ ok: true, provider: 'google', token: 'tok' }));
 
 const setNever = async (list) => {
   const res = await W.autoUpdate(new Request('https://x/v1/auto/update', {

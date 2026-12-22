@@ -45,7 +45,7 @@ section('Every one of thousands of typed jobs asks for exactly what it needs');
   ok(wrong.length === 0, 'none asks for too much or too little', wrong.length + ' wrong: ' + wrong.slice(0, 5).join(' | '));
   const per = {};
   for (const c of corpus) for (const n of c.needs) per[n] = (per[n] || 0) + 1;
-  ok(per.mail >= 500 && per.google >= 500 && per.github >= 500,
+  ok(per.mail >= 500 && per.calendar >= 500 && per.github >= 500,
      'and each kind of connection is asked for hundreds of times, so a pass means something', JSON.stringify(per));
 }
 
@@ -62,7 +62,7 @@ section('A job is never held for something nobody can give it');
   for (const t of posts) ok(needs(t).length === 0, 'nothing to connect first: ' + t, needs(t));
   /* And every row that CAN hold a job is one a person can satisfy: with
      everything connected and an address in the words, nothing is left. */
-  const all = { google: true, mail: true, school: true, bank: true, scopes: ['repo.read', 'mail.read', 'calendar.read', 'school.read'] };
+  const all = { google: true, mail: true, calendar: true, school: true, bank: true, scopes: ['repo.read', 'mail.read', 'calendar.read', 'school.read'] };
   const every = 'every morning read my inbox and my calendar, check my Canvas homework and the pull requests on my repo, post it to slack, and send it to ana@example.com';
   const left = W._autoNeedsFor({ detail: every, uses: ['bank.read', 'repo.read'] }, all).missing.map(m => m.id);
   ok(W._autoNeedsFor({ detail: every, uses: ['bank.read', 'repo.read'] }, {}).missing.length >= 5 && left.length === 0,
@@ -96,6 +96,17 @@ section('An address is asked for when the work goes to somebody else, and only t
   ];
   for (const t of other) ok(needs(t).includes('recipient'), 'asks for the address: ' + t, needs(t));
   ok(needs('write the weekly report and send it to ana@example.com').length === 0, 'and one that is already in the job is not asked for again', needs('write the weekly report and send it to ana@example.com'));
+}
+
+section('A calendar is the person’s own, whoever makes it');
+{
+  /* Every calendar job asked for a Google account, so somebody with Outlook
+     Calendar connected was told to connect Google before every run (Dec 22). */
+  for (const t of ['plan my week from my calendar', 'every evening, list my meetings for tomorrow', 'remind me what my next appointment is about'])
+    ok(needs(t).join() === 'calendar' && needs(t, { calendar: true }).length === 0, 'asks for a calendar, and any calendar will do: ' + t, needs(t));
+  for (const t of ['every Friday write the agenda for our weekly team meeting', 'write a note to parents about the appointment system', 'draft an invitation to the annual general meeting'])
+    ok(needs(t).length === 0, 'opens no calendar, so asks for none: ' + t, needs(t));
+  ok(needs('list what is on my Google Calendar today').join() === 'google', 'and one that names Google’s is asking for Google’s, once', needs('list what is on my Google Calendar today'));
 }
 
 section('The bank is never asked for from words alone');

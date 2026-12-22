@@ -122,7 +122,10 @@ ok(famGroup.labelled, 'the family invitation field has a label', famGroup);
 ok(famGroup.live > 0, 'the result of sending an invitation is announced');
 
 section('Job Hunt setup form');
-const jobs = await page.evaluate(() => { closeOvr && closeOvr(); openJobHunt(); return true; });
+/* The form comes in a file of its own: looked at before it is here, there was nothing to
+   find wrong, and a field with no label passed for weeks (Dec 22). */
+await page.evaluate(() => { closeOvr && closeOvr(); openJobHunt(); });
+const jobs = await page.waitForSelector('#jh-sites-o', { timeout: 15000 }).then(() => true).catch(() => false);
 const jh = await audit('#ovr');
 ok(jobs === true, 'the Job Hunt form opens');
 ok(jh.unnamed.length === 0, 'every button in it has a name', jh.unnamed);

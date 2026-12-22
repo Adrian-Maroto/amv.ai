@@ -85,8 +85,8 @@ section('The preview is the whole text, and nothing it cannot do is offered');
   ok(t.includes('The boiler is fixed. The bill is 120.') && t.includes('It goes to: ' + EMAIL), 'every word, and where it goes', t.slice(0, 500));
   await page.click('.pvw-foot [data-dact="apvEdit"]');
   await page.waitForSelector('#ape-body');
-  const f = await page.evaluate(() => ({ fields: [...document.querySelectorAll('#ape-bg input, #ape-bg textarea, #ape-bg select')].map(x => x.id), said: document.querySelector('#ape-bg .ape-next').textContent }));
-  ok(JSON.stringify(f.fields) === '["ape-title","ape-body"]' && f.said.includes(EMAIL), 'the editor has a title and the words - no address and no time, which would not be kept', f);
+  const f = await page.evaluate(() => ({ fields: [...document.querySelectorAll('#ape-bg input, #ape-bg textarea, #ape-bg select')].filter(x => x.offsetParent).map(x => x.id), by: document.getElementById('sto-by').selectedOptions[0].textContent, said: document.querySelector('#ape-bg .ape-next').textContent }));
+  ok(JSON.stringify(f.fields) === '["sto-by","ape-title","ape-body"]' && f.by === 'To me, by email (' + EMAIL + ')' && f.said.includes(EMAIL), 'the editor has where it goes (to them, until they choose otherwise), a title and the words - and no time, which would not be kept', f);
 }
 
 section('What is changed is what is sent, to the one address, once');

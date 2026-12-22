@@ -11,7 +11,7 @@ order. It is the promise the page makes, so this file is how it gets kept.
 
 - **Google, through Connected accounts:** Gmail, Calendar, Drive, Docs,
   Sheets, Slides, Classroom.
-- **Microsoft:** Outlook mail and calendar, and OneDrive files.
+- **Microsoft:** Outlook mail and calendar, and OneDrive files. Jobs read both (Dec 22).
 - **Slack:** chat posts through the server with the sign-in's own permission,
   one consented call at a time.
 - **GitHub.**

@@ -224,6 +224,10 @@ domain.**
 - **The path:** sending on their behalf from their own connected mailbox, so
   the cancellation comes FROM them. That needs a new Google scope and a consent
   review, so it is a deliberate later step rather than something to slip in.
+  *Built for a job's drafts on Dec 22* (`26a-send-as-you.js`): each one goes out
+  from the person's own Slack, Gmail, Outlook or mailbox, at their press on that
+  one draft, and at no other time. The merchant's letter still opens in their own
+  mail app; it can take the same road next.
 - **Refused:** AMV sending to third parties from AMV's own domain. It is the
   option that feels most automatic and it fails twice. It makes AMV a sending
   relay, so one abuse wave burns the domain's reputation and takes password

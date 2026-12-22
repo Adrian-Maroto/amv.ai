@@ -565,11 +565,12 @@ function _mailWire(socket) {
    they cannot tell a wrong code from IMAP being switched off from the provider
    being down, and those need three different actions. The provider's own
    refusal text is matched here so the answer names the actual cause. */
+const MAIL_REFUSED = 'That address and password were refused by your provider. Most providers need a separate app password here rather than the one you sign in with.';
 function _mailFailure(kind, provider) {
   const p = MAIL_PROVIDERS[provider];
   const how = p && p.setup ? ' ' + p.setup : '';
   if (kind === 'auth') {
-    return { code: 'mail_auth', error: 'That address and password were refused by your provider. Most providers need a separate app password here rather than the one you sign in with.' + how };
+    return { code: 'mail_auth', error: MAIL_REFUSED + how };
   }
   if (kind === 'disabled') {
     return { code: 'mail_imap_off', error: 'Your provider answered, but IMAP is switched off for this mailbox, so nothing can read it yet.' + how };
@@ -794,16 +795,13 @@ async function _smtpSend(cfg, msg) {
     await wire.write('DATA\r\n'); await expect(3);
     /* A line that is a single dot ends the message, so a message containing
        one has to have it escaped or the mail is truncated there. */
-    const body = String(msg.text || '').replace(/\r?\n/g, '\r\n').replace(/^\./gm, '..');
-    const headers =
-      'From: ' + cfg.address + '\r\n' +
-      'To: ' + msg.to.join(', ') + '\r\n' +
-      'Subject: =?UTF-8?B?' + b64(String(msg.subject || '')) + '?=\r\n' +
-      'MIME-Version: 1.0\r\n' +
-      'Content-Type: text/plain; charset=UTF-8\r\n\r\n';
-    await wire.write(headers + body + '\r\n.\r\n');
-    await expect(2);
-    await wire.write('QUIT\r\n');
+    const whole = _mimeMessage(['From: ' + cfg.address, 'To: ' + msg.to.join(', '), 'Date: ' + new Date().toUTCString().replace('GMT', '+0000'),
+      'Subject: ' + _mimeHeader(String(msg.subject || '').replace(/[\r\n]+/g, ' '))], msg.text).replace(/^\./gm, '..');
+    await wire.write(whole + '\r\n.\r\n');
+    /* From here the server has it. A clear no is a no; no answer is not. */
+    try { await expect(2); }
+    catch (e) { if (!/^[45]\d\d/.test(String((e && e.message) || ''))) e.afterBody = true; throw e; }
+    try { await wire.write('QUIT\r\n'); } catch (e) { /* it has been taken: how the line closes changes nothing */ }
     return { sent: true };
   } finally {
     try { if (wire) await wire.close(); } catch (e) {}

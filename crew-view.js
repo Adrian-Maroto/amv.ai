@@ -157,7 +157,9 @@ function _mcSchedRow(t, st){
     const when=(last&&last.created)||t.lastRun;
     if(when) ran=at(when);
   }catch(e){}
-  const auto = t.approval==='auto';
+  /* The server's copy says where its work goes; one that goes to somebody else
+     always asks first, so there is nothing to switch. */
+  const srv=(Array.isArray(_AUTOS)?_AUTOS:[]).find(x=>x&&t.autoId&&x.id===t.autoId)||{}, out=!!srv.sendTo, auto = t.approval==='auto' && !out;
   let waiting=0; try{ waiting=_cwApprovals().filter(a=>a.fromJob&&(a.fromJob===t.id||a.fromJob===t.autoId)).length; }catch(e){}
   const mode = t.paused
     ? '<span class="mc-sched-mode paused">'+escH(T('Paused'))+'</span>'
@@ -172,10 +174,10 @@ function _mcSchedRow(t, st){
     <div class="mc-sched-b">
       <div class="mc-sched-goal">${escH(t.goal||T('Scheduled job'))}</div>
       <div class="mc-sched-meta">${escH([when, ran?_tf('last ran {0}', ran):'', next?_tf('next {0}', next):'', t.localOnly?T('runs while AMV is open'):''].filter(Boolean).join(' · '))}</div>
-      <div class="mc-sched-mode-row">${mode}${waitChip}${heldChip}</div>
+      <div class="mc-sched-mode-row">${mode}${_mcGoesTo(srv)}${waitChip}${heldChip}</div>
     </div>
     <div class="mc-sched-acts">
-      <button class="btn mc-mini ${auto?'ghost':'bp'}" data-dact="_schedToggleApproval" data-darg="${escH(t.id)}">${escH(T(auto?'Make me approve first':'Make autonomous'))}</button>
+      ${out?`<button class="btn mc-mini ghost" data-dact="mcJobSendTo" data-darg="${escH(srv.id)}">${escH(T('Where it goes'))}</button>`:`<button class="btn mc-mini ${auto?'ghost':'bp'}" data-dact="_schedToggleApproval" data-darg="${escH(t.id)}">${escH(T(auto?'Make me approve first':'Make autonomous'))}</button>`}
       <button class="btn mc-mini ghost" data-dact="_schedEdit" data-darg="${escH(t.id)}">${escH(T('Edit'))}</button>
       <button class="btn mc-mini ghost" data-dact="_mcCancelSched" data-darg="${escH(t.id)}">${escH(T('Cancel'))}</button>
     </div>
@@ -405,6 +407,9 @@ const _MC_OUTCOME = {
   emailed:   ['sent',      'Report emailed to you'],
   'in-app':  ['done',      'Report waiting in AMV'],
   waiting:   ['wait',      'Waiting for your approval'],
+  /* What became of one that waited (Dec 22): it said "waiting" for ever. */
+  approved:  ['done',      'Approved'],
+  discarded: ['idle',      'Rejected'],
   suggested: ['idle',      'Not run - suggest only'],
   failed:    ['err',       'Did not complete'],
   /* Its own state, not a failure. A run stopped because it has not been given
@@ -420,6 +425,7 @@ const _MC_OUTCOME = {
    reference, never success. */
 function _mcOutcomeOf(r){
   const k = String((r && r.outcome) || '');
+  if(k === 'posted' || k === 'sent') return { key: k, cls: 'sent', label: _tf(k === 'posted' ? 'Posted in {0}' : 'Sent to {0}', String(r.sentTo || '')) };
   if(_MC_OUTCOME[k]) return { key: k, cls: _MC_OUTCOME[k][0], label: T(_MC_OUTCOME[k][1]) };
   if(r && r.kind === 'failed') return { key: 'failed', cls: 'err', label: T(_MC_OUTCOME.failed[1]) };
   if(r && r.kind === 'done' && !k) return { key: 'in-app', cls: 'done', label: T(_MC_OUTCOME['in-app'][1]) };
@@ -997,7 +1003,8 @@ function _mcServerSchedRow(x){
         const own = String(x.approval||'require');
         const cap = (typeof window._autoCeilingLevel==='function' ? window._autoCeilingLevel() : 'auto') || 'auto';
         const rank = l => ['suggest','require','auto'].indexOf(l);
-        const eff = rank(own) <= rank(cap) ? own : cap;
+        /* One whose work is for somebody else always waits for them. */
+        const low = rank(own) <= rank(cap) ? own : cap, eff = x.sendTo && low === 'auto' ? 'require' : low;
         const say = T(_MC_SAY[eff] || _MC_SAY.require);
         /* Two different sentences that both begin "held". The gold one is the
            account ceiling holding a job BELOW the level it was set to, which
@@ -1023,11 +1030,13 @@ function _mcServerSchedRow(x){
               ? T('Budget of {0} used up this month - it waits for next month').replace('{0}', '$' + (+x.budgetUSD).toFixed(2))
               : T('{0} of {1} spent this month · {2} left').replace('{0}', '$' + (+x.spentUSD).toFixed(2)).replace('{1}', '$' + (+x.budgetUSD).toFixed(2)).replace('{2}', '$' + (+x.leftUSD).toFixed(2)))}</span>` : '';
         return `<span class="mc-sched-mode ${eff==='auto'?'auto':''}">${escH(say)}</span>`
-             + (eff!==own?`<span class="mc-sched-held">${escH(_tf('held back from “{0}” by your account setting', T((MC_LEVELS.find(l=>l.id===own)||{}).label || own)))}</span>`:'')
+             + _mcGoesTo(x)
+             + (low!==own?`<span class="mc-sched-held">${escH(_tf('held back from “{0}” by your account setting', T((MC_LEVELS.find(l=>l.id===own)||{}).label || own)))}</span>`:'')
              + quiet + same + money;
       })()}</div>
     </div>
     <div class="mc-sched-acts">
+      ${x.done || !x.sendTo ? '' : `<button class="btn mc-mini ghost" data-dact="mcJobSendTo" data-darg="${escH(x.id)}">${escH(T('Where it goes'))}</button>`}
       ${x.done ? '' : `<button class="btn mc-mini ghost" data-dact="mcServerJob" data-darg="${escH(x.id)}|${paused?'resume':'pause'}">${escH(T(paused?'Resume':'Pause'))}</button>`}
       ${x.done || !(x.when && x.when.source === 'hook') ? '' : `<button class="btn mc-mini ghost" data-dact="mcHookAddress" data-darg="${escH(x.id)}|show">${escH(T('Copy address'))}</button><button class="btn mc-mini ghost" data-dact="mcHookAddress" data-darg="${escH(x.id)}|renew">${escH(T('New address'))}</button><button class="btn mc-mini ghost" data-dact="mcHookSigning" data-darg="${escH(x.id)}|${escH((x.hook && x.hook.signed) || '')}">${escH(x.hook && x.hook.signed ? T('Signed') + ' · ' + T(_HOOK_SIGNERS[x.hook.signed]) : T('Require signing'))}</button>`}
       ${x.done || x.agent || x.step || paused || !(x.runs > 0) ? '' : `<button class="btn mc-mini ghost" data-dact="mcKeepAsAgent" data-darg="${escH(x.id)}" data-keep-job="${escH(x.id)}" data-keep-detail="${escH(String(x.detail||'').slice(0, 400))}">${escH(T('Keep as an agent'))}</button>`}
@@ -1037,6 +1046,25 @@ function _mcServerSchedRow(x){
     </div>
   </div>`;
 }
+/* Where a job's work goes once approved, when that is not to them. */
+function _mcGoesTo(x){
+  const s = x && x.sendTo; if(!s) return '';
+  return `<span class="mc-sched-to">${escH(s.to ? _tf('When you approve it, it goes to: {0}', _apvPlace(s)) : T(s.by === 'slack' ? 'For Slack. You choose the channel when you approve it.' : 'For somebody else. You choose who when you approve it.'))}</span>`;
+}
+function mcJobSendTo(id){
+  const x = (Array.isArray(_AUTOS) ? _AUTOS : []).find(j => j && j.id === String(id || '')); if(!x) return;
+  _mcAgentDialog(T('Where it goes'),
+    '<p class="ob-sub">' + escH(T('What this job writes waits for you every time. When you approve it, this is where it goes, from your own account.')) + '</p>'
+    + '<div class="ape-body ape-in">' + _sendToField(x.sendTo || null, T('To me')) + '<p class="ape-next" id="sto-says" role="status"></p></div>',
+    async () => {
+      await _autoApi('/auto/update', { action: 'edit', id: x.id, sendTo: _sendToRead() });
+      toast(T('Saved. Nothing goes out until you approve it.'), 'success', 4000);
+      if(typeof _autoRefresh === 'function') await _autoRefresh();
+      renderCrewView();
+    });
+  _sendToWire($('ovr'), by => { const n = $('sto-says'); if(n) n.textContent = by === 'me' ? '' : _sendToSays(by); });
+}
+try{ window.mcJobSendTo = mcJobSendTo; }catch(e){}
 function _onceWhen(ts){
   try{ return new Date(Number(ts)).toLocaleString(_pageLang(), { weekday:'short', month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }); }
   catch(e){ return ''; }
@@ -1855,11 +1883,12 @@ function _crewNowHTML(){
   st.server.filter(x => live(x) && !x.waiting && x.next && x.next <= now + 60e3)
     .forEach(x => rows.push({ id: x.id, k: 'wait', st: 'queue', t: goal(x), s: T('Due {0} · not started yet').replace('{0}', _crewAgo(x.next, true)) }));
   const OUT = { emailed: ['done', 'Report emailed to you'], 'in-app': ['done', 'Report waiting in AMV'], waiting: ['wait', 'Ready for your approval'],
-    failed: ['fail', 'Failed'], needs_access: ['fail', 'Needs a connection'], suggested: ['done', 'Suggestion ready'] };
+    failed: ['fail', 'Failed'], needs_access: ['fail', 'Needs a connection'], suggested: ['done', 'Suggestion ready'],
+    approved: ['done', 'Approved'], discarded: ['done', 'Rejected'], posted: ['done', ''], sent: ['done', ''] };
   res.filter(r => r && +r.at > now - 864e5).sort((a, b) => b.at - a.at).slice(0, 3).forEach(r => {
     const oc = _mcOutcomeOf(r);
     const o = OUT[oc.key] || ['wait', oc.label];
-    rows.push({ k: o[0], st: oc.key === 'waiting' ? 'ask' : oc.key === 'unknown' ? 'unk' : o[0] === 'wait' ? 'queue' : o[0], t: r.detail || goal(st.server.find(x => x.id === r.autoId)), s: (OUT[oc.key] ? T(o[1]) : oc.label) + ' · ' + _crewAgo(r.at) });
+    rows.push({ k: o[0], st: oc.key === 'waiting' ? 'ask' : oc.key === 'unknown' ? 'unk' : o[0] === 'wait' ? 'queue' : o[0], t: r.detail || goal(st.server.find(x => x.id === r.autoId)), s: (OUT[oc.key] && o[1] ? T(o[1]) : oc.label) + ' · ' + _crewAgo(r.at) });
   });
   /* EVERY JOB THAT IS SWITCHED ON, WITH WHEN IT RUNS (Nov 22). The owner:
      "they see it at their Crew as running - every day, or every morning at
@@ -1880,7 +1909,7 @@ function _crewNowHTML(){
   st.server.filter(x => live(x) && !shownIds.has(x.id)).sort((a, b) => (a.next || 9e15) - (b.next || 9e15)).slice(0, 8).forEach(x => {
     const w = schedOf(x);
     const nx = x.next && x.next > now ? T('next {0}').replace('{0}', _crewAgo(x.next, true)) : '';
-    rows.push({ id: x.id, k: x.waiting ? 'wait' : 'on', st: x.waiting ? 'ask' : 'on', t: w.title, s: [w.when, x.waiting ? T('Ready for your approval') : nx].filter(Boolean).join(' \u00b7 ') });
+    rows.push({ id: x.id, k: x.waiting ? 'wait' : 'on', st: x.waiting ? 'queue' : 'on', t: w.title, s: x.waiting ? T('Waits for the step before it to finish') : [w.when, nx].filter(Boolean).join(' \u00b7 ') });
   });
   const on = st.server.filter(live).length + st.auton.length;
   const nextJob = st.server.filter(x => live(x) && !x.waiting && x.next > now + 60e3).sort((a, b) => a.next - b.next)[0];
@@ -2560,15 +2589,34 @@ try{ window._cwWireCmd=_cwWireCmd; }catch(e){}
    Everything drawn comes from the item itself; a part with nothing in it is
    left out, never filled in. No cost or price is shown here.
    ══════════════════════════════════════════════════════════════════════════ */
-/* THREE ANSWERS, BECAUSE AMV DOES THREE THINGS (Dec 22). Approving one emails it
-   to the account's own address; or AMV cannot send it at all, because a job that
-   runs on this device wrote it for somebody else; or nothing was ever going to be
-   sent. There used to be seven - publish, post, schedule, submit, update, deploy -
+/* AS MANY ANSWERS AS THERE ARE THINGS AMV DOES (Dec 22). Approving one sends it from
+   the person's own Slack or mailbox to where they said; or emails it to the account's
+   own address; or AMV cannot send it at all, because a job that runs on this device
+   wrote it for somebody else; or nothing was ever going to be sent. There used to be seven - publish, post, schedule, submit, update, deploy -
    that nothing here carries out, each with its own "Published" to show afterwards.
    And each sentence was glued from pieces, which no other language can say in that
    order. */
 function _apvHeld(a){ return !!(a && (a.srv || a.digest)); }
+/* WHERE IT GOES, WHEN THAT IS NOT TO THEM: a Slack channel, or somebody's address,
+   from their own account (26a-send-as-you.js). The server says which account, and
+   whether it can go yet; this puts it in words. */
+const _apvOut=a=>(a && a.way && a.way.by) ? a.way : null;
+const _apvFrom=w=>w.account && w.account!==w.name ? w.name+' \u00b7 '+w.account : w.name||'';
+const _apvPlace=w=>w.by==='slack' ? _tf('{0} on Slack', w.to) : w.to;
 function _apvAction(a){
+  const w=_apvOut(a), slack=!!w&&w.by==='slack';
+  if(w && w.ready) return slack
+    ? { verb:'out', btn:T('Approve & post'), line:_tf('Approve this to post it in {0} on Slack, from your own account.', w.to) }
+    : { verb:'out', btn:T('Approve & send'), line:_tf('Approve this to send it to {0}, from your own mailbox.', w.to) };
+  if(w && !w.to) return slack
+    ? { verb:'where', btn:T('Choose the channel'), line:T('This is a message for Slack. Choose the channel it goes to.') }
+    : { verb:'where', btn:T('Choose who gets it'), line:T('This is an email for somebody else. Choose who gets it.') };
+  /* Nothing of theirs that can send it is connected - or none can be, on this AMV. */
+  if(w) return _cwSendWays(w.by).length
+    ? (slack ? { verb:'connect', btn:T('Connect Slack'), line:_tf('This is for {0} on Slack. Connect Slack to post it from here, or copy the text.', w.to) }
+             : { verb:'connect', btn:T('Connect your mailbox'), line:_tf('This is for {0}. Connect your mailbox to send it from here, or open it in your mail app.', w.to) })
+    : (slack ? { verb:'copy', btn:T('Copy the text'), line:_tf('This is for {0} on Slack. AMV cannot post it from here yet, so copy the text and post it yourself.', w.to) }
+             : { verb:'mail', btn:T('Open in your mail app'), line:_tf('This is for {0}. Open it in your mail app to send it, or copy the text.', w.to) });
   if(a && a.actionType==='send') return _apvHeld(a)
     ? { verb:'send', btn:T('Approve & send'), line:T('Approve this to have AMV email it to you.') }
     : { verb:'mail', btn:T('Open in your mail app'), line:T('AMV cannot send this one itself. Open it in your mail app, or copy the text.') };
@@ -2588,18 +2636,32 @@ function _apvLapse(a){
 /* The button that finishes it. None on one that has expired: it would only be refused. */
 function _apvGoBtn(a, cls, dact){
   if(_apvLapse(a).expired) return '';
-  const act=_apvAction(a);
-  return act.verb==='mail' ? `<button class="btn bp ${cls}" data-dact="apvMail" data-darg="${escH(a.id)}">${escH(act.btn)}</button>`
-    : `<button class="btn bp ${cls}" data-dact="${dact}" data-darg="${escH(a.id)}">${escH(act.btn)}</button>`;
+  const act=_apvAction(a), go=({ mail:'apvMail', connect:'apvConnect', copy:'apvCopy', where:'apvEdit' })[act.verb]||dact;
+  return `<button class="btn bp ${cls}" data-dact="${go}" data-darg="${escH(a.id)}">${escH(act.btn)}</button>`;
 }
 /* Reject answers a question. A draft AMV cannot send is not asking one. */
-function _apvNoWord(a){ return T(_apvAction(a).verb==='mail' ? 'Remove' : 'Reject'); }
+function _apvNoWord(a){ return T(/^(mail|connect|copy|where)$/.test(_apvAction(a).verb) ? 'Remove' : 'Reject'); }
+/* WHO, FROM WHERE, AND WHAT TO KNOW FIRST - the same facts on the card, in the
+   preview and in the last question, from one place. */
+function _apvFacts(a){
+  const w=_apvOut(a), act=_apvAction(a);
+  return w ? [w.to ? _tf('It goes to: {0}', _apvPlace(w)) : '', w.ready ? _tf('Sent from: {0}', _apvFrom(w)) : ''].filter(Boolean)
+    : act.verb==='send'&&a.destination ? [_tf('It goes to: {0}', a.destination)] : [];
+}
+const _apvOneWay=a=>{ const v=_apvAction(a).verb, w=_apvOut(a); return v==='send'||(v==='out'&&w.by==='mail'); };
+/* The last try may have gone out. Said on every device, until it is decided. */
+const _apvUnsure=a=>(a&&a.unsure&&_apvOut(a)) ? _tf('AMV could not tell whether this went out. Look in {0} before you press again, so it does not go twice.', _apvOut(a).name||'Slack') : '';
+function _apvHeads(a){
+  const u=_apvUnsure(a), n=String(a.note||'').trim();
+  return (u?`<div class="apv-warn" role="status">${escH(u)}</div>`:'')+(n?`<div class="apv-note"><b>${escH(T('Only for you, not sent:'))}</b> ${escH(n)}</div>`:'');
+}
 function _apvCard(a){
   const act=_apvAction(a), lapse=_apvLapse(a);
-  const meta=[ a.destination ? _tf('It goes to: {0}', a.destination) : '',
+  const w=_apvOut(a), says=w?_apvBodyField(a).replace(/\s+/g,' ').trim():'';
+  const meta=[ ...(w ? _apvFacts(a) : a.destination ? [_tf('It goes to: {0}', a.destination)] : []),
     a.jobSchedule ? _tf('How often: {0}', T(a.jobSchedule)) : '',
     a.readyAt ? _tf('Ready: {0}', _apvAgo(a.readyAt)) : '' ].filter(Boolean);
-  const terms=[ act.verb==='send' ? `<span class="apv-term oneway">${escH(T('An email cannot be called back'))}</span>` : '',
+  const terms=[ _apvOneWay(a) ? `<span class="apv-term oneway">${escH(T('An email cannot be called back'))}</span>` : '',
     lapse.text ? `<span class="apv-term ${lapse.expired?'lapsed':''}">${escH(lapse.text)}</span>` : '' ].join('');
   return `<div class="apv-card" data-apv-id="${escH(String(a.id||''))}">
       <div class="apv-card-top">
@@ -2611,6 +2673,8 @@ function _apvCard(a){
         <span class="apv-status wait">${escH(T('Needs approval'))}</span>
       </div>
       ${a.fromJob&&a.jobSchedule?`<div class="apv-fromjob">↻ ${escH(T('From your running job. It keeps running, and you get a new one to review each time.'))}</div>`:''}
+      ${/* What other people will read is on the card, not behind Preview. */ ''}${says?`<div class="apv-says">${escH(says.length>320?says.slice(0,320)+'\u2026':says)}</div>`:''}
+      ${_apvHeads(a)}
       ${meta.length?`<div class="apv-meta">${meta.map(m=>`<span class="apv-mi">${escH(m)}</span>`).join('')}</div>`:''}
       ${terms?`<div class="apv-terms">${terms}</div>`:''}
       <div class="apv-act">
@@ -2626,12 +2690,12 @@ function _apvCard(a){
 function _apvFrame(a){
   const r=a.result||{}, type=r.type||a.resultType||'doc';
   const par=txt=>String(txt||'').split(/\n\n+/).map(p=>'<p>'+escH(p).replace(/\n/g,'<br>')+'</p>').join('');
-  if(type==='email'){
+  if(type==='email'||type==='message'){
+    const w=_apvOut(a), from=w?(w.ready?_apvFrom(w):''):r.from, to=w?w.to:(r.to||a.destination||''), row=(k,v,none,c)=>`<div class="pvw-mail-row${c||''}"><span class="pvw-mail-k">${escH(k)}</span>${v?`<span>${escH(v)}</span>`:`<span class="pvw-mail-none">${escH(none)}</span>`}</div>`;
     return `<div class="pvw-frame email"><div class="pvw-mail">
       <div class="pvw-mail-hd">
-        <div class="pvw-mail-row"><span class="pvw-mail-k">${escH(T('Sender'))}</span>${r.from ? `<span>${escH(r.from)}</span>` : `<span class="pvw-mail-none">${escH(T('Sender not selected'))}</span>`}</div>
-        <div class="pvw-mail-row"><span class="pvw-mail-k">${escH(T('Recipient'))}</span><span>${escH(r.to||a.destination||'')}</span></div>
-        <div class="pvw-mail-row subj"><span class="pvw-mail-k">${escH(T('Subject'))}</span><span>${escH(r.subject||a.title||'')}</span></div>
+        ${row(T('Sender'), from, T('Sender not selected'))}
+        ${type==='message' ? row(T('Slack channel'), to, T('Not chosen yet')) : row(T('Recipient'), to, T('Not chosen yet')) + row(T('Subject'), r.subject||a.title||'', T('No subject'), ' subj')}
       </div>
       <div class="pvw-mail-body">${par(r.body||a.preview)}</div>
     </div></div>`;
@@ -2703,7 +2767,7 @@ function _apvGone(){ toast(T('That item is no longer waiting'),'info'); }
 function apvPreview(id){
   const a=_apvOf(id); if(!a){ _apvGone(); return; }
   const r=$('ovr'); if(!r) return;
-  const act=_apvAction(a), lapse=_apvLapse(a), to=act.verb==='send'&&a.destination ? _tf('It goes to: {0}', a.destination) : '';
+  const act=_apvAction(a), lapse=_apvLapse(a), facts=_apvFacts(a), mail=act.verb==='connect'&&_apvOut(a).by==='mail';
   // Shell + skeleton first (real progressive render; iframe results keep the skeleton until load).
   r.innerHTML=`<div class="ov pvw-ov" id="pvw-bg"><div class="pvw" role="dialog" aria-modal="true" aria-label="${escH(T('Preview and approve'))}">
     <header class="pvw-top">
@@ -2713,10 +2777,11 @@ function apvPreview(id){
     </header>
     <div id="pvw-mount">${_apvSkeleton()}</div>
     <footer class="pvw-foot">
-      <div class="pvw-foot-line"><span class="pvw-foot-ic">●</span>${escH([act.line, to].filter(Boolean).join(' '))}</div>
+      <div class="pvw-foot-line"><span class="pvw-foot-ic">●</span>${escH([act.line].concat(_apvOut(a)?[]:facts).join(' '))}</div>
       <div class="pvw-foot-act">
         <button class="btn pvw-revise" data-dact="apvRevise" data-darg="${escH(a.id)}">${escH(T('Ask AMV to revise'))}</button>
         <button class="btn pvw-edit" data-dact="apvCopy" data-darg="${escH(a.id)}">${escH(T('Copy the text'))}</button>
+        ${mail?`<button class="btn pvw-edit" data-dact="apvMail" data-darg="${escH(a.id)}">${escH(T('Open in your mail app'))}</button>`:''}
         <button class="btn pvw-edit" data-dact="apvEdit" data-darg="${escH(a.id)}">${escH(T('Edit'))}</button>
         <button class="btn bd2 pvw-reject" data-dact="apvReject" data-darg="${escH(a.id)}">${escH(_apvNoWord(a))}</button>
         ${_apvGoBtn(a,'pvw-approve','apvApprove')}
@@ -2739,7 +2804,8 @@ function apvPreview(id){
         <div class="pvw-final">
           <div class="pvw-final-h">${escH(T('Before you approve'))}</div>
           <div class="pvw-final-line">${escH(act.line)}</div>
-          <div class="pvw-final-meta">${[to, act.verb==='send'?T('An email cannot be called back'):'', lapse.text].filter(Boolean).map(l=>`<span class="pvw-fm">${escH(l)}</span>`).join('')}</div>
+          ${_apvHeads(a)}
+          <div class="pvw-final-meta">${facts.concat(_apvOneWay(a)?T('An email cannot be called back'):'', lapse.text).filter(Boolean).map(l=>`<span class="pvw-fm">${escH(l)}</span>`).join('')}</div>
         </div>
         ${_apvTimeline(a)}
         ${_apvCrew(a)}
@@ -2758,8 +2824,9 @@ async function apvQuickApprove(id){
   /* WHAT IS ABOUT TO HAPPEN, IN FULL (Build 26 audit A168): approving from a
      card asked only "Approve to send this email." - not to whom, or which one.
      The same facts the full preview shows are asked here. */
-  const f=[_tf('Title: {0}', a.title||''), _apvAction(a).verb==='send'&&a.destination ? _tf('It goes to: {0}', a.destination) : ''].filter(Boolean);
-  if(!await showConfirmAsync(_apvAction(a).line+'\n\n'+f.join('\n'))) return;
+  const out=_apvOut(a), text=out?_apvBodyField(a).trim():'', sub=out&&out.by==='mail'?_apvLetter(a).subject:'';
+  const f=(out?[]:[_tf('Title: {0}', a.title||'')]).concat(_apvFacts(a), sub?_tf('Subject: {0}', sub):'').filter(Boolean);
+  if(!await showConfirmAsync([_apvUnsure(a), _apvAction(a).line, f.join('\n'), text.length>900?text.slice(0,900)+'\u2026\n\n'+T('There is more. Open Preview to read all of it.'):text].filter(Boolean).join('\n\n'))) return;
   await _apvDoApprove(a);
 }
 async function apvApprove(id){
@@ -2780,7 +2847,7 @@ async function _apvDoApprove(a){
   try{ return await _apvSend(a); } finally { _apvFocus(a.id, at); }
 }
 async function _apvSend(a){
-  const sends=a.actionType==='send', live=!!(window.AMV_API && AMV_API.live);
+  const out=_apvAction(a).verb==='out', sends=out||a.actionType==='send', live=!!(window.AMV_API && AMV_API.live);
   const stay=(code, words, ms, more)=>{ toast(words,'error',ms||8000); renderCrewView(); return Object.assign({ ok:false, code }, more); };
   const gone=(words, kind, ms, more)=>{ _cwSaveApprovals(_cwApprovals().filter(x=>x.id!==a.id)); toast(words, kind, ms); renderCrewView(); return Object.assign({ ok:true, delivered:null }, more); };
   /* Made by a job that runs on this device, so there is no server to ask: AMV has
@@ -2793,12 +2860,21 @@ async function _apvSend(a){
      every way of approving). An edit the server has not taken is handed over
      first: approving straight from the card sent the version before the edit. */
   if(sends && /^(pending|failed)$/.test(String(a._editSync||'')) && await _apvPushEdit(a)!=='saved')
-    return stay('edit_not_saved', T('Not sent - AMV’s servers did not accept your edit, so the older version would have gone out. Try again.'));
+    return stay('edit_not_saved', T('Not sent - AMV’s servers did not accept your edit, so the older version would have gone out. Try again.')+_whySaid(a._editWhy));
+  /* What was just saved may be for somewhere it cannot go yet - or for somewhere
+     else than the button said. Neither is sent on the strength of that press. */
+  if(_apvOut(a) && (_apvAction(a).verb!=='out' || !out)) return stay('not_ready', T('Not sent yet.')+' '+_apvAction(a).line);
   let d;
   try{
-    d = await AMV_API.actApproval(a.id,'approve',a.digest);
+    d = await AMV_API.actApproval(a.id,'approve',a.digest, out?a.way.via:'');
   }catch(e){
     const code=(e&&e.code)||'failed', why=_whySaid(e);
+    /* It may have gone: not "that was NOT sent", which nobody can say. The server
+       kept the draft and marked it, and the list is read again to show that. */
+    if(code==='outcome_unknown'){
+      const l=_cwApprovals(), me=l.find(x=>x.id===a.id); if(me){ me.unsure=Date.now(); _cwSaveApprovals(l); }
+      return stay('unsure', why.trim()||_apvUnsure(Object.assign({},a,{unsure:1})), 12000);
+    }
     /* Changed on another device, or past its date: the list says so when it is read again. */
     const over=/^(approval_|own_address)/.test(code)||/^approval_/.test(String(e&&e.message||''));
     const out=stay('failed', T(sends?'That was NOT sent.':'That was not approved.')+why+(over?'':' '+T('It is still in your list, so you can try again.')), 8000, { error:(e&&e.message)||'' });
@@ -2824,6 +2900,14 @@ async function _apvSend(a){
   if(sends && !(d && d.found===true))
     return stay('unconfirmed', T('AMV could not confirm that this was sent. It is still in your approvals - check Activity before approving it again.'), 9000, { delivered:null });
   if(!sends) return gone(T('Approved'),'success');
+  if(out && d.delivered===true){
+    const w=a.way, undo=d.receipt&&d.receipt.undo, words=w.by==='slack' ? _tf('Posted in {0}', w.to) : _tf('Sent to {0}', w.to);
+    if(d.confirmed===false) return gone(_tf('{0} took it, for {1}. It does not say whether it went, so look in your Sent folder.', w.name, w.to),'info',9000,{ delivered:true });
+    if(!undo) return gone(words,'success',5000,{ delivered:true });
+    _cwSaveApprovals(_cwApprovals().filter(x=>x.id!==a.id)); renderCrewView();
+    _actOfferUndo('slack.post', undo, words);
+    return { ok:true, delivered:true };
+  }
   /* "Sent" only when the server actually sent it. Approved with no way to email it,
      and approved with no clear answer yet, are different words. */
   if(d.delivered===false) return gone(T('Approved, but not emailed. Sending email is not set up here yet, so nothing left AMV.'),'info',8000,{ delivered:false });
@@ -2837,7 +2921,17 @@ function apvReject(id){ apvClose(); return cwReject(id); }
    opened with the address and the subject. AMV cannot see whether it was sent, so
    the draft stays until the person removes it. */
 const _APV_LINK_MAX=1800;
-function _apvLetter(a){ const r=a.result||{}; return { to:r.to||a.destination||'', subject:r.subject||a.title||'', body:_apvBodyField(a) }; }
+function _apvLetter(a){ const r=a.result||{}, w=_apvOut(a); return { to:w?(w.by==='mail'?w.to:''):(r.to||a.destination||''), subject:r.subject||a.title||'', body:_apvBodyField(a) }; }
+/* CONNECT IT FROM THE DRAFT THAT NEEDS IT: straight to Slack's own sign-in, or the
+   mailboxes that can send, and back to this list when it is done. */
+function apvConnect(id){
+  const a=_apvOf(id), w=_apvOut(a); if(!w){ _apvGone(); return; }
+  apvClose();
+  const ways=_cwSendWays(w.by);
+  _cwConnectSheet({ ways, title:T(w.by==='slack'?'Connect Slack':'Connect your mailbox'),
+    lead:T(w.by==='slack' ? 'AMV posts from your own account, and only when you approve a message.' : 'AMV sends from your own address, and only when you approve an email. Pick the one you use.'),
+    none:T('This cannot be connected here yet. Copy the text and send it yourself.'), again:()=>apvConnect(id) });
+}
 function _apvOpenMail(u){ const l=document.createElement('a'); l.href=u; document.body.appendChild(l); l.click(); l.remove(); }
 async function apvMail(id){
   const a=_apvOf(id); if(!a){ _apvGone(); return; }
@@ -2863,29 +2957,72 @@ function _apvBodyField(a){ return (a.result&&a.result.body)||a.preview||''; }
 function apvEdit(id){
   const a=_apvOf(id); if(!a){ _apvGone(); return; }
   const r=$('ovr'); if(!r) return;
-  const act=_apvAction(a), mail=act.verb==='mail', d=_apvLetter(a);
+  const act=_apvAction(a), held=_apvHeld(a), mail=act.verb==='mail'&&!held, d=_apvLetter(a), w=_apvOut(a);
   r.innerHTML=`<div class="ov ape-ov" id="ape-bg"><div class="ape" role="dialog" aria-modal="true" aria-label="${escH(T('Edit this draft'))}">
     <header class="ape-top">
       <button class="pvw-back ape-back" data-dact="apvClose" aria-label="${escH(T('Back'))}">← <span>${escH(T('Back'))}</span></button>
       <div class="ape-top-t">${escH(T('Edit this draft'))}</div>
     </header>
     <div class="ape-body">
-      ${mail?`<label class="ape-f"><span>${escH(T('Recipient'))}</span><input id="ape-to" type="email" value="${escH(d.to)}"></label>
-      <label class="ape-f"><span>${escH(T('Subject'))}</span><input id="ape-subject" type="text" value="${escH(d.subject)}"></label>`
-      :`<label class="ape-f"><span>${escH(T('Title'))}</span><input id="ape-title" type="text" value="${escH(a.title||'')}"></label>`}
+      ${held?_sendToField(a.sendTo||null, a.actionType==='send'?_tf('To me, by email ({0})', a.destination||''):T('Only to me, here in AMV')):''}
+      ${mail?`<label class="ape-f"><span>${escH(T('Recipient'))}</span><input id="ape-to" type="email" value="${escH(d.to)}"></label>`:''}
+      ${mail||held?`<label class="ape-f" data-sendto="mail"><span>${escH(T('Subject'))}</span><input id="ape-subject" type="text" value="${escH(d.subject)}"></label>`:''}
+      ${mail?'':`<label class="ape-f" data-sendto="me"><span>${escH(T('Title'))}</span><input id="ape-title" type="text" value="${escH(a.title||'')}"></label>`}
       <label class="ape-f"><span>${escH(T('Text'))}</span><textarea id="ape-body" rows="12">${escH(d.body)}</textarea></label>
-      <p class="ape-next">${escH(act.verb==='send'&&a.destination?_tf('AMV emails this to your own address, {0}, when you approve it.', a.destination):act.line)}</p>
+      <p class="ape-next" id="ape-next" role="status"></p>
+      <p class="ape-err" id="ape-err" role="alert" hidden></p>
     </div>
     <footer class="ape-foot">
       <button class="btn ape-del" data-dact="_apvEditDelete" data-darg="${escH(a.id)}">${escH(T('Delete'))}</button>
       <div class="ape-foot-r">
         <button class="btn ape-save" data-dact="_apvEditSave" data-darg="${escH(a.id)}">${escH(T('Save changes'))}</button>
-        ${act.verb==='send'&&!_apvLapse(a).expired?`<button class="btn bp pvw-approve" data-dact="_apvEditSend" data-darg="${escH(a.id)}">${escH(T('Save & send'))}</button>`:''}
+        ${/^(send|out)$/.test(act.verb)&&!_apvLapse(a).expired?`<button class="btn bp pvw-approve" id="ape-go" data-dact="_apvEditSend" data-darg="${escH(a.id)}">${escH(T(w&&w.by==='slack'?'Save & post':'Save & send'))}</button>`:''}
       </div>
     </footer>
   </div></div>`;
   onBackdrop($('ape-bg'),apvClose);
-  setTimeout(()=>{ try{ $(mail?'ape-to':'ape-title').focus(); }catch(e){} },30);
+  /* What approving will do, as it stands in the form - and "Save & send" only for
+     where the draft was already going: a new place is read back on the card first. */
+  const same=()=>JSON.stringify(_sendToRead()||null)===JSON.stringify(a.sendTo?{ by:a.sendTo.by, to:a.sendTo.to, ...(($('sto-via')||{}).value?{ via:$('sto-via').value }:{}) }:null);
+  _sendToWire(r, by=>{ const n=$('ape-next'), go=$('ape-go');
+    if(go) go.hidden=held&&!same();
+    if(n) n.textContent = held&&by!=='me' ? _sendToSays(by) : act.verb==='send'&&!w&&a.destination ? _tf('AMV emails this to your own address, {0}, when you approve it.', a.destination) : w ? (a.actionType==='send'?T('Approve this to have AMV email it to you.'):T('Nothing is sent when you approve this. It only leaves this list.')) : act.line; });
+  setTimeout(()=>{ try{ (held&&act.verb==='where' ? $(w.by==='slack'?'sto-ch':'sto-to') : $('ape-to')||(w?$('ape-body'):$('ape-title'))).focus(); }catch(e){} },30);
+}
+/* WHERE IT GOES, AS A FIELD (Dec 22) - one, for a draft and for the job that writes
+   them. `sendWays` is what of theirs can send, as the server last said. */
+const _sendWaysOf=by=>((window.AMV_API&&AMV_API.sendWays)||[]).filter(w=>w&&w.by===by);
+function _sendToField(cur, me){
+  const by=cur&&cur.by||'me', to=cur&&cur.to||'';
+  const via=k=>{ const l=_sendWaysOf(k); return l.length>1 ? `<label class="ape-f" data-sendto="${k}"><span>${escH(T('Send it from'))}</span><select data-stovia="${k}">${l.map(w=>`<option value="${escH(w.via)}"${cur&&cur.via===w.via?' selected':''}>${escH(_apvFrom(w))}</option>`).join('')}</select></label>` : ''; };
+  return `<label class="ape-f"><span>${escH(T('Where it goes when you approve it'))}</span><select id="sto-by">
+      <option value="me"${by==='me'?' selected':''}>${escH(me)}</option>
+      <option value="slack"${by==='slack'?' selected':''}>${escH(T('To a Slack channel'))}</option>
+      <option value="mail"${by==='mail'?' selected':''}>${escH(T('To somebody else, by email'))}</option></select></label>
+    <label class="ape-f" data-sendto="slack"><span>${escH(T('Slack channel'))}</span><input id="sto-ch" type="text" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="#team" value="${escH(by==='slack'?to:'')}"></label>${via('slack')}
+    <label class="ape-f" data-sendto="mail"><span>${escH(T('Recipient'))}</span><input id="sto-to" type="text" inputmode="email" autocapitalize="none" autocomplete="off" spellcheck="false" value="${escH(by==='mail'?to:'')}"></label>${via('mail')}`;
+}
+/* Shows the parts of the place chosen, and says what will happen there. */
+function _sendToWire(root, says){
+  const sel=root.querySelector('#sto-by');
+  const run=()=>{ const by=sel?sel.value:'me';
+    root.querySelectorAll('[data-sendto]').forEach(x=>{ x.hidden = !!sel && x.dataset.sendto!==by; });
+    if(says) says(by); };
+  if(sel) root.querySelectorAll('#sto-by,#sto-ch,#sto-to,[data-stovia]').forEach(x=>{ on(x,'change',run); on(x,'input',run); });
+  run();
+}
+/* The form's answer: null for "to me", undefined when there is no such field. */
+function _sendToRead(){
+  const sel=$('sto-by'); if(!sel) return undefined;
+  if(sel.value==='me') return null;
+  const v=document.querySelector('[data-stovia="'+sel.value+'"]');
+  return { by:sel.value, to:String(($(sel.value==='slack'?'sto-ch':'sto-to')||{}).value||'').trim(), ...(v&&v.value?{ via:v.value }:{}) };
+}
+function _sendToSays(by){
+  const on=_sendWaysOf(by).length;
+  return by==='slack'
+    ? T(on ? 'Posted from your own Slack account, when you approve it.' : 'Posted from your own Slack account, when you approve it. Slack is not connected yet.')
+    : T(on ? 'Sent from your own mailbox, when you approve it.' : 'Sent from your own mailbox, when you approve it. No mailbox that can send is connected yet.');
 }
 /* Read the form back into the approval object and persist it. Returns the
    updated approval (or null if it vanished).
@@ -2897,11 +3034,13 @@ function apvEdit(id){
 function _apvCollectEdit(id){
   const list=_cwApprovals(), a=list.find(x=>x.id===id); if(!a) return null;
   const g=k=>{ const el=$(k); return el?el.value:null; };
-  const to=g('ape-to'), subject=g('ape-subject'), title=String(g('ape-title')||subject||'').trim(), body=g('ape-body');
+  const st=_sendToRead(), out=!!st, to=g('ape-to'), subject=g('ape-subject'), title=String((out?'':g('ape-title'))||(st===undefined?subject:'')||'').trim(), body=g('ape-body');
   a.result=Object.assign({}, a.result);
+  /* Where it goes is the server's to accept: kept beside what it was until it has. */
+  if(st!==undefined && JSON.stringify(st)!==JSON.stringify(a.sendTo||null)){ a._was={ sendTo:a.sendTo||null, way:a.way||null }; if(st) a.sendTo=st; else delete a.sendTo; a._placeNew=1; }
   if(title){ a.title=title; if(a.result.title) a.result.title=title; }
   if(to!=null){ a.destination=to.trim(); a.result.to=to.trim(); }
-  if(subject!=null) a.result.subject=subject.trim();
+  if(subject!=null && (st===undefined||(st&&st.by==='mail'))) a.result.subject=subject.trim();
   if(body!=null){ a.result.body=body; a.preview=body.slice(0,200); }
   a._editSync = _apvHeld(a) ? 'pending' : 'local';
   _cwSaveApprovals(list);
@@ -2911,27 +3050,39 @@ function _apvCollectEdit(id){
    this device only) or 'failed', with the reason in `a._editWhy`. */
 async function _apvPushEdit(a){
   if(!_apvHeld(a)) return 'local';
-  let st='failed', d={}; a._editWhy='';
+  let st='failed', d={}; a._editWhy=''; a._editCode='';
   if(window.AMV_API && AMV_API.live){
     try{
-      const res=await AMV_API._fetch('/api/approvals/edit',{method:'POST',body:JSON.stringify({id:a.id,patch:{title:a.title,result:a.result}})});
+      const res=await AMV_API._fetch('/api/approvals/edit',{method:'POST',body:JSON.stringify({id:a.id,patch:Object.assign({title:a.title,result:a.result}, a._placeNew?{sendTo:a.sendTo||null}:{})})});
       /* Read on its own: an answer that cannot be read is still a saved edit. */
       try{ d=(await res.json())||{}; }catch(_){ d={}; }
       st=(res && res.ok!==false && !d.error) ? 'saved' : 'failed';
-      if(st==='failed') a._editWhy=_refusalText(d);
+      if(st==='failed'){ a._editWhy=_refusalText(d); a._editCode=String(d.code||''); }
     }catch(e){ st='failed'; }
   }
   /* The edit is what will be approved now: its new digest (T031). */
   const list=_cwApprovals(), me=list.find(x=>x.id===a.id);
   a._editSync=st;
-  if(d.approval && d.approval.digest) a.digest=d.approval.digest;
-  if(me){ me._editSync=st; me.digest=a.digest; _cwSaveApprovals(list); }
+  if(d.approval && d.approval.digest){ a.digest=d.approval.digest; a.way=d.approval.way||null; a.sendTo=d.approval.sendTo||null; a.resultType=d.approval.resultType; a._forJob=!!d.forJob; delete a.unsure; }
+  /* A place the server will not take is not kept here as if it were. */
+  if(st==='failed' && a._was && /^(bad_|too_many)/.test(a._editCode)){ a.sendTo=a._was.sendTo; a.way=a._was.way; }
+  if(st==='saved' || /^(bad_|too_many)/.test(a._editCode)){ delete a._placeNew; delete a._was; }
+  if(me){ for(const k of ['digest','way','sendTo','resultType','unsure','_placeNew','_was']){ if(a[k]==null) delete me[k]; else me[k]=a[k]; } me._editSync=st; _cwSaveApprovals(list); }
   return st;
 }
 async function _apvEditSave(id){
-  const a=_apvCollectEdit(id); apvClose(); if(!a) return;
+  const a=_apvCollectEdit(id), place=!!(a&&a._placeNew);
+  /* A new place is answered before the form closes: a channel or an address that is
+     not one is put right where it was typed. */
+  if(!place) apvClose();
+  if(!a) return;
   const st=await _apvPushEdit(a);
-  if(st==='saved') toast(T('Changes saved'),'success');
+  if(place){
+    const e=$('ape-err');
+    if(st==='failed' && e && /^(bad_|too_many)/.test(a._editCode)){ e.textContent=a._editWhy; e.hidden=false; const f=$(($('sto-by')||{}).value==='slack'?'sto-ch':'sto-to'); if(f) f.focus(); return; }
+    apvClose();
+  }
+  if(st==='saved') toast(a._forJob&&a.sendTo ? T('Changes saved. The next ones from this job will be ready for the same place. Nothing goes out until you approve it.') : T('Changes saved'),'success', a._forJob?7000:3000);
   else if(st==='local') toast(T('Saved on this device. It is not on AMV’s servers, so other devices will not see it.'),'info',6000);
   else toast(T('Saved on this device only - AMV’s servers did not accept the change. Edit it again to retry before it is sent.')+_whySaid(a._editWhy),'error',9000);
   if(S.tab==='crew') renderCrewView();
@@ -2945,7 +3096,7 @@ function apvRevise(id){
   setTab('chat');
   setTimeout(()=>{ const ta=$('mta'); if(ta&&a){ ta.value=T('Revise this before it goes out, and tell me what you changed and why:')+'\n\n'+(_apvBodyField(a)||a.title); ta.dispatchEvent(new Event('input')); ta.focus(); } },140);
 }
-try{ Object.assign(window,{ apvPreview, apvApprove, apvQuickApprove, apvReject, apvEdit, apvRevise, apvMail, apvCopy, _apvEditSave, _apvEditSend, _apvEditDelete }); }catch(e){}
+try{ Object.assign(window,{ apvPreview, apvApprove, apvQuickApprove, apvReject, apvEdit, apvRevise, apvMail, apvCopy, apvConnect, _sendToField, _sendToWire, _sendToRead, _sendToSays, _apvEditSave, _apvEditSend, _apvEditDelete }); }catch(e){}
 /* Here once: the loader in the page reads this before fetching again. */
 try{ window._crewViewHere = true; }catch(e){}
 

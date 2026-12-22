@@ -52,6 +52,28 @@ Use a real test account you own, on this deployment.
 A Google sign-in that works does not prove Sheets or Classroom. A public MCP
 page does not prove a connector. Each id is its own test.
 
+### One that sends (Slack, Gmail, Outlook), once more
+
+An approved draft goes out from the person's own account (`26a-send-as-you.js`).
+The suites hold it against stand-ins that refuse what the real ones refuse; none
+has met the real ones. With a test account and a channel or a second mailbox you own:
+
+1. In chat: "Every Friday write what we shipped and post it in #test on Slack"
+   (or "... and email it to <your second address>"). The question must name the
+   channel or the address before you say yes.
+2. Run it now from its row. **Nothing may arrive yet.** The draft waits in Crew
+   with the exact words, the place and the account it goes from.
+3. Approve it. It arrives once, word for word. Slack: press Undo in the notice and
+   the message goes. Email: open it and read the subject and a long paragraph, in
+   a language with accents too.
+4. Take the account away at the provider (Slack: Settings > Apps; Google: Third-party
+   access; Microsoft: My Apps), and approve another. It must say it was NOT sent and
+   ask for the account to be connected again; Reconnect must bring it back with the
+   same permissions, and the next approval must work.
+5. Outlook only: Microsoft takes a message without saying it went, so AMV says to
+   look in the Sent folder. Check it is there. Then run a job that reads the inbox
+   and one that reads the calendar: both must name your account.
+
 ## Tested
 
 | Id | Date | Account class | Market | Who | Evidence (what came back on the read; disconnect confirmed) |
