@@ -519,6 +519,29 @@ installed; the nightly lane runs them), and the live site.
    shouldn't say run on computer." Connecting a computer stays where it is set
    up, and Coding still says where code ran when that matters.
 
+## Found Dec 21-22, getting ready for payments
+
+Walked as a paying customer before any payment key exists. Nobody was affected:
+payments are off on the live site.
+
+1. **(Done Dec 22.)** Turning auto-renew off and on gave a fresh month's allowance
+   each time: one month's price, a full allowance every day.
+2. **(Done Dec 22.)** Everybody who paid for a year would have lost the plan on day 47.
+3. **(Done Dec 22.)** A card declined on a bigger plan took away the plan already paid
+   for, a week later.
+4. **(Done Dec 22.)** A Stripe account opened today sends shapes AMV did not read, so
+   auto-renew turned off was not recorded and no renewal date showed.
+5. **(Done Dec 22.)** Changing plans lost what was left of the old one, and a replaced
+   PayPal plan went on being billed. What was not used is now credited to the next
+   payment, never more (A124).
+6. **Next: a team changes its seats inside AMV.** "Change seats" opens Stripe's page,
+   which does not allow it unless it is switched on there - and if it is, seats added
+   on the last day bring a whole month's allowance for one day's price. AMV should
+   charge for the days left, give an allowance for the same days, and let a smaller
+   number start at the next renewal.
+7. **Needs test keys:** the twenty-minute run in GO-LIVE.md. Everything above is checked
+   against a stand-in for Stripe, not against Stripe.
+
 ## How this queue is used
 - Nothing here starts until the earlier Coding/Design audit work is done AND
   the owner has said yes.

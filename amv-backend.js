@@ -34104,7 +34104,8 @@ async function verifyToken(token, secret, env = null, expectedTyp = 'access') {
             (Price IDs you create in the Stripe dashboard)
      In Stripe → Developers → Webhooks, add endpoint:
        https://<your-worker>/v1/stripe/webhook
-       events - ALL TEN. This list named four of them, and the other six are
+       in any API version: AMV reads both shapes (44a-stripe-shapes.js)
+       events - ALL ELEVEN. This list named four of them, and the others are
        handled here in code that would simply never run: an operator following
        it subscribed to a quarter of what AMV listens for and had no way to
        know. Each one is money moving in a direction somebody has to know about.

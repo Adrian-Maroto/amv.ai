@@ -16975,3 +16975,64 @@ words are a reply, half a page is finished or refused. Words shown as AMV's
 come from the one that did the work, or from the work itself - never from a
 sentence written before there was any. And before something is told to ask a
 question, check that the answer will reach it with the question attached.
+
+## 715 (Dec 22) - before giving something back, look for the loop
+
+Changing plans lost the days already paid for, so the repair credited them, the
+way Stripe does when asked. It passed its tests, and it would have been the most
+expensive line in AMV: a plan is paid for by the AI it runs, and a new plan
+starts a new allowance, so somebody could spend all of Elite on the first day,
+change to Pro, get ninety-seven percent of it back, change up again, and never
+stop. It was found by asking one question before shipping: what does somebody
+get who does this every day for a month?
+**Rule:** anything that returns money or allowance is run in a loop, by a test,
+with everything used each time, and what was paid is compared with what was
+spent. What comes back is never more than what was not used - and when the money
+behind it is taken back, by a bank or a refund, so is the credit.
+
+## 716 (Dec 22) - the last word heard is not the day it began
+
+An allowance was counted from `renewedAt`, "when the processor last said this is
+paid for". Stripe says so for things that cost nothing: turning auto-renew off
+sends one such message and turning it on sends another. Each opened a fresh
+month. A switch on the Billing screen was a full allowance a day for the price
+of one month.
+**Rule:** a timestamp answers one question. "When did we last hear" and "when
+did this period begin" are two fields, and the second moves only when the thing
+it dates does. Whenever a counter is keyed on a date, list everything that
+writes that date.
+
+## 717 (Dec 22) - silence is only late against a promise
+
+The daily sweep took forty quiet days for a payment that never came. A yearly
+plan is quiet for three hundred and sixty-four. Everybody who paid for a year
+would have been past due on day 41 and on Free a week later. Every test of the
+sweep used a monthly plan.
+**Rule:** lateness is measured against the date something was due, never against
+how long it has been quiet. And a rule about time is walked through a whole
+cycle of the longest thing it governs, day by day, not checked at one date.
+
+## 718 (Dec 22) - an event is about the thing it names
+
+Trying a bigger plan with a card that was declined marked the plan already paid
+for as past due, and it was gone a week later: the failure was filed under the
+person, though it named a subscription that had never started. The code that
+granted plans had checked whose event it was for months (LESSONS on AMV-007);
+the code that took them away had not.
+**Rule:** when an event names what it is about, everything that acts on it
+compares that with what it is about to change. A check added to one path is
+looked for in every path that reads the same event.
+
+## 719 (Dec 22) - somebody else's API has a version, and so must every call
+
+AMV was written against one shape of Stripe's objects. An account opened today
+sends another: the paid period, the price and the subscription had all moved.
+Nothing failed - a missing field is `undefined`, and each had a fallback - so
+auto-renew turned off was recorded nowhere and no renewal date showed. The
+stand-ins the tests used had the old shape, because they were written by reading
+AMV's code.
+**Rule:** every call to an outside API names the version it wants, in one place
+no call can skip. What arrives unasked (a webhook) is read in every shape its
+sender may use. A stand-in is written from the provider's own definitions,
+refuses a parameter the provider would refuse, and is never derived from the
+code it is testing.

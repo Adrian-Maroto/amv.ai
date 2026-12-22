@@ -122,6 +122,30 @@ Leave them out and nothing breaks: the Monthly/Yearly choice is simply not
 drawn for a plan with no yearly price, so nobody is offered an option that
 checkout would refuse. Add one later and it appears on its own.
 
+#### Leave Stripe's customer portal as it comes
+
+Manage billing opens Stripe's own page to change a card, download a receipt or
+cancel. Its default settings are the right ones: cancelling takes effect at the
+end of the paid period, and customers cannot switch plans or change quantities
+there. Do not turn those two on. AMV changes plans itself, crediting only what
+was not used; Stripe's page credits the days whatever was used, and somebody
+could then spend a whole allowance and take the money back.
+
+#### Try it with test keys first (about 20 minutes)
+
+Nothing here has been run against a real Stripe account yet: it is checked
+against a stand-in that refuses what Stripe's own definitions refuse. With
+`sk_test_`, `pk_test_` and a test webhook secret, and Stripe's test card
+4242 4242 4242 4242:
+
+1. Buy Pro. Billing shows the plan, the renewal date and the invoice.
+2. Turn auto-renew off and on. The date stays, and so does what you have used.
+3. Go up to Elite. The page says what is left of Pro; after paying, Pro is
+   cancelled in Stripe, the customer has that credit, and Billing shows it.
+4. Try to buy with the card 4000 0000 0000 0341 (it attaches, then declines).
+   The plan you have is untouched a week later (use a Stripe test clock).
+5. Refund from Billing. The money goes back and the plan ends.
+
 The webhook secret is the one that is BLOCKING once payments are on: nothing
 else grants a plan when somebody pays, and nothing else revokes one when they
 cancel, are refunded, or charge back.
