@@ -266,16 +266,16 @@ async function _checkoutPlanPaid(env, obj, at) {
     currency: (obj.currency || 'usd').toUpperCase(), kind: plan, status: 'succeeded', ref: first.sub || obj.id || '' });
   return true;
 }
-/* WHAT A PACK OF EXTRA USAGE IS WORTH: the size AMV sold, which it wrote on the
-   session itself. It was read from the total paid, so tax added at checkout
-   would have come back as usage, and a total shown in another currency counted
-   as that many dollars. A session made before the size was written is worth what
-   was paid without its tax, and only where that was dollars. */
+/* WHAT A PACK OF EXTRA USAGE IS WORTH: what Stripe says was paid, without its
+   tax, and never more than the size AMV sold. It was read from the whole total,
+   so tax added at checkout would have come back as usage; and a total shown in
+   another currency counted as that many dollars, so there the size AMV wrote on
+   the session is what counts, or nothing does and a person looks. */
 function _packUSD(o) {
-  const sold = +(o && o.metadata && o.metadata.usd) || 0;
-  if (sold > 0) return Math.min(sold, CREDIT_MAX_USD);
-  if (String((o && o.currency) || 'usd').toLowerCase() !== 'usd') return 0;
-  return _fromMinor(Math.max(0, Math.round(+(o && o.amount_total) || 0) - Math.round(+(o && o.total_details && o.total_details.amount_tax) || 0)), 'usd');
+  const sold = Math.min(CREDIT_MAX_USD, +(o && o.metadata && o.metadata.usd) || 0);
+  if (String((o && o.currency) || 'usd').toLowerCase() !== 'usd') return sold;
+  const paid = _fromMinor(Math.max(0, Math.round(+(o && o.amount_total) || 0) - Math.round(+(o && o.total_details && o.total_details.amount_tax) || 0)), 'usd');
+  return sold > 0 ? Math.min(sold, paid) : paid;
 }
 
 async function stripeWebhook(request, env, ctx) {

@@ -565,6 +565,7 @@ function _readinessReport(env, seen) {
     payments: 'Taking money', paymentsHook: 'Taking money', stripePrices: 'Taking money', paymentsInPage: 'Taking money',
     stripePricesYearly: 'Taking money',
     stripePriceFamily: 'Taking money',
+    stripeTax: 'Taking money',
     teamSeats: 'Taking money', paypal: 'Taking money', paypalPlans: 'Taking money',
     paypalHook: 'Taking money', paypalLive: 'Taking money',
     email: 'Reaching people', emailSender: 'Reaching people', publicApiUrl: 'Reaching people', sms: 'Reaching people', push: 'Reaching people',

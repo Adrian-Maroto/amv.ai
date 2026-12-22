@@ -17058,3 +17058,23 @@ real fault: an amount that could not be read was told to the customer as
 "nothing is left".
 **Rule:** a break script runs the suite unbroken first and stops if it fails.
 After an assertion changes, the next thing run is the thing it asserts about.
+
+## 722 (Dec 22) - the rescue does the whole job, by the same hands
+
+When a payment's message never arrives, a sweep asks the processor and grants
+the plan. It had its own three-line version of that: plan on, nothing else. So
+the customers AMV had already let down once got a plan that named no
+subscription - auto-renew could not be turned off, the plan it replaced went on
+being billed, and a team of twenty had three seats. The rule that every grant
+names its subscription was tested, on the two webhooks only.
+**Rule:** a path that repairs another calls the same function as the one it
+repairs. A rule about "every place that does X" is tested by finding the places,
+not by listing the ones that come to mind.
+
+## 723 (Dec 22) - an added amount changes every reader of the total
+
+Tax at checkout is one switch, and the total it changes is what a pack of extra
+usage was credited from: ten dollars and two of tax would have been twelve
+dollars of usage. A total shown in yen would have been fifteen hundred.
+**Rule:** before something is added to an amount, list everything that reads
+that amount, and what each one takes it to mean.

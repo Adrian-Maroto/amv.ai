@@ -52,7 +52,9 @@ section('A payment provider amount is read in its own currency’s units (Nov 8 
   const back = readFileSync(join(ROOT, 'amv-backend.js'), 'utf8');
   const bad = back.split('\n').filter(l => /(amount_total|amount_paid|amount_refunded|amountCents|inv\.total)[^;\n]*\)?\s*\/\s*100\b/.test(l) && !/^\s*(\/\/|\*)/.test(l));
   ok(bad.length === 0, 'no amount from Stripe is divided by 100 whatever its currency', bad);
-  ok(/usd: _fromMinor\(Math\.round\(\+obj\.amount_total \|\| 0\), obj\.currency\)/.test(back), 'a credit pack is read in its checkout’s units');
+  /* What a pack is worth has one function now, for the webhook and the sweep:
+     dollars in their own units, and no other currency read as dollars. */
+  ok(/function _packUSD\(o\) \{[\s\S]{0,260}!== 'usd'\) return sold;\s+const paid = _fromMinor\(/.test(back) && (back.match(/usd: _packUSD\(d\)|const pack = _packUSD\(obj\)/g) || []).length === 2, 'a credit pack is read in its checkout’s units, by both that hear of it');
 }
 
 if (report('a-money-row-is-exact-before-it-is-sent') > 0) process.exitCode = 1;

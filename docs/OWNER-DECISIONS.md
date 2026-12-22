@@ -72,6 +72,13 @@ Stripe account (GO-LIVE.md has the twenty-minute test).
   at the next renewal with nothing given back; never fewer than the people in it.
   Taken off the table: switching quantities on in Stripe's own page, which credits
   days whatever was used and gave a whole month's allowance for one day's price.
+- **Tax waits for one decision that is the owner's: where the business registers.**
+  Whoever sells owes sales tax and VAT whether or not it was charged; a business
+  outside the EU, from its first sale to a person there. AMV can add it to every
+  payment with one switch (`STRIPE_TAX=on`), and does not until it is set.
+  Recommendation: ask an accountant before the first sale outside the owner's own
+  country, switch on Stripe Tax, and set it the same day as the live keys. Off the
+  table: a table of rates kept in AMV, which would be wrong the day one changes.
 - An allowance starts when a paid month does, not when Stripe sends a message;
   a yearly plan is kept for its year; a declined upgrade costs nothing already
   paid for; a payment a bank takes back takes its credit with it.

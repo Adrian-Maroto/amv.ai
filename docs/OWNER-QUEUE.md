@@ -541,7 +541,14 @@ payments are off on the live site.
    the days left, with an allowance for the same days, and the button says how much;
    fewer start at the next renewal and can be taken back until then; never fewer than
    the people in the team.
-7. **Needs test keys:** the twenty-minute run in GO-LIVE.md. Everything above is checked
+7. **(Done Dec 22.) A payment whose message never arrived** was granted by the daily
+   rescue without saying which subscription paid for it: auto-renew could not be turned
+   off, the old plan went on being billed, and a team of twenty had three seats.
+8. **(Built Dec 22; the switch is the owner's.) Tax.** No payment added sales tax or VAT,
+   and whoever sells owes it either way. `STRIPE_TAX=on` adds it everywhere, once Stripe
+   Tax knows where the business is registered (GO-LIVE.md). Until then the readiness
+   screen says that none is added.
+9. **Needs test keys:** the twenty-minute run in GO-LIVE.md. Everything above is checked
    against a stand-in for Stripe, not against Stripe.
 
 ## How this queue is used
