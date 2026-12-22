@@ -54,6 +54,17 @@ section('The gate believes only a full set of records from this tree');
   no('and no records at all', [], /never reported/);
 }
 
+section('No suite leans on a file another one writes');
+{
+  /* One imported a copy of the server that another suite had written, and passed for a month because one
+     machine ran both; and four pairs wrote different copies under one name, where the second could
+     overwrite the first between its writing and its reading. On ten machines the first of those fails
+     every time and the second now and then. */
+  const by = new Map(), dir = join(ROOT, 'tests', 'worker');
+  for (const f of readdirSync(dir).filter(f => f.endsWith('.test.mjs') && !f.startsWith('ten-machines'))) for (const m of readFileSync(join(dir, f), 'utf8').matchAll(/([\w-]+)\.harness\.mjs/g)) by.set(m[1], (by.get(m[1]) || new Set()).add(f));
+  const shared = [...by].filter(([, s]) => s.size > 1).map(([n, s]) => n + ': ' + [...s].join(', ')); ok(by.size > 300 && !shared.length, 'each server copy belongs to one suite (' + by.size + ')', shared);
+}
+
 section('How long each took is on record, for the next share-out');
 {
   /* Read from records, which starts nothing: the runner lets one run go at a time, and this is inside one. */

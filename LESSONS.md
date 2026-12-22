@@ -17603,3 +17603,13 @@ The bell had the same fault the other way round: its suite read the `hidden` mar
 bell anyway, and every visitor had a bell that could hold nothing.
 **Rule:** a suite about what somebody can do presses where the thing IS, with the mouse, and checks that
 nothing stands on it. `hidden` is a mark; what is drawn is `getClientRects()`.
+
+## 778 (Dec 22) - a suite that passes only beside another suite
+
+The first full run on ten machines failed one server suite in a fifth of a second, twice, without a word.
+It imported a file that a different suite writes; one machine had always run both, so it was always there.
+Looking for more of the same found four pairs of suites writing different things under one name: whichever
+wrote last won, and a run failed now and then for no reason anybody could see.
+**Rule:** a suite writes what it reads, under a name of its own (`ten-machines-run-every-suite-once` checks
+it). And a runner says how a suite ended - killed, or silent - because "failed" with nothing under it sends
+the next person looking in the wrong place.

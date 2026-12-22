@@ -34905,7 +34905,8 @@ async function _connLoadRun(gen, before){
     if(gen !== _connGen) return _connLatest;
     _connState = { state:'done', data:d || null, err:'' };
     try{ saveStr('amv_conn_n', String(((d && d.configured && d.items) || []).length)); }catch(e){}
-    setTimeout(_connRememberH, 60);
+    /* Once now, and again when AMV's own letters are here: another face wraps the lines elsewhere. */
+    setTimeout(_connRememberH, 60); try{ document.fonts.ready.then(() => setTimeout(_connRememberH, 60)); }catch(e){}
     /* THE ROWS, NOT ONLY THE LIST. _connPaint redraws the Connected accounts
        block; the app rows below it ("✓ Connected", Disconnect) and the whole
        Settings → Connectors pane are drawn from this same answer, and were

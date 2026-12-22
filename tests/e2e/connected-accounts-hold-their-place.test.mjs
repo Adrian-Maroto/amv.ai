@@ -32,6 +32,7 @@ section('The first visit learns how many; the next one holds that many places');
   ok(/read your mail/.test(card[0].can) && /Last used/.test(card[0].used) && /Daily inbox digest/.test(card[0].used), 'a card says what it may do and when it was last used, by which job', card[0]);
   ok(card.every(c => c.x) && card[1].re && !card[0].re, 'Disconnect on each, Reconnect only on the broken one', card.map(c => [c.x, c.re]));
 
+  await page.evaluate(() => document.fonts.ready.then(() => new Promise(r => setTimeout(r, 200))));
   /* A fresh visit, the server slow to answer, the same accounts as last time
      - the usual case. The page remembered the height they took at this width,
      so it holds that much, not a guess at how many lines each card wraps to. */

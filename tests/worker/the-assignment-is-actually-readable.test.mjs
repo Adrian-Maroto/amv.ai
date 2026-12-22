@@ -28,7 +28,7 @@ const __dir = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dir, '..', '..');
 const src = readFileSync(join(ROOT, 'amv-backend.js'), 'utf8');
 mkdirSync(join(__dir, '.build'), { recursive: true });
-const harness = join(__dir, '.build', 'school.harness.mjs');
+const harness = join(__dir, '.build', 'assignment.harness.mjs');
 writeFileSync(harness, src + '\nexport { DB, _docLinksFrom, _assignmentText, _canvasBase, PER_USER_KINDS, BACKUP_NEVER };\n');
 const W = await import(harness + '?t=' + Date.now());
 const worker = W.default;
