@@ -3025,6 +3025,11 @@ function _copyText(text){
     }catch(e){ reject(e); }
   });
 }
+/* A Copy button that says so once it has, and says so when the browser refused. */
+function _copyButton(id, text){
+  on($(id),'click',()=>{ _copyText(text).then(()=>{ const b=$(id); if(b){ b.textContent=T('Copied'); setTimeout(()=>{ b.textContent=T('Copy'); },1500); } },
+    ()=>toast(T('Your browser blocked copying. Select it and copy it yourself.'),'error')); });
+}
 function shareConv(id){
   const c=S.convs.find(x=>x.id===id);
   if(!c) return;
@@ -3116,7 +3121,7 @@ async function _openShareModal(c, o){
       '</div>'+
     '</div>';
   ovr.classList.add('on');
-  on($('share-copy'),'click',()=>{ _copyText(link).then(()=>{ const b=$('share-copy'); if(b){b.textContent=T('Copied');setTimeout(()=>b.textContent=T('Copy'),1500);} }); });
+  _copyButton('share-copy', link);
   /* The checkbox reflects what the SERVER accepted, not what was clicked - if
      the call fails it goes back, because a tick that did not take is a lie. */
   on($('share-listed'),'change',async function(){

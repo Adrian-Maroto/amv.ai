@@ -41,7 +41,7 @@ function _renderSpendingPaneNow(pane, redraw){
     : needAge
     ? '<div class="mf-gate spx-consent" id="mf-consent" role="group" aria-labelledby="mf-age-h" hidden>'+
         '<h3 id="mf-age-h">'+escH(T('Confirm your age'))+'</h3>'+
-        '<p id="mf-age-why">Money features are for people ' + comp.ADULT_AGE + ' and over. We ask for the year only.</p>'+
+        '<p id="mf-age-why">' + escH(_tf('Money features are for people of {0} and over. We ask for the year only.', comp.ADULT_AGE)) + '</p>'+
         '<label class="lbl" for="mf-birth">Year you were born</label>'+
         '<input class="inp" id="mf-birth" type="number" inputmode="numeric" min="1900" max="'+(new Date().getFullYear())+'" '+
           'placeholder="1998" autocomplete="bday-year" aria-describedby="mf-age-why mf-age-say">'+
@@ -72,8 +72,8 @@ function _renderSpendingPaneNow(pane, redraw){
         ' aria-label="'+escH(T('Let AMV spend money for me'))+'" aria-describedby="spx-auto-s"><span class="sw-sl"></span></label>'+
     '</div>'+
     consentBox +
-    (minor ? '<div class="mf-gate warn" role="note"><h3>Money features are ' + comp.ADULT_AGE + '+</h3>'+
-      '<p>Everything else in AMV keeps working. An adult can add you to their <b>Family</b> and set what AMV may spend for you.</p></div>' : '')+
+    (minor ? '<div class="mf-gate warn" role="note"><h3>' + escH(_tf('Money features are for people of {0} and over', comp.ADULT_AGE)) + '</h3>'+
+      '<p>' + escH(T('Everything else in AMV keeps working.')) + '</p></div>' : '')+
     /* The limits, and the one button that saves them - not offered to
        somebody the account would refuse to spend for. */
     (minor ? '' : '<div class="spx-card spx-limits"><h3>'+escH(T('Limits'))+'</h3>'+
@@ -209,7 +209,7 @@ function _renderSpendingPaneNow(pane, redraw){
         const more = list.length > shown || !!next;
         box.innerHTML='<table class="mf-tbl"><thead><tr><th scope="col">When</th><th scope="col">Item</th><th scope="col">Store</th><th scope="col">Total</th><th scope="col">Order</th></tr></thead><tbody>'+
           list.slice(0,shown).map(x=>'<tr><td>'+escH(_mfWhen(x.at))+'</td><td>'+escH(x.item||'-')+'</td><td>'+escH(x.store||'-')+'</td><td>'+escH(fmt(x.total,x.currency))
-            +(x.over>0?' <span class="mf-over">'+escH('+'+fmt(x.over,x.currency)+' over approved')+'</span>':'')+'</td><td>'+escH(x.order||'-')
+            +(x.over>0?' <span class="mf-over">'+escH(_tf('{0} more than you approved', fmt(x.over,x.currency)))+'</span>':'')+'</td><td>'+escH(x.order||'-')
             +' <span class="'+(x.seenOnPage?'mf-seen':'mf-over')+'">'+escH(x.seenOnPage?T('seen on the store’s page'):T('not seen on the page'))+'</span></td></tr>').join('')+'</tbody></table>'
           + (more ? '<button type="button" class="btn bs" id="mf-buys-more">'+escH(T('Show more'))+'</button>' : '');
         on(box.querySelector('#mf-buys-more'),'click',async()=>{
@@ -264,7 +264,7 @@ function _renderSpendingPaneNow(pane, redraw){
     turnOn(want);
   });
   on($('mf-accept-terms'),'click',function(){
-    try{ AMVCompliance.accept(); }catch(e){ toast(e.message||'Could not save that','error'); return; }
+    try{ AMVCompliance.accept(); }catch(e){ toast(T('That could not be saved.')+_whySaid(e),'error'); return; }
     /* The year of birth is the one step left, if it is not known: drawn in
        the same place, then the switch goes on. */
     if(comp && !comp.ageKnown()){
@@ -279,7 +279,7 @@ function _renderSpendingPaneNow(pane, redraw){
   on($('mf-save-birth'),'click',function(){
     const v = ($('mf-birth')||{}).value;
     try{ AMVCompliance.setBirthYear(v); }
-    catch(e){ _mfSay('mf-age-say', e.message || 'That year does not look right.', 'err'); $('mf-birth')?.focus(); return; }
+    catch(e){ _mfSay('mf-age-say', T(e.message || 'That year does not look right.'), 'err'); $('mf-birth')?.focus(); return; }
     if(comp && !comp.isAdult()){ _again(); return; }
     const g = $('mf-consent'); if(g) g.remove();
     turnOn(true);
@@ -289,12 +289,12 @@ function _renderSpendingPaneNow(pane, redraw){
     // Limits that contradict each other are worse than no limits, because the
     // user believes they are protected by a number that can never apply.
     if(![auto,per,capv].every(n => isFinite(n) && n >= 0)){
-      _mfSay('mf-limits-say','Enter a number in each box.','err'); $('mf-auto')?.focus(); return;
+      _mfSay('mf-limits-say',T('Enter a number in each box.'),'err'); $('mf-auto')?.focus(); return;
     }
-    if(auto > per){ _mfSay('mf-limits-say','The auto-buy limit cannot be higher than your single-purchase limit.','err'); $('mf-auto')?.focus(); return; }
-    if(per > capv){ _mfSay('mf-limits-say','A single purchase cannot be larger than your whole monthly ceiling.','err'); $('mf-per')?.focus(); return; }
+    if(auto > per){ _mfSay('mf-limits-say',T('The auto-buy limit cannot be higher than your single-purchase limit.'),'err'); $('mf-auto')?.focus(); return; }
+    if(per > capv){ _mfSay('mf-limits-say',T('A single purchase cannot be larger than your whole monthly maximum.'),'err'); $('mf-per')?.focus(); return; }
     const btn = this;
-    btn.disabled = true; _mfSay('mf-limits-say','Saving to your account...','');
+    btn.disabled = true; _mfSay('mf-limits-say',T('Saving\u2026'),'');
     try{
       /* What the server stored is what gets read back - it may have pulled a
          number down to its own ceiling, and the confirmation has to say the
@@ -307,13 +307,12 @@ function _renderSpendingPaneNow(pane, redraw){
       const changed = (L.autoUnder !== auto || L.perPurchase !== per || L.monthlyCap !== capv);
       paintMonth();
       _mfSay('mf-limits-say',
-        (changed ? 'Saved, adjusted to the highest AMV allows. ' : 'Saved. ')+
-        'AMV buys under '+_mfMoney(L.autoUnder)+' on its own, asks up to '+_mfMoney(L.perPurchase)+
-        ', and never passes '+_mfMoney(L.monthlyCap)+' a month.', 'ok');
+        T(changed ? 'Saved, and brought down to the highest AMV allows.' : 'Saved.')+' '+
+        _tf('AMV buys under {0} on its own, asks up to {1}, and never passes {2} a month.', _mfMoney(L.autoUnder), _mfMoney(L.perPurchase), _mfMoney(L.monthlyCap)), 'ok');
     }catch(e){
       /* Saying "Saved" when the write failed would leave somebody believing a
          lower ceiling is in force while the old, higher one still is. */
-      _mfSay('mf-limits-say', (e && e.message) || 'Could not save those limits. Your previous limits are still in force.', 'err');
+      _mfSay('mf-limits-say', T('Those limits could not be saved. Your previous ones are still in force.')+_whySaid(e), 'err');
     }finally{ btn.disabled = false; }
   });
 
@@ -334,7 +333,7 @@ function _renderSpendingPaneNow(pane, redraw){
       /* Not fatal - the local mirror still renders. Marked pulled so a failed
          read does not retry on every redraw. */
       _SPEND_PULLED = true; _SPEND_BUSY = false;
-      _mfSay('mf-limits-say','Could not check these against your account just now. These are this device\'s copy.','err');
+      _mfSay('mf-limits-say',T('These could not be checked against your account just now. They are this device\u2019s copy.'),'err');
     });
   }
 }

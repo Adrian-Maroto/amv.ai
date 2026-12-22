@@ -541,7 +541,7 @@ const _TEAM_DID = {
   scim_token_created: 'Made a token for directory sync.', scim_off: 'Turned off directory sync.', scim_user_added: 'Added {who}.', scim_user_removed: 'Removed {who}.', scim_role_changed: 'Changed the role of {who} to {to}.',
   scim_group_created: 'Added the group “{title}”.', scim_group_deleted: 'Deleted the group “{title}”.', scim_group_changed: 'Changed the group “{title}”.',
 };
-const _teamWhen = (t) => { const c = _lang(), o = { dateStyle: 'medium', timeStyle: 'short' }; try{ return new Date(+t).toLocaleString(c && c !== 'auto' ? c : undefined, o); }catch(e){ return new Date(+t).toLocaleString(_loc()); } };
+const _teamWhen = (t) => _dateIn(+t, { dateStyle: 'medium', timeStyle: 'short' });
 const _teamDid = (e) => {
   const to = { owner: 'Owner', admin: 'Admin', member: 'Member', viewer: 'Viewer', todo: 'To do', in_progress: 'In progress', done: 'Done' }[e.to];
   const nobody = e.action === 'task_reassigned' && !/@/.test(e.target || ''), say = nobody ? 'Took the task “{title}” back. It is nobody’s now.' : _TEAM_DID[e.action];

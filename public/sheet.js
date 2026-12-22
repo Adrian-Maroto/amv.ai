@@ -86,7 +86,7 @@ function num(s){
   if(pct) v /= 100;
   return neg ? -v : v;
 }
-const NF = (() => { try{ return new Intl.NumberFormat(_loc(), { maximumFractionDigits: 10 }); }catch(e){ return null; } })();
+const NF = { l:null, f:null, format(v){ const l = _loc() || ''; if(this.l !== l){ this.l = l; this.f = new Intl.NumberFormat(l || undefined, { maximumFractionDigits: 10 }); } return this.f.format(v); } };
 function show(v){
   if(v instanceof Err) return v.e;
   if(typeof v === 'number'){

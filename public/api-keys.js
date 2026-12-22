@@ -14,12 +14,8 @@
    ============================================================ */
 
 function _apiWhen(ts){
-  if(!ts) return 'never';
-  const diff = Date.now() - ts;
-  if(diff < 3600000) return Math.max(1, Math.floor(diff/60000)) + ' min ago';
-  if(diff < 86400000) return Math.floor(diff/3600000) + 'h ago';
-  try{ return new Date(ts).toLocaleDateString(_loc(),{month:'short',day:'numeric',year:'numeric'}); }
-  catch(e){ return ''; }
+  if(!ts) return T('never');
+  return Date.now() - ts < 86400000 ? amvAgo(ts) : _dateIn(ts, {month:'short',day:'numeric',year:'numeric'});
 }
 
 function _renderApiKeysPane(pane){
@@ -64,10 +60,10 @@ function _apiPaint(host, d){
   const rows = (d.keys||[]).map(k=>
     '<div class="ak-row'+(k.revoked?' ak-dead':'')+'">'+
       '<div class="ak-main">'+
-        '<div class="ak-name">'+escH(k.name||'API key')+(k.revoked?' <span class="ak-tag">revoked</span>':'')+'</div>'+
+        '<div class="ak-name">'+escH(k.name||T('API key'))+(k.revoked?' <span class="ak-tag">'+escH(T('revoked'))+'</span>':'')+'</div>'+
         '<div class="ak-meta">'+escH('amv_sk_' + '\u2026' + (k.last4||'????'))+
-          ' · created '+escH(_apiWhen(k.created))+
-          ' · last used '+escH(_apiWhen(k.lastUsed))+'</div>'+
+          ' \u00b7 '+escH(_tf('made {0}', _apiWhen(k.created)))+
+          ' \u00b7 '+escH(k.lastUsed ? _tf('last used {0}', _apiWhen(k.lastUsed)) : T('never used'))+'</div>'+
       '</div>'+
       (k.revoked?'':'<button class="btn bs" type="button" data-ak-rev="'+escH(k.id)+'">Revoke</button>')+
     '</div>').join('');
@@ -81,14 +77,13 @@ function _apiPaint(host, d){
       '<button class="btn bp" id="ak-create" type="button">Create key</button>'+
     '</div>'+
     '<div class="ak-say" id="ak-say" role="status" aria-live="polite"></div>'+
-    '<div class="ak-fine">'+live.length+' of '+(d.max||10)+' active. A key is shown once when it is created - '+
-      'AMV stores only a hash of it and cannot show it again.</div>';
+    '<div class="ak-fine">'+escH(_tf('{0} of {1} in use.', live.length, d.max||10))+' '+escH(T('A key is shown once, when it is made. AMV keeps only a fingerprint of it and cannot show it again.'))+'</div>';
 
   const say = (t, kind) => { const el=document.getElementById('ak-say'); if(el){ el.className='ak-say'+(kind?' '+kind:''); el.textContent=t; } };
 
   on(document.getElementById('ak-create'),'click', async ()=>{
     const name = (document.getElementById('ak-name')||{}).value || '';
-    say('Creating\u2026');
+    say(T('Creating\u2026'));
     try{
       const d2 = await AMV_API.keyCreate(name);
       _apiShowOnce(d2.key);
@@ -99,7 +94,7 @@ function _apiPaint(host, d){
         try{ S.tab='plans'; setTab('plans'); }catch(_){}
         return;
       }
-      say(e.message || 'Could not create a key.', 'bad');
+      say(T('The key could not be made.')+_whySaid(e), 'bad');
     }
   });
 
@@ -109,9 +104,9 @@ function _apiPaint(host, d){
     if(!await _askDestructive('Revoke this key?',
         'Anything using it stops working immediately, and it cannot be restored.',
         'Revoke key')) return;
-    say('Revoking\u2026');
+    say(T('Revoking\u2026'));
     const ok2 = await AMV_API.keyRevoke(b.dataset.akRev);
-    say(ok2 ? 'Revoked.' : 'Could not revoke that key - nothing was changed.', ok2 ? '' : 'bad');
+    say(T(ok2 ? 'Revoked.' : 'That key could not be revoked, so it still works. Try again in a moment.'), ok2 ? '' : 'bad');
     if(ok2) _apiLoad();
   }));
 }
@@ -126,8 +121,7 @@ function _apiShowOnce(key){
        accident; this is what makes that true. */
     '<div class="share-modal" data-keep-open>'+
       '<div class="share-title">Your new API key</div>'+
-      '<p class="share-sub">Copy it now. AMV stores only a hash of this key and <b>cannot show it again</b> - '+
-        'if you lose it, revoke it and make another.</p>'+
+      '<p class="share-sub">'+escH(T('Copy it now. AMV keeps only a fingerprint of this key and cannot show it again. If you lose it, revoke it and make another.'))+'</p>'+
       '<div class="share-link-row"><input id="ak-val" class="inp" readonly value="'+escH(key)+'">'+
         '<button class="btn bp" id="ak-copy">Copy</button></div>'+
       '<div class="ak-say" id="ak-modal-say" role="status" aria-live="polite"></div>'+
@@ -136,10 +130,10 @@ function _apiShowOnce(key){
   ovr.classList.add('on');
   const say = t => { const el=document.getElementById('ak-modal-say'); if(el) el.textContent=t; };
   on(document.getElementById('ak-copy'),'click', async ()=>{
-    try{ await navigator.clipboard.writeText(key); say('Copied.'); }
+    try{ await navigator.clipboard.writeText(key); say(T('Copied')); }
     catch(e){
       const f=document.getElementById('ak-val'); if(f){ f.focus(); f.select(); }
-      say('Copy was blocked by your browser - the key is selected, press Ctrl+C or Cmd+C.');
+      say(T('Your browser blocked copying. The key is selected: press Ctrl+C or Cmd+C.'));
     }
   });
   on(document.getElementById('ak-done'),'click',()=>{ try{ closeOvr(); }catch(e){} });
@@ -363,7 +357,7 @@ const CLI_FILE = 'amv-cli.mjs';
 async function _oneFileDownload(file, looksRight, saved){
   const base = String(apiBase() || '').replace(/\/$/, '');
   if(!/^https:\/\/[^\s"'\\]+$/.test(base)){
-    try{ toast('This copy of AMV is not connected to its server, so the file would have nowhere to send questions.', 'error', 7000); }catch(e){}
+    try{ toast(T('This copy of AMV is not connected to its server, so the file would have nowhere to send questions.'), 'error', 7000); }catch(e){}
     return false;
   }
   let text;
@@ -373,7 +367,7 @@ async function _oneFileDownload(file, looksRight, saved){
     text = await r.text();
     if(!looksRight(text) || text.indexOf("'__AMV_API__'") < 0) throw new Error('not_the_file');
   }catch(e){
-    try{ toast('AMV could not fetch ' + file + ' from this deployment. Try again in a moment.', 'error', 7000); }catch(x){}
+    try{ toast(_tf('{0} could not be fetched. Try again in a moment.', file), 'error', 7000); }catch(x){}
     return false;
   }
   text = text.replace("'__AMV_API__'", JSON.stringify(base));
@@ -387,7 +381,7 @@ async function _oneFileDownload(file, looksRight, saved){
 }
 function _cliDownload(){
   return _oneFileDownload(CLI_FILE, t => /^#!\/usr\/bin\/env node/.test(t),
-    'Saved amv-cli.mjs. Set AMV_API_KEY to one of your keys, then run: node amv-cli.mjs "your question"');
+    _tf('Saved {0}. Set AMV_API_KEY to one of your keys, then run: {1}', 'amv-cli.mjs', 'node amv-cli.mjs "\u2026"'));
 }
 /* The JetBrains tool set: no address to write in, so it is handed over as
    it is published, under the name the IDE looks for. */
@@ -399,17 +393,17 @@ async function _jetbrainsDownload(){
     text = await r.text();
     if(!/<toolSet name="AMV">/.test(text)) throw new Error('not_the_file');
   }catch(e){
-    try{ toast('AMV could not fetch the JetBrains tool set from this deployment. Try again in a moment.', 'error', 7000); }catch(x){}
+    try{ toast(_tf('{0} could not be fetched. Try again in a moment.', 'AMV.xml'), 'error', 7000); }catch(x){}
     return false;
   }
   _saveBlob(new Blob([text], { type: 'application/xml' }), 'AMV.xml');
-  try{ toast('Saved AMV.xml. Put it in the IDE’s settings folder under tools, and restart the IDE.', 'success', 8000); }catch(e){}
+  try{ toast(_tf('Saved {0}. Put it in the IDE\u2019s settings folder, under tools, and restart the IDE.', 'AMV.xml'), 'success', 8000); }catch(e){}
   return true;
 }
 const SDK_FILE = 'amv-sdk.mjs';
 function _sdkDownload(){
   return _oneFileDownload(SDK_FILE, t => /export class AMV\b/.test(t),
-    'Saved amv-sdk.mjs. Set AMV_API_KEY to one of your keys, then import { AMV } from it in your code.');
+    _tf('Saved {0}. Set AMV_API_KEY to one of your keys, then import it in your code.', 'amv-sdk.mjs'));
 }
 /* AMV IN VS CODE: THE EXTENSION, AND THE FOLDER.
 

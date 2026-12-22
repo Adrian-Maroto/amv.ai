@@ -15,12 +15,12 @@ function _paintWidgetForm(body, cfg, base){
     .map(m=>'<option value="'+m[0]+'"'+(cfg.model===m[0]?' selected':'')+'>'+m[1]+'</option>').join('');
   body.innerHTML=
     '<div class="ss2"><h3>Your embed code</h3>'+
-      '<p style="font-size:var(--t-sm);color:var(--mu);margin-bottom:10px;line-height:1.6">Paste this once, just before <code>&lt;/body&gt;</code> on any page. The chat bubble appears in the corner. Changes you save here apply everywhere instantly - no need to re-paste.</p>'+
+      '<p style="font-size:var(--t-sm);color:var(--mu);margin-bottom:10px;line-height:1.6">'+escH(T('Paste this once, just before {0}, on any page. The chat bubble appears in the corner. What you save here applies everywhere at once, with nothing to paste again.')).replace('{0}','<code dir="ltr">&lt;/body&gt;</code>')+'</p>'+
       '<div style="position:relative"><pre id="wg-snippet" style="background:var(--surface);border:1px solid var(--hair);border-radius:var(--r-sm);padding:12px 12px;font-size:var(--t-sm);overflow:auto;margin:0;white-space:pre-wrap;word-break:break-all"><code>'+escH(snippet)+'</code></pre></div>'+
       '<div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">'+
         '<button class="btn bp" id="wg-copy" style="font-size:var(--t-sm)">Copy code</button>'+
         '<button class="btn" id="wg-preview" style="font-size:var(--t-sm)">Preview widget</button>'+
-        '<span style="font-size:var(--t-xs);color:var(--mu);align-self:center">Site key: <code>'+escH(cfg.key)+'</code></span>'+
+        '<span style="font-size:var(--t-xs);color:var(--mu);align-self:center">'+escH(T('Site key:'))+' <code dir="ltr">'+escH(cfg.key)+'</code></span>'+
       '</div>'+
     '</div>'+
     '<div class="ss2"><h3>Appearance</h3>'+
@@ -37,7 +37,7 @@ function _paintWidgetForm(body, cfg, base){
       '</div>'+
     '</div>'+
     '<div class="ss2"><h3>Allowed domains <span style="font-weight:400;color:var(--mu);font-size:var(--t-xs)">(recommended)</span></h3>'+
-      '<p style="font-size:var(--t-sm);color:var(--mu);margin-bottom:10px;line-height:1.6">Lock the widget to your own sites so nobody can embed it elsewhere and use your quota. One domain per line (e.g. <code>example.com</code>). Leave empty to allow any site '+(!(cfg.origins&&cfg.origins.length)?'- <b style="color:var(--red-txt)">currently unrestricted</b>':'')+'.</p>'+
+      '<p style="font-size:var(--t-sm);color:var(--mu);margin-bottom:10px;line-height:1.6">'+escH(T('Lock the widget to your own sites, so nobody can put it elsewhere and use up your plan. One domain on each line. Left empty, any site can use it.'))+(!(cfg.origins&&cfg.origins.length)?' <b style="color:var(--red-txt)">'+escH(T('Right now any site can.'))+'</b>':'')+'</p>'+
       '<textarea id="wg-origins" rows="3" style="font-family:var(--mn);font-size:var(--t-sm)" placeholder="example.com&#10;www.example.com">'+escH((cfg.origins||[]).join('\n'))+'</textarea>'+
     '</div>'+
     /* ZERO MEANS UNLIMITED, AND THE LABELS SAID "MAX".
@@ -72,24 +72,20 @@ function _paintWidgetForm(body, cfg, base){
     const msgs=parseInt(($('wg-msgcap')||{}).value||'0',10);
     const spend=parseFloat(($('wg-spendcap')||{}).value||'0');
     const origins=(($('wg-origins')||{}).value||'').split('\n').map(s=>s.trim()).filter(Boolean);
-    const open=[];
-    if(!(msgs>0)) open.push('no daily message limit');
-    if(!(spend>0)) open.push('no daily spend limit');
-    if(!open.length){ el.className='wg-capwarn'; el.textContent=''; return; }
+    const m=msgs>0, s=spend>0;
+    if(m&&s){ el.className='wg-capwarn'; el.textContent=''; return; }
     el.className='wg-capwarn on';
-    el.textContent='This widget has '+open.join(' and ')+'. '+
-      (origins.length
-        ? 'It is locked to your own domains, so only your sites can spend against it - but a busy day still has no ceiling.'
-        : 'It is also not locked to any domain, so anybody who reads the site key out of your page can embed it on their own site and spend against your account.')+
-      ' Only the platform-wide daily cap would stop it.';
+    el.textContent=T(!m&&!s ? 'This widget has no daily message limit and no daily spend limit.' : m ? 'This widget has no daily spend limit.' : 'This widget has no daily message limit.')+' '+
+      T(origins.length
+        ? 'It is locked to your own sites, so only they can spend your plan, but a busy day has no ceiling.'
+        : 'It is not locked to any site either, so anybody who reads the site key out of your page can put it on theirs and spend your plan.');
   };
   ['wg-msgcap','wg-spendcap','wg-origins'].forEach(id=>on($(id),'input',capWarn));
   capWarn();
 
   on($('wg-copy'),'click',()=>{
-    const s=_widgetSnippet(_WIDGET_CFG, base);
-    try{ navigator.clipboard.writeText(s); toast('Embed code copied','success'); }
-    catch(e){ const ta=document.createElement('textarea'); ta.value=s; document.body.appendChild(ta); ta.select(); try{document.execCommand('copy'); toast('Embed code copied','success');}catch(_){ toast('Copy failed - select the code manually','error'); } ta.remove(); }
+    /* Said once it is true: the browser answers later, and may refuse. */
+    _copyText(_widgetSnippet(_WIDGET_CFG, base)).then(()=>toast(T('Copied'),'success'),()=>toast(T('Your browser blocked copying. Select it and copy it yourself.'),'error'));
   });
   on($('wg-preview'),'click',()=>{
     const appOrigin=location.origin;
@@ -105,14 +101,14 @@ function _paintWidgetForm(body, cfg, base){
       maxOut:parseInt($('wg-maxout').value||'1024',10),
       enabled:$('wg-enabled').checked
     };
-    const btn=$('wg-save'); btn.disabled=true; btn.textContent='Saving\u2026';
+    const btn=$('wg-save'); btn.disabled=true; btn.textContent=T('Saving\u2026');
     try{
       const r=await AMV_API._fetch('/v1/widget/save',{method:'POST',body:JSON.stringify(payload)});
       const d=await r.json();
-      if(d&&d.config){ _WIDGET_CFG=d.config; const s=$('wg-saved'); if(s){ s.textContent='Saved \u2713'; setTimeout(()=>{s.textContent='';},2500); } toast('Widget updated','success'); }
-      else toast(d&&d.error?d.error:'Save failed','error');
-    }catch(e){ toast('Save failed - check your connection','error'); }
-    btn.disabled=false; btn.textContent='Save changes';
+      if(d&&d.config){ _WIDGET_CFG=d.config; const s=$('wg-saved'); if(s){ s.textContent=T('Saved')+' \u2713'; setTimeout(()=>{s.textContent='';},2500); } }
+      else toast(T(d&&d.error||'That could not be saved.'),'error');
+    }catch(e){ toast(T('That could not be saved. Check your connection and try again.'),'error'); }
+    btn.disabled=false; btn.textContent=T('Save changes');
   });
 }
 try{ window._paintWidgetForm = _paintWidgetForm; window._widgetSnippet = _widgetSnippet; }catch(e){}

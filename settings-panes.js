@@ -49,13 +49,12 @@ async function _loadSignIns(){
     host.innerHTML='<div class="set-sub">'+escH(T('AMV could not read your sign-ins just now.'))+' <button type="button" class="skill-link" id="sess-retry">'+escH(T('Try again'))+'</button></div>';
     on($('sess-retry'),'click',_loadSignIns); return;
   }
-  const ago=ts=>{ const s=(Date.now()-ts)/1000; return s<120?T('active now'):s<3600?Math.round(s/60)+' '+T('min ago'):s<86400?Math.round(s/3600)+' '+T('h ago'):Math.round(s/86400)+' '+T('days ago'); };
+  const ago=ts=>(Date.now()-ts)/1000<120?T('active now'):amvAgo(ts);
   const day=ts=>{ try{ return new Date(ts).toLocaleDateString(_loc(), { month:'short', day:'numeric', year:'numeric' }); }catch(e){ return ''; } };
-  const where=c=>{ try{ return c ? new Intl.DisplayNames([document.documentElement.lang||'en'], { type:'region' }).of(c) : ''; }catch(e){ return c||''; } };
   const rows=list.sessions.map(x=>'<div class="sess-row'+(x.current?' sess-current':'')+'"><div class="sess-txt">'+
-      '<div class="sess-name">'+escH(x.device||T('Unknown browser'))+(x.current?' <span class="sess-badge">'+escH(T('This device'))+'</span>':'')+'</div>'+
-      '<div class="sess-meta">'+escH([where(x.country), T('signed in')+' '+day(x.created), x.current?'':ago(x.seen)].filter(Boolean).join(' · '))+'</div></div>'+
-      (x.current?'':'<button type="button" class="btn bs sess-end" data-sess-end="'+escH(x.id)+'" data-sess-name="'+escH(x.device||T('Unknown browser'))+'">'+escH(T('Sign out'))+'</button>')+'</div>');
+      '<div class="sess-name">'+escH(_devSay(x.device)||T('Unknown browser'))+(x.current?' <span class="sess-badge">'+escH(T('This device'))+'</span>':'')+'</div>'+
+      '<div class="sess-meta">'+escH([_regionSay(x.country), _tf('signed in {0}',day(x.created)), x.current?'':ago(x.seen)].filter(Boolean).join(' \u00b7 '))+'</div></div>'+
+      (x.current?'':'<button type="button" class="btn bs sess-end" data-sess-end="'+escH(x.id)+'" data-sess-name="'+escH(_devSay(x.device)||T('Unknown browser'))+'">'+escH(T('Sign out'))+'</button>')+'</div>');
   host.innerHTML=(rows.join('')||'<div class="set-sub">'+escH(T('No sign-ins recorded yet. This device appears here the next time it renews its sign-in, within the hour.'))+'</div>')
     +(list.current?'':'<div class="set-sub" style="margin-top:8px">'+escH(T('This browser signed in before AMV kept this list; it appears here within the hour.'))+'</div>');
   host.querySelectorAll('[data-sess-end]').forEach(b=>on(b,'click',async()=>{
@@ -394,7 +393,7 @@ function _renderSetPaneInner0(only, into){
     on($('signout-others'),'click',()=>{
       const msg=$('sess-msg');
       if(!(window.AMV_API && AMV_API.live && AMV_API.hasSession)){
-        if(msg) msg.textContent='Not connected to the AMV backend, so there are no server sessions to end. Nothing was changed.';
+        if(msg) msg.textContent=T('This device is not signed in to AMV\u2019s server, so there was nothing to sign out of. Nothing was changed.');
         return;
       }
       _actSignOutEverywhere('sess-msg');
@@ -442,7 +441,7 @@ function _renderSetPaneInner0(only, into){
       '<h2 class="set-title">Security</h2>'+
       '<div class="set-sub">Manage your password and account security.</div>'+
       (S.user&&S.user.provider==='google'?
-        '<div class="ss2"><p style="font-size:var(--t-base);color:var(--mu)">Signed in with Google. Manage your password at <a href="https://myaccount.google.com" target="_blank" rel="noopener noreferrer" style="color:var(--accent-txt)">myaccount.google.com</a>.</p></div>':
+        '<div class="ss2"><p style="font-size:var(--t-base);color:var(--mu)">'+escH(T('You sign in with Google, so your password is changed in your Google account:'))+' <a href="https://myaccount.google.com" target="_blank" rel="noopener noreferrer" dir="ltr" style="color:var(--accent-txt)">myaccount.google.com</a></p></div>':
         '<div class="ss2"><h3>Password</h3>'+
           '<div class="br2"><div><div class="opt-name">Change your password</div><div class="opt-desc">'+
             escH(T('We\u2019ll email a 6-digit code to {email}. No need to remember your current one.')).replace('{email}', ()=>'<bdi data-no-i18n>'+escH((S.user&&S.user.email)||'')+'</bdi>')+'</div></div>'+
@@ -531,8 +530,8 @@ function _renderSetPaneInner0(only, into){
       ):'');
     on($('prv-clrchats'),'click',()=>{
       const btn=$('prv-clrchats');
-      if(btn.dataset.c!=='yes'){btn.textContent='Confirm clear';btn.dataset.c='yes';btn.style.color='var(--red)';setTimeout(()=>{btn.textContent='Clear all chats';btn.dataset.c='';btn.style.color='';},3000);return;}
-      S.convs=[newConvObj()];S.cur=S.convs[0].id;_autoSave();renderHist();btn.textContent='Done!';btn.style.color='var(--green)';setTimeout(()=>renderSetPane(),1200);
+      if(btn.dataset.c!=='yes'){btn.textContent=T('Press again to clear');btn.dataset.c='yes';btn.style.color='var(--red)';setTimeout(()=>{btn.textContent=T('Clear all chats');btn.dataset.c='';btn.style.color='';},3000);return;}
+      S.convs=[newConvObj()];S.cur=S.convs[0].id;_autoSave();renderHist();btn.textContent=T('Cleared');btn.style.color='var(--green)';setTimeout(()=>renderSetPane(),1200);
     });
     on($('prv-export'),'click',()=>_exportUserData());
     on($('prv-import'),'click',()=>openHistoryImport());
@@ -651,7 +650,7 @@ function _renderSetPaneInner0(only, into){
       saveStr('amv_voice_rate', this.value);
       /* Spoken back at the new speed, because a number in a dropdown means
          nothing until you hear it. */
-      try{ if(typeof AMVSpeech!=='undefined' && AMVSpeech.speak) AMVSpeech.speak('Reading at this speed.'); }catch(e){}
+      try{ if(typeof AMVSpeech!=='undefined' && AMVSpeech.speak) AMVSpeech.speak(T('Reading at this speed.')); }catch(e){}
     });
     pane.querySelectorAll('[data-theme-opt]').forEach(b=>on(b,'click',()=>_themeApply(b.dataset.themeOpt)));
     pane.querySelectorAll('[data-accent]').forEach(sw=>on(sw,'click',()=>{
@@ -700,7 +699,7 @@ function _renderSetPaneInner0(only, into){
       try{ setTab(S.tab); }catch(e){}
       _translateUI();
       setTimeout(_translateUI, 60);
-      toast('Language set to '+(btn.dataset.lang==='auto'?'Auto-detect':_langName(btn.dataset.lang)),'success');
+      toast(_tf('Language set to {0}',btn.dataset.lang==='auto'?T('Auto-detect'):_langName(btn.dataset.lang)),'success');
       renderSettingsView();
       setTimeout(()=>{ try{ _translateUI(); }catch(e){} }, 120);
     }));
@@ -1265,7 +1264,11 @@ async function _billRefundFill(targetEl){
           renderBillingView(targetEl);
         }catch(e){
           b.disabled = false; b.textContent = T('Refund {0}').replace('{0}', amt);
-          toast(T('The refund did not go through: ') + ((e && e.message) || T('try again')), 'error', 7000);
+          /* No reason back means no answer at all: the request may have arrived.
+             So that is what it says, instead of "did not go through". */
+          const why = _whySaid(e);
+          toast(why ? T('The refund did not go through.') + why
+            : T('AMV\u2019s server did not answer, so it is not known whether the refund went through. Open Billing again and look before you try once more.'), 'error', 9000);
         }
       }, { confirm: T('Refund and end my plan'), cancel: T('Keep my plan') });
     if(!asked) toast(T('Could not open the confirmation, so nothing was changed.'), 'error', 5000);
@@ -1282,7 +1285,7 @@ async function _billRefundFill(targetEl){
       _billRefundFill(targetEl);
     }catch(e){
       b.disabled = false;
-      toast(T('Could not send the request: ') + ((e && e.message) || T('try again')), 'error', 6000);
+      toast(T('Your refund request was not sent.') + (_whySaid(e) || ' ' + T('Try again in a minute.')), 'error', 6000);
     }
   });
 }
@@ -1341,7 +1344,7 @@ function _billingTxnsHTML(){
     '<p class="bill-txns-sub">Kept in this browser, so a purchase made on another device will not be here. '+
     'The invoices above are the full record of what you pay for your plan. Only you can see this.</p>'+
     '<div class="bill-txn-list">'+txns.slice(0,60).map(t=>{
-      let d=''; try{ d=new Date(t.ts).toLocaleDateString(_loc(),{year:'numeric',month:'short',day:'numeric'}); }catch(e){}
+      const d=_dateIn(t.ts,{year:'numeric',month:'short',day:'numeric'});
       const kind=t.type==='subscription'?'Subscription':t.type==='marketplace'?'Marketplace':'Payment';
       /* A checkout that was opened and never came back stayed "Pending" for
          ever, so an abandoned purchase looked like a charge in flight - on the
@@ -1356,7 +1359,7 @@ function _billingTxnsHTML(){
         :t.status==='refunded'?'<span class="bill-txn-st refunded">Refunded</span>'
         :'<span class="bill-txn-st paid">Paid</span>';
       const note=stale?'<div class="bill-txn-note">Checkout was opened but never confirmed here. Your bank has the last word on whether it went through.</div>':'';
-      return '<div class="bill-txn-row"><div class="bill-txn-b"><div class="bill-txn-t">'+escH(t.title||kind)+'</div><div class="bill-txn-m">'+kind+' · '+escH(d)+'</div>'+note+'</div><div class="bill-txn-amt">'+money(t.amount)+'</div>'+st+'</div>';
+      return '<div class="bill-txn-row"><div class="bill-txn-b"><div class="bill-txn-t">'+escH(t.title||T(kind))+'</div><div class="bill-txn-m">'+escH(T(kind)+' \u00b7 '+d)+'</div>'+note+'</div><div class="bill-txn-amt">'+money(t.amount)+'</div>'+st+'</div>';
     }).join('')+'</div></div>';
 }
 window._billingTxnsHTML=_billingTxnsHTML;
@@ -1380,7 +1383,7 @@ function renderBillingView(targetEl){
     const cfg=load('amv_custom_cfg')||{};
     const price=cfg.price||30;
     customSummary=_customPlanSummary(price);
-    P={name:'Custom',price:price,allowance:'',blurb:'Your custom plan - '+_num(customSummary.monthlyTokens)+' tokens/mo of usage'};
+    P={name:'Custom',price:price,allowance:'',blurb:_tf('Your custom plan: {0} tokens a month', _num(customSummary.monthlyTokens))};
   }
   /* A RENEWAL DATE IS A FACT ABOUT A SUBSCRIPTION, NOT ARITHMETIC ON A DEVICE.
 
@@ -1438,13 +1441,13 @@ function renderBillingView(targetEl){
               + (_planMsgNum(PLAN_TOP_WEEK, plan)
                   ? _bfact('Top engines', escH(T('{0} top-engine messages a week').replace('{0}', _topWeekLabel(plan))))
                   : '')
-              + (P.allowance ? _bfact('Monthly allowance', escH(P.allowance) + ' tokens, renewing on your billing date - Usage shows what is left') : '')
-            : (P.allowance?_bfact('Usage', escH(P.allowance)+' tokens a month'):'')))
+              + (P.allowance ? _bfact(T('Monthly allowance'), escH(_tf('{0} tokens, renewing on your billing date - Usage shows what is left', P.allowance))) : '')
+            : (P.allowance?_bfact(T('Usage'), escH(_tf('{0} tokens a month', P.allowance))):'')))
       /* Extra usage: the balance is the server's, filled in once it answers,
          and the button opens the packs. */
       + _bfact(T('Extra usage'), '<span id="bill-credit">\u2026</span> <button type="button" class="bill-credit-add" data-dact="_creditOpen">'+escH(T('Add'))+'</button>')
-      + (customSummary?_bfact('Monthly usage',_num(customSummary.monthlyTokens)+' tokens (credit-metered)'):'')
-      + (customSummary?_bfact('Daily limit',_num(customSummary.dailyCap)+' tokens/day'):'');
+      + (customSummary?_bfact(T('Usage'),escH(_tf('{0} tokens a month', _num(customSummary.monthlyTokens)))):'')
+      + (customSummary?_bfact(T('Daily limit'),escH(_tf('{0} tokens a day', _num(customSummary.dailyCap)))):'');
   /* Where the server counts, its own meters are the usage - this month, the
      five-hour window, today and top engines, each with when it resets. */
   let srvOwned = false; try{ srvOwned = _usageServerOwned(); }catch(e){}
@@ -1747,7 +1750,7 @@ function renderBillingView(targetEl){
     }
     if(portal){ _openExternalPay(portal,null,'portal',pre); return; }
     if(typeof _closePay==='function') _closePay(pre);
-    toast('Billing portal activates once your backend is connected','info',4000);
+    toast(T('Billing cannot be managed here yet: this AMV has no server connected.'),'info',4000);
   };
   const pb=$('portal-open-btn'); if(pb) on(pb,'click',openPortal);
   /* The meters' painter lives in usage.js, fetched on demand - so it is
@@ -1809,7 +1812,7 @@ function renderBillingView(targetEl){
            payment surfaces use. */
         toast(e && e.code==='needs_service'
           ? T('Payments are not connected on this deployment yet, so auto-renew cannot be changed here.')
-          : T('Could not change auto-renew: ')+((e&&e.message)||T('try again')),'error',5000);
+          : T('Auto-renew was not changed.')+(_whySaid(e)||' '+T('Try again in a minute.')),'error',5000);
       }
     };
     /* Turning it back on costs nothing and is immediate. Turning it OFF ends
@@ -3040,15 +3043,15 @@ function createPromptModal(){
       '<p class="ob-sub">'+escH(T('Only you see it. Put anything that changes each time in [CAPITALS] and AMV asks you for it.'))+'</p>'+
       '<div class="af">'+
         '<div><label class="lbl" for="cp-title">Title</label><input type="text" id="cp-title" placeholder="e.g. Write a cover letter"></div>'+
-        '<div><label class="lbl" for="cp-cat">Category</label><select id="cp-cat">'+PL_CATS.filter(c=>c!=="All").map(c=>'<option>'+c+'</option>').join('')+'</select></div>'+
-        '<div><label class="lbl" for="cp-text">Prompt Text</label><textarea id="cp-text" placeholder="Write your prompt here. Use [BRACKETS] for variables." rows="5" style="min-height:100px"></textarea></div>'+
+        '<div><label class="lbl" for="cp-cat">Category</label><select id="cp-cat">'+PL_CATS.filter(c=>c!=="All").map(c=>'<option value="'+escH(c)+'">'+escH(T(c))+'</option>').join('')+'</select></div>'+
+        '<div><label class="lbl" for="cp-text">Prompt Text</label><textarea id="cp-text" placeholder="Write your prompt here. Put what changes each time in [CAPITALS]." rows="5" style="min-height:100px"></textarea></div>'+
         '<div class="cp-live" id="cp-live" role="status"></div>'+
         '<button class="btn bp" id="cp-save" style="width:100%;padding:11px">Save to Library</button>'+
       '</div>'+
     '</div></div>';
   /* What using it will be like, as it is typed - an example until then. */
   const live=()=>{ const box=$('cp-live'); if(!box) return;
-    const own=$('cp-text').value.trim(), tx=own||'Write a cover letter for a [JOB TITLE] role at [COMPANY].', q=_templateBlanks(tx);
+    const own=$('cp-text').value.trim(), tx=own||T('Write a cover letter for a [JOB TITLE] role at [COMPANY].'), q=_templateBlanks(tx);
     const p=document.createElement('p'); p.textContent=tx;
     const b=document.createElement('b'); b.textContent=T(own?'When you use it':'For example');
     const s=document.createElement('span'); s.textContent=q.length?T('AMV asks for: {0}').replace('{0}',()=>q.map(x=>x.charAt(0)+x.slice(1).toLowerCase()).join(', ')):T('It goes into the chat box as it is.');
@@ -3101,7 +3104,7 @@ function renderDashboard(){
           '<div style="display:flex;flex-direction:column">'+
                         recent.map(c=>'<button type="button" class="ait ait-btn" data-lcid="'+escH(c.id)+'">'+
               '<div class="aiic" style="background:rgba(87, 132, 218,.1)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--indigo)" stroke-width="2" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>'+
-              '<div><div class="aiit">'+escH(c.title||'New Conversation')+'</div><div class="aitm">'+c.msgs.length+' messages · '+(c.starred?'⭐ Starred · ':'')+new Date(c.created).toLocaleDateString(_loc())+'</div></div>'+
+              '<div><div class="aiit">'+escH(c.title||'New Conversation')+'</div><div class="aitm">'+escH((c.msgs.length===1?T('1 message'):_tf('{0} messages',c.msgs.length))+' \u00b7 '+(c.starred?'\u2b50 '+T('Starred')+' \u00b7 ':'')+_dateIn(c.created))+'</div></div>'+
             '</button>').join('')+
           '</div>'+
         '</div>'
@@ -3252,7 +3255,7 @@ async function _exportWork(){
     let w=s;
     if(((s&&s.state)||{}).projectRef){
       w=null; try{ if(await _lazyLoad('big-project.js',()=>!!window._bpWhole)) w=await window._bpWhole(s); }catch(e){ _logErr('exportWork',e); }
-      if(!w) w=Object.assign({}, s, { files_not_included:'This project\u2019s files could not be read here. They are kept on the device that opened them; export from that one to have them.' });
+      if(!w) w=Object.assign({}, s, { files_not_included:T('This project\u2019s files could not be read here. They are kept on the device that opened them; export from that one to have them.') });
     }
     let older=[]; try{ if(((s&&s.state)||{}).cut>0 && await _lazyLoad('big-project.js',()=>!!window._bpTurnsGet)) older=(await window._bpTurnsGet(s.id)).map(t=>t.m); }catch(e){ _logErr('exportWork',e); }
     out.push(older.length?Object.assign({}, w, { earlier_turns:older }):w);
@@ -3290,10 +3293,10 @@ async function _exportUserData(){
         product:'AMV.AI',
         generated_at:new Date().toISOString(),
         account:u.email||'(not signed in)',
-        scope: server ? 'Everything AMV holds for you: what is stored in this browser, and what is stored on the server.'
-             : serverError ? 'This browser only. AMV could not reach the server for the rest ('+serverError+') - try again to get the complete file.'
-             : 'This browser only, because this device is not connected to an AMV server. Nothing else is stored anywhere.',
-        note:'AMV never stores your payment card details or self-hosting credentials. Live credentials AMV does hold are listed by name under server.withheld rather than included - an export is not a way to read a key back out.'
+        scope: server ? T('Everything AMV holds for you: what is stored in this browser, and what is stored on the server.')
+             : serverError ? T('This browser only. AMV could not reach the server for the rest. Try again to get the complete file.')+' ('+serverError+')'
+             : T('This browser only, because this device is not connected to an AMV server. Nothing else is stored anywhere.'),
+        note:T('AMV never stores your payment card details. Sign-ins and keys it does hold are listed by name under server.withheld and not included: an export is not a way to read a key back out.')
       },
       server: server || (serverError ? { error: serverError } : null),
       profile:{
@@ -3331,9 +3334,9 @@ async function _exportUserData(){
        partial one is the failure this whole change exists to stop. */
     const conv=(S.convs||[]).length, mem=(S.memory||[]).length;
     if(typeof toast==='function'){
-      if(server) toast('Exported everything AMV holds for you - '+conv+' chats, '+mem+' memories, plus your server records.','success',4000);
-      else if(serverError) toast('Exported what is on this device only - the server could not be reached. Try again for the complete file.','info',5000);
-      else toast('Your data was exported - '+conv+' chats, '+mem+' memories included.','success',3500);
+      if(server) toast(_tf('Exported everything AMV holds for you: {0} chats, {1} memories and your records on the server.',conv,mem),'success',4000);
+      else if(serverError) toast(T('Exported what is on this device only - the server could not be reached. Try again for the complete file.'),'info',5000);
+      else toast(_tf('Your data was exported: {0} chats and {1} memories.',conv,mem),'success',3500);
     }
   }catch(e){ _logErr('exportData',e); if(typeof toast==='function') toast('Couldn\u2019t export right now. Please try again.','error'); }
 }

@@ -267,7 +267,7 @@ function _showDeployed(url, title, wasUpdate){
       '<div class="deploy-live"><span class="deploy-dot"></span>'+(wasUpdate?'Updated':'Live')+'</div>'+
       '<div class="share-title">'+escH(title)+' is live</div>'+
       '<p class="share-sub">Anyone with this link can open it - it\u2019s hosted, not a temporary preview. Deploying again updates this same URL.</p>'+
-      '<div class="share-link-row"><input id="dep-url" class="inp" readonly value="'+escH(url)+'"><button class="btn bp" id="dep-copy">Copy</button></div>'+
+      '<div class="share-link-row"><input id="dep-url" class="inp" readonly value="'+escH(url)+'"><button class="btn bp" id="dep-copy">'+escH(T('Copy'))+'</button></div>'+
       '<div class="share-actions">'+
         '<button class="btn bs" id="dep-open">Open site</button>'+
         '<button class="btn bs" id="dep-sites">My sites</button>'+
@@ -275,7 +275,7 @@ function _showDeployed(url, title, wasUpdate){
       '</div>'+
     '</div>';
   ovr.classList.add('on');
-  on($('dep-copy'),'click',()=>{ _copyText(url).then(()=>{ const b=$('dep-copy'); if(b){ b.textContent='Copied!'; setTimeout(()=>b.textContent='Copy',1500); } }); });
+  _copyButton('dep-copy', url);
   on($('dep-open'),'click',()=>window.open(url,'_blank','noopener'));
   on($('dep-sites'),'click',()=>{ closeOvr(); openMySites(); });
   on($('dep-close'),'click',closeOvr);

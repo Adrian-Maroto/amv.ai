@@ -8157,6 +8157,11 @@ function _copyText(text){
     }catch(e){ reject(e); }
   });
 }
+/* A Copy button that says so once it has, and says so when the browser refused. */
+function _copyButton(id, text){
+  on($(id),'click',()=>{ _copyText(text).then(()=>{ const b=$(id); if(b){ b.textContent=T('Copied'); setTimeout(()=>{ b.textContent=T('Copy'); },1500); } },
+    ()=>toast(T('Your browser blocked copying. Select it and copy it yourself.'),'error')); });
+}
 function shareConv(id){
   const c=S.convs.find(x=>x.id===id);
   if(!c) return;
@@ -8248,7 +8253,7 @@ async function _openShareModal(c, o){
       '</div>'+
     '</div>';
   ovr.classList.add('on');
-  on($('share-copy'),'click',()=>{ _copyText(link).then(()=>{ const b=$('share-copy'); if(b){b.textContent=T('Copied');setTimeout(()=>b.textContent=T('Copy'),1500);} }); });
+  _copyButton('share-copy', link);
   /* The checkbox reflects what the SERVER accepted, not what was clicked - if
      the call fails it goes back, because a tick that did not take is a lie. */
   on($('share-listed'),'change',async function(){
@@ -8599,11 +8604,13 @@ function _studyBannerHTML(){
 
 /* ── Templates: fill in the blanks, then send ──────────────────────────────
    A saved prompt like "Write an essay on [TOPIC]" used to be pasted into the
-   box with the brackets still in it. Now each [BLANK] becomes a field. */
+   box with the brackets still in it. Now each [BLANK] becomes a field - in any script:
+   only A to Z counted, so [DIRECCIÓN], [АДРЕС] and [الاسم] were left in the text (found Dec 22). A name is
+   whatever has no small letter in it; many scripts have none. "[text](link)" is a link. */
 function _promptText(p){ return String((p && (p.text != null ? p.text : p.body)) || ''); }
 function _templateBlanks(text){
   const seen = new Set(), out = [];
-  String(text || '').replace(/\[([A-Z][A-Z0-9 \/&'-]{0,40})\]/g, (m, name) => { if(!seen.has(name)){ seen.add(name); out.push(name); } return m; });
+  String(text || '').replace(/\[(\p{L}[\p{L}\p{M}\p{N} \/&'\u2019-]{0,40})\](?!\()/gu, (m, name) => { if(name === name.toUpperCase() && !seen.has(name)){ seen.add(name); out.push(name); } return m; });
   return out;
 }
 function openTemplateForm(p){
@@ -9702,7 +9709,7 @@ function _shareArtifact(art){
       '</div>'+
     '</div>';
   ovr.classList.add('on');
-  on($('art-share-copy'),'click',()=>{ _copyText(link).then(()=>{ const b=$('art-share-copy'); if(b){b.textContent=T('Copied');setTimeout(()=>b.textContent=T('Copy'),1500);} }); });
+  _copyButton('art-share-copy', link);
   on($('art-share-native'),'click',()=>{ if(navigator.share){ navigator.share({title:art.title||'AMV artifact',url:link}).catch(()=>{}); } else { _copyText(link).then(()=>toast('Link copied','success')); } });
   on($('art-share-open'),'click',()=>{ try{ window.open(link,'_blank','noopener'); }catch(e){} });
   on($('art-share-dl'),'click',()=>{ closeOvr(); _artifactDownload(art); });
@@ -27370,7 +27377,7 @@ function _showDeployed(url, title, wasUpdate){
       '<div class="deploy-live"><span class="deploy-dot"></span>'+(wasUpdate?'Updated':'Live')+'</div>'+
       '<div class="share-title">'+escH(title)+' is live</div>'+
       '<p class="share-sub">Anyone with this link can open it - it\u2019s hosted, not a temporary preview. Deploying again updates this same URL.</p>'+
-      '<div class="share-link-row"><input id="dep-url" class="inp" readonly value="'+escH(url)+'"><button class="btn bp" id="dep-copy">Copy</button></div>'+
+      '<div class="share-link-row"><input id="dep-url" class="inp" readonly value="'+escH(url)+'"><button class="btn bp" id="dep-copy">'+escH(T('Copy'))+'</button></div>'+
       '<div class="share-actions">'+
         '<button class="btn bs" id="dep-open">Open site</button>'+
         '<button class="btn bs" id="dep-sites">My sites</button>'+
@@ -27378,7 +27385,7 @@ function _showDeployed(url, title, wasUpdate){
       '</div>'+
     '</div>';
   ovr.classList.add('on');
-  on($('dep-copy'),'click',()=>{ _copyText(url).then(()=>{ const b=$('dep-copy'); if(b){ b.textContent='Copied!'; setTimeout(()=>b.textContent='Copy',1500); } }); });
+  _copyButton('dep-copy', url);
   on($('dep-open'),'click',()=>window.open(url,'_blank','noopener'));
   on($('dep-sites'),'click',()=>{ closeOvr(); openMySites(); });
   on($('dep-close'),'click',closeOvr);
@@ -31234,7 +31241,7 @@ function renderSettingsView(){
         '<div class="set-search-wrap"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>'+
           '<input id="set-search" class="set-search" type="search" name="amv-settings-search" placeholder="Search settings\u2026" value="'+escH(S._setSearch||'')+'" autocomplete="off">'+
         '</div>'+
-        '<div class="settings-nav-list">'+navHtml+(noMatch?'<div class="sn-empty">No settings match \u201c'+escH(q)+'\u201d</div>':'')+'</div>'+
+        '<div class="settings-nav-list">'+navHtml+(noMatch?'<div class="sn-empty">'+escH(_tf('No settings match \u201c{0}\u201d',q))+'</div>':'')+'</div>'+
       '</div>'+
       '<div class="settings-content"><div class="set-pane" id="set-pane"></div></div>'+
     '</div>';
@@ -31283,7 +31290,7 @@ function _renderWidgetPane(pane){
     pane.innerHTML=
       '<h2 class="set-title">Website Widget</h2>'+
       '<div class="set-sub">Add an AMV chat bubble to any website with one line of code.</div>'+
-      '<div class="wb">Connect your backend first (Settings \u2192 AI Connection and sign in). The widget\u2019s config and public key live on your server so it works securely on the open web.</div>';
+      '<div class="wb">'+escH(T('Sign in to AMV to set up your widget. Its settings are kept in your account.'))+'</div>';
     return;
   }
   pane.innerHTML=
@@ -31299,7 +31306,7 @@ function _renderWidgetPane(pane){
       const d=await r.json();
       if(d&&d.config) cfg=d.config;
     }catch(e){}
-    if(!cfg){ body.innerHTML='<div class="wb">Couldn\u2019t load the widget config. Make sure your backend is deployed with the latest code, then reload.</div>'; return; }
+    if(!cfg){ body.innerHTML='<div class="wb">'+escH(T('The widget settings could not be loaded. Check your connection and try again.'))+'</div>'; return; }
     _WIDGET_CFG=cfg;
     if(!(await _widgetFormLoad())){ body.innerHTML='<div class="wb">'+escH(T('The widget settings could not be loaded. Check your connection and try again.'))+'</div>'; return; }
     window._paintWidgetForm(body, cfg, base);
@@ -31592,7 +31599,7 @@ async function connectIntegration(id){
      connected-accounts list has not loaded - which is a reason to wait, not a
      reason to run a different flow and call it connecting. */
   if(id==='google'){
-    toast('AMV could not reach the Connections list, so it cannot start a Google connection yet. Reload and try again from Settings - Connections.','info',7000);
+    toast(T('AMV could not read the Connections list, so Google cannot be connected yet. Reload the page and try again.'),'info',7000);
     return;
   }
   // SMS uses the phone link flow
@@ -31616,15 +31623,14 @@ async function connectIntegration(id){
        reason to think they need to revoke. Worse than a button that does
        nothing, because it changes something outside AMV. */
     if(!_OAUTH_COMPLETABLE.has(id)){
-      toast(m.name+' sign-in is not finished yet, so AMV will not send you to approve it. '+
-            'Approving would grant '+m.name+' access that AMV has nowhere to receive - you would be giving away permissions for nothing.','info',8000);
+      toast(_tf('{0} cannot be connected here yet, so AMV will not send you to approve it: you would be giving away access for nothing.',m.name),'info',8000);
       return;
     }
     const url = await _oauthUrl(id, clientId);
     if(url){ _openOAuthPopup(url, id); return; }
   }
   // Not configured by the operator yet - honest message, no fake "connected"
-  toast(m.name+' isn\u2019t connected yet. It needs its API key added by the operator in Settings first - once that\u2019s done, Connect opens '+m.name+'\u2019s secure approval popup (nothing for you to paste).','info',6000);
+  toast(_tf('{0} cannot be connected here yet. Once it is switched on for this AMV, Connect opens its own sign-in and there is nothing for you to paste.',m.name),'info',6000);
 }
 /* The providers whose approval AMV can actually complete FROM THIS PAGE - and
    the answer is now none of them.
@@ -31666,8 +31672,8 @@ async function _oauthUrl(id, clientId){
 function _openOAuthPopup(url, id){
   const w=560,h=680,left=(screen.width-w)/2,top=(screen.height-h)/2;
   const pop=window.open(url,'amv_oauth_'+id,'width='+w+',height='+h+',left='+left+',top='+top);
-  if(!pop){ toast('Allow popups to connect.','error'); return; }
-  toast('Approve access in the popup to finish connecting.','info',5000);
+  if(!pop){ toast(T('Allow popups to connect.'),'error'); return; }
+  toast(T('Approve access in the popup to finish connecting.'),'info',5000);
   // the backend OAuth callback marks the integration connected; we poll briefly
   const meta=INTEGRATION_META[id];
   let tries=0;
@@ -31678,32 +31684,32 @@ function _openOAuthPopup(url, id){
        here is a provider whose token this browser really does hold, so the
        question is whether that key has appeared. */
     const seen = !!(meta.key && loadStr(meta.key));
-    if(seen){ clearInterval(iv); toast(meta.name+' connected!','success'); _refreshIntegrationsUI(); }
+    if(seen){ clearInterval(iv); toast(_tf('{0} is connected.',meta.name),'success'); _refreshIntegrationsUI(); }
     if(tries>60 || (pop&&pop.closed)){ clearInterval(iv); _refreshIntegrationsUI(); }
   },1000);
 }
 async function connectSms(){
-  const phone = await showTextPromptAsync('Enter your mobile number (with country code) to run AMV by text:');
+  const phone = await showTextPromptAsync(T('Your mobile number, with its country code. You can then text AMV from it:'));
   if(!phone) return;
   const clean = phone.replace(/[^\d+]/g,'');
-  if(clean.replace(/\D/g,'').length<10){ showError('Enter a valid mobile number with country code.'); return; }
-  if(!(window.AMV_API && AMV_API.live)){ toast('SMS needs the backend connected.','error',5000); return; }
+  if(clean.replace(/\D/g,'').length<10){ showError(T('That is not a full mobile number. Start with the country code, like +34 600 000 000.')); return; }
+  if(!(window.AMV_API && AMV_API.live)){ toast(T('Sign in to AMV first to link your number.'),'error',5000); return; }
   try{
     const r1=await AMV_API._fetch('/sms/register',{method:'POST',body:JSON.stringify({phone:clean})});
     const d1=await r1.json().catch(()=>({}));
-    if(r1.status===503 || d1.code==='sms_unconfigured'){ toast('SMS is not switched on for this workspace yet.','error',5000); return; }
-    if(r1.status===409){ toast(d1.error||'That number is already linked to another account.','error',5000); return; }
-    if(!d1.pending){ toast(d1.error||'Could not start SMS linking.','error',5000); return; }
-    const code=await showTextPromptAsync('Enter the 6-digit code AMV just texted to '+clean+':');
+    if(r1.status===503 || d1.code==='sms_unconfigured'){ toast(T('Text messages are not switched on yet.'),'error',5000); return; }
+    if(r1.status===409){ toast(T(d1.error||'That number is already linked to another account.'),'error',5000); return; }
+    if(!d1.pending){ toast(T(d1.error||'Your number could not be linked just now. Check your connection and try again.'),'error',5000); return; }
+    const code=await showTextPromptAsync(_tf('Enter the 6-digit code AMV just texted to {0}:',clean));
     if(!code) return;
     const r2=await AMV_API._fetch('/sms/register',{method:'POST',body:JSON.stringify({phone:clean, code:String(code).replace(/\D/g,'')})});
     const d2=await r2.json().catch(()=>({}));
     if(r2.status===200 && d2.verified){
       saveStr('amv_sms_phone',clean);
-      toast('Number verified and linked!','success',5000);
+      toast(T('Your number is linked. You can text AMV from it now.'),'success',5000);
       _refreshIntegrationsUI();
-    } else { toast(d2.error||'That code did not match. Try linking again.','error',5000); }
-  }catch(e){ toast('Could not link right now. SMS needs the backend connected.','error',5000); }
+    } else { toast(T(d2.error||'That code did not match. Try linking again.'),'error',5000); }
+  }catch(e){ toast(T('Your number could not be linked just now. Check your connection and try again.'),'error',5000); }
 }
 function disconnectIntegration(id){
   const m=INTEGRATION_META[id]; if(!m) return;
@@ -31714,7 +31720,7 @@ function disconnectIntegration(id){
   if(id==='canvas'){
     (async () => {
       try{
-        await AMV_API._wrote('/v1/school/disconnect', {}, 'Your school could not be disconnected.');
+        await AMV_API._wrote('/v1/school/disconnect', {}, T('Your school could not be disconnected.'));
         try{ localStorage.removeItem(_scopeKey('amv_canvas')); }catch(e){}
         toast('Your school is disconnected and the token is deleted.','info',5000);
       }catch(e){ toast(e.message,'error',6000); }
@@ -32413,7 +32419,7 @@ function _openAdmin(){
   });
 }
 try{ window._openAdmin=_openAdmin; }catch(e){}
-function askAmv(){ setTab('chat'); setTimeout(()=>{ const ta=document.getElementById('mta'); if(ta){ta.value='I need help with: ';ta.focus();} },150); }
+function askAmv(){ setTab('chat'); setTimeout(()=>{ const ta=document.getElementById('mta'); if(ta){ta.value=T('I need help with:')+' ';ta.focus();} },150); }
 /* In-app feedback: bug reports & feature suggestions. Stored locally and surfaced
    to the operator in the admin, and sent to a support email/endpoint if configured. */
 function openFeedback(kind){
@@ -32430,7 +32436,7 @@ function openFeedback(kind){
     '<div class="ov" id="fb-bg"><div class="fb-modal" role="dialog" aria-modal="true" aria-labelledby="fb-t">'+
       '<div class="fb-title" id="fb-t">'+(isBug?'Report a bug':'Suggest a feature')+'</div>'+
       '<p class="fb-sub">'+(isBug?'What went wrong? The more detail, the faster we can fix it.':'What would make AMV better for you?')+'</p>'+
-      '<div class="fb-types"><button class="fb-type'+(isBug?' on':'')+'" data-fbk="bug">\uD83D\uDC1E Bug</button><button class="fb-type'+(!isBug?' on':'')+'" data-fbk="idea">\uD83D\uDCA1 Idea</button></div>'+
+      '<div class="fb-types"><button class="fb-type'+(isBug?' on':'')+'" data-fbk="bug">\uD83D\uDC1E '+escH(T('Bug'))+'</button><button class="fb-type'+(!isBug?' on':'')+'" data-fbk="idea">\uD83D\uDCA1 '+escH(T('Idea'))+'</button></div>'+
       '<textarea id="fb-text" class="inp" rows="5" placeholder="'+(isBug?'When I click\u2026 I expected\u2026 but instead\u2026':'It would be great if AMV could\u2026')+'"></textarea>'+
       '<input id="fb-email" class="inp" style="margin-top:10px" placeholder="Your email (optional - so we can follow up)" value="'+escH((S.user&&S.user.email)||'')+'">'+
       '<p class="fb-err" id="fb-err" role="alert" hidden></p>'+
@@ -32482,7 +32488,7 @@ function openFeedback(kind){
     } else if(sent && sent.ok){
       /* It IS on the server and an operator will see it in the inbox; what we
          cannot promise is that anybody was paged about it tonight. */
-      toast('Thank you - your report was received.'+(_supportEmail()?' If it is urgent, email '+_supportEmail()+' as well.':''),'success',6000);
+      toast(T('Thank you - your report was received.')+(_supportEmail()?' '+_tf('If it is urgent, email {0} as well.',_supportEmail()):''),'success',6000);
     }
     void res;
   });
@@ -32513,6 +32519,13 @@ try{ window.openFeedback=openFeedback; }catch(e){}
 /* An item may be [text, tab]: a link to where the change is (Build 24
    audit A57 - only shipped changes, dated, each leading to its screen). */
 const CHANGELOG=[
+  { v:'2.7', date:'2026-12-22', title:'What you make, and where it goes', items:[
+    ['A page made in chat is one card: it opens working, with its code beside it','chat'],
+    ['A job can send its message from your own Slack or mailbox, once you approve it','crew'],
+    ['A team sees what each seat costs, who has one and how many are left','team'],
+    ['Choosing a plan is a page of its own, and cancelling is one press','plans'],
+    'Arabic and Urdu read the right way round everywhere, in files and emails too',
+    'Dates and numbers are written in the language you chose' ] },
   { v:'2.6', date:'2026-12-16', title:'Prices you can trust, and work that waits for you', items:[
     ['Plans quote what you will actually be charged, in the currency it is charged in','plans'],
     ['Team shows the price per person and the total as you choose how many','team'],
@@ -32526,23 +32539,6 @@ const CHANGELOG=[
     'Email me when AMV is done - for long answers and builds you walk away from',
     'More room for your chats: the account menu is the avatar at the top right, and the status line only appears when something is wrong',
     'Crew opens noticeably faster on phones' ] },
-  { v:'2.4', date:'2026-01-15', title:'Share, install, and export', items:[
-    'Share any conversation with a private read-only link',
-    'Install AMV as an app on your phone or desktop (PWA)',
-    'Export all your data anytime from Settings \u2192 Privacy',
-    'In-app bug reports and feature suggestions in the Help Center' ] },
-  { v:'2.3', date:'2026-01-08', title:'Speaks your language', items:[
-    'Full interface translation across 17 languages',
-    'Automatic language detection on first visit',
-    'Right-to-left support for Arabic and Urdu' ] },
-  { v:'2.2', date:'2026-01-02', title:'Smarter billing & usage', items:[
-    'In-app invoice history and payment management',
-    '14-day activity trend on your Usage dashboard',
-    'Clearer plan limits with contextual upgrade prompts' ] },
-  { v:'2.1', date:'2025-12-20', title:'Crew works while you sleep', items:[
-    'Standing jobs - schedule AMV to email you news, reports and summaries',
-    'Approval queue so nothing sends without your OK',
-    'A refreshed, friendlier design across the whole app' ] },
 ];
 function _latestVersion(){ return CHANGELOG.length?CHANGELOG[0].v:''; }
 function _whatsNewUnread(){ try{ return (loadStr('amv_changelog_seen')||'')!==_latestVersion(); }catch(e){ return false; } }
@@ -33364,13 +33360,13 @@ try{ if(_analyticsAllowed()) _analyticsInit(); }catch(e){}
   window.toggleVoice = function(){
     const btn = $('voice-btn');
     if(!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)){
-      toast('Voice needs Chrome or Edge','error',4000); return;
+      toast(T('This browser cannot listen. Chrome, Edge and Safari can.'),'error',4000); return;
     }
     if(window._isRecording){ try{ window._voiceRec && window._voiceRec.stop(); }catch(e){} return; }
     if(navigator.mediaDevices && navigator.mediaDevices.getUserMedia){
       navigator.mediaDevices.getUserMedia({audio:true})
         .then(s=>{ s.getTracks().forEach(t=>t.stop()); _amvStartVoice(btn); })
-        .catch(err=>{ if(err.name==='NotAllowedError') toast('Microphone blocked - allow in browser settings','error',5000); else _amvStartVoice(btn); });
+        .catch(err=>{ if(err.name==='NotAllowedError') toast(T('The microphone is blocked. Allow it in your browser\u2019s settings.'),'error',5000); else _amvStartVoice(btn); });
     } else _amvStartVoice(btn);
   };
 })();
@@ -33381,7 +33377,7 @@ function _amvStartVoice(btn){
   window._voiceRec.continuous = true;
   window._voiceRec.interimResults = true;
   window._voiceRec.lang = _speechLang();
-  window._voiceRec.onstart = ()=>{ window._isRecording=true; if(btn){btn.classList.add('rec');} toast('Listening - click mic to stop','info',4000); };
+  window._voiceRec.onstart = ()=>{ window._isRecording=true; if(btn){btn.classList.add('rec');} toast(T('Listening. Press the microphone to stop.'),'info',4000); };
   window._voiceRec.onresult = e=>{
     let final='', interim='';
     for(let i=e.resultIndex;i<e.results.length;i++){
@@ -33403,10 +33399,10 @@ function _amvStartVoice(btn){
   };
   window._voiceRec.onerror = e=>{
     window._isRecording=false; if(btn) btn.classList.remove('rec');
-    const m={'not-allowed':'Mic blocked - allow in browser settings','no-speech':'No speech detected','audio-capture':'No microphone found'};
-    if(e.error!=='aborted') toast(m[e.error]||'Voice error: '+e.error,'error',4000);
+    const m={'not-allowed':'The microphone is blocked. Allow it in your browser\u2019s settings.','no-speech':'Nothing was heard.','audio-capture':'No microphone was found.'};
+    if(e.error!=='aborted') toast(m[e.error]?T(m[e.error]):T('AMV stopped listening. Press the microphone to try again.')+' ('+e.error+')','error',4000);
   };
-  try{ window._voiceRec.start(); } catch(e){ toast('Voice failed: '+e.message,'error'); }
+  try{ window._voiceRec.start(); } catch(e){ toast(T('AMV could not start listening.')+_whySaid(e),'error'); }
 }
 
 /* 2. GOOGLE OAUTH.
@@ -44167,8 +44163,8 @@ function _refPaint(body, d){
   }
 
   const rows = (d.rewards || []).slice().reverse().map(r =>
-    '<div class="ref-row"><span>'+ (r.kind === 'joined' ? 'Joined through an invite' : 'Someone you invited started using AMV') +'</span>'+
-    '<span class="ref-row-v">+'+ _refTokens(r.tokens) +' tokens<span class="ref-exp">until '+ escH(_refWhen(r.expiresAt)) +'</span></span></div>'
+    '<div class="ref-row"><span>'+ escH(T(r.kind === 'joined' ? 'Joined through an invite' : 'Someone you invited started using AMV')) +'</span>'+
+    '<span class="ref-row-v">'+ escH(_tf('+{0} tokens', _refTokens(r.tokens))) +'<span class="ref-exp">'+ escH(_tf('until {0}', _refWhen(r.expiresAt))) +'</span></span></div>'
   ).join('');
 
   body.innerHTML =
@@ -44181,18 +44177,17 @@ function _refPaint(body, d){
     '</div>'+
     '<div class="ref-say" id="ref-say" role="status" aria-live="polite"></div>'+
     '<div class="ref-note">'+
-      'Both of you get <b>'+ escH(per) +' extra tokens a month</b> once they have used AMV for real - at least '+
-      escH(_refTokens(d.qualifyTokens)) +' tokens and '+ escH(String(d.minAgeHours || 24)) +' hours after signing up. '+
-      'That wait is on purpose: it is what stops invite links being farmed, and it is why the reward is worth giving.'+
+      escH(_tf('Both of you get {0} extra tokens a month once they have used AMV for real: at least {1} tokens, and {2} hours after signing up.', per, _refTokens(d.qualifyTokens), d.minAgeHours || 24)) +' '+
+      escH(T('The wait is on purpose: it is what stops invite links being farmed, and why the reward is worth giving.')) +
     '</div>'+
     '<div class="ref-stats">'+
       '<div class="ref-stat"><div class="ref-stat-n">'+ earned +' / '+ max +'</div><div class="ref-stat-l">Active rewards</div></div>'+
       '<div class="ref-stat"><div class="ref-stat-n">+'+ _refTokens(d.bonusTokens) +'</div><div class="ref-stat-l">Extra tokens this month</div></div>'+
-      '<div class="ref-stat"><div class="ref-stat-n">'+ (+d.windowDays || 90) +' days</div><div class="ref-stat-l">Each reward lasts</div></div>'+
+      '<div class="ref-stat"><div class="ref-stat-n">'+ escH(_tf('{0} days', +d.windowDays || 90)) +'</div><div class="ref-stat-l">Each reward lasts</div></div>'+
     '</div>'+
     (rows ? '<h3 style="margin-top:18px">Rewards</h3><div class="ref-rows">'+rows+'</div>'
           : '<div class="ref-empty">No rewards yet. Nothing is counted until an invited account genuinely uses AMV.</div>')+
-    (earned >= max && max ? '<div class="ref-cap">You are holding the maximum '+max+' rewards. As older ones expire, new invites can earn again.</div>' : '')+
+    (earned >= max && max ? '<div class="ref-cap">'+escH(_tf('You are holding the maximum of {0} rewards. As older ones expire, new invites can earn again.', max))+'</div>' : '')+
     '<div class="ref-fine">Rewards are extra capacity, never money or a plan change. Invites from your own devices do not count.</div>';
 
   const say = (m)=>{ const el = document.getElementById('ref-say'); if(el) el.textContent = m; };
@@ -44200,18 +44195,17 @@ function _refPaint(body, d){
     const val = link || code;
     try{
       await navigator.clipboard.writeText(val);
-      say('Link copied.');
-      toast('Invite link copied','success',2000);
+      say(T('Link copied'));
     }catch(e){
       // Clipboard is blocked in plenty of real browsers. Select the text so it
       // can still be copied by hand rather than pretending it worked.
       const f = document.getElementById('ref-link');
       if(f){ f.focus(); f.select(); }
-      say('Copy was blocked by your browser - the link is selected, press Ctrl+C or Cmd+C.');
+      say(T('Your browser blocked copying. The link is selected: press Ctrl+C or Cmd+C.'));
     }
   });
   on(document.getElementById('ref-share'),'click',()=>{
-    try{ navigator.share({ title:'AMV', text:'I use AMV - here is my invite link.', url: link || undefined }); }catch(e){}
+    try{ navigator.share({ title:'AMV', text:T('I use AMV. Here is my invite link.'), url: link || undefined }); }catch(e){}
   });
 }
 try{ window._renderInvitePane = _renderInvitePane; }catch(e){}
@@ -44242,6 +44236,7 @@ const ACT_LABEL = {
      intruder would do to keep a real owner out, so it is worth a second look. */
   session_ended:          ['A sign-in was ended from the device list', 'warn'],
   account_created:        ['Account created', ''],
+  email_verified:         ['Email address confirmed', ''],
   password_changed:       ['Password changed', 'warn'],
   /* Toned, every one: adding a passkey or turning two-step off is exactly what
      somebody keeping a stolen account would do, and the owner looking at this
@@ -44299,41 +44294,48 @@ const ACT_LABEL = {
      row can say which number without putting one on a screen. */
   phone_changed:          ['The phone number for texting was changed', 'warn'],
 };
+/* How somebody got in, in the words the server records it by. */
+const ACT_HOW = { Google:'Signed in with Google', 'company sign-in':'Signed in through your company', passkey:'Signed in with a passkey',
+  'recovery code':'Signed in with a recovery code', 'authenticator app':'Signed in with a code from an authenticator app', code:'Signed in with a code AMV emailed' };
+/* One sentence for each line, with what it is about in its own slot, so it can be said in
+   any language. Glued together from pieces ("Plan changed" + " to " + plan) it could not. */
 function _actLabel(ev){
-  const m = ACT_LABEL[ev.kind];
-  let text = m ? m[0] : String(ev.kind || 'Activity').replace(/_/g, ' ');
-  if(ev.kind === 'plan_changed' && ev.plan) text += ' to ' + ev.plan;
-  /* Which way and how much. Somebody checking whether a trade was theirs needs
-     the numbers, not the fact that something happened. */
-  if(ev.kind === 'trade_placed' && ev.usd)
-    text += ': ' + (ev.side ? ev.side + ' ' : '') + '$' + ev.usd + (ev.market ? ' on ' + ev.market : '');
+  const m = ACT_LABEL[ev.kind], k = ev.kind;
+  let text = m ? T(m[0]) : String(k || 'Activity').replace(/_/g, ' ');
+  if(k === 'plan_changed' && ev.plan) text = _tf('Plan changed to {0}', PLANS[ev.plan] ? _planName(ev.plan) : ev.plan);
   /* "Auto-renew changed" is half an answer to "was that me?". Which way it
      went is the other half, and it is the half that says whether a plan is
      about to end. */
-  if(ev.kind === 'autorenew_changed' && typeof ev.on === 'boolean') text = 'Auto-renew turned ' + (ev.on ? 'on' : 'off');
-  if(ev.kind === 'signed_in' && ev.reason) text += ' with ' + ev.reason;
+  if(k === 'autorenew_changed' && typeof ev.on === 'boolean') text = T(ev.on ? 'Auto-renew turned on' : 'Auto-renew turned off');
+  if(k === 'signed_in'){ const h = ACT_HOW[ev.reason || ev.via || ev.with]; if(h) text = T(h); }
+  if(k === 'sign_in_failed' && ev.reason) text = T(ev.reason === 'wrong password' ? 'Failed sign-in attempt: wrong password' : 'Failed sign-in attempt: a passkey was used out of order, so it may have been copied');
+  if((k === 'passkey_added' || k === 'passkey_removed') && ev.name) text = _tf(k === 'passkey_added' ? 'A passkey was added: {0}' : 'A passkey was removed: {0}', ev.name);
+  if(k === 'session_ended' && ev.from) text = _tf('A sign-in was ended from the device list: {0}', _devSay(ev.from));
+  if(k === 'purchase' && ev.store) text = ev.total ? _tf('AMV bought something for you: {0}, {1}', ev.store, _actMoney(ev.total, ev.currency)) : _tf('AMV bought something for you: {0}', ev.store);
   /* Which number, without putting one on a screen. Somebody reading this row is
      asking "was that me?", and the last four digits is the whole of what they
      need to answer it. */
-  if(ev.kind === 'phone_changed' && ev.endsWith) text += ' (now ending ' + ev.endsWith + ')';
+  if(k === 'phone_changed' && ev.endsWith) text = _tf('The phone number for texting was changed. It now ends in {0}.', ev.endsWith);
   return { text, tone: m ? m[1] : '' };
 }
+function _actMoney(n, c){ try{ return new Intl.NumberFormat(_loc(), { style:'currency', currency:String(c || 'USD').toUpperCase() }).format(+n); }catch(e){ return n + ' ' + (c || ''); } }
+/* "Chrome on Mac", as the server keeps it. */
+function _devSay(d){ const m = /^(.+?) on (.+)$/.exec(String(d || '')); return m ? _tf('{0} on {1}', m[1], m[2]) : String(d || ''); }
 function _actWhen(ts){
-  const d = new Date(ts), now = Date.now(), diff = now - ts;
-  if(diff < 60000) return 'Just now';
-  if(diff < 3600000) return Math.floor(diff/60000) + ' min ago';
-  if(diff < 86400000) return Math.floor(diff/3600000) + 'h ago';
-  try{ return d.toLocaleString(_loc(),{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }
-  catch(e){ return d.toISOString().slice(0,16).replace('T',' '); }
+  const diff = Date.now() - ts;
+  if(diff < 60000) return T('Just now');
+  return diff < 86400000 ? amvAgo(ts) : _dateIn(ts, {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 }
-/* The country code the edge saw, as a flag plus the code. Never invented: if
-   the server did not record one, nothing is shown. */
+/* A country in the person's language. */
+function _regionSay(c){ try{ return c ? new Intl.DisplayNames([_loc() || 'en'], { type:'region' }).of(String(c).toUpperCase()) : ''; }catch(e){ return c || ''; } }
+/* The country the edge saw, as a flag and its name. Never invented: if the
+   server did not record one, nothing is shown. */
 function _actWhere(ev){
   const cc = String(ev.country || '').toUpperCase();
   if(!/^[A-Z]{2}$/.test(cc)) return '';
   let flag = '';
   try{ flag = String.fromCodePoint(...[...cc].map(c => 0x1F1E6 + c.charCodeAt(0) - 65)) + ' '; }catch(e){}
-  return flag + cc;
+  return flag + _regionSay(cc);
 }
 
 function _renderActivityBlock(host){
@@ -44356,7 +44358,7 @@ function _actPaint(host, d){
   const rows = evs.map(ev=>{
     const L = _actLabel(ev);
     const where = _actWhere(ev);
-    const meta = [ev.dev || '', where].filter(Boolean).join(' · ');
+    const meta = [_devSay(ev.dev), where].filter(Boolean).join(' \u00b7 ');
     return '<div class="act-row'+(L.tone?' '+L.tone:'')+'">'+
       '<div class="act-main"><div class="act-what">'+escH(L.text)+'</div>'+
       (meta ? '<div class="act-meta">'+escH(meta)+'</div>' : '<div class="act-meta act-unknown">Device not recorded</div>')+
@@ -44366,8 +44368,7 @@ function _actPaint(host, d){
   const failed = evs.filter(e=>e.kind==='sign_in_failed').length;
 
   host.innerHTML =
-    (failed >= 3 ? '<div class="act-alert" role="alert">'+failed+' failed sign-in attempts are in this list. '+
-       'If none of them were you, change your password and sign out of all devices.</div>' : '')+
+    (failed >= 3 ? '<div class="act-alert" role="alert">'+escH(_tf('There are {0} failed sign-in attempts in this list. If none of them were you, change your password and sign out of all devices.', failed))+'</div>' : '')+
     (rows ? '<div class="act-rows">'+rows+'</div>'
           : '<div class="act-off">Nothing recorded yet. Sign-ins, password changes and plan changes will appear here.</div>')+
     '<div class="act-actions">'+
@@ -44375,8 +44376,7 @@ function _actPaint(host, d){
       '<button class="btn bs" id="act-export" type="button">Download this log</button>'+
     '</div>'+
     '<div class="act-say" id="act-say" role="status" aria-live="polite"></div>'+
-    '<div class="act-fine">AMV records the browser family and the country the request came from - never your IP address, '+
-      'and never a full device fingerprint. The last '+(+d.kept||100)+' events are kept for '+(+d.retentionDays||400)+' days.</div>';
+    '<div class="act-fine">'+escH(T('AMV records the kind of browser and the country, never your IP address or anything that identifies your device.'))+' '+escH(_tf('The last {0} events are kept for {1} days.', +d.kept||100, +d.retentionDays||400))+'</div>';
 
   on(document.getElementById('act-signout-all'),'click',()=>_actSignOutEverywhere());
   on(document.getElementById('act-export'),'click',()=>{
@@ -44391,9 +44391,9 @@ function _actPaint(host, d){
       a.download = 'amv-account-activity.json';
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
-      const s = document.getElementById('act-say'); if(s) s.textContent = 'Downloaded.';
+      const s = document.getElementById('act-say'); if(s) s.textContent = T('Downloaded.');
     }catch(e){
-      const s = document.getElementById('act-say'); if(s) s.textContent = 'Your browser blocked the download.';
+      const s = document.getElementById('act-say'); if(s) s.textContent = T('Your browser blocked the download.');
     }
   });
 }

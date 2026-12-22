@@ -125,7 +125,7 @@ function _openAdmin(){
   });
 }
 try{ window._openAdmin=_openAdmin; }catch(e){}
-function askAmv(){ setTab('chat'); setTimeout(()=>{ const ta=document.getElementById('mta'); if(ta){ta.value='I need help with: ';ta.focus();} },150); }
+function askAmv(){ setTab('chat'); setTimeout(()=>{ const ta=document.getElementById('mta'); if(ta){ta.value=T('I need help with:')+' ';ta.focus();} },150); }
 /* In-app feedback: bug reports & feature suggestions. Stored locally and surfaced
    to the operator in the admin, and sent to a support email/endpoint if configured. */
 function openFeedback(kind){
@@ -142,7 +142,7 @@ function openFeedback(kind){
     '<div class="ov" id="fb-bg"><div class="fb-modal" role="dialog" aria-modal="true" aria-labelledby="fb-t">'+
       '<div class="fb-title" id="fb-t">'+(isBug?'Report a bug':'Suggest a feature')+'</div>'+
       '<p class="fb-sub">'+(isBug?'What went wrong? The more detail, the faster we can fix it.':'What would make AMV better for you?')+'</p>'+
-      '<div class="fb-types"><button class="fb-type'+(isBug?' on':'')+'" data-fbk="bug">\uD83D\uDC1E Bug</button><button class="fb-type'+(!isBug?' on':'')+'" data-fbk="idea">\uD83D\uDCA1 Idea</button></div>'+
+      '<div class="fb-types"><button class="fb-type'+(isBug?' on':'')+'" data-fbk="bug">\uD83D\uDC1E '+escH(T('Bug'))+'</button><button class="fb-type'+(!isBug?' on':'')+'" data-fbk="idea">\uD83D\uDCA1 '+escH(T('Idea'))+'</button></div>'+
       '<textarea id="fb-text" class="inp" rows="5" placeholder="'+(isBug?'When I click\u2026 I expected\u2026 but instead\u2026':'It would be great if AMV could\u2026')+'"></textarea>'+
       '<input id="fb-email" class="inp" style="margin-top:10px" placeholder="Your email (optional - so we can follow up)" value="'+escH((S.user&&S.user.email)||'')+'">'+
       '<p class="fb-err" id="fb-err" role="alert" hidden></p>'+
@@ -194,7 +194,7 @@ function openFeedback(kind){
     } else if(sent && sent.ok){
       /* It IS on the server and an operator will see it in the inbox; what we
          cannot promise is that anybody was paged about it tonight. */
-      toast('Thank you - your report was received.'+(_supportEmail()?' If it is urgent, email '+_supportEmail()+' as well.':''),'success',6000);
+      toast(T('Thank you - your report was received.')+(_supportEmail()?' '+_tf('If it is urgent, email {0} as well.',_supportEmail()):''),'success',6000);
     }
     void res;
   });
@@ -225,6 +225,13 @@ try{ window.openFeedback=openFeedback; }catch(e){}
 /* An item may be [text, tab]: a link to where the change is (Build 24
    audit A57 - only shipped changes, dated, each leading to its screen). */
 const CHANGELOG=[
+  { v:'2.7', date:'2026-12-22', title:'What you make, and where it goes', items:[
+    ['A page made in chat is one card: it opens working, with its code beside it','chat'],
+    ['A job can send its message from your own Slack or mailbox, once you approve it','crew'],
+    ['A team sees what each seat costs, who has one and how many are left','team'],
+    ['Choosing a plan is a page of its own, and cancelling is one press','plans'],
+    'Arabic and Urdu read the right way round everywhere, in files and emails too',
+    'Dates and numbers are written in the language you chose' ] },
   { v:'2.6', date:'2026-12-16', title:'Prices you can trust, and work that waits for you', items:[
     ['Plans quote what you will actually be charged, in the currency it is charged in','plans'],
     ['Team shows the price per person and the total as you choose how many','team'],
@@ -238,23 +245,6 @@ const CHANGELOG=[
     'Email me when AMV is done - for long answers and builds you walk away from',
     'More room for your chats: the account menu is the avatar at the top right, and the status line only appears when something is wrong',
     'Crew opens noticeably faster on phones' ] },
-  { v:'2.4', date:'2026-01-15', title:'Share, install, and export', items:[
-    'Share any conversation with a private read-only link',
-    'Install AMV as an app on your phone or desktop (PWA)',
-    'Export all your data anytime from Settings \u2192 Privacy',
-    'In-app bug reports and feature suggestions in the Help Center' ] },
-  { v:'2.3', date:'2026-01-08', title:'Speaks your language', items:[
-    'Full interface translation across 17 languages',
-    'Automatic language detection on first visit',
-    'Right-to-left support for Arabic and Urdu' ] },
-  { v:'2.2', date:'2026-01-02', title:'Smarter billing & usage', items:[
-    'In-app invoice history and payment management',
-    '14-day activity trend on your Usage dashboard',
-    'Clearer plan limits with contextual upgrade prompts' ] },
-  { v:'2.1', date:'2025-12-20', title:'Crew works while you sleep', items:[
-    'Standing jobs - schedule AMV to email you news, reports and summaries',
-    'Approval queue so nothing sends without your OK',
-    'A refreshed, friendlier design across the whole app' ] },
 ];
 function _latestVersion(){ return CHANGELOG.length?CHANGELOG[0].v:''; }
 function _whatsNewUnread(){ try{ return (loadStr('amv_changelog_seen')||'')!==_latestVersion(); }catch(e){ return false; } }
@@ -1076,13 +1066,13 @@ try{ if(_analyticsAllowed()) _analyticsInit(); }catch(e){}
   window.toggleVoice = function(){
     const btn = $('voice-btn');
     if(!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)){
-      toast('Voice needs Chrome or Edge','error',4000); return;
+      toast(T('This browser cannot listen. Chrome, Edge and Safari can.'),'error',4000); return;
     }
     if(window._isRecording){ try{ window._voiceRec && window._voiceRec.stop(); }catch(e){} return; }
     if(navigator.mediaDevices && navigator.mediaDevices.getUserMedia){
       navigator.mediaDevices.getUserMedia({audio:true})
         .then(s=>{ s.getTracks().forEach(t=>t.stop()); _amvStartVoice(btn); })
-        .catch(err=>{ if(err.name==='NotAllowedError') toast('Microphone blocked - allow in browser settings','error',5000); else _amvStartVoice(btn); });
+        .catch(err=>{ if(err.name==='NotAllowedError') toast(T('The microphone is blocked. Allow it in your browser\u2019s settings.'),'error',5000); else _amvStartVoice(btn); });
     } else _amvStartVoice(btn);
   };
 })();
@@ -1093,7 +1083,7 @@ function _amvStartVoice(btn){
   window._voiceRec.continuous = true;
   window._voiceRec.interimResults = true;
   window._voiceRec.lang = _speechLang();
-  window._voiceRec.onstart = ()=>{ window._isRecording=true; if(btn){btn.classList.add('rec');} toast('Listening - click mic to stop','info',4000); };
+  window._voiceRec.onstart = ()=>{ window._isRecording=true; if(btn){btn.classList.add('rec');} toast(T('Listening. Press the microphone to stop.'),'info',4000); };
   window._voiceRec.onresult = e=>{
     let final='', interim='';
     for(let i=e.resultIndex;i<e.results.length;i++){
@@ -1115,10 +1105,10 @@ function _amvStartVoice(btn){
   };
   window._voiceRec.onerror = e=>{
     window._isRecording=false; if(btn) btn.classList.remove('rec');
-    const m={'not-allowed':'Mic blocked - allow in browser settings','no-speech':'No speech detected','audio-capture':'No microphone found'};
-    if(e.error!=='aborted') toast(m[e.error]||'Voice error: '+e.error,'error',4000);
+    const m={'not-allowed':'The microphone is blocked. Allow it in your browser\u2019s settings.','no-speech':'Nothing was heard.','audio-capture':'No microphone was found.'};
+    if(e.error!=='aborted') toast(m[e.error]?T(m[e.error]):T('AMV stopped listening. Press the microphone to try again.')+' ('+e.error+')','error',4000);
   };
-  try{ window._voiceRec.start(); } catch(e){ toast('Voice failed: '+e.message,'error'); }
+  try{ window._voiceRec.start(); } catch(e){ toast(T('AMV could not start listening.')+_whySaid(e),'error'); }
 }
 
 /* 2. GOOGLE OAUTH.

@@ -35759,10 +35759,14 @@ async function _userEvent(env, request, email, kind, detail, opts) {
     const dev = _deviceLabel(request); if (dev) ev.dev = dev;
     if (cf.country) ev.country = String(cf.country).slice(0, 2);
     if (detail && typeof detail === 'object') {
-      // Only short, non-identifying extras - this record is shown back to the user.
-      for (const k of ['plan', 'from', 'to', 'reason', 'count']) {
+      /* Only short extras that name nobody else - this record is shown back to the user.
+         Which way renewal was turned, how somebody got in, the end of the new phone number,
+         which passkey, which shop and how much were all sent here and dropped, so the list
+         said "changed" and could not say how (found Dec 22). */
+      for (const k of ['plan', 'from', 'to', 'reason', 'count', 'via', 'with', 'name', 'endsWith', 'store', 'total', 'currency']) {
         if (detail[k] != null) ev[k] = String(detail[k]).slice(0, 40);
       }
+      if (typeof detail.on === 'boolean') ev.on = detail.on;
     }
     const key = `alog:${em}`;
     let list = [];

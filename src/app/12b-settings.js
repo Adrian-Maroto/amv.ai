@@ -498,7 +498,7 @@ function renderSettingsView(){
         '<div class="set-search-wrap"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>'+
           '<input id="set-search" class="set-search" type="search" name="amv-settings-search" placeholder="Search settings\u2026" value="'+escH(S._setSearch||'')+'" autocomplete="off">'+
         '</div>'+
-        '<div class="settings-nav-list">'+navHtml+(noMatch?'<div class="sn-empty">No settings match \u201c'+escH(q)+'\u201d</div>':'')+'</div>'+
+        '<div class="settings-nav-list">'+navHtml+(noMatch?'<div class="sn-empty">'+escH(_tf('No settings match \u201c{0}\u201d',q))+'</div>':'')+'</div>'+
       '</div>'+
       '<div class="settings-content"><div class="set-pane" id="set-pane"></div></div>'+
     '</div>';
@@ -547,7 +547,7 @@ function _renderWidgetPane(pane){
     pane.innerHTML=
       '<h2 class="set-title">Website Widget</h2>'+
       '<div class="set-sub">Add an AMV chat bubble to any website with one line of code.</div>'+
-      '<div class="wb">Connect your backend first (Settings \u2192 AI Connection and sign in). The widget\u2019s config and public key live on your server so it works securely on the open web.</div>';
+      '<div class="wb">'+escH(T('Sign in to AMV to set up your widget. Its settings are kept in your account.'))+'</div>';
     return;
   }
   pane.innerHTML=
@@ -563,7 +563,7 @@ function _renderWidgetPane(pane){
       const d=await r.json();
       if(d&&d.config) cfg=d.config;
     }catch(e){}
-    if(!cfg){ body.innerHTML='<div class="wb">Couldn\u2019t load the widget config. Make sure your backend is deployed with the latest code, then reload.</div>'; return; }
+    if(!cfg){ body.innerHTML='<div class="wb">'+escH(T('The widget settings could not be loaded. Check your connection and try again.'))+'</div>'; return; }
     _WIDGET_CFG=cfg;
     if(!(await _widgetFormLoad())){ body.innerHTML='<div class="wb">'+escH(T('The widget settings could not be loaded. Check your connection and try again.'))+'</div>'; return; }
     window._paintWidgetForm(body, cfg, base);

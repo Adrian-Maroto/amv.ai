@@ -140,8 +140,8 @@ function _refPaint(body, d){
   }
 
   const rows = (d.rewards || []).slice().reverse().map(r =>
-    '<div class="ref-row"><span>'+ (r.kind === 'joined' ? 'Joined through an invite' : 'Someone you invited started using AMV') +'</span>'+
-    '<span class="ref-row-v">+'+ _refTokens(r.tokens) +' tokens<span class="ref-exp">until '+ escH(_refWhen(r.expiresAt)) +'</span></span></div>'
+    '<div class="ref-row"><span>'+ escH(T(r.kind === 'joined' ? 'Joined through an invite' : 'Someone you invited started using AMV')) +'</span>'+
+    '<span class="ref-row-v">'+ escH(_tf('+{0} tokens', _refTokens(r.tokens))) +'<span class="ref-exp">'+ escH(_tf('until {0}', _refWhen(r.expiresAt))) +'</span></span></div>'
   ).join('');
 
   body.innerHTML =
@@ -154,18 +154,17 @@ function _refPaint(body, d){
     '</div>'+
     '<div class="ref-say" id="ref-say" role="status" aria-live="polite"></div>'+
     '<div class="ref-note">'+
-      'Both of you get <b>'+ escH(per) +' extra tokens a month</b> once they have used AMV for real - at least '+
-      escH(_refTokens(d.qualifyTokens)) +' tokens and '+ escH(String(d.minAgeHours || 24)) +' hours after signing up. '+
-      'That wait is on purpose: it is what stops invite links being farmed, and it is why the reward is worth giving.'+
+      escH(_tf('Both of you get {0} extra tokens a month once they have used AMV for real: at least {1} tokens, and {2} hours after signing up.', per, _refTokens(d.qualifyTokens), d.minAgeHours || 24)) +' '+
+      escH(T('The wait is on purpose: it is what stops invite links being farmed, and why the reward is worth giving.')) +
     '</div>'+
     '<div class="ref-stats">'+
       '<div class="ref-stat"><div class="ref-stat-n">'+ earned +' / '+ max +'</div><div class="ref-stat-l">Active rewards</div></div>'+
       '<div class="ref-stat"><div class="ref-stat-n">+'+ _refTokens(d.bonusTokens) +'</div><div class="ref-stat-l">Extra tokens this month</div></div>'+
-      '<div class="ref-stat"><div class="ref-stat-n">'+ (+d.windowDays || 90) +' days</div><div class="ref-stat-l">Each reward lasts</div></div>'+
+      '<div class="ref-stat"><div class="ref-stat-n">'+ escH(_tf('{0} days', +d.windowDays || 90)) +'</div><div class="ref-stat-l">Each reward lasts</div></div>'+
     '</div>'+
     (rows ? '<h3 style="margin-top:18px">Rewards</h3><div class="ref-rows">'+rows+'</div>'
           : '<div class="ref-empty">No rewards yet. Nothing is counted until an invited account genuinely uses AMV.</div>')+
-    (earned >= max && max ? '<div class="ref-cap">You are holding the maximum '+max+' rewards. As older ones expire, new invites can earn again.</div>' : '')+
+    (earned >= max && max ? '<div class="ref-cap">'+escH(_tf('You are holding the maximum of {0} rewards. As older ones expire, new invites can earn again.', max))+'</div>' : '')+
     '<div class="ref-fine">Rewards are extra capacity, never money or a plan change. Invites from your own devices do not count.</div>';
 
   const say = (m)=>{ const el = document.getElementById('ref-say'); if(el) el.textContent = m; };
@@ -173,18 +172,17 @@ function _refPaint(body, d){
     const val = link || code;
     try{
       await navigator.clipboard.writeText(val);
-      say('Link copied.');
-      toast('Invite link copied','success',2000);
+      say(T('Link copied'));
     }catch(e){
       // Clipboard is blocked in plenty of real browsers. Select the text so it
       // can still be copied by hand rather than pretending it worked.
       const f = document.getElementById('ref-link');
       if(f){ f.focus(); f.select(); }
-      say('Copy was blocked by your browser - the link is selected, press Ctrl+C or Cmd+C.');
+      say(T('Your browser blocked copying. The link is selected: press Ctrl+C or Cmd+C.'));
     }
   });
   on(document.getElementById('ref-share'),'click',()=>{
-    try{ navigator.share({ title:'AMV', text:'I use AMV - here is my invite link.', url: link || undefined }); }catch(e){}
+    try{ navigator.share({ title:'AMV', text:T('I use AMV. Here is my invite link.'), url: link || undefined }); }catch(e){}
   });
 }
 try{ window._renderInvitePane = _renderInvitePane; }catch(e){}

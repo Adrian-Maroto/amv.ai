@@ -71,7 +71,7 @@ section('A parent sees who they carry, and what they can spend');
   const t = await view();
   ok(/kid@x\.com/.test(t), 'the child is listed by account', /kid@x/.test(t));
   ok(/Monthly limit/.test(t), 'with the money control on the same screen');
-  ok(/Can buy things/.test(t), 'and buying');
+  ok(!/Can buy things|marketplace/i.test(t), 'and no switch for a marketplace that is gone');
   ok(/Can take money out/.test(t), 'and taking money out');
   ok(/1 of 5 accounts used/.test(t), 'and how many places are left', t.match(/\d of \d accounts/));
 

@@ -390,7 +390,7 @@ function _shareArtifact(art){
       '</div>'+
     '</div>';
   ovr.classList.add('on');
-  on($('art-share-copy'),'click',()=>{ _copyText(link).then(()=>{ const b=$('art-share-copy'); if(b){b.textContent=T('Copied');setTimeout(()=>b.textContent=T('Copy'),1500);} }); });
+  _copyButton('art-share-copy', link);
   on($('art-share-native'),'click',()=>{ if(navigator.share){ navigator.share({title:art.title||'AMV artifact',url:link}).catch(()=>{}); } else { _copyText(link).then(()=>toast('Link copied','success')); } });
   on($('art-share-open'),'click',()=>{ try{ window.open(link,'_blank','noopener'); }catch(e){} });
   on($('art-share-dl'),'click',()=>{ closeOvr(); _artifactDownload(art); });

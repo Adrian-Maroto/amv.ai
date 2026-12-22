@@ -24,6 +24,7 @@ const ACT_LABEL = {
      intruder would do to keep a real owner out, so it is worth a second look. */
   session_ended:          ['A sign-in was ended from the device list', 'warn'],
   account_created:        ['Account created', ''],
+  email_verified:         ['Email address confirmed', ''],
   password_changed:       ['Password changed', 'warn'],
   /* Toned, every one: adding a passkey or turning two-step off is exactly what
      somebody keeping a stolen account would do, and the owner looking at this
@@ -81,41 +82,48 @@ const ACT_LABEL = {
      row can say which number without putting one on a screen. */
   phone_changed:          ['The phone number for texting was changed', 'warn'],
 };
+/* How somebody got in, in the words the server records it by. */
+const ACT_HOW = { Google:'Signed in with Google', 'company sign-in':'Signed in through your company', passkey:'Signed in with a passkey',
+  'recovery code':'Signed in with a recovery code', 'authenticator app':'Signed in with a code from an authenticator app', code:'Signed in with a code AMV emailed' };
+/* One sentence for each line, with what it is about in its own slot, so it can be said in
+   any language. Glued together from pieces ("Plan changed" + " to " + plan) it could not. */
 function _actLabel(ev){
-  const m = ACT_LABEL[ev.kind];
-  let text = m ? m[0] : String(ev.kind || 'Activity').replace(/_/g, ' ');
-  if(ev.kind === 'plan_changed' && ev.plan) text += ' to ' + ev.plan;
-  /* Which way and how much. Somebody checking whether a trade was theirs needs
-     the numbers, not the fact that something happened. */
-  if(ev.kind === 'trade_placed' && ev.usd)
-    text += ': ' + (ev.side ? ev.side + ' ' : '') + '$' + ev.usd + (ev.market ? ' on ' + ev.market : '');
+  const m = ACT_LABEL[ev.kind], k = ev.kind;
+  let text = m ? T(m[0]) : String(k || 'Activity').replace(/_/g, ' ');
+  if(k === 'plan_changed' && ev.plan) text = _tf('Plan changed to {0}', PLANS[ev.plan] ? _planName(ev.plan) : ev.plan);
   /* "Auto-renew changed" is half an answer to "was that me?". Which way it
      went is the other half, and it is the half that says whether a plan is
      about to end. */
-  if(ev.kind === 'autorenew_changed' && typeof ev.on === 'boolean') text = 'Auto-renew turned ' + (ev.on ? 'on' : 'off');
-  if(ev.kind === 'signed_in' && ev.reason) text += ' with ' + ev.reason;
+  if(k === 'autorenew_changed' && typeof ev.on === 'boolean') text = T(ev.on ? 'Auto-renew turned on' : 'Auto-renew turned off');
+  if(k === 'signed_in'){ const h = ACT_HOW[ev.reason || ev.via || ev.with]; if(h) text = T(h); }
+  if(k === 'sign_in_failed' && ev.reason) text = T(ev.reason === 'wrong password' ? 'Failed sign-in attempt: wrong password' : 'Failed sign-in attempt: a passkey was used out of order, so it may have been copied');
+  if((k === 'passkey_added' || k === 'passkey_removed') && ev.name) text = _tf(k === 'passkey_added' ? 'A passkey was added: {0}' : 'A passkey was removed: {0}', ev.name);
+  if(k === 'session_ended' && ev.from) text = _tf('A sign-in was ended from the device list: {0}', _devSay(ev.from));
+  if(k === 'purchase' && ev.store) text = ev.total ? _tf('AMV bought something for you: {0}, {1}', ev.store, _actMoney(ev.total, ev.currency)) : _tf('AMV bought something for you: {0}', ev.store);
   /* Which number, without putting one on a screen. Somebody reading this row is
      asking "was that me?", and the last four digits is the whole of what they
      need to answer it. */
-  if(ev.kind === 'phone_changed' && ev.endsWith) text += ' (now ending ' + ev.endsWith + ')';
+  if(k === 'phone_changed' && ev.endsWith) text = _tf('The phone number for texting was changed. It now ends in {0}.', ev.endsWith);
   return { text, tone: m ? m[1] : '' };
 }
+function _actMoney(n, c){ try{ return new Intl.NumberFormat(_loc(), { style:'currency', currency:String(c || 'USD').toUpperCase() }).format(+n); }catch(e){ return n + ' ' + (c || ''); } }
+/* "Chrome on Mac", as the server keeps it. */
+function _devSay(d){ const m = /^(.+?) on (.+)$/.exec(String(d || '')); return m ? _tf('{0} on {1}', m[1], m[2]) : String(d || ''); }
 function _actWhen(ts){
-  const d = new Date(ts), now = Date.now(), diff = now - ts;
-  if(diff < 60000) return 'Just now';
-  if(diff < 3600000) return Math.floor(diff/60000) + ' min ago';
-  if(diff < 86400000) return Math.floor(diff/3600000) + 'h ago';
-  try{ return d.toLocaleString(_loc(),{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}); }
-  catch(e){ return d.toISOString().slice(0,16).replace('T',' '); }
+  const diff = Date.now() - ts;
+  if(diff < 60000) return T('Just now');
+  return diff < 86400000 ? amvAgo(ts) : _dateIn(ts, {month:'short',day:'numeric',hour:'numeric',minute:'2-digit'});
 }
-/* The country code the edge saw, as a flag plus the code. Never invented: if
-   the server did not record one, nothing is shown. */
+/* A country in the person's language. */
+function _regionSay(c){ try{ return c ? new Intl.DisplayNames([_loc() || 'en'], { type:'region' }).of(String(c).toUpperCase()) : ''; }catch(e){ return c || ''; } }
+/* The country the edge saw, as a flag and its name. Never invented: if the
+   server did not record one, nothing is shown. */
 function _actWhere(ev){
   const cc = String(ev.country || '').toUpperCase();
   if(!/^[A-Z]{2}$/.test(cc)) return '';
   let flag = '';
   try{ flag = String.fromCodePoint(...[...cc].map(c => 0x1F1E6 + c.charCodeAt(0) - 65)) + ' '; }catch(e){}
-  return flag + cc;
+  return flag + _regionSay(cc);
 }
 
 function _renderActivityBlock(host){
@@ -138,7 +146,7 @@ function _actPaint(host, d){
   const rows = evs.map(ev=>{
     const L = _actLabel(ev);
     const where = _actWhere(ev);
-    const meta = [ev.dev || '', where].filter(Boolean).join(' · ');
+    const meta = [_devSay(ev.dev), where].filter(Boolean).join(' \u00b7 ');
     return '<div class="act-row'+(L.tone?' '+L.tone:'')+'">'+
       '<div class="act-main"><div class="act-what">'+escH(L.text)+'</div>'+
       (meta ? '<div class="act-meta">'+escH(meta)+'</div>' : '<div class="act-meta act-unknown">Device not recorded</div>')+
@@ -148,8 +156,7 @@ function _actPaint(host, d){
   const failed = evs.filter(e=>e.kind==='sign_in_failed').length;
 
   host.innerHTML =
-    (failed >= 3 ? '<div class="act-alert" role="alert">'+failed+' failed sign-in attempts are in this list. '+
-       'If none of them were you, change your password and sign out of all devices.</div>' : '')+
+    (failed >= 3 ? '<div class="act-alert" role="alert">'+escH(_tf('There are {0} failed sign-in attempts in this list. If none of them were you, change your password and sign out of all devices.', failed))+'</div>' : '')+
     (rows ? '<div class="act-rows">'+rows+'</div>'
           : '<div class="act-off">Nothing recorded yet. Sign-ins, password changes and plan changes will appear here.</div>')+
     '<div class="act-actions">'+
@@ -157,8 +164,7 @@ function _actPaint(host, d){
       '<button class="btn bs" id="act-export" type="button">Download this log</button>'+
     '</div>'+
     '<div class="act-say" id="act-say" role="status" aria-live="polite"></div>'+
-    '<div class="act-fine">AMV records the browser family and the country the request came from - never your IP address, '+
-      'and never a full device fingerprint. The last '+(+d.kept||100)+' events are kept for '+(+d.retentionDays||400)+' days.</div>';
+    '<div class="act-fine">'+escH(T('AMV records the kind of browser and the country, never your IP address or anything that identifies your device.'))+' '+escH(_tf('The last {0} events are kept for {1} days.', +d.kept||100, +d.retentionDays||400))+'</div>';
 
   on(document.getElementById('act-signout-all'),'click',()=>_actSignOutEverywhere());
   on(document.getElementById('act-export'),'click',()=>{
@@ -173,9 +179,9 @@ function _actPaint(host, d){
       a.download = 'amv-account-activity.json';
       document.body.appendChild(a); a.click(); a.remove();
       setTimeout(()=>URL.revokeObjectURL(a.href), 4000);
-      const s = document.getElementById('act-say'); if(s) s.textContent = 'Downloaded.';
+      const s = document.getElementById('act-say'); if(s) s.textContent = T('Downloaded.');
     }catch(e){
-      const s = document.getElementById('act-say'); if(s) s.textContent = 'Your browser blocked the download.';
+      const s = document.getElementById('act-say'); if(s) s.textContent = T('Your browser blocked the download.');
     }
   });
 }

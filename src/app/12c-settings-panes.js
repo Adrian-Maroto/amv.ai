@@ -104,7 +104,7 @@ async function connectIntegration(id){
      connected-accounts list has not loaded - which is a reason to wait, not a
      reason to run a different flow and call it connecting. */
   if(id==='google'){
-    toast('AMV could not reach the Connections list, so it cannot start a Google connection yet. Reload and try again from Settings - Connections.','info',7000);
+    toast(T('AMV could not read the Connections list, so Google cannot be connected yet. Reload the page and try again.'),'info',7000);
     return;
   }
   // SMS uses the phone link flow
@@ -128,15 +128,14 @@ async function connectIntegration(id){
        reason to think they need to revoke. Worse than a button that does
        nothing, because it changes something outside AMV. */
     if(!_OAUTH_COMPLETABLE.has(id)){
-      toast(m.name+' sign-in is not finished yet, so AMV will not send you to approve it. '+
-            'Approving would grant '+m.name+' access that AMV has nowhere to receive - you would be giving away permissions for nothing.','info',8000);
+      toast(_tf('{0} cannot be connected here yet, so AMV will not send you to approve it: you would be giving away access for nothing.',m.name),'info',8000);
       return;
     }
     const url = await _oauthUrl(id, clientId);
     if(url){ _openOAuthPopup(url, id); return; }
   }
   // Not configured by the operator yet - honest message, no fake "connected"
-  toast(m.name+' isn\u2019t connected yet. It needs its API key added by the operator in Settings first - once that\u2019s done, Connect opens '+m.name+'\u2019s secure approval popup (nothing for you to paste).','info',6000);
+  toast(_tf('{0} cannot be connected here yet. Once it is switched on for this AMV, Connect opens its own sign-in and there is nothing for you to paste.',m.name),'info',6000);
 }
 /* The providers whose approval AMV can actually complete FROM THIS PAGE - and
    the answer is now none of them.
@@ -178,8 +177,8 @@ async function _oauthUrl(id, clientId){
 function _openOAuthPopup(url, id){
   const w=560,h=680,left=(screen.width-w)/2,top=(screen.height-h)/2;
   const pop=window.open(url,'amv_oauth_'+id,'width='+w+',height='+h+',left='+left+',top='+top);
-  if(!pop){ toast('Allow popups to connect.','error'); return; }
-  toast('Approve access in the popup to finish connecting.','info',5000);
+  if(!pop){ toast(T('Allow popups to connect.'),'error'); return; }
+  toast(T('Approve access in the popup to finish connecting.'),'info',5000);
   // the backend OAuth callback marks the integration connected; we poll briefly
   const meta=INTEGRATION_META[id];
   let tries=0;
@@ -190,32 +189,32 @@ function _openOAuthPopup(url, id){
        here is a provider whose token this browser really does hold, so the
        question is whether that key has appeared. */
     const seen = !!(meta.key && loadStr(meta.key));
-    if(seen){ clearInterval(iv); toast(meta.name+' connected!','success'); _refreshIntegrationsUI(); }
+    if(seen){ clearInterval(iv); toast(_tf('{0} is connected.',meta.name),'success'); _refreshIntegrationsUI(); }
     if(tries>60 || (pop&&pop.closed)){ clearInterval(iv); _refreshIntegrationsUI(); }
   },1000);
 }
 async function connectSms(){
-  const phone = await showTextPromptAsync('Enter your mobile number (with country code) to run AMV by text:');
+  const phone = await showTextPromptAsync(T('Your mobile number, with its country code. You can then text AMV from it:'));
   if(!phone) return;
   const clean = phone.replace(/[^\d+]/g,'');
-  if(clean.replace(/\D/g,'').length<10){ showError('Enter a valid mobile number with country code.'); return; }
-  if(!(window.AMV_API && AMV_API.live)){ toast('SMS needs the backend connected.','error',5000); return; }
+  if(clean.replace(/\D/g,'').length<10){ showError(T('That is not a full mobile number. Start with the country code, like +34 600 000 000.')); return; }
+  if(!(window.AMV_API && AMV_API.live)){ toast(T('Sign in to AMV first to link your number.'),'error',5000); return; }
   try{
     const r1=await AMV_API._fetch('/sms/register',{method:'POST',body:JSON.stringify({phone:clean})});
     const d1=await r1.json().catch(()=>({}));
-    if(r1.status===503 || d1.code==='sms_unconfigured'){ toast('SMS is not switched on for this workspace yet.','error',5000); return; }
-    if(r1.status===409){ toast(d1.error||'That number is already linked to another account.','error',5000); return; }
-    if(!d1.pending){ toast(d1.error||'Could not start SMS linking.','error',5000); return; }
-    const code=await showTextPromptAsync('Enter the 6-digit code AMV just texted to '+clean+':');
+    if(r1.status===503 || d1.code==='sms_unconfigured'){ toast(T('Text messages are not switched on yet.'),'error',5000); return; }
+    if(r1.status===409){ toast(T(d1.error||'That number is already linked to another account.'),'error',5000); return; }
+    if(!d1.pending){ toast(T(d1.error||'Your number could not be linked just now. Check your connection and try again.'),'error',5000); return; }
+    const code=await showTextPromptAsync(_tf('Enter the 6-digit code AMV just texted to {0}:',clean));
     if(!code) return;
     const r2=await AMV_API._fetch('/sms/register',{method:'POST',body:JSON.stringify({phone:clean, code:String(code).replace(/\D/g,'')})});
     const d2=await r2.json().catch(()=>({}));
     if(r2.status===200 && d2.verified){
       saveStr('amv_sms_phone',clean);
-      toast('Number verified and linked!','success',5000);
+      toast(T('Your number is linked. You can text AMV from it now.'),'success',5000);
       _refreshIntegrationsUI();
-    } else { toast(d2.error||'That code did not match. Try linking again.','error',5000); }
-  }catch(e){ toast('Could not link right now. SMS needs the backend connected.','error',5000); }
+    } else { toast(T(d2.error||'That code did not match. Try linking again.'),'error',5000); }
+  }catch(e){ toast(T('Your number could not be linked just now. Check your connection and try again.'),'error',5000); }
 }
 function disconnectIntegration(id){
   const m=INTEGRATION_META[id]; if(!m) return;
@@ -226,7 +225,7 @@ function disconnectIntegration(id){
   if(id==='canvas'){
     (async () => {
       try{
-        await AMV_API._wrote('/v1/school/disconnect', {}, 'Your school could not be disconnected.');
+        await AMV_API._wrote('/v1/school/disconnect', {}, T('Your school could not be disconnected.'));
         try{ localStorage.removeItem(_scopeKey('amv_canvas')); }catch(e){}
         toast('Your school is disconnected and the token is deleted.','info',5000);
       }catch(e){ toast(e.message,'error',6000); }

@@ -41,12 +41,12 @@
   "es": "Ver prompts guardados",
   "zh": "浏览已保存的提示词",
   "hi": "सहेजे गए प्रॉम्प्ट देखें",
-  "ar": "تصفّح الأوامر المحفوظة",
+  "ar": "تصفّح الموجِّهات المحفوظة",
   "pt": "Ver prompts salvos",
   "fr": "Parcourir les prompts enregistrés",
   "de": "Gespeicherte Prompts ansehen",
   "ja": "保存したプロンプトを見る",
-  "ru": "Сохранённые подсказки",
+  "ru": "Посмотреть сохранённые промпты",
   "id": "Jelajahi prompt tersimpan",
   "bn": "সংরক্ষিত প্রম্পট দেখুন",
   "ur": "محفوظ پرامپٹس دیکھیں",
@@ -54,7 +54,7 @@
   "vi": "Xem câu lệnh đã lưu",
   "it": "Sfoglia i prompt salvati",
   "ko": "저장한 프롬프트 보기",
-  "ta": "சேமித்த தூண்டுதல்களை உலாவு"
+  "ta": "சேமித்த தூண்டல்களை உலாவு"
  },
  "Budget pace & spending review": {
   "es": "Ritmo del presupuesto y revisión de gastos",
