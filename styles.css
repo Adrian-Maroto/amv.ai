@@ -19487,7 +19487,7 @@ html:not(.fs-scaled) #cm .mb.ai .mtbl-t :is(th,td){font-size:1rem}
 .tseat-sum{margin:var(--sp-3) 0 0}
 .tseat-sum div{display:flex;justify-content:space-between;align-items:baseline;gap:var(--sp-3);padding:var(--sp-2) 0;border-top:1px solid var(--bd);font-size:var(--t-base);line-height:1.5}
 .tseat-sum dt{color:var(--mu)}
-.tseat-sum dd{margin:0;font-weight:600;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
+.tseat-sum dd{margin:0;font-weight:600;text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}
 .tseat-note{margin:var(--sp-2) 0 0;color:var(--mu);font-size:var(--t-sm);line-height:1.55;text-wrap:pretty}
 .tseat-note:empty,.tseat-note[hidden],.team-inv-row[hidden]{display:none}
 .tseat-bad{color:var(--tx)}
@@ -19498,7 +19498,7 @@ html:not(.fs-scaled) #cm .mb.ai .mtbl-t :is(th,td){font-size:1rem}
   .seat-facts{display:block}
   .seat-facts .set-fact{display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:var(--sp-3);padding:var(--sp-2) 0;border:0;border-radius:0;background:none}
   .seat-facts .set-fact + .set-fact{border-top:1px solid var(--bd)}
-  .seat-facts .set-fact > div{margin:0;font-size:var(--t-base);text-align:right}
+  .seat-facts .set-fact > div{margin:0;font-size:var(--t-base);text-align:end}
   .seat-facts .set-fact > .set-fact-k{text-align:start}
   .seat-facts .set-fact > .set-fact-s{grid-column:1/-1;font-size:var(--t-sm)}
   .team-p:has(.btn){flex-direction:column;align-items:stretch!important}
@@ -19511,3 +19511,24 @@ html:not(.fs-scaled) #cm .mb.ai .mtbl-t :is(th,td){font-size:1rem}
    a grey arc hung over a square: the picture had lost its corners. */
 #anav button#nav-av,#anav button#nav-av:hover{box-shadow:none!important}
 #nav-av > :is(svg,img){border-radius:var(--r-md)}
+
+/* ── LAYER A575 - The rest of the Team screen (Dec 22) ──
+   Plain text fields had no outline beside fields that have one, the two choices
+   of engine were squeezed by circles ninety pixels wide, a Save button touched
+   the box under it, and the buttons on a task were nineteen pixels high. */
+body .vi .sf input[type="text"]{border:1px solid var(--ds-hair2)!important;border-radius:var(--r-lg)!important}
+.team-eng-mode input,.team-eng-row input{width:auto;flex:none;margin:0}
+.team-eng-say:not(:empty){margin-top:var(--sp-2)}
+.team-eng > .team-eng-say + .team-eng-row{margin-top:var(--sp-4)}
+.team-eng > .team-eng-row + .team-eng-row{margin-top:var(--sp-2)}
+#sso-say:empty{display:none}
+.team-sso-form .lbl{margin-bottom:calc(-1 * var(--sp-2))}
+#team-sso-body .team-sso-step{margin-top:var(--sp-4)}
+.tt-card .tt-mini{min-height:32px;padding:0 var(--sp-3);font-size:var(--t-sm)}
+.team-log-export .tt-mini{font-size:var(--t-sm)}
+@media (max-width:900px),(pointer:coarse){.tt-card .tt-mini{min-height:44px;min-width:44px}}
+/* The arrow of a menu has a place of its own, at the end of the words whichever
+   way they are read. It was drawn over the longest choice, and in Arabic and
+   Urdu over the first letters of every one. */
+:is(.vi,#set-modal,#ovr) select{padding-inline-end:28px!important}
+[dir="rtl"] :is(.vi,#set-modal,#ovr) select{background-position:9px center!important}

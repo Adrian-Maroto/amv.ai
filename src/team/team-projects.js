@@ -209,7 +209,7 @@ function _renderTeamManageNow(vc, team){
     '<p class="vsub">'+escH(youAre[role]||'')+'</p>'+
     (role==='viewer'?'<p class="vsub">'+escH(T('As a viewer you can read everything the team shares and its projects. Ask an owner or admin if you need to change them.'))+'</p>':'')+
     (seatless?'<p class="vsub">'+escH(T('There is no seat for you right now, so you are using your own plan. Ask the owner to add one.'))+'</p>':'')+
-    '<section class="ss2 seat-card" id="team-card" aria-label="'+escH(T('Your team'))+'"></section>'+
+    '<div class="ss2 seat-card" id="team-card" role="region" aria-label="'+escH(T('Your team'))+'"></div>'+
     (canManage?'<div class="ss2" id="team-joinlink"><h3>'+escH(T('Join link for a whole school or company'))+'</h3><div id="tjl-body" aria-live="polite"><div style="color:var(--mu);font-size:var(--t-sm);padding:6px 0">'+escH(T('Loading\u2026'))+'</div></div></div>':'')+
     '<div class="ss2"><h3>Projects you edit together <span style="font-weight:400;color:var(--mu);font-size:var(--t-xs)">(one copy, kept up to date for everyone)</span></h3>'+
       '<div id="team-projects"><div style="color:var(--mu);font-size:var(--t-sm);padding:6px 0">Loading\u2026</div></div>'+
@@ -231,7 +231,7 @@ function _renderTeamManageNow(vc, team){
     _teamEnginesHTML(team, canManage)+
     _teamSsoHTML(isOwner)+
     '<div class="ss2"><h3>Assigned work</h3>'+
-      (canWork?'<div class="sf" style="max-width:560px;margin-bottom:14px"><div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">'+
+      (canWork?'<div class="sf" style="max-width:720px;margin-bottom:14px"><div style="display:flex;gap:8px;align-items:flex-end;flex-wrap:wrap">'+
         '<div style="flex:1;min-width:180px"><label class="lbl" for="tt-title">Task</label><input type="text" id="tt-title" placeholder="e.g. Draft the launch email" autocomplete="off"></div>'+
         '<div><label class="lbl" for="tt-assignee">Assign to</label><select id="tt-assignee" class="sel"><option value="">Unassigned</option>'+(team.members||[]).filter(m=>m.role!=='viewer').map(m=>'<option value="'+escH(m.email)+'">'+escH(m.email)+'</option>').join('')+'</select></div>'+
         '<div><label class="lbl" for="tt-priority">Task priority</label><select id="tt-priority" class="sel">'+['normal','high','low'].map(k=>'<option value="'+k+'">'+escH(T(_TASK_PRIO[k]))+'</option>').join('')+'</select></div>'+
@@ -339,6 +339,8 @@ async function _loadTeamTasks(team, role, myEmail){
     return;
   }
   const tasks=data.tasks||[];
+  /* On and back are the way the page is read. */
+  const [prev,next]=document.documentElement.dir==='rtl'?['\u2192','\u2190']:['\u2190','\u2192'];
   const render=()=>{
     const el=$('tt-board'); if(!el) return;
     if(!tasks.length){ el.innerHTML='<div style="color:var(--mu);font-size:var(--t-sm);padding:8px 0">'+escH(T(role==='viewer'?'Nothing yet.':'No tasks yet - assign the first one above.'))+'</div>'; return; }
@@ -354,8 +356,8 @@ async function _loadTeamTasks(team, role, myEmail){
             '<div class="tt-card-m"><span class="tt-prio" style="color:'+(_PRIO_C[t.priority]||_PRIO_C.normal)+'">\u25cf '+escH(T(_TASK_PRIO[t.priority]||_TASK_PRIO.normal))+'</span>'+
               '<span class="tt-asg">'+escH(t.assignee?t.assignee.split('@')[0]:T('Unassigned'))+'</span></div>'+
             (canMove?'<div class="tt-card-a">'+
-              (st!=='todo'?'<button class="tt-mini" data-tt-move="'+t.id+'" data-tt-to="'+back+'" aria-label="'+escH(T('Move back to: {0}').replace('{0}',()=>T(_TASK_LABEL[back])))+'">\u2190</button>':'')+
-              (st!=='done'?'<button class="tt-mini" data-tt-move="'+t.id+'" data-tt-to="'+(st==='todo'?'in_progress':'done')+'">'+escH(T(st==='todo'?'Start':'Done'))+' \u2192</button>':'')+
+              (st!=='todo'?'<button class="tt-mini" data-tt-move="'+t.id+'" data-tt-to="'+back+'" aria-label="'+escH(T('Move back to: {0}').replace('{0}',()=>T(_TASK_LABEL[back])))+'">'+prev+'</button>':'')+
+              (st!=='done'?'<button class="tt-mini" data-tt-move="'+t.id+'" data-tt-to="'+(st==='todo'?'in_progress':'done')+'">'+escH(T(st==='todo'?'Start':'Done'))+' '+next+'</button>':'')+
               ((canManage||theirs)?'<button class="tt-mini tt-del" data-tt-del="'+t.id+'" aria-label="'+escH(T('Delete')+': '+t.title)+'">\u00d7</button>':'')+
             '</div>':'')+
           '</div>';
@@ -539,6 +541,7 @@ const _TEAM_DID = {
   scim_token_created: 'Made a token for directory sync.', scim_off: 'Turned off directory sync.', scim_user_added: 'Added {who}.', scim_user_removed: 'Removed {who}.', scim_role_changed: 'Changed the role of {who} to {to}.',
   scim_group_created: 'Added the group “{title}”.', scim_group_deleted: 'Deleted the group “{title}”.', scim_group_changed: 'Changed the group “{title}”.',
 };
+const _teamWhen = (t) => { const c = _lang(), o = { dateStyle: 'medium', timeStyle: 'short' }; try{ return new Date(+t).toLocaleString(c && c !== 'auto' ? c : undefined, o); }catch(e){ return new Date(+t).toLocaleString(); } };
 const _teamDid = (e) => {
   const to = { owner: 'Owner', admin: 'Admin', member: 'Member', viewer: 'Viewer', todo: 'To do', in_progress: 'In progress', done: 'Done' }[e.to];
   const nobody = e.action === 'task_reassigned' && !/@/.test(e.target || ''), say = nobody ? 'Took the task “{title}” back. It is nobody’s now.' : _TEAM_DID[e.action];
@@ -550,7 +553,7 @@ function _teamLogDraw(el, log){
   const mk = (cls, text) => { const n = document.createElement('span'); n.className = cls; n.textContent = text; return n; };
   if(!log.length){ const p = document.createElement('p'); p.className = 'tseat-note'; p.textContent = T('Nothing yet.'); return el.replaceChildren(p); }
   const box = document.createElement('div'); box.className = 'team-log';
-  box.append(...log.slice(0, 30).map(e => { const r = document.createElement('div'); r.className = 'team-log-row'; r.append(mk('team-log-who', e.actor === 'scim' ? T('Company directory') : e.actor || ''), ' ', mk('team-log-what', _teamDid(e)), ' ', mk('team-log-when', new Date(e.t).toLocaleString())); return r; }));
+  box.append(...log.slice(0, 30).map(e => { const r = document.createElement('div'); r.className = 'team-log-row'; r.append(mk('team-log-who', e.actor === 'scim' ? T('Company directory') : e.actor || ''), ' ', mk('team-log-what', _teamDid(e)), ' ', mk('team-log-when', _teamWhen(e.t))); return r; }));
   el.replaceChildren(box);
 }
 /* ── WHO USED HOW MUCH (owners and admins) ──────────────────────────────
