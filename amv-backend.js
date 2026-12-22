@@ -27031,9 +27031,10 @@ function _role(team, email){ const m=(team.members||[]).find(x=>x.email===email)
    storage or make a shared record fail to parse/write. Returns an error string or
    null when the value is within bounds. */
 function _boundedJson(obj, maxBytes, maxDepth){
-  let s; try{ s = JSON.stringify(obj); }catch{ return 'invalid data'; }
-  if(s == null) return 'invalid data';
-  if(new TextEncoder().encode(s).length > maxBytes) return 'data too large';
+  const BIG = 'That is larger than AMV accepts here.', ODD = 'AMV could not read that request. Try again.';
+  let s; try{ s = JSON.stringify(obj); }catch{ return ODD; }
+  if(s == null) return ODD;
+  if(new TextEncoder().encode(s).length > maxBytes) return BIG;
   const depth = (o, d)=>{
     if(d > maxDepth) return d;
     if(o && typeof o === 'object'){
@@ -27043,7 +27044,7 @@ function _boundedJson(obj, maxBytes, maxDepth){
     }
     return d;
   };
-  if(depth(obj, 0) > maxDepth) return 'data nesting too deep';
+  if(depth(obj, 0) > maxDepth) return BIG;
   return null;
 }
 
@@ -27691,7 +27692,7 @@ async function teamSetPolicy(request, env){
     if(!Array.isArray(body.engines) || body.engines.length > 32) return json({ error:'Send the engines as a list.', code:'bad_request' }, 400);
     const known = new Set(Object.keys(ENGINES).concat(_partnerEngineDefs(env).map(d => d.key)));
     const bad = body.engines.find(k => typeof k !== 'string' || !known.has(k));
-    if(bad !== undefined) return json({ error:'There is no engine called ' + String(bad).slice(0, 40) + '.', code:'unknown_engine' }, 400);
+    if(bad !== undefined) return json({ ..._say('There is no engine called {0}.', String(bad).slice(0, 40)), code:'unknown_engine' }, 400);
     engines = [...new Set(body.engines)].filter(k => !TEAM_BASE_ENGINES.includes(k));
   }
   let r;
@@ -27832,7 +27833,7 @@ const TEAM_SHARE_PER_MEMBER = 20;     // so one person cannot evict everyone els
 const TEAM_TASK_MAX = 500;            // the board is fetched whole every time it opens
 function _teamRecordTooBig(team){
   let n = 0;
-  try{ n = JSON.stringify(team).length; }catch(e){ return 'this could not be stored'; }
+  try{ n = JSON.stringify(team).length; }catch(e){ return 'That did not work. Try again.'; }
   if(n <= TEAM_RECORD_MAX) return null;
   return 'Your team\u2019s shared data is full (' + Math.round(n/1024) + 'KB of ' +
          Math.round(TEAM_RECORD_MAX/1024) + 'KB). Remove something from the shared library to make room.';

@@ -562,9 +562,9 @@ payments are off on the live site.
 11. **German mixes formal and informal** ("Sie" and "du") across the product; about 470
     sentences say "du". One of the two should go.
 12. **(Done Dec 22.) Everything that can go wrong while signing in is said in the person's
-    language**: company sign-in, codes, passwords, passkeys, the join link, and deleting an
-    account - about 220 sentences in seventeen languages, and a check that reads the code
-    and fails on the next one without. These screens cannot wait for the AI key: AMV's own
+    language**: company sign-in, codes, passwords, passkeys, the join link, everything a team
+    can be refused, and deleting an account - about 250 sentences in seventeen languages, and a
+    check that reads the code and fails on the next one without. These screens cannot wait for the AI key: AMV's own
     translator needs somebody signed in, so a sentence missing here stayed English for good.
 13. **Needs test keys:** the twenty-minute run in GO-LIVE.md. Everything above is checked
    against a stand-in for Stripe, not against Stripe.

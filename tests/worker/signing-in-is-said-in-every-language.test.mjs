@@ -44,18 +44,27 @@ const NOT_ON_SCREEN = {
     'refresh token already used': 'renewing happens by itself; the page never shows its answer',
     'method not allowed': 'to a caller that is not the page',
   },
+  '33-team-roles.js': {
+    'from and to are dates written YYYY-MM-DD.': 'to a program reading the activity log; the page sends its own dates', 'from is after to.': 'to a program reading the activity log; the page sends its own dates',
+    'Send the rules as an object.': 'to a caller that is not the page', 'Send the engines as a list.': 'to a caller that is not the page', 'The data rule is "block" or null.': 'to a caller that is not the page',
+    'kind and item required': 'to a caller that is not the page', 'files must be a list': 'to a caller that is not the page', 'title required': 'to a caller that is not the page', 'invalid status': 'to a caller that is not the page',
+  },
   '73-passkeys-and-mfa.js': { 'purpose must be register, signin, signup or stepup': 'to a caller that is not the page' },
 };
 /* What stands in a sentence without its pattern. Every one is a number, and a
    number is looked up like any other; a name has to travel with `_say`. */
-const NUMBERS = new Set(['verdict.left', '_teamSessionOver(env, data.email, created)', 'held.length', 'total.toFixed(2)']);
+const NUMBERS = new Set(['verdict.left', '_teamSessionOver(env, data.email, created)', 'held.length', 'total.toFixed(2)',
+  'v.next.to', 'v.limit', 'Math.round(n/1024)', 'Math.round(TEAM_RECORD_MAX/1024)', 'Math.round(TPROJ_TEXT / 1024)']);
 /* Answers this reader cannot follow to their words, and where those are read. */
 const READ_ELSEWHERE = {
   '33a-team-join-link.js': ['SSO_SAY.sso_dns_unavailable', 'refusal.error'],   // written in 11-company-sign-in, and in this file's own _joinRefusal
+  /* One name for each handler's own result, whose words are in this same file; and
+     the table of a team's usual answers, checked below. */
+  '33-team-roles.js': ['_TEAM_NO[code][1]', '_TEAM_NO.no_team[1]', '_TEAM_NO.invite_gone[1]', 'listed.error', 'out.error', 'away.error', 'joined.error', 'over.error', 'left.error', 'changed.error', 'c.error', 'r.error', 'saved.error', 'put.error', 'cut.error', 'fl.error', 'res.error', '_boundedJson(patch, 64*1024, 6)', '_boundedJson(item, 32*1024, 6)'],   // the last two: 32-teams.js, checked below
   '11-company-sign-in.js': ['say[0]'],                                         // the table just above it, checked below
 };
 const SERVER = ['07-atomic-counters.js', '11-company-sign-in.js', '28-password-reset.js', '30-accounts-and-sync.js', '31-sign-in-codes.js',
-  '32-teams.js', '33a-team-join-link.js', '33b-who-gets-a-seat.js', '73-passkeys-and-mfa.js'];
+  '32-teams.js', '33-team-roles.js', '33a-team-join-link.js', '33b-who-gets-a-seat.js', '73-passkeys-and-mfa.js'];
 
 section('Every answer these routes can give is in every language');
 {
@@ -86,13 +95,9 @@ section('Every answer these routes can give is in every language');
   const src = read('worker/11-company-sign-in.js'), at = src.indexOf('const say = { seat_limit:');
   const rows = at > 0 ? [...src.slice(at, src.indexOf('}[added.code]', at)).matchAll(/\['([^']+)',/g)].map(m => m[1]) : [];
   ok(rows.length >= 5 && rows.every(r => !missing(r).length), 'the five ways a company’s seat is refused, too', rows.filter(r => missing(r).length));
-  /* Being invited, and the seat an invitation needs: the functions by name, since
-     the rest of that file is a team's own rules. */
+  const size = read('worker/32-teams.js').match(/const BIG = '([^']+)', ODD = '([^']+)'/) || [];
+  ok(size.length === 3 && !missing(size[1]).length && !missing(size[2]).length, 'what is too big to share, and what could not be read', size.slice(1));
   const src33 = read('worker/33-team-roles.js');
-  const inv = reader(src33, '33-team-roles.js').said({ props: ['error'], calls: { _say: 0 },
-    within: ['teamInvite', '_noSeatToInvite', 'teamInviteRevoke', '_teamAddMember', 'teamJoin', '_teamInviteFor', 'teamInvitePeek', 'teamInviteDecline'] }).said.filter(s => !/^[a-z_]+$/.test(s.text));
-  const no = inv.filter(s => missing(s.text, s.how === '_say()').length).map(s => s.line + ': ' + s.text.slice(0, 80));
-  ok(inv.length >= 12 && no.length === 0, 'and every way an invitation is refused', no);
   const a33 = src33.indexOf('const _TEAM_NO = {'), tbl33 = [...src33.slice(a33, src33.indexOf('};', a33)).matchAll(/\[\d+, '([^']+)'\]/g)].map(m => m[1]);
   ok(tbl33.length >= 10 && tbl33.every(t => !missing(t).length), 'and what every team route says to the same few cases', tbl33.filter(t => missing(t).length));
 }

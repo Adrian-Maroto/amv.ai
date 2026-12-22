@@ -642,7 +642,7 @@ async function teamSetPolicy(request, env){
     if(!Array.isArray(body.engines) || body.engines.length > 32) return json({ error:'Send the engines as a list.', code:'bad_request' }, 400);
     const known = new Set(Object.keys(ENGINES).concat(_partnerEngineDefs(env).map(d => d.key)));
     const bad = body.engines.find(k => typeof k !== 'string' || !known.has(k));
-    if(bad !== undefined) return json({ error:'There is no engine called ' + String(bad).slice(0, 40) + '.', code:'unknown_engine' }, 400);
+    if(bad !== undefined) return json({ ..._say('There is no engine called {0}.', String(bad).slice(0, 40)), code:'unknown_engine' }, 400);
     engines = [...new Set(body.engines)].filter(k => !TEAM_BASE_ENGINES.includes(k));
   }
   let r;
@@ -783,7 +783,7 @@ const TEAM_SHARE_PER_MEMBER = 20;     // so one person cannot evict everyone els
 const TEAM_TASK_MAX = 500;            // the board is fetched whole every time it opens
 function _teamRecordTooBig(team){
   let n = 0;
-  try{ n = JSON.stringify(team).length; }catch(e){ return 'this could not be stored'; }
+  try{ n = JSON.stringify(team).length; }catch(e){ return 'That did not work. Try again.'; }
   if(n <= TEAM_RECORD_MAX) return null;
   return 'Your team\u2019s shared data is full (' + Math.round(n/1024) + 'KB of ' +
          Math.round(TEAM_RECORD_MAX/1024) + 'KB). Remove something from the shared library to make room.';

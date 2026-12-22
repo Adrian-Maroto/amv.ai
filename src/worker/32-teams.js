@@ -288,9 +288,10 @@ function _role(team, email){ const m=(team.members||[]).find(x=>x.email===email)
    storage or make a shared record fail to parse/write. Returns an error string or
    null when the value is within bounds. */
 function _boundedJson(obj, maxBytes, maxDepth){
-  let s; try{ s = JSON.stringify(obj); }catch{ return 'invalid data'; }
-  if(s == null) return 'invalid data';
-  if(new TextEncoder().encode(s).length > maxBytes) return 'data too large';
+  const BIG = 'That is larger than AMV accepts here.', ODD = 'AMV could not read that request. Try again.';
+  let s; try{ s = JSON.stringify(obj); }catch{ return ODD; }
+  if(s == null) return ODD;
+  if(new TextEncoder().encode(s).length > maxBytes) return BIG;
   const depth = (o, d)=>{
     if(d > maxDepth) return d;
     if(o && typeof o === 'object'){
@@ -300,7 +301,7 @@ function _boundedJson(obj, maxBytes, maxDepth){
     }
     return d;
   };
-  if(depth(obj, 0) > maxDepth) return 'data nesting too deep';
+  if(depth(obj, 0) > maxDepth) return BIG;
   return null;
 }
 
