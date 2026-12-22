@@ -152,11 +152,11 @@ section('In China: nothing American, and the bank row says the truth');
   await ctx.close();
 }
 
-section('In Brazil: the bank row names what linking would take there');
+section('In Brazil: the bank row says it is not there yet, and what AMV does instead');
 {
   const { ctx, page } = await open('BR', 'crew');
   const r = await ten(page);
-  ok(/Open Finance Brasil/.test(row(r, 'bank').d), 'bank: not available yet - it needs Open Finance Brasil', row(r, 'bank').d);
+  ok(/is not available in Brazil yet, so AMV reads the bills and statements that arrive in/.test(row(r, 'bank').d), 'bank: not available yet, and AMV reads the statements that arrive by mail', row(r, 'bank').d);
   const brAll = await anywhere(page, 'BR');
   ok(/ENEM/.test(r.t.join(' ')) && /Receita Federal/.test(brAll), 'the ENEM in the ten, and the Receita Federal', r.t);
   await ctx.close();

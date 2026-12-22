@@ -218,7 +218,7 @@ section('An unfinished sign-in does not send you to approve it');
     return { out, opened };
   }, dead);
   ok(said.opened === 0, 'no approval window is opened for any of them', said.opened);
-  ok(said.out.every(m => /not finished|permissions for nothing|isn’t connected/i.test(m)),
+  ok(said.out.every(m => /not finished|cannot be connected here yet|access for nothing|isn’t connected/i.test(m)),
      'and each one says why', said.out.slice(0, 2));
 }
 

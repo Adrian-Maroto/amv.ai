@@ -1339,7 +1339,7 @@ try{ window._invoiceTableHTML=_invoiceTableHTML; }catch(e){}
 function _billingTxnsHTML(){
   const txns=(typeof _loadTxns==='function')?_loadTxns():[];
   if(!txns.length) return '';
-  const money=n=>'$'+(Number(n)||0).toFixed(2);
+  const money=n=>_usd(n,true);
   return '<div class="ss2 bill-txns"><h3>Payments recorded on this device</h3>'+
     '<p class="bill-txns-sub">Kept in this browser, so a purchase made on another device will not be here. '+
     'The invoices above are the full record of what you pay for your plan. Only you can see this.</p>'+
@@ -1413,7 +1413,7 @@ function renderBillingView(targetEl){
      / month" and had to multiply; whoever pays by the year read the month's price. */
   const seats=own==='team'?B.seats||0:0, yearly=!!rn&&rn.cycle==='year', q=plan==='free'||plan==='custom'?null:_planQuote(plan,yearly?'year':'month');
   const round=(t)=>t.replace(/[.,]00(?!\d)/,'');
-  const pays=yearly?(q?[round(_quoteText(q,0,seats||1)),'/ '+T('year')]:[T('Billed yearly'),'']):seats?[round(_seatCost(seats)),T('/ month')]:[q?round(_quoteText(q)):'$'+P.price,T(plan==='team'?'per person / month':'/ month')];
+  const pays=yearly?(q?[round(_quoteText(q,0,seats||1)),'/ '+T('year')]:[T('Billed yearly'),'']):seats?[round(_seatCost(seats)),T('/ month')]:[q?round(_quoteText(q)):_usd(P.price),T(plan==='team'?'per person / month':'/ month')];
   /* YOUR USAGE, ITS OWN CARD (Nov 23). The owner: "billing - your plan, your
      usage, your payment, and then See plans". The figures the plan allows,
      how much of this window is used and when it resets, extra usage - and a
@@ -1773,7 +1773,7 @@ function renderBillingView(targetEl){
   if($('bill-credit') && window.AMV_API && AMV_API.live){
     /* The last balance this tab read, shown at once and refreshed in place,
        instead of an ellipsis that becomes a sentence a moment later. */
-    const credTxt=d=>'$'+(+d.balance||0).toFixed(2)+' '+T('balance, used only after your plan\u2019s allowance')
+    const credTxt=d=>_usd(d.balance,true)+' '+T('balance, used only after your plan\u2019s allowance')
         +(d.shared?' \u00b7 '+T(d.shared==='team'?'shared with your team':'shared with your family'):'')
         +(d.mode==='ask'?' \u00b7 '+T('asks first'):d.mode==='stop'?' \u00b7 '+T('set never to be used'):'');
     if(_billCreditLast && _billCreditLast.who===email) $('bill-credit').textContent=credTxt(_billCreditLast.d);
@@ -1906,7 +1906,7 @@ async function _loadInvoices(){
       const pe=document.querySelector('.bill-sum-p');
       /* A team's is its seats now, which the last full month may not have had. */
       if(full && pe && _planPaid()!=='team' && Math.abs(cost-(+(PLANS[_planPaid()]||{}).price||0))>=0.01)
-        { const per=document.createElement('span'); per.textContent=T('/ month'); pe.replaceChildren(document.createTextNode('$'+String(+cost.toFixed(2))+' '), per); }
+        { const per=document.createElement('span'); per.textContent=T('/ month'); pe.replaceChildren(document.createTextNode(_usd(cost)+' '), per); }
     }catch(e){ _logErr('billPrice',e); }
     el.innerHTML='<div class="bill-inv-list">'+inv.map(v=>{
       const dt=new Date(v.date).toLocaleDateString(_pageLang(),{year:'numeric',month:'short',day:'numeric'});
@@ -1942,7 +1942,7 @@ function openPlanCompare(highlight){
   const now=loadStr('amv_plan')||'free', nowR=plans.indexOf(now);
   const step=nowR>=0&&nowR<3?plans[nowR+1]:'';
   highlight=(plans.indexOf(highlight)>nowR&&!isC(highlight))?highlight:step;
-  const quote=p=>{ const q=(p==='free'||isC(p))?null:_planQuote(p,'month'); return q?_quoteText(q):'$'+(p==='free'?0:(PLANS[p]||{}).price); };
+  const quote=p=>{ const q=(p==='free'||isC(p))?null:_planQuote(p,'month'); return q?_quoteText(q):_usd(p==='free'?0:(PLANS[p]||{}).price); };
   const rows=[
     ['Price', p=>isC(p)?'From $10':escH(quote(p))+(p==='free'?'':escH(' '+T('/ month')))],
     ['Messages every '+USAGE_WINDOW_HOURS+' hours (it resets)', p=>_msg5hLabel(isC(p)?'custom':p)],
@@ -2337,7 +2337,7 @@ function renderUpgradeView(){
       + '<span class="upg-pick-n">' + escH(P2.name) + '</span>'
       + (isNow
           ? '<span class="upg-pick-p upg-pick-tag">' + escH(T('Your plan')) + '</span>'
-          : '<span class="upg-pick-p">' + (q2 ? escH(_quoteText(q2)) + '<i>/mo</i>' : P2.price ? '$' + P2.price + '<i>/mo</i>'
+          : '<span class="upg-pick-p">' + (q2 ? escH(_quoteText(q2)) + ' <i>' + escH(T('/ month')) + '</i>' : P2.price ? escH(_usd(P2.price)) + ' <i>' + escH(T('/ month')) + '</i>'
               : '<i>' + escH(T('No card')) + '</i>') + '</span>')
     + '</button>';
   }).join('');
@@ -2365,7 +2365,7 @@ function renderUpgradeView(){
      still entered on the processor's hosted page, which this button opens -
      the same one path, openCheckout, as before. */
   const yearly = _upgradeCycle === 'year';
-  const money = (n) => '$' + Number(n || 0).toFixed(2);
+  const money = (n) => _usd(n, true);
   /* What they pay for themselves ends when this one starts; a plan that comes
      with a seat is not theirs to end (Dec 22). */
   const paid = _planPaid(), nowPaid = !!(PLANS[paid] && PLANS[paid].price) && paid !== key;
@@ -2788,7 +2788,7 @@ function renderPlansView() {
          same amount and currency the checkout will charge, and no converted
          figure beside it. */
       + '<div class="pl2-cost">' + (q ? '<div class="pl2-price"><span class="pl2-amt">' + escH(_quoteText(q)) + '</span><span class="pl2-per">' + escH(T('/ month')) + '</span></div>'
-           : '<div class="pl2-price"><span class="pl2-amt">$' + price + '</span><span class="pl2-per">' + escH(T('/ month')) + '</span></div>')
+           : '<div class="pl2-price"><span class="pl2-amt">' + escH(_usd(price)) + '</span><span class="pl2-per">' + escH(T('/ month')) + '</span></div>')
       /* Present on every card, empty on Free, so the cards share their rows. */
       + (k === 'free' || q ? '<div class="pl2-local"></div>' : '<div class="pl2-local px-local" data-usd="' + price + '" data-per="mo"></div>')
       + '</div><p class="pl2-line">' + (pitch(k).anchor || '') + '</p></div>'

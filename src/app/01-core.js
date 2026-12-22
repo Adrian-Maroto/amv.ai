@@ -557,6 +557,14 @@ function _quoteText(q, div, times){
   try { return new Intl.NumberFormat(_loc(), { style: 'currency', currency: q.currency.toUpperCase(), minimumFractionDigits: d, maximumFractionDigits: d }).format(v); }
   catch (e) { return q.currency.toUpperCase() + ' ' + v.toFixed(d); }
 }
+/* An amount in US dollars the way the person's language writes it: "$20", "20 US$", "20 $". Whole when
+   it is whole, or with its cents where cents are being counted. One function for every price AMV
+   writes: the team card said "20 US$" in Spanish while the plan page beside it said "$20" (Dec 22). */
+function _usd(n, cents){
+  const v = +n || 0, d = cents || v % 1 ? 2 : 0;
+  try { return new Intl.NumberFormat(_loc(), { style: 'currency', currency: 'USD', minimumFractionDigits: d, maximumFractionDigits: d }).format(v); }
+  catch (e) { return '$' + v.toFixed(d); }
+}
 /* What n Team seats cost a month: the processor's seat price when it gave
    one (Build 24 audit A28), the plan table's only when it did not. */
 function _seatCost(n){

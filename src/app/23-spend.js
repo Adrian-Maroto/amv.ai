@@ -149,7 +149,7 @@ const AMVSpend = {
       reason:'Within your ' + this._m(bar) + ' auto-buy limit and monthly budget.' };
   },
 
-  _m(n){ return '$' + (+n||0).toFixed(2); },
+  _m(n){ return _usd(n, true); },
 
   /* Record a real spend AFTER it happened. Counts against the cap. */
   record(amount, detail){

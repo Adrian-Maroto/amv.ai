@@ -393,10 +393,10 @@ const nf = await page.evaluate(() => {
   setTab('some-nonexistent-page');
   const vc = (document.getElementById('set-modal') || document.getElementById('vc'));
   const txt = vc ? vc.textContent : '';
-  return { has404: /404/.test(txt), hasTitle: /Page not found/i.test(txt),
+  return { hasTitle: /Page not found/i.test(txt),
            hasWayBack: !!(vc && vc.querySelector('button')) };
 });
-ok(nf.has404 && nf.hasTitle, 'an unknown route shows a 404 "Page not found" view', nf);
+ok(nf.hasTitle, 'an unknown route says "Page not found", in words (Dec 22: no big 404 over it)', nf);
 ok(nf.hasWayBack, 'with a button to get back');
 
 /* The bottom-left sidebar "glitch": in collapsed rail mode the footer (user
