@@ -29,7 +29,7 @@ const LANGS = Object.keys(pack);
 /* The scripts a sentence in these languages has to be written in. */
 const SCRIPT = { zh: /[一-鿿]/, hi: /[ऀ-ॿ]/, ar: /[؀-ۿ]/, ja: /[぀-ヿ一-鿿]/, ru: /[Ѐ-ӿ]/, bn: /[ঀ-৿]/, ur: /[؀-ۿ]/, ko: /[가-힯]/, ta: /[஀-௿]/ };
 /* English joining words a half-translated line keeps ("ITV, IVTM and multas"). */
-const ENGLISH = /\b(and|the|with|before|your|due|from|that|which)\b/i;
+const ENGLISH = /\b(and|the|with|before|your|from|that|which|of|two|three|week|month|year|instalments?|deadlines?|bills?|statements?|renewals?|insurance|school)\b/i;
 
 section('Every language of the seventeen, and every country they are spoken in');
 ok(LANGS.length === 17 && LANGS.every(l => (SPOKEN[l] || []).length), 'every language AMV speaks is listed with its countries', LANGS.filter(l => !(SPOKEN[l] || []).length));
