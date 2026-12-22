@@ -112,6 +112,10 @@ section('The same pack again, once the first is paid for');
   const d = await press(); ok(!d.error && open() === 2, 'paid for, the next press opens a new one, two minutes later', { d, open: open() });
   await hook('checkout.session.completed', S.finish(Object.keys(S.asked)[1]));
   ok(await balance() === 20 && (await list()).invoices.length === 2, 'and that is paid for as well', await balance());
+  /* Opened, left, and a plan bought by card before coming back: the pack would now be sold to
+     that customer, and Stripe refuses a key it knows with anything else in it. */
+  fresh(false); await press(); store.set('stripecust:' + ME, 'cus_1'); const again = await press();
+  ok(!again.error && open() === 2, 'nor is one left open in the way once there is a customer', again);
 }
 
 section('What could not be read is not called nothing');
