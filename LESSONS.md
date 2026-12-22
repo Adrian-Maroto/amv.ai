@@ -17196,3 +17196,76 @@ had been true, or nearly, when it was written.
 **Rule:** when a screen or a feature goes, search for every sentence that sends
 somebody to it. A sentence about what AMV stores is checked against the store. A
 date is shown only when whoever knows it said it.
+
+## 735 (Dec 22) - a test that writes another company's messages writes them wrong
+
+Every PayPal message in the tests was typed by hand, and each payment had the
+customer's name on it. PayPal puts that name on a subscription; a payment names the
+subscription it was taken under, and a refund names only the payment. So the tests
+passed and the second month of every PayPal plan went unheard: somebody paying
+every month would have been on Free by the seventh week, still being charged.
+**Rule:** another company's messages come from a stand-in that keeps books and sends
+only what their documentation promises, in one file that every suite uses
+(`tests/lib/paypal.mjs`, `tests/lib/stripe.mjs`). What a message is about is followed
+back to a record of theirs, never read off a field that would have been convenient.
+
+## 736 (Dec 22) - "active" is not "paid"
+
+PayPal calls a subscription active when it is agreed to. The first payment comes
+after, and can fail. AMV gave the plan on the word, with a week of grace after the
+failure, to anybody who agreed with nothing in their account; and a suspended one
+switched on again counted as paid. The same mistake had been fixed for cards.
+**Rule:** a plan starts with a payment that pays for today, and a message about an old
+payment does not. When a rule is fixed for one way of paying, the others are read
+for it the same day.
+
+## 737 (Dec 22) - what is taken away is not charged for
+
+After a refund or a chargeback AMV ended the plan and left the subscription alive at
+the payment company. So the person was charged again a month later for nothing. And
+because it was alive there, turning renewal off made the company report a live
+subscription, which gave the plan back: a year refunded, and then free.
+**Rule:** ask what is charged AFTER the plan ends, not only whether it ended. One
+function ends both (`_planPaidBack`), and a step that could not be confirmed is an
+error, so the message comes again. An account on hold is not charged for a plan it
+cannot use.
+
+## 738 (Dec 22) - the newest is not the one
+
+The refund button took the newest payment for the plan's. That was right until a team
+could add a seat: then the newest is one seat's, and one press sent back $18 and ended
+a $60 plan. In the other direction, any charge refunded in full ended the plan, last
+month's included.
+**Rule:** a payment is asked what it paid for - the month that is running, one that is
+over, or a part added to it (`_refundSpares`). When a feature adds a second kind of
+something, search for every place that takes the latest one.
+
+## 739 (Dec 22) - three doors and one lock
+
+"An account that charged back cannot subscribe again" was asked by one of the three
+ways to start a plan, and "how old are you" by two. The card form asked neither. And
+nothing asked whether the money was real: with test keys in place, which is what the
+guide says to try first, the test card everybody knows bought a real plan from
+anybody, for a year if they liked.
+**Rule:** every way to start paying calls one function, and a check reads that each of
+them does. What a deployment is set to (test keys, a sandbox) decides who may use it,
+on the server.
+
+## 740 (Dec 22) - a detail must not rename the line it is on
+
+An audit line was `{ event, ...details }`, and a payment's details had an `event` of
+their own. The owner was told to look for payment_review; it was filed under the
+payment company's id. Nothing failed, and it was found only because a test looked for
+the line instead of the alert.
+**Rule:** what identifies a record is written after what describes it. When a message
+tells somebody where to look, a test looks there.
+
+## 741 (Dec 22) - a suite that fails only on a busy machine is telling you about a slow phone
+
+"The first five jobs are Spain's" passed on a quiet machine and failed on a busy one.
+Crew named the country in its heading, drew the jobs for everywhere, and swapped them
+when the country's own arrived. On a quiet machine that is too quick to see. On a slow
+phone it is somebody's finger on a card that has just become another one.
+**Rule:** before a timing failure is called flaky, ask who has a computer that slow. A
+list that is about to change is not drawn: blanks of the same size hold its place, for
+a time that has an end.

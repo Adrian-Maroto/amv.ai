@@ -156,7 +156,9 @@ customer or a tax office notices later.
 Nothing here has been run against a real Stripe account yet: it is checked
 against a stand-in that refuses what Stripe's own definitions refuse. With
 `sk_test_`, `pk_test_` and a test webhook secret, and Stripe's test card
-4242 4242 4242 4242:
+4242 4242 4242 4242. While test keys are in, only you can buy: set `OWNER_EMAIL`,
+sign in with that address and confirm it with the emailed code. Everybody else is
+told payments are not open yet, because that card number is one everybody knows.
 
 1. Buy Pro. Billing shows the plan, the renewal date and the invoice.
 2. Turn auto-renew off and on. The date stays, and so does what you have used.
@@ -169,16 +171,28 @@ against a stand-in that refuses what Stripe's own definitions refuse. With
    shows the day it starts, and nothing is charged or credited.
 6. Press Cancel subscription in Billing. It says the day the plan ends, Stripe shows
    the same day, and auto-renew can be turned back on until then.
-7. Refund from Billing. The money goes back and the plan ends.
+7. Refund from Billing. The money goes back, the plan ends, and in Stripe the
+   subscription is cancelled. Do it once more with a team that added a seat: both
+   payments go back.
+8. In Stripe, open a payment made with the card 4000 0000 0000 0259 (it is disputed
+   by itself). The plan ends, the subscription is cancelled, the account is on hold,
+   and your alert says by which day to answer.
 
 The webhook secret is the one that is BLOCKING once payments are on: nothing
 else grants a plan when somebody pays, and nothing else revokes one when they
 cancel, are refunded, or charge back.
 
 **Before PayPal takes real money** - it defaults to SANDBOX, which means
-checkouts complete against PayPal's test servers and no money arrives. Only do
-this once `PAYPAL_WEBHOOK_ID` is set, or a subscription can start that nothing
-can ever cancel:
+checkouts complete against PayPal's test servers and no money arrives, so only you
+can start one. Only do this once `PAYPAL_WEBHOOK_ID` is set, or a subscription can
+start that nothing can ever cancel. The webhook is made in PayPal's developer
+dashboard, on the same app: address `https://<your-worker>/v1/paypal/webhook`, with
+these events ticked:
+
+- every *Billing subscription* event (activated, re-activated, cancelled, expired,
+  suspended, payment failed);
+- *Payment sale* completed, denied, refunded and reversed. Without *completed*, the
+  second month is not heard and paying customers are put on Free.
 
 ```bash
 npx wrangler secret put PAYPAL_MODE           # value: live

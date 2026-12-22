@@ -162,7 +162,7 @@ section('A dispute AMV wins gives back the days that were paid for');
 {
   fresh(); const s = await buy({ price: 'price_pro_y', every: 'year', minor: 20000 }), i = S.invoices[s.latest]; await hook('charge.dispute.created', dispute(i, 'needs_response')); await hook('customer.subscription.deleted', S.sub(s)); clock.days(60); await hook('charge.dispute.closed', dispute(i, 'won'));
   const e = await ent(); ok(W._planOf(e) === 'pro' && e.autoRenew === false && day(e.renewsAt) === '2027-12-05' && !e.blocked, 'ten months are left of the year, and can be used', e);
-  ok(W._renewalState(e).manageable === false && (await W.stripeAutoRenew(post({ on: true }), env)).status !== 200 && (await abuse()).blocked === true, 'to its end and no further, and buying again waits for a person', [W._renewalState(e), await abuse()]);
+  ok(W._renewalState(e).manageable === false && (await W.stripeAutoRenew(post({ on: true }), env)).status === 404 && (await abuse()).blocked === true, 'to its end and no further, and buying again waits for a person', [W._renewalState(e), await abuse()]);
   clock.at('2027-12-05T12:00:01Z'); ok(await inForce() === 'free', 'and on that day it is over', await ent());
   fresh(); const t = await buy(), j = S.invoices[t.latest]; await hook('charge.dispute.created', dispute(j, 'warning_needs_response')); clock.days(20); await hook('charge.dispute.closed', dispute(j, 'warning_closed'));
   ok(await inForce() === 'pro' && !(await ent()).blocked && (await abuse()).blocked === false && !(await abuse()).disputes, 'a question from the bank that never became a chargeback leaves no mark', [await ent(), await abuse()]);

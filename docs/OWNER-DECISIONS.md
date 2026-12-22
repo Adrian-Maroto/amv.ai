@@ -115,6 +115,20 @@ Stripe account (GO-LIVE.md has the twenty-minute test).
   one of their own when they joined is told so, with the way to cancel it.
 - **Extra usage bought in a team goes to the team**, whoever's card it was. That was
   always so and was not said; it is said now, before the payment.
+- **A refund ends the plan only when it sends back the payment that pays for it now.**
+  An old month's, one added seat's, or part of a month's leaves the plan alone. Then the
+  subscription is ended too, so nobody is charged for a plan they no longer have.
+- **A chargeback stops the charging as well**, and the owner is told, with the day it
+  must be answered by. If AMV wins it, the days that were paid for are given back, to
+  their end; buying again waits for a person to clear the flag. A question from the
+  bank that never became a chargeback leaves no mark. Taken off the table: leaving the
+  subscription running while the account is on hold, which is how one dispute becomes
+  one every month, and enough of those is how a company loses its card payments.
+- **The refund button gives back everything that paid for the plan**: a team's seats
+  added since as well. What was credit comes back as credit, never as cash.
+- **PayPal starts a plan when it has taken the payment**, not when somebody agrees.
+- **With test keys only the owner can buy** (signed in at `OWNER_EMAIL`, confirmed).
+  Everybody else reads that payments are not open yet.
 
 ## FIRST: the AI is off on production (read on 2026-10-31, again on 2026-12-08)
 
