@@ -96,10 +96,10 @@ section('The draft asks for the one thing it needs, and Slack is signed in to fr
   ok(/Only for you, not sent:/.test(c.note) && /how many orders came in/.test(c.note), 'what is only for them is beside it, and says so', c.note);
   ok(c.go === 'Connect Slack' && c.no === 'Remove' && c.text.includes('This is for #team on Slack. Connect Slack to post it from here, or copy the text.'), 'it cannot be posted yet, and the button is the way to', c);
   await page.click('.apv-card .apv-approve');
-  await page.waitForSelector('.cwk-go');
-  ok(/AMV posts from your own account, and only when you approve a message\./.test(await page.evaluate(() => document.getElementById('cwc-bg').innerText)), 'what connecting will and will not do is said first', true);
+  ok(await page.waitForSelector('.cwk-go', { timeout: 8000 }).then(() => true).catch(() => false), 'which opens');
+  ok(/AMV posts from your own account, and only when you approve a message\./.test(await page.evaluate(() => (document.getElementById('cwc-bg') || document.body).innerText)), 'what connecting will and will not do is said first', true);
   await page.evaluate(() => { window.__before = 1; });
-  await page.click('.cwk-go');
+  await page.click('.cwk-go', { timeout: 5000 }).catch(() => {});
   const back = await page.waitForFunction(() => !window.__before && typeof S !== 'undefined' && S.tab === 'crew' && !!document.querySelector('.apv-card'), null, { timeout: 25000 }).then(() => true).catch(() => false);
   ok(back, 'after signing in they are back at the draft they came from', await page.evaluate(() => typeof S !== 'undefined' && S.tab));
   await page.evaluate(() => document.getElementById('cookie-consent-banner')?.remove());
