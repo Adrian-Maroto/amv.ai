@@ -44822,7 +44822,7 @@ function _readinessReport(env, seen) {
     stripePriceFamily: 'Taking money',
     stripeTax: 'Taking money',
     teamSeats: 'Taking money', paypal: 'Taking money', paypalPlans: 'Taking money',
-    paypalHook: 'Taking money', paypalLive: 'Taking money',
+    paypalHook: 'Taking money', paypalLive: 'Taking money', payTestOpen: 'Taking money',
     email: 'Reaching people', emailSender: 'Reaching people', publicApiUrl: 'Reaching people', sms: 'Reaching people', push: 'Reaching people',
     support: 'Reaching people', alerts: 'Reaching people', auditHook: 'Reaching people',
     googleAuth: 'Signing in', captcha: 'Signing in', pepper: 'Signing in', pepperPrev: 'Signing in', apiOrigin: 'Signing in',
