@@ -8985,10 +8985,16 @@ function _en(p, ...v){
   return out;
 }
 function _fill(t, v, english){
-  return String(t).replace(/\{([\w:]+)\}/g,(m,k)=>{ if(!(k in v)) return m;
+  const cjk=!english&&/^(ja|zh)/.test(_lang());
+  const out=String(t).replace(/\{([\w:]+)\}/g,(m,k)=>{ if(!(k in v)) return m;
     let x=v[k]; if(!english && _SAY_AS.has(String(x))) try{ x=_SAY_AS.get(String(x))()||x; }catch(e){ x=v[k]; }
-    return _iso(x); });
+    return cjk?'\u0002'+x+'\u0003':_iso(x); });
+  /* Japanese and Chinese put a space beside a name in Latin letters and none beside one
+     of their own: "Amazon の値下がり", "楽天市場の値下がり". Only at the name's edges -
+     a space inside it is part of it. */
+  return cjk?out.replace(/(^|.) \u0002(?=(.))/gu,(m,a,b)=>_CJK_CH.test(b)&&(!a||_CJK_CH.test(a))?a:a+' ').replace(/(.)\u0003 (?=(.))/gu,(m,a,b)=>_CJK_CH.test(a)&&_CJK_CH.test(b)?a:a+' ').replace(/[\u0002\u0003]/g,''):out;
 }
+const _CJK_CH=/[\u3001-\u30FF\u3400-\u9FFF\uFF01-\uFF60]/;
 /* WHICH WAY A TEXT READS (Dec 22). Arabic, Urdu, Hebrew and Persian run right to left,
    and nothing said so about what a person writes or AMV answers: on an English screen
    an Arabic sentence had its full stop at the wrong end, on an Arabic one a list lost
@@ -9019,7 +9025,7 @@ function _ownAttr(text){ const d=_dirAttr(text); return d?d+' data-own':''; }
 /* Where a menu opens under what was pressed: from its start edge, kept on the screen. */
 function _menuX(r, w){ return Math.max(8, Math.min(_rtlPage()?r.right-w:r.left, innerWidth-w-8))+'px'; }
 /* A name put into a right-to-left sentence keeps its own order: "#team", not "team#". */
-function _iso(x){ x=String(x); return _rtlPage()&&/[A-Za-z#@]/.test(x)?'\u2068'+x+'\u2069':x; }
+function _iso(x){ x=String(x); return _rtlPage()&&/[A-Za-z#@]/.test(x)&&!x.includes('\u2068')?'\u2068'+x+'\u2069':x; }
 function _setDir(el, text){ const d=(_rtlPage()||_RTL_CH.test(String(text||'')))?_dirOf(text):''; if(d){ if(el.dir!==d) el.dir=d; } else if(el.dir) el.removeAttribute('dir'); }
 /* What is typed turns as it is typed; a box somebody has emptied goes back to the page's side. */
 function _fieldDir(e){
@@ -22975,12 +22981,36 @@ const _cwMeta = {};            // code -> { classroom, bankElsewhere, work } fro
    one that depends on the person asks them first (which town, which exam),
    because a job that runs on nothing can only apologise or invent. */
 function _cwNames(v, n){
-  const parts = String(v || '').split(/\s*(?:,|·|\/| and | y | et | und )\s*/).map(x => x.trim()).filter(Boolean);
-  const pick = parts.slice(0, n || 2);
-  if(pick.length < 2){ const one = pick.join(''); if(/^the\s/i.test(one)) _sayAs(one, () => one.replace(/^the\s+/i, '')); return one; }
-  const out = pick.slice(0, -1).join(', ') + ' and ' + pick[pick.length - 1];
-  _sayAs(out, () => new Intl.ListFormat(_loc(), { type:'conjunction' }).format(pick));
-  return out;
+  const pick = _cwSplit(v).slice(0, n || 2);
+  return _cwSayFact(pick.length < 2 ? pick.join('') : pick.slice(0, -1).join(', ') + ' and ' + pick[pick.length - 1]);
+}
+/* The names a fact lists. An "and" can be part of a name - "Income and Sales Tax
+   Department", "Department of Hydrology and Meteorology", "the O/L and A/L exams" -
+   and cutting there made an office nobody has ("the Income", Dec 22). A comma inside
+   brackets belongs to the brackets. */
+function _cwSplit(v){
+  const s = String(v || '')
+    .replace(/\b((?:Department|Directorate|Ministry|Bureau|Office) of (?:the )?[^,()]+?) and (?!the\b|your\b)/g, '$1\u0001')
+    .replace(/^((?:(?!\b(?:department|service|authority|board|office)\b)[^,()])+?) and (?!the\b|your\b)([^,()]*\b(?:department|service|authority|board|exams)\b)/i, '$1\u0001$2');
+  return s.split(/\s*(?:,\s*and\s|,|·| \/ | and | y | et | und )\s*(?![^(]*\))/).map(x => x.replace(/\u0001/g, ' and ').trim()).filter(Boolean);
+}
+/* HOW A FACT IS SAID. The dictionary has the phrases among them ("your local passport
+   office", in the languages of that country: src/i18n/local). The rest are names, which
+   need no more than their list's own "and" - and the name people there write, where it
+   is not in our letters ("name:MUFG" is 三菱UFJ銀行). A name is looked up as a name and
+   never as a word: "Free" is a French network, "Three" a British one. */
+function _cwSayFact(v){
+  const s = String(v || '');
+  if(!s || _SAY_AS.has(s)) return s;
+  const bare = s.replace(/\bthe\s+/g, '');
+  _sayAs(s, () => {
+    for(const k of [s, bare]) if(/\s/.test(k) || /^\p{Ll}/u.test(k)){ const t = T(k); if(t !== k) return t; }
+    const l = _cwSplit(bare).map(x => { const k = 'name:' + x, t = T(k); return t === k ? x : t; });
+    /* Each name in Latin letters is kept whole by itself, so an Arabic list still runs
+       from the right: "بيت.كوم وLinkedIn". Korean lists shops with commas. */
+    return l.length < 2 ? l.join('') || bare : _lang() === 'ko' ? l.join(', ') : new Intl.ListFormat(_loc(), { type:'conjunction' }).format(l.map(_iso));
+  });
+  return s;
 }
 /* A fact's short name for a title: what is in its brackets when that is a
    name ("the Internal Revenue Service (IRS)" -> "IRS"), otherwise what comes
@@ -22990,12 +23020,12 @@ function _cwNames(v, n){
    forms (through myGov)" (Dec 9, the owner's own example). */
 function _cwShort(v){
   const s = String(v || ''), m = /\(([^)]+)\)/.exec(s);
-  if(m && !/^\p{Ll}/u.test(m[1].trim())) return m[1];
-  return s.replace(/\s*\([^)]*\)/g, '').trim().replace(/^the\s+/i, '');
+  if(m && !/^\p{Ll}/u.test(m[1].trim())) return _cwSayFact(m[1]);
+  return _cwSayFact(s.replace(/\s*\([^)]*\)/g, '').trim().replace(/^the\s+/i, ''));
 }
 /* A fact's first name with any bracket dropped: "the State Department
    (passports) and your state DMV" -> "the State Department". */
-function _cwPlainAll(v){ return String(v || '').replace(/\s*\([^)]*\)/g, '').trim(); }
+function _cwPlainAll(v){ return _cwSayFact(String(v || '').replace(/\s*\([^)]*\)/g, '').trim()); }
 function _cwPlain(v){ return _cwNames(_cwPlainAll(v), 1); }
 /* CW_MADE_FOR moved to crew-data.js with the rest of the catalogue - read it
    through _cwMadeForList(). */
@@ -23047,12 +23077,11 @@ function _cwFill(str, f, k, C, more){
   return _en(src, at);
 }
 /* A country's name in the language of the screen, wherever a sentence has it - and
-   its facts, which are lists of names in English words: "the Agencia Tributaria",
-   "Lidl, Carrefour and Mercadona". */
+   its facts, which are names in English words: "the Agencia Tributaria", "Lidl,
+   Carrefour and Mercadona". */
 function _cwSayCountry(cc, C){
   [C, _cwThe(C)].forEach(x => _sayAs(x, () => _regionSay(cc)));
-  Object.values(_cwFacts[cc] || {}).concat((_cwMeta[cc] || {}).work || '').forEach(v => { if(typeof v !== 'string' || !/^the\s|\sthe\s|,\s|\sand\s/i.test(v)) return;
-    _sayAs(v, () => { const l = v.replace(/\bthe\s+/gi, '').split(/\s*,\s*|\s+and\s+/).filter(Boolean); return l.length < 2 ? l.join('') : new Intl.ListFormat(_loc(), { type:'conjunction' }).format(l); }); });
+  Object.values(_cwFacts[cc] || {}).concat((_cwMeta[cc] || {}).work || '', (_cwInbox[cc] || []).map(m => m.name)).forEach(v => { if(typeof v === 'string') _cwSayFact(v); });
 }
 /* NOTHING ON A COUNTRY'S PAGE IS CALLED SOMETHING IT COULD BE CALLED ANYWHERE.
 

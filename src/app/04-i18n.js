@@ -732,10 +732,16 @@ function _en(p, ...v){
   return out;
 }
 function _fill(t, v, english){
-  return String(t).replace(/\{([\w:]+)\}/g,(m,k)=>{ if(!(k in v)) return m;
+  const cjk=!english&&/^(ja|zh)/.test(_lang());
+  const out=String(t).replace(/\{([\w:]+)\}/g,(m,k)=>{ if(!(k in v)) return m;
     let x=v[k]; if(!english && _SAY_AS.has(String(x))) try{ x=_SAY_AS.get(String(x))()||x; }catch(e){ x=v[k]; }
-    return _iso(x); });
+    return cjk?'\u0002'+x+'\u0003':_iso(x); });
+  /* Japanese and Chinese put a space beside a name in Latin letters and none beside one
+     of their own: "Amazon の値下がり", "楽天市場の値下がり". Only at the name's edges -
+     a space inside it is part of it. */
+  return cjk?out.replace(/(^|.) \u0002(?=(.))/gu,(m,a,b)=>_CJK_CH.test(b)&&(!a||_CJK_CH.test(a))?a:a+' ').replace(/(.)\u0003 (?=(.))/gu,(m,a,b)=>_CJK_CH.test(a)&&_CJK_CH.test(b)?a:a+' ').replace(/[\u0002\u0003]/g,''):out;
 }
+const _CJK_CH=/[\u3001-\u30FF\u3400-\u9FFF\uFF01-\uFF60]/;
 /* WHICH WAY A TEXT READS (Dec 22). Arabic, Urdu, Hebrew and Persian run right to left,
    and nothing said so about what a person writes or AMV answers: on an English screen
    an Arabic sentence had its full stop at the wrong end, on an Arabic one a list lost
@@ -766,7 +772,7 @@ function _ownAttr(text){ const d=_dirAttr(text); return d?d+' data-own':''; }
 /* Where a menu opens under what was pressed: from its start edge, kept on the screen. */
 function _menuX(r, w){ return Math.max(8, Math.min(_rtlPage()?r.right-w:r.left, innerWidth-w-8))+'px'; }
 /* A name put into a right-to-left sentence keeps its own order: "#team", not "team#". */
-function _iso(x){ x=String(x); return _rtlPage()&&/[A-Za-z#@]/.test(x)?'\u2068'+x+'\u2069':x; }
+function _iso(x){ x=String(x); return _rtlPage()&&/[A-Za-z#@]/.test(x)&&!x.includes('\u2068')?'\u2068'+x+'\u2069':x; }
 function _setDir(el, text){ const d=(_rtlPage()||_RTL_CH.test(String(text||'')))?_dirOf(text):''; if(d){ if(el.dir!==d) el.dir=d; } else if(el.dir) el.removeAttribute('dir'); }
 /* What is typed turns as it is typed; a box somebody has emptied goes back to the page's side. */
 function _fieldDir(e){

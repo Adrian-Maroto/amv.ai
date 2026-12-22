@@ -18,5 +18,15 @@
  "Serafe, Nebenkosten and household charges": "Serafe, spese accessorie e costi di casa",
  "Per-household charges and the annual settlement of what was paid on account.": "Canoni per economia domestica e il conguaglio annuale degli acconti.",
  "Permit, ID and residence renewals": "Rinnovare permesso, carta d’identità e soggiorno",
- "Permits are renewed on a fixed cycle and the application window opens before expiry.": "I permessi si rinnovano a intervalli fissi, e la domanda va fatta prima della scadenza."
+ "Permits are renewed on a fixed cycle and the application window opens before expiry.": "I permessi si rinnovano a intervalli fissi, e la domanda va fatta prima della scadenza.",
+ "your Comune": "il tuo Comune",
+ "your Comune (carta d’identità) and Questura (passport)": "il tuo Comune (carta d’identità) e la Questura (passaporto)",
+ "SSN via your ASL": "SSN tramite la tua ASL",
+ "SSN via your ASL, and Fascicolo Sanitario": "SSN tramite la tua ASL e il Fascicolo Sanitario",
+ "SPID or CIE": "SPID o CIE",
+ "your cantonal tax administration": "l’amministrazione fiscale del tuo cantone",
+ "your cantonal passport office": "l’ufficio passaporti del tuo cantone",
+ "your cantonal road traffic office": "la sezione della circolazione del tuo cantone",
+ "UBS, Raiffeisen, PostFinance, your cantonal bank": "UBS, Raiffeisen, PostFinance e la tua banca cantonale",
+ "your basic health insurer": "la tua cassa malati"
 }
