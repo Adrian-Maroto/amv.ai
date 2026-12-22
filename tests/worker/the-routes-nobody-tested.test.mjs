@@ -20,8 +20,6 @@ import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { ok, section, report, done } from '../lib/assert.mjs';
 import { withAuthOps } from '../lib/auth-object.mjs';
-import { allIds } from '../lib/offer.mjs';
-const VERIFIED = await allIds();
 
 const __dir = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dir, '..', '..');
@@ -195,7 +193,7 @@ section('The portal comes back to AMV, wherever the request claims to be from');
 
 section('Finishing a bank link needs a link this account actually started');
 {
-  const env = mkEnv({ FINANCE_CLIENT_ID: 'c', FINANCE_SECRET: 's', CONNECT_KEY: 'test-connect-key', CONNECT_VERIFIED: VERIFIED });
+  const env = mkEnv({ FINANCE_CLIENT_ID: 'c', FINANCE_SECRET: 's', CONNECT_KEY: 'test-connect-key' });
   const tok = await signup(env, 'bank@example.com');
   const nobody = await post(env, '/v1/finance/link/finish', {}, tok);
   ok(nobody.status === 400 && nobody.body.code === 'no_session',
@@ -578,7 +576,7 @@ section('Connecting an account cannot be pointed somewhere AMV does not serve');
      with the provider byte for byte) and hands it to the provider the same way.
      Same test, moved to the thing that now does the job. */
   const env = mkEnv({ GOOGLE_CLIENT_ID: 'gid', GOOGLE_CLIENT_SECRET: 'gsec',
-                      CONNECT_KEY: 'a-key-long-enough-to-seal-with', CONNECT_VERIFIED: VERIFIED, APP_URL: 'https://amv.test' });
+                      CONNECT_KEY: 'a-key-long-enough-to-seal-with', APP_URL: 'https://amv.test' });
   const tok = await signup(env, 'conn@example.com');
 
   const bare = await post(env, '/v1/connect/start', {}, tok);
@@ -629,7 +627,7 @@ section('Without the pieces it needs, connecting says so instead of failing oddl
   ok(r1.status === 503 && r1.body.code === 'connect_key_missing',
      'with no CONNECT_KEY it refuses rather than storing a token in the clear', r1.body);
 
-  const noApp = mkEnv({ CONNECT_KEY: 'a-key-long-enough-to-seal-with', CONNECT_VERIFIED: VERIFIED, APP_URL: 'https://amv.test' });
+  const noApp = mkEnv({ CONNECT_KEY: 'a-key-long-enough-to-seal-with', APP_URL: 'https://amv.test' });
   const t2 = await signup(noApp, 'noapp@example.com');
   const r2 = await post(noApp, '/v1/connect/start', { provider: 'google', scopes: ['mail.read'] }, t2);
   ok(r2.status === 503 && r2.body.error === 'provider_not_configured',

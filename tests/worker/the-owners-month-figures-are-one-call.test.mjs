@@ -17,7 +17,7 @@ import { ok, section, report, done } from '../lib/assert.mjs';
 const __dir = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dir, '..', '..');
 mkdirSync(join(__dir, '.build'), { recursive: true });
-const harness = join(__dir, '.build', 'econ.harness.mjs');
+const harness = join(__dir, '.build', 'month-figures.harness.mjs');
 writeFileSync(harness, readFileSync(join(ROOT, 'amv-backend.js'), 'utf8') + '\nexport { _econAdd, _tallyAdd, _tallyGet, monthKey };\n');
 const W = await import(harness + '?t=' + Date.now());
 

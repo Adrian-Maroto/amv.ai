@@ -6385,11 +6385,8 @@ async function connStart(request, env){
   if(!connProviderReady(env, pid))
     return json({ error:'provider_not_configured', provider:pid, name:p.name,
       message:p.name+' is not set up on this deployment. It needs an app registered with '+p.name+' and its client id and secret added as Worker secrets.' }, 503);
-  /* OFFERED, NOT ONLY CONFIGURED (Build 26 audit A009): the same register the
-     page draws from, checked again where the grant begins. */
-  if(!connProviderOffered(env, pid))
-    return json({ error:'not_offered', code:'not_offered', provider:pid, name:p.name,
-      message:p.name+' is not offered on this deployment yet. AMV lists a connection only after its sign-in has been tested here, so nothing was started.' }, 403);
+  /* Switched off from the console: not drawn, and not started either. */
+  { const off = await _switchedOff(env, 'connector:' + pid); if(off) return _switchRefusal(off, p.name); }
 
   /* LEAST PRIVILEGE, ENFORCED HERE RATHER THAN TRUSTED FROM THE CLIENT.
      The caller names the capabilities it wants; anything not in the provider's
@@ -8072,17 +8069,27 @@ async function connUndo(request, env){
    proves it worked, where the person signs in, the markets and kinds of
    account it is for, and other names people search for it by.
 
-   A RECORD IS HIDDEN UNTIL THIS DEPLOYMENT SAYS IT WAS TESTED. Configured
-   credentials prove an app is registered, not that the sign-in returns, the
-   right account comes back and the read succeeds. CONNECT_VERIFIED lists the
-   ids tested live on this deployment, comma separated, each optionally with
-   its date (gmail@2026-12-20). No wildcard: every id is a test somebody ran.
-   docs/CONNECTIONS.md says how to test one and where the evidence goes.
+   WHAT IS SET UP IS OFFERED (owner, Dec 22). A record used to stay hidden until
+   somebody had tried it by hand and written its name in CONNECT_VERIFIED. Nobody
+   had, so the screen said "No connections are offered here yet" while the keys of
+   nine providers were set and forty services were answering: a list kept by hand
+   had hidden everything that worked. Now a connection is offered when it can really
+   be started here - its provider's app is registered (id and secret), or the service
+   registers AMV by itself - and there is a key to seal the sign-in with and an
+   address to come back to.
+   What protects the person is not who tried it first. It is that they sign in and
+   say yes on the provider's own page; that "connected" is said only after AMV has
+   read the account back (connFinish, _rmcpFirstLook); that every provider and
+   service is asked every day whether its sign-in still answers
+   (tools/connector-health.mjs); that each action is asked for first; and that one
+   press takes it back. Trying one by hand, and where to write down what came back,
+   is docs/CONNECTIONS.md.
 
-   Filtered twice: publicConfig sends what is offered, so the page draws only
-   that; connStart and the remote-connector start refuse a new grant for a
-   provider with nothing offered. A connection somebody already has is never
-   hidden from them - they can always see it and disconnect it. */
+   The owner takes one off in seconds from the console, without a deploy:
+   connector:<id> for one card (connector:gmail), connector:<provider> for
+   everything behind one sign-in (connector:google). Off, it is neither drawn nor
+   started. A connection somebody already has is never hidden from them - they can
+   always see it and disconnect it. */
 
 const CONN_REGISTRY = (() => {
   const G = (product, grants, operation, aliases) => ({ provider: 'google', product, auth: 'oauth2', grants, operation, aliases: aliases || [], accounts: ['personal', 'work', 'school'] });
@@ -8117,15 +8124,6 @@ const CONN_REGISTRY = (() => {
   };
 })();
 
-/* The ids tested live on this deployment. */
-function _connVerifiedIds(env){
-  const out = new Map();
-  String((env && env.CONNECT_VERIFIED) || '').split(',').forEach(x => {
-    const m = /^\s*([a-z0-9:-]{1,40})(?:@(\d{4}-\d{2}-\d{2}))?\s*$/.exec(x);
-    if (m && m[1] !== '*') out.set(m[1], m[2] || '');
-  });
-  return out;
-}
 /* The remote connectors are records too, one per app, signed in to at the
    app's own address. */
 function _connRecord(id){
@@ -8143,25 +8141,37 @@ function _connConsentHost(rec){
   }catch(e){ return ''; }
 }
 function _connRecordConfigured(env, rec){
-  if (rec.auth === 'mcp-oauth') return true;   // the app registers AMV itself at sign-in
-  return connConfigured(env) && connProviderReady(env, rec.provider);
+  if (!connConfigured(env) || !_originOf(env.APP_URL || env.APP_ORIGIN)) return false;   // no key to seal it with, or nowhere to come back to
+  return rec.auth === 'mcp-oauth' || connProviderReady(env, rec.provider);               // such an app registers AMV itself at sign-in
 }
-/* What the page may draw: every tested, configured record, with what its
-   panel says. Nothing else. */
-function connOffered(env){
-  const ver = _connVerifiedIds(env), out = [];
-  for (const [id, tested] of ver) {
+/* Off by the owner's switch: this card, or everything behind its sign-in. */
+function _connRecordOff(id, rec, switches){
+  const off = (n) => !!(switches && switches[n] && switches[n].off);
+  return off('connector:' + id.replace(/^r:/, '')) || off('connector:' + rec.provider.replace(/^remote:/, ''));
+}
+/* What the page may draw, with what its window says: the product, the permissions, the
+   host where the person signs in, and the other names it is searched by. */
+function connOffered(env, switches){
+  const out = [];
+  for (const id of Object.keys(CONN_REGISTRY).concat(Object.keys(REMOTE_APPS).map(slug => 'r:' + slug))) {
     const rec = _connRecord(id);
-    if (!rec || !_connRecordConfigured(env, rec)) continue;
-    out.push({ id, provider: rec.provider, product: rec.product, grants: rec.grants, operation: rec.operation,
-               consent: _connConsentHost(rec), markets: rec.markets || '*', accounts: rec.accounts, aliases: rec.aliases, tested });
+    if (!rec || !_connRecordConfigured(env, rec) || _connRecordOff(id, rec, switches)) continue;
+    out.push({ id, provider: rec.provider, product: rec.product, consent: _connConsentHost(rec),
+               ...(rec.grants.length ? { grants: rec.grants } : {}), ...(rec.aliases.length ? { aliases: rec.aliases } : {}) });
   }
   return out;
 }
-/* Whether a NEW grant for this provider may start: some offered record is
-   for it. */
-function connProviderOffered(env, provider){
-  return connOffered(env).some(r => r.provider === provider);
+/* And the services of the list (12b): all of them, or none. */
+function connListedOffered(env, switches){
+  return connConfigured(env) && !!_originOf(env.APP_URL || env.APP_ORIGIN) && !(switches && switches['connector:listed'] && switches['connector:listed'].off);
+}
+/* AMV'S OWN TWO WAYS IN, for what has no page where a company lets an app in by name: a mailbox opened
+   with an app password made at the mail provider (62-global-mail.js), and a bank through a licensed
+   bank-data provider, on the bank's own page (24-bank-data.js). Offered where this deployment can keep
+   the key to them safe, and switched off like the rest: connector:mail, connector:bank. */
+function connOwnOffered(env, switches){
+  const on = (n) => !(switches && switches['connector:' + n] && switches['connector:' + n].off);
+  return [on('mail') && !_mailCredWeak(env && env.MAIL_CRED_KEY) && 'mail', on('bank') && _finReady(env) && 'bank'].filter(Boolean);
 }
 /* ══ AMV'S CLOUD COMPUTER ════════════════════════════════════════════════════
 
@@ -10108,6 +10118,7 @@ const REMOTE_APPS = {
 };
 const RMCP_KV = 'rmcp';                     // rmcp:<email> -> { [slug]: { sealed, at, lastUsed, broken } }
 const RMCP_STATE_TTL_MS = 5 * 60 * 1000;
+const RMCP_STATE_KEEP = { expirationTtl: 900 };   // a sign-in somebody started and left is not kept for ever
 const RMCP_PROTOCOL = '2025-06-18';
 const RMCP_MAX_BYTES = 400000;              // one reply from an app, however chatty
 const RMCP_MAX_TOOLS = 100;
@@ -10193,7 +10204,12 @@ async function _rmcpDiscover(app){
   let resource = app.url;
   const said = _rmcpSafeUrl(prm && prm.resource);
   if (said) { try { if (new URL(said).origin === new URL(app.url).origin) resource = said; } catch (e) {} }
+  /* Who will answer, for checking the answer against (RFC 9207, _remoteAnswerHolds): the name
+     the document gives itself when it is on the host that was asked, else the host that was asked. */
+  const named = _rmcpSafeUrl(as.issuer);
   const meta = {
+    issuer: named && new URL(named).origin === new URL(issuer).origin ? String(as.issuer) : issuer,
+    namesItself: as.authorization_response_iss_parameter_supported === true,
     authorize: _rmcpSafeUrl(as.authorization_endpoint), token: _rmcpSafeUrl(as.token_endpoint),
     register: _rmcpSafeUrl(as.registration_endpoint || ''), revoke: _rmcpSafeUrl(as.revocation_endpoint || ''),
     resource,
@@ -10396,9 +10412,13 @@ async function remoteList(request, env){
   const user = await requireUser(request, env);
   if (!user) return json({ error: 'unauthorized' }, 401);
   const all = (await DB.get(env, RMCP_KV, user.email)) || {};
+  /* The thirty-five, and whatever else this person connected. One that has left the list since is still
+     theirs: shown as not working, under the name it had, so it can be disconnected. */
+  const row = (slug) => { const c = all[slug], app = _remoteApp(slug);
+    return { slug, name: (app && app.name) || (c && c.name) || slug, connected: !!c, broken: !!(c && (c.broken || !app)), at: (c && c.at) || 0, lastUsed: (c && c.lastUsed) || 0,
+             ...(app ? {} : { gone: true }) }; };
   return json({ ok: true, configured: connConfigured(env),
-    apps: Object.keys(REMOTE_APPS).map(slug => ({ slug, name: REMOTE_APPS[slug].name, connected: !!all[slug],
-      broken: !!(all[slug] && all[slug].broken), at: (all[slug] && all[slug].at) || 0, lastUsed: (all[slug] && all[slug].lastUsed) || 0 })) });
+    apps: Object.keys(REMOTE_APPS).concat(Object.keys(all).filter(slug => !Object.prototype.hasOwnProperty.call(REMOTE_APPS, slug))).map(row) });
 }
 
 async function remoteStart(request, env){
@@ -10412,21 +10432,23 @@ async function remoteStart(request, env){
   if (blocked) return blocked;
   const body = await request.json().catch(() => ({}));
   const slug = String(body.app || '');
-  const app = Object.prototype.hasOwnProperty.call(REMOTE_APPS, slug) ? REMOTE_APPS[slug] : null;
-  if (!app) return json({ error: 'unknown_app' }, 400);
-  /* Offered, not only listed (Build 26 audit A009, A040): a connector's public
-     page is a lead; it is offered once its sign-in was tested here. */
-  if (!connProviderOffered(env, 'remote:' + slug))
-    return json({ error: 'not_offered', code: 'not_offered', message: app.name + ' is not offered on this deployment yet. AMV lists a connection only after its sign-in has been tested here, so nothing was started.' }, 403);
+  const app = _remoteApp(slug);
+  if (!app) return json({ error: 'unknown_app', message: 'AMV does not know that service.' }, 400);
+  { const off = await _remoteOff(env, slug, app); if (off) return _switchRefusal(off, app.name); }
   const back = _connReturnAddress(env, body);
   if (back.error) return back.error;
-  const redirect = back.redirect;
+  /* One read by hand comes back to the page itself; a listed one to a door of its own (12b). */
+  const redirect = app.listed ? _remoteBackTo(request, slug) : back.redirect;
 
   let meta, cli;
   try { meta = await _rmcpDiscover(app); }
   catch (e) {
     audit(env, 'rmcp_discover_failed', { by: user.email, app: slug, why: String((e && e.message) || '').slice(0, 40) });
     return json({ error: 'app_unreachable', message: app.name + ' did not say how to sign in to its connector just now, so AMV could not start. Nothing was changed. Try again in a moment.' }, 502);
+  }
+  if (app.listed && !_listedSignInHolds(app, meta)) {
+    audit(env, 'rmcp_signin_moved', { by: user.email, app: slug });
+    return json({ error: 'signin_moved', message: app.name + ' now signs people in at a different address from the one AMV checked, so AMV did not open it. Nothing was changed.' }, 409);
   }
   try { cli = await _rmcpClient(env, slug, meta, redirect); }
   catch (e) {
@@ -10439,7 +10461,7 @@ async function remoteStart(request, env){
   await DB.put(env, 'rmcpstate', state, {
     sealed: await connSeal(env, { verifier, email: user.email, slug, redirect, meta, cli }),
     exp: Date.now() + RMCP_STATE_TTL_MS,
-  });
+  }, RMCP_STATE_KEEP);
   const q = new URLSearchParams({ response_type: 'code', client_id: cli.id, redirect_uri: redirect, state,
     code_challenge: challenge, code_challenge_method: 'S256', resource: meta.resource });
   if (meta.scopes.length) q.set('scope', meta.scopes.join(' '));
@@ -10464,8 +10486,12 @@ async function remoteFinish(request, env){
   if (!rec.exp || rec.exp < Date.now()) return json({ error: 'expired_state', message: 'That took too long. Start the connection again.' }, 400);
   let st; try { st = await connOpen(env, rec.sealed); } catch (e) { return json({ error: 'state_unreadable' }, 400); }
   if (st.email !== user.email) { audit(env, 'rmcp_state_mismatch', { by: user.email }); return json({ error: 'state_mismatch' }, 400); }
-  const app = REMOTE_APPS[st.slug];
+  const app = _remoteApp(st.slug);
   if (!app) return json({ error: 'unknown_app' }, 400);
+  if (!await _remoteAnswerHolds(app, rec, st, code, String(body.iss || ''))) {
+    audit(env, 'rmcp_answer_elsewhere', { by: user.email, app: st.slug });
+    return json({ error: 'wrong_answer', message: 'That answer did not come from ' + app.name + ', so AMV did not use it. Nothing was connected.' }, 400);
+  }
   const t = await _rmcpToken(st.meta, st.cli, { grant_type: 'authorization_code', code, redirect_uri: st.redirect,
     code_verifier: st.verifier, resource: st.meta.resource });
   if (!t.ok) {
@@ -10474,9 +10500,16 @@ async function remoteFinish(request, env){
       message: app.name + ' did not complete the sign-in (' + t.why + '). Nothing was connected.' }, 400);
   }
   const sealed = await connSeal(env, { access: t.access, refresh: t.refresh, exp: t.exp, meta: st.meta, cli: st.cli });
-  await _withKind(env, RMCP_KV, user.email, (r) => { r[st.slug] = { sealed, at: Date.now(), lastUsed: 0, broken: false }; }, {});
-  audit(env, 'rmcp_added', { by: user.email, app: st.slug, refresh: !!t.refresh });
-  return json({ ok: true, app: st.slug, name: app.name });
+  const look = await _rmcpFirstLook(app, t.access);
+  if (look.refused) {
+    await _rmcpRevoke(env, { sealed });
+    audit(env, 'rmcp_not_let_in', { by: user.email, app: st.slug });
+    return json({ error: 'not_let_in', app: st.slug,
+      message: app.name + ' signed you in but did not let AMV use the account. Some services allow only apps they have approved, or only an administrator’s account. Nothing was connected.' }, 400);
+  }
+  await _withKind(env, RMCP_KV, user.email, (r) => { r[st.slug] = { sealed, name: app.name, at: Date.now(), lastUsed: 0, broken: false }; }, {});
+  audit(env, 'rmcp_added', { by: user.email, app: st.slug, refresh: !!t.refresh, tools: look.tools });
+  return json({ ok: true, app: st.slug, name: app.name, tools: look.tools });
 }
 
 async function remoteRemove(request, env){
@@ -10490,7 +10523,7 @@ async function remoteRemove(request, env){
   const all = (await DB.get(env, RMCP_KV, user.email)) || {};
   const c = all[slug];
   if (!c) return json({ error: 'not_found' }, 404);
-  const name = (REMOTE_APPS[slug] || {}).name || slug;
+  const name = (_remoteApp(slug) || c).name || slug;
   const revoked = await _rmcpRevoke(env, c);
   /* Forgotten either way, for the reason connRemove gives: keeping a token AMV
      could not revoke is holding a credential somebody asked it to let go of. */
@@ -10526,6 +10559,18 @@ function _rmcpToolShown(t){
   return { name: String(t.name).slice(0, 120), description: String(t.description || '').slice(0, 1000), inputSchema: schema,
            ...(Object.keys(annotations).length ? { annotations } : {}) };
 }
+/* What an app can do, as the app lists it: up to five pages, a hundred things. */
+async function _rmcpListTools(url, access){
+  const tools = [], sid = await _rmcpSession(url, access);
+  let cursor = '';
+  for (let page = 0; page < 5 && tools.length < RMCP_MAX_TOOLS; page++) {
+    const r = await _rmcpRpc(url, access, sid, { jsonrpc: '2.0', id: 2 + page, method: 'tools/list', params: cursor ? { cursor } : {} });
+    for (const t of ((r.result && r.result.tools) || [])) if (t && t.name != null) tools.push(t);
+    cursor = (r.result && r.result.nextCursor) || '';
+    if (!cursor) break;
+  }
+  return tools.slice(0, RMCP_MAX_TOOLS);
+}
 async function remoteTools(request, env){
   const user = await requireUser(request, env);
   if (!user) return json({ error: 'unauthorized' }, 401);
@@ -10534,28 +10579,18 @@ async function remoteTools(request, env){
   if (blocked) return blocked;
   const body = await request.json().catch(() => ({}));
   const slug = String(body.app || '');
-  const app = Object.prototype.hasOwnProperty.call(REMOTE_APPS, slug) ? REMOTE_APPS[slug] : null;
+  const app = _remoteApp(slug);
   if (!app) return json({ error: 'unknown_app' }, 400);
+  { const off = await _remoteOff(env, slug, app); if (off) return _switchRefusal(off, app.name); }
   const a = await _rmcpAccess(env, user.email, slug);
   if (a.error === 'not_connected') return json({ error: 'not_connected' }, 404);
   if (a.error) return json({ error: 'reconnect', message: app.name + ' needs signing in again. Reconnect it in Connections.' }, 401);
   let tools = [];
-  try {
-    await _rmcpOnce(env, user.email, slug, a.tok, async (access) => {
-      tools = [];
-      const sid = await _rmcpSession(app.url, access);
-      let cursor = '';
-      for (let page = 0; page < 5 && tools.length < RMCP_MAX_TOOLS; page++) {
-        const r = await _rmcpRpc(app.url, access, sid, { jsonrpc: '2.0', id: 2 + page, method: 'tools/list', params: cursor ? { cursor } : {} });
-        for (const t of ((r.result && r.result.tools) || [])) if (t && t.name != null) tools.push(t);
-        cursor = (r.result && r.result.nextCursor) || '';
-        if (!cursor) break;
-      }
-    });
-  } catch (e) {
+  try { tools = await _rmcpOnce(env, user.email, slug, a.tok, (access) => _rmcpListTools(app.url, access)); }
+  catch (e) {
     return _rmcpFail(app, e);
   }
-  const out = tools.slice(0, RMCP_MAX_TOOLS).map(_rmcpToolShown);
+  const out = tools.map(_rmcpToolShown);
   return json({ ok: true, app: slug, name: app.name, tools: out });
 }
 
@@ -10567,10 +10602,9 @@ async function remoteCall(request, env){
   if (blocked) return blocked;
   const body = await request.json().catch(() => ({}));
   const slug = String(body.app || '');
-  const app = Object.prototype.hasOwnProperty.call(REMOTE_APPS, slug) ? REMOTE_APPS[slug] : null;
+  const app = _remoteApp(slug);
   if (!app) return json({ error: 'unknown_app' }, 400);
-  { const off = await _switchedOff(env, 'connector:' + slug.toLowerCase());
-    if (off) return _switchRefusal(off, app.name); }
+  { const off = await _remoteOff(env, slug, app); if (off) return _switchRefusal(off, app.name); }
   const tool = String(body.tool || '');
   if (!tool || tool.length > 120) return json({ error: 'bad_tool' }, 400);
   const args = (body.args && typeof body.args === 'object' && !Array.isArray(body.args)) ? body.args : {};
@@ -11318,6 +11352,137 @@ function _quietEndsAt(quiet, atMs){
   return atMs + 3600000;
 }
 
+/* ══════════════════════════════════════════════════════════════════════════
+   EVERY OTHER SERVICE THAT LETS AN APP CONNECT (owner, Dec 22, queue 43).
+
+   "You should be able to search integrations, and make sure every single possible
+   integration pops up ... you press connect, it goes to the website, it says, are you
+   going to allow AMV to do this? Yes. And then it sends them back ... obviously it has
+   to follow security."
+
+   REMOTE_APPS is the thirty-five read by hand. This is the rest: every company that
+   runs a connector of its own and lets a new app sign somebody in to it, read by
+   scripts/connector-catalog.mjs, which keeps one only when the company itself runs it
+   on its own domain and it answered that day. The list is a file in this repository
+   (12c-connector-list.js, written by the build from data/connectors.json), so what was
+   added or dropped is read in a change like any code.
+
+   THE LIST IS THE ONLY PLACE AN ADDRESS COMES FROM. The page names a service; a name
+   that is not on it is refused, and nothing the page sends is ever opened.
+
+   WHAT IS DIFFERENT FROM THE THIRTY-FIVE, because nobody at AMV has used these:
+     · the person comes back to an address of that service's own (remoteBack below);
+     · where they sign in must be the host they were shown when they pressed Connect,
+       or the company's own site;
+     · one switch turns off a single service and one turns off all of them
+       (connector:<slug>, connector:listed).
+   Everything else - PKCE, single-use state, the sealed key, each action asked for
+   first - is the same road (12-app-connectors.js).
+   ══════════════════════════════════════════════════════════════════════════ */
+let _listedMap = null;
+/* slug -> { name, url, site, at }: its address, the company's site, and the host where
+   people sign in. Read once per server, the first time one is asked for. */
+function _listedApps(){
+  if (!_listedMap) {
+    _listedMap = new Map();
+    for (const [slug, name, url, site, at] of JSON.parse(CONNECTOR_LIST)) _listedMap.set(slug, { name, url, site, at, listed: true });
+  }
+  return _listedMap;
+}
+/* The one way from a name to a service. Null for anything on neither list. */
+function _remoteApp(slug){
+  slug = String(slug || '');
+  return Object.prototype.hasOwnProperty.call(REMOTE_APPS, slug) ? REMOTE_APPS[slug] : (_listedApps().get(slug) || null);
+}
+function _remoteOff(env, slug, app){
+  return _switchedOff(env, 'connector:' + String(slug).toLowerCase(), app && app.listed ? 'connector:listed' : '');
+}
+/* The page said "You will sign in at <host>" from the same list. A service that has
+   since started sending people somewhere else is not opened until the list is read
+   again: that is what a stolen address looks like from here. */
+function _listedSignInHolds(app, meta){
+  try {
+    const h = new URL(meta.authorize).hostname.toLowerCase();
+    return h === app.at || h === app.site || h.endsWith('.' + app.site);
+  } catch (e) { return false; }
+}
+
+/* A WAY BACK OF ITS OWN FOR EACH LISTED SERVICE.
+
+   Every sign-in used to come back to the site's root. With thirty-five known companies
+   that is fine. With a thousand it is a way to steal: a service on the list that turned
+   bad can send the person on to ANOTHER company's real "Allow AMV?" page, using AMV's own
+   registration there, with its own state attached - and the answer, back at the shared
+   address, would be traded for a key at the bad service's address. The person would have
+   allowed Notion and handed Notion to a stranger.
+
+   So a listed service sends people back to /v1/remote/back/<its own name>, AMV registers
+   with it under that address only, and the server notes which answer came through that
+   door. An answer that did not is never traded (remoteFinish). Notion, Stripe, Google and
+   the rest come back to the root, where a listed service's state opens nothing.
+
+   Public, because it is where another site sends somebody's browser. It changes nothing
+   but its own note, and sends the browser to this deployment's address and nowhere else. */
+function _remoteBackTo(request, slug){ return _publicOrigin(request) + '/v1/remote/back/' + slug; }
+async function remoteBack(request, env, slug){
+  const home = _originOf(env.APP_URL || env.APP_ORIGIN);
+  if (!home) return json({ error: 'no_app_url' }, 503);
+  const blocked = await guardAction(env, 'rmcpback:' + (request.headers.get('CF-Connecting-IP') || 'anon'), 60, 2000, 'connections');
+  if (blocked) return blocked;
+  const q = new URL(request.url).searchParams, state = String(q.get('state') || ''), code = String(q.get('code') || ''), iss = String(q.get('iss') || '').slice(0, 300);
+  const go = (p) => new Response(null, { status: 302, headers: { Location: home + '/?' + new URLSearchParams(p).toString(),
+    'Cache-Control': 'no-store', 'Referrer-Policy': 'no-referrer' } });
+  const known = /^r_[A-Za-z0-9_-]{16,80}$/.test(state) ? state : 'r_unknown';
+  const rec = known === state ? await DB.get(env, 'rmcpstate', state) : null;
+  let st = null;
+  if (rec && rec.sealed) { try { st = await connOpen(env, rec.sealed); } catch (e) { st = null; } }
+  if (!st || st.slug !== slug) {
+    if (rec) await DB.del(env, 'rmcpstate', state);
+    audit(env, 'rmcp_back_elsewhere', { app: String(slug).slice(0, 40), known: !!rec });
+    return go({ state: known, error: 'unknown_state' });
+  }
+  if (q.get('error') || !code) {
+    await DB.del(env, 'rmcpstate', state);
+    return go({ state, error: q.get('error') === 'access_denied' ? 'access_denied' : 'refused' });
+  }
+  await DB.put(env, 'rmcpstate', state, Object.assign({}, rec, { came: await _sha256Hex(code) }), RMCP_STATE_KEEP);
+  return go(iss ? { state, code, iss } : { state, code });
+}
+/* Whether this answer is the one the service was asked for: through its own door when it
+   has one, and - where a service says who is answering (RFC 9207) - in its own name. */
+async function _remoteAnswerHolds(app, rec, st, code, iss){
+  if (app.listed && (!rec.came || rec.came !== await _sha256Hex(code))) return false;
+  const plain = (u) => String(u || '').replace(/\/+$/, '');
+  const want = plain(st.meta && st.meta.issuer);
+  if (iss) return !want || plain(iss) === want;
+  return !(st.meta && st.meta.namesItself);
+}
+
+/* CONNECTED MEANS AMV HAS BEEN IN.
+
+   "Connected" was said as soon as a key came back. A key can come back and open nothing:
+   the account has no such feature, the company allows only apps it has approved, the
+   person is not an administrator there. So the first thing done with a new key is the one
+   harmless question every connector answers - what can be done here - and the answer
+   decides what is said: how many things, or that the service would not let AMV in. A
+   service that simply did not answer in time is connected and said to be unchecked;
+   chat asks it again when it is needed. */
+const RMCP_FIRST_LOOK_MS = 12000;
+async function _rmcpFirstLook(app, access){
+  let timer = null;
+  const late = new Promise(res => { timer = setTimeout(() => res({ tools: null }), RMCP_FIRST_LOOK_MS); });
+  try {
+    return await Promise.race([late, (async () => {
+      try { return { tools: (await _rmcpListTools(app.url, access)).length }; }
+      catch (e) { return (e && (e.code === 'unauthorized' || e.code === 'forbidden')) ? { refused: true } : { tools: null }; }
+    })()]);
+  } finally { clearTimeout(timer); }
+}
+/* WRITTEN BY THE BUILD (scripts/connections.mjs) from data/connectors.json: 0 services that let
+   an app connect, each on the domain of the company that runs it. [name here, name shown, address,
+   the company's site, the host where people sign in]. Do not edit: change what is left out in
+   data/connectors/leave-out.json, or read the register again (docs/CONNECTIONS.md). */
+const CONNECTOR_LIST = "[]";
 /* ══════════════════════════════════════════════════════════════════════
    A SCHEDULE IS A TIME ON SOMEBODY'S CLOCK, NOT AN INTERVAL.
 
@@ -18674,6 +18839,7 @@ async function financeLinkStart(request, env){
   if(!user) return json({ error:'sign in first', code:'needs_auth' }, 401);
   const blocked = await guardAction(env, 'finlink:' + user.email, 10, 900, 'account link attempts');
   if(blocked) return blocked;
+  { const off = await _switchedOff(env, 'connector:bank'); if(off) return _switchRefusal(off, 'Linking a bank'); }
   if(!_finReady(env))
     return json({ error:'Bank linking is not switched on for this deployment. Add FINANCE_CLIENT_ID and FINANCE_SECRET and it works with no other change.', code:'needs_service' }, 503);
 
@@ -23750,6 +23916,12 @@ async function _route(request, env, ctx) {
      with no account and no app. Same treatment as a shared conversation. */
   if (request.method === 'GET' && path.startsWith('/g/')) {
     return gamePage(request, env, path.slice(3));
+  }
+
+  /* Where a listed service sends somebody's browser back to: an address of its own
+     per service, so no path here can name it (remoteBack, 12b-listed-connectors.js). */
+  if (request.method === 'GET' && /^\/v1\/remote\/back\/[a-z0-9-]{1,40}$/.test(path)) {
+    return remoteBack(request, env, path.slice('/v1/remote/back/'.length));
   }
 
   // The password-reset page must be public too - the whole point is that the
@@ -44800,10 +44972,15 @@ async function publicConfig(request, env) {
   if (_speechListenOn(env) || _speechSpeakOn(env)) out.speech = { listen: _speechListenOn(env), speak: _speechSpeakOn(env) };
   /* Whether searches can score passages by meaning too (79-meaning.js). */
   if (_meaningOn(env)) out.meaning = true;
-  /* WHICH CONNECTIONS ARE OFFERED HERE (Build 26 audit A001, A009): only what
-     is configured and was tested on this deployment. The page draws Connect
-     from this list and nothing else. */
-  try{ const offered = connOffered(env); if (offered.length) out.connect = offered; }catch(e){}
+  /* WHICH CONNECTIONS ARE OFFERED HERE (09c): what is set up on this deployment and not
+     switched off. The page draws Connect from this and nothing else; `connectListed` says
+     whether the services of the list (12b) can be connected too. A server that cannot read
+     its switches offers what is set up - a press asks the switch again. */
+  { let sw = {};
+    try{ sw = await _switches(env); }catch(e){ audit(env, 'offer_switches_unread', { why: String((e && e.message) || '').slice(0, 80) }); }
+    const offered = connOffered(env, sw); if (offered.length) out.connect = offered;
+    if (connListedOffered(env, sw)) out.connectListed = true;
+    const ways = connOwnOffered(env, sw); if (ways.length) out.connectOwn = ways; }
   /* WHETHER A CUSTOM PLAN CAN BE BOUGHT (Build 26 audit A114, A115). The page
      offers Custom only when checkout would accept it: an offer that ends in
      "unknown plan" is worse than no offer. It turns on by itself once custom
@@ -45121,19 +45298,21 @@ function _readinessReport(env, seen) {
       on: _has(env, 'CONNECT_KEY'),
       turnsOn: 'Holding account tokens so Crew jobs run with the tab closed. The key seals every stored token with AES-GCM, so a stolen copy of the database is ciphertext rather than mailboxes. Without it AMV refuses to connect an account at all - it will not store a token unencrypted.',
       how: put('CONNECT_KEY') },
-    /* WHICH CONNECTIONS ARE OFFERED (Build 26 audit A009). A provider with
-       its keys set is configured, not offered: Connections lists it only once
-       its sign-in was tested live here and its id is in CONNECT_VERIFIED.
-       The row names what is offered and what is configured but untested, so
-       the next one to test is on the screen. */
+    /* WHICH CONNECTIONS ARE OFFERED (09c): what is set up, said by name, and what
+       is still waiting for its provider's keys - each of those has a row of its
+       own below that says which. */
     (() => {
-      const listed = String(env.CONNECT_VERIFIED || '').trim(), offered = connOffered(env).map(r => r.id);
-      const ready = Object.keys(CONN_REGISTRY).filter(id => !offered.includes(id) && _connRecordConfigured(env, CONN_REGISTRY[id]));
-      return { id: 'connectOffered', name: 'Connections offered', blocking: false, on: !!listed && offered.length > 0,
-        turnsOn: (offered.length ? 'Offered now: ' + offered.join(', ') + '. ' : 'Nothing is offered on Connections yet. ')
-          + (ready.length ? 'Configured but not yet tested here: ' + ready.join(', ') + '. ' : '')
-          + 'To offer one: connect a real test account through it, confirm the right account came back and its first read worked, disconnect it, then add its id. Record the date and evidence in docs/CONNECTIONS.md.',
-        how: put('CONNECT_VERIFIED', 'ids separated by commas, each optionally with its test date, e.g. gmail@2026-12-20,github@2026-12-20') };
+      const offered = connOffered(env).filter(r => !/^r:/.test(r.id)).map(r => r.product);
+      const waiting = Object.values(CONN_REGISTRY).filter(r => !_connRecordConfigured(env, r)).map(r => r.product);
+      const own = Object.keys(REMOTE_APPS).length + _listedApps().size, on = connListedOffered(env);
+      return { id: 'connectOffered', name: 'Connections offered', blocking: false, on,
+        turnsOn: on
+          ? own.toLocaleString('en-US') + ' services that register AMV by themselves can be connected now' + (offered.length ? ', and with your keys: ' + offered.join(', ') : '') + '. '
+            + (waiting.length ? 'Waiting for their provider’s keys: ' + waiting.join(', ') + '. ' : '')
+            + 'Google may show its own warning, or turn people away, until it has approved AMV’s app for reading mail and files (Google Cloud console > Google Auth Platform > Verification).'
+          : 'Nothing can be connected yet: it needs CONNECT_KEY, to seal each sign-in, and APP_URL, the address to come back to.',
+        how: on ? 'Nothing to set. To take one off the screen: Founder Dashboard > Switch off one part > connector:gmail for one card, connector:google for everything behind one sign-in, connector:listed for every service on the long list.'
+                : put(_has(env, 'CONNECT_KEY') ? 'APP_URL' : 'CONNECT_KEY') };
     })(),
     /* A ROTATION IN PROGRESS IS A STATE, AND STATES BELONG ON THIS SCREEN.
 
@@ -47075,61 +47254,62 @@ function _emailShell(heading, body, cta, extra, footnote, lang) {
    person who pastes their ordinary login password gets a failure that looks
    like a bug in AMV, so the instruction has to be right there at the moment
    they are asked for it. */
+/* `web` is where its owner signs in and makes the password AMV is given: the window sends them there. */
 const MAIL_PROVIDERS = {
   /* ── China ───────────────────────────────────────────────────────── */
   qq:       { name: 'QQ Mail (QQ邮箱)', country: 'CN', flag: '🇨🇳',
-              imap: 'imap.qq.com', smtp: 'smtp.qq.com',
+              web: 'mail.qq.com', imap: 'imap.qq.com', smtp: 'smtp.qq.com',
               setup: 'Open QQ Mail on the web, go to Settings, Account, and switch on IMAP/SMTP. QQ then sends an SMS and gives you a 16-character authorisation code. Paste that code here, not your QQ password.' },
   netease163:{ name: 'NetEase 163 Mail (网易163邮箱)', country: 'CN', flag: '🇨🇳',
-              imap: 'imap.163.com', smtp: 'smtp.163.com',
+              web: 'mail.163.com', imap: 'imap.163.com', smtp: 'smtp.163.com',
               setup: 'In 163 Mail go to Settings, POP3/SMTP/IMAP, and switch IMAP on. 163 gives you a client authorisation password (客户端授权密码). Paste that, not your login password.' },
   netease126:{ name: 'NetEase 126 Mail (网易126邮箱)', country: 'CN', flag: '🇨🇳',
-              imap: 'imap.126.com', smtp: 'smtp.126.com',
+              web: 'mail.126.com', imap: 'imap.126.com', smtp: 'smtp.126.com',
               setup: 'In 126 Mail go to Settings, POP3/SMTP/IMAP, switch IMAP on, and copy the client authorisation password it gives you.' },
   sina:     { name: 'Sina Mail (新浪邮箱)', country: 'CN', flag: '🇨🇳',
-              imap: 'imap.sina.com', smtp: 'smtp.sina.com',
+              web: 'mail.sina.com.cn', imap: 'imap.sina.com', smtp: 'smtp.sina.com',
               setup: 'In Sina Mail go to Settings, Client / POP3-IMAP-SMTP, and switch IMAP on. Use the authorisation code it shows you.' },
   aliyun:   { name: 'Alibaba Mail (阿里邮箱)', country: 'CN', flag: '🇨🇳',
-              imap: 'imap.aliyun.com', smtp: 'smtp.aliyun.com',
+              web: 'qiye.aliyun.com', imap: 'imap.aliyun.com', smtp: 'smtp.aliyun.com',
               setup: 'In Alibaba Mail settings, enable IMAP and create a client-specific password.' },
 
   /* ── Korea and Japan ─────────────────────────────────────────────── */
   naver:    { name: 'Naver Mail (네이버 메일)', country: 'KR', flag: '🇰🇷',
-              imap: 'imap.naver.com', smtp: 'smtp.naver.com',
+              web: 'mail.naver.com', imap: 'imap.naver.com', smtp: 'smtp.naver.com',
               setup: 'In Naver Mail open 환경설정 (Settings), then POP3/IMAP, and set IMAP to 사용함 (on). Naver uses your normal account password once IMAP is enabled, and requires two-factor to be configured.' },
   daum:     { name: 'Daum / Hanmail (다음 한메일)', country: 'KR', flag: '🇰🇷',
-              imap: 'imap.daum.net', smtp: 'smtp.daum.net',
+              web: 'mail.daum.net', imap: 'imap.daum.net', smtp: 'smtp.daum.net',
               setup: 'In Daum Mail settings, open IMAP/POP3 and switch IMAP on.' },
   yahoojp:  { name: 'Yahoo! Japan Mail (ヤフーメール)', country: 'JP', flag: '🇯🇵',
-              imap: 'imap.mail.yahoo.co.jp', smtp: 'smtp.mail.yahoo.co.jp',
+              web: 'mail.yahoo.co.jp', imap: 'imap.mail.yahoo.co.jp', smtp: 'smtp.mail.yahoo.co.jp',
               setup: 'In Yahoo! Japan Mail settings, enable IMAP/SMTP access and create a separate app password (アプリパスワード).' },
 
   /* ── Russia, Ukraine ─────────────────────────────────────────────── */
   yandex:   { name: 'Yandex Mail (Яндекс Почта)', country: 'RU', flag: '🇷🇺',
-              imap: 'imap.yandex.com', smtp: 'smtp.yandex.com',
+              web: 'mail.yandex.ru', imap: 'imap.yandex.com', smtp: 'smtp.yandex.com',
               setup: 'In Yandex ID open Security, then App passwords, and create one for Mail. Paste that app password here, not your account password.' },
   /* Turkey. Mynet Mail's IMAP host no longer exists; after Gmail and Outlook
      the mailbox people in Turkey use is Yandex (yandex.com.tr addresses),
      served by the same Yandex IMAP host as everywhere else. */
   yandextr: { name: 'Yandex Mail (Yandex Posta)', country: 'TR', flag: '🇹🇷',
-              imap: 'imap.yandex.com', smtp: 'smtp.yandex.com',
+              web: 'mail.yandex.com.tr', imap: 'imap.yandex.com', smtp: 'smtp.yandex.com',
               setup: 'In Yandex ID open Security, then App passwords, and create one for Mail. Paste that app password here, not your account password.' },
   mailru:   { name: 'Mail.ru (Почта Mail.ru)', country: 'RU', flag: '🇷🇺',
-              imap: 'imap.mail.ru', smtp: 'smtp.mail.ru',
+              web: 'e.mail.ru', imap: 'imap.mail.ru', smtp: 'smtp.mail.ru',
               setup: 'In Mail.ru open Settings, All settings, Password and security, and create an app password (пароль для внешнего приложения).' },
   ukrnet:   { name: 'UKR.NET', country: 'UA', flag: '🇺🇦',
-              imap: 'imap.ukr.net', smtp: 'smtp.ukr.net',
+              web: 'mail.ukr.net', imap: 'imap.ukr.net', smtp: 'smtp.ukr.net',
               setup: 'In UKR.NET settings open IMAP/SMTP and generate a password for external programs.' },
 
   /* ── Germany, Switzerland, Austria ───────────────────────────────── */
   gmx:      { name: 'GMX', country: 'DE', flag: '🇩🇪',
-              imap: 'imap.gmx.net', smtp: 'mail.gmx.net',
+              web: 'www.gmx.net', imap: 'imap.gmx.net', smtp: 'mail.gmx.net',
               setup: 'In GMX open Einstellungen, POP3/IMAP Abruf, and tick the box that allows access by external programs.' },
   webde:    { name: 'WEB.DE', country: 'DE', flag: '🇩🇪',
-              imap: 'imap.web.de', smtp: 'smtp.web.de',
+              web: 'web.de', imap: 'imap.web.de', smtp: 'smtp.web.de',
               setup: 'In WEB.DE open Einstellungen, POP3/IMAP, and enable access for external mail programs.' },
   tonline:  { name: 'T-Online', country: 'DE', flag: '🇩🇪',
-              imap: 'secureimap.t-online.de', smtp: 'securesmtp.t-online.de',
+              web: 'email.t-online.de', imap: 'secureimap.t-online.de', smtp: 'securesmtp.t-online.de',
               setup: 'In your Telekom account create an app password (Passwort für E-Mail-Programme) and use that.' },
   bluewin:  { name: 'Bluewin (Swisscom)', country: 'CH', flag: '🇨🇭',
               imap: 'imaps.bluewin.ch', smtp: 'smtpauths.bluewin.ch',
@@ -47137,20 +47317,20 @@ const MAIL_PROVIDERS = {
 
   /* ── France, Belgium, Netherlands ────────────────────────────────── */
   orange:   { name: 'Orange', country: 'FR', flag: '🇫🇷',
-              imap: 'imap.orange.fr', smtp: 'smtp.orange.fr',
+              web: 'messagerie.orange.fr', imap: 'imap.orange.fr', smtp: 'smtp.orange.fr',
               setup: 'In your Orange mail settings, enable access by an external client and generate a dedicated password if two-factor is on.' },
   free:     { name: 'Free', country: 'FR', flag: '🇫🇷',
-              imap: 'imap.free.fr', smtp: 'smtp.free.fr',
+              web: 'webmail.free.fr', imap: 'imap.free.fr', smtp: 'smtp.free.fr',
               setup: 'Use your Free account login and password. IMAP is enabled by default.' },
   laposte:  { name: 'La Poste', country: 'FR', flag: '🇫🇷',
-              imap: 'imap.laposte.net', smtp: 'smtp.laposte.net',
+              web: 'www.laposte.net', imap: 'imap.laposte.net', smtp: 'smtp.laposte.net',
               setup: 'In your laposte.net mailbox settings, enable IMAP access for external software.' },
   telenet:  { name: 'Telenet', country: 'BE', flag: '🇧🇪',
-              imap: 'imap.telenet.be', smtp: 'smtp.telenet.be',
+              web: 'mail.telenet.be', imap: 'imap.telenet.be', smtp: 'smtp.telenet.be',
               smtpPort: 587, smtpMode: 'starttls',
               setup: 'Use your Telenet mail address and password. IMAP is available by default.' },
   kpn:      { name: 'KPN Mail', country: 'NL', flag: '🇳🇱',
-              imap: 'imap.kpnmail.nl', smtp: 'smtp.kpnmail.nl',
+              web: 'webmail.kpnmail.nl', imap: 'imap.kpnmail.nl', smtp: 'smtp.kpnmail.nl',
               setup: 'Use your KPN mail address and password.' },
   ziggo:    { name: 'Ziggo', country: 'NL', flag: '🇳🇱',
               imap: 'imap.ziggo.nl', smtp: 'smtp.ziggo.nl',
@@ -47158,13 +47338,13 @@ const MAIL_PROVIDERS = {
 
   /* ── Southern Europe ─────────────────────────────────────────────── */
   libero:   { name: 'Libero Mail', country: 'IT', flag: '🇮🇹',
-              imap: 'imapmail.libero.it', smtp: 'smtp.libero.it',
+              web: 'mail.libero.it', imap: 'imapmail.libero.it', smtp: 'smtp.libero.it',
               setup: 'Use your Libero address and password. If you have two-factor on, generate an app password in your Libero account first.' },
   tiscali:  { name: 'Tiscali', country: 'IT', flag: '🇮🇹',
-              imap: 'imap.tiscali.it', smtp: 'smtp.tiscali.it',
+              web: 'mail.tiscali.it', imap: 'imap.tiscali.it', smtp: 'smtp.tiscali.it',
               setup: 'Use your Tiscali address and password.' },
   sapo:     { name: 'SAPO Mail', country: 'PT', flag: '🇵🇹',
-              imap: 'imap.sapo.pt', smtp: 'smtp.sapo.pt',
+              web: 'mail.sapo.pt', imap: 'imap.sapo.pt', smtp: 'smtp.sapo.pt',
               setup: 'Use your SAPO address and password. IMAP is enabled by default.' },
   telefonica:{ name: 'Movistar / Telefónica', country: 'ES', flag: '🇪🇸',
               imap: 'imap.telefonica.net', smtp: 'smtp.telefonica.net',
@@ -47172,16 +47352,16 @@ const MAIL_PROVIDERS = {
 
   /* ── Central and Eastern Europe ──────────────────────────────────── */
   seznam:   { name: 'Seznam.cz', country: 'CZ', flag: '🇨🇿',
-              imap: 'imap.seznam.cz', smtp: 'smtp.seznam.cz',
+              web: 'email.seznam.cz', imap: 'imap.seznam.cz', smtp: 'smtp.seznam.cz',
               setup: 'In Seznam Email open Nastavení, then POP3/IMAP, and switch IMAP on.' },
   wppl:     { name: 'WP.pl Poczta', country: 'PL', flag: '🇵🇱',
-              imap: 'imap.wp.pl', smtp: 'smtp.wp.pl',
+              web: 'poczta.wp.pl', imap: 'imap.wp.pl', smtp: 'smtp.wp.pl',
               setup: 'In WP Poczta open Ustawienia, Dostęp POP3/IMAP, switch IMAP on, and generate a dedicated password for external programs.' },
   onet:     { name: 'Onet Poczta', country: 'PL', flag: '🇵🇱',
-              imap: 'imap.poczta.onet.pl', smtp: 'smtp.poczta.onet.pl',
+              web: 'poczta.onet.pl', imap: 'imap.poczta.onet.pl', smtp: 'smtp.poczta.onet.pl',
               setup: 'In Onet Poczta settings enable IMAP and create a password for external applications.' },
   interia:  { name: 'Interia Poczta', country: 'PL', flag: '🇵🇱',
-              imap: 'poczta.interia.pl', smtp: 'poczta.interia.pl',
+              web: 'poczta.interia.pl', imap: 'poczta.interia.pl', smtp: 'poczta.interia.pl',
               setup: 'In Interia Poczta settings enable IMAP access for external programs.' },
 
   /* ── Nordics, UK, Turkey, Israel ─────────────────────────────────── */
@@ -47189,7 +47369,7 @@ const MAIL_PROVIDERS = {
               imap: 'mailin.telia.com', smtp: 'mailout.telia.com',
               setup: 'Use your Telia mail address and password.' },
   btinternet:{ name: 'BT Internet', country: 'GB', flag: '🇬🇧',
-              imap: 'mail.btinternet.com', smtp: 'mail.btinternet.com',
+              web: 'email.bt.com', imap: 'mail.btinternet.com', smtp: 'mail.btinternet.com',
               setup: 'In your BT Mail settings, create an app password if two-step is on, otherwise use your BT ID password.' },
 
   /* ── India, Brazil, Africa ───────────────────────────────────────── */
@@ -47198,16 +47378,16 @@ const MAIL_PROVIDERS = {
      no longer exists. Named as what it is, so nobody on a free account
      tries and gets a failure that looks like a wrong password. */
   rediff:   { name: 'Rediffmail Pro', country: 'IN', flag: '🇮🇳',
-              imap: 'imap.rediffmailpro.com', smtp: 'smtp.rediffmailpro.com',
+              web: 'mail.rediff.com', imap: 'imap.rediffmailpro.com', smtp: 'smtp.rediffmailpro.com',
               setup: 'Only Rediffmail Pro accounts can be connected - Rediff does not allow any app to read a free Rediffmail account. Use your Rediffmail Pro address and password.' },
   zoho:     { name: 'Zoho Mail', country: 'IN', flag: '🇮🇳',
-              imap: 'imap.zoho.com', smtp: 'smtp.zoho.com',
+              web: 'accounts.zoho.com', imap: 'imap.zoho.com', smtp: 'smtp.zoho.com',
               setup: 'In Zoho Mail open Settings, Mail Accounts, and enable IMAP. Then create an app-specific password under My Account, Security.' },
   uol:      { name: 'UOL Mail', country: 'BR', flag: '🇧🇷',
-              imap: 'imap.uol.com.br', smtp: 'smtps.uol.com.br',
+              web: 'email.uol.com.br', imap: 'imap.uol.com.br', smtp: 'smtps.uol.com.br',
               setup: 'Use your UOL address and password. IMAP is available on UOL Mail accounts.' },
   bol:      { name: 'BOL Mail', country: 'BR', flag: '🇧🇷',
-              imap: 'imap.bol.com.br', smtp: 'smtps.bol.com.br',
+              web: 'email.bol.uol.com.br', imap: 'imap.bol.com.br', smtp: 'smtps.bol.com.br',
               setup: 'BOL lets apps read mail only on its paid BOL Completo plan - a free BOL account is webmail only. On BOL Completo, use your BOL address and password.' },
   mweb:     { name: 'Mweb', country: 'ZA', flag: '🇿🇦',
               imap: 'imap.mweb.co.za', smtp: 'smtp.mweb.co.za',
@@ -47215,7 +47395,7 @@ const MAIL_PROVIDERS = {
 
   /* ── North America ───────────────────────────────────────────────── */
   comcast:  { name: 'Xfinity (Comcast)', country: 'US', flag: '🇺🇸',
-              imap: 'imap.comcast.net', smtp: 'smtp.comcast.net',
+              web: 'login.xfinity.com', imap: 'imap.comcast.net', smtp: 'smtp.comcast.net',
               setup: 'In Xfinity settings, turn on third-party access for email programs, then use your Xfinity password.' },
   bell:     { name: 'Bell / Sympatico', country: 'CA', flag: '🇨🇦',
               imap: 'imap.bell.net', smtp: 'smtp.bell.net',
@@ -47223,7 +47403,7 @@ const MAIL_PROVIDERS = {
 
   /* ── Oceania ─────────────────────────────────────────────────────── */
   telstra:  { name: 'Telstra (BigPond)', country: 'AU', flag: '🇦🇺',
-              imap: 'imap.telstra.com', smtp: 'smtp.telstra.com',
+              web: 'email.telstra.com', imap: 'imap.telstra.com', smtp: 'smtp.telstra.com',
               setup: 'Use your Telstra Mail address and password.' },
 
   /* ── ONLY REACHABLE NOW THAT SMTP CAN UPGRADE ────────────────────────
@@ -47249,17 +47429,17 @@ const MAIL_PROVIDERS = {
               imap: 'imap.telus.net', smtp: 'smtp.telus.net', smtpPort: 587, smtpMode: 'starttls',
               setup: 'Use your TELUS email address and password.' },
   att:      { name: 'AT&T / Yahoo hosted', country: 'US', flag: '🇺🇸',
-              imap: 'imap.mail.att.net', smtp: 'smtp.mail.att.net', smtpPort: 587, smtpMode: 'starttls',
+              web: 'currently.att.yahoo.com', imap: 'imap.mail.att.net', smtp: 'smtp.mail.att.net', smtpPort: 587, smtpMode: 'starttls',
               setup: 'AT&T requires a secure mail key rather than your account password. Create one in your AT&T profile under Sign-in info.' },
   spectrum: { name: 'Spectrum (Charter)', country: 'US', flag: '🇺🇸',
-              imap: 'mobile.charter.net', smtp: 'mobile.charter.net', smtpPort: 587, smtpMode: 'starttls',
+              web: 'mail.spectrum.net', imap: 'mobile.charter.net', smtp: 'mobile.charter.net', smtpPort: 587, smtpMode: 'starttls',
               setup: 'Use your Spectrum email address and password.' },
   /* Cox moved every cox.net mailbox to Yahoo Mail; imap.cox.net is gone. */
   cox:      { name: 'Cox (now Yahoo Mail)', country: 'US', flag: '🇺🇸',
-              imap: 'imap.mail.yahoo.com', smtp: 'smtp.mail.yahoo.com',
+              web: 'mail.yahoo.com', imap: 'imap.mail.yahoo.com', smtp: 'smtp.mail.yahoo.com',
               setup: 'Cox addresses now live in Yahoo Mail. Sign in to Yahoo with your cox.net address, open Account security, create an app password, and paste that here - not your Cox password.' },
   bt:       { name: 'BT Mail', country: 'GB', flag: '🇬🇧',
-              imap: 'mail.btinternet.com', smtp: 'mail.btinternet.com', smtpPort: 587, smtpMode: 'starttls',
+              web: 'email.bt.com', imap: 'mail.btinternet.com', smtp: 'mail.btinternet.com', smtpPort: 587, smtpMode: 'starttls',
               setup: 'Use your BT email address and password.' },
   xs4all:   { name: 'Freedom / XS4ALL', country: 'NL', flag: '🇳🇱',
               imap: 'imap.freedom.nl', smtp: 'smtp.freedom.nl', smtpPort: 587, smtpMode: 'starttls',
@@ -47280,19 +47460,19 @@ const MAIL_PROVIDERS = {
               imap: 'outlook.office365.com', smtp: 'smtp.office365.com',
               setup: 'If you use two-step verification, create an app password at account.microsoft.com under Security, Advanced security options. Otherwise use your normal password.' },
   yahoo:    { name: 'Yahoo Mail', country: '', flag: '🌐', global: true,
-              imap: 'imap.mail.yahoo.com', smtp: 'smtp.mail.yahoo.com',
+              web: 'mail.yahoo.com', imap: 'imap.mail.yahoo.com', smtp: 'smtp.mail.yahoo.com',
               setup: 'Yahoo requires an app password. Go to Account Security, then Generate app password.' },
   aol:      { name: 'AOL Mail', country: '', flag: '🌐', global: true,
-              imap: 'imap.aol.com', smtp: 'smtp.aol.com',
+              web: 'mail.aol.com', imap: 'imap.aol.com', smtp: 'smtp.aol.com',
               setup: 'AOL requires an app password, created under Account Security.' },
   icloud:   { name: 'iCloud Mail', country: '', flag: '🌐', global: true,
-              imap: 'imap.mail.me.com', smtp: 'smtp.mail.me.com',
+              web: 'account.apple.com', imap: 'imap.mail.me.com', smtp: 'smtp.mail.me.com',
               setup: 'Apple requires an app-specific password. Sign in at account.apple.com, then App-Specific Passwords, and generate one.' },
   fastmail: { name: 'Fastmail', country: '', flag: '🌐', global: true,
-              imap: 'imap.fastmail.com', smtp: 'smtp.fastmail.com',
+              web: 'app.fastmail.com', imap: 'imap.fastmail.com', smtp: 'smtp.fastmail.com',
               setup: 'In Fastmail go to Settings, Privacy & Security, App Passwords, and create one for IMAP/SMTP.' },
   mailcom:  { name: 'mail.com', country: '', flag: '🌐', global: true,
-              imap: 'imap.mail.com', smtp: 'smtp.mail.com',
+              web: 'www.mail.com', imap: 'imap.mail.com', smtp: 'smtp.mail.com',
               setup: 'In mail.com settings, enable POP3/IMAP access for external programs.' },
 
   /* ── Anywhere else ───────────────────────────────────────────────── */
@@ -47863,7 +48043,7 @@ async function mailProviders(request, env) {
   if (!user) return json({ error: 'unauthorized' }, 401);
   const list = Object.entries(MAIL_PROVIDERS).map(([id, p]) => ({
     id, name: p.name, country: p.country, flag: p.flag, custom: !!p.custom, setup: p.setup,
-    imap: p.imap, smtp: p.smtp, paused: p.paused ? String(p.paused.why || 'paused') : '',
+    imap: p.imap, smtp: p.smtp, web: p.web || '', paused: p.paused ? String(p.paused.why || 'paused') : '',
     smtpPort: p.smtpPort || MAIL_SMTP_PORT, smtpMode: p.smtpMode || 'tls',
   }));
   const countries = new Set(list.map((p) => p.country).filter(Boolean));
@@ -47891,6 +48071,7 @@ async function mailConnect(request, env) {
   if (!user) return json({ error: 'unauthorized' }, 401);
   const g = await guardAction(env, 'mailconn:' + user.email, 6, 300, 'mail connection attempts');
   if (g) return g;
+  { const off = await _switchedOff(env, 'connector:mail'); if (off) return _switchRefusal(off, 'Connecting a mailbox'); }
 
   if (!(await _mailCredKey(env))) {
     audit(env, 'mail_no_cred_key', { by: user.email });
@@ -48081,7 +48262,7 @@ const AUTO_CAPABILITIES = [
 
   { id: 'mail', label: 'read your inbox or send from it',
     needs: 'your mailbox connected, using the app password your provider gives you',
-    where: 'Connections, then Mail worldwide',
+    where: 'Connections, then Email',
     /* NOT the bare word "email". "Email me a summary" is a DELIVERY
        instruction, already handled by the job's notify setting, and matching it
        blocked jobs that never needed a mailbox at all - which is how a

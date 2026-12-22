@@ -48,7 +48,7 @@ const AUTO_CAPABILITIES = [
 
   { id: 'mail', label: 'read your inbox or send from it',
     needs: 'your mailbox connected, using the app password your provider gives you',
-    where: 'Connections, then Mail worldwide',
+    where: 'Connections, then Email',
     /* NOT the bare word "email". "Email me a summary" is a DELIVERY
        instruction, already handled by the job's notify setting, and matching it
        blocked jobs that never needed a mailbox at all - which is how a

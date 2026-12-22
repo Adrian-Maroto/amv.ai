@@ -1,12 +1,10 @@
-/* AN INTEGRATION CARD LEAVES ROOM TO READ (Build 24 audit A38).
+/* A CONNECTION'S BOX LEAVES ROOM TO READ (Build 24 audit A38; the page of Dec 22).
 
-   At 1440 a topic lays its cards three across, 339px each, and a website
-   row's two buttons took all but 20px: Microsoft Bookings' description was
-   one letter wide, and at 1024 some were 0px. Now the description keeps at
-   least 150px and the buttons move under it when they do not fit beside it;
-   a word longer than the line breaks instead of running out of the card.
-   Every card of every opened topic is measured, at three widths and in
-   German, whose button labels are longer. */
+   A box is a mark, a name, one line and Connect. The button once took all but
+   20 pixels of it, and a description stood one letter wide. The words keep at
+   least a hundred pixels, nothing runs out of its box, and no box is taller
+   than the four lines it may hold. Every box of every opened category is
+   measured, at three widths and in German, whose words are longer. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 import { offerOnPage } from '../lib/offer.mjs';
@@ -16,30 +14,26 @@ for (const [w, lang] of [[1440, 'en'], [1024, 'en'], [390, 'en'], [1440, 'de']])
   const app = await bootApp({ tab: 'chat', viewport: { width: w, height: 900 }, user: { name: 'S', email: 's@x.com', ini: 'S' } });
   const { page, errors } = app;
 /* What a deployment with every connection tested offers (Build 26 audit A009). */
-await offerOnPage(page, '*');
+await offerOnPage(page, '*', true);
   const r = await page.evaluate(async (lang) => {
     localStorage.setItem('amv_cookie_consent', JSON.stringify({ essential: true })); document.getElementById('cookie-consent-banner')?.remove();
     if (lang !== 'en') { saveStr('amv_lang', lang); _translateUI(); for (let i = 0; i < 40 && T('Connect') === 'Connect'; i++) await new Promise(x => setTimeout(x, 100)); }
-    setTab('integrations'); await new Promise(x => setTimeout(x, 2500));
-    document.querySelectorAll('.int-seemore').forEach(b => b.getAttribute('aria-expanded') === 'false' && b.click());
-    await new Promise(x => setTimeout(x, 1500));
-    const cards = [...document.querySelectorAll('#int-catalog .int-card')].filter(c => c.offsetParent);
-    const bad = [], spill = [];
+    setTab('integrations'); for (let i = 0; i < 60 && !document.querySelector('.cnl-row'); i++) await new Promise(x => setTimeout(x, 50));
+    _clTopics().forEach(t => _clOpen.set(t.id, 9999)); _paintIntegrations(); await new Promise(x => setTimeout(x, 300));
+    const cards = [...document.querySelectorAll('#int-catalog .cnl-row')]; cards.forEach(c => { c.style.contentVisibility = 'visible'; }); await new Promise(x => setTimeout(x, 200));
+    const bad = [], spill = [], tall = []; let least = 1e9;
     for (const c of cards) {
-      const d = c.querySelector('.int-desc'), n = c.querySelector('.int-name'), a = c.querySelector('.int-act');
-      if (d && (d.clientWidth < 120 || d.scrollWidth > d.clientWidth + 1)) bad.push((n && n.textContent) + ' ' + d.clientWidth + '/' + d.scrollWidth);
-      if (a) { const cb = c.getBoundingClientRect(), ab = a.getBoundingClientRect(); if (ab.right > cb.right + 1 || ab.left < cb.left - 1) spill.push(n && n.textContent); }
+      const t = c.querySelector('.cnl-txt'), n = c.querySelector('.cnl-name'), a = c.querySelector('.cnl-go,.cnl-on'), cb = c.getBoundingClientRect(), ab = a.getBoundingClientRect(), tb = t.getBoundingClientRect();
+      least = Math.min(least, tb.width); if (n.scrollHeight > n.clientHeight + 3 || n.scrollWidth > n.clientWidth + 1) bad.push(n.textContent);
+      if (ab.right > cb.right + 1 || ab.left < tb.right - 1 || tb.bottom > cb.bottom + 1) spill.push(n.textContent); if (cb.height > 108) tall.push(n.textContent + ' ' + Math.round(cb.height));
     }
-    const widths = cards.map(c => (c.querySelector('.int-desc') || {}).clientWidth || 0);
-    return { n: cards.length, bad: bad.slice(0, 8), nb: bad.length, spill: spill.slice(0, 5), ns: spill.length, open: T('Connect'),
-      book: widths.length ? Math.min(...widths) : -1 };
+    return { n: cards.length, bad: bad.slice(0, 8), nb: bad.length, spill: spill.slice(0, 5), ns: spill.length, tall: tall.slice(0, 5), open: T('Connect'), least: Math.round(least), wide: document.documentElement.scrollWidth - innerWidth };
   }, lang);
-  /* Build 26 audit A001: only offered connections are cards now (60 with every id offered). */
-  ok(r.n >= 60, 'every topic opened (' + r.n + ' cards)', r.n);
+  ok(r.n >= 600, 'every category opened (' + r.n + ' boxes)', r.n);
   if (lang !== 'en') ok(r.open !== 'Connect', 'the German labels are in use', r.open);
-  ok(r.nb === 0, 'no description is narrower than 120px or runs out of its card', r.bad);
-  ok(r.ns === 0, 'no button sits outside its card', r.spill);
-  ok(r.book >= 150, 'the narrowest description is still readable (' + r.book + 'px)', r.book);
+  ok(r.nb === 0, 'every name is read whole', r.bad);
+  ok(r.ns === 0 && r.wide <= 0, 'nothing runs out of its box or past the edge', [r.spill, r.wide]);
+  ok(r.least >= 100 && !r.tall.length, 'the narrowest words still have room (' + r.least + 'px), and no box is a column', r);
   ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
   await app.close();
 }

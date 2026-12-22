@@ -1,19 +1,20 @@
 /* THE USAGE POLICY SAYS WHAT AMV MAY NOT BE USED FOR (owner decision 27,
-   Nov 29 2026). Opened as a visitor opens it: from the footer, and from the
+   Nov 29 2026). Opened as a visitor opens it: from the start screen, and from the
    Terms, whose section 3 points to it. It must name the worst uses, the
    rules for jobs acting in someone's name, what happens, and how to ask for
    a second look - and carry none of the owner's drafting notes. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
 
-const app = await bootApp({ tab: 'chat', viewport: { width: 390, height: 844 }, hasTouch: true });
+const app = await bootApp({ user: null, viewport: { width: 390, height: 844 }, hasTouch: true });
 const { page, errors } = app;
 
-section('From the footer');
+section('From the start screen');
 let text = '';
 {
-  ok(await page.evaluate(() => !!document.getElementById('fu-btn')), 'a Usage Policy link in the footer');
-  await page.evaluate(() => document.getElementById('fu-btn').click());
+  await page.evaluate(() => _setCookieConsent({ analytics: false })); await page.waitForFunction(() => !document.getElementById('cookie-consent-banner'), null, { timeout: 5000 });
+  const link = page.locator('.chome-legal [data-dact="openUsage"]'); ok(await link.isVisible(), 'a Usage Policy link a visitor can see');
+  await link.click();
   await page.waitForSelector('#usage-bg', { timeout: 10000 });
   text = await page.evaluate(() => document.getElementById('usage-bg').textContent.replace(/\s+/g, ' '));
   for (const [what, re] of [

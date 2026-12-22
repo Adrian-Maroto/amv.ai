@@ -27,10 +27,6 @@ import { dirname, join } from 'path';
 import { webcrypto } from 'crypto';
 import { ok, section, report, done } from '../lib/assert.mjs';
 import { withAuthOps } from '../lib/auth-object.mjs';
-import { allIds } from '../lib/offer.mjs';
-/* Every register id tested on this deployment (Build 26 audit A009): this suite
-   is about what a connection does once it is offered. */
-const VERIFIED = await allIds();
 
 const __dir = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dir, '..', '..');
@@ -59,7 +55,6 @@ function mkEnv(extra) {
     AMV_COUNTER: withAuthOps({ idFromName: (n) => n, get: () => ({ async fetch() { return new Response(JSON.stringify({ allowed: true, value: 0 })); } }) }),
     JWT_SECRET: 'j'.repeat(40), ADMIN_TOKEN: 'a', APP_URL: 'https://amv.test',
     CONNECT_KEY: 'the-secret-this-deployment-seals-connections-with',
-    CONNECT_VERIFIED: VERIFIED,
   }, extra || {});
 }
 const tok = async (env, email) => (await W.issueTokens(env, email, email.split('@')[0])).token;
@@ -109,6 +104,7 @@ globalThis.fetch = async (url, init) => {
     if (msg.method === 'initialize') return J(200, { jsonrpc: '2.0', id: msg.id, result: { protocolVersion: '2025-06-18', capabilities: { tools: {} }, serverInfo: { name: 'fake' } } }, { 'Mcp-Session-Id': 'sess-42' });
     if (msg.method === 'notifications/initialized') return new Response('', { status: 202 });
     if (sid !== 'sess-42') return J(400, { jsonrpc: '2.0', id: msg.id, error: { code: -32000, message: 'no session' } });
+    if (msg.method === 'tools/list' && app.shutOut) return new Response('', { status: 403 });
     if (msg.method === 'tools/list') return openStream({ jsonrpc: '2.0', id: msg.id, result: { tools: app.tools } }, 'sess-42');
     if (msg.method === 'tools/call' && app.forbidCall) return new Response('', { status: 403 });
     if (msg.method === 'tools/call') {
@@ -240,6 +236,7 @@ section('Finishing: only the account that started it, only once, only with the v
   ok(again.d.error === 'unknown_state', 'and it was spent by the attempt - the state is single use', again.d);
   const { f } = await signIn(env, t);
   ok(f.status === 200 && f.d.ok && f.d.name === 'Notion', 'the right account, the right verifier: connected', f);
+  ok(f.d.tools === 1 && app.rpc.some(x => x.method === 'tools/list'), 'and said only once AMV had been in and asked what can be done there', f.d);
   const codeCall = app.tokenCalls.find(p => p.grant_type === 'authorization_code' && p.code_verifier);
   ok(codeCall && codeCall.resource === APP + '/mcp' && codeCall.client_id, 'the exchange sent the verifier, the resource and the client', codeCall);
   const raw = [...env.AMV_KV._map.entries()].filter(([k]) => k.startsWith('rmcp:')).map(([, v]) => String(v)).join(' ');
@@ -249,6 +246,28 @@ section('Finishing: only the account that started it, only once, only with the v
   ok(n && n.connected && !JSON.stringify(list.d).includes('at-1'), 'the list says connected, and carries no token', n);
   const other = await call(env, '/v1/remote/list', {}, t2);
   ok(!((other.d.apps || []).find(a => a.slug === 'notion') || {}).connected, 'and it is this account’s, not the other’s', other.d.apps && other.d.apps[0]);
+}
+
+section('A key that opens nothing is not a connection, and an answer in another name is not used');
+{
+  resetApp();
+  const env = mkEnv(), t = await tok(env, ME);
+  app.shutOut = true;
+  const { f } = await signIn(env, t);
+  ok(f.status === 400 && f.d.error === 'not_let_in' && /Nothing was connected/.test(f.d.message || ''), 'signed in but not let in: said so, and not connected', f);
+  ok(app.revoked.length === 1 && ![...env.AMV_KV._map.keys()].some(k => k.startsWith('rmcp:')), 'the key is handed back and nothing is kept', app.revoked);
+  app.shutOut = false;
+  /* RFC 9207: a service that says who is answering is held to it. */
+  const go = async (iss) => { const s = await call(env, '/v1/remote/start', { app: 'notion', redirect: 'https://amv.test/' }, t), u = new URL(s.d.url), code = 'c' + Math.random();
+    app.codes[code] = u.searchParams.get('code_challenge'); const n = app.tokenCalls.length;
+    const r = await call(env, '/v1/remote/finish', { code, state: u.searchParams.get('state'), ...(iss ? { iss } : {}) }, t); return { r, asked: app.tokenCalls.length - n }; };
+  const other = await go('https://auth.another-company.com');
+  ok(other.r.status === 400 && other.r.d.error === 'wrong_answer' && other.asked === 0, 'an answer given in another company’s name is refused before it is traded for anything', other);
+  const same = await go(APP + '/');
+  ok(same.r.status === 200 && same.r.d.ok, 'its own name is accepted', same.r.d);
+  app.as.authorization_response_iss_parameter_supported = true;
+  const silent = await go('');
+  ok(silent.r.status === 400 && silent.r.d.error === 'wrong_answer' && silent.asked === 0, 'and one that promised to say who is answering, and did not, is refused', silent);
 }
 
 section('Tools: listed through a session, from a stream that never closes');

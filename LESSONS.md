@@ -17553,3 +17553,63 @@ In English there is no rest. In Hindi, Bengali, Arabic and Urdu it was the top o
 every word.
 **Rule:** a box that cuts what does not fit gets a line tall enough for every script AMV speaks,
 and it is measured by the ink of the letters, not by the size of the box.
+
+## 772 (Dec 22) - the check that slowed down everything it checked
+
+The owner asked why simple things took hours. Measured over a day: the complete set of tests ran here,
+on four processors, for an hour at a time, while the work went on beside it - and every build, picture
+and single test took two to four times as long as on a quiet machine. It ran fourteen times. The suites
+share nothing with each other, so ten machines somewhere else do the same in eight minutes.
+**Rule:** the full set runs where nobody is working. Here: the quick check, the server suites, and the
+browser suites that touch what changed. And before calling anything slow, measure it alone.
+
+## 773 (Dec 22) - every new heading one step heavier than its neighbour
+
+Six hundred rules in the sheet asked for 600, 650, 700 or 750. None was chosen for the page: each new
+part was made a little bolder than what stood beside it, so that it would read as a heading there, and
+after a year everything was a heading. The owner saw it at once: "too thick and weird".
+**Rule:** weights and sizes are a short closed list for the whole interface (two weights; a title, a
+section, a card), and a test reads the sheet for any other. A thing that does not stand out is moved or
+given room, never thickened.
+
+## 774 (Dec 22) - a swallowed error is an empty screen
+
+One picture was taken out of the Tasks list and one mention of it stayed behind. The page threw, the
+throw was caught, and Tasks stood there empty, saying nothing - which looks exactly like having no tasks.
+**Rule:** where building a screen can fail, the screen says so and offers to try again. A catch that
+keeps a page standing owes the person a sentence.
+
+## 775 (Dec 22) - what opens it must close it
+
+The account button opened its menu and pressing it again opened it again; the way out was to press
+somewhere else, which nobody is told.
+**Rule:** a button that opens something closes it on the second press, and says which it will do
+(`aria-expanded`).
+
+## 776 (Dec 22) - a button is not dressed by the page
+
+`font-family` does not reach buttons, inputs and lists by itself: the browser gives them its own. One
+menu in Arial sat in a page in Inter for weeks, and "it looks off" was the only report.
+**Rule:** the sheet's first line about type names the form controls too, and the typeface is measured on
+what is drawn, not read from the sheet.
+
+## 777 (Dec 22) - a test that presses a button by its id can press one nobody can see
+
+Three suites proved that the Privacy Policy, the Terms, the Usage Policy and the accessibility statement
+open "from the footer". The footer was on a front page AMV never shows: it opens on its own start screen,
+and a visitor without an account reached no policy at all until they pressed Sign up. The suites passed
+for months, because `document.getElementById(id).click()` works on a thing that is not drawn.
+The bell had the same fault the other way round: its suite read the `hidden` mark, the sheet drew the
+bell anyway, and every visitor had a bell that could hold nothing.
+**Rule:** a suite about what somebody can do presses where the thing IS, with the mouse, and checks that
+nothing stands on it. `hidden` is a mark; what is drawn is `getClientRects()`.
+
+## 778 (Dec 22) - a suite that passes only beside another suite
+
+The first full run on ten machines failed one server suite in a fifth of a second, twice, without a word.
+It imported a file that a different suite writes; one machine had always run both, so it was always there.
+Looking for more of the same found four pairs of suites writing different things under one name: whichever
+wrote last won, and a run failed now and then for no reason anybody could see.
+**Rule:** a suite writes what it reads, under a name of its own (`ten-machines-run-every-suite-once` checks
+it). And a runner says how a suite ended - killed, or silent - because "failed" with nothing under it sends
+the next person looking in the wrong place.

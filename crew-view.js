@@ -1429,9 +1429,8 @@ let _cjCache = null, _cjCacheKey = '';
    is not updated for countries"). It held the same eleven jobs everywhere,
    because no kind in a country's catalogue is a mailbox or a date. Two are
    real and known per country: the national mailboxes Integrations already
-   connects (AMV_MAIL_CC - Naver Mail in Korea, WEB.DE in Germany), ordered by
-   how much their sites are visited from there (app-reach, Chrome UX Report);
-   and the country's public holidays. */
+   connects (AMV_MAIL_CC - Naver Mail in Korea, WEB.DE in Germany), most
+   visited from there first; and the country's public holidays. */
 const _CJ_MAIL_JOBS = [
   ['digest', '\uD83D\uDCEC', '{0} inbox digest', 'Each evening, the emails in my {0} inbox that actually need me - summarized, with what to do about each.', 'daily', 18],
   ['alerts', '\uD83D\uDEA8', 'Important {0} email alerts', 'Tell me the moment something in my {0} inbox genuinely needs me - not a digest, an alert.', 'hourly'],
@@ -1440,13 +1439,12 @@ const _cjInboxCalMade = {}, _cjInboxCalById = {};
 try{ window._cjInboxCalById = _cjInboxCalById; }catch(e){}
 function _cjInboxCal(cc){
   if(!cc) return [];
-  const mk = cc + '|' + (typeof _lang === 'function' ? _lang() : '') + '|' + (typeof window._appReachKey === 'function' && window._appReachKey({ name: 'Gmail' }, cc) != null ? 1 : 0);
+  const mk = cc + '|' + (typeof _lang === 'function' ? _lang() : '');
   if(_cjInboxCalMade[mk]) return _cjInboxCalMade[mk];
   const out = [];
   try{
-    const mail = [];
-    _appCats().forEach(c => (c.apps || []).forEach(a => { const m = /^mail:(.+)$/.exec(a.how || ''); if(m && AMV_MAIL_CC[m[1]] === cc) mail.push({ a, id: m[1], k: (typeof window._appReachKey === 'function' ? window._appReachKey(a, cc) : null) }); }));
-    mail.sort((x, y) => (x.k == null ? 99 : x.k) - (y.k == null ? 99 : y.k));
+    const row = {}; _appCats().forEach(c => (c.apps || []).forEach(a => { const m = /^mail:(.+)$/.exec(a.how || ''); if(m) row[m[1]] = a; }));
+    const mail = Object.keys(AMV_MAIL_CC).filter(id => AMV_MAIL_CC[id] === cc && row[id]).map(id => ({ a: row[id], id }));
     mail.forEach(({ a, id }) => _CJ_MAIL_JOBS.forEach(([k, icon, title, desc, every, hour]) => {
       const name = String(a.name).replace(/\s*\(.*\)\s*$/, '');
       out.push({ id: 'cal_' + cc + '_' + id + '_' + k, cat: 'Inbox & calendar', icon, title: T(title).replace('{0}', name), desc: T(desc).replace('{0}', name), prompt: T(desc).replace('{0}', name), every, ...(hour != null ? { hour } : {}), needs: 'Email', on: false, ccMail: id });
@@ -2114,9 +2112,9 @@ async function _cvRecognise(){
   }catch(e){ hits = []; }
   for(const h of hits){
     if(!_cv) return;
-    /* An app AMV's directory connects directly is checked by the job's own
-       needs; one it lists without a connection is offered here like the rest. */
-    try{ const dm = typeof _cxDirMatch === 'function' ? _cxDirMatch(h.name) : null; if(dm && dm.a && dm.a.how) continue; }catch(e){}
+    /* One of AMV's own connections is asked for by the job's needs when it is
+       set up; any other is offered here. */
+    try{ const own = await _cxHere(h.name); if(own && !own.listed) continue; }catch(e){}
     let r = null;
     try{ r = (typeof connectAccountTool === 'function') ? await connectAccountTool({ service: h.name }) : null; }catch(e){ r = null; }
     if(!_cv || !r || !r.render) continue;

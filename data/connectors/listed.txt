@@ -1,0 +1,650 @@
+# WHO IS ON CONNECTIONS, WRITTEN BY HAND (Dec 22). One line per company: its site | the category |
+# the country it is for, or - | its name as people know it.
+#
+# The public register holds twelve thousand services and anybody can add one. Being in it is not a
+# reason to show somebody a Connect button: a company is listed when its own site is one people
+# really visit (data/connectors.json, from the Chrome UX Report) AND somebody has read what it is
+# and written it down here. What is new in the register stays out until then:
+#   node scripts/connections.mjs --new
+#
+# Left out on purpose, however visited: other AI assistants and AI builders; makers of images,
+# video, voices and songs (removed from AMV for good); brokers, exchanges and trading robots - their
+# tools place real orders, and AMV places none; gambling, adult and dating; proxies, throwaway mail
+# and numbers, bulk texting, face and people search, lists of strangers' addresses; paid clicks and followers;
+# password managers; and anything that stands in front of another company's service or uses its name.
+# A country is written only for a company that is that country's own.
+
+# files
+ilovepdf.com|files|-|iLovePDF
+freeconvert.com|files|-|FreeConvert
+cloudconvert.com|files|-|CloudConvert
+anotepad.com|files|-|aNotepad
+evernote.com|files|-|Evernote
+limewire.com|files|-|LimeWire
+raindrop.io|files|-|Raindrop.io
+pdf.net|files|-|PDF.net
+papermark.com|files|-|Papermark
+boards.com|files|-|Boards
+fabric.so|files|-|Fabric
+fast.io|files|-|Fastio
+framebird.io|files|-|Framebird
+revise.io|files|-|Revise
+ezeep.com|files|-|ezeep
+pinata.cloud|files|-|Pinata
+pdf.dk|files|DK|PDF.dk
+r2docuo.com|files|ES|R2 Docuo
+
+# email
+privateemail.com|email|-|Namecheap Private Email
+spacemail.com|email|-|Spacemail
+hey.com|email|-|HEY
+
+# calendar
+cal.com|calendar|-|Cal.com
+supersaas.com|calendar|-|SuperSaaS
+addcal.co|calendar|-|AddCal
+trafft.com|calendar|-|Trafft
+eventtia.com|calendar|-|Eventtia
+eventify.io|calendar|-|Eventify
+openagenda.com|calendar|FR|OpenAgenda
+meetergo.com|calendar|DE|meetergo
+zeeg.me|calendar|DE|Zeeg
+belbo.com|calendar|DE|Belbo
+waj.ai|calendar|AE|Waj
+turnosx.com|calendar|AR|TurnosX
+calendesk.com|calendar|PL|Calendesk
+happenings.social|calendar|DK|Happenings
+
+# messaging
+bird.com|messaging|-|Bird
+jober.io|messaging|KR|Jober (자버)
+
+# money
+tradingview.com|money|-|TradingView
+coinmarketcap.com|money|-|CoinMarketCap
+tradingeconomics.com|money|-|Trading Economics
+squareup.com|money|-|Square
+gocardless.com|money|-|GoCardless
+paddle.com|money|-|Paddle
+expensify.com|money|-|Expensify
+twelvedata.com|money|-|Twelve Data
+tradezella.com|money|-|TradeZella
+avalara.com|money|-|Avalara
+cryptoquant.com|money|-|CryptoQuant
+coinranking.com|money|-|Coinranking
+pocketsmith.com|money|-|PocketSmith
+financialfilings.com|money|-|Financial Filings
+roic.ai|money|-|ROIC.AI
+paidnice.com|money|-|Paidnice
+bilanceapp.com|money|-|Bilance
+nubank.com.br|money|BR|Nubank
+klubi.com.br|money|BR|Klubi
+sofi.com|money|US|SoFi
+ambrook.com|money|US|Ambrook
+razorpay.com|money|IN|Razorpay
+dana.id|money|ID|DANA
+freee.co.jp|money|JP|freee
+irbank.net|money|JP|IRBANK
+mercadopago.com|money|AR|Mercado Pago
+hit-pay.com|money|SG|HitPay
+osome.com|money|SG|Osome
+whooing.com|money|KR|Whooing (후잉)
+summ.com|money|AU|Summ
+nexpay.com.au|money|AU|NexPay
+getuku.com|money|EE|Uku
+portfellow.com|money|EE|Portfellow
+simfa.sk|money|SK|Simfa
+skipo.com|money|CL|Skipo
+vcr.am|money|AM|VCR.AM
+astrid.so|money|SE|Astrid
+kontiq.se|money|SE|Kontiq
+kalkulatorb2b.pl|money|PL|Kalkulator B2B
+doklad.ai|money|CZ|Doklad.ai
+dokladbot.cz|money|CZ|DokladBot
+taxorio.cz|money|CZ|Taxorio
+bigboss.co.il|money|IL|BigBoss
+lomi.africa|money|CI|lomi.
+finwiseapp.io|money|ZA|FinWise
+parola.com|money|TR|Parola
+ekhata.ai|money|PK|eKhata
+simplefatoora.com|money|SA|Simple Fatoora
+anewfn.com|money|GB|aNEWfn
+
+# dev
+expo.dev|dev|-|Expo
+resend.com|dev|-|Resend
+jam.dev|dev|-|Jam
+glideapps.dev|dev|-|Glide
+mermaid.ai|dev|-|Mermaid
+visa.com|dev|-|Visa Developer
+chrome-stats.com|dev|-|Chrome-Stats
+getstream.io|dev|-|Stream
+prisma.io|dev|-|Prisma
+eraser.io|dev|-|Eraser
+mintlify.com|dev|-|Mintlify
+medusajs.com|dev|-|Medusa
+port.io|dev|-|Port
+
+# school
+padlet.com|school|-|Padlet
+memrise.com|school|-|Memrise
+coddy.tech|school|-|Coddy
+educaplay.com|school|-|Educaplay
+openalex.org|school|-|OpenAlex
+scite.ai|school|-|Scite
+quetext.com|school|-|Quetext
+form-timer.com|school|-|FormTimer
+certifier.io|school|-|Certifier
+scientific.net|school|-|Scientific.Net
+time.graphics|school|-|Time.Graphics
+altmetric.com|school|-|Altmetric
+evalmee.com|school|-|Evalmee
+getquack.app|school|-|Quack
+letx.app|school|-|LetX
+calil.jp|school|JP|Calil (カーリル)
+schooldigger.com|school|US|SchoolDigger
+fastformat.co|school|BR|FastFormat
+preparalapaes.cl|school|CL|PRO Universitas
+
+# jobs
+upwork.com|jobs|-|Upwork
+freelancer.com|jobs|-|Freelancer
+enhancv.com|jobs|-|Enhancv
+torre.ai|jobs|-|Torre
+freehire.me|jobs|-|FreeHire
+metaintro.com|jobs|-|Metaintro
+openingsfirst.com|jobs|-|OpeningsFirst
+getonbrd.com|jobs|CL|Get on Board
+youth4work.com|jobs|IN|Youth4work
+jobmentis.com|jobs|GR|Jobmentis
+getyourjob.pro|jobs|FR|GetYourJob
+intern.lk|jobs|LK|intern.lk
+
+# home
+trmnl.com|home|-|TRMNL
+ispyconnect.com|home|-|iSpy Agent DVR
+ellacard.com|home|-|Ellacard
+docupost.com|home|US|DocuPost
+chatbooks.com|home|US|Chatbooks
+precip.ai|home|US|Precip
+myspotcam.com|home|TW|SpotCam
+moyoplan.com|home|KR|Moyo (모요)
+smart-me.com|home|CH|smart-me
+svitgrid.app|home|UA|SvitGrid
+simcloud.co.za|home|ZA|SIMcloud
+civia.ro|home|RO|Civia
+micoradar.com|home|ES|Micoradar
+
+# housing
+airbtics.com|housing|-|Airbtics
+trellistech.com|housing|-|Trellis
+rentometer.com|housing|US|Rentometer
+beycome.com|housing|US|Beycome
+assessorsearch.com|housing|US|AssessorSearch
+propertydata.co.uk|housing|GB|PropertyData
+propbar.co.uk|housing|GB|PropBar
+casafari.com|housing|PT|Casafari
+pdmfacil.pt|housing|PT|PDMFácil
+chekin.com|housing|ES|Chekin
+lybox.fr|housing|FR|Lybox
+qalimo.fr|housing|FR|Qalimo
+cherchertrouver.immo|housing|FR|Chercher Trouver
+pluia.fr|housing|FR|Pluia
+1acre.in|housing|IN|1acre
+verified.realestate|housing|IN|LandLens One
+solgt.no|housing|NO|Solgt.no
+utleio.no|housing|NO|Utleio
+placepoint.no|housing|NO|Placepoint
+assetfy.com|housing|AT|assetfy
+isramap.co.il|housing|IL|Isramap
+nexa.co.il|housing|IL|Nexa
+lotai.ca|housing|CA|Lotai
+kite.sa|housing|SA|Kite
+dubairealestatedata.com|housing|AE|Dubai Real Estate Data
+propradar.com.au|housing|AU|PropRadar
+todai.ai|housing|DK|Lokalplan
+
+# work
+deepl.com|work|-|DeepL
+clickup.com|work|-|ClickUp
+basecamp.com|work|-|Basecamp
+ticktick.com|work|-|TickTick
+fireflies.ai|work|-|Fireflies
+fathom.ai|work|-|Fathom
+happyscribe.com|work|-|HappyScribe
+wave.co|work|-|Wave
+smartling.com|work|-|Smartling
+tweek.so|work|-|Tweek
+any.do|work|-|Any.do
+circleback.ai|work|-|Circleback
+recordmeeting.com|work|-|RecordMeeting
+doctranslator.com|work|-|DocTranslator
+xtiles.app|work|-|xTiles
+process.st|work|-|Process Street
+ro.am|work|-|Roam
+redbooth.com|work|-|Redbooth
+ganttpro.com|work|-|GanttPRO
+getguru.com|work|-|Guru
+productboard.com|work|-|Productboard
+sytex.io|work|-|Sytex
+reline.so|work|-|Reline
+trak.co|work|AU|Trak
+field-ascend.com|work|GB|Field Ascend
+tiro.ooo|work|KR|Tiro
+flyra.io|work|CA|Flyra
+fareeqy.com|work|SA|Fareeqy
+mocoapp.com|work|DE|MOCO
+homejourney.sg|work|SG|Homejourney
+teamengine.com|work|SE|TeamEngine
+teamhood.com|work|LT|Teamhood
+zodly.lt|work|LT|Zodly
+brujula.day|work|UY|Brújula
+kanera.app|work|ZA|Kanera
+
+# design
+framer.com|design|-|Framer
+genially.com|design|-|Genially
+fliphtml5.com|design|-|FlipHTML5
+cloudinary.com|design|-|Cloudinary
+lucid.app|design|-|Lucid
+mobbin.com|design|-|Mobbin
+icons8.com|design|-|Icons8
+whimsical.com|design|-|Whimsical
+lottiefiles.com|design|-|LottieFiles
+spline.design|design|-|Spline
+rayon.design|design|-|Rayon
+savee.com|design|-|Savee
+playbook.com|design|-|Playbook
+slides.com|design|-|Slides
+imagekit.io|design|-|ImageKit
+mural.co|design|-|Mural
+sliderrevolution.com|design|-|Slider Revolution
+cloudairy.com|design|-|Cloudairy
+muz.li|design|-|Muzli
+svgator.com|design|-|SVGator
+storydoc.com|design|-|Storydoc
+foriio.com|design|JP|foriio
+
+# video
+vimeo.com|video|-|Vimeo
+kapwing.com|video|-|Kapwing
+frame.io|video|-|Frame.io
+vidiq.com|video|-|vidIQ
+tella.com|video|-|Tella
+cap.so|video|-|Cap
+mux.com|video|-|Mux
+teleprompter.com|video|-|Teleprompter.com
+upstream.so|video|-|Upstream
+boords.com|video|-|Boords
+evmux.com|video|-|evmux
+
+# music
+musixmatch.com|music|-|Musixmatch
+songsterr.com|music|-|Songsterr
+epidemicsound.com|music|-|Epidemic Sound
+viberate.com|music|-|Viberate
+listennotes.com|music|-|Listen Notes
+traktrain.com|music|-|Traktrain
+rephonic.com|music|-|Rephonic
+podpage.com|music|-|Podpage
+tokchart.com|music|-|Tokchart
+audd.io|music|-|AudD
+gaana.com|music|IN|Gaana
+aigei.com|music|CN|Aigei (爱给网)
+
+# social
+linktr.ee|social|-|Linktree
+link.me|social|-|Linkme
+circle.so|social|-|Circle
+
+# shop
+wishes.app|shop|-|Wishes
+glance.com|shop|-|Glance
+thenightsky.com|shop|-|The Night Sky
+3dsellers.com|shop|-|3Dsellers
+tradera.com|shop|SE|Tradera
+bazar.bg|shop|BG|Bazar.bg
+idealo.com|shop|DE|idealo
+wishlink.com|shop|IN|Wishlink
+ipon.hu|shop|HU|iPon
+furgonetka.pl|shop|PL|Furgonetka
+tirokdo.com|shop|FR|Tirokdo
+touslesprix.com|shop|FR|Tous les Prix
+vinteer.io|shop|FR|Vinteer
+srovname.cz|shop|CZ|Srovname.cz
+onlinecomponents.com|shop|US|OnlineComponents
+sellit.ge|shop|GE|Sellit
+begad.ae|shop|AE|Begad
+daymaker.com|shop|NO|Daymaker
+netxl.com|shop|GB|NetXL
+batirarabais.ca|shop|CA|Bâtir à Rabais
+
+# travel
+airnavradar.com|travel|-|AirNav Radar
+flightseatmap.com|travel|-|Flight Seatmap
+tripomatic.com|travel|-|Tripomatic
+travel-code.com|travel|-|Travel Code
+flightqueue.com|travel|US|FlightQueue
+luggagent.com|travel|TW|LuggAgent
+colombiamove.com|travel|CO|Colombia Move
+bonussok.no|travel|NO|Bonussøk
+alice.co.il|travel|IL|Alice
+
+# cars
+carros.com|cars|-|Carros.com
+getgaragehub.com|cars|-|GarageHub
+meterapp.co|cars|-|MeterApp
+visor.vin|cars|US|Visor
+webuycars.co.za|cars|ZA|WeBuyCars
+officina.it|cars|IT|Officina.it
+encontracarros.pt|cars|PT|Encontra Carros
+trikker.be|cars|BE|Trikker
+
+# food
+shipday.com|food|-|Shipday
+deliverect.com|food|-|Deliverect
+zabihah.com|food|-|Zabihah
+swiggy.com|food|IN|Swiggy
+bigbasket.com|food|IN|BigBasket
+zepto.co.in|food|IN|Zepto
+continente.pt|food|PT|Continente
+goma.gg|food|DK|Goma
+deliholic.com|food|HK|LOK Market
+wizstore.co.il|food|IL|WizStore
+optimuspos.com|food|TR|Optimus POS
+hamrosan.com|food|NP|Hamro SAN
+
+# health
+withings.com|health|-|Withings
+matchtime.com|health|US|MatchTime
+nolio.io|health|FR|Nolio
+legitfit.com|health|IE|LegitFit
+endorphinsrunning.com|health|-|Endorphins
+onlinefitness.app|health|-|OnlineFitness.app
+setto.io|health|MX|SETTO
+sporty.plus|health|HR|SportyPlus
+nutricloudpro.com|health|IL|NutriCal
+mibasket.app|health|UY|Mi Basket
+doctr.ca|health|CA|Doctr
+1club.ai|health|BG|1club
+calori.health|health|FI|Calori
+zenarion.ch|health|CH|Zenarion
+
+# news
+bloomberg.com|news|-|Bloomberg
+politico.com|news|-|Politico
+feedly.com|news|-|Feedly
+instapaper.com|news|-|Instapaper
+follow.it|news|-|follow.it
+feeder.co|news|-|Feeder
+recall.it|news|-|Recall
+mindtheproduct.com|news|-|Mind the Product
+handelsblatt.com|news|DE|Handelsblatt
+letelegramme.fr|news|FR|Le Télégramme
+milanofinanza.it|news|IT|Milano Finanza
+ajel.sa|news|SA|Ajel
+bookers.tech|news|JP|BOOKERS
+hubpolitico.com.br|news|BR|HubPolítico
+azbyka.ru|news|RU|Azbyka
+openwatch.ng|news|NG|OpenWatch
+
+# biz
+whop.com|biz|-|Whop
+kajabi.com|biz|-|Kajabi
+printify.com|biz|-|Printify
+zeffy.com|biz|-|Zeffy
+parcellab.com|biz|-|parcelLab
+purchaseplus.com|biz|-|PurchasePlus
+weglot.com|biz|-|Weglot
+onepagecrm.com|biz|-|OnePageCRM
+rechargeapps.com|biz|-|Recharge
+suitedash.com|biz|-|SuiteDash
+sellfy.com|biz|-|Sellfy
+easyship.com|biz|-|Easyship
+koongo.com|biz|-|Koongo
+phoneburner.com|biz|-|PhoneBurner
+callingly.com|biz|-|Callingly
+chilipiper.com|biz|-|Chili Piper
+datadive.tools|biz|-|Data Dive
+hellonimbly.com|biz|-|Nimbly
+shoprocket.io|biz|-|Shoprocket
+dreamship.com|biz|-|Dreamship
+societe.com|biz|FR|Societe.com
+kbiz.fr|biz|FR|kbiz.fr
+ulule.com|biz|FR|Ulule
+bling.com.br|biz|BR|Bling
+vendizap.com|biz|BR|Vendizap
+themembers.com.br|biz|BR|TheMembers
+erppro.com.br|biz|BR|ERP Pro
+salvy.com.br|biz|BR|Salvy
+smaregi.jp|biz|JP|Smaregi (スマレジ)
+rejestr.io|biz|PL|Rejestr.io
+qcc.com|biz|CN|Qichacha (企查查)
+companyhouse.de|biz|DE|Companyhouse
+registercheck.de|biz|DE|Registercheck
+eselt.de|biz|DE|Eselt
+govtribe.com|biz|US|GovTribe
+ship.com|biz|US|Ship.com
+vestd.com|biz|GB|Vestd
+globaldatabase.com|biz|GB|Global Database
+datocapital.com|biz|ES|Dato Capital
+skydropx.com|biz|MX|Skydropx
+korima.app|biz|MX|Korima
+recaudo.app|biz|MX|Recaudo
+bizlist.gr|biz|GR|BizList.gr
+helloretail.com|biz|DK|Hello Retail
+selskabsinfo.dk|biz|DK|SelskabsInfo
+companydata.dk|biz|DK|CompanyData.dk
+norscout.com|biz|NO|Norscout
+apino.sk|biz|SK|Apino
+vexioncards.one|biz|SK|Vexion Cards
+quivo.co|biz|AT|Quivo
+dutify.com|biz|ZA|Dutify
+salla.dev|biz|SA|Salla
+cluby.com|biz|FI|Cluby
+wasabil.com|biz|CL|Wasabil
+datao.ma|biz|MA|Datao
+handyday.com|biz|SE|HandyDay
+zineps.com|biz|NL|Zineps
+aimport.ar|biz|AR|AImport
+apifirme.dev|biz|RO|API Firme
+flusia.it|biz|IT|Flusia
+yaha.app|biz|KE|Yaha
+madeintw.tw|biz|TW|Taiwan Manufacturers
+oktopus.lat|biz|CO|Oktopus
+
+# marketing
+bitly.com|marketing|-|Bitly
+mailchimp.com|marketing|-|Mailchimp
+ahrefs.com|marketing|-|Ahrefs
+klaviyo.com|marketing|-|Klaviyo
+buffer.com|marketing|-|Buffer
+hootsuite.com|marketing|-|Hootsuite
+appsflyer.com|marketing|-|AppsFlyer
+airbridge.io|marketing|-|Airbridge
+mailsuite.com|marketing|-|Mailsuite
+me-qr.com|marketing|-|ME-QR
+beehiiv.com|marketing|-|beehiiv
+sproutsocial.com|marketing|-|Sprout Social
+seranking.com|marketing|-|SE Ranking
+modash.io|marketing|-|Modash
+hypeauditor.com|marketing|-|HypeAuditor
+zernio.com|marketing|-|Zernio
+keywordseverywhere.com|marketing|-|Keywords Everywhere
+typefully.com|marketing|-|Typefully
+zerobounce.net|marketing|-|ZeroBounce
+elfsight.com|marketing|-|Elfsight
+pushengage.com|marketing|-|PushEngage
+pallyy.com|marketing|-|Pallyy
+leadpages.com|marketing|-|Leadpages
+localfalcon.com|marketing|-|Local Falcon
+socialpilot.co|marketing|-|SocialPilot
+planable.io|marketing|-|Planable
+elasticemail.com|marketing|-|Elastic Email
+nuelink.com|marketing|-|Nuelink
+mailpro.com|marketing|-|Mailpro
+singular.net|marketing|-|Singular
+serpstat.com|marketing|-|Serpstat
+getlaunchlist.com|marketing|-|LaunchList
+socialchamp.com|marketing|-|Social Champ
+contentstudio.io|marketing|-|ContentStudio
+snitcher.com|marketing|-|Snitcher
+leadfeeder.com|marketing|-|Leadfeeder
+mailcoach.app|marketing|-|Mailcoach
+tapfiliate.com|marketing|-|Tapfiliate
+woorise.com|marketing|-|Woorise
+reviewflowz.com|marketing|-|Reviewflowz
+thanks.io|marketing|-|thanks.io
+cli.im|marketing|CN|CaoLiao QR (草料二维码)
+cresclab.com|marketing|TW|Crescendo Lab
+edrone.me|marketing|PL|edrone
+daisycon.com|marketing|NL|Daisycon
+greatpages.com.br|marketing|BR|GreatPages
+getklar.com|marketing|DE|Klar
+morningscore.io|marketing|DK|Morningscore
+
+# support
+intercom.com|support|-|Intercom
+helpscout.net|support|-|Help Scout
+harmony.io|support|-|Harmony
+chatfuel.com|support|-|Chatfuel
+cayzu.com|support|-|Cayzu
+featurebase.app|support|-|Featurebase
+plain.com|support|-|Plain
+helpcenter.io|support|-|HelpCenter.io
+skiplino.com|support|-|Skiplino
+
+# data
+surveymonkey.com|data|-|SurveyMonkey
+tally.so|data|-|Tally
+strawpoll.com|data|-|StrawPoll
+mixpanel.com|data|-|Mixpanel
+posthog.com|data|-|PostHog
+baserow.io|data|-|Baserow
+pollunit.com|data|-|PollUnit
+pollforall.com|data|-|Poll For All
+supermetrics.com|data|-|Supermetrics
+involve.me|data|-|involve.me
+geckoboard.com|data|-|Geckoboard
+dashthis.com|data|-|DashThis
+zigpoll.com|data|-|Zigpoll
+caspio.com|data|-|Caspio
+blocksurvey.io|data|-|BlockSurvey
+teable.ai|data|-|Teable
+formester.com|data|-|Formester
+surveyninja.io|data|-|SurveyNinja
+preset.io|data|-|Preset
+steep.app|data|SE|Steep
+keboola.com|data|CZ|Keboola
+formy.co.il|data|IL|Formy
+dataful.in|data|IN|Dataful
+energyia.ar|data|AR|EnergyIA
+horusbi.com.br|data|BR|Lumo
+
+# cloud
+netlify.com|cloud|-|Netlify
+hostinger.com|cloud|-|Hostinger
+namecheap.com|cloud|-|Namecheap
+digitalocean.com|cloud|-|DigitalOcean
+railway.com|cloud|-|Railway
+porkbun.com|cloud|-|Porkbun
+dynadot.com|cloud|-|Dynadot
+spaceship.com|cloud|-|Spaceship
+heroku.com|cloud|-|Heroku
+fly.io|cloud|-|Fly.io
+siteground.com|cloud|-|SiteGround
+tiiny.host|cloud|-|Tiiny Host
+bot-hosting.net|cloud|-|Bot-Hosting.net
+puter.com|cloud|-|Puter
+pressable.com|cloud|-|Pressable
+unstoppabledomains.com|cloud|-|Unstoppable Domains
+xcloud.host|cloud|-|xCloud
+back4app.com|cloud|-|Back4App
+namestation.com|cloud|-|NameStation
+cyon.ch|cloud|CH|cyon
+tenten.vn|cloud|VN|Tenten
+atakdomain.com|cloud|TR|Atak Domain
+vpsnet.com|cloud|LT|VPSnet
+
+# monitor
+betterstack.com|monitor|-|Better Stack
+gtmetrix.com|monitor|-|GTmetrix
+instatus.com|monitor|-|Instatus
+statusisdown.com|monitor|-|Status Is Down
+honeycomb.io|monitor|-|Honeycomb
+pydantic.dev|monitor|-|Logfire
+rootly.com|monitor|-|Rootly
+ohdear.app|monitor|-|Oh Dear
+
+# security
+okta.com|security|-|Okta
+cloudflare.com|security|-|Cloudflare Zero Trust
+guard.io|security|-|Guardio
+jumpcloud.com|security|-|JumpCloud
+workos.com|security|-|WorkOS
+didit.me|security|-|Didit
+descope.com|security|-|Descope
+prembly.com|security|NG|Prembly
+spamkollen.com|security|SE|Spamkollen
+
+# legal
+dropbox.com|legal|-|Dropbox Sign
+cookieyes.com|legal|-|CookieYes
+safecreative.org|legal|-|Safe Creative
+signatureapi.com|legal|-|SignatureAPI
+portant.co|legal|-|Portant
+useanvil.com|legal|-|Anvil
+ecourtsindia.com|legal|IN|eCourtsIndia
+opencase.com|legal|US|OpenCase
+minutaia.com.br|legal|BR|MinutaIA
+atendedireito.app|legal|BR|Atende Direito
+twlawbot.com|legal|TW|TaiLexi
+legaltech.org.tw|legal|TW|Legaltech Taiwan
+directcase.ai|legal|CZ|DirectCase
+decree.om|legal|OM|Decree
+vasara.ai|legal|LT|Vasara
+tvarka.pro|legal|LT|Tvarka
+avokata.com|legal|LT|Avokata
+nexana.ai|legal|SK|Nexana
+clerk.do|legal|DO|Clerk
+arbiter.sa|legal|SA|Saudi Law Portal
+ndbase.kz|legal|KZ|NDBase
+safelaw.ai|legal|UZ|SafeLaw
+ninolegal.com|legal|AR|Nino Legal
+psikan.com|legal|IL|Psikan
+judaro.com|legal|IL|Judaro
+corpusiuris.mx|legal|MX|Corpus Iuris
+dontes.app|legal|HU|Dontes
+legal.org.ua|legal|UA|LEX
+ulpianus.lat|legal|CL|Ulpianus
+
+# hr
+workable.com|hr|-|Workable
+greenhouse.io|hr|-|Greenhouse
+remote.com|hr|-|Remote
+cultureamp.com|hr|-|Culture Amp
+tartanhq.com|hr|IN|Tartan
+nailted.com|hr|ES|Nailted
+mentornity.com|hr|TR|Mentornity
+teamso.com|hr|TR|Teamso
+cinode.com|hr|SE|Cinode
+
+# testing
+browserstack.com|testing|-|BrowserStack
+saucelabs.com|testing|-|Sauce Labs
+smartbear.com|testing|-|SmartBear
+qase.io|testing|-|Qase
+bugherd.com|testing|-|BugHerd
+userbrain.com|testing|-|Userbrain
+lyssna.com|testing|-|Lyssna
+testiny.io|testing|-|Testiny
+
+# games
+nexusmods.com|games|-|Nexus Mods
+games.gg|games|-|GAMES.GG
+cardnexus.com|games|-|CardNexus
+boxtoplay.com|games|-|BoxToPlay
+fadehost.com|games|-|FadeHost
+gravelhost.com|games|-|GravelHost
+tip4serv.com|games|-|Tip4Serv
+himarket.hk|games|HK|HiMarket

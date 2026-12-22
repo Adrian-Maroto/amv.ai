@@ -130,27 +130,10 @@ ok(JSON.stringify(ccPub) === JSON.stringify(ccBuilt), `${DIR}/countries holds ex
 for (const f of ccBuilt) if (ccPub.includes(f))
   ok(readFileSync(R('data', 'countries', f)).equals(readFileSync(R(DIR, 'countries', f))), `${DIR}/countries/${f} is byte-identical to data/countries/${f}`);
 
-/* Visits per country to the worldwide services: one file per country,
-   exactly what the build derives from data/global-reach.json. */
+/* The services used in every country, by name. */
 {
   const { buildGlobalServices } = await import('../../scripts/global-services.mjs');
-  const g = buildGlobalServices(R('.'));
-  const grBuilt = Object.keys(g.countries).map(cc => cc + '.json').sort();
-  const grPub = existsSync(R(DIR, 'global-reach')) ? readdirSync(R(DIR, 'global-reach')).sort() : [];
-  ok(JSON.stringify(grPub) === JSON.stringify(grBuilt), `${DIR}/global-reach holds exactly the country files the build derives, and nothing else`, { built: grBuilt.length, published: grPub.length });
-  ok(grBuilt.every(f => grPub.includes(f) && readFileSync(R(DIR, 'global-reach', f), 'utf8') === g.countries[f.slice(0, 2)]), 'and each is what the build derives');
-  ok(readFileSync(R('global-services.json'), 'utf8') === g.services, 'global-services.json is what the build derives from data/global');
-}
-
-/* The search index of every country's services (scripts/service-find.mjs):
-   exactly what the build derives from the country files. */
-{
-  const { buildServiceFind } = await import('../../scripts/service-find.mjs');
-  const f = buildServiceFind(R('.'));
-  const sfBuilt = Object.keys(f).sort();
-  const sfPub = existsSync(R(DIR, 'service-find')) ? readdirSync(R(DIR, 'service-find')).sort() : [];
-  ok(JSON.stringify(sfPub) === JSON.stringify(sfBuilt), `${DIR}/service-find holds exactly the index files the build derives, and nothing else`, { built: sfBuilt.length, published: sfPub.length });
-  ok(sfBuilt.every(n => sfPub.includes(n) && readFileSync(R(DIR, 'service-find', n), 'utf8') === f[n]), 'and each is what the build derives');
+  ok(readFileSync(R('global-services.json'), 'utf8') === buildGlobalServices(R('.')).services, 'global-services.json is what the build derives from data/global');
 }
 
 section('The app code files: the current build and the few before it');
@@ -174,7 +157,7 @@ ok(!!kept[0] && readFileSync(R(DIR, 'index.html'), 'utf8').includes('src="/' + k
 ok(!existsSync(R(DIR, 'app-files.json')), 'the list itself is not published');
 
 section('Nothing else is in it');
-const extra = present.filter(n => !PUBLISH.includes(n) && n !== I18N_DIR && n !== 'countries' && n !== 'global-reach' && n !== 'service-find' && n !== 'katex' && n !== 'fonts' && n !== '.well-known' && !codeFiles.includes(n));
+const extra = present.filter(n => !PUBLISH.includes(n) && n !== I18N_DIR && n !== 'countries' && n !== 'katex' && n !== 'fonts' && n !== '.well-known' && !codeFiles.includes(n));
 ok(extra.length === 0,
    `${DIR}/ holds only what a visitor needs`, extra);
 /* .well-known holds the two files that belong there and nothing else: the

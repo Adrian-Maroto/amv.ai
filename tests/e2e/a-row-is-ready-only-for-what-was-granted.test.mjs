@@ -3,8 +3,7 @@
    One Google sign-in serves Gmail, Calendar and Drive. A directory row asked
    only whether Google was connected, so a calendar-only connection showed
    Gmail and Drive as connected and ready. Each row now asks for its own
-   capability, and a provider connected for something else offers Add
-   permission instead of Connected. And a sign-in that came back with less
+   capability, and one that was not granted says Connect. And a sign-in that came back with less
    than was asked for says so, instead of "connected". */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
@@ -16,18 +15,15 @@ await offerOnPage(page, 'gmail,google-calendar,google-drive,outlook-and-hotmail'
 
 section('B23-19: a calendar-only Google connection is not a connected Gmail or Drive');
 {
-  const r = await page.evaluate(() => {
-    _connState.data = { items: [{ id: 'google:x', provider: 'google', scopes: ['calendar.read'], unattended: true }], providers: [] };
-    const box = document.createElement('div');
-    box.innerHTML = _integrationsCatalogHTML({});
-    const row = (name) => [...box.querySelectorAll('.int-card')].find(c => (c.querySelector('.int-name') || {}).textContent === name);
-    const state = (name) => { const c = row(name); return c ? { ok: !!c.querySelector('.int-ok'), btn: [...c.querySelectorAll('button')].map(b => b.textContent).join('|') } : null; };
-    return { cal: state('Google Calendar'), gmail: state('Gmail'), drive: state('Google Drive'), outlook: state('Outlook and Hotmail') };
+  const r = await page.evaluate(async () => {
+    _connState = { state: 'done', err: '', data: { configured: true, items: [{ id: 'google:x', provider: 'google', scopes: ['calendar.read'], unattended: true }], providers: [] } };
+    setTab('integrations'); for (let i = 0; i < 60 && !document.querySelector('.cnl-row'); i++) await new Promise(x => setTimeout(x, 50));
+    _connState = { state: 'done', err: '', data: { configured: true, items: [{ id: 'google:x', provider: 'google', scopes: ['calendar.read'], unattended: true }], providers: [] } }; _intSearch('');
+    const state = (id) => { const c = document.querySelector('#int-catalog [data-conn="' + id + '"]'); return c ? { ok: !!c.querySelector('.cnl-on'), btn: [...c.querySelectorAll('button')].map(b => b.textContent).join('|') } : null; };
+    return { cal: state('google-calendar'), gmail: state('gmail'), drive: state('google-drive'), outlook: state('outlook-and-hotmail') };
   });
-  /* Build 26 audit A001, A012: a granted row is managed in Connected accounts
-     and not offered again; a row whose permission was not granted says
-     Connect, the one label, and its panel asks for that permission. */
-  ok(r.cal === null, 'Google Calendar, which was granted, is not offered again', r.cal);
+  /* Each box asks for its own permission; pressing Connect asks Google for that one. */
+  ok(r.cal && r.cal.ok && !r.cal.btn, 'Google Calendar, which was granted, says Connected', r.cal);
   ok(r.gmail && !r.gmail.ok && r.gmail.btn === 'Connect', 'Gmail is not shown as connected; it offers Connect', r.gmail);
   ok(r.drive && !r.drive.ok && r.drive.btn === 'Connect', 'nor is Drive', r.drive);
   ok(r.outlook && !r.outlook.ok && r.outlook.btn === 'Connect', 'a provider not connected at all still says Connect', r.outlook);

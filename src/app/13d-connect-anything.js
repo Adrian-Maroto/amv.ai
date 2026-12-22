@@ -10,14 +10,15 @@
    The honest version of "anything" is a resolver with a fixed order, and
    every step ends in something real or says plainly that it does not:
 
-     1. A row in the directory (the apps people use, 13c) - its own Connect,
-        the same function the row's button runs.
-     2. A mailbox AMV can open by app password (the server's MAIL_PROVIDERS).
-     3. The open registry of connectors - thousands of programs, each run on
+     1. What Connections lists (integrations-view.js): everything that can be
+        connected here - by signing in at the service, a mailbox with an app
+        password, a bank - with the same press as its box there. What this
+        deployment cannot connect is not in it, so it is not offered here.
+     2. The open registry of connectors - thousands of programs, each run on
         the person's own computer through the bridge (13b).
-     4. None of those: what can really be done instead. The mailbox that
-        receives its statements and alerts, the bank link when it is a bank,
-        card or brokerage (it searches thousands of institutions), a file, and
+     3. None of those: what can really be done instead. Signing in to it on
+        their own computer, the mailbox that receives its statements and
+        alerts, the bank link when it is a bank, card or brokerage, a file, and
         Notify me - which is recorded, and is what decides what AMV connects
         next.
 
@@ -37,43 +38,20 @@ function _cxClean(q){
     .replace(/\s+/g, ' ').trim();
 }
 
-/* Row names are written for reading - "Outlook and Hotmail", "Jira and
-   Confluence", "Gmail" - so each is also matched part by part. */
-function _cxDirMatch(q){
-  const n = _cxNorm(q);
-  if(!n || n.length < 2) return null;
+/* The box in Connections a name stands for: the name itself, another name people call it, or its web
+   address - whole, or one the start of the other from four letters on. The page's own search is
+   broader on purpose; a card in the conversation has to be about the thing that was asked for. */
+async function _cxHere(q){
+  const n = _cxNorm(q); if(n.length < 2) return null;
+  try{ await _loadPublicConfig(); if(!(await _lazyLoad('integrations-view.js', () => window._intViewHere === true)) || !window._clRows) return null; await window._clLoad(); }
+  catch(e){ try{ console.error('AMV: the list of connections could not be read', e); }catch(_){} return null; }
   let best = null;
-  const rows = (typeof _appCats === 'function') ? _appCats() : [];
-  for(const c of rows) for(const a of c.apps){
-    const names = [a.name].concat(String(a.name).split(/\s+(?:and|&amp;|&)\s+|\s*\/\s*|\s*,\s*/));
-    for(const nm of names){
-      const m = _cxNorm(nm);
-      if(!m) continue;
-      const score = m === n ? 3 : (m.length >= 4 && n.length >= 4 && (n.indexOf(m) === 0 || m.indexOf(n) === 0)) ? 2 : 0;
-      if(!score) continue;
-      /* A row that connects beats one that does not at the same strength -
-         "Google" names several rows, and any of Google's is the right door. */
-      if(!best || score > best.score || (score === best.score && a.how && !best.a.how)) best = { a, c, score };
-    }
+  for(const r of window._clRows()){
+    const names = [r.name].concat(r.also || [], r.site ? [r.site, r.site.split('.')[0]] : []).map(_cxNorm).filter(Boolean);
+    const near = Math.max(0, ...names.map(m => m === n ? 3 : m.length >= 4 && n.length >= 4 && (n.indexOf(m) === 0 || m.indexOf(n) === 0) ? 2 : 0));
+    if(near && (!best || near > best.near || (near === best.near && r.p < best.r.p))) best = { r, near };
   }
-  return best;
-}
-
-async function _cxMailMatch(q){
-  const n = _cxNorm(q);
-  if(!n || !(window.AMV_API && AMV_API.live)) return null;
-  let list = [];
-  try{ const d = await AMV_API.mailProviders(); list = (d && d.providers) || []; }catch(e){ return null; }
-  for(const p of list){
-    /* A paused provider is not offered as a mailbox to connect; the card falls
-       through to signing in to it on the person's own computer. */
-    if(!p || p.custom || p.paused) continue;
-    /* "QQ Mail (QQ邮箱)" is matched on the part before the bracket too. */
-    const names = [p.name, String(p.name || '').replace(/\s*\(.*\)\s*$/, ''), p.id];
-    if(names.some(nm => { const m = _cxNorm(nm); return m && (m === n || (m.length >= 4 && n.length >= 4 && (m.indexOf(n) === 0 || n.indexOf(m) === 0))); }))
-      return p;
-  }
-  return null;
+  return best && best.r;
 }
 
 /* What the registry offers under that name - only what the bridge can start,
@@ -125,35 +103,24 @@ async function connectAccountTool(input){
   const guest = !(typeof S !== 'undefined' && S && S.user && S.user.email);
   const signIn = guest ? ' They are not signed in: pressing it will ask them to create a free account first, because a connection belongs to an account.' : '';
 
-  /* 1. The directory. */
-  const hit = _cxDirMatch(q);
-  if(hit && hit.a.how){
-    const a = hit.a;
+  /* 1. What Connections lists. */
+  const hit = await _cxHere(q);
+  if(hit){
+    const mail = hit.way === 'mail', at = hit.at || hit.site;
     return {
-      text:'FOUND in AMV’s directory: ' + a.name + ' (' + String(hit.c.t).replace(/&amp;/g, '&') + '). A Connect button is now shown in the conversation. '
-        + 'Nothing is connected yet: the person has to press it and finish the sign-in at ' + a.name + '. Do NOT say it is connected.' + signIn
-        + (a.how.indexOf('r:') === 0 || a.how.indexOf('p:') === 0 ? ' Once connected, you can use it in this chat and they are asked before each action.' : ''),
-      render:_cxCard(a.name, a.desc || 'Connects through its own sign-in.',
-        [{ code:'how:' + a.how, label:'Connect ' + a.name }],
-        'The sign-in happens at ' + a.name + '. AMV never sees the password.')
+      text:'FOUND in Connections: ' + hit.name + '. A Connect button is now shown in the conversation. '
+        + 'Nothing is connected yet: the person has to press it and finish '
+        + (mail ? 'the setup, which shows where ' + hit.name + ' gives them an app password' : 'the sign-in at ' + (at || hit.name)) + '. Do NOT say it is connected.' + signIn
+        + (hit.listed || /^r:/.test(hit.id) ? ' Once connected, you can use it in this chat and they are asked before each action.' : ''),
+      render:_cxCard(hit.name, hit.sub || hit.site, [{ code:'conn:' + hit.id, label:'Connect ' + hit.name }],
+        mail ? 'The next page shows where ' + hit.name + ' gives you the app password.' : 'You sign in at ' + (at || hit.name) + '. AMV never sees the password.')
     };
   }
 
-  /* 2. A mailbox. */
-  const mbox = await _cxMailMatch(q);
-  if(mbox){
-    return {
-      text:'FOUND: ' + mbox.name + ' is a mailbox AMV connects by app password. A button to set it up is shown. Nothing is connected until they finish that setup - do not say it is.' + signIn,
-      render:_cxCard(mbox.name, 'Mail, read and summarized - connected with an app password from ' + mbox.name + '.',
-        [{ code:'mailp:' + mbox.id, label:'Set up ' + String(mbox.name).replace(/\s*\(.*\)\s*$/, '') }],
-        'The setup shows exactly where ' + String(mbox.name).replace(/\s*\(.*\)\s*$/, '') + ' gives you that password.')
-    };
-  }
-
-  /* 3. The open registry, and 4. signing in on their own computer - which is
+  /* 2. The open registry, and 3. signing in on their own computer - which is
      the one door that opens for ANY service with a password, in any country -
      and what can be done besides. */
-  /* 2b. Every country's catalogue (owner, Nov 25): a service listed in ANY
+  /* Every country's catalogue (owner, Nov 25): a service listed in ANY
      country - a UK bank asked for from Spain - is recognised by name, and its
      official address is what the sign-in opens, rather than a blank page. */
   let known = null;
@@ -172,8 +139,9 @@ async function connectAccountTool(input){
   const bridged = bridgeLocal();
   const acts = [{ code:'web:' + (site || 'about:blank'), label:'Sign in to ' + (known ? known.name : q) + ' on your computer' }];
   reg.servers.forEach(s => acts.push({ code:'reg:' + s.id, label:'Add ' + s.name }));
-  if(money) acts.push({ code:'how:bank', label:'Link a bank or brokerage' });
-  acts.push({ code:'how:mail', label:'Connect the mailbox it emails' });
+  const bank = money && _CONN_OWN.indexOf('bank') >= 0, post = _CONN_OWN.indexOf('mail') >= 0;
+  if(bank) acts.push({ code:'how:bank', label:'Link a bank or brokerage' });
+  if(post) acts.push({ code:'how:mail', label:'Connect the mailbox it emails' });
   const notified = typeof _appNotifiedSet === 'function' && _appNotifiedSet().has(_cxSlug(q));
   if(!notified) acts.push({ code:'notify:' + _cxSlug(q), notify:_cxSlug(q), name:q, label:'Notify me when ' + q + ' connects' });
 
@@ -194,9 +162,9 @@ async function connectAccountTool(input){
   const knownLine = known ? 'RECOGNISED in AMV’s catalogue of services by country: ' + known.name + ' (' + known.site + ')'
       + (where ? ', listed in ' + where : ', used worldwide') + '. That is its official address, so the sign-in button opens it. ' : '';
   return {
-    text: knownLine + 'NOT DIRECTLY CONNECTABLE by name: "' + asked + '" is not in AMV’s directory and is not a mailbox AMV opens. ' + webLine + regLine + ' '
-      + (money ? 'It sounds financial, so the bank link is offered too: it searches thousands of banks, cards and brokerages at the institution’s own sign-in - if it is not found there, it cannot be linked that way. ' : '')
-      + 'Other real options, shown as buttons: connect the mailbox that receives its statements and alerts (AMV then reads those), and Notify me, which records the request. They can also upload an export or statement in chat. '
+    text: knownLine + 'NOT DIRECTLY CONNECTABLE by name: "' + asked + '" is not in Connections. ' + webLine + regLine + ' '
+      + (bank ? 'It sounds financial, so the bank link is offered too: it searches thousands of banks, cards and brokerages at the institution’s own sign-in - if it is not found there, it cannot be linked that way. ' : '')
+      + 'Other real options, shown as buttons: ' + (post ? 'connect the mailbox that receives its statements and alerts (AMV then reads those), and ' : '') + 'Notify me, which records the request. They can also upload an export or statement in chat. '
       + 'Tell them plainly what you know about the service, and never claim a connection exists until they have signed in and you have read a page from it.' + signIn,
     render:_cxCard(known ? known.name : q, (known && where ? where + ' \u00b7 ' : '') + (siteHost ? 'Sign in at ' + siteHost + ', in a browser on your computer.' : 'Sign in in a browser on your computer.'), acts,
       (siteHost ? 'Check the address bar shows ' + siteHost + ' before you type your password. ' : 'Type its web address in the window that opens. ')
@@ -209,6 +177,12 @@ async function connectAccountTool(input){
 function chatConnectGo(code){
   const c = String(code || '');
   try{
+    if(c.indexOf('conn:') === 0){
+      const id = c.slice(5), no = () => toast(T('That could not be loaded. Check your connection and try again.'), 'error');
+      _lazyLoad('integrations-view.js', () => window._intViewHere === true).then(ok => ok && window._clLoad().then(() => window._clById(id) ? window.connGo(id) : connFind(''))).then(r => { if(r === false && !window._intViewHere) no(); }).catch(no);
+      return;
+    }
+    /* Cards drawn before Dec 22, in chats that are still there. */
     if(c.indexOf('how:') === 0){
       const how = c.slice(4), k = how.split(':')[0], v = how.indexOf(':') >= 0 ? how.slice(how.indexOf(':') + 1) : '';
       const conn = { g:'google', ms:'outlook', gh:'github', tg:'telegram', sms:'sms', canvas:'canvas' }[how];
@@ -261,4 +235,4 @@ async function _cxWebGo(url){
     toast(String((e && e.message) || 'The browser could not be opened.'), 'error', 9000);
   }finally{ _cxWebBusy = false; }
 }
-try{ window.connectAccountTool = connectAccountTool; window.chatConnectGo = chatConnectGo; window._cxDirMatch = _cxDirMatch; window._cxWebGo = _cxWebGo; }catch(e){}
+try{ window.connectAccountTool = connectAccountTool; window.chatConnectGo = chatConnectGo; window._cxHere = _cxHere; window._cxWebGo = _cxWebGo; }catch(e){}

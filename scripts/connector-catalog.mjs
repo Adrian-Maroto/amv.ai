@@ -28,8 +28,9 @@
    buckets, monthly; zakird/crux-top-lists), and the countries where it is used far more than in the
    world at large, so the ones people know come first and a country's own are found under it.
 
-   Writes data/connectors.json. The Worker never takes an address from it: at Connect it asks the
-   register again for the name and applies rules 1-3 itself (src/worker/12b-any-connector.js).
+   Writes data/connectors.json. scripts/connections.mjs takes from it the companies written down in
+   data/connectors/listed.txt, and only those reach the page and the Worker
+   (src/worker/12b-listed-connectors.js), which asks each again where to sign in when Connect is pressed.
 
    Each item: n its name in the register ('' when it was found at the company), t the title it gives, s the
    company's site, h and u where it answers, a the host people sign in at, d its description, g its band
@@ -188,13 +189,17 @@ const g = { ym: world.ym, best: best(world.rows) };
 const codes = readdirSync(join(ROOT, 'data', 'countries')).filter(f => /^[A-Z]{2}\.json$/.test(f)).map(f => f.slice(0, 2)).sort(), per = {};
 let j = 0; await Promise.all(Array.from({ length: 6 }, async () => { while (j < codes.length) { const cc = codes[j++], r = await cruxList('country/' + cc.toLowerCase()); if (r) per[cc] = best(r.rows); else say('no list for', cc); } }));
 
-const items = good.map(c => {
+const all = good.map(c => {
   const w = bucket(g.best[c.site]);
   /* A country's own: used there at least two steps more than in the world at large, the strongest three. */
   const own = Object.keys(per).map(cc => [cc, bucket(per[cc][c.site])]).filter(([, b]) => b && b <= 5 && (!w || b <= w - 2)).sort((a, b) => a[1] - b[1] || (a[0] < b[0] ? -1 : 1)).slice(0, 3);
   const k = Object.keys(per).reduce((n, cc) => { const b = bucket(per[cc][c.site]); return n + (b ? 8 - b : 0); }, 0);
   return { n: c.name, t: c.title, s: c.site, h: c.host, u: c.url, a: c.sign, d: c.desc, g: w, k, c: own.map(x => x[0]) };
 }).sort((a, b) => (a.g || 9) - (b.g || 9) || b.k - a.k || (a.h + a.n < b.h + b.n ? -1 : 1));
+/* Nine of ten are on sites hardly anybody loads, in the world or in any country. They are counted and not
+   kept: nobody can say who they are, and who is shown on Connections is written by hand anyway
+   (data/connectors/listed.txt, read by scripts/connections.mjs). */
+const items = all.filter(x => x.g || x.c.length); seen.unvisited = all.length - items.length;
 writeFileSync(join(ROOT, 'data', 'connectors.json'), JSON.stringify({ source: 'The official MCP registry (registry.modelcontextprotocol.io), only what a company runs on its own domain; ordered by the Chrome UX Report (zakird/crux-top-lists)', generated: new Date().toISOString().slice(0, 10), month: g.ym.slice(0, 4) + '-' + g.ym.slice(4), seen, items }, null, 0).replace(/\},\{"n"/g, '},\n{"n"') + '\n');
 say('kept', items.length, '- visited enough to be ranked in the world', items.filter(x => x.g).length, '- a country’s own', items.filter(x => x.c.length).length);
 for (const x of items.slice(0, 120)) console.log(x.g, x.k, x.t || '-', '|', x.n || x.h, '|', x.a, '|', x.c.join(' '));

@@ -16,7 +16,6 @@ import { dirname, join } from 'path';
 import { withAuthOps } from './auth-object.mjs';
 import { makeGraph } from './graph.mjs';
 import { makeSlack } from './slack.mjs';
-import { allIds } from './offer.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const J = (o, s) => new Response(JSON.stringify(o), { status: s || 200, headers: { 'Content-Type': 'application/json' } });
@@ -34,7 +33,6 @@ export function openLetter(raw) {
 }
 
 export async function accounts(name, more) {
-  const VERIFIED = await allIds();
   mkdirSync(join(ROOT, 'tests', 'worker', '.build'), { recursive: true });
   const file = join(ROOT, 'tests', 'worker', '.build', name + '.harness.mjs');
   writeFileSync(file, readFileSync(join(ROOT, 'amv-backend.js'), 'utf8') + `
@@ -53,7 +51,7 @@ export function __setMailConnector(fn){ _mailConnector = fn; }
       dead: new Set(), said: 'Here is your summary.', gmailSend: null, ownMail: null,
       slack: makeSlack({ tokens: ['S-AT'] }) };
     w.env = Object.assign({ JWT_SECRET: 'a-long-random-secret-at-least-32-chars-xx', APP_URL: 'https://amv.test', ALLOWED_ORIGIN: 'https://amv.test', ADMIN_TOKEN: 'a',
-      AMV_MODEL_KEY: 'k', CONNECT_KEY: 'the-secret-this-deployment-seals-connections-with', CONNECT_VERIFIED: VERIFIED,
+      AMV_MODEL_KEY: 'k', CONNECT_KEY: 'the-secret-this-deployment-seals-connections-with',
       AMV_KV: {
         async get(k) { return store.has(k) ? store.get(k) : null; }, async put(k, v) { store.set(k, v); }, async delete(k) { store.delete(k); },
         async list({ prefix } = {}) { return { keys: [...store.keys()].filter(k => !prefix || k.startsWith(prefix)).map(n => ({ name: n })), list_complete: true }; } },

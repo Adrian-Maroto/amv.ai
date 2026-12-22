@@ -293,7 +293,8 @@ async function publicConfig(request, env) {
   { let sw = {};
     try{ sw = await _switches(env); }catch(e){ audit(env, 'offer_switches_unread', { why: String((e && e.message) || '').slice(0, 80) }); }
     const offered = connOffered(env, sw); if (offered.length) out.connect = offered;
-    if (connListedOffered(env, sw)) out.connectListed = true; }
+    if (connListedOffered(env, sw)) out.connectListed = true;
+    const ways = connOwnOffered(env, sw); if (ways.length) out.connectOwn = ways; }
   /* WHETHER A CUSTOM PLAN CAN BE BOUGHT (Build 26 audit A114, A115). The page
      offers Custom only when checkout would accept it: an offer that ends in
      "unknown plan" is worse than no offer. It turns on by itself once custom

@@ -27,7 +27,7 @@ outbound.on(/api\.stripe\.com/, () => ({ ok: true, data: [] }));
 const vals = new Map(), claims = new Set();
 const env = makeEnv({
   APP_URL: 'http://localhost:9261', AMV_MODEL_KEY: 'k', MODEL_API_URL: 'https://model.example', EMAIL_API_KEY: 'k', RESET_EMAIL_FROM: 'AMV <hello@amv.test>',
-  CONNECT_KEY: 'the-secret-this-deployment-seals-connections-with', SLACK_CLIENT_ID: 'sid', SLACK_CLIENT_SECRET: 'ssec', CONNECT_VERIFIED: 'slack@2026-12-22',
+  CONNECT_KEY: 'the-secret-this-deployment-seals-connections-with', SLACK_CLIENT_ID: 'sid', SLACK_CLIENT_SECRET: 'ssec',
   AMV_COUNTER: withAuthOps({ idFromName: (n) => n, get: (n) => ({ async fetch(_u, init) {
     const b = JSON.parse(init.body), cur = vals.get(n) || 0, R = (o) => new Response(JSON.stringify(o));
     if (b.op === 'claim') { if (claims.has(n)) return R({ claimed: false }); claims.add(n); return R({ claimed: true, owner: n }); }

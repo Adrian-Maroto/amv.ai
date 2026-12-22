@@ -3,9 +3,9 @@
    The owner: pressing See the remaining (Developer tools, in Connections)
    "sends me all the way" - you had to scroll back to find what you opened.
    The page was drawn again and its scroll restored to an old offset, so the
-   topic moved by thousands of pixels when one above it was open. Now the
-   topic's heading is where it was on the screen before and after, and the
-   rest of its services appear under it. Crew's Show more likewise leaves the
+   category moved by thousands of pixels when one above it was open. Now the
+   category's heading is where it was on the screen before and after See more,
+   and the rest of its services appear under it. Crew's Show more likewise leaves the
    card you were looking at where it was. Measured, desktop and phone. */
 import { bootApp } from '../lib/harness.mjs';
 import { ok, section, report, done } from '../lib/assert.mjs';
@@ -14,25 +14,22 @@ import { offerOnPage } from '../lib/offer.mjs';
 for (const [w, h, label] of [[1280, 900, 'desktop'], [390, 844, 'phone']]) {
   const app = await bootApp({ tab: 'chat', viewport: { width: w, height: h }, user: { name: 'A', email: 'a@x.com', ini: 'A' } });
   const { page, errors } = app;
-/* What a deployment with every connection tested offers (Build 26 audit A009). */
-await offerOnPage(page, '*');
-/* No topic offers more than nine services yet, so paging is shown at three. */
-await page.evaluate(() => { APP_ROWS_SHOWN = 3; });
+  await offerOnPage(page, '*', true);
   section('Connections, ' + label);
   await page.evaluate(() => { saveStr('amv_cw_country', 'US'); setTab('integrations'); });
-  await page.waitForFunction(() => document.querySelector('.ss2[data-topic="files"] [data-app-more]'), null, { timeout: 20000 });
-  await page.waitForTimeout(1500);
+  await page.waitForFunction(() => document.querySelector('[data-topic="files"] [data-dact="connMore"]'), null, { timeout: 20000 });
+  await page.waitForTimeout(500);
   for (const topic of ['files', 'dev', 'work']) {
     const r = await page.evaluate(async (topic) => {
-      const sec = () => document.querySelector('.ss2[data-topic="' + topic + '"]');
-      const b = sec() && sec().querySelector('[data-app-more][aria-expanded="false"]'); if (!b) return { none: true };
+      const sec = () => document.querySelector('#int-catalog [data-topic="' + topic + '"]'), n = () => sec().querySelectorAll('.cnl-row').length;
+      const b = sec() && sec().querySelector('[data-dact="connMore"]'); if (!b) return { none: true };
       b.scrollIntoView({ block: 'center' }); await new Promise(r => setTimeout(r, 300));
-      const before = sec().querySelector('h3').getBoundingClientRect().top, n0 = sec().querySelectorAll('.int-card').length;
-      b.click(); await new Promise(r => setTimeout(r, 800));
-      return { before: Math.round(before), after: Math.round(sec().querySelector('h3').getBoundingClientRect().top), n0, n1: sec().querySelectorAll('.int-card').length };
+      const before = sec().querySelector('.cnl-h').getBoundingClientRect().top, n0 = n();
+      b.click(); await new Promise(r => setTimeout(r, 500));
+      return { before: Math.round(before), after: Math.round(sec().querySelector('.cnl-h').getBoundingClientRect().top), n0, n1: n() };
     }, topic);
-    ok(!r.none && r.n1 > r.n0, `${topic}: See the remaining shows the rest of the topic`, r);
-    ok(!r.none && Math.abs(r.after - r.before) <= 2, `${topic}: and the topic stays where it was on the screen` + (topic === 'files' ? '' : ' (with a topic above it already open)'), r);
+    ok(!r.none && r.n1 > r.n0, `${topic}: See more shows more of the category`, r);
+    ok(!r.none && Math.abs(r.after - r.before) <= 2, `${topic}: and it stays where it was on the screen` + (topic === 'files' ? '' : ' (with one above it already open)'), r);
   }
   section('Crew, ' + label);
   await page.evaluate(() => setTab('crew'));
@@ -48,7 +45,7 @@ await page.evaluate(() => { APP_ROWS_SHOWN = 3; });
   });
   ok(c.n1 > c.n0, 'Show more shows more jobs', c);
   ok(c.after !== null && Math.abs(c.after - c.before) <= 2, 'and the card you were looking at has not moved', c);
-  const anchors = await page.evaluate(() => ['.cj-more', '.int-seemore'].map(s => { const e = document.querySelector(s); return e ? getComputedStyle(e).overflowAnchor : 'none'; }));
+  const anchors = await page.evaluate(() => ['.cj-more'].map(s => { const e = document.querySelector(s); return e ? getComputedStyle(e).overflowAnchor : 'none'; }));
   ok(anchors.every(a => a === 'none'), 'a more button is never what the browser keeps in place', anchors);
   ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
   await app.close();

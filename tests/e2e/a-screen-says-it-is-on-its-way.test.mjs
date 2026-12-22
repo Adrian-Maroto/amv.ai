@@ -84,7 +84,7 @@ section('A section with something on its way');
 section('Settings: another pane');
 {
   await page.evaluate(() => { closeOvr(); S.settingsPane = 'account'; setTab('settings'); }); await page.waitForFunction(() => document.querySelector('.sn-btn'), null, { timeout: 15000 }); await page.waitForTimeout(700);
-  const r = await page.evaluate(async () => { const go = [...document.querySelectorAll('.sn-btn')].find(b => /Privacy/.test(b.textContent)); go.click(); await new Promise(r => setTimeout(r, 90)); const b = document.getElementById('set-bar'), box = b.getBoundingClientRect(), v = document.querySelector('.settings-shell').getBoundingClientRect(); const c = getComputedStyle(b); return { on: +c.opacity, w: box.width, top: Math.round(box.top - v.top), title: (document.querySelector('.set-pane .set-title') || {}).textContent }; });
+  const r = await page.evaluate(async () => { const go = [...document.querySelectorAll('.sn-btn')].find(b => /Privacy/.test(b.textContent)); go.click(); const b = document.getElementById('set-bar'); /* drawn in the next frames, and a busy machine draws them late */ for (let i = 0; i < 40 && b.getBoundingClientRect().width <= 5; i++) await new Promise(r => setTimeout(r, 25)); const box = b.getBoundingClientRect(), v = document.querySelector('.settings-shell').getBoundingClientRect(); const c = getComputedStyle(b); return { on: +c.opacity, w: box.width, top: Math.round(box.top - v.top), title: (document.querySelector('.set-pane .set-title') || {}).textContent }; });
   ok(r.on === 1 && r.w > 5 && r.top <= 2 && /Privacy/.test(r.title), 'the line runs across the window', r);
 }
 

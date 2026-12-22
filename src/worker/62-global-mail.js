@@ -30,61 +30,62 @@
    person who pastes their ordinary login password gets a failure that looks
    like a bug in AMV, so the instruction has to be right there at the moment
    they are asked for it. */
+/* `web` is where its owner signs in and makes the password AMV is given: the window sends them there. */
 const MAIL_PROVIDERS = {
   /* ── China ───────────────────────────────────────────────────────── */
   qq:       { name: 'QQ Mail (QQ邮箱)', country: 'CN', flag: '🇨🇳',
-              imap: 'imap.qq.com', smtp: 'smtp.qq.com',
+              web: 'mail.qq.com', imap: 'imap.qq.com', smtp: 'smtp.qq.com',
               setup: 'Open QQ Mail on the web, go to Settings, Account, and switch on IMAP/SMTP. QQ then sends an SMS and gives you a 16-character authorisation code. Paste that code here, not your QQ password.' },
   netease163:{ name: 'NetEase 163 Mail (网易163邮箱)', country: 'CN', flag: '🇨🇳',
-              imap: 'imap.163.com', smtp: 'smtp.163.com',
+              web: 'mail.163.com', imap: 'imap.163.com', smtp: 'smtp.163.com',
               setup: 'In 163 Mail go to Settings, POP3/SMTP/IMAP, and switch IMAP on. 163 gives you a client authorisation password (客户端授权密码). Paste that, not your login password.' },
   netease126:{ name: 'NetEase 126 Mail (网易126邮箱)', country: 'CN', flag: '🇨🇳',
-              imap: 'imap.126.com', smtp: 'smtp.126.com',
+              web: 'mail.126.com', imap: 'imap.126.com', smtp: 'smtp.126.com',
               setup: 'In 126 Mail go to Settings, POP3/SMTP/IMAP, switch IMAP on, and copy the client authorisation password it gives you.' },
   sina:     { name: 'Sina Mail (新浪邮箱)', country: 'CN', flag: '🇨🇳',
-              imap: 'imap.sina.com', smtp: 'smtp.sina.com',
+              web: 'mail.sina.com.cn', imap: 'imap.sina.com', smtp: 'smtp.sina.com',
               setup: 'In Sina Mail go to Settings, Client / POP3-IMAP-SMTP, and switch IMAP on. Use the authorisation code it shows you.' },
   aliyun:   { name: 'Alibaba Mail (阿里邮箱)', country: 'CN', flag: '🇨🇳',
-              imap: 'imap.aliyun.com', smtp: 'smtp.aliyun.com',
+              web: 'qiye.aliyun.com', imap: 'imap.aliyun.com', smtp: 'smtp.aliyun.com',
               setup: 'In Alibaba Mail settings, enable IMAP and create a client-specific password.' },
 
   /* ── Korea and Japan ─────────────────────────────────────────────── */
   naver:    { name: 'Naver Mail (네이버 메일)', country: 'KR', flag: '🇰🇷',
-              imap: 'imap.naver.com', smtp: 'smtp.naver.com',
+              web: 'mail.naver.com', imap: 'imap.naver.com', smtp: 'smtp.naver.com',
               setup: 'In Naver Mail open 환경설정 (Settings), then POP3/IMAP, and set IMAP to 사용함 (on). Naver uses your normal account password once IMAP is enabled, and requires two-factor to be configured.' },
   daum:     { name: 'Daum / Hanmail (다음 한메일)', country: 'KR', flag: '🇰🇷',
-              imap: 'imap.daum.net', smtp: 'smtp.daum.net',
+              web: 'mail.daum.net', imap: 'imap.daum.net', smtp: 'smtp.daum.net',
               setup: 'In Daum Mail settings, open IMAP/POP3 and switch IMAP on.' },
   yahoojp:  { name: 'Yahoo! Japan Mail (ヤフーメール)', country: 'JP', flag: '🇯🇵',
-              imap: 'imap.mail.yahoo.co.jp', smtp: 'smtp.mail.yahoo.co.jp',
+              web: 'mail.yahoo.co.jp', imap: 'imap.mail.yahoo.co.jp', smtp: 'smtp.mail.yahoo.co.jp',
               setup: 'In Yahoo! Japan Mail settings, enable IMAP/SMTP access and create a separate app password (アプリパスワード).' },
 
   /* ── Russia, Ukraine ─────────────────────────────────────────────── */
   yandex:   { name: 'Yandex Mail (Яндекс Почта)', country: 'RU', flag: '🇷🇺',
-              imap: 'imap.yandex.com', smtp: 'smtp.yandex.com',
+              web: 'mail.yandex.ru', imap: 'imap.yandex.com', smtp: 'smtp.yandex.com',
               setup: 'In Yandex ID open Security, then App passwords, and create one for Mail. Paste that app password here, not your account password.' },
   /* Turkey. Mynet Mail's IMAP host no longer exists; after Gmail and Outlook
      the mailbox people in Turkey use is Yandex (yandex.com.tr addresses),
      served by the same Yandex IMAP host as everywhere else. */
   yandextr: { name: 'Yandex Mail (Yandex Posta)', country: 'TR', flag: '🇹🇷',
-              imap: 'imap.yandex.com', smtp: 'smtp.yandex.com',
+              web: 'mail.yandex.com.tr', imap: 'imap.yandex.com', smtp: 'smtp.yandex.com',
               setup: 'In Yandex ID open Security, then App passwords, and create one for Mail. Paste that app password here, not your account password.' },
   mailru:   { name: 'Mail.ru (Почта Mail.ru)', country: 'RU', flag: '🇷🇺',
-              imap: 'imap.mail.ru', smtp: 'smtp.mail.ru',
+              web: 'e.mail.ru', imap: 'imap.mail.ru', smtp: 'smtp.mail.ru',
               setup: 'In Mail.ru open Settings, All settings, Password and security, and create an app password (пароль для внешнего приложения).' },
   ukrnet:   { name: 'UKR.NET', country: 'UA', flag: '🇺🇦',
-              imap: 'imap.ukr.net', smtp: 'smtp.ukr.net',
+              web: 'mail.ukr.net', imap: 'imap.ukr.net', smtp: 'smtp.ukr.net',
               setup: 'In UKR.NET settings open IMAP/SMTP and generate a password for external programs.' },
 
   /* ── Germany, Switzerland, Austria ───────────────────────────────── */
   gmx:      { name: 'GMX', country: 'DE', flag: '🇩🇪',
-              imap: 'imap.gmx.net', smtp: 'mail.gmx.net',
+              web: 'www.gmx.net', imap: 'imap.gmx.net', smtp: 'mail.gmx.net',
               setup: 'In GMX open Einstellungen, POP3/IMAP Abruf, and tick the box that allows access by external programs.' },
   webde:    { name: 'WEB.DE', country: 'DE', flag: '🇩🇪',
-              imap: 'imap.web.de', smtp: 'smtp.web.de',
+              web: 'web.de', imap: 'imap.web.de', smtp: 'smtp.web.de',
               setup: 'In WEB.DE open Einstellungen, POP3/IMAP, and enable access for external mail programs.' },
   tonline:  { name: 'T-Online', country: 'DE', flag: '🇩🇪',
-              imap: 'secureimap.t-online.de', smtp: 'securesmtp.t-online.de',
+              web: 'email.t-online.de', imap: 'secureimap.t-online.de', smtp: 'securesmtp.t-online.de',
               setup: 'In your Telekom account create an app password (Passwort für E-Mail-Programme) and use that.' },
   bluewin:  { name: 'Bluewin (Swisscom)', country: 'CH', flag: '🇨🇭',
               imap: 'imaps.bluewin.ch', smtp: 'smtpauths.bluewin.ch',
@@ -92,20 +93,20 @@ const MAIL_PROVIDERS = {
 
   /* ── France, Belgium, Netherlands ────────────────────────────────── */
   orange:   { name: 'Orange', country: 'FR', flag: '🇫🇷',
-              imap: 'imap.orange.fr', smtp: 'smtp.orange.fr',
+              web: 'messagerie.orange.fr', imap: 'imap.orange.fr', smtp: 'smtp.orange.fr',
               setup: 'In your Orange mail settings, enable access by an external client and generate a dedicated password if two-factor is on.' },
   free:     { name: 'Free', country: 'FR', flag: '🇫🇷',
-              imap: 'imap.free.fr', smtp: 'smtp.free.fr',
+              web: 'webmail.free.fr', imap: 'imap.free.fr', smtp: 'smtp.free.fr',
               setup: 'Use your Free account login and password. IMAP is enabled by default.' },
   laposte:  { name: 'La Poste', country: 'FR', flag: '🇫🇷',
-              imap: 'imap.laposte.net', smtp: 'smtp.laposte.net',
+              web: 'www.laposte.net', imap: 'imap.laposte.net', smtp: 'smtp.laposte.net',
               setup: 'In your laposte.net mailbox settings, enable IMAP access for external software.' },
   telenet:  { name: 'Telenet', country: 'BE', flag: '🇧🇪',
-              imap: 'imap.telenet.be', smtp: 'smtp.telenet.be',
+              web: 'mail.telenet.be', imap: 'imap.telenet.be', smtp: 'smtp.telenet.be',
               smtpPort: 587, smtpMode: 'starttls',
               setup: 'Use your Telenet mail address and password. IMAP is available by default.' },
   kpn:      { name: 'KPN Mail', country: 'NL', flag: '🇳🇱',
-              imap: 'imap.kpnmail.nl', smtp: 'smtp.kpnmail.nl',
+              web: 'webmail.kpnmail.nl', imap: 'imap.kpnmail.nl', smtp: 'smtp.kpnmail.nl',
               setup: 'Use your KPN mail address and password.' },
   ziggo:    { name: 'Ziggo', country: 'NL', flag: '🇳🇱',
               imap: 'imap.ziggo.nl', smtp: 'smtp.ziggo.nl',
@@ -113,13 +114,13 @@ const MAIL_PROVIDERS = {
 
   /* ── Southern Europe ─────────────────────────────────────────────── */
   libero:   { name: 'Libero Mail', country: 'IT', flag: '🇮🇹',
-              imap: 'imapmail.libero.it', smtp: 'smtp.libero.it',
+              web: 'mail.libero.it', imap: 'imapmail.libero.it', smtp: 'smtp.libero.it',
               setup: 'Use your Libero address and password. If you have two-factor on, generate an app password in your Libero account first.' },
   tiscali:  { name: 'Tiscali', country: 'IT', flag: '🇮🇹',
-              imap: 'imap.tiscali.it', smtp: 'smtp.tiscali.it',
+              web: 'mail.tiscali.it', imap: 'imap.tiscali.it', smtp: 'smtp.tiscali.it',
               setup: 'Use your Tiscali address and password.' },
   sapo:     { name: 'SAPO Mail', country: 'PT', flag: '🇵🇹',
-              imap: 'imap.sapo.pt', smtp: 'smtp.sapo.pt',
+              web: 'mail.sapo.pt', imap: 'imap.sapo.pt', smtp: 'smtp.sapo.pt',
               setup: 'Use your SAPO address and password. IMAP is enabled by default.' },
   telefonica:{ name: 'Movistar / Telefónica', country: 'ES', flag: '🇪🇸',
               imap: 'imap.telefonica.net', smtp: 'smtp.telefonica.net',
@@ -127,16 +128,16 @@ const MAIL_PROVIDERS = {
 
   /* ── Central and Eastern Europe ──────────────────────────────────── */
   seznam:   { name: 'Seznam.cz', country: 'CZ', flag: '🇨🇿',
-              imap: 'imap.seznam.cz', smtp: 'smtp.seznam.cz',
+              web: 'email.seznam.cz', imap: 'imap.seznam.cz', smtp: 'smtp.seznam.cz',
               setup: 'In Seznam Email open Nastavení, then POP3/IMAP, and switch IMAP on.' },
   wppl:     { name: 'WP.pl Poczta', country: 'PL', flag: '🇵🇱',
-              imap: 'imap.wp.pl', smtp: 'smtp.wp.pl',
+              web: 'poczta.wp.pl', imap: 'imap.wp.pl', smtp: 'smtp.wp.pl',
               setup: 'In WP Poczta open Ustawienia, Dostęp POP3/IMAP, switch IMAP on, and generate a dedicated password for external programs.' },
   onet:     { name: 'Onet Poczta', country: 'PL', flag: '🇵🇱',
-              imap: 'imap.poczta.onet.pl', smtp: 'smtp.poczta.onet.pl',
+              web: 'poczta.onet.pl', imap: 'imap.poczta.onet.pl', smtp: 'smtp.poczta.onet.pl',
               setup: 'In Onet Poczta settings enable IMAP and create a password for external applications.' },
   interia:  { name: 'Interia Poczta', country: 'PL', flag: '🇵🇱',
-              imap: 'poczta.interia.pl', smtp: 'poczta.interia.pl',
+              web: 'poczta.interia.pl', imap: 'poczta.interia.pl', smtp: 'poczta.interia.pl',
               setup: 'In Interia Poczta settings enable IMAP access for external programs.' },
 
   /* ── Nordics, UK, Turkey, Israel ─────────────────────────────────── */
@@ -144,7 +145,7 @@ const MAIL_PROVIDERS = {
               imap: 'mailin.telia.com', smtp: 'mailout.telia.com',
               setup: 'Use your Telia mail address and password.' },
   btinternet:{ name: 'BT Internet', country: 'GB', flag: '🇬🇧',
-              imap: 'mail.btinternet.com', smtp: 'mail.btinternet.com',
+              web: 'email.bt.com', imap: 'mail.btinternet.com', smtp: 'mail.btinternet.com',
               setup: 'In your BT Mail settings, create an app password if two-step is on, otherwise use your BT ID password.' },
 
   /* ── India, Brazil, Africa ───────────────────────────────────────── */
@@ -153,16 +154,16 @@ const MAIL_PROVIDERS = {
      no longer exists. Named as what it is, so nobody on a free account
      tries and gets a failure that looks like a wrong password. */
   rediff:   { name: 'Rediffmail Pro', country: 'IN', flag: '🇮🇳',
-              imap: 'imap.rediffmailpro.com', smtp: 'smtp.rediffmailpro.com',
+              web: 'mail.rediff.com', imap: 'imap.rediffmailpro.com', smtp: 'smtp.rediffmailpro.com',
               setup: 'Only Rediffmail Pro accounts can be connected - Rediff does not allow any app to read a free Rediffmail account. Use your Rediffmail Pro address and password.' },
   zoho:     { name: 'Zoho Mail', country: 'IN', flag: '🇮🇳',
-              imap: 'imap.zoho.com', smtp: 'smtp.zoho.com',
+              web: 'accounts.zoho.com', imap: 'imap.zoho.com', smtp: 'smtp.zoho.com',
               setup: 'In Zoho Mail open Settings, Mail Accounts, and enable IMAP. Then create an app-specific password under My Account, Security.' },
   uol:      { name: 'UOL Mail', country: 'BR', flag: '🇧🇷',
-              imap: 'imap.uol.com.br', smtp: 'smtps.uol.com.br',
+              web: 'email.uol.com.br', imap: 'imap.uol.com.br', smtp: 'smtps.uol.com.br',
               setup: 'Use your UOL address and password. IMAP is available on UOL Mail accounts.' },
   bol:      { name: 'BOL Mail', country: 'BR', flag: '🇧🇷',
-              imap: 'imap.bol.com.br', smtp: 'smtps.bol.com.br',
+              web: 'email.bol.uol.com.br', imap: 'imap.bol.com.br', smtp: 'smtps.bol.com.br',
               setup: 'BOL lets apps read mail only on its paid BOL Completo plan - a free BOL account is webmail only. On BOL Completo, use your BOL address and password.' },
   mweb:     { name: 'Mweb', country: 'ZA', flag: '🇿🇦',
               imap: 'imap.mweb.co.za', smtp: 'smtp.mweb.co.za',
@@ -170,7 +171,7 @@ const MAIL_PROVIDERS = {
 
   /* ── North America ───────────────────────────────────────────────── */
   comcast:  { name: 'Xfinity (Comcast)', country: 'US', flag: '🇺🇸',
-              imap: 'imap.comcast.net', smtp: 'smtp.comcast.net',
+              web: 'login.xfinity.com', imap: 'imap.comcast.net', smtp: 'smtp.comcast.net',
               setup: 'In Xfinity settings, turn on third-party access for email programs, then use your Xfinity password.' },
   bell:     { name: 'Bell / Sympatico', country: 'CA', flag: '🇨🇦',
               imap: 'imap.bell.net', smtp: 'smtp.bell.net',
@@ -178,7 +179,7 @@ const MAIL_PROVIDERS = {
 
   /* ── Oceania ─────────────────────────────────────────────────────── */
   telstra:  { name: 'Telstra (BigPond)', country: 'AU', flag: '🇦🇺',
-              imap: 'imap.telstra.com', smtp: 'smtp.telstra.com',
+              web: 'email.telstra.com', imap: 'imap.telstra.com', smtp: 'smtp.telstra.com',
               setup: 'Use your Telstra Mail address and password.' },
 
   /* ── ONLY REACHABLE NOW THAT SMTP CAN UPGRADE ────────────────────────
@@ -204,17 +205,17 @@ const MAIL_PROVIDERS = {
               imap: 'imap.telus.net', smtp: 'smtp.telus.net', smtpPort: 587, smtpMode: 'starttls',
               setup: 'Use your TELUS email address and password.' },
   att:      { name: 'AT&T / Yahoo hosted', country: 'US', flag: '🇺🇸',
-              imap: 'imap.mail.att.net', smtp: 'smtp.mail.att.net', smtpPort: 587, smtpMode: 'starttls',
+              web: 'currently.att.yahoo.com', imap: 'imap.mail.att.net', smtp: 'smtp.mail.att.net', smtpPort: 587, smtpMode: 'starttls',
               setup: 'AT&T requires a secure mail key rather than your account password. Create one in your AT&T profile under Sign-in info.' },
   spectrum: { name: 'Spectrum (Charter)', country: 'US', flag: '🇺🇸',
-              imap: 'mobile.charter.net', smtp: 'mobile.charter.net', smtpPort: 587, smtpMode: 'starttls',
+              web: 'mail.spectrum.net', imap: 'mobile.charter.net', smtp: 'mobile.charter.net', smtpPort: 587, smtpMode: 'starttls',
               setup: 'Use your Spectrum email address and password.' },
   /* Cox moved every cox.net mailbox to Yahoo Mail; imap.cox.net is gone. */
   cox:      { name: 'Cox (now Yahoo Mail)', country: 'US', flag: '🇺🇸',
-              imap: 'imap.mail.yahoo.com', smtp: 'smtp.mail.yahoo.com',
+              web: 'mail.yahoo.com', imap: 'imap.mail.yahoo.com', smtp: 'smtp.mail.yahoo.com',
               setup: 'Cox addresses now live in Yahoo Mail. Sign in to Yahoo with your cox.net address, open Account security, create an app password, and paste that here - not your Cox password.' },
   bt:       { name: 'BT Mail', country: 'GB', flag: '🇬🇧',
-              imap: 'mail.btinternet.com', smtp: 'mail.btinternet.com', smtpPort: 587, smtpMode: 'starttls',
+              web: 'email.bt.com', imap: 'mail.btinternet.com', smtp: 'mail.btinternet.com', smtpPort: 587, smtpMode: 'starttls',
               setup: 'Use your BT email address and password.' },
   xs4all:   { name: 'Freedom / XS4ALL', country: 'NL', flag: '🇳🇱',
               imap: 'imap.freedom.nl', smtp: 'smtp.freedom.nl', smtpPort: 587, smtpMode: 'starttls',
@@ -235,19 +236,19 @@ const MAIL_PROVIDERS = {
               imap: 'outlook.office365.com', smtp: 'smtp.office365.com',
               setup: 'If you use two-step verification, create an app password at account.microsoft.com under Security, Advanced security options. Otherwise use your normal password.' },
   yahoo:    { name: 'Yahoo Mail', country: '', flag: '🌐', global: true,
-              imap: 'imap.mail.yahoo.com', smtp: 'smtp.mail.yahoo.com',
+              web: 'mail.yahoo.com', imap: 'imap.mail.yahoo.com', smtp: 'smtp.mail.yahoo.com',
               setup: 'Yahoo requires an app password. Go to Account Security, then Generate app password.' },
   aol:      { name: 'AOL Mail', country: '', flag: '🌐', global: true,
-              imap: 'imap.aol.com', smtp: 'smtp.aol.com',
+              web: 'mail.aol.com', imap: 'imap.aol.com', smtp: 'smtp.aol.com',
               setup: 'AOL requires an app password, created under Account Security.' },
   icloud:   { name: 'iCloud Mail', country: '', flag: '🌐', global: true,
-              imap: 'imap.mail.me.com', smtp: 'smtp.mail.me.com',
+              web: 'account.apple.com', imap: 'imap.mail.me.com', smtp: 'smtp.mail.me.com',
               setup: 'Apple requires an app-specific password. Sign in at account.apple.com, then App-Specific Passwords, and generate one.' },
   fastmail: { name: 'Fastmail', country: '', flag: '🌐', global: true,
-              imap: 'imap.fastmail.com', smtp: 'smtp.fastmail.com',
+              web: 'app.fastmail.com', imap: 'imap.fastmail.com', smtp: 'smtp.fastmail.com',
               setup: 'In Fastmail go to Settings, Privacy & Security, App Passwords, and create one for IMAP/SMTP.' },
   mailcom:  { name: 'mail.com', country: '', flag: '🌐', global: true,
-              imap: 'imap.mail.com', smtp: 'smtp.mail.com',
+              web: 'www.mail.com', imap: 'imap.mail.com', smtp: 'smtp.mail.com',
               setup: 'In mail.com settings, enable POP3/IMAP access for external programs.' },
 
   /* ── Anywhere else ───────────────────────────────────────────────── */
@@ -818,7 +819,7 @@ async function mailProviders(request, env) {
   if (!user) return json({ error: 'unauthorized' }, 401);
   const list = Object.entries(MAIL_PROVIDERS).map(([id, p]) => ({
     id, name: p.name, country: p.country, flag: p.flag, custom: !!p.custom, setup: p.setup,
-    imap: p.imap, smtp: p.smtp, paused: p.paused ? String(p.paused.why || 'paused') : '',
+    imap: p.imap, smtp: p.smtp, web: p.web || '', paused: p.paused ? String(p.paused.why || 'paused') : '',
     smtpPort: p.smtpPort || MAIL_SMTP_PORT, smtpMode: p.smtpMode || 'tls',
   }));
   const countries = new Set(list.map((p) => p.country).filter(Boolean));
@@ -846,6 +847,7 @@ async function mailConnect(request, env) {
   if (!user) return json({ error: 'unauthorized' }, 401);
   const g = await guardAction(env, 'mailconn:' + user.email, 6, 300, 'mail connection attempts');
   if (g) return g;
+  { const off = await _switchedOff(env, 'connector:mail'); if (off) return _switchRefusal(off, 'Connecting a mailbox'); }
 
   if (!(await _mailCredKey(env))) {
     audit(env, 'mail_no_cred_key', { by: user.email });

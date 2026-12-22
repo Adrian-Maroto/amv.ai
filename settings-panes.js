@@ -1007,43 +1007,18 @@ function _renderSetPaneInner0(only, into){
        is drawn and everything not connected is taken out, keeping each
        connected row's own Disconnect and Run exactly as they are, and the
        page for adding more is one button away. */
-    /* Signed out, nothing can be connected - and this was, and stays, the one
-       place a visitor can read what each connector does before making an
-       account. Signed in, only what is connected, one row per sign-in. */
+    /* The same rows as on Connections (_connBodyHTML), so an account reads the same in both
+       and neither can say something the other does not. Signed out there is nothing to
+       show, and it says what to do instead. */
     const _guest=!(S.user && S.user.email);
     pane.innerHTML =
-      '<h2 class="set-title">Connections</h2>'+
-      '<div class="set-sub">What AMV is connected to. Add more from Connections.</div>'+
-      '<div class="set-conn">'+_integrationsCatalogHTML({ connectedOnly: !_guest })+'</div>'+
-      '<div class="set-conn-go"><button class="btn bp" data-stab="integrations">'+escH(T('Browse connections'))+' \u2192</button></div>';
-    const _cl=pane.querySelector('.set-conn');
-    if(_cl && !_guest){
-      _cl.querySelectorAll('.ax-legend, .int-seeall, .int-guest').forEach(x=>x.remove());
-      _cl.querySelectorAll('.int-card').forEach(c=>{ if(!c.querySelector('.int-ok')) c.remove(); });
-      _cl.querySelectorAll('.ss2').forEach(g=>{ if(!g.querySelector('.int-card')) g.remove(); });
-      /* Empty is said only when the list was read and is empty (Build 16
-         audit D16-08); loading or unreadable says that, and updates itself. */
-      if(!_cl.querySelector('.int-card')){ _cl.innerHTML='<p class="set-empty" id="set-conn-none" role="status"></p>'; try{ $('set-conn-none').innerHTML=_connNoneHTML(); }catch(e){ $('set-conn-none').textContent=T('Nothing is connected yet.'); } }
-      else {
-        /* ONE LIST OF YOUR ACCOUNTS (Nov 10, owner: "connected accounts has to
-           actually look clear - all the accounts you are connected to"). Each
-           connection sat in a box of its own inside a category box, so three
-           accounts read as three panels. They are one list now, a row each,
-           with the category as a small label on the row. The rows are moved,
-           not redrawn: each keeps its own Disconnect and Run. */
-        const list=document.createElement('div'); list.className='int-list set-conn-list';
-        _cl.querySelectorAll('.ss2').forEach(g=>{
-          const cat=((g.querySelector('h3')||{}).textContent||'').trim();
-          g.querySelectorAll('.int-card').forEach(c=>{
-            const top=c.querySelector('.int-top');
-            if(cat && top){ const k=document.createElement('span'); k.className='set-conn-cat'; k.textContent=cat; top.prepend(k); }
-            list.appendChild(c);
-          });
-        });
-        _cl.replaceChildren(list);
-      }
-    }
-    _wireIntegrationCatalog(pane);
+      '<h2 class="set-title">'+escH(T('Connections'))+'</h2>'+
+      (_guest
+        ? '<div class="set-sub">'+escH(T('Create a free account to connect your mail, calendar, files and the apps you use.'))+'</div>'+
+          '<div class="set-conn-go"><button class="btn bp" data-auth="signup">'+escH(T('Create a free account'))+'</button></div>'
+        : '<div class="set-sub">'+escH(T('What AMV is connected to. Add more from Connections.'))+'</div>'+
+          '<div class="set-conn conn-body">'+_connBodyHTML()+'</div>'+
+          '<div class="set-conn-go"><button class="btn bp" data-stab="integrations">'+escH(T('Browse connections'))+'</button></div>');
     _killTokenAutofill();
     /* Asked for here too. This pane only filtered what was already loaded, so
        on a device that had not opened Integrations first it said "Nothing is

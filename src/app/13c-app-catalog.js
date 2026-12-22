@@ -45,14 +45,13 @@
 /* Where each national mailbox above is used - the country MAIL_PROVIDERS on
    the server gives it - so somebody is offered their own. Inside a country, the
    most visited there first (data/app-reach.json, Chrome UX Report). */
-const AMV_MAIL_CC = { qq:'CN', aliyun:'CN', sina:'CN', naver:'KR', daum:'KR', yahoojp:'JP', yandex:'RU', yandextr:'TR', mailru:'RU', ukrnet:'UA', webde:'DE', tonline:'DE', bluewin:'CH', orange:'FR', free:'FR', laposte:'FR', telenet:'BE', kpn:'NL', xs4all:'NL', ziggo:'NL', libero:'IT', tiscali:'IT', sapo:'PT', seznam:'CZ', wppl:'PL', onet:'PL', interia:'PL', telia:'SE', rediff:'IN', uol:'BR', bol:'BR', mweb:'ZA', comcast:'US', att:'US', spectrum:'US', cox:'US', bell:'CA', shaw:'CA', telus:'CA', telstra:'AU', bt:'GB' };
+const AMV_MAIL_CC = { qq:'CN', netease163:'CN', netease126:'CN', aliyun:'CN', sina:'CN', naver:'KR', daum:'KR', yahoojp:'JP', yandex:'RU', yandextr:'TR', mailru:'RU', ukrnet:'UA', webde:'DE', tonline:'DE', bluewin:'CH', orange:'FR', free:'FR', laposte:'FR', telenet:'BE', kpn:'NL', xs4all:'NL', ziggo:'NL', libero:'IT', tiscali:'IT', sapo:'PT', telefonica:'ES', seznam:'CZ', wppl:'PL', onet:'PL', interia:'PL', telia:'SE', rediff:'IN', uol:'BR', bol:'BR', mweb:'ZA', comcast:'US', att:'US', spectrum:'US', cox:'US', bell:'CA', shaw:'CA', telus:'CA', telstra:'AU', bt:'GB' };
 const AMV_APP_CATS = [
   { id:'email', t:'Email', q:'email', apps:[
     /* Which accounts each covers, in the words of the connect page (Dec 9):
        a work account is the same sign-in, not a row of its own. */
     'Gmail|g|Personal, or Google Workspace at work or school',
-    'Outlook and Hotmail|ms|Hotmail, Outlook.com, or Microsoft 365 at work or school',
-    'Mail worldwide|mail|Any provider that speaks IMAP, in 24 countries. Pick yours from the list.',
+    'Outlook and Hotmail|ms|Hotmail, Outlook.com or Microsoft 365',
     'Yahoo Mail|mail:yahoo|', 'iCloud Mail|mail:icloud|', 'AOL Mail|mail:aol|', 'Zoho Mail|mail:zoho|',
     'Fastmail|mail:fastmail|', 'GMX|mail:gmx|',
     /* EVERY MAILBOX THE SERVER CONNECTS, one row each (Nov 15, owner: "more
@@ -62,7 +61,10 @@ const AMV_APP_CATS = [
        Ids are the server's MAIL_PROVIDERS keys; AMV_MAIL_CC says whose each
        is, so the visitor's own country's come first (13-integrations.js). */
     'mail.com|mail:mailcom|',
+    'Another mailbox|mail:custom|Any provider, by the name of its mail server',
     'QQ Mail (QQ邮箱)|mail:qq|',
+    'NetEase 163 Mail (网易163邮箱)|mail:netease163|',
+    'NetEase 126 Mail (网易126邮箱)|mail:netease126|',
     'Sina Mail (新浪邮箱)|mail:sina|',
     'Alibaba Mail (阿里邮箱)|mail:aliyun|',
     'Naver Mail (네이버 메일)|mail:naver|',
@@ -85,6 +87,7 @@ const AMV_APP_CATS = [
     'Libero Mail|mail:libero|',
     'Tiscali|mail:tiscali|',
     'SAPO Mail|mail:sapo|',
+    'Movistar / Telefónica|mail:telefonica|',
     'Seznam.cz|mail:seznam|',
     'WP.pl Poczta|mail:wppl|',
     'Onet Poczta|mail:onet|',
@@ -108,8 +111,8 @@ const AMV_APP_CATS = [
     'Spark Mail||Email for individuals and teams.', 'Front||Shared inboxes for teams.',
   ]},
   { id:'calendar', t:'Calendar &amp; scheduling', q:'calendar', apps:[
-    'Google Calendar|g|Your week, read and arranged. Events are added only when you allow it.',
-    'Outlook Calendar|ms|Your Microsoft calendar, read and arranged.',
+    'Google Calendar|g|Your week, read and arranged.',
+    'Outlook Calendar|ms|Your week, read and arranged.',
     'Apple iCloud Calendar|cal|Read-only, through the calendar’s shared link.',
     'Any other calendar|cal|iCloud, Fastmail, Nextcloud, Yandex, Zoho, a university timetable - anything that publishes a link. Read-only: AMV sees your week and can never change it.',
     'Calendly|p:calendly|Booking links for meetings.', 'Cal.com||Open scheduling for meetings.',
@@ -126,9 +129,9 @@ const AMV_APP_CATS = [
     'Webex||Meetings and calling.', 'iMessage||Apple’s messaging.',
   ]},
   { id:'files', t:'Files &amp; documents', q:'storage', apps:[
-    'Google Drive|g|Finds and reads your files. Writes only to copies AMV makes.',
-    'Google Docs|g|Your documents.', 'Google Sheets|g|Read through your Google connection.',
-    'Google Slides|g|Read through your Google connection.',
+    'Google Drive|g|Your files, found and read.',
+    'Google Docs|g|Your documents.', 'Google Sheets|g|Your spreadsheets.',
+    'Google Slides|g|Your presentations.',
     'Excel and CSV|file|Attach a workbook - AMV reads every sheet, values and formulas, and can hand back the same workbook with the cells changed.',
     'Word|file|Attach a .docx and AMV reads it, comments included - and can hand back the same document with your changes in it.',
     'PowerPoint|file|Attach a .pptx and AMV reads every slide and note - and can hand back the same deck with the text changed.',
@@ -151,7 +154,7 @@ const AMV_APP_CATS = [
     'Square||Payments and point of sale.', 'YNAB||Budgeting.', 'Splitwise||Share bills with friends.', 'Expensify||Receipts and expenses.',
   ]},
   { id:'dev', t:'Developer tools', q:'developer', apps:[
-    'GitHub|gh|Reviews PRs, opens issues, reads repos and ships fixes you approve.',
+    'GitHub|gh|Code, issues and pull requests.',
     'VS Code|vscode|The AMV extension: ask about your code, or have AMV change it with a diff you approve.',
     'GitLab|r:gitlab|Code, CI and issues.', 'Bitbucket||Git hosting for teams.', 'Linear|r:linear|Issue tracking.', 'Jira|r:atlassian|Issues and projects.',
     'Vercel|r:vercel|Deploy web apps.', 'Netlify||Deploy web sites.', 'Supabase|r:supabase|Postgres, auth and storage.', 'Firebase||Backend for apps.',
@@ -161,7 +164,7 @@ const AMV_APP_CATS = [
   ]},
   { id:'school', t:'School &amp; learning', q:'research', apps:[
     'Canvas LMS|canvas|Reads what is due, makes your own copy of the doc an assignment points at, and shares it with your teacher when you say to.',
-    'Google Classroom|g|What is due, read-only. AMV cannot hand anything in.',
+    'Google Classroom|g|What is due, and when.',
     'Moodle||Courses and assignments.', 'Blackboard||Courses and assignments.', 'Schoology||Classes and coursework.',
     'Brightspace||Courses from D2L.', 'PowerSchool||Grades and attendance.', 'Seesaw||Student portfolios.', 'ClassDojo||Class updates for families.',
     'Remind||School messages.', 'Duolingo||Learn a language.', 'Khan Academy||Free lessons and practice.', 'Coursera||Online courses.',
@@ -184,6 +187,8 @@ const AMV_APP_CATS = [
     'Sonos||Speakers around the house.', 'ecobee||Smart thermostats.',
     'Arlo||Security cameras.', 'TP-Link Kasa||Smart plugs and lights.', 'iRobot||Robot vacuums.',
   ]},
+  /* Two that only the long list fills (data/connectors/listed.txt): the owner's "home, housing". */
+  { id:'housing', t:'Homes &amp; property', q:'real estate', apps:[] },
   { id:'work', t:'Work &amp; projects', q:'productivity', apps:[
     'Notion|r:notion|Docs, wikis and projects.', 'Trello||Boards and cards.', 'Asana|p:asana|Work management.', 'Monday.com|r:monday|Work management.',
     'ClickUp||Tasks, docs and goals.', 'Todoist|r:todoist|To-do lists.', 'Microsoft To Do||Tasks and lists.', 'Google Tasks|g|Tasks with Gmail and Calendar.',
@@ -238,6 +243,7 @@ const AMV_APP_CATS = [
     'Ola||Rides in India.', 'Gojek||Rides and payments in Indonesia.', 'Citymapper||Public transport.',
     'Moovit||Public transport.', 'Lime||Scooters and bikes.', 'BlaBlaCar||Shared rides.',
   ]},
+  { id:'cars', t:'Cars', q:'cars', apps:[] },
   { id:'food', t:'Food &amp; delivery', q:'food', apps:[
     'Uber Eats||Food delivery.', 'DoorDash||Food delivery.', 'Deliveroo||Food delivery.', 'Just Eat||Food delivery.',
     'Swiggy||Food delivery in India.', 'Zomato|r:zomato|Food delivery in India.', 'Rappi||Delivery in Latin America.',

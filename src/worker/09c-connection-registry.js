@@ -107,3 +107,11 @@ function connOffered(env, switches){
 function connListedOffered(env, switches){
   return connConfigured(env) && !!_originOf(env.APP_URL || env.APP_ORIGIN) && !(switches && switches['connector:listed'] && switches['connector:listed'].off);
 }
+/* AMV'S OWN TWO WAYS IN, for what has no page where a company lets an app in by name: a mailbox opened
+   with an app password made at the mail provider (62-global-mail.js), and a bank through a licensed
+   bank-data provider, on the bank's own page (24-bank-data.js). Offered where this deployment can keep
+   the key to them safe, and switched off like the rest: connector:mail, connector:bank. */
+function connOwnOffered(env, switches){
+  const on = (n) => !(switches && switches['connector:' + n] && switches['connector:' + n].off);
+  return [on('mail') && !_mailCredWeak(env && env.MAIL_CRED_KEY) && 'mail', on('bank') && _finReady(env) && 'bank'].filter(Boolean);
+}
