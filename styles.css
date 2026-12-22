@@ -5074,8 +5074,7 @@ body.sb-rail #sb .sb-status{
 
 /* ── 404 not-found view ── */
 .nf-wrap{ text-align:center; padding:60px 20px; max-width:440px; margin:0 auto; }
-.nf-code{ font-size:var(--t-3xl); font-weight:500; letter-spacing:-2px; color:var(--accent-txt); line-height:1; opacity:.9; }
-.nf-title{ margin:14px 0 6px; font-size:var(--t-xl); }
+.nf-title{ margin:0 0 6px; font-size:var(--t-xl); }
 .nf-sub{ color:var(--mu); font-size:var(--t-md); line-height:1.6; margin-bottom:22px; }
 .nf-actions{ display:flex; gap:10px; justify-content:center; }
 
@@ -8910,8 +8909,6 @@ body:not(.sb-rail) #sb .sbfoot{ margin-top:auto!important; }
 .team-priv-c > b{
   display:block;font-size:var(--t-sm);font-weight:500;margin-bottom:var(--sp-3);
 }
-.team-priv-c.yes > b{ color:var(--accent-txt); }
-.team-priv-c.no  > b{ color:var(--grn-txt); }
 .team-priv-c ul{ margin:0;padding-inline-start:1.1em;display:flex;flex-direction:column;gap:6px; }
 .team-priv-c li{ font-size:var(--t-base);color:var(--mu);line-height:1.55; }
 .team-priv-n{
@@ -19605,11 +19602,13 @@ body.sb-rail #sb #hist-header{display:none!important}
    answer in chat, which is emphasis in a document (600). A browser gives headings, bold and table
    heads 700 of its own; this takes that back. Held by the-interface-has-two-weights. */
 :where(h1,h2,h3,h4,h5,h6,b,strong,th,dt,summary,legend,optgroup){ font-weight:500; }
+/* A browser also gives a button and a field a typeface of its own (Arial). The account menu was in it. */
+:where(button,input,select,textarea){ font-family:inherit; }
 
 /* A small grey word over a group is a heading in disguise (owner, Dec 22: "anything that looks like
    that with that font looks vibe coded"). It is now what it heads: the size of the rows under it, in
    the text colour. Small and muted stays for a side note only - a time, a hint, a count. */
-:is(.adm-rf-h,.auto-deliv-h,.bill-sub,.cf-help-t,.cf-wk-t,.cj-p-sub,.cp-incl-h,.cpk-eyebrow,.cpk-list-h,.cv-c-h,.cw-cat-h,.cwd-also-h,.dvv-h,.fr-cov-h,.fr-sec-h,.gl-sec,.hopick-h,.jb-c-h,.ks-sec-h,.lab-sec-h,.life-h,.mc-draft-h,.mc-never-h,.mkt-sec-h,.mp-head,.pl-h,.pl-pre-h,.pvw-final-h,.pvw-sec-h,.rr-art-h,.rw-h,.sched-label,.setpick-group,.sh-ai-h,.skill-form-h,.sn-group,.spx-l,.st-sec-h,.studio-arts-h,.tp-col-h,.tt-col-h){
+:is(.adm-rf-h,.auto-deliv-h,.bill-sub,.cf-help-t,.cf-wk-t,.cj-p-sub,.cp-incl-h,.cpk-eyebrow,.cpk-list-h,.cv-c-h,.cw-cat-h,.cwd-also-h,.dvv-h,.fr-cov-h,.fr-sec-h,.team-priv-c > b,.gl-sec,.hopick-h,.jb-c-h,.ks-sec-h,.lab-sec-h,.life-h,.mc-draft-h,.mc-never-h,.mkt-sec-h,.mp-head,.pl-h,.pl-pre-h,.pvw-final-h,.pvw-sec-h,.rr-art-h,.rw-h,.sched-label,.setpick-group,.sh-ai-h,.skill-form-h,.sn-group,.spx-l,.st-sec-h,.studio-arts-h,.tp-col-h,.tt-col-h){
   font-family:var(--fn)!important; font-size:var(--t-md)!important; font-weight:500!important; line-height:1.4!important;
   letter-spacing:0!important; text-transform:none!important; color:var(--tx)!important; }
 /* The name of a value reads at the size of the value; muted is how the two are told apart. */

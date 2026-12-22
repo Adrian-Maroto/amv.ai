@@ -364,7 +364,6 @@ function render404View(){
   const vc=$('vc'); if(!vc) return;
   vc.innerHTML=
     '<div class="sv fi"><div class="vi nf-wrap">'+
-      '<div class="nf-code">404</div>'+
       '<h2 class="nf-title">Page not found</h2>'+
       '<p class="nf-sub">The page you\u2019re looking for doesn\u2019t exist or may have moved.</p>'+
       '<div class="nf-actions">'+
