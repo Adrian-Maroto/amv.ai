@@ -39879,5 +39879,24 @@
   "it": "Dove previsto si aggiungono le imposte.",
   "ko": "해당되는 경우 세금이 추가됩니다.",
   "ta": "பொருந்தும் இடங்களில் வரி சேர்க்கப்படும்."
+ },
+ "Some saved work on this device could not be read. AMV has kept it aside instead of writing over it, and Export my data includes it.": {
+  "es": "No se pudo leer parte del trabajo guardado en este dispositivo. AMV lo ha apartado en lugar de sobrescribirlo, y Exportar mis datos lo incluye.",
+  "zh": "此设备上的部分已保存内容无法读取。AMV 已将其另行保留，没有覆盖，“导出我的数据”中会包含它。",
+  "hi": "इस डिवाइस पर सहेजा गया कुछ काम पढ़ा नहीं जा सका। AMV ने उस पर लिखने के बजाय उसे अलग रख लिया है, और “मेरा डेटा एक्सपोर्ट करें” में वह शामिल है।",
+  "ar": "تعذرت قراءة بعض العمل المحفوظ على هذا الجهاز. احتفظ به AMV جانبًا بدلًا من الكتابة فوقه، ويشمله تصدير بياناتي.",
+  "pt": "Parte do trabalho salvo neste dispositivo não pôde ser lida. O AMV a guardou à parte em vez de gravar por cima, e Exportar meus dados a inclui.",
+  "fr": "Une partie du travail enregistré sur cet appareil n’a pas pu être lue. AMV l’a mise de côté au lieu de l’écraser, et Exporter mes données la contient.",
+  "de": "Ein Teil der auf diesem Gerät gespeicherten Arbeit konnte nicht gelesen werden. AMV hat ihn beiseitegelegt, statt ihn zu überschreiben, und „Meine Daten exportieren“ enthält ihn.",
+  "ja": "この端末に保存された作業の一部を読み取れませんでした。AMVは上書きせずに別に保管しており、「データをエクスポート」に含まれます。",
+  "ru": "Часть сохранённой на этом устройстве работы не удалось прочитать. AMV отложил её, а не записал поверх, и она войдёт в экспорт данных.",
+  "id": "Sebagian pekerjaan yang tersimpan di perangkat ini tidak dapat dibaca. AMV menyisihkannya alih-alih menimpanya, dan Ekspor data saya menyertakannya.",
+  "bn": "এই ডিভাইসে সংরক্ষিত কিছু কাজ পড়া যায়নি। AMV সেটির উপর না লিখে আলাদা করে রেখেছে, আর “আমার ডেটা এক্সপোর্ট” এ তা থাকে।",
+  "ur": "اس ڈیوائس پر محفوظ کچھ کام پڑھا نہیں جا سکا۔ AMV نے اس پر لکھنے کے بجائے اسے الگ رکھ لیا ہے، اور میرا ڈیٹا ایکسپورٹ میں یہ شامل ہے۔",
+  "tr": "Bu cihazda kayıtlı çalışmaların bir kısmı okunamadı. AMV üzerine yazmak yerine onu ayrı tuttu; Verilerimi dışa aktar bunu içerir.",
+  "vi": "Không đọc được một phần công việc đã lưu trên thiết bị này. AMV đã giữ riêng phần đó thay vì ghi đè, và Xuất dữ liệu của tôi có bao gồm nó.",
+  "it": "Parte del lavoro salvato su questo dispositivo non è stata letta. AMV l’ha messa da parte invece di sovrascriverla, ed Esporta i miei dati la include.",
+  "ko": "이 기기에 저장된 작업 일부를 읽을 수 없었습니다. AMV가 덮어쓰지 않고 따로 보관했으며, 내 데이터 내보내기에 포함됩니다.",
+  "ta": "இந்தச் சாதனத்தில் சேமித்த சில வேலைகளைப் படிக்க முடியவில்லை. AMV அதன் மேல் எழுதாமல் தனியாக வைத்துள்ளது, “எனது தரவை ஏற்றுமதி செய்” அதை உள்ளடக்கும்."
  }
 }

@@ -303,8 +303,22 @@ function _notifyStorageFull(){
     }
   }catch(e){}
 }
-const store = (k,v) => { try{localStorage.setItem(_scopeKey(k),JSON.stringify(v)); return true;}catch(e){ if(_isQuotaErr(e)) _notifyStorageFull(); else console.warn('localStorage store failed', k, e); } };
-const load = k => { try{return JSON.parse(localStorage.getItem(_scopeKey(k)));}catch(e){ console.warn('localStorage load failed', k, e); return null; } };
+/* WHAT CANNOT BE READ IS NOT EMPTY (Dec 22). A saved list that would not parse
+   came back as null, the same as no list, so its screen started from nothing -
+   and the next save wrote that nothing over the only copy there was. The first
+   write to such a key now moves what was there aside, whole; where it cannot be
+   moved, nothing is written over it. */
+const _UNREAD = new Set();
+function _unreadAside(at){
+  const raw = localStorage.getItem(at); let to = at + '~unread', n = 1;
+  while(raw && localStorage.getItem(to) !== null){ if(localStorage.getItem(to) === raw) break; to = at + '~unread' + (++n); }
+  /* Taken away first, so there is room for it; put back if it will not go. */
+  if(raw){ localStorage.removeItem(at); try{ localStorage.setItem(to, raw); }catch(e){ localStorage.setItem(at, raw); throw e; } }
+  _UNREAD.delete(at);
+  try{ toast(T('Some saved work on this device could not be read. AMV has kept it aside instead of writing over it, and Export my data includes it.'), 'info', 12000); }catch(e){ console.warn('kept aside', to, e); }
+}
+const store = (k,v) => { try{ const at=_scopeKey(k); if(_UNREAD.has(at)) _unreadAside(at); localStorage.setItem(at,JSON.stringify(v)); return true;}catch(e){ if(_isQuotaErr(e)) _notifyStorageFull(); else console.warn('localStorage store failed', k, e); } };
+const load = k => { let at, raw; try{ at=_scopeKey(k); raw=localStorage.getItem(at); return JSON.parse(raw); }catch(e){ if(raw && /^\s*[[{]/.test(raw)) _UNREAD.add(at); console.warn('localStorage load failed', k, e); return null; } };
 const loadStr = k => { try{ return localStorage.getItem(_scopeKey(k))||''; }catch(e){ console.warn('localStorage loadStr failed', k, e); return ''; } };
 const saveStr = (k,v) => { try{ localStorage.setItem(_scopeKey(k),v); }catch(e){ if(_isQuotaErr(e)) _notifyStorageFull(); else console.warn('localStorage saveStr failed', k, e); } };
 /* ============================================================
@@ -5506,6 +5520,9 @@ function _projLive(){
   const ids=new Set();
   for(let i=0;i<localStorage.length;i++){
     const k=localStorage.key(i);
+    /* One kept aside because it would not read names projects nobody else can
+       vouch for, so it counts as a list that cannot be read. */
+    if(/(^|\|)amv_sessions(_guest)?~unread/.test(k)) throw new Error('a list of projects on this device could not be read');
     if(/(^|\|)amv_sessions(_guest)?$/.test(k)) (JSON.parse(localStorage.getItem(k))||[]).forEach(s=>s&&ids.add(s.id));
   }
   return ids;

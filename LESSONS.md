@@ -17078,3 +17078,12 @@ usage was credited from: ten dollars and two of tax would have been twelve
 dollars of usage. A total shown in yen would have been fifteen hundred.
 **Rule:** before something is added to an amount, list everything that reads
 that amount, and what each one takes it to mean.
+
+## 724 (Dec 22) - "none" and "could not read it" are two answers, on the device too
+
+The server learned this long ago (a read that failed is not an empty record).
+The page had not: `load()` gave back null for a list that was not there and for
+one that would not parse, so a project list cut off by a crash opened as an
+empty screen, and the next save wrote the empty screen over it.
+**Rule:** the function that reads saved work says which of the two it was, and
+the function that writes it will not write over what was never read.
