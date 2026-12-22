@@ -1172,6 +1172,7 @@ async function _route(request, env, ctx) {
     case '/team/create':     return teamCreate(request, env);
     case '/team/get':        return teamGet(request, env);
     case '/team/invite':     return teamInvite(request, env);
+    case '/team/seats':      return teamSeats(request, env);      // how many people it pays for (50b-seats.js)
     case '/team/join':       return teamJoin(request, env);
     case '/team/invite/peek':    return teamInvitePeek(request, env);
     case '/team/invite/decline': return teamInviteDecline(request, env);

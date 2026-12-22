@@ -216,27 +216,26 @@ function _renderTeamManageNow(vc, team){
         ? 'every seat adds its own allowance to the shared pool.'
         : 'everyone shares one allowance.')+'</p>'
     : '';
-  /* Seat changes go through Stripe's own portal rather than a second billing
-     path in AMV. Stripe prorates the change to the day and the webhook writes
-     the new count back, so the number of seats AMV honours is always the number
-     being billed - there is no place for the two to disagree. */
+  /* The number is changed here (Dec 22): Stripe's own page does not let anybody
+     change it unless that is switched on, and then gives back days whatever was
+     used. The server says what a number comes to and when it starts. */
   const seatManage=(isOwner&&seats)
-    ? '<div class="ss2"><h3>Seats and billing</h3>'+
-      '<div class="seat-now">'+
-        (onSeatPlan
-          ? '<b>$'+(seats.limit*seatPrice)+'/month</b><span>'+seats.limit+' seats at $'+seatPrice+' each</span>'
-          : '<b>'+seats.limit+' seats</b><span>included with '+escH(String(team.plan||'your plan'))+'</span>')+
-      '</div>'+
+    ? '<div class="ss2 seat-card"><h3>'+escH(T('Seats and billing'))+'</h3>'+
       (onSeatPlan
-        ? '<p style="font-size:var(--t-sm);color:var(--mu);line-height:1.6;margin:0 0 10px">'+
-          'Changing the number is prorated by the day, so adding somebody mid-month costs '+
-          'the part of the month they are there for.</p>'+
-          '<button class="btn bs" id="seat-manage" style="font-size:var(--t-sm)">Change seats</button>'
-        : '<p style="font-size:var(--t-sm);color:var(--mu);line-height:1.6;margin:0 0 10px">'+
+        ? '<div class="seat-now" id="tseat-now"><b>'+escH(T('{0} a month').replace('{0}',()=>_seatCost(seats.limit)))+'</b><span>'+escH(T('{0} seats at {1} each').replace('{0}',seats.limit).replace('{1}',()=>_seatCost(1)))+'</span></div>'+
+          '<div class="seat-pick">'+
+            '<button class="btn bs seat-step" type="button" data-tseat="-1" aria-label="'+escH(T('One fewer person'))+'">\u2212</button>'+
+            '<label class="sr-only" for="tseat-n">'+escH(T('Number of people'))+'</label>'+
+            '<input id="tseat-n" class="inp seat-n" type="number" inputmode="numeric" min="'+TEAM_SEAT_MIN+'" max="'+TEAM_SEAT_MAX+'" value="'+seats.limit+'">'+
+            '<button class="btn bs seat-step" type="button" data-tseat="1" aria-label="'+escH(T('One more person'))+'">+</button>'+
+          '</div>'+
+          '<p class="tseat-say" id="tseat-say" role="status" aria-live="polite"></p>'+
+          '<button class="btn bp" id="tseat-go" type="button" disabled>'+escH(T('Change seats'))+'</button>'
+        : '<div class="seat-now"><b>'+seats.limit+' seats</b><span>included with '+escH(String(team.plan||'your plan'))+'</span></div>'+
+          '<p style="font-size:var(--t-sm);color:var(--mu);line-height:1.6;margin:0 0 10px">'+
           'Need a different number? Teams is priced per person at $'+seatPrice+'/month, '+
           'and every seat brings its own allowance rather than dividing this one.</p>'+
           '<button class="btn bs" data-stab="plans" style="font-size:var(--t-sm)">See Teams pricing</button>')+
-      '<div class="seat-say" id="seat-manage-say" role="status" aria-live="polite"></div>'+
       '</div>'
     : '';
   const overBanner=over>0
@@ -352,19 +351,7 @@ function _renderTeamManageNow(vc, team){
       toast(e.message||'Invite failed','error');
     }
   }
-  on($('seat-manage'),'click',async()=>{
-    const say=t=>{ const s2=$('seat-manage-say'); if(s2) s2.textContent=t||''; };
-    const btn=$('seat-manage'); if(btn){ btn.disabled=true; btn.textContent='Opening\u2026'; }
-    /* Opened on the click - awaiting the portal call first spends the user
-       activation and the browser refuses the window. See _preopenPay. */
-    const pre=(typeof _preopenPay==='function')?_preopenPay():null;
-    try{
-      const url=await AMV_API.portal((S.user&&S.user.email)||'');
-      if(url) _openExternalPay(url,null,'portal',pre);
-      else { if(typeof _closePay==='function') _closePay(pre); say('Could not open billing just now. Nothing was changed.'); }
-    }catch(e){ if(typeof _closePay==='function') _closePay(pre); say((e&&e.message)||'Could not open billing just now. Nothing was changed.'); }
-    finally{ if(btn){ btn.disabled=false; btn.textContent='Change seats'; } }
-  });
+  _seatBoxWire(team);
   on($('team-leave'),'click',async()=>{
     if(!await _askDestructive('Leave '+team.name+'?',
         'You go back to your own plan and lose access to everything shared with the team.',
@@ -650,6 +637,58 @@ window._teamJoinLinkAsk = async function(token){
    back. The people asked now sit in the same roster as the members, each with
    what became of it and the one thing to do about it. Somebody who joined is a
    member, so their own row says when. Built from text, never markup. */
+/* HOW MANY PEOPLE THE TEAM PAYS FOR (Dec 22). Nothing is worked out here: the
+   server says what a number comes to and the day it starts, and the button that
+   takes money says how much before it is pressed. More seats start now; fewer
+   start at the next renewal, and can be taken back until then. */
+let _seatAsk = 0;
+const _seatDay = (t) => { try{ const c = _lang(); return new Date(+t).toLocaleDateString(c && c !== 'auto' ? c : undefined, { day: 'numeric', month: 'short', year: 'numeric' }); }catch(e){ return new Date(+t).toDateString(); } };
+function _seatWhyNot(d){
+  const no = { too_few: () => T('The team has {0} people. Remove somebody first, or choose {0} or more.').replace(/\{0\}/g, d.people),
+    declined: () => T('Your card was not charged and nothing was changed.') + (d.said ? ' ' + d.said : ''),
+    past_due: () => T('The last payment for this plan did not go through. Put that right in Billing first.') }[d && d.code];
+  return no ? no() : T('The number of seats could not be changed just now. Nothing was charged.');
+}
+function _seatBoxWire(team){
+  const el = $('tseat-n'), say = $('tseat-say'), go = $('tseat-go'); if(!el || !say || !go) return;
+  const held = team.seats.limit, next = team.seats.next, clamp = (v) => Math.max(+el.min, Math.min(+el.max, Math.floor(+v || 0) || held));
+  const per = (q) => T(q.every === 'year' ? '{0} a year' : '{0} a month').replace('{0}', () => q.total ? _quoteText(q.total) : '');
+  const coming = () => next ? T('Going down to {0} seats on {1}.').replace('{0}', next.to).replace('{1}', () => _seatDay(next.at)) : '';
+  let timer = 0;
+  const show = (text, label, can) => { say.textContent = text; go.textContent = label || T('Change seats'); go.disabled = !can; };
+  const paint = async () => {
+    const n = clamp(el.value), mine = ++_seatAsk;
+    if(n === held) return show(coming(), next ? T('Keep {0} seats').replace('{0}', held) : '', !!next);
+    if(next && n === next.to) return show(coming(), '', false);
+    show(T('Working out what that comes to…'), '', false);
+    let q; try{ q = await AMVTeam.seats(n, true); }catch(e){ q = { ok: false }; }
+    if(mine !== _seatAsk || !say.isConnected) return;          // another number was chosen, or the screen was left
+    if(!q.ok) return show(_seatWhyNot(q), '', false);
+    if(n < held) return show(T('{0} seats from {1}, at {2}. You keep {3} until then, and nothing is charged now.').replace('{0}', n).replace('{1}', () => _seatDay(q.from)).replace('{2}', () => per(q)).replace('{3}', held), T('Go down to {0} seats').replace('{0}', n), true);
+    if(!q.charge) return show(_seatWhyNot(null), '', false);    // no figure, no button that takes money
+    const cost = _quoteText(q.charge);
+    show(T('About {0} now for the {1} days left, with an allowance for the same days. Then {2}.').replace('{0}', () => cost).replace('{1}', q.days).replace('{2}', () => per(q)),
+      (n - held === 1 ? T('Add 1 seat for about {0}').replace('{0}', () => cost) : T('Add {0} seats for about {1}').replace('{0}', n - held).replace('{1}', () => cost)), true);
+  };
+  on(el, 'input', () => { clearTimeout(timer); _seatAsk++; go.disabled = true; timer = setTimeout(paint, 350); });
+  on(el, 'change', () => { clearTimeout(timer); el.value = String(clamp(el.value)); paint(); });
+  document.querySelectorAll('[data-tseat]').forEach(b => on(b, 'click', () => { clearTimeout(timer); el.value = String(clamp(+el.value + (+b.dataset.tseat))); paint(); }));
+  on(go, 'click', async () => {
+    const n = clamp(el.value); go.disabled = true; el.disabled = true; _seatAsk++;
+    let d; try{ d = await AMVTeam.seats(n); }catch(e){ d = { ok: false }; }
+    if(!say.isConnected) return;
+    el.disabled = false;
+    if(!d.ok){ say.textContent = _seatWhyNot(d); return; }
+    const done = d.next ? T('The team has {0} seats from {1}. Nothing changes until then.').replace('{0}', d.next.to).replace('{1}', () => _seatDay(d.next.at))
+      : d.kept ? T('You keep {0} seats.').replace('{0}', d.seats)
+      : d.paid ? T('You have {0} seats. {1} was charged.').replace('{0}', d.seats).replace('{1}', () => _quoteText(d.paid)) : T('You have {0} seats.').replace('{0}', d.seats);
+    toast(done, 'success', 6000);
+    renderTeamView();
+  });
+  /* A plan paid by the year says so, with the year's own price. */
+  if(!next) AMVTeam.seats(held, true).then(q => { const b = $('tseat-now'); if(q && q.ok && q.total && b && b.isConnected){ b.firstElementChild.textContent = per(q); if(q.each) b.lastElementChild.textContent = T('{0} seats at {1} each').replace('{0}', held).replace('{1}', () => _quoteText(q.each)); } }).catch(e => _logErr('seatPrice', e));
+  paint();
+}
 const _teamDay = (t) => { try{ const c = _lang(); return new Date(+t).toLocaleDateString(c && c !== 'auto' ? c : undefined, { day: 'numeric', month: 'short' }); }catch(e){ return ''; } };
 const _TEAM_INV = { pending: 'Invited', declined: 'Declined', expired: 'Expired', withdrawn: 'Withdrawn' };
 function _teamInvitesDraw(rows, again){

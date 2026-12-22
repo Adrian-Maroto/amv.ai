@@ -2550,16 +2550,19 @@ function _planLeftWords(why, now, key){
     : 'Your {0} plan ends when {1} starts. What you have not used of it comes off your next payment.';
   return T(say).replace('{0}', () => PLANS[now].name).replace('{1}', () => PLANS[key].name);
 }
+let _planLeftAsk = 0;
 async function _planLeftSay(now, key){
+  const mine = ++_planLeftAsk;
   if (!(window.AMV_API && AMV_API.live && AMV_API.hasSession)) return;
   let d = null;
   try { const r = await AMV_API._fetch('/v1/billing/left'); d = await r.json(); if (!r.ok) d = null; } catch (e) { console.warn('AMV: what is left of the plan could not be read', e); }
   const row = $('upg2-left'), words = $('upg2-left-say');
-  /* Another plan may have been picked while this was asked. */
-  if (!row || !words || _upgradeFor !== key || !d) return;
+  /* The page may have been drawn again, for this plan or another, since. */
+  if (!row || !words || mine !== _planLeftAsk || !d) return;
   const c = d.credit, some = c && Number.isInteger(c.amount) && c.amount > 0;
   if (some) { row.lastElementChild.textContent = T('about {0}').replace('{0}', () => _quoteText(c)); return; }
-  if (d.why === 'unreadable' || d.why === 'needs_service') return;
+  /* An amount that cannot be read is not "nothing left". */
+  if (c || d.why === 'unreadable' || d.why === 'needs_service') return;
   row.remove();
   if (d.why === 'team_member' || d.why === 'no_plan') words.remove();
   else words.textContent = _planLeftWords(d.why || 'none', now, key);

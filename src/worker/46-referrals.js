@@ -738,6 +738,8 @@ async function setEntitlement(env, email, plan, extra = {}) {
     const goesOn = prev.subId === ent.subId && _planPriceUSD(prev.plan, prev.custom) > 0 && _periodAnchor(prev);
     ent.periodAt = (stated > 0 && stated < Date.now() + 86400000 && stated) || goesOn || evtAt || Date.now();
   }
+  /* The same team subscription with another number on it (50b-seats.js). */
+  if (plan === 'team' && prev.plan === 'team' && prev.subId === ent.subId) ent.custom = ent.custom ? _teamSeatsTo(prev, ent, Date.now()) : prev.custom;
   /* What is left of the plan this one replaces, written with the plan itself:
      one can never be kept without the other. Settled below, off the lock. */
   if (tookOver) ent.planLeft = (Array.isArray(prev.planLeft) ? prev.planLeft : []).concat([await _planLeftOwed(env, em, prev, ent)]).slice(-PLAN_LEFT_KEEP);
@@ -750,8 +752,10 @@ async function setEntitlement(env, email, plan, extra = {}) {
   await DB.put(env, 'ent', em, ent);
   // Keep the population counters true at the one place a plan can change.
   await _planPopShift(env, prev.plan ? _planOf(prev) : null, _planOf(ent),
-    _planOf(prev) === 'team' ? _teamSeatCount(prev.custom) : 0,
-    _planOf(ent)  === 'team' ? _teamSeatCount(ent.custom)  : 0);
+    /* The number last counted, not the number now: a smaller one may have come
+       into force by its date since. */
+    _planOf(prev) === 'team' ? _teamSeatCount({ seats: (prev.custom || {}).seats }) : 0,
+    _planOf(ent)  === 'team' ? _teamSeatCount({ seats: (ent.custom || {}).seats })  : 0);
   /* If this account owns a team, the team's cached plan follows it - otherwise
      an upgrade would not reach the seats it just paid for, and a downgrade
      would leave them on a plan nobody is paying for (AMV-100). */

@@ -472,7 +472,7 @@ async function stripeWebhook(request, env, ctx) {
         await _planLeftMove(env, who.email, who.sub, 'credited');
         const truth = await _stripeSubTruth(env, who.sub);
         if (truth.plan !== 'free') {
-          await setEntitlement(env, who.email, truth.plan, { source: 'stripe', sub: who.sub, eventAt: evtAt, periodAt: truth.periodAt, reinstated: 'dispute_' + outcome });
+          await setEntitlement(env, who.email, truth.plan, { source: 'stripe', sub: who.sub, eventAt: evtAt, periodAt: truth.periodAt, custom: truth.custom, reinstated: 'dispute_' + outcome });
           audit(env, 'dispute_won_reinstated', { email: who.email, plan: truth.plan, sub: who.sub });
         } else audit(env, 'dispute_won_nothing_live', { email: who.email, sub: who.sub, status: truth.status });
       } else if (outcome === 'lost') {
@@ -618,7 +618,7 @@ async function _stripeSubTruth(env, subId){
   const status = String((s && s.status) || 'missing');
   const price = s && s.items && s.items.data && s.items.data[0] && s.items.data[0].price && s.items.data[0].price.id;
   const plan = (status === 'active' || status === 'trialing') && price ? (PLAN_FROM_PRICE(env)[String(price)] || 'free') : 'free';
-  return { plan, status, periodAt: _stripePeriod(s).anchor };
+  return { plan, status, periodAt: _stripePeriod(s).anchor, custom: plan === 'team' ? { seats: _teamSeatCount({ seats: s.items.data[0].quantity }) } : undefined };
 }
 /* WHO A DISPUTE OR A REFUND IS ABOUT. A Dispute names a charge and a
    PaymentIntent, never a customer, and its metadata is not AMV's - so the

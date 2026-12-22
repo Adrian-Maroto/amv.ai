@@ -1051,8 +1051,10 @@ const FREE_TIER_CAP_SHARE = 0.7;
 
    Returns null when this subject has no dollar ceiling at all. */
 function _monthlyCeiling(user) {
-  const planCeiling = _planPriceUSD(user.plan, user.customCfg) > 0
-    ? _planPriceUSD(user.plan, user.customCfg) * 0.45 : 0;
+  /* A team's is what was paid for in this window, which is less than its seats
+     when some were added part way through (_teamPoolSeats). */
+  const priceUSD = user.plan === 'team' ? _teamPoolSeats(user.customCfg) * TEAM_SEAT_PRICE_USD : _planPriceUSD(user.plan, user.customCfg);
+  const planCeiling = priceUSD > 0 ? priceUSD * 0.45 : 0;
   /* A child's cap is a ceiling on top of the plan's, never a raise. The parent
      can spend less on them than the plan allows; they can never spend more,
      whatever the plan is or who pays for it. */

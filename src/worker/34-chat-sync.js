@@ -331,6 +331,9 @@ function _baseLimits(user) {
      dollar ceiling scale with the same seat count. */
   if (user.plan === 'team') {
     const seats = _teamSeatCount(user.customCfg);
+    /* The month's own figures follow what was paid for in it: seats added part
+       way through bring that part (50b-seats.js). */
+    const month = _teamPoolSeats(user.customCfg);
     const per = PLAN_LIMITS.pro;
     /* WRITTEN DOWN, NOT LEFT TO OMISSION (docs/OWNER-DECISIONS.md #15).
 
@@ -347,8 +350,8 @@ function _baseLimits(user) {
          to fit inside a plan's compute budget (a seat costs more than Pro). */
     return {
       dayTokens: per.dayTokens * seats,
-      monthTokens: per.monthTokens * seats,
-      monthMessages: per.monthMessages * seats,
+      monthTokens: Math.round(per.monthTokens * month),
+      monthMessages: Math.round(per.monthMessages * month),
       topMessagesWeek: per.topMessagesWeek * seats,
       apexMessagesWeek: per.apexMessagesWeek * seats,
       messages5h: per.messages5h,         // per person (counted by address, not pool)

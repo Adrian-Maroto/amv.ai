@@ -19464,3 +19464,9 @@ html:not(.fs-scaled) #cm .mb.ai .mtbl-t :is(th,td){font-size:1rem}
 .upg2-left-say{margin:0 0 var(--sp-3);color:var(--mu);font-size:var(--t-sm);line-height:1.5;text-wrap:pretty}
 .bill-inv-dl{display:inline-flex;align-items:center}
 .bill-credit{margin:0 0 var(--sp-3);color:var(--tx);font-size:var(--t-base);line-height:1.5;text-wrap:pretty}
+
+/* ── LAYER A573 - How many people a team pays for (Dec 22) ── */
+.tseat-say{margin:0 0 var(--sp-3);color:var(--mu);font-size:var(--t-sm);line-height:1.55;text-wrap:pretty;max-width:60ch}
+.tseat-say:empty{display:none}
+#tseat-go{min-height:44px}
+.vi > .ss2.seat-card:first-of-type{border:1px solid var(--bd)!important;background:var(--s1)!important}

@@ -76,7 +76,18 @@ export function strictStripe() {
       const s = S.subscribe({ id: 'sub_form', customer: p.get('customer'), price: p.get('items[0][price]'), minor: 7500, status: S.needsBank ? 'incomplete' : 'active', unpaid: !!S.needsBank });
       return J(Object.assign(S.sub(s), { latest_invoice: Object.assign(S.inv(S.invoices[s.latest]), { confirmation_secret: { type: 'payment_intent', client_secret: 'pi_secret_1' } }) })); }],
     ['GET', /^subscriptions\/([^/]+)$/, ['expand'], (m) => byId(m[1])],
-    ['POST', /^subscriptions\/([^/]+)$/, ['cancel_at_period_end', 'metadata'], (m, p) => { const s = S.subs[m[1]]; if (!s) return refuse('No such subscription', 404); if (p.has('cancel_at_period_end')) s.off = p.get('cancel_at_period_end') === 'true'; return byId(m[1]); }],
+    ['POST', /^subscriptions\/([^/]+)$/, ['cancel_at_period_end', 'metadata', 'items', 'proration_behavior', 'payment_behavior', 'proration_date', 'expand'], (m, p) => {
+      const s = S.subs[m[1]]; if (!s) return refuse('No such subscription', 404);
+      if (p.has('cancel_at_period_end')) s.off = p.get('cancel_at_period_end') === 'true';
+      if (p.has('items[0][quantity]')) {
+        if (p.get('items[0][id]') !== 'si_' + s.id) return refuse('No such subscription item: ' + p.get('items[0][id]'));
+        const n = +p.get('items[0][quantity]'), how = p.get('proration_behavior') || 'create_prorations', left = (s.end - sec()) / (s.end - s.start), owed = Math.round(s.minor * (n - s.qty) * left);
+        if (how === 'always_invoice' && owed > 0 && S.decline && p.get('payment_behavior') === 'error_if_incomplete') return J({ error: { type: 'card_error', code: 'card_declined', message: 'Your card was declined.' } }, 402);
+        const was = s.qty; s.qty = n;
+        if (how === 'always_invoice' && owed) { const l = (amount, qty) => ({ amount, price: s.price, every: s.every, qty, start: sec(), end: s.end, proration: true });
+          S.bill(s, { total: owed, reason: 'subscription_update', status: S.decline ? 'open' : 'paid', lines: [l(-Math.round(s.minor * was * left), was), l(Math.round(s.minor * n * left), n)] }); }
+      }
+      return byId(m[1]); }],
     ['DELETE', /^subscriptions\/([^/]+)$/, ['prorate', 'invoice_now', 'cancellation_details', 'expand'], (m) => { const s = S.subs[m[1]]; if (!s) return refuse('No such subscription', 404); s.status = 'canceled'; return byId(m[1]); }],
     ['GET', /^invoices$/, ['customer', 'limit', 'status', 'subscription', 'created', 'expand', 'starting_after'], (m, p) => J({ data: Object.values(S.invoices).filter(i => (!p.get('subscription') || i.sub === p.get('subscription')) && (!p.get('customer') || i.customer === p.get('customer')) && (!p.get('status') || i.status === p.get('status')) && i.created >= +(p.get('created[gte]') || 0)).reverse().slice(0, +(p.get('limit') || 10)).map(i => S.inv(i, 'new', p.getAll('expand[]'))) })],
     ['GET', /^invoices\/([^/]+)$/, ['expand'], (m) => S.invoices[m[1]] ? J(S.inv(S.invoices[m[1]])) : refuse('No such invoice', 404)],
