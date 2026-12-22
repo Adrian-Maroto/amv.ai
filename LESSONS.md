@@ -17500,10 +17500,10 @@ broken once. A guard that was read and found right is not yet a guard that is te
 
 ## 766 (Dec 22) - corrected on top, side by side with the fault
 
-Arabic and Urdu were turned round by some forty rules added after the ones they corrected. Each was
+Arabic and Urdu were turned round by twenty-six rules added after the ones they corrected. Each was
 right when it was written. Then the first rule changed and the correction did not: a list lost its
 numbers off the edge of the screen, a menu opened away from its button, a close button sat on a
-title. Forty corrections had to know what seven hundred rules said.
+title. Twenty-six corrections had to know what seven hundred rules said.
 **Rule:** say it once, in a way that is true both ways: start and end, never left and right. The
 seven hundred were converted by a script that also converts back, and gives the old sheet to the
 letter: that is the proof English did not move. A suite refuses the next side written into the sheet.
