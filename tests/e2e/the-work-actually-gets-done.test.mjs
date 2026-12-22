@@ -114,7 +114,7 @@ section('AMV asks, and the tool actually runs');
     const b = document.querySelector('#modal-box .ob-sub');
     return { title: t ? t.textContent : '', body: b ? b.textContent : '' };
   });
-  ok(/run js on your device/i.test(said.title), 'naming what it wants to do, not "run a tool"', said.title);
+  ok(/run this code on your device/i.test(said.title), 'naming what it wants to do, not "run a tool"', said.title);
   ok(/console\.log\(6\*7\)/.test(said.body), 'and showing the exact code it would run', said.body.slice(-120));
   /* Only if it is there. A build where the gate has gone missing must FAIL the
      assertion above and carry on reporting - not die clicking a button that no
