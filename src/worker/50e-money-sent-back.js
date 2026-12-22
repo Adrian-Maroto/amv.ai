@@ -67,16 +67,24 @@ async function _planNotRenewed(env, email) {
    when the message was written: what the payment had paid for was just asked, so
    a message in between cannot outrank it. Every step can be done twice, because a
    step that fails has the message delivered again. */
-async function _planPaidBack(env, { email, src, sub, payment, kind, amount, currency, note }) {
+async function _planPaidBack(env, { email, src, sub, payment, kind, amount, currency, note, closed }) {
   const had = (await DB.get(env, 'ent', email)) || {};
   const now = await setEntitlement(env, email, 'free', { source: src, [kind === 'dispute' ? 'disputed' : 'refunded']: true, eventAt: Date.now(), ...(sub ? { sub } : {}) });
+  /* It may not speak again: a message from before the money went back, delivered
+     late, gave the plan back - or took over one bought somewhere else since. */
+  if (sub) await _withEnt(env, email, (e) => {
+    const was = (e && e.retiredSubs) || [];
+    if (!e || was.includes(sub)) return null;
+    e.retiredSubs = was.concat(sub).slice(-ENT_MAX_RETIRED);
+    return e;
+  });
   await _planLeftMove(env, email, sub, 'back');
   await _onceOrRetry(env, 'plan' + kind, payment, CLAIM_ONCE_TTL_S, async () => {
     await _abuseRecord(env, email, kind, Object.assign({ chargeId: payment, amount }, note));
     audit(env, kind === 'dispute' ? 'chargeback' : 'refund', Object.assign({ email, amount, charge: payment }, note));
     /* Nobody answers a dispute for the owner, and one left alone is lost. */
     const by = +(note && note.answerBy) || 0;
-    if (kind === 'dispute') await alertOnce(env, 'disputed_' + payment, email + ' disputed a payment of ' + _fromMinor(amount, currency) + ' ' + String(currency || 'usd').toUpperCase() + ' at ' + (src === 'paypal' ? 'PayPal' : 'Stripe')
+    if (kind === 'dispute' && !closed) await alertOnce(env, 'disputed_' + payment, email + ' disputed a payment of ' + _fromMinor(amount, currency) + ' ' + String(currency || 'usd').toUpperCase() + ' at ' + (src === 'paypal' ? 'PayPal' : 'Stripe')
       + '. Their plan has ended, nothing more is charged and the account is on hold. Answer it there' + (by ? ' by ' + new Date(by).toISOString().slice(0, 10) : '') + ', or the money is lost.', 1440);
   });
   /* A charge that does not name its subscription ends the plan the account has. */
@@ -93,6 +101,7 @@ async function _disputeKept(env, { email, sub, outcome }) {
   const truth = await _stripeSubTruth(env, sub);
   const live = truth.plan !== 'free', left = !live && truth.was !== 'free' && truth.end > Date.now();
   if (!live && !left) return audit(env, 'dispute_won_nothing_live', { email, sub, status: truth.status });
+  await _withEnt(env, email, (e) => { if (!e || !(e.retiredSubs || []).includes(sub)) return null; e.retiredSubs = e.retiredSubs.filter(x => x !== sub); return e; });
   await setEntitlement(env, email, live ? truth.plan : truth.was, Object.assign({ source: 'stripe', sub, eventAt: Date.now(), periodAt: truth.periodAt, custom: truth.custom, reinstated: 'dispute_' + outcome },
     left ? { autoRenew: false, renewsAt: truth.end, endsThen: true } : {}));
   audit(env, 'dispute_won_reinstated', { email, plan: live ? truth.plan : truth.was, sub, until: left ? truth.end : 0 });

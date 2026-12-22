@@ -806,10 +806,12 @@ async function reconcilePayments(env) {
       if (p.provider === 'paypal') {
         let d;
         try { d = await _paypalSub(env, row.id); } catch (e) { continue; }      // cannot ask right now; try next sweep
-        const paidAt = d && d.status === 'ACTIVE' ? _paypalPaidAt(d) : 0;
+        const paidAt = d && /^(ACTIVE|CANCELLED)$/.test(d.status) ? _paypalPaidAt(d) : 0;
         /* The row is named by the subscription, so the plan is too. One whose plan AMV
            cannot tell stays here, and is given the day its id is set. */
         if (paidAt && await _paypalPaid(env, { id: row.id, sub: d, email: p.email, claimed: p.plan }, Date.parse(d.create_time || '') || Date.now(), paidAt, 'sweep')) {
+          /* Paid for and cancelled before anybody heard: the month is theirs. */
+          if (d.status === 'CANCELLED') await _paypalStopped(env, p.email, row.id, _paypalPaidTo(d, { renewedAt: paidAt }), Date.now());
           rescued++;
           audit(env, 'payment_reconciled', { provider: 'paypal', email: p.email, plan: p.plan });
           await alertOnce(env, 'pay_reconciled',

@@ -111,9 +111,13 @@ function _seatCovers(user, plan) {
    (PAY_TEST_OPEN, wrangler.staging.toml). */
 const _payTesting = (env, via) => env.PAY_TEST_OPEN !== '1' && (via === 'paypal' ? env.PAYPAL_MODE !== 'live' : /^[sr]k_test_[A-Za-z0-9]{16}/.test(String(env.STRIPE_SECRET_KEY || '')));
 async function _buyerRefused(env, user, via) {
-  if (_payTesting(env, via) && !(String(env.OWNER_EMAIL || '').trim().toLowerCase() === user.email && _addressProved(await DB.get(env, 'acct', user.email)))) {
-    audit(env, 'test_payment_refused', { email: user.email, via: via || 'stripe' });
-    return json({ error: 'Payments are still being tried out here, so nothing can be bought yet. Nothing has been charged.', code: 'payments_testing' }, 503);
+  if (_payTesting(env, via)) {
+    const owner = String(env.OWNER_EMAIL || '').trim().toLowerCase() === user.email;
+    if (owner && !_addressProved(await DB.get(env, 'acct', user.email))) return json({ error: 'Confirm this address first: sign out, sign in with the code AMV emails you, and try again. Nothing has been charged.', code: 'owner_unproved' }, 403);
+    if (!owner) {
+      audit(env, 'test_payment_refused', { email: user.email, via: via || 'stripe' });
+      return json({ error: 'Payments are still being tried out here, so nothing can be bought yet. Nothing has been charged.', code: 'payments_testing' }, 503);
+    }
   }
   if (!(await _abuseCheckoutAllowed(env, user.email))) {
     audit(env, 'abuse_checkout_blocked', { email: user.email });

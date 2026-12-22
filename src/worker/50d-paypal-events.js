@@ -34,6 +34,8 @@ const _paypalSum = (a) => ({ amount: Math.abs(+((a && (a.total || a.value)) || 0
 const _paypalPayment = (p) => p && Object.assign({ id: String(p.id || ''), sub: String(p.billing_agreement_id || ''), custom: p.custom_id || p.custom || '',
   allBack: /^refunded$/i.test(p.state || p.status || ''), at: Date.parse(p.create_time || '') || 0 }, _paypalSum(p.amount));
 
+/* The payment for one month of a subscription, by a name both sides can work out. */
+const _paypalChargeId = (sub, at) => 'paypal:' + sub + ':' + new Date(at).toISOString().slice(0, 7);
 /* Whether a payment taken `at` still pays for today, and when the last one that
    does was taken; 0 when none does. */
 const _paypalCovers = (at) => at > 0 && _paypalPaidTo(null, { renewedAt: at }) > Date.now();
@@ -77,6 +79,18 @@ async function _paypalPaid(env, { id, sub, email, claimed }, at, paidAt, what) {
     return false;
   }
   const next = _paypalRenews(sub, paidAt), cur = await DB.get(env, 'ent', email);
+  /* One whose plan has ended for good. Mostly an old message; if PayPal is still
+     taking money for it, that is stopped again and what it took is the owner's to
+     send back. */
+  if (id && ((cur && cur.retiredSubs) || []).includes(id)) {
+    audit(env, 'payment_for_an_ended_plan', { email, sub: id, event: what });
+    await _pendDone(env, id);
+    if (sub && sub.status === 'ACTIVE') {
+      await alertOnce(env, 'paypal_ended_' + id, 'PayPal took a payment from ' + email + ' for a plan that had ended (' + id + '). AMV is telling it to stop. Send that payment back in PayPal.', 1440);
+      await _stopCharging(env, { email, src: 'paypal', sub: id, why: 'ended' });
+    }
+    return true;
+  }
   /* Paid by something else until now: this subscription takes the plan over, or
      the end of the old one would end what this one pays for. */
   if (!cur || cur.plan !== tier || cur.pastDueSince || (id && cur.subId !== id)) await setEntitlement(env, email, tier, Object.assign({ source: 'paypal', eventAt: at, sub: id }, next));
@@ -102,6 +116,8 @@ async function _paypalBack(env, { id, of, email }, r, kind, plan) {
   if (kind === 'refund') await _refundAnswered(env, email, Object.assign({ id: String(r.id || ''), status: 'succeeded' }, back));
   if (kind === 'refund' && of && !of.allBack && back.amount < of.amount) return audit(env, 'refund_partial', Object.assign(what, { of: of.amount }));
   if (kind === 'refund' && of && of.at && !_paypalCovers(of.at)) return audit(env, 'refund_plan_kept', Object.assign(what, { why: 'over' }));
+  await DB.put(env, 'refunddone', _paypalChargeId(id, (of && of.at) || Date.now()), { at: Date.now(), email, refund: String(r.id || ''), why: 'paypal' });
+  await _pendDone(env, id);
   await _planPaidBack(env, { email, src: 'paypal', sub: id, payment: (of && of.id) || String(r.id || ''), kind, amount: Math.round(back.amount * Math.pow(10, _minorDigits(back.currency))), currency: back.currency, note: { by: 'paypal' } });
 }
 

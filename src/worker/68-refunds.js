@@ -90,7 +90,7 @@ async function _refundPaypalCharge(env, email, subId){
   const paid = ((sub && sub.billing_info) || {}).last_payment, owner = _paypalNamed(sub && sub.custom_id).email, back = _paypalSum(paid && paid.amount), paidAt = Date.parse((paid && paid.time) || '') || 0;
   if (!paidAt || !(back.amount > 0) || (owner && owner !== email)) return { code: 'no_charge', error: 'There is no paid plan charge on this account to refund.' };
   const currency = back.currency.toLowerCase(), amount = Math.round(back.amount * Math.pow(10, _minorDigits(currency)));
-  return { inv: { id: 'paypal:' + subId + ':' + new Date(paidAt).toISOString().slice(0, 10), src: 'paypal', subId, charge: '', pi: '', pays: [], paidAt, amount, credit: 0, currency } };
+  return { inv: { id: _paypalChargeId(subId, paidAt), src: 'paypal', subId, charge: '', pi: '', pays: [], paidAt, amount, credit: 0, currency } };
 }
 
 /* How much of what the plan includes has been used this period, 0..1+, from
@@ -227,6 +227,8 @@ async function _refundPeople(env, email, ent){
 async function _refundAtStripe(env, inv, email, why){
   let all = null, had = 0;
   const pays = (inv.pays || []).filter(p => p.amount > 0);
+  /* All of it was paid with credit: there is none to send to a card. */
+  if (!pays.length && inv.credit > 0) return { refund: { id: '', status: 'succeeded', amount: 0, currency: inv.currency.toUpperCase() } };
   for (const p of pays.length ? pays : [inv]) {
     const r = await _refundOneAtStripe(env, Object.assign({ currency: inv.currency }, p), email, why);
     if (r.code === 'already_refunded') { had++; continue; }
@@ -436,7 +438,7 @@ async function adminRefundDecide(request, env){
      (_refundAnswered, from 50d-paypal-events.js). */
   if (rec.src === 'paypal') return json({ error: _refundByHand(rec), code: 'by_hand' }, 409);
   if (!env.STRIPE_SECRET_KEY) return json({ error: 'Payments are not connected on this deployment.', code: 'needs_service' }, 503);
-  const inv = { id: rec.invoice, subId: rec.subId, charge: rec.charge, pi: rec.pi, amount: rec.amount, currency: rec.currency, cust: rec.cust || (await env.AMV_KV.get(`stripecust:${rec.email}`)) || '', pays: rec.pays || [] };
+  const inv = { id: rec.invoice, subId: rec.subId, charge: rec.charge, pi: rec.pi, amount: rec.amount, currency: rec.currency, cust: rec.cust || (await env.AMV_KV.get(`stripecust:${rec.email}`)) || '', pays: rec.pays || [], credit: +rec.credit || 0 };
   const r = await _refundAtStripe(env, inv, rec.email, 'approved');
   if (r.code && r.code !== 'already_refunded') {
     audit(env, 'refund_failed', { id, email: rec.email, invoice: rec.invoice, code: r.code });
