@@ -34,7 +34,7 @@ const approve = (answer, card) => page.evaluate(([ans, c]) => {
   window.toast = (m, kind) => msgs.push({ m: String(m), kind });
   AMV_API.actApproval = async () => { if(ans.__throw) throw new Error(ans.__throw); return ans; };
   const item = Object.assign({
-    id: 'a1', title: 'Weekly note', actionType: 'send', resultType: 'email',
+    id: 'a1', srv: 1, digest: 'd1', readyAt: Date.now(), title: 'Weekly note', actionType: 'send', resultType: 'email',
     destination: 'jane@school.org', recipients: 1,
     result: { type: 'email', to: 'jane@school.org', subject: 'Weekly note', body: 'hello' },
   }, c || {});
@@ -46,8 +46,11 @@ const approve = (answer, card) => page.evaluate(([ans, c]) => {
 
 section('A draft the server does not have was NOT sent');
 {
+  const mine = await approve({ ok: true, action: 'approve', found: false, delivered: null }, { srv: 0, digest: '' });
+  ok(mine.msgs.length === 1 && mine.msgs[0].kind === 'error' && /NOT sent.*only runs on this device.*mail app/.test(mine.msgs[0].m) && mine.left === 1,
+     'made on this device: it says so, and what to do instead', mine);
   const r = await approve({ ok: true, action: 'approve', found: false, delivered: null });
-  ok(!r.msgs.some(m => /^Sent$/i.test(m.m)),
+  ok(!r.msgs.some(m => /^Sent\b/i.test(m.m)),
      'it does not say "Sent" about a send that did not happen', r.msgs);
   ok(r.msgs.some(m => m.kind === 'error' && /NOT sent/i.test(m.m)),
      'it says plainly that nothing was sent', r.msgs);
@@ -72,7 +75,7 @@ section('The same answer on a review-only card is a genuine resolution');
 section('A send the server really made is still reported as sent');
 {
   const r = await approve({ ok: true, action: 'approve', found: true, delivered: true });
-  ok(r.msgs.some(m => /^Sent$/i.test(m.m)), 'the working case still says Sent', r.msgs);
+  ok(r.msgs.some(m => /^Sent to jane@school\.org$/i.test(m.m)), 'the working case says Sent, and to whom', r.msgs);
   ok(r.left === 0, 'and the draft leaves the queue', r.left);
 }
 
@@ -80,7 +83,7 @@ section('Approved with no provider behind it is a different word from sent');
 {
   const r = await approve({ ok: true, action: 'approve', found: true, delivered: false });
   ok(r.msgs.some(m => /not emailed/i.test(m.m)), 'it says approved but not emailed', r.msgs);
-  ok(!r.msgs.some(m => /^Sent$/i.test(m.m)), 'and never the word Sent', r.msgs);
+  ok(!r.msgs.some(m => /^Sent\b/i.test(m.m)), 'and never the word Sent', r.msgs);
 }
 
 section('A second press is told the truth about the first');
@@ -119,12 +122,12 @@ section('Every answer was distinguishable from every other');
 section('A reply that does not say what happened is not "Sent" (Build 21 audit AMV21-65)');
 {
   const bare = await approve({ ok: true });
-  ok(!bare.msgs.some(m => /^Sent$/i.test(m.m)) && bare.left === 1, 'a bare {ok:true} keeps the draft and does not say Sent', bare);
+  ok(!bare.msgs.some(m => /^Sent\b/i.test(m.m)) && bare.left === 1, 'a bare {ok:true} keeps the draft and does not say Sent', bare);
   ok(bare.out && bare.out.ok === false && bare.out.code === 'unconfirmed', 'and reports itself unconfirmed', bare.out);
   const pending = await approve({ ok: true, found: true, delivered: null });
-  ok(!pending.msgs.some(m => /^Sent$/i.test(m.m)) && pending.msgs.some(m => /not confirmed it was delivered/.test(m.m)), 'held and approved but not confirmed delivered: says exactly that', pending.msgs);
+  ok(!pending.msgs.some(m => /^Sent\b/i.test(m.m)) && pending.msgs.some(m => /not confirmed it was delivered/.test(m.m)), 'held and approved but not confirmed delivered: says exactly that', pending.msgs);
   const sent = await approve({ ok: true, found: true, delivered: true });
-  ok(sent.msgs.some(m => /^Sent$/i.test(m.m)) && sent.left === 0, 'only a confirmed delivery says Sent', sent.msgs);
+  ok(sent.msgs.some(m => /^Sent to /i.test(m.m)) && sent.left === 0, 'only a confirmed delivery says Sent', sent.msgs);
 }
 
 section('Reject changes the list only when the server did it (Build 21 audit AMV21-58)');
@@ -136,7 +139,7 @@ section('Reject changes the list only when the server did it (Build 21 audit AMV
     window.toastAction = (t, label, fn) => { msgs.push({ m: String(t), kind: 'action' }); action = fn; };
     const calls = [];
     AMV_API.actApproval = async (id, act) => { calls.push(act); if (m[act] === 'fail') throw new Error('network down'); return { ok: true, found: true }; };
-    store('amv_cw_approvals', [{ id: 'r1', title: 'Weekly note', actionType: 'send', result: { type: 'email', body: 'hi' } }]);
+    store('amv_cw_approvals', [{ id: 'r1', srv: 1, digest: 'd1', readyAt: Date.now(), title: 'Weekly note', actionType: 'send', result: { type: 'email', body: 'hi' } }]);
     const r = await cwReject('r1');
     const afterReject = (load('amv_cw_approvals') || []).length;
     if (action) await action();

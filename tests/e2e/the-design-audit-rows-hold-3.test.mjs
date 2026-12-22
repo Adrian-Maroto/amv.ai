@@ -87,7 +87,7 @@ section('A195: Google, a passkey and a company say they are waiting, can be canc
   ok(r.pkWait.t === 'Waiting for your passkey…' && r.ssoWait.t === 'Opening your company’s sign-in…' && r.gWait.t === 'Waiting for Google…' && [r.pkWait, r.ssoWait, r.gWait].every(x => x.off && x.busy === 'true'), 'the one pressed says what it is waiting for, and cannot be pressed twice', r);
   ok(r.pkAfter[0].t === r.label && !r.pkAfter[0].off && r.pkAfter[1] && r.pkAfter[2] === '' && !r.pkAfter[3] && r.pkAfter[4] === 'pk-btn', 'Cancel ends it, says nothing went wrong, and leaves you on the button', r.pkAfter);
   ok(r.sso[0] === 1 && /company/.test(r.sso[1]) && r.gCancel === 1, 'a company’s answer after Cancel takes you nowhere, and Google’s window is closed', r);
-  ok(/prompt was closed/.test(r.pkFail[0]) && !r.pkFail[1] && /couldn’t open/.test(r.gFail[0]) && !r.gFail[1] && r.gFail[2], 'what went wrong is said in the form, with the button whole and ready again', r);
+  ok(/prompt was closed/.test(r.pkFail[0]) && !r.pkFail[1] && /not available here/.test(r.gFail[0]) && !r.gFail[1] && r.gFail[2], 'what went wrong is said in the form, with the button whole and ready again', r);
 }
 
 section('A184: one name, Connections, in the menu, Settings, search and every sentence');
@@ -223,7 +223,7 @@ section('A166, A167: editing a schedule keeps its days and its time zone, and ea
     const d = document.createElement('div'); d.innerHTML = _crewNowHTML(); out.rows = [...d.querySelectorAll('.crew-now-row')].map(e => [e.dataset.st, e.querySelector('.crew-now-t').textContent.trim(), e.querySelector('.crew-now-s').textContent.trim(), e.querySelector('.crew-now-ic').innerHTML]);
     _AUTO_RESULTS.splice(0, _AUTO_RESULTS.length, ...keepR); _bgQueue.tasks = _bgQueue.tasks.filter(x => !/^q[12]$/.test(x.id)); _AUTOS.splice(_AUTOS.findIndex(x => x.id === 'aw'), 1); saveStr('amv_plan', 'free'); S.plan = 'free'; return out;
   });
-  ok(r.day === 'Mon, Wed, Fri' && r.label.startsWith('Mon, Wed, Fri') && r.sent && r.sent.days.join() === '1,3,5' && r.sent.h === 9 && r.sent.m === 15, 'three days stay three days when only the time is changed', r);
+  ok(r.day === 'Mon, Wed, Fri' && /^Every Monday, Wednesday,? and Friday at 7:30/.test(r.label) && r.sent && r.sent.days.join() === '1,3,5' && r.sent.h === 9 && r.sent.m === 15, 'three days stay three days when only the time is changed', r);
   ok(r.sent && r.sent.tz === 'Asia/Tokyo' && r.sent.top === 'Asia/Tokyo' && /Asia\/Tokyo/.test(r.tz || ''), 'and the job stays in the time zone it was set up in, which is named', { sent: r.sent, tz: r.tz });
   const st = Object.fromEntries(r.rows.map(x => [x[0], x]));
   ok(['run', 'queue', 'ask', 'fail', 'done'].every(k => st[k]) && new Set(['run', 'queue', 'ask', 'fail', 'done'].map(k => st[k][3])).size === 5 && /approval/.test(st.ask[2]) && /^Failed/.test(st.fail[2]) && /^Queued/.test(st.queue[2]) && /^Running/.test(st.run[2]), 'running, queued, waiting for you, failed and done are five words and five shapes', r.rows.map(x => x.slice(0, 3)));

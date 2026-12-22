@@ -5337,11 +5337,8 @@ body.light{--wait:#6b7690;--ok:#2f9e6e;--warn:#b7862f;--err:#c4544f;}
 .apv-req{font-size:var(--t-base);color:var(--mu);margin-top:2px;line-height:1.45}
 .apv-status{flex:none;font-size:var(--t-xs);font-weight:600;letter-spacing:.02em;padding:4px 9px;border-radius:var(--r-pill);white-space:nowrap}
 .apv-status.wait{color:var(--wait);background:var(--wait-soft)}
-.apv-status.auto{color:var(--ok);background:var(--ok-soft)}
 .apv-meta{display:flex;flex-wrap:wrap;gap:var(--sp-2) var(--sp-4);margin:var(--sp-3) 0 0;padding-left:48px}
 .apv-mi{font-size:var(--t-sm);color:var(--tx);display:inline-flex;gap:6px;align-items:baseline}
-.apv-mk{font-size:var(--t-xs);color:var(--dim);}
-.apv-warn{margin:var(--sp-3) 0 0 48px;font-size:var(--t-sm);color:var(--warn);background:var(--warn-soft);border:1px solid rgba(216,168,78,.28);border-radius:var(--rc);padding:8px 11px;line-height:1.45}
 .apv-act{display:flex;gap:var(--sp-2);margin-top:var(--sp-4);padding-left:48px;flex-wrap:wrap}
 .apv-act .btn{font-size:var(--t-base);padding:8px 16px;border-radius:var(--rc)}
 .apv-preview{order:1}
@@ -5366,11 +5363,9 @@ body.light{--wait:#6b7690;--ok:#2f9e6e;--warn:#b7862f;--err:#c4544f;}
 .pvw-back:hover{background:var(--s2);color:var(--tx)}
 .pvw-top-mid{flex:1;min-width:0;display:flex;align-items:center;gap:var(--sp-2)}
 .pvw-top-ic{font-size:var(--t-lg)}.pvw-top-t{font-weight:600;color:var(--tx);font-size:var(--t-prose);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.pvw-chip{flex:none;font-size:var(--t-xs);color:var(--mu);background:var(--s2);border:1px solid var(--bd);border-radius:var(--r-pill);padding:3px 9px}
 .pvw-top-r{display:flex;align-items:center;gap:var(--sp-3);flex:none}
-.pvw-quiet{background:transparent;border:none;color:var(--mu);font-size:var(--t-sm);cursor:pointer}.pvw-quiet:hover{color:var(--tx)}
 .pvw-mode{font-size:var(--t-xs);font-weight:600;padding:4px 9px;border-radius:var(--r-pill)}
-.pvw-mode.wait{color:var(--wait);background:var(--wait-soft)}.pvw-mode.auto{color:var(--ok);background:var(--ok-soft)}
+.pvw-mode.wait{color:var(--wait);background:var(--wait-soft)}
 .pvw-body{flex:1;min-height:0;display:grid;grid-template-columns:1fr 340px;overflow:hidden}
 .pvw-stage{overflow:auto;padding:var(--sp-5);background:var(--bg)}
 .pvw-stage-h{display:flex;align-items:baseline;gap:var(--sp-3);margin-bottom:var(--sp-4)}
@@ -5387,12 +5382,6 @@ body.light{--wait:#6b7690;--ok:#2f9e6e;--warn:#b7862f;--err:#c4544f;}
 .pvw-mail-row.subj{font-weight:600;margin-top:2px}
 .pvw-mail-body{padding:var(--sp-5) var(--sp-5) var(--sp-6);font-size:var(--t-prose);line-height:1.7;color:var(--tx);max-width:660px}
 .pvw-mail-body p{margin:0 0 14px}
-.pvw-post{max-width:520px;margin:0 auto}
-.pvw-post-hd{display:flex;align-items:center;gap:10px;padding:var(--sp-4)}
-.pvw-post-av{width:40px;height:40px;border-radius:50%;background:var(--accent-fill);color:#fff;display:grid;place-items:center;font-weight:700}
-.pvw-post-name{font-weight:600;color:var(--tx);font-size:var(--t-md)}.pvw-post-h{font-size:var(--t-sm);color:var(--mu)}
-.pvw-post-body{padding:0 var(--sp-4) var(--sp-4);font-size:var(--t-prose);line-height:1.6;color:var(--tx)}
-.pvw-post-img{height:260px;background-size:cover;background-position:center;background-color:var(--s2)}
 .pvw-web-tabs{display:flex;align-items:center;gap:var(--sp-2);padding:var(--sp-2) var(--sp-3);border-bottom:1px solid var(--bd);background:var(--s2)}
 .pvw-web-tab{font-size:var(--t-sm);padding:5px 12px;border-radius:var(--rc);background:transparent;border:1px solid transparent;color:var(--mu);cursor:pointer}
 .pvw-web-tab.on{background:var(--s1);border-color:var(--bd);color:var(--tx)}
@@ -5418,22 +5407,11 @@ body.light{--wait:#6b7690;--ok:#2f9e6e;--warn:#b7862f;--err:#c4544f;}
 .pvw-final{background:var(--s2);border:1px solid rgba(87, 132, 218,.28);border-radius:var(--rk);padding:var(--sp-4)}
 .pvw-final-h{font-size:var(--t-xs);font-weight:600;color:var(--dim);margin-bottom:8px}
 .pvw-final-line{font-size:var(--t-md);font-weight:600;color:var(--tx);line-height:1.5}
-.pvw-final-warn{margin-top:10px;font-size:var(--t-sm);color:var(--warn);background:var(--warn-soft);border-radius:var(--rc);padding:8px 10px;line-height:1.45}
 .pvw-final-meta{display:flex;flex-direction:column;gap:8px;margin-top:var(--sp-4)}
 .pvw-fm{font-size:var(--t-base);color:var(--tx);display:flex;flex-direction:column;gap:1px}
-.pvw-fm>span{font-size:var(--t-xs);color:var(--dim);}
 
 /* timeline */
-.pvw-tl{list-style:none;margin:0;padding:0;position:relative}
 .pvw-tl-min{font-size:var(--t-base);color:var(--mu)}
-.pvw-tl-ev{position:relative;padding:0 0 var(--sp-4) var(--sp-5)}
-.pvw-tl-ev::before{content:"";position:absolute;left:4px;top:12px;bottom:-2px;width:1px;background:var(--bd)}
-.pvw-tl-ev:last-child::before{display:none}
-.pvw-tl-dot{position:absolute;left:0;top:5px;width:9px;height:9px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px var(--s1)}
-.pvw-tl-top{display:flex;justify-content:space-between;gap:8px;align-items:baseline}
-.pvw-tl-agent{font-size:var(--t-base);font-weight:600;color:var(--tx)}
-.pvw-tl-t{font-size:var(--t-sm);color:var(--dim);flex:none}
-.pvw-tl-txt{font-size:var(--t-base);color:var(--mu);line-height:1.5;margin-top:2px}
 
 /* crew */
 .pvw-crew{display:flex;flex-direction:column;gap:var(--sp-2)}
@@ -5449,12 +5427,6 @@ body.light{--wait:#6b7690;--ok:#2f9e6e;--warn:#b7862f;--err:#c4544f;}
 .pvw-agent-st.blocked{color:var(--err);background:var(--err-soft)}
 
 /* artifact handoffs */
-.pvw-hand{display:flex;flex-direction:column;gap:8px}
-.pvw-hand-row{display:flex;align-items:center;gap:8px;font-size:var(--t-sm);color:var(--mu);flex-wrap:wrap}
-.pvw-hand-a{color:var(--tx);font-weight:500}
-.pvw-hand-art{font-size:var(--t-sm);font-family:var(--mn);background:var(--s2);border:1px solid var(--bd);color:var(--accent-txt);border-radius:var(--r-xs);padding:2px 8px;cursor:pointer}
-.pvw-hand-art:hover{border-color:var(--accent-txt)}
-.pvw-hand-arrow{color:var(--dim)}
 
 /* footer - the approval surface */
 .pvw-foot{display:flex;align-items:center;gap:var(--sp-4);padding:var(--sp-3) var(--sp-4);border-top:1px solid var(--bd);background:var(--s1);flex-wrap:wrap}
@@ -5482,7 +5454,7 @@ body.light{--wait:#6b7690;--ok:#2f9e6e;--warn:#b7862f;--err:#c4544f;}
   .pvw{width:100%;max-height:100vh;height:100vh;border-radius:0;border:none}
   .pvw-stage{padding:var(--sp-4)}
   .pvw-side{padding:var(--sp-4)}
-  .apv-meta,.apv-warn,.apv-act{padding-left:0}
+  .apv-meta,.apv-act{padding-left:0}
   .pvw-foot{position:sticky;bottom:0;gap:var(--sp-2)}
   .pvw-foot-line{flex-basis:100%;font-size:var(--t-base)}
   .pvw-foot-act{flex:1}
@@ -19562,3 +19534,33 @@ body.light .upg2-agree input{color-scheme:light}
 .pl2-feats li::before{left:auto;inset-inline-start:0}
 .pl2-rest > summary::after{margin-left:0;margin-inline-start:auto}
 [dir="rtl"] .upg2-terms{margin-left:0;margin-right:30px;text-align:right}
+
+/* ── LAYER A580 - A draft's preview: Approve is on the screen, on a phone too (Dec 22) ──
+   The phone's layout put the other buttons behind the three dots. A later rule for every
+   button showed them again, five in one row that ran off the side with Approve last - so
+   nobody on a phone could approve from the preview. And at every size, what a job had
+   written stood against the edge of its frame. */
+.pvw-doc{padding:var(--sp-5)}
+.pvw-foot-act{flex-wrap:wrap}
+.apv-meta,.apv-act,.apv-terms{padding-left:0;padding-inline-start:48px}
+@media (max-width:640px){
+  .apv-meta,.apv-act,.apv-terms{padding-inline-start:0}
+  .pvw-ov{padding:0!important}
+  .pvw-top{padding-top:max(var(--sp-3),env(safe-area-inset-top,0px))}
+  .pvw-doc{padding:var(--sp-4)}
+  .pvw-foot-act{flex:1 1 0;min-width:0;display:grid;grid-template-columns:minmax(0,1fr)}
+  .pvw-foot-act > .btn{width:100%;min-width:0;white-space:normal}
+  .pvw-foot-act.open{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pvw-foot-act.open > .pvw-approve{grid-column:1 / -1;order:-1}
+  :root:not(#_a):not(#_b) .pvw-foot-act:has(> .pvw-approve):not(.open) > .btn:not(.pvw-approve){display:none!important}
+  /* An expired draft has nothing to approve, so what can be done with it is simply there. */
+  .pvw-foot-act:not(:has(> .pvw-approve)){grid-template-columns:repeat(2,minmax(0,1fr))}
+  .pvw-foot:not(:has(.pvw-approve)) .pvw-more{display:none}
+  .pvw-more{flex:none;width:44px;height:44px;align-self:flex-start}
+  /* The editor was a screen high inside a margin, so its buttons ended below the screen;
+     and two long words side by side ran off it. */
+  .ape-ov{padding:0!important}
+  .ape-foot-r{flex:1 1 220px;min-width:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .ape-foot-r:has(> :only-child){grid-template-columns:minmax(0,1fr)}
+  :root:not(#_a):not(#_b) :is(.pvw-foot-act,.ape-foot) .btn{height:auto!important;min-height:44px!important;padding-block:8px!important;white-space:normal!important;overflow-wrap:anywhere;line-height:1.25}
+}

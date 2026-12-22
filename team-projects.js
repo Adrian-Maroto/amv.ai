@@ -707,7 +707,7 @@ window._teamJoinLinkAsk = async function(token){
   const ob = mk('div', 'ob ti-ob'); ob.setAttribute('role', 'dialog'); ob.setAttribute('aria-modal', 'true'); ob.setAttribute('aria-labelledby', 'tjl-t');
   const x = mk('button', 'oc', '\u00d7'); x.type = 'button'; x.setAttribute('aria-label', T('Close'));
   const h = mk('h2', '', T('Join {0}?').replace('{0}', name)); h.id = 'tjl-t';
-  const blocked = info.refusal ? info.refusal.error : (info.full ? T('Every seat in this team is taken. Ask its owner to add one.') : '');
+  const blocked = info.refusal ? T(_refusalText(info.refusal)) : (info.full ? T('Every seat in this team is taken. Ask its owner to add one.') : '');
   const p = mk('p', 'ob-sub', blocked || T('Anyone at {0} can join this team with this link. Teammates see what is shared into the team library - never your chats, what AMV remembers about you, or your connected accounts.').replace('{0}', info.domain));
   const acts = mk('div', 'ghp-acts');
   const close = () => closeOvr();
@@ -1045,7 +1045,7 @@ window._teamInviteAsk = async function(token){
   const yes = mk('button', 'btn bp', T('Accept')); yes.type = 'button'; yes.id = 'ti-yes';
   /* Accept only where it would work: in another team already, or no seat left,
      it says which, and the invitation goes on waiting. */
-  const why = info.refusal ? info.refusal.error : info.full ? 'Every seat in this team is taken. Ask its owner to add one.' : '';
+  const why = info.refusal ? _refusalText(info.refusal) : info.full ? 'Every seat in this team is taken. Ask its owner to add one.' : '';
   const w = mk('p', 'ob-sub'); w.id = 'ti-why'; w.hidden = true; w.setAttribute('role', 'status');
   const cannot = (text) => { w.textContent = T(text); w.hidden = false; yes.hidden = true; };
   acts.append(no, yes); ob.append(x, h, p, w, acts); if(why) cannot(why);

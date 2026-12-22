@@ -262,13 +262,13 @@ section('5. Crew: the country changes the jobs, and its own lead them');
   /* One list since Nov 15: the heading names the country, its own jobs lead,
      and choosing another country redraws both. */
   const r = await page.evaluate(async () => {
-    setTab('crew'); await new Promise(x => setTimeout(x, 1800));
+    setTab('crew'); await __amvCards();
     const uni = new Set(_cwUniversalJobs().map(j => j.id));
     const lead = (cc) => [...document.querySelectorAll('#cj-grid .cj-card-b')].slice(0, 5).map(b => b.dataset.darg)
       .filter(id => !uni.has(id) && new RegExp('^(top|cc|ev)_' + cc + '_').test(id)).length;
-    (_cwSetCountry('UZ'), renderCrewView()); await new Promise(x => setTimeout(x, 900));
+    (_cwSetCountry('UZ'), renderCrewView()); await __amvCards(); await new Promise(x => setTimeout(x, 300));
     const uz = { h: (document.getElementById('cx-jobs-h') || {}).textContent || '', lead: lead('uz') };
-    (_cwSetCountry('JP'), renderCrewView()); await new Promise(x => setTimeout(x, 900));
+    (_cwSetCountry('JP'), renderCrewView()); await __amvCards(); await new Promise(x => setTimeout(x, 300));
     const jp = { h: (document.getElementById('cx-jobs-h') || {}).textContent || '', lead: lead('jp') };
     const page_ = document.querySelector('.crew-page');
     const kids = [...page_.children];

@@ -212,7 +212,7 @@
     "tests": ["tests/worker/a-signed-request-proves-its-sender.test.mjs", "tests/e2e/require-a-signed-request-to-start-a-job.test.mjs"],
     "says": ["a signed request from another service", "signed webhooks", "webhook signature"] },
   { "id": "trigger.slack", "status": "built", "name": "When a matching message is posted in Slack, a job runs - from the person's own Slack app, signed with its Signing Secret, bots ignored",
-    "code": [["src/worker/70-hooks.js", "_hookVerify"], ["src/worker/63-run-needs.js", "post to Slack"], ["src/crew/mission-control.js", "Event Subscriptions"]],
+    "code": [["src/worker/70-hooks.js", "_hookVerify"], ["src/crew/mission-control.js", "Event Subscriptions"]],
     "tests": ["tests/worker/a-slack-message-starts-a-job.test.mjs", "tests/e2e/require-a-signed-request-to-start-a-job.test.mjs"],
     "says": ["slack trigger", "when a slack message", "a message in slack starts"] },
   { "id": "browser.takeover", "status": "built", "name": "Take over the hosted browser to sign in or solve a check yourself, then carry on",

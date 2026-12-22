@@ -209,7 +209,7 @@ section('From the card, the way to what is missing is one press away');
      it goes straight there; with several, to the list of them. */
   const r = await page.evaluate(async (jid) => {
     closeOvr(); await new Promise(res => setTimeout(res, 150));
-    _cwSetCountry('US'); setTab('crew'); await new Promise(res => setTimeout(res, 900));
+    _cwSetCountry('US'); setTab('crew'); await __amvCards();
     const q = document.getElementById('cx-q'); if (q) { q.value = (_cwFindJob(jid) || {}).title || ''; q.dispatchEvent(new Event('input')); }
     await new Promise(res => setTimeout(res, 400));
     const card = document.querySelector('.cj-card-b[data-darg="' + jid + '"]');

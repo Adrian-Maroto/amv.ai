@@ -190,16 +190,16 @@ try{ window.AMVVerify = AMVVerify; }catch(e){}
    chat (or Crew) "give me all my files for the X project" and get the
    actual files back - the same project the Dev tab is showing, not a
    regenerated guess. Read-only by design: chat can list and read, but
-   writing code stays in Dev where you can see the diff and preview.
+   writing code stays in Coding where you can see the diff and preview.
    ============================================================ */
 try{
   if(typeof AMVConnectors !== 'undefined'){
     AMVConnectors.register({
-      id:'dev', name:'Dev workspace', auth:'none', channel:'local',
+      id:'dev', name:'Coding project', auth:'none', channel:'local',
       isLive(){ try{ return typeof _DEV !== 'undefined'; }catch(e){ return false; } },
       actions:{
         project_info:{
-          desc:'Name of the current Dev project and how many files it has.',
+          desc:'Name of the project open in Coding and how many files it has.',
           async run(){
             const name=(typeof _devProjectName==='function' && _devProjectName())||'';
             const files=(typeof _devProjectFiles==='function' && _devProjectFiles())||[];
@@ -207,34 +207,34 @@ try{
           }
         },
         list_files:{
-          desc:'List every file path in the current Dev project. Args: {project?}',
+          desc:'List every file path in the project open in Coding. Args: {project?}',
           async run(args){
             const name=(typeof _devProjectName==='function' && _devProjectName())||'';
             if(args && args.project && name && String(args.project).toLowerCase().indexOf(name)<0
                && name.indexOf(String(args.project).toLowerCase())<0){
-              const e=new Error('The open Dev project is "'+name+'", not "'+args.project+'". Open that project in Dev first.');
+              const e=new Error('The project open in Coding is "'+name+'", not "'+args.project+'". Open that project first.');
               e.code='needs_info'; throw e;
             }
             const files=(typeof _devProjectFiles==='function' && _devProjectFiles())||[];
-            if(!files.length){ const e=new Error('There are no files in Dev yet - build something there first.'); e.code='needs_info'; throw e; }
+            if(!files.length){ const e=new Error('There are no files in Coding yet - build something there first.'); e.code='needs_info'; throw e; }
             return { project:name||'(unnamed)', files };
           }
         },
         get_file:{
-          desc:'Read one file from the Dev project. Args: {path}',
+          desc:'Read one file from the project open in Coding. Args: {path}',
           async run(args){
             const p=String((args&&args.path)||'');
             const f=(typeof _DEV!=='undefined') && _DEV.project[p];
-            if(!f){ const e=new Error('No file "'+p+'" in the Dev project.'); e.code='needs_info'; throw e; }
+            if(!f){ const e=new Error('There is no file "'+p+'" in the project open in Coding.'); e.code='needs_info'; throw e; }
             return { path:p, content:f.content, lang:f.lang };
           }
         },
         get_all_files:{
-          desc:'Return EVERY file in the Dev project with its full contents. Use for "give me all my files".',
+          desc:'Return EVERY file in the project open in Coding with its full contents. Use for "give me all my files".',
           async run(){
             const name=(typeof _devProjectName==='function' && _devProjectName())||'';
             const paths=(typeof _devProjectFiles==='function' && _devProjectFiles())||[];
-            if(!paths.length){ const e=new Error('There are no files in Dev yet - build something there first.'); e.code='needs_info'; throw e; }
+            if(!paths.length){ const e=new Error('There are no files in Coding yet - build something there first.'); e.code='needs_info'; throw e; }
             return { project:name||'(unnamed)', count:paths.length,
               files:paths.map(p=>({ path:p, lang:_DEV.project[p].lang, content:_DEV.project[p].content })) };
           }

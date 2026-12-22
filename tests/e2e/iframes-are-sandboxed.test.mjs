@@ -24,6 +24,7 @@ import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { ok, section, report, done } from '../lib/assert.mjs';
 import { codeOnly } from '../lib/source.mjs';
+import { clientSource } from '../lib/client-source.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 /* COMMENTS STRIPPED, OR PROSE ABOUT AN IFRAME IS READ AS AN IFRAME.
@@ -34,7 +35,9 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
    about markup and markup look identical to a regex. The check was right to
    look and wrong about what it found, which is the second time this week a
    source-scanning check has been fooled by English. */
-const bundle = codeOnly(readFileSync(join(ROOT, 'app.js'), 'utf8'));
+/* The whole client, the files fetched on first use included: a frame does not stop
+   being a frame because the screen that draws it is loaded later. */
+const bundle = codeOnly(clientSource());
 const html = readFileSync(join(ROOT, 'index.html'), 'utf8');
 
 /* Flags that give a framed document power over the page that framed it. */

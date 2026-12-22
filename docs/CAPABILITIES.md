@@ -201,7 +201,7 @@
 | When a pull request, issue, push or release appears on a GitHub repository, a job runs | `src/worker/13-schedules-and-approvals.js` | - | `worker/when-it-arrives-amv-acts.test.mjs`, `worker/a-run-asks-for-what-it-needs.test.mjs` |
 | A job started by a request from another service, at an address of its own | `src/worker/70-hooks.js` | - | `worker/another-service-can-start-a-job.test.mjs` |
 | A job that accepts only requests signed by GitHub, Stripe, Slack or AMV's standard, with a time window, no replay and a day's overlap when the secret changes | `src/worker/70-hooks.js`, `src/crew/mission-control.js` | - | `worker/a-signed-request-proves-its-sender.test.mjs`, `e2e/require-a-signed-request-to-start-a-job.test.mjs` |
-| When a matching message is posted in Slack, a job runs - from the person's own Slack app, signed with its Signing Secret, bots ignored | `src/worker/70-hooks.js`, `src/worker/63-run-needs.js`, `src/crew/mission-control.js` | - | `worker/a-slack-message-starts-a-job.test.mjs`, `e2e/require-a-signed-request-to-start-a-job.test.mjs` |
+| When a matching message is posted in Slack, a job runs - from the person's own Slack app, signed with its Signing Secret, bots ignored | `src/worker/70-hooks.js`, `src/crew/mission-control.js` | - | `worker/a-slack-message-starts-a-job.test.mjs`, `e2e/require-a-signed-request-to-start-a-job.test.mjs` |
 
 ## Voice
 

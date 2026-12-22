@@ -53,6 +53,7 @@ section('A handoff just sent is shown where it lives');
 {
   await page.evaluate(async () => {
     window.toast = () => {};
+    window._mcScheduleServer = async () => ({ ok: true, id: 'j1' });   // Crew takes it (crew-really-gets-what-it-is-handed drives the server)
     document.getElementById('ho-title').value = 'Launch checklist';
     document.getElementById('ho-to').value = 'crew';
     await hoSend();

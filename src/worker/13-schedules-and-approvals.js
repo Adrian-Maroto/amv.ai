@@ -527,8 +527,7 @@ async function autoUpdate(request, env){
     const bad = raw.filter(x => String(x || '').trim() && !_neverNorm(x))
                    .map(x => String(x).trim().slice(0, 60));
     if(bad.length)
-      return json({ error: 'AMV could not read ' + bad.join(', ')
-                         + ' as an address or a domain. Use somebody@example.com, or example.com for everyone there.',
+      return json({ ..._say('AMV could not read {0} as an address or a domain. Use somebody@example.com, or example.com for everyone there.', bad.join(', ')),
                     code: 'bad_never', rejected: bad }, 400);
     const list = [...new Set(raw.map(_neverNorm).filter(Boolean))].slice(0, NEVER_MAX);
     await _withAuto(env, key, (fresh) => { if(fresh) fresh.never = list; }, { items:[], results:[] });
@@ -621,7 +620,7 @@ async function autoUpdate(request, env){
       return json({ error:'A step of a task runs once, when the step before it finishes. Change what it does, or delete it.', code:'step_once' }, 409);
     if(typeof body.detail === 'string'){
       const detail = body.detail.trim();
-      if(!detail) return json({ error:'detail required' }, 400);
+      if(!detail) return json({ error: JOB_SAYS_NOTHING }, 400);
       if(detail.length > CREW_DETAIL_MAX) return _crewDetailTooLong();
       /* The same rule on the way in through the side door. A guard only on
          create is not a guard: edit writes to exactly the same field. */
@@ -634,7 +633,7 @@ async function autoUpdate(request, env){
     }
     if(body.repeat != null){
       const repeat = String(body.repeat).toLowerCase();
-      if(!AUTO_INTERVALS[repeat]) return json({ error:'invalid repeat interval' }, 400);
+      if(!AUTO_INTERVALS[repeat]) return json({ error: JOB_RHYTHM }, 400);
       items[i].repeat = repeat;
       items[i].interval = AUTO_INTERVALS[repeat];
       /* Next run moves with the new interval rather than keeping a time the old
@@ -742,7 +741,7 @@ async function autoPause(request, env){
 function _autoScheduleLabel(item){
   const r = String((item && item.repeat) || '').toLowerCase();
   const named = { '10min': 'every 10 minutes', '30min': 'every 30 minutes',
-                  hourly: 'hourly', daily: 'daily', weekly: 'weekly' };
+                  hourly: 'hourly', daily: 'daily', weekly: 'weekly', monthly: 'monthly' };
   if(named[r]) return named[r];
   const ms = Number(item && item.interval) || 0;
   if(!ms) return '';
@@ -827,8 +826,6 @@ async function _enqueueApproval(env, email, item, out){
     id: _approvalId(now),
     icon: item.kind === 'research' ? '\uD83D\uDD0D' : '\u2709\uFE0F',
     title: String(item.detail || 'Scheduled task').slice(0,140),
-    requesting: 'Review the finished result from your scheduled task before it goes out.',
-    project: 'Autonomous',
     actionType: item.notify === 'email' ? 'send' : 'review',
     resultType: 'doc',
     result: { type:'doc', title: String(item.detail||'').slice(0,140), body: String(out||'').slice(0,8000) },
@@ -863,7 +860,20 @@ async function _enqueueApproval(env, email, item, out){
   };
   await _withKind(env, 'approvals', email, (rec) => {
     rec.items = (rec.items||[]).concat(entry).slice(-AUTO_APPROVALS_MAX);
+    _apvForget(rec, now);
   }, { items: [] });
+}
+/* WHAT WAS REJECTED IS KEPT FOR AN HOUR, SO "RETURN" CAN BRING IT BACK (Dec 22).
+   The notice after a rejection has always offered it, and the server had thrown
+   the item away: it answered ok to a word it did not know, the screen said
+   "Brought back", and the next look at the list took it off again. The page says
+   `forget` when its notice closes; the hour is for a tab that was shut before
+   that, and ends at the next change to this list. */
+const APV_RETURN_MS = 3600000;
+function _apvForget(rec, now){
+  if(!rec.gone) return;
+  rec.gone = rec.gone.filter(g => g && g.item && now - Number(g.at) < APV_RETURN_MS).slice(-10);
+  if(!rec.gone.length) delete rec.gone;
 }
 
 /* ── A FIGURE NEVER WEARS ANOTHER CURRENCY'S SYMBOL ─────────────────────────

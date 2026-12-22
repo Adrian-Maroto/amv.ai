@@ -47,7 +47,8 @@ section('What they get is the catalogue, not a pitch');
   /* Crew is one list now (Nov 15): the box, then the country's jobs with a
      country button and a search, and the jobs that hold everywhere are in the
      same list. All of it is what a stranger sees before signing up. */
-  const seen = await page.evaluate(() => {
+  const seen = await page.evaluate(async () => {
+    await __amvCards();
     const ids = new Set(_cwUniversalJobs().map(j => j.id));
     return {
       locked: document.querySelectorAll('.cw-locked').length,

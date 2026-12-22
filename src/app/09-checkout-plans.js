@@ -1295,9 +1295,8 @@ const HABIT_QUIET_MS  = 14 * 86400000; // at most one per fortnight, dismissed o
    to the number instead of the feature. */
 const HABIT_FEATURES = {
   crew:   { label:'Crew',   plan:'pro',   counts:'runs',  gain:'run jobs in the background while AMV is closed' },
-  dev:    { label:'Build',  plan:'pro',   counts:'opens', gain:'build and ship real apps, with the app sandbox' },
+  dev:    { label:'Coding', plan:'pro',   counts:'opens', gain:'build and ship real apps, with the app sandbox' },
   studio: { label:'Studio', plan:'pro',   counts:'opens', gain:'every model, and designs that keep their own style' },
-  lab:    { label:'Lab',    plan:'pro',   counts:'opens', gain:'the deeper engine on debugging, and longer files' },
   /* No `images` entry. It offered "a far larger daily allowance and HD output"
      for a feature that no longer exists - so the one nudge that asks somebody
      for money was ready to ask for it on the strength of something they could

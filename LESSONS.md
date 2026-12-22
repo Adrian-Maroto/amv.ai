@@ -17322,3 +17322,126 @@ And the list itself read any answer without invoices as "No invoices yet" - a se
 that was down, a question too many - and was never asked for by somebody back on Free.
 **Rule:** a purchase is tested to the place its buyer looks for it afterwards, not to
 the counter it changes. And a list says "none" only when it was answered with none.
+
+## 747 (Dec 22) - what goes wrong was in English, because no screen shows it
+
+One suite opens every screen in two languages and reads every word on it. It was green,
+and somebody in Madrid whose code had expired was told so in English. A refusal is on no
+screen until it happens. And these were the sentences that could least afford it: AMV
+translates what is missing by itself, but only for somebody signed in, and here there is
+nobody yet.
+**Rule:** what a screen can say is read from the code, not from the screen. A reader that
+follows an answer back to its words finds the ones nobody has triggered, and it says which
+it could not follow, because skipping those would call a file clean for being hard to read.
+
+## 748 (Dec 22) - the translation was there and nobody looked it up
+
+"Link copied" had been translated for months and was shown in English. Every caller of the
+notice had to remember to look its words up, most had not, and the box it is drawn in lies
+outside the part of the page that is translated. The bar that says the network blocks AMV,
+and the page a shared chat opens, had the same hole.
+**Rule:** words are looked up where they are drawn, once, not by each caller. And anything
+drawn outside the app's own box is a place to check for whatever the box gives for free:
+language, direction, theme.
+
+## 749 (Dec 22) - a refusal that fell through to yes
+
+After a Google sign-in the page knew what to do with "yes" and with two kinds of "no". Any
+other answer - too many tries, a server in trouble, no connection - went on to the code
+below, which signs people in on a computer with no server at all. So a refusal looked like
+success, and then nothing worked.
+**Rule:** where a yes lets somebody in, everything that is not that yes ends there. The
+list of refusals is never complete, so it is not what the way in is decided by.
+
+## 750 (Dec 22) - a change of my own, called a slow machine
+
+Three suites counted no jobs in Crew on a busy machine and passed alone, which is what a
+pause that is too short looks like. It was one. But the pause had been long enough for a
+year: what had changed was Crew, which since that morning holds its place with blank cards
+until the country's own jobs are in. Timing it before and after took two minutes and told
+the difference between a fault, a slowdown and a decision.
+**Rule:** when a suite starts to fail on time, time the product before and after the last
+change, and only then touch the pause. Then replace the pause with what it was waiting for,
+in every suite that has one, not only the ones that lost today.
+
+## 751 (Dec 22) - the sync that kept five fields
+
+The server wrote a whole draft: what approving it does, who gets it, that it cannot be undone,
+when it lapses. The page's sync copied five of those fields into its own list. So the card
+of an email read "You can undo this" and "AMV cannot tell how old this is", the question was
+"Approve to complete this action." and the answer "Done". Every suite was green, because each
+one put a card in the list by hand, with the fields the screen wanted.
+**Rule:** a copy takes the thing whole or it takes a name for it, never a hand-picked few. And
+a screen of the server's data is tested once with data the server made.
+
+## 752 (Dec 22) - the editor offered what nobody keeps
+
+The draft's editor had boxes for the recipient, the number of people and the time. All three
+were stored, shown back, and ignored: AMV emails a draft to its own account, at the press. A
+person who typed their landlord's address read "Sent".
+**Rule:** for each field on a form, find the line that obeys it. If there is none, the field is
+a promise, and it goes - or it is refused in a sentence where it is saved.
+
+## 753 (Dec 22) - an undo the server had never heard of
+
+"Removed. Return" had been on screen for weeks. The server took any word it did not know as
+"take it off the list" and answered ok, so Return said "Brought back" about something it had
+just removed a second time.
+**Rule:** a route that decides on a word lists the words it knows and refuses the rest. An undo
+is tested by looking at the server afterwards, not at the screen that asked for it.
+
+## 754 (Dec 22) - handed to somebody who was not there
+
+"Handed off to your Crew agent" wrote a card in a list. Nothing read the list for that kind of
+card, approving it did nothing, and the next refresh deleted it. The work and the person's
+belief that somebody had it were both gone.
+**Rule:** when a message says somebody has the work, name the code that picks it up. If the
+sentence is true only of the sender's screen, it is not true.
+
+## 755 (Dec 22) - a question nobody could answer
+
+"Delete one of your background jobs for good?" did not say which. A job for the 14th of each
+month was shown as "every day". A watch on a repository was described as reading the mailbox.
+And outside English, all of it was in English. The gate was there, asked every time, and
+passed every check on whether it asks.
+**Rule:** a permission question is judged by what the person can know after reading it: which
+one, where, when, in their words. The text is made from the same object the action will send,
+never from a second reading of the request.
+
+## 756 (Dec 22) - waiting for what nobody could give
+
+A job that said "post it in our Slack channel" was held before every run for a Slack connection
+"in your browser only". That had stopped being true, and the check was written so that no
+connection could ever meet it. Another, "email it to me", was held for the address to send it
+to. Both looked careful and both meant the job never ran.
+**Rule:** every condition that can hold work back is tested from the other side: with everything
+connected and everything said, nothing may still be held. A condition nobody can meet is a
+feature that does not exist.
+
+## 757 (Dec 22) - every Sunday, every day
+
+In Chinese "every Sunday" read "every day", and the other six "every one", "every two". In
+Tamil none of the seven was a word. In Arabic, cutting a day's name to three letters left the
+word "the". Each had been translated, checked for its blanks and its alphabet, and approved.
+**Rule:** where the platform knows the word - a weekday, a month, a currency, a number - ask it,
+or hold the translation against it. And no name is ever cut to a number of letters: that is
+an English habit.
+
+## 758 (Dec 22) - what a real run found that a seeded one could not
+
+The suite that follows a draft from the server's own schedule to the screen was written to hold
+four fixes already made. Before it reached any of them it found the job that would not run
+because it said "email it to me", which no seeded suite could: they all began after that point.
+**Rule:** for each promise, one suite starts where the person starts and is allowed to seed
+nothing. It is slow, there are few of them, and they are the ones that find things.
+
+## 759 (Dec 22) - Approve, sixty-three pixels past the edge
+
+On a phone, the preview of a draft kept three of its five buttons behind three dots. Months
+later one rule for every button in AMV said how a button is shown, with more weight, and it
+showed those three again: five in a row, running off the side, Approve last. Nothing failed.
+Every suite that pressed Approve ran at a computer's width, and a press by a test finds a
+button wherever it is.
+**Rule:** the button a screen exists for is measured on the smallest phone, in the longest
+language, inside the window. And a rule that sets `display` for every button also decides for
+the ones somebody had hidden: look for those before it goes in.

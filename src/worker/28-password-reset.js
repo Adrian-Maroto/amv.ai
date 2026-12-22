@@ -200,9 +200,9 @@ async function authResetVerify(request, env) {
     /* The store could not be read, so nothing is known about this code. Letting
        it through would be a free attempt; counting it would let a storage fault
        burn somebody's tries. Neither, and say so. */
-    if (_isBusy(e)) return json({ error: 'That is being checked already. Try again in a moment.' }, 409);
+    if (_isBusy(e)) return json({ error: 'That code is being checked already. Try again in a moment.' }, 409);
     audit(env, 'reset_code_unreadable', { email });
-    return json({ error: 'AMV could not check that code just now. Please try again in a moment.' }, 503);
+    return json({ error: 'AMV could not check that code just now. Try again in a moment.' }, 503);
   }
 
   if (!verdict || verdict.gone) return json({ error: 'That code has expired. Request a new one.' }, 400);
@@ -262,14 +262,14 @@ async function authAdminReset(request, env){
 
   const email = String(body.email||'').toLowerCase().trim();
   const password = String(body.password||'');
-  if(!email || !email.includes('@')) return json({ error:'valid email required' }, 400);
+  if(!email || !email.includes('@')) return json({ error:'Enter a valid email address.' }, 400);
   { const bad = _passwordTooLong(password); if(bad) return json(bad, 400); }
   /* The address is in hand here, so the account's own email cannot be set as
      its password. An operator resetting somebody's account to their own
      address - which is the obvious thing to type - hands the next person who
      knows that address the account. */
   if(_passwordIsPersonal(password, email, ''))
-    return json({ error:'That password is the account\u2019s own email address, which is the first thing anybody would try. Please choose another.',
+    return json({ error:'That password is your own email address or name, which is the first thing anybody holding your address would try. Please choose another.',
                   code:'password_is_personal' }, 400);
 
   const acct = await DB.get(env, 'acct', email);

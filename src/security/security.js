@@ -122,7 +122,7 @@ async function _secAddPasskey(){
     const c = await navigator.credentials.create({ publicKey: Object.assign({}, p, {
       challenge: _secB.buf(p.challenge), user: Object.assign({}, p.user, { id: _secB.buf(p.user.id) }),
       excludeCredentials: (p.excludeCredentials || []).map(x => ({ type: x.type, id: _secB.buf(x.id) })) }) });
-    const name = (navigator.userAgentData && navigator.userAgentData.platform) || (/iPhone|iPad/.test(navigator.userAgent) ? 'iPhone or iPad' : /Mac/.test(navigator.userAgent) ? 'Mac' : /Android/.test(navigator.userAgent) ? 'Android' : /Windows/.test(navigator.userAgent) ? 'Windows' : T('Passkey'));
+    const name = (navigator.userAgentData && navigator.userAgentData.platform) || (/iPhone|iPad/.test(navigator.userAgent) ? 'iPhone / iPad' : /Mac/.test(navigator.userAgent) ? 'Mac' : /Android/.test(navigator.userAgent) ? 'Android' : /Windows/.test(navigator.userAgent) ? 'Windows' : T('Passkey'));
     const d = await _secApi.call('/auth/passkey/register', { cid: o.cid, credential: _secCredOut(c), name });
     _secState.security = d.security; _secPaint(); _secMsg(T('Passkey added. Next time, choose "Sign in with a passkey".'));
   }catch(e){ _secFail(e); }
@@ -138,7 +138,7 @@ function _secShowCodes(codes){
     + '<pre class="sec-code-list" data-no-i18n>' + codes.map(escH).join('\n') + '</pre>'
     + '<div class="sec-row"><button class="btn bs" id="sec-rc-copy">' + escH(T('Copy')) + '</button><button class="btn bs" id="sec-rc-save">' + escH(T('Download')) + '</button></div></div>';
   on($('sec-rc-copy'), 'click', () => { try{ navigator.clipboard.writeText(codes.join('\n')); _secMsg(T('Copied.')); }catch(e){} });
-  on($('sec-rc-save'), 'click', () => _saveBlob(new Blob(['AMV recovery codes\n\n' + codes.join('\n') + '\n'], { type: 'text/plain' }), 'amv-recovery-codes.txt'));
+  on($('sec-rc-save'), 'click', () => _saveBlob(new Blob([T('AMV recovery codes') + '\n\n' + codes.join('\n') + '\n'], { type: 'text/plain' }), 'amv-recovery-codes.txt'));
 }
 /* A QR CODE FOR THE AUTHENTICATOR APP.
 

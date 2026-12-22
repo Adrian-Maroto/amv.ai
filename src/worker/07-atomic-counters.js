@@ -1018,8 +1018,8 @@ async function guardAction(env, key, perMin, perDay, label) {
     return json({ error: 'That is temporarily unavailable. Please try again in a moment.', code: r.code }, 503);
   }
   const msg = r.scope === 'day'
-    ? `You've hit the daily limit for ${label}. Try again tomorrow.`
-    : `You're doing that too fast. Give it a moment.`;
+    ? 'You have reached today\u2019s limit for this. Try again tomorrow.'
+    : 'You are doing that too fast. Give it a moment.';
   /* HOW LONG TO WAIT, said rather than left to be guessed.
 
      No 429 in this file carried Retry-After, and the client retries a 429 with
@@ -1032,7 +1032,7 @@ async function guardAction(env, key, perMin, perDay, label) {
   const retryAfter = r.scope === 'day'
     ? Math.max(60, Math.ceil((86400000 - (Date.now() % 86400000)) / 1000))
     : Math.max(1, 60 - Math.floor((Date.now() % 60000) / 1000));
-  return json({ error: msg, code: r.code, retryAfter }, 429, { 'Retry-After': String(retryAfter) });
+  return json({ error: msg, code: r.code, limit: label, retryAfter }, 429, { 'Retry-After': String(retryAfter) });
 }
 
 /* SECONDS UNTIL IT IS WORTH TRYING AGAIN, for a 429 that is not built by

@@ -185,8 +185,8 @@ section('What is waiting for approval can be read in chat');
 
   const out = await run('approvals_list');
   ok(/weekly client update/i.test(out.text), 'the waiting item is listed', out.text.slice(0, 160));
-  ok(/APPROVING THIS SENDS IT/i.test(out.text),
-     'and the model is told, in the listing, that approving sends it', true);
+  ok(/APPROVING THIS EMAILS IT TO THEIR OWN ADDRESS \([^)]*@[^)]*\), to nobody else/.test(out.text),
+     'and the model is told, in the listing, that approving emails it, and to whom', out.text.slice(0, 300));
   ok(/nothing here has been sent/i.test(out.text), 'and that nothing has gone out yet', true);
 }
 

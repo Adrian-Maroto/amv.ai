@@ -80,7 +80,19 @@ async function crewApprovalEdit(request, env){
   const item = (rec.items || []).find(a => a.id === id);
   /* Only your own queue is ever read, so there is no id here that could belong
      to somebody else - a wrong one is simply absent. */
-  if(!item) return json({ error:'no such approval' }, 404);
+  if(!item) return json({ error:'This is no longer waiting. It may have been decided on another device.', code:'not_waiting' }, 404);
+
+  /* ONLY WHAT WILL BE HONOURED CAN BE CHANGED (Dec 22). Approving one of these
+     emails it to the account's own address, at that moment - never to an address
+     typed into it, and never later. An edit that said otherwise was saved, shown
+     back as the plan, and not followed: the screen said "Sent", and whoever it
+     named had received nothing. */
+  const sends = item.actionType === 'send', own = String(user.email).toLowerCase();
+  if(sends){
+    const to = [patch.destination, patch.result && typeof patch.result === 'object' ? patch.result.to : ''].map(v => String(v || '').trim().toLowerCase()).filter(Boolean);
+    if(to.some(v => v !== own)) return json({ error: APV_OWN_ADDRESS, code:'own_address_only' }, 400);
+    if(patch.scheduledAt || patch.recurrence) return json({ error:'This is emailed the moment you approve it, so it cannot wait for a time. Approve it when you want it sent.', code:'no_send_time' }, 400);
+  }
 
   const next = Object.assign({}, item);
   for(const k of APPROVAL_PATCH_KEYS){
@@ -91,6 +103,7 @@ async function crewApprovalEdit(request, env){
     if(typeof v === 'string'){ next[k] = v.slice(0, 4000); continue; }
     next[k] = v;
   }
+  if(sends){ next.destination = user.email; next.recipients = 1; next.scheduledAt = null; }
   /* A single approval must not be able to fill the record. Checked on the
      ASSEMBLED item, because the patch being small says nothing about the
      result of applying it. */
@@ -112,24 +125,58 @@ async function crewApprovalEdit(request, env){
     const at = fresh.items.findIndex(a => a && a.id === id);
     if(at < 0) return null;
     fresh.items[at] = next;
+    _apvForget(fresh, Date.now());
     return next;
   }, { items: [] });
-  if(!saved) return json({ error:'no such approval' }, 404);
+  if(!saved) return json({ error:'This is no longer waiting. It may have been decided on another device.', code:'not_waiting' }, 404);
   return json({ ok:true, approval: Object.assign({}, saved, { digest: await _apvDigest(saved) }) });
 }
 
+const APV_OWN_ADDRESS = 'AMV can only email this to your own address. To send it to somebody else, copy the text, or ask AMV in chat.';
 async function crewApprovalAct(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);
   const { id, action, digest } = await request.json().catch(()=>({}));
   if(!id) return json({ error:'id required' }, 400);
+  /* FOUR WORDS, AND NOTHING ELSE TOUCHES THE LIST (Dec 22). Any other word used
+     to take the item off it and answer ok - `restore` among them, which is how
+     "Return" could only ever have removed something. */
+  if(!['approve', 'reject', 'restore', 'forget'].includes(action)) return json({ error:'action must be approve, reject, restore or forget', code:'bad_action' }, 400);
+  /* The notice that offered Return has closed, so what was rejected is gone now
+     rather than at the end of the hour kept for a tab that was shut. */
+  if(action === 'forget'){
+    await _withKind(env, 'approvals', user.email, (fresh) => {
+      if(!(fresh.gone || []).some(g => g && g.item && g.item.id === id)) return { commit: false };
+      fresh.gone = fresh.gone.filter(g => g && g.item && g.item.id !== id);
+      _apvForget(fresh, Date.now());
+    }, { items: [] });
+    return json({ ok:true, action });
+  }
+  if(action === 'restore'){
+    const back = await _withKind(env, 'approvals', user.email, (fresh) => {
+      _apvForget(fresh, Date.now());
+      if((fresh.items || []).some(a => a && a.id === id)) return { there: true };
+      const at = (fresh.gone || []).findIndex(g => g.item.id === id);
+      if(at < 0) return { commit: false };
+      const [g] = fresh.gone.splice(at, 1);
+      if(!fresh.gone.length) delete fresh.gone;
+      fresh.items = fresh.items || [];
+      fresh.items.splice(Math.min(g.i | 0, fresh.items.length), 0, g.item);
+      return { there: true, job: g.item.fromJob };
+    }, { items: [] });
+    if(!back || !back.there) return json({ error:'This can no longer be brought back.', code:'gone' }, 404);
+    /* A "no" taken back is not a no: a run of them offers to pause the job. */
+    if(back.job) await _withAuto(env, _autoKey(user.email), (fresh) => { const t = fresh && fresh.tally && fresh.tally[back.job]; if(t && t.no > 0) t.no--; }, { items:[], results:[] });
+    audit(env, 'approval_act', { by:user.email, action });
+    return json({ ok:true, action, found:true, delivered:null });
+  }
   const rec = (await DB.get(env, 'approvals', user.email)) || { items:[] };
   const item = (rec.items || []).find(a => a.id === id);
 
   /* Not every approval on somebody's screen came from the server - some flows
      create one locally and never enqueue it. Nothing to resolve here is not an
      error, or the client would be told its own local item had failed. */
-  if(!item) return json({ ok:true, action: action || 'resolved', found:false, delivered:null });
+  if(!item) return json({ ok:true, action, found:false, delivered:null });
 
   /* Approving a held result is what DELIVERS it. This used to remove the item
      and return ok:true for approve and reject alike, so the screen said "Sent"
@@ -158,6 +205,10 @@ async function crewApprovalAct(request, env){
     return json({ error: 'approval_changed', code: 'approval_changed',
       message: 'This changed after it was shown to you, so AMV did not send it. Read it again and approve what you see.' }, 409);
   }
+  /* One that names somebody else, from before an edit could be refused: they would
+     not get it, so it does not go out as if they had. */
+  if(action === 'approve' && item.actionType === 'send' && item.destination && String(item.destination).trim().toLowerCase() !== String(user.email).toLowerCase())
+    return json({ error: APV_OWN_ADDRESS, code:'own_address_only' }, 409);
   let delivered = null;
   if(action === 'approve' && item.actionType === 'send'){
     if(!env.EMAIL_API_KEY){
@@ -218,7 +269,8 @@ async function crewApprovalAct(request, env){
            after a failure is how a retry gets discarded as a duplicate of work
            that never happened. */
         try{ await _releaseClaim(env, 'apvsend', sendKey); }catch(_){}
-        return json({ error:'Could not send it: ' + String((e && e.message) || e).slice(0,200),
+        audit(env, 'approval_send_failed', { by:user.email, id, error: String((e && e.message) || e).slice(0, 200) });
+        return json({ error:'The email could not be sent just now, so nothing went out. It is still waiting for you.',
                       code:'send_failed' }, 502);
       }
     }
@@ -229,7 +281,10 @@ async function crewApprovalAct(request, env){
      put every approval enqueued since then back in front of the person, or - the
      other way round - lost the decision they had just made. */
   await _withKind(env, 'approvals', user.email, (fresh) => {
+    const now = Date.now(), i = (fresh.items || []).findIndex(a => a && a.id === id);
+    if(action === 'reject' && i >= 0) fresh.gone = (fresh.gone || []).filter(g => g && g.item && g.item.id !== id).concat({ at: now, i, item: fresh.items[i] });
     fresh.items = (fresh.items || []).filter(a => a.id !== id);   // approve/reject both resolve it
+    _apvForget(fresh, now);
   }, { items: [] });
   if(action === 'approve' && delivered !== false) await _jobApproved(env, user.email, item.fromJob);
   /* WHAT THEY SAID, against the job that asked. Only for a card a job produced:
@@ -243,8 +298,8 @@ async function crewApprovalAct(request, env){
     }catch(e){ /* the decision stands whether or not the tally did - this is a
                   convenience, and it must never be able to fail a real one. */ }
   }
-  audit(env, 'approval_act', { by:user.email, action: action || 'resolved', delivered });
-  return json({ ok:true, action: action || 'resolved', found:true, delivered });
+  audit(env, 'approval_act', { by:user.email, action, delivered });
+  return json({ ok:true, action, found:true, delivered });
 }
 
 async function handoffList(request, env){

@@ -331,7 +331,7 @@ function _pkSite(env){
   let rpId; try{ rpId = new URL(origins[0]).hostname; }catch(e){ return null; }
   return { rpId, origins };
 }
-const _pkOff = () => json({ error: 'Passkeys are not available on this deployment: it does not know its own address (APP_URL).', code: 'passkeys_unavailable' }, 503);
+const _pkOff = () => json({ error: 'Passkeys are not available here yet.', code: 'passkeys_unavailable' }, 503);
 
 async function _pkChallenge(env, purpose, email, extra){
   const id = _b64u.enc(crypto.getRandomValues(new Uint8Array(18)));
@@ -470,10 +470,10 @@ async function passkeyOptions(request, env){
      here too: the hidden field, the per-network ceiling, the verification,
      the address check, company sign-in. */
   if(body.purpose === 'signup'){
-    if(body.company || body.website){ audit(env, 'bot_blocked', { where: 'passkey_signup_honeypot' }); return json({ error: 'signup failed' }, 400); }
+    if(body.company || body.website){ audit(env, 'bot_blocked', { where: 'passkey_signup_honeypot' }); return json({ error: 'That did not work. Try again.' }, 400); }
     { const g = await _signupGate(env, request, body); if(g) return g; }
     const em = String(body.email || '').toLowerCase().trim();
-    if(!em || em.length > 254 || !/^[^\s@:]{1,64}@[^\s@:]+\.[^\s@:]{2,}$/.test(em)) return json({ error: 'valid email required' }, 400);
+    if(!em || em.length > 254 || !/^[^\s@:]{1,64}@[^\s@:]+\.[^\s@:]{2,}$/.test(em)) return json({ error: 'Enter a valid email address.' }, 400);
     { const sso = await _ssoRequiredFor(env, em); if(sso) return _ssoRequiredJson(sso); }
     let have = null;
     try{ have = await DB.getStrict(env, 'acct', em); }
@@ -516,7 +516,7 @@ async function passkeyRegister(request, env){
   const em = String(user.email).toLowerCase();
   const body = await request.json().catch(() => ({}));
   const rec = await _pkSpend(env, body.cid, 'register', em);
-  if(!rec) return json({ error: 'That request to add a passkey has expired. Start again.', code: 'passkey_expired' }, 400);
+  if(!rec) return json({ error: 'That took too long and has expired. Start again.', code: 'passkey_expired' }, 400);
   const cred = body.credential && body.credential.response ? body.credential : null;
   let made;
   try{ made = await _pkVerifyRegistration({ id: cred && cred.id, ...(cred ? cred.response : {}) }, { challenge: rec.c, origins: site.origins, rpId: site.rpId }); }
@@ -538,7 +538,7 @@ async function passkeyRegister(request, env){
     a.passkeys.push({ id: made.credId, alg: made.alg, jwk: made.jwk, count: made.count, name, at: Date.now(), used: 0, backedUp: !!made.backedUp });
   }); }catch(e){ await _pkCredUnreserve(env, made.credId, em); throw e; }
   if(r && r.error){ await _pkCredUnreserve(env, made.credId, em); }
-  if(r && r.error) return json({ error: r.error === 'passkey_limit' ? 'An account can hold ' + PK_MAX + ' passkeys.' : 'That passkey could not be added.', code: r.error }, r.status || 400);
+  if(r && r.error) return json({ error: r.error === 'passkey_limit' ? 'An account can hold ' + PK_MAX + ' passkeys. Remove one first.' : 'That passkey could not be added.', code: r.error }, r.status || 400);
   audit(env, 'passkey_added', { email: em });
   await _userEvent(env, request, em, 'passkey_added', { name });
   return json({ ok: true, security: _securityShown(await DB.get(env, 'acct', em)) });
@@ -593,7 +593,7 @@ async function _pkCredUnreserve(env, credId, em){
 async function _passkeySignupFinish(request, env, site, body){
   const em = String(body.email || '').toLowerCase().trim();
   const rec = await _pkSpend(env, body.cid, 'signup', em);
-  if(!rec) return json({ error: 'That sign-up has expired. Start again.', code: 'passkey_expired' }, 400);
+  if(!rec) return json({ error: 'That took too long and has expired. Start again.', code: 'passkey_expired' }, 400);
   const cred = body.credential && body.credential.response ? body.credential : null;
   let made;
   try{ made = await _pkVerifyRegistration({ id: cred && cred.id, ...(cred ? cred.response : {}) }, { challenge: rec.c, origins: site.origins, rpId: site.rpId }); }
@@ -749,7 +749,7 @@ async function _recoverySpend(env, email, code, request){
 async function totpStart(request, env){
   const user = await requireUser(request, env);
   if(!user || user.via === 'apikey') return json({ error: 'unauthorized' }, 401);
-  if(!connConfigured(env)) return json({ error: 'Authenticator apps are not available on this deployment yet (it has no key to keep the secret sealed).', code: 'totp_unavailable' }, 503);
+  if(!connConfigured(env)) return json({ error: 'Authenticator apps are not available here yet.', code: 'totp_unavailable' }, 503);
   const body = await request.json().catch(() => ({}));
   const refused = await _stepUp(env, request, user, body.proof); if(refused) return refused;
   const em = String(user.email).toLowerCase();
@@ -790,7 +790,7 @@ async function totpConfirm(request, env){
   const pendRaw = await env.AMV_KV.get('totpset:' + em) || '';
   let pend = null; try{ pend = await connOpen(env, pendRaw); }catch(e){ pend = null; }
   if(!pend || pend.t !== 'totpset'){ const again = await replay(); if(again) return again;
-    return json({ error: 'That setup has expired. Start again.', code: 'totp_expired' }, 400); }
+    return json({ error: 'That took too long and has expired. Start again.', code: 'totp_expired' }, 400); }
   const step = await _totpCheck(pend.s, body.code, null);
   if(step < 0) return json({ error: 'That code does not match. Check the time on your phone and try the newest code.', code: 'totp_wrong' }, 400);
   /* ONE SETUP, CONFIRMED ONCE (Nov 7 audit AUTH-021). Two confirmations at
@@ -817,7 +817,7 @@ async function totpConfirm(request, env){
   if(w && w.error){
     try{ await env.AMV_KV.delete('totpans:' + em); }catch(e){ /* it expires in fifteen minutes and answers only with the app's own code */ }
     await _releaseClaim(env, 'totpsetspent', setupId);
-    return json({ error: 'The authenticator app could not be turned on. Nothing was changed - try the newest code again.', code: 'totp_not_saved' }, w.status || 503);
+    return json({ error: 'The authenticator app could not be turned on just now. Nothing was changed - try the newest code again.', code: 'totp_not_saved' }, w.status || 503);
   }
   try{ await env.AMV_KV.delete('totpset:' + em); }catch(e){ /* cleanup of a record already spent or fenced; it expires or is retried on its own */ }
   audit(env, 'totp_on', { email: em });

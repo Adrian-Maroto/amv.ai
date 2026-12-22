@@ -303,7 +303,7 @@ async function openMySites(){
           '<button class="btn bs" data-open="'+escH(s.url)+'">Open</button>'+
           '<button class="btn bs site-del" data-del="'+escH(s.slug)+'">Delete</button>'+
         '</div></div>').join('')
-    : '<p class="share-sub">No live sites yet. Build something in Dev and hit Deploy.</p>';
+    : '<p class="share-sub">'+escH(T('No live sites yet. Build something in Coding, then press Deploy.'))+'</p>';
   ovr.innerHTML='<div class="share-modal"><div class="share-title">My live sites</div>'+
     '<div class="site-list">'+rows+'</div>'+
     '<div class="share-actions"><button class="btn bs" id="ms-close">Close</button></div></div>';

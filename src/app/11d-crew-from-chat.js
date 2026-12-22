@@ -84,10 +84,13 @@ const _CREW_DOW = { sun:0, mon:1, tue:2, wed:3, thu:4, fri:5, sat:6 };
    month on the 15th" was made weekly, and an update to monthly threw the old
    schedule away. A monthly job with no time given runs at `fallback` (its
    old time, or 09:00), and the answer says which time was used. */
+/* And "every Monday" with no time stays on Mondays (Dec 22): the days were
+   dropped without a word and it ran weekly from whenever it was made. */
 const CREW_DEFAULT_TIME = '09:00';
 function _crewSchedOf(cad, input, fallback){
   const given = String((input && input.time) || '');
-  const m = (given || (cad === 'monthly' ? (fallback || CREW_DEFAULT_TIME) : '')).match(/^\s*(\d{1,2}):(\d{2})\s*$/);
+  const dated = cad === 'monthly' || (cad === 'weekly' && Array.isArray(input && input.days) && input.days.length > 0);
+  const m = (given || (dated ? (fallback || CREW_DEFAULT_TIME) : '')).match(/^\s*(\d{1,2}):(\d{2})\s*$/);
   if(!m || ['daily','weekly','monthly'].indexOf(cad) < 0) return null;
   const hour = +m[1], minute = +m[2];
   if(hour > 23 || minute > 59) return null;
@@ -104,6 +107,31 @@ function _crewSchedOf(cad, input, fallback){
     return { cad, hour, minute, dom };
   }
   return { cad, hour, minute };
+}
+/* WHEN A CHANGED JOB WILL RUN - one answer, for the question that shows it and the
+   action that saves it (Dec 22). {} when nothing about the time was asked for. New
+   days, or a new day of the month, keep the time it has. */
+function _crewNewSched(item, input){
+  const asked = String(input.repeat || ''), base = (item && item.sched) || {};
+  const days = Array.isArray(input.days) && input.days.length > 0, dom = input.day_of_month != null && input.day_of_month !== '';
+  if(!input.time && asked !== 'monthly' && !days && !dom) return {};
+  const cad = asked || (days ? 'weekly' : dom ? 'monthly' : base.cad || (item && item.repeat) || 'daily');
+  const had = (base.hour != null && base.minute != null) ? String(base.hour).padStart(2,'0') + ':' + String(base.minute).padStart(2,'0') : '';
+  const sched = _crewSchedOf(cad, Object.assign({ days: (base.days || []).map(d => ['sun','mon','tue','wed','thu','fri','sat'][d]), day_of_month: base.dom }, input), had);
+  if(!sched) return { error: cad === 'monthly' && !input.time ? 'A monthly job needs a day of the month, 1 to 31. Ask the user. Nothing was changed.'
+    : 'That time could not be used - give it as 24-hour HH:MM for a daily, weekly or monthly job. Nothing was changed.' };
+  return { sched, assumed: input.time ? '' : (had || CREW_DEFAULT_TIME) };
+}
+/* What a watch looks for, from what was asked: the same object the server is sent,
+   and the one the permission question reads out. A single word is a list of one, as
+   the server takes it. */
+function _crewWatchOf(input){
+  const L = (v) => (Array.isArray(v) ? v : v == null ? [] : [v]).map(x => String(x || '').trim()).filter(Boolean).slice(0, 5);
+  const source = ['calendar', 'page', 'hook', 'github'].includes(input.source) ? input.source : 'mail';
+  return source === 'page' ? { source, url: String(input.url || '').trim(), appears: L(input.appears), disappears: L(input.disappears) }
+       : source === 'github' ? { source, repo: String(input.repo || '').trim(), events: L(input.events), words: L(input.words) }
+       : source === 'calendar' || source === 'hook' ? { source, words: L(input.words) }
+       : { from: L(input.from), subject: L(input.subject), words: L(input.words) };
 }
 /* How a job's schedule reads, on the person's clock when it has one. */
 function _crewWhen(x){
@@ -234,7 +262,7 @@ async function _crewTool(name, input){
     const sched = _crewSchedOf(asked || 'daily', input);
     if(asked === 'monthly' && !sched)
       return { text:'A monthly job needs a day of the month, 1 to 31. Ask the user. Nothing was created.', render:null };
-    const assumed = asked === 'monthly' && !input.time;
+    const assumed = !!sched && !input.time;
     let d;
     try{
       d = await _autoApi('/auto/create', Object.assign({ detail, repeat, kind:'task', approval, notify:'app' }, sched ? { sched } : {}));
@@ -283,12 +311,7 @@ async function _crewTool(name, input){
 
   if(name === 'crew_watch'){
     const detail = String(input.detail || '').trim();
-    const L = (v) => (Array.isArray(v) ? v : []).map(x => String(x || '').trim()).filter(Boolean).slice(0, 5);
-    const src = ['calendar', 'page', 'hook', 'github'].includes(input.source) ? input.source : 'mail';
-    const when = src === 'page' ? { source: src, url: String(input.url || '').trim(), appears: L(input.appears), disappears: L(input.disappears) }
-               : src === 'github' ? { source: src, repo: String(input.repo || '').trim(), events: L(input.events), words: L(input.words) }
-               : src === 'calendar' || src === 'hook' ? { source: src, words: L(input.words) }
-               : { from: L(input.from), subject: L(input.subject), words: L(input.words) };
+    const when = _crewWatchOf(input), src = when.source || 'mail';
     if(!detail) return { text:'A watch needs to say what to do when something matches. Ask the user.', render:null };
     if(src === 'page' && !/^https:\/\//i.test(when.url))
       return { text:'A page watch needs the page\u2019s full https address. Ask the user for it.', render:null };
@@ -389,20 +412,9 @@ async function _crewTool(name, input){
       /* A new time keeps the cadence it has unless a new one was given. A
          change to monthly always carries its schedule: the time it had, or
          the default, said out loud. */
-      let assumedTime = '';
-      if(askedRepeat === 'monthly' && !input.time){
-        const base = item.sched || {};
-        const had = (base.hour != null && base.minute != null) ? String(base.hour).padStart(2,'0') + ':' + String(base.minute).padStart(2,'0') : '';
-        const sc = _crewSchedOf('monthly', Object.assign({ day_of_month: base.dom }, input), had || CREW_DEFAULT_TIME);
-        if(!sc) return { text:'A monthly job needs a day of the month, 1 to 31. Ask the user. Nothing was changed.', render:null };
-        patch.sched = sc; assumedTime = had || CREW_DEFAULT_TIME;
-      } else if(input.time){
-        const cad = askedRepeat || (item.sched && item.sched.cad) || item.repeat || 'daily';
-        const base = item.sched || {};
-        const sc = _crewSchedOf(cad, Object.assign({ days: (base.days || []).map(d => ['sun','mon','tue','wed','thu','fri','sat'][d]), day_of_month: base.dom }, input));
-        if(!sc) return { text:'That time could not be used - give it as 24-hour HH:MM for a daily, weekly or monthly job. Nothing was changed.', render:null };
-        patch.sched = sc;
-      }
+      const moved = _crewNewSched(item, input), assumedTime = moved.assumed || '';
+      if(moved.error) return { text: moved.error, render:null };
+      if(moved.sched){ patch.sched = moved.sched; if(!patch.repeat && moved.sched.cad !== ((item.sched && item.sched.cad) || item.repeat)) patch.repeat = moved.sched.cad === 'daily' ? 'daily' : 'weekly'; }
       if(['suggest','require','auto'].includes(input.approval)) patch.approval = input.approval;
       if(!patch.detail && !patch.repeat && !patch.approval && !patch.sched)
         return { text:'Nothing was actually changed - no new instruction, time, frequency or approval setting was given. Ask the user what they want changed.', render:null };
@@ -554,10 +566,13 @@ async function _sectionTool(name, input){
         : (typeof _cwApprovals==='function' ? _cwApprovals() : []);
     }catch(e){ return { text:_sectionErr(e), render:null }; }
     if(!items.length) return { text:'Nothing is waiting for them. Say they are all caught up.', render:null };
-    items.forEach(a => { _apvSeen[a.id] = a.digest; });
+    const there = !!(window.AMV_API && AMV_API.live);
+    items.forEach(a => { _apvSeen[a.id] = { digest: a.digest, title: String(a.title || ''), to: a.actionType === 'send' ? String(a.destination || '') : '' }; });
     return { text:'Waiting for their approval (' + items.length + '):\n'
       + items.map(a => '- [' + a.id + '] ' + String(a.title||'Untitled').slice(0,120)
-          + (a.actionType === 'send' ? ' - APPROVING THIS SENDS IT' : ' - review only')
+          + (a.actionType !== 'send' ? ' - review only, nothing is sent'
+             : there ? ' - APPROVING THIS EMAILS IT TO THEIR OWN ADDRESS (' + (a.destination || 'the one they sign in with') + '), to nobody else'
+             : ' - AMV cannot send this one: they open it in their own mail app from Crew')
           + (a.preview ? '\n    ' + String(a.preview).replace(/\s+/g,' ').slice(0,200) : '')).join('\n')
       + '\n\nNothing here has been sent. Read them the summary of the one they care about before doing anything with it.', render:null };
   }
@@ -569,7 +584,7 @@ async function _sectionTool(name, input){
     let d;
     try{
       if(!(window.AMV_API && AMV_API.live && typeof AMV_API.actApproval==='function')) throw new Error('not-connected');
-      d = await AMV_API.actApproval(id, action, _apvSeen[id]);
+      d = await AMV_API.actApproval(id, action, (_apvSeen[id] || {}).digest);
     }catch(e){ return { text:_sectionErr(e), render:null }; }
     try{ if(typeof S!=='undefined' && S.tab==='crew' && typeof renderCrewView==='function') renderCrewView(); }catch(e){}
     if(action === 'reject') return { text:'Rejected and discarded. It will not be sent.', render:null };
@@ -578,7 +593,8 @@ async function _sectionTool(name, input){
        path was rebuilt to stop, so it is repeated honestly here. */
     if(d && d.delivered === false)
       return { text:'Approved - but it could NOT be delivered, because this deployment has no email provider connected. Tell the user it is approved and still undelivered, and that connecting email in Settings is what fixes it. Do not say it was sent.', render:null };
-    if(d && d.delivered === true) return { text:'Approved and sent.', render:null };
+    if(d && d.delivered === true) return { text:'Approved, and AMV emailed it to their own address. It went to nobody else.', render:null };
+    if(d && d.found === false) return { text:'Nothing was sent: AMV no longer holds that item. It may have been decided on another device. Tell the user, and call approvals_list again.', render:null };
     return { text:'Approved. It was a review-only item, so there was nothing to send - it is simply resolved.', render:null };
   }
 
@@ -664,7 +680,7 @@ async function _ctxBuildHandoff(kind){
      gave A's title and text with B's id. */
   const srcId = kind === 'chat' ? (S.cur || null) : null;
   if(kind === 'dev'){
-    title = 'Dev session';
+    title = T('Coding');
     convo = (_DEV.log||[]).map(m=>(m.role==='user'?'User: ':'AMV: ')+(m.text||'')).join('\n');
     const proj = _DEV.project||{};
     const paths = Object.keys(proj);

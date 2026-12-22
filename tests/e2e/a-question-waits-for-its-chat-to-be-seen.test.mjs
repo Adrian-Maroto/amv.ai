@@ -39,13 +39,13 @@ section('the question says which request asked');
 const q = await page.evaluate(async () => {
   const p = _confirmModelTool('memory_add', { text: 'Pays rent on the 1st' }, { convId: S.cur });
   let body = '';
-  for (let i = 0; i < 40 && !body; i++) { await new Promise(r => setTimeout(r, 50)); const m = [...document.querySelectorAll('#ovr, .ov, [role=dialog]')].map(x => x.textContent).join(' '); if (/Allow the assistant/.test(m)) body = m; }
+  for (let i = 0; i < 40 && !body; i++) { await new Promise(r => setTimeout(r, 50)); const m = [...document.querySelectorAll('#ovr, .ov, [role=dialog]')].map(x => x.textContent).join(' '); if (/Remember something about you for good\?/.test(m)) body = m; }
   const deny = [...document.querySelectorAll('button')].find(b => /^\s*Deny\s*$/.test(b.textContent));
   if (deny) deny.click();
   const allowed = await p;
   return { body: body.replace(/\s+/g, ' '), allowed };
 });
-ok(/In "Rent reminder", for your request: "Remind me to pay rent every month"/.test(q.body), 'the chat and the request it answers are named', q.body.slice(0, 240));
+ok(/In “Rent reminder”, for your request: “Remind me to pay rent every month”/.test(q.body), 'the chat and the request it answers are named', q.body.slice(0, 240));
 ok(/Pays rent on the 1st/.test(q.body), 'with the exact thing it will do', q.body.slice(0, 400));
 ok(q.allowed === false, 'and Deny still refuses', q.allowed);
 

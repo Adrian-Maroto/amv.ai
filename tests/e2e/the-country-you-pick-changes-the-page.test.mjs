@@ -62,8 +62,7 @@ const CW_N = await page.evaluate(() => CW_WORLD_COUNTRIES.length);
 
 section('The list is for the country you are in, led by its own work');
 {
-  await page.evaluate(() => setTab('crew'));
-  await page.waitForTimeout(600);
+  await page.evaluate(async () => { setTab('crew'); await __amvCards(); });
   const a = await catalogue();
   ok(/^Jobs for .*United States/.test(a.head), 'headed for where the visitor is', a.head);
   ok(a.top.filter(t => /^US /.test(t)).length === 2, 'led by the work written for that country', a.top);
@@ -92,13 +91,13 @@ section('A server that never says where you are does not leave the list waiting'
 
 section('A different country changes the list');
 {
-  await page.evaluate(() => (_cwSetCountry('UZ'), renderCrewView()));
-  await page.waitForTimeout(500);
+  await page.evaluate(async () => { _cwSetCountry('UZ'); renderCrewView(); await __amvCards(); });
+  await page.waitForTimeout(300);
   const a = await catalogue();
   ok(/Uzbekistan/.test(a.head), 'the heading names Uzbekistan', a.head);
   ok(a.top.some(t => /^UZ /.test(t)), 'led by work that only exists there', a.top);
-  await page.evaluate(() => (_cwSetCountry('JP'), renderCrewView()));
-  await page.waitForTimeout(500);
+  await page.evaluate(async () => { _cwSetCountry('JP'); renderCrewView(); await __amvCards(); });
+  await page.waitForTimeout(300);
   const b = await catalogue();
   ok(/Japan/.test(b.head) && b.top.some(t => /^JP /.test(t)), 'and Japan’s own work when it is Japan', b.top);
   ok(!b.all.some(t => /^UZ /.test(t)), 'with none of the last country left anywhere in the list', b.all.filter(t => /^UZ /.test(t)));
@@ -106,8 +105,8 @@ section('A different country changes the list');
 
 section('A country with nothing written for it borrows nothing');
 {
-  await page.evaluate(() => (_cwSetCountry('MN'), renderCrewView()));
-  await page.waitForTimeout(500);
+  await page.evaluate(async () => { _cwSetCountry('MN'); renderCrewView(); await __amvCards(); });
+  await page.waitForTimeout(300);
   const c = await catalogue();
   ok(/Mongolia/.test(c.head) && c.all.length > 0, 'Mongolia still gets a list', c.head);
   ok(!c.all.some(t => /^(JP|UZ|US) /.test(t)), 'none of it another country’s', c.all.filter(t => /^(JP|UZ|US) /.test(t)));
@@ -116,11 +115,11 @@ section('A country with nothing written for it borrows nothing');
 section('Every other country is one press away');
 {
   const r = await page.evaluate(async () => {
-    (_cwSetCountry('US'), renderCrewView()); await new Promise(res => setTimeout(res, 300));
+    _cwSetCountry('US'); renderCrewView(); await __amvCards();
     cjCountry(); for (let i = 0; i < 40 && !document.getElementById('ccp-list'); i++) await new Promise(res => setTimeout(res, 50));
     const n = document.querySelectorAll('#ccp-list [data-ccp]').length;
     document.querySelector('#ccp-list [data-ccp="JP"]').click();
-    await new Promise(res => setTimeout(res, 500));
+    await new Promise(res => setTimeout(res, 300)); await __amvCards();
     const titles = (_cjList() || []).map(j => j.title);
     const out = { n, titles: titles.slice(0, 8), jp: titles.filter(t => /^JP /.test(t)).length, other: titles.filter(t => /^(UZ|US) /.test(t)).length,
       mine: loadStr('amv_cw_country') === 'JP', head: document.getElementById('cx-jobs-h').textContent };

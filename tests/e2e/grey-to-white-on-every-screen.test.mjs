@@ -36,6 +36,7 @@ for (const theme of ['dark', 'light']) {
   const seen = { labels: 0, nav: 0, cardHeads: 0, coding: 0, tiles: 0 };
   for (const t of screens) {
     await page.evaluate((t) => setTab(t), t);
+    if (t === 'crew') await page.evaluate(() => __amvCards());
     await page.waitForTimeout(900);
     const r = await scan();
     section(theme + ' - ' + t);

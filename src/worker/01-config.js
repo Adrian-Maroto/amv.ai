@@ -131,6 +131,11 @@ const SECURITY_HEADERS = {
    It is a DEFAULT, not a policy: `extra` spreads last, so the handful of
    genuinely public answers that opt into `public, max-age=...` - the pricing
    page's counts, the model catalogue, the public config - still win. */
+/* A REFUSAL WITH A NAME IN IT, SAID IN ANY LANGUAGE (Dec 22). The page finds our
+   sentences in the reader's language by the whole sentence (a number in one is
+   allowed for), so one with somebody's domain in the middle was never found. It
+   goes out filled in, as before, and with its pattern and what fills it. */
+const _say = (pattern, ...fills) => ({ error: fills.reduce((s, v, i) => s.split('{' + i + '}').join(String(v)), pattern), errorT: [pattern, ...fills] });
 const json = (o, s = 200, extra) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...CORS, ...SECURITY_HEADERS, ...(extra || {}) } });
 
 /* ---- model catalog: maps AMV model -> real engine + cost + min plan ---- */

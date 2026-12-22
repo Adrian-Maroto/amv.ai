@@ -63,7 +63,7 @@ section('Nobody configured it: say that');
 {
   const r = await tapGoogle('');
   ok(r.found, 'the button is on the sign-up sheet', r.found);
-  ok(/isn.t enabled yet/i.test(r.toast),
+  ok(/not switched on yet/i.test(r.toast),
      'an unconfigured deployment says it is not set up', r.toast.slice(0, 90));
 }
 
@@ -73,7 +73,7 @@ section('It IS configured and the network blocked it: say THAT instead');
   ok(r.found, 'the button is still there', r.found);
   ok(/blocking accounts\.google\.com/i.test(r.toast),
      'the message names the network, not AMV\'s configuration', r.toast.slice(0, 120));
-  ok(!/isn.t enabled yet/i.test(r.toast),
+  ok(!/not switched on yet/i.test(r.toast),
      'and does NOT claim the owner forgot to switch it on - the fault this fixes',
      r.toast.slice(0, 120));
   ok(/email/i.test(r.toast),

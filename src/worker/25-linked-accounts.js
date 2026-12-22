@@ -257,7 +257,7 @@ async function linkInvite(request, env){
   const body = await request.json().catch(() => ({}));
   const owner = String(body.owner || '').trim().toLowerCase();
   const scopes = Array.isArray(body.scopes) ? body.scopes.slice(0, 12).map(String) : [];
-  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(owner)) return json({ error:'valid email required' }, 400);
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(owner)) return json({ error:'Enter a valid email address.' }, 400);
   if(owner === user.email) return json({ error:'that is your own account' }, 400);
   if(!scopes.length) return json({ error:'at least one permission is required' }, 400);
   /* FAMILY IS THE ONLY LINK THERE IS.
@@ -1163,7 +1163,7 @@ async function abuseClear(request, env){
   const body = await request.json().catch(()=>({}));
   { const g = await _adminGate(request, env, 'abuse.clear', 60, 2000); if (g) return g; }
   const email = String(body.email||'').toLowerCase();
-  if(!email) return json({ error:'email required' }, 400);
+  if(!email) return json({ error:'Enter a valid email address.' }, 400);
   const rec = await DB.get(env, 'abuse', email);
   if(!rec) return json({ error:'not found' }, 404);
   /* Same mismatch: abuse records are written through DB, so clearing one has to

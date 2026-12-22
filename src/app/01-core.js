@@ -973,7 +973,7 @@ const AMV_API = {
            once, rather than leaving every screen to fail with a message. */
         if(this._refreshDenied){ try{ if(typeof _askToSignInAgain === 'function') _askToSignInAgain(); }catch(e){} }
       }
-      throw new Error('Session expired - sign in again');
+      throw new Error(_SESSION_OVER);
     }
     return r;
   },
@@ -1024,7 +1024,7 @@ const AMV_API = {
        separates "this deployment has no captcha" from "it has one and the
        browser could not produce a token". keyCreate already carries the code
        through for the same reason. */
-    { const e=new Error(_refusalText(d, 'Login failed')); if(d.code) e.code=d.code; throw e; }
+    { const e=new Error(_refusalText(d, 'That did not work. Try again.')); if(d.code) e.code=d.code; throw e; }
   },
   /* COMPANY SIGN-IN. Where to send somebody who typed their work address -
      {sso:false} when their company has not set it up - and then the code
@@ -1041,7 +1041,7 @@ const AMV_API = {
     const r = await this._fetch('/auth/sso/finish', {method:'POST', body:JSON.stringify({ code, state })});
     const d = await r.json().catch(()=>({}));
     if(r.ok && d.token){ this._setTokens(d); return d; }
-    { const e=new Error(_refusalText(d, 'Your company\u2019s sign-in did not finish. Nothing was signed in.')); if(d.code) e.code=d.code; throw e; }
+    { const e=new Error(_refusalText(d, 'AMV could not finish signing you in just now. Nothing was signed in. Try again in a moment.')); if(d.code) e.code=d.code; throw e; }
   },
   _setTokens(d){
     /* A session is in hand: whatever the server said about the last one is over. */
@@ -1134,7 +1134,7 @@ const AMV_API = {
           /* Ended by the team's rule, not by anything going wrong: say so, so
              the sign-in sheet that follows is not a mystery. */
           if(r.status === 401){ try{ const d = await r.clone().json(); if(d && d.code === 'session_expired' && typeof toast === 'function')
-            toast(T('Your team asks everyone to sign in again every {n} days. Sign in to carry on.').replace('{n}', String(+d.days || '')), 'info', 8000); }catch(e){} }
+            toast(_refusalText(d), 'info', 8000); }catch(e){} }
           return false;
         }
         const d = await r.json().catch(()=>({}));
@@ -1298,7 +1298,7 @@ const AMV_API = {
     const d = await r.json().catch(()=>({}));
     if(d.token){ this._setTokens(d); return d; }
     if(d.needsCode && d.challenge) return d;     // the emailed code finishes it
-    { const e=new Error(_refusalText(d, 'Signup failed')); if(d.code) e.code=d.code; throw e; }
+    { const e=new Error(_refusalText(d, 'That did not work. Try again.')); if(d.code) e.code=d.code; throw e; }
   },
 
   /* The emailed code that finishes a sign-in or sign-up (/auth/login/verify).
@@ -1328,7 +1328,7 @@ const AMV_API = {
     const b = (s) => { const t = String(s).replace(/-/g, '+').replace(/_/g, '/'); const x = atob(t + '='.repeat((4 - t.length % 4) % 4)); const u = new Uint8Array(x.length); for(let i = 0; i < x.length; i++) u[i] = x.charCodeAt(i); return u.buffer; };
     const e = (buf) => { let s = ''; for(const x of new Uint8Array(buf)) s += String.fromCharCode(x); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
     const o = await (await this._fetch('/auth/passkey/options', {method:'POST', body:JSON.stringify({purpose})})).json().catch(()=>({}));
-    if(!o.cid){ const er=new Error(_refusalText(o, 'Passkeys are not available right now.')); er.code=o.code; throw er; }
+    if(!o.cid){ const er=new Error(_refusalText(o, 'Passkeys are not available here yet.')); er.code=o.code; throw er; }
     const pk = Object.assign({}, o.publicKey, { challenge: b(o.publicKey.challenge) });
     if(Array.isArray(o.publicKey.allowCredentials)) pk.allowCredentials = o.publicKey.allowCredentials.map(c => ({ type: c.type, id: b(c.id) }));
     const c = await navigator.credentials.get(signal ? { publicKey: pk, signal } : { publicKey: pk });
@@ -1345,7 +1345,7 @@ const AMV_API = {
     const b = (s) => { const t = String(s).replace(/-/g, '+').replace(/_/g, '/'); const x = atob(t + '='.repeat((4 - t.length % 4) % 4)); const u = new Uint8Array(x.length); for(let i = 0; i < x.length; i++) u[i] = x.charCodeAt(i); return u.buffer; };
     const e = (buf) => { let s = ''; for(const x of new Uint8Array(buf)) s += String.fromCharCode(x); return btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); };
     const o = await (await this._fetch('/auth/passkey/options', {method:'POST', body:JSON.stringify(Object.assign({ purpose:'signup', email, name }, bot || {}))})).json().catch(()=>({}));
-    if(!o.cid){ const er=new Error(_refusalText(o, 'Passkeys are not available right now.')); er.code=o.code; throw er; }
+    if(!o.cid){ const er=new Error(_refusalText(o, 'Passkeys are not available here yet.')); er.code=o.code; throw er; }
     const p = o.publicKey;
     const c = await navigator.credentials.create({ publicKey: Object.assign({}, p, { challenge: b(p.challenge),
       user: Object.assign({}, p.user, { id: b(p.user.id) }), excludeCredentials: [] }) });
@@ -1534,7 +1534,7 @@ const AMV_API = {
   // jobs / approvals / handoff
   async jobs(){ const r=await this._fetch('/api/jobs'); return (await r.json()).jobs||[]; },
   async toggleJob(id,on){ return this._wrote('/api/jobs',{id,on},'That switch could not be saved.'); },
-  async approvals(){ const r=await this._fetch('/api/approvals'); return (await r.json()).approvals||[]; },
+  async approvals(){ const r=await this._fetch('/api/approvals'), d=await r.json().catch(()=>({})); if(!Array.isArray(d.approvals)) throw new Error(_refusalText(d, T('What is waiting for you could not be read just now.'))); return d.approvals; },
   async actApproval(id,action,digest){ return this._wrote('/api/approvals/act',{id,action,digest}); },
   async pauseAutonomy(paused){ return this._wrote('/auto/pause',{paused:!!paused},'The server did not accept that.'); },
   /* Public on purpose, and unauthenticated: it is an aggregate count of a
@@ -2079,8 +2079,10 @@ try{ window.announce = announce; }catch(e){}
    kind reached the person as its code. This picks the sentence: the message
    when the error is only a code, a plain sentence for the codes that never
    carry one, and the caller's own words when there is nothing better. */
+/* Said in one place, because the net under every request looks for it by name. */
+var _SESSION_OVER = 'Your session has ended. Sign in again to carry on.';
 const _ERR_SAY = {
-  unauthorized: 'Your session has ended. Sign in again to carry on.',
+  unauthorized: _SESSION_OVER,
   forbidden: 'You do not have permission to do that.',
   not_found: 'That could not be found. It may have been removed.',
   busy: 'That is being changed somewhere else right now. Try again in a moment.',
@@ -2091,7 +2093,9 @@ const _ERR_SAY = {
   not_configured: 'That is not set up on this deployment yet.',
 };
 function _refusalText(d, fallback){
-  const e = d && d.error, m = d && d.message;
+  const e = d && d.error, m = d && d.message, p = d && d.errorT;
+  /* A sentence with a name in it comes with its pattern (_say on the server). */
+  if(Array.isArray(p) && typeof p[0] === 'string') return _tf(...p);
   const code = typeof e === 'string' && /^[a-z][a-z0-9_]*$/.test(e);
   if(code && typeof m === 'string' && m.trim()) return m;
   if(code) return _ERR_SAY[e] ? T(_ERR_SAY[e]) : (fallback || T('That did not work. Try again.'));
@@ -2100,6 +2104,14 @@ function _refusalText(d, fallback){
   return fallback || T('That did not work. Try again.');
 }
 try{ window._refusalText = _refusalText; }catch(e){}
+/* THE REASON, AFTER THE SENTENCE IT BELONGS TO, in the person's language (Dec 22).
+   It used to be glued into the middle - "could NOT be registered (reason), so for
+   now..." - which made one sentence no dictionary could hold. A browser's own
+   words for a lost connection explain nothing to anybody and are left out. */
+function _whySaid(e){
+  const m=String((e && e.message) || (typeof e==='string' ? e : '')).trim();
+  return !m || m==='not-connected' || /^(failed to fetch|load failed|network ?error\b.*|aborted)$/i.test(m) ? '' : ' '+T(m.slice(0,300));
+}
 
 /* ONE LOADER FOR THE PARTS OF THE APP FETCHED ON DEMAND (audit #40).
    `here()` says whether the file has arrived - a function it declares, a
@@ -2156,9 +2168,15 @@ function _lazyScreen(file, standIn, name, title){
    once the oldest plain notice goes first, an error only after those, and one
    carrying an Undo is never pushed out. */
 function _toastOut(t){ clearTimeout(t._tm); t.classList.add('out'); setTimeout(() => t.remove(), 200); }
+/* A NOTICE IS LOOKED UP HERE, once, for all of them (Dec 22). Each caller had to
+   remember T(), most did not, and the box they are drawn in was outside the part of
+   the page the translator walks - so "Link copied" was English in every language,
+   with its translation sitting in the dictionary. */
+const _sayT = m => { try{ return T(m); }catch(e){ return m; } };   // before the dictionary's own module has run there is only English
 function toast(msg, type='info', dur=3000) {
   const wrap = $('toast-wrap');
   if (!wrap) return;
+  msg = _sayT(msg);
   const live = [...wrap.children].filter(x => !x.classList.contains('out'));
   const same = live.find(x => x._msg === msg && x._type === type);
   if (same){ clearTimeout(same._tm); same._tm = setTimeout(() => _toastOut(same), dur); announce(msg); return; }
@@ -2179,10 +2197,11 @@ function toast(msg, type='info', dur=3000) {
    then the toast dismisses. Used so a Reject/Delete is recoverable. */
 function toastAction(msg, actionLabel, fn, dur=6000){
   const wrap=$('toast-wrap'); if(!wrap){ return; }
+  msg=_sayT(msg); actionLabel=_sayT(actionLabel);
   const t=document.createElement('div'); t.className='toast info toast-act';
   t.innerHTML='<div class="ticon">↩</div><span>'+escH(msg)+'</span><button class="toast-btn">'+escH(actionLabel)+'</button>';
   wrap.appendChild(t);
-  announce(msg + '. ' + actionLabel + ' available.');
+  announce(msg + ' ' + actionLabel);
   let done=false;
   const kill=()=>{ if(done) return; done=true; t.classList.add('out'); setTimeout(()=>t.remove(),200); };
   t.querySelector('.toast-btn').addEventListener('click',()=>{ try{ fn(); }catch(e){} kill(); });
@@ -2747,11 +2766,11 @@ function _showStatusBar(msg, opts){
     bar.innerHTML='';
     const m=document.createElement('span');
     m.className='offline-bar-msg';
-    m.textContent=msg;
+    m.textContent='\u26A0 '+_sayT(msg);   // outside #app, so looked up here, as a notice is
     bar.appendChild(m);
     const x=document.createElement('button');
     x.type='button'; x.className='offline-bar-x';
-    x.setAttribute('aria-label','Dismiss this message');
+    x.setAttribute('aria-label',_sayT('Dismiss this message'));
     x.textContent='\u2715';
     /* Dismissing clears the sticky flag too - the person has read it and said
        so, and a notice that comes straight back is not a dismiss. */
@@ -2775,19 +2794,16 @@ function _hideStatusBar(){
    was shipped: every feature failing in its own private way - a dead Load
    stats, a captcha that never appears, a sign-in that says nothing - and
    nowhere saying the one thing they have in common. */
-function _netBlockedNotice(reason){
-  _showStatusBar('\u26A0 This network is blocking AMV from reaching its own server'
-    + (reason ? ' (' + reason + ')' : '')
-    + ', so signing in and anything that needs your account will not work here. '
-    + 'A school or office filter is the usual cause - try a different network, '
-    + 'or a phone on mobile data, to confirm.', { sticky:true });
+function _netBlockedNotice(){
+  _showStatusBar('This network\u2019s security policy is blocking AMV from reaching its own server, so signing in and anything that needs your account will not work here. '
+    + 'A school or office filter is the usual cause. Try a different network, or a phone on mobile data, to confirm.', { sticky:true });
 }
 try{ window._netBlockedNotice=_netBlockedNotice; window._showStatusBar=_showStatusBar; window._hideStatusBar=_hideStatusBar; }catch(e){}
 /* Global offline indicator - shows a banner when the connection drops. */
 function _initOfflineWatch(){
   const show=()=>{
     try{ _setStatusIndicator('offline'); }catch(e){}
-    _showStatusBar('\u26A0 You\u2019re offline - changes are saved locally and will sync when you\u2019re back online.');
+    _showStatusBar('You\u2019re offline. Changes are saved on this device and will sync when you\u2019re back online.');
   };
   const hide=()=>{ _hideStatusBar(); try{ _checkStatus(); }catch(e){} };
   try{
@@ -2882,7 +2898,7 @@ function _initErrorBoundary(){
     window.addEventListener('unhandledrejection',(ev)=>{
       const msg = ev && ev.reason && (ev.reason.message || ev.reason);
       // session-expiry is already handled with its own UX; don't double-toast
-      if(String(msg).indexOf('Session expired')>=0) return;
+      if(String(msg).indexOf(_SESSION_OVER)>=0) return;
       softNotify(msg);
       try{ _errQueue('rejection', 'promise', (ev&&ev.reason)||{message:String(msg)}); }catch(e){}
     });
@@ -3029,7 +3045,7 @@ try{
           /* Page level, not just the sign-up form. If the origin is refused
              then chat, Crew, payments and sign-in are all refused with it, and
              each of those was failing in its own private way. */
-          _netBlockedNotice("this network's security policy");
+          _netBlockedNotice();
         }
       }
     }catch(_){}

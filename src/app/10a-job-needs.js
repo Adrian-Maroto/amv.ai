@@ -2185,6 +2185,23 @@ function _cwJobsBody(jobs, jobCard){
 
 function _cwApprovals(){ return load('amv_cw_approvals') || []; }
 function _cwSaveApprovals(a){ store('amv_cw_approvals', a); }
+/* THE SERVER'S ITEM, WHOLE (Dec 22). Five fields of each one were kept, and not
+   what approving it does, who gets it, when it lapses or which job made it. So an
+   email that cannot be called back was a card that read "You can undo this" and
+   "AMV cannot tell how old this is", asked "Approve to complete this action." and
+   answered "Done". The list was also replaced, so a draft made on this device was
+   deleted by the first look at the server's.
+
+   `srv` marks what the server holds. One of those that is no longer on its list was
+   decided somewhere else, and goes. One edited here that the server has not taken
+   yet stays as it was edited: _apvSend hands the edit over before anything is sent. */
+function _apvMerge(list){
+  const was=_cwApprovals().filter(a=>a&&a.id), mine=new Map(was.map(a=>[a.id,a])), on=new Set();
+  const theirs=list.filter(a=>a&&a.id).map(a=>{ on.add(a.id); const m=mine.get(a.id);
+    return m&&/^(pending|failed)$/.test(String(m._editSync||'')) ? m
+      : Object.assign({}, a, { srv:1, preview:String(a.preview||'').slice(0, a.result&&a.result.body ? 200 : 4000) }); });
+  return was.filter(a=>!on.has(a.id)&&!a.srv&&!a.digest).concat(theirs);
+}
 
 async function _crewSyncLive(){
   if(!(window.AMV_API && AMV_API.live)) return;
@@ -2193,7 +2210,8 @@ async function _crewSyncLive(){
   const _cwSyncBefore = JSON.stringify([load('amv_cw_jobs') || [], load('amv_cw_approvals') || []]);
   try{
     const jobs=await AMV_API.jobs();
-    const appr=await AMV_API.approvals();
+    /* A list that could not be read is not an empty one: what is here stays. */
+    let appr=null; try{ appr=await AMV_API.approvals(); }catch(e){ _logErr('approvals', e); }
     /* MERGED into the catalogue, not substituted for it.
 
        The server holds a row only for jobs that have ever been switched on.
@@ -2224,7 +2242,7 @@ async function _crewSyncLive(){
         });
       }));
     }
-    if(appr){ store('amv_cw_approvals', appr.map(a=>({id:a.id,icon:a.icon,title:a.title,preview:a.preview,digest:a.digest}))); }
+    if(Array.isArray(appr)) _cwSaveApprovals(_apvMerge(appr));
     /* ONLY IF THEY ARE STILL LOOKING AT IT.
 
        This is fired when the tab opens and answers whenever the network

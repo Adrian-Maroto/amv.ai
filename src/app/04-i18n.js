@@ -660,6 +660,9 @@ function T(s){ const code=_lang(); if(code==='auto'||code==='en') return s; let 
     if(te&&te[code]) return te[code].replace(/\{(\d+)\}/g,(m,n)=>nums[+n]!=null?nums[+n]:m);
   }
   return s; }
+/* T() for a sentence with things in it: _tf('Added to {0}', name). They go in after
+   the look-up, so a name is never taken for a word to translate. */
+function _tf(s, ...v){ return v.reduce((o, x, i) => o.split('{' + i + '}').join(String(x)), T(s)); }
 function _applyDir(){ try{ const code=_lang(); document.documentElement.dir=(RTL_LANGS.indexOf(code)>=0?'rtl':'ltr'); document.documentElement.lang=(code==='auto'?'en':code); }catch(e){} }
 /* Translate the static UI chrome. Stores each element's English source once,
    then re-applies T() on every language change so switching is reversible. */
@@ -677,11 +680,11 @@ let _i18nBusy=false, _i18nObserver=null, _i18nRaf=0;
    #ovr - so translating only #app left all of them stuck in English. */
 function _i18nRoots(){
   const out=[];
-  ['app','ovr'].forEach(id=>{ const el=document.getElementById(id); if(el) out.push(el); });
+  ['app','ovr','toast-wrap'].forEach(id=>{ const el=document.getElementById(id); if(el) out.push(el); });
   /* The cookie notice is appended to the body as well, and it is the first
      thing a visitor reads - it stayed English in every language until the
      Build 17 audit's right-to-left screenshots showed it (B17-029). */
-  document.querySelectorAll('.prof-menu,.ctxm,#cookie-consent-banner,.skip-link').forEach(el=>{ if(out.indexOf(el)<0) out.push(el); });
+  document.querySelectorAll('.prof-menu,.ctxm,#cookie-consent-banner,.skip-link,.shared-view').forEach(el=>{ if(out.indexOf(el)<0) out.push(el); });
   return out;
 }
 function _i18nCache(){ try{ return load('amv_i18n_cache')||{}; }catch(e){ return {}; } }

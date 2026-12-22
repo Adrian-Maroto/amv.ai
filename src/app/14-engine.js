@@ -1346,7 +1346,7 @@ function renderLabView(){
         <div class="lab-chat" id="lab-chat">
           <div class="lab-chat-log" id="lab-chat-log"></div>
           <div class="lab-chat-in">
-            <textarea id="lab-ask" rows="1" placeholder="Tell Lab what to do next\u2026"></textarea>
+            <textarea id="lab-ask" rows="1" placeholder="${escH(T('What should AMV do with this code?'))}"></textarea>
             <button id="lab-ask-go" class="lab-ask-go" title="Send"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 2 11 13M22 2l-7 20-4-9-9-4z"/></svg></button>
           </div>
         </div>
@@ -1605,7 +1605,7 @@ function renderLabView(){
     _sessNew('lab');
     _resetToolState('lab');
     renderLabView();
-    toast('New Lab session','info',2000);
+    toast(T('New session'),'info',2000);
   });
   on($('lab-run'),'click',_labRun);
   on($('lab-debug'),'click',_labDebug);
@@ -1748,7 +1748,7 @@ async function _labDeploy(){
   if(!code.trim()){ toast('Nothing to publish - load some code first.','info',3500); return; }
   const looksLikePage = _LAB.lang==='html' || /<html|<!doctype|<body|<div/i.test(code);
   if(!looksLikePage){
-    toast('Publishing works for web pages. Switch the language to HTML, or build a page in Dev.','info',5000);
+    toast(T('Publishing works for web pages. Switch the language to HTML, or build a page in Coding.'),'info',5000);
     return;
   }
   if(!(window.AMV_API && AMV_API.live && AMV_API.hasSession)){
@@ -1841,7 +1841,7 @@ async function _labAsk(){
   if(_LAB.busy) return;
   const codeEl=$('lab-code');
   const code=(codeEl&&codeEl.value)||'';
-  if(!code.trim()){ toast('Paste or upload some code first - then tell Lab what to do with it.','info',4500); return; }
+  if(!code.trim()){ toast(T('Paste or upload some code first, then say what to do with it.'),'info',4500); return; }
 
   ta.value=''; ta.style.height='auto';
   _LAB.chat=_LAB.chat||[];
@@ -1859,7 +1859,7 @@ async function _labAsk(){
        anything larger is changed by exact find-and-replace edits, applied only
        when each one matches exactly once. */
     const whole = code.length <= LAB_WHOLE_FILE_MAX;
-    const sys = 'You are AMV Lab, working on the user\u2019s code with them. You can SEE their code and the last output.\n'+
+    const sys = 'You are AMV, working on the user\u2019s code with them. You can SEE their code and the last output.\n'+
       (whole
         ? 'If the answer requires changing the code, return the COMPLETE updated file inside one fenced code block, then your reply to the person: what you changed and why.'+_REPLY_RULE+'\n'+
           'If no code change is needed, just answer clearly. Never return fragments or diffs - always the whole file when you change it.'
@@ -2245,9 +2245,9 @@ async function _scheduleTask(t){
        means it is waiting in Tasks and they do. */
     if(typeof toast==='function'){
       const emailed = d.item && d.item.notify === 'email';
-      toast(emailed
-        ? 'Scheduled - it runs on its own and the result is emailed to you.'
-        : 'Scheduled - it runs on its own, and the result will be waiting in Tasks.',
+      toast(T(emailed
+        ? 'Scheduled. It runs on its own and the result is emailed to you.'
+        : 'Scheduled. It runs on its own, and the result will be waiting in Tasks.'),
         'success', 4500);
     }
     return d.item;
@@ -2264,23 +2264,23 @@ async function _scheduleTask(t){
        plan without dragging them to the plans tab, and leaves scheduling
        enabled, because they can still schedule the moment they delete one. */
     if(e.code === 'job_limit'){
-      const m = e.message || 'You are at your plan\u2019s background-job limit.';
+      const m = T(e.message || 'You are at your plan\u2019s background-job limit.');
       if(typeof toastAction==='function')
-        toastAction(m, 'See plans', ()=>{ try{ setTab('plans'); }catch(_){} }, 9000);
+        toastAction(m, T('See plans'), ()=>{ try{ setTab('plans'); }catch(_){} }, 9000);
       else if(typeof toast==='function') toast(m,'info',7000);
       return null;
     }
     if((typeof _isPlanRefusal==='function' && _isPlanRefusal(e)) || /paid plan/i.test(e.message||'')){
       _AUTO_CAN_SCHEDULE = false;
-      if(typeof toast==='function') toast(e.message || 'Background automations need a paid plan.','info',7000);
+      if(typeof toast==='function') toast(T(e.message || 'Running work in the background is part of a paid plan.'),'info',7000);
       try{ if(typeof setTab==='function'){ S.tab='plans'; setTab('plans'); } }catch(_){}
       return null;
     }
     if(e.message === 'not-connected'){
       if(typeof toast==='function')
-        toast('Connect the AMV engine in Settings so automations can run in the background.','error',6000);
+        toast(T('Jobs in the background need AMV’s servers, and this copy of AMV is not connected to them. Nothing was set up.'),'error',6000);
     } else {
-      if(typeof toast==='function') toast('Could not schedule: '+e.message,'error',5000);
+      if(typeof toast==='function') toast(T('That was not scheduled.')+_whySaid(e),'error',6000);
     }
     return null;
   }

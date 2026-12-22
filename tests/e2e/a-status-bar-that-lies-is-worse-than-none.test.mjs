@@ -94,7 +94,7 @@ section('Coming back online takes it away - the whole bug, in one assertion');
 
 section('A backend this network refuses is a different kind of problem');
 {
-  await page.evaluate(() => _netBlockedNotice("this network's security policy"));
+  await page.evaluate(() => _netBlockedNotice());
   await page.waitForTimeout(200);
   const s = await seen();
   ok(s.visible, 'it is announced at page level, once', s);

@@ -259,7 +259,7 @@ section('The consent prompt says where the request may have come from');
      nothing that outlives those calls. */
   const bAt = consentSrc.indexOf('async function _consentBatch');
   const batch = consentSrc.slice(bAt, consentSrc.indexOf('\n}', bAt) + 2);
-  ok(bAt > 0 && /triggered by content it read/i.test(batch) && /'Allow all ' \+ calls\.length/.test(batch) && /'Ask one by one'/.test(batch),
+  ok(bAt > 0 && /triggered by content it read/i.test(batch) && /_tf\('Allow all \{0\}', calls\.length\)/.test(batch) && /T\('Ask one by one'\)/.test(batch),
      'asked together, the calls carry the same warning, and the other answer is to be asked one by one', batch.length);
   ok(!/always|this chat|from now on|remember/i.test(batch.replace(/\/\*[\s\S]*?\*\//g, '')), 'and no answer lasts beyond these calls', true);
 }

@@ -131,6 +131,11 @@ const SECURITY_HEADERS = {
    It is a DEFAULT, not a policy: `extra` spreads last, so the handful of
    genuinely public answers that opt into `public, max-age=...` - the pricing
    page's counts, the model catalogue, the public config - still win. */
+/* A REFUSAL WITH A NAME IN IT, SAID IN ANY LANGUAGE (Dec 22). The page finds our
+   sentences in the reader's language by the whole sentence (a number in one is
+   allowed for), so one with somebody's domain in the middle was never found. It
+   goes out filled in, as before, and with its pattern and what fills it. */
+const _say = (pattern, ...fills) => ({ error: fills.reduce((s, v, i) => s.split('{' + i + '}').join(String(v)), pattern), errorT: [pattern, ...fills] });
 const json = (o, s = 200, extra) => new Response(JSON.stringify(o), { status: s, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store', ...CORS, ...SECURITY_HEADERS, ...(extra || {}) } });
 
 /* ---- model catalog: maps AMV model -> real engine + cost + min plan ---- */
@@ -5465,8 +5470,8 @@ async function guardAction(env, key, perMin, perDay, label) {
     return json({ error: 'That is temporarily unavailable. Please try again in a moment.', code: r.code }, 503);
   }
   const msg = r.scope === 'day'
-    ? `You've hit the daily limit for ${label}. Try again tomorrow.`
-    : `You're doing that too fast. Give it a moment.`;
+    ? 'You have reached today\u2019s limit for this. Try again tomorrow.'
+    : 'You are doing that too fast. Give it a moment.';
   /* HOW LONG TO WAIT, said rather than left to be guessed.
 
      No 429 in this file carried Retry-After, and the client retries a 429 with
@@ -5479,7 +5484,7 @@ async function guardAction(env, key, perMin, perDay, label) {
   const retryAfter = r.scope === 'day'
     ? Math.max(60, Math.ceil((86400000 - (Date.now() % 86400000)) / 1000))
     : Math.max(1, 60 - Math.floor((Date.now() % 60000) / 1000));
-  return json({ error: msg, code: r.code, retryAfter }, 429, { 'Retry-After': String(retryAfter) });
+  return json({ error: msg, code: r.code, limit: label, retryAfter }, 429, { 'Retry-After': String(retryAfter) });
 }
 
 /* SECONDS UNTIL IT IS WORTH TRYING AGAIN, for a 429 that is not built by
@@ -9568,7 +9573,7 @@ async function teamSso(request, env){
     const domain = _ssoDomain(body.domain);
     if(!domain) return json({ error:'That is not a domain, like yourcompany.com.', code:'bad_domain' }, 400);
     if(SSO_PUBLIC_DOMAINS.has(domain))
-      return json({ error:'Anybody can make an address at ' + domain + ', so it cannot be a company’s domain.', code:'public_domain' }, 400);
+      return json({ ..._say('Anybody can make an address at {0}, so it cannot be a school’s or a company’s domain.', domain), code:'public_domain' }, 400);
     const clientId = String(body.clientId || '').trim();
     const secret = String(body.clientSecret || '');
     if(!clientId || clientId.length > 300) return json({ error:'Put in the client ID your provider gave you.', code:'bad_client' }, 400);
@@ -9580,7 +9585,7 @@ async function teamSso(request, env){
     let sealed = cur && cur.sealed;
     if(secret){
       try{ sealed = await connSeal(env, { s: secret }); }
-      catch(e){ return json({ error:'Company sign-in needs this deployment’s connection key (CONNECT_KEY) to keep the secret safe.', code:'needs_service' }, 503); }
+      catch(e){ return json({ error:'Company sign-in is not ready on this AMV yet.', code:'needs_service' }, 503); }
     }
     /* Changing the domain un-proves it: the proof was for the old one. */
     const sameDomain = !!(cur && cur.domain === domain);
@@ -9614,7 +9619,7 @@ async function teamSso(request, env){
        take it - the first has to let it go. */
     const holder = await env.AMV_KV.get('ssodom:' + cur.domain);
     if(holder && holder !== team.id)
-      return json({ error:'Another AMV team already signs in with ' + cur.domain + '.', code:'domain_taken' }, 409);
+      return json({ ..._say('Another AMV team already signs in with {0}.', cur.domain), code:'domain_taken' }, 409);
     await env.AMV_KV.put('ssodom:' + cur.domain, team.id);
     let out;
     try{ out = await _withTeam(env, team.id, (fresh) => { if(fresh && fresh.sso && fresh.sso.domain === cur.domain){ fresh.sso.verified = true; } return fresh && fresh.sso; }); }
@@ -9755,29 +9760,29 @@ async function authSsoFinish(request, env){
      caller only, before anything is exchanged; one that cannot answer is a
      try-again, never a pass. */
   const spent = await _claimOnceDetail(env, 'ssost', state, SSO_STATE_TTL_S + 60);
-  if(spent.unavailable) return json({ error:'AMV could not finish signing you in just now. Start again in a moment.', code:'sso_busy' }, 503, { 'Retry-After':'5' });
+  if(spent.unavailable) return json({ error:'AMV could not finish signing you in just now. Nothing was signed in. Try again in a moment.', code:'sso_busy' }, 503, { 'Retry-After':'5' });
   if(!spent.claimed) return json({ error:'That sign-in expired or was already used. Start again.', code:'sso_bad_state' }, 400);
   const raw = await env.AMV_KV.get('ssost:' + state);
   if(!raw) return json({ error:'That sign-in expired or was already used. Start again.', code:'sso_bad_state' }, 400);
   try{ await env.AMV_KV.delete('ssost:' + state); }catch(e){ /* already spent by the claim above */ }
   const st = _safeJson(raw) || {};
-  if(Date.now() - (+st.at || 0) > SSO_STATE_TTL_S * 1000) return json({ error:'That sign-in expired. Start again.', code:'sso_bad_state' }, 400);
+  if(Date.now() - (+st.at || 0) > SSO_STATE_TTL_S * 1000) return json({ error:'That sign-in expired or was already used. Start again.', code:'sso_bad_state' }, 400);
   const team = await DB.get(env, 'team', String(st.teamId || ''));
   if(!team || !team.sso || !team.sso.verified) return json({ error:'Your company no longer signs in this way.', code:'sso_off' }, 400);
-  const refuse = (why, msg) => { audit(env, 'sso_refused', { team: team.id, why }); return json({ error: msg, code: why }, 401); };
+  const refuse = (why, msg) => { audit(env, 'sso_refused', { team: team.id, why }); return json({ ...(typeof msg === 'string' ? { error: msg } : msg), code: why }, 401); };
   let disc, secret;
-  try{ disc = await _ssoDiscover(team.sso.issuer); }catch(e){ return json({ error:'Your company’s sign-in could not be reached.', code:'sso_unavailable' }, 503); }
+  try{ disc = await _ssoDiscover(team.sso.issuer); }catch(e){ return json({ error:'Your company’s sign-in could not be reached. Try again, or tell whoever runs it.', code:'sso_unavailable' }, 503); }
   if(disc.issuer !== team.sso.issuer) return refuse('sso_wrong_issuer', 'Your company’s sign-in settings changed. Ask whoever runs it to check them in AMV.');
-  try{ secret = (await connOpen(env, team.sso.sealed)).s; }catch(e){ return json({ error:'Company sign-in is not set up correctly on this deployment.', code:'needs_service' }, 503); }
+  try{ secret = (await connOpen(env, team.sso.sealed)).s; }catch(e){ return json({ error:'Company sign-in is not ready on this AMV yet.', code:'needs_service' }, 503); }
   let tok;
   try{
     const g = await fetchGuarded(disc.token, { method:'POST', headers:{ 'Content-Type':'application/x-www-form-urlencoded', Accept:'application/json' },
       body: new URLSearchParams({ grant_type:'authorization_code', code, redirect_uri:_appRoot(env), client_id:team.sso.clientId,
                                   client_secret:secret, code_verifier:st.verifier }).toString() }, 15000);
-    if(g.blocked) return json({ error:'Your company’s sign-in could not be reached.', code:'sso_unavailable' }, 503);
+    if(g.blocked) return json({ error:'Your company’s sign-in could not be reached. Try again, or tell whoever runs it.', code:'sso_unavailable' }, 503);
     tok = _safeJson(await _rmcpText(g.response, 200000)) || {};
     if(!g.response.ok || !tok.id_token) return refuse('sso_exchange_failed', 'Your company’s system did not confirm the sign-in. Try again.');
-  }catch(e){ return json({ error:'Your company’s sign-in could not be reached.', code:'sso_unavailable' }, 503); }
+  }catch(e){ return json({ error:'Your company’s sign-in could not be reached. Try again, or tell whoever runs it.', code:'sso_unavailable' }, 503); }
   let claims;
   try{ claims = await _ssoVerifyIdToken(tok.id_token, { issuer: team.sso.issuer, clientId: team.sso.clientId, jwks: disc.jwks }, st.nonce); }
   catch(e){ return refuse(String(e.message || 'sso_bad_token'), 'Your company’s system sent a sign-in AMV could not verify, so you were not signed in.'); }
@@ -9785,7 +9790,7 @@ async function authSsoFinish(request, env){
   if(!email) return refuse('sso_no_email', 'Your company’s system did not say which email address this is. Whoever runs it needs to include the email claim.');
   if(claims.email_verified === false || claims.email_verified === 'false') return refuse('sso_unverified', 'Your company’s system says this address is not verified.');
   /* Only the proved domain. The provider is the team's; addresses elsewhere are not. */
-  if(_ssoDomainOf(email) !== team.sso.domain) return refuse('sso_wrong_domain', 'That account is not at ' + team.sso.domain + ', so it cannot sign in through this company.');
+  if(_ssoDomainOf(email) !== team.sso.domain) return refuse('sso_wrong_domain', _say('That account is not at {0}, so it cannot sign in through this company.', team.sso.domain));
   const prior = await env.AMV_KV.get('userteam:' + email);
   if(prior && prior !== team.id){
     const other = await DB.get(env, 'team', prior);
@@ -9805,11 +9810,11 @@ async function authSsoFinish(request, env){
   const verifiedClaim = claims.email_verified === true || claims.email_verified === 'true';
   const bindKey = 'ssosub:' + (await _sha256Hex(iss + '\n' + sub));
   let boundTo = null;
-  try{ boundTo = await env.AMV_KV.get(bindKey); }catch(e){ return json({ error:'AMV could not finish signing you in just now. Start again in a moment.', code:'sso_busy' }, 503, { 'Retry-After':'5' }); }
+  try{ boundTo = await env.AMV_KV.get(bindKey); }catch(e){ return json({ error:'AMV could not finish signing you in just now. Nothing was signed in. Try again in a moment.', code:'sso_busy' }, 503, { 'Retry-After':'5' }); }
   if(boundTo && boundTo !== email)
     return refuse('sso_email_changed', 'Your company’s system now gives this person a different email address than before, so AMV opened neither account. Ask whoever runs AMV for your company to contact support.');
   let existing = null;
-  try{ existing = await DB.getStrict(env, 'acct', email); }catch(e){ return json({ error:'AMV could not finish signing you in just now. Start again in a moment.', code:'sso_busy' }, 503, { 'Retry-After':'5' }); }
+  try{ existing = await DB.getStrict(env, 'acct', email); }catch(e){ return json({ error:'AMV could not finish signing you in just now. Nothing was signed in. Try again in a moment.', code:'sso_busy' }, 503, { 'Retry-After':'5' }); }
   const mismatch = 'This address belongs to an AMV account that your company’s system gave to a different person before, so AMV did not open it. Ask whoever runs AMV for your company to contact support.';
   if(existing){
     const b = existing.sso;
@@ -9836,7 +9841,7 @@ async function authSsoFinish(request, env){
     if(clash) return refuse('sso_subject_mismatch', mismatch);
   }
   try{ if(boundTo !== email) await env.AMV_KV.put(bindKey, email); }
-  catch(e){ return json({ error:'AMV could not finish signing you in just now. Start again in a moment.', code:'sso_busy' }, 503, { 'Retry-After':'5' }); }
+  catch(e){ return json({ error:'AMV could not finish signing you in just now. Nothing was signed in. Try again in a moment.', code:'sso_busy' }, 503, { 'Retry-After':'5' }); }
   if(fed.squatted) audit(env, 'sso_cleared_unconfirmed_password', { team: team.id });
   const acct = fed.acct, created = fed.created;
   if(created){
@@ -9853,7 +9858,7 @@ async function authSsoFinish(request, env){
         team_gone: ['Your company no longer signs in this way.', 400, 'sso_off'],
         in_other_team: ['This account is in another AMV team. Leave it first, then sign in with your company.', 409, 'already_in_team'],
         owns_other_team: ['This account runs another AMV team, so it cannot sign in through your company.', 409, 'already_in_team'],
-        join_incomplete: ['AMV could not finish signing you in. Nothing was changed - please try again.', 503] }[added.code];
+        join_incomplete: ['AMV could not finish signing you in just now. Nothing was signed in. Try again in a moment.', 503] }[added.code];
       return say ? json({ error: say[0], code: say[2] || added.code }, say[1]) : added.res;
     }
   }
@@ -10716,6 +10721,19 @@ function _detailSecrets(text){
    thousand tokens a run. The refusal says why and where long material goes
    instead, rather than "detail too long". */
 const CREW_DETAIL_MAX = 8000;
+/* The refusals more than one door gives, each said one way. */
+const JOB_SAYS_NOTHING = 'Say what the job should do.';
+const JOB_RHYTHM = 'AMV can run a job every hour, day, week or month. Choose one of those.';
+const JOB_NEEDS_PRO = 'Running work in the background is part of Pro. Upgrade and AMV starts doing this on its own.';
+/* At the plan's ceiling: how many it runs, and the two ways out. (A line here
+   used to say the free plan runs one job a week. It runs none: the check above
+   each use answers a free account first.) */
+function _autoAtLimit(budget){
+  return json({ error: budget.max === 1
+      ? 'Your plan runs 1 background job. Remove one to add another, or upgrade for more.'
+      : 'Your plan runs ' + budget.max + ' background jobs. Remove one to add another, or upgrade for more.',
+    code:'job_limit', have: budget.max }, 429);
+}
 function _crewDetailTooLong(){
   return json({ error:'A running job keeps its instructions under ' + CREW_DETAIL_MAX.toLocaleString('en-US')
     + ' characters, because it re-reads them every time it runs. Shorten it, or paste the long material into chat and ask there.',
@@ -10732,7 +10750,7 @@ async function autoCreate(request, env){
      checks one against the other and writes the answer that survives. */
   if(body.pattern === 'second_opinion'){
     const q = String(body.detail || '').trim();
-    if(!q) return json({ error:'detail required' }, 400);
+    if(!q) return json({ error: JOB_SAYS_NOTHING }, 400);
     if(q.length > CREW_DETAIL_MAX - 400) return _crewDetailTooLong();
     body = Object.assign({}, body, { steps: [
       { title: 'Research', kind: 'research', detail: q + '\n\nWork from primary sources: official sites, filings, the people or organisations involved. Name every source.' },
@@ -10808,7 +10826,7 @@ async function autoCreate(request, env){
                 : ['page', 'hook'].includes(_whenSrc(when)) ? [] : ['mail.read'];
   /* An address another service can call needs the key it is sealed with. */
   if(when && _whenSrc(when) === 'hook' && !connConfigured(env))
-    return json({ error:'This deployment does not run jobs from other services.', code:'hook_unavailable' }, 503);
+    return json({ error:'Jobs that another service starts are not switched on here yet.', code:'hook_unavailable' }, 503);
   const uses = [...new Set(asked.concat(derived).concat(whenUse))].slice(0, 4);
   /* WHAT WOULD MAKE THE ANSWER BETTER, kept apart from what it needs.
 
@@ -10819,7 +10837,7 @@ async function autoCreate(request, env){
   const boosts = (Array.isArray(body.boosts)
     ? body.boosts.map(String).filter(u => AUTO_USES_ALLOWED.indexOf(u) >= 0 && uses.indexOf(u) < 0)
     : []).slice(0, 4);
-  if(!detail) return json({ error:'detail required' }, 400);
+  if(!detail) return json({ error: JOB_SAYS_NOTHING }, 400);
   if(detail.length > CREW_DETAIL_MAX) return _crewDetailTooLong();
   /* WHICH OF THE CALLER'S AGENTS DOES THIS (77-agents.js), if any. Looked
      up in the caller's own record, so another account's agent is not found
@@ -10849,7 +10867,7 @@ async function autoCreate(request, env){
   /* 'once' is a job with a time and no repeat: "remind me Friday at 9",
      "check the visa page on the 3rd". See _autoNextAfter for what happens to
      it once its time has come. */
-  if(!AUTO_INTERVALS[repeat] && repeat !== 'once') return json({ error:'invalid repeat interval' }, 400);
+  if(!AUTO_INTERVALS[repeat] && repeat !== 'once') return json({ error: JOB_RHYTHM }, 400);
 
   /* Every account can schedule background work; what differs is how much.
      A free account gets one, weekly, without web search - and is told exactly
@@ -10868,7 +10886,7 @@ async function autoCreate(request, env){
        us a user object without one. Reading the raw field here would refuse a
      paying customer whenever it happened to be missing. */
   if(_planRankOf(budget.plan, user.customCfg) < _planRankOf(AUTO_MIN_PLAN)){
-    return json({ error: 'Running work on a schedule is part of Pro. Upgrade and AMV starts doing this on its own.',
+    return json({ error: JOB_NEEDS_PRO,
                   code: 'plan_required', requires: AUTO_MIN_PLAN,
                   jobs: AUTO_MAX_BY_PLAN[AUTO_MIN_PLAN] }, 402);
   }
@@ -10898,13 +10916,7 @@ async function autoCreate(request, env){
     /* Name the number they have and the number the next plan gives, because
        "you have reached your limit" without either is an error a customer
        cannot act on. */
-    return budget.free
-      ? json({ error:'The free plan runs one job in the background, weekly. Pro runs '+AUTO_MAX_BY_PLAN.pro+
-                     ', as often as every ten minutes.',
-               code:'plan_limit', have: budget.max, next: AUTO_MAX_BY_PLAN.pro }, 402)
-      : json({ error:'Your plan runs '+budget.max+' background job'+(budget.max===1?'':'s')+
-                     '. Remove one to add another, or upgrade for more.',
-               code:'job_limit', have: budget.max }, 429);
+    return _autoAtLimit(budget);
   }
   /* Shaped, not refused. The free tier runs weekly and does not search the web,
      because searching is the expensive part - and it is told so rather than
@@ -11002,13 +11014,7 @@ async function autoCreate(request, env){
      not inflate the count. */
   if(srcId && !overBudget && first) await _jobuseBump(env, srcId, country, first);
   if(overBudget){
-    return budget.free
-      ? json({ error:'The free plan runs one job in the background, weekly. Pro runs '+AUTO_MAX_BY_PLAN.pro+
-                     ', as often as every ten minutes.',
-               code:'plan_limit', have: budget.max, next: AUTO_MAX_BY_PLAN.pro }, 402)
-      : json({ error:'Your plan runs '+budget.max+' background job'+(budget.max===1?'':'s')+
-                     '. Remove one to add another, or upgrade for more.',
-               code:'job_limit', have: budget.max }, 429);
+    return _autoAtLimit(budget);
   }
   /* THE HABIT STEP (Nov 8 audit GROWTH-010): the first job somebody set to
      run again on its own - the step between a first answer and coming back. */
@@ -11018,7 +11024,7 @@ async function autoCreate(request, env){
                 // true only when they asked for email and cannot have it
                 deliveryDowngraded: notify === 'email' && !emailReady,
                 free: budget.free, shaped,
-                shapedWhy: shaped ? 'Free accounts run one automation a week, without live web search. Upgrade for daily or ten-minute runs and live research.' : '' });
+                shapedWhy: shaped ? 'On your plan this runs once a week, without searching the web. Upgrade to run it more often, with live research.' : '' });
 }
 
 /* A TASK IN STEPS, created all at once or not at all.
@@ -11085,7 +11091,7 @@ async function _autoCreateSteps(request, env, user, body){
 
   const budget = await _budgetFor(env, user);
   if(_planRankOf(budget.plan, user.customCfg) < _planRankOf(AUTO_MIN_PLAN)){
-    return json({ error: 'Running work in the background is part of Pro. Upgrade and AMV starts doing this on its own.',
+    return json({ error: JOB_NEEDS_PRO,
                   code: 'plan_required', requires: AUTO_MIN_PLAN, jobs: AUTO_MAX_BY_PLAN[AUTO_MIN_PLAN] }, 402);
   }
   const approval = _autoApprovalOf(body.approval, 'require');
@@ -11733,8 +11739,7 @@ async function autoUpdate(request, env){
     const bad = raw.filter(x => String(x || '').trim() && !_neverNorm(x))
                    .map(x => String(x).trim().slice(0, 60));
     if(bad.length)
-      return json({ error: 'AMV could not read ' + bad.join(', ')
-                         + ' as an address or a domain. Use somebody@example.com, or example.com for everyone there.',
+      return json({ ..._say('AMV could not read {0} as an address or a domain. Use somebody@example.com, or example.com for everyone there.', bad.join(', ')),
                     code: 'bad_never', rejected: bad }, 400);
     const list = [...new Set(raw.map(_neverNorm).filter(Boolean))].slice(0, NEVER_MAX);
     await _withAuto(env, key, (fresh) => { if(fresh) fresh.never = list; }, { items:[], results:[] });
@@ -11827,7 +11832,7 @@ async function autoUpdate(request, env){
       return json({ error:'A step of a task runs once, when the step before it finishes. Change what it does, or delete it.', code:'step_once' }, 409);
     if(typeof body.detail === 'string'){
       const detail = body.detail.trim();
-      if(!detail) return json({ error:'detail required' }, 400);
+      if(!detail) return json({ error: JOB_SAYS_NOTHING }, 400);
       if(detail.length > CREW_DETAIL_MAX) return _crewDetailTooLong();
       /* The same rule on the way in through the side door. A guard only on
          create is not a guard: edit writes to exactly the same field. */
@@ -11840,7 +11845,7 @@ async function autoUpdate(request, env){
     }
     if(body.repeat != null){
       const repeat = String(body.repeat).toLowerCase();
-      if(!AUTO_INTERVALS[repeat]) return json({ error:'invalid repeat interval' }, 400);
+      if(!AUTO_INTERVALS[repeat]) return json({ error: JOB_RHYTHM }, 400);
       items[i].repeat = repeat;
       items[i].interval = AUTO_INTERVALS[repeat];
       /* Next run moves with the new interval rather than keeping a time the old
@@ -11948,7 +11953,7 @@ async function autoPause(request, env){
 function _autoScheduleLabel(item){
   const r = String((item && item.repeat) || '').toLowerCase();
   const named = { '10min': 'every 10 minutes', '30min': 'every 30 minutes',
-                  hourly: 'hourly', daily: 'daily', weekly: 'weekly' };
+                  hourly: 'hourly', daily: 'daily', weekly: 'weekly', monthly: 'monthly' };
   if(named[r]) return named[r];
   const ms = Number(item && item.interval) || 0;
   if(!ms) return '';
@@ -12033,8 +12038,6 @@ async function _enqueueApproval(env, email, item, out){
     id: _approvalId(now),
     icon: item.kind === 'research' ? '\uD83D\uDD0D' : '\u2709\uFE0F',
     title: String(item.detail || 'Scheduled task').slice(0,140),
-    requesting: 'Review the finished result from your scheduled task before it goes out.',
-    project: 'Autonomous',
     actionType: item.notify === 'email' ? 'send' : 'review',
     resultType: 'doc',
     result: { type:'doc', title: String(item.detail||'').slice(0,140), body: String(out||'').slice(0,8000) },
@@ -12069,7 +12072,20 @@ async function _enqueueApproval(env, email, item, out){
   };
   await _withKind(env, 'approvals', email, (rec) => {
     rec.items = (rec.items||[]).concat(entry).slice(-AUTO_APPROVALS_MAX);
+    _apvForget(rec, now);
   }, { items: [] });
+}
+/* WHAT WAS REJECTED IS KEPT FOR AN HOUR, SO "RETURN" CAN BRING IT BACK (Dec 22).
+   The notice after a rejection has always offered it, and the server had thrown
+   the item away: it answered ok to a word it did not know, the screen said
+   "Brought back", and the next look at the list took it off again. The page says
+   `forget` when its notice closes; the hour is for a tab that was shut before
+   that, and ends at the next change to this list. */
+const APV_RETURN_MS = 3600000;
+function _apvForget(rec, now){
+  if(!rec.gone) return;
+  rec.gone = rec.gone.filter(g => g && g.item && now - Number(g.at) < APV_RETURN_MS).slice(-10);
+  if(!rec.gone.length) delete rec.gone;
 }
 
 /* ── A FIGURE NEVER WEARS ANOTHER CURRENCY'S SYMBOL ─────────────────────────
@@ -18721,7 +18737,7 @@ async function linkInvite(request, env){
   const body = await request.json().catch(() => ({}));
   const owner = String(body.owner || '').trim().toLowerCase();
   const scopes = Array.isArray(body.scopes) ? body.scopes.slice(0, 12).map(String) : [];
-  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(owner)) return json({ error:'valid email required' }, 400);
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(owner)) return json({ error:'Enter a valid email address.' }, 400);
   if(owner === user.email) return json({ error:'that is your own account' }, 400);
   if(!scopes.length) return json({ error:'at least one permission is required' }, 400);
   /* FAMILY IS THE ONLY LINK THERE IS.
@@ -19627,7 +19643,7 @@ async function abuseClear(request, env){
   const body = await request.json().catch(()=>({}));
   { const g = await _adminGate(request, env, 'abuse.clear', 60, 2000); if (g) return g; }
   const email = String(body.email||'').toLowerCase();
-  if(!email) return json({ error:'email required' }, 400);
+  if(!email) return json({ error:'Enter a valid email address.' }, 400);
   const rec = await DB.get(env, 'abuse', email);
   if(!rec) return json({ error:'not found' }, 404);
   /* Same mismatch: abuse records are written through DB, so clearing one has to
@@ -19777,7 +19793,19 @@ async function crewApprovalEdit(request, env){
   const item = (rec.items || []).find(a => a.id === id);
   /* Only your own queue is ever read, so there is no id here that could belong
      to somebody else - a wrong one is simply absent. */
-  if(!item) return json({ error:'no such approval' }, 404);
+  if(!item) return json({ error:'This is no longer waiting. It may have been decided on another device.', code:'not_waiting' }, 404);
+
+  /* ONLY WHAT WILL BE HONOURED CAN BE CHANGED (Dec 22). Approving one of these
+     emails it to the account's own address, at that moment - never to an address
+     typed into it, and never later. An edit that said otherwise was saved, shown
+     back as the plan, and not followed: the screen said "Sent", and whoever it
+     named had received nothing. */
+  const sends = item.actionType === 'send', own = String(user.email).toLowerCase();
+  if(sends){
+    const to = [patch.destination, patch.result && typeof patch.result === 'object' ? patch.result.to : ''].map(v => String(v || '').trim().toLowerCase()).filter(Boolean);
+    if(to.some(v => v !== own)) return json({ error: APV_OWN_ADDRESS, code:'own_address_only' }, 400);
+    if(patch.scheduledAt || patch.recurrence) return json({ error:'This is emailed the moment you approve it, so it cannot wait for a time. Approve it when you want it sent.', code:'no_send_time' }, 400);
+  }
 
   const next = Object.assign({}, item);
   for(const k of APPROVAL_PATCH_KEYS){
@@ -19788,6 +19816,7 @@ async function crewApprovalEdit(request, env){
     if(typeof v === 'string'){ next[k] = v.slice(0, 4000); continue; }
     next[k] = v;
   }
+  if(sends){ next.destination = user.email; next.recipients = 1; next.scheduledAt = null; }
   /* A single approval must not be able to fill the record. Checked on the
      ASSEMBLED item, because the patch being small says nothing about the
      result of applying it. */
@@ -19809,24 +19838,58 @@ async function crewApprovalEdit(request, env){
     const at = fresh.items.findIndex(a => a && a.id === id);
     if(at < 0) return null;
     fresh.items[at] = next;
+    _apvForget(fresh, Date.now());
     return next;
   }, { items: [] });
-  if(!saved) return json({ error:'no such approval' }, 404);
+  if(!saved) return json({ error:'This is no longer waiting. It may have been decided on another device.', code:'not_waiting' }, 404);
   return json({ ok:true, approval: Object.assign({}, saved, { digest: await _apvDigest(saved) }) });
 }
 
+const APV_OWN_ADDRESS = 'AMV can only email this to your own address. To send it to somebody else, copy the text, or ask AMV in chat.';
 async function crewApprovalAct(request, env){
   const user = await requireUser(request, env);
   if(!user) return json({ error:'unauthorized' }, 401);
   const { id, action, digest } = await request.json().catch(()=>({}));
   if(!id) return json({ error:'id required' }, 400);
+  /* FOUR WORDS, AND NOTHING ELSE TOUCHES THE LIST (Dec 22). Any other word used
+     to take the item off it and answer ok - `restore` among them, which is how
+     "Return" could only ever have removed something. */
+  if(!['approve', 'reject', 'restore', 'forget'].includes(action)) return json({ error:'action must be approve, reject, restore or forget', code:'bad_action' }, 400);
+  /* The notice that offered Return has closed, so what was rejected is gone now
+     rather than at the end of the hour kept for a tab that was shut. */
+  if(action === 'forget'){
+    await _withKind(env, 'approvals', user.email, (fresh) => {
+      if(!(fresh.gone || []).some(g => g && g.item && g.item.id === id)) return { commit: false };
+      fresh.gone = fresh.gone.filter(g => g && g.item && g.item.id !== id);
+      _apvForget(fresh, Date.now());
+    }, { items: [] });
+    return json({ ok:true, action });
+  }
+  if(action === 'restore'){
+    const back = await _withKind(env, 'approvals', user.email, (fresh) => {
+      _apvForget(fresh, Date.now());
+      if((fresh.items || []).some(a => a && a.id === id)) return { there: true };
+      const at = (fresh.gone || []).findIndex(g => g.item.id === id);
+      if(at < 0) return { commit: false };
+      const [g] = fresh.gone.splice(at, 1);
+      if(!fresh.gone.length) delete fresh.gone;
+      fresh.items = fresh.items || [];
+      fresh.items.splice(Math.min(g.i | 0, fresh.items.length), 0, g.item);
+      return { there: true, job: g.item.fromJob };
+    }, { items: [] });
+    if(!back || !back.there) return json({ error:'This can no longer be brought back.', code:'gone' }, 404);
+    /* A "no" taken back is not a no: a run of them offers to pause the job. */
+    if(back.job) await _withAuto(env, _autoKey(user.email), (fresh) => { const t = fresh && fresh.tally && fresh.tally[back.job]; if(t && t.no > 0) t.no--; }, { items:[], results:[] });
+    audit(env, 'approval_act', { by:user.email, action });
+    return json({ ok:true, action, found:true, delivered:null });
+  }
   const rec = (await DB.get(env, 'approvals', user.email)) || { items:[] };
   const item = (rec.items || []).find(a => a.id === id);
 
   /* Not every approval on somebody's screen came from the server - some flows
      create one locally and never enqueue it. Nothing to resolve here is not an
      error, or the client would be told its own local item had failed. */
-  if(!item) return json({ ok:true, action: action || 'resolved', found:false, delivered:null });
+  if(!item) return json({ ok:true, action, found:false, delivered:null });
 
   /* Approving a held result is what DELIVERS it. This used to remove the item
      and return ok:true for approve and reject alike, so the screen said "Sent"
@@ -19855,6 +19918,10 @@ async function crewApprovalAct(request, env){
     return json({ error: 'approval_changed', code: 'approval_changed',
       message: 'This changed after it was shown to you, so AMV did not send it. Read it again and approve what you see.' }, 409);
   }
+  /* One that names somebody else, from before an edit could be refused: they would
+     not get it, so it does not go out as if they had. */
+  if(action === 'approve' && item.actionType === 'send' && item.destination && String(item.destination).trim().toLowerCase() !== String(user.email).toLowerCase())
+    return json({ error: APV_OWN_ADDRESS, code:'own_address_only' }, 409);
   let delivered = null;
   if(action === 'approve' && item.actionType === 'send'){
     if(!env.EMAIL_API_KEY){
@@ -19915,7 +19982,8 @@ async function crewApprovalAct(request, env){
            after a failure is how a retry gets discarded as a duplicate of work
            that never happened. */
         try{ await _releaseClaim(env, 'apvsend', sendKey); }catch(_){}
-        return json({ error:'Could not send it: ' + String((e && e.message) || e).slice(0,200),
+        audit(env, 'approval_send_failed', { by:user.email, id, error: String((e && e.message) || e).slice(0, 200) });
+        return json({ error:'The email could not be sent just now, so nothing went out. It is still waiting for you.',
                       code:'send_failed' }, 502);
       }
     }
@@ -19926,7 +19994,10 @@ async function crewApprovalAct(request, env){
      put every approval enqueued since then back in front of the person, or - the
      other way round - lost the decision they had just made. */
   await _withKind(env, 'approvals', user.email, (fresh) => {
+    const now = Date.now(), i = (fresh.items || []).findIndex(a => a && a.id === id);
+    if(action === 'reject' && i >= 0) fresh.gone = (fresh.gone || []).filter(g => g && g.item && g.item.id !== id).concat({ at: now, i, item: fresh.items[i] });
     fresh.items = (fresh.items || []).filter(a => a.id !== id);   // approve/reject both resolve it
+    _apvForget(fresh, now);
   }, { items: [] });
   if(action === 'approve' && delivered !== false) await _jobApproved(env, user.email, item.fromJob);
   /* WHAT THEY SAID, against the job that asked. Only for a card a job produced:
@@ -19940,8 +20011,8 @@ async function crewApprovalAct(request, env){
     }catch(e){ /* the decision stands whether or not the tally did - this is a
                   convenience, and it must never be able to fail a real one. */ }
   }
-  audit(env, 'approval_act', { by:user.email, action: action || 'resolved', delivered });
-  return json({ ok:true, action: action || 'resolved', found:true, delivered });
+  audit(env, 'approval_act', { by:user.email, action, delivered });
+  return json({ ok:true, action, found:true, delivered });
 }
 
 async function handoffList(request, env){
@@ -22099,9 +22170,9 @@ async function authResetVerify(request, env) {
     /* The store could not be read, so nothing is known about this code. Letting
        it through would be a free attempt; counting it would let a storage fault
        burn somebody's tries. Neither, and say so. */
-    if (_isBusy(e)) return json({ error: 'That is being checked already. Try again in a moment.' }, 409);
+    if (_isBusy(e)) return json({ error: 'That code is being checked already. Try again in a moment.' }, 409);
     audit(env, 'reset_code_unreadable', { email });
-    return json({ error: 'AMV could not check that code just now. Please try again in a moment.' }, 503);
+    return json({ error: 'AMV could not check that code just now. Try again in a moment.' }, 503);
   }
 
   if (!verdict || verdict.gone) return json({ error: 'That code has expired. Request a new one.' }, 400);
@@ -22161,14 +22232,14 @@ async function authAdminReset(request, env){
 
   const email = String(body.email||'').toLowerCase().trim();
   const password = String(body.password||'');
-  if(!email || !email.includes('@')) return json({ error:'valid email required' }, 400);
+  if(!email || !email.includes('@')) return json({ error:'Enter a valid email address.' }, 400);
   { const bad = _passwordTooLong(password); if(bad) return json(bad, 400); }
   /* The address is in hand here, so the account's own email cannot be set as
      its password. An operator resetting somebody's account to their own
      address - which is the obvious thing to type - hands the next person who
      knows that address the account. */
   if(_passwordIsPersonal(password, email, ''))
-    return json({ error:'That password is the account\u2019s own email address, which is the first thing anybody would try. Please choose another.',
+    return json({ error:'That password is your own email address or name, which is the first thing anybody holding your address would try. Please choose another.',
                   code:'password_is_personal' }, 400);
 
   const acct = await DB.get(env, 'acct', email);
@@ -24147,7 +24218,7 @@ async function authSignup(request, env){
   //  1. Honeypot: a hidden form field bots tend to fill. Works with zero config.
   //  2. Turnstile (Cloudflare's free CAPTCHA): verified when TURNSTILE_SECRET is
   //     set. Until you configure it, we rely on the honeypot + rate limits.
-  if (body.company || body.website) { audit(env,'bot_blocked',{where:'signup_honeypot'}); return json({ error:'signup failed' }, 400); }
+  if (body.company || body.website) { audit(env,'bot_blocked',{where:'signup_honeypot'}); return json({ error:'That did not work. Try again.' }, 400); }
   /* AMV-191: THIS WAS THE ONE AUTH ROUTE WITH NO CEILING.
      Login and password reset were both bounded; creating an account - the thing
      that makes something which then SPENDS - was not. The comment above claims
@@ -24169,7 +24240,7 @@ async function authSignup(request, env){
   const em = String(email||'').toLowerCase().trim();
   // Strict format: exactly one @, no whitespace/colons/control chars, sane length.
   // Emails go into KV key structures and audit logs - keep them clean by construction.
-  if(!em || em.length > 254 || !/^[^\s@:]{1,64}@[^\s@:]+\.[^\s@:]{2,}$/.test(em)) return json({ error:'valid email required' }, 400);
+  if(!em || em.length > 254 || !/^[^\s@:]{1,64}@[^\s@:]+\.[^\s@:]{2,}$/.test(em)) return json({ error:'Enter a valid email address.' }, 400);
   { const sso = await _ssoRequiredFor(env, em); if(sso) return _ssoRequiredJson(sso); }
   // AMV-051: raise the password baseline - 8+ chars and reject the most common
   // passwords so a leaked hash has meaningfully more offline resistance.
@@ -24254,7 +24325,7 @@ async function authSignup(request, env){
       const c = await _startSignInCode(env, request, em, safeName, 'claim', pending, undefined, body.lang);
       if (c) return c;
     }
-    return json({ error:'account exists' }, 409);
+    return json({ error:'There is already an account with this email. Sign in instead.', code:'account_exists' }, 409);
   }
   return _accountCreated(env, request, em, safeName, body);
 }
@@ -24374,9 +24445,9 @@ async function authLogin(request, env) {
   const body = await request.json().catch(()=>({}));
   const { email, name, password, provider } = body;
   // Honeypot - a hidden field only bots fill.
-  if (body.company || body.website) { audit(env,'bot_blocked',{where:'login_honeypot'}); return json({ error:'sign in failed' }, 400); }
+  if (body.company || body.website) { audit(env,'bot_blocked',{where:'login_honeypot'}); return json({ error:'That did not work. Try again.' }, 400); }
   const em = String(email||'').toLowerCase().trim();
-  if (!em) return json({ error: 'email required' }, 400);
+  if (!em) return json({ error: 'Enter a valid email address.' }, 400);
   /* A company that requires its own sign-in: before any hashing, because the
      password is not what decides here. */
   { const sso = await _ssoRequiredFor(env, em); if (sso) return _ssoRequiredJson(sso); }
@@ -24421,7 +24492,7 @@ async function authLogin(request, env) {
       if (lim.unavailable && _localAdmit('loginip:' + ip, 10)) audit(env, 'login_limit_unavailable', {});
       else {
         audit(env, 'auth_fail', { email: em, reason: 'ip_throttled' });
-        return json({ error: 'Too many sign-in attempts from here. Give it a moment and try again.',
+        return json({ error: 'Too many sign-in attempts from here. Give it a moment.',
                       code: 'rate_limited' }, 429, { 'Retry-After': '60' });
       }
     }
@@ -24430,7 +24501,7 @@ async function authLogin(request, env) {
   /* Wrong passwords from this address, whichever accounts they were for. */
   if (await _loginFailsAtAddrOver(env, ip)) {
     audit(env, 'auth_fail', { email: em, reason: 'ip_fail_throttled' });
-    return json({ error: 'Too many sign-in attempts from here. Give it a moment and try again.',
+    return json({ error: 'Too many sign-in attempts from here. Give it a moment.',
                   code: 'rate_limited' }, 429, { 'Retry-After': '600' });
   }
 
@@ -24769,9 +24840,9 @@ async function authLoginVerify(request, env) {
   const lim = await limitAction(env, `signinverify:${_rlIp(request)}`, 30, 600);
   /* SEC-11: a throttle that cannot decide does not let a guess through. */
   if (!lim.ok && lim.unavailable)
-    return json({ error: 'AMV cannot check that code just now. Try again in a moment.', code: 'limit_unavailable' }, 503, { 'Retry-After': '5' });
+    return json({ error: 'AMV could not check that code just now. Try again in a moment.', code: 'limit_unavailable' }, 503, { 'Retry-After': '5' });
   if (!lim.ok)
-    return json({ error: 'Too many tries from here. Give it a moment.', code: 'rate_limited' }, 429, { 'Retry-After': '60' });
+    return json({ error: 'Too many sign-in attempts from here. Give it a moment.', code: 'rate_limited' }, 429, { 'Retry-After': '60' });
   const want = await _codeHash(id, code);
   let verdict;
   try {
@@ -24792,7 +24863,7 @@ async function authLoginVerify(request, env) {
     if (verdict && verdict.ok && !(await _challengeUse(env, 'signin:' + id, SIGNIN_CODE_TTL_S))) verdict = { gone: true };
   } catch (e) {
     if (_isBusy(e)) return json({ error: 'That code is being checked already. Try again in a moment.' }, 409);
-    return json({ error: 'AMV could not check that code just now. Please try again in a moment.' }, 503);
+    return json({ error: 'AMV could not check that code just now. Try again in a moment.' }, 503);
   }
   if (!verdict || verdict.gone) return json({ error: 'That code has expired. Sign in again to get a new one.', code: 'code_expired' }, 400);
   if (verdict.exhausted) {
@@ -24815,7 +24886,7 @@ async function authLoginVerify(request, env) {
      rule authResetConfirm uses: nothing issued before the account existed. */
   const acct = await DB.get(env, 'acct', em);
   if (!acct || (verdict.at && acct.createdAt && acct.createdAt > verdict.at))
-    return json({ error: 'That sign-in has expired. Sign in again to get a new code.', code: 'code_expired' }, 400);
+    return json({ error: 'That sign-in has expired. Sign in again.', code: 'code_expired' }, 400);
   /* Any code from the inbox proves the address, not only a sign-up's: sign-up
      no longer sends one (the owner's decision, Oct 26), so the first sign-in
      code is now what confirms an account - and a confirmed account is one a
@@ -24865,9 +24936,9 @@ async function authLoginResend(request, env) {
       return { ok: true, email: r.email, why: r.why, lang: r.lang };
     }, null, (r) => _codeLeft(r, SIGNIN_CODE_TTL_S));
   } catch (e) {
-    return json({ error: 'AMV could not send a new code just now. Try again in a moment.' }, 503);
+    return json({ error: 'AMV could not email your code just now. Try again in a minute.' }, 503);
   }
-  if (!rec || rec.gone) return json({ error: 'That sign-in has expired. Sign in again to get a new code.', code: 'code_expired' }, 400);
+  if (!rec || rec.gone) return json({ error: 'That sign-in has expired. Sign in again.', code: 'code_expired' }, 400);
   if (rec.capped) return json({ error: 'That is as many codes as one sign-in gets. Sign in again to start over.', code: 'resend_capped' }, 429);
   if (rec.tooSoon) return json({ error: 'A code was just sent. Give it 30 seconds, and check spam.', code: 'resend_soon' }, 429);
   const sent = await _sendSignInCodeEmail(env, rec.email, code, rec.why, rec.lang || _emailLang(request, body.lang));
@@ -25012,10 +25083,13 @@ async function adminUsers(request, env) {
    Identity Services, and here we confirm it with Google - checking the signature,
    that the audience matches OUR client id, and that it hasn't expired - then mint
    our own session. The frontend never grants privileges on an unverified token. */
+/* What went wrong is for the log and for whoever is setting Google up
+   (`reason`); what a person can do about it is one sentence, the same one. */
+const _googleNo = (reason, status) => json({ error: 'Google sign-in did not finish. Try again, or use your email.', code: 'google_failed', reason }, status);
 async function authGoogle(request, env) {
   const body = await request.json().catch(()=>({}));
   const { credential } = body;
-  if (!credential) return json({ error: 'credential required' }, 400);
+  if (!credential) return _googleNo('no_credential', 400);
   /* AMV-027: A REQUEST NOBODY HAS TO AUTHENTICATE MAKES AMV CALL SOMEBODY ELSE.
 
      Every call here becomes an outbound request to Google, from AMV's own
@@ -25040,26 +25114,26 @@ async function authGoogle(request, env) {
     if (gLimit.unavailable) audit(env, 'google_limit_unavailable', {});
     else {
       audit(env, 'google_rate_limited', {});
-      return json({ error: 'Too many sign-in attempts from here. Give it a moment and try again.',
+      return json({ error: 'Too many sign-in attempts from here. Give it a moment.',
                     code: 'rate_limited' }, 429, { 'Retry-After': '60' });
     }
   }
   /* A credential far larger than any id token is refused before it is put on a
      URL and sent anywhere. A Google id token is around a kilobyte. */
-  if (String(credential).length > 4096) return json({ error: 'invalid google token' }, 401);
+  if (String(credential).length > 4096) return _googleNo('token', 401);
   try{
     // Google's tokeninfo validates signature + expiry for us and returns the claims.
     const r = await fetchDeadline('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(credential));
-    if(!r.ok){ audit(env,'google_verify_fail',{status:r.status}); return json({ error:'invalid google token' }, 401); }
+    if(!r.ok){ audit(env,'google_verify_fail',{status:r.status}); return _googleNo('token', 401); }
     const claims = await r.json();
     // AMV-052: FAIL CLOSED. Google sign-in requires GOOGLE_CLIENT_ID so we can
     // pin the audience - without it, a token minted for ANY other Google app
     // would be accepted (audience confusion). Validate aud, issuer and
     // email_verified unconditionally.
     const expectedAud = env.GOOGLE_CLIENT_ID || '';
-    if(!expectedAud){ audit(env,'google_unconfigured',{}); return json({ error:'Google sign-in is not configured for this workspace.', code:'google_unconfigured' }, 503); }
-    if(claims.aud !== expectedAud){ audit(env,'google_aud_mismatch',{}); return json({ error:'token audience mismatch' }, 401); }
-    if(!/(^|\.)accounts\.google\.com$/.test(String(claims.iss||''))){ return json({ error:'bad issuer' }, 401); }
+    if(!expectedAud){ audit(env,'google_unconfigured',{}); return json({ error:'Google sign-in is not switched on yet. Use your email instead; it works exactly the same.', code:'google_unconfigured' }, 503); }
+    if(claims.aud !== expectedAud){ audit(env,'google_aud_mismatch',{}); return _googleNo('audience', 401); }
+    if(!/(^|\.)accounts\.google\.com$/.test(String(claims.iss||''))){ return _googleNo('issuer', 401); }
     /* AMV-027: VERIFIED MEANS VERIFIED, NOT "DID NOT SAY OTHERWISE".
 
        This refused an explicit `false` and let ABSENCE through. A token with no
@@ -25082,7 +25156,7 @@ async function authGoogle(request, env) {
                     code:'google_unverified' }, 401);
     }
     const em = String(claims.email||'').toLowerCase().trim();
-    if(!em) return json({ error:'no email in token' }, 401);
+    if(!em) return _googleNo('no_email', 401);
     { const sso = await _ssoRequiredFor(env, em); if(sso) return _ssoRequiredJson(sso); }
     const name = claims.name || em.split('@')[0];
     /* A first Google sign-in makes an account, so the beta asks for an invite
@@ -25126,7 +25200,7 @@ async function authGoogle(request, env) {
        asked) is a short wait, said as one - not "verification failed", which
        sends somebody to check a Google account that is fine. */
     if (e && e.amvRefusal) return json(e.amvRefusal.body, e.amvRefusal.status, { 'Retry-After': '30' });
-    return json({ error:'verification failed' }, 500);
+    return _googleNo('verify', 500);
   }
 }
 
@@ -25258,7 +25332,8 @@ async function authRefresh(request, env) {
     if (over) {
       try { await _sessEnd(env, data.email, sid); } catch (e) { /* the refusal below is what ends it; the record expires on its own */ }
       audit(env, 'team_session_expired', { email: data.email, days: over });
-      return json({ error: 'Your team asks everyone to sign in again every ' + over + (over === 1 ? ' day' : ' days') + '. Sign in to carry on.', code: 'session_expired', days: over }, 401, _clearRefreshCookie(env));
+      return json({ error: over === 1 ? 'Your team asks everyone to sign in again every day. Sign in to carry on.'
+        : 'Your team asks everyone to sign in again every ' + over + ' days. Sign in to carry on.', code: 'session_expired', days: over }, 401, _clearRefreshCookie(env));
     }
   }
   if (sid) {
@@ -25396,7 +25471,7 @@ async function sessionsEnd(request, env) {
   if (!user || user.via === 'apikey') return json({ error: 'unauthorized' }, 401);
   const body = await request.json().catch(() => ({}));
   const id = String((body && body.id) || '');
-  if (!/^[0-9a-f-]{36}$/.test(id)) return json({ error: 'Which sign-in? The id was missing or malformed.' }, 400);
+  if (!/^[0-9a-f-]{36}$/.test(id)) return json({ error: 'That could not be found. It may have been removed.' }, 400);
   if (user.sid && id === user.sid) return json({ error: 'That is this device. Use Sign out to end it.', code: 'this_device' }, 400);
   const key = _sessKey(user.email, id);
   /* Absent and unreadable are different answers, and neither is proof the
@@ -25946,9 +26021,8 @@ async function authDeleteAccount(request, env) {
       'An account deletion could not be completed because the unsettled-payout check could not be read. '
       + 'The account is intact and the person has been asked to try again.', 30); } catch(_) { /* best-effort: an alert about a deletion already refused; the refusal is what protects the money */ }
     return json({
-      error: 'AMV could not confirm whether you have any payouts still being sent, so your account has not '
-           + 'been deleted. Nothing has changed. Please try again in a few minutes - this is a temporary fault '
-           + 'on our side, not a refusal.',
+      error: 'AMV could not check whether a payout to you is still being sent, so your account has not been deleted. '
+           + 'Nothing has changed. Try again in a few minutes.',
       code: 'payout_check_unavailable',
     }, 503);
   }
@@ -25956,7 +26030,7 @@ async function authDeleteAccount(request, env) {
     const total = +held.reduce((n, w) => n + (+w.amount || 0), 0).toFixed(2);
     audit(env, 'delete_blocked_payout', { email, count: held.length, total });
     return json({
-      error: `You have ${held.length} payout${held.length === 1 ? '' : 's'} of $${total.toFixed(2)} still being sent. `
+      error: 'Payouts still being sent: ' + held.length + ', $' + total.toFixed(2) + ' in total. '
            + 'Your account can be deleted once they have settled, usually within a few days - '
            + 'or cancel the withdrawal and the balance returns to you first.',
       code: 'payout_pending', count: held.length, amountUSD: total,
@@ -26702,9 +26776,7 @@ async function _eraseAccount(env, email, opt) {
       deleted: false,
       prefixesPurged: deleted,
       failed: eraseFailed,
-      error: 'Some of your data could not be deleted (' + eraseFailed.join(', ') + '). '
-           + 'Everything else has been removed. AMV keeps trying to remove the rest on its own, '
-           + 'and our team is told if it cannot. Contact support if you want confirmation.',
+      ..._say('Some of your data could not be deleted ({0}). Everything else has been removed. AMV keeps trying to remove the rest on its own, and our team is told if it cannot. Contact support if you want confirmation.', eraseFailed.join(', ')),
     }, 500);
   }
   audit(env, 'account_deleted', { email, keysRemoved: deleted, retry });
@@ -27025,9 +27097,10 @@ function _role(team, email){ const m=(team.members||[]).find(x=>x.email===email)
    storage or make a shared record fail to parse/write. Returns an error string or
    null when the value is within bounds. */
 function _boundedJson(obj, maxBytes, maxDepth){
-  let s; try{ s = JSON.stringify(obj); }catch{ return 'invalid data'; }
-  if(s == null) return 'invalid data';
-  if(new TextEncoder().encode(s).length > maxBytes) return 'data too large';
+  const BIG = 'That is larger than AMV accepts here.', ODD = 'AMV could not read that request. Try again.';
+  let s; try{ s = JSON.stringify(obj); }catch{ return ODD; }
+  if(s == null) return ODD;
+  if(new TextEncoder().encode(s).length > maxBytes) return BIG;
   const depth = (o, d)=>{
     if(d > maxDepth) return d;
     if(o && typeof o === 'object'){
@@ -27037,7 +27110,7 @@ function _boundedJson(obj, maxBytes, maxDepth){
     }
     return d;
   };
-  if(depth(obj, 0) > maxDepth) return 'data nesting too deep';
+  if(depth(obj, 0) > maxDepth) return BIG;
   return null;
 }
 
@@ -27240,7 +27313,7 @@ async function teamInvite(request, env){
   if(!team) return _teamNoRes('no_team');
   if(!_can(team, user.email, 'invite')) return _teamNoRes('manager_only');
   const invitee = String(email||'').toLowerCase().trim();
-  if(!invitee) return json({ error:'email required' }, 400);
+  if(!invitee) return json({ error:'Enter a valid email address.' }, 400);
   /* An invitation holds a seat, so it has to be one somebody could answer. */
   if(invitee.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(invitee)) return json({ error:'That is not an email address.', code:'bad_email' }, 400);
   const limited = await guardAction(env, 'teaminvite:' + user.email, 30, 300, 'invitations');
@@ -27257,7 +27330,7 @@ async function teamInvite(request, env){
     listed = await _withTeam(env, team.id, (fresh) => {
       if(!fresh) return _teamNo('no_team');
       if(!_can(fresh, user.email, 'invite')) return _teamNo('manager_only');
-      if(_role(fresh, invitee)) return { error: invitee + ' is already in the team.', code:'already_member', status:409 };
+      if(_role(fresh, invitee)) return { ..._say('{0} is already in the team.', invitee), code:'already_member', status:409 };
       const rows = _invitesTidy(fresh, now);
       /* NO SEAT, NO INVITATION (33b-who-gets-a-seat.js). Counted here, under the
          lock, so two people sending at once cannot both be given the last one. */
@@ -27276,7 +27349,7 @@ async function teamInvite(request, env){
   }
   if(!listed || listed.error){
     await env.AMV_KV.delete(`invite:${token}`);
-    return json({ error: (listed && listed.error) || _TEAM_NO.no_team[1], code: listed && listed.code, seats: listed && listed.seats }, (listed && listed.status) || 400);
+    return json({ error: (listed && listed.error) || _TEAM_NO.no_team[1], errorT: listed && listed.errorT, code: listed && listed.code, seats: listed && listed.seats }, (listed && listed.status) || 400);
   }
   await _teamAudit(env, team, user.email, 'member_invited', { invitee, role:inviteRole });
   return json({ ok:true, inviteToken: token, inviteLink: `?invite=${token}`, invites: listed.invites, seats: listed.seats, turned: listed.turned });
@@ -27286,7 +27359,7 @@ function _noSeatToInvite(team){
   const v = _seatsView(team);
   if(v.next && v.left < 1 && v.used + v.invited < v.limit) return 'The team is going down to ' + v.next.to + ' seats, so there is none for somebody new. Keep the ' + v.limit + ' to invite more people.';
   return _teamPlan(team) === 'team' ? 'Every seat is taken. Add seats to invite more people, or remove somebody first.'
-    : 'Your plan includes ' + v.limit + ' seat' + (v.limit === 1 ? '' : 's') + ', and every one is taken. Upgrade to add more people, or remove somebody first.';
+    : 'Every seat in your plan is taken (' + v.limit + '). Upgrade to add more people, or remove somebody first.';
 }
 /* POST /team/invite/revoke { id }: take back one nobody has answered. */
 async function teamInviteRevoke(request, env){
@@ -27304,12 +27377,12 @@ async function teamInviteRevoke(request, env){
       const row = (Array.isArray(fresh.invites) ? fresh.invites : []).find(r => r.id === String(id || ''));
       if(!row) return { error:'That invitation is not on this team\u2019s list.', code:'not_found', status:404 };
       const s = _inviteState(row, Date.now());
-      if(s !== 'pending') return { error: s === 'accepted' ? row.email + ' has already joined. Remove them from the team instead.' : 'That invitation is no longer waiting for an answer.', code:'not_waiting', status:409 };
+      if(s !== 'pending') return { ...(s === 'accepted' ? _say('{0} has already joined. Remove them from the team instead.', row.email) : { error:'That invitation is no longer waiting for an answer.' }), code:'not_waiting', status:409 };
       _inviteMark(fresh, row.id, 'withdrawn');
       return { invitee: row.email, invites: _invitesView(fresh), seats: _seatsView(fresh) };
     });
   }catch(e){ if(!_isBusy(e)) throw e; return _busyJson('team'); }
-  if(!out || out.error) return json({ error: (out && out.error) || _TEAM_NO.no_team[1], code: out && out.code }, (out && out.status) || 400);
+  if(!out || out.error) return json({ error: (out && out.error) || _TEAM_NO.no_team[1], errorT: out && out.errorT, code: out && out.code }, (out && out.status) || 400);
   await _teamAudit(env, team, user.email, 'invite_withdrawn', { invitee: out.invitee });
   return json({ ok:true, invites: out.invites, seats: out.seats });
 }
@@ -27685,7 +27758,7 @@ async function teamSetPolicy(request, env){
     if(!Array.isArray(body.engines) || body.engines.length > 32) return json({ error:'Send the engines as a list.', code:'bad_request' }, 400);
     const known = new Set(Object.keys(ENGINES).concat(_partnerEngineDefs(env).map(d => d.key)));
     const bad = body.engines.find(k => typeof k !== 'string' || !known.has(k));
-    if(bad !== undefined) return json({ error:'There is no engine called ' + String(bad).slice(0, 40) + '.', code:'unknown_engine' }, 400);
+    if(bad !== undefined) return json({ ..._say('There is no engine called {0}.', String(bad).slice(0, 40)), code:'unknown_engine' }, 400);
     engines = [...new Set(body.engines)].filter(k => !TEAM_BASE_ENGINES.includes(k));
   }
   let r;
@@ -27826,7 +27899,7 @@ const TEAM_SHARE_PER_MEMBER = 20;     // so one person cannot evict everyone els
 const TEAM_TASK_MAX = 500;            // the board is fetched whole every time it opens
 function _teamRecordTooBig(team){
   let n = 0;
-  try{ n = JSON.stringify(team).length; }catch(e){ return 'this could not be stored'; }
+  try{ n = JSON.stringify(team).length; }catch(e){ return 'That did not work. Try again.'; }
   if(n <= TEAM_RECORD_MAX) return null;
   return 'Your team\u2019s shared data is full (' + Math.round(n/1024) + 'KB of ' +
          Math.round(TEAM_RECORD_MAX/1024) + 'KB). Remove something from the shared library to make room.';
@@ -28363,9 +28436,9 @@ async function teamJoinLink(request, env){
 
   if(action === 'domain'){
     const domain = _ssoDomain(body.domain);
-    if(!domain) return json({ error:'That is not a domain, like yourschool.edu.', code:'bad_domain' }, 400);
+    if(!domain) return json({ error:'That is not a domain, like yourcompany.com.', code:'bad_domain' }, 400);
     if(SSO_PUBLIC_DOMAINS.has(domain))
-      return json({ error:'Anybody can make an address at ' + domain + ', so it cannot be a school\u2019s or a company\u2019s domain.', code:'public_domain' }, 400);
+      return json({ ..._say('Anybody can make an address at {0}, so it cannot be a school\u2019s or a company\u2019s domain.', domain), code:'public_domain' }, 400);
     const prev = _joinDomainOf(team);
     let out;
     try{
@@ -28406,7 +28479,7 @@ async function teamJoinLink(request, env){
        the same domain does not take it - the first has to let it go. */
     const holder = await env.AMV_KV.get('ssodom:' + cur.domain);
     if(holder && holder !== team.id)
-      return json({ error:'Another AMV team already uses ' + cur.domain + '.', code:'domain_taken' }, 409);
+      return json({ ..._say('Another AMV team already uses {0}.', cur.domain), code:'domain_taken' }, 409);
     await env.AMV_KV.put('ssodom:' + cur.domain, team.id);
     let out;
     try{ out = await _withTeam(env, team.id, (fresh) => { if(fresh && fresh.joinDomain && fresh.joinDomain.domain === cur.domain) fresh.joinDomain.verified = true; return fresh; }); }
@@ -28416,7 +28489,7 @@ async function teamJoinLink(request, env){
   }
 
   if(action === 'create'){
-    if(!cur.verified) return json({ error:'Prove the domain first, so only people at ' + cur.domain + ' can use the link.', code:'not_verified' }, 400);
+    if(!cur.verified) return json({ ..._say('Prove the domain first, so only people at {0} can use the link.', cur.domain), code:'not_verified' }, 400);
     const token = b64urlEncode(crypto.getRandomValues(new Uint8Array(32)));
     const hash = await _joinTokenHash(token);
     const old = team.joinLink && team.joinLink.hash;
@@ -28472,7 +28545,7 @@ async function _joinLinkFor(env, token){
    on or take to the team's owner. */
 async function _joinRefusal(env, user, j){
   if(_ssoDomainOf(user.email) !== j.domain)
-    return { code:'wrong_domain', status:403, error:'This link is for people at ' + j.domain + '. Sign in with your ' + j.domain + ' address to join.' };
+    return { code:'wrong_domain', status:403, ..._say('This link is for people at {0}. Sign in with your {0} address to join.', j.domain) };
   const acct = await DB.get(env, 'acct', user.email);
   if(!_addressProved(acct))
     return { code:'address_unproved', status:403, error:'Confirm your address first: sign out, then sign in with the code AMV emails you.' };
@@ -28493,7 +28566,7 @@ async function teamJoinLinkPeek(request, env){
   const refusal = already ? null : await _joinRefusal(env, user, j);
   return json({ ok:true, team: { name: String(j.team.name || '').slice(0, 80) }, domain: j.domain, already,
                 full: !already && !_seatFor(j.team, user.email),
-                refusal: refusal ? { code: refusal.code, error: refusal.error } : null });
+                refusal: refusal ? { code: refusal.code, error: refusal.error, errorT: refusal.errorT } : null });
 }
 
 /* POST /team/joinlink/use { token }: join. */
@@ -28507,7 +28580,7 @@ async function teamJoinLinkUse(request, env){
   if(!j) return json({ error:'This join link has been turned off or replaced. Ask for the new one.', code:'link_gone' }, 404);
   if((j.team.members || []).some(m => m.email === user.email)) return json({ ok:true, team: _teamView(j.team), already:true });
   const refusal = await _joinRefusal(env, user, j);
-  if(refusal) return json({ error: refusal.error, code: refusal.code }, refusal.status);
+  if(refusal) return json({ error: refusal.error, errorT: refusal.errorT, code: refusal.code }, refusal.status);
   const added = await _teamAddMember(env, j.team.id, user.email, 'member', { action:'member_joined_by_link', detail:{ domain: j.domain }, via:'link' });
   if(added.res) return added.res;
   return json({ ok:true, team: _teamView(added.team) });
@@ -45611,7 +45684,7 @@ async function adminUser(request, env) {
   { const g = await _adminGate(request, env, 'user.write', 60, 2000); if (g) return g; }
   const body = await request.json().catch(() => ({}));
   const email = String(body.email || '').toLowerCase().trim();
-  if (!email) return json({ error: 'email required' }, 400);
+  if (!email) return json({ error: 'Enter a valid email address.' }, 400);
   const month = monthKey(), today = todayKey();
 
   if (body.action === 'setPlan' && body.plan) {
@@ -47404,11 +47477,9 @@ async function mailSend(request, env) {
        towards switching a job off after five, and somebody who has not pasted
        a token yet has not broken anything.
 
-   And it only claims what the SERVER can actually check. Google, mail and
-   Canvas are held here and are genuinely verifiable. GitHub and Slack are
-   connected in the browser and nowhere else, so a scheduled run cannot use
-   them at all - and saying that plainly is better than a nightly job quietly
-   producing text that goes nowhere, which is what happened before.
+   And it only claims what the SERVER can actually check, and only asks for what
+   somebody can give: every row below is satisfied by a connection or an address
+   the person can add, never by something that cannot be done.
    ═══════════════════════════════════════════════════════════════════════ */
 
 const AUTO_CAPABILITIES = [
@@ -47426,8 +47497,10 @@ const AUTO_CAPABILITIES = [
        blocked jobs that never needed a mailbox at all - which is how a
        permission check stops being useful and starts being something people
        route around. This asks for reading or replying to somebody's own
-       mailbox, which is the only thing that actually needs the credential. */
-    match: /\b(my (?:e-?mails?|inbox|mailbox)|inbox|unread|reply to|read (?:my )?e-?mails?|check (?:my )?(?:e-?mail|mail)|qq ?mail|163 ?mail|naver|yandex|gmx)\b/i,
+       mailbox, which is the only thing that actually needs the credential.
+       Nor "send it to my inbox" (Dec 22): that is the same delivery, said with
+       the place instead of the word. */
+    match: /\b((?<!\b(?:send|e-?mail|mail|deliver|forward|drop)\b[^.;\n]{0,60}\bto\s(?:my\s)?)(?:my (?:e-?mails?|inbox|mailbox)|inbox)|unread|reply to|read (?:my )?e-?mails?|check (?:my )?(?:e-?mail|mail)|qq ?mail|163 ?mail|naver|yandex|gmx)\b/i,
     has: (c) => !!c.mail },
 
   { id: 'school', label: 'read your Canvas coursework',
@@ -47440,11 +47513,16 @@ const AUTO_CAPABILITIES = [
      work somewhere cannot invent the address, and the old behaviour was to
      produce the work and stop, without saying why. Satisfied by an address in
      the instruction itself, or by Canvas being connected, since AMV can look a
-     course's teacher up there. */
+     course's teacher up there.
+
+     SOMEBODY ELSE'S, NOT THE PERSON'S OWN (Dec 22). "Email it to me" - the
+     plainest way to ask for a result, and the one thing a job does send - was
+     stopped before every run and asked for the address to send it to. So was
+     anything made "by hand in" somewhere. */
   { id: 'recipient', label: 'send this to somebody',
     needs: 'the address it should go to - put it in the job’s instructions, or connect Canvas so AMV can look your teacher up',
     where: 'the job itself',
-    match: /\b(send (?:it|this|them)?\s?(?:to|off)|submit (?:it|this)|hand (?:it )?in|email (?:it|this) to|email (?:my|the) (?:teacher|professor|tutor|boss|manager))\b/i,
+    match: /\b(?:(?:send (?:(?:it|this|them) )?|email (?:it|this|them) )to\b(?!\s+(?:me|myself|us|my (?:own )?(?:e-?mail|mail|inbox|mailbox|address|phone))\b)|send (?:it|this|them) off\b|submit (?:it|this|them)\b|hand (?:it|this|them) in\b|hand in (?:my|the|this) (?:homework|assignment|essay|coursework|paper|project|report|work)\b|email (?:my|the) (?:teacher|professor|tutor|boss|manager)\b)/i,
     has: (c, item) => /[^@\s]+@[^@\s]+\.[^@\s]+/.test(String((item && item.detail) || '')) || !!c.school },
 
   /* GitHub is a Connected account, held on the server like Google, so a
@@ -47459,21 +47537,18 @@ const AUTO_CAPABILITIES = [
     where: 'Connections, then GitHub',
     match: /\b(github|pull request|\bpr\b|repository|repo|commit|merge)\b/i,
     has: (c) => Array.isArray(c.scopes) && c.scopes.includes('repo.read') },
-  /* Connected in the browser and nowhere else, so the cron genuinely cannot
-     reach it. Stated rather than silently skipped. */
-  { id: 'slack', label: 'post to Slack',
-    needs: 'Slack connected on the server - today it is connected in your browser only, so scheduled runs cannot reach it',
-    where: 'Connections, then Slack',
-    /* POSTING, not the word. This fired on any mention - "summarise the order
-       posted in Slack", "from #orders" - so a job STARTED by a Slack message
-       (a signed hook, 70-hooks.js) stopped on its first run asking for a
-       Slack connection it never needed: the message was already in hand. Only
-       sending something to Slack needs the connection. Up to eight words may
-       sit between the verb and its target ("post this week's specials to the
-       team Slack channel" was missed), but never across about/from/of, so
-       "send me an email about what's new on Slack" is not a post. */
-    match: /\b(?:(?:post|send|share|forward|announce)\s+(?:(?!(?:about|from|of|to|in|on|into)\b)[\w'\u2019-]+\s+){0,8}(?:to|in|on|into)\s+(?:(?:(?:the|our|my)\s+(?:[\w-]+\s+)?)?slack|the\s+(?:team\s+)?channel|#[a-z0-9_-]{2,})|slack\s+(?:it|this|me|the\s+team)|(?:message|notify|tell|ping)\s+(?:the\s+)?(?:team|channel|everyone)\s+(?:on|in)\s+slack)\b/i,
-    has: () => false, browserOnly: true },
+  /* NO ROW FOR SLACK, AND THAT IS THE RULE (Dec 22). There was one: any job
+     that said "post it to our Slack channel" was stopped before every run and
+     told Slack was "connected in your browser only". Slack has been held by the
+     server since Connected accounts, so that was untrue - and connecting it
+     changed nothing, because the row could never be satisfied. The job simply
+     never ran.
+
+     Nothing unattended posts for anybody (owner decision, 14-renewal-finder.js),
+     so there is no connection for such a job to wait for. It runs, writes the
+     message, and hands it over marked as not posted (the rules in
+     15-run-context-and-execution.js); the person posts it, or asks in chat, where
+     AMV posts to a connected Slack and asks first. */
 
   /* THE ONE CAPABILITY WITH NO TEXT MATCHER, and that is deliberate.
 
@@ -47494,7 +47569,7 @@ const AUTO_CAPABILITIES = [
      other row has one and the shape is what the coverage suite reads. */
   { id: 'bank', label: 'read your real balances and transactions',
     needs: 'a bank account linked to AMV - the sign-in happens on your bank’s own page and AMV never sees your password',
-    where: 'Spending, then Link an account',
+    where: 'Connections, then Bank account',
     match: /(?!)/,
     has: (c) => !!c.bank },
 ];
@@ -47597,7 +47672,6 @@ function _autoNeedsFor(item, connected, extra) {
     if (!(asked.has(cap.id) || cap.match.test(text))) continue;
     if (cap.has(connected || {}, item)) continue;
     missing.push({ id: cap.id, label: cap.label, needs: cap.needs, where: cap.where,
-                   browserOnly: !!cap.browserOnly,
                    why: asked.has(cap.id) ? 'discovered' : 'instruction' });
   }
   return { ready: missing.length === 0, missing };
@@ -53449,7 +53523,7 @@ function _pkSite(env){
   let rpId; try{ rpId = new URL(origins[0]).hostname; }catch(e){ return null; }
   return { rpId, origins };
 }
-const _pkOff = () => json({ error: 'Passkeys are not available on this deployment: it does not know its own address (APP_URL).', code: 'passkeys_unavailable' }, 503);
+const _pkOff = () => json({ error: 'Passkeys are not available here yet.', code: 'passkeys_unavailable' }, 503);
 
 async function _pkChallenge(env, purpose, email, extra){
   const id = _b64u.enc(crypto.getRandomValues(new Uint8Array(18)));
@@ -53588,10 +53662,10 @@ async function passkeyOptions(request, env){
      here too: the hidden field, the per-network ceiling, the verification,
      the address check, company sign-in. */
   if(body.purpose === 'signup'){
-    if(body.company || body.website){ audit(env, 'bot_blocked', { where: 'passkey_signup_honeypot' }); return json({ error: 'signup failed' }, 400); }
+    if(body.company || body.website){ audit(env, 'bot_blocked', { where: 'passkey_signup_honeypot' }); return json({ error: 'That did not work. Try again.' }, 400); }
     { const g = await _signupGate(env, request, body); if(g) return g; }
     const em = String(body.email || '').toLowerCase().trim();
-    if(!em || em.length > 254 || !/^[^\s@:]{1,64}@[^\s@:]+\.[^\s@:]{2,}$/.test(em)) return json({ error: 'valid email required' }, 400);
+    if(!em || em.length > 254 || !/^[^\s@:]{1,64}@[^\s@:]+\.[^\s@:]{2,}$/.test(em)) return json({ error: 'Enter a valid email address.' }, 400);
     { const sso = await _ssoRequiredFor(env, em); if(sso) return _ssoRequiredJson(sso); }
     let have = null;
     try{ have = await DB.getStrict(env, 'acct', em); }
@@ -53634,7 +53708,7 @@ async function passkeyRegister(request, env){
   const em = String(user.email).toLowerCase();
   const body = await request.json().catch(() => ({}));
   const rec = await _pkSpend(env, body.cid, 'register', em);
-  if(!rec) return json({ error: 'That request to add a passkey has expired. Start again.', code: 'passkey_expired' }, 400);
+  if(!rec) return json({ error: 'That took too long and has expired. Start again.', code: 'passkey_expired' }, 400);
   const cred = body.credential && body.credential.response ? body.credential : null;
   let made;
   try{ made = await _pkVerifyRegistration({ id: cred && cred.id, ...(cred ? cred.response : {}) }, { challenge: rec.c, origins: site.origins, rpId: site.rpId }); }
@@ -53656,7 +53730,7 @@ async function passkeyRegister(request, env){
     a.passkeys.push({ id: made.credId, alg: made.alg, jwk: made.jwk, count: made.count, name, at: Date.now(), used: 0, backedUp: !!made.backedUp });
   }); }catch(e){ await _pkCredUnreserve(env, made.credId, em); throw e; }
   if(r && r.error){ await _pkCredUnreserve(env, made.credId, em); }
-  if(r && r.error) return json({ error: r.error === 'passkey_limit' ? 'An account can hold ' + PK_MAX + ' passkeys.' : 'That passkey could not be added.', code: r.error }, r.status || 400);
+  if(r && r.error) return json({ error: r.error === 'passkey_limit' ? 'An account can hold ' + PK_MAX + ' passkeys. Remove one first.' : 'That passkey could not be added.', code: r.error }, r.status || 400);
   audit(env, 'passkey_added', { email: em });
   await _userEvent(env, request, em, 'passkey_added', { name });
   return json({ ok: true, security: _securityShown(await DB.get(env, 'acct', em)) });
@@ -53711,7 +53785,7 @@ async function _pkCredUnreserve(env, credId, em){
 async function _passkeySignupFinish(request, env, site, body){
   const em = String(body.email || '').toLowerCase().trim();
   const rec = await _pkSpend(env, body.cid, 'signup', em);
-  if(!rec) return json({ error: 'That sign-up has expired. Start again.', code: 'passkey_expired' }, 400);
+  if(!rec) return json({ error: 'That took too long and has expired. Start again.', code: 'passkey_expired' }, 400);
   const cred = body.credential && body.credential.response ? body.credential : null;
   let made;
   try{ made = await _pkVerifyRegistration({ id: cred && cred.id, ...(cred ? cred.response : {}) }, { challenge: rec.c, origins: site.origins, rpId: site.rpId }); }
@@ -53867,7 +53941,7 @@ async function _recoverySpend(env, email, code, request){
 async function totpStart(request, env){
   const user = await requireUser(request, env);
   if(!user || user.via === 'apikey') return json({ error: 'unauthorized' }, 401);
-  if(!connConfigured(env)) return json({ error: 'Authenticator apps are not available on this deployment yet (it has no key to keep the secret sealed).', code: 'totp_unavailable' }, 503);
+  if(!connConfigured(env)) return json({ error: 'Authenticator apps are not available here yet.', code: 'totp_unavailable' }, 503);
   const body = await request.json().catch(() => ({}));
   const refused = await _stepUp(env, request, user, body.proof); if(refused) return refused;
   const em = String(user.email).toLowerCase();
@@ -53908,7 +53982,7 @@ async function totpConfirm(request, env){
   const pendRaw = await env.AMV_KV.get('totpset:' + em) || '';
   let pend = null; try{ pend = await connOpen(env, pendRaw); }catch(e){ pend = null; }
   if(!pend || pend.t !== 'totpset'){ const again = await replay(); if(again) return again;
-    return json({ error: 'That setup has expired. Start again.', code: 'totp_expired' }, 400); }
+    return json({ error: 'That took too long and has expired. Start again.', code: 'totp_expired' }, 400); }
   const step = await _totpCheck(pend.s, body.code, null);
   if(step < 0) return json({ error: 'That code does not match. Check the time on your phone and try the newest code.', code: 'totp_wrong' }, 400);
   /* ONE SETUP, CONFIRMED ONCE (Nov 7 audit AUTH-021). Two confirmations at
@@ -53935,7 +54009,7 @@ async function totpConfirm(request, env){
   if(w && w.error){
     try{ await env.AMV_KV.delete('totpans:' + em); }catch(e){ /* it expires in fifteen minutes and answers only with the app's own code */ }
     await _releaseClaim(env, 'totpsetspent', setupId);
-    return json({ error: 'The authenticator app could not be turned on. Nothing was changed - try the newest code again.', code: 'totp_not_saved' }, w.status || 503);
+    return json({ error: 'The authenticator app could not be turned on just now. Nothing was changed - try the newest code again.', code: 'totp_not_saved' }, w.status || 503);
   }
   try{ await env.AMV_KV.delete('totpset:' + em); }catch(e){ /* cleanup of a record already spent or fenced; it expires or is retried on its own */ }
   audit(env, 'totp_on', { email: em });

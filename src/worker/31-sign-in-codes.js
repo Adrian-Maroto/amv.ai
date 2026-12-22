@@ -208,9 +208,9 @@ async function authLoginVerify(request, env) {
   const lim = await limitAction(env, `signinverify:${_rlIp(request)}`, 30, 600);
   /* SEC-11: a throttle that cannot decide does not let a guess through. */
   if (!lim.ok && lim.unavailable)
-    return json({ error: 'AMV cannot check that code just now. Try again in a moment.', code: 'limit_unavailable' }, 503, { 'Retry-After': '5' });
+    return json({ error: 'AMV could not check that code just now. Try again in a moment.', code: 'limit_unavailable' }, 503, { 'Retry-After': '5' });
   if (!lim.ok)
-    return json({ error: 'Too many tries from here. Give it a moment.', code: 'rate_limited' }, 429, { 'Retry-After': '60' });
+    return json({ error: 'Too many sign-in attempts from here. Give it a moment.', code: 'rate_limited' }, 429, { 'Retry-After': '60' });
   const want = await _codeHash(id, code);
   let verdict;
   try {
@@ -231,7 +231,7 @@ async function authLoginVerify(request, env) {
     if (verdict && verdict.ok && !(await _challengeUse(env, 'signin:' + id, SIGNIN_CODE_TTL_S))) verdict = { gone: true };
   } catch (e) {
     if (_isBusy(e)) return json({ error: 'That code is being checked already. Try again in a moment.' }, 409);
-    return json({ error: 'AMV could not check that code just now. Please try again in a moment.' }, 503);
+    return json({ error: 'AMV could not check that code just now. Try again in a moment.' }, 503);
   }
   if (!verdict || verdict.gone) return json({ error: 'That code has expired. Sign in again to get a new one.', code: 'code_expired' }, 400);
   if (verdict.exhausted) {
@@ -254,7 +254,7 @@ async function authLoginVerify(request, env) {
      rule authResetConfirm uses: nothing issued before the account existed. */
   const acct = await DB.get(env, 'acct', em);
   if (!acct || (verdict.at && acct.createdAt && acct.createdAt > verdict.at))
-    return json({ error: 'That sign-in has expired. Sign in again to get a new code.', code: 'code_expired' }, 400);
+    return json({ error: 'That sign-in has expired. Sign in again.', code: 'code_expired' }, 400);
   /* Any code from the inbox proves the address, not only a sign-up's: sign-up
      no longer sends one (the owner's decision, Oct 26), so the first sign-in
      code is now what confirms an account - and a confirmed account is one a
@@ -304,9 +304,9 @@ async function authLoginResend(request, env) {
       return { ok: true, email: r.email, why: r.why, lang: r.lang };
     }, null, (r) => _codeLeft(r, SIGNIN_CODE_TTL_S));
   } catch (e) {
-    return json({ error: 'AMV could not send a new code just now. Try again in a moment.' }, 503);
+    return json({ error: 'AMV could not email your code just now. Try again in a minute.' }, 503);
   }
-  if (!rec || rec.gone) return json({ error: 'That sign-in has expired. Sign in again to get a new code.', code: 'code_expired' }, 400);
+  if (!rec || rec.gone) return json({ error: 'That sign-in has expired. Sign in again.', code: 'code_expired' }, 400);
   if (rec.capped) return json({ error: 'That is as many codes as one sign-in gets. Sign in again to start over.', code: 'resend_capped' }, 429);
   if (rec.tooSoon) return json({ error: 'A code was just sent. Give it 30 seconds, and check spam.', code: 'resend_soon' }, 429);
   const sent = await _sendSignInCodeEmail(env, rec.email, code, rec.why, rec.lang || _emailLang(request, body.lang));
@@ -451,10 +451,13 @@ async function adminUsers(request, env) {
    Identity Services, and here we confirm it with Google - checking the signature,
    that the audience matches OUR client id, and that it hasn't expired - then mint
    our own session. The frontend never grants privileges on an unverified token. */
+/* What went wrong is for the log and for whoever is setting Google up
+   (`reason`); what a person can do about it is one sentence, the same one. */
+const _googleNo = (reason, status) => json({ error: 'Google sign-in did not finish. Try again, or use your email.', code: 'google_failed', reason }, status);
 async function authGoogle(request, env) {
   const body = await request.json().catch(()=>({}));
   const { credential } = body;
-  if (!credential) return json({ error: 'credential required' }, 400);
+  if (!credential) return _googleNo('no_credential', 400);
   /* AMV-027: A REQUEST NOBODY HAS TO AUTHENTICATE MAKES AMV CALL SOMEBODY ELSE.
 
      Every call here becomes an outbound request to Google, from AMV's own
@@ -479,26 +482,26 @@ async function authGoogle(request, env) {
     if (gLimit.unavailable) audit(env, 'google_limit_unavailable', {});
     else {
       audit(env, 'google_rate_limited', {});
-      return json({ error: 'Too many sign-in attempts from here. Give it a moment and try again.',
+      return json({ error: 'Too many sign-in attempts from here. Give it a moment.',
                     code: 'rate_limited' }, 429, { 'Retry-After': '60' });
     }
   }
   /* A credential far larger than any id token is refused before it is put on a
      URL and sent anywhere. A Google id token is around a kilobyte. */
-  if (String(credential).length > 4096) return json({ error: 'invalid google token' }, 401);
+  if (String(credential).length > 4096) return _googleNo('token', 401);
   try{
     // Google's tokeninfo validates signature + expiry for us and returns the claims.
     const r = await fetchDeadline('https://oauth2.googleapis.com/tokeninfo?id_token=' + encodeURIComponent(credential));
-    if(!r.ok){ audit(env,'google_verify_fail',{status:r.status}); return json({ error:'invalid google token' }, 401); }
+    if(!r.ok){ audit(env,'google_verify_fail',{status:r.status}); return _googleNo('token', 401); }
     const claims = await r.json();
     // AMV-052: FAIL CLOSED. Google sign-in requires GOOGLE_CLIENT_ID so we can
     // pin the audience - without it, a token minted for ANY other Google app
     // would be accepted (audience confusion). Validate aud, issuer and
     // email_verified unconditionally.
     const expectedAud = env.GOOGLE_CLIENT_ID || '';
-    if(!expectedAud){ audit(env,'google_unconfigured',{}); return json({ error:'Google sign-in is not configured for this workspace.', code:'google_unconfigured' }, 503); }
-    if(claims.aud !== expectedAud){ audit(env,'google_aud_mismatch',{}); return json({ error:'token audience mismatch' }, 401); }
-    if(!/(^|\.)accounts\.google\.com$/.test(String(claims.iss||''))){ return json({ error:'bad issuer' }, 401); }
+    if(!expectedAud){ audit(env,'google_unconfigured',{}); return json({ error:'Google sign-in is not switched on yet. Use your email instead; it works exactly the same.', code:'google_unconfigured' }, 503); }
+    if(claims.aud !== expectedAud){ audit(env,'google_aud_mismatch',{}); return _googleNo('audience', 401); }
+    if(!/(^|\.)accounts\.google\.com$/.test(String(claims.iss||''))){ return _googleNo('issuer', 401); }
     /* AMV-027: VERIFIED MEANS VERIFIED, NOT "DID NOT SAY OTHERWISE".
 
        This refused an explicit `false` and let ABSENCE through. A token with no
@@ -521,7 +524,7 @@ async function authGoogle(request, env) {
                     code:'google_unverified' }, 401);
     }
     const em = String(claims.email||'').toLowerCase().trim();
-    if(!em) return json({ error:'no email in token' }, 401);
+    if(!em) return _googleNo('no_email', 401);
     { const sso = await _ssoRequiredFor(env, em); if(sso) return _ssoRequiredJson(sso); }
     const name = claims.name || em.split('@')[0];
     /* A first Google sign-in makes an account, so the beta asks for an invite
@@ -565,7 +568,7 @@ async function authGoogle(request, env) {
        asked) is a short wait, said as one - not "verification failed", which
        sends somebody to check a Google account that is fine. */
     if (e && e.amvRefusal) return json(e.amvRefusal.body, e.amvRefusal.status, { 'Retry-After': '30' });
-    return json({ error:'verification failed' }, 500);
+    return _googleNo('verify', 500);
   }
 }
 
@@ -697,7 +700,8 @@ async function authRefresh(request, env) {
     if (over) {
       try { await _sessEnd(env, data.email, sid); } catch (e) { /* the refusal below is what ends it; the record expires on its own */ }
       audit(env, 'team_session_expired', { email: data.email, days: over });
-      return json({ error: 'Your team asks everyone to sign in again every ' + over + (over === 1 ? ' day' : ' days') + '. Sign in to carry on.', code: 'session_expired', days: over }, 401, _clearRefreshCookie(env));
+      return json({ error: over === 1 ? 'Your team asks everyone to sign in again every day. Sign in to carry on.'
+        : 'Your team asks everyone to sign in again every ' + over + ' days. Sign in to carry on.', code: 'session_expired', days: over }, 401, _clearRefreshCookie(env));
     }
   }
   if (sid) {
@@ -835,7 +839,7 @@ async function sessionsEnd(request, env) {
   if (!user || user.via === 'apikey') return json({ error: 'unauthorized' }, 401);
   const body = await request.json().catch(() => ({}));
   const id = String((body && body.id) || '');
-  if (!/^[0-9a-f-]{36}$/.test(id)) return json({ error: 'Which sign-in? The id was missing or malformed.' }, 400);
+  if (!/^[0-9a-f-]{36}$/.test(id)) return json({ error: 'That could not be found. It may have been removed.' }, 400);
   if (user.sid && id === user.sid) return json({ error: 'That is this device. Use Sign out to end it.', code: 'this_device' }, 400);
   const key = _sessKey(user.email, id);
   /* Absent and unreadable are different answers, and neither is proof the
@@ -1385,9 +1389,8 @@ async function authDeleteAccount(request, env) {
       'An account deletion could not be completed because the unsettled-payout check could not be read. '
       + 'The account is intact and the person has been asked to try again.', 30); } catch(_) { /* best-effort: an alert about a deletion already refused; the refusal is what protects the money */ }
     return json({
-      error: 'AMV could not confirm whether you have any payouts still being sent, so your account has not '
-           + 'been deleted. Nothing has changed. Please try again in a few minutes - this is a temporary fault '
-           + 'on our side, not a refusal.',
+      error: 'AMV could not check whether a payout to you is still being sent, so your account has not been deleted. '
+           + 'Nothing has changed. Try again in a few minutes.',
       code: 'payout_check_unavailable',
     }, 503);
   }
@@ -1395,7 +1398,7 @@ async function authDeleteAccount(request, env) {
     const total = +held.reduce((n, w) => n + (+w.amount || 0), 0).toFixed(2);
     audit(env, 'delete_blocked_payout', { email, count: held.length, total });
     return json({
-      error: `You have ${held.length} payout${held.length === 1 ? '' : 's'} of $${total.toFixed(2)} still being sent. `
+      error: 'Payouts still being sent: ' + held.length + ', $' + total.toFixed(2) + ' in total. '
            + 'Your account can be deleted once they have settled, usually within a few days - '
            + 'or cancel the withdrawal and the balance returns to you first.',
       code: 'payout_pending', count: held.length, amountUSD: total,
@@ -2141,9 +2144,7 @@ async function _eraseAccount(env, email, opt) {
       deleted: false,
       prefixesPurged: deleted,
       failed: eraseFailed,
-      error: 'Some of your data could not be deleted (' + eraseFailed.join(', ') + '). '
-           + 'Everything else has been removed. AMV keeps trying to remove the rest on its own, '
-           + 'and our team is told if it cannot. Contact support if you want confirmation.',
+      ..._say('Some of your data could not be deleted ({0}). Everything else has been removed. AMV keeps trying to remove the rest on its own, and our team is told if it cannot. Contact support if you want confirmation.', eraseFailed.join(', ')),
     }, 500);
   }
   audit(env, 'account_deleted', { email, keysRemoved: deleted, retry });

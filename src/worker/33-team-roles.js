@@ -197,7 +197,7 @@ async function teamInvite(request, env){
   if(!team) return _teamNoRes('no_team');
   if(!_can(team, user.email, 'invite')) return _teamNoRes('manager_only');
   const invitee = String(email||'').toLowerCase().trim();
-  if(!invitee) return json({ error:'email required' }, 400);
+  if(!invitee) return json({ error:'Enter a valid email address.' }, 400);
   /* An invitation holds a seat, so it has to be one somebody could answer. */
   if(invitee.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(invitee)) return json({ error:'That is not an email address.', code:'bad_email' }, 400);
   const limited = await guardAction(env, 'teaminvite:' + user.email, 30, 300, 'invitations');
@@ -214,7 +214,7 @@ async function teamInvite(request, env){
     listed = await _withTeam(env, team.id, (fresh) => {
       if(!fresh) return _teamNo('no_team');
       if(!_can(fresh, user.email, 'invite')) return _teamNo('manager_only');
-      if(_role(fresh, invitee)) return { error: invitee + ' is already in the team.', code:'already_member', status:409 };
+      if(_role(fresh, invitee)) return { ..._say('{0} is already in the team.', invitee), code:'already_member', status:409 };
       const rows = _invitesTidy(fresh, now);
       /* NO SEAT, NO INVITATION (33b-who-gets-a-seat.js). Counted here, under the
          lock, so two people sending at once cannot both be given the last one. */
@@ -233,7 +233,7 @@ async function teamInvite(request, env){
   }
   if(!listed || listed.error){
     await env.AMV_KV.delete(`invite:${token}`);
-    return json({ error: (listed && listed.error) || _TEAM_NO.no_team[1], code: listed && listed.code, seats: listed && listed.seats }, (listed && listed.status) || 400);
+    return json({ error: (listed && listed.error) || _TEAM_NO.no_team[1], errorT: listed && listed.errorT, code: listed && listed.code, seats: listed && listed.seats }, (listed && listed.status) || 400);
   }
   await _teamAudit(env, team, user.email, 'member_invited', { invitee, role:inviteRole });
   return json({ ok:true, inviteToken: token, inviteLink: `?invite=${token}`, invites: listed.invites, seats: listed.seats, turned: listed.turned });
@@ -243,7 +243,7 @@ function _noSeatToInvite(team){
   const v = _seatsView(team);
   if(v.next && v.left < 1 && v.used + v.invited < v.limit) return 'The team is going down to ' + v.next.to + ' seats, so there is none for somebody new. Keep the ' + v.limit + ' to invite more people.';
   return _teamPlan(team) === 'team' ? 'Every seat is taken. Add seats to invite more people, or remove somebody first.'
-    : 'Your plan includes ' + v.limit + ' seat' + (v.limit === 1 ? '' : 's') + ', and every one is taken. Upgrade to add more people, or remove somebody first.';
+    : 'Every seat in your plan is taken (' + v.limit + '). Upgrade to add more people, or remove somebody first.';
 }
 /* POST /team/invite/revoke { id }: take back one nobody has answered. */
 async function teamInviteRevoke(request, env){
@@ -261,12 +261,12 @@ async function teamInviteRevoke(request, env){
       const row = (Array.isArray(fresh.invites) ? fresh.invites : []).find(r => r.id === String(id || ''));
       if(!row) return { error:'That invitation is not on this team\u2019s list.', code:'not_found', status:404 };
       const s = _inviteState(row, Date.now());
-      if(s !== 'pending') return { error: s === 'accepted' ? row.email + ' has already joined. Remove them from the team instead.' : 'That invitation is no longer waiting for an answer.', code:'not_waiting', status:409 };
+      if(s !== 'pending') return { ...(s === 'accepted' ? _say('{0} has already joined. Remove them from the team instead.', row.email) : { error:'That invitation is no longer waiting for an answer.' }), code:'not_waiting', status:409 };
       _inviteMark(fresh, row.id, 'withdrawn');
       return { invitee: row.email, invites: _invitesView(fresh), seats: _seatsView(fresh) };
     });
   }catch(e){ if(!_isBusy(e)) throw e; return _busyJson('team'); }
-  if(!out || out.error) return json({ error: (out && out.error) || _TEAM_NO.no_team[1], code: out && out.code }, (out && out.status) || 400);
+  if(!out || out.error) return json({ error: (out && out.error) || _TEAM_NO.no_team[1], errorT: out && out.errorT, code: out && out.code }, (out && out.status) || 400);
   await _teamAudit(env, team, user.email, 'invite_withdrawn', { invitee: out.invitee });
   return json({ ok:true, invites: out.invites, seats: out.seats });
 }
@@ -642,7 +642,7 @@ async function teamSetPolicy(request, env){
     if(!Array.isArray(body.engines) || body.engines.length > 32) return json({ error:'Send the engines as a list.', code:'bad_request' }, 400);
     const known = new Set(Object.keys(ENGINES).concat(_partnerEngineDefs(env).map(d => d.key)));
     const bad = body.engines.find(k => typeof k !== 'string' || !known.has(k));
-    if(bad !== undefined) return json({ error:'There is no engine called ' + String(bad).slice(0, 40) + '.', code:'unknown_engine' }, 400);
+    if(bad !== undefined) return json({ ..._say('There is no engine called {0}.', String(bad).slice(0, 40)), code:'unknown_engine' }, 400);
     engines = [...new Set(body.engines)].filter(k => !TEAM_BASE_ENGINES.includes(k));
   }
   let r;
@@ -783,7 +783,7 @@ const TEAM_SHARE_PER_MEMBER = 20;     // so one person cannot evict everyone els
 const TEAM_TASK_MAX = 500;            // the board is fetched whole every time it opens
 function _teamRecordTooBig(team){
   let n = 0;
-  try{ n = JSON.stringify(team).length; }catch(e){ return 'this could not be stored'; }
+  try{ n = JSON.stringify(team).length; }catch(e){ return 'That did not work. Try again.'; }
   if(n <= TEAM_RECORD_MAX) return null;
   return 'Your team\u2019s shared data is full (' + Math.round(n/1024) + 'KB of ' +
          Math.round(TEAM_RECORD_MAX/1024) + 'KB). Remove something from the shared library to make room.';

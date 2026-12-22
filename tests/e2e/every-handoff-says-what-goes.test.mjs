@@ -58,16 +58,17 @@ ok(/messages \d+-40 of 40/.test(long.text) && /earliest left out/.test(long.text
 
 section('the sent card keeps the manifest');
 const sent = await page.evaluate(async () => {
+  window._mcScheduleServer = async p => { window.__goal = p.goal; return { ok: true, id: 'j1' }; };
   document.getElementById('ho-title').value = 'Finish the lease review';
   document.getElementById('ho-to').value = 'crew';
   await hoSend();
   const rec = _hoOut()[0];
   const card = document.querySelector('.ho-card .ho-manifest');
-  return { manifest: rec.manifest || '', ctx: rec.context.slice(0, 120), card: card ? card.textContent : '' };
+  return { manifest: rec.manifest || '', ctx: rec.context.slice(0, 120), goal: window.__goal || '', card: card ? card.textContent : '' };
 });
 ok(/23 messages/.test(sent.manifest) && /lease\.pdf/.test(sent.manifest), 'the record says what went', sent.manifest);
 ok(sent.card === sent.manifest, 'and the Sent card shows it', sent.card);
-ok(/^\[Handoff manifest\]/.test(sent.ctx), 'Crew\'s approval carries the manifest', sent.ctx);
+ok(/^\[Handoff manifest\]/.test(sent.ctx) && /^Finish the lease review\n\n\[Handoff manifest\]/.test(sent.goal) && /#23 /.test(sent.goal), 'and the job Crew runs carries it, with the messages', sent.goal.slice(0, 200));
 
 report(app.errors);
 await app.close();

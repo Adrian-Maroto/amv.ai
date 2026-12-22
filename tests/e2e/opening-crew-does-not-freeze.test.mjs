@@ -24,8 +24,7 @@ await page.setViewportSize({ width: 390, height: 844 });
 
 section('The structure that keeps it fast is in place');
 {
-  await page.evaluate(() => setTab('crew'));
-  await page.waitForTimeout(600);
+  await page.evaluate(async () => { setTab('crew'); await __amvCards(); });
   const r = await page.evaluate(() => {
     const box = document.getElementById('mc-cmd-input');
     return { drawn: document.querySelectorAll('#cj-grid .cj-card').length, sizing: box && getComputedStyle(box).fieldSizing,

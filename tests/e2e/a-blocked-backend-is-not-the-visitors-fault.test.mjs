@@ -254,10 +254,10 @@ section('The refusal is the moment anybody knows a verification was expected');
     showAuthErr('Please complete the verification and try again.', null, 'captcha_required');
     return e.textContent;
   });
-  ok(/could not be loaded/i.test(got),
+  ok(/^The check that you are a person could not load\./.test(got),
      'the person is told the verification could not be loaded', got.slice(0, 120));
-  ok(/not something you can fix from this form/i.test(got),
-     'and that it is not theirs to fix', got.slice(0, 200));
+  ok(/filter, extension or firewall is usually the cause/i.test(got),
+     'and that it is the network, not something they did', got.slice(0, 200));
   ok(/different network|mobile data/i.test(got), 'with something to try', got.slice(0, 240));
   ok(!/^Please complete the verification/.test(got),
      'rather than being asked again for a box that is not there', got.slice(0, 60));

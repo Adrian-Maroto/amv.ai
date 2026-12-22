@@ -98,7 +98,7 @@ section('A running job shows the time it runs, not only how often');
 {
   const html = await page.evaluate(() => _mcServerSchedRow({ id: 'a3', detail: 'News digest', repeat: 'daily', active: true, approval: 'auto',
     sched: { cad: 'daily', hour: 8, minute: 0, tz: 'Europe/Madrid' }, next: Date.now() + 3600e3 }));
-  ok(/Runs every day at 8:00 AM/.test(html) && /Runs on AMV's servers, whether or not this is open/.test(html),
+  ok(/Every day at 8:00\s?AM/.test(html) && /Runs on AMV’s servers, whether or not this is open/.test(html),
      'the row says "every day at 8:00 AM" and that it runs with this closed', html.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').slice(0, 200));
 }
 
