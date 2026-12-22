@@ -48,7 +48,7 @@ section('In a seat, and still paying for a plan of their own');
 {
   const r = await run(async () => { const l = await bill({ plan: 'team', via: 'team', own: 'pro', sold: 'pro' }, { renewal: { autoRenew: true, renewsAt: JAN, cycle: 'month', manageable: true } }); cancelAnswer = [{ ok: true, ended: false, renewal: { autoRenew: false, renewsAt: JAN, cycle: 'month', manageable: true } }]; const p = await press(); return { l, p, after: look() }; });
   ok(r.l.name === 'Team' && /^You also pay for Pro yourself, but it is not used while you have this plan\. You can cancel it below\.$/.test(r.l.own), 'it says what they may not know they are paying', r.l.own);
-  ok(r.l.manage && r.l.cancel && /you keep Pro until Jan 5, 2027/.test(r.l.leave), 'and that one is theirs to manage and cancel, by its own name', r.l);
+  ok(r.l.manage && r.l.cancel && /you keep Pro until Jan 5, 2027/.test(r.l.leave) && /You will be charged for Pro again on Jan 5, 2027\./.test(r.l.ar), 'and that one is theirs to manage and cancel, by its own name', r.l);
   ok(/Cancel your Pro plan\?/.test(r.p.asked) && r.after.name === 'Team' && /^Cancelled\. You keep Pro until Jan 5, 2027/.test(r.after.leave), 'cancelling it leaves the seat alone', r.after);
 }
 
@@ -95,7 +95,9 @@ section('Paying: one question, and what was read back');
   ok(/Nothing more will be charged\. You keep Pro until Jan 5, 2027, and nothing you have made is deleted\./.test(r.no.asked) && r.n0 === 0, 'the question says what is kept, and Keep my plan changes nothing', r.no);
   ok(r.n1.join() === '/v1/billing/cancel' && /ends Jan 5, 2027/.test(r.after.sub) && !r.after.cancel && /Cancelled\. You keep Pro until Jan 5, 2027/.test(r.yes.toast) && /Turn auto-renew back on/.test(r.after.ar), 'done here; it ends on the day; and it can be taken back', r.after);
   const pp = await run(() => bill({ plan: 'pro', own: 'pro', sold: 'pro', lastEventSrc: 'paypal' }, { renewal: { autoRenew: true, renewsAt: JAN, cycle: 'month', manageable: false } })); ok(pp.cancel && !pp.manage && !pp.ar && !pp.inv && /^You pay through PayPal\./.test(pp.card), 'through PayPal: no switch and no page that would not work, and Cancel is there', pp);
-  const team = await run(async () => { const l = await bill({ plan: 'team', own: 'team', sold: 'team' }, { renewal: { autoRenew: true, renewsAt: JAN, cycle: 'month', manageable: true } }); return { l, p: await press(false) }; }); ok(team.l.price === '$20 per person / month' && /Everybody in your team goes back to their own plan that day\./.test(team.p.asked), 'a team is priced per person, and its owner is told what happens to the others', team);
+  const team = await run(async () => { const l = await bill({ plan: 'team', own: 'team', sold: 'team', custom: { seats: 7 } }, { renewal: { autoRenew: true, renewsAt: JAN, cycle: 'month', manageable: true } }); return { l, p: await press(false) }; }); ok(team.l.price === '$140 / month' && /7 seats at \$20 each/.test(team.l.sub) && /Everybody in your team goes back to their own plan that day\./.test(team.p.asked), 'a team is what all of its seats cost, and its owner is told what happens to the others', team);
+  const yr = await run(async () => { const o = { renewal: { autoRenew: true, renewsAt: JAN, cycle: 'year', manageable: true } }; const a = await bill({ plan: 'pro', own: 'pro', sold: 'pro' }, o); _PLAN_PRICES = { pro: { year: { amount: 20000, currency: 'usd', exp: 2 } } }; const b = await bill({ plan: 'pro', own: 'pro', sold: 'pro' }, o); _PLAN_PRICES = {}; return [a.price, b.price]; });
+  ok(yr[0] === 'Billed yearly' && yr[1] === '$200 / year', 'paid by the year: the year’s price, or that it is yearly - never the month’s', yr);
 }
 
 section('After a payment that failed');

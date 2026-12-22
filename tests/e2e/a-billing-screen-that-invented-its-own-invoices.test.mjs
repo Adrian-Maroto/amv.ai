@@ -72,35 +72,19 @@ try {
     ok(/another device/i.test(r), 'and that another device will not be in it', r.slice(0, 300));
   }
 
-  section('An empty list on a connected account explains itself');
-  /* This is what a person sees on their phone after paying on a laptop. It
-     used to be nothing at all - the section simply was not on the page. */
+  section('With nothing in it, it is not there - and no screen that is gone is named');
+  /* It pointed somebody who had paid on a laptop and looked on a phone at
+     "Recent transactions" and "Purchases". The first was renamed and the second
+     was the marketplace's. What they paid AMV is under Invoices, on any device. */
   {
     const r = await app.page.evaluate(async () => {
-      store('amv_txns', {});
-      AMV_API.base = 'https://amv-stub.workers.dev'; AMV_API.token = 'test-token';
-      return _billingTxnsHTML();
+      store('amv_txns', {}); const here = _billingTxnsHTML();
+      AMV_API.base = 'https://amv-stub.workers.dev'; AMV_API.token = 'test-token'; const live = _billingTxnsHTML(); AMV_API.base = ''; AMV_API.token = '';
+      _setPlan('pro'); setTab('billing'); await new Promise(r => setTimeout(r, 300));
+      return { here, live, page: document.getElementById('vc').innerText, invoices: [...document.querySelectorAll('#vc h4')].some(h => h.textContent === 'Invoices') };
     });
-    ok(r.length > 0, 'the section appears', r.length);
-    ok(/another device/i.test(r), 'saying a purchase made elsewhere will not be here', r.slice(0, 300));
-    /* The heading it points at is "Recent transactions" now - the section was
-       renamed when Billing was reordered. The claim is unchanged and is the
-       one that matters: this sentence has to send somebody to the list that IS
-       authoritative, by whatever that list is called. */
-    ok(/Recent transactions/i.test(r), 'and pointing at the list that is authoritative', r.slice(0, 300));
-    ok(/Purchases/.test(r), 'and at where a bought item actually lives', r.slice(0, 300));
-  }
-
-  section('With no backend, an empty list stays out of the way');
-  /* Nothing has been bought and there is no processor, so a paragraph
-     explaining the absence of records would be noise. */
-  {
-    const r = await app.page.evaluate(() => {
-      store('amv_txns', {});
-      AMV_API.base = ''; AMV_API.token = '';
-      return _billingTxnsHTML();
-    });
-    ok(r === '', 'nothing is rendered', JSON.stringify(r).slice(0, 80));
+    ok(r.here === '' && r.live === '', 'nothing is drawn, with a server or without', r);
+    ok(r.invoices && !/Recent transactions|Purchases|last four digits/.test(r.page), 'the invoices are where a payment is looked for', r.page.slice(0, 400));
   }
 
   ok(app.errors.length === 0, 'and no page error was thrown throughout', app.errors);

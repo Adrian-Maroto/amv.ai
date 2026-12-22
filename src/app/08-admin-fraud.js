@@ -417,6 +417,9 @@ const PLAN_TIERS={
    comes with somebody else's, as the server says (/v1/entitlement). */
 function _planVia(){ return (loadStr('amv_plan')||'free')==='free' ? '' : (loadStr('amv_plan_via')||''); }
 /* The plan this account pays for itself, which a seat stands in front of. */
+/* A plan's name as this screen writes it: "Team" is "Equipo" in its own heading,
+   so a sentence about it says Equipo too. */
+function _planName(p){ return T((PLANS[p]||PLANS.free).name); }
 function _planPaid(){ return _planVia() ? ((S.bill&&S.bill.own)||'free') : (loadStr('amv_plan')||'free'); }
 /* How high a plan stands, as the server ranks it (_planRankOf). */
 function _planRank(p){ p=p||loadStr('amv_plan')||'free'; return p==='custom' ? _customRank() : (PLAN_RANK[p]||0); }
@@ -425,15 +428,13 @@ function _planRank(p){ p=p||loadStr('amv_plan')||'free'; return p==='custom' ? _
    to sell it (_seatCovers); here it is simply not offered. */
 function _planCovered(p){ return !!_planVia() && p!=='free' && _planRank(p)<=_planRank(); }
 /* Said when somebody joins with a plan of their own still being paid for. */
-function _planTwiceSay(){ const own=_planVia()&&_planPaid(); return own&&own!=='free'&&PLANS[own] ? ' '+T('You also pay for {0} yourself, but it is not used while you have this plan. You can cancel it in Billing.').replace('{0}',()=>PLANS[own].name) : ''; }
+function _planTwiceSay(){ const own=_planVia()&&_planPaid(); return own&&own!=='free'&&PLANS[own] ? ' '+T('You also pay for {0} yourself, but it is not used while you have this plan. You can cancel it in Billing.').replace('{0}',()=>_planName(own)) : ''; }
 function _setPlan(plan, via){
   if(!PLANS[plan]) plan='free';
   const prev=loadStr('amv_plan')||'free';
   saveStr('amv_plan',plan); saveStr('amv_plan_via',via||'');
   /* The "Free plan · Upgrade" line on the chat screen follows the plan. */
   try{ _cvPlanPaint(); }catch(e){ console.error('AMV: the plan line could not be drawn', e); }
-  // record start date when the plan actually changes
-  if(prev!==plan) saveStr('amv_plan_since',String(Date.now()));
   if(prev!==plan && plan!=='free' && prev==='free'){ try{ AEGIS.log('plan_upgrade',{plan}); }catch(e){} }
   /* A PLAN IS ACCESS. A PAYMENT IS MONEY. THIS FUNCTION ONLY KNOWS ABOUT ONE.
 
@@ -525,7 +526,7 @@ async function syncEntitlement(){
       if(localPlan !== serverPlan || via !== _planVia()){
         _setPlan(serverPlan, via);
         if(serverPlan!=='free' && PLAN_RANK[serverPlan] > PLAN_RANK[localPlan]){
-          try{ toast('Your '+(PLANS[serverPlan]?PLANS[serverPlan].name:serverPlan)+' plan is active.','success',4000); }catch(e){}
+          toast(T('Your {0} plan is active.').replace('{0}',()=>_planName(serverPlan)),'success',4000);
           /* A bigger plan is a new allowance: the box is opened, and a message
              refused for usage can be sent again (Build 26 audit A138). The
              server still decides what this plan allows. */
@@ -542,7 +543,7 @@ async function syncEntitlement(){
          answer, or null, and null means the screen says nothing. */
       S.renewal = (d.renewal && typeof d.renewal === 'object') ? d.renewal : null;
       /* What this account pays for itself, who takes the payment, and whether the last one failed. */
-      S.bill = { own: e.own||'', sold: e.sold||'', by: e.lastEventSrc||'', state: (d.billing&&d.billing.state)||'' };
+      S.bill = { own: e.own||'', sold: e.sold||'', by: e.lastEventSrc||'', state: (d.billing&&d.billing.state)||'', seats: (e.custom&&+e.custom.seats)||0 };
       if(drawn !== JSON.stringify([serverPlan, _planVia(), S.bill, S.renewal]) && (S.tab==='billing' || (S.tab==='settings' && S.settingsPane==='billing'))) renderBillingView();
       /* A failed renewal is the one billing problem the user MUST hear about,
          and the only person who can fix it. Silence here means they lose the
@@ -724,7 +725,7 @@ function openUpgradeModal(lockedModel){
       '<div class="pl2-top"><div class="pl2-name">'+escH(pl.name)+(isNeed?'<span class="pl2-tag">'+escH(T('Unlocks {model}').replace('{model}',()=>m.label))+'</span>':'')+'</div>'+
       '<div class="pl2-price"><span class="pl2-amt">$'+pl.price+'</span><span class="pl2-per">'+escH(T('/ month'))+'</span></div>'+
       '<p class="pl2-line">'+escH(T(pl.blurb||''))+'</p></div>'+
-      '<button type="button" class="btn '+(isNeed?'bp':'bs')+' pl2-cta" data-upg="'+k+'">'+escH(T('Get {plan}').replace('{plan}',()=>pl.name))+'</button>'+
+      '<button type="button" class="btn '+(isNeed?'bp':'bs')+' pl2-cta" data-upg="'+k+'">'+escH(T('Get {plan}').replace('{plan}',()=>_planName(k)))+'</button>'+
     '</div>';
   };
   const lock='<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg>';
@@ -732,7 +733,7 @@ function openUpgradeModal(lockedModel){
     '<button class="dna-x upg2-x" id="upg-x" aria-label="'+escH(T('Close'))+'">✕</button>'+
     '<div class="upg2-head"><span class="upg2-ic">'+lock+'</span>'+
       '<h2 id="upg2-t">'+escH(T('Upgrade to use {model}').replace('{model}',()=>m.label))+'</h2>'+
-      '<p>'+escH(T('{model} is included from {plan} up. Cancel anytime.').replace('{model}',()=>m.label).replace('{plan}',()=>PLANS[needPlan].name))+'</p>'+
+      '<p>'+escH(T('{model} is included from {plan} up. Cancel anytime.').replace('{model}',()=>m.label).replace('{plan}',()=>_planName(needPlan)))+'</p>'+
     '</div>'+
     '<div class="upg2-grid">'+order.map(card).join('')+'</div>'+
     '<div class="upg2-foot"><button type="button" class="pl2-link" id="upg-compare">'+escH(T('Compare all plans'))+'</button>'+

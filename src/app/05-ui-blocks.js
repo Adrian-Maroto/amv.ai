@@ -4021,7 +4021,7 @@ function renderChatMsgs() {
       /* The key and the label come off the same rung, so the button cannot end
          up named after one plan and wired to another. */
       const nextKey=plan==='free'?'pro':_planRank(plan)===1?'elite':'ultra';
-      const nextPlan=(typeof PLANS!=='undefined'&&PLANS[nextKey]&&PLANS[nextKey].name)||'Pro';
+      const nextPlan=_planName(nextKey);
       /* A paid plan can also buy extra usage, here, at the moment it is needed.
          The top plan has nothing to upgrade to, so it is offered only that. */
       const paidPlan = plan!=='free';

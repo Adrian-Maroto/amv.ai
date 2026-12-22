@@ -227,7 +227,7 @@ section('Nobody with a seat is sold a plan they could not use');
   await call('/team/leave', {}, T[who]); const out = await buy(who, 'pro'); ok(out.status === 200 && out.url, 'and so may somebody who has left', out);
   await person('kin'); await person('pay', { plan: 'family' }); await W.DB.put(env, 'fam', at('pay'), { parentEmail: at('pay'), members: [{ email: at('kin') }] }); await W.DB.put(env, 'ent', at('kin'), { plan: 'free', familyOf: at('pay') });
   const fam = await buy('kin', 'pro'), fam2 = await buy('kin', 'elite'), payer = await buy('pay', 'pro');
-  ok(no(fam) && /leave the family first/.test(fam.say) && fam2.status === 200 && payer.status === 200, 'the same in a family: not Pro, which it already is, but Elite - and its payer anything', [fam, fam2, payer]);
+  ok(no(fam) && /leave the family group first/.test(fam.say) && fam2.status === 200 && payer.status === 200, 'the same in a family: not Pro, which it already is, but Elite - and its payer anything', [fam, fam2, payer]);
   globalThis.fetch = was;
 }
 

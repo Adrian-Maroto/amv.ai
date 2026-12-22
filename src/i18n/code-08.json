@@ -6554,25 +6554,6 @@
   "ko": "다음 날짜까지 모두 그대로 유지됩니다:",
   "ta": "இந்தத் தேதி வரை அனைத்தும் உங்களிடம் இருக்கும்:"
  },
- "You will be charged again on": {
-  "es": "Se te volverá a cobrar el",
-  "zh": "下次扣款日期：",
-  "hi": "आपसे फिर से शुल्क लिया जाएगा:",
-  "ar": "سيتم خصم المبلغ مجددًا في",
-  "pt": "Você será cobrado novamente em",
-  "fr": "Vous serez de nouveau débité le",
-  "de": "Die nächste Abbuchung erfolgt am",
-  "ja": "次回の請求日：",
-  "ru": "Следующее списание:",
-  "id": "Kamu akan ditagih lagi pada",
-  "bn": "আবার চার্জ করা হবে:",
-  "ur": "آپ سے دوبارہ وصول کیا جائے گا:",
-  "tr": "Bir sonraki ödeme tarihi:",
-  "vi": "Bạn sẽ bị tính phí lại vào",
-  "it": "Ti verrà addebitato di nuovo il",
-  "ko": "다음 결제일:",
-  "ta": "மீண்டும் வசூலிக்கப்படும் தேதி:"
- },
  "Your bank": {
   "es": "Tu banco",
   "zh": "你的银行",
@@ -6686,25 +6667,6 @@
   "it": "Il tuo piano resta attivo fino alla fine del periodo pagato. Non verrà addebitato altro.",
   "ko": "요금제는 결제한 기간이 끝날 때까지 유지됩니다. 더 이상 청구되지 않습니다.",
   "ta": "நீங்கள் பணம் செலுத்திய காலம் முடியும் வரை திட்டம் செயலில் இருக்கும். மேலும் எதுவும் வசூலிக்கப்படாது."
- },
- "Your plan stays fully active until": {
-  "es": "Tu plan sigue totalmente activo hasta el",
-  "zh": "你的套餐将完全保持有效，直到",
-  "hi": "आपका प्लान पूरी तरह चालू रहेगा, इस तारीख़ तक:",
-  "ar": "يبقى اشتراكك نشطًا بالكامل حتى",
-  "pt": "Seu plano fica totalmente ativo até",
-  "fr": "Votre forfait reste pleinement actif jusqu’au",
-  "de": "Dein Tarif bleibt voll aktiv bis",
-  "ja": "プランは次の日まで完全に有効です：",
-  "ru": "Тариф остаётся полностью активным до",
-  "id": "Paketmu tetap aktif penuh sampai",
-  "bn": "আপনার প্ল্যান পুরোপুরি চালু থাকবে এই তারিখ পর্যন্ত:",
-  "ur": "آپ کا پلان اس تاریخ تک مکمل فعال رہے گا:",
-  "tr": "Planın şu tarihe kadar tamamen etkin kalır:",
-  "vi": "Gói của bạn vẫn hoạt động đầy đủ đến",
-  "it": "Il tuo piano resta pienamente attivo fino al",
-  "ko": "요금제는 다음 날짜까지 그대로 유지됩니다:",
-  "ta": "உங்கள் திட்டம் இந்தத் தேதி வரை முழுமையாகச் செயலில் இருக்கும்:"
  },
  "Your plan will not renew and nothing more will be charged.": {
   "es": "Tu plan no se renovará y no se cobrará nada más.",
@@ -8130,25 +8092,6 @@
   "it": "avvii conteggiati su AMV finora",
   "ko": "지금까지 AMV에서 집계된 시작 수",
   "ta": "இதுவரை AMV-இல் கணக்கிடப்பட்ட தொடக்கங்கள்"
- },
- "then moves to Free. Nothing more will be charged.": {
-  "es": "y luego pasa a Free. No se cobrará nada más.",
-  "zh": "之后转为 Free。不会再收取任何费用。",
-  "hi": "फिर Free पर चला जाएगा। आगे कुछ भी नहीं लिया जाएगा।",
-  "ar": "ثم ينتقل إلى Free. لن يُخصم أي مبلغ إضافي.",
-  "pt": "depois passa para o Free. Nada mais será cobrado.",
-  "fr": "puis passe à Free. Rien de plus ne sera débité.",
-  "de": "dann wechselt er zu Free. Es wird nichts mehr abgebucht.",
-  "ja": "その後 Free に移行します。これ以上の請求はありません。",
-  "ru": "затем переходит на Free. Больше ничего списано не будет.",
-  "id": "lalu beralih ke Free. Tidak ada tagihan lagi.",
-  "bn": "তারপর Free-তে চলে যাবে। আর কিছু চার্জ করা হবে না।",
-  "ur": "پھر Free پر منتقل ہو جائے گا۔ مزید کچھ وصول نہیں کیا جائے گا۔",
-  "tr": "sonra Free’ye geçer. Başka ücret alınmaz.",
-  "vi": "sau đó chuyển sang Free. Sẽ không tính thêm phí.",
-  "it": "poi passa a Free. Non verrà addebitato altro.",
-  "ko": "이후 Free로 전환됩니다. 더 이상 청구되지 않습니다.",
-  "ta": "பின்னர் Free-க்கு மாறும். மேலும் எதுவும் வசூலிக்கப்படாது."
  },
  "total shown at checkout": {
   "es": "total que se muestra al pagar",

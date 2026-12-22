@@ -727,7 +727,7 @@ window._teamJoinLinkAsk = async function(token){
         /* The page's own idea of the team, as an invitation's join sets it. */
         if(joined.team) AMVTeam._cache = joined.team;
         try{ if(typeof syncEntitlement === 'function') await syncEntitlement(); }catch(e){}
-        const v = S._entVerified, planNow = v && v.at >= t0 && v.plan && v.plan !== 'free' && PLANS[v.plan] ? PLANS[v.plan].name : '';
+        const v = S._entVerified, planNow = v && v.at >= t0 && v.plan && v.plan !== 'free' && PLANS[v.plan] ? _planName(v.plan) : '';
         h.textContent = T('Welcome to {0}').replace('{0}', name);
         p.textContent = planNow ? T('Congratulations - you are in. Your account is now on {0}, through the team.').replace('{0}', planNow) + _planTwiceSay()
                                 : T('Congratulations - you are in. Your plan shows here as soon as AMV confirms it.');
@@ -1065,7 +1065,7 @@ window._teamInviteAsk = async function(token){
          Dec 11). The plan is named only when the server's entitlement says
          so after this join; otherwise it says it will show once confirmed. */
       try{ if(typeof syncEntitlement === 'function') await syncEntitlement(); }catch(e){}
-      const v = S._entVerified, planNow = v && v.at >= t0 && v.plan && v.plan !== 'free' && PLANS[v.plan] ? PLANS[v.plan].name : '';
+      const v = S._entVerified, planNow = v && v.at >= t0 && v.plan && v.plan !== 'free' && PLANS[v.plan] ? _planName(v.plan) : '';
       h.textContent = T('Welcome to {0}').replace('{0}', name);
       p.textContent = planNow
         ? T('Congratulations - you are in. Your account is now on {0}, through the team.').replace('{0}', planNow) + _planTwiceSay()
