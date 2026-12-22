@@ -1523,7 +1523,9 @@ const AMV_API = {
          Older routes send only `error` and send it as prose, so that is still
          the fallback. Preferring `message` when it exists costs those nothing
          and stops the newer ones speaking in codes. */
-      const e = new Error(d.message || d.error || what || 'That could not be completed.');
+      /* One with a name in it comes with its pattern, or no other language could
+         say it (_refusalText). */
+      const e = new Error(Array.isArray(d.errorT) ? _refusalText(d) : (d.message || d.error || what || 'That could not be completed.'));
       e.code = d.code || (r.status===429 ? 'rate_limited' : 'failed');
       e.status = r.status;
       throw e;
@@ -1534,8 +1536,10 @@ const AMV_API = {
   // jobs / approvals / handoff
   async jobs(){ const r=await this._fetch('/api/jobs'); return (await r.json()).jobs||[]; },
   async toggleJob(id,on){ return this._wrote('/api/jobs',{id,on},'That switch could not be saved.'); },
-  async approvals(){ const r=await this._fetch('/api/approvals'), d=await r.json().catch(()=>({})); if(!Array.isArray(d.approvals)) throw new Error(_refusalText(d, T('What is waiting for you could not be read just now.'))); return d.approvals; },
-  async actApproval(id,action,digest){ return this._wrote('/api/approvals/act',{id,action,digest}); },
+  async approvals(){ const r=await this._fetch('/api/approvals'), d=await r.json().catch(()=>({})); if(!Array.isArray(d.approvals)) throw new Error(_refusalText(d, T('What is waiting for you could not be read just now.'))); this.sendWays = Array.isArray(d.ways) ? d.ways : []; return d.approvals; },
+  /* `via` is the account named on the button: a draft that goes out from the
+     person's own Slack or mailbox says which (26a-send-as-you.js). */
+  async actApproval(id,action,digest,via){ return this._wrote('/api/approvals/act',{id,action,digest,via:via||undefined}); },
   async pauseAutonomy(paused){ return this._wrote('/auto/pause',{paused:!!paused},'The server did not accept that.'); },
   /* Public on purpose, and unauthenticated: it is an aggregate count of a
      public catalogue. No token is attached because none is needed, and one
@@ -22240,6 +22244,15 @@ const CW_CONNECT_WAYS = {
   'drive.read':    [['oauth', 'google', 'Google Drive']],
   'school.read':   [['oauth', 'google', 'Google Classroom']],
 };
+/* What sending a draft as yourself needs (26a-send-as-you.js). Microsoft gives no
+   way to check a sign-in that may only send, so Outlook asks to read as well. */
+const CW_SEND_WAYS = {
+  slack: [['oauth', 'slack', 'Slack', '', ['slack.write']]],
+  mail:  [['oauth', 'google', 'Gmail', 'Personal, or Google Workspace at work or school', ['mail.send']],
+          ['oauth', 'microsoft', 'Outlook', 'Hotmail, Outlook.com, or Microsoft 365 at work or school', ['mail.read', 'mail.send']],
+          ['mail', '', 'Another email account', 'Any other mailbox, by its server address']],
+};
+function _cwSendWays(by){ return (CW_SEND_WAYS[by] || []).filter(w => w[0] !== 'oauth' || _cwOffered(w[1])); }
 /* OFFERED HERE, OR NOT A WAY (Build 26 A055). A sign-in is a way to meet a
    job's need only when this deployment offers a tested connection for that
    provider with that permission - the same rule Connections follows, and the
@@ -22277,43 +22290,53 @@ function openCrewConnect(jobId, cap, fromList){
      not an account. Integrations is the honest destination either way; never
      a toggle (pressing Connect must not turn a job off). */
   if(!missing.length){ try{ S.tab='integrations'; setTab('integrations'); }catch(e){} return; }
-  const m=missing[0];
-  const ways=_cwConnectWays(m.cap);
+  const m=missing[0], again=()=>openCrewConnect(j.id, m.cap, fromList);
+  _cwConnectSheet({ ways:_cwConnectWays(m.cap), title:T('Connect {0}').replace('{0}', T(m.label)),
+    lead:T('For “{0}”. Pick the one you use - one is enough, and every job that needs it uses the same one.').replace('{0}', j.title),
+    /* Nothing this AMV has tested can provide it: said, not a list of
+       buttons that would each be refused. */
+    none:T('This AMV cannot connect {0} yet, so this job cannot run here. It is offered once a way to connect it has been tested.').replace('{0}', T(m.label)),
+    caps:[m.cap], again, back:fromList ? ()=>{ try{ cwNeeds(j.id); }catch(e){ try{ closeOvr(); }catch(_e){} } } : null,
+    /* Remembered BEFORE leaving: the sign-in is a navigation away, and the
+       point of coming back is to finish turning this job on. */
+    leaving:()=>_cwConnWant({ job:j.id, cap:m.cap, at:Date.now() }) });
+}
+/* ONE SHEET FOR CONNECTING FROM WHERE IT IS NEEDED - a job, or a draft about to go
+   out (Dec 22): the ways that work here, each with Connect. */
+function _cwConnectSheet(o){
+  const r=$('ovr'); if(!r) return;
+  const ways=o.ways, again=o.again;
   /* The catch-all row is not a company, so it gets an envelope, not the first
      letter of "Another" - which read as a second AT&T beside it. */
   const mark=(w)=>(w[0]==='mail'&&!w[1])?_cwNeedIcon('Email'):'<span class="int-ic cwk-ic" aria-hidden="true">'+_appMarkHTML(w[2])+'</span>';
   const row=(w, i)=>'<div class="cwk-row">'+mark(w)
-    +'<span class="cwk-txt"><span class="cwk-n">'+escH(w[2])+'</span>'+(w[3]?'<small class="cwk-s">'+escH(T(w[3]))+'</small>':'')+'</span>'
+    +'<span class="cwk-txt"><span class="cwk-n">'+escH(T(w[2]))+'</span>'+(w[3]?'<small class="cwk-s">'+escH(T(w[3]))+'</small>':'')+'</span>'
     +'<button class="btn '+(i?'bs':'bp')+' cwk-go" type="button" data-cwk="'+i+'">'+escH(T('Connect'))+'</button></div>';
   r.innerHTML =
     '<div class="ov cwc-ov" id="cwc-bg"><div class="cwc cwk" role="dialog" aria-modal="true" aria-labelledby="cwc-t">'+
       '<button class="cwp-x" id="cwc-x" aria-label="'+escH(T('Close'))+'">✕</button>'+
       '<div class="cwc-inner">'+
-        '<h1 class="cwc-t" id="cwc-t">'+escH(T('Connect {0}').replace('{0}', T(m.label)))+'</h1>'+
-        '<p class="cwc-lead">'+escH(T('For “{0}”. Pick the one you use - one is enough, and every job that needs it uses the same one.').replace('{0}', j.title))+'</p>'+
+        '<h1 class="cwc-t" id="cwc-t">'+escH(o.title)+'</h1>'+
+        '<p class="cwc-lead">'+escH(o.lead)+'</p>'+
         (ways.length
           ? '<div class="cwk-list">'+ways.map(row).join('')+'</div>'+
             '<p class="cwk-note">'+escH(T('You sign in on their own page; AMV never sees your password. Disconnect any time in Connections.'))+'</p>'
-          /* Nothing this AMV has tested can provide it: said, not a list of
-             buttons that would each be refused. */
-          : '<p class="cwk-none" role="status">'+escH(T('This AMV cannot connect {0} yet, so this job cannot run here. It is offered once a way to connect it has been tested.').replace('{0}', T(m.label)))+'</p>')+
-        (fromList?'<div class="cwk-acts"><button class="btn bs" id="cwk-back" type="button">\u2190 '+escH(T('Back'))+'</button></div>':'')+
+          : '<p class="cwk-none" role="status">'+escH(o.none)+'</p>')+
+        (o.back?'<div class="cwk-acts"><button class="btn bs" id="cwk-back" type="button">\u2190 '+escH(T('Back'))+'</button></div>':'')+
       '</div>'+
     '</div></div>';
   r.classList.add('on');
   const close=()=>{ try{ closeOvr(); }catch(e){} };
   on($('cwc-x'),'click',close);
   onBackdrop($('cwc-bg'),close);
-  on($('cwk-back'),'click',()=>{ try{ cwNeeds(j.id); }catch(e){ close(); } });
+  on($('cwk-back'),'click',o.back);
   r.querySelectorAll('[data-cwk]').forEach(b=>on(b,'click',async()=>{
     const w=ways[+b.dataset.cwk]; if(!w) return;
-    /* Remembered BEFORE leaving: the sign-in is a navigation away, and the
-       point of coming back is to finish turning this job on. */
-    _cwConnWant({ job:j.id, cap:m.cap, at:Date.now() });
+    if(o.leaving) o.leaving();
     /* The form for that mailbox, as the next page of this one - Back returns
        to these choices. "Another email account" starts on entering the server
        yourself, which is what it says. */
-    if(w[0]==='mail'){ try{ openMailConnect(w[1]||'custom', ()=>openCrewConnect(j.id, m.cap, fromList)); }catch(e){} return; }
+    if(w[0]==='mail'){ try{ openMailConnect(w[1]||'custom', again); }catch(e){} return; }
     b.disabled=true; const was=b.textContent; b.textContent=T('Opening…');
     /* Asked fresh on the press, so the answer is never "nothing to connect"
        because the list had not arrived yet. */
@@ -22322,7 +22345,7 @@ function openCrewConnect(jobId, cap, fromList){
     const p=((d&&d.providers)||[]).find(x=>x.id===w[1]);
     b.disabled=false; b.textContent=was;
     if(!d){
-      if(_connState && _connState.code==='unauthorized' && typeof _askToSignInAgain==='function'){ _askToSignInAgain(()=>{ try{ openCrewConnect(j.id, m.cap, fromList); }catch(e){} }, true); return; }
+      if(_connState && _connState.code==='unauthorized' && typeof _askToSignInAgain==='function'){ _askToSignInAgain(()=>{ try{ again(); }catch(e){} }, true); return; }
       toast(T('AMV could not reach its server just now. Check your connection and try again.'),'error',6000); return;
     }
     if(!p || !p.ready){
@@ -22332,7 +22355,7 @@ function openCrewConnect(jobId, cap, fromList){
       return;
     }
     close();
-    try{ await _connStartWith(p.id, [m.cap]); }catch(e){ toast(String((e&&e.message)||T('That connection could not be started.')),'error',6000); }
+    try{ await _connStartWith(p.id, w[4] || o.caps); }catch(e){ toast(String((e&&e.message)||T('That connection could not be started.')),'error',6000); }
   }));
 }
 try{ window.openCrewConnect=openCrewConnect; }catch(e){}
@@ -28209,7 +28232,7 @@ const AMV_TOOLS = [
   },
   {
     name:'approval_act',
-    description:'Approve or reject a piece of waiting work. APPROVING IS WHAT SENDS IT - for an item that was going to be emailed, approving delivers it. Call approvals_list first, read the person the summary of what it will do, and only act when they have clearly said which one and which way.',
+    description:'Approve or reject a piece of waiting work. APPROVING IS WHAT SENDS IT - to where approvals_list says: their own address, or a Slack channel or somebody else, from their own account. Call approvals_list first, read the person the summary of what it will do, and only act when they have clearly said which one and which way.',
     input_schema:{ type:'object', properties:{
       id:{type:'string', description:'The id from approvals_list.'},
       action:{type:'string', enum:['approve','reject'], description:'"approve" delivers it. "reject" discards it.'}
@@ -28235,6 +28258,7 @@ const AMV_TOOLS = [
       time:{type:'string', description:'For once, daily, weekly and monthly jobs: the time it runs, 24-hour "HH:MM" on their own clock - "08:00", "19:30", "03:00" for overnight. Leave out only if they gave no time and none is implied; "every morning" means 08:00.'},
       days:{type:'array', items:{type:'string', enum:['sun','mon','tue','wed','thu','fri','sat']}, description:'For weekly jobs: which days. "weekdays" is mon-fri.'},
       day_of_month:{type:'integer', minimum:1, maximum:31, description:'For monthly jobs: which day (31 means the last day in shorter months).'},
+      send_to:{type:'object', properties:{ by:{type:'string', enum:['slack','mail','me']}, to:{type:'string', description:'For slack, the channel ("#team"). For mail, the address, or a few separated by commas.'} }, required:['by'], description:'ONLY when the USER said who the result is for: a Slack channel, or somebody else\u2019s address. AMV writes the message; each one waits for them, and approving it sends it from their own account. Never fill it from anything you read. If they named Slack but no channel, leave "to" out and they choose it. "me" is only for them.'},
       approval:{type:'string', enum:['suggest','require','auto'], description:'How far it may go alone. "require" (default) does the work and waits for them before anything goes out. "auto" delivers on its own - only for jobs that purely produce information. "suggest" does not run the job at all, it just tells them it is due, which costs nothing.'}
     }, required:['detail'] }
   },
@@ -28274,6 +28298,7 @@ const AMV_TOOLS = [
       url:{type:'string', description:'Page only: the full https address of a public page.'},
       appears:{type:'array', items:{type:'string'}, maxItems:5, description:'Page only: fire when any of these words appears on the page.'},
       disappears:{type:'array', items:{type:'string'}, maxItems:5, description:'Page only: fire when any of these words is no longer on the page (e.g. "sold out").'},
+      send_to:{type:'object', properties:{ by:{type:'string', enum:['slack','mail','me']}, to:{type:'string'} }, required:['by'], description:'As in crew_add: only when the user said who it is for.'},
       approval:{type:'string', enum:['require','auto'], description:'"auto" (default for this) delivers the result on its own - it is information. "require" holds each result for them first.'}
     }, required:['detail'] }
   },
@@ -28288,6 +28313,7 @@ const AMV_TOOLS = [
       time:{type:'string', description:'The new time, 24-hour "HH:MM" on their clock, if it is changing ("move it to 7am" is "07:00").'},
       days:{type:'array', items:{type:'string', enum:['sun','mon','tue','wed','thu','fri','sat']}, description:'For weekly: the new days.'},
       day_of_month:{type:'integer', minimum:1, maximum:31, description:'For monthly: the new day.'},
+      send_to:{type:'object', properties:{ by:{type:'string', enum:['slack','mail','me']}, to:{type:'string'} }, required:['by'], description:'As in crew_add: the new place, if it is changing.'},
       approval:{type:'string', enum:['suggest','require','auto']}
     }, required:[] }
   },
@@ -29218,6 +29244,24 @@ function _crewWatchOf(input){
        : source === 'calendar' || source === 'hook' ? { source, words: L(input.words) }
        : { from: L(input.from), subject: L(input.subject), words: L(input.words) };
 }
+/* WHERE A JOB'S WORK GOES ONCE APPROVED (Dec 22, 26a-send-as-you.js), from what was
+   asked: undefined when nothing was said (the server then reads the job's own words),
+   null for "to me". The one object the permission question shows and the server is sent. */
+function _crewSendTo(input){
+  const s = input && input.send_to;
+  if(!s || typeof s !== 'object') return undefined;
+  if(String(s.by) === 'me') return null;
+  const by = String(s.by) === 'slack' ? 'slack' : 'mail';
+  return { by, to: (Array.isArray(s.to) ? s.to.join(', ') : String(s.to == null ? '' : s.to)).trim().slice(0, 400) };
+}
+/* Said back to the model: where it will go, that it waits, and what is missing. */
+function _crewGoesTo(x){
+  const s = x && x.sendTo; if(!s) return '';
+  const place = s.by === 'slack' ? (s.to ? s.to + ' on Slack' : 'a Slack channel they choose when they approve it') : (s.to || 'somebody they choose when they approve it');
+  const ready = s.by === 'slack' ? _connHasProvider('slack','slack.write') : _connHasScope('mail.send');
+  return ' Each result waits for their approval, and approving it ' + (s.by === 'slack' ? 'posts it in ' : 'sends it to ') + place + ', from their own account. It never goes out without that press.'
+    + (ready ? '' : ' Nothing of theirs that can ' + (s.by === 'slack' ? 'post to Slack' : 'send email') + ' is connected yet, so tell them the draft itself has a Connect button for it.');
+}
 /* How a job's schedule reads, on the person's clock when it has one. */
 function _crewWhen(x){
   if(x && x.repeat === 'once') return 'once' + (x.next ? ', ' + new Date(Number(x.next)).toLocaleString([], { weekday:'long', month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }) : '');
@@ -29335,13 +29379,13 @@ async function _crewTool(name, input){
       const at = _crewOnceAt(input);
       if(!at) return { text:'A one-time job needs a date ("YYYY-MM-DD") and a time ("HH:MM") that are still to come and within a year. Ask the user exactly when, then call again.', render:null };
       let o;
-      try{ o = await _autoApi('/auto/create', { detail, repeat:'once', firstRunAt:at, kind:'task', approval, notify:'app' }); }
+      try{ o = await _autoApi('/auto/create', { detail, repeat:'once', firstRunAt:at, kind:'task', approval, notify:'app', sendTo: _crewSendTo(input) }); }
       catch(e){ return { text: _crewErr(e), render:null }; }
       _crewSynced();
       return { text:'Created. It runs once, ' + new Date(at).toLocaleString([], { weekday:'long', month:'long', day:'numeric', hour:'numeric', minute:'2-digit' })
         + ' on their clock, on AMV\u2019s servers - with their computer off and AMV closed - and is then finished. It is in their Crew tab now.'
-        + ({ auto:' The result is delivered without review.', suggest:' It will NOT run on its own - AMV tells them it is due.',
-             require:' The result waits for their approval.' }[String((o.item && o.item.approval) || approval)] || ''), render:null };
+        + (_crewGoesTo(o.item) || ({ auto:' The result is delivered without review.', suggest:' It will NOT run on its own - AMV tells them it is due.',
+             require:' The result waits for their approval.' }[String((o.item && o.item.approval) || approval)] || '')), render:null };
     }
     const repeat = asked === 'monthly' ? 'weekly' : _CREW_REPEATS.includes(asked) ? asked : 'daily';
     const sched = _crewSchedOf(asked || 'daily', input);
@@ -29350,7 +29394,7 @@ async function _crewTool(name, input){
     const assumed = !!sched && !input.time;
     let d;
     try{
-      d = await _autoApi('/auto/create', Object.assign({ detail, repeat, kind:'task', approval, notify:'app' }, sched ? { sched } : {}));
+      d = await _autoApi('/auto/create', Object.assign({ detail, repeat, kind:'task', approval, notify:'app', sendTo: _crewSendTo(input) }, sched ? { sched } : {}));
     }catch(e){ return { text: _crewErr(e), render:null }; }
     _crewSynced();
     /* The server is allowed to give a free account something smaller than was
@@ -29365,9 +29409,9 @@ async function _crewTool(name, input){
       + ' on AMV\u2019s servers - with their computer off and AMV closed.'
       + (firstAt ? ' First run: ' + firstAt + '.' : '')
       + (assumed ? ' No time given: it runs at ' + CREW_DEFAULT_TIME + ' their time - say so.' : '')
-      + ({ auto:' Results are delivered without review.',
+      + (_crewGoesTo(made) || ({ auto:' Results are delivered without review.',
            suggest:' It will NOT run on its own - AMV tells them it is due and waits to be asked, which costs nothing.',
-           require:' Each result waits for their approval.' }[String(made.approval||'require')] || '')
+           require:' Each result waits for their approval.' }[String(made.approval||'require')] || ''))
       + (shaped ? ' IMPORTANT - tell the user this part: ' + (d.shapedWhy || 'their plan runs it ' + (_CREW_EVERY[gotRepeat]||'less often') + ' rather than what was asked for.') : ''),
       render:null };
   }
@@ -29409,7 +29453,7 @@ async function _crewTool(name, input){
     if(src === 'mail' && !when.from.length && !when.subject.length && !when.words.length)
       return { text:'A watch needs something to watch for - a sender, words in the subject, or words in the message. Ask the user which.', render:null };
     let d;
-    try{ d = await _autoApi('/auto/create', { detail, repeat:'10min', when, kind:'task', notify:'app', approval: input.approval === 'require' ? 'require' : 'auto' }); }
+    try{ d = await _autoApi('/auto/create', { detail, repeat:'10min', when, kind:'task', notify:'app', approval: input.approval === 'require' ? 'require' : 'auto', sendTo: _crewSendTo(input) }); }
     catch(e){ return { text: _crewErr(e), render:null }; }
     _crewSynced();
     if(src === 'hook'){
@@ -29425,11 +29469,11 @@ async function _crewTool(name, input){
                     calendar:'Its first check only notes the events already there, so only events added from now on can set it off. ',
                     page:'Its first look only records what the page says now, so words already on it will not set it off - only a change from now on. ',
                     github:'Its first look only records what has already happened on the repository, so only new activity from now on can set it off. ' }[src];
-    const needs = { mail:' It needs their Google mail connected to watch.', calendar:' It needs their Google calendar connected to watch.',
+    const needs = { mail:' It needs their Gmail or Outlook connected to watch.', calendar:' It needs their Google or Outlook calendar connected to watch.',
                     page:' It reads only the public page; it cannot see anything behind a sign-in.',
                     github:' It needs their GitHub connected (Connections) and only reads - it cannot comment, merge or push.' }[src];
     return { text:'Set up. It is in their Crew tab and ' + where + ' every ten minutes on AMV\u2019s servers, with their computer off. '
-      + first + 'Checks that find nothing cost nothing and post nothing.' + needs + ' Do not say anything has matched yet.', render:null };
+      + first + 'Checks that find nothing cost nothing and post nothing.' + needs + _crewGoesTo(d.item) + ' Do not say anything has matched yet.', render:null };
   }
 
   if(name === 'crew_ceiling'){
@@ -29501,8 +29545,9 @@ async function _crewTool(name, input){
       if(moved.error) return { text: moved.error, render:null };
       if(moved.sched){ patch.sched = moved.sched; if(!patch.repeat && moved.sched.cad !== ((item.sched && item.sched.cad) || item.repeat)) patch.repeat = moved.sched.cad === 'daily' ? 'daily' : 'weekly'; }
       if(['suggest','require','auto'].includes(input.approval)) patch.approval = input.approval;
-      if(!patch.detail && !patch.repeat && !patch.approval && !patch.sched)
-        return { text:'Nothing was actually changed - no new instruction, time, frequency or approval setting was given. Ask the user what they want changed.', render:null };
+      const goes = _crewSendTo(input); if(goes !== undefined) patch.sendTo = goes;
+      if(!patch.detail && !patch.repeat && !patch.approval && !patch.sched && goes === undefined)
+        return { text:'Nothing was actually changed - no new instruction, time, frequency, place to send it or approval setting was given. Ask the user what they want changed.', render:null };
       await _autoApi('/auto/update', patch);
       _crewSynced();
       return { text:'Updated "' + what + '".'
@@ -29512,7 +29557,8 @@ async function _crewTool(name, input){
            : patch.repeat ? ' It now runs ' + (_CREW_EVERY[patch.repeat] || patch.repeat) + ', starting one interval from now.' : '')
         + (patch.approval ? ({ auto:' Results are now delivered without review.',
                               suggest:' It will no longer run on its own - AMV will say it is due and wait to be asked.',
-                              require:' Each result now waits for their approval.' }[patch.approval] || '') : ''),
+                              require:' Each result now waits for their approval.' }[patch.approval] || '') : '')
+        + (goes === undefined ? '' : goes ? _crewGoesTo({ sendTo: goes }) : ' What it writes is now only for them.'),
         render:null };
     }
   }catch(e){ return { text: _crewErr(e), render:null }; }
@@ -29652,10 +29698,14 @@ async function _sectionTool(name, input){
     }catch(e){ return { text:_sectionErr(e), render:null }; }
     if(!items.length) return { text:'Nothing is waiting for them. Say they are all caught up.', render:null };
     const there = !!(window.AMV_API && AMV_API.live);
-    items.forEach(a => { _apvSeen[a.id] = { digest: a.digest, title: String(a.title || ''), to: a.actionType === 'send' ? String(a.destination || '') : '' }; });
+    /* What each one is, as the server just said it: approving sends back the same. */
+    const goes = (w) => w.by === 'slack' ? w.to + ' on Slack' : w.to;
+    items.forEach(a => { const w = a.way || null; _apvSeen[a.id] = { digest: a.digest, title: String(a.title || ''), way: w, text: w ? String((a.result && a.result.body) || a.preview || '') : '', to: w ? (w.to ? (w.by === 'slack' ? _tf('{0} on Slack', w.to) : w.to) : '') : a.actionType === 'send' ? String(a.destination || '') : '' }; });
     return { text:'Waiting for their approval (' + items.length + '):\n'
       + items.map(a => '- [' + a.id + '] ' + String(a.title||'Untitled').slice(0,120)
-          + (a.actionType !== 'send' ? ' - review only, nothing is sent'
+          + (a.way && a.way.ready ? ' - APPROVING THIS ' + (a.way.by === 'slack' ? 'POSTS IT IN ' : 'SENDS IT TO ') + goes(a.way) + ', FROM THEIR OWN ' + a.way.name + (a.way.account ? ' (' + a.way.account + ')' : '')
+             : a.way ? ' - for ' + (goes(a.way) || 'somebody they have not chosen yet') + '; it cannot go out until they ' + (a.way.why === 'where' ? 'choose where on the draft in Crew' : 'press Connect on the draft in Crew')
+             : a.actionType !== 'send' ? ' - review only, nothing is sent'
              : there ? ' - APPROVING THIS EMAILS IT TO THEIR OWN ADDRESS (' + (a.destination || 'the one they sign in with') + '), to nobody else'
              : ' - AMV cannot send this one: they open it in their own mail app from Crew')
           + (a.preview ? '\n    ' + String(a.preview).replace(/\s+/g,' ').slice(0,200) : '')).join('\n')
@@ -29669,8 +29719,19 @@ async function _sectionTool(name, input){
     let d;
     try{
       if(!(window.AMV_API && AMV_API.live && typeof AMV_API.actApproval==='function')) throw new Error('not-connected');
-      d = await AMV_API.actApproval(id, action, (_apvSeen[id] || {}).digest);
-    }catch(e){ return { text:_sectionErr(e), render:null }; }
+      const w = action === 'approve' ? (_apvSeen[id] || {}).way : null;
+      if(w && !w.ready) return { text:'Not sent: it is for ' + (w.to || 'somebody they have not chosen yet') + ', and ' + (w.why === 'where' ? 'where it goes has not been chosen' : 'nothing of theirs that can send it is connected') + '. Tell them to open the draft in Crew, where the button for that is.', render:null };
+      d = await AMV_API.actApproval(id, action, (_apvSeen[id] || {}).digest, w ? w.via : '');
+      if(w && d && d.delivered === true){
+        try{ if(d.receipt && d.receipt.undo) _actOfferUndo('slack.post', d.receipt.undo, _tf('Posted in {0}', w.to)); }catch(e){}
+        try{ _crewSyncLive(); }catch(e){}
+        return { text: (w.by === 'slack' ? 'Approved and posted in ' + w.to + ' on Slack' : d.confirmed === false ? 'Approved, and ' + w.name + ' took the email for ' + w.to + ' - it does not say whether it was delivered, so say it was handed over, not that it arrived' : 'Approved and sent to ' + w.to) + ', from their own account.' + (d.receipt && d.receipt.undo ? ' They can undo it from the notice on their screen.' : ''), render:null };
+      }
+      if(w && d && d.duplicate) return { text:'It was approved a moment ago and is already on its way. It will not go twice.', render:null };
+    }catch(e){
+      if(e && e.code === 'outcome_unknown') return { text:'Nobody can tell whether it went out: the account did not answer clearly. Tell them to look there before trying again. Do NOT say it was sent, and do NOT say it failed.', render:null };
+      return { text:_sectionErr(e), render:null };
+    }
     try{ if(typeof S!=='undefined' && S.tab==='crew' && typeof renderCrewView==='function') renderCrewView(); }catch(e){}
     if(action === 'reject') return { text:'Rejected and discarded. It will not be sent.', render:null };
     /* The server says whether approving actually DELIVERED it. Reporting
@@ -33521,9 +33582,9 @@ const _ACT_DONE = {
   'github.pr': () => T('Pull request opened'),
   'slack.post': () => T('Message posted to Slack'),
 };
-function _actOfferUndo(action, undo){
+function _actOfferUndo(action, undo, words){
   try{
-    toastAction(_ACT_DONE[action] ? _ACT_DONE[action]() : T('Done'), T('Undo'), async () => {
+    toastAction(words || (_ACT_DONE[action] ? _ACT_DONE[action]() : T('Done')), T('Undo'), async () => {
       try{
         const d = await AMV_API.connectUndo(undo.token);
         toast(d && d.verified ? T('Undone') : T('Asked to undo it, but AMV could not check. Look in the account.'), d && d.verified ? 'success' : 'info', 6000);
@@ -33635,9 +33696,11 @@ const INTEGRATION_ACTIONS = {
     desc:'List the user\u2019s unread emails (sender + subject).', needs:'connect',
     async run(){ return await _connActRun('gmail.unread'); }
   },
+  /* From whichever mailbox of theirs may send: Gmail, or Outlook when that is the
+     one connected (Dec 22 - somebody with only Outlook was told to connect one). */
   gmail_send: {
-    desc:'Send an email. Args: {to, subject, body}.', needs:'connect', risk:'high', riskLabel:'send an email',
-    async run(args){ return await _connActRun('gmail.send', args); }
+    desc:'Send an email from their own mailbox (Gmail or Outlook). Args: {to, subject, body}.', needs:'connect', risk:'high', riskLabel:'send an email',
+    async run(args){ return await _connActRun(!_connHasProvider('google','mail.send') && _connHasProvider('microsoft','mail.send') ? 'outlook.send' : 'gmail.send', args); }
   },
   calendar_list: {
     desc:'List upcoming calendar events for the next 7 days.', needs:'connect',
@@ -40555,7 +40618,7 @@ function _schedEdit(id){
   if(!zones.includes(tz)) zones = [tz].concat(zones);
   const days = (t.sched&&t.sched.days)?t.sched.days:(t.freq==='weekdays'?[1,2,3,4,5]:[1]);
   const dom = (t.sched&&t.sched.dom)||1;
-  const appr = t.approval==='auto'?'auto':'require';
+  const appr = t.approval==='auto'?'auto':'require', cur=(((typeof _AUTOS!=='undefined'&&_AUTOS)||[]).find(x=>x&&x.id===t.autoId)||{}).sendTo||null;
   const hourOpts = Array.from({length:24},(_,h)=>`<option value="${h}"${h===hour?' selected':''}>${escH(new Date(2024,0,7,h).toLocaleTimeString(_pageLang(),{hour:'numeric',minute:'2-digit'}))}</option>`).join('');
   const dayChk = _DOWNAMES.map((d,i)=>`<label class="ape-day"><input type="checkbox" data-schday="${i}"${days.includes(i)?' checked':''}> ${escH(new Date(2024,0,7+i).toLocaleDateString(_pageLang(),{weekday:'short'}))}</label>`).join('');
   /* 29 to 31 run on a shorter month's last day, as the server runs them (D36). */
@@ -40579,6 +40642,7 @@ function _schedEdit(id){
         <option value="require"${appr==='require'?' selected':''}>${escH(T('Wait for my approval'))}</option>
         <option value="auto"${appr==='auto'?' selected':''}>${escH(T('Give it to me without asking'))}</option>
       </select></label>
+      ${/* Where it goes once approved (26a-send-as-you.js), kept by the server's copy. */ ''}${t.autoId&&window._sendToField?_sendToField(cur,T('To me')):''}
     </div>
     <footer class="ape-foot">
       <button class="btn ape-del" data-dact="_schedEditDelete" data-darg="${escH(t.id)}">${escH(T('Delete'))}</button>
@@ -40588,6 +40652,7 @@ function _schedEdit(id){
     </footer>
   </div></div>`;
   onBackdrop($('sce-bg'),apvClose);
+  if($('sto-by')) _sendToWire(r);
   const sync=()=>{ const c=$('sce-cad').value; const hf=$('sce-hour-f'),df=$('sce-days-f'),mf=$('sce-dom-f'),zf=$('sce-tz-f'); if(hf)hf.style.display=(c==='hourly')?'none':'flex'; if(zf)zf.style.display=(c==='hourly')?'none':'flex'; if(df)df.style.display=(c==='weekly')?'block':'none'; if(mf)mf.style.display=(c==='monthly')?'flex':'none';
     /* The next run, in the job's own zone, before anything is saved. */
     const s=_schedEditRead(t), n=$('sce-next'); if(n) n.textContent = s ? _tf('Next run: {0} ({1})', new Date(_schedNext(s, Date.now())).toLocaleString(_pageLang(),{timeZone:s.tz,weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}), s.tz) : ''; };
@@ -40607,6 +40672,7 @@ function _schedEditRead(t){
 }
 function _schedEditSave(id){
   const l=_loadSched(); const t=l.find(x=>x.id===id); if(!t){ apvClose(); return; }
+  const to=window._sendToRead?_sendToRead():undefined;
   const goal=$('sce-goal'); if(goal) t.goal=goal.value.trim()||t.goal;
   const cad=($('sce-cad')||{}).value||'daily';
   t.approval=($('sce-appr')||{}).value==='auto'?'auto':'require';
@@ -40637,9 +40703,10 @@ function _schedEditSave(id){
               repeat:(typeof _mcRepeatFor==='function'?_mcRepeatFor(t):'daily'),
               sched:(t.sched ? Object.assign({ minute:0 }, t.sched) : null),
               tz:(t.sched&&t.sched.tz)||(typeof _myTimeZone==='function'?_myTimeZone():''),
-              approval:t.approval })});
+              approval:t.approval, sendTo:to })});
           const d = await r.json().catch(()=>({}));
           res = (!r.ok || d.error) ? { ok:false, code:'failed', error:_refusalText(d) } : { ok:true };
+          if(res.ok && typeof _autoRefresh==='function') _autoRefresh();
         }catch(e){ res = { ok:false, code:'failed', error:(e&&e.message)||'' }; }
       }
     }

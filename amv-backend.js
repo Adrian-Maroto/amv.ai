@@ -20793,7 +20793,11 @@ async function _sendAsThem(env, email, way, msg){
       const kind = (e && e.kind) || (String(e && e.message) === 'mail_timeout' ? 'timeout' : 'net');
       audit(env, 'mail_failed', { by: email, what: 'approved draft', kind, after: !!(e && e.afterBody) });
       if(e && e.afterBody) return { state: 'unsure' };
-      return Object.assign({ state: 'no' }, _mailFailure(kind, cfg.provider));
+      /* A no about THIS letter - an address that does not exist, a message it will not
+         take - is not a server that could not be reached. */
+      const no = /^[45]\d\d/.test(String((e && e.message) || '')) && kind !== 'auth';
+      const f = no ? { code: 'mail_refused', error: 'Your mail server would not take this email. Check who it is to. Nothing was sent.' } : _mailFailure(kind, cfg.provider);
+      return { state: 'no', code: f.code, error: f.code === 'mail_auth' ? MAIL_REFUSED : f.error };
     }
   }
   const name = way.by === 'slack' ? 'slack.post' : way.name === 'Outlook' ? 'outlook.send' : 'gmail.send';
@@ -47596,11 +47600,12 @@ function _mailWire(socket) {
    they cannot tell a wrong code from IMAP being switched off from the provider
    being down, and those need three different actions. The provider's own
    refusal text is matched here so the answer names the actual cause. */
+const MAIL_REFUSED = 'That address and password were refused by your provider. Most providers need a separate app password here rather than the one you sign in with.';
 function _mailFailure(kind, provider) {
   const p = MAIL_PROVIDERS[provider];
   const how = p && p.setup ? ' ' + p.setup : '';
   if (kind === 'auth') {
-    return { code: 'mail_auth', error: 'That address and password were refused by your provider. Most providers need a separate app password here rather than the one you sign in with.' + how };
+    return { code: 'mail_auth', error: MAIL_REFUSED + how };
   }
   if (kind === 'disabled') {
     return { code: 'mail_imap_off', error: 'Your provider answered, but IMAP is switched off for this mailbox, so nothing can read it yet.' + how };

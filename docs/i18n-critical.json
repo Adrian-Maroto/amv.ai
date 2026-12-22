@@ -4181,6 +4181,25 @@
    "ko": "351da281355f",
    "ta": "5b3aa793e60e"
   },
+  "That address and password were refused by your provider. Most providers need a separate app password here rather than the one you sign in with.": {
+   "es": "ceb333bdcc43",
+   "zh": "be14d7777079",
+   "hi": "3c562932e97a",
+   "ar": "90a9bacd34df",
+   "pt": "a3a4fea865dc",
+   "fr": "3436d9ba3abf",
+   "de": "64b40fd714f7",
+   "ja": "35fb73dea521",
+   "ru": "4b442d054d6e",
+   "id": "a3d1b27f204e",
+   "bn": "67dca1ef06f1",
+   "ur": "d7b316f6e3cc",
+   "tr": "27faf2a55228",
+   "vi": "124c5f2aab0b",
+   "it": "2e7c9391f639",
+   "ko": "f2d19fec0782",
+   "ta": "f02126d6c04b"
+  },
   "That code did not work. Use the newest code from your authenticator app, or a recovery code.": {
    "es": "20f206047478",
    "zh": "534ea52eb52f",

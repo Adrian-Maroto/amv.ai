@@ -133,6 +133,24 @@ function _crewWatchOf(input){
        : source === 'calendar' || source === 'hook' ? { source, words: L(input.words) }
        : { from: L(input.from), subject: L(input.subject), words: L(input.words) };
 }
+/* WHERE A JOB'S WORK GOES ONCE APPROVED (Dec 22, 26a-send-as-you.js), from what was
+   asked: undefined when nothing was said (the server then reads the job's own words),
+   null for "to me". The one object the permission question shows and the server is sent. */
+function _crewSendTo(input){
+  const s = input && input.send_to;
+  if(!s || typeof s !== 'object') return undefined;
+  if(String(s.by) === 'me') return null;
+  const by = String(s.by) === 'slack' ? 'slack' : 'mail';
+  return { by, to: (Array.isArray(s.to) ? s.to.join(', ') : String(s.to == null ? '' : s.to)).trim().slice(0, 400) };
+}
+/* Said back to the model: where it will go, that it waits, and what is missing. */
+function _crewGoesTo(x){
+  const s = x && x.sendTo; if(!s) return '';
+  const place = s.by === 'slack' ? (s.to ? s.to + ' on Slack' : 'a Slack channel they choose when they approve it') : (s.to || 'somebody they choose when they approve it');
+  const ready = s.by === 'slack' ? _connHasProvider('slack','slack.write') : _connHasScope('mail.send');
+  return ' Each result waits for their approval, and approving it ' + (s.by === 'slack' ? 'posts it in ' : 'sends it to ') + place + ', from their own account. It never goes out without that press.'
+    + (ready ? '' : ' Nothing of theirs that can ' + (s.by === 'slack' ? 'post to Slack' : 'send email') + ' is connected yet, so tell them the draft itself has a Connect button for it.');
+}
 /* How a job's schedule reads, on the person's clock when it has one. */
 function _crewWhen(x){
   if(x && x.repeat === 'once') return 'once' + (x.next ? ', ' + new Date(Number(x.next)).toLocaleString([], { weekday:'long', month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }) : '');
@@ -250,13 +268,13 @@ async function _crewTool(name, input){
       const at = _crewOnceAt(input);
       if(!at) return { text:'A one-time job needs a date ("YYYY-MM-DD") and a time ("HH:MM") that are still to come and within a year. Ask the user exactly when, then call again.', render:null };
       let o;
-      try{ o = await _autoApi('/auto/create', { detail, repeat:'once', firstRunAt:at, kind:'task', approval, notify:'app' }); }
+      try{ o = await _autoApi('/auto/create', { detail, repeat:'once', firstRunAt:at, kind:'task', approval, notify:'app', sendTo: _crewSendTo(input) }); }
       catch(e){ return { text: _crewErr(e), render:null }; }
       _crewSynced();
       return { text:'Created. It runs once, ' + new Date(at).toLocaleString([], { weekday:'long', month:'long', day:'numeric', hour:'numeric', minute:'2-digit' })
         + ' on their clock, on AMV\u2019s servers - with their computer off and AMV closed - and is then finished. It is in their Crew tab now.'
-        + ({ auto:' The result is delivered without review.', suggest:' It will NOT run on its own - AMV tells them it is due.',
-             require:' The result waits for their approval.' }[String((o.item && o.item.approval) || approval)] || ''), render:null };
+        + (_crewGoesTo(o.item) || ({ auto:' The result is delivered without review.', suggest:' It will NOT run on its own - AMV tells them it is due.',
+             require:' The result waits for their approval.' }[String((o.item && o.item.approval) || approval)] || '')), render:null };
     }
     const repeat = asked === 'monthly' ? 'weekly' : _CREW_REPEATS.includes(asked) ? asked : 'daily';
     const sched = _crewSchedOf(asked || 'daily', input);
@@ -265,7 +283,7 @@ async function _crewTool(name, input){
     const assumed = !!sched && !input.time;
     let d;
     try{
-      d = await _autoApi('/auto/create', Object.assign({ detail, repeat, kind:'task', approval, notify:'app' }, sched ? { sched } : {}));
+      d = await _autoApi('/auto/create', Object.assign({ detail, repeat, kind:'task', approval, notify:'app', sendTo: _crewSendTo(input) }, sched ? { sched } : {}));
     }catch(e){ return { text: _crewErr(e), render:null }; }
     _crewSynced();
     /* The server is allowed to give a free account something smaller than was
@@ -280,9 +298,9 @@ async function _crewTool(name, input){
       + ' on AMV\u2019s servers - with their computer off and AMV closed.'
       + (firstAt ? ' First run: ' + firstAt + '.' : '')
       + (assumed ? ' No time given: it runs at ' + CREW_DEFAULT_TIME + ' their time - say so.' : '')
-      + ({ auto:' Results are delivered without review.',
+      + (_crewGoesTo(made) || ({ auto:' Results are delivered without review.',
            suggest:' It will NOT run on its own - AMV tells them it is due and waits to be asked, which costs nothing.',
-           require:' Each result waits for their approval.' }[String(made.approval||'require')] || '')
+           require:' Each result waits for their approval.' }[String(made.approval||'require')] || ''))
       + (shaped ? ' IMPORTANT - tell the user this part: ' + (d.shapedWhy || 'their plan runs it ' + (_CREW_EVERY[gotRepeat]||'less often') + ' rather than what was asked for.') : ''),
       render:null };
   }
@@ -324,7 +342,7 @@ async function _crewTool(name, input){
     if(src === 'mail' && !when.from.length && !when.subject.length && !when.words.length)
       return { text:'A watch needs something to watch for - a sender, words in the subject, or words in the message. Ask the user which.', render:null };
     let d;
-    try{ d = await _autoApi('/auto/create', { detail, repeat:'10min', when, kind:'task', notify:'app', approval: input.approval === 'require' ? 'require' : 'auto' }); }
+    try{ d = await _autoApi('/auto/create', { detail, repeat:'10min', when, kind:'task', notify:'app', approval: input.approval === 'require' ? 'require' : 'auto', sendTo: _crewSendTo(input) }); }
     catch(e){ return { text: _crewErr(e), render:null }; }
     _crewSynced();
     if(src === 'hook'){
@@ -340,11 +358,11 @@ async function _crewTool(name, input){
                     calendar:'Its first check only notes the events already there, so only events added from now on can set it off. ',
                     page:'Its first look only records what the page says now, so words already on it will not set it off - only a change from now on. ',
                     github:'Its first look only records what has already happened on the repository, so only new activity from now on can set it off. ' }[src];
-    const needs = { mail:' It needs their Google mail connected to watch.', calendar:' It needs their Google calendar connected to watch.',
+    const needs = { mail:' It needs their Gmail or Outlook connected to watch.', calendar:' It needs their Google or Outlook calendar connected to watch.',
                     page:' It reads only the public page; it cannot see anything behind a sign-in.',
                     github:' It needs their GitHub connected (Connections) and only reads - it cannot comment, merge or push.' }[src];
     return { text:'Set up. It is in their Crew tab and ' + where + ' every ten minutes on AMV\u2019s servers, with their computer off. '
-      + first + 'Checks that find nothing cost nothing and post nothing.' + needs + ' Do not say anything has matched yet.', render:null };
+      + first + 'Checks that find nothing cost nothing and post nothing.' + needs + _crewGoesTo(d.item) + ' Do not say anything has matched yet.', render:null };
   }
 
   if(name === 'crew_ceiling'){
@@ -416,8 +434,9 @@ async function _crewTool(name, input){
       if(moved.error) return { text: moved.error, render:null };
       if(moved.sched){ patch.sched = moved.sched; if(!patch.repeat && moved.sched.cad !== ((item.sched && item.sched.cad) || item.repeat)) patch.repeat = moved.sched.cad === 'daily' ? 'daily' : 'weekly'; }
       if(['suggest','require','auto'].includes(input.approval)) patch.approval = input.approval;
-      if(!patch.detail && !patch.repeat && !patch.approval && !patch.sched)
-        return { text:'Nothing was actually changed - no new instruction, time, frequency or approval setting was given. Ask the user what they want changed.', render:null };
+      const goes = _crewSendTo(input); if(goes !== undefined) patch.sendTo = goes;
+      if(!patch.detail && !patch.repeat && !patch.approval && !patch.sched && goes === undefined)
+        return { text:'Nothing was actually changed - no new instruction, time, frequency, place to send it or approval setting was given. Ask the user what they want changed.', render:null };
       await _autoApi('/auto/update', patch);
       _crewSynced();
       return { text:'Updated "' + what + '".'
@@ -427,7 +446,8 @@ async function _crewTool(name, input){
            : patch.repeat ? ' It now runs ' + (_CREW_EVERY[patch.repeat] || patch.repeat) + ', starting one interval from now.' : '')
         + (patch.approval ? ({ auto:' Results are now delivered without review.',
                               suggest:' It will no longer run on its own - AMV will say it is due and wait to be asked.',
-                              require:' Each result now waits for their approval.' }[patch.approval] || '') : ''),
+                              require:' Each result now waits for their approval.' }[patch.approval] || '') : '')
+        + (goes === undefined ? '' : goes ? _crewGoesTo({ sendTo: goes }) : ' What it writes is now only for them.'),
         render:null };
     }
   }catch(e){ return { text: _crewErr(e), render:null }; }
@@ -567,10 +587,14 @@ async function _sectionTool(name, input){
     }catch(e){ return { text:_sectionErr(e), render:null }; }
     if(!items.length) return { text:'Nothing is waiting for them. Say they are all caught up.', render:null };
     const there = !!(window.AMV_API && AMV_API.live);
-    items.forEach(a => { _apvSeen[a.id] = { digest: a.digest, title: String(a.title || ''), to: a.actionType === 'send' ? String(a.destination || '') : '' }; });
+    /* What each one is, as the server just said it: approving sends back the same. */
+    const goes = (w) => w.by === 'slack' ? w.to + ' on Slack' : w.to;
+    items.forEach(a => { const w = a.way || null; _apvSeen[a.id] = { digest: a.digest, title: String(a.title || ''), way: w, text: w ? String((a.result && a.result.body) || a.preview || '') : '', to: w ? (w.to ? (w.by === 'slack' ? _tf('{0} on Slack', w.to) : w.to) : '') : a.actionType === 'send' ? String(a.destination || '') : '' }; });
     return { text:'Waiting for their approval (' + items.length + '):\n'
       + items.map(a => '- [' + a.id + '] ' + String(a.title||'Untitled').slice(0,120)
-          + (a.actionType !== 'send' ? ' - review only, nothing is sent'
+          + (a.way && a.way.ready ? ' - APPROVING THIS ' + (a.way.by === 'slack' ? 'POSTS IT IN ' : 'SENDS IT TO ') + goes(a.way) + ', FROM THEIR OWN ' + a.way.name + (a.way.account ? ' (' + a.way.account + ')' : '')
+             : a.way ? ' - for ' + (goes(a.way) || 'somebody they have not chosen yet') + '; it cannot go out until they ' + (a.way.why === 'where' ? 'choose where on the draft in Crew' : 'press Connect on the draft in Crew')
+             : a.actionType !== 'send' ? ' - review only, nothing is sent'
              : there ? ' - APPROVING THIS EMAILS IT TO THEIR OWN ADDRESS (' + (a.destination || 'the one they sign in with') + '), to nobody else'
              : ' - AMV cannot send this one: they open it in their own mail app from Crew')
           + (a.preview ? '\n    ' + String(a.preview).replace(/\s+/g,' ').slice(0,200) : '')).join('\n')
@@ -584,8 +608,19 @@ async function _sectionTool(name, input){
     let d;
     try{
       if(!(window.AMV_API && AMV_API.live && typeof AMV_API.actApproval==='function')) throw new Error('not-connected');
-      d = await AMV_API.actApproval(id, action, (_apvSeen[id] || {}).digest);
-    }catch(e){ return { text:_sectionErr(e), render:null }; }
+      const w = action === 'approve' ? (_apvSeen[id] || {}).way : null;
+      if(w && !w.ready) return { text:'Not sent: it is for ' + (w.to || 'somebody they have not chosen yet') + ', and ' + (w.why === 'where' ? 'where it goes has not been chosen' : 'nothing of theirs that can send it is connected') + '. Tell them to open the draft in Crew, where the button for that is.', render:null };
+      d = await AMV_API.actApproval(id, action, (_apvSeen[id] || {}).digest, w ? w.via : '');
+      if(w && d && d.delivered === true){
+        try{ if(d.receipt && d.receipt.undo) _actOfferUndo('slack.post', d.receipt.undo, _tf('Posted in {0}', w.to)); }catch(e){}
+        try{ _crewSyncLive(); }catch(e){}
+        return { text: (w.by === 'slack' ? 'Approved and posted in ' + w.to + ' on Slack' : d.confirmed === false ? 'Approved, and ' + w.name + ' took the email for ' + w.to + ' - it does not say whether it was delivered, so say it was handed over, not that it arrived' : 'Approved and sent to ' + w.to) + ', from their own account.' + (d.receipt && d.receipt.undo ? ' They can undo it from the notice on their screen.' : ''), render:null };
+      }
+      if(w && d && d.duplicate) return { text:'It was approved a moment ago and is already on its way. It will not go twice.', render:null };
+    }catch(e){
+      if(e && e.code === 'outcome_unknown') return { text:'Nobody can tell whether it went out: the account did not answer clearly. Tell them to look there before trying again. Do NOT say it was sent, and do NOT say it failed.', render:null };
+      return { text:_sectionErr(e), render:null };
+    }
     try{ if(typeof S!=='undefined' && S.tab==='crew' && typeof renderCrewView==='function') renderCrewView(); }catch(e){}
     if(action === 'reject') return { text:'Rejected and discarded. It will not be sent.', render:null };
     /* The server says whether approving actually DELIVERED it. Reporting

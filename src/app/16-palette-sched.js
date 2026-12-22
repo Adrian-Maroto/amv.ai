@@ -751,7 +751,7 @@ function _schedEdit(id){
   if(!zones.includes(tz)) zones = [tz].concat(zones);
   const days = (t.sched&&t.sched.days)?t.sched.days:(t.freq==='weekdays'?[1,2,3,4,5]:[1]);
   const dom = (t.sched&&t.sched.dom)||1;
-  const appr = t.approval==='auto'?'auto':'require';
+  const appr = t.approval==='auto'?'auto':'require', cur=(((typeof _AUTOS!=='undefined'&&_AUTOS)||[]).find(x=>x&&x.id===t.autoId)||{}).sendTo||null;
   const hourOpts = Array.from({length:24},(_,h)=>`<option value="${h}"${h===hour?' selected':''}>${escH(new Date(2024,0,7,h).toLocaleTimeString(_pageLang(),{hour:'numeric',minute:'2-digit'}))}</option>`).join('');
   const dayChk = _DOWNAMES.map((d,i)=>`<label class="ape-day"><input type="checkbox" data-schday="${i}"${days.includes(i)?' checked':''}> ${escH(new Date(2024,0,7+i).toLocaleDateString(_pageLang(),{weekday:'short'}))}</label>`).join('');
   /* 29 to 31 run on a shorter month's last day, as the server runs them (D36). */
@@ -775,6 +775,7 @@ function _schedEdit(id){
         <option value="require"${appr==='require'?' selected':''}>${escH(T('Wait for my approval'))}</option>
         <option value="auto"${appr==='auto'?' selected':''}>${escH(T('Give it to me without asking'))}</option>
       </select></label>
+      ${/* Where it goes once approved (26a-send-as-you.js), kept by the server's copy. */ ''}${t.autoId&&window._sendToField?_sendToField(cur,T('To me')):''}
     </div>
     <footer class="ape-foot">
       <button class="btn ape-del" data-dact="_schedEditDelete" data-darg="${escH(t.id)}">${escH(T('Delete'))}</button>
@@ -784,6 +785,7 @@ function _schedEdit(id){
     </footer>
   </div></div>`;
   onBackdrop($('sce-bg'),apvClose);
+  if($('sto-by')) _sendToWire(r);
   const sync=()=>{ const c=$('sce-cad').value; const hf=$('sce-hour-f'),df=$('sce-days-f'),mf=$('sce-dom-f'),zf=$('sce-tz-f'); if(hf)hf.style.display=(c==='hourly')?'none':'flex'; if(zf)zf.style.display=(c==='hourly')?'none':'flex'; if(df)df.style.display=(c==='weekly')?'block':'none'; if(mf)mf.style.display=(c==='monthly')?'flex':'none';
     /* The next run, in the job's own zone, before anything is saved. */
     const s=_schedEditRead(t), n=$('sce-next'); if(n) n.textContent = s ? _tf('Next run: {0} ({1})', new Date(_schedNext(s, Date.now())).toLocaleString(_pageLang(),{timeZone:s.tz,weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}), s.tz) : ''; };
@@ -803,6 +805,7 @@ function _schedEditRead(t){
 }
 function _schedEditSave(id){
   const l=_loadSched(); const t=l.find(x=>x.id===id); if(!t){ apvClose(); return; }
+  const to=window._sendToRead?_sendToRead():undefined;
   const goal=$('sce-goal'); if(goal) t.goal=goal.value.trim()||t.goal;
   const cad=($('sce-cad')||{}).value||'daily';
   t.approval=($('sce-appr')||{}).value==='auto'?'auto':'require';
@@ -833,9 +836,10 @@ function _schedEditSave(id){
               repeat:(typeof _mcRepeatFor==='function'?_mcRepeatFor(t):'daily'),
               sched:(t.sched ? Object.assign({ minute:0 }, t.sched) : null),
               tz:(t.sched&&t.sched.tz)||(typeof _myTimeZone==='function'?_myTimeZone():''),
-              approval:t.approval })});
+              approval:t.approval, sendTo:to })});
           const d = await r.json().catch(()=>({}));
           res = (!r.ok || d.error) ? { ok:false, code:'failed', error:_refusalText(d) } : { ok:true };
+          if(res.ok && typeof _autoRefresh==='function') _autoRefresh();
         }catch(e){ res = { ok:false, code:'failed', error:(e&&e.message)||'' }; }
       }
     }

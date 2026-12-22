@@ -69,9 +69,9 @@ const _ACT_DONE = {
   'github.pr': () => T('Pull request opened'),
   'slack.post': () => T('Message posted to Slack'),
 };
-function _actOfferUndo(action, undo){
+function _actOfferUndo(action, undo, words){
   try{
-    toastAction(_ACT_DONE[action] ? _ACT_DONE[action]() : T('Done'), T('Undo'), async () => {
+    toastAction(words || (_ACT_DONE[action] ? _ACT_DONE[action]() : T('Done')), T('Undo'), async () => {
       try{
         const d = await AMV_API.connectUndo(undo.token);
         toast(d && d.verified ? T('Undone') : T('Asked to undo it, but AMV could not check. Look in the account.'), d && d.verified ? 'success' : 'info', 6000);
@@ -183,9 +183,11 @@ const INTEGRATION_ACTIONS = {
     desc:'List the user\u2019s unread emails (sender + subject).', needs:'connect',
     async run(){ return await _connActRun('gmail.unread'); }
   },
+  /* From whichever mailbox of theirs may send: Gmail, or Outlook when that is the
+     one connected (Dec 22 - somebody with only Outlook was told to connect one). */
   gmail_send: {
-    desc:'Send an email. Args: {to, subject, body}.', needs:'connect', risk:'high', riskLabel:'send an email',
-    async run(args){ return await _connActRun('gmail.send', args); }
+    desc:'Send an email from their own mailbox (Gmail or Outlook). Args: {to, subject, body}.', needs:'connect', risk:'high', riskLabel:'send an email',
+    async run(args){ return await _connActRun(!_connHasProvider('google','mail.send') && _connHasProvider('microsoft','mail.send') ? 'outlook.send' : 'gmail.send', args); }
   },
   calendar_list: {
     desc:'List upcoming calendar events for the next 7 days.', needs:'connect',

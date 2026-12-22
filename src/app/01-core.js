@@ -1523,7 +1523,9 @@ const AMV_API = {
          Older routes send only `error` and send it as prose, so that is still
          the fallback. Preferring `message` when it exists costs those nothing
          and stops the newer ones speaking in codes. */
-      const e = new Error(d.message || d.error || what || 'That could not be completed.');
+      /* One with a name in it comes with its pattern, or no other language could
+         say it (_refusalText). */
+      const e = new Error(Array.isArray(d.errorT) ? _refusalText(d) : (d.message || d.error || what || 'That could not be completed.'));
       e.code = d.code || (r.status===429 ? 'rate_limited' : 'failed');
       e.status = r.status;
       throw e;
@@ -1534,8 +1536,10 @@ const AMV_API = {
   // jobs / approvals / handoff
   async jobs(){ const r=await this._fetch('/api/jobs'); return (await r.json()).jobs||[]; },
   async toggleJob(id,on){ return this._wrote('/api/jobs',{id,on},'That switch could not be saved.'); },
-  async approvals(){ const r=await this._fetch('/api/approvals'), d=await r.json().catch(()=>({})); if(!Array.isArray(d.approvals)) throw new Error(_refusalText(d, T('What is waiting for you could not be read just now.'))); return d.approvals; },
-  async actApproval(id,action,digest){ return this._wrote('/api/approvals/act',{id,action,digest}); },
+  async approvals(){ const r=await this._fetch('/api/approvals'), d=await r.json().catch(()=>({})); if(!Array.isArray(d.approvals)) throw new Error(_refusalText(d, T('What is waiting for you could not be read just now.'))); this.sendWays = Array.isArray(d.ways) ? d.ways : []; return d.approvals; },
+  /* `via` is the account named on the button: a draft that goes out from the
+     person's own Slack or mailbox says which (26a-send-as-you.js). */
+  async actApproval(id,action,digest,via){ return this._wrote('/api/approvals/act',{id,action,digest,via:via||undefined}); },
   async pauseAutonomy(paused){ return this._wrote('/auto/pause',{paused:!!paused},'The server did not accept that.'); },
   /* Public on purpose, and unauthenticated: it is an aggregate count of a
      public catalogue. No token is attached because none is needed, and one

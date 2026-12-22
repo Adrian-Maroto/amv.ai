@@ -565,11 +565,12 @@ function _mailWire(socket) {
    they cannot tell a wrong code from IMAP being switched off from the provider
    being down, and those need three different actions. The provider's own
    refusal text is matched here so the answer names the actual cause. */
+const MAIL_REFUSED = 'That address and password were refused by your provider. Most providers need a separate app password here rather than the one you sign in with.';
 function _mailFailure(kind, provider) {
   const p = MAIL_PROVIDERS[provider];
   const how = p && p.setup ? ' ' + p.setup : '';
   if (kind === 'auth') {
-    return { code: 'mail_auth', error: 'That address and password were refused by your provider. Most providers need a separate app password here rather than the one you sign in with.' + how };
+    return { code: 'mail_auth', error: MAIL_REFUSED + how };
   }
   if (kind === 'disabled') {
     return { code: 'mail_imap_off', error: 'Your provider answered, but IMAP is switched off for this mailbox, so nothing can read it yet.' + how };

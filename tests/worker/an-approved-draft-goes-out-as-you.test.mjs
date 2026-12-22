@@ -202,7 +202,7 @@ section('Outlook, and a mailbox connected with an app password, the same');
   const s = await v.act(a.id, 'approve', { digest: a.digest, via: 'mailbox' });
   ok(s.d.delivered === true && v.mailbox.length === 1 && v.mailbox[0].from === 'alex@studio.example' && v.mailbox[0].subject === '进度' && v.mailbox[0].text === '一切按时。\n.\n再见', 'from their address, every letter as written, a line with only a dot included', v.mailbox[0]);
 
-  for (const [how, state, say] of [['nobody', 'send', /could not reach|refused|not accept/i], ['refuse', 'send', /./], ['badpass', 'mail_auth', /refused by your provider/]]) {
+  for (const [how, state, say] of [['nobody', 'send', /would not take this email/], ['refuse', 'send', /would not take this email/], ['badpass', 'mail_auth', /refused by your provider/]]) {
     v.smtpAfter = how; v._auth = 0; v.said = 'Subject: Again\n\nText.'; await v.tick();
     const b = await one(v), n = v.mailbox.length, x = await v.act(b.id, 'approve', { digest: b.digest, via: 'mailbox' });
     ok(x.status === 502 && x.d.code !== 'outcome_unknown' && v.mailbox.length === n && say.test(x.d.error), how + ': it did not go, and it says so', x.d);

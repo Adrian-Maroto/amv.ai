@@ -277,6 +277,15 @@ const CW_CONNECT_WAYS = {
   'drive.read':    [['oauth', 'google', 'Google Drive']],
   'school.read':   [['oauth', 'google', 'Google Classroom']],
 };
+/* What sending a draft as yourself needs (26a-send-as-you.js). Microsoft gives no
+   way to check a sign-in that may only send, so Outlook asks to read as well. */
+const CW_SEND_WAYS = {
+  slack: [['oauth', 'slack', 'Slack', '', ['slack.write']]],
+  mail:  [['oauth', 'google', 'Gmail', 'Personal, or Google Workspace at work or school', ['mail.send']],
+          ['oauth', 'microsoft', 'Outlook', 'Hotmail, Outlook.com, or Microsoft 365 at work or school', ['mail.read', 'mail.send']],
+          ['mail', '', 'Another email account', 'Any other mailbox, by its server address']],
+};
+function _cwSendWays(by){ return (CW_SEND_WAYS[by] || []).filter(w => w[0] !== 'oauth' || _cwOffered(w[1])); }
 /* OFFERED HERE, OR NOT A WAY (Build 26 A055). A sign-in is a way to meet a
    job's need only when this deployment offers a tested connection for that
    provider with that permission - the same rule Connections follows, and the
@@ -314,43 +323,53 @@ function openCrewConnect(jobId, cap, fromList){
      not an account. Integrations is the honest destination either way; never
      a toggle (pressing Connect must not turn a job off). */
   if(!missing.length){ try{ S.tab='integrations'; setTab('integrations'); }catch(e){} return; }
-  const m=missing[0];
-  const ways=_cwConnectWays(m.cap);
+  const m=missing[0], again=()=>openCrewConnect(j.id, m.cap, fromList);
+  _cwConnectSheet({ ways:_cwConnectWays(m.cap), title:T('Connect {0}').replace('{0}', T(m.label)),
+    lead:T('For “{0}”. Pick the one you use - one is enough, and every job that needs it uses the same one.').replace('{0}', j.title),
+    /* Nothing this AMV has tested can provide it: said, not a list of
+       buttons that would each be refused. */
+    none:T('This AMV cannot connect {0} yet, so this job cannot run here. It is offered once a way to connect it has been tested.').replace('{0}', T(m.label)),
+    caps:[m.cap], again, back:fromList ? ()=>{ try{ cwNeeds(j.id); }catch(e){ try{ closeOvr(); }catch(_e){} } } : null,
+    /* Remembered BEFORE leaving: the sign-in is a navigation away, and the
+       point of coming back is to finish turning this job on. */
+    leaving:()=>_cwConnWant({ job:j.id, cap:m.cap, at:Date.now() }) });
+}
+/* ONE SHEET FOR CONNECTING FROM WHERE IT IS NEEDED - a job, or a draft about to go
+   out (Dec 22): the ways that work here, each with Connect. */
+function _cwConnectSheet(o){
+  const r=$('ovr'); if(!r) return;
+  const ways=o.ways, again=o.again;
   /* The catch-all row is not a company, so it gets an envelope, not the first
      letter of "Another" - which read as a second AT&T beside it. */
   const mark=(w)=>(w[0]==='mail'&&!w[1])?_cwNeedIcon('Email'):'<span class="int-ic cwk-ic" aria-hidden="true">'+_appMarkHTML(w[2])+'</span>';
   const row=(w, i)=>'<div class="cwk-row">'+mark(w)
-    +'<span class="cwk-txt"><span class="cwk-n">'+escH(w[2])+'</span>'+(w[3]?'<small class="cwk-s">'+escH(T(w[3]))+'</small>':'')+'</span>'
+    +'<span class="cwk-txt"><span class="cwk-n">'+escH(T(w[2]))+'</span>'+(w[3]?'<small class="cwk-s">'+escH(T(w[3]))+'</small>':'')+'</span>'
     +'<button class="btn '+(i?'bs':'bp')+' cwk-go" type="button" data-cwk="'+i+'">'+escH(T('Connect'))+'</button></div>';
   r.innerHTML =
     '<div class="ov cwc-ov" id="cwc-bg"><div class="cwc cwk" role="dialog" aria-modal="true" aria-labelledby="cwc-t">'+
       '<button class="cwp-x" id="cwc-x" aria-label="'+escH(T('Close'))+'">✕</button>'+
       '<div class="cwc-inner">'+
-        '<h1 class="cwc-t" id="cwc-t">'+escH(T('Connect {0}').replace('{0}', T(m.label)))+'</h1>'+
-        '<p class="cwc-lead">'+escH(T('For “{0}”. Pick the one you use - one is enough, and every job that needs it uses the same one.').replace('{0}', j.title))+'</p>'+
+        '<h1 class="cwc-t" id="cwc-t">'+escH(o.title)+'</h1>'+
+        '<p class="cwc-lead">'+escH(o.lead)+'</p>'+
         (ways.length
           ? '<div class="cwk-list">'+ways.map(row).join('')+'</div>'+
             '<p class="cwk-note">'+escH(T('You sign in on their own page; AMV never sees your password. Disconnect any time in Connections.'))+'</p>'
-          /* Nothing this AMV has tested can provide it: said, not a list of
-             buttons that would each be refused. */
-          : '<p class="cwk-none" role="status">'+escH(T('This AMV cannot connect {0} yet, so this job cannot run here. It is offered once a way to connect it has been tested.').replace('{0}', T(m.label)))+'</p>')+
-        (fromList?'<div class="cwk-acts"><button class="btn bs" id="cwk-back" type="button">\u2190 '+escH(T('Back'))+'</button></div>':'')+
+          : '<p class="cwk-none" role="status">'+escH(o.none)+'</p>')+
+        (o.back?'<div class="cwk-acts"><button class="btn bs" id="cwk-back" type="button">\u2190 '+escH(T('Back'))+'</button></div>':'')+
       '</div>'+
     '</div></div>';
   r.classList.add('on');
   const close=()=>{ try{ closeOvr(); }catch(e){} };
   on($('cwc-x'),'click',close);
   onBackdrop($('cwc-bg'),close);
-  on($('cwk-back'),'click',()=>{ try{ cwNeeds(j.id); }catch(e){ close(); } });
+  on($('cwk-back'),'click',o.back);
   r.querySelectorAll('[data-cwk]').forEach(b=>on(b,'click',async()=>{
     const w=ways[+b.dataset.cwk]; if(!w) return;
-    /* Remembered BEFORE leaving: the sign-in is a navigation away, and the
-       point of coming back is to finish turning this job on. */
-    _cwConnWant({ job:j.id, cap:m.cap, at:Date.now() });
+    if(o.leaving) o.leaving();
     /* The form for that mailbox, as the next page of this one - Back returns
        to these choices. "Another email account" starts on entering the server
        yourself, which is what it says. */
-    if(w[0]==='mail'){ try{ openMailConnect(w[1]||'custom', ()=>openCrewConnect(j.id, m.cap, fromList)); }catch(e){} return; }
+    if(w[0]==='mail'){ try{ openMailConnect(w[1]||'custom', again); }catch(e){} return; }
     b.disabled=true; const was=b.textContent; b.textContent=T('Opening…');
     /* Asked fresh on the press, so the answer is never "nothing to connect"
        because the list had not arrived yet. */
@@ -359,7 +378,7 @@ function openCrewConnect(jobId, cap, fromList){
     const p=((d&&d.providers)||[]).find(x=>x.id===w[1]);
     b.disabled=false; b.textContent=was;
     if(!d){
-      if(_connState && _connState.code==='unauthorized' && typeof _askToSignInAgain==='function'){ _askToSignInAgain(()=>{ try{ openCrewConnect(j.id, m.cap, fromList); }catch(e){} }, true); return; }
+      if(_connState && _connState.code==='unauthorized' && typeof _askToSignInAgain==='function'){ _askToSignInAgain(()=>{ try{ again(); }catch(e){} }, true); return; }
       toast(T('AMV could not reach its server just now. Check your connection and try again.'),'error',6000); return;
     }
     if(!p || !p.ready){
@@ -369,7 +388,7 @@ function openCrewConnect(jobId, cap, fromList){
       return;
     }
     close();
-    try{ await _connStartWith(p.id, [m.cap]); }catch(e){ toast(String((e&&e.message)||T('That connection could not be started.')),'error',6000); }
+    try{ await _connStartWith(p.id, w[4] || o.caps); }catch(e){ toast(String((e&&e.message)||T('That connection could not be started.')),'error',6000); }
   }));
 }
 try{ window.openCrewConnect=openCrewConnect; }catch(e){}
