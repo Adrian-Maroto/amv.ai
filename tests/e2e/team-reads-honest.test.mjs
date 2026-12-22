@@ -53,7 +53,7 @@ section('A failed read is not an empty board');
     AMV_API.base = realBase; AMV_API.token = realTok; AMV_API._fetch = realFetch;
     return threw;
   });
-  ok(/could not load/i.test(silent || ''),
+  ok(/could not be loaded/i.test(silent || ''),
      'and a reply with no reason and no board still fails, in plain words', silent);
 }
 

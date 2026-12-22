@@ -17127,3 +17127,23 @@ may well have been charged; only the word of it was lost.
 **Rule:** after a call that takes money, three answers are possible - it
 happened, it did not, it is not known - and the third is found by asking again,
 never by assuming. Only an answer that says no is a no.
+
+## 729 (Dec 22) - a list other code writes is checked against the writer
+
+The team's activity log knew fifteen of the forty-four things the server writes
+into it. The rest were shown as they are stored - "invite_withdrawn" - and when
+adding seats wrote a line with a number in it, drawing stopped and the log
+showed nothing at all. Nobody had changed the log; its writers had moved on.
+**Rule:** a screen that shows what another part writes down has a check that
+reads the writer's own list and fails on the first one it has no words for. Each
+line is drawn as text, and one odd line costs only itself.
+
+## 730 (Dec 22) - one English word is not one meaning
+
+Translations are found by the English text, so "Low" on a task's priority was
+drawn with the words written for a price chart: "lowest price" in Japanese,
+Korean and Chinese. "To do" said "in progress" in Arabic, and "Type" beside a
+DNS record was the verb. Every one of them passes "is there a translation?".
+**Rule:** before a one-word text is used in a new place, read what it already
+says in three languages. When the meaning differs, write a phrase that can only
+mean this ("Low priority", "Record type").

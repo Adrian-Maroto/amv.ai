@@ -179,7 +179,7 @@
 | Company sign-in over OpenID Connect, on a domain proved by DNS | `src/worker/11-company-sign-in.js` | - | `worker/a-company-signs-in-only-its-own-people.test.mjs` |
 | People added and removed, and admins named, by the company's directory (SCIM 2.0 Users and Groups) | `src/worker/71-scim.js`, `src/team/team-sso.js` | - | `worker/a-company-directory-adds-and-removes-its-people.test.mjs`, `worker/a-company-directory-decides-who-is-admin.test.mjs`, `e2e/sign-in-with-your-company.test.mjs` |
 | A team can refuse to send credentials and card numbers to AMV, enforced on the server | `src/worker/35-batches.js`, `src/worker/33-team-roles.js` | - | `worker/a-team-chooses-its-engines.test.mjs` |
-| A team's whole activity, kept by day for 400 days, downloadable as NDJSON by an owner, an admin or their API key | `src/worker/33-team-roles.js`, `src/app/06-team-market.js` | - | `worker/a-team-can-take-its-whole-history-away.test.mjs` |
+| A team's whole activity, kept by day for 400 days, downloadable as NDJSON by an owner, an admin or their API key | `src/worker/33-team-roles.js`, `src/team/team-projects.js` | - | `worker/a-team-can-take-its-whole-history-away.test.mjs` |
 
 ## The cloud computer
 

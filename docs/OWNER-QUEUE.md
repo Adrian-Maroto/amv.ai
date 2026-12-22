@@ -553,11 +553,18 @@ payments are off on the live site.
    and closed: whoever ran a team could take a stranger off another one; somebody in a
    team could join a second and leave a paid seat behind; an owner who did lost their own
    team; "nothing was charged" was said when it was not known.
-10. **Still English only on the Team page:** shared projects, templates, assigned work,
-    the activity log and leaving the team. The card itself is in every language.
+10. **(Done Dec 22.) The whole Team page in every language**, and the activity log in
+    sentences: a line about seats stopped the log from being drawn at all, and most of
+    what it holds was shown as it is stored. Somebody taken off a team while its screen
+    is open is now told so and the screen draws itself again, and the small buttons
+    (remove a shared item, move or delete a task) are there only for whoever may use
+    them. Settings no longer says a team shares "AMV's memory of your work": it does not.
 11. **German mixes formal and informal** ("Sie" and "du") across the product; about 470
     sentences say "du". One of the two should go.
-12. **Needs test keys:** the twenty-minute run in GO-LIVE.md. Everything above is checked
+12. **Company sign-in still refuses in English** to somebody signing in through their
+    company (about 25 sentences, src/worker/11-company-sign-in.js). The owner's own
+    settings for it are in every language.
+13. **Needs test keys:** the twenty-minute run in GO-LIVE.md. Everything above is checked
    against a stand-in for Stripe, not against Stripe.
 
 ## How this queue is used
