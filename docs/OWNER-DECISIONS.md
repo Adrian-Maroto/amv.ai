@@ -52,6 +52,37 @@ Decided under it:
 - **How long the main journeys take is measured** - times and outcomes only, no
   content, no address, and only from people who accepted analytics.
 
+## What was changed about money on 2026-12-22 (tell the owner; payments are still off)
+
+Under "you know the goal": billing now does what the screen already said, and
+five ways to lose money or a customer are closed. Nobody was affected - no
+payment key has ever been set on the live site - and none of it has met a real
+Stripe account (GO-LIVE.md has the twenty-minute test).
+
+- **Changing plans gives back what was not used**, as credit off the next
+  payment. The page said "Prorated at checkout" and nothing was. The credit is
+  the smaller of the days left and the allowance left, so it can never be more
+  than what somebody has not had. Taken off the table: crediting the days alone,
+  which is what Stripe does by itself. One payment could then be spent for ever.
+- **The Terms, section 6, say the same**, in one new sentence. Its wording is the
+  owner's to change; the date at the top of the Terms was not moved, because
+  nobody has paid under the old wording.
+- **A team changes its number of seats on its own page.** More seats are charged
+  at once for the days left, and bring an allowance for the same days; fewer start
+  at the next renewal with nothing given back; never fewer than the people in it.
+  Taken off the table: switching quantities on in Stripe's own page, which credits
+  days whatever was used and gave a whole month's allowance for one day's price.
+- **Tax waits for one decision that is the owner's: where the business registers.**
+  Whoever sells owes sales tax and VAT whether or not it was charged; a business
+  outside the EU, from its first sale to a person there. AMV can add it to every
+  payment with one switch (`STRIPE_TAX=on`), and does not until it is set.
+  Recommendation: ask an accountant before the first sale outside the owner's own
+  country, switch on Stripe Tax, and set it the same day as the live keys. Off the
+  table: a table of rates kept in AMV, which would be wrong the day one changes.
+- An allowance starts when a paid month does, not when Stripe sends a message;
+  a yearly plan is kept for its year; a declined upgrade costs nothing already
+  paid for; a payment a bank takes back takes its credit with it.
+
 ## FIRST: the AI is off on production (read on 2026-10-31, again on 2026-12-08)
 
 The live server's own readiness answer, read by the deploy on 2026-10-31,

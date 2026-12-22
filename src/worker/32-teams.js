@@ -49,7 +49,10 @@ const TEAM_SEAT_PRICE_USD = 20;
 const TEAM_SEAT_MIN = 3;      // below this, Pro or Elite is the better buy and we say so
 const TEAM_SEAT_MAX = 500;
 function _teamSeatCount(cfg){
-  const n = Math.floor(+((cfg && cfg.seats) || 0)) || 0;
+  /* A smaller number chosen for the next renewal is the number from that day on,
+     whether or not a message about it ever arrives (50b-seats.js). */
+  const cut = cfg && cfg.cut && Date.now() >= +cfg.cut.at ? cfg.cut.to : 0;
+  const n = Math.floor(+(cut || (cfg && cfg.seats) || 0)) || 0;
   return Math.max(TEAM_SEAT_MIN, Math.min(TEAM_SEAT_MAX, n || TEAM_SEAT_MIN));
 }
 function _teamPlanPrice(cfg){ return _teamSeatCount(cfg) * TEAM_SEAT_PRICE_USD; }
@@ -119,6 +122,10 @@ async function _refreshTeamPlan(env, email, ent){
       team.plan = (ent && ent.plan) || 'free';   /* sold: paired with pastDueSince below */
       if(ent && ent.pastDueSince) team.pastDueSince = ent.pastDueSince; else delete team.pastDueSince;
       team.customCfg = (ent && ent.custom) || null;
+      /* Cached with the plan it belongs to, as it is when the team is made: it
+         was set there and never again, so a team whose owner changed plans went
+         on being measured over the old plan's month. */
+      team.renewedAt = _periodAnchor(ent);
     });
   }catch(e){ /* the cache refreshes on the next write; never fail a billing event */ }
 }
@@ -207,7 +214,7 @@ async function teamCreate(request, env){
   team.plan = ownerEnt.plan || 'free';   /* sold: the lapse rides alongside and _teamPlan applies it at read */
   /* The owner's renewal anniversary, cached with the plan it belongs to, so a
      seat's allowance window is the one the team is actually billed on. */
-  team.renewedAt = +ownerEnt.renewedAt || 0;
+  team.renewedAt = _periodAnchor(ownerEnt);
   if(ownerEnt.pastDueSince) team.pastDueSince = ownerEnt.pastDueSince;
   team.customCfg = ownerEnt.custom || null;
   /* AMV-034: the same three writes, and the same compensation. A team record
@@ -243,7 +250,8 @@ async function teamGet(request, env){
   const seated = new Set(_teamSeated(team).map(m => m.email));
   const out = Object.assign(_teamView(team), {
     members: (team.members||[]).map(m => Object.assign({}, m, { seated: seated.has(m.email) })),
-    seats: { used: (team.members||[]).length, limit, over: Math.max(0, (team.members||[]).length - limit) },
+    seats: { used: (team.members||[]).length, limit, over: Math.max(0, (team.members||[]).length - limit),
+             next: team.customCfg && team.customCfg.cut && Date.now() < +team.customCfg.cut.at ? team.customCfg.cut : null },
   });
   /* Who was invited is for the people who can invite. */
   if(_can(team, user.email, 'invite')) out.invites = _invitesView(team);

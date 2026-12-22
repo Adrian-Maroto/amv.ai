@@ -331,6 +331,9 @@ function _baseLimits(user) {
      dollar ceiling scale with the same seat count. */
   if (user.plan === 'team') {
     const seats = _teamSeatCount(user.customCfg);
+    /* The month's own figures follow what was paid for in it: seats added part
+       way through bring that part (50b-seats.js). */
+    const month = _teamPoolSeats(user.customCfg);
     const per = PLAN_LIMITS.pro;
     /* WRITTEN DOWN, NOT LEFT TO OMISSION (docs/OWNER-DECISIONS.md #15).
 
@@ -347,8 +350,8 @@ function _baseLimits(user) {
          to fit inside a plan's compute budget (a seat costs more than Pro). */
     return {
       dayTokens: per.dayTokens * seats,
-      monthTokens: per.monthTokens * seats,
-      monthMessages: per.monthMessages * seats,
+      monthTokens: Math.round(per.monthTokens * month),
+      monthMessages: Math.round(per.monthMessages * month),
       topMessagesWeek: per.topMessagesWeek * seats,
       apexMessagesWeek: per.apexMessagesWeek * seats,
       messages5h: per.messages5h,         // per person (counted by address, not pool)
@@ -810,7 +813,8 @@ async function reconcilePayments(env) {
         if (d.status === 'ACTIVE') {
           const tier = _paypalTierOf(env, d.plan_id, p.plan);
           if (tier) {
-            await setEntitlement(env, p.email, tier, { source: 'paypal' });
+            /* The row is named by the subscription, so the plan is too. */
+            await setEntitlement(env, p.email, tier, { source: 'paypal', sub: row.id, eventAt: Date.parse(d.create_time || '') || Date.now() });
             rescued++;
             audit(env, 'payment_reconciled', { provider: 'paypal', email: p.email, plan: tier });
             await alertOnce(env, 'pay_reconciled',
@@ -845,9 +849,11 @@ async function reconcilePayments(env) {
                                    amountCents: d.amount_total, currency: d.currency, ref: d.payment_intent || row.id });
         } else if (p.kind === 'credit') {
           await _creditGrant(env, { subject: p.subject || p.email, email: p.email,
-                                    usd: _fromMinor(Math.round(+d.amount_total || 0), d.currency), ref: d.payment_intent || row.id });
+                                    usd: _packUSD(d), ref: _stripeId(d.payment_intent) || row.id });
         } else if (p.plan) {
-          await setEntitlement(env, p.email, p.plan, { source: 'stripe' });
+          /* What was asked for is AMV's own note of it; the rest is Stripe's
+             session. Dated when it was opened, so anything heard since stands. */
+          await _checkoutPlanPaid(env, Object.assign({}, d, { id: row.id, metadata: Object.assign({ email: p.email, plan: p.plan }, d.metadata) }), 1000 * (+d.created || 0) || Date.now());
         }
         rescued++;
         audit(env, 'payment_reconciled', { provider: 'stripe', email: p.email, kind: p.kind || 'plan', plan: p.plan || '' });

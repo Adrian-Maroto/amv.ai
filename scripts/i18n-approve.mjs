@@ -37,7 +37,10 @@ if (process.argv[1] && process.argv[1].endsWith('i18n-approve.mjs')) {
   const now = current();
   let was = {}; try { was = JSON.parse(readFileSync(FILE, 'utf8')).approved || {}; } catch (e) {}
   const changed = Object.keys(now).filter(k => JSON.stringify(now[k]) !== JSON.stringify(was[k]));
-  console.log(changed.length ? 'Changed or new:\n' + changed.join('\n') : 'Nothing changed.');
+  /* One that has gone is a change too: it said "Nothing changed" while the
+     suite failed on a sentence no page shows any more. */
+  const gone = Object.keys(was).filter(k => !(k in now));
+  console.log([changed.length ? 'Changed or new:\n' + changed.join('\n') : '', gone.length ? 'No longer shown:\n' + gone.join('\n') : ''].filter(Boolean).join('\n') || 'Nothing changed.');
   if (!process.argv.includes('--check')) {
     writeFileSync(FILE, JSON.stringify({ _about: 'Fingerprints of the approved translation of every sign-in, money and privacy sentence, in every language. Regenerate with node scripts/i18n-approve.mjs after reading the new wording.', approved: now }, null, 1) + '\n');
     console.log('Approved ' + Object.keys(now).length + ' sentences in ' + LANGS.length + ' languages.');

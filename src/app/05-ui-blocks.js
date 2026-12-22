@@ -5092,7 +5092,7 @@ function _teamPlanBanner(inApp){
       '<div class="cpb-t">Working with other people?</div>'+
       '<div class="cpb-d">Every seat brings its own full allowance into one shared pool, plus Apex for everyone, '+
         'shared projects, a prompt library and roles. Ten people get ten plans\u2019 worth of capacity and one bill - '+
-        'not one plan split ten ways. From '+min+' seats, prorated by the day when you add or remove somebody.</div></div>'+
+        'not one plan split ten ways. From '+min+' seats. Add somebody any time and pay for the days left; fewer seats start at your next renewal.</div></div>'+
     '<div class="cpb-r">'+btn+'</div>'+
   '</div>';
 }

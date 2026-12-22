@@ -1,0 +1,138 @@
+/* ============================================================
+   HOW MANY PEOPLE A TEAM PAYS FOR (Dec 22)
+
+   "Change seats" opened Stripe's own page, which lets nobody change a quantity
+   unless the operator switches that on - so the button led nowhere. Switched
+   on, it was worse: a hundred seats added on the last day of a month cost one
+   day each and brought a month's allowance each, and taken off again the days
+   came back as credit, whatever had been used.
+
+     MORE SEATS start now. The days left of the paid period are charged to the
+     card on file, and what the seats add to the pool is for the same days:
+     half a month left, half a month's allowance (_teamPoolSeats).
+
+     FEWER SEATS start at the next renewal. The ones paid for stay until then,
+     nothing is credited, and the choice can be taken back until it happens.
+
+     NEVER FEWER THAN THE PEOPLE IN THE TEAM. Somebody decides who goes, by
+     name, before the number does.
+
+   The number is the subscription's quantity at Stripe, which is what is billed;
+   AMV writes down only what Stripe answers. A card that is declined changes
+   nothing: Stripe is told to refuse the change rather than leave it unpaid.
+
+   On the plan's own record (`ent.custom`):
+     seats   the seats paid for until the period ends
+     pool    { seats, until } - the allowance of a window seats were added in
+     cut     { to, at } - a smaller number, and the day it starts. _teamSeatCount
+             reads the day itself, so it happens with no message from anybody.
+   ============================================================ */
+
+/* The pool's size in seats: while `pool` runs, what was paid for in this
+   window; otherwise the seats themselves. */
+function _teamPoolSeats(cfg) {
+  const p = cfg && cfg.pool;
+  return p && Date.now() < +p.until && +p.seats > 0 ? +p.seats : _teamSeatCount(cfg);
+}
+
+/* The record after Stripe says how many seats there are, for a subscription
+   that goes on (setEntitlement). Whoever changed the number - AMV, or Stripe's
+   own page - seats that arrive part way through a window bring that part of an
+   allowance and no more. */
+function _teamSeatsTo(prev, ent, at) {
+  const was = prev.custom || {}, held = _teamSeatCount(was), want = _teamSeatCount({ seats: ent.custom.seats });
+  const pool = was.pool && at < +was.pool.until ? { pool: was.pool } : {};
+  const cut = was.cut && at < +was.cut.at ? was.cut : null;
+  if (cut && want === cut.to) return Object.assign({ seats: held, cut }, pool);      // chosen, and waiting for its day
+  if (want === held) return Object.assign({ seats: held }, pool);
+  const anchor = _periodAnchor(ent), from = Date.parse(_periodStartISO(anchor, at) + 'T00:00:00Z'), until = _periodResetAtFor(anchor, 'team', { seats: held }, at);
+  const left = Math.max(0, Math.min(1, (until - at) / Math.max(1, until - from)));
+  return { seats: want, pool: { seats: +(_teamPoolSeats(was) + (want - held) * left).toFixed(4), until } };
+}
+
+/* Set the quantity at Stripe and read it off the answer. `how` is what happens
+   to the days left: 'always_invoice' charges them now, 'none' leaves them. */
+async function _seatsAtStripe(env, sub, n, how) {
+  const item = sub.items.data[0];
+  const body = new URLSearchParams({ 'items[0][id]': item.id, 'items[0][quantity]': String(n), proration_behavior: how });
+  if (how === 'always_invoice') body.set('payment_behavior', 'error_if_incomplete');
+  const r = await fetchDeadline('https://api.stripe.com/v1/subscriptions/' + encodeURIComponent(sub.id), { method: 'POST',
+    /* A minute, not a day: a card that was declined is changed and tried again. */
+    headers: { 'Authorization': 'Bearer ' + env.STRIPE_SECRET_KEY, 'Content-Type': 'application/x-www-form-urlencoded',
+               'Idempotency-Key': ['amv-seats', sub.id, item.quantity, n, how, Math.floor(Date.now() / 60000)].join('-') },
+    body: body.toString() });
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw Object.assign(new Error('Stripe refused the change (' + r.status + ')'), { declined: r.status === 402, said: String((d.error && d.error.message) || '').slice(0, 200) });
+  if (+(d.items && d.items.data && d.items.data[0] && d.items.data[0].quantity) !== n) throw new Error('Stripe did not change the number');
+  return d;
+}
+async function _seatsNote(env, email, change) {
+  const ent = await _withEnt(env, email, (rec) => { if (!rec || rec.plan !== 'team') return null; rec.custom = Object.assign({}, rec.custom); change(rec.custom); return rec; });
+  if (ent) await _refreshTeamPlan(env, email, ent);
+}
+
+/* POST /team/seats { seats, quote } - with `quote`, what it would come to and
+   when it would start; without, the change itself. Only whoever pays. */
+async function teamSeats(request, env) {
+  const user = await requireUser(request, env);
+  if (!user) return json({ error: 'unauthorized' }, 401);
+  const b = await request.json().catch(() => ({})), quote = !!(b && b.quote === true), to = b && b.seats;
+  const blocked = await guardAction(env, (quote ? 'seatquote:' : 'seatset:') + user.email, quote ? 40 : 6, quote ? 600 : 40, 'seat changes');
+  if (blocked) return blocked;
+  const no = (code, error, status, more) => json(Object.assign({ ok: false, code, error }, more || {}), status);
+  const ent = (await DB.get(env, 'ent', user.email)) || {};
+  if (_planOf(ent) !== 'team') return no('not_team_plan', 'Seats are changed by whoever pays for the team.', 403);
+  if (!env.STRIPE_SECRET_KEY) return no('needs_service', 'Payments are not connected on this deployment yet, so seats cannot be changed here.', 503);
+  if (ent.lastEventSrc !== 'stripe' || !ent.subId) return no('not_here', 'This plan is not billed by card, so its seats cannot be changed here.', 409);
+  if (ent.pastDueSince) return no('past_due', 'The last payment for this plan did not go through. Put that right in Billing first.', 409);
+  if (!Number.isInteger(to) || to < TEAM_SEAT_MIN || to > TEAM_SEAT_MAX) return no('bad_request', 'Choose a number from ' + TEAM_SEAT_MIN + ' to ' + TEAM_SEAT_MAX + '.', 400, { min: TEAM_SEAT_MIN, max: TEAM_SEAT_MAX });
+  const team = ent.teamId ? await DB.get(env, 'team', ent.teamId) : null, people = team ? (team.members || []).length : 1;
+  if (to < people) return no('too_few', 'The team has ' + people + ' people. Remove somebody first, or choose ' + people + ' or more.', 409, { people });
+
+  let sub;
+  try { sub = await _stripeRead(env, 'subscriptions/' + encodeURIComponent(ent.subId)); }
+  catch (e) { audit(env, 'seats_unreadable', { email: user.email, error: String(e.message || e).slice(0, 160) }); return no('stripe_error', 'Stripe could not be reached, so nothing was changed. Try again in a moment.', 502); }
+  const cust = await env.AMV_KV.get(`stripecust:${user.email}`), owner = _stripeId(sub && sub.customer);
+  if (!sub || (cust && owner && owner !== cust) || sub.status !== 'active' || !(sub.items && sub.items.data && sub.items.data[0])) return no('no_subscription', 'The subscription for this plan could not be found.', 409);
+
+  const at = Date.now(), period = _stripePeriod(sub), price = sub.items.data[0].price || {}, cur = String(price.currency || 'usd').toLowerCase(), exp = _minorDigits(cur);
+  const held = _teamSeatCount(ent.custom), cut = ent.custom && ent.custom.cut && at < +ent.custom.cut.at ? ent.custom.cut : null;
+  const money = (amount) => Number.isFinite(amount) ? { amount: Math.round(amount), currency: cur, exp } : null;
+  const each = Number.isInteger(price.unit_amount) ? price.unit_amount : NaN;      // priced some other way: no figure is made up
+  if (quote) {
+    const left = Math.max(0, Math.min(1, (period.end - at) / Math.max(1, period.end - period.start)));
+    return json({ ok: true, seats: held, to, people, every: price.recurring && price.recurring.interval === 'year' ? 'year' : 'month', each: money(each), total: money(each * to),
+      charge: to > held ? money(each * (to - held) * left) : null, days: Math.max(1, Math.ceil((period.end - at) / 86400000)), from: to < held ? period.end : 0, next: cut, tax: _taxOn(env) });
+  }
+
+  if (!(await _claimOnce(env, 'teamseats', user.email, 60))) return no('busy', 'The number of seats is being changed already. Give it a moment.', 409);
+  try {
+    if (to === held && !cut) return json({ ok: true, seats: held, unchanged: true });
+    if (to < held) {
+      /* Written before Stripe is asked: its own message about the smaller number
+         can arrive first, and would take the seats away today. */
+      await _seatsNote(env, user.email, (c) => { c.cut = { to, at: period.end }; });
+      try { await _seatsAtStripe(env, sub, to, 'none'); }
+      catch (e) { await _seatsNote(env, user.email, (c) => { if (cut) c.cut = cut; else delete c.cut; }); throw e; }
+      audit(env, 'team_seats_lowered', { email: user.email, sub: sub.id, from: held, to, at: period.end });
+      if (team) await _teamAudit(env, team, user.email, 'seats_lowered', { from: held, to });
+      return json({ ok: true, seats: held, next: { to, at: period.end } });
+    }
+    /* Seats already paid for are put back first, or they would be charged again. */
+    if (cut) { sub = await _seatsAtStripe(env, sub, held, 'none'); await _seatsNote(env, user.email, (c) => { delete c.cut; }); }
+    if (to === held) return json({ ok: true, seats: held, kept: true });
+    const before = _stripeId(sub.latest_invoice), now = await _seatsAtStripe(env, sub, to, 'always_invoice');
+    await setEntitlement(env, user.email, 'team', Object.assign({ source: 'stripe', sub: sub.id, custom: { seats: to }, eventAt: at, periodAt: period.anchor }, _renewalFromSub(now)));
+    audit(env, 'team_seats_raised', { email: user.email, sub: sub.id, from: held, to });
+    if (team) await _teamAudit(env, team, user.email, 'seats_raised', { from: held, to });
+    let paid = null;
+    const invId = _stripeId(now.latest_invoice);
+    if (invId && invId !== before) { try { const inv = await _stripeRead(env, 'invoices/' + encodeURIComponent(invId)); if (inv && inv.status === 'paid') paid = money(+inv.amount_paid); } catch (e) { /* the seats are theirs; the figure is on the invoice in Billing */ } }
+    return json({ ok: true, seats: to, paid });
+  } catch (e) {
+    audit(env, 'team_seats_failed', { email: user.email, sub: sub.id, from: held, to, error: String((e && e.message) || e).slice(0, 160) });
+    return e && e.declined
+      ? no('declined', 'Your card was not charged and nothing was changed.' + (e.said ? ' ' + e.said : ''), 402, { said: e.said || '' })
+      : no('stripe_error', 'The number of seats could not be changed, and nothing was charged. Try again in a moment.', 502);
+  } finally { await _releaseClaim(env, 'teamseats', user.email); }
+}

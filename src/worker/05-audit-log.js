@@ -319,6 +319,21 @@ function _periodResetAtFor(renewedAt, plan, customCfg, nowMs) {
 const _periodResetAtOf = (user, nowMs) =>
   _periodResetAtFor(user && user.billingRenewedAt, user && user.plan, user && user.customCfg, nowMs);
 
+/* THE DAY THE PROCESSOR BILLS FROM, WHICH IS NOT THE DAY IT LAST SPOKE (Dec 21).
+
+   The window was anchored on `renewedAt`, which moves whenever a processor says
+   a plan is still paid for - and Stripe says so for things that cost nothing.
+   Turning auto-renew off sends one of those messages and turning it back on
+   sends another, so each press opened a fresh month: one month's price, a full
+   allowance every day, from a switch on the Billing screen.
+
+   So the two facts are two fields. `renewedAt` stays what the renewal sweep
+   reads, the last proof of life. `periodAt` is when the period being paid for
+   began, and it moves only when that does: a new subscription took the plan, or
+   Stripe states a different billing day (setEntitlement). Records written
+   before it existed are measured the way they were. */
+function _periodAnchor(ent) { return +(ent && (ent.periodAt || ent.renewedAt)) || 0; }
+
 /* The key for a billing subject's current allowance window. Takes what it
    needs rather than a whole user, so the cron and the request path - which
    hold different shapes - can both ask the same question. */

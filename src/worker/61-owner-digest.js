@@ -555,7 +555,7 @@ async function paypalWebhook(request, env, ctx) {
     } else if (evt.event_type === 'BILLING.SUBSCRIPTION.PAYMENT.FAILED'
             || evt.event_type === 'BILLING.SUBSCRIPTION.SUSPENDED') {
       // Same rule as Stripe: a failed payment does not buy another month.
-      if (email) await _markPastDue(env, email.toLowerCase(), { provider: 'paypal', event: evt.event_type });
+      if (email) await _markPastDue(env, email.toLowerCase(), { provider: 'paypal', event: evt.event_type, sub: ppSub });
     } else if (evt.event_type === 'BILLING.SUBSCRIPTION.ACTIVATED'
             || evt.event_type === 'BILLING.SUBSCRIPTION.RE-ACTIVATED'
             || evt.event_type === 'PAYMENT.SALE.COMPLETED') {
@@ -588,7 +588,9 @@ async function paypalWebhook(request, env, ctx) {
           /* renewedAt moves on every successful payment, so the renewal sweep
              sees a live subscription rather than revoking one that is being
              paid for. */
-          if (!cur || cur.plan !== tier || cur.pastDueSince) {
+          /* Paid by something else until now: this subscription takes the plan
+             over, or the end of the old one would end what this one pays for. */
+          if (!cur || cur.plan !== tier || cur.pastDueSince || (ppSub && cur.subId !== ppSub)) {
             await setEntitlement(env, em, tier, { source: 'paypal', eventAt: evtAt, sub: ppSub });
           } else {
             /* AMV-202: a renewal touch-up is still an entitlement write, and a
@@ -610,7 +612,7 @@ async function paypalWebhook(request, env, ctx) {
             + (evt.resource?.plan_id || 'none') + '). The customer has PAID and has NOT been granted anything. '
             + 'Check PAYPAL_PLAN_PRO / _ELITE / _ULTRA match the billing plans in PayPal.', 5); } catch (_) {}
         }
-        await _clearPastDue(env, em);
+        await _clearPastDue(env, em, ppSub);
         /* Finished the normal way, so the sweep has nothing to chase. The id is
            the subscription's, which is what _pendStart recorded. */
         await _pendDone(env, evt.resource?.id || '');

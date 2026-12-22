@@ -66,7 +66,7 @@ section('A plan is granted only when the server confirms payment');
 // line inside it cannot silently move the code being asserted out of view.
 const _subStart = src.indexOf('async function stripeSubscribe');
 const subBody = src.slice(_subStart, src.indexOf('\n}', _subStart));
-ok(/setEntitlement\(env, user\.email, plan\)/.test(subBody), 'the SERVER grants entitlement, not the client');
+ok(/setEntitlement\(env, user\.email, plan, /.test(subBody), 'the SERVER grants entitlement, not the client');
 ok(/status !== 'active' && status !== 'trialing'/.test(subBody), 'and only on a confirmed active subscription');
 ok(/requires_action/.test(subBody), '3-D Secure is handled as "not yet paid", never as success');
 ok(/if\(!r\.ok \|\| !d\.ok\)/.test(client), 'the client refuses to grant the plan unless the server said ok');

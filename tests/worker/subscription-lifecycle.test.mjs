@@ -87,7 +87,7 @@ section('The in-app card path links the customer (this was the leak)');
   const linked = /await _linkCustomer\(env, user\.email, customer\)/.test(src);
   ok(linked, 'the subscribe route calls _linkCustomer');
   const before = src.indexOf('await _linkCustomer(env, user.email, customer)');
-  const grant = src.indexOf("await setEntitlement(env, user.email, plan)");
+  const grant = src.indexOf("await setEntitlement(env, user.email, plan, ");
   ok(before > 0 && before < grant, 'and it does so before the plan is granted, not after');
 }
 

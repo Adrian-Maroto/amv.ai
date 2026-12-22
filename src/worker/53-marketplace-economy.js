@@ -775,6 +775,7 @@ async function marketBuy(request, env) {
   form.set('metadata[itemId]', id);
   form.set('metadata[buyer]', user.email);
   form.set('metadata[seller]', it.authorEmail || '');
+  _payTax(env, form);
 
   const r = await fetchDeadline('https://api.stripe.com/v1/checkout/sessions', {
     method: 'POST',

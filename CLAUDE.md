@@ -165,6 +165,16 @@ Companion docs (do not duplicate them here - read them):
   `code:'stream_required'` before the rate limit and before the reservation -
   silently ignoring a parameter produces a parse error in somebody else's code
   with no cause attached (LESSONS 356).
+  **Payments** (Dec 22): every call to Stripe names one API version, added in
+  `fetchDeadline`; what a webhook carries is read in both of Stripe's shapes
+  (`44a-stripe-shapes.js`). `ent.renewedAt` is the last proof of payment,
+  `ent.periodAt` the day the paid period began, and an allowance is counted from
+  the second (`_periodAnchor`). Changing plans (`50a-plan-change.js`) credits
+  what was not used - its days or its allowance, whichever is less - never the
+  days alone (LESSONS 715). A team's seats (`50b-seats.js`) follow the same rule:
+  seats added part way through a month bring that part of an allowance
+  (`_teamPoolSeats`), and fewer start at the next renewal. Test payments with `tests/lib/stripe.mjs`, which
+  refuses what Stripe refuses. Nothing here has met a live Stripe account yet.
   **Batches** (`/v1/messages/batches*`) run every item through `aiProxy` itself,
   as the batch's owner (`aiProxy(req, env, ctx, principal)`), so they are metered
   by the one money path there is - never give batches a pricing path of their
@@ -342,12 +352,12 @@ Companion docs (do not duplicate them here - read them):
 - `npm run check` is the shippability gate (syntax, worker load, build fresh,
   all suites, deploy preflight -> "SHIPPABLE"). Roughly 30 MINUTES: the suites
   run several at a time (`tests/run.mjs`, default four, `--jobs=N` to change it,
-  `--serial` to reproduce something that might be about ordering). The 1,248
-  suites (504 Worker, 744 browser; Dec 21) take ~29 minutes together; serially they took hours, which is why the
+  `--serial` to reproduce something that might be about ordering). The 1,253
+  suites (507 Worker, 746 browser; Dec 22) take ~29 minutes together; serially they took hours, which is why the
   runner is parallel now. Output is buffered per suite and printed in selection
   order, so a parallel transcript reads exactly like a serial one - and a slow
   suite early in the list holds back the printing of everything behind it, which
-  is what the `[n/1248]` counter on stderr is for (it counts whatever was
+  is what the `[n/1253]` counter on stderr is for (it counts whatever was
   selected, so the number moves as suites are added).
   `AMV_TEST_RETRY_ALONE=1` runs a suite that failed in the pool once more with
   the machine to itself and NAMES it in the summary if it then passes - for a

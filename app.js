@@ -14272,7 +14272,7 @@ function _teamPlanBanner(inApp){
       '<div class="cpb-t">Working with other people?</div>'+
       '<div class="cpb-d">Every seat brings its own full allowance into one shared pool, plus Apex for everyone, '+
         'shared projects, a prompt library and roles. Ten people get ten plans\u2019 worth of capacity and one bill - '+
-        'not one plan split ten ways. From '+min+' seats, prorated by the day when you add or remove somebody.</div></div>'+
+        'not one plan split ten ways. From '+min+' seats. Add somebody any time and pay for the days left; fewer seats start at your next renewal.</div></div>'+
     '<div class="cpb-r">'+btn+'</div>'+
   '</div>';
 }
@@ -16896,6 +16896,8 @@ const AMVTeam = {
      that was already there is a claim about something that did not happen. */
   async create(name){ const r=await AMV_API._fetch('/team/create',{method:'POST',body:JSON.stringify({name})}); const d=await r.json(); if(d.error) throw new Error(_refusalText(d)); this._cache=d.team; return { team:d.team, existing:!!d.existing }; },
   async invite(email,role){ const r=await AMV_API._fetch('/team/invite',{method:'POST',body:JSON.stringify({email,role})}); const d=await r.json(); if(d.error){ const e=new Error(_refusalText(d)); e.code=d.code; e.seats=d.seats; throw e; } return d; },
+  /* How many seats: what a number would come to (`ask`), or the change. Its own refusals are the screen's to word. */
+  async seats(seats,ask){ const r=await AMV_API._fetch('/team/seats',{method:'POST',body:JSON.stringify(ask?{seats,quote:true}:{seats})}); return await r.json().catch(()=>({})); },
   async withdraw(id){ const r=await AMV_API._fetch('/team/invite/revoke',{method:'POST',body:JSON.stringify({id})}); const d=await r.json().catch(()=>({})); if(!r.ok||d.error) throw new Error(_refusalText(d, 'Could not withdraw the invitation.')); return d; },
   async join(token){ const r=await AMV_API._fetch('/team/join',{method:'POST',body:JSON.stringify({token})}); const d=await r.json(); if(d.error) throw new Error(_refusalText(d)); this._cache=d.team; return d.team; },
   async remove(email){ const r=await AMV_API._fetch('/team/remove',{method:'POST',body:JSON.stringify({email})}); const d=await r.json(); if(d.error) throw new Error(_refusalText(d)); return d.members; },
@@ -20737,7 +20739,9 @@ function _payRenderMethod(method,plan,cycle){
       body.innerHTML='<div class="pay-wallet">'+
         '<button class="pay-wallet-b paypal" id="pay-pp-sub">Subscribe with PayPal →</button>'+
         '<button class="pay-wallet-b venmo" id="pay-vm-sub">Subscribe with Venmo →</button>'+
-        '<p class="pay-note">Sets up a real monthly subscription through PayPal or Venmo. Opens securely, then brings you back.</p></div>';
+        '<p class="pay-note">Sets up a real monthly subscription through PayPal or Venmo. Opens securely, then brings you back.</p><p class="pay-note" id="pay-pp-left" hidden></p></div>';
+      /* Before it is paid: credit from the plan held now is spent at Stripe. */
+      if((loadStr('amv_plan')||'free')!=='free') AMV_API._fetch('/v1/billing/left').then(r=>r.json()).then(d=>{ const p=$('pay-pp-left'); if(p && d && d.credit && d.credit.amount>0){ p.textContent=T('PayPal cannot take off what you have not used of your current plan. It stays on your account for your next payment by card.'); p.hidden=false; } }).catch(e=>_logErr('planLeft',e));
       const go=async ()=>{ const pre=_preopenPay(); try{ const u=await AMV_API.paypalSubscribe(plan,(S.user&&S.user.email)||''); _openExternalPay(u,plan,'paypal',pre); }catch(e){ _closePay(pre); if(!_payNotConnected(e)) toast('PayPal could not start: '+(e.message||'try again'),'error',4500); } };
       on($('pay-pp-sub'),'click',go); on($('pay-vm-sub'),'click',go);
       return;

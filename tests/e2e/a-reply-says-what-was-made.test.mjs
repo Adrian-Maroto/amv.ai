@@ -59,8 +59,9 @@ section('An answer to its question reaches it as one');
 {
   const r = await page.evaluate(async () => {
     await tell('yes please', 'I added prices to the menu, in dollars. Should they be in another currency?\n```html\n' + shop('<h2>Price list</h2>') + '\n```');
-    return { p: asked[asked.length - 1].p, said: said() };
+    return { p: asked[asked.length - 1].p, s: asked[asked.length - 1].s, said: said() };
   });
+  ok(/HOW TO REPLY/.test(r.s) && /Then ask ONE short question/.test(r.s), 'a change is told how to answer too, not only the first request', r.s.slice(-300));
   ok(/CONVERSATION SO FAR/.test(r.p) && r.p.indexOf('Do you want prices on the menu?') > 0 && r.p.indexOf('Do you want prices on the menu?') < r.p.indexOf('Change request: yes please'), 'the question it asked goes with "yes please"', r.p.slice(-420, -120));
   ok(/^I added prices to the menu/.test(r.said[1]), 'and the reply says what was added', r.said[1]);
 }

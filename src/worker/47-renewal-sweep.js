@@ -33,6 +33,7 @@
    message that says we could not CONFIRM the renewal, which is the only thing
    we actually know. */
 const RENEWAL_MAX_AGE_MS = 40 * 24 * 60 * 60 * 1000;   // a month, plus retries, plus room
+const RENEWAL_LATE_MS = 9 * 24 * 60 * 60 * 1000;       // the same room, past a date Stripe gave
 const SWEEP_SYSTEMIC_FRACTION = 0.25;                  // this much at once is not coincidence
 const SWEEP_SYSTEMIC_MIN = 3;                          // and below this there is no pattern to see
 const SWEEP_SCAN_LIMIT = 2000;
@@ -111,6 +112,7 @@ async function runRenewalSweep(env, now = Date.now()) {
       pass = { day, cursor: null, paid: 0, stale: [], staleCount: 0 };
     }
     let read = 0;
+    const unsettled = [];
     /* Within the storage calls one run may make (_opsPerRun, Build 16 audit
        OPS-07): a record read is one call, and a fifth is left for the claims,
        the pass and what the decision writes. The pass carries on next tick. */
@@ -127,6 +129,8 @@ async function runRenewalSweep(env, now = Date.now()) {
       }
       for (const row of pg.rows) {
         const e = row.value || {};
+        /* A change of plan whose old half is still open (50a-plan-change.js). */
+        if (unsettled.length < 10 && _planLeftWaiting(e, now - 3600000)) unsettled.push(row.id);
         if (_planPriceUSD(e.plan, e.custom) <= 0) continue;   // nothing is being paid for
         /* Comped, negotiated and owner accounts are granted by a person, not by a
            subscription, so there is no renewal to wait for and never will be. */
@@ -138,7 +142,13 @@ async function runRenewalSweep(env, now = Date.now()) {
            this class of defect hides. */
         const lastSeen = e.renewedAt || e.updatedAt || 0;
         if (!lastSeen) continue;                              // cannot judge; do not guess
-        if (now - lastSeen > RENEWAL_MAX_AGE_MS) {
+        /* PAID FOR UNTIL WHEN (Dec 21). A yearly plan has one payment a year,
+           so forty days of silence is how it is meant to look - and this took
+           it for a payment that never came: past due on day 41, Free a week
+           later, with ten and a half months paid for. A plan is late against
+           the date it was paid to, where Stripe has given one. */
+        const paidTo = Math.max(+e.renewsAt || 0, +e.paidTo || 0);
+        if (now - lastSeen > RENEWAL_MAX_AGE_MS && now > paidTo + RENEWAL_LATE_MS) {
           pass.staleCount++;
           if (pass.stale.length < SWEEP_STALE_KEEP) pass.stale.push({ email: row.id, plan: e.plan, lastSeen });
         }
@@ -146,6 +156,7 @@ async function runRenewalSweep(env, now = Date.now()) {
       pass.cursor = pg.next;
       if (!pg.next) break;
     }
+    for (const em of unsettled) await _settlePlanLeft(env, em);
     if (pass.cursor) {
       await env.AMV_KV.put('renewsweep:pass', JSON.stringify(pass), { expirationTtl: 7 * 86400 });
       return { ran: true, partial: true, paid: pass.paid, stale: pass.staleCount, truncated: false };
@@ -204,13 +215,15 @@ async function _renewalDecide(env, day, paid, stale, staleCount, truncated) {
   return { ran: true, paid, stale: stale.length, marked: stale.length, truncated };
 }
 
-/* A payment succeeded - the account is current again. */
-async function _clearPastDue(env, email) {
+/* A payment succeeded - the account is current again. `sub` is what was paid,
+   where it is known: paying for something else does not settle the plan. */
+async function _clearPastDue(env, email, sub) {
   const em = String(email || '').toLowerCase(); if (!em) return;
   /* AMV-202: under the record's lock, so clearing the mark cannot write back a
      plan that changed while this was being read. */
   const ent = await _withEnt(env, em, (e) => {
     if (!e || !e.pastDueSince) return null;
+    if (sub && e.subId && String(sub) !== String(e.subId)) return null;
     delete e.pastDueSince;
     return e;
   });
@@ -234,7 +247,9 @@ async function getEntitlement(request, env) {
   const ent = converted ? ((await DB.get(env, 'ent', user.email)) || { plan: 'free' }) : ent0;
   // The effective plan is what the client must reflect; `sold` and `billing`
   // explain a mismatch so the app can ask them to fix their card.
-  return json({ ok: true, entitlement: Object.assign({}, ent, { plan: _planOf(ent), sold: ent.plan || 'free' }),
+  const shown = Object.assign({}, ent, { plan: _planOf(ent), sold: ent.plan || 'free' });
+  delete shown.planLeft;                          // the server's own notes on an old plan
+  return json({ ok: true, entitlement: shown,
                 billing: _billingState(ent),
                 renewal: _renewalState(ent),
                 bonusTokens: _bonusTokens(ent),
@@ -375,6 +390,7 @@ async function stripeCheckout(request, env) {
     form.set('subscription_data[metadata][plan]', 'team');
   }
 
+  _payTax(env, form);
   const r = await fetchDeadline('https://api.stripe.com/v1/checkout/sessions', {
     method: 'POST',
     headers: { 'Authorization': `Bearer ${env.STRIPE_SECRET_KEY}`, 'Content-Type': 'application/x-www-form-urlencoded',
@@ -406,6 +422,22 @@ function _payEmbedded(env, body){ return !!(body && body.embedded === true && en
 function _payReturnTo(form, embedded, okUrl, cancelUrl){
   if(embedded){ form.set('ui_mode', 'embedded_page'); form.set('return_url', okUrl + (okUrl.indexOf('?') >= 0 ? '&' : '?') + 'session_id={CHECKOUT_SESSION_ID}'); }
   else { form.set('success_url', okUrl); form.set('cancel_url', cancelUrl); }
+}
+/* SALES TAX AND VAT (Dec 22). No payment added any, and nothing said so. Tax is
+   owed by whoever sells, charged or not: a business outside the EU owes VAT from
+   its first sale to a person there, so unadded it comes out of the price. Which
+   taxes, and where, is Stripe Tax's to know once the owner has told it where the
+   business is registered, so this is a switch and never a table of rates.
+   STRIPE_TAX=on: every checkout adds the tax of where the buyer is and a plan's
+   checkout takes a company's tax number; renewals and added seats follow the
+   subscription. Anything else: exactly as before. Stripe refuses the checkout
+   when Stripe Tax is not set up, so a sale is never made without its tax. */
+function _taxOn(env){ return String((env && env.STRIPE_TAX) || '').trim().toLowerCase() === 'on'; }
+function _payTax(env, form){
+  if(!_taxOn(env)) return;
+  form.set('automatic_tax[enabled]', 'true');
+  if(form.get('mode') === 'subscription') form.set('tax_id_collection[enabled]', 'true');
+  if(form.has('customer')){ form.set('customer_update[address]', 'auto'); form.set('customer_update[name]', 'auto'); }
 }
 function _payHeaders(embedded){ return embedded ? { 'Stripe-Version': STRIPE_EMBED_VERSION } : {}; }
 function _payAnswer(env, d, embedded, extra){

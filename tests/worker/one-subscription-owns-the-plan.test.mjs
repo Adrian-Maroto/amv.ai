@@ -247,7 +247,10 @@ section('Every processor call site says which subscription it means');
      carries `sub` in the variable, not in the call text, so the spread is
      followed to where it was built - otherwise two correct call sites read as
      omissions and the real check would have been edited away to silence them. */
-  const both = sw + '\n' + pp;
+  /* And the two that grant outside a webhook: the plan paid at checkout, shared
+     with the sweep that finds a payment nobody told AMV about, and the sweep
+     itself - whose own shorter copy named no subscription (Dec 22). */
+  const both = [sw, pp, functionBody(src, '_checkoutPlanPaid'), functionBody(src, 'reconcilePayments')].join('\n');
   const callAt = (text, i) => {
     let depth = 0;
     for (let j = i; j < text.length; j++) {

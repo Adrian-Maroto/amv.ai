@@ -356,7 +356,7 @@ section('The reauthentication happens before anything is touched');
   /* Both processors are ended, and both before the records that name them are
      erased - after erasure there is nothing left pointing at the subscription. */
   const iStripe = fn.indexOf('api.stripe.com/v1/subscriptions');
-  const iPaypal = fn.indexOf('billing/subscriptions');
+  const iPaypal = fn.indexOf('_endPaypalSub(');
   ok(iStripe > -1 && iPaypal > -1, 'deletion ends a subscription on either processor',
      { stripe: iStripe, paypal: iPaypal });
   const iErase = fn.indexOf('for (const kind of perUserKinds)');
