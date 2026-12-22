@@ -326,7 +326,7 @@ function renderView(){
    month. */
 function _planAllowsApex(p){
   if(p==='custom') return true;
-  const t=PLAN_TIERS[p==='team'?'pro':p]; return !!(t && t.models.indexOf('smart')>=0);
+  const t=PLAN_TIERS[p]; return !!(t && t.models.indexOf('smart')>=0);
 }
 function _usageShapeBand(){
   const plan=(typeof loadStr==='function' && loadStr('amv_plan')) || 'free';

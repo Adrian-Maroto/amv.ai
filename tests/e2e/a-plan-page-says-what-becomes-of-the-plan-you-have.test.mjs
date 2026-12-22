@@ -97,7 +97,7 @@ section('Billing shows the credit while there is some, and what the plan costs')
     window.fetch = async (u, o) => /\/v1\/stripe\/invoices/.test(String(u)) ? new Response(JSON.stringify(answer), { status: 200, headers: { 'Content-Type': 'application/json' } }) : new Response('{}', { status: 503 });
     try { const el = document.getElementById('vc'); renderBillingView(el); await new Promise(r => setTimeout(r, 400)); await _loadInvoices(); await new Promise(r => setTimeout(r, 60)); } finally { window.fetch = was; AMV_API.base = ''; }
     const t = (s) => { const e = document.querySelector(s); return e ? e.textContent.replace(/\s+/g, ' ').trim() : null; };
-    return { credit: t('#bill-credit'), lines: document.querySelectorAll('#bill-credit').length, price: t('.bill-sum-p'), rows: [...document.querySelectorAll('.bill-inv-amt')].map(e => e.textContent) };
+    return { credit: t('#bill-given'), lines: document.querySelectorAll('#bill-given').length, price: t('.bill-sum-p'), rows: [...document.querySelectorAll('.bill-inv-amt')].map(e => e.textContent) };
   }, [answer, plan]);
   const inv = (more) => Object.assign({ id: 'in_1', number: 'A-1', date: Date.now(), amount: 20, total: 20, exp: 2, currency: 'USD', status: 'paid', pdf: null, reason: 'subscription_cycle', interval: 'month' }, more);
   let r = await bill({ ok: true, invoices: [inv()], credit: { amount: 1355, currency: 'usd', exp: 2 } });

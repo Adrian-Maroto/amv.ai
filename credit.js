@@ -41,6 +41,7 @@ async function _creditPicker(){
      "why did my balance go down?" waiting to be asked. */
   const unchosen = d.modeChosen === false;
   body.innerHTML = bal
+    + (d.shared ? '<p class="cr-say" id="cr-shared">' + escH(T(d.shared === 'team' ? 'It goes into the balance your whole team shares.' : 'It goes into the balance your whole family shares.')) + '</p>' : '')
     + _creditModeHTML(unchosen ? '' : d.mode)
     + (unchosen ? '<p class="cr-say cr-first" id="cr-first">' + escH(T('Choose what happens when your plan runs out, then pick a pack.')) + '</p>' : '')
     + '<div class="cr-packs" role="group" aria-label="Packs">'

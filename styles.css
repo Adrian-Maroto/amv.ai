@@ -19454,7 +19454,7 @@ html:not(.fs-scaled) #cm .mb.ai .mtbl-t :is(th,td){font-size:1rem}
 /* ── LAYER A572 - What is left of the plan somebody already pays for (Build 26 audit A124) ── */
 .upg2-left-say{margin:0 0 var(--sp-3);color:var(--mu);font-size:var(--t-sm);line-height:1.5;text-wrap:pretty}
 .bill-inv-dl{display:inline-flex;align-items:center}
-.bill-credit{margin:0 0 var(--sp-3);color:var(--tx);font-size:var(--t-base);line-height:1.5;text-wrap:pretty}
+.bill-given{margin:0 0 var(--sp-3);color:var(--tx);font-size:var(--t-base);line-height:1.5;text-wrap:pretty}
 
 /* ── LAYER A573 - The team on one card: seats, people, what can be done (owner, Dec 22) ── */
 .vi > .ss2.seat-card:first-of-type{border:1px solid var(--bd)!important;background:var(--s1)!important}

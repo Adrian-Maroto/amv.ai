@@ -1453,15 +1453,6 @@ function renderBillingView(targetEl){
   const ownName=own?(own===plan?P:PLANS[own]).name:'', late=!!own&&/^(past_due|lapsed)$/.test(B.state), ending=!!own&&!!rn&&rn.autoRenew===false&&!!nextDate, byPaypal=B.by==='paypal';
   const ic={free:'⚡',pro:'✦',elite:'★',ultra:'◆',custom:'⚙'}[plan]||'⚡';
   const email=(S.user&&S.user.email)||'-';
-  /* Teams is priced per seat, so it is not a step on this ladder - it has no
-     single price to put on a button, and buying it means choosing how many
-     people are on it. Excluded here and sold from its own screen, exactly as
-     Custom is. Listing it with "$20/mo" on it would be a lie the moment anybody
-     clicked it. */
-  const LADDER=k=>k!=='custom'&&k!=='team';
-  const upTargets=Object.keys(PLANS).filter(k=>LADDER(k)&&PLAN_RANK[k]>PLAN_RANK[plan]);
-  const downTargets=Object.keys(PLANS).filter(k=>LADDER(k)&&PLAN_RANK[k]<PLAN_RANK[plan]);
-
   /* YOUR USAGE, ITS OWN CARD (Nov 23). The owner: "billing - your plan, your
      usage, your payment, and then See plans". The figures the plan allows,
      how much of this window is used and when it resets, extra usage - and a
@@ -1573,7 +1564,7 @@ function renderBillingView(targetEl){
             : escH(T('Active'))+(nextDate?' \u00b7 '+escH(T(rn && rn.autoRenew===false?'ends {0}':'renews {0}').replace('{0}',()=>fmt(nextDate))):'')+
               ' \u00b7 '+escH(T(P.blurb||'')))+
         '</div>'+
-        (via&&own?'<p class="bill-own">'+escH(T('You also pay for {0} yourself. The plan you have here already covers you, so you can cancel yours below.').replace('{0}',()=>ownName))+'</p>':'')+
+        (via&&own?'<p class="bill-own">'+escH(T('You also pay for {0} yourself, but it is not used while you have this plan. You can cancel it below.').replace('{0}',()=>ownName))+'</p>':'')+
         (own?
         /* Renewal moved up into the line under the plan, where somebody looks
            for it, so it is not repeated here. */
@@ -1823,6 +1814,7 @@ function renderBillingView(targetEl){
     /* The last balance this tab read, shown at once and refreshed in place,
        instead of an ellipsis that becomes a sentence a moment later. */
     const credTxt=d=>'$'+(+d.balance||0).toFixed(2)+' '+T('balance, used only after your plan\u2019s allowance')
+        +(d.shared?' \u00b7 '+T(d.shared==='team'?'shared with your team':'shared with your family'):'')
         +(d.mode==='ask'?' \u00b7 '+T('asks first'):d.mode==='stop'?' \u00b7 '+T('set never to be used'):'');
     if(_billCreditLast && _billCreditLast.who===email) $('bill-credit').textContent=credTxt(_billCreditLast.d);
     AMV_API._fetch('/v1/credit',{method:'GET',timeout:10000}).then(r=>r.json()).then(d=>{
@@ -1924,9 +1916,9 @@ async function _loadInvoices(){
     if(!el) return;
     const inv=(d&&d.invoices)||[];
     /* What a change of plan gave back, for as long as it is there to be spent. */
-    const cr=d&&d.credit, had=$('bill-credit'); if(had) had.remove();
+    const cr=d&&d.credit, had=$('bill-given'); if(had) had.remove();
     if(cr && Number.isInteger(cr.amount) && cr.amount>0){
-      const p=document.createElement('p'); p.id='bill-credit'; p.className='bill-credit'; p.setAttribute('role','status');
+      const p=document.createElement('p'); p.id='bill-given'; p.className='bill-given'; p.setAttribute('role','status');
       p.textContent=T('Credit on your account: {0}. It comes off your next payment.').replace('{0}',()=>_quoteText(cr)); el.before(p);
     }
     if(!inv.length){ el.innerHTML='<div class="bill-inv-empty">'+escH(T('No invoices yet. Your first payment will show up here.'))+'</div>'; return; }
@@ -1940,7 +1932,7 @@ async function _loadInvoices(){
     try{
       const full=inv.find(v=>v.status==='paid' && v.interval==='month' && /^subscription_(cycle|create)$/.test(v.reason||'') && v.currency==='USD' && (v.total||v.amount)>0), cost=full&&(full.total||full.amount);
       const pe=document.querySelector('.bill-sum-p');
-      if(full && pe && Math.abs(cost-(+(PLANS[loadStr('amv_plan')]||{}).price||0))>=0.01)
+      if(full && pe && Math.abs(cost-(+(PLANS[_planPaid()]||{}).price||0))>=0.01)
         { const per=document.createElement('span'); per.textContent=T('/ month'); pe.replaceChildren(document.createTextNode('$'+String(+cost.toFixed(2))+' '), per); }
     }catch(e){ _logErr('billPrice',e); }
     el.innerHTML='<div class="bill-inv-list">'+inv.map(v=>{
@@ -2401,7 +2393,10 @@ function renderUpgradeView(){
      the same one path, openCheckout, as before. */
   const yearly = _upgradeCycle === 'year';
   const money = (n) => '$' + Number(n || 0).toFixed(2);
-  const nowPaid = !!(PLANS[now] && PLANS[now].price) && now !== key;
+  /* What they pay for themselves ends when this one starts; a plan that comes
+     with a seat is not theirs to end (Dec 22). */
+  const paid = _planPaid(), nowPaid = !!(PLANS[paid] && PLANS[paid].price) && paid !== key;
+  const covered = now !== key && _planCovered(key);
   /* THE RENEWAL DATE (Build 24 audit A31). Somebody already on this plan is
      told the processor's own date (S.renewal), or that it ends there when
      auto-renew is off - never one projected from this device's clock. For a
@@ -2437,7 +2432,7 @@ function renderUpgradeView(){
   /* Already on this plan: nothing to buy here. Changing cadence or cancelling
      is done where the subscription lives, which shows the change and its
      price before anything is charged - never a second subscription. */
-  const current = now === key;
+  const current = now === key && !_planVia();
   const cycleCard = (c, title, price, sub) =>
     '<button type="button" class="upg2-cyc' + (_upgradeCycle === c ? ' on' : '') + '" data-cyc="' + c + '" role="radio" aria-checked="' + (_upgradeCycle === c ? 'true' : 'false') + '">'
       + '<span class="upg2-dot" aria-hidden="true"></span>'
@@ -2497,13 +2492,16 @@ function renderUpgradeView(){
                (A30): this page cannot know the tax, so it does not call
                the amount the total. */
             + '<div class="upg2-row upg2-total"><dt>' + escH(T('Estimated today, before tax')) + '</dt><dd>' + escH(due) + '</dd></div>'
-            + (nowPaid ? '<div class="upg2-row" id="upg2-left"><dt>' + escH(T('Left on {0}').replace('{0}', PLANS[now].name)) + '</dt><dd>' + escH(T('Off your next payment')) + '</dd></div>' : '')
+            + (nowPaid ? '<div class="upg2-row" id="upg2-left"><dt>' + escH(T('Left on {0}').replace('{0}', PLANS[paid].name)) + '</dt><dd>' + escH(T('Off your next payment')) + '</dd></div>' : '')
           + '</dl>'
-          + (nowPaid ? '<p class="upg2-left-say" id="upg2-left-say" role="status">' + escH(_planLeftWords('', now, key)) + '</p>' : '')
+          + (nowPaid ? '<p class="upg2-left-say" id="upg2-left-say" role="status">' + escH(_planLeftWords('', paid, key)) + '</p>' : '')
           + '<p class="upg2-renew"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M12 16v-4M12 8h.01"/></svg><span>' + escH(renewLine) + '</span></p>'
           + (current
             ? '<p class="upg2-current" id="upg-current">' + escH(T('You are already on this plan. To change how often you are billed, or to cancel, use Manage billing - it shows any change and its price before anything is charged.')) + '</p>'
               + '<button class="btn bp upg-cta upg2-cta" id="upg-manage" type="button" data-stab="billing">' + escH(T('Manage billing')) + '</button>'
+            : covered || now === key
+            ? '<p class="upg2-current" id="upg-covered">' + escH(T(_planVia() === 'team' ? 'Your seat in the team would be used instead of this plan, so you would pay for nothing. To buy it for yourself, leave the team first.'
+                : 'Your family’s plan would be used instead of this one, so you would pay for nothing. To buy it for yourself, leave the family first.')) + '</p>'
             : '<label class="upg2-agree"><input type="checkbox" id="upg-agree"><span>' + escH(agreeLine) + '</span></label>'
           + '<p class="upg2-terms"><button type="button" class="ckl" data-dact="openTerms">' + escH(T('Terms of Service')) + '</button></p>'
           + '<button class="btn bp upg-cta upg2-cta" id="upg-pay" type="button" data-darg="' + escH(key) + '" aria-disabled="true">'
@@ -2515,7 +2513,7 @@ function renderUpgradeView(){
       + '</div>'
     + '</div></div>';
 
-  if (nowPaid) _planLeftSay(now, key);
+  if (nowPaid) _planLeftSay(paid, key);
   /* Back to Main Chat, wherever the upgrade began (A122). */
   on($('upg-back'), 'click', () => { _upgradeFor = ''; setTab('chat'); });
   vc.querySelectorAll('[data-upg-pick]').forEach(b => on(b, 'click', () => {
@@ -2566,7 +2564,16 @@ function _planLeftWords(why, now, key){
     : why === 'used' ? 'You have used all of what {0} includes this month, so nothing is left to carry over. It ends when {1} starts.'
     : why === 'none' ? 'Your {0} plan ends when {1} starts.'
     : 'Your {0} plan ends when {1} starts. What you have not used of it comes off your next payment.';
-  return T(say).replace('{0}', () => PLANS[now].name).replace('{1}', () => PLANS[key].name);
+  return T(say).replace('{0}', () => PLANS[now].name).replace('{1}', () => PLANS[key].name) + _planLeftTeam(now === 'team' ? 2 : 1, key);
+}
+/* WHO ELSE IT IS (Dec 22). The people in a team are on its owner's plan, and
+   seats end with it: a plan for one person takes the plan from everybody else,
+   and one with room for ten from whoever joined last. `people` with the owner. */
+const _PLAN_FITS = { pro: 1, elite: 10, ultra: 25 };
+function _planLeftTeam(people, key){
+  const fits = _PLAN_FITS[key] || 1;
+  return people <= fits ? '' : ' ' + (fits === 1 ? T('Everybody in your team goes back to their own plan that day.')
+    : T('{0} has room for {1} people. Whoever joined last goes back to their own plan.').replace('{0}', () => PLANS[key].name).replace('{1}', String(fits)));
 }
 let _planLeftAsk = 0;
 async function _planLeftSay(now, key){
@@ -2577,13 +2584,15 @@ async function _planLeftSay(now, key){
   const row = $('upg2-left'), words = $('upg2-left-say');
   /* The page may have been drawn again, for this plan or another, since. */
   if (!row || !words || mine !== _planLeftAsk || !d) return;
+  const team = _planLeftTeam(+d.people || 1, key);
+  if (team && !words.textContent.includes(team.trim())) words.textContent += team;
   const c = d.credit, some = c && Number.isInteger(c.amount) && c.amount > 0;
   if (some) { row.lastElementChild.textContent = T('about {0}').replace('{0}', () => _quoteText(c)); return; }
   /* An amount that cannot be read is not "nothing left". */
   if (c || d.why === 'unreadable' || d.why === 'needs_service') return;
   row.remove();
   if (d.why === 'team_member' || d.why === 'no_plan') words.remove();
-  else words.textContent = _planLeftWords(d.why || 'none', now, key);
+  else { words.textContent = _planLeftWords(d.why || 'none', now, key); if (team && !words.textContent.includes(team.trim())) words.textContent += team; }
 }
 
 /* THE PAYMENT STEP (owner, Dec 11: "Continue to payment shows the payment
@@ -2761,7 +2770,7 @@ function renderPlansView() {
   const nowName = (PLANS[now] && PLANS[now].name) || 'Free';
   const ladder = ['free', 'pro', 'elite', 'ultra'];
   const rank = k => ladder.indexOf(k);
-  const nowR = rank(now);
+  const nowR = rank(now), via = _planVia();
   const lead = (nowR >= 0 && nowR < ladder.length - 1) ? ladder[nowR + 1] : '';
   const pitch = k => (typeof _planPitch === 'function' && _planPitch(k)) || { anchor: '', feats: [] };
   /* THREE DIFFERENCES, THEN THE REST ON REQUEST (Build 26 A108). Seven bullets
@@ -2777,9 +2786,12 @@ function renderPlansView() {
   const cta = k => {
     const P = PLANS[k] || { name: 'Free' };
     if (k === now) return '<button type="button" class="btn bs pl2-cta" disabled aria-disabled="true">' + escH(T('Your current plan')) + '</button>';
+    /* A seat comes with a plan: Free is where it goes without one, and a plan of
+       their own that is no bigger would be paid for and never used. */
+    if (via && (k === 'free' || _planCovered(k))) return '<button type="button" class="btn bs pl2-cta" disabled aria-disabled="true">' + escH(T(via === 'team' ? 'Your team covers you' : 'Your family covers you')) + '</button>';
     /* Moving to Free is cancelling, and cancelling goes through Billing. */
     if (k === 'free') return '<button type="button" class="btn bs pl2-cta" data-gs="billing">' + escH(T('Switch to {plan}').replace('{plan}', () => T('Free'))) + '</button>';
-    const up = nowR < 0 || rank(k) > nowR;
+    const up = _planRank(k) > _planRank(now);
     return '<button type="button" class="btn ' + (k === lead ? 'bp' : 'bs') + ' pl2-cta" data-dact="openUpgrade" data-darg="' + escH(k) + '">'
       + escH((up ? T('Get {plan}') : T('Switch to {plan}')).replace('{plan}', () => P.name)) + '</button>';
   };
@@ -2818,7 +2830,9 @@ function renderPlansView() {
         /* What each step buys, as PLAN_TIERS and the server have it: every paid
            plan has Forge and Apex since Dec 15; what grows is how much. */
         + '<p class="pl2-sub">' + escH(T('You are on {plan}').replace('{plan}', () => nowName)) + '. '
-          + escH(T('Every paid plan includes AMV Forge and Apex, and each step up gives you more usage.')) + '</p>'
+          + escH(T(via === 'team' ? 'It comes with your seat in the team, so there is nothing for you to pay. A bigger plan of your own would be used instead.'
+              : via ? 'It comes with your family’s plan, so there is nothing for you to pay. A bigger plan of your own would be used instead.'
+              : 'Every paid plan includes AMV Forge and Apex, and each step up gives you more usage.')) + '</p>'
         /* Managing what you pay for is its own action, not a plan card's
            button (A112): payment method, invoices and cancelling live in Billing. */
         + (now !== 'free' && !_planVia() ? '<button type="button" class="pl2-link pl2-manage" data-gs="billing">' + escH(T('Manage your subscription in Billing')) + '</button>' : '')

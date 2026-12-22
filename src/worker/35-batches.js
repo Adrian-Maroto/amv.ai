@@ -811,7 +811,7 @@ async function aiProxy(request, env, ctx, principal) {
        `_periodKeyOf(user)`, so the calendar 1st was the wrong date for every
        paying account and the client unlocked the composer on it. */
     const resetAt = _periodResetAtOf(user);
-    const why = { error: 'Monthly usage limit reached. Upgrade for more room.', code: 'quota_month', resetAt };
+    const why = { error: _allowanceUsedSay(user), code: 'quota_month', resetAt };
     if (!(await creditCovers())) {
       // give back the daily reservation we just took - this call isn't happening
       await counter(env, dName, { op: 'incr', amount: -dayBooked, ttlMs: 86400000 * 35 });
@@ -1059,14 +1059,14 @@ async function aiProxy(request, env, ctx, principal) {
       const hitFamilyCap = ceiling.source === 'family';
       const capResetAt = _periodResetAtOf(user);
       if (!hitFamilyCap && await creditCovers()) {
-        overflowWhy = { error: 'You\u2019ve used your full plan allowance for this billing cycle. It resets next month, or upgrade for more.',
+        overflowWhy = { error: _allowanceUsedSay(user),
                         code: 'quota_month', resetAt: capResetAt };
       } else {
         await refundReservation();
         return json(hitFamilyCap
         ? { error: 'You have used the monthly limit set for your account. It resets next month, or whoever manages your family can raise it.',
             code: 'family_cap', resetAt: capResetAt }
-        : _held({ error: 'You\u2019ve used your full plan allowance for this billing cycle. It resets next month, or upgrade for more.',
+        : _held({ error: _allowanceUsedSay(user),
             code: 'quota_month', resetAt: capResetAt }), 429,
                 { 'Retry-After': _retryAfterUntil(capResetAt) });
       }

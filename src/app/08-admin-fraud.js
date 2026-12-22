@@ -397,6 +397,12 @@ const PLAN_TIERS={
      limit they were shown. */
   /* Apex on every paid plan (owner, Dec 15), within its weekly allowance. */
   pro:   { dailyTokenCap:325000,   rpmMax:20, models:['fast','core','swift','coding','smart'] },
+  /* These two had no row (Dec 22), so whoever had one was read as Free: Forge,
+     Swift and Apex shut, eight messages a minute and Core at most, on plans
+     that include every engine. Each person's minute is Pro's; the day is the
+     shared one - a family's is twice Pro's, a team's at least three seats'. */
+  family:{ dailyTokenCap:650000,   rpmMax:20, models:['fast','core','swift','coding','smart'] },
+  team:  { dailyTokenCap:975000,   rpmMax:20, models:['fast','core','swift','coding','smart'] },
   elite: { dailyTokenCap:1170000,  rpmMax:40, models:['fast','core','swift','coding','smart'] },
   ultra: { dailyTokenCap:2860000,  rpmMax:80, models:['fast','core','swift','coding','smart'] },
   /* The server's fallback for a custom plan with no explicit dayTokens is
@@ -410,6 +416,16 @@ const PLAN_TIERS={
 /* '' when this account pays for its own plan; 'team' or 'family' when the plan
    comes with somebody else's, as the server says (/v1/entitlement). */
 function _planVia(){ return (loadStr('amv_plan')||'free')==='free' ? '' : (loadStr('amv_plan_via')||''); }
+/* The plan this account pays for itself, which a seat stands in front of. */
+function _planPaid(){ return _planVia() ? ((S.bill&&S.bill.own)||'free') : (loadStr('amv_plan')||'free'); }
+/* How high a plan stands, as the server ranks it (_planRankOf). */
+function _planRank(p){ p=p||loadStr('amv_plan')||'free'; return p==='custom' ? _customRank() : (PLAN_RANK[p]||0); }
+/* A plan that would be paid for and never used: whoever has a seat in a team or
+   a family is on that plan, unless their own ranks higher. The Worker refuses
+   to sell it (_seatCovers); here it is simply not offered. */
+function _planCovered(p){ return !!_planVia() && p!=='free' && _planRank(p)<=_planRank(); }
+/* Said when somebody joins with a plan of their own still being paid for. */
+function _planTwiceSay(){ const own=_planVia()&&_planPaid(); return own&&own!=='free'&&PLANS[own] ? ' '+T('You also pay for {0} yourself, but it is not used while you have this plan. You can cancel it in Billing.').replace('{0}',()=>PLANS[own].name) : ''; }
 function _setPlan(plan, via){
   if(!PLANS[plan]) plan='free';
   const prev=loadStr('amv_plan')||'free';
@@ -474,7 +490,7 @@ function _setPlan(plan, via){
    a capability, so it waits for the server. */
 function _planAllowsModel(mk){ if(mk==='auto') return true; const plan=(typeof verifiedPlan==='function'?verifiedPlan():(loadStr('amv_plan')||'free')); if(plan==='custom') return true;
   /* A partner engine carries its own plan floor; the server enforces it regardless. */
-  if(MODELS[mk] && MODELS[mk].partner){ const R={free:0,pro:1,elite:2,ultra:3}; return (R[plan]||0) >= (R[MODELS[mk].rec]||1); }
+  if(MODELS[mk] && MODELS[mk].partner) return _planRank(plan) >= (PLAN_RANK[MODELS[mk].rec]||1);
   const t=PLAN_TIERS[plan]||PLAN_TIERS.free; return t.models.indexOf(mk)>=0; }
 
 /* WHAT THE PERSON'S TEAM HAS TURNED ON.
@@ -649,12 +665,7 @@ function _customRank(){
   for(const t of _CUSTOM_TIERS) if(price>=t[0]) return t[1];
   return 0;
 }
-function _planAllowsTeams(){
-  const plan=loadStr('amv_plan')||'free';
-  const need=PLAN_RANK[TEAM_REQUIRED_PLAN]||2;
-  if(plan==='custom') return _customRank() >= need;
-  return (PLAN_RANK[plan]||0) >= need;
-}
+function _planAllowsTeams(){ return _planRank() >= (PLAN_RANK[TEAM_REQUIRED_PLAN]||2); }
 window._planAllowsTeams=_planAllowsTeams;
 
 /* === SUPPORT EMAIL (Task #5) ===

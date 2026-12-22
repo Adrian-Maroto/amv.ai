@@ -729,7 +729,7 @@ window._teamJoinLinkAsk = async function(token){
         try{ if(typeof syncEntitlement === 'function') await syncEntitlement(); }catch(e){}
         const v = S._entVerified, planNow = v && v.at >= t0 && v.plan && v.plan !== 'free' && PLANS[v.plan] ? PLANS[v.plan].name : '';
         h.textContent = T('Welcome to {0}').replace('{0}', name);
-        p.textContent = planNow ? T('Congratulations - you are in. Your account is now on {0}, through the team.').replace('{0}', planNow)
+        p.textContent = planNow ? T('Congratulations - you are in. Your account is now on {0}, through the team.').replace('{0}', planNow) + _planTwiceSay()
                                 : T('Congratulations - you are in. Your plan shows here as soon as AMV confirms it.');
         const go = mk('button', 'btn bp', T('Go to AMV')); go.type = 'button'; go.id = 'tjl-go';
         go.addEventListener('click', () => { closeOvr(); try{ setTab('chat'); }catch(e){} });
@@ -1068,7 +1068,7 @@ window._teamInviteAsk = async function(token){
       const v = S._entVerified, planNow = v && v.at >= t0 && v.plan && v.plan !== 'free' && PLANS[v.plan] ? PLANS[v.plan].name : '';
       h.textContent = T('Welcome to {0}').replace('{0}', name);
       p.textContent = planNow
-        ? T('Congratulations - you are in. Your account is now on {0}, through the team.').replace('{0}', planNow)
+        ? T('Congratulations - you are in. Your account is now on {0}, through the team.').replace('{0}', planNow) + _planTwiceSay()
         : T('Congratulations - you are in. Your plan shows here as soon as AMV confirms it.');
       const goAmv = mk('button', 'btn bp', T('Go to AMV')); goAmv.type = 'button'; goAmv.id = 'ti-go';
       goAmv.addEventListener('click', () => { closeOvr(); try{ setTab('chat'); }catch(e){} });

@@ -91,7 +91,7 @@ function renderTeamView(){
      they are written down here exactly as the worker enforces them rather than
      described loosely. */
   const teamHowItWorks=
-    '<div class="ss2 team-how"><h3>How Teams works</h3>'+
+    '<div class="ss2 team-how"><h3>How it works</h3>'+
       '<ol class="team-steps">'+
         '<li><b>Pick how many seats you need.</b> One seat per person, billed monthly. '+
           'Each seat brings its own full allowance into one shared pool, so five people have '+
@@ -317,12 +317,12 @@ function _renderTeamSettingsPane(pane){
           '<div class="set-fact-s">Ten people sharing that one plan\u2019s allowance</div></div>'+
         '<div class="set-fact"><div class="set-fact-k">Ultra</div><div class="set-fact-v">25</div>'+
           '<div class="set-fact-s">Same idea, twenty-five of them</div></div>'+
-        '<div class="set-fact"><div class="set-fact-k">Teams</div><div class="set-fact-v">'+escH(T('{0}/person').replace('{0}',_seatCost(1)))+'</div>'+
+        '<div class="set-fact"><div class="set-fact-k">Team</div><div class="set-fact-v">'+escH(T('{0}/person').replace('{0}',_seatCost(1)))+'</div>'+
           '<div class="set-fact-s">From '+min+' people. Every seat adds its OWN allowance to the shared pool</div></div>'+
       '</div>'+
       '<p class="set-fact-s" style="margin-top:12px">The difference that matters: on Elite and Ultra a bigger '+
-      'team divides one allowance, so each person gets less as you grow. On Teams each seat brings its own, '+
-      'so ten people have ten plans\u2019 worth of capacity. That is why Teams is the one to buy if you are '+
+      'team divides one allowance, so each person gets less as you grow. On Team each seat brings its own, '+
+      'so ten people have ten plans\u2019 worth of capacity. That is why Team is the one to buy if you are '+
       'actually a team.</p>'+
     '</div>'+
     (seats?

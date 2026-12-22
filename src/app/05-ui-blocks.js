@@ -4020,7 +4020,7 @@ function renderChatMsgs() {
       const plan=(loadStr('amv_plan')||'free');
       /* The key and the label come off the same rung, so the button cannot end
          up named after one plan and wired to another. */
-      const nextKey=plan==='free'?'pro':plan==='pro'?'elite':'ultra';
+      const nextKey=plan==='free'?'pro':_planRank(plan)===1?'elite':'ultra';
       const nextPlan=(typeof PLANS!=='undefined'&&PLANS[nextKey]&&PLANS[nextKey].name)||'Pro';
       /* A paid plan can also buy extra usage, here, at the moment it is needed.
          The top plan has nothing to upgrade to, so it is offered only that. */
@@ -5085,10 +5085,10 @@ function _teamPlanBanner(inApp){
   const P=(typeof PLANS!=='undefined'&&PLANS.team)||{price:20};
   const min=(typeof TEAM_SEAT_MIN!=='undefined')?TEAM_SEAT_MIN:3;
   const btn = inApp
-    ? '<button class="btn pbp plnbtn cpb-btn" data-stab="team">Set up Teams \u2192</button>'
-    : '<button class="btn pbp plnbtn cpb-btn" data-auth="signup">Set up Teams \u2192</button>';
+    ? '<button class="btn pbp plnbtn cpb-btn" data-stab="team">Set up a team \u2192</button>'
+    : '<button class="btn pbp plnbtn cpb-btn" data-auth="signup">Set up a team \u2192</button>';
   return '<div class="cpb">'+
-    '<div class="cpb-l"><div class="cpb-tier">Teams \u00b7 $'+P.price+' per person / mo</div>'+
+    '<div class="cpb-l"><div class="cpb-tier">Team \u00b7 $'+P.price+' per person / mo</div>'+
       '<div class="cpb-t">Working with other people?</div>'+
       '<div class="cpb-d">Every seat brings its own full allowance into one shared pool, plus Apex for everyone, '+
         'shared projects, a prompt library and roles. Ten people get ten plans\u2019 worth of capacity and one bill - '+
@@ -5463,7 +5463,7 @@ function _renderSbUsage(){
       '<div class="sb-usage-top"><span>'+escH(m.label)+'</span><span class="sb-usage-pct">'+m.pct+'%</span></div>'+
       '<div class="sb-usage-bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+m.pct+'" aria-label="'+escH(m.label)+'"><div class="sb-usage-fill" style="width:'+m.pct+'%;background:'+(full?'var(--red)':near?'var(--gold)':'var(--accent)')+'"></div></div>'+
       '<div class="sb-usage-reset">'+escH(_usageResetWords(m.at))+'</div>'+
-      (near&&plan!=='ultra' ? '<button class="sb-usage-upg" data-sb-upgrade="1">'+escH(T('Upgrade for more'))+'</button>' : '');
+      (near&&plan!=='ultra'&&!_planVia() ? '<button class="sb-usage-upg" data-sb-upgrade="1">'+escH(T('Upgrade for more'))+'</button>' : '');
     const up=el.querySelector('[data-sb-upgrade]');
     if(up) up.addEventListener('click',()=>{ setTab('plans'); });
     return;

@@ -46,6 +46,14 @@ async function _creditState(env, subject){
      is the same rounded to cents, for saying. */
   return { bought, spent, left: Math.max(0, bought - spent), balance: Math.max(0, Math.round((bought - spent) * 100) / 100) };
 }
+/* The month's allowance is used up, said to whoever it is: a seat has no plan of
+   its own to upgrade, and what ran out is everybody's (Dec 22). */
+function _allowanceUsedSay(user){
+  const from = String((user && user.billingSubject) || '');
+  return from.startsWith('team:') ? 'Your team has used its whole allowance for this billing cycle. It resets next month, or the team\u2019s owner can add more.'
+    : from.startsWith('family:') ? 'Your family has used its whole allowance for this billing cycle. It resets next month.'
+    : 'You\u2019ve used your full plan allowance for this billing cycle. It resets next month, or upgrade for more.';
+}
 function _creditEligible(user){
   return !!(user && _planPriceUSD(user.plan, user.customCfg) > 0 && !user.family);
 }
@@ -178,7 +186,7 @@ async function creditInfo(request, env){
   if(!user) return json({ error: 'unauthorized' }, 401);
   const subject = user.billingSubject || user.email;
   const st = await _creditState(env, subject);
-  return json({ ok: true, balance: st.balance, eligible: _creditEligible(user), mode: await _creditModeOf(env, user.email), modeChosen: await _creditModeChosen(env, user.email),
+  return json({ ok: true, balance: st.balance, shared: subject.includes(':') ? subject.split(':')[0] : '', eligible: _creditEligible(user), mode: await _creditModeOf(env, user.email), modeChosen: await _creditModeChosen(env, user.email),
                 available: !!(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET), packs: CREDIT_PACKS_USD,
                 max: CREDIT_MAX_USD });
 }

@@ -457,7 +457,16 @@ async function paypalSubscribe(request, env) {
   if (!env.PAYPAL_CLIENT_ID || !env.PAYPAL_SECRET)
     return json({ error: 'PayPal is not connected on this deployment yet, so it cannot be used to pay. Nothing has been charged.',
                   code: 'needs_service' }, 503);
-  /* AFTER the service check above, on purpose. If this deployment cannot take a
+  const { plan } = await request.json().catch(() => ({}));
+  // PayPal subscriptions require a pre-created billing plan per tier. Map tier →
+  // the plan id you set as a secret. If it's not set, say so honestly rather
+  // than pretending to subscribe.
+  const PLAN_IDS = { pro: env.PAYPAL_PLAN_PRO, elite: env.PAYPAL_PLAN_ELITE, ultra: env.PAYPAL_PLAN_ULTRA };
+  const planId = PLAN_IDS[plan];
+  if (!plan || !(plan in PLAN_IDS)) return json({ error: 'unknown plan' }, 400);
+  { const no = _seatCovers(user, plan); if (no) return no; }
+  if (!planId) return json({ error: 'PayPal subscriptions are not set up for this plan yet. Use card checkout.', code: 'paypal_sub_unconfigured' }, 503);
+  /* AFTER everything above that can only end in no, on purpose. If this deployment cannot take a
      payment at all, "confirm your age" asks somebody for their birth year
      under false pretences - they answer, and only then find out there is no
      processor. A configuration failure is about the deployment, not the
@@ -480,14 +489,6 @@ async function paypalSubscribe(request, env) {
      the rule that finds these knew Stripe's hostname and not PayPal's. */
   const pg = await guardAction(env, `paypalsub:${user.email}`, 10, 100, 'starting a subscription');
   if (pg) return pg;
-  const { plan } = await request.json().catch(() => ({}));
-  // PayPal subscriptions require a pre-created billing plan per tier. Map tier →
-  // the plan id you set as a secret. If it's not set, say so honestly rather
-  // than pretending to subscribe.
-  const PLAN_IDS = { pro: env.PAYPAL_PLAN_PRO, elite: env.PAYPAL_PLAN_ELITE, ultra: env.PAYPAL_PLAN_ULTRA };
-  const planId = PLAN_IDS[plan];
-  if (!plan || !(plan in PLAN_IDS)) return json({ error: 'unknown plan' }, 400);
-  if (!planId) return json({ error: 'PayPal subscriptions are not set up for this plan yet. Use card checkout.', code: 'paypal_sub_unconfigured' }, 503);
 
   const token = await _paypalToken(env);
   if (!token) return json({ error: 'paypal auth failed' }, 502);

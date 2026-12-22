@@ -17,7 +17,7 @@
      enforces, so the two cannot drift apart again. That is the actual defect -
      not the word, but a claim and its enforcement living in two files with
      nothing tying them together. */
-import { readFileSync } from 'fs';
+import { readFileSync, writeFileSync, mkdirSync } from 'fs';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { ok, section, report, done } from '../lib/assert.mjs';
@@ -285,6 +285,30 @@ section('The browser guard is never tighter than the server')
   ok(custom === Math.round(base * scale),
      'and the browser guardrail for custom matches it',
      'browser ' + custom + ' vs server ' + Math.round(base * scale));
+}
+
+section('Every plan that can be bought has its own row on the page, with the server’s numbers');
+{
+  /* TEAM AND FAMILY HAD NONE (Dec 22), and the comparison above looked for four
+     names, so nothing said so. A plan without a row was read as Free: Forge, Swift
+     and Apex shut and eight messages a minute, for the owner who pays as well as
+     for everybody in a seat. So this asks the Worker's own functions, for every
+     plan it sells, and not a list written here. */
+  mkdirSync(join(__dir, '.build'), { recursive: true });
+  const h = join(__dir, '.build', 'plan-rows.harness.mjs');
+  writeFileSync(h, server + '\nexport { SELLABLE_PLANS, PLAN_RANK, ENGINES, TEAM_SEATS, TEAM_SEAT_MIN, _baseLimits, _planRankOf };');
+  const W = await import(h + '?t=' + Date.now()), code = codeOnly(client);
+  const lit = (name) => new Function('return ' + code.match(new RegExp('const ' + name + '\\s*=\\s*(\\{(?:[^{}]|\\{[^{}]*\\})*\\})'))[1])();
+  const tiers = lit('PLAN_TIERS'), rank = lit('PLAN_RANK'), fits = lit('_PLAN_FITS');
+  const KEY = { fast: 'amv-pulse', core: 'amv-core', swift: 'amv-swift', coding: 'amv-forge', smart: 'amv-apex' };
+  ok(W.SELLABLE_PLANS.size >= 5 && Object.values(KEY).every(e => W.ENGINES[e]), 'the Worker says what it sells and which engines it has', [...W.SELLABLE_PLANS]);
+  for (const p of W.SELLABLE_PLANS) {
+    const srv = W._baseLimits({ plan: p, customCfg: p === 'team' ? { seats: W.TEAM_SEAT_MIN } : null }), t = tiers[p] || {};
+    ok(t.dailyTokenCap === srv.dayTokens && t.rpmMax === srv.rpm, p + ': as many messages a minute and tokens a day', [t, srv.dayTokens, srv.rpm]);
+    const may = Object.keys(KEY).filter(k => W._planRankOf(p) >= W.PLAN_RANK[W.ENGINES[KEY[k]].minPlan]);
+    ok(JSON.stringify((t.models || []).slice().sort()) === JSON.stringify(may.sort()) && rank[p] === W._planRankOf(p), p + ': the engines it includes, and as high a plan', [t.models, may, rank[p]]);
+  }
+  ok(Object.keys(fits).every(p => fits[p] === (W.TEAM_SEATS[p] || 1)), 'and how many people a plan has room for', [fits, W.TEAM_SEATS]);
 }
 
 section('The label says what the answer is');

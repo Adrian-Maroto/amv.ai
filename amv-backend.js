@@ -2233,7 +2233,7 @@ async function _spendGate(env, user, what, usd, out, opts) {
       return json(hitFamily
         ? { error: 'You have used the monthly limit set for your account. It resets next month, or whoever manages your family can raise it.',
             code: 'family_cap', resetAt }
-        : { error: 'You\u2019ve used your full plan allowance for this billing cycle. It resets next month, or upgrade for more.',
+        : { error: _allowanceUsedSay(user),
             code: 'quota_month', resetAt }, 429, { 'Retry-After': _retryAfterUntil(resetAt) });
     }
   }
@@ -17773,7 +17773,7 @@ async function stripeSubscribe(request, env){
 
   const body = await request.json().catch(() => ({}));
   const plan = String(body.plan || '').toLowerCase();
-  { const closed = _familyClosed(user, plan); if(closed) return closed; }
+  { const no = _familyClosed(user, plan) || _seatCovers(user, plan); if(no) return no; }
   const pm = String(body.payment_method || '');
   /* The same question the hosted checkout asks, answered by the same function -
      see _planUnsellable. This route used to carry its own copy of the wording,
@@ -30569,7 +30569,7 @@ async function aiProxy(request, env, ctx, principal) {
        `_periodKeyOf(user)`, so the calendar 1st was the wrong date for every
        paying account and the client unlocked the composer on it. */
     const resetAt = _periodResetAtOf(user);
-    const why = { error: 'Monthly usage limit reached. Upgrade for more room.', code: 'quota_month', resetAt };
+    const why = { error: _allowanceUsedSay(user), code: 'quota_month', resetAt };
     if (!(await creditCovers())) {
       // give back the daily reservation we just took - this call isn't happening
       await counter(env, dName, { op: 'incr', amount: -dayBooked, ttlMs: 86400000 * 35 });
@@ -30817,14 +30817,14 @@ async function aiProxy(request, env, ctx, principal) {
       const hitFamilyCap = ceiling.source === 'family';
       const capResetAt = _periodResetAtOf(user);
       if (!hitFamilyCap && await creditCovers()) {
-        overflowWhy = { error: 'You\u2019ve used your full plan allowance for this billing cycle. It resets next month, or upgrade for more.',
+        overflowWhy = { error: _allowanceUsedSay(user),
                         code: 'quota_month', resetAt: capResetAt };
       } else {
         await refundReservation();
         return json(hitFamilyCap
         ? { error: 'You have used the monthly limit set for your account. It resets next month, or whoever manages your family can raise it.',
             code: 'family_cap', resetAt: capResetAt }
-        : _held({ error: 'You\u2019ve used your full plan allowance for this billing cycle. It resets next month, or upgrade for more.',
+        : _held({ error: _allowanceUsedSay(user),
             code: 'quota_month', resetAt: capResetAt }), 429,
                 { 'Retry-After': _retryAfterUntil(capResetAt) });
       }
@@ -34850,6 +34850,19 @@ function _familyClosed(user, plan) {
   return json({ error: 'The Family plan is no longer open to new members. Families already on it keep it. Nothing has been charged.',
                 code: 'plan_retired' }, 410);
 }
+/* A PLAN THAT WOULD BE PAID FOR AND NEVER USED (Dec 22). Whoever has a seat in a
+   team, or a place in a family, is measured by that plan for as long as their own
+   ranks no higher (_billingSubjectOf) - so buying one would cost them every month
+   and change nothing. Refused by all three ways a plan is sold, before anything
+   is charged, with what to do instead. */
+function _seatCovers(user, plan) {
+  const from = String((user && user.billingSubject) || ''), p = String(plan || '').toLowerCase();
+  const seat = from.startsWith('team:') && user.teamRole !== 'owner', family = from.startsWith('family:') && from !== 'family:' + user.email;
+  if (!(seat || family) || !SELLABLE_PLANS.has(p) || _planRankOf(p) > _planRankOf(user.plan, user.customCfg)) return null;
+  return json({ error: seat ? 'Your seat in the team would be used instead of this plan, so you would pay for nothing. Nothing has been charged. To buy it for yourself, leave the team first.'
+      : 'Your family’s plan would be used instead of this one, so you would pay for nothing. Nothing has been charged. To buy it for yourself, leave the family first.',
+    code: 'covered' }, 409);
+}
 function _planUnsellable(plan, cycle) {
   const p = String(plan || '').toLowerCase();
   /* Yearly is optional and monthly is not, so a missing yearly price is its own
@@ -34863,7 +34876,7 @@ function _planUnsellable(plan, cycle) {
   }
   if (!SELLABLE_PLANS.has(p)) return json({ error: 'unknown plan', code: 'unknown_plan' }, 400);
   if (p === 'team')
-    return json({ error: 'Teams checkout is not switched on yet. Set STRIPE_PRICE_TEAM_SEAT to a per-seat recurring price and it starts working with no other change.',
+    return json({ error: 'Team checkout is not switched on yet. Set STRIPE_PRICE_TEAM_SEAT to a per-seat recurring price and it starts working with no other change.',
                   code: 'not_configured' }, 503);
   /* 503, not 400. The request was fine; the deployment is not finished. A 400
      tells the browser the customer sent something wrong, which is the same
@@ -36460,7 +36473,7 @@ async function stripeCheckout(request, env) {
 
   const body = await request.json().catch(() => ({}));
   const plan = body.plan;
-  { const closed = _familyClosed(user, plan); if (closed) return closed; }
+  { const no = _familyClosed(user, plan) || _seatCovers(user, plan); if (no) return no; }
   /* Anything that is not the word "year" is a month. A cycle arriving from a
      browser decides only WHICH configured price is used, never an amount, so
      the worst a bad value can do is sell the monthly plan. */
@@ -37506,6 +37519,14 @@ async function _creditState(env, subject){
      is the same rounded to cents, for saying. */
   return { bought, spent, left: Math.max(0, bought - spent), balance: Math.max(0, Math.round((bought - spent) * 100) / 100) };
 }
+/* The month's allowance is used up, said to whoever it is: a seat has no plan of
+   its own to upgrade, and what ran out is everybody's (Dec 22). */
+function _allowanceUsedSay(user){
+  const from = String((user && user.billingSubject) || '');
+  return from.startsWith('team:') ? 'Your team has used its whole allowance for this billing cycle. It resets next month, or the team\u2019s owner can add more.'
+    : from.startsWith('family:') ? 'Your family has used its whole allowance for this billing cycle. It resets next month.'
+    : 'You\u2019ve used your full plan allowance for this billing cycle. It resets next month, or upgrade for more.';
+}
 function _creditEligible(user){
   return !!(user && _planPriceUSD(user.plan, user.customCfg) > 0 && !user.family);
 }
@@ -37638,7 +37659,7 @@ async function creditInfo(request, env){
   if(!user) return json({ error: 'unauthorized' }, 401);
   const subject = user.billingSubject || user.email;
   const st = await _creditState(env, subject);
-  return json({ ok: true, balance: st.balance, eligible: _creditEligible(user), mode: await _creditModeOf(env, user.email), modeChosen: await _creditModeChosen(env, user.email),
+  return json({ ok: true, balance: st.balance, shared: subject.includes(':') ? subject.split(':')[0] : '', eligible: _creditEligible(user), mode: await _creditModeOf(env, user.email), modeChosen: await _creditModeChosen(env, user.email),
                 available: !!(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET), packs: CREDIT_PACKS_USD,
                 max: CREDIT_MAX_USD });
 }
@@ -38368,11 +38389,14 @@ async function _planLeftMove(env, email, sub, to) {
 async function planLeft(request, env) {
   const user = await requireUser(request, env);
   if (!user) return json({ error: 'unauthorized' }, 401);
-  const none = (why) => json({ ok: true, credit: null, why });
-  if (user.teamId && user.teamRole !== 'owner' && String(user.billingSubject || '').startsWith('team:')) return none('team_member');
+  /* How many people are on this plan with them: the others lose it when it ends. */
+  const team = user.teamId && user.teamRole === 'owner' ? await DB.get(env, 'team', user.teamId) : null;
+  const people = team ? (team.members || []).length : 1;
+  const none = (why) => json({ ok: true, credit: null, why, people });
   const ent = (await DB.get(env, 'ent', user.email)) || {};
   const subId = String(ent.subId || '');
-  if (!subId || !(_planPriceUSD(_planOf(ent), ent.custom) > 0)) return none('no_plan');
+  /* A seat-holder may be paying for a plan of their own as well. */
+  if (!subId || !(_planPriceUSD(_planOf(ent), ent.custom) > 0)) return none(user.teamId && user.teamRole !== 'owner' ? 'team_member' : 'no_plan');
   if (ent.lastEventSrc === 'paypal') return none('paypal');
   if (!env.STRIPE_SECRET_KEY) return none('needs_service');
   const blocked = await guardAction(env, `planleft:${user.email}`, 20, 200, 'plan quotes');
@@ -45247,7 +45271,16 @@ async function paypalSubscribe(request, env) {
   if (!env.PAYPAL_CLIENT_ID || !env.PAYPAL_SECRET)
     return json({ error: 'PayPal is not connected on this deployment yet, so it cannot be used to pay. Nothing has been charged.',
                   code: 'needs_service' }, 503);
-  /* AFTER the service check above, on purpose. If this deployment cannot take a
+  const { plan } = await request.json().catch(() => ({}));
+  // PayPal subscriptions require a pre-created billing plan per tier. Map tier →
+  // the plan id you set as a secret. If it's not set, say so honestly rather
+  // than pretending to subscribe.
+  const PLAN_IDS = { pro: env.PAYPAL_PLAN_PRO, elite: env.PAYPAL_PLAN_ELITE, ultra: env.PAYPAL_PLAN_ULTRA };
+  const planId = PLAN_IDS[plan];
+  if (!plan || !(plan in PLAN_IDS)) return json({ error: 'unknown plan' }, 400);
+  { const no = _seatCovers(user, plan); if (no) return no; }
+  if (!planId) return json({ error: 'PayPal subscriptions are not set up for this plan yet. Use card checkout.', code: 'paypal_sub_unconfigured' }, 503);
+  /* AFTER everything above that can only end in no, on purpose. If this deployment cannot take a
      payment at all, "confirm your age" asks somebody for their birth year
      under false pretences - they answer, and only then find out there is no
      processor. A configuration failure is about the deployment, not the
@@ -45270,14 +45303,6 @@ async function paypalSubscribe(request, env) {
      the rule that finds these knew Stripe's hostname and not PayPal's. */
   const pg = await guardAction(env, `paypalsub:${user.email}`, 10, 100, 'starting a subscription');
   if (pg) return pg;
-  const { plan } = await request.json().catch(() => ({}));
-  // PayPal subscriptions require a pre-created billing plan per tier. Map tier →
-  // the plan id you set as a secret. If it's not set, say so honestly rather
-  // than pretending to subscribe.
-  const PLAN_IDS = { pro: env.PAYPAL_PLAN_PRO, elite: env.PAYPAL_PLAN_ELITE, ultra: env.PAYPAL_PLAN_ULTRA };
-  const planId = PLAN_IDS[plan];
-  if (!plan || !(plan in PLAN_IDS)) return json({ error: 'unknown plan' }, 400);
-  if (!planId) return json({ error: 'PayPal subscriptions are not set up for this plan yet. Use card checkout.', code: 'paypal_sub_unconfigured' }, 503);
 
   const token = await _paypalToken(env);
   if (!token) return json({ error: 'paypal auth failed' }, 502);

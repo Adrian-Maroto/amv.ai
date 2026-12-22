@@ -982,7 +982,6 @@ function _mcGoConnect(){ try{ S.settingsPane='integrations'; setTab('settings');
    browser is not a gate, and one that only exists on the server is a dead end
    the user hits with no explanation. */
 const CREW_REQUIRED_PLAN='pro';
-const CREW_JOBS_BY_PLAN={free:0,pro:5,elite:25,ultra:100};
 function _mcQuiet(){
   try{ const q = load('amv_auto_quiet'); return (q && Number.isInteger(q.from)) ? q : null; }catch(e){ return null; }
 }
@@ -1040,17 +1039,11 @@ function _mcQuietEndsAt(atMs, q){
   return atMs + 3600000;
 }
 
-function _planAllowsCrew(){
-  const plan=loadStr('amv_plan')||'free';
-  const need=PLAN_RANK[CREW_REQUIRED_PLAN]||1;
-  if(plan==='team') return true;
-  if(plan==='custom') return (typeof _customRank==='function'?_customRank():0)>=need;
-  return (PLAN_RANK[plan]||0)>=need;
-}
+function _planAllowsCrew(){ return _planRank() >= (PLAN_RANK[CREW_REQUIRED_PLAN]||1); }
 function _crewJobAllowance(){
   const plan=loadStr('amv_plan')||'free';
   if(plan==='team'||plan==='custom') return null;   // depends on seats or price
-  return CREW_JOBS_BY_PLAN[plan]||0;
+  return AUTO_MAX_BY_PLAN[plan]||0;
 }
 
 function cwToggle(id){

@@ -13219,7 +13219,7 @@ function renderChatMsgs() {
       const plan=(loadStr('amv_plan')||'free');
       /* The key and the label come off the same rung, so the button cannot end
          up named after one plan and wired to another. */
-      const nextKey=plan==='free'?'pro':plan==='pro'?'elite':'ultra';
+      const nextKey=plan==='free'?'pro':_planRank(plan)===1?'elite':'ultra';
       const nextPlan=(typeof PLANS!=='undefined'&&PLANS[nextKey]&&PLANS[nextKey].name)||'Pro';
       /* A paid plan can also buy extra usage, here, at the moment it is needed.
          The top plan has nothing to upgrade to, so it is offered only that. */
@@ -14284,10 +14284,10 @@ function _teamPlanBanner(inApp){
   const P=(typeof PLANS!=='undefined'&&PLANS.team)||{price:20};
   const min=(typeof TEAM_SEAT_MIN!=='undefined')?TEAM_SEAT_MIN:3;
   const btn = inApp
-    ? '<button class="btn pbp plnbtn cpb-btn" data-stab="team">Set up Teams \u2192</button>'
-    : '<button class="btn pbp plnbtn cpb-btn" data-auth="signup">Set up Teams \u2192</button>';
+    ? '<button class="btn pbp plnbtn cpb-btn" data-stab="team">Set up a team \u2192</button>'
+    : '<button class="btn pbp plnbtn cpb-btn" data-auth="signup">Set up a team \u2192</button>';
   return '<div class="cpb">'+
-    '<div class="cpb-l"><div class="cpb-tier">Teams \u00b7 $'+P.price+' per person / mo</div>'+
+    '<div class="cpb-l"><div class="cpb-tier">Team \u00b7 $'+P.price+' per person / mo</div>'+
       '<div class="cpb-t">Working with other people?</div>'+
       '<div class="cpb-d">Every seat brings its own full allowance into one shared pool, plus Apex for everyone, '+
         'shared projects, a prompt library and roles. Ten people get ten plans\u2019 worth of capacity and one bill - '+
@@ -14662,7 +14662,7 @@ function _renderSbUsage(){
       '<div class="sb-usage-top"><span>'+escH(m.label)+'</span><span class="sb-usage-pct">'+m.pct+'%</span></div>'+
       '<div class="sb-usage-bar" role="meter" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+m.pct+'" aria-label="'+escH(m.label)+'"><div class="sb-usage-fill" style="width:'+m.pct+'%;background:'+(full?'var(--red)':near?'var(--gold)':'var(--accent)')+'"></div></div>'+
       '<div class="sb-usage-reset">'+escH(_usageResetWords(m.at))+'</div>'+
-      (near&&plan!=='ultra' ? '<button class="sb-usage-upg" data-sb-upgrade="1">'+escH(T('Upgrade for more'))+'</button>' : '');
+      (near&&plan!=='ultra'&&!_planVia() ? '<button class="sb-usage-upg" data-sb-upgrade="1">'+escH(T('Upgrade for more'))+'</button>' : '');
     const up=el.querySelector('[data-sb-upgrade]');
     if(up) up.addEventListener('click',()=>{ setTab('plans'); });
     return;
@@ -16989,7 +16989,7 @@ function renderTeamView(){
      they are written down here exactly as the worker enforces them rather than
      described loosely. */
   const teamHowItWorks=
-    '<div class="ss2 team-how"><h3>How Teams works</h3>'+
+    '<div class="ss2 team-how"><h3>How it works</h3>'+
       '<ol class="team-steps">'+
         '<li><b>Pick how many seats you need.</b> One seat per person, billed monthly. '+
           'Each seat brings its own full allowance into one shared pool, so five people have '+
@@ -17215,12 +17215,12 @@ function _renderTeamSettingsPane(pane){
           '<div class="set-fact-s">Ten people sharing that one plan\u2019s allowance</div></div>'+
         '<div class="set-fact"><div class="set-fact-k">Ultra</div><div class="set-fact-v">25</div>'+
           '<div class="set-fact-s">Same idea, twenty-five of them</div></div>'+
-        '<div class="set-fact"><div class="set-fact-k">Teams</div><div class="set-fact-v">'+escH(T('{0}/person').replace('{0}',_seatCost(1)))+'</div>'+
+        '<div class="set-fact"><div class="set-fact-k">Team</div><div class="set-fact-v">'+escH(T('{0}/person').replace('{0}',_seatCost(1)))+'</div>'+
           '<div class="set-fact-s">From '+min+' people. Every seat adds its OWN allowance to the shared pool</div></div>'+
       '</div>'+
       '<p class="set-fact-s" style="margin-top:12px">The difference that matters: on Elite and Ultra a bigger '+
-      'team divides one allowance, so each person gets less as you grow. On Teams each seat brings its own, '+
-      'so ten people have ten plans\u2019 worth of capacity. That is why Teams is the one to buy if you are '+
+      'team divides one allowance, so each person gets less as you grow. On Team each seat brings its own, '+
+      'so ten people have ten plans\u2019 worth of capacity. That is why Team is the one to buy if you are '+
       'actually a team.</p>'+
     '</div>'+
     (seats?
@@ -19561,6 +19561,12 @@ const PLAN_TIERS={
      limit they were shown. */
   /* Apex on every paid plan (owner, Dec 15), within its weekly allowance. */
   pro:   { dailyTokenCap:325000,   rpmMax:20, models:['fast','core','swift','coding','smart'] },
+  /* These two had no row (Dec 22), so whoever had one was read as Free: Forge,
+     Swift and Apex shut, eight messages a minute and Core at most, on plans
+     that include every engine. Each person's minute is Pro's; the day is the
+     shared one - a family's is twice Pro's, a team's at least three seats'. */
+  family:{ dailyTokenCap:650000,   rpmMax:20, models:['fast','core','swift','coding','smart'] },
+  team:  { dailyTokenCap:975000,   rpmMax:20, models:['fast','core','swift','coding','smart'] },
   elite: { dailyTokenCap:1170000,  rpmMax:40, models:['fast','core','swift','coding','smart'] },
   ultra: { dailyTokenCap:2860000,  rpmMax:80, models:['fast','core','swift','coding','smart'] },
   /* The server's fallback for a custom plan with no explicit dayTokens is
@@ -19574,6 +19580,16 @@ const PLAN_TIERS={
 /* '' when this account pays for its own plan; 'team' or 'family' when the plan
    comes with somebody else's, as the server says (/v1/entitlement). */
 function _planVia(){ return (loadStr('amv_plan')||'free')==='free' ? '' : (loadStr('amv_plan_via')||''); }
+/* The plan this account pays for itself, which a seat stands in front of. */
+function _planPaid(){ return _planVia() ? ((S.bill&&S.bill.own)||'free') : (loadStr('amv_plan')||'free'); }
+/* How high a plan stands, as the server ranks it (_planRankOf). */
+function _planRank(p){ p=p||loadStr('amv_plan')||'free'; return p==='custom' ? _customRank() : (PLAN_RANK[p]||0); }
+/* A plan that would be paid for and never used: whoever has a seat in a team or
+   a family is on that plan, unless their own ranks higher. The Worker refuses
+   to sell it (_seatCovers); here it is simply not offered. */
+function _planCovered(p){ return !!_planVia() && p!=='free' && _planRank(p)<=_planRank(); }
+/* Said when somebody joins with a plan of their own still being paid for. */
+function _planTwiceSay(){ const own=_planVia()&&_planPaid(); return own&&own!=='free'&&PLANS[own] ? ' '+T('You also pay for {0} yourself, but it is not used while you have this plan. You can cancel it in Billing.').replace('{0}',()=>PLANS[own].name) : ''; }
 function _setPlan(plan, via){
   if(!PLANS[plan]) plan='free';
   const prev=loadStr('amv_plan')||'free';
@@ -19638,7 +19654,7 @@ function _setPlan(plan, via){
    a capability, so it waits for the server. */
 function _planAllowsModel(mk){ if(mk==='auto') return true; const plan=(typeof verifiedPlan==='function'?verifiedPlan():(loadStr('amv_plan')||'free')); if(plan==='custom') return true;
   /* A partner engine carries its own plan floor; the server enforces it regardless. */
-  if(MODELS[mk] && MODELS[mk].partner){ const R={free:0,pro:1,elite:2,ultra:3}; return (R[plan]||0) >= (R[MODELS[mk].rec]||1); }
+  if(MODELS[mk] && MODELS[mk].partner) return _planRank(plan) >= (PLAN_RANK[MODELS[mk].rec]||1);
   const t=PLAN_TIERS[plan]||PLAN_TIERS.free; return t.models.indexOf(mk)>=0; }
 
 /* WHAT THE PERSON'S TEAM HAS TURNED ON.
@@ -19813,12 +19829,7 @@ function _customRank(){
   for(const t of _CUSTOM_TIERS) if(price>=t[0]) return t[1];
   return 0;
 }
-function _planAllowsTeams(){
-  const plan=loadStr('amv_plan')||'free';
-  const need=PLAN_RANK[TEAM_REQUIRED_PLAN]||2;
-  if(plan==='custom') return _customRank() >= need;
-  return (PLAN_RANK[plan]||0) >= need;
-}
+function _planAllowsTeams(){ return _planRank() >= (PLAN_RANK[TEAM_REQUIRED_PLAN]||2); }
 window._planAllowsTeams=_planAllowsTeams;
 
 /* === SUPPORT EMAIL (Task #5) ===
@@ -19952,7 +19963,7 @@ const PLANS={
      Pro for each, one shared allowance of twice Pro's (the server's
      _baseLimits and _billingSubjectOf). */
   family:{name:'Family',price:30,blurb:'Up to six people, Pro for everyone, one shared allowance',allowance:''},
-  team:{name:'Teams',price:20,perSeat:true,blurb:'Apex and a full Pro allowance for every person, pooled and shared',allowance:''},
+  team:{name:'Team',price:20,perSeat:true,blurb:'Apex and a full Pro allowance for every person, pooled and shared',allowance:''},
   custom:{name:'Custom',price:0,blurb:'A plan sized exactly to your usage',allowance:''},
 };
 const TEAM_SEAT_MIN=3, TEAM_SEAT_MAX=500;
@@ -21177,7 +21188,7 @@ const HABIT_FEATURES = {
      for a feature that no longer exists - so the one nudge that asks somebody
      for money was ready to ask for it on the strength of something they could
      never receive. */
-  team:   { label:'Teams',  plan:'elite', counts:'opens', gain:'shared projects, roles and one bill for everyone' },
+  team:   { label:'Team',   plan:'elite', counts:'opens', gain:'shared projects, roles and one bill for everyone' },
 };
 
 /* Already per-account: `store`/`load` route every key that is not in
@@ -21216,14 +21227,12 @@ function _habitAction(tab){
 try{ window._habitTouch=_habitTouch; window._habitAction=_habitAction; }catch(e){}
 
 function _habitCandidate(){
-  const plan = loadStr('amv_plan') || 'free';
-  const rank = { free:0, pro:1, elite:2, ultra:3, team:2, custom:2 };
-  const mine = rank[plan] === undefined ? 0 : rank[plan];
+  const mine = _planRank();
   const h=_habitLog(); const now=Date.now();
   let best=null;
   for(const tab in HABIT_FEATURES){
     const f=HABIT_FEATURES[tab];
-    if((rank[f.plan]||0) <= mine) continue;              // already have it
+    if((PLAN_RANK[f.plan]||0) <= mine) continue;              // already have it
     const uses=(h[tab]||[]).filter(t=>now-t < HABIT_WINDOW_MS).length;
     if(uses < HABIT_MIN_OPENS) continue;
     if(!best || uses > best.uses) best={ tab, uses, ...f };
@@ -25032,7 +25041,6 @@ function _mcGoConnect(){ try{ S.settingsPane='integrations'; setTab('settings');
    browser is not a gate, and one that only exists on the server is a dead end
    the user hits with no explanation. */
 const CREW_REQUIRED_PLAN='pro';
-const CREW_JOBS_BY_PLAN={free:0,pro:5,elite:25,ultra:100};
 function _mcQuiet(){
   try{ const q = load('amv_auto_quiet'); return (q && Number.isInteger(q.from)) ? q : null; }catch(e){ return null; }
 }
@@ -25090,17 +25098,11 @@ function _mcQuietEndsAt(atMs, q){
   return atMs + 3600000;
 }
 
-function _planAllowsCrew(){
-  const plan=loadStr('amv_plan')||'free';
-  const need=PLAN_RANK[CREW_REQUIRED_PLAN]||1;
-  if(plan==='team') return true;
-  if(plan==='custom') return (typeof _customRank==='function'?_customRank():0)>=need;
-  return (PLAN_RANK[plan]||0)>=need;
-}
+function _planAllowsCrew(){ return _planRank() >= (PLAN_RANK[CREW_REQUIRED_PLAN]||1); }
 function _crewJobAllowance(){
   const plan=loadStr('amv_plan')||'free';
   if(plan==='team'||plan==='custom') return null;   // depends on seats or price
-  return CREW_JOBS_BY_PLAN[plan]||0;
+  return AUTO_MAX_BY_PLAN[plan]||0;
 }
 
 function cwToggle(id){
@@ -30723,7 +30725,7 @@ function renderView(){
    month. */
 function _planAllowsApex(p){
   if(p==='custom') return true;
-  const t=PLAN_TIERS[p==='team'?'pro':p]; return !!(t && t.models.indexOf('smart')>=0);
+  const t=PLAN_TIERS[p]; return !!(t && t.models.indexOf('smart')>=0);
 }
 function _usageShapeBand(){
   const plan=(typeof loadStr==='function' && loadStr('amv_plan')) || 'free';
@@ -45979,13 +45981,13 @@ function _devSetEffort(v){
    than letting somebody choose it and quietly getting something else. The
    server clamps regardless - this is the courtesy, not the enforcement. */
 function _devCanRaiseEffort(){
-  try{ const p = loadStr('amv_plan') || 'free'; return p === 'elite' || p === 'ultra' || p === 'custom'; }catch(e){ return false; }
+  try{ return _planRank() >= PLAN_RANK.elite; }catch(e){ return false; }
 }
 /* Whether this plan may pick that step at all. */
 function _devEffortAllowed(v){
   const need = _DEV_EFFORT_PLAN[v];
   if(!need) return true;
-  if(need === 'Ultra'){ try{ return (loadStr('amv_plan') || '') === 'ultra'; }catch(e){ return false; } }
+  if(need === 'Ultra'){ try{ return _planRank() >= PLAN_RANK.ultra; }catch(e){ return false; } }
   return _devCanRaiseEffort();
 }
 try{ window._devApplyMode=_devApplyMode; window._devSetApplyMode=_devSetApplyMode;

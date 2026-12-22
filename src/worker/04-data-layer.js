@@ -1194,7 +1194,7 @@ async function _spendGate(env, user, what, usd, out, opts) {
       return json(hitFamily
         ? { error: 'You have used the monthly limit set for your account. It resets next month, or whoever manages your family can raise it.',
             code: 'family_cap', resetAt }
-        : { error: 'You\u2019ve used your full plan allowance for this billing cycle. It resets next month, or upgrade for more.',
+        : { error: _allowanceUsedSay(user),
             code: 'quota_month', resetAt }, 429, { 'Retry-After': _retryAfterUntil(resetAt) });
     }
   }

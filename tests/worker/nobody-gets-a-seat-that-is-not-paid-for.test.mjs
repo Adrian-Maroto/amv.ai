@@ -18,7 +18,7 @@ const __dir = dirname(fileURLToPath(import.meta.url)), ROOT = join(__dir, '..', 
 mkdirSync(join(__dir, '.build'), { recursive: true });
 const harness = join(__dir, '.build', 'seat-attacks.harness.mjs');
 writeFileSync(harness, readFileSync(join(ROOT, 'amv-backend.js'), 'utf8') + `
-export { DB, issueTokens, _billingSubjectOf, _monthlyCeilingUSD, _teamAddMember, _scimAdd, _seatsView, _seatsLeft, _teamSeated, _setUserTeam, _teamSeatLimit, _teamPlan };
+export { DB, issueTokens, _billingSubjectOf, _monthlyCeilingUSD, _teamAddMember, _scimAdd, _seatsView, _seatsLeft, _teamSeated, _setUserTeam, _teamSeatLimit, _teamPlan, _allowanceUsedSay };
 `);
 const W = await import(harness + '?t=' + Date.now());
 globalThis.fetch = async () => new Response('{}', { status: 200 });
@@ -209,6 +209,32 @@ section('A seat is a plan, and its holder is told so');
   const rec = await t.rec(); rec.customCfg = { seats: 1 }; await person('late'); rec.members.push({ email: at('late'), role: 'member', joinedAt: Date.now() + 5000 }); await W.DB.put(env, 'team', t.id, Object.assign(rec, { customCfg: { seats: 3 } })); await W._setUserTeam(env, at('late'), t.id);
   const d = await told('late'); ok(d.entitlement.plan === 'free' && d.entitlement.via === '', 'one person more than there are seats: their own plan, and it says so', d.entitlement);
   await call('/team/leave', {}, T[who]); const e = await told(who); ok(e.entitlement.plan === 'free' && e.entitlement.via === '', 'and after leaving, their own again', e.entitlement);
+}
+
+section('Nobody with a seat is sold a plan they could not use');
+{
+  /* It would be paid for every month and never once applied (_billingSubjectOf). */
+  Object.assign(env, { STRIPE_SECRET_KEY: 'sk', STRIPE_PRICE_PRO: 'price_pro', STRIPE_PRICE_ELITE: 'price_el', STRIPE_PRICE_ULTRA: 'price_ul', STRIPE_PRICE_TEAM_SEAT: 'price_seat', PAYPAL_CLIENT_ID: 'c', PAYPAL_SECRET: 's', PAYPAL_PLAN_PRO: 'P-1', PAYPAL_PLAN_ULTRA: 'P-3' });
+  const was = globalThis.fetch; let sent = [];
+  globalThis.fetch = async (u) => { sent.push(String(u)); return new Response(JSON.stringify({ id: 'cs_1', url: 'https://checkout.stripe.com/c/1', access_token: 't', links: [{ rel: 'approve', href: 'https://www.paypal.com/x' }] }), { status: 200 }); };
+  const grown = (n) => W.DB.put(env, 'consent', at(n), { birthYear: 1980 });
+  const buy = async (n, plan, route = '/v1/stripe/checkout') => { sent = []; await grown(n); const r = await call(route, { plan, payment_method: 'pm_1' }, T[n]); return { status: r.status, code: r.d.code, say: r.d.error, sent: sent.length, url: r.d.url }; };
+  const t = await team(3, 1), who = t.o + 'm0', no = (r) => r.status === 409 && r.code === 'covered' && r.sent === 0 && /Nothing has been charged/.test(r.say);
+  for (const p of ['pro', 'elite', 'team']) { const r = await buy(who, p); ok(no(r) && /leave the team first/.test(r.say), p + ', in a seat: refused, and nothing is asked of the bank', r); }
+  const card = await buy(who, 'pro', '/v1/subscribe'), pp = await buy(who, 'pro', '/v1/paypal/subscribe'); ok(no(card) && no(pp), 'whichever way it is paid', [card, pp]);
+  const up = await buy(who, 'ultra'); ok(up.status === 200 && up.url && up.sent > 0, 'one that is bigger than the seat is theirs to buy', up);
+  const own = await buy(t.o, 'pro'); ok(own.status === 200 && own.url, 'the owner may change to anything', own);
+  await call('/team/leave', {}, T[who]); const out = await buy(who, 'pro'); ok(out.status === 200 && out.url, 'and so may somebody who has left', out);
+  await person('kin'); await person('pay', { plan: 'family' }); await W.DB.put(env, 'fam', at('pay'), { parentEmail: at('pay'), members: [{ email: at('kin') }] }); await W.DB.put(env, 'ent', at('kin'), { plan: 'free', familyOf: at('pay') });
+  const fam = await buy('kin', 'pro'), fam2 = await buy('kin', 'elite'), payer = await buy('pay', 'pro');
+  ok(no(fam) && /leave the family first/.test(fam.say) && fam2.status === 200 && payer.status === 200, 'the same in a family: not Pro, which it already is, but Elite - and its payer anything', [fam, fam2, payer]);
+  globalThis.fetch = was;
+}
+
+section('A seat is told whose allowance ran out');
+{
+  const say = (u) => W._allowanceUsedSay(u);
+  ok(/^Your team has used/.test(say({ email: 'a', billingSubject: 'team:t' })) && !/upgrade/i.test(say({ billingSubject: 'team:t' })) && /^Your family has used/.test(say({ billingSubject: 'family:p' })) && /upgrade for more/.test(say({ email: 'a', billingSubject: 'a' })), 'the team’s, the family’s, or their own', 1);
 }
 
 section('Taken out while their screen is open: told so, whatever it asks for');
