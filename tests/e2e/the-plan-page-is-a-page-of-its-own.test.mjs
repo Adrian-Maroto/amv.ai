@@ -67,6 +67,10 @@ for (const [w, h, touch] of [[1440, 900], [1024, 768], [768, 1024, true], [390, 
     ok(r.back === back && r.top >= 0 && r.top + r.h <= 64 && r.start >= 0 && r.start <= 24 && r.w >= 44 && r.h >= 44, name + ': the way back is in the corner, big enough to press, and says where it goes', r);
     ok(r.mark === 'AMV.AI' && Math.abs(r.markMid) <= 2, name + ': whose page it is, in the middle', { mark: r.mark, off: r.markMid });
     ok(r.title > 0 && r.title < 130, name + ': the page starts near the top', r.title);
+    if (name === 'one plan') {
+      const figs = await page.evaluate(() => { const t = [...document.querySelectorAll('.upg-fig')].map(f => Math.round(f.getBoundingClientRect().top)); return t.map(v => t.filter(x => x === v).length); });
+      ok(figs.length === 4 && figs.every(n => n === 2 || n === 4), name + ': its four figures are in one row or two and two, never three and one', figs);
+    }
     ok(r.wide <= 0 && r.svWide <= 0 && r.bottom <= 1, name + ': it fits the screen from edge to edge', { wide: r.wide, svWide: r.svWide, bottom: r.bottom });
   }
   await page.evaluate(() => { document.querySelector('#vc > .sv').scrollTop = 1e6; }); await page.waitForTimeout(100);
@@ -142,8 +146,6 @@ section('What is on the page is in its place');
   /* On a phone what the plans below it carry came FIRST, above the plan and its
      price, on Elite and Ultra: it was the one block without a place in the order. */
   ok(r.every((v, i) => !i || v > r[i - 1]), 'on a phone: the plan, the billing, the total, then what it gives', r);
-  const figs = await page.evaluate(() => { const t = [...document.querySelectorAll('.upg-fig')].map(f => Math.round(f.getBoundingClientRect().top)); return t.map(v => t.filter(x => x === v).length); });
-  ok(figs.length === 4 && figs.every(n => n === 2 || n === 4), 'four figures are two and two, never three and one', figs);
   await page.click('[data-upg-pick="ultra"]'); await page.waitForTimeout(100);
   ok(await page.evaluate(() => [...document.getElementById('vc').children].every(k => k.classList.contains('vc-repaint'))), 'choosing another plan changes the page in place, without playing its entrance again', '');
   errors.push(...app.errors); await app.close();
