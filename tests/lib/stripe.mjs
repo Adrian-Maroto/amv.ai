@@ -25,7 +25,7 @@ const refuse = (message, status = 400) => J({ error: { message } }, status);
 
 export function strictStripe() {
   const S = { subs: {}, invoices: {}, sessions: {}, txns: [], calls: [], unpinned: [], alerts: [], keys: new Map(), n: 0, cash: 0,
-              fail: () => 0, paypal: { token: true, cancel: 204, ended: [] } };
+              fail: () => 0, lose: () => '', paypal: { token: true, cancel: 204, ended: [] } };
   const sec = (t) => Math.floor((t === undefined ? Date.now() : t) / 1000);
 
   S.balance = (cus) => S.txns.filter(t => t.customer === cus).reduce((a, t) => a + t.amount, 0);
@@ -132,10 +132,15 @@ export function strictStripe() {
     S.calls.push({ method, path, p, key: h['Idempotency-Key'] || '' });
     if (h['Stripe-Version'] !== PINNED) S.unpinned.push(method + ' ' + path);
     const down = S.fail(method, path); if (down) return refuse('Something went wrong.', down);
+    /* A call that never comes back: 'before' Stripe did it, or 'after' - when it
+       did, the card was charged, and only the word of it was lost. */
+    const lost = S.lose(method, path); if (lost === 'before') throw new TypeError('network lost');
     for (const [mm, re, known, run] of ROUTES) {
       const m = mm === method && re.exec(path); if (!m) continue;
       const odd = [...p.keys()].find(k => !known.includes(k.replace(/\[.*$/, '')));
-      return odd ? refuse('Received unknown parameter: ' + odd) : run(m, p, h['Idempotency-Key']);
+      const out = odd ? refuse('Received unknown parameter: ' + odd) : run(m, p, h['Idempotency-Key']);
+      if (lost) throw new TypeError('network lost');
+      return out;
     }
     return refuse('Unrecognized request URL (' + method + ': /v1/' + path + ')', 404);
   };

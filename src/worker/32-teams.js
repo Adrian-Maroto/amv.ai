@@ -250,6 +250,11 @@ async function teamGet(request, env){
     members: (team.members||[]).map(m => Object.assign({}, m, { seated: seated.has(m.email) })),
     seats: _seatsView(team),
   });
+  /* What it costs and when it renews is for whoever pays. */
+  if(_role(team, user.email) === 'owner' && _teamPlan(team) === 'team'){
+    const ent = (await DB.get(env, 'ent', user.email)) || {};
+    Object.assign(out.seats, { fixed: _seatsFixed(env, ent), renews: +ent.renewsAt || null, cycle: ent.cycle || '' });
+  }
   /* Who was invited, and who found no seat, is for the people who can invite. */
   if(_can(team, user.email, 'invite')){ out.invites = _invitesView(team); out.turned = _turnedLive(team); }
   return json({ ok:true, team: out });

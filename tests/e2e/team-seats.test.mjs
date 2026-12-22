@@ -147,12 +147,12 @@ section('Seats are on screen, because only the owner can fix them');
   await serve(over, { plan: 'pro' });
   await page.waitForFunction(() => /Acme/.test((document.getElementById('set-modal') || document.getElementById('vc')).textContent), { timeout: 15000 });
   const t = await view();
-  ok(/4 of 2 seats used/.test(t), 'the count is exact, not a vague warning', t.match(/\d+ of \d+ seats? used/));
-  ok(/2 people are not covered by your plan/.test(t), 'and says how many people it affects');
-  ok(/using their own plan instead/.test(t), 'and what it means for them, in plain words');
+  ok(/Seats you have2/.test(t) && /In your team 4/.test(t), 'two seats and four people, each said as what it is', t.slice(0, 300));
+  ok(/2 people have no seat/.test(t), 'and says how many people it affects');
+  ok(/they are using their own plan/.test(t), 'and what it means for them, in plain words');
 
   const flagged = await page.evaluate(() =>
-    [...document.querySelectorAll('.vrow')].filter(r => /no seat/.test(r.textContent)).map(r => r.textContent.split(' ')[0]));
+    [...document.querySelectorAll('.vrow')].filter(r => /no seat/.test(r.textContent)).map(r => r.dataset.who));
   ok(flagged.length === 2, 'the affected members are named individually', flagged);
   ok(flagged.some(x => /carol/.test(x)) && flagged.some(x => /dan/.test(x)),
      'and they are the ones who joined last, not an arbitrary two', flagged);
@@ -176,17 +176,15 @@ section('Running out of seats is answered where it happened');
   await serve(TEAM, { plan: 'elite',
     invite: { error: 'Your plan includes 10 seats. Upgrade to add more people, or remove someone first.',
               code: 'seat_limit', seats: { used: 10, limit: 10 } } });
-  await page.waitForFunction(() => !!document.getElementById('team-invite-btn'), { timeout: 15000 });
-  await page.evaluate(() => { document.getElementById('team-invite-email').value = 'eleventh@x.com'; });
+  await page.click('[data-tseat-open="invite"]');
+  await page.fill('#team-invite-email', 'eleventh@x.com');
   await page.click('#team-invite-btn');
-  await page.waitForFunction(() => /seat/i.test(document.getElementById('team-invite-result').textContent), { timeout: 15000 });
-  const res = await page.evaluate(() => document.getElementById('team-invite-result').textContent);
-  ok(/Upgrade to add more people/.test(res), 'the reason stays on screen instead of a toast that vanishes', res);
-  const cta = await page.evaluate(() =>
-    !!document.querySelector('#team-invite-result [data-stab="plans"]'));
-  ok(cta, 'next to the one control that resolves it');
-  const btn = await page.evaluate(() => document.getElementById('team-invite-btn').disabled);
-  ok(btn === false, 'and the form is usable again rather than stuck mid-submit');
+  await page.waitForFunction(() => /seat is taken/i.test(document.getElementById('team-pane').textContent), { timeout: 15000 });
+  const res = await page.evaluate(() => document.getElementById('team-pane').textContent);
+  ok(/Upgrade to invite more people, or remove somebody first/.test(res), 'the reason stays on screen instead of a toast that vanishes', res);
+  const again = await page.evaluate(() => { [...document.querySelectorAll('#team-pane button')].find(b => b.textContent === 'Close').click();
+    return { invite: !!document.querySelector('[data-tseat-open="invite"]'), plans: !!document.querySelector('#team-do [data-stab="plans"]') }; });
+  ok(again.plans && !again.invite, 'next to the one control that resolves it, and Invite is not offered again', again);
 }
 
 section('It fits on a phone');

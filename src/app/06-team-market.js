@@ -325,10 +325,8 @@ function _renderTeamSettingsPane(pane){
     (seats?
     '<div class="ss2"><h3>Your team right now</h3>'+
       '<div class="set-facts">'+
-        '<div class="set-fact"><div class="set-fact-k">Members</div><div class="set-fact-v">'+seats.used+'</div></div>'+
-        '<div class="set-fact"><div class="set-fact-k">Seats</div><div class="set-fact-v">'+seats.limit+'</div></div>'+
-        '<div class="set-fact"><div class="set-fact-k">Free seats</div><div class="set-fact-v">'+Math.max(0,seats.limit-seats.used)+'</div>'+
-          (seats.over>0?'<div class="set-fact-s" style="color:var(--gold-txt)">'+seats.over+' over your plan</div>':'')+'</div>'+
+        '<div class="set-fact"><div class="set-fact-k">'+escH(T('Seats you have'))+'</div><div class="set-fact-v">'+seats.limit+'</div></div>'+
+        '<div class="set-fact"><div class="set-fact-k">'+escH(T('In your team'))+'</div><div class="set-fact-v">'+seats.used+'</div></div>'+
       '</div>'+
       '<button class="btn bs" data-stab="team" style="font-size:var(--t-sm);margin-top:14px">Manage the team \u2192</button>'+
     '</div>'

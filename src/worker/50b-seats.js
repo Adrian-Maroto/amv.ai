@@ -78,6 +78,15 @@ async function _seatsNote(env, email, change) {
   if (ent) await _refreshTeamPlan(env, email, ent);
 }
 
+/* Why the number cannot be changed here just now, or ''. The page is told with
+   the team (teamGet), so it does not show a button that would be refused. */
+const _SEATS_FIXED = {
+  needs_service: ['Payments are not connected on this deployment yet, so seats cannot be changed here.', 503],
+  not_here: ['This plan is not billed by card, so its seats cannot be changed here.', 409],
+  past_due: ['The last payment for this plan did not go through. Put that right in Billing first.', 409],
+};
+const _seatsFixed = (env, ent) => !env.STRIPE_SECRET_KEY ? 'needs_service' : ent.lastEventSrc !== 'stripe' || !ent.subId ? 'not_here' : ent.pastDueSince ? 'past_due' : '';
+
 /* POST /team/seats { seats, quote, was } - with `quote`, what it would come to
    and when it would start; without, the change itself. `was` is the number the
    screen was showing: "add three" from a screen that is out of date is not the
@@ -91,9 +100,8 @@ async function teamSeats(request, env) {
   const no = (code, error, status, more) => json(Object.assign({ ok: false, code, error }, more || {}), status);
   const ent = (await DB.get(env, 'ent', user.email)) || {};
   if (_planOf(ent) !== 'team') return no('not_team_plan', 'Seats are changed by whoever pays for the team.', 403);
-  if (!env.STRIPE_SECRET_KEY) return no('needs_service', 'Payments are not connected on this deployment yet, so seats cannot be changed here.', 503);
-  if (ent.lastEventSrc !== 'stripe' || !ent.subId) return no('not_here', 'This plan is not billed by card, so its seats cannot be changed here.', 409);
-  if (ent.pastDueSince) return no('past_due', 'The last payment for this plan did not go through. Put that right in Billing first.', 409);
+  const fixed = _seatsFixed(env, ent);
+  if (fixed) return no(fixed, _SEATS_FIXED[fixed][0], _SEATS_FIXED[fixed][1]);
   if (!Number.isInteger(to) || to < TEAM_SEAT_MIN || to > TEAM_SEAT_MAX) return no('bad_request', 'Choose a number from ' + TEAM_SEAT_MIN + ' to ' + TEAM_SEAT_MAX + '.', 400, { min: TEAM_SEAT_MIN, max: TEAM_SEAT_MAX });
   const team = ent.teamId ? await DB.get(env, 'team', ent.teamId) : null, people = team ? (team.members || []).length : 1, taken = team ? _seatsTaken(team) : 1;
   const few = (n) => no('too_few', n + ' seats are in use, counting the people who were invited. Remove somebody or take back an invitation first, or choose ' + n + ' or more.', 409, { taken: n });

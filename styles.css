@@ -19465,27 +19465,31 @@ html:not(.fs-scaled) #cm .mb.ai .mtbl-t :is(th,td){font-size:1rem}
 .bill-inv-dl{display:inline-flex;align-items:center}
 .bill-credit{margin:0 0 var(--sp-3);color:var(--tx);font-size:var(--t-base);line-height:1.5;text-wrap:pretty}
 
-/* ── LAYER A573 - How many people a team pays for (Dec 22) ── */
+/* ── LAYER A573 - The team on one card: seats, people, what can be done (owner, Dec 22) ── */
 .vi > .ss2.seat-card:first-of-type{border:1px solid var(--bd)!important;background:var(--s1)!important}
-.seat-facts{grid-template-columns:repeat(auto-fit,minmax(112px,1fr));margin:0 0 var(--sp-3)}
+.seat-card .btn{min-height:44px}
+#team-facts:empty{display:none}
+.seat-facts{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));margin:0 0 var(--sp-6)}
 .seat-facts .set-fact-s:empty{display:none}
-/* On a phone, rows with the numbers down the right: boxes broke the price in two. */
-@media (max-width:560px){
-  .seat-facts{display:block}
-  .seat-facts .set-fact{display:grid;grid-template-columns:auto 1fr auto;align-items:baseline;gap:var(--sp-2);padding:var(--sp-2) 0;border:0;border-radius:0;background:none}
-  .seat-facts .set-fact + .set-fact{border-top:1px solid var(--bd)}
-  .seat-facts .set-fact > div{margin:0;font-size:var(--t-base)}
-  .seat-facts .set-fact > .set-fact-s{grid-area:1/2;text-align:right;font-size:var(--t-sm)}
-  .seat-facts .set-fact-v{grid-area:1/3;white-space:nowrap}
-}
-.tseat-why{margin:0 0 var(--sp-4);color:var(--mu);font-size:var(--t-sm);line-height:1.55;text-wrap:pretty}
-.tseat-next{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap;margin:0 0 var(--sp-4);font-size:var(--t-base)}
+.team-in{margin:0 0 var(--sp-3)}
+.team-in-n{color:var(--mu);font-weight:400}
+.team-p-who{display:flex;align-items:center;gap:var(--sp-3);min-width:0}
+.team-p-n{min-width:0;overflow-wrap:anywhere;line-height:1.45}
+.team-p-av{position:relative;flex:0 0 auto;width:32px;height:32px;border-radius:50%;display:grid;place-items:center;background:var(--s3);color:var(--tx);font-size:var(--t-sm);font-weight:600}
+.team-p[data-on] .team-p-av::after{content:'';position:absolute;right:-1px;bottom:-1px;width:9px;height:9px;border-radius:50%;background:var(--grn);border:2px solid var(--s1)}
+.team-p-you{color:var(--mu)}
+.team-p-none{padding:1px var(--sp-2);border:1px solid currentColor;border-radius:var(--r-pill);color:var(--gold-txt);font-size:var(--t-sm);white-space:nowrap}
+.team-p-do{display:flex;align-items:center;gap:var(--sp-2);flex:0 0 auto}
+.team-p-x{flex:0 0 auto;font-size:var(--t-sm)}
+.seat-card .team-role-sel,#team-invite-role{min-width:124px}
+.team-inv .team-p-av{background:none;border:1px dashed var(--bd);color:var(--mu)}
+#team-do:not(:empty),#team-pane:not(:empty){margin-top:var(--sp-5)}
+.tseat-why{margin:0 0 var(--sp-3);color:var(--tx);font-size:var(--t-base);line-height:1.55;text-wrap:pretty}
+.tseat-next{display:flex;align-items:center;gap:var(--sp-3);flex-wrap:wrap;margin:0 0 var(--sp-3);font-size:var(--t-base)}
 .tseat-acts{display:flex;flex-wrap:wrap;gap:var(--sp-2)}
-.tseat-acts[hidden],.tseat-q[hidden]{display:none}
-.seat-card .btn,#tseat-cover,#tseat-more{min-height:44px}
-#tseat-more{margin-top:var(--sp-2)}
-/* One decision at a time, narrow enough that a price sits beside its line. */
+/* One thing at a time, narrow enough that a price sits beside its line. */
 .tseat-box{max-width:460px;scroll-margin:var(--sp-4);padding-top:var(--sp-4);border-top:1px solid var(--bd)}
+.team-inv-box{max-width:640px}
 .tseat-q{display:flex;align-items:center;justify-content:space-between;gap:var(--sp-3);flex-wrap:wrap}
 .tseat-q label{font-size:var(--t-base);font-weight:600}
 .tseat-q .seat-pick{margin:0}
@@ -19494,7 +19498,19 @@ html:not(.fs-scaled) #cm .mb.ai .mtbl-t :is(th,td){font-size:1rem}
 .tseat-sum dt{color:var(--mu)}
 .tseat-sum dd{margin:0;font-weight:600;text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums}
 .tseat-note{margin:var(--sp-2) 0 0;color:var(--mu);font-size:var(--t-sm);line-height:1.55;text-wrap:pretty}
-.tseat-note:empty{display:none}
+.tseat-note:empty,.tseat-note[hidden],.team-inv-row[hidden]{display:none}
 .tseat-bad{color:var(--tx)}
 .tseat-box .tseat-acts{margin-top:var(--sp-4)}
 .tseat-box[aria-busy="true"] #tseat-say{opacity:.5}
+/* On a phone, rows with the numbers down the right: boxes broke the price in two. */
+@media (max-width:560px){
+  .seat-facts{display:block}
+  .seat-facts .set-fact{display:grid;grid-template-columns:auto 1fr;align-items:baseline;column-gap:var(--sp-3);padding:var(--sp-2) 0;border:0;border-radius:0;background:none}
+  .seat-facts .set-fact + .set-fact{border-top:1px solid var(--bd)}
+  .seat-facts .set-fact > div{margin:0;font-size:var(--t-base);text-align:right}
+  .seat-facts .set-fact > .set-fact-k{text-align:start}
+  .seat-facts .set-fact > .set-fact-s{grid-column:1/-1;font-size:var(--t-sm)}
+  .team-p:has(.btn){flex-direction:column;align-items:stretch!important}
+  .seat-card .team-role-sel{flex:1 1 auto;min-width:0}
+  .team-p-x{padding-inline:var(--sp-4)}
+}

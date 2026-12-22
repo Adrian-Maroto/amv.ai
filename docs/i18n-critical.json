@@ -3611,6 +3611,25 @@
    "ko": "03a66d104dae",
    "ta": "fd2b80ea2524"
   },
+  "This plan is not paid by card, so the number of seats cannot be changed here.": {
+   "es": "79eb4e7fd300",
+   "zh": "158c0a48218b",
+   "hi": "f07dbd943d40",
+   "ar": "39d0e4b1fc24",
+   "pt": "e107bac948df",
+   "fr": "16dbda66b997",
+   "de": "38d01f62b770",
+   "ja": "de7e13a5c29e",
+   "ru": "663a36278a4a",
+   "id": "9fdefc48c460",
+   "bn": "3a978eac8b74",
+   "ur": "b9db35ae9639",
+   "tr": "f41a64b34900",
+   "vi": "a9953634c2fe",
+   "it": "e39b09c8b2b7",
+   "ko": "7ae3a87d892d",
+   "ta": "bad6417cb741"
+  },
   "Tick the box above to agree to the recurring charge first.": {
    "es": "53fc3c23a35d",
    "zh": "27a6790498be",
