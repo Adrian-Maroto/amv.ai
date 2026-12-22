@@ -39,6 +39,9 @@ function _actContractProblems(reg){
   const out = [];
   for (const [name, a] of Object.entries(reg || {})) {
     if (!a || typeof a.run !== 'function') { out.push(name + ' has no run'); continue; }
+    /* Whose sign-in it uses. Left out, it was handed whichever account held the
+       permission, and sent one company's key to another's address (Dec 22). */
+    if (![].concat(a.provider || []).length || ![].concat(a.provider).every(x => CONN_PROVIDERS[x])) out.push(name + ' does not say whose service it is for');
     if (!a.writes) continue;
     const u = a.undo;
     const hasUndo = !!(u && typeof u.run === 'function' && typeof u.ref === 'function' && u.label);
@@ -147,7 +150,7 @@ async function connUndo(request, env){
     try { await env.AMV_KV.put('undoout:' + tid, JSON.stringify({ status, body }), { expirationTtl: Math.ceil(ACT_UNDO_TTL_MS / 1000) + 3600 }); } catch (e) { /* a repeat is then told the run is in progress, never run again */ }
     return json(body, status);
   };
-  const got = await connUse(env, user.email, spec.undo.need || spec.need, 'undo:' + name, { attended: true });
+  const got = await connUse(env, user.email, spec.undo.need || spec.need, 'undo:' + name, { attended: true, provider: spec.provider });
   if (!got.ok) {
     /* Nothing reached the provider: the ticket is given back for a later try. */
     try { await _releaseClaim(env, 'undotkt', tid); } catch (e) { /* the claim lapses with the ticket */ }

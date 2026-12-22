@@ -177,6 +177,16 @@ function _consentWhen(input, item){
   if(item && !sched && !input.repeat) return '';
   return _tf('When it runs: {0}', sched ? _schedSaid(sched) : _everySaid(input.repeat || 'daily'));
 }
+/* Where its work goes once approved, when they said it is for somebody else (Dec 22):
+   from the same object the server is sent, so it cannot say one place and set another. */
+function _consentGoes(input){
+  const s = _crewSendTo(input);
+  if(s === null) return T('What it writes is only for you.');
+  if(!s) return '';
+  return s.by === 'slack'
+    ? (s.to ? _tf('When you approve it, it is posted in {0} on Slack, from your own account.', s.to) : T('For Slack. You choose the channel when you approve it.'))
+    : (s.to ? _tf('When you approve it, it is sent to {0} from your own mailbox.', s.to) : T('For somebody else. You choose who when you approve it.'));
+}
 const _HOW_FAR = { auto:'Results go straight to you without review.', require:'Each result waits for your approval before anything is sent.',
   suggest:'It will not run by itself. AMV tells you when it is due, and waits to be asked.' };
 async function _consentAsk(name, input, origin){
@@ -193,7 +203,7 @@ async function _consentAsk(name, input, origin){
     const said = (typeof mcpHintsLine === 'function') ? mcpHintsLine(name) : '';
     if(said) detail += '\n\n' + said;
   }
-  const far = v => T(_HOW_FAR[String(v || 'require')] || _HOW_FAR.require);
+  const goes = _consentGoes(input), far = v => [T(_HOW_FAR[String((_crewSendTo(input) ? 'require' : v) || 'require')] || _HOW_FAR.require), goes].filter(Boolean).join(' ');
   if(name==='deploy_site') detail=_tf('Page title: {0}', input.title||'');
   else if(name==='run_command') detail=String(input.command||'');
   else if(name==='run_code'||name==='fix_code') detail=String(input.code||'').slice(0,600);
@@ -249,7 +259,7 @@ async function _consentAsk(name, input, origin){
   }
   else if(name==='crew_update')
     detail = [ input.detail ? T('New instruction:') + '\n' + String(input.detail).slice(0,500) : '',
-               _consentWhen(input, which.it || {}), _HOW_FAR[input.approval] ? far(input.approval) : ''
+               _consentWhen(input, which.it || {}), _HOW_FAR[input.approval] || goes ? far(input.approval) : ''
              ].filter(Boolean).join('\n\n');
   else if(name==='paper_order')
     detail = [ _tf(input.side === 'sell' ? 'Sell: {0}' : 'Buy: {0}', String(input.symbol || '').slice(0, 40)), _tf('How much: {0}', input.qty == null ? '' : input.qty),
@@ -257,6 +267,12 @@ async function _consentAsk(name, input, origin){
   else if(name==='memory_add')
     detail = T('It will be added to what AMV knows about you, and included in every future conversation:') + '\n\n'
            + String(input.text||'').slice(0,500);
+  /* Out as them, to somebody else: where, and the words themselves. */
+  else if(name==='approval_act' && input.action !== 'reject' && which.it && which.it.way && which.it.way.ready){
+    const w = which.it.way, t = String(which.it.text || '').trim();
+    detail = _tf(w.by === 'slack' ? 'Approving posts it in {0} on Slack now, from your own account.' : 'Approving sends it to {0} now, from your own mailbox. An email cannot be called back.', w.to)
+           + '\n\n' + (t.length > 900 ? t.slice(0, 900) + '\u2026\n\n' + T('There is more. Open Preview to read all of it.') : t);
+  }
   else if(name==='approval_act')
     detail = T(input.action === 'reject'
       ? 'The waiting item will be discarded. This cannot be undone.'

@@ -17445,3 +17445,55 @@ button wherever it is.
 **Rule:** the button a screen exists for is measured on the smallest phone, in the longest
 language, inside the window. And a rule that sets `display` for every button also decides for
 the ones somebody had hidden: look for those before it goes in.
+
+## 760 (Dec 22) - a sign-in shown to the wrong company
+
+A job that reads the inbox asked for "a connection that can read mail" and used the first one it
+found. For somebody who had connected Outlook, that was Microsoft's sign-in, and AMV handed it to
+Google at every run. Google said no, the job said "your mailbox could not be read", and every
+suite was green: the stand-in for Google took any key at all.
+**Rule:** a sign-in never leaves without the name of the company it belongs to. Each action says
+whose it is, and one that does not stops the server starting. A stand-in takes only its own keys,
+and the suite ends by asking which key went astray.
+
+## 761 (Dec 22) - Reconnect connected a second one
+
+"This stopped working. Reconnect it." did what it said and nothing changed. The new sign-in was put
+beside the dead one, the dead one stayed first in the list, and first is what the jobs used. It
+also asked for one permission where the old one had held four.
+**Rule:** a repair is judged by what is used after it. It takes the broken thing's place and brings
+back everything the broken thing could do, and the suite runs a job afterwards.
+
+## 762 (Dec 22) - approved, and posted to nobody
+
+"Write what we shipped and post it in #team." It was written, the person approved it, and it was
+emailed to them to post by hand. Both halves of the missing part had been there for weeks: the
+drafts, and the actions that post.
+**Rule:** follow a request to the place it names. "Done" is there, not in AMV. And who a message
+goes to is the person's word, never read out of the text a job wrote: a page it read can write any
+address into that.
+
+## 763 (Dec 22) - three answers to one press
+
+A message sent from somebody's own account ends in one of three ways: it went, it did not, or
+nobody can tell. The third was being told as the second. "That was NOT sent" about a message that
+is already in the channel is how it gets sent twice.
+**Rule:** whatever cannot be taken back has "look first" as an answer of its own, on every device,
+until somebody has looked. The button gives its claim back; the sentence does not pretend.
+
+## 764 (Dec 22) - a letter is opened, not only sent
+
+An email's subject in Chinese, Arabic or Portuguese left AMV as raw letters, and a long paragraph
+as one line of thousands. The mail server answered 250 to both. The suite read what was sent and
+saw the right words; nobody had read it the way a mail program does.
+**Rule:** for anything another program opens, the test opens it the way that program does, in a
+language that is not English, and reads what is there.
+
+## 765 (Dec 22) - six guards nobody was guarding
+
+Twenty-five breaks were made on purpose in the code that sends from somebody's own account. Six
+went unnoticed, and four of those were real: an account on hold, a connection allowed only to
+read, one that had stopped working and the owner's own off switch were each refused by a line that
+could have been deleted with every suite still green.
+**Rule:** the list of what must refuse is written from the code, line by line, and each line is
+broken once. A guard that was read and found right is not yet a guard that is tested.

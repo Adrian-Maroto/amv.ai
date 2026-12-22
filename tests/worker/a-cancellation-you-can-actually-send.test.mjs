@@ -241,7 +241,7 @@ const env = { JWT_SECRET: 'a-long-random-secret-at-least-32-chars-xx', AMV_KV: {
   async delete(k){ store.delete(k); },
   async list({ prefix }){ return { keys: [...store.keys()].filter(k => k.startsWith(prefix)).map(name => ({ name })), list_complete: true }; }
 } };
-W.__setConnUse(async () => ({ ok: true, token: 'tok' }));
+W.__setConnUse(async () => ({ ok: true, provider: 'google', token: 'tok' }));
 
 const INBOX = [
   { id: 'a1', occurred_at: Date.now() - 3600e3, from: 'Netflix <no-reply@netflix.com>',

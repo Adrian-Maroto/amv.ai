@@ -56,7 +56,7 @@ section('It only claims what the server can actually check');
      posting to Slack that no connection could satisfy - it said Slack was "in
      your browser only", which had stopped being true - so those jobs never ran
      at all (Dec 22). No row may be one that cannot be met. */
-  const given = { google: true, mail: true, school: true, bank: true, scopes: ['repo.read'] };
+  const given = { google: true, mail: true, calendar: true, school: true, bank: true, scopes: ['repo.read'] };
   const never = W.AUTO_CAPABILITIES.filter((c) => !c.has(given, { detail: 'send it to ana@example.com' })).map((c) => c.id);
   ok(never.length === 0, 'no row stays unmet once its connection is made', never);
   /* GitHub is answered from the grant, not assumed either way: a repository

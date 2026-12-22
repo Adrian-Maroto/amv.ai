@@ -737,8 +737,11 @@ window._schedTogglePause=_schedTogglePause; window._schedToggleApproval=_schedTo
 /* Full editor for a scheduled task: change what it does, how often, when, and
    its approval mode. Saving recomputes the next run and persists the record
    (and the backend schedule when connected), so the edit is really in effect. */
-function _schedEdit(id){
+function _schedEdit(id, drawn){
   const l=_loadSched(); const t=l.find(x=>x.id===id); if(!t){ if(typeof toast==='function') toast(T('That task is no longer scheduled'),'info'); return; }
+  /* Where its work goes is a field the Crew file draws. Opened before that file is
+     here, the form waits for it, or the place would be missing without a word. */
+  if(t.autoId && !window._sendToField && !drawn){ _loadCrewView().then(()=>_schedEdit(id, true)); return; }
   const r=$('ovr'); if(!r) return;
   /* WHAT IS SAVED IS WHAT WAS THERE, UNLESS IT WAS CHANGED (Build 24 audit
      D32-D34): midnight stays midnight, the job's own minute and time zone are
@@ -751,7 +754,7 @@ function _schedEdit(id){
   if(!zones.includes(tz)) zones = [tz].concat(zones);
   const days = (t.sched&&t.sched.days)?t.sched.days:(t.freq==='weekdays'?[1,2,3,4,5]:[1]);
   const dom = (t.sched&&t.sched.dom)||1;
-  const appr = t.approval==='auto'?'auto':'require';
+  const appr = t.approval==='auto'?'auto':'require', cur=(((typeof _AUTOS!=='undefined'&&_AUTOS)||[]).find(x=>x&&x.id===t.autoId)||{}).sendTo||null;
   const hourOpts = Array.from({length:24},(_,h)=>`<option value="${h}"${h===hour?' selected':''}>${escH(new Date(2024,0,7,h).toLocaleTimeString(_pageLang(),{hour:'numeric',minute:'2-digit'}))}</option>`).join('');
   const dayChk = _DOWNAMES.map((d,i)=>`<label class="ape-day"><input type="checkbox" data-schday="${i}"${days.includes(i)?' checked':''}> ${escH(new Date(2024,0,7+i).toLocaleDateString(_pageLang(),{weekday:'short'}))}</label>`).join('');
   /* 29 to 31 run on a shorter month's last day, as the server runs them (D36). */
@@ -775,6 +778,7 @@ function _schedEdit(id){
         <option value="require"${appr==='require'?' selected':''}>${escH(T('Wait for my approval'))}</option>
         <option value="auto"${appr==='auto'?' selected':''}>${escH(T('Give it to me without asking'))}</option>
       </select></label>
+      ${/* Where it goes once approved (26a-send-as-you.js), kept by the server's copy. */ ''}${t.autoId&&window._sendToField?window._sendToField(cur,T('To me')):''}
     </div>
     <footer class="ape-foot">
       <button class="btn ape-del" data-dact="_schedEditDelete" data-darg="${escH(t.id)}">${escH(T('Delete'))}</button>
@@ -784,6 +788,7 @@ function _schedEdit(id){
     </footer>
   </div></div>`;
   onBackdrop($('sce-bg'),apvClose);
+  if($('sto-by')) window._sendToWire(r);
   const sync=()=>{ const c=$('sce-cad').value; const hf=$('sce-hour-f'),df=$('sce-days-f'),mf=$('sce-dom-f'),zf=$('sce-tz-f'); if(hf)hf.style.display=(c==='hourly')?'none':'flex'; if(zf)zf.style.display=(c==='hourly')?'none':'flex'; if(df)df.style.display=(c==='weekly')?'block':'none'; if(mf)mf.style.display=(c==='monthly')?'flex':'none';
     /* The next run, in the job's own zone, before anything is saved. */
     const s=_schedEditRead(t), n=$('sce-next'); if(n) n.textContent = s ? _tf('Next run: {0} ({1})', new Date(_schedNext(s, Date.now())).toLocaleString(_pageLang(),{timeZone:s.tz,weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}), s.tz) : ''; };
@@ -803,6 +808,7 @@ function _schedEditRead(t){
 }
 function _schedEditSave(id){
   const l=_loadSched(); const t=l.find(x=>x.id===id); if(!t){ apvClose(); return; }
+  const to=window._sendToRead?window._sendToRead():undefined;
   const goal=$('sce-goal'); if(goal) t.goal=goal.value.trim()||t.goal;
   const cad=($('sce-cad')||{}).value||'daily';
   t.approval=($('sce-appr')||{}).value==='auto'?'auto':'require';
@@ -833,9 +839,10 @@ function _schedEditSave(id){
               repeat:(typeof _mcRepeatFor==='function'?_mcRepeatFor(t):'daily'),
               sched:(t.sched ? Object.assign({ minute:0 }, t.sched) : null),
               tz:(t.sched&&t.sched.tz)||(typeof _myTimeZone==='function'?_myTimeZone():''),
-              approval:t.approval })});
+              approval:t.approval, sendTo:to })});
           const d = await r.json().catch(()=>({}));
           res = (!r.ok || d.error) ? { ok:false, code:'failed', error:_refusalText(d) } : { ok:true };
+          if(res.ok && typeof _autoRefresh==='function') _autoRefresh();
         }catch(e){ res = { ok:false, code:'failed', error:(e&&e.message)||'' }; }
       }
     }
@@ -1037,7 +1044,7 @@ function _daysSaid(ds, width){
   try{ return new Intl.ListFormat(L,{type:'conjunction',style:width==='short'?'narrow':'long'}).format(names); }catch(e){ return names.join(', '); }
 }
 /* How often, when there is no time of day. */
-function _everySaid(r){ r=String(r||''); return T({'10min':'Every 10 minutes','30min':'Every 30 minutes',hourly:'Every hour',daily:'Every day',weekly:'Every week',monthly:'Every month',weekdays:'Every weekday',weekly_mon:'Every Monday morning'}[r]||'On a schedule'); }
+function _everySaid(r){ r=String(r||''); return T({once:'Runs once','10min':'Every 10 minutes','30min':'Every 30 minutes',hourly:'Every hour',daily:'Every day',weekly:'Every week',monthly:'Every month',weekdays:'Every weekday',weekly_mon:'Every Monday morning'}[r]||'On a schedule'); }
 
 
 function openCoworkWith(goal){ openCowork(); setTimeout(()=>{ const g=$('cw-goal'); if(g){ g.value=goal; g.focus(); } const wk=document.querySelector('[data-cad="weekly"]'); }, 60); }

@@ -638,10 +638,21 @@ payments are off on the live site.
     to send it to.
 32. **(Done Dec 22.) "Dev" and "Lab" are gone from the last messages** that still said them (asked
     for by the owner: "there is no dev, it is studio or code"). It is Coding everywhere.
-33. **An approved draft goes where it was meant to go.** Today a job's draft is emailed to you, and
-    you pass it on. It could go out from your own connected account at your press: the Slack
-    message to its channel, the email to the client - read back, and with Undo where the service
-    has one. Nothing would ever go without the press. Recommended as the next thing to build in Crew.
+33. **(Done Dec 22.) An approved draft goes where it was meant to go.** A job told to "post it in
+    #team on Slack" or "email it to the client" writes the message and waits. The card shows the
+    exact words, where they go and from which account; one press sends them, once, from the
+    person's own Slack, Gmail, Outlook or mailbox. A Slack message can be taken back with Undo, an
+    email cannot, and it says so. If Slack or the mailbox does not answer, it says to look first
+    instead of "not sent". Nothing goes without the press, and what a job read can never choose
+    who gets it. The draft itself has the button that connects Slack when it is not connected.
+34. **(Done Dec 22.) Outlook works in jobs.** Anybody who had connected Outlook had their
+    Microsoft sign-in handed to Google at every run, which failed every time; an Outlook calendar
+    job waited for ever for a Google one. Inbox and calendar are both read now, from every account
+    that is connected, each named, and no sign-in can reach another company.
+35. **(Done Dec 22.) Reconnect reconnects.** It added a second sign-in and the jobs went on using
+    the dead one. It replaces it now, with everything the old one was allowed to do.
+36. **Next in Crew:** a letter that cancels a subscription is still handed to your mail app. It
+    could go out the same way as a job's draft: from your own mailbox, at your press.
 
 ## How this queue is used
 - Nothing here starts until the earlier Coding/Design audit work is done AND

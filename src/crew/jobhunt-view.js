@@ -65,7 +65,7 @@ function openJobHunt(focus){
       '<label class="jh-l">'+escH(T('Your CV'))+'<textarea id="jh-resume" class="inp" rows="4" placeholder="'+escH(T('Paste your CV'))+'">'+val((c.resumes[0]||{}).text)+'</textarea></label>'+
       '<label class="jh-l">'+escH(T('A cover letter'))+'<textarea id="jh-cover" class="inp" rows="4" placeholder="'+escH(T('Paste a cover letter - AMV tailors it to each posting'))+'">'+val(c.cover)+'</textarea></label>'+
       '<fieldset class="jh-l jh-sites" id="jh-sites"><legend>'+escH(T('Where to search'))+'</legend>'+siteBox('LinkedIn','LinkedIn')+siteBox('Indeed','Indeed')+siteBox('Glassdoor','Glassdoor')+siteBox('local','The job sites people use in my country')+
-        '<input id="jh-sites-o" class="inp" placeholder="'+escH(T('Other sites, separated by commas'))+'" value="'+val(otherSites)+'"></fieldset>'+
+        '<input id="jh-sites-o" class="inp" aria-label="'+escH(T('Other sites, separated by commas'))+'" placeholder="'+escH(T('Other sites, separated by commas'))+'" value="'+val(otherSites)+'"></fieldset>'+
       '<label class="jh-l">Mode'+
         '<select id="jh-mode" class="sel" aria-label="Apply mode"><option value="ask"'+(c.mode==='ask'?' selected':'')+'>Show me each one before it is sent</option><option value="auto"'+(c.mode==='auto'?' selected':'')+'>Prepare as many as possible for one-tap sending</option></select>'+
       '<span style="font-size:var(--t-sm);color:var(--mu);display:block;margin-top:5px">Either way, nothing reaches an employer until you send it.</span></label>'+

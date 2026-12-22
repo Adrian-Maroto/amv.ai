@@ -27,7 +27,7 @@ export const NICHES = [
 export const ACTIONS = [
   { say: (n) => `check my inbox for new ${n} enquiries and draft polite replies`, needs: ['mail'] },
   { say: (n) => `look up ${n} prices online and tell me if they drop`, needs: [] },
-  { say: (n) => `put my ${n} bookings on my calendar`, needs: ['google'] },
+  { say: (n) => `put my ${n} bookings on my calendar`, needs: ['calendar'] },
   /* No bank need from WORDS, by design (63-run-needs.js): a typed phrase must
      never be what starts an unattended bank read - only a job that declared
      bank.read is checked for it. */

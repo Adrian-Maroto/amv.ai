@@ -656,6 +656,17 @@ async function autoUpdate(request, env){
       }
     }
     if(AUTO_APPROVALS.includes(body.approval)) items[i].approval = body.approval;
+    /* Where its work goes once approved. Left out, a change to what it says to do is
+       read for one again - unless the person had set it themselves. */
+    if('sendTo' in body){
+      const st = _sendToClean(body.sendTo, user.email);
+      if(st && st.error) return json({ error: st.error, ...(st.errorT ? { errorT: st.errorT } : {}), code: st.code }, 400);
+      if(st) items[i].sendTo = st; else delete items[i].sendTo;
+      items[i].sendToSet = true;
+    } else if(typeof body.detail === 'string' && !items[i].sendToSet && !items[i].when){
+      const st = _sendToFromText(items[i].detail, user.email);
+      if(st) items[i].sendTo = st; else delete items[i].sendTo;
+    }
   }
   else return json({ error:'unknown action' }, 400);
 
@@ -750,6 +761,10 @@ function _autoScheduleLabel(item){
 }
 
 const AUTO_APPROVALS_MAX = 50;
+/* The most text a draft holds. A run writes up to about 12,000 letters, and a draft
+   kept the first 8,000 of them without a word: the end of a long report was missing
+   from what was approved and from what was emailed (Dec 22). */
+const APV_BODY_MAX = 16000;
 /* AN APPROVAL THAT EXPIRES IS A DENIAL - ON THIS QUEUE TOO.
 
    AUTONOMY.md states that rule and the web-agent path enforces it: a ticket
@@ -816,8 +831,8 @@ function _tickId(prefix, now){
   return prefix + Number(now || Date.now()).toString(36) +
          crypto.randomUUID().replace(/-/g, '');
 }
-async function _enqueueApproval(env, email, item, out){
-  const now = Date.now();
+async function _enqueueApproval(env, email, item, out, o){
+  const now = Date.now(), d = (o && o.draft) || null;
   /* AMV-206: the queue is one list on one record, written by an autonomous run
      on one side and by a person deciding on the other. Appended under the lock,
      or an enqueue lands on top of an approve and the decision is gone - which
@@ -827,9 +842,19 @@ async function _enqueueApproval(env, email, item, out){
     icon: item.kind === 'research' ? '\uD83D\uDD0D' : '\u2709\uFE0F',
     title: String(item.detail || 'Scheduled task').slice(0,140),
     actionType: item.notify === 'email' ? 'send' : 'review',
-    resultType: 'doc',
-    result: { type:'doc', title: String(item.detail||'').slice(0,140), body: String(out||'').slice(0,8000) },
-    preview: String(out||'').slice(0,4000),
+    /* One that is a message for somebody else (26a-send-as-you.js) is held as the
+       message: its subject, its text, and apart from both what AMV has to say about
+       it - a note in the text would have gone out to the client. */
+    ...(d ? {
+      resultType: item.sendTo.by === 'mail' ? 'email' : 'message', sendTo: item.sendTo,
+      result: { type: item.sendTo.by === 'mail' ? 'email' : 'message', body: d.body.slice(0, APV_BODY_MAX), ...(item.sendTo.by === 'mail' ? { subject: d.subject || _sendSubjectOf(d.body, item) } : {}) },
+      preview: d.body.slice(0, 4000), ...(d.note ? { note: d.note } : {}),
+    } : {
+      resultType: 'doc',
+      result: { type:'doc', title: String(item.detail||'').slice(0,140), body: String(out||'').slice(0, APV_BODY_MAX) },
+      preview: String(out||'').slice(0,4000),
+    }),
+    ...(o && o.resultId ? { fromResult: o.resultId } : {}),
     startedAt: now, readyAt: now, autoApprove: false,
     /* WHO GETS IT, ON THE PATH THAT MATTERS MOST.
 

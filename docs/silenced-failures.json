@@ -18,7 +18,7 @@
   "04c-pg-shadow.js:_pgShadowKV": 1,
   "06-input-validation.js:validateMessagesPayload": 1,
   "09-connected-accounts.js:_connApiUrl": 1,
-  "09-connected-accounts.js:_ghClose": 1,
+  "09-connected-accounts.js:_mimeMessage": 1,
   "09c-connection-registry.js:_connConsentHost": 1,
   "10-cloud-computer.js:computerRoute": 1,
   "10a-cloud-checkout.js:_ckRead": 1,

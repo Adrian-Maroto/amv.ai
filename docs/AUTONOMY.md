@@ -58,6 +58,7 @@ enforced in a module that one path uses is a rule that one path has.
 |---|---|
 | Consults `amvPolicyEvaluate` | `_runDueAuto` / `runDueAutomations` - the scheduled runner. The only place AMV decides anything with nobody present. |
 | Does not, deliberately | every attended surface. A person looking at the screen is the authority; asking an engine whether they may click is ceremony. |
+| A job whose work is for somebody else | writes it and stops, whatever the job is set to: "Let it run" does not reach it (`_runDueAuto`). It leaves only by `_apvSendApproved`, from the person's own account, at a press on that one draft, and only if the words, the place and the account are still the ones that were shown (`_apvDigest`). |
 | Enforced elsewhere, by construction | an unattended run can only ever email THE ACCOUNT OWNER - `_autoEmailResult` takes the address from the account, not from the job. It is not possible for a scheduled job to send to a third party, whatever its settings say. |
 
 Two things follow. Autonomy CANNOT currently reach a stranger, which is why the

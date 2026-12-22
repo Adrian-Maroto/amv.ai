@@ -18,6 +18,7 @@ import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
 import { ok, section, report, done } from '../lib/assert.mjs';
 import { codeOnly, functionBody } from '../lib/source.mjs';
+import { openLetter } from '../lib/accounts.mjs';
 
 const __dir = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dir, '..', '..');
@@ -242,9 +243,13 @@ section('Sending speaks SMTP properly');
   ok(/RCPT TO:<friend@naver\.com>/.test(sent), 'and named the recipient', true);
   ok(/Subject: =\?UTF-8\?B\?/.test(sent),
      'a non-English subject is encoded rather than sent raw, which is what makes it arrive readable', true);
-  /* A line that is a single dot ends the message. Sending one unescaped
-     truncates the mail there and the rest is silently lost. */
-  ok(/\r\n\.\.\r\n/.test(sent), 'and a lone dot in the body is escaped, so nothing is truncated', true);
+  /* A line that is a single dot ends the message: sent as it is, the mail is
+     truncated there and the rest silently lost. The text travels as base64
+     (Dec 22), which has no such line - and says so, or it is read as plain
+     letters and arrives garbled. */
+  const letter = openLetter(sent.slice(sent.indexOf('DATA\r\n') + 6, sent.indexOf('\r\n.\r\n')));
+  ok(letter.text === 'Line one\n.\nLine three' && letter.subject === '你好', 'every line of it arrives, the lone dot included, and the subject as it was written', letter);
+  ok(sent.split('\r\n').every(l => l.length <= 78), 'and no line is longer than a mail server has to take', Math.max(...sent.split('\r\n').map(l => l.length)));
   ok(/\r\n\.\r\nQUIT/.test(sent) || /\r\n\.\r\n/.test(sent), 'the message is terminated properly', true);
 }
 

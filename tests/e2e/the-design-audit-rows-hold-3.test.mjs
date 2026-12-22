@@ -218,15 +218,18 @@ section('A166, A167: editing a schedule keeps its days and its time zone, and ea
     out.day = document.getElementById('cwp-day').selectedOptions[0].textContent.trim(); out.tz = (document.querySelector('.cwp-tz') || {}).textContent; out.label = _cjWhenLabel(_cwJobWhen(j));
     const t = document.getElementById('cwp-time'); t.value = '09:15'; t.dispatchEvent(new Event('change')); await _cwApplyWhen(j, _cjReadWhen()); out.sent = sent && { days: sent.sched.days, tz: sent.sched.tz, h: sent.sched.hour, m: sent.sched.minute, top: sent.tz };
     [j.on, j.autoId] = was; _cwSaveJobs(all); _autoApi = real; _AUTOS.splice(_AUTOS.findIndex(x => x.id === 'zz'), 1); closeOvr();
-    const now = Date.now(), keepR = _AUTO_RESULTS.slice(); _AUTO_RESULTS.splice(0, _AUTO_RESULTS.length, { id: 'r1', detail: 'Failed one', at: now - 1000, kind: 'failed' }, { id: 'r2', detail: 'Done one', at: now - 2000, outcome: 'in-app' });
-    _bgQueue.tasks.push({ id: 'q1', title: 'Queued one', status: 'queued' }, { id: 'q2', title: 'Running one', status: 'running', progress: 30 }); _AUTOS.push({ id: 'aw', detail: 'Asking one', waiting: true, active: true, repeat: 'daily' });
+    const now = Date.now(), keepR = _AUTO_RESULTS.slice(); _AUTO_RESULTS.splice(0, _AUTO_RESULTS.length, { id: 'r1', detail: 'Failed one', at: now - 1000, kind: 'failed' }, { id: 'r2', detail: 'Done one', at: now - 2000, outcome: 'in-app' }, { id: 'r3', detail: 'Asking one', at: now - 3000, outcome: 'waiting' });
+    _bgQueue.tasks.push({ id: 'q1', title: 'Queued one', status: 'queued' }, { id: 'q2', title: 'Running one', status: 'running', progress: 30 }); _AUTOS.push({ id: 'aw', detail: 'Second step', waiting: true, active: true, repeat: 'once' });
     const d = document.createElement('div'); d.innerHTML = _crewNowHTML(); out.rows = [...d.querySelectorAll('.crew-now-row')].map(e => [e.dataset.st, e.querySelector('.crew-now-t').textContent.trim(), e.querySelector('.crew-now-s').textContent.trim(), e.querySelector('.crew-now-ic').innerHTML]);
     _AUTO_RESULTS.splice(0, _AUTO_RESULTS.length, ...keepR); _bgQueue.tasks = _bgQueue.tasks.filter(x => !/^q[12]$/.test(x.id)); _AUTOS.splice(_AUTOS.findIndex(x => x.id === 'aw'), 1); saveStr('amv_plan', 'free'); S.plan = 'free'; return out;
   });
   ok(r.day === 'Mon, Wed, Fri' && /^Every Monday, Wednesday,? and Friday at 7:30/.test(r.label) && r.sent && r.sent.days.join() === '1,3,5' && r.sent.h === 9 && r.sent.m === 15, 'three days stay three days when only the time is changed', r);
   ok(r.sent && r.sent.tz === 'Asia/Tokyo' && r.sent.top === 'Asia/Tokyo' && /Asia\/Tokyo/.test(r.tz || ''), 'and the job stays in the time zone it was set up in, which is named', { sent: r.sent, tz: r.tz });
-  const st = Object.fromEntries(r.rows.map(x => [x[0], x]));
+  const st = {}; r.rows.forEach(x => { st[x[0]] = st[x[0]] || x; });
   ok(['run', 'queue', 'ask', 'fail', 'done'].every(k => st[k]) && new Set(['run', 'queue', 'ask', 'fail', 'done'].map(k => st[k][3])).size === 5 && /approval/.test(st.ask[2]) && /^Failed/.test(st.fail[2]) && /^Queued/.test(st.queue[2]) && /^Running/.test(st.run[2]), 'running, queued, waiting for you, failed and done are five words and five shapes', r.rows.map(x => x.slice(0, 3)));
+  /* A step that waits for the one before it is not waiting for a yes (Dec 22). */
+  const step = r.rows.find(x => x[1] === 'Second step');
+  ok(step && step[0] === 'queue' && step[2] === 'Waits for the step before it to finish', 'a later step waits for the step before it, not for the person', step && step.slice(0, 3));
 }
 
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));

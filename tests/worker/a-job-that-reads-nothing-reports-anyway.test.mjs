@@ -48,7 +48,7 @@ const env = { JWT_SECRET: 'a-long-random-secret-at-least-32-chars-xx', AMV_KV: {
   async list({ prefix }){ return { keys: [...store.keys()].filter(k => k.startsWith(prefix)).map(name => ({ name })), list_complete: true }; }
 } };
 W.__setRequireUser(async () => ({ email: ME, plan: 'ultra' }));
-W.__setConnUse(async () => ({ ok: true, token: 'tok' }));
+W.__setConnUse(async () => ({ ok: true, provider: 'google', token: 'tok' }));
 
 /* Exactly the body `crew_add` sends - detail, repeat, kind, approval, notify.
    Written out rather than imported so a change to the tool has to agree with a

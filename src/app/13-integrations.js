@@ -69,9 +69,9 @@ const _ACT_DONE = {
   'github.pr': () => T('Pull request opened'),
   'slack.post': () => T('Message posted to Slack'),
 };
-function _actOfferUndo(action, undo){
+function _actOfferUndo(action, undo, words){
   try{
-    toastAction(_ACT_DONE[action] ? _ACT_DONE[action]() : T('Done'), T('Undo'), async () => {
+    toastAction(words || (_ACT_DONE[action] ? _ACT_DONE[action]() : T('Done')), T('Undo'), async () => {
       try{
         const d = await AMV_API.connectUndo(undo.token);
         toast(d && d.verified ? T('Undone') : T('Asked to undo it, but AMV could not check. Look in the account.'), d && d.verified ? 'success' : 'info', 6000);
@@ -183,9 +183,11 @@ const INTEGRATION_ACTIONS = {
     desc:'List the user\u2019s unread emails (sender + subject).', needs:'connect',
     async run(){ return await _connActRun('gmail.unread'); }
   },
+  /* From whichever mailbox of theirs may send: Gmail, or Outlook when that is the
+     one connected (Dec 22 - somebody with only Outlook was told to connect one). */
   gmail_send: {
-    desc:'Send an email. Args: {to, subject, body}.', needs:'connect', risk:'high', riskLabel:'send an email',
-    async run(args){ return await _connActRun('gmail.send', args); }
+    desc:'Send an email from their own mailbox (Gmail or Outlook). Args: {to, subject, body}.', needs:'connect', risk:'high', riskLabel:'send an email',
+    async run(args){ return await _connActRun(!_connHasProvider('google','mail.send') && _connHasProvider('microsoft','mail.send') ? 'outlook.send' : 'gmail.send', args); }
   },
   calendar_list: {
     desc:'List upcoming calendar events for the next 7 days.', needs:'connect',
@@ -1343,29 +1345,45 @@ async function connAdd(provider, offer){
      calendar digest must not quietly request permission to send mail. */
   /* The panel stays open while the sign-in is started, and a failure is said
      inside it, beside its own Connect (Build 26 A034, A037). */
-  const pick = await _connScopePick(p, offer, (picked) => _connStartWith(provider, picked, true));
+  const over = (offer && offer.replaces) || '';
+  const pick = await _connScopePick(p, offer, (picked) => _connStartWith(provider, picked, true, over));
   /* A picker that hands the choice back instead of starting it (anything
      other than the panel above) is still started here. */
-  if(pick && pick.length) return _connStartWith(provider, pick);
+  if(pick && pick.length) return _connStartWith(provider, pick, false, over);
 }
-try{ window.connAdd=connAdd; }catch(e){}
+/* THE SAME ACCOUNT, SIGNED IN TO AGAIN (Dec 22). Reconnect opened the panel as
+   if nothing had been connected: only the first permission was ticked, so a job
+   that also read the calendar lost it, and the connection that had stopped
+   working stayed in the list and went on being the one used. It asks for what
+   that one could do, and names the one it takes the place of. */
+async function connReconnect(id){
+  const it=((_connState.data||{}).items||[]).find(x => x && x.id===id); if(!it) return;
+  return connAdd(it.provider, { product: it.name, grants: (it.scopes||[]).slice(), replaces: it.id });
+}
+try{ window.connAdd=connAdd; window.connReconnect=connReconnect; }catch(e){}
+/* The one dead connection a new sign-in for these permissions takes the place
+   of, when it was not started from its own Reconnect (a job's Connect). */
+function _connDeadFor(provider, pick){
+  const dead=((_connState.data||{}).items||[]).filter(x => x && x.broken && x.provider===provider && (x.scopes||[]).every(k => (pick||[]).indexOf(k)>=0));
+  return dead.length===1 ? dead[0].id : '';
+}
 /* The provider's own sign-in, for exactly these permissions - the person's
    choice from the screen above, or, from a Crew job, the one thing that job
    needs and nothing more (Nov 27, the owner: "when you press connect it
    should not show this screen, it should connect"). */
-async function _connStartWith(provider, pick, inPanel){
+async function _connStartWith(provider, pick, inPanel, replaces){
   /* inPanel: the reason is handed back for the panel to show beside its own
      Connect, instead of a toast that outlives the row it was about. */
   const fail = (m) => { if(inPanel) return m; toast(m,'error',7000); };
   try{
-    const r = await AMV_API.connectStart(provider, pick, _connReturnTo());
+    const r = await AMV_API.connectStart(provider, pick, _connReturnTo(), replaces || _connDeadFor(provider, pick));
     if(r && safeUrl(r.url)){ saveStr('amv_conn_return', S.tab||'integrations'); _connSavePlace(provider); journey('connect'); window.location.href = safeUrl(r.url); return; }
     return fail(T('That connection could not be started.'));
   }catch(e){
     /* The sign-in ended while the permissions were being chosen: ask for it,
        and pick this Connect up again afterwards rather than dropping it. */
     if(/session expired|sign in again/i.test(String((e&&e.message)||'')) && typeof _askToSignInAgain==='function'){
-      _askToSignInAgain(()=>_connStartWith(provider, pick), true);
+      _askToSignInAgain(()=>_connStartWith(provider, pick, false, replaces), true);
       return inPanel ? '' : undefined;
     }
     return fail(String((e&&e.message)||T('That connection could not be started.')));
@@ -1640,7 +1658,7 @@ function _connBodyHTML(){
         (it.revokeNote?'<div class="conn-note-sm">'+escH(it.revokeNote)+'</div>':'')+
       '</div>'+
       '<div class="conn-acts">'+
-        (it.broken?'<button class="btn bp conn-re" data-dact="connAdd" data-darg="'+escH(it.provider||'')+'">'+escH(T('Reconnect'))+'</button>':'')+
+        (it.broken?'<button class="btn bp conn-re" data-dact="connReconnect" data-darg="'+escH(it.id||'')+'">'+escH(T('Reconnect'))+'</button>':'')+
         '<button class="conn-x" data-dact="connRemove" data-darg="'+escH(it.id)+'">'+escH(T('Disconnect'))+'</button>'+
       '</div>'+
     '</div>';

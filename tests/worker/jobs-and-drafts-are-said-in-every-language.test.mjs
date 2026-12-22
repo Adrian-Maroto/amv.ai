@@ -21,18 +21,19 @@ const cut = (src, a, b) => { const i = src.indexOf(a), j = b ? src.indexOf(b, i 
 
 section('What the server says about a job, a draft and work handed over');
 {
-  const s12 = read('worker/12-app-connectors.js'), s14 = read('worker/14-renewal-finder.js');
+  const s12 = read('worker/12-app-connectors.js'), s14 = read('worker/14-renewal-finder.js'), s09 = read('worker/09-connected-accounts.js'), s62 = read('worker/62-global-mail.js');
   const PARTS = [
     ['a job that is set up, or refused', cut(s12, 'const JOB_SAYS_NOTHING', '/* ---- delete / pause an automation ---- */'), ['error', 'message', 'shapedWhy'], {}],
     ['a job that is changed', read('worker/13-schedules-and-approvals.js'), ['error', 'message'], { 'invalid level': 'to a caller that is not the page', 'not found': 'the page reads this one as a word (_schedServer) and says its own', 'unknown action': 'to a caller that is not the page' }],
     ['what AMV offers to change about one', cut(s14, 'function _offerFor(', '/* \u2500\u2500 THE CANCELLATION ITSELF'), ['say', 'accept', 'decline'], {}],
     ['a draft that is approved, edited or rejected, and work handed over', read('worker/26-crew-sync.js'), ['error', 'message'], { 'id required': 'to a caller that is not the page', 'patch required': 'to a caller that is not the page', 'action must be approve, reject, restore or forget': 'to a caller that is not the page', 'title and recipient required': 'the form asks for both before it sends', 'not found': 'to a caller that is not the page' }],
+    ['a draft that goes out from their own account', read('worker/26a-send-as-you.js'), ['error', 'message'], {}],
     ['what a job needs before it can run', read('worker/63-run-needs.js'), ['label', 'needs', 'where'], {}],
   ];
   /* A number is looked up like any other number; a name has to travel beside its
      sentence (`_say`). */
   const NUMBERS = new Set(['CREW_DETAIL_MAX.toLocaleString(\'en-US\')', 'budget.max', 'items.length', 'AUTO_STEPS_MAX', 'AUTO_STEP_JOIN_MAX', 't.no', 't.yes', 'f.down', 'f.up', 'Number(item.sameRuns)', 'Math.round(bytes / 1024)', 'Math.round(HOITEM_MAX_BYTES / 1024)']);
-  const ELSEWHERE = new Set(['work.error', 'work.message', 'cap.label', 'cap.needs', 'cap.where', 'needs.missing', 'JOB_SAYS_NOTHING', 'JOB_RHYTHM']);   // each read above or below, where it is written
+  const ELSEWHERE = new Set(['work.error', 'work.message', 'cap.label', 'cap.needs', 'cap.where', 'needs.missing', 'JOB_SAYS_NOTHING', 'JOB_RHYTHM', 'sendTo.error', 'st.error', 'out.error', 'APV_OWN_ADDRESS', 'APV_CHANGED', 'MAIL_REFUSED', 'f.error', 'r.body.message']);   // each read above or below, where it is written
   for (const [what, src, props, skip] of PARTS) {
     const { said, unread } = reader(src, what).said({ props, calls: { _say: 0 } });
     const english = [], names = [];
@@ -48,6 +49,18 @@ section('What the server says about a job, a draft and work handed over');
     const stale = Object.keys(skip).filter(k => !said.some(s => s.text === k));
     ok(stale.length === 0, what + ': and nothing is excused that is no longer said', stale);
   }
+
+  /* Why it did not go, in the words of the account it was to go from: written with
+     the actions and the mail server, said beside the draft. */
+  const whole = (src, list) => list.filter(x => !src.includes(x));
+  const say = [...cut(s09, 'const SLACK_SAYS = {', '};').matchAll(/: '([^']+)'/g)].map(m => m[1]);
+  const acts = ['That connection stopped working and needs reconnecting.', 'That connection could not be read on this deployment. Nothing has been disconnected.', 'That did not work. Nothing was changed.', 'Slack refused the message ({0}). Nothing was posted.'];
+  const mail = ['That address and password were refused by your provider. Most providers need a separate app password here rather than the one you sign in with.', 'Your mail provider did not answer in time. Nothing was changed - try again in a moment.', 'AMV could not reach that mail server. Check the server address, or try again shortly.'];
+  ok(say.length >= 4 && !whole(s09, acts).length && !whole(s62, mail).length, 'the reasons a send can be refused are still these', { say: say.length, gone: whole(s09, acts).concat(whole(s62, mail)) });
+  const bare = say.concat(acts, mail).filter(x => missing(x, /\{0\}/.test(x)).length);
+  ok(bare.length === 0, 'and each of them is said in every language', bare.map(x => x.slice(0, 70)));
+  const told = [...read('worker/26-crew-sync.js').matchAll(/const APV_[A-Z_]+ = '([^']+)'/g)].map(m => m[1]);
+  ok(told.length >= 2 && !told.some(x => missing(x).length), 'as are the two about the draft itself', told.map(x => x.slice(0, 60)));
 }
 
 section('And what the screens say');
@@ -64,6 +77,7 @@ section('And what the screens say');
     ['app/10b-mission-control-view.js', '_cwToggleReal', { 'What the user has told you, which is the only information you have about them - use it and do not invent anything beyond it:\n\u0001': 'read by the engine' }],
     ...['openSchedManager', '_smRow', '_schedEdit', '_schedEditSave', '_schedEditDelete', '_schedTogglePause', '_schedToggleApproval', '_schedCancel', '_schedSaid', '_everySaid', '_coworkScheduleLater'].map(f => ['app/16-palette-sched.js', f, {}]),
     ['app/14-engine.js', '_scheduleTask', {}],
+    ['app/10a-job-needs.js', '_cwConnectSheet', {}],
   ];
   let all = 0;
   for (const [f, within, skip] of SCREENS) {

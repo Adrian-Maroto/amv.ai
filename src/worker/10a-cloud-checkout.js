@@ -195,7 +195,7 @@ function _ckPath(p){
    and by Coding's start from a repository (10b-github-snapshot.js), so the
    bounds and what is refused are the same in both. */
 async function _ckEachFile(env, user, repo, ref, lim, onFile){
-  const got = await connUse(env, user.email, 'repo.read', lim.purpose, { attended: true });
+  const got = await connUse(env, user.email, 'repo.read', lim.purpose, { attended: true, provider: 'github' });
   if(!got.ok) return { res: json({ error: got.code, need: 'repo.read',
     message: got.code === 'not_connected' ? 'Connect GitHub under Settings, Connections, with permission to read your repositories.'
                                           : 'That GitHub connection needs reconnecting.' }, 409) };

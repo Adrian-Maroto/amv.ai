@@ -18,7 +18,7 @@ const edit = (job, change) => page.evaluate(async ([job, change]) => {
   _saveSched([job]);
   const sent = []; Object.defineProperty(AMV_API, 'live', { configurable: true, get: () => true });
   AMV_API._fetch = async (url, o) => { sent.push({ url, body: JSON.parse(o.body) }); return new Response('{"ok":true}', { status: 200 }); };
-  _schedEdit(job.id); await new Promise(r => setTimeout(r, 60));
+  _schedEdit(job.id); for (let i = 0; i < 200 && !document.getElementById('sce-cad'); i++) await new Promise(r => setTimeout(r, 25)); await new Promise(r => setTimeout(r, 60));
   const v = (id) => (document.getElementById(id) || {}).value || '';
   const shown = { hour: v('sce-hour'), min: v('sce-min'), tz: v('sce-tz'), cad: v('sce-cad'),
     days: [...document.querySelectorAll('[data-schday]:checked')].map(x => +x.dataset.schday), next: (document.getElementById('sce-next') || {}).textContent || '' };
@@ -66,6 +66,32 @@ section('D36: day 31 after January, on the page');
 }
 
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));
-report();
 await app.close();
+
+/* The field that says where a job's work goes is drawn by the Crew file. Opened
+   from chat in the first seconds, that file is not here yet: the form waits for it
+   rather than leave the place out - and saving without it would not say so. */
+section('Opened before the Crew file has arrived, it still asks where the work goes');
+{
+  /* The file is asked for and does not come until it is let go. */
+  const early = await bootApp({ tab: 'chat', user: { name: 'S', email: 's@x.com', ini: 'S' }, beforeLoad: (p) => p.addInitScript(() => {
+    const add = Node.prototype.appendChild; window.__held = [];
+    Node.prototype.appendChild = function (n) { if (n && n.tagName === 'SCRIPT' && /crew-view\.js/.test(n.src || '') && window.__held) { window.__held.push([this, n]); return n; } return add.call(this, n); };
+    window.__letGo = () => { const h = window.__held; window.__held = null; h.forEach(([to, n]) => add.call(to, n)); };
+  }) });
+  const r = await early.page.evaluate(async () => {
+    _AUTOS.push({ id: 'srv9', detail: 'Post it', repeat: 'weekly', active: true, sendTo: { by: 'slack', to: '#team' } });
+    _saveSched([{ id: 'j9', goal: 'Post it', autoId: 'srv9', sched: { cad: 'weekly', days: [5], hour: 16, minute: 0, tz: 'UTC' }, approval: 'require' }]);
+    const here = !!window._sendToField; _schedEdit('j9'); await new Promise(x => setTimeout(x, 400));
+    return { here, open: !!document.getElementById('sce-goal') };
+  });
+  ok(!r.here && !r.open, 'the file is not here, and the form is not shown without its field', r);
+  await early.page.evaluate(() => window.__letGo());
+  const there = await early.page.waitForSelector('#sto-by', { timeout: 10000 }).then(() => true).catch(() => false);
+  const v = await early.page.evaluate(() => ({ by: (document.getElementById('sto-by') || {}).value, ch: (document.getElementById('sto-ch') || {}).value }));
+  ok(there && v.by === 'slack' && v.ch === '#team', 'then it opens, with where it goes', v);
+  ok(early.errors.length === 0, 'no page errors', early.errors.slice(0, 3));
+  await early.close();
+}
+report();
 done();

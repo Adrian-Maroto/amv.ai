@@ -75,8 +75,11 @@ const ARGS = {
   'slack.post': { channel: '#team', text: 'hello' },
 };
 /* docs.edit and sheets.write read back already and have a suite of their own
-   (a-google-doc-is-edited-where-it-is); they are held to the same route rule. */
-const OWN_SUITE = ['docs.edit', 'sheets.write'];
+   (a-google-doc-is-edited-where-it-is); they are held to the same route rule.
+   outlook.send cannot be read back at all: Microsoft answers a sent email with 202
+   and nothing else. So it never says "verified" - below, and in
+   an-approved-draft-goes-out-as-you, which holds what the person is told instead. */
+const OWN_SUITE = ['docs.edit', 'sheets.write', 'outlook.send'];
 const writes = Object.keys(W.CONN_ACTIONS).filter(n => W.CONN_ACTIONS[n].writes);
 
 section('Every write on a connected account is covered here or by its own suite');
@@ -95,6 +98,15 @@ section('When the provider did it, the write says verified');
     ok(r && r.verified === true, n + ' is read back and confirmed', r);
     if (n !== 'gmail.send') ok(sent.some(s => s.startsWith('GET ')), n + ' really asked the provider afterwards', sent);
   }
+}
+
+section('A send nobody can read back never says it was confirmed');
+{
+  const was = globalThis.fetch;
+  globalThis.fetch = async () => new Response('', { status: 202 });
+  const r = await W.CONN_ACTIONS['outlook.send'].run('tok', { to: 'friend@example.com', subject: 'Hi', body: 'Hello' });
+  globalThis.fetch = was;
+  ok(r && r.verified !== true && 'verified' in r, 'Outlook took it, and that is all it says', r);
 }
 
 section('When the provider said yes and it is not there, the write says so');

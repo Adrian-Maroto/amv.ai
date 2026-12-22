@@ -334,10 +334,20 @@ Companion docs (do not duplicate them here - read them):
   makes waits as a draft (`_enqueueApproval`, 13-schedules-and-approvals.js); the
   page keeps the server's draft WHOLE (`_apvMerge`, 10a-job-needs.js) and shows it
   from the Crew file (`src/crew/mission-control.js`, `_apv...`). Approving emails it
-  to the account's own address and nowhere else, so another address or a time is
-  refused, not stored. A row in `AUTO_CAPABILITIES` (63-run-needs.js) may hold a job
+  to the account's own address - or, when the person said it is for somebody else
+  (`sendTo` on the job or the draft: a Slack channel, or addresses), sends it from
+  THEIR OWN Slack or mailbox, once, at that press (`26a-send-as-you.js`). Who it goes
+  to is never read from what the job wrote; the fingerprint the approval hands back
+  covers the words, the place and the account; "nobody can tell" says look first, never
+  "not sent". A row in `AUTO_CAPABILITIES` (63-run-needs.js) may hold a job
   only for something the person can actually give. The permission question
-  (consent.js) reads the same object the action will send. LESSONS 751-758.
+  (consent.js) reads the same object the action will send. LESSONS 751-765.
+- **A sign-in goes only to the company it belongs to.** Every action in `CONN_ACTIONS`
+  names its `provider` (one that does not stops the Worker starting) and `connUse`
+  picks a connection of that company; jobs read mail and calendars from every connected
+  account, Google's or Microsoft's (`14a-outlook.js`), each by its own reader. The
+  stand-ins in `tests/lib/accounts.mjs`, `graph.mjs` and `slack.mjs` refuse a key that
+  is not theirs, and `w.astray()` lists any that went to somebody else.
 - **Every write on a connected account goes through the action protocol**
   (`src/worker/09a-action-protocol.js`): it reads its own result back
   (`verified`), and declares either an `undo` (a compensation that is itself
@@ -381,12 +391,12 @@ Companion docs (do not duplicate them here - read them):
 - `npm run check` is the shippability gate (syntax, worker load, build fresh,
   all suites, deploy preflight -> "SHIPPABLE"). Roughly 30 MINUTES: the suites
   run several at a time (`tests/run.mjs`, default four, `--jobs=N` to change it,
-  `--serial` to reproduce something that might be about ordering). The 1,272
-  suites (514 Worker, 758 browser; Dec 22) take ~29 minutes together; serially they took hours, which is why the
+  `--serial` to reproduce something that might be about ordering). The 1,276
+  suites (516 Worker, 760 browser; Dec 22) take ~29 minutes together; serially they took hours, which is why the
   runner is parallel now. Output is buffered per suite and printed in selection
   order, so a parallel transcript reads exactly like a serial one - and a slow
   suite early in the list holds back the printing of everything behind it, which
-  is what the `[n/1272]` counter on stderr is for (it counts whatever was
+  is what the `[n/1276]` counter on stderr is for (it counts whatever was
   selected, so the number moves as suites are added).
   `AMV_TEST_RETRY_ALONE=1` runs a suite that failed in the pool once more with
   the machine to itself and NAMES it in the summary if it then passes - for a
