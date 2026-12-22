@@ -67,7 +67,7 @@ function _rrComplete(okCount){
 function _rrTogglePause(){
   _AUTO.paused=!_AUTO.paused;
   const b=document.getElementById('rr-pause');
-  if(b) b.textContent=_AUTO.paused?'▶ Resume':'⏸ Pause';
+  if(b) b.textContent=T(_AUTO.paused?'Resume':'Pause');
   const dot=document.getElementById('rr-dot'); if(dot) dot.classList.toggle('paused',_AUTO.paused);
   if(typeof _autoSetStatus==='function') _autoSetStatus(_AUTO.paused?'Paused - will stop after this step':'Working…');
 }
@@ -260,7 +260,7 @@ async function runAutonomous(goal, opts){
         const written=ws?ws.files.filter(f=>f.dirty||f.output||f.handle&&f._touched):[];
         const outCount=ws?ws.files.filter(f=>f.output||f.dirty).length:0;
         const wsLine=ws&&ws.files.some(f=>f.output||f.dirty||f.handle)
-          ? '<div class="auto-ws-summary">'+(ws.dirHandle?'✓ Files written back to your connected folder.':'')+(outCount?' <button class="btn bs" id="auto-dl">⬇ Download '+outCount+' output'+(outCount>1?'s':'')+'</button>':'')+'</div>'
+          ? '<div class="auto-ws-summary">'+(ws.dirHandle?'✓ Files written back to your connected folder.':'')+(outCount?' <button class="btn bs" id="auto-dl">Download '+outCount+' output'+(outCount>1?'s':'')+'</button>':'')+'</div>'
           : '';
         dv.style.display='block'; dv.innerHTML='<div class="auto-deliv-h">Deliverable</div><div class="auto-deliv-body">'+(typeof md==='function'?md(deliv):escH(deliv))+'</div>'+wsLine+'<div class="auto-deliv-act"><button class="btn" id="auto-save">Save to a chat</button><button class="btn" id="auto-new">New task</button></div>';
         on($('auto-save'),'click',()=>{ try{ S.cur=null; setMsgs([{r:'u',c:goal},{r:'a',c:deliv,model:S.model,ts:Date.now()}]); setTab('chat'); toast('Saved','success'); }catch(e){} });

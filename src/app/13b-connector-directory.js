@@ -495,7 +495,7 @@ function _cdirFullHTML(){
       + '<div id="cdir-cc" class="cdir-cc" data-q="' + escH(q) + '"></div>'
     : '';
   return '<section class="cdir cdir-full">'
-    + '<button class="cdir-back" data-dact="cdirBack">← ' + escH(T('All categories')) + '</button>'
+    + '<button class="cdir-back" data-dact="cdirBack"><span class="flip" aria-hidden="true">←</span> ' + escH(T('All categories')) + '</button>'
     + found
     + '<div class="sec-head"><h3>' + escH(_cdirOpen.title) + '</h3>'
       + '<span class="sec-sub">' + escH(T('Every one of these runs on your own computer through the bridge, and AMV drives it.')) + '</span></div>'

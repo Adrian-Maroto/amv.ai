@@ -43,7 +43,7 @@ function _tpDirty(ws){
   return String(ws.instructions || '') !== String(s.instructions || '') || _tpFilesSig(_projFiles(ws.id)) !== s.files;
 }
 function _tpWho(email){ const me = (S.user && S.user.email || '').toLowerCase(); return email && email.toLowerCase() === me ? T('you') : String(email || '').split('@')[0] || T('a teammate'); }
-function _tpWhen(ts){ try{ return ts ? new Date(ts).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }) : ''; }catch(e){ return ''; } }
+function _tpWhen(ts){ try{ return ts ? new Date(ts).toLocaleString(_loc(), { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }) : ''; }catch(e){ return ''; } }
 
 /* Make the mirror what the server says, and remember that as synced. */
 function _tpAdopt(ws, p){
@@ -210,9 +210,9 @@ function _renderTeamManageNow(vc, team){
     (role==='viewer'?'<p class="vsub">'+escH(T('As a viewer you can read everything the team shares and its projects. Ask an owner or admin if you need to change them.'))+'</p>':'')+
     (seatless?'<p class="vsub">'+escH(T('There is no seat for you right now, so you are using your own plan. Ask the owner to add one.'))+'</p>':'')+
     '<div class="ss2 seat-card" id="team-card" role="region" aria-label="'+escH(T('Your team'))+'"></div>'+
-    (canManage?'<div class="ss2" id="team-joinlink"><h3>'+escH(T('Join link for a whole school or company'))+'</h3><div id="tjl-body" aria-live="polite"><div style="color:var(--mu);font-size:var(--t-sm);padding:6px 0">'+escH(T('Loading\u2026'))+'</div></div></div>':'')+
+    (canManage?'<div class="ss2" id="team-joinlink"><h3>'+escH(T('Join link for a whole school or company'))+'</h3><div id="tjl-body" aria-live="polite">'+_waitSpin()+'</div></div>':'')+
     '<div class="ss2"><h3>Projects you edit together <span style="font-weight:400;color:var(--mu);font-size:var(--t-xs)">(one copy, kept up to date for everyone)</span></h3>'+
-      '<div id="team-projects"><div style="color:var(--mu);font-size:var(--t-sm);padding:6px 0">Loading\u2026</div></div>'+
+      '<div id="team-projects">'+_waitRows(2)+'</div>'+
     '</div>'+
     /* TEMPLATES ARE COPIES; SHARED PROJECTS ARE ONE PROJECT (Build 16 audit
        D16-10). The two sat under names that read alike - "Shared library" with
@@ -223,11 +223,11 @@ function _renderTeamManageNow(vc, team){
       (canWork?'<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px">'+
         '<button class="btn bs" id="team-share-project" style="font-size:var(--t-sm)">'+escH(T('Share a copy of a project'))+'</button>'+
         '<button class="btn bs" id="team-share-prompt" style="font-size:var(--t-sm)">Share a prompt</button></div>':'')+
-      '<div id="team-shared"><div style="color:var(--mu);font-size:var(--t-sm);padding:6px 0">Loading\u2026</div></div>'+
+      '<div id="team-shared">'+_waitRows(2)+'</div>'+
     '</div>'+
     (canManage?'<div class="ss2"><h3>'+escH(T('Usage this month'))+'</h3>'+
       '<p style="font-size:var(--t-sm);color:var(--mu);line-height:1.6;margin:0 0 10px">'+escH(T('Totals only, never what anybody asked. Counted from what the team pays for, by calendar month (UTC).'))+'</p>'+
-      '<div id="team-usage"><div style="color:var(--mu);font-size:var(--t-sm);padding:8px 0">'+escH(T('Loading\u2026'))+'</div></div></div>':'')+
+      '<div id="team-usage">'+_waitSpin()+'</div></div>':'')+
     _teamEnginesHTML(team, canManage)+
     _teamSsoHTML(isOwner)+
     '<div class="ss2"><h3>Assigned work</h3>'+
@@ -237,13 +237,13 @@ function _renderTeamManageNow(vc, team){
         '<div><label class="lbl" for="tt-priority">Task priority</label><select id="tt-priority" class="sel">'+['normal','high','low'].map(k=>'<option value="'+k+'">'+escH(T(_TASK_PRIO[k]))+'</option>').join('')+'</select></div>'+
         '<button class="btn bp" id="tt-add" style="font-size:var(--t-sm)">Assign</button>'+
       '</div></div>':'')+
-      '<div id="tt-board"><div style="color:var(--mu);font-size:var(--t-sm);padding:8px 0">Loading\u2026</div></div>'+
+      '<div id="tt-board">'+_waitRows(2)+'</div>'+
     '</div>'+
     (isOwner?'':'<div class="ss2"><h3>Leave this team</h3>'+
       '<p style="font-size:var(--t-sm);color:var(--mu);line-height:1.6;margin:0 0 10px">'+
       'You go back to your own plan and your own allowance, and no longer see what the team shares. What you shared stays with the team.</p>'+
       '<button class="btn bs" id="team-leave" style="font-size:var(--t-sm);color:var(--red-txt);border-color:var(--red-txt)">Leave team</button></div>')+
-    (canManage?'<div class="ss2"><h3>Activity log</h3><div id="team-audit"><div style="color:var(--mu);font-size:var(--t-sm);padding:8px 0">Loading\u2026</div></div></div>':'')+
+    (canManage?'<div class="ss2"><h3>Activity log</h3><div id="team-audit">'+_waitSpin()+'</div></div>':'')+
   '</div></div>';
   _teamCard(team, role);
   if(canManage){ _teamUsageLoad(); _teamJoinLinkLoad(isOwner); }
@@ -541,7 +541,7 @@ const _TEAM_DID = {
   scim_token_created: 'Made a token for directory sync.', scim_off: 'Turned off directory sync.', scim_user_added: 'Added {who}.', scim_user_removed: 'Removed {who}.', scim_role_changed: 'Changed the role of {who} to {to}.',
   scim_group_created: 'Added the group “{title}”.', scim_group_deleted: 'Deleted the group “{title}”.', scim_group_changed: 'Changed the group “{title}”.',
 };
-const _teamWhen = (t) => { const c = _lang(), o = { dateStyle: 'medium', timeStyle: 'short' }; try{ return new Date(+t).toLocaleString(c && c !== 'auto' ? c : undefined, o); }catch(e){ return new Date(+t).toLocaleString(); } };
+const _teamWhen = (t) => _dateIn(+t, { dateStyle: 'medium', timeStyle: 'short' });
 const _teamDid = (e) => {
   const to = { owner: 'Owner', admin: 'Admin', member: 'Member', viewer: 'Viewer', todo: 'To do', in_progress: 'In progress', done: 'Done' }[e.to];
   const nobody = e.action === 'task_reassigned' && !/@/.test(e.target || ''), say = nobody ? 'Took the task “{title}” back. It is nobody’s now.' : _TEAM_DID[e.action];
@@ -563,7 +563,7 @@ function _teamLogDraw(el, log){
    list that could not be read at all is never shown as nobody using it. */
 function _teamUsageLoad(){
   const el = $('team-usage'); if(!el) return;
-  const n = v => (+v || 0).toLocaleString();
+  const n = v => (+v || 0).toLocaleString(_loc());
   AMVTeam.usage().then(d => {
     const host = $('team-usage'); if(!host) return;
     if(!(d.total > 0) && !d.unread){ host.innerHTML = '<div style="color:var(--mu);font-size:var(--t-sm);padding:8px 0">'+escH(T('Nobody on the team has used anything yet this month.'))+'</div>'; return; }

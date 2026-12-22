@@ -26,6 +26,19 @@ for (const vpw of [390, 1280]) {
     ok(r.current === 'page' && r.name && r.name.indexOf(r.heading) >= 0, id + ': the menu item is current and named with it', r.name);
     if (vpw < 700) ok(!!r.picker && r.picker.includes(' › ') && r.picker.includes(r.heading), id + ': the picker says ' + r.picker, r.picker);
   }
+  /* It lands once. A sync, the plan or a language arriving draws the pane again, and that
+     used to scroll back to the heading and take the focus with it (Dec 22). */
+  const again = await page.evaluate(async () => {
+    S.settingsPane = 'security'; setTab('settings'); renderSettingsView(); await new Promise(x => setTimeout(x, 400));
+    const box = document.querySelector('.settings-content') || document.querySelector('.set-pane'), first = box.scrollTop;
+    const b = [...box.querySelectorAll('button, input, a[href]')].filter(e => e.offsetParent && !e.disabled).pop(); b.focus({ preventScroll: true }); box.scrollTop = first + 120; const was = box.scrollTop;
+    for (let i = 0; i < 3; i++) { renderSetPane(); await new Promise(x => setTimeout(x, 150)); }
+    const h = document.querySelector('#set-sec-security h2, #set-sec-security h3'), onHeading = document.activeElement === h;
+    /* Pressed in the menu, it is asked for again, and it lands again. */
+    const btn = document.querySelector('.sn-btn.on') || [...document.querySelectorAll('.sn-btn')][0];
+    return { first, was, now: box.scrollTop, onHeading, menu: !!btn };
+  });
+  ok(!again.onHeading && Math.abs(again.now - again.was) < 3, 'drawn again three times while you read further down: it leaves you there', again);
   const plain = await page.evaluate(async () => { S.settingsPane = 'appearance'; renderSettingsView(); await new Promise(x => setTimeout(x, 300)); const nb = document.querySelector('.sn-btn.on'); return { cur: nb && nb.getAttribute('aria-current'), name: nb && nb.getAttribute('aria-label'), others: document.querySelectorAll('.sn-btn[aria-current]').length }; });
   ok(plain.cur === 'page' && !plain.name && plain.others === 1, 'an ordinary section: only its own item is current, under its own name', plain);
   ok(errors.length === 0, 'no page errors', errors.slice(0, 3));

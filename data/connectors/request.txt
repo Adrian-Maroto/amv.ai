@@ -1,0 +1,3 @@
+# Change this file on a claude/** branch to build data/connectors.json again (connector-catalog.yml).
+# Runs: 1 (Dec 22)
+2026-12-22 again: the full address, how much each country uses it, and companies that run one without having listed it

@@ -12,7 +12,7 @@ function _usageContentHTML(){
   const all=AMVValue.stats(null);
   const typeLabel={message:'Conversations',code:'Code tasks',document:'Documents',agent_action:'Autonomous actions',research:'Research',design:'Designs'};
   const breakdown=Object.entries(all.byType).sort((a,b)=>b[1]-a[1]).map(([t,n])=>
-    '<div class="vrow"><span>'+(typeLabel[t]||t)+'</span><span class="vrow-n">'+n+'</span></div>').join('')||'<div class="vrow"><span style="color:var(--mu)">'+escH(T('Nothing yet.'))+'</span></div>';
+    '<div class="vrow"><span>'+escH(T(typeLabel[t]||t))+'</span><span class="vrow-n">'+n+'</span></div>').join('')||'<div class="vrow"><span style="color:var(--mu)">'+escH(T('Nothing yet.'))+'</span></div>';
   // --- Task #7: rolling usage window ---
   const us=AMVUsage.status();
   const srvOwned=_usageServerOwned();
@@ -28,9 +28,9 @@ function _usageContentHTML(){
         /* ONE UNIT (owner, Dec 15, suggestion 22): a window is counted in
            messages everywhere - Billing, the plan cards and the server's own
            panel - so this says messages too, not a token count beside them. */
-        '<span>'+escH(T('{0} messages this window').replace('{0}', us.reqs.toLocaleString()))+' &middot; resets every '+us.windowHours+'h</span>'+
+        '<span>'+escH(T('{0} messages this window').replace('{0}', us.reqs.toLocaleString(_loc())))+' &middot; '+escH(_tf('resets every {0} hours', us.windowHours))+'</span>'+
       '</div>'+
-      (us.pct>=90?'<div class="usage-warn">You\u2019re nearly out for this window. It refreshes in '+AMVUsage.resetLabel()+', or <a data-stab="plans" style="color:var(--accent-txt);cursor:pointer">upgrade for more &rarr;</a></div>':'')+
+      (us.pct>=90?'<div class="usage-warn">'+escH(_tf('You\u2019re nearly out for this window. It refreshes in {0}.', AMVUsage.resetLabel()))+' <a data-stab="plans" style="color:var(--accent-txt);cursor:pointer">'+escH(T('Upgrade for more'))+' <span class="flip" aria-hidden="true">&rarr;</span></a></div>':'')+
       '<p class="usage-note">'+escH(T('Counted on this device, because this AMV has no server to count it.'))+'</p>'+
     '</div>';
   // --- 14-day activity trend chart ---
@@ -43,19 +43,19 @@ function _usageContentHTML(){
     /* The date in the language AMV is in, not the browser's; the count through
        T, which carries the number into the translation. */
     let label='';
-    try{ const c=_lang(); label=dObj.toLocaleDateString(c&&c!=='en'&&c!=='auto'?c:undefined,{month:'short',day:'numeric'}); }catch(e){ label=dObj.toLocaleDateString(); }
+    label=_dateIn(dObj,{month:'short',day:'numeric'});
     return '<div class="trend-col" title="'+escH(label+': '+T(d.count===1?'1 task':d.count+' tasks'))+'"><div class="trend-bar-wrap"><div class="trend-bar" style="height:'+Math.max(h,3)+'%"></div></div><div class="trend-lbl">'+dObj.getDate()+'</div></div>';
   }).join('');
   const trendPanel=
     '<div class="ss2"><h3>Activity over time</h3>'+
-      '<p class="vsub" style="margin-bottom:14px">Your last 14 days \u00b7 '+_totalDays+' task'+(_totalDays===1?'':'s')+' total</p>'+
+      '<p class="vsub" style="margin-bottom:14px">'+escH(_totalDays===1?T('1 task in your last 14 days'):_tf('{0} tasks in your last 14 days',_totalDays))+'</p>'+
       '<div class="trend-chart" role="img" aria-label="'+escH(T('Tasks per day over the last 14 days, {0} in all. The same numbers are in the table below.').replace('{0}', _totalDays))+'">'+_trendBars+'</div>'+
       /* THE NUMBERS BEHIND THE BARS (Build 26 A137): the same fourteen days as
          a table, for reading exactly and for a screen reader - the bars alone
          gave a height, and a date only on hover. */
       '<details class="trend-tbl"><summary>'+escH(T('Show as a table'))+'</summary>'+
         '<table><thead><tr><th scope="col">'+escH(T('Day'))+'</th><th scope="col">'+escH(T('Tasks'))+'</th></tr></thead><tbody>'+
-        _daily.map(d=>{ let l=''; try{ const c=_lang(); l=new Date(d.day+'T00:00:00').toLocaleDateString(c&&c!=='en'&&c!=='auto'?c:undefined,{weekday:'short',month:'short',day:'numeric'}); }catch(e){ l=d.day; }
+        _daily.map(d=>{ const l=_dateIn(d.day+'T00:00:00',{weekday:'short',month:'short',day:'numeric'});
           return '<tr><th scope="row">'+escH(l)+'</th><td>'+d.count+'</td></tr>'; }).join('')+
         '</tbody></table></details>'+
     '</div>';
@@ -89,7 +89,7 @@ function _usageContentHTML(){
         '</div>'+
         '<button class="btn bp" data-stab="plans" style="margin-top:14px;font-size:var(--t-sm)">See plans &rarr;</button>'+
       '</div>'+
-      (isAdmin()? (function(){var u=AEGIS.usage();var cap=AEGIS.cfg.dailyTokenCap;var used=u.inTok+u.outTok;var pct=Math.min(used/cap*100,100);return '<div class="ss2" style="margin-top:18px"><h3>Token usage &amp; cost (today) - operator</h3>'+'<div class="stg" style="margin-bottom:12px">'+'<div class="stc"><div class="stv">'+u.reqs+'</div><div class="stl">API requests</div></div>'+'<div class="stc"><div class="stv">'+u.inTok.toLocaleString()+'</div><div class="stl">Input tokens</div></div>'+'<div class="stc"><div class="stv">'+u.outTok.toLocaleString()+'</div><div class="stl">Output tokens</div></div>'+'<div class="stc"><div class="stv">$'+u.costUSD.toFixed(3)+'</div><div class="stl">Est. cost</div></div>'+'</div>'+'<div><div style="display:flex;justify-content:space-between;font-size:var(--t-sm);color:var(--mu);margin-bottom:4px"><span>Daily token cap (this device)</span><span>'+used.toLocaleString()+' / '+cap.toLocaleString()+'</span></div><div class="sbb"><div class="sbf2" style="width:'+pct+'%"></div></div></div>'+'<div style="display:flex;gap:8px;margin-top:12px"><button class="btn bs" data-dact="aegisExport" style="font-size:var(--t-sm)">Export audit log</button><button class="btn bs" data-dact="aegisClear" style="font-size:var(--t-sm)">Clear log</button></div>'+'</div>';})() : '');
+      (isAdmin()? (function(){var u=AEGIS.usage();var cap=AEGIS.cfg.dailyTokenCap;var used=u.inTok+u.outTok;var pct=Math.min(used/cap*100,100);return '<div class="ss2" style="margin-top:18px"><h3>Token usage &amp; cost (today) - operator</h3>'+'<div class="stg" style="margin-bottom:12px">'+'<div class="stc"><div class="stv">'+u.reqs+'</div><div class="stl">API requests</div></div>'+'<div class="stc"><div class="stv">'+u.inTok.toLocaleString(_loc())+'</div><div class="stl">Input tokens</div></div>'+'<div class="stc"><div class="stv">'+u.outTok.toLocaleString(_loc())+'</div><div class="stl">Output tokens</div></div>'+'<div class="stc"><div class="stv">$'+u.costUSD.toFixed(3)+'</div><div class="stl">Est. cost</div></div>'+'</div>'+'<div><div style="display:flex;justify-content:space-between;font-size:var(--t-sm);color:var(--mu);margin-bottom:4px"><span>Daily token cap (this device)</span><span>'+used.toLocaleString(_loc())+' / '+cap.toLocaleString(_loc())+'</span></div><div class="sbb"><div class="sbf2" style="width:'+pct+'%"></div></div></div>'+'<div style="display:flex;gap:8px;margin-top:12px"><button class="btn bs" data-dact="aegisExport" style="font-size:var(--t-sm)">Export audit log</button><button class="btn bs" data-dact="aegisClear" style="font-size:var(--t-sm)">Clear log</button></div>'+'</div>';})() : '');
 }
 window._usageContentHTML=_usageContentHTML;
 
@@ -127,10 +127,10 @@ function _whereHTML(B, n){
 function _lifeHTML(L, n){
   if(!L || !(L.messages > 0)) return '';
   let since = '';
-  try{ since = L.since ? new Date(L.since).toLocaleDateString([], { year:'numeric', month:'short', day:'numeric' }) : ''; }catch(e){}
+  try{ since = L.since ? new Date(L.since).toLocaleDateString(_loc(), { year:'numeric', month:'short', day:'numeric' }) : ''; }catch(e){}
   const top = Math.max(1, ...(L.months || []).map(m => m.tokens || 0));
   const months = (L.months || []).map(m => {
-    let lbl = m.month; try{ lbl = new Date(m.month + '-01T00:00:00Z').toLocaleDateString([], { month:'short', year:'2-digit', timeZone:'UTC' }); }catch(e){}
+    let lbl = m.month; try{ lbl = new Date(m.month + '-01T00:00:00Z').toLocaleDateString(_loc(), { month:'short', year:'2-digit', timeZone:'UTC' }); }catch(e){}
     return '<div class="life-mo"><span>'+escH(lbl)+'</span><span class="life-bar"><span style="width:'+Math.round((m.tokens||0)/top*100)+'%"></span></span><span>'+n(m.messages)+'</span></div>';
   }).join('');
   const total = Object.values(L.engines || {}).reduce((a, b) => a + (+b || 0), 0) || 1;
@@ -167,7 +167,7 @@ function _paintServerUsage(){
      screen reading as live. It now says when it is from. */
   const stale = () => {
     if(!host.isConnected || host.querySelector('.srv-stale')) return;
-    let at = ''; try{ at = _srvUsageAt ? new Date(_srvUsageAt).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }) : ''; }catch(e){}
+    let at = ''; try{ at = _srvUsageAt ? new Date(_srvUsageAt).toLocaleString(_loc(), { month:'short', day:'numeric', hour:'numeric', minute:'2-digit' }) : ''; }catch(e){}
     const p = document.createElement('p'); p.className = 'srv-stale'; p.setAttribute('role', 'status');
     p.textContent = (at ? T('These are AMV’s figures from {0}.').replace('{0}', at) + ' ' : '') + T('They could not be refreshed just now.');
     const h = host.querySelector('h3'); if(h) h.after(p); else host.prepend(p);
@@ -186,10 +186,10 @@ function _paintServerUsage(){
       const col = pct >= 90 ? 'var(--red)' : pct >= 70 ? 'var(--gold)' : 'var(--accent)';
       return '<div class="sbb"><div class="sbf2" style="width:'+pct+'%;background:'+col+'"></div></div>';
     };
-    const n = v => (+v || 0).toLocaleString();
+    const n = v => (+v || 0).toLocaleString(_loc());
     const bonus = +(d.month.bonus || 0);
     /* The reset as a time and a time zone too, not only "in 3 hours" (A135). */
-    const when = at => { let t = ''; try{ t = +at ? new Date(+at).toLocaleString([], { month:'short', day:'numeric', hour:'numeric', minute:'2-digit', timeZoneName:'short' }) : ''; }catch(e){}
+    const when = at => { let t = ''; try{ t = +at ? new Date(+at).toLocaleString(_loc(), { month:'short', day:'numeric', hour:'numeric', minute:'2-digit', timeZoneName:'short' }) : ''; }catch(e){}
       return '<div class="srv-when">'+escH(_usageResetWords(at))+(t ? ' ('+escH(t)+')' : '')+'</div>'; };
     const inc = d.included || { pct: d.month.limit > 0 ? Math.min(100, Math.round(d.month.used / d.month.limit * 100)) : 0, resetAt: d.month.resetAt };
     const w5 = d.window5h || {}, top = d.topEngineWeek || {}, ax = d.apexWeek || {};
@@ -215,15 +215,14 @@ function _paintServerUsage(){
         _lifeHTML(d.lifetime, n)+
       '</details>'+
       (bonus > 0
-        ? '<div class="srv-bonus">Includes <b>+'+n(bonus)+'</b> bonus tokens from invites you have earned. '+
-          '<a data-sp-go="invite" style="color:var(--accent-txt);cursor:pointer">See your invites &rarr;</a></div>'
+        ? '<div class="srv-bonus">'+escH(_tf('Includes {0} extra tokens you earned by inviting people.', n(bonus)))+' '+
+          '<a data-sp-go="invite" style="color:var(--accent-txt);cursor:pointer">'+escH(T('See your invites'))+' <span class="flip" aria-hidden="true">&rarr;</span></a></div>'
         : '')+
       (d.shared && d.shared.team
-        ? '<div class="srv-bonus">These numbers are your <b>whole team</b>, not just you - one subscription is one allowance, '+
-          'however many people are on it. <a data-sp-team="1" style="color:var(--accent-txt);cursor:pointer">Open Team &rarr;</a></div>'+
+        ? '<div class="srv-bonus">'+escH(T('These numbers are your whole team\u2019s, not only yours: a team shares one allowance.'))+' <a data-sp-team="1" style="color:var(--accent-txt);cursor:pointer">'+escH(T('See Team'))+' <span class="flip" aria-hidden="true">&rarr;</span></a></div>'+
           '<div class="srv-when">'+escH(T('Your team\u2019s owner and admins can see how much you use on the team - totals only, never what you asked.'))+'</div>'
         : '')+
-      '<p class="srv-note">Your plan is '+escH(String(d.plan||'free'))+'. '+escH(T('Each limit is separate: running out today does not spend your month. Times are in your time zone.'))+'</p>';
+      '<p class="srv-note">'+escH(_tf('Your plan is {0}.', _planName(String(d.plan||'free'))))+' '+escH(T('Each limit is separate: running out today does not spend your month. Times are in your time zone.'))+'</p>';
     const go = host.querySelector('[data-sp-go]');
     if(go) on(go,'click',()=>{ S.settingsPane='invite'; S.tab='settings'; setTab('settings'); });
     const tm = host.querySelector('[data-sp-team]');

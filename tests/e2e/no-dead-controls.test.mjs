@@ -156,48 +156,18 @@ section('And there is no second way to wire a control any more');
      'and every name the one mechanism can dispatch is defined', acts.size);
 }
 
-section('Every plan on the pricing page can actually be bought');
+section('Every plan on the plans page can actually be bought');
 {
-  /* The specific failure: `ultra` had no branch in the button builder and fell
-     through to a plain <button> with nothing bound. Expressed as the rule
-     rather than the instance - every tier the cards offer reaches checkout. */
-  const at = bundle.indexOf('function planCards');
-  const cards = bundle.slice(at, bundle.indexOf('\n}', bundle.indexOf('].join(\'\')', at)));
-  /* Read off the PLAN argument, which is the third one and always sits
-     immediately before isLand. The label used to be a plain string and was
-     matched as one; it is now built from PLANS so the price cannot drift from
-     checkout, and a matcher anchored on the label stopped seeing three of the
-     four tiers - silently, which is the failure mode this whole file exists to
-     catch. The plan argument is what the assertion is actually about. */
-  const offered = [...cards.matchAll(/,'([a-z]+)',isLand\)/g)].map(m => m[1]);
-  ok(offered.length >= 4, 'the tiers on the cards were found', offered);
-
-  const builder = bundle.slice(at, at + 2600);
-  const paid = offered.filter(p => p !== 'free');
-  const unreachable = paid.filter(p => {
-    /* Either named explicitly, or covered by the default. The default is what
-       makes the next tier safe. */
-    const named = new RegExp("plan==='" + p + "'").test(builder);
-    /* WHERE THE DEFAULT GOES CHANGED, AND THE RULE DID NOT.
-
-       It used to be `openCheckout` - straight to the card form off a card in a
-       row of four. Every paid tier now goes to `openUpgrade`, the plan's own
-       page, which carries the argument and one control onward to exactly the
-       checkout this used to name. Two named branches went with it: `pro` and
-       `elite` had their own direct-payment-link buttons here, and that choice
-       now lives at the single moment a payment actually starts.
-
-       So the alternation is not a widening to keep an old spelling passing -
-       both are real routes to money and either satisfies the claim this file
-       makes, which is that no tier on the cards has a button that does nothing.
-       What must NOT pass is a tier with no route at all. */
-    const byDefault = /data-dact="(openUpgrade|openCheckout)" data-darg="'\+escH\(plan\)\+'"/.test(builder);
-    return !named && !byDefault;
-  });
-  ok(unreachable.length === 0, 'no paid tier has a button that does nothing', unreachable);
-
-  ok(!/return '<button class="plnbtn pbs">'/.test(builder),
-     'and there is no handler-less fallback left to fall into', true);
+  /* `ultra` once had no branch in the button builder and fell through to a plain <button> with
+     nothing bound. The rule rather than the instance: the button a card draws for a plan that can be
+     bought goes to that plan's own page, whichever plan it is, and a button that is not switched off
+     always does something. (Read from the plans page, settings-panes.js; the four cards of the old
+     front page, which nobody saw any more, went on Dec 22.) */
+  const at = bundle.indexOf('const cta = k => {'), body = bundle.slice(at, bundle.indexOf('\n  };', at));
+  ok(at > 0 && /data-dact="openUpgrade" data-darg="' \+ escH\(k\) \+ '"/.test(body), 'whatever the plan, its button opens that plan\u2019s own page', at);
+  const buttons = [...body.matchAll(/return '<button[^\n]*/g)].map(m => m[0]);
+  const dead = buttons.filter(b => !/ disabled /.test(b) && !/data-(?:dact|gs)="/.test(b));
+  ok(buttons.length >= 4 && !dead.length, 'and a button that is not switched off always does something', dead);
 }
 
 section('And no modal cancels the click its own controls need');

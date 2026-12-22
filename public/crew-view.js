@@ -115,7 +115,7 @@ function _mcActiveCard(t){
   const bar = running
     ? (t.progress ? `<div class="mc-bar"><span style="width:${Math.max(6,Math.min(100,t.progress))}%"></span></div>` : `<div class="mc-bar indet"><span></span></div>`)
     : '';
-  return `<div class="mc-card"><div class="mc-card-top"><span class="mc-card-t">${escH(t.title||t.type||T('Task'))}</span><span class="mc-pill ${running?'run':'wait'}">${escH(T(running?'Running':'Queued'))}</span></div>${bar}<div class="mc-card-sub">${escH(T(running?'AMV is working on this now.':'Waiting to start.'))}</div></div>`;
+  return `<div class="mc-card"><div class="mc-card-top"><span class="mc-card-t"${_ownAttr(t.title)}>${escH(t.title||t.type||T('Task'))}</span><span class="mc-pill ${running?'run':'wait'}">${escH(T(running?'Running':'Queued'))}</span></div>${bar}<div class="mc-card-sub">${escH(T(running?'AMV is working on this now.':'Waiting to start.'))}</div></div>`;
 }
 /* STOP ONE RUN, NOT THE SCHEDULE (Build 26 audit A172). A task running or
    waiting in the background could only be dealt with by pausing or removing
@@ -131,7 +131,7 @@ function _bgStop(id){
 }
 try{ window._bgStop=_bgStop; }catch(e){}
 function _mcFailCard(t){
-  return `<div class="mc-card fail"><div class="mc-card-top"><span class="mc-card-t">${escH(t.title||T('Task'))}</span><span class="mc-pill err">${escH(T('Needs you'))}</span></div><div class="mc-card-sub">${escH(T(String(t.error||'This task could not complete.')))}</div><div class="mc-card-act"><button class="btn mc-mini" data-dact="_mcRetry" data-darg="${escH(t.id)}">${escH(T('Retry'))}</button></div></div>`;
+  return `<div class="mc-card fail"><div class="mc-card-top"><span class="mc-card-t"${_ownAttr(t.title)}>${escH(t.title||T('Task'))}</span><span class="mc-pill err">${escH(T('Needs you'))}</span></div><div class="mc-card-sub">${escH(T(String(t.error||'This task could not complete.')))}</div><div class="mc-card-act"><button class="btn mc-mini" data-dact="_mcRetry" data-darg="${escH(t.id)}">${escH(T('Retry'))}</button></div></div>`;
 }
 function _mcRetry(id){
   const t=((typeof _bgQueue!=='undefined'&&_bgQueue.tasks)||[]).find(x=>x.id===id); if(!t){ renderCrewView(); return; }
@@ -717,7 +717,7 @@ function _mcAgentSignIns(a){
   const rows = (b.sites || []).map(site => {
     const h = held.find(x => x.site === site);
     return '<li><span>' + escH(site) + '</span> <span class="mc-agent-si-st">'
-      + escH(h ? T('signed in until {0}').replace('{0}', new Date(h.expiresAt).toLocaleDateString()) : T('not signed in yet'))
+      + escH(h ? T('signed in until {0}').replace('{0}', new Date(h.expiresAt).toLocaleDateString(_loc())) : T('not signed in yet'))
       + '</span> ' + (h
         ? '<button class="mc-sec-link" data-dact="mcAgentForgetSite" data-darg="' + escH(a.id + '|' + site) + '">' + escH(T('Forget')) + '</button>'
         : '<button class="mc-sec-link" data-dact="mcAgentSignIn" data-darg="' + escH(a.id + '|' + site) + '">' + escH(T('Sign in for it')) + '</button>') + '</li>';
@@ -1193,7 +1193,7 @@ function _mcAutonSchedRow(j){
    each time, because the view is redrawn and a listener per draw would pile up. */
 function _mcDoneCard(t){
   const snip=t.result?String(t.result).replace(/\s+/g,' ').trim():'';
-  return `<div class="mc-card done"><div class="mc-card-top"><span class="mc-card-t">${escH(t.title||'Task')}</span><span class="mc-pill ok">Done</span></div>${snip?`<div class="mc-card-sub">${escH(snip.slice(0,140))}${snip.length>140?'…':''}</div>`:''}</div>`;
+  return `<div class="mc-card done"><div class="mc-card-top"><span class="mc-card-t"${_ownAttr(t.title)}>${escH(t.title||'Task')}</span><span class="mc-pill ok">Done</span></div>${snip?`<div class="mc-card-sub">${escH(snip.slice(0,140))}${snip.length>140?'…':''}</div>`:''}</div>`;
 }
 /* ── QUIET HOURS, THE CONTROL ──────────────────────────────────────────────
    The server has enforced these since the tick learned about them, and the
@@ -1660,7 +1660,7 @@ function _cjMeta(j, when, runs){
   if(needs.length) uses = _cwUsesLine(j).slice(T('Uses:').length).trim();
   else uses = j.site ? String(j.site).replace(/^www\./, '') : T('Nothing to connect');
   const bits = [uses, when];
-  if(runs){ try{ const sc = _cwJobWhen(j); if(sc && sc.hour != null && /^(daily|weekly|monthly)$/.test(sc.cad || '')) bits.push(T('Next: {0}').replace('{0}', new Date(_schedNext(sc, Date.now())).toLocaleString([], { weekday:'short', hour:'numeric', minute:'2-digit' }))); }catch(e){} }
+  if(runs){ try{ const sc = _cwJobWhen(j); if(sc && sc.hour != null && /^(daily|weekly|monthly)$/.test(sc.cad || '')) bits.push(T('Next: {0}').replace('{0}', new Date(_schedNext(sc, Date.now())).toLocaleString(_loc(), { weekday:'short', hour:'numeric', minute:'2-digit' }))); }catch(e){} }
   return bits.filter(Boolean).join(' · ');
 }
 function _cjCard(j){
@@ -1926,11 +1926,11 @@ function _crewNowHTML(){
     done:'<path d="m5 12.5 4.5 4.5L19 7.5"/>', fail:'<path d="M12 8v5"/><path d="M12 16.5h.01"/><path d="M12 3 2.5 20h19z"/>', on:'<path d="M4 12a8 8 0 0 1 14-5.3M20 12a8 8 0 0 1-14 5.3"/><path d="M18 3v4h-4M6 21v-4h4"/>' };
   const row = (r) => `<li class="crew-now-row ${r.k}" data-st="${r.st}"${r.id ? ` data-auto-id="${escH(String(r.id))}"` : ''}>
       <svg class="crew-now-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[r.st] || IC.queue}</svg>
-      <span class="crew-now-b">${r.id ? `<button type="button" class="crew-now-t crew-now-open" data-dact="crewOpenAuto" data-darg="${escH(String(r.id))}">${escH(String(r.t))}</button>` : `<span class="crew-now-t">${escH(String(r.t))}</span>`}<span class="crew-now-s">${escH(r.s)}</span>
+      <span class="crew-now-b">${r.id ? `<button type="button" class="crew-now-t crew-now-open" data-dact="crewOpenAuto" data-darg="${escH(String(r.id))}"${_ownAttr(r.t)}>${escH(String(r.t))}</button>` : `<span class="crew-now-t"${_ownAttr(r.t)}>${escH(String(r.t))}</span>`}<span class="crew-now-s">${escH(r.s)}</span>
         ${r.p != null ? `<span class="crew-now-bar${r.p ? '' : ' indet'}" aria-hidden="true"><span style="width:${Math.max(6, Math.min(100, r.p || 30))}%"></span></span>` : ''}</span>${r.bg ? `<button type="button" class="btn mc-mini ghost crew-now-stop" data-dact="_bgStop" data-darg="${escH(String(r.bg))}" aria-label="${escH(T('Stop') + ' ' + r.t)}">${escH(T('Stop'))}</button>` : ''}</li>`;
   return `<div class="crew-now-head">
       <h2 id="crew-now-h">${busy ? '<span class="crew-now-live" aria-hidden="true"></span>' : ''}${escH(T('Running now'))}</h2>
-      ${on ? `<span class="crew-now-sum">${escH(T('{0} switched on').replace('{0}', on.toLocaleString()))}${nextJob ? ' \u00b7 ' + escH(T('next {0}').replace('{0}', _crewAgo(nextJob.next, true))) : ''}</span>` : ''}
+      ${on ? `<span class="crew-now-sum">${escH(T('{0} switched on').replace('{0}', on.toLocaleString(_loc())))}${nextJob ? ' \u00b7 ' + escH(T('next {0}').replace('{0}', _crewAgo(nextJob.next, true))) : ''}</span>` : ''}
       ${document.getElementById('mc-sched') || on ? `<button class="cj-link crew-now-all" type="button" data-dact="crewNowAll">${escH(T('See all'))}</button>` : ''}
     </div>
     ${rows.length ? `<ul class="crew-now-list">${rows.map(row).join('')}</ul>`
@@ -2003,7 +2003,7 @@ function crewOpenRun(id){
   const from = document.activeElement;
   const oc = _mcOutcomeOf(r), out = String(r.out || '');
   let when = '';
-  if(r.at){ let c; try{ c = _lang(); }catch(e){} try{ when = new Date(r.at).toLocaleString(c && c !== 'en' && c !== 'auto' ? c : undefined, { dateStyle: 'medium', timeStyle: 'short' }); }catch(e){ when = new Date(r.at).toLocaleString(); } }
+  if(r.at) when = _dateIn(r.at, { dateStyle: 'medium', timeStyle: 'short' });
   const o = $('ovr'); if(!o) return;
   o.innerHTML = '<div class="ov on" id="crew-run-bg"><div class="ob crew-run" role="dialog" aria-modal="true" aria-labelledby="crew-run-h" data-run="' + escH(id) + '">'
     + '<button class="oc" data-dact="closeOvr" aria-label="' + escH(T('Close')) + '">×</button>'
@@ -2338,11 +2338,11 @@ function _cjdPaint(){
   const box = document.getElementById('cxd-list'); if(!box) return;
   const { n: total, rows: shown } = _cjdRows();
   const n = document.getElementById('cxd-n');
-  if(n) n.textContent = total.toLocaleString() + ' ' + T('jobs') + (_cjdLoading ? ' · ' + T('loading more countries…') : '');
+  if(n) n.textContent = total.toLocaleString(_loc()) + ' ' + T('jobs') + (_cjdLoading ? ' · ' + T('loading more countries…') : '');
   box.innerHTML = shown.length
     ? '<div>' + shown.map(_cjdRow).join('') + '</div>'
-      + (total > shown.length ? `<div class="cj-more-w"><button class="btn bs" id="cxd-more">${escH(T('Show more'))} <span class="cj-n">${(total - shown.length).toLocaleString()}</span></button></div>` : '')
-    : `<div class="cj-empty">${_cjdLoading ? escH(T('Loading…')) : escH(T('No job matches that.'))}</div>`;
+      + (total > shown.length ? `<div class="cj-more-w"><button class="btn bs" id="cxd-more">${escH(T('Show more'))} <span class="cj-n">${(total - shown.length).toLocaleString(_loc())}</span></button></div>` : '')
+    : _cjdLoading ? _waitRows(6) : `<div class="cj-empty">${escH(T('No job matches that.'))}</div>`;
   on(document.getElementById('cxd-more'), 'click', function(){
     const from = _cjdN; _cjdN += 120;
     const { n: all, rows } = _cjdRows();
@@ -2653,7 +2653,7 @@ const _apvOneWay=a=>{ const v=_apvAction(a).verb, w=_apvOut(a); return v==='send
 const _apvUnsure=a=>(a&&a.unsure&&_apvOut(a)) ? _tf('AMV could not tell whether this went out. Look in {0} before you press again, so it does not go twice.', _apvOut(a).name||'Slack') : '';
 function _apvHeads(a){
   const u=_apvUnsure(a), n=String(a.note||'').trim();
-  return (u?`<div class="apv-warn" role="status">${escH(u)}</div>`:'')+(n?`<div class="apv-note"><b>${escH(T('Only for you, not sent:'))}</b> ${escH(n)}</div>`:'');
+  return (u?`<div class="apv-warn" role="status">${escH(u)}</div>`:'')+(n?`<div class="apv-note"><b>${escH(T('Only for you, not sent:'))}</b> <bdi>${escH(n)}</bdi></div>`:'');
 }
 function _apvCard(a){
   const act=_apvAction(a), lapse=_apvLapse(a);
@@ -2667,13 +2667,13 @@ function _apvCard(a){
       <div class="apv-card-top">
         <span class="apv-ic">${_safeIcon(a.icon||'\u2709\uFE0F')}</span>
         <div class="apv-card-hd">
-          <div class="apv-title">${escH(a.title)}</div>
+          <div class="apv-title"${_ownAttr(a.title)}>${escH(a.title)}</div>
           <div class="apv-req">${escH(act.line)}</div>
         </div>
         <span class="apv-status wait">${escH(T('Needs approval'))}</span>
       </div>
       ${a.fromJob&&a.jobSchedule?`<div class="apv-fromjob">↻ ${escH(T('From your running job. It keeps running, and you get a new one to review each time.'))}</div>`:''}
-      ${/* What other people will read is on the card, not behind Preview. */ ''}${says?`<div class="apv-says">${escH(says.length>320?says.slice(0,320)+'\u2026':says)}</div>`:''}
+      ${/* What other people will read is on the card, not behind Preview. */ ''}${says?`<div class="apv-says"${_dirAttr(says)}>${escH(says.length>320?says.slice(0,320)+'\u2026':says)}</div>`:''}
       ${_apvHeads(a)}
       ${meta.length?`<div class="apv-meta">${meta.map(m=>`<span class="apv-mi">${escH(m)}</span>`).join('')}</div>`:''}
       ${terms?`<div class="apv-terms">${terms}</div>`:''}
@@ -2689,9 +2689,9 @@ function _apvCard(a){
 /* ---- the finished result, rendered as close to reality as the data allows ---- */
 function _apvFrame(a){
   const r=a.result||{}, type=r.type||a.resultType||'doc';
-  const par=txt=>String(txt||'').split(/\n\n+/).map(p=>'<p>'+escH(p).replace(/\n/g,'<br>')+'</p>').join('');
+  const par=txt=>String(txt||'').split(/\n\n+/).map(p=>'<p'+_dirAttr(p)+'>'+escH(p).replace(/\n/g,'<br>')+'</p>').join('');
   if(type==='email'||type==='message'){
-    const w=_apvOut(a), from=w?(w.ready?_apvFrom(w):''):r.from, to=w?w.to:(r.to||a.destination||''), row=(k,v,none,c)=>`<div class="pvw-mail-row${c||''}"><span class="pvw-mail-k">${escH(k)}</span>${v?`<span>${escH(v)}</span>`:`<span class="pvw-mail-none">${escH(none)}</span>`}</div>`;
+    const w=_apvOut(a), from=w?(w.ready?_apvFrom(w):''):r.from, to=w?w.to:(r.to||a.destination||''), row=(k,v,none,c)=>`<div class="pvw-mail-row${c||''}"><span class="pvw-mail-k">${escH(k)}</span>${v?`<span${_ownAttr(v)}>${escH(v)}</span>`:`<span class="pvw-mail-none">${escH(none)}</span>`}</div>`;
     return `<div class="pvw-frame email"><div class="pvw-mail">
       <div class="pvw-mail-hd">
         ${row(T('Sender'), from, T('Sender not selected'))}
@@ -2716,7 +2716,7 @@ function _apvFrame(a){
       <tbody>${/* EVERY CHANGE, NOT THE FIRST SIXTY (Build 21 audit AMV21-96): an
         approval covers all of them, so all of them can be read - in a box
         that scrolls rather than a page that grows without end. */ ''}${rows.map(x=>`<tr><td>${escH(x.field||'')}</td><td class="old">${escH(x.old==null?'-':x.old)}</td><td class="new">${escH(x.new==null?'-':x.new)}</td></tr>`).join('')||`<tr><td colspan="3" class="pvw-empty-cell">${escH(T('The changes are not listed.'))}</td></tr>`}</tbody></table></div>
-      ${rows.length>12?`<div class="pvw-data-count">${escH(T('All {0} changes are listed above - scroll to read every one.').replace('{0}', rows.length.toLocaleString()))}</div>`:''}</div>`;
+      ${rows.length>12?`<div class="pvw-data-count">${escH(T('All {0} changes are listed above - scroll to read every one.').replace('{0}', rows.length.toLocaleString(_loc())))}</div>`:''}</div>`;
   }
   // report / doc / generic
   return `<div class="pvw-frame doc"><div class="pvw-doc">${r.title?`<h1>${escH(r.title)}</h1>`:''}<div class="pvw-doc-body">${par(r.body||a.preview)}</div></div></div>`;
@@ -2771,8 +2771,8 @@ function apvPreview(id){
   // Shell + skeleton first (real progressive render; iframe results keep the skeleton until load).
   r.innerHTML=`<div class="ov pvw-ov" id="pvw-bg"><div class="pvw" role="dialog" aria-modal="true" aria-label="${escH(T('Preview and approve'))}">
     <header class="pvw-top">
-      <button class="pvw-back" data-dact="apvClose" aria-label="${escH(T('Back'))}">← <span>${escH(T('Back'))}</span></button>
-      <div class="pvw-top-mid"><span class="pvw-top-ic">${_safeIcon(a.icon||'✉️')}</span><span class="pvw-top-t">${escH(a.title)}</span></div>
+      <button class="pvw-back" data-dact="apvClose" aria-label="${escH(T('Back'))}"><span class="flip" aria-hidden="true">←</span> <span>${escH(T('Back'))}</span></button>
+      <div class="pvw-top-mid"><span class="pvw-top-ic">${_safeIcon(a.icon||'✉️')}</span><span class="pvw-top-t"${_ownAttr(a.title)}>${escH(a.title)}</span></div>
       <div class="pvw-top-r"><span class="pvw-mode wait">${escH(T('Needs approval'))}</span></div>
     </header>
     <div id="pvw-mount">${_apvSkeleton()}</div>
@@ -2960,7 +2960,7 @@ function apvEdit(id){
   const act=_apvAction(a), held=_apvHeld(a), mail=act.verb==='mail'&&!held, d=_apvLetter(a), w=_apvOut(a);
   r.innerHTML=`<div class="ov ape-ov" id="ape-bg"><div class="ape" role="dialog" aria-modal="true" aria-label="${escH(T('Edit this draft'))}">
     <header class="ape-top">
-      <button class="pvw-back ape-back" data-dact="apvClose" aria-label="${escH(T('Back'))}">← <span>${escH(T('Back'))}</span></button>
+      <button class="pvw-back ape-back" data-dact="apvClose" aria-label="${escH(T('Back'))}"><span class="flip" aria-hidden="true">←</span> <span>${escH(T('Back'))}</span></button>
       <div class="ape-top-t">${escH(T('Edit this draft'))}</div>
     </header>
     <div class="ape-body">

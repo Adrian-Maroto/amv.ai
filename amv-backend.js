@@ -14660,12 +14660,16 @@ function _autoCostUSD(usage, ek){
    (see below) and a second copy of it is a second place for that history to
    repeat quietly. */
 const _autoMailEsc = (t)=>String(t).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+/* Each paragraph reads its own way (_rtlAttr): an Arabic result had its full stops at
+   the wrong end of every line. */
 function _autoMailHtml(out){
-  return _autoMailEsc(out)
+  return String(out).split('\n\n').map(p => '<p' + _rtlAttr(p) + ' style="margin:0 0 12px;line-height:1.6;color:#333">' + _autoMailLines(p) + '</p>').join('');
+}
+function _autoMailLines(p){
+  return _autoMailEsc(p)
     .replace(/^### (.*)$/gm,'<h3 style="margin:18px 0 6px;font-size:15px">$1</h3>')
     .replace(/^## (.*)$/gm,'<h2 style="margin:20px 0 8px;font-size:17px">$1</h2>')
     .replace(/\*\*(.+?)\*\*/g,'<b>$1</b>')
-    .replace(/\n\n/g,'</p><p style="margin:0 0 12px;line-height:1.6;color:#333">')
     .replace(/\n/g,'<br>');
 }
 
@@ -14696,9 +14700,8 @@ async function _autoEmailBatch(env, email, entries){
   const sections = list.map((e, i) => {
     const label = String((e.item && e.item.detail) || 'Background job').slice(0, 80);
     return (i > 0 ? '<hr style="border:none;border-top:1px solid #eee;margin:22px 0">' : '')
-      + '<h2 style="margin:0 0 8px;font-size:16px">' + _autoMailEsc(label) + '</h2>'
-      + '<div style="font-size:14px"><p style="margin:0 0 12px;line-height:1.6;color:#333">'
-      + _autoMailHtml(e.out) + '</p></div>';
+      + '<h2' + _rtlAttr(label) + ' style="margin:0 0 8px;font-size:16px">' + _autoMailEsc(label) + '</h2>'
+      + '<div style="font-size:14px">' + _autoMailHtml(e.out) + '</div>';
   }).join('');
   const html = _emailShell(
     list.length + ' updates from your background jobs',
@@ -14741,8 +14744,8 @@ async function _autoEmailResult(env, email, item, out, say){
   const appUrl = String(env.APP_URL || env.APP_ORIGIN || '').replace(/\/$/, '');
   const html = _emailShell(
     isResearch ? 'Your research watch' : 'Your scheduled update',
-    '<p style="margin:0 0 12px;font-size:13px;color:#777">You asked AMV to check on: <b>'+esc(label)+'</b></p>'+
-    '<div style="font-size:14px"><p style="margin:0 0 12px;line-height:1.6;color:#333">'+htmlBody+'</p></div>',
+    '<p style="margin:0 0 12px;font-size:13px;color:#777">You asked AMV to check on: <b'+_rtlAttr(label)+'>'+esc(label)+'</b></p>'+
+    '<div style="font-size:14px">'+htmlBody+'</div>',
     appUrl ? { label: 'Open in AMV', url: appUrl + '/?via=email' } : null,
     '<hr style="border:none;border-top:1px solid #eee;margin:16px 0"><p style="margin:0;font-size:11px;color:#999">You set up this recurring check in AMV. Manage or stop it anytime in the Tasks tab.</p>',
     'Automated update from AMV.'
@@ -32112,12 +32115,12 @@ async function gamePage(request, env, id) {
   const nonce = _randId(16);
   const title = _shareEsc(g.title || 'Game');
   const qs = (g.prompts || []).map(p =>
-    '<div class="q" data-q="' + _shareEsc(p.id) + '">' +
+    '<div class="q" data-q="' + _shareEsc(p.id) + '"' + _rtlAttr(p.text) + '>' +
       '<div class="qt">' + _shareEsc(p.text) + '</div>' +
       (Array.isArray(p.options) && p.options.length
         ? '<div class="opts">' + p.options.map(o =>
             '<button type="button" class="opt" data-v="' + _shareEsc(o) + '">' + _shareEsc(o) + '</button>').join('') + '</div>'
-        : '<input class="ans" maxlength="280" placeholder="Your answer">') +
+        : '<input class="ans" maxlength="280" dir="auto" placeholder="Your answer">') +
     '</div>').join('');
 
   const html = '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
@@ -32143,9 +32146,9 @@ async function gamePage(request, env, id) {
     '.row:last-child{border-bottom:0}.win{color:#7dd88f;font-weight:600}' +
     '.foot{margin-top:28px;color:#9aa0aa;font-size:12px;text-align:center}' +
     '</style></head><body><div class="wrap">' +
-    '<h1>' + title + '</h1>' +
+    '<h1' + _rtlAttr(g.title) + '>' + title + '</h1>' +
     '<p class="sub" id="sub">Join to play. No account needed.</p>' +
-    '<div id="joinbox"><input class="nick" id="nick" maxlength="24" placeholder="Your name" autocomplete="off">' +
+    '<div id="joinbox"><input class="nick" id="nick" maxlength="24" dir="auto" placeholder="Your name" autocomplete="off">' +
     '<button class="go" id="joinbtn">Join</button></div>' +
     '<div id="playbox" hidden>' + qs + '<button class="go" id="send">Send answers</button></div>' +
     '<div id="resbox" hidden></div>' +
@@ -32160,7 +32163,7 @@ async function gamePage(request, env, id) {
     'function post(n,b){return fetch("/v1/game/"+n,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(b)}).then(function(r){return r.json().catch(function(){return{}})})}' +
     'function vals(){var o={};document.querySelectorAll(".q").forEach(function(q){var k=q.getAttribute("data-q");var s=q.querySelector(\'.opt[aria-pressed="true"]\');var i=q.querySelector(".ans");var v=s?s.getAttribute("data-v"):(i?i.value:"");if(v)o[k]=v});return o}' +
     'document.querySelectorAll(".opts").forEach(function(g){g.addEventListener("click",function(e){var b=e.target.closest(".opt");if(!b)return;g.querySelectorAll(".opt").forEach(function(x){x.setAttribute("aria-pressed","false")});b.setAttribute("aria-pressed","true")})});' +
-    'function showResults(g){var h="";Object.keys(g.results&&g.results.tally||{}).forEach(function(k){var t=g.results.tally[k];h+=\'<div class="res"><div class="qt">\'+esc(t.text)+\'</div>\';(t.ranked||[]).forEach(function(r,i){h+=\'<div class="row"><span class="\'+(i===0&&!t.tied?"win":"")+\'">\'+esc(r.value)+\'</span><span>\'+r.votes+\'</span></div>\'});h+="</div>"});$("resbox").innerHTML=h;$("resbox").hidden=false;$("playbox").hidden=true;$("joinbox").hidden=true;$("sub").textContent=(g.results?g.results.answered:0)+" answered";}' +
+    'function showResults(g){var h="";Object.keys(g.results&&g.results.tally||{}).forEach(function(k){var t=g.results.tally[k];h+=\'<div class="res"><div class="qt" dir="auto">\'+esc(t.text)+\'</div>\';(t.ranked||[]).forEach(function(r,i){h+=\'<div class="row"><span dir="auto" class="\'+(i===0&&!t.tied?"win":"")+\'">\'+esc(r.value)+\'</span><span>\'+r.votes+\'</span></div>\'});h+="</div>"});$("resbox").innerHTML=h;$("resbox").hidden=false;$("playbox").hidden=true;$("joinbox").hidden=true;$("sub").textContent=(g.results?g.results.answered:0)+" answered";}' +
     'function esc(s){var d=document.createElement("div");d.textContent=String(s==null?"":s);return d.innerHTML}' +
     'function refresh(){return post("state",{id:ID,token:tok}).then(function(d){var g=d&&d.game;if(!g)return;if(g.state==="revealed"){showResults(g);return}' +
     'if(tok){$("joinbox").hidden=true;$("playbox").hidden=false;' +
@@ -32909,7 +32912,7 @@ async function sharePage(request, env, id){
   const turns = rec.msgs.map(m =>
     '<div class="m ' + (m.r === 'u' ? 'u' : 'a') + '">' +
       '<div class="who">' + (m.r === 'u' ? 'Asked' : 'AMV') + '</div>' +
-      (m.r === 'u' ? '<div class="t">' + _shareEsc(m.c) + '</div>' : '<div class="t md">' + _shareMd(m.c) + '</div>') + '</div>').join('');
+      (m.r === 'u' ? '<div class="t"' + _rtlAttr(m.c) + '>' + _shareEsc(m.c) + '</div>' : '<div class="t md"' + _rtlAttr(m.c) + '>' + _shareMd(m.c) + '</div>') + '</div>').join('');
 
   const html = '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
     '<meta name="viewport" content="width=device-width,initial-scale=1">' +
@@ -32939,11 +32942,11 @@ async function sharePage(request, env, id){
     '.who{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:#8a8a92;margin-bottom:6px}' +
     '.t{white-space:pre-wrap;word-wrap:break-word;overflow-wrap:anywhere}' +
     '.md{white-space:normal}.md>:first-child{margin-top:0}.md>:last-child{margin-bottom:0}.md p,.md ul,.md ol,.md blockquote,.md pre,.md table{margin:0 0 12px}' +
-    '.md h2,.md h3,.md h4{line-height:1.3;margin:18px 0 8px}.md h2{font-size:19px}.md h3{font-size:17px}.md h4{font-size:15px}.md ul,.md ol{padding-left:22px}.md li{margin:3px 0}' +
+    '.md h2,.md h3,.md h4{line-height:1.3;margin:18px 0 8px}.md h2{font-size:19px}.md h3{font-size:17px}.md h4{font-size:15px}.md ul,.md ol{padding-inline-start:22px}.md li{margin:3px 0}' +
     '.md a{color:#5784da}.md code{font:13px ui-monospace,SFMono-Regular,Menlo,monospace;background:rgba(127,127,140,.16);padding:1px 5px;border-radius:5px}' +
-    '.md pre{overflow:auto;padding:12px;border-radius:10px;background:rgba(127,127,140,.12)}.md pre code{background:none;padding:0}' +
-    '.md blockquote{border-left:3px solid rgba(127,127,140,.4);padding-left:12px;color:inherit;opacity:.85}' +
-    '.md table{border-collapse:collapse;display:block;overflow-x:auto}.md th,.md td{border:1px solid rgba(127,127,140,.3);padding:6px 10px;text-align:left}.md .pc{font-style:italic;opacity:.8}' +
+    '.md pre{direction:ltr;text-align:left;overflow:auto;padding:12px;border-radius:10px;background:rgba(127,127,140,.12)}.md pre code{background:none;padding:0}' +
+    '.md blockquote{border-inline-start:3px solid rgba(127,127,140,.4);padding-inline-start:12px;color:inherit;opacity:.85}' +
+    '.md table{border-collapse:collapse;display:block;overflow-x:auto}.md th,.md td{border:1px solid rgba(127,127,140,.3);padding:6px 10px;text-align:start}.md .pc{font-style:italic;opacity:.8}' +
     '.foot{margin-top:34px;padding-top:20px;border-top:1px solid #26262b;font-size:13.5px;color:#8a8a92}' +
     '.foot a{color:#5784da}' +
     '.rep{margin-top:14px}.rep summary{cursor:pointer;color:#5784da;min-height:44px;display:flex;align-items:center}' +
@@ -32952,7 +32955,7 @@ async function sharePage(request, env, id){
     '</style></head><body><div class="wrap">' +
     '<div class="top"><span class="brand">AMV.AI</span>' +
     '<a class="cta" href="' + _shareEsc(base) + '">Try AMV free</a></div>' +
-    '<h1>' + title + '</h1>' + turns +
+    '<h1' + _rtlAttr(rec.title || first) + '>' + title + '</h1>' + turns +
     /* Two things this footer has to do. Sell AMV - and be straight about what
        the page is. The transcript was uploaded by whoever made the link; AMV
        cannot verify that it is unedited, so the page must not present it as
@@ -35756,10 +35759,14 @@ async function _userEvent(env, request, email, kind, detail, opts) {
     const dev = _deviceLabel(request); if (dev) ev.dev = dev;
     if (cf.country) ev.country = String(cf.country).slice(0, 2);
     if (detail && typeof detail === 'object') {
-      // Only short, non-identifying extras - this record is shown back to the user.
-      for (const k of ['plan', 'from', 'to', 'reason', 'count']) {
+      /* Only short extras that name nobody else - this record is shown back to the user.
+         Which way renewal was turned, how somebody got in, the end of the new phone number,
+         which passkey, which shop and how much were all sent here and dropped, so the list
+         said "changed" and could not say how (found Dec 22). */
+      for (const k of ['plan', 'from', 'to', 'reason', 'count', 'via', 'with', 'name', 'endsWith', 'store', 'total', 'amount', 'currency', 'host']) {
         if (detail[k] != null) ev[k] = String(detail[k]).slice(0, 40);
       }
+      if (typeof detail.on === 'boolean') ev.on = detail.on;
     }
     const key = `alog:${em}`;
     let list = [];
@@ -49353,7 +49360,7 @@ const EVERYDAY_BY_COUNTRY = {
 
   DE: [
     { id: 'de_kuendigung', icon: '✂️', title: 'Kündigungsfristen before they auto-renew', needs: 'Email',
-      desc: 'A contract that is not cancelled inside its notice period renews for another full term. This finds the last day.',
+      desc: 'A contract that is not cancelled inside its notice period simply goes on. This finds the last day.',
       prompt: 'Find contracts and subscriptions in mail: mobile, internet, electricity, gas, gym, insurance, streaming and memberships. For each: the provider, the contract start, the minimum term, the notice period stated, the automatic renewal term, and therefore the LAST DAY on which notice can be given. Order by that last day, soonest first, and flag anything inside the next six weeks. State the required form of notice where the contract gives it. This is the single date that matters, so give it explicitly for each contract rather than describing the period.' },
     { id: 'de_nebenkosten', icon: '🏠', title: 'Nebenkostenabrechnung and rent changes', needs: 'Email',
       desc: 'The annual settlement can be a refund or a demand, and both have a window in which they can be questioned.',
@@ -50983,9 +50990,9 @@ const EVERYDAY_BY_COUNTRY = {
   ],
 
   PY: [
-    { id: 'py_set', icon: '🧾', title: 'SET declarations and the calendar by RUC', needs: 'Email',
+    { id: 'py_set', icon: '🧾', title: 'DNIT declarations and the calendar by RUC', needs: 'Email',
       desc: 'Filing dates are set by the last digit of the RUC.',
-      prompt: 'Find Subsecretaría de Estado de Tributación correspondence in mail. Report declarations due with the period and the deadline, noting the date is set by the last digit of the RUC so it differs per taxpayer, and give days remaining. Collect facturas with issuer, RUC and amount and total them. Flag any notice requiring a response with the penalty it states. Report documents and dates only.' },
+      prompt: 'Find correspondence from the Dirección Nacional de Ingresos Tributarios (DNIT, formerly the SET) in mail. Report declarations due with the period and the deadline, noting the date is set by the last digit of the RUC before its check digit, so it differs per taxpayer, and give days remaining. Collect facturas with issuer, RUC and amount and total them. Flag any notice requiring a response with the penalty it states. Report documents and dates only.' },
     { id: 'py_ips', icon: '🏦', title: 'IPS contributions and cover', needs: 'Email',
       desc: 'Contributions that carry medical cover as well as a pension record.',
       prompt: 'Find IPS correspondence and statements in mail. Report contributions by month with the base and the employee and employer portions, and flag any month where a deduction appears on a payslip in the mail but no matching contribution appears in the statement, since cover depends on the record. Report any change to the rate with its effective month.' },
@@ -54939,6 +54946,15 @@ async function sourcePreview(request, env) {
    ══════════════════════════════════════════════════════════════════════════ */
 const EMAIL_LANGS = new Set(['en', 'es', 'zh', 'hi', 'ar', 'pt', 'fr', 'de', 'ja', 'ru', 'id', 'bn', 'ur', 'tr', 'vi', 'it', 'ko', 'ta']);
 const EMAIL_RTL = new Set(['ar', 'ur']);
+/* The attribute for a piece of an email or a shared page that reads right to left, by the rule the page
+   uses (_dirOf, 04-i18n.js): most of its words decide, and the first one when they are
+   nearly even. Nothing for any other text. */
+const _RTL_LETTER = /[\u0590-\u08FF\uFB1D-\uFDFF\uFE70-\uFEFC]/;
+function _rtlAttr(text) {
+  const w = String(text || '').slice(0, 6000).replace(/https?:\/\/\S+|\S+@\S+|`[^`\n]*`/g, ' ').match(/[\p{L}\p{M}]+/gu) || [];
+  const r = w.filter(x => _RTL_LETTER.test(x)).length / (w.length || 1);
+  return r >= .5 || (r > .15 && _RTL_LETTER.test(w[0])) ? ' dir="rtl"' : '';
+}
 function _emailLang(request, said) {
   try {
     const s = String(said || '').toLowerCase().trim();

@@ -2,7 +2,7 @@
 
 <!-- Generated from docs/capabilities.json by tools/capabilities-doc.mjs on every build. Edit the registry, not this page. -->
 
-86 capabilities are built. Each names the code that does it and the test that proves it; the gate fails if either is missing. The settings column is read from that code on every build: what it reads directly, shown on the go-live screen as on or off. 7 more are planned and listed at the end.
+87 capabilities are built. Each names the code that does it and the test that proves it; the gate fails if either is missing. The settings column is read from that code on every build: what it reads directly, shown on the go-live screen as on or off. 7 more are planned and listed at the end.
 
 ## Accounts
 
@@ -214,6 +214,12 @@
 | A job started by a request from another service, at an address of its own | `src/worker/70-hooks.js` | - | `worker/another-service-can-start-a-job.test.mjs` |
 | A job that accepts only requests signed by GitHub, Stripe, Slack or AMV's standard, with a time window, no replay and a day's overlap when the secret changes | `src/worker/70-hooks.js`, `src/crew/mission-control.js` | - | `worker/a-signed-request-proves-its-sender.test.mjs`, `e2e/require-a-signed-request-to-start-a-job.test.mjs` |
 | When a matching message is posted in Slack, a job runs - from the person's own Slack app, signed with its Signing Secret, bots ignored | `src/worker/70-hooks.js`, `src/crew/mission-control.js` | - | `worker/a-slack-message-starts-a-job.test.mjs`, `e2e/require-a-signed-request-to-start-a-job.test.mjs` |
+
+## ui
+
+| What | Built in | Reads these settings | Proved by |
+|---|---|---|---|
+| Arabic, Urdu, Hebrew and Persian read the right way round: every screen is the mirror of the English one, and each text reads its own way in chat, in Word, Excel and PowerPoint files, in a job's email and on a shared page | `src/app/04-i18n.js`, `src/office/office.js`, `src/worker/76-email-words.js` | - | `worker/the-sheet-says-start-and-end.test.mjs`, `e2e/a-right-to-left-page-is-the-mirror-of-the-other.test.mjs`, `e2e/each-text-reads-its-own-way.test.mjs`, `e2e/an-arabic-answer-opens-right-in-word-and-excel.test.mjs`, `worker/a-result-email-and-a-shared-page-read-the-right-way.test.mjs` |
 
 ## Voice
 

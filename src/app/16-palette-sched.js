@@ -247,7 +247,7 @@ function _aaRefresh(){
   const runTxt=_AUTOAPP.run==='once' ? 'for the first run only'
              : _AUTOAPP.run==='capped' ? ('at most '+_aaCapOf(_AUTOAPP.cap)+' times a day')
              : 'for every run';
-  const untilTxt=_AUTOAPP.until?(' until '+new Date(_AUTOAPP.until+'T00:00:00').toLocaleDateString()):'';
+  const untilTxt=_AUTOAPP.until?(' until '+new Date(_AUTOAPP.until+'T00:00:00').toLocaleDateString(_loc())):'';
   /* One calm sentence about what will happen, and one about what will not.
      No warnings that change as the user types - a box that starts flashing at
      the word "buy" makes the product feel dangerous rather than careful. */
@@ -277,8 +277,8 @@ function openCowork(){
         <div class="cw-ws" id="cw-ws">
           <div class="cw-ws-lead">AMV can do this with or without files. Adding files (a spreadsheet, PDF, doc - anything) just lets it work on your actual content. <b>Not sure? Skip this</b> - just describe what you want above.</div>
           <div class="cw-ws-actions">
-            <button type="button" class="btn bs" id="cw-upload">📎 Add files</button>
-            <button type="button" class="btn bs" id="cw-folder">📁 Use a whole folder</button>
+            <button type="button" class="btn bs" id="cw-upload">Add files</button>
+            <button type="button" class="btn bs" id="cw-folder">Use a whole folder</button>
             <input type="file" id="cw-files" multiple style="display:none">
           </div>
           <div class="cw-ws-note" id="cw-ws-note"></div>
@@ -331,7 +331,7 @@ function openCowork(){
           <div class="rr-status"><span class="rr-dot" id="rr-dot"></span><span id="auto-status" class="auto-status">Working…</span></div>
           <div class="rr-prog"><div class="rr-prog-bar"><span id="rr-bar"></span></div><span id="rr-prog-lbl"></span></div>
           <div class="rr-controls">
-            <button type="button" id="rr-pause" data-dact="_rrTogglePause">⏸ Pause</button>
+            <button type="button" id="rr-pause" data-dact="_rrTogglePause">Pause</button>
             <button type="button" id="rr-add" data-dact="_rrAddInstruction">Add instruction</button>
             <button type="button" class="btn" id="auto-stop">Cancel</button>
           </div>
@@ -761,7 +761,7 @@ function _schedEdit(id, drawn){
   const domOpts = Array.from({length:31},(_,i)=>`<option value="${i+1}"${(i+1)===dom?' selected':''}>${i>=28?escH(_tf('{0} (or the month\u2019s last day)', i+1)):i+1}</option>`).join('');
   r.innerHTML=`<div class="ov ape-ov" id="sce-bg"><div class="ape" role="dialog" aria-modal="true" aria-label="${escH(T('Edit this job'))}">
     <header class="ape-top">
-      <button class="pvw-back ape-back" data-dact="apvClose" aria-label="${escH(T('Back'))}">← <span>${escH(T('Back'))}</span></button>
+      <button class="pvw-back ape-back" data-dact="apvClose" aria-label="${escH(T('Back'))}"><span class="flip" aria-hidden="true">←</span> <span>${escH(T('Back'))}</span></button>
       <div class="ape-top-t">${escH(T('Edit this job'))}</div>
     </header>
     <div class="ape-body">
@@ -915,7 +915,7 @@ function _hourLabel(h, m){ return ((h%12)||12)+':'+String(m||0).padStart(2,'0')+
 const _DOWNAMES=['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function _schedHuman(){
   const t='at '+_hourLabel(_SCHED.hour);
-  if(_SCHED.cad==='later'){ const at=_laterAt(_SCHED); return at ? new Date(at).toLocaleDateString([], { weekday:'long', month:'short', day:'numeric' })+' '+t : '(pick a day)'; }
+  if(_SCHED.cad==='later'){ const at=_laterAt(_SCHED); return at ? new Date(at).toLocaleDateString(_loc(), { weekday:'long', month:'short', day:'numeric' })+' '+t : '(pick a day)'; }
   if(_SCHED.cad==='daily') return 'Every day '+t;
   if(_SCHED.cad==='weekly'){ const ds=_SCHED.days.slice().sort().map(d=>_DOWNAMES[d]); return (ds.length?ds.join(', '):'(pick days)')+' '+t; }
   if(_SCHED.cad==='monthly') return 'Day '+_SCHED.dom+' of each month '+t;

@@ -889,3 +889,23 @@ the repository.
     cut. Not the middle option of a vaguer "use AMV responsibly": a rule that
     names nothing cannot be enforced, and the first suspension made under it
     is the one somebody wins an argument about.
+28. **Decided Dec 22 (owner) - what chat makes, and what it does not say.** In the main chat
+    a page is one card: it opens on its preview, and Code beside it holds all of its code.
+    Never a second card for its script or styles, and never its code running past while it
+    is written. Under it, one question about the thing itself. Nothing in chat says "Open
+    this in Coding", "Open in Coding" or "Open in Studio": Coding is better for coding work,
+    a website included, and Studio for design, and people know the difference. Studio and
+    Coding keep their own arrangement.
+29. **Decided Dec 22 (owner) - everything finished goes to main.** "For the waiting on me you don't have
+    to wait, I want all always pushed to main so I can always refresh and make changes." So a finished,
+    checked piece is pushed the moment it is ready, without asking. It says nothing about what the Dec 21
+    approval already leaves with the owner: charging anybody other than what the screen says, deleting
+    people's data, giving an outside party new access, publishing in the owner's name, or loosening a
+    check that decides what ships.
+30. **Decided Dec 22 (owner) - what the screens look and behave like.** The spending limits are hidden
+    while AMV may not pay for anything. The arrow on the plan pages names the page it goes back to, one
+    step at a time, and AMV.AI at the top left goes to the chat (instead of the one "Back to chat" of
+    audit row A122). The chats are one list under "Recents", without periods and without icons. The
+    sidebar is 240 pixels. Small grey words never stand over a group of things. Two weights of
+    lettering, quiet titles. Every screen says it is on its way: AMV's mark on a first load, a thin line
+    on the way to another section, rows where a list will be.

@@ -17497,3 +17497,98 @@ read, one that had stopped working and the owner's own off switch were each refu
 could have been deleted with every suite still green.
 **Rule:** the list of what must refuse is written from the code, line by line, and each line is
 broken once. A guard that was read and found right is not yet a guard that is tested.
+
+## 766 (Dec 22) - corrected on top, side by side with the fault
+
+Arabic and Urdu were turned round by twenty-six rules added after the ones they corrected. Each was
+right when it was written. Then the first rule changed and the correction did not: a list lost its
+numbers off the edge of the screen, a menu opened away from its button, a close button sat on a
+title. Twenty-six corrections had to know what seven hundred rules said.
+**Rule:** say it once, in a way that is true both ways: start and end, never left and right. The
+seven hundred were converted by a script that also converts back, and gives the old sheet to the
+letter: that is the proof English did not move. A suite refuses the next side written into the sheet.
+
+## 767 (Dec 22) - every check passed, and it was the wrong way round
+
+On screen, uncovered, big enough, in the person's language: the Arabic page passed all of it with a
+switch that slid out of its track. None of those checks knows where a thing should stand.
+**Rule:** find the page that is known to be right and measure against it. The same words laid out
+both ways must be mirror images, every element of them, on every screen: 359 kinds of thing were
+not, and none had been reported. The same comparison with yesterday's page proves nothing else moved.
+
+## 768 (Dec 22) - the first letter is not the direction
+
+The browser offers to choose a text's direction by its first letter. "AMV" is how half of all
+Arabic sentences about AMV begin, so those would have read as English, and an empty box on an Arabic
+page would have turned to the left.
+**Rule:** a convenient setting is measured on the sentences people really write before it is used.
+Most of the words decide here, the first only when they are nearly even, and a text that sits inside
+another keeps to that one until it is clearly something else. The rule is written twice, in the page
+and in the server, and a suite gives both the same sentences.
+
+## 769 (Dec 22) - it passed because the thing was not there yet
+
+A check for unlabelled fields failed beside others and passed alone, so it was called unsteady. It
+was right when it failed: a field had no label. When it passed, the form had not been drawn, and a
+form that is not there has no faults. The mirror test did the same with switches that a redraw had
+turned off again.
+**Rule:** before a check counts what is wrong, it counts what it is looking at. "Fails sometimes"
+is read as "sometimes it sees the page", not as noise.
+
+## 770 (Dec 22) - the rule was there, and it had lost
+
+Opening a page from an answer covers a third of the screen, and a rule in the sheet moved the chat
+aside for it. A later layer said `margin:0!important` for the same box, for a reason of its own, and
+from that day the page lay over half of the message box, in every language, on every computer up to
+1600 wide. It also stayed there over the next chat and over Crew. The page itself had seven suites;
+all of them looked at the page, and none at what was behind it.
+**Rule:** whatever opens over something is measured together with what it opens over, and again
+after the person has gone somewhere else. In a sheet made of layers, reading that a rule exists says
+nothing about whether it wins.
+
+## 771 (Dec 22) - a line as tall as English
+
+Labels in the bottom bar had a line exactly as tall as their letters, and the box cut off the rest.
+In English there is no rest. In Hindi, Bengali, Arabic and Urdu it was the top or the bottom of
+every word.
+**Rule:** a box that cuts what does not fit gets a line tall enough for every script AMV speaks,
+and it is measured by the ink of the letters, not by the size of the box.
+
+## 772 (Dec 22) - the check that slowed down everything it checked
+
+The owner asked why simple things took hours. Measured over a day: the complete set of tests ran here,
+on four processors, for an hour at a time, while the work went on beside it - and every build, picture
+and single test took two to four times as long as on a quiet machine. It ran fourteen times. The suites
+share nothing with each other, so ten machines somewhere else do the same in eight minutes.
+**Rule:** the full set runs where nobody is working. Here: the quick check, the server suites, and the
+browser suites that touch what changed. And before calling anything slow, measure it alone.
+
+## 773 (Dec 22) - every new heading one step heavier than its neighbour
+
+Six hundred rules in the sheet asked for 600, 650, 700 or 750. None was chosen for the page: each new
+part was made a little bolder than what stood beside it, so that it would read as a heading there, and
+after a year everything was a heading. The owner saw it at once: "too thick and weird".
+**Rule:** weights and sizes are a short closed list for the whole interface (two weights; a title, a
+section, a card), and a test reads the sheet for any other. A thing that does not stand out is moved or
+given room, never thickened.
+
+## 774 (Dec 22) - a swallowed error is an empty screen
+
+One picture was taken out of the Tasks list and one mention of it stayed behind. The page threw, the
+throw was caught, and Tasks stood there empty, saying nothing - which looks exactly like having no tasks.
+**Rule:** where building a screen can fail, the screen says so and offers to try again. A catch that
+keeps a page standing owes the person a sentence.
+
+## 775 (Dec 22) - what opens it must close it
+
+The account button opened its menu and pressing it again opened it again; the way out was to press
+somewhere else, which nobody is told.
+**Rule:** a button that opens something closes it on the second press, and says which it will do
+(`aria-expanded`).
+
+## 776 (Dec 22) - a button is not dressed by the page
+
+`font-family` does not reach buttons, inputs and lists by itself: the browser gives them its own. One
+menu in Arial sat in a page in Inter for weeks, and "it looks off" was the only report.
+**Rule:** the sheet's first line about type names the form controls too, and the typeface is measured on
+what is drawn, not read from the sheet.

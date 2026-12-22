@@ -393,10 +393,10 @@ const nf = await page.evaluate(() => {
   setTab('some-nonexistent-page');
   const vc = (document.getElementById('set-modal') || document.getElementById('vc'));
   const txt = vc ? vc.textContent : '';
-  return { has404: /404/.test(txt), hasTitle: /Page not found/i.test(txt),
+  return { hasTitle: /Page not found/i.test(txt),
            hasWayBack: !!(vc && vc.querySelector('button')) };
 });
-ok(nf.has404 && nf.hasTitle, 'an unknown route shows a 404 "Page not found" view', nf);
+ok(nf.hasTitle, 'an unknown route says "Page not found", in words (Dec 22: no big 404 over it)', nf);
 ok(nf.hasWayBack, 'with a button to get back');
 
 /* The bottom-left sidebar "glitch": in collapsed rail mode the footer (user
@@ -550,7 +550,9 @@ await page.evaluate(() => {
   const f = document.createElement('iframe'); f.style.display = 'none'; document.body.appendChild(f);
   window.fetch = f.contentWindow.fetch.bind(window); f.remove();
 });
-await page.evaluate(() => { saveStr('amv_lang','ar'); if(typeof _translateUI==='function') _translateUI(); });
+/* Through the one way there is to change it (_setLanguage, Dec 22): the screen is made
+   again in the language, so putting the setting back by hand restored nothing. */
+await page.evaluate(() => { _setLanguage('ar'); });
 /* The Arabic pack is fetched when Arabic is chosen (it no longer ships inside
    the page), so this waits for it to arrive - bounded, so a pack that never
    comes fails the check below rather than hanging it. */
@@ -572,7 +574,7 @@ ok(navCount >= 4, 'there is a nav to translate', navCount);
 ok(ar.navArabic === navCount,
    'every sidebar nav entry is translated to Arabic', { translated: ar.navArabic, of: navCount });
 
-await page.evaluate(() => { saveStr('amv_lang','en'); if(typeof _translateUI==='function') _translateUI(); });
+await page.evaluate(() => { _setLanguage('en'); });
 await new Promise(r => setTimeout(r, 200));
 const en = await page.evaluate(() => {
   const dir = document.documentElement.dir;

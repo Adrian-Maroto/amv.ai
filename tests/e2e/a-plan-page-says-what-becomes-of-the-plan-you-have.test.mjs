@@ -85,7 +85,7 @@ section('In somebody’s own language, and on a phone');
   const p = await open('elite', 'pro', credit(1355));
   ok(p.wide <= 0, 'nothing runs off a phone', p.wide);
   await speak('es'); const es = await open('elite', 'pro', credit(1355));
-  ok(es.figure === 'unos $13.55' && /^Tu plan Pro termina cuando empieza Élite\. Lo que no hayas usado/.test(es.say), 'Spanish', [es.figure, es.say]);
+  ok(es.figure.replace(/\u00a0/g, ' ') === 'unos 13,55 US$' && /^Tu plan Pro termina cuando empieza Élite\. Lo que no hayas usado/.test(es.say), 'Spanish', [es.figure, es.say]);
   const n = await open('elite', 'pro', { ok: true, credit: null, why: 'used' }); ok(/^Has usado todo lo que Pro incluye este mes/.test(n.say), 'and the reason too', n.say);
   await speak('en'); await page.setViewportSize({ width: 1280, height: 860 });
 }

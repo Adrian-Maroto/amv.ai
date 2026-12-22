@@ -69,7 +69,7 @@
     const h = Math.min(menu.scrollHeight, 360), below = innerHeight - r.bottom - 8, above = r.top - 8;
     const up = below < h && above > below;
     menu.style.maxHeight = Math.max(120, Math.min(360, up ? above : below)) + 'px';
-    menu.style.left = Math.max(8, Math.min(r.left, innerWidth - menu.offsetWidth - 8)) + 'px';
+    menu.style.left = _menuX(r, menu.offsetWidth);
     menu.style.top = (up ? Math.max(8, r.top - menu.offsetHeight - 4) : r.bottom + 4) + 'px';
     let at = -1;
     function mark(i){
@@ -114,9 +114,9 @@
       + 'background:var(--s1);border:1px solid var(--bd);border-radius:var(--r-md);box-shadow:var(--sh-lg);font:inherit;font-size:var(--t-sm);color:var(--tx);overscroll-behavior:contain}'
       + '.amv-sel-i{display:flex;align-items:center;gap:8px;min-height:32px;padding:0 10px 0 6px;border-radius:var(--r-sm);cursor:pointer;white-space:nowrap}'
       + '.amv-sel-i.cur{background:var(--s3)}.amv-sel-i.off{color:var(--dim);cursor:default}'
-      + '.amv-sel-k{flex:none;width:16px;text-align:center;color:var(--accent);font-weight:600}'
+      + '.amv-sel-k{flex:none;width:16px;text-align:center;color:var(--accent);font-weight:500}'
       + '.amv-sel-t{overflow:hidden;text-overflow:ellipsis}'
-      + '.amv-sel-g{padding:8px 10px 4px 28px;font-size:var(--t-xs);font-weight:600;color:var(--dim)}'
+      + '.amv-sel-g{padding:8px 10px 4px 28px;font-size:var(--t-base);font-weight:500;color:var(--tx)}'
       + '@media (forced-colors:active){.amv-sel-i.cur{outline:2px solid Highlight}}';
     document.head.appendChild(st);
   }

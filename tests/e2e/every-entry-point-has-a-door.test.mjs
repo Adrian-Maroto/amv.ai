@@ -39,7 +39,11 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 /* The page, and the parts of it fetched when they are opened (the sell form,
    a team owner's company sign-in): a door in one of those is still a door.
    The list is the build's own, so a file split out later is read here too. */
-const bundle = ['app.js', ...pageScriptFiles().map(f => f.published)].map(f => readFileSync(join(ROOT, f), 'utf8')).join('\n');
+const scripts = ['app.js', ...pageScriptFiles().map(f => f.published)].map(f => readFileSync(join(ROOT, f), 'utf8')).join('\n');
+/* And the page's own markup (Dec 22): "Recents" is a button written in the shell, so the one place
+   that names what it does is there. Without its scripts, styles and comments: only a tag is a door. */
+const shell = readFileSync(join(ROOT, 'index.html'), 'utf8').replace(/<!--[\s\S]*?-->/g, '').replace(/<(script|style)\b[\s\S]*?<\/\1>/g, '');
+const bundle = scripts + '\n' + shell;
 
 /* Deliberately on window, and deliberately not a door. Each says which it is,
    because "internal API" is the excuse this check would rot into if it were

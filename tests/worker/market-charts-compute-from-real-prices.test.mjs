@@ -24,7 +24,7 @@ import { ok, section, report, done } from '../lib/assert.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const win = { T: (s) => s };
-vm.runInNewContext(readFileSync(join(ROOT, 'public', 'market.js'), 'utf8'), { window: win, Intl, Date, Math, JSON, Number, String, Array, Object, Set, Map, isFinite, parseInt, parseFloat });
+vm.runInNewContext(readFileSync(join(ROOT, 'public', 'market.js'), 'utf8'), { window: win, _loc: () => 'en-US', Intl, Date, Math, JSON, Number, String, Array, Object, Set, Map, isFinite, parseInt, parseFloat });
 const M = win._amvMarket;
 const near = (a, b, e) => a != null && Math.abs(a - b) <= (e || 1e-9);
 const bar = (t, o, h, l, c, v) => ({ t, o, h, l, c, v: v == null ? 1 : v });

@@ -9,7 +9,7 @@
 
      node scripts/i18n-approve.mjs            approve the packs as they are now
      node scripts/i18n-approve.mjs --check    say what changed, write nothing */
-import { readFileSync, writeFileSync } from 'fs';
+import { readFileSync, writeFileSync, readdirSync } from 'fs';
 import { createHash } from 'crypto';
 import { fileURLToPath } from 'url';
 import { dirname, join } from 'path';
@@ -20,10 +20,16 @@ export const CRITICAL = /\b(password|passkey|passkeys|recovery codes?|authentica
 export const FILE = join(ROOT, 'docs', 'i18n-critical.json');
 export const fp = (t) => createHash('sha256').update(String(t)).digest('hex').slice(0, 12);
 
+/* What a country's own jobs say ("Boletos and PIX due this week") is in the languages of
+   that country only (src/i18n/local). They describe somebody's bills, not what AMV does
+   with their money, and a-countrys-own-jobs-are-in-its-language reads every one. */
+export const LOCAL = {};
+for (const f of readdirSync(join(ROOT, 'src/i18n/local'))) if (f !== 'spoken.json') for (const k of Object.keys(JSON.parse(readFileSync(join(ROOT, 'src/i18n/local', f), 'utf8')))) (LOCAL[k] = LOCAL[k] || []).push(f.slice(0, -5));
+
 export function current(){
   const packs = Object.fromEntries(LANGS.map(l => [l, JSON.parse(readFileSync(join(ROOT, 'i18n', l + '.json'), 'utf8'))]));
   const keys = new Set();
-  for (const l of LANGS) for (const k of Object.keys(packs[l])) if (CRITICAL.test(k)) keys.add(k);
+  for (const l of LANGS) for (const k of Object.keys(packs[l])) if (CRITICAL.test(k) && !(LOCAL[k] && LANGS.some(x => !(k in packs[x])))) keys.add(k);
   const out = {};
   for (const k of [...keys].sort()) out[k] = Object.fromEntries(LANGS.map(l => [l, packs[l][k] == null ? null : fp(packs[l][k])]));
   return out;

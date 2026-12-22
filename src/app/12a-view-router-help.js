@@ -349,7 +349,7 @@ function _usageShapeBand(){
            /* Worked out from the plan's own number - "one every nine seconds"
               was Pro's figure, printed for every plan. */
            escH(T('{0} messages a month is about {1} a minute, eight hours a day, every day. It exists as an anti-abuse ceiling - not as the thing you ration.')
-             .replace('{1}', perMin.toLocaleString()).replace('{0}', _msgMonthLabel(shown))))+
+             .replace('{1}', perMin.toLocaleString(_loc())).replace('{0}', _msgMonthLabel(shown))))+
     '</div>'+
     '<p class="ushape-f">Every one of these is checked on the server before a request runs, '+
       'and where you stand is always under Settings, Plan &amp; billing.</p>'+
@@ -364,12 +364,10 @@ function render404View(){
   const vc=$('vc'); if(!vc) return;
   vc.innerHTML=
     '<div class="sv fi"><div class="vi nf-wrap">'+
-      '<div class="nf-code">404</div>'+
       '<h2 class="nf-title">Page not found</h2>'+
       '<p class="nf-sub">The page you\u2019re looking for doesn\u2019t exist or may have moved.</p>'+
       '<div class="nf-actions">'+
         '<button class="btn bp" data-stab="chat">Go to chat</button>'+
-        '<button class="btn bs" data-stab="dashboard">Home</button>'+
       '</div>'+
     '</div></div>';
 }
@@ -406,7 +404,7 @@ function _faqsLoad(){
 function renderHelpView(){
   const vc=$('vc'); if(!vc) return;
   const stand=renderHelpView;
-  vc.innerHTML='<div class="sv fi"><div class="vi vi-help"><p class="vsub" id="faq-loading" role="status">'+escH(T('Loading…'))+'</p></div></div>';
+  vc.innerHTML='<div class="sv fi"><div class="vi vi-help"><div class="vsub" id="faq-loading">'+_waitRows(6)+'</div></div></div>';
   _faqsLoad().then(ok=>{
     if(S.tab!=='help') return;
     if(ok && window.renderHelpView!==stand){ window.renderHelpView(); return; }

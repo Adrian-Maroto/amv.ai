@@ -81,7 +81,9 @@ const teen = await page.evaluate(() => {
 });
 ok(/18\+|and over/.test(teen.txt), 'the pane says money features are adults only', teen.txt.slice(0, 120));
 ok(teen.limits === false, 'and does not offer limits it would refuse to honour');
-ok(/Family/.test(teen.txt), 'it points at the family route instead of just saying no');
+/* It used to end "An adult can add you to their Family". Family has been closed
+   to new families since Dec 16, so that was a door with a wall behind it. */
+ok(/Everything else in AMV keeps working/.test(teen.txt) && !/add you to their/i.test(teen.txt), 'it says what still works, and offers no way round that is closed', teen.txt.slice(-200));
 
 section('An adult can set limits, and contradictory ones are refused');
 await page.evaluate(() => { AMVCompliance.setBirthYear(1990); renderSetPane(); });
@@ -102,7 +104,7 @@ const bad2 = await page.evaluate(() => {
   document.getElementById('mf-save-limits').click();
   return document.getElementById('mf-limits-say').textContent;
 });
-ok(/monthly ceiling/i.test(bad2), 'a single purchase larger than the whole month is refused', bad2);
+ok(/larger than your whole monthly maximum/i.test(bad2), 'a single purchase larger than the whole month is refused', bad2);
 
 const good = await page.evaluate(() => {
   document.getElementById('mf-auto').value = '25';

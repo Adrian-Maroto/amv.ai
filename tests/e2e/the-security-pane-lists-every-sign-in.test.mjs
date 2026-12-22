@@ -38,7 +38,7 @@ section('Every sign-in is listed; this one is marked and has no Sign out');
   await openSecurity();
   const rows = await page.evaluate(() => [...document.querySelectorAll('#sess-list .sess-row')].map(r => ({ text: r.textContent, end: !!r.querySelector('[data-sess-end]'), current: r.classList.contains('sess-current') })));
   ok(rows.length === 2, 'both sign-ins appear', rows);
-  ok(/Chrome on Android/.test(rows[0].text) && /Portugal/.test(rows[0].text) && /h ago/.test(rows[0].text) && rows[0].end, 'the phone, with where and when, and a Sign out', rows[0]);
+  ok(/Chrome on Android/.test(rows[0].text) && /Portugal/.test(rows[0].text) && /hours? ago/.test(rows[0].text) && rows[0].end, 'the phone, with where and when, and a Sign out', rows[0]);
   ok(/Safari on Mac/.test(rows[1].text) && /This device/.test(rows[1].text) && !rows[1].end && rows[1].current, 'this laptop, marked, without one', rows[1]);
   ok(!/cannot list your other devices/i.test(await page.evaluate(() => document.body.innerText)), 'the old "cannot list" line is gone, because it can');
 }

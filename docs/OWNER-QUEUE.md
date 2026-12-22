@@ -653,6 +653,64 @@ payments are off on the live site.
     the dead one. It replaces it now, with everything the old one was allowed to do.
 36. **Next in Crew:** a letter that cancels a subscription is still handed to your mail app. It
     could go out the same way as a job's draft: from your own mailbox, at your press.
+37. **(Done Dec 22.) Arabic, Urdu, Hebrew and Persian read the right way round.** Lists had lost
+    their numbers off the edge, table columns touched, a close button sat on a title, menus opened
+    away from their buttons, and a sentence in Arabic on an English screen had its full stop at the
+    wrong end. The whole app is the mirror of the English one now, each text reads its own way
+    wherever it is, and so do Word, Excel and PowerPoint files, the emails a job sends and the pages
+    a share link opens. English did not move: 30,000 things on 37 screens were compared before and
+    after. Checked by me, not yet by somebody who reads these languages.
+38. **(Done Dec 22.) A page opened from an answer leaves the chat its room.** It lay over half of the
+    message box on every computer up to 1600 wide, in every language, and stayed there over the
+    next chat, a new one, Crew and Settings. The chat stands beside it now, the menu shows its icons
+    while there is little room, and it closes when you leave its chat. On a phone and a small tablet
+    it is the whole screen. Its words and its share window are in the person's language.
+39. **Still in English only, for people without an account:** the page a shared game opens on, and
+    the one that says a link is no longer there.
+
+### Asked for on Dec 22, by voice (two messages)
+To be done when the work above is finished, in the owner's own order.
+
+40. **(Done Dec 22.) The spending limits show only while AMV may pay for something.** Set to "AMV will not pay for
+    anything", the limits hide; switched on again, they come back as they were. With paying off,
+    no sentence and no notice may say that AMV buys anything under $50 on its own.
+41. **(Done Dec 22.) Every screen shows that it is loading.** On the first visit, on a refresh and on the way to
+    another section, so it is clear that something happened. Look up what the leading assistants
+    do before choosing how.
+42. **(Done Dec 22.) The arrow says where it goes.** From paying for a plan it says "Back to plans" and goes
+    there; from the plans it says "Back to chat". The AMV.ai name at the top left goes to the chat
+    from both.
+43. **Integrations is never empty, and finds everything.** The most used services in the world
+    come first; "See more" brings the rest and, further down, those of the different countries.
+    The country picker goes. The sentence about signing in at the service itself and giving AMV a
+    key goes too. The search finds every service that lets an app connect this way: press Connect,
+    say yes on the service's own site, come back to AMV and read "Connected". Safely, or not at all.
+    (Seen by the owner: "No connections are offered here yet.")
+44. **(Done Dec 22.) The button at the top right closes what it opened** when it is pressed again.
+45. **(Done Dec 22.) The sidebar is a little narrower.**
+46. **(Done Dec 22.) The chats are one list, under one heading.** (First asked by voice, then with a photo of
+    another assistant's side bar: "It should look more like this for recents. Not that big ... I
+    don't like the separation either. All chats together.") "Recents", white and the same size as
+    the names under it, with an arrow that folds the list. The names are white, with no icon
+    beside them, and there is no "Today" or "Previous 30 days" between them. A pinned chat is on
+    top of the same list.
+47. **(Done Dec 22.) No tiny grey labels anywhere.** "Anything that looks like that with that font looks vibe
+    coded on AMV." Small grey words standing over a group of things become a heading in the size
+    of what is under them, or go.
+48. **(Done Dec 22.) Titles are quiet.** "You see how 'your code' looks so big? Or in Crew the main thing
+    looks bolded and big? All around AMV there are these things that look too thick and weird. It
+    should look minimalistic: professional." Two weights in the whole interface: what is read, and,
+    one step heavier, what has a name or does something. A page's title is 20 pixels, a section's 16,
+    a card's 14, and nothing is smaller than 11 (`the-sheet-has-two-weights`, `the-interface-is-quiet`).
+49. **Text messages go.** "Remove text messages."
+50. **(Standing.) Everything goes to main, always:** "I want all always pushed to main so I can always
+    refresh and make changes." Nothing finished waits for a yes any more (docs/OWNER-DECISIONS.md).
+51. **(Done Dec 22.) The same work, faster.** "It's taking hours to do something ... find out where you
+    are taking so long and what you can do to fix it. I want the same effort and results, just faster."
+    Measured over 24 hours: the complete check ran on the machine the work is done on, an hour each time,
+    and made everything beside it two to four times slower. It runs on ten GitHub machines now, about
+    eight minutes, with the same tests and the same strictness; here only what touches the change is run.
+52. **Stop before the full audit** (the owner, Dec 22): finish what is on this list, then stop and say so.
 
 ## How this queue is used
 - Nothing here starts until the earlier Coding/Design audit work is done AND

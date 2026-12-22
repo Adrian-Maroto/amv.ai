@@ -199,7 +199,7 @@ function _renderProjectPanel(id){
     + '<p class="pj-note">' + escH(ws.team ? T('Shared with your team: every chat in this project, theirs and yours, can read them.') : T('Kept on this device. Chats here can read them; other devices see the project without them.'))
       + (!files.length ? '' : used > PROJ_CTX_CHARS
         ? ' ' + Math.round(used / 1000) + 'k ' + escH(T('characters, more than one message holds: each message is sent the passages that match it best.'))
-        : ' ' + (used < 1000 ? used.toLocaleString() : Math.round(used / 1000) + 'k') + ' / ' + Math.round(PROJ_CTX_CHARS / 1000) + 'k ' + escH(T('characters sent with each message.'))) + '</p>'
+        : ' ' + (used < 1000 ? used.toLocaleString(_loc()) : Math.round(used / 1000) + 'k') + ' / ' + Math.round(PROJ_CTX_CHARS / 1000) + 'k ' + escH(T('characters sent with each message.'))) + '</p>'
     + (files.length ? files.map(f => '<div class="shelf-row"><div class="shelf-t"><div class="shelf-name">' + escH(f.name) + '</div>'
         + '<div class="shelf-meta">' + escH(f.summary || (Math.round(String(f.text || '').length / 1000) + 'k ' + T('characters'))) + '</div></div>'
         + '<div class="shelf-acts"><button type="button" class="btn mc-mini ghost" data-pj-rm="' + escH(f.id) + '">' + escH(T('Remove')) + '</button></div></div>').join('')

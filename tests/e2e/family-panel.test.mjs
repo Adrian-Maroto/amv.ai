@@ -71,8 +71,8 @@ section('A parent sees who they carry, and what they can spend');
   const t = await view();
   ok(/kid@x\.com/.test(t), 'the child is listed by account', /kid@x/.test(t));
   ok(/Monthly limit/.test(t), 'with the money control on the same screen');
-  ok(/Can buy things/.test(t), 'and buying');
-  ok(/Can take money out/.test(t), 'and taking money out');
+  ok(!/Can buy things|marketplace/i.test(t), 'and no switch for a marketplace that is gone');
+  ok(/Can take out money from anything they sell/.test(t), 'and taking money out');
   ok(/1 of 5 accounts used/.test(t), 'and how many places are left', t.match(/\d of \d accounts/));
 
   /* Counted PER endpoint. The pane makes two independent requests now - the
@@ -106,7 +106,7 @@ section('Both sides are told what a parent cannot see');
   await serve(CHILD);
   await settle();
   const kid = await view();
-  ok(/You are in p@x\.com’s family/.test(kid), 'the child is told whose family they are in', /You are in/.test(kid));
+  ok(/You are in the family of p@x\.com/.test(kid), 'the child is told whose family they are in', /You are in/.test(kid));
   ok(/Your conversations/.test(kid), 'and that their conversations are theirs');
   ok(/Only they can change these/.test(kid), 'and who to ask, which is the only action they have');
   const canEdit = await page.evaluate(() => !!document.querySelector('[data-fam-save]'));

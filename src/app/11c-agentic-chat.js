@@ -931,7 +931,7 @@ async function _amvRunTool(name, input, onStatus, ctx){
       let html = await aiCompleteLong(input.spec, sys, {
         max_tokens:16000,
         model:_sectionModel('code'),
-        onProgress:(p)=>onStatus && onStatus('Building\u2026 '+p.lines.toLocaleString()+' lines')
+        onProgress:(p)=>onStatus && onStatus('Building\u2026 '+p.lines.toLocaleString(_loc())+' lines')
       });
       html = String(html||'').replace(/^```[a-z]*\n?/i,'').replace(/```\s*$/,'').trim();
       if(!/<html|<!doctype/i.test(html)) html = '<!DOCTYPE html><html><body>'+html+'</body></html>';
@@ -943,7 +943,7 @@ async function _amvRunTool(name, input, onStatus, ctx){
       }catch(e){
         card='<iframe sandbox="allow-scripts" class="chat-live" data-amv-preview="'+escH(html)+'"></iframe>';
       }
-      return { text:'Built it. A live, working version is shown to the user - they can open, edit, and download it.', render:card };
+      return { text:'Built it. The user has one card that opens it working, with its code under Code, and can change and download it. Do not write its code in your reply. Say in one to three short sentences what you made and what is in it, then ask one question about the thing itself.', render:card };
     }
 
     if(name === 'connect_account'){

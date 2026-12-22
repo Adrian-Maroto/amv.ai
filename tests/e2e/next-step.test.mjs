@@ -11,19 +11,22 @@ const app = await bootApp({ tab: 'chat', user: { name: 'Alice', email: 'alice@x.
 const { page, errors } = app;
 
 const LONG = 'A thorough answer. '.repeat(40);
-const CODE = 'Here is the implementation.\n\n```js\n' + 'const x = 1;\n'.repeat(60) + '```\n\nThat should do it.';
+const SMALL = 'Here is the implementation.\n\n```js\n' + 'const x = 1;\n'.repeat(6) + '```\n\nThat should do it. ' + LONG;
+const CARD = 'Here is the implementation.\n\n```js\n' + 'const x = 1;\n'.repeat(60) + '```\n\nThat should do it. ' + LONG;
+const PAGE = 'I made a page.\n\n```html\n<!DOCTYPE html>\n<html><head><title>Bakery</title></head><body>' + 'x'.repeat(900) + '</body></html>\n```\n\nWhen do you open?';
+const CHART = LONG + '\n\n```chart\n{"type":"bar","title":"T","labels":["a","b"],"series":[{"name":"s","values":[1,2]}]}\n```';
 
 section('It only fires when the exchange has earned it');
-const matches = await page.evaluate(([long, code]) => ({
+const matches = await page.evaluate(([long, chart]) => ({
   news:   (_nextStepFor('what is the latest news on the election', long) || {}).kind,
-  code:   (_nextStepFor('write me a rate limiter', code) || {}).kind,
+  drawn:  (_nextStepFor('what is the latest news on the election', chart) || {}).kind,
   jobs:   (_nextStepFor('help me write a cover letter for a part time job', long) || {}).kind,
   crew:   (_nextStepFor('research the top five suppliers and then compare their pricing for each of them', long) || {}).kind,
   plain:  _nextStepFor('what is the capital of France', long),
   short:  _nextStepFor('what is the latest news', 'Not much happened.'),
-}), [LONG, CODE]);
+}), [LONG, CHART]);
 ok(matches.news === 'daily', 'a question about today offers to have it ready every morning', matches.news);
-ok(matches.code === 'dev', 'an answer containing real code offers to open it in Dev', matches.code);
+ok(matches.drawn === 'daily', 'and so does one with a chart in it, which is not code', matches.drawn);
 ok(matches.jobs === 'jobs', 'a job-hunting question offers Job Hunt', matches.jobs);
 ok(matches.crew === 'crew', 'a multi-part goal offers Crew', matches.crew);
 ok(matches.plain === null, 'an ordinary question gets NOTHING - silence is the default', matches.plain);
@@ -56,69 +59,13 @@ ok(suppressed.error === false, 'not after an error - that would be tone deaf');
 ok(suppressed.cut === false, 'not under an answer that was cut off');
 ok(suppressed.streaming === false, 'and not while it is still being written');
 
-section('Accepting it does real work, not a description of the work');
-const ran = await page.evaluate((code) => {
-  newChat();
-  // Start from an empty project so what arrives is unambiguous.
-  Object.keys(_DEV.project).forEach(p => delete _DEV.project[p]);
-  _DEV.activePath = '';
-  setMsgs([{ r: 'u', c: 'write me a rate limiter' }, { r: 'a', c: code }]);
-  renderChatMsgs();
-  document.querySelector('[data-next-go]').click();
-  const files = _devProjectFiles();
-  return { tab: S.tab, mode: (typeof _buildMode === 'function' ? _buildMode() : ''),
-           files, body: files.length ? _DEV.project[files[0]].content : '' };
-}, CODE);
-/* Studio, Dev and Lab are sections of one Build surface now rather than three
-   sidebar entries, so the tab is `build` and WHICH of the three is the mode.
-   The property is unchanged - the offer has to land on the code surface with
-   the code in it - so it is checked on the thing that now carries it. */
-/* Dec 10: Build became Script (code) and Studio (design), each a tab of its
-   own, so the code surface the offer promised is the `script` tab. */
-ok(ran.tab === 'script', 'the Dev offer opens Script, the code surface', ran.tab);
-ok(ran.mode === 'code', 'in the code section, which is what the offer promised', ran.mode);
-/* It used to do ONLY that, and the offer says Dev "keeps the files, runs them,
-   and lets you keep building on them" - so somebody who accepted it arrived at
-   an empty Dev with none of their code in it. Switching tabs is not the work. */
-ok(ran.files.length === 1, 'and the code from the answer is really there', ran.files);
-ok(/main\.js$/.test(ran.files[0] || ''), 'named for what it is', ran.files[0]);
-ok(/const x = 1;/.test(ran.body), 'with the actual contents, not a placeholder', ran.body.slice(0, 40));
-
-section('Opening in Dev never overwrites a file already in the project');
+section('What was made stands alone (owner, Dec 22: "remove Open this in Coding")');
 {
-  /* Adding to somebody's open project must not silently replace what they are
-     working on - the worst possible outcome for a convenience button. */
-  const r = await page.evaluate((code) => {
-    /* Back to chat and into a fresh conversation FIRST - leaving the Dev tab
-       reloads the project, so seeding it before the switch would be undone. */
-    setTab('chat');
-    newChat();
-    Object.keys(_DEV.project).forEach(p => delete _DEV.project[p]);
-    _devSetFile('main.js', 'MY OWN WORK');
-    setMsgs([{ r: 'u', c: 'write me a rate limiter' }, { r: 'a', c: code }]);
-    renderChatMsgs();
-    document.querySelector('[data-next-go]').click();
-    return { files: _devProjectFiles(), mine: (_DEV.project['main.js'] || {}).content };
-  }, CODE);
-  ok(r.mine === 'MY OWN WORK', 'the existing file is untouched', r.mine);
-  ok(r.files.length === 2, 'and the new code lands beside it', r.files);
-}
-
-section('A table is not code, and is not offered as code');
-{
-  /* stats/compare/steps/choices are fenced blocks that render as interactive
-     components. Counting them as code offered "Open this in Dev" on a
-     comparison table, and would then have written that table into a project as
-     a source file. */
-  const r = await page.evaluate(() => {
-    const tbl = 'Here is how they compare.\n\n```compare\n' +
-      JSON.stringify({ columns: ['A', 'B'], rows: [{ label: 'Price', values: ['$9', '$19'] }] }) +
-      '\n```\n\n' + 'Some more explanation. '.repeat(50);
-    return { offer: _nextStepFor('compare these two plans for me', tbl),
-             blocks: _nextStepBlocks(tbl).length };
-  });
-  ok(r.blocks === 0, 'a rendered block is not counted as code', r.blocks);
-  ok(!r.offer || r.offer.kind !== 'dev', 'so no Dev offer is made for it', r.offer);
+  /* A page, a program or a few lines of code: its card or its box is all there is under the words,
+     whatever else the question says - "with prices" is not a reason to have it every morning. */
+  const r = await page.evaluate((all) => all.map((a) => { newChat(); setMsgs([{ r: 'u', c: 'plan a page for my bakery with the latest prices, then a menu for every day of the week' }, { r: 'a', c: a }]); renderChatMsgs();
+    return [_nextStepFor('make a page with prices', a), document.querySelectorAll('.next-step').length, /open this/i.test(document.getElementById('cm').innerText)]; }), [SMALL, CARD, PAGE]);
+  ok(r.every(([offer, lines, says]) => offer === null && lines === 0 && !says), 'no offer under it, and nothing says "Open this"', r);
 }
 
 section('The daily offer creates a genuine background automation');
@@ -175,20 +122,19 @@ ok(off.flag === '1', 'the choice is remembered');
 section('No JavaScript errors');
 section('A reply the user cut short earns nothing');
 {
-  /* Stop leaves a truncated answer. Offering to open half a file in Dev would
-     carry the truncation forward into a real project. */
+  /* Stop leaves half an answer, and half an answer has earned nothing. */
   // An earlier section turns suggestions off for good; clear that first, or
   // this would pass for the wrong reason.
   await page.evaluate(() => { saveStr('amv_nextstep_off', ''); const c = getCurConv(); if (c) c._nextShown = []; });
   const html = await page.evaluate(() => _nextStepHTML([
-    { r: 'u', c: 'build me a complete todo app with a backend and a database and tests' },
-    { r: 'a', _stopped: true, c: '```js\n' + 'const x = 1;\n'.repeat(90) + '```\n' + 'more '.repeat(200) },
+    { r: 'u', c: 'what is the latest news on the election' },
+    { r: 'a', _stopped: true, c: 'more '.repeat(200) },
   ]));
   ok(html === '', 'a stopped answer offers no next step', JSON.stringify(html).slice(0, 60));
 
   const finished = await page.evaluate(() => _nextStepHTML([
-    { r: 'u', c: 'build me a complete todo app with a backend and a database and tests' },
-    { r: 'a', c: '```js\n' + 'const x = 1;\n'.repeat(90) + '```\n' + 'more '.repeat(200) },
+    { r: 'u', c: 'what is the latest news on the election' },
+    { r: 'a', c: 'more '.repeat(200) },
   ]));
   ok(finished.includes('next-step'), 'while the same answer, finished, does', finished.slice(0, 40));
 }

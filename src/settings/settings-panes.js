@@ -30,7 +30,7 @@ function _activeSessionsHTML(){
     const live=!!(window.AMV_API && AMV_API.live && AMV_API.hasSession);
     return '<div class="ss2"><h3>'+escH(T('Where you are signed in'))+'</h3>'+
       '<div class="set-sub" style="margin-top:-2px;margin-bottom:12px">'+escH(T('Every browser and app signed in to your account. Sign one out if you do not recognise it - it stops working within a minute.'))+'</div>'+
-      '<div id="sess-list" class="sess-list" aria-live="polite">'+(live?'<div class="set-sub">'+escH(T('Loading…'))+'</div>':'')+'</div>'+
+      '<div id="sess-list" class="sess-list" aria-live="polite">'+(live?_waitRows(2):'')+'</div>'+
       '<button class="btn bs" id="signout-others" style="margin-top:12px;font-size:var(--t-sm)"'+(live?'':' disabled')+'>'+escH(T('Sign out everywhere'))+'</button>'+
       '<div class="set-sub" style="margin-top:8px">'+escH(live
         ? T('Ends every session on your account, including this one. You will be asked to sign in again.')
@@ -49,13 +49,12 @@ async function _loadSignIns(){
     host.innerHTML='<div class="set-sub">'+escH(T('AMV could not read your sign-ins just now.'))+' <button type="button" class="skill-link" id="sess-retry">'+escH(T('Try again'))+'</button></div>';
     on($('sess-retry'),'click',_loadSignIns); return;
   }
-  const ago=ts=>{ const s=(Date.now()-ts)/1000; return s<120?T('active now'):s<3600?Math.round(s/60)+' '+T('min ago'):s<86400?Math.round(s/3600)+' '+T('h ago'):Math.round(s/86400)+' '+T('days ago'); };
-  const day=ts=>{ try{ return new Date(ts).toLocaleDateString([], { month:'short', day:'numeric', year:'numeric' }); }catch(e){ return ''; } };
-  const where=c=>{ try{ return c ? new Intl.DisplayNames([document.documentElement.lang||'en'], { type:'region' }).of(c) : ''; }catch(e){ return c||''; } };
+  const ago=ts=>(Date.now()-ts)/1000<120?T('active now'):amvAgo(ts);
+  const day=ts=>{ try{ return new Date(ts).toLocaleDateString(_loc(), { month:'short', day:'numeric', year:'numeric' }); }catch(e){ return ''; } };
   const rows=list.sessions.map(x=>'<div class="sess-row'+(x.current?' sess-current':'')+'"><div class="sess-txt">'+
-      '<div class="sess-name">'+escH(x.device||T('Unknown browser'))+(x.current?' <span class="sess-badge">'+escH(T('This device'))+'</span>':'')+'</div>'+
-      '<div class="sess-meta">'+escH([where(x.country), T('signed in')+' '+day(x.created), x.current?'':ago(x.seen)].filter(Boolean).join(' · '))+'</div></div>'+
-      (x.current?'':'<button type="button" class="btn bs sess-end" data-sess-end="'+escH(x.id)+'" data-sess-name="'+escH(x.device||T('Unknown browser'))+'">'+escH(T('Sign out'))+'</button>')+'</div>');
+      '<div class="sess-name">'+escH(_devSay(x.device)||T('Unknown browser'))+(x.current?' <span class="sess-badge">'+escH(T('This device'))+'</span>':'')+'</div>'+
+      '<div class="sess-meta">'+escH([_regionSay(x.country), _tf('signed in {0}',day(x.created)), x.current?'':ago(x.seen)].filter(Boolean).join(' \u00b7 '))+'</div></div>'+
+      (x.current?'':'<button type="button" class="btn bs sess-end" data-sess-end="'+escH(x.id)+'" data-sess-name="'+escH(_devSay(x.device)||T('Unknown browser'))+'">'+escH(T('Sign out'))+'</button>')+'</div>');
   host.innerHTML=(rows.join('')||'<div class="set-sub">'+escH(T('No sign-ins recorded yet. This device appears here the next time it renews its sign-in, within the hour.'))+'</div>')
     +(list.current?'':'<div class="set-sub" style="margin-top:8px">'+escH(T('This browser signed in before AMV kept this list; it appears here within the hour.'))+'</div>');
   host.querySelectorAll('[data-sess-end]').forEach(b=>on(b,'click',async()=>{
@@ -238,10 +237,15 @@ function _renderSetPaneInner0(only, into){
      the pane now falls back to the same one, so the two cannot disagree. */
   if(_KNOWN_SET_PANES.indexOf(sp)<0){ S.settingsPane='account'; sp='account'; }
   if(_wantSection){
+    /* It lands ONCE. A section drawn again where you already are - a sync
+       arriving, the plan, a language chosen - scrolled back to its heading and
+       took the focus with it, every time (Dec 22). */
+    const landing = _asked!==_setPaneShown || _setLayerFresh;
     setTimeout(()=>{ try{
       const t=document.getElementById('set-sec-'+_wantSection);
       if(t){ const d=t.closest('details'); if(d) d.open=true; }
-      if(t) t.scrollIntoView({ block:'start', behavior:'auto' });
+      /* A folded part is found by the line that opens it: that line is its title. */
+      if(t && landing) (t.closest('details.set-fold') || t).scrollIntoView({ block:'start', behavior:'auto' });
       /* WHERE YOU LANDED IS WHAT IT SAYS (Build 24 audit A24). Projects opened
          inside Account with the menu and the phone's picker saying only
          "Account". The picker now reads "Account › Projects", the menu item
@@ -254,7 +258,7 @@ function _renderSetPaneInner0(only, into){
         const lbl=document.querySelector('#set-picker .set-picker-lbl'); if(lbl) lbl.textContent=T(par.label)+' \u203a '+sub;
         const nb=document.querySelector('.sn-btn.on'); if(nb){ nb.setAttribute('aria-current','page'); nb.setAttribute('aria-label', T(par.label)+', '+sub); }
         if(h && h.tagName !== 'SUMMARY'){ if(!h.hasAttribute('tabindex')) h.setAttribute('tabindex','-1'); }
-        try{ h.focus({ preventScroll:true }); }catch(e){}
+        if(landing) try{ h.focus({ preventScroll:true }); }catch(e){}
       }
     }catch(e){} }, 60);
   } else {
@@ -294,10 +298,10 @@ function _renderSetPaneInner0(only, into){
         '<div style="display:flex;align-items:center;gap:17px;margin-bottom:16px;flex-wrap:wrap">'+
           '<div style="position:relative;flex-shrink:0">'+
             '<div id="pfp-c" style="width:72px;height:72px;border-radius:50%;background:var(--accent-soft);display:flex;align-items:center;justify-content:center;overflow:hidden;border:1px solid rgba(255,255,255,.1);cursor:pointer;transition:background-color .2s,border-color .2s,color .2s,box-shadow .2s,transform .2s,opacity .2s">'+pfpHtml+'</div>'+
-            '<div id="pfp-edit" style="position:absolute;bottom:0;right:0;width:22px;height:22px;background:var(--s2);border:1px solid var(--bd);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:var(--t-xs);transition:background-color .12s,border-color .12s,color .12s,box-shadow .12s,transform .12s,opacity .12s">&#x270F;</div>'+
+            '<div id="pfp-edit" style="position:absolute;bottom:0;inset-inline-end:0;width:22px;height:22px;background:var(--s2);border:1px solid var(--bd);border-radius:50%;display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:var(--t-xs);transition:background-color .12s,border-color .12s,color .12s,box-shadow .12s,transform .12s,opacity .12s">&#x270F;</div>'+
             '<input type="file" id="pfp-fi" accept="image/*" style="display:none">'+
           '</div>'+
-          '<div><div style="font-size:var(--t-lg);font-weight:700;letter-spacing:-.3px">'+escH(S.user&&S.user.name?S.user.name:'Guest')+'</div>'+
+          '<div><div style="font-size:var(--t-lg);font-weight:500;letter-spacing:-.3px">'+escH(S.user&&S.user.name?S.user.name:'Guest')+'</div>'+
           '<div style="font-size:var(--t-sm);color:var(--mu);margin-top:2px">'+escH(S.user&&S.user.email?S.user.email:'')+'</div>'+
           '<span class="badge '+(S.user&&S.user.provider==='google'?'bb':'bg3')+'" style="margin-top:7px">'+(S.user&&S.user.provider==='google'?'Google Account':'Email Account')+'</span></div>'+
         '</div>'+
@@ -353,10 +357,10 @@ function _renderSetPaneInner0(only, into){
         '<div class="set-sub" id="acct-push-msg" role="status" aria-live="polite" style="margin:6px 0 0"></div>' : '')+
         ((window.AMV_API && AMV_API.live && AMV_API.hasSession) ?
         '<div class="prv-pref-t" style="margin-top:18px">'+escH(T('Email me about'))+'</div>'+
-        '<div id="acct-mail-kinds" aria-live="polite"><div class="set-sub">'+escH(T('Loading…'))+'</div></div>'+
+        '<div id="acct-mail-kinds" aria-live="polite">'+_waitSpin()+'</div>'+
         '<div class="set-sub" style="margin:6px 0 0">'+escH(T('Emails about your account\u2019s security always come - they are how you find out it changed.'))+'</div>' : '')+
       '</div>'+
-      ((window.AMV_API && AMV_API.live && AMV_API.hasSession) ? '<div id="sec-mfa" aria-live="polite"><div class="ss2"><h3>'+escH(T('Passkeys'))+'</h3><div class="set-sub">'+escH(T('Loading…'))+'</div></div></div>' : '')+
+      ((window.AMV_API && AMV_API.live && AMV_API.hasSession) ? '<div id="sec-mfa" aria-live="polite"><div class="ss2"><h3>'+escH(T('Passkeys'))+'</h3>'+_waitSpin()+'</div></div>' : '')+
       _activeSessionsHTML();
     _pushPrefInit();
     _mailKindsLoad();
@@ -394,7 +398,7 @@ function _renderSetPaneInner0(only, into){
     on($('signout-others'),'click',()=>{
       const msg=$('sess-msg');
       if(!(window.AMV_API && AMV_API.live && AMV_API.hasSession)){
-        if(msg) msg.textContent='Not connected to the AMV backend, so there are no server sessions to end. Nothing was changed.';
+        if(msg) msg.textContent=T('This device is not signed in to AMV\u2019s server, so there was nothing to sign out of. Nothing was changed.');
         return;
       }
       _actSignOutEverywhere('sess-msg');
@@ -442,7 +446,7 @@ function _renderSetPaneInner0(only, into){
       '<h2 class="set-title">Security</h2>'+
       '<div class="set-sub">Manage your password and account security.</div>'+
       (S.user&&S.user.provider==='google'?
-        '<div class="ss2"><p style="font-size:var(--t-base);color:var(--mu)">Signed in with Google. Manage your password at <a href="https://myaccount.google.com" target="_blank" rel="noopener noreferrer" style="color:var(--accent-txt)">myaccount.google.com</a>.</p></div>':
+        '<div class="ss2"><p style="font-size:var(--t-base);color:var(--mu)">'+escH(T('You sign in with Google, so your password is changed in your Google account:'))+' <a href="https://myaccount.google.com" target="_blank" rel="noopener noreferrer" dir="ltr" style="color:var(--accent-txt)">myaccount.google.com</a></p></div>':
         '<div class="ss2"><h3>Password</h3>'+
           '<div class="br2"><div><div class="opt-name">Change your password</div><div class="opt-desc">'+
             escH(T('We\u2019ll email a 6-digit code to {email}. No need to remember your current one.')).replace('{email}', ()=>'<bdi data-no-i18n>'+escH((S.user&&S.user.email)||'')+'</bdi>')+'</div></div>'+
@@ -515,7 +519,7 @@ function _renderSetPaneInner0(only, into){
             ', and an ad-blocker would do the same. Add the host to <code>script-src</code> (and its beacon host to <code>connect-src</code>) in index.html to switch it on, or leave analytics off.</div>'
           : '')+
       '</div>'+
-      (function(){ const f=_funnel(); const step=(l,n)=>'<div style="display:flex;align-items:center;justify-content:space-between;padding:7px 0"><span style="font-size:var(--t-sm);color:var(--mu)">'+l+'</span><span style="font-size:var(--t-md);font-weight:600">'+(n||0)+'</span></div>';
+      (function(){ const f=_funnel(); const step=(l,n)=>'<div style="display:flex;align-items:center;justify-content:space-between;padding:7px 0"><span style="font-size:var(--t-sm);color:var(--mu)">'+l+'</span><span style="font-size:var(--t-md);font-weight:500">'+(n||0)+'</span></div>';
         const conv=(a,b)=>b?Math.round((a/b)*100):0;
         return '<div class="ss2"><h3>Conversion funnel <span style="font-weight:400;color:var(--mu);font-size:var(--t-xs)">(this device)</span></h3>'+
           '<div style="font-size:var(--t-xs);color:var(--mu);margin-bottom:8px">First-party aggregate counts, tracked with no third party. Full cross-device funnels live in your analytics provider.</div>'+
@@ -531,8 +535,8 @@ function _renderSetPaneInner0(only, into){
       ):'');
     on($('prv-clrchats'),'click',()=>{
       const btn=$('prv-clrchats');
-      if(btn.dataset.c!=='yes'){btn.textContent='Confirm clear';btn.dataset.c='yes';btn.style.color='var(--red)';setTimeout(()=>{btn.textContent='Clear all chats';btn.dataset.c='';btn.style.color='';},3000);return;}
-      S.convs=[newConvObj()];S.cur=S.convs[0].id;_autoSave();renderHist();btn.textContent='Done!';btn.style.color='var(--green)';setTimeout(()=>renderSetPane(),1200);
+      if(btn.dataset.c!=='yes'){btn.textContent=T('Press again to clear');btn.dataset.c='yes';btn.style.color='var(--red)';setTimeout(()=>{btn.textContent=T('Clear all chats');btn.dataset.c='';btn.style.color='';},3000);return;}
+      S.convs=[newConvObj()];S.cur=S.convs[0].id;_autoSave();renderHist();btn.textContent=T('Cleared');btn.style.color='var(--green)';setTimeout(()=>renderSetPane(),1200);
     });
     on($('prv-export'),'click',()=>_exportUserData());
     on($('prv-import'),'click',()=>openHistoryImport());
@@ -651,7 +655,7 @@ function _renderSetPaneInner0(only, into){
       saveStr('amv_voice_rate', this.value);
       /* Spoken back at the new speed, because a number in a dropdown means
          nothing until you hear it. */
-      try{ if(typeof AMVSpeech!=='undefined' && AMVSpeech.speak) AMVSpeech.speak('Reading at this speed.'); }catch(e){}
+      try{ if(typeof AMVSpeech!=='undefined' && AMVSpeech.speak) AMVSpeech.speak(T('Reading at this speed.')); }catch(e){}
     });
     pane.querySelectorAll('[data-theme-opt]').forEach(b=>on(b,'click',()=>_themeApply(b.dataset.themeOpt)));
     pane.querySelectorAll('[data-accent]').forEach(sw=>on(sw,'click',()=>{
@@ -692,17 +696,12 @@ function _renderSetPaneInner0(only, into){
         '</div>'+
       '</details>';
     pane.querySelectorAll('[data-lang]').forEach(btn=>on(btn,'click',()=>{
-      saveStr('amv_lang',btn.dataset.lang);
-      // re-render the whole app UI, then translate - so nav, top bar, new-chat,
-      // and every dynamic label switch language immediately (and revert cleanly).
-      try{ _i18nRoots().forEach(r=>_restoreI18nDOM(r)); }catch(e){}
-      try{ updateSbUser(); }catch(e){}
-      try{ setTab(S.tab); }catch(e){}
-      _translateUI();
-      setTimeout(_translateUI, 60);
-      toast('Language set to '+(btn.dataset.lang==='auto'?'Auto-detect':_langName(btn.dataset.lang)),'success');
-      renderSettingsView();
-      setTimeout(()=>{ try{ _translateUI(); }catch(e){} }, 120);
+      const code=btn.dataset.lang;
+      pane.querySelectorAll('[data-lang]').forEach(b=>b.classList.toggle('on',b===btn));   // the press shows at once
+      _setLanguage(code).then(ok=>{
+        const b=document.querySelector('.set-pane [data-lang="'+code+'"]'); if(b) b.focus({preventScroll:true});
+        if(ok) toast(_tf('Language set to {0}',code==='auto'?T('Auto-detect'):LANGS[code].native),'success');
+      });
     }));
 
   } else if(sp==='dashboard'){
@@ -1056,7 +1055,7 @@ function _renderSetPaneInner0(only, into){
   } else if(sp==='skills'){
     /* The skill editor and plugins are one file, fetched the first time this
        is drawn (src/skills/skills.js). */
-    pane.innerHTML='<h2 class="set-title">'+escH(T('Skills'))+'</h2><div class="skill-empty" role="status">'+escH(T('Loading…'))+'</div>';
+    pane.innerHTML='<h2 class="set-title">'+escH(T('Skills'))+'</h2><div class="skill-empty">'+_waitRows(4)+'</div>';
     _skillsLoad().then(ok=>{
       if(!pane.isConnected) return;
       if(ok) window._renderSkillsPane(pane);
@@ -1097,7 +1096,7 @@ function _renderSetPaneInner0(only, into){
     /* Rendered from api-keys.js, fetched the first time the pane is opened -
        developers are the only people who come here, so nobody else pays for
        its docs on every visit. */
-    pane.innerHTML = '<h2 class="set-title">API keys</h2><div class="ss2"><div class="ak-load">'+escH(T('Loading\u2026'))+'</div></div>';
+    pane.innerHTML = '<h2 class="set-title">API keys</h2><div class="ss2"><div class="ak-load">'+_waitRows(3)+'</div></div>';
     _apiKeysLoad().then(ok => {
       if(!pane.isConnected) return;
       if(ok){ window._renderApiKeysPane(pane); return; }
@@ -1117,7 +1116,7 @@ function _renderSetPaneInner0(only, into){
              out, this said "Version 2.0 - 2025" while the release notes one
              screen away listed 2.4, and the year had been wrong since January.
              A version number in two places is two version numbers. */
-          '<div><div style="font-size:var(--t-lg);font-weight:800;letter-spacing:-.4px">AMV<span style="color:var(--accent-txt)">.</span>AI</div><div style="font-size:var(--t-xs);color:var(--mu);margin-top:2px">Version '+escH(_latestVersion()||'2.0')+' &bull; '+new Date().getFullYear()+'</div></div>'+
+          '<div><div class="logo-wm">AMV<span class="logo-wm-dot">.</span>AI</div><div style="font-size:var(--t-xs);color:var(--mu);margin-top:2px">Version '+escH(_latestVersion()||'2.0')+' &bull; '+new Date().getFullYear()+'</div></div>'+
         '</div>'+
         '<p style="font-size:var(--t-sm);color:var(--mu);line-height:1.65;margin-bottom:13px">Your AI workforce - it does the work, not just answers it. Chat, agents, builds, research and automation in one place.</p>'+
         '<div style="display:flex;gap:8px;flex-wrap:wrap">'+
@@ -1167,7 +1166,7 @@ async function _fdSwitches(base, tok){
     if(!r.ok){ host.className='fd-sw-body fd-empty'; host.textContent = r.status===403 ? 'Invalid admin token.' : 'Could not load the switches ('+r.status+').'; return; }
   }catch(e){ host.className='fd-sw-body fd-empty'; host.textContent='Could not reach the backend.'; return; }
   const off = d.off || {};
-  const when = (t) => t ? new Date(t).toLocaleString() : '';
+  const when = (t) => t ? new Date(t).toLocaleString(_loc()) : '';
   const row = (name, label) => {
     const o = off[name];
     return '<div class="fd-sw-row'+(o?' off':'')+'"><div><b>'+escH(label)+'</b>'+(o?'<span class="fd-sw-why">Off since '+escH(when(o.at))+(o.why?' - '+escH(o.why):'')+'</span>':'')+'</div>'
@@ -1212,8 +1211,8 @@ async function _billRefundFill(targetEl){
     if(whose){ box.innerHTML = '<p class="bill-rf-w">' + escH(whose) + '</p>'; box.hidden = false; }
     return;
   }
-  const money = (n, c) => { try{ return new Intl.NumberFormat(undefined, { style:'currency', currency:c || 'USD' }).format(+n || 0); }catch(e){ return '$' + (+n || 0).toFixed(2); } };
-  const day = (ms) => { try{ return new Date(ms).toLocaleDateString(undefined, { month:'short', day:'numeric' }); }catch(e){ return ''; } };
+  const money = (n, c) => { try{ return new Intl.NumberFormat(_loc(), { style:'currency', currency:c || 'USD' }).format(+n || 0); }catch(e){ return '$' + (+n || 0).toFixed(2); } };
+  const day = (ms) => { try{ return new Date(ms).toLocaleDateString(_loc(), { month:'short', day:'numeric' }); }catch(e){ return ''; } };
   const amt = money(s.charge && s.charge.amount, s.charge && s.charge.currency);
   const head = '<div class="bill-rf-t"><span class="bill-ar-n">' + escH(T('Refund')) + '</span></div>';
   /* The card is given what the card paid; what credit paid is credit again. */
@@ -1265,7 +1264,11 @@ async function _billRefundFill(targetEl){
           renderBillingView(targetEl);
         }catch(e){
           b.disabled = false; b.textContent = T('Refund {0}').replace('{0}', amt);
-          toast(T('The refund did not go through: ') + ((e && e.message) || T('try again')), 'error', 7000);
+          /* No reason back means no answer at all: the request may have arrived.
+             So that is what it says, instead of "did not go through". */
+          const why = _whySaid(e);
+          toast(why ? T('The refund did not go through.') + why
+            : T('AMV\u2019s server did not answer, so it is not known whether the refund went through. Open Billing again and look before you try once more.'), 'error', 9000);
         }
       }, { confirm: T('Refund and end my plan'), cancel: T('Keep my plan') });
     if(!asked) toast(T('Could not open the confirmation, so nothing was changed.'), 'error', 5000);
@@ -1282,7 +1285,7 @@ async function _billRefundFill(targetEl){
       _billRefundFill(targetEl);
     }catch(e){
       b.disabled = false;
-      toast(T('Could not send the request: ') + ((e && e.message) || T('try again')), 'error', 6000);
+      toast(T('Your refund request was not sent.') + (_whySaid(e) || ' ' + T('Try again in a minute.')), 'error', 6000);
     }
   });
 }
@@ -1336,12 +1339,12 @@ try{ window._invoiceTableHTML=_invoiceTableHTML; }catch(e){}
 function _billingTxnsHTML(){
   const txns=(typeof _loadTxns==='function')?_loadTxns():[];
   if(!txns.length) return '';
-  const money=n=>'$'+(Number(n)||0).toFixed(2);
+  const money=n=>_usd(n,true);
   return '<div class="ss2 bill-txns"><h3>Payments recorded on this device</h3>'+
     '<p class="bill-txns-sub">Kept in this browser, so a purchase made on another device will not be here. '+
     'The invoices above are the full record of what you pay for your plan. Only you can see this.</p>'+
     '<div class="bill-txn-list">'+txns.slice(0,60).map(t=>{
-      let d=''; try{ d=new Date(t.ts).toLocaleDateString(undefined,{year:'numeric',month:'short',day:'numeric'}); }catch(e){}
+      const d=_dateIn(t.ts,{year:'numeric',month:'short',day:'numeric'});
       const kind=t.type==='subscription'?'Subscription':t.type==='marketplace'?'Marketplace':'Payment';
       /* A checkout that was opened and never came back stayed "Pending" for
          ever, so an abandoned purchase looked like a charge in flight - on the
@@ -1356,7 +1359,7 @@ function _billingTxnsHTML(){
         :t.status==='refunded'?'<span class="bill-txn-st refunded">Refunded</span>'
         :'<span class="bill-txn-st paid">Paid</span>';
       const note=stale?'<div class="bill-txn-note">Checkout was opened but never confirmed here. Your bank has the last word on whether it went through.</div>':'';
-      return '<div class="bill-txn-row"><div class="bill-txn-b"><div class="bill-txn-t">'+escH(t.title||kind)+'</div><div class="bill-txn-m">'+kind+' · '+escH(d)+'</div>'+note+'</div><div class="bill-txn-amt">'+money(t.amount)+'</div>'+st+'</div>';
+      return '<div class="bill-txn-row"><div class="bill-txn-b"><div class="bill-txn-t">'+escH(t.title||T(kind))+'</div><div class="bill-txn-m">'+escH(T(kind)+' \u00b7 '+d)+'</div>'+note+'</div><div class="bill-txn-amt">'+money(t.amount)+'</div>'+st+'</div>';
     }).join('')+'</div></div>';
 }
 window._billingTxnsHTML=_billingTxnsHTML;
@@ -1380,7 +1383,7 @@ function renderBillingView(targetEl){
     const cfg=load('amv_custom_cfg')||{};
     const price=cfg.price||30;
     customSummary=_customPlanSummary(price);
-    P={name:'Custom',price:price,allowance:'',blurb:'Your custom plan - '+_num(customSummary.monthlyTokens)+' tokens/mo of usage'};
+    P={name:'Custom',price:price,allowance:'',blurb:_tf('Your custom plan: {0} tokens a month', _num(customSummary.monthlyTokens))};
   }
   /* A RENEWAL DATE IS A FACT ABOUT A SUBSCRIPTION, NOT ARITHMETIC ON A DEVICE.
 
@@ -1410,7 +1413,7 @@ function renderBillingView(targetEl){
      / month" and had to multiply; whoever pays by the year read the month's price. */
   const seats=own==='team'?B.seats||0:0, yearly=!!rn&&rn.cycle==='year', q=plan==='free'||plan==='custom'?null:_planQuote(plan,yearly?'year':'month');
   const round=(t)=>t.replace(/[.,]00(?!\d)/,'');
-  const pays=yearly?(q?[round(_quoteText(q,0,seats||1)),'/ '+T('year')]:[T('Billed yearly'),'']):seats?[round(_seatCost(seats)),T('/ month')]:[q?round(_quoteText(q)):'$'+P.price,T(plan==='team'?'per person / month':'/ month')];
+  const pays=yearly?(q?[round(_quoteText(q,0,seats||1)),'/ '+T('year')]:[T('Billed yearly'),'']):seats?[round(_seatCost(seats)),T('/ month')]:[q?round(_quoteText(q)):_usd(P.price),T(plan==='team'?'per person / month':'/ month')];
   /* YOUR USAGE, ITS OWN CARD (Nov 23). The owner: "billing - your plan, your
      usage, your payment, and then See plans". The figures the plan allows,
      how much of this window is used and when it resets, extra usage - and a
@@ -1438,13 +1441,13 @@ function renderBillingView(targetEl){
               + (_planMsgNum(PLAN_TOP_WEEK, plan)
                   ? _bfact('Top engines', escH(T('{0} top-engine messages a week').replace('{0}', _topWeekLabel(plan))))
                   : '')
-              + (P.allowance ? _bfact('Monthly allowance', escH(P.allowance) + ' tokens, renewing on your billing date - Usage shows what is left') : '')
-            : (P.allowance?_bfact('Usage', escH(P.allowance)+' tokens a month'):'')))
+              + (P.allowance ? _bfact(T('Monthly allowance'), escH(_tf('{0} tokens, renewing on your billing date - Usage shows what is left', P.allowance))) : '')
+            : (P.allowance?_bfact(T('Usage'), escH(_tf('{0} tokens a month', P.allowance))):'')))
       /* Extra usage: the balance is the server's, filled in once it answers,
          and the button opens the packs. */
       + _bfact(T('Extra usage'), '<span id="bill-credit">\u2026</span> <button type="button" class="bill-credit-add" data-dact="_creditOpen">'+escH(T('Add'))+'</button>')
-      + (customSummary?_bfact('Monthly usage',_num(customSummary.monthlyTokens)+' tokens (credit-metered)'):'')
-      + (customSummary?_bfact('Daily limit',_num(customSummary.dailyCap)+' tokens/day'):'');
+      + (customSummary?_bfact(T('Usage'),escH(_tf('{0} tokens a month', _num(customSummary.monthlyTokens)))):'')
+      + (customSummary?_bfact(T('Daily limit'),escH(_tf('{0} tokens a day', _num(customSummary.dailyCap)))):'');
   /* Where the server counts, its own meters are the usage - this month, the
      five-hour window, today and top engines, each with when it resets. */
   let srvOwned = false; try{ srvOwned = _usageServerOwned(); }catch(e){}
@@ -1747,7 +1750,7 @@ function renderBillingView(targetEl){
     }
     if(portal){ _openExternalPay(portal,null,'portal',pre); return; }
     if(typeof _closePay==='function') _closePay(pre);
-    toast('Billing portal activates once your backend is connected','info',4000);
+    toast(T('Billing cannot be managed here yet: this AMV has no server connected.'),'info',4000);
   };
   const pb=$('portal-open-btn'); if(pb) on(pb,'click',openPortal);
   /* The meters' painter lives in usage.js, fetched on demand - so it is
@@ -1770,7 +1773,7 @@ function renderBillingView(targetEl){
   if($('bill-credit') && window.AMV_API && AMV_API.live){
     /* The last balance this tab read, shown at once and refreshed in place,
        instead of an ellipsis that becomes a sentence a moment later. */
-    const credTxt=d=>'$'+(+d.balance||0).toFixed(2)+' '+T('balance, used only after your plan\u2019s allowance')
+    const credTxt=d=>_usd(d.balance,true)+' '+T('balance, used only after your plan\u2019s allowance')
         +(d.shared?' \u00b7 '+T(d.shared==='team'?'shared with your team':'shared with your family'):'')
         +(d.mode==='ask'?' \u00b7 '+T('asks first'):d.mode==='stop'?' \u00b7 '+T('set never to be used'):'');
     if(_billCreditLast && _billCreditLast.who===email) $('bill-credit').textContent=credTxt(_billCreditLast.d);
@@ -1809,7 +1812,7 @@ function renderBillingView(targetEl){
            payment surfaces use. */
         toast(e && e.code==='needs_service'
           ? T('Payments are not connected on this deployment yet, so auto-renew cannot be changed here.')
-          : T('Could not change auto-renew: ')+((e&&e.message)||T('try again')),'error',5000);
+          : T('Auto-renew was not changed.')+(_whySaid(e)||' '+T('Try again in a minute.')),'error',5000);
       }
     };
     /* Turning it back on costs nothing and is immediate. Turning it OFF ends
@@ -1903,7 +1906,7 @@ async function _loadInvoices(){
       const pe=document.querySelector('.bill-sum-p');
       /* A team's is its seats now, which the last full month may not have had. */
       if(full && pe && _planPaid()!=='team' && Math.abs(cost-(+(PLANS[_planPaid()]||{}).price||0))>=0.01)
-        { const per=document.createElement('span'); per.textContent=T('/ month'); pe.replaceChildren(document.createTextNode('$'+String(+cost.toFixed(2))+' '), per); }
+        { const per=document.createElement('span'); per.textContent=T('/ month'); pe.replaceChildren(document.createTextNode(_usd(cost)+' '), per); }
     }catch(e){ _logErr('billPrice',e); }
     el.innerHTML='<div class="bill-inv-list">'+inv.map(v=>{
       const dt=new Date(v.date).toLocaleDateString(_pageLang(),{year:'numeric',month:'short',day:'numeric'});
@@ -1939,7 +1942,7 @@ function openPlanCompare(highlight){
   const now=loadStr('amv_plan')||'free', nowR=plans.indexOf(now);
   const step=nowR>=0&&nowR<3?plans[nowR+1]:'';
   highlight=(plans.indexOf(highlight)>nowR&&!isC(highlight))?highlight:step;
-  const quote=p=>{ const q=(p==='free'||isC(p))?null:_planQuote(p,'month'); return q?_quoteText(q):'$'+(p==='free'?0:(PLANS[p]||{}).price); };
+  const quote=p=>{ const q=(p==='free'||isC(p))?null:_planQuote(p,'month'); return q?_quoteText(q):_usd(p==='free'?0:(PLANS[p]||{}).price); };
   const rows=[
     ['Price', p=>isC(p)?'From $10':escH(quote(p))+(p==='free'?'':escH(' '+T('/ month')))],
     ['Messages every '+USAGE_WINDOW_HOURS+' hours (it resets)', p=>_msg5hLabel(isC(p)?'custom':p)],
@@ -2001,7 +2004,7 @@ function openPlanCompare(highlight){
   const line=([label,fn])=>'<tr><th scope="row" class="pc-row">'+label+'</th>'+plans.map(p=>'<td '+cls(p)+'>'+fn(p)+'</td>').join('')+'</tr>';
   const pick=(i,label)=>'<label class="pc-pick-l"><span>'+escH(T(label))+'</span><select class="inp" data-pcpick="'+i+'">'+plans.map(p=>'<option value="'+p+'"'+(p===pair[i]?' selected':'')+'>'+escH(colName(p))+'</option>').join('')+'</select></label>';
   r.innerHTML='<div class="upg-ov" id="pc-bg"><div class="pc-modal" role="dialog" aria-modal="true" aria-labelledby="pc-t">'+
-    '<button type="button" class="dna-x" id="pc-x" aria-label="'+escH(T('Close'))+'" style="position:absolute;top:16px;right:16px;z-index:2">✕</button>'+
+    '<button type="button" class="dna-x" id="pc-x" aria-label="'+escH(T('Close'))+'" style="position:absolute;top:16px;inset-inline-end:16px;z-index:2">✕</button>'+
     '<div class="pc-head"><h2 id="pc-t">'+escH(T('Compare plans'))+'</h2><p>'+escH(T('Choosing a plan opens its page. Nothing is charged until you confirm the payment.'))+'</p></div>'+
     '<div class="pc-pick">'+pick(0,'First plan')+pick(1,'Second plan')+'</div>'+
     '<div class="pc-scroll" tabindex="0" role="region" aria-labelledby="pc-t"><table class="pc-table"><thead><tr>'+head+'</tr></thead><tbody>'+line(rows[0])+cta+rows.slice(1).map(line).join('')+'</tbody></table></div>'+
@@ -2036,7 +2039,7 @@ function openCustomPlan(){
     const s=_customPlanSummary(price);
     const marginPct=Math.round(s.margin*100);
     r.innerHTML='<div class="upg-ov" id="cp-bg"><div class="cp-modal">'+
-      '<button class="dna-x" id="cp-x" style="position:absolute;top:16px;right:16px">\u2715</button>'+
+      '<button class="dna-x" id="cp-x" style="position:absolute;top:16px;inset-inline-end:16px">\u2715</button>'+
       '<div class="cp-head"><span class="eyebrow" style="color:var(--accent-txt)">Custom plan</span>'+
         '<h2>Pay exactly for what you need</h2>'+
         '<p>Set your monthly budget. You get a guaranteed pool of usage for that price - all models included, hard-capped so there are never surprise charges.</p></div>'+
@@ -2334,7 +2337,7 @@ function renderUpgradeView(){
       + '<span class="upg-pick-n">' + escH(P2.name) + '</span>'
       + (isNow
           ? '<span class="upg-pick-p upg-pick-tag">' + escH(T('Your plan')) + '</span>'
-          : '<span class="upg-pick-p">' + (q2 ? escH(_quoteText(q2)) + '<i>/mo</i>' : P2.price ? '$' + P2.price + '<i>/mo</i>'
+          : '<span class="upg-pick-p">' + (q2 ? escH(_quoteText(q2)) + ' <i>' + escH(T('/ month')) + '</i>' : P2.price ? escH(_usd(P2.price)) + ' <i>' + escH(T('/ month')) + '</i>'
               : '<i>' + escH(T('No card')) + '</i>') + '</span>')
     + '</button>';
   }).join('');
@@ -2362,7 +2365,7 @@ function renderUpgradeView(){
      still entered on the processor's hosted page, which this button opens -
      the same one path, openCheckout, as before. */
   const yearly = _upgradeCycle === 'year';
-  const money = (n) => '$' + Number(n || 0).toFixed(2);
+  const money = (n) => _usd(n, true);
   /* What they pay for themselves ends when this one starts; a plan that comes
      with a seat is not theirs to end (Dec 22). */
   const paid = _planPaid(), nowPaid = !!(PLANS[paid] && PLANS[paid].price) && paid !== key;
@@ -2484,7 +2487,7 @@ function renderUpgradeView(){
       + '</div>'
     + '</div></div>';
 
-  _payTop('upg-back');
+  _payTopPlans();
   if (nowPaid) _planLeftSay(paid, key);
   vc.querySelectorAll('[data-upg-pick]').forEach(b => on(b, 'click', () => {
     const k = b.dataset.upgPick;
@@ -2785,7 +2788,7 @@ function renderPlansView() {
          same amount and currency the checkout will charge, and no converted
          figure beside it. */
       + '<div class="pl2-cost">' + (q ? '<div class="pl2-price"><span class="pl2-amt">' + escH(_quoteText(q)) + '</span><span class="pl2-per">' + escH(T('/ month')) + '</span></div>'
-           : '<div class="pl2-price"><span class="pl2-amt">$' + price + '</span><span class="pl2-per">' + escH(T('/ month')) + '</span></div>')
+           : '<div class="pl2-price"><span class="pl2-amt">' + escH(_usd(price)) + '</span><span class="pl2-per">' + escH(T('/ month')) + '</span></div>')
       /* Present on every card, empty on Free, so the cards share their rows. */
       + (k === 'free' || q ? '<div class="pl2-local"></div>' : '<div class="pl2-local px-local" data-usd="' + price + '" data-per="mo"></div>')
       + '</div><p class="pl2-line">' + (pitch(k).anchor || '') + '</p></div>'
@@ -2814,9 +2817,9 @@ function renderPlansView() {
         + (now === 'family' ? '<button type="button" class="pl2-row" id="pl2-family" disabled aria-disabled="true"><span class="pl2-row-t"><b>' + escH(T('Family')) + '</b> · $' + PLANS.family.price + ' ' + escH(T('/ month')) + '</span>'
           + '<span class="pl2-row-d">' + escH(T('Your current plan')) + '</span></button>' : '')
         + '<button type="button" class="pl2-row" data-stab="team"><span class="pl2-row-t"><b>' + escH(T('Team')) + '</b> · ' + escH(_seatCost(1)) + ' ' + escH(T('per person / month')) + '</span>'
-          + '<span class="pl2-row-d">' + escH(T(now === 'team' ? 'Your current plan' : 'One bill and a shared pool for everyone you work with')) + ' →</span></button>'
+          + '<span class="pl2-row-d">' + escH(T(now === 'team' ? 'Your current plan' : 'One bill and a shared pool for everyone you work with')) + ' <span class="flip" aria-hidden="true">→</span></span></button>'
         + (_CUSTOM_SOLD || now === 'custom' ? '<button type="button" class="pl2-row" data-dact="openCustomPlan"><span class="pl2-row-t"><b>' + escH(T('Custom')) + '</b> · ' + escH(T('from $10 / month')) + '</span>'
-          + '<span class="pl2-row-d">' + escH(T('Pick an exact monthly budget, hard-capped')) + ' →</span></button>' : '')
+          + '<span class="pl2-row-d">' + escH(T('Pick an exact monthly budget, hard-capped')) + ' <span class="flip" aria-hidden="true">→</span></span></button>' : '')
       + '</div>'
       + '<div class="pl2-foot"><button type="button" class="pl2-link" id="pln-compare">' + escH(T('Compare all plans in detail')) + '</button>'
         + '<p class="pl2-fine">' + escH(T('Prices in US dollars \u00b7 Cancel anytime \u00b7 Secure checkout')) + '</p></div>'
@@ -2841,8 +2844,8 @@ function _fdApp(slug){
 }
 /* Render the founder dashboard from the /v1/admin/stats payload. */
 function _founderDashHTML(d){
-  const fmt=n=>(n||0).toLocaleString();
-  const money=n=>'$'+(n||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+  const fmt=n=>(n||0).toLocaleString(_loc());
+  const money=n=>'$'+(n||0).toLocaleString(_loc(),{minimumFractionDigits:2,maximumFractionDigits:2});
   const sp=d.spend||{}, us=d.users||{}, rev=d.revenue||{}, mg=d.margin||{};
   const byPlan=us.byPlan||{};
   const spendPct=Math.min(100, sp.pctOfCap||0);
@@ -2923,7 +2926,7 @@ async function _loadReports(){
 }
 function _reportsPaint(host, d){
   const list=d.reports||[];
-  const when=(t)=>t?new Date(t).toLocaleDateString():'';
+  const when=(t)=>t?new Date(t).toLocaleDateString(_loc()):'';
   const rows=list.map(r=>
     '<div class="rp-row">'+
       '<div class="rp-main">'+
@@ -2946,7 +2949,7 @@ function _reportsPaint(host, d){
    touched by either. */
 function _shareReportsHTML(d){
   const list=d.shares||[];
-  const when=(t)=>t?new Date(t).toLocaleDateString():'';
+  const when=(t)=>t?new Date(t).toLocaleDateString(_loc()):'';
   return '<h3 style="margin-top:18px">Reported shared pages</h3>'+
     (list.length?list.map(r=>
       '<div class="rp-row" data-share="'+escH(r.shareId)+'">'+
@@ -3015,13 +3018,13 @@ function renderPLList(cat){
   if(cat!=='All') prompts=prompts.filter(p=>p.cat===cat);
   /* Prompts saved from the marketplace carry `body`, not `text`; every read goes through _promptText. */
   if(search) prompts=prompts.filter(p=>String(p.title||'').toLowerCase().includes(search)||_promptText(p).toLowerCase().includes(search));
-  if(!prompts.length){list.innerHTML=emptyState({icon:'\uD83D\uDD0D',title:'No prompts found',sub:'Try a different search or category - or create your own prompt with the + Create button above.',btn:{label:'Create a prompt',act:'_newPromptCTA'}});return;}
+  if(!prompts.length){list.innerHTML=emptyState({svg:'<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.35-4.35"/>',title:'No prompts found',sub:'Try a different search or category - or create your own prompt with the + Create button above.',btn:{label:'Create a prompt',act:'_newPromptCTA'}});return;}
   list.innerHTML=prompts.map(p=>
     '<div class="plc">'+
       '<div class="plt"><span>'+escH(p.title||'')+'</span><span class="plcat">'+escH(p.cat||T('Saved'))+'</span><span class="pl-from">'+escH(T(_promptFrom(p)))+'</span></div>'+
       '<div class="pltx">'+escH(_promptText(p))+'</div>'+
       '<div style="display:flex;gap:5px;margin-top:9px">'+
-        '<button class="btn bp" style="font-size:var(--t-xs);padding:4px 11px" data-dact="usePrompt" data-darg="'+escH(String(p.id))+'">Use Prompt</button>'+
+        '<button class="btn bs" style="font-size:var(--t-xs);padding:4px 11px" data-dact="usePrompt" data-darg="'+escH(String(p.id))+'">Use Prompt</button>'+
         '<button class="btn bs" style="font-size:var(--t-xs);padding:4px 11px" data-dact="copyPrompt" data-darg="'+escH(String(p.id))+'">Copy</button>'+
         (p.custom?'<button class="btn bd2" style="font-size:var(--t-xs);padding:4px 11px" data-dact="deletePrompt" data-darg="'+escH(String(p.id))+'">Delete</button>':'')+
       '</div>'+
@@ -3040,15 +3043,15 @@ function createPromptModal(){
       '<p class="ob-sub">'+escH(T('Only you see it. Put anything that changes each time in [CAPITALS] and AMV asks you for it.'))+'</p>'+
       '<div class="af">'+
         '<div><label class="lbl" for="cp-title">Title</label><input type="text" id="cp-title" placeholder="e.g. Write a cover letter"></div>'+
-        '<div><label class="lbl" for="cp-cat">Category</label><select id="cp-cat">'+PL_CATS.filter(c=>c!=="All").map(c=>'<option>'+c+'</option>').join('')+'</select></div>'+
-        '<div><label class="lbl" for="cp-text">Prompt Text</label><textarea id="cp-text" placeholder="Write your prompt here. Use [BRACKETS] for variables." rows="5" style="min-height:100px"></textarea></div>'+
+        '<div><label class="lbl" for="cp-cat">Category</label><select id="cp-cat">'+PL_CATS.filter(c=>c!=="All").map(c=>'<option value="'+escH(c)+'">'+escH(T(c))+'</option>').join('')+'</select></div>'+
+        '<div><label class="lbl" for="cp-text">Prompt Text</label><textarea id="cp-text" placeholder="Write your prompt here. Put what changes each time in [CAPITALS]." rows="5" style="min-height:100px"></textarea></div>'+
         '<div class="cp-live" id="cp-live" role="status"></div>'+
         '<button class="btn bp" id="cp-save" style="width:100%;padding:11px">Save to Library</button>'+
       '</div>'+
     '</div></div>';
   /* What using it will be like, as it is typed - an example until then. */
   const live=()=>{ const box=$('cp-live'); if(!box) return;
-    const own=$('cp-text').value.trim(), tx=own||'Write a cover letter for a [JOB TITLE] role at [COMPANY].', q=_templateBlanks(tx);
+    const own=$('cp-text').value.trim(), tx=own||T('Write a cover letter for a [JOB TITLE] role at [COMPANY].'), q=_templateBlanks(tx);
     const p=document.createElement('p'); p.textContent=tx;
     const b=document.createElement('b'); b.textContent=T(own?'When you use it':'For example');
     const s=document.createElement('span'); s.textContent=q.length?T('AMV asks for: {0}').replace('{0}',()=>q.map(x=>x.charAt(0)+x.slice(1).toLowerCase()).join(', ')):T('It goes into the chat box as it is.');
@@ -3080,7 +3083,7 @@ function renderDashboard(){
   vc.innerHTML=
     '<div class="sv fi"><div class="dash-wrap" style="max-width:1000px;margin:0 auto;display:flex;flex-direction:column;gap:22px">'+
       '<div>'+
-        '<h2 style="font-size:var(--t-xl);font-weight:700;letter-spacing:-.4px;margin-bottom:3px">'+_greetHTML((loadStr('amv_nickname')||'').trim()||S.user?.name?.split(' ')[0]||'')+'</h2>'+
+        '<h2 style="font-size:var(--t-xl);font-weight:500;letter-spacing:-.4px;margin-bottom:3px">'+_greetHTML((loadStr('amv_nickname')||'').trim()||S.user?.name?.split(' ')[0]||'')+'</h2>'+
         '<p style="font-size:var(--t-base);color:var(--mu)">Here&#39;s what&#39;s happening with your AMV.AI account.</p>'+
       '</div>'+
       '<div class="dg">'+
@@ -3090,10 +3093,10 @@ function renderDashboard(){
       '<div class="ss2"><h3>Quick Actions</h3>'+
         (last?'<button type="button" class="btn bp dash-go" data-lcid="'+escH(last.id)+'">'+escH(T('Continue: {0}').replace('{0}',()=>last.title||T('New Conversation')))+'</button>':'')+
         '<div class="qa-g">'+
-          '<button class="qab" data-qa="chat"><div class="qai">💬</div><div class="qat">New Chat</div><div class="qad">Start a conversation</div></button>'+
-          '<button class="qab" data-qa="prompts"><div class="qai">📚</div><div class="qat">Prompt Library</div><div class="qad">Browse saved prompts</div></button>'+
-          '<button class="qab" data-qa="workspaces"><div class="qai">📁</div><div class="qat">Workspaces</div><div class="qad">Organize projects</div></button>'+
-          '<button class="qab" data-qa="memory"><div class="qai">🧠</div><div class="qat">AI Memory</div><div class="qad">View saved facts</div></button>'+
+          '<button class="qab" data-qa="chat"><div class="qat">New Chat</div><div class="qad">Start a conversation</div></button>'+
+          '<button class="qab" data-qa="prompts"><div class="qat">Prompt Library</div><div class="qad">Browse saved prompts</div></button>'+
+          '<button class="qab" data-qa="workspaces"><div class="qat">Workspaces</div><div class="qad">Organize projects</div></button>'+
+          '<button class="qab" data-qa="memory"><div class="qat">AI Memory</div><div class="qad">View saved facts</div></button>'+
         '</div>'+
       '</div>'+
       (recent.length?
@@ -3101,7 +3104,7 @@ function renderDashboard(){
           '<div style="display:flex;flex-direction:column">'+
                         recent.map(c=>'<button type="button" class="ait ait-btn" data-lcid="'+escH(c.id)+'">'+
               '<div class="aiic" style="background:rgba(87, 132, 218,.1)"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--indigo)" stroke-width="2" stroke-linecap="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg></div>'+
-              '<div><div class="aiit">'+escH(c.title||'New Conversation')+'</div><div class="aitm">'+c.msgs.length+' messages · '+(c.starred?'⭐ Starred · ':'')+new Date(c.created).toLocaleDateString()+'</div></div>'+
+              '<div><div class="aiit">'+escH(c.title||'New Conversation')+'</div><div class="aitm">'+escH((c.msgs.length===1?T('1 message'):_tf('{0} messages',c.msgs.length))+' \u00b7 '+(c.starred?T('Starred')+' \u00b7 ':'')+_dateIn(c.created))+'</div></div>'+
             '</button>').join('')+
           '</div>'+
         '</div>'
@@ -3155,7 +3158,6 @@ function renderWsGrid(){
   const allConvs=Array.isArray(S.convs)?S.convs:[];
   if(!S.workspaces||!S.workspaces.length){
     g.innerHTML='<div class="proj-empty">'+
-      '<div class="proj-empty-ic">📁</div>'+
       '<div class="proj-empty-t">No projects yet</div>'+
       '<div class="proj-empty-d">Start a project to give related chats the same instructions, files and memory - what AMV learns inside it stays with it.</div>'+
       '<button class="btn bp" data-dact="newProjectCTA">+ Start new project</button>'+
@@ -3252,7 +3254,7 @@ async function _exportWork(){
     let w=s;
     if(((s&&s.state)||{}).projectRef){
       w=null; try{ if(await _lazyLoad('big-project.js',()=>!!window._bpWhole)) w=await window._bpWhole(s); }catch(e){ _logErr('exportWork',e); }
-      if(!w) w=Object.assign({}, s, { files_not_included:'This project\u2019s files could not be read here. They are kept on the device that opened them; export from that one to have them.' });
+      if(!w) w=Object.assign({}, s, { files_not_included:T('This project\u2019s files could not be read here. They are kept on the device that opened them; export from that one to have them.') });
     }
     let older=[]; try{ if(((s&&s.state)||{}).cut>0 && await _lazyLoad('big-project.js',()=>!!window._bpTurnsGet)) older=(await window._bpTurnsGet(s.id)).map(t=>t.m); }catch(e){ _logErr('exportWork',e); }
     out.push(older.length?Object.assign({}, w, { earlier_turns:older }):w);
@@ -3290,10 +3292,10 @@ async function _exportUserData(){
         product:'AMV.AI',
         generated_at:new Date().toISOString(),
         account:u.email||'(not signed in)',
-        scope: server ? 'Everything AMV holds for you: what is stored in this browser, and what is stored on the server.'
-             : serverError ? 'This browser only. AMV could not reach the server for the rest ('+serverError+') - try again to get the complete file.'
-             : 'This browser only, because this device is not connected to an AMV server. Nothing else is stored anywhere.',
-        note:'AMV never stores your payment card details or self-hosting credentials. Live credentials AMV does hold are listed by name under server.withheld rather than included - an export is not a way to read a key back out.'
+        scope: server ? T('Everything AMV holds for you: what is stored in this browser, and what is stored on the server.')
+             : serverError ? T('This browser only. AMV could not reach the server for the rest. Try again to get the complete file.')+' ('+serverError+')'
+             : T('This browser only, because this device is not connected to an AMV server. Nothing else is stored anywhere.'),
+        note:T('AMV never stores your payment card details. Sign-ins and keys it does hold are listed by name under server.withheld and not included: an export is not a way to read a key back out.')
       },
       server: server || (serverError ? { error: serverError } : null),
       profile:{
@@ -3331,9 +3333,9 @@ async function _exportUserData(){
        partial one is the failure this whole change exists to stop. */
     const conv=(S.convs||[]).length, mem=(S.memory||[]).length;
     if(typeof toast==='function'){
-      if(server) toast('Exported everything AMV holds for you - '+conv+' chats, '+mem+' memories, plus your server records.','success',4000);
-      else if(serverError) toast('Exported what is on this device only - the server could not be reached. Try again for the complete file.','info',5000);
-      else toast('Your data was exported - '+conv+' chats, '+mem+' memories included.','success',3500);
+      if(server) toast(_tf('Exported everything AMV holds for you: {0} chats, {1} memories and your records on the server.',conv,mem),'success',4000);
+      else if(serverError) toast(T('Exported what is on this device only - the server could not be reached. Try again for the complete file.'),'info',5000);
+      else toast(_tf('Your data was exported: {0} chats and {1} memories.',conv,mem),'success',3500);
     }
   }catch(e){ _logErr('exportData',e); if(typeof toast==='function') toast('Couldn\u2019t export right now. Please try again.','error'); }
 }

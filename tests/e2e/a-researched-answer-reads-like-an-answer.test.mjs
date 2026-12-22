@@ -70,7 +70,7 @@ const t = await p.evaluate(() => {
     fill: cs(head[0]).backgroundColor, side: cs(cell[0]).borderRightWidth, line: cs(cell[0]).borderBottomWidth, size: parseFloat(cs(head[0]).fontSize), body: parseFloat(cs(tb.closest('.mb')).fontSize) };
 });
 ok(t.num.join() === 'false,true,false', 'a column of numbers is marked as numbers; text, and a column mixing both, are not', t.num);
-ok(t.align[1] === 'right' && t.headAlign[1] === 'right' && t.align[0] !== 'right', 'numbers and their header sit on the right, words on the left', t);
+ok(t.align[1] === 'end' && t.headAlign[1] === 'end' && t.align[0] === 'start', 'numbers and their header sit on the right, words on the left', t);
 ok(/rgba\(0, 0, 0, 0\)|transparent/.test(t.fill) && t.side === '0px' && t.line !== '0px', 'no filled header and no grid: hairline rows only', t);
 ok(t.size >= t.body * 0.9, 'the header is at reading size, not small print', t);
 const tools = await p.evaluate(async () => {

@@ -188,11 +188,11 @@ section('By the year, in other languages, and on a phone');
   let r = await run(async () => { answer = { every: 'year', each: 20000 }; await draw(team({ cycle: 'year' })); await wait(100); await press('add'); await wait(150); const c = box(); answer = null; return c; });
   ok(r.facts[2] === 'You pay / $1,400 a year / 7 seats at $200 each' && r.go === 'Add 1 seat for $200 a year' && /\$1,600 a year$/.test(r.rows[2]), 'a yearly plan is priced by the year', r);
   await page.setViewportSize({ width: 390, height: 844 });
-  for (const [lang, go, first] of [['de', '3 Plätze für $60 im Monat hinzufügen', 'Ihre Plätze / 7'], ['ar', 'إضافة 3 من المقاعد مقابل $60 شهريًا', 'المقاعد لديك / 7'], ['es', 'Añadir 3 plazas por $60 al mes', 'Plazas que tienes / 7']]) {
+  for (const [lang, go, first] of [['de', '3 Plätze für 60 $ im Monat hinzufügen', 'Ihre Plätze / 7'], ['ar', 'إضافة 3 من المقاعد مقابل 60 US$ شهريًا', 'المقاعد لديك / 7'], ['es', 'Añadir 3 plazas por 60 US$ al mes', 'Plazas que tienes / 7']]) {
     r = await run(async (lang) => { saveStr('amv_lang', lang); _translateUI(); for (let i = 0; i < 60 && T('Add seats') === 'Add seats'; i++) await wait(100); await draw(team({}, 4, 1)); await press('add'); await step(1, 2);
       const c = document.querySelector('.seat-card').getBoundingClientRect(), all = [...document.querySelectorAll('.seat-card button, .seat-card select')].filter(b => b.offsetParent).map(b => b.getBoundingClientRect()), out = [...document.querySelectorAll('.seat-card *')].filter(e => e.offsetParent && !e.classList.contains('sr-only') && (e.getBoundingClientRect().right > c.right + 1 || e.getBoundingClientRect().left < c.left - 1)).length;
       return Object.assign(box(), { wide: document.documentElement.scrollWidth - innerWidth, small: all.filter(b => b.height < 44 || b.width < 44).length, out, english: document.getElementById('team-card').innerText.match(/\b(Seats|seat|team|Invite|Remove|month|people)\b/g) }); }, lang);
-    ok(r.go === go && r.facts[0] === first && !r.english, lang + ': the same card, every word of it', r); ok(r.wide <= 0 && r.small === 0 && r.out === 0, 'and it fits, with everything big enough to press', { wide: r.wide, small: r.small, out: r.out });
+    ok(r.go.replace(/\u00a0/g, ' ').replace(/[\u200e\u200f]/g, '') === go && r.facts[0] === first && !r.english, lang + ': the same card, every word of it', r); ok(r.wide <= 0 && r.small === 0 && r.out === 0, 'and it fits, with everything big enough to press', { wide: r.wide, small: r.small, out: r.out });
   }
 }
 ok(errors.length === 0, 'no page errors', errors.slice(0, 3));

@@ -57,8 +57,10 @@ section('Spending: the consent card and the cards around it are separate boxes')
   /* Since Nov 27 the terms open under the switch when it is pressed. */
   await page.click('.spx-auto .sw');
   const gap = await page.evaluate(() => {
-    const auto = document.querySelector('.spx-auto'), gate = document.querySelector('.mf-gate'), lim = document.querySelector('.spx-limits');
-    if (!auto || !gate || !lim) return { missing: !auto ? 'switch' : !gate ? 'gate' : 'limits' };
+    /* What stands under it: the limits are not there until spending is on (Dec 22). */
+    const auto = document.querySelector('.spx-auto'), gate = document.querySelector('.mf-gate');
+    let lim = gate && gate.nextElementSibling; while (lim && !lim.offsetParent) lim = lim.nextElementSibling;
+    if (!auto || !gate || !lim) return { missing: !auto ? 'switch' : !gate ? 'gate' : 'what follows' };
     const g = gate.getBoundingClientRect();
     return { gap: Math.min(g.top - auto.getBoundingClientRect().bottom, lim.getBoundingClientRect().top - g.bottom) };
   });

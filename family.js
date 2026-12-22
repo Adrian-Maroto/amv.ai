@@ -1,7 +1,7 @@
 /* THE FAMILY PANE - fetched the first time it is opened (the stub in
    25-money-family-ui.js loads it). It runs in the page's global scope; its own
    redraws go back through the stub, which by then calls straight here. */
-function _famMoney(n){ return '$' + (Math.round((+n || 0) * 100) / 100).toFixed(2); }
+const _famMoney = n => _actMoney(Math.round((+n || 0) * 100) / 100, 'USD');
 
 function _famChildRow(m){
   const L = m.limits || {};
@@ -17,10 +17,12 @@ function _famChildRow(m){
         '<input class="inp fam-cap" id="fam-cap-'+e+'" type="number" inputmode="decimal" min="0" max="500" step="1" value="'+escH(String(L.monthlyUSD||0))+'">'+
         '<div class="fam-hint">The most AMV will spend on their account in a month. Zero switches paid work off for them.</div>'+
       '</div>'+
-      '<label class="fam-tog"><input type="checkbox" class="fam-mkt" '+(L.marketplace?'checked':'')+'>'+
-        '<span><b>Can buy things</b> in the marketplace</span></label>'+
+      /* "Can buy things in the marketplace" stood here too. The marketplace is
+         retired and the server refuses every purchase before it looks at this,
+         so the switch decided nothing (Dec 22). What is stored is sent back as
+         it was. Money already earned there can still be taken out. */
       '<label class="fam-tog"><input type="checkbox" class="fam-pay" '+(L.payouts?'checked':'')+'>'+
-        '<span><b>Can take money out</b> of anything they sell</span></label>'+
+        '<span>'+escH(T('Can take out money from anything they sell'))+'</span></label>'+
     '</div>'+
     '<div class="fam-kid-act">'+
       '<button class="btn bp" type="button" data-fam-save="'+e+'">Save</button>'+
@@ -40,9 +42,7 @@ function _famParentHTML(st){
     return '<div class="ss2"><h3>Your family</h3>'+
       (st && st.payer
         ? '<p class="fam-p">'+escH(T('Your Family plan covers you and up to five people you add here: Pro for each of them, and one shared allowance. You also decide what each of them may spend.'))+'</p>'
-        : '<p class="fam-p">Add someone to decide what AMV may spend on their account, whether they can buy '+
-          'anything, and whether they can take money out. They keep their own sign-in, their own plan and '+
-          'their own conversations.</p>'+_famPlanOffer())+
+        : '<p class="fam-p">'+escH(T('Add someone to decide what AMV may spend on their account, and whether they can take money out. They keep their own sign-in, their own plan and their own conversations.'))+'</p>'+_famPlanOffer())+
       '<p class="fam-p fam-quiet">Nobody is in your family yet.</p></div>';
   }
   const kids = p.members || [];
@@ -51,8 +51,7 @@ function _famParentHTML(st){
   return '<div class="ss2"><h3>Your family</h3>'+
     (p.covered
       ? '<p class="fam-p">'+escH(T('Your Family plan covers everyone here: Pro for each person, and one shared allowance. You set what each of them may spend.'))+'</p>'
-      : '<p class="fam-p">You set what each of these accounts may spend. '+
-        'They keep their own sign-in, their own plan and their own conversations.</p>'+_famPlanOffer())+
+      : '<p class="fam-p">'+escH(T('You set what each of these accounts may spend. They keep their own sign-in, their own plan and their own conversations.'))+'</p>'+_famPlanOffer())+
     '<div class="fam-seen">'+
       '<div class="fam-seen-col fam-can"><div class="fam-seen-h">You can see</div>'+
         '<ul><li>How much of each limit they have used</li><li>Which limits you have set</li></ul></div>'+
@@ -61,7 +60,7 @@ function _famParentHTML(st){
     '</div>'+
     (kids.length ? kids.map(_famChildRow).join('')
       : '<p class="fam-p fam-quiet">Nobody is in your family yet.</p>')+
-    '<p class="fam-p fam-quiet">'+kids.length+' of '+(p.max||5)+' accounts used.</p>'+
+    '<p class="fam-p fam-quiet">'+escH(_tf('{0} of {1} accounts used.', kids.length, p.max||5))+'</p>'+
   '</div>';
 }
 
@@ -69,7 +68,7 @@ function _famChildHTML(st){
   const c = st && st.childOf;
   if(!c) return '';
   const L = c.limits || {};
-  return '<div class="ss2 fam-child-note"><h3>You are in '+escH(c.parent)+'\u2019s family</h3>'+
+  return '<div class="ss2 fam-child-note"><h3>'+escH(_tf('You are in the family of {0}', c.parent))+'</h3>'+
     /* "They pay for your AMV" was said to every member while nothing in
        billing did that. Now it is said only when the server says the Family
        plan covers this account (Nov 25). */
@@ -78,13 +77,12 @@ function _famChildHTML(st){
       : T('They set limits on your account. Here is exactly what they can and cannot see - it is the whole list.'))+'</p>'+
     '<div class="fam-seen">'+
       '<div class="fam-seen-col fam-can"><div class="fam-seen-h">They can see</div><ul>'+
-        (c.canSee||[]).map(x=>'<li>'+escH(x)+'</li>').join('')+'</ul></div>'+
+        (c.canSee||[]).map(x=>'<li>'+escH(T(x))+'</li>').join('')+'</ul></div>'+
       '<div class="fam-seen-col fam-cant"><div class="fam-seen-h">They cannot see</div><ul>'+
-        (c.cannotSee||[]).map(x=>'<li>'+escH(x)+'</li>').join('')+'</ul></div>'+
+        (c.cannotSee||[]).map(x=>'<li>'+escH(T(x))+'</li>').join('')+'</ul></div>'+
     '</div>'+
     '<div class="fam-mine">'+
       '<div><span class="fam-mine-k">Monthly limit</span><span class="fam-mine-v">'+escH(_famMoney(L.monthlyUSD))+'</span></div>'+
-      '<div><span class="fam-mine-k">Buying things</span><span class="fam-mine-v">'+(L.marketplace?'On':'Off')+'</span></div>'+
       '<div><span class="fam-mine-k">Taking money out</span><span class="fam-mine-v">'+(L.payouts?'On':'Off')+'</span></div>'+
     '</div>'+
     '<p class="fam-p fam-quiet">Only they can change these. Ask them if you need more.</p>'+
@@ -104,11 +102,11 @@ function _wireFamilyChild(pane){
     if(!await _askDestructive('Leave this family?',
         'Their limits stop applying to you, and they stop paying for your AMV. You go back to your own plan.',
         'Leave family')) return;
-    const b=$('fam-leave'); if(b){ b.disabled=true; b.textContent='Leaving\u2026'; }
+    const b=$('fam-leave'); if(b){ b.disabled=true; b.textContent=T('Leaving\u2026'); }
     try{ await AMV_API.familyLeave(); _FAM_STATE=null; _renderFamilyPane(pane); }
     catch(e){
-      if(b){ b.disabled=false; b.textContent='Leave this family'; }
-      if(say) say.textContent=((e&&e.message)?e.message+' ':'')+'You are still in the family.';
+      if(b){ b.disabled=false; b.textContent=T('Leave this family'); }
+      if(say) say.textContent=T('You are still in the family.')+_whySaid(e);
     }
   });
 }
@@ -119,9 +117,10 @@ function _wireFamilyParent(pane){
     const row=pane.querySelector('[data-fam-kid="'+CSS.escape(em)+'"]');
     const say=pane.querySelector('[data-fam-say="'+CSS.escape(em)+'"]');
     if(!row) return;
+    const kept=(((_FAM_STATE&&_FAM_STATE.parentOf&&_FAM_STATE.parentOf.members)||[]).find(m=>m.email===em)||{}).limits||{};
     const limits={
       monthlyUSD:+((row.querySelector('.fam-cap')||{}).value||0),
-      marketplace:!!(row.querySelector('.fam-mkt')||{}).checked,
+      marketplace:!!kept.marketplace,
       payouts:!!(row.querySelector('.fam-pay')||{}).checked,
     };
     b.disabled=true; if(say) say.textContent='Saving\u2026';
@@ -130,25 +129,24 @@ function _wireFamilyParent(pane){
       /* Show what the SERVER stored, not what was typed - it bounds the number,
          and a screen that shows the typed value would quietly disagree with
          what is actually enforced. */
-      if(say) say.textContent='Saved. Limit '+_famMoney(d.limits.monthlyUSD)+'.';
+      if(say) say.textContent=_tf('Saved. The limit is {0}.', _famMoney(d.limits.monthlyUSD));
       const cap=row.querySelector('.fam-cap'); if(cap) cap.value=String(d.limits.monthlyUSD);
     }catch(e){
       /* Whatever the reason, the sentence a parent needs is that the limit is
          unchanged - a raw server message on its own reads like it might have
          half-worked. The reason follows it, if there is one worth showing. */
-      const why=(e&&e.message)?(' ('+e.message+')'):'';
-      if(say) say.textContent='Could not save, so nothing changed.'+why;
+      if(say) say.textContent=T('Could not save, so nothing changed.')+_whySaid(e);
     }
     finally{ b.disabled=false; }
   }));
   pane.querySelectorAll('[data-fam-remove]').forEach(b=>on(b,'click',async()=>{
     const em=b.dataset.famRemove;
-    if(!await _askDestructive('Remove '+em+' from your family?',
+    if(!await _askDestructive(_tf('Remove {0} from your family?', em),
         'Their limits stop applying and you stop paying for them. You can invite them again later.',
         'Remove them')) return;
     b.disabled=true;
     try{ await AMV_API.familyRemove(em); _FAM_STATE=null; _renderFamilyPane(pane); }
-    catch(e){ b.disabled=false; toast((e&&e.message)||'Could not remove them','error'); }
+    catch(e){ b.disabled=false; toast(T('They could not be removed, so nothing changed.')+_whySaid(e),'error'); }
   }));
 }
 
@@ -238,9 +236,9 @@ function _renderFamilyPaneNow(pane){
     const btn=$('fam-inv-send');
     const email=(($('fam-inv-email')||{}).value||'').trim();
     _FAM_UI.email=email;
-    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ famSay('Enter their email address.'); return; }
-    if(!online){ famSay('Sign in to AMV first - the invitation is sent by the server.'); return; }
-    btn.disabled=true; famSay('Sending\u2026');
+    if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ famSay(T('Enter their email address.')); return; }
+    if(!online){ famSay(T('Sign in to AMV first - the invitation is sent by the server.')); return; }
+    btn.disabled=true; famSay(T('Sending\u2026'));
     try{
       const d=await AMV_API.familyInvite(email);
       /* What the server says happened, not what was hoped: a code that could
@@ -248,10 +246,10 @@ function _renderFamilyPaneNow(pane){
       if(d.delivered){
         _FAM_UI.email='';
         const i=document.getElementById('fam-inv-email'); if(i) i.value='';
-        famSay('Sent. '+email+' has a code in their inbox, valid for 24 hours.');
-      } else famSay('The invitation was made but the email did not go out. Try again in a moment.');
+        famSay(_tf('Sent. {0} has a code in their inbox, valid for 24 hours.', email));
+      } else famSay(T('The invitation was made but the email did not go out. Try again in a moment.'));
     }catch(e){
-      famSay(((e&&e.message)||'Could not send that.')+' Nothing was sent.');
+      famSay(T('Nothing was sent.')+_whySaid(e));
     }finally{ const b2=document.getElementById('fam-inv-send'); if(b2) b2.disabled=false; }
   });
 
@@ -259,14 +257,14 @@ function _renderFamilyPaneNow(pane){
     const id=b.dataset.famAccept;
     const say=pane.querySelector('[data-fam-inv-say="'+CSS.escape(id)+'"]');
     const code=((document.getElementById('fam-code-'+id)||{}).value||'').trim();
-    if(!/^\d{6}$/.test(code)){ if(say) say.textContent='Enter the 6-digit code from the email.'; return; }
-    b.disabled=true; if(say) say.textContent='Checking…';
+    if(!/^\d{6}$/.test(code)){ if(say) say.textContent=T('Enter the 6-digit code from the email.'); return; }
+    b.disabled=true; if(say) say.textContent=T('Checking…');
     try{
       await AMV_API.familyAccept(id, code);
       _FAM_STATE=null; _FAM_PENDING=null; _renderFamilyPane(pane);
     }catch(e){
       b.disabled=false;
-      if(say) say.textContent=((e&&e.message)||'That code could not be checked.')+' You have not joined.';
+      if(say) say.textContent=T('You have not joined.')+(_whySaid(e)||' '+T('That code could not be checked.'));
     }
   }));
   pane.querySelectorAll('[data-fam-decline]').forEach(b=>on(b,'click',async()=>{
@@ -278,7 +276,7 @@ function _renderFamilyPaneNow(pane){
       _FAM_PENDING=null; _renderFamilyPane(pane);
     }catch(e){
       b.disabled=false;
-      if(say) say.textContent=((e&&e.message)||'Could not decline that.')+' It is still waiting.';
+      if(say) say.textContent=T('The invitation is still waiting: it could not be declined.')+_whySaid(e);
     }
   }));
 

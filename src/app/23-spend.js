@@ -149,7 +149,7 @@ const AMVSpend = {
       reason:'Within your ' + this._m(bar) + ' auto-buy limit and monthly budget.' };
   },
 
-  _m(n){ return '$' + (+n||0).toFixed(2); },
+  _m(n){ return _usd(n, true); },
 
   /* Record a real spend AFTER it happened. Counts against the cap. */
   record(amount, detail){
@@ -182,6 +182,9 @@ try{
       actions:{
         limits:{ desc:'Your spending limits, what you have spent this month, and what is left.',
           async run(){ const c=AMVSpend.cfg();
+            /* Switched off, there are no limits to tell: an answer naming "$50 without
+               asking" was wrong for as long as nothing may be bought at all (Dec 22). */
+            if(!c.enabled) return { enabled:false, says:'Spending is switched off, so AMV will not pay for anything.', spentThisMonth:AMVSpend.spentThisMonth(), terms:AMVSpend.TERMS };
             return { enabled:c.enabled, autoUnder:c.autoUnder, perPurchase:c.perPurchase,
               monthlyCap:c.monthlyCap, spentThisMonth:AMVSpend.spentThisMonth(),
               remaining:AMVSpend.remaining(), terms:AMVSpend.TERMS }; } },

@@ -101,7 +101,7 @@ function _renderHelpViewReal(){
         chips+
       '</header>'+
       '<div class="hc2-body">'+
-        '<div id="faq-list">'+(_faqsHere?groups:'<p class="vsub" id="faq-loading" role="status">'+escH(T('Loading…'))+'</p>')+'</div>'+
+        '<div id="faq-list">'+(_faqsHere?groups:'<div class="vsub" id="faq-loading">'+_waitRows(6)+'</div>')+'</div>'+
         '<p id="faq-none" class="hc-none" hidden>No answer matches that. Try a different word, or ask AMV below - it can answer from the product itself.</p>'+
       '</div>'+
       '<div class="hc2-help">'+

@@ -17,11 +17,11 @@
 /* In the currency the limits are counted in (Spending; never converted). */
 function _mfMoney(n){
   let cur = 'USD'; try{ cur = (AMVSpend.cfg().currency) || 'USD'; }catch(e){ cur = 'USD'; }
-  try{ return new Intl.NumberFormat(undefined, { style:'currency', currency:cur }).format(+n || 0); }
+  try{ return new Intl.NumberFormat(_loc(), { style:'currency', currency:cur }).format(+n || 0); }
   catch(e){ return cur + ' ' + (+n || 0).toFixed(2); }
 }
 function _mfWhen(ts){
-  try{ return new Date(ts).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}); }
+  try{ return new Date(ts).toLocaleDateString(_loc(),{month:'short',day:'numeric',year:'numeric'}); }
   catch(e){ return ''; }
 }
 /* One place to say something happened, out loud for screen readers too. */
@@ -65,7 +65,7 @@ function _spendingLoad(){
 function _renderSpendingPane(pane, redraw){
   if(typeof window._renderSpendingPaneNow === 'function') return window._renderSpendingPaneNow(pane, redraw);
   if(!pane) return;
-  pane.innerHTML = '<div style="color:var(--mu);font-size:var(--t-sm)">' + escH(T('Loading\u2026')) + '</div>';
+  pane.innerHTML = _waitRows(4);
   _spendingLoad().then(ok => {
     if(ok) window._renderSpendingPaneNow(pane, redraw);
     else pane.innerHTML = '<div style="color:var(--mu);font-size:var(--t-sm)">' + escH(T('That could not be loaded. Check your connection and try again.')) + '</div>';
@@ -127,7 +127,7 @@ function _familyLoad(){
 function _renderFamilyPane(pane){
   if(typeof window._renderFamilyPaneNow === 'function') return window._renderFamilyPaneNow(pane);
   if(!pane) return;
-  pane.innerHTML = '<div style="color:var(--mu);font-size:var(--t-sm)">' + escH(T('Loading\u2026')) + '</div>';
+  pane.innerHTML = _waitRows(4);
   _familyLoad().then(ok => {
     if(ok) window._renderFamilyPaneNow(pane);
     else pane.innerHTML = '<div style="color:var(--mu);font-size:var(--t-sm)">' + escH(T('That could not be loaded. Check your connection and try again.')) + '</div>';
