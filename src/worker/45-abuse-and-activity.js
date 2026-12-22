@@ -80,7 +80,7 @@ async function _userEvent(env, request, email, kind, detail, opts) {
          Which way renewal was turned, how somebody got in, the end of the new phone number,
          which passkey, which shop and how much were all sent here and dropped, so the list
          said "changed" and could not say how (found Dec 22). */
-      for (const k of ['plan', 'from', 'to', 'reason', 'count', 'via', 'with', 'name', 'endsWith', 'store', 'total', 'currency']) {
+      for (const k of ['plan', 'from', 'to', 'reason', 'count', 'via', 'with', 'name', 'endsWith', 'store', 'total', 'amount', 'currency', 'host']) {
         if (detail[k] != null) ev[k] = String(detail[k]).slice(0, 40);
       }
       if (typeof detail.on === 'boolean') ev.on = detail.on;

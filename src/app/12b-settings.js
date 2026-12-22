@@ -507,7 +507,7 @@ function renderSettingsView(){
       const target=btn.dataset.sp;
       /* A section is a place too: Back from it returns to the one before. */
       try{ _navRecord(_navHere(), { tab:'settings', pane: target }); }catch(e){}
-      S.settingsPane=target;
+      S.settingsPane=target; _setPaneShown=null;   // pressed: go there, even from further down it
       vc.querySelectorAll('.sn-btn').forEach(b=>b.classList.toggle('on',b===btn));
       _setPickerSync();
       renderSetPane();

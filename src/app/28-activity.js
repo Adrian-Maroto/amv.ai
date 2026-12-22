@@ -98,7 +98,10 @@ function _actLabel(ev){
   if(k === 'signed_in'){ const h = ACT_HOW[ev.reason || ev.via || ev.with]; if(h) text = T(h); }
   if(k === 'sign_in_failed' && ev.reason) text = T(ev.reason === 'wrong password' ? 'Failed sign-in attempt: wrong password' : 'Failed sign-in attempt: a passkey was used out of order, so it may have been copied');
   if((k === 'passkey_added' || k === 'passkey_removed') && ev.name) text = _tf(k === 'passkey_added' ? 'A passkey was added: {0}' : 'A passkey was removed: {0}', ev.name);
-  if(k === 'session_ended' && ev.from) text = _tf('A sign-in was ended from the device list: {0}', _devSay(ev.from));
+  if(k === 'refund_auto' && ev.amount) text = _tf('Refunded {0}', _actMoney(ev.amount, ev.currency));
+  if(k === 'calendar_subscribed' && ev.host) text = _tf('A calendar was connected: {0}', ev.host);
+  if(k === 'recovery_code_used' && ev.count != null) text = _tf('A recovery code was used to sign in. Codes left: {0}.', ev.count);
+  if(k === 'session_ended' && ev.from && ev.from !== 'a device') text = _tf('A sign-in was ended from the device list: {0}', _devSay(ev.from));
   if(k === 'purchase' && ev.store) text = ev.total ? _tf('AMV bought something for you: {0}, {1}', ev.store, _actMoney(ev.total, ev.currency)) : _tf('AMV bought something for you: {0}', ev.store);
   /* Which number, without putting one on a screen. Somebody reading this row is
      asking "was that me?", and the last four digits is the whole of what they

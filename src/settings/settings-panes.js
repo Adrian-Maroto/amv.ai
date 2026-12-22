@@ -237,10 +237,14 @@ function _renderSetPaneInner0(only, into){
      the pane now falls back to the same one, so the two cannot disagree. */
   if(_KNOWN_SET_PANES.indexOf(sp)<0){ S.settingsPane='account'; sp='account'; }
   if(_wantSection){
+    /* It lands ONCE. A section drawn again where you already are - a sync
+       arriving, the plan, a language chosen - scrolled back to its heading and
+       took the focus with it, every time (Dec 22). */
+    const landing = _asked!==_setPaneShown || _setLayerFresh;
     setTimeout(()=>{ try{
       const t=document.getElementById('set-sec-'+_wantSection);
       if(t){ const d=t.closest('details'); if(d) d.open=true; }
-      if(t) t.scrollIntoView({ block:'start', behavior:'auto' });
+      if(t && landing) t.scrollIntoView({ block:'start', behavior:'auto' });
       /* WHERE YOU LANDED IS WHAT IT SAYS (Build 24 audit A24). Projects opened
          inside Account with the menu and the phone's picker saying only
          "Account". The picker now reads "Account › Projects", the menu item
@@ -253,7 +257,7 @@ function _renderSetPaneInner0(only, into){
         const lbl=document.querySelector('#set-picker .set-picker-lbl'); if(lbl) lbl.textContent=T(par.label)+' \u203a '+sub;
         const nb=document.querySelector('.sn-btn.on'); if(nb){ nb.setAttribute('aria-current','page'); nb.setAttribute('aria-label', T(par.label)+', '+sub); }
         if(h && h.tagName !== 'SUMMARY'){ if(!h.hasAttribute('tabindex')) h.setAttribute('tabindex','-1'); }
-        try{ h.focus({ preventScroll:true }); }catch(e){}
+        if(landing) try{ h.focus({ preventScroll:true }); }catch(e){}
       }
     }catch(e){} }, 60);
   } else {
@@ -691,17 +695,12 @@ function _renderSetPaneInner0(only, into){
         '</div>'+
       '</details>';
     pane.querySelectorAll('[data-lang]').forEach(btn=>on(btn,'click',()=>{
-      saveStr('amv_lang',btn.dataset.lang);
-      // re-render the whole app UI, then translate - so nav, top bar, new-chat,
-      // and every dynamic label switch language immediately (and revert cleanly).
-      try{ _i18nRoots().forEach(r=>_restoreI18nDOM(r)); }catch(e){}
-      try{ updateSbUser(); }catch(e){}
-      try{ setTab(S.tab); }catch(e){}
-      _translateUI();
-      setTimeout(_translateUI, 60);
-      toast(_tf('Language set to {0}',btn.dataset.lang==='auto'?T('Auto-detect'):_langName(btn.dataset.lang)),'success');
-      renderSettingsView();
-      setTimeout(()=>{ try{ _translateUI(); }catch(e){} }, 120);
+      const code=btn.dataset.lang;
+      pane.querySelectorAll('[data-lang]').forEach(b=>b.classList.toggle('on',b===btn));   // the press shows at once
+      _setLanguage(code).then(ok=>{
+        const b=document.querySelector('.set-pane [data-lang="'+code+'"]'); if(b) b.focus({preventScroll:true});
+        if(ok) toast(_tf('Language set to {0}',code==='auto'?T('Auto-detect'):LANGS[code].native),'success');
+      });
     }));
 
   } else if(sp==='dashboard'){

@@ -56,7 +56,7 @@
       set_language:{ desc:'Change the interface language. Args: {code}',
         async run(a){ const c=String((a&&a.code)||'').trim();
           if(!c || (typeof LANGS!=='undefined' && !LANGS[c])) nothing('That language is not one of the supported codes.');
-          try{ saveStr('amv_lang',c); if(typeof _translateUI==='function') _translateUI(); }catch(e){}
+          if(!await _setLanguage(c)) nothing(LANGS[c].name + ' could not be loaded, so the screens stay in English for now.');
           return { language:c }; } }
     } });
 

@@ -603,23 +603,12 @@ function _i18nLoadPack(code){
   if(!/^[a-z]{2,3}$/.test(String(code)) || !LANGS[code]) return Promise.resolve(false);
   /* With a deadline, like every other request here: a stalled pack must not
      leave the promise pending for ever and the interface waiting on it. */
-  const p = fetchDeadline('/i18n/' + code + '.json', { credentials: 'omit' }, 15000)
-    .then(r => { if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
-    .then(pack => {
-      /* Only a dictionary is a dictionary. A host that answers a missing file
-         with the page, or anything else that returns 200 with the wrong body,
-         must not be merged and marked done - that would leave the language
-         "loaded" with nothing in it and never try again. */
-      const vals = (pack && typeof pack === 'object' && !Array.isArray(pack)) ? Object.values(pack) : [];
-      if(vals.length < 10 || !vals.every(v => typeof v === 'string')) throw new Error('not a translation pack');
-      for(const k in pack){
-        if(!Object.prototype.hasOwnProperty.call(pack, k)) continue;
-        const e = Object.prototype.hasOwnProperty.call(I18N, k) ? I18N[k] : (I18N[k] = {});
-        e[code] = String(pack[k]);
-      }
-      _I18N_PACKS[code] = true; _i18nIndexReset();
-      return true;
-    })
+  const ask = () => fetchDeadline('/i18n/' + code + '.json', { credentials: 'omit' }, 15000)
+    .then(r => { if(!r.ok) throw new Error('HTTP ' + r.status); return r.json(); });
+  const e = window.__amvPack, early = e && e.code === code && e.p;
+  if(early) e.p = null;   // once: asked for again, it is asked for afresh
+  const p = (early ? Promise.race([early, new Promise((_, no) => setTimeout(() => no(new Error('slow')), 15000))]).catch(ask) : ask())
+    .then(pack => { _i18nMerge(code, pack); if(_lang() === code) _langRedraw(); return true; })
     .catch(err => {
       const first = !(code in _I18N_FAILED_ONCE);
       _I18N_PACKS[code] = Date.now();
@@ -632,7 +621,58 @@ function _i18nLoadPack(code){
   return p;
 }
 const _I18N_FAILED_ONCE = {};
-try{ window._i18nLoadPack = _i18nLoadPack; window._i18nPackHave = _i18nPackHave; }catch(e){}
+/* Only a dictionary is a dictionary. A host that answers a missing file with
+   the page, or anything else that returns 200 with the wrong body, must not be
+   merged and marked done - that would leave the language "loaded" with nothing
+   in it and never try again. */
+function _i18nMerge(code, pack){
+  const vals = (pack && typeof pack === 'object' && !Array.isArray(pack)) ? Object.values(pack) : [];
+  if(vals.length < 10 || !vals.every(v => typeof v === 'string')) throw new Error('not a translation pack');
+  for(const k in pack){
+    if(!Object.prototype.hasOwnProperty.call(pack, k)) continue;
+    const e = Object.prototype.hasOwnProperty.call(I18N, k) ? I18N[k] : (I18N[k] = {});
+    e[code] = String(pack[k]);
+  }
+  _I18N_PACKS[code] = true; _i18nIndexReset();
+}
+/* THE WORDS BEFORE THE SCREEN (Dec 22). A screen made before its language is here
+   is made in English, and translating it in place cannot help a sentence with a name
+   or a number in it: "Good evening, Dana" stayed English on every reload, and all of
+   Settings did after a language was chosen. So the page asks for the pack in its
+   first lines (index.html) and it is taken here, before anything is drawn; one that
+   lands later has the screen made again. */
+try{ const e = window.__amvPack; if(!_I18N_INLINE && e && e.pack && e.code === _lang()){ _i18nMerge(e.code, e.pack); e.pack = e.p = null; } }
+catch(err){ console.warn('[AMV] the early translations could not be used:', err && err.message); }
+function _langRedraw(){
+  try{
+    const app = $('app'), at = document.activeElement, ta = $('mta');
+    /* Not while a reply is being written into the screen, and not over a box
+       somebody is typing in: those are translated in place, and made again the
+       next time that screen is drawn. The message box is kept by hand. */
+    const typing = at && at !== ta && /^(INPUT|TEXTAREA|SELECT)$/.test(at.tagName) && !!at.value && $('vc') && $('vc').contains(at);
+    if(app && app.classList.contains('on') && !_busyHere() && !typing){
+      const was = ta ? { v: ta.value, vb: ta.dataset.vb, a: ta.selectionStart, b: ta.selectionEnd, on: at === ta } : null;
+      const top = [...document.querySelectorAll('#vc, #vc *')].filter(x => x.scrollTop > 0 && x.id).map(x => [x.id, x.scrollTop]);
+      updateSbUser(); renderHist(); renderView();
+      const now = $('mta');
+      if(was && now){ now.value = was.v; if(was.vb != null) now.dataset.vb = was.vb; if(was.v) fitChatComposer(now);
+        if(was.on){ now.focus({ preventScroll: true }); now.setSelectionRange(was.a, was.b); } }
+      for(const [id, y] of top){ const x = $(id); if(x) x.scrollTop = y; }
+    }
+  }catch(e){ console.error('AMV: the screen could not be drawn again in the new language', e); }
+  _translateUI();
+}
+/* CHOOSING A LANGUAGE, the one way it is done: from Settings, or by asking AMV. */
+function _setLanguage(code){
+  saveStr('amv_lang', code);
+  try{ _i18nRoots().forEach(r => _restoreI18nDOM(r)); }catch(e){ console.warn('[AMV] the page could not be put back before translating', e); }
+  const want = _lang(), had = _i18nPackHave(want);
+  return (had ? Promise.resolve(true) : _i18nLoadPack(want)).then(ok => {
+    if(_lang() === want && (had || !ok)) _langRedraw();   // one that had to be fetched has been drawn already
+    return ok;
+  });
+}
+try{ window._i18nLoadPack = _i18nLoadPack; window._i18nPackHave = _i18nPackHave; window._setLanguage = _setLanguage; }catch(e){}
 /* Back online is the moment a pack that failed is most likely to arrive, so
    the pause before retrying is dropped then rather than waited out. */
 try{ window.addEventListener('online', () => {
@@ -803,7 +843,7 @@ function _translateUI(){
   { const want=_lang();
     if(!_i18nPackHave(want)){
       try{ _applyDir(); }catch(e){}
-      _i18nLoadPack(want).then(ok => { if(ok && _lang() === want) _translateUI(); });
+      _i18nLoadPack(want);   // draws the screen again when it lands
       return;
     } }
   try{

@@ -156,6 +156,20 @@ CPU throttle, 0 of 24 with the hold (LESSONS 541). The font suite pins it:
 the hold must be in the head, after the whole header and body shell, and
 before the bundle.
 
+## Shell note 11 - The language is asked for with the page
+
+The app's code used to draw its first screen in English, then fetch the words of the
+language somebody chose, then translate what was on the screen in place. Two things were
+wrong with that, on every single load: a flash of English, and every sentence with a name
+or a number in it ("Good evening, Dana") staying English, because only a sentence that is
+word for word in the dictionary can be translated in place.
+
+So the boot script asks for the pack before the app's code has arrived, at low priority so
+it never holds the code back, and `_i18nEarly` (04-i18n.js) takes it if it is there when
+the app starts. If it is not, `_langRedraw` makes the screen again when it lands. A language
+that is not one of the seventeen is never asked for, and a failure here is nothing: the
+ordinary way (`_i18nLoadPack`) asks again and says so if it cannot be had.
+
 ## Shell note 10 - The boot script in the head
 
 The only script that runs before anything is drawn. Three jobs:
