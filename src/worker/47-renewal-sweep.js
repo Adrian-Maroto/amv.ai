@@ -289,14 +289,6 @@ async function stripeCheckout(request, env) {
                   code: 'needs_service' }, 503);
 
 
-  /* An account flagged for chargeback/refund abuse cannot start a new paid plan.
-     This is what stops the loop: charge back, then just subscribe again and do
-     it once more. They keep a working free account; a human can clear the flag. */
-  if (!(await _abuseCheckoutAllowed(env, user.email))) {
-    audit(env, 'abuse_checkout_blocked', { email: user.email });
-    return json({ error: 'This account can\u2019t start a new subscription. Please contact support.', code: 'account_flagged' }, 403);
-  }
-
   const body = await request.json().catch(() => ({}));
   const plan = body.plan;
   { const no = _familyClosed(user, plan) || _seatCovers(user, plan); if (no) return no; }
@@ -339,11 +331,11 @@ async function stripeCheckout(request, env) {
      nobody has ever asked, which is true of every account that existed before
      the gate did. The client asks and retries, the same way buying already
      does, so an existing customer is asked once rather than walled out of
-     renewing. 428 says "answer this first"; 403 is the actual no. */
-  {
-    const ageBad = await _moneyAgeGate(env, user.email);
-    if (ageBad) return json(ageBad, ageBad.code === 'age_required' ? 428 : 403);
-  }
+     renewing. 428 says "answer this first"; 403 is the actual no.
+
+     And an account that charged back cannot start again: charge back, then
+     subscribe and do it once more, is what that stops. */
+  { const no = await _buyerRefused(env, user); if (no) return no; }
   const form = new URLSearchParams();
   /* HOW THE REST OF THE WORLD PAYS.
 

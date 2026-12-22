@@ -214,6 +214,7 @@ async function creditCheckout(request, env){
     return json({ error: 'That would take the balance over $' + CREDIT_MAX_USD + '. Use some first.', code: 'credit_max' }, 400);
   const origin = String(env.APP_URL || '').replace(/\/$/, '');
   if(!origin) return json({ error: 'APP_URL is not set, so there is nowhere to come back to after paying.', code: 'needs_service' }, 503);
+  { const no = await _buyerRefused(env, user); if(no) return no; }
   const form = new URLSearchParams();
   form.set('mode', 'payment');
   form.set('line_items[0][quantity]', '1');
@@ -478,12 +479,9 @@ async function stripeWebhook(request, env, ctx) {
       const reversed = (await _creditReverse(env, mkRef, 'dispute', 0)) || await _reverseSale(env, mkRef, 'dispute');
       if (!reversed) {
         const who = await _stripeChargeOwner(env, obj, chargeId);
-        if (who.email) {
-          await setEntitlement(env, who.email, 'free', { source: 'stripe', disputed: true, eventAt: evtAt, ...(who.sub ? { sub: who.sub } : {}) });
-          await _planLeftMove(env, who.email, who.sub, 'back');
-          await _abuseRecord(env, who.email, 'dispute', { chargeId: chargeId || obj.id, amount: obj.amount });
-          audit(env, 'chargeback', { email: who.email, amount: obj.amount, dispute: obj.id || '', charge: chargeId });
-        } else await _paymentReview(env, evt, 'dispute_owner_unknown', { dispute: obj.id || '', charge: chargeId });
+        if (who.email) await _planPaidBack(env, { email: who.email, src: 'stripe', sub: who.sub, payment: chargeId || obj.id, kind: 'dispute', amount: obj.amount, currency: obj.currency,
+          note: { dispute: obj.id || '', by: 'stripe', answerBy: 1000 * (+(obj.evidence_details && obj.evidence_details.due_by) || 0) } });
+        else await _paymentReview(env, evt, 'dispute_owner_unknown', { dispute: obj.id || '', charge: chargeId });
       }
     } else if (type === 'charge.dispute.closed') {
       /* HOW A DISPUTE ENDED (Build 23 audit B23-26). Nothing handled this, so
@@ -498,15 +496,10 @@ async function stripeWebhook(request, env, ctx) {
       const who = await _stripeChargeOwner(env, obj, chargeId);
       audit(env, 'dispute_closed', { email: who.email || '', dispute: obj.id || '', charge: chargeId, outcome });
       if (!who.email) await _paymentReview(env, evt, 'dispute_owner_unknown', { dispute: obj.id || '', charge: chargeId, outcome });
-      else if ((outcome === 'won' || outcome === 'warning_closed') && who.sub) {
-        await _planLeftMove(env, who.email, who.sub, 'credited');
-        const truth = await _stripeSubTruth(env, who.sub);
-        if (truth.plan !== 'free') {
-          await setEntitlement(env, who.email, truth.plan, { source: 'stripe', sub: who.sub, eventAt: evtAt, periodAt: truth.periodAt, custom: truth.custom, reinstated: 'dispute_' + outcome });
-          audit(env, 'dispute_won_reinstated', { email: who.email, plan: truth.plan, sub: who.sub });
-        } else audit(env, 'dispute_won_nothing_live', { email: who.email, sub: who.sub, status: truth.status });
-      } else if (outcome === 'lost') {
-        await setEntitlement(env, who.email, 'free', { source: 'stripe', disputed: true, disputeLost: true, eventAt: evtAt, ...(who.sub ? { sub: who.sub } : {}) });
+      else {
+        if ((outcome === 'won' || outcome === 'warning_closed') && who.sub) await _disputeKept(env, { email: who.email, sub: who.sub, outcome });
+        else if (outcome === 'lost') await setEntitlement(env, who.email, 'free', { source: 'stripe', disputed: true, disputeLost: true, eventAt: evtAt, ...(who.sub ? { sub: who.sub } : {}) });
+        await _disputeSettled(env, who.email, String(obj.id || ''), outcome);
       }
     } else if (type === 'charge.refunded' || type === 'refund.created') {
       /* REFUND - revoke the entitlement that was paid for, and only that.
@@ -536,15 +529,13 @@ async function stripeWebhook(request, env, ctx) {
                      || await _reverseSale(env, ref, 'refund');
       if (!reversedR) {
         const full = charge.refunded === true || (+charge.amount_refunded || 0) >= (+charge.amount || 0);
-        const who = await _stripeChargeOwner(env, charge, charge.id);
+        const who = await _stripeChargeOwner(env, charge, charge.id), kept = full ? _refundSpares(who.inv) : '';
+        const what = { email: who.email, charge: charge.id || '', refunded: charge.amount_refunded || 0, of: charge.amount || 0, currency: charge.currency || '' };
         if (!who.email) await _paymentReview(env, evt, 'refund_owner_unknown', { charge: charge.id || '' });
-        else if (!full) audit(env, 'refund_partial', { email: who.email, charge: charge.id || '', refunded: charge.amount_refunded || 0, of: charge.amount || 0, currency: charge.currency || '' });
-        else if (await _claimOnce(env, 'planrefund', charge.id, CLAIM_ONCE_TTL_S)) {
-          await setEntitlement(env, who.email, 'free', { source: 'stripe', refunded: true, eventAt: evtAt, ...(who.sub ? { sub: who.sub } : {}) });
-          await _planLeftMove(env, who.email, who.sub, 'back');
-          await _abuseRecord(env, who.email, 'refund', { chargeId: charge.id, amount: charge.amount_refunded || charge.amount });
-          audit(env, 'refund', { email: who.email, amount: charge.amount_refunded || charge.amount });
-        }
+        else if (!full) audit(env, 'refund_partial', what);
+        /* Not what pays for the plan today (50e-money-sent-back.js). */
+        else if (kept) audit(env, 'refund_plan_kept', Object.assign(what, { why: kept }));
+        else await _planPaidBack(env, { email: who.email, src: 'stripe', sub: who.sub, payment: charge.id, kind: 'refund', amount: charge.amount_refunded || charge.amount, currency: charge.currency });
       }
     }
   } catch (e) {
@@ -647,8 +638,9 @@ async function _stripeSubTruth(env, subId){
   const s = await _stripeRead(env, 'subscriptions/' + encodeURIComponent(subId));
   const status = String((s && s.status) || 'missing');
   const price = s && s.items && s.items.data && s.items.data[0] && s.items.data[0].price && s.items.data[0].price.id;
-  const plan = (status === 'active' || status === 'trialing') && price ? (PLAN_FROM_PRICE(env)[String(price)] || 'free') : 'free';
-  return { plan, status, periodAt: _stripePeriod(s).anchor, custom: plan === 'team' ? { seats: _teamSeatCount({ seats: s.items.data[0].quantity }) } : undefined };
+  /* `was`: the plan its price stands for, whatever its state; `end`: the day it is paid to. */
+  const was = (price && PLAN_FROM_PRICE(env)[String(price)]) || 'free', plan = status === 'active' || status === 'trialing' ? was : 'free', period = _stripePeriod(s);
+  return { plan, status, was, end: period.end, periodAt: period.anchor, custom: was === 'team' ? { seats: _teamSeatCount({ seats: s.items.data[0].quantity }) } : undefined };
 }
 /* WHO A DISPUTE OR A REFUND IS ABOUT. A Dispute names a charge and a
    PaymentIntent, never a customer, and its metadata is not AMV's - so the
@@ -670,13 +662,15 @@ async function _stripeChargeOwner(env, obj, chargeId){
   }
   const customer = (charge && (typeof charge.customer === 'string' ? charge.customer : charge.customer && charge.customer.id)) || (obj && obj.customer) || '';
   const email = (customer && await _emailFromCustomer(env, customer)) || String((charge && charge.metadata && charge.metadata.email) || '').toLowerCase();
-  return { email, sub: await _chargeSub(env, charge), customer };
+  const inv = await _chargeInvoice(env, charge);
+  return { email, sub: inv ? _invoiceSub(inv) : '', customer, inv };
 }
 /* An event about money that could not be matched to anybody: recorded where
    support reads the audit log, and the operator alerted - never dropped. */
 async function _paymentReview(env, evt, why, detail){
-  audit(env, 'payment_review', Object.assign({ why, event: (evt && evt.id) || '', type: (evt && evt.type) || '' }, detail || {}));
-  await alertOnce(env, 'stripe_review_' + why, 'A Stripe ' + ((evt && evt.type) || 'event') + ' could not be matched to an AMV account (' + why + '). It is in the audit log as payment_review; a person needs to look.', 60);
+  const type = String((evt && (evt.type || evt.event_type)) || 'event');
+  audit(env, 'payment_review', Object.assign({ why, event: (evt && evt.id) || '', type }, detail || {}));
+  await alertOnce(env, 'payment_review_' + why, 'A ' + (evt && evt.event_type ? 'PayPal ' : 'Stripe ') + type + ' could not be matched to an AMV account (' + why + '). It is in the audit log as payment_review; a person needs to look.', 60);
 }
 async function _emailFromCustomer(env, customerId) {
   if (!customerId) return '';

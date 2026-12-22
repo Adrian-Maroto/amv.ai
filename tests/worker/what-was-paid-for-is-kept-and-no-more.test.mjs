@@ -26,7 +26,7 @@ mkdirSync(join(__dir, '.build'), { recursive: true });
 const harness = join(__dir, '.build', 'kept-and-no-more.harness.mjs');
 writeFileSync(harness, readFileSync(join(ROOT, 'amv-backend.js'), 'utf8') + `
 export { stripeWebhook, setEntitlement, runRenewalSweep, stripeSubscribe, stripeAutoRenew, stripeInvoices, stripePortal, stripeCheckout, creditCheckout, reconcilePayments, _pendStart, _packUSD, _creditBuyName, counter, _readinessReport, billingRefund, billingRefundState, publicConfig,
-  paypalWebhook, _markPastDue, _billingSubjectOf, _periodKeyFor, _planOf, _planPriceUSD, _renewalState, _stripePeriod, _invoiceLine, _linePrice, _lineEvery, _chargeSub, DB };
+  paypalWebhook, _markPastDue, _billingSubjectOf, _periodKeyFor, _planOf, _planPriceUSD, _renewalState, _stripePeriod, _invoiceLine, _linePrice, _lineEvery, _chargeInvoice, _invoiceSub, DB };
 export function __setUser(fn){ requireUser = fn; }
 export function __setVerify(fn){ verifyStripeSignature = fn; }
 export function __setPaypal(fn){ verifyPaypalWebhook = fn; }
@@ -62,7 +62,13 @@ async function renew(s, shape = 'new') {
   const e = new Date(s.end * 1000); s.start = s.end; if (s.every === 'year') e.setUTCFullYear(e.getUTCFullYear() + 1); else e.setUTCMonth(e.getUTCMonth() + 1); s.end = Math.floor(e.getTime() / 1000);
   const i = S.bill(s, { total: s.minor }); await hook('invoice.paid', S.inv(i, shape)); await hook('customer.subscription.updated', S.sub(s, shape));
 }
-const paypal = async (event_type, id, tier) => (await W.paypalWebhook(new Request('https://x/v1/paypal/webhook', { method: 'POST', body: JSON.stringify({ id: 'pp_' + (++evt), event_type, create_time: new Date().toISOString(), resource: { id, custom_id: ME + '|' + tier } }) }), env)).status;
+/* As PayPal sends them (tests/lib/paypal.mjs): a subscription is agreed to and paid
+   for, and a payment names the subscription and not the customer. */
+const paypal = async (event_type, id, tier) => {
+  const P = S.paypal, s = P.subs[id] || P.subscribe({ id, plan_id: 'P-' + tier.toUpperCase(), custom_id: ME + '|' + tier });
+  const sale = /ACTIVATED$|SALE\.COMPLETED$/.test(event_type) ? P.pay(id) : null, resource = /SALE/.test(event_type) ? sale : s;
+  return (await W.paypalWebhook(new Request('https://x/v1/paypal/webhook', { method: 'POST', body: JSON.stringify({ id: 'pp_' + (++evt), event_type, create_time: new Date().toISOString(), resource }) }), env)).status;
+};
 const post = (path, body) => new Request('https://x' + path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
 
 section('Auto-renew off and on is not a new month');
@@ -141,7 +147,7 @@ section('A bigger plan that was declined costs nothing you have');
   fresh(); const c = await buy(); clock.days(3); await paypal('BILLING.SUBSCRIPTION.ACTIVATED', 'I-NEW', 'pro');
   ok((await ent()).subId === 'I-NEW' && c.status === 'canceled', 'the same plan by another way to pay is paid for by that one', [(await ent()).subId, c.status]);
   await hook('customer.subscription.deleted', S.sub(c)); ok(await inForce() === 'pro', 'and does not end with the first', await inForce());
-  const at = (await ent()).renewedAt; clock.days(30); await paypal('PAYMENT.SALE.COMPLETED', 'x', 'pro'); ok(await inForce() === 'pro' && (await ent()).renewedAt >= at, 'and its renewals are heard', await ent());
+  const at = (await ent()).renewedAt; clock.days(30); await paypal('PAYMENT.SALE.COMPLETED', 'I-NEW', 'pro'); ok(await inForce() === 'pro' && (await ent()).renewedAt >= at, 'and its renewals are heard', await ent());
 }
 
 section('What an event says is read in either shape');
@@ -159,7 +165,7 @@ section('What an event says is read in either shape');
   /* An old plan's charge refunded in the newest shape, where a charge no longer names its invoice. */
   fresh(); const old = await buy(); clock.days(3); await buy({ price: 'price_elite', minor: 7500 }); const was = S.invoices[old.latest]; was.refunded = was.cash;
   await hook('charge.refunded', S.charge(was)); ok(await inForce() === 'elite', 'refunding the plan before leaves the plan they have', await inForce());
-  ok(await W._chargeSub(env, S.charge(was)) === old.id && await W._chargeSub(env, { id: 'ch', payment_intent: 'pi_none' }) === '' && await W._chargeSub(env, null) === '', 'because the charge is followed to its subscription, or to none', await W._chargeSub(env, S.charge(was)));
+  ok(W._invoiceSub(await W._chargeInvoice(env, S.charge(was))) === old.id && await W._chargeInvoice(env, { id: 'ch', payment_intent: 'pi_none' }) === null && await W._chargeInvoice(env, null) === null, 'because the charge is followed to its subscription, or to none', (await W._chargeInvoice(env, S.charge(was)) || {}).id);
   ok(JSON.stringify(W._stripePeriod(null)) === '{"start":0,"end":0,"anchor":0}' && W._invoiceLine(null) === null && W._lineEvery(null) === '' && W._lineEvery({ period: { start: 0, end: 7 * 86400 } }) === '', 'what is not said is not guessed', W._stripePeriod(null));
 }
 
@@ -200,7 +206,7 @@ section('A payment nobody told AMV about is found, and is the whole of it');
   ok(e.subId === 'sub_lost' && pro.status === 'canceled' && S.balance('cus_1') < 0, 'with the subscription that pays for it, the old plan ended and credited', [e.subId, pro.status, S.balance('cus_1')]);
   const again = await W.reconcilePayments(env); ok(again.checked === 0, 'once', again); void t;
   await W.stripeAutoRenew(post('/v1/stripe/auto-renew', { on: false }), env); ok(S.subs.sub_lost.off === true, 'so auto-renew can be turned off', S.subs.sub_lost.off);
-  fresh(); S.paypal.subs = { 'I-LOST': { id: 'I-LOST', status: 'ACTIVE', create_time: new Date().toISOString() } }; await W._pendStart(env, 'I-LOST', { provider: 'paypal', email: ME, plan: 'pro' });
+  fresh(); S.paypal.subscribe({ id: 'I-LOST', custom_id: ME + '|pro' }); S.paypal.pay('I-LOST'); await W._pendStart(env, 'I-LOST', { provider: 'paypal', email: ME, plan: 'pro' });
   clock.mins(20); await W.reconcilePayments(env); ok((await ent()).plan === 'pro' && (await ent()).subId === 'I-LOST', 'the same at PayPal', await ent());
   await paypal('BILLING.SUBSCRIPTION.CANCELLED', 'I-LOST', 'pro'); const said = [await inForce(), (await ent()).autoRenew]; clock.days(32); ok(said.join() === 'pro,false' && await inForce() === 'free', 'and ending it there ends it here, on the day it is paid to', [said, await inForce()]);
 }

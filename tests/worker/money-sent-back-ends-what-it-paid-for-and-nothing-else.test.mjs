@@ -1,0 +1,189 @@
+/* MONEY SENT BACK ENDS WHAT IT PAID FOR, AND NOTHING ELSE (Dec 22).
+
+   Found before payments were switched on, by asking what a customer is charged
+   AFTER a refund. By card: AMV took the plan away and left Stripe charging for it,
+   so they were billed again a month later; one press of "renew: off" made Stripe
+   report a live subscription, and the refunded plan was back, for the rest of a
+   year. Any charge refunded in full ended the plan, an old month's or one added
+   seat's included. By PayPal: the second month went unheard, a refund changed
+   nothing, and a plan was given for agreeing to pay.
+
+   Every message comes from books that are kept: tests/lib/stripe.mjs and
+   tests/lib/paypal.mjs, which refuse what the real ones refuse. */
+import { readFileSync, writeFileSync, mkdirSync } from 'fs';
+import { fileURLToPath } from 'url';
+import { dirname, join } from 'path';
+import { ok, section, report, done } from '../lib/assert.mjs';
+import { strictStripe, movableClock } from '../lib/stripe.mjs';
+
+const __dir = dirname(fileURLToPath(import.meta.url)), ROOT = join(__dir, '..', '..');
+mkdirSync(join(__dir, '.build'), { recursive: true });
+const harness = join(__dir, '.build', 'money-back.harness.mjs');
+writeFileSync(harness, readFileSync(join(ROOT, 'amv-backend.js'), 'utf8') + `
+export { stripeAutoRenew, stripeWebhook, paypalWebhook, stripeSubscribe, paypalSubscribe, stripeCheckout, creditCheckout, adminFinance, setEntitlement, runRenewalSweep, reconcilePayments, _pendStart, _planOf, _renewalState, _abuseRecord, _paypalNamed, DB };
+export function __setUser(fn){ requireUser = fn; }
+export function __setVerify(a, b){ verifyStripeSignature = a; verifyPaypalWebhook = b; }
+export function __setAdmin(fn){ _adminGate = fn; }
+`);
+const W = await import(harness + '?t=' + Date.now());
+W.__setVerify(async () => true, async () => true); W.__setAdmin(async () => null);
+const clock = movableClock('2026-12-05T12:00:00Z'), ME = 'a@x.com', DAY = 86400000;
+const audits = []; console.log = (...a) => { const m = /^AUDIT (.*)$/.exec(a.join(' ')); if (m) audits.push(JSON.parse(m[1])); };
+const heard = (event) => audits.filter(a => a.event === event);
+
+let store, env, S, P, evt;
+function fresh(at = '2026-12-05T12:00:00Z') {
+  clock.at(at); store = new Map([['custemail:cus_1', ME], ['stripecust:' + ME, 'cus_1'], ['consent:' + ME, JSON.stringify({ birthYear: 1990 })]]);
+  S = strictStripe(); P = S.paypal; evt = 0; audits.length = 0; globalThis.fetch = S.fetch; me('pro');
+  env = { JWT_SECRET: 'x'.repeat(40), STRIPE_SECRET_KEY: 'sk_test_x', STRIPE_WEBHOOK_SECRET: 'w', APP_URL: 'https://amv.test', ALERT_WEBHOOK: 'https://alert.test/x', STRIPE_PRICE_PRO: 'price_pro', STRIPE_PRICE_PRO_YEAR: 'price_pro_y', STRIPE_PRICE_ELITE: 'price_elite', STRIPE_PRICE_TEAM_SEAT: 'price_seat',
+    PAYPAL_CLIENT_ID: 'pc', PAYPAL_SECRET: 'ps', PAYPAL_PLAN_PRO: 'P-PRO', PAYPAL_PLAN_ELITE: 'P-ELITE',
+    AMV_KV: { get: async k => store.has(k) ? store.get(k) : null, put: async (k, v) => { store.set(k, String(v)); }, delete: async k => { store.delete(k); }, list: async ({ prefix } = {}) => ({ keys: [...store.keys()].filter(k => k.startsWith(prefix || '')).map(name => ({ name })), list_complete: true }) } };
+}
+const me = (plan) => W.__setUser(async () => ({ email: ME, plan, billingSubject: ME }));
+const post = (body) => new Request('https://x/', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body || {}) });
+const ent = async () => (await W.DB.get(env, 'ent', ME)) || {}, inForce = async () => W._planOf(await ent()), day = (t) => new Date(+t || 0).toISOString().slice(0, 10);
+const abuse = async () => (await W.DB.get(env, 'abuse', ME)) || {};
+const hook = async (type, object) => (await W.stripeWebhook(new Request('https://x/', { method: 'POST', headers: { 'Stripe-Signature': 's' }, body: JSON.stringify({ id: 'evt_' + (++evt), type, created: Math.floor(Date.now() / 1000), data: { object } }) }), env, { waitUntil() {} })).status;
+const pp = async (event_type, resource, more) => (await W.paypalWebhook(new Request('https://x/', { method: 'POST', body: JSON.stringify(Object.assign({ id: 'pp_' + (++evt), event_type, create_time: new Date().toISOString(), resource }, more)) }), env, { waitUntil() {} })).status;
+
+/* A card plan as it starts, and as it is paid for again. */
+async function buy(more = {}) {
+  const plan = more.price === 'price_seat' ? 'team' : more.price === 'price_elite' ? 'elite' : 'pro', s = S.subscribe(Object.assign({ id: 'sub_' + (++S.n) }, more));
+  await hook('checkout.session.completed', { id: 'cs_' + s.id, payment_status: 'paid', customer: 'cus_1', subscription: s.id, metadata: { email: ME, plan, seats: String(s.qty) }, amount_total: s.minor * s.qty, currency: 'usd' });
+  await hook('invoice.paid', S.inv(S.invoices[s.latest])); await hook('customer.subscription.updated', S.sub(s)); return s;
+}
+async function month(s) { clock.days(31); s.start = Math.floor(Date.now() / 1000); s.end = s.start + 31 * 86400; const i = S.bill(s, { total: s.minor * s.qty }); await hook('invoice.paid', S.inv(i)); await hook('customer.subscription.updated', S.sub(s)); return i; }
+const refund = async (i, part) => { i.refunded = part === undefined ? i.cash : part; return await hook('charge.refunded', S.charge(i)); };
+const dispute = (i, status, more) => Object.assign({ id: 'dp_' + i.id, object: 'dispute', charge: i.charge, payment_intent: i.pi, amount: i.cash, currency: 'usd', status }, more);
+/* A PayPal plan as it starts: agreed to, and paid. */
+async function buyPaypal(id = 'I-1', plan = 'pro') { const s = P.subscribe({ id, plan_id: 'P-' + plan.toUpperCase(), custom_id: ME + '|' + plan }), sale = P.pay(id); await pp('BILLING.SUBSCRIPTION.ACTIVATED', s); await pp('PAYMENT.SALE.COMPLETED', sale); return { s, sale }; }
+
+section('PayPal: somebody who pays every month has their plan every month');
+{
+  fresh(); const { s } = await buyPaypal(); ok(await inForce() === 'pro' && day((await ent()).renewsAt) === '2027-01-05', 'the first month', await ent());
+  const seen = [];
+  for (let m = 0; m < 6; m++) { clock.at(s.billing_info.next_billing_time); const sale = P.pay('I-1'); ok(!m ? !sale.custom_id && !sale.custom : true, 'the payment names no customer, only the subscription', sale); await pp('PAYMENT.SALE.COMPLETED', sale); clock.days(27); await W.runRenewalSweep(env); const e = await ent(); seen.push(W._planOf(e) + (e.pastDueSince ? ' late' : '')); }
+  ok(seen.every(x => x === 'pro'), 'and six more, each heard, never called late', seen);
+  ok(day((await ent()).renewsAt) === '2027-07-05' && (await ent()).autoRenew === true, 'and the screen knows the next day', day((await ent()).renewsAt));
+}
+
+section('PayPal: a plan starts with a payment, not with agreeing to one');
+{
+  fresh(); const s = P.subscribe({ id: 'I-1', custom_id: ME + '|pro' }); await pp('BILLING.SUBSCRIPTION.ACTIVATED', s);
+  ok(await inForce() === 'free' && heard('paypal_awaiting_payment').length === 1, 'active, and nothing taken yet: no plan', await ent());
+  await pp('BILLING.SUBSCRIPTION.PAYMENT.FAILED', s); ok(await inForce() === 'free', 'the first payment failed: still none, and no week of grace for one never paid for', await ent());
+  await pp('PAYMENT.SALE.COMPLETED', P.pay('I-1')); ok(await inForce() === 'pro' && !(await ent()).pastDueSince, 'it was taken on the second try: the plan starts', await ent());
+  fresh(); const t = P.subscribe({ id: 'I-1', custom_id: ME + '|pro' }), old = JSON.parse(JSON.stringify(t)); P.pay('I-1'); await pp('BILLING.SUBSCRIPTION.ACTIVATED', old); ok(await inForce() === 'pro', 'paid a moment after the message was written: PayPal is asked, and the plan starts', await ent());
+  /* Suspended after failing to pay, then switched on again without paying. */
+  clock.at('2027-01-05T12:00:00Z'); await pp('BILLING.SUBSCRIPTION.SUSPENDED', t); clock.days(9); ok(await inForce() === 'free', 'the next month was never paid for: Free after the week of grace', await inForce());
+  await pp('BILLING.SUBSCRIPTION.RE-ACTIVATED', t); ok(await inForce() === 'free', 'switched on again with nothing paid: still Free', await ent());
+}
+
+section('PayPal: old and late messages');
+{
+  fresh(); const { s, sale } = await buyPaypal(); clock.at('2027-01-05T12:00:00Z'); await pp('BILLING.SUBSCRIPTION.PAYMENT.FAILED', s); const since = (await ent()).pastDueSince;
+  await pp('PAYMENT.SALE.COMPLETED', sale); ok(since && (await ent()).pastDueSince === since && heard('paypal_payment_over').length === 1, 'last month’s payment, delivered again, does not pay for this one', await ent());
+  fresh(); const t = P.subscribe({ id: 'I-1', custom_id: ME + '|pro' }), first = P.pay('I-1'); clock.mins(5); t.status = 'CANCELLED'; delete t.billing_info.next_billing_time; await pp('BILLING.SUBSCRIPTION.CANCELLED', t);
+  ok(await inForce() === 'pro' && (await ent()).autoRenew === false && day((await ent()).renewsAt) === '2027-01-05', 'cancelled before AMV heard it was paid for: the month they paid for is theirs', await ent());
+  await pp('PAYMENT.SALE.COMPLETED', first, { create_time: '2026-12-05T12:00:01Z' }); ok((await ent()).autoRenew === false, 'and the payment, heard after it, does not start it again', await ent());
+}
+
+section('PayPal: a refund, in full and in part');
+{
+  fresh(); const { s, sale } = await buyPaypal(); const back = P.refund(sale); ok(back.sale_id === sale.id && !back.billing_agreement_id && !back.custom_id, 'the refund names only the payment', back);
+  await pp('PAYMENT.SALE.REFUNDED', back); ok(await inForce() === 'free' && s.status === 'CANCELLED' && P.ended.join() === 'I-1', 'the plan ends, and PayPal is told to take nothing more', [await ent(), s.status]);
+  await pp('BILLING.SUBSCRIPTION.CANCELLED', s); ok(await inForce() === 'free', 'PayPal’s message about that does not give it back to its paid day', await ent());
+  await pp('PAYMENT.SALE.REFUNDED', back); ok((await abuse()).refunds === 1, 'told twice, counted once', await abuse());
+  fresh(); const p = await buyPaypal(); await pp('PAYMENT.SALE.REFUNDED', P.refund(p.sale, 5)); ok(await inForce() === 'pro' && p.s.status === 'ACTIVE' && !(await abuse()).refunds && heard('refund_partial').length === 1, '$5 back on a $20 month is a kindness, not the end of the plan', await ent());
+  await pp('PAYMENT.SALE.REFUNDED', P.refund(p.sale, 15)); ok(await inForce() === 'free' && p.s.status === 'CANCELLED', 'the other $15: now all of it is back', await ent());
+  fresh(); const q = await buyPaypal(); clock.at('2027-01-05T12:00:00Z'); await pp('PAYMENT.SALE.COMPLETED', P.pay('I-1')); clock.days(2); await pp('PAYMENT.SALE.REFUNDED', P.refund(q.sale));
+  ok(await inForce() === 'pro' && q.s.status === 'ACTIVE' && heard('refund_plan_kept').length === 1, 'last month refunded, this month paid: the plan stays', await ent());
+  fresh(); const r = await buyPaypal(); await pp('PAYMENT.CAPTURE.REFUNDED', { id: 'R1', amount: { value: '20.00', currency_code: 'USD' }, custom_id: ME + '|pro', links: [] }); ok(await inForce() === 'free' && r.s.status === 'CANCELLED', 'said in PayPal’s other way: the same', await ent());
+}
+
+section('PayPal took the money back');
+{
+  fresh(); const { s, sale } = await buyPaypal(); await pp('PAYMENT.SALE.REVERSED', P.reverse(sale)); const e = await ent();
+  ok(W._planOf(e) === 'free' && s.status === 'CANCELLED' && e.blocked === true && (await abuse()).disputes === 1, 'the plan ends, nothing more is taken, and the account is on hold', [e, await abuse()]);
+  ok(S.alerts.some(a => /disputed|took back/i.test(a)), 'and the owner is told', S.alerts);
+  fresh(); const b = await buyPaypal(), bare = P.reverse(b.sale); delete bare.billing_agreement_id; bare.links = [{ rel: 'sale', href: 'https://api.paypal.com/v1/payments/sale/' + b.sale.id }]; await pp('PAYMENT.SALE.REVERSED', bare); ok(await inForce() === 'free', 'found by the payment when it does not name the subscription', await ent());
+}
+
+section('PayPal: what cannot be matched or asked is never dropped');
+{
+  fresh(); const { sale } = await buyPaypal(); const back = P.refund(sale); P.down = (m, p) => /payments\/sale/.test(p);
+  ok(await pp('PAYMENT.SALE.REFUNDED', back) === 503 && await inForce() === 'pro', 'PayPal cannot be asked: sent again later, and nothing is guessed', await ent());
+  P.down = () => false; ok(await pp('PAYMENT.SALE.REFUNDED', back) === 200 && await inForce() === 'free', 'and then it is acted on', await ent());
+  fresh(); await buyPaypal(); const st = await pp('PAYMENT.SALE.REFUNDED', { id: 'RX', sale_id: 'NOBODYS', amount: { total: '-20.00', currency: 'USD' } });
+  ok(st === 200 && await inForce() === 'pro' && heard('payment_review').some(a => a.why === 'paypal_owner_unknown' && /^pp_/.test(a.about)) && S.alerts.some(a => /PayPal PAYMENT\.SALE\.REFUNDED could not be matched/.test(a)), 'a refund of a payment PayPal does not know: a person is told', S.alerts);
+  await pp('PAYMENT.SALE.COMPLETED', { id: 'OTHER', amount: { total: '9.00', currency: 'USD' } }); ok(heard('paypal_not_a_plan').length === 1 && S.alerts.length === 1, 'a payment outside any subscription is not one of AMV’s, and nobody is woken for it', S.alerts.length);
+  fresh(); const { s } = await buyPaypal(); P.cancel = 500; const back2 = P.refund(Object.values(P.sales)[0]); ok(await pp('PAYMENT.SALE.REFUNDED', back2) === 503 && await inForce() === 'free' && S.alerts.some(a => /has not confirmed that it stopped charging/.test(a)), 'PayPal will not end it: the plan is off, the owner is told, and it is tried again', S.alerts);
+  P.cancel = 204; ok(await pp('PAYMENT.SALE.REFUNDED', back2) === 200 && s.status === 'CANCELLED' && (await abuse()).refunds === 1, 'until it is done, and it still counts once', [s.status, await abuse()]);
+}
+
+section('PayPal: the owner’s figures');
+{
+  fresh(); const { sale } = await buyPaypal(); await pp('PAYMENT.SALE.COMPLETED', sale); clock.at('2027-01-05T12:00:00Z'); const two = P.pay('I-1'); await pp('PAYMENT.SALE.COMPLETED', two); delete env.STRIPE_SECRET_KEY;
+  let f = await (await W.adminFinance(new Request('https://x/v1/admin/finance'), env)).json(); ok(f.transactions.length === 2 && f.totals.gross === 40 && f.totals.net === 40, 'two payments, each once', f.totals);
+  await pp('PAYMENT.SALE.REFUNDED', P.refund(two)); f = await (await W.adminFinance(new Request('https://x/v1/admin/finance'), env)).json();
+  ok(f.totals.gross === 40 && f.totals.refunded === 20 && f.totals.net === 20 && f.transactions.some(t => t.status === 'refunded' && t.amount === 0 && t.refunded === 20), 'and money sent back is not counted as money that came in', [f.totals, f.transactions.map(t => [t.status, t.amount, t.refunded])]);
+}
+
+section('By card: a plan that was refunded is not charged for again, and does not come back');
+{
+  fresh(); const s = await buy({ price: 'price_pro_y', every: 'year', minor: 20000 }); await refund(S.invoices[s.latest]);
+  ok(await inForce() === 'free' && s.status === 'canceled', 'the year is refunded: Free, and Stripe charges nothing more', [await ent(), s.status]);
+  const r = await W.stripeAutoRenew(post({ on: false }), env); await hook('customer.subscription.updated', S.sub(s)); ok(r.status === 404 && await inForce() === 'free', 'turning renewal off is refused, and the plan does not come back', [r.status, await ent()]);
+  fresh(); const t = await buy(); S.fail = (m) => m === 'DELETE' ? 500 : 0; const i = S.invoices[t.latest], st = await refund(i); const again = await W.stripeAutoRenew(post({ on: false }), env);
+  ok(st === 500 && await inForce() === 'free' && again.status === 404 && S.alerts.length === 1, 'Stripe could not end it: the plan is off, the owner is told, Stripe sends it again', [st, again.status, S.alerts]);
+  S.fail = () => 0; ok(await refund(i) === 200 && t.status === 'canceled' && (await abuse()).refunds === 1, 'and the second time it is done, and counted once', [t.status, await abuse()]);
+}
+
+section('By card: only the payment that pays for today ends the plan');
+{
+  fresh(); const s = await buy(), first = S.invoices[s.latest]; await month(s); await refund(first); ok(await inForce() === 'pro' && s.status === 'active' && !(await abuse()).refunds && heard('refund_plan_kept').some(a => a.why === 'over'), 'last month’s, with this month paid for: nothing changes', [await ent(), s.status]);
+  await refund(S.invoices[s.latest]); ok(await inForce() === 'free' && s.status === 'canceled', 'and this month’s: it ends', await ent());
+  fresh(); const t = await buy({ price: 'price_seat', minor: 2000, qty: 3 }); clock.days(10); t.qty = 4; const add = S.bill(t, { total: 1300, reason: 'subscription_update' }); await hook('invoice.paid', S.inv(add)); await hook('customer.subscription.updated', S.sub(t)); await refund(add);
+  ok(await inForce() === 'team' && t.status === 'active' && heard('refund_plan_kept').some(a => a.why === 'part'), 'one added seat’s: the team keeps its plan', await ent());
+  fresh(); const u = await buy(); await refund(S.invoices[u.latest], 500); ok(await inForce() === 'pro' && u.status === 'active', 'and part of a month’s ends nothing', await ent());
+}
+
+section('By card: a chargeback stops the charging as well');
+{
+  fresh(); const s = await buy(), i = S.invoices[s.latest]; await hook('charge.dispute.created', dispute(i, 'needs_response', { evidence_details: { due_by: Math.floor(Date.parse('2026-12-20T00:00:00Z') / 1000) } }));
+  ok(await inForce() === 'free' && s.status === 'canceled' && (await ent()).blocked === true, 'the plan ends, the account is on hold, and nobody is billed for either', [await ent(), s.status]);
+  ok(S.alerts.some(a => /disputed/.test(a) && /December 20|2026-12-20|20 Dec/.test(a)), 'the owner is told, with the day it must be answered by', S.alerts);
+  /* A chargeback on the plan they had before the one they have. */
+  fresh(); const a = await buy(), old = S.invoices[a.latest]; clock.days(3); const b = await buy({ price: 'price_elite', minor: 10000 }); await hook('charge.dispute.created', dispute(old, 'needs_response'));
+  ok(await inForce() === 'elite' && (await ent()).blocked === true && b.off === true && b.status === 'active', 'an older plan’s: today’s is paid for and stays to its day, and is not charged for again while it cannot be used', [await ent(), b.off]);
+}
+
+section('A dispute AMV wins gives back the days that were paid for');
+{
+  fresh(); const s = await buy({ price: 'price_pro_y', every: 'year', minor: 20000 }), i = S.invoices[s.latest]; await hook('charge.dispute.created', dispute(i, 'needs_response')); await hook('customer.subscription.deleted', S.sub(s)); clock.days(60); await hook('charge.dispute.closed', dispute(i, 'won'));
+  const e = await ent(); ok(W._planOf(e) === 'pro' && e.autoRenew === false && day(e.renewsAt) === '2027-12-05' && !e.blocked, 'ten months are left of the year, and can be used', e);
+  ok(W._renewalState(e).manageable === false && (await W.stripeAutoRenew(post({ on: true }), env)).status !== 200 && (await abuse()).blocked === true, 'to its end and no further, and buying again waits for a person', [W._renewalState(e), await abuse()]);
+  clock.at('2027-12-05T12:00:01Z'); ok(await inForce() === 'free', 'and on that day it is over', await ent());
+  fresh(); const t = await buy(), j = S.invoices[t.latest]; await hook('charge.dispute.created', dispute(j, 'warning_needs_response')); clock.days(20); await hook('charge.dispute.closed', dispute(j, 'warning_closed'));
+  ok(await inForce() === 'pro' && !(await ent()).blocked && (await abuse()).blocked === false && !(await abuse()).disputes, 'a question from the bank that never became a chargeback leaves no mark', [await ent(), await abuse()]);
+  fresh(); const u = await buy(), one = S.invoices[u.latest], two = await month(u); await hook('charge.dispute.created', dispute(one, 'needs_response')); await hook('charge.dispute.created', dispute(two, 'needs_response')); await hook('charge.dispute.closed', dispute(one, 'won')); ok((await ent()).blocked === true, 'two of them, one won: still on hold for the other', await abuse());
+  await hook('charge.dispute.closed', dispute(two, 'lost')); ok((await ent()).blocked === true && await inForce() === 'free', 'and lost: it stays', [await ent(), await abuse()]);
+  fresh(); const v = await buy(), k = S.invoices[v.latest]; await hook('charge.dispute.created', dispute(k, 'needs_response')); clock.days(60); await hook('charge.dispute.closed', dispute(k, 'won')); ok(await inForce() === 'free' && heard('dispute_won_nothing_live').length === 1 && !(await ent()).blocked, 'won after the month was over: there is nothing left of it to give, and the account works again', await ent());
+}
+
+section('Every way there is to start paying asks the same two things');
+{
+  const ways = [['the checkout', () => W.stripeCheckout(post({ plan: 'pro' }), env)], ['the card form', () => W.stripeSubscribe(post({ plan: 'pro', payment_method: 'pm_1' }), env)], ['PayPal', () => W.paypalSubscribe(post({ plan: 'pro' }), env)], ['extra usage', () => W.creditCheckout(post({ usd: 10 }), env)]];
+  for (const [name, go] of ways) {
+    fresh(); me(name === 'extra usage' ? 'pro' : 'free'); await W._abuseRecord(env, ME, 'dispute', {}); let r = await go(), d = await r.json(); ok(r.status === 403 && d.code === 'account_flagged', name + ': not after a chargeback', d);
+    ok(!S.calls.some(c => c.method === 'POST') && !P.calls.some(c => c.method === 'POST' && !/oauth2/.test(c.path)), 'and nothing was started', S.calls.concat(P.calls));
+    fresh(); me(name === 'extra usage' ? 'pro' : 'free'); store.delete('consent:' + ME); r = await go(); d = await r.json(); ok(r.status === 428 && d.code === 'age_required', name + ': not before their age is known', d);
+    store.set('consent:' + ME, JSON.stringify({ birthYear: 2012 })); r = await go(); d = await r.json(); ok(r.status === 403 && d.code === 'age_blocked', name + ': and not by a child', d);
+  }
+}
+
+section('Whose it is, as AMV wrote it');
+ok(JSON.stringify(W._paypalNamed('A@x.com|pro')) === '{"email":"a@x.com","claimed":"pro"}' && W._paypalNamed('odd|name@x.com|elite').email === 'odd|name@x.com' && W._paypalNamed('a@x.com').claimed === '' && W._paypalNamed(null).email === '', 'the plan is what follows the last bar', W._paypalNamed('odd|name@x.com|elite'));
+
+if (report('money-sent-back-ends-what-it-paid-for-and-nothing-else') > 0) process.exitCode = 1;
+done();

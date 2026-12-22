@@ -57,8 +57,8 @@ function _lineEvery(line) {
   const p = line && line.period, days = p ? (+p.end - +p.start) / 86400 : 0;
   return days > 300 ? 'year' : days > 26 && days < 33 ? 'month' : '';
 }
-/* Which subscription a charge was for, '' when it was for none. */
-async function _chargeSub(env, charge) {
+/* The invoice a charge paid, null when it paid none. */
+async function _chargeInvoice(env, charge) {
   let inv = _stripeId(charge && charge.invoice);
   const pi = _stripeId(charge && charge.payment_intent);
   if (!inv && pi) {
@@ -66,5 +66,5 @@ async function _chargeSub(env, charge) {
     const list = await _stripeRead(env, 'invoice_payments?' + q.toString());
     inv = _stripeId(list && list.data && list.data[0] && list.data[0].invoice);
   }
-  return inv ? _invoiceSub(await _stripeRead(env, 'invoices/' + encodeURIComponent(inv))) : '';
+  return inv ? await _stripeRead(env, 'invoices/' + encodeURIComponent(inv)) : null;
 }

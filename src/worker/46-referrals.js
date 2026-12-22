@@ -879,7 +879,7 @@ function _renewalState(ent) {
        there is nothing to write to, and a control that cannot act is one that
        fails at the moment somebody presses it. PayPal has no such switch: a
        subscription cancelled there is over for good. */
-    manageable: !!ent.subId && ent.lastEventSrc !== 'paypal',
+    manageable: !!ent.subId && ent.lastEventSrc !== 'paypal' && !ent.endsThen,
   };
 }
 

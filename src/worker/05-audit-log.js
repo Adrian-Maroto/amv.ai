@@ -66,7 +66,11 @@ function _bg(p) {
 
 function audit(env, event, detail) {
   try {
-    const rec = { t: new Date().toISOString(), event, ...detail };
+    /* A detail called `event` renamed the line (Dec 22): the owner was told to look
+       for payment_review, and it was filed under the payment company's own id. It
+       is kept as `about`; the name is always the one it was written under. */
+    const { event: about, ...rest } = detail || {};
+    const rec = { t: new Date().toISOString(), event, ...rest, ...(about === undefined ? {} : { about }) };
     /* NO ADDRESS IN THE LOG LINE EITHER (Nov 3 audit SEC-007). The line went
        to Workers Logs with every address as it was. Now every address -
        in any field, or inside a sentence - becomes a keyed pseudonym

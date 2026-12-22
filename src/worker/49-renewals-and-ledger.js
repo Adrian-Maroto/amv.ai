@@ -25,7 +25,9 @@ async function stripeAutoRenew(request, env) {
 
   const ent = (await DB.get(env, 'ent', user.email)) || {};
   const subId = String(ent.subId || '');
-  if (!subId || ent.lastEventSrc === 'paypal') return json({ error: 'No subscription to change.', code: 'no_subscription' }, 404);
+  /* A plan that has ended has no renewal to change. Asked of Stripe, it would come
+     back as a live subscription - and that gave a refunded plan back. */
+  if (!subId || ent.lastEventSrc === 'paypal' || ent.endsThen || (!(_planPriceUSD(_planOf(ent), ent.custom) > 0) && !ent.pastDueSince)) return json({ error: 'No subscription to change.', code: 'no_subscription' }, 404);
 
   /* How it is asked, and what is believed: 50c-cancelling.js. */
   const out = await _stripeRenews(env, user.email, subId, on);
@@ -226,8 +228,10 @@ async function adminFinance(request, env) {
      R09) - is shown once and named, so it is counted once and looked at. */
   const seenTx = new Set(), duplicateIds = [];
   const ledgerTx = ledger.filter(t => { if (!t || !t.id) return true; if (seenTx.has(t.id)) { if (duplicateIds.length < 50 && !duplicateIds.includes(t.id)) duplicateIds.push(t.id); return false; } seenTx.add(t.id); return true; }).map(t => ({
-    id: t.id, date: t.ts, email: t.email || '-', amount: t.amount, refunded: t.status === 'refunded' ? t.amount : 0,
-    currency: t.currency, status: t.status, description: t.kind || '', provider: t.provider, last4: null, receipt: null,
+    /* 'returned' is money going back, a line of its own beside the payment: nothing
+       came in on it. 'refunded' is a payment whose own line says it went back. */
+    id: t.id, date: t.ts, email: t.email || '-', amount: t.status === 'returned' ? 0 : t.amount, refunded: /^(refunded|returned)$/.test(t.status) ? t.amount : 0,
+    currency: t.currency, status: t.status === 'returned' ? 'refunded' : t.status, description: t.kind || '', provider: t.provider, last4: null, receipt: null,
   }));
   if (duplicateIds.length) audit(env, 'ledger_duplicate_lines', { n: duplicateIds.length });
 

@@ -36,10 +36,11 @@ function _paypalPaidTo(sub, ent) {
 }
 /* What a PayPal payment says about the next one. */
 const _paypalRenews = (sub, paidAt) => ({ autoRenew: true, renewsAt: _paypalPaidTo(sub, { renewedAt: paidAt }), cycle: 'month' });
-/* Cancelled at PayPal, and the day it was paid to has come. _planOf asks this on
+/* Cancelled at PayPal, or given back only to its paid day (`endsThen`, 50e), and
+   that day has come. _planOf asks this on
    every read, so the plan ends on its day whether or not anything runs that day;
    the daily sweep tidies the record. */
-const _paidOut = (ent) => !!ent && ent.autoRenew === false && ent.lastEventSrc === 'paypal' && +ent.renewsAt > 0 && Date.now() >= +ent.renewsAt;
+const _paidOut = (ent) => !!ent && ent.autoRenew === false && (ent.lastEventSrc === 'paypal' || ent.endsThen === true) && +ent.renewsAt > 0 && Date.now() >= +ent.renewsAt;
 
 /* PayPal takes nothing more for `subId`: the plan goes on to `paidTo`, or ends now
    when that is not ahead, or when the last payment failed. */
@@ -57,16 +58,17 @@ async function _paypalStopped(env, email, subId, paidTo, eventAt) {
   return keeps;
 }
 
-/* One subscription as PayPal has it now: the record, null when there is none,
-   and it throws when PayPal could not be asked. */
-async function _paypalSub(env, subId) {
+/* One of PayPal's own records as it is now, null when there is none; it throws
+   when PayPal could not be asked. */
+async function _paypalGet(env, path) {
   const token = env.PAYPAL_CLIENT_ID && env.PAYPAL_SECRET ? await _paypalToken(env) : null;
   if (!token) throw new Error('PayPal could not be asked');
-  const r = await fetchDeadline(`${_paypalBase(env)}/v1/billing/subscriptions/${encodeURIComponent(subId)}`, { headers: { 'Authorization': `Bearer ${token}` } });
+  const r = await fetchDeadline(_paypalBase(env) + '/' + path, { headers: { 'Authorization': `Bearer ${token}` } });
   if (r.status === 404) return null;
   if (!r.ok) throw new Error('PayPal answered ' + r.status);
   return await r.json();
 }
+const _paypalSub = (env, id) => _paypalGet(env, 'v1/billing/subscriptions/' + encodeURIComponent(id));
 const _PAYPAL_OVER = new Set(['CANCELLED', 'EXPIRED']);
 
 /* The same four things can go wrong with either of them, said the same way. */
@@ -139,22 +141,30 @@ async function billingCancel(request, env) {
     return await _stripeRenewsNoted(env, user.email, subId, false, out, told);
   }
 
+  const out = await _paypalCancels(env, user.email, ent, 'Cancelled in AMV');
+  if (out.code) return no(out.code, out.error, out.status);
+  await told(out.keeps ? { until: out.keeps } : { ended: true });
+  return json({ ok: true, ended: !out.keeps, renewal: out.keeps ? { autoRenew: false, renewsAt: out.keeps, cycle: 'month', manageable: false } : null });
+}
+
+/* PayPal told to take nothing more: { keeps }, the day the plan goes on to and 0
+   when it ended now, or a refusal like the one above. */
+async function _paypalCancels(env, email, ent, reason) {
+  const no = (code, error, status) => ({ code, error, status }), subId = String(ent.subId || '');
   let sub;
   try { sub = await _paypalSub(env, subId); }
   catch (e) { return no('unreachable', _PAY_SAY.away, 502); }
-  const owner = String((sub && sub.custom_id) || '').split('|')[0].toLowerCase();
-  if (owner && owner !== user.email) { audit(env, 'paypal_cancel_mismatch', { email: user.email, sub: subId }); return no('forbidden', 'That subscription does not belong to this account.', 403); }
+  const owner = _paypalNamed(sub && sub.custom_id).email;
+  if (owner && owner !== email) { audit(env, 'paypal_cancel_mismatch', { email, sub: subId }); return no('forbidden', 'That subscription does not belong to this account.', 403); }
   /* Read first: PayPal drops the next payment's date with the subscription. */
   const paidTo = _paypalPaidTo(sub, ent);
   if (sub && !_PAYPAL_OVER.has(sub.status)) {
-    const how = await _endPaypalSub(env, subId, 'Cancelled in AMV');
+    const how = await _endPaypalSub(env, subId, reason);
     let after; try { after = await _paypalSub(env, subId); } catch (e) { after = undefined; }
     if (after === undefined && how === 'failed') return no('unknown', _PAY_SAY.unknown, 504);
     if (after && !_PAYPAL_OVER.has(after.status)) return no('not_cancelled', _PAY_SAY.refused, 502);
   }
-  const keeps = await _paypalStopped(env, user.email, subId, paidTo, Date.now());
-  await told(keeps ? { until: keeps } : { ended: true });
-  return json({ ok: true, ended: !keeps, renewal: keeps ? { autoRenew: false, renewsAt: keeps, cycle: 'month', manageable: false } : null });
+  return { keeps: await _paypalStopped(env, email, subId, paidTo, Date.now()) };
 }
 
 /* What Stripe answered, written down as it is - never as it was asked for. */

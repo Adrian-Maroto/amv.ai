@@ -146,13 +146,13 @@ async function _abuseRecord(env, email, kind, detail = {}) {
      block decision made against the totals as they are inside it. */
   let blockedNow = null;
   const rec = await _withKind(env, 'abuse', email, (r) => {
-    if (kind === 'dispute') r.disputes = (r.disputes || 0) + 1;
+    if (kind === 'dispute') { r.disputes = (r.disputes || 0) + 1; if (detail.dispute) r.open = (r.open || []).filter(x => x !== detail.dispute).concat(detail.dispute).slice(-50); }
     if (kind === 'refund')  r.refunds  = (r.refunds  || 0) + 1;
     r.events = (r.events || []).concat({ kind, at: Date.now(), ...detail }).slice(-50);
 
     // Decide whether this account is now blocked from new paid purchases.
     const shouldBlock = (r.disputes >= ABUSE_DISPUTE_BLOCK) || (r.refunds >= ABUSE_REFUND_BLOCK);
-    if (shouldBlock && !r.blocked) {
+    if (shouldBlock && (!r.blocked || kind === 'dispute')) {
       r.blocked = true;
       r.blockedAt = Date.now();
       r.blockedReason = r.disputes >= ABUSE_DISPUTE_BLOCK ? 'chargeback' : 'refund_pattern';

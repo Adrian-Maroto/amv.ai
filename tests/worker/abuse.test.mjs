@@ -23,7 +23,7 @@ const store = new Map();
 const env = {
   ADMIN_TOKEN: 'admin-secret',
   STRIPE_SECRET_KEY: 'sk_test',
-  STRIPE_WEBHOOK_SECRET: 'whsec_test',
+  STRIPE_WEBHOOK_SECRET: 'whsec_test', STRIPE_PRICE_PRO: 'price_pro', APP_URL: 'https://amv.dev',
   AMV_KV: {
     async get(k) { return store.has(k) ? store.get(k) : null; },
     async put(k, v) { store.set(k, v); },

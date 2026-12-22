@@ -17,6 +17,7 @@
 
    Written from the type definitions in Stripe's Node SDK 23.4.0. It is still
    not Stripe: a run with test keys is what proves the real thing. */
+import { strictPaypal } from './paypal.mjs';
 export const PINNED = '2026-03-25.dahlia';
 /* Every parameter a Checkout session takes, from the same definitions. */
 const CHECKOUT = ('adaptive_pricing after_expiration allow_promotion_codes allowed_payment_method_types automatic_tax billing_address_collection branding_settings cancel_url client_reference_id consent_collection currency custom_fields custom_text customer customer_account customer_creation customer_email customer_update discounts excluded_payment_method_types expand expires_at integration_identifier invoice_creation line_items locale managed_payments metadata mode name_collection optional_items origin_context payment_intent_data payment_method_collection payment_method_configuration payment_method_data payment_method_options permissions phone_number_collection redirect_on_completion return_url saved_payment_method_options setup_intent_data shipping_address_collection shipping_options submit_type subscription_data success_url tax_id_collection ui_mode wallet_options').split(' ');
@@ -25,7 +26,7 @@ const refuse = (message, status = 400) => J({ error: { message } }, status);
 
 export function strictStripe() {
   const S = { subs: {}, invoices: {}, sessions: {}, txns: [], calls: [], unpinned: [], alerts: [], keys: new Map(), n: 0, cash: 0,
-              fail: () => 0, lose: () => '', paypal: { token: true, cancel: 204, ended: [] } };
+              fail: () => 0, lose: () => '', paypal: strictPaypal() };
   const sec = (t) => Math.floor((t === undefined ? Date.now() : t) / 1000);
 
   S.balance = (cus) => S.txns.filter(t => t.customer === cus).reduce((a, t) => a + t.amount, 0);
@@ -78,6 +79,7 @@ export function strictStripe() {
     ['GET', /^subscriptions\/([^/]+)$/, ['expand'], (m) => byId(m[1])],
     ['POST', /^subscriptions\/([^/]+)$/, ['cancel_at_period_end', 'metadata', 'items', 'proration_behavior', 'payment_behavior', 'proration_date', 'expand'], (m, p) => {
       const s = S.subs[m[1]]; if (!s) return refuse('No such subscription', 404);
+      if (s.status === 'canceled' && [...p.keys()].some(k => !/^(metadata|expand|cancellation_details)/.test(k))) return refuse('A canceled subscription can only update its cancellation_details and metadata.');
       if (p.has('cancel_at_period_end')) s.off = p.get('cancel_at_period_end') === 'true';
       if (p.has('items[0][quantity]')) {
         if (p.get('items[0][id]') !== 'si_' + s.id) return refuse('No such subscription item: ' + p.get('items[0][id]'));
@@ -117,20 +119,7 @@ export function strictStripe() {
   S.fetch = async (url, opts = {}) => {
     const u = new URL(String(url && url.url ? url.url : url)), method = opts.method || 'GET';
     if (u.host === 'alert.test') { S.alerts.push(String(opts.body)); return J({}); }
-    if (/paypal/.test(u.host)) {
-      if (u.pathname === '/v1/oauth2/token') return S.paypal.token ? J({ access_token: 'T' }) : J({}, 401);
-      const g = method === 'GET' && /^\/v1\/billing\/subscriptions\/([^/]+)$/.exec(u.pathname);
-      if (g) return S.paypal.subs && S.paypal.subs[g[1]] ? J(S.paypal.subs[g[1]]) : J({}, 404);
-      const c = /^\/v1\/billing\/subscriptions\/([^/]+)\/cancel$/.exec(u.pathname);
-      if (!c) return J({}, 404);
-      /* Over is over: PayPal answers 422 to a second cancellation, and the next
-         payment's date goes with the subscription. */
-      const rec = S.paypal.subs && S.paypal.subs[c[1]]; if (S.paypal.lose === 'before') throw new TypeError('network lost');
-      if (rec && rec.status === 'CANCELLED') return J({ name: 'UNPROCESSABLE_ENTITY' }, 422);
-      if (S.paypal.cancel === 204) { S.paypal.ended.push(c[1]); if (rec) { rec.status = 'CANCELLED'; if (rec.billing_info) delete rec.billing_info.next_billing_time; } }
-      if (S.paypal.lose === 'after') throw new TypeError('network lost');
-      return J(S.paypal.cancel === 204 ? null : {}, S.paypal.cancel);
-    }
+    if (/paypal/.test(u.host)) return S.paypal.fetch(u, opts);
     if (u.host !== 'api.stripe.com') return J({});
     const path = decodeURIComponent(u.pathname.replace(/^\/v1\//, '')), h = opts.headers || {};
     const p = method === 'POST' ? new URLSearchParams(String(opts.body || '')) : u.searchParams;

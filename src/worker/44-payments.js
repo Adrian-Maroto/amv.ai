@@ -96,6 +96,20 @@ function _seatCovers(user, plan) {
       : 'Your family’s plan would be used instead of this one, so you would be paying for something you could not use. To buy it for yourself, leave the family group first.',
     code: 'covered' }, 409);
 }
+/* WHO MAY START PAYING, asked by every way there is to (Dec 22): is this account
+   stopped for taking its money back, and is the buyer an adult. The hosted
+   checkout asked both, PayPal one and the card form neither - so "charge back,
+   then subscribe again" was stopped at one door of three. Asked after everything
+   that is about this deployment, because a checkout that cannot open has no
+   business asking for a birth year, and before anything is charged. */
+async function _buyerRefused(env, user) {
+  if (!(await _abuseCheckoutAllowed(env, user.email))) {
+    audit(env, 'abuse_checkout_blocked', { email: user.email });
+    return json({ error: 'This account can\u2019t start a new subscription. Please contact support.', code: 'account_flagged' }, 403);
+  }
+  const age = await _moneyAgeGate(env, user.email);
+  return age ? json(age, age.code === 'age_required' ? 428 : 403) : null;
+}
 function _planUnsellable(plan, cycle) {
   const p = String(plan || '').toLowerCase();
   /* Yearly is optional and monthly is not, so a missing yearly price is its own

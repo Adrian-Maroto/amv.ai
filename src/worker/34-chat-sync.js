@@ -804,27 +804,19 @@ async function reconcilePayments(env) {
 
     try {
       if (p.provider === 'paypal') {
-        const token = await _paypalToken(env);
-        if (!token) continue;                       // cannot ask right now; try next sweep
-        const r = await fetchDeadline(`${_paypalBase(env)}/v1/billing/subscriptions/${encodeURIComponent(row.id)}`, {
-          headers: { 'Authorization': `Bearer ${token}` } });
-        const d = await r.json().catch(() => ({}));
-        if (!r.ok) continue;
-        if (d.status === 'ACTIVE') {
-          const tier = _paypalTierOf(env, d.plan_id, p.plan);
-          if (tier) {
-            /* The row is named by the subscription, so the plan is too. */
-            await setEntitlement(env, p.email, tier, Object.assign({ source: 'paypal', sub: row.id, eventAt: Date.parse(d.create_time || '') || Date.now() }, _paypalRenews(d, Date.now())));
-            rescued++;
-            audit(env, 'payment_reconciled', { provider: 'paypal', email: p.email, plan: tier });
-            await alertOnce(env, 'pay_reconciled',
-              'A PayPal subscription was ACTIVE but had never been granted - AMV has just granted it from the reconciliation sweep. '
-              + 'The webhook for it did not arrive or did not process. Check the PayPal webhook endpoint.', 60);
-          }
-          await _pendDone(env, row.id);
-        } else if (d.status === 'CANCELLED' || d.status === 'EXPIRED' || d.status === 'SUSPENDED') {
-          await _pendDone(env, row.id); dropped++;
-        }
+        let d;
+        try { d = await _paypalSub(env, row.id); } catch (e) { continue; }      // cannot ask right now; try next sweep
+        const paidAt = d && d.status === 'ACTIVE' ? _paypalPaidAt(d) : 0;
+        /* The row is named by the subscription, so the plan is too. One whose plan AMV
+           cannot tell stays here, and is given the day its id is set. */
+        if (paidAt && await _paypalPaid(env, { id: row.id, sub: d, email: p.email, claimed: p.plan }, Date.parse(d.create_time || '') || Date.now(), paidAt, 'sweep')) {
+          rescued++;
+          audit(env, 'payment_reconciled', { provider: 'paypal', email: p.email, plan: p.plan });
+          await alertOnce(env, 'pay_reconciled',
+            'A PayPal subscription was paid for but had never been granted - AMV has just granted it from the reconciliation sweep. '
+            + 'The webhook for it did not arrive or did not process. Check the PayPal webhook endpoint.', 60);
+        } else if (d && /^(CANCELLED|EXPIRED|SUSPENDED)$/.test(d.status)) { await _pendDone(env, row.id); dropped++; }
+        /* Agreed to and not paid yet, or not agreed to yet: asked again next time. */
         continue;
       }
 
