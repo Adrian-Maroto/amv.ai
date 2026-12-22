@@ -152,7 +152,7 @@
   "ta": "உங்கள் முன்பதிவு உறுதிப்படுத்தல்களிலிருந்து விமானத் தாமதங்கள், வாயில் மாற்றங்கள், இரு முனையிலும் வானிலை, செக்-இன் நேரங்களைக் கண்காணித்து, நீங்கள் உண்மையில் ஏதாவது செய்யும் அளவுக்கு முன்பே எச்சரிக்கும்."
  },
  "From {0} people. Every seat adds its OWN allowance to the shared pool": {
-  "es": "Desde {0} personas. Cada puesto añade SU PROPIA asignación al fondo compartido",
+  "es": "Desde {0} personas. Cada plaza añade SU PROPIA asignación al fondo compartido",
   "zh": "{0} 人起。每个席位都会把自己的额度加入共享池",
   "hi": "{0} लोगों से। हर सीट अपनी खुद की सीमा साझा पूल में जोड़ती है",
   "ar": "ابتداءً من {0} أشخاص. كل مقعد يضيف رصيده الخاص إلى الرصيد المشترك",
@@ -163,7 +163,7 @@
   "ru": "От {0} человек. Каждое место добавляет СВОЙ объём в общий пул",
   "id": "Mulai {0} orang. Setiap kursi menambah kuota MILIKNYA SENDIRI ke kumpulan bersama",
   "bn": "{0} জন থেকে। প্রতিটি আসন নিজের বরাদ্দ শেয়ার করা পুলে যোগ করে",
-  "ur": "{0} افراد سے۔ ہر سیٹ اپنی الگ حد مشترکہ پول میں شامل کرتی ہے",
+  "ur": "{0} افراد سے۔ ہر نشست اپنی الگ حد مشترکہ پول میں شامل کرتی ہے",
   "tr": "{0} kişiden başlayarak. Her koltuk KENDİ kullanımını ortak havuza ekler",
   "vi": "Từ {0} người. Mỗi chỗ thêm hạn mức RIÊNG vào quỹ chung",
   "it": "Da {0} persone. Ogni posto aggiunge la SUA quota al monte condiviso",

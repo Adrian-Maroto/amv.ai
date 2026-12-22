@@ -9843,29 +9843,15 @@ async function authSsoFinish(request, env){
      personal account: the company is paying for these, and somebody signing in
      with the company's provider expects the company's AMV. */
   if(!_role(team, email)){
-    let joined;
-    try{
-      joined = await _withTeam(env, team.id, (fresh) => {
-        if(!fresh) return { error:'gone' };
-        fresh.members = fresh.members || [];
-        if(fresh.members.find(m => m.email === email)) return { already:true };
-        const limit = _teamSeatLimit(_teamPlan(fresh), fresh.customCfg);
-        if(fresh.members.length >= limit) return { error:'seat_limit' };
-        fresh.members.push({ email, role:'member', joinedAt: Date.now(), via:'sso' });
-        return { joined:true };
-      });
-    }catch(e){ if(!_isBusy(e)) throw e; return _busyJson('team'); }
-    if(joined && joined.error === 'seat_limit')
-      return json({ error:'Your company’s AMV team has no free seats. Ask whoever runs it to add one.', code:'seat_limit' }, 402);
-    if(joined && joined.error) return json({ error:'Your company no longer signs in this way.', code:'sso_off' }, 400);
-    try{
-      await env.AMV_KV.put('userteam:' + email, team.id);
-      await _setUserTeam(env, email, team.id);
-    }catch(e){
-      try{ await _withTeam(env, team.id, (fresh) => { if(fresh) fresh.members = (fresh.members || []).filter(m => m.email !== email); return true; }); }catch(_){ audit(env, 'team_join_rollback_failed', { team: team.id, email, via: 'sso' }); }
-      return json({ error:'AMV could not finish signing you in. Nothing was changed - please try again.', code:'join_incomplete' }, 503);
+    const added = await _teamAddMember(env, team.id, email, 'member', { action:'member_joined', detail:{ via:'sso' }, via:'sso', fields:{ via:'sso' } });
+    if(added.res){
+      const say = { seat_limit: ['Every seat in your company’s AMV team is taken. Ask whoever runs it to add one, then sign in again.', 402],
+        team_gone: ['Your company no longer signs in this way.', 400, 'sso_off'],
+        in_other_team: ['This account is in another AMV team. Leave it first, then sign in with your company.', 409, 'already_in_team'],
+        owns_other_team: ['This account runs another AMV team, so it cannot sign in through your company.', 409, 'already_in_team'],
+        join_incomplete: ['AMV could not finish signing you in. Nothing was changed - please try again.', 503] }[added.code];
+      return say ? json({ error: say[0], code: say[2] || added.code }, say[1]) : added.res;
     }
-    if(joined && joined.joined) await _teamAudit(env, team, email, 'member_joined', { via:'sso' });
   }
   audit(env, 'sso_signed_in', { team: team.id });
   await _userEvent(env, request, email, 'signed_in', { reason: 'company sign-in' });
@@ -26937,8 +26923,7 @@ async function teamCreate(request, env){
     if(prior && _role(prior, user.email)){
       if(String(prior.ownerEmail||'').toLowerCase() === String(user.email||'').toLowerCase()){
         return json({ ok:true, existing:true, team: _teamView(prior),
-                      seats:{ used:(prior.members||[]).length,
-                              limit:_teamSeatLimit(_teamPlan(prior), prior.customCfg) } });
+                      seats: _seatsView(prior) });
       }
       return json({ error:'You are already in a team. Leave it before creating your own.',
                     code:'already_in_team' }, 409);
@@ -26981,7 +26966,7 @@ async function teamCreate(request, env){
                   code: 'create_incomplete' }, 503);
   }
   await _teamAudit(env, team, user.email, 'team_created', { name: team.name });
-  return json({ ok:true, team: _teamView(team), seats: { used: 1, limit: _teamSeatLimit(_teamPlan(team), team.customCfg) } });
+  return json({ ok:true, team: _teamView(team), seats: _seatsView(team) });
   } finally { await _releaseClaim(env, 'teamnew', creator); }
 }
 async function teamGet(request, env){
@@ -26993,15 +26978,13 @@ async function teamGet(request, env){
   if(!team || !_role(team, user.email)) return json({ ok:true, team:null });
   /* Seats travel with the team record so the app never has to guess which
      members the plan is currently covering (AMV-100). */
-  const limit = _teamSeatLimit(_teamPlan(team), team.customCfg);
   const seated = new Set(_teamSeated(team).map(m => m.email));
   const out = Object.assign(_teamView(team), {
     members: (team.members||[]).map(m => Object.assign({}, m, { seated: seated.has(m.email) })),
-    seats: { used: (team.members||[]).length, limit, over: Math.max(0, (team.members||[]).length - limit),
-             next: team.customCfg && team.customCfg.cut && Date.now() < +team.customCfg.cut.at ? team.customCfg.cut : null },
+    seats: _seatsView(team),
   });
-  /* Who was invited is for the people who can invite. */
-  if(_can(team, user.email, 'invite')) out.invites = _invitesView(team);
+  /* Who was invited, and who found no seat, is for the people who can invite. */
+  if(_can(team, user.email, 'invite')){ out.invites = _invitesView(team); out.turned = _turnedLive(team); }
   return json({ ok:true, team: out });
 }
 /* WHAT A MEMBER IS SHOWN OF THE TEAM RECORD (Build 16 audit SEC-12). The
@@ -27011,7 +26994,7 @@ async function teamGet(request, env){
    are now shown as what they are (on or off, which domain, whether it is
    required), the owner's settings stay on their own screen (/team/sso), and
    the directory's internal fields are not shown to anybody here. */
-const _TEAM_HIDDEN = new Set(['sso', 'scim', 'scimGroups', 'scimAdminGroup', 'scimOff', 'invites']);
+const _TEAM_HIDDEN = new Set(['sso', 'scim', 'scimGroups', 'scimAdminGroup', 'scimOff', 'invites', 'turned']);
 function _teamView(team){
   const out = {};
   for(const k of Object.keys(team || {})) if(!_TEAM_HIDDEN.has(k)) out[k] = team[k];
@@ -27228,16 +27211,10 @@ async function teamInvite(request, env){
   if(!_can(team, user.email, 'invite')) return json({ error:'you don\u2019t have permission to invite' }, 403);
   const invitee = String(email||'').toLowerCase().trim();
   if(!invitee) return json({ error:'email required' }, 400);
+  /* An invitation holds a seat, so it has to be one somebody could answer. */
+  if(invitee.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(invitee)) return json({ error:'That is not an email address.', code:'bad_email' }, 400);
   const limited = await guardAction(env, 'teaminvite:' + user.email, 30, 300, 'invitations');
   if(limited) return limited;
-  /* Seats are what a team plan sells. Checked here so the person inviting finds
-     out now, and again at join, because the plan can shrink in between. */
-  const limit = _teamSeatLimit(_teamPlan(team), team.customCfg);
-  if((team.members||[]).length >= limit && !(team.members||[]).some(m=>m.email===invitee)){
-    return json({ error: 'Your plan includes ' + limit + ' seat' + (limit===1?'':'s') +
-                         '. Upgrade to add more people, or remove someone first.',
-                  code: 'seat_limit', seats: { used: team.members.length, limit } }, 402);
-  }
   // can't grant a role higher than allowed: admin, member or viewer, never owner
   const inviteRole = _teamGrantRole(role);
   // create a high-entropy invite token (256 bits) bound to THIS recipient email
@@ -27250,12 +27227,17 @@ async function teamInvite(request, env){
     listed = await _withTeam(env, team.id, (fresh) => {
       if(!fresh) return { error:'no team', status:404 };
       if(!_can(fresh, user.email, 'invite')) return { error:'you don\u2019t have permission to invite', status:403 };
+      if(_role(fresh, invitee)) return { error: invitee + ' is already in the team.', code:'already_member', status:409 };
       const rows = _invitesTidy(fresh, now);
+      /* NO SEAT, NO INVITATION (33b-who-gets-a-seat.js). Counted here, under the
+         lock, so two people sending at once cannot both be given the last one. */
+      if(_seatsLeft(fresh, invitee) < 1) return { error: _noSeatToInvite(fresh), code:'seat_limit', status:402, seats: _seatsView(fresh) };
       rows.forEach(r => { if(r.email === invitee && _inviteState(r, now) === 'pending') _inviteMark(fresh, r.id, 'replaced'); });
       if(rows.filter(r => _inviteState(r, now) === 'pending').length >= TEAM_INVITES_WAITING)
         return { error: TEAM_INVITES_WAITING + ' invitations are already waiting for an answer. Withdraw some, or use a join link for a whole school or company.', status:409, code:'invites_full' };
       rows.push({ id, email:invitee, role:inviteRole, by:user.email, at:now, state:'pending' });
-      return { invites: _invitesView(fresh) };
+      if(fresh.turned) fresh.turned = _turnedLive(fresh).filter(t => t.email !== invitee);
+      return { invites: _invitesView(fresh), seats: _seatsView(fresh), turned: _turnedLive(fresh) };
     });
   }catch(e){
     await env.AMV_KV.delete(`invite:${token}`);
@@ -27264,10 +27246,17 @@ async function teamInvite(request, env){
   }
   if(!listed || listed.error){
     await env.AMV_KV.delete(`invite:${token}`);
-    return json({ error: (listed && listed.error) || 'no team', code: listed && listed.code }, (listed && listed.status) || 400);
+    return json({ error: (listed && listed.error) || 'no team', code: listed && listed.code, seats: listed && listed.seats }, (listed && listed.status) || 400);
   }
   await _teamAudit(env, team, user.email, 'member_invited', { invitee, role:inviteRole });
-  return json({ ok:true, inviteToken: token, inviteLink: `?invite=${token}`, invites: listed.invites });
+  return json({ ok:true, inviteToken: token, inviteLink: `?invite=${token}`, invites: listed.invites, seats: listed.seats, turned: listed.turned });
+}
+/* Why there is no seat to invite somebody to, and what would change it. */
+function _noSeatToInvite(team){
+  const v = _seatsView(team);
+  if(v.next && v.left < 1 && v.used + v.invited < v.limit) return 'The team is going down to ' + v.next.to + ' seats, so there is none for somebody new. Keep the ' + v.limit + ' to invite more people.';
+  return _teamPlan(team) === 'team' ? 'Every seat is taken. Add seats to invite more people, or remove somebody first.'
+    : 'Your plan includes ' + v.limit + ' seat' + (v.limit === 1 ? '' : 's') + ', and every one is taken. Upgrade to add more people, or remove somebody first.';
 }
 /* POST /team/invite/revoke { id }: take back one nobody has answered. */
 async function teamInviteRevoke(request, env){
@@ -27287,22 +27276,34 @@ async function teamInviteRevoke(request, env){
       const s = _inviteState(row, Date.now());
       if(s !== 'pending') return { error: s === 'accepted' ? row.email + ' has already joined. Remove them from the team instead.' : 'That invitation is no longer waiting for an answer.', code:'not_waiting', status:409 };
       _inviteMark(fresh, row.id, 'withdrawn');
-      return { invitee: row.email, invites: _invitesView(fresh) };
+      return { invitee: row.email, invites: _invitesView(fresh), seats: _seatsView(fresh) };
     });
   }catch(e){ if(!_isBusy(e)) throw e; return _busyJson('team'); }
   if(!out || out.error) return json({ error: (out && out.error) || 'no team', code: out && out.code }, (out && out.status) || 400);
   await _teamAudit(env, team, user.email, 'invite_withdrawn', { invitee: out.invitee });
-  return json({ ok:true, invites: out.invites });
+  return json({ ok:true, invites: out.invites, seats: out.seats });
 }
-/* ONE WAY INTO A TEAM (Dec 19). An invitation and a domain join link
-   (33a-team-join-link.js) both end here, so the seat check inside the lock
-   and the pointer writes with their rollback are written once. Returns
-   { team } on success (already a member included) or { res } with the
-   refusal; the caller gives back whatever it claimed. */
-async function _teamAddMember(env, teamId, email, role, auditAction, auditDetail, inviteId){
+/* ONE WAY INTO A TEAM (Dec 19; all four ways since Dec 22). An invitation, a
+   domain join link (33a), the company's sign-in (11) and its directory (71) end
+   here, so the seat (33b-who-gets-a-seat.js), "are they in another team" and
+   the pointer writes with their rollback are each decided in one place.
+   how: { action, detail, actor, via, inviteId, fields, added(team) }.
+   Returns { team, already } or { res, code, error } with the refusal; the
+   caller gives back whatever it claimed. */
+async function _teamAddMember(env, teamId, email, role, how = {}){
+  const no = (error, code, status) => ({ res: json({ error, code }, status), code, error });
+  /* ONE CHANGE OF TEAM AT A TIME PER PERSON - the claim making a team takes too.
+     Two invitations accepted together would each have found no other team. */
+  const turn = await _claimOnceDetail(env, 'teamnew', email, 30);
+  if(!turn.claimed) return no('AMV is still finishing your last change of team. Try again in a moment.', 'in_progress', 409);
+  try{
+  const other = await _otherTeam(env, email, teamId);
+  if(other) return String(other.ownerEmail || '').toLowerCase() === email
+    ? no('You run a team of your own, so this account cannot join another one. Use a different address for it.', 'owns_other_team', 409)
+    : no('You are already in another team. Leave it first, then use this link again.', 'in_other_team', 409);
   const team0 = await DB.get(env, 'team', teamId);
-  if(!team0) return { res: json({ error:'team gone' }, 404) };
-  let team = team0;
+  if(!team0) return no('team gone', 'team_gone', 404);
+  let team = team0, settled = [], already = true;
   if(!team.members.find(m=>m.email===email)){
     /* AMV-197: the seat check and the seat itself are one operation. Two people
        redeeming the last invite together both saw room and both wrote, so the
@@ -27311,30 +27312,28 @@ async function _teamAddMember(env, teamId, email, role, auditAction, auditDetail
     let joined;
     try{
       joined = await _withTeam(env, team.id, (fresh) => {
-        if(!fresh) return { error:'team gone', status:404 };
+        if(!fresh) return { error:'team gone', code:'team_gone', status:404 };
         fresh.members = fresh.members || [];
         if(fresh.members.find(m=>m.email===email)) return { already:true };
         /* Taken back a moment ago is taken back: asked in the same lock that
            gives the seat, so a withdrawal and a join cannot both succeed. */
-        const over = _inviteOver(fresh, inviteId);
+        const over = _inviteOver(fresh, how.inviteId);
         if(over) return over;
-        /* Re-checked at redemption AND inside the lock: the invite may have
-           been sent when there was room and redeemed after the plan was
-           downgraded, or after somebody else took the last seat a moment ago.
-           Letting either through hands out a seat nobody is paying for. */
-        const limit = _teamSeatLimit(_teamPlan(fresh), fresh.customCfg);
-        if(fresh.members.length >= limit){
-          return { error:'This team has no free seats right now. Ask the owner to upgrade or free one up.',
-                   status:402, code:'seat_limit' };
-        }
-        fresh.members.push({ email, role, joinedAt:Date.now() });
-        _inviteMark(fresh, inviteId, 'accepted');
+        if(!_seatFor(fresh, email)) return { error:'This team is full right now. Ask its owner to free a seat or add more.', status:402, code:'seat_limit' };
+        fresh.members.push(Object.assign({ email, role, joinedAt:Date.now() }, how.fields || {}));
+        settled = _inviteSettled(fresh, email);
+        if(fresh.turned) fresh.turned = _turnedLive(fresh).filter(t => t.email !== email);
+        if(how.added) how.added(fresh);
         team = fresh;
         return { joined:true };
       });
-    }catch(e){ if(!_isBusy(e)) throw e; return { res: _busyJson('team') }; }
-    if(joined && joined.error) return { res: json({ error: joined.error, code: joined.code }, joined.status||400) };
-    if(joined && joined.joined) await _teamAudit(env, team, email, auditAction, auditDetail);
+    }catch(e){ if(!_isBusy(e)) throw e; return { res: _busyJson('team'), code:'busy', error:'busy' }; }
+    if(joined && joined.error){
+      if(joined.code === 'seat_limit') await _turnedAway(env, team, email, how.via || 'invite');
+      return no(joined.error, joined.code, joined.status || 400);
+    }
+    already = !(joined && joined.joined);
+    if(!already) await _teamAudit(env, team, how.actor || email, how.action, how.detail);
   }
   /* AMV-034: A SEAT WITHOUT A POINTER IS A SEAT THE OWNER PAYS FOR AND NOBODY HOLDS.
 
@@ -27360,11 +27359,11 @@ async function _teamAddMember(env, teamId, email, role, auditAction, auditDetail
     await env.AMV_KV.put(`userteam:${email}`, team.id);
     await _setUserTeam(env, email, team.id);
   } catch (e) {
-    try {
+    if(!already) try {
       await _withTeam(env, team.id, (fresh) => {
         if (!fresh) return;
         fresh.members = (fresh.members || []).filter(m => String(m.email||'').toLowerCase() !== String(email||'').toLowerCase());
-        _inviteMark(fresh, inviteId, 'pending');   /* they can use it again */
+        settled.forEach(id => _inviteMark(fresh, id, 'pending'));   /* they can use it again */
       });
     } catch (_) {
       /* Said (Nov 3 audit SEC-001): "nothing was changed" is only true if this took. */
@@ -27372,10 +27371,10 @@ async function _teamAddMember(env, teamId, email, role, auditAction, auditDetail
       try { await alertOnce(env, 'team_join_rollback_failed', 'A team join was rolled back and the rollback did not take: a member may be listed who was told they were not added. See team_join_rollback_failed in the audit log.', 60); } catch (e) { /* logging */ }
     }
     audit(env, 'team_join_rolled_back', { team: team.id, email });
-    return { res: json({ error: 'AMV could not finish adding you to the team. Nothing was changed - please try again.',
-                  code: 'join_incomplete' }, 503) };
+    return no('AMV could not finish adding you to the team. Nothing was changed - please try again.', 'join_incomplete', 503);
   }
-  return { team };
+  return { team, already };
+  } finally { await _releaseClaim(env, 'teamnew', email, turn.owner || null); }
 }
 async function teamJoin(request, env){
   const user = await requireUser(request, env);
@@ -27406,7 +27405,7 @@ async function teamJoin(request, env){
      is safe: the invite record itself is what proves they were invited, and it
      is only deleted at the end, on success. */
   const _unspend = async () => { try { await _releaseClaim(env, 'inviteused', token); } catch (_) { /* a lock that expires on its own if this fails */ } };
-  const added = await _teamAddMember(env, inv.teamId, user.email, inv.role || 'member', 'member_joined', { role: inv.role || 'member' }, inv.id);
+  const added = await _teamAddMember(env, inv.teamId, user.email, inv.role || 'member', { action:'member_joined', detail:{ role: inv.role || 'member' }, via:'invite', inviteId: inv.id });
   if(added.res){ await _unspend(); return added.res; }
   await env.AMV_KV.delete(`invite:${token}`);
   /* What a member is shown, not the record: this answered with the whole of it,
@@ -27461,12 +27460,11 @@ async function teamMembers(request, env){
   /* Say which seats the plan is actually paying for. A downgrade silently
      stops covering the people who joined last, and the owner is the only one
      who can fix it - so they have to be able to see it. */
-  const limit = _teamSeatLimit(_teamPlan(team), team.customCfg);
   const seated = new Set(_teamSeated(team).map(m => m.email));
   return json({ ok:true,
     members: team.members.map(m => Object.assign({}, m, { seated: seated.has(m.email) })),
     plan: _teamPlan(team),
-    seats: { used: (team.members||[]).length, limit, over: Math.max(0, (team.members||[]).length - limit) } });
+    seats: _seatsView(team) });
 }
 async function teamRemove(request, env){
   const user = await requireUser(request, env);
@@ -27489,6 +27487,10 @@ async function teamRemove(request, env){
     out = await _withTeam(env, team.id, (fresh) => {
       if(!fresh) return { error:'no team', status:404 };
       if(!_can(fresh, user.email, 'remove')) return { error:'you don’t have permission to remove members', status:403 };
+      /* Not here, so not ours to remove. This answered "ok" and then cleared
+         whatever team they WERE in: anybody who runs one could take a stranger
+         off another, by typing their address. */
+      if(!_role(fresh, target)) return { error:'They are not in this team.', code:'not_member', status:404 };
       if(_role(fresh, target)==='owner') return { error:'the owner can’t be removed', status:400 };
       if(_role(fresh, target)==='admin' && _role(fresh, user.email)!=='owner') return { error:'only the owner can remove an admin', status:403 };
       fresh.members = (fresh.members||[]).filter(m=>m.email!==target || m.role==='owner');
@@ -27497,11 +27499,10 @@ async function teamRemove(request, env){
     });
   }catch(e){ if(!_isBusy(e)) throw e; return _busyJson('team'); }
   if(out && out.error) return json({ error: out.error, code: out.code }, out.status||400);
-  await env.AMV_KV.delete(`userteam:${target}`);
   // Off the team means back on their own plan and their own counters.
-  await _setUserTeam(env, target, null);
+  await _leftTeam(env, target, team.id);
   await _teamAudit(env, team, user.email, 'member_removed', { target });
-  return json({ ok:true, members:team.members });
+  return json({ ok:true, members:team.members, seats: _seatsView(team) });
 }
 
 /* Leave a team you are on.
@@ -27541,8 +27542,7 @@ async function teamLeave(request, env){
     });
   }catch(e){ if(!_isBusy(e)) throw e; return _busyJson('team'); }
   if(left && left.error) return json({ error: left.error, code: left.code }, left.status||400);
-  await env.AMV_KV.delete(`userteam:${user.email}`);
-  await _setUserTeam(env, user.email, null);
+  await _leftTeam(env, user.email, team.id);
   await _teamAudit(env, team, user.email, 'member_left', {});
   await _userEvent(env, request, user.email, 'team_left', { team: team.id });
   return json({ ok:true, left: team.id });
@@ -28309,7 +28309,7 @@ async function _joinLinkView(env, team, request){
     verified: !!(d && d.verified),
     record: d && !d.verified ? { name: '_amv-verify.' + d.domain, value: await _ssoProof(env, team.id, d.domain) } : null,
     link: link ? { on: true, at: link.at, by: link.by } : { on: false },
-    seats: { used: (team.members || []).length, limit: _teamSeatLimit(_teamPlan(team), team.customCfg) },
+    seats: _seatsView(team),
   };
 }
 
@@ -28450,8 +28450,7 @@ async function _joinRefusal(env, user, j){
   const acct = await DB.get(env, 'acct', user.email);
   if(!_addressProved(acct))
     return { code:'address_unproved', status:403, error:'Confirm your address first: sign out, then sign in with the code AMV emails you.' };
-  const mine = await _teamOf(env, user.email);
-  if(mine && mine.id !== j.team.id)
+  if(await _otherTeam(env, user.email, j.team.id))
     return { code:'in_other_team', status:409, error:'You are already in another team. Leave it first, then use this link again.' };
   return null;
 }
@@ -28468,9 +28467,8 @@ async function teamJoinLinkPeek(request, env){
   if(!j) return json({ error:'This join link has been turned off or replaced. Ask for the new one.', code:'link_gone' }, 404);
   const already = (j.team.members || []).some(m => m.email === user.email);
   const refusal = already ? null : await _joinRefusal(env, user, j);
-  const limit = _teamSeatLimit(_teamPlan(j.team), j.team.customCfg);
   return json({ ok:true, team: { name: String(j.team.name || '').slice(0, 80) }, domain: j.domain, already,
-                full: !already && (j.team.members || []).length >= limit,
+                full: !already && !_seatFor(j.team, user.email),
                 refusal: refusal ? { code: refusal.code, error: refusal.error } : null });
 }
 
@@ -28486,9 +28484,117 @@ async function teamJoinLinkUse(request, env){
   if((j.team.members || []).some(m => m.email === user.email)) return json({ ok:true, team: _teamView(j.team), already:true });
   const refusal = await _joinRefusal(env, user, j);
   if(refusal) return json({ error: refusal.error, code: refusal.code }, refusal.status);
-  const added = await _teamAddMember(env, j.team.id, user.email, 'member', 'member_joined_by_link', { domain: j.domain });
+  const added = await _teamAddMember(env, j.team.id, user.email, 'member', { action:'member_joined_by_link', detail:{ domain: j.domain }, via:'link' });
   if(added.res) return added.res;
   return json({ ok:true, team: _teamView(added.team) });
+}
+/* ============================================================
+   WHO GETS A SEAT (owner, Dec 22)
+
+   "What if two people accept a seat at the same time and it is the last one?
+   What if somebody is out of seats but somehow sends another invitation? What
+   if they hack it so they have eight seats?"
+
+   There are four ways into a team - an invitation, a join link, the company's
+   sign-in, the company's directory - and each counted the people for itself.
+   Now all four end in _teamAddMember, and this is the count it uses:
+
+     AN INVITATION HOLDS A SEAT from the moment it is sent until it is answered,
+     taken back, or a week old. One cannot be sent without a seat to hold, so
+     whoever was invited gets in, and nobody presses Accept to be told the team
+     is full. (A seat used to be taken only on joining: a team with two left
+     could send fifty invitations, and forty-eight people were turned away.)
+
+     A SEAT NOBODY WAS INVITED TO goes to whoever the server answers first. It
+     is asked and answered inside the team's lock, one person at a time, so one
+     seat has one answer. The other is told the team is full, the link goes on
+     working for them, and the owner sees who was turned away.
+
+     A SEAT THAT IS ENDING IS NOT GIVEN AWAY. A smaller number chosen for the
+     next renewal is the number for new people from the moment it is chosen, or
+     somebody invited on Thursday would lose their seat on Friday.
+
+     MORE PEOPLE THAN SEATS MAKES NO MORE SEATS. A smaller plan or a payment
+     that stopped leaves the seats there are with whoever has been there
+     longest (_teamSeated); the rest use their own plan and their own
+     allowance. Among people already invited, whoever was asked first is first.
+
+   How many seats there are is what Stripe is billing (50b-seats.js). Nothing a
+   browser sends sets it, so a page changed to say eight changes only the page.
+   ============================================================ */
+
+/* The seats there are for somebody new. */
+function _seatsToGive(team){
+  const plan = _teamPlan(team), cfg = team && team.customCfg, n = _teamSeatLimit(plan, cfg);
+  return plan === 'team' && cfg && cfg.cut && Date.now() < +cfg.cut.at ? Math.min(n, _teamSeatCount({ seats: cfg.cut.to })) : n;
+}
+/* The invitations that hold a seat, whoever was asked first first. Somebody who
+   has since come in another way holds the seat they sit in, not a second one. */
+function _seatsHeld(team){
+  const now = Date.now(), here = new Set(((team && team.members) || []).map(m => m.email));
+  return (Array.isArray(team && team.invites) ? team.invites : []).filter(r => _inviteState(r, now) === 'pending' && !here.has(r.email))
+    .sort((a, b) => ((+a.at || 0) - (+b.at || 0)) || (String(a.id) < String(b.id) ? -1 : 1));
+}
+/* In use: the people, and the seats held for people who were asked. */
+const _seatsTaken = (team) => ((team && team.members) || []).length + _seatsHeld(team).length;
+/* Left for `email`, who may already hold one: that one is not counted against them. */
+const _seatsLeft = (team, email) => _seatsToGive(team) - ((team && team.members) || []).filter(m => m.email !== email).length - _seatsHeld(team).filter(r => r.email !== email).length;
+/* May this person sit down, now? Asked inside the team's lock. */
+function _seatFor(team, email){
+  const held = _seatsHeld(team), mine = held.findIndex(r => r.email === email);
+  return mine < 0 ? _seatsLeft(team, email) > 0 : ((team.members || []).length + mine) < _seatsToGive(team);
+}
+/* What the page is told: every number it shows, and whether there is room. */
+function _seatsView(team){
+  const plan = _teamPlan(team), cfg = team.customCfg, limit = _teamSeatLimit(plan, cfg), used = (team.members || []).length;
+  return { used, invited: _seatsHeld(team).length, limit, max: plan === 'team' ? TEAM_SEAT_MAX : limit, left: Math.max(0, _seatsLeft(team, '')), over: Math.max(0, used - limit),
+    next: plan === 'team' && cfg && cfg.cut && Date.now() < +cfg.cut.at ? cfg.cut : null };
+}
+/* They are in: whatever invitation they held is answered, by any door. Returns
+   the ones it answered, so a join that could not be finished can give them back. */
+function _inviteSettled(team, email){
+  const now = Date.now(), ids = (Array.isArray(team.invites) ? team.invites : []).filter(r => r.email === email && _inviteState(r, now) === 'pending').map(r => r.id);
+  ids.forEach(id => _inviteMark(team, id, 'accepted'));
+  return ids;
+}
+
+/* The other team somebody is in, if there is one. Joining a second one left the
+   first paying for a seat its holder could no longer reach - and an owner who
+   did it could no longer reach their own team. A pointer to a team they are not
+   in is stale and does not count. */
+async function _otherTeam(env, email, teamId){
+  const ent = await DB.get(env, 'ent', email), ids = new Set([await env.AMV_KV.get('userteam:' + email), ent && ent.teamId]);
+  for(const id of ids){
+    if(!id || id === teamId) continue;
+    const t = await DB.get(env, 'team', id);
+    if(t && _role(t, email)) return t;
+  }
+  return null;
+}
+/* Off this team: only what points HERE is cleared. Clearing whatever they had
+   let anybody who runs a team take a stranger off a different one, by typing
+   their address. */
+async function _leftTeam(env, email, teamId){
+  if((await env.AMV_KV.get('userteam:' + email)) === teamId) await env.AMV_KV.delete('userteam:' + email);
+  await _setUserTeam(env, email, null, teamId);
+}
+
+/* Somebody was turned away because every seat was taken. The owner is the only
+   one who can do anything about it, so it is on their list: one line a person,
+   the newest twenty, for a month or until they are in. */
+const TEAM_TURNED_MAX = 20, TEAM_TURNED_DAYS = 30;
+const _turnedLive = (team) => (Array.isArray(team && team.turned) ? team.turned : []).filter(t => Date.now() - (+t.at || 0) < TEAM_TURNED_DAYS * 86400000);
+async function _turnedAway(env, team, email, via){
+  try{
+    const out = await _withTeam(env, team.id, (fresh) => {
+      if(!fresh) return { commit: false };
+      const live = _turnedLive(fresh), had = live.find(t => t.email === email);
+      if(had && Date.now() - had.at < 86400000) return { commit: false };
+      fresh.turned = live.filter(t => t.email !== email).concat({ email, at: Date.now(), via }).slice(-TEAM_TURNED_MAX);
+      return { noted: true };
+    });
+    if(out && out.noted) await _teamAudit(env, team, email, 'no_seat', { via });
+  }catch(e){ audit(env, 'seat_note_failed', { team: team.id }); /* they have their answer; the note is a help to the owner */ }
 }
 /* =====================================================================
    AMV-069: SYNC MUST NOT LOSE CHATS.
@@ -35560,14 +35666,15 @@ async function _teamSeatsSold(env){
 /* The team marker lives on the entitlement record, because requireUser already
    reads that - putting it anywhere else would add a lookup to every single
    authenticated request for the sake of the few accounts in a team. */
-async function _setUserTeam(env, email, teamId){
+/* `was`: clear it only if it still names that team (_leftTeam). */
+async function _setUserTeam(env, email, teamId, was){
   const em = String(email||'').toLowerCase(); if(!em) return;
   /* AMV-202: joining or leaving a team must not write back a plan read before
      a payment landed. */
   await _withRecord(env, 'ent', em,
     async (e, k) => (await DB.get(e, 'ent', k)) || { plan: 'free' },
     async (e, k, ent) => { await DB.put(e, 'ent', k, ent); },
-    (ent) => { if(teamId) ent.teamId = teamId; else delete ent.teamId; });
+    (ent) => { if(teamId) ent.teamId = teamId; else if(was && ent.teamId !== was) return { commit: false }; else delete ent.teamId; });
 }
 
 /* AMV-100: the single answer to "whose allowance is this request spending".
@@ -38316,12 +38423,15 @@ async function planLeft(request, env) {
      FEWER SEATS start at the next renewal. The ones paid for stay until then,
      nothing is credited, and the choice can be taken back until it happens.
 
-     NEVER FEWER THAN THE PEOPLE IN THE TEAM. Somebody decides who goes, by
-     name, before the number does.
+     NEVER FEWER THAN THE SEATS IN USE - the people in the team, and the ones
+     invited, whose seats are held for them (33b-who-gets-a-seat.js). Somebody
+     decides who goes, by name, before the number does.
 
    The number is the subscription's quantity at Stripe, which is what is billed;
    AMV writes down only what Stripe answers. A card that is declined changes
    nothing: Stripe is told to refuse the change rather than leave it unpaid.
+   No answer is not a no: the subscription is read again, and when that cannot
+   settle it the person is told it is not known, never that nothing was charged.
 
    On the plan's own record (`ent.custom`):
      seats   the seats paid for until the period ends
@@ -38358,23 +38468,29 @@ async function _seatsAtStripe(env, sub, n, how) {
   const item = sub.items.data[0];
   const body = new URLSearchParams({ 'items[0][id]': item.id, 'items[0][quantity]': String(n), proration_behavior: how });
   if (how === 'always_invoice') body.set('payment_behavior', 'error_if_incomplete');
+  const count = (s) => +(s && s.items && s.items.data && s.items.data[0] && s.items.data[0].quantity);
   const r = await fetchDeadline('https://api.stripe.com/v1/subscriptions/' + encodeURIComponent(sub.id), { method: 'POST',
     /* A minute, not a day: a card that was declined is changed and tried again. */
     headers: { 'Authorization': 'Bearer ' + env.STRIPE_SECRET_KEY, 'Content-Type': 'application/x-www-form-urlencoded',
                'Idempotency-Key': ['amv-seats', sub.id, item.quantity, n, how, Math.floor(Date.now() / 60000)].join('-') },
-    body: body.toString() });
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error('Stripe refused the change (' + r.status + ')'), { declined: r.status === 402, said: String((d.error && d.error.message) || '').slice(0, 200) });
-  if (+(d.items && d.items.data && d.items.data[0] && d.items.data[0].quantity) !== n) throw new Error('Stripe did not change the number');
-  return d;
+    body: body.toString() }).catch(() => null);
+  const d = r ? await r.json().catch(() => ({})) : {};
+  if (r && !r.ok && r.status < 500) throw Object.assign(new Error('Stripe refused the change (' + r.status + ')'), { declined: r.status === 402, said: String((d.error && d.error.message) || '').slice(0, 200) });
+  if (r && r.ok && count(d) === n) return d;
+  const now = await _stripeRead(env, 'subscriptions/' + encodeURIComponent(sub.id)).catch(() => null);
+  if (count(now) === n) return now;
+  /* A call that never came back may still be on its way, whatever the read says. */
+  throw Object.assign(new Error('Stripe did not confirm the change (' + (r ? r.status : 'no answer') + ')'), { unknown: !r || !now });
 }
 async function _seatsNote(env, email, change) {
   const ent = await _withEnt(env, email, (rec) => { if (!rec || rec.plan !== 'team') return null; rec.custom = Object.assign({}, rec.custom); change(rec.custom); return rec; });
   if (ent) await _refreshTeamPlan(env, email, ent);
 }
 
-/* POST /team/seats { seats, quote } - with `quote`, what it would come to and
-   when it would start; without, the change itself. Only whoever pays. */
+/* POST /team/seats { seats, quote, was } - with `quote`, what it would come to
+   and when it would start; without, the change itself. `was` is the number the
+   screen was showing: "add three" from a screen that is out of date is not the
+   number somebody chose. Only whoever pays. */
 async function teamSeats(request, env) {
   const user = await requireUser(request, env);
   if (!user) return json({ error: 'unauthorized' }, 401);
@@ -38388,8 +38504,9 @@ async function teamSeats(request, env) {
   if (ent.lastEventSrc !== 'stripe' || !ent.subId) return no('not_here', 'This plan is not billed by card, so its seats cannot be changed here.', 409);
   if (ent.pastDueSince) return no('past_due', 'The last payment for this plan did not go through. Put that right in Billing first.', 409);
   if (!Number.isInteger(to) || to < TEAM_SEAT_MIN || to > TEAM_SEAT_MAX) return no('bad_request', 'Choose a number from ' + TEAM_SEAT_MIN + ' to ' + TEAM_SEAT_MAX + '.', 400, { min: TEAM_SEAT_MIN, max: TEAM_SEAT_MAX });
-  const team = ent.teamId ? await DB.get(env, 'team', ent.teamId) : null, people = team ? (team.members || []).length : 1;
-  if (to < people) return no('too_few', 'The team has ' + people + ' people. Remove somebody first, or choose ' + people + ' or more.', 409, { people });
+  const team = ent.teamId ? await DB.get(env, 'team', ent.teamId) : null, people = team ? (team.members || []).length : 1, taken = team ? _seatsTaken(team) : 1;
+  const few = (n) => no('too_few', n + ' seats are in use, counting the people who were invited. Remove somebody or take back an invitation first, or choose ' + n + ' or more.', 409, { taken: n });
+  if (to < taken) return few(taken);
 
   let sub;
   try { sub = await _stripeRead(env, 'subscriptions/' + encodeURIComponent(ent.subId)); }
@@ -38403,19 +38520,31 @@ async function teamSeats(request, env) {
   const each = Number.isInteger(price.unit_amount) ? price.unit_amount : NaN;      // priced some other way: no figure is made up
   if (quote) {
     const left = Math.max(0, Math.min(1, (period.end - at) / Math.max(1, period.end - period.start)));
-    return json({ ok: true, seats: held, to, people, every: price.recurring && price.recurring.interval === 'year' ? 'year' : 'month', each: money(each), total: money(each * to),
+    return json({ ok: true, seats: held, to, people, taken, every: price.recurring && price.recurring.interval === 'year' ? 'year' : 'month', each: money(each), diff: money(each * Math.abs(to - held)), total: money(each * to), ends: period.end,
       charge: to > held ? money(each * (to - held) * left) : null, days: Math.max(1, Math.ceil((period.end - at) / 86400000)), from: to < held ? period.end : 0, next: cut, tax: _taxOn(env) });
   }
 
+  if (Number.isInteger(b.was) && b.was !== held) return no('changed', 'The number of seats has changed since this page was opened. Look again before you change it.', 409, { seats: held });
   if (!(await _claimOnce(env, 'teamseats', user.email, 60))) return no('busy', 'The number of seats is being changed already. Give it a moment.', 409);
   try {
     if (to === held && !cut) return json({ ok: true, seats: held, unchanged: true });
     if (to < held) {
+      /* The people are counted where people are let in, under the same lock, and
+         the smaller number is noted there in the same breath: somebody joining
+         at this moment is either counted here, or finds the seat already ending. */
+      const room = team ? await _withTeam(env, team.id, (fresh) => {
+        const need = fresh ? _seatsTaken(fresh) : 0;
+        if (to < need) return { commit: false, need };
+        if (fresh) fresh.customCfg = Object.assign({}, fresh.customCfg, { cut: { to, at: period.end } });
+        return { need };
+      }) : { need: 0 };
+      if (to < room.need) return few(room.need);
       /* Written before Stripe is asked: its own message about the smaller number
          can arrive first, and would take the seats away today. */
       await _seatsNote(env, user.email, (c) => { c.cut = { to, at: period.end }; });
       try { await _seatsAtStripe(env, sub, to, 'none'); }
-      catch (e) { await _seatsNote(env, user.email, (c) => { if (cut) c.cut = cut; else delete c.cut; }); throw e; }
+      /* Not known: the note stays, so seats already paid for are not lost if Stripe did change it. */
+      catch (e) { if (!e.unknown) await _seatsNote(env, user.email, (c) => { if (cut) c.cut = cut; else delete c.cut; }); throw e; }
       audit(env, 'team_seats_lowered', { email: user.email, sub: sub.id, from: held, to, at: period.end });
       if (team) await _teamAudit(env, team, user.email, 'seats_lowered', { from: held, to });
       return json({ ok: true, seats: held, next: { to, at: period.end } });
@@ -38435,6 +38564,7 @@ async function teamSeats(request, env) {
     audit(env, 'team_seats_failed', { email: user.email, sub: sub.id, from: held, to, error: String((e && e.message) || e).slice(0, 160) });
     return e && e.declined
       ? no('declined', 'Your card was not charged and nothing was changed.' + (e.said ? ' ' + e.said : ''), 402, { said: e.said || '' })
+      : e && e.unknown ? no('unknown', 'AMV did not hear back from Stripe, so the seats may or may not have changed. Look again in a minute before you try again.', 504)
       : no('stripe_error', 'The number of seats could not be changed, and nothing was charged. Try again in a moment.', 502);
   } finally { await _releaseClaim(env, 'teamseats', user.email); }
 }
@@ -51811,31 +51941,16 @@ const _SCIM_BAD_ACTIVE = 'active must be true or false.';
 
 async function _scimAdd(env, team, email, name){
   if(_ssoDomainOf(email) !== team.sso.domain) return { status: 400, detail: 'Only addresses at ' + team.sso.domain + ' can be managed here.', type: 'invalidValue' };
-  const other = await env.AMV_KV.get('userteam:' + email);
-  if(other && other !== team.id) return { status: 409, detail: 'That person is in another AMV team. They have to leave it first.', type: 'uniqueness' };
-  let res;
-  try{
-    res = await _withTeam(env, team.id, (fresh) => {
-      if(!fresh) return { status: 404, detail: 'team gone' };
-      fresh.members = fresh.members || [];
-      if(fresh.members.some(m => m.email === email)) return { already: true };
-      const limit = _teamSeatLimit(_teamPlan(fresh), fresh.customCfg);
-      if(fresh.members.length >= limit) return { status: 409, detail: 'The team has no free seats. The owner can add seats in AMV.', type: 'tooMany' };
-      fresh.members.push({ email, role: 'member', joinedAt: Date.now(), via: 'scim', ...(name ? { name: String(name).slice(0, 120) } : {}) });
-      fresh.scimOff = (fresh.scimOff || []).filter(o => o.email !== email);
-      return { added: true };
-    });
-  }catch(e){ if(!_isBusy(e)) throw e; return { status: 503, detail: 'Busy - try again.' }; }
-  if(res && res.status) return res;
-  /* The same two pointers a join writes - and given back if they cannot be,
-     so a seat is never held by somebody who cannot reach the team. */
-  try{ await env.AMV_KV.put('userteam:' + email, team.id); await _setUserTeam(env, email, team.id); }
-  catch(e){
-    try{ await _withTeam(env, team.id, (fresh) => { if(fresh) fresh.members = (fresh.members || []).filter(m => m.email !== email); return true; }); }catch(_){}
-    return { status: 503, detail: 'AMV could not finish adding them. Nothing was changed - try again.' };
+  const added = await _teamAddMember(env, team.id, email, 'member', { actor:'scim', action:'scim_user_added', detail:{ target: email }, via:'scim',
+    fields: Object.assign({ via:'scim' }, name ? { name: String(name).slice(0, 120) } : {}),
+    added: (fresh) => { fresh.scimOff = (fresh.scimOff || []).filter(o => o.email !== email); } });
+  if(added.res){
+    const other = { status: 409, detail: 'That person is in another AMV team. They have to leave it first.', type: 'uniqueness' };
+    return { seat_limit: { status: 409, detail: 'Every seat in the team is taken. The owner can add seats in AMV.', type: 'tooMany' }, in_other_team: other, owns_other_team: other,
+      team_gone: { status: 404, detail: 'team gone' }, join_incomplete: { status: 503, detail: 'AMV could not finish adding them. Nothing was changed - try again.' } }[added.code]
+      || { status: 503, detail: 'Busy - try again.' };
   }
-  if(res && res.added) await _teamAudit(env, team, 'scim', 'scim_user_added', { target: email });
-  return { ok: true, already: !!(res && res.already) };
+  return { ok: true, already: added.already };
 }
 async function _scimRemove(env, team, email){
   if(String(team.ownerEmail || '').toLowerCase() === email)
@@ -51853,8 +51968,7 @@ async function _scimRemove(env, team, email){
     });
   }catch(e){ if(!_isBusy(e)) throw e; return { status: 503, detail: 'Busy - try again.' }; }
   if(removed){
-    if((await env.AMV_KV.get('userteam:' + email)) === team.id) await env.AMV_KV.delete('userteam:' + email);
-    await _setUserTeam(env, email, null);
+    await _leftTeam(env, email, team.id);
     /* Now, not when a token runs out. */
     await revokeUserTokens(env, email);
     await _teamAudit(env, team, 'scim', 'scim_user_removed', { target: email });

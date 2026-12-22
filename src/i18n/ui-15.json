@@ -209,7 +209,7 @@
   "ta": "ஒரு வரிக்கு ஒன்று, எ.கா. git push, npm publish, terraform apply"
  },
  "One seat per person, billed monthly. Each seat brings its own full allowance into one shared pool, so five people have five plans’ worth of capacity and you get one bill.": {
-  "es": "Un puesto por persona, con facturación mensual. Cada puesto aporta su asignación completa a un fondo compartido, así que cinco personas tienen la capacidad de cinco planes y recibes una sola factura.",
+  "es": "Una plaza por persona, con facturación mensual. Cada plaza aporta su asignación completa a un fondo compartido, así que cinco personas tienen la capacidad de cinco planes y recibes una sola factura.",
   "zh": "每人一个席位,按月计费。每个席位都会把完整额度加入一个共享池,所以五个人就有五个套餐的容量,而你只收到一张账单。",
   "hi": "हर व्यक्ति के लिए एक सीट, मासिक बिलिंग। हर सीट अपनी पूरी सीमा एक साझा पूल में लाती है, इसलिए पाँच लोगों के पास पाँच प्लान जितनी क्षमता होती है और आपको एक बिल मिलता है।",
   "ar": "مقعد لكل شخص، بفوترة شهرية. يضيف كل مقعد رصيده الكامل إلى رصيد مشترك واحد، فيحصل خمسة أشخاص على سعة خمس خطط وتتلقى فاتورة واحدة.",
@@ -220,7 +220,7 @@
   "ru": "Одно место на человека, оплата помесячно. Каждое место вносит свой полный объём в общий пул, так что у пятерых ёмкость пяти тарифов, а счёт один.",
   "id": "Satu kursi per orang, ditagih bulanan. Setiap kursi membawa kuota penuhnya ke satu kumpulan bersama, jadi lima orang punya kapasitas lima paket dan Anda menerima satu tagihan.",
   "bn": "প্রতিজনের জন্য একটি আসন, মাসিক বিল। প্রতিটি আসন তার পুরো বরাদ্দ একটি শেয়ার করা পুলে আনে, তাই পাঁচজনের কাছে পাঁচটি প্ল্যানের সমান ক্ষমতা থাকে আর আপনি একটি বিল পান।",
-  "ur": "ہر شخص کے لیے ایک سیٹ، ماہانہ بلنگ۔ ہر سیٹ اپنی پوری حد ایک مشترکہ پول میں لاتی ہے، اس لیے پانچ لوگوں کے پاس پانچ پلانز جتنی گنجائش ہوتی ہے اور آپ کو ایک بل ملتا ہے۔",
+  "ur": "ہر شخص کے لیے ایک نشست، ماہانہ بلنگ۔ ہر نشست اپنی پوری حد ایک مشترکہ پول میں لاتی ہے، اس لیے پانچ لوگوں کے پاس پانچ پلانز جتنی گنجائش ہوتی ہے اور آپ کو ایک بل ملتا ہے۔",
   "tr": "Kişi başı bir koltuk, aylık faturalandırılır. Her koltuk tam kullanımını tek bir ortak havuza getirir; beş kişi beş planlık kapasiteye sahip olur ve tek fatura alırsınız.",
   "vi": "Mỗi người một chỗ, tính phí hằng tháng. Mỗi chỗ đóng góp toàn bộ hạn mức vào một quỹ chung, nên năm người có dung lượng bằng năm gói và bạn nhận một hóa đơn.",
   "it": "Un posto per persona, fatturato mensilmente. Ogni posto porta la sua quota completa in un unico monte condiviso: cinque persone hanno la capacità di cinque piani e ricevi una sola fattura.",

@@ -118,7 +118,7 @@ section('What cannot be done is refused before anything moves');
   fresh(); const s = await buy(6, 5); for (let i = 0; i < 8; i++) limited.push((await ask(6)).status);
   ok(limited.slice(0, 6).every(x => x === 200) && limited[7] === 429, 'eight changes in a minute is not somebody choosing', limited); clock.mins(1);
   { const seats = seatsAfter;
-  const few = await seats(4); ok(few.status === 409 && few.code === 'too_few' && few.people === 5 && /Remove somebody first/.test(few.error) && s.qty === 6, 'fewer seats than people', few);
+  const few = await seats(4); ok(few.status === 409 && few.code === 'too_few' && few.taken === 5 && /Remove somebody/.test(few.error) && s.qty === 6, 'fewer seats than people', few);
   for (const n of [2, 501, 5.5, '7', null, undefined]) { const r = await seats(n); ok(r.status === 400 && r.min === 3 && r.max === 500, 'not a number of seats: ' + JSON.stringify(n), r); }
   S.decline = true; const dec = await seats(9); S.decline = false;
   ok(dec.status === 402 && dec.code === 'declined' && /not charged/.test(dec.error) && /Your card was declined/.test(dec.said) && s.qty === 6 && W._teamSeatCount((await ent()).custom) === 6, 'a declined card: nothing charged, nothing changed', [dec, s.qty]);

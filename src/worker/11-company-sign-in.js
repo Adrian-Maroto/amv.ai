@@ -426,29 +426,15 @@ async function authSsoFinish(request, env){
      personal account: the company is paying for these, and somebody signing in
      with the company's provider expects the company's AMV. */
   if(!_role(team, email)){
-    let joined;
-    try{
-      joined = await _withTeam(env, team.id, (fresh) => {
-        if(!fresh) return { error:'gone' };
-        fresh.members = fresh.members || [];
-        if(fresh.members.find(m => m.email === email)) return { already:true };
-        const limit = _teamSeatLimit(_teamPlan(fresh), fresh.customCfg);
-        if(fresh.members.length >= limit) return { error:'seat_limit' };
-        fresh.members.push({ email, role:'member', joinedAt: Date.now(), via:'sso' });
-        return { joined:true };
-      });
-    }catch(e){ if(!_isBusy(e)) throw e; return _busyJson('team'); }
-    if(joined && joined.error === 'seat_limit')
-      return json({ error:'Your company’s AMV team has no free seats. Ask whoever runs it to add one.', code:'seat_limit' }, 402);
-    if(joined && joined.error) return json({ error:'Your company no longer signs in this way.', code:'sso_off' }, 400);
-    try{
-      await env.AMV_KV.put('userteam:' + email, team.id);
-      await _setUserTeam(env, email, team.id);
-    }catch(e){
-      try{ await _withTeam(env, team.id, (fresh) => { if(fresh) fresh.members = (fresh.members || []).filter(m => m.email !== email); return true; }); }catch(_){ audit(env, 'team_join_rollback_failed', { team: team.id, email, via: 'sso' }); }
-      return json({ error:'AMV could not finish signing you in. Nothing was changed - please try again.', code:'join_incomplete' }, 503);
+    const added = await _teamAddMember(env, team.id, email, 'member', { action:'member_joined', detail:{ via:'sso' }, via:'sso', fields:{ via:'sso' } });
+    if(added.res){
+      const say = { seat_limit: ['Every seat in your company’s AMV team is taken. Ask whoever runs it to add one, then sign in again.', 402],
+        team_gone: ['Your company no longer signs in this way.', 400, 'sso_off'],
+        in_other_team: ['This account is in another AMV team. Leave it first, then sign in with your company.', 409, 'already_in_team'],
+        owns_other_team: ['This account runs another AMV team, so it cannot sign in through your company.', 409, 'already_in_team'],
+        join_incomplete: ['AMV could not finish signing you in. Nothing was changed - please try again.', 503] }[added.code];
+      return say ? json({ error: say[0], code: say[2] || added.code }, say[1]) : added.res;
     }
-    if(joined && joined.joined) await _teamAudit(env, team, email, 'member_joined', { via:'sso' });
   }
   audit(env, 'sso_signed_in', { team: team.id });
   await _userEvent(env, request, email, 'signed_in', { reason: 'company sign-in' });

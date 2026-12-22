@@ -14,12 +14,15 @@
      FEWER SEATS start at the next renewal. The ones paid for stay until then,
      nothing is credited, and the choice can be taken back until it happens.
 
-     NEVER FEWER THAN THE PEOPLE IN THE TEAM. Somebody decides who goes, by
-     name, before the number does.
+     NEVER FEWER THAN THE SEATS IN USE - the people in the team, and the ones
+     invited, whose seats are held for them (33b-who-gets-a-seat.js). Somebody
+     decides who goes, by name, before the number does.
 
    The number is the subscription's quantity at Stripe, which is what is billed;
    AMV writes down only what Stripe answers. A card that is declined changes
    nothing: Stripe is told to refuse the change rather than leave it unpaid.
+   No answer is not a no: the subscription is read again, and when that cannot
+   settle it the person is told it is not known, never that nothing was charged.
 
    On the plan's own record (`ent.custom`):
      seats   the seats paid for until the period ends
@@ -56,23 +59,29 @@ async function _seatsAtStripe(env, sub, n, how) {
   const item = sub.items.data[0];
   const body = new URLSearchParams({ 'items[0][id]': item.id, 'items[0][quantity]': String(n), proration_behavior: how });
   if (how === 'always_invoice') body.set('payment_behavior', 'error_if_incomplete');
+  const count = (s) => +(s && s.items && s.items.data && s.items.data[0] && s.items.data[0].quantity);
   const r = await fetchDeadline('https://api.stripe.com/v1/subscriptions/' + encodeURIComponent(sub.id), { method: 'POST',
     /* A minute, not a day: a card that was declined is changed and tried again. */
     headers: { 'Authorization': 'Bearer ' + env.STRIPE_SECRET_KEY, 'Content-Type': 'application/x-www-form-urlencoded',
                'Idempotency-Key': ['amv-seats', sub.id, item.quantity, n, how, Math.floor(Date.now() / 60000)].join('-') },
-    body: body.toString() });
-  const d = await r.json().catch(() => ({}));
-  if (!r.ok) throw Object.assign(new Error('Stripe refused the change (' + r.status + ')'), { declined: r.status === 402, said: String((d.error && d.error.message) || '').slice(0, 200) });
-  if (+(d.items && d.items.data && d.items.data[0] && d.items.data[0].quantity) !== n) throw new Error('Stripe did not change the number');
-  return d;
+    body: body.toString() }).catch(() => null);
+  const d = r ? await r.json().catch(() => ({})) : {};
+  if (r && !r.ok && r.status < 500) throw Object.assign(new Error('Stripe refused the change (' + r.status + ')'), { declined: r.status === 402, said: String((d.error && d.error.message) || '').slice(0, 200) });
+  if (r && r.ok && count(d) === n) return d;
+  const now = await _stripeRead(env, 'subscriptions/' + encodeURIComponent(sub.id)).catch(() => null);
+  if (count(now) === n) return now;
+  /* A call that never came back may still be on its way, whatever the read says. */
+  throw Object.assign(new Error('Stripe did not confirm the change (' + (r ? r.status : 'no answer') + ')'), { unknown: !r || !now });
 }
 async function _seatsNote(env, email, change) {
   const ent = await _withEnt(env, email, (rec) => { if (!rec || rec.plan !== 'team') return null; rec.custom = Object.assign({}, rec.custom); change(rec.custom); return rec; });
   if (ent) await _refreshTeamPlan(env, email, ent);
 }
 
-/* POST /team/seats { seats, quote } - with `quote`, what it would come to and
-   when it would start; without, the change itself. Only whoever pays. */
+/* POST /team/seats { seats, quote, was } - with `quote`, what it would come to
+   and when it would start; without, the change itself. `was` is the number the
+   screen was showing: "add three" from a screen that is out of date is not the
+   number somebody chose. Only whoever pays. */
 async function teamSeats(request, env) {
   const user = await requireUser(request, env);
   if (!user) return json({ error: 'unauthorized' }, 401);
@@ -86,8 +95,9 @@ async function teamSeats(request, env) {
   if (ent.lastEventSrc !== 'stripe' || !ent.subId) return no('not_here', 'This plan is not billed by card, so its seats cannot be changed here.', 409);
   if (ent.pastDueSince) return no('past_due', 'The last payment for this plan did not go through. Put that right in Billing first.', 409);
   if (!Number.isInteger(to) || to < TEAM_SEAT_MIN || to > TEAM_SEAT_MAX) return no('bad_request', 'Choose a number from ' + TEAM_SEAT_MIN + ' to ' + TEAM_SEAT_MAX + '.', 400, { min: TEAM_SEAT_MIN, max: TEAM_SEAT_MAX });
-  const team = ent.teamId ? await DB.get(env, 'team', ent.teamId) : null, people = team ? (team.members || []).length : 1;
-  if (to < people) return no('too_few', 'The team has ' + people + ' people. Remove somebody first, or choose ' + people + ' or more.', 409, { people });
+  const team = ent.teamId ? await DB.get(env, 'team', ent.teamId) : null, people = team ? (team.members || []).length : 1, taken = team ? _seatsTaken(team) : 1;
+  const few = (n) => no('too_few', n + ' seats are in use, counting the people who were invited. Remove somebody or take back an invitation first, or choose ' + n + ' or more.', 409, { taken: n });
+  if (to < taken) return few(taken);
 
   let sub;
   try { sub = await _stripeRead(env, 'subscriptions/' + encodeURIComponent(ent.subId)); }
@@ -101,19 +111,31 @@ async function teamSeats(request, env) {
   const each = Number.isInteger(price.unit_amount) ? price.unit_amount : NaN;      // priced some other way: no figure is made up
   if (quote) {
     const left = Math.max(0, Math.min(1, (period.end - at) / Math.max(1, period.end - period.start)));
-    return json({ ok: true, seats: held, to, people, every: price.recurring && price.recurring.interval === 'year' ? 'year' : 'month', each: money(each), total: money(each * to),
+    return json({ ok: true, seats: held, to, people, taken, every: price.recurring && price.recurring.interval === 'year' ? 'year' : 'month', each: money(each), diff: money(each * Math.abs(to - held)), total: money(each * to), ends: period.end,
       charge: to > held ? money(each * (to - held) * left) : null, days: Math.max(1, Math.ceil((period.end - at) / 86400000)), from: to < held ? period.end : 0, next: cut, tax: _taxOn(env) });
   }
 
+  if (Number.isInteger(b.was) && b.was !== held) return no('changed', 'The number of seats has changed since this page was opened. Look again before you change it.', 409, { seats: held });
   if (!(await _claimOnce(env, 'teamseats', user.email, 60))) return no('busy', 'The number of seats is being changed already. Give it a moment.', 409);
   try {
     if (to === held && !cut) return json({ ok: true, seats: held, unchanged: true });
     if (to < held) {
+      /* The people are counted where people are let in, under the same lock, and
+         the smaller number is noted there in the same breath: somebody joining
+         at this moment is either counted here, or finds the seat already ending. */
+      const room = team ? await _withTeam(env, team.id, (fresh) => {
+        const need = fresh ? _seatsTaken(fresh) : 0;
+        if (to < need) return { commit: false, need };
+        if (fresh) fresh.customCfg = Object.assign({}, fresh.customCfg, { cut: { to, at: period.end } });
+        return { need };
+      }) : { need: 0 };
+      if (to < room.need) return few(room.need);
       /* Written before Stripe is asked: its own message about the smaller number
          can arrive first, and would take the seats away today. */
       await _seatsNote(env, user.email, (c) => { c.cut = { to, at: period.end }; });
       try { await _seatsAtStripe(env, sub, to, 'none'); }
-      catch (e) { await _seatsNote(env, user.email, (c) => { if (cut) c.cut = cut; else delete c.cut; }); throw e; }
+      /* Not known: the note stays, so seats already paid for are not lost if Stripe did change it. */
+      catch (e) { if (!e.unknown) await _seatsNote(env, user.email, (c) => { if (cut) c.cut = cut; else delete c.cut; }); throw e; }
       audit(env, 'team_seats_lowered', { email: user.email, sub: sub.id, from: held, to, at: period.end });
       if (team) await _teamAudit(env, team, user.email, 'seats_lowered', { from: held, to });
       return json({ ok: true, seats: held, next: { to, at: period.end } });
@@ -133,6 +155,7 @@ async function teamSeats(request, env) {
     audit(env, 'team_seats_failed', { email: user.email, sub: sub.id, from: held, to, error: String((e && e.message) || e).slice(0, 160) });
     return e && e.declined
       ? no('declined', 'Your card was not charged and nothing was changed.' + (e.said ? ' ' + e.said : ''), 402, { said: e.said || '' })
+      : e && e.unknown ? no('unknown', 'AMV did not hear back from Stripe, so the seats may or may not have changed. Look again in a minute before you try again.', 504)
       : no('stripe_error', 'The number of seats could not be changed, and nothing was charged. Try again in a moment.', 502);
   } finally { await _releaseClaim(env, 'teamseats', user.email); }
 }
