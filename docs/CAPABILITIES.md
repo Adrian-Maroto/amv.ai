@@ -2,7 +2,7 @@
 
 <!-- Generated from docs/capabilities.json by tools/capabilities-doc.mjs on every build. Edit the registry, not this page. -->
 
-84 capabilities are built. Each names the code that does it and the test that proves it; the gate fails if either is missing. The settings column is read from that code on every build: what it reads directly, shown on the go-live screen as on or off. 7 more are planned and listed at the end.
+86 capabilities are built. Each names the code that does it and the test that proves it; the gate fails if either is missing. The settings column is read from that code on every build: what it reads directly, shown on the go-live screen as on or off. 7 more are planned and listed at the end.
 
 ## Accounts
 
@@ -32,6 +32,12 @@
 | A hosted browser run you watch step by step, with Stop | `src/worker/25-linked-accounts.js` | `BROWSER` | `worker/a-web-run-is-watched-and-paid-for.test.mjs`, `e2e/watch-amv-use-a-website.test.mjs` |
 | Sign-ins kept between runs, sealed on the person's device | `src/worker/21-web-agent-secrets.js` | - | `worker/a-web-run-is-watched-and-paid-for.test.mjs`, `e2e/watch-amv-use-a-website.test.mjs` |
 | Take over the hosted browser to sign in or solve a check yourself, then carry on | `src/worker/72-web-takeover.js`, `src/web/web-live.js` | `BROWSER` | `worker/you-can-take-over-amvs-browser.test.mjs`, `e2e/watch-amv-use-a-website.test.mjs` |
+
+## approve
+
+| What | Built in | Reads these settings | Proved by |
+|---|---|---|---|
+| A job's draft for somebody else goes out when the person approves it, from their own Slack, Gmail, Outlook or mailbox: the exact words shown, to the place they named, once, with Undo for a Slack message | `src/worker/26a-send-as-you.js`, `src/worker/09-connected-accounts.js`, `src/crew/mission-control.js` | - | `worker/an-approved-draft-goes-out-as-you.test.mjs`, `e2e/a-draft-for-somebody-else-goes-out-as-you.test.mjs` |
 
 ## Background work
 
@@ -94,6 +100,12 @@
 | What | Built in | Reads these settings | Proved by |
 |---|---|---|---|
 | An Apple Health export read on the device (not a live connection) | `src/health/health.js` | - | `e2e/your-health-export-is-read-on-your-device.test.mjs` |
+
+## jobs
+
+| What | Built in | Reads these settings | Proved by |
+|---|---|---|---|
+| A job reads the Outlook inbox and calendar as it reads Gmail's and Google's, from every account that is connected, each named | `src/worker/14a-outlook.js` | - | `worker/a-job-reads-the-account-it-was-given.test.mjs` |
 
 ## Marketplace
 

@@ -126,8 +126,8 @@ section('Read, approved, posted - and taken back');
   ok(slack.posts.length === 1 && slack.posts[0].channel === 'team' && slack.posts[0].text === 'We shipped the new shelves page and fixed the search.' && !mailed.length, 'one message in that channel, word for word, and no email', slack.posts);
   ok(!(await page.evaluate(() => !!document.querySelector('.apv-card'))), 'it waits no more', true);
   ok((await auto()).results.slice(-1)[0].outcome === 'posted', 'the run says posted', (await auto()).results.slice(-1)[0].outcome);
-  await page.locator('.toast-act .toast-btn').click();
-  ok(await until(/Undone/), 'Undo answers', await seen());
+  await page.locator('.toast-act .toast-btn').click({ timeout: 5000 }).catch(() => {});
+  ok(await until(/Undone/), 'it has an Undo, and Undo answers', await seen());
   ok(!slack.posts.length, 'and it is out of the channel', slack.posts);
 }
 
@@ -139,8 +139,9 @@ section('A place that is not one is put right where it was typed');
   await page.fill('#sto-ch', 'two words');
   ok(await page.evaluate(() => document.getElementById('ape-go').hidden), 'a new place is not "Save & post" in one press', true);
   await page.click('[data-dact="_apvEditSave"]');
-  await page.waitForFunction(() => { const e = document.getElementById('ape-err'); return e && !e.hidden; }, null, { timeout: 8000 });
-  ok(await page.evaluate(() => document.getElementById('ape-err').textContent === 'That is not a Slack channel. It looks like #team.' && document.activeElement.id === 'sto-ch'), 'the reason is beside it, and the form is still open', await page.evaluate(() => document.getElementById('ape-err').textContent));
+  await page.waitForFunction(() => { const e = document.getElementById('ape-err'); return e && !e.hidden; }, null, { timeout: 8000 }).catch(() => {});
+  const e = await page.evaluate(() => ({ why: (document.getElementById('ape-err') || {}).textContent || '', at: document.activeElement.id }));
+  ok(e.why === 'That is not a Slack channel. It looks like #team.' && e.at === 'sto-ch', 'the reason is beside it, and the form is still open', e);
   ok((await card()).text.includes('#team'), 'and the draft is still for where it was', true);
   await page.fill('#sto-ch', '#general');
   await page.click('[data-dact="_apvEditSave"]');
@@ -206,13 +207,13 @@ section('It fits, at every size and in the longest languages');
     await show(); await page.waitForTimeout(250);
     const f = await page.evaluate(() => {
       const c = document.querySelector('.apv-card'), out = [], W = document.documentElement.clientWidth;
-      for (const b of c.querySelectorAll('.btn')) { const r = b.getBoundingClientRect(); if (r.left < -1 || r.right > W + 1) out.push('off screen: ' + b.textContent); if (r.height < 43.5) out.push(Math.round(r.height) + 'px: ' + b.textContent); if (b.scrollWidth > b.clientWidth + 1) out.push('cut: ' + b.textContent); }
+      for (const b of c.querySelectorAll('.btn')) { const r = b.getBoundingClientRect(); if (r.left < -1 || r.right > W + 1) out.push('off screen: ' + b.textContent); if (__under(r.height, 44)) out.push(Math.round(r.height) + 'px: ' + b.textContent); if (b.scrollWidth > b.clientWidth + 1) out.push('cut: ' + b.textContent); }
       for (const s of ['.apv-says', '.apv-meta', '.apv-req', '.apv-title']) { const e = c.querySelector(s); /* a title on one line ends in "…" */ if (e && ((e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).textOverflow !== 'ellipsis') || e.getBoundingClientRect().right > W + 1)) out.push('runs off: ' + s); }
       return out;
     });
     ok(f.length === 0, lang + ' at ' + w + ': the card, its words and its buttons', f);
     await page.evaluate(() => apvEdit(document.querySelector('.apv-card').dataset.apvId)); await page.waitForSelector('#sto-by'); await page.waitForTimeout(150);
-    const e = await page.evaluate(() => { const W = document.documentElement.clientWidth, H = innerHeight, out = []; for (const x of document.querySelectorAll('#ape-bg .ape-f:not([hidden]) :is(input,select,textarea), #ape-bg .btn:not([hidden])')) { const r = x.getBoundingClientRect(); if (r.left < -1 || r.right > W + 1) out.push('off screen: ' + (x.id || x.textContent)); if (r.height < 43.5) out.push(Math.round(r.height) + 'px: ' + (x.id || x.textContent)); } const foot = document.querySelector('.ape-foot').getBoundingClientRect(); if (foot.bottom > H + 1) out.push('the buttons are below the screen'); return out; });
+    const e = await page.evaluate(() => { const W = document.documentElement.clientWidth, H = innerHeight, out = []; for (const x of document.querySelectorAll('#ape-bg .ape-f:not([hidden]) :is(input,select,textarea), #ape-bg .btn:not([hidden])')) { const r = x.getBoundingClientRect(); if (r.left < -1 || r.right > W + 1) out.push('off screen: ' + (x.id || x.textContent)); if (__under(r.height, 44)) out.push(Math.round(r.height) + 'px: ' + (x.id || x.textContent)); } const foot = document.querySelector('.ape-foot').getBoundingClientRect(); if (foot.bottom > H + 1) out.push('the buttons are below the screen'); return out; });
     ok(e.length === 0, lang + ' at ' + w + ': the form', e);
     await page.evaluate(() => apvClose());
   }

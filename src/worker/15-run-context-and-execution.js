@@ -2301,7 +2301,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
        nothing that edits a job elsewhere can get past it. */
     /* One whose work is for somebody else always waits: nothing here sends it, and
        handed over "without asking" it would have gone nowhere (26a-send-as-you.js). */
-    const capped = _autoEffective(item, rec), level = item.sendTo && capped === 'auto' ? 'require' : capped;
+    const level = _autoEffective(item, rec);
 
     /* SUGGEST ONLY: the runner is not called at all.
 

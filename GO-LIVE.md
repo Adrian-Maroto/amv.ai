@@ -316,7 +316,7 @@ one except the two in the first table.
 | Google sign-in and Gmail / Calendar / Drive | `GOOGLE_CLIENT_ID` + `GOOGLE_CLIENT_SECRET` | Free to register. Redirect URI: `https://amv.homes/` exactly. Google review is required before you can ask the public for sensitive scopes. |
 | Microsoft: Outlook mail and calendar | `MS_CLIENT_ID` + `MS_CLIENT_SECRET` | Free to register. Redirect URI: `https://amv.homes/` exactly. |
 | GitHub: real repositories in a build | `GH_CLIENT_ID` + `GH_CLIENT_SECRET` | Free to register. Callback URL: `https://amv.homes/`. |
-| Slack: connect it and chat uses its API, asking before each call | `SLACK_CLIENT_ID` + `SLACK_CLIENT_SECRET` | Free to register. Redirect URL: your site root with its trailing slash - `https://amv.homes/` - exactly. |
+| Slack: connect it and chat uses its API, asking before each call; a job's draft for a channel is posted there when you approve it | `SLACK_CLIENT_ID` + `SLACK_CLIENT_SECRET` | Free to register. Redirect URL: your site root with its trailing slash - `https://amv.homes/` - exactly. |
 | Discord: connect it and chat uses its API, asking before each call | `DISCORD_CLIENT_ID` + `DISCORD_CLIENT_SECRET` | Free to register. Redirect URL: your site root with its trailing slash - `https://amv.homes/` - exactly. |
 | Spotify: connect it and chat uses its API, asking before each call | `SPOTIFY_CLIENT_ID` + `SPOTIFY_CLIENT_SECRET` | Free to register. Redirect URL: your site root with its trailing slash - `https://amv.homes/` - exactly. |
 | Dropbox: connect it and chat uses its API, asking before each call | `DROPBOX_CLIENT_ID` + `DROPBOX_CLIENT_SECRET` | Free to register. Redirect URL: your site root with its trailing slash - `https://amv.homes/` - exactly. |

@@ -5610,7 +5610,10 @@ function _autoEffective(item, rec) {
      from autoCreate; old jobs keep what they had. */
   const want = (item && AUTO_APPROVALS.includes(item.approval)) ? item.approval : 'auto';
   const cap = _autoApprovalOf(rec && rec.ceiling, 'auto');
-  return AUTO_APPROVAL_RANK[want] <= AUTO_APPROVAL_RANK[cap] ? want : cap;
+  const got = AUTO_APPROVAL_RANK[want] <= AUTO_APPROVAL_RANK[cap] ? want : cap;
+  /* Work that goes to somebody else waits for the person, whatever the job and
+     the ceiling say (26a-send-as-you.js, owner decision #6). */
+  return item && item.sendTo && got === 'auto' ? 'require' : got;
 }
 const AUTO_MAX_RESULTS = 50;
 // The cron fires every 5 minutes, so the shortest meaningful interval is ~10min.
@@ -15773,7 +15776,7 @@ async function _autoRunAccount(env, email, rec, now, deadline){
        nothing that edits a job elsewhere can get past it. */
     /* One whose work is for somebody else always waits: nothing here sends it, and
        handed over "without asking" it would have gone nowhere (26a-send-as-you.js). */
-    const capped = _autoEffective(item, rec), level = item.sendTo && capped === 'auto' ? 'require' : capped;
+    const level = _autoEffective(item, rec);
 
     /* SUGGEST ONLY: the runner is not called at all.
 

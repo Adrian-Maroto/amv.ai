@@ -737,8 +737,11 @@ window._schedTogglePause=_schedTogglePause; window._schedToggleApproval=_schedTo
 /* Full editor for a scheduled task: change what it does, how often, when, and
    its approval mode. Saving recomputes the next run and persists the record
    (and the backend schedule when connected), so the edit is really in effect. */
-function _schedEdit(id){
+function _schedEdit(id, drawn){
   const l=_loadSched(); const t=l.find(x=>x.id===id); if(!t){ if(typeof toast==='function') toast(T('That task is no longer scheduled'),'info'); return; }
+  /* Where its work goes is a field the Crew file draws. Opened before that file is
+     here, the form waits for it, or the place would be missing without a word. */
+  if(t.autoId && !window._sendToField && !drawn){ _loadCrewView().then(()=>_schedEdit(id, true)); return; }
   const r=$('ovr'); if(!r) return;
   /* WHAT IS SAVED IS WHAT WAS THERE, UNLESS IT WAS CHANGED (Build 24 audit
      D32-D34): midnight stays midnight, the job's own minute and time zone are
@@ -775,7 +778,7 @@ function _schedEdit(id){
         <option value="require"${appr==='require'?' selected':''}>${escH(T('Wait for my approval'))}</option>
         <option value="auto"${appr==='auto'?' selected':''}>${escH(T('Give it to me without asking'))}</option>
       </select></label>
-      ${/* Where it goes once approved (26a-send-as-you.js), kept by the server's copy. */ ''}${t.autoId&&window._sendToField?_sendToField(cur,T('To me')):''}
+      ${/* Where it goes once approved (26a-send-as-you.js), kept by the server's copy. */ ''}${t.autoId&&window._sendToField?window._sendToField(cur,T('To me')):''}
     </div>
     <footer class="ape-foot">
       <button class="btn ape-del" data-dact="_schedEditDelete" data-darg="${escH(t.id)}">${escH(T('Delete'))}</button>
@@ -785,7 +788,7 @@ function _schedEdit(id){
     </footer>
   </div></div>`;
   onBackdrop($('sce-bg'),apvClose);
-  if($('sto-by')) _sendToWire(r);
+  if($('sto-by')) window._sendToWire(r);
   const sync=()=>{ const c=$('sce-cad').value; const hf=$('sce-hour-f'),df=$('sce-days-f'),mf=$('sce-dom-f'),zf=$('sce-tz-f'); if(hf)hf.style.display=(c==='hourly')?'none':'flex'; if(zf)zf.style.display=(c==='hourly')?'none':'flex'; if(df)df.style.display=(c==='weekly')?'block':'none'; if(mf)mf.style.display=(c==='monthly')?'flex':'none';
     /* The next run, in the job's own zone, before anything is saved. */
     const s=_schedEditRead(t), n=$('sce-next'); if(n) n.textContent = s ? _tf('Next run: {0} ({1})', new Date(_schedNext(s, Date.now())).toLocaleString(_pageLang(),{timeZone:s.tz,weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}), s.tz) : ''; };
@@ -805,7 +808,7 @@ function _schedEditRead(t){
 }
 function _schedEditSave(id){
   const l=_loadSched(); const t=l.find(x=>x.id===id); if(!t){ apvClose(); return; }
-  const to=window._sendToRead?_sendToRead():undefined;
+  const to=window._sendToRead?window._sendToRead():undefined;
   const goal=$('sce-goal'); if(goal) t.goal=goal.value.trim()||t.goal;
   const cad=($('sce-cad')||{}).value||'daily';
   t.approval=($('sce-appr')||{}).value==='auto'?'auto':'require';
